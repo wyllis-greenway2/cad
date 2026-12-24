@@ -1,4 +1,6 @@
 // Shaping a body by its corners, edges and faces (`dec_direct_shape_editing`, `in_457`, `in_458`).
+// Move with ONE flat face selected moves the whole body (`in_2691` question 16 a): a corner, an edge, several faces and a turn of a face still shape it.
+// (the tests of that were brought up to date without being run, `in_2702` point 7)
 import test from "node:test";
 import assert from "node:assert/strict";
 import { kernel } from "../src/compiler/kernel/index.ts";
@@ -17,17 +19,40 @@ function block() {
 type P = { ref: string; kind: string; origin: string; at: number[]; a?: string; b?: string; mesh?: number[] };
 const parts = (s: ReturnType<typeof block>) => Object.values(scene(s).parts) as unknown as P[];
 const volume = (s: ReturnType<typeof block>) => (parts(s).find((p) => p.kind === "body") as unknown as { volume: number }).volume;
-const move = (s: ReturnType<typeof block>, ref: string, axis: 0 | 1 | 2, value: number) => {
-  const st = startOp(scene(s), [ref as never], "move");
+const move = (s: ReturnType<typeof block>, ref: string | string[], axis: 0 | 1 | 2, value: number, target: "part" | "body" = "part") => {
+  const st = startOp(scene(s), (typeof ref === "string" ? [ref] : ref) as never, "move");
   assert.ok(st.ok);
+  assert.equal(st.op.target, target);
   return runOp(s, { ...st.op, axis, value, frame: undefined })!.session;
 };
+const bbox = (s: ReturnType<typeof block>) => (parts(s).find((p) => p.kind === "body") as unknown as { bbox: { min: number[]; max: number[] } }).bbox;
+const flat = (s: ReturnType<typeof block>, i: 0 | 1 | 2, at: number) => parts(s).find((p) => p.kind === "plane" && p.origin === "body" && p.mesh && p.mesh.every((v, j) => j % 3 !== i || v === at))!;
 
-test("a face moved sideways slides, an edge raised makes a wedge, a face raised grows the body", () => {
+test("Move with one flat face selected moves the whole body: nothing is shaped (`in_2691` question 16 a)", () => {
   const s = block();
-  const top = parts(s).find((p) => p.kind === "plane" && p.origin === "body" && p.mesh && p.mesh.every((v, i) => i % 3 !== 2 || v === 10))!;
-  assert.equal(Math.round(volume(move(s, top.ref, 0, 4))), 1000, "slid");
-  assert.equal(Math.round(volume(move(s, top.ref, 2, 5))), 1500, "raised");
+  const top = flat(s, 2, 10);
+  const before = scene(s).steps.length;
+  const up = move(s, top.ref, 2, 5, "body");
+  assert.ok(!up.message, String(up.message));
+  assert.equal(scene(up).steps.length, before + 1, "one step");
+  assert.equal(scene(up).steps.at(-1)!.type, "move", "a move of the body, not a reshape");
+  assert.equal(Math.round(volume(up)), 1000, "the body is the size it was: the face was not raised out of it (that made 1500)");
+  assert.deepEqual([bbox(up).min[2], bbox(up).max[2]].map((v) => Math.round(v! * 1e6) / 1e6 + 0), [5, 15], "all of it went up 5");
+  const along = move(s, top.ref, 0, 4, "body");
+  assert.equal(scene(along).steps.at(-1)!.type, "move");
+  assert.equal(Math.round(volume(along)), 1000);
+  assert.deepEqual([bbox(along).min[0], bbox(along).max[0]].map((v) => Math.round(v! * 1e6) / 1e6 + 0), [4, 14], "all of it went 4 along X: the top did not slide over the bottom");
+});
+
+test("two faces moved together shape the body, an edge raised makes a wedge (`in_2691`: several faces, an edge and a corner still shape)", () => {
+  const s = block();
+  const top = flat(s, 2, 10), side = flat(s, 0, 10);
+  assert.ok(top && side && top.ref !== side.ref);
+  // the top and the side at X = 10 raised 5: the top is at 15, the bottom rises from 0 to 5 across X; 10 x 10 x (15 + 10) / 2
+  const raised = move(s, [top.ref, side.ref], 2, 5);
+  assert.ok(!raised.message, String(raised.message));
+  assert.equal(scene(raised).steps.at(-1)!.type, "reshape");
+  assert.equal(Math.round(volume(raised)), 1250, "two faces raised: the body is shaped");
   const c = (x: number, y: number, z: number) => parts(s).find((p) => p.kind === "corner" && p.origin === "body" && p.at[0] === x && p.at[1] === y && p.at[2] === z)!;
   const edge = parts(s).find((p) => p.kind === "line" && p.origin === "body" && [p.a, p.b].every((r) => [c(0, 0, 10).ref, c(10, 0, 10).ref].includes(r!)))!;
   assert.ok(edge);

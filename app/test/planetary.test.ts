@@ -5,8 +5,10 @@ import { kernel } from "../src/compiler/kernel/index.ts";
 import { worldRef } from "../src/shared/ref.ts";
 import { createSession, run, scene } from "../src/interaction/session.ts";
 import type { Session } from "../src/interaction/session.ts";
-import { gearOutline } from "../src/operation/gear.ts";
-import { ratios, problemsOf, fromRatio, layoutOf, defaultPin, planetSteps, contactRatios } from "../src/operation/planetary.ts";
+import { gearOutline, edgeOutlines, RING_TIP_HAIR } from "../src/operation/gear.ts";
+import type { GearSpec } from "../src/operation/gear.ts";
+import { meshWith } from "../src/operation/mesh.ts";
+import { ratios, problemsOf, fromRatio, layoutOf, defaultPin, planetSteps, contactRatios, ringTipOf } from "../src/operation/planetary.ts";
 import type { PlanetarySpec } from "../src/operation/planetary.ts";
 import { toJSON, fromJSON } from "../src/operation/scene.ts";
 import { startOp, opCommand } from "../src/interaction/operations.ts";
@@ -251,6 +253,126 @@ for (const [name, spec] of [["spur", { ...SPUR, planets: 3, spacing: 1 }], ["hel
   });
 }
 
+/** the set rolled on: the sun turned by `f` of a tooth with the carrier still, so each planet and the ring turn by what the teeth make them (`in_2805`: a rub shows only at some places of the roll) */
+function rolled(s: Session, f: number): Session {
+  const rec = scene(s).planetaries![0]!, [zs, zp] = [rec.spec.sun, rec.spec.planet], zr = zs + 2 * zp, by = (f * 2 * Math.PI) / zs;
+  let cur = s;
+  for (const g of scene(s).gears!) {
+    cur = run(cur, { type: "setGear", id: g.id, spec: g.spec, turn: (g.turn ?? 0) + (g.id === rec.sunId ? by : g.id === rec.ringId ? (-by * zs) / zr : (-by * zs) / zp) });
+    assert.equal(cur.message, null);
+  }
+  return cur;
+}
+for (const [name, spec] of [["16 / 12 teeth, three planets unevenly spaced", { ...SPUR, planets: 3, spacing: 1 }], ["20 / 10 teeth, four planets", { ...SPUR, sun: 20, planet: 10 }]] as const) {
+  test(`a set with a small planet (${name}) rolled through a tooth (\`in_2805\`): at every quarter of it no planet runs into the ring or the sun`, () => {
+    const s0 = make(spec);
+    assert.equal(s0.message, null);
+    for (const f of [0, 0.25, 0.5, 0.75]) {
+      const s = f ? rolled(s0, f) : s0;
+      for (let k = 1; k <= spec.planets; k++) {
+        const p = stepOf(s, `q_001p${k}`);
+        for (const [what, v] of [["ring", overlap(s, p, stepOf(s, "q_001r"))], ["sun", overlap(s, stepOf(s, "q_001s"), p)]] as [string, number][]) assert.ok(v < 0.1, `${name}, ${f} of a tooth on: planet ${k} and ${what} overlap ${v} mm3`);
+      }
+    }
+  });
+}
+
+test("a ring's tips end at the interference limit of a small planet (`in_2805`): no further in than where the line of action touches the planet's base circle, spur and helical; a set with large planets and a ring on its own are as they were, to the last digit", () => {
+  const plane = { u: [1, 0, 0] as [number, number, number], v: [0, 1, 0] as [number, number, number] };
+  const ringOf = (spec: PlanetarySpec) => { const l = layoutOf(spec, plane, [0, 0, 0]); assert.ok(l.ok); return l.value.ring; };
+  const outline = (spec: GearSpec) => { const o = gearOutline(spec); assert.ok(o.ok); return o.value; };
+  /** numbers of an outline that any change to it changes: the tip, the count of corners, the first corner, and sums over every corner and every side */
+  const digest = (o: ReturnType<typeof outline>) => [o.tipRadius, o.points.length, o.points[0], o.points.reduce((a, q) => a + q[0] * 3 + q[1] * 7, 0), o.bulges.reduce((a, q) => a + q, 0)];
+  // the limit, worked out here from the textbook's triangle (the ring's base circle and the centre distance), in the section across the gears
+  let short = 0;
+  for (const [sun, planet] of [[16, 12], [20, 10], [12, 9], [30, 8], [24, 18], [30, 15]] as const) for (const helix of [0, 15, 30]) for (const pressure of [14.5, 20, 25]) {
+    const spec: PlanetarySpec = { sun, planet, planets: 1, module: 2, width: 6, pressure, ...(helix ? { helix } : {}) };
+    const k = Math.cos((helix * Math.PI) / 180), [mt, alpha, zr] = [2 / k, Math.atan(Math.tan((pressure * Math.PI) / 180) / k), sun + 2 * planet];
+    const limit = Math.hypot((mt * zr * Math.cos(alpha)) / 2, ((mt * (zr - planet)) / 2) * Math.sin(alpha));
+    const ring = ringOf(spec), o = outline(ring.spec), what = `${sun} / ${planet} teeth, helix ${helix}, ${pressure} degrees`;
+    assert.ok(o.tipRadius >= limit - 1e-9, `${what}: the tips at ${o.tipRadius} mm stop short of the limit ${limit}`);
+    assert.ok(Math.min(...o.points.map((q) => Math.hypot(q[0], q[1]))) > o.tipRadius - 1e-9, `${what}: no corner of the hole is inside the tip circle`);
+    // a helical set's ring (found in review of `in_2805`): its tips are one normal module inside the pitch circle at the most, as the sun's and the planets' are outside theirs, so they keep the clearance from the planet's root circle
+    const normal = (mt * zr) / 2 - 2, rootReach = (mt * zr) / 2 - 2 * 1.25; // (`rootReach`: how far from the ring's middle the planet's root circle comes, the centre distance and its root radius)
+    if (helix) assert.ok(ring.spec.tipHeight !== undefined && o.tipRadius >= normal - 1e-9 && o.tipRadius - rootReach >= 2 * 0.25 - 1e-9, `${what}: the tips at ${o.tipRadius} mm keep the clearance from the planet's root at ${rootReach}`);
+    if (ring.spec.tipHeight === undefined) { assert.ok(!helix && o.tipRadius === (2 * zr) / 2 - 2); continue; } // (a spur set whose planet is large enough: the standard tooth, nothing is changed)
+    const standard = outline({ ...ring.spec, tipHeight: undefined });
+    if (limit + RING_TIP_HAIR * mt <= normal) { assert.ok(helix && Math.abs(o.tipRadius - normal) < 1e-9, `${what}: the tips at ${o.tipRadius} mm are one normal module inside the pitch circle (${normal})`); continue; } // (a helical set whose planet's foot asks for no more than that)
+    short++;
+    assert.ok(o.tipRadius > limit && o.tipRadius <= limit + RING_TIP_HAIR * mt + 1e-9, `${what}: the tips at ${o.tipRadius} mm are a hair short of the limit ${limit}, no more`);
+    assert.ok(o.tipRadius > standard.tipRadius && o.rootRadius === standard.rootRadius && o.outerRadius === standard.outerRadius && o.points.length === standard.points.length, `${what}: only the tips are shorter`);
+    const [rbRing, rbPlanet, reach] = [(mt * zr * Math.cos(alpha)) / 2, (mt * planet * Math.cos(alpha)) / 2, ((mt * (zr - planet)) / 2) * Math.sin(alpha)]; // (`reach`: the centre distance's share of the line of action, a sin(alpha))
+    const most = (Math.sqrt(((mt * planet) / 2 + 2) ** 2 - rbPlanet ** 2) + reach - Math.sqrt((limit + RING_TIP_HAIR * mt) ** 2 - rbRing ** 2)) / (Math.PI * mt * Math.cos(alpha)) + (helix ? (6 * Math.sin((helix * Math.PI) / 180)) / (Math.PI * 2) : 0);
+    assert.ok(contactRatios(spec).planetRing <= most + 1e-9, `${what}: the contact ratio ${contactRatios(spec).planetRing} counts no contact past the ring's tip (${most} at the most)`);
+  }
+  assert.ok(short >= 40, `${short} of the 54 sets have a shorter tip`);
+  // the uneven set of the fault: 38.79 mm and the hair, where the standard tooth gave 38
+  const r16 = ringOf({ ...SPUR, planets: 3, spacing: 1 });
+  assert.ok(Math.abs(outline(r16.spec).tipRadius - (Math.hypot(40 * Math.cos(Math.PI / 9), 28 * Math.sin(Math.PI / 9)) + 2 * RING_TIP_HAIR)) < 1e-9, `${outline(r16.spec).tipRadius}`);
+  assert.ok(Math.abs(contactRatios({ ...SPUR, planets: 3, spacing: 1 }).planetRing - 1.398) < 0.002, "the planet and ring's contact ratio is the real one (2.08 with the tips that cut in)");
+  // large planets: the ring has no tip height of its own and its outline, its place and the contact ratios are what they were before (the numbers are those of the code before the change)
+  const big: PlanetarySpec = { sun: 12, planet: 30, planets: 3, module: 2, width: 6 };
+  assert.deepEqual(ringOf(big), { spec: { teeth: 72, module: 2, width: 6, internal: true }, at: [0, 0, 0], turn: -1.3962634015954638 });
+  assert.deepEqual(digest(outline(ringOf(big).spec)), [70, 720, [74.45188631115371, -2.6770552312271665], 6.288658482844767e-11, -3.88520719485093]);
+  assert.deepEqual(contactRatios(big), { sunPlanet: 1.5369277172452733, planetRing: 1.9563802972549351 });
+  // a ring on its own: the standard tooth, as before
+  assert.deepEqual(digest(outline({ teeth: 40, module: 2, internal: true })), [38, 400, [42.40605555902588, -2.8242613060427297], 5.2796877980654244e-11, -4.132474170509505]);
+  assert.deepEqual(outline({ teeth: 40, module: 2, internal: true, tipHeight: 1 }), outline({ teeth: 40, module: 2, internal: true }));
+  // a helical ring on its own is as it was too (its tips one module of the section across it inside the pitch circle); the ring of a helical set at 45 degrees stood 0.33 mm inside the planet's root circle with that tooth (tip 53.740 mm, the root's reach 54.069) and now clears it by the clearance
+  const [mt45, lone45] = [2 / Math.cos(Math.PI / 4), outline({ teeth: 40, module: 2, internal: true, helix: 45, width: 6 })];
+  assert.ok(Math.abs(lone45.tipRadius - (20 * mt45 - mt45)) < 1e-9, `${lone45.tipRadius}`);
+  const r45 = outline(ringOf({ ...SPUR, helix: 45 }).spec);
+  assert.ok(Math.abs(r45.tipRadius - (20 * mt45 - 2)) < 1e-9 && r45.tipRadius - (20 * mt45 - 2.5) > 0.5 - 1e-9, `${r45.tipRadius}`);
+  assert.ok(Math.abs(outline({ ...ringOf({ ...SPUR, helix: 45 }).spec, tipHeight: undefined }).tipRadius - 53.74) < 0.001, "the ring it was");
+  assert.ok(!gearOutline({ teeth: 40, module: 2, internal: true, tipHeight: 0 }).ok && !gearOutline({ teeth: 40, module: 2, internal: true, tipHeight: 1.2 }).ok, "a tip height outside 0 to 1 is refused");
+  // the tip height is the ring's own: a gear meshed inside that ring does not take it
+  const inside = meshWith({ id: "r", plane: worldRef("XY"), at: [0, 0, 0], spec: r16.spec, turn: r16.turn }, plane.u, plane.v, { teeth: 12 }, 0);
+  assert.ok(inside.ok && inside.value.spec.tipHeight === undefined && !inside.value.spec.internal);
+});
+
+test("a set saved before the ring's tips were shortened (`in_2805`) opens with the ring it was saved with; the ring's tips are shortened when the set's numbers are next set; and the shortened ring is saved and opened as it is", () => {
+  const s = make({ ...SPUR, planets: 3, spacing: 1 });
+  const j = JSON.parse(JSON.stringify(toJSON(scene(s))));
+  const ringIn = (sc: { gears?: readonly { id: string; spec: GearSpec }[] }) => sc.gears!.find((g) => g.id === "q_001r")!.spec;
+  assert.ok(ringIn(scene(s)).tipHeight! > 0.6 && ringIn(scene(s)).tipHeight! < 0.62);
+  assert.deepEqual(fromJSON(j).gears, scene(s).gears, "saved and opened: the ring keeps its tip height");
+  delete j.gears.find((g: { id: string }) => g.id === "q_001r").spec.tipHeight; // (the file as it was written before the change: the ring's record has no tip height)
+  const old = fromJSON(j);
+  assert.equal(ringIn(old).tipHeight, undefined);
+  const o = gearOutline(ringIn(old));
+  assert.ok(o.ok && o.value.tipRadius === 38, "opened: the ring's outline is the one it was saved with");
+  const edited = run(createSession(kernel, old), { type: "setPlanetary", id: "q_001", spec: { ...SPUR, planets: 3, spacing: 1, backlash: 0.05 } });
+  assert.equal(edited.message, null);
+  assert.ok(ringIn(scene(edited)).tipHeight! > 0.6, "edited: the ring is laid out again, with the shorter tips");
+});
+
+test("a set with a small planet and an edge chamfer larger than the ring's shortened tips (found in review of `in_2805`): the ring's two outlines of the chamfer are made and sound (the set made, edited, moved and rotated with the kernel: `planetaryedge.test.ts`); the most an edge chamfer may be is one module, as for the standard ring", () => {
+  // 16 / 12 teeth at module 2: the ring's tips are 1.2 mm high, the edge chamfer 1.3 mm; 20 / 10: 1.03 mm and 1.2 mm; 30 / 8: 0.85 mm and 1.0 mm (each was refused: "the tip circle would be outside the pitch circle")
+  for (const [sun, planet, edge] of [[16, 12, 1.3], [20, 10, 1.2], [30, 8, 1.0]] as const) {
+    const l = layoutOf({ sun, planet, planets: 1, module: 2, width: 6, edge }, { u: [1, 0, 0], v: [0, 1, 0] }, [0, 0, 0]);
+    assert.ok(l.ok);
+    const ring = l.value.ring.spec, what = `${sun} / ${planet} teeth, edge ${edge} mm`;
+    assert.ok(ring.tipHeight! * 2 < edge, `${what}: the chamfer is larger than the tip (${ring.tipHeight! * 2} mm)`);
+    const o = gearOutline(ring);
+    assert.ok(o.ok, `${what}: ${o.ok ? "" : o.error}`);
+    const e = edgeOutlines(ring)!;
+    assert.ok(e, `${what}: the two outlines of the chamfer`);
+    assert.equal(e.full.points.length, e.inset.points.length);
+    assert.ok(Math.abs(e.inset.tipRadius - e.full.tipRadius - edge) < 1e-9 && Math.abs(e.inset.rootRadius - e.full.rootRadius - edge) < 1e-9 && e.inset.tipRadius < e.inset.rootRadius, `${what}: the inset outline's circles are the chamfer further out`);
+    // the inset outline is a sound one: each tooth of the ring still has a width at its tip (the corners at the two ends of a tip's arc are in the order they go round), and no corner is inside the tip circle
+    const at = e.inset.points.map((q) => [Math.hypot(q[0], q[1]), Math.atan2(q[1], q[0])] as const), tips = at.filter(([r]) => Math.abs(r - e.inset.tipRadius) < 1e-9);
+    assert.equal(tips.length, 2 * (sun + 2 * planet));
+    assert.ok(tips[1]![1] - tips[0]![1] > 0.2 / e.inset.tipRadius, `${what}: the tip of the inset tooth is ${(tips[1]![1] - tips[0]![1]) * e.inset.tipRadius} mm wide`);
+    assert.ok(Math.min(...at.map(([r]) => r)) > e.inset.tipRadius - 1e-9);
+    // the most is as it was, judged from the standard tooth: a chamfer of one module is refused for the shortened ring as for the standard one, and under it both are taken
+    for (const spec of [ring, { ...ring, tipHeight: undefined }]) {
+      const over = gearOutline({ ...spec, edge: 2 });
+      assert.ok(!over.ok && /too big for these teeth \(the tip circle would be outside the pitch circle/.test(over.error), what);
+      assert.ok(gearOutline({ ...spec, edge }).ok, what);
+    }
+  }
+});
+
 test("a housing: a tube round the ring and an end cap, each a body, with a fit all round the ring; the carrier, the gap and the housing together; edit and delete take them with the set", () => {
   const spec: PlanetarySpec = { ...SPUR, carrier: 4, plateGap: 1, housing: 3, housingCap: 2, housingFit: 0.3 };
   let s = make(spec);
@@ -288,21 +410,42 @@ test("harmonic and contact checks (`in_870`): the contact ratio is the textbook 
   const base = { planets: 3, module: 1, width: 6 };
   const c = contactRatios({ ...base, sun: 20, planet: 20 });
   assert.ok(Math.abs(c.sunPlanet - 1.557) < 0.002, `two 20 tooth gears: ${c.sunPlanet}`);
-  assert.ok(Math.abs(c.planetRing - 1.95) < 0.002, `a 20 tooth gear in a 60 tooth ring: ${c.planetRing}`);
+  assert.ok(Math.abs(c.planetRing - 1.93) < 0.002, `a 20 tooth gear in a 60 tooth ring: ${c.planetRing}`); // (1.95 with the standard ring, whose tips reach 0.009 of a module past where the planet's involute starts; the ring of a set ends there less a hair, `in_2805`, and the contact with it)
   const helical = contactRatios({ ...base, sun: 20, planet: 20, helix: 20, width: 12 });
   assert.ok(helical.sunPlanet > c.sunPlanet + 0.5, "a helix adds the overlap of the width");
   // a set whose contact ratio is under 1.2: a warning that says so
   const low = problemsOf({ ...base, sun: 9, planet: 9, pressure: 30 });
-  assert.ok(low.some((p) => !p.fatal && /contact ratio of the sun and planet is 1\.[12]\d/.test(p.text)), JSON.stringify(low));
+  assert.ok(low.some((p) => !p.fatal && /the sun and planet's contact ratio is 1\.[12]\d/.test(p.text)), JSON.stringify(low));
   assert.ok(!low.some((p) => p.fatal));
   // teeth with a common factor: a warning with the factor; none without
   const shared = problemsOf({ ...base, sun: 24, planet: 18 });
   assert.ok(shared.some((p) => !p.fatal && /share a factor of 6/.test(p.text)));
   assert.ok(!problemsOf({ ...base, sun: 24, planet: 17 }).some((p) => /factor/.test(p.text)));
   assert.ok(!shared.some((p) => p.fatal), "only a warning");
-  // from 8 teeth up with the standard tooth none is under 1; three teeth at 14.5 degrees in a ring are (0.92): refused, as the planet would let go of the ring
-  assert.ok(problemsOf({ ...base, sun: 3, planet: 3, pressure: 14.5 }).some((p) => p.fatal && /contact ratio of the planet and ring is 0\.9/.test(p.text)));
+  // from 8 teeth up with the standard tooth none is under 1; three teeth at 14.5 degrees in a ring are (0.66, with the ring's tips ending where they would cut into the planet, `in_2805`; 0.92 before, which counted contact below the planet's base circle): refused, as the planet would let go of the ring
+  assert.ok(problemsOf({ ...base, sun: 3, planet: 3, pressure: 14.5 }).some((p) => p.fatal && /the planet and ring's contact ratio is 0\.66/.test(p.text)));
   let least = Infinity;
   for (let a = 8; a <= 40; a++) for (let b = 8; b <= 40; b++) for (const pressure of [14.5, 20, 25, 30]) { const r = contactRatios({ ...base, sun: a, planet: b, pressure }); least = Math.min(least, r.sunPlanet, r.planetRing); }
   assert.ok(least > 1, `the least contact ratio of 8 to 40 teeth: ${least}`);
+});
+
+test("a planet too small for the ring (found in review of `in_2805`): with the ring's tips ending at the planet's foot the contact is the planet's own tooth above its base circle, whatever the sun, so a spur set with a planet of up to 7 teeth at 14.5 degrees, 6 at 20, 5 at 25, 4 at 30 is refused, and the reason says what makes it longer", () => {
+  const base = { planets: 1, module: 1, width: 6 };
+  const ringFault = (spec: PlanetarySpec) => problemsOf(spec).find((p) => p.fatal && /the planet and ring's contact ratio/.test(p.text));
+  for (const [pressure, last] of [[14.5, 7], [20, 6], [25, 5], [30, 4]] as const) for (const sun of [12, 25, 60]) for (let planet = 3; planet <= 12; planet++) {
+    const [spec, what] = [{ ...base, sun, planet, pressure }, `${sun} / ${planet} teeth at ${pressure} degrees`];
+    const [bad, c] = [ringFault(spec), contactRatios(spec).planetRing];
+    // the figure is sqrt(ra^2 - rb^2) over the base pitch, less what the hair of room takes (under 0.02)
+    const own = Math.sqrt((planet / 2 + 1) ** 2 - ((planet / 2) * Math.cos((pressure * Math.PI) / 180)) ** 2) / (Math.PI * Math.cos((pressure * Math.PI) / 180));
+    assert.ok(c <= own + 1e-9 && (ringTipOf(spec) === undefined || c > own - 0.02), `${what}: ${c} against the planet's own ${own}`); // (less than it where the standard ring ends short of the planet's foot)
+    if (planet <= last) assert.ok(bad && /under 1: .*\(more teeth on the planet, or a larger pressure angle, or a helix\)/.test(bad.text) && c < 1, `${what}: ${bad?.text}`);
+    else assert.ok(!bad && c >= 1, `${what}: ${c}`);
+  }
+  assert.ok(Math.abs(contactRatios({ ...base, sun: 25, planet: 6 }).planetRing - 0.96) < 0.006); // (2.08 with the standard ring, which counted contact below the planet's base circle)
+  const l = layoutOf({ ...base, sun: 25, planet: 6 }, { u: [1, 0, 0], v: [0, 1, 0] }, [0, 0, 0]);
+  assert.ok(!l.ok && /the planet and ring's contact ratio is 0\.9\d, under 1/.test(l.error), "such a set is not laid out: not made, and one saved before is not edited, moved or rotated (it opens as it was saved)");
+  assert.equal(ringFault({ ...base, sun: 25, planet: 6, pressure: 25 }), undefined, "a larger pressure angle is a cure");
+  assert.equal(ringFault({ ...base, sun: 25, planet: 6, helix: 20 }), undefined, "a helix is a cure");
+  // where the standard tooth clears the planet the advice is the usual one (the sun and planet's figure is not changed)
+  assert.ok(problemsOf({ ...base, sun: 3, planet: 3, pressure: 30 }).every((p) => !/sun and planet.*larger pressure angle/.test(p.text)));
 });

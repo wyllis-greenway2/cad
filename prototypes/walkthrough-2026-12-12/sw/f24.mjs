@@ -1,0 +1,15 @@
+import { open, st, txt, shot, rclick, drag, clickTitle, type, under, model } from './h.mjs';
+import { ring, holeSketch, dimTo, top, rels, pts, bar, cmds } from './build.mjs';
+const { browser, p, errors } = await open('');
+const T = await holeSketch(p);
+await dimTo(p, T, 66.03, 14.01, 80, 30, '12'); await dimTo(p, T, 68, 14.01, 40, 0, '12');
+await st(p, 'after dims'); await bar(p, 'dims');
+await p.mouse.click(300, 750); await p.waitForTimeout(400); await st(p, 'blank click'); await bar(p, 'blank');
+await rclick(p, 1150, 700); await p.waitForTimeout(600); await bar(p, 'ring'); await shot(p, 'f24-ring.png');
+await clickTitle(p, 'Sketch'); await p.waitForTimeout(500); await st(p, 'ring Sketch'); await bar(p, 'ring sketch'); await shot(p, 'f24-ring2.png');
+await clickTitle(p, 'Circle'); await p.waitForTimeout(500); await st(p, 'Circle'); await bar(p, 'circle');
+await p.mouse.click(T.X(64), T.Y(35)); await p.waitForTimeout(400); await st(p, 'centre click');
+await p.mouse.move(T.X(67), T.Y(33), { steps: 5 }); await p.waitForTimeout(400); await shot(p, 'f24-c.png');
+await type(p, '6.5'); await p.waitForTimeout(300); await st(p, 'typed'); await shot(p, 'f24-typed.png');
+await p.keyboard.press('Enter'); await p.waitForTimeout(900); await st(p, 'enter'); await bar(p, 'enter');
+console.log(errors); await browser.close();

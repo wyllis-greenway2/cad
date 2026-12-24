@@ -6,6 +6,7 @@ import type { Vec3 } from "../math/vec.ts";
 import { length, add, scale, sub, dot, cross, normalize } from "../math/vec.ts";
 import type { Ends } from "./spline.ts";
 import { splinePoints, splinePieces, reversedEnds } from "./spline.ts";
+import { exactSamples } from "./exactside.ts";
 
 export type Kind = "corner" | "line" | "circle" | "face" | "plane" | "axis" | "body";
 export type Origin = "drawn" | "body" | "world";
@@ -17,32 +18,44 @@ interface Base {
   plane: Ref | null;
   /** True for drawn parts only: body and world parts are always references. */
   movable: boolean;
+  /** the sketch a drawn part belongs to (`dec_normal_cad_sketches`, `in_1960`): everything drawn in a plane from when drawing began there until a step was made or the plane was left. Hidden and shown as one. */
+  sketch?: string;
   /** a face or an edge of a body: the body it is in, when there are several (`dec_independent_bodies`) */
   of?: Ref;
 }
 export interface Corner extends Base { kind: "corner"; at: Vec3; /** a place where drawn curves cross (made when the faces are, never saved, not picked) */ derived?: boolean }
-export interface Line extends Base { kind: "line"; a: Ref; b: Ref; /** the name of an edge of the body between two flat faces that lasts through the steps (`dec_stable_reference_mechanism`) */ stable?: string; /** a point halfway along a curved edge (body edges only; straight lines omit it) */ mid?: Vec3;
+/** A curve as the kernel has it: an ellipse or a hyperbola (centre, unit directions of its two axes and its normal, the two radii, the parameters of its ends), or a spline (degree, poles, the knots and how many times each, weights when rational, the parameters of its ends). */
+/** An exact side (`dec_sketch_exact_curve`): the curve's own numbers along and out from the chord of its line (`t` along it, `u` out to the left, both as a fraction of the chord's length): an arc of an ellipse (centre, angle of its major axis from the chord, the two radii, the parameters of its ends, `first` may be more than `last`), or a (rational) B-spline (degree, poles, weights, knots and their multiplicities, the parameters of its ends). */
+export type ExactSide = { kind: "ellipse"; centre: [number, number]; angle: number; major: number; minor: number; first: number; last: number } | { kind: "spline"; degree: number; poles: [number, number][]; weights?: number[]; knots: number[]; mults: number[]; first: number; last: number };
+export type ExactCurve = { kind: "ellipse" | "hyperbola"; centre: Vec3; x: Vec3; y: Vec3; n: Vec3; major: number; minor: number; first: number; last: number } | { kind: "spline"; degree: number; poles: Vec3[]; weights?: number[]; knots: number[]; mults: number[]; first: number; last: number };
+export interface Line extends Base { kind: "line"; a: Ref; b: Ref; /** construction geometry (`dec_feature_construction_geometry`, `in_2704`): a drawn line, arc or spline that is there to lean the drawing on. It is drawn dashed and takes snaps, constraints and dimensions as any line does, but it never closes or cuts a profile, so nothing is extruded or exported from it. Saved; a file made before has none */ construction?: true; /** a line of a reference projection (`dec_feature_project_edges`, `projection.ts`): made from the projection's record, it follows the body, cannot be moved and is construction geometry too; the view draws it in its own way */ reference?: true; /** an edge of a cross section's cut face: the section is a view, so it is not an edge of the body to count or measure (`inspect-section-corrupts-measure`) */ cut?: true; /** the name of an edge of the body between two flat faces that lasts through the steps (`dec_stable_reference_mechanism`) */ stable?: string; /** the ops that had divided the faces beside this edge, as the body is (`dec_split_face_both_pieces`): a step made on it keeps them */ cuts?: string[]; /** the lasting names of the other edges that lie in exactly the same place (two bodies in the same place: this one part stands for the edge of each, `in_2803`) */ stableOthers?: string[]; /** other names the face or edge answers to */ stableAlso?: string[]; /** a point halfway along a curved edge (body edges only; straight lines omit it) */ mid?: Vec3; /** body edges, as the kernel has them (`in_2255`): the surfaces beside the edge (direction at its middle, flat or not), and whether the two run into each other smoothly */ sides?: { n: Vec3; plane: boolean; cyl?: { o: Vec3; d: Vec3; r: number } }[]; smooth?: boolean;
   /** the curve itself, for a body edge that is neither a straight line nor part of a circle (an ellipse, a curve where two round faces cross): the points along it, from `a` to `b`. A circle through the ends and the middle is not the curve for these (`in_372`) */ path?: Vec3[];
   /** a drawn arc: how far its middle is out from the chord, as a fraction of the chord's length (positive towards the plane's normal crossed with the chord's direction); a straight line omits it */ bulge?: number;
   /** a drawn spline (`dec_spline_and_cams`): the points it passes through between its two ends, each as how far along the chord from `a` to `b` (0 to 1) and how far out from it to the left, both as a fraction of the chord's length, so the curve goes with its ends when they are moved, turned or stretched */ spline?: [number, number][];
+  /** an exact side (`dec_sketch_exact_curve`): this line is that curve between its ends, not its chord; `bulge`, `spline` and `center` are not set with it */ exact?: ExactSide;
   /** a spline that is half of a closed one (`dec_spline_and_cams`): the points of the closed curve just before its start and just after its end, in the same terms as `spline`, so the two halves meet smoothly */ around?: { before: [number, number]; after: [number, number] };
   /** a drawn arc about a centre point (a corner, so it can be positioned with constraints): the arc runs from `a` to `b` round `center`, counter-clockwise (seen from the plane's normal) or not; its radius is the distance from the centre to `a` */
   center?: Ref; ccw?: boolean;
   /** an arc of a circle that lines drawn across it cut into pieces (made when the faces are, never saved, not picked) */ derived?: boolean;
   /** a body edge that is (part of) a circle: the circle it lies on; the rim of a post or a hole */
-  circle?: { center: Vec3; normal: Vec3; radius: number; /** the circle's numbers as the kernel has them, unrounded (`dec_exact_rim_numbers`) */ exact?: { center: Vec3; radius: number } };
+  circle?: { center: Vec3; normal: Vec3; radius: number; /** the circle's numbers as the kernel has them, unrounded (`dec_exact_rim_numbers`) */ exact?: { center: Vec3; radius: number; /** the two points of the circle where the kernel's halves of a rim meet (the seam); absent on an arc a cut made */ seam?: Vec3[] } };
   /** a rim made of two half circles: the other half (picking one picks both) */
-  twin?: Ref }
-export interface Circle extends Base { kind: "circle"; center: Ref; radius: number }
+  twin?: Ref;
+  /** a body edge that is a curve with numbers the kernel has (`dec_exact_curve_edges`): the part that stands for the whole curve, with `path` for the picture; the chords it is made of (`piece`) are kept for figures only */ curve?: ExactCurve;
+  /** a short straight edge that is a chord of the curve with this name: kept for the figures that are made of it, never picked and no line to lean a drawing on */ piece?: Ref }
+export interface Circle extends Base { kind: "circle"; center: Ref; radius: number; /** construction geometry, as `Line.construction`: the circle is no disk and cuts nothing */ construction?: true; /** a circle of a reference projection, as `Line.reference` */ reference?: true; /** a round edge of the body that a drawn figure goes round, as a circle of the drawing (made when the faces are, never saved, not picked: its face is, `in_2088`) */ derived?: boolean }
 /** A derived face of drawn lines: a closed loop (its lines and, in order, its corners), or a disk (a circle). Rebuilt from the lines; never saved. */
 export interface Face extends Base { kind: "face"; loop: Ref[]; corners: Ref[]; disk?: Ref; /** closed figures drawn inside this one (the nearest ones): the region is this figure without them, so each figure and each ring between them is picked and extruded by itself */ holes?: Ref[]; /** one of the pieces a circle is cut into by lines drawn across it */ pieces?: boolean }
 /** A plane you can look at, select and draw on. `infinite`: a world plane, hit anywhere on it (`in_116`). `extent`: a square pane from `at` to `at + extent` along u and v. `mesh`: a flat face of the body, as triangles (flat xyz). */
-export interface Plane extends Base { kind: "plane"; /** the cut face of a sheet that is cutting (`in_681`): a face of the cut view, named by where it is; it is looked at, picked and sketched on, and nothing else is made of it */ /** a sphere's centre (its radius is `radius`) and a cone's apex, axis direction and half angle, for a tangent mate (`in_977`) */ sphere?: Vec3; cone?: { apex: Vec3; axis: Vec3; semi: number }; cap?: true; at: Vec3; /** the name of a flat face of the body that lasts through the steps (`dec_stable_reference_mechanism`) */ stable?: string; u: Vec3; v: Vec3; /** a cross section plane (`in_396`): a plane inserted in the part that cuts the view while it is selected; its normal (u crossed with v) points to the half that is cut away; `at` is a corner and `extent` the side of its square */ section?: true; /** whether it is cutting the view now (`in_416`): a click on the plane switches it, selected or not */ cut?: boolean; /** a sheet (`dec_sheet_planes`): with the cut on, it is the half the normal points AWAY from that is cut away instead of the half it points to */ flip?: boolean; /** a sheet in its invisible mode (`in_459`): fainter still and no pointer pick, only its icon answers */ hidden?: boolean; /** a plane made from a face of the body when something was drawn on it (`in_234`): what is drawn on it belongs to the body and goes with it when the whole body is moved, turned or scaled */ onBody?: true; /** with several bodies, the one it was made from the face of (its name): the sketch drawn on it goes with that body when it is moved alone (`in_277`) */ body?: string; extent?: number; infinite?: boolean; mesh?: readonly number[]; curved?: Curved; /** a curved face of the body that is not a full round post or hole (a cone, a sphere, a fillet, a turned post): it can be selected and looked at, nothing more yet; the name of its surface type */ rounded?: string; /** its radius, when it is part of a cylinder or a sphere */ radius?: number; /** a piece of a cylinder along a world axis (a wall cut from a circle): where its axis is, and whether it is a post (convex) or a hole */ round?: { axis: 0 | 1 | 2; center: Vec3; convex: boolean; /** the axis as a direction, when it is not along a world axis (a turned body); `axis` is then the nearest world axis */ dir?: Vec3 } }
+export interface Plane extends Base { kind: "plane"; /** a plane made from another drawn plane, which it moves and turns with when that plane is moved: an offset of a plane (`in_2212`), or the plane a sketch on a cross section plane is drawn on (`in_2704`, `sketchPlaneOnSection`). When the plane it names is deleted it stays where it is and the name is taken off */ from?: Ref; /** a plane drawn on a face of the body: the lasting name of that face (`dec_stable_reference_mechanism`), by which the sketch finds its face again after the body changes underneath it (`dec_normal_cad_sketches` stage 6) */ face?: string; /** the cut face of a sheet that is cutting (`in_681`): a face of the cut view, named by where it is; it is looked at, picked and sketched on, and nothing else is made of it */ /** a sphere's centre (its radius is `radius`) and a cone's apex, axis direction and half angle, for a tangent mate (`in_977`) */ sphere?: Vec3; cone?: { apex: Vec3; axis: Vec3; semi: number }; cap?: true; at: Vec3; /** the name of a flat face of the body that lasts through the steps (`dec_stable_reference_mechanism`) */ stable?: string; /** the ops that had divided this face of the body, as it is (`dec_split_face_both_pieces`): a step made on it keeps them */ cuts?: string[]; /** a plane drawn on a face: the ops that had divided the face when the plane was made (`cuts` of the face); absent in a file made before */ faceCuts?: string[]; /** a named flat face of the body: its plane as the kernel has it, the unit normal outward and how far along it the plane stands. `at`, `u` and `v` are made from numbers rounded for the face's name and the triangles are single precision: a thickness read off those is a millionth out, and a typed 26 was kept as 25.999999 (`in_3017`, row 30 of `docs/reviews/modelling_session_2026-12-17.md`) */ kernelPlane?: { n: Vec3; d: number }; /** the lasting names of the other flat faces that lie in exactly the same place (two bodies in the same place: this one part stands for the face of each, `in_2803`) */ stableOthers?: string[]; /** other names the face or edge answers to */ stableAlso?: string[]; u: Vec3; v: Vec3; /** a cross section plane (`in_396`): a plane inserted in the part that cuts the view while it is selected; its normal (u crossed with v) points to the half that is cut away; `at` is a corner and `extent` the side of its square */ section?: true; /** whether it is cutting the view now (`in_416`): a click on the plane switches it, selected or not */ cut?: boolean; /** the bodies a cross section cuts (`in_2816`): their names (`Body.id`); with it absent (a file made before) the plane cuts every body. A body that is not in it is neither cut nor clipped nor given a cut face */ bodies?: string[]; /** a sheet (`dec_sheet_planes`): with the cut on, it is the half the normal points AWAY from that is cut away instead of the half it points to */ flip?: boolean; /** a sheet in its invisible mode (`in_459`): fainter still and no pointer pick, only its icon answers */ hidden?: boolean; /** a plane made from a face of the body when something was drawn on it (`in_234`): what is drawn on it belongs to the body and goes with it when the whole body is moved, turned or scaled */ onBody?: true; /** with several bodies, the one it was made from the face of (its name): the sketch drawn on it goes with that body when it is moved alone (`in_277`) */ body?: string; extent?: number; infinite?: boolean; mesh?: readonly number[]; curved?: Curved; /** a curved face of the body that is not a full round post or hole (a cone, a sphere, a fillet, a turned post): it can be selected and looked at, nothing more yet; the name of its surface type */ rounded?: string; /** its radius, when it is part of a cylinder or a sphere */ radius?: number; /** a piece of a cylinder along a world axis (a wall cut from a circle): where its axis is, and whether it is a post (convex) or a hole */ round?: { axis: 0 | 1 | 2; center: Vec3; convex: boolean; /** the axis as a direction, when it is not along a world axis (a turned body); `axis` is then the nearest world axis */ dir?: Vec3 } }
 /** A full round face of the body (a post or a hole) that stands along a world axis: it is selected and pushed / pulled like a face, which changes its radius. Its `at` is where its axis starts, `u` and `v` the other two directions. */
 export interface Curved { axis: 0 | 1 | 2; /** the axis as a direction, when it is not along a world axis (a turned body) */ dir?: Vec3; center: Vec3; radius: number; lo: number; hi: number; /** the circle's numbers as the kernel has them, unrounded (`dec_exact_rim_numbers`) */ exact?: { center: Vec3; radius: number }; /** a post (the surface faces away from its axis) or a hole */ convex: boolean }
 export interface Axis extends Base { kind: "axis"; at: Vec3; dir: Vec3 }
 export interface Body extends Base { kind: "body"; /** the name the body keeps through the history (the operation that made it) */ id?: string; /** how much room it takes, mm cubed */ volume?: number; /** the box round the whole body, as the kernel measures it (the middle of it is what a turn or a scale is about) */ bbox?: { min: Vec3; max: Vec3 } }
 export type Part = Corner | Line | Circle | Face | Plane | Axis | Body;
+
+/** A drawn line, arc, spline or circle that is construction geometry (`dec_feature_construction_geometry`): the one question every reader of profiles asks. */
+export const isConstruction = (p: Part | undefined): boolean => !!p && (p.kind === "line" || p.kind === "circle") && !!p.construction;
 
 /** Finds a part by name (the scene provides it). */
 export type Lookup = (ref: Ref) => Part | undefined;
@@ -184,7 +197,7 @@ export function circumcentre(a: Vec3, m: Vec3, b: Vec3): Vec3 | null {
   if (nn < 1e-12) return null;
   return add(a, scale(add(scale(cross(n, ab), dot(ac, ac)), scale(cross(ac, n), dot(ab, ab))), 1 / (2 * nn)));
 }
-export function arcPoints(a: Vec3, m: Vec3, b: Vec3, steps = 40): Vec3[] {
+export function arcPoints(a: Vec3, m: Vec3, b: Vec3, steps = 120): Vec3[] {
   const [ab, ac] = [sub(b, a), sub(m, a)];
   const n = cross(ab, ac);
   const nn = dot(n, n);
@@ -215,6 +228,15 @@ export function splineWorld(get: Lookup, part: Line): Vec3[] | null {
   if (!part.spline) return null;
   const f = chordFrame(get, part);
   return f ? [f.a, ...part.spline.map(f.at), f.b] : null;
+}
+/** The points of an exact side in the world, from `a` to `b` (one function for every consumer: drawing, picking, the regions; `dec_sketch_exact_curve`); null when the line has none or no chord. */
+export function curveOf(get: Lookup, part: Line): Vec3[] | null {
+  if (!part.exact) return null;
+  const f = chordFrame(get, part);
+  if (!f) return null;
+  const pts = exactSamples(part.exact).map(f.at);
+  pts[0] = f.a; pts[pts.length - 1] = f.b;
+  return pts;
 }
 /** The points just outside the ends of a spline that is half of a closed one, in the world (`Line.around`); null for any other. */
 export function splineEnds(get: Lookup, part: Line): Ends | undefined {
@@ -256,6 +278,7 @@ export function curvePoints(get: Lookup, part: Line): Vec3[] | null {
     const [a, b] = [pointOf(get, part.a), pointOf(get, part.b)];
     return part.circle && a && b ? arcPoints(a, part.mid, b) : [a, part.mid, b].filter((x): x is Vec3 => !!x); // (a circle's arc is the circle through its ends and middle: exact; a curve with no path is the chords)
   }
+  if (part.exact) return curveOf(get, part);
   if (part.spline) { const w = splineWorld(get, part); return w ? splinePoints(w, 16, splineEnds(get, part)) : null; }
   const s = segmentOf(get, part.ref);
   const cm = curveMid(get, part);
@@ -328,9 +351,9 @@ function stepsOf(get: Lookup, loop: readonly Ref[], corners: readonly Ref[]): { 
     const next = corners[(i + 1) % corners.length]!;
     const line = between.get(c < next ? `${c}|${next}` : `${next}|${c}`)?.find((l) => !used.has(l.ref));
     if (line) used.add(line.ref);
-    const sw = line?.spline ? splineWorld(get, line) : null;
+    const sw = line?.spline ? splineWorld(get, line) : line?.exact ? curveOf(get, line) : null; // (an exact side is the arcs that stand for its points until the kernel is given the curve itself, `dec_sketch_exact_curve` stage 4)
     if (line && sw) { // a spline side: the arcs that stand for it, in the way the loop goes (`dec_spline_and_cams`)
-      const ends = splineEnds(get, line);
+      const ends = line.exact ? undefined : splineEnds(get, line);
       const pieces = line.a === c ? splinePieces(sw, undefined, ends) : splinePieces([...sw].reverse(), undefined, reversedEnds(ends));
       pieces.forEach((pc, k) => out.push({ at: k ? pc.a : here, mid: pc.mid, line: line.ref, ...(k ? { piece: k } : {}) }));
       return;
@@ -516,6 +539,14 @@ const faceOps: KindOps<Face> = {
   outline: () => ({ shape: "none" }),
   anchors: (part) => part.corners,
 };
+/** A world axis is pointed at as a line through the origin that runs on both ways: only while an operation asks for a line to turn about (`picking.ts` `axes`, `in_2684`). */
+const AXIS_REACH = 5000;
+const axisEnds = (p: Axis): [Vec3, Vec3] => [add(p.at, scale(p.dir, -AXIS_REACH)), add(p.at, scale(p.dir, AXIS_REACH))];
+const axisOps: KindOps<Axis> = {
+  hit: (_g, part, pv) => { const [a, b] = axisEnds(part); const [qa, qb] = [px(pv, a), px(pv, b)]; return [...qa, ...qb].every(Number.isFinite) ? distToSegment2d([pv.x, pv.y], qa, qb) : null; },
+  outline: (_g, part) => { const [a, b] = axisEnds(part); return { shape: "segment", a, b }; },
+  anchors: () => [],
+};
 const noOps: KindOps<Part> = { hit: () => null, outline: () => ({ shape: "none" }), anchors: () => [] };
 
 /** The registry: one entry per kind. Adding a kind means adding a row here; no other code changes. */
@@ -525,7 +556,7 @@ const REGISTRY: { [K in Kind]: KindOps<Extract<Part, { kind: K }>> } = {
   circle: circleOps,
   face: faceOps,
   plane: planeOps,
-  axis: noOps as KindOps<Axis>,
+  axis: axisOps,
   body: noOps as KindOps<Body>,
 };
 const ops = (p: Part): KindOps<Part> => REGISTRY[p.kind] as KindOps<Part>;

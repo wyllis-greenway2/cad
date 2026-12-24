@@ -1,6 +1,7 @@
 // Making things with a machine from the app (`in_569`, `in_571`, `dec_manufacturing_contract`, `dec_manufacturing_definitions`): the registry of routes the app holds, the machines (the user's own library and the copies a project keeps),
 // the dialogs (made from a route's own schema, so every route gets one the same way), and running a route on the drawing to a file. The G-code dialect is a **generic starting point, not an official one** (`dec_manufacturing_definitions`
 // point 10: official ones come from a cited source): plain GRBL-style words. Pure: dialogs are descriptions, answers are values, a run gives bytes and commands.
+import { t } from "../shared/i18n.ts";
 import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
 import { createRegistry, runRoute, builtInRoutes, defaultSettings } from "../manufacturing/index.ts";
@@ -79,10 +80,11 @@ export function machineDialog(choices: readonly MachineChoice[], values: { machi
   const chosen = choices.find((c) => c.id === values.machine);
   return {
     title: "Which machine",
+    stays: true,
     ok: values.remove ? "Take it out" : "Next",
     fields: [
       { id: "machine", label: "Machine", type: "choice", choices: choices.map((c) => ({ value: c.id, label: c.label })), value: values.machine },
-      ...(chosen?.from === "library" ? [{ id: "remove", label: "Take this machine out of my library", type: "check" as const, value: values.remove, note: "Take this machine out of my library instead of cutting. Projects that used it keep their copy." }] : []),
+      ...(chosen?.from === "library" ? [{ id: "remove", label: "Take this machine out of my library", type: "check" as const, value: values.remove, note: "Remove this machine from my library. Projects that used it keep their copy." }] : []),
     ],
   };
 }
@@ -98,7 +100,7 @@ export const marksFor = (scene: Scene, part: string): Record<string, string> => 
 export function marksSummary(scene: Scene, part: string): string {
   const counts = new Map<string, number>();
   for (const [ref, role] of Object.entries(marksFor(scene, part))) if (scene.parts[ref as Ref] && role !== "cut") counts.set(role, (counts.get(role) ?? 0) + 1);
-  return ROLES.filter((r) => counts.has(r)).map((r) => `${counts.get(r)} ${counts.get(r) === 1 ? "line" : "lines"} ${r}`).join(", ");
+  return ROLES.filter((r) => counts.has(r)).map((r) => { const n = counts.get(r)!; return r === "score" ? (n === 1 ? t("1 line score") : t("{0} lines score", n)) : n === 1 ? t("1 line engrave") : t("{0} lines engrave", n); }).join(", ");
 }
 /** The drawn lines selected, and the drawing they are of (its plane): or why there are none to mark. */
 export function layersTarget(session: Session): Result<{ part: string; refs: Ref[] }> {
@@ -117,7 +119,7 @@ export function layersDialog(session: Session, values: { role: string }): Dialog
   const t = layersTarget(session);
   const n = t.ok ? t.value.refs.length : 0;
   return {
-    title: `Laser layers: ${n} ${n === 1 ? "line" : "lines"}`,
+    title: n === 1 ? "Laser layers: 1 line" : `Laser layers: ${n} lines`,
     ok: "Set",
     fields: [{ id: "role", label: "The selected lines are", type: "choice", value: values.role, choices: [{ value: "cut", label: "Cut through" }, { value: "score", label: "Scored (a shallow line)" }, { value: "engrave", label: "Engraved" }], note: undefined },
       { id: "why", label: "Where it is kept", type: "text", readonly: true, value: "In this project, for the laser route only: the drawing itself does not change." }],
@@ -141,13 +143,14 @@ export const NO_ROW = "none";
 export function tableRows(rows: readonly SettingsDefinition[], machineId: string): SettingsDefinition[] {
   return rows.filter((d) => d.route === LASER_ROUTE && (!d.machine || d.machine === machineId)).sort((a, b) => a.material.localeCompare(b.material) || a.thickness - b.thickness);
 }
-const t = (n: unknown): string => (typeof n === "number" ? String(Math.round(n * 100) / 100) : String(n));
+const r2 = (n: unknown): string => (typeof n === "number" ? String(Math.round(n * 100) / 100) : String(n));
 /** One row as a line to choose it by: "Birch plywood 3 mm: cut 80 % at 400 mm/min, 2 passes (this machine)". */
 export function rowLabel(d: SettingsDefinition): string {
   const v = d.values;
-  const parts = [`cut ${t(v.cutPower)} % at ${t(v.cutSpeed)} mm/min${Number(v.cutPasses) > 1 ? `, ${t(v.cutPasses)} passes` : ""}`];
-  if (v.scorePower !== undefined) parts.push(`score ${t(v.scorePower)} % at ${t(v.scoreSpeed)}`);
-  return `${d.material}${d.thickness ? ` ${t(d.thickness)} mm` : ""}: ${parts.join("; ")}${d.machine ? " (this machine)" : ""}`;
+  const cut = t("cut {0} % at {1} mm/min", r2(v.cutPower), r2(v.cutSpeed));
+  const parts = [Number(v.cutPasses) > 1 ? cut + t(", {0} passes", r2(v.cutPasses)) : cut];
+  if (v.scorePower !== undefined) parts.push(t("score {0} % at {1}", r2(v.scorePower), r2(v.scoreSpeed)));
+  return `${d.material}${d.thickness ? ` ${r2(d.thickness)} mm` : ""}: ${parts.join("; ")}${d.machine ? t(" (this machine)") : ""}`;
 }
 /** The row the dialog's "save these numbers" asks for: the dialog's own numbers under the material and thickness it names (for this machine only, or any); the next version of a row it replaces. Null when no material is named. */
 export function rowFrom(values: LaserValues, machine: MachineDefinition, rows: readonly SettingsDefinition[]): Result<SettingsDefinition | null> {
@@ -157,7 +160,7 @@ export function rowFrom(values: LaserValues, machine: MachineDefinition, rows: r
   const only = values.saveForMachine !== false;
   const vals = Object.fromEntries(TABLE_KEYS.filter((k) => values[k] !== undefined).map((k) => [k, values[k]!]));
   const base: SettingsDefinition = {
-    kind: "settings", id: `${LASER_ROUTE}/${slug(material)}/${t(thickness)}${only ? `/${machine.id}` : ""}`, version: 1, name: `${material} ${t(thickness)} mm`, route: LASER_ROUTE, material, thickness, ...(only ? { machine: machine.id } : {}), values: vals,
+    kind: "settings", id: `${LASER_ROUTE}/${slug(material)}/${r2(thickness)}${only ? `/${machine.id}` : ""}`, version: 1, name: `${material} ${r2(thickness)} mm`, route: LASER_ROUTE, material, thickness, ...(only ? { machine: machine.id } : {}), values: vals,
     ...(String(values.saveNote ?? "").trim() ? { note: String(values.saveNote).trim().slice(0, 200) } : {}),
     provenance: { ...userProvenance, date: new Date().toISOString().slice(0, 10), origin: "measured" },
   };
@@ -173,7 +176,7 @@ export function tableDialog(rows: readonly SettingsDefinition[], values: { row: 
     ok: values.remove ? "Take it out" : "Done",
     fields: [
       { id: "row", label: "Row", type: "choice", choices: rows.map((d) => ({ value: d.id, label: rowLabel(d) })), value: values.row, note: undefined },
-      { id: "remove", label: "Take this row out of my table", type: "check", value: values.remove, note: "Take this row out of my table. The rows are your own numbers from your own tests: none come with the app." },
+      { id: "remove", label: "Take this row out of my table", type: "check", value: values.remove, note: "Remove this row from my table. The rows are only your own numbers." },
     ],
   };
 }
@@ -199,38 +202,61 @@ export function startValues(scene: Scene, part: string, choice: MachineChoice | 
   const route = registry.get(LASER_ROUTE)!;
   const machine = choice?.machine ?? null;
   const plan = machine ? planFor(scene, part, LASER_ROUTE, machine.id) : undefined;
-  const saved = plan?.settings ?? last;
+  // answers typed for this drawing and this machine whose file was never saved are asked again as they were typed: nothing else holds them
+  const again = last.unsaved === true && last.forPart === part && last.forChoice === (choice?.id ?? NEW_MACHINE);
+  const saved = again ? last : plan?.settings ?? last;
   const settings = Object.fromEntries(route.params.map((p) => [p.id, typeof saved[p.id] === typeof p.default ? saved[p.id]! : p.default]));
-  return { ...(machine ? fieldsOf(machine) : MACHINE_DEFAULTS), ...settings, tableRow: NO_ROW, saveMaterial: "", saveThickness: 3, saveNote: "", saveForMachine: true, remember: true };
+  const start: LaserValues = { ...(machine ? fieldsOf(machine) : MACHINE_DEFAULTS), ...settings, tableRow: NO_ROW, saveMaterial: "", saveThickness: 3, saveNote: "", saveForMachine: true, remember: true };
+  return again ? Object.fromEntries(Object.entries(start).map(([k, v]) => [k, last[k] ?? v])) : start;
 }
 export const laserDefaults = (): LaserValues => ({ ...MACHINE_DEFAULTS, ...defaultSettings(registry.get(LASER_ROUTE)!), tableRow: NO_ROW, saveMaterial: "", saveThickness: 3, saveNote: "", saveForMachine: true, remember: true });
 
 /** The laser dialog: the machine's name, work area, power scale and rapid speed, then every setting the route declares, then whether to keep the machine. */
-export function laserDialog(values: LaserValues, rows: readonly SettingsDefinition[] = [], layers = ""): Dialog {
+export function laserDialog(values: LaserValues, rows: readonly SettingsDefinition[] = [], layers = "", errors: Readonly<Record<string, string>> = {}): Dialog {
   const route = registry.get(LASER_ROUTE)!;
-  return {
+  const d: Dialog = {
     title: "Laser cut",
     ok: "Make the file",
+    stays: true,
     fields: [
       ...(layers ? [{ id: "layers", label: "Layers", type: "text" as const, readonly: true, value: layers, note: undefined }] : []),
-      { id: "machineName", label: "Machine name", type: "text", value: values.machineName ?? MACHINE_DEFAULTS.machineName, note: `Up to ${NAME_MAX} letters. A machine kept under a name is offered the next time, here and in other drawings; a changed one becomes the next version.` },
+      { id: "machineName", label: "Machine name", type: "text", value: values.machineName ?? MACHINE_DEFAULTS.machineName, note: `Up to ${NAME_MAX} letters. A kept machine is offered next time; changes make a new version.` },
       { id: "bedWidth", label: "Work area width (mm)", type: "number", value: values.bedWidth ?? MACHINE_DEFAULTS.bedWidth, note: "Your machine's travel in x. The drawing is checked against it." },
       { id: "bedHeight", label: "Work area height (mm)", type: "number", value: values.bedHeight ?? MACHINE_DEFAULTS.bedHeight },
-      { id: "powerMax", label: "Power scale (S)", type: "number", value: values.powerMax ?? MACHINE_DEFAULTS.powerMax, note: "The number your controller takes for full power (1000 for GRBL's usual setting). The file is plain GRBL-style G-code: read its first lines against your controller's manual before the first cut." },
+      { id: "powerMax", label: "Power scale (S)", type: "number", value: values.powerMax ?? MACHINE_DEFAULTS.powerMax, note: "Your controller's full-power number (GRBL: 1000). The file is plain GRBL G-code: check it before cutting." },
       { id: "rapid", label: "Rapid speed (mm/min)", type: "number", value: values.rapid ?? MACHINE_DEFAULTS.rapid, note: "How fast the head travels with the beam off (used for the time estimate)." },
       ...route.params.map((p) => fieldOf(p, values[p.id] ?? p.default)),
-      ...(rows.length ? [{ id: "tableRow", label: "Numbers from your table", type: "choice" as const, choices: [{ value: NO_ROW, label: "The numbers above" }, ...rows.map((d) => ({ value: d.id, label: rowLabel(d) }))], value: values.tableRow ?? NO_ROW, note: "A row of your own table takes the place of the kerf, power, speed and passes above." }] : []),
-      { id: "saveMaterial", label: "Save these numbers as material", type: "text", value: values.saveMaterial ?? "", note: "Leave empty to save nothing. Otherwise the kerf, power, speed and passes above are kept in your table under this material and the thickness below, for next time: use numbers that you have tried on a scrap." },
+      ...(rows.length ? [{ id: "tableRow", label: "Numbers from your table", type: "choice" as const, choices: [{ value: NO_ROW, label: "The numbers above" }, ...rows.map((d) => ({ value: d.id, label: rowLabel(d) }))], value: values.tableRow ?? NO_ROW, note: "A row of your table replaces the kerf, power, speed and passes above." }] : []),
+      { id: "saveMaterial", label: "Save these numbers as material", type: "text", value: values.saveMaterial ?? "", note: "Empty saves nothing. Otherwise the numbers above are kept for this material and thickness: use ones tried on scrap." },
       { id: "saveThickness", label: "Thickness (mm)", type: "number", value: values.saveThickness ?? 3 },
       { id: "saveNote", label: "Note", type: "text", value: values.saveNote ?? "", note: "Optional: what you used, what it did." },
       { id: "saveForMachine", label: "Only for this machine", type: "check", value: values.saveForMachine !== false, note: "Only for this machine" },
       { id: "remember", label: "Keep this machine", type: "check", value: values.remember !== false, note: "Keep this machine" },
     ],
   };
+  return { ...d, fields: d.fields.map((f) => (errors[f.id] ? { ...f, error: errors[f.id]! } : f)) };
+}
+
+/** The answers no machine could work with, by field: a size or a speed of nothing, a number below nothing, no number at all. A large one that could work stays allowed (the findings say it). A row of the table takes the place of the numbers it holds. */
+export function laserFaults(values0: LaserValues, rows: readonly SettingsDefinition[] = []): Record<string, string> {
+  const values: LaserValues = { ...values0, ...rows.find((d) => d.id === values0.tableRow)?.values };
+  const out: Record<string, string> = {};
+  const check = (id: string, zero: boolean): void => {
+    const v = values[id];
+    if (typeof v !== "number" || !Number.isFinite(v)) out[id] = "Type a number";
+    else if (v < 0) out[id] = zero ? "Cannot be below 0" : "Must be above 0";
+    else if (v === 0 && !zero) out[id] = "Must be above 0";
+  };
+  if (!String(values.machineName ?? "").trim()) out.machineName = "Give the machine a name";
+  for (const id of ["bedWidth", "bedHeight", "powerMax", "rapid"]) check(id, false);
+  for (const p of registry.get(LASER_ROUTE)!.params) if (p.kind === "number" && values[p.id] !== undefined) check(p.id, !(p.min !== undefined && p.min > 0));
+  return out;
 }
 
 export interface LaserRun { /** the laser route's marks the run used (`in_603`) */ marks: Record<string, string>; run: RouteRun; file: OutputFile | null; machine: MachineDefinition; part: PartSnapshot; summary: string; /** the answers as the run used them: a row of the table in place of the numbers it holds */ values: LaserValues }
-const minutes = (s: number): string => (s < 90 ? `${Math.round(s)} s` : `${Math.round(s / 6) / 10} min`);
+const minutes = (s: number): string => (s < 90 ? t("{0} s", Math.round(s)) : t("{0} min", Math.round(s / 6) / 10));
+/** How many moves each of the route's three layers has, each a whole text so it can be translated (`dec_languages`). */
+const movesWords = (layer: string, n: number): string => (layer === "Score" ? (n === 1 ? t("1 score move") : t("{0} score moves", n)) : layer === "Engrave" ? (n === 1 ? t("1 engrave move") : t("{0} engrave moves", n)) : n === 1 ? t("1 cut move") : t("{0} cut moves", n));
 
 /** Run the laser route on the drawing the selection stands for (or all that is drawn): the file, the findings and a line saying what was made. `known` are the machines already kept (the library's and the project's), so a machine that has not changed keeps its version. */
 export function runLaser(session: Session, values0: LaserValues, known: readonly MachineDefinition[] = [], rows: readonly SettingsDefinition[] = []): Result<LaserRun> {
@@ -249,8 +275,8 @@ export function runLaser(session: Session, values0: LaserValues, known: readonly
   const ran = runRoute(route, part.value, { machine, settings, marks }, genericDialect(Number(machine.route.powerMax)));
   const run: RouteRun = { ...ran, findings: [...(row ? [{ id: "table", severity: "info" as const, message: `Using your table: ${rowLabel(row)}`, refs: [] }] : []), ...ran.findings, ...ran.warnings.map((message, i): Finding => ({ id: `emit:${i}`, severity: "caution", message, refs: [] }))] }; // (what the file writer could not write is shown with the rest)
   const file = run.files[0] ?? null;
-  const cuts = run.toolpath?.operations.map((o) => `${o.moves.filter((m) => m.op === "cut" || m.op === "arc").length} ${o.label.toLowerCase()} moves`).join(", ") ?? "nothing planned";
-  return ok({ marks, run, file, machine, part: part.value, values, summary: `${file?.name ?? "no file"}: ${cuts}${run.toolpath?.seconds ? `, about ${minutes(run.toolpath.seconds)}` : ""} on ${machine.name}` });
+  const cuts = run.toolpath?.operations.map((o) => movesWords(o.label, o.moves.filter((m) => m.op === "cut" || m.op === "arc").length)).join(", ") ?? t("nothing planned");
+  return ok({ marks, run, file, machine, part: part.value, values, summary: run.toolpath?.seconds ? t("{0}: {1}, about {2} on {3}", file?.name ?? t("no file"), cuts, minutes(run.toolpath.seconds), machine.name) : t("{0}: {1} on {2}", file?.name ?? t("no file"), cuts, machine.name) });
 }
 
 /** What the project keeps of a run (`dec_manufacturing_definitions` point 4, `in_546`): a copy of the machine used, by its version, and the plan (part, route, machine and settings), which a later dialog for the same part starts from. */
@@ -271,6 +297,7 @@ export function findingsDialog(findings: readonly Finding[], summary: string): D
   const sorted = [...findings].sort((a, b) => rank[a.severity] - rank[b.severity]);
   return {
     title: "Before you cut",
+    stays: true,
     ok: "Save the file",
     fields: [
       { id: "summary", label: "The file", type: "text", readonly: true, value: summary },

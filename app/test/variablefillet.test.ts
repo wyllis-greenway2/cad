@@ -49,15 +49,15 @@ test("the chip, the two numbers and Tab: Variable, 5, Tab, 12, Enter makes one s
   })())!;
   let st = createState({ ...s, click: { ...s.click, selection: [edge.ref] as never } });
   st = reduce(st, { type: "begin", name: "edge" }, env);
-  assert.deepEqual(frameOf(st, { w: 800, h: 600 }).sizeKinds?.map((k) => k.id), ["constant", "variable", "twoDistances"]);
+  assert.deepEqual(frameOf(st, { w: 800, h: 600 }).sizeKinds?.map((k) => k.id), ["fillet", "chamfer", "constant", "variable", "twoDistances"]);
   st = reduce(st, { type: "sizeKind", kind: "variable" }, env);
   st = type(st, "5");
   let fields = frameOf(st, { w: 800, h: 600 }).entry?.fields;
-  assert.deepEqual(fields?.map((f) => [f.label, f.value, f.active]), [["Start", "5", true], ["End", "5", false], ["Middle", "-", false], ["1/4", "-", false], ["3/4", "-", false]]);
-  st = key(st, "Tab");
+  assert.deepEqual(fields?.map((f) => [f.short, f.value, f.active]), [["Sections", "2", false], ["Start", "5", true], ["50%", "5", false], ["End", "5", false]], "the sections first (two by default), then the start, each cut (the size the round runs through there, while none is given: `in_2130`) and the end");
+  st = key(key(st, "Tab"), "Tab"); // (the cut at 50%, then the end)
   st = type(st, "12");
   fields = frameOf(st, { w: 800, h: 600 }).entry?.fields;
-  assert.deepEqual(fields?.map((f) => [f.label, f.value, f.active]), [["Start", "5", false], ["End", "12", true], ["Middle", "-", false], ["1/4", "-", false], ["3/4", "-", false]]);
+  assert.deepEqual(fields?.map((f) => [f.short, f.value, f.active]), [["Sections", "2", false], ["Start", "5", false], ["50%", "8.5", false], ["End", "12", true]]);
   st = key(st, "Enter");
   const step = scene(st.session).steps.at(-1)!;
   assert.equal(step.type, "edgeMod");
@@ -74,7 +74,7 @@ test("a chamfer that is 3 mm at one end of the edge and 9 mm at the other is mad
   const base = vol(run(s, { type: "removeStep", id: "s_014" } as never));
   const a = set(s, { mode: "chamfer", value: 3, end: 9 });
   assert.deepEqual(a.outcome.errors, {});
-  assert.match(Object.values(a.outcome.notes ?? {}).join(" "), /no chamfer whose size changes along its edge/);
+  assert.match(Object.values(a.outcome.notes ?? {}).join(" "), /the chamfer that changes size along its edge was built a simpler way/);
   // the section of the cut is a triangle of d * d / 2 and d changes from 3 to 9 along 17.9 mm: the volume is 17.9 / 2 * (3 * 3 + 3 * 9 + 9 * 9) / 3
   const removed = (17.9 / 2) * ((9 + 27 + 81) / 3);
   assert.ok(Math.abs(base - vol(a) - removed) < 0.1, `removed ${(base - vol(a)).toFixed(2)} of ${removed.toFixed(2)}`);
@@ -102,7 +102,7 @@ test("the choice is offered for a chamfer and for several edges, not for a rim",
   let st = createState({ ...s, click: { ...s.click, selection: lines.slice(0, 3).map((l) => l.ref) as never } });
   st = reduce(st, { type: "begin", name: "edge" }, env);
   st = type(st, "-2");
-  assert.deepEqual(frameOf(st, { w: 800, h: 600 }).sizeKinds?.map((k) => k.id), ["constant", "variable", "twoDistances"]);
+  assert.deepEqual(frameOf(st, { w: 800, h: 600 }).sizeKinds?.map((k) => k.id), ["fillet", "chamfer", "constant", "variable", "twoDistances"]);
 });
 
 test("a size at the middle of the edge too: Start, End and Middle with Tab, and the round goes through the three", () => {
@@ -124,12 +124,12 @@ test("a size at the middle of the edge too: Start, End and Middle with Tab, and 
   let st = createState({ ...plain, click: { ...plain.click, selection: [edge.ref] as never } });
   st = reduce(st, { type: "begin", name: "edge" }, env);
   st = reduce(st, { type: "sizeKind", kind: "variable" }, env);
-  st = key(type(st, "2"), "Tab");
-  st = key(type(st, "6"), "Tab");
-  st = type(st, "4");
+  st = key(type(st, "2"), "Tab"); // the cut at 50%
+  st = key(type(st, "4"), "Tab"); // the end
+  st = type(st, "6");
   st = key(st, "Enter");
   const made = scene(st.session).steps.at(-1)!;
-  assert.deepEqual([made.params.value, made.params.end, made.params.mid], [2, 6, 4]);
+  assert.deepEqual([made.params.value, made.params.end, made.params.sizes], [2, 6, "4"]);
   assert.deepEqual(st.session.outcome.errors, {});
 });
 
@@ -146,14 +146,17 @@ test("sizes at a quarter and three quarters of the way too: five numbers, Tab go
   let st = createState({ ...plain, click: { ...plain.click, selection: [edge.ref] as never } });
   st = reduce(st, { type: "begin", name: "edge" }, env);
   st = reduce(st, { type: "sizeKind", kind: "variable" }, env);
-  st = key(type(st, "2"), "Tab");        // end
-  st = key(type(st, "2.5"), "Tab");      // middle
-  st = key(type(st, "2"), "Tab");        // a quarter
-  st = key(type(st, "6"), "Tab");        // three quarters
-  st = type(st, "6");
+  st = key(type(st, "2"), "Tab");        // the start; the cut at 50% is next
+  st = key(key(st, "Tab"), "Tab");       // the end, then the number of sections
+  st = key(type(st, "4"), "Tab");        // four sections: the start again
+  st = key(st, "Tab");                   // a quarter
+  st = key(type(st, "2"), "Tab");        // a quarter: 2, then the middle
+  st = key(type(st, "2.5"), "Tab");      // the middle: 2.5, then three quarters
+  st = key(type(st, "6"), "Tab");        // three quarters: 6, then the end
+  st = type(st, "2");                    // the end
   st = key(st, "Enter");
   const made = scene(st.session).steps.at(-1)!;
-  assert.deepEqual([made.params.value, made.params.end, made.params.mid, made.params.q1, made.params.q3], [2, 2.5, undefined, 6, undefined].map((_, i) => [2, 2.5, 2, 6, 6][i]));
+  assert.deepEqual([made.params.value, made.params.end, made.params.sizes], [2, 2, "2|2.5|6"]);
   assert.deepEqual(st.session.outcome.errors, {});
 });
 
@@ -176,16 +179,16 @@ test("a size that changes round the rim of a post: 1 mm at its start and 2.5 mm 
   assert.ok(vol(past) < c25, "larger than the post allows: as large as it goes at the middle");
 });
 
-test("the choice is offered for a closed rim, with no End, and Tab goes Start, Middle, 1/4, 3/4", () => {
+test("the choice is offered for a closed rim, with no End, and Tab goes Start, then the cuts", () => {
   const s = (openSession(kernel, readFileSync(new URL("./fixtures/stacked-posts-in_411.cad.json", import.meta.url), "utf8")) as unknown as { value: Session }).value;
   const rim = (Object.values(scene(s).parts) as Part[]).find((p): p is Extract<Part, { kind: "line" }> => p.kind === "line" && p.origin === "body" && !!p.circle && Math.abs(p.circle.center[2] - 20) < 1e-6)!;
   let st = createState({ ...s, click: { ...s.click, selection: [rim.ref] as never } });
   st = reduce(st, { type: "begin", name: "edge" }, env);
-  assert.deepEqual(frameOf(st, { w: 800, h: 600 }).sizeKinds?.map((k) => k.id), ["constant", "variable"]);
+  assert.deepEqual(frameOf(st, { w: 800, h: 600 }).sizeKinds?.map((k) => k.id), ["fillet", "chamfer", "constant", "variable"]);
   st = reduce(st, { type: "sizeKind", kind: "variable" }, env);
-  st = key(type(st, "1"), "Tab");
+  st = key(type(st, "1"), "Tab"); // the cut at 50% (a rim has no end)
   st = key(type(st, "2.5"), "Enter");
   assert.deepEqual(frameOf(st, { w: 800, h: 600 }).entry, null, "applied");
   const made = scene(st.session).steps.at(-1)!;
-  assert.deepEqual([made.params.value, made.params.end, made.params.mid], [1, 1, 2.5]);
+  assert.deepEqual([made.params.value, made.params.end, made.params.sizes], [1, 1, "2.5"]);
 });

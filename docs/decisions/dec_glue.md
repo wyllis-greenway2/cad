@@ -3,7 +3,7 @@ id: dec_glue
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_1145, in_1146
+human_input: in_1145, in_1146, in_2691
 date: 2026-11-19
 depends_on:
   - dec_mechanism_motion: glue is what a motion honours (a motion that moves a body moves what is glued to it); a change to how Play moves bodies changes how glue is applied
@@ -22,7 +22,9 @@ alternative_to:
 
 **The models** (`modelplay.ts`, `modeltool.ts` `finishCommand`): when a model is made it is glued where it is fixed together, and its record of motion lists one leader for each group: the gearbox's rods with the gears and pinions on them; the differential's cage with its caps, pin and drive gear, and each side gear with its axle (the spiders spin on the pin and are not glued).
 
-**Not built:** dragging or moving a glued body does not yet carry the others (only motion does); a glued group is not drawn or listed (no mark in the History panel); mates to a glued body are not looked at.
+**Move and drags carry the glued group, and glue is listed (`in_2691`; question 19 of `docs/reviews/migrant_walkthrough_2026-12-12_questions.md`, "19 a").** Glue said "3 bodies glued: they move as one" and Move moved only the one, and the glue was listed nowhere (`multi-glue-does-not-hold-for-move`). Decided: a Move and a drag of a glued body carry its whole group, and a glue is shown in the Bodies list with Unglue there. Changing only the message was the other option and was not taken.
+
+**Not built:** the above (as built only a motion carries the others, and a glued group is not drawn or listed, with no mark in the History panel); mates to a glued body are not looked at.
 
 ## Rationale
 

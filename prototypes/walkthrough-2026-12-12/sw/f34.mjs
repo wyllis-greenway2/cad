@@ -1,0 +1,11 @@
+import { open, st, txt, shot, rclick, drag, clickTitle, type, under, model } from './h.mjs';
+import { fillets3, ringX, bar, cmds, rels, find } from './build.mjs';
+const { browser, p, errors } = await open('');
+await fillets3(p); await st(p, '3 fillets');
+console.log(await under(p, 757, 472));
+await p.mouse.click(757, 472); await p.waitForTimeout(700); await st(p, 'bend edge'); await shot(p, 'f34-bend-sel.png'); await txt(p, 'bend sel');
+await type(p, '5'); await p.waitForTimeout(700); await shot(p, 'f34-bend-typed.png'); await p.keyboard.press('Enter'); await p.waitForTimeout(4000); await st(p, 'bend fillet'); await bar(p, 'bend'); await shot(p, 'f34-bend.png');
+await drag(p, 1100, 200, 770, 200, { button: 'right', steps: 20 }); await p.waitForTimeout(900);
+await p.mouse.click(834, 456); await p.waitForTimeout(600); await st(p, 'edge4'); await type(p, '3'); await p.keyboard.press('Enter'); await p.waitForTimeout(4000); await st(p, 'fillet 4'); await shot(p, 'f34-f4.png');
+console.log(errors);
+globalThis.P = p; globalThis.B = browser;

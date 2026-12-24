@@ -2,6 +2,7 @@
 // here make lines from the outline (the edges stepped in, one edge stepped in, one edge stepped in to the middle of the face, or the lines drawn) and each line is repeated like any line (`operation/pathrepeat.ts`), once or in several rows.
 import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
+import { roughLength, lengthSetWithUnit } from "../shared/units.ts";
 import type { Vec3 } from "../math/vec.ts";
 import type { Path, Pt, Rules } from "../operation/pathrepeat.ts";
 import { placeAlong, lengthOf, pointAt, circlePath, offsetPath } from "../operation/pathrepeat.ts";
@@ -124,7 +125,7 @@ function roomIn(outline: Path): number {
  * must not be a loop with no room), with the spacing made wide enough that no two heads touch (fewer holes when they are too cramped, the asked spacing or number kept when it fits); when the face has no room for a loop, one line along its middle.
  * `headR` is the radius the head, the countersink or the pocket takes at the surface; the inset asked for in `rules` is the one preferred.
  */
-export function autoRows(surf: RowSurface, rules: Rules, count: number, gap: number, headR: number, dia = 4): Result<RowsMade> {
+function autoRowsCore(surf: RowSurface, rules: Rules, count: number, gap: number, headR: number, dia = 4): Result<RowsMade> {
   const minInset = headR + 1.5; // (the edge of the head to the edge of the face: a couple of printed perimeters)
   const minSp = 2 * headR + 2; // (the heads' edges 2 mm apart)
   const pref = rules.offset ?? 10;
@@ -175,17 +176,17 @@ export function autoRows(surf: RowSurface, rules: Rules, count: number, gap: num
     return ok({ ...r0.value, places, uv: r0.value.uv.filter((_, i) => keep[i]), left: (r0.value.left ?? 0) + keep.filter((k) => !k).length });
   };
   const withNote = (r1: Result<RowsMade> | null, note: (n: RowsMade) => string, inset: number): Result<RowsMade> | null => { const r = clear(r1); return r && r.ok ? ok({ ...r.value, auto: note(r.value) + (r.value.left ? `; ${r.value.left} left out for being too near the edge` : ""), ...(Math.abs(inset - pref) > 1e-6 ? { insetUsed: Math.round(inset * 100) / 100 } : {}) }) : r; };
-  const rd = (x: number): string => String(Math.round(x * 10) / 10);
+  const rd = (x: number): string => roughLength(x); // (a length of the note, said roughly, in the number system in use and at the Decimals choice)
   if (surf.loop) { // a wall all the way round: a loop at each end, or one round the middle
     const room = (surf.loop.hi - surf.loop.lo) / 2 - 0.5;
     const cap = (surf.loop.hi - surf.loop.lo) / 2 - minSp * 0.75; // (the two loops at least one and a half head widths apart)
     if (room >= minInset && cap >= minInset) {
       const inset = Math.min(Math.max(pref, minInset), room * 0.9, cap);
-      const r = withNote(fitSpacing("outline", inset, ["ignore"]), (n) => `a loop at each end, ${rd(inset)} mm in, ${n.places.length / 2} holes each`, inset);
+      const r = withNote(fitSpacing("outline", inset, ["ignore"]), (n) => `a loop at each end, ${rd(inset)} in, ${n.places.length / 2} holes each`, inset);
       if (r && r.ok) return r;
     }
-    const m = withNote(fitSpacing("midline", 0, ["ignore"]), (n) => `one line round the middle (no room for two): ${n.places.length} hole${n.places.length === 1 ? "" : "s"}`, 0);
-    return m ?? err(`there is no room on this face for ${Math.round(headR * 20) / 10} mm heads`);
+    const m = withNote(fitSpacing("midline", 0, ["ignore"]), (n) => (n.places.length === 1 ? `one line round the middle (no room for two): 1 hole` : `one line round the middle (no room for two): ${n.places.length} holes`), 0);
+    return m ?? err(`there is no room on this face for ${rd(headR * 2)} heads`);
   }
   if (!surf.outline.ok) return surf.outline;
   const room = roomIn(surf.outline.value);
@@ -193,9 +194,18 @@ export function autoRows(surf: RowSurface, rules: Rules, count: number, gap: num
   const cap = room - minSp * 0.75; // (across the loop at least one and a half head widths)
   if (room >= minInset + 0.5 && cap >= minInset) {
     const inset = Math.min(Math.max(pref, minInset), room * 0.85, cap);
-    const r = withNote(fitSpacing("outline", inset, ["each", "ignore"]), (n) => `edges stepped in ${rd(inset)} mm, ${n.places.length} hole${n.places.length === 1 ? "" : "s"}${n.spacing !== null ? `, about ${rd(n.spacing)} mm apart` : ""}`, inset);
+    const r = withNote(fitSpacing("outline", inset, ["each", "ignore"]), (n) => `${n.places.length === 1 ? `edges stepped in ${rd(inset)}, 1 hole` : `edges stepped in ${rd(inset)}, ${n.places.length} holes`}${n.spacing !== null ? `, about ${rd(n.spacing)} apart` : ""}`, inset);
     if (r && r.ok && r.value.places.length >= 2) return r;
   }
-  const m = withNote(fitSpacing("midline", 0, ["ignore"]), (n) => `one line along the middle: the face has no room for a loop of ${rd(headR * 2)} mm heads (${n.places.length} hole${n.places.length === 1 ? "" : "s"})`, 0);
-  return m ?? err(`there is no room on this face for ${Math.round(headR * 20) / 10} mm heads`);
+  const m = withNote(fitSpacing("midline", 0, ["ignore"]), (n) => (n.places.length === 1 ? `one line along the middle: the face has no room for a loop of ${rd(headR * 2)} heads (1 hole)` : `one line along the middle: the face has no room for a loop of ${rd(headR * 2)} heads (${n.places.length} holes)`), 0);
+  return m ?? err(`there is no room on this face for ${rd(headR * 2)} heads`);
+}
+
+/** `autoRows`, and when the spacing asked for is under the least the heads allow (or is not above 0) it says so: "Limit of 10 mm before invalid geometry" (`inspect-silent-invalid-numbers`, `in_2670`). */
+export function autoRows(surf: RowSurface, rules: Rules, count: number, gap: number, headR: number, dia = 4): Result<RowsMade> {
+  const r = autoRowsCore(surf, rules, count, gap, headR, dia);
+  const minSp = 2 * headR + 2;
+  if (!r.ok || rules.spacing.by !== "distance" || rules.spacing.distance >= minSp - 1e-9) return r;
+  const lim = `Limit of ${lengthSetWithUnit(minSp)} before invalid geometry: the spacing asked for (${lengthSetWithUnit(rules.spacing.distance)}) is raised to it`;
+  return ok({ ...r.value, auto: r.value.auto ? `${lim}. ${r.value.auto}` : lim });
 }

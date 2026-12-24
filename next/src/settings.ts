@@ -135,6 +135,7 @@ export const settings = {
   }, // (a bubble stands clear of an arrow shorter than `arrowClearPx`, `arrowSidePx` to the side of its middle)
   // a pull arrow is dragged by the pointer's movement along the arrow as it looks on the screen; an arrow pointing nearly at the camera looks short, so a movement is counted as no more than this share of the screen's mm to the pixel (else a small movement is a huge pull)
   pull: { minGain: 0.5 },
+  split: { gapMm: 10 }, // (the room between the pieces of a split body, and between them and the body they copy)
   /** the render ladder (`dec_render_ladder`): what is drawn of each body, and how much of it */
   ladder: {
     /** what all the bodies drawn may cost together, in triangles (a fat line's segment counts `segmentCost` of them, as measured in `docs/rebuild/render_measurements.md`); fixed here until the adaptive ceiling is built */
@@ -232,8 +233,26 @@ export const settings = {
       tie: { color: 0xf2c14e, strength: 0.55 },
     },
   },
-  // the ghost of a clearance (`dec_clearance_tool`): one colour where material is added, another where it is removed
-  clearance: { adds: 0xe8862e, removes: 0x3b78e0, opacity: 0.36, pickedOpacity: 0.6, thicker: 5 }, // (`thicker`: how many times its true size a ghost is drawn when asked)
+  // the guide that teaches a new person the app (`dec_learn_guide`): tags with a small animation, a blue pulse on the real part to use, a bar of what has been learned
+  learn: {
+    storageKey: "cad.learn.v1",
+    blue: "#2f7df6", // the pulse on a part to use (the selection's teal is the app's own, so the guide has a colour of its own)
+    pulseMs: 2400, // one slow breath of the pulse, in and out
+    pulseLow: 0.12,
+    pulseHigh: 0.62, // how faint and how strong the pulse is
+    quietMs: 1500, // a new tag waits until the hands have been still this long (a press, a key, the wheel), so it never lands in the middle of a gesture
+    afterDoneMs: 900, // the pause between a thing learned and the next tag
+    afterSkipMs: 4000, // after the x, the next tag waits this long
+    thanksMs: 1100, // how long "Got it" stands before the tag goes
+    fadeMs: 260,
+    tagWidthPx: 272,
+    stagePx: [240, 132] as [number, number], // the little stage the gesture is shown on
+    demoMs: 3600, // one turn of a gesture's animation
+    barWidthPx: 300,
+    tagPad: 12, // how far from the edge of the page a tag stands before it has been moved
+    scrollPx: 40, // how far the view must be turned or slid, and how much wheel it must be given, before it counts as having been done (a twitch is not learning)
+    zoomLog: 0.2,
+  },
   theme: {
     background: 0xffffff,
     axis: [0.17, 0.17, 0.19] as [number, number, number], // charcoal, like a pencil

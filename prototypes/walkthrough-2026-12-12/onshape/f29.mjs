@@ -1,0 +1,16 @@
+import { open, see, model, shot, flange, hole, brief, titles, drag, under, ring, S, clickExact } from './h.mjs';
+const { browser, p, errors } = await open('');
+await flange(p); await hole(p, false);
+await ring(p, 200, 300, 'Repeat', 'Round repeat'); await p.waitForTimeout(1200);
+await p.mouse.click(700, 450); await p.waitForTimeout(1000);
+let m = await model(p); console.log('click origin', m.message, JSON.stringify(m.op).slice(0,600));
+await shot(p, 'f29-a.png');
+await p.keyboard.type('6'); await p.waitForTimeout(400);
+console.log(JSON.stringify((await see(p)).inputs));
+await shot(p, 'f29-b.png');
+await p.keyboard.press('Enter'); await p.waitForTimeout(1500);
+console.log('applied', await brief(p), (await see(p)).text);
+await shot(p, 'f29-c.png');
+const s = JSON.parse(await model(p, true)); console.log(JSON.stringify(s.scene)); console.log(JSON.stringify(s.project.commands.slice(-1)).slice(0,1500));
+console.log('errors', errors);
+await browser.close();

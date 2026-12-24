@@ -146,6 +146,7 @@ export interface ModeInfo {
   ok: boolean;
   /** when not: why, in a sentence */ why: string;
   /** the first that applies, in the order edit, push, move, offset: highlighted, never applied unchosen */ suggested: boolean;
+  /** edit of a round or chamfer face: the size of the step that made it, so the page can show the size */ size?: number;
   /** offset of a round wall: the cylinder it lies on (its radius, a point on its axis and the axis's direction), to say what a pull makes of its diameter */
   cylinder?: { r: number; point: readonly [number, number, number]; dir: readonly [number, number, number] };
 }
@@ -156,6 +157,7 @@ export function originalEdit(
   bodyStep: string,
   face: Id,
   dist: number,
+  /** a round wall: whether a pull along its normal makes the circle larger (a post's wall) or smaller (a hole's) */ grows = true,
 ): { step: string; params: Record<string, any> } | { why: string } {
   const st = engine.ids().includes(face.step) ? engine.step(face.step) : null;
   if (!st) return { why: "no step made this face" };
@@ -184,6 +186,37 @@ export function originalEdit(
       return face.role === "cb"
         ? { step: st.id, params: { ...st.params, counterbore: { ...cb, diameter: wd } } }
         : { step: st.id, params: { ...st.params, diameter: wd } };
+    }
+  }
+  if (st.kind === "round" && face.role === "round") {
+    // a face of a round or chamfer: pulled out (towards the sharp corner) the rounding is smaller, pushed in it is bigger (the old app's rule: the size is the step's own number)
+    const size = st.params.size as number,
+      s = size - dist;
+    return s > 0
+      ? { step: st.id, params: { ...st.params, size: s } }
+      : { why: `the size would be ${s.toFixed(3)}, not above nothing` };
+  }
+  if (st.kind === "extrude" && face.role === "side") {
+    // the wall of a post or a hole cut from a circle: the circle's radius (and its dimension, if it has one) takes the change
+    const c = face.of[0] as Id | number | string | undefined;
+    if (c && typeof c === "object" && c.role === "circle" && typeof c.of[0] === "string") {
+      const sk = engine.ids().includes(c.step) ? engine.step(c.step) : null;
+      if (!sk || sk.kind !== "sketch") return { why: "the circle was not drawn in a sketch step" };
+      const cid = c.of[0] as string,
+        circles = (sk.params.circles ?? []) as { id: string; c: string; r: number }[],
+        at = circles.find((q) => q.id === cid);
+      if (!at) return { why: "the circle is no longer in its sketch" };
+      const r = at.r + (grows ? dist : -dist);
+      if (!(r > 0)) return { why: `the diameter would be ${(2 * r).toFixed(3)}, not above nothing` };
+      const cs = ((sk.params.constraints ?? []) as { kind: string; parts: string[]; value?: number }[]).map((k) =>
+        k.value !== undefined && k.parts.includes(cid) && (k.kind === "radius" || k.kind === "diameter")
+          ? { ...k, value: k.value * (r / at.r) }
+          : k,
+      );
+      return {
+        step: sk.id,
+        params: { ...sk.params, circles: circles.map((q) => (q.id === cid ? { ...q, r } : q)), constraints: cs },
+      };
     }
   }
   if (st.kind !== "extrude" || face.role !== "end")
@@ -225,8 +258,14 @@ export function pullModes(engine: Engine, bodyStep: string, face: Id): ModeInfo[
         const q = K.facts(g.h);
         return q.type === "PLANE" || (q.type === "CYLINDRE" && Math.abs(dot(K.cylinderOf(g.h).dir, flatN)) > 0.999);
       });
-  const e = originalEdit(engine, bodyStep, face, 0);
-  out.push({ mode: "edit", ok: !("why" in e), why: "why" in e ? e.why : "" });
+  const e = originalEdit(engine, bodyStep, face, 0),
+    rounding = !("why" in e) && face.role === "round" && engine.step(face.step).kind === "round";
+  out.push({
+    mode: "edit",
+    ok: !("why" in e),
+    why: "why" in e ? e.why : "",
+    ...(rounding ? { size: engine.step(face.step).params.size as number } : {}),
+  });
   out.push({
     mode: "push",
     ok: types.size === 1 && types.has("PLANE") && pieces.length === 1,

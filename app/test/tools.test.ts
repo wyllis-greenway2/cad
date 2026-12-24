@@ -291,18 +291,33 @@ test("move, rotate and scale the whole body: pick the body (three clicks), an ax
 test("an operation that cannot start says why and starts nothing", () => {
   let st = top();
   st = reduce(st, { type: "begin", name: "extrude" }, env);
-  assert.match(st.session.message ?? "", /select a closed figure/);
+  // a waiting pick keeps what it needs (`why`), which the bar says once with how it is left (`firstrun-05`, `in_3176`)
+  assert.match(st.picking?.why ?? "", /select a closed figure/);
   assert.equal(st.op, null);
   st = reduce(st, { type: "begin", name: "edge" }, env);
-  assert.match(st.session.message ?? "", /lines or flat faces of the body/);
+  assert.match(st.picking?.why ?? "", /lines or flat faces of the body/);
   st = reduce(st, { type: "begin", name: "move" }, env);
-  assert.match(st.session.message ?? "", /select the body/);
+  assert.match(st.picking?.why ?? "", /select the body/);
 });
 
-test("keys: no letter starts anything for now (in_131); digits and Enter are typed", () => {
+test("keys: the usual CAD letters begin their tools, X Y Z and N look, O opens the ring, the flying keys act only in game mode (`in_2661`, `in_2672`, `in_2691`, `in_2702`; it was no letter at all, `in_131`); digits and Enter are typed", () => {
   const r = createRecognizer();
-  const k = (key: string): Intent[] => r.feed({ kind: "key", key, down: true, mods: { shift: false, ctrl: false, alt: false }, t: 1 });
-  for (const letter of ["r", "c", "l", "e", "f", "b", "m", "t", "k", "d", "h", "x", "y", "z", "n"]) assert.deepEqual(k(letter), [], letter);
+  const mods = { shift: false, ctrl: false, alt: false };
+  const k = (key: string): Intent[] => r.feed({ kind: "key", key, down: true, mods, t: 1 });
+  // (`in_2661`: R rectangle, C circle, L line, E extrude, F fillet / chamfer, M move; `in_2702`: D is Dimension while game mode is off)
+  for (const [letter, name] of [["r", "rect"], ["c", "circle"], ["l", "line"], ["e", "extrude"], ["f", "edge"], ["m", "move"], ["d", "dimension"]] as const) assert.deepEqual(k(letter), [{ type: "begin", name }], letter);
+  for (const [letter, plane] of [["x", "X"], ["y", "Y"], ["z", "Z"], ["n", "N"]] as const) assert.deepEqual(k(letter), [{ type: "look", plane }], letter); // (the world planes, `in_2672`; N looks at what is selected, `in_2691` question 26)
+  assert.deepEqual(k("o"), [{ type: "runAction", id: "ring:open" }], "the ring opens from the keyboard (`in_2672`)");
+  assert.deepEqual(k("R"), [{ type: "begin", name: "rect" }], "a letter is its key whatever its case");
+  // rotate, scale and the rest have no usual letter, so none; and the flying keys begin nothing while game mode is off (`in_2698`; D alone is another action's too)
+  for (const letter of ["b", "t", "k", "h", "g", "p", "q", "u", "v", "w", "a", "s"]) assert.deepEqual(k(letter), [], letter);
+  for (const [action, keys] of Object.entries(settings.input.keys)) assert.ok(keys.length > 0 && keys.every((x) => typeof x === "string" && x.length > 0), `${action} has a key`);
+  assert.deepEqual(settings.input.keys.dimension, ["d"]);
+  assert.deepEqual(settings.input.keys.flyRight, ["d"], "one key, two sides: flying in game mode, Dimension outside it (`in_2702`)");
+  // in game mode D flies and begins nothing; so do W, A and S
+  const g = createRecognizer();
+  g.feed({ kind: "game", on: true, t: 1 });
+  for (const letter of ["w", "a", "s", "d"]) assert.deepEqual(g.feed({ kind: "key", key: letter, down: true, mods, t: 2 }), [], `${letter} flies in game mode`);
   assert.deepEqual(k("7"), [{ type: "typed", key: "7", shift: false }]);
   assert.deepEqual(k("Enter"), [{ type: "typed", key: "Enter", shift: false }]);
   assert.deepEqual(k("Backspace"), [{ type: "delete" }, { type: "typed", key: "Backspace", shift: false }]);
@@ -361,9 +376,12 @@ test("the right-click ring offers all the operations around the click; nothing o
   st = { ...st, session: { ...st.session, click: { ...st.session.click, selection: [topFace.ref] } } };
   const f = frameOf(st, { w: 800, h: 600 });
   assert.ok(!f.annotations.some((a) => ["pushpull", "sketch", "edge", "rect"].includes(a.kind)), "a left click shows constraints and dimensions only");
-  const ring = flat(reduce(st, { type: "menu", x: 400, y: 300, button: true }, env).menu!.items.filter((i) => i.id !== "constraints")); // (the constraints have their own test: they are all always there, `in_666`)
-  assert.deepEqual(ring.map((i) => i.id), ["tool:rect", "tool:circle", "tool:polygon", "tool:line", "tool:arc", "tool:spline", "tool:trim", "op:offset", "op:pushpull", "op:edge", "op:hollow", "op:revolve", "op:loft", "op:sweep", "op:scale", "combine:add", "combine:subtract", "combine:intersect", "combine:parts", "fab:material", "tool:fasteners", "tool:gear", "tool:ring", "tool:rack", "tool:planetary", "tool:bevel", "tool:spiral", "tool:hypoid", "tool:crown", "tool:face", "tool:worm", "tool:wormwheel", "tool:clock", "tool:clockring", "tool:clockrack", "tool:gt2", "tool:gt3", "tool:htd5", "tool:htd8", "tool:sprocket", "tool:isosprocket", "model:ballbearing", "model:gearbox", "model:differential", "model:cycloidal", "model:engine", "model:piston", "model:rod", "model:wheel", "model:wheelcut", "model:keyhole", "model:keyshaft", "keyway:mesh", "keyway:key", "tool:geneva:model", "op:move", "op:rotate", "motion:play", "motion:link", "motion:pivot", "motion:unpivot", "motion:glue", "motion:unglue", "op:copy", "clipboard:paste", "op:mirror", "op:linear", "op:circular", "repeat:path", "select:similar", "select:bodies", "select:faces", "select:edges", "select:vertices", "select:group", "select:ungroup", "view:eye", "delete"]);
-  assert.deepEqual(ring.filter((i) => !i.enabled).map((i) => i.id), ["combine:add", "combine:subtract", "combine:intersect", "combine:parts", "fab:material", "keyway:mesh", "keyway:key", "motion:play", "motion:link", "motion:pivot", "motion:unpivot", "motion:glue", "motion:unglue", "clipboard:paste", "repeat:path", "select:group", "select:ungroup", "delete"], "an operation that needs more than a face is still offered and waits for it (`in_464`); one face is nothing to group and is no group to break; Path repeat needs a figure or a body and a path (`in_841`) while Fastener Holes works on a flat face (`in_813`); a face cannot be deleted (fillet / chamfer takes a flat face too now, `in_257`, as offset does, `in_199`)");
+  const all = flat(reduce(st, { type: "menu", x: 400, y: 300, button: true }, env).menu!.items.filter((i) => i.id !== "constraints")); // (the constraints have their own test: they are all always there, `in_666`)
+  const paints = all.filter((i) => i.id.startsWith("colour:")).map((i) => i.id); // (the colour items of the ring came with the body's colour, `in_3040`: the usual, the palette, a custom one; their own test names them)
+  assert.ok(paints[0] === "colour:usual" && paints.at(-1) === "colour:custom" && paints.length > 2, "the ring offers the usual colour, the palette and a custom one");
+  const ring = all.filter((i) => !i.id.startsWith("colour:") && !i.id.startsWith("glass:")); // (the glass items, tint, clear and off, stand beside the colours and have their own test)
+  assert.deepEqual(ring.map((i) => i.id), ["tool:rect", "tool:circle", "tool:polygon", "tool:line", "tool:arc", "tool:spline", "tool:trim", "tool:construction", "op:offset", "tool:project", "tool:text", "op:offsetplane", "op:pushpull", "op:edge", "op:hollow", "op:revolve", "op:loft", "op:sweep", "op:scale", "combine:add", "combine:subtract", "combine:intersect", "combine:parts", "tool:fasteners", "tool:gear", "tool:ring", "tool:rack", "tool:planetary", "model:gearbox", "tool:bevel", "tool:spiral", "tool:hypoid", "tool:crown", "tool:face", "tool:worm", "tool:wormwheel", "tool:clock", "tool:clockring", "tool:clockrack", "tool:gt2", "tool:gt3", "tool:htd5", "tool:htd8", "tool:sprocket", "tool:isosprocket", "model:ballbearing", "model:engine", "model:piston", "model:rod", "model:differential", "model:cycloidal", "tool:geneva:model", "model:wheel", "model:wheelcut", "model:keyhole", "model:keyshaft", "op:move", "op:rotate", "motion:align", "motion:play", "motion:link", "motion:pivot", "motion:glue", "assembly:mates", "assembly:insert", "assembly:screw", "op:copy", "clipboard:paste", "op:mirror", "op:linear", "op:circular", "repeat:path", "repeat:independent", "select:similar", "select:surface", "select:bodies", "select:faces", "select:edges", "select:vertices", "select:group", "select:ungroup", "view:eye", "normalTo", "view:wireframe", "view:hide", "assembly:isolate", "assembly:explode", "view:constraints", "view:cuts", "view:detailed", "tape:measure", "world:toggle", "groups", "delete"]); // (the list as `control/pointer.ts` builds it: Offset plane in Sketch, Make independent in Repeat, Same surface in Select (`in_2221`), Normal to for the old "look", Detailed display between Show cuts and Tape measure (`in_2692`, `in_2694`), Hide XYZ-tool before Groups; Stop turning, Unglue and Show hidden bodies stand only when there is something for them; the assembly aids after Glue, in the group the alignment tools are in, `dec_feature_assembly_aids`, `in_2704`)
+  assert.deepEqual(ring.filter((i) => !i.enabled).map((i) => i.id), ["combine:add", "combine:subtract", "combine:intersect", "combine:parts", "motion:play", "motion:link", "motion:pivot", "motion:glue", "assembly:mates", "assembly:screw", "clipboard:paste", "repeat:path", "repeat:independent", "select:group", "select:ungroup", "assembly:isolate", "assembly:explode", "delete"], "one body: there is no mate to list, no other body to hide or to draw apart, and no screw and hole (`dec_feature_assembly_aids`); Insert file asks for its file itself; no repeat has been made, so there is none to make independent; an operation that needs more than a face is still offered and waits for it (`in_464`); one face is nothing to group and is no group to break; Path repeat needs a figure or a body and a path (`in_841`) while Fastener Holes works on a flat face (`in_813`); a face cannot be deleted (fillet / chamfer takes a flat face too now, `in_257`, as offset does, `in_199`)");
   assert.ok(ring.every((i) => i.icon));
   const drawing = reduce(st, { type: "runAction", id: "tool:circle" }, env);
   assert.equal(drawing.tool!.kind, "circle");
@@ -488,7 +506,8 @@ test("hints while drawing a line: close to level it becomes level with a horizon
   st = reduce(st, { type: "begin", name: "line" }, env);
   st = click(st, [25, 5, 0]);
   st = click(st, [25.5, 20, 0]);
-  assert.ok(rels().includes("vertical") && rels().includes("perpendicular"));
+  // (level and upright are square already, so "perpendicular" is said to be true and not added, `in_2590`, dec_constraints_say_what_they_do 2)
+  assert.ok(rels().includes("vertical") && !rels().includes("perpendicular"));
   // a line ending on the middle of the first
   st = reduce(st, { type: "begin", name: "line" }, env);
   st = click(st, [40, 30, 0]);
@@ -714,7 +733,7 @@ test("typing with a side of a sketch selected sets its length (and Enter locks i
   assert.ok(Object.values(scene(back.session).parts).some((p) => p.kind === "line" && p.origin === "drawn"), "the figure is still there");
 });
 
-test("one number for each kind of selection: a circle takes a diameter, an arc a radius, two sides an angle, a corner and a corner a distance", () => {
+test("one number for each kind of selection: a circle takes a diameter, an arc a radius, two sides an angle, a corner and a corner a distance; the middle of a circle alone is its disc, and a number that fits nothing selected is said (`in_2691`)", () => {
   let s = createSession(kernel);
   const c = drawCircle(scene(s), XY, [10, 10, 0], 4);
   s = run(s, c.command);
@@ -722,9 +741,21 @@ test("one number for each kind of selection: a circle takes a diameter, an arc a
   const circleSel = typeText(withSel([c.circle]), "6");
   assert.equal(circleSel.op?.kind, "dimension");
   assert.equal(entryOf(scene(circleSel.session), null, circleSel.op)!.fields[0]!.label.toLowerCase().includes("diam"), true, "a circle: its diameter");
-  // a corner alone has no number: typing does nothing (it does not extrude the figure it belongs to)
+  // the middle point of a circle alone: the number goes to the disc, which is selected in its place and pulled (`in_2691` question 7 c: the click meant for a small circle takes its middle, and the depth typed next did nothing and said nothing; it was "typing does nothing")
   const centre = (scene(s).parts[c.circle] as unknown as { center: string }).center;
-  assert.equal(typeText(withSel([centre]), "6").op, null);
+  const pulled = typeText(withSel([centre]), "6");
+  assert.equal(pulled.op?.kind, "extrude", "the disc's extrude");
+  const lit = selection(pulled.session).map((r) => scene(pulled.session).parts[r]);
+  assert.ok(lit.length === 1 && lit[0]?.kind === "face" && (lit[0] as unknown as { disk?: string }).disk === c.circle, "what is pulled is what is lit: the disc of that circle, not its middle");
+  assert.equal(pulled.session.message ?? null, null);
+  // a corner that is no circle's middle has no number of its own: nothing begins, and it is said, not dropped without a word (`in_2689`, `in_2691`)
+  let l = createSession(kernel);
+  const ch = drawChain(scene(l), XY, [[0, 0, 0], [20, 0, 0]]);
+  l = run(l, ch.command);
+  const lone = typeText({ ...createState(l), session: { ...l, click: { ...l.click, selection: [ch.corners[0]!] as never } } }, "6");
+  assert.equal(lone.op, null, "a corner alone starts nothing (it does not extrude or size the figure it belongs to)");
+  assert.match(lone.session.message ?? "", /^that number has nothing to go to: a point has no size of its own/);
+  assert.equal(scene(lone.session).steps.length, 0);
 });
 
 test("typing standard, the rest of the table: an arc takes a radius, two sides that meet an angle, two corners a distance; a body's edge still takes a fillet size and a body's face a push (`dec_typing_standard`)", async () => {
@@ -931,7 +962,12 @@ test("polygon: Tab goes to the other number; a typed diameter sets the size; the
   let many = reduce(top(), { type: "begin", name: "polygon" }, env);
   many = typeText(many, "200");
   many = click(many, [20, 15, 0]); many = move(many, [30, 15, 0]);
-  assert.equal(previewFor(scene(many.session), many.tool)!.segments.length, 64, "not more than sixty-four");
+  // (the box does not take a digit that would make more than sixty-four, so it never reads other than what is drawn: "200" stays "20", `sketch-polygon-edges-field-lies`, dec_review_rest_2026_12_12, in_2653)
+  assert.equal(many.tool!.typed[1], "20");
+  assert.equal(previewFor(scene(many.session), many.tool)!.segments.length, 20, "the box never holds more than sixty-four");
+  let top64 = reduce(top(), { type: "begin", name: "polygon" }, env);
+  top64 = typeText(top64, "65");
+  assert.equal(top64.tool!.typed[1], "6", "a 5 that would make 65 is not taken");
 });
 
 test("a right click out in space applies a spline that is being drawn instead of putting it away (`in_1281`); with too few points it only puts it away", () => {

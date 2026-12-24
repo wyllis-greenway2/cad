@@ -1,0 +1,26 @@
+import { open, see, model, shot, rclick, clickTitle, clickText, under, profile, brief, titles, ring, px } from './h.mjs';
+const { browser, p, errors } = await open('');
+await profile(p);
+await p.keyboard.press('Escape'); await p.waitForTimeout(500);
+await p.mouse.click(300,600); await p.waitForTimeout(400);
+const rels = async () => { const s = JSON.parse(await model(p, true)); const flat = s.project.commands.flatMap(c => c.commands || [c]); return JSON.stringify(flat.filter(c=>!c.part).slice(-2)) + ' p0=' + JSON.stringify(flat.find(c=>c.part&&c.part.ref=='d/e_001.p0').part.at) + ' msg=' + s.message + ' n=' + s.project.commands.length; };
+await ring(p, 300, 250, 'Constraints', 'Dimension'); await p.waitForTimeout(800);
+await p.mouse.click(...px(10,0)); await p.waitForTimeout(600);
+await p.keyboard.down('Shift'); await p.mouse.click(700, 450); await p.keyboard.up('Shift'); await p.waitForTimeout(700);
+await p.mouse.move(500, 650, {steps:5}); await p.waitForTimeout(400);
+await p.keyboard.type('10'); await p.waitForTimeout(300); await shot(p, 'f12-a.png');
+console.log('typing', JSON.stringify((await see(p)).inputs));
+await p.keyboard.press('Enter'); await p.waitForTimeout(1200);
+console.log('typed away from origin:', await rels());
+// click the bubble and type
+await p.mouse.click(758, 450); await p.waitForTimeout(600);
+console.log('click bubble', JSON.stringify((await see(p)).inputs), (await see(p)).focus);
+await shot(p, 'f12-b.png');
+await p.keyboard.press('Control+A'); await p.keyboard.type('10'); await p.keyboard.press('Enter'); await p.waitForTimeout(1200);
+console.log('bubble typed:', await rels());
+await shot(p, 'f12-c.png');
+const s = JSON.parse(await model(p, true)); const flat = s.project.commands.flatMap(c => c.commands || [c]);
+console.log(flat.filter(c=>c.part&&c.part.at).map(c => c.part.ref + JSON.stringify(c.part.at)).join(' '));
+console.log(JSON.stringify(s.scene), JSON.stringify(s.project.commands.slice(-2)).slice(0,800));
+console.log('errors', errors);
+await browser.close();

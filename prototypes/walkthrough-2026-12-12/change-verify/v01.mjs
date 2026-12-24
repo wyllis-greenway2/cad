@@ -1,0 +1,14 @@
+import { open, info, txt, loadFile, hist, rowBtn, rowBox, rows, shot, w, see } from './v.mjs';
+const { browser, p, errors } = await open('');
+await loadFile(p, 'G.cad.json'); await info(p, 'loaded'); await hist(p); await rows(p, 'open');
+const b = await rowBox(p, 'Extrude 15 mm'); await p.mouse.move(b.x + 5, b.y + b.height / 2); await w(p, 500);
+const s = await see(p); console.log(s.titled.filter(t => Math.abs(+t.split(',').pop() - (b.y + b.height / 2)) < 14).join(' | '));
+await rowBtn(p, 'Extrude 15 mm', 'Take this step out'); await info(p, 'a trash boss'); await txt(p, 'a'); await shot(p, 'v01a.png');
+await p.keyboard.press('Control+z'); await w(p, 3500); await info(p, 'undo');
+await rowBtn(p, 'Extrude 10 mm', 'Take this step out', 0); await info(p, 'b trash base'); await txt(p, 'b'); await shot(p, 'v01b.png');
+await p.keyboard.press('Control+z'); await w(p, 3500); await info(p, 'undo');
+const c = await rowBox(p, 'Extrude 15 mm'); await p.mouse.click(c.x + 5, c.y + c.height / 2); await w(p, 800); await info(p, 'row lit');
+await p.keyboard.press('Delete'); await w(p, 2500); await info(p, 'c delete key'); await txt(p, 'c');
+await p.keyboard.press('Control+z'); await w(p, 3500); await info(p, 'undo');
+await rowBtn(p, 'Sketch 1', 'Take'); await info(p, 'd trash sketch1'); await txt(p, 'd'); await rows(p, 'd'); await shot(p, 'v01d.png');
+console.log(errors); await browser.close();

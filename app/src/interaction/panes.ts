@@ -3,16 +3,16 @@
 import type { Vec3 } from "../math/vec.ts";
 import { settings } from "../shared/settings.ts";
 import type { Camera } from "./camera.ts";
-import { projector } from "./camera.ts";
+import { projector, gizmoScale } from "./camera.ts";
 
 export type WorldName = "XY" | "XZ" | "YZ";
 export const WORLD_NAMES: readonly WorldName[] = ["XY", "XZ", "YZ"];
 const AXIS: Record<"X" | "Y" | "Z", Vec3> = { X: [1, 0, 0], Y: [0, 1, 0], Z: [0, 0, 1] };
 
 /** The four corners of a plane's pane: a square in the positive quarter of the plane, from a little way off the origin. */
-export function paneCorners(name: WorldName): Vec3[] {
+export function paneCorners(name: WorldName, k = 1): Vec3[] {
   const [u, v] = [AXIS[name[0] as "X" | "Y" | "Z"], AXIS[name[1] as "X" | "Y" | "Z"]];
-  const [g, e] = [settings.world.paneGapMm, settings.world.paneGapMm + settings.world.paneMm];
+  const [g, e] = [settings.world.paneGapMm * k, (settings.world.paneGapMm + settings.world.paneMm) * k]; // (`k`: how many times its own size they are drawn, `gizmoScale`)
   const at = (a: number, b: number): Vec3 => [u[0] * a + v[0] * b, u[1] * a + v[1] * b, u[2] * a + v[2] * b];
   return [at(g, g), at(e, g), at(e, e), at(g, e)];
 }
@@ -32,7 +32,7 @@ export function paneAt(cam: Camera, w: number, h: number, x: number, y: number, 
   if (cam.straight || hidden) return null; // (looking straight at a plane, orthographic: the panes are not there, so they cannot take a pick from a sketch lying over one, `in_436`)
   const pr = projector(cam, w, h);
   for (const name of WORLD_NAMES) {
-    const q = paneCorners(name).map((p) => pr.project(p) as unknown as [number, number]);
+    const q = paneCorners(name, gizmoScale(cam)).map((p) => pr.project(p) as unknown as [number, number]);
     const area = Math.abs(q.reduce((a, p, i) => a + (p[0] * q[(i + 1) % 4]![1] - q[(i + 1) % 4]![0] * p[1]), 0)) / 2;
     if (area > 4 && inQuad(q, x, y)) return name;
   }

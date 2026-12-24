@@ -3,6 +3,7 @@
 import type { Vec3 } from "../math/vec.ts";
 import type { Scene } from "../operation/scene.ts";
 import { partIndex } from "../operation/partindex.ts";
+import { consumed } from "../operation/ownership.ts";
 import type { Camera } from "./camera.ts";
 import { basis, position } from "./camera.ts";
 import type { AppState } from "./control/state.ts";
@@ -28,7 +29,36 @@ function thingsFor(sc: Scene): Thing[] {
   const hi = [-Infinity, -Infinity, -Infinity];
   let any = false;
   for (const p of Object.values(sc.parts)) if (p.kind === "corner" && p.origin === "drawn") { any = true; for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i]!, p.at[i]!); hi[i] = Math.max(hi[i]!, p.at[i]!); } }
+  // a drawn circle is as wide as its radius: a drawing of one circle is not a point to frame (`in_3082`)
+  for (const p of Object.values(sc.parts)) {
+    if (p.kind !== "circle" || p.origin !== "drawn") continue;
+    const c = sc.parts[p.center];
+    if (c?.kind !== "corner") continue;
+    any = true;
+    for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i]!, c.at[i]! - p.radius); hi[i] = Math.max(hi[i]!, c.at[i]! + p.radius); }
+  }
   return any ? [{ id: SKETCH, lo: lo as unknown as Vec3, hi: hi as unknown as Vec3 }] : [];
+}
+
+/** The box round everything of the model (every body, else the drawing), as a centre and a radius; null for an empty model. What a file opened is framed to (`in_2578`, `camera-07`). */
+export const allBounds = (sc: Scene): { centre: Vec3; radius: number } | null => boundsOf(thingsOf(sc));
+/**
+ * The box "Zoom to fit" frames (Home, the double middle click; `in_2691` question 25): the bodies and what is drawn and shown, together. With the things of Reset camera a rectangle typed larger than the
+ * body, or away from it, stayed off the page: the drawing counted only in a model with no body (`in_2689`, `f360-typed-size-off-screen-no-fit`). A sketch a step used up and hid is not counted.
+ */
+export function fitBounds(sc: Scene): { centre: Vec3; radius: number } | null {
+  const things = thingsOf(sc);
+  if (!partIndex(sc).bodies.length) return boundsOf(things); // (no body: the drawing is the thing already)
+  const used = consumed(sc);
+  const drawn: Thing[] = [];
+  for (const p of partIndex(sc).all) if (p.kind === "corner" && p.origin === "drawn" && !used.has(p.ref)) drawn.push({ id: SKETCH, lo: p.at, hi: p.at });
+  return boundsOf(drawn.length ? [...things, ...drawn] : things);
+}
+function boundsOf(things: readonly Thing[]): { centre: Vec3; radius: number } | null {
+  if (!things.length) return null;
+  const lo: [number, number, number] = [Infinity, Infinity, Infinity], hi: [number, number, number] = [-Infinity, -Infinity, -Infinity];
+  for (const t of things) for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i]!, t.lo[i]!); hi[i] = Math.max(hi[i]!, t.hi[i]!); }
+  return { centre: [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2], radius: Math.max(1, Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2) };
 }
 
 /** Does any of the box show in a view of this size? Its corners are taken to the screen (those in front of the eye); the box shows when the rectangle they make meets the screen. */

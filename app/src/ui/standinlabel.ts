@@ -1,13 +1,14 @@
-// The label on the disc that stands for a gear body the kernel has not made yet (`dec_gear_standin`, `in_847`): a small dark pill on the middle of the disc that says it is being made and for how long, so the grey disc reads as a
+// The label on the disc that stands for a gear body the kernel has not made yet (`dec_gear_standin`, `in_847`): a small white pill on the middle of the disc that says it is being made and for how long, so the grey disc reads as a
 // place holder, not as the part. A mark, not a control: it takes no clicks. Pure DOM; the page says where each disc's middle is on the screen and how long the wait has lasted.
 
 import { standInWords } from "../interaction/api.ts";
+import { C, LAYER, RADIUS, SHADOW, fontOf, PAD } from "../shared/style.ts";
 
 export function createStandInLabels(host: HTMLElement) {
   const pool: HTMLDivElement[] = [];
   const make = (): HTMLDivElement => {
     const el = document.createElement("div");
-    el.style.cssText = "position:fixed;left:0;top:0;display:none;padding:3px 10px;border-radius:12px;background:rgba(32,34,38,.82);color:#fff;font:12px system-ui,sans-serif;white-space:nowrap;z-index:5;pointer-events:none;opacity:.92";
+    el.style.cssText = `position:fixed;left:0;top:0;display:none;padding:${PAD.label};border-radius:${RADIUS.card};background:${C.paper};color:${C.ink};box-shadow:${SHADOW.control};font:${fontOf("note")};white-space:nowrap;z-index:${LAYER.onModel};pointer-events:none`;
     el.setAttribute("aria-label", "a gear's body is being made");
     host.appendChild(el);
     pool.push(el);

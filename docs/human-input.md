@@ -1354,7 +1354,6 @@ Sent a model (kept as `app/test/fixtures/inner-fillet.cad.json`; the fillet that
 > do you think we should try to try moving a single body whole, which takes the old path? And try to turn or scale of a body with a sketch on its face?
 (a question whether the two cases left unlooked-at in Handoff 262 are worth checking)
 
-
 ## in_279 — 2026-11-12 — approval
 > Yes, take your recommendations on 1 and 2. Also can you please give me the terminal command to run and also put the thing back on the network so I can test on my mobile phone?
 (approves refreshing the roadmap and closing the known gaps in independent bodies, with a fuzzer pass over multi-body edits; asks for the preview command with the phone on the network)
@@ -1571,10 +1570,6 @@ The X/Y/Z buttons fading toward the axis most facing the camera while you rotate
 ## in_329 — 2026-11-14 — directive
 > Do the competing mates solver next
 (asks for the pose solver that was left unbuilt in `dec_standing_mates`: several mates on the bodies solved together, and a clear answer when they are at odds)
-
-## in_330 — 2026-11-14 — preference
-> instead of having priority between mates shouldn't we just require a resolution? we dont want a pile of conflicting mates to build up with the most recent always winning
-(a design preference on `dec_standing_mates` item 8: conflicting mates should have to be resolved, not ranked; not yet built, the shape is asked in the reply)
 
 ## in_331 — 2026-11-14 — approval
 > Yes, refuse the change
@@ -2745,6 +2740,7 @@ The hallow tool doesn't work quite like I would expect. First off, I would expec
 ## in_601 — 2026-11-16 — directive
 > well I guess the only reason why we would build the loft version is because the real version would be too slow? how long do you estimate the real version would be?
 (asks whether speed is the only reason to prefer the loft for a throated wheel, and for an estimate of the time the exact version, cutting the worm out of a blank, would take)
+
 ## in_602 — 2026-11-16 — directive
 > can you update to the latest claude/inspiring-pascal-l342k7 so we dont get to far behind?
 (asks for this branch to be brought up to date with claude/inspiring-pascal-l342k7)
@@ -3693,6 +3689,7 @@ The hallow tool doesn't work quite like I would expect. First off, I would expec
 ## in_836 — 2026-11-18 — approval
 > yes lets build it
 (approves dec_spiral_bevel_gears as proposed, with its limits, and asks for the spiral bevel tool to be built)
+
 ## in_837 — 2026-11-19 — directive
 > okay so the animation bar jumps a lot. Try doing a planetary gear, then animating it. Also the blue mouse cursor hover thingy, seems to fly away into the animation and is decoupled from the mouse.
 (two bugs: the motion bar jumps while a planetary set is played; the blue hover marker leaves the mouse during an animation)
@@ -3704,7 +3701,6 @@ The hallow tool doesn't work quite like I would expect. First off, I would expec
 ## in_839 — 2026-11-19 — directive
 > merge into claude/inspiring-pascal-l342k7 please
 (asks for the branch `claude/adoring-dijkstra-motion-next` to be merged into the testing branch)
-
 
 ## in_840 — 2026-11-18 — directive
 > lets hold of on that.  I think I would like to make it so that you could cut fastener holes in a pattern. Like for example if you had a block, you could say cut fasteners on face x distance from edge and x spacing per fastener. You might also have rules like work from corners inward, or have fastener in corner even if it means adjusting the spacing slightly, or have x number of fasteners equally spaced. Another way would be to have fasteners just follow a line. So you could have a line that defines the path of the fasteners and they are spaced at x distance or evenly divided along that line. However before we build this I think this might require us to first build a deeper underlying ability that I want anyway for other reasons. That ability is a sweep pattern repeat. It would be similar to other pattern repeats we have which can be used for sketching or modeling. However this would be repeating along some other indicator very much like how the fasteners would be placed as I described. You could use it defining lines or maybe even faces and their edges, you should be able to follow patterns along that in different methods, x distance, equally divided etc. You should also be able to apply an offset (similar to how fasteners using the edge of plane would work). So I believe it is all the same machinery. Can you help me build this sweep pattern repeat tool, and then we can use it to integrate into our fastener system?
@@ -3850,6 +3846,7 @@ The hallow tool doesn't work quite like I would expect. First off, I would expec
 ## in_875 — 2026-11-18 — directive
 > merge into claude/inspiring-pascal-l342k7 please
 (asks to merge this branch's work into claude/inspiring-pascal-l342k7: the explicit permission to write to that branch for this merge)
+
 ## in_876 — 2026-11-19 — directive
 > Okay can we make it so that bodies that are hooked up to an animation have a play pause button on them on hover?
 (asks for a play/pause button on hover over any body that is part of an animation)
@@ -3901,6 +3898,7 @@ The hallow tool doesn't work quite like I would expect. First off, I would expec
 ## in_888 — 2026-11-19 — directive
 > [attached a state snapshot "clear_spiral_bevel_problems_state.json", a saved project "clear_spiral_bevel_problems.json" (a 16 tooth spiral bevel gear, mate 30, module 2, bore 5), and a screenshot of the spiral bevel gear box with the message "a spiral bevel pair of more than 56 teeth in all is not made yet (the kernel runs out of memory cutting it)" over Teeth 24, Mate teeth 35] hang on lets take a break from that, I found a bug in the bevel spiral gear. So first off, it seems to fail and say I exceeded tooth count when I set the mating gear to a tooth count still less than the max tooth count? Also look at this bevel gear, the teeth have huge have round lumps on them.
 (pauses the hypoid reading to report two spiral bevel bugs: the tooth limit message read as a per gear limit when it is for the two gears together, and round lumps on the teeth of a 16 / 30 gear)
+
 ## in_889 — 2026-11-19 — directive
 > Can we make it more intuitive? How feasible would it be? So for example, you could have one body that is set to rotate, and then everything else that happens is a cascade through constraints only? so collision of hard bodies or other constraints such as surface or coaxial constraints. Would this be heavy and slow to process?
 (asks whether one body set to rotate could drive everything else through constraints and collision of hard bodies, and whether that would be too heavy)
@@ -4421,9 +4419,6 @@ The hallow tool doesn't work quite like I would expect. First off, I would expec
 > okay what should we work on next?
 (asks what to work on next; the AI recommends, the human decides)
 
-
-
-
 ## in_1017 — 2026-11-19 — approval
 > okay lets do 1, I will take your reccomendations
 (approves the AI's recommendations for the three open questions of `dec_contact_push`, which the AI then wrote into the entry as answers: spreading depth 3, ghost not built until a case needs it, the rest value a number on the joint, the mesh test for interaction with the exact boolean for the final answer, in steps behind the existing seam)
@@ -4643,7 +4638,6 @@ The hallow tool doesn't work quite like I would expect. First off, I would expec
 > merge into claude/inspiring-pascal-l342k7 please no need for full tests
 (asks for `claude/adoring-dijkstra-jam-clash` to be merged into the testing branch, without a full test run; it carries the red jam area, play restarting after a jam, the Pivot project-file fix and the free push that turns as well as slides)
 
-
 ## in_1072 — 2026-11-19 — directive
 > it took 29 seconds and looks like this
 (attached the project file model.cad_63.json, a 40 tooth face gear at module 2 with a 14 tooth mate, saved by build 589c0e2e, and a screenshot of its teeth: a flared foot, a concave neck and a straight-sided cap; the browser took 29 seconds to make the face gear)
@@ -4659,6 +4653,7 @@ The hallow tool doesn't work quite like I would expect. First off, I would expec
 ## in_1076 — 2026-11-19 — directive
 > merge into claude/inspiring-pascal-l342k7 please no need for full tests
 (asks for this branch (the moved distance of a hole as a bubble, with its origin marked and snappable) to be merged into claude/inspiring-pascal-l342k7, with no full test run)
+
 ## in_1077 — 2026-11-19 — directive
 > Okay now this is better, but maybe we should have a rule that it doesn't rotate, unless it has no freedom of movement in xyz? because now it doesn't weird stuff and seems to rotate even when it doesn't need to. In fact, maybe we should make this a rule in general for collision and free hand movement of objects? They use xyz space for freedom of movement, unless there is none in which case it uses rotational movement, unless there is none and then it jambs. Also it is extremely slow now, and also the player bar is jumping all around again. How can we make it faster? is our rotational idea stupid and going to make everything really slow now?
 (files `why_jamb.json` and a screencast: the order of freedom for a pushed body (slide, then turn, then jam) as a rule for collision and for moving a body by hand; the slowness; the bar jumping)
@@ -4682,7 +4677,6 @@ The hallow tool doesn't work quite like I would expect. First off, I would expec
 ## in_1082 — 2026-11-19 — question
 > why does it still look like my mesh gear collides with the weird flared out tops of the teeth? can you try building the same gear and test for actual collision? because it is clearly colliding at least according to the render. Is the render wrong?
 (asks whether the render is wrong, and for the same gear to be built and tested for a real collision; before it: "should the teeth still be shaped like this? it takes almost 50 seconds to make the default face gear", with a screenshot of one tooth's flanks)
-
 
 ## in_1083 — 2026-11-19 — directive
 > Can we clean up the ... menu? lets just get rid of restore session, instead we will later have an auto save feature and you could open that up just like any file. Also lets not have open save, lets just have import and export which will be used for all files coming in or going out. Also what is clear cache for? Also what is reapply mates for? Also what is clearance for? Also can we have the share state informatin just be put into a save file (now under export which defaults to our json file type) so I dont need to share state and file data with you every time we need to debug? Also lets move laser cut options under a fabricate option under the ... menu. The material options should be moved under shape fabricate which should have a hammer icon. The fastener tool should be a sub menu there next to material.
@@ -5148,10 +5142,10 @@ The hallow tool doesn't work quite like I would expect. First off, I would expec
 ## in_1205 — 2026-11-19 — directive
 > merge into claude/inspiring-pascal-l342k7 please no need for full tests
 (asks for the smaller-movement-gives-way fix to be merged into the testing branch, no full test run)
+
 ## in_1206 — 2026-11-19 — directive
 > okay are you read to make the engine builder?
 (asks me to go ahead with the engine builder, after the proposal of stage 1: a single cylinder engine, with the sources read first and a decision entry)
-
 
 ## in_1207 — 2026-11-19 — directive
 > okay lets get rid of the little panes in the xyz thing unless it is in the cross section plane, it will be special just for that. Also if you select two axis with shift it is supposed to let you freely move on both those axis, kind of like how plane select works now, but it doesn't seem to work like that, and it should also show you the x y z value of the axis you are moving in that mode.
@@ -6521,7 +6515,6 @@ The hallow tool doesn't work quite like I would expect. First off, I would expec
 ## in_1602 — 2026-11-26 — approval
 > yes start step 3
 
-
 ## in_1603 — 2026-11-26 — approval
 > yes start step 4
 
@@ -7339,57 +7332,6776 @@ After the AI's answer that a closed file protects little (the code is in the bro
 ## in_1849 — 2026-12-03 — directive
 > yes do the gap audit and write the decision
 
-## in_1850 — 2026-12-24 — directive
-Opens a brainstorm on a clearance tool: faces assigned to named families, clearance profiles applied to a family, and the open questions of what the number does, threads, and when it is applied.
+## in_1850 — 2026-12-03 — directive
+Answering the AI's suggestion to take `q_first_customer_and_route` next.
 
-> Can you help me work on this app? I am imagining a clearance tool. Here is how I think it would work, I think it would be something somewhat like a parameter, and belong to surfaces. We need to brainstorm how it could work because I am not to sure, but the core idea is that surface of a part need to interact with other parts and they need to have clearances. These clearances should probably be in families so that all groups can easily be updated together and kept track as a variable. The UI needs to be clear and obvious so you can see edit and assign surface areas to a family. It also probably needs to be tied into automatic things like for example the fastener or hardware tool which applies sockets into parts to receive hardware. There are other variables that in the real world change the need for clearances, these are material choices of either or both seating parts, temperature ranges with those materials, humidity ranges with those materials, manufacturing methods for the parts, specific machines, for example machining and 3d printing, casting, laser cutting, probably all need different clearances, and even within those families specific 3d printers all print differently and would have different clearances. So how can we build a simple tool to help resolve this complexity? I am thinking it is just very simple, you can select surfaces and assign them to clearance families. Once in a family group, it can have clearance profiles applied. For example a user could define a bearing socket group, and a slip1 profile. The bearing socket group is just all the surfaces they added to a family of that name. The slip 1 profile is a clearance modify number saying that this profile needs to add or subtract x amount to let the part seat correctly. There are a few things I am unsure about. What does the clearance profile actually do? For example does subtracting just pull faces inward to normal? how does this work for holes and curved surfaces? what about flat open surfaces? Does it always work in 3d? Also what about complex shapes like a threaded screw lid? should it apply a scale instead of face movement? Or maybe you have both? or maybe it is the same thing but depends if specific faces are selected to the group or bodies? bodies scale, faces shift? And when and how exactly does this modifier get applied? For example if you want to model to the true surface, because you don't know what clearance you are going to add, then should it always show the original surface and only show the modifier in the clearance tool? and how do you make sure it gets applied at times the user needs? like during export to print or manufacture? It seems like a tricky UI question.
+> we will do no manufacturing routes on the base release of minimum viable product. I am not sure exactly who the first customer is but I believe it is a general hobbyist
 
-## in_1851 — 2026-12-24 — directive
-Proposes how the clearance tool works: true model, face groups paired with positive or negative modifiers kept in their own families, a translucent unpickable ghost of the modified surface, a button on selected faces, and measuring of original, clearance and result.
+## in_1851 — 2026-12-03 — approval
+> Yes, start with the measurements
 
-> Okay how about this, parts are always modeled in their perfect size true form, clearances can be applied to any surface they can be grouped in any family you define. The modifiers that get applied can be positive or negative modifiers and the modifiers are also made in any families you want and then paired with a group. The way this works in the UI is it still shows and allows the user to interact and modify the bodies pure surfaces. The modified surface is shown in ghost surfaces. Rendering those might be tricky, I think to solve that the modifier should basically be its only little body that has a colored translucent surface that is dominant when exactly on the same surface as a body part but it is not s electable. So for example if a hole had a negative clearance, then you would see the original body hole, and they a pipe like thing inserted in it, the thickness of the pip wall would be seen, and the inside of the pipe hole would be seen as those surfaces overlay the surfaces of the real model. If it was a positive one like for example over the surface of a rod, then it would look as if the rod was wrapped with a translucent blanket pipe, the original body surface is still s electable right through the body blanket pipe. When you select those surfaces there should probably be a button to modify clearance. The measurement tool probably needs to understand that these surfaces need to measure part original, clearance, and the value after clearance would be applied.
+## in_1852 — 2026-12-03 — directive
+> I think there is a bunch of stuff we wont really know till we launch and get a handful of users, so why dont we orient to just getting the product launchable, what would we actually need to do? how do we split code in local or server split? how do we actually build the business layer for subscriptions, customer management, account management etc? Also I want to think about how this business layer can be generic because I intend to bundle this cad modeling software with other software to make a "creative space" where users can access writing tools, spreadsheet tools, modeling tools, image editing tools, video tools etc. My idea was that a subscription gives access to all of it as a base plan, but we split along similar lines so that additionally needed features can be added for extra cost on the subscription.
 
-## in_1852 — 2026-12-24 — approval
-Approves that positive adds material; rejects ghosts showing through the model: clearances stay quiet unless a surface of theirs is clicked, and in the clearance tool a family's are shown with the body see-through.
+## in_1853 — 2026-12-03 — directive
+> okay so lets then decide what needs to happen to this cad modeler alone to be ready for production, and the actual generic business environment (that could be used for any product, not just the cad) and the subscription storage etc will all be built later.
 
-> sure positive adds material, also I would not actually default to have the clearences show through the model at all, that would get very cluttered and messy looking. How about we have them be entirely quiet, except when you click on one of their surface then it shows up, or in the clearence tool it can show all clearances in a family and maybe in those cases the model can be wireframe to help you select hidden body surfaces to apply them to and it would also allow you to see them all even if hidden in sockets and stuff. So rather than make the clearances show through the body, just make the body wirefram semi transparent.
+## in_1854 — 2026-12-03 — directive
+> Let's move on to the Group B body operations
 
-## in_1853 — 2026-12-24 — directive
-Asks for the throwaway prototype of the clearance ghost look.
+## in_1855 — 2026-12-03 — directive
+> Maybe we should review it, will this allow us to have all the body operations the old prototype app had? and is this an intelligent clean way to rebuild things into our new system?
 
-> Build the prototype
+(Asked as the answer to "Do you approve the plan in dec_operation_packaging". The same answer chose these Group B items from a list: "Hollow + two-distance chamfer", "Mirror, repeat, copy, scale", "Revolve, sweep, loft".)
 
-## in_1854 — 2026-12-24 — approval
-After trying the clearance ghost prototype.
+## in_1856 — 2026-12-03 — approval
+> Yes, amend it and accept it
 
-> Ghost looks right
+## in_1857 — 2026-12-03 — approval
+> yes, add the closed hollow now
 
-## in_1855 — 2026-12-24 — approval
-Asked "Accept the clearance design and plan the real build?": accepts the design and asks for the plan.
+## in_1858 — 2026-12-03 — directive
+> yes, run a testing session
 
-> Accept and plan it
+## in_1859 — 2026-12-03 — directive
+> yes, write the second-slice addendum
 
-## in_1856 — 2026-12-24 — directive
-Asks for stage 0 of the clearance plan, the engine trial.
+## in_1860 — 2026-12-03 — directive
+> yes, keep the two ghosts, can't we learn from the old prototype? I think it already had per axis scale and uniform? I dont understand question 3, we can also learn from the old prototype, it revolved based off the orb, and clicking on a line edge positioned the orb there so you can revolve along a sketch line as well.
 
-> Start the engine trial
+## in_1861 — 2026-12-03 — approval
+> yes why don't we make the new app work with sweep and loft like the old prototype too?
 
-## in_1857 — 2026-12-24 — directive
-Sent in place of an answer to the AI's question about testing the face-move fix: another Claude is on the problem; asks whether the clearance tool can go ahead without the fix.
+## in_1862 — 2026-12-03 — directive
+> yes, start with the number fields and the handle
 
-> Actually I have another claude working on this problem, can we proceed to finish the clearance tool or do we need these bugs fixed first?
+## in_1863 — 2026-12-03 — directive
+> yes, start mirror
 
-## in_1858 — 2026-12-24 — directive
-Asks for a prompt that tells the other Claude about the face-move faults; building follows.
+## in_1864 — 2026-12-03 — directive
+> yes, start repeat
 
-> Can you please give me a prompt I can give to the other claude to make sure he is aware of these specific issues you found? After that we can start building
+## in_1865 — 2026-12-04 — directive
+> yes, start copy
 
-## in_1859 — 2026-12-24 — directive
-Starts the build of the clearance tool, export left out, as the AI's question said.
+## in_1866 — 2026-12-04 — directive
+> yes, start scale
 
-> Start building now
+## in_1867 — 2026-12-04 — directive
+> yes, run a testing session
 
-## in_1860 — 2026-12-24 — directive
-Asks how to try the tool in the app, and says the work should have started from `claude/exciting-ptolemy-rdfums`, whose app is `app/`, not `next/`.
+## in_1868 — 2026-12-04 — directive
+> yes, start per-axis scale
 
-> How do I try it in the app? also before we go too far, what branch was your code originally from? it should have been claude/exciting-ptolemy-rdfums which has the latest stuff in /app not /next
+## in_1869 — 2026-12-04 — directive
+> yes, run a testing session
+
+## in_1870 — 2026-12-04 — directive
+> yes, start slice 3
+
+## in_1871 — 2026-12-04 — directive
+> yes, start revolve
+
+## in_1872 — 2026-12-04 — directive
+> yes, run a testing session
+
+## in_1873 — 2026-12-04 — directive
+> yes, start loft
+
+## in_1874 — 2026-12-04 — directive
+> yes, run a testing session
+
+## in_1875 — 2026-12-04 — directive
+> yes, build the loft page side
+
+## in_1876 — 2026-12-04 — directive
+> yes, build it once the browser run ends
+
+## in_1877 — 2026-12-04 — directive
+> yes, run a testing session
+
+## in_1878 — 2026-12-04 — directive
+> yes, start sweep
+
+## in_1879 — 2026-12-04 — directive
+> yes, run a testing session
+
+## in_1880 — 2026-12-04 — question
+> okay so does the new prototype have all the abilities as the old one?
+
+## in_1881 — 2026-12-04 — question
+> does the new app look much better built?
+
+## in_1882 — 2026-12-04 — directive
+> the body modifications dont work anything like the old app and they dont seem to work at all. Look adjusting a cylinder diameter seems to just pull it sideways in preview? also adjusting a cylinder chamfer seems to pull the whole surface in space rather than adjust the chamfer?
+
+## in_1883 — 2026-12-04 — directive
+> can you start up the old and new app in a browser and compare all kinds of operations to get a list of things that behave differently in each? in most cases we want to make the new app behave like the old one
+
+## in_1884 — 2026-12-05 — directive
+Asks for a review of where the rebuild stands and help deciding between going on with the rebuild in `next/` and cleaning up the old prototype in place; states the goal (keep the polished behaviour, lean code) and what may be given up.
+
+> We built this branch pascal-l342k7 as a quick prototype. Then I tried rebuilding the app on branch cleanup in order to arrive at a real production ready app that learned everything from the prototype but rebuilt cleaner leaner and better. However that plan didn't really work out well, it lost almost all of the details I took forever to input into the original prototype to get the UI UX correct. So now I am wondering if it would be better just to toss cleanup, and just cleanup and restructure the existing old prototype instead of trying to rebuild it from ground up. The biggest problems with the old app is that it is kind of frankenstein where there is lots of unnecessary duplicate code. Instead of defining one bubble type, one or two model render types, one edit part menu, one notification system etc, it instead has dozens. Basically every time I asked for a new feature the claude rebuilt all sorts of things to support it instead of integrating it into our current system and this lead to a lot of overlapping pieces. Even in pretty root structures like the world view. I believe that there could be a simpler more unified way to handle the worldview. The new cleanup branch attempted this, and we did make some progress. For example we rebuilt the world view and unified methods that the game mode and regular mode use. We also unified the bubble system to some extent, and we unified the orb mover into one instead of a dozen etc. We also made some progress making the sketching system better with new rules for when constraints show up, and how they inform the user what they will do by using arrows dashed lines etc. The main problem is that the behavior was really polished in the old app and the new one just trashed it. Basically my goal is to preserve the behavior of the old app because it is really polished and captures a lot of testing and revision, I just want to recode to arrive at the mostly same result with a leaner cleaner code base. This means that the visual systems can be overhauled so that they use a smaller simpler base set of parts (only two or three body render types, only one or two bubble types, only one or two mover orb helper etc etc, only one or two menu input methods etc) also the code that arrives that the behavior can probably be simplified, for example the code that allows the worldview to work. The top interaction layer should behave mostly the same, but if we can think of a better way to arrive at those results then that is what I want to do. Also I am not strict on preserving 100% of the behavior of the old prototype if it is required to let some of it go to simplify then that is okay. For example the old prototype had a bubble to switch the orb from xyz method to rotate method, and the new one gets rid of that and replaces it with just one orb that has both xyz arrows and rotate, so this sacrafices some behavior, but I am willing to do that if it leads to simplification and the total end abilities dont really change. For example in that case, the way you arrive at rotate and move changed, but the abilities of rotating and moving didn't really change, so the core behaviors are still unchanged. What I want you to help me do is review where we are now, and help me decide which path to proceed. We can either keep rebuilding the old app in the new app under cleanup branch, or we can cancel that, and instead work on just cleaning up the old prototype itself instead of rebuilding it. Let me know what questions you may need answered to help decide. There is a list of differences claudes found from testing the two apps under docs/rebuild/behaviour_differences.md
+
+## in_1885 — 2026-12-05 — directive
+Names what is compared, after the AI found it had read a checkout 34 commits behind `cleanup`.
+
+> okay so to be clear I believe the old prototype I am reffering to is claude/inspiring-pascal-l342k7 and the new cleanup version is cleanup, and the measure doc I mentioned is at origin/cleanup at docs/rebuild/behaviour_differences.md, does that sound right to you?
+
+## in_1886 — 2026-12-05 — directive
+After the AI's redone review (clean up `app/` in place, `next/` as the source of designs). Says what in the new app is felt to be better (the sketch's visual parts) and what is not known or doubted (the solver, the new constraints, the engine, the world view's change out of orthographic), and asks the AI to judge the mechanics underneath.
+
+> okay so the plan is the keep the old app as it is, and copy it on to a new branch and then refactor it with input from the cleanup? I am not actually confident what we should learn from the cleanup because I don't really know what parts are better or not. I believe the sketching visually feels better, but that is about it, I am not sure about the new solver, or the new constraints it invented, in fact I am slightly suspicious because I had trouble with them being dumb. However the visual parts for when to show and hide bubbles, how hovering highliting works, how bubbles can be repositioned on drag, the colors, the more unified method of dashed alignment lines and orange and grey and blue colors. The length dashed arrow etc, all these visual things I think are improvements. I am unsure of the underlying engine. Also just to be clear I feel like the world view actually feels slightly worse in the new system, specifically when transitioning from orthographic to 3d, so I am not sure we want to directly copy anything from the cleanup, maybe instead we could be inspired about approaches it took. Or maybe we should just think and compare and test because you may know better than I would if the new solver and the body manipulation engine and history system etc is objectively better. The only think I can really touch and feel is the UI UX and I know that is off but I am somewhat blind to the mechanics underneath and I need your help with that.
+
+## in_1887 — 2026-12-05 — directive
+Answers the AI's three questions (are gears, mates, part makers and Fabricate parked for the first release; where the "dozens of bubble types" are seen; has the old app broken a model after an edit to an earlier step).
+
+> 1 yes we want to bring over all features in the first release. 2 I am not sure exactly I haven't ran the old app for a while, I don't think it was dozens, we can worry about that later. 3 No I dont have a file it broke, but I do think it is important to get the engine production ready because that is our whole goal. If you think it is best to save the engine edits for last then we can do that.
+
+## in_1888 — 2026-12-05 — approval
+Answers the AI's three questions: approval of `dec_refactor_old_app`; whether "all features" means Fabricate and the laser outline stay in the code and keep working while `dec_mvp_no_routes` still says what is shown at launch; which branch the work goes on.
+
+> 1 yes approved, 2 yes that's right, 3 work here
+
+## in_1889 — 2026-12-05 — directive
+Answers the AI's six choices between the old and the new sketch look (1 colours of lines and guides; 2 hover in place of or beside click-to-open; 3 the dashed length arrow always or only when pointed at, and whether it replaces the pill with its leader; 4 bubbles during a drag; 5 the offers bar or bubbles on the part; 6 dashed guides in place of or beside the hint icons).
+
+> 1 lets keep the sketch lines as they are except make guide lines amber and also have things highlight on constraint hover like in the new prototype. 2 beside it so that it works on mobile too which only has tap. 3 how the new app is coded and yes it replaces the pill 4 show while drag 5 lets move offer into the parts as amber bubbles. 6 beside them
+
+## in_1890 — 2026-12-05 — question
+After trying the three slices in the old app.
+
+> did we do the alignment dashed guides yet? it doesn't seem to do alignment guides like the new prototype ?
+
+## in_1891 — 2026-12-05 — question
+After trying the old app on the session's branch (the terminal output pasted with it showed the preview running commit 9ff6ca9c on `claude/exciting-ptolemy-rdfums`).
+
+> I dont see the dashed length arrow either, did I pull the right branch? Also the branch?
+
+## in_1892 — 2026-12-05 — directive
+After trying the guides in the old app (commit 45e97c5), with two screenshots (a circle with the line tool's badge near its centre and no guide shown; a line being drawn tangent to the circle with a dashed amber line running on past its end) and a screen recording.
+
+> okay it is not operating the alignments like the new app. Why is it offering an alignment in the line of the line? Also the new app would offer an alignement when this edge of the line is close to inline with the circle center. Also when I put the line start near the center of a circle the new app offered a dashed cross line horizontal and vertical showing it is aligned concentric in the middle of the circle. Also every time I grab a sketch tool it seems to flash in and out of ortho slightly
+
+## in_1893 — 2026-12-05 — question
+Answers the AI's two questions (does the flash into and out of the straight view also happen on the untouched old app; which to do next).
+
+> 1 I dont know if it happens on the untouched old app, I dont remember it happening. 2 lets look at how the new app does sketching better, can we make it operate like that in virtually all ways visually? do we need to make it copy the new apps solver too? Which sketching solver system is better for production?
+
+## in_1894 — 2026-12-05 — question
+After the AI's proposal to put the new solver under the old app's sketching.
+
+> do you think this is a good idea? why did we decide to keep the old solver?
+
+## in_1895 — 2026-12-05 — directive
+After the AI asked whether to swap the solver with two safeguards or take the smaller step.
+
+> the new sketching system was good, the only problem I had was it offering dumb constraints that didn't make sense, and or inventing new constraint options that were different from the old one and also didn't make sense.
+
+## in_1896 — 2026-12-05 — approval
+Answers the AI's three questions: approval of changing `dec_refactor_old_app` so the new solver and its guides, hints and look come over while the old app's list of constraints and its rules for what is offered stay; whether to run the head-to-head comparison of the two solvers (a testing session); whether any of the new-only constraints (Symmetric, At the middle, Points level, Points upright, the horizontal and vertical distances) are kept.
+
+> 1 yes approved, 2 yes run the comparison, 3 we can bring them over
+
+## in_1897 — 2026-12-05 — approval
+After the head-to-head run of the two solvers and the AI's advice not to swap the core (keep the old solver; bring over the guides and hints, the look, the naming of the smallest clashing set, and the new-only constraints).
+
+> yes approved, keep the old solver, bring over the better things
+
+## in_1898 — 2026-12-05 — directive
+After the AI listed what the first piece of the hints did not cover (an end already on a line or a circle, the arc tool's ends, a dragged circle rim, a line also as long as another).
+
+> okay finish the cases above
+
+## in_1899 — 2026-12-05 — directive
+> okay do the offers as amber bubbles next
+
+## in_1900 — 2026-12-05 — directive
+> okay do the draggable bubbles next
+
+## in_1901 — 2026-12-05 — directive
+> okay do the clashing constraint naming next
+
+## in_1902 — 2026-12-05 — directive
+> yes run both
+
+## in_1903 — 2026-12-05 — directive
+> okay do the new-only relations as tools next
+
+## in_1904 — 2026-12-05 — directive
+> okay do the narrow place for the engine next
+
+## in_1905 — 2026-12-05 — question
+> hang on before we go to the engine, should we finish the sketching first?
+
+## in_1906 — 2026-12-05 — directive
+> okay fix the flash bug first
+
+## in_1907 — 2026-12-05 — question
+> okay it seems to be fixed, should we fix the other case anyway so it doesn't have the same problem under different conditions?
+
+## in_1908 — 2026-12-05 — directive
+> okay do the offer bubbles next
+
+## in_1909 — 2026-12-05 — directive
+> okay do the length arrow next
+
+## in_1910 — 2026-12-05 — directive
+> okay do the arrow following a dragged bubble next
+
+## in_1911 — 2026-12-05 — directive
+> okay do the touch arrow next
+
+## in_1912 — 2026-12-05 — directive
+> okay do the bubbles making room next
+
+## in_1913 — 2026-12-05 — directive
+> drop the leader, do the rim snaps next
+
+## in_1914 — 2026-12-05 — question
+> does it operate like the new app yet? when are we going to make the bubbles position and also the suggestions work like the new app?
+
+## in_1915 — 2026-12-05 — directive
+> we can work in the order you think i best, I was just asking
+
+## in_1916 — 2026-12-05 — directive
+> okay do the three states next
+
+## in_1917 — 2026-12-05 — directive
+> okay do the offers after drawing next
+
+## in_1918 — 2026-12-05 — directive
+> okay do the movement arrows next
+
+## in_1919 — 2026-12-05 — directive
+> okay do the special marks next
+
+## in_1920 — 2026-12-05 — directive
+> okay do the dragged corner aligning next
+
+## in_1921 — 2026-12-05 — directive
+> okay do the hints for the four new relations next
+
+## in_1922 — 2026-12-05 — directive
+> okay do the ring with 16 entries next
+
+## in_1923 — 2026-12-05 — question
+> okay are we mostly done with sketching yet? should I expect it to behave like the new app?
+
+## in_1924 — 2026-12-05 — question
+> is it smart to keep the old solver around for dragging? We don't have to adhere to my prior decisions, I am open to changing my mind I just want a good system. It seems that dragging a line through a circle doesn't snap to tangent and doesn't offer tangent constraint? Also the suggested constraints in general don't seem to match the new system? Like if you draw a line tangent to a circle with the suggested orange snap, then click on the line, it doesn't suggeste a tangent constraint, it only suggests horizontal and virtical for the line?
+
+## in_1925 — 2026-12-05 — question
+> I actually have a question about the constraint suggestions and the snapping. So is it true that any suggested snap could also be paired with a constraint? and if so, would it make sense that suggested constraints are always just the ones that happened from a snap? so if you draw line to orange tangent snap then let go, then it has a tangent suggestion constraint. If this system works, how can we always keep it synced so suggestion snapping and constraints stay paired over time and updating the app? Maybe all other available constraints  for a selection should be in a + or ... bubble that when clicked exposes all? because we need a method to keep things uncluttered. Or maybe it should always offer either the constraints found by alignment during sketch, or if none it just shows the closest available constraint if any, (so it always suggests at least one thing if anything is available) otherwise it is all always in the ... bubble? What do you think is a good system that helps the user but also isn't annoying?
+
+## in_1926 — 2026-12-05 — approval
+> yes build 1 to 3 and the check
+
+## in_1927 — 2026-12-05 — directive
+> okay record the level and upright guides as snaps next, why arent they snaps already? isn't any amber alignment a snap?
+
+## in_1928 — 2026-12-05 — directive
+> okay but it is kind of confusing because when you click the ... it immediately puts one of the options under the cursor which fades all the others. Also the ... goes away and there is no way put all the options back. Also does it show the ... when there is only one option? because the whole point is to make it hide too many options and that would just be confusing to have less than 2 packed into the ...
+
+## in_1929 — 2026-12-05 — directive
+> okay do mirror, copy and repeat with the new relations next
+
+## in_1930 — 2026-12-05 — question
+> right after I draw a line aligned with the center of a circle, the constraint suggestions show up, but they fade away and never come back, shouldn't they belong to the line?
+
+## in_1931 — 2026-12-05 — directive
+> run a testing session
+
+## in_1932 — 2026-12-05 — directive
+> there seems to be a problem where if you are ortho to a sketch, then you grab a line and drag it then sometimes especially as it goes through suggested alignments, it seems that the app starts to consider the mouse drag a world view rotate signal instead of a line drag. Even though there was never a mouseup event.
+>
+> There is also a similar problem where sometimes when you are rotating the world with the mouse, the little blue cursor hover thing doesn't stay where you initially clicked, and instead moves around instead of rotating even though there wasn't a mouse up event
+>
+> also this problem can also have other effects. For example if I am sketching I draw a circle and a line, if I grab the line and drag through the circle, it can stop dragging the line and instead start dragging the circle instead and then also start dragging the world view, all without a mouse up event and all while starting successfully dragging the line.
+
+## in_1933 — 2026-12-05 — directive
+> okay I reproduced it, I drew this line, and then dragged back and forth many many times before it seemed to drop the line, and then grab the world view and rotate even though there was no mouse up or a second mouse down event. This is the file.
+
+## in_1934 — 2026-12-05 — question
+> okay let me try it, in the meantime, can we talk about body rendering? So two things, first rendering is weird when you extrude a sketch into the cutaway space that was applied when you started sketching, it renders oddly, it doesn't update the object as you pull and after pull stop when it renders it doesn't seem to show normal edge lines and the base that comes off the sketch plane is odd. Secondly, rendering while making an edit in general is odd, if a face or edge is selected, it stays as a ghost through the body as it is modified.
+
+## in_1935 — 2026-12-05 — directive
+> this is what it looks like (not cut body, just normal body operations)
+
+## in_1936 — 2026-12-05 — question
+> Do you think it would make sense to just end the sketch when a person starts extruding? because another issue is that if it is extruding into an already existing body then it is supposed to be a cut extrude, and that wont be obvious if the body is already cut from view, so I think maybe we should just drop the sketch and sketch plane and sketch cutaway on extrude? what do you think?
+
+## in_1937 — 2026-12-05 — question
+> why would you need to renter the sketch? wouldn't the enclosed sketches be floating in space and their enclosed faces be selectable and extrudable?
+
+## in_1938 — 2026-12-05 — approval
+> yes build it
+
+## in_1939 — 2026-12-05 — question
+> there is a small problem where verticies selected on a sketch plane are almost invisible because the side facing the camera is cut in half. How do we fix this? We would generally want all things including lines and verticies cut by a cut planse to actually be cut, but I think perhaps verticies exactly on a cut plane arent cut? Or maybe we could make their inner surface have color too so you can still see them even if they are cut in half? Or perhaps their cut face has a face with color? What do you think? They still need to be as easy to select as usual with our without the cut plane cutting them.
+
+## in_1940 — 2026-12-05 — question
+> why is it that line edges give instant feedback on cylinder body modifications but not on cylinder faces or other faces?
+
+## in_1941 — 2026-12-05 — approval
+> yes build the flat-face version
+
+## in_1942 — 2026-12-05 — question
+> why does the body flash so much as it is being edited?
+
+## in_1943 — 2026-12-05 — question
+> [the human attached three screenshots: a small circle drawn on the top of a cylinder; that circle pulled down into the body as a hole, -11.8, with nothing of the ghost to be seen; a cylinder's top pushed down to 7, with the outline at the top and lines standing up from it into the air]
+> okay the styling of the part that shows instant movement on modification is really not very pretty, what options do we have to how the movement instant other than this line example? If the operation is happing inside a body you cant see it at all, also it leaves lines in mid air describing part of the body that isn't even there anymore. Should we just show the edge of the moved part only? or maybe a blue ghost face instead of lines at all? what do you think?
+
+## in_1944 — 2026-12-05 — approval
+> yes build it, keep the ghost until release
+
+## in_1945 — 2026-12-05 — directive
+> [the human attached a screenshot: a circle drawn on the top face of a cylinder, its centre vertex only a tiny outline]
+> when I stetch on a surface of an object, then those verticies are cut away almost invisible now
+
+## in_1946 — 2026-12-05 — directive
+> the new app had a rule where it put the operation arrow fairly close to where you clicked it, can we have it do that in this app too? Also the tool bar thing for a part is really annoying and always covers stuff, can we make it show up further away? Prefferably off the part but never off the screen? (in case of really zoomed in part) also can we make it draggable and repositionable like other bubbles?
+
+## in_1947 — 2026-12-05 — question
+> [the human attached a screenshot (a round body hollowed, with a hole through its wall whose outline is rounded at one side and sharp at the other) and two saved projects, "model_13.json" and "model_14.json"]
+> Also what is going on with these two parts? why did the kernal seem to fillet asymmetrically even though the part is symmetrical? At least I think it was symmetrical.
+
+## in_1948 — 2026-12-05 — question
+> [the human attached three screenshots: a cylinder with its top edge rounded, part of the round lit as a face of its own; the same body with nothing selected; the same body with an upright line down its wall and over the round selected, a 13.9 bubble and an arrow on it]
+> so there is nothing we can do? it is just a quirk of the kernel? it seems odd that it would operate differently on both sides of the part when the part is symetrical and it is the same operation right? Also why does the fillet surface on the edge of cylinder get cut in two separate selectable faces? Also why do cylinders have this seam that is selectable? It even appears as though you can attempt to apply a chamfer to it
+
+## in_1949 — 2026-12-05 — approval
+> yes build it, but lets not add the size limit or chase the assymetrical fillet / chamfer problem now
+
+## in_1950 — 2026-12-05 — directive
+> [the human attached a screenshot: a sketch seen again after its circle was extruded, the circle's face lit and an offer bubble on it, a line tangent to the circle]
+> the arrow shows up close to a click only on flat surfaces but not on the wall of a cylinder or on the edges. Also the world XYZ letters seem to be selectable if you hit ctrl A. Also if you make a tangent line and circle, then extrud the circle, then select the tangent line and go to sketch on it again, the verticy of the circle center is really hard to select, it just keeps selecting the plane surface to extrude.
+
+## in_1951 — 2026-12-05 — question
+> [the human attached three screenshots (a cylinder with its top face selected and the bar of icons on its wall; the body hidden, its sketch showing part of the circle as a drawn arc, its centre point and the tangent line; the body hidden with only the line showing) and a saved project, "model_15.json"]
+> Also the little box of bubbles that show up when you select a body seems to be kind of duplicate code, doesn't are sketching bubbles already handle all this kind of stuff? do you think it would be smart to extend are sketching bubble model to operate for the body too? It could offer body level constraints, or offer body operations like the eye thing etc. Also I noticed that the sketch of a body behaves strangely. Portions that  are touching other sketch parts that don't belong to the body seem to stay active as sketch parts and the plane is still selectable to extrude even though it is already extruded into the body. I think this brings up a question about how we handle sketches. I was originally thinking that sketches should be part of the body and follow the face around they created, but now I am wondering. What do you think? and what would cad users expect? Should we keep the sketch completely divorced from the body after extrusion? Or have it become part of the body
+
+## in_1952 — 2026-12-05 — directive
+> I am not sure about all this. If we decide to have sketches remain their own thing, then we dont need to worry about rule 1 right? because the sketch is always whole and available and it doesn't matter that the body moves or its edge is next to the line? it also solves the 3 problem because a sketch could always be extrudable but body surfaces are only movable. I think maybe it solves 2 as well? If you think we should have seperate sketches then we can try, yes lets try bar into bubbles.
+
+## in_1953 — 2026-12-05 — directive
+> [the human attached three screenshots: a cylinder with its top rim selected, the pull arrow standing on the top face away from the rim, a bar of three icons on the wall and a Ø 24.63 bubble; the wall of a cylinder selected, its top rim drawn as a teal line that is broken up where it meets the rounded top; the same wall from below, its bottom rim drawn teal with dark gaps, a bar of four icons under it]
+> selecting a cylinder edge to chamfer still doesn't place the arrow next to where you click. The edges of selected faces lines can weave through the part like a dashed line, maybe it would make more sense for selected edges to show constant or standout from the face just enough to not be clipped? what do you think is a good solution for the line getting interrupted like this? Okay I agree with your rules except 4, how do you think people would normally expect it to work in a normal cad modeler? Maybe we should just hide the original sketch on extrude? My main complaint was that things get cluttered when sketches are orphaned everywhere when their bodies move. We could also have it move with the body, I dont know, think we should probably just do what most cad modelers would want
+
+## in_1954 — 2026-12-05 — approval
+> the body modification arrow now goes exactly where you click, this is fine except it prevents double click to select whole body. Maybe we should interpret a double click as a body selection instead of selecting the arrow? Yes, lets make sketches work like normal cad please build with those consequences.
+(approves: `dec_sketch_whole_after_extrude`, then the open question `q_sketch_whole_after_extrude`, with rule 4' and its two consequences, as written after `in_1953`)
+
+## in_1955 — 2026-12-05 — question
+> would it make sense for the original sketch to stay in its original position and a copy to be created and married to the body on extrusion? or would this have other unintended side effects?
+
+## in_1956 — 2026-12-05 — question
+> wouldn't this be really annoying for users because if there sketch has multiple parts that are intended to be independent bodies and then all those bodies and parts are glued together and following one bodies movements?
+
+## in_1957 — 2026-12-05 — question
+> so will this make it fully like a normal cad system? and will it work in our design with out breaking further things? What about body constraints to other body constraints? Or what about body edges that aren't part of the original sketch? like the edge of a fillet or later boolean operation etc?
+
+## in_1958 — 2026-12-05 — directive
+> I am not worried about old files, we don't need to keep any compatibility. So can you help me make it fully like normal cad? How do we do that?
+
+## in_1959 — 2026-12-05 — approval
+> yes, approved, run the testing session first
+(approves: `dec_normal_cad_sketches`, the plan in seven stages with its two choices: a sketch ends when its plane is left, with no Finish button; a constraint from a sketch to a body is a reference. Asks for a testing session before stage 1)
+
+## in_1960 — 2026-12-05 — directive
+> yes, build stages 1 and 2
+
+## in_1961 — 2026-12-05 — directive
+> run a testing session, then build stage 3
+
+## in_1962 — 2026-12-05 — directive
+> [the human attached a screenshot: a cylinder with a rounded bottom seen from below, its rim selected and drawn as a whole teal ellipse over the body, the far half showing through the body]
+> I am now seeing edges showing through the model all the time.
+
+## in_1963 — 2026-12-05 — directive
+> yes, build stage 4
+
+## in_1964 — 2026-12-05 — directive
+> [the human attached two screenshots, two project files (model_20.json, model_18.json) and a screen recording. First screenshot: a round-bottomed bowl cut by a sheet, the hatched cut face selected, its teal outline bulging in long arcs well below and beside the part's real edges. Second: the same bowl whole, the turn rings on it and the bubble "X 180". The recording: the bowl turned with the rings and a number typed, shown the same way up after Enter, then moved along X and shown upside down.]
+> Just a few side notes before we continue. What is this? the lines on this edge are way off the edges of the actual part. (part 20, you have to select the cut surface to see it) Also why can I see lines through the edge of the surface on the cut plane? that should be just like a regular surface but with the hatch lines. Also if I click on this model (18) and rotate 180 degrees or 0 degrees then hit enter, it goes right back to facing downward again. However if I move it in xyz then it flips to be the way that it should have rotated.
+
+## in_1965 — 2026-12-05 — directive
+> [the human attached a screenshot, two project files (model_22.json, model_23.json) and two screen recordings. The screenshot: a cylinder with two flats cut down its sides, in sketch mode on one flat, the view cut and hatched below the flat, a circle drawn half on the flat and half below it with a locked distance of 15 to the flat's top edge. First recording: the two flats being cut with one arrow, only the right one shown cut while the number is dragged, both cut after the check. Second recording: the circle pulled sideways, a teal rectangle the size of the flat and a ghost cylinder shown at negative depths with no hole seen, a groove in the lower part of the cylinder at positive depths, and after the check the flat selected with a shallow groove under it.]
+> Okay some really really funny business happened to this model.  When I first cut the two flats down the cylinder, it didn't preview the ghost surfaces properly. Also when I go to cut a hole in sideways, it does really weird stuff.
+
+## in_1966 — 2026-12-05 — directive
+> [the human attached a screenshot, a screen recording and the project file model_22.json again. The screenshot: the cylinder with its two flats and the round at the foot of a flat, with thin flat faces standing out beside the flat and its round, and a circle drawn on the flat with a distance of 15. The recording: Ctrl+Z pressed, and the thin faces gone when the distance is undone.]
+> It doesn't look like a valid model, what are these paper thin wings and where did they come from? it seems like they just magically came into existence when I set the distance of the sidways hole from the top of the object. See me hit ctrl z in the video.
+
+## in_1967 — 2026-12-05 — directive
+> run a testing session
+
+## in_1968 — 2026-12-05 — directive
+> yes, read through stage 5 while we wait
+
+## in_1969 — 2026-12-05 — approval
+> for change 2 I will take your recommendation, for unowned planes we can delete entirely, we dont need to maintain compatibility with old models
+
+## in_1970 — 2026-12-05 — directive
+> [the human attached a screenshot and the project file model_25.json. The screenshot: a cylinder with a flat cut down each of two sides, the cut being pulled down with an arrow and the number -14.7; a teal filled area covers most of the circle at the level of the pull, with a notch cut out of it, and does not match the two flats being cut.]
+> while we wait, can you help me figure out why the ghost plane surfaces being modified are not previewed correctly here? look at the blue section, it is not the area being pulled down
+
+## in_1971 — 2026-12-05 — approval
+> yes, fix the ghost preview then build stage 5
+
+## in_1972 — 2026-12-05 — approval
+> yes, build stage 7
+
+## in_1973 — 2026-12-05 — directive
+> the sketches list can go away, run a testing session
+
+## in_1974 — 2026-12-05 — directive
+> we don't need those statuses, build stage 6 after the tests
+
+## in_1975 — 2026-12-05 — approval
+> yes, build stage 6 that way
+
+## in_1976 — 2026-12-05 — directive
+> write tests for stage 5 and stage 6
+
+## in_1977 — 2026-12-05 — approval
+> yes, run the new tests as part of this session
+
+## in_1978 — 2026-12-05 — directive
+> lets fix those remaining things to make it like real cad. So how can we have it actually enter sketch and exit sketch reasonably? The other new app we worked on had a system where it put a world plane where you sketched and cut to it. Maybe we do that, and then record the sketch, and you could get back to it in two ways, either by selecting any of the sketch parts and say sketch which would continue sketching, or by selecting the sketch and clicking edit from the sketches. Maybe we have a little icon under the ... icon that is for bodies and another that is for sketches.  Lets fix the other problems too.
+
+## in_1979 — 2026-12-05 — directive
+> write tests for the new sketch mode then run a testing session
+
+## in_1980 — 2026-12-05 — directive
+> [attached: a screenshot of a grey cylinder with a teal ghost cylinder of a larger diameter standing off to one side of it, an arrow and a bubble "Ø 32.72"; the file model_26.json; a screen recording, Screencast_from_2026-12-05_20-49-24.webm]
+> while we wait, fix the let-go constraint repair path, and also can you help me look at this? it is doing weird stuff with the ghost preview when I change the diameter of a cylinder. Also chamfers and fillets still don't put the arrow where I select.
+
+## in_1981 — 2026-12-05 — rejection
+> the pull arrow still doesn't show up where I click on chamfer and fillet
+
+## in_1982 — 2026-12-06 — question
+> okay untill then let me ask a few questions. So are we sure it makes sense to have the sketch change when you change the body? for example if you extrude a cylinder, then you increase the diameter of the cylinder by pulling it? Is this how normal cad programs work?
+
+## in_1983 — 2026-12-06 — question
+> okay and is it normal to hide the sketch after extrude? or would that annoy people?
+
+## in_1984 — 2026-12-06 — question
+> okay, now does it really make sense to have our history bodies and sketches all together in one thing with filters to access each? or does it make more sense to have a dedicated history list, bodies list and sketches list?
+
+## in_1985 — 2026-12-06 — preference
+> okay how can we make our system better and more standard? It is kind of confusing that you have constraints parameters and measure because it seems like those would belong to things, and should show as attributes under those things if clicked on. What do you think? It seems like it should just he history with two filter buttons, bodies and sketches, otherwise it just shows all steps. It seems like navigating it should be a horizontal bar you can pull up or down the list. It seems like the bodies and sketches should have an eye to hide or show and a pencil to edit. What do you think?
+
+## in_1986 — 2026-12-06 — approval
+> yes build it, body pencil opens the step numbers, lets put the perameters as its own thing under ... lets put the history as its own icon in the upper left. Lets get rid of the bodies and sketches icon we put under the ... Also do we need to do anything now that testing is done?
+
+## in_1987 — 2026-12-06 — directive
+> okay we dont need all the show all hide all buttons select all select none, just a list of bodies and sketches, also the show sketch icon is a pencil not an eye
+
+## in_1988 — 2026-12-06 — directive
+> lets just make it simpler, it should have three buttons at the top only, history, sketches, bodies. No back and forth arrows, no x to close the thing.
+
+## in_1989 — 2026-12-06 — directive
+> okay can we have it not show all the detailed information about a body and sketch? it should just select the sketch or body. We can have that info available when you select a body and then click the eye and click the tape measure tool. Lets get rid of the insert here button, what is that for? Also why does altering an earlier step drop all past steps? wouldn't it just recompute if possible?
+
+## in_1990 — 2026-12-06 — question
+> Would it make sense to have the history so that you can only go back view earlier steps, edit and recompute, and if you start adding new things it just jumps back to the latest in history instead of erasing all of history?
+
+## in_1991 — 2026-12-06 — directive
+> can we get rid of the text at the top and make the size of the history box stable? it jumps all around when the words insert or not and when the scroll bar shows up
+
+## in_1992 — 2026-12-06 — approval
+> yes make the numbers editable at an earlier step
+
+## in_1993 — 2026-12-06 — directive
+> after you edit an extrude and click it again then it never lets you edit anymore. Also the bodies don't have eye. The bodies should have eye and pencil just like the sketch, no delete. They should always be styled the same filtered or not.
+
+## in_1994 — 2026-12-06 — directive
+> can we have it so you can rename sketches and bodies?
+
+## in_1995 — 2026-12-06 — question
+> [attached: a screen recording, Screencast_from_2026-12-05_21-57-39.webm, and the file model_28.json]
+> Why is this operation so shakey?
+
+## in_1996 — 2026-12-06 — directive
+> [attached: a screen recording, Screencast_from_2026-12-06_07-09-20.webm]
+> when I do a chamfer or fillet, the arrow pops around after I let go
+
+## in_1997 — 2026-12-06 — preference
+> okay now I am wondering if we should make hiding the sketch more obvious so that a user can find where to see it again. So I think when the system auto hides a sketch, it should fade the sketch slowly, and have a little message that says "Sketch hidden after extrude" Undo" if you click the undo button, I think  it should open the history highlight the sketch, and undo the hidden part. This helps make it clear to a user where the sketch went, where they can find it again, why it went hidden, and how to hide and show again. What do you think?
+
+## in_1998 — 2026-12-06 — approval
+> go, use Show and show it every time
+
+## in_1999 — 2026-12-06 — directive
+> [attached: a picture of an icon, a black disc with a white clock inside an arrow going back round it; a screen recording, Screencast_from_2026-12-06_07-18-22.webm]
+> Can we make the history icon something more like this? but of course we should style it ourselves to look like the same style as our other icons. Also the ... Icon should be restyled to be like or other icons. Also the XYZ icons are pretty good because they are already styled like our others but can we have the black border on the selected plane be our classic selected blue color? it makes it more obvious that this is a selected thing. Also is this normal? see in the video I cant bring the history horizontal bar back to the top all the way? It seems like the bar can't move past certain items and go all the way back to the sketch?
+
+## in_2000 — 2026-12-06 — directive
+> [attached: a screenshot of the page with the History list open on the left under its icon and the ⋯ list open on the right under a dark round button with a cross]
+> Also Its smelling like we have some duplicate code here. The menu under the ... and the menu under history open differently. The ... is not aligned with the icon that opened it. Also the font sizes spacing and highlight colors and styles seem to be different? Can we have the window open as if the icon just expands to become the window? the icon should turn to an x symbol to indicate close, the icon becomes the menu box so it is not a seperate thing and of course it is aligned. Lets otherwise copy the styling of the ... menu which I think is better.
+
+## in_2001 — 2026-12-06 — directive
+> I think the history bar should be able to go back basically as far as all operations even to before the first sketch? What do you think? Also the sketch vanishes immediately on extrude, then comes back and then fades away after extrude drag end. Also can we have the message even more obvious? it could animate from the sketch up to the upper left next to the history and have a little arrow pointing at the history icon and flash it for a moment, this makes it really obvious that it was put in history. Also the history and ... icons are not centered in their icon bodies.
+
+## in_2002 — 2026-12-06 — directive
+> [attached: a screen recording, Screencast_from_2026-12-06_07-32-41.webm]
+> Can we have the menus animate closed as smoothly as they animate open? maybe the same animation but in reverse? Also can we have all four of their corners the same radius? Also why does the history now hide rows as I move the history bar up and down? Also can we make the scroll bar thing prettier in the menu? see it cuts through the edge of the box.
+
+## in_2003 — 2026-12-06 — directive
+> [attached: a screenshot of the History list open with the notice "Sketch hidden after extrude", Show, lying over its first row]
+> Okay a few things, I think that the sketch fade and message should only start only happen after extrude drag end. Also if they ctrl z undo the extrude and ctrl y redo it should undo and redo the fade and hide. Also the message should go to the right of the history icon not under it. It should flash the history slower and smoother, and only twice also the message should go away when the history is opened even if it is sooner than the message fadeout time.
+
+## in_2004 — 2026-12-06 — directive
+> Also there appears to be some issue where if you are in extrude mode, it doesn't actually toggle the view of the sketches properly. Actually there are several issues. If you draw a circle, then extrude, then click the show button after it hides the sketch, then it doesn't do anything because toggling while in that mode doesn't seem to work, then if you hit the little x in the extrude mode thing in the top center of the screen, it seems to go back to sketch mode it seems to delete the extrude. I think this is because clicking the button show got the system into a partial state. Extruding is supposed to end sketch mode right? and I think clicking anywhere except operation menu windows (like the gear edit operation window etc) should end an operation in general. What do you think? We need to make sure that operation edit menus are an exception because that would be annoying. not all operations have an operation menu. Complicated ones do like the spoke cutter, the gear maker, and possibly a few others.
+
+## in_2005 — 2026-12-06 — directive
+> [attached: a screenshot of the History list (Sketch 1 lit with an eye and a pencil, Extrude 30 mm with a pencil and a cross and its Depth box open, Body 1 with an eye and a pencil) beside a cylinder and its shown sketch]
+> Also the history is kind of odd looking with the pencils staggering position up and down the list. I just think the selected row should have clickable icons. I think the icon order should be constant and the icons should show if available otherwise not. Also lets get rid of the hide view body ability where the eye shows up on the body itself when clicked and it turns it into a ghost almost invisible body, instead lets make bodies hide the same way as sketches, fade in and out, fully fade, and viewable again in the list. Also should we make it so that editing a step goes back to that place in history in the view and history as well? so for example editing an extrusion depth goes back to having that arrow selected on the face and the extrusion value number changes when typed etc? Also how should we handle if changing an earlier step breaks dependent steps? and should we make an item in history delete-able? and if so what would that do or should do to dependent steps?
+
+## in_2006 — 2026-12-06 — approval
+> okay lets build the history like you mentioned. Also in response to your earlier questions about cancelling on operation on button clicks I think there should be some exceptions to cancelling an operation, basically anything that is within the operation family should not cancel, we may need to define these well. I think an operation menu, or any operation helper bubble, including xyz bubbles dont cancel the operation. So for example clicking on a constraint bubble wouldn't cancel an operation. Clicking on the xyz mover helper bubbles and parts dont cancel etc. What do you think? How can we define this cleanly so we dont have lots of annoying issues?
+
+## in_2007 — 2026-12-06 — directive
+> Okay your ideas sound good. Please build it. The extrude line works well now. But it is not selectable as a row in history. Should we make it so that selecting a row in history generally selects it and highlights the part involved, preferable the specific part, the edge face etc. Then should we make it so that edit in general goes back to the UI state used to original make the step? So for example a editing a gear would actually just go back to the state where the gear menu was open etc? Would this be a generic method that would capture all things? That is what I want. Also lets treat clicking on rows and showing / hiding things the same. Right now if you click on a hidden body row, it shows the body but doesn't toggle the fact that it is hidden. The sketch doesn't work this way, when clicked it actually toggles the fact that it is hidden. Instead can we make clicked things always show even if they are hidden or not, but doesn't actually toggle the fact that they are hidden, you need to click that in order for that to persist. I like how shown things on row click like the body shows a highlighted blue version which looks different from the normal rendered shown. This makes it clear that the row selection is showing you what the row is about, but not necessarily toggling the normal show hide attribute.  Also I think the icon order should be eye, pencil trash can.
+
+## in_2008 — 2026-12-06 — question
+> do you think the generic state is a good idea? I was thinking it wouldn't have to literally return to the same view, instead we could bring the camera to the object selected (which maybe we should do already for a clicked on row in history or dragged to row? so that things arent selected out of view? Anyway my thought would be that the part in question is selected the camera goes to it, and whatever edit menu associated with it is available and open again and it is in that operation state. Does this sound like what you were talking about? and do you think it is a good idea?
+
+## in_2009 — 2026-12-06 — approval
+> [attached: a screen recording, Screencast_from_2026-12-06_08-16-59.webm]
+> go, build the camera framing and the editor table, also after you are done with that, I think I found a bug, even after you toggle a sketch on, it seems to fade while adjusting an extrusions face, then when you are done with the operation it pops back. I think that auto hiding should only happen once until a human switches it back on, when toggled it stays in that state and doesn't auto hide anymore.
+
+## in_2010 — 2026-12-06 — directive
+> if you have the history open, or sketches bodies etc, when shouldn't selecting them select the row in history or sketches bodies? it seems like it doesn this with bodies but not with sketches, and the first sketch in the row is always selected no matter what, so if you select a body, the first sketch is selected at the same time.
+
+## in_2011 — 2026-12-06 — directive
+> [attached: a screen recording, Screencast_from_2026-12-06_08-13-48.webm]
+> Can we have the icon take a little longer to fade into the icon on menu close? it shows up as a full circle overlaying the box as it closes. It should show up at the same time or after box close to prevent it appearing to be a separate piece. Also I think we should keep the rows simple a new sketch has a bunch of description text saying "no step is made from it yet" that is obvious, lets have it just live as a row in the history with its name icons and or value like extrusions live with their value and name only, the rows should always be the same row height and not stuffed with info
+
+## in_2012 — 2026-12-06 — directive
+> can we make the selected blue border of the xyz icon selected be a thinner border, it is really thick now. Can we try placing them in the center bottom of the screen aligned horizontally
+
+## in_2013 — 2026-12-06 — question
+> [attached: a screenshot of a cylinder with a teal ball on one point of its top rim and a pencil icon beside it]
+> what types of operations should show up in our history?  It seems like resizing a cylinder diameter doesn't add anything to history? is that correct or not? Also why can I select this single verticy of a cylinder edge
+
+## in_2014 — 2026-12-06 — approval
+> [attached: a screen recording, Screencast_from_2026-12-06_09-15-29.webm]
+> go, hide the seam points and flash the row that changed, also when I chamfer a part really far, like a cylinder, it appears to star rendering the point as rounded instead of sharp? and then when I click on the chamfer I no longer get an arrow to modify the chamfer
+
+## in_2015 — 2026-12-06 — approval
+> yes stop the pull at the limit
+
+## in_2016 — 2026-12-06 — directive
+> Okay now can we clean up a few things. First can we make the pull arrow show its value as soon as it shows, right now it is hidden unless you click it. Also can we get rid of the pencil and lock icons that show up when a body is selected. And how can we make the suggestion constraints operate more the same as in sketch? Should we make it reuse the same code? Should it operate basically the same way where body surfaces within a certain range of being aligned with others offer alignement clicks with amber indicators and constraints that map them as well? how can we make it obvious, easy for the user to understand because it is the same as sketches, and also not annoying?
+
+## in_2017 — 2026-12-06 — preference
+> shouldn't we keep the system simple and basically always offer a suggested constraint aligned with snaps?
+
+## in_2018 — 2026-12-06 — approval
+> go, build it
+
+## in_2019 — 2026-12-06 — directive
+> run a testing session
+
+## in_2020 — 2026-12-06 — directive
+> The zyx mover thing has a few problems. It is supposed to work so that it has freedom of movement in whatever arrows are selected. you are supposed to be able to select multiple arrows with shift, but they don't seem to actually select in and out of combo properly in an additive and subtraction fashion. The value should always show for the selected ones. Also can we make it so that the body doesn't have free movement just by selecting it and dragging? instead movement should only be for selected arrows, if you want free movement you need to select all three. Also can we change the rotate arrows slightly? lets use partial arcs instead of full circle arrows, I think that will make it easier to see which axis you are selecting to rotate. Also lets change the way you cycle through the mover options. Instead of having the rotate to xyz move icon int he upper left of the mover orb, lets have the icon be directly in the middle on the orb section itself. It should cycle between xyz, rotate, orient orb, back to xyz etc so on and so forth. Also there appears to be a problem with the suggested constraints. If you draw a perfectly horizontal line, then it offers a vertical constraint, but when you click it it cannot be applied and complains. Wouldn't it make sense that a perfectly horizontal part doesn't have the option to be vertical and vise versa? you would need rotate the part slightly out of perfect horizontal or vertical alignment for the alternative suggestion to be valid? what do you think? how do we not offer constraints that can't be applied in general? and wouldn't this extend to surfaces of bodies that are perfectly aligned in horizontal or vertical space?
+
+## in_2021 — 2026-12-06 — question
+> [two screenshots attached: a cylinder with a small round pocket cut into its top. In the first the floor of the pocket is selected and its pull arrow's bubble reads 18; in the second the top face is selected and its bubble reads 18 too. Two amber ruler bubbles stand below each.]
+> I don't know, what do you recommend for the pencil step problem? Or what do you recommend for other problems if you found any? Also I noticed that the history includes all the constraints as sub rows on a sketch. Are you sure we should do this? this could bloat the history to be almost unusable? Do you think the history would not function properly without the constraints? or would it jump history spots across an entire sketch including all the constraints within it so it would work fine but have coarse granularity for moving through the constraint history? Also I think we need to define exactly what sketches are better and how to enter and exit them. I was thinking that if you selected any part of an existing sketch, and then click the sketch icon from the circle menu, then it would enter that same sketch and continue adding to it, otherwise if you just start sketching on a plane, then it is considered a new sketch. Right now it seems like if you select an existing sketch and sketch on it, it actually adds it as a new sketch. Also I was thinking we might need some special visual helpers for when you are selecting an item in the history list so that you can see it well. If you select a sketch that is on the face of a body, the body can mostly cover it depending on the orientation of the camera, so maybe we should make selected things in the history menu momentarily flash through bodies when selected? What do you think? Also what exactly are our values representing on curves and circles? is it diameter or radius? because the dashed grey arrow shows radius, but the symbol in the dimension input box is a diameter symbol I believe? Or maybe I am wrong about that. what should it be? radius or diameter and what do most people expect in cad programs? And should it be the same value that is shown when a pull arrow is put on a curved wall? and if so are they the same value now and designed to stay synced in our code? Also what exactly do our pull arrows represent in other situations? is it the depth of the extrusion at that point? and does that only work if there is a parallel face on the other side? what if there isn't? Then what will it show? It seems like it doesn't actually work anyway. For example if I extrude a cylinder, it seems to represent the extrusion length of the cylinder, which makes sense, but then if I draw a circle on the cylinder top and do a negative cut extrude, it seems to show the cut depth during the cut operation and that makes sense, but then after the cut, if I select the face of the lower portion of the cut area, it says 18, which is the same thickness as the total cylinder extrusion of 18, this cant be true because I cut this area negative 2.5 deep. So what is this number representing? See images I attached.
+
+## in_2022 — 2026-12-06 — approval
+> go, build all of them, pencil first
+
+## in_2023 — 2026-12-06 — directive
+> run a testing session, The icon on the mover orb is off. When in xyz it should show the rotate icon to indicate that is the next thing available on click. Also it doesn't have an icon to cycle into orb orientation mode at all. It should be able to fully cycle on clicks through all modes over and over. Also the rotate arrows I think need 3/4 arcs, not 1/4 arcs. Also I noticed that ctrlz and ctrl y dont actually undo and redo, it just seems to move in history. Don't you think it would make more sense that it actually undoes and redoes including the historical record?
+
+## in_2024 — 2026-12-06 — question
+> [screenshot attached: a selected line with one end being dragged; an amber horizontal bubble with a small open lock stands on the line, and a teal horizontal bubble stands by the dragged end.]
+> If I draw a line, and then grab a vertice and rotate it, it gets to a point where it snaps and that shows both a blue horizontal constraint icon and the suggested horizontal constraint icon, isn't this redundant? what is the purpose of the blue one? shouldn't it just rely on the suggested bubbles to indicate what it is snapping to since they are supposed to always be synced?
+
+## in_2025 — 2026-12-06 — question
+> but wouldn't they be mechanisms that always agree? If we always have a suggested constraint in a snapping point, and we have a mechanism to always show what the snap is about, then wouldn't they always be redundant?
+
+## in_2026 — 2026-12-06 — approval
+> go, build it that way
+
+## in_2027 — 2026-12-06 — directive
+> report when the testing session is done, When you select a sketch or body in the history, it does flash, but I want the flash to be smoother and fade out, not just cut abruptly.  Also the orb still doesn't cycle between its modes by clicking on the icon available. Also the rotate arcs are still not right, lets try 1/2 arcs, and lets try having them all cross over each other at their mid point. Also what is the point of having an extrude entry and a body entry in history? arent they really the same thing? a body is always just the first extrude, other extrudes could happen, like possibly a negative cut extrude into a body etc etc, but would it make sense to just call the extrude that creates a body a body?
+
+## in_2028 — 2026-12-06 — question
+> [attached: a screen recording, Screencast_from_2026-12-06_10-18-10.webm]
+> Do you think it is a good idea to go, build the merged body row? It might make the UI simpler for the human but will it cause bugs in the code and or problems in our logic model? Also I noticed an issue where if you move an object, then ctrl z, then modify the object like change its diameter, it flashes back to the position before ctrl z momentarily. See video. I noticed we have this state flash problems a lot, maybe we never did a good root cause fix for this type of problem? what do you think?
+
+## in_2029 — 2026-12-06 — approval
+> go, build the merged body row and do the audit pass
+
+## in_2030 — 2026-12-06 — directive
+> [attached: model_29.json, model_30.json (saved models) and three screen recordings, model-29.webm, model-30.webm, model-31.webm]
+> fix 1-5 go. on model 29 Also what is going on with this model? Shouldn't this operation just cut the cylinder? what doesn't it? Also can we make clicking both mouse buttons at the same time and dragging do drag select like it used to do in the new prototype clean that we built a while ago?  on model 30 Also look here, why does the negative extrusion show up before the sketch that was used to create it in the history? And why does a negative extrusion need to parent the sketch as a child? positive extrusions don't do this. Also could we have it so that negative extrusions still flash a shape on click? either it could be the cut surfaces, or maybe it could flash as a negative body? what do you think? Also see in model 30 video what is this constraint that seems to be violated but doesn't stop anything after negative extrude? Also I had suggested constraints but didn't click on any so where did it even come from? Also why is the sketch used for negative cut here not hidden like the cut used for a positive extrusion?  on model 31 video And this seems to be kind of inconsistent because when I draw a circle on top the block and negative extrude then it does hide the sketch?
+
+## in_2031 — 2026-12-06 — approval
+> [attached: a screen recording, Screencast_from_2026-12-06_10-45-41.webm, and model_32.json (a saved model)]
+> go for all... Also when you are done, here are more problems..  the rotate arrows are still not right, can you please have them all facing upward, where there beginning and ending point terminate on the horizontal plane and one lives on the horizontal plane. Also look at this model, the thickness at the bottom of this hole is over 7mm, but when I drag the surface hole lower even 1mm it just cuts all the way through?
+
+## in_2032 — 2026-12-06 — preference
+> What do you think is best? I think it makes the most sense that operations happen in order. So if I extend a solid rod first, then extend a cut into it, then the cut happens in the context of the rod already being extended because that is the experience and workflow the user has.
+
+## in_2033 — 2026-12-06 — approval
+> go, build it that way
+
+## in_2034 — 2026-12-06 — question
+> Do you think we need to fix these limits? wouldn't we get into similar trouble if pull a side wall or round wall changes the sketch? What if a user pulled the wall, then did an operation on it? wouldn't we always want the order to be that the operations are applied in the state it was in at operation time? so we don't have the cut through hole problem we just had in a different context?  How do other cad programs handle this problem?
+
+## in_2035 — 2026-12-06 — question
+> Do you think it would be better just to leave a stable sketch, and consider all operations post extrusion to be modifications only? What do you think most users want? does the solid works model annoy people?
+
+## in_2036 — 2026-12-06 — approval
+> go, build it that way
+
+## in_2037 — 2026-12-06 — question
+> Wouldn't all of this be solved just by having chamfer and fillet operations belonging to a stable edge and just recomputing in order?
+
+## in_2038 — 2026-12-06 — question
+> I feel like there must be a logically cleaner way to think about body modifications. Wouldn't the cleanest model be that modifications are always just additive. Fillets and chamfers are edge types not modifications, so they always just follow the edge around. They would belong to an edge and follow it around always, the edge has its position in history, the chamfers and fillets have relation to each other based off when the were applied relative to edge creation and each other?
+
+## in_2039 — 2026-12-06 — question
+> do you think this is a good idea or stupid? also if it did fail, would it just fail the chamfers and fillets and let the user reapply them? because that would be a less bad failure I think.
+
+## in_2040 — 2026-12-06 — question
+> would we solve all these problems by just tracking if chamfers or fillets even have body modifications dependencies on them? a hollow would be one? in which case that is just a build order priority. so fillets belong to edges, edges have histories, and then fillets and chamfers have history relative to each other and relative to dependencies?
+
+## in_2041 — 2026-12-06 — approval
+> go, run a testing session first
+
+## in_2042 — 2026-12-06 — question
+> [attached: a screenshot of a block with a slanted underside and a round pocket in its top; the pocket's floor is selected and its arrow's bubble reads 10.7]
+> while we wait for testing report, what does this number mean? It is showing the thickness of the object from this surface to the other side? but the other side is slanted so it has many surface depths?
+
+## in_2043 — 2026-12-06 — question
+> Would it make more sense to just take a sampling whever the user clicked? so the arrow normal to the breakthrough point on the other side?
+
+## in_2044 — 2026-12-06 — question
+> Maybe then instead it would make sense to go from middle of face to break through point or wherever the user clicked? So there is a fall back for face selections that don't have a user click? Also I think curved surfaces need to show their diameter or radius value not a material thickness value. Also how do we show to the user what is being measured? should we have one arrow tip coming normal out of the material, and then a dashed arrow in the other direction showing the measured points to make it more obvious?
+
+## in_2045 — 2026-12-06 — approval
+> go, build it that way
+
+## in_2046 — 2026-12-06 — question
+> [attached: a screenshot of the slanted block with its top face selected and the pull arrow reading 15; two amber offer bubbles with a ruler icon stand below the body, one with a dashed arrow pointing down at nothing]
+> Okay also while we wait for testing to finish, there is another problem. Did we ever finish our design for making body and sketching constraints use the same system? why are body constraints showing suggested horizontal and vertical suggestions for everything? I thought we had a rule that if something is already perfectly horizontal it cant offer a suggestion to make it vertical and vise versa? Also hovering these bubbles points to nonsense places, not the thing that would actually be changed?
+
+## in_2047 — 2026-12-06 — question
+> does this point to a root problem with our sketching and body constraint system not staying synced?
+
+## in_2048 — 2026-12-06 — approval
+> okay go, but do you need to wait for testing to finish first?
+
+## in_2049 — 2026-12-06 — approval
+> go
+
+## in_2050 — 2026-12-06 — question
+> should we fix those limits?
+
+## in_2051 — 2026-12-06 — directive
+> run a testing session
+
+## in_2052 — 2026-12-06 — question
+> is the testing almost done?
+
+## in_2053 — 2026-12-06 — approval
+> go
+
+## in_2054 — 2026-12-06 — question
+> what do you recommend we do next?
+
+## in_2055 — 2026-12-06 — question
+> [model_35.json and a screenshot: a cut-through cap with a round inner wall; near the top the wall has a stepped recess, a ledge, where the inner wall had been pulled in]
+> Should it operate like this when I pull the inner wall in?
+
+## in_2056 — 2026-12-06 — question
+> I think we should do A with stage 2 now, what do you think?
+
+## in_2057 — 2026-12-06 — approval
+> go
+
+## in_2058 — 2026-12-06 — approval
+> okay it works, what next?
+
+## in_2059 — 2026-12-06 — directive
+> run a testing session
+
+## in_2060 — 2026-12-06 — question
+> [screenshot: the top face of a cylinder selected, with two amber bubbles beside its rim, a horizontal bar and a vertical bar]
+> why is the suggested constraints on bodies still offering horizontal and vertical on perfectly horizontal surfaces? I thought we did something to make the sketching constraint system be the same as the body constraint system and the sketching system doesn't do this
+
+## in_2061 — 2026-12-06 — question
+> so why does it offer virtical if it is not even close to vritical? should it just offer things that are close?
+
+## in_2062 — 2026-12-06 — question
+> but why do lines already not offer this but faces do? I thought that we had the same system for sketching and bodies?
+
+## in_2063 — 2026-12-06 — directive
+> [model_36.json and a screenshot: a body like a teardrop prism, an edge round the small end picked with a 1.6 size bubble, the message "there is no body yet"]
+> okay lets plan on doing that when testing finishes. Lets also do a few other things. So can we have it so that there is a little orange circle at the end of the dashed line on the pull arrow when you click faces? the dashed line shows the measured distance spot, and a I think a little amber circle on the surfaces where the line meets the surface helps make it more clear what it is measuring. Also what is going on with this model? when I try to fillet the edge it says there is no body yet?
+
+## in_2064 — 2026-12-06 — directive
+> [model_38.json and three screenshots: a rounded-end prism with its curved wall picked (R 3.78) and no arrow; a box with a bowl hole and a tiny chamfer ring at its rim; a pull arrow (1.2) with the long chamfer message across the bottom, over the X Y Z buttons]
+> Is that a good root cause fix so this doesn't happen with other models? is the testing done yet ? Also can we make it so that the orange dashed line and circles on the pull arrow only show up either when the arrow is selected, or the input dimension box is in focus? Also can we go back to double ended arrows for face pulls, curved wall pulls and chamfer fillet pulls but can we have it so that the inward facing arrow tip is on the surface of the part not inside the body? Also why do I have no arrow for these curved walls on the same model I shared earlier? Also this chamfer in this hole with a fillet is capped at really small, I think because it starts to cut into the fillet, is this normal behavior or should the chamfer be able to continue cutting into the fillet? Also Can we make our error messages better? They are really hard to read because I think they need to have a white background, and go full width centered at the bottom. Maybe we should have it so that they can have maximum height that becomes scroll-able and push the xyz things up while they exist?
+
+## in_2065 — 2026-12-06 — directive
+> [a screenshot of a sketch: a circle with two vertical lines and a horizontal line, and six amber suggestion bubbles standing on and around them]
+> lets do the still to build stuff next "Still to build, next:
+>
+> * Amber circle: a small circle at the end of the dashed measure line on the pull arrow, and where it meets the surface.
+> * Opposite offers: offer only one of Horizontal and Vertical (and Parallel vs Perpendicular) for faces and unconstrained sketch lines, whichever the geometry is nearly."  Also why do body operations with pull arrows not have dimension locks just like sketching constraints do? shouldn't you be able to lock a diameter, extrusion depth etc? Okay there are like a zillion suggested constraints popping up sometimes. See this screenshot example. So I thought we had a rule for one to stay out if it came from a snap? is this because some of these can have many because they snap to many things at the same time? If so can we have it still have it just suggeste one from snap and put the rest in the ... suggested constraint bubble? and if so, what suggested one should we show?
+
+## in_2066 — 2026-12-06 — approval
+> go, do both of those
+
+## in_2067 — 2026-12-06 — directive
+> [model_39.json and a screen recording, 2026-12-06 14:39: sketching on a face of a body]
+> What is going on here, when I am sketching on a face, it seems to change the shades every time I select and deselect a sketching tool? Also can we make the cut surface look basically like a normal body surface and only have a light hatch pattern on it?
+
+## in_2068 — 2026-12-06 — approval
+> run the page
+
+## in_2069 — 2026-12-06 — directive
+> [model_41.json and two screen recordings (14:44:00, 14:45:36): a sketch on the wall of a body, a vertical line with a circle at its end, bubbles around them]
+> Also what is going on here? The bubbles jitter and jump around a lot, what are they trying to get out of the way of? my cursor? Also why are there still so many suggested constraints showing? I thought it was only ever supposed to be one and a ... to get more? Also I don't understand why these constraints fail? first off I didn't set any as conincident, so I dont even know where they came from, and secondly if I reduce the length of the line to the circle, shouldn't that just pull the circle up? instead it fails because it seems to think the circle is locked and it cant pull the line out of coincident with circle center in order to make it shorter? also on the top edge, I am trying to set that line verticy as online with the top edge of the object, but this suggested constraint is only available when I select the line alone, if I select the edge I want to constrain it to, then it dissapears. Why? Shouldn't two selected lines show constraints that they could share?
+
+## in_2070 — 2026-12-06 — question
+> okay why was there more than 1 suggested constraint and ... ? I thought we just fixed that a few turns ago? Also why is it anto making constraints for me? I thought we had a rule to never never ever auto make constraints? only suggest and let a human make them? Why did the offer dissapear when I selected the body edge? Did we really root fix that bug or would it show up elsewhere?
+
+## in_2071 — 2026-12-06 — directive
+> [model_42.json and a screen recording (14:52:13): a face pulled through a body]
+> Okay I always want only one suggested offer with all the rest in the ... We can talk about rules about who wins the one suggested offer. I am not sure about that and will take your recommendation. Yes lets never ever auto make constraints, only snap, offer to lock with a suggested constraint, but never auto constrain unless it is part of an assembly building tool like the gear maker etc. Go, lets make all these changes and fix the routing root bug fix too. Once you are done with that, then look at this.. Why is this operation not working? I am trying to negative extrude all the way through, but sometimes I can only go so far one direction, then I want to complete the other direction. Even if this didn't start out as a negative extrusion, why wouldn't I be able to bring a face all the way through till it didn't exist anymore? Would that be a valid and useful ability for lots of moving and cutting operations?
+
+## in_2072 — 2026-12-06 — question
+> I think that the trim might be the only exception for auto made constraints, lets add them back for trim. Should we look at the two limits on the face pull limits? and also why couldn't an operation eliminate an entire body? wouldn't that be the same as a large negative extrusion? would it break things to do that?
+
+## in_2073 — 2026-12-06 — directive
+> [model_43.json and a screen recording (15:20:57): a part being cut through]
+> okay lets make it so that a whole body could be cut away. Also why cant I cut this part through as shown in the video?
+
+## in_2074 — 2026-12-06 — directive
+> [model_44.json and two screenshots: the Sketches list with Sketch 6 (no eye), and the Export panel standing over the list]
+> Also why does the most recent sketch in this model not have the ability to view it with the eye icon? Also can we make it so that there is a unified menu that is basically the same as the history menu in terms of look and feel layout and size etc. When another system needs one like the gear menu or like file export etc, it places another one in the place of the history data. So basically everything reuses that area. Can we try that?
+
+## in_2075 — 2026-12-06 — question
+> [model_45.json and two screen recordings (15:32:37, 15:33:39)]
+> Shouldn't it just be that every sketch is in the sketch list and is toggle-able with an eye to hide or not? why would it have to have an extrusion step? Also what is going on here? What are these things? they are selectable as closed sketches, but they appear to not be sketches? selecting them doesn't highlight anything in the sketch list. Also What is this line? The long line can be selected like a sketch line, but the cross line cannot be selected at all, but still shows as a black line of something? presumably belonging to a sketch?
+
+## in_2076 — 2026-12-06 — question
+> why do we have that rule? why cant sketches just be sketches independent of bodies? and why cant they always be selected and hidden. Why don't we just make this simpler. Sketches are sketches. Sketches can extrude bodies. Body surfaces can be pushed in and out of existence like the thin face of the through hole in that part. When body edges are used to enclose sketches Then they are actually just projected to the sketch and become sketch parts at extrusion time so that we always have a sketch behind a body? Does that sound like a good idea? or is there a better way?
+
+## in_2077 — 2026-12-06 — question
+> What do you recommend and what wont break? I want to be able to move and modify the body later without everything breaking. Just as if someone took the time to draw the edges at the time they used the edges as part of a sketch to extrude. For example if I sketch on top of a cylinder, and just draw a line across, I can extrude down either half, even though I didn't draw a perimeter edge, so can we just have it make a peremeter edge and add it to the sketch as if I had made one at the time I try to select the enclosed sketch and extrude? or do you think this is a bad idea? what is the best most robust design?
+
+## in_2078 — 2026-12-06 — question
+> would it be possible to make it so that an edge line and sketch line both just share one line until they diverge? In fact this isn't really a problem is it? so first off, a sketch already doesn't come into existence until an extrude happens right? so that should already solve it because it either cuts and leaves behind a real edge, or it extrudes positive and makes a new body flush with a real body edge. So maybe we just need a method to handle when lines, vertices, faces, or bodies are directly on each other already, maybe on click it should just offer a drop down menu to select the one you want?
+
+## in_2079 — 2026-12-06 — directive
+> go, start with the sketch eye and the copying
+
+## in_2080 — 2026-12-06 — directive
+> okay lets build the pick rule
+
+## in_2081 — 2026-12-06 — question
+> [model_46.json and a screenshot: the message "a part of this step is gone" and a curved surface selected in separate patches]
+> Okay I will take your recommendations, build it please. What is going on here? why does the surface select in these different portions? it seems like the same cylinder surface.
+
+## in_2082 — 2026-12-06 — question
+> [two screenshots: the "a part of this step is gone" model, and a pocket with a selected long line and a black cross]
+> what about fixing the weird selection problems I found earlier? And why can I still only select this line but not the cross line? is that because this file was made before the fix or we never did the fix?
+
+## in_2083 — 2026-12-06 — directive
+> go, build the pick-and-show fix and the region label
+
+## in_2084 — 2026-12-06 — directive
+> [two screen recordings] Can we make these bubbles more stable? They are jumping all over the place all the time even when the arent going to collide. Also if I try to drag a dimension it flys out of your hand while dragging. Do we even need this code to reposition? if you drag the suggested constraints even a little they seem to go into another mode that is stable and doesn't move anymore. I think the bubble stability was probably better in the clean branch of the new prototype. Lets see what we can do to make it simple and stable and only avoid overlap when absolutely necessary.
+
+## in_2085 — 2026-12-06 — question
+> [three screenshots + model_46.json] what is this little part?
+
+## in_2086 — 2026-12-06 — directive
+> go, build the real fix and pin the fault
+
+## in_2087 — 2026-12-06 — question
+> [model_47.json and a recording] Can you look at the model to see how it was built and be sure where it came from? Also What is going on here? I sketched right on this face, and then clicked the hole edge and drew an offset line, but it appears to be a whole circle instead of a ring? and it is a negative cut instead of positive?
+
+## in_2088 — 2026-12-06 — question
+> I thought we decided that edges on the sketch plane can participate in the sketch? This is the whole reason why i can just draw one line across the top of a cylinder and it allows me to work with two enclosed pieces right? if the inner hole edge is on the plane, then should that behave as if a smaller circle was drawn inside a bigger circle> this making a ring area? Also if I drew the sketch exactly on the face then isn't it a bug that it considered it a cut extrude? that would only be true if it was intersecting with something on extrude. Also sketches still show their constraints listed in the history sketch list, I think they shouldn't.
+
+## in_2089 — 2026-12-06 — directive
+> go, make the mode fix now
+
+## in_2090 — 2026-12-06 — directive
+> go, build the geometry-based mode fix
+
+## in_2091 — 2026-12-06 — question
+> [a screenshot, a recording and model_48.json] So is it fixed then? What is this? when I cut this part in half with a cross section plane, it shows a plane in the cylinder that was used to cut the hole through the piston head, it only shows when it is cut in half ? Also when the part interacts with itself, shouldn't it just merge the geometry not cut? If I draw the bottom up, then it erases everything except the bottom I drew up? This doesn't even make sense that it would operate like this if it was a negative cut extrusion. Anyway I think that self geometry should merge with itself, and a fresh extruded negative sketch should be a cut extrude if it interacts with a body. What do you think?
+
+## in_2092 — 2026-12-06 — directive
+> run a testing session
+
+## in_2093 — 2026-12-07 — directive
+> go, find why the page and node differ
+
+## in_2094 — 2026-12-07 — question
+> is this a problem for supporting old models only or a problem that could occur always moving foward? and is this a good root cause fix?
+
+## in_2095 — 2026-12-07 — question
+> how did the body data ever go missing anyway?
+
+## in_2096 — 2026-12-07 — question
+> so what do you recommend?
+
+## in_2097 — 2026-12-07 — question
+> and do we need to do anything active to get an answer when it doesn't have one? or is this really just about making our design sync properly with the kernel when it is being slow?
+
+## in_2098 — 2026-12-07 — question
+> so with the active part in mind, what would be the best root cause fix?
+
+## in_2099 — 2026-12-07 — question
+> for going to an earlier step and recompute, why wouldn't it cover that? Why rely on the incomplete mark for that? couldn't we rebuild properly in that case too? or would it just take too long?
+
+## in_2100 — 2026-12-07 — directive
+> yes, check those first, then build the correct root cause solution please
+
+## in_2101 — 2026-12-07 — directive
+> yes go ahead
+
+## in_2102 — 2026-12-07 — directive
+> yes go ahead
+
+## in_2103 — 2026-12-07 — directive
+> yes run the testing session
+
+## in_2104 — 2026-12-07 — directive
+> [a screenshot of the Constraints ring: sixteen bubbles in two staggered rows round the cross, most of them pale]
+> its not clear, lets just not use fading in the menu, also how can we clean up the menu when there are a lot of items? for example the constraints menu looks terrible and messy. Should we have a limit on how many icons each layer can have before requiring sub menus? or should we maybe allow the ring to just get larger in diameter when more options show up?
+(asks that the ring menu stop fading bubbles; asks how to clean up a ring with many items, the Constraints ring named as messy: a cap on the icons of a layer with submenus after it, or a ring that grows in diameter)
+
+## in_2105 — 2026-12-07 — directive
+> okay so you are saying that 10 icons per ring is a good ring size limit, and then there happens to be groups of cosntraints that go into familes of about 6? But other groupings may have more or less? can we audit the entire menu system to see which groupins make sense, and also lets audit for confusing, or identical icons
+(asks for an audit of every ring and submenu of the menu: whether its groupings make sense, and which icons are confusing or identical)
+
+## in_2106 — 2026-12-07 — directive
+> okay lets remove fading. Also I thought our cap was 10 not 15? Do you suggest we increase to 15? Regardless of the cap what are the constraint families that make the most sense for a user? also under move there are a lot of moving constraints that feel like constraints instead of move things but they are kind of both, what do you think? Also I don't want to move scale under move, I want all body modification operations under body group. Can you show me the icons you would replace and what you would replace them with? (btw I think the gear menu needs some icon replacements too, even though we will otherwise leave it alone)
+(asks: no fading in the ring; whether the cap is 10 or 15 and whether to raise it; the constraint families that make sense for a user; what to do with the motion items under Move that are both moves and constraints; Scale not under Move but all body-modifying operations in the body group; a picture of the icons to be replaced and their replacements, the gear menu's included)
+
+## in_2107 — 2026-12-07 — question
+> why do we have large and small icons? do you think we should go to large icons for all? I want them all standardized the same size. Also are any of these operations entirely redundant? like what is the difference between a fixed body and a hard body? and what are the difference between a pivot joint and a concentric constraint anyway?
+(asks: one icon size everywhere; which operations are redundant, Fixed body against Hard body, Pivot against Concentric)
+
+## in_2108 — 2026-12-07 — directive
+> okay but dont we already have a fixed constraint? so why not just apply a fix constraint to a body if you dont want it to move? why have a whole special fixed body constraint? For pivot concentric and coaxial mate, arent these really redundant though? wouldn't it just be what happens when you can a concentric constraint on a body instead of a sketch? like why do we need a whole special new icon? it just constraints in a slightly different way if it is applied to a surface rather than a sketch right? Like what is the difference between a concentric, a coaxial, and a pivot? aren't all really saying that a point is locked in space in two dimensions at a single vert-icy point but leaves rotation open in those 2 dimensions and basically says nothing about the 3rd dimension?
+(asks: Fix on a body instead of a separate Fixed body; concentric, coaxial and pivot as one idea)
+
+## in_2109 — 2026-12-07 — directive
+> okay but frankly I dont really see how concentric or coaxial are even their own thing anyway because all you are really saying is that their center points are coincident?  I am okay with keeping it as an option if it makes users happy, but my point is that it is redundant. What other ones are redundant? Okay pivot kind of makes sense because it is allowing you to set a constraint to a point in free space without a sketch or geometry. We can keep pivot.
+(decides: Pivot stays; asks which other constraints are redundant)
+
+## in_2110 — 2026-12-07 — directive
+> okay but we dont have to erase literally all redundant, what would normal cad users expect to have? That is the most important
+(decides: the list follows what ordinary CAD users expect, redundancy is not removed for its own sake)
+
+## in_2111 — 2026-12-07 — question
+> okay but what would this do to our suggested snapping system? because that is supposed to have a suggested constraint for everything that snaps? so for example how would a line end stay snapped with the center of a circle? So maybe dimensions need to be able to toggle between xyz distances and total direct distance? Or maybe we just keep or horizontal virtical distance cosntraints? what do you think? Also what else if anything would be lost from constraints that we have currently?
+(asks: the effect on the suggested snaps; a line end on a circle's centre; a dimension toggling between directions or separate horizontal and vertical distances; what the merge would lose)
+
+## in_2112 — 2026-12-07 — directive
+> okay but I want to be able to suggest a constraint for everything that can snap on bodies or sketches, and I also want every constraint to both be available under the circle menu and from suggestions, would that be true? and how can we keep that system always in sync?
+(asks: a suggestion for everything that can snap on bodies or sketches; every constraint in both the ring and the suggestions; how to keep them in sync)
+
+## in_2113 — 2026-12-07 — directive
+> okay it doesn't have to be that every constraint is suggested, but I just want whatever constraints are suggested to also be available from the circle menu, so there is nothing you can do with suggested constraints that you cant also just do by hand yourself
+(decides: a constraint need not be suggested, but every suggested one is in the circle menu)
+
+## in_2114 — 2026-12-07 — directive
+> okay coincident I think should just be a dot, I think col linear should be the mid point icon and the midpoint icon should instead be a line with a dashed line coming out perpendicular. Fix should just remain a lock symbol, the main constraint icon in general should also be a padlock. Pivot should be a dot with a circular arrow around it. Glue should just be one line with an arrow to another line, unglue should just be a line with an x and another line. Lets keep the boolean icons the same except parts can be three seperate parts. I think we need to work on the meshed keyway system. Can we have it so that you can mesh a bore to a shaft, or mesh a shaft to a bore? Either operation could create a key part if wanted. The bore should have the icon of two circles with a key cutout, and the shaft should have one circle with a key positive. Lets also have a new icon for the planetary gear set, it should be a central gear and three smaller gears around it, with no large circle they all live in.
+(decides: Coincident a dot; Collinear takes the old Midpoint icon; Midpoint a line with a dashed perpendicular; Fix and the Constraints button both the padlock; Pivot a dot with a circular arrow; Glue a line, an arrow, a line; Unglue a line, an x, a line; Boolean icons kept, Parts three separate parts; asks for the keyway mesh to work bore to shaft and shaft to bore, with an optional key part; bore icon two circles with a key cutout, shaft icon one circle with a key; planetary icon a central gear and three smaller gears, no outer circle)
+
+## in_2115 — 2026-12-07 — approval
+> okay all approved except keep the old bore key cut. 1 yes, the makers and mesh operations can use the same icons. 2 yes, a mesh on a shaft makes a bore, and a mesh on a bore makes a shaft.
+(approves the icon sheet except the bore: the old key-cut icon stays; the keyway makers and the mesh operations share the same two icons; a mesh on a shaft makes a bore, a mesh on a bore makes a shaft)
+
+## in_2116 — 2026-12-07 — approval
+> yes do Collinear and the Dimension toggle next
+(approves: build Collinear and the Dimension toggle, after the question of which comes first)
+
+## in_2117 — 2026-12-07 — directive
+> do the still open things next
+(asks: the key as an option of either mesh, and removing the outer-row stagger code)
+
+## in_2118 — 2026-12-07 — directive
+> yes go ahead with that testing session
+(asks: the testing session proposed: the quick checks, the full unit run with the ring tests brought up to date, page checks of what changed in the menu and keyway, and the three replay page checks)
+
+## in_2119 — 2026-12-07 — directive
+> why does the pencil sketching menu have an edit sketch icon within it? I thought that the whole menu was an edit sketch menu?  Also did we call hard body no overlap? maybe we should just call it collide. Can we try some new icons for body oerations, so lets try a new revovle icon, that looks like a rotated thing, maybe half wine glass with a rotate arrow, a new loft icon, that looks like a circle lofted to a square, a new hollow that looks like a box being hollowed, a new boolean that looks like two sphere halves merging together, lets try a new scale that is a smaller square to a bigger square with a plus, lets try a new sweep that is like a rectangle sweeping in an s shape.
+(asks: why the Sketch ring has Edit sketch; Hard body (now No overlap) called Collide; new icons to try for revolve, loft, hollow, boolean, scale and sweep)
+
+## in_2120 — 2026-12-07 — directive
+> yes put them all in, also lets organize the models area better, can we have a statue for the models icon? can we organize the things in the models area? maybe engine stuff together, maybe drives in general with engines as just one type of drive, wheel stuff together wheels hubs spokes bores and shafts can all go there. also I dont think we should have mesh shaft and bore as seperate things, just like we dont have mesh gear as seperate thing in the menu, isntead it is something you can do if you have a bore or shaft by clicking on it, just like the gear offers a gear icon on gear parts to do gear operation stuff like meshing.
+(asks: the six new body icons in; a statue as the Models icon; the Models area organized: drives with engines as one kind, wheels with hubs, spokes, bores and shafts; no separate Mesh shaft and Mesh bore in the ring: meshing is offered on a keyed bore or shaft by an icon on the part, as a gear's)
+
+## in_2121 — 2026-12-07 — approval
+> yes remove edit sketch from the ring, yes try the figure on pedestal icon for the models
+(approves: Edit sketch out of the Sketch ring; the figure on a pedestal as the Models icon)
+
+## in_2122 — 2026-12-07 — directive
+> okay I think gearbox should probably go under gears, the icon for drives I think needs to be an engine block, can you make a few icons for me to pick? can we try a more 3d icon for the bearings? Also the gearbox icon should be gears in a box. Also what happened to our view options? A while ago the view area had view world in wireframe, add a cut plane, and I think a few others etc? Also it seems like in general there isn't a clear distinction between the ... menu and the circle menu, lets make it more clear so there isn't overlap. I think all the view options under ... should be in the view circle menu. Also what is a show cuts? Also i think perameters should go under settings in ... also I think that groups should go under view circle menu. I think undo redo should go as icons on either side of the xyz icons at the bottom of the screen and removed from the ... menu
+(asks: Gearbox under Gears; engine-block icon options for Drives; a more 3D bearings icon; gearbox icon as gears in a box; what happened to the view options (wireframe, cut plane and others); no overlap between the ⋯ menu and the circle menu; all the ⋯ view options in a View circle menu; what Show cuts is; Parameters under Settings in ⋯; Groups under the View circle menu; Undo and Redo as icons either side of the X Y Z icons at the bottom, out of the ⋯ menu)
+
+## in_2123 — 2026-12-07 — directive
+> Why did that take literally forever? What next? I think the engine block icon should be like a circle with another circle in the center, and stacks of plates on top, like three lines like a hamburger menu. Also we have a slight problem with our history menu thing. First off, are we making the ... menu and the history menu use the same menu thing? because we should. so they both look and operate the same if the ... ever becomes scrollable. Also the current history menu I think needs a stable header thing that has the x icon on it and other header information like the history button etc, and stuff scrolls under that, this will prevent the problem where the x scrolls over text and clips text. Also when the history sketches or bodies are totally empty, I think it should just say No history, No sketches, No bodies etc, instead of the _ line it has in there now.  For when we have a dashed orange line behind an arrow through a body to show the measured amount, can we have amber circles projected on the surfaces that it measures from rather than amber spheres? Similar to how the blue cursor circle projects on the surface below the cursor.
+(asks: engine block icon = a circle with a circle in the centre and three plate lines on top; one shared menu for ⋯ and History, same look and behaviour when ⋯ scrolls; History with a fixed header (X, the tabs) and the list scrolling under it; "No history", "No sketches", "No bodies" when empty; the measured-distance ends as amber circles lying on the surfaces, not amber spheres)
+
+## in_2124 — 2026-12-07 — approval
+> bearing B and gearbox A
+(picks: the 3D bearing B (ring with cut-away) and the gearbox A (gears in a box) from the icon sheet)
+
+## in_2125 — 2026-12-07 — directive
+> yes go ahead but lets have a rule that if it gets too big then at a certain point we just use the history style menu like the gear creator does?
+(asks: build the one bottom operation bar for tools, options, apply and cancel; with a rule that when its content gets too big it becomes the History-style window, as the gear creator is)
+
+## in_2126 — 2026-12-07 — directive
+> okay now can we work on the chamfer fillet tool? it is really funny, first off the two distance option seems to dissapear when you start pulling in a direction, also the variable option is super confusing what is an ABMQR?
+(asks: work on the Fillet chamfer tool: the "two distance" option disappears when pulling in a direction; the Variable option shows an unexplained A B M Q R strip)
+
+## in_2127 — 2026-12-07 — question
+> would it make more sense to just ask the user how many sections they want the length of the edge to be divided into and let the user specify a value for each? Also does this work only for fillet or chamfer or both? and what about two distance chamfers? could those be variable? And do you this would be big enough to pop into the history menu style menu when you go into variable mode?
+(asks: whether Variable should ask for a number of sections along the edge with a value for each; whether Variable works for fillet, chamfer or both; whether a two-distance chamfer could be variable; whether Variable should open the History-style window)
+
+## in_2128 — 2026-12-07 — approval
+> yes build the section count version
+(approves: Variable fillet or chamfer asks for a number of sections along the edge and a value for each station; Two distances stays constant)
+
+## in_2129 — 2026-12-07 — directive
+> Okay a few other things, when you click on some edges, it doesn't actually show the length of the edge on the selected edge, but instead at the beginning edge of where it was extruded? Also the amber circles don't actually follow the surface? like on a cylinder they aren't on the surface, they are perfectly flat. Also can we have it so that when the circle menu is open, other bubbles are faded? Because this helps prevent bubbles behind from being cluttered.
+(asks: the length bubble of a selected edge should sit on that edge, not on the edge it was extruded from; the amber circles of a measured pull should lie on the curved surface, not flat; other bubbles fade while the circle menu is open)
+
+## in_2130 — 2026-12-07 — directive
+> for the variable fillet, can we have it have a an arrow for each section that has variable input, and each should show their current value before the user edits it which would follow the path to the specified ones until they themselves are specified. Also can we make the history menu type input look more like regular value input fields? Maybe we reuse the machiner for gear input options? for the fillet chamfer tool, when you just type a number it defaults to a fillet because that is the positive one. instead can we offer a fillet chamfer setting at the bottom, pulling the arrow still switches from fillet to chamfer, but when you are in either one, then typing number just applies number for that type.
+(asks: Variable gets an arrow for each cut that shows its current value (following the path through the specified ones) until it is set; the History-kind window's number inputs look like the regular value fields, reusing the gear box's machinery; a Fillet / Chamfer setting in the bottom bar: pulling the arrow still switches, and a typed number applies to the type that is on)
+
+## in_2131 — 2026-12-07 — directive
+> Also are the surfaces that are made from these variable fillets or chamfers are they real body cad surfaces or mesh surfaces? If you start a chamfer, it shows a positive number in the input field, then if I type in that it switches to fillet. Can we just have a fillet to chamfer swap bubble on the bubble and when you pull it into one or the other with the arrow then the input is for that type, so it wouldn't swap from chamfer to fillet just because you typed a value input. Pulling the arrow in one direction or the other or clicking the bubble button that swaps types should swap types.
+(asks: whether the faces of a variable fillet or chamfer are real CAD surfaces or mesh; a typed number must never turn a chamfer into a fillet; a swap button on the value bubble, and pulling the arrow, are what change the type)
+
+## in_2132 — 2026-12-07 — directive
+> Also the bubbles are annoyingly crowded and jumpy. They often jump out of each others way, and bounce around, also sometimes they even cover the pull arrow. Can we make it so that when it is crowded they just stand out further to a point so they aren't so crowded and they can just be more stable and not have to constantly shift? Also the center vert-icy center of curves shows up when you select edges, do you think we should hide these vertices unless you are sketching?
+(asks: crowded bubbles stand further out, up to a point, and shift less; none covers the pull arrow; the middle points of curves are hidden unless sketching; with a screenshot and a screen recording)
+
+## in_2133 — 2026-12-07 — directive
+> okay clicking the fillet button doesn't actually do anything until you start dragging. I think it should let you select, and then whatever direction you drag the arrow does that operation and the other direction does the opposite operation. Also it should just be a little icon that looks like a fillet and swaps to look like a chamfer.
+(asks: the Fillet or Chamfer button chooses the kind at once; the arrow pulled out makes the chosen kind, pulled in the other; the bubble's swap is a little icon, a rounded corner that becomes a cut one)
+
+## in_2134 — 2026-12-07 — directive
+> also for to distance fillets, can we just have an arrow laying on each face? you can click and drag each one and it will show you the value and adjust etc
+(asks: Two distances has an arrow lying on each of the two faces, dragged to set the distance along that face, each with its value shown)
+
+## in_2135 — 2026-12-07 — directive
+> also you still cannot set chamfer or fillet before you start dragging the arrow, also the chamfer or fillet corner should be in the upper left corner not lower left, also it should be styled just like the lock thing, basically just a drawing directly in the bubble itself
+(asks: Fillet or Chamfer can be set before the arrow is dragged; the bubble's corner drawing has its corner at the upper left; it is drawn like the lock, directly in the bubble, with no button shape)
+
+## in_2136 — 2026-12-07 — directive
+> Also why is the arrow jumping all over the place as I drag it here?
+(asks why the pull arrow of a round jumps while dragged; with a screen recording and the model, model_49.json: a cylinder with a fillet on its rim)
+
+## in_2137 — 2026-12-07 — directive
+> I want to fix a few other things before testing session, so the rotate extrude tool has some problems. It shows spiral shift arrows for axis that are not perpendicular to the rotate axis, which doesn't make any sense, so I think it only should show that arrow for the perpendicular direction to rotate loft. Also When you click the shift arrow it gets rid of the degrees input bubble, it should always show both the degrees input and shift values, also I think we should just call it spiral so it is more obvious what it does. Also it takes a million years to render even a simple circle in a rotate loft, why does it take so long? does are speedy render system not help here?
+(asks: the revolve's spiral arrow only along the one direction that makes sense; the degrees bubble stays up with the spiral's; call the advance "Spiral"; why a revolve of a circle is slow to render and whether the fast drawing helps)
+
+## in_2138 — 2026-12-07 — directive
+> also the chamfer tool doesnt work properly. it should do whatever the operation is listed in the bubble no matter what direction you pull the arrow, then the other direction does the oppposite. Right now if I set to chamfer, then pull one way it just switches itself back to fillet and applies. Also the chamfer or fillet options don't go back to what it was when you finished the operation. So for example if you apply a fillet, then later click on it, then you can never change it back to a chamfer. If you apply a two direction chamfer, then click on it again, then it only lets you pull in and out and it shakes and has errors too. I think that it needs to fully go back into the shame chamfer fillet operation state that it left from. Also the double direction chamfer arrows shake when you pull them. I think it needs to be true in general that if you go back to edit a step then it needs to go into the state it was left in when the edit applied, this could be true for accessing a step via history, or via situations where you can click to edit again like clicking on the chamfer surface to edit again. Also I think we should go back to not showing the bubble immediately for an arrow until the arrow itself is clicked.
+(asks: the kind in the bubble is what the arrow makes the way it is first pulled, the other way the opposite; editing a step again, by history or by clicking its face, returns to the state it was left in, a rule for every step; the two-distance arrows do not shake; an arrow's bubble shows only when the arrow is clicked; with two screen recordings)
+
+## in_2139 — 2026-12-07 — approval
+> yes build it for all steps, starting with rounds
+(approves building the rule that a step opened again returns to the state it was left in, for every step, rounds first; the answer to the question of how it should work, with later steps following it, was not given: the existing way is kept)
+
+## in_2140 — 2026-12-08 — directive
+> yes fix the docs then do the mover change
+(approves correcting the wording of `dec_step_reopen` about carried sketches, and making move, rotate and scale live so a step opened again returns to its state)
+
+## in_2141 — 2026-12-08 — directive
+> build the reopening for hollow, loft, sweep and mirror
+(asks for the rule of `dec_step_reopen` to be built for the four kinds left: hollow, loft, sweep, mirror)
+
+## in_2142 — 2026-12-08 — directive
+> [screencast + model_50.json] okay can we put the rotate arrows back to the old style of full circles? basically like how they are on the orb used for the loft rotate tool. Also there are these weird shady things that float around when I am in a sketch and move the block
+(asks: the rotate tool's arrows as full circles again, as on the loft's orb; reports shaded shapes floating around while in a sketch and moving the block; with a screen recording and model_50.json)
+
+## in_2143 — 2026-12-08 — directive
+> [screencast] Yes if you dray a box, then click on a side of the box, to sketch on it, then double click the body and start moving it, then it has these odd grey panels. If you take a body, then put the mover in orient mover mode, and reposition the orb, then start moving the object, the mover orb jumps all around. Also I think when you align to a different plane then you are sketching on I think it should close the sketch? because otherwise it can get weird. What do you think? also should we have it so that when you select a sketch, it has a continue sketch bubble on it or down in the bottom full width notification thingy? maybe it could say the sketch it belongs to and offer continue sketch? Also I think when you go into a sketch it shouldn't cut to the sketch by default but should have the option to cut to the sketch. I also think that it should have the option to offset plane? so that would be where you sketch on whatever plane you selected, but then it sets a new sketch plane at an offset to that.
+(answers the question about the grey panels: they show when a sketch is begun on a box's side, then the body is double-clicked and moved; reports the orb jumping when the mover is in its orient mode, the orb repositioned and the object then moved; asks: close the sketch when the view is aligned to another plane (asks what the AI thinks); a continue-sketch bubble or notice when a sketch is selected, saying which sketch; going into a sketch not to cut the view by default but with the option to cut; an option to offset the plane: sketch on the plane selected but on a new plane at an offset from it; with a screen recording)
+
+## in_2144 — 2026-12-08 — approval
+> yes build 1 and 2, typed distance and arrow, stays in model
+(approves: turning the view to another plane closes the open sketch; a continue-sketch notice for a selected sketch; and the Offset plane, whose distance is typed or pulled by an arrow and which stays in the model, as the AI proposed in answer to in_2143)
+
+## in_2145 — 2026-12-08 — directive
+> what do you recommend? We had a lot of render and speed tools in the cad system already, is this utilizing those? I will take your recommendations, please fix it
+(asks: the AI's recommendation for the slow previews of the live operations, whether the existing speed system is used, and that it be fixed)
+
+## in_2146 — 2026-12-08 — directive
+> okay lets solve the other unresolved problems then, the two distance arrows and the grey panels next. Then lets look into this... Sometimes the amber dashed line is a solid line instead of dashed? possibly because it has two staggered dashed lines filling each other? Also I thought we were supposed to have snaps to all possible constraints? is that true? I noticed we don't have a snap to the perpendicular midway point of a line. Can we have that?  Also we need to refine our sketching environment a little. So I noticed it is not very stable in terms of rendering the solid during sketching, it seems that every time you select a sketch tool it puts the body into semi wire-frame appearance? but this partially goes away when you go into 3d? Also we shouldn't have so many variations of render types, it should just be our normal wire frame, or solid, or the blue selected, or possibly one or two others I hadn't thought of etc, how many do we have? Anyway I think we need a more stable way to interact with sketching see my video where I try to work with a circle part of the sketch drawn inside the body, it is not selectable or viewable unless during a sketch tool selection when the body is slightly wire-frame? So my thought to handle this would be that sketch mode would make the sketch viewable through bodies, and have selection priority over bodies between it and the cursor click, what do you think? So it would always just be normal rendering, it would show through bodies, have selection priority
+(asks: fix the Two-distance arrows shaking and the grey panels; why the amber dashed line is sometimes solid; whether every constraint has a snap and a snap to the perpendicular midpoint of a line; why selecting a sketch tool turns the body semi-wire-frame and how many render looks there are (fewer wanted: wire-frame, solid, the blue selected, perhaps one or two more); the AI's view on sketch mode showing the sketch through bodies with pick priority over bodies in front of it; with model_51.json and three screen recordings)
+
+## in_2147 — 2026-12-08 — directive
+> Also I am noticing it is hard to see what a negative extrude cut is doing, or actually even a face push pull operation for that matter when it is happening inside the body. Normally you can only the selected face and the pull arrow through the body. Would it make more sense to have the whole body go into wire-frame when you are cutting parts? sort of like how it does for making a hollow? Or possibly it wire-frames only the geometry being cut and shows it through the model? what do yo think? Also can we make some new icons for cut to plane (cross section) I am thinking of a object with a plane through it and a knife symbol cutting it? or possibly a object with the appearance of being cut in half because the cut edges are dashed? Also lets put the clear cache option from the ... menu inside of settings. Also can we make the cut surface have slightly further apart hatch lines, and have a slightly darker surface appearance? Also when in sketch mode can we have a normal to sketch button down next to the cut to plane and lock view buttons?
+(asks: the AI's view on how a negative extrude or a face push / pull inside the body should be shown (the whole body in wire-frame as for a hollow, or only the geometry being cut shown through); new icons for the cut to plane (a body with a plane through it and a knife, or a body that looks cut in half with dashed cut edges); the clear cache option moved from the "..." menu into settings; the cut surface with hatch lines a little further apart and a slightly darker surface; a normal to sketch button beside the cut and lock view buttons in sketch mode; with a screen recording)
+
+## in_2148 — 2026-12-08 — directive
+> Also can we have a new icon for the lock to plane button? maybe a dashed square with little corner things and a lock inside? Also I reproduced the shaky move arrows. Select an object, put the orb in to orient orb mode, orient it, then put it back into xyz mode, then select two arrows for free movement, then drag the body of the object itself, not drag by dragging the arrows, then it jumps around, also the sketch on a body does weird stuff in this mode too, portions seem to stick to their original spot until drag end? See video
+(asks: a new icon for the lock to plane (keep the view square) button: a dashed square with small corner marks and a lock inside; the mover's shaking found: orient the orb, back to the xyz mode, take two arrows for free movement, then drag the body itself (not an arrow): the body jumps about, and the sketch on the body is wrong in this mode, parts staying at their first place until the drag ends; with a screen recording)
+
+## in_2149 — 2026-12-08 — directive
+> Okay so is the shaky arrow thing fixed? I guess I should try? The grey panel problem shows up when you make a box, select a side of the box to sketch on, then move the box while the sketch is active. This happened back when it cut to plane on the sketch. Yes I wanted a perpendicular bisector snap please. Okay I can see sketches through bodies now, but I don't quite think that is what I meant. So first off you can see all sketches through the body which I think could be very confusing. I meant you could only see the active sketch, also the enclosed sketches arent actually hover-able and selectable through the body with priority, it istead grabs the body surface in front of the sketch.
+(asks: whether the shaky arrow is fixed; the grey panel: make a box, select a side to sketch on, move the box while the sketch is active (it happened when the sketch cut to the plane); a snap to the perpendicular bisector of a line; only the open sketch is seen through the bodies, not all sketches; the parts of the open sketch inside the body are to be hovered and picked first through the body, not the body surface in front of them; with a screenshot of two circles inside a body)
+
+## in_2150 — 2026-12-08 — directive
+> okay it is kind of unclear what the different sketches are, and when they are separate, or how to enter or exit one etc. How do we make it more clear? Also why does selecting an enclosed sketch add a new entry into the sketches in history that says region? shouldn't it just highlight the sketch that it belongs to and not make a new entry? the new entry looks as if it is a new sketch. Anyway, I think that we should make it more clear that sketches are separated by making other sketches faded and dashed, on hover it could show the sketch name and offer options to edit this sketch, and merge sketch. I think the merge sketch option should only be for sketches on the same plane. And would this even be a good idea? basically it would be that the sketch you are on gets added to the sketch you selected. If this is a bad idea, I think another way to get mostly what I want is if when you say edit this sketch, it brings over anything you sketched since you started the sketch session? What I am worried about is if a user starts sketching with the intention to add to a sketch, but it is unclear to them how to enter in the first place and so they thought they did enter but didn't realize they started a separate sketch. Maybe to help make it more clear there could be a thing in the full width message bar when you click on a sketch it says what the sketch name is and offers an edit sketch button. Also there is a small issue with the history, when you select a body it highlights a body but it doesn't smoothly fade out of that see through body highlight like it does with sketches.
+(asks: how to make clear what the different sketches are, when they are separate and how to enter or exit one; why a selected enclosed region adds a 'Region' row to the Sketches list and not just lighting its sketch; other sketches faded and dashed, with the name and 'edit this sketch' and 'merge sketch' (same plane only) on hover, and whether merge is a good idea, else 'edit this sketch' brings over what was sketched since the session began; a full-width message bar naming the clicked sketch with an edit sketch button; the history's body highlight to fade out smoothly as the sketch's does)
+
+## in_2151 — 2026-12-08 — approval
+> yes build 1 to 3 with edit from here and no merge
+(approves: the AI's proposal of in_2150's reply: other sketches faded and dashed while one is open; the name and an Edit sketch button on hover and in the full-width bar when a sketch is clicked; a new sketch started on a plane that already has one offers editing that one; no merge)
+
+## in_2152 — 2026-12-08 — directive
+> okay lets try new icons again, show me before you apply them. Lets have the lock to ortho be a lock in a dashed square with no corner things, lets have normal be an eye in a dashed square, lets have cross section be like a kitchen knife cutting a circle as a side view with the circle covering part of the knife blade. Almost like looking at a knife cutting a tomato. Also the active sketch still does not show through a body? and the enclosed portions are still not highlightable on hover or selectable? Also the body still goes into a weird semi wire frame not real wireframe state in sketching. I just want a normal body, with normal sketches that show through and are selectable through.
+(asks: new icons shown before they are applied: lock to ortho = a lock in a dashed square with no corner marks; normal = an eye in a dashed square; cross section = a kitchen knife cutting a circle seen from the side, the circle covering part of the blade, like a knife cutting a tomato; the open sketch still does not show through a body; enclosed parts still cannot be hovered or selected; the body still goes into a semi wire-frame look while sketching: wants a normal body, normal sketches that show through and are selectable through)
+
+## in_2153 — 2026-12-08 — directive
+> Also it is confusing that the icons in the full width bar show faded when applied. Faded makes it look like the are not clickable at all, instead why don't we make a generic rule that icons that are applied have a blue icon instead of black, faded means unclickable. clickable unapplied is just the normal icon with the black icon. Lets extend this to the world xyz icons at the bottom center of the screen too. instead of turning the whole icon blue depending on how aligned it is with the world view, lets instead have a blue border ring fade more or less into the icon that is most normal etc. The selected one can have a solid blue stable border and the icon symbol (letter in this case) itself can be blue since it is selected.
+(asks: a general rule for icons: applied (on) = a blue icon, faded = cannot be clicked, clickable and not applied = the normal black icon; the full-width bar's applied icons were shown faded; the same for the world X Y Z icons at the bottom centre: not the whole icon turned blue by how aligned it is with the view, but a blue border ring that fades more or less in by how normal the view is to that axis; the selected one has a solid steady blue border and a blue letter)
+
+## in_2154 — 2026-12-08 — directive
+> lets try to apply the new icons but first lets try a few different knife ones, try a longer handle and a slightly curved knive blade
+(asks: apply the new icons (lock to ortho, normal), but first a few different knife icons for the cross section: a longer handle and a slightly curved blade)
+
+## in_2155 — 2026-12-08 — directive
+> hmm maybe try a hand saw cutting a circle in half
+(asks: a hand saw cutting a circle in half as the cross-section icon idea, instead of the knife)
+
+## in_2156 — 2026-12-08 — directive
+> lets go back to the knife, lets try a more 3d perspective, try a longer skinner blade, maybe only 1.5 the handle thickness, maybe if it goes about 45 across the circle it can be longer, the circle can be small and occlude 1/2 to 3/4 of the blades width
+(asks: back to the knife for the cross-section icon: a more 3D perspective; a longer, skinnier blade, perhaps 1.5 times the handle's thickness; the knife at about 45 degrees across so it can be longer; a small circle occluding half to three quarters of the blade's width)
+
+## in_2157 — 2026-12-08 — directive
+> no no try again, the tip of the blade should be upper left, handle lower right, the blade should be facing down, the handle should be aligned with the top edge and the blade should extend down 1.5 to 2 x handle width down, the blade shape is pretty good, mostly straight slight curve on top, parallel for a while then curved to tip on bottom, the circle can be bigger and the knife only partially in it, it should be a simple circle with no shadow, in fact maybe it should be two circles, one behind the blade and one in front staggered to make it look like it cut a cylinder in half
+(asks: the knife again: tip upper left, handle lower right, the blade facing down, the handle level with the top edge (the spine) and the blade 1.5 to 2 handle-widths deep; the blade shape kept (spine nearly straight with a slight curve, the edge parallel for a while then curving up to the tip); a bigger circle with the knife only partly in it, a plain circle with no shadow; perhaps two circles, one behind the blade and one in front, staggered, so it looks like a cylinder cut in half)
+
+## in_2158 — 2026-12-08 — directive
+> okay closer, try slightly shorter handle with knife blade starting sooner and showing on both sides of circle, try slightly smaller circle, try with one circle, and the second staggered circle being in the upper right, and the front circle being in the lower left
+(asks: the knife again: a slightly shorter handle, the blade starting sooner and showing on both sides of the circle; a slightly smaller circle; the two staggered circles, one in the upper right (behind) and the front one in the lower left)
+
+## in_2159 — 2026-12-08 — directive
+> okay B is pretty close, try orienting the bottom circle a little lower to the left
+(asks: version B of the knife is close; move the bottom (front, lower-left) circle a little further down and to the left)
+
+## in_2160 — 2026-12-08 — directive
+> okay try making the knife blade slightly wider, and handle slightly shorter and the bottom circle more to the left
+(asks: the knife (version B): the blade slightly wider, the handle slightly shorter, and the bottom (front) circle more to the left)
+
+## in_2161 — 2026-12-08 — directive
+> lets try c1 but with the blade slightly showing through the front circle like it does in b1
+(asks: version C1 of the knife, with the blade showing faintly through the front circle, as it does in B1)
+
+## in_2162 — 2026-12-08 — approval
+> okay c1 faint is great, lets go with that, please apply the new icons
+(approves: the knife C1 with the blade faint through the front circle (low strength) as the cross-section icon; apply the new icons)
+
+## in_2163 — 2026-12-08 — directive
+> okay the cross section on the sketch (now called cut to view) should be the same cross section tool and icon as cross section, it just happens to cut to sketch plane when offered in the sketch tool. Also The sketches still don't show through and interat through a body as if the body isn't there. Also I thought we were going to build a feature on the sketch where it can offset the sketch plane from the sketching plane you selected? also I still do not see the other sketches going faded and dashed when I enter a new sketch? What happened to all these things we agreed to build?
+(asks: the sketch bar's cut-to-view button to be the Cross section tool with its icon; sketches to show and be picked through a body; the offset-plane feature in the sketch; the other sketches faded and dashed when a new sketch is entered; reports the last three not seen; two screenshots)
+
+## in_2164 — 2026-12-08 — directive
+> [Screencast_from_2026-12-08_08-11-52.webm] Look, the sketch highlight just doesn't show through the body. Also it doesn't offer to edit sketch when I select an enclosed portion of a sketch and I think it should. also having the full width bar come in and out of existence all the time makes it kind of jumpy, can we have it persist as a full width bar even if it is empty?
+(asks: the highlight of the open sketch to show through the body; Edit sketch offered when an enclosed region is selected; the full-width bar always shown, even empty, so it does not jump; with a screen recording)
+
+## in_2165 — 2026-12-08 — directive
+> [Screencast_from_2026-12-08_08-15-55.webm] Also when you apply the sketch plane offset, it doesn't actually visually move the sketch plane. In fact another problem is that it doesn't even seem to actually apply the sketch plane at first, see look if I click to sketch on the side of a block, then rotate into 3d to see the sketch plane (world plane grid etc) it just swaps back to being on the xy plane
+(reports: after an Offset plane is applied the sketch plane does not visibly move; sketching on the side of a block and then turning the view shows the world XY grid, not the sketch plane; with a screen recording)
+
+## in_2166 — 2026-12-08 — directive
+> Also I meant that we have a full width space and that space is used for all the things we stick in there, like the sketch info etc, right now it is additive, and just adds a white full width block on top of the ones we insert in there. We should only increase the height if needed for more info, otherwise use our reserved full width space for whatever needs it.
+(asks: one reserved full-width strip at the bottom that everything shown there (the sketch info, the tool bar) shares; it grows taller only when the content needs it, instead of stacking another white block)
+
+## in_2167 — 2026-12-08 — directive
+> did you fix the sketch plane problem? also sketches still are not fading and dashing. take a new cad session, just draw a circle, then exit sketch, then draw another circle, the first circle sketch doesnt grey and dash. It seems to only start doing this after the first body is created?
+(asks whether the sketch plane (grid) problem is fixed; reports that with no body, a first sketch does not fade and dash when a second is drawn, and guesses it only works after the first body is made)
+
+## in_2168 — 2026-12-08 — directive
+> can we have it so that when you go to offset plane, it updates live on arrow pull?
+(asks: the Offset plane to show live as its arrow is pulled)
+
+## in_2169 — 2026-12-08 — directive
+> can we have the cut surface hatch lines further apart and the surface more dark?
+(asks: the hatch lines of a cut surface further apart, and the surface darker)
+
+## in_2170 — 2026-12-08 — directive
+> [Screencast_from_2026-12-08_08-26-50.webm] okay it still doesn't fade and dash the other sketches sometimes when I start a new sketch. Why is this so so buggy and hard to get right?
+(reports: the other sketches are still not seen faded and dashed when a new sketch is begun, in some cases; asks why it is so buggy; with a screen recording)
+
+## in_2171 — 2026-12-08 — directive
+> render it in a real page and check the fade
+(asks: the fade of the other sketches to be checked in a real page, after the dash size fix)
+
+## in_2172 — 2026-12-08 — directive
+> no it clearly just doesn't work. It doesn't work under any circumstances now, either before or after a body exists
+(reports: the fade and dash of the other sketches does not work at all, with or without a body)
+
+## in_2173 — 2026-12-08 — directive
+> okay so how are we doing?  what are all the things we planned to build but didn't build yet?
+
+## in_2174 — 2026-12-08 — directive
+> lets finish the reopening problems
+(asks: the two reopening gaps to be finished: a hollow reopened with several bodies, and a loft reopened with the distances typed between its sketches)
+
+## in_2175 — 2026-12-08 — directive
+> render both in a real page and check them
+(asks: the reopened loft with typed distances and the reopened hollow with several bodies to be rendered and checked in a real page)
+
+## in_2176 — 2026-12-08 — directive
+> yes make the hollow work with several bodies
+(asks: a hollow to be made, and reopened, with several bodies in the scene)
+
+## in_2177 — 2026-12-08 — directive
+> check the other sketch things in a real page too
+(asks: the other sketch features to be rendered and checked in a real page)
+
+## in_2178 — 2026-12-08 — directive
+> do the bisector snap and the body highlight fade please
+(asks: the perpendicular bisector snap to be finished beyond `snapOnPlane`, and the body's see-through highlight to fade out as a sketch's does)
+
+## in_2179 — 2026-12-08 — directive
+> Can you help me work on the cross section tool? Lets make it simpler. So first lets make it so that the cross section plane is always completely invisible and non reactive except for a wireframe frame around the outside edge. This part is selectable to select the cross section plane. Also lets simplify its icon set entirely away. get rid of all of them. instead lets make it use the regular xyz orb on selection and not the special one with the little panes. Instead whatever arrow you select should just set the cut plane normal to that arrow, and pulling moves it. Ever other click on the same arrow should toggle the cut direction 180 degrees.
+>
+> Also a few other issues. When you sketch, and offset the sketch plane, the arrow in the middle of the sketch plane to drag jumps back to its original position after drag. It should stay in the sketch plane. Also offsetting the sketch plane can put the offset arrow in really hard to see places, like exactly in the middle of the world xyz plane arrow which obviously makes it virtually invisible. Instead can we just always have it show the arrow in the middle of the camera view aprox? Also if the cut to sketch plane mode is on, it should live cut while it live moves the plane when you pull the arrow. Also can we have it so that the sketch plane drag offers snapping to near and parallel surfaces it comes next to?
+>
+> Can we make the dashing on the faded dashed sketches use the same faded dashed sketch line that measured arrows use on sketching? that way we keep our total set of visual modes smaller and simpler.
+(asks: cross section plane invisible except a wireframe frame, which selects it; its icons removed; the regular orb on selection, an arrow sets the cut normal and pulling moves it, a second click on the same arrow flips the cut; the sketch-plane offset arrow stays in the plane after a drag, is shown near the middle of the camera view, cuts live while pulled when cut-to-sketch-plane is on, and snaps to near parallel surfaces; faded dashed sketches use the same dash as measured arrows)
+
+## in_2180 — 2026-12-08 — directive
+> a few other details, when you rotate in the world, the xyz icons in the center bottom of the screen fade into the one you are most normal to. it uses a fading blue border, however we also have a blue border on the selected one which can be confusing. to make it more obvious that it is trying to show what you are viewing but not selected, can we have the fading borders be dashed? 
+>
+> Also it is still not very clear which sketch parts belong to a sketch. Because of this, when no sketch is active, can we have it so that a hovered or selected sketch part faintly highlights the other parts on the same sketch in faded amber?
+(asks: the fading border of the bottom XYZ view buttons, which shows the view you are most normal to, to be dashed so it differs from the selected one's blue border; with no sketch active, a hovered or selected sketch part to faintly light the other parts of its sketch in faded amber)
+
+## in_2181 — 2026-12-08 — directive
+> okay can you help me audit the total number of different orb types the app uses? there are apparently a billion and the one used for the cross section plane is not the normal one used for body movement.
+(asks: an audit of every kind of orb the app uses, including how the cross section plane's orb differs from the one a body's move uses)
+
+## in_2182 — 2026-12-08 — directive
+> Okay so for the orbs with handles, can we simplify that set into basically one orb that uses the current one used for body movements. However it can optionally have repeat / shift arrows added (those are the second arrows added for repeat patterns or rotate shift amount) Will that work for everything? basically just one orb with optional extra arrows and also an option additional view state that shows shows both rotate and zyx arrows at the same time? Also can we have it so that when you select sketch plane offset it auto goes to a 3d perspective on it?
+(asks: whether the orb handle sets can be one orb, the body move orb, with optional extra repeat / shift arrows and an extra view state showing the rotate rings and the xyz arrows together; and the Offset plane operation to turn the view to a 3D perspective of the plane when it is chosen)
+
+## in_2183 — 2026-12-08 — directive
+> The panes can go. Yes we can merge ball Ids I think, what do you think? Also you said it only works for 9 of 12 handle sets, what are the remaining 3 that we need to figure something out for? Also we seem to have a duplicate operation, when it sketch mode there is a button to normal to sketch, and from the circle menu view section there is a look at thing, these are both just going normal to. Lets make this one operation, using one icon which is the eye in dashed box, and it is called normal to. Also lets get rid of the lock to view option which I think only exists in the sketching mode.
+(asks: the in-plane panes of the handle sets removed; an opinion on merging the four ball ids; which three handle sets are not orbs and what to do with them; the sketch bar's normal-to-sketch button and the View ring's Look at made one operation called Normal to with the eye-in-dashed-box icon; the lock-to-view option (keepNormal) removed)
+
+## in_2184 — 2026-12-08 — directive
+> okay now work on the two distance arrow shake. it is really easy to reproduce, just apply a two distance chamfer to any straight edge and pull the arrows, the two arrows pull in and out in a shake on each pull drag and stop
+(asks: the two-distance arrows not to shake when pulled)
+
+## in_2185 — 2026-12-08 — directive
+> make the arrow tips follow the distance as I pull
+(asks: the tip of each two-distance arrow to stand at its distance and follow it as it is pulled)
+
+## in_2186 — 2026-12-08 — directive
+> okay that is fine, we can have four total, the mover orb, and the other 3 handles. yes start with the cross section plane
+(asks: four kinds of handle set in all: the mover orb and the three other sets (pull, round / chamfer, joint); the one-orb work to begin with the cross section plane)
+
+> @"/root/.claude/uploads/5763179c-3770-568a-86c3-8942ec16aa5b/f3f4f276-Screencast_from_2026-12-08_09-32-13.webm" still shaikes
+(asks: the two-distance arrows still shake; with a screen recording)
+
+## in_2188 — 2026-12-08 — directive
+
+> yes start on it, I want to get rid of the old orbs and use the new one for operations, we need to make sure they are wired up properly though. For example in rotate extrude, it needs to only show an advance arrow perpendicular to the rotate direction. I also think we should have the rotate arrows faded in general unless selected in which case it is active and drag-gable as a handle, because it can be cluttered to show all three rotate circles in bold regular. let me know if the other operations need special conditions for using the same orb
+(asks: go on with the one-orb work (stage 2) and retire the old orbs; the revolve's advance arrow only across the turn; rotate rings faded unless selected; say what the other operations need to share the orb)
+
+## in_2189 — 2026-12-08 — directive
+
+> yes do that, opposite side diagonal plus shift-select
+(asks: scale's all-together arrow on the opposite side of the orb; Shift on scale arrows chooses several, and pulling one scales them all by the same factor)
+
+## in_2190 — 2026-12-08 — directive
+
+> merge now then we can test
+(asks: merge the four ball ids into one now, the behaviour that differs per operation chosen by the operation, dragging the mirror's and repeat's orb places it as the mover's does; a testing session after)
+
+## in_2191 — 2026-12-08 — directive
+
+> @"/root/.claude/uploads/c581f07f-6ec4-5fcc-a94e-73c3c4cf73e1/79237f4b-Screencast_from_2026-12-08_09-59-14.webm" The rotate doesn't seem to switch axis properly? look at this? It seems to rotate on the same axis even though I change it but it just does less rotational degrees?
+(asks: in the Rotate tool, choosing another ring still turns about the same axis, only by fewer degrees; with a screen recording)
+
+## in_2192 — 2026-12-08 — directive
+
+> @"/root/.claude/uploads/c581f07f-6ec4-5fcc-a94e-73c3c4cf73e1/2ff4daa4-model_53.json" okay I noticed that rotate wont allow more than 360 degrees if it interacts with itself and the shift is not enough to entirely avoid collision. Why do this? couldn't we just have the part merge with itself? Also I noticed that the blue lines on selection are kind of rough, (large straight lines between points on the curved edge) should we make these finer to follow the actual shape better? or would that make it slower? Or possible just blue highlight the actual edge? what is fast and would look the best?
+(asks: why a turn past 360° that meets itself is refused and whether it could merge with itself; whether the blue selection lines on curved edges should be finer, or the actual edge highlighted, which is fast and best looking; with a model file)
+
+## in_2193 — 2026-12-08 — directive
+> @"/root/.claude/uploads/5763179c-3770-568a-86c3-8942ec16aa5b/80df63bc-Screencast_from_2026-12-08_09-36-06.webm" Okay what is going on here? it seems that the rendering for pushing a wall that has a chamfer operates different on the first push and the second? The first push renders properly and is the same as the settled render, the second shoots the chamfer out to its origin point, but still settles properly on drag end? Also if the chamfer is a double distance type, it operates entirely differently and seems to just delete the chamfer on wall push?
+(asks: why the second push of a wall with a chamfer is drawn wrongly while dragged though it settles right; why a two-distance chamfer is deleted on a wall push; with a screen recording)
+
+## in_2194 — 2026-12-08 — directive
+> Its really easy to reproduce, chamfer an edge, push the wall in, mouse click up, then click on the arrow again, and drag again. It seems to randomly do it, so you will have to try several times.
+(asks: how to reproduce it: chamfer an edge, push the wall in, release, take the arrow again and drag again; it happens at random)
+
+## in_2195 — 2026-12-08 — directive
+> Could we make it smart enough to just make the solids anyway? arent they valid? like for example this one would basically make two quarter spheres right? if rotated 90 degrees, if 180 then it would make a full sphere?
+(asks: turn a figure the axis crosses anyway, as its two sides turned separately; a disc about its diameter makes two wedges of a ball at 90°, the whole ball at 180°; with a picture of a disc and the rotate orb)
+
+## in_2196 — 2026-12-08 — directive
+> okay a few more problems, it seems to hide the sketch even before the extrude or revolve action is actually applied? right when you start advancing. Also it shows me the value of the surface of a rotated body, like if I make a sphere it shows me the radius, but it doesn't let me change it like normal bodies do. Is this a necessary restriction?
+(asks: the sketch is hidden as soon as the advance is begun, before the extrude or revolve is applied; the radius shown on a face of a revolved body (a sphere) cannot be changed as on other bodies, is that restriction needed; with two pictures)
+
+## in_2197 — 2026-12-08 — directive
+> okay it seemed to have fixed the single chamfer, but a dougle distance chamfer still dissapears on face push
+(asks: a two-distance chamfer must also survive pushing a face)
+
+## in_2198 — 2026-12-08 — directive
+> @"/root/.claude/uploads/c581f07f-6ec4-5fcc-a94e-73c3c4cf73e1/9f2dab5c-model_54.json" Okay can we make it so operations in the history are more brief? it doesn't need to say all the info about the operation, it just needs to name the operation, you can click the pencil if you want to go into the operation state and see all the information about it. Also on this particular model, if you go to the operation and change the advance value of the rotation, it takes exactly 1 million years to compute. Is there any way we can make this operation and rotation operations in general faster?
+(asks: history rows only name the operation, the pencil shows the details; the revolve of this model is very slow when its advance is changed: make it and revolves in general faster; with a model file and a picture of the history)
+
+## in_2199 — 2026-12-08 — directive
+
+> Okay there seems to be some bugs with the sketch plane offset. If you click on a plane to sketch, then offset, then pull plane off face, then hit the normal to plane button then click to select a sketch tool then sketch, it appears to lose the plane offset and go back to the original plane surface.
+(asks: sketch plane offset is lost: click a plane to sketch, offset, pull the plane off the face, press Normal to, pick a sketch tool and sketch: the sketch lands on the original plane)
+
+## in_2200 — 2026-12-08 — directive
+
+> yes go ahead with the first one
+(asks: typed numbers on a spiral show the quick unjoined version at once and finish the join in the background, so typing never waits)
+
+## in_2201 — 2026-12-08 — directive
+
+> @"/root/.claude/uploads/c581f07f-6ec4-5fcc-a94e-73c3c4cf73e1/399c0072-model_55.json" I just tested the sketch plane offset bug and it is still there, can you see it show up from the history of this file? do our files have operation history and user input history or state information? Maybe if not then we should include that for debugging as long as it doesn't bloat the file too much? maybe an optional setting under settings.
+(asks: whether the sketch plane offset bug can be seen in this file's history; whether saved files hold the operation history, the user's input history or state; if not, an optional setting to include them for debugging, without bloating the file)
+
+## in_2202 — 2026-12-08 — directive
+> hang on, does the stable name version conflict with our prior reasoning that chamfers and fillets belong to an edge? so that face operations redefine edges, and then fillets are applied as a property of that edge?
+(asks: whether a stable name for the chamfer's face conflicts with rounds belonging to their edges)
+
+## in_2203 — 2026-12-08 — approval
+> yes, read those first and do the edge-relative side, make sure it wont conflict with our design to have chamfers and fillets fit in their order in reference to edges
+(approves: read the kernel and the decision first, then keep the two-distance chamfer's first face as a side of its edge, in step with `dec_rounds_belong_to_edges`)
+
+## in_2204 — 2026-12-08 — directive
+> do both, setting on by default off
+(answers: build the optional setting for the log in saved files and trim the log; the wording "on by default off" was taken as: a setting, on by default, that can be turned off; to be confirmed)
+
+## in_2205 — 2026-12-08 — directive
+> okay if I edit a sketch that already has sketches on it, then I ajust the position of the sketch plane, shouldn't it bring all sketches with it on that plane?
+(asks whether moving a sketch plane that already has sketches on it should carry those sketches; the AI explained how Offset plane works now and asked which case was meant, no change made)
+
+## in_2206 — 2026-12-08 — directive
+> would it be cleaner to move all sketches, and move all bodies as actual body moves? which normally goes through the constraint system to prevent breakages? and then it could stop the plane movement if it would be put into a bad state and or offer the delete constraints button to free it up? Would that solve all situations where moving a plane could put things into a bad state?
+(asks whether moving a plane should move its sketches and the bodies as real body moves through the constraint system, stopping the move or offering to delete constraints, and whether that covers every bad state; the AI answered, nothing built)
+
+## in_2207 — 2026-12-08 — directive
+> lets go back to making it so that a constraint that is applied to a body from a sketch does actually behave as a regular constriant, would that fix it? Also what are the other bad states we need to protect against?
+(asks to return to a constraint from a sketch to a body holding like any constraint (reversing the lapse of `dec_normal_cad_sketches` stage 5), whether that alone would fix moving a plane, and which other bad states need protecting against; the AI answered, nothing built)
+
+## in_2208 — 2026-12-08 — directive
+> check swap faces and a curved neighbour
+(asks: check the two-distance chamfer after a push with Swap faces, and with a curved face beside the edge)
+
+## in_2209 — 2026-12-08 — directive
+> okay but we also no longer auto add constraints right? so there would only be a constraint from a body to a sketch of a person deliberately added one right? That is a lot of other bad states, how do we prevent those bad states? Maybe we should just only let a person move a sketch plane as long as it doesn't have bodies built on top of it? Or perhaps that would be annoying and we just need to make event outcomes clear why they happened?
+(confirms constraints are only made when asked; asks how to prevent the other bad states of moving a sketch plane: forbid it when bodies are built on it, or allow it and make the outcome clear; the AI answered, nothing built)
+
+## in_2210 — 2026-12-08 — approval
+> okay I will take your recommendations, please build it
+(approves the AI's recommendation after `in_2209`: moving a sketch plane that has bodies built on it is allowed and is a parametric edit, checked before it is applied, with the failing step and the constraints named; planes derived from it follow it; world planes and fixed bodies do not move)
+
+## in_2211 — 2026-12-08 — directive
+> look into the kernel failure
+(asks: find why the kernel refuses the two-distance chamfer beside a curved face)
+
+## in_2212 — 2026-12-08 — directive
+> build the derived planes and the constraint hold next
+(asks to build, after `in_2210`: planes made from a moved plane go with it, and a constraint from a sketch on a body's face to something that stays holds the body like any constraint)
+
+## in_2213 — 2026-12-08 — directive
+> [two pictures, model_56.json] Do you think we should make it that a sketch plane with no sketches or things built on it can still get moved too? isn't this the initial state when you start sketching but haven't drew anything yet? What i is going on here? when I try to snap the line to the cross point of the middle of this object and the top of this little rectangle sketch to the left, the dot seems to shift over to the right and down? even though it is showing the dashed amber lines that is supposed to indicate it is in alignment? Also look when I try to rotate extrude these two rectangles, nothing happens? Why?
+(asks: whether a sketch plane with nothing on it should be movable; why a line's dot lands away from where the amber alignment lines cross; why a rotate extrude of two rectangles does nothing; with the file)
+
+## in_2214 — 2026-12-08 — directive
+> hide two distances on tangent edges
+(asks: do not offer Two distances on an edge where a flat face runs into a round one without a corner)
+
+## in_2215 — 2026-12-08 — directive
+> hide plain chamfer and fillet on tangent edges too
+(asks: do not offer a plain chamfer or fillet on an edge where a flat face runs into a round one without a corner)
+
+## in_2216 — 2026-12-08 — directive
+> [three pictures, model_55.json] Wouldn't it make more sense that if you sketch on the surface of a cut object, then the sketch plane is actually just in space at that cut surface? Even if the cut later goes away for moves. Also could this also be related to the reason why the rotate extrude is not working? You have the file, can you try the rotate yourself to see what is going on? Also what is going on here? the face selection of this model seems to have little square corners pieces around this curved part? Isn't this the same cylinder face? Also look at what happened as I was sketching here in the cross section cut, a zillion repeating suggested constraints overflowed to the right.
+(asks: whether a sketch on a cut surface should be on a plane fixed in space at the cut; whether that is why the rotate extrude fails and to try it with the file; why a cylinder's face selection shows corner pieces; why a long row of repeated suggested constraints appeared while sketching in the cut view)
+
+## in_2217 — 2026-12-08 — directive
+> is this a good root cause fix for things that need closed sketches using bodies edges elsewhere? We want a good root cause fix so similar issues don't crop up elsewhere
+(asks whether the revolve-only copy of body-edge pieces is a root cause fix, and wants one that stops the same fault in other operations; the AI said it was not and moved it to one place)
+
+## in_2218 — 2026-12-08 — approval
+> build the cut face plane first
+(approves building, from the AI's offer after `in_2216`: a sketch begun on the cut puts its plane in space at the cut, as the human asked there: "if you sketch on the surface of a cut object, then the sketch plane is actually just in space at that cut surface")
+
+## in_2219 — 2026-12-08 — approval
+> build the offers cap and grouping next
+(approves building, after `in_2216`: a cap and grouping for the long row of repeated suggested constraints that overflowed to the right while sketching in the cut view)
+
+## in_2220 — 2026-12-08 — approval
+> build the merge of faces after a fillet
+(approves building, after `in_2216`: joining the pieces of one cylinder that the face selection showed apart after a fillet)
+
+## in_2221 — 2026-12-08 — directive
+> yes, draw arrows with a round neighbour
+(approves: draw the two size arrows of a two-distance chamfer when one of the two faces beside the edge is round)
+
+## in_2222 — 2026-12-08 — approval
+> build the select-same-surface selection
+(approves building, after `in_2220`: selecting every face of one surface, the answer to a cylinder shown as separate pieces after a round)
+
+## in_2223 — 2026-12-08 — question
+> should the revolve operation work now if I load the same model again? Also I thought we had a rule where if an enclosed sketch or any part of a sketch is selected when you go the the circle menu and click sketching tools then it goes into edit mode on that sketch? it doesn't appear to work like that? Also how do we handle if the user has parts from multiple sketches selected?
+
+## in_2224 — 2026-12-08 — directive
+> make Swap faces work with a round neighbour
+(asks: Swap faces for a two-distance chamfer must also work when one of the two faces beside the edge is round)
+
+## in_2225 — 2026-12-08 — directive
+> lets pin those ideas for now, first why isn't it working? look I open file 56 and it just says it cannot do the revolve
+(the message in the picture: "that size cannot be made: select lines to extrude"; pins the ideas of the snap of a near-axis side and of exact body-edge geometry for later)
+
+## in_2226 — 2026-12-08 — directive
+> arrows for reopened chamfers too
+(asks: a chamfer opened again, by selecting its face, must also show the two arrows, including beside a round face)
+
+## in_2227 — 2026-12-08 — directive
+> look into why the options bar is empty on reopen
+(asks: why the bar of options (Fillet, Chamfer, Two distances, Swap faces ...) is empty when a chamfer is opened again by selecting its face)
+
+## in_2228 — 2026-12-08 — directive
+> show the bar as soon as a chamfer's face is selected
+(asks: the bar of options (Fillet, Chamfer, ... Swap faces) must show as soon as the face of a chamfer or fillet is selected, not only after an arrow is taken)
+
+## in_2229 — 2026-12-08 — directive
+> do option 1 first
+(approves finding the failing case of "that would make the body pass through itself" for a revolve, before any exemption of revolve from the self-crossing check)
+
+## in_2230 — 2026-12-08 — directive
+> show the bar for a selected edge too
+(asks: the bar of options must also show when a body edge is selected, before its arrow is pulled)
+
+## in_2231 — 2026-12-08 — directive
+> show the bar for several edges selected too
+(asks: the bar of options must also show when several body edges are selected, before an arrow is pulled)
+
+## in_2232 — 2026-12-08 — directive
+> show the bar for edges that share no flat face too
+(asks: the bar of options must also show when the selected edges share no flat face, before an arrow is pulled)
+
+## in_2233 — 2026-12-08 — directive
+> instead of having zillions of edge cases, should we just have a unifying rule and singular declaration and group somwhere in our code?
+(asks: whether the many cases for what can be done to an edge should be one rule, declared and grouped in one place in the code)
+
+## in_2234 — 2026-12-08 — approval
+> yes, write the provisional decision entry
+(asks: write the design of that one rule as a provisional decision entry; not an approval of the design)
+
+## in_2235 — 2026-12-08 — question
+> what I did is load the file, select the two rectangles as selected in the screenshot, then I selected the rotate tool from the circle menu, then clicked on the center line, typed 360 and hit enter, and it says the kernel returned an invalid body. It sounds like you finally arrived at the same conclusion. Why is it invalid? and how will doing one sweep at a time help? I agree that is a good idea in general to do, but in this case each sweep is already invalid, but why? what makes it fail?
+
+## in_2236 — 2026-12-08 — question
+> does it have something to do with this? when I try on a simpler model, just a cylinder, if I sketch using the cylinders edge as a sketch line (body edges can interact to help enclose a sketch) then I revolve, it seems to leave behind a tiny sliver even though my sketch connected at the surface of the cylinder in the cross section cut. Could this be the cause of the invalid body kernal warnings? It sounds like you may have just come to the same conclusion?
+(with a picture of the sliver and the file model_58.json, a cylinder with one revolve cut)
+
+## in_2237 — 2026-12-08 — approval
+> approve it, do all three stages
+(approves `dec_edge_round_description` and asks for all three of its stages to be built)
+
+## in_2238 — 2026-12-08 — question
+> okay the real fix sounds good, but also are we sure that we dont have a sketching snapping problem? did the sketch actually snap exactly to the surface? and if so, you are saying that the instructions essentially said to cut a revolve exactly to the surface of the cylinder but the mesh was causing the problem? why did we ever use the mesh at all?
+
+## in_2239 — 2026-12-08 — question
+> yes it sounds like we need to build the exact version, but would it be fast?
+
+## in_2240 — 2026-12-08 — approval
+> yes go ahead and build it
+(approves building the exact cut face: the kernel's own section of the solid, `in_2238`, `in_2239`)
+
+## in_2241 — 2026-12-08 — approval
+> do the same for faces
+(answers choice 3 of `dec_edge_round_description`: the same rule for what a pushed or pulled face can do)
+
+## in_2242 — 2026-12-08 — approval
+> yes fix the rounding of body corners next
+(approves fixing the rounding of the body's corners to a ten-thousandth, after `in_2240`)
+
+## in_2243 — 2026-12-08 — approval
+> yes go ahead and fix the circle edges and arc midpoints
+(approves, after the question "should we fix the other still rounded things in case they cause problems?": the circle edges and the middle of an arc edge as the kernel has them, `in_2242`)
+
+## in_2244 — 2026-12-08 — directive
+> run a testing session
+
+## in_2245 — 2026-12-08 — approval
+> yes build that test case now
+(approves the end-to-end test: a cylinder with a cut, a rectangle snapped to the exact cut edge and turned, `in_2238` to `in_2243`)
+
+## in_2246 — 2026-12-08 — directive
+> fix the silent body loss when a cut leaves nothing
+
+## in_2247 — 2026-12-08 — approval
+> yes replay model_56 in the browser
+(approves a page replay of model_56's revolve, after the silent cut-away fix, `in_2246`)
+
+## in_2248 — 2026-12-08 — directive
+> is this only to support old files? because I dont really care about supporting old files. Or is it a good fix to have in general? or could it cause problems?
+(asked of the proposal to move the corners of an old file onto the exact edge when it is opened; the answer was not to build it: old files are not kept working for their own sake)
+
+## in_2249 — 2026-12-08 — directive
+> on the mover orb can we have a little icon in the movement input / showing box that swaps to reference value as absolute position to origin 000, or relative position, and relative position has the option to reset current position to new relative 000, these options should probably be in the full width bar area on the bottom of the screen.
+>
+> Also I think the revolve tool needs to not relocate all the time when you click a new area. can we have it so that if you click the pulsing orb, it turns off so it doesn't go wherever you click, this allows you to position it somwhere and leave it there while you select faces etc to work with. It should still be moveable if you pull the move arrows.
+
+## in_2250 — 2026-12-08 — directive
+> I just made a new model in the new system, and it still makes the tiny sliver even though I snapped the sketches to the surface of the cut object. Also I noticed that previews of operations don't happen in cut space because they are cut, can we have it so that they do show in cut space and then are just cut after the operation is applied? Most previews like rovolves and things are already wireframe, maybe we should make all portions that go into cut areas always be wireframe but still show?
+(with a picture and the file model_59.json)
+
+## in_2251 — 2026-12-08 — question
+> why are these all jumpy when I pull move this? it flashes the other parts for a moment after each move. Also why cant I delete and entire sketch or body from the history sketch or body menu? I should be able to I think.
+(with a screen recording and the file model_60.json; this overrides the "no delete" of `in_1993` for bodies)
+
+## in_2252 — 2026-12-08 — directive
+> Also can we have our export tool use the right hand side menu just like the gear tool uses the left side menu?
+
+## in_2253 — 2026-12-08 — question
+> okay now I dont have an edge arrow for chamfers or fillets at all anymore when I select an edge
+
+## in_2254 — 2026-12-08 — question
+> [a picture of a cylinder cut flat on one side with its top chord edge selected and only a length "19.21" shown, no arrow; with the file model_61.json]
+
+## in_2255 — 2026-12-08 — directive
+> add a test for the model_61 chord case, is this a good root cause fix?
+
+## in_2256 — 2026-12-08 — approval
+> do the kernel adjacency version
+(approves the proper fix offered after `in_2255`: what lies beside an edge is read from the kernel's own faces)
+
+## in_2257 — 2026-12-08 — directive
+> can we run a targeted testing session only?
+
+## in_2258 — 2026-12-08 — directive
+> keep the arrow on those curved edges
+(answers the question of Handoff 1906: curved edges keep the round / chamfer arrow)
+
+## in_2259 — 2026-12-08 — directive
+> run a targeted testing session on that
+
+## in_2260 — 2026-12-08 — directive
+> When I go to sketch on this edge it shows zillions of suggested
+(truncated message, with a screenshot and the file model_62.json)
+
+## in_2261 — 2026-12-08 — directive
+> open up the file, sketch on the cut face, get a line, and click in the lower left corner of the object surface, and then all the constraints show up
+
+## in_2262 — 2026-12-08 — question
+> but why where there so many lines? isnt the cut intersection just one line point?
+
+## in_2263 — 2026-12-08 — question
+> but don't the constraints need to be to the mathematically true description of the edge or line and the visual tiny lines are just for rendering? Or would it also work as it is and we should just prevent too many cosntraint suggestions? but also how do you know which one you are even constraining with if it is a zillion little lines making a curve?
+
+## in_2264 — 2026-12-08 — approval
+> yes make that change
+
+## in_2265 — 2026-12-08 — approval
+> yes, start with the full unit run and the gizmo test repair
+(approves the recommendation after Handoff 1908: a full `app/` unit run with the heavy kernel files alone, and repairing `gizmo.test.ts`)
+
+## in_2266 — 2026-12-08 — approval
+> yes build the tangent target for the whole curve
+
+## in_2267 — 2026-12-08 — approval
+> yes go ahead with stage 1
+
+## in_2268 — 2026-12-08 — approval
+> yes write the design decision entry
+
+## in_2269 — 2026-12-08 — approval
+> yes approve the design, start with the ellipse prototype
+
+## in_2270 — 2026-12-08 — approval
+> do the kernel-named round neighbour next
+(approves the first item of the next steps after Handoff 1909)
+
+## in_2271 — 2026-12-08 — approval
+> yes start step (a)
+
+## in_2272 — 2026-12-08 — approval
+> yes find out what kind of edge it is
+
+## in_2273 — 2026-12-08 — approval
+> yes do the hyperbola next
+
+## in_2274 — 2026-12-08 — directive
+> run a targeted testing session on that
+
+## in_2275 — 2026-12-08 — approval
+> yes do the closed form from the cone
+
+## in_2276 — 2026-12-08 — directive
+> lets do splines then b to e then testing
+
+## in_2277 — 2026-12-08 — approval
+> yes do the b and c slice
+
+## in_2278 — 2026-12-08 — directive
+> do the faces startOp by class now please
+
+## in_2279 — 2026-12-08 — question
+> so how should we do this? should we do this new line type and will it work well in our system? render fast, be selectable? or is the preview still the short segments toegether and you are talking about a mathematically pure line only?
+
+## in_2280 — 2026-12-08 — directive
+> I want to build a real solid cad system, isn't this needed for that? and if we dont have real curves, wont this likely come back to haunt us later?
+(the human's aim for the system, for the exact-curve question `q_curve_in_pieces`)
+
+## in_2281 — 2026-12-08 — approval
+> I will take your recommendations, you know better then me with this, I want it to be a real cad system, and I want to build it right from the start
+(approves S1, ellipse and spline first, old files untouched, body edges only, as set out after in_2280)
+
+## in_2282 — 2026-12-08 — directive
+> run a targeted testing session on that
+
+## in_2283 — 2026-12-08 — directive
+> yes run the testing session now
+
+## in_2284 — 2026-12-08 — directive
+> okay so the fix for 1 and 2 is to update the tests? dropping history length was intentional, yes pulling the scale arrow out should make it bigger, the mover orienter works the way it is supposed to now so it is probably out of date? hidden bodies feature was moved only to the history, it no longer should have one as a bubble on the body, the eye in the history seems to work properly. 4 yes you should be able to extrude both halves of a circle cut in half, it sounds like everything in section 4 is a real bug.
+(answers the questions of the failure list: update the tests of groups 1 and 2, the history label and the mover orienter; the scale arrow pulled out makes the body bigger; the body's eye bubble is gone and only the history's eye stays; the regions and similar failures are real bugs)
+
+## in_2285 — 2026-12-08 — approval
+> yes, fix the Shift+Tab start and then look into in_2148
+(answers the proposal to start Shift+Tab from the way and to look into the mover drag test)
+
+## in_2286 — 2026-12-09 — approval
+> okay start stage 1
+(answers "do you want me to start stage 1 of dec_sketch_exact_curve now?")
+
+## in_2287 — 2026-12-09 — approval
+> yes do stage 2
+(answers "do you want stage 2, where a body's curved cut edge is copied into the sketch as one exact side, or a testing session on stage 1 first?")
+
+## in_2288 — 2026-12-09 — approval
+> yes do stage 3
+(answers "stage 3, where a line drawn across an exact side cuts a figure properly, or a testing session on stages 1 and 2 first?")
+
+## in_2289 — 2026-12-09 — directive
+> are we doing testing on targeted things only or full suite testing? because full suite testing takes forever and I think we only need targeted testing
+(answers the question of the testing session on stages 1 to 3: targeted only; the full-suite run was stopped)
+
+## in_2290 — 2026-12-09 — approval
+> yes keep going with stage 4
+(answers the report that stage 4 had a prototype and was starting in src)
+
+## in_2291 — 2026-12-09 — directive
+> no no no, the rule should be that the first operation of a sketch extrude turns to a cut operation if it interacts with a solid body. When bodies exist (presumably a second step of an extrude because the first was a positive extrude to make a body exist at all) then bodies merge. Essentially boolean add. Its a simple rule. initial extrusions cut if hitting body, body faces can be pulled to add material, pushed to remove, when bodies are pulled to interact with each other they add, body geometry pushed to remove only ever removes itself but does not extend a cut into free space or other bodies like a negative extrusion
+(answers the proposal to change `cannotCut`; the human states the rule for add and cut instead; follows `in_193`: a figure extruded into a body is a cut)
+
+## in_2292 — 2026-12-09 — approval
+> yes, all three readings are right, build it, one key distinction is that the initial extrude does not stop at arrow drag end, the user can take several drags or typing input to set the value, it is simple the first extrude operation which is applied after the operation tool applies it either via click out in space or hitting the checkmark button on the app etc.
+(approves the three readings of `in_2291` as written in the question; the mode is read when the operation is applied, not at the end of a drag)
+
+## in_2293 — 2026-12-09 — approval
+> yes do stage 5
+(answers the report that stage 4 was committed and stage 5, the solver tangent to an exact curve, was next)
+
+## in_2294 — 2026-12-09 — directive
+> Can we have a rule to always only  do targeted testing when authorized unless i ask for full tests?
+(a rule for `CLAUDE.md`: a go-ahead for a check is a targeted check; full tests only when asked)
+
+## in_2295 — 2026-12-09 — approval
+> Start stage 6 please
+(answers the report that stage 5 was built and stage 6, the cleanup, was next)
+
+## in_2296 — 2026-12-09 — approval
+> yes do a page check on a real cut file
+(answers the report that stage 6 was not checked on a real cut face in a page)
+
+## in_2297 — 2026-12-09 — directive
+> Can you help me look at this? this hollow operation took a million years. Is there any way to make it happen faster? or at least feedback faster? Also the preview in wireframe on arrow pull is so slow that it basically gave no preview at all, I just had to set blindly and wait
+(with `model_65.json`)
+
+## in_2298 — 2026-12-09 — question
+> okay these are all good ideas, but what about previewing it more like the way that we preview other things like pulling the wall of a cylinder where it shows the glue ghost surface? would that be faster? also what about multi threading or other ways to make it genuinely faster?
+
+## in_2299 — 2026-12-09 — approval
+> okay I agree with your assessment, letes do 1 and 2 and we can skip the others except lets talk about ghost previews more in general, so my primary concern with them was that they would be wrong, and it is better to be slow then wrong, however it doesn't have to be 100%, I am okay with a ghost preview that is only wrong a small percent of the time, so given this preference, what are some good candidates in our system? And or do you think it would make sense to actually just always have a ghost preview for speed, then have that updated as soon as possible with our real preview or informed preview, then obviously the kernel does the real build?
+
+## in_2300 — 2026-12-09 — directive
+> okay but now I am having a different problem, the cut surface isn't selectable as a normal face at all so I cannot sketch on it
+(with the file model_66.json; a model cut through the middle by a sheet)
+
+## in_2301 — 2026-12-09 — directive
+> this sounds pretty good, except I am not sure I like the idea of having to manually remember and decide how and what to apply the ghost to, I like systems that are rules based generic. So Is there some way we can apply the ghost system so that it works on its own when we introduce new models that need it? or maybe it is always prepared to work with anything anytime when the more precise preview is taking too long?
+(asks: a ghost that comes from a rule, not from a list of operations someone has to keep)
+
+## in_2302 — 2026-12-09 — question
+> so is this basically a design where we try to use our current more precise preview for everything, and everything switches to the ghost if that preview takes too long?
+
+## in_2303 — 2026-12-09 — preference
+> okay would this actually be helpful though? because how fast would the ghost be? it would need to be pretty fast if we only start preparing it after waiting the fully limit for the other preview, or should we prepare both just in case we need the ghost? and is that resource intensive and wasteful? also should we visually style the ghost exactly the same as our current preview in terms of color shade etc? because what if the real answer arrives almost immediately after we apply the ghost? that would be a flashing experience for the user if the two looked different. Ideally the ghost would have already gotten it right faster and the real answer doesn't update anything, so in those cases flashing the color and style would not feel great
+(asks: the ghost styled like the real preview so the real answer does not flash; both prepared at once)
+
+## in_2304 — 2026-12-09 — question
+> okay this sounds pretty good, so basically we will start using ghosts for everything and everything will start being really fast because we just use them immediately. So we get our speed, but we also get our accuracy because we also try to prepare a precise preview before the kernel produces the final output? This sounds like a pretty good system, what do you think?
+
+## in_2305 — 2026-12-09 — question
+> okay so before we build it, should we look at all our operations and see if we have ghost estimate method for it? also dont we basically already have this since we used ghosts before by retired them for the precise model?
+(asks: a survey of the operations, and whether the earlier ghosts are the same thing)
+
+## in_2306 — 2026-12-09 — question
+> could we think of a new simpler rule for how to build a ghost so we dont need to re design a ghost method for every operation?
+
+## in_2307 — 2026-12-09 — directive
+> yes, write up the decision entry
+(answers the offer to write the arrow-driven ghost rule up, with the survey)
+
+## in_2308 — 2026-12-09 — question
+> yes try the exact kernel cut for that plane, would it make sense to use kernel exact cuts for all cross section planes? or maybe only when you try to sketch on one or set a constraint to an edge from one etc?
+(answers the report that the mesh cut of model_66 has edges a few hundredths inside a round wall)
+
+## in_2309 — 2026-12-09 — approval
+> yes, amend them and start stage 1
+(answers the offer to amend `dec_drag_preview_without_kernel` and `dec_gear_standin` as `dec_arrow_ghost` lists, accept `dec_arrow_ghost` and build its stage 1)
+
+## in_2310 — 2026-12-09 — directive
+> Yes lets use the mesh cut method only while the plane is dragging then use kernel cut on every cut apply
+(answers the proposal to use the mesh cut while a cross section plane is moved and the kernel's exact cut when it is let go)
+
+## in_2311 — 2026-12-09 — question
+> okay let me tell you what I am trying to capture with face pulls and maybe you can help me brainstorm how to best capture this. So generally pulls should operate where pulling a face adds material, pushing removes material, first extrusion of a closed sketch either creates a body or creates a cut. It creates body if it extrudes into space un interrupted, it cuts as soon as it hits another body. Once a body exists, they never cut anymore. When you pull body edges untill they meet then they merge. For example if you had a hollow box, you pull an inner face till it fills the box into a cube. Also you can extend body geometry with addition but subtraction my removing doesn't go past the body. So for example you could push the wall of the inside of a hollow box and it would open that one wall of the box entirely, but if you kept on pushing it wouldn't create negative space outside the box and cut into anything else not belonging to that body, and it wouldn't swap to start creating a new body outside the box as the plane continues to drag. Specifically I believe pull would mean that you are dragging a body face into free space in an additive way, (we may need to define this further) and push means the opposite to drag walls into the body itself. Sometimes a single face could do both of course, say for example the inner face of a hollow body with an acute angle. If you pulled that surface, it would pull the plane into free space and add material except in the corner it is intersecting with itself but this follows the rule that intersections with itself just merge, not cut. So generally this is the foundation I believe. Next is pull types. I think the clearest example is a cube with chamfered edges. If you pull the top face, you may want just a tower with the same chamfered edges, or you may want to just pull the top surface and allow the chamfers to run their course till it turns into a pyramid, or you may want to literally just extrude that top face as if it was its own enclosed sketch, except it would be the extrude of a positive body which means it would never decide to cut just because of hitting other bodies etc. But how do we actually capture these ideas precisely so they always work even on complex bodies? Basically I think the most fundamental model is to think about everything as intersection planes and spaces indefinitely and the body as the object described by the intersection and join of those planes in space. . So in one example, what we will call the move method, you basically want to keep all geometry connected to your selected plane that is anything from obtuse all the way to exactly perpendicular. Anything perpendicular or less would be constant planes projected that the move pass through like a pipe to intersect with. The next would be the extend method which would result in the pyramid. In this case, all the planes stay extended into free space indefinitely, and the moved plane only moves to find new intersection points, all the way until it doesn't exist anymore because you pulled it past the point of other plane intersections that already terminate the body. This would be the case where you pull the flat top of a chamfered cube past the top point of the pyramid its chamfers describe. Aother method would be the extrude method, this would be actually creating new geometry and new planes. This would be a literal face extrusion into free space or a cut if pushed into the body similar to how normal enclosed sketch extrusions work except it only ever interacts with its own body and cuts wouldn't last for ever, they would terminate once they cut through at the other side of there intersection planes, basically the cut planes terminate at corners when they meet other planes. Is this a logically sound model and does would it work on all body shapes or can you imagine exceptions?
+(describes the push/pull rule and the three kinds Move, Extend, Extrude as intersections of planes; asks whether it is sound and where it breaks)
+
+## in_2312 — 2026-12-09 — approval
+> yes, start stage 2
+(answers the offer to start stage 2 of `dec_arrow_ghost`: the one function for the ghost, hollow's ghost and the timing memory)
+
+## in_2313 — 2026-12-09 — approval
+> yes run a page check on that drag
+(answers the offer of a page check of the cross section plane drag on model_66)
+
+## in_2314 — 2026-12-09 — question
+> is there a simpler cleaner way to think about this though? and how do we really define what the move operation means and what it takes with it because I imagine that could be problematic. So the more I think about everything as just intersecting surfaces the more clear it is. Imagine every body was just described as the space left behind intersecting surfaces, so then every modification is only a question of moving those surfaces in space and seeing what the leftover void is and that becomes the body. However I think the definition of unique surfaces is the primary problem. For example a sphere has no intersecting surfaces at all, it is a singular surface, which doesn't break, but it shows that there is a relationship of surfaces to other surfaces and also surfaces to themselves, I don't think this breaks anything but it is an important point to consider. I think it also might simplify our model? Basically we would define something as a singular surface as long as it has a smooth connection? So imagine you had a sphere, then you cut it into a star shape but the equator remained connected, then you folded the stars past each other into space, you would have surface that are fully smooth and connected on some points, then crease to intersect into sharp corners gradually. I think these would need to be singular surfaces Does that sound reasonable? I think also you would need to be chamfer and fillet blind, chamfers and fillets I think need to be fully treated as edge decorations and always reapplied after body assembly but with order history. so they would also be applied on rebuild relative to the construction order of the surfaces they belong to and to each other. This would allow you to cut a hole through a chamfer without the hole edge itself becoming chamfered later on a rebuild. Does this capture everything? I think this also might simplify our model such that we dont even need a move method? because move was designed to bring chamfers and fillets along un modified but if you just consider them edge decorations they already do that. Also face extrude is really more of a modeling tool not a move. So I think this simplifies into one move model. Everything is an intersection of surfaces, and I think those surfaces could move in two ways, when you click them and drag with the normal arrow on the surface they just move along their normal, otherwise if you click them and move with the xyz or rotate move tool, then they move according to that in free space. Surfaces are always considered to extend forever into space and the body is described by how they intersect. If the planes never intersect for form a closed space then it is an invalid body. For example a cylinder without caps.  Does this make sense?
+(proposes one model: a body is the region left by persistent surfaces extended forever; fillets and chamfers are ordered edge decorations; one move, along the normal or free; no separate Move or Extend kinds)
+
+## in_2315 — 2026-12-09 — approval
+> yes, run the targeted page check on model_65
+(answers the offer of a targeted page check of the hollow drag: ghost, Refining sign, final wall)
+
+## in_2316 — 2026-12-09 — question
+> how is this different from what we already have? and would it be better than what we already have? and what would it really even do? because it is not the kernel, it is really just a rule-set for interpreting what the user means and what should happen, but how would this actually work? do we need to translate these ideas into something the kernel can understand in order to actually build what we want? And what even is a kernel? is our plane intersection model basically already the foundations of a kernel?
+(asks how the surface model differs from what exists, whether it is better, what it does, how it reaches the kernel, and what a kernel is)
+
+## in_2317 — 2026-12-09 — question
+> how does the open cascade kernel work? honestly the current kernel we use seems kind of terrible, it takes a million years to compute things and constantly seems to have problems. would our plane intersection make a better simpler leaner kernal because it is a simpler conceptual set to check and work with?
+(asks how OpenCASCADE works, and whether a kernel made from plane intersection would be simpler, leaner and faster)
+
+## in_2318 — 2026-12-09 — approval
+> yes try sketching on the cut face
+(answers the offer to try a sketch on the cut face of model_66 after the cut face was made again)
+
+## in_2319 — 2026-12-09 — question
+> is there a kernel type that basically just doesn't have details because so many things fall out for free? for example, I don't understand how boolean operations would be a problem because in our surface intersect model, you already have the sections, you can just give the choice to the user what they want to merge, keep toss etc as a UI decision, which actually makes a better UX anyway because it gives the user more fidelity. Also the chamfer and fillet tools in existing kernel is just terrible. Because it only offers a rounded ball on corner when in reality humans actually want one of two things. They either want to just smooth something, or they want to cut for a real drill bit that can machine a corner which is where the real ball method comes in, However this is only ever true for interior corners, exterior corners dont use ball end bits for machining and rarely need or want perfect tangent rolled corners everywhere Also sometimes you want the fillet to run the sibling edges and sometimes you don't. Basically they infer to much for the user when instead they should just ask the user. So can we brainstorm of any ways that we can make entire classes of kernel problems go away? For example for the fillet problem, we can offer tolorance that actually matches machining reality which is run out. So a round over bit on an external corner can cut maximum into tangent, but can also run out as much as needed and this can be variable, So we can allow the ball to drift past the wall surfaces as we roll it to make to more tolerant of tight corners and thin walls etc. Another method is just to have a variable ball size which could also be paired in conjunction with our prior out of wall tolerance, this would be used mostly just for visual smoothing for 3d printed parts etc. Would this even help solve the fillet class of problem? what exactly makes that so difficult? and how about the other kernel problems? Why is precision such a big problem? Isn't it only a problem for intersection? and even then it is specifically verticy points that are a problem? For everything between vertices can be described by mathematical relationship which is purely accurate right? but the specific relative positions need chosen accurate for composure of the object? and for that why not just snap to a fine grid?
+(asks for a kernel where much falls out for free; booleans as a user's choice of pieces; fillets by what a tool can reach, with run-out and variable size; why precision is hard and whether a grid would do)
+
+## in_2320 — 2026-12-09 — approval
+> yes try it on the tilted cylinder
+(answers the offer to try a sketch on the cut face of the tilted cylinder, the one with ellipse edges)
+
+## in_2321 — 2026-12-09 — approval
+> yes, add the message, then look at outward walls
+(answers the offer to say "the wall is as thick as the body" when a hollow leaves no cavity, and to look at why an outward wall fails on model_65)
+
+## in_2322 — 2026-12-09 — question
+> okay so it sounds like precision isn't a problem and snapping to a grid isn't going to help. The main problem is interpreting what exactly a user means with precision to map operations from input into a model? Or did I mis-understand? And why are curved surfaces so much more difficult than flat surfaces? isn't it still basically the same math but defining curves which are just described as rates of change in xyz instead of slope in xyz?
+(asks whether the real problem is interpreting what the user means, and why curved surfaces are harder than flat ones)
+
+## in_2323 — 2026-12-09 — question
+> but if everything is already being approximate, because you cant find intersection with precision anyway, then why not just mesh things? mesh intersections are fast and easy right? Would it help to aproximate pure math shapes into meshes before intersect, then intersect. You still have pure math describing the surface, its only the intersection seam that is described by a mesh.
+(asks whether to mesh the surfaces for the intersection step only and keep the exact surfaces, the seam being a mesh)
+
+## in_2324 — 2026-12-09 — question
+> why is it so hard to find perfect intersections? and for what surfaces specifically? you said cylinders are easy? Is it ellipse or other curves that are hard?
+(asks which surface pairs have no exact intersection and why)
+
+## in_2325 — 2026-12-09 — approval
+> yes try a closed shape that splits the cap
+(answers the offer to draw a closed shape across the ellipse edge of the tilted cylinder's cut face and look at the regions)
+
+## in_2326 — 2026-12-09 — approval
+> yes, end flush with the open face
+(answers the question whether an outward wall with an open face ends flush with that face)
+
+## in_2327 — 2026-12-09 — question
+> so you are saying if you intersect a cylinder, with another cylinder of different radia that are off center, then the intersection seam is really hard to compute?
+(asks whether two offset cylinders of different radii have a hard seam)
+
+## in_2328 — 2026-12-09 — approval
+> yes, run those four hollow tests
+(answers the offer to run `hollow`, `hollowpockets`, `hollowrolled` and `exactwall`)
+
+## in_2329 — 2026-12-09 — question
+> so in summary what parts of a kernel would we know how to build easily, and what parts would be very difficult or bug prone?
+(asks for a summary of the easy and the hard parts of a kernel of our own)
+
+## in_2330 — 2026-12-09 — approval
+> yes extrude the inside piece and check the volume
+(answers the offer to extrude the piece of the rectangle inside the tilted cylinder's cap and compare the volume with a worked-out one)
+
+## in_2331 — 2026-12-09 — question
+> why do cad modelers even need mathematically pure engines?
+(asks why exact geometry is needed at all, instead of meshes)
+
+## in_2332 — 2026-12-09 — question
+> Could you have an kernal that used the best of all worlds? So basically use each piece for what it is best suited for. You would have an interface layer that is described in pure math. The history, references build etc would say this is a cylinder of x radia, this is a sheet, this is a torus etc. But the actual engine itself was purely mesh? because math is already a zillion times more accurate than it needs to be for any practical purpose, so the primary reasons to keep it is for reference stability in the front end, and also you need pure math on export for compatibility. So why not have a sandwich? Pure math references frontend UI, pure mesh engine, and conversion to pure math (approximated to fit mesh) at export time?
+(proposes a sandwich: exact surfaces in the front end and history, a mesh engine in the middle, exact surfaces made again from the mesh at export)
+
+## in_2333 — 2026-12-09 — question
+> lets think about refining this idea a little more. So what exactly are the fault lines between the description, and the actual compute and rendering needed? So what if the front end was the description, and the actual file export, so there was no conversion from mesh back to pure math. You have a pure math layer, and a mesh layer, and they live parallel and are used for different purposes. The pure math is described by user input in the UI. They want a hole here, they want it this diameter, they want it located in a block at this angle, they want a fillet on this edge of this radius etc. Then you have a conversion step from that math into mesh to render. So basically you never need to figure out the exact intersections of anything, you convert surfaces into mesh surfaces, then intersect and model then, then render them on the screen as a visual representation of the math being described on the front end. So the mesh engine is really just a visual language tool for the user to write their math recipe, but it doesn't actually inform the math recipe at all. its more like a pen used by the user to write down their math recipe. It is fast, lean, renders well, and is good enough to show the user how the math relationships they are describing would interact and look overall.
+(proposes the exact recipe as the one source of truth and the export, with the mesh engine only a fast picture of it; asks where the seams between description and compute lie)
+
+## in_2334 — 2026-12-09 — question
+> I guess one other thing that is tugging at my brain is disagreement between what a user actually wants and what the computer actually needs to derive a valid object. So the user only wants a body described to within tolerance of their manufacturing requirements. but the computer needs to arrive at exact intersections in order to be valid. A third need is the stable math based references on UI. So maybe it would make sense to go back to the sandwich again, the front is pure math described by the user, the middle is the pure mesh engine, and the back is once again a translation from mesh to pure math but this is done only to arrive to within the tolerances needed. Would that help? So basically the mesh gives you  a rough triangulated intersection set, could you just map pure math curves on those intersection lines basically with the requirement that the math must agree with itself perfectly but only to within a tolerance of the mesh? So basically the front end captures mathematically pure intent, but doesn't assemble or compute anything, the mesh assembles and computes everything, then finally we say "lets arrive at the easiest math solution possible that agrees with itself in a closed body sewn seam way, that is informed by what the user requested" So basically instead of recomputing exactness over and over, we just stay loose until the very end because all we care about is capturing user intent, once we have user intent, we say what is the solution that fits user intent within our given tolorance. And more specifically we do this by drawing the nearest pure math lines and curves that match the triangulated mesh seams?
+(returns to the sandwich: exact intent in front, a mesh engine in the middle, and at the end a closed, sewn exact body that fits the mesh to the manufacturing tolerance)
+
+## in_2335 — 2026-12-09 — question
+> is this even a good approach to take? Would it be worth it? would it even make the kernel simpler or would it just make rendering faster and do we even need rendering faster?
+(asks whether the mesh-and-sew architecture is worth building, whether it simplifies the kernel, and whether speed is needed)
+
+## in_2336 — 2026-12-09 — question
+> But how would it not make the kernel simpler? I thought all of the really hard problems with the kernel were figuring out where complex shapes intersect? With this method you would estimate that intersection with a mesh tuned to a granularity that would arrive within the tolerance window for export. Would this work? would having all the points of an intersection mapped out actually allow you to just trace it instead of calculate or sample in order to solve complex intersections? Basically one tool for all complex intersections instead of needing a lot of different special cases
+(asks whether one mesh-based intersection tool, tracing the mapped points, would replace the many special cases and so simplify the kernel)
+
+## in_2337 — 2026-12-09 — question
+> How many problems would go away and how many new problems would we have it we tried something slightly different, we use everything only for what it is best at to within tolorance. So we collect pure math intent from user in the front, we make a pure mesh engine to render and interact in order to collect that intent, and then the final product is just the front end pure math and the mesh is only used to arrive at complex solutions that we can't otherwise do. So basically all the easy stuff stays in pure math and never leaves. Then we have one unified generic tool for all complex stuff which is grabbing a trance from our mesh, and splining it or otherwise fitting a pure math shape to it, then inserting that back into the pure math recipe on export for a pure math object?
+(proposes pure math for the easy cases and a mesh trace fitted to a curve for the hard ones; asks which problems go away and which are new)
+
+## in_2338 — 2026-12-09 — question
+> so lets think fresh, big picture again, what are the fundamental problems we run into when we want to build our own kernal and why are they problems?
+(asks for the fundamental problems of building our own kernel, and why each is a problem)
+
+## in_2339 — 2026-12-09 — approval
+> yes, write those two tests
+(answers the offer to write tests for the hollow message and the flush outward wall)
+
+## in_2340 — 2026-12-09 — question
+> and how would our latest kernel mesh design help solve any of these problems if at all?
+(asks which of the seven kernel problems the exact-kernel-plus-mesh-trace design would help with, if any)
+
+## in_2341 — 2026-12-09 — approval
+> yes check the exact volume from the solid
+(answers the open point that the volume of the extruded piece differed by 0.13 mm3 from a worked-out one and the cause was not separated)
+
+## in_2342 — 2026-12-09 — question
+> lets go back to our intersecting surface model, where it is all pure math, with surfaces in space and the intersection describes the object. Then we just add a mesh intersection find method only for complex surfaces?
+(proposes returning to the persistent-surface model and adding a mesh intersection finder only for complex surfaces)
+
+## in_2343 — 2026-12-09 — question
+> maybe this is a stupid idea, but what if you had a model where the entire model was just plane intersection and you approximated curves with planes? so planes can always go forever and always have an intersection point
+(proposes a model made only of intersecting planes, with curves approximated by many planes)
+
+## in_2344 — 2026-12-09 — question
+> Yes that is probably a bad idea. What if everything was described as lines? So every surface was a grid of intersecting lines that could either be straight or curved. Then we went back to our surface intersection model?
+(drops the all-planes idea; proposes describing every surface as a grid of straight or curved lines, then returning to the surface-intersection model)
+
+## in_2345 — 2026-12-09 — question
+> so what is the simplest reusable combo of elements that can be used to describe a body without the need to define zillions of edge cases to capture everything?
+(asks for the simplest small set of reusable elements that can describe any body without many special cases)
+
+## in_2346 — 2026-12-09 — question
+> what are some classic shapes we should consider to see if our model holds? a sphere? screw spring torus cone loft ellipse etc?
+(asks which classic shapes to test the surface/function model against)
+
+## in_2347 — 2026-12-09 — approval
+> yes run the exactside tests
+(answers the open point that the tests of the exact side were not run after the change to the copy of a piece)
+
+## in_2348 — 2026-12-09 — approval
+> yes, run those two tests
+(answers the offer to run `hollowlimits.test.ts`)
+
+## in_2349 — 2026-12-09 — directive
+> lets park our findings for now in something called kernel research so we can find our brainstorming later and lets park the kernel build idea
+(asks that the findings be kept in "kernel research" and the kernel build idea be parked)
+
+## in_2350 — 2026-12-09 — question
+> let's get back to the face push and pull model, okay so given my original requests to have a simpler method for a user to pull push faces on an object, how can we have it work as described in the app given we are working with the current kernel? Remember what I want the user to be able to modify bodies as if the were repositioning surfaces, the new intersections are the body edges and fillets and chamfers are edge decorations. Plus remember the rules about new sketch extrude, body push versus pull rules etc
+(returns to face push and pull: asks how the surface-repositioning model, with fillets and chamfers as edge decorations and the extrude/push/pull rules, can work on the current kernel)
+
+## in_2351 — 2026-12-09 — question
+> I thought we simplified it to one surface pull push type with a separate surface extrude tool and decorations just always follow the edges around?
+(corrects the previous answer: the simplified model has one surface pull/push, a separate extrude tool, and decorations that follow their edges)
+
+## in_2352 — 2026-12-09 — approval
+> yes, continue with stage 3
+(answers the offer to build stage 3 of `dec_arrow_ghost`: the score and the switch-off)
+
+## in_2353 — 2026-12-09 — approval
+> yes run the other copy and cut tests
+(answers the open point that the copy and cut tests were not run after the changes to the copy of a piece and to the kernel's cut face)
+
+## in_2354 — 2026-12-09 — question
+> no the pyramid is no longer a wanted result, if you pull an edge with decorations it doesn't matter, all that matters is that decorations follow edges and other operations are blind to decorations, they just care about positioning the edge that owns a decoration. I think if the edge is lost or the new decoration cannot be applied then the decoration should be dropped. What are your recommendations for the other problems? how would this change our current model? would it work? and be fast and efficient?
+(settles two points: the pyramid is not wanted, and a decoration whose edge is lost or that cannot be applied is dropped; other operations are blind to decorations; asks for recommendations on the other problems, the change to the current model, and whether it works and is fast)
+
+## in_2355 — 2026-12-09 — approval
+> yes run the plane drag tests
+(answers the open point that the plane-drag tests were not run after the changes to the cut face)
+
+## in_2356 — 2026-12-09 — rejection
+> I thought we agreed to have the ghost and the preview styled the same? Or maybe this is caused by something else? Something is making it flash from blue to wireframe dark
+(with a screen recording of a box being made hollow: a teal filled ghost, then the body's grey see-through wireframe, alternating while the arrow is dragged)
+
+## in_2357 — 2026-12-09 — approval
+> yes run the script on a few fixtures
+(answers the offer to run a scratch script that moves the rounds to the end of a few fixtures and counts how many still build)
+
+## in_2358 — 2026-12-09 — question
+> okay should we build it now?
+(asks whether to build the one-pull, separate-extrude, decorations-last model now)
+
+## in_2359 — 2026-12-09 — directive
+> 1 okay we keep in history but have it disabled, 2 no we want to be able to select a decoration face to sketch on it and or extrude cut, I didn't mean operations are literally blind to decorations I basically just meant that decorations belong to edges, our current model handles this okay. 3 we dont care about being compatible with old models for now, 4 I think we should copy the order we do now because we already looked carefully in to order being additive or editing earlier history and our current method works well. I just want a singular push pull method that works consistently as I would expect. (also lets not make the face extrude tool because a person can already just sketch a face and extrude it manually anyway)
+(answers the four points: keep a lost decoration disabled in history; decoration faces stay selectable for sketching and cutting, decorations only belong to edges; no compatibility with old models; keep the current additive-or-edit-earlier-history order; one consistent push/pull; no separate face extrude tool)
+
+## in_2360 — 2026-12-09 — approval
+> yes write the entry
+(answers the offer to write the provisional entry for the one push/pull method)
+
+## in_2361 — 2026-12-09 — approval
+> yes go ahead and update the old entries and build it
+(approves `dec_one_pull_push`: update `dec_edits_saturate` and `dec_face_edit_by_step`, and build the one push/pull in `app/`)
+
+## in_2362 — 2026-12-09 — approval
+> yes run a testing session on those
+(answers the offer of a testing session on the face, hollow, chamfer and round tests after the one push/pull change)
+
+## in_2363 — 2026-12-10 — approval
+> try option 2, move the arcs with the side
+(chooses option 2 for a flat side tangent to arcs: the arcs move with the side, so the slot widens)
+
+## in_2364 — 2026-12-10 — rejection
+> okay our ghost preview is doing weird stuff, look here I just selected this circle to negative extrude through this body, but it made a ghost preview for a whole square face I didn't even select or move? See the video
+(with a recording and `model_68.json`: a circle drawn across the edge where a flat face meets a fillet; the ghost of the cut showed the circle's cylinder and, beside it, the whole flat face swept the same way)
+
+## in_2365 — 2026-12-10 — approval
+> yes, run that diagnostic and fix it
+(answers the offer to run one scratch script on `model_68.json` and then fix the cause)
+
+## in_2366 — 2026-12-10 — question
+> @"/root/.claude/uploads/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/7dbe7f01-Screencast_from_2026-12-10_08-45-03.webm" @"/root/.claude/uploads/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/1723e1ff-model_70.json" Why does this happen? see the video
+(attaches a screen recording and a model file, model_70, and asks why what the video shows happens)
+
+## in_2367 — 2026-12-10 — question
+> if I select the corner where three fillets meet, and use the pull arrow on it like I did here, why wouldn't it just adjust the three intersecting fillets equally?
+(asks why pulling the arrow on a three-fillet corner does not simply change the three fillets that meet there by the same amount)
+
+## in_2368 — 2026-12-10 — directive
+> can we make the edge of the scross section plane show a different cursor on hover to indicate that it is clickable? Can we also have the cross section plane border turn selected blue when selected? Also the cross section plane doesn't have the normal orb it is supposed to which is the mover orb. That one can change from xyz to rotation, to orb orientation mode. Orb orientation mode should put the cross section plane on the surface of the clicked on surface.
+(asks for a hand cursor on the edge of a cross section plane, a blue border when it is selected, and the mover orb with its three modes on it: move, turn, orient the orb, which puts the plane on the clicked surface)
+
+## in_2369 — 2026-12-10 — approval
+> yes write the entry and build it
+(approves writing the entry for the corner drag that changes all the fillets meeting at the corner together, and building it)
+
+## in_2370 — 2026-12-10 — question
+> What is going on here? see video, if I pull the cylinder up here it fails and says invalid?
+(with a recording and `model_69.json`: a cylinder whose wall was pulled out, its top pulled up, its wall pushed back in, then its top pulled up again, which the kernel refused)
+
+## in_2371 — 2026-12-10 — question
+> can you see what happened by looking at the model history?
+(asks whether the history alone shows the cause)
+
+## in_2372 — 2026-12-10 — approval
+> yes, run that diagnostic
+(answers the offer to run one scratch script on `model_69.json`)
+
+## in_2373 — 2026-12-10 — directive
+> shouldn't we fix the root cause? we shouldn't be able to get cylinders in a bad state just by adjusting their diameter should we?
+(answers the proposal to fall back to sweeping the face when the fuse is invalid: wants the cause fixed, not the symptom)
+
+## in_2374 — 2026-12-10 — approval
+> yes, check those other places for the same seam mismatch
+(answers the open point of Handoff 1971: whether other tools built to coincide with an existing wall have the same fault)
+
+## in_2375 — 2026-12-10 — question
+> lets do "I haven't checked that the patch finds its own step at every corner. It is found by the face's size or name, as before.
+>
+> * I didn't change the fallback that made the lopsided corner. If a size is still too large, you could see something similar. " Also I am trying to move a hole in a body, it says I cannot do this? Why? I used to be able to do this.
+> [Image: source: /tmp/claude-0/-home-user-cad/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/images/1.webp]
+(asks to check that the corner patch finds its own step at every corner and to fix the lopsided fallback; and reports that moving a hole in a body now says "a round face cannot be moved on its own", which used to work; the picture shows a cylinder with a hole selected and that message)
+
+## in_2376 — 2026-12-10 — approval
+> yes, write that test
+(answers the offer to write a test for the cylinder pull after a pushed-in wall)
+
+## in_2377 — 2026-12-10 — directive
+> okay now lets work on the ghost system a bit more, so I am not so sure the blue ghost always makes sense, and also, if we can basically render the body and what it will do instantly, why not just render the body as it normally looks so that the user feels like they are just editing the real model and it is instantly responding? I think the ghost view is most useful for cut operations, or possibly generically operations that happen inside the body or are covered by a body where you couldn't see anything happening unless there was the ghost. What do you think? Also the rendering refining loading thing flashes a lot for every microsecond update and it is really annoying. Maybe we should only show it if we know the operation will take a certain amount to complete and or possibly a good fallback where we dont know but it has already been operating for x amount of time and isn't done
+(asks for the ghost to look like the real body where the change shows, the see-through ghost kept for what happens inside or behind the body, and the "refining" sign to show only for waits known or found to be long)
+
+## in_2378 — 2026-12-10 — approval
+> yes, write the amendment and build the sign change
+(answers the proposal of rules 7 and 8 with their first numbers; the look change is not asked for yet)
+
+## in_2379 — 2026-12-10 — question
+> @"/root/.claude/uploads/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/5e0778e3-model_71.json" Can you see what happend from the model?
+(attaches the model where moving a hole's wall is refused)
+
+## in_2380 — 2026-12-10 — approval
+> yes run the survey on all the models
+(answers the offer to survey, with a scratch replay, every face of every model for push/pull and Move refusals)
+
+## in_2382 — 2026-12-10 — approval
+> yes, build rule 7 as described
+(answers the offer to build the look rule: opaque like the body for material added outside, see-through for material removed or inside)
+
+## in_2383 — 2026-12-10 — approval
+> yes look at the 22 refused drawn cylinders
+(answers the offer to examine why the 22 drawn-cylinder faces refuse Move)
+
+## in_2384 — 2026-12-10 — rejection
+> Okay it has problems. I was intending it to basically just look like the model as it was but the face is changing, now it still shows ghost for negative parts even though they are not occluded by the model, and also positive seems to make a another body with edges joined to the first to make the positive portion
+(with a recording of a flat face pulled and pushed on a box: the opaque added material drawn as a second body with seam lines at the old face, and the teal slab still shown for a push in)
+
+## in_2385 — 2026-12-10 — directive
+> can we have a really simple rule? how about it just directly moves the body ( visually because I know the real operation is pending ) and it always shows a ghost if x amount of the operation is occluded by any body. Do you think that is good?
+(the simple rule: the picture of the body moves directly, and a ghost shows only when enough of the operation is hidden behind a body)
+
+## in_2386 — 2026-12-10 — approval
+> yes, revert it, write the corrected rule 7, and build step one
+(answers the plan: take out the opaque add-on, rewrite rule 7 as the direct move plus the occlusion ghost with X at 30% as a first guess, build the direct move first)
+
+## in_2387 — 2026-12-10 — rejection
+> okay why did you invent a new selected blue color? we already have a selected blue color. Also our sketching still doesn't work like it is supposed to. If you sketch something, then click edit sketch and move the sketch planes, I thought we agreed that the sketches were supposed to follow the sketch plane they belong to? but they do not do this
+(rejects the new colour for the selected cross section plane: the one selected colour is to be used; reports that moving a sketch plane after Edit sketch leaves its sketches behind, against `dec_normal_cad_sketches` "Moving a sketch plane")
+
+## in_2388 — 2026-12-10 — rejection
+> okay if a draw a cylinder, then grab the top surface of the cylinder and drag upward, it still shows a ghost even though it is fully visible
+(the direct move of Handoff 1980 is not applied to the top of a cylinder: the old ghost is drawn)
+
+## in_2389 — 2026-12-10 — approval
+> yes run a page check on moving a sketch plane
+(answers the offer of one targeted page check: a sketch, Edit sketch, then a move of its plane)
+
+## in_2392 — 2026-12-10 — question
+> Can we just have it so that round walls when pushed or pull just change their diameter, flat move, and round can also be moved if you use the mover tool? Can we just have it so that basically when a surface comes into existence it just treats all surfaces the same and lets you adjust diameter or move in space? regardless of where it came from? or would this break a bunch of other stuff? and for turned things I think it should adjust the diameter of the rotate to the central rotate axis line, so if it is a spindle the whole spindle gets skinner etc. What do you think?
+(asks whether every surface can be handled the same way, by its own geometry and not by its source: round walls change diameter on push/pull, flat faces move, round faces also move with the Mover; and a turned wall changes its diameter about the revolve axis)
+
+## in_2390 — 2026-12-10 — approval
+> yes, run that diagnostic script
+(answers the offer of one scratch script on a drawn cylinder to see why the direct move was not applied)
+
+## in_2391 — 2026-12-10 — approval
+> yes, run that targeted page check
+(answers the offer of one page check: a drawn cylinder, its top and its wall pulled)
+
+## in_2394 — 2026-12-10 — approval
+> yes write the provisional entry
+(answers the offer to write the round-wall push/pull and Move entry as a provisional entry)
+
+## in_2393 — 2026-12-10 — directive
+> it happens when the sketch is on a body face, also just try all the situations where we think a sketch should move on the plane and make sure it does
+(answers which case fails: a sketch on a body face; authorizes a page check of every situation where a sketch should move with its plane)
+
+## in_2395 — 2026-12-10 — approval
+> I like your recommendations, accept it and build it
+(approves dec_surfaces_by_geometry with its recommended answers to the open points, and asks for it to be built)
+
+## in_2396 — 2026-12-10 — approval
+> yes run the mouse drag case
+(answers the offer of a page check of moving a sketch plane by dragging its arrow with the mouse)
+
+## in_2397 — 2026-12-10 — directive
+> I think we need to handle sketch mode state management better. If I draw a sketch, then left click to get rid of sketch tool selection then go 3d, it seems to deselect the thing I just selected but it is still in sketch mode, however if I select the sketch again it says edit sketch as if I had exited sketch mode and could enter that sketch again by editing it, however it also says exit sketch mode at the bottom as if I am still really in sketch mode. Also I think we need to audit what operations need to automatically exist sketch mode or be blocked. For example if I am in sketch mode, then go 3d then select an object and go to eye menu and try to add a cross section plane, it wont do anything which feels broken. I think generally we should allow the user to do anything they want as long as it doesn't distrupt sketch mode, and or auto exit if needed or prompt user to exit, we shouldn't have silent fail of cross section body etc. Lets audit the bad states that can happen if a user is in sketch mode and trying other operations and lets think about how we can have good state management so we dont need to hard code a zillion edge case exceptions for what to do when different things happen in sketch mode. Here are a few rules that I think should always apply. When you are in sketch mode I think that the bottom full width bar thing should always state the name of the sketch you are on next to the button "Exit Sketch". I think that the exit sketch button needs to be slowly pulsing blue to make it extra obvious that you are in a state. I think you should be able to select on other sketches and they offer edit sketch which would exit your current sketch mode and go into sketch mode on that new sketch. But this should obviously only happen for sketches that arent the current sketch you are already on, it doesn't make sense to exit the sketch to renter the same sketch you are already on. I think that generally extruding should auto exit sketch mode, and starting a sketch on any new plane should also exit sketch mode and enter a new sketch mode. Starting a new sketch on any plane would be click on a plane then going clicking sketch in the menu. I think if you exit sketch mode, then click on the same plane as the prior sketch and sketch again then it is a new sketch. The only way to add to an existing sketch is to click on one of its sketch parts and then saying edit sketch or clicking on its sketch parts then clicking in the sketch icon in the circle menu, or clicking the edit sketch button from the history area.
+(asks for an audit of the bad states between sketch mode and other operations, a design for state management without a pile of exceptions, and gives the rules: the bar names the open sketch beside a slowly pulsing blue Exit sketch; Edit sketch only for other sketches, and it leaves the open one; extruding leaves sketch mode; a sketch begun on any plane is a new sketch; an existing sketch is added to only by Edit sketch from a part, the ring's pencil on a part, or the History row)
+
+## in_2398 — 2026-12-10 — approval
+> okay lets build the not yet built stuff
+(asks to build the parts of dec_surfaces_by_geometry listed as not built: the Mover on a piece of a wall, a turned wall about a tilted axis, the revolve profile line, rotate, a lasting name after a move)
+
+## in_2399 — 2026-12-10 — directive
+> rotating or moving body should exit sketch mode, 2 you cant delete a world plane. Sketches on body surfaces should just remain on a world plane in the same place the body plane was after the body plane is deleted. 3 Yes actually I think to make it simple, lets just have it so that sketch mode is left if you go into any non sketch operation except view operations. 4 yes.
+(answers the four questions of q_sketch_mode_state: moving or rotating a body leaves sketch mode; a world plane cannot be deleted, a sketch on a body face stays on a world plane where the face was once the face's plane is gone; any non-sketch operation leaves sketch mode except view operations; going 3D keeps the selection)
+
+## in_2400 — 2026-12-10 — approval
+> yes run the check on those
+(answers the offer to run the targeted check: a post and a hole moved sideways, and the 15 fixtures that still refused Move)
+
+## in_2401 — 2026-12-10 — directive
+> do the 3D selection one first
+(answers which of the three open items to do first: going 3D in sketch mode must keep the selection)
+
+## in_2402 — 2026-12-10 — rejection
+> Okay it is extremely shaky, and unstable feeling, I think we need to code this better, first off the ghost still shows up randomly all the time even when it wouldn't be an occluded operation. Also when it is just the body appearance or the ghost appearance it shakes allot. it seems to flash back to prior steps for an instant and then pickup where it left off.  Look at these videos.
+(the direct move of rule 7 still shakes and the ghost still shows when nothing is hidden; two videos)
+
+## in_2403 — 2026-12-10 — question
+> are these good root cause fixes? why is the glue ghost appearing at all in operations that are not occluded?
+
+## in_2404 — 2026-12-10 — question
+> it doesn't sound like a bad default to have the ghost show up if the face search failed, but then why is the face search constantly failing?
+
+## in_2405 — 2026-12-10 — approval
+> yes, run that diagnostic
+(answers the offer of one scratch diagnostic of when the stretch is not applied during a drag)
+
+## in_2406 — 2026-12-10 — rejection
+> I just drew a cylinder first, which was really shaky and sometimes flashed a ghost, then I added a chamfer to that cylinder and pulled the top surface, then it persistently had a blue ghost, and was still shaky
+
+## in_2407 — 2026-12-10 — directive
+> isn't there a simpler fix here? also isn't are face search stuff being dumb? there is clearly a face, and it is clearly found and operated on, the chamfer is an edge decoration and added after the move. I feel like we have deeper problems here, it should be easy to have our render and ghost rules work off one or two simple rules not 5, we shouldn't need so many edge case exceptions.
+
+## in_2408 — 2026-12-10 — question
+> Will this make editing feel fast and smooth and responsive without shaking and ghosts flickering?
+
+## in_2409 — 2026-12-10 — approval
+> yes, amend rule 7 and build it
+(approves the two rules: the drawn body is the kernel's last answer with the pulled face and what is joined to it moved, for push / pull and extrude alike; the ghost only where the operation is mostly hidden)
+
+## in_2410 — 2026-12-10 — directive
+> there is no deselect on left click that I am aware of either. lets do the body faces after plane deletion, world planes cannot be deleted so this isnt a problem, lets verify the other rules
+(withdraws the left-click deselect report; asks for sketches on a body's faces to stay when the body goes, and for the other sketch mode rules to be checked)
+
+## in_2411 — 2026-12-10 — rejection
+> Why is it still doing ghost when you pull edge next to chamfer? cant it just show the regular body moving?
+(a screenshot: a box with a chamfered edge, a side face pulled, the teal ghost drawn)
+
+## in_2412 — 2026-12-10 — question
+> @"/root/.claude/uploads/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/765ddd7e-Screencast_from_2026-12-10_10-19-18.webm" @"/root/.claude/uploads/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/93a43be0-model_74.json" What the heck is going on here? see video. Shouldn't it extend the body into the cut cylinder? not make a positive cylinder half?
+(attaches a screencast and model_74: a pull that made a positive half cylinder where the human expected the body to extend into the cut cylinder)
+
+## in_2413 — 2026-12-10 — approval
+> yes that way to enter a sketch is okay. Okay is it done then?
+(approves a drawing tool chosen from the ring entering the selected sketch as a fourth way to add to a sketch)
+
+## in_2414 — 2026-12-10 — question
+> okay isn't it the case it the case that the cylinder cuts a negative space through the block, I can pull a cut plane from one side of the block and the top side of the block, if pull those planes back, then the intersections should basically just undo back to the original block right? Why is it starting to turn the cylinder cut hole into positive space?
+(about model_74: pulled faces should reverse back to the original block with its cylinder cut, as the surfaces' intersections say, not turn the cut into positive material)
+
+## in_2415 — 2026-12-10 — approval
+> yes run a targeted page check on it
+(answers the offer of one targeted page check of the sketch mode changes of in_2397 and its answers)
+
+## in_2416 — 2026-12-10 — approval
+> yes run that check
+(answers the offer to run the targeted check on the scoop pull: model_74's steps undone in turn, a push, and the stadium and hollow tests)
+
+## in_2417 — 2026-12-10 — directive
+> okay fix it. Also why does it need to show ghost when the wall hits an hole like this? I just want to render visually as the body unless we need a ghost to show because the part is occluded
+(a screenshot: a box with a hole through it, a flat face pushed in so that it runs into the hole, the teal ghost drawn)
+
+## in_2418 — 2026-12-10 — approval
+> go ahead
+(sends `model_75.json` and answers the offer of one scratch diagnostic of why the stretch is refused on that face)
+
+## in_2419 — 2026-12-10 — directive
+> I will try myself, okay now can we make it so that you can sketch to a curve? It should set a sketch plane normal  to the click point on the curve
+(says the sketch mode changes will be tried by the human; asks for a sketch on a curve, on a plane square to the curve at the clicked point)
+
+## in_2420 — 2026-12-10 — approval
+> build the occlusion ghost for hidden operations
+(asks to build the second part of rule 7: a ghost for an operation the body's moving cannot show because it is hidden behind a body)
+
+## in_2421 — 2026-12-10 — rejection
+> it doesn't work, I just extruded a cylinder, selected the side and started sketching on it and then nothing happened
+(the sketch on a curve built for in_2400 did nothing for the round side of a cylinder: it only took edges)
+
+## in_2422 — 2026-12-10 — approval
+> I will take your recommendation
+(answers the offer: the round side of a body takes a flat plane touching it at the clicked point, its normal the way the surface looks out there; edges keep the plane square to the curve)
+
+## in_2433 — 2026-12-10 — directive
+> okay it seems to work. One small edit, when you click a surface there is a pull arrow and then an amber dashed line and circles showing measured depth of the click point. Can we have it so that that amber dashed line and circles don't show up until you focus into the depth input box?
+(approves the sketch on a round side as working; asks the dashed line and circles that a pull's number measures to show only once the focus is in the depth box)
+
+## in_2423 — 2026-12-10 — rejection
+> it is so bad, it has so many problems. Look if I pull a hole extrude through this body, then it renders another separate body behind when the hole breaks through? If I make a cube, and cut a hole through it, then pull  a face through that hole rapidly over and over it flashes ghosts, it renders the cylinder surface super chunky and faceted with protruding faces. If I take the block and then draw a face till the whole block is entirely gone, it should just be gone but instead it starts rendering a ghost for the whole space. I am starting o think this isn't salvageable and we should just throw the whole system away and start from scratch. What do you think?
+(three videos and model_76.json sent with it: the drag preview still shows a second body when a hole breaks through, flashing ghosts and a chunky, faceted round face, and a ghost for a block pulled away to nothing; asks whether to start over)
+
+## in_2424 — 2026-12-10 — directive
+> okay please fix it, I want one simple system, not a pile of patches. I want it to look as if the body is just being directly edited. I want it to be fast and not shake through different render states if it can help it. I want a blue ghost to show for occluded operations. That is it.
+(answers in_2423: the body is drawn as directly edited, fast and without changing look from state to state; a blue ghost only for an operation that is hidden)
+
+## in_2425 — 2026-12-10 — directive
+> stretch what can be level, prism for the rest
+(answers the choice for the three hollow tests: the stretch of in_2363 where the walls beside the face are level, the face's prism where they are not)
+
+## in_2426 — 2026-12-10 — question
+> @"/root/.claude/uploads/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/94f2b6c4-Screencast_from_2026-12-10_10-55-52.webm" @"/root/.claude/uploads/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/c17650be-model_79.json" I can't drag this face up, it says it returns an invalid solid?
+(attaches a screencast and model_79: pulling a face up is refused with "kernel returned an invalid solid")
+
+## in_2427 — 2026-12-10 — approval
+> yes run the model_74 check
+(answers the offer to re-run the model_74 reversal check after the join-then-cut change)
+
+## in_2428 — 2026-12-10 — question
+> okay now does it only show ghosts when doing occluded operations?
+(asks whether the ghost is now drawn only for an operation that is hidden)
+
+## in_2429 — 2026-12-10 — directive
+> okay can we just have it so that the ghost that needs to show for non occluded objects just looks like the actual body, and if it is occluded then it looks like the blue ghost
+(answers in_2428: where a ghost is still needed, it has the body's look when the operation can be seen, and the blue ghost when it is hidden)
+
+## in_2430 — 2026-12-10 — question
+> See this video, why does it render deformed edges as I move? is this because it is using a mesh for the render and the triangles are stretching instead of the surface just cutting?
+(a screencast and model_80.json came with it: a face at an angle on a prism pulled, its neighbouring walls drawn sheared)
+
+## in_2431 — 2026-12-10 — rejection
+> Unbelievable. It still has blue ghosts for non occluded operations. Look if you just make a cylinder, then pull its op, the move is a blue ghost.
+(a screencast came with it: a cylinder pulled out is drawn as the blue ghost though nothing hides it)
+
+## in_2432 — 2026-12-10 — directive
+> both strips rise, tunnel is fine
+(answers the choice for the model_79 pull: both strips rise together and the channel becomes a closed tunnel)
+
+## in_2434 — 2026-12-10 — question
+> [Image: source: /tmp/claude-0/-home-user-cad/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/images/2.png] @"/root/.claude/uploads/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/32058b2c-model_81.json" Okay if the chamfer is just an edge decoration, then how did this happen? should the hollow have hollowed such that it had no chamfers, then applied the chamfers again such that they maintained equal thickness like a shell does?
+(a screenshot and model_81: a hollowed cylinder with a chamfer; asks how the hollow came out so, and whether the hollow should hollow the body without chamfers and make them again at equal thickness, as a shell does)
+
+## in_2435 — 2026-12-10 — directive
+> sorry I meant I think the whole system is un-salvageable. Okay so what can we do? What is the best way to give rapid accurate feedback to the user and allow them to visualize operations that would normally be occluded?
+(answers the offer of the layers: the drag preview as built is not to be kept; asks for the best way to give fast, accurate feedback and to show what is hidden)
+
+## in_2436 — 2026-12-10 — approval
+> okay lets try it
+(answers the offer of a prototype: the base body plus the tool combined every frame, the hidden part of the tool drawn in blue by reversing the depth test)
+
+## in_2437 — 2026-12-10 — directive
+> if you hollow a cylinder without chamfers and then apply the chamfers to the corners manually it works. I just did it, then when you pull the walls the chamfers follow like they are supposed to.
+
+## in_2438 — 2026-12-10 — approval
+> only while focused, not while dragging
+(answers the question: the pull's measured line shows only while the depth box has the focus, not while the arrow is dragged)
+
+## in_2439 — 2026-12-10 — rejection
+> okay now it never shows the amber line at all, not even when I focus the input and type a value
+(the pull's measured line, shown only on focus, never showed)
+
+## in_2440 — 2026-12-10 — approval
+> option 2, write the provisional entry and build it
+(answering the three options for a hollow on a body with chamfers or rounds before it: option 2 = the hollow goes in front of them and also makes an inner chamfer or round on the matching inner edge, so the wall stays equal in thickness)
+
+## in_2441 — 2026-12-10 — directive
+> try the stencil boolean for the push
+(answers the offer for the one expensive case of the prototype: a whole face pushed in, which the CPU boolean made slow)
+
+## in_2442 — 2026-12-10 — rejection
+> [Image: source: /tmp/claude-0/-home-user-cad/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/images/3.png] @"/root/.claude/uploads/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/b9f89f46-model_83.json" Now it does this. Also now if I apply the chamfers after hollowing a circle, then adjust a circle wall, it just entirely deletes the chamfer
+(a screenshot and model_83: the hollowed, chamfered cylinder has its top ring floating apart from the cup; and a chamfer made after a hollow vanishes when a round wall is adjusted)
+
+## in_2443 — 2026-12-10 — directive
+> @"/root/.claude/uploads/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/0a70b04d-model_84.json" Maybe the problem is related to this behavior that I noticed before your last changes. If you hollow a cylinder, then take the inner top surface and push up, it entirely separates the top off the cylinder, instead of just extending the circular surface upward.
+(model_84: a hollow cylinder, 2.5 wall, its cavity ceiling pushed up 0.5; the top comes off)
+
+## in_2444 — 2026-12-10 — approval
+> @"/root/.claude/uploads/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/f25cb0ef-model_85.json" yes run those checks, and do option 2, okay also nothing still works. If I hollow a cylinder with the bottom open only, then chamfer the outer and inner edge together, then those chamfers vanish if I pull the cylinder walls to increase diameter etc. If I apply the chamfer before the hollow, then the walls pull but leave the chamfers behind. Why is it so messed up? I thought we had a rule that chamfers were just edge decorations and follow the edges around? why does pulling the wall after hollowed chamfer leave the chamfers behind? And why does the chamfer after hollow version just entirely delete the chamfers on wall thickness change?
+(approves the replay of model_84, model_83 and the notch cases, and option 2: a chamfer made after a hollow also gets its inner twin; model_85: hollow, chamfer outer and inner together, then the wall pulled)
+
+## in_2445 — 2026-12-10 — approval
+> yes, write the provisional entry and build all the steps and put it into the app replacing the old render system and I will try it
+(approves the render-side boolean preview proposed after the stencil prototype: the body as it was before the step, the tool drawn with it or subtracted from it on the graphics card, blue where the tool is behind the body; replaces the stretch, the occlusion test and the flat and round-wall ghosts)
+
+## in_2446 — 2026-12-10 — rejection
+> okay problems, every other time I grab the top of a cylinder and pull up or down, it leaves behind a circle edge in place while the part moves. Also when you increase or decrease diameter it seems to leave artifacts of the original in place while it moves through it.
+(a screenshot of the cylinder with its diameter handle; the first trial of `dec_tool_preview`)
+
+## in_2447 — 2026-12-10 — rejection
+> It doesn't handle pushing walls next to chamfers or fillets well at all. Maybe you should look at our code about how wall surfaces push and pull so that the preview can be synced with those rules?
+(on the first trial of `dec_tool_preview`; points at `dec_one_pull_push`)
+
+## in_2448 — 2026-12-10 — approval
+> yes do the round wall with chamfers too
+(answers the offer to sweep a round wall's profile with its rim chamfers; the flat face's version was `in_2447`)
+
+## in_2449 — 2026-12-10 — directive
+> Okay there are still lots of preview problems. First off, do we have any of our old rendering preview stuff still operating in there or is it entirely replaced with our new system? also the new system seems to keep showing artifacts of the original object as the object is being dragged and it shouldn't. Also I think our occlusion rules are not quite right, I think lets try the ghost blue preview when the moving surface itself is occluded
+(a question about what of the old preview is left, a report of leftovers of the original while dragging, and a change of the blue rule: blue only for the moving surface when it is hidden)
+
+## in_2450 — 2026-12-10 — approval
+> okay it seems to work now, should we hunt for other problems like this?
+(then, to my offer of a scripted sweep of edits made after rounds and hollows) yes run the sweep
+
+## in_2451 — 2026-12-10 — rejection
+> @"/root/.claude/uploads/5763179c-3770-568a-86c3-8942ec16aa5b/9f232656-Screencast_from_2026-12-10_12-40-25.webm" I thought we decided not to have artifacts of the original left behind during drag? what are these things?
+(a video of a cylinder's diameter being dragged: thin ellipse arcs at the old size stay in the air, and a teal tint covers the top and the wall)
+
+## in_2452 — 2026-12-10 — approval
+> yes fix the rank fallback first
+(answers the offer to fix the lost edge-name rank `#k` found by the sweep, then look at the volume losses and the body splits)
+
+## in_2453 — 2026-12-10 — rejection
+> why does the intial extrude have a grey body that looks different than other grey bodies?
+(the first extrusion's preview, drawn by the tool pass, does not look like a body)
+
+## in_2454 — 2026-12-10 — approval
+> yes rerun those nine fixtures
+
+## in_2455 — 2026-12-10 — rejection
+> where did you get the plain default grey material? did you just invent a new one? because all our other bodies already use the default grey material which is what the body turns into after extrude
+(on the first extrusion's tool material: it must be the body's own material, not a second one)
+
+## in_2456 — 2026-12-10 — rejection
+> I thought we agreed that if a surface is not visible then it ghosts on move? this circle surface is visible the camera is staring at the front face, yet the back face is still showing through as ghost?
+(a screenshot of a cylinder whose diameter is dragged: the back half of the wall and the top are tinted although the front of the wall is in view)
+
+## in_2457 — 2026-12-10 — question
+> Why did the hollow operation on this model take a billion years and then not work?
+(with the saved model_86.json: asks why a hollow took so long and failed)
+
+## in_2458 — 2026-12-10 — approval
+> can you open the file and try to hollow 1 inward and see what happens and why it fails?
+(answers the offer of one diagnostic: open the saved file and hollow 1 mm inward)
+
+## in_2459 — 2026-12-10 — question
+> why on earth would there ever be an edge without a name?
+
+## in_2460 — 2026-12-10 — authored
+> I had the top face selected and typed 1
+(answers what was selected and typed when the hollow of model_86.json was slow and failed)
+
+## in_2461 — 2026-12-10 — question
+> [Image: source: /tmp/claude-0/-home-user-cad/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/images/4.png] @"/root/.claude/uploads/3f8c4a22-c71e-5bf7-9c47-2fe8fcea5d19/6341b849-model_88.json" Anyway aside more testing, are there any known issues we have or does the system look good? Also what is going on here? if I try to chamfer this cylinder edge, it goes into working forever and never does anything
+(a screenshot and model_88: a cylinder (rotated five times, pulled walls, two tiny fillets on its top rim) with the Fillet / Chamfer bar open and "Working..." shown)
+
+## in_2462 — 2026-12-10 — directive
+> We have a rule that if you start sketching on a body surface it can use the body edges to interact with the sketch to help close the sketch, however this works on both body surfaces and open air enclosed by body surfaces, for example if you have a ring, then sketch a line through the ring, I would expect that two halves of the ring would be selectable to extrude but the to half circles of air in the center would not be. Does that make sense?
+(states a rule for sketches on a body face: the body's edges close a sketch's regions only where the face has material; the air inside a hole, such as the middle of a ring, makes no region to pick or extrude)
+
+## in_2463 — 2026-12-10 — directive
+> okay now it looks pretty good except why does the working notice sometimes say refining and sometimes say working? can we just always have it say working? Also Why does a selected surface deselect when you start pulling it? it should stay blue and selected in appearance
+(the busy notice's two words, and the selected look of a face that is being pulled)
+
+## in_2464 — 2026-12-10 — approval
+> yes to both, build it
+(answers the two questions: a closed shape drawn inside a hole is kept as the human's own; a region past the face's edge is dropped; and asks for the rule to be built)
+
+## in_2465 — 2026-12-10 — approval
+> yes replay model_88 as is, and a chamfer of 3
+
+## in_2466 — 2026-12-10 — approval
+> do 1 and 2 first then 3
+(answers the three proposed fixes for the model_88 hang: a smallest size for a fillet or chamfer, a time limit on a step, and why a drag left two identical fillet steps)
+
+## in_2467 — 2026-12-10 — directive
+> Some operations take a really long time and or seem to be frozen. I think we need to make sure we dont have processes that can go on forever. We should let them go on for a long time, but not have open holes that are literally forever. Also maybe we should offer a cancel button on the working notification thing so that a human can cancel if it is taking too long? Also some operations I think start too soon before the user is ready, for example the hollow operation starts as soon as you stop dragging the arrow and then it applies. Do you think we should make it so that operations in general just stay showing their preview but don't actually apply until you drop the operation tool which I think can be done already in multiple ways, hitting enter, clicking out it empty space, clicking an apply button on some operations like gears etc. Do you think this is a good idea for all operations? or should we have some fast ones like face pulls happen as you drag the arrow? Or on arrow drag end?
+(three asks and a question: nothing may wait for ever; a cancel button on the working notice; and whether operations should keep their preview until the tool is dropped, or only the fast ones apply on the drag)
+
+## in_2468 — 2026-12-10 — approval
+> yes write the provisional entry and build it in that order
+(answers the proposal: the ceilings audit, the cancel button, then heavy operations held until applied while fast ones keep applying on the drag)
+
+## in_2469 — 2026-12-10 — question
+> Why does this operation fail? The screenshot shows the preview, but when I drag end it fails
+(with model_89.json and a screenshot of the preview: a half ring extruded 11.1 from the top face of a ring, which fails when the drag ends)
+
+## in_2470 — 2026-12-10 — approval
+> yes run it and confirm the error
+(answers the offer to run the file and read the error)
+
+## in_2471 — 2026-12-10 — directive
+> some operations can take really long, I think we shouldn't put an arbitrary time limit, we should instead just let the user cancel which I think we already do, and also make sure that operations can't take literally forever because they are in an open loop or broken etc
+(asks for no short time limit on a kernel job: the person cancels; and a backstop so nothing runs for ever)
+
+## in_2472 — 2026-12-10 — approval
+> run the check with the ring and region extrude
+(answers the offer of one check: a ring with a line across it, pick a half ring as a region, extrude it)
+
+## in_2473 — 2026-12-10 — directive
+> I dont think we should have an abritrary time limit, we should just make sure operations cant get stuck into a forever state, and also let the user cancel
+(answers the ceilings: no new clock; the guard is that nothing is left waiting with no way to end, plus Cancel)
+
+## in_2474 — 2026-12-10 — approval
+> yes remove those two limits too
+(answers the offer: the 10 minute limit on a project made again, and the 60 second limit on a wheel's sections, are removed)
+
+## in_2475 — 2026-12-10 — approval
+> yes run the sweep for tiny values and solve these problems please
+(answers whether the hang class is solved and could show up elsewhere: run a sweep of tiny values over the operations, and fix what it finds)
+
+## in_2476 — 2026-12-10 — approval
+> yes look into why the larger half fails
+(answers the offer to find why the larger half of the ring, cut by a line, fails to extrude while the smaller half works)
+
+## in_2477 — 2026-12-10 — approval
+> yes run that targeted page check
+(answers the ask to print the outline the kernel is given for each half ring)
+
+## in_2478 — 2026-12-10 — approval
+> yes extend the sweep to those
+(answers the offer to extend the tiny-value sweep to extrude, offset, move, rotate, scale and rounds on bodies with several edges)
+
+## in_2479 — 2026-12-10 — approval
+> yes run the new body check
+(answers the ask to extrude the larger half ring as a new body instead of joined to the ring, to tell a bad prism from a bad join)
+
+## in_2480 — 2026-12-10 — approval
+> Option 1, please fix it
+(answers the three offers for the larger half ring that fails when joined to the ring: clean up the coincident cylinder walls after the fuse)
+
+## in_2481 — 2026-12-10 — approval
+> yes run the check on the larger half
+(answers the ask to run the ring-with-line case once on the larger half after the join retry)
+
+## in_2482 — 2026-12-10 — approval
+> okay lets fix all those things one at a time
+(answers the list of what was not fixed: the kernel hang's cause, the double fillet step, no Cancel in the page's own kernel, the sweep's gaps, tiny scale, the first sweep's volume losses and body splits, six old fixtures, and a testing session)
+
+## in_2483 — 2026-12-10 — question
+> [Image: source: /tmp/claude-0/-home-user-cad/5763179c-3770-568a-86c3-8942ec16aa5b/images/77.webp][Image: source: /tmp/claude-0/-home-user-cad/5763179c-3770-568a-86c3-8942ec16aa5b/images/78.webp] @"/root/.claude/uploads/5763179c-3770-568a-86c3-8942ec16aa5b/938f309d-model_90.json" Do you think this is a normal and healthy looking preview? try to pull this face in the model.
+(two screenshots of model_90: a flat wall of a notch in a cylinder, selected, and the same wall pulled in with spikes of teal at the top and the fillet notice; asks me to pull the face in the file and say whether the preview is healthy)
+
+## in_2484 — 2026-12-10 — approval
+> yes run dup.ts and move on to item 3
+(authorizes the check that a second identical round is refused, and the work on item 3, a Cancel for the kernel running in the page)
+
+## in_2485 — 2026-12-10 — question
+> Wouldn't it make more sense to have the preview follow the same rules as our face push pull rules? I thought our face push pull rules were based off intersection of existing surfaces, so this cylinder has persistent cylinder in space right? if I pull this wall into that cylinder, the it should basically draw the wall into a cylinder untill it becomes a full cylinder? and the opposite direction would just keep cutting that surface into the cylinder right?
+(asks that the preview use the pull rule: the moved face meets the surfaces beside it, here a cylinder that goes on in space, instead of a straight slide of the outline)
+
+## in_2486 — 2026-12-10 — approval
+> I agree build it
+(answers the proposal: the tool's walls follow the neighbouring planes and cylinders; cut first, then add)
+
+## in_2487 — 2026-12-10 — question
+> okay so is the problem fixed?
+(asks whether the larger half ring now extrudes joined to the ring, after the join retry)
+
+## in_2488 — 2026-12-10 — question
+> what the heck is going on here? look I draw this wall out and it splits into multiple pieces of different diameter, this happend after I drew the bottom face down more than its original extrusion starting point. It was originally extruded up, when I later drew the face down it seems to be split at that point somehow.
+(with a screenshot, a screen recording and `model_91.json`: pulling out a round wall widens only its upper part)
+
+## in_2489 — 2026-12-10 — approval
+> yes run it
+(answers the ask to load model_91 and print the wall's cylinder faces at the last step)
+
+## in_2490 — 2026-12-10 — approval
+> yes run the check on model_91
+(answers the ask to run model_91 once and see whether the last step now widens the whole wall)
+
+## in_2491 — 2026-12-10 — question
+> why cant we make cancellable operations? Would it make sense to just have cancel save the state and reload for the user? I wouldn't ever want the user to lose any work
+(asks why the kernel in the page cannot be cancelled, and proposes saving the state and reloading instead; the rule is that the person never loses work)
+
+## in_2492 — 2026-12-10 — approval
+> yes build it, and write the provisional entry
+(answers the proposal: write what is kept before a kernel call on the page's own thread and mark the step, and on the next start offer the project without that step)
+
+## in_2493 — 2026-12-10 — question
+> okay is this a good root cause fix?
+(asks whether the stacked-wall change is a root cause fix; answered: partly, the matcher is fixed, the app's wall extent and the kernel's still differ, and the tie fallback stayed)
+
+## in_2494 — 2026-12-10 — approval
+> yes do point 2 first
+(answers the offer to make the tie fallback of the round wall lookup refuse instead of picking the first face)
+
+## in_2495 — 2026-12-10 — question
+> Do you think this preview is healthy and normal?
+(a screenshot of a tall spike above the body, a pull of the cylinder part; answered: no, the new neighbour-surface walls are the likely cause, not diagnosed)
+
+## in_2496 — 2026-12-10 — question
+> listen, how are the surfaces even stored to handle our surface based pull system? Why don't we just have our surfaces intersect, and the intersection point is the preview line and we draw a face on it?
+(asks why the preview does not intersect the stored surfaces; answered with how faces are stored and a clipped slab ∩ neighbour solids idea)
+
+## in_2497 — 2026-12-10 — question
+> is this a good design and would it work?
+(asks about the surface-intersection preview; answered with risks, recommended diagnosing the spike first)
+
+## in_2498 — 2026-12-10 — question
+> What if we just tossed the preview and used the kernel only? so it is always entirely synced with what it will actually do? Is there any way to make that fast and responsive?
+(answered from `dec_drag_preview_without_kernel`: kernel-only lagged; offered the kernel's region once on press plus slicing on the card)
+
+## in_2499 — 2026-12-10 — question
+> so what is our best option to preview what the kernel will actually do? can we basically just do a really fast version of what the kernel will actually do?
+(answered: the kernel's own region step, once on press, sliced on the card while dragging; offered to measure)
+
+## in_2500 — 2026-12-10 — question
+> would this method be fast? and what would it look like visually?
+(answered with an estimate of 5 to 40 ms on press, unmeasured, and a description of the look)
+
+## in_2501 — 2026-12-10 — approval
+> yes run the measurement on model_90
+(authorizes one timing run of the face pull on model_90)
+
+## in_2502 — 2026-12-10 — approval
+> move on to the sweep gaps
+(answers the list of what was left: the tiny-value sweep's gaps are the offset operation, sketch-side tiny numbers, long models and rounds on a ring of edges)
+
+## in_2503 — 2026-12-10 — approval
+> yes run model_91 and the older models
+(answers the ask to run model_91 and the older saved models once, to see whether the new refusal in the round wall lookup shows up)
+
+## in_2504 — 2026-12-10 — approval
+> prototype the press-time region and slice it on the card
+(authorizes the prototype in `prototypes/region-slice`; its run, with the kernel's interpreter patched by one temporary line, was taken as part of it)
+
+## in_2505 — 2026-12-10 — question
+> so is it all fixed then?
+(asks whether everything found has been fixed; answered with what is handled and what is not)
+
+## in_2506 — 2026-12-10 — directive
+> lets work on the not fixed stuff now
+(asks to work on what was left: the volume losses and body splits, the six old fixtures, tiny scale, the unknown causes)
+
+## in_2507 — 2026-12-10 — approval
+> yes
+(answers the offer to take on point 1 of the stacked-wall work: the app's wall extent and the kernel's differ under a top round)
+
+## in_2508 — 2026-12-10 — approval
+> yes run the check
+(answers the ask to compare a wall face's bounding-box height with the height from its edges on model_91)
+
+## in_2509 — 2026-12-10 — approval
+> yes run that check
+(answers the ask to print the round faces the naming pass sees on model_91 at the step before the last)
+
+## in_2510 — 2026-12-10 — question
+> so do you think this is a good way to do the render?
+(asks whether the press-time region sliced on the card is a good way to draw the preview; answered yes for plain pulls, with the carried-round and tangent-wall limits)
+
+## in_2511 — 2026-12-10 — approval
+> yes write the provisional entry and build it
+(approves `dec_tool_region` and its build)
+
+## in_2512 — 2026-12-10 — directive
+> lets move to body splits
+(asks to move on from the volume losses to the pulls that split a body)
+
+## in_2513 — 2026-12-10 — directive
+> limit the round to the flat's width
+(answers the open question of Handoff 2070: when the region round of a fillet is bigger than the flat face it runs on, it is limited to the flat's width)
+
+## in_2514 — 2026-12-10 — directive
+> leave it as it is
+(answers whether to keep hunting why the naming pass and the step's input differ on a wall's extent: no, the wall matcher and the tie refusal stand as they are)
+
+## in_2515 — 2026-12-10 — question
+> Check out this video
+(two screen recordings with `model_93` and `model_94`: the pull of a pocket's wall shows a teal plane floating out with no fill, a grey wedge, and a very tall thin spike; `model_94`'s release leaves the model unchanged)
+
+## in_2516 — 2026-12-10 — question
+> is this operating on our new preview system?
+(asks whether the videos show the region preview; answered: probably the old tool; the build in the next screenshot, `f9da2ac`, contains the region commit)
+
+## in_2517 — 2026-12-10 — question
+> maybe this is because we are using a mesh for preview? why dont we just use real surfaces?
+(answered: the region is the kernel's exact solid, the mesh only draws it; the old tool's guessing from the mesh is what spiked)
+
+## in_2518 — 2026-12-10 — question
+> I am still seeing lots of spikes and wedges, are you sure we arent still using the old system or meshes?
+(answered: not sure; offered a logging run or an on-screen indicator)
+
+## in_2519 — 2026-12-10 — approval
+> Yes run the logging check on model_93 and model_94
+(authorizes one logging run of the wall pull on the two models; temporary logs, reverted)
+
+## in_2520 — 2026-12-10 — directive
+> yes lets solve slicer ring and slower retries
+(asks to remove the thin ring left on the end face by the limited round, and to make the retries of `approximateRound` cheaper)
+
+## in_2521 — 2026-12-10 — directive
+> lets do the pocket floor pull
+(asks to find and fix the pull of a pocket floor that gave the same wrong volume on two floors)
+
+## in_2522 — 2026-12-10 — question
+> Why does it look so much like it is still a mesh, and why does it look so much like it still shoots off forever like the old one.
+(a new video of a pocket wall pull: a coarse curved piece and a very tall thin sheet; answered from the kernel's code: the region left out the scoop cut, and it was meshed coarsely)
+
+## in_2523 — 2026-12-10 — question
+> What is this?
+(with a screenshot and `model_95.json`: a half ring extruded from a ring's top face stands off the ring's walls, a ledge outside and a notch in the bore)
+
+## in_2524 — 2026-12-10 — question
+> I thought you fixed this problem?
+(asks whether the half ring problem was fixed; answered: the join error was, the hand-drawn arcs off the rim were not)
+
+## in_2525 — 2026-12-10 — approval
+> yes build it
+(answers the offer to make an arc between two points of one rim follow that rim)
+
+## in_2526 — 2026-12-10 — question
+> are you sure your fix just didn't work? and also cant you just model this operation yourself to see if your fixes work and what the core problem is?
+(asks whether the fix failed and asks me to reproduce it myself; taken as the go-ahead to run the model, done: the right wall's region is bounded and the left wall is an edit of the step before it)
+
+## in_2527 — 2026-12-10 — directive
+> Just load this model and pull this face
+(a screenshot of `model_90`'s wall pulled with a tall sheet, and the model file; I loaded and pulled it in a headless page: the region was used and the pocket filled to the cylinder, no sheet)
+
+## in_2528 — 2026-12-10 — directive
+> console had errors before anything was even loaded.
+(the browser console of the page with the sheet: `Cannot read properties of undefined (reading 'adding')` from `reduce` for input events before the page started, and a favicon 404; with a screenshot of the sheet at 18.4)
+
+## in_2529 — 2026-12-10 — approval
+> yes do 1 and 2 together
+(approves the targeted run of the edge-round tests and the look into why model_92's s_008 errors at the current code)
+
+## in_2530 — 2026-12-10 — directive
+> Can you make me work on this app? it has so so many bugs. So many bugs. Can you help me see what I can do to resolve them? Can you try to use the app as a user would, make different models, and see what you can find as odd or unusual behaviors. Specifically with previews of operations and strange final results. Specifically if you make a ring with two circles, extrude. Then sketch on the top flat surface of the ring, draw a single line across it and then extrude one side or the other. Another situation that makes lots of problems is doing different fillets and chamfers on rings and variable fillets on them. Then another one is to try to make a piston head. Make a cylinder, draw a line near the edge of the top surface and negative extrude down a flat half way down the cylinder, then fillet the corner, then try to draw the wall out, the preview goes crazy. I made it for you model 97, it only does the crazy preview on first face drag on first model load. Second attempt works. Model 95 shows the ring problem I had. There are lots of issues that make tiny slivers and failed extrusions. Can you please review these and help me figure out how to hunt down all the bugs in general?
+(with `model_97.json`, `model_95.json` and a screen recording of model_97: the first drag of the flat wall draws a tall spike out of the top with the "fillet could not be made as a smooth round" notice, then the result settles. Taken as the go-ahead to drive the app in a headless page on these cases and on models made by hand; no test suite run)
+
+## in_2531 — 2026-12-10 — directive
+> 1 Spike, why does it do the old sampled preview at all? we are supposed to have a new preview type that stays synced with the kernel but is fast. Okay lets take snapArcMid out if you think it is bad, Yes please take the virtical line extrude problem and fix it.
+(after the findings of `in_2530`: asks why the sampled tool is drawn at all; approves taking `snapArcMid` out; approves the fix of the vertical line across a ring)
+
+## in_2532 — 2026-12-10 — approval
+> yes please
+(approves building both changes to the pull's preview: no sampled tool for a pull the region covers, only the moved face until the region arrives; and the region asked when the arrow appears, not when it is pressed)
+
+## in_2533 — 2026-12-10 — directive
+> I ran zorin@Zorin:~/Documents/cad$ bash tools/preview.sh which I think is supposed to get your latest edits, then I loaded file 97 and pulled the face and it had the same spike
+(after the preview change of `in_2532`; before it the human asked "okay what next?" and was given a list, no decision made)
+
+## in_2534 — 2026-12-10 — directive
+> Okay its better, now it only has spike on first model load on first pull when I push inward.
+(with a screenshot: `model_97`'s wall pushed inward, value 18.28, the tool a tall spike through the body)
+
+## in_2535 — 2026-12-10 — directive
+> okay its better, the pull still doesn't render the same as the push. The push seems to move the fillet and everything inward, but pulling outward doesn,t on the first pull, it appears to be its own piece being pulled, the second pull acts different and more normal
+(with two screenshots of `model_97`: a push at 18.6 with the round carried inward; a pull at 22.07 with a plain block standing out of the wall, the old round under it, and the kernel's message that the fillet was made as a region)
+
+## in_2536 — 2026-12-10 — approval
+> option 1 sounds good, but is this the system that will stay synced with the kernel well because it uses kernal inputs?
+(option 1: a pull of a face that carries a round or a chamfer is drawn by the sampled tool, as a push is; the question was answered: no, the sampled tool starts from the kernel's picture but works the moved shape out itself)
+
+## in_2537 — 2026-12-10 — preference
+> I like the sampled preview, but I also want it to stay fairly synced with the kernel, what does sampled mean? doesn't that mean it takes kernel samples?
+(answered: it samples the kernel's surfaces of the body as it is now, not the kernel's answer for the moved body; a proposal to show the kernel's own answer when the arrow rests was put, not decided)
+
+## in_2538 — 2026-12-10 — approval
+> okay lets try it
+(approves trying: the kernel's real result drawn when the arrow rests or its answer for the current distance arrives, and for the rest of the drag when the sampled preview disagrees with it)
+
+## in_2539 — 2026-12-10 — question
+> okay and I believe we were working on a preview type that just used the kernel but got a very fast answer, do you see that option?
+(answered: it is the region of `dec_tool_region`, which draws a pull of a plain flat face)
+
+## in_2540 — 2026-12-10 — question
+> can we just make everything use this so it stays synced? but can we make it prettier? so it moves chamfers with it etc?
+(answered with what one kernel request can and cannot show, and a proposal in two stages; not yet approved)
+
+## in_2541 — 2026-12-10 — question
+> what was the preview that made this one? when I pushed in the face it lit the face up and pushed the chamfer in with it? There still seems to be two things happeneing. When I first load the model, and push or pull a face, it looks like in the screen shot, then in the second pull or push it seems to use something else that highlights just the selected plane not the whole surface with the chamfer?
+(with the screenshot of `model_97`'s push at 18.6, the wall and its round lit and carried inward)
+
+## in_2542 — 2026-12-10 — question
+> so its the same moving logic but the visual selected faces are different?
+(answered: no, the first is worked out in the page, the second is the kernel's answer for each value)
+
+## in_2543 — 2026-12-10 — preference
+> okay yea the first one is the one that causes trouble, the real kernel one works better. So what can we do to make the kernel one a better user experience? can we make it appear smoother and faster? maybe have it smoothly transition between each step instead of jumping? and or using the first non kernel method only to start moving the face untill the first kernel answer comes then we just smooth out the kernel answers? What do you think? I would prefer to only have the kernel system to avoid multiple methods to sync and keep track of, so what can we do to make it look better and feel faster?
+(a proposal was given in answer: the kernel's answers made to come sooner, and the last answer's moved face carried to the arrow between answers; not approved)
+
+## in_2544 — 2026-12-10 — approval
+> yes build it please
+(approves building the proposal of `in_2543` as a prototype and running it in a headless page on `model_97` and `model_90` to measure the lag and check the look)
+
+## in_2545 — 2026-12-10 — question
+> so its not using any other preview type at all anymore? not even the mesh type?
+(answered: with `?preview=kernel` only the kernel's answers are drawn, the pulled face's points carried between them; hollow's ghost and whole-body moves are as before)
+
+## in_2546 — 2026-12-10 — directive
+> @"/root/.claude/uploads/85be8141-4132-502c-a700-69c17c3ec386/f7694403-Screencast_from_2026-12-10_20-27-47.webm" look at the bottom edge of this fillet curve, it has a spike sticking out of it in flashes as I full the face
+(a screen recording, `Screencast_from_2026-12-10_20-27-47.webm`)
+
+## in_2547 — 2026-12-10 — question
+> so what is causing the spike and the teal wall problems? is it not really using your kernel only pull?
+(answered: the recording was the default way; the kernel-only way is on only with `?preview=kernel`)
+
+## in_2548 — 2026-12-10 — directive
+> I think the other old one was actually better, maybe we can just stabalize it more so it doesn't have these spike problems and teal surface selection problems?
+(taken to mean: keep the sampled tool, the teal one that carries the round, mend its spike and stop it alternating with the kernel's grey picture)
+
+## in_2549 — 2026-12-10 — question
+> when I operate the cad program not in preview=kernel, it still has the two types, the first pull and then the second pull, the second pull seems to be more stable, what does that use?
+(answered: the kernel's own answer for each value, drawn as it arrives; a second pull edits the step the first made)
+
+## in_2550 — 2026-12-10 — directive
+> okay can we try using exactly that method, and can we just smooth the transition in frames? because the frame transitions are pretty chunky, and can we make it select the surface like the first method where it makes the surface and the chamfer/fillet teal?
+
+## in_2551 — 2026-12-10 — approval
+> yes
+(to: run the targeted page check on `model_97`, two pulls of the wall in a headless browser, `prototypes/kernel-drag/two-pulls.mjs`; asked after the human asked what the command was)
+
+## in_2552 — 2026-12-10 — question
+> can I try it myself now?
+
+## in_2553 — 2026-12-10 — rejection
+> No that is really bad, the other original kernel version looked better, this one has crazy disjoint between the faces on a fast drag. Can't we just smooth the motion somehow? Maybe we should just have a method to select the face, keep it blue and the normal surface facing us showing through blue, and then that face smoothly flows along the arrow line perfectly smooth and only updates its profile shape as the kernel reports and brings the model updates with it
+(rejects the face carried in the body's mesh; proposes the selected face as a sheet of its own that moves with the arrow, its shape renewed at each kernel answer, the body following as the kernel answers)
+
+## in_2554 — 2026-12-10 — directive
+> okay that is pretty good, now can we make it better. The model updating is really abrupt is there some cheap way to make it seem less abrupt? maybe fade between model frame transitions for the model but keep the blue plane smooth and sharp? also when you are pushing the plane into the model by pushing, then it goes below the grey surface and then the grey surface pops back as the kernel updates and that feels shaky, can we have it so that the teal surface show through the model? It would be nice if only the outward face of the teal face would show through. So for example if it was a cylinder then the cylinder surface you normally see would remain teal and show through, but you could see through the cylinder to the side that wraps around because that side is facing you the wrong way.
+
+## in_2555 — 2026-12-10 — directive
+> okay it looks pretty good except the frames of the body updating from the kernel dont fade between frames?
+
+## in_2556 — 2026-12-10 — directive
+> okay for some reason it seems like it keeps dropping the teal surface and I am in states where I am moving just the grey surface alone. Also can we have it fade slightly smoother and lose the black grey edge line on the surface that is being modified while the drag is happening?
+
+## in_2557 — 2026-12-11 — directive
+> okay the teal problem is that it drops the teal surface on drag end, but the arrow is still selected so you can drag and only a grey face drags, so lets make it not drop the teal face, also sometimes it doesn't have a teal face at all like the curved wall of a cylinder
+
+## in_2558 — 2026-12-11 — directive
+> maybe we could make it smoother still? maybe just have the teal face represent the original face, and have the body immediately meet it instead of fade?
+
+## in_2559 — 2026-12-11 — rejection
+> No that is not very good, lets go back to how it was before, and can we make the fade smoother and can we also fade out all the black lines on the body as we drag the face?
+
+## in_2560 — 2026-12-11 — question
+> can we still make it fade slower? Also did we change the rendering of the grey body at all? it looks slightly less shiny. Also why does the cut cross section face on a cut body not have any of that shininess?
+
+## in_2561 — 2026-12-11 — directive
+> yes lets make the cut face shiny, also I noticed that we have lights in our world to be reflective in the body surfaces, can we have dark reflective things too to give it more contrast? So the body would reflect the lights and reflect the dark things in its reflections
+
+## in_2562 — 2026-12-11 — question
+> Also the look at this, it seems like the first drag is our system, and then is swaps to another system second drag?
+(with a screen recording, Screencast_from_2026-12-10_21-38-43.webm)
+
+## in_2563 — 2026-12-11 — question
+> How did this model get into this weird state?
+(with a screenshot of the body, a wedge and loose lines beside the fillet of the wall, and the file model_98.json)
+
+## in_2564 — 2026-12-11 — question
+> okay now why does it seem to swap into another move type on second drag
+
+## in_2565 — 2026-12-11 — directive
+> is the second drag the same in every way? including the fades and black lines and teal face etc? and can we have the teal face not have its border line edges show through bodies but the face itself stays the same as it is now?
+
+## in_2566 — 2026-12-11 — question
+> What happened to the outside of this cylinder?
+(with a screenshot of the body seen from below, its round wall see-through with the pockets' floors showing, and the file model_99.json)
+
+## in_2567 — 2026-12-11 — question
+> how can we prevent that from happening?
+
+## in_2568 — 2026-12-11 — approval
+> yes please fix it
+(to: "Shall I build layers 1 and 2 (flag skipped or fallback steps, and refuse a pull whose result is not a sound closed solid)?")
+
+## in_2569 — 2026-12-11 — directive
+> So do we need to build your proposed layers or did you already build them? It seems like when you pull a face past the point where it can exist because the kernel cuts it off entirely, it goes back to being possibly the original teal rectangle? can we have it just go to nothing in those cases but keep the arrow so you can drag it back?
+(with a screen recording, Screencast_from_2026-12-10_21-53-47.webm)
+
+## in_2570 — 2026-12-11 — directive
+> okay lets fix those known not fixed
+
+## in_2571 — 2026-12-11 — directive
+> Here is the model you needed, pull the flat face
+(with the file model_97.json; in answer to the request for the model of the recording and for a targeted page check that drags a face on model 97)
+
+## in_2572 — 2026-12-11 — question
+> okay is everything fixed?
+
+## in_2573 — 2026-12-11 — directive
+> Can you help me work on this app? It is a cad app, can you use it as a customer use, and test the UI UX and operations that a customer could do and look for things to work on or fix? I am looking for bugs, or for UI UX problems that would need to be fixed for it to become a real professional cad program.
+(asks for the app to be driven in a real browser as a customer would; taken as the go-ahead to start the page and use it by hand-written scripts, not to run the test suites)
+
+## in_2574 — 2026-12-11 — directive
+> before you fix you need to know the context of the first two blockers which are about losing unsaved work. The plan is to eventually give this cad program a backend and have it auto save files on edit, so you can close the tab file or open another file to replace it anytime and it doesn't lose work because it is saved on every edit. However we need to actually build this as far as it is ready to plug into a back end and also possibly consider state management for work that is done with a bad internet connection where it only has local edits.
+(in answer to the AI starting on the walkthrough's four blockers; the blockers `history-rolled-back-file-loses-later-steps` and `files-01` are to be met by saving on every edit, not by a "save first?" question; asks for it built up to where a backend can be plugged in, with a thought for work done offline)
+
+## in_2575 — 2026-12-11 — approval
+> Yes, build it (Recommended)
+(answer to the question whether to build `dec_save_on_every_edit` on its plan: a store with an id per project behind four calls, every edit saved, opening a file makes another project, offline edits queued against the last server revision, both versions kept on a conflict)
+
+## in_2576 — 2026-12-11 — directive
+> yes test the four blockers now to see if you fixed them
+(answer to the question whether to run a targeted check of the four blockers; taken as the go-ahead for page runs of those four cases only, no test suite)
+
+## in_2577 — 2026-12-11 — directive
+> yes
+(answer to "Do you want me to run a testing session next?": a testing session with no narrowing word, so the full order of CLAUDE.md except `checks:all`: check_docs, check_spec, typecheck, npm test, test:browser, npm run checks)
+
+## in_2578 — 2026-12-11 — directive
+> okay lets fixed mangled typed numbers, you should be able to enter game mode while in a sketch because some people want to sketch in game mode. all you need to do is exit game mode and re ortho to the view to get back to where you were. Lets fix 3 a body step dissapearing without warning, lets do 4, lets fix 5, you shouldn't end up inside a body in ortho mode but you should be able to go inside models in 3d mode either in game view or regular, we should frame to models on load. I am confused about the unit tests? so there were 72 failures but we dont know what they were because they were thrown away?
+(answer to the ranked list of next fixes: groups 1, 3, 4 and 5 are to be fixed; group 2 is NOT to be fixed as proposed, game mode stays allowed in a sketch and the way back is to leave game mode and return to the orthographic view; in ortho the eye must never end inside a body, in 3D and game view going inside is allowed; the model is framed on load; also a question about the unit-test failures)
+
+## in_2579 — 2026-12-11 — directive
+> Do you want to help me work on this app? We need to make an instruction system. It is supposed to be able to take a brand new user and gently guide them to use the app. The Key part is that it must guide the user into the main functions they will need to get started, then it can be a helpful discovery tool to help the user learn and find things they might not otherwise see. It needs to not be annoying or get in the way. It needs to be visual and obvious. It should be unified system that is capable of staying in sync with the app by design. The key things I want it to do is first identify or ask the user the environment they are in, mobile, mouse, touchpad, stencil etc. Then guide them how to use the app with this specific setup.
+> I want the helpers to generally be little text tags along with visual animations. I want them to always be dismissable, draggable to reposition them. They should be styled somewhat like how the notification of a sketch going to history is styled (the auto notice when a sketch disseapears after extrude)
+> Generally the system should work such that it prompts the user to try something, and then considers it tried and the notification goes away after the input is done. So for example if the prompt says try rotating the world view with mouse click and drag, then once the user does a mouse click and drag, then it goes away. This should be remembered. So if the user does something before a prompt shows up, then the prompt never shows up because the user already did it and it is clear they know that operation already.
+> We should have a little track pad, touch, and mouse visual aid to help animate the gesture we want the user to do. 
+> It should generally point to real parts of the app and flash them blue with a nice slowly fading in and out pulse of blue on parts they want the user to click on. Or if it is in the circle menu then we should show that with the animation because it would be annoying to open the circle menu for them. So we should animate an opened circle menu, and then flash the icon in our animation we want them to follow.
+> Lets start first with a mouse desktop flow. It should have these prompts
+> Rotate world view.
+> Pane world view.
+> Zoom world view.
+> Select sketching plane.
+> Open circle menu (with mouse click animation and circle menu animation)
+> Open scketching (with flashing on pencil icon)
+> Select circle (with flashing on circle icon)
+> Draw circle (animation showing clicking operation and drawing circle) 
+> Then select enclosed sketch (using real world parts now that we have them, flash the enclosed sketch prompting click)
+> Then extrude sketch (pulsing arrow and animation showing to grab arrow and pull)
+> Then using similar steps showing what to select, then how to pull the arrows lets show the following 
+> adjust circle diameter
+> then apply chamfer / fillet on circle top rim (animation showing chamfer in one direction pull, fillet in the other) 
+> then lets prompt the user to click on the side of the cylinder and start a new sketch
+> then lets prompt the user to draw another circle then select that circle and extrude through the side of the cylinder
+> then after extrude lets prompt the user to open history
+> rename the sketch they just did
+> then edit the sketch they just did, increase circle diameter
+> then lets show them ctrl z and ctrl y to undo redo (plus the undo redo buttons) 
+> then lets prompt them to move the body showing them how to use the xyz mover with single arrow, or multiple arrows selected
+> then show them how to rotate the body
+> There should be a toggle under the ... menu called learn mode which can turn this system on and off. 
+> The system should remember what you already learned based off actions you did and not prompt again but when you are in learning mode it should have a progress bar at the top that you can drag left to right to reset what you learned or have it bring you to more advanced stuff. It should also have a button that goes pause learning, start learning. This will be the primary way a user pauses the learning if they are annoyed. Individual prompts are dissmissable with an x symbol on them.
+(asks for a guided-learning system for new users; first built for the mouse on a desktop; taken as the go-ahead to build it, typecheck and check_docs only, no test run)
+
+## in_2580 — 2026-12-11 — directive
+> no next/ is not the app we are working on, that was just a testing prototype, the real app is cad/app/ , can we make that more clear so other claudes dont have this confusion?
+(after the AI built the learn guide in `next/` following the stale `CLAUDE.md`; `dec_refactor_old_app` already says `app/` is the app)
+
+## in_2581 — 2026-12-11 — directive
+> Yes run the targeted checks
+(answer to the question whether to run targeted page checks on the edge delete, the zero size, the paste and delete, the two Ctrl+Z cases, the ortho zoom, the file framing and the cause of `gaps-04`; taken as the go-ahead for page runs of those cases only, no test suite)
+
+## in_2582 — 2026-12-11 — directive
+> go ahead
+(answer to "Should I go ahead, or would you rather start with another group?" after the list of what is left of the walkthrough's majors: the group of wrong-body and wrong-axis edits, `bodies-01`, `bodies-02`, `solids-fillet-prompt-typed-moves-body`, `inspect-fastener-typed-number-resizes-body`; a go-ahead to fix them, not to run any check)
+
+## in_2583 — 2026-12-11 — directive
+> yes run the targeted checks
+(answer to the question whether to run targeted page checks on the four wrong-body and wrong-axis cases, the fastener panel's Enter and the undo of a several-body turn; taken as the go-ahead for page runs of those cases only, no test suite)
+
+## in_2584 — 2026-12-11 — directive
+> go ahead with the sketch group and pin the layers
+(answer to the question whether to do the sketch group next and to pin the 5 `layers` violations in `docs/roadmap.md`)
+
+## in_2585 — 2026-12-11 — directive
+> yes run the targeted checks
+(answer to the question whether to run targeted page checks on the three sketch fixes: a typed rectangle then a corner drag, a line with a typed angle, an offset of 10 on a small rectangle; page runs of those cases only, no test suite)
+
+## in_2586 — 2026-12-11 — directive
+> for your sketching questions, what is a polyline? also, no we should never auto apply constraints, we only offer suggested constraints and the user can apply if they want. Okay lets fix sketch problems you found 1 2 and 3
+(answer to the two open sketch questions, with the directive that constraints are never applied on their own, only offered; and the go-ahead to fix `sketch-dimension-type-refused`, `gaps-05` and `gaps-06`)
+
+## in_2587 — 2026-12-11 — directive
+> yes run the targeted checks
+(answer to the question whether to run targeted page checks on the three sketch fixes of Handoff 2129: Dimension then a typed number, the ring's Sketch item with a figure selected, and the partial cut of `gaps-06`; page runs of those cases only, no test suite)
+
+## in_2588 — 2026-12-11 — directive
+> okay the tag that says learning paused restart here seems to never actually go away, it is supposed to use the same machinery as the sketch tag which fades. also if it really used the same machinery it would pulse the menu icon like it does with the history icon. This feels like duplicate code because it is similar but doesn't behave the same. Also for some operations the mouse in world icon animation can start out of screen. For example with the exit sketch animation it starts out of screen below and comes up to the bottom of the screen where the sketch button is. Also when you click show on the tag that says sketch hidden after extrusion, it is supposed to actually nagivate to the sketch and highlight it in the history / sketches section. Also I think I was slightly wrong with my teaching order, I think it should prompt to rotate into 3d, then directly extrude, not close sketch, after extrude , it should prompt to click out in free space to apply operation. Then when the sketch naturally dissapears then it would be the right time to show them the history. So after they apply the extrusion operation it should prompt them to click on the history (which btw right now the animations happen under the history window box) anyway it should prompt to click on history, then click on sketches, then click on edit an the specific sketch they did, then draw another circle that is coaxial snapped with the first, then rotate to 3d, then teach them to toggle the cut to view, then ortho back to plane, then each them to set a diameter constraint on the bigger circle, which it should prompt to be big enough than the smaller in order for us to apply a chamfer later, and it should show them how to use the lock icon on the dimension, then show them to rotate back to 3d, toggle off the cut to view, then extrude the smaller circle they just drew.
+(feedback on the guide, `dec_learn_guide`: the paused sticker, the pointer's start on screen, Show on the hidden-sketch notice, and a new order of lessons)
+
+## in_2589 — 2026-12-11 — directive
+> Also clicking the input device thing in the upper right of the full width learning bar doesn't actually toggle the selection window to select the device you have. Also we dont need all the text on how you will use the app box, just say "How will you use the app?" The have the input types with only the input name and a picture drawing of them, the same picture drawing we will use for animations later. I think if it detects input different from the input method already selected it should auto open this dialog to ask the user what they will use but only do this once per device detection and just take their answer. The selection when closing should animate into the little input type button and flash so it is obvious where the selection lives if they need to change it in the future.
+(feedback on the guide's way-of-working button and question, `dec_learn_guide`)
+
+## in_2590 — 2026-12-11 — directive
+> go ahead with the constraints group
+(answer to the question whether to start on the constraints honesty group: `constraints-02`, the silent over-defining, and the locked dimensions that freeze later edits)
+
+## in_2591 — 2026-12-11 — directive
+> yes run the targeted checks
+(answer to the question whether to run targeted page checks on the constraints fixes of Handoff 2138: the rectangle with two lengths and the button, Parallel on two Vertical lines, an angle typed as 360, and drawing a rectangle with hint constraints on; page runs of those cases only, no test suite)
+
+## in_2592 — 2026-12-11 — directive
+> the prompts dont recover state very well, because some of them are sequence of steps that need to happen in sequence. For example the drawing a circle learning stage, if you cancel the thing mid way, like for example if you select a line instead of a circle from the menu, it doesn't restart to where it needs to be for the state. I am back in the world view, and it shows the mouse animation prompting me to click on a circle icon that isn't there because the menu is closed, it needs to restart the sequence tell me to open menu first, then pencil, then circle etc.
+(feedback on the guide, `dec_learn_guide`: steps of a sequence must follow the state)
+
+## in_2593 — 2026-12-11 — directive
+> Did you check this for bad states generically and should we make a structure to prevent this isntead of making edge cases? why not have sequence bundles that need to happen in order untill they reach a success state otherwise it renters an entry point in the sequence based off the state of the cad program
+(question on the guide's structure; answered with the sequence design)
+
+## in_2594 — 2026-12-11 — directive
+> yes do the refactor now
+(go-ahead to make the guide's lessons into sequences with entry points read from the state, `dec_learn_guide`)
+
+## in_2595 — 2026-12-11 — directive
+> Also it is confusing that the learning state can be on and the full width learning bar is off, I think if it is on it should show the bar, and if off it shouldn't show the bar. Also there is a pretty big pause between each step before the next prompt starts, can we have the next prompt start sooner?
+(feedback on the guide, `dec_learn_guide`)
+
+## in_2596 — 2026-12-11 — directive
+> there seems to be a jump between the first place a cursor / mouse animation shows up, and the first frame of its animation, can we always have it start where it starts animating?
+(feedback on the guide, `dec_learn_guide`)
+
+## in_2597 — 2026-12-11 — directive
+> Also I think we need to show the user ti discard their circle tool after using it by clicking out in free space with the right mouse key. Also it seems like nothing happens after I rotate into 3d after drawing a circle
+(feedback on the guide, `dec_learn_guide`)
+
+## in_2598 — 2026-12-11 — directive
+> go ahead with the history group
+(answer to the question whether to start on the history messages and rollback group of the walkthrough)
+
+## in_2599 — 2026-12-11 — directive
+> okay you put the animation box defaulting in lower left again when it should default to upper right
+(feedback on the guide, `dec_learn_guide`)
+
+## in_2600 — 2026-12-11 — directive
+> the animation for putting the circle tool away is confusing because it shows you clicking on a diameter input box
+(feedback on the guide, `dec_learn_guide`)
+
+## in_2601 — 2026-12-11 — directive
+> Also the animation is not very tolorant to things moving. It is supposed to show you where to click on the sketch or model sometimes, and if you move or pan the world view it loses that and just clicks in free space
+(feedback on the guide, `dec_learn_guide`)
+
+## in_2602 — 2026-12-11 — directive
+> also for some reason it seems to ask me to set a diameter constraint after extruding? I thought it was supposed to teach me to drop the extrusion operation by clicking out in free space with right click as per usual, then show me the history area? also when I go back into editing the sketch, it is supposed to show me how to draw a circle snapped coaxial, but it is not smart enough to actually animate this in the real circle I drew, can it be this smart?
+(feedback on the guide, `dec_learn_guide`)
+
+## in_2603 — 2026-12-11 — directive
+> Okay there is a bug now where when I open the circle menu when it prompts to make circle, it selects and correctly animate clicks on the pencil, but not the circle in the next step
+(bug report on the guide, `dec_learn_guide`)
+
+## in_2604 — 2026-12-11 — directive
+> Also when it says to put away a tool, I think it would be more helpful to have it animate the cursor to free space, and to have the tool icon in the anmiaton, and see that icon go away after the animation clicks the right click.
+(feedback on the guide, `dec_learn_guide`)
+
+## in_2605 — 2026-12-11 — directive
+> Also when it says to draw a circle inside after showing the sketch history, the animation should show the snapping lines on coaxial, and also I think we should include a step to prompt the user to select the coaxial suggested constraint that should appear. This teaches them that snapping only suggests constraints, and clicking them applies them.
+(feedback on the guide, `dec_learn_guide`)
+
+## in_2606 — 2026-12-11 — directive
+> Also when I try to follow the rules, it says to draw a circle in the center of the other circle, I first have to click the circle menu and select the circle tool, but as I do that it puts up the esc button and seems to think I left the flow
+(bug report on the guide, `dec_learn_guide`)
+
+## in_2607 — 2026-12-11 — directive
+> yes run the targeted checks
+(answer to the question whether to run targeted page checks on the History icon's rollback mark and the plain words of a broken step of Handoff 2145; page runs of those cases only, no test suite)
+
+## in_2608 — 2026-12-11 — directive
+> after extruding, it animates to click directly on the model to put the extrude selection away, it should go to free space
+(bug report on the guide, `dec_learn_guide`)
+
+## in_2609 — 2026-12-11 — directive
+> after I draw the second circle, it just keeps telling me to draw another circle
+(bug report on the guide, `dec_learn_guide`)
+
+## in_2610 — 2026-12-11 — directive
+> Its supposed to just draw one more circle in the other circle it already drew, also it should prompt to deselect the circle tool afterward. Also it needs to animate clicking exactly on the larger circle line it wants me to set a diameter for at that stage, and then click exactly in the input box to set a value, and then click exactly on the lock icon to lock it. Also why does it not offer a suggested constraint after placing a circle snapped into another circle. Is our suggested system broken? it is always supposed to offer a suggested when it snaps
+(feedback on the guide, `dec_learn_guide`, and a bug in the offered constraints)
+
+## in_2611 — 2026-12-11 — directive
+> run a targeted page check on the concentric offer
+(go-ahead for one targeted page check: a circle snapped onto another circle's centre offers the concentric constraint; that case only, no test suite)
+
+## in_2612 — 2026-12-11 — directive
+> go ahead with the measure and camera group
+(answer to the question whether to start on the measure and camera selection group: the measure bugs first, then `camera-02`, `camera-05`, `camera-07`)
+
+## in_2613 — 2026-12-11 — approval
+> Yes
+(answer to the question whether to run targeted page checks on the measure and camera fixes of Handoff 2159: Measure before and after a section, Measure in inches, the crossing box on the demo box, and the zoomed-in double click; page runs of those cases only, no test suite)
+
+## in_2614 — 2026-12-11 — directive
+> Do you want to try using it as a user would and look for bugs or ui ux feedback
+(an invitation to drive the guide in a page as a user and report bugs and UX; taken as the go-ahead for page runs of the guide's first flow, no test suite)
+
+## in_2615 — 2026-12-11 — directive
+> I think if someone types a number it should be interpreted as applying a constraint. 2 yes I think independent later steps should still be built, what do you think? what is the fit all button? 4 what is a true polyline and what do you mean dragging a closed figure joins it? 5 I dont know
+(answer to the five open questions at the end of Handoff 2160: typed sizes stay constraints (`dec_sketch_typed_sizes_hold` stands); independent later steps built is the human's leaning and asked my opinion, so not yet a decision; the rest were questions back)
+
+## in_2616 — 2026-12-11 — approval
+> yes, keep the reopened sketch open when a tool is armed
+(answer to the finding of Handoff 2161: a tool armed from the ring in a sketch opened again with Edit ended that sketch)
+
+## in_2617 — 2026-12-11 — approval
+> 1 yes 2 yes, 3 no, I dont want a fit all button, I do however want a button to find your way if you get lost and there is nothing in view, however we already have a really good system for this built in the /next version of the app we were prototyping, lets borrow that system for going to bodies after getting lost. 4 no I dont want a polyline, 4b yes lets do the join where when its closed a face is offered, when it is open the face is no longer closed to extrude. 5 welk app/ is the main thing we are working on, so if we need to name it then we can.
+(answer to the list at the end of Handoff 2160: typed sizes stay constraints; build later steps that do not depend on a failed step; no fit-all button but a find-your-way button borrowed from next/; no polyline; offer a join when a dragged end lands on a corner; app/ may be named in CLAUDE.md)
+
+## in_2618 — 2026-12-11 — directive
+> if you go into 3d mode when it prompts you to draw the circle with a constraint, the animation doesn't actually show the snapping lines as it would in real life, can we make it show as it would for real snapping lines? Also if you drag the progress bar back, it doesn't always animate at that step, I think possibly because the step is already applied? what should we do about this? it feels kind of broken to go back a step and not have it do anything, but it also kinda makes sense if there is nothing to do because its already done, like for example a sketch already extruded. What can we do about this?
+
+## in_2619 — 2026-12-11 — directive
+> The edit your sketch animation doesn't make any sense because it shows an animation of editing a diameter? why is this used everywhere is this diameter edit like some default animation?
+
+## in_2620 — 2026-12-11 — directive
+> Something is wrong with the coaxial constraint, it fades away and never comes back when you click the sketch, the sketch is always supposed to remember its suggested cosntraints because the cosntraint system always recognizes what can be done when a sketch part is selected. So this feels like duplicate code and like this constraint isn't really in our normal constraint system at all? Also why was the coaxial or concentric whatever you want to call it never in there anyway? The system was supposed to auto recognize and apply all constraints that have a snap, and the concentric has a snap? Go take a moment to look at how the constraint system is supposed to work
+
+## in_2621 — 2026-12-11 — directive
+> can you see if we have other holes like this in our constraint system?
+
+## in_2622 — 2026-12-11 — approval
+> lets fix this "A line's or arc's end snapped onto another line or circle" and lets fix "Concentric with arcs", parallel, perpendicular, equalLength can stay available if you select both
+(answer to the audit of Handoff 2167: build the two; parallel, perpendicular and equalLength stay offered only with both lines selected)
+
+## in_2623 — 2026-12-11 — approval
+> Do piece 1 and 2 together, scratch model for the practice part
+(answer to the offer in the AI's last message: piece 1 = go back to the step by undo/redo; piece 2 = a practice part built from fixed numbers; the practice part goes in a scratch project of its own)
+
+## in_2624 — 2026-12-11 — approval
+> run the targeted page check on the practice setup
+(go-ahead for a targeted page check of the Set up this step button of Handoff 2169; that case only, no suite)
+
+## in_2625 — 2026-12-11 — approval
+> yes run the targeted checks
+(answer to the question whether to run targeted page checks on the left-out round, the refused new round and the Join corners offer of Handoff 2161)
+
+## in_2626 — 2026-12-11 — directive
+> okay lets do a plain redo, also lets get rid of the box that says "Set up this step" because I think the progress bar should just setup the step depending on the progress bar. Also there is a bug with the second circle, it seems to go to the next step even if I don't click to apply the constraint, it seems almost like the animation itself clicks it but that could just be a timing coincidence. Also what happens if the user draws a circle so far off that there isn't  a suggested constraint at all? Should we detect that an insert an extra step to have the user select the two parts to get the constraint then apply it?
+
+## in_2627 — 2026-12-11 — approval
+> go ahead with those four
+(go-ahead for the four untouched majors named in the AI's last message: bodies-06, solids-overlap-figure-unpickable, gaps-10, gaps-11)
+
+## in_2628 — 2026-12-11 — directive
+> why does it say pickup the lesson again and it doesn't do anything, lets get rid of that. Lets separate the buttons on the upper full width learning bar. it should have a button that says Close Tutorial, then next to that a play and pause button that is only icon based, and it actually plays and pauses the tutorial. The thing in the ... menu should Open tutorial and close and the close button should also close. When it is paused it should hide the learning body and the animations, when in play it should just immediately show the animations and learning body, it should have a learning body for whatever stage you are at, again auto built or deconstructed to match the stage you are at.
+
+## in_2629 — 2026-12-11 — directive
+> okay I think the icon shouldn't just be icon based, it should have an icon and say start lesson, pause lesson, plus an icon, Also the pause icon in general for the whole system needs its two lines more separated because they are so close they look like one blob. Also on initial cad load, it goes in with lesson in play mode but isn't actually playing. I think it would be better to load it paused. Also closing the tutorial lost its special tag thing that floated to the ... menu showing where it was closed to. Lets bring that back
+
+## in_2630 — 2026-12-11 — approval
+> yes run the targeted checks
+(answer to the question whether to run targeted page checks on the four majors of Handoff 2173: overlap figure, measure of two holes, group select, export while rolled back)
+
+## in_2631 — 2026-12-11 — directive
+> Also the constraint system is broken all over again, there is no concentric constraint when I select the two circles, and also the animation doesnt prompt to do that with little things showing what to click on like usual (this is for the case that the circle was drawn too far out to have a suggested constraint) Also can we have the button clicks on the mouse animation more obvious? perhaps the button being clicked pulses blue like it does but also scales slightly then fades? So it jumps at you a little more?
+
+## in_2632 — 2026-12-11 — approval
+> go ahead with the touch group
+(go-ahead for the touch group of the review: touch-stuck-handle-drag, touch-hit-targets-too-small, touch-no-onboarding-empty-start, firstrun-01, firstrun-04)
+
+## in_2633 — 2026-12-12 — directive
+> okay now there are problems, I either cant seem to select the sketch edges or selecting them doesn't do anything for the step to select the two edges to apply the constraint. Lets fix this because it is generically a problem and I think there was a regression. The active sketch is supposed to be visible electable through bodies, including enclosed spaces to select and be able to extrude. it used to be like this and it no longer is. I think it is a regression. Can you see if you can fix that first?
+
+## in_2634 — 2026-12-12 — approval
+> okay do items 1 and 2 together
+(go-ahead for items 1 and 2 of the AI's last message: the three partly fixed majors, history-oversize-fillet-after-edit-is-silent, history-parameters-cannot-drive-steps and gaps-06, and the camera minors camera-03, camera-04 and camera-06)
+
+## in_2635 — 2026-12-12 — approval
+
+> yes run the targeted checks
+
+(Answer to "Do you want targeted page checks on these?" for items 1 and 2: the parameter flow, the oversize-fillet edit message, the zoom-out limit and the thin-face click.)
+
+## in_2636 — 2026-12-12 — directive
+> okay that seems to work, now it still starts the app with the tutorial in play mode not paused. Also when I rotate the world view when it is in the step prompting to apply the concentric constraint, it stops the prompts. Can we check all our steps and make sure they are stable even if the user moves the camera or goes 3d? and can we code these to reuse the same mechanisms so they all behave the same? The others dont vanish in 3d but this one does and it smells like duplicate code
+
+## in_2637 — 2026-12-12 — approval
+
+> go ahead with the constraints minors
+
+(go-ahead for the constraints minors of the review: constraints-01, constraints-11 to constraints-14)
+
+## in_2638 — 2026-12-12 — directive
+> yes please do the check, also returning the progress bar back to the beginning doesn't seem to unbuild the model and actually go back to the beginning. Also we have no way to pan in trackpad, two fingers just does zoom and that is pretty nice, do you think we should have some keyboard key switch it to pan when held down? and if so which one? also there are steps that dont seem to actually point to the real part of the model that matters. For example to get ready for the chamfer it asks to select the edge but the in world animation doesn't actually go to the edge and it should. How can we make our code more robust so the methods are either on screen methods or on model methods? and how do we ensure they are always stable regardless of view? and how can we make our progress and state tree always stable so that it can't get into a bad state no matter what the user does?
+
+## in_2639 — 2026-12-12 — directive
+
+> no lets undo the D thing, I want AWDS to always go into game mode, okay what next?
+
+(the D key in a straight view goes back to beginning game mode like W, A and S; constraints-01's D change is taken back)
+
+## in_2640 — 2026-12-12 — directive
+
+> go ahead with the silent fillet on the thin wall
+
+(go-ahead for the 3 mm fillet on a 2 mm wall that removes a face without a word, from history-oversize-fillet-after-edit-is-silent (b); roadmap (e) is the same family)
+
+## in_2641 — 2026-12-12 — directive
+
+> go ahead with sketch
+
+(go-ahead for the minor and polish items of the sketch area of the review)
+
+## in_2642 — 2026-12-12 — directive
+
+> go ahead with the files area
+
+(go-ahead for the minor and polish items of the files area of the review)
+
+## in_2643 — 2026-12-12 — directive
+
+> go ahead with the touch area
+
+(go-ahead for the minor and polish items of the touch area of the review)
+
+## in_2644 — 2026-12-12 — directive
+> Can you help me work on this?  Sketches are supposed to be move with the plane they live on and they don't. We wrote up rules for how this works, if the bodies are grown out of sketches, if the bodies have other dependent parts, when to move stuff when not to etc.  If I start a sketch, then offset the sketch plane, the sketches stay behind. I believe this is also a regression because I remember it doing that. Also the sketch tool for curve has a few problems. It is way too coarse with flat lines aproximating the curve. Also the start and finish doesn't snap align to itself when being horizontal or virtically aligned and it should.
+
+## in_2645 — 2026-12-12 — directive
+> Offset plane tool
+(to: "Which action leaves the sketches behind: the Offset plane tool, or moving a plane you made with the Move arrows?")
+
+## in_2646 — 2026-12-12 — question
+> what part of the app did you test? we have /next and /app, the appropriate one we are working on is /app
+(answered in chat: `app/`, at `e105bbf`; nothing in `next/` was driven)
+
+## in_2647 — 2026-12-12 — question
+> Can we have bodies snap surfaces to each other? Basically can we have an extension of the same line snapping system to body surfaces? Do you think that is smart? and since bodies are really hard to drag in 3d space freely unlike sketches which are pretty easy to drag, maybe we should make some body alignment tools for moving bodies relative to each other? and what do you think those tools should be and how should they work? Should they be in the same snapping system? I generally like the idea that we have two stages, move to snap alignment, which then triggers a suggested constraint which could then lock it if applied.
+(answered in chat with a recommendation; nothing decided, nothing built)
+
+## in_2648 — 2026-12-12 — directive
+> okay I will take your recommendations, please fix it, and run the checks. Also the shift button only pans left to right, I was thinking a key would pan left to right if two fingers scroll left to right, and up and down if two fingers scroll up and down. Then two fingers zooms as it already does if not holding shift. Also the tutorial doesn't say anything about this and it should in trackpad mode. Also can we have little finger animations on the trackpad animation to help make it more clear it is a trackpad? Also can we see if we can hold shift and have the trackpad pan in all xy directions smoothly? it normally gets locked into sideways or up and down. We could possibly interperet one finger position with shift to infer pan movement, or two finger. I remember two finger gets interpreted by the browser as actual horizontal and virtical scroll events so I think we might need something that gives us live xy feedback which is why I suggested maybe one finger with shift. Please look into that.
+
+## in_2649 — 2026-12-12 — directive
+
+> go ahead with the next area
+
+(go-ahead for the next area after touch; the AI took the solids area, minor and polish items, the one that can make wrong geometry)
+
+## in_2650 — 2026-12-12 — directive
+
+> hmm, nevermind it seems to be working now? Also you cannot delete individual sketches from a sketch repeat result and I think you should be able to individually work with them after a sketch copy.
+
+## in_2651 — 2026-12-12 — directive
+> what do you mean make the offer steps read only the model too? Also We cannot use space, that is supposed to be the key to enter and exit game mode. Why not use ctrl or alt or command or some other key?
+
+## in_2652 — 2026-12-12 — directive
+
+> go ahead with the next area
+
+(go-ahead for the next area after solids; the AI took the bodies area, minor and polish items)
+
+## in_2653 — 2026-12-12 — directive
+
+> go ahead with the next area
+
+(go-ahead for the next area after bodies; the AI took inspect, history, camera and firstrun together, reading them in parallel first)
+
+## in_2654 — 2026-12-12 — question
+> would it use the same visual aids? also what about alignment helpers for bodies? these wouldn't be touching snaps, but alignment snaps just like sketching. How would that work? and I don't believe you mentioned what movement tools we should offer to move bodies into alignment with others so we don't have to physically drag them, instead we should be able to select body parts, faces, edges, vertices, etc, and then select target other body parts of similar types and alignment tools can help move one object to the other. How could we build something like that?
+(follows `in_2647`; answered in chat with a proposal; nothing decided, nothing built)
+
+## in_2655 — 2026-12-12 — directive
+
+> Yes, make moving a copy break the repeat automatically too. you should basically be able to treat things as individual parts after the repeat
+
+## in_2656 — 2026-12-12 — question
+> How can we expose alignment tool to the user? the snaps, alignment snaps, and constraints are helpful, but I think it needs to work harmoniously with the alignment tool
+(follows `in_2647` and `in_2654`; answered in chat with a proposal; nothing decided, nothing built)
+
+## in_2657 — 2026-12-12 — directive
+
+> Can we make the world view xyz thing a static scale always the same regardless of zoom? I believe the /next prototype version had this, we can see how they did it.
+
+## in_2658 — 2026-12-12 — directive
+> yes convert those three too and rerun the checks, oh also when I am in the amber bubble constraint step of the tutorial, when I put my tool away with click in free space it seems to break that step
+
+## in_2659 — 2026-12-12 — directive
+> yes, write up the decision entry
+(answers the offer to write the body alignment proposal of `in_2647`, `in_2654` and `in_2656`, with its table, as one provisional entry for the human to amend: `dec_body_alignment`)
+
+## in_2660 — 2026-12-12 — directive
+
+> these the the answers in order. 1 no key for now, sketch snap should be turned off in settings. What would you bind EFMTKRCL to and would it be what normal cad users are familiar with and expect? Pushing a face past another one I think should cut all the way through. I believe this already works? Should a long press open what menu?
+
+(answers to the AI's list of questions: sketch snap is not given a key, it is to be turned off in the Settings page; a question back about which keys; pushing a face past another should cut all the way through; a question back about what the long press opens. Nothing is built from this yet.)
+
+## in_2661 — 2026-12-12 — directive
+
+> Yes i think start distance on portrait should follow screen shape.  Sure we can reword gear "Made of". I will take your reccomendation there. Okay bind the keys as most cad users expect. Also the key bindings should be changeable under bindings in settings. Okay a face pushed all the way through a body should always just erase the whole body I believe. What do you think? I will take your recommendation on the long press
+
+(answers to the AI's four proposals: the start distance on a portrait screen follows its shape; the gear "Made of" line is reworded as the AI recommends; the letter keys are bound as most CAD users expect and can be changed under the key bindings of the Settings page; a face pushed all the way through a body erases the whole body, and the AI is asked what it thinks; the AI's recommendation on the long press on a bubble (open the same ring) is taken)
+
+## in_2662 — 2026-12-12 — approval
+> yes to the bubbles, go build all the stages please
+(answers the three things `dec_body_alignment` asked: yes to bubbles over two selected parts; all four stages of building approved. Not answered: whether a standing mate holds today, the names of the rows and which part moves; the entry's own choices are taken for those)
+
+## in_2663 — 2026-12-12 — question
+> shouldn't we offer concentric by the same rules we offer everything else? why is it not working for circles?
+(asks why Concentric is not offered on selecting a circle that shares a centre with another, when other constraints are, and for it to follow the same rules)
+
+## in_2664 — 2026-12-12 — directive
+
+> can you please fix all these problems without checking in? I will take your recommendations on how to fix them all. The sweep tool just says "select what it needs" which is not helpful, and also it says this after you select what it needs and still doesn't show the operation options. 
+> 
+> Also any operation except view operations should close an option sketch. Is that actually true? I think I went into a loft operation with the sketch still active. 
+> 
+> Also quite often the messages push the operation buttons and options too the right. Instead can we have the buttons and operation settings always be on the bottom full width row, and any messages get put above that instead of pushing the buttons to the side. 
+> 
+> The file import needs an option to specify units. It should be preset to whatever the units of the import are if it can see that. Also import needs an option to import in addition to existing parts (if any) or to replace existing parts.Also all file imports should go through this step because it asks questions about replacing or adding etc which is applicable to every file you could open. Also do we need protections or warnings if a user is trying to import files of different types into an assembly? for example an iges part with an stl with a something else etc?
+> 
+> We should put the saved indicator on the full width message bar, that is what it is there for, we shouldn't have it at the top center of the screen. 
+> 
+> Bubbles need to stand further out and point in to their spot with their little dashed arrows and stop cuttering everything.
+
+## in_2665 — 2026-12-12 — approval
+
+> yes run the targeted page checks
+
+(approval of the page checks the AI offered for what it built since the last checks: the new letter keys, snapping setting, push through, bubble long press and portrait start)
+
+## in_2666 — 2026-12-12 — question
+> do you think we should build the not built stuff?
+(asks about what `dec_body_alignment`'s section "Built" lists as not built; answered in chat: not before a testing session, then the typed gap and the swap first; nothing decided)
+
+## in_2667 — 2026-12-12 — directive
+> why do we need the reset step button on the tutorial? can't you just reset by dragging back the progress bar? also it is very slow to recognize when you complete a step now, it used to instantly recognize when you completed the requested action
+(asks to drop the Reset step button, the bar being the way back; reports slow recognition of a completed step)
+
+## in_2668 — 2026-12-12 — directive
+
+> Lets have no key for snapping off, but it can be set with key bindings in settings. No view shouldn't turn when you click and drag sketch parts, I think we fixed the offset losing the sketch problem already. Lets fix all the body problems, except the flush mate, I think we already fixed that
+
+(answers on the sketch questions: snapping off has no key but can be given one under the key bindings; the view does not turn when sketch parts are clicked and dragged; the Sketch ring selecting the plane is taken as already fixed; and all the body items are to be fixed except the flush mate, which the human believes is fixed)
+
+## in_2669 — 2026-12-12 — directive
+
+> okay the world view xyz things stay a constant scale, but their little selection panes do not, can we fix that
+
+## in_2670 — 2026-12-12 — directive
+
+> Okay lets fix the wording, no we want it to only be selectable from its plane edge, that is fine, lets add a button on the full width bottom bar for toggling the plane to cut or not. 2 Yes, I agree lets fix this. 3 Yes I agree, I will take your recommendations here, please fix. 4 The input is supposed to cap the limit of the number the user can input and flash red. We can have a little message saying "Limit of [x] before invalid geometry" 5 No we shouldn't make undo skip steps, undo and redo should always walk the history step flow or else things will get into bad states. If it does something that would normally be invisible. Lets make a generic red to fade effect for things getting deleted, we already have this for constraints that get deleted, lets extend it to invisible things being undone so you can always just visually see undo steps. Maybe we should also use our message area to report "Undid x step" 6 Yes when we are in sketch mode we can cap undo to steps done while in that sketch mode session, 7 Yes lets make it behave like esc. 8 Yes to both. 9 Yes to both.
+
+(answers to the nine history and inspect proposals, by number: 1 the wording is fixed, the section plane stays selectable only from its edge, and a button on the full width bottom bar turns the cut on or off; 2 a circle edge is measured as one circle; 3 fastener rows are named by the feature and a second Cut warns; 4 the gear and fastener numbers are capped at a limit, flash red and say "Limit of [x] before invalid geometry"; 5 undo and redo always walk the history, no step is skipped, a red fade shows what an undo takes away (also what is invisible) and the message area says "Undid x step"; 6 in sketch mode undo is capped to the steps done in that sketch session; 7 Ctrl+Z during a step edit behaves like Esc; 8 history rows get a short description and steps can be renamed; 9 Esc closes the History list and Delete removes the selected step)
+
+## in_2671 — 2026-12-12 — directive
+
+> I take your recommendations on all of them, please fix, except 3 I dont really want special rules for zoom, doesn't it already just always zoom toward the cursor? 4 we already built a tutorial system to display gesture information. 5 no I think this is fine, it should just click the world plane which orthos to the plane and then hides the pane, in which case all the sketch is available to select. 6 We dont need units in the bubbles, units is system wide setting the user knows and sets. 7 Okay perhaps we should make it usable from the keyboard, we could have the circle menu open with a keyboard binding, maybe M unless it is already taken then you could cycle through the icons with arrow right and left, enter could select. We already have game mode for keyboard handling world view, but it uses camera tilt with the mouse, maybe we should use the arrow keys for tilt too? unless there is an input box selected in which case it would behave as normal for an input box? what do you think? What maybe we bind zyx to the world planes? unless that conflicts with something else?
+
+(answers to the nine camera and first run proposals: 1 2 8 9 are approved as recommended; 3 no special rules for zoom; 4 not needed, the tutorial system shows the gestures; 5 a click on a pane looks straight at its plane and then the pane is hidden so the whole sketch can be selected; 6 no units in the bubbles; 7 a keyboard way to open and walk the ring, arrow keys for the view, and keys for the world planes, put to the AI as a question)
+
+## in_2672 — 2026-12-12 — directive
+
+> okay but space is already taken for game mode, how about o for options or operations?
+
+(the key that opens the ring menu is O, after the AI's recommendation of the keyboard ring, arrow keys and X Y Z; taken as the go-ahead to build that whole recommendation)
+
+## in_2673 — 2026-12-12 — directive
+
+> 1 yes, 2 no you can already entirely hide the origin by clicking on its eye icon, 3 yes, 4 no, we just want history steps listed, if you click on one then it shows you the value in the real world view, why duplicate all that information bloating up the history list? 5 yes, 6 yes, 7 yes lets have text areas that go scrollable if too much text, 8 why dont we have windows be collapsable? so for example the history and gear menu or import menu are all open at the same time then the stack as bars with only one ever open and the others minus, if you open another then it collapses the rest
+
+(answers to the eight proposals: 1 approved as recommended; 2 no change, the origin has an eye icon to hide it; 3 approved; 4 no change, History stays a plain list and a click on a step shows its value in the world view; 5 approved; 6 approved; 7 approved, with scrollable text areas for long text; 8 the human's own design: windows are collapsible, several windows open at once stack as bars, only one is ever open and the others are collapsed to a bar with a minus, opening another collapses the rest)
+
+## in_2674 — 2026-12-12 — directive
+> in the step to click the suggested constraint, the constraint still just vanishes after a noment, seemingly shortly after the animation clicks on it
+(reports the amber offer going away before the pointer's click lands in the "Click the suggested constraint" step)
+
+## in_2675 — 2026-12-12 — directive
+> It seems like all suggested constraints fade away? Why don't we just keep them while the sketch part is active? it seems like there is a rule where after you draw a part, that line is active, and shows the constraint like usual, but while the sketch operation tool is still in hand it fades, if you drop the tool and the sketch line is still active then the suggestion stays persistent, maybe we should just make it always stay persistent.
+(asks that suggested constraints stay while the sketch is active, not fade; replaces the guide-only keep of `in_2674`)
+
+## in_2676 — 2026-12-12 — directive
+> we made it so that clicking and dragging on a sketch doesn't rotate into 3d, I think we made it too generic, I think only clicking and dragging on a sketch line specifically shouldn't rotate into 3d, clicking on space between sketches like enclosed space etc should rotate into 3d as per normal
+(asks that only a drag on a sketch line keeps the view still; the space between lines and inside a figure turns the view as usual)
+
+## in_2677 — 2026-12-12 — approval
+
+> yes run those three page checks
+
+(approval to run targeted page checks for camera-16, history-sketch-edit-not-rolled-back and the white strip under tall left panels, only those three)
+
+## in_2678 — 2026-12-12 — directive
+> On the step that prompts to switch to cut view, it animates in the little window to exit sketch. I am constantly finding these little animation boxes not animating what should be happening in the window. can you audit them?
+(asks for an audit of the tag's little demonstration pictures against what each step asks)
+
+## in_2679 — 2026-12-12 — directive
+
+> clicking in a number dimension box seems to immediately apply it as a dimension constraint? it should only be if you type a number and hit enter or otherwise if you click directly on the lock, then at that point it should be locked as a dimension constraint
+
+## in_2680 — 2026-12-12 — directive
+
+> yes go ahead with both
+
+(go-ahead to put the five undecided walkthrough items to the human with recommendations, and to fix the four small items: redo of a failed import step, STEP product names and header lines, pinch on a button, the 0.006 mm face)
+
+## in_2681 — 2026-12-12 — directive
+> the animation box can happen over or intterupt world view operations. Can we make it so that it happens behind and dosn't interrupt? for example it covers circle menu options and you cant click on them, and it also prevents the cursor from advancing past it when drawing the second point of a circle and probably other lines etc. The circle menu should always be the highest order so things cant cover and block it, also can we make it so it always fades everything behind it while it is open?
+(asks that the tag never block the page's own work, the ring stand above everything, and the ring fade what is behind it)
+
+## in_2682 — 2026-12-12 — approval
+
+> all as recommended
+
+(approval of the five remaining walkthrough items as recommended: touch ring and badge clear of the bottom bar, sketch hint bubbles clear of the size field and badge, a one-word label on the typed number, the edge length labelled and moved from the fillet arrow, a tilt after Exit sketch when the extrude arrow points at the viewer)
+
+## in_2683 — 2026-12-12 — approval
+
+> yes audit the walkthrough against the record
+
+(approval of an audit of every finding of the customer walkthrough against the decisions, handoffs, human input and code; the result is `docs/reviews/walkthrough_audit_2026-12-12.md`)
+
+## in_2684 — 2026-12-12 — directive
+
+> 1 can't this just be solved by zooming in? 2 that is not true, clicking on the input box of a face pull shows the amber arrow drawing to the face it is measured from, 3 yes, infact we need to make sure that bodies are copied exactly as they are with all their features. Is this why copies are normally tied to their original part and why copied sketches couldn't be modified independently? If so how do other cad programs handle this problem? do they duplicate a history for each one? or have them all tied and entangled to the first part? Maybe we should just ask the user if they want copies to be synced with the origin part or be independent? 5 No this is dumb, just navigate around the part to select other things. 6 yes, 7 yes, 8 yes,
+
+(answers to the eight untouched items: 1 asks whether zooming in already solves it; 2 no change, the amber arrow to the face it is measured from shows when the box of a face pull is clicked; 3 yes to the message, and a question about how copies are tied to their original and whether the user should be asked linked or independent; 4 not answered; 5 declined; 6 7 8 approved as recommended)
+
+## in_2685 — 2026-12-12 — directive
+
+> yes build stages 1 and 2, check the frozen body step first
+
+(go-ahead for the linked / independent copies: stage 1 an independent copy that keeps the finished shape, for Paste and for "Make independent" on a repeat; stage 2 a Linked / Independent choice on the repeat bar, a link badge in History and a better answer when the original is deleted; the step-history copy waits; the human asked for a check that a frozen body step exists first)
+
+## in_2686 — 2026-12-12 — approval
+
+> Yes
+
+(go-ahead for stage 2 of the copies: asked after the report that stage 1 was built and stage 2, the Linked / Independent choice on the repeat bar, "Make independent", a History badge and the offer on deleting an original, was not)
+
+## in_2687 — 2026-12-12 — directive
+
+> yes build the three missing pieces
+
+(go-ahead for what stage 2 left out: "Make independent" on an existing repeat, a link badge in History, and the offer on deleting an original that has linked copies)
+
+## in_2688 — 2026-12-12 — directive
+
+> yes build the editable step history for independent copies
+
+(go-ahead for the copy that duplicates the editable step history, the "later" item of `q_copies_linked_or_independent`; after reading the compiler I did not build it, see the entry)
+
+## in_2689 — 2026-12-12 — directive
+
+> Hello, can you help me work on this app? I want you to use it as a user would and collect all the feedback for things we need to fix for UI UX or bugs. I want you to put yourself in the perspective of an existing cad user coming over from another program, and use the tool from that perspective and see what annoys you or seems like friction. Plus there are probably real bugs and UI UX problems irrespective of the current cad user expectations.
+
+(asks for the app to be driven in a real browser as a user who comes from another CAD program would; taken, as `in_2573` was, as the go-ahead to start the page and use it by hand-written scripts, not to run the test suites)
+
+## in_2690 — 2026-12-12 — directive
+
+> okay how about I answer all 43 questions, then we proceed to fix everything we found
+
+(after the walkthrough report of `in_2689`; the 43 findings that need the owner's decision were then put as 30 questions with lettered options, in the chat)
+
+## in_2691 — 2026-12-12 — directive
+
+> 1 b, we always offer but never auto, the user can apply the constraint if they want. 2 b again offer to user but don't auto, we don't know best, the user knows best. 3 b no it is way too cluttered, its best to let the user click on what they want to see. 4 a, 5 a, 6 a, 7 b and c, 8 a, if it is already total size, then what is the problem? also its nice that the amber arrow only shows on dimension input focus, because otherwise it is constantly cluttered just when you click a face even if you don't want to pull the face, 9 a, 10 a yes, because cutting should just be total cutting distance from where it starts. 11 a, 12 a but we need to talk about how to work with game mode etc, lets talk about this one, 13 what is wrong with keeping it? why limit their ability if they want to cut past the edges? 14 its supposed to only join when intersecting into its own body, we don't really need a join notice because its annoying and and the boolean add can already do that, 15 b, let the user decide, we are not smarter than the user, 16 a, 17 b, 18 b, 19 a, 20 a, 21 sure make me some icon choices and I will choose better ones, 22, Perhaps we should have Space enter and exit game mode, dont we have a conflict with WASD keys being needed for other things normal cad users want? maybe we should move to another group of four keys in the same pattern. 23 nether A or B, we should have key bindings for things that will need to be clicked in game mode and otherwise normally cant be, we need to think about this further because there are lots of things you cant click in game mode, basically anything fixed to the window that also moves with game mode, like the history, ... menu, and the full width bottom bar. 24 b leave as is, the user always knows best, they can re orient the camera if they want, 25 a, 26 yes, 27 a, 28 I will take your recommendation, 29 a, 30 a what do you mean opens the ring? b I dont understand this, there would be two tool tips? c yes, first visit enters tutorial outright, d yes, e sure but why? is 5,400 an important limit? why not twice that? f yes, g yes. Okay now after all my answers, what do you think? Will this result in a system that feels right to people coming from other cad programs? will it be easy for new people who never used cad at all?
+
+(answers to the 30 questions the AI put from the walkthrough's "The owner decides first" list; the questions and their lettered options are in `docs/reviews/migrant_walkthrough_2026-12-12_questions.md`. Left open by the answer itself: 8 and 13 ask what the problem is, 12, 22 and 23 are to be talked through, 14 states the intended rule, 21 asks for icon choices, 30 a, b and e ask what was meant)
+
+## in_2692 — 2026-12-12 — directive
+
+> 8 okay but as soon as they click on the input box to type, it shows the amber arrow that exactly shows what the value represents which is the total distance so isn't that a pretty heavy clue? why clutter with more language and text? 9 10 yes that sounds right, 13 okay, 14 if you extrude positive directly off the face of a body it should be part of that body, if you extrude negative it cuts into that body. Face push and pulls interact with its own body only, face pushes can push all the way through, and body planes can merge into its own body. If a other extrusion on first extrude is positive but then hits another body it switches to negative and starts cutting that body. That is how it is supposed to work. 21 Why dont we have the icons be overlapping (joined with no actual overlap lines just joined two circles) circles with a plus symbol, overlapping circles with a negative symbol (one dominant full circle and a clipped circle with the negative sign in it), Then we have overlapping circles that do show the overlap lines through line a ven diagram, it has three parts, middle part is plus, other parts are negative, then finally overlapping just like that but all parts are plus symbols. Game mode 12, 22, 23, okay but what if the user needs to use normal cad details while in game mode? Should we move over to entirely non conflicting with anything keys in the same pattern and what might that be? Okay lets offer a toggle to change from simple mode to detailed mode that shows all those extra details in the format that cad users expect. Do you think that will clear up resistance from other programs?
+
+(answers to what `in_2691` left open, after the AI's reply: 8 asks why more words are needed when the amber arrow shows on the number's focus; 9 and 10 confirmed as the AI read them (a positive number is the total size, a negative one a cut that far inward, a typed 0 or a negative right through is refused, only a drag pushed through erases); 13: the oversize fillet is kept, the wrong words and the torn shell are mended; 14 states how extrude and face pulls are meant to join and cut; 21 describes the four Boolean icons; game mode keys still asked; a simple / detailed mode toggle is asked for)
+
+## in_2693 — 2026-12-12 — question
+
+> okay what if we put auto constraint toggles in settings for different constraining parameters? users could toggle them to behave like they expect? Maybe on initial setup we could ask what cad if any they are familiar with and that answer will preset the system to behave similar to how they expect. Otherwise the default can be the simple non auto locking system. Also what happens if users need to set a demnsion in game mode? they cannot use D for that?
+
+(in the talk about the simple / detailed mode and game mode keys after `in_2692`; a proposal put as a question, not yet a decision)
+
+## in_2694 — 2026-12-12 — approval
+
+> yes to all except 3 and 5. For game mode, would a lot of people expect WASD to operate like that? is that a common pattern for gamers? For 5, what is a ring?
+
+(answer to the AI's five points to confirm after `in_2693`. Approved: 1, per-kind auto-constraint toggles in Settings, all off by default; 2, a first-setup question "which CAD do you know" whose presets are bundles of ordinary settings, starting with SolidWorks, Fusion 360, Onshape and none; 4, the detailed display as one thing a preset turns on, with the list the AI gave (all of an open sketch's dimensions with witness lines, constraint marks always, the sketch's state always shown with under-defined and defined lines coloured apart, trade words in tooltips, History rows with their amounts and a cut named as a cut). Not yet answered: 3, game mode entered and left only by Space with W A S D rebindable and Alt held for normal behaviour; 5, a right click on the origin's eye opening the right-click menu, and the trade word in brackets in the tooltip)
+
+## in_2695 — 2026-12-12 — question
+
+> so what do other systems use for entering and exiting game mode? should we use the scroll wheel click down? And what if they don't have a mouse or a mouse with a scroll wheel? that probably inst very common? although I guess it is common with trackpad
+
+(in the talk about how game mode is entered and left, after `in_2694`; a question, not a decision)
+
+## in_2696 — 2026-12-12 — question
+
+> okay what if we changed it slightly space bar down enters game mode, holding it down stays in game mode, space bar up ends game mode? Also we have a problem with track pads because I believe the operating system cuts out trackpad input while keys are typed, so there is really no way to move like the mouse and walk with WASD, so what can we do about that if anything?
+
+(in the talk about how game mode is entered and left, after `in_2695`; a proposal put as a question, not yet a decision)
+
+## in_2697 — 2026-12-12 — question
+
+> okay I believe the arrow keys already pan though when not in game mode? so should we make it switch to rotate like a mouse does within game mode? also the pan is really not smooth with arrow keys already
+
+(in the talk about game mode on a trackpad, after `in_2696`; also reports that moving the view with the arrow keys is not smooth)
+
+## in_2698 — 2026-12-12 — approval
+
+> 1 yes, 2 yes but also what is the deal with the arrow key orbit at all? is that something to make people feel familiar with other cad programs? 3 yes, 4 what is this trade word you keep saying? are you saying that my words are not trade words, and instead of replacing mine you want to put in two tool tips? or a tool tip with two names? one in a bracket?
+
+(answer to the AI's four points to confirm after `in_2697`. Approved: 1, game mode by holding Space (release for normal), W A S D move and are rebindable, the arrows look around while flying, a Settings choice of hold or toggle, no Alt rule; 2, the arrow keys eased and smooth, for orbiting outside game mode and looking inside it; 3, a right click on the origin's eye opens the right-click menu. Not yet answered: 4, the standard CAD term in brackets in a tooltip)
+
+## in_2699 — 2026-12-12 — question
+
+> can you list all the words I have and what they would be replaced with that are real terms? maybe we should just use real terms
+
+(after the AI's proposal to add the standard CAD term in brackets to a tooltip; asks for the list of the app's own words beside the standard terms; using the standard terms outright is raised as a possibility, not decided)
+
+## in_2700 — 2026-12-12 — rejection
+
+> okay woah hold it, we dont need to be this thorough, didn't our earlier research already record words that needed to be bracketed?
+
+(stops the read of all the app's on-screen text that the AI had started for `in_2699`; the run was stopped a few minutes in and nothing came of it)
+
+## in_2701 — 2026-12-12 — approval
+
+> 1 yes, 2 lets just move over to standard terms
+
+(answer to the AI's two points after `in_2700`. 1: the three unclear wordings are mended ("Stop sketching (or right click)" on the button that puts the tool away, "Put this away" on the tutorial card's cross to "Close", the Settings row "A scroll" to "Scrolling"). 2: for the two term choices put, "Free: 2 ways left to move" and "The selected plane lies across Z", the standard terms are used outright (under-defined with its degrees of freedom; normal to Z), not the app's words with the term in brackets and not only in the detailed display. Whether other names the testers remarked on in passing (Hollow, Round, Repeat, Push pull) are to change too was not asked and is not decided)
+
+## in_2702 — 2026-12-13 — directive
+
+> Okay so what next? For the boolean icons lets try a new dashed lines represent cut away parts, and solid is whole parts. No shading in the circle, just the lines, also no plus or minus symbols. Lets have all four icons be the same two circles of the same size and position. The only difference is overlap draw through and line dashing or not. Lets have two solid circles merged where they meet for boolean add. Lets have two circles with one of them drawn over the other solid line, and the one being eclipsed dashed for boolean subtract. Lets have two circles both overlapping like a ven diagram, the overlap intersect is drawn with solid lines and the other parts of the two circles are in dashed lines, this is for intersect. Then finally lets have two solid line circles both overlapping line ven diagrams, this is for parts. It sounds like the second pass found 14 defects but left 1 un fixed? What you need from me 1, you will have to help me with the presets table, I never used any of those other programs so you would know better then me which presets are appropriate or not. 2 Yes lets allow D for dimension when space bar isnt being held down. Does this get our key binding set fully free now for key bindings that are compatible with what other cad users expect? do we need to free up other keys? 3 yes, 4 I already mentioned a new icon set above. 5 It sounds like we need to go through this together and build them or dismiss them. 6 lets go through these together too, I can confirm or request a change. 7 okay we better clean up our tests to align with our new intentions.
+
+(answer to the AI's seven points after the second pass, Handoff 2228. Boolean icons: a new set is described, lines only, the same two circles in all four, dashed for what is cut away; replaces sets A, B and C of `prototypes/boolean-icons`. 1: the owner has not used the other programs and asks the AI to check the preset table. 2: D is the Dimension key while Space is not held. 3: Space + drag no longer panning in hold mode is accepted. 5 and 6: the feature proposals and the AI's own choices are to be gone through together, each confirmed, changed, built or dismissed. 7: the tests that check behaviour changed on purpose are to be brought up to date; running them was not asked)
+
+## in_2703 — 2026-12-13 — directive
+
+> okay the icon set you made is good except lets try inverting the solid and dashed lines on the subtract icon. For the one defect you left unfixed, do we even have a constraint to apply under that alignment circumstance.  F1 how do normal cad users expect this to work? I would expect that once a breakthrough happens then that cut through geometry would be considered infinite at that point, basically as if that negative geometry is snapped to the surface of the part at that spot or goes on forever so long as it doesn't interact with another portion of the body it didn't cut in that forever direction. I would expect this to just always be the default behavior and not be an option. What do you think? F2 sure, F3 sure is this a feature you think many cad users would want? maybe we should make extra icons to handle suppress and reorder? F4 what are construction lines? dashed lines for reference but don't contribute to an enclosed sketch? Do cad users expect this? F5 maybe but we already can make holes manually so why would we need this? F6 what do you mean? scale to a point? like you could click a destination point to scale to? Dont we already have subtract that keeps its cutter? the intersect options just let the user click plus or minus bubbles to say what they want to keep. I think a notice on overlap would be annoying, how would you make it not annoying? F7 Sure but how many of these overlap with alignment tools and animate tools we already have? F8 this sounds good but it also doesn't sound like a new tool, couldn't we reuse our already existing repeat patterns for when a feature is selected? F9 Maybe we should have body profiles ortho projected into sketch planes anyway as a generic tool, weather those lines are construction or reference lines or real lines would be a choice. F10 I dont understand what this is. F11 No its useless clutter. F12 Maybe, is our css and styling simple enough to just swap this without it being a massive headache? F13 yes we should probably show decimals. I am not sure about tolerances, would that be something that cad users need and expect? it sounds like it could get tricky. F14 Sure we can add text cutting into bodies or adding to bodies if you think we should. F15 yes, the bolts may want to be associated in some way with our fastener cutting tool that cuts fastener holes and or puts fasteners in them. Okay a few other points, it seems that the camera rotate with the arrow keys has a different rotate point than the right mouse click and drag rotate. Dont you think they should use the same rotate points? Specifically the mouse click and drag rotate point? because that rotate point centers around the body which is usually the thing that the user wants to rotate, there is logic for which body or bodies.
+
+(answers to the AI's feature list F1 to F15 after `in_2702`, with questions back. Set D of the Boolean icons is taken, Subtract to be tried with solid and dashed swapped. F2, F3 approved; F11 dismissed; F13 decimals approved, tolerances not decided; F14, F15 approved in principle; F1: a cut that breaks through is to stay through always, not as an option, the AI's view asked; the rest are questions. New: the arrow keys should orbit about the same point as the right-drag orbit. The AI's choices C1 to C16 were not answered in this message)
+
+## in_2704 — 2026-12-13 — directive
+
+> No I asked for the last subtract icon you made but with the solid and dashed lines inverted. That would be the left circle being the dominant front circle fully dashed, the right being the eclipsed circle behind solid. F1 Yes I was thinking mainly that a cut through stays persistent, if you want a literal cut through everything in the path then you could always just use another negative extrusion for that and its cut break throughs would also be persistent if we had the cut through persistence already figured out. F4 okay approved. F5, yes our fastener hole already covers all of this, although the fastener tool may need some polishing to cover it well. I am not sure if our fastener tool handles positioning one fastener in an arbitrary position in the object well. F10 yes we already have this too, they are called cross section planes, we just need to make it so there cutting is turned on and off and you can sketch on them after clicking to select them (by clicking their border edge), F13 do we need tolerances in the 3d model itself or specifically as a drawing tool? because we haven't built the drawing tool yet. F14 okay. Okay so should we look at fully binding the keyboard as a user from a specific cad program would expect if they select they are from that cad program? Should we make sure these bindings work and reposition other bindings our app needs? I would still want the default to be bound mostly as the app is now except if we are using key bindings that no other program uses I am open to changing them by default as well, the ZYX O M for example. Okay what should  Ctrl+1 to Ctrl+7 or Shift+1 to Shift+7 do? I am open to potentially changing our default inputs specifically if it aligns with expectations that all cad users already have, so those would be overlap bindings types they all share, and or I would be open to changing our default if it is a key binding that doesn't conflict, although generally I want to keep my cad bindings sparse and simple and rely more on the screen interface because I think it makes multi device a more unified experience so you dont need to relearn how to use the app on mobile for example. Anyway I am interested in adopting a posture that offers minimal friction. We can't really use S for menu because it is one of the WASD keys. Yes it sounds like we should bind D to dimension, it sounds like wheel scroll should be zoom? What do you think we should do? Configure our bindings to mostly not conflict when a user switches over to default bindings for other cad programs and or maintain a few core common ones? F1 okay we can do cut through. F3 okay we can do reposition rows, and supression, why dont we add a suppression icon, and reposition is done with dragging instead of an icon, probably specifically a right click and drag? F5 lets yes lets extend the fastener tool, to have defaults set by fastener type, but you could type in your own values for pilot hole, over sized holes, thread holes or whatever perimeters you think we need. F6, when boolean operations happen we can just ask the user what they want to keep with plus or minus symbols in the bodies. That basically solves everything right? F7-F15 okay lets build any assembly stuff we need but not overlapp, it should probably just extend alignment/assembly tool menu we already have. Maybe we should rename that section assembly F8 Okay F9 okay lets build a projectiontool. F12 okay actually it sounds like we need to build this even if we dont offer dark mode because 459 colours typed directly into 38 files sounds like bad code. We need to clean this up and have a normal unified style section that code references. Hardcoding values is always bad. F13 okay we can make a setting under settings. Also lets move shortcuts under settings. Let me know what other decisions you need before you can go
+
+(answers to the AI's report on the features after `in_2703`. Approved to build: F1 (a cut that breaks through stays through, always), F3 (suppress by an icon on the row, reorder by dragging the row, "probably" a right click and drag), F4 construction lines, F5 as an extension of the Fastener tool with typed values, F8 feature repeat through the existing Repeat, F9 a projection tool, F10 as cross section planes whose cutting can be switched off and that can be sketched on, F12 as one place for colours that the code refers to (with or without a dark theme), F13 a decimals setting, F14 text, the assembly items of F7 and F15 that do not overlap what exists, in the alignment menu, perhaps renamed Assembly; shortcuts to move under Settings. F6: the Boolean tools ask what to keep by plus and minus on the bodies. Questions put to the AI: tolerances, the keyboard posture, digits with Ctrl or Shift. S for the menu in the presets is turned down. The Subtract icon is corrected: left circle in front, all dashed; right circle behind, solid)
+
+## in_2705 — 2026-12-13 — approval
+
+> yes to the keys posture, ordinary drag for reorder, the icon set looks good. Decisions you need 1 yes, 2 yes ordinary drag, 3 yes, I believe parts tool already has bubbles we could look at how that works maybe, anyway yes, 4 no lets actually keep it alignment, 5 isn't this actually a dimension type? dimension in x in y or absolute dimension? 6 yes switch it on. 7 no fusion is dumb, lets keep it how it is except we could flip as a setting option and toggle if they say they are from fusion, 8 sure, 9 all fine, 10 no, we will test later
+
+(answers to the AI's ten points after `in_2704`. 1: the keyboard posture: the defaults stay sparse, each preset is made complete, every tool gets a keyboard action, Ctrl+1 to 7 and Shift+1 to 7 are the standard views by default. 2: History rows are reordered by an ordinary drag. The Boolean icon set D is taken. 3: Subtract shows a plus or minus bubble on the cutter and Intersect on both bodies, starting at minus, as the Parts tool's bubbles work. 4: the alignment section keeps its name. 5: a question back about "Same height" and "Same position across"; the toggles are not decided. 6: the first-visit preset card is switched on. 7: the app's wheel direction stays; the Fusion 360 preset flips it. 8: Scale gets a choice of the point that stays still and a typed target size. 9: the AI's choices C1 to C16 of the second pass stand. 10: no testing session now)
+
+## in_2706 — 2026-12-13 — approval
+
+> yes add the two toggles, okay do you have everything you need to proceed? and if so, how long will it take and should we expect basically all our findings will be mostly fixed by that point?
+
+(approves the two further auto-constraint toggles, "Same height" and "Same position across", off by default, after the AI's explanation following `in_2705`; then asks whether anything more is needed, how long the builds take, and whether the walkthrough's findings will then be mostly fixed)
+
+## in_2707 — 2026-12-13 — directive
+
+> okay go ahead, let me know when both batches are done, also you should keep pushing in case we run out of credits, also when you are done I have one more feature request, I think under settings the user should still be able to choose a key binding family of solid works fusion etc whatever cad programs we have, and also the user should be able to save their own binding set as a family, we should have our own called default, if the key binding is in a custom unsaved format when they click to auto set the perameters to another family, then we should save their settings first as their family, we should do this visually, say save your current settings first? and let them name and save, or cancel, it should have default name already maybe Custom Settings 1 etc. Also we need to include a section in the beginning of the tutorial about how to use game mode. That section should be early after the world view manipulation lessons of drag, pan, zoom etc.
+
+(go-ahead for both batches, each finished piece pushed as it lands. Two further requests: in Settings a choice of key binding family (the CAD programs the app has, the app's own called Default, and families the user saves under a name; taking another family while the keys are changed and unsaved first asks "save your current settings first?" with a name already filled in, such as "Custom Settings 1", and Save or Cancel); and a section on game mode early in the tutorial, after the lessons on moving the view)
+
+## in_2708 — 2026-12-13 — directive
+
+> Okay so this is a cad app, and I think it needs a drawing system. most cad modelers have drawing systems, can you help me design and build one?
+
+(asks for a drawing system, the 2D sheets of views real CAD makes from a model; to be designed first and then built. A second session works on the main branch, so this work is on `claude/exciting-ptolemy-rdfums-2` to be merged after)
+
+## in_2709 — 2026-12-13 — approval
+
+> Engineering drawing sheets (Recommended); Sheet + base/projected views (Recommended); Live, associative (Recommended); Write the design entry first, stop for approval (Recommended)
+
+(the owner's choices among the AI's options after `in_2708`: a drawing means engineering drawing sheets, with a title block and views made from the model; the first slice is the sheet with base and projected views; views stay live, following the model; the AI writes the design entry first and waits for approval before building)
+
+## in_2710 — 2026-12-13 — approval
+
+> approved, go with your leanings and build stage 1
+
+(approves `dec_drawings` as written, with the AI's leanings on its four open questions: drawings stored in the scene as steps; dimensions tied to the model's lasting names; one editable title block template; the sheet standard following the unit setting; stage 1 to be built now)
+
+## in_2711 — 2026-12-13 — directive
+
+> okay it doesn't really play nice in the cad system, if the tutorial is on that covers a bunch of buttons, and the tutorial keeps palying even though the context is now nonsense. Can we reuse the same interface we already have? why not just have the menu for the drawing reuse the menu we already have? like the gear edit menu. Also why not reuse the right click circle menu to have tools like measure tools, or add drawing part or whatever. So basically we have a menu for the drawing context and setup etc, and then we have a circle menu for actually working directly in and interfacing with the drawing
+
+(the first Drawings page, a page of its own with its own bar, is to be replaced: the drawing's settings and set-up in a panel like the gear box's, and the right-click ring with tools for working in the drawing (measure, add a view, and so on); the tutorial must not keep playing over a context it does not fit)
+
+## in_2712 — 2026-12-13 — directive
+
+> okay I think that drawing needs to go into a drawing context, then the menu on the left can be opened and closed without leaving that context. So when you go to drawings from the ... menu, it should go immediately to the drawings context, when there the menu item should swap to 3d modeling so you can get back into that state. I think that drawing progress and model progress need to be tied together in the same file and both auto saved on edit. I think when a model is updated the drawing needs to have an update button to make the drawing reflect he model as it is, or does it already do that?
+
+(the drawing is a context of its own: the left panel opens and closes without leaving it; the ⋯ list's Drawings row goes straight into it and becomes 3D modeling while in it; the drawing and the model are kept in one file and both saved at each edit; and a question whether the drawing follows the model by itself or needs an Update button)
+
+## in_2713 — 2026-12-13 — directive
+
+> okay if there is no drawing yet, can it just load a default view and then the menu edits will show you how it changes? for the example the paper size, layout, the location of the data fields on the paper.
+
+(with no drawing, going into the drawing context loads a default one, so that the panel's edits of the paper size, the layout and the title block's boxes can be seen changing it)
+
+## in_2714 — 2026-12-13 — directive
+
+> Also I think for the drawing view we need some guard rails, I think perhaps a max zoom out and max pan so that it cant leave the view port, because unlike in 3d mode, you shouldn't need to move out to clear spaces to build new things. Also do you think we would need to have multiple drawing pages? and if so how would that work? would they need to have different paper sizes and layouts? or would it be more that you could have multiple pages of the same setup but with different views on it?
+
+(guard rails for the sheet's zoom and pan, built; and a question whether a drawing needs several pages, and if so whether they differ in paper size and layout or share a setup with different views: answered below as the AI's recommendation, not decided)
+
+## in_2715 — 2026-12-13 — directive
+
+> yes build those two additions, okay now there are still a few things. So the drawing context I think needs to be more of its own context. Right now it appears to still have the 3d world view origin floating around, it has the xyz icons that don't do anything. Also the history still shows all the 3d modeling stuff when instead it should probably only show drawings that can be selected
+
+(the answer to the question of in_2714: build "New sheet from this one" and the shared title block; and the drawing context to leave out the 3D leftovers: the origin dot, the X Y Z buttons, and a History list of the sheets in place of the model's steps)
+
+## in_2716 — 2026-12-13 — directive
+
+> okay we should let it zoom out a little more. okay I think the menu needs to be simpler, It should just say draings, and then list the drawings below that, it doesn't need to say name because it is obvious that the name on the bar is the name, I think that there should be the list of drawing bars there, and then one black socket looking one that says new drawing, I think the default should be that it just carries the defaults of the prior sheet if there is one, and then the user can change it if they want, no need to new, new like this, also the delete should just be an icon on the rows just like in history where you can delete sketches etc. Also we dont need to have a save svg button there, instead it would make sense for that to be in the export place because that is where all export and saving belongs. Also what export options should we have? SVG ? DWG? PDF? Maybe others?
+
+(zoom out further; the panel to say Drawings and list the drawings as bars with a bin each and one dark New drawing bar that carries the prior sheet's set-up; Save SVG moves into Export; a question on which export formats a drawing should have: answered as the AI's recommendation in `dec_drawings`, not decided)
+
+## in_2717 — 2026-12-13 — directive
+
+> yes lets do your recommended export and import formats. Also I think the export import thing needs to know about the context because last time I checked it offers 3d export formats when on a drawing. Also do we need to think about how to structure our code properly so that the drawing context and 3d model context is a clear distinction fault line as like a state? so we can just declare things built in the future are in one state or the other or in both states. Also it doesn't make a lot of sense to have fields in the menu to input fields in the sheet, like for example title, drawn by, etc, just let the user type directly in the sheet. Also I think we need some easy normal measure defaults for when you click on stuff in the sheet. also can we reuse some of our sketching graphics? I don't want to invent a whole new set of graphics. selected lines are teal blue, corners are verticies. I think we could reuse the dashed arrows with lines showing the measured to parts. Lets have it so that if you click on a line it just measures that line, the measure should persist on the paper and you should be able to drag to re position it. If you click two lines it should measure between those to lines if parallel other wise angle if not. I think that the measure should follow the cursor and be faded so that it can be positioned then click places it down. So click adds measure, then second click places it down on paper. If you hold shift it expects you to select to parts to measure from. You can measure from verticy dots or line edges. Clicking just a curve alone measures its radius.
+
+(PDF and DXF export of a drawing, Export and Import aware of the context, a design for the two contexts (`dec_contexts`), the title block typed on the sheet, and dimensions that persist on the sheet, drawn like the sketch's, picked and placed as described: built)
+
+## in_2718 — 2026-12-13 — directive
+
+> Okay it seems like you are inventing a bunch of new visuals. The text box at the top of the drawing menu seems new? also I dont think we need that description at all, also the new drawing seems new? why not just have a dashed outline on regular background? That looks more like a blank thing. Also it seems that I cant really interact with the drawings? I cant click on any of the lines to give them dimensions
+
+(the description box at the top of the drawing panel taken out; the New drawing bar a dashed outline on the plain background; clicking a line, curve or corner dimensions it with no tool to turn on first)
+
+## in_2719 — 2026-12-13 — directive
+
+> Also in the history menu it again seems like you invented special things. The other history menu for 3d has history sketches buttons etc. This one seems to have a new button to the right of the x symbol, just reuse the old style and just have one button and call it drawings. Also the drawing rows themselves I think should have pencil icons to open them up to edit them.
+
+(the History icon's list in a drawing to be the same list as the model's, with one tab, Drawings, and a pencil on each drawing's row)
+
+## in_2720 — 2026-12-13 — directive
+
+> actually I don't see why it needs to be different anyway, why do we have it so when the drawings is closed it goes to a list only, the other view already had a list. Can we make it like this, when you open the view it always just says drawings next to the x as a word not button, then list all the drawings with the new drawing at the bottom of that list. Then when you click on a drawing row it just shows the drawing settings for that row. Also it should be pretty simple. I think it should just be sheet settings. The views are already on the sheet, and also I think should be editable on the sheet, things just as scale, projection etc. I think if the model is out of date with the drawing the update drawing button should be available at the bottom center full width bar. What does fit scale do? I think delete view should be right on the view rows with a trash icon like anything else. I think the circle menu should be a lot simpler, it should just have measure tool, which is default even if nothing is selected, then maybe an add icon to add a view, then if you click on a view maybe it has some scale and projection options etc.
+
+(with a picture of the panel: Drawings, one drawing row with its bin, the dashed New drawing slot, then Views, Add view, Hidden lines, Update from model, Fit scale, Delete view and Sheet)
+
+## in_2721 — 2026-12-13 — directive
+
+> When I select two lines to draw a dimension, it no longer has lines going to the measure points, only the dashed arrows, Also when circles are viewed from the side, it breaks the line into to sections and only measures half, I think this is okay but I think that it needs to show vertices to select, which is another problem, I cannot hover or select vertices at all. Also I cannot click on a curve and get a radius measurement. Also I think when I pull a measure value side to side enough it should go on a line inline with the arrow and the measure value inline with that line, otherwise it goes on top the arrow line like it does now. Also does it make sense to have all the measure values and text stay horizontal? or be aligned with the arrows as it is now? How do drawings normally work for cad? Also can we have a note option in the circl menu? it should attach an arrow to whatever is clicked with a note message that is draggable and positionable just like dimensions but you can type a note message
+
+(with a picture of a Right 2:1 view with three dimensions)
+
+## in_2722 — 2026-12-13 — directive
+
+> I still cant see hover or click on verticies. also cylinders show seams that shouldn't be there as lines in the drawing
+
+## in_2723 — 2026-12-13 — directive
+
+> Clicking new drawing doesn't do anything. The dimensions and notes don't follow the sketch around live when you drag the sketch to a new position. Also I think we need an ability to adjust line thickness, dimension size, arrow size etc. It should all probably be adjusted from the same knob. Or maybe a font size and line size nob. I think when the dimensions when on top the dashed arrow they need to stand off the line a little further. Also the note tool doesn't work, when I click a note, it no longer interacts with the lines the same. It doesn't highlight or turn teal etc. Also I should be able to start typing as soon as I click and before I place the note area, after I place I should still be able to type until I click out.
+
+## in_2724 — 2026-12-13 — directive
+
+> When I click the center of a circle it just gets stuck forever asking to click a second point. I think you should be able to de select anything by clicking in free space. Also how can we make it so that you can adjust the position of individual sketch view parts? I believe they have to align in x and y depending on the projection right? but the columns and rows if you please can be seperated more right? so maybe a double click grabs the whole set to move, and one click and drag drags it either in its row or column depending on the drag direction? not that it is literally a row or column
+
+## in_2725 — 2026-12-13 — directive
+
+> Also on a side note, don't you think we should have the restore last session notice on a new app opening have that message and its buttons go in the full width message bar at the bottom of the screen? that is what that bar is for. Also can we have the background blur when the circle menu opens not fade, and can we have it transition into and out of that smoothly?
+
+## in_2726 — 2026-12-13 — directive
+
+> Can we make the measure tool use a different icon in general? I think it should look like a tape measure at the side. Also the icons for note in drawing should be a text message box icon, and the icon for add view should be an eye with a plus symbol
+
+## in_2727 — 2026-12-13 — directive
+
+> Can we try making the drawings menu multi layered? So when you first start in a drawing it is already in layer 2 and has all that sheets settings, and the rows there are view rows and the top shows the drawing name. Then the views below it. The top shows Drawings with a back arrow to the left instead of an x. if you hit the back arrow it shows sheets section with all the drawings and the button for new drawing. When you create a new drawing it goes into that drawings menu just like when you created the first one, it defaults to the settings of the last sheet.
+
+## in_2728 — 2026-12-13 — directive
+
+> Lets just have the ... menu have open and save to rename import and export, the open should have all the projects as an option to open or browse file system, this should replace the ... menu projects row.
+
+## in_2729 — 2026-12-13 — directive
+
+> okay so maybe since people routinely clear cache data, maybe we should consider local cache temporary only, we should try to save to server and when we can't we suggest the user save their files to their actual local hard drive. Can we do this auto and put a file in their downloads? and how should we handle saving bulk cache? If there are a lot of files that need to be saved, should it save all as a zip file? And should it remember what was already saved before or resave everything as a zip?
+
+> dont you think we should do the backup for all browsers? not just chromium, I think a zip only of files that changed and hadn't already been saved either to server or local. I think it should start and persist as soon as connection is lost and edits happen. Can we prompt the user to allow the system to auto put in the downloads first, then if it cant do that then prompt the user to do it themselves?
+
+## in_2730 — 2026-12-13 — directive
+
+> yes build those next, starting with the restore prompt
+
+(the restore prompt only when the page stopped on a step or the work has no project of its own; asking the browser for persistent storage; a warning with a Save file button when the browser cannot keep the work; a word when its storage is nearly full; a word at the start about projects that are only in this browser and in no file)
+
+## in_2731 — 2026-12-13 — directive
+
+> okay so if we cannot know if the auto download worked, maybe we shouldn't lean on that too much? we try but basically always prompt the user to download their own too just to be sure? run a testing session,
+
+## in_2732 — 2026-12-13 — directive
+
+> Do we need a targeted page check on the drawings?
+
+> yes run the page check on those two
+
+(the two: a click on a curve giving its radius, and hovering and picking vertices, in a drawing)
+
+## in_2733 — 2026-12-13 — directive
+
+> Okay I think we need to have it so that a right click when you are in the middle of a dimension cancels the dimension, if you click right click regular it opens circle menu. The scale circle menu has terrible icons, the scale icons are not scale numbers. Also the add view I think needs to be more visual, it needs to open a menu thing with visual representation of the views that could be added. The tape measure icon looks nothing like a tape measure, It should have one tab at the end of the tap going down, the tab measure body is ok, it needs to be at about a 45 degree angle in the icon. Hide the lines should have a dashed line icon and an eye. I think we need to structure the view adding different, it should just bring up a menu where you could add more than one because they need to stay aligned with each other when added together. Right now you cant really replicate how it is originally loaded because you can only add one at a time. It should have an isometric version with all its angles, and the other method with all if its same angles
+
+## in_2734 — 2026-12-13 — directive
+
+> okay normally the menu needs a header locked next to the x or back arrow on scroll so the x or back arrow doesn't cover things, the menu of the drawings isn't like that, lets make it so. Why does the adding the view not let me have all the options? Also would it be easy to actually have the preview here snapshot what would really show based off the model? Or is that to intensive depending on the model complexity?
+
+(with a screenshot of the Add views window: Front, Back, Top and Right dimmed, Bottom, Left and Isometric chosen or open)
+
+## in_2735 — 2026-12-13 — directive
+
+> yes build the live preview, also can we make it so that the name of the view has its font sized tied to the font size changer and also you can click them in the sheet and change the name? from front back etc to whatever?
+
+## in_2736 — 2026-12-13 — directive
+
+> gather the builders' choices into one list
+
+(2026-12-13. Given on the branch `claude/exciting-ptolemy-rdfums` as its `in_2708`, renumbered when the two branches were merged, because the other branch had taken that number. After the report that both batches of the third pass were done. Answered by `docs/reviews/third_pass_builders_choices_2026-12-13.md`.)
+
+## in_2737 — 2026-12-13 — directive
+
+> okay I had anothe claude build some things on branch claude/exciting-ptolemy-rdfums-2 , it made some edits to the auto saving system, blurring the world in circular menu, changing some icons, and most importantly made a drawing system. Can you merge all that in?
+
+(asks for the branch `claude/exciting-ptolemy-rdfums-2` to be merged into `claude/exciting-ptolemy-rdfums`)
+
+## in_2738 — 2026-12-13 — directive
+
+> so you know the other branch was split off before you did any of your work right? so basically I want yours as the latest up to date, and then only bring over the new parts I mentioned from claude/exciting-ptolemy-rdfums-2. Does that solve any of these open questions?
+
+(after the report of the merge of `claude/exciting-ptolemy-rdfums-2`, `in_2737`, and its three open points: what Ctrl+O does, which keys act on a sheet, the Add views window's keys. This branch is the one that is up to date; from the other only its new parts are wanted)
+
+## in_2739 — 2026-12-13 — approval
+
+> yes build those two and leave Ctrl+O on the file picker
+
+(answers the AI's question after `in_2738`: "Shall I build those two (sheet tools get keyboard actions and shared keys work on a sheet; sheet keys stand down behind Add views), and leave Ctrl+O on the file picker?")
+
+## in_2740 — 2026-12-13 — directive
+
+> Okay can you test the parts yourself that you think would be riskier for sonnet, then leave behind any instructions needed for sonnet to test the rest.
+
+(after the AI said a cheaper model could run most of a testing session but that failures in the compiler, the kernel, undo and the reorder of History steps were riskier for it. Authorises testing of those parts in this session, and a written brief for the rest)
+
+## in_2741 — 2026-12-13 — directive
+
+> okay can you help me with the drawing? so the tools dont work as usual there, I want it to default to the measure took when nothing else is selected, but it doesn't show the tool icon for what is in hand like it does in 3d modeling. Also when I select another tool like note, it doesn't arm the cursor like it is supposed to or seem to drop the tool on right click, then next right click should open then menu again. Can we make it operate more like normal 3d modeling tools except default into measure tool with no other tool selected. Also the view names are supposed to be editable on the sheet but they are not. Also can we just switch to pixel or point based font size and line weight, line weight is fine but font should default to what large is currently. Also dont you think we should add more data layouts for the data fields on the sheet? Also I think we should let a person add arbitrary ones? Or are there always just standard fields that everyone would want the same? I imagine tolorance and units and things would be standard or wanted but they arent in there? I am inclined to think of a system that just lets the user make what they want rather than offer zillions of different layouts. For example, maybe just a row column type thing? But I think each row would want its own column count editable and the position of the column widths movable. Each cell would probably want a name field and then the value entry. And then if we let the user move this entire field area stretch the width and height of rows and columsn then they could basically make whatever they want and position it wherever on the sheet they want? Then they wouldn't need layout options at all. What do you think?
+
+(the first message of the session on `claude/exciting-ptolemy-work`, a branch from `claude/exciting-ptolemy-rdfums`; the user asked before it that nothing be pushed while testing goes on there)
+
+## in_2742 — 2026-12-13 — approval
+
+> yes build the title block grid as written
+
+(answers the AI's question after `in_2741`: "Want me to build it as written?", about `dec_title_block_grid`)
+
+## in_2743 — 2026-12-13 — directive
+
+> Okay why isn't there a tool icon following the cursor just like in 3d mode when you have a tool? Also the notes are not editable, when you click on notes again you should be able to type into them
+
+(on the branch `claude/exciting-ptolemy-work`, now pushed at the owner's request so he can fetch it)
+
+## in_2744 — 2026-12-13 — directive
+
+> Also I think it should be able to pan a little more than its current limits allow. Also why don't we make it so that the title block can be worked on directly without needing options in the menu thing. Perhaps when you hover on a line it can add a plus symbol indicating a new row or cell can be added. Also when you hover on a cell it can show a trash can to delete. If you click directly on the cell name you can change the name etc. This is intuitive and simple. Maybe if you click and drag any cell it drags the whole block, and maybe on any cell hover there is a little dragger thing for the whole block.
+
+(on `claude/exciting-ptolemy-work`; changes how `dec_title_block_grid` is worked on, from the panel's build mode to the sheet itself)
+
+## in_2745 — 2026-12-13 — directive
+
+> Do you think it would be possible to make it so basically everything could be done from the circle menu? change line width, font size etc? And maybe there would be a visual way to add more pages, like for example a Perhaps we use the full width bottom bar to have add page and page navigation stuff also the undo redo buttons arent actually tied to drawing in the drawing context, they still undo and redo the model which is not great.
+
+(on `claude/exciting-ptolemy-work`; a question and a request: the AI answered that it is possible and built it)
+
+## in_2746 — 2026-12-13 — directive
+
+> okay basically I meant that when you hover any part of the grid, the whole grid itself has a grab handle, also why are you inventing all kinds of new icons? we already have an icon style used everywhere including trash cans and stuff already. lets change the layout too a cell doesn't need all four edges to have a plus, only two need a plus because you can always go to the prior to add above or move to left to add to left. Lets have it so that on every cell hover it has a plus on the right edge and bottom edge, it has a trash on the left edge and a data type on top. If you click into the field name it has a icon to make it link on all other sheets. I think the way the link should work is that any fields on any other sheets with the exact same field name are either linked or not. I think if you input a value into a linked field it should flash that icon in the field name area and the full width message area should say field x on all sheets updated to value. I think it should offer a button to break linkage. If you input a cell with no linkage it should say updated to x value in this cell only then offer a button to Link matching field names. Every time you link or unlink the message box should say, all sheets with field name x will update together / independently depending on if the link was added or broken. I think the field names should strip white space and be case insensitive in order to match more easily without confusing reasons for mismatch. What do you think?
+
+(on `claude/exciting-ptolemy-work`; replaces the hover tools of `in_2744` and the per-cell shared switch of `in_2742`; the AI agreed and built it)
+
+## in_2747 — 2026-12-13 — directive
+
+> I think if a note is selected at all and you start typing then it starts updating the note, it defaults to selecting all the text on focus and typing replaces it all, I think it should default to always just ad to whatever is there except obviously the original placeholder of note. Okay lets get rid of all the page stuff on the full width bar. Also if you are in an operation like in an active sketch for example it doesn't swap that out when you go into drawing mode. I think we need to have a fully parallel world for drawings, we keep having problems with input in one bleeding into the other and modes and operations bleeding across each.
+
+(on `claude/exciting-ptolemy-work`; takes the page tabs out of the bottom bar that `in_2745` put there, and asks for the sheet to be a world apart from the model)
+
+## in_2748 — 2026-12-13 — directive
+
+> Okay lets get rid of all our page stuff on the full width bar, and instead we will just use the history menu thing instead, however in this context it isn't really a history menu, I think instead it should have a page icon with a plus, do indicate it is about making more pages. Also in the circle menu I think the pages icon needs to just be the same page sheet icon. I think the sheet icon should be replaced with a paint icon to indicate style. Also the add page icon should be a page too. Actually nevermind, I think clicking the page or sheet in the circle menu should just open the history menu to the applicable part. So there should just be page or sheet options which are a page with plus icon or a paint icon, if you hit the page it opens to root pages area of the history menu, if you click the paint then it opens to the specific sheet in the history menu.
+
+(on `claude/exciting-ptolemy-work`; replaces the nested Sheet and Pages rings of `in_2745`)
+
+## in_2749 — 2026-12-13 — directive
+
+> okay side problem, why is there save all zip in the open section of the ... menu? Surely that should be in the save section?
+
+(on `claude/exciting-ptolemy-work`; the AI answered that it came with the merge of the other branch, `in_2737`, and proposed it as a format of the Save window)
+
+## in_2750 — 2026-12-13 — approval
+
+> yes do that
+
+(answers the AI's question after `in_2749`: make "All projects (zip)" a format of the Save… window and take the row out of Open)
+
+## in_2751 — 2026-12-13 — directive
+
+> open should just say New project, Browse files, Recents, recents if clicked shows all the files you have been working on, there should be no delete option here.
+
+(⋯ then Open lists only those three rows; Recents opens the list of kept projects)
+
+## in_2752 — 2026-12-14 — directive
+
+> No, no, when you go to the recents list lets just have our classic trash icon on the rows. Lets change the history in the 3d world a bit. Lets put the file name to the right of the x and clicking on it makes it editable, below that will go the history, sketches, bodies buttons etc. Also pan on trackpad does not work in the drawing world.
+
+(corrects `in_2751`: Recents rows carry the trash can, no delete row in Settings; the 3D History list gets the project's name beside the corner cross, editable by a click, the three buttons under it; a sheet reads the trackpad)
+
+## in_2753 — 2026-12-14 — directive
+
+> it still doesn't pan with trackpad holding down option
+
+(`in_2752`: the sheet did not pass the Option key to the scroll classifier, nor follow a gliding finger)
+
+## in_2754 — 2026-12-14 — directive
+
+> It seems like if a field already has a value in it, then you no longer get a caret on hover and you can no longer focus into it to enter a value, it only has a drag icon, I think that clicking should always go to input, but if you happen to click hold down and drag then it drags. Also the icons should be on the lines of the cell
+
+(the title block on a sheet)
+
+## in_2755 — 2026-12-14 — directive
+
+> The active input value stays behind when you drag the grid. You can stretch the width of the grid past the edges of the sheet, but it snaps back when you drag it.
+
+(the title block on a sheet)
+
+## in_2756 — 2026-12-14 — directive
+
+> can we go back to flat layered menu, so instead of new sheets being on a root layer on the history menu, it is instead all on one layer like we originally had it?
+
+(the Drawings window on a sheet: one layer again)
+
+## in_2757 — 2026-12-14 — directive
+
+> There seems to be a pretty big bug here, if the app is running in the browser, then any other tab that tries to access the file uploader by the browser it seems to freeze, including if the app itself tries to browse files
+
+(a report; not reproduced, see the roadmap)
+
+## in_2758 — 2026-12-14 — directive
+
+> I am on zorin OS, which is ubuntu, yes the problems all go away once the cad app tab is closed, I open the app again and it doesn't do it, it seems kind of random, or maybe time based.
+
+(answers the AI's questions after `in_2757`)
+
+## in_2759 — 2026-12-14 — directive
+
+> Okay so can we have it default open the drawing area with the history menu closed and the sheet centered? Also can we have icons on the ... menu items? Also can we have the saved status on the save row itself? the icon I think should change from a save icon to a yellow ! with line saying autosave offline, when this happens (when the prompt to tell the user they should save their file in the full width message area) it should also flash the ... menu yellow and also put a ! there as well, after it is saved how do we make it not annoying because it would come back right after the first edit on the file? So should we just notice after x amount of edits? or on tab closure or browser closure if it still couldn't update and save? Or should it prompt every certain amount of time? Or should we just have the user save what is there, and then rely mostly on the local auto save?
+
+(the question about how often to remind is answered in Handoff 2278; the AI's choice there is provisional, not yet approved)
+
+## in_2760 — 2026-12-14 — approval
+
+> yes keep it at 25 steps
+
+(approves the reminder after 25 more steps since the last file, `FILE_EVERY`, Handoff 2278)
+
+## in_2761 — 2026-12-14 — directive
+
+> I remember that the app used to always zoom in at the cursor, but it seems like it doesn't anymore? am I wrong about memory that or is there a regression there? And either way can we have it always zoom it at the cursor?
+
+(the 3D view's wheel zoom)
+
+## in_2762 — 2026-12-14 — directive
+
+> Why does the border on the sheets always have more space on the left side? I think when you click the new page icon it should actually go to the page menu (I also call history menu) and actually open the new page. Also when it makes a new one can it default to have the name of the new sheet in focus and editable? The circles still show their curved wall seam in the drawing. Can we have the scale tool from the circle menu and the regular menu that just accepts a number input for scale? Also do we have it so that anything that can be done in the menu can also be done in the circle menu?
+
+(a screenshot of a sheet came with it; answers in Handoff 2281)
+
+## in_2763 — 2026-12-14 — directive
+
+> keep the border margin as is I was just asking. Okay so Can we make the data labels size slightly larger? Can we make the default font size and arrows slightly larger?
+
+(the border margin stays; sheet text sizes)
+
+## in_2764 — 2026-12-14 — directive
+
+> See here is the seam in the drawing right here
+
+(a screenshot of an isometric view of a cylinder with a vertical line along its wall; answers the question after `in_2762`)
+
+## in_2765 — 2026-12-14 — directive
+
+> there seems to be a problem with with the face pulling code. When I first extrude the face I selected stays teal as I drag. After the extrusion operation, if I select the face again, then pull, it drops the teal selection after every drag stop even when the arrow is still selected and I haven't stopped the pull operation tool.
+
+(a bug report on the Push / pull of a face)
+
+## in_2766 — 2026-12-14 — directive
+
+> The game mode tutorial is not quite right, it needs to prompt to hold space, I think it needs to make this more clear somehow because it seems to prompt just to click space once. Maybe if you letup before it finishes it should flash the space bar red and say "Hold Down".Also it doesn't seem to show the user how to use a mouse or trackpad to look around in game mode.
+
+(the game mode lesson of the tutorial)
+
+## in_2767 — 2026-12-14 — directive
+
+> When you hollow a body, the hollow preview flashes twice as dark over and over as you drag as if it is doubling up on the preview faces?
+> In the sketches rows in history there is a big gap between the pencil icon and the trash icon, it is not spaced the same as the eye and the pencil.
+> Can you load in a part to an existing file? maybe on open it should ask if you want to add it to existing model or open new.
+
+(the hollow preview, the history rows' icon spacing, adding a project's part to the open model)
+
+## in_2768 — 2026-12-14 — directive
+
+> When I first launch the app, there is this little white pill thing in the middle of the screen? what is this and can we get rid of it showing on first app launch? Also why the heck do we have a scale option in the ... menu? We need to make the movement much less sensitive for the arrow keys in game mode. The drawing menu still doesn't have a scale factor in it, The scale options in the circle menu should only be fit to sheet and type in scale number. The scale tool should allow you to drag the drawing to scale and update the number in a bubble, or directly type in the number bubble.
+
+(the empty card on first launch, the ⋯ list's Scale row, the arrow keys in game mode, the sheet ring's Scale and its tool)
+
+## in_2769 — 2026-12-14 — directive
+
+> Also we don't need the title block settings in the menu at all, the user can already adjust that by hand, it should default to the corner on first load. Also why does it look like you invented a new blue color for selected views in drawings? we already have our selected teal color. The little fingers in the trackpad animation in the tutorial are kind of odd, can we remove the fingers, keep the blue dots, and make the trackpad thing look more like a track pad by adding the a little horizontal line across the bottom and a virtical line in that to make it look like the two buttons some trackpads have at their bottom?
+
+(the title block section of the drawings window, the frame colour of a selected view, the tutorial's trackpad picture)
+
+## in_2770 — 2026-12-14 — directive
+
+> Okay lets change some things in the 3d modeler view. So generally I think we want all operations to have their checkmark and x icons in the full width bar area next to the tool icon that is on. All these things should always be next to each other and grouped and to the left of any other stuff. Also we need to standardize these icon sizes more, can we have the zyx icons, the check and x icons, and the other icons used in the full width bar area all be the same size? also buttons should in the full width bar should all be that same height but a greater width. Also can we have it so that sketches and bodies when selected have their name in the lower left of the full width bar inline with where buttons and things go, the name should be clickable to edit the name.
+
+(the full width bar of the 3D view: order, one size of control, the selected name)
+
+## in_2771 — 2026-12-14 — directive
+
+> Let make a few more changes, we shouldn't have a giant construction button when using sketching operations, and we shouldn't. Instead lets just make a construction tool next to the scissors in the menu and anything that is clicked on with it toggles to construction lines or back to normal lines. We dont want it as yet another offered bubble cluttering up the screen when you select a line. When a construction line is dashed,  the highlight and selection should only teal the dashes, right now it shows a full teal line through the dashes.
+
+(the Construction tool, no switch on the bar, no bubble, dashed highlight)
+
+## in_2772 — 2026-12-14 — directive
+
+> okay the "edit the step that made this" offers all over the place whenever you click anything, can we get rid of that?
+
+(the bottom line's offer of the step that made a selected face or edge)
+
+## in_2773 — 2026-12-14 — directive
+
+> The loading symbol for drawing whenyou first go to drawing is not very good, it is just a bunch of text. 
+> Mobile gestures for zoom in drawing dont work. Actually why does it seem there are so many issues with things that work in 3d on mobile and trackpad but not drawing? it should bascially use the same code except not have 3d motion. It smells like duplicate code. 
+>
+> The menus need a bit of work on mobile. For example I think when you open history it can go slightly behind the ... menu icon because it is just a bit too wide, also you can open both menus at the same time and they overlap each other pretty bad. I think that we could solve all of this by having one open hide the other while in mobile. What do you think? The tutorial bar is pretty bad on mobile, it cannot get narrow enough, I think we need to have the close and play buttons collapse to an icon only.
+>
+> Also the full width bottom bar can get a bit out of control with its buttons icons and messages stacking a lot. Maybe we should think about how to make these systems more mobile or responsive tolorant in general? I prefer to code so that it doesn't need to really know if it is mobile or not, it just behaves properly and intelligently when it runs out of space.
+
+(the drawing's loading picture, pinch on the sheet, the two lists on a narrow page, the tutorial bar, the bottom bar, and making the page tolerant of little room)
+
+## in_2774 — 2026-12-14 — approval
+
+> yes run the script on my file
+
+(the go-ahead to run one targeted script on the model file sent with the question about the missing pull arrow; it came after "Why does selecting the side of this model not offer a pull arrow? Also if a sketch is open when you are trying to work with a body it seems to prevent you from clicking on the body surfaces, is this true?")
+
+## in_2775 — 2026-12-14 — directive
+
+> I have some other bugs that are hard to reproduce, can you look into these? There seems to be something that looks similar to the sketch auto hidden tag that goes up next to the history menu sometimes when I finish a chamfer? Its hard to re-produce this reliably. 
+> If you make a cylinder then extrude, then hollow, then cut in half, the the top or inner round edge is not selectable. This happened once but I am not able to reproduce it?
+
+(two bugs the human cannot reproduce: a notice by the History icon after a chamfer, and a round edge not selectable after a hollow and a cut)
+
+## in_2776 — 2026-12-14 — approval
+
+> yes run the script for the cylinder hollow cut
+
+(the go-ahead to run one targeted script for the cylinder, extrude, hollow, cut in half case; it came after the question whether a script may list the edges and what a ray at each finds)
+
+## in_2777 — 2026-12-14 — directive
+
+> Okay now when I go to cut fasteners in this object, the preview looks good, but it doesn't actually cut all the preview? It seems to only cut half of them?
+
+(with a screenshot and the model file `1bb51797-model.cad_68.json`: 12 countersunk M3 cut steps, a cylinder; the preview shows all of them)
+
+## in_2778 — 2026-12-14 — approval
+
+> yes run the script on my file
+
+(the go-ahead to run one targeted script on the model file sent with the question about fasteners that cut only half of the preview; it came after the offer to build the model once and report what each of the 12 cuts changed)
+
+## in_2779 — 2026-12-14 — directive
+
+> I think we need the make the menus collapsable with out actually closing them, so that you can go back to seeing the full screen without cancelling an operation. For example the gear menu needs to be collapsable without actually clicking cancel or apply or the x mark etc. So you can close and open the dialog to see how the edits look. I think this should be generic and resusable, we dont want special casese we code this all over the place. Opening the menu should be collapsable and show the open collapse arrow on the opposite side of the x and show the level name between the x and the collapse arrow when collapsed. 
+> 
+> Also the settings area under the ... menu is all messed up, clicking on settings should just go straight to the settings page where it has parameters as a section, clear cache as a section, and rename the project shouldn't be there at all, that is already in the history menu.
+
+(two changes: every window of the left or right slot folds to its header without closing; the ⋯ Settings row opens the settings page, which has Parameters and Cache as sections, with no project rename)
+
+## in_2780 — 2026-12-14 — directive
+
+> Okay can we build a feedback system? So I want to understand what the friction points are in the system. I want it to be pretty broad, and also connected with a help system so we can see the user path that lead to them asking for help. But even if they dont ask for help I still want to see statistics to understand friction and pain points in our system. How can we do this? should we collect a little more than what we already do with file history? maybe we should capture device data and input record so we can basically replay their interaction and see where they have trouble? And in order to not need humans to manually go through this data to find friction, are there any friction signals we could detect? like a pattern that shows somebody looking for something they cant find, or repeating something that isn't working for them etc? And especially when it comes to subscription plan renewal and inital conversion from free trial to paid plan, can we capture where and why people drop out of conversion? Can we integrate this into a help system so that when they ask for help it sends us an email and the email already has all the data we would need to help diagnose their problem along with their message? this might even need to include screen shots of the state of their model etc. What do you think?
+
+(a feedback, friction and help system; a question to design, not yet a build order)
+
+## in_2781 — 2026-12-14 — directive
+
+> Well I don't actually think privacy here is a very big problem because it is a cad tool, not a messaging tool or drive or anything where sensitive information would be input. My original privacy concerns were for pairing this cad tool with different office programs but right now it is only a cad program. So how could we capture if different environments are causing problems? operating systems, browser, extensions, devices, input devices etc? And shouldn't we capture at least some input commands? like how would we know if users are trying key bindings for operations they expect from other cad programs but dont work on ours? etc ?
+
+(privacy is not a large worry for the usage data of a CAD-only tool; wants environment data and input commands, including keys that are not bound)
+
+## in_2782 — 2026-12-14 — directive
+
+> Well there is probably a lot of overlap with the billing system and plan and subscription system, so maybe now would be the time to talk about that. How can we have an account system so that they can only access the program after they have a paid plan after the free trial and they can't just trick the system into thinking they are someone new with a new email signup etc?
+
+(accounts, entitlement and trial-reset resistance)
+
+## in_2783 — 2026-12-14 — approval
+
+> 1 yes friction and gentle offer, 2, no apple or google, only a regular email password and magic links. 3 yes, not normally needed, only for when we are suspicious. 4 sure, 5 I am not sure what do you think? would this be needed for many cad users?
+
+(answers to the AI's five questions on accounts: 1 trial farming meets friction and a gentle offer, no hard block; 2 sign-in by email with password and magic links only, no Apple or Google; 3 phone verification only when suspicious; 4 the offline grace of 7 days; 5 shared accounts and teams left open, the human asked for the AI's view)
+
+## in_2784 — 2026-12-14 — approval
+
+> collection on by default, I think it should be anonymous unless paired with a specific help requeset because that is the user asking to be known and their problems for help. I think the setting should be under settings. I think our terms and conditions will need to specify this stuff. I will take your recommendations on retention. Billing provider is stripe.
+
+(answers on the feedback system: collection on by default; anonymous unless it is sent with a help request, which is the person asking to be known; the switch is in Settings; the terms must say it; retention as the AI recommended, 90 days of raw events then counts only; the billing provider is Stripe)
+
+## in_2785 — 2026-12-14 — directive
+
+> start building the recorder module and Settings switch
+
+(the go-ahead to build the usage recorder and its Settings switch; it also approves `dec_feedback_and_friction` as a whole)
+
+## in_2786 — 2026-12-14 — directive
+
+> build the help dialog with the email bundle
+
+(the help window and the bundle that goes with the person's message)
+
+## in_2787 — 2026-12-14 — approval
+
+> run a targeted page check on the help dialog
+
+(the go-ahead to run one targeted page check of the help window)
+
+## in_2788 — 2026-12-14 — question
+
+> We don't a server yet, would it make sense build the server endpoint for help requests? Is that a local endpoint or on the server?
+
+(a question: whether to build the help request endpoint now, and where it lives)
+
+## in_2789 — 2026-12-14 — directive
+
+> shouldn't we design and build the whole server system all together later?
+
+(the human leans to designing and building the whole server together, later, and not a help endpoint on its own now; the AI agreed)
+
+## in_2790 — 2026-12-14 — approval
+
+> yes write the q_server_design question
+
+(the go-ahead to record the open question of the server's design)
+
+## in_2791 — 2026-12-14 — directive
+
+> add the gesture_unhandled and search events
+
+(the go-ahead to wire the two remaining event kinds of `dec_feedback_and_friction` point 3)
+
+## in_2792 — 2026-12-14 — directive
+
+> build the friction rules on the event stream
+
+(the go-ahead to build the automatic friction rules of `dec_feedback_and_friction` point 4)
+
+## in_2793 — 2026-12-14 — approval
+
+> run a targeted page check on the recorder and friction rules
+
+(the go-ahead to run one targeted page check of the recorder, the Settings switch and the friction rules)
+
+## in_2794 — 2026-12-14 — directive
+
+> okay I mostly just want to make the front end and collection stuff right now, later when I have a server I will work on the server stuff and the admin dashboard and how to interpret the data we collect
+
+(scope: the front end and the collection in the app now; the server, the admin dashboard and the reading of the data later, when there is a server)
+
+## in_2795 — 2026-12-14 — directive
+
+> build the kept outbox first
+
+(the go-ahead to build the kept outbox of usage events, first of the front-end and collection gaps)
+
+## in_2796 — 2026-12-14 — approval
+
+> run the page check on the outbox
+
+(the go-ahead to run one targeted page check of the kept outbox)
+
+## in_2797 — 2026-12-14 — directive
+
+> Missing events
+
+(the choice of the next collection gap: the events not yet seen, idle with a tool open and a step taken away soon after it was made)
+
+## in_2798 — 2026-12-14 — approval
+
+> Run page check
+
+(the go-ahead to run one targeted page check of the idle and step events)
+
+## in_2799 — 2026-12-14 — directive
+
+> build the touch gestures
+
+(the go-ahead to watch the touch and pointer gestures that do nothing, the last collection gap)
+
+## in_2800 — 2026-12-14 — approval
+
+> Run page check
+
+(the go-ahead to run one targeted page check, with emulated touch, of the gesture watching)
+
+## in_2801 — 2026-12-13 — directive
+
+> fix the three pinned items in risky code, I am not worried about add part or plain reload right now
+
+(after the AI reported the page checks of `in_2740` and said three of the pinned findings sit in risky code: a through hole across a hollow that loses its far wall when the body grows, undo after pencil edits of earlier steps, and two bodies in exactly the same place being taken for one another. Add part having no way in and a plain reload opening an empty page are left as they are for now)
+
+## in_2802 — 2026-12-14 — directive
+
+> What is going on here? If I extrude this face through the body, it previews a cut through intially before drag end which is correct, then after strike through and drag stop it deletes the entire body and turns into a positive extrusion only, then on operation apply it deletes the entire operation negative or positive and simply leave behind the original model
+
+(with three screenshots and the file `model.cad_65.json`: a cylinder joined to a block with a rounded edge, a small circle drawn on the block's end face and pulled back through the body by its arrow. First picture: the circle selected with its arrow. Second: after the drag stops, the body is gone and a long rod stands where the cut should be, the number reads -81.2. Third: after apply, the model as it was, with no hole)
+
+## in_2803 — 2026-12-14 — directive
+
+> okay so lets fix the 3 of the four that you need to fix before we hand over to sonnet, how do we fix them?
+
+(after the AI listed four findings of the testing that were found and not fixed, and said only Add part was a fit for the cheaper model: the wrong step named for a face lying in the plane where a cut ends, steps that name a face on two bodies with the same face in the same place, and the planetary-gear test that reports an overlap of 0.106 mm3 against its limit of 0.1)
+
+## in_2804 — 2026-12-14 — directive
+
+> clicking edit a sketch seems to hide the body? its not supposed to do that, its supposed to do nothing but active sketches are supposed to show through and be selectable through bodies. Also you can always cut to plane if you want to clear bodies obscuring the view. Did we change this? I remember this used to work?
+
+(a report while the fixes of `in_2803` were being made)
+
+## in_2805 — 2026-12-14 — approval
+
+> yes, shorten the ring tips
+
+(approves the AI's proposal for the planetary set whose planet is small against the ring: the ring's tooth tips are shortened to the interference limit of the planet it meshes with, so that they no longer cut into the foot of the planet's teeth; the test's limit of 0.1 mm3 stays)
+
+## in_2806 — 2026-12-14 — directive
+
+> All the work to test is on branch claude/exciting-ptolemy-rdfums. Before anything else, make sure your tree contains its latest commit (96766ab1 "Handoff: ring tips and the sketch that no longer fades bodies"); if it does not, fetch that branch and merge it into the branch you were assigned. Then read CLAUDE.md, the last entry of docs/handoff.md, and docs/roadmap.md. Then run a testing session from docs/testing_brief_2026-12-13.md: full tests, starting with app/test/cutoverlap.test.ts, then the page cases the brief lists. Fix only small local things. Anything failing in undo/redo, body naming, kernel cuts, History reorder or gear geometry: pin it in docs/roadmap.md and report it, do not fix it. Failures already pinned in the roadmap are known; do not chase them. Do not touch next/.
+
+(authorises the testing session of the brief: full tests, then its page cases)
+
+## in_2807 — 2026-12-14 — directive
+
+> yes, go ahead with the re-check page cases
+
+(authorises the page cases of parts 1a to 1c of the testing brief, after the AI proposed them in preference to the whole list of step 7)
+
+## in_2808 — 2026-12-14 — directive
+
+> okay so lets start fixing stuff then, lets have game mode turned off when there is no keyboard, in fact this shouldn't be a problem because you are supposed to only enter it from the keyboard, lets remove the game mode from the circle menu. Can we make the pills stand further away from the arrows so we don't have this problem? Should we give the arrow tips pull pads for mobile like we do with sketch parts? Why is it bad to let people scale to zero? Okay should we make it so that when a bubble is over xyz it only clicks the bubble on top? We have a serious problem with our instructions just being too long in general, but how can we make it tolorant for when there are long instructions? maybe things collapse in and open when clicked on? Spline and all operations are supposed to have a checkmark and x icon to apply or cancel the operation. We should probably ensure this is actually true, lets make it so that polygon can be input with a tap on the side count bubble etc. I think we already solved the panel covering stuff by making the panel collapsible. Minor... I think it is okay that tool tips show on circle menu only on long press but they seem to be blurred which is a promplem. There is copy and and paste under the circle menu, maybe. We are supposed to have the x and checkmark icon on the full width bar for every operation which should render esc and enter un needed for mobile, but maybe this isn't true for all situations that need those things? Also maybe we need to change language to be appropriate on both computer or mobile or detect mobile and switch language. I think the constraint icons are small but okay for mobile. I couldn't replicate the problem with the body selection causing long press to not open the circle menu. Lets fix the tutorial bar clipped at the right side, actually I think another claude may have already fixed it. Maybe we should breakout settings page based off input device so a lot of the settings are filtered out for mobile? Lets fix tool chips running out with no sign that they scroll
+
+(after the AI's report of the phone-emulated sweep of every ring operation (Pixel 7 and iPhone SE profiles; findings listed in the session). Directives to build: the Game mode item leaves the ring (game mode is entered from the keyboard only); the fillet / chamfer number pills stand further from the arrows; a bubble over the X Y Z buttons takes the press alone; every operation, the spline and the polygon included, ends with the check and the x of the full width bar (audit it, so Esc and Enter are never needed on a phone); the polygon's side count is typed by a tap on its bubble; the ring's tips are not blurred; the tutorial's top bar is not clipped at the right (check whether it was already mended); the rows of chips that run past the edge show that they scroll. Asked, not yet decided, answered by the AI in the session: pull pads on the arrow tips for touch; why scaling to zero is bad; long instructions made tolerant, for example collapsing; words that suit both computer and phone, or that change when a phone is detected; Settings split by input device. Found fine or not reproduced: panels covering the model (made collapsible already), copy and paste (in the Repeat ring), the constraint badge size, the first long press after a body selection.)
+
+## in_2809 — 2026-12-14 — approval
+
+> go ahead with the pull pads and the other recommendations
+
+(answer to the AI's open questions in `in_2808`. **The AI had not yet written its recommendations out in chat when this came**; it listed them in its reply to this message, so what this approves is that list, which the human may still correct: (1) pull pads: on a touch screen every pull arrow (extrude, push pull, fillet and chamfer, move, scale) gets a finger-sized pad at its tip; (2) scaling: a scale of zero or less, or one too small to be a solid, is refused with a notice, and the ball at the pivot no longer divides by a near-zero start; (3) long instructions: a hint line shows its first sentence and a small control opens the rest, and a long line wraps instead of being cut; (4) wording: one place decides the words by input device, so a phone says check and x, tap and hold where a computer says Enter, Esc, click and right click; (5) Settings: the Keyboard and mouse sections are hidden when the device is a touch screen, behind one control that shows them.)
+
+## in_2810 — 2026-12-14 — directive
+
+> okay a few problems, why is the XYZ letters in the icons at the bottom of the screen no longer centered? why would those have changed at all?
+
+(a report and a question after the page check of the phone fixes. The AI's answer: nothing in the phone fixes touches those buttons (`ui/controls.ts` is unchanged against the branch they started from); the letters have stood about 5 px high on a touch screen since the 44 px buttons of 2026-12-11 (`5e80deec9`), because the letter was placed by `line-height: 32px` alone and the box is 44 px there; the Undo and Redo buttons beside them centre with flex. Mended by centring the three letters the same way. Not seen in a page.)
+
+## in_2811 — 2026-12-14 — directive
+
+> Okay another thing, the phone keyboard is way too big and takes up a bunch of space it doesn't need. it shows credit card auto fill suggestipns, it shows smiley faces, clipboard etc. Can we just have a simple keyboard that only has numbers and letters? and is smaller shorter keyboard because it has less stuff? 
+> 
+> Also another problem, when a button flashes, like when the edit sketch button pulses blue, its blue pulse gets clipped top and bottom , maybe we should have the blue pulsing border not get clipped?
+
+(two reports after the phone fixes. Asked: a plain phone keyboard with only numbers and letters, short, without credit card suggestions, emoji or the clipboard; and the blue pulse of a flashing button, such as Edit sketch, not clipped at the top and bottom. A web page cannot change the phone's own keyboard, only ask for a kind of it by the field's attributes or draw a keypad of its own; the AI's reading and what was built are in the handoff.)
+
+## in_2812 — 2026-12-14 — directive
+
+> Also the tools dont seem to operate exactly the same on mobile and computer. For example normally it keeps the tool in hand untill you discard with another click in free space or a right click. The mobile doesn't seem to act like that exactly? Maybe I am wrong. For example the scissor tool on desktop just lets you keep clicking and deleting things, but on mobile it puts away the tool after every time you click and clip something.
+
+(a report and a question: the tool in hand should stay in hand on a phone as on a computer, until it is put away; the scissor tool is the example. The AI first reads the code to see whether it is so and why; findings are in the handoff.)
+
+## in_2813 — 2026-12-14 — approval
+
+> Keep tools in hand (Recommended)
+
+(the owner's answer to the AI's question whether tools stay in hand on a phone as on a computer, replacing the rules of `in_289`, `in_290` and `in_292`; the option as the AI worded it: scissors and all figure tools stay after each use, a missed tap only shows a message, typed size + Enter keeps the tool, the bar's check or x and a long press put it away, scissors get a finger-sized hit area)
+
+## in_2814 — 2026-12-14 — directive
+
+> Also why is there still this white bar thing in the middle of the screen while the app first loads? also dont you think we should have a loading symbol for when things load? Also about my prior point about tool selection, I think we may need to audit it. They are all supposed to have similar behaviors with few exceptions where right click cancels, there is always the tool symbol followed by a checkmark and x icon in the lower bottom bar to cancel or apply the tool. Also some tools seem to still insert their own menu bubble things? like on mobile the multi select tool adds a black message box at the top of the screen? They are all supposed to use either the bottom full width bar, or the history menu / gear menu type of thing, or both.
+
+(with a screenshot of the first load: an empty white rounded bar in the middle of the screen, the History and "..." buttons at the top corners and "loading the geometry kernel…" in the bottom bar. Asked: why the empty bar stays in the middle while the app first loads; a loading symbol for things that load; an audit of every tool: each behaves alike (a right click cancels, the exceptions aside), always shows the tool symbol followed by a check and an x in the bottom bar to apply or cancel it; and no tool should put up a message or bubble of its own (on a phone the multi select tool puts a black message box at the top of the screen): they use the bottom full width bar, the History / gear panel, or both)
+
+## in_2815 — 2026-12-14 — directive
+
+> okay those should keep their own box. Okay lets give the x and checkmark to those modes except game mode. It shouldn't always show both but it should at least show an x, multi select mode in mobile doesn't seem to have either, although I think we can get rid of that tool entirely as a special mobile only tool.  Maybe we should just offer some keys on screen to makeup for the fact that mobile doesn't have keyboard? for example maybe a shift button for selecting multiple faces together etc? and maybe this should replace the multi select tool used for mobile? I think we have maybe room for two buttons one as an extra icon on either side of the undo and redo icons.
+
+(the answer to the AI's list of open items after in_2814: the refusal pill, the "Sketch hidden" pill and the Explode, toolpath preview, motion and Reset camera bars keep their own boxes; the other modes (insert file, isolate, section plane, make independent, sketch open; not game mode) get a check and an x in the bar, never always both but at least an x; the phone's multi select (Add mode) goes away as a mobile-only tool; instead on-screen keys that stand in for the keyboard on a phone, for example a Shift for selecting several faces together, two buttons, one on each side of Undo and Redo)
+
+## in_2816 — 2026-12-14 — directive
+
+> Is ctrl really the next most useful button? because isn't ctrl only used in conjunction with other keys? and we dont have other keys on mobile? Okay can we make it so that when a sketch is active, the sketch name shows to the left inline with the full width lower bar buttons, and the name of the sketch is editable there for new sketch? This seems to work for editing existing sketch, but when you make a new one it inserts the name to the left of the exit sketch button, and it is not editable. Also when you click on a sketch that is not part of your active sketch, it is supposed to offer an "Edit [Sketch name], also you can apparently you can edit other sketches that are not the active sketch when you are in the active sketch. I think we should only offer the edit sketch bubble but not let you otherwise edit the sketch and it should suppress the normal bubbles that show up. Then you are not in an active sketch it can be how it is today.The cross section plane no longer seems to work anymore.It seems to place itself in the middle of all objects? it is supposed to just cut the selected object in half. It is supposed to default to cut, it seems to default not to cut. Also we only need a cut to sketch icon on the cross section plane in the full width bottom bar area. We dont need anything. 
+> 
+> The hollow preview no longer works anymore, it was supposed to preview the stable surface, and the moving surface, but now it seems to drop the stable surface and only show the moving surface. Also the hollow seems to flash other objects in the world? not just the one I selected? 
+> 
+> BTW I noticed that the cross section plane and the hollow seemingly being related to both parts even though one was only selected showed up in this file. It could be a bug in all, but I found it in this file. Also I sketched a line with a tanget snap to a seperate sketch that was not the active sketch. So it could be possible that this linked them somehow which would also be a bug. Because you even if a sketch references outside sketches or parts, it shouldn't be attached to them or link fully even if it has snaps and constraints to outside things.
+
+(with the model file `model.cad_69.json`, kept outside the repository: a question about Ctrl as the second on-screen key; and then, as reports and requests: (1) with a sketch active, the sketch's name stands at the left of the bottom bar's buttons and is editable there, for a new sketch too (it works for an existing one; a new one puts the name left of Exit sketch, not editable); (2) in an active sketch, a tap on another sketch offers only "Edit [name]" and otherwise does not let it be edited and hides the usual bubbles; outside a sketch it stays as it is; (3) the cross section plane: it no longer cuts only the selected body but stands in the middle of all bodies, it should default to cutting and now defaults to not cutting; the bottom bar needs only a "cut to sketch" icon for it, nothing more; (4) the hollow preview shows only the moving surface, not the stable one as well, and flashes other bodies than the selected one; (5) the cross section plane and the hollow seem to act on both bodies when one is selected; and a line sketched with a tangent snap to another, non-active sketch may have linked them: a sketch that refers to outside sketches or bodies must not be attached to or fully linked with them, even with snaps and constraints to outside things)
+
+## in_2817 — 2026-12-14 — directive
+
+> can we just do our own keyboard instead of it prompting the device keyboard? and will this likely be buggy? with apply and android? Why don't we just reuse the working for all loading contexts? we dont need multiple loading symbols, I just dont want situations where we leave the user hanging wondering what is going on.
+
+(the answer to the AI's offer of an in-app keypad, as a request: build the app's own keyboard instead of the device's, and say whether it is likely to be buggy on Apple and Android; and for loading, one "Working" indicator reused for every wait, not several symbols, so the person is never left wondering what is going on)
+
+## in_2821 — 2026-12-14 — directive
+
+> can you merge in claude/exciting-ptolemy-phone-fixes work?
+
+(a request to merge the branch `claude/exciting-ptolemy-phone-fixes` into `claude/exciting-ptolemy-work`)
+
+## in_2818 — 2026-12-14 — directive
+
+> run a testing session on the phone changes
+
+(a testing session, narrowed to the phone changes of this branch: not the whole `npm test`, `npm run test:browser`, `checks` or `checks:all`)
+
+## in_2819 — 2026-12-14 — approval
+
+> okay should we fix the problem?
+
+(the owner's reply to the AI's report of the page checks and its question whether to re-check the two fixes; read as: fix what the checks found and was not mended, the three seen problems: the dimension bubble over the bar's "Under-defined" line with the keypad up, the sketch name box on its own row instead of inline at the left of the bar's buttons (`in_2816`), and the "Coincident with circle" offer staying near the circle after the tap; and see the fixes work)
+
+## in_2820 — 2026-12-14 — approval
+
+> keep inline, okay are we done?
+
+(the owner's answer to the AI's question about the sketch name box: keep it inline at the left of the tool chip's buttons as built, with no row of its own; and a question whether the work is done)
+
+## in_2822 — 2026-12-14 — directive
+
+> can you merge in claude/exciting-ptolemy-phone-fixes
+
+(a second request to merge the branch `claude/exciting-ptolemy-phone-fixes`, now with its testing-session commits)
+
+## in_2823 — 2026-12-15 — directive
+
+> okay when you first make a sketch, the sketch name should be floated left just like when you edit a sketch, it smells like duplicate code, it should be the same. The button icons should be centered
+
+(on the bar of an open sketch: the name at the left like a selected sketch's, from one piece of code, and the buttons centred; the AI then ran one page check, authorised by the answer "Yes, one screenshot check")
+
+## in_2824 — 2026-12-15 — approval
+
+> Leave it
+
+(the answer to the AI's question whether a long sketch name should get more room on a phone: no, the name stays cut to about 56 px there)
+
+## in_2825 — 2026-12-14 — directive
+
+> test the tube through-cut and the same-face pulls next
+
+(authorises those page cases of the testing brief)
+
+## in_2826 — 2026-12-14 — directive
+
+> yes, go ahead with those two
+
+(the AI had proposed: triage the kernel / mate unit failures by reading, and fix the first-visit card if the cause was small; the first-visit card and the Shift+digit views were investigated, the triage of the kernel and mate failures was not yet started)
+
+## in_2827 — 2026-12-14 — directive
+
+> yes, drop old file support,  and trace the rest, what is the face sketch problem?
+
+(answers the AI's question whether files saved before the current format may stop opening: yes, old files are no longer kept working; and asks to trace the remaining unit failures and to explain `facesketch`)
+
+## in_2828 — 2026-12-14 — directive
+
+> fix the solver tangent bug first
+
+(authorises the AI to change the solver (`app/src/compiler/solver/solver.mjs`) for the tangent that is flagged redundant at exact tangency, `arcsnap` 2 and 5, which the brief otherwise leaves to the owner)
+
+## in_2829 — 2026-12-14 — directive
+
+> fix the kernel order dependence
+
+(authorises the AI to change the kernel (`app/src/compiler/kernel/occt`) for the result of a cut that depends on what the kernel made before it, `cutmeshes` test 4, which the brief otherwise leaves to the owner)
+
+## in_2830 — 2026-12-14 — directive
+
+> Fix the 5 tests
+
+(answers the question "Fix the 5 out-of-date tests now?": authorises bringing `cutface` 4, `facenames` 7, `regionround` 9, `hollowchamfer` 1 and `gear` 16 up to date, each by the decision named in the roadmap: `in_2704`, `in_2617`, `in_2691`, `in_2590`.)
+
+## in_2831 — 2026-12-14 — directive
+
+> Fix code bugs
+
+(answers "Take the modeltool and pathholes code bugs next?": authorises changing `app/src/interaction/control/modal.ts` (`makeNextPart`) for `modeltool` 11 to 13 and `app/src/interaction/addpart.ts` (`cutReceiver`) for `pathholes` 19.)
+
+## in_2832 — 2026-12-14 — directive
+
+> Diagnose tools
+
+(answers "Diagnose the three `tools` failures next?": `tools` 13, 25, 48.)
+
+## in_2833 — 2026-12-14 — directive
+
+> can you fix all of these problems where you dont think it needs my call, I will take your recommendation, on things you think need my call we can handle after
+
+(answers the list of 12 open items: authorises fixing those the AI judges need no owner decision, tests and code alike, including the areas the brief reserved; the ones that need a decision (`regionround` 10, `sectionorb`, `zz_stab`, and any fix that would change designed behaviour) are left for later.)
+
+## in_2834 — 2026-12-15 — directive
+
+> needs my call mateslow, retire the test, also we dont care about maintaining old files and models. revolve, what do you recommend? Maybe we just piece it out so the kernel can handle it? Maybe in conjunction with guardrails against things the kernel can't handle.
+
+(answers the list of items that needed the owner's call: retire `mateslow` test 1, which stands on an old model; old files and models are not kept working; for `revolve` 24 the owner asks for a recommendation and suggests building it in pieces the kernel can take, with guardrails against what it cannot.)
+
+## in_2835 — 2026-12-15 — directive
+
+> Build it
+
+(answers "Build the grouped fuse and the guardrail for revolve 24?": authorises changing the spiral's fuse in `app/src/compiler/kernel/occt/interpreter.mjs` to fuse in smaller groups, with a guardrail that refuses, in words, a twist the kernel cannot take, and bringing `revolve` test 24 up to date by it.)
+
+## in_2836 — 2026-12-15 — directive
+
+> Owner items first
+
+(answers "Run a full testing session next, or settle the open owner items first?": the owner wants the open items that need their call settled before a full testing session: `regionround` 10, `gizmo` 61, `sectionorb`, `zz_stab`, the `throughCut` tolerance, the overlapping-spiral guard, the twist limit.)
+
+## in_2837 — 2026-12-15 — directive
+
+> 0 removes the round
+
+(answers "gizmo 61: typing 0 on a round's face is refused today. What should 0 do?", options "Keep refusing" / "0 removes the round". The same answers set: zz_stab: "Delete it (Recommended)"; twist limit: "Flat 10 (Recommended)"; throughCut tolerance: "Keep 1e-5 (Recommended)".)
+
+## in_2838 — 2026-12-15 — directive
+
+> regionround 10 first
+
+(answers "Start a full testing session now, or look at regionround 10 first?": the owner wants `regionround` test 10 (concave fill) looked at before a full testing session.)
+
+## in_2839 — 2026-12-15 — directive
+
+> Keep current fill
+
+(answers "Keep the current fill, or have it stop at r = 10?": the owner keeps the concave fill that follows the outline of the walls (`in_1340`, `dec_chamfer_region_reach`); the `regionround` 10 test stays as brought up to date.)
+
+## in_2840 — 2026-12-15 — directive
+
+> sectionorb first
+
+(answers "Run the full testing session now, or take sectionorb first?": the owner wants `sectionorb` (orb drag) looked at before a full testing session.)
+
+## in_2841 — 2026-12-15 — directive
+
+> Shift holds axes (Recommended)
+> Orb moves only itself (Recommended)
+
+(answers "sectionorb 1: ... What should Shift do?" ("Shift holds axes (Recommended)": a plain click on the cut plane's arrow lays the plane across it, Shift-click holds the drag to the chosen axes, as on every orb, `dec_unified_orb`) and "sectionorb 2: ... What should the drag do?" ("Orb moves only itself (Recommended)": the plane's blue orb drag moves only the orb, as a body's does; `in_2179`).)
+
+## in_2842 — 2026-12-15 — directive
+
+> Spiral guard first
+
+(answers "Run the full testing session now?" (options "Full testing session" / "Spiral guard first"): the owner wants the overlapping-spiral guard (a revolve about an in-plane axis with overlapping turns, `in_1344`/`in_2198`) built before a full testing session.)
+
+## in_2843 — 2026-12-15 — directive
+
+> can you merge in claude/exciting-ptolemy-work ? It was branched off before you did your work, so basically all its new edits need to be merged in, but its old code that was the same as this old code before it was fixed shouldn't revert your fixes, and we dont want to reintroduce deliberetly discarded old code too.
+
+(asks to merge the branch `claude/exciting-ptolemy-work` into `claude/exciting-ptolemy-rdfums`: its new edits come in; its old code, the same as this branch's code before the fixes, must not revert them; code that was deliberately discarded (retired tests, the old-file support, `mateslow`) must not come back.)
+
+## in_2844 — 2026-12-15 — directive
+
+> Fix the pinned tests
+
+(answers "Run the full testing session on the merged tree now?" (options "Full testing session" / "Fix the pinned tests"): authorises fixing the tests pinned after the merge of `claude/exciting-ptolemy-work`: `assemblyaids` 6, `construction` 12 and 15, `facestep` 7, `gizmo` 9, `guidegame` 6, `preferences` 9 and 10, `sheetkeys` 1. The owner then asked whether `git checkout claude/exciting-ptolemy-rdfums` and `git pull` puts them on the latest code.)
+
+## in_2845 — 2026-12-15 — directive
+
+> Why dont we first make sure the full testing session is even reasonable it has been millions of tests piling up as we go
+
+(answers "Run the full testing session on the merged tree now?": the owner wants to first find out whether a full testing session is reasonable in size and time, given how many tests have piled up.)
+
+## in_2846 — 2026-12-15 — directive
+
+> Run unit suite
+
+(answers "Run the full unit suite once in the background, about 30 minutes?" (options "Run unit suite" / "Trim the suite first"): authorises the whole `npm test` (unit, `app/`) once, in the background, on the merged tree.)
+
+## in_2847 — 2026-12-15 — directive
+
+> can you help me work on this app? We should be working directly on claude/exciting-ptolemy-rdfums. Can you help me make the two remaining tutorials? for mobile and stylo? Please look at how the originals where made, I dont want to reinvent anything we dont need to, I am sure you can reuse a lot of the tutorial code for a mobile and stylo tutorial
+
+(asks for the two guides still unwritten, a touch screen ("mobile") and a pen ("stylo"), made by reusing how the mouse and trackpad guides were made; work goes on the branch `claude/exciting-ptolemy-rdfums` itself.)
+
+## in_2848 — 2026-12-15 — directive
+
+> Okay lets work on the other tutorials and some bugs. The game mode part of the tutorial is not obvious, it needs to be more explicit about holding down the space bar, and recovering if you let up the space bar midway (flash space bar red and say hold). Also it seems like game mode step is entirely outside the progress bar? if you finish, then draw the progress bar back, it doesn't prompt to redo these lessons. 
+> 
+> Also there is a bug in the tutorial, when it asks be to click on the bigger circle, and I click on the bigger circle, it never recognizes and goes to the next step of setting its diameter. 
+> 
+> The exit sketch button pulses blue but that blue gets clipped off on the top and bottom.
+> 
+> When I click on a dimension bubble, it jumps in width and adds a bunch of white space to the left for no reason.
+> 
+> If I extrude a cylinder, then go to edit sketch, then cut to sketch, then adjust the size of a circle, then it renders a sliver wall even though it is supposed to be cut to sketch and it didn't make a new body and even if it had made a new body rendering just one wall is not valid.
+
+(with the screenshot of the cut view and the project file `model.cad_70.json`: a cylinder, its sketch edited with a second circle and a diameter changed from 30 to 40 while the cut view was on.)
+
+## in_2849 — 2026-12-15 — directive
+
+> Apply the fixes once they report back. Also look I found more problems. Some how this sketch got stuck in sketch mode with no pulsing blue button to exit sketch? This should never happen. Let me know if you can tell how it happened from the file information or if you need explicit steps to reproduce.
+
+(with the project file `model.cad_71.json`.)
+
+## in_2850 — 2026-12-15 — directive
+
+> Okay there should only be one sketch state tutorial, or entering in history, or anything, and it shuold always offer to exit the sketch
+
+(the owner's rule for an open sketch: whatever way it was entered, the tutorial always offers Exit sketch.)
+
+## in_2851 — 2026-12-15 — directive
+
+> In the help form, I think at the top it should say "Get real human support". Can we have it remember your cases you requested support for and have a messages section to click into them where it shows the messages and our responses. Also does it have good validation? Like for example it requires email if it doesn't have an input there? Also the icon in the ... menu should be a chat icon. Also the icon for the tutorial I think should be a graduation cap if we can.
+
+(asks for the help window to be titled "Get real human support", to keep the person's requests and show them, with our answers, in a messages section, for its validation to be good (an email is needed), the ⋯ menu's Help row to have a chat icon and the Tutorial row a graduation cap.)
+
+## in_2852 — 2026-12-15 — directive
+
+> Okay clicking on edit sketch from the history still doesn't open the sketch in normal mode with "exit sketch" button. What is the status? did we fix all the problems I reported so far? Actually maybe  there is an even bigger problem, it seems like the exit sketch button goes away right after you drop the sketch tool? For example you draw a circle, then right click to drop the tool then the sketch is still active but the exit sketch button vanishes.
+
+(reports that the Exit sketch button is missing after Edit sketch from the history and after a tool is put away; asks for the status of everything reported so far.)
+
+## in_2853 — 2026-12-15 — directive
+
+> Okay there is a bug with the chamfer tool, if you click an edge, then pull toward the model it fillets, then if you let go then click arrow and pull the opposite direction it just increases the size of the fillet. It should decrease the size of the fillet untill it goes negative at which point it swaps to a fillet.
+
+(reports that re-dragging an existing round/chamfer arrow the other way grows it instead of shrinking it and, past zero, swapping the kind.)
+
+## in_2854 — 2026-12-15 — directive
+
+> Also can we do some things to make it more obvious which sketches are the same sketch and which are not? I think if you click any portion of a sketch, then its sketch lines should stay dark and the lines of other sketches should fade. Also I think the edit sketch button should say edit "name", but the name would need to be trimmed on very long names so the button doesn't get too wide. Also do you think it would be wise and or make sense to allow users to join sketches? And what would the rule be? Would they need to be on the same plane exactly or not? And how would it work? you select the two sketches and a plus bubble offers to join them? Also there seem to be some odd behavior, if I move this circle of this one sketch, then hit ctrl Z, a red box flashes ? see video.
+
+(attached model.cad_72.json and a screencast; asks for sketch-identity cues, a named Edit sketch button, an opinion on joining sketches, and a bug where Ctrl+Z after moving a circle flashes a red box.)
+
+## in_2855 — 2026-12-15 — directive
+
+> Okay lets not do the join sketch feature for now. Also there seems to be something odd with this rendering. Look when I select this circle, and extrude, it highlights the other non selected circle teal several times during the extrude drag. Also when I undo, it draws flashing red boxes around both? I thought the red delete flash was supposed to be only for the outline of the actual part being removed? and why is it always a box? why not just have the actual part being deleted flash red and delete as a fade?
+
+(attached model.cad_73.json and a screencast; drops the join-sketches idea for now; reports the other circle's body tinted teal during an extrude drag, and asks for the undo flash to be the removed part itself fading red instead of boxes.)
+
+## in_2856 — 2026-12-15 — question
+
+> What exactly is the relationship between the sketch and the part made from it? It seems that the body is divorced from the sketch after extrude. For example you can move the body but the sketch doesn't follow, you can increase the body diameter but the sketch doesn't follow. However this isn't true divorce, because if you adjust the circle diameter of the sketch, it modifies the body, the body seems to have its diameter modifications stacked on top of the sketch.  Then if you move the circle sketch it entirely throws away all the body modifications stacked on top and rebuilds the extrusion at the new sketch location. Also it violates constraints. if you set the body diameter of a cylinder, then lock (which btw we have a lock bug because you cannot click the lock symbols on body pull arrow modificaition inputs because it just closes the bubble, so you cannot lock or unlock, you can only type in a number which locks.) Anyway if you lock the diameter of a cylinder, then change the sketch diameter, it violates that lock and increases its size. So what should we do here? should we really divorce the sketch and the body or not? what do most cad users expect?
+
+## in_2857 — 2026-12-15 — question
+
+> I don't know this seems pretty crazy, do cad users actually like this? or is this just how they expect things to work because they always work this way? it seems to me like it would be a lot better if things were either fully married or fully divorced?
+
+## in_2858 — 2026-12-15 — question
+
+> doesn't fully married have all kinds of problems? like how can you do the lock then? does that mean that if you increase the diameter of a circle body it also increases the diameter of the sketch part? so there is never a lock discrepency? And what if you rotate the cylinder 90 degrees in space, does the sketch rotate in space? what if you move it in xyz? does that move the sketch too? and only the sketch part that was extruded or the whole sketch? Because either way would have problems, if you had a large sketch, that extruded lots of parts, then all those parts would move and rotate together. Or if you only did one then the sketch would no longer be on a plane, because one piece of one sketch could rotate and the others not
+
+## in_2859 — 2026-12-15 — question
+
+> okay so fully married for shape would mean that changing the cylinder diameter would change the sketch, but moving either the sketch or the body wouldn't move the other party?
+
+## in_2860 — 2026-12-15 — question
+
+> also if it truly where recipe driven, then moving the sketch should change its birth place, then the body should extrude, then have its diameter change, then rotate etc, so basically the body orientation in space would only move relative, but not be just immedietly at the rextrusion place after sketch move like it is now? and also wouldn't this break lots of other things? for example what if the body has constraints to other bodies or other world stuff, and then modifying the sketch wants to change all of that?
+
+## in_2861 — 2026-12-15 — question
+
+> would it be sensible to just offer both? so after extrude, the body could either be linked to the sketch or not. If linked, then its fully married, if not, then its fully divorced. And if we did offer this, would it be a per body linkage? or would it need to be a per file setting?
+
+## in_2862 — 2026-12-15 — directive
+
+> okay lets fix the fully married version so it doesn't have all these bugs, then lets make the fully divorced method, then lets make it link-able, lets default to not linked, since its a real pain point for so many users, lets make it link-able with a little link icon on the sketches in history. Also There should probably be a message after extrude in the full width bar thing that says "Sketch and body fully independent, edits do not inform each other" ", then a button that says (link). If you link or de link there should be a message that says "Linked. Edits to body or sketch inform each other" [Unlink button] if unlinked it should say "Un-linked. sketch and body fully independent, edits do not inform each other" [Link Button]. Also I think we need to consider what happens if someone un-links or especially if they link after lots of edits in either the body or sketch. Do we recompute? and how should that work? for example if it recomputes the body or the sketch, then if we later unlink, then does it undo those edits that informed one way or the other? and what happens if more edits get stacked on after a point? for example what if you extrude a de linked thing, then move the body around, then you modify the sketch, then you link, then it recomputes a new body from the sketch, then you de-link, how does it know the original sketch state used to extrude the body before the sketch edits that had produced the original divorced body? And what if  a sketch extrudes multiple modies? does it link to all? or one at a time? and if that is true, should the linkage icon be on the bodies instead of the sketch? What other scenarios can you imagine that could get weird?
+
+## in_2863 — 2026-12-15 — directive
+
+> Triage the six
+
+(answers "Triage the six new failures from the merged branch?": the owner wants the six new unit failures of the full run (`dolly` 1, `style` 3, `transfer` 1, `world` 1, one more `menutips`) diagnosed: test out of date or code, with the deciding record; no fix asked.)
+
+## in_2864 — 2026-12-15 — directive
+
+> Fix those four
+
+(answers "Fix the three stale tests and the style code now?": authorises bringing `transfer` 2, `world` 14 and `menutips` 3 up to date, and mending the colours and sizes typed outside `shared/style.ts` (`style` 1 to 3) by naming them there with no change of look.)
+
+## in_2865 — 2026-12-15 — directive
+
+> I am not worried about the word based ones, what is the dolly 1?
+
+(the owner is not worried about the word-based failures, `menutips` 1, 6 and 9; asks what `dolly` 1 is.)
+
+## in_2866 — 2026-12-15 — directive
+
+> Yes, fix the dolly zoom
+
+(answers "Should I make that change?": authorises mending the wheel zoom over empty space so the camera's target is put on the point under the cursor at the model's depth, as before `in_2761`'s change left it 0.3 mm deep, while it still zooms at the cursor; `dolly` 1 is the test.)
+
+## in_2867 — 2026-12-15 — directive
+
+> Run page check
+
+(answers "Authorise one page check of the zoom from far away?": authorises one targeted page check of the wheel zoom over empty space from far away, after the `doZoom` mend; nothing wider.)
+
+## in_2868 — 2026-12-15 — directive
+
+> That's all
+
+(answers "Anything else to take, or run the rest of the checks (layers, unused)?": the owner ends the session; `layers`, `manufacturing` and `unused` are not run.)
+
+## in_2869 — 2026-12-15 — directive
+
+> no lets not run the full suite, why dont we just fix the stuff we already know we need to fix?
+
+(answers "Should I run the full unit suite plus layers, manufacturing and unused now?": the owner declines the full suite and asks to fix what is already known to need fixing: the order dependence in `graph.ts` (`atJoint`, `ontoRim`), the edge-visibility slack in `picking.ts`, History showing "Move 90 mm X" with the sign dropped, the undo message naming the new number, and the K98 row with no test.)
+
+## in_2870 — 2026-12-15 — directive
+
+> Seam-aware fix
+
+(answers "Which graph.ts fix do you want: seam-aware (bigger) or none for now?": authorises the seam-aware fix of the `atJoint`/`ontoRim` order dependence in `app/src/compiler/graph.ts`: the kernel's description of a circular rim carries its real seam, and a point is a joint only there; it may change the numbers sent for corners of already cut bodies, to be checked against the existing models.)
+
+## in_2871 — 2026-12-15 — directive
+
+> Can you help me work on this? I think that the mobile tutorial cant have the animation box in it because it takes up too much space on phone. So what else can we do? Maybe we can have the message in the full width bottom message bar and put a tiny animation there as well in the lower right corner? or just rely only on animations in the real world view?
+
+(the tutorial's box with the gesture takes too much room on a phone; the owner asks for options: the message in a full-width bottom bar with a tiny animation in its lower right corner, or only the animations in the real world view.)
+
+## in_2872 — 2026-12-15 — directive
+
+> go ahead with the bottom bar and world demo
+
+(answers the AI's recommendation: on a phone the tag is a full-width bottom bar with words only, and the gesture is shown in the world; no corner thumbnail.)
+
+## in_2873 — 2026-12-15 — directive
+
+> okay the message about bodies being linked or unlinked was supposed to use the full width bottom bar message area, not replace the hidden sketch tag.
+
+(the linked / unlinked words of `dec_sketch_body_link` go in the bottom line, not the tag under the History icon; done in the Handoff 2355.)
+
+## in_2874 — 2026-12-15 — directive
+
+> We can just ask the user, and maybe we switch if we get a solid signal of something else? like a touch event or track pad, or stylus or mouse event? what do you think? And how could that go wrong?
+
+(on how the tutorial's way of working is found: ask the person, and move to another way if a solid signal of a different input comes.)
+
+## in_2875 — 2026-12-15 — directive
+
+> Maybe on detection we should keep the flow how it is now, but if it is a different input event then the flow they are in then it offers a little tag pointing to the tutorial input type button and says "Switch to [x]?" We could reuse the hidden sketch tag notice thing that has a little pointer thing on it and also fades on its own after a while. It should probably only trigger once on each new type detected that is different from the flow it is in. Does that make sense?
+
+(the design: keep the flow as it is; a different input type seen offers a small notice pointing at the bar's way-of-working button, "Switch to [x]?", the app's own notice with a pointer that fades on its own, once per new type.)
+
+## in_2876 — 2026-12-15 — directive
+
+> go ahead with touch and pen detection
+
+(answers "Should I go ahead?" for the notice above: touch and pen only; trackpad and mouse are left as they were.)
+
+## in_2877 — 2026-12-15 — directive
+
+> Okay now it shows the linked and un linked messages all the time, I think it should only show immediately after a new body is made and then when the body is selected
+
+(the words of `dec_sketch_body_link` in the bottom bar: right after a body is made, linked or let go, and while the body an extrusion made is the one thing selected; Handoff 2357.)
+
+## in_2878 — 2026-12-15 — directive
+
+> Can we make the tutorial position on the dragger position bar show on hover not on click and just use our normal tool tip styling.
+
+(the tip that names the lesson at the guide bar's dragger is to show when the pointer is over the line, not only while it is pressed, in the app's ordinary tooltip look.)
+
+## in_2879 — 2026-12-15 — directive
+
+> When bodies or sketches are selected, lets have a hide button in the lower full width bar thing. 
+> 
+> when you have an arrow selected of the mover orb it wont let you go into zyx ortho by clicking on the zyx things, and I think it shuold. I think you should always be able to orient to zyx views. 
+> 
+> Okay the game mode is a better tutorial now except it needs to say "Let go" of the space bar at the end to make it more obvious.On the step, lets make the tutorial better actually but not doing the sketch step where it is, instead lets go right into body modifications after extrude.
+
+(three requests: a Hide button in the bottom line; the X Y Z buttons always turn the view; game mode's last step says "let go" of Space, and the course goes from the extrusion straight into the body's modifications. Handoff 2359.)
+
+## in_2880 — 2026-12-15 — directive
+
+> I the app has zillions of meesages for everything, tool explanations in menus, tool tips, messages, tutorial messages, basically all over the place there is text explaining things. The problem is that this text is almost always entirely unnecessary because things are obvious from context, or more often it is just too verbose. So I want to audit it all and make it more succinct or get rid of it. Also perhaps we should build rule sets to keep things good moving forward like limits per specific sections etc.
+
+(asks for an audit of all the app's explaining text, to cut it or make it succinct, and for rules, such as limits per section, to keep it so.)
+
+## in_2881 — 2026-12-15 — directive
+
+> Start with tutorial
+
+(answers "Do the proposed limits and starting with the tutorial text suit you?" (options "Start with tutorial" / "Change the limits"): the audit begins with the tutorial's sentences; the limits are accepted as the working proposal.)
+
+## in_2882 — 2026-12-16 — directive
+
+> Apply the table
+
+(answers "Shall I apply the table to the code as it stands?": the tutorial rewrite of `docs/reviews/tutorial_text_2026-12-15.md` goes into the code.)
+
+## in_2883 — 2026-12-16 — directive
+
+> Yes, fix those two and pin the rest
+
+(answers the AI's question after `layers` (10 problems) and `unused` (44 findings) failed: stop exporting `MAX_SPIRAL_WORK` and `MAX_TWIST_TURNS` in `interaction/revolve.ts`, pin the rest in `docs/roadmap.md`.)
+
+## in_2884 — 2026-12-16 — directive
+
+> Draft those tables
+
+(answers "Shall I draft the table for the trackpad, touch and pen sets next?": the same before-and-after is drafted for the hands' own sentences.)
+
+## in_2885 — 2026-12-16 — directive
+
+> Apply the table
+
+(answers "Shall I apply the hands' table to the code as it stands?": the trackpad, touch and pen rewrite of `docs/reviews/tutorial_text_hands_2026-12-16.md` goes into the code.)
+
+## in_2886 — 2026-12-16 — directive
+
+> Notices and messages
+
+(answers "Which kind of text should I draft next?" (options "Notices and messages" / "Tooltips"): the before-and-after is drafted for the app's notices, refusals and messages.)
+
+## in_2887 — 2026-12-16 — directive
+
+> Apply the table
+
+(answers "Shall I apply the messages table to the code as it stands?": the notices and messages rewrite of `docs/reviews/messages_text_2026-12-16.md` goes into the code.)
+
+## in_2888 — 2026-12-16 — directive
+
+> Draft tooltips
+
+(answers "Shall I draft the tooltips table next?" (options "Draft tooltips" / "Build the limits check"): the before-and-after is drafted for the app's tooltips.)
+
+## in_2889 — 2026-12-16 — directive
+
+> Okay lets try not to change our circle menu tool tips unless they are over 2 words
+
+(a rule for the tooltip audit: the circle menu's (ring's) tooltips of 2 words or fewer are left as they are; only those over 2 words may change.)
+
+## in_2890 — 2026-12-16 — directive
+
+> Apply the table
+
+(answers "Shall I apply the tooltips table to the code as it stands?": the tooltips rewrite of `docs/reviews/tooltips_text_2026-12-16.md` goes into the code.)
+
+## in_2891 — 2026-12-16 — directive
+
+> Build the check
+
+(answers "Shall I build the limits check next?": `tools/check_words.py` is built, a read of the source that keeps the app's text within its limits.)
+
+## in_2892 — 2026-12-16 — directive
+
+> Add to CLAUDE.md
+
+(answers "Shall I add the check to CLAUDE.md's checks list?": `tools/check_words.py` is named in the working agreement.)
+
+## in_2893 — 2026-12-16 — directive
+
+> okay can we see if the text is even true and reasonable? for example pan the view shows shift plus right also pans but it doesn't
+
+(asks for the tutorial's text to be checked against what the app does; the example: the Pan step says Shift + the right button also pans, and the owner finds it does not.)
+
+## in_2894 — 2026-12-16 — directive
+
+> Okay we can still make it simpler and more clear. For example step one of the mouse tutorial, it should just say Click and drag view.  Step 2 Click and drag scroll wheel to pan. Alt/option + arrow keys can also pan. (also lets just make option or alt held and arrow keys pan). The game mode can say hold space down to enter game mode. W A S or D keys move while space bar is held down. Can you help me go through the messages with these ideas in mind? so basically the idea is either make it more succinct, or more clear, and preferably both.
+
+(a second pass on the tutorial's words, shorter and clearer, in these examples' style; and Alt or Option held with the arrow keys is to pan the view.)
+
+## in_2895 — 2026-12-16 — approval
+
+> Apply as written
+
+(approves the second-pass draft of the mouse tutorial words, `docs/reviews/tutorial_text_pass2_2026-12-16.md`.)
+
+## in_2896 — 2026-12-16 — approval
+
+> Apply as written
+
+(approves the second-pass draft of the trackpad, touch and pen tutorial words, `docs/reviews/tutorial_text_hands_pass2_2026-12-16.md`.)
+
+## in_2897 — 2026-12-16 — directive
+
+> The game mode is not quite good enough yet, it accepts any one of the WASD keys as pressing all of them. So I think maybe we should give feed back where it animates the keys, and then pressed ones flash green with a checkmark and still prompts the remaining ones. 
+> 
+> It seems like the first direction you pull is always fillet and then the other direction is chamfer? Can we make it so that pullin toward the model always chamfers, and away fillets? Unless of course you click the chamfer fillet icon button on the bubble in which case it switches to whatever the icon says.
+> 
+> Also there are still stages in the tutorial where it just falls silent and doesn't tell you want to do next. For example the move the body step. if you dont have a surface selected, it doesn't prompt you to select the cylinder surface with a double click to select the whole object. Also if you select an edge, it prompts you to pull that to move the body, but you cannot because pulling an edge arrow does a chamfer or a fillet, so that is a bug in the tutorial. It needs to prompt you to double click the object to select the whole object before it asks you to.
+> 
+> Also if you drag back earlier to the chamfer step, it doesn't undo the chamfer and instead prompts you to select the edge of the chamfer edge and double chamfer. We are supposed to keep the model state synced with the tutorial drag position step, so it undoes steps if needed to go to the right tutorial step. 
+> 
+> Also the chamfer step doesn't has a few more problems. It keeps prompting to pull in the same direction even after I pull it in that direction, even though it should prompt to pull in both directions to get a fillet and a chamfer, and then when both are done it should just move on, it doesn't seem to move on till I touch in open space to exit the
+
+(five asks: each flying key of game mode counts by itself, shown on the keys' picture as green with a check while the rest are still asked for; a round's arrow pulled away from the body is a fillet and toward it a chamfer, unless the bubble's icon chose the other kind; the Move step (and so Rotate) first asks for a double click that picks the whole body, never asking to pull an edge's arrow to move; the bar dragged back to a step undoes the model's steps to that step's start; the chamfer step asks for each way in turn, then moves on without a click on an empty spot. The message ends mid-word as sent.)
+
+## in_2898 — 2026-12-16 — directive
+
+> Okay the chamfer tutorial part still doesn't work, it doesn't recognize after you pull a arrow in one direction, and it should prompt you to pull the other direction, also the chamfer default. Also what happened here? if I select this edge multiple times, sometimes I get it to select only half the rim?
+
+(sent with a saved model, `model.cad_74.json`, and a picture of the top rim of a cylinder with only a half of it lit; reports that the round step of the tutorial still does not ask for the second way after the first is pulled, "also the chamfer default" (the first-way-is-fillet default, as `in_2897` asked), and that picking a rim again and again sometimes picks only half of it.)
+
+## in_2899 — 2026-12-16 — directive
+
+> Also the animation for double clicking the body is not obvious, it doesn't actually look like a double click. It should show a double click in the animation.Also the pick the body animation shows you pulling arrows, not actually double clicking on a body.
+
+(the Pick the body step's two pictures: the one in the world is to show two presses close together, and the one on the little stage is to show a body whose side is clicked twice and picked, not the mover's arrows pulled.)
+
+## in_2900 — 2026-12-16 — directive
+
+> Also apparently there is a double click to select whole body after the step asking to pull the mover arrow which only would happen after you already double clicked to select the body? That makes no sense, also the animation in the box is a rotating body, again makes no sense. Also apparently that step wants you to click on the center icon of the orb to switch to rotate mode, which again would be the actual right step here but none of the messaging really supports that. It shouldn't even have a rotate animation yet because it is just about switching to rotate mode by clicking on the orb center. The real world animation needs to actually animate clicking on the real orb center icon. It needs to handle if the user deselects the product and prompting them to click on the body to setup the orb to click on the icon.
+
+(the Rotate steps: what is asked must follow what is on the page: a body to pick if there is no orb, then the icon on the orb to switch to turning, then the curved arrows; the picture of the icon's step is a click on the orb's icon, not a body turning, and in the world it points at the real icon.)
+
+## in_2901 — 2026-12-16 — directive
+
+> Also there appears to be some serious issues with the stage that comes after rotate where it asks you to draw a circle in another circle. It dashes the large circle? It is only supposed to dash lines of sketches that dont belong to the active sketch, but we got here by clicking on the edit icon on the sketch which is exactly supposed to enter the same sketch. Also after I apply the concentric constraint, then click on the large circle, it doesn't even offer a bubble for inputting the diameter.
+
+(the "A circle on the same centre" stage: the first circle is dashed and has no diameter bubble, as if it were another sketch's, after the sketch was opened again with its pencil.)
+
+## in_2902 — 2026-12-16 — directive
+
+> The trackpad tutorial is wrong on step two because you dont need two fingers to pan, just hold alt and touch pad with one finger works. Also the second stage of game mode doesn't show the arrow keys to press like it shows the WASD keys in the next step and it should, to make it more obvious, also it should show you can use a mouse too if you have a mouse, (not in trackpad mode). It should have left right up and down arrows which turn green when pressed just like the WASD. Also we should animage a little finger pressing and holding the space bar down, and then one letting it up when it gets to the up stage.
+
+When you get to the change diameter step, it doesn't show an arrow getting pulled in the animation box.
+
+Last time I checked pulling the arrow in the chamfer mode still doesn't trigger as a success and then switch to the other way.
+
+(Trackpad pan with one finger; the look step shows the four arrow keys (green when pressed) and, for a mouse, the mouse; a finger holds and lets go of the Space bar; the diameter picture pulls its arrow; the chamfer pull in must count and switch to the other way.)
+
+## in_2903 — 2026-12-16 — directive
+
+> Look it just did the thing again where it dashed its own sketch. Look there is only one sketch in existence. Also when I click the large circle it still doesn't offer normal bubbles
+
+(With a saved model `model.cad_75.json` and a picture: the inner circle dashed, no bubbles on the large circle, one sketch only.)
+
+## in_2904 — 2026-12-16 — directive
+
+> When it comes to a double click, can we have text on the real world animation that shows the words Double Click to make it more obvious?
+
+Also can we have the undo redo ctrl z ctrl y steps right after the rotate step?
+
+## in_2905 — 2026-12-16 — question
+
+> Look the link unlink is buggy. I linked, then increase the circle size, it increased the circle size, but when I unlinked it didn't go back, and then when I tried to decrease the cylinder size in an unlinked state it seems to have black circles that got smaller but the actual rendered body didn't?
+
+(With a saved model `model.cad_76.json` and a picture; kept as `app/test/fixtures/tilted-wall-rounded-in_2905.cad.json`.)
+
+## in_2906 — 2026-12-16 — directive
+
+> The finger pressing down the space bar is really silly looking. Can we make it look less silly? Can we make the arrow symbols large in the left right up down.
+
+The click the edge stage doesn't animate clicking the stage in the animation box, it shows chamferring. The chamffering should come after the edge is selected. Unbelievably, it still, even still, does not recognize when I pull the chamfer fillet arrow in a direction and say good and then switch to the other direction and saw good when it flips from chamfer to fillet or vis versa.
+
+## in_2907 — 2026-12-16 — directive
+
+> Also it still goes to prompt to select the edge of the chamfer, it should either go to a squar edge if it is trying to show the chamfer fillet process from scratch, or if it is trying to show half (fillet from chamfer or chamfer from fillet) and the user somehow got out of the process, then it should prompt to get back in my clicking on the chamfer fillet surface itself, to modify the chamfer or fillet
+
+(With a picture: step 1 of 4 "Pick the top edge" on a body already rounded.)
+
+## in_2908 — 2026-12-16 — question
+
+> why does it not issue the link unlink messages in the full width message box after an extrusion? also did you fix those problems I mentioned earlier?
+
+## in_2909 — 2026-12-16 — question
+
+> Can you please help me work on this? I want to stress test how our sketch to body relationships work specifically in linked and unlinked form and switching between those states in different patterns. For example, what should happen if I change a sketch after link, or before link etc? If I link a body to a sketch that changed since extrusion should it update on the spot? then if I unlink it should it go back to how it was before or stay modified but just be unlinked now? If I set the diameter of a sketch circle constrained then should I be able to pull its cylinder body wall? or vise versa if the body wall is constrained should I be able to change the sketch etc?
+
+## in_2910 — 2026-12-16 — directive
+
+> okay back to sketch linkage, so I like your ideas except 1 and 2 because we have the undo button and you can already see what happens if you apply something. Also right now if you constrain the diameter of a cylinder, that is linked, you can still go change the diameter of the sketch circle that made it. Shouldn't it be that when linked, the body dimensions described by the sketch are exactly matching the sketch, constraints on those dimensions in either the body or the sketch are shared and synced ?
+
+(Ideas 1 and 2 were: a preview and confirm before Link, and a drifted mark on an unlinked sketch.)
+
+## in_2911 — 2026-12-16 — directive
+
+> okay but in reality the UI needs to have a diameter bubble on a cylinder body, and sometimes things are unlinked and then it certainly needs these two diameters, so wouldn't it make more sense to have them go into reference or somehow sync them when in linked? not literally delete one? Conflict at link time I think would always be that body constraints are broken to match sketch constraints right? and in those cases I think we should let our normal voilate constraint code handle it. The voilate constraint code is supposed to flash red all the constraints that would be voilated if an action happend, then offer button to delete those constraints. That is our standard ui interface for conveying what is happening to which constraints where
+
+## in_2912 — 2026-12-16 — question
+
+> Yes the diameter is locked in the model, it is linked, yet I can still drag the sketch diameter to change the model, see this file here.
+
+(With a saved model `model.cad_78.json`; kept as `app/test/fixtures/linked-wall-lock-in_2912.cad.json`.)
+
+## in_2913 — 2026-12-16 — directive
+
+> 1 yes, I want it to look the same where the sketch and the body can both input dimensions and be locked etc, it is just that their values are synced as if the user is actually always modifying the sketch. (also the body bubble input locks dont work, cicking them doesn't actually lock or unlock the value like sketch bubbles, it just closes the bubble, which smells an aweful lot like duplicate code, they should probably use the same bubble code) 2 I think if a user wants bodies to update from the sketch, then the whole point is that the sketch exactly matches the bodies output? right? only a user who doesn't want them linked would want body pulls stacked on top of original extrusion size? What do you think? 3 yes if you mean that the body inherits constraints from the sketch at unlink time. 4 yes, 5 I think yes? you may know better then me here, I will take your recommendation, 6 yes but not prompt for permission just explains in the full width message area, 7 I will take your recommendation
+
+(Answering the seven-item list of what needs to change: 1 one home for a linked wall's number, 2 what Link does with stacked wall pulls, 3 Unlink gives the body a diameter constraint, 4 Link merges and the sketch wins, 5 a sketch edit keeps pulls stacked on a linked wall, 6 a shared sketch warns, 7 the wall recognises more lock kinds.)
+
+## in_2914 — 2026-12-16 — directive
+
+> Dear Claude, can you help me work on this project? I believe that this model just violated our wall pull rules where fillets and chamferes are supposed to just be edge decorations and follow the original edge and the wall that pulls it? See I pulled the outer diameter of this cylinder out, and it normally takes the fillet with it, but not in this case.
+
+(with a screenshot and the saved model `model.cad_78.json`: a cylinder with a fillet on its top edge, a whole-body Move after the fillet, then a pull of the outer wall: the wall went out and the fillet stayed at the old radius, a dome inside a flat ring. Asks to find why and make the fillet follow the wall as `dec_rounds_belong_to_edges` says.)
+
+## in_2915 — 2026-12-16 — directive
+
+> Yes to all of those things, except the fillet part, in the fillet step it keeps just asking be to pull the fillet arrow out over and over no matter how many times I pull the fillet arrow outward
+
+## in_2916 — 2026-12-16 — directive
+
+> Wouldn't it make more sense to have the fillet step actually insert itself in the history as a decoration of the wall edge? so basically the fillet always just goes away and re-applies based of whatever the new edge is? and it of course needs to follow the order at which the original fillet was applied because not all edges may have been filleted at the same time
+
+(asked after the fix for a wall pull past a Move; the AI answered that this is stage 2 of `dec_rounds_belong_to_edges`, rounds taken out of the sequence and re-applied after the shape steps in the order they were made, with what depends on a round made after it.)
+
+## in_2917 — 2026-12-16 — approval
+
+> Yes, build it that way
+
+(answers "Do you want me to build it that way?": approves building stage 2 of `dec_rounds_belong_to_edges` as described: rounds out of the sequence, re-applied after the shape steps in creation order, a step that needs the rounded shape made after the round.)
+
+## in_2918 — 2026-12-16 — directive
+
+> Find the lock bug
+
+## in_2919 — 2026-12-16 — directive
+
+> Build shared bubble
+
+## in_2920 — 2026-12-16 — directive
+
+> Run page check
+
+## in_2921 — 2026-12-16 — directive
+
+> Fix silent refusal
+
+## in_2922 — 2026-12-16 — directive
+
+> Run page check
+
+## in_2923 — 2026-12-16 — directive
+
+> Build Unlink inherit
+
+## in_2924 — 2026-12-16 — directive
+
+> Build next item
+
+## in_2925 — 2026-12-16 — directive
+
+> Build red flash
+> Dear mr claude, can you please help me work on this app? I am interested in fixing the tutorial, which has a few problems. The first problem is that when I arrive at the step that teaches me how to make a chamfer and fillet by pulling the arrow out to make a fillet, then pulling the arrow in to make a chamfer, it never actually recognizes pulling the arrow out as success and it never moves to the next stage of pulling arrow in untill it chamfers
+
+(the tutorial's round and chamfer step; asked to fix it. Found on the latest code: the step does move on after a fillet; what was wrong was the demonstration of the chamfer step.)
+
+## in_2926 — 2026-12-16 — directive
+
+> Why dont you just run it in a browser, try to follow the tutorial and tell me all the problems you encounter.
+
+(authorises one page check: the tutorial followed in a headless browser, problems reported.)
+
+## in_2927 — 2026-12-16 — directive
+
+> fix the other tutorial problems you found
+
+(the other problems of the page run of the tutorial: undo not resetting what the edge lesson remembers; the lesson moving on with a pull unapplied; the "Round or chamfer" card showing the chamfer first.)
+
+## in_2928 — 2026-12-16 — directive
+
+> Okay when it animates the arrow pull in the world view, it should animate from the outer tip outward which it does, then it should animate from the inner tip inward which it doesn't do. Also the second step needs to be completed when they pull enough to flip the type, for example flip it from fillet to chamfer. Right not it immediately accepts on any pull amount which initially just reduces the radius of the fillet
+
+(the pointer of the chamfer step starts at the arrow's inner tip and goes inward; the chamfer step, and by the same rule the round step, is done only when the round has turned into the other kind, not at any pull the other way.)
+
+> Fix the hollow offset first
+
+(answers "Do you want me to look at the hollow offset first, or page-check the other three cases?": the owner wants the hollow's offset mended so that `hollowlimits` 2 (the outward hollow of `model_65`, whose fillet now comes after the later cuts) works again, before the page checks.)
+
+## in_2929 — 2026-12-16 — question
+
+> I thought we already had constraint flashing and bubbles coded? why do you need to code anything new for this?
+
+## in_2930 — 2026-12-16 — directive
+
+> it is supposed to just be if constraints are violated generally and all constraints are supposed to be just constraints. Is the diameter dimension being locked not considered a constraint?
+
+## in_2931 — 2026-12-16 — question
+
+> what do you recommend?
+
+## in_2932 — 2026-12-16 — question
+
+> What do you mean hold the body? you mean hold that locked dimension true not literally hold the body right? you could still rotate a cylinder with a locked diameter I am assuming?
+
+## in_2933 — 2026-12-16 — directive
+
+> I think scale should probably be allowed but only uniform scale, other scales try to break constraints and do the normal warning with the button to delete those constraints etc. Uniform scale I think should allow it but keep all the things locked in their new scaled dimensions
+
+## in_2934 — 2026-12-16 — directive
+
+> Page-check the sketch-on-fillet and cut-across-fillet cases
+
+(answers "page-check the sketch-on-a-round-face and cut-across-a-round cases first?": authorises a page check of those two cases of the round-order change, nothing else.)
+
+## in_2935 — 2026-12-16 — directive
+
+> Read code first
+
+## in_2936 — 2026-12-16 — directive
+
+> Build it
+
+> Look at the outward offset of the hollow
+
+(answers "look into the outward offset of the hollow, or the "-1" mark?": the owner wants the kernel's outward wall of `model_65` (a hollow of -2.3 mm with the top face open) looked at: it comes back as a part of the offset on the body without its rounds, and fails with the rounds last.)
+
+## in_2937 — 2026-12-16 — directive
+
+> Look at why the region fillet defeats the offset
+
+(answers "look at why the "region" fillet defeats the offset, so the workaround can go, or the "-1" mark?": the owner wants the cause found of the kernel's offset failing on `model_65` once its rim round, made as a region, comes after the later cuts, so that rounds can float past a hollow.)
+
+## in_2938 — 2026-12-16 — approval
+
+> Build the second try for the floated round
+
+(answers "build the second try (floated round falls back to where it stood), or check the "-1" mark first?": approves building it: a round that cannot be made smooth after floating is made again where it stood, on the kernel's answer.)
+
+## in_2939 — 2026-12-16 — directive
+
+> okay now can we make the finger on the space bar be black and white finger? not colored. Also Can we make it a whole little click hand with an extended finger? Also when you first load the program it says "your projects are kept in this browser....." etc that is not needed, can we just get rid of that message? Also there seems to be a bug where ctrl-z doesn't actually undo the operation after a rotate, it seems like it just undoes the rotate orb selection? Also can we change our tutorial a little bit? Lets change the steps and order a bit. So right after extrude, can we have a few steps to show how sketching works? so after extrude it should show the user how to go to history, go to sketches, click few sketch on, then view sketch off, then click on edit sketch, Then go to 3d, cut to plane on then off, set plane offset distance, then ortho back to plane. Then exit sketch, then it should prompt all the normal steps we have now after extrude, then finally after rotate , it should prompt to select the circle surface of the cylinder, then start sketch with circle tool, then draws a circle, then makes concentric , rotate into 3d, then negative extrude through the part, finally it should show and undo redo and then the tutorial should be done.
+
+(answers the offered batch: the Space-bar finger as a black-and-white pointing hand, the "projects are kept" message removed, Ctrl+Z after a rotate, and the tutorial's new order.)
+
+## in_2940 — 2026-12-16 — approval
+
+> Page-check model_65
+
+(answers "Page-check the second try on the hollow model (`model_65`)?": authorises one targeted page check of the second try on that file.)
+
+## in_2941 — 2026-12-16 — directive
+
+> Yes, record it and look at the slow answer, also maybe you should just try on your own part?
+
+(answers "do you want me to record it and to look at the transient 16.5 s answer?": record the page check, look at the slow answer; "try on your own part" is taken as: go on with the checks that bear on that slow answer without asking at each one.)
+
+## in_2942 — 2026-12-16 — directive
+
+> Please get the latest on this branch because lots of other claudes pushed to it. Why am I seeing so many regressions? Look the pull wall code is not working, it is supposed to bring the geometry in, now it just makes up its own shapes. See when I pull the wall of this shape in, instead of bringing the shape in, it just makes a pipe?
+
+(with a screencast of 2026-12-16 13:47 and `model.cad_80.json`: a wall pulled inward gives a pipe in place of the body's own shape brought in; the owner wants the cause found and asks why regressions keep appearing.)
+
+## in_2943 — 2026-12-16 — directive
+
+> fix the card pictures for pick the top, and yes fix the normal to step please
+
+(answers "want the Normal to step forced after the offset, or the two card pictures fixed first?": both.)
+
+## in_2944 — 2026-12-16 — directive
+
+> Okay the mobile needs some work, because the mobile interaction is actually slightly different, for example sketching offers little pull tabs on sketching parts and the sequence of clicks and what exactly you have to click on is different. Can you run the mobile tutorial to see if we can make a slightly modified version to be in sync with how mobile actually works? Remember in the real world view it needs to actually point at real artifacts like the mobile pull tabs and prompt to pull them etc. Also the mobile animate box message should be in the real full width message bar area, it appears to be in its own message box which lives over the xyz and other buttons that need to be clicked.
+
+(asks for a touch version of the tutorial that points at the pull tabs, and the lesson message in the real bottom message bar.)
+
+## in_2945 — 2026-12-16 — approval
+
+> Run testing session
+
+(answers "Run a testing session on the kernel and compile changes?": the full testing session, no narrowing word: `check_docs`, `check_spec`, `check_words`, `typecheck`, `npm test`, and the dev checks `app/` has.)
+
+## in_2946 — 2026-12-16 — approval
+
+> Run wall-pull checks
+
+(answers "Run the new wall-pull tests and one page check on your file?": authorises the wall-pull unit files and one page check of `model.cad_80.json`, nothing wider.)
+
+## in_2947 — 2026-12-16 — directive
+
+> maybe retry the tests on the broken ones? I had another claude fix something related
+
+(answers "Should I diagnose and fix the four regressions, starting with `scaling`?": rerun the four files that failed with the floating, `scaling`, `extrudecut`, `apartfuse`, `pieces`, in case another session's fix has landed.)
+
+## in_2948 — 2026-12-16 — directive
+
+> Page-run the undo and redo steps on mobile
+
+(authorises a page run of the touch Undo and Redo steps only.)
+
+## in_2949 — 2026-12-16 — directive
+
+> Also can we make it so that when we show our mobile keyboard, it hides the whole bottom full width message bar and all of the botton xyz and other icon buttons? Because if it has a big message it just takes up like 80 percent of the screen. Also can we move the top two rows of buttons in our keyboard into a separate section? Kind of like how keyboards can switch between abc and numbers. Also it needs to have a / symbol because people use fractions a lot. Perhaps we could make the 0 regular button size, add the - symbol to the left of it, move the backspace symbol down, then put the button to swap to the other symbols in the upper right of our keyboard.  Also I decided what the other most important button should be for mobile icons in the zyx icon row. lets replace the ctrl icon there with a trash icon for delete. Also when you are sketching on mobile, it has a special dimension bubble with a +/- symbol in it, I dont think we need that special bubble, we can just use a regular one, its duplicate coding so lets get rid of it. Also I think that the mobile or small screen sin general need a method to handle when there are too many icons buttons / inputs on the bottom full width bar. Like for example in sketching, it clips the sketch name so much that it is basically not there, and then it draws the sketching operation directly over the sketch name because there is no space. Then it pushes the exit sketch button almost entirely off the page to the right. Lets make it so that things can't spill off the page. Instead, things collapse down into a ... icon that if pushed opens a new row above to let icons spill out in there. I am not sure what the priority should be for most important buttons to pack into the ... thing first, I will let you make a call on that and prioritize them in the operations and I can always reporitize if it feels weird. Maybe we should actually just have a system that logs press counts, and the most used ones are the highest priority, I know that is a bit complext but I think it would make the best system. I dont know if the log counts should be systemwide for all users or per user, probably system-wide for all users so that it settles into something that most people expect without needing to train it themselves. I thinkthat we should still probably make our best guesses for starting priority though. I know that the sketch should have the sketch name, the check mark and cancel icons as lower priority. In fact I think most operations should have the check mark and cancel operations lower priority because the user always has alternative ways to do that.
+
+(asks for: the keypad up hides the bottom bar and the X Y Z row; the keypad's top two rows on a page of their own with a / key; 0 regular, minus left of it, Backspace down, the swap key upper right; the Ctrl key replaced by a trash (Delete); the sketch dimension bubble's own ± dropped; a bar that never spills off the page but collapses into a "…" that opens a row above, with starting priorities and press counts, system-wide if possible.)
+
+## in_2950 — 2026-12-16 — directive
+
+> Also I think on mobile (just small screens in general) perhaps we should make it so that the new little ... icon that collapses extra full width bottom bar icons in it also puts all the shift undo xyz redo trash icons in it as well. So normally those things are just on the very bottom of the page right in the full width bar thing, then when operations happen they get pushed into the ... thing but are accessible when expanded. I think that they should always be a lower priority and also probably in a different class, because these will get clicked all the time because they are used for every operation, so they will always outrank operation specific icons if we just count hit counts. So instead I think the whole group should just be outside of that system, it is just always viewable from the extra ... icon, which I think we should actually probably use a + icon for instead. It should always be available, and I think always in the middle of the bottom full width bar thing. Plus symbol when closed, - symbol when open. It always spills out the shift undo xyz redo trash icons, and sometimes any extra icons that had to be packed in there because of an operation. Operation stuff shows up to the right or left of that + icon and any spill over gets packed into the plus icon by rank.
+
+(asks for: on a small screen a + button always in the middle of the bottom bar (− while open) that opens a row holding Shift, Undo, X, Y, Z, Redo and the trash, outside the press-count ranking, plus any operation control that had no room; the operation's controls stand left and right of the +.)
+
+## in_2951 — 2026-12-16 — directive
+
+> look at the four regressions the other session pinned
+
+(the four of Handoff 2416: `apartfuse`, `extrudecut`, `pieces`, `scaling`, which fail only with the floated rounds; taken as: find the cause of each and report, running those four test files as needed, mending nothing in another session's code without the owner's word.)
+
+## in_2952 — 2026-12-16 — directive
+
+> Yes, build it, and let the tutorial line fold too, I think the little arrow on the tag message that can float to the history or the ... icon need to have its little dark triangle part drawn further under the main black tab body because sometimes it can appear detatched slightly. 
+> 
+> Can we do the little plus icon a little differently? can we have it so that it lives in the lower right corner with the same distance from the window edges as the history icon and the ... icon. Then I think the full width white bar thing doesn't exist at all unless there is content and then it does, and the plus symbol adds or expands it to fit its icons. This would only be for small screens.
+
+(answers "build it as described, with the tutorial line foldable?": yes. Also: the done notice's arrow drawn further under its body; on a small screen the + in the lower right corner, the white bar there only while it has content.)
+
+## in_2953 — 2026-12-16 — directive
+
+> You didn't modify the keyboard as requested to include the button to swap to the other symbols? Should we still do that? Oh no I see that you did, but apparently there are two keyboards? if I first draw a circle, and click its dimension before completing draw operation, I get the wrong keyboard, then if I click the sketch again after the operation and click the dimension field, I get the keyboard I asked for. This seems like duplication, lets have only one keyboard.
+
+(asks for one keypad: the value bubble shown while drawing and the dimension bubble afterwards must give the same keyboard.)
+
+## in_2954 — 2026-12-16 — directive
+
+> Okay the plus symbol icon needs a solid background, because it is see through and you can see the world view through it, it should be like the history icon or the ... menu. Also sometimes the drag tabs actually cover what they are for too much. Like the arrow handle drag tabs, can we have the tabs stand off a bit with an dashed line going to what they are for? somewhat like how the sketching tabs work?
+
+(asks for: the + with a solid body like the History and ⋯ icons; the arrow and ring drag tabs standing off their tip with a line to it, as the sketch tabs do.)
+
+## in_2955 — 2026-12-16 — directive
+
+> Also there seems to be a bug where if you click on sketch name to change it, then it opens the keyboard for a split second but then cancels. I think part of the problem is because the sketch name in the full width message bar is low, and the keyboard would cover it, so maybe we need to make that input pop off and float above the keyboard?  Also other inputs open the system keyboard which is huge and takes up way too much space. Maybe we should just make our keyboard handle letters too? So we would have numbers, special characters, and letters, then we could do mostly everything with our own smaller keyboard.
+
+(asks for: the sketch name box floating above the keyboard and no longer cancelling at once; the app's own keypad with a letters page, so names and the like no longer open the phone's keyboard.)
+
+## in_2956 — 2026-12-16 — directive
+
+> Also the plus symbol icon doesn't work quite like I thought it would. I expected it would always live above the full width white thing in the world view like the history icon and just get pushed up when the full width thing gets taller.Also can we make our operation tool a little different? Can we have the operation icon look like a regular icon. Lets have it replace the checkmark icon. It should pulse blue like the exit sketch button. Pushing it should basically apply and put away the tool the same as right click on the screen does. There is no more checkmark icon anymore, but there is still an x icon to cancel. After clicking the pulsing operation icon it should flash green with a checkmark. Also just to be clear, this operation icon changes are for all systems, not just small screen. the plus symbol collapsed icon method I describe above is still just for small screens.
+
+(asks for: the + standing above the bar and rising with it; the operation's icon, a regular round icon, replacing the check: pulsing blue, a press applies and puts the tool away as a right click does, a green check flashes after it; the cross stays; for every screen size. The + method stays for small screens.)
+
+## in_2957 — 2026-12-16 — directive
+
+> When there is a white bar, there is much more space above the icons then blow, the space above should be the same as that below so that it looks like the icons are centered in height. Also right after drawing a circle ( and possibly other sketches) and then rotating into 3d, it puts a dimension box for apparently nothing? and it puts it right in the middle of the full width bar covering the other icons.
+
+(asks for: equal room above and below the bar's icons; no dimension box for nothing after a circle is drawn and the view turned, and none over the bar.)
+
+## in_2958 — 2026-12-16 — directive
+
+> Also the pulsing blue operation icon doesn't really seem to work like a right click in space or a long press on mobile. It is supposed to apply and let go of the tool. It seems to apply but the tool is still armed.
+
+(asks for the pulsing button to apply and let go of the tool, as a right click or a long press does.)
+
+## in_2959 — 2026-12-16 — directive
+
+> The mobile tutorial has a small bug where the animation doesn't recognize after you pulled the circle tab to change diameter like it asks. It seems to just keep prompting the user to pull in the animation forever. Also there is no mobile instruction to zoom in the first few steps that should establish world view stuff.  Also for mobile, can we have the tutorial prompt to go into the plus symbol then hit the z button instead of tapping the world view plane, because in this state it is collapsed so it will both show them that there are extra things available and show them how to orient to the plane at the same time. Two birds with one stone.
+
+(asks for: the circle-size step to end once the tab is pulled; a zoom instruction in the first view steps on a phone; the plane step on a phone to point at the + and then Z.)
+
+## in_2960 — 2026-12-16 — directive
+
+> Also the little animated blue dots in the mobile tutorial arent actually circles? they seem oval? maybe they are just stretched on my screen or something? Also now the plus icon seems to be floating too high above the full width white bar? It seems to be at least a row too high. Also can we make the sketch name input look like a regular button thing? Also some of the pull tabs move live with the finger drag, like for example the pull tags on the circle sketch, but others dont, like for example the pull tag on the xyz body mover orb, this smells like duplicate code. Can we have all the pull tabs operate the same? they should all move live with the finger
+
+(asks for: round blue touch dots in the tutorial; the + standing right above the white bar; the sketch name drawn as a button; every pull tab following the finger live.)
+
+## in_2961 — 2026-12-16 — directive
+
+> Can you check where we should wire up our keyboard? it seems like it works pretty good but there are a few places it is not wired up. For example if I go to history then try to change the file name, it is not there. We should use our keyboard everywhere system wide. Also if I start creating a sketch, then click on the to change its name, then the full width bar floats on top of the keyboard, I think we should have the keyboard always always cover the full width bar thing to leave more space for the whole world view area, except of course it should never cover the field you are typing into, that field should always go on top of the keyboard area instead of being covered or remain where it is as long is it wont be covered.
+
+(asks for: our keypad on every box; the keypad over the white bar, never the bar over the keypad; the box typed in never under the keypad.)
+
+## in_2962 — 2026-12-16 — directive
+
+> Sorry I think you had it right before, we should only have the pan with two fingers step and not zoom for the mobile tutorial because I think people naturally know how to zoom and also the pan always zooms a bit too so if they are different steps then you can never successfully trigger the pan step because you can never do a perfect pan. Can we have the operation tool pulsing icon always go right most? that is easier to hit with your thumb. Can we standardize our buttons more? it seems we have a few, we have some that look like elongated icons, like the exit sketch button, that one is good and I think should be the default button type. We have a few others, like the tutorial bar has a few, there is a blue kind like after you extrude a body it has a "Link" button. Can we unify our styling more to all point to basically just one or two? The icon and the icon styled button? They can be pulsing or not and have some other decorations or not, but generally simpler.
+
+(asks for: no Zoom step on a finger, only Pan; the operation's pulsing button at the right end of the bar; buttons with words unified on the Exit sketch look.)
+
+## in_2963 — 2026-12-16 — directive
+
+> Can we swap the position of the undo and redo icons? Also when you select a sketch, it doesn't need the message sketch on x plane etc, also lets make it so that the also the sketching operation can be the one operation with an exception, instead of showing the pulsing operation icon which would normally be the pencil, instead it just shows the exit sketch pulsing button. Also lets make it so that the hide button that shows when bodies and sketches are selected is instead just an eye icon. Also it should immediately hide it even if it is still selected ( although generally selected things from the history menu or otherwise selected still show even if hidden ) but immediately after clicking the hide button it should hide always. I think we can just have a pencil icon button instead of the edit sketch button.
+
+(asks for: Undo and Redo swapped; no "on X plane" words for a selected sketch; the open sketch's bar showing only the pulsing Exit sketch; Hide as an eye icon that hides at once; Edit sketch as a pencil icon.)
+
+## in_2964 — 2026-12-16 — directive
+
+> Also when you start a new sketch, the name should just be numerical (which it seems to eventually go to anyway) Sketch 1 sketch 2 etc, instead when I start new sketch it seems to be called new sketch until I make a part of the sketch.
+
+(asks for a new sketch to carry its number, "Sketch N", from the start.)
+
+## in_2965 — 2026-12-16 — directive
+
+> It doesn't really look like there is one button definition. For example the tutorial bar buttons look different from the exit sketch buttons etc. They have darker background and seem like different size or font type and different border. Can we make them all more similar? Maybe just our white version, and our blue version and the pulsing version.
+
+(asks for buttons with words to be one: white, blue, and pulsing.)
+
+## in_2966 — 2026-12-16 — directive
+
+> Also can we make it so that when things are hidden, it doesn't drop out of the full width bar thing untill you move on to select something else? so it still shows the buttons and you can unhide it. Also Sketch mode doesn't seem to be an exception for the pulsing button that ends the operation. Basically it isn't an exception, it still has the pulsing button that ends, however the only exception should just be that it says "Exit sketch" instead of showing just an icon. because the sketch needs a clear way to exit.
+
+(the first part asks for the Show button to stay after Hide; the second part was taken back in the next message.)
+
+## in_2967 — 2026-12-16 — directive
+
+> Oh sorry no I was mistaken, the sketch mode is appropriately just the exit sketch mode button. There is an issue where button icons close to the right or left have their shadow clipped and their pulsing clipped by the edge margin I believe? or padding. Can we actually get rid of our priority ranking system and just hard rank things? I think that would be better. Also when you apply the tool operation by clicking its pulsing icon, it goes away before the green checkmark fades out which makes the green checkmark float over the next button that slides under it because the other button is gone. Also can we try where all those pulsing blue operation apply icons have a little blue pulsing checkmark in the middle of them too to make it more obvious that the button is to apply the operation. Except the exit sketch doesn't need that checkmark
+
+(asks for: no clipping of shadows and the pulse at the sides; fixed ranks, not press counts; the green check holding the button's place while it fades; a small blue breathing check in each operation's pulsing button, not Exit sketch.)
+
+## in_2968 — 2026-12-16 — directive
+
+> Also lets get rid of the separate sketch name when you are in an active sketch, instead we can make it so users can just change the name later when they click on the sketch after exiting it. Also can we change our icon layout a bit? can we have it so that there is no plus icon at all, and the shift to trash icons don't actually live in the full width white bar at all, instead they live in the world view above the white bar just like it does in desktop, then you can swipe up or down to show them or hide them? Also can we make the shift and delete icons only show when something is selected? because you couldn't use them otherwise. Also can we have the shift toggleable? so you click it once and it stays blue, meaning it is on, then click again then it goes to white meaning it is no longer pressed, that will help users bulk select things they need. Also in the circle menu, under selection, can we have the drag selection show the hand icon like it does now but put that in a dashed box? So the icon is the finger hand in a dashed square outline. Also can we make it so that our buttons are never just default blue? instead they are white, blue is for selecting or showing they are actively applied, but just a regular clickable button is white. Also can we have it so that our icons always fill up the full width bar together in a flow order, and the messages are always separate and on top? Right now it seems that some messages are put into the into the message line area, and others are in the icon area.
+
+(asks for: no name box in an open sketch; no +, the keys back in the view with a swipe to show and hide; Shift and Delete only with a selection; Shift a toggle; the drag select icon a hand in a dashed box; plain buttons white, blue for on; the bar's icons in one wrapping row and every message above them.)
+
+## in_2969 — 2026-12-16 — directive
+
+> Ooh actually I really like how you did the chamfer layout where there is a stable x icon on the left, and a stable pulsing blue apply icon on the right, then all the other buttons are scrollable between. Can we make everything work like this? So all the icons are always inline, there is a stable cancel on the left, a stable apply on the right, then everything scrollable inbetween? Lets also make sketching like this, if you have a tool, it always does the same thing with the pulsing blue apply on the right and the x cancel on the left and scrollable options between. however to make this work lets do the persistent exit sketch as its own special full width button on top of those scroll able bars. I think that the exit sketch should actually just saw exit [sketch name] and have a little pencil icon to the right of the name which if clicked on allows you to re change the name right there instead of actually cancelling.
+
+(asks for: cross left, apply right, the rest scrolling between, in every mode; Exit sketch full width on top, "Exit [name]", with a pencil that renames.)
+
+## in_2970 — 2026-12-16 — directive
+
+> I think that having the it was a mistake to make the xyz and other icons swipe up and down, it is really hard to actually do that. Why don't we try a slight variation. So how about there is a little central plus icon, when pressed it opens all the icons and vanishes. then if you tap and drag down one of the icons itself, it hides then all again and goes back to just a plus symbol? Also all those icons should always be centered. Also I thought we were going to have all the icons and buttons of the full width bar thing always be inline? Like for example when I click a sketch, it shows the sketch name under the pencil and eye icon.
+
+(asks for: a central + that opens the row and goes, a drag down on an icon putting it away; the row always centred; every icon button of the bar inline in one row, the pencil and eye with the name.)
+
+## in_2971 — 2026-12-16 — directive
+
+> Also the pulsing blue apply operation thing should start on operation selection. Right now for example if I select a circle to sketch, it doesn't start pulsing blue till I click to start the circle. Also the buttons still don't quite seem the same. For example the tutorial buttons still arent white. I think that buttons and icons should basically be the same except that icons are same width and height. I think that buttons should not be able to get more narrow then they are tall, so basically they turn into icons at their most narrow width.
+
+(asks for: the apply button pulsing from the moment a tool is chosen; buttons and icons the same look, white, a button never narrower than it is tall.)
+
+## in_2972 — 2026-12-16 — directive
+
+> Clicking the plus symbol doesn't seem to do anything and also when there arent the trash can and shift the icons still float left not centered.
+
+(asks for: the + to open the row; the row centred with and without Shift and Delete.)
+
+## in_2973 — 2026-12-16 — directive
+
+> Also lets try having the exit sketch button be all the way at the bottom, not on top the regular icons, and lets have its pencil thing be all the way to the right in the button and have an x in the left of the button
+
+(asks for: Exit sketch as the last, bottom row of the bar, a cross at its left, its pencil at its right.)
+
+## in_2974 — 2026-12-16 — directive
+
+> The buttons on the tutorial bar get more narrow than tall, is this duplicate code, is it really using the same buttons? And shouldn't the icons and the buttons use the same but the icons are just made to be the same width as height. Also I cannot swipe down the xyz and friends icons after openeing
+
+(asks whether the tutorial bar's buttons share the one definition and why they get narrower than tall; icons and buttons on one definition; the row to swipe away.)
+
+## in_2975 — 2026-12-16 — directive
+
+> Can we make the tutorial step success be more obvious? Maybe flash green with a check-mark in the center of the screen which blurs for a moment then goes to the next step?
+
+(asks for a bigger success mark between tutorial steps)
+
+## in_2976 — 2026-12-17 — directive
+
+> Well we made some decisions that made it so basically old models arent supported anymore. I think the only proof of error would be if we could get these same problems modeling new models from scratch. So maybe we try that, before we do though, what is going on with this model? Pulling an edge is supposed to bring the fillets with but it didnt. It did several times in history, but then I rotated and pulled and it didnt.
+
+(with `model.cad_1.json`, saved 2026-12-17 00:43 on build 9efc7657: old models are no longer the measure, the four pinned failures are to be tried on models made new; first, why the last wall pull, made after two rotates, did not take the fillets with it.)
+
+## in_2977 — 2026-12-17 — directive
+
+> do the sweep and fix the tilted wall pull please
+
+(answers "I can do that sweep if you want the full list" and "Should I make a wall pull after a rotate take the fillets with it?": list every step type that still finds its face or edge by position when a lasting name is available, and make a pull of a tilted wall keep the wall's name and take the fillets with it. With it the owner's words of the same talk: "Why on earth would it just lose its name?" and "Okay but why does its location in space matter anyway? Why cant it have a permenant id that doesnt need to lookup based off space".)
+
+## in_2978 — 2026-12-17 — directive
+
+> While the agents work on that, can you see if this mangled file had the same problem? Or others too?
+
+(with `model.cad_2.json`, saved 2026-12-17 01:47 on build 9efc7657: a chamfered cylinder, turned, its wall pulled, then a chamfer and a fillet on the result; to be read for the tilted-wall fault and any other.)
+
+## in_2979 — 2026-12-17 — directive
+
+> yes move those three into the bar row
+
+(the Link/Unlink, Edit "sketch" and "Put the screw in the hole" buttons, after the question of which buttons still stand in the message line)
+
+## in_2980 — 2026-12-17 — directive
+
+> Can we have a new green check mark on successful step? maybe something sleeker modern and simple looking. Also there is a problem where the plus icon drops below the full width white box thing. It happens during the messages of the tutorial, it might happen for other messages in the full width white box but I didnt test that specifically.
+
+(a sleeker success check; the + must not drop under the bar when its words wrap)
+
+## in_2981 — 2026-12-17 — directive
+
+> Can we have a new finger hand animation for pushing down the space bar? Maybe something that looks like the finger grab cursor but just larger? Can we have the long press to open circle menu in the mobile animation take longer? I noticed it has a little loady circle around the press, which is nice and helps make it clear that it is a long press, but I think it just needs to take a little longer to make it more obvious
+
+(a larger grab-cursor hand for the Space bar; a slower filling ring for the finger's long press)
+
+## in_2982 — 2026-12-17 — directive
+
+> Also can we normalize the button layout in desktop and mobile a bit? for example the exit sketch should always be on the bottom under the other icons and buttons, why is it on the top on desktop? smells like duplicate code. The only real difference should be how the plus icon hides extra icons once the screen gets too small. What are some other difference between mobile and desktop that you think we should standardize? I want it to mostly be the same and only change based of window size, even if it is a small device window that is not mobile. the tutorial of course needs to be special depending on input type.
+
+(one button layout for every device; only a small window folds the row behind the +; asks which other differences to standardize)
+
+## in_2983 — 2026-12-17 — directive
+
+> No those changes on the device make sense, it doesn't have to be 100% window based. Can we try something creative to make it obvious when you are in sketch mode? Can we have a faint blue pulse emanate from a central circle and move outward on the sketch plane being sketched on while in sketch mode? Also the line tool in mobile sketching doesn't work no matter how far about you draw the lines it says "nothing is made, size must be above 0"
+
+(the device-based sizes and words stay; a pulse on the sketch plane in sketch mode; the line tool on a finger makes nothing)
+
+## in_2984 — 2026-12-17 — directive
+
+> okay it needs some work, I think you invented a new blue rather than our normal selected teal color, also I think it needs to be really faded and light, also I think the wave needs to be very large and gradient smooth, so the rings eminating are large smooth gradiant waves rather than the tighter lines you have now, also the speed needs to be much slower. It basically needs to be so smooth that it is always slightly blue because once one gradient stops the other starts again
+
+(the sketch pulse: the selected teal, much fainter, wide smooth waves, much slower, never bare)
+
+## in_2985 — 2026-12-17 — directive
+
+> I think it is a bad idea, lets undo it. Can we try something else, can we make it so that the blue exit sketch button only pulses when there isn't an active tool operation button already pulsing?
+
+(take the sketch pulse out; Exit sketch breathes only while no apply button does)
+
+## in_2986 — 2026-12-17 — directive
+
+> There is a problem where the tutorial seems to put the long press to open circle menu directly over the world view xyz center orb thing, can we make it so that it does what it normally does now except shifts slightly to avoid that if it happens to be right under the animated blue circle thingy?
+
+(the tutorial's press for the circle menu keeps off the origin dot)
+
+## in_2987 — 2026-12-17 — directive
+
+> Can we make the operation icon not start pulsing until it actually has something to apply?
+
+(the apply button breathes only once there is something to apply)
+
+## in_2988 — 2026-12-17 — directive
+
+> After the tutorial asks to open the history and edit click edit, can we have it prompt to close history? because otherwise the history stays open and takes a bunch of space in our mobile screen
+
+(a tutorial step that asks to close the History list once the sketch is open for editing)
+
+## in_2989 — 2026-12-17 — directive
+
+> In step next change the diamter it seems to get stuck in loop of selecting the diameter surface, then pulling then selecting then pulling again, at least in the real world animation
+
+(the "pick the side" and "change the diameter" steps alternate while the side is pulled)
+
+## in_2990 — 2026-12-17 — directive
+
+> Can you help me work on this app? You should be working on branch claude/exciting-ptolemy-rdfums. Can you help me try it on mobile and see if everything works? A few problems I already found is that sketch snapping doesn't seem to work on mobile. It should basically be the same as desktop, except the method to set the start and finish point of a sketch has the mobile tabs to pull since there is no hover and mouse. Can you check that sketching works properly on mobile?
+
+(try the app on a phone; sketch snapping on a finger; the start and finish tabs stay the way a finger sets the points; check sketching works)
+
+## in_2991 — 2026-12-17 — directive
+
+> Is it all fixed? Can you see if we have other problems like this? try some modeling please and see if weird stuff happens.
+
+(after the tilted wall pull was mended: authorises modelling in a real page, on models made new, to look for more faults of this kind; taken as page checks of that modelling only, no unit suites.)
+
+## in_2992 — 2026-12-17 — approval
+
+> Fix flat-face pull
+
+(the owner's answer, by the button, to "Should I fix the flat-face pull after a turn next?": rows 1, 2 and 14 of `docs/reviews/modelling_session_2026-12-17.md`; a flat face pulled after a turn is to bring its fillets and chamfers as a round wall does since `in_2977`. No tests authorised.)
+
+## in_2993 — 2026-12-17 — approval
+Answering the AI's offer to try trim, dragging parts and typed numbers by finger.
+
+> Try those tools
+
+## in_2994 — 2026-12-17 — approval
+Answering the AI's offer to try the remaining tools by finger.
+
+> Try the arc bow and circle tabs
+
+## in_2995 — 2026-12-17 — approval
+Answering the AI's offer to try the remaining tools by finger (a single point by its tab, fillet, offset).
+
+> Try those remaining tools
+
+## in_2996 — 2026-12-17 — directive
+
+> okay should we fix the other open items first? Then test everything together once it is done?
+
+(after the flat face pull was mended; the answer offered a quick check first or the fixes first.)
+
+## in_2997 — 2026-12-17 — approval
+
+> Fix the rest first
+
+(by the button: the open items that need no decision are mended first, with no tests run, and everything is tested together after. Named in the answer: another body's turn or scale between the fillet and the pull; the two equal blocks fault; the drag preview on a turned body; errors naming the fillet instead of the pull; the three regressions from the floated fillets. Left for the owner's word: a hole cut between a turn and a later pull; a linked box's side face.)
+
+## in_2998 — 2026-12-17 — directive
+Asking for the other operations to be tried on a phone-size page.
+
+> can you test other operations in the phone? body operations, loft rotate repeat etc? Make sure all operations could reasonably be completed with inputs available for a phone.
+
+## in_2999 — 2026-12-17 — directive
+After the AI listed the awkward things found on the phone. (It says tapping free space to apply an operation is deliberate, and asks for one pull tab for what is chosen on the mover orb.)
+
+> Okay I am not sure, a lot of these things you are saying are bad are actual deliberate features that people want, like clicking in free space to apply an operation. So lets work on some other things first while I test these areas you mentioned myself to see how it is. One clear problem we need to fix is that there are million of pull tabs on some operations. For example the mover orb has three, or 6 pull tabs for the orb when it is in rotate and move orient mode. I think the over and orb needs a rule that only the selected arrow offers a pull tab, you could technically select more arrows though just like in desktop where you can shift select multiple, however in that case I think it still needs one pull tab but with an dashed line that connects the one tab to one or more arrows because the xyz thing works such that the number of arrows selected opens them for freedom of movement. So the single tab pulls with freedom of movement on the selected axis. The rotation is a bit different, it can only rotate in one at a time, and so only the selected one should have a pull tab. .
+
+## in_3000 — 2026-12-17 — directive
+(asks for the read-only R number that shows when a curved wall is selected to be taken away; the number belongs to the pull arrow's own bubble.)
+
+> Also I noticed that selecting a curved surface shows a R value for a curved wall. Its not supposed to do that. Its supposed to show the value when you click on the pull arrow, which is supposed to show the value of the dashed amber line which is usually the diameter I believe. Can we get rid of that R value showing up?
+
+## in_3001 — 2026-12-17 — directive
+(asks for the keypad to always be put away without applying anything: the blue key called Enter and the size of the other keys, an angle-down key above it, and Enter to enter and close instead of going to the next box.)
+
+> Okay It is awkward that you can get stuck in the keyboard, and the only way out is to click on the world and that also applies an operation. Can we make it so that the keyboard can always just be put away, lets have the blue button actually just be called enter, then be normal size and any other button in the keyboard, and then we can a collapse keyboard icon above it that looks like a little > styled down angle arrow thingy. Also lets change the behavior of the keyboard, isntead of enter going to the next field, I think it should just enter and close the keyboard, the user can tap on the next field if they actually want to input something there.
+
+## in_3002 — 2026-12-17 — directive
+(asks for the "done" message that floats by the History or ⋯ icon, with its button, to be white, as high as its button, level with the icon, instead of dark with a white button in it.)
+
+> Okay can we change the styling of the tab message thing that floats to the history or the ... icon button. Right now it is black with a white button in it and a little arrow thing on one side. Instead can we make it white, and have the same height as the button that lives in it, so it is just a white thing with an arrow, a message in it, and the button, and it is inline with the history and ... icon.
+
+## in_3003 — 2026-12-17 — directive
+(asks that the pulsing apply icon of an operation is never shown without its cancel.)
+
+> There seems to be a state where the operation apply icon is still pulsing but the cancel is gone. I think we should have the operation apply icon always paired with the cancel.
+
+## in_3004 — 2026-12-17 — directive
+(asks that the edge a fillet or chamfer was made from is not shown blue for a moment after it is made.)
+
+> After you make a chamfer or fillet, it seems to flash the original blue edge it was made from, can we make it not show that edge, it should just go to the chamfer fillet render.
+
+## in_3005 — 2026-12-17 — directive
+(asks for the other floating messages outside the full width bottom bar, such as the one that deletes constraints, to take the white tag look of in_3002, without the arrow.)
+
+> Okay can we see if there are other message types that need to be unified with our white tag type we just made? For example there is a delete constraint message? and I think some others that are not in the full width bottom wide box thing, can we make those use the styling except not with the little arrow on the side of the white box message.
+
+## in_3006 — 2026-12-17 — approval
+Answering the AI's question whether the small labels that sit on the model should be white too.
+
+> Yes, make those model labels white too
+
+## in_3007 — 2026-12-17 — directive
+
+> Make the guide tag white too
+
+## in_3008 — 2026-12-17 — directive
+(asks that on a phone an operation with a single pull arrow shows with its pull tab at once.)
+
+> Can we make it so that on mobile so that the pull arrows that are singular then they just already load with a pull tag on them
+
+## in_3009 — 2026-12-17 — directive
+(asks for every page of the keypad to have the same places: the swap between numbers, signs and letters at the lower left, Backspace above Enter, the collapse key left of Enter; on the numbers the minus at the upper right with the point under it.)
+
+> Okay can we make all our keyboards more stable? So for example we have our numbers, special characters, and the letter keyboard, so I think to keep it more stable, lets have the swap button in the lower left, so swapping from numbers to special characters to letters happens in the lower left button. So for example in the number pad, the mm / can replace the - symbol, and the - can go in the upper right there. Then lets put the backspace button above the enter button, lets put the . symbol below the - and above the backspace  button, then lets put the collapse keyboard button to the left of the enter button
+
+## in_3010 — 2026-12-17 — directive
+
+> okay so is testing done? Did we fix everything?
+
+(after the rest was mended under `in_2997`; the answer: no test has been run yet, and not everything is mended.)
+
+## in_3011 — 2026-12-17 — directive
+
+> maybe we should fix the not fixed stuff first then we should run tests on it?
+
+(a question to the AI; answered with a recommendation, nothing built on it yet.)
+
+## in_3012 — 2026-12-17 — approval
+
+> can we to targeted tests? we dont need to do full suite tests do we?
+
+(the answer to "Should I test what is in now and then fix the rest?": taken as the go-ahead for targeted tests of this session's mends only: the test files of the area, one at a time; no full suite, no page check.)
+
+## in_3013 — 2026-12-17 — directive
+(asks that on a phone a figure being applied also puts the sketch tool away, as the first tap away does.)
+
+> Can we make the mobile system operate slightly different from the other system, so I think it should be that when a sketch operation is applied, it drops the tool. So for example, when you add a circle, the first click out applies and drops the tool as apposed to just applies as it does now.
+
+## in_3014 — 2026-12-17 — approval
+Answering the AI's question whether a line should also drop the tool when its chain is finished.
+
+> lines can be left as is.
+
+## in_3015 — 2026-12-17 — directive
+(asks that on a phone a selection that brings up one pull arrow has the arrow chosen at once, so its tab is there on selection.)
+
+> Okay so on mobile, can we make it so that when a selection has a singular pull arrow, it auto selects the arrow too? Then it will have the tab already there on selection
+
+## in_3016 — 2026-12-17 — directive
+
+> okay so what are the problems we need to fix next?
+
+(after the targeted tests; answered with the list in four groups: 1 wrong bodies fixable now, 2 waiting on the owner's decision, 3 misleading or cosmetic, 4 larger and later.)
+
+## in_3017 — 2026-12-17 — directive
+
+> 1 okay lets fix, but clicking enter on the keyboard is suppposed to apply and close keyboard rather than go tab to next input btw. I dont know if that is what you are reffering to. 2 I will take your recommendations on this and let you fix. 3 I believe we already removed the r value on a circle click, its suppsed to be that the value only shows up when you click the pull arrow on a curve, and it is supposed to be the diameter. I had a fillet and chamfered offered on cylinder rim last time I checked. Sketch editing isn't supposed to hide bodies, althought there shuold be cut to plane which we have that does cut bodies to the sketch plane. Okay I will let you fix, I will take your recommendations, or if you are unsure you can ask me.
+
+(the numbers are the groups of the list given for `in_3016`: group 1 is to be mended; for group 2 the owner takes the AI's recommendations, so what is built there stays the AI's proposal under this word and is listed for the owner to see; group 3 is to be mended, with the owner's own rules: Enter applies and closes the keyboard, it does not go to the next input; no R value on a click of a circle, the value shows only when the pull arrow on a curve is clicked and it is the diameter; Fillet and Chamfer are offered on a cylinder's rim; editing a sketch does not hide bodies, Cut to plane is the thing that cuts bodies to the sketch plane. No tests or page checks are named.)
+
+## in_3018 — 2026-12-17 — directive
+(asks that the Shift and trash keys beside X Y Z show only on a touch device.)
+
+> can we have it so that the shift icon and trash icon in the lower icon set next to ZYX only show up for mobile or touch devices?
+
+## in_3019 — 2026-12-17 — directive
+(a screenshot of the strip "7 projects are only in this browser, in no file: ⋯ then Open then Back up all projects makes a zip" with a cross; asks for the message about unsaved work to be short, with a Save button that pulses yellow.)
+
+> I think this screenshot is the message for when data needs to be saved? Lets simplify the message and just say, Backup lost connection to server. There are [x] unsaved files. [Save button]. It should probably pulse yellow
+
+## in_3020 — 2026-12-17 — directive
+
+> Can you help me test this app in claude/exciting-ptolemy-rdfums branch. Can you run all four tutorial lessons in each input type, mobile, mouse, touch pad etc. Can you please try to be adversarial in the tutorial, don't follow the instructions perfectly, drag the position bar back and forth sometimes, just do some random stuff etc. Try to see if the tutorial ever goes silent, gets stuck in a loop, breaks, etc. We want a robust tutorial that always gives prompts if the tutorial is running, never goes silent, always recovers and completes the lesson, no matter how messy the users inputs are.
+
+(a testing session in a real page, asked for in so many words; record only, `docs/reviews/tutorial_adversarial_2026-12-17.md`. Numbered `in_3000` after a merge settled a clash with `in_2996`.)
+
+## in_3021 — 2026-12-17 — question
+(asks whether the key binding families (SolidWorks, Fusion, Onshape and the person's own saved sets) should move out of the Keyboard area into a choice for the whole Settings page; whether the app should offer fractional inches and feet-and-inches formats, for drawings and for the model; and whether a drawing sheet should have a display format of its own.)
+
+> can you help me work on claude/exciting-ptolemy-rdfums branch? I am interested in working on the settings area and some format types. Under the key board binding area, there is options to set settings like solid workds onshape fusion etc, and it also allows you to save your own settings family. Do you think it would make sense to move this out of the keyboard binding area and actually have it for full system settings? Basically for all settings on the settings page? would that make sense? Also another question, do you think we should offer standard formats for inches or feet etc? like fractional inches rounded to the nearest 1/16 or 1/32 and formatted in fractions and with " symbols or ' if feet? I think this would be needing for the drawings area, and maybe for the model too? should we offer these options and where should we put them? I kind of feel like we should have a display format in the drawing menu as well that would be specific format for that sheet. What do you think?
+
+## in_3022 — 2026-12-17 — directive
+(after the AI's answer: a settings profile at the top of Settings, a CAD program's profile holding only what that program has a habit for, fractional and feet-inches formats in the model and on drawings, a format of its own for each sheet; the owner restates it and adds that the preview lets each change be cancelled.)
+
+> Okay this all sounds good. So you are saying families including fusion etc are set for the whole settings system at the top, however they dont flip all settings onky the ones applicable to them, also it would show a preview which shows everything changed and allows you to cancel individual changes? Is that right?
+
+## in_3023 — 2026-12-17 — directive
+(approves recording it as the AI described it, including leaving a changed profile as "Custom", and asks for it to be built.)
+
+> yes record it that way and build it please
+
+## in_3024 — 2026-12-17 — directive
+
+> Yes, move parameters into the History list as a tab, also how do you reference the perams to use them?
+
+(the go-ahead to make Parameters a fourth tab of the History list, out of Settings; the question of how a parameter is referred to was answered in words)
+
+## in_3025 — 2026-12-17 — directive
+
+> can we try having history, sketches, bodies, and perams buttons inline side by side?
+
+(the four tab buttons of the History list on one row; a try)
+
+## in_3027 — 2026-12-17 — approval
+
+> push it to claude/exciting-ptolemy-rdfums please, and then how can we fix all of the findings?
+
+(after the tutorial adversarial session of `in_3020`: asks for the push and for a plan to fix its findings.)
+
+## in_3028 — 2026-12-17 — approval
+
+> yes, start with items 1 to 3 and the phone hang
+
+(the owner's answer to the AI's plan: a last-resort prompt when no step fits, steps whose target is out of sight, learned flags set by no-op actions, and the phone page hang; no tests authorised, no testing session asked.)
+
+## in_3029 — 2026-12-17 — approval
+
+> Mend those next
+
+(the owner's answer to "Should I mend the diameter lesson and the open-sketch trap next?" after the first mends of `in_3028`; no tests authorised.)
+
+## in_3030 — 2026-12-17 — directive
+(after the page check: the tick boxes of the profile preview are to be teal; asks what other settings a real CAD program would have.)
+
+> yes change the tick boxes to teal, okay so what next, what other settings would be needed for the settings in a real cad program?
+
+## in_3031 — 2026-12-17 — directive
+
+> okay fable is basically entirely out of credits, is there a prompt you can give me that I can hand off to sonnet to pick up fixing things where you left off?
+
+(said to the earlier session, which ran out of credits and did not record it; recorded now by the session that took over.)
+
+## in_3032 — 2026-12-17 — directive
+
+> can you help me with branch claude/exciting-ptolemy-rdfums, Here is the prompt the last claude wrote for you..... You are picking up work on the CAD app from another Claude session that ran out of credits. Work on branch claude/exciting-ptolemy-rdfums (make sure it is checked out and up to date; many sessions push to it, so always fetch and merge before pushing, never force-push or rebase).
+>
+> Start as CLAUDE.md says: read CLAUDE.md, the last entries of docs/handoff.md (Handoff 2488 is the one to pick up from; 2482, 2478, 2466 and 2460 are the rounds before it), then docs/roadmap.md, then run python3 tools/check_docs.py. Record my words verbatim in docs/human-input.md before acting, including this message and my previous one to the other session, which it did not record: "okay fable is basically entirely out of credits, is there a prompt you can give me that I can hand off to sonnet to pick up fixing things where you left off?"
+>
+> What was done today (all in app/, all pushed): mends for faults found by modelling new parts in a real page. The full list of faults is docs/reviews/modelling_session_2026-12-17.md; the roadmap bullets "Mended (in_2977)", "Mended (in_2992)", "Mended (in_2997)", "Targeted tests (in_3012)" and "Mended (in_3017)" say what was mended, what was left and why.
+>
+> Your job, in this order:
+>
+> 1. TARGETED TESTS of the last round (in_3017), which has never been run. I authorise this: run, one file at a time from app/ with node --test test/<name>.test.ts, the files listed under "To test together (in_3017)" in docs/roadmap.md (five new files: modelling3017, pullpastcut, laterbody, pencilnumber, modellinglink; plus the five changed ones named there), and then the 26 files of the earlier targeted run listed under "Targeted tests (in_3012)". Not the full npm test, no page check. Before that run, 24 of the 26 passed in full; hollowrolled (5) and apartfuse (1) failed and were then mended untested, so they should pass now. For every failure: find out whether the code or the test is wrong and whether it failed before today's work (compare against commit f9e4281f, the commit before the last round). Mend code faults at the cause; bring a test up to date only when it checks something changed on purpose, and say what; never weaken a test; pin failures that are not from this work in docs/roadmap.md. Re-run the affected files and report the counts.
+>
+> 2. Then STOP AND ASK ME before anything else. Report in plain short words: counts, what failed, what you mended. Then ask me:
+>    - whether to run page checks of the mended behaviour (the page steps are in the same roadmap list; the things most in need of a real page are the keyboard staying in the History number box, Enter applying and closing, the diameter bubble on a wall's pull arrow, no "R" value on a plain click of a circle, bodies staying visible while a step is edited by its pencil, and the phone keypad);
+>    - the eleven "Questions for the owner (in_3017)" in the roadmap, a few at a time, most important first (a push right through a body; the end pull on a linked or mirrored body; whether a slower pull edit with many holes is acceptable).
+>
+> 3. Still open, do NOT start without my word: a pull that meets a hole on a rounded, turned block (wrong body, no message); the end pull sliding the far end on a linked body or one with a mirror or repeat; the mirror case of "a step made with one body catches a body added later" (half cured); the remaining silent position lookups in docs/reviews/position_lookups_2026-12-17.md; a full testing session.
+>
+> Rules that matter here: no tests, page checks or browser beyond what I authorise above; an authorisation for one case does not carry to the next. npm run typecheck is always allowed (one known unrelated error at test/guidegame.test.ts(25,3)), as are tools/check_docs.py, check_spec.py and check_words.py. Design choices the previous session made on my behalf are listed in the roadmap as "The AI's recommendations built under in_3017"; they are not yet approved by me, so do not mark them accepted. No hardcoded values. We always offer, never auto. Keep answers short and in plain words. End the session with a handoff entry, check_docs, commit and push.
+
+(the owner hands the work to a second session and authorises one thing: the targeted unit tests of `in_3017` and of the earlier 26 files, one file at a time, no full suite, no page check; then stop and ask.)
+
+## in_3033 — 2026-12-17 — approval
+
+> Mend those next
+
+(the owner's answer to "Mend the face-sketch loop and the phone's folded lesson line next?" after the mends of `in_3029`; no tests authorised.)
+
+## in_3034 — 2026-12-17 — directive
+(the owner's answer to the list of settings a real CAD program has: build 1 to 4, not 5 or 7, asks about 6, 8, 9, 10, 12, accepts 11.)
+
+> okay lets do 1 2 3 and 4 but not 5, auto save will be handled when it is on the server, 6 the default should be the grey we already have, but maybe we should offer a color pallet under the view under the circle menu in order to color individual models something different then the default. 7 no I think people could mess this up as a setting, 8 dont we already have this in settings and auto change based off the solidworks fusion profiles we have etc? If not we can add. 9 okay we can add language settings. But wouldn't it make sense for date to always just use the system date? What do you think? 10 are there some low hanging fruits for letting people with light powered systems (low ram laptopts etc) operate better? maybe by using lower rendering resolution? 11 okay, 12 Tolorances would just be a specified display value or actually a tolorance inside our modeling system?
+
+## in_3035 — 2026-12-17 — directive
+
+> 1 I think it is okay to move both bodies if they are linked, it just needs a message saying its linked and offers to unlink. 3,4,5 what do you recommend? 6 Yes position lookups failing is really bad, lets make sure we solve that problem. 7 what is this? 8 what is this? 9 okay lets pin it for now, 10 looks good I checked it. 11 lets do this later.
+
+(the owner's answers to the list of what is left: a side whose sketch line another linked body shares moves both bodies, with a message and an Unlink offer, built; asks the AI's recommendation for the three faults on rounded turned blocks, linked or mirrored bodies and the later-body case; the silent position lookups are to be solved; asks what row 29 and the History box's through-push are; the three `gizmo` failures are pinned; the page checks were done by the owner; the full testing session later.)
+
+## in_3036 — 2026-12-17 — directive
+
+> 6 yes build it please, 9 we have a very limited number of total messages and text displayed in the app, why dont we just translate several batches once of it and serve up different ones depending on the language chosen? We would need a system to update in all languages if we ever change one message, because we wouldn't want them to drift if they were updated. 10 okay lets add some cheap knobs for reducing load on low power systems, but lets have how the app currently is as the default and also a clear way to get back to that default if someone touches the settings. 12 okay but do we really need to offer tolorances on drawings? there is already a tolorance field box you can put in the data boxes? how else would you do it? have dimenions specific tolorances written in next to the measured dimension value?
+
+(the owner's answers to the AI's replies: build per-body colours; translate the app's few messages in batches; cheap performance knobs, usual by default with a way back; asks about tolerances on drawings.)
+
+## in_3037 — 2026-12-17 — directive
+
+> Start stage 1
+
+(the go-ahead for stage 1 of the position-lookup work: the small guards of the "Suggested order of work" in `docs/reviews/position_lookups_2026-12-17.md`; no tests authorised.)
+
+## in_3038 — 2026-12-17 — directive
+
+> okay lets build 9 and 12
+
+(the owner's go-ahead for the translation batches and the tolerances.)
+
+## in_3039 — 2026-12-17 — directive
+
+> Run targeted tests
+
+(the go-ahead to run the targeted test files named for stage 1 of the position lookups, `in_3037`, one file at a time; no full suite, no page check.)
+
+## in_3040 — 2026-12-17 — directive
+
+> okay for the colors, can we have the icon be a paint pallet, not a paint roller, and can we have the icons in that menu just be the colors themselves? and also can one of them be rainbow which opens a thing to choose your own colors? also can we have one that is a glass symbol which if applied keeps whatever color it has but makes it transparent like colored glass? I think when it is selected it should have the option to be truly clear, or colored with whatever color you have, it should still be reflective like normal body surfaces.
+
+(the owner's changes to the colours of the View ring: a paint palette icon, the colours as the icons, a rainbow that opens any colour, and glass.)
+
+## in_3041 — 2026-12-17 — directive
+
+> Start stage 2
+
+(the go-ahead for stage 2 of the position-lookup work: the kernel sends each face's name with the face, and a name keeps the face itself, items 1, 2 and 12 of `docs/reviews/position_lookups_2026-12-17.md`; no tests authorised beyond what the owner names later.)
+
+## in_3042 — 2026-12-17 — directive
+
+> Run targeted tests
+
+(the go-ahead to run the targeted test files named for stage 2 of the position lookups, `in_3041`, one file at a time; no full suite, no page check.)
+
+## in_3043 — 2026-12-17 — directive
+(the owner's change to the glass icons, and the question about translating all the text: whether it is practical, and how new text is kept registered.)
+
+> Okay lets change the tinted glass logos a bit, lets do the glass with color dot for tinted, glass alone, then for solid it should just be a cube logo again I think. Okay lets go further on the languages, we need to make sure we capture I think literally all text that is used in display, and map it to a table, and make sure it stays synced, and stuff etc? Do you think this is a practical thing to do as the app keeps growing? and what happens when new parts of the app is invented that has text? will we need to audit the system? or should we have some method to make new text get registered properly?
+
+## in_3044 — 2026-12-17 — approval
+(the owner's answer to "Should I go ahead with the check and the first batch?")
+
+> yes build the check and the first batch
+
+## in_3045 — 2026-12-17 — approval
+
+> okay can you fix them all please?
+
+(the owner's answer, after the AI listed what was left of the tutorial findings: the small wrong words and demos, the solid deadlock, the diameter stuck after undo storms, `faceOrbit`, the circle with no plane, the ring seen as shut; no tests authorised.)
+
+## in_3046 — 2026-12-17 — directive
+
+> Messages and bars
+
+(the owner's choice of the next batch of translations, after "Next batch: messages and bars, or the hints?")
+
+## in_3047 — 2026-12-17 — directive
+
+> Item 12
+
+(the go-ahead for item 12 of `docs/reviews/position_lookups_2026-12-17.md`: a fillet or chamfer face is found to its step by the face's lasting name, not by its size; no tests authorised.)
+
+## in_3048 — 2026-12-17 — directive
+
+> Not yet
+
+(the answer to "Run targeted tests for item 12?": not now; no tests authorised for item 12, `in_3047`.)
+
+## in_3049 — 2026-12-17 — directive
+
+> can you do all of them next?
+
+(the owner asks for all that was listed as open after item 12: the rank names of rim, corner and cone faces (item 3), the face name through a later scale (6b), the kernel's own record of what each face and solid became (item 4), the three faults on rounded, linked or mirrored bodies, and the ring and island test.)
+
+## in_3050 — 2026-12-17 — directive
+(the owner asks for every remaining text to be catalogued and translated, then changes to the glass.)
+
+> can you run through and do all of them please? We need to get all of them catalogued and a translated version for them. Also after that, just a few changes, the dot on the glass of tinted glass icon should be a colored dot, also the glass clear thing doesn't seem to really behave just like a transparent body? Maybe it is but it just doesn't seem like it is glossy anymore? maybe it is just because i cant see the gloss as well? Maybe the the transparent should still be very slightly grey as well.
+
+## in_3051 — 2026-12-17 — directive
+
+> Run targeted tests
+
+(the go-ahead to run targeted tests for what is unrun: item 12 of the position lookups (`in_3047`) and the two notes on the bar (`in_3049`); one file at a time; no full suite, no page check.)
+
+## in_3052 — 2026-12-17 — directive
+
+> Start item 3
+
+(the go-ahead for item 3 of `docs/reviews/position_lookups_2026-12-17.md`: role names in place of rank names for the faces of a hollow, a repeat, and the rim, corner and cone faces of a round; no tests authorised.)
+
+## in_3053 — 2026-12-17 — directive
+(the owner asks for four more languages.)
+
+> add Portuguese, Italian, Chinese and Japanese
+
+## in_3054 — 2026-12-17 — directive
+
+> add Korean, Turkish, Traditional Chinese, Dutch and Polish, also I think that students and hobbyiest are the perfect audience for me so maybe we should offer a Hindi UI ?
+
+(the owner asks for five more languages and Hindi.)
+
+## in_3055 — 2026-12-17 — directive
+
+> Run targeted tests
+
+(the go-ahead to run the targeted tests of item 3, first piece, `in_3052`: the files the roadmap bullet names; one at a time; no full suite, no page check.)
+
+## in_3056 — 2026-12-17 — directive
+(the owner asks for eight more languages, and asks why right-to-left would be hard.)
+
+> add Indonesian, Vietnamese, Thai and Bengali, add swedesh, danish, finnish, and czech too please. For 3 and 4 why would it be so hard just to flip the read order from right to left?
+
+## in_3057 — 2026-12-17 — directive
+
+> Vanish, and say so
+
+(the owner's choice, by button, to question 1 of the eleven questions of `in_3017`, "A push right through the whole body": it vanishes, and the bar says so; and, by button, "Yes, refuse it (Recommended)" to 1b: the History list's number box refuses a number that would take the whole body away, as the step's pencil does.)
+
+## in_3058 — 2026-12-17 — directive
+
+> Keep, with the message (Recommended); Copy grows too, say so; Yes, acceptable (Recommended); Keep it as it is (Recommended)
+
+(the owner's choices, by button, to questions 2, 3, 4 and 5 of `in_3017`: a linked body's end pull stays an edit of the depth with the bar's word and Unlink; a mirrored or repeated body's copy grows too and the bar says so; the refusal of a Rotate or Scale row dragged across a step sketched on its face is acceptable for now; "made later" stays told from the step's own number.)
+
+## in_3059 — 2026-12-17 — directive
+
+> Mend it as its own order work, soon (Recommended); Find a cheaper way first; Keep, as built (A); Only bodies linked with the Link button; Yes, the box moves the lock too
+
+(the owner's choices, by button, to questions 6, 7, 8, 10 and 11 of `in_3017`: the pull behind a cut it cannot go in front of is mended as its own piece of order work; a cheaper way for a pull in front of many cuts is found before it is tested further; the model shown as it was at a step with only a number box stays as built; files saved before Link existed count as linked only when linked with the Link button; the number box of an already open pull moves a locked number's lock as typed keys do. Question 9, one turn as three Rotate rows, had been answered earlier in `in_3035`: pinned.)
+
+## in_3060 — 2026-12-17 — directive
+
+> run targeted unit tests (one file at a time, no full suite, no page checks) after each piece, and use scratch replays through the kernel
+
+(the owner's standing go-ahead, given after the AI said what stopped it working without prompting: after each piece built, the targeted unit test files of its area, one file at a time; scratch replays through the kernel; not the full suite, not page checks. Recorded as standing for this work until the owner says otherwise.)
+
+## in_3061 — 2026-12-17 — directive
+
+> Fix the beforeunload guard, then run the adversarial pass
+
+(the owner, after the list of what is left in the tutorial work: the unload guard in `main.ts` and a second adversarial pass over the four input types.)
+
+## in_3063 — 2026-12-17 — directive
+(the owner asks whether the language should change the number format, then asks for it to be built.)
+
+> does the language selection need to change number format too? like . and , swapping etc?
+
+> yes build it, list the places first
+
+## in_3064 — 2026-12-17 — directive
+
+> Start piece 6
+
+(the owner's go-ahead for piece 6, the pull behind a cut it cannot go in front of, answered "Mend it as its own order work, soon" in `in_3059`; asked by button after the AI said 6 and 7 need a choice.)
+
+## in_3065 — 2026-12-17 — approval
+
+> Mend serious six
+
+(the owner, answering which of the second pass's findings to mend: the six serious ones, `docs/reviews/tutorial_adversarial_2026-12-17_pass2.md`.)
+
+## in_3066 — 2026-12-17 — directive
+(the owner asks for the part builders' messages to follow the decimal mark too.)
+
+> do the part-builder messages too
+
+## in_3067 — 2026-12-18 — directive
+
+> Start piece 7
+
+(the owner's go-ahead for piece 7, a cheaper way for a pull in front of many cuts, answered "Find a cheaper way first" in `in_3059`.)
+
+## in_3068 — 2026-12-18 — approval
+
+> Mend the rest
+
+(the owner, answering whether to mend the rest of the second pass's list, after the six serious ones, `in_3065`.)
+
+## in_3069 — 2026-12-18 — directive
+
+> Okay I am seeing lots of messages that are not changing language. Also there are lots of settings in the message page that spill over to the right way to far, we should probably have a drop down selector for many option items
+
+(the owner, with a screenshot of "草图 and body fully independent, edits do not inform each other" half translated: the catalogue missed sentences held in object properties, and the Settings choice rows run off the right edge.)
+
+## in_3070 — 2026-12-18 — question
+
+> There are still a few messages and things that are not fully translated. Also why are there two places now to set settings profiles? the top has fusion solidworks etc, and the key bindings also has those same things. I thought we decided they would be system wide, and if that particular profile only changed key bindings, say fusion for example, then clicking it only flipped the things needed to be inline with that profile? Also if we are going to have different languages, do we also need to ask about different keyboards? or would we auto know what keyboard if we know what language? because the language is in chinese and then all the keybindings are in latin letters. Also I think it would probably change the tutorial which shows specific keyboard keys to hit? and would it even change the keybindings or other settings that would swap on the profiles like fusion, solidworkds etc?
+
+(the owner, with a screenshot of Settings in Chinese: the "Keys now: ..." line in English, and the Keyboard section's own profile buttons beside the Profile section's.)
+
+## in_3071 — 2026-12-18 — directive
+
+> yes please do all of them
+
+(the owner, answering "Should I start with the decision entries and then the position lookups?" after the AI said what remains: the decision entries for the eleven answers, then the position lookups the AI can build without a design choice, with a short proposal asked once for item 4 and the rest of item 3.)
+
+## in_3072 — 2026-12-18 — approval
+
+> Remove them
+
+(the owner, answering "Remove the Keyboard section's profile buttons and keep only the top Profile section?", asked after they asked why there are two places for profiles, `in_3070`.)
+
+## in_3073 — 2026-12-18 — directive
+
+> So do we need to ask or detect what kind of keyboard someone has for the cases when they dont have latin letters or maybe in other cases? If so, how should we do it? ask them to press a button and detect? or just select from a drop down? Also if someone arrives in the wrong language for any reason, it can be really hard to fix because they cant read anything. Maybe we should make things a little more obvious with icons. Can we have the settings area have a gear icon in the ... menu. Then each settings area can have a icon at its top to help identify it. Also for the language one, perhaps we should have a translation icon and speaking icon, and perhaps that particular area of the menu should not be a drop down, instead I think it should just be a grid of buttons with the language written on each. That way even if someone cant read anything else, they can still see their language on the surface level without needing to find a drop down box.
+
+(the owner: a gear icon on the Settings row of the ⋯ menu, a picture at the head of each Settings section, the Language section with a translation icon and a speaking icon and its languages as a grid of buttons each in its own name; and a question whether the keyboard must be asked or detected.)
+
+## in_3074 — 2026-12-18 — approval
+
+> yes
+
+(the owner, answering "Should I write the item 4 proposal for you to approve before I build anything?": the AI writes the proposal, `q_kernel_history_names`; nothing is built until the owner approves it.)
+
+## in_3075 — 2026-12-18 — approval
+
+> okay but run a targeted testing session only, then do 2 and 3
+
+(the owner, answering the AI's order for the open tutorial items: a targeted testing session first, then 2: the step counter and the straight-view wording, then 3: a third adversarial pass.)
+
+## in_3076 — 2026-12-18 — approval
+
+> yes please proceed
+
+(the owner, answering "Do you approve building steps 1 and 2 for cut and fuse first, with the fallback and the saved-model check?" for `q_kernel_history_names`.)
+
+## in_3077 — 2026-12-18 — approval
+
+> okay yes please proceed with 4 step 3 and then 5 then bring 3 proposal
+
+(the owner, answering "what do you need from me before you can proceed?" and the AI's offer to do item 4 step 3, then step 5, and bring the item 3 proposal at the end; `q_kernel_history_names`.)
+
+## in_3078 — 2026-12-18 — directive
+
+> I think that changing a bodies color seems to keep the color in memory and apply to future models you make? I think we should have it so that bodies always go back to their default, the color setting only applies to the body you applied it to. Also I think that the custom color should open to a ring of your recent saved custom colors, and then also offer an icon for making a new custom color with the color chooser thing, if there are no custom colors it should just go directly to the color picker, There should be a limit on how many custom colors it saves based off the limit of icons we can have in our icon ring.
+
+(the owner, after the cut-face fix, on body colours: a colour belongs to the body it was applied to; Own colour opens a ring of the recent own colours.)
+
+## in_3079 — 2026-12-18 — approval
+
+> yes please proceed
+
+(the owner, answering "Do you approve building the item 3 naming rules as described, in that order?": repeat copies, import, round rims and corners, then combine and reshape; `q_kernel_history_names`.)
+
+## in_3080 — 2026-12-18 — directive
+
+> when the app goes to dark mode, the world xyz arrows stay black and are almost invisible, I think it should turn white.
+
+## in_3081 — 2026-12-18 — directive
+
+> there is a small bug where the note that says the sketch is hidden after an extrusion doesn't actually go next to the history icon, it floats behind the tutorial thing if it is open and the history thing is pushed down, it doesn't go next to it, if there is no tutorial it does but only be coincidence
+
+## in_3082 — 2026-12-18 — approval
+
+> Fix serious ones
+
+(the owner, answering whether to fix the third adversarial pass's findings: the serious ones, `docs/reviews/tutorial_adversarial_2026-12-18_pass3.md`.)
+
+## in_3083 — 2026-12-18 — question
+
+> What does the new drawings settings area mean? it says usual and stuff? shouldn't it just show what the default setting is? What is usual? And what does "By number system" mean? And what is same as settings?
+
+(the owner, about the New drawings section of Settings: its first option on each row read "Usual", "By number system" or "Same as Settings".)
+
+## in_3084 — 2026-12-18 — directive
+
+> can you check that these four are actually still problems? We fixed a lot of things since
+
+(answers the offer to diagnose the four regressions of the floated round: first see whether they still fail on the branch as it now stands.)
+
+## in_3085 — 2026-12-18 — approval
+
+> Fix smaller ones
+
+(the owner, answering whether to fix the smaller findings of the third adversarial pass, `docs/reviews/tutorial_adversarial_2026-12-18_pass3.md`.)
+
+## in_3086 — 2026-12-18 — directive
+
+> if you start a model, then open tutorial, it can seemingly delete your model. Can we have it so that it remembers the state, then when the tutorial is closed, it goes back to where you were when you opened the tutorial?
+>
+> The tutorial doesn't seem to actually have correct step numbers on its steps. Also The step that says pick the side of the side, then change the diameter, it gets stuck in a loop forever. You pull the diameter, you click out in space to end, then it prompts to select the cylinder edge then change the diameter over and over. On the double click step, I think the animation box needs to say to double click too.
+>
+> After the rotate step, there is no animation at all, none in the box, it is just empty, and none in the world view. It just says "Bring the part into view" even though the part is already in view? Maybe it inserted another part out of view? Actually it seems to not realize that the part is in view because it is rotated? when it is not rotated anymore it is fine?
+>
+> Also the step to draw a circle in the other circle is supposed to to draw its circle concentric. Also the pull through step doesn't animate it pulling through the part, instead it animates it pulling away from the part not to cut but to make a positive part. The animation box seems right, but the in world animation is backwards.
+>
+> Also after the tutorial is done, I think it needs to say tutorial complete and it needs to do its same little tag thing that it does when you close the tutorial.
+
+(the owner, reporting what they saw while using the tutorial: the practice project took the place of their model, step numbers, the diameter loop, the double click box, the empty "Bring the part into view" after the turn, the concentric circle, the pull through's direction in the world, and the end of the course.)
+
+## in_3087 — 2026-12-18 — directive
+
+> Why don't we just show the actual size and put a little default text next to the default ones?
+
+(the owner, after the New drawings rows said "Automatic (A3)" and "Default (14.4 pt)" as their first option: list the real values and tag the default one.)
+
+## in_3088 — 2026-12-19 — directive
+
+> rerun the other 19 failing files
+
+(answers the offer to rerun the other failing files of the testing session after the merge of other sessions' work.)
+
+## in_3089 — 2026-12-18 — approval
+
+> no that is okay, I have another Claude working on the tutorial, okay do you want to do the testing you mentioned
+
+(the owner, answering the AI's offer to fix the tutorial's pointing at a turned post (not from this work: `learn.ts` `column()` knows only posts along a world axis) and its proposal of the full unit suite plus targeted page checks; the fix is declined, the testing is approved.)
+
+## in_3090 — 2026-12-19 — directive
+
+> yes go through all the failures and classify each one
+
+(the owner, answering "Do you want me to go through all the failures and classify each one?" after the testing session: each failing test is read and marked "test out of date" or "code fault".)
+
+## in_3091 — 2026-12-22 — directive
+
+> When you open a file, it it goes to the history menu side to ask import settings, such as unit type and position etc. However the open file option starts on the right ... menu. I think we should have it stay in the ... menu start to finish.
+
+## in_3092 — 2026-12-22 — directive
+
+> lets bring the 45 tests up to date, then help me review each of the other problems so I can reproduce the problem myself.
+
+(the owner, answering the AI's classification of the 62 failing tests: bring the 45 out-of-date tests up to date, then walk through each of the other 17 (9 faults, 1 unclear, 7 kernel memory) with steps the owner can follow in the app.)
+
+## in_3093 — 2026-12-22 — directive
+
+> Exploded view gets really really slow, why is it so slow? you can barely rotate around a model when it is in exploded view. Also I think that the exploded view option should go under the view circle menu not the move menu.
+>
+> Can we change the isolate feature slightly? So basically what it does is it isolates a body that is selected and hides all other bodies. The button should be available on the full width bottom bar by selecting a body. Once you are in an isolation there should be a persistent "Exit Isolation" Pulsing button on the bottom there that always stays regardless of state or operation untill the isolation is ended. There should also be the same button on the row of that specific body in the history / bodies section. Also right now in the circle menu the isolate option is under the move menu, I think it should be under the view menu. Also there seems to be a bug, when I isolate this part, the whole project freezes. Or at least goes so slow that it doesn't really work anymore, maybe this is related to the really slow problem with the exploded view?
+
+## in_3094 — 2026-12-22 — directive
+
+> First I don't see your edits from the last round, I select a body and I still don't see the "Isolate part" Or "Exit Isolation" buttons in the bottom full width bar thing. Okay we were supposed to have a whole system designed to handle loading and rendering as files get larger, I remember we tested up to 1000 parts or so etc. What ever happened to that system? did we lose it in a regression? Don't spend too much time trying to figure out what happened if it is really lost, we can just rebuild I guess, but lets spend a little time trying to figure out what happened.
+
+## in_3095 — 2026-12-22 — directive
+
+> No the isolate and exit isolate is only supposed to show for when whole bodies are selected. Either one or many. The problem was that it didn't show when I selected a whole body. Okay so the problem with loading smaller files is that it still isn't obvious that anything is happening for a short period and makes the app feel froze, should we just extend our system to function the same all the way down to 1 part instead of 24? so everything gets a ghost part loading preview and a loading symbol? Also does the system from /Next look like a good system for handling very large systems or should we just extend rendering solutions we already have to handle large 1000 + assembled parts?
+
+## in_3096 — 2026-12-22 — preference
+
+> does making the parts lighter actually help with rendering speed? What is it for? The goal was to make the app perform well and have a good user experience even if it is loading in a huge set of parts. I remember one rule for this was that the world view shouldn't freeze, The user should still be able to navigate around and do normal things while the preview loading boxes populate parts in the world. Does this sound like how it works now?
+
+## in_3097 — 2026-12-22 — directive
+
+> Start the loading work
+
+(the owner, to the AI's question "Should I start on the first three?": the loading sign shown at once; a project read without locking the view; preview boxes for every saved project.)
+
+## in_3098 — 2026-12-22 — directive
+
+> Can you help me work on claude/exciting-ptolemy-rdfums branch please? I am trying to use the exploded view tool. It does something odd. See if I explode this part, it moves these two plates faster then this one plate. See in the first screen shot before exploded, the plate all the way to the right is the right most plate. Then as it explodes, that plate moves slower then the rest and is no longer the right most plate because the other plates fly past it.
+
+(two screenshots of the view along -X, assembled and exploded, and the project file `Laser-Assembly.cad.json`, not kept in the repository)
+
+## in_3099 — 2026-12-22 — question
+
+> can you give me a file to load into the system to test it?
+
+## in_3100 — 2026-12-22 — directive
+
+> okay when I try to isolate a part it freezes
+
+## in_3101 — 2026-12-22 — directive
+
+> okay your 1000 part thing loads pretty good. Can we have the loading symbol generically always be in the middle upper portion of the screen instead of in the full width message bar thing? it is easy to miss it down there.
+
+## in_3102 — 2026-12-22 — question
+
+> Okay now how can we make the exploded view tool better? It seems like it would be really nice if you could still select and move individual bodies in the exploded view in order to get them where you want. Also I think it would be nice if you could save an exploded view so that you could swap to and from it after you fine tune the positions without losing those fine tunings. Also Exploding a part might be really helpful for opening things up to work inside of parts. How should we resolve if a user cuts or modifies a body in exploded view, then they put back into normal view? should all those edits move with the body as per normal? And what about sketches drawn on the surface of those bodies? And what could go wrong? Or maybe we should make it so you cant explode a part and then keep working on it, and instead exploded parts go into a view state that must be ended before you can go back to normal editing?
+
+## in_3103 — 2026-12-22 — directive
+
+> Okay and maybe exploded view should have a persistent "Exit Exploded View" button just like how exit isolation is persistent?
+
+## in_3104 — 2026-12-22 — directive
+
+> Make them fill in
+
+(the owner, to the AI's question "Should I make your own sketched and pulled models fill in gradually?")
+
+## in_3105 — 2026-12-22 — directive
+
+> Build moving and saving
+
+(to the AI's proposal for the exploded view: step 1, select and drag bodies in it; step 2, save, name and switch between views.)
+
+## in_3106 — 2026-12-22 — directive
+
+> Maybe we should have it start working on files with less parts that still take a long time? for example this file has few parts but takes a long time, why not preview and load the same? it makes it feel more like it is doing what you want when it previews stuff
+
+(with the project file `Laser-Assembly.cad.json`, eight IGES imports and one combine, not kept in the repository)
+
+## in_3107 — 2026-12-22 — directive
+
+> okay so now the exploded view should basically just allow me to operate on the part as if it was normal in the editor except a few operations that need me to close exploded view first? Because it doesn't seem like that, I can't actually move anything around, or do normal part modifications.
+
+## in_3108 — 2026-12-22 — question
+
+> Would it make more sense to think of exploded view as a real body move operation? so it is literally just a helper that remembers where things are, then helps you move them all to a new place, then to unexplode it does actual real moves back to the positions it remembers?
+
+## in_3109 — 2026-12-22 — question
+
+> why would it have any of those problems? Can't I already make parts, move them, edit them, move them back, and nothing gets tangled?
+
+## in_3110 — 2026-12-22 — question
+
+> okay how about this, how about for now, just to stay simple explode is just a view for view purposes only, it lets the parts move, and when you click individual parts it lets you move them with the regular mover orb. It doesn't need to save views, I think instead it can just remember where you last left things and have a reset button to wipe your custom moves on top of the regular explode moves. Do you think that is a good idea?
+
+## in_3111 — 2026-12-22 — directive
+
+> Build the simple version
+
+(to the AI's account of the owner's simpler exploded view: view only; a clicked part is moved with the mover's arrows and ball; places remembered with the project; Reset; saved views removed; the app run in a browser with the laser assembly to check it.)
+
+## in_3112 — 2026-12-22 — directive
+
+> can we make it so that if you shift select multiple bodies then you can operate on them all together with the mover orb or rotate orb?
+
+## in_3113 — 2026-12-22 — directive
+
+> It works. Okay another problem, so if you isolate this part, then click on this plane to sketch on it, then it is extremely slow. Why and how to fix?
+
+(with a screenshot of the isolated bracket plate, its face with the hex holes selected, and the Laser-Assembly project.)
+
+## in_3114 — 2026-12-22 — directive
+
+> okay but why does a single click now start selecting bodies? I thought that single click was supposed to select face and double click was supposed to select bodies? what if I need to select a body and a plane for an alignment operation? now I cant do that. Also you cannot shift select bodies in exploded view at all
+
+## in_3115 — 2026-12-22 — question
+
+> it is still pretty slow, would it make sense to only snap to things on its plane? Presumably you could still select edges out of plane to set specific constraints to them if needed, it would just stop snapping and offering suggested? what do you think?
+
+(asked before anything is decided; the AI timed a throwaway version and answered; nothing changed in the app.)
+
+## in_3116 — 2026-12-22 — directive
+
+> okay but ctrlz and ctrly no longer work for undo and redo in explode mode
+
+## in_3117 — 2026-12-22 — question
+
+> its actually ordinary movement that feels the most sluggish, why is that so slow? it seems to be in the model I shared with that particular part isolated and that plane sketched on. Why is it so sluggish and how can we make it better?
+
+## in_3118 — 2026-12-22 — directive
+
+> Can you help me work on claude/exciting-ptolemy-rdfums ? Can you please run the tutorial on this app in the headless browser and check it for any quality problems a human might run into? Then after that we need to update our guidegame tests for the tutorial.
+
+## in_3119 — 2026-12-22 — directive
+
+> Fix both problems
+
+(the owner, answering "Should I fix the two serious tutorial problems next?": the highlights on a chamfered part, and the view left away from the model after the game mode lesson.)
+
+## in_3120 — 2026-12-22 — directive
+
+> Anyway it gets stuck on step 11 just asking you to pull the offset plane arrow over and over and never triggering when you do.
+
+(with a screenshot of the tutorial's sketch on a face: the offset plane pulled to 7.7, the card still "Set the distance", the check button pulsing on the bottom bar)
+
+## in_3121 — 2026-12-22 — directive
+
+> its still stuck in a loop forever, am I getting your changes? You should be working on claude/exciting-ptolemy-rdfums branch
+
+## in_3122 — 2026-12-22 — directive
+
+> I think we need to change the way drawings area first loads. Can we have it so it goes directly into an interace to ask the user what they would want? I think this should be a default flow for when a brand new first page is added, or subsequent pages are added as well, the only difference I think should be that subsequent ones default to settings of the prior one and possibly have some field linkage etc. So what are the things we should ask the user on load? I think it should actually be pretty simple. I think it should just ask you to select the views from the "Add views" panel, I think that the scale, defauly paper etc should just auto load from defaults for first time or from the prior sheet if there is a prior sheet, then once the view is loaded into the sheet then the user can change scale and sheet types etc because in that context they can see what the differences will look like. Also lets change the add views panel slightly, I think it should just have the little blocks with drawings of the view and the view name, we dont need the buttons to preselect groups of them. Also in the page edit menu it should probably have an add view button below the sketch name or below other views if they exist Right now the only way to add a view is the circle menu. Also We probably need a nice state for the drawing if it is loading because the model is really complicated, it can take a while and we need to preview something and have a loading symbol. lets reuse the loading symbol we already have. I don't know what to preview, maybe we should just preview the layout and scale? Actually that is probably pretty important if it is a complicated model that will take a long time to load. Perhaps we should load new sheets into a default state where the menu is already open. The add view menu is integrated into the normal menu instead of being a seperate menu, the view selection only applies the bounding boxes of the parts untill you click apply so that you can adjust layout and scale before you commit. So the view should have projection, scale, and the view angles to select. I think when they are selected they should just directly start loading even before apply but immedietly have a bounding box so you can adjust the layout and scale even while it is loading without being interrupted. Lets not have a commit at all, lets just have the menu add or remove views based off what you select and the drawing lines inside that view have a loading symbol and also allow you to interact with them even before they are fully loaded. Is that something we can do? Also how can we bring exploded view over into sketch? I think it would be nice if the part defaulted to however it is in 3d, so if it is exploded at time of making the drawing then it is exploded in the drawing, but I think that they should also be able to toggle independently. So the drawing can toggle to the exploded version but not explode the 3d model. Also the exploded view can be modified in 3d, so should we have modifications to that exploded view offer to update the exploded view in the drawing just like how modifying the file updates the drawing?
+
+## in_3123 — 2026-12-22 — directive
+
+> I want exploded per view please,
+
+## in_3124 — 2026-12-22 — directive
+
+> Okay its pretty smooth now. Okay new problems why does this file take so long to load? and why does this face select so weird with not all of the face highlighting blue? Also you can see in the history that the little hole that was made through the plate here took forever, why did that operation take forever? Also if you try to do any other operation, like for example pull the face then it renders all of the hidden bodies (because I was in isolate mode and it shouldn't be showing the hidden bodies) and then the final result was super weird, look at the pull face version of the model.
+
+(with two screenshots and two saved copies of the Laser-Assembly project, one before and one after the pull.)
+
+## in_3125 — 2026-12-22 — directive
+
+> 1 fix the remaining four with the defaults below, run targeted tests on each, commit and push, 2 keys yes leave them out, long tool tips yes please fix. Hide axes and planes -> Hide XYZ-tool, Help and feedback --> Support
+
+(the owner, answering the AI's offer to fix the four remaining problems: keys `drawing:tol:none` and `colour:usual` are named as left out, no shortcut; the two long tooltips are renamed; the typed colours and sizes go to named constants; the round preview at a corner gets a message.)
+
+## in_3126 — 2026-12-22 — directive
+
+> Okay the update drawing notice is weird, we have a messaging system for this, and we already have defined button styles. Lets not re make everthing, Can we just use the full width messaging area and a button in the area blelow? I think that this "Update drawing" button should be flashing yellow like other warning buttons. Also can we make it so that the exploded setting can be applied in the menu as well? not just the circle menu? Also I thought our little grid of view selector graphics should a real outine of the real part, not it just seems to show selected cube faces?
+
+## in_3127 — 2026-12-22 — directive
+
+> Wouldn't it make sense that if we convert already and save then we at least store that in our file format so that we dont have to constantly convert again? Also what else can we do to make our files load really fast? Can we make it so that hidden bodies basically just don't interact at all, essentially as if they are not even there, except for of course relations and constraints to them. But in terms of extruding, pushing pulling interactions etc, can we treat them as entirely gone?
+
+## in_3128 — 2026-12-22 — directive
+
+> Also in the drawing, the virticies are always shown, and they can really clutter things up in some parts such that you can't even see the drawing at all. Also the verticies aren't scale free like in 3d, they get bigger the more you zoom in, that smells like of like duplicate code? We already have verticy rendering logic dont we? Also Can we make the verticies only show up on hover and selection and be scale free so they stay the same size as you zoom in?
+
+## in_3129 — 2026-12-22 — directive
+
+> Build fast loading
+
+## in_3130 — 2026-12-22 — approval
+
+> Build it
+
+(to the AI's proposal for keeping the person's work apart from the tutorial: pausing returns to their own project and Start lesson brings the practice part back; importing or opening a file pauses first; extra things do not auto-pause, the guide offers Reset step or keeping them as their own project; Start lesson pulses a few times when the tutorial pauses itself. It answers the owner's question: "Okay the tutorial if started after a part is being modeled it sets that part aside and goes into the part for the tutorial, however, if you import a part while in the tutorial, or make other stuff in the tutorial, it can completely cover and hide the tutorial part and also if you made a bunch of progress it hides the tutorial. So how should we solve for this? maybe importing a part closes the tutorial? or pauses? maybe play and pause work the same as close where pausing lets the user do what they want to do but playing always hides everything except the tutorial and creating bodies not prompted by the tutorial or importing files auto pauses? Maybe the "Start Lesson" button should pulse to make it more obvious when it has stopped? What do you think?")
+
+## in_3131 — 2026-12-22 — directive
+
+> When multiple things are selected we offer the group suggested operation in the world view. Can we also offer it as a button in the bottom full width bar thing? Can we offer group and ungroup options down there in sync with when we offer them in the world? 
+>
+>  Also I think we should remove View/Show axis and planes from the circle menu and instead put it in the settings area. You can still switch the view by clicking on the eye thing that shows up when you hover origin, so the setting just changes the default on new file state on or off. 
+>
+>  Also can we remove show groups form the View/ part of the circle menu. Instead lets put it up in the history menu next to Perams. Since we now have too many things there to show side by side, then lets have the History, Sketches, Bodies, be the main things followed by a little ... icon that opens a drop list to more things including Perams and Groups
+>
+> Under the circle menu /View, there is a thing that toggles between detailed display and simple display? What is that? I am assuming that is changing how default sketch bubbles show for suggested or applied constraints etc? If so lets move that to the settings area as well if it isn't already. 
+>
+> Also in the same area, what does hide cuts show cuts do?, I am suspicious that should also live in the settings area.
+
+## in_3132 — 2026-12-22 — directive
+
+> Okay the settings area is pretty cluttered with description text. Maybe we should make a little ? icon next to the setting name which if clicked opens up text describing it? Also how do I make a new profile? It is not clear. Also can we have the rename and delete abilities on a profile be our regular pencil icon and trash icon directly on the button? Pencil on right. Also maybe profile is not the most clear name for this area? Maybe we should call it Saved Presets, or Setting Binding Profiles, or Saved Settings States
+
+## in_3133 — 2026-12-22 — directive
+
+> Okay a few more things, can we make the question icon only show up on hover unless it is a touch device? Lets also have it show up on tap in case it is a touch device and its not recognized as one. Lets get rid of the sentence that says what the current preset is. It is obvious because it is highlighted blue already. lets have the create new preset just be a plus icon at the end of the presets row. Also why does the cache say no answer was kept on this page?
+
+## in_3134 — 2026-12-22 — directive
+
+> can we have it so that the fit to page setting on the drawing sheet actually just shows the scale it selected. So it just says fit to sheet, then when selected it prepend itself with the scale it selected in the drop down display value. Can we have the show hidden lines toggle on the menu as well. Can we have it so that a single click does the measure tool just like it does now but a double click swaps to a note?
+
+## in_3135 — 2026-12-22 — directive
+
+> Can we make it so that if you shift select multiple points with the note tool then it draws an arrow to each? Can we make the arrow tip slightly smaller and can we have it be a nicer shape? maybe the old fashioned sharper shape. Can we have it so the arrow line always has a small elbow going to the word body. Can we make it so that the elbow line of the has a verticy such that it can be dragged to reposition the elbow point? Can we make it so that dimensions have this elbow too and can operate in the same way? Can we make the note arrow lines dashed just like the dimension arrow lines?  The note has no caret to show position and it doesn't allow you to do a carriage return. Can we have both? Why don't we just make it always like an active input field when you are typing? Right now the first click just directly renders on page as you type, then a second click later opens as an input field. Also on first note arrow creation can we have the first click do placement, but still be active for typing? Also there seems to be a small issue where deselecting the next note re-selects the last note for typing. Also there is a problem where the note keeps overflowing over the page, can we make it so that the note is biased to on the page. There is a problem where no matter how much I zoom in, the cursor still locks to the nearest vert icy as a measure or note point if the space is confined enough. This makes it difficult to point to clear space between two points. I would expect the snapping distance to be dependent on zoom so that zooming in gives you more fidelity but you can still always snap if you get close enough.
+
+## in_3136 — 2026-12-22 — directive
+
+> @"/root/.claude/uploads/66ff96b6-519c-5525-a8b1-c0d448ba54c0/33b76c4e-page-editor-foundation.html" Can we do a few more big changes? So I was thinking that multiple pages should all be in the same view and be scroll-able up and down. Click on a sheet and dragging and dropping could reorient its position. I think if a sheet is selected then its information is the one in the menu. Then we no longer need the sheet list in the menu, it can only be for each specific sheet and its views. The sheets are shown in the world view. I think that if you click on a sheet then the scroll wheel should zoom in and out like it does now and that specific sheet should stay within the window bounds. I think if you click out to deselect the sheet then the scroll wheel scrolls the pages. I think the add sheet button should be at the bottom. I think that the space between the sheets can have a little line with a plus symbol to insert sheets between as well. I already have a file that specs a lot of these mechanics out. Please see attached. We don't have to copy all the styling, maybe we reuse what we can from the cad system in order to keep its styling in sync, but the mechanics are a good example of some of the parts I am describing. It doesn't have the ability to select a sheet which goes into zoom mode etc. Also I think when a sheet is selected, its sheet name should be on top the screen and editable. I think the page number needs to update and be listed where it lives. Can we have a persistent "Back to 3D" pulsing button on the bottom full width bar thing when in the drawing editor?
+
+## in_3137 — 2026-12-22 — directive
+
+> Can we have some snapping features for the arrow shoulders and lines? So can we have them snap to virtical, horizontal, and also the should should snap back to its original position. Also can we have lines snap to when their lines are parallel with their neighbor and also snap to align text or dimension values when they are aligned with each other in a certain way? left alighted, right aligned, at a proper row spacing above below etc? What kind of snapping do you think we should offer?
+
+## in_3138 — 2026-12-22 — directive
+
+> The back to 3D button is not inline with the normal button row. All the buttons are supposed to be inline on the row. Can we have it so that you can start dragging a sheet even if it is a selected sheet? Can we have it so that when you start dragging to reorient it zooms out a little more and shows a large centered page number position overlaid in the dashed blue drop position. Also when a sheet is not selected, you cannot scroll low enough to actually see the add page button
+
+## in_3139 — 2026-12-22 — directive
+
+> Can we have the page name live in an input box in with the pages in the world like the lines and plus icons do? It should live directly above the sheet that is selected when it is selected.
+
+## in_3140 — 2026-12-22 — directive
+
+> Can we have it so that when you click out in space it also closes the history page menu thing
+
+## in_3141 — 2026-12-22 — directive
+
+> Can we have it so that it no longer prevents you from panning a sheet off the screen if it is selected
+
+## in_3142 — 2026-12-22 — directive
+
+> We now have a problem where buttons get their pulsing blue border clipped. I think it happened after your edit to put buttons in line.
+
+## in_3143 — 2026-12-22 — directive
+
+> It is fine the way it is for now. There is a small problem where the notice tag when a sketch is closed or when tutorial is closed can have the arrow cover the border of a button if the button is all the way by the edge, can we have the arrow be behind the button?
+
+## in_3144 — 2026-12-22 — directive
+
+> Can we change the hand that presses the space bar to be more like this?
+
+(with a picture of a pointing hand in thick outline: index finger out and slanted, three curled knuckles, the thumb to the left, a cuff below; not kept in the repository)
+
+## in_3145 — 2026-12-22 — directive
+
+> The adjust sketch plane offset step is kind of confusing because it is an operation and it has its icon in the lower full width bar thing so when you start the operation it appears to have two icons showing the same thing. When you start the operation can we have it hide the regular plane offset icon, show the pulsing operation one, instead, then go back to the regular icon when the operation is complete? Also can we please have the tutorial prompt to just click out in free space to apply the sketch plane offset operation?
+
+(with a screenshot of the sketch bar while the offset is open: two offset plane icons side by side)
+
+## in_3146 — 2026-12-22 — directive
+
+> can we make all messages collapsible if not dismissible?
+
+## in_3147 — 2026-12-22 — directive
+
+> Can we have this little highlighted box thing that draws around stuff your supposed to click on have the same border radius as our buttons? Also when the tutorial is done, can we have "Tutorial Complete" write on the center of the screen for a moment before it fades away and puts the tutorial away.
+
+(with a screenshot of the highlight round the Exit sketch pill: its corners squarer than the pill inside it)
+
+## in_3148 — 2026-12-22 — directive
+
+> Can we have it so that the cad system defaults the theme light or dark to the system theme? And how would it know if the system is light or dark?
+
+## in_3149 — 2026-12-22 — directive
+
+> Okay lets change the tutorial slightly. Lets make the close tutorial button just be an X icon, and lets make the play tutorial just be a play or pause button. Then in between the two lets have a lesson drop down. The tutorial we just made will be beginner, but it will have others in the drop down as mini lessons for doing other things, specific operations, other lessons etc. I also would like it so that every operation as a teach me button with the little graduation cap icon next to it. Clicking that button starts that specific lesson for that operation. So every operation has a mini lesson. They should all operate the same where they hide the model in the real world and bring you to a special tutorial model needed to show that specific operation. I think btw we need to have a message (if we hide their model) in the full width message area that says "Your model is hidden while in tutorial. Close tutorial to ["Return to model" button]. If you click the return to model button it also closes the tutorial. Anyway now we need to make a little lesson for every operation, and we need to have a the little teach me button in the full width button area for every operation. Before you start why dont we think about all the tutorials and operations we need to cover just to ensure it is feasible and doesn't get out of control.
+
+## in_3150 — 2026-12-22 — preference
+
+> Right now deleting a body deletes the sketch that made it, does that sound right? What do other cad programs do? I would think that deleting a body would not delete its sketch
+
+## in_3151 — 2026-12-22 — directive
+
+> Okay lets keep and show the sketch. There is a small issue where in dark mode, the history button becomes light themed for a moment when the closed sketch notice tag appears next to it and pulses it blue to click it.
+
+## in_3152 — 2026-12-22 — directive
+
+> Can we change the blue check mark on the pulsing operation button that is used to apply the operation? Instead of having the check mark centered, can we have it low and also larger so it appears to checkmark below and across the icon?
+
+## in_3153 — 2026-12-22 — directive
+
+> There is a bug where if you draw a cylinder, then rotate it, then click its round wall, the arrow no longer shows up where you clicked.
+
+## in_3154 — 2026-12-22 — directive
+
+> Okay things to settle, I think after tutorial is complete we shouldn't auto close, we should just say complete! and then prompt to have the user select a new lesson by showing them the lesson drop down, or to close the tutorial by showing them the close button. That way single step tutorials don't mysteriously just end. Except yes perhaps the ones you entered into from by clicking on the teach me button, maybe those should auto end after a moment after the graduation and bring you back to your model. Yes the progress slider should be per lesson. Also before we start there are some other things I think we should do first ...  There seems to be a bug where if you drag the lesson position bar back, it doesn't actually ever erase the sketch steps and history steps and possible a few other steps and then prompt to redo them again. Also sometimes when you click exit sketch, it can set the camera at a weird position relative to the sketch that was just deselected, see here where it ended up at the top of the screen. 
+>  
+> Can we change the beginner lesson again. So I think that it should go like this after extrude. Go to history, click on bodies, hide body, click on sketches, show sketch, hide sketch, click on bodies, show body again, click on sketches, click edit sketch, rotate into 3D. click cut to plane, then set plane offset, then turn cut to plane back off then proceed with the rest of the tutorial as usual.
+
+## in_3155 — 2026-12-22 — directive
+
+> There is a problem where the hollow tool flashes a lot as you drag, I think that is normally because our system creates the part on the fly as you drag and it renders the real part instead of the preview after its done. Can we have hollow be special and just show the hollow preview until drag end and then it creates the real part?
+
+## in_3156 — 2026-12-22 — directive
+
+> Okay lets fix the known not fixed category, for the node only memory, should we lighten the tests? What do you think? This is not a real problem in the app right? just the tests? Lets look at the npm run layers and refused fillet next
+
+## in_3157 — 2026-12-22 — directive
+
+> Okay lets get rid of the checkmark on the pulsing operation button and just have it pulsing blue. Lets have it change the icon to only a checkmark on hover.
+
+## in_3158 — 2026-12-22 — directive
+
+> Okay can we change this slightly? Can we have it so that it hides after first extrude, then if you click to show it stays shown except in the case of negative extrude. I think negative extrudes should always hide after extrusion in order for the cavity to be selectable. Also we need to sync the sketch hidden tag message that floats next to the history because it always says hidden even if the sketch isn't actually hidden. Can we sync it so it only reports when the sketch is actually hidden?
+
+## in_3159 — 2026-12-22 — directive
+
+> Okay the hollow tool still has a render problem. On the first hollow drag, if I drag inward I cannot see my preview because it still renders the solid body, if I let go and then drag again it works properly where it just shows the wireframe parts and I can see hollow in or out.
+
+## in_3160 — 2026-12-22 — directive
+
+> If I draw a circle, then positive extrude, then increase cylinder diameter, then show original circle sketch then pull to negative extrude into the cylinder, then it doesn't have the sketch hidden tag message even though the sketch is hidden
+
+## in_3161 — 2026-12-22 — directive
+
+> The arrow still doesn't show up where you click on a rotated cylinder
+
+## in_3162 — 2026-12-22 — directive
+
+> We have a play bar for the animate tool and also for the explode view tool and possibly elswhere, it is green, can we turn it to our classic teal blue color?
+
+## in_3163 — 2026-12-22 — directive
+
+Answering the AI's question whether the red toolpath preview slider should be teal too.
+
+> Make it teal too
+
+## in_3164 — 2026-12-22 — directive
+
+> Why does the gear profile show up with this extra thick blue circle line in it istead of just showing the gear teeth profile?
+
+> Make it thin and dashed
+
+## in_3165 — 2026-12-22 — directive
+
+About the slow face pull on the attached model; answering the AI's question whether to coarsen the edge lines on rounded bodies.
+
+> Coarsen edge lines
+
+## in_3166 — 2026-12-22 — directive
+
+With a screenshot of a band of a hollow body's inner round wall selected, showing the chamfer / fillet arrow, and the model file.
+
+> Why is this selected edge on this model being treated as a chamfer when it is a wall? it is putting the arrow in a weird spot and giving me chamfer operation options
+
+## in_3167 — 2026-12-22 — directive
+
+Starting the mini lessons (`dec_mini_lessons`).
+
+> okay are you ready to make all the mini tutorials?
+
+## in_3168 — 2026-12-22 — approval
+
+Answering the AI's question: "Each mini lesson can get stuck in ways that only show when it's played. Can I play through them in the headless browser as I build them?" The option chosen: "Yes, play each one (Recommended)": "I play each lesson I build and fix where it sticks. Only checks of these lessons and controls, not the full test run. Takes noticeably longer."
+
+> Yes, play each one (Recommended)
+
+## in_3169 — 2026-12-22 — directive
+
+About the loading sign changing size and style; answering the AI's question whether to make it keep one size and style.
+
+> Make it consistent
+
+## in_3170 — 2026-12-23 — directive
+
+The opening message of a session asking for an audit of the face names.
+
+> can you please help me work on claude/exciting-ptolemy-rdfums branch? I want to audit our face naming stability system to ensure that we have a good stable system and faces don't lose their id throughout operations because that would really make things get weird and bad.
+
+## in_3171 — 2026-12-23 — directive
+
+The opening message of a session asking for a speed audit, with a model file attached.
+
+> can you help me work on claude/exciting-ptolemy-rdfums branch please? I want to do an audit of our system to see where we can increase speed. There are lots of operations that seem to take a really really long time. This file for example just had several in its history. Can you help me see what we can do to make the whole system faster and also catch any specific extra slow parts we should work on?
+
+## in_3172 — 2026-12-23 — directive
+
+> isn't there just a more stable way to name things so that we dont have any of these problems? Rather than trying to patch everything up, cant we just have things not lose their names in the first place?
+
+(after the AI's face and edge name audit of `in_3170`; asks for a design. It approves no change to the app.)
+
+## in_3173 — 2026-12-23 — directive
+
+> how do we solve the not yet solved problems? "It can silently pick the wrong face. If a face merges with another and is then cut away, the reference jumps to the surviving face. I reproduced this: a push/pull then raised the wrong face with no error. A warning when a face has merged would catch some cases, not all.
+>
+> * Sketch attachments aren't covered. Sketches and relations attached to body edges and corners use a separate naming system based on coordinates, which the design would also have to replace." and what about the situations where it still has to ask or have things gone? how to fix that? "Where it still has to ask, or report the face gone:
+> * You picked a whole face and a later step cuts it in two.
+> * Two halves are perfectly symmetrical.
+> * You delete a sketch line and redraw it, or replace an imported file."
+
+(the quoted lines are the AI's own, from its answer to `in_3172`; asks for fixes. It approves no change to the app.)
+
+## in_3174 — 2026-12-23 — directive
+
+The opening message of a session asking for hands-on testing of the app.
+
+> Can you help me work on claude/exciting-ptolemy-rdfums branch please? Can you please use the cad program as a regular user would to search for bugs, or UI UX problems?
+
+## in_3175 — 2026-12-23 — directive
+
+The answers to the AI's numbered questions before fixing the findings of `docs/reviews/user_testing_2026-12-23.md`. The questions: (1) may the AI check its fixes in a headless browser and run targeted tests (recommended yes); (2) work on `claude/jolly-fermi-8mz3je`, merge the owner's branch in, push to it only on their word; (3) fix all 86 confirmed findings worst first, leaving the 11 intended; (4) a minus typed on a hole's depth so the hole cuts nothing (recommended: refuse and say why); (5) two tabs on one project (recommended: keep both); (6) a negative typed sketch size (recommended: lock its positive size); (7) an impossible fillet or hollow size in a History edit (recommended: refuse as at creation); (8) body names renumbering (recommended: keep the first name); (9) gears in History only as "Extrude N mm" (recommended: "Gear, 20 teeth"); (10) blank screen after reload (recommended: add a hint); (11) project renaming or a limit on huge sizes (recommended: neither); (12) an address for Support requests.
+
+> permissions 1 yes, 2 yes, 3 yes all 86, worst first, 4 allow it to go to nothing, 5 no this isn't a problem, we will solve with sockets later when we have a server, do nothing but pin it. 6 yes I will take your recommendation, 7 yes, 8 do nothing, I have another claude working on naming stability. 9 yes, 10 do nothing, we like blank. 11 nothing for now. 12 nothing for now, we will do this when we hook up the server. Before you start, is there anything else you think needs my judgement? Is there anything else that could have a UI or Bahavior ruling?
+
+## in_3176 — 2026-12-23 — directive
+
+The answers to the AI's second list of numbered questions before fixing the findings of `docs/reviews/user_testing_2026-12-23.md`, then the go-ahead. The questions and the AI's recommendations: (1) a hole edited to cut nothing: say anything? (a short line); (2) how to read why a ring tool cannot be used (close the ring for "select something first", else lift the bar above the blur); (3) should the ring blur the tutorial card (keep it sharp); (4) padlocks on offset and arc height that hold nothing (arc keeps its radius, offset shows none); (5) the Measure panel after the tape goes off (the tape stays on while the panel is open; Esc or X closes both); (6) a click on the model with text typed in the Text panel (the panel stays; the same for Import, Save, Support, Laser cut); (7) body edges in the dark theme (black body, light grey edges); (8) a body renamed to a name in use (refuse); (9) one fastener Cut adds four History rows (number the hole rows, hide the tool's sketches); (10) Undo partway through the tutorial (count it, stay on the lesson); (11) which jargon messages change (only the "made as a region" note). Defaults: (12) a refused sketch dimension is thrown away after the flash; (13) a mistyped number shows a message and applies what is visible; (14) a far cross section goes where typed, says so, keeps its box on screen; (15) impossible laser settings turn red and no file is made; (16) laser settings are kept only when the file is saved; (17) a half-written Support message is kept until sent; (18) other library parts are named in History as gears will be; (19) Cancel on a push or pull throws the change away, no Redo; (20) a faint outline and "The whole body will be cut away" while typing a push through the body; (21) round repeat zooms out to show its turning point; (22) one line "Select a closed figure first (Esc to leave)"; (23) the tutorial's demonstration circle blue and faded, the phone progress slider on its own row.
+
+> 1 leave as is, 2 once the tool is in hand and you are back in the regular screen it should prompt you to select what the operation needs. 3 yes let it blur, it is okay, 4 yes, 5 yes, 6 yes, 7 yes, 8 yes, 9 yes, just put a fastener operation in history maybe? 10 yes, 11 I will take your recommendation. I will take your recommendations on all else except 20 we dont want to faint outline or warn hole body will be cut, they can just see that and undo. Okay please fix everything.
+
+## in_3177 — 2026-12-23 — approval
+
+The answer to the AI's four questions before doing the speed work unattended: (1) may it run typecheck, unit tests, targeted page checks and speed measurements in a headless browser for this job; (2) may it change without asking anything where volumes, faces, face names and section cuts come out identical, and write up the rest; (3) its defaults for the behaviour choices (show the shape before the section cut: yes; remember which hollow method worked: yes; one build order instead of two: no; a looser check on complex bodies: no; save built shapes between sessions: design it only); (4) whether another session is still working on the branch.
+
+> 1 yes but don't do full suite testing, do targeted testing only on specific things you need to check, 2 yes, 3 yes, 4 yes you can do your work on another branch to avoid conflicts.
+
+## in_3178 — 2026-12-23 — directive
+
+After the before-and-after report of the speed work.
+
+> okay can you please merge your work into claude/exciting-ptolemy-rdfums, then we will continue researching performance fixes
+
+## in_3179 — 2026-12-23 — directive
+
+The opening message of a session asking for three changes.
+
+> can you help me work on claude/exciting-ptolemy-rdfums branch? I have a few things we need to fix. Can we have it so that when you highlight a sketch or body in the history, it also highlights the sketch or body in the world view? 
+> Can we have it so that when a sketch is active, its sketch lines slowly pulse blue?
+>
+> There is a problem with the hollow tool where you cant select curved faces to be open in a hollow operation. For example if you make a thick walled pipe, you cannot select the outer cylinder wall, and the end ring to make a pipe with a plate at the end. If you select this geometry the pull arrow for hollow is gone.
+
+## in_3180 — 2026-12-23 — directive
+
+> So we found a solution for all our problems? what about the outward hollow?
+
+(asks about the open items of `in_3173`; approves nothing.)
+
+## in_3181 — 2026-12-23 — directive
+
+> For the arc tool, if you set the two points, it then asks to set an arc value, but what is that number representing? is it the max arc distance from straight? or is it the radius or diameter of the circle the arc is from? and what should it be? do other cad programs use something standard? what would people expect? 
+>
+> The sketching constraint tools in general seem to have a problem where you cant actually select them. You are supposed to be able to select the tool, then click on the lines to apply it to. But after selection the menu never closes. Instead it seems like you need to select the lines first, then click the tool, but either way should work. Generally all tools should work where you either already selected what you need before arming the tool, or you can arm the tool first and then it prompts you to select what the tool needs.Lets audit our tools and make sure you can select them properly and if you select without the parts pres-elected that it needs then it offers a real useful prompt to help you select what you need.
+
+## in_3182 — 2026-12-23 — directive
+
+The answer to the AI's question "Should the number typed in the arc tool be the radius instead of the height?".
+
+> Make arc number radius
+
+## in_3183 — 2026-12-23 — directive
+
+The answer to the AI's question "Should leaving a drawing tool clear the selection?" (the second sentence is a question about another tool; it steers nothing).
+
+> no lets keep it the way it is for now, What the heck does the material tool do?
+
+## in_3184 — 2026-12-23 — directive
+
+> lets just get rid of the material tool for now. the pulsing sketch does not have our normal teal color, can we give it the normal teal color?
+
+## in_3185 — 2026-12-23 — directive
+
+(with a screenshot: a circle selected, the bottom bar shows "Sketch 1" and the button of a folded-away message, and no pencil or eye)
+
+> Where is the pencil icon on this selected sketch?
+
+## in_3186 — 2026-12-23 — directive
+
+(with a screenshot: the backup message and its Save button unfolded over "Sketch 1", still no pencil or eye; and the model file of build da74420a, which is older than the mend of `in_3185`)
+
+> its not because it is folded, look if you unfold it there is still no pencil or eye
+
+## in_3187 — 2026-12-23 — directive
+
+> Also after you extrude a part it was it used to have a link unlink button for linking the sketch and body together and now it no longer does? what happened to all that?
+
+## in_3188 — 2026-12-23 — directive
+
+> how many other buttons like this went missing? also the entire linkage system is gone, I remember the bodies under history menu also used to have a linkage back to their sketch?
+
+## in_3189 — 2026-12-23 — directive
+
+> yes go through my past button requests and check they're reachable, also why is the button message gone too? it was supposed to say something about linking then offer the button. Also the button text should probabbly be "Link to sketch" "Unlink to sketch"
+
+## in_3190 — 2026-12-23 — directive
+
+> Can we have it so that messages naturally just collapse on their own after a period of time, the most recent always shows open, then collapses into the message icon, which if clicked shows all open statements for whatever state you are in.
+
+## in_3191 — 2026-12-23 — directive
+
+(answering "Want a Link button on sketch rows in History too?")
+
+> yes link to sketch in history/bodies section
+
+## in_3192 — 2026-12-23 — directive
+
+> enclosed sketches have a semi transparent nature to make them stand out, can we make that slightly less transparent in order to be more obvious that it is an enclosed sketch?
+
+## in_3193 — 2026-12-23 — directive
+
+> hmm, does it not apply this opaque to a sketch that is set to visible but was used for a negative extrude? I think it should, also can we try 15% opaque and the color being our amber color?
+
+## in_3194 — 2026-12-23 — directive
+
+> Okay also I think to make the difference between sketches and body edges more obvious, I think we need to use different line colors from body edges. So can we make the dark mode body lines be pure black, so they will be blacker than the model, then lets have the light mode body lines be pure white so they will be lighter than the model, then the sketch lines can stay the same which I believe is dark grey or black in light mode, and light grey or white in dark mode.
+
+## in_3195 — 2026-12-23 — directive
+
+> The enclosed area is still not amber opaque, it should be amber opaque when not hovered, hovered or selected should still remain the same teal colors
+
+## in_3196 — 2026-12-23 — directive
+
+> hmm lets put the body lines back to how they were before except make the light mode lines slightly lighter, and the dark mode lines slightly darker. Lets try the enclosed sketch being the same as the little XYZ world panes which are opaque dark or opaque light depending on the dark or light theme.
+
+## in_3197 — 2026-12-23 — directive
+
+> before we continue why dont we try to solve the still unsolved problems? how do you think we can solve them?
+
+(asks for fixes for what was left unsolved; approves no change to the app.)
+
+## in_3198 — 2026-12-23 — directive
+
+> hmm the enclosed sketches are still hard to see, can we try them putting them back to amber at 20% opacity,
+
+## in_3199 — 2026-12-23 — approval
+
+> Fix bug, then trial
+
+(the owner's answer, by the button, to "Should I fix the delete bug and then trial permanent ids in the real app?": the bug is that deleting a profile line removes the revolve, and loft and sweep the same way; the trial is the one the AI described, on a trial branch, run on the saved parts, "going ahead with the trial doesn't commit you to the switch". No tests authorised.)
+
+## in_3200 — 2026-12-23 — directive
+
+> lets try 50% opacity
+
+## in_3201 — 2026-12-23 — directive
+
+(chosen by button, to "Should I hide the amber under a hovered or selected sketch so it stays pure teal?")
+
+> Hide amber under teal
+
+## in_3202 — 2026-12-23 — directive
+
+> Can we try a few other things to make enclosed sketches stand out different? maybe we should have then have dots? or hatch lines?, can we try them being a dark opaque grey in light mode and light opaque grey in dark mode? more in the 50% opaque range so they really show up well.
+
+## in_3203 — 2026-12-23 — directive
+
+> no the grey is not working. lets try teal. Maybe we reuse the same teal. Maybe at an opacity that will look different when hovered and selected? Lets try dots
+
+## in_3204 — 2026-12-23 — directive
+
+> lets try hatch lines
+
+## in_3205 — 2026-12-23 — directive
+
+> Okay but the hatch lines don't seem to actually be on plane. We have hatch lines for the cross section plane, how do they work? also can we try finer closer spaced hatch lines that are more transparent?
+
+## in_3206 — 2026-12-23 — directive
+
+> Okay that is pretty good, now can we have the sketch lines be the same cross hatch teal color. Can we also have the body lines be lighter in light mode and darker in dark mode
+
+## in_3207 — 2026-12-23 — directive
+
+> okay now are all our css thingies centralized? and how many do we have? should we standardize it a bit more so more things reuse the same stuff? also lets make the cross section body hatch lines use the same hatch pattern as the sketches, and use the same line color as body edge lines.
+
+## in_3208 — 2026-12-23 — directive
+
+(to "Should I start moving the styling into shared pieces, beginning with buttons?")
+
+> no that is okay we will centralize the styling later
+
+## in_3209 — 2026-12-23 — directive
+
+(with a screenshot: a hatched circle on the top face of a cylinder at the mouth of its hole; and the model file of build 873755aa)
+
+> What is wrong here? this sketch didn't hide after extrusion even though it said it did hide, also clicking on the hide show section under history/sketches does nothing
+
+## in_3210 — 2026-12-23 — directive
+
+> yes fix the filled hole opening inside a larger extruded sketch, also when the sketch lines exactly land on body lines there is as conflict and the two lines render through each other, in that case, can we make the sketch lines dominant? Also the hatch lines become invisible if you zoom out too much, can we make the hatch lines constant in zoom but still live on the plane?
+
+## in_3211 — 2026-12-23 — directive
+
+After the AI offered to add memory, processor speed and the missing timings to the saved file's job log, and said what it would do.
+
+> yes add the diagnostics, and also is there anything else we should add in order to diagnose problems if users ever send us a file? We may want to consider privacy if we need to note what goes in the file in our privacy terms
+
+## in_3212 — 2026-12-23 — directive
+
+The answer to "Should I fix the log leak and merge it with the diagnostics into `claude/exciting-ptolemy-rdfums`?"
+
+> Fix leak and merge
+
+## in_3213 — 2026-12-23 — directive
+
+(with a screenshot of a cylinder under a cross section: no cut surface, and teal hatching on its top face; and the model file of build 1fa24ecd)
+
+> Okay cross section plane is being weird now, it is not showing the cut surface at all, and putting a blue hatch on a surface not part of a sketch and not related to the cut.
+
+## in_3214 — 2026-12-23 — directive
+
+The answer to "Should I fix that fault?" (a switch of project during a paste or an independent copy could put the first project's model over the second).
+
+> Fix the overwrite fault
+
+## in_3215 — 2026-12-23 — directive
+
+> when the app first starts, it asks which cad program you know, then it has a large description below that, first off I think it should first ask which language, also the message on which cad program you know should just be "This will set key bindings to what you are familiar with. You can always change them in settings" Also a long press on the window or right click opens circle menu and blurs everything out, I think we need to suppress circle menu opening when in these question windows. The language, cad program, and input device you have. Also after you select a cad program it shows the input device selection and then gives s rediculously long message showing everything it changed for the cad program selection. Just ask what input device via "How will you use the app?" and show no other message. Also the tutorial layout on mobile is all messed up, let me send you a picture.
+
+## in_3216 — 2026-12-23 — directive
+
+(with a phone screenshot of the tutorial bar: its first row above the top of the page, the input button on a row of its own, the slider below the bar over the History and ⋯ buttons)
+
+> See the tutoral bar is all messed up in mobile. I think when the screen gets narrow enough then the x lesson drop down and input type buttons can all be inline and the progress bar below
+
+## in_3217 — 2026-12-23 — directive
+
+> Okay a few other things, should we have a way for the app to take over full browser screen so it has more space? kind of like how videos can go full screen? and will it still allow input device inputs in that mode? Also when the app first loads on a phone, and possibly other devices, it takes forever saying loading geometry kernel etc. Is there anyway we can speed this up? maybe show the questionnaire things first even if stuff hasn't loaded, and also load in the world view faster so they can see and interact sooner even if the full system hasn't loaded in yet?
+
+## in_3218 — 2026-12-23 — directive
+
+> can we have back arrow on the questionnaire windows so if you select the wrong language you can go back?
+
+## in_3219 — 2026-12-23 — directive
+
+> can you please help me work on claude/exciting-ptolemy-rdfums branch? I want to look at the css, see if it can be centralized and standardized more in order to clean up the code.
+
+(answering "May I time a first load in a headless browser here to find the slow kernel load?")
+
+> Time the first load
+
+## in_3220 — 2026-12-23 — directive
+
+(with a phone screenshot of the tutorial bar, its buttons against the top edge)
+
+> Can we make it so that the tutorial buttons have more space on top on small screens? Also can we have it so that there is a little button inline with thr history and ... buttons that has a graduation cap icon and says Tutorial. It should be pulsing.  It should be centered. If clicked it should show and hide the tutorial bar. On first load, the tutorial bar should be open then if no clicks happen on it, then it closes itself. If someone opens or closes with the tutorial button it persists within that tutorial session untill the tutorial is closes and opened again.
+
+## in_3221 — 2026-12-23 — directive
+
+> okay before we do the cleanup, maybe it would make sense to consider how much we could just condense by getting rid of one of things that are close to a value we can reuse? so condense the oneoff stuff into groups of resusable things?
+
+## in_3222 — 2026-12-23 — directive
+
+> so how much is because of languages? maybe we should only load in english, then the language they select? How long would that take? maybe it should have a little loady symbol after they select a language?
+
+## in_3223 — 2026-12-23 — directive
+
+> Okay excellent, now can we have a few other changes? First off, why is the ... icon not styled the same as the history icon? The are supposed to be the same button definition. Anway lets have four matching ones, the history in the upper left, the ... in the upper right, then lets have a plus in the lower right and a full screen in the lower left. The plus I think should open and close the entire bottom full width messaging system including the xyz undo redo buttons. I think on mobile (small screens) we should get rid of our current centered plus button, and instead have it do the same thing on mobile.  Lets have it so that messages that need to pop up open the full width message area but clicking the plus closes again, lets have the plus change to minus when open, and plus when closed.
+
+## in_3224 — 2026-12-23 — directive
+
+> Can we have it so that when a sketch is active, the whole sketch pulses, Can we have the tutorial button have the ex on the left, and a drop down drop up arrow on the right to make it more clear that it is multi purpose button. And can we have the beginner be called "Beginner Lesson" and can we have the lesson drop down arrow not be so pushed to the right so close to the edge of the drop down button.
+
+## in_3225 — 2026-12-23 — directive
+
+(with a phone screenshot of the bottom row, Shift and the trash a little outside the full screen and − buttons; ⋯ without its border)
+
+> Can we have it so that the icons are spaced such on small screens so that when the shift and trash can buttons show up, they are directly inline below the full screen and plus buttons
+
+## in_3226 — 2026-12-23 — directive
+
+> okay the pulsing sketch is pretty good, but can we have it not go so light, and go a little more intense?
+
+## in_3227 — 2026-12-23 — directive
+
+> Can we have it so that when you are in an active sketch, other non active sketches have their colors all go to grey, even the hatch lines, and they get faded. Also can we try having their sketch name written next to the sketch in the real world directly on their sketch plane? The sketch name should live next to the sketch but never cover the sketch, if clicked it should focus the sketch name input in the full width bar thing so you can change the name.
+
+## in_3228 — 2026-12-23 — directive
+
+> Can we have the chamfer options show up in the full width bottom bar thing when you select the chamfer arrow not just an edge? also what happened to our select similar suggested operation? I dont see it show up when I select an edge with similar edges around it, is this a regression?
+
+## in_3229 — 2026-12-23 — directive
+
+> Okay can we fix all of the current systems naming issues?
+
+## in_3230 — 2026-12-23 — directive
+
+> Can we have the sketch name be slightly larger, and have either a pencil icon or an x icon next to it. Pencil if not active, and x if active. Pencil starts editing the sketch, and x closes it. Also can we make it so that if a user clicks in on the sketch name they can just directly rename it there? also I think clicking the name or any portion of the sketch should always operate the same where it shows the sketch information with the pencil icon and stuff in the full width message bar area below as well. Right now if you interact with the name it doesn't.
+
+## in_3231 — 2026-12-23 — directive
+
+> okay the close sketch icon is a ruler not an X, okay can we try dots in enclosed sketch instead of hatch lines? they should be the same where they are really on the plane though
+
+## in_330 — 2026-11-14 — preference
+> instead of having priority between mates shouldn't we just require a resolution? we dont want a pile of conflicting mates to build up with the most recent always winning
+(a design preference on `dec_standing_mates` item 8: conflicting mates should have to be resolved, not ranked; not yet built, the shape is asked in the reply)
+
+## in_3301 — 2026-12-23 — directive
+
+(to the answer on how far the styling condenses, which ended by asking whether up to 2px of visible movement is fine)
+
+> okay this sounds good, but arent inline styles kind of a bad sign? couldn't mostly everything just reuse the same definitions? Like what is having so many special stylings?
+
+## in_3302 — 2026-12-23 — directive
+
+> Why don't we think about it more fundamentally. How many buttons do we need? Maybe we have just one or two? And we can reuse them everywhere. Maybe even just one button with a few different modes, changing its color, pulsing etc. Maybe the icon buttons are just regular buttons that have the same width and height and an icon in them. Maybe we could reuse the button definition for a lot, like for example the pull circle things used in mobile sketching etc. How many bubble types do we need? maybe just one that is similar to buttons where its width can change based off content and the smallest looks like a circle icon bubble thing? Then how many different text row thingies do we need? that would be for things like the sketch hidden message tag etc. Lets think about these lines, and just think about the visual components we need to do everything, and then see if we can just reuse them everywhere
+
+> okay so there is no problem then? Can we have a little x icon on the pulsing tutorial button so you can close  it directly from that button if you want. Clicking the x closes tutorial, clicking anywhere else on the bar opens the tutorial bar.  Also it takes really really long to load from localhost on mobile
+
+## in_3303 — 2026-12-23 — directive
+
+> okay we dont have to compress literally everything, I think that having smaller sketching bubbles is nice etc, can you draw me a few examples of what things would compress into with simpler definitions and I can tell you if we are okay with the compression or if we should make an extra definition to preserve the look and feel with some more fidelity?
+
+## in_3304 — 2026-12-23 — directive
+
+(to the comparison page of 15 merged controls)
+
+> okay lets compress everything except the pull circle (touch) lets compress that but have it still have a teal option, and except history row tabs and icons, toggles, drop down meny, and number pad keys, lets have a slightly different type that is a bit more square and border free to reuse for all of those situations. Where does that get us? Does that consolodate most of our stuff? and do we risk breaking anything like behavior etc? what about other things like colors of sketching, pulsing buttons, how many teal and yellow variations do we have etc?
+
+## in_3305 — 2026-12-23 — directive
+
+> okay yes to the new squarer definition, the pull circle should be 44px teal edge and icon, yes to the amber and teal color merges. Can you show me the final result of what look would change to what look?
+
+## in_3232 — 2026-12-23 — directive
+
+> okay lets go back to hatch lines, but I noticed that they have some of them fade as you zoom in and out and it makes it look like very other line is more transparent, can we have it just be constant spacing between lines as you zoom in and out? and can we have all the hatch lines more faded then the regular sketch lines?
+
+## in_3233 — 2026-12-23 — directive
+
+After the AI's report that the fixes were on its own branch and the owner's was untouched.
+
+> okay can you please merge your work into claude/exciting-ptolemy-rdfums
+
+## in_3234 — 2026-12-23 — directive
+
+The AI's list of what was still broken or unfinished was quoted back by the owner, two items of it.
+
+> Okay lets fix ... 
+>
+> * Deepening a body after a fastener Cut buries the countersinks inside it, with no warning. This one is worth fixing next, since your model ends up wrong without telling you.
+> * Some reworded messages and library part names aren't translated, and the new translations haven't been reviewed by a person.
+
+## in_3235 — 2026-12-23 — directive
+
+The answers to two questions the AI asked (as choices) before the work of `in_3234`. (1) "Translations: the gap is much bigger than I told you. About 450 pieces of text are still English in the other 21 languages (kernel errors, import errors, part, step and hole names, sentence fragments), and the translation check misses 46 of them because of a bug in it. How much should I translate?" Choices: "All of it (Recommended)" (fix the check, translate all of the roughly 450, then have separate agents review these and the 331 new ones per language; all machine work) and "Only what I listed". (2) "Fastener holes: I plan to make them follow their face when you deepen the body (hand-drawn holes already do), and to warn when one can't. May I check this and the translations in a headless browser and run the related test files one at a time? No full suite." Choices: "Yes, check it (Recommended)" and "No runs". The owner chose:
+
+> All of it (Recommended)
+
+> Yes, check it (Recommended)
+
+## in_3236 — 2026-12-23 — directive
+
+The answer to the AI's question "Merge it into claude/exciting-ptolemy-rdfums?" after the fastener holes and translation work, offered as "Merge into my branch" or "Not yet".
+
+> Merge into my branch
+
+## in_3237 — 2026-12-23 — directive
+
+> Can we have the sketch name a little smaller, can we have it use a little arrow to point from the name to its sketch, can we have the cancel icon be persistent when active but the pencil icon only shows on hover, it should persist a moment after hover, lets make an eye icon next to the pencil to hide a non active sketch which behaves the same.
+
+## in_3238 — 2026-12-23 — directive
+
+> lets have it so that a non selected sketch is just grey lines and hatch lines, not teal.
+
+## in_3239 — 2026-12-23 — approval
+
+(to "Should untouched body edges also divide a sketch into selectable areas?")
+
+> Make body edges divide
+
+## in_3306 — 2026-12-23 — directive
+
+> Okay there are still a lot of different teal and amber things, maybe we should simplify further? Mostly they are all trying to have a few colors for hovered, selected, faded etc, with possible a color to smooth pulse to. Also did we look at all our millions of greys? and do we have this same problem with dark mode or does that only swap a few colors and is otherwise the same definitions?
+
+## in_3310 — 2026-12-23 — directive
+
+> would this color family be pretty close to how things already look for the main colors? Specifically for the face selected teal color? also in dark mode there is barely any difference between solid and text, pressed, pulse for the teal aber and green? Also lets get rid of the blue family entirely, anywhere that is currently used we can use the teal instead. Also why do we need a separate family for darkmode at all? why not just use the same colors and have everything else solved with transparency?Also I think we have too many greys still, why not just have 3 or 4 main ones and dark swaps them?
+
+## in_3311 — 2026-12-23 — directive
+
+> okay but it still seems like you a second set of colors, the text, pressed, pulse hover for dark mode, wouldn't it make more sense just to swap the pairs we already have for light mode? so for example solid is 21807d and text, pressed is 1ab8b3 ?
+
+## in_3312 — 2026-12-23 — directive
+
+> okay but can we adjust the root colors slightly, can we make the amber more mustard gold, the red more scarlet, the green more sage
+
+## in_3313 — 2026-12-23 — directive
+
+> Okay Lets take the red from today but make it more dusty, the mustard A and the sage A,
+
+## in_3314 — 2026-12-23 — directive
+
+> okay lets take the more dusty red, lets take the mustard of today actually, and the new sage green.
+
+## in_3315 — 2026-12-23 — directive
+
+(after the colours were chosen and "Should I start building it in the app?")
+
+> Start building
+
+## in_3240 — 2026-12-23 — directive
+
+> okay now the sketch no longer hides after an extrusion. Also can we add a search to settings? Also can we add a new face extrusion type? so the arrow coming out of the plane should be selectable in two halves, the inward facing, and outward facing, whichever one you pull extrudes in that direction, if you shift select both, then they both extrude in their directions at the same rate.
+
+## in_3241 — 2026-12-23 — directive
+
+> it seems like the sketches have an amber edge under the teal edge?
+
+## in_3242 — 2026-12-23 — approval
+
+> yes lets not have amber there
+
+## in_3243 — 2026-12-23 — directive
+
+(a proposal for the full width bar, asking the AI's opinion; not yet a decision to build)
+
+> Can you help me work on claude/exciting-ptolemy-rdfums branch? I want to re-imagine how the full width message bar thing could work. So it is there to show messages and operation controls needed for all sorts of different things. The problem is that it takes up a lot of space and causes clutter, so I have been trying to imagine ways to keep it simple and clean. Here are a few tensions to solve, sometimes the message really needs to be seen even if it is dismissed, sometimes the message is in relation to a button and its not always clear when they are seperated. Sometimes it is just duplicate because what you can do in the full width bar you can also do in the page or circle menu. Sometimes it uses more space then it really needs because it just starts stacking vertically. So here is what I am thinking to solve this. All messages show up for a temporary amount of time, and then collapse into the message icon which if clicked shows messages. Some persist in the message icon and some can entirely go away. If the message is about a button, it can have a copy of that button in the message. Otherwise, all operation buttons and icons actually go inline with the xyz buttons centered and if they overflow they go into a the - / + icon which now works differently, instead that icon opens upward and only ever has the undo redo zyx and sometimes the trash and shift icon (for small mobile etc). So basically in summary, there is the full screen icon where it is now, the plus minus icon where it is now but instead of it openeing or closing full width menu thing, it instead holds all the icons of undo redo zyx and sometimes trash and shift and it opens upward. Its default closed and instead of a plus symbol it should just be an xyz symbol. Then inline between the full screen icon and the xyz icon (used to be plus icon) we have all the other operation buttons inline. If they overflow then they can be horizontally scroll-able. Messages always go full width above that icon of rows, they are always temporary and collapse back into the message icon which is also inline with that row of buttons, and some of the messages vanish entirely after being seen. and then everything else is always inline row, what do you think?
+
+## in_3244 — 2026-12-23 — directive
+
+> okay can we also have it so that hovered and selected sketch names and their sketch icons like the eye, pencil, x etc, turn teal when interacted with like other hoverable/selectable things?
+
+## in_3245 — 2026-12-23 — directive
+
+The answer to four questions before more speed work: (1) try only one order of rounds when only a hidden copy fails; (2) keep built shapes between sessions, in the browser; (3) a looser self-crossing check for complex shapes; (4) work on the AI's own branch, targeted tests, merge into `claude/exciting-ptolemy-rdfums` when they pass.
+
+> 1 would this result in failed stuff? would it make more sense to only try what works and succeed faster otherwise fully try? 2 sure but maybe it would also make sense to save file specific data to files or have session files designed to save on the server so memory reset or updates dont break everything? 3 I think not, it is really important that shapes are correct, I only want to go for speed when we know it wont sacrifice part integrity 4 yes.
+
+## in_3246 — 2026-12-23 — directive
+
+(with a saved project file of one cylinder, made on a phone, while the second round of speed work was being checked)
+
+> While we wait maybe you should look at this file, just changing the diameter of the circle took a couple seconds, that seems way too slow, maybe this is something you already fixez?
+
+## in_3247 — 2026-12-23 — directive
+
+(a change to the AI's answer to in_3243: instead of hiding full screen during an operation; still discussion, nothing to build yet)
+
+> okay that is pretty close to a good plan I think, how about one other rule instead of getting rid of the full screen on operation, how about we just put the xyz opener and the full screen thing in the horizontal scroll flow, how about the most important buttons are designed to cluster and the scroll position is put on them?
+
+## in_3248 — 2026-12-23 — approval
+
+(to "Want a clickable mockup of this scrolling row to try on your phone?"; a mockup only, nothing decided for the app)
+
+> Build the row mockup
+
+## in_3249 — 2026-12-23 — approval
+
+(on the mockup `prototypes/bottom-row/`: the look and feel; with a question whether the rules for which buttons show stay as they are. Not yet a go-ahead to build in the app)
+
+> Okay this feels pretty good, now this doesn't actually change the logic for what buttons get shown when right? it is really just a new layout of the logic that already shows certain things under certain operations etc?
+
+## in_3250 — 2026-12-23 — approval
+
+(to "Should I build the new row into the app on this branch, keeping today's button rules?", after the AI listed what would change: the XYZ group starting closed, an operation's instruction line folding, Exit moving into the row, full screen and XYZ scrolling)
+
+> Build it in the app
+
+## in_3251 — 2026-12-23 — directive
+
+After trying the mini lessons.
+
+> Some of the lessons dont really seem to teach anything useful, for example the sketching shapes just shows you how to draw a rectangle and circle. It is so easy it doesn't really teach you anything and if it did teach you anything it would already be learned as a beginning step of some other tutorial that needs a circle or square.
+> How about. Also I was trying to design these tutorials to be operation specific which is good but I think it needs something more. how about we try to make our operation specific tools more useful. For example, sketching a rectangle could show a lot more than just click once and then again, it could show to type in the rectangle values and hit enter, it could show to unlock a specific side and reset its value etc. The polygon tool could show how to set multiple sides etc. The fillet chamfer lesson could show how to fillet, how to switch to chamfer via pull and or via clicking the chamfer fillet switcher icon, it could also show how to use variable fillets and chamfers. Basically the whole point of the tutorial is to show an exhaustive set of things that operation can do, not the minimum that it can do. 
+>
+> The hollow tool for example could show that you can leave one face open by selecting it. Then it can show that you can leave multiple faces open by shift selecting a few faces before hollow, then it can show that you can leave no faces open by selecting the whole body and hollowing, also on the whole body hollow step it should probably complete by showing the user how to cut the part in half with the cross section plane to see inside etc. Lets make the hollow tool work on a more interesting shape, lets make a thick walled pipe that is a cylinder with a hollow cylinder extrusion out of the center, then lets have one of the inside edges filleted round. Then we can show hollow by selecting the other flat ring surface, to make a bucket type shape, then undo, then select that flat ring surface and the outer cylinder wall to make a pipe that goes to a flange with the remaining inner core fillet to ring surfaces, then we can select the whole body and hollow and then show the hollow with the cross section plane.
+>
+>
+> The revolve tool doesn't really teach anything, it just says type 360 and press enter, it doesn't show how to orient the orb by clicking on parts of the sketch to go to different faces, it doesn't show how to rotate on different axis, it doesn't show how to orient the orb freely in space, it doesn't show how to do a spiral etc. Also lets make the revolve shape more interesting, maybe the profile of a turned peg part with three straight line edges like a rectangle but the third could have a profile of a turned spoke with an oggee profile etc something like that. 
+>
+> For the loft lets have more intereseting shapes, maybe a circle to one or two polygons that are not centered with each other? We want something that can teach what the different loft settings do, smooth Maybe the loft sweep could have a line that is not centered with its sketch so we can show that the sketch can go to the line or the sketch can stay where it is but foloow the line shape, basically we want to always set things up in a way that we can show all the features. Also the sweep line could maybe me something more interesting like a spline line with uneven curve etc. 
+>
+> Also I think in general the tutorial needs to teach users to select the items that are needed with either single clicks or shift clicks if multiple things need to be selected then press the operation tool, that is the least confusing pathway to teach people.
+
+## in_3316 — 2026-12-23 — directive
+
+> okay do you want to merge into claude/exciting-ptolemy-rdfums, you may need to update some more things there because it has moved on a bit since you copied it to make all your css changes
+
+## in_3317 — 2026-12-23 — directive
+
+(after the one scrolling row was built, `in_3250`: a report)
+
+> I dont see any xyz button?
+
+## in_3318 — 2026-12-23 — directive
+
+(to "Should big screens get the XYZ button too?")
+
+> Oh I meant that it would always work like this big or small, its just that small would probably horizontal scrolling and big wouldn't because it wouldn't overflow
+
+## in_3319 — 2026-12-23 — directive
+
+> Okay it looks pretty good except on the settings page all the key bindings floated left under their titles. They should be floated right inline with their titles floated left, also can we use the more square button shape for those ones?
+## in_3320 — 2026-12-23 — directive
+
+> can we have the search settings bar inline with the settings be inline with the words Settings and the done button, can we have it have a looking glass icon, can we have it use the same styling as the done button with its fully rounded edges.
+
+## in_3321 — 2026-12-23 — directive
+
+> can we use a darker color for the background of the settings page?
+
+## in_3322 — 2026-12-23 — directive
+
+> can we have it so when you hover over sketch name in the world or its icons then it highlights all the sketch parts it owns?
+
+## in_3323 — 2026-12-23 — directive
+
+After the AI's list of what was still open.
+
+> okay lets fix the fastener holes, and the sketches tab and the translation stuff
+
+## in_3324 — 2026-12-23 — directive
+
+The answers to three questions the AI asked (as choices) before the work of `in_3323`. (1) "may I check the work in a headless browser and run the related test files one at a time? No full suite." Choices: "Yes, check it (Recommended)", "No runs". (2) "Drawing title block labels are part of the files you export. In another language, what should an exported drawing say?" Choices: "Your language (Recommended)" (the title block is in the language the app is set to, on screen and in the exported file), "Always English". (3) "When these three fixes pass their checks, should I merge them into claude/exciting-ptolemy-rdfums straight away?" Choices: "Yes, merge when done (Recommended)", "Ask me first". The owner chose:
+
+> Yes, check it (Recommended)
+
+> Your language (Recommended)
+
+> Yes, merge when done (Recommended)
+
+## in_3325 — 2026-12-23 — directive
+
+> Can we have it so that the hidden tag message which normally happens after an extrude also happens after you hide a sketch manually in any way other than in the history menu?
+
+## in_3326 — 2026-12-23 — directive
+
+(with a screenshot of the app in Brave on a computer, dark: full screen, the message button and XYZ together in the middle of a full-width strip)
+
+> Okay it doesn't look great, I was thinking that the xyz and full screen icons would stay in their corners unless width requires them to scroll, I was thinking they would be positioned relative to the page edges the same as the history and ... menu. I was thinking that they would be directly on the world background and so would all the other buttons, the messages should be in their own little boxes and stack on top if they exist.
+
+## in_3327 — 2026-12-23 — directive
+
+The answer to the AI's question "The Beginner lesson seems not to count \"Apply it\" after the pull. Fix it next?".
+
+> Fix the Apply step
+
+## in_3328 — 2026-12-23 — directive
+
+(to "Should I do that second cleanup pass?": shared values for spacing, corners and shadows, and the white message bar and dialog choice chips folded into the shared shapes)
+
+> Do the second pass
+
+## in_3329 — 2026-12-23 — approval
+
+The answer to the AI's recommendation not to show the winning order of rounds first, and instead to mend the diameter change that can silently do nothing and look for other slow cuts like the one in the cylinder ("Should I do those two, and leave the round order as it is?").
+
+> yes, do both, and leave the round order as it is
+
+## in_3330 — 2026-12-23 — directive
+
+> The boolean subtract tool doesn't work at all, it is terrible. Boolean subtract should go into wire-frame like the parts boolean operation, and just let swap who cuts who, and let you  keep or toss the cutter with the plus minus toggle thing that the parts boolean operation uses
+
+## in_3331 — 2026-12-24 — rejection
+
+> Leave it
+
+## in_3340 — 2026-12-24 — directive
+
+(to "Should I start with the safe batch of deletions and small fixes?", after the survey of what else to clean up in the code)
+
+> Do the safe batch
+
+## in_3341 — 2026-12-23 — directive
+
+(quoting back the AI's list of what is still open on the owner's branch; the message ends mid-word, the listed line reads on "and some lessons accept the wrong action")
+
+> can you please work on this stuff "Renaming a body to the next automatic name can give two bodies the same name.
+>
+> * Deepening a boss on a block turned 90 degrees is refused.
+>
+> Left from my own work
+>
+> * Holes don't follow a push/pull made after the Cut, a face that turns, or curved and fillet faces.
+> * PDF drawings are still in English in seven languages, including Chinese, Japanese and Hindi.
+> * No native speaker has read the translations.
+>
+> Smaller UI problems
+>
+> * In German, a sketch name can sit on top of an angle number, and some bottom messages are partly English.
+> * A page error can happen on first load.
+> * Most mini lesson cards show a generic picture, and some le"
+
+## in_3342 — 2026-12-23 — approval
+
+The answers to three questions before that work: may checks be run (headless browser and related test files one at a time, no full suite); may free Noto fonts be added so that PDF drawings can say the seven languages; merge into claude/exciting-ptolemy-rdfums when done.
+
+> Yes, check it (Recommended)
+
+> Add all, load on demand (Recommended)
+
+> Yes, merge when done (Recommended)
+
+## in_3343 — 2026-12-24 — directive
+
+> okay a few things, it seems to leave the mover xyz or rotate orb thing in the view when you go into boolean mode, I think we need to hide that in boolean mode. Also the subtract tool doesn't work when more than two bodies exist, and also it instantly subtracts touching bodies, it should just let you choose bodies to subtract.
+
+## in_3344 — 2026-12-24 — directive
+
+(an idea put to the AI for its view; not yet built)
+
+> sorry to interrupt but I have an idea. Wouldn't it be simpler to basically just have one boolean tool? all it asks is if a body is a cutter or not. - symbol means cutter and + means adder. This no longer means if bodies or tossed or not, its just cutting or not. So then you have one tool that covers everything. Cutters cut into adders, adders add to adders, cutters intersect into other cutters, there is no question of weather parts are kept or not, you can always delete the pieces after the operation.
+
+## in_3345 — 2026-12-24 — directive
+
+(on the one + / − boolean tool; still brainstorming)
+
+> why can it not do parts? parts is just where everything is a cutter
+
+## in_3346 — 2026-12-24 — directive
+
+> hang on dont build it yet, we are still brainstorming
+
+## in_3347 — 2026-12-24 — directive
+
+> Use both pieces
+
+## in_3348 — 2026-12-24 — directive
+
+> what if we did this, adders add, subtracts cut adders, subtracts intersect subtracters, then there are a few operation buttons. Delete Negative Spaces, Fuse Positive Spaces, Cut at Intersections
+
+## in_3349 — 2026-12-24 — directive
+
+> Yes I think we should still have boolean add and boolean subtract and intersect operations, but they are really just shortcuts to set the same operation tool into a state you want. So for example boolean add I think is so simple that it could just add all selected parts, boolean subtract would default to have the first part selected be the adder and all other parts selected cut from it with negative space default to tossed, intersect defaults to all selected parts as cutters with not deleting negatives and cut at intersections
+
+## in_3350 — 2026-12-24 — directive
+
+> Okay so how can we use this tool to deliver what most people expect when coming from other cad programs?
+
+## in_3351 — 2026-12-24 — approval
+
+> Okay this sounds pretty good, so we are back to four preset boolean tools then? Add, subtract, intersect, and parts?
+
+## in_3352 — 2026-12-24 — approval
+
+> okay build it
+
+## in_3353 — 2026-12-24 — directive
+
+> Okay I still think that boolean add needs to ask, because you can have a lot of bodies touching a body but maybe you only want to fuse it to one of them. Also when a body is subtracted it renders entirely gone, which can be hard to select and de-select anymore because you cant see it. Maybe we have just a much fainter wireframe for those ones? Or maybe its entirely invisible but has a much fainter wireframe show up on hover so you can still see the ghost of the part? I think that would be nice. Aside from that I think it is pretty good, except we dont need buttons that flip bodies from positive to negative, that should only be done in the world view because it clutters the buttons too much
+
+## in_3354 — 2026-12-24 — directive
+
+> Can you help me work on claude/exciting-ptolemy-rdfums please. I want a few small fixes, can you please get rid of the word settings at the top of the settings area and instead just have a gear icon. Can we make the background of the settings page darker. Does the cache in settings actually do anything? Can we make the sections of settings in the keyboard binding area split into more distinct sections? like sketch, fabricate etc, the headers of those sections are little words hidden in with the rest and it isn't clear they are sections, I think if they were just full width bold title bar things then that would split it up better. Can we get rid of the full screen option from the ... menu
+
+## in_3355 — 2026-12-24 — directive
+
+(with a phone screenshot in full screen: the browser's notice "To exit full screen, drag from the top and touch the back button" over the bottom row)
+
+> Also when you go full screen, at least in brave on mobile, it has instructrions to exit that cover the full screen exit button and dont actually work. Maybe we should suppress that and just flash the full screen button a few times?
+
+## in_3356 — 2026-12-23 — directive
+
+The answer to the AI's report that the draft tool on round faces, and rarely the moving of a round face, can report success with a wrong shape (older faults), and that it would mend them next with the same kind of check as the diameter change.
+
+> please merge your work into claude/exciting-ptolemy-rdfums, then fix the draft and move faults with the same check
+
+## in_3357 — 2026-12-24 — approval
+
+The answer to "Should I merge a narrower fix for straight parts only, or leave move as it was?", after the AI said the draft and move checks can pass a broken body on parts turned at an angle, that the narrower fix would give the checks only to parts square to the axes (tilted parts behaving as before), and that moving a hole would then take about 4 times as long on release.
+
+> Merge the narrower fix
+
+## in_3358 — 2026-12-24 — directive
+
+> we have a thing where if you pull a face all the way till the body is gone it denies it, and says the body was cut away, can we have it allow it?
+
+## in_3359 — 2026-12-24 — directive
+
+> It was this shape
+
+(with the file `model.cad_93.json`: two imported parts, one subtracted from the other, and two curved walls pushed in)
+
+## in_3360 — 2026-12-24 — directive
+
+> The background of settings in dark mode is good, but in light mode it is a grey, can we have the background in light mode be white?
+
+## in_3361 — 2026-12-24 — directive
+
+> Yes, typed too
+
+(answering: should typed numbers that go all the way through, the History list and a step's pencil included, also delete the body)
+
+## in_3362 — 2026-12-24 — directive
+
+(with a screenshot of a sectioned body and the project file: a hole with its two rims filleted)
+
+> It seems like these two fillets ran past each other? is this a normal outcome for an operation like this? it looks funny.
+
+## in_3363 — 2026-12-24 — directive
+
+(after the AI found that two 4.1 mm fillets on the rims of a 7.1 mm deep hole had run past each other, and asked whether the app should refuse such rounds)
+
+> Okay but can we refuse at the point they would overlap instead of refusing the entire operation? so let the user fillet as much as possible and accept all that fillet request but not past the refusal point
+
+## in_3364 — 2026-12-24 — directive
+
+(to the AI's report that both re-checked faults were still there, and its question whether to fix the Boolean fault now)
+
+> Fix the Boolean fault
+
+## in_3365 — 2026-12-24 — approval
+
+The answers to two questions during that fix: may the related test files be run one at a time (not the full suite); merge into claude/exciting-ptolemy-rdfums once checked.
+
+> Yes, run them (Recommended)
+
+> Yes, merge it (Recommended)
+
+## in_3366 — 2026-12-24 — directive
+
+> Okay can you help me work on the file doctor? The idea is that it would be able to help repair or improve the quality of bad files. What scope do you think it should have? I think it should at least be able to improve the quality of STL files, specifically because other cad programs deliberetly coarse them in order to try to make users pay more money, I want to help these users by reparing the quality of files that have been deliberetly damaged to try to hold their parts hostage, I think this is a key product attribute that will make customers happy
+
+## in_3367 — 2026-12-24 — approval
+
+(to "Should I build that prototype?": a throwaway prototype of the file doctor's first stage, restoring a coarse STL)
+
+> okay lets do it. Do we already have any of that built? or do we need to build from scratch?
+
+## in_3368 — 2026-12-24 — directive
+
+Said after the deeper mini lessons were pushed, on the app faults listed with them and on the tutorial.
+
+> Yes please fix those faults, also there are a few other issues with the tutorial, in many lessons the animation box says right click to open circle menu but that box animation doesn't actually show that, can we have the box animation and the real world animation actually show opening the circle menu when that is what is wanted? also there are lots of situations where the real world clicker animates clicking on real world geometry just by accident because it is under the animation cursor, for example clicking directly on origin, or the world plane, or on the center of a mover orb, or arrow pull handles or bubbles. When these are just accidentally under the cursor animation but not actually intended to be clicked on for the lesson step it can be confusing because it appears as though the animation is asking you to click on this specific thing. Also the boolean tool changed, I think another Claude updated the tutorial for it but you may want to double check the boolean tool tutorial as well. Also the animation instruction box blurs when the circle menu is open, perhaps we should make that (and or the instruction text on small screens when the animation box goes away) stay unblurred even with the circle menu open. Also the drop down arrow on the lesson drop down is so far right that it is partially hanging off the button, we should position that more left
+
+## in_3369 — 2026-12-24 — directive
+
+Said on the list of app faults being mended: item 4 was "a typed or locked face shows no number or lock until you try to drag it", item 5 "scale has no number boxes until you pull or type, and stretching in only one or two directions leaves no History step".
+
+> 4 is correct, it isn't supposed to show you anything till you try to pull it, 5 is sorta correct, it is supposed to show the value when you click the pull arrow,
+
+## in_3370 — 2026-12-24 — directive
+
+> Add ring fillets first, I don't actually have coarse stl exports, do you think you can find some real ones online or make a few of your own for you to test on and for me to test with too?
+
+## in_3371 — 2026-12-24 — directive
+
+> Okay lets plan on working on honesty, but before we do so, where are we? are we in the realm of usable? are we comparable to other mainstream cad programs? Do we have any fixes left for known problems that we should apply? I know you had agents working on something earlier.
+
+("honesty" is the word of the AI's last answer: when the app is not sure it found the same face or edge, it says so and lets the person pick again. Planning it is wanted; nothing about how is decided. No tests authorised.)
+
+## in_3372 — 2026-12-24 — directive
+
+> okay can we build this into the actual app and then we can go back to improving the screws etc, but first can you tell me what is the plan for the UI? when and how does the part doctor show up and what does it look like?
+
+## in_3373 — 2026-12-24 — directive
+Asks to brainstorm a part splitter: a part broken into puzzle pieces that fit back together, mainly for parts too big for a printer but generic; cut and joint placement are key; the machine imposes the limits.
+
+> Can you help me work on this app? I want to build a part splitter to take a part and break it into smaller puzzle pieces that can fit back together. I think this would primarily be used for 3d printers where the part is too big to fit in the print area. But I dont think it should be built exclusively for this because it could be generic. I think the key attributes to make this a useful too would be the specific orientation and break point of pieces, and then the specific shape and orientation of joint sockets, this can also be complicated by the fact that different machines have different requirements like for example overhang limits on 3d printers. So I think we should try to make this generic as much as possible, and then the specific machine will impose orientation and joint type and orientation limits. Can you help me brainstorm how this tool might work?
+
+## in_3374 — 2026-12-24 — directive
+Build the 3D printer version of the part splitter first; first look up existing tools and what people love, hate and complain about.
+
+> Lets build the 3d printer version first because I think it will be the most useful. First can you lookup online about other tools that already do this. What to people love and hate about those tools? What are some of the compliants and pain points?
+
+## in_3375 — 2026-12-24 — directive
+Parts are mostly the app's own models (imports come into the app first); wants auto and manual splitting that are interchangeable: cuts and joints each by hand or automatic, and whatever is automatic editable by hand. Asks how.
+
+> Mostly our own models, even if it is downloaded meshes they will be imported into our cad and always in our context. So here is what I am thinking, we should probably have an auto and a manual method, they should probably be interchangable. So you can manually select where to cut a part manually select what joint types and where to position them, but you could also have it auto do either or both those things, and then you could manually edit whatever it auto did. How can we do that?
+
+## in_3376 — 2026-12-24 — preference
+Answers the AI's question: when the part changes, automatic cuts and joints wait until asked before redoing themselves.
+
+> Wait until I ask
+
+## in_3377 — 2026-12-24 — approval
+Approves building step 1 of the splitter: one flat cut by hand, giving two pieces.
+
+> Build step 1
+
+## in_3378 — 2026-12-24 — directive
+Asks to merge the splitter's branch into `claude/exciting-ptolemy-rdfums` to test it.
+
+> can you merge into claude/exciting-ptolemy-rdfums branch please so I can test it?
+
+## in_3379 — 2026-12-24 — approval
+
+(to "Should I build preview and save first, or wait until the result is an editable solid?")
+
+> Preview and save first

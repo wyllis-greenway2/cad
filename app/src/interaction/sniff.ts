@@ -1,5 +1,5 @@
 // What a file is, by what is in it (`dec_exchange_gaps`): a file dropped on the page or chosen may have no ending, a wrong one (`.txt`, `.dat`) or one an e-mail program added; the program reads it as what it is. Pure bytes in, a kind out.
-import { unzip } from "../compiler/meshfile.ts";
+import { unzip } from "./enginefiles.ts";
 
 export type FileKind = "step" | "iges" | "stl" | "3mf" | "obj" | "brep" | "fcstd" | "svg" | "dxf";
 const ENDING: Record<FileKind, string> = { step: "step", iges: "igs", stl: "stl", "3mf": "3mf", obj: "obj", brep: "brep", fcstd: "FCStd", svg: "svg", dxf: "dxf" };

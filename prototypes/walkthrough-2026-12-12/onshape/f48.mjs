@@ -1,0 +1,22 @@
+import { open, see, model, shot, brief, load, save, DL, titles, under, S, ring } from './h.mjs';
+const { browser, p, errors } = await open('');
+await load(p, DL + 'asm.cad.json');
+await p.mouse.click(32, 32); await p.waitForTimeout(1000);
+await p.getByText('Bodies', {exact:true}).click(); await p.waitForTimeout(800);
+await p.mouse.dblclick(119, 79); await p.waitForTimeout(600);
+let s = await see(p); console.log('dbl', JSON.stringify(s.inputs), s.focus);
+await p.keyboard.press('Control+A'); await p.keyboard.type('Flange DN20'); await p.keyboard.press('Enter'); await p.waitForTimeout(700);
+await p.mouse.dblclick(119, 127); await p.waitForTimeout(600);
+await p.keyboard.press('Control+A'); await p.keyboard.type('Gasket'); await p.keyboard.press('Enter'); await p.waitForTimeout(700);
+s = await see(p); console.log(s.text); 
+await p.mouse.move(200, 127); await p.waitForTimeout(500);
+console.log((await titles(p)).slice(0,8));
+await shot(p, 'f48-a.png');
+// click row to select body
+await p.mouse.click(119, 127); await p.waitForTimeout(700);
+console.log('row click', JSON.stringify((await model(p)).selection), (await see(p)).text);
+await shot(p, 'f48-b.png');
+console.log('h', (await model(p)).history);
+console.log(await save(p, 'named.cad.json'));
+console.log('errors', errors);
+await browser.close();

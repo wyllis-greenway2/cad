@@ -1,0 +1,14 @@
+import { open, see, model, shot, rclick, M, titles, under, clickTitle, text, drag, clickText } from './my.mjs';
+import { load, saveAs, zoomOut, iso, boxO } from './my2.mjs';
+const D='/home/user/cad/prototypes/walkthrough-2026-12-12/f360/';
+const o = await open(''); const p = o.p;
+const cam = async (t) => { const c=(await model(p)).camera; console.log(t, c.az, c.el, c.straight, (await titles(p)).filter(x=>/across|along Z/.test(x)).map(x=>x.slice(0,40))); };
+await load(p, D+'s9.cad.json'); await cam('loaded'); await shot(p,'f44a.png');
+await p.keyboard.press('z'); await p.waitForTimeout(1500); await cam('z');
+await p.keyboard.press('z'); await p.waitForTimeout(1500); await cam('z again');
+await o.browser.close();
+const o2 = await open('?demo=box'); const q=o2.p;
+const cam2 = async (t) => { const c=(await model(q)).camera; console.log(t, c.az, c.el, c.straight); };
+await cam2('demo'); await q.keyboard.press('z'); await q.waitForTimeout(1500); await cam2('z'); await q.keyboard.press('z'); await q.waitForTimeout(1500); await cam2('z again');
+await q.keyboard.press('x'); await q.waitForTimeout(1500); await cam2('x'); await q.keyboard.press('z'); await q.waitForTimeout(1500); await cam2('z after x');
+await o2.browser.close();

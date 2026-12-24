@@ -20,7 +20,26 @@ const block = (s: Session, x0: number, x1: number, y0: number, y1: number, depth
   return runOp(s2, { ...(startOp(scene(s2), [loopFaceRef(r.lines) as never], "extrude") as { op: Op }).op, value: depth })!.session;
 };
 const first = (): Session => block(createSession(kernel), 0, 10, 0, 10, 5);
-const picture = (s: Session) => { const k = s.outcome.kernel!; return (k.bodies ?? []).map((b) => [Math.round(b.volume * 1e3), b.min.map((v) => Math.round(v * 1e3)), b.max.map((v) => Math.round(v * 1e3))]).sort(); };
+/**
+ * mm3 the volume of a body in the picture may differ by from the same body of the step made for good. The picture is made another way on purpose (without the boolean, or as a preview), so its corners differ
+ * from the step's in about the ninth place and the volumes in the fourth: 0.00017 mm3 was seen on the arm of `arm-clearance-in_1060` (`in_3012`, the targeted tests). This is a correction of the test, not
+ * of the code: it compared the two after rounding each to a thousandth, which fails for any two numbers on either side of a half thousandth however close they are. The thousandth is kept as the measure; what
+ * is guarded against is a body that is missing, not cut, or in another place, which is mm3 and mm, not a ten-thousandth.
+ */
+const VOLUME_NOISE = 1e-3;
+/** mm a side of a body's box may differ by between the picture and the step made for good: the same thousandth the test rounded to before (the boxes seen were the same to 1e-9). */
+const BOX_NOISE = 1e-3;
+/** the same bodies: as many, and each of the picture has one of the step's with its volume and its box, within the noise above */
+const same = (a: Session, b: Session, why = ""): void => {
+  const of = (s: Session) => (s.outcome.kernel!.bodies ?? []).map((x) => ({ volume: x.volume, box: [...x.min, ...x.max] }));
+  const A = of(a), left = of(b);
+  assert.equal(A.length, left.length, `${why} as many bodies`);
+  for (const x of A) {
+    const i = left.findIndex((y) => Math.abs(y.volume - x.volume) < VOLUME_NOISE && y.box.every((v, j) => Math.abs(v - x.box[j]!) < BOX_NOISE));
+    assert.ok(i >= 0, `${why} a body of ${x.volume} mm3 in the box ${x.box.join(", ")} is in the picture and not in the step made for good, which has ${left.map((y) => `${y.volume} mm3 in ${y.box.join(", ")}`).join("; ")}`);
+    left.splice(i, 1);
+  }
+};
 const settle = (s: Session) => { assert.ok(s.outcome.kernel && !s.outcome.kernel.stale); return s; };
 const opOf = (s: Session, ref: string): Op => (startOp(scene(s), [ref as never], "extrude") as { op: Op }).op;
 const ARM = "d/loop@arc@e_023.s0@e_019.p0@e_021.p0+e_019.s0+e_021.s0+e_049.s0";
@@ -40,14 +59,14 @@ test("a preview of an arm round a pin, clear of the gear, is the same picture as
   const preview = previewCommand(s0, cmd!)!;
   assert.ok(kernelStats.apartSkipped > before, "the preview was made without the boolean");
   assert.equal(preview.outcome.kernel?.stale, undefined);
-  assert.deepEqual(picture({ outcome: preview.outcome } as Session), picture(settle(real)));
+  same({ outcome: preview.outcome } as Session, settle(real));
 });
 
 test("a preview that goes down through the gear still has the cut (the figure is not apart)", () => {
   const s0 = arm();
   const op = { ...opOf(s0, ARM), value: -11.6 };
   const { preview, real } = both(s0, op);
-  assert.deepEqual(picture({ outcome: preview!.outcome } as Session), picture(settle(real)));
+  same({ outcome: preview!.outcome } as Session, settle(real));
 });
 
 test("block previews: beside, touching, running into and inside another body give the picture the step made for good gives", () => {
@@ -57,6 +76,6 @@ test("block previews: beside, touching, running into and inside another body giv
     const s1 = run(s0, r.command);
     const op = { ...(startOp(scene(s1), [loopFaceRef(r.lines) as never], "extrude") as { op: Op }).op, value: depth };
     const { preview, real } = both(s1, op);
-    assert.deepEqual(picture({ outcome: preview!.outcome } as Session), picture(settle(real)), `${x0}..${x1}`);
+    same({ outcome: preview!.outcome } as Session, settle(real), `${x0}..${x1}`);
   }
 });

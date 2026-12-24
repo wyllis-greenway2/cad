@@ -24,7 +24,7 @@ export function ghostsFromProject(text: string): PartBox[] | null {
       const p = c.part as Json;
       if (p.plane !== "w/XY") { ok = false; return; }
       if (p.kind === "corner" && Array.isArray(p.at)) corner.set(String(p.ref), p.at as number[]);
-      else if (p.kind === "line") { if (p.bulge || p.spline) { ok = false; return; } line.set(String(p.ref), [String(p.a), String(p.b)]); }
+      else if (p.kind === "line") { if (p.bulge || p.spline || p.exact) { ok = false; return; } line.set(String(p.ref), [String(p.a), String(p.b)]); }
       else if (p.kind === "circle") circle.set(String(p.ref), { center: String(p.center), radius: Number(p.radius) });
       return;
     }

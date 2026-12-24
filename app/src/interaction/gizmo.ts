@@ -8,6 +8,7 @@ import { add, scale, sub, dot, cross, normalize, centroid } from "../math/vec.ts
 import type { Scene } from "../operation/scene.ts";
 import { normalOfPlane } from "../operation/part.ts";
 import type { Op } from "./operations.ts";
+import { sectionsOf, valueOf } from "./operations.ts";
 import { patternValues, patternCentre } from "./pattern.ts";
 import type { Camera } from "./camera.ts";
 import { basis } from "./camera.ts";
@@ -40,6 +41,9 @@ export interface Gizmo { handles: Handle[]; centre: Vec3 }
 
 /** A point that lies on the handle itself (its middle: an arrow's, the point half way round a ring): a finger that cannot reach a small handle drags a proxy that starts from here (`in_284`). */
 export const handleMiddle = (h: Handle): Vec3 => h.points.length === 2 ? [(h.points[0]![0] + h.points[1]![0]) / 2, (h.points[0]![1] + h.points[1]![1]) / 2, (h.points[0]![2] + h.points[1]![2]) / 2] : h.points[h.points.length >> 1]!;
+
+/** Where a finger's pad stands on a handle (`in_2808`, `in_2809`): an arrow's tip (the end of its last segment), a ring's arrowhead. */
+export const handleTip = (h: Handle): Vec3 => h.kind === "ring" ? h.points[Math.min(h.head ?? 0, h.points.length - 1)]! : h.points[h.points.length - 1]!;
 
 export const hasGizmo = (kind: Op["kind"]): boolean => kind !== "dimension";
 const AXES: Vec3[] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
@@ -90,7 +94,6 @@ export function edgeDirection(scene: Scene, a: Vec3, b: Vec3, radial?: Vec3): Ve
   return normalize(cross(along, helper)); // a straight edge between parallel faces: any way across it
 }
 
-/** The handles of the cross section plane (`in_392`, `in_394`): arrows along the axes move it, or rings about them turn it, as its chip says. */
 // ---- the three kinds, made one way (`in_593`) ----
 /** An arrow from `from` along the unit `dir`, `len` long (a negative length points the other way). `ratio`: its value is a factor (a scale handle). */
 const arrowAlong = (id: string, axis: 0 | 1 | 2 | null, from: Vec3, dir: Vec3, len: number, ratio?: true): Handle => ({ id, kind: "arrow", axis, points: [from, add(from, scale(dir, len))], ...(ratio ? { ratio } : {}) });
@@ -109,26 +112,6 @@ export const axisPanes = (ax: readonly Vec3[], centre: Vec3, len: number): Handl
 const orbAt = (id: string, at: Vec3): Handle => ({ id, kind: "orb", axis: null, points: [at] });
 
 /**
- * The handles of the cross section plane that is selected (`in_1129`): the mover a body has (the arrows along x, y, z to move it or the rings about them to turn it, whichever `mode` says: 0 moves, 1 turns; the sphere at the junction is where it is put by clicking a
- * corner, an edge or a face), the arrow along its own normal when it has been turned off the axes, and three panes (a square across each axis, beside the junction): a click on one makes the plane lie across that axis and cut away on that side.
- */
-export function sectionGizmo(at: Vec3, cam: Camera, n: Vec3 = [0, 0, 1], mode: 0 | 1 = 0): Gizmo {
-  const L = cam.distance * settings.gizmo.sizeOfView;
-  const nn = normalize(n);
-  const aligned = AXES.some((a) => Math.abs(Math.abs(dot(a, nn)) - 1) < 1e-6);
-  const mover = moverHandles(mode === 1 ? "rotate" : "move", at, L, false);
-  const normal = mode === 0 && !aligned ? [arrowBoth("sheet:n", at, nn, HALF * L * 1.2)] : [];
-  return { centre: at, handles: [...mover.handles.filter((h) => !h.plane), ...normal, ...[0, 1, 2].map((k) => paneAt(`pane:${"xyz"[k]}`, at, k as 0 | 1 | 2, L))] }; // (the plane has its own three panes, clicked to lay it across an axis, `in_1129`: the mover's in-plane panes, which are dragged, are left out)
-}
-/** The pane across axis `k`: a square in the quadrant between the other two axes, clear of the arrows and the rings' first strokes. */
-const paneAt = (id: string, at: Vec3, k: 0 | 1 | 2, L: number): Handle => {
-  const [a, b] = [AXES[(k + 1) % 3]!, AXES[(k + 2) % 3]!];
-  const [o, w] = [0.12 * L, 0.26 * L];
-  const corner = (x: number, y: number): Vec3 => add(at, add(scale(a, x), scale(b, y)));
-  return { id, kind: "pane", axis: k, points: [corner(o, o), corner(o + w, o), corner(o + w, o + w), corner(o, o + w)], dir: AXES[k]! };
-};
-
-/**
  * The handles of the mover (`in_416`): arrows along x, y, z for a move, rings about them for a turn, and the sphere at their junction, which is where the mover measures from and turns about. With the sphere selected the
  * arrows that move it (`piv:`) are there in either tool (the move tool's own arrows give way to them, the turn tool's rings stay).
  */
@@ -136,6 +119,7 @@ function moverHandles(kind: "move" | "rotate" | "both", centre: Vec3, L: number,
   const ax: readonly Vec3[] = frame ?? AXES; // (the mover's own axes when it has been turned, `in_417`)
   const ball = orbAt("pivot", centre);
   const arrows = (id: string): Handle[] => axisArrows(id, ax, centre, 2 * HALF * L);
+  // (the mover's turn handles are full circles again (`in_2142`; they were half arcs, `in_2020`, `in_2031`), as the revolve's and a joint's are: each round its own axis)
   const rings = (): Handle[] => ax.map((d, i) => ring(`rot:${"xyz"[i]}`, centre, d, L * 0.8, i as 0 | 1 | 2));
   // with the sphere selected both sets are up and they work on the mover itself: the arrows move it, the rings turn its axes
   // move and turn are two tools, each with its own handles, acting on the object (`in_421`); the cross section plane has both, as it has no tool to be in
@@ -144,16 +128,21 @@ function moverHandles(kind: "move" | "rotate" | "both", centre: Vec3, L: number,
   return { centre, handles: kind === "move" ? [...arrows("move"), ball] : [...rings(), ball] };
 }
 
+/** The Move tool's own handles at a point, for what is moved that is no step of the model (the exploded view, `dec_feature_assembly_aids`): the three arrows and the ball. */
+export const placeHandles = (centre: Vec3, cam: Camera): Gizmo => moverHandles("move", centre, cam.distance * settings.gizmo.sizeOfView, false);
+
 /** A full circle round `axis` through `centre`, so which plane it turns in is plain to see; the arrowhead sits a little way round. */
-function ring(id: string, centre: Vec3, axis: Vec3, R: number, i: 0 | 1 | 2 | null): Handle {
-  const u = normalize(cross(Math.abs(axis[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0], axis));
-  const v = cross(axis, u);
+/** With `middle` (a direction square to the axis): half of the circle, its middle that way and its two ends square to it (`in_2031`). */
+function ring(id: string, centre: Vec3, axis: Vec3, R: number, i: 0 | 1 | 2 | null, middle?: Vec3): Handle {
+  const u = middle ? normalize(cross(middle, axis)) : normalize(cross(Math.abs(axis[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0], axis));
+  const v = middle ? normalize(middle) : cross(axis, u);
   const points: Vec3[] = [];
+  const [from, span] = middle ? [0, Math.PI] : [0, Math.PI * 2];
   for (let k = 0; k <= RING; k++) {
-    const t = (k / RING) * Math.PI * 2;
+    const t = from + (k / RING) * span;
     points.push(add(centre, scale(add(scale(u, Math.cos(t)), scale(v, Math.sin(t))), R)));
   }
-  return { id, kind: "ring", axis: i, points, dir: axis, head: Math.round(RING / 8) };
+  return { id, kind: "ring", axis: i, points, dir: axis, head: middle ? RING - 1 : Math.round(RING / 8) };
 }
 const cornersOf = (scene: Scene, refs: readonly string[]): Vec3[] => refs.map((r) => scene.parts[r]).filter((p): p is Extract<NonNullable<Scene["parts"][string]>, { kind: "corner" }> => p?.kind === "corner").map((p) => p.at);
 /** The box that holds the body's corners, or null with no body. With several bodies the box of the ones selected (`parts`), so the arrows and rings stand in the middle of what is selected, not of everything (`in_291`). */
@@ -172,6 +161,7 @@ function bodyBox(scene: Scene, parts: readonly string[] = []): { lo: Vec3; hi: V
 
 /** Where the arrows of a move stand as it begins: the middle of the body's box, or of the corners of the drawn figure. Null with nothing to move. */
 export function moveCentre(scene: Scene, op: Op): Vec3 | null {
+  if (op.target === "sheet") { const p = scene.parts[op.parts[0]!]; return p?.kind === "plane" && p.extent !== undefined ? (add(p.at, scale(add(p.u, p.v), p.extent / 2)) as Vec3) : null; }
   if (op.target === "part" && op.sub) return centroid(currentCorners(scene, op.sub, op.stepsAt ?? scene.steps.length));
   if (op.target === "plane") { const pts = cornersOf(scene, op.parts); return pts.length ? centroid(pts) : null; }
   const box = bodyBox(scene, op.parts);
@@ -184,7 +174,7 @@ export function moveCentre(scene: Scene, op: Op): Vec3 | null {
 export function moveOffset(scene: Scene, op: Op): Vec3 {
   if (op.kind !== "move" || !op.from) return [0, 0, 0];
   if (op.target === "part") { const c = moveCentre(scene, op); return c ? sub(c, op.from) : [0, 0, 0]; }
-  if (op.target === "plane") { const c = moveCentre(scene, op); return c ? sub(c, op.from) : [0, 0, 0]; }
+  if (op.target === "plane" || op.target === "sheet") { const c = moveCentre(scene, op); return c ? sub(c, op.from) : [0, 0, 0]; }
   const out: [number, number, number] = [0, 0, 0];
   for (const st of scene.steps.slice(op.stepsAt ?? scene.steps.length)) {
     if (st.type !== "move" || st.parts[0] !== op.parts[0]) continue;
@@ -198,8 +188,13 @@ export function moveOffset(scene: Scene, op: Op): Vec3 {
 /** The handles for the operation that is being set up (or whose handle shows up by itself), sized to the view (about a sixth of the view distance). */
 export function gizmoFor(scene: Scene, op: Op, cam: Camera, sphere = false): Gizmo | null {
   const L = cam.distance * settings.gizmo.sizeOfView;
-  if ((op.kind === "extrude" || op.kind === "pushpull" || op.kind === "offset" || op.kind === "hollow") && op.origin && op.normal) {
+  if ((op.kind === "extrude" || op.kind === "pushpull" || op.kind === "offset" || op.kind === "hollow" || op.kind === "offsetplane") && op.origin && op.normal) {
     // the arrow normal to the figure or the face, pointing both ways: drag it out to pull, in to push
+    // (a pulled face whose number is measured back through the body, `in_2045`: one tip, out of the material; the dashed line the other way is what the number measures)
+    // (a face of the body: a head at each end, the inward one ON the face and not inside the body, `in_2064`)
+    if (op.kind === "pushpull") return { centre: op.origin, handles: [{ id: "pull", kind: "arrow", both: true, axis: null, points: [op.origin, add(op.origin, scale(op.normal, 2 * HALF * L))] }] };
+    // an extrusion's arrow is two halves, out of the sketch's plane and into it, each taken on its own; both chosen, it goes both ways (`in_3240`)
+    if (op.kind === "extrude") return { centre: op.origin, handles: [arrowAlong("pull", null, op.origin, op.normal, HALF * L), arrowAlong("pull:in", null, op.origin, op.normal, -HALF * L)] };
     return { centre: op.origin, handles: [arrowBoth("pull", op.origin, op.normal, HALF * L)] };
   }
   if (op.kind === "mirror" && op.mirrorBox && op.mirrorAt) {
@@ -207,7 +202,7 @@ export function gizmoFor(scene: Scene, op: Op, cam: Camera, sphere = false): Giz
     const centre = mirrorCentre(op);
     const c = op.pivot ?? centre; // (the orb, where the arrows start: the middle of what is mirrored unless it was put elsewhere, `in_440`)
     if (sphere) return moverHandles("move", c, L, true, op.frame);
-    const handles: Handle[] = [orbAt("mir:orb", c)];
+    const handles: Handle[] = [orbAt("pivot", c)];
     (op.frame ?? AXES).forEach((d, i) => {
       const away = op.mirrorAt![i]! - centre[i]!; // (how far the plane stands from the orb along this axis)
       const len = Math.sign(away || 1) * Math.max(Math.abs(away), 0.35 * L);
@@ -221,18 +216,41 @@ export function gizmoFor(scene: Scene, op: Op, cam: Camera, sphere = false): Giz
     const a = axisOf(op);
     const c = revolveCentre(op);
     if (!a || !c) return null;
-    const orb = orbAt("rev:orb", c); // (the mover's orb: it moves when another line is clicked or when it is dragged, `in_436`, `in_468`)
+    const orb = orbAt("pivot", c); // (the mover's orb: it moves when another line is clicked or when it is dragged, `in_436`, `in_468`)
     // the rotate orb: a ring about each of the three axes, wherever the orb stands and however it is turned; the ring taken is the axis that is turned about (`in_468`). On each axis, as on the linear repeat, two arrows
     // in line: the first (`piv:`) puts the orb along that axis, the second, past it (`rev:adv:`), sets the spiral along that axis (`in_529`)
     const ax: readonly Vec3[] = op.frame ?? AXES;
     const rings = ax.map((d, i) => ring(`rev:turn:${"xyz"[i]}`, c, d, L * 0.5, i as 0 | 1 | 2));
     const place = axisArrows("piv", ax, c, L * 0.8);
-    const spiral = ax.map((d, i) => arrowAlong(`rev:adv:${"xyz"[i]}`, i as 0 | 1 | 2, add(c, scale(d, L * 0.95)), d, L * 0.35));
+    // (the spiral shifts the figure along the line it turns about, across the plane of the turn: only that one arrow, `in_2137`)
+    const spiral = ax.flatMap((d, i) => i !== op.axis ? [] : [arrowAlong(`rev:adv:${"xyz"[i]}`, i as 0 | 1 | 2, add(c, scale(d, L * 0.95)), d, L * 0.35)]);
     return { centre: c, handles: [orb, ...rings, ...place, ...spiral] };
   }
   if (op.kind === "edge") {
     // one double arrow, on the edge selected last, through its middle, along the way out of the corner; the size you drag applies to all the selected edges, so one arrow and one bubble are all there is to work with
-    const handles: Handle[] = (op.edges ?? []).slice(-1).map((e, i) => arrowBoth(`edge:${i}`, e.mid, e.dir, HALF * L));
+    const last = (op.edges ?? []).at(-1);
+    // a size that changes along the edge (`in_2130`): an arrow at the start, one at each cut between the sections and one at the end, each sets its own size; the one at the start is the one that is pulled to make the round
+    const stations = !!last?.ends && !!op.variable && !!op.round?.vary && !op.round?.rimVary && !op.twoDist;
+    // two distances (`in_2134`): an arrow lying on each of the two faces, from the edge into the face; each one sets the distance along its face
+    if (op.twoDist && op.round?.vary && last?.ends && op.round.swap) { // (two faces to measure along)
+      const [a, b] = last.ends, e = normalize(sub(b, a)), faces = op.round.faces, n = faces.length, ix = (op.dfaceIx ?? 0) % n;
+      const into = (spec: string): Vec3 => {
+        const v = spec.split(",").map(Number), nrm: Vec3 = [v[0]!, v[1]!, v[2]!], p: Vec3 = [v[4]!, v[5]!, v[6]!];
+        const u = normalize(cross(e, nrm));
+        return dot(u, sub(p, last.mid)) >= 0 ? u : scale(u, -1);
+      };
+      // the tip of each arrow stands at its distance along its face, so it follows the pointer as it is pulled; before there is a distance it has its own length
+      const first = op.typed !== "" ? Math.abs(Number(op.typed) || 0) : Math.abs(valueOf(op) ?? 0);
+      const second = (op.endTyped ?? "") !== "" ? Math.abs(Number(op.endTyped) || 0) : first;
+      const reach = (d: number): number => (d > 1e-6 ? Math.max(d, 0.15 * HALF * L) : 1.6 * HALF * L); // (a very small distance still leaves an arrow that can be taken)
+      return { centre: last.mid, handles: [arrowAlong("edge:d0", null, last.mid, into(faces[ix]!.spec), reach(first)), arrowAlong("edge:d1", null, last.mid, into(faces[(ix + 1) % n]!.spec), reach(second))] };
+    }
+    const handles: Handle[] = (op.edges ?? []).slice(-1).map((e, i) => arrowBoth(`edge:${i}`, stations ? e.ends![0] : e.mid, e.dir, HALF * L));
+    if (stations) {
+      const [a, b] = last!.ends!, n = sectionsOf(op);
+      for (let i = 1; i < n; i++) handles.push(arrowBoth(`edge:cut:${i - 1}`, add(a, scale(sub(b, a), i / n)), last!.dir, HALF * L));
+      handles.push(arrowBoth("edge:end", b, last!.dir, HALF * L));
+    }
     return handles.length ? { centre: scale(add(handles[0]!.points[0]!, handles[0]!.points[1]!), 0.5), handles } : null;
   }
   if (op.kind === "linear" || op.kind === "circular") {
@@ -246,23 +264,21 @@ export function gizmoFor(scene: Scene, op: Op, cam: Camera, sphere = false): Giz
       const pivot: Vec3 = [v[3]!, v[4]!, v[5]!];
       // the rings choose the axis; short arrows along x, y and z move the pivot point (its vertex in the scene), so it can be placed or typed exactly (`in_384`)
       const arrows = axisArrows("piv", ax, pivot, L * 0.45);
-      return { centre: pivot, handles: [...ax.map((d, i) => ring(`rot:${"xyz"[i]}`, pivot, d, L * 0.8, i as 0 | 1 | 2)), ...arrows, orbAt("pivot", pivot), ...axisPanes(ax, pivot, L * 0.45)] }; // (the orb, as on the mover: drag it to place the point the copies turn about, `in_437`)
+      return { centre: pivot, handles: [...ax.map((d, i) => ring(`rot:${"xyz"[i]}`, pivot, d, L * 0.8, i as 0 | 1 | 2)), ...arrows, orbAt("pivot", pivot)] }; // (the orb, as on the mover: drag it to place the point the copies turn about, `in_437`)
     }
     // an arrow along each axis whose end is where the next copy goes (pull it for the distance between them), and a short arrow past the last copy (pull it for how many)
     const c = op.pivot ?? patternCentre(scene, op);
-    const handles: Handle[] = [orbAt("lin:orb", c)]; // (the mover's orb where the arrows start, `in_437`)
+    const handles: Handle[] = [orbAt("pivot", c)]; // (the mover's orb where the arrows start, `in_437`)
     ax.forEach((d, i) => {
       const sp = v[2 * i + 1]!;
       const n = Math.max(1, Math.round(v[2 * i]!));
-      if (Math.abs(sp) < 1e-9) return;
       const sgn = sp < 0 ? -1 : 1;
       const cap = L * 2.2; // (the arrows are drawn no longer than this, so they stay in view whatever the spacing is, `in_382`)
-      handles.push(arrowAlong(`lin:${"xyz"[i]}`, i as 0 | 1 | 2, c, d, sgn * 0.6 * Math.min(Math.abs(sp), cap))); // (short of the next copy's middle: a picture of the direction to pull, the number is for precision, `in_437`)
+      handles.push(arrowAlong(`lin:${"xyz"[i]}`, i as 0 | 1 | 2, c, d, sgn * 0.6 * (Math.abs(sp) < 1e-9 ? L : Math.min(Math.abs(sp), cap)))); // (a distance typed as 0 keeps its arrow and so its boxes: they were gone until another number was typed) (short of the next copy's middle: a picture of the direction to pull, the number is for precision, `in_437`)
       // the stub for how many starts a good way past the last copy (and so well clear of the spacing arrow, which ends at the first), and stays close to the copies once there are some
       const slot = add(c, scale(d, sgn * (Math.min(Math.abs(sp) * n, cap) + L * (n > 1 ? 0.35 : 0.6))));
       handles.push(arrowAlong(`cnt:${"xyz"[i]}`, i as 0 | 1 | 2, slot, d, sgn * L * 0.3));
     });
-    handles.push(...axisPanes(ax, c, 2 * HALF * L)); // (a pane sets the spacing along its two axes at once, `in_1181`)
     return { centre: c, handles };
   }
   if (op.target === "shape" && op.kind === "scale" && op.pivot) {
@@ -276,7 +292,7 @@ export function gizmoFor(scene: Scene, op: Op, cam: Camera, sphere = false): Giz
     const pts = cornersOf(scene, op.parts);
     const ext = (i: number) => (first?.kind === "circle" ? first.radius : pts.length ? Math.max(...pts.map((q) => Math.abs(q[i]! - op.pivot![i]!))) : 0);
     const arrows = c === undefined ? [] : AXES.flatMap((d, i): Handle[] => (i === c ? [] : [arrowAlong(`scale:${"xyz"[i]}`, i as 0 | 1 | 2, op.pivot!, d, ext(i) + 0.5 * L, true)]));
-    const across = c === undefined ? normalize(pl?.kind === "plane" ? pl.u : [1, 0, 0]) : normalize(AXES.reduce<Vec3>((a, d, i) => (i === c ? a : add(a, d)), [0, 0, 0])); // (the all-together arrow runs out at the same angle to the axes of the figure's plane)
+    const across = c === undefined ? scale(normalize(pl?.kind === "plane" ? pl.u : [1, 0, 0]), -1) : normalize(AXES.reduce<Vec3>((a, d, i) => (i === c ? a : sub(a, d)), [0, 0, 0])); // (the all-together arrow runs out from the other side, at the same angle to the axes of the figure's plane, `in_2189`)
     return { centre: op.pivot, handles: [...arrows, arrowAlong("scale", null, op.pivot, across, Math.max(...[0, 1, 2].map((i) => (i === c ? 0 : ext(i)))) + 0.5 * L, true)] };
   }
   if (op.target === "part" && op.sub) {
@@ -291,6 +307,7 @@ export function gizmoFor(scene: Scene, op: Op, cam: Camera, sphere = false): Giz
     const centre = op.kind === "rotate" || op.kind === "move" ? (op.pivot ?? centroid(pts)) : centroid(pts);
     return op.kind === "move" || op.kind === "rotate" ? moverHandles(op.kind, centre, L, sphere, op.frame) : null;
   }
+  if (op.target === "sheet") { const c = moveCentre(scene, op); return c && (op.kind === "move" || op.kind === "rotate") ? moverHandles(op.kind, c, L, false, op.frame) : null; } // (a cross section plane: the same orb as a body's, at its middle, `in_2186`)
   const box = bodyBox(scene, op.parts);
   if (!box) return null;
   // a move that has begun keeps its arrows where the body is by the steps made (the kernel's box lags behind them: the arrows would jump back for a moment, `in_230`)
@@ -299,9 +316,13 @@ export function gizmoFor(scene: Scene, op: Op, cam: Camera, sphere = false): Giz
   if (op.kind === "scale") {
     // an arrow along each axis scales along that axis alone, the diagonal ball scales all together (`in_387`)
     // (all of them stand at the middle and are as long as the mover's, not tied to the body's own size: on a thin body they stay apart and clear of it; the all-together arrow runs out at the same angle to the three)
+    // they stand at the point that stays still: the middle, or the point the person picked (`in_2705` point 8). The orb marks it, as it marks where every mover works from (`in_440`): a click on it and then on a
+    // corner, an edge or a face puts it there, and it can be dragged. With the orb selected only its own arrows are up, which move it; a scale works along the world's axes, so there are no rings to turn them.
     const len = 2 * HALF * L;
-    const arrows = axisArrows("scale", AXES, centre, len, true);
-    return { centre, handles: [...arrows, arrowAlong("scale", null, centre, normalize([1, 1, 1]), len, true), ...axisPanes(AXES, centre, len)] };
+    const at = op.pivot ?? centre;
+    if (sphere) return { centre: at, handles: [...axisArrows("piv", AXES, at, len), orbAt("pivot", at)] };
+    const arrows = axisArrows("scale", AXES, at, len, true);
+    return { centre: at, handles: [...arrows, arrowAlong("scale", null, at, normalize([-1, -1, -1]), len, true), orbAt("pivot", at)] };
   }
   return null;
 }
@@ -333,20 +354,21 @@ function insidePoly(pts: readonly (readonly [number, number])[], x: number, y: n
 }
 export function hitHandle(g: Gizmo, project: (p: Vec3) => [number, number], x: number, y: number, tolPx = settings.gizmo.hitPx, prefer?: string): Handle | null {
   let best: { h: Handle; d: number } | null = null;
-  let wanted: Handle | null = null;
+  let wanted: { h: Handle; d: number } | null = null;
   for (const h of g.handles) {
     const pts = h.points.map(project);
     if (h.kind === "pane") { // a pane is hit anywhere inside it, and only inside it, a little behind the arrows and rings (a handle that is near wins, `in_1127`, `in_1129`)
       const inside = insidePoly(pts, x, y);
       if (inside && (!best || tolPx < best.d)) best = { h, d: tolPx };
-      if (inside && h.id === prefer) wanted = h;
+      if (inside && h.id === prefer) wanted = { h, d: tolPx };
       continue;
     }
     const d = (h.kind === "orb" ? Math.hypot(x - pts[0]![0], y - pts[0]![1]) - 4 : Math.min(...pts.slice(1).map((q, i) => segDist([x, y], pts[i]!, q)))) - (h.id.startsWith("joint:") ? 3 : 0); // (a joint's handle wins over a move arrow along the same axis, `in_323`)
     if (d <= tolPx && (!best || d < best.d)) best = { h, d };
-    if (d <= tolPx && h.id === prefer) wanted = h;
+    if (d <= tolPx && h.id === prefer) wanted = { h, d };
   }
-  return wanted ?? best?.h ?? null; // (where two rings are close, the one already chosen keeps the touch: a finger near another ring does not swap the axis, `in_383`)
+  // where two rings are close, the one already chosen keeps the touch, but only while the pointer is not plainly on another: a finger near another ring does not swap the axis (`in_383`), a pointer on it does (`in_2191`: the chosen ring kept every touch within the whole reach, so another ring could not be taken)
+  return wanted && (!best || wanted.d <= best.d + 4) ? wanted.h : best?.h ?? null;
 }
 
 // ---- what a drag means ----
@@ -376,8 +398,10 @@ export interface Drag {
   origin: Vec3;
   /** the unit direction of the line, or the axis turned about */
   dir: Vec3;
-  /** the parameter, angle (radians) or offset at the start */
+  /** the parameter, angle (radians) or offset at the start (a ratio arrow: the base the factor is counted against, not below a fraction of the arrow, `in_2809`) */
   start: number;
+  /** a ratio arrow: how far along the arrow, as a fraction of its length, it was taken */
+  press?: number;
   offset: Vec3 | null;
   /** an arrow seen nearly end-on: a small move of the pointer would be a big move along it, so the value follows the pointer across the screen instead, at a steady rate (`in_163`) */
   screen?: { x0: number; y0: number; ux: number; uy: number; pxPerMm: number };
@@ -391,7 +415,10 @@ export function startDrag(g: Gizmo, h: Handle, ray: Ray, cam: Camera): Drag | nu
     // the handle slides along the diagonal from the centre: how far along it the pointer is, relative to where you took hold, is the factor
     const dir = sub(h.points[1]!, h.points[0]!);
     const t = paramOnLine(h.points[0]!, normalize(dir), ray);
-    return t === null ? null : { id: h.id, kind: "arrow", ratio: true, axis: h.axis, origin: h.points[0]!, dir, start: Math.max(1e-6, t / Math.hypot(...dir)), offset: null };
+    if (t === null) return null;
+    // (`in_2809` item 2: a press near the pivot made the start almost 0 and the factor a huge or a zero number for a finger's width of drag. The factor starts at 1 where it was pressed, and one step of the arrow's length is counted against a base that is at least a fraction of the whole arrow: `press`, `start`)
+    const press = t / Math.hypot(...dir);
+    return { id: h.id, kind: "arrow", ratio: true, axis: h.axis, origin: h.points[0]!, dir, start: Math.max(settings.op.scaleBaseFraction, press), press, offset: null };
   }
   if (h.kind === "arrow") {
     const dir = normalize(sub(h.points[1]!, h.points[0]!));
@@ -428,10 +455,10 @@ const clean = (v: number) => Math.round(v * 1e6) / 1e6 + 0;
 export function dragTo(d: Drag, ray: Ray, pointer?: readonly [number, number]): { value: number } | { pivot: Vec3 } | null {
   if (d.kind === "arrow" && d.ratio) {
     const t = paramOnLine(d.origin, normalize(d.dir), ray);
-    return t === null ? null : { value: clean(Math.max(0.05, snap(t / Math.hypot(...d.dir) / d.start, 0.01))) };
+    return t === null ? null : { value: clean(Math.max(0.05, snap(1 + (t / Math.hypot(...d.dir) - (d.press ?? d.start)) / d.start, 0.01))) }; // (1 where it was taken; the same as the distance over the start where it was taken beyond the base)
   }
   if (d.kind === "arrow") {
-    const step = d.step ?? settings.op.distanceStep;
+    const step = d.step ?? settings.op.stepMm ?? settings.op.distanceStep;
     if (d.screen && pointer) return { value: clean(snap(((pointer[0] - d.screen.x0) * d.screen.ux + (pointer[1] - d.screen.y0) * d.screen.uy) / d.screen.pxPerMm, step)) };
     const t = paramOnLine(d.origin, d.dir, ray);
     return t === null ? null : { value: clean(snap(t - d.start, step)) };

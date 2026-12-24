@@ -4,15 +4,26 @@ import { drawnRef } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { sub, dot, cross } from "../math/vec.ts";
 import { circumcentre, splineStored } from "./part.ts";
-import { anchorCorners } from "./anchors.ts";
+import type { ExactCurve, ExactSide } from "./part.ts";
+import { exactStored } from "./exactside.ts";
 import type { Scene } from "./scene.ts";
 import { nextId } from "./scene.ts";
 import { live } from "./ownership.ts";
 import { formatId } from "../shared/ref.ts";
 import type { Command } from "./commands.ts";
 
+/**
+ * The same command with every line, arc, spline and circle it draws made construction geometry (`dec_feature_construction_geometry`, `in_2704`): what a drawing tool makes while its Construction switch is on, and the
+ * offset of a construction line. Corners, planes and everything that is not the drawing of a part are as they were.
+ */
+export function asConstruction(c: Command): Command {
+  if (c.type === "batch") return { ...c, commands: c.commands.map(asConstruction) };
+  if (c.type === "addPart" && c.part.origin === "drawn" && (c.part.kind === "line" || c.part.kind === "circle") && !c.part.derived) return { ...c, part: { ...c.part, construction: true } };
+  return c;
+}
+
 /** A line chain through points on a plane: corners d/e_N.p0.. and lines d/e_N.s0.. (closed adds the last line back to the first corner). Returns the command and the refs. */
-export function drawChain(s: Scene, plane: Ref, points: Vec3[], closed = false, opts: { bulges?: number[]; reuse?: boolean } = {}): { command: Command; corners: Ref[]; lines: Ref[] } {
+export function drawChain(s: Scene, plane: Ref, points: Vec3[], closed = false, opts: { bulges?: number[]; reuse?: boolean; /** a side that is an exact curve (`Line.exact`) instead of a chord, by its index */ exacts?: (ExactSide | null | undefined)[] } = {}): { command: Command; corners: Ref[]; lines: Ref[] } {
   const id = nextId(s, "e");
   const spent = live(s); // (a corner an extrude used up is not joined to)
   // with `reuse`, a point where a drawn corner already is on this plane is that corner (lines that meet share it, so a loop of them is a shape)
@@ -28,7 +39,7 @@ export function drawChain(s: Scene, plane: Ref, points: Vec3[], closed = false, 
   const base = { origin: "drawn" as const, plane, movable: true };
   const commands: Command[] = [
     ...points.flatMap((at, i): Command[] => (existing[i] ? [] : [{ type: "addPart", part: { ...base, ref: corners[i]!, kind: "corner", at } }])),
-    ...lines.map((ref, i): Command => ({ type: "addPart", part: { ...base, ref, kind: "line", a: corners[i]!, b: corners[(i + 1) % points.length]!, ...(opts.bulges?.[i] ? { bulge: opts.bulges[i] } : {}) } })),
+    ...lines.map((ref, i): Command => ({ type: "addPart", part: { ...base, ref, kind: "line", a: corners[i]!, b: corners[(i + 1) % points.length]!, ...(opts.bulges?.[i] ? { bulge: opts.bulges[i] } : {}), ...(opts.exacts?.[i] ? { exact: opts.exacts[i] } : {}) } })),
   ];
   return { command: { type: "batch", commands }, corners, lines };
 }
@@ -112,32 +123,15 @@ export function drawSpline(s: Scene, plane: Ref, pts: readonly Vec3[], normal: V
   return { command: { type: "batch", commands }, line: d.lines[0]! };
 }
 
-/**
- * A figure drawn with a corner on a spot where another corner of the drawing already is (its start snapped to the end of a line, a circle centred on a corner) has that corner joined to the other by a coincident
- * relation, so the two stay one point (`in_240`, `in_243`). Lines drawn to a corner share it instead (`reuse`). Two circle centres on one spot are left alone: that is the concentric case, asked about when it is drawn.
- */
-export function joinedAtCorners(s: Scene, plane: Ref, command: Command): Command {
-  const flatten = (c: Command): Command[] => (c.type === "batch" ? c.commands.flatMap(flatten) : [c]);
-  const list = flatten(command);
-  const fresh = list.flatMap((c) => (c.type === "addPart" && c.part.kind === "corner" && c.part.origin === "drawn" && c.part.plane === plane ? [c.part] : []));
-  if (!fresh.length) return command;
-  const centreOfNew = new Set(list.flatMap((c) => (c.type === "addPart" && c.part.kind === "circle" ? [c.part.center] : [])));
-  const spent = live(s);
-  const circleCentres = new Set(Object.values(spent.parts).flatMap((p) => (p.kind === "circle" ? [p.center] : [])));
-  const taken = [...list.flatMap((c) => (c.type === "addPart" ? [c.part.ref] : c.type === "addRelation" ? [c.relation.id] : [])), formatId("e", s.counter)].map((id) => Number(/_(\d+)/.exec(id)?.[1] ?? 0));
-  let n0 = Math.max(s.counter, ...taken);
-  const out: Command[] = [];
-  const pl = spent.parts[plane];
-  const bodyCorners = pl?.kind === "plane" ? anchorCorners(spent, pl) : []; // (the corners of the body as they fall on the plane, `in_310`, `in_311`)
-  for (const c of fresh) {
-    for (const bc of bodyCorners) if (Math.hypot(bc.at[0] - c.at[0], bc.at[1] - c.at[1], bc.at[2] - c.at[2]) <= 1e-6) out.push({ type: "addRelation", relation: { id: formatId("r", ++n0), kind: "coincident", parts: [c.ref, bc.ref] } });
-    for (const p of Object.values(spent.parts)) {
-      if (p.kind !== "corner" || p.origin !== "drawn" || p.derived || p.plane !== plane) continue;
-      if (Math.hypot(p.at[0] - c.at[0], p.at[1] - c.at[1], p.at[2] - c.at[2]) > 1e-6) continue;
-      if (centreOfNew.has(c.ref) && circleCentres.has(p.ref)) continue;
-      out.push({ type: "addRelation", relation: { id: formatId("r", ++n0), kind: "coincident", parts: [c.ref, p.ref] } });
-    }
-  }
-  return out.length ? { type: "batch", commands: [command, ...out] } : command;
+/** A side that is an exact curve of the kernel between these two ends (`Line.exact`, `dec_sketch_exact_curve`): one line like a spline's, with the curve's numbers made relative to its chord. Null when the curve is not on the plane or is one a side cannot hold yet. */
+export function drawExact(s: Scene, plane: Ref, a: Vec3, b: Vec3, curve: ExactCurve, normal: Vec3): { command: Command; line: Ref } | null {
+  const exact = exactStored(curve, a, b, normal);
+  if (!exact) return null;
+  const d = drawChain(s, plane, [a, b], false, { reuse: true });
+  const commands: Command[] = [];
+  for (const c2 of (d.command as { type: "batch"; commands: Command[] }).commands) commands.push(c2.type === "addPart" && c2.part.kind === "line" ? { type: "addPart", part: { ...c2.part, exact } } : c2);
+  return { command: { type: "batch", commands }, line: d.lines[0]! };
 }
+
+// (a corner drawn on a spot where another corner stands is no longer joined to it by a Coincident made by itself: the human decided that nothing is constrained unless asked, `in_2071`; it is offered, not made)
 

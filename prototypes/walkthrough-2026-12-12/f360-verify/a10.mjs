@@ -1,0 +1,11 @@
+import {open,see,model,shot,st,w,ring,type,under,drag,load,clickTitle,clickText} from './v.mjs';
+let o=await open(''); let p=o.p;
+await load(p,'s6.cad.json');
+await clickTitle(p,'History'); await w(p,700);
+await drag(p,167,445,167,250,{steps:15}); await w(p,3000); let s=await see(p); console.log('DRAGGED', s.text.slice(0,400)); await st(p,'rolled'); await shot(p,'a10_rolled.png');
+console.log(await p.evaluate(()=>[...document.querySelectorAll('*')].filter(e=>e.children.length==0&&/^(Sketch|Extrude|Hollow|Fillet|Body)/.test(e.textContent||'')).map(e=>e.textContent+':'+getComputedStyle(e).opacity+':'+getComputedStyle(e.parentElement).opacity+':'+getComputedStyle(e).color).join(' | ')));
+await clickTitle(p,'Close'); await w(p,3000);
+s=await see(p); console.log('STILL 3s', s.text, '|', s.titled.find(t=>/32,32/.test(t))); await p.screenshot({path:'a10_still.png',clip:{x:0,y:0,width:200,height:100}});
+await p.mouse.move(600,600); await p.mouse.move(650,620,{steps:5}); await w(p,1000);
+s=await see(p); console.log('MOVED', s.text, '|', s.titled.find(t=>/32,32/.test(t))); await p.screenshot({path:'a10_moved.png',clip:{x:0,y:0,width:200,height:100}});
+await o.browser.close();

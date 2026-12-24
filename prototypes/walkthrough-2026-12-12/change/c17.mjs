@@ -1,0 +1,17 @@
+import { open, st, text, titles, scr, type, save, load, shot, clickText, clickTitle, ring, rclick, clickW, under } from './h.mjs';
+const { browser, p, errors } = await open('');
+await load(p, '/home/user/cad/prototypes/walkthrough-2026-12-12/change/E.cad.json');
+await p.keyboard.press('z'); await p.waitForTimeout(1500);
+const t = await scr(p,[-24,-16,10]);
+await ring(p, t[0], t[1], 'Sketch', 'Circle'); await p.waitForTimeout(1500);
+const c = await scr(p,[-24,-12,10]), e = await scr(p,[-22,-12,10]);
+await p.mouse.click(c[0],c[1]); await p.waitForTimeout(300); await p.mouse.move(e[0],e[1],{steps:5}); await p.waitForTimeout(300);
+await type(p,'4'); await p.keyboard.press('Enter'); await p.waitForTimeout(800);
+await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+const c2 = await scr(p,[-24,-12,10]);
+await rclick(p, c2[0]+10, c2[1]); await p.waitForTimeout(600); await clickTitle(p,'Repeat'); await clickTitle(p,'Mirror copy'); await p.waitForTimeout(800);
+await clickTitle(p,'Mirror plane along X (mm)'); await p.keyboard.press('Control+a'); await type(p,'-17'); await p.keyboard.press('Enter'); await p.waitForTimeout(1500);
+await p.mouse.move(900,150); await p.waitForTimeout(800); await shot(p,'c17a.png');
+const m = await scr(p,[-10,-12,0]); console.log('mirror copy under', (await under(p,m[0]+10,m[1])).slice(0,300));
+await clickText(p,'Exit sketch'); await p.waitForTimeout(1500); await st(p,'exit'); await text(p,'exit'); await shot(p,'c17b.png');
+console.log('errors', errors); await browser.close();

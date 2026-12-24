@@ -1,0 +1,20 @@
+import { open, see, model, shot, rclick, titles, W, B, barText, clickTitle, clickText, type, under } from './h.mjs';
+import { load, save, P } from './build.mjs';
+const { browser, p, errors } = await open('');
+const sel = async () => JSON.parse(await B(p)).sel;
+const bs = async () => { const j = JSON.parse(await B(p)); return j.n + ' ' + j.bodies.map(b => b.replace(/b\/x_s_0?/, '#').replace('/o{}', '')).join(' ; ') + ' | msg=' + j.msg + ' hist=' + j.hist.commands + '/' + j.hist.cursor + ' op=' + JSON.stringify(j.op) + ' tool=' + JSON.stringify(j.tool); };
+const hist = async () => { await p.mouse.click(32, 32); await W(p, 800); const t = await barText(p); await p.mouse.click(32, 32); await W(p, 500); return t.split('Bodies |')[1]; };
+await load(p, 'ax.cad.json'); console.log(await bs());
+console.log('clash:', await p.evaluate(() => JSON.stringify(window.__cad.frame().clash)?.slice(0, 300)));
+let [qx, qy] = await P(p, [60, 45, 8]); let [ax, ay] = await P(p, [20, 30, 30]);
+// persona: select both bodies then Combine
+await p.mouse.dblclick(qx, qy, { delay: 90 }); await W(p, 600); await p.keyboard.down('Shift'); await p.mouse.click(ax, ay); await p.keyboard.up('Shift'); await W(p, 600); console.log('both', await sel());
+await rclick(p, 1250, 250); await W(p, 700); await clickTitle(p, 'Shape'); await W(p, 400); await clickTitle(p, 'Boolean'); await W(p, 400); await clickTitle(p, 'Subtract'); await W(p, 2000);
+console.log('subtract with both selected:', await bs()); console.log(await barText(p)); console.log((await titles(p)).slice(0, 500)); await shot(p, 'x1a.png');
+await p.keyboard.press('Enter'); await W(p, 2500); console.log('Enter:', await bs()); console.log(await barText(p)); await shot(p, 'x1b.png');
+await p.mouse.click(ax, ay); await W(p, 1500); console.log('click post:', await bs()); console.log(await barText(p)); await shot(p, 'x1c.png');
+await p.keyboard.press('Enter'); await W(p, 3500); console.log('Enter2:', await bs()); console.log(await barText(p)); await shot(p, 'x1d.png');
+console.log('HIST', await hist());
+await p.keyboard.press('Control+z'); await W(p, 3000); console.log('undo:', await bs(), await barText(p));
+console.log(errors);
+await browser.close();

@@ -1,0 +1,18 @@
+import { open, see, model, shot, rclick, titles, W, B, barText, clickTitle, clickText, type } from './h.mjs';
+const { browser, p, errors } = await open('');
+await p.mouse.move(700, 450); await p.mouse.wheel(0, 600); await W(p, 800);
+await rclick(p, 400, 300); await W(p, 700); await clickTitle(p, 'Sketch'); await clickTitle(p, 'Rect'); await W(p, 900);
+await shot(p, 'b1a.png');
+const o = await p.evaluate(() => window.__cad.project([0, 0, 0])); console.log('origin at', JSON.stringify(o));
+await p.mouse.move(o.x ?? o[0], o.y ?? o[1]); await W(p, 300);
+await p.mouse.click(o.x ?? o[0], o.y ?? o[1]); await W(p);
+await p.mouse.move((o.x ?? o[0]) + 200, (o.y ?? o[1]) - 120, { steps: 5 }); await W(p);
+await type(p, '100'); await p.keyboard.press('Tab'); await type(p, '60'); await p.keyboard.press('Enter'); await W(p, 900);
+await shot(p, 'b1b.png');
+await clickText(p, 'Exit sketch'); await W(p, 1200);
+await shot(p, 'b1c.png'); console.log(await barText(p)); console.log(await B(p));
+await type(p, '8'); await W(p); await shot(p, 'b1d.png'); console.log(await barText(p));
+await p.keyboard.press('Enter'); await W(p, 2000);
+await shot(p, 'b1e.png'); console.log(await barText(p)); console.log(await B(p));
+console.log(errors);
+await browser.close();

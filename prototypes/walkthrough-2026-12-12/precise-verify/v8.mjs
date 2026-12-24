@@ -1,0 +1,10 @@
+import { open, see, model, under, shot, ring, type, st, rels, tclick, shiftClick, load, W } from './h.mjs';
+const { browser, p, errors } = await open('');
+await load(p, 'part3.cad.json'); await st(p, 'loaded'); 
+const pts = [[880, 386], [800, 612], [270, 694], [580, 362]];
+for (const [x, y] of pts) console.log(x, y, (await under(p, x, y)).slice(0, 110));
+await p.mouse.click(...pts[0]); await W(p, 500); for (const q of pts.slice(1)) await shiftClick(p, ...q);
+console.log(JSON.stringify((await model(p)).selection));
+await tclick(p, 'A bevel', false); await type(p, '2'); await W(p, 1000); await shot(p, 'v8a.png'); await p.keyboard.press('Enter'); await W(p, 4000);
+await st(p, 'chamfer'); console.log((await see(p)).text.slice(0, 500)); await shot(p, 'v8b.png');
+await browser.close();

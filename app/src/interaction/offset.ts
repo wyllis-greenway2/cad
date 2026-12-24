@@ -6,15 +6,17 @@ import { add, scale, sub, dot, cross, normalize } from "../math/vec.ts";
 import type { Scene } from "../operation/scene.ts";
 import { nextId, lookup } from "../operation/scene.ts";
 import type { Command } from "../operation/commands.ts";
-import type { Part, Plane } from "../operation/part.ts";
+import type { Part } from "../operation/part.ts";
 import { pointOf, normalOfPlane, localOf, liftOf } from "../operation/part.ts";
-import { drawChain, drawCircle } from "../operation/build.ts";
+import { drawChain, drawCircle, asConstruction } from "../operation/build.ts";
 import { bodyOutline, bodyOutlines, outlineCommand, drawnOutline, outlineNear } from "./offsetbody.ts";
 import type { Line } from "../operation/part.ts";
 import { apply } from "../operation/commands.ts";
 import type { Outline } from "./offsetbody.ts";
 
-export type OffsetSource =
+/** what was picked is construction geometry, all of it: its offset is too (`dec_feature_construction_geometry`) */
+export type OffsetSource = OffsetShape & { construction?: true };
+type OffsetShape =
   | { kind: "loop"; plane: Ref; pts: Vec3[]; origin: Vec3; normal: Vec3 }
   | { kind: "circle"; plane: Ref; circle: Ref; centre: Vec3; radius: number; origin: Vec3; normal: Vec3 }
   | { kind: "line"; plane: Ref; a: Vec3; b: Vec3; origin: Vec3; normal: Vec3 }
@@ -31,6 +33,11 @@ const area2 = (p: V2[]): number => p.reduce((s, a, i) => { const b = p[(i + 1) %
 
 /** What a selection can be offset from: a drawn closed figure (straight sides, or with arcs), a chain of sides, one circle, one straight line, the edges or the face of a flat face of the body. */
 export function offsetSource(scene: Scene, parts: Part[]): OffsetSource | null {
+  const src = sourceOf(scene, parts);
+  const curves = parts.filter((p) => p.origin === "drawn" && (p.kind === "line" || p.kind === "circle"));
+  return src && curves.length > 0 && curves.every((p) => (p.kind === "line" || p.kind === "circle") && !!p.construction) ? { ...src, construction: true } : src;
+}
+function sourceOf(scene: Scene, parts: Part[]): OffsetSource | null {
   const get = lookup(scene);
   const first = parts[0];
   if (parts.length && parts.every((p) => p.origin === "body")) {
@@ -61,7 +68,7 @@ export function offsetSource(scene: Scene, parts: Part[]): OffsetSource | null {
     const picked = lineRefs ? lineRefs.map((r) => get(r)).filter((l): l is Line => l?.kind === "line") : chain;
     const rest = !faces.length && parts.every((p) => p.kind === "line" || (p.kind === "corner" && chain.some((l) => l.a === p.ref || l.b === p.ref)));
     const curvy = picked.some((l) => l.center);
-    const usable = picked.length > 0 && (lineRefs || rest) && !picked.some((l) => l.bulge || l.spline);
+    const usable = picked.length > 0 && (lineRefs || rest) && !picked.some((l) => l.bulge || l.spline || l.exact);
     if (usable && curvy) return drawnOutline(scene, picked); // arcs in it
     if (usable && !lineRefs && picked.length > 1) return drawnOutline(scene, picked) ?? separateLines(scene, picked); // a chain of straight sides picked by its sides; lines that are not one chain, each on its own
     if (usable && lineRefs && parts.length > 1) return offsetSource(scene, [face!]); // a closed figure of straight sides picked with its sides and corners: as the face alone
@@ -78,7 +85,7 @@ export function offsetSource(scene: Scene, parts: Part[]): OffsetSource | null {
   }
   if (face) {
     const lines = face.loop.map((r) => get(r));
-    if (lines.some((l) => l?.kind !== "line" || l.center || l.bulge || l.spline)) return null; // straight sides only
+    if (lines.some((l) => l?.kind !== "line" || l.center || l.bulge || l.spline || l.exact)) return null; // straight sides only
     const pts = face.corners.map((c) => pointOf(get, c));
     if (pts.length < 3 || pts.some((p) => !p)) return null;
     const P = pts as Vec3[];
@@ -90,7 +97,7 @@ export function offsetSource(scene: Scene, parts: Part[]): OffsetSource | null {
     const out: V2 = [(s * d[1]) / len, (-s * d[0]) / len];
     return { kind: "loop", plane: planeRef, pts: P, origin: liftOf(pl, [(a0[0] + a1[0]) / 2, (a0[1] + a1[1]) / 2]), normal: add(scale(pl.u, out[0]), scale(pl.v, out[1])) };
   }
-  if (first.kind === "line" && !first.center && !first.bulge && !first.spline) {
+  if (first.kind === "line" && !first.center && !first.bulge && !first.spline && !first.exact) {
     const [a, b] = [pointOf(get, first.a), pointOf(get, first.b)];
     if (!a || !b) return null;
     const dir = normalize(sub(b, a));
@@ -102,7 +109,7 @@ export function offsetSource(scene: Scene, parts: Part[]): OffsetSource | null {
 /** Straight lines on one plane that do not make a chain: each is offset alone, all to the same side as the first. */
 function separateLines(scene: Scene, lines: Line[]): OffsetSource | null {
   const get = lookup(scene);
-  if (lines.some((l) => l.center || l.bulge || l.spline || !l.plane || l.plane !== lines[0]!.plane)) return null;
+  if (lines.some((l) => l.center || l.bulge || l.spline || l.exact || !l.plane || l.plane !== lines[0]!.plane)) return null;
   const pl = get(lines[0]!.plane!);
   if (!pl || pl.kind !== "plane") return null;
   const items: { a: Vec3; b: Vec3; normal: Vec3 }[] = [];
@@ -119,6 +126,10 @@ function separateLines(scene: Scene, lines: Line[]): OffsetSource | null {
 
 /** The command that draws the offset figure `v` out (a negative `v` is in), or null when there is none (an inward offset past the middle, a circle of no size). */
 export function offsetCommand(scene: Scene, src: OffsetSource, v: number): Command | null {
+  const c = shapeCommand(scene, src, v);
+  return c && src.construction ? asConstruction(c) : c;
+}
+function shapeCommand(scene: Scene, src: OffsetSource, v: number): Command | null {
   const pl = lookup(scene)(src.plane);
   if (!pl || pl.kind !== "plane" || Math.abs(v) < 1e-9) return null;
   if (src.kind === "outline") return outlineCommand(scene, src, v);
@@ -191,6 +202,8 @@ export function offsetCommand(scene: Scene, src: OffsetSource, v: number): Comma
   });
   const a = area2(corners);
   if (Math.abs(a) < 1e-6 || Math.sign(a) !== s) return null; // gone past the middle
+  // a side that now runs the other way (or has shrunk to nothing) is gone past the middle too, even when the area keeps its sign, as with a rectangle offset inward by more than half of both its sizes, `in_2584`
+  for (let i = 0; i < n; i++) { const c0 = corners[i]!, c1 = corners[(i + 1) % n]!; if ((c1[0] - c0[0]) * lines[i]!.d[0] + (c1[1] - c0[1]) * lines[i]!.d[1] <= 1e-6) return null; }
   return drawChain(scene, src.plane, corners.map((c) => liftOf(pl, c)), true).command;
 }
 

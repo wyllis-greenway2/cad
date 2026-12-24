@@ -1,3 +1,4 @@
+import { settings } from "../../shared/settings.ts";
 // Small helpers that make the pieces the view is built from: thick lines (they need the screen size), dots, triangle meshes, rings.
 import * as THREE from "three";
 import { Line2 } from "three/addons/lines/Line2.js";
@@ -25,22 +26,26 @@ export const trisMesh = (tris: number[], mat: THREE.Material): THREE.Mesh => {
 };
 /** The points of a circle in 3D (a closed polyline, flat xyz). */
 export const ringOf = (center: Vec3, radius: number, normal: Vec3): number[] => ringPoints(center, radius, normal);
+// (the balls are drawn on both sides, `in_1939`: a selected vertex on the plane a sketch cuts along is cut in half by the cut, as everything is, and with only its outside drawn the half that faced the eye was
+// gone and the rest was seen from within as nothing. Its inside is its colour too, flat, so the half that is left looks like the whole dot. What can be picked is worked out apart from what is drawn.)
 /** Many balls as one object (an instanced mesh: one draw call, one buffer): `points` each with its own radius. The same look as `sphereAt`. */
 export const spheresAt = (points: readonly { at: Vec3; radius: number }[], color: number, depthTest = false): THREE.InstancedMesh => {
-  const mat = new THREE.MeshBasicMaterial({ color, depthTest, transparent: true, opacity: 0.95, ...(depthTest ? { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 } : {}) });
+  const mat = new THREE.MeshBasicMaterial({ color, depthTest, side: THREE.DoubleSide, transparent: true, opacity: 0.95, ...(depthTest ? { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 } : {}) });
   const balls = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 10), mat, points.length);
   const m = new THREE.Matrix4();
   points.forEach((p, i) => { m.makeScale(p.radius, p.radius, p.radius).setPosition(p.at[0], p.at[1], p.at[2]); balls.setMatrixAt(i, m); });
   balls.instanceMatrix.needsUpdate = true;
   balls.frustumCulled = false; // (its box is the one ball at the origin, not where the instances are)
   balls.renderOrder = 5;
+  balls.userData.ball = Math.max(0, ...points.map((p) => p.radius)); // (a cut leaves a ball whose middle is on its plane whole: it cuts a ball's radius further out, `in_1945`)
   return balls;
 };
 export const sphereAt = (p: Vec3, radius: number, color: number, depthTest = false): THREE.Mesh => {
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), new THREE.MeshBasicMaterial({ color, depthTest, transparent: true, opacity: 0.95, ...(depthTest ? { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 } : {}) }));
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), new THREE.MeshBasicMaterial({ color, depthTest, side: THREE.DoubleSide, transparent: true, opacity: 0.95, ...(depthTest ? { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 } : {}) }));
   ball.position.set(...p);
   ball.scale.setScalar(radius);
   ball.renderOrder = 5;
+  ball.userData.ball = radius;
   return ball;
 };
 
@@ -48,6 +53,8 @@ export const sphereAt = (p: Vec3, radius: number, color: number, depthTest = fal
 export function createPen() {
   const mats: { mat: LineMaterial; tag: string }[] = []; // (every thick line's material, told the screen's size; `tag` says whose it is, so what was built for the highlight can be let go when it is built again)
   let tag = "";
+  // the materials a build let go of last time, freed at the next one: freed at once, the graphics card dropped their program before the new lines were drawn and compiled it again, at every move of the pointer
+  const retired = new Map<string, LineMaterial[]>();
   let size = { w: 1, h: 1 };
   return {
     line(pts: number[], color: number | THREE.Color, widthPx: number, depthTest = true): Line2 {
@@ -60,8 +67,8 @@ export function createPen() {
       return new Line2(geo, mat);
     },
     /** A dashed thick line (a guide, not a figure): dashes of `dash` world units with gaps of the same (`in_381`). */
-    dashed(pts: number[], color: number | THREE.Color, widthPx: number, dash: number): Line2 {
-      const line = this.line(pts, color, widthPx, false);
+    dashed(pts: number[], color: number | THREE.Color, widthPx: number, dash: number, depthTest = false): Line2 {
+      const line = this.line(pts, color, widthPx, depthTest);
       const mat = line.material as LineMaterial;
       mat.dashed = true; mat.dashSize = dash; mat.gapSize = dash * 0.7; mat.needsUpdate = true;
       line.computeLineDistances();
@@ -76,6 +83,23 @@ export function createPen() {
       mats.push({ mat, tag });
       return new LineSegments2(geo, mat);
     },
+    /**
+     * A line that is lit (selected, pointed at) is drawn a little nearer the eye than where it lies (`in_1953`): by `settings.pick.liftOfDistance` of how far away it is. It lay at the same depth as the body's own edge
+     * line and a hair from the facets of the faces beside it, so the three took turns in front and the lit line looked dashed. What is well in front of it still hides it.
+     */
+    raise<T extends Line2 | LineSegments2>(line: T): T {
+      const mat = line.material as LineMaterial;
+      mat.onBeforeCompile = (sh) => {
+        // (towards the eye in the view's own space, by a share k of the distance. With a perspective the depth that is kept is -A + B / (w (1 - k)) for a point brought that much nearer, so z, which is depth times w, grows by
+        // B k / (1 - k), B being projectionMatrix[3][2]; `in_1962`: it was first written as A k w, which is the whole of the depth range times k, and every lit line showed through the body. Straight on, depth runs evenly
+        // and the line is brought nearer by k of the height of the view.)
+        const k = settings.pick.liftOfDistance.toFixed(5);
+        sh.vertexShader = sh.vertexShader.replace(/\}\s*$/, `  if (projectionMatrix[2][3] == -1.0) gl_Position.z += projectionMatrix[3][2] * ${k} / (1.0 - ${k});\n  else gl_Position.z += projectionMatrix[2][2] * ${k} / projectionMatrix[1][1];\n}`);
+      };
+      mat.customProgramCacheKey = () => "raised2";
+      mat.needsUpdate = true;
+      return line;
+    },
     setSize(w: number, h: number) {
       size = { w, h };
       for (const m of mats) m.mat.resolution.set(w, h);
@@ -83,7 +107,12 @@ export function createPen() {
     /** The lines made from now on are the `name`'s (an empty name is the scene's own). */
     tagAs(name: string) { tag = name; },
     /** Let go of the lines of `name` (their group was cleared): their materials are freed, not kept for ever. */
-    release(name: string) { for (let i = mats.length - 1; i >= 0; i--) if (mats[i]!.tag === name) { mats[i]!.mat.dispose(); mats.splice(i, 1); } },
+    release(name: string) {
+      for (const mat of retired.get(name) ?? []) mat.dispose();
+      const old: LineMaterial[] = [];
+      for (let i = mats.length - 1; i >= 0; i--) if (mats[i]!.tag === name) { old.push(mats[i]!.mat); mats.splice(i, 1); }
+      retired.set(name, old);
+    },
     /** Build something of lines under a name: what that name built before is let go first, and the lines made inside `make` are its. */
     build(name: string, make: () => void) { this.release(name); const was = tag; tag = name; try { make(); } finally { tag = was; } },
     /** How many lines' materials are kept (for a test). */

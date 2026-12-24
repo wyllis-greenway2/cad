@@ -1,0 +1,23 @@
+import { open, see, model, shot, under, lines, menu, at, st, last, K, w, clickText } from './k.mjs';
+const { browser, p, errors } = await open('');
+await lines(p);
+await p.mouse.click(...at(27.5,0)); await w(p,300); await p.keyboard.down('Shift'); await p.mouse.click(...at(32.5,10)); await w(p,300); await p.mouse.click(...at(15,25)); await p.keyboard.up('Shift'); await w(p,400);
+console.log('sel3', JSON.stringify((await model(p)).selection), 'domsel', JSON.stringify(await p.evaluate(() => String(getSelection()))));
+await shot(p, 'v4-sel3.png');
+const n0 = (await model(p)).history.count;
+await menu(p, 300, 250, 'Constraints', 'Horizontal'); await w(p, 600);
+console.log('after H', await st(p), (await see(p)).text.slice(0, 300), 'hist', n0, (await model(p)).history.count); await shot(p, 'v4-h.png');
+await p.keyboard.press('Escape'); await w(p,300); await p.keyboard.press('Escape'); await p.mouse.click(300, 600); await w(p, 400);
+// edit sketch + shift click
+await p.mouse.click(...at(27.5,0)); await w(p, 500); console.log((await see(p)).text.slice(0,200));
+await clickText(p, 'Edit sketch'); await w(p, 800);
+await p.mouse.click(...at(10,0)); await w(p, 400);
+await p.keyboard.down('Shift'); await p.mouse.click(...at(45,10)); await p.keyboard.up('Shift'); await w(p, 500);
+console.log('edit shift-click sel', JSON.stringify((await model(p)).selection), 'domsel', JSON.stringify(await p.evaluate(() => String(getSelection()))), (await see(p)).text.slice(0,200));
+await shot(p, 'v4-shift.png');
+await p.mouse.click(300,600); await w(p,300);
+await p.mouse.click(...at(10,0)); await w(p, 400);
+await p.keyboard.down('Shift'); await p.mouse.click(700,450); await p.keyboard.up('Shift'); await w(p, 600);
+console.log('edit shift-origin sel', JSON.stringify((await model(p)).selection), 'domsel', JSON.stringify(await p.evaluate(() => String(getSelection()))));
+await shot(p, 'v4-origin.png');
+console.log(errors); await browser.close();

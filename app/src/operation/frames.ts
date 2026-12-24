@@ -45,13 +45,58 @@ export function motionOf(st: Step): Rigid | null {
   return { turn, shift: [pivot[0] - moved[0], pivot[1] - moved[1], pivot[2] - moved[2]], k: 1 };
 }
 
+// A step of the whole model belongs to the bodies that were there when it was made (`in_3017`; row 11 of the modelling session of `in_2991`, position items 10 and 20). A move, turn, scale, mirror or
+// repeat made of the whole model names no body. With History rolled back to above it, a body drawn there stands before the step in the list, and the step, made again, took it too: the new body was
+// turned or copied with the first, and a turn about the middle of the model was about the middle of both. When a step was made is in its own id (the number counts up as parts and steps are made, and a
+// row dragged elsewhere keeps it), and a body is named after the step that made it, so nothing more is written on the step: a step that names no body leaves alone each body that a step with a later
+// number than its own added before it in the list. A file saved before this means the same, read this way. One rule for the kernel (`addedLater`, the `except` of a transform or a pattern op in
+// `compiler/graph.ts`) and for what the page works out itself (`leftAlone`: a sketch on a face of such a body is not carried by the step, `laterMotion`).
+/** When a step was made: the number in its id (`s_017`, `s_017z0`: 17). Null for an id of another form, which says nothing of it. */
+export const madeAt = (id: string): number | null => { const m = /^s_(\d+)/.exec(id); return m ? Number(m[1]) : null; };
+/** The kinds of step that can add a body to the model: a figure made into a piece (unless it says it cuts: the piece a cut splits off is part of the body it was cut from), a file read in, a repeat's copies. */
+const ADDS_BODIES = new Set(["extrude", "revolve", "loft", "sweep", "import", "importMesh", "pattern"]);
+const addsBodies = (st: Step): boolean => ADDS_BODIES.has(st.type) && st.params.mode !== "cut";
+/** The steps before `st` in the list whose bodies `st`, a step of the whole model, leaves as they are: the ones that can add a body and were made later than `st`. None for a step that names its body. */
+export function addedLater(steps: readonly Step[], st: Step): Step[] {
+  const at = madeAt(st.id), i = steps.findIndex((x) => x.id === st.id);
+  if (st.params.body || at === null || i < 0) return [];
+  const taken = takenOf(st);
+  return steps.slice(0, i).filter((x) => addsBodies(x) && (madeAt(x.id) ?? -Infinity) > at && !taken.has(x.id));
+}
+/**
+ * The steps a step of the whole model takes the bodies of although they were made later than it (`takes`: their ids, with a space between): the ones the person put before it by dragging a row of the
+ * History list, the step's own or the body's. A drag is the person saying where the step stands ("the later steps are made again", `dec_feature_history_rows`), which a body drawn with History rolled
+ * back is not; the number in an id cannot tell the two apart, so the drag writes it (`takenByDrag`; review of `in_3017`: a Move dragged below a second body was accepted and then left that body where it
+ * was, with no word).
+ */
+const takenOf = (st: Step): Set<string> => new Set(String(st.params.takes ?? "").split(" ").filter(Boolean));
+/** The kinds of step that work on the whole model when they name no body: a move, a turn, a scale, and a mirror or repeat (`compiler/graph.ts`: the `except` of a transform or a pattern op). */
+const OF_WHOLE_MODEL = new Set(["move", "rotate", "scale", "pattern"]);
+/**
+ * What a drag of rows writes on the steps of the whole model (`takes`): for each such step, the body-adding steps made later than it that stand before it in the list after the drag and did not before.
+ * `before` and `after` are the list as it was and as the drag leaves it. The steps to change, each with its new `takes`; none when the drag put no later-made body before a whole-model step.
+ */
+export function takenByDrag(before: readonly Step[], after: readonly Step[]): { id: string; takes: string }[] {
+  const out: { id: string; takes: string }[] = [];
+  for (const st of after) {
+    if (!OF_WHOLE_MODEL.has(st.type)) continue;
+    const ahead = new Set(before.slice(0, before.findIndex((x) => x.id === st.id)).map((x) => x.id)); // (what stood before it already is as it was: a body drawn with History rolled back stays left alone)
+    const crossed = addedLater(after, st).filter((x) => !ahead.has(x.id));
+    if (crossed.length) out.push({ id: st.id, takes: [...takenOf(st), ...crossed.map((x) => x.id)].join(" ") });
+  }
+  return out;
+}
+/** Whether a step of the whole model leaves the body of that name as it is (a body is named after the step that made it: `x_<step>`, `x_<step>.<n>`). */
+export const leftAlone = (steps: readonly Step[], st: Step, body: string): boolean => { if (!st.params.body && String(st.params.spare ?? "").split(" ").includes(body)) return true; const maker = body.replace(/^x_/, "").split(".")[0]; return addedLater(steps, st).some((x) => x.id === maker); };
+
 /** What the later steps of the whole body do to something made at step `index`: all their motions, one after another. */
-export function laterMotion(steps: readonly Step[], index: number, belongs: (body: string) => boolean = () => false): Rigid {
+export function laterMotion(steps: readonly Step[], index: number, belongs: (body: string) => boolean = () => false, /** a move of the body the step itself made counts (false: only those `belongs` says, for a sketch that is tied to a face of another body) */ own = true, /** the body the thing is on, when it is known: a step of the whole model that leaves that body as it is (`leftAlone`) does not count */ of?: string): Rigid {
   let m = NONE;
   for (let i = index + 1; i < steps.length; i++) {
     const st = steps[i]!;
+    if (of !== undefined && !st.params.body && leftAlone(steps, st, of)) continue;
     // a move of one body of several carries only the sketches of the step that made that body (`in_271`)
-    if (st.params.body && st.params.body !== `x_${steps[index]?.id}` && !belongs(String(st.params.body))) continue;
+    if (st.params.body && !(own && st.params.body === `x_${steps[index]?.id}`) && !belongs(String(st.params.body))) continue;
     const s = stepMotion(st);
     if (s) m = compose(m, s);
   }

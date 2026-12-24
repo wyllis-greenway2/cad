@@ -1,0 +1,23 @@
+import { open, see, model, shot, brief, load, DL, titles, under, S, gasketSketch, ring } from './h.mjs';
+const { browser, p, errors } = await open('');
+await load(p, DL + 'flange.cad.json');
+await gasketSketch(p);
+await p.mouse.click(150, 800); await p.waitForTimeout(400);
+await p.keyboard.press('z'); await p.waitForTimeout(1500);
+const rx = 700 + 30*S*Math.cos(0.5), ry = 450 - 30*S*Math.sin(0.5);
+await p.mouse.click(rx, ry); await p.waitForTimeout(700);
+await p.keyboard.press('e'); await p.waitForTimeout(700);
+let s = await see(p); console.log('E:', s.text, JSON.stringify(s.inputs)); console.log(s.titled.slice(0,8));
+await p.keyboard.type('-3'); await p.waitForTimeout(500);
+s = await see(p); console.log('typed:', s.text, JSON.stringify(s.inputs)); console.log(s.titled.slice(0,8));
+await shot(p, 'f66-a.png');
+await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); await p.mouse.click(150, 800); await p.waitForTimeout(400);
+// measure then type a number
+await p.keyboard.press('z'); await p.waitForTimeout(1500);
+await ring(p, 150, 300, 'View', 'Tape measure'); await p.waitForTimeout(1000);
+await p.mouse.click(700 + 38.5*S, 450); await p.waitForTimeout(800);
+const v0 = (await model(p)).kernel.volume;
+await p.keyboard.type('2'); await p.keyboard.press('Enter'); await p.waitForTimeout(3500);
+console.log('typed 2 Enter while measuring an edge: volume', v0, '->', (await model(p)).kernel.volume, (await see(p)).text.slice(0,200));
+console.log('errors', errors);
+await browser.close();

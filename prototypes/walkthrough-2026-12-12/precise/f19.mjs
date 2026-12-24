@@ -1,0 +1,16 @@
+import { open, see, model, shot, rclick, clickTitle, clickExact, W, ringx, msg, holeCentred, titles, under, sx, sy, rels, titlePos, drag, sel, partsOf, con, solved } from './b.mjs';
+const { browser, p, errors } = await open('');
+await holeCentred(p);
+await clickTitle(p, 'Exit sketch'); await W(p, 2000);
+await p.mouse.click(740, 817); await W(p, 2000); console.log(JSON.stringify((await model(p)).camera));
+await shot(p, 'f19z.png');
+for (const [X,Y] of [[23,21],[27,19]]) console.log(X,Y, (await under(p, sx(X), sy(Y))).slice(0,160));
+await p.mouse.click(sx(23), sy(21)); await W(p, 600);
+await p.keyboard.down('Shift'); await p.mouse.click(sx(27), sy(19)); await p.keyboard.up('Shift'); await W(p, 600); console.log(JSON.stringify((await model(p)).selection).slice(0,400)); console.log((await see(p)).text);
+await shot(p, 'f19a.png');
+await p.keyboard.type('-7'); await W(p, 800); await shot(p, 'f19b.png');
+await p.keyboard.press('Enter'); await W(p, 2500);
+const m = await model(p); console.log(JSON.stringify(m.kernel), m.message); console.log((await see(p)).text); await shot(p, 'f19c.png');
+console.log('expect', 31200 - Math.PI*36*7);
+console.log(errors);
+await browser.close();

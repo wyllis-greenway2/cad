@@ -7,7 +7,7 @@ import { createSession, run, scene } from "../src/interaction/session.ts";
 import type { Session } from "../src/interaction/session.ts";
 import { drawChain, drawCircle, drawSquaredRectangle } from "../src/operation/build.ts";
 import { nextId, figureParams } from "../src/operation/scene.ts";
-import { cutReceiver, makeHolePoints, receiverContext, receiverDialog, receiverStart, receiverStartFor, selectedFace, receiverPlan } from "../src/interaction/addpart.ts";
+import { cutReceiver, makeHolePoints, receiverContext, receiverStart, selectedFace, receiverPlan } from "../src/interaction/addpart.ts";
 import type { ReceiverValues } from "../src/interaction/addpart.ts";
 import { readFaceOutline } from "../src/operation/pathmaps.ts";
 import { faceEdges } from "../src/interaction/offsetbody.ts";
@@ -72,7 +72,7 @@ test("holes along a line drawn on the face: five, from one end to the other, equ
   const { s, top, V } = block();
   const l = drawChain(scene(s), top as never, [[10, 30, 8], [90, 30, 8]]);
   const withLine = select(run(s, l.command), [top, l.lines[0]!]);
-  assert.equal(receiverStartFor(withLine).place, "lines");
+  assert.equal(receiverContext(withLine)!.lines, 1);
   const r = cutReceiver(withLine, vals({ place: "lines", by: "count", value: "5", corners: "ignore", startInset: "0", endInset: "0" }));
   assert.ok(r.ok, r.ok ? "" : r.error);
   near(total(r.value), V - 5 * cyl(4.5, 8));
@@ -110,31 +110,13 @@ test("rules that make no hole, or too many, are refused with the reason", () => 
   const off = cutReceiver(s, vals({ place: "outline", by: "count", value: "4", offset: "40" }));
   assert.ok(off.ok, "an inset that is too big goes smaller (`in_965`)");
 });
-test("the dialog offers where the holes go, says why one cannot be chosen, and swaps the offsets for the path's rules", () => {
+test("what is selected says where the holes can go: the face's outline, the places picked, the lines selected", () => {
   const { s, top } = block();
   const ctx = receiverContext(s)!;
-  const plain = receiverDialog(vals(), 0, ctx);
-  const where = plain.fields.find((f) => f.id === "place")!;
-  assert.deepEqual(where.choices!.map((c) => c.value), ["centre", "picked", "outline", "lines"]);
-  assert.ok(where.choices!.find((c) => c.value === "picked")!.disabled?.includes("select corners"));
-  assert.ok(where.choices!.find((c) => c.value === "lines")!.disabled?.includes("select lines"));
-  assert.equal(where.choices!.find((c) => c.value === "outline")!.disabled, undefined);
-  assert.ok(plain.fields.some((f) => f.id === "dx"));
-  const row = receiverDialog(vals({ place: "outline" }), 0, ctx);
-  assert.equal(row.title, "Fastener holes along a path");
-  assert.ok(!row.fields.some((f) => f.id === "dx") && ["pathpicture", "by", "value", "corners", "offset"].every((id) => row.fields.some((f) => f.id === id)));
-  const pic = row.fields.find((f) => f.id === "pathpicture")!;
-  assert.ok(String(pic.value).includes("<circle") && pic.note?.includes("places") && !pic.note.includes("the first is the"));
-  const noCtx = receiverDialog(vals(), 0);
-  assert.ok(!noCtx.fields.some((f) => f.id === "place"), "the old call is unchanged");
-  assert.equal(top.length > 0, true);
-});
-test("what was selected decides where the dialog starts: picked places, else lines, else the middle", () => {
-  const { s, top } = block();
-  assert.equal(receiverStartFor(s).place, "centre");
+  assert.deepEqual([ctx.places, ctx.lines, ctx.outline?.ok], [0, 0, true]);
   const sc = scene(s);
   const corner = Object.values(sc.parts).find((p) => p.kind === "corner" && p.origin === "body" && p.ref.endsWith("v@100,60,8"))!.ref;
-  assert.equal(receiverStartFor(select(s, [top, corner])).place, "picked");
+  assert.equal(receiverContext(select(s, [top, corner]))!.places, 1);
 });
 
 // ---- a nut on the other side, and walking the row (`in_909`) ----

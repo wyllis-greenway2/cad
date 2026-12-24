@@ -1,0 +1,27 @@
+import { open, see, model, shot, flange, brief, titles, drag, under } from './h.mjs';
+const { browser, p, errors } = await open('');
+await flange(p);
+await p.keyboard.press('Escape'); await p.waitForTimeout(500);
+await p.mouse.click(200, 700); await p.waitForTimeout(400);
+await p.keyboard.press('z'); await p.waitForTimeout(1500);
+console.log('z', await brief(p));
+for (const [x,y] of [[700,450],[1000,450],[1104,450],[400,450]]) console.log(x,y, await under(p,x,y));
+await shot(p, 'f15-a.png');
+// click the disc top face, then C
+await p.mouse.click(1104, 450); await p.waitForTimeout(700);
+console.log('face click', await brief(p), (await see(p)).text);
+await shot(p, 'f15-b.png');
+await p.keyboard.press('c'); await p.waitForTimeout(700);
+console.log('c', await brief(p), (await see(p)).text);
+await p.mouse.click(1104, 450); await p.waitForTimeout(500);
+await p.mouse.move(1150, 450, {steps:5}); await p.waitForTimeout(500);
+console.log(JSON.stringify(await see(p)));
+await shot(p, 'f15-c.png');
+await p.keyboard.type('9'); await p.waitForTimeout(300);
+await p.keyboard.press('Enter'); await p.waitForTimeout(1000);
+console.log('circle', await brief(p), (await see(p)).text);
+await shot(p, 'f15-d.png');
+const s = JSON.parse(await model(p, true)); const flat = s.project.commands.flatMap(c => c.commands || [c]);
+console.log(JSON.stringify(flat.slice(-6)).slice(0,1500));
+console.log('errors', errors);
+await browser.close();

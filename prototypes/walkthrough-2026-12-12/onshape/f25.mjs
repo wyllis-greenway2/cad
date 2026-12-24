@@ -1,0 +1,14 @@
+import { open, see, model, shot, flange, hole, brief, titles, drag, under, ring, S } from './h.mjs';
+const { browser, p, errors } = await open('');
+await flange(p); await hole(p);
+await drag(p, 300, 700, 300, 600, {button:'right'}); await p.waitForTimeout(1200);
+await p.mouse.wheel(0, 300); await p.waitForTimeout(800);
+console.log('under wall', await under(p, 1025, 460));
+await p.mouse.click(1025, 460); await p.waitForTimeout(700);
+console.log('wall sel', await brief(p), (await see(p)).text);
+await shot(p, 'f25-a.png');
+await ring(p, 200, 300, 'Repeat', 'Round repeat'); await p.waitForTimeout(1200);
+console.log('round repeat', await brief(p)); console.log(JSON.stringify(await see(p)));
+await shot(p, 'f25-b.png');
+console.log('errors', errors);
+await browser.close();

@@ -1,7 +1,7 @@
 // Named parameters in the scene (`dec_named_parameters`): the commands that make, change and take away a parameter, and tie a number of a step to a formula.
 import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
-import type { Scene, Step } from "./scene.ts";
+import type { Scene, Step, Relation } from "./scene.ts";
 import { evaluate, evaluateAll, nameOk, usesOf } from "./parameters.ts";
 
 /** The values of the scene's parameters. */
@@ -15,9 +15,30 @@ export function unlinked(st: Step, keys: readonly string[]): Step {
   return Object.keys(links).length ? { ...rest, links } : rest;
 }
 
-/** Every tied number of every step made again from the parameters. A formula that cannot be made leaves the number as it was. */
-function refresh(s: Scene): Scene {
-  const values = valuesOf(s);
+/** A dimension of a sketch no longer tied to a formula (the number it has stays). */
+export function relationUnlinked(r: Relation): Relation {
+  if (r.link === undefined) return r;
+  const { link: _old, ...rest } = r;
+  return rest;
+}
+/** Why a dimension of a sketch cannot have this value (a size is above 0, an angle below 360 degrees too, as its bubble says of a typed number), or null. */
+const sizeWhy = (r: Relation, v: number): string | null => (r.kind === "angle" || r.kind === "arcAngle" ? (v > 0 && v < 360 ? null : "an angle is above 0 and below 360 degrees") : v > 0 ? null : "a size is above 0");
+/** The dimensions of sketches that are tied to a formula, made again from the parameters (`in_2691` question 12 a). A formula that cannot be made, or gives no size, leaves the number as it was; one whose number stays is left as it is. */
+function refreshRelations(s: Scene, values: Readonly<Record<string, number>>): Scene {
+  let changed = false;
+  const relations = s.relations.map((r) => {
+    if (r.link === undefined) return r;
+    const v = evaluate(r.link, values);
+    if (typeof v !== "number" || v === r.value || sizeWhy(r, v)) return r;
+    changed = true;
+    return { ...r, value: v };
+  });
+  return changed ? { ...s, relations } : s;
+}
+/** Every tied number of every step, and of every dimension of a sketch, made again from the parameters. A formula that cannot be made leaves the number as it was. */
+function refresh(s0: Scene): Scene {
+  const values = valuesOf(s0);
+  const s = refreshRelations(s0, values);
   let changed = false;
   const steps = s.steps.map((st) => {
     if (!st.links) return st;
@@ -39,6 +60,13 @@ export function setParameter(s: Scene, name: string, expr: string): Result<Scene
   const { errors } = evaluateAll(next);
   const bad = Object.entries(errors)[0];
   if (bad) return err(`${bad[0]}: ${bad[1]}`);
+  // a dimension of a sketch that follows it must still be a size (`in_2691` question 12 a): refused here, in words, not left behind at its old number without a word
+  const values = evaluateAll(next).values;
+  for (const r of s.relations) {
+    const v = r.link === undefined ? null : evaluate(r.link, values);
+    const why = typeof v === "number" ? sizeWhy(r, v) : null;
+    if (why) return err(`a dimension of a sketch follows ${r.link}, which would be ${Math.round((v as number) * 1e4) / 1e4}: ${why}`);
+  }
   return ok(refresh(withParameters(s, next)));
 }
 
@@ -48,6 +76,8 @@ export function removeParameter(s: Scene, name: string): Result<Scene> {
   if (by) return err(`${by[0]} uses ${name}`);
   const step = s.steps.find((st) => Object.values(st.links ?? {}).some((f) => usesOf(f).includes(name)));
   if (step) return err(`step ${step.id} uses ${name}`);
+  const rel = s.relations.find((r) => r.link !== undefined && usesOf(r.link).includes(name));
+  if (rel) return err(`a dimension of a sketch (${rel.kind}, ${rel.link}) uses ${name}`);
   const { [name]: _gone, ...rest } = s.parameters!;
   return ok(withParameters(s, rest));
 }
@@ -61,4 +91,22 @@ export function linkParam(s: Scene, id: string, key: string, expr: string | null
   const v = evaluate(text, valuesOf(s));
   if (typeof v === "string") return err(v);
   return ok({ ...s, steps: s.steps.map((x) => (x.id === id ? { ...x, params: { ...x.params, [key]: v }, links: { ...(x.links ?? {}), [key]: text } } : x)) });
+}
+
+/**
+ * Tie the number of a dimension of a sketch (a length, a distance, a diameter, a radius, an angle) to a formula of named parameters, or let it go (`expr` null) (`dec_named_parameters`, `in_2691` question 12 a). The
+ * dimension is locked at the formula's value, as a number typed into its bubble locks it (`setRelationValue`); a length is in millimetres and an angle in degrees, as the parameters are. Not a mate's number.
+ */
+export function linkRelation(s: Scene, id: string, expr: string | null): Result<Scene> {
+  const r = s.relations.find((x) => x.id === id);
+  if (!r) return err(`relation ${id} does not exist`);
+  if (expr === null) return ok({ ...s, relations: s.relations.map((x) => (x.id === id ? relationUnlinked(x) : x)) });
+  if (r.value === undefined || r.kind === "mate") return err("only a dimension of a sketch (a length, a distance, a diameter, a radius, an angle) can follow a parameter");
+  const text = expr.trim().replace(/^=/, "");
+  const v = evaluate(text, valuesOf(s));
+  if (typeof v === "string") return err(v);
+  const why = sizeWhy(r, v);
+  if (why) return err(`${text} is ${Math.round(v * 1e4) / 1e4}: ${why}`);
+  const { lapsed: _l, ...rest } = r;
+  return ok({ ...s, relations: s.relations.map((x) => (x.id === id ? { ...rest, value: v, locked: true, link: text } : x)) });
 }

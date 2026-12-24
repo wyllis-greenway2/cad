@@ -12,6 +12,7 @@ import { ok, err } from "../shared/result.ts";
 import type { GearSpec, GearOutline } from "./gear.ts";
 import type { P } from "./arcs.ts";
 import { polar, bulgeOf as bulge, arcMid } from "./arcs.ts";
+import { fx } from "../shared/numbers.ts";
 
 export const GT_TOOTH = {
   "2GT": { pitch: 2, R1: 0.15, R2: 1.0, R3: 0.555, b: 0.4, h: 0.75, pld: 0.254, minTeeth: 12 },
@@ -36,7 +37,7 @@ function htdOutline(spec: GearSpec, kind: "HTD5M" | "HTD8M"): Result<GearOutline
   const z = Math.round(spec.teeth);
   if (!Number.isFinite(z) || z < t.minTeeth || z > 400) return err(`an ${t.name} pulley needs ${t.minTeeth} to 400 teeth`);
   const c = spec.clearance ?? t.clearance;
-  if (!(c >= 0 && c < t.R2 - 0.02)) return err(`the clearance must be from 0 to ${(t.R2 - 0.02).toFixed(2)} mm`);
+  if (!(c >= 0 && c < t.R2 - 0.02)) return err(`the clearance must be from 0 to ${fx((t.R2 - 0.02), 2)} mm`);
   const Ro = (z * t.pitch) / (2 * Math.PI) - t.pld;
   const [R1, R2] = [t.R1 + c, t.R2 - c]; // (the tip circle and the corner, made bigger all round: the corner's circle is the same one, smaller)
   const r3 = Ro - (t.h - t.R1); // (the tip circle is centred this far from the middle of the pulley)
@@ -75,7 +76,7 @@ export function pulleyOutline(spec: GearSpec): Result<GearOutline> {
   const z = Math.round(spec.teeth);
   if (!Number.isFinite(z) || z < t.minTeeth || z > 400) return err(`a ${spec.pulley} pulley needs ${t.minTeeth} to 400 teeth`);
   const c = spec.clearance ?? 0;
-  if (!(c >= 0 && c < t.R1 - 0.02)) return err(`the clearance must be from 0 to ${(t.R1 - 0.02).toFixed(2)} mm`);
+  if (!(c >= 0 && c < t.R1 - 0.02)) return err(`the clearance must be from 0 to ${fx((t.R1 - 0.02), 2)} mm`);
   const Ro = (z * t.pitch) / (2 * Math.PI) - t.pld; // (the outside radius: the pitch radius less the pitch line differential)
   const [R1, R2, R3] = [t.R1 - c, t.R2 + c, t.R3 + c];
   const r3 = Ro - (t.h - t.R3); // (the radius at which the tip circle is centred: it does not move with the clearance)

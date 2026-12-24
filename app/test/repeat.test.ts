@@ -25,11 +25,17 @@ const faces = (s: Session) => Object.values(scene(s).parts).filter((p) => p.kind
 const copyFace = (s: Session, k: number) => faces(s).find((f) => f.ref.includes(`q_1.c${k}_`))!;
 const corner = (s: Session, ref: string) => { const p = scene(s).parts[ref as Ref]; return p?.kind === "corner" ? p.at : null; };
 
-test("the copies are made from the record: locked, named by which copy of which part, and the numbers change them", () => {
+test("the copies are made from the record: parts to work with (`in_2655`), named by which copy of which part, and the numbers change them", () => {
   const { s } = repeated(3);
   assert.equal(faces(s).length, 3);
   const c1 = scene(s).parts["d/q_1.c0_e_001_p0" as Ref];
-  assert.ok(c1 && c1.origin === "drawn" && !c1.movable, "locked");
+  // (they were locked until `in_2650`, `in_2655`, `dec_repeat_parameters`: a copy of a linear, circular or path repeat is a part to work with, and the first edit that names one breaks the repeat first)
+  assert.ok(c1 && c1.origin === "drawn" && c1.movable, "not locked: a part to work with");
+  const at0 = corner(s, "d/q_1.c0_e_001_p0")!;
+  const edited = run(s, { type: "movePart", ref: "d/q_1.c0_e_001_p0" as Ref, to: [at0[0] + 1, at0[1] + 1, 0] });
+  assert.equal(edited.message, null, "a copy can be moved");
+  assert.equal(patternsOf(scene(edited)).length, 0, "and moving it broke the repeat first: the copies are ordinary parts afterwards");
+  assert.equal(faces(edited).length, 3);
   const more = run(s, { type: "setPattern", id: "q_1", params: [5, 15, 1, 0, 1, 0] });
   assert.equal(more.message, null);
   assert.equal(faces(more).length, 5);
@@ -67,7 +73,7 @@ test("a step made from a copy keeps working when the count grows, and a count th
   assert.equal(scene(grown).steps.length, 1);
   assert.ok(grown.outcome.kernel?.mesh, "the body is still there");
   const cut = run(solid, { type: "setPattern", id: "q_1", params: [2, 15, 1, 0, 1, 0] }); // only copy 0 would be left
-  assert.match(cut.message ?? "", /would take away copies: step s_\d+ is made from a copy that would go/);
+  assert.match(cut.message ?? "", /would take away copies: step Body 1 · Extrude 4 mm is made from a copy that would go/);
   assert.deepEqual(patternsOf(scene(cut))[0]!.params, [3, 15, 1, 0, 1, 0], "nothing changed");
   // one copy fewer than were made is fine when the step's copy stays
   assert.equal(run(solid, { type: "setPattern", id: "q_1", params: [3, 25, 1, 0, 1, 0] }).message, null);
@@ -116,7 +122,6 @@ import { homeCamera } from "../src/interaction/camera.ts";
 import { frameOf } from "../src/interaction/frame.ts";
 const env = { w: 800, h: 600, now: 0 };
 const pick = (st: AppState, refs: Ref[]): AppState => ({ ...st, session: { ...st.session, click: { ...st.session.click, selection: refs } } });
-const menu = (st: AppState) => reduce(st, { type: "menu", x: 10, y: 10, button: true }, env).menu!.items.flatMap((i) => i.children ?? [i]);
 
 
 test("a repeat of the body is reopened from its row in the History list, and Apply changes that step", () => {

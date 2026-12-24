@@ -7,7 +7,7 @@ import { createSession, run, scene } from "../src/interaction/session.ts";
 import type { Session } from "../src/interaction/session.ts";
 import { drawSquaredRectangle, drawCircle } from "../src/operation/build.ts";
 import { nextId } from "../src/operation/scene.ts";
-import { exportFile } from "../src/interaction/exportfile.ts";
+import { exportFile, bodyName } from "../src/interaction/exportfile.ts";
 import { exportDialog, exportWith, fitExport, EXPORT_DEFAULTS } from "../src/interaction/transfer.ts";
 import { dxfText, runsOf, boundsOf, sweepOf } from "../src/compiler/flatfile.ts";
 import type { Piece } from "../src/compiler/flatfile.ts";
@@ -96,7 +96,9 @@ test("3MF of two bodies: an object for each, named for its body, both built; rea
   assert.equal((xml.match(/<object /g) ?? []).length, 2);
   assert.equal((xml.match(/<item objectid=/g) ?? []).length, 2);
   const names = [...xml.matchAll(/<object id="\d+" name="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(names.sort(), bodies(s).map((b) => (b as { id: string }).id).sort());
+  // a body is named in the export by its list name, not its id (in_2689)
+  assert.deepEqual(names.sort(), bodies(s).map((b) => bodyName(s, (b as { id: string }).id)).sort());
+  assert.deepEqual(names.sort(), ["Body 1", "Body 2"]);
   const p = await parse3mf(r.bytes);
   assert.ok(p.ok);
   assert.equal(p.value.length, 2);

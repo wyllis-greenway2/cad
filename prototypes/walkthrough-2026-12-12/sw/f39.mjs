@@ -1,0 +1,11 @@
+import { open, shot, rclick, drag, clickTitle, type, see } from './h.mjs';
+import { load, s2, b2 } from './build.mjs';
+const { browser, p, errors } = await open('');
+await load(p, '/home/user/cad/prototypes/walkthrough-2026-12-12/sw/bracket3.cad.json');
+await clickTitle(p, 'History'); await p.waitForTimeout(800);
+await p.mouse.move(167, 223); await p.waitForTimeout(300); await p.mouse.click(258, 223); await p.waitForTimeout(1500); await s2(p, 'pencil on Extrude 34'); await shot(p, 'f39-edit.png');
+console.log((await see(p)).inputs, (await see(p)).titled.filter(t => /mm|Distance|number/.test(t)).join(' ; '));
+await type(p, '44'); await p.waitForTimeout(800); await shot(p, 'f39-typed.png'); console.log((await see(p)).inputs, (await see(p)).titled.filter(t => /mm\)|Distance|number/.test(t)).join(' ; '));
+await p.keyboard.press('Enter'); await p.waitForTimeout(6000); await s2(p, 'flange 44'); await b2(p, '44');
+console.log(await p.evaluate(() => [...document.querySelectorAll('*')].filter(e => e.children.length === 0 && /^Extrude \d/.test(e.textContent)).map(e => e.textContent).join(',')));
+console.log(errors); await browser.close();

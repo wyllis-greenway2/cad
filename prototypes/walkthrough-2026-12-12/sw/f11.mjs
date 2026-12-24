@@ -1,0 +1,16 @@
+import { open, st, txt, shot, rclick, drag, clickTitle, type, under, model } from './h.mjs';
+import { ring, plate, sx, sy, rels, pts, bar } from './build.mjs';
+const { browser, p, errors } = await open('');
+await plate(p);
+await p.mouse.click(650, 540); await p.waitForTimeout(700);
+await ring(p, 650, 540, 'Sketch'); await p.waitForTimeout(1200);
+await ring(p, 1100, 650, 'Sketch', 'Rectangle');
+await p.mouse.move(sx(0)+2, sy(0)+2, { steps: 4 }); await p.waitForTimeout(400); await shot(p, 'f11-hover.png');
+await p.mouse.click(sx(0)+2, sy(0)+2); await p.waitForTimeout(400);
+await p.mouse.move(sx(10), sy(40), { steps: 8 }); await p.waitForTimeout(300);
+await type(p, '6'); await p.keyboard.press('Tab'); await type(p, '50'); await p.keyboard.press('Enter'); await p.waitForTimeout(900);
+await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+await st(p, 'flange rect'); await bar(p, 'rect'); await shot(p, 'f11-rect.png');
+console.log(await rels(p)); console.log(await pts(p));
+await clickTitle(p, 'Exit sketch'); await p.waitForTimeout(1500); await st(p, 'exit'); await bar(p, 'exit'); await shot(p, 'f11-exit.png');
+console.log(errors); await browser.close();

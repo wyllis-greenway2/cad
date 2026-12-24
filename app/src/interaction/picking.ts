@@ -12,7 +12,8 @@ import type { Vec3 } from "../math/vec.ts";
 import { add, scale, sub, dot } from "../math/vec.ts";
 import type { Scene } from "../operation/scene.ts";
 import { lookup } from "../operation/scene.ts";
-import { consumed } from "../operation/ownership.ts";
+import { consumed, sourcesOf } from "../operation/ownership.ts";
+import { sheetCuts } from "../operation/cutface.ts";
 import { inHiddenBody } from "./objects.ts";
 import { buildTree } from "../operation/collide.ts";
 import type { Tree } from "../operation/collide.ts";
@@ -24,14 +25,20 @@ export interface PickOptions {
   lineTol: number;
   /** the world plane that is on: the other two are not there to point at (`in_190`) */
   world?: Ref;
+  /** the world axes can be pointed at (a revolve waits for the line to turn about, `in_2684`): never otherwise, a line outranks a face */
+  axes?: boolean;
   /** a plane being sketched on, looked at straight: whatever lies between it and the camera is not there to point at (`in_194`). `side` is the side of the plane the camera is on (+1 along its normal) */
   inFront?: { at: Vec3; n: Vec3; side: 1 | -1 };
   /** the middle points shown on selected curved edges of the body: where they are drawn, and the corner of the sketch each is (`in_214`) */
   centres?: { at: Vec3; ref: Ref }[];
   /** the cross section (`in_395`): what lies on the side of the plane its normal points to is not drawn, so it is not there to point at */
-  clips?: { at: Vec3; n: Vec3 }[];
+  clips?: { at: Vec3; n: Vec3; /** the bodies it cuts, by name (`in_2816`); absent: every body */ bodies?: string[] }[];
   /** the faces made since the cut began (a sketch's cut is of the model as it was, `in_1385`): they are not cut, so they are there to point at */
   unclipped?: ReadonlySet<Ref>;
+  /** which of a sketch's line or point and a body's edge or corner that lie on each other (a sketch line copied from an edge of the body, `in_2079`) is first under the pointer: the sketch's while a sketch is open or a sketch tool is armed, else the body's. They are one place; the other is the next click (`selection.click` cycles). */
+  prefer?: "drawn" | "body";
+  /** a click that selects (no tool armed, nothing waiting for a point): inside a small circle the disc comes before the middle point and the rim (`in_2691`, question 7 b). Not for a point being placed, a press that begins a drag or a constraint waiting for its parts: there the middle point keeps its whole reach */
+  discFirst?: boolean;
 }
 const DEFAULT_PICK: PickOptions = { pointTol: 10, lineTol: 8 };
 
@@ -55,6 +62,29 @@ function nearestOnScreen(pts: Vec3[], pv: PointerView): Vec3 {
 }
 const ORIGIN_ORDER = { drawn: 0, body: 1, world: 2 } as const;
 
+const seamMemo = new WeakMap<Scene, Set<string>>();
+/**
+ * The seam points of a body (`in_2013`): a round edge that closes on itself (the rim of a cylinder) begins and ends at one point, which the kernel keeps as a vertex. It is no corner of the body (no two
+ * edges meet there), so it is not offered to the pointer. A point where an edge that does not close ends is a corner and stays.
+ */
+function seamsOf(scene: Scene): Set<string> {
+  let out = seamMemo.get(scene);
+  if (!out) {
+    const closed = new Set<string>(), real = new Set<string>();
+    for (const p of Object.values(scene.parts)) if (p.kind === "line" && p.origin === "body") { if (p.a === p.b) closed.add(p.a); else { real.add(p.a); real.add(p.b); } }
+    out = new Set([...closed].filter((r) => !real.has(r)));
+    seamMemo.set(scene, out);
+  }
+  return out;
+}
+/** The name of the body a part of the body is of (`Body.id`; with one body only, that one's), or undefined for what is no part of a body (a drawing, a world plane): the sheets that name bodies cut by it (`in_2816`). */
+function bodyNameOf(scene: Scene, p: Part): string | undefined {
+  if (p.kind === "body") return p.id;
+  if (p.origin !== "body") return undefined;
+  if (p.of) { const b = scene.parts[p.of]; return b?.kind === "body" ? b.id : undefined; }
+  const all = Object.values(scene.parts).filter((q) => q.kind === "body");
+  return all.length === 1 ? (all[0] as { id?: string }).id : undefined;
+}
 export function candidatesAt(scene: Scene, pv: PointerView, opts: PickOptions = DEFAULT_PICK): Candidate[] {
   const get = lookup(scene);
   const used = consumed(scene); // what an extrude has used up is neither drawn nor picked
@@ -62,21 +92,27 @@ export function candidatesAt(scene: Scene, pv: PointerView, opts: PickOptions = 
   const f = opts.inFront;
   const ahead = (q: Vec3): number => dot(sub(q, f!.at), f!.n) * f!.side;
   const tPlane = f && pv.ray ? (() => { const den = dot(f.n, pv.ray!.d); return Math.abs(den) < 1e-9 ? null : dot(f.n, sub(f.at, pv.ray!.o)) / den; })() : null;
-  const cut = (q: Vec3): boolean => !!opts.clips && opts.clips.some((c) => dot(sub(q, c.at), c.n) > 1e-3); // (any sheet that cuts: what lies on the side cut away is not there, `in_459`)
+  const cut = (q: Vec3, of?: Part): boolean => { // (a sheet that names the bodies it cuts leaves the others whole, `in_2816`)
+    if (!opts.clips) return false;
+    const id = of ? bodyNameOf(scene, of) : undefined;
+    return opts.clips.some((c) => dot(sub(q, c.at), c.n) > 1e-3 && sheetCuts(c, id));
+  }; // (any sheet that cuts: what lies on the side cut away is not there, `in_459`)
   const before = (p: Part): boolean => {
-    if (opts.clips?.length && p.origin !== "world") { if (p.kind === "corner" && cut(p.at)) return true; if (p.kind === "line") { const [a, b] = [scene.parts[p.a], scene.parts[p.b]]; if (a?.kind === "corner" && b?.kind === "corner" && cut(a.at) && cut(b.at)) return true; } }
+    if (opts.clips?.length && p.origin !== "world") { if (p.kind === "corner" && cut(p.at, p)) return true; if (p.kind === "line") { const [a, b] = [scene.parts[p.a], scene.parts[p.b]]; if (a?.kind === "corner" && b?.kind === "corner" && cut(a.at, p) && cut(b.at, p)) return true; } }
     if (!f || p.origin === "world") return false;
     if (p.kind === "corner") return ahead(p.at) > 1e-3;
     if (p.kind === "line") { const [a, b] = [scene.parts[p.a], scene.parts[p.b]]; return a?.kind === "corner" && b?.kind === "corner" && ahead(a.at) > 1e-3 && ahead(b.at) > 1e-3; }
     return false;
   };
-  const parts = Object.values(scene.parts).filter((p) => !before(p) && !inHiddenBody(scene, p) && !(opts.world && p.origin === "world" && p.kind === "plane" && p.infinite && p.ref !== opts.world) && !used.has(p.ref) && !(p.kind === "plane" && !!p.section && !!p.hidden) && !((p.kind === "line" || p.kind === "corner") && p.derived));
+  // (a drawn piece of a line of a sketch that is hidden, shown again to outline a region: it can be pointed at, and a click on it takes its line and shows its sketch, `in_2083`)
+  const hiddenPiece = (p: Part): boolean => { if (p.origin !== "drawn") return false; const src = sourcesOf(scene, p.ref); return src.length > 0 && src.every((q) => used.has(q)); };
+  const parts = Object.values(scene.parts).filter((p) => !before(p) && !(p.kind === "axis" && !opts.axes) && !(p.kind === "circle" && p.derived) && !inHiddenBody(scene, p) && !(opts.world && p.origin === "world" && p.kind === "plane" && p.infinite && p.ref !== opts.world) && !used.has(p.ref) && !(p.kind === "plane" && !!p.section) && !(p.kind === "corner" && p.derived) && !(p.kind === "line" && p.derived && !hiddenPiece(p)) && !(p.kind === "line" && p.piece) && !(p.kind === "corner" && p.origin === "body" && seamsOf(scene).has(p.ref)));
   // surfaces first: only the nearest one counts, plus anything flush with it (a shape drawn on a face, a pane lying in a face); things behind it are hidden
   const surfaces: { p: Part; t: number }[] = [];
   for (const p of parts) {
     if (RANK[p.kind] !== 2) continue;
     const t = depthOf(get, p, pv);
-    if (t !== null && opts.clips?.length && p.origin !== "world" && !opts.unclipped?.has(p.ref) && pv.ray && cut(add(pv.ray.o, scale(pv.ray.d, t)))) continue; // (the part of a surface that is cut away cannot be hit)
+    if (t !== null && opts.clips?.length && p.origin !== "world" && !opts.unclipped?.has(p.ref) && pv.ray && cut(add(pv.ray.o, scale(pv.ray.d, t)), p)) continue; // (the part of a surface that is cut away cannot be hit)
     if (t !== null && !(tPlane !== null && p.origin !== "world" && p.origin !== "drawn" && t < tPlane - 1e-3)) surfaces.push({ p, t });
   }
   // an infinite world plane is only the background, whatever lies in front of what: it is what a click lands on only when there is no other surface under the pointer, even if the
@@ -100,11 +136,13 @@ export function candidatesAt(scene: Scene, pv: PointerView, opts: PickOptions = 
     const tp = dot(sub(point, ray.o), ray.d);
     for (const o of occluders) {
       const t = depthOf(get, o, { ...pv, ray });
-      if (t !== null && opts.clips?.length && !opts.unclipped?.has(o.ref) && cut(add(ray.o, scale(ray.d, t)))) continue; // (a face cut away on the screen hides nothing behind it: the inside edges of a body opened by a cross section are there to point at)
-      if (t !== null && t < tp - 1e-3 - 1.5e-3 * tp && !(tPlane !== null && t < tPlane - 1e-3)) return false; // (a face between the camera and the plane being sketched on hides nothing) // (the mesh of a curved face lies a hair inside the true surface, so an edge between two curved faces must not be taken for hidden behind them)
+      if (t !== null && opts.clips?.length && !opts.unclipped?.has(o.ref) && cut(add(ray.o, scale(ray.d, t)), o)) continue; // (a face cut away on the screen hides nothing behind it: the inside edges of a body opened by a cross section are there to point at)
+      if (t !== null && t < tp - 1e-3 - (pv.straight ? 0.05 : 1.5e-3 * tp) && !(tPlane !== null && t < tPlane - 1e-3) && !(f && ahead(add(ray.o, scale(ray.d, t))) > 1e-3)) return false; /* (a face on the camera's side of the sketch plane hides nothing drawn on it, whichever ray is asked: the middle of a circle and the rim pointed at have rays that meet the plane at different depths, `in_2149`) */ // (a face between the camera and the plane being sketched on hides nothing) // (in a straight view the rays are parallel and start ORTHO_EYE_MM away, so the mesh's hair is not taken of that depth, as in `visibleFrom`: a relative slack there was ~15 mm and an edge 5 mm behind a face counted as seen, `in_312`) // (the mesh of a curved face lies a hair inside the true surface, so an edge between two curved faces must not be taken for hidden behind them)
     }
     return true;
   };
+  // how far along the pointer's ray each corner or line is where it is pointed at: of two that lie on each other on the screen, the one nearer the eye is first (below)
+  const along = new Map<Ref, number>();
   for (const p of parts) {
     const rank = RANK[p.kind];
     if (rank > 1) continue;
@@ -112,22 +150,94 @@ export function candidatesAt(scene: Scene, pv: PointerView, opts: PickOptions = 
     if (d === null || d > (rank === 0 ? opts.pointTol : opts.lineTol)) continue;
     if (pv.ray) {
       const o = outlineOf(get, p);
-      const at = o.shape === "point" ? o.at : o.shape === "segment" ? closestOnSegment(pv.ray.o, pv.ray.d, o.a, o.b) : o.shape === "polyline" ? nearestOnScreen(o.pts, pv) : o.shape === "circle" ? o.center : null;
+      // (a circle is asked at the point of its rim that is pointed at, not at its middle: with the middle in view, the part of the rim behind a wall or under a face was still found, and took the click meant for the
+      // face seen there, `in_2689`, `precise-sketch-drawn-through-solid`; seen edge-on, or pointed at in its middle, it is asked at the middle as before)
+      const rim = (c: { center: Vec3; radius: number; normal: Vec3 }): Vec3 => {
+        const den = dot(c.normal, pv.ray!.d);
+        if (Math.abs(den) < 1e-9) return c.center;
+        const off = sub(add(pv.ray!.o, scale(pv.ray!.d, dot(c.normal, sub(c.center, pv.ray!.o)) / den)), c.center);
+        const len = Math.hypot(off[0], off[1], off[2]);
+        return len < 1e-9 ? c.center : add(c.center, scale(off, c.radius / len));
+      };
+      const at = o.shape === "point" ? o.at : o.shape === "segment" ? closestOnSegment(pv.ray.o, pv.ray.d, o.a, o.b) : o.shape === "polyline" ? nearestOnScreen(o.pts, pv) : o.shape === "circle" ? rim(o) : null;
       if (at && !visible(at)) continue;
+      if (at) along.set(p.ref, dot(sub(at, pv.ray.o), pv.ray.d));
+      if (at && (o.shape === "segment" || o.shape === "polyline") && opts.clips?.length && p.origin !== "world" && !opts.unclipped?.has(p.ref) && cut(at, p)) continue; // (the part of an edge that is cut away cannot be pointed at)
     }
     out.push({ ref: p.ref, kind: p.kind, rank, score: d });
+  }
+  // a cross section plane is nothing but its frame: the pointer finds the plane only at the four edges of its square, and what lies inside it is whatever is behind (`in_2179`)
+  for (const p of Object.values(scene.parts)) {
+    if (p.kind !== "plane" || !p.section || p.extent === undefined) continue;
+    const q = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([a, k]) => pv.project(add(add(p.at, scale(p.u, a! * p.extent!)), scale(p.v, k! * p.extent!))));
+    let best = Infinity;
+    for (let i = 0; i < 4; i++) {
+      const [a, b] = [q[i]!, q[(i + 1) % 4]!];
+      const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+      const len2 = dx * dx + dy * dy;
+      const k = len2 < 1e-9 ? 0 : Math.min(1, Math.max(0, ((pv.x - a[0]) * dx + (pv.y - a[1]) * dy) / len2));
+      best = Math.min(best, Math.hypot(pv.x - (a[0] + k * dx), pv.y - (a[1] + k * dy)));
+    }
+    if (best <= opts.lineTol) out.push({ ref: p.ref, kind: p.kind, rank: 1, score: best });
   }
   for (const c of opts.centres ?? []) {
     const [x, y] = pv.project(c.at);
     const d = Math.hypot(x - pv.x, y - pv.y);
     if (d <= opts.pointTol && scene.parts[c.ref]) out.push({ ref: c.ref, kind: "corner", rank: 0, score: d });
   }
+  // a click inside a small circle takes its disc (`in_2691`, question 7 b; `in_2689`, `sw-small-circle-centre-swallows-typed-depth`, `gaps-07`): at the usual distance every point inside a 6.5 mm circle was within reach
+  // of its middle point or of its rim, so the disc was never first and the depth typed next went nowhere. With the pointer inside the disc, the middle point and the rim reach no further than a third of the circle's
+  // size on the screen there (the pointer's distance to the middle plus its distance to the rim) and the rim, from inside, no further than a quarter of it (never under 3 pixels: the line itself is still picked), so a click
+  // anywhere inside that is not on the line or on the middle takes the disc; a circle of 32 pixels or more across its radius is as it was. From outside the rim has its whole reach.
+  // Only for a click that selects (`discFirst`): a point being drawn still snaps to the middle of a small circle from the usual distance, a press on the middle still drags it, and a waiting Dimension still takes it
+  // (`in_2689`, after review: the rule had been for every caller, and the rim had kept the outer third, where the first tester had clicked).
+  for (const c of opts.discFirst ? [...out] : []) {
+    const disc = c.rank === 2 ? scene.parts[c.ref] : undefined;
+    if (disc?.kind !== "face" || !disc.disk || disc.pieces || disc.origin !== "drawn") continue;
+    const circle = scene.parts[disc.disk];
+    const middle = circle?.kind === "circle" ? scene.parts[circle.center] : undefined;
+    if (circle?.kind !== "circle" || middle?.kind !== "corner") continue;
+    const toRim = hitPart(get, circle, pv);
+    if (toRim === null) continue;
+    const [mx, my] = pv.project(middle.at);
+    const size = Math.hypot(mx - pv.x, my - pv.y) + toRim;
+    out = out.filter((k) => !((k.ref === middle.ref && k.score > size / 3) || (k.ref === circle.ref && k.score > Math.max(3, size / 4))));
+  }
   if (!out.length) out.push(...background);
-  const order = (c: Candidate) => ORIGIN_ORDER[scene.parts[c.ref]!.origin];
+  // A region made of nothing but the body's own edges (`dec_body_edge_pieces`, `in_2077`: the top of one half of a block a slot was cut through, as a figure of the sketch plane on that face) draws nothing of its
+  // own: where a face of the body lies under the pointer in the same place, the face is what is seen and it comes first, and the region is the next click on the spot. It took the click from the face with
+  // nothing to show for it, so a size typed for the face was an extrusion of that much on top of it: 14 typed, 24 tall (`in_2991` row 22; the recommendation taken by the owner, `in_3017`: what is drawn under
+  // the pointer wins). Where no face of the body is under it (the mouth of a hole) the region is first as before, and so it is while a sketch is open or a sketch tool is armed (`prefer`: the drawing is meant).
+  const faceUnder = (opts.prefer ?? "body") === "body" && out.some((c) => { const q = scene.parts[c.ref]; return c.rank === 2 && q?.kind === "plane" && q.origin === "body"; });
+  const edgesOnly = (c: Candidate): boolean => { const q = scene.parts[c.ref]; return q?.kind === "face" && !q.holes?.length && q.loop.length > 0 && q.loop.every((r) => { const l = scene.parts[r]; return l?.kind === "line" && l.origin === "body"; }); };
+  const AFTER_BODY = (ORIGIN_ORDER.body + ORIGIN_ORDER.world) / 2; // (behind the body's faces, in front of the world's planes)
+  const order = (c: Candidate) => (faceUnder && edgesOnly(c) ? AFTER_BODY : ORIGIN_ORDER[scene.parts[c.ref]!.origin]);
   // corners and lines are ordered by how near the pointer is, a corner with a little advantage (you aim at a corner on purpose), not corners first however far they are: pointing at a circle's edge
   // a few pixels from its centre point picks the edge, not the point (`in_166`)
-  const near = (c: Candidate) => c.score - (c.rank === 0 ? settings.pick.cornerBonusPx : 0);
-  return out.sort((a, b) => (a.rank === 2 || b.rank === 2 ? a.rank - b.rank : 0) || (a.rank === 2 ? order(a) - order(b) || a.score - b.score : near(a) - near(b) || a.rank - b.rank) || (a.ref < b.ref ? -1 : 1));
+  const first = opts.prefer ?? "body";
+  const near = (c: Candidate) => c.score - (c.rank === 0 ? settings.pick.cornerBonusPx : 0) - (scene.parts[c.ref]!.origin === first ? 0.75 : 0); // (a sketch line on a body edge is the same place: the one the action wants is a hair nearer, `in_2079`)
+  const sorted = out.sort((a, b) => (a.rank === 2 || b.rank === 2 ? a.rank - b.rank : 0) || (a.rank === 2 ? order(a) - order(b) || a.score - b.score : near(a) - near(b) || a.rank - b.rank) || (a.ref < b.ref ? -1 : 1));
+  // two edges or two corners that lie on each other on the screen (within half a pixel, the same kind, both of the body or both drawn): the one nearer the eye is first, and the far one is the next click. Looking
+  // straight down on a block its top and bottom outlines are one line, and the tie went to the order of their names, which is the bottom edge: a chamfer went onto edges that cannot be seen
+  // (`in_2689`, `precise-straight-view-picks-bottom-edge`)
+  for (let i = 0; i < sorted.length; ) {
+    const a = sorted[i]!;
+    let j = i + 1;
+    if (a.rank <= 1 && along.has(a.ref)) while (j < sorted.length && sorted[j]!.rank === a.rank && along.has(sorted[j]!.ref) && order(sorted[j]!) === order(a) && Math.abs(near(sorted[j]!) - near(a)) < 0.5) j++;
+    if (j - i > 1) sorted.splice(i, j - i, ...sorted.slice(i, j).sort((x, y) => { const d = along.get(x.ref)! - along.get(y.ref)!; return Math.abs(d) > 1e-3 ? d : 0; }));
+    i = j;
+  }
+  // a face seen so low that it is a strip, its two edges both within reach of the pointer and neither under it: the edges would take every click, and the face could not be picked; with two edges about equally near and no corner, the face under the pointer comes first (`camera-04`)
+  const [e1, e2] = [sorted[0], sorted[1]];
+  if (e1 && e2 && e1.rank === 1 && e2.rank === 1 && e1.score > 2 && e2.score > 2) {
+    const face = sorted.find((c) => c.rank === 2 && scene.parts[c.ref]?.origin === "body");
+    // (a figure drawn on that face, flush with it and under the pointer, is the surface meant: a 6 mm strip drawn along the edge of a face could not be picked, every click in it took the whole face,
+    // `in_2689`, `sw-thin-figure-on-face-picks-face`)
+    const figure = face ? sorted.find((c) => c.rank === 2 && scene.parts[c.ref]?.kind === "face" && scene.parts[c.ref]?.origin === "drawn") : undefined;
+    const first = figure ?? face;
+    if (first) return [first, ...sorted.filter((c) => c !== first)];
+  }
+  return sorted;
 }
 export const refsAt = (scene: Scene, pv: PointerView, opts?: PickOptions): Ref[] => candidatesAt(scene, pv, opts).map((c) => c.ref);
 /** The part to highlight on hover. */
@@ -218,7 +328,7 @@ export function visibleFrom(scene: Scene, pv: PointerView, point: Vec3, plane?: 
   if (known !== undefined) return known;
   const tPlane = plane ? (() => { const den = dot(plane.n, ray.d); return Math.abs(den) < 1e-9 ? null : dot(plane.n, sub(plane.at, ray.o)) / den; })() : null;
   const tp = dot(sub(point, ray.o), ray.d);
-  const hi = tp - 1e-3 - 1.5e-3 * tp, lo = tPlane !== null ? tPlane - 1e-3 : -Infinity; // (a face nearer than the plane being sketched on hides nothing)
+  const hi = tp - 1e-3 - (pv.straight ? 0.05 : 1.5e-3 * tp), lo = tPlane !== null ? tPlane - 1e-3 : -Infinity; // (a face nearer than the plane being sketched on hides nothing; parallel rays start ORTHO_EYE_MM away, so the slack for the mesh's hair is not taken of that depth: it would hide nothing within 15 mm of the point)
   let seen = !(tree && anyOnRay(tree, ray.o, ray.d, lo, hi));
   if (seen && loose.length) {
     const get = lookup(scene);
@@ -231,5 +341,15 @@ export function visibleFrom(scene: Scene, pv: PointerView, point: Vec3, plane?: 
   return seen;
 }
 
+const sceneIds = new WeakMap<Scene, number>();
+let lastSceneId = 0;
+/** `visibleFrom` for a plane being sketched on, with the key that lets what is found with it be kept: it is the same for every place of the pointer. */
+export function seer(scene: Scene, pv: PointerView, plane: { at: Vec3; n: Vec3 }): ((p: Vec3) => boolean) & { key: string } {
+  let id = sceneIds.get(scene);
+  if (id === undefined) sceneIds.set(scene, (id = ++lastSceneId));
+  const ray = pv.rayAt?.(0, 0);
+  const eye = !ray ? "all" : (pv.straight ? ray.d : ray.o).map((v) => Math.round(v * 1e3)).join();
+  return Object.assign((p: Vec3) => visibleFrom(scene, pv, p, plane), { key: `${id}/${eye}/${plane.at.join()}/${plane.n.join()}` });
+}
 /** Whether a point of the model can be seen from a camera while sketching on a plane: for the suggestions, which do not offer a part of the body that is out of sight (`in_312`). */
 export const seenIn = (cam: Camera, sc: Scene, size: { w: number; h: number }) => (plane: Plane, p: Vec3): boolean => visibleFrom(sc, projector(cam, size.w, size.h).view(0, 0), p, { at: plane.at, n: normalOfPlane(plane) });

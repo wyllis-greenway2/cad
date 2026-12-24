@@ -5,6 +5,7 @@
 // surface. The standard's widths and depths by bore diameter (over 6 to 8: 2 x 1.0; to 10: 3 x 1.4; to 12: 4 x 1.8; to 17: 5 x 2.3; to 22: 6 x 2.8; to 30: 8 x 3.3; to 38: 10 x 3.3, mm; read from the tables the search results
 // of the sources give: fasten.it, baouch, engineersedge, engineeringhardware agree) give the depth when it is not typed. A D flat is a flat cut `flat` mm deep into the round bore (the flat is r - flat from the middle).
 import type { GearSpec } from "./gear.ts";
+import { fx } from "../shared/numbers.ts";
 
 type P = [number, number];
 /** the bores a keyway has a standard for: over `over` mm up to `upto`, the key's width b and the hub's depth t2 (DIN 6885 / ISO 773) */
@@ -27,7 +28,7 @@ export function boreProblem(spec: GearSpec, root: number): string | null {
   if (flat && key) return "a bore has a flat or a keyway, not both";
   const r = bore / 2;
   if (flat) {
-    if (!(flat > 0 && flat < 1.8 * r)) return `the flat is cut from 0 to ${(1.8 * r).toFixed(2)} mm deep into this bore`;
+    if (!(flat > 0 && flat < 1.8 * r)) return `the flat is cut from 0 to ${fx((1.8 * r), 2)} mm deep into this bore`;
     return null;
   }
   if (!(key > 0)) return "the keyway's depth needs its width: give the key's width";

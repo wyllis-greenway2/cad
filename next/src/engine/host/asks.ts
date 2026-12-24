@@ -39,6 +39,7 @@ export interface AskArgs {
     step: string;
     face: Id;
     dist: number;
+    /** a round wall: does a pull along its normal make the circle larger (default) or smaller */ grows?: boolean;
   };
   /** the mesh of what a step made, by face id (E70); `bodies`: only these */ mesh: {
     step: string;
@@ -76,7 +77,7 @@ export const asks: { [K in keyof AskArgs]: (e: Engine, a: AskArgs[K]) => unknown
     return trimAt(st.params as unknown as SketchParams, a.part, a.at, (q) => solvedPositions(q, body));
   },
   pullModes: (e, a) => pullModes(e, a.step, a.face),
-  originalEdit: (e, a) => originalEdit(e, a.step, a.face, a.dist),
+  originalEdit: (e, a) => originalEdit(e, a.step, a.face, a.dist, a.grows),
   mesh: (e, a) => meshOf(bodyOf(e, a.step, "mesh"), { bodies: a.bodies, tolerance: a.tolerance }),
   export: (e, a) => {
     const bytes = exportBody(bodyOf(e, a.step, "export"), a.format, {

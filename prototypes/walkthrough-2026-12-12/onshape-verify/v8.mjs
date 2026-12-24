@@ -1,0 +1,13 @@
+import { open, see, model, shot, under, menu, at, st, last, K, w, openFile, THEIR, drag } from './k.mjs';
+const { browser, p, errors } = await open('');
+await openFile(p, THEIR + 'asm.cad.json'); await p.keyboard.press('Escape'); await w(p, 400);
+await drag(p, 1000, 640, 900, 700, { button: 'right' }); await w(p, 1000); await p.mouse.move(700, 400); await p.mouse.wheel(0, 400); await w(p, 1000);
+const h = async () => { const m = await model(p); return m.history.count + '/' + m.history.cursor + ' sel=' + JSON.stringify(m.selection) + ' msg=' + m.message; };
+console.log('start', await h());
+await menu(p, 150, 200, 'View', 'Cross section'); await w(p, 1500);
+let s = await see(p); console.log('CS1', await h(), '\n', s.text.slice(0, 600), '\n', JSON.stringify(s.titled)); await shot(p, 'v8-1.png');
+await w(p, 6000); s = await see(p); console.log('CS1+6s', s.text.slice(0, 400), JSON.stringify(s.titled.filter(t => /cut|Cut|plane|section/i.test(t)))); await shot(p, 'v8-2.png');
+await p.keyboard.press('Escape'); await w(p, 800); s = await see(p); console.log('ESC', await h(), s.text.slice(0, 300)); await shot(p, 'v8-3.png');
+await menu(p, 150, 200, 'View', 'Cross section'); await w(p, 1500); s = await see(p); console.log('CS2', await h(), s.text.slice(0, 400)); await shot(p, 'v8-4.png');
+await p.keyboard.press('Control+Z'); await w(p, 1500); s = await see(p); console.log('UNDO', await h(), s.text.slice(0, 300));
+console.log(errors); await browser.close();

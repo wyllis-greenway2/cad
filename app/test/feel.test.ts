@@ -82,7 +82,7 @@ test("a second extrusion stays a new piece while it only touches or stands apart
   assert.ok(Math.abs(down.outcome.kernel!.volume! - (4000 - 125)) < 1, `${down.outcome.kernel!.volume}`);
 });
 
-test("sketching on a plane with a block between it and the camera: the block does not take the drawing, and goes see-through; in 3D it is all as it was (`in_194`)", () => {
+test("sketching on a plane with a block between it and the camera: the block does not take the drawing and stays solid (`in_194`, `in_2146`)", () => {
   let s = createSession(kernel);
   const r = drawRectangle(scene(s), XY, [5, 0, 0], [25, 20, 0], [1, 0, 0], [0, 1, 0]);
   s = run(s, r.command);
@@ -92,7 +92,7 @@ test("sketching on a plane with a block between it and the camera: the block doe
   st = advance({ ...st, anim: st.anim ? { ...st.anim, t0: -1e6 } : null }, 1e6);
   assert.equal(st.cam.straight, true);
   st = reduce(st, { type: "begin", name: "rect" }, env);
-  assert.equal(frameOf(st, { w: 800, h: 600 }).fadeBody, true, "the body is see-through");
+  assert.equal(frameOf(st, { w: 800, h: 600 }).fadeBody, false, "the body stays solid while sketching (`in_2146`; see-through before, `in_194`)");
   const [x, y] = projector(st.cam, 800, 600).project([0, 10, 5]);
   const clicked = reduce(st, { type: "click", x, y, count: 1, shift: false }, env);
   assert.equal(clicked.tool!.plane, worldRef("YZ"), "the drawing is on the plane that was chosen, not on the face of the block in front of it");
@@ -135,7 +135,7 @@ test("the state snapshot has what is needed to see what the human sees, can be w
   for (const key of ["selection", "tool", "op", "world", "message", "kernel", "scene", "history", "settings", "underPointer", "viewport"]) assert.ok(key in back, key);
 });
 
-test("body: a switch icon by the move arrows goes to turning and by the rings back; a click on a ring chooses its axis before anything is dragged and its ring is lit; a preview while dragging does not carry the sketches (`in_206`)", () => {
+test("body: the switch icon on the orb goes from moving to turning, to orienting and back to moving (`in_2020`); a click on a ring chooses its axis before anything is dragged and its ring is lit; neither the preview nor the command made for good carries the sketches (`in_206`, `dec_normal_cad_sketches` stage 2)", () => {
   let s = createSession(kernel);
   const r = drawRectangle(scene(s), XY, [0, 0, 0], [20, 10, 0], [1, 0, 0], [0, 1, 0]);
   s = run(s, r.command);
@@ -146,7 +146,8 @@ test("body: a switch icon by the move arrows goes to turning and by the rings ba
   assert.equal(f1.modeSwitch?.to, "rotate", "by the move arrows: a way to turning");
   st = reduce(st, { type: "begin", name: "rotate" }, env);
   const f2 = frameOf(st, { w: 800, h: 600 });
-  assert.equal(f2.modeSwitch?.to, "move", "by the rings: a way back to moving");
+  assert.equal(f2.modeSwitch?.to, "orient", "on the orb while turning: on to orienting the mover, and from there back to moving (`in_2020`)");
+  assert.equal(frameOf({ ...st, moverSphere: true }, { w: 800, h: 600 }).modeSwitch?.to, "move");
   assert.equal(f2.entry, null, "no angle is shown until a ring is selected (`in_238`)");
   assert.equal(f2.gizmo!.chosen, "rot:z");
   // a click on the X ring chooses X
@@ -158,11 +159,11 @@ test("body: a switch icon by the move arrows goes to turning and by the rings ba
   assert.equal(clicked.op!.axis, 0);
   assert.equal(frameOf(clicked, { w: 800, h: 600 }).entry!.fields[0]!.label, "X");
   assert.equal(frameOf(clicked, { w: 800, h: 600 }).gizmo!.chosen, "rot:x");
-  // the preview is only the step; the command made for good also carries the sketches
+  // the preview is only the step, and so is the command made for good: the sketch stays where it was drawn
   const full = opCommand(scene(clicked.session), { ...clicked.op!, value: 30 })!;
   const preview = opCommand(scene(clicked.session), { ...clicked.op!, value: 30 }, { preview: true })!;
   const kinds = (c: typeof full): string[] => (c.type === "batch" ? c.commands.map((x) => x.type) : [c.type]);
-  assert.ok(kinds(full).includes("transformFigure"));
+  assert.ok(!kinds(full).includes("transformFigure") && kinds(full).includes("addStep"));
   assert.deepEqual(kinds(preview), ["addStep"]);
 });
 

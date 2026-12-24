@@ -134,7 +134,7 @@ test("the menu item selects what is similar, the chip's boxes loosen a rule and 
   assert.equal(selection(st.session).length, 4);
   assert.equal(st.session.message, "selected 4 similar edges");
   let f = frameOf(st, env);
-  assert.deepEqual(f.similar?.rules.map((r) => [r.id, r.on]), [["kind", true], ["size", true], ["angle", true], ["direction", false]]);
+  assert.deepEqual(f.similar?.rules.map((r) => [r.id, r.on]), [["kind", true], ["size", true], ["angle", true], ["direction", false], ["surface", false]]);
   st = reduce(st, { type: "similarRule", rule: "size" }, env);
   assert.equal(selection(st.session).length, 12, "size off: every straight edge between two faces at a right angle");
   st = reduce(st, { type: "similarRule", rule: "size" }, env);

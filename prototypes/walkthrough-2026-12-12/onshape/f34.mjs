@@ -1,0 +1,10 @@
+import { open, see, model, shot, flange, holes6, brief, titles, drag, under, ring, S, clickExact } from './h.mjs';
+const { browser, p, errors } = await open('');
+await flange(p); await holes6(p, '');
+console.log('selected', JSON.stringify((await model(p)).selection), (await see(p)).text);
+await shot(p, 'f34-a.png');
+await p.keyboard.type('-10'); await p.waitForTimeout(300); await shot(p, 'f34-b.png'); await p.keyboard.press('Enter'); await p.waitForTimeout(4000);
+console.log(await brief(p), (await see(p)).text);
+await shot(p, 'f34-c.png');
+console.log('errors', errors);
+await browser.close();

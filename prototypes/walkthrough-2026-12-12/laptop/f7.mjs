@@ -1,0 +1,11 @@
+import { open, see, model, shot, rclick, clickTitle, under, M, sketchAll, scan, mid } from './my.mjs';
+const { browser, p, errors } = await open('');
+await sketchAll(p);
+let s = await scan(p, 30); console.log(Object.fromEntries(Object.entries(s).map(([k,v])=>[k,v.length+' '+mid(v)])));
+const plate = mid(s['d/loop@e_001.s0']);
+await p.mouse.click(plate[0], plate[1]); await p.waitForTimeout(500); await M(p,'clicked plate'); await shot(p,'f7a.png');
+await p.keyboard.type('10'); await p.waitForTimeout(500); await shot(p,'f7b.png');
+await p.keyboard.press('Enter'); await p.waitForTimeout(2500); await M(p,'extruded'); await shot(p,'f7c.png');
+console.log(JSON.stringify(await see(p)));
+s = await scan(p, 30); console.log(Object.fromEntries(Object.entries(s).map(([k,v])=>[k,v.length+' '+mid(v)])));
+console.log(errors); await browser.close();

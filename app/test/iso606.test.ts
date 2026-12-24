@@ -138,12 +138,12 @@ type Item = { id: string; label: string; icon: string; enabled: boolean; childre
 test("the Models ring (a gear icon) holds one Gears submenu with every gear tool and the devices after it; the Sketch ring holds none of them (`in_1141`): the Gears submenu has every gear tool (Spur gear, Ring gear, Rack, Planetary set, Clock, Pulley and Sprocket submenus, Edit gear, Mesh gear, Mesh rack); none of them is in the Sketch ring itself", () => {
   const items = reduce(top(), { type: "menu", x: 400, y: 300, button: true }, env).menu!.items as Item[];
   const sketch = items.find((i) => i.id === "sketch")!;
-  assert.deepEqual(sketch.children!.map((i) => i.id), ["tool:rect", "tool:circle", "tool:polygon", "tool:line", "tool:arc", "tool:spline", "tool:trim", "op:offset"]);
+  assert.deepEqual(sketch.children!.map((i) => i.id), ["tool:rect", "tool:circle", "tool:polygon", "tool:line", "tool:arc", "tool:spline", "tool:trim", "tool:construction", "op:offset", "tool:project", "tool:text", "op:offsetplane"]); // (Offset plane since `in_2144`, Project since `in_2705`, `dec_feature_project_edges`)
   const mech = items.find((i) => i.id === "mechanisms")!;
   assert.equal(mech.label, "Models");
   const gears = mech.children!.find((i) => i.id === "gears")!;
   assert.equal(gears.label, "Gears");
-  assert.deepEqual(gears.children!.map((i) => i.id), ["tool:gear", "tool:ring", "tool:rack", "tool:planetary", "bevels", "crowns", "worms", "clockgears", "pulleys", "sprockets"]);
+  assert.deepEqual(gears.children!.map((i) => i.id), ["tool:gear", "tool:ring", "tool:rack", "tool:planetary", "model:gearbox", "bevels", "crowns", "worms", "clockgears", "pulleys", "sprockets"]);
   const bevels = gears.children!.find((i) => i.id === "bevels")!; // (one Bevel entry: straight, spiral and hypoid spiral, `in_1129`)
   assert.deepEqual(bevels.children!.map((i) => i.id), ["tool:bevel", "tool:spiral", "tool:hypoid"]);
   assert.deepEqual(bevels.children!.map((i) => i.label), ["Bevel", "Spiral bevel", "Hypoid spiral"]);

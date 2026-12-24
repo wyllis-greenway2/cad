@@ -1,0 +1,3 @@
+import { see, clickTitle } from '../lib.mjs';
+export const openParams = async (p) => { await clickTitle(p,'Settings and options'); await p.waitForTimeout(400); await p.getByText('Settings',{exact:true}).click(); await p.waitForTimeout(400); await p.getByText('Parameters',{exact:true}).click(); await p.waitForTimeout(700); };
+export const addP = async (p,n,v) => { const s = await see(p); const e = s.inputs.filter(i=>i.includes('=""')); const m = e[0].match(/@(\d+),(\d+)/); await p.mouse.click(+m[1],+m[2]); await p.keyboard.type(n); await p.keyboard.press('Tab'); await p.keyboard.type(v); await p.keyboard.press('Enter'); await p.waitForTimeout(700); };

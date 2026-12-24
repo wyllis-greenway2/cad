@@ -12,23 +12,20 @@ import type { Ref } from "../src/shared/ref.ts";
 await kernel.init();
 const open = () => (openSession(kernel, readFileSync(new URL("./fixtures/hole-pin-coaxial.cad.json", import.meta.url), "utf8")) as unknown as { value: Session }).value;
 const PIN = "b/body/c@2,27.59,25.5,4.8,1.7043,4.8,11.5" as Ref;
-const HOLE_FAR = "b/body/c@2,10.5672,58.7192,8.3,1.9482,8.3,11.5" as Ref;
+const HOLE_FAR = "b/body/c@2,10.5676,58.7178,8.3,1.9482,8.3,11.5" as Ref;
 const PIN_RIM = "b/body/e@29.2943,25.5,11.5~29.2943,25.5,11.5~25.8857,25.5,11.5" as Ref;
 const HOLE_RIM = "b/body/e@29.8769,25.5,11.5~29.8769,25.5,11.5~25.3031,25.5,11.5" as Ref;
 
-test("a mate that the sketch of the moved body cannot follow names the constraints that hold it, and offers to delete them", () => {
+test("a mate that moves a body whose sketch is held by constraints is made all the same: the sketch stays and its constraints are its own (`dec_normal_cad_sketches` point 4; it was refused, `in_1045`)", () => {
   const s = open();
   const act = actionsFor(scene(s), [HOLE_FAR, PIN]).find((a) => a.id === "mate:coaxial")!;
   assert.ok(act.enabled);
   const r = run(s, act.run(0));
-  assert.match(r.message ?? "", /cannot be done without breaking other constraints/);
-  assert.match(r.message ?? "", /: the .* (constraint|mate) .*(holds|hold) what it would move/, "it says which kind of constraint holds it, so the flash is not a mystery");
-  assert.ok(r.conflict && r.conflict.victims.length > 0, "the constraints in the way are named");
-  assert.ok(r.conflict!.retry, "and can be deleted to go on");
-  // deleting them and making the mate again goes through
-  const freed = run(s, { type: "batch", commands: r.conflict!.victims.map((id) => ({ type: "removeRelation" as const, id })) });
-  assert.equal(freed.message, null);
-  assert.equal(run(freed, act.run(0)).message, null);
+  assert.doesNotMatch(r.message ?? "", /cannot be done without breaking other constraints/);
+  assert.notEqual(r.history, s.history, "the mate is made");
+  assert.equal(scene(r).relations.filter((q) => q.kind === "mate").length, scene(s).relations.filter((q) => q.kind === "mate").length + 1);
+  // (until stage 4 a constraint from a drawing to an edge of the body that moved says it has lost its edge; with stage 4 it follows the body and nothing is said)
+  if (r.message) assert.match(r.message, /a constraint to an edge of the body has lost it/);
 });
 
 test("the rim of a hole and the rim of a pin, selected as edges, are offered the coaxial mate", () => {
@@ -38,16 +35,14 @@ test("the rim of a hole and the rim of a pin, selected as edges, are offered the
   assert.equal(coax.enabled, true);
 });
 
-test("while a sketch tool is on a plane of a model, the plane and the side of it facing the camera are given, so the edges past it are drawn faintly (`in_1045`)", async () => {
+test("a sketch tool begun on a plane of a model leaves the body as it is: not see-through (`in_2152`; the faint drawing of the edges past the plane, `in_1045`, is gone)", async () => {
   const { createState, reduce } = await import("../src/interaction/controller.ts");
   const { frameOf } = await import("../src/interaction/frame.ts");
   const env = { w: 800, h: 600, now: 0 };
   const st = { ...createState(open()) };
-  assert.equal(frameOf(st, env).behindPlane, null, "no tool: the usual look");
+  assert.equal(frameOf(st, env).fadeBody, false, "no tool: the usual look");
   const sel = { ...st, session: { ...st.session, click: { ...st.session.click, selection: ["d/loop@arc@e_023.s0@e_019.p0@e_021.p0+e_019.s0+e_021.s0+e_049.s0" as Ref] } } };
   const on = reduce(sel, { type: "begin", name: "circle" }, env);
-  const f = frameOf(on, env).behindPlane;
-  assert.ok(f, "the tool is on the lever's plane");
-  assert.equal(f.at[2], 11.5);
-  assert.equal(Math.abs(f.n[2]), 1);
+  assert.ok(on.tool, "the tool is on the lever's plane");
+  assert.equal(frameOf(on, env).fadeBody, false, "the body stays solid while the tool is on (in_2152)");
 });

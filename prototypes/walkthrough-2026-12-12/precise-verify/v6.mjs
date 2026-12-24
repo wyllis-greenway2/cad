@@ -1,0 +1,10 @@
+import { open, see, model, under, shot, ring, type, st, rels, tclick, bubble, shiftClick, block, rclick, W } from './h.mjs';
+const { browser, p, errors } = await open('');
+await block(p); await p.mouse.click(740, 817); await W(p, 2500); const m0 = await model(p); console.log(JSON.stringify(m0.camera));
+for (const [x, y] of [[994, 450], [1288, 254], [994, 58], [700, 254]]) console.log(x, y, await under(p, x, y));
+await p.mouse.click(994, 450); await W(p, 500); for (const [x, y] of [[1288, 254], [994, 58], [700, 254]]) await shiftClick(p, x, y);
+await st(p, 'four outlines'); await shot(p, 'v6a.png');
+await tclick(p, 'A bevel', false); await type(p, '2 Enter'); await W(p, 3000); await st(p, 'chamfer 2'); await shot(p, 'v6b.png');
+await p.keyboard.press('Control+z'); await W(p, 1500);
+await p.mouse.click(32, 32); await W(p, 1000); await shot(p, 'v6hist.png'); console.log((await see(p)).titled.filter(t => /Sketch|sketch/.test(t)));
+await browser.close();

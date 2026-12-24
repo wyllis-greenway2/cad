@@ -3,7 +3,7 @@ id: dec_offer_rank
 kind: decision
 status: provisional
 origin: ai-proposed-human-approved
-human_input: in_1664, in_1665
+human_input: in_1664, in_1665, in_2675
 date: 2026-11-26
 depends_on:
   - dec_helpers_one_rule: what is a candidate at all (a relation that is applicable, in reach and that the solver would accept) is still that rule; this entry only says which of the candidates are shown
@@ -25,3 +25,6 @@ The human liked one rule: **an offer is shown when applying it moves nothing by 
 
 ## Rationale
 The human asked what to show when two or more constraints are equally viable (`in_1663`): showing all of them is clutter, and the choice that matters is between things that exclude each other, not between things that can all hold.
+
+## The offer a part was just near stays while its sketch is open (`in_2675`)
+The offer a snap or a drawn part makes (`recent`) no longer fades after 4 s while a sketch is open, with the tool in hand or put away: it stands until the next change of the model replaces it, a constraint is applied, or the sketch is closed (then the old time and fade apply, as they do for a pulled face's mate). Provisional, as the entry is. The guide's "Click the suggested constraint" step relies on it (the pointer takes longer than 4 s to arrive).

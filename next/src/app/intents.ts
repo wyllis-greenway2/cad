@@ -3,7 +3,6 @@ import type { createAutoHandles } from "../controllers/autohandles.ts";
 import type { createBodyMove } from "../controllers/bodymovecontrol.ts";
 import type { createBodySelect } from "../controllers/bodyselect.ts";
 import type { createBoxSelect } from "../controllers/boxselect.ts";
-import type { ClearanceControl } from "../controllers/clearancecontrol.ts";
 import type { createGame } from "../view/game.ts";
 import type { Intents } from "../view/input.ts";
 import { menuItems } from "../interaction/menuitems.ts";
@@ -19,7 +18,6 @@ import { scale } from "../geometry/vec.ts";
 import * as view from "../view/view.ts";
 
 export interface IntentParts {
-  clear: ClearanceControl;
   sk: ReturnType<typeof createSketch>;
   ext: ReturnType<typeof createOperations>;
   bodies: ReturnType<typeof createBodySelect>;
@@ -47,7 +45,7 @@ export interface IntentParts {
 }
 
 export function createIntents(p: IntentParts): Intents {
-  const { clear, sk, ext, bodies, orbc, tools, auto, box, bmove, menu, game, env, getView, setView, setPointer, clearPlaced, planeNow, shift, wireframe, candidatesAt, selectAt, beginOnFace, endGame, startGame } = p;
+  const { sk, ext, bodies, orbc, tools, auto, box, bmove, menu, game, env, getView, setView, setPointer, clearPlaced, planeNow, shift, wireframe, candidatesAt, selectAt, beginOnFace, endGame, startGame } = p;
   return {
     dragStart: (x, y) => {
       setView(view.startDrag(getView(), env(), x, y));
@@ -87,7 +85,6 @@ export function createIntents(p: IntentParts): Intents {
         menu.close();
         return;
       }
-      if (clear.isOpen()) return clear.click(x, y, shift() || tools.additive()); // (in the clearance tool a click picks faces, hidden ones too)
       // the orb being moved itself (orient, pulsing blue): a click on a surface, an edge or a corner puts it there
       if (orbc.orienting()) {
         const at = bodies.pointAt(x, y);
@@ -122,10 +119,10 @@ export function createIntents(p: IntentParts): Intents {
       }
     },
     grab: (x, y, shift) => {
-      if (game.on || clear.isOpen()) return false;
+      if (game.on) return false;
       if (box.grab(x, y)) return true;
       if (ext.grab(x, y)) return true;
-      if (ext.active()) return false;
+      if (ext.active() && !ext.orbDriven()) return false;
       if (orbc.grab(x, y, shift, bodies.featureNear(x, y))) return true;
       // a part of a drawing that is the first of what is under the pointer may be dragged (`interaction/candidates.ts`)
       const first = sk.active() ? undefined : candidatesAt(x, y).list[0]?.item;
@@ -133,7 +130,7 @@ export function createIntents(p: IntentParts): Intents {
     },
     // a press on a body picked whole is a click until it clearly drags (`interaction/gesture.ts`), then it carries them (the old app's grab); a click picks a part of them
     carries: (x, y, shift) =>
-      !shift && !game.on && !clear.isOpen() && !!bmove.target() && !ext.active() && orbc.freeMove() && bodies.wholeAt(x, y),
+      !shift && !game.on && !!bmove.target() && !ext.active() && orbc.freeMove() && bodies.wholeAt(x, y),
     carryStart: (x, y) => void orbc.grabFree(x, y),
     carryMove: (x, y) => orbc.grabMove(x, y),
     carryEnd: () => orbc.grabEnd(),
@@ -154,7 +151,6 @@ export function createIntents(p: IntentParts): Intents {
     },
     menu: (x, y) => {
       setPointer({ x, y });
-      if (clear.close()) return;
       if (auto.finish() || tools.finish()) return;
       menu.open(x, y, menuItems(wireframe()));
     }, // (a right click finishes what is armed or open: what is valid is kept, the rest thrown away, the tool put away; with none, it opens the ring)

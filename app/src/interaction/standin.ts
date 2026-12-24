@@ -6,9 +6,9 @@ import { gearShapeOf } from "../operation/gearshape.ts";
 import { wormOf } from "../operation/worm.ts";
 import { figuresOf, lookup } from "../operation/scene.ts";
 import { walkPath } from "../operation/path.ts";
-import { graphOf } from "../compiler/compile.ts";
-import { ghostsOf } from "../compiler/kernel/pieces.ts";
-import type { Ghost } from "../compiler/kernel/pieces.ts";
+import { graphOf } from "./engine.ts";
+import { ghostsOf } from "./engine.ts";
+import type { Ghost } from "./engine.ts";
 import { pointOf, curveMid } from "../operation/part.ts";
 
 /** How long the kernel has been working before a disc is drawn for a gear it has not made (ms): a gear that comes at once is not preceded by a flash. */

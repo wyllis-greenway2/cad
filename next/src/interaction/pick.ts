@@ -76,19 +76,6 @@ export function pickRay(cam: Cam, w: number, h: number, x: number, y: number): {
   const r = rayOf(cam, w, h, x, y);
   return cam.ortho === null ? r : { o: [r.o[0] - r.d[0] * 1e6, r.o[1] - r.d[1] * 1e6, r.o[2] - r.d[2] * 1e6], d: r.d };
 }
-/** every face the pointer's ray meets, hidden ones too, each once, nearest first (the clearance tool's see-through view) */
-export function facesAlong(meshes: readonly BodyMesh[], cam: Cam, w: number, h: number, x: number, y: number): Extract<Hit, { kind: "face" }>[] {
-  const { o, d } = pickRay(cam, w, h, x, y),
-    out: { t: number; hit: Extract<Hit, { kind: "face" }> }[] = [];
-  for (const m of meshes)
-    for (const face of m.faces) {
-      const f = rayMesh({ ...m, faces: [face] }, o, d);
-      if (!f) continue;
-      const point: V3 = [o[0] + d[0] * f.t, o[1] + d[1] * f.t, o[2] + d[2] * f.t];
-      out.push({ t: f.t, hit: { kind: "face", body: m.id, face, point, normal: f.normal, depth: project(cam, point, w, h).depth } });
-    }
-  return out.sort((a, b) => a.t - b.t).map((x) => x.hit);
-}
 /** everything under the pointer, in the old app's order (corners, then edges, then the face in front; each nearest first): a corner or an edge within `tolPx` that is not hidden behind the face the pointer is over, and that face. A repeated click goes down this list (`MD-3`). */
 export function pickAll(
   meshes: readonly BodyMesh[],

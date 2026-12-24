@@ -1,0 +1,12 @@
+import { open, see, model, shot, rclick, drag, clickText, clickTitle } from '../lib.mjs';
+const { browser, p, errors } = await open('');
+await p.mouse.click(1368, 32); await p.waitForTimeout(500);
+await clickText(p, 'Open tutorial'); await p.waitForTimeout(1000);
+await p.mouse.click(621, 260); await p.waitForTimeout(2500);
+const title = async()=> (await see(p)).text.split(' | ').filter(t=>!/^[+-]?[XYZ]$/.test(t)).slice(0,2).join(' :: ');
+const log = async(n)=>{ await p.waitForTimeout(2200); await shot(p, `p06_${n}.png`); const m=await model(p); console.log(n, '=>', await title(), '| tool', m.tool, 'op', JSON.stringify(m.op)?.slice(0,60), 'sel', JSON.stringify(m.selection)?.slice(0,80), 'vol', m.kernel?.volume); };
+await drag(p, 300, 300, 400, 330); await log('1orbit');
+await drag(p, 300, 300, 350, 320, {button:'middle'}); await log('2pan');
+await p.mouse.move(700,450); for(let i=0;i<4;i++){await p.mouse.wheel(0,-150); await p.waitForTimeout(150);} await log('3zoom');
+let s = await see(p); console.log(s.titled.join(' ; '));
+await browser.close();

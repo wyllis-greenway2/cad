@@ -1,7 +1,6 @@
 // The keyboard: Shift (held while a click is made, to add to what is picked), undo and redo, the digits that begin a number, and the keys of the sketch, the operation open, game mode and Esc, which lets go one step at a time, the nearest first.
 import type { createAutoHandles } from "../controllers/autohandles.ts";
 import type { createBoxSelect } from "../controllers/boxselect.ts";
-import type { ClearanceControl } from "../controllers/clearancecontrol.ts";
 import type { createGame } from "../view/game.ts";
 import type { createInfoBar } from "../ui/infobardraw.ts";
 import { TYPED } from "../interaction/typing.ts";
@@ -16,7 +15,6 @@ import type { App } from "./docstate.ts";
 import type { Undo } from "../interaction/undo.ts";
 
 export interface KeyParts {
-  clear: ClearanceControl;
   sk: ReturnType<typeof createSketch>;
   ext: ReturnType<typeof createOperations>;
   tools: ReturnType<typeof createToolControl>;
@@ -30,12 +28,14 @@ export interface KeyParts {
   game: ReturnType<typeof createGame>;
   undo: Undo<App>;
   restore(a: App | null): void;
+  /** Ctrl+Z or Ctrl+Y took something back or brought it again (the guide waits for it) */
+  onUndo?(kind: "undo" | "redo"): void;
   startGame(): void;
   endGame(): void;
 }
 
 export function createKeys(p: KeyParts) {
-  const { clear, sk, ext, tools, auto, box, orbc, selection, infobar, menu, more, game, undo, restore, startGame, endGame } = p;
+  const { sk, ext, tools, auto, box, orbc, selection, infobar, menu, more, game, undo, restore, startGame, endGame } = p;
   let shiftHeld = false;
   let typedFirst: string | null = null; // (the first digit of a number, to go to it once it is shown)
   addEventListener("keydown", (e) => {
@@ -47,7 +47,10 @@ export function createKeys(p: KeyParts) {
   addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.code === "KeyZ" || e.code === "KeyY")) {
       e.preventDefault();
-      restore(e.code === "KeyY" || e.shiftKey ? undo.redo() : undo.undo());
+      const redo = e.code === "KeyY" || e.shiftKey,
+        a = redo ? undo.redo() : undo.undo();
+      restore(a);
+      if (a) p.onUndo?.(redo ? "redo" : "undo");
       return;
     }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -59,7 +62,7 @@ export function createKeys(p: KeyParts) {
     // digits with an arrow showing begin its number (`MD-32`): the key typed is the first of it, Enter sets it and makes the operation
     const digit = TYPED[e.code];
     if (digit !== undefined && ext.pulling() && !infobar.editing()) {
-      if (infobar.startEdit("d", digit)) ext.typedBegun();
+      if (infobar.startEdit(ext.numberId(), digit)) ext.typedBegun();
       else {
         ext.askNumber(); // (the number is not shown yet: it is, and the key goes to it in the next picture)
         typedFirst = digit;
@@ -84,7 +87,7 @@ export function createKeys(p: KeyParts) {
       }
       // Esc lets go one step at a time, the nearest first (the old app's `MD-85`): the ring, a box being drawn or waited for, what is armed or open, game mode, the selection
       if (menu.isOpen()) menu.close();
-      else if (clear.close() || box.cancel() || tools.cancel() || auto.cancel()) return;
+      else if (box.cancel() || tools.cancel() || auto.cancel()) return;
       else if (game.on) endGame();
       else if (!selection.clear()) orbc.release();
     }

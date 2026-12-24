@@ -1,21 +1,21 @@
 // The drawing tools (`dec_interaction_spec`, "Drawing and relations"): rectangle, circle, line. A tool is armed (L, R, C or the menu), the first click on any surface
 // sets the plane and the first point, and the figure is finished by a second click or by typing sizes (Enter). A tool draws ONE figure, selects it, and hands back
 // to normal selection. Pure: the controller feeds it points and keys; it returns the new tool state and, when a figure is done, the command and what to select.
-import { typedNumber } from "../shared/numbers.ts";
-import { typedLength, lengthText } from "../shared/units.ts";
+import { withMark, typedNumber, appendTyped } from "../shared/numbers.ts";
+import { typedLength, lengthBoxText, appendLength } from "../shared/units.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { add, scale, sub, dot, dist, cross } from "../math/vec.ts";
 import type { PointerView, Plane } from "../operation/part.ts";
-import { holdsAt, alignPoints, roundCentres } from "./hold.ts";
+import { holdsAt, alignPoints, roundCentres, lineMiddles, bisectors } from "./hold.ts";
 export { roundCentres };
 import { regularCentres } from "./polygoncentre.ts";
-import { normalOfPlane, pointOf, segmentOf, arcPoints, localOf, liftOf, roundOf } from "../operation/part.ts";
+import { normalOfPlane, arcPoints, localOf, liftOf, roundOf } from "../operation/part.ts";
 import type { Scene } from "../operation/scene.ts";
 import { nextId, lookup } from "../operation/scene.ts";
 import { live } from "../operation/ownership.ts";
 import type { Command } from "../operation/commands.ts";
-import { drawSquaredRectangle, drawPolygon, drawCircle, drawChain, drawArc, drawSpline, joinedAtCorners } from "../operation/build.ts";
+import { drawSquaredRectangle, drawPolygon, drawCircle, drawChain, drawArc, drawSpline } from "../operation/build.ts";
 import { distinctPoints, splinePoints } from "../operation/spline.ts";
 import { drawClosedSpline } from "../operation/splinering.ts";
 import type { CamKind, CamLaw, CamLayout, CamSpec } from "../operation/cams.ts";
@@ -23,8 +23,7 @@ import { camShapes, camShapesQuick } from "../operation/cams.ts";
 import { camFace } from "../operation/camscene.ts";
 import { genevaDefaultPin } from "../operation/geneva.ts";
 import { loopFaceRef, diskFaceRef } from "../operation/loops.ts";
-import { candidatesAt, visibleFrom } from "./picking.ts";
-import { anchorCorners, anchorLines, anchorCutCorners, anchorRounds } from "../operation/anchors.ts";
+import { anchorRounds } from "../operation/anchors.ts";
 import { settings } from "../shared/settings.ts";
 import { drawnRef } from "../shared/ref.ts";
 import type { Hint } from "./hints.ts";
@@ -50,9 +49,15 @@ import { meshWith } from "../operation/mesh.ts";
 import { armedModel, modelTyped, modelPreview, modelCommand, nextField } from "./modeltool.ts";
 import type { ModelState } from "./modeltool.ts";
 import type { ModelKind } from "../operation/modelkinds.ts";
+import type { TextSpec } from "../operation/textfont.ts";
+import { textOutline, contourPoints } from "../operation/textfont.ts";
 
-export type ToolKind = "rect" | "circle" | "polygon" | "line" | "arc" | "spline" | "cam" | "trim" | "gear" | "model";
+export type ToolKind = "rect" | "circle" | "polygon" | "line" | "arc" | "spline" | "cam" | "trim" | "construction" | "gear" | "model" | "text";
+/** The Text tool (`dec_feature_text`): what was typed in its question (the words, the font, the height of a capital letter in mm, the angle in degrees); the next click on a plane or a flat face puts the text there. `over`: before the first click, outside a sketch, the surface under the pointer (the picture of the text is shown on it). `editing`: a text that is there already is being put somewhere else on its plane. */
+export interface TextState extends TextSpec { angle: number; over?: Ref; editing?: string }
 export interface Tool {
+  /** the number of edges was carried over from the polygon just made: the next digit typed writes over it, not after it */
+  fresh?: true;
   kind: ToolKind;
   /** null while armed (waiting for the first click on a surface) */
   plane: Ref | null;
@@ -65,6 +70,8 @@ export interface Tool {
   /** typed sizes: rectangle width and height; circle diameter (field 0); line length (field 0) */
   typed: [string, string];
   field: 0 | 1;
+  /** the Construction switch of a drawing tool (`dec_feature_construction_geometry`, `in_2704`): what it draws while this is on is construction geometry. It goes on with the tool from figure to figure and to the next drawing tool, and is gone when the tool is put away */
+  construction?: true;
   /** a model that fills a selected round object (`dec_hub_spoke`): the circle's centre and the direction of its axis; the model stands there and is as wide as the circle, whatever the plane */
   fill?: { center: Vec3; normal: Vec3; /** the direction of the model's x axis in the plane across the axis (a keyed shaft and its hub stand with their splines alike, `in_1298`) */ u?: Vec3; /** Cut spokes: the round body the wheel is cut into, its numbers read (`roundbody.ts`): half the diameter of its outside and of its bore (0: none), how thick it is, and the radius of the roots of its teeth (0: none) */ cut?: { outer: number; bore: number; thickness: number; root: number; host?: string } };
   /** the constraints the end of the line being drawn is close to (and has taken): a click makes the line with them */
@@ -89,6 +96,8 @@ export interface Tool {
   cam?: CamState;
   /** a gear assembly model being placed (`dec_gear_models`): which, and the numbers typed in its box */
   model?: ModelState;
+  /** a text waiting for the click that places it (`dec_feature_text`) */
+  text?: TextState;
 }
 export interface CamState { kind: CamKind; typed: string[]; field: number; /** a disc cam: the law of its follower's motion */ law?: CamLaw; /** a Geneva drive: how it is drawn (`dec_geneva`) */ layout?: CamLayout; /** its numbers are being changed: the record (`gearscene.ts`) of the cam */ editing?: string }
 /** the numbers of each cam, in the order the box shows them (the rise, dwell and return are degrees) */
@@ -191,7 +200,7 @@ export const editPlanetaryTool = (rec: PlanetaryRecord): Tool => ({ ...armTool("
 /** The tool opened on a cam or a ratchet that is already made, to change its numbers: its plane and shaft, and its numbers as they are now (in the number system in use; the angles in degrees). */
 export function editCamTool(rec: { id: string; plane: Ref; at: Vec3; spec: GearSpec; turn?: number }): Tool {
   const c = rec.spec.cam!;
-  const len = (n: number | undefined): string => (n === undefined ? "" : lengthText(n));
+  const len = (n: number | undefined): string => (n === undefined ? "" : lengthBoxText(n)); // (the text of a box that is read back: never coarser than Standard, whatever the Decimals choice, `boxText`)
   const num = (n: number | undefined): string => (n === undefined ? "" : String(Math.round(n * 1e6) / 1e6));
   const typed = c.kind === "linear" ? [num(c.teeth), len(c.pitch), len(c.depth), num(c.hook ?? 0), len(c.base), len(c.pawl), len(c.width), num(Math.round((((rec.turn ?? 0) * 180) / Math.PI) * 1e6) / 1e6)] : c.kind === "geneva" ? [num(c.teeth), len(c.crank), len(c.pin), len(c.clearance), c.hole >= 0 ? len(c.hole) : "", c.lock === undefined ? "" : len(c.lock), ...(c.layout === "model" ? [len(c.layer), len(c.plate)] : [])] : c.kind === "ratchet" ? [num(c.teeth), len(c.diameter), len(c.depth), num(c.hook ?? 0), len(c.hole), len(c.pawl), len(c.width), num(Math.round((((rec.turn ?? 0) * 180) / Math.PI) * 1e6) / 1e6)]
     : c.kind === "disc" ? [len(c.diameter), len(c.lift), num(c.rise), num(c.dwell), num(c.ret), len(c.hole), len(c.roller ?? 0)]
@@ -201,7 +210,7 @@ export function editCamTool(rec: { id: string; plane: Ref; at: Vec3; spec: GearS
 /** The tool opened on a gear that is already made, to change its numbers (`focus`: the number the box starts at, as the helix item does, `in_693`): its plane and centre, and its numbers as they are. */
 export const editGearTool = (rec: { id: string; plane: Ref; at: Vec3; spec: GearSpec; turn?: number }, focus?: GearKey): Tool => ({ ...armTool("gear", variantOf(rec.spec)), plane: rec.plane, points: [rec.at], cursor: rec.at, gear: { internal: !!rec.spec.internal, ...(rec.spec.bevel ? { bevel: true as const } : {}), ...(isCrown(rec.spec) ? { crown: true as const } : {}), ...(rec.spec.bevel?.spiral !== undefined ? { spiral: true as const } : {}), ...(rec.spec.bevel?.facegear !== undefined ? { face: rec.spec.bevel.facegear } : {}), ...(rec.spec.worm ? { worm: true as const } : {}), ...(rec.spec.wheel ? { wheel: true as const } : {}), ...(rec.spec.rack ? { rack: true } : {}), ...(rec.spec.pulley ? { pulley: rec.spec.pulley } : {}), ...(rec.spec.sprocket ? { sprocket: true as const } : {}), ...(rec.spec.sprocket?.iso ? { iso: true as const } : {}), ...(rec.spec.cycloidal ? { cycloidal: true as const } : {}), typed: ["", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], field: Math.max(0, gearFields({ internal: !!rec.spec.internal, ...(rec.spec.bevel ? { bevel: true as const } : {}), ...(isCrown(rec.spec) ? { crown: true as const } : {}), ...(rec.spec.bevel?.spiral !== undefined ? { spiral: true as const } : {}), ...(rec.spec.bevel?.facegear !== undefined ? { face: rec.spec.bevel.facegear } : {}), ...(rec.spec.worm ? { worm: true as const } : {}), ...(rec.spec.wheel ? { wheel: true as const } : {}), ...(rec.spec.rack ? { rack: true } : {}), ...(rec.spec.pulley ? { pulley: rec.spec.pulley } : {}), ...(rec.spec.sprocket ? { sprocket: true as const } : {}), ...(rec.spec.sprocket?.iso ? { iso: true as const } : {}), ...(rec.spec.cycloidal ? { cycloidal: true as const } : {}) }).findIndex((f) => f.key === focus)), editing: rec.id, base: rec.spec, ...(focus ? { focus: true as const } : {}), ...(rec.turn ? { turn: rec.turn } : {}) } });
 
-export const FIELDS: Record<ToolKind, string[]> = { rect: ["Width", "Height"], circle: ["Diameter"], polygon: ["Diameter", "Edges"], line: ["Length"], arc: ["Height"], spline: [], cam: [], trim: [], gear: ["Teeth", "Module"], model: [] };
+export const FIELDS: Record<ToolKind, string[]> = { rect: ["Width", "Height"], circle: ["Diameter"], polygon: ["Diameter", "Edges"], line: ["Length", "Angle"], arc: ["Radius"], spline: [], cam: [], trim: [], construction: [], gear: ["Teeth", "Module"], model: [], text: [] };
 
 // ---- points on a plane ----
 export function pointOnPlane(pv: PointerView, pl: Plane): Vec3 | null {
@@ -234,6 +243,24 @@ export function snapOnPlane(spent: Scene, pv: PointerView, pl: Plane, skip?: Ref
     if (!ax && near(liftOf(pl, [qx, y]))) { sx = qx; ax = true; }
     if (!ay && near(liftOf(pl, [x, qy]))) { sy = qy; ay = true; }
   }
+  // on the perpendicular bisector of a line (the line through its middle, at right angles to it) within the snap distance on the screen: the pointer takes that line, or where it crosses the level or upright line already held (`in_2149`; `guidesOf` draws the guide)
+  const lit = (p: [number, number]): boolean => near(liftOf(pl, p));
+  let bestB: { at: [number, number]; px: number } | null = null;
+  for (const b of bisectors(scene, pl)) {
+    const [mx, my] = localOf(pl, b.mid);
+    const [dx, dy] = [localOf(pl, add(pl.at, b.dir))[0] - localOf(pl, pl.at)[0], localOf(pl, add(pl.at, b.dir))[1] - localOf(pl, pl.at)[1]];
+    let s: number;
+    if (ax && ay) continue;
+    if (ax) { if (Math.abs(dx) < 1e-9) continue; s = (sx - mx) / dx; }
+    else if (ay) { if (Math.abs(dy) < 1e-9) continue; s = (sy - my) / dy; }
+    else s = (x - mx) * dx + (y - my) * dy;
+    const c: [number, number] = [mx + dx * s, my + dy * s];
+    if (!lit(c)) continue;
+    const [qx, qy] = pv.project(liftOf(pl, c));
+    const px = Math.hypot(qx - pv.x, qy - pv.y);
+    if (!bestB || px < bestB.px) bestB = { at: c, px };
+  }
+  if (bestB) { sx = bestB.at[0]; sy = bestB.at[1]; }
   return liftOf(pl, [sx, sy]);
 }
 
@@ -258,18 +285,19 @@ export function typeKey(t: Tool, key: string): Tool {
   }
   const n = FIELDS[t.kind].length;
   if (key === "Tab") return { ...t, field: n > 1 ? ((t.field === 0 ? 1 : 0) as 0 | 1) : 0 };
-  const next = typeInto(t.typed[t.field], key);
+  const next = lengthField(t, t.field) ? appendLength(t.typed[t.field], key) : typeInto(t.fresh && t.field === 1 && /^[0-9]$/.test(key) ? "" : t.typed[t.field], key); // (a length may carry its unit, `1in`, `10mm`: read, not dropped, `in_2691` question 11 a, `in_2689`, `precise-units-dropped-in-tool-fields`)
   if (next === null) return t;
+  if (t.kind === "polygon" && t.field === 1 && !(/^\d{0,2}$/.test(next) && Number(next || 0) <= 64)) return t; // (the edges are whole, three to sixty-four: a number that is not one is not taken into the box, so it never reads other than what is drawn, `sketch-polygon-edges-field-lies`)
   const typed: [string, string] = t.field === 0 ? [next, t.typed[1]] : [t.typed[0], next];
-  return { ...t, typed };
+  if (t.field !== 1 || !t.fresh) return { ...t, typed };
+  const { fresh: _carried, ...kept } = t;
+  return { ...kept, typed };
 }
+/** Whether a field of a figure being drawn is a length (a line's second number is its angle, a polygon's its number of edges; a gear, a cam and a model have boxes of their own). */
+export const lengthField = (t: Tool, field: number): boolean => !t.gear && !t.cam && !t.model && !((t.kind === "line" || t.kind === "polygon") && field === 1);
 /** What a field says after a key is typed into it (null: the key is not for a number). */
 function typeInto(cur: string, key: string): string | null {
-  if (key === "Backspace") return cur.slice(0, -1);
-  if (/^[0-9]$/.test(key)) return cur + key;
-  if (key === "." && !cur.includes(".")) return cur + (cur === "" ? "0." : ".");
-  if (key === "-" && cur === "") return "-";
-  return null;
+  return appendTyped(cur, key);
 }
 /** The text of a field of a gear's number box changed (typed in the box itself). */
 export function gearTyped(t: Tool, field: number, text: string): Tool {
@@ -506,7 +534,7 @@ export function planetaryInfo(scene: Scene, t: Tool): string | null {
   const r = planetaryMade(scene, t);
   const p = r && r.ok ? r.value.planetary : null;
   if (!p) return null;
-  const x = (v: number) => `${Math.abs(v) < 100 ? +v.toFixed(3) : Math.round(v)}:1`;
+  const x = (v: number) => `${withMark(String(Math.abs(v) < 100 ? +v.toFixed(3) : Math.round(v)))}:1`;
   return [`Ring ${p.ringTeeth} teeth.`, `Ring held (sun in, carrier out): ${x(p.ratios.ring)}.`, `Carrier held (sun in, ring out, reversed): ${x(p.ratios.carrier)}.`, `Sun held (ring in, carrier out): ${x(p.ratios.sun)}.`, ...p.warnings.map((w) => w.text.charAt(0).toUpperCase() + w.text.slice(1) + ".")].join(" ");
 }
 function gearMade(scene: Scene, t: Tool): Result<GearTarget> | null {
@@ -670,16 +698,19 @@ export function gearLive(scene: Scene, t: Tool): number[] | null {
   const g = gearTarget(scene, t);
   return g ? gearFields(gearState(t)).map((f) => g.live[f.key] ?? 0) : null;
 }
-/** The next corner of a line from the last one, the cursor and a typed length (along the cursor's direction). */
-export function lineNext(t: Tool): Vec3 | null {
+/** The next corner of a line from the last one, the cursor, a typed length (along the cursor's direction) and a typed angle (in degrees from the plane's first axis, `in_2584`). */
+export function lineNext(t: Tool, pl?: Plane): Vec3 | null {
   const a = t.points[t.points.length - 1];
   const c = t.cursor;
   if (!a || !c) return null;
-  const [len] = typedValues(t);
-  if (len === null) return c;
+  const len = typedLength(t.typed[0]);
+  const ang = typedNumber(t.typed[1]);
+  if (len === null && ang === null) return c;
   const d = sub(c, a);
   const l = Math.hypot(d[0], d[1], d[2]);
-  return l < 1e-9 ? null : add(a, scale(d, Math.abs(len) / l));
+  const length = len !== null ? Math.abs(len) : l;
+  if (ang !== null && pl) { const r = (ang * Math.PI) / 180; return length < 1e-9 ? null : add(a, add(scale(pl.u, length * Math.cos(r)), scale(pl.v, length * Math.sin(r)))); }
+  return l < 1e-9 ? null : add(a, scale(d, length / l));
 }
 
 /** A circle of `r` about `c` across the normal `n`, as short lines in `out` (the wire frame of a wheel). */
@@ -695,8 +726,18 @@ function ringAbout(out: [Vec3, Vec3][], pl: Plane, c: Vec3, r: number, to = 48):
 /** What to draw while a figure is being made (the view draws it; it is not part of the scene). */
 export interface Preview {
   segments: [Vec3, Vec3][];
+  /** the triangles (nine numbers each) of a body the boolean tool takes away, under the pointer: drawn as a very faint outline (`dec_boolean_cut`) */
+  faint?: number[];
+  /** the figure being drawn will be construction geometry (the tool's Construction switch is on): it is drawn dashed, as it will be (`dec_feature_construction_geometry`, `in_2704`) */
+  construction?: true;
   /** dashed lines from the cursor to what it lines up with (not part of the figure, `in_381`) */
   guides?: [Vec3, Vec3][];
+  /** the ends of the line a pull measures along (`in_2063`): amber circles lying on the surfaces they measure from, square to `dotNormal` (`in_2123`) */
+  dots?: Vec3[];
+  /** the way the surfaces of `dots` face: the direction of the measured line */
+  dotNormal?: Vec3;
+  /** the round wall the ends lie on (axis through `center`, along `dir`): the circles wrap round it instead of lying flat (`in_2129`) */
+  dotCyl?: { center: Vec3; dir: Vec3; radius: number };
   circle: { center: Vec3; radius: number; normal: Vec3 } | null;
   /** the lines of the number being edited, lit over the rest (`in_1380`) */
   marks?: [Vec3, Vec3][];
@@ -706,21 +747,34 @@ export interface Preview {
   orange?: true;
   /** where the pointer is on the plane (a small ball marks it) */
   cursor: Vec3 | null;
+  /** the face a pull is moving, where it is now (`in_1943`): triangles (nine numbers each) drawn see-through over the body, and its outline */
+  /** the moved face of a pull (a teal tint); with `look: "body"` the body's own see-through look and its edges, so what stands in for the kernel's picture does not change look when that comes (`dec_arrow_ghost`, `in_2368`) */
+  ghost?: { tris: number[]; rim: [Vec3, Vec3][]; look?: "body"; /** the surface that stays while `tris` moves (a hollow, `in_2816`): drawn in the same look, so the stable and the moving surface show together */ stable?: ArrayLike<number> };
 }
 /** Thin lines from the cursor to the corners it lines up with (level or upright), so you can see what it is aligned to. */
-export function guidesOf(spent: Scene, pl: Plane, cursor: Vec3 | null): [Vec3, Vec3][] {
+export function guidesOf(spent: Scene, pl: Plane, cursor: Vec3 | null, /** the corner that is being dragged: no guide to where it was (`in_1920`) */ moving?: Ref): [Vec3, Vec3][] {
   if (!cursor) return [];
   const scene = live(spent);
   const [cx, cy] = localOf(pl, cursor);
   const out: [Vec3, Vec3][] = [];
-  const there = [...Object.values(scene.parts).flatMap((p) => (p.kind === "corner" && Math.abs(dot(sub(p.at, pl.at), normalOfPlane(pl))) <= 1e-3 ? [p.at] : [])), ...regularCentres(scene, pl), ...roundCentres(scene, pl)]; // (the corners, the middles of regular polygons, and the centres of the round edges and faces of a body)
+  const there = [...Object.values(scene.parts).flatMap((p) => (p.kind === "corner" && p.ref !== moving && Math.abs(dot(sub(p.at, pl.at), normalOfPlane(pl))) <= 1e-3 ? [p.at] : [])), ...regularCentres(scene, pl), ...roundCentres(scene, pl), ...lineMiddles(scene, pl)]; // (the corners, the middles of regular polygons, and the centres of the round edges and faces of a body)
   for (const at of there) {
     const [qx, qy] = localOf(pl, at);
     const same = (Math.abs(qx - cx) < 1e-6 ? 1 : 0) + (Math.abs(qy - cy) < 1e-6 ? 1 : 0);
     if (same === 1) out.push([at, cursor]);
   }
+  // the pointer on the perpendicular bisector of a line: the dashed line from the middle to the pointer (`in_2149`)
+  for (const b of bisectors(scene, pl)) {
+    const [mx, my] = localOf(pl, b.mid);
+    const o = localOf(pl, pl.at);
+    const [dx, dy] = [localOf(pl, add(pl.at, b.dir))[0] - o[0], localOf(pl, add(pl.at, b.dir))[1] - o[1]];
+    const off = (cx - mx) * -dy + (cy - my) * dx; // (the distance from the line)
+    if (Math.abs(off) < 1e-6 && Math.hypot(cx - mx, cy - my) > 1e-6) out.push([b.mid, cursor]);
+  }
   // the pointer on the middle of a round edge of the body: the cross through it, across the circle, so it is seen to be in line with the middle on both axes (`in_1353`)
-  for (const r of anchorRounds(scene, pl)) {
+  // (and on the centre of a drawn circle, whatever is being drawn or dragged: the same cross, as the rebuild shows it, `in_1892`; the circle tool had it already as its concentric hint, `in_921`)
+  const drawnRounds = Object.values(scene.parts).flatMap((p) => { if (p.kind !== "circle" || p.origin !== "drawn") return []; const c = scene.parts[p.center]; return c?.kind === "corner" && Math.abs(dot(sub(c.at, pl.at), normalOfPlane(pl))) <= 1e-3 ? [{ center: c.at, radius: p.radius }] : []; });
+  for (const r of [...anchorRounds(scene, pl), ...drawnRounds]) {
     const [qx, qy] = localOf(pl, r.center);
     if (Math.abs(qx - cx) > 1e-6 || Math.abs(qy - cy) > 1e-6) continue;
     const reach = r.radius * 1.25;
@@ -740,18 +794,35 @@ export function concentricGuides(scene: Scene, pl: Plane, hints: Hint[] | undefi
   }
   return out;
 }
+/** The Text tool armed with what its question was answered with; `plane` when it is already on one (an open sketch, or the plane of the text being put somewhere else). */
+export const armText = (text: TextState, plane: Ref | null = null): Tool => ({ ...armTool("text"), plane, text });
+/** The picture of a text that follows the pointer before it is placed: its outlines, with each curve in a few straight pieces (`settings.text.previewSteps`), where a click would put it. */
+function textPreview(scene: Scene, t: Tool): Preview | null {
+  const ref = t.plane ?? t.text?.over;
+  const pl = ref ? scene.parts[ref] : undefined;
+  if (!t.text || !t.cursor || pl?.kind !== "plane") return null;
+  const laid = textOutline(t.text);
+  if (!laid.ok) return null;
+  const [ox, oy] = localOf(pl, t.cursor), turn = (t.text.angle * Math.PI) / 180, [cs, sn] = [Math.cos(turn), Math.sin(turn)];
+  const lift = (q: readonly [number, number]): Vec3 => liftOf(pl, [ox + q[0] * cs - q[1] * sn, oy + q[0] * sn + q[1] * cs]);
+  const segments: [Vec3, Vec3][] = [];
+  for (const letter of laid.value.letters) for (const ct of letter) { const pts = contourPoints(ct, settings.text.previewSteps).map(lift); pts.forEach((q, i) => segments.push([q, pts[(i + 1) % pts.length]!])); }
+  return { segments, guides: t.plane ? guidesOf(scene, pl, t.cursor) : t.guides ?? [], circle: null, cursor: t.cursor };
+}
 export function previewOf(scene: Scene, t: Tool): Preview | null {
   if (t.kind === "model") return modelPreview(scene, t);
+  if (t.kind === "text") return textPreview(scene, t);
+  if (t.kind === "construction") return null; // (what is pointed at is lit as any pointed curve is; a click switches it)
   if (t.kind === "trim") return t.trimming ? { segments: t.trimming.span.slice(1).map((p, i): [Vec3, Vec3] => [t.trimming!.span[i]!, p]), circle: null, cursor: null } : null; // the part that would be cut off
   const pl = t.plane ? (scene.parts[t.plane] as Plane | undefined) : undefined;
   if (!pl || pl.kind !== "plane" || !t.points.length) {
-    const guides = pl && pl.kind === "plane" ? [...guidesOf(scene, pl, t.cursor), ...concentricGuides(scene, pl, t.hints)] : t.guides ?? []; // (nothing placed yet: only what the pointer lines up with, and the circle it is concentric with)
+    const guides = pl && pl.kind === "plane" ? withoutRepeats(guidesOf(scene, pl, t.cursor), concentricGuides(scene, pl, t.hints)) : t.guides ?? []; /* (the cross of a round centre the cursor is on is made by both: one guide, not two) */ // (nothing placed yet: only what the pointer lines up with, and the circle it is concentric with)
     return guides.length ? { segments: [], guides, circle: null, cursor: t.cursor } : null;
   }
   const p0 = previewShape(scene, t, pl);
   const marks = p0 && t.kind === "gear" ? gearMarks(scene, t, pl) : [];
   const p = p0 && marks.length ? { ...p0, marks } : p0;
-  return p ? { ...p, guides: [...(t.gear?.editing || t.gear?.planetary ? [] : guidesOf(scene, pl, t.cursor)), ...concentricGuides(scene, pl, t.hints)] } : p; // (a gear being changed, or a planetary set, has no pointer to line up: its cursor is its own centre, which lines up with its own corners)
+  return p ? { ...p, ...(t.construction ? { construction: true as const } : {}), guides: withoutRepeats(t.gear?.editing || t.gear?.planetary ? [] : guidesOf(scene, pl, t.cursor), concentricGuides(scene, pl, t.hints)) } : p; // (a gear being changed, or a planetary set, has no pointer to line up: its cursor is its own centre, which lines up with its own corners)
 }
 /**
  * The circle of a gear that the number being edited is, lit while it is typed (`in_1380`): the bore for the bore; the wall (a ring gear's outside) for the wall; the pitch circle for the teeth and the module;
@@ -792,7 +863,7 @@ function previewShape(scene: Scene, t: Tool, pl: Plane): Preview | null {
   }
   if (t.kind === "circle") return { segments: [], circle: { center: t.points[0]!, radius: circleRadius(pl, t), normal: n }, cursor: t.cursor };
   if (t.kind === "gear") {
-    const sug = meshSuggestion(scene, t); // (a gear that would mesh: it is drawn as that gear, in orange, with a dashed line to the one it meshes with, `in_770`)
+    const sug = meshSuggestion(scene, t); // (a gear that would mesh: it is drawn as that gear, in amber, with a dashed line to the one it meshes with, `in_770`)
     const meshed = sug ? gearTarget(scene, snapToMesh(sug, t)) : null;
     let target = meshed ?? gearTarget(scene, t);
     let red = !!t.gear?.bad;
@@ -992,7 +1063,7 @@ function previewShape(scene: Scene, t: Tool, pl: Plane): Preview | null {
     return { segments: pts.slice(1).map((p, i): [Vec3, Vec3] => [pts[i]!, p]), circle: null, cursor: t.cursor };
   }
   const pts = [...t.points];
-  const nx = lineNext(t);
+  const nx = lineNext(t, pl);
   if (nx) pts.push(nx);
   return { segments: pts.slice(1).map((p, i): [Vec3, Vec3] => [pts[i]!, p]), circle: null, cursor: t.cursor };
 }
@@ -1025,7 +1096,18 @@ function outlineSegments(pl: Plane, spec: GearSpec, at: Vec3, turn: number): [Ve
   return out;
 }
 
-/** An arc by its two ends and how far its middle stands out from the chord (the pointer's distance from the chord, or the typed height on the side the pointer is). Null while there are not two ends. */
+/** The least radius an arc with these two ends can have (half the chord), when the radius typed is under it; else null. */
+export function arcRadiusShort(t: Tool): number | null {
+  const [a, b] = [t.points[0], t.points[1]];
+  const typed = typedLength(t.typed[0]);
+  if (!a || !b || typed === null) return null;
+  const half = dist(a, b) / 2;
+  return Math.abs(typed) < half - 1e-6 ? half : null;
+}
+/**
+ * An arc by its two ends and how far its middle stands out from the chord: the pointer's distance from the chord, or what the typed radius makes it (`in_3182`), on the side the pointer is; with the pointer further
+ * from the chord than half of it, the longer way round the circle. Null while there are not two ends, and for a radius too small to reach both (`arcRadiusShort`).
+ */
 export function arcOf(pl: Plane, t: Tool): { a: Vec3; b: Vec3; mid: Vec3; bulge: number } | null {
   const [a, b] = [t.points[0], t.points[1]];
   const c = t.cursor;
@@ -1037,12 +1119,19 @@ export function arcOf(pl: Plane, t: Tool): { a: Vec3; b: Vec3; mid: Vec3; bulge:
   const m = scale(add(a, b), 0.5);
   const side = dot(sub(c, m), perp);
   const typed = typedLength(t.typed[0]);
-  const h = typed !== null ? Math.abs(typed) * (side < 0 ? -1 : 1) : side;
+  if (arcRadiusShort(t) !== null) return null;
+  let h = side;
+  if (typed !== null) {
+    const r = Math.abs(typed), back = Math.sqrt(Math.max(0, r * r - (len / 2) ** 2)); // (the centre's distance from the chord)
+    h = (Math.abs(side) > len / 2 ? r + back : r - back) * (side < 0 ? -1 : 1);
+  }
   return Math.abs(h) < 1e-9 ? null : { a, b, mid: add(m, scale(perp, h)), bulge: h / len };
 }
 
 export interface Finished { command: Command; select: Ref[] }
 /** The figure as a command (and what to select afterwards), or null if it is not a figure yet (zero size). */
+/** The least a drawn side or radius can be, mm: smaller is a click that moved, not a figure. */
+export const MIN_FIGURE = 0.05;
 export function finish(scene: Scene, t: Tool): Finished | null {
   const pl = t.plane ? (scene.parts[t.plane] as Plane | undefined) : undefined;
   if (!pl || pl.kind !== "plane" || !t.points.length) return null;
@@ -1052,21 +1141,21 @@ export function finish(scene: Scene, t: Tool): Finished | null {
     if (!e) return null;
     const [ax, ay] = localOf(pl, a);
     const [ex, ey] = localOf(pl, e);
-    if (Math.abs(ex - ax) < 1e-6 || Math.abs(ey - ay) < 1e-6) return null;
+    if (Math.abs(ex - ax) < MIN_FIGURE || Math.abs(ey - ay) < MIN_FIGURE) return null; // (a double click is not a figure of 0.005 mm, `in_2680`)
     const r = drawSquaredRectangle(scene, pl.ref, a, e, pl.u, pl.v);
-    return { command: joinedAtCorners(scene, pl.ref, r.command), select: [loopFaceRef(r.lines)] };
+    return { command: r.command, select: [loopFaceRef(r.lines)] };
   }
   if (t.kind === "polygon") {
     const g = polygonCorners(pl, t);
     if (!g) return null;
     const r = drawPolygon(scene, pl.ref, g.centre, g.radius, g.sides, g.first, pl.u, pl.v);
-    return { command: joinedAtCorners(scene, pl.ref, r.command), select: [loopFaceRef(r.lines)] };
+    return { command: r.command, select: [loopFaceRef(r.lines)] };
   }
   if (t.kind === "circle") {
     const radius = circleRadius(pl, t);
-    if (radius < 1e-6) return null;
+    if (radius < MIN_FIGURE) return null;
     const c = drawCircle(scene, pl.ref, t.points[0]!, radius);
-    return { command: joinedAtCorners(scene, pl.ref, c.command), select: [diskFaceRef(c.circle)] };
+    return { command: c.command, select: [diskFaceRef(c.circle)] };
   }
   if (t.kind === "gear" && t.gear?.planetary) { // a planetary set (`dec_planetary_gears`): made, or its numbers changed, as one command; its bodies are made with it, nothing is left selected
     const target = gearTarget(scene, t);
@@ -1091,7 +1180,7 @@ export function finish(scene: Scene, t: Tool): Finished | null {
     const arc = arcOf(pl, t);
     if (!arc) return null;
     const d = drawArc(scene, pl.ref, arc.a, arc.mid, arc.b, normalOfPlane(pl));
-    return d ? { command: joinedAtCorners(scene, pl.ref, d.command), select: [d.line] } : null;
+    return d ? { command: d.command, select: [d.line] } : null;
   }
   if (t.kind === "model") { const c = modelCommand(scene, t); return c.ok ? { command: c.value, select: [] } : null; }
   if (t.kind === "cam") {
@@ -1110,25 +1199,59 @@ export function finish(scene: Scene, t: Tool): Finished | null {
     const through = distinctPoints(t.points);
     if (t.points.length > 3 && dist(t.points[0]!, t.points[t.points.length - 1]!) < 1e-6) { // the last point is the first again: a closed curve (`dec_spline_and_cams`)
       const closed = drawClosedSpline(scene, pl.ref, through, normalOfPlane(pl));
-      return closed.ok ? { command: joinedAtCorners(scene, pl.ref, closed.value.command), select: closed.value.select } : null;
+      return closed.ok ? { command: closed.value.command, select: closed.value.select } : null;
     }
     if (through.length < 3 || dist(through[0]!, through[through.length - 1]!) < 1e-6) return null; // (two points are a line)
     const d = drawSpline(scene, pl.ref, through, normalOfPlane(pl));
-    return d ? { command: joinedAtCorners(scene, pl.ref, d.command), select: [d.line] } : null;
+    return d ? { command: d.command, select: [d.line] } : null;
   }
   const pts = [...t.points];
   if (pts.length < 2) return null;
   const d = drawChain(scene, pl.ref, pts, false, { reuse: true }); // a line: it ends at an existing corner when it is drawn to one (so lines meeting in a loop make a shape)
-  return { command: joinedAtCorners(scene, pl.ref, d.command), select: d.lines }; // (a line that ends at a corner of the body is held to it, `in_310`)
+  return { command: d.command, select: d.lines }; // (a line that ends at a corner of the body is held to it, `in_310`)
 }
 
 /** A drawn copy of a plane that is a face of the body (or any plane that is not already drawn or world), so a sketch on it does not depend on the body's name staying the same. */
 export function planeForDrawing(scene: Scene, planeRef: Ref): { plane: Ref; command: Command | null } {
   const pl = scene.parts[planeRef];
   if (!pl || pl.kind !== "plane" || pl.origin !== "body") return { plane: planeRef, command: null };
-  const owner = pl.of && (scene.parts[pl.of] as { id?: string } | undefined)?.id; // (with several bodies, the body this face is of: bodies' faces can lie in one plane, and each body's sketches belong to it, `in_277`)
-  const same = Object.values(scene.parts).find((p) => p.kind === "plane" && p.origin === "drawn" && dist(p.at, pl.at) < 1e-6 && dist(p.u, pl.u) < 1e-6 && dist(p.v, pl.v) < 1e-6 && p.body === (owner || undefined));
+  // the body this face is of, always (`dec_normal_cad_sketches` stage 5, `in_1969`): the sketch is tied to that body's face and goes where it goes, and only that; with one body, that body
+  const owner = (pl.of ? (scene.parts[pl.of] as { id?: string } | undefined)?.id : undefined) ?? (Object.values(scene.parts).find((b) => b.kind === "body") as { id?: string } | undefined)?.id;
+  const same = Object.values(scene.parts).find((p) => p.kind === "plane" && p.origin === "drawn" && dist(p.at, pl.at) < 1e-6 && dist(p.u, pl.u) < 1e-6 && dist(p.v, pl.v) < 1e-6 && p.body === (owner || undefined) && (!pl.stable || !p.face || p.face === pl.stable || (pl.kind === "plane" && !!pl.stableAlso?.includes(p.face))) && (!p.face || !p.faceCuts || (pl.cuts ?? []).every((c) => p.faceCuts!.includes(c)))); // (a plane made before the face was divided stands for the whole face: a sketch on one piece of it is on a plane of its own, `dec_split_face_both_pieces`) (a plane drawn for another face of the same body that lies in the same plane is not this face's: a second boss's sketch followed the first, `in_3037`, item 6c)
   if (same) return { plane: same.ref, command: null };
   const ref = drawnRef(nextId(scene, "p"));
-  return { plane: ref, command: { type: "addPart", part: { ref, kind: "plane", origin: "drawn", plane: null, movable: false, at: pl.at, u: pl.u, v: pl.v, onBody: true, ...(owner && scene.parts[pl.of!]?.kind === "body" ? { body: owner } : {}) } } };
+  return { plane: ref, command: { type: "addPart", part: { ref, kind: "plane", origin: "drawn", plane: null, movable: false, at: pl.at, u: pl.u, v: pl.v, onBody: true, ...(owner ? { body: owner } : {}), ...(pl.stable ? { face: pl.stable, faceCuts: pl.cuts ?? [] } : {}) } } };
+}
+
+/**
+ * Dashed guides that lie along one line are one guide (`in_2146`): two corners on the same level line each gave a guide to the pointer, each dashed from its own end, so the dashes of one filled the gaps of the other and the line looked solid.
+ * The overlapping or touching pieces of a line are joined into one piece (the lines that cross are left as they are).
+ */
+/** The guides a pointer lines up with, then the cross of a circle it is concentric with (`in_921`): when the pointer is on a circle's centre both make the cross through it, so they are joined into one; otherwise every guide stays as it was, ends and way round, so a guide still begins at the corner it lines up with (`in_381`). */
+function withoutRepeats(lined: readonly [Vec3, Vec3][], crossing: readonly [Vec3, Vec3][]): [Vec3, Vec3][] {
+  return crossing.length ? mergeGuides([...lined, ...crossing]) : [...lined];
+}
+export function mergeGuides(guides: readonly [Vec3, Vec3][], tol = 1e-6): [Vec3, Vec3][] {
+  type G = { o: Vec3; d: Vec3; spans: [number, number][] };
+  const lines: G[] = [];
+  for (const [a, b] of guides) {
+    const len = dist(a, b);
+    if (len < tol) continue;
+    let d = scale(sub(b, a), 1 / len) as Vec3;
+    const first = d.find((x) => Math.abs(x) > 1e-9) ?? 1;
+    const flip = first < 0;
+    if (flip) d = scale(d, -1) as Vec3;
+    let g = lines.find((l) => Math.hypot(...cross(l.d, d)) < 1e-6 && Math.hypot(...cross(l.d, sub(a, l.o))) < 1e-5);
+    if (!g) { g = { o: a, d, spans: [] }; lines.push(g); }
+    const ta = dot(sub(a, g.o), g.d), tb = dot(sub(b, g.o), g.d);
+    g.spans.push(ta < tb ? [ta, tb] : [tb, ta]);
+  }
+  const out: [Vec3, Vec3][] = [];
+  for (const g of lines) {
+    const spans = g.spans.slice().sort((p, q) => p[0] - q[0]);
+    const joined: [number, number][] = [];
+    for (const s of spans) { const last = joined[joined.length - 1]; if (last && s[0] <= last[1] + 1e-6) last[1] = Math.max(last[1], s[1]); else joined.push([s[0], s[1]]); }
+    for (const [t0, t1] of joined) out.push([add(g.o, scale(g.d, t0)) as Vec3, add(g.o, scale(g.d, t1)) as Vec3]);
+  }
+  return out;
 }

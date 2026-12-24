@@ -1,20 +1,21 @@
 // Constraint hints while a line is being drawn (`in_152`, `q_snap_suggestions`): when the end of the line is close to being level, upright, parallel or square to another line,
 // on another line, tangent to a circle, or as long as another line, the end takes that exactly and says so; a click then makes the line with that constraint.
-import { holdsAt } from "./hold.ts";
+import { holdsAt, alignPoints, bisectors } from "./hold.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { add, scale, sub, dot, dist } from "../math/vec.ts";
 import type { PointerView, Plane } from "../operation/part.ts";
 import { segmentOf, circleOf, pointOf, normalOfPlane, localOf, liftOf } from "../operation/part.ts";
 import type { Scene } from "../operation/scene.ts";
-import { nextId } from "../operation/scene.ts";
 import { live } from "../operation/ownership.ts";
 import { anchorRounds, anchorLines, anchorCorners, anchorCutCorners } from "../operation/anchors.ts";
-import { visibleFrom } from "./picking.ts";
-import type { Command } from "../operation/commands.ts";
+import { seer } from "./picking.ts";
 import { settings } from "../shared/settings.ts";
+import { exactAt } from "../math/exactcurve.mjs";
 
-export interface Hint { /** (an arc's tangent: which end of the arc touches the circle) */ end?: 0 | 1; kind: "horizontal" | "vertical" | "parallel" | "perpendicular" | "onLine" | "onCircle" | "concentric" | "tangent" | "equalLength"; ref?: Ref }
+export interface Hint { /** (an arc's tangent: which end of the arc touches the circle) */ end?: 0 | 1; kind: "horizontal" | "vertical" | "parallel" | "perpendicular" | "onLine" | "onCircle" | "midpoint" | "concentric" | "tangent" | "equalLength"; ref?: Ref }
+/** A hint that is about where a point is put (on a line, on a circle, at the middle of a line), not about the line being drawn. */
+export const isPlace = (h: Hint): boolean => h.kind === "onLine" || h.kind === "onCircle" || h.kind === "midpoint";
 type V2 = [number, number];
 
 const lenOf = (v: V2) => Math.hypot(v[0], v[1]);
@@ -23,10 +24,23 @@ const unit = (v: V2): V2 => { const l = lenOf(v) || 1; return [v[0] / l, v[1] / 
 /** A circle or an arc: what a line can end on or be tangent to. An arc's ends say which part of its circle is there (`in_230`: an arc is a circle too, and lit when it is the one the end is on). */
 interface Round { ref: Ref; center: Vec3; radius: number; arc?: { a: Vec3; b: Vec3; ccw: boolean } }
 /** Whether a point of the model can be seen from the view the pointer is in, while sketching on this plane: what the hints and snaps may offer of the body (`in_312`). */
-const seenFrom = (scene: Scene, pv: PointerView, pl: Plane) => (p: Vec3): boolean => visibleFrom(scene, pv, p, { at: pl.at, n: normalOfPlane(pl) });
+const seenFrom = (scene: Scene, pv: PointerView, pl: Plane) => seer(scene, pv, { at: pl.at, n: normalOfPlane(pl) });
 function roundsOf(scene: Scene, get: (r: Ref) => Scene["parts"][string] | undefined, pl?: Plane, seen?: (p: Vec3) => boolean): Round[] {
   const out: Round[] = [];
-  if (pl) for (const a of anchorRounds(scene, pl, { seen })) out.push({ ref: a.ref, center: a.center, radius: a.radius }); // (the circular edges of the body in this plane: anchors, `in_308`)
+  if (pl) for (const a of anchorRounds(scene, pl, { seen })) { // (the circular edges of the body in this plane: anchors, `in_308`)
+    // an edge that is part of a circle (the quarter round of a filleted corner) is an arc, the part of its circle between its ends that its middle point is on: a point is put on that part only. With no ends it was a
+    // whole circle, and a click near the far side of it, inside the face, went 0.76 mm away onto a circle that is not drawn there (`in_2689`, `change-sketch-click-snaps-to-point-nothing-shows`)
+    const e = scene.parts[a.ref];
+    const [ea, eb, em] = e?.kind === "line" && e.a !== e.b ? [pointOf(get, e.a), pointOf(get, e.b), e.mid ?? null] : [null, null, null];
+    let arc: Round["arc"];
+    if (ea && eb && em) {
+      const m = localOf(pl, a.center);
+      const ang = (q: Vec3) => { const l = localOf(pl, q); return Math.atan2(l[1] - m[1], l[0] - m[0]); };
+      const wrap = (x: number) => ((x % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      arc = { a: ea, b: eb, ccw: wrap(ang(em) - ang(ea)) <= wrap(ang(eb) - ang(ea)) };
+    }
+    out.push({ ref: a.ref, center: a.center, radius: a.radius, ...(arc ? { arc } : {}) });
+  }
   for (const c of Object.values(scene.parts)) {
     if (c.kind === "circle") { const ci = circleOf(get, c.ref); if (ci) out.push({ ref: c.ref, ...ci }); continue; }
     if (c.kind === "line" && c.origin === "drawn" && c.center && !c.derived) { // (a piece an extrusion cut from the arc is not the arc: the arc is what constraints name)
@@ -64,15 +78,16 @@ function withinArc(pl: Plane, r: Round, p: V2): boolean {
  * The nearest point on a drawn straight line, or on a circle or an arc, within the snap distance of the pointer on the screen (`e` is the pointer on the plane, in the plane's own numbers):
  * where a point being placed would lie on it, and the constraint that says so (`onLine`, `onCircle`). A line `skip` says does not count (the one that starts at the point already placed).
  */
-function outlineSnap(scene: Scene, pl: Plane, pv: PointerView, e: V2, skip: (ref: Ref) => boolean = () => false): { at: V2; hint: Hint } | null {
+/** `moving`: the corner that is being dragged: where it was is nothing to line up with (`in_1920`). */
+function outlineSnap(scene: Scene, pl: Plane, pv: PointerView, e: V2, skip: (ref: Ref) => boolean = () => false, moving?: Ref): { at: V2; hint: Hint } | null {
   const get = (r: Ref) => scene.parts[r];
   const n = normalOfPlane(pl);
   const onPlane = (p: Vec3) => Math.abs(dot(sub(p, pl.at), n)) < 1e-3;
   const seen = seenFrom(scene, pv, pl);
   const projected = new Map(anchorLines(scene, pl, { seen }).map((l) => [l.ref, [l.a, l.b] as [Vec3, Vec3]])); // (the straight edges of the body as they fall on this plane are lines too, read-only, `in_310`, `in_311`; the ones out of sight are not offered, `in_312`)
-  const lines = Object.values(scene.parts).filter((p) => (p.kind === "line" && ((p.origin === "drawn" && !p.center && !p.derived) || projected.has(p.ref))) || (p.kind === "plane" && p.origin === "body" && projected.has(p.ref))); // (a flat face the plane cuts is a line where it does, `in_313`, `in_397`)
+  const lines = Object.values(scene.parts).filter((p) => (p.kind === "line" && ((p.origin === "drawn" && !p.center && !p.exact && !p.derived) || projected.has(p.ref))) || (p.kind === "plane" && p.origin === "body" && projected.has(p.ref))); // (a flat face the plane cuts is a line where it does, `in_313`, `in_397`)
   // on a line: close to a line (not one that starts here)
-  let best: { at: V2; ref: Ref; px: number } | null = null;
+  let best: { at: V2; ref: Ref; px: number; q: [V2, V2] } | null = null;
   for (const l of lines) {
     const qs = projected.get(l.ref) ?? segmentOf(get, l.ref);
     if (!qs || !onPlane(qs[0]) || !onPlane(qs[1]) || skip(l.ref)) continue;
@@ -83,11 +98,31 @@ function outlineSnap(scene: Scene, pl: Plane, pv: PointerView, e: V2, skip: (ref
     if (t < 0.02 || t > 0.98) continue; // at an end: that is a corner, not "on line"
     const [px, py] = pv.project(liftOf(pl, c));
     const px2 = Math.hypot(px - pv.x, py - pv.y);
-    if (px2 <= settings.sketch.snapPx && (!best || px2 < best.px)) best = { at: c, ref: l.ref, px: px2 };
+    if (px2 <= settings.sketch.snapPx && (!best || px2 < best.px)) best = { at: c, ref: l.ref, px: px2, q };
   }
-  if (best) return { at: best.at, hint: { kind: "onLine", ref: best.ref } };
+  // a point on a line or a circle that is also nearly level or upright with a corner or a centre goes to where the two meet (`in_1898`, `dec_refactor_old_app` 4a): it stays on the line or the circle and is exactly in line; `guidesOf` then draws the guide
+  const aligns = alignPoints(scene, pv, pl, moving).map((q) => localOf(pl, q));
+  // the perpendicular bisectors of the lines, as lines on the plane (the middle and the direction, in the plane's own numbers): a point on a line or a circle that is near one goes to where they meet (`in_2149`)
+  const bis = bisectors(scene, pl).map((b) => { const m = localOf(pl, b.mid); const o = localOf(pl, pl.at); const d = localOf(pl, add(pl.at, b.dir)); return { m, d: [d[0] - o[0], d[1] - o[1]] as V2 }; });
+  const nearest = (cands: V2[]): V2 | null => {
+    let got: { at: V2; px: number } | null = null;
+    for (const c of cands) { const [x, y] = pv.project(liftOf(pl, c)); const px = Math.hypot(x - pv.x, y - pv.y); if (px <= settings.sketch.alignPx && (!got || px < got.px)) got = { at: c, px }; }
+    return got ? got.at : null;
+  };
+  if (best) {
+    const [a, b] = best.q;
+    const ab: V2 = [b[0] - a[0], b[1] - a[1]];
+    const meets: V2[] = [];
+    for (const [qx, qy] of aligns) for (const t of [Math.abs(ab[0]) > 1e-9 ? (qx - a[0]) / ab[0] : NaN, Math.abs(ab[1]) > 1e-9 ? (qy - a[1]) / ab[1] : NaN]) if (t >= 0.02 && t <= 0.98) meets.push([a[0] + ab[0] * t, a[1] + ab[1] * t]);
+    // the point was taken to the middle of a line you drew (`hold.ts` holds it there): it is "at the middle", which keeps it there, not only "on the line" (`in_1921`)
+    for (const B of bis) { const den = ab[0] * B.d[1] - ab[1] * B.d[0]; if (Math.abs(den) < 1e-9) continue; const t = ((B.m[0] - a[0]) * B.d[1] - (B.m[1] - a[1]) * B.d[0]) / den; if (t >= 0.02 && t <= 0.98) meets.push([a[0] + ab[0] * t, a[1] + ab[1] * t]); }
+    const half: V2 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const drawn = scene.parts[best.ref];
+    if (drawn?.kind === "line" && drawn.origin === "drawn" && Math.hypot(e[0] - half[0], e[1] - half[1]) < 1e-6) return { at: half, hint: { kind: "midpoint", ref: best.ref } };
+    return { at: nearest(meets) ?? best.at, hint: { kind: "onLine", ref: best.ref } };
+  }
   // on a circle: the point is at the edge of a circle or an arc
-  let onCircle: { at: V2; ref: Ref; px: number } | null = null;
+  let onCircle: { at: V2; ref: Ref; px: number; round: Round } | null = null;
   for (const c of roundsOf(scene, get, pl, seen).filter((r) => onPlane(r.center) && !skip(r.ref))) {
     const m = localOf(pl, c.center);
     const w: V2 = [e[0] - m[0], e[1] - m[1]];
@@ -97,19 +132,34 @@ function outlineSnap(scene: Scene, pl: Plane, pv: PointerView, e: V2, skip: (ref
     if (!withinArc(pl, c, q)) continue;
     const [px, py] = pv.project(liftOf(pl, q));
     const px2 = Math.hypot(px - pv.x, py - pv.y);
-    if (px2 <= settings.sketch.snapPx && (!onCircle || px2 < onCircle.px)) onCircle = { at: q, ref: c.ref, px: px2 };
+    if (px2 <= settings.sketch.snapPx && (!onCircle || px2 < onCircle.px)) onCircle = { at: q, ref: c.ref, px: px2, round: c };
   }
-  return onCircle ? { at: onCircle.at, hint: { kind: "onCircle", ref: onCircle.ref } } : null;
+  if (!onCircle) return null;
+  const R = onCircle.round;
+  const m = localOf(pl, R.center);
+  const meets: V2[] = [];
+  for (const [qx, qy] of aligns) {
+    const [hx, hy] = [R.radius * R.radius - (qx - m[0]) ** 2, R.radius * R.radius - (qy - m[1]) ** 2];
+    if (hx > 1e-12) for (const sg of [-1, 1]) meets.push([qx, m[1] + sg * Math.sqrt(hx)]);
+    if (hy > 1e-12) for (const sg of [-1, 1]) meets.push([m[0] + sg * Math.sqrt(hy), qy]);
+  }
+  for (const B of bis) { // (a bisector crosses the circle where |m + s d - centre| = radius)
+    const w: V2 = [B.m[0] - m[0], B.m[1] - m[1]];
+    const dd = B.d[0] ** 2 + B.d[1] ** 2, bb = w[0] * B.d[0] + w[1] * B.d[1], disc = bb * bb - dd * (w[0] ** 2 + w[1] ** 2 - R.radius ** 2);
+    if (dd < 1e-12 || disc < 1e-12) continue;
+    for (const sg of [-1, 1]) { const s = (-bb + sg * Math.sqrt(disc)) / dd; meets.push([B.m[0] + B.d[0] * s, B.m[1] + B.d[1] * s]); }
+  }
+  return { at: nearest(meets.filter((p) => withinArc(pl, R, p))) ?? onCircle.at, hint: { kind: "onCircle", ref: onCircle.ref } };
 }
 
 /** A point of an arc being drawn (an end): on a line or on a circle, if the pointer is near one (`base` is the pointer already snapped to corners and the rounding). */
-export function pointHint(spent: Scene, pl: Plane, pv: PointerView, base: Vec3, skip: (ref: Ref) => boolean = () => false): { at: Vec3; hints: Hint[] } {
+export function pointHint(spent: Scene, pl: Plane, pv: PointerView, base: Vec3, skip: (ref: Ref) => boolean = () => false, moving?: Ref): { at: Vec3; hints: Hint[] } {
+  if (!settings.sketch.snapOn) return { at: base, hints: [] }; // (snapping is off in Settings: the point is where the pointer is, `in_2660`)
   const scene = live(spent);
-  const n = normalOfPlane(pl);
   const cc = anchorCutCorners(scene, pl).find((c) => dist(c.at, base) < 1e-6); // (a corner of the cut of the cross section plane: on each of the cut edges that meet there, `in_398`)
   if (cc) return { at: base, hints: cc.refs.map((ref): Hint => ({ kind: "onLine", ref })) };
   if (holdsAt(scene, pv, pl).some((h) => h.kind !== "mid" && dist(h.at, base) < 1e-6)) return { at: base, hints: [] }; // (at a corner of the plane, or of the body as it falls on it, `in_311`: that is its own constraint; one reference set, `hold.ts`)
-  const snapped = outlineSnap(scene, pl, pv, localOf(pl, base), skip);
+  const snapped = outlineSnap(scene, pl, pv, localOf(pl, base), skip, moving);
   return snapped ? { at: liftOf(pl, snapped.at), hints: [snapped.hint] } : { at: base, hints: [] };
 }
 
@@ -119,9 +169,15 @@ export function pointHint(spent: Scene, pl: Plane, pv: PointerView, base: Vec3, 
 export function arcEndHint(spent: Scene, pl: Plane, start: Vec3, pv: PointerView, base: Vec3): { at: Vec3; hints: Hint[] } {
   const on = pointHint(spent, pl, pv, base);
   if (on.hints.length) return on;
-  const l = lineHint(spent, pl, start, pv, base);
-  const first = l.hints[0];
-  return first && (first.kind === "horizontal" || first.kind === "vertical") ? { at: l.at, hints: [first] } : on;
+  // level or upright with the first end is tried on its own: a line's hint is the nearest of many (parallel, square, tangent), and one of those winning must not take the level snap away from the chord
+  const [s0, e0] = [localOf(pl, start), localOf(pl, base)];
+  const [dx, dy] = [e0[0] - s0[0], e0[1] - s0[1]];
+  const len = Math.hypot(dx, dy);
+  if (len < 1e-6) return on;
+  const tol = (settings.sketch.hintDeg * Math.PI) / 180;
+  const [offLevel, offUpright] = [Math.atan2(Math.abs(dy), Math.abs(dx)), Math.atan2(Math.abs(dx), Math.abs(dy))];
+  if (Math.min(offLevel, offUpright) > tol) return on;
+  return offLevel <= offUpright ? { at: liftOf(pl, [e0[0], s0[1]]), hints: [{ kind: "horizontal" }] } : { at: liftOf(pl, [s0[0], e0[1]]), hints: [{ kind: "vertical" }] };
 }
 
 /**
@@ -129,6 +185,7 @@ export function arcEndHint(spent: Scene, pl: Plane, start: Vec3, pv: PointerView
  * The same snap as dragging the edge of a circle that is already drawn.
  */
 export function circleRadiusHint(spent: Scene, pl: Plane, center: Vec3, pv: PointerView, raw: Vec3): { at: Vec3; hints: Hint[] } | null {
+  if (!settings.sketch.snapOn) return null; // (snapping is off in Settings: the point is where the pointer is, `in_2660`)
   const scene = live(spent);
   const n = normalOfPlane(pl);
   const w = sub(raw, center);
@@ -149,7 +206,31 @@ export function circleRadiusHint(spent: Scene, pl: Plane, center: Vec3, pv: Poin
       if (px <= settings.sketch.snapPx && (!best || px < best.px)) best = { at, ref: o.ref, px };
     }
   }
-  return best ? { at: best.at, hints: [{ kind: "tangent", ref: best.ref }] } : null;
+  if (best) return { at: best.at, hints: [{ kind: "tangent", ref: best.ref }] };
+  // no circle to touch: where the edge would go through a corner, or just touch a straight line, the radius is taken exactly and says so (`in_1913`: the same snaps as dragging the edge of a circle already drawn, `moveRim`)
+  let met: { at: Vec3; hint: Hint; px: number } | null = null;
+  const tryAt = (want: number, hint: Hint) => {
+    if (want < 1e-6) return;
+    const at = add(center, scale(w, want / D));
+    const [x, y] = pv.project(at);
+    const px = Math.hypot(x - pv.x, y - pv.y);
+    if (px <= settings.sketch.snapPx && (!met || px < met.px)) met = { at, hint, px };
+  };
+  for (const o of Object.values(scene.parts)) {
+    if (o.origin !== "drawn") continue;
+    if (o.kind === "corner" && !o.derived && Math.abs(dot(sub(o.at, pl.at), n)) <= 1e-3) tryAt(dist(center, o.at), { kind: "onCircle", ref: o.ref });
+    if (o.kind === "line" && !o.center && !o.exact && !o.derived) {
+      const [a, b] = [scene.parts[o.a], scene.parts[o.b]];
+      if (a?.kind !== "corner" || b?.kind !== "corner" || Math.abs(dot(sub(a.at, pl.at), n)) > 1e-3 || Math.abs(dot(sub(b.at, pl.at), n)) > 1e-3) continue;
+      const ab = sub(b.at, a.at);
+      const L2 = dot(ab, ab);
+      if (L2 < 1e-12) continue;
+      const k = dot(sub(center, a.at), ab) / L2;
+      if (k >= 0 && k <= 1) tryAt(dist(center, add(a.at, scale(ab, k))), { kind: "tangent", ref: o.ref });
+    }
+  }
+  const got = met as { at: Vec3; hint: Hint; px: number } | null;
+  return got ? { at: got.at, hints: [got.hint] } : null;
 }
 
 /**
@@ -175,7 +256,8 @@ export function tangentCentre(spent: Scene, pl: Plane, radius: number, at: Vec3,
 }
 
 /** The end of a line from `start` that the pointer is at, `base` (already snapped to corners and the rounding), made to satisfy any constraint it is close to. */
-export function lineHint(spent: Scene, pl: Plane, start: Vec3, pv: PointerView, base: Vec3): { at: Vec3; hints: Hint[] } {
+export function lineHint(spent: Scene, pl: Plane, start: Vec3, pv: PointerView, base: Vec3, moving?: Ref): { at: Vec3; hints: Hint[] } {
+  if (!settings.sketch.snapOn) return { at: base, hints: [] }; // (snapping is off in Settings: the point is where the pointer is, `in_2660`)
   const scene = live(spent); // (what an extrude used up, or a deleted body took, is not there to suggest a constraint to)
   const none = { at: base, hints: [] as Hint[] };
   const n = normalOfPlane(pl);
@@ -199,16 +281,17 @@ export function lineHint(spent: Scene, pl: Plane, start: Vec3, pv: PointerView, 
   const touchesStart = (ref: Ref) => { const q = ends(ref); return !!q && (dist(q[0], start) < 1e-6 || dist(q[1], start) < 1e-6); };
 
   // on a line, or on a circle or an arc: the end takes the nearest point on it
-  const snapped = outlineSnap(scene, pl, pv, e, (ref) => touchesStart(ref));
+  const snapped = outlineSnap(scene, pl, pv, e, (ref) => touchesStart(ref), moving);
   const rounds = roundsOf(scene, get, pl, seen).filter((r) => onPlane(r.center));
 
   // directions the end could take: level, upright, parallel or square to a line, tangent to a circle; the nearest one inside the tolerance wins
   const cands: { dir: V2; err: number; hint: Hint }[] = [];
   const angleTo = (dir: V2) => Math.acos(Math.max(-1, Math.min(1, Math.abs(dot([d[0], d[1], 0], [dir[0], dir[1], 0]) / len))));
   cands.push({ dir: [1, 0], err: angleTo([1, 0]), hint: { kind: "horizontal" } }, { dir: [0, 1], err: angleTo([0, 1]), hint: { kind: "vertical" } });
+  const own = (ref: Ref): boolean => { const p = scene.parts[ref]; return !!moving && p?.kind === "line" && (p.a === moving || p.b === moving); }; // (the line whose end is being dragged, as it was: nothing to be square to or as long as, `in_1920`)
   for (const l of lines) {
     const q = seg(l.ref);
-    if (!q) continue;
+    if (!q || own(l.ref) || (l.kind === "line" && l.exact)) continue; // (an exact curve is not parallel or square to anything: its chord says nothing)
     const ld = unit([q[1][0] - q[0][0], q[1][1] - q[0][1]]);
     if (!touchesStart(l.ref)) cands.push({ dir: ld, err: angleTo(ld), hint: { kind: "parallel", ref: l.ref } });
     const perp: V2 = [-ld[1], ld[0]];
@@ -232,6 +315,26 @@ export function lineHint(spent: Scene, pl: Plane, start: Vec3, pv: PointerView, 
       cands.push({ dir, err: Math.acos(Math.max(-1, Math.min(1, dot([d[0], d[1], 0], [dir[0], dir[1], 0]) / len))), hint: { kind: "tangent", ref: c.ref } }); // (the signed direction: a tangent is one way only)
     }
   }
+  // an exact curve of the sketch (`dec_sketch_exact_curve` stage 5): the lines from the start that touch it, as for a circle; a start on the curve gives the curve's own direction there
+  for (const E of lines) {
+    if (E.kind !== "line" || !E.exact || own(E.ref)) continue;
+    const q = seg(E.ref);
+    if (!q) continue;
+    const ex = E.exact, ch: V2 = [q[1][0] - q[0][0], q[1][1] - q[0][1]];
+    const at = (t: number): V2 => { const z = exactAt(ex, t); return [q[0][0] + z[0] * ch[0] - z[1] * ch[1], q[0][1] + z[0] * ch[1] + z[1] * ch[0]]; };
+    // the places where the curve's tangent points at the start (the cross product of the tangent and the way to the start changes sign), closed in by halving
+    const gap = (t: number): number => { const [u, v] = [at(Math.max(0, t - 1e-6)), at(Math.min(1, t + 1e-6))]; const x = at(t); return (v[0] - u[0]) * (s[1] - x[1]) - (v[1] - u[1]) * (s[0] - x[0]); };
+    const N = 96, g = Array.from({ length: N + 1 }, (_, i) => gap(i / N));
+    for (let i = 0; i < N; i++) {
+      if (!((g[i]! < 0 && g[i + 1]! >= 0) || (g[i]! > 0 && g[i + 1]! <= 0))) continue;
+      let [lo, hi] = [i / N, (i + 1) / N];
+      for (let it = 0; it < 50; it++) { const m = (lo + hi) / 2; if ((gap(m) < 0) === (g[i]! < 0) && gap(m) !== 0) lo = m; else hi = m; }
+      const x = at((lo + hi) / 2), w: V2 = [x[0] - s[0], x[1] - s[1]], D = lenOf(w);
+      if (D < 1e-9) { const [u, v] = [at(Math.max(0, (lo + hi) / 2 - 1e-6)), at(Math.min(1, (lo + hi) / 2 + 1e-6))]; const t0 = unit([v[0] - u[0], v[1] - u[1]]); const dir: V2 = dot([d[0], d[1], 0], [t0[0], t0[1], 0]) >= 0 ? t0 : [-t0[0], -t0[1]]; cands.push({ dir, err: angleTo(dir), hint: { kind: "tangent", ref: E.ref } }); continue; }
+      const dir: V2 = [w[0] / D, w[1] / D];
+      cands.push({ dir, err: Math.acos(Math.max(-1, Math.min(1, dot([d[0], d[1], 0], [dir[0], dir[1], 0]) / len))), hint: { kind: "tangent", ref: E.ref } });
+    }
+  }
   const ok = cands.filter((c) => c.err <= tol).sort((a, b) => a.err - b.err);
   let dir: V2 = unit(d);
   const hints: Hint[] = [];
@@ -239,7 +342,7 @@ export function lineHint(spent: Scene, pl: Plane, start: Vec3, pv: PointerView, 
     const first = ok[0]!;
     dir = first.hint.kind === "tangent" ? first.dir : (dot([d[0], d[1], 0], [first.dir[0], first.dir[1], 0]) >= 0 ? first.dir : [-first.dir[0], -first.dir[1]]);
     hints.push(first.hint);
-    for (const o of ok.slice(1)) if (Math.abs(dot([dir[0], dir[1], 0], [o.dir[0], o.dir[1], 0])) > Math.cos(1e-3) && o.hint.kind !== first.hint.kind) hints.push(o.hint); // another that gives the same direction
+    for (const o of ok.slice(1)) if (Math.abs(dot([dir[0], dir[1], 0], [o.dir[0], o.dir[1], 0])) > Math.cos(1e-3) && !hints.some((h) => h.kind === o.hint.kind)) hints.push(o.hint); // another that gives the same direction: one of each kind (a body cut into a hundred short edges had a line level or upright with dozens of them, and a row of dozens of chips, `in_2253`)
   }
   // the end on a circle or a line takes the place; when the line is also level, upright, parallel, square or tangent from where it starts, and the end is where that direction meets the circle, it keeps that too (`in_301`: a line tangent to one circle that ends on another)
   if (snapped) {
@@ -275,12 +378,28 @@ export function lineHint(spent: Scene, pl: Plane, start: Vec3, pv: PointerView, 
   }
   // as long as another line (within 2 %)
   let length = hints.length ? Math.abs(dot([d[0], d[1], 0], [dir[0], dir[1], 0])) : len;
+  let equal: { L: number; hint: Hint } | null = null;
   for (const l of lines) {
     const q = seg(l.ref);
-    if (!q || touchesStart(l.ref)) continue;
+    if (!q || touchesStart(l.ref) || own(l.ref)) continue;
     const L = lenOf([q[1][0] - q[0][0], q[1][1] - q[0][1]]);
-    if (Math.abs(L - length) <= 0.02 * L) { length = L; hints.push({ kind: "equalLength", ref: l.ref }); break; }
+    if (Math.abs(L - length) <= 0.02 * L) { equal = { L, hint: { kind: "equalLength", ref: l.ref } }; break; }
   }
+  // a line held to a direction whose end is also nearly level or upright with a corner or a centre ends exactly in line with it (`in_1892`, `dec_refactor_old_app` 4a: two things held at one point, as the rebuild does):
+  // the end is where the direction crosses that level or upright line, when that is within the aligning distance of the pointer (`alignPx`, as for any point); the guide to it is then drawn as for any point (`guidesOf`)
+  const pxAt = (t: number): number => { const [hx, hy] = pv.project(liftOf(pl, [s[0] + dir[0] * t, s[1] + dir[1] * t])); return Math.hypot(hx - pv.x, hy - pv.y); };
+  let best: { t: number; px: number } | null = null;
+  if (hints.length) for (const q of alignPoints(scene, pv, pl, moving)) {
+    const [qx, qy] = localOf(pl, q);
+    for (const t of [Math.abs(dir[0]) > 1e-6 ? (qx - s[0]) / dir[0] : NaN, Math.abs(dir[1]) > 1e-6 ? (qy - s[1]) / dir[1] : NaN]) {
+      if (!(t > 1e-6)) continue;
+      const px = pxAt(t);
+      if (px <= settings.sketch.alignPx && (!best || px < best.px)) best = { t, px };
+    }
+  }
+  // (both in reach: the one whose end is nearer the pointer is taken, `in_1898`; a length cannot be two things)
+  if (best && (!equal || best.px <= pxAt(equal.L))) length = best.t;
+  else if (equal) { length = equal.L; hints.push(equal.hint); }
   if (!hints.length) return none;
   return { at: liftOf(pl, [s[0] + dir[0] * length, s[1] + dir[1] * length]), hints };
 }
@@ -291,6 +410,7 @@ export function lineHint(spent: Scene, pl: Plane, start: Vec3, pv: PointerView, 
  * the two meet smoothly there (the same direction), the bow takes it exactly and says "tangent" (`in_280`).
  */
 export function arcBulgeHint(spent: Scene, pl: Plane, a: Vec3, b: Vec3, cursor: Vec3): { at: Vec3; hints: Hint[] } {
+  if (!settings.sketch.snapOn) return { at: cursor, hints: [] }; // (snapping is off in Settings: the point is where the pointer is, `in_2660`)
   const scene = live(spent);
   const none = { at: cursor, hints: [] as Hint[] };
   const A = localOf(pl, a), B = localOf(pl, b), q = localOf(pl, cursor);
@@ -335,9 +455,9 @@ export function hintRelations(scene: Scene, curve: Ref, ends: readonly (readonly
   const corner = (i: number) => (i === 0 ? part.a : part.b);
   const out: { kind: Hint["kind"]; parts: Ref[] }[] = [];
   const on = new Set<string>();
-  ends.forEach((hs, i) => { for (const h of hs) if (h.ref && (h.kind === "onLine" || h.kind === "onCircle")) { on.add(`${i}:${h.ref}`); out.push({ kind: h.kind, parts: [corner(i), h.ref] }); } });
+  ends.forEach((hs, i) => { for (const h of hs) if (h.ref && isPlace(h)) { on.add(`${i}:${h.ref}`); out.push({ kind: h.kind, parts: [corner(i), h.ref] }); } });
   for (const h of hints) {
-    if (h.kind === "onLine" || h.kind === "onCircle") continue; // (an end's: they are in `ends`)
+    if (isPlace(h)) continue; // (an end's: they are in `ends`)
     if (h.kind === "tangent" && h.ref && h.end !== undefined && !on.has(`${h.end}:${h.ref}`)) { on.add(`${h.end}:${h.ref}`); out.push({ kind: "onCircle", parts: [corner(h.end), h.ref] }); }
     out.push({ kind: h.kind, parts: h.kind === "horizontal" || h.kind === "vertical" ? [curve] : [curve, h.ref!] });
   }

@@ -1,0 +1,20 @@
+import { open, st, text, titles, scr, type, save, load, shot, clickText, clickTitle, ring, rclick, clickW, under, G, T, histOpen, rowIcon, see, barPos, rowY, drag, rollAbove, rollEnd } from './h.mjs';
+const { browser, p, errors } = await open('');
+await load(p, G);
+const t = await scr(p,[-26,-14,10]); console.log((await under(p,t[0],t[1])).slice(0,100));
+await ring(p, t[0], t[1], 'Sketch', 'Rectangle'); await p.waitForTimeout(1500);
+const a = await scr(p,[-20,-25,10]), b = await scr(p,[-16,25,10]);
+await p.mouse.click(a[0],a[1]); await p.waitForTimeout(300); await p.mouse.move(b[0],b[1],{steps:6}); await p.waitForTimeout(300); await p.mouse.click(b[0],b[1]); await p.waitForTimeout(800);
+await st(p,'slot rect'); await shot(p,'c37a.png');
+await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+await clickText(p,'Exit sketch'); await p.waitForTimeout(1500); await st(p,'exit'); await T(p,'exit');
+const m = await scr(p,[-18,-17,10]); console.log((await under(p,m[0],m[1])).slice(0,160));
+await p.mouse.click(m[0],m[1]); await p.waitForTimeout(500); await st(p,'picked'); 
+await type(p,'-10'); await p.keyboard.press('Enter'); await p.waitForTimeout(4000);
+await st(p,'split cut'); await T(p,'split cut'); await shot(p,'c37b.png');
+console.log('snapshot scene', await p.evaluate(()=>JSON.stringify(window.__cad.snapshot().scene.partsByKind)));
+await histOpen(p); await p.waitForTimeout(500); await clickText(p,'Bodies'); await p.waitForTimeout(600); await T(p,'bodies tab'); await shot(p,'c37c.png');
+await p.keyboard.press('Escape');
+// persona: click one half - is it its own body? double click selects body
+const h1 = await scr(p,[-25,0,10]); await p.mouse.dblclick(h1[0],h1[1]); await p.waitForTimeout(800); await st(p,'dbl small half'); await shot(p,'c37d.png');
+console.log('errors', errors); await browser.close();

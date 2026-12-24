@@ -6,6 +6,7 @@ import type { Scene } from "../operation/scene.ts";
 import { lookup } from "../operation/scene.ts";
 import { pointOf, segmentOf, circleOf } from "../operation/part.ts";
 import { faceMiddle } from "../operation/mates.ts";
+import { bodyNumbers } from "../operation/bodynames.ts";
 import { add, scale, dot, sub } from "../math/vec.ts";
 
 export interface Spot { at: Vec3; /** what it is, for the message ("the middle of Body 1") */ name: string }
@@ -25,7 +26,7 @@ export function orbSpots(scene: Scene): Spot[] {
     }
     if (p.kind === "circle") { const c = circleOf(get, p.ref); if (c) out.push({ at: c.center, name: "the centre of a circle" }); continue; }
     if (p.kind === "plane" && p.origin === "body" && p.mesh && !p.section) { const m = faceMiddle(scene, p.ref); if (m) out.push({ at: m, name: "the middle of a face" }); continue; }
-    if (p.kind === "body" && p.bbox) { const { min, max } = p.bbox; out.push({ at: [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2], name: bodies.length > 1 ? `the middle of Body ${bodies.findIndex((b) => b.ref === p.ref) + 1}` : "the middle of the body" }); }
+    if (p.kind === "body" && p.bbox) { const { min, max } = p.bbox; out.push({ at: [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2], name: bodies.length > 1 ? `the middle of Body ${bodyNumbers(scene).get(p.ref) ?? bodies.findIndex((b) => b.ref === p.ref) + 1}` : "the middle of the body" }); }
   }
   return out;
 }

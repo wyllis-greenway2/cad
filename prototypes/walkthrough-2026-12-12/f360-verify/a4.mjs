@@ -1,0 +1,12 @@
+import {open,see,model,shot,st,w,ring,type,under,drag,load,clickTitle,clickText} from './v.mjs';
+let o=await open(''); let p=o.p;
+await load(p,'s6.cad.json');
+await clickTitle(p,'History'); await w(p,700);
+await p.mouse.click(120,176); await w(p,600); let s=await see(p); console.log(s.titled.filter(t=>/@2\d\d,17\d|@29\d,17\d/.test(t)).join(' | '));
+await clickTitle(p,'Change the numbers'); await w(p,1500); await st(p,'pencil'); await shot(p,'a4_pencil.png');
+await type(p,'3'); await p.keyboard.press('Enter'); await w(p,5000); await st(p,'3 enter'); console.log((await see(p)).text.slice(0,400));
+await clickTitle(p,'Close'); await w(p,500);
+await p.mouse.move(710,400); for(let i=0;i<4;i++){await p.mouse.wheel(0,-200); await w(p,150);} await w(p,1500); await shot(p,'a4_zoom.png');
+console.log(await under(p,710,400));
+console.log(await p.evaluate(()=>JSON.stringify(window.__cad.snapshot().project.commands.slice(8))).then(s=>s.slice(0,2500)));
+await o.browser.close();

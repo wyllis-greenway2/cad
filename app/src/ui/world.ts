@@ -5,10 +5,11 @@ import * as THREE from "three";
 import type { Vec3 } from "../interaction/api.ts";
 import { settings } from "../interaction/api.ts";
 import type { Camera } from "../interaction/camera.ts";
-import { basis, position, projector } from "../interaction/camera.ts";
+import { basis, gizmoScale, position, projector } from "../interaction/camera.ts";
 import { AXES, AXIS_LEN, axisSet, fadable, makeLabel, srgb } from "./world/parts.ts";
 import { createGrid } from "./world/grid.ts";
 import { createPanes } from "./world/panes.ts";
+import { TEXT_SIZE } from "../shared/style.ts";
 
 /**
  * Whether the ray meets a mesh before its `far`, found with the mesh's triangles in chunks of 128 with a box round each (made once for the mesh): the ray is asked of the chunks' boxes and only the triangles of the chunks it meets are
@@ -37,7 +38,7 @@ function chunksOf(g: THREE.BufferGeometry, pos: THREE.BufferAttribute): { boxes:
   return c;
 }
 const toLocal = new THREE.Matrix4();
-export function anyHit(ray: THREE.Raycaster, o: THREE.Object3D): boolean {
+function anyHit(ray: THREE.Raycaster, o: THREE.Object3D): boolean {
   const mesh = o as THREE.Mesh;
   const g = mesh.geometry as THREE.BufferGeometry | undefined;
   const pos = g?.getAttribute?.("position") as THREE.BufferAttribute | undefined;
@@ -98,7 +99,7 @@ export function createWorld(scene3: THREE.Scene, host: HTMLElement) {
   const setGrid = createGrid(scene3);
   const setPanes = createPanes(scene3);
   const labels = AXES.map((a) => makeLabel(host, a.name));
-  for (const l of labels) { l.style.fontSize = "10px"; l.style.opacity = String(settings.world.axisOpacity); }
+  for (const l of labels) { l.style.fontSize = TEXT_SIZE.badge; l.style.opacity = String(settings.world.axisOpacity); }
 
   let off = false; // the axes and the panes put away with the orb at their junction (`in_463`)
   const ray = new THREE.Raycaster();
@@ -115,10 +116,13 @@ export function createWorld(scene3: THREE.Scene, host: HTMLElement) {
   }
   /** Place the axes at their real size in the world (so they grow and shrink as you zoom), and their labels (hidden when the model is in front of them). */
   let placedFor = "";
+  let inked = settings.theme.axis.join();
   /** `key`: what the labels' places and their being hidden depend on besides the camera and the size (the model as drawn): while it is the same the labels are where they were and are not worked out again. */
   function update(cam: Camera, size: { w: number; h: number }, occluders: readonly THREE.Object3D[], key = "") {
+    const ink = settings.theme.axis.join(); // (the axes take the theme's colour when it changes: light in the dark theme)
+    if (ink !== inked) { inked = ink; const c = srgb(settings.theme.axis); for (const m of axes.lines) m.color.copy(c); for (const h of axes.heads) (h.material as THREE.MeshBasicMaterial).color.copy(c); }
     const now = `${cam.target.join(",")}|${cam.distance}|${cam.azimuth}|${cam.elevation}|${cam.straight}|${cam.mix}|${size.w}x${size.h}|${off}|${key}`;
-    const k = settings.world.axisLengthMm / AXIS_LEN;
+    const k = (settings.world.axisLengthMm / AXIS_LEN) * gizmoScale(cam); // (always the size on the screen they have at the home view, `in_2657`)
     axes.group.scale.setScalar(k);
     axes.group.visible = !off;
     for (const l of axes.lines) l.resolution.set(size.w, size.h);

@@ -23,6 +23,7 @@ import { wheelSteps, wheelCutSteps, wheelProblem, wheelLines, wheelLines3, wheel
 import { keyholeSteps, keyshaftSteps, keyfitSteps, keywayProblem, keywayAbout, KEYWAY_START, keySteps, keyProblem, KEY_START } from "./modelkeyway.ts";
 import type { KeywaySpec, KeywayMode, KeySpec } from "./modelkeyway.ts";
 import type { WheelSpec } from "./modelwheel.ts";
+import { fx } from "../shared/numbers.ts";
 
 export type ModelKind = "gearbox" | "ballbearing" | "differential" | "cycloidal" | "engine" | "piston" | "rod" | "wheel" | "wheelcut" | "keyhole" | "keyshaft" | "keyhub" | "keyfit" | "key";
 export const MODEL_KINDS: readonly ModelKind[] = ["gearbox", "ballbearing", "differential", "cycloidal", "engine", "piston", "rod", "wheel", "wheelcut", "keyhole", "keyshaft", "keyhub", "keyfit", "key"];
@@ -163,6 +164,7 @@ function keywayDef(mode: KeywayMode): Def {
       { ...F("part", "Keyed part", "which part of the shaft is keyed: all of it, or only an end (a splined stub, a keyseat under a hub: the far end is the one the axis points to), or both ends"), choices: ["All", "Far end", "Near end", "Both ends"] },
       { ...F("span", "Keyed length", "mm from the end: 0 takes one and a half diameters, at most half the shaft (the shaft is round, as wide as the diameter or the spline, elsewhere)", true), when: { key: "part", is: 0, not: true as const } },
     ] : []),
+    ...(mode === "shaft" || mode === "hub" ? [{ ...F("withKey", "Make the key too", "the key of the keyway as a body of its own, standing in the slot (a key only: a flat or a spline has none; a shaft keyed at an end only: the key is not made)"), choices: ["No", "Yes"], when: when(0) }] : []),
     F("play", "Play", hole ? "mm: how much wider than the standard the hole is made, for a shaft to fit it (0: the nominal)" : "mm: how much narrower than the standard the shaft is made, for it to fit a hole (0: the nominal)", true),
     ...(mode === "hole" ? [{ ...F("thick", "Thickness", "mm: the body's, along its axis", true), fixed: true as const }, { ...F("bodyR", "Reach", "mm: how far from the axis the hole may go (the body's outside, or a gear's roots)", true), hidden: true as const }, { ...F("boreOwned", "Own bore", ""), hidden: true as const }] : []),
     ...(mode === "fit" ? [{ ...F("thick", "Length", "mm: the shaft's, along its axis", true), fixed: true as const }] : []),
@@ -229,13 +231,13 @@ const DEFS: Record<ModelKind, Def> = {
       const s = gb(n), f = gearboxFootprint(s), r = (z: number) => (s.module * z) / 2;
       return [rect(f.x0, -f.hy, f.x1, f.hy), ...f.rods.map((x) => circle(x, 0, s.rod / 2, 16)), ...f.rods.flatMap((x, i) => [...(i < s.stages ? [circle(x, 0, r(s.pinion))] : []), ...(i > 0 ? [circle(x, 0, r(s.gear))] : [])])];
     },
-    about: (n) => `${gearboxRatio(gb(n)).toFixed(2)} : 1 in all (${(n.gear! / n.pinion!).toFixed(2)} a stage)`,
+    about: (n) => `${fx(gearboxRatio(gb(n)), 2)} : 1 in all (${fx((n.gear! / n.pinion!), 2)} a stage)`,
   },
   ballbearing: {
     title: "Deep groove ball bearing",
     fields: [
       { ...F("own", "Source", "a bearing from the catalogue, or one of your own numbers"), choices: ["Catalogue", "Your own"], top: true },
-      { ...F("number", "Bearing number", "623 to 627, 607 to 609, 6000 to 6006, 6200 to 6206; the Size box picks the one nearest an outside diameter"), when: { key: "own", is: 0 } },
+      { ...F("number", "Bearing number", "623 to 627, 607 to 609, 6000 to 6006, 6200 to 6206; the Size box picks the one nearest an outside diameter"), whole: true as const, when: { key: "own", is: 0 } },
       { ...F("detail", "Detail", "simple: two plain rings; detailed: the grooves and the balls"), choices: ["Simple", "Detailed"], when: { key: "own", is: 1 } },
       { ...F("bore", "Bore", "mm", true), when: { key: "own", is: 1 } }, { ...F("outer", "Outside diameter", "mm", true), when: { key: "own", is: 1 } }, { ...F("width", "Width", "mm", true), when: { key: "own", is: 1 } },
       { ...F("ring", "Inner ring outside diameter", "mm; 0: from the balls", true), when: { key: "own", is: 1 } },
@@ -251,7 +253,7 @@ const DEFS: Record<ModelKind, Def> = {
       if (typeof sh === "string") return [];
       return [circle(0, 0, sh.outer / 2, 64), circle(0, 0, sh.bore / 2, 48), circle(0, 0, sh.pitch - sh.surface, 48), circle(0, 0, sh.pitch + sh.surface, 48), ...Array.from({ length: sh.detail ? sh.balls : 0 }, (_, k) => circle(sh.pitch * Math.cos((2 * Math.PI * k) / sh.balls), sh.pitch * Math.sin((2 * Math.PI * k) / sh.balls), sh.rb, 14))];
     },
-    about: (n) => { const sh = catalogueShape(n); return typeof sh === "string" ? "" : `${sh.number ? sh.number : "your own"}: ${sh.bore} x ${sh.outer} x ${sh.width} mm, inner ring ${(2 * (sh.pitch - sh.surface)).toFixed(1)} mm across${sh.detail ? `, ${sh.balls} balls of ${(2 * sh.rb).toFixed(2)} mm${sh.typical ? " (a typical set)" : ""}` : " (simple: two rings)"}; the outer ring is held, the inner turns`; },
+    about: (n) => { const sh = catalogueShape(n); return typeof sh === "string" ? "" : `${sh.number ? sh.number : "your own"}: ${sh.bore} x ${sh.outer} x ${sh.width} mm, inner ring ${fx((2 * (sh.pitch - sh.surface)), 1)} mm across${sh.detail ? `, ${sh.balls} balls of ${fx((2 * sh.rb), 2)} mm${sh.typical ? " (a typical set)" : ""}` : " (simple: two rings)"}; the outer ring is held, the inner turns`; },
   },
   differential: {
     title: "Differential",
@@ -283,7 +285,7 @@ const DEFS: Record<ModelKind, Def> = {
       const g = engineGeometry(s), f = engineFootprint(s);
       return [rect(f.x0, -f.hy, f.x1, f.hy), rect(g.x0, -g.ro, g.x1 + s.wall, g.ro), rect(g.x0, -s.bore / 2, g.x1, s.bore / 2), circle(0, 0, g.rweb, 40), circle(0, 0, s.flywheel / 2, 48), circle(g.r, 0, g.cp / 2, 16), circle(g.r + g.l, 0, s.pin / 2, 16), [[g.r, 0], [g.r + g.l, 0]]];
     },
-    about: (n) => { const s = en(n), p = ENGINE_PRESETS[Math.round(s.preset) - 1]; return `${p ? p.name + ": " : ""}${engineDisplacement(s).toFixed(1)} cm3, rod ${(s.stroke / 2 / s.ratio).toFixed(1)} mm long; the crank turns the rod and the piston by the exact slider-crank; the ring grooves follow Honda's ring heights, and a preset's bore, stroke and pin are Honda's; the other sizes are rules of thumb, not standards`; },
+    about: (n) => { const s = en(n), p = ENGINE_PRESETS[Math.round(s.preset) - 1]; return `${p ? p.name + ": " : ""}${fx(engineDisplacement(s), 1)} cm3, rod ${fx((s.stroke / 2 / s.ratio), 1)} mm long; the crank turns the rod and the piston by the exact slider-crank; the ring grooves follow Honda's ring heights, and a preset's bore, stroke and pin are Honda's; the other sizes are rules of thumb, not standards`; },
   },
   wheel: wheelDef(false),
   wheelcut: wheelDef(true),
@@ -306,7 +308,7 @@ const DEFS: Record<ModelKind, Def> = {
     centre: () => [0, 0],
     build: (n, place) => pistonSteps(pi(n), place),
     outline: (n) => { const s = pi(n); if (pistonProblem(s)) return []; const g = pistonGeometry(s); return [circle(0, 0, g.rp, 48), circle(0, 0, g.shell.inner, 48), circle(0, 0, g.rp - g.belt.depth, 48), rect(-g.pinHalf, -s.pin / 2, g.pinHalf, s.pin / 2)]; },
-    about: (n) => { const s = pi(n), p = PISTON_PRESETS[Math.round((n.preset ?? 0)) - 1], e = pistonExtent(s), g = pistonGeometry(s); const w = pistonWeight(s, g); return `${p ? p.name + ": " : ""}${e.diameter.toFixed(1)} mm across, ${e.height.toFixed(1)} mm tall, ${w.total.toFixed(1)} g (piston ${w.piston.toFixed(1)}, pin ${w.pin.toFixed(1)}, circlips ${w.clips.toFixed(2)}), pin ${g.ch.toFixed(1)} mm below the crown; every number of 0 is worked out by a rule (Honda's numbers, or assumed ones: the field says which)`; },
+    about: (n) => { const s = pi(n), p = PISTON_PRESETS[Math.round((n.preset ?? 0)) - 1], e = pistonExtent(s), g = pistonGeometry(s); const w = pistonWeight(s, g); return `${p ? p.name + ": " : ""}${fx(e.diameter, 1)} mm across, ${fx(e.height, 1)} mm tall, ${fx(w.total, 1)} g (piston ${fx(w.piston, 1)}, pin ${fx(w.pin, 1)}, circlips ${fx(w.clips, 2)}), pin ${fx(g.ch, 1)} mm below the crown; every number of 0 is worked out by a rule (Honda's numbers, or assumed ones: the field says which)`; },
   },
   rod: {
     title: "Connecting rod",
@@ -356,7 +358,7 @@ export const modelBuild = (k: ModelKind, n: Nums, place: Place): Result<ModelBui
 export const modelOutline = (k: ModelKind, n: Nums): Lines => DEFS[k].outline(n);
 const HOME: Place = { at: [0, 0, 0], ex: [1, 0, 0], ey: [0, 1, 0], ez: [0, 0, 1] };
 const wireMemo = new Map<string, [number, number, number][][]>();
-/** The picture of a model in space (`in_1262`): its own, if it has one, else the lines its steps make (the loops of what is extruded at both ends, a turned body's section and rings, a gear's circles), so every model's blue preview is in 3D. Empty when the numbers make no model. */
+/** The picture of a model in space (`in_1262`): its own, if it has one, else the lines its steps make (the loops of what is extruded at both ends, a turned body's section and rings, a gear's circles), so every model's teal preview is in 3D. Empty when the numbers make no model. */
 /** The lines of a model's picture that the number `key` is (none when the model has no such lines, `in_1380`). */
 export const modelMarks3 = (k: ModelKind, n: Nums, key: string): [number, number, number][][] => DEFS[k].marks3?.(n, key) ?? [];
 export const modelOutline3 = (k: ModelKind, n: Nums): [number, number, number][][] => {

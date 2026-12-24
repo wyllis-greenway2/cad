@@ -1,0 +1,14 @@
+import { open, see, model, shot, rclick, titles, W, B, barText, clickTitle, clickText, type, under } from './h.mjs';
+import { load, save, P } from './build.mjs';
+const { browser, p, errors } = await open('');
+const bb = async () => JSON.parse(await B(p)).bodies[3];
+await load(p, 'asm3.cad.json');
+let [bx, by] = await P(p, [50, -34, 8]);
+await p.mouse.dblclick(bx, by, { delay: 90 }); await W(p, 700); await shot(p, 'e1a.png'); console.log(await barText(p), (await titles(p)).slice(0, 300));
+await p.keyboard.press('m'); await W(p, 800);
+await type(p, '0'); await p.keyboard.press('Tab'); await type(p, '64'); await p.keyboard.press('Tab'); await type(p, '48'); await W(p, 500); await shot(p, 'e1b.png'); console.log(JSON.stringify((await see(p)).inputs));
+await p.keyboard.press('Enter'); await W(p, 2500); console.log('moved', await bb(), await barText(p)); await shot(p, 'e1c.png');
+console.log('saved', await save(p, 'asm4.cad.json'));
+await p.mouse.click(32, 32); await W(p, 900); console.log(await barText(p)); await shot(p, 'e1d.png');
+console.log(errors);
+await browser.close();

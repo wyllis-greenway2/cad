@@ -1,0 +1,17 @@
+import { open, see, model, shot, brief, load, DL, titles, under, S, gasketSketch } from './h.mjs';
+const { browser, p, errors } = await open('');
+await load(p, DL + 'flange.cad.json');
+await gasketSketch(p);
+await p.mouse.click(150, 800); await p.waitForTimeout(400);
+await p.keyboard.press('z'); await p.waitForTimeout(1500);
+console.log(JSON.stringify((await model(p)).camera));
+await shot(p, 'f39-a.png');
+const rx = 700 + 30*S*Math.cos(0.5), ry = 450 - 30*S*Math.sin(0.5);
+console.log('under ring', await under(p, rx, ry));
+await p.mouse.click(rx, ry); await p.waitForTimeout(700);
+console.log('click', JSON.stringify((await model(p)).selection), (await see(p)).text, (await model(p)).message);
+await shot(p, 'f39-b.png');
+await p.mouse.click(rx, ry); await p.waitForTimeout(700);
+console.log('click again', JSON.stringify((await model(p)).selection), (await see(p)).text, (await model(p)).message);
+console.log('errors', errors);
+await browser.close();

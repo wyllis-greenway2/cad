@@ -31,7 +31,7 @@ test("an arrow of Move is tapped to select it; then the helper stands on it, the
   let st = oneBox();
   st = reduce(st, { type: "begin", name: "move" }, env);
   let f = frameOf(st, { w: env.w, h: env.h });
-  assert.equal(f.touchHelper?.points.length, 0, "three arrows and none chosen: no drag icon yet, but a tap on an arrow selects it and a tap elsewhere applies (`in_292`)");
+  assert.equal(f.touchHelper?.points.length, 0, "three arrows and none chosen: no pull tab yet, only the chosen arrow offers one; a tap on an arrow selects it and a tap elsewhere applies (`in_292`, `in_2809`, `in_2999`)");
   assert.equal(f.touchHelper?.handles.length, 4);
   const h = f.gizmo!.handles.find((x) => x.id === "move:x")!;
   const pr = projector(st.cam, env.w, env.h);
@@ -40,8 +40,11 @@ test("an arrow of Move is tapped to select it; then the helper stands on it, the
   f = frameOf(st, { w: env.w, h: env.h });
   assert.equal(f.touchHelper?.kind, "handle", "the arrow is chosen: the helper is offered");
   assert.equal(f.touchHelper?.applies, true, "an operation is open: the check applies it");
-  const at = pr.project(f.touchHelper!.points[0]!.at);
-  assert.ok(Math.hypot(at[0] - mid[0], at[1] - mid[1]) < 1, "the helper stands on the arrow");
+  assert.equal(f.touchHelper!.points.filter((q) => q.pad).length, 1, "one pull tab, for the arrow that is chosen (`in_2999`)");
+  const padX = f.touchHelper!.points.find((q) => q.pad?.chosen)!;
+  const at = pr.project(padX.at);
+  const tip = pr.project(h.points[1]!);
+  assert.ok(Math.hypot(at[0] - tip[0], at[1] - tip[1]) < 1, "the pad of the chosen arrow stands on its tip (`in_2809`)");
   // the proxy drag: what the recogniser sends for a finger dragging the icon (the first move says where it began: the arrow)
   const before = Object.values(scene(st.session).parts).find((p) => p.kind === "body") as Extract<Part, { kind: "body" }>;
   const moves: [number, number][] = [[10, 0], [20, 0], [20, 0]];
@@ -134,7 +137,8 @@ test("a circle by touch (`in_289`): the held point's icon sets the radius, the c
   st = reduce(st, { type: "tapAim", x: far[0], y: far[1] }, env);
   const circle = Object.values(scene(st.session).parts).find((p) => p.kind === "circle") as { radius: number } | undefined;
   assert.ok(circle && Math.abs(circle.radius - 6) < 0.3, "a circle of radius 6");
-  assert.equal(st.tool, null, "the tool is put away with the tap that applied it");
+  assert.equal(st.tool?.kind, "circle", "the tool stays in hand, armed again, after the tap that applied it (`in_2812`)");
+  assert.equal(st.tool?.points.length, 0);
 });
 
 import { drawCircle, drawChain } from "../src/operation/build.ts";
@@ -178,7 +182,7 @@ test("the scissors by touch: a tap over a part that can be cut cuts it; a tap in
   st = reduce(st, { type: "begin", name: "trim" }, env);
   const free = px([45, 40, 0]);
   const away = reduce(st, { type: "tapAim", x: free[0], y: free[1] }, env);
-  assert.equal(away.tool, null, "free space: the tool is put away");
+  assert.ok(away.tool, "free space: the tool stays in hand, as with a mouse (`in_2812`)");
   const on = px([10, 15, 0]);
   const cut = reduce(st, { type: "tapAim", x: on[0], y: on[1] }, env);
   assert.ok(cut.tool, "the tool stays while it cuts");

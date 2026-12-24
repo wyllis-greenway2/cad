@@ -2,11 +2,12 @@
 // From the places the push kept (`pathPlaces`: for each whole step of the driver, where each body with no joint stands: a move of its middle and a turn about it) this works out, body by body, what joint fits, how well, and whether the turn is a
 // constant ratio of the driver's (then a link would drive it with no contact at all). Pure: a scene, a motion and its kept places in; the offers and the commands out. It never changes the push; the person applies each offer, one at a time.
 import type { Ref } from "../shared/ref.ts";
+import { roughLength, lengthWithUnit } from "../shared/units.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { cross, dot, normalize } from "../math/vec.ts";
 import type { Scene } from "../operation/scene.ts";
 import type { Command } from "../operation/commands.ts";
-import type { CompileOutcome } from "../compiler/compile.ts";
+import type { CompileOutcome } from "./engine.ts";
 import { pathPlaces, placesExtent } from "./contact.ts";
 import type { Motion } from "./motion.ts";
 import { mateCommand } from "./mate.ts";
@@ -63,7 +64,7 @@ export function fitJoint(samples: Sample[], middle: Vec3, across: Vec3): Joint {
       err = Math.max(err, Math.hypot(tu - ((1 - c) * q[0] + sn * q[1]), tv - (-sn * q[0] + (1 - c) * q[1])), Math.abs(dot(s.t, n)));
       along += dot(s.t, n) / samples.length;
     }
-    if (err > FIT_MM) return { kind: "none", why: `it does not turn about one axis (it is off by ${err.toFixed(1)} mm at worst): it slides and turns by what it meets` };
+    if (err > FIT_MM) return { kind: "none", why: `it does not turn about one axis (off by ${roughLength(err)}): it moves by what it meets` };
     const point: Vec3 = [middle[0] + u[0] * q[0] + v[0] * q[1] + n[0] * along, middle[1] + u[1] * q[0] + v[1] * q[1] + n[1] * along, middle[2] + u[2] * q[0] + v[2] * q[1] + n[2] * along];
     return { kind: "turn", point, dir: n, err, ...ratioOf((s) => s.spin) };
   }
@@ -72,7 +73,7 @@ export function fitJoint(samples: Sample[], middle: Vec3, across: Vec3): Joint {
   for (const s of moved) if (Math.hypot(...s.t) > Math.hypot(...big.t)) big = s;
   const d = normalize(big.t);
   const err = samples.reduce((m, s) => Math.max(m, Math.hypot(...[0, 1, 2].map((i) => s.t[i]! - dot(s.t, d) * d[i]!))), 0);
-  if (err > FIT_MM) return { kind: "none", why: `it slides, but not along one line (off by ${err.toFixed(1)} mm at worst)` };
+  if (err > FIT_MM) return { kind: "none", why: `it slides, but not along one line (off by ${roughLength(err)} at worst)` };
   return { kind: "slide", dir: d, err, ...ratioOf((s) => dot(s.t, d)) };
 }
 
@@ -104,7 +105,7 @@ const bodyFocus = (scene: Scene, body: Ref, fallback: Vec3): { centre: Vec3; rad
   const [lo, hi] = [b.bbox.min, b.bbox.max];
   return { centre: [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2], radius: Math.max(5, Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2) };
 };
-const fmt = (x: number): string => String(Math.round(x * 100) / 100);
+const fmt = (x: number): string => lengthWithUnit(x); // (a length as every other is shown: the number system in use and the Decimals choice)
 
 /**
  * The offers for the bodies of a motion that are pushed with no joint, from the places the push has kept so far; null when there is not yet enough of the play to go by (`FIT_STEPS` whole steps) or no body has moved. A body that turns about one
@@ -134,15 +135,15 @@ export function planFixes(scene: Scene, outcome: CompileOutcome | undefined, m: 
     if (j.kind !== "turn") { // the push's own path is not one axis (it slides and turns by what it meets), but the model may still say what holds it: a hole of the body on a pin of another
       const on = holeAndPin(scene, p.body);
       const rides = !!on && (on.on === m.body || m.follows.some((f) => f.body === on.on) || c.pushables.some((q) => q.body === on.on)); // (the pin is on a body that moves in this motion: its axis goes round with it)
-      if (on && rides && !carriedByMotion(m, on.on)) { left.push({ body: p.body, name, why: `${name} hangs on a pin of ${nameOf(scene, on.on)}, which is carried by something that is itself moved (a planet, a cam, a table): no joint is made for it; it stays with the push` }); return; }
-      if (on) { fixes.push({ body: p.body, name, joint: { kind: "turn", point: on.center, dir: on.axis, err: 0, ratio: null, ratioErr: 0 }, how: "mate", expect, select: [on.hole, on.pin], focus: { centre: on.center, radius: Math.max(on.radius * 4, 10) }, ...(rides ? { carried: true as const } : {}), text: rides ? `${name} hangs on a pin of ${nameOf(scene, on.on)}, which goes round: mate its hole to the pin, coaxial (the pin carries it round and it turns on the pin only where something stops it)` : `${name} is on a pin of ${nameOf(scene, on.on)}: mate its hole to the pin, coaxial (the push also slid it${j.kind === "none" ? "" : " along a line"}, which the mate will not)` }); return; }
-      left.push({ body: p.body, name, why: j.kind === "none" ? j.why : `${name} slides along one line, but a slider needs a rod to slide on: make a rod, or leave it to the push` });
+      if (on && rides && !carriedByMotion(m, on.on)) { left.push({ body: p.body, name, why: `${name} hangs on a moving part's pin: no joint is made, it stays with the push` }); return; }
+      if (on) { fixes.push({ body: p.body, name, joint: { kind: "turn", point: on.center, dir: on.axis, err: 0, ratio: null, ratioErr: 0 }, how: "mate", expect, select: [on.hole, on.pin], focus: { centre: on.center, radius: Math.max(on.radius * 4, 10) }, ...(rides ? { carried: true as const } : {}), text: rides ? `${name} hangs on a pin of ${nameOf(scene, on.on)}, which goes round: mate its hole to the pin, coaxial (the pin carries it round and it turns on the pin only where something stops it)` : j.kind === "none" ? `${name} is on a pin of ${nameOf(scene, on.on)}: mate its hole to the pin, coaxial (the push also slid it, which the mate will not)` : `${name} is on a pin of ${nameOf(scene, on.on)}: mate its hole to the pin, coaxial (the push also slid it along a line, which the mate will not)` }); return; }
+      left.push({ body: p.body, name, why: j.kind === "none" ? j.why : `${name} slides along a line but has no rod: make one, or leave it to the push` });
       return;
     }
     const found = holeAndPin(scene, p.body, j.point, j.dir);
     fixes.push(found
-      ? { body: p.body, name, joint: j, how: "mate", expect, select: [found.hole, found.pin], focus: { centre: found.center, radius: Math.max(found.radius * 4, 10) }, text: `${name} turns about one axis (it fits within ${fmt(j.err)} mm): mate its hole to the pin, coaxial (the pin is the axis; the hole moves to it)` }
-      : { body: p.body, name, joint: j, how: "pivot", expect, select: [p.body], focus: bodyFocus(scene, p.body, j.point), text: `${name} turns about one axis (it fits within ${fmt(j.err)} mm): make it a pivot about that axis` });
+      ? { body: p.body, name, joint: j, how: "mate", expect, select: [found.hole, found.pin], focus: { centre: found.center, radius: Math.max(found.radius * 4, 10) }, text: `${name} turns about one axis (within ${fmt(j.err)}): mate its hole to the pin, coaxial` }
+      : { body: p.body, name, joint: j, how: "pivot", expect, select: [p.body], focus: bodyFocus(scene, p.body, j.point), text: `${name} turns about one axis (within ${fmt(j.err)}): make it a pivot` });
   });
   return any ? { fixes, left, steps: top } : null;
 }

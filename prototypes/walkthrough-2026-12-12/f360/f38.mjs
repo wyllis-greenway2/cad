@@ -1,0 +1,25 @@
+import { open, see, model, shot, rclick, M, titles, under, clickTitle, text, drag, clickText } from './my.mjs';
+import { load, saveAs, zoomOut, iso, boxO } from './my2.mjs';
+const D='/home/user/cad/prototypes/walkthrough-2026-12-12/f360/';
+const { browser, p, errors } = await open('');
+await load(p, D+'s6.cad.json'); await zoomOut(p,4); await iso(p);
+await clickTitle(p,'History'); await p.waitForTimeout(700);
+await drag(p,167,445,167,250,{steps:15}); await p.waitForTimeout(2500);
+await clickTitle(p,'Close'); await p.waitForTimeout(3000);
+await p.screenshot({path:'f38a.png', clip:{x:0,y:0,width:200,height:100}}); console.log('1', (await see(p)).text);
+await p.mouse.move(600,600); await p.mouse.move(650,620,{steps:5}); await p.waitForTimeout(1000);
+await p.screenshot({path:'f38b.png', clip:{x:0,y:0,width:200,height:100}}); console.log('2', (await see(p)).text);
+await p.mouse.click(300,700); await p.waitForTimeout(1000);
+await p.screenshot({path:'f38c.png', clip:{x:0,y:0,width:200,height:100}}); console.log('3', (await see(p)).text);
+await browser.close();
+// clean re-run of the big fillet on s3 (no rollback)
+const o = await open(''); const q = o.p;
+await load(q, D+'s3.cad.json');
+console.log(await under(q,900,197));
+await q.mouse.click(900,197); await q.waitForTimeout(500); await M(q,'edge');
+await q.keyboard.type('30'); await q.waitForTimeout(400); await q.screenshot({path:'f38d.png'});
+await q.keyboard.press('Enter'); await q.waitForTimeout(4000); await M(q,'30'); await q.screenshot({path:'f38e.png'});
+await q.keyboard.press('Control+z'); await q.waitForTimeout(2500); await M(q,'undo');
+await q.mouse.click(900,197); await q.waitForTimeout(500); await q.keyboard.type('5'); await q.keyboard.press('Enter'); await q.waitForTimeout(4000); await M(q,'5'); await q.screenshot({path:'f38f.png'});
+console.log(o.errors);
+await o.browser.close();

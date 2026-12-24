@@ -1,0 +1,16 @@
+import { open, see, model, shot, profile, brief, titles, drag, under, ring, px, rclick, clickTitle } from './h.mjs';
+const { browser, p, errors } = await open('');
+await profile(p);
+await p.keyboard.press('Escape'); await p.waitForTimeout(500);
+await p.mouse.click(300,600); await p.waitForTimeout(400);
+await p.mouse.click(...px(27.5,0)); await p.waitForTimeout(300);
+const st = async (t) => { const m = await model(p); console.log(t, JSON.stringify(m.selection), m.message, 'h', m.history.count, (await titles(p)).filter(x=>/@(1|2|3|4)\d\d,/.test(x)).slice(0,5).join(';')); };
+await st('sel');
+await rclick(p, 300, 250); await p.waitForTimeout(700); await st('rclick');
+await shot(p,'f20-a.png');
+await clickTitle(p, 'Constraints'); await p.waitForTimeout(600); await st('constraints');
+await shot(p,'f20-b.png');
+await clickTitle(p, 'Horizontal'); await p.waitForTimeout(600); await st('horizontal');
+await shot(p,'f20-c.png');
+console.log('errors', errors);
+await browser.close();

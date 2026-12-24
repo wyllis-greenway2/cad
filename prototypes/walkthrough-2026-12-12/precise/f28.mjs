@@ -1,0 +1,10 @@
+import { open, see, model, shot, rclick, clickTitle, clickExact, W, ringx, msg, load, titles, under, sx, sy, rels, partsOf, con, drag, setB, free, save } from './b.mjs';
+const { browser, p, errors } = await open('');
+await load(p, 'part2.cad.json');
+await drag(p, 300, 300, 420, 180, { button: 'right', steps: 15 }); await W(p, 1500);
+console.log(JSON.stringify((await model(p)).camera));
+await shot(p, 'f28a.png');
+await p.mouse.click(sx(50), sy(5)); await W(p, 600); console.log(JSON.stringify((await model(p)).selection));
+await rclick(p, 300, 700); await W(p, 700); await clickExact(p, 'Shape'); await W(p, 600); console.log(await titles(p)); await shot(p, 'f28b.png');
+console.log(errors);
+await browser.close();

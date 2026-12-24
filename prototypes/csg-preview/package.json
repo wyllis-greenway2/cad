@@ -1,0 +1,1 @@
+{ "name": "csg-preview", "private": true, "type": "module", "dependencies": { "three": "^0.187.0", "three-bvh-csg": "*", "three-mesh-bvh": "*", "vite": "^8.3.6" } }

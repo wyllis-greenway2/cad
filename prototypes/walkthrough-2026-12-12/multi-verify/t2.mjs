@@ -1,0 +1,10 @@
+import { open, see, shot, W, P, load, st, text, type, hist, ring } from './v.mjs';
+const { browser, p, errors } = await open('');
+await load(p, 'asm2.cad.json');
+console.log('start', await st(p));
+let [x, y] = await P(p, [80, 30, 48]);
+await p.mouse.click(x, y); await W(p, 800); console.log('sel', await st(p));
+await type(p, '30'); await W(p, 700); await shot(p, 't2a.png'); console.log((await see(p)).inputs, await text(p));
+await p.keyboard.press('Enter'); await W(p, 3000); console.log('after', await st(p)); await shot(p, 't2b.png');
+console.log('HIST', await hist(p));
+console.log(errors); await browser.close();

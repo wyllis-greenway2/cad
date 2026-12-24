@@ -6,19 +6,20 @@ import type { Ref } from "../shared/ref.ts";
 import { worldRef, drawnRef, formatId } from "../shared/ref.ts";
 import { liftOf } from "../operation/part.ts";
 import type { Plane } from "../operation/part.ts";
-import { parseSvg, parseDxf, binaryDxfText } from "../compiler/flatparse.ts";
-import { parseFcstd } from "../compiler/fcstd.ts";
-import { parseStl, parseObj, parse3mf, weld, shellsOf, MAX_MESH_TRIANGLES } from "../compiler/meshfile.ts";
-import { fillHoles, decimate, meshVolume } from "../compiler/meshrepair.ts";
-import type { Mesh } from "../compiler/meshfile.ts";
-import { encodeMesh } from "../compiler/kernel/occt/meshdata.mjs";
-import { pack } from "../compiler/kernel/occt/pack.mjs";
-import type { Piece, V2 } from "../compiler/flatfile.ts";
-import { scaledPieces, movedPieces, boundsOf } from "../compiler/flatfile.ts";
+import { parseSvg, parseDxf, binaryDxfText } from "./enginefiles.ts";
+import { parseFcstd } from "./enginefiles.ts";
+import { parseStl, parseObj, parse3mf, weld, shellsOf, MAX_MESH_TRIANGLES } from "./enginefiles.ts";
+import { fillHoles, decimate, meshVolume } from "./enginefiles.ts";
+import type { Mesh } from "./enginefiles.ts";
+import { encodeMesh } from "./enginefiles.ts";
+import { pack } from "./enginefiles.ts";
+import type { Piece, V2 } from "./enginefiles.ts";
+import { scaledPieces, movedPieces, boundsOf } from "./enginefiles.ts";
 import { planeForDrawing } from "./tools.ts";
 import { apply } from "../operation/commands.ts";
 import type { Session } from "./session.ts";
 import { run, scene as sceneOf } from "./session.ts";
+import { fx } from "../shared/numbers.ts";
 
 /** The most of a STEP or BREP file the app takes: the text is kept packed in the project (about a fifth of its size) and unpacked for every build of the model; a faceted body of 5,000 faces (13 MB) reads in 4 s, so this is minutes at its largest. */
 const MAX_STEP_BYTES = 100e6;
@@ -27,11 +28,16 @@ const MAX_MESH_FACES = 6000;
 export const IMPORT_KINDS = ".json,.step,.stp,.igs,.iges,.svg,.dxf,.stl,.3mf,.obj,.brep,.brp,.fcstd"; // (.json: a project, `in_1083`)
 
 /** The choices an import has (`dec_import_export_menu`): the units the numbers in the file are in (`file`: what it says itself; an STL says nothing and is millimetres), a further scale, where it is put, and for a drawing the plane. */
-export interface ImportOptions { units: "file" | "mm" | "cm" | "in" | "m"; scale: number; place: "file" | "center" | "floor"; plane: "selected" | "XY" | "XZ" | "YZ"; /** a mesh: fill small holes in its surface (`dec_exchange_gaps`) */ repair: boolean; /** a mesh of more triangles than the app builds: reduce it to fit, the shape changing a little */ reduce: boolean }
+export interface ImportOptions { units: "file" | "mm" | "cm" | "in" | "m"; scale: number; /** "click": a body is put where the person clicks next (`at`), standing on that point with its middle over it (`dec_feature_assembly_aids`, `in_2704`); a drawing has no such choice */ place: "file" | "center" | "floor" | "click"; /** the point clicked, for `place` "click" (none: the origin) */ at?: readonly [number, number, number]; plane: "selected" | "XY" | "XZ" | "YZ"; /** a mesh: fill small holes in its surface (`dec_exchange_gaps`) */ repair: boolean; /** a mesh of more triangles than the app builds: reduce it to fit, the shape changing a little */ reduce: boolean }
 export const IMPORT_DEFAULTS: ImportOptions = { units: "file", scale: 1, place: "file", plane: "selected", repair: true, reduce: true };
 const UNIT_MM = { mm: 1, cm: 10, in: 25.4, m: 1000 } as const;
 const unitMmOf = (o: ImportOptions): number | undefined => (o.units === "file" ? undefined : UNIT_MM[o.units]);
-const optionNote = (o: ImportOptions): string[] => [...(o.units !== "file" ? [`read as ${o.units}`] : []), ...(o.scale !== 1 ? [`scaled by ${o.scale}`] : []), ...(o.place === "center" ? ["its middle put at the origin"] : o.place === "floor" ? ["put on the XY plane, centred"] : [])];
+const optionNote = (o: ImportOptions): string[] => [...(o.units !== "file" ? [`read as ${o.units}`] : []), ...(o.scale !== 1 ? [`scaled by ${o.scale}`] : []), ...(o.place === "center" ? ["its middle put at the origin"] : o.place === "floor" ? ["put on the XY plane, centred"] : o.place === "click" ? ["put where you clicked, standing on that point"] : [])];
+/**
+ * Where an imported body is put, as the import step keeps it (`dec_feature_assembly_aids`): the kernel's own placing ("center", "floor") and a shift after it. A body placed by a click stands on the point
+ * clicked, its middle over it: the kernel's "floor" (the bottom of its box at z = 0, centred on the z axis), then moved to the point.
+ */
+export const placeParams = (o: Pick<ImportOptions, "place" | "at">): Record<string, number | string> => (o.place === "file" ? {} : o.place !== "click" ? { place: o.place } : { place: "floor", ...(o.at ? Object.fromEntries((["sx", "sy", "sz"] as const).flatMap((k, i) => (o.at![i] ? [[k, o.at![i]!]] : []))) : {}) });
 export type ImportOutcome = { ok: true; session: Session; message: string } | { ok: false; error: string };
 
 /** The plane a flat drawing goes on: the plane (or the face of a body, or the figure's plane) that is selected, else the XY plane of the world. */
@@ -87,12 +93,12 @@ export function importFile(s: Session, name: string, text: string, o: ImportOpti
   const ext = extOf(name);
   const scene = sceneOf(s);
   if (ext === "step" || ext === "stp") {
-    if (text.length > MAX_STEP_BYTES) return { ok: false, error: `this STEP file is ${(text.length / 1e6).toFixed(0)} MB: the app keeps the file inside the project and takes up to ${MAX_STEP_BYTES / 1e6} MB` };
+    if (text.length > MAX_STEP_BYTES) return { ok: false, error: `this STEP file is ${fx((text.length / 1e6), 0)} MB: the app keeps the file inside the project and takes up to ${MAX_STEP_BYTES / 1e6} MB` };
     if (!/^\s*ISO-10303-21/.test(text)) return { ok: false, error: "this is not a STEP file (it does not start with ISO-10303-21)" };
-    const done = run(s, { type: "addStep", step: { id: nextId(scene, "s"), type: "import", parts: [], params: { data: pack(text), name, ...(o.scale !== 1 ? { scale: o.scale } : {}), ...(o.place !== "file" ? { place: o.place } : {}) } } });
+    const done = run(s, { type: "addStep", step: { id: nextId(scene, "s"), type: "import", parts: [], params: { data: pack(text), name, ...(o.scale !== 1 ? { scale: o.scale } : {}), ...placeParams(o) } } });
     if (sceneOf(done).steps.length === scene.steps.length) return { ok: false, error: done.message ?? "the STEP file could not be imported" };
     const bodies = Object.values(sceneOf(done).parts).filter((p) => p.kind === "body").length - Object.values(scene.parts).filter((p) => p.kind === "body").length;
-    return { ok: true, session: done, message: `imported ${name}: ${bodies > 1 ? `${bodies} bodies` : "a body"} with no history (push, pull, cut, fillet and mate it; it cannot be edited as a recipe)${optionNote({ ...o, units: "file" }).length ? `; ${optionNote({ ...o, units: "file" }).join(", ")}` : ""}` };
+    return { ok: true, session: done, message: `imported ${name}: ${bodies > 1 ? `${bodies} bodies` : bodies === 1 ? "a body" : "the solids in it as bodies"} with no history (push, pull, cut, fillet and mate it; it cannot be edited as a recipe)${optionNote({ ...o, units: "file" }).length ? `; ${optionNote({ ...o, units: "file" }).join(", ")}` : ""}` };
   }
   if (ext === "svg" || ext === "dxf") {
     const parsed = ext === "svg" ? parseSvg(text, { unitMm: unitMmOf(o) }) : parseDxf(text, { unitMm: unitMmOf(o) });
@@ -105,12 +111,15 @@ export function importFile(s: Session, name: string, text: string, o: ImportOpti
     const done = run(s, cmd);
     if (sceneOf(done) === scene || done.message) return { ok: false, error: done.message ?? "the drawing could not be made" };
     const n = parsed.pieces.length;
-    const extra = [...parsed.notes, ...optionNote(o)];
-    return { ok: true, session: done, message: `imported ${name}: ${n} piece${n === 1 ? "" : "s"} as a sketch${extra.length ? `; ${extra.join("; ")}` : ""}` };
+    const cut = ext === "dxf" && !/^\s*0\s*\r?\n\s*EOF\s*$/m.test(text) ? ["the file ends before its end (no EOF line): it may be cut short, and what could be read is all that is here"] : []; // (`files-14`: a drawing cut short came in in part with no word)
+    const extra = [...parsed.notes, ...cut, ...optionNote(o)];
+    return { ok: true, session: done, message: `${n === 1 ? `imported ${name}: 1 piece as a sketch` : `imported ${name}: ${n} pieces as a sketch`}${extra.length ? `; ${extra.join("; ")}` : ""}` };
   }
   return { ok: false, error: "the app imports STEP (.step, .stp), IGES (.igs, .iges), BREP (.brep), FreeCAD (.FCStd), STL, 3MF, OBJ, SVG and DXF files" };
 }
 
+/** The least a mesh is across to be read as a model, mm (`weld` joins points 0.0001 mm apart). */
+const MIN_MESH_ACROSS = 0.01;
 /** The cleaned shells of some triangle corners (nine numbers a triangle): joined, closed, turned the right way; or why not. */
 function shellsFrom(corners: ArrayLike<number>, label: string, repair = false): { ok: true; shells: Mesh[]; notes: string[] } | { ok: false; error: string } {
   const w = weld(corners);
@@ -119,13 +128,13 @@ function shellsFrom(corners: ArrayLike<number>, label: string, repair = false): 
   if (repair) { // small holes in the surface filled before it is checked (a hole bigger than 64 edges, or a tangle, stays and is refused below)
     const f = fillHoles(mesh);
     mesh = f.mesh;
-    if (f.filled) notes.push(`${f.filled} hole${f.filled === 1 ? "" : "s"} in the surface filled (each of 64 edges or fewer, flat as its edge is)`);
+    if (f.filled) notes.push(f.filled === 1 ? "1 hole in the surface filled (each of 64 edges or fewer, flat as its edge is)" : `${f.filled} holes in the surface filled (each of 64 edges or fewer, flat as its edge is)`);
   }
   const r = shellsOf(mesh);
   if (!r.ok) return { ok: false, error: `${label ? `${label}: ` : ""}${r.error}${repair ? "; holes of 64 edges or fewer are filled for you, the ones in this mesh are bigger or not simple" : ""}` };
-  if (w.dropped) notes.push(`${w.dropped} triangle${w.dropped === 1 ? "" : "s"} with no area left out`);
-  if (r.value.turned) notes.push(`${r.value.turned} triangle${r.value.turned === 1 ? "" : "s"} turned to face the same way as their neighbours`);
-  if (r.value.insideOut) notes.push(`${r.value.insideOut === 1 ? "a body that was" : `${r.value.insideOut} bodies that were`} inside out turned the right way`);
+  if (w.dropped) notes.push(w.dropped === 1 ? "1 triangle with no area left out" : `${w.dropped} triangles with no area left out`);
+  if (r.value.turned) notes.push(r.value.turned === 1 ? "1 triangle turned to face the same way as their neighbours" : `${r.value.turned} triangles turned to face the same way as their neighbours`);
+  if (r.value.insideOut) notes.push(r.value.insideOut === 1 ? "a body that was inside out turned the right way" : `${r.value.insideOut} bodies that were inside out turned the right way`);
   return { ok: true, shells: r.value.shells, notes };
 }
 
@@ -150,10 +159,17 @@ async function importMeshFile(s: Session, name: string, bytes: Uint8Array, o: Im
     objects = p.value;
   }
   if (o.scale !== 1) for (const ob of objects) ob.corners = ob.corners.map((x) => x * o.scale);
+  { // (a model smaller than the points are joined by comes out as no body at all, which was said as a mesh with holes)
+    const [lo, hi] = [[Infinity, Infinity, Infinity], [-Infinity, -Infinity, -Infinity]];
+    for (const ob of objects) for (let i = 0; i < ob.corners.length; i++) { const c = i % 3; lo[c] = Math.min(lo[c]!, ob.corners[i]!); hi[c] = Math.max(hi[c]!, ob.corners[i]!); }
+    const across = Math.max(hi[0]! - lo[0]!, hi[1]! - lo[1]!, hi[2]! - lo[2]!);
+    if (across >= 0 && across < MIN_MESH_ACROSS) return { ok: false, error: `this model is too small to make a body (${Number(across.toPrecision(2))} mm across): choose a larger unit or set Scale by higher` };
+  }
   if (o.place !== "file") {
     const [lo, hi] = [[Infinity, Infinity, Infinity], [-Infinity, -Infinity, -Infinity]];
     for (const ob of objects) for (let i = 0; i < ob.corners.length; i++) { const c = i % 3; lo[c] = Math.min(lo[c]!, ob.corners[i]!); hi[c] = Math.max(hi[c]!, ob.corners[i]!); }
-    const by = [-(lo[0]! + hi[0]!) / 2, -(lo[1]! + hi[1]!) / 2, o.place === "floor" ? -lo[2]! : -(lo[2]! + hi[2]!) / 2];
+    const at = o.place === "click" ? o.at ?? [0, 0, 0] : [0, 0, 0]; // (placed by a click: standing on the point clicked, its middle over it, `dec_feature_assembly_aids`)
+    const by = [-(lo[0]! + hi[0]!) / 2 + at[0]!, -(lo[1]! + hi[1]!) / 2 + at[1]!, (o.place === "center" ? -(lo[2]! + hi[2]!) / 2 : -lo[2]!) + at[2]!];
     for (const ob of objects) ob.corners = ob.corners.map((x, i) => x + by[i % 3]!);
   }
   for (const ob of objects) {
@@ -174,26 +190,26 @@ async function importMeshFile(s: Session, name: string, bytes: Uint8Array, o: Im
     shells.splice(0, shells.length, ...cut);
     triangles = shells.reduce((a, m) => a + m.triangles.length / 3, 0);
     const volAfter = shells.reduce((a, m) => a + Math.abs(meshVolume(m)), 0);
-    notes.push(`reduced from ${before.toLocaleString("en-US")} to ${triangles.toLocaleString("en-US")} triangles to fit (its volume changed by ${(Math.abs(volAfter - volBefore) / Math.max(volBefore, 1e-9) * 100).toFixed(2)} %: the shape is close, not the same: for a part to be printed as it was, keep the original file)`);
+    notes.push(`reduced from ${before.toLocaleString("en-US")} to ${triangles.toLocaleString("en-US")} triangles to fit (its volume changed by ${fx((Math.abs(volAfter - volBefore) / Math.max(volBefore, 1e-9) * 100), 2)} %: the shape is close, not the same: for a part to be printed as it was, keep the original file)`);
   }
   const done = run(s, { type: "addStep", step: { id: nextId(scene, "s"), type: "importMesh", parts: [], params: { data: shells.map(encodeMesh).join("|"), name } } });
   if (sceneOf(done).steps.length === scene.steps.length) return { ok: false, error: done.message ?? "the mesh could not be imported" };
   const made = Object.values(sceneOf(done).parts).filter((p) => p.kind === "body").length - Object.values(scene.parts).filter((p) => p.kind === "body").length;
   const faces = Object.values(sceneOf(done).parts).filter((p) => p.kind === "plane" && p.origin === "body").length - Object.values(scene.parts).filter((p) => p.kind === "plane" && p.origin === "body").length;
   if (faces > MAX_MESH_FACES) return { ok: false, error: `this mesh is ${faces.toLocaleString("en-US")} faces even with its flat areas joined: over the ${MAX_MESH_FACES.toLocaleString("en-US")} the app handles comfortably (every change would take seconds). Reduce it first in a mesh program (Decimate in Blender, Simplify in MeshLab or PrusaSlicer) and import that` };
-  return { ok: true, session: done, message: `imported ${name}: ${made > 1 ? `${made} bodies` : "a body"} made of ${triangles.toLocaleString("en-US")} triangles (flat areas joined into single faces), with no history: it can be moved, cut, mated and exported; its curved parts are many small flat faces, so they cannot be filleted${notes.length ? `; ${[...new Set(notes)].join("; ")}` : ""}` };
+  return { ok: true, session: done, message: `imported ${name}: ${Math.max(made, shells.length) > 1 ? `${Math.max(made, shells.length)} bodies` : "a body"} made of ${triangles.toLocaleString("en-US")} triangles (flat areas joined into single faces), with no history: it can be moved, cut, mated and exported; its curved parts are many small flat faces, so they cannot be filleted${notes.length ? `; ${[...new Set(notes)].join("; ")}` : ""}` };
 }
 
 /** Solids from BREP text (OpenCASCADE's own format, no unit: millimetres unless the person says otherwise), kept in the step like a STEP file's text; several BREP texts are joined by a NUL. */
 function importBrepData(s: Session, name: string, data: string, o: ImportOptions, what: string, notes: string[] = [], format: "brep" | "iges" = "brep"): ImportOutcome {
   const scene = sceneOf(s);
-  if (data.length > MAX_STEP_BYTES) return { ok: false, error: `this file is ${(data.length / 1e6).toFixed(0)} MB of shape data: the app keeps it inside the project and takes up to ${MAX_STEP_BYTES / 1e6} MB` };
+  if (data.length > MAX_STEP_BYTES) return { ok: false, error: `this file is ${fx((data.length / 1e6), 0)} MB of shape data: the app keeps it inside the project and takes up to ${MAX_STEP_BYTES / 1e6} MB` };
   const k = (o.units === "file" ? 1 : UNIT_MM[o.units]) * o.scale;
-  const done = run(s, { type: "addStep", step: { id: nextId(scene, "s"), type: "import", parts: [], params: { data: pack(data), name, format, ...(k !== 1 ? { scale: k } : {}), ...(o.place !== "file" ? { place: o.place } : {}) } } });
+  const done = run(s, { type: "addStep", step: { id: nextId(scene, "s"), type: "import", parts: [], params: { data: pack(data), name, format, ...(k !== 1 ? { scale: k } : {}), ...placeParams(o) } } });
   if (sceneOf(done).steps.length === scene.steps.length) return { ok: false, error: done.message ?? `the ${what} could not be imported` };
   const bodies = Object.values(sceneOf(done).parts).filter((p) => p.kind === "body").length - Object.values(scene.parts).filter((p) => p.kind === "body").length;
   const extra = [...notes, ...optionNote(o)];
-  return { ok: true, session: done, message: `imported ${name}: ${bodies > 1 ? `${bodies} bodies` : "a body"} with no history (push, pull, cut, fillet and mate it; it cannot be edited as a recipe)${extra.length ? `; ${extra.join("; ")}` : ""}` };
+  return { ok: true, session: done, message: `imported ${name}: ${Math.max(bodies, data.split("\0").length) > 1 ? `${Math.max(bodies, data.split("\0").length)} bodies` : bodies === 1 ? "a body" : "the solids in it as bodies"} with no history (push, pull, cut, fillet and mate it; it cannot be edited as a recipe)${extra.length ? `; ${extra.join("; ")}` : ""}` };
 }
 
 /** Import any kind of file the app reads, from its bytes. */

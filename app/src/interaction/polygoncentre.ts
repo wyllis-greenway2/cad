@@ -15,7 +15,7 @@ export function regularCentres(scene: Scene, pl: Plane): Vec3[] {
   const out: Vec3[] = [];
   for (const f of Object.values(scene.parts)) {
     if (f.kind !== "face" || f.origin !== "drawn" || f.disk || f.plane !== pl.ref || f.loop.length < 3) continue;
-    const sides = f.loop.map((l) => { const p = scene.parts[l]; return p?.kind === "line" && !p.bulge && !p.center && !p.spline ? segmentOf(get, l) : null; });
+    const sides = f.loop.map((l) => { const p = scene.parts[l]; return p?.kind === "line" && !p.bulge && !p.center && !p.spline && !p.exact ? segmentOf(get, l) : null; });
     if (sides.some((s) => !s)) continue;
     const segs = sides as [Vec3, Vec3][];
     if (segs.some((s) => Math.abs(dot(sub(s[0], pl.at), n)) > 1e-3)) continue;

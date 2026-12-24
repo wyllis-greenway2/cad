@@ -11,6 +11,7 @@ import { bulgeOf } from "./arcs.ts";
 import type { P } from "./arcs.ts";
 import type { GearSpec } from "./gear.ts";
 import { chamferedBlank } from "./blankchamfer.ts";
+import { fx } from "../shared/numbers.ts";
 
 type V3 = [number, number, number];
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -46,7 +47,7 @@ export function spiralPairOf(z1: number, z2: number, mn: number, betaDeg: number
   if (!(chamfer >= 0 && chamfer <= mn)) return err("the chamfer is from 0 to 1 module deep");
   if (!(offset >= 0)) return err("the offset must be 0 or more (the pinion lies below the ring gear's axis)");
   const maxE = SPIRAL.maxOffset * ((z2 * mn) / Math.cos(beta));
-  if (offset > maxE) return err(`the offset can be ${SPIRAL.maxOffset} of the ring gear's pitch diameter at most: ${maxE.toFixed(1)} mm for ${z2} teeth of module ${mn} at ${betaDeg} degrees`);
+  if (offset > maxE) return err(`the offset can be ${SPIRAL.maxOffset} of the ring gear's pitch diameter at most: ${fx(maxE, 1)} mm for ${z2} teeth of module ${mn} at ${betaDeg} degrees`);
   const E = -offset;
   if (E === 0) {
     const g1 = Math.atan(z1 / z2);
@@ -303,7 +304,7 @@ function spiralBodyMade(pr: SpiralPair, which: "pinion" | "ring"): Result<Spiral
   for (let i = 0; i < SECTIONS; i++) {
     const X = bl.xS + ((bl.xB - bl.xS) * i) / (SECTIONS - 1);
     const o = outlineAt(g, which, contourAt(A, g.axis, X, g.origin), contourAt(B, g.axis, X, g.origin), X, which === "ring" && pr.E !== 0);
-    if (!o) return err(`the tooth surfaces make no outline at ${X.toFixed(1)} mm from the apex: other tooth counts or a smaller module`);
+    if (!o) return err(`the tooth surfaces make no outline at ${fx(X, 1)} mm from the apex: other tooth counts or a smaller module`);
     outlines.push({ x: X, o });
   }
   const per = 2 * NF + 6;

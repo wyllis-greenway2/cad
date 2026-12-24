@@ -140,7 +140,7 @@ test("delete a rectangle by its face: nothing is left behind, and its relations 
   assert.equal(scene(st.session).relations.length, 0);
 });
 
-test("delete the body: select the object, Delete: the body goes as one step you can undo, with its steps and the sketches it was made from (`in_192`)", () => {
+test("delete the body: select the object, Delete: the body goes as one step you can undo, with its steps; the sketch it was made from stays and is shown (`dec_sketch_follows_body`)", () => {
   let st = withBody();
   assert.ok(st.session.outcome.kernel);
   st = select(st, [BODY_OBJECT]);
@@ -149,10 +149,10 @@ test("delete the body: select the object, Delete: the body goes as one step you 
   st = reduce(st, { type: "delete" }, env);
   assert.ok(!Object.values(scene(st.session).parts).some((p) => p.kind === "body"), "no body any more");
   assert.equal(consumed(scene(st.session)).size, 0, "nothing hidden is left behind");
-  assert.deepEqual(Object.values(scene(st.session).parts).filter((p) => p.origin === "drawn" && p.kind !== "face"), [], "the rectangle it was made from is gone");
+  assert.ok(Object.values(scene(st.session).parts).some((p) => p.origin === "drawn" && p.kind === "line"), "the rectangle it was made from stays");
   assert.deepEqual(scene(st.session).steps, [], "and the steps that made the body");
   st = { ...st, session: undoLast(st.session) };
-  assert.ok(Object.values(scene(st.session).parts).some((p) => p.kind === "body"), "undo brings the body back, with its sketch and steps");
+  assert.ok(Object.values(scene(st.session).parts).some((p) => p.kind === "body"), "undo brings the body back, with its steps");
   assert.equal(scene(st.session).steps.length, 1);
 });
 
@@ -180,7 +180,7 @@ test("what an extrude has used up is neither drawn nor picked; undo and deleting
 });
 
 import { frameOf } from "../src/interaction/frame.ts";
-import { appRows, isScrollMode } from "../src/interaction/appmenu.ts";
+import { appRows, settingsRows, isScrollMode } from "../src/interaction/appmenu.ts";
 
 test("the frame says what to draw: the cursor, the body, the selection; the small axes are always there and nothing flies into a corner", () => {
   const empty = frameOf(createState(createSession(kernel)), { w: 800, h: 600 });
@@ -195,8 +195,10 @@ test("the frame says what to draw: the cursor, the body, the selection; the smal
 });
 
 test("the ⋯ list always has every row, dimmed when one cannot be used, and ends with the settings page (`in_661`)", () => {
-  assert.deepEqual(appRows().map((r) => r.id), ["undo", "redo", "bodies", "history", "groups", "import", "export", "fabricate", "clearAnswers", "settings", "build"]); // (no Save, Open, Restore session or Share state: Import and Export take every file in and out, `in_1083`; the laser is under Fabricate)
-  assert.deepEqual(appRows().filter((r) => !r.enabled).map((r) => r.id), ["clearAnswers", "build"], "dimmed, not left out");
+  assert.deepEqual(appRows().map((r) => r.id), ["import", "export", "drawings", "fabricate", "learn", "help", "settings", "build"]); // (a Help row since the Help and feedback window, `in_2786`, `in_2851`) // (since `in_2728` and `dec_drawings`: Open… (`import`) is the list of projects and took the place of the row Projects…, and Drawings is a row; brought up to date at the merge, `in_2737`) // (no Shortcuts row: the list of keys is the Keyboard part of the Settings page and is reached there only, "lets move shortcuts under settings", `in_2704`; it had a row of its own after the tutorial, `in_2691` question 26 d) (Projects: the list of projects kept, `dec_save_on_every_edit`; no Save, Open, Restore session or Share state: Import and Export take every file in and out, `in_1083`; the laser is under Fabricate)
+  assert.deepEqual(settingsRows().map((r) => r.id), ["parameters", "settingspage", "clearAnswers"], "Clear cache is in the Settings list (`in_2147`)");
+  assert.ok(![...appRows(), ...settingsRows()].some((r) => /shortcut/i.test(r.id) || /shortcut/i.test(r.label)), "shortcuts have no row outside the Settings page (`in_2704`)");
+  assert.deepEqual(appRows().filter((r) => !r.enabled).map((r) => r.id), ["build"], "dimmed, not left out");
   assert.ok(appRows().filter((r) => !r.enabled).every((r) => r.why), "each dimmed row says why when it is pressed");
   assert.ok(isScrollMode("zoom") && !isScrollMode("x") && !isScrollMode(null));
 });

@@ -1,5 +1,7 @@
 // The curved step kinds (E7): revolve, loft, sweep, shell. Their lineage comes from the kernel's report for each operation (spike 6); where it is silent, an exact rule from the step's own inputs names the face.
 // Registered into the same table as the others (`kinds`); the engine imports this file for that.
+import { matchSections } from "./loftmatch.ts";
+import { fromNearEnd, orderPath, samples, standOnPath, startTangent } from "./sweeppath.ts";
 import { TOL } from "../../geometry/tolerance.ts";
 import type { RV3 } from "../../geometry/vec.ts";
 import { type Id, mint } from "../kernel/id.ts";
@@ -9,6 +11,7 @@ import {
   type Sketch,
   type Value,
   checked,
+  joinTool,
   kinds,
   meta,
   needBody,
@@ -90,23 +93,28 @@ kinds["revolve"] = {
   },
 };
 
-/** a solid through two or more sketches of the same number of lines; `ruled` makes straight sides, otherwise smooth */
+/** a solid through two or more sketches; `ruled` makes straight sides, otherwise smooth. Sketches of different numbers of lines are matched when `split` is true (`loftmatch.ts`); `shift` and `rev`, one for each sketch, say which corner each starts at and whether it goes the other way round */
 kinds["loft"] = {
   outputs: "body",
   run: (inputs, { step, age }) => {
     const sks = inputs.map(needSketch);
     if (sks.length < 2) throw new Error("a loft needs two sketches at least");
-    const sections = sks.map(profilePoints);
-    if (sections.some((s) => s.length !== sections[0]!.length))
-      throw new Error("the sketches of a loft must have the same number of lines");
-    const m = K.loft(sections, step.params.ruled === true),
+    const p = step.params,
+      matched = matchSections(sks.map(profilePoints), {
+        split: p.split === true,
+        shift: p.shift as number[] | undefined,
+        rev: p.rev as boolean[] | undefined,
+      });
+    if ("why" in matched) throw new Error(matched.why);
+    const m = K.loft(matched.sections, p.ruled === true),
       claims: Claim[] = [
         { id: mint(step.id, "start"), face: m.first },
         { id: mint(step.id, "end"), face: m.last },
       ];
-    sks[0]!.lines.forEach((l, i) => {
-      const f = m.side(i);
-      if (f) claims.push({ id: mint(step.id, "side", l.id), face: f });
+    matched.origin.forEach((o, i) => {
+      const f = m.side(i),
+        l = sks[0]!.lines[o.line]!;
+      if (f) claims.push({ id: o.half ? mint(step.id, "side", l.id, 2) : mint(step.id, "side", l.id), face: f });
     });
     return checked(carry(m.solid, m.report, [], claims, step.id, age), "the loft");
   },
@@ -119,20 +127,29 @@ kinds["sweep"] = {
     const prof = needSketch(inputs[0]),
       path = needSketch(inputs[1]);
     if (!path.open || !path.lines.length) throw new Error("the second sketch must be an open path");
-    const spine: RV3[] = [path.lines[0]!.a, ...path.lines.map((l) => l.b)],
-      face = profileFace(prof),
-      p = K.pipe(spine, face);
+    const walked = orderPath(path.lines);
+    if ("why" in walked) throw new Error(walked.why);
+    const p0 = prof.circle ? prof.circle.c : prof.lines[0]!.a,
+      legs = fromNearEnd(walked.legs, { point: p0, normal: unit(prof.normal) });
+    // `place`: "path" (what a new sweep is made with) stands a copy of the shape square on the start of the path, the middle of its box on it; missing or "sketch" carries it from where it is drawn (`dec_sweep_modes`)
+    const shape = step.params.place === "path" ? standOnPath(prof, legs[0]!.a, startTangent(legs[0]!)) : prof,
+      face = profileFace(shape),
+      p = K.pipePath(legs, face);
     // how far along the path a face lies: the length to the nearest point of the path (exact from the step's own path)
-    const legs = spine.slice(0, -1).map((a, i) => ({
-      a,
-      b: spine[i + 1]!,
-      from: spine.slice(0, i + 1).reduce((s, q, j) => (j === 0 ? 0 : s + Math.hypot(...sub(q, spine[j - 1]!))), 0),
-    }));
+    const runs: { a: RV3; b: RV3; from: number }[] = [];
+    let walkedLength = 0;
+    for (const l of legs) {
+      const pts = samples(l);
+      for (let i = 0; i + 1 < pts.length; i++) {
+        runs.push({ a: pts[i]!, b: pts[i + 1]!, from: walkedLength });
+        walkedLength += Math.hypot(...sub(pts[i + 1]!, pts[i]!));
+      }
+    }
     const along = (f: K.FaceH) => {
       const c = K.facts(f).ce;
       let best = Infinity,
         at = 0;
-      for (const l of legs) {
+      for (const l of runs) {
         const d = sub(l.b, l.a),
           len = Math.hypot(...d),
           t = Math.max(0, Math.min(1, dot(sub(c, l.a), d) / (len * len))),
@@ -149,7 +166,7 @@ kinds["sweep"] = {
       { id: mint(step.id, "start"), face: p.first },
       { id: mint(step.id, "end"), face: p.last },
     ];
-    sidesFromProfile([prof], face, p.report, step.id, claims, along);
+    sidesFromProfile([shape], face, p.report, step.id, claims, along);
     return checked(fromClaims(p.solid, claims, step.id), "the sweep");
   },
 };
@@ -157,12 +174,18 @@ kinds["sweep"] = {
 /** the body hollowed: one face taken off and a wall of thickness `t` left inside; every other face keeps its id and the wall inside it is named from it */
 kinds["shell"] = {
   outputs: "body",
-  run: (inputs, { step, age }) => {
-    const body = needBody(inputs[0]),
-      open = body.one(step.params.face as Id),
+  run: (inputs, ctx) => {
+    const { step, age } = ctx,
+      body = needBody(inputs[0]),
+      // the faces left open: `faces` (a list), or `face` (one: the older form); `closed`: none is open, the wall is all round a cavity (`in` names a face of the body, for the step's scope)
+      closed = step.params.closed === true,
+      ids = (step.params.faces ?? (step.params.face ? [step.params.face] : [])) as Id[],
+      open = ids.map((i) => body.one(i)),
       t = num(step.params, "t");
+    if (closed && open.length) throw new Error("a hollow with its faces open is not a closed one");
+    if (!closed && !open.length) throw new Error("hollow needs at least one face left open");
     if (!(t > 0)) throw new Error("the wall is not above nothing");
-    const m = K.shell(body.solid, open.h, t),
+    const m = K.shell(body.solid, open.map((f) => f.h), t),
       claims: Claim[] = [];
     for (const f of body.faces as FaceRec[])
       m.report.fromFace(f.h).forEach((face, k) => claims.push({ id: mint(step.id, "inner", f.id, k), face }));
@@ -172,7 +195,12 @@ kinds["shell"] = {
         m.report
           .fromEdge(e.h)
           .forEach((face, k) => claims.push({ id: mint(step.id, "inner", e.ref!.a, e.ref!.b, k), face }));
-    const out = carry(m.solid, m.report, [body], claims, step.id, age);
+    let out: Body;
+    if (closed) {
+      // no face open: the kernel's shell with nothing removed is the offset solid alone, the inside of the wall; the body less that is the wall, round a cavity (as the old app's did)
+      if (!(K.volume(m.solid) > 0)) throw new Error("the wall could not be made at this thickness");
+      out = joinTool(body, ctx.temp(fromClaims(m.solid, claims, step.id, false)), "cut", ctx);
+    } else out = carry(m.solid, m.report, [body], claims, step.id, age);
     // a valid solid is not enough (E14): a wall thicker than the body allows came back valid with no cavity at all
     if (!out.faces.some((f) => f.id.step === step.id && f.id.role === "inner"))
       throw new Error("the shell left no cavity: the wall is too thick for this body");
@@ -183,4 +211,4 @@ kinds["shell"] = {
 export type { Value };
 
 meta("revolve", { main: "deg" });
-meta("shell", { scope: (p) => p.face ?? null });
+meta("shell", { scope: (p) => p.face ?? (p.faces as Id[] | undefined)?.[0] ?? p.in ?? null });

@@ -1,0 +1,14 @@
+import { open, st, text, titles, scr, type, save, load, shot, clickText, clickTitle, ring, rclick, clickW, under } from './h.mjs';
+import { smallHole } from './build.mjs';
+const { browser, p, errors } = await open('');
+await load(p, '/home/user/cad/prototypes/walkthrough-2026-12-12/change/D.cad.json');
+await smallHole(p);
+const c = await scr(p,[22,12,10]);
+await rclick(p, c[0]+13, c[1]); await p.waitForTimeout(600); await clickTitle(p,'Repeat'); await clickTitle(p,'Line repeat'); await p.waitForTimeout(800);
+await clickTitle(p,'Copies along X: type'); await p.keyboard.press('Control+a'); await type(p,'3'); await p.keyboard.press('Tab'); await p.waitForTimeout(400);
+await st(p,'count 3'); await text(p,'count 3'); await shot(p,'c13b.png');
+await clickTitle(p,'Distance between copies along X (mm)'); await p.keyboard.press('Control+a'); await type(p,'-6'); await p.waitForTimeout(400); await text(p,'delta'); await shot(p,'c13c.png');
+await p.keyboard.press('Enter'); await p.waitForTimeout(1500);
+await st(p,'applied?'); await text(p,'applied?'); await titles(p,'applied?'); await shot(p,'c13d.png');
+console.log(await p.evaluate(()=>JSON.stringify(window.__cad.snapshot().project.commands.slice(-2)).slice(0,1200)));
+console.log('errors', errors); await browser.close();

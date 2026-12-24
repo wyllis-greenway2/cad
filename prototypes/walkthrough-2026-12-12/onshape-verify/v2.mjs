@@ -1,0 +1,16 @@
+import { open, see, model, shot, under, lines, dim10, startRevolve, endRevolve, st, last, K, w } from './k.mjs';
+const { browser, p, errors } = await open('');
+await lines(p);
+const snap = async () => { const s = JSON.parse(await model(p, true)); return JSON.stringify(s.project.commands.filter(c => /elation|onstr/i.test(JSON.stringify(c).slice(0, 80))).map(c => JSON.stringify(c).slice(0, 160))); };
+console.log('relations before dim', await snap());
+await dim10(p);
+console.log('after dim', await snap());
+await startRevolve(p); await endRevolve(p);
+console.log('REV', await st(p));
+await p.keyboard.press('Escape'); await p.mouse.click(200, 700); await w(p, 400); await p.keyboard.press('z'); await w(p, 1500);
+const x = 700 + 34 * K;
+console.log('under disc', await under(p, x, 450));
+await p.mouse.click(x, 450); await w(p, 500); console.log('sel', await st(p));
+await p.keyboard.press('c'); await w(p, 500); await p.mouse.click(x, 450); await w(p, 700);
+console.log('after C click', await st(p), (await see(p)).text.slice(0, 300)); await shot(p, 'v2-c.png');
+console.log(errors); await browser.close();

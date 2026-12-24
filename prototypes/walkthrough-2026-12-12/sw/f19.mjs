@@ -1,0 +1,14 @@
+import { open, st, txt, shot, rclick, drag, clickTitle, type, under, model } from './h.mjs';
+import { ring, bracket, top, rels, pts, bar, cmds } from './build.mjs';
+const { browser, p, errors } = await open('');
+await bracket(p); await st(p, 'bracket');
+await p.mouse.click(600, 570); await p.waitForTimeout(700); await st(p, 'top face');
+await ring(p, 600, 570, 'Sketch'); await p.waitForTimeout(1500); await st(p, 'sketch 3'); await shot(p, 'f19-sk.png');
+const T = await top(p); console.log(T.S, T.X(0), T.Y(0), await under(p, T.X(80), T.Y(0)));
+await ring(p, 1150, 700, 'Sketch', 'Circle');
+await p.mouse.click(T.X(66), T.Y(14)); await p.waitForTimeout(400); await p.mouse.move(T.X(70), T.Y(16), { steps: 5 }); await p.waitForTimeout(400);
+await txt(p, 'circle drawing'); await shot(p, 'f19-circ.png');
+await type(p, '6.5'); await p.waitForTimeout(300); await txt(p, 'typed'); await p.keyboard.press('Enter'); await p.waitForTimeout(900);
+await st(p, 'circle'); await bar(p, 'c'); await shot(p, 'f19-circ2.png');
+console.log((await cmds(p)).slice(-900));
+console.log(errors); await browser.close();

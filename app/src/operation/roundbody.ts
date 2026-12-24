@@ -36,6 +36,25 @@ export function bodyOfPart(scene: Scene, ref: Ref): Ref | null {
   return bodies.length === 1 ? bodies[0]!.ref : null;
 }
 
+/** The disc a flat face of a body is (a whole disc or a ring): its biggest circular edge about the face's own axis, when no point of the face lies outside it and the face reaches it; null for any other face */
+export function discOf(scene: Scene, ref: Ref): { center: Vec3; radius: number; normal: Vec3 } | null {
+  const p = scene.parts[ref] as Part | undefined;
+  if (p?.kind !== "plane" || p.origin !== "body" || p.curved || p.round || p.rounded || !p.mesh?.length) return null;
+  const { u, v, mesh } = p;
+  const n: Vec3 = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+  const onFace = (q: Vec3): boolean => Math.abs(dot(sub(q, [mesh[0]!, mesh[1]!, mesh[2]!]), n)) < 1e-3 * (len(n) || 1);
+  let best: { center: Vec3; radius: number; normal: Vec3 } | null = null;
+  for (const e of Object.values(scene.parts)) {
+    if (e.kind !== "line" || e.origin !== "body" || !e.circle || !(e.a === e.b || e.twin) /* (a whole circle: an arc is the side of a half disc or a sector) */ || (p.of && e.of !== p.of)) continue;
+    const c = e.circle.exact?.center ?? e.circle.center, r = e.circle.exact?.radius ?? e.circle.radius;
+    if ((best && r <= best.radius) || !onFace(c) || Math.abs(Math.abs(dot(e.circle.normal, n)) / ((len(e.circle.normal) || 1) * (len(n) || 1)) - 1) > 1e-3) continue;
+    let far = 0;
+    for (let i = 0; i < mesh.length; i += 3) far = Math.max(far, len(sub([mesh[i]!, mesh[i + 1]!, mesh[i + 2]!], c)));
+    if (Math.abs(far - r) < Math.max(0.01, r * 1e-3)) best = { center: c, radius: r, normal: e.circle.normal };
+  }
+  return best;
+}
+
 /** The round body `body` is, or why it is not one */
 export function roundBodyOf(scene: Scene, body: Ref): RoundBody | string {
   const b = scene.parts[body];
@@ -46,7 +65,7 @@ export function roundBodyOf(scene: Scene, body: Ref): RoundBody | string {
     if (p.kind !== "line" || p.origin !== "body" || !p.circle) return [];
     if (several ? p.of !== body : !inBox(p.circle.center)) return [];
     const whole = p.a === p.b || !!p.twin;
-    return [{ c: p.circle.center, n: p.circle.normal, r: p.circle.radius, whole }];
+    return [{ c: p.circle.exact?.center ?? p.circle.center, n: p.circle.normal, r: p.circle.exact?.radius ?? p.circle.radius, whole }]; // (as the kernel has it, `in_2243`)
   });
   if (!circles.length) return "the body has no round edge: select a gear, a disc or a ring";
   const big = circles.reduce((m, x) => (x.r > m.r ? x : m));

@@ -1,0 +1,17 @@
+import { open, st, txt, shot, rclick, drag, clickTitle, type, under, model } from './h.mjs';
+import { load, ringX, bar, cmds, rels, find, top, clickExact } from './build.mjs';
+const { browser, p, errors } = await open('');
+await load(p, '/home/user/cad/prototypes/walkthrough-2026-12-12/sw/bracket2.cad.json');
+await clickTitle(p, 'History'); await p.waitForTimeout(800);
+await p.mouse.move(167, 400); await p.mouse.wheel(0, 300); await p.waitForTimeout(500); await shot(p, 'f36-hist-scrolled.png');
+await p.mouse.wheel(0, -300); await p.waitForTimeout(400);
+await p.mouse.click(167, 79); await p.waitForTimeout(800); await shot(p, 'f36-row.png'); await bar(p, 'row');
+await clickTitle(p, 'Edit this sketch'); await p.waitForTimeout(1800); await st(p, 'editing sketch 1'); await bar(p, 'edit'); await shot(p, 'f36-edit.png');
+const T = await top(p); console.log(T.S, T.X(0), T.Y(0));
+await p.mouse.click(T.X(40), T.Y(0)); await p.waitForTimeout(700); await st(p, 'bottom line'); await txt(p, 'line'); await shot(p, 'f36-line.png');
+await clickTitle(p, 'Type a new number'); await p.waitForTimeout(400); await p.keyboard.press('Control+a'); await type(p, '100'); await shot(p, 'f36-typing.png'); await p.keyboard.press('Enter'); await p.waitForTimeout(4000);
+await st(p, '100 entered'); await bar(p, '100'); await shot(p, 'f36-100.png');
+await p.mouse.click(300, 780); await p.waitForTimeout(300);
+await clickTitle(p, 'Exit sketch'); await p.waitForTimeout(4000); await st(p, 'exit'); await bar(p, 'exit'); await shot(p, 'f36-exit.png');
+console.log(errors);
+globalThis.P = p; globalThis.B = browser;

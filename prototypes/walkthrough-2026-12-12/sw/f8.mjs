@@ -1,0 +1,12 @@
+import { open, st, txt, shot, rclick, drag, clickTitle, type, under, model } from './h.mjs';
+import { ring, plateSketch, sx, sy, rels, pts, bar } from './build.mjs';
+const { browser, p, errors } = await open('');
+await plateSketch(p);
+await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+await ring(p, 1100, 600, 'Constraints', 'Fix'); await p.waitForTimeout(400);
+await p.mouse.click(sx(0), sy(0)); await p.waitForTimeout(700); await st(p, 'fix then click corner'); await bar(p, 'fix'); await shot(p, 'f8-fix.png');
+console.log(await rels(p));
+await p.keyboard.press('Escape'); await p.waitForTimeout(400); await bar(p, 'esc');
+await drag(p, sx(80), sy(25), sx(100), sy(40)); await p.waitForTimeout(700); await bar(p, 'drag'); await shot(p, 'f8-drag.png'); await st(p, 'drag');
+await clickTitle(p, 'Exit sketch'); await p.waitForTimeout(1200); await st(p, 'exit'); await bar(p, 'exit'); await shot(p, 'f8-exit.png');
+console.log(errors); await browser.close();

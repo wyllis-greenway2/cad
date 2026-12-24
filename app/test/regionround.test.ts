@@ -55,8 +55,10 @@ for (const d of [3, 13, 20]) {
 
 test("a size that would take all of the body is refused, and says so", () => {
   for (const params of [{ value: 100 }, { mode: "chamfer", value: 50 }]) {
-    const s = set(block(), params);
-    assert.match(Object.values(s.outcome.errors).join(" "), /would take all of the body/);
+    const was = block(), s = set(was, params);
+    // typed as the size of a step that is made, it is refused as at its creation and the step keeps its size (in_3176, question 7)
+    assert.equal(s.history, was.history);
+    assert.match(s.message ?? "", /would take all of the body/);
   }
 });
 
@@ -79,7 +81,13 @@ test("a concave edge is filled as a region: the inside corner of an L-shaped bod
     // the region added is the corner between the two walls and the rounding, up to where the rounding touches the walls (the walls end 10 mm from the corner): r > 10 crosses them
     const added = (vol(done) - before) / 10;
     if (r <= 10) assert.ok(Math.abs(added - r * r * (1 - Math.PI / 4)) < 0.02, `r ${r}: added ${added.toFixed(3)} of ${(r * r * (1 - Math.PI / 4)).toFixed(3)}`);
-    else assert.ok(Math.abs(added - 10 * 10 * (1 - Math.PI / 4)) < 0.02, `r ${r}: the corner is filled as far as the walls go (${added.toFixed(2)})`);
+    else {
+      // a size past the walls' ends: the fill follows the outline of the two walls (each pushed out along its normal) and stops at the rounding, so it is the 10 by 10 square at the corner less what lies inside the circle of radius r tangent to the walls' planes (`dec_chamfer_region_reach`, "a concave round follows the outline of its faces", `in_1340`)
+      let area = 0;
+      const n = 100000;
+      for (let i = 0; i < n; i++) { const x = ((i + 0.5) / n) * 10; area += Math.min(10, r - Math.sqrt(Math.max(0, r * r - (x - r) ** 2))) * (10 / n); }
+      assert.ok(Math.abs(added - area) < 0.02, `r ${r}: the corner is filled as far as the walls go (${added.toFixed(2)} of ${area.toFixed(2)})`);
+    }
   }
 });
 
@@ -178,7 +186,7 @@ test("edges that are regions (the plate's top edges, thinner than the size) and 
   const both = rounded(s, [...plateTop, ...holeRims], 1.2);
   assert.deepEqual(both.outcome.errors, {}, JSON.stringify(both.outcome.errors));
   assert.equal(scene(both).steps.length, scene(s).steps.length + 1, "one step");
-  assert.match(Object.values(both.outcome.notes ?? {}).join(" "), /straight edges and rims were made as regions and the other edges by the kernel/);
+  assert.match(Object.values(both.outcome.notes ?? {}).join(" "), /straight edges and rims were built a simpler way and the other edges one after the other/);
   // what the two would do alone, added: the volumes are taken from the same body
   const [a, b] = [rounded(s, plateTop, 1.2), rounded(s, holeRims, 1.2)];
   const want = vol(s) - (vol(s) - vol(a)) - (vol(s) - vol(b));

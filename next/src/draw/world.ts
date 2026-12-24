@@ -4,7 +4,6 @@ import * as THREE from "three";
 import { forward, fovOf, rightOf, upOf, type Cam } from "../view/camera.ts";
 import { createBodies, type BodiesDrawing } from "./bodydraw.ts";
 import { createGizmo, type GizmoDrawing } from "./gizmodraw.ts";
-import { createGhosts, type Ghost } from "./ghostdraw.ts";
 import { createOverlays, type Overlays } from "./overlaydraw.ts";
 import type { OrbDrawing } from "../controllers/orbcontrol.ts";
 import { drawOrb } from "./orbdraw.ts";
@@ -18,8 +17,6 @@ import { vec } from "./threeutil.ts";
 export interface Drawing extends GizmoDrawing, BodiesDrawing, Overlays {
   /** The mover orb (orbcontrol.ts). */
   orb?: OrbDrawing | null;
-  /** The ghosts of clearances; the same list is not drawn again. */
-  ghosts?: readonly Ghost[] | null;
   /** The sketch's lines: figures, what the tool would make, the pointer's cross. */
   lines?: DrawLine[];
   cam: Cam;
@@ -44,8 +41,7 @@ export function createWorld(canvas: HTMLCanvasElement, model: Model) {
 
   const bodies = createBodies(scene, renderer, model),
     gizmo = createGizmo(scene),
-    overlays = createOverlays(scene, bodies.solids, bodies.solid),
-    ghosts = createGhosts(scene);
+    overlays = createOverlays(scene, bodies.solids, bodies.solid);
 
   // the mover orb, drawn into this group, which is emptied every picture
   const dyn = new THREE.Group();
@@ -73,7 +69,6 @@ export function createWorld(canvas: HTMLCanvasElement, model: Model) {
       size = now;
       bodies.update(d, d.w, d.h);
       overlays.update(d, d.w, d.h);
-      ghosts.update(d.ghosts ?? null);
       const c = d.cam,
         f = forward(c);
       // an orthographic view (a straight view at rest) is drawn with the orthographic camera, so that sliding it shows nothing of the third

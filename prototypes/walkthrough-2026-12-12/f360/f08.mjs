@@ -1,0 +1,10 @@
+import { open, see, model, shot, rclick, M, titles, under, clickTitle, text } from './my.mjs';
+import { boxO, zoomOut, saveAs, iso } from './my2.mjs';
+const { browser, p, errors } = await open('');
+await boxO(p); await zoomOut(p,5);
+await iso(p); console.log(JSON.stringify((await model(p)).camera)); await shot(p,'f08a.png');
+console.log(await saveAs(p,'/home/user/cad/prototypes/walkthrough-2026-12-12/f360/s1.cad.json'));
+await shot(p,'f08b.png');
+console.log(await text(p));
+console.log(errors);
+await browser.close();

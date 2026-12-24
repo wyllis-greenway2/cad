@@ -1,0 +1,11 @@
+import { open, see, model, shot, rclick, titles, W, B, barText, clickTitle, clickText, type, under } from './h.mjs';
+import { load, save, P } from './build.mjs';
+const { browser, p, errors } = await open('');
+await load(p, 'ax.cad.json');
+let [px, py] = await P(p, [20, 30, 25]);
+await p.mouse.dblclick(px, py + 40, { delay: 90 }); await W(p, 700);
+await rclick(p, 1150, 300); await W(p, 800); console.log('sel after rclick empty', JSON.parse(await B(p)).sel);
+await clickTitle(p, 'Repeat'); await W(p, 400); await clickTitle(p, 'Line repeat'); await W(p, 1500);
+console.log(await barText(p)); const s = await see(p); console.log(s.titled.join(' ; ').slice(0, 1800)); console.log(s.inputs); await shot(p, 'r1a.png');
+console.log(errors);
+await browser.close();

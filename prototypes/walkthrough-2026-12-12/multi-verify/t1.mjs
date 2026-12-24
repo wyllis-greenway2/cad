@@ -1,0 +1,14 @@
+import { open, see, shot, W, P, load, st, text, type, hist, ring } from './v.mjs';
+const { browser, p, errors } = await open('');
+await load(p, 'pp.cad.json');
+console.log('start', await st(p));
+let [x, y] = await P(p, [-30, -30, 25]);
+await p.mouse.dblclick(x, y, { delay: 90 }); await W(p, 800);
+console.log('sel', await st(p));
+await ring(p, 1150, 300, 'Repeat', 'Line repeat'); await W(p, 1500);
+console.log((await see(p)).inputs, await text(p)); await shot(p, 't1a.png');
+await type(p, '60'); await W(p, 600); console.log('typed', (await see(p)).inputs, await text(p)); await shot(p, 't1b.png');
+await p.keyboard.press('Enter'); await W(p, 3000); console.log('E1', await st(p)); console.log((await see(p)).inputs, await text(p)); await shot(p, 't1c.png');
+await p.keyboard.press('Enter'); await W(p, 3000); console.log('E2', await st(p));
+console.log('HIST', await hist(p));
+console.log(errors); await browser.close();

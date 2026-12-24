@@ -1,5 +1,6 @@
 // Drag select (`in_230`): a drag with the right button draws a rectangle; what is inside it when it is let go is selected (what it touches too, when it is dragged from right to left; Shift
 // adds to what is selected). Edges (lines, arcs, circles) are what it picks; only when there are none in it, the corners. What a face of the body hides is not picked, nor what a step used up.
+import { isBodyHidden } from "../operation/commands.ts";
 import { inHiddenBody } from "./objects.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
@@ -56,8 +57,11 @@ export function boxSelect(scene: Scene, box: Box, project: (p: Vec3) => [number,
     const ok = touch ? px.some(inside) : px.every(inside);
     if (!ok) return false;
     const mid = Math.floor(pts.length / 2);
-    const at = px.filter(inside).length ? (touch ? px.findIndex(inside) : mid) : mid;
-    return !hidden(pts[at]!, px[at]!);
+    if (!touch) return !hidden(pts[mid]!, px[mid]!);
+    // crossing: seen if the part of it inside the rectangle is seen somewhere along it (a quarter, a half, three quarters of the way): its first sample inside is often its end, at the corner of a silhouette, which looks seen for an edge that is wholly behind the body (`camera-02`, `in_2612`)
+    const inIdx = px.map((q, i) => (inside(q) ? i : -1)).filter((i) => i >= 0);
+    if (!inIdx.length) return !hidden(pts[mid]!, px[mid]!);
+    return [0.25, 0.5, 0.75].some((f) => { const i = inIdx[Math.min(inIdx.length - 1, Math.floor(f * inIdx.length))]!; return !hidden(pts[i]!, px[i]!); });
   };
   const edges: Ref[] = [];
   const corners: Ref[] = [];
@@ -66,5 +70,13 @@ export function boxSelect(scene: Scene, box: Box, project: (p: Vec3) => [number,
     if (p.kind === "line" || p.kind === "circle") { if (hit(p.ref)) edges.push(p.ref); }
     else if (p.kind === "corner") { if (hit(p.ref)) corners.push(p.ref); }
   }
+  // a body whose whole box is inside the rectangle is taken whole, with no edge of its own: a careless drag round it no longer selects nine edges and opens Fillet (`camera-11`, `in_2671`)
+  const wholeBodies: Ref[] = [];
+  for (const p of Object.values(scene.parts)) {
+    if (p.kind !== "body" || !p.bbox || isBodyHidden(scene, p.ref)) continue;
+    const { min, max } = p.bbox;
+    if ([min[0], max[0]].every((x) => [min[1], max[1]].every((y) => [min[2], max[2]].every((z) => inside(project([x, y, z] as Vec3)))))) wholeBodies.push(p.ref);
+  }
+  if (wholeBodies.length) return [...wholeBodies, ...edges.filter((r) => scene.parts[r]?.origin !== "body")];
   return edges.length ? edges : corners;
 }

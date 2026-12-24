@@ -6,20 +6,22 @@ import { typedLength } from "../shared/units.ts";
 import type { Ref } from "../shared/ref.ts";
 import { drawnRef } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
-import { add, scale, sub, dot, cross, centroid } from "../math/vec.ts";
+import { about, aboutDir } from "../math/rotation.ts";
+import { add, sub, centroid } from "../math/vec.ts";
 import type { Scene } from "../operation/scene.ts";
 import { nextId } from "../operation/scene.ts";
 import type { Command } from "../operation/commands.ts";
 import type { Part } from "../operation/part.ts";
 import { normalOfPlane } from "../operation/part.ts";
-import { BODY_OBJECT } from "../compiler/body.ts";
+import { BODY_OBJECT } from "./engine.ts";
 import { placements } from "../operation/repeat.ts";
 import type { Op } from "./operations.ts";
+import { featureParam } from "./featurerepeat.ts";
 
 const r3 = (v: number) => Math.round(v * 1e3) / 1e3;
 
 /** The numbers a repeat starts with, and the middle of what is repeated: a first try that shows the idea (three along a line, four round a point). Null if there is nothing to repeat. */
-export function patternStart(scene: Scene, kind: "linear" | "circular", figure: readonly Ref[] | null, view: { normal: 0 | 1 | 2; right: 0 | 1 | 2 } | null = null, body: Ref | null = null): { parts: Ref[]; start: number[]; target: "body" | "plane"; /** the direction the helper bubbles stand on: the first one the thing has any size in */ along: 0 | 1 | 2 } | null {
+export function patternStart(scene: Scene, kind: "linear" | "circular", figure: readonly Ref[] | null, view: { normal: 0 | 1 | 2; right: 0 | 1 | 2 } | null = null, body: Ref | null = null, /** a feature of the body is what is repeated (`dec_feature_feature_repeat`): the room it takes, which the first numbers are sized by; the step is still of the body */ feature: { lo: Vec3; hi: Vec3 } | null = null): { parts: Ref[]; start: number[]; target: "body" | "plane"; /** the direction the helper bubbles stand on: the first one the thing has any size in */ along: 0 | 1 | 2 } | null {
   let pts: Vec3[];
   let parts: Ref[];
   let radius = 0;
@@ -34,7 +36,7 @@ export function patternStart(scene: Scene, kind: "linear" | "circular", figure: 
   } else {
     const one = body ? scene.parts[body] : undefined; // (one body of several: its own box)
     parts = [one?.kind === "body" ? body! : BODY_OBJECT];
-    pts = one?.kind === "body" && one.bbox ? [one.bbox.min, one.bbox.max] : Object.values(scene.parts).filter((p) => p.kind === "corner" && p.origin === "body").map((p) => (p as { at: Vec3 }).at);
+    pts = feature ? [feature.lo, feature.hi] : one?.kind === "body" && one.bbox ? [one.bbox.min, one.bbox.max] : Object.values(scene.parts).filter((p) => p.kind === "corner" && p.origin === "body").map((p) => (p as { at: Vec3 }).at);
   }
   if (!pts.length) return null;
   const lo = [0, 1, 2].map((i) => Math.min(...pts.map((c) => c[i]!)) - radius);
@@ -60,6 +62,7 @@ export const patternValues = (op: Op): number[] => (op.patStart ?? []).map((v, i
 
 /** The middle of what is repeated (where the arrows of a linear repeat start). */
 export function patternCentre(scene: Scene, op: Op): Vec3 {
+  if (op.feat?.on && op.feat.box) { const b = op.feat.box; return [(b.lo[0] + b.hi[0]) / 2, (b.lo[1] + b.hi[1]) / 2, (b.lo[2] + b.hi[2]) / 2]; } // (a feature repeated: the arrows start in it, `dec_feature_feature_repeat`)
   const pts = op.target === "plane"
     ? op.parts.map((r) => scene.parts[r]).filter((p): p is Extract<Part, { kind: "corner" }> => p?.kind === "corner").map((p) => p.at)
     : Object.values(scene.parts).filter((p) => p.kind === "corner" && p.origin === "body").map((p) => (p as { at: Vec3 }).at);
@@ -67,6 +70,26 @@ export function patternCentre(scene: Scene, op: Op): Vec3 {
   const lo = [0, 1, 2].map((i) => Math.min(...pts.map((c) => c[i]!)));
   const hi = [0, 1, 2].map((i) => Math.max(...pts.map((c) => c[i]!)));
   return op.target === "plane" ? centroid(pts) : [(lo[0]! + hi[0]!) / 2, (lo[1]! + hi[1]!) / 2, (lo[2]! + hi[2]!) / 2];
+}
+
+/** Where a round repeat reaches: its turning point, and the corners of the box of what is repeated at its place and at every copy's (what the view must show as the repeat opens, `view-04`). */
+export function roundReach(scene: Scene, op: Op): Vec3[] {
+  const v = patternValues(op);
+  const own: Vec3[] = [];
+  if (op.feat?.on && op.feat.box) own.push(op.feat.box.lo, op.feat.box.hi);
+  else if (op.target === "plane") for (const r of op.parts) { const p = scene.parts[r]; if (p?.kind === "corner") own.push(p.at); }
+  else {
+    const one = scene.parts[op.parts[0]!];
+    if (one?.kind === "body" && one.bbox) own.push(one.bbox.min, one.bbox.max);
+    else for (const p of Object.values(scene.parts)) if (p.kind === "corner" && p.origin === "body") own.push(p.at);
+  }
+  if (!own.length) return [];
+  const lo = [0, 1, 2].map((i) => Math.min(...own.map((c) => c[i]!))), hi = [0, 1, 2].map((i) => Math.max(...own.map((c) => c[i]!)));
+  const box: Vec3[] = [];
+  for (const x of [lo[0]!, hi[0]!]) for (const y of [lo[1]!, hi[1]!]) for (const z of [lo[2]!, hi[2]!]) box.push([x, y, z]);
+  const pivot: Vec3 = [v[3]!, v[4]!, v[5]!];
+  const turned = placements("circular", v).flatMap(({ turn }) => { if (!turn) return []; const m = turn.dir ? aboutDir(turn.dir, turn.angle) : about(turn.axis, turn.angle); return box.map((p): Vec3 => { const d = sub(p, turn.pivot); return add(turn.pivot, [m[0] * d[0] + m[1] * d[1] + m[2] * d[2], m[3] * d[0] + m[4] * d[1] + m[5] * d[2], m[6] * d[0] + m[7] * d[1] + m[8] * d[2]]); }); });
+  return [pivot, ...box, ...turned];
 }
 
 /** The command that makes the repeat (null while it would make no copy, or too many). */
@@ -82,10 +105,11 @@ export function patternCommand(scene: Scene, op: Op): Command | null {
     const names = kind === "linear" ? ["nx", "dx", "ny", "dy", "nz", "dz"] : ["count", "angle", "axis", "px", "py", "pz"];
     const turned = op.frame ? Object.fromEntries(["f0x", "f0y", "f0z", "f1x", "f1y", "f1z", "f2x", "f2y", "f2z"].map((n, i) => [n, op.frame![Math.floor(i / 3)]![i % 3]!])) : {}; // (the mover was turned: the copies run along its axes, `in_440`)
     const numbers = { ...Object.fromEntries(names.map((n, i) => [n, params[i]!])), ...turned };
-    if (op.editStep) return { type: "setStepParams", id: op.editStep, params: numbers };
+    // (`featureParam`: the step says which feature it repeats, when it is one and not the whole body, `dec_feature_feature_repeat`)
+    if (op.editStep) return { type: "setStepParams", id: op.editStep, params: { ...numbers, ...featureParam(op, true) } };
     const mine = scene.parts[op.parts[0]!];
     const body: Record<string, string> = mine?.kind === "body" && mine.ref !== BODY_OBJECT && mine.id ? { body: mine.id } : {};
-    return { type: "addStep", step: { id: nextId(scene, "s"), type: "pattern", parts: op.parts, params: { mode: kind, ...numbers, ...body } } };
+    return { type: "addStep", step: { id: nextId(scene, "s"), type: "pattern", parts: op.parts, params: { mode: kind, ...numbers, ...body, ...featureParam(op, false) } } };
   }
   // a drawn figure: a repeat that keeps its numbers, its copies made from it (`in_257`): changing the numbers later changes the copies, and the copies keep their names
   const withFrame = op.frame ? [...params, ...op.frame.flat()] : params; // (the mover's axes follow the six numbers, `in_440`)
@@ -96,6 +120,7 @@ export function patternCommand(scene: Scene, op: Op): Command | null {
   return { type: "pattern", id: nextId(scene, "q"), kind, parts: op.parts, plane: plane.ref, params: withFrame };
 }
 
+/** A number a drag puts into the repeat's own boxes (`op.pat`): it is what the repeat is made with, read back as if typed, so it is kept at three places and does not follow the Decimals choice (that is for what is shown). */
 const fmtN = (v: number) => String(Math.round(v * 1e3) / 1e3);
 
 /** The number a drag of this handle starts from (the spacing, the count or the angle it will add to). */
@@ -152,6 +177,10 @@ export interface Repeat {
   chosen?: string | null;
   /** the helper bubbles of a linear repeat, once in each use of the tool: "pull to copy" on the arrow past the last copy until a copy exists, then "pull to separate" on the other arrow until the copies have been moved apart a little */
   help?: { phase: "copy" | "separate" | "done"; sep0: number } | null;
+  /** the number the keys are typing with no bubble clicked (its place in `op.pat`): the next key goes on with it (`in_2689`, `multi-repeat-typed-number-moves-seed`) */
+  typing?: number;
+  /** the copies stand alone (`in_2685`): Apply makes each as the exact shape of the body, not a repeat that follows it */
+  independent?: boolean;
   /** the numbers of the other kind of repeat, kept while this one is on, so that switching to it and back leaves each as it was (`in_382`) */
   stash?: Partial<Record<"linear" | "circular", Op>>;
 }

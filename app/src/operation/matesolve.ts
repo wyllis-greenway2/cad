@@ -40,6 +40,12 @@ function residuals(m: SolveMate, a: SolveFeature, b: SolveFeature): number[] {
     case "parallelAxes": case "axisToFace": { const c = cross(da, db); return [c[0], c[1], c[2]]; }
     case "perpendicular": case "perpendicularAxes": return [dot(da, db)];
     case "tangent": return tangentResiduals({ point: a.point, dir: a.dir, radius: a.radius ?? 0, ...(a.shape ? { shape: a.shape } : {}), ...(a.semi !== undefined ? { semi: a.semi } : {}) }, { point: b.point, dir: b.dir, radius: b.radius ?? 0, ...(b.shape ? { shape: b.shape } : {}), ...(b.semi !== undefined ? { semi: b.semi } : {}) }, m.gap); // (a face on another, `in_976`, `in_977`)
+    // a point, a line or a plane on another (`dec_body_alignment` stage 4): `a` is the first body's corner, the middle of its edge or of its face; `b` the other's (a line by a point and its direction, a plane by a point and its normal)
+    case "pointOnPoint": return [w[0], w[1], w[2]];
+    case "pointOnLine": case "centred": return [perp[0], perp[1], perp[2]]; // (onto the line; over the middle of the other face, along its normal)
+    case "pointOnPlane": return [along];
+    case "lineOnLine": { const c = cross(da, db); return [c[0], c[1], c[2], perp[0], perp[1], perp[2]]; }
+    case "lineInPlane": return [dot(da, db), along];
     case "angle": case "angleAxes": {
       const want = (m.gap * Math.PI) / 180;
       return m.gap > 90 ? [dot(da, db) - Math.cos(want)] : [dot(da, db) ** 2 - Math.cos(want) ** 2]; // (as lines up to 90, between the directions past it, `in_326`)

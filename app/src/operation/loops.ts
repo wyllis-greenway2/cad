@@ -1,10 +1,10 @@
 // Closed shapes from drawn lines: a loop of lines is a face (a sketch is not a thing; this is how a closed shape gets its face, `dec_clean_engine_design` section 2).
 import type { Ref } from "../shared/ref.ts";
 import { ref as mkRef } from "../shared/ref.ts";
-import type { Lookup, Face, Part, Line } from "./part.ts";
+import type { Lookup, Face, Part } from "./part.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { sub, dot } from "../math/vec.ts";
-import { circleOf, loopPoints, inPolygon, pointOf, normalOfPlane } from "./part.ts";
+import { circleOf, loopPoints, inPolygon } from "./part.ts";
 import type { Scene } from "./scene.ts";
 import { regionsOf } from "./regions.ts";
 
@@ -70,9 +70,10 @@ function groupsOf(plane: Ref, ls: readonly DrawnLine[]): DrawnLine[][] {
 /** The faces of a scene's drawn lines and circles: each closed loop of lines on a plane, and each circle as a disk. Derived: not saved, rebuilt after any change. */
 export function derivedFaces(s: Scene): { faces: Face[]; parts: Part[] } {
   const cut = regionsOf(s);
-  const madeMap = new Map(cut.parts.map((a) => [a.ref, a]));
+  const madeMap = new Map<Ref, Part>(cut.parts.map((a) => [a.ref, a]));
+  for (const r of cut.rims) { madeMap.set(r.circle.ref, r.circle); madeMap.set(r.centre.ref, r.centre); }
   const get: Lookup = (r) => madeMap.get(r) ?? s.parts[r];
-  const lines = Object.values(s.parts).filter((p): p is Extract<Part, { kind: "line" }> => p.kind === "line" && p.origin === "drawn" && !!p.plane && !cut.taken.has(p.ref));
+  const lines = Object.values(s.parts).filter((p): p is Extract<Part, { kind: "line" }> => p.kind === "line" && p.origin === "drawn" && !!p.plane && !p.construction && !cut.taken.has(p.ref)); // (construction lines close no figure, `dec_feature_construction_geometry`)
   const byPlane = new Map<Ref, typeof lines>();
   for (const l of lines) { const list = byPlane.get(l.plane!); if (list) list.push(l); else byPlane.set(l.plane!, [l]); }
   const out: Face[] = [];
@@ -80,14 +81,61 @@ export function derivedFaces(s: Scene): { faces: Face[]; parts: Part[] } {
   for (const [plane, ls] of byPlane) {
     for (const group of groupsOf(plane, ls)) {
       const loop = loopOf(get, group.map((l) => l.ref));
-      if (!loop.ok || (group.length < 3 && !group.some((l) => l.bulge || l.center || l.spline))) continue; // (an arc and its chord are a shape of two lines)
+      if (!loop.ok || (group.length < 3 && !group.some((l) => l.bulge || l.center || l.spline || l.exact))) continue; // (an arc and its chord are a shape of two lines)
       out.push({ ...base, ref: loopFaceRef(group.map((l) => l.ref)), kind: "face", plane, loop: group.map((l) => l.ref), corners: loop.corners });
     }
   }
   for (const p of Object.values(s.parts)) {
-    if (p.kind === "circle" && p.origin === "drawn" && p.plane && !cut.taken.has(p.ref)) out.push({ ...base, ref: diskFaceRef(p.ref), kind: "face", plane: p.plane, loop: [], corners: [p.center], disk: p.ref });
+    if (p.kind === "circle" && p.origin === "drawn" && !p.derived && !p.construction && p.plane && !cut.taken.has(p.ref)) out.push({ ...base, ref: diskFaceRef(p.ref), kind: "face", plane: p.plane, loop: [], corners: [p.center], disk: p.ref });
   }
-  return { faces: withHoles(get, [...out, ...cut.faces]), parts: cut.parts };
+  // The body's edges divide the drawing too where nothing is drawn across them: a round edge (a hole's mouth, a post's rim, `in_2088`) or a closed outline of edges that lies inside a drawn figure, or goes round one
+  // (`in_3239`: a circle or an offset drawn inside a face's edge, the ring between them a region of its own). One that does neither is no part of the drawing.
+  const all = [...out, ...cut.faces];
+  const drawnFaces = [...all];
+  const rimParts: Part[] = [];
+  const ofBody = (r: Ref): boolean => r.startsWith("b/") || r.startsWith("d/rim@") || /^d\/(?:seg|arc)@body\//.test(r);
+  const live = (f: Face): boolean => (f.disk ? [f.disk] : f.loop).some((r) => !ofBody(r) && !cut.spent.has(r));
+  // the loops of the body's edges that could be a boundary: each full circle, and each closed outline nothing drawn touches
+  const edges: { face: Face; parts: Part[] }[] = cut.rims.map((r) => ({ face: { origin: "drawn", movable: false, ref: diskFaceRef(r.circle.ref), kind: "face", plane: r.plane, loop: [], corners: [r.circle.center], disk: r.circle.ref }, parts: [r.circle, r.centre] }));
+  for (const o of cut.outlines) {
+    const loop = loopOf(get, o.lines);
+    if (loop.ok) edges.push({ face: { origin: "drawn", movable: false, ref: loopFaceRef(o.lines), kind: "face", plane: o.plane, loop: o.lines, corners: loop.corners }, parts: [] });
+  }
+  /** A loop inside a drawn figure of its plane is a boundary; so is the innermost loop going round a figure that is still to be used. Strictly in both: a figure drawn on the edge itself counts as neither. */
+  const goesRound = new Map<Face, { face: Face; parts: Part[]; area: number }>(); // drawn figure -> the smallest loop round it
+  const taken = new Set<Face>();
+  for (const e of edges) {
+    const pl = e.face.plane ? get(e.face.plane) : undefined;
+    if (!pl || pl.kind !== "plane") continue;
+    const flat = (q: Vec3): [number, number] => [dot(sub(q, pl.at), pl.u), dot(sub(q, pl.at), pl.v)];
+    const poly = outlineOf(get, e.face, flat);
+    if (!poly || poly.length < 3) continue;
+    const c: [number, number] = [poly.reduce((t, p) => t + p[0], 0) / poly.length, poly.reduce((t, p) => t + p[1], 0) / poly.length];
+    const scaled = (k: number): [number, number][] => poly.map((p) => [c[0] + (p[0] - c[0]) * k, c[1] + (p[1] - c[1]) * k]);
+    // (strictly round it: the circle a hole was cut with lies on the hole's mouth, and counted as round it left a copy of the hidden sketch there, filled and lined)
+    const wider = scaled(1.001), narrower = scaled(0.999);
+    const area = Math.abs(poly.reduce((t, p, i) => t + (poly[(i + 1) % poly.length]![0] - p[0]) * (poly[(i + 1) % poly.length]![1] + p[1]), 0)) / 2;
+    for (const f of drawnFaces) {
+      if (f.plane !== e.face.plane) continue;
+      const other = outlineOf(get, f, flat);
+      if (!other) continue;
+      if (wider.every((q) => inPolygon(q, other))) taken.add(e.face);
+      else if (live(f) && other.every((q) => inPolygon(q, narrower)) && area < (goesRound.get(f)?.area ?? Infinity)) goesRound.set(f, { ...e, area });
+    }
+  }
+  for (const g of goesRound.values()) taken.add(g.face);
+  for (const e of edges) if (taken.has(e.face)) { rimParts.push(...e.parts); all.push(e.face); }
+  return { faces: withHoles(get, all), parts: [...cut.parts, ...rimParts] };
+}
+/** The outline of a face on its plane, as a polygon (a disk by 48 points). */
+function outlineOf(get: Lookup, f: Face, flat: (q: Vec3) => [number, number]): [number, number][] | null {
+  if (f.disk) {
+    const c = circleOf(get, f.disk);
+    if (!c) return null;
+    const [cx, cy] = flat(c.center);
+    return Array.from({ length: 48 }, (_, i): [number, number] => [cx + Math.cos((i / 48) * Math.PI * 2) * c.radius, cy + Math.sin((i / 48) * Math.PI * 2) * c.radius]);
+  }
+  return loopPoints(get, f.loop, f.corners).map(flat);
 }
 
 /** Closed figures drawn inside others: each face gets, as its holes, the figures directly inside it (not those inside those), so the region between them is what is picked and extruded. */

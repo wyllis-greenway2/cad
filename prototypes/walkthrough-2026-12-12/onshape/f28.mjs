@@ -1,0 +1,10 @@
+import { open, see, model, shot, flange, hole, brief, titles, drag, under, ring, S, clickExact } from './h.mjs';
+const { browser, p, errors } = await open('');
+await flange(p); await hole(p, false);
+console.log('before', await brief(p), (await see(p)).text);
+await ring(p, 200, 300, 'Repeat', 'Round repeat'); await p.waitForTimeout(1200);
+const m = await model(p); console.log('round repeat', m.message, JSON.stringify(m.op).slice(0,900));
+const s = await see(p); console.log(s.text); console.log(s.titled.join('\n')); console.log(s.inputs.join('\n'));
+await shot(p, 'f28-a.png');
+console.log('errors', errors);
+await browser.close();

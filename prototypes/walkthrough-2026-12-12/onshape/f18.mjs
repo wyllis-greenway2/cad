@@ -1,0 +1,18 @@
+import { open, see, model, shot, profile, brief, titles, drag, under, ring, px } from './h.mjs';
+const { browser, p, errors } = await open('');
+await profile(p);
+await p.keyboard.press('Escape'); await p.waitForTimeout(500);
+await p.mouse.click(300,600); await p.waitForTimeout(400);
+const mids = [[27.5,0],[32.5,10],[15,25]];
+await p.mouse.click(...px(...mids[0])); await p.waitForTimeout(300);
+console.log('1', (await model(p)).selection);
+await p.keyboard.down('Shift'); for (const m of mids.slice(1)) { await p.mouse.click(...px(...m)); await p.waitForTimeout(300); } await p.keyboard.up('Shift');
+console.log('3', (await model(p)).selection);
+await shot(p, 'f18-a.png');
+await ring(p, 300, 250, 'Constraints', 'Horizontal'); await p.waitForTimeout(700);
+console.log(await brief(p), (await see(p)).text);
+await shot(p, 'f18-b.png');
+let s = JSON.parse(await model(p, true)); let flat = s.project.commands.flatMap(c => c.commands || [c]);
+console.log(JSON.stringify(flat.filter(c=>c.relation).map(c=>c.relation.kind+':'+c.relation.parts.length)));
+console.log('errors', errors);
+await browser.close();

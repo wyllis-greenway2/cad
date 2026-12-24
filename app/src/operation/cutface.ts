@@ -4,14 +4,19 @@
 import type { Vec3 } from "../math/vec.ts";
 import { add, sub, scale, dot, cross, normalize } from "../math/vec.ts";
 import type { Scene } from "./scene.ts";
+import type { ExactCurve } from "./part.ts";
 import { triangulate, withHoles2d, joinTouching } from "./polygon.ts";
 
 /** A sheet that cuts: a point on its plane and the normal that points to the half that is cut away. */
-export interface Sheet { at: Vec3; n: Vec3 }
+export interface Sheet { at: Vec3; n: Vec3; /** the bodies it cuts, by their names (`Plane.bodies`, `in_2816`); absent: every body */ bodies?: string[] }
+/** Whether the sheet cuts the body named `id` (`in_2816`): one with no list cuts every body, and a body whose name is not known is cut by every sheet. */
+export const sheetCuts = (sheet: { bodies?: readonly string[] }, id: string | undefined): boolean => !sheet.bodies?.length || id === undefined || sheet.bodies.includes(id);
 /** One face of the cut: the plane (outward normal and offset), its outlines in 3D (the first is the outside, the rest are holes) and its triangles (flat x, y, z). */
-export interface CutFace { n: Vec3; d: number; loops: Vec3[][]; /** the edges of the outlines: straight sides and arcs (a circle is two half arcs that know each other) */ edges: CutEdge[]; mesh: number[] }
+export interface CutFace { n: Vec3; d: number; loops: Vec3[][]; /** the edges of the outlines: straight sides and arcs (a circle is two half arcs that know each other) */ edges: CutEdge[]; /** the curves that are not arcs, each as one exact edge (`dec_exact_curve_edges`); the chords of `edges` that are pieces of one say which (`curve`) */ curves?: CutCurve[]; mesh: number[] }
 /** One edge of the cut: its ends, and when it is an arc the circle it lies on and a point halfway round it. A circle is two of these, `half` set on both. */
-export interface CutEdge { a: Vec3; b: Vec3; arc?: { center: Vec3; normal: Vec3; radius: number; mid: Vec3 }; half?: true }
+/** An ellipse or hyperbola of the cut: its ends, a point halfway, the points along it, and the conic as the kernel has it (the centre, the unit directions of its two axes and of its normal, the two radii (a hyperbola's: the real and the imaginary), the parameters of its ends). */
+export interface CutCurve { /** a closed ellipse is two halves: the index of the other */ twin?: number; a: Vec3; b: Vec3; mid: Vec3; path: Vec3[]; curve: ExactCurve }
+export interface CutEdge { /** the curve this is a chord of (an index into `CutFace.curves`) */ curve?: number; a: Vec3; b: Vec3; arc?: { center: Vec3; normal: Vec3; radius: number; mid: Vec3 }; half?: true }
 
 const EPS = 1e-6;
 /** The plane is taken a hair to the cut-away side for the slicing, so that a plane that passes exactly through a corner, an edge or a face of the body (as the planes at the origin do) still cuts cleanly: the cut is that far from where the plane is, which the names of the parts (to a ten-thousandth) do not see. */
@@ -24,7 +29,7 @@ export function cuttingSheets(scene: Scene): Sheet[] {
   return Object.values(scene.parts).flatMap((p) => {
     if (p.kind !== "plane" || !p.section || !p.cut || p.extent === undefined) return [];
     const n = normalize(cross(p.u, p.v));
-    return [{ at: add(p.at, scale(add(p.u, p.v), p.extent / 2)) as Vec3, n: (p.flip ? scale(n, -1) : n) as Vec3 }];
+    return [{ at: add(p.at, scale(add(p.u, p.v), p.extent / 2)) as Vec3, n: (p.flip ? scale(n, -1) : n) as Vec3, ...(p.bodies?.length ? { bodies: [...p.bodies] } : {}) }];
   });
 }
 
@@ -77,9 +82,22 @@ function circleThrough(a: [number, number], b: [number, number], c: [number, num
   const y = (a2 * (c[0] - b[0]) + b2 * (a[0] - c[0]) + c2 * (b[0] - a[0])) / d;
   return { x, y, r: Math.hypot(a[0] - x, a[1] - y) };
 }
-/** How near to a circle the points of a run must lie: the tessellation of a curved face leaves the cut a little inside the true curve, so a few hundredths of the radius (and never less than a hundredth of a millimetre). */
-const fitTol = (r: number): number => Math.max(0.01, 0.025 * r);
-const fitsCircle = (pts: [number, number][], c: { x: number; y: number; r: number }): boolean => c.r < 1e5 && pts.every((p) => Math.abs(Math.hypot(p[0] - c.x, p[1] - c.y) - c.r) <= fitTol(c.r));
+/**
+ * How near to a circle the points of a run must lie. The tessellation of a curved face leaves the cut a little inside the true curve: by about the bow of its sides (a side `s` long on a circle of radius `r` bows `s * s / 8r`), so
+ * twice the longest side's bow, never less than a hundredth of a millimetre and never more than a few hundredths of the radius. Judged by the radius alone, a nearly flat run with a bend at each end (a round-bottomed bowl cut
+ * off its middle) lay within that of a very large circle, and the cut was given an arc that stood millimetres off it (`in_1964`).
+ */
+const fitTol = (r: number, pts: [number, number][]): number => {
+  let s = 0;
+  for (let k = 1; k < pts.length; k++) s = Math.max(s, Math.hypot(pts[k]![0] - pts[k - 1]![0], pts[k]![1] - pts[k - 1]![1]));
+  return Math.max(0.01, Math.min(0.025 * r, 0.01 + (2 * s * s) / (8 * r)));
+};
+/** The longest side of a run. */
+const longest = (pts: [number, number][]): number => { let s = 0; for (let k = 1; k < pts.length; k++) s = Math.max(s, Math.hypot(pts[k]![0] - pts[k - 1]![0], pts[k]![1] - pts[k - 1]![1])); return s; };
+// (a curve is many short sides: none is longer than four tenths of the radius, a sixteenth of the way round. A flat bottom between two rounded corners is one long side, and is not part of a circle through the corners.)
+// (and the sides of a curve are much of a length, as the tessellation steps evenly round it: one side several times the usual one is a straight stretch between two bends, however large a circle passes near them all)
+const even = (pts: [number, number][]): boolean => { const s = pts.slice(1).map((p, k) => Math.hypot(p[0] - pts[k]![0], p[1] - pts[k]![1])).sort((x, y) => x - y); return !s.length || s[s.length - 1]! <= 4 * Math.max(s[s.length >> 1]!, 1e-9); };
+const fitsCircle = (pts: [number, number][], c: { x: number; y: number; r: number }): boolean => { if (!(c.r < 1e5) || longest(pts) > 0.4 * c.r || !even(pts)) return false; const tol = fitTol(c.r, pts); return pts.every((p) => Math.abs(Math.hypot(p[0] - c.x, p[1] - c.y) - c.r) <= tol); };
 
 /**
  * The edges of a closed outline (its points in the plane's coordinates): runs of points that lie on one circle become arcs (a cylinder, a cone or a sphere cut by a plane across its axis), the rest are straight sides;

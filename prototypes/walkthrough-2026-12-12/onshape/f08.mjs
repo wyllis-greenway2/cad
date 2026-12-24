@@ -1,0 +1,23 @@
+import { open, see, model, shot, rclick, clickTitle, under, profile, brief, titles, ring, px } from './h.mjs';
+const { browser, p, errors } = await open('');
+await profile(p);
+await p.keyboard.press('Escape'); await p.waitForTimeout(500);
+await p.mouse.click(300, 600); await p.waitForTimeout(500); // click empty to deselect
+console.log('empty click', await brief(p));
+await ring(p, 300, 250, 'Constraints', 'Dimension'); await p.waitForTimeout(800);
+await p.mouse.click(...px(10,20)); await p.waitForTimeout(600);
+console.log('click line', await brief(p), (await see(p)).text);
+await shot(p, 'f08-a.png');
+await p.mouse.click(700, 200); await p.waitForTimeout(600);
+console.log('click axis', await brief(p), JSON.stringify(await see(p)));
+await shot(p, 'f08-b.png');
+await p.keyboard.type('10'); await p.waitForTimeout(300); await shot(p, 'f08-c.png');
+await p.keyboard.press('Enter'); await p.waitForTimeout(1000);
+console.log('typed 10', await brief(p)); console.log((await see(p)).text);
+await shot(p, 'f08-d.png');
+const s = JSON.parse(await model(p, true));
+const flat = s.project.commands.flatMap(c => c.commands || [c]);
+console.log(JSON.stringify(flat.filter(c=>!c.part).slice(-3)));
+console.log(JSON.stringify(s.scene));
+console.log('errors', errors);
+await browser.close();

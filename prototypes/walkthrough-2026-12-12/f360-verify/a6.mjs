@@ -1,0 +1,13 @@
+import {open,see,model,shot,st,w,ring,type,under,drag,load,clickTitle,clickText} from './v.mjs';
+let o=await open(''); let p=o.p;
+const add=async(n,v)=>{ const s=await see(p); const m=s.inputs.find(i=>i.includes('=""')).match(/@(\d+),(\d+)/); await p.mouse.click(+m[1],+m[2]); await w(p,300); await p.keyboard.type(n,{delay:60}); await p.keyboard.press('Tab'); await p.keyboard.type(v,{delay:60}); await p.keyboard.press('Enter'); await w(p,900); };
+await clickTitle(p,'Settings and options'); await w(p,400); await clickText(p,'Settings'); await clickText(p,'Parameters'); await w(p,600);
+await add('wall','2'); await add('height','25'); console.log((await see(p)).text.slice(0,300)); await clickTitle(p,'Close'); await w(p,400);
+await ring(p,1000,600,'Sketch','Rectangle'); await w(p,800);
+await p.mouse.move(690,440); await p.mouse.move(700,450,{steps:3}); await p.mouse.click(700,450); await w(p,400);
+await p.mouse.move(800,380,{steps:4}); await w(p,300);
+await type(p,'70'); await p.keyboard.press('Tab'); await type(p,'45'); await p.keyboard.press('Enter'); await w(p,800);
+await p.keyboard.press('e'); await w(p,700);
+await p.keyboard.type('height',{delay:120}); await w(p,500); await st(p,'typed height'); await shot(p,'a6_height.png'); console.log((await see(p)).text.slice(0,300), (await see(p)).inputs);
+await p.keyboard.press('Enter'); await w(p,2500); await st(p,'enter'); console.log((await see(p)).text.slice(0,300)); await shot(p,'a6_enter.png');
+await o.browser.close();

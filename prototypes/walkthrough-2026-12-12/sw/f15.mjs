@@ -1,0 +1,11 @@
+import { open, st, txt, shot, rclick, drag, clickTitle, type, under, model } from './h.mjs';
+import { ring, flangeSketch, sx, sy, rels, pts, bar, cmds } from './build.mjs';
+const { browser, p, errors } = await open('');
+await flangeSketch(p, true);
+await clickTitle(p, 'Exit sketch'); await p.waitForTimeout(1500);
+await clickTitle(p, 'History'); await p.waitForTimeout(800);
+await p.mouse.click(167, 175); await p.waitForTimeout(800); await shot(p, 'f15-row.png');
+await p.keyboard.press('e'); await p.waitForTimeout(900); await st(p, 'E'); await bar(p, 'E'); await shot(p, 'f15-E.png');
+await type(p, '34'); await p.waitForTimeout(600); await st(p, 'typed'); await shot(p, 'f15-typed.png');
+await p.keyboard.press('Enter'); await p.waitForTimeout(3000); await st(p, 'flange'); await bar(p, 'fl'); await shot(p, 'f15-flange.png');
+console.log(errors); await browser.close();

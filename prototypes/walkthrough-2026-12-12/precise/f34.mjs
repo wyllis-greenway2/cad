@@ -1,0 +1,13 @@
+import { open, see, model, shot, rclick, clickTitle, clickExact, clickText, W, ringx, msg, load, titles, under, sx, sy, rels, partsOf, con, drag, setB, free, save } from './b.mjs';
+const { browser, p, errors } = await open('');
+await load(p, 'part2.cad.json');
+await p.mouse.click(sx(50), sy(5)); await W(p, 600); console.log(JSON.stringify((await model(p)).selection));
+await ringx(p, sx(50), sy(6), 'Sketch', 'Offset plane'); await W(p, 1500);
+console.log(await msg(p)); console.log((await see(p)).text); console.log(await titles(p), JSON.stringify((await see(p)).inputs)); await shot(p, 'f34a.png');
+await p.keyboard.type('20'); await W(p, 600); console.log(JSON.stringify((await see(p)).inputs)); await shot(p, 'f34b.png');
+await p.keyboard.press('Enter'); await W(p, 2000);
+console.log(await msg(p)); console.log((await see(p)).text); console.log(await titles(p)); await shot(p, 'f34c.png');
+console.log(JSON.stringify((await model(p)).camera));
+console.log((await rels(p)).slice(-2), (await partsOf(p)).slice(-3));
+console.log(errors);
+await browser.close();

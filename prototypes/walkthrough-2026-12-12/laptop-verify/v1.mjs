@@ -1,0 +1,18 @@
+import { open, see, model, shot, rclick, clickTitle } from '../lib.mjs';
+const { browser, p, errors } = await open('');
+const M = async t => { const m = await model(p); console.log(t, JSON.stringify({sel:m.selection,tool:m.tool&&m.tool.kind,msg:m.message,k:m.kernel,h:m.history.count})); };
+await rclick(p, 850, 600); await p.waitForTimeout(600);
+await clickTitle(p,'Sketch'); await clickTitle(p,'Rectangle'); await p.waitForTimeout(900);
+await p.mouse.click(500,600); await p.mouse.move(700,500,{steps:5}); await p.waitForTimeout(300);
+await p.keyboard.type('60'); await p.keyboard.press('Tab'); await p.keyboard.type('40'); await p.keyboard.press('Enter'); await p.waitForTimeout(900);
+await shot(p,'v1a.png');
+await p.keyboard.press('c'); await p.waitForTimeout(500);
+await p.mouse.click(700,450); await p.mouse.move(730,450,{steps:4}); await p.waitForTimeout(300);
+await p.keyboard.type('10'); await p.keyboard.press('Enter'); await p.waitForTimeout(800);
+await p.keyboard.press('Escape'); await p.waitForTimeout(400); await M('esc');
+await clickTitle(p,'Exit sketch'); await p.waitForTimeout(1500); await M('exit'); await shot(p,'v1b.png');
+console.log((await see(p)).text.slice(0,300));
+await p.keyboard.type('10'); await p.waitForTimeout(700); await shot(p,'v1c.png');
+await p.keyboard.press('Enter'); await p.waitForTimeout(2500); await M('extruded'); await shot(p,'v1d.png');
+console.log((await see(p)).text.slice(0,300));
+console.log(errors); await browser.close();

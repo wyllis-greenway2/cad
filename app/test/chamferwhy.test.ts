@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { kernel } from "../src/compiler/kernel/index.ts";
-import { openSession, undoLast, run, scene } from "../src/interaction/session.ts";
+import { openSession, run, scene } from "../src/interaction/session.ts";
 import { startOp, opCommand } from "../src/interaction/operations.ts";
 
 await kernel.init();

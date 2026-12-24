@@ -7,7 +7,7 @@
 import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
 import type { Scene } from "../operation/scene.ts";
-import { collidesMoving, buildTree, collides } from "../operation/collide.ts";
+import { collidesMoving, buildTree } from "../operation/collide.ts";
 import type { Tree } from "../operation/collide.ts";
 import { jointOf, compose, inverse, applyPoint } from "../operation/frames.ts";
 import type { Rigid } from "../operation/frames.ts";
@@ -17,7 +17,7 @@ import type { Follower } from "../operation/gearcouple.ts";
 import { mateStatus } from "../operation/mates.ts";
 import { meshOf, isHard, meets } from "./hard.ts";
 import { pinInHole } from "./pinhole.ts";
-import type { CompileOutcome } from "../compiler/compile.ts";
+import type { CompileOutcome } from "./engine.ts";
 import type { Motion } from "./motion.ts";
 
 /** A body that yields: it turns about the axis through `point` with direction `dir` (or slides along `dir`), and stands at `value` degrees (mm) from where it was drawn. `rest`: where it goes back to when nothing holds it away (a spring, gravity: a follower dropping off a cam), as far as it is clear to. */
@@ -289,7 +289,7 @@ export function solveContact(scene: Scene, m: Motion, outcome?: CompileOutcome, 
             const keepVals = vals.slice(), keepWays = ways.slice(), keepPushes = pushes.slice();
             const mine = w - first, mineBefore = vals[mine]!;
             vals[pi] = before; // (the other body back where it was, to see what the carried one would do instead)
-            if (yieldBody(scene, outcome, movers, a, vals, ways, kinds, pushes, mine, w, hit, mated, ignore, solid, statics, clearance) && cost(mine, vals[mine]! - mineBefore) < 0.7 * cost(pi, armMove)) { next.add(w); continue; }
+            if (yieldBody(scene, outcome, movers, a, vals, ways, kinds, pushes, mine, w, hit, mated, ignore, solid, statics, clearance) && cost(mine, vals[mine]! - mineBefore) < 0.85 * cost(pi, armMove)) { next.add(w); continue; }
             for (let q = 0; q < vals.length; q++) { vals[q] = keepVals[q]!; ways[q] = keepWays[q]!; pushes[q] = keepPushes[q]!; }
           }
         }
@@ -302,7 +302,7 @@ export function solveContact(scene: Scene, m: Motion, outcome?: CompileOutcome, 
         if (yielded && pi >= 0) pushedNow.add(pi);
         if (!yielded) {
           const stuck = pi >= 0 ? work[pi]!.blockedBy : undefined; // (a body with no joint that is against another: say which)
-          const joint = pi >= 0 && !work[pi]!.free ? ` (${nameOf(scene, work[pi]!.body)} ${work[pi]!.kind === "slide" ? "slides" : "turns"} on its joint but cannot ${work[pi]!.kind === "slide" ? "slide" : "turn"} clear of it)` : "";
+          const joint = pi >= 0 && !work[pi]!.free ? (work[pi]!.kind === "slide" ? ` (${nameOf(scene, work[pi]!.body)} slides on its joint but cannot slide clear of it)` : ` (${nameOf(scene, work[pi]!.body)} turns on its joint but cannot turn clear of it)`) : "";
           const flat = pi >= 0 && work[pi]!.free ? " (a body with no joint moves only in the flat of the mechanism, across the turning axis: it slides and turns there)" : "";
           jam = stuck ? `${nameOf(scene, movers[w]!.body)} pushes ${nameOf(scene, work[pi]!.body)} against ${nameOf(scene, stuck)}${flat}` : `${nameOf(scene, movers[w]!.body)} against ${nameOf(scene, hit)}${joint}${flat}`;
           clashPair = { w: stuck ? aside : w, hit: stuck ?? hit };

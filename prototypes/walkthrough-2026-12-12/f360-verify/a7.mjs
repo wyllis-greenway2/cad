@@ -1,0 +1,12 @@
+import {open,see,model,shot,st,w,ring,type,under,drag,load,clickTitle,clickText} from './v.mjs';
+let o=await open('?demo=box'); let p=o.p;
+const add=async(n,v)=>{ const s=await see(p); const m=s.inputs.find(i=>i.includes('=""')).match(/@(\d+),(\d+)/); await p.mouse.click(+m[1],+m[2]); await w(p,300); await p.keyboard.type(n,{delay:60}); await p.keyboard.press('Tab'); await p.keyboard.type(v,{delay:60}); await p.keyboard.press('Enter'); await w(p,900); };
+await clickTitle(p,'Settings and options'); await w(p,400); await clickText(p,'Settings'); await clickText(p,'Parameters'); await w(p,600);
+await add('wall','2'); await clickTitle(p,'Close'); await w(p,400);
+await shot(p,'a7_box.png'); 
+for (const [x,y] of [[700,380],[700,400],[720,360]]) console.log(x,y,await under(p,x,y));
+await o.browser.close();
+o=await open(''); p=o.p;
+await load(p,'s3.cad.json'); await st(p,'s3'); await shot(p,'a7_s3.png');
+for (const [x,y] of [[900,235],[900,197],[900,230],[900,240]]) console.log(x,y,await under(p,x,y));
+await o.browser.close();

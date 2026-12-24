@@ -72,7 +72,8 @@ test("Add, Subtract and Intersect are three plain operations; the first body cho
     if (!mv.ok) return assert.fail("no move");
     s = run(s, opCommand(scene(s), { ...mv.op, axis: 0, value: -35 })!);
     const [a2, b2] = bodies(s);
-    const st = reduce(pick({ ...createState(s), cam: homeCamera() }, [a2!.ref, b2!.ref]), { type: "runAction", id: `combine:${mode}` }, env);
+    let st = reduce(pick({ ...createState(s), cam: homeCamera() }, [a2!.ref, b2!.ref]), { type: "runAction", id: `combine:${mode}` }, env);
+    if (mode !== "add") st = reduce(st, { type: "typed", key: "Enter", shift: false }, env); // (the tool opens on the two selected; Enter makes it, `dec_boolean_cut`)
     const made = scene(st.session).steps.at(-1)!;
     assert.equal(made.params.mode, mode);
     assert.equal(bodies(st.session).length, 1, `${mode} leaves one body`);
@@ -92,38 +93,29 @@ test("Add joins overlapping bodies into the first; Cut (kept: only the first) ta
   assert.equal(menu(pick(st, [a2!.ref])).find((i) => i.id === "combine:parts")!.enabled, false);
   assert.equal(menu(pick(st, [a2!.ref, b2!.ref])).find((i) => i.id === "combine:parts")!.enabled, true);
   const cutting = reduce(pick(st, [a2!.ref, b2!.ref]), { type: "runAction", id: "combine:parts" }, env);
-  assert.deepEqual(cutting.cut?.keep.slice().sort(), [1, 2, 3], "it starts as an add: every part is kept");
-  const added = reduce(cutting, { type: "typed", key: "Enter", shift: false }, env);
-  assert.equal(bodies(added.session).length, 1);
-  assert.ok(added.session.outcome.kernel!.volume! < 2000 && added.session.outcome.kernel!.volume! > 1000);
-  // a subtract: toss b's part and the overlap
-  const sub = reduce(reduce(reduce(cutting, { type: "cut", act: "toggle", mask: 2 }, env), { type: "cut", act: "toggle", mask: 3 }, env), { type: "typed", key: "Enter", shift: false }, env);
-  assert.equal(sub.cut, null);
-  assert.equal(bodies(sub.session).length, 1);
-  assert.ok(sub.session.outcome.kernel!.volume! < 2000 - 1, "b was taken out of a");
-  // two that do not touch cannot be added: refused with the reason, nothing changes
-  const apart = box(box(createSession(kernel), 0, 0), 40, 0);
-  const [p, q] = bodies(apart);
-  const none = reduce(pick({ ...createState(apart), cam: homeCamera() }, [p!.ref, q!.ref]), { type: "runAction", id: "combine:parts" }, env);
-  assert.deepEqual(none.cut?.keep.slice().sort(), [1, 2], "two that do not touch make no overlap: their parts are kept as they are");
-  assert.equal(bodies(reduce(none, { type: "typed", key: "Enter", shift: false }, env).session).length, 2);
+  assert.equal(cutting.cut?.split, true, "Parts: every body cuts, every piece is kept");
+  const all = reduce(cutting, { type: "typed", key: "Enter", shift: false }, env);
+  assert.equal(all.cut, null);
+  assert.equal(bodies(all.session).length, 3, "a without the overlap, b without it, and the overlap");
 });
 
-import { exportStl, selectedBodies } from "../src/interaction/exportstl.ts";
+import { selectedBodies } from "../src/interaction/exportstl.ts";
+import { exportFile } from "../src/interaction/exportfile.ts";
 test("the export has all bodies unless it is told which (`in_271`): all by default, one body when asked, and the choice is one argument", async () => {
   const s = box(box(createSession(kernel), 0, 0), 40, 0);
-  const all = await exportStl(s, kernel);
+  const count = (bytes: Uint8Array) => new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(80, true); // (the triangles an STL file says it has)
+  const all = await exportFile(s, kernel, "stl");
   assert.ok(all.ok);
-  if (all.ok) assert.equal(all.triangles, 24, "two boxes of twelve");
+  if (all.ok) assert.equal(count(all.bytes), 24, "two boxes of twelve");
   const [a, b] = bodies(s);
   const picked = pick({ ...createState(s) }, [b!.ref]);
   assert.deepEqual(selectedBodies(picked.session), [b!.id]);
-  const one = await exportStl(s, kernel, "b.stl", selectedBodies(picked.session));
+  const one = await exportFile(s, kernel, "stl", selectedBodies(picked.session), "b.stl");
   assert.ok(one.ok);
-  if (one.ok) { assert.equal(one.triangles, 12); assert.ok(one.size[0] === 10); }
+  if (one.ok) { assert.equal(count(one.bytes), 12); assert.match(one.message, /triangles, 10 × /); }
   assert.deepEqual(selectedBodies(pick({ ...createState(createSession(kernel)) }, []).session), undefined);
   void a;
-  const gone = await exportStl(s, kernel, "x.stl", ["nope"]);
+  const gone = await exportFile(s, kernel, "stl", ["nope"], "x.stl");
   assert.ok(!gone.ok);
 });
 
@@ -145,7 +137,7 @@ test("Copy and the repeats take the selected body only: the copies are bodies of
 });
 
 import { figureRefs } from "../src/operation/scene.ts";
-test("the sketches of a body that is moved alone go with it, and the other body's sketches stay (`in_271`)", () => {
+test("a body that is moved alone goes alone: its sketch and the other body's stay where they were drawn (`in_271`, `dec_normal_cad_sketches` stage 2)", () => {
   const s = box(box(createSession(kernel), 0, 0), 40, 0);
   const [a, b] = bodies(s);
   const steps = scene(s).steps;
@@ -157,12 +149,11 @@ test("the sketches of a body that is moved alone go with it, and the other body'
   assert.equal(moved.message, null);
   const after = [cornerOf(scene(moved), scene(moved).steps[0]!)!, cornerOf(scene(moved), scene(moved).steps[1]!)!];
   assert.deepEqual(after[0], before[0], "a's sketch stays");
-  assert.ok(Math.abs(after[1]![1] - before[1]![1] - 25) < 1e-6, `b's sketch went with b: ${before[1]} to ${after[1]}`);
+  assert.deepEqual(after[1], before[1], "b's sketch stays too");
   assert.equal(bodies(moved).find((x) => x.id === b!.id)!.bbox!.min[1], 25);
   void a;
 });
 
-import { bodyMotion } from "../src/interaction/operations.ts";
 test("a drag of one body of several is moved on the graphics card alone: the frame says which triangles and which box are its, and the two bodies' triangles are all of the mesh (`in_273`)", () => {
   const two = box(box(createSession(kernel), 0, 0), 40, 0);
   const [a, b] = bodies(two);
@@ -333,7 +324,7 @@ test("Copy of one body that has a sketch on its face: the copies are the solid, 
 });
 
 import { actionsFor } from "../src/interaction/actions.ts";
-test("deleting one of two bodies takes that body only: its step and sketch go, the other body and its step stay (`in_291`)", () => {
+test("deleting one of two bodies takes that body only: its step goes (the sketch stays), the other body and its step stay (`in_291`)", () => {
   const s = box(box(createSession(kernel), 0, 0), 40, 0);
   const [a, b] = bodies(s);
   const del = actionsFor(scene(s), [a!.ref]).find((x) => x.id === "delete")!;
@@ -356,7 +347,7 @@ test("deleting one of two bodies takes that body only: its step and sketch go, t
   assert.equal(bodies(run(one, del3.run())).length, 0);
 });
 
-test("Shift adds a second body to a selected body (the whole body, not a face of it), and takes it out again (`in_291`)", () => {
+test("Shift and a double click add a second body to a selected body, a Shift click takes it out again, and a single Shift click on another body takes its face (`in_291`, `in_3114`)", () => {
   const s = box(box(createSession(kernel), 0, 0), 40, 0);
   const [a, b] = bodies(s);
   let st: AppState = { ...createState(s), cam: homeCamera() };
@@ -365,7 +356,10 @@ test("Shift adds a second body to a selected body (the whole body, not a face of
   click(a!, 1, false, 0); click(a!, 2, false, 100);
   assert.deepEqual(st.session.click.selection, [a!.ref], "the whole body a is selected");
   click(b!, 1, true, 2000);
-  assert.deepEqual(st.session.click.selection, [a!.ref, b!.ref], "shift adds the whole body b");
+  assert.equal(st.session.click.selection.length, 2);
+  assert.ok(!st.session.click.selection.includes(b!.ref), "one Shift click takes a face, not the body");
+  click(b!, 2, true, 2100);
+  assert.deepEqual(st.session.click.selection, [a!.ref, b!.ref], "Shift and a double click adds the whole body b");
   click(b!, 1, true, 4000);
   assert.deepEqual(st.session.click.selection, [a!.ref], "and takes it out again");
 });
@@ -400,7 +394,7 @@ test("the view turns about the body in view: with two bodies far apart, turning 
   assert.ok(Math.hypot(after[0] - before[0], after[1] - before[1]) < 3, `the body in view stays: ${before} to ${after}`);
 });
 
-test("a body that is selected whole is dragged free by pressing on it: it moves by what the pointer moved, as one step, and the other body stays (`in_291`)", () => {
+test("a body that is selected whole, with all three arrows chosen, is dragged free by pressing on it (`in_2020`: with none chosen it does not move): it moves by what the pointer moved, as one step, and the other body stays (`in_291`)", () => {
   const s = box(box(createSession(kernel), 0, 0), 40, 0);
   const [a, b] = bodies(s);
   let st: AppState = pick({ ...createState(s), cam: { ...homeCamera(), target: [5, 5, 5] } }, [a!.ref]);
@@ -409,6 +403,9 @@ test("a body that is selected whole is dragged free by pressing on it: it moves 
   const steps0 = scene(st.session).steps.length;
   st = reduce(st, { type: "hover", x: on[0], y: on[1] }, env);
   let [x, y] = on;
+  const none = reduce(st, { type: "orbit", dx: 20, dy: -10, x: x + 20, y: y - 10 }, env);
+  assert.ok(!none.op?.free, "no arrow chosen: pressing on the body does not move it");
+  st = { ...st, lockAxes: [0, 1, 2] };
   for (const [dx, dy] of [[0, 0], [20, -10], [20, -10], [10, 0]] as [number, number][]) { x += dx; y += dy; st = reduce(st, { type: "orbit", dx, dy, x, y }, env); }
   assert.ok(st.op?.free, "the drag has taken hold of the body");
   // while it is dragged the arrows go with it, and no position numbers show (`in_293`; the numbers are not shown while a body is dragged free, `in_489`)
@@ -416,7 +413,7 @@ test("a body that is selected whole is dragged free by pressing on it: it moves 
   const c0 = bodyCentre(scene(st.session), a!.ref)!;
   const gc = fr.gizmo!.handles.find((h) => h.id === "move:x")!.points[0]!;
   assert.ok(Math.abs(gc[0] - (c0[0] + st.op!.free![0])) < 1e-6 && Math.abs(gc[1] - (c0[1] + st.op!.free![1])) < 1e-6, `the arrows stand on the body as it goes: ${gc} vs ${c0} + ${st.op!.free}`);
-  assert.equal(fr.entries.length, 0, "no X, Y or Z number while it is dragged free");
+  assert.equal(fr.entries.length, 3, "every chosen arrow has its number, as it goes (`in_2020`)");
   st = reduce(st, { type: "dragEnd" }, env);
   assert.equal(st.op, null);
   assert.equal(scene(st.session).steps.length, steps0 + 1, "one step");
@@ -426,7 +423,7 @@ test("a body that is selected whole is dragged free by pressing on it: it moves 
 });
 
 import { runOp } from "../src/interaction/runop.ts";
-test("a body whose sketch is tied by a constraint to something that stays is not moved out of shape: it is refused and the constraint named; a free body moves whole (`in_293`)", () => {
+test("a body whose sketch is tied by a constraint to something that stays is moved whole all the same: the constraint is the sketch's, and the sketch stays (`in_293`, `dec_normal_cad_sketches` point 4)", () => {
   const rect = (s0: Session, x: number) => { const r = drawSquaredRectangle(scene(s0), XY, [x, 0, 0], [x + 10, 10, 0], [1, 0, 0], [0, 1, 0]); const s1 = run(s0, r.command); return { s: run(s1, { type: "addStep", step: { id: nextId(scene(s1), "s"), type: "extrude", parts: r.lines, params: { depth: 10 } } }), r }; };
   const first = rect(createSession(kernel), 0);
   const second = rect(first.s, 40);
@@ -437,11 +434,12 @@ test("a body whose sketch is tied by a constraint to something that stays is not
   for (const op of [{ ...mv.op, axis: 1 as const, value: 7 }, { ...mv.op, free: [0, 7, 0] as [number, number, number] }]) {
     const out = runOp(s, op);
     assert.ok(out);
-    assert.match(out!.session.message ?? "", /ties its sketch/, "refused, with the reason");
-    assert.deepEqual(out!.session.conflict?.culprits, ["r_tie"], "the constraint is named");
-    assert.equal(bodies(out!.session)[0]!.bbox!.max[1], 10, "the body is not stretched");
+    assert.equal(out!.session.message, null, "not refused");
+    const box = bodies(out!.session)[0]!.bbox!;
+    assert.ok(Math.abs(box.min[1] - 7) < 1e-6 && Math.abs(box.max[1] - 17) < 1e-6, "the body went whole, not stretched");
+    assert.ok(scene(out!.session).relations.some((r) => r.id === "r_tie"), "the constraint is still there, on the sketch");
   }
-  // along the line the tie allows (x): it moves whole
+  // along x as well
   const ok = runOp(s, { ...mv.op, free: [12, 0, 0] });
   assert.equal(ok!.session.message, null);
   assert.ok(Math.abs(bodies(ok!.session)[0]!.bbox!.min[0] - 12) < 1e-6);
@@ -456,29 +454,14 @@ test("Cut shows the parts the bodies make and keeps the ones chosen: the overlap
   s = run(s, opCommand(scene(s), { ...mv.op, axis: 0, value: -35 })!); // two boxes 10 wide: the second at 5..15, the first at 0..10: they overlap by 5
   const [a, b] = bodies(s);
   const begun = reduce(pick({ ...createState(s), cam: homeCamera() }, [a!.ref, b!.ref]), { type: "runAction", id: "combine:parts" }, env);
-  const start = { ...begun, cut: { ...begun.cut!, keep: [1] } }; // (as a subtract: only the first body's part kept)
-  const f = frameOf(start, env);
-  assert.deepEqual(f.cut!.parts.map((p) => p.mask).sort(), [1, 2, 3], "only A, only B, where they meet");
-  assert.deepEqual(f.cut!.parts.map((p) => p.label).sort(), ["A", "A∩B", "B"].sort());
+  assert.deepEqual(begun.cut?.minus, [a!.ref, b!.ref]);
   const vol = (st: AppState) => bodies(st.session).map((x) => Math.round(x.volume ?? 0)).sort((p, q) => p - q);
   const make = (st: AppState) => reduce(st, { type: "typed", key: "Enter", shift: false }, env);
-  const tog = (st: AppState, mask: number) => reduce(st, { type: "cut", act: "toggle", mask }, env);
-  // intersect: keep only the overlap
-  assert.deepEqual(vol(make(tog(tog(start, 3), 1))), [500], "the overlap alone");
-  // the two outer parts: they touch only along the overlap's faces, so they are two bodies
-  const outer = make(tog(tog(start, 2), 1).cut ? tog(start, 2) : start);
-  assert.deepEqual(vol(outer), [500, 500].map((x) => x), "only A and only B, as separate bodies (the join has nothing to join)");
-  // everything kept and joined is an add; kept and separate stays as the parts
-  const all = tog(tog(start, 2), 3);
-  assert.deepEqual(vol(make(all)), [1500], "all three parts joined: one body");
-  assert.deepEqual(vol(make(reduce(all, { type: "cut", act: "join" }, env))), [500, 500, 500], "all three parts kept separate: three bodies");
-  // Esc gives it up, and nothing is made
-  const gone = reduce(start, { type: "escape" }, env);
+  assert.deepEqual(vol(make(begun)), [500, 500, 500], "all three pieces, each a body");
+  assert.deepEqual(vol(make(reduce(begun, { type: "cut", act: "discard" }, env))), [500], "the overlap alone");
+  const gone = reduce(begun, { type: "escape" }, env);
   assert.equal(gone.cut, null);
-  assert.equal(scene(gone.session).steps.length, scene(start.session).steps.length);
-  // nothing kept: refused with the reason
-  const none = make(tog(start, 1));
-  assert.match(none.session.message ?? "", /nothing was kept/);
+  assert.equal(scene(gone.session).steps.length, scene(begun.session).steps.length);
 });
 
 test("Shift on move arrows chooses them for a free drag: the body then moves only along those axes; a free drag lights no single arrow (`in_299`)", () => {

@@ -2,8 +2,8 @@
 // thread), so the answer is kept for the scene as it comes and the report reads what is there: nothing yet, working, the volume, or why not. Pure but for the one question to the kernel.
 import type { Ref } from "../shared/ref.ts";
 import type { Scene } from "../operation/scene.ts";
-import type { Kernel, KernelGraph } from "../compiler/kernel/adapter.ts";
-import { graphOf } from "../compiler/compile.ts";
+import type { Kernel, KernelGraph } from "./engine.ts";
+import { graphOf } from "./engine.ts";
 
 export type Overlap = "working" | { mm3: number } | { error: string };
 const kept = new WeakMap<Scene, Map<string, Overlap>>();

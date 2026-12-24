@@ -44,7 +44,7 @@ test("a cut from a plane goes one way; with both ways it goes the same depth the
 
 import { cutGhosts, ghostHit } from "../src/interaction/cutghost.ts";
 test("the ghost of a cut: the tool's triangles (both ways when asked), the figure's face to select, and a ray through it", () => {
-  const { s, step } = setup();
+  const { step } = setup();
   const cut = step({ depth: -20 });
   const g1 = cutGhosts(scene(cut));
   assert.equal(g1.length, 1, "one ghost for the one cut");
@@ -66,7 +66,7 @@ import { readFileSync } from "node:fs";
 import { openSession } from "../src/interaction/session.ts";
 import { createState, reduce } from "../src/interaction/controller.ts";
 import { frameOf } from "../src/interaction/frame.ts";
-import { projector, lookStraight, homeCamera } from "../src/interaction/camera.ts";
+import { projector, homeCamera } from "../src/interaction/camera.ts";
 import { selection } from "../src/interaction/session.ts";
 test("the human's holes (`in_1346`): Show cuts draws the cut, a click on it selects its figure, the bar offers both ways, and it goes through (`in_1348`)", () => {
   const o = openSession(kernel, readFileSync(new URL("./fixtures/holes-in_1347.cad.json", import.meta.url), "utf8"));

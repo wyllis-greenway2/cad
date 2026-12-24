@@ -3,7 +3,7 @@ id: dec_orb_positioning
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_652, in_659
+human_input: in_652, in_659, in_2249
 date: 2026-11-16
 depends_on:
   - dec_spiral_extrude: the orb is the revolve's axis (and the mover's); this changes how it is put where it should be, not what it does
@@ -21,6 +21,8 @@ depends_on:
 **Not done:** lines drawn in the picture to show what the orb lines up with (the message says it); snapping to the middle of a body's mass (the middle of its box is used); the orb's dragging **arrows** (`piv:`) do not snap (they move along one axis by a distance); the held axes are not drawn lit on the arrows.
 
 The number bubble that has no arrow tip to stand at (the revolve's angle and advance, at the middle of the handles) stands well off the orb, down and to the right, so it never covers an arrow or ring to be pulled (`in_659`).
+
+**The orb's numbers from a point of its own, and the orb left where it is (`in_2249`).** (1) While the orb is up (the revolve's, or the mover's sphere selected) the bar at the bottom has **Absolute** (the numbers are from the origin 0, 0, 0): pressed it becomes **Relative**, the point where the orb stands then is its 0, 0, 0, and the numbers on its arrows and the numbers typed there are from that point; **0 here** (only while relative) makes where the orb stands now the new 0. Going back to Absolute lets the point go. The point lasts as long as the orb is up (`orbRef` of the state). I put them in the bottom bar only, not as a little icon in the number box as well; if the icon in the box was wanted too, that is a small addition. (2) The revolve's orb pulses while it follows the clicks. **A click on the orb stops it** (it stops pulsing): a click on a face, a line or a corner no longer carries the orb there, so it can be put somewhere and left while figures are chosen; its arrows and its numbers still move it. A second click on it makes it follow the clicks again (`orbPinned`). The orb's turning of its own axes (a click on it began that for a revolve) is still begun from the orb's icon in the circle menu. Built, not run (no testing session).
 
 ## Rationale
 

@@ -1,7 +1,8 @@
-// The rectangle of a drag select (`in_230`): a thin blue outline with a light fill; dashed when it also picks what it only touches (dragged from the right). It only draws; the pointer goes to the page as usual.
+// The rectangle of a drag select (`in_230`): a thin teal outline with a light fill; dashed when it also picks what it only touches (dragged from the right). It only draws; the pointer goes to the page as usual.
+import { C, LAYER, lineOf } from "../shared/style.ts";
 export function createBoxView(host: HTMLElement) {
   const el = document.createElement("div");
-  el.style.cssText = "position:fixed;left:0;top:0;display:none;box-sizing:border-box;pointer-events:none;z-index:7;background:rgba(26,184,179,.12);border:1.5px solid #1ab8b3";
+  el.style.cssText = `position:fixed;left:0;top:0;display:none;box-sizing:border-box;pointer-events:none;z-index:${LAYER.control};background:${C.tealVeil};border:${lineOf(C.teal, "fine")}`;
   host.appendChild(el);
   return {
     /** `box`: page pixels (null: hide). */

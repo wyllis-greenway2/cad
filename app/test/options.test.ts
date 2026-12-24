@@ -22,24 +22,9 @@ function pushpull(): AppState {
   return reduce(createState({ ...s, click: { ...s.click, selection: [top.ref] as never } }), { type: "begin", name: "pushpull" }, env);
 }
 
-test("Tab steps through what a push / pull of a face does, round, and Shift+Tab back; each step chooses it", () => {
-  let st = pushpull();
-  assert.deepEqual(frameOf(st, { w: 800, h: 600 }).options.map((o) => o.id), ["move", "extrude", "extend"]);
-  assert.deepEqual(on(st), ["move"]);
-  st = tab(st); assert.deepEqual(on(st), ["extrude"]);
-  assert.equal(frameOf(st, { w: 800, h: 600 }).options.find((o) => o.focus)?.id, "extrude", "the bar outlines the one Tab is on");
-  st = tab(st); assert.deepEqual(on(st), ["extend"]);
-  st = tab(st); assert.deepEqual(on(st), ["move"], "round to the first");
-  st = tab(st, true); assert.deepEqual(on(st), ["extend"], "Shift+Tab goes back");
-  assert.equal(st.op!.faceKind, "extend", "the choice is the operation's, as a click makes it");
-});
-
-test("a click on an option puts Tab where the click was, not where Tab last was", () => {
-  let st = pushpull();
-  st = tab(st); st = tab(st); // extend
-  st = reduce(st, { type: "faceKind", kind: "move" }, env);
-  assert.equal(st.optionAt, null);
-  st = tab(st); assert.deepEqual(on(st), ["extrude"], "the next after the one clicked");
+test("a push / pull of a face has no kinds to step through: the bar offers none (`dec_one_pull_push`)", () => {
+  const st = pushpull();
+  assert.deepEqual(frameOf(st, { w: 800, h: 600 }).options.map((o) => o.id), []);
 });
 
 test("a fillet's Tab: with one number Tab steps the ways (constant, variable, two distances); with several numbers Tab goes between them and Shift+Tab steps the ways", () => {
@@ -49,16 +34,18 @@ test("a fillet's Tab: with one number Tab steps the ways (constant, variable, tw
     const [a, b] = [sc.parts[p.a] as unknown as { at: number[] }, sc.parts[p.b] as unknown as { at: number[] }];
     return a.at[2] !== b.at[2] && Math.abs(a.at[0]! - 29.7) < 1e-3 && Math.abs(a.at[1]! - 8.37) < 1e-3;
   })())!;
+  const ways = (x: AppState) => on(x).filter((id) => ["constant", "variable", "twoDistances"].includes(id)); // (the Fillet and Chamfer chips are on beside the way, `in_2130`)
   let st = reduce(createState({ ...s, click: { ...s.click, selection: [edge.ref] as never } }), { type: "begin", name: "edge" }, env);
-  assert.deepEqual(on(st), ["constant"]);
-  st = tab(st); assert.deepEqual(on(st), ["variable"]);
+  assert.deepEqual(ways(st), ["constant"]);
+  st = tab(st); st = tab(st); st = tab(st); assert.deepEqual(ways(st), ["variable"], "the ring starts at the Fillet and Chamfer chips (`in_2130`): the third Tab is on Variable");
+  st = reduce(st, { type: "sizeKind", kind: "fillet" }, env); // (the Tab went over Chamfer: back to the fillet this test is about)
   // now several numbers: Tab goes to the next number, Shift+Tab steps the way
   const f = (x: AppState) => frameOf(x, { w: 800, h: 600 }).entry?.fields.findIndex((q) => q.active);
   st = reduce(st, { type: "typed", key: "5", shift: false }, env);
-  assert.equal(f(st), 0);
-  st = tab(st); assert.equal(f(st), 1, "Tab: the next number");
-  assert.deepEqual(on(st), ["variable"]);
-  st = tab(st, true); assert.deepEqual(on(st), ["constant"], "Shift+Tab: the previous way");
+  assert.equal(f(st), 1, "the first size: field 0 is the number of sections of a variable fillet");
+  st = tab(st); assert.equal(f(st), 2, "Tab: the next number");
+  assert.deepEqual(ways(st), ["variable"]);
+  st = tab(st, true); assert.deepEqual(ways(st), ["constant"], "Shift+Tab: the previous way");
   // the right arrow goes between the numbers too
   st = reduce(st, { type: "sizeKind", kind: "variable" }, env);
   const before = f(st);
@@ -127,7 +114,7 @@ test("Select similar's rules are in the bar: Tab lands on each, Shift+Enter flip
   assert.notEqual(frameOf(st, { w: 800, h: 600 }).options.find((o) => o.id === rule.id)!.on, rule.on, "Shift+Enter flipped it");
   assert.equal(frameOf(st, { w: 800, h: 600 }).options.find((o) => o.focus)?.id, rule.id, "and the focus stays");
   st = reduce(st, { type: "typed", key: "Enter", shift: false }, env);
-  assert.equal(frameOf(st, { w: 800, h: 600 }).options.length, 0, "Enter puts the rules away");
+  assert.ok(frameOf(st, { w: 800, h: 600 }).options.every((o) => o.group !== "Similar"), "Enter puts the rules away (the selected edges' round choices come back, `in_2230`)");
   assert.ok(selection(st.session).length >= 1, "what is selected stays");
 });
 
@@ -140,13 +127,13 @@ test("Cut's parts and join are in the bar: Tab lands on each, Shift+Enter keeps 
   const [a2, b2] = bodiesOf(ses);
   let st = reduce({ ...createState({ ...ses, click: { ...ses.click, selection: [a2!.ref, b2!.ref] as never } }), cam: homeCamera() }, { type: "runAction", id: "combine:parts" }, env);
   let f = frameOf(st, { w: 800, h: 600 });
-  assert.ok(f.options.length >= 3 && f.options.every((o) => o.group === "Cut"), `the parts and the join: ${f.options.map((o) => o.id)}`);
-  assert.equal(f.confirm?.label, "Cut");
+  assert.ok(f.options.length === 3 && f.options.every((o) => o.group === "Parts"), `the switches: ${f.options.map((o) => o.id)}`);
+  assert.equal(f.confirm?.label, "Parts");
   st = tab(st);
   const first = frameOf(st, { w: 800, h: 600 }).options.find((o) => o.focus)!;
   assert.ok(first.id.startsWith("cut:"));
   st = reduce(st, { type: "typed", key: "Enter", shift: true }, env);
   const after = frameOf(st, { w: 800, h: 600 }).options.find((o) => o.id === first.id)!;
-  assert.notEqual(after.on, first.on, "a part kept is tossed, or the other way");
+  assert.notEqual(after.on, first.on, "a switch is turned over");
   assert.ok(st.cut, "and the cut is still open");
 });

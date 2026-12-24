@@ -177,7 +177,23 @@ function bodyParams(s: Scene, rec: GearRecord): { step: Omit<Step, "id"> } | nul
   return { step: { type: "revolve", parts: fig.parts, params: { ...(fig.holes ? { holes: fig.holes } : {}), angle: turn, advance: rec.spec.width!, ax: rec.at[0], ay: rec.at[1], az: rec.at[2], dx: n[0] / len, dy: n[1] / len, dz: n[2] / len, mode: "new", gear: rec.id } } };
 }
 /** The steps that make the body of a gear that has one made with it (a helical gear's twist, a worm's core and threads, a worm wheel's loft), without their names; none for a plain gear. */
+/** What a gear's body is called in the History, by what it is and its count of teeth (`in_3176` question 18): it read "Extrude 5.1 mm". */
+function gearName(spec: GearSpec): string {
+  if (spec.cam) return "Cam";
+  if (spec.worm) return "Worm";
+  const n = Math.round(spec.teeth); // (each a whole text, so it can be translated, `dec_languages`)
+  if (spec.wheel) return `Worm wheel, ${n} teeth`;
+  if (spec.rack) return `Rack, ${n} teeth`;
+  if (spec.pulley) return `Pulley, ${n} teeth`;
+  if (spec.sprocket) return `Sprocket, ${n} teeth`;
+  if (spec.bevel) return `Bevel gear, ${n} teeth`;
+  return spec.internal ? `Ring gear, ${n} teeth` : `Gear, ${n} teeth`;
+}
+/** A gear's own steps, the first of them named for the gear. */
 function ownedSpecs(s: Scene, rec: GearRecord): Omit<Step, "id">[] {
+  return bareSpecs(s, rec).map((st, i) => (i === 0 ? { ...st, params: { ...st.params, label: gearName(rec.spec) } } : st));
+}
+function bareSpecs(s: Scene, rec: GearRecord): Omit<Step, "id">[] {
   if (rec.spec.cam) return camSteps(s, rec) ?? []; // (a Geneva drive that comes as a model, `camscene.ts`)
   if (rec.spec.bevel?.facegear === "pinion") { const f = faceSteps(s, rec); return f ? [...f, ...chamferSteps(s, rec)] : []; } // (the spur pinion of a face gear drive: its body, then its tooth chamfer if it has one, `dec_bevel_chamfer`)
   if (rec.spec.bevel?.facegear !== undefined) return faceSteps(s, rec) ?? [];
@@ -347,7 +363,10 @@ export function gearOfSelection(s: Scene, ref: Ref): GearRecord | undefined {
   if (!p || p.origin === "drawn" || p.origin === "world" || !s.gears?.length) return undefined;
   const owner = p.kind === "body" ? p : p.of ? s.parts[p.of] : undefined; // (`of`: the body it is a face or an edge of, when there are several)
   const bodyId = owner ? (owner as { id?: string }).id : onlyBody(s);
-  const step = bodyId?.startsWith("x_") ? s.steps.find((st) => st.id === bodyId.slice(2) && (st.type === "extrude" || st.type === "chamferBody") && st.parts.length > 0) : undefined;
+  const made = bodyId?.startsWith("x_") ? s.steps.find((st) => st.id === bodyId.slice(2)) : undefined;
+  const own2 = typeof made?.params.gear === "string" ? s.gears.find((g) => g.id === made.params.gear) : undefined; // (a face of a bevel gear's, a worm's or a wheel's body: the step that began the body is the gear's own, whatever its kind)
+  if (own2) return own2;
+  const step = made && (made.type === "extrude" || made.type === "chamferBody") && made.parts.length > 0 ? made : undefined;
   if (!step) return undefined;
   return s.gears.find((g) => step.parts.every((r) => isMade(g.id, r)));
 }

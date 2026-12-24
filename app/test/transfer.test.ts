@@ -42,7 +42,7 @@ const volume = (s: Session) => Object.values(scene(s).parts).reduce((t, p) => t 
 test("a project file says at its top what made it and when; a file saved before opens as it did and has none; a damaged block is not an about", () => {
   const s = block();
   const text = saveText(s, { app: "CAD", build: "abc123", saved: "2026-11-16T09:30:00.000Z" });
-  assert.ok(text.startsWith('{"format":"cad-project","version":1,"about":{"app":"CAD","build":"abc123","saved":"2026-11-16T09:30:00.000Z"},"base"'), text.slice(0, 120));
+  assert.ok(text.startsWith('{"format":"cad-project","version":1,"linkMark":1,"about":{"app":"CAD","build":"abc123","saved":"2026-11-16T09:30:00.000Z"},"base"'), text.slice(0, 120));
   assert.deepEqual(aboutOf(text), { app: "CAD", build: "abc123", saved: "2026-11-16T09:30:00.000Z" });
   const back = openSession(kernel, text);
   assert.ok(back.ok, back.ok ? "" : back.error);
@@ -56,10 +56,10 @@ test("a project file says at its top what made it and when; a file saved before 
 // ---------- the Export dialog ----------
 test("with nothing to export every format is greyed out with its reason; with a body the 3D ones are on and the quality is asked only for the meshes", () => {
   const empty = exportDialog(createSession(kernel), opts());
-  assert.ok(field(empty, "format")!.choices!.filter((c) => c.value !== "project").every((c) => /nothing to export yet/.test(c.disabled ?? "")), "every format but a project (which is always there, `in_1083`)");
+  assert.ok(field(empty, "format")!.choices!.filter((c) => c.value !== "project" && c.value !== "backup").every((c) => /nothing to export yet/.test(c.disabled ?? "")), "every format but a project and the backup of all projects (which are always there, `in_1083`, `in_2750`: Back up all projects is a format of Save)");
   const s = block();
   const stl = exportDialog(s, opts({ format: "stl" }));
-  assert.deepEqual(field(stl, "format")!.choices!.map((c) => [c.value, !c.disabled]), [["project", true], ["stl", true], ["3mf", true], ["obj", true], ["step", true], ["iges", true], ["brep", true], ["svg", true], ["dxf", true]]);
+  assert.deepEqual(field(stl, "format")!.choices!.map((c) => [c.value, !c.disabled]), [["project", true], ["stl", true], ["3mf", true], ["obj", true], ["step", true], ["iges", true], ["brep", true], ["svg", true], ["dxf", true], ["backup", true]]);
   assert.ok(field(stl, "quality"), "an STL has a quality");
   assert.ok(field(exportDialog(s, opts({ format: "3mf" })), "quality"));
   assert.equal(field(exportDialog(s, opts({ format: "step" })), "quality"), undefined, "an exact solid has none");
@@ -182,7 +182,10 @@ test("what the import asks depends on the kind of file: units only where they ar
   assert.equal(KIND_OF("a.STP"), "step");
   assert.equal(KIND_OF("a.txt"), null);
   const ids = (n: string) => importDialog(n, IMPORT_DEFAULTS).fields.map((f) => f.id);
-  assert.deepEqual(ids("a.step"), ["file", "scale", "place"], "a STEP says its units itself");
+  // a STEP and an IGES carry their units but another choice scales them, so units is asked, "As the file says" first (in_2664)
+  assert.deepEqual(ids("a.step"), ["file", "units", "scale", "place"], "a STEP asks its units too, defaulting to what the file says");
+  assert.equal(importDialog("a.step", IMPORT_DEFAULTS).fields.find((f) => f.id === "units")!.choices![0]!.value, "file");
+  assert.deepEqual(ids("a.igs"), ["file", "units", "scale", "place"]);
   assert.deepEqual(ids("a.stl"), ["file", "units", "scale", "place", "repair", "reduce"]);
   assert.deepEqual(ids("a.3mf"), ["file", "units", "scale", "place", "repair", "reduce"]);
   assert.deepEqual(ids("a.svg"), ["file", "units", "scale", "place", "plane"]);
@@ -190,7 +193,7 @@ test("what the import asks depends on the kind of file: units only where they ar
   const stl = importDialog("a.stl", IMPORT_DEFAULTS).fields.find((f) => f.id === "units")!;
   assert.ok(!stl.choices!.some((c) => c.value === "file") && stl.value === "mm", "an STL has no units of its own: millimetres");
   assert.deepEqual(importDialog("a.svg", IMPORT_DEFAULTS).fields.find((f) => f.id === "place")!.choices!.map((c) => c.value), ["file", "center"], "a drawing has no floor");
-  assert.deepEqual(importDialog("a.stl", IMPORT_DEFAULTS).fields.find((f) => f.id === "place")!.choices!.map((c) => c.value), ["file", "center", "floor"]);
+  assert.deepEqual(importDialog("a.stl", IMPORT_DEFAULTS).fields.find((f) => f.id === "place")!.choices!.map((c) => c.value), ["file", "center", "floor", "click"]); // (a body can be put where the next click is, `dec_feature_assembly_aids`, `in_2704`)
 });
 
 const cubeStl = (e: number, at = [0, 0, 0]): Uint8Array => {

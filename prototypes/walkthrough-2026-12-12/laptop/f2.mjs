@@ -1,0 +1,21 @@
+import { open, see, model, shot, rclick, clickTitle, clickText } from '../lib.mjs';
+const { browser, p, errors } = await open('');
+const S = async (n) => { await shot(p, n); };
+const M = async (t) => { const m = await model(p); console.log(t, JSON.stringify({sel:m.selection,tool:m.tool,op:m.op,msg:m.message,k:m.kernel,h:m.history,cam:m.camera,focus:m.focus})); };
+// Fusion muscle memory first: S (shortcut box), D dimension, Q press-pull
+await p.mouse.move(700,450);
+await rclick(p, 900, 500); await p.waitForTimeout(700); await S('f2a.png');
+console.log(JSON.stringify((await see(p)).titled));
+await clickTitle(p, 'Sketch'); await S('f2b.png');
+console.log(JSON.stringify((await see(p)).titled));
+await clickTitle(p, 'Rectangle'); await p.waitForTimeout(800); await S('f2c.png');
+console.log(JSON.stringify(await see(p)));
+await p.mouse.click(600, 500); await p.waitForTimeout(300);
+await p.mouse.move(800, 400, {steps:5}); await p.waitForTimeout(300);
+await p.keyboard.type('60'); await p.keyboard.press('Tab'); await p.keyboard.type('40'); await p.waitForTimeout(300); await S('f2d.png');
+console.log(JSON.stringify(await see(p)));
+await p.keyboard.press('Enter'); await p.waitForTimeout(800); await S('f2e.png');
+await M('after rect');
+console.log(JSON.stringify(await see(p)));
+console.log(errors);
+await browser.close();

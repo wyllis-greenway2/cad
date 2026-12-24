@@ -1,0 +1,13 @@
+import { open, see, model, shot, flange, hole, brief, titles, drag, under, ring, S, clickExact } from './h.mjs';
+const { browser, p, errors } = await open('');
+await flange(p);
+await p.keyboard.press('Escape'); await p.mouse.click(200,700); await p.waitForTimeout(400);
+await p.keyboard.press('z'); await p.waitForTimeout(1500);
+const hx = 700 + 34*S;
+await p.mouse.click(hx, 450); await p.waitForTimeout(500);
+await ring(p, 200, 300, 'Shape', 'Fabricate', 'Fastener tool'); await p.waitForTimeout(1500);
+const s = await see(p); console.log(s.text); console.log(s.titled.join('\n')); console.log(s.inputs.join('\n'));
+await shot(p, 'f27-a.png');
+console.log(await brief(p));
+console.log('errors', errors);
+await browser.close();

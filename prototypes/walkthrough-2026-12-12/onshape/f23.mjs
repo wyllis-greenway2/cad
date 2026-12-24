@@ -1,0 +1,27 @@
+import { open, see, model, shot, flange, brief, titles, drag, under, S } from './h.mjs';
+const { browser, p, errors } = await open('');
+await flange(p);
+await p.keyboard.press('Escape'); await p.mouse.click(200,700); await p.waitForTimeout(400);
+await p.keyboard.press('z'); await p.waitForTimeout(1500);
+const hx = 700 + 34*S;
+await p.mouse.click(hx, 450); await p.waitForTimeout(500);
+await p.keyboard.press('c'); await p.waitForTimeout(500);
+await p.mouse.click(hx, 450); await p.waitForTimeout(500);
+await p.mouse.move(hx+40, 450, {steps:5}); await p.waitForTimeout(500);
+console.log((await see(p)).text, JSON.stringify((await see(p)).inputs), (await titles(p)).filter(t=>/type a number/i.test(t)));
+await p.keyboard.type('9'); await p.waitForTimeout(300); await shot(p, 'f23-a.png');
+await p.keyboard.press('Enter'); await p.waitForTimeout(1000);
+console.log('circle', await brief(p), (await see(p)).text);
+await shot(p, 'f23-b.png');
+let s = JSON.parse(await model(p, true)); let flat = s.project.commands.flatMap(c => c.commands || [c]);
+console.log(JSON.stringify(flat.slice(-4)).slice(0,1200));
+await p.keyboard.press('Escape'); await p.waitForTimeout(500);
+console.log('esc', await brief(p), (await see(p)).text);
+await shot(p, 'f23-c.png');
+// Onshape: extrude remove. Here: with circle selected type -10 Enter
+await p.keyboard.type('-10'); await p.waitForTimeout(300); await shot(p, 'f23-d.png');
+await p.keyboard.press('Enter'); await p.waitForTimeout(3000);
+console.log('cut', await brief(p), (await see(p)).text);
+await shot(p, 'f23-e.png');
+console.log('errors', errors);
+await browser.close();

@@ -1,0 +1,367 @@
+{
+ "interaction/addpart.ts|message|6c4cfbea68": {
+  "kind": "message",
+  "words": 16,
+  "text": "the sizes are the standard's; the printer's offset is added when it is made for printing"
+ },
+ "interaction/align.ts|message|9524e19fa0": {
+  "kind": "message",
+  "words": 16,
+  "text": "select a part of the moving body, then Shift-select a part of what it goes to"
+ },
+ "interaction/control/modal.ts|message|028f14c0b9": {
+  "kind": "message",
+  "words": 17,
+  "text": "that key is not allowed in a number box (digits, + - * /, brackets, a unit)"
+ },
+ "interaction/control/modal.ts|message|0b2a0b059f": {
+  "kind": "message",
+  "words": 16,
+  "text": "an edge or face cannot be deleted: select the body, or change its steps in History"
+ },
+ "interaction/control/modal.ts|message|0b9ee917da": {
+  "kind": "message",
+  "words": 16,
+  "text": "diameter must be above 0. For a hole, click inside the circle and type the depth"
+ },
+ "interaction/control/modal.ts|message|1340652ac0": {
+  "kind": "message",
+  "words": 16,
+  "text": "a helix goes on a plain gear only, not a pulley, sprocket, clock gear or worm"
+ },
+ "interaction/control/modal.ts|message|8b36208912": {
+  "kind": "message",
+  "words": 26,
+  "text": ") && !(s0.awaiting.align && id === OFFER_ALL) ? { ...s0, awaiting: null } : s0; // (another choice gives up the one that waited, `in_951`; t"
+ },
+ "interaction/control/modal.ts|message|9524e19fa0": {
+  "kind": "message",
+  "words": 16,
+  "text": "select a part of the moving body, then Shift-select a part of what it goes to"
+ },
+ "interaction/control/modal.ts|message|a003b5eb5b": {
+  "kind": "message",
+  "words": 16,
+  "text": "nothing is made: the size must be above 0. Type one or click the second point"
+ },
+ "interaction/control/modal.ts|message|bde5af6bb1": {
+  "kind": "message",
+  "words": 16,
+  "text": "click a corner, edge or face to put the plane there (the sphere again to stop)"
+ },
+ "interaction/control/modal.ts|message|d0270e0b16": {
+  "kind": "message",
+  "words": 18,
+  "text": "Limit ${lengthSetText(lim.limit)} ${unitName(\"mm\")}: the ${(valueOf(s.op) ?? 0) < 0 ? \"chamfer\" : \"fillet\"} asked for (${lengthSetText(lim.a"
+ },
+ "interaction/control/modal.ts|message|f123e546ae": {
+  "kind": "message",
+  "words": 16,
+  "text": "nothing is made: under ${lengthSetText((tl!.kind === \"circle\" ? 2 : 1) * MIN_FIGURE)} ${unitName(\"mm\")}, the least a ${tl!.kind === \"circle\""
+ },
+ "interaction/control/pointer.ts|ring|2a3973a443": {
+  "kind": "ring",
+  "words": 3,
+  "text": "Shaft to bore"
+ },
+ "interaction/control/pointer.ts|ring|fdc7772deb": {
+  "kind": "ring",
+  "words": 3,
+  "text": "Bore to shaft"
+ },
+ "interaction/control/select.ts|message|ce47f454ab": {
+  "kind": "message",
+  "words": 17,
+  "text": "every part is kept (+); click one to drop it (−); Enter or right-click confirms, Esc cancels"
+ },
+ "interaction/controller.ts|message|f0e7167119": {
+  "kind": "message",
+  "words": 16,
+  "text": "${now} later step${now === 1 ? \"\" : \"s\"} could not be made (marked in History): Undo, or change ${now === 1 ? \"it\" : \"them\"} to fit"
+ },
+ "interaction/featurerepeat.ts|message|b823815b49": {
+  "kind": "message",
+  "words": 16,
+  "text": "The faces are from several steps, so the whole body repeats. Select one feature's faces instead"
+ },
+ "interaction/fixmotion.ts|message|528ee36c96": {
+  "kind": "message",
+  "words": 17,
+  "text": "${name} slides along a line but has no rod: make one, or leave it to the push"
+ },
+ "interaction/fixmotion.ts|message|674d8cca66": {
+  "kind": "message",
+  "words": 16,
+  "text": "${name} hangs on a moving part's pin: no joint is made, it stays with the push"
+ },
+ "interaction/fixmotion.ts|message|ac09039fa4": {
+  "kind": "message",
+  "words": 16,
+  "text": "it does not turn about one axis (off by ${roughLength(err)}): it moves by what it meets"
+ },
+ "interaction/help.ts|message|8b42ae9902": {
+  "kind": "message",
+  "words": 16,
+  "text": "This and what is ticked below are tied to you. Our answer appears under Your messages."
+ },
+ "interaction/manufacture.ts|message|2a7705925c": {
+  "kind": "message",
+  "words": 16,
+  "text": "Your controller's full-power number (GRBL: 1000). The file is plain GRBL G-code: check it before cutting."
+ },
+ "interaction/manufacture.ts|message|6fd9c488f8": {
+  "kind": "message",
+  "words": 19,
+  "text": "Empty saves nothing. Otherwise the numbers above are kept for this material and thickness: use ones tried on scrap."
+ },
+ "interaction/manufacture.ts|message|a456e233f2": {
+  "kind": "message",
+  "words": 16,
+  "text": "Up to ${NAME_MAX} letters. A kept machine is offered next time; changes make a new version."
+ },
+ "interaction/mate.ts|message|92de87637c": {
+  "kind": "message",
+  "words": 17,
+  "text": "the mate would put this body into ${hardNames(scene, into)}: hard bodies cannot overlap${(scene.clearance ?? 0) > 0 ? "
+ },
+ "interaction/material.ts|message|18520e6ee1": {
+  "kind": "message",
+  "words": 19,
+  "text": "${mixed ? \"They have different materials now. \" : \"\"}What it is made of, e.g. PLA or birch plywood 3 mm; empty clears it. Up to ${MATERIAL_M"
+ },
+ "interaction/motion.ts|message|73ba27dcf8": {
+  "kind": "message",
+  "words": 18,
+  "text": "select a body on a pin or rod, a gear with its body, or any body after Pivot"
+ },
+ "interaction/operations.ts|message|00959afbce": {
+  "kind": "message",
+  "words": 19,
+  "text": "turning a round wall about its axis changes nothing: move it, push or pull it, or turn the body"
+ },
+ "interaction/operations.ts|message|27881ff6b6": {
+  "kind": "message",
+  "words": 16,
+  "text": "select a figure, circle, line or chain, or a flat face or its edges, to offset"
+ },
+ "interaction/operations.ts|message|504e68ec3f": {
+  "kind": "message",
+  "words": 18,
+  "text": "the cut face is only a view: sketch on it, or remove the sheet to edit the body"
+ },
+ "interaction/operations.ts|message|62285a04d2": {
+  "kind": "message",
+  "words": 19,
+  "text": "this piece shares its sides with others: select the lines and points to edit them, or extrude the piece"
+ },
+ "interaction/panels.ts|message|b371080963": {
+  "kind": "message",
+  "words": 26,
+  "text": "A name for a number, or a formula (wall * 2 + 1; sqrt, min, max, sin, cos, pi). Type it in place of any number."
+ },
+ "interaction/preferences.ts|message|1098abe76b": {
+  "kind": "message",
+  "words": 16,
+  "text": "the makers under Models (gears, bearings, drives, wheels: some fifty items, each a dialog of numbers)"
+ },
+ "interaction/preferences.ts|message|6226c8e106": {
+  "kind": "message",
+  "words": 19,
+  "text": "it only opens the list of the projects kept here, to choose one by name: Open… has the key"
+ },
+ "interaction/preferences.ts|message|91eba5254b": {
+  "kind": "message",
+  "words": 16,
+  "text": "a row that only opens the Fabricate list: each row of that list has its action"
+ },
+ "interaction/preferences.ts|message|9cc5e672e7": {
+  "kind": "message",
+  "words": 24,
+  "text": "it only opens the Drawings window at the open sheet's settings (text, lines, paper, projection, title block): values chosen there (`in_2748`"
+ },
+ "interaction/preferences.ts|message|a22d58de6e": {
+  "kind": "message",
+  "words": 34,
+  "text": "it only opens the Drawings window at its list of pages: a key for the window, or for the next or the previous page, is for the owner to ask "
+ },
+ "interaction/preferences.ts|message|b2e1781b4b": {
+  "kind": "message",
+  "words": 16,
+  "text": "a row that only opens the Settings list: each row of that list has its action"
+ },
+ "interaction/runop.ts|message|fae07d3bb6": {
+  "kind": "message",
+  "words": 19,
+  "text": "the body cannot move: ${held.names} ties a sketch on its face to something fixed; delete ${held.ids.length === 1 ? \"it\" : \"them\"} to go on"
+ },
+ "interaction/screwin.ts|message|0bc4c7ce03": {
+  "kind": "message",
+  "words": 16,
+  "text": "this counterbore was cut with typed sizes: cut the hole again with the Fastener tool first"
+ },
+ "interaction/similar.ts|message|4324891141": {
+  "kind": "message",
+  "words": 17,
+  "text": "select edges or faces of the body, or lines and circles of a sketch, not a mix"
+ },
+ "interaction/snapmap.ts|message|26d5c459c7": {
+  "kind": "message",
+  "words": 26,
+  "text": "a point drawn onto a corner becomes that corner, so that snap leaves nothing to offer; a corner dragged onto another is offered Join (`handl"
+ },
+ "interaction/snapmap.ts|message|ae61474f57": {
+  "kind": "message",
+  "words": 16,
+  "text": "nothing drawn says a point should be fixed: it is always possible and never nearly true"
+ },
+ "interaction/transfer.ts|message|1e0eaf1f6c": {
+  "kind": "message",
+  "words": 16,
+  "text": "joined into one path each (a cutter follows it without lifting); off: separate lines and arcs"
+ },
+ "interaction/transfer.ts|message|65f6061aba": {
+  "kind": "message",
+  "words": 16,
+  "text": ".cad.json is added: history and page state, so a problem can be traced from this file"
+ },
+ "interaction/transfer.ts|message|b8a84fb160": {
+  "kind": "message",
+  "words": 25,
+  "text": "a mesh over 12,000 triangles is reduced to about 5,400 to edit as a solid, so curves look faceted (keep the original file); off: refused"
+ },
+ "interaction/transfer.ts|message|d786f391b5": {
+  "kind": "message",
+  "words": 17,
+  "text": "history is rewound: the file has the model as shown. Go to the last step for all"
+ },
+ "main.ts|message|1aad4f1658": {
+  "kind": "message",
+  "words": 18,
+  "text": "The kernel runs in this page, not its own thread: long operations cannot be cancelled. Reload to retry"
+ },
+ "main.ts|message|52e93b1cc6": {
+  "kind": "message",
+  "words": 16,
+  "text": "Backed up ${backupLast.n} project${backupLast.n === 1 ? \"\" : \"s\"} to Downloads at ${clock(backupLast.at)}. Check Downloads: the browser may "
+ },
+ "main.ts|message|8ca92a6c24": {
+  "kind": "message",
+  "words": 16,
+  "text": "This browser could not keep your work (storage full, off or private). Save a file now"
+ },
+ "manufacturing/routes/laser-outline/prepare.ts|message|109afa7f08": {
+  "kind": "message",
+  "words": 16,
+  "text": "${tabs} tab${tabs === 1 ? \"\" : \"s\"} of ${tabWidth} mm do not fit an outline ${lengthOf(pts, true).toFixed(1)} mm long: cut without tabs"
+ },
+ "manufacturing/routes/laser-outline/prepare.ts|message|3a2e00208c": {
+  "kind": "message",
+  "words": 16,
+  "text": "A wall of ${min.toFixed(2)} mm between two cut lines is thinner than the ${kerf} mm kerf"
+ },
+ "interaction/facecaps.ts|message|8eaecc9cc3": {
+  "kind": "message",
+  "words": 16,
+  "text": "this curved face cannot be pushed or pulled yet (only round posts, holes, fillets and chamfers)"
+ },
+ "operation/modelkinds.ts|tooltip|3715b3bd83": {
+  "kind": "tooltip",
+  "words": 10,
+  "text": "Key (a parallel key as a body of its own)"
+ },
+ "operation/planetary.ts|message|733559b045": {
+  "kind": "message",
+  "words": 16,
+  "text": "neighbouring planets would touch: ${fx(apart, 2)} mm apart, tips need ${fx(across, 2)} mm. Use fewer planets or teeth"
+ },
+ "operation/planetary.ts|message|c0a7f4e489": {
+  "kind": "message",
+  "words": 19,
+  "text": "the sun's ${s.sun} and planet's ${s.planet} teeth share a factor of ${g}: wear is uneven. Use no common factor"
+ },
+ "operation/planetary.ts|message|ffd0b27e4c": {
+  "kind": "message",
+  "words": 21,
+  "text": "(sun + ring) / planets = ${fx(((s.sun + ring) / s.planets), 2)} is not whole: change a tooth or planet count, or set Spacing to 1"
+ },
+ "ui/bubbles.ts|tooltip|1460650155": {
+  "kind": "tooltip",
+  "words": 20,
+  "text": "not a number: use digits, a point or comma, + - * / and brackets, and mm cm m in"
+ },
+ "ui/bubbles.ts|tooltip|812c1359ff": {
+  "kind": "tooltip",
+  "words": 22,
+  "text": "${f} (a number, with mm cm m in after a length, or the name of a parameter or a formula of names)"
+ },
+ "ui/chip.ts|tooltip|2dac35fbe2": {
+  "kind": "tooltip",
+  "words": 11,
+  "text": "This is a ${swap}: press to make it a ${to} instead"
+ },
+ "ui/controls.ts|tooltip|37d59ef88c": {
+  "kind": "tooltip",
+  "words": 17,
+  "text": "${l.title} (the model is shown ${n} ${n === 1 ? \"step\" : \"steps\"} back from the last: open the list to go forward)"
+ },
+ "ui/drawingbox.ts|tooltip|b892f1e3b3": {
+  "kind": "tooltip",
+  "words": 17,
+  "text": "A new drawing with the paper, projection and title block of the one open, and no views"
+ },
+ "ui/explodebar.ts|tooltip|43fa224424": {
+  "kind": "tooltip",
+  "words": 15,
+  "text": "How far apart the bodies are drawn (at the left: the assembly as it is)"
+ },
+ "ui/explodebar.ts|tooltip|6b825ac5c3": {
+  "kind": "tooltip",
+  "words": 16,
+  "text": "The bodies are drawn apart to show how they go together. The model is not changed"
+ },
+ "ui/guide.ts|tooltip|cf81afa6fe": {
+  "kind": "tooltip",
+  "words": 11,
+  "text": "Put the tutorial away (⋯ then Open tutorial brings it back)"
+ },
+ "ui/hardmarks.ts|tooltip|f7602ac89f": {
+  "kind": "tooltip",
+  "words": 15,
+  "text": "Hard body: it will not go into other hard bodies; tap to make it soft"
+ },
+ "ui/holepanel.ts|tooltip|45b36cc2cb": {
+  "kind": "tooltip",
+  "words": 19,
+  "text": "make a point at each hole, to move precisely with the move tools; the holes then follow the points"
+ },
+ "ui/holepanel.ts|tooltip|a7ad56167b": {
+  "kind": "tooltip",
+  "words": 16,
+  "text": "empty every box above, so the hole is the standard's for the type and the size"
+ },
+ "ui/motionbar.ts|tooltip|f228668f9c": {
+  "kind": "tooltip",
+  "words": 14,
+  "text": "The linked joint moves this much for each degree or mm of this one"
+ },
+ "ui/panel.ts|tooltip|959117a740": {
+  "kind": "tooltip",
+  "words": 14,
+  "text": "Drag up or down: the model goes to the step the bar is under"
+ },
+ "ui/resetview.ts|tooltip|cd53df12bb": {
+  "kind": "tooltip",
+  "words": 10,
+  "text": "Go back to the last thing that was in view"
+ },
+ "ui/toolchip.ts|tooltip|244b747999": {
+  "kind": "tooltip",
+  "words": 9,
+  "text": "${confirm.label}: Enter or a right click${touch ? \" (or a tap away from it)\" : \"\"} applies, Esc cancels${opts.length ? \", Tab steps through "
+ },
+ "ui/toolchip.ts|tooltip|74fa0dc27b": {
+  "kind": "tooltip",
+  "words": 12,
+  "text": "${on.label}: what a click does while no other tool is in hand"
+ }
+}

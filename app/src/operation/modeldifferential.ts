@@ -8,6 +8,7 @@ import type { GearHolder } from "./modelparts.ts";
 import { bevelOf, bevelLayout } from "./bevel.ts";
 import type { GearSpec } from "./gear.ts";
 import type { Vec3 } from "../math/vec.ts";
+import { fx } from "../shared/numbers.ts";
 
 export interface DifferentialSpec {
   /** the teeth of the side gears (even, so the two spiders mesh with both) and of the spider gears */ side: number; spider: number;
@@ -52,9 +53,9 @@ export function differentialProblem(s: DifferentialSpec): string | null {
     const gg = bevelOf({ teeth: z, module: s.module, bevel: { mate } });
     return gg.ok ? (gg.value.rootRadius * gg.value.k) : 0;
   };
-  if (toe(s.side, s.spider) < s.axle / 2 + s.fit + 1) return `the axle is too wide for the side gears: their narrow end is ${(2 * toe(s.side, s.spider)).toFixed(1)} mm across at the root`;
-  if (toe(s.spider, s.side) < s.pin / 2 + s.fit + 1) return `the pin is too wide for the spider gears: their narrow end is ${(2 * toe(s.spider, s.side)).toFixed(1)} mm across at the root`;
-  if (s.drive !== 0 && (s.drive * s.driveModule) / 2 - 1.25 * s.driveModule < g.value.outer + 1) return `the drive gear is too small to go round the cage (its root circle is ${(s.drive * s.driveModule - 2.5 * s.driveModule).toFixed(1)} mm across, the cage ${(2 * g.value.outer).toFixed(1)}): more teeth or a bigger module`;
+  if (toe(s.side, s.spider) < s.axle / 2 + s.fit + 1) return `the axle is too wide for the side gears: their narrow end is ${fx((2 * toe(s.side, s.spider)), 1)} mm across at the root`;
+  if (toe(s.spider, s.side) < s.pin / 2 + s.fit + 1) return `the pin is too wide for the spider gears: their narrow end is ${fx((2 * toe(s.spider, s.side)), 1)} mm across at the root`;
+  if (s.drive !== 0 && (s.drive * s.driveModule) / 2 - 1.25 * s.driveModule < g.value.outer + 1) return `the drive gear is too small to go round the cage (its root circle is ${fx((s.drive * s.driveModule - 2.5 * s.driveModule), 1)} mm across, the cage ${fx((2 * g.value.outer), 1)}): more teeth or a bigger module`;
   return null;
 }
 

@@ -1,4 +1,4 @@
-// The hollow body that was turned several times (`in_207`): its fillets can be pulled, and a side that cannot move is refused with the constraints shown, not filled in with a prism.
+// The hollow body that was turned several times (`in_207`): its fillets can be pulled, and a flat side pulled is a step of the body, a prism added or cut, with the sketch left as drawn (`in_2036`; before, the sketch's side moved, or the pull was refused with the constraints shown).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -6,6 +6,8 @@ import { kernel } from "../src/compiler/kernel/index.ts";
 import { openSession, scene } from "../src/interaction/session.ts";
 import type { Session } from "../src/interaction/session.ts";
 import { faceEdit, arcRadiusCommand } from "../src/interaction/faceedit.ts";
+import { linkCommand } from "../src/interaction/linkstate.ts";
+import { isLinked } from "../src/operation/scene.ts";
 import { consumed } from "../src/operation/ownership.ts";
 import { sketchOfEdge } from "../src/operation/edgesource.ts";
 import { actionsFor } from "../src/interaction/actions.ts";
@@ -22,9 +24,25 @@ import { startOp, valueOf } from "../src/interaction/operations.ts";
 import { runOp } from "../src/interaction/runop.ts";
 import type { Part } from "../src/operation/part.ts";
 import { normalOfPlane } from "../src/operation/part.ts";
-import { dot, sub } from "../src/math/vec.ts";
 
 await kernel.init();
+/** The same project before the body was turned: the commands up to the first turn. */
+const unturned = () => { const file = JSON.parse(readFileSync(new URL("./fixtures/hollow-rotated.cad.json", import.meta.url), "utf8")) as { commands: { type: string; commands?: { type: string; step?: { type: string } }[] }[]; cursor: number }; const n = file.commands.findIndex((c) => c.commands?.some((x) => x.step?.type === "rotate")); return (openSession(kernel, JSON.stringify({ ...file, commands: file.commands.slice(0, n), cursor: n })) as unknown as { value: Session }).value; };
+/**
+ * The body let go of its sketch (Unlink of each of its extrusions, the body as it is, `dec_sketch_body_link`). These files were made before a body was linked or not, and so read as linked; a flat side pulled
+ * as a step of the body (`in_2036`) is what a body NOT linked does, which every new one is. Since `in_3017` (row 8 of `docs/reviews/modelling_session_2026-12-17.md`) the side of a linked body writes its sketch
+ * (`test/modellinglink.test.ts`), so the tests of the pull as a step unlink first; what they check of that pull is as it was.
+ */
+const unlinkAll = (s: Session): Session => {
+  let out = s;
+  for (const st of scene(s).steps) {
+    if (st.type !== "extrude" || !isLinked(st)) continue;
+    const c = linkCommand(scene(out), st.id, false);
+    assert.ok("cmd" in c, "why" in c ? c.why : "");
+    if ("cmd" in c) out = run(out, c.cmd);
+  }
+  return out;
+};
 const open = () => (openSession(kernel, readFileSync(new URL("./fixtures/hollow-rotated.cad.json", import.meta.url), "utf8")) as unknown as { value: Session }).value;
 
 test("the fillets of a body that has been turned still find their step (the face is measured where the step made it)", () => {
@@ -35,14 +53,41 @@ test("the fillets of a body that has been turned still find their step (the face
   for (const f of fillets) assert.equal(faceEdit(sc, f.ref)?.kind, "edgeSize", f.ref);
 });
 
-test("a side next to arcs: never a prism in its place (`in_208`); with no constraint holding it the sketch follows (the arcs' ends go with it, `in_229`), else it is refused and the constraints flash", () => {
-  const s = open();
+/** The area of a face of the body, from its triangles: a flat side pulled by d adds (or cuts) the prism it sweeps, area x d (`in_2036`). */
+const areaOf = (p: Part): number => { const m = (p as { mesh?: readonly number[] }).mesh ?? []; let sum = 0; for (let i = 0; i + 8 < m.length; i += 9) { const u = [m[i + 3]! - m[i]!, m[i + 4]! - m[i + 1]!, m[i + 5]! - m[i + 2]!], v = [m[i + 6]! - m[i]!, m[i + 7]! - m[i + 1]!, m[i + 8]! - m[i + 2]!]; sum += Math.hypot(u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!) / 2; } return sum; };
+/** Where everything drawn is (corners and middles), as text: to see that a pull of the body left the sketches as they were drawn. */
+const drawnOf = (sc: ReturnType<typeof scene>): string => JSON.stringify((Object.values(sc.parts) as Part[]).filter((p) => p.kind === "corner" && p.origin === "drawn").map((p) => [p.ref, (p as unknown as { at: number[] }).at]));
+
+test("a side next to arcs, in a body that has been turned: pulled, it is a push / pull step at the end, the prism the side sweeps, added or cut; the sketch and its constraints stay as they were and nothing is refused (`in_208`, `in_229`, `in_2036`)", () => {
+  const s0 = open();
+  const sc0 = scene(s0);
+  // (the side is told by the sketch line it was extruded from while the body is linked, as the file reads; then the body is let go of its sketch, and pulling the side does not move that line)
+  const outer = (Object.values(sc0.parts) as Part[]).find((p) => p.kind === "plane" && p.origin === "body" && faceEdit(sc0, p.ref)?.kind === "side" && (faceEdit(sc0, p.ref) as { corners: string[] }).corners.some((c) => c.startsWith("d/e_013")))!;
+  const s = unlinkAll(s0);
   const sc = scene(s);
-  const outer = (Object.values(sc.parts) as Part[]).find((p) => p.kind === "plane" && p.origin === "body" && faceEdit(sc, p.ref)?.kind === "side" && (faceEdit(sc, p.ref) as { corners: string[] }).corners.some((c) => c.startsWith("d/e_013")))!;
   const st = startOp(sc, [outer.ref], "pushpull") as { ok: true; op: Parameters<typeof valueOf>[0] };
-  const r = runOp(s, { ...st.op, value: 2 } as typeof st.op)!;
-  assert.equal(scene(r.session).steps.length, sc.steps.length, "no prism step was added");
-  if (r.session.message) { assert.ok(/cannot move/.test(r.session.message), String(r.session.message)); assert.ok((r.session.conflict?.culprits.length ?? 0) > 0, "the constraints are shown"); }
+  assert.ok(st.ok);
+  assert.equal(st.op.edit, undefined, "no step is changed: the sketch's side is not moved");
+  const area = areaOf(outer);
+  assert.ok(area > 100, `the side has an area (${area})`);
+  const n = normalOfPlane(outer as Extract<Part, { kind: "plane" }>);
+  for (const d of [2, -1]) {
+    const r = runOp(s, { ...st.op, value: d } as typeof st.op)!;
+    assert.equal(r.session.message, null, `${d}: not refused`);
+    assert.equal(r.session.conflict, null, `${d}: no constraint is in the way`);
+    assert.deepEqual(r.session.outcome.errors, {}, `${d}: every step is made`);
+    const steps = scene(r.session).steps;
+    assert.equal(steps.length, sc.steps.length + 1, `${d}: one step was added`);
+    assert.deepEqual(steps.slice(0, -1), sc.steps, `${d}: the steps before it are as they were`);
+    const last = steps.at(-1)!;
+    assert.equal(last.type, "pushPull");
+    assert.equal(last.params.depth, d);
+    assert.ok(Math.hypot(Number(last.params.nx) - n[0], Number(last.params.ny) - n[1], Number(last.params.nz) - n[2]) < 1e-9, "along the face's normal as the body stands now, turned");
+    assert.equal(last.params.cax, undefined, "a flat face");
+    assert.ok(Math.abs(r.session.outcome.kernel!.volume! - (s.outcome.kernel!.volume! + area * d)) < 0.5, `${d}: the volume changed by the prism, ${area} x ${d} (${s.outcome.kernel!.volume} to ${r.session.outcome.kernel!.volume})`);
+    assert.equal(drawnOf(scene(r.session)), drawnOf(sc), `${d}: the sketch is as drawn (the arcs' ends did not move)`);
+    assert.deepEqual(scene(r.session).relations, sc.relations, `${d}: its constraints are as they were`);
+  }
 });
 
 test("a selected curved face of the body is outlined by its own edges, a few, not by the sides of its triangles (`in_208`)", () => {
@@ -84,22 +129,25 @@ test("an edge of the body that lies where a sketch part was shows its radius and
 });
 
 test("the sketch behind a body edge stays a regular sketch (`in_210`): its radius can be set through the edge, a size the steps cannot take is refused and the holding constraints flash, and a sketch tool starts on its plane", () => {
-  const s = open();
-  const sc = scene(s);
+  const turned = open();
+  const sc = scene(turned);
   const edge = (src: string) => (Object.values(sc.parts) as Part[]).find((p) => p.kind === "line" && p.origin === "body" && p.mid && sketchOfEdge(sc, p.ref)?.ref === src)!;
-  const outer = edge("d/e_015.s0");
-  const radius = actionsFor(sc, [outer.ref]).find((a) => a.id === "radius")!;
+  const outerTurned = edge("d/e_015.s0");
+  const radius = actionsFor(sc, [outerTurned.ref]).find((a) => a.id === "radius")!;
   assert.ok(radius.enabled, "the radius of the sketch's arc can be set from the body's edge");
-  const bigger = run(s, radius.run(radius.measure()! + 1), { watchAll: true });
+  const bigger = run(turned, radius.run(radius.measure()! + 1), { watchAll: true });
   assert.ok(!bigger.message, String(bigger.message));
-  assert.ok((bigger.outcome.kernel?.volume ?? 0) > (s.outcome.kernel?.volume ?? 0), "the body grew");
-  const smaller = run(s, radius.run(radius.measure()! - 1), { watchAll: true });
+  assert.ok((bigger.outcome.kernel?.volume ?? 0) > (turned.outcome.kernel?.volume ?? 0), "the body grew");
+  const smaller = run(turned, radius.run(radius.measure()! - 1), { watchAll: true });
   assert.ok(smaller.message, "the lines tangent to the arc cannot follow a smaller radius: refused");
   assert.deepEqual(smaller.conflict?.culprits.sort(), ["r_016", "r_017"], "the constraints that hold the arc flash");
   assert.deepEqual(smaller.conflict?.victims.sort(), ["r_016", "r_017"], "and can be deleted: a violated constraint always offers it (`inv_constraint_uniformity`)");
   assert.ok(smaller.conflict?.retry, "with the change to go on with");
   assert.equal(scene(smaller).parts["d/e_015.s0"]?.kind, "line");
-  // a sketch tool, with that edge selected, starts on the sketch's own plane
+  // a sketch tool, with that edge selected, starts on the sketch's own plane: of a body that is where its sketch made it (a turned body is not over its sketch, which stays where it was drawn, `dec_normal_cad_sketches` stage 2)
+  const s = unturned();
+  const flat = scene(s);
+  const outer = (Object.values(flat.parts) as Part[]).find((p) => p.kind === "line" && p.origin === "body" && p.mid && sketchOfEdge(flat, p.ref)?.ref === "d/e_015.s0")!;
   const st = { ...createState({ ...s, click: { ...s.click, selection: [outer.ref] as never } }), cam: homeCamera() };
   const t = reduce(st, { type: "begin", name: "line" }, { w: 800, h: 600, now: 0 });
   const plane = (scene(s).parts["d/e_015.s0"] as { plane: string }).plane;
@@ -115,7 +163,7 @@ test("the sketch behind a body edge stays a regular sketch (`in_210`): its radiu
   const pj = projector(t.cam, 800, 600);
   const q = pj.project(end);
   const snapped = q ? snapOnPlane(shown, pj.view(q[0] + 2, q[1] + 1), pl) : null;
-  assert.ok(snapped && Math.hypot(snapped[0] - end[0], snapped[1] - end[1], snapped[2] - end[2]) < 1e-6, `snapped to ${JSON.stringify(snapped)}`);
+  assert.ok(snapped && Math.hypot(snapped[0] - end[0], snapped[1] - end[1], snapped[2] - end[2]) < 1e-3 /* (the body's own corner lies on the arc's end here, and either is that place) */, `snapped to ${JSON.stringify(snapped)}, not ${JSON.stringify(end)}`);
   const centre = "d/e_001.c" as never;
   assert.ok(!consumed(shown).has(centre), "the centre of the arc can be picked");
 });
@@ -133,7 +181,7 @@ test("the middle point drawn on a selected curved edge of the body can be picked
   const s = open();
   const sc = scene(s);
   const e = (Object.values(sc.parts) as Part[]).find((p) => p.kind === "line" && p.origin === "body" && p.mid && sketchOfEdge(sc, p.ref)?.ref === "d/e_015.s0")!;
-  const st = { ...createState({ ...s, click: { ...s.click, selection: [e.ref] as never } }), cam: homeCamera() };
+  const st = { ...createState({ ...s, click: { ...s.click, selection: [e.ref] as never } }), cam: homeCamera(), sketchOn: { ref: "w/XY", centre: [0, 0, 0], n: [0, 0, 1] } as never }; // (the middle points show only while sketching, \`in_2132\`)
   const src = sketchOfEdge(sc, e.ref)!;
   const pj = projector(st.cam, 800, 600);
   const q = pj.project(src.centre!);
@@ -144,25 +192,42 @@ test("the middle point drawn on a selected curved edge of the body can be picked
   assert.equal(candidatesAt(sc, pj.view(q[0] + 3, q[1] - 2), { ...opts, centres: [] }).some((c) => c.ref === src.centreRef), false, "and only while its edge is selected");
 });
 
-test("the thin-wall body (`in_229`): a side of a trimmed sketch can be pulled out (the arcs' ends sit on the corners and go with them); a size that breaks a step is not shown as a collapsed body, it says why, and the first undo puts the open operation away instead of undoing the step before it", () => {
+test("the thin-wall body (`in_229`, `in_2036`): a side of a trimmed sketch pulled out or pushed in is a push / pull step at the end (the prism the side sweeps; the sketch and the steps before stay as they were); the open operation shows the body as it would be, and the first undo puts the open operation away instead of undoing the step before it", () => {
   const r = openSession(kernel, readFileSync(new URL("./fixtures/thin-wall.cad.json", import.meta.url), "utf8")) as unknown as { value: Session };
-  const s = r.value;
+  const s = unlinkAll(r.value);
   const sc = scene(s);
   const side = "b/body/f@0.5264,-0.838,0.1437,4.5712" as never;
+  const area = areaOf(sc.parts[side] as Part);
+  assert.ok(area > 100, `the side has an area (${area})`);
   const begin = () => reduce({ ...createState({ ...s, click: { ...s.click, selection: [side] as never } }), cam: homeCamera() }, { type: "begin", name: "pushpull" }, { w: 800, h: 600, now: 0 });
-  // out: works
+  // out by 3, and in by half a millimetre (less than the wall is thick): the prism is added or cut
+  for (const d of [3, -0.5]) {
+    let st = begin();
+    assert.equal(st.op!.edit, undefined, "no step is changed: the sketch's side is not moved");
+    st = { ...st, op: { ...st.op!, value: d } };
+    const out = reduce(st, { type: "typed", key: "Enter", shift: false }, { w: 800, h: 600, now: 0 });
+    assert.equal(out.session.message, null, `${d}`);
+    assert.deepEqual(out.session.outcome.errors, {}, `${d}: every step is made`);
+    const steps = scene(out.session).steps;
+    assert.equal(steps.length, sc.steps.length + 1, `${d}: one step was added`);
+    assert.deepEqual(steps.slice(0, -1), sc.steps, `${d}: the steps before it are as they were`);
+    assert.equal(steps.at(-1)!.type, "pushPull");
+    assert.equal(steps.at(-1)!.params.depth, d);
+    assert.ok(Math.abs(out.session.outcome.kernel!.volume! - (s.outcome.kernel!.volume! + area * d)) < 0.5, `${d}: the volume changed by the prism, ${area} x ${d} (${s.outcome.kernel!.volume} to ${out.session.outcome.kernel!.volume})`);
+    assert.equal(drawnOf(scene(out.session)), drawnOf(sc), `${d}: the sketch is as drawn (the arcs' ends did not move)`);
+    assert.deepEqual(scene(out.session).relations, sc.relations, `${d}: its constraints are as they were`);
+  }
+  // in by 6, through the thin wall: the fillet made before is not made again on a narrower body (the old way broke it); the cut is made on the body as it is, and takes less than a full prism, as the body is hollow behind the wall
   let st = begin();
-  st = { ...st, op: { ...st.op!, value: 3 } };
-  const out = reduce(st, { type: "typed", key: "Enter", shift: false }, { w: 800, h: 600, now: 0 });
-  assert.equal(out.session.message, null);
-  assert.ok((out.session.outcome.kernel!.volume ?? 0) > (s.outcome.kernel!.volume ?? 0) + 100, "the body grew");
-  assert.equal(scene(out.session).steps.length, sc.steps.length, "no step added");
-  // in too far: the fillet of a straight edge made before is no longer one the kernel can round, so it is made as a region across the faces beside it (`in_405`): the picture is that body, with the reason said, not a collapsed one
-  st = begin();
   st = { ...st, op: { ...st.op!, value: -6 } };
   const f = frameOf(st, { w: 800, h: 600 });
   assert.notEqual(f.mesh, s.outcome.kernel!.mesh, "the body is shown as it would be");
-  assert.ok(/could not be made as a smooth round/.test(f.message), f.message);
+  const deep = reduce(st, { type: "typed", key: "Enter", shift: false }, { w: 800, h: 600, now: 0 });
+  assert.equal(deep.session.message, null);
+  assert.deepEqual(deep.session.outcome.errors, {}, "no step lost its shape");
+  assert.equal(scene(deep.session).steps.at(-1)!.params.depth, -6);
+  const cut = s.outcome.kernel!.volume! - deep.session.outcome.kernel!.volume!;
+  assert.ok(cut > area * 0.5 + 100 && cut < area * 6 - 100, `more than the half millimetre took, less than a solid prism of 6 (${cut} of ${area * 6})`);
   // the first undo puts the open operation away; the steps stay
   const undone = reduce(st, { type: "undo" } as never, { w: 800, h: 600, now: 0 });
   assert.equal(undone.op, null);
@@ -203,26 +268,35 @@ test("an arc's radius that its tangent lines cannot follow is refused, with the 
   assert.equal(arcRadiusCommand(sc, "d/e_013.s0" as never, 5), null, "no command that lets go of the tangents");
 });
 
-test("a flat side of an extrusion whose walls are tangent to arcs, in a body that has been turned, can be pulled: the arcs change size, the sketch stays closed and the step keeps its shape (`in_231`)", () => {
+test("a flat side of an extrusion whose walls are tangent to arcs, in a body that has been turned, can be pulled: it is a push / pull step at the end, the prism the side sweeps; the sketch stays as drawn (the arcs keep their size) and every step keeps its shape (`in_231`, `in_2036`)", () => {
   const r = openSession(kernel, readFileSync(new URL("./fixtures/inset-chamfer.cad.json", import.meta.url), "utf8")) as unknown as { value: Session };
-  const s = r.value;
+  const sc0 = scene(r.value);
+  // (the side is told by the sketch line it was extruded from while the body is linked, as the file reads; then the body is let go of its sketch, and pulling the side does not move that line)
+  const side = (Object.values(sc0.parts) as Part[]).find((p) => p.kind === "plane" && p.origin === "body" && !p.rounded && faceEdit(sc0, p.ref)?.kind === "side" && Math.abs(p.at[0]) > 0 && p.ref.includes("f@-0.1761"))!;
+  const s = unlinkAll(r.value);
   const sc = scene(s);
-  const side = Object.values(sc.parts).find((p) => p.kind === "plane" && p.origin === "body" && !p.rounded && startOp(sc, [p.ref], "pushpull").ok && (startOp(sc, [p.ref], "pushpull") as { op: { edit?: { kind: string } } }).op.edit?.kind === "side" && Math.abs(p.at[0]) > 0 && p.ref.includes("f@-0.1761"))!;
   assert.ok(side, "the flat wall of the rounded extrusion");
   const op = startOp(sc, [side.ref], "pushpull");
   assert.ok(op.ok);
-  const made = runOp(s, { ...op.op, value: 3 })!;
-  assert.equal(made.session.message, null, "it moves");
-  assert.deepEqual(made.session.outcome.errors, {}, "no step lost its shape");
-  const after = scene(made.session);
-  for (const ref of sc.steps[0]!.parts) assert.ok(after.parts[ref as never], `${ref} is still there`);
-  assert.ok(made.session.outcome.kernel!.volume! > s.outcome.kernel!.volume!, "the body is bigger");
-  // the sketch's corners stayed in its plane and its tangent relations hold (the solver found them, nothing was left a hair off)
-  for (const q of Object.values(after.parts)) {
-    if (q.kind !== "corner" || q.origin !== "drawn" || !q.plane) continue;
-    const pl = after.parts[q.plane];
-    if (pl?.kind !== "plane") continue;
-    const n = normalOfPlane(pl);
-    assert.ok(Math.abs(dot(sub(q.at, pl.at), n)) < 1e-7, `${q.ref} is in its plane`);
+  assert.equal(op.op.edit, undefined, "no step is changed: the sketch's side is not moved");
+  const area = areaOf(side);
+  assert.ok(area > 100, `the side has an area (${area})`);
+  for (const d of [3, -1]) {
+    const made: { session: Session } = runOp(s, { ...op.op, value: d })!;
+    assert.equal(made.session.message, null, `${d}: it moves`);
+    assert.equal(made.session.conflict, null);
+    assert.deepEqual(made.session.outcome.errors, {}, `${d}: no step lost its shape`);
+    const after = scene(made.session);
+    assert.equal(after.steps.length, sc.steps.length + 1, `${d}: one step was added`);
+    assert.deepEqual(after.steps.slice(0, -1), sc.steps, `${d}: the steps before it are as they were`);
+    assert.equal(after.steps.at(-1)!.type, "pushPull");
+    assert.equal(after.steps.at(-1)!.params.depth, d);
+    for (const ref of sc.steps[0]!.parts) assert.ok(after.parts[ref as never], `${ref} is still there`);
+    // (the list ends with the chamfer: the pull is made before it and the chamfer is made again on the pulled body, `dec_rounds_belong_to_edges` stage 1, `in_2049`; so the volume is near the prism's, not exactly it)
+    assert.equal(after.steps.at(-1)!.params.early, 1, `${d}: made before the chamfer that ends the list`);
+    assert.ok(Math.abs(made.session.outcome.kernel!.volume! - (s.outcome.kernel!.volume! + area * d)) < Math.abs(area * d) * 0.05, `${d}: the volume changed by about the prism, ${area} x ${d} (${s.outcome.kernel!.volume} to ${made.session.outcome.kernel!.volume})`);
+    // the sketch: every corner and middle where it was drawn, its constraints as they were
+    assert.equal(drawnOf(after), drawnOf(sc), `${d}: the sketch is as drawn`);
+    assert.deepEqual(after.relations, sc.relations);
   }
 });

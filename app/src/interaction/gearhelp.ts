@@ -1,5 +1,6 @@
 // What each number of the gear box means, in a line (`in_685`): the box is a panel with every number named and explained, not a row of bare numbers. Words only; the numbers are `tools.ts`'s.
 import type { GearKey } from "./tools.ts";
+import { withMark } from "../shared/numbers.ts";
 import { KEYS, standardKey } from "../operation/bore.ts";
 
 /** What each number of a cam says, in a line (`dec_spline_and_cams`), by the label the box shows */
@@ -27,7 +28,7 @@ export const CAM_HINTS: Record<string, string> = {
   Angle: "Turns the whole drawing about the shaft, degrees counter-clockwise from +x: where the engaged tooth and the pawl sit.",
   Roller: "Radius of the follower's roller, mm; 0 for a point follower. The outline is taken in by this much; a roller too big for a tight turn is refused.",
 };
-export const camTitle = (kind: string, law?: string, centres?: string, layout?: string): string => (kind === "geneva" && layout && layout !== "apart" ? `Geneva drive ${layout === "model" ? "as a 3D model" : "assembled (sketch)"}${centres ? `, shafts ${centres} apart` : ""}` : kind === "linear" ? "Straight ratchet and pawl" : kind === "geneva" ? `Geneva wheel and crank${centres ? `, shafts ${centres} apart` : ""}` : kind === "ratchet" ? "Ratchet wheel and pawl" : kind === "eccentric" ? "Eccentric cam" : kind === "snail" ? "Snail cam" : `Disc cam, ${law ?? "cycloidal"}`);
+export const camTitle = (kind: string, law?: string, centres?: string, layout?: string): string => (kind === "geneva" && layout && layout !== "apart" ? `${layout === "model" ? "Geneva drive as a 3D model" : "Geneva drive assembled (sketch)"}${centres ? `, shafts ${centres} apart` : ""}` : kind === "linear" ? "Straight ratchet and pawl" : kind === "geneva" ? `Geneva wheel and crank${centres ? `, shafts ${centres} apart` : ""}` : kind === "ratchet" ? "Ratchet wheel and pawl" : kind === "eccentric" ? "Eccentric cam" : kind === "snail" ? "Snail cam" : `Disc cam, ${law ?? "cycloidal"}`);
 export const GEAR_HINTS: Record<GearKey, string> = {
   sun: "Teeth on the sun, the middle gear. Type the planet's teeth or a ratio and the rest follows.",
   planet: "Teeth on each planet. The ring gets sun + 2 planets teeth. Leave empty to let a ratio choose.",
@@ -94,16 +95,22 @@ export const PLANETARY_HINTS: Partial<Record<GearKey, string>> = {
   clearance: "Gap between a tooth tip and the bottom of its partner's gap, in modules. 0.25 is standard.",
 };
 /** The name the box shows for the kind of gear being made. */
-export function gearTitle(g: { planetary?: true; face?: "gear" | "pinion"; spiral?: true; crown?: true; bevel?: true; internal?: boolean; rack?: boolean; pulley?: string; sprocket?: true; iso?: true; cycloidal?: true; mesh?: unknown }): string {
-  const what = g.face === "gear" ? "Face gear" : g.face === "pinion" ? "Spur pinion (for a face gear)" : g.spiral ? "Spiral bevel gear" : g.crown ? "Crown gear" : g.bevel ? "Bevel gear (approximation)" : g.pulley ? `${g.pulley === "2GT" ? "GT2" : g.pulley === "3GT" ? "GT3" : g.pulley === "HTD5M" ? "HTD 5M" : "HTD 8M"} pulley` : g.sprocket ? (g.iso ? "ISO sprocket" : "Sprocket") : g.cycloidal ? (g.internal ? "Clock ring" : g.rack ? "Clock rack" : "Clock gear") : g.rack ? "Rack" : g.internal ? "Ring gear" : "Gear";
+export function gearTitle(g: { planetary?: true; face?: "gear" | "pinion"; spiral?: true; crown?: true; bevel?: true; internal?: boolean; rack?: boolean; pulley?: string; sprocket?: true; iso?: true; cycloidal?: true; worm?: true; wheel?: true; hypoid?: boolean; mesh?: { src: { spec: { worm?: unknown; wheel?: unknown } } } }): string {
+  const worm = !!g.worm || !!g.mesh?.src.spec.wheel, wheel = !!g.wheel || !!g.mesh?.src.spec.worm; // (a partner made by Mesh gear: a worm's is its wheel, a wheel's its worm)
+  const what = worm ? "Worm" : wheel ? "Worm wheel" : g.hypoid ? "Hypoid bevel gear" : g.face === "gear" ? "Face gear" : g.face === "pinion" ? "Spur pinion (for a face gear)" : g.spiral ? "Spiral bevel gear" : g.crown ? "Crown gear" : g.bevel ? "Bevel gear (approximation)" : g.pulley ? `${g.pulley === "2GT" ? "GT2" : g.pulley === "3GT" ? "GT3" : g.pulley === "HTD5M" ? "HTD 5M" : "HTD 8M"} pulley` : g.sprocket ? (g.iso ? "ISO sprocket" : "Sprocket") : g.cycloidal ? (g.internal ? "Clock ring" : g.rack ? "Clock rack" : "Clock gear") : g.rack ? "Rack" : g.internal ? "Ring gear" : "Gear";
   if (g.planetary) return "Planetary gear set";
   return g.mesh ? `${what} (meshing)` : what;
 }
+
+/** What a pulley's numbers mean where it differs from a gear's: its clearance is in mm, not in modules. */
+export const PULLEY_HINTS: Partial<Record<GearKey, string>> = {
+  clearance: "Extra groove size in mm, all round the belt tooth. Left empty, the belt's usual value.",
+};
 
 /** A line for the bore fields that says what the standard gives for the bore as it is now (`in_690`); null for the other fields or a bore the DIN 6885 table does not cover (6 to 38 mm). */
 export function boreHint(key: GearKey, bore: number): string | null {
   if (key !== "key" && key !== "keydepth") return null;
   const k = standardKey(bore);
-  if (!k) return bore > 0 ? `No DIN 6885 key for a ${+bore.toFixed(2)} mm bore (the table is for ${KEYS[0]!.over} to ${KEYS[KEYS.length - 1]!.upto} mm): type the width and the depth.` : null;
-  return `For a ${+bore.toFixed(2)} mm bore the standard key is ${k.b} wide and the keyway ${k.t2} deep.`;
+  if (!k) return bore > 0 ? `No DIN 6885 key for a ${withMark(String(+bore.toFixed(2)))} mm bore (the table is for ${KEYS[0]!.over} to ${KEYS[KEYS.length - 1]!.upto} mm): type the width and the depth.` : null;
+  return `For a ${withMark(String(+bore.toFixed(2)))} mm bore the standard key is ${k.b} wide and the keyway ${k.t2} deep.`;
 }

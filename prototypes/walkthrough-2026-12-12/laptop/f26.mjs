@@ -1,0 +1,10 @@
+import { open, see, model, shot, rclick, clickTitle, M, drag, find, pinch, scroll } from './my.mjs';
+const { browser, p, errors } = await open('', {viewport:{width:1280,height:720}});
+await p.mouse.click(1248,32); await p.waitForTimeout(500); await p.getByText('Open tutorial').click(); await p.waitForTimeout(1000);
+await p.getByText('Trackpad',{exact:true}).click(); await p.waitForTimeout(1500);
+const at = async (t) => console.log(t, await p.evaluate(()=>{ const e=document.elementFromPoint(560,240); let s=''; let n=e; for(let i=0;i<4&&n;i++){ s+=n.tagName+'.'+(n.className||'').toString().slice(0,30)+'['+(n.textContent||'').slice(0,30)+'] < '; n=n.parentElement||(n.getRootNode().host);} return s+' shadow:'+(e.getRootNode()!==document); }));
+await at('before'); await shot(p,'f26a.png');
+await p.mouse.move(200,500); await p.mouse.down(); await p.mouse.move(300,450,{steps:10}); await p.waitForTimeout(300); await at('mid-drag'); await shot(p,'f26b.png');
+await p.mouse.move(420,380,{steps:10}); await p.mouse.up(); await p.waitForTimeout(400); await at('after drag'); await shot(p,'f26c.png');
+await p.waitForTimeout(3000); await at('3s later'); await shot(p,'f26d.png'); console.log((await see(p)).text.slice(0,400));
+console.log(errors); await browser.close();

@@ -17,7 +17,6 @@ await kernel.init();
 const select = (s: Session, refs: string[]): Session => ({ ...s, click: { ...s.click, selection: refs as never } });
 const XY = worldRef("XY");
 const vals = (o: Partial<PathRepeatValues> = {}): PathRepeatValues => ({ ...pathRepeatStart(), ...o });
-const at = (s: Session, ref: string): readonly number[] => (scene(s).parts[ref as never] as { at: readonly number[] }).at;
 const near = (a: readonly number[], b: readonly number[]) => a.forEach((x, i) => assert.ok(Math.abs(x - b[i]!) < 1e-6, `${a} against ${b}`));
 
 /** a circle of radius 3 at the origin and an open path from (0, 0) to (60, 0); the circle's face and the path's line selected */

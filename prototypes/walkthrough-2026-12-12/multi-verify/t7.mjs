@@ -1,0 +1,20 @@
+import { open, see, shot, W, P, load, st, text, type, hist, ring, clickText } from './v.mjs';
+const { browser, p, errors } = await open('');
+await load(p, 'asm4.cad.json');
+let [x, y] = await P(p, [50, 30, 56]); let a = await P(p, [20, 30, 15]); let b = await P(p, [80, 30, 15]);
+await p.mouse.dblclick(x, y, { delay: 90 }); await W(p, 700);
+await p.keyboard.down('Shift'); await p.mouse.click(a[0], a[1]); await W(p, 500); await p.mouse.click(b[0], b[1]); await p.keyboard.up('Shift'); await W(p, 700);
+console.log('sel', (await st(p)).split('::')[2]);
+await ring(p, 1200, 250, 'Move', 'Glue'); await W(p, 1500); console.log('glue', (await st(p)).split('::')[2], await text(p)); await shot(p, 't7a.png');
+await p.keyboard.press('Escape'); await W(p, 300); await p.mouse.click(1250, 150); await W(p, 500);
+await p.mouse.dblclick(x, y, { delay: 90 }); await W(p, 700); console.log('sel bar', (await st(p)).split('::')[2]);
+await p.keyboard.press('m'); await W(p, 700); await type(p, '15'); await p.keyboard.press('Enter'); await W(p, 2500);
+console.log('moved', await st(p)); await shot(p, 't7b.png');
+console.log('HIST', await hist(p));
+// interference: push bar down 5
+await p.keyboard.press('Escape'); await p.mouse.click(1250, 150); await W(p, 500);
+[x, y] = await P(p, [60, 30, 56]);
+await p.mouse.dblclick(x, y, { delay: 90 }); await W(p, 700);
+await p.keyboard.press('m'); await W(p, 700); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await type(p, '-5'); await W(p, 300); console.log((await see(p)).inputs); await p.keyboard.press('Enter'); await W(p, 2500);
+console.log('down5', await st(p), await text(p)); await shot(p, 't7c.png');
+console.log(errors); await browser.close();

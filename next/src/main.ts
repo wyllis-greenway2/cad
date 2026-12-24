@@ -9,9 +9,6 @@ import { createBodyOps } from "./controllers/bodyops.ts";
 import type { Mark } from "./controllers/bodyselect.ts";
 import { createBodySelect } from "./controllers/bodyselect.ts";
 import { createBoxSelect } from "./controllers/boxselect.ts";
-import { createClearanceControl } from "./controllers/clearancecontrol.ts";
-import { createClearancePanel } from "./ui/clearancedraw.ts";
-import { noClearances } from "./interaction/clearance.ts";
 import { visibleFrom } from "./interaction/pick.ts";
 import { project, type Axis, type Viewport } from "./view/camera.ts";
 import * as dev from "./app/dev.ts";
@@ -25,10 +22,11 @@ import { createInfoBar } from "./ui/infobardraw.ts";
 import { attach } from "./view/input.ts";
 import type { App } from "./app/docstate.ts";
 import { createIntents } from "./app/intents.ts";
+import { createLearn } from "./app/learnwire.ts";
 import { createKeys } from "./app/keys.ts";
 import { moreItems } from "./interaction/moremenu.ts";
 import { createNotices } from "./interaction/notices.ts";
-import { extrudeOp } from "./interaction/operations.ts";
+import { extrudeOp, loftOp, revolveOp, sweepOp } from "./interaction/operations.ts";
 import { asideMm, spotBeside, wayAcross } from "./interaction/arrowspot.ts";
 import { insideLoops } from "./interaction/extrude.ts";
 import { editNumber, rowsOf } from "./interaction/steplist.ts";
@@ -47,6 +45,7 @@ import { vOf, worldFrame, type Frame } from "./view/planes.ts";
 import { createSelection } from "./controllers/selection.ts";
 import { gridLevel, gridLevelAt } from "./view/sense.ts";
 import { to2, to3, type ToolKind } from "./sketching/plane.ts";
+import { TOOLS } from "./interaction/toolspec.ts";
 import { createSketch } from "./sketching/control.ts";
 import { createStepList } from "./ui/steplistdraw.ts";
 import { createStudio } from "./app/studio.ts";
@@ -57,6 +56,7 @@ import * as view from "./view/view.ts";
 import { bodyThings, lookedAt, withMoved, type Scene } from "./view/scene.ts";
 import type { BodyPick, RegionPick } from "./controllers/selection.ts";
 import { createWorld } from "./draw/world.ts";
+import { settings } from "./settings.ts";
 
 const params = new URLSearchParams(location.search);
 dev.tuneFromAddress(params);
@@ -137,9 +137,10 @@ const plane = createSketchPlane({
 });
 const orbc = createOrbControl({
   // the orb's subject: the body being moved (a task's draft), else the sketch plane placed (out of the way while a drawing tool is on)
-  target: () => bmove.target() ?? (plane.placed() && !plane.placedKey() && !sk.active() ? { id: "sketch", frame: plane.placed()! } : null),
+  target: () => bmove.target() ?? ext.orbTarget() ?? (plane.placed() && !plane.placedKey() && !sk.active() ? { id: "sketch", frame: plane.placed()! } : null),
   set: (_id, f) => {
     if (bmove.on()) bmove.set(f);
+    else if (ext.orbTarget()) ext.setFrame(f);
     else plane.put(f);
   },
   copy: () => null,
@@ -206,17 +207,32 @@ const extrudeOfRegion = (r: Omit<NonNullable<ReturnType<typeof sk.regionAt>>, "c
     };
   return extrudeOp({ ...r, source: plane.liveSource(r.key), snap, at: base, current: () => studio.state().current });
 };
+/** the revolve of a closed figure: the orb is the axis, begun on the figure's left side along its plane's v axis (`dec_operation_drivers`) */
+const revolveOfRegion = (r: Omit<NonNullable<ReturnType<typeof sk.regionAt>>, "click">) =>
+  revolveOp({ ...r, current: () => studio.state().current, id: `revolve:${r.key}` });
+/** the loft of a closed figure: the first shape of it, the others are added by the next clicks (`LoftOperation.withPick`) */
+const loftOfRegion = (r: Omit<NonNullable<ReturnType<typeof sk.regionAt>>, "click">) =>
+  loftOp([{ key: r.key, frame: r.frame, def: r.def, region: r.region }], { current: () => studio.state().current });
+/** the sweep a click makes a part of: a click inside a closed figure is its shape, a click on a line or an arc of another drawing its path; the first of them opens it and the next is added (`SweepOperation.withPick`) */
+const sweepOfClick = (x: number, y: number) => {
+  const r = sk.regionAt(x, y),
+    cur = { current: () => studio.state().current };
+  if (r) return sweepOp({ key: r.key, frame: r.frame, def: r.def, region: r.region }, null, cur);
+  const p = sk.pathAt(x, y);
+  return p ? sweepOp(null, p, cur) : null;
+};
 const ext = createOperations({
   view: viewport,
-  pick: (x, y) => {
+  pick: (x, y, mode) => {
     const r = sk.regionAt(x, y);
-    return r ? extrudeOfRegion(r, r.click) : null;
+    if (mode === "sweep") return sweepOfClick(x, y);
+    return r ? (mode === "revolve" ? revolveOfRegion(r) : mode === "loft" ? loftOfRegion(r) : extrudeOfRegion(r, r.click)) : null;
   },
   recipe: () => studio.state().steps,
   busy: () => studio.state().busy,
-  change: (steps) => {
+  change: (steps, label) => {
     studio.change(steps);
-    record("Extrude");
+    record(label ?? "Extrude");
     selection.clear(); // (the figure was picked to be made: it is a body now)
   },
   ask: (a, key) => studio.ask(a, key),
@@ -244,41 +260,9 @@ const bodies = createBodySelect({
   square: (n) => {
     s = view.lookAlong(s, env(), scale(n, -1));
   },
-  press: (id) =>
-    tools.arm(
-      (
-        {
-          "body:sketch": "sketch-face",
-          "body:pull": "pull",
-          "body:round": "round",
-          "body:chamfer": "chamfer",
-        } as Record<string, string>
-      )[id] ?? id,
-    ),
+  press: (id) => tools.arm(TOOLS.find((t) => t.arg === id)?.id ?? id), // (a bar button is the tool whose `arg` it is)
   selection,
 });
-// ---- clearances: groups of faces and their modifiers; the tool shows the bodies see-through (`dec_clearance_tool`) ----
-const clear = createClearanceControl({
-  view: viewport,
-  meshes: () => studio.state().meshes,
-  selection,
-  record: (label, merge) => record(label, merge),
-});
-/** the tool opens with nothing else half done; what was picked stays picked */
-function openClearance() {
-  while (sk.stop()) {
-    /* the sketch tool is put away */
-  }
-  sk.dismissOffers();
-  const kept = selection.body();
-  auto.cancel();
-  tools.cancel();
-  ext.cancel();
-  bmove.cancel();
-  if (kept) selection.setBody(kept);
-  else selection.clear();
-  clear.open();
-}
 // ---- the helper bar: the page has one, and it says what the sketch's selection or the body's pick offers (`in_1576`) ----
 const badge = createBadge(document.body); // (the tool that is armed, following the pointer)
 const freeBadge = createBadge(document.body); // (the orb's ball in free move: the pan arrows, over it)
@@ -306,6 +290,7 @@ const bodyOps = createBodyOps({
   faceFacts: plane.faceFacts,
   planes: scenePlanes,
   view: viewport,
+  say: (t) => say(t),
 });
 const bmove = createBodyMove({
   meshes: () => studio.state().meshes,
@@ -324,7 +309,7 @@ const auto = createAutoHandles({
     const p = selection.get();
     return p && p.kind !== "sketch" ? p : null;
   },
-  busy: () => sk.active() || tools.armed() !== null || ext.active() || bmove.on() || clear.isOpen(),
+  busy: () => sk.active() || tools.armed() !== null || ext.active() || bmove.on(),
   operation: (action, pick) => {
     if (action !== "region:extrude") return bodyOps.operationFor(action, pick as BodyPick);
     const p = pick as RegionPick,
@@ -352,16 +337,15 @@ const auto = createAutoHandles({
 });
 const { candidatesAt, selectAt } = createPicking({ bodies, sk, selection, say });
 // ---- undo and redo of the drawings and the recipe together, and the step list with its numbers ----
-const undo = new Undo<App>({ sketches: {}, steps: [], faces: new Map(), clearances: noClearances() });
+const undo = new Undo<App>({ sketches: {}, steps: [], faces: new Map() });
 function record(label: string, merge?: string) {
-  undo.do({ sketches: sk.snapshot(), steps: studio.state().steps, faces: new Map(plane.facePlanes), clearances: clear.data() }, label, merge);
+  undo.do({ sketches: sk.snapshot(), steps: studio.state().steps, faces: new Map(plane.facePlanes) }, label, merge);
 }
 function restore(a: App | null) {
   if (!a) return;
   ext.cancel();
   bmove.cancel();
   selection.clear();
-  clear.restore(a.clearances ?? noClearances());
   plane.facePlanes.clear();
   for (const [k, v] of a.faces) plane.facePlanes.set(k, v);
   plane.dropIfGone();
@@ -374,6 +358,7 @@ const list = createStepList(document.body, {
     if (next) {
       studio.change(next);
       record("Number", `s:${id}:${key}`);
+      if (studio.state().steps.find((x) => x.id === id)?.kind === "sketch") learn.did("history.number");
     }
   },
 });
@@ -384,7 +369,6 @@ const files = createFileMenu({
   ext,
   facePlanes: plane.facePlanes,
   placedKey: plane.placedKey,
-  clearances: clear.data,
   gameOn: () => game.on,
   endGame,
   restore,
@@ -395,11 +379,9 @@ const files = createFileMenu({
 const hasBody = () => studio.state().meshes.length > 0,
   hasModel = () => studio.state().steps.length > 0 || sk.hasDrawing();
 const more = createMoreMenu(document.body, (id) => {
-  if (id !== "clearances") return void files.choose(id);
-  if (game.on) endGame();
-  openClearance();
+  if (id === "learn") learn.toggle();
+  else void files.choose(id);
 });
-const clearPanel = createClearancePanel(document.body, clear, openClearance);
 // ---- the tools, run the one way: the ring's items are the registry (`interaction/toolspec.ts`), a click arms one, a right click finishes it (`controllers/toolcontrol.ts`) ----
 const tools = createToolControl({
   notify,
@@ -408,13 +390,13 @@ const tools = createToolControl({
   drawStep: () => sk.drawStep(),
   drawStop: () => sk.stop(),
   extrude: {
-    start: () => {
+    start: (mode) => {
       while (sk.stop()) {
         /* the sketch tool is put away */
       }
       sk.dismissOffers();
       selection.clear();
-      ext.start();
+      ext.start(mode);
     },
     active: () => ext.active(),
     open: () => ext.pulling(),
@@ -472,18 +454,66 @@ const menu = createMenu(document.body, (id) => {
   }
 });
 const ui = createUi(document.body, {
-  look: plane.lookAt,
+  look: (axis) => {
+    plane.lookAt(axis);
+    learn.did("plane.chosen");
+  },
   reset,
   toggleWorld: () => {
     s = view.toggleWorld(s);
   },
 });
 
-const keys = createKeys({ clear, sk, ext, tools, auto, box, orbc, selection, infobar, menu, more, game, undo, restore, startGame, endGame });
+// ---- the guide that teaches a new person the app (`dec_learn_guide`): what the page shows is read into facts each picture, the actions the person does finish its lessons ----
+const learn = createLearn({
+  host: document.body,
+  viewport,
+  view: () => s,
+  notify,
+  panes: () => ({ scale: view.gizmoScale(s), shown: !s.worldHidden && view.paneLevel(s.c) > settings.world.paneUsableLevel }),
+  fills: () => sk.fills(),
+  regionPicked: () => selection.region() !== null,
+  arrow: () => ext.drawing(null)?.handles[0]?.points ?? null,
+  meshes: () => studio.state().meshes,
+  mover: () => orbc.drawing(null)?.handles ?? null,
+  picked: () => {
+    const b = selection.body();
+    return { faces: b?.faces.length ?? 0, edges: b?.edges.length ?? 0 };
+  },
+  sketchStep: () => studio.state().steps.find((x) => x.kind === "sketch")?.id ?? null,
+  facts: () => {
+    const st = studio.state(),
+      pick = selection.body();
+    let circles = 0,
+      faceCircles = 0;
+    for (const [k, n] of Object.entries(sk.circlesByPlane())) {
+      circles += n;
+      if (k.startsWith("face:")) faceCircles += n;
+    }
+    return {
+      ring: { open: menu.isOpen(), level: menu.level() },
+      tool: tools.armed()?.id ?? null,
+      circles,
+      faceCircles,
+      facePlanes: plane.facePlanes.size,
+      region: selection.region() !== null,
+      arrow: ext.drawing(null) !== null,
+      pick: {
+        whole: !!pick && !pick.faces.length && !pick.edges.length && !pick.vertices.length && pick.whole.length > 0,
+        faces: pick?.faces.length ?? 0,
+        edges: pick?.edges.length ?? 0,
+      },
+      steps: st.steps.map((x) => ({ id: x.id, kind: x.kind, ...(typeof x.params.mode === "string" ? { mode: x.params.mode } : {}) })),
+      bodies: st.meshes.length,
+      history: files.historyOpen(),
+      busy: infobar.editing() || markdraw.editing(),
+    };
+  },
+});
+const keys = createKeys({ sk, ext, tools, auto, box, orbc, selection, infobar, menu, more, game, undo, restore, startGame, endGame, onUndo: (k) => learn.did(k === "undo" ? "undo.used" : "redo.used") });
 attach(
   canvas,
-  createIntents({
-    clear,
+  learn.tap(createIntents({
     sk,
     ext,
     bodies,
@@ -511,7 +541,7 @@ attach(
     beginOnFace: plane.beginOnFace,
     endGame,
     startGame,
-  }),
+  })),
   () => document.pointerLockElement === canvas,
 );
 
@@ -568,11 +598,10 @@ function frame(now: number) {
       : { hover: regions.orb.hover ?? bodyOrbs.hover, spread: regions.orb.spread ?? bodyOrbs.spread },
     fills: sk.fills(),
     lines: sk.lines(game.on ? null : pointer),
-    ghosts: bmove.preview() || studio.state().preview ? null : clear.ghosts(),
-    ...(wireframe || sk.active() || clear.isOpen()
+    ...(wireframe || sk.active()
       ? {
           looks: Object.fromEntries(
-            [...model.things.map((t) => t.id), ...(wireframe || clear.isOpen() ? studio.state().meshes.map((m) => m.id) : [])].map(
+            [...model.things.map((t) => t.id), ...(wireframe ? studio.state().meshes.map((m) => m.id) : [])].map(
               (id) => [id, SEE_THROUGH],
             ),
           ),
@@ -590,24 +619,24 @@ function frame(now: number) {
     freeBadge.show(q ? "move4" : null, q ? { x: q.x - 27, y: q.y - 62 } : null); // (the badge stands 14 px right of and below the place it is given: it ends up centred over the ball)
   }
   {
-    const sub = game.on ? null : (ext.subject() ?? bodies.subject(sk.active() || ext.active() || clear.isOpen())),
+    const sub = game.on ? null : (ext.subject() ?? bodies.subject(sk.active() || ext.active())),
       e = env();
     infobar.show(sub?.info ?? null, sub?.at ?? null, sub?.on ?? null, e.w, e.h);
     const first = keys.takeTyped();
-    if (first !== null && infobar.startEdit("d", first)) ext.typedBegun();
+    if (first !== null && infobar.startEdit(ext.numberId(), first)) ext.typedBegun();
     markdraw.show(game.on ? [] : sk.marks(now), sk.handlers);
   }
   {
     const st = studio.state();
     list.show({ rows: files.historyOpen() ? rowsOf(st.steps, st.snapshot) : [] });
   }
-  clearPanel.show(clear.panel());
-  more.show(moreItems({ hasModel: hasModel(), hasBody: hasBody(), history: files.historyOpen() }));
+  more.show(moreItems({ hasModel: hasModel(), hasBody: hasBody(), history: files.historyOpen(), learn: learn.on() }));
   sk.frame(now);
   tools.update(now);
   pageNotices.sync(now);
   ladder.frame(now);
   noticeStack.show(notices.visible(now));
+  learn.frame(now);
   ui.update(view.pageState(s, e));
   requestAnimationFrame(frame);
 }

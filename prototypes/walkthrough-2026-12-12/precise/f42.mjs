@@ -1,0 +1,12 @@
+import { open, see, model, shot, rclick, clickTitle, clickExact, clickText, W, ringx, msg, load, titles, under, sx, sy, rels, partsOf, con, drag, setB, free, save } from './b.mjs';
+const { browser, p, errors } = await open('');
+await load(p, 'part4.cad.json');
+await ringx(p, 250, 300, 'View', 'Tape measure'); await W(p, 1500);
+const panel = async (tag) => { const t = (await see(p)).text; console.log('## ' + tag + ': ' + t.slice(0, 1600)); };
+await panel('nothing selected'); await shot(p, 'f42a.png');
+const pick = async (tag, pts) => { await p.mouse.click(1250, 760); await W(p, 400); let first = true; for (const [x, y] of pts) { if (!first) await p.keyboard.down('Shift'); await p.mouse.click(x, y); if (!first) await p.keyboard.up('Shift'); first = false; await W(p, 600); } console.log(JSON.stringify((await model(p)).selection)); await W(p, 800); await panel(tag); await shot(p, 'f42_' + tag.replace(/\W/g, '_') + '.png'); };
+await pick('hole wall', [[600, 575]]);
+await pick('floor+top', [[740, 480], [900, 450]]);
+await pick('top+chamfer', [[900, 450], [1030, 470]]);
+console.log(errors);
+await browser.close();

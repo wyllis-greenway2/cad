@@ -1,0 +1,295 @@
+// The guide on the page (`dec_learn_guide`): the tag (a dark pill like the page's notices, with a little stage that shows the gesture, an x, and draggable anywhere), the blue pulse over the real part to use, the bar at the top (Pause / Start, the way of working,
+// what has been learned, a mark that can be dragged), and the card that asks how the person works. It draws what `app/learnwire.ts` says and decides nothing: a press is reported, and the wire changes the record.
+import { COLUMN, FIXED, NO_SELECT, ROW } from "./css.ts";
+import { drawDemo, type DemoHost } from "./demodraw.ts";
+import { ENVS, type Demo, type Env } from "../learn/lessons.ts";
+import { settings } from "../settings.ts";
+
+export type Shape =
+  | { kind: "rect"; x: number; y: number; w: number; h: number }
+  | { kind: "dot"; x: number; y: number; r: number }
+  | { kind: "poly"; pts: readonly (readonly [number, number])[][] } // filled parts (a face, a closed drawing)
+  | { kind: "line"; pts: readonly (readonly [number, number])[][] }; // strokes (an edge, an arrow)
+export interface GuideHandlers {
+  skip(): void;
+  moved(at: { x: number; y: number }): void;
+  pause(): void;
+  mark(k: number): void;
+  chooseEnv(env: Env): void;
+  changeEnv(): void;
+  later(): void;
+}
+export interface TagView {
+  id: string;
+  title: string;
+  say: string;
+  demo: Demo;
+  /** the tag says it was done, for a moment, and goes */ thanks: boolean;
+  /** where the person put it (null: the corner it begins in) */ at: { x: number; y: number } | null;
+}
+export interface BarView {
+  paused: boolean;
+  env: Env | null;
+  done: number;
+  total: number;
+  /** the name of each lesson on the line, in order */ names: readonly string[];
+}
+const L = settings.learn,
+  DARK = settings.ui.pill,
+  TEXT = settings.ui.pillText,
+  FONT = settings.ui.font;
+const f1 = (x: number) => Math.round(x * 10) / 10;
+
+export function createGuideDraw(host: HTMLElement, demoHost: DemoHost, on: GuideHandlers) {
+  const stop = (el: HTMLElement) => {
+    el.addEventListener("pointerdown", (e) => e.stopPropagation());
+    el.addEventListener("contextmenu", (e) => e.preventDefault());
+  };
+  // ---- the pulse over real parts ----
+  const NS = "http://www.w3.org/2000/svg";
+  const pulses = document.createElementNS(NS, "svg");
+  pulses.dataset.guide = "pulse";
+  pulses.setAttribute("style", `${FIXED};left:0;top:0;width:100%;height:100%;z-index:14;pointer-events:none;overflow:visible;filter:drop-shadow(0 0 7px ${L.blue})`);
+  host.appendChild(pulses);
+
+  // ---- the tag ----
+  const tag = document.createElement("div");
+  tag.dataset.guide = "tag";
+  tag.style.cssText = `${FIXED};z-index:15;left:${L.tagPad}px;bottom:${L.tagPad + 40}px;width:${L.tagWidthPx}px;box-sizing:border-box;padding:10px 12px 12px;border-radius:16px;background:${DARK};color:${TEXT};font:13px/1.35 ${FONT};box-shadow:0 2px 12px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity ${L.fadeMs}ms;cursor:grab;touch-action:none;${NO_SELECT};${COLUMN};gap:6px`;
+  const head = document.createElement("div"),
+    title = document.createElement("div"),
+    x = document.createElement("div"),
+    say = document.createElement("div"),
+    stage = document.createElementNS(NS, "svg");
+  head.style.cssText = `${ROW};justify-content:space-between;gap:8px`;
+  title.style.cssText = "font-weight:700;font-size:14px";
+  x.textContent = "✕";
+  x.title = "Put this away";
+  x.dataset.guide = "skip";
+  x.style.cssText = `${ROW};justify-content:center;width:22px;height:22px;border-radius:11px;cursor:pointer;opacity:.7;font-size:12px;flex:none`;
+  x.addEventListener("pointerenter", () => (x.style.background = "rgba(255,255,255,.18)"));
+  x.addEventListener("pointerleave", () => (x.style.background = ""));
+  x.addEventListener("pointerdown", (e) => e.stopPropagation());
+  x.addEventListener("click", (e) => {
+    e.stopPropagation();
+    on.skip();
+  });
+  say.style.cssText = "opacity:.92;font-size:12.5px";
+  stage.setAttribute("viewBox", `0 0 ${L.stagePx[0]} ${L.stagePx[1]}`);
+  stage.setAttribute("width", String(L.stagePx[0]));
+  stage.setAttribute("height", String(L.stagePx[1]));
+  stage.style.cssText = "display:block;background:#2a2c30;border-radius:10px;align-self:center;max-width:100%";
+  head.append(title, x);
+  tag.append(head, say, stage);
+  stop(tag);
+  host.appendChild(tag);
+  let drag: { dx: number; dy: number } | null = null,
+    moved: { x: number; y: number } | null = null,
+    shown: TagView | null = null,
+    lastPaint = -1e9,
+    lit = false; // (the pulse layer has something in it)
+  tag.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    const r = tag.getBoundingClientRect();
+    drag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+    tag.setPointerCapture(e.pointerId);
+    tag.style.cursor = "grabbing";
+    tag.style.transition = "none";
+  });
+  tag.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    const r = tag.getBoundingClientRect(),
+      px = Math.max(0, Math.min(innerWidth - r.width, e.clientX - drag.dx)),
+      py = Math.max(0, Math.min(innerHeight - r.height, e.clientY - drag.dy));
+    placeTag(px, py);
+    moved = { x: px, y: py };
+  });
+  const release = () => {
+    if (!drag) return;
+    drag = null;
+    tag.style.cursor = "grab";
+    tag.style.transition = `opacity ${L.fadeMs}ms`;
+    if (moved) on.moved(moved);
+  };
+  tag.addEventListener("pointerup", release);
+  tag.addEventListener("pointercancel", release);
+  function placeTag(px: number, py: number) {
+    tag.style.left = `${px}px`;
+    tag.style.top = `${py}px`;
+    tag.style.bottom = "auto";
+  }
+
+  // ---- the bar ----
+  const bar = document.createElement("div");
+  bar.dataset.guide = "bar";
+  bar.style.cssText = `${FIXED};z-index:12;top:12px;right:64px;height:40px;box-sizing:border-box;width:${L.barWidthPx}px;padding:0 12px 0 6px;border-radius:20px;background:${DARK};color:${TEXT};font:12px ${FONT};box-shadow:0 2px 8px rgba(0,0,0,.25);${ROW};gap:10px;display:none;${NO_SELECT}`;
+  const pauseBtn = document.createElement("div"),
+    envBtn = document.createElement("div"),
+    track = document.createElement("div"),
+    fillEl = document.createElement("div"),
+    handle = document.createElement("div"),
+    count = document.createElement("div"),
+    tip = document.createElement("div");
+  pauseBtn.dataset.guide = "pause";
+  pauseBtn.style.cssText = `padding:5px 11px;border-radius:15px;background:rgba(255,255,255,.14);cursor:pointer;font-weight:600;white-space:nowrap;flex:none`;
+  envBtn.dataset.guide = "env";
+  envBtn.style.cssText = "cursor:pointer;opacity:.75;text-decoration:underline dotted;white-space:nowrap;flex:none";
+  envBtn.title = "How you work with the app: change it";
+  track.dataset.guide = "track";
+  track.style.cssText = `position:relative;flex:1;min-width:60px;height:24px;cursor:pointer;touch-action:none`;
+  const rail = document.createElement("div");
+  rail.style.cssText = "position:absolute;left:0;right:0;top:9px;height:6px;border-radius:3px;background:rgba(255,255,255,.22)";
+  fillEl.style.cssText = `position:absolute;left:0;top:9px;height:6px;border-radius:3px;background:${L.blue}`;
+  handle.style.cssText = "position:absolute;top:4px;width:16px;height:16px;margin-left:-8px;border-radius:8px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.4)";
+  tip.style.cssText = `${FIXED};padding:3px 8px;border-radius:8px;background:#000;color:#fff;font:11px ${FONT};white-space:nowrap;pointer-events:none;display:none;z-index:13`;
+  count.style.cssText = "flex:none;opacity:.85;font-variant-numeric:tabular-nums";
+  track.append(rail, fillEl, handle);
+  bar.append(pauseBtn, envBtn, track, count);
+  stop(bar);
+  host.append(bar, tip);
+  pauseBtn.addEventListener("click", () => on.pause());
+  envBtn.addEventListener("click", () => on.changeEnv());
+  let barView: BarView | null = null,
+    dragging: number | null = null;
+  const place = (k: number) => {
+    const total = barView?.total ?? 0,
+      share = total ? k / total : 0;
+    fillEl.style.width = `${share * 100}%`;
+    handle.style.left = `${share * 100}%`;
+    count.textContent = `${k} / ${total}`;
+  };
+  const words = (k: number) => (!barView ? "" : k <= 0 ? "Start over" : k >= barView.total ? "All learned" : `Next: ${barView.names[k] ?? ""}`);
+  const markAt = (e: PointerEvent): number => {
+    const r = track.getBoundingClientRect();
+    return Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (barView?.total ?? 0));
+  };
+  const showTip = (k: number) => {
+    const r = handle.getBoundingClientRect();
+    tip.textContent = words(k);
+    tip.style.display = "block";
+    tip.style.left = `${Math.max(4, r.left + r.width / 2 - tip.offsetWidth / 2)}px`;
+    tip.style.top = `${r.bottom + 8}px`;
+  };
+  track.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    track.setPointerCapture(e.pointerId);
+    dragging = markAt(e);
+    place(dragging);
+    showTip(dragging);
+  });
+  track.addEventListener("pointermove", (e) => {
+    if (dragging === null) return;
+    dragging = markAt(e);
+    place(dragging);
+    showTip(dragging);
+  });
+  const finish = () => {
+    if (dragging === null) return;
+    const k = dragging;
+    dragging = null;
+    tip.style.display = "none";
+    on.mark(k);
+  };
+  track.addEventListener("pointerup", finish);
+  track.addEventListener("pointercancel", finish);
+
+  // ---- the card that asks how the person works ----
+  const card = document.createElement("div");
+  card.dataset.guide = "env-card";
+  card.style.cssText = `${FIXED};z-index:16;left:50%;top:36%;transform:translate(-50%,-50%);width:340px;box-sizing:border-box;padding:16px 16px 14px;border-radius:18px;background:${DARK};color:${TEXT};font:13px/1.4 ${FONT};box-shadow:0 4px 22px rgba(0,0,0,.4);display:none;${COLUMN};gap:10px;${NO_SELECT}`;
+  stop(card);
+  host.appendChild(card);
+
+  return {
+    /** the tag now (null: none), after `fade` of it is to be seen */
+    tag(v: TagView | null, visible: boolean): void {
+      if (v && (!shown || shown.id !== v.id || shown.thanks !== v.thanks || shown.title !== v.title)) {
+        title.textContent = v.thanks ? "✓ Got it" : v.title;
+        say.textContent = v.say;
+        say.style.display = v.thanks ? "none" : "block";
+        stage.style.display = v.thanks ? "none" : "block";
+      }
+      if (v) {
+        shown = v;
+        if (!drag) {
+          const at = v.at ?? moved;
+          if (at) placeTag(Math.min(at.x, Math.max(0, innerWidth - L.tagWidthPx)), Math.min(at.y, Math.max(0, innerHeight - 60)));
+        }
+      }
+      tag.style.opacity = v && visible ? "1" : "0";
+      tag.style.pointerEvents = v && visible ? "auto" : "none";
+    },
+    /** the gesture's picture, at `now` (about thirty times a second is enough for it) */
+    stage(now: number): void {
+      const w = performance.now();
+      if (!shown || tag.style.opacity === "0" || shown.thanks || w - lastPaint < 33) return;
+      lastPaint = w;
+      stage.innerHTML = drawDemo(demoHost, shown.demo, now);
+    },
+    /** the pulse over real parts: the shapes now, and how strong it is (0 to 1) */
+    pulse(shapes: readonly Shape[], strength: number): void {
+      if (!shapes.length && !lit) return;
+      lit = shapes.length > 0;
+      const fill = f1(strength * 0.5),
+        edge = f1(Math.min(1, strength + 0.3));
+      pulses.innerHTML = shapes
+        .map((s) => {
+          if (s.kind === "rect")
+            return `<rect x="${f1(s.x - 4)}" y="${f1(s.y - 4)}" width="${f1(s.w + 8)}" height="${f1(s.h + 8)}" rx="${f1(Math.min(14, (s.h + 8) / 2))}" fill="${L.blue}" fill-opacity="${fill}" stroke="${L.blue}" stroke-opacity="${edge}" stroke-width="3"/>`;
+          if (s.kind === "dot") return `<circle cx="${f1(s.x)}" cy="${f1(s.y)}" r="${f1(s.r)}" fill="${L.blue}" fill-opacity="${fill}" stroke="${L.blue}" stroke-opacity="${edge}" stroke-width="3"/>`;
+          const d = s.pts.map((l) => `M${l.map((p) => `${f1(p[0])} ${f1(p[1])}`).join("L")}${s.kind === "poly" ? "Z" : ""}`).join("");
+          return s.kind === "poly"
+            ? `<path d="${d}" fill="${L.blue}" fill-opacity="${f1(strength * 0.85)}" stroke="none"/>`
+            : `<path d="${d}" fill="none" stroke="${L.blue}" stroke-opacity="${edge}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+        })
+        .join("");
+    },
+    /** the bar (null: learn mode is off, no bar) */
+    bar(v: BarView | null): void {
+      barView = v;
+      bar.style.display = v ? "flex" : "none";
+      if (!v) return;
+      pauseBtn.textContent = v.paused ? "▶ Start learning" : "⏸ Pause learning";
+      pauseBtn.title = v.paused ? "Show the tips again" : "Stop showing tips until you start again";
+      envBtn.textContent = ENVS.find((e) => e.id === v.env)?.label ?? "Choose";
+      if (dragging === null) place(v.done);
+    },
+    /** the question of how the person works (null: not asked now); `guess` is the one to lean on */
+    ask(show: boolean, guess: Env, current: Env | null): void {
+      card.style.display = show ? "flex" : "none";
+      if (!show || card.dataset.shown === "1") return;
+      card.dataset.shown = "1";
+      card.replaceChildren();
+      const h = document.createElement("div");
+      h.style.cssText = "font-weight:700;font-size:15px";
+      h.textContent = "How will you work with the app?";
+      const sub = document.createElement("div");
+      sub.style.cssText = "opacity:.8;font-size:12.5px";
+      sub.textContent = "The tips show the gestures for what you hold. You can change this later from the bar at the top.";
+      const grid = document.createElement("div");
+      grid.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:8px";
+      for (const e of ENVS) {
+        const b = document.createElement("div");
+        b.dataset.guideEnv = e.id;
+        b.style.cssText = `padding:9px 10px;border-radius:12px;background:rgba(255,255,255,${e.id === (current ?? guess) ? ".22" : ".1"});border:1.5px solid ${e.id === guess ? L.blue : "transparent"};cursor:pointer;${COLUMN};gap:2px`;
+        b.innerHTML = `<span style="font-weight:700">${e.label}</span><span style="opacity:.7;font-size:11.5px">${e.built ? e.blurb : "tips for this are coming"}</span>`;
+        b.addEventListener("click", () => {
+          card.dataset.shown = "";
+          on.chooseEnv(e.id);
+        });
+        grid.append(b);
+      }
+      const later = document.createElement("div");
+      later.textContent = "Not now";
+      later.dataset.guide = "later";
+      later.style.cssText = "align-self:flex-end;opacity:.7;cursor:pointer;text-decoration:underline;font-size:12px";
+      later.addEventListener("click", () => {
+        card.dataset.shown = "";
+        on.later();
+      });
+      card.append(h, sub, grid, later);
+    },
+    /** where the tag stands on the screen (the guide keeps its pulse off it) */
+    tagRect: (): DOMRect => tag.getBoundingClientRect(),
+  };
+}

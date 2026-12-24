@@ -61,3 +61,16 @@ test("a file that is not ours, damaged, or from a newer version is refused with 
   j.cursor = j.commands.length;
   assert.match(bad(JSON.stringify(j)), /does not replay/);
 });
+
+test("[in_3057] a file saved now carries the link mark; a file from before it reads each unmarked extrusion as not linked", () => {
+  const { s } = project();
+  const j = JSON.parse(saveText(s));
+  assert.equal(j.linkMark, 1);
+  const kept = openSession(kernel, JSON.stringify(j));
+  assert.ok(kept.ok);
+  assert.notEqual(Number(scene(kept.value).steps.find((x) => x.type === "extrude")!.params.linked), 0, "a marked file keeps what it says");
+  delete j.linkMark;
+  const old = openSession(kernel, JSON.stringify(j));
+  assert.ok(old.ok);
+  assert.equal(Number(scene(old.value).steps.find((x) => x.type === "extrude")!.params.linked), 0, "from before the Link button: not linked until the person links it");
+});

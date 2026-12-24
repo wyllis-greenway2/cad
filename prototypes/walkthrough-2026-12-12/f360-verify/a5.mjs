@@ -1,0 +1,17 @@
+import {open,see,model,shot,st,w,ring,type,under,drag,load,clickTitle,clickText} from './v.mjs';
+let o=await open(''); let p=o.p;
+await load(p,'s6.cad.json');
+await clickTitle(p,'History'); await w(p,500); let s=await see(p); console.log('HISTORY tabs:', s.text.slice(0,120)); await clickTitle(p,'Close');
+await clickTitle(p,'Settings and options'); await w(p,500); s=await see(p); console.log('MENU:', s.text.slice(0,300));
+await clickText(p,'Settings'); await w(p,500); s=await see(p); console.log('SETTINGS:', s.text.slice(0,300));
+await clickText(p,'Parameters'); await w(p,800); s=await see(p); console.log('PARAMS:', s.text.slice(0,300), s.inputs, s.titled.slice(0,8)); await shot(p,'a5_params.png');
+const m=s.inputs.find(i=>i.includes('=""')).match(/@(\d+),(\d+)/); await p.mouse.click(+m[1],+m[2]); await w(p,300);
+await p.keyboard.type('wall',{delay:60}); await p.keyboard.press('Tab'); await p.keyboard.type('2',{delay:60}); await p.keyboard.press('Enter'); await w(p,900);
+s=await see(p); console.log('ADDED:', s.text.slice(0,300), s.inputs); await st(p,'after add'); await shot(p,'a5_added.png');
+await clickTitle(p,'Close'); await w(p,400);
+await clickTitle(p,'History'); await w(p,700);
+await p.mouse.click(120,176); await w(p,600); await clickTitle(p,'Change the numbers'); await w(p,1500);
+await p.keyboard.type('wall',{delay:120}); await w(p,500); await st(p,'typed wall'); await shot(p,'a5_typed.png');
+await p.keyboard.press('Enter'); await w(p,3500); await st(p,'enter'); s=await see(p); console.log(s.text.slice(0,500)); await shot(p,'a5_enter.png');
+console.log(o.errors);
+await o.browser.close();

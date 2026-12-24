@@ -1,0 +1,12 @@
+import { open, see, model, shot, rclick, titles, W, bodies } from './h.mjs';
+const { browser, p, errors } = await open('');
+await shot(p, 'f1a.png');
+console.log(JSON.stringify(await see(p)));
+await rclick(p, 700, 450); await W(p, 800);
+await shot(p, 'f1b.png');
+console.log(await titles(p));
+console.log(await p.evaluate(() => JSON.stringify(window.__cad.snapshot()).slice(0, 3000)));
+console.log(Object.keys(await p.evaluate(() => Object.keys(window.__cad))));
+console.log(await p.evaluate(() => Object.keys(window.__cad).join(',')));
+console.log(errors);
+await browser.close();

@@ -6,6 +6,7 @@ import { ok, err } from "../shared/result.ts";
 import { Builder, disc, outline, box } from "./modelparts.ts";
 import type { Place, ModelBuild, Shape } from "./modelparts.ts";
 import { bulgeOf } from "./arcs.ts";
+import { fx } from "../shared/numbers.ts";
 
 export interface RodSpec {
   /** which preset the numbers started from (0 your own) */ preset: number;
@@ -53,12 +54,12 @@ export function rodProblem(s: RodSpec): string | null {
   if (g.w < 3 || g.ws < 2) return "the rod must be 3 mm thick (2 mm at the small end) or more";
   if (g.shell > 0.15 * s.crankPin) return "the shells' wall is more than 0.15 of the crank pin";
   if (g.bush > 0.3 * s.pin) return "the sleeve's wall is more than 0.3 of the pin";
-  if (g.l < g.rb + g.rs + 12) return `the rod is too short between its bores: ${(g.rb + g.rs + 12).toFixed(1)} mm or more for these eyes`;
+  if (g.l < g.rb + g.rs + 12) return `the rod is too short between its bores: ${fx((g.rb + g.rs + 12), 1)} mm or more for these eyes`;
   if (g.bolt > 0.4 * s.crankPin) return "the bolts are more than 0.4 of the crank pin across";
   if (![0, 1].includes(Math.round(s.oil))) return "a choice is out of its list";
   if (g.wb > Math.min(g.w, g.ws) + 1e-9) return "the beam is thicker than an eye: the eyes stand proud of the beam";
   if (g.wb < 2) return "the beam must be 2 mm thick or more";
-  if (g.oil === 1 && g.web - g.oilD < 0.9) return `the web (${g.web.toFixed(1)} mm) is too thin for a ${g.oilD.toFixed(1)} mm oil passage: a smaller hole or a thicker beam`;
+  if (g.oil === 1 && g.web - g.oilD < 0.9) return `the web (${fx(g.web, 1)} mm) is too thin for a ${fx(g.oilD, 1)} mm oil passage: a smaller hole or a thicker beam`;
   const pr = rodProfile(g, 0);
   if (!pr) return "the blend radius does not fit between the eyes: a smaller blend or a longer rod";
   if (g.pockets > 0 && pr.q2x - pr.q1x < 8) return "the beam is too short for pockets";
@@ -175,5 +176,5 @@ export function rodAbout(s: RodSpec): string {
   const bad = rodProblem(s);
   if (bad) return bad;
   const g = rodGeometry(s), p = ROD_PRESETS[Math.round(s.preset) - 1];
-  return `${p ? p.name + ": " : ""}${g.l.toFixed(1)} mm between the bores, ${g.w.toFixed(1)} mm thick, big bore ${(2 * g.ri).toFixed(2)} mm, small bore ${(2 * g.eye).toFixed(2)} mm; ${g.shell > 0 ? `two shells ${g.shell.toFixed(2)} mm thick` : "no shells (the crank pin runs on the bore)"}, ${g.bush > 0 ? `a sleeve ${g.bush.toFixed(1)} mm thick` : "no sleeve (the pin runs on the bore)"}, ${g.bolts ? `bolts ${g.bolt.toFixed(1)} mm` : "bolt holes only"}; every proportion is assumed, the field says which`;
+  return `${p ? p.name + ": " : ""}${fx(g.l, 1)} mm between the bores, ${fx(g.w, 1)} mm thick, big bore ${fx((2 * g.ri), 2)} mm, small bore ${fx((2 * g.eye), 2)} mm; ${g.shell > 0 ? `two shells ${fx(g.shell, 2)} mm thick` : "no shells (the crank pin runs on the bore)"}, ${g.bush > 0 ? `a sleeve ${fx(g.bush, 1)} mm thick` : "no sleeve (the pin runs on the bore)"}, ${g.bolts ? `bolts ${fx(g.bolt, 1)} mm` : "bolt holes only"}; every proportion is assumed, the field says which`;
 }

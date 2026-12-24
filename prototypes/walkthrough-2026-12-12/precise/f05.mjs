@@ -1,0 +1,21 @@
+import { open, see, model, shot, rclick, clickTitle, W, ringx, msg, solid, titles, under } from './b.mjs';
+const { browser, p, errors } = await open('');
+await solid(p);
+await p.mouse.click(600, 500); await W(p, 800);
+await shot(p, 'f05a.png');
+await ringx(p, 600, 500, 'Sketch', 'Rectangle'); await W(p, 1500);
+await shot(p, 'f05b.png');
+console.log(await msg(p)); console.log(await titles(p));
+// draw pocket rect roughly at (10,10)-(40,30): scale?
+const cam = (await model(p)).camera; console.log(JSON.stringify(cam));
+await p.mouse.move(800, 380); await W(p,300); await p.mouse.click(800, 380); await W(p, 300);
+await p.mouse.move(1000, 250, {steps:6}); await W(p, 400);
+await shot(p, 'f05c.png');
+console.log(JSON.stringify((await see(p)).inputs));
+await p.keyboard.type('30'); await p.keyboard.press('Tab'); await p.keyboard.type('20'); await p.keyboard.press('Enter'); await W(p, 1000);
+await shot(p, 'f05d.png');
+const m = JSON.parse(await model(p, true));
+console.log(JSON.stringify(m.project.commands.slice(-3)).slice(0,2500));
+console.log(await msg(p));
+console.log(errors);
+await browser.close();

@@ -8,14 +8,14 @@ import { CONTRACT_VERSION } from "../manufacturing/index.ts";
 import type { PartSnapshot, FlatPiece, Point3 } from "../manufacturing/index.ts";
 import { normalOfPlane } from "../operation/part.ts";
 import { scene as sceneOf, selection as selectionOf } from "./session.ts";
-import type { Kernel } from "../compiler/kernel/adapter.ts";
-import { graphOf } from "../compiler/compile.ts";
+import type { Kernel } from "./engine.ts";
+import { graphOf } from "./engine.ts";
 import { EXPORT_QUALITY } from "./exportstl.ts";
 import { bodyLabel } from "./panels.ts";
 import type { Session } from "./session.ts";
 import { sketchPieces } from "./exportsketch.ts";
-import { boundsOf } from "../compiler/flatfile.ts";
-import type { Piece } from "../compiler/flatfile.ts";
+import { boundsOf } from "./enginefiles.ts";
+import type { Piece } from "./enginefiles.ts";
 
 const flatPiece = (p: Piece): FlatPiece => {
   const layer = { ...(p.layer ? { layer: p.layer } : {}), ...(p.ref ? { ref: p.ref } : {}) };

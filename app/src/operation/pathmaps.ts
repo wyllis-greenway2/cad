@@ -11,7 +11,7 @@ import type { Scene } from "./scene.ts";
 import type { Line, Plane } from "./part.ts";
 import { pointOf, curveMid, normalOfPlane } from "./part.ts";
 import type { Path, Pt, Seg } from "./pathrepeat.ts";
-import { reversedPath, rulesFrom, placeAlong } from "./pathrepeat.ts";
+import { reversedPath, rulesFrom, placeAlong, circlePath } from "./pathrepeat.ts";
 import { spacePlaces } from "./spacepath.ts";
 
 export interface PathPlane { plane: Plane; u: Vec3; v: Vec3; n: Vec3 }
@@ -83,7 +83,9 @@ function arcArea(g: Seg): number {
  */
 export function readFaceOutline(s: Scene, face: Plane, edges: readonly Ref[]): Result<Path> {
   const lines = edges.map((r) => s.parts[r]).filter((p): p is Line => p?.kind === "line" && p.a !== p.b);
-  if (!lines.length) return err("the face has no straight or curved edges to follow");
+  // an edge that closes on itself is a whole circle (the rim of a disc, a boss top, a flange): a loop of its own (`dec_feature_fastener_tool`, `in_2704`; such a face had "no edges to follow" and took no row of holes)
+  const rims = edges.map((r) => s.parts[r]).filter((p): p is Line => p?.kind === "line" && p.a === p.b && !!p.circle);
+  if (!lines.length && !rims.length) return err("the face has no straight or curved edges to follow");
   // the loops: lines joined at their corners
   const left = new Set(lines.map((_, i) => i));
   const loops: Line[][] = [];
@@ -103,6 +105,7 @@ export function readFaceOutline(s: Scene, face: Plane, edges: readonly Ref[]): R
   }
   const b = basisOf(face);
   const paths = loops.map((loop) => chainOf(s, loop, b)).filter((p): p is { ok: true; value: Path } => p.ok && p.value.closed);
+  for (const rim of rims) { const c = rim.circle!.exact ?? rim.circle!; paths.push({ ok: true, value: circlePath(to2(b, c.center), c.radius) }); }
   if (!paths.length) return err("the outline of the face is not a closed loop of edges");
   const outer = paths.reduce((best, p) => (Math.abs(shoelace(p.value)) > Math.abs(shoelace(best.value)) ? p : best));
   return ok(shoelace(outer.value) < 0 ? reversedPath(outer.value) : outer.value);

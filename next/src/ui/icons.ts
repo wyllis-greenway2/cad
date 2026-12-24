@@ -57,11 +57,19 @@ const ICONS: Record<string, string> = {
   redo: svg('<path d="M12.5 6.5H6.7a3.2 3.2 0 000 6.4h3.8"/><path d="M10 3.5l3 3-3 3"/>'),
   add: svg('<circle cx="6" cy="8" r="4.2"/><circle cx="10" cy="8" r="4.2"/>'),
   round: svg('<path d="M3 13V8a5 5 0 015-5h5"/><path d="M3 13h2M13 3v2" opacity=".5"/>'),
+  hollow: svg('<rect x="2.5" y="4.5" width="11" height="9" rx="1"/><path d="M5 7.5h6v3.5H5z" opacity=".55"/><path d="M2.5 4.5l2-2.5h9l-2 2.5"/>'),
+  sweep: svg('<circle cx="3.5" cy="12.5" r="2"/><path d="M3.5 10.5C3.5 5 9 7 12.5 3" opacity=".6"/><path d="M10.5 2.5l2.5.5-.5 2.5" opacity=".6"/>'),
+  loft: svg('<rect x="2" y="10" width="8" height="4"/><rect x="6" y="2" width="8" height="4" opacity=".7"/><path d="M2 10l4-4M10 10l4-4" opacity=".5"/>'),
+  revolve: svg('<path d="M8 2v12" stroke-dasharray="2 2"/><path d="M8 4h4v8H8"/><path d="M8 4H4v8h4" opacity=".45"/>'),
+  scale: svg('<rect x="2" y="8" width="5" height="5"/><rect x="5" y="3" width="9" height="9" opacity=".55"/>'),
+  copy: svg('<rect x="2" y="4" width="7" height="8"/><rect x="7" y="6" width="7" height="8" opacity=".55"/>'),
+  repeat: svg('<rect x="1.5" y="5" width="4" height="6"/><rect x="6" y="5" width="4" height="6" opacity=".7"/><rect x="10.5" y="5" width="4" height="6" opacity=".4"/>'),
+  mirror: svg('<path d="M8 2v12" stroke-dasharray="2 2"/><path d="M6.5 4.5L2.5 11.5h4z"/><path d="M9.5 4.5l4 7h-4z" opacity=".55"/>'),
   chamfer: svg('<path d="M3 13V7l4-4h6"/><path d="M3 13h2M13 3v2" opacity=".5"/>'),
   open: svg('<path d="M2 12.5V4.5h4l1.5 1.7H13v2.3"/><path d="M2 12.5l1.8-4.2H14.5l-1.8 4.2z"/>'),
   save: svg('<path d="M8 2.5v7"/><path d="M5.2 6.8L8 9.6l2.8-2.8"/><path d="M3 11.5v2h10v-2"/>'),
   exportFile: svg('<path d="M4 5.5V13h8V5.5"/><path d="M8 10V2.5"/><path d="M5.5 5L8 2.5 10.5 5"/>'),
-  clearance: svg('<circle cx="8" cy="8" r="6"/><circle cx="8" cy="8" r="3.4" stroke-dasharray="2 1.6"/>'), // (a fit: the hole and what goes in it)
+  learn: svg('<circle cx="8" cy="8" r="6"/><path d="M6.2 6.3a1.9 1.9 0 113 1.5c-.8.5-1.2.9-1.2 1.7"/><path d="M8 11.5v.1"/>'), // (a question mark in a circle: the guide)
   cross: svg('<path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/>'),
 };
 export const iconSvg = (key: string): string => ICONS[key] ?? "";

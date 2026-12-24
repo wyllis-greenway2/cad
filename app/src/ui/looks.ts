@@ -5,13 +5,15 @@
 //   marked       a colour laid over the others: teal (selected, pointed at, preview: drawn by the highlight) and red (a clash, thin places, what a cut takes away)
 // A look is set on a material from the material's own colour (`userData.base`), never copied from a material that is in another look just now.
 import * as THREE from "three";
+import { HEX } from "../shared/style.ts";
+import { settings } from "../shared/settings.ts";
 
 export type Look = "solid" | "seeThrough";
 /** The see-through look's numbers (the wireframe the human likes, `in_383`, `in_1379`). */
-export const SEE_THROUGH = { color: 0x14161a, opacity: 0.14 } as const;
+const SEE_THROUGH = { get color(): number { return settings.theme.seeThrough; }, opacity: 0.14 };
 /** How strong a marking is: a fill over the part, or a place that must be noticed. */
 export const MARK = { fill: 0.32, thin: 0.6, strong: 0.72 } as const;
-export const RED = 0xe5484d;
+export const RED = HEX.red;
 
 type Surface = THREE.MeshStandardMaterial | THREE.MeshPhysicalMaterial;
 

@@ -32,6 +32,7 @@ export function writeIgesFile(shapes, { unit = "MM", solids = false } = {}) {
 export function readIgesSolids(text, isValid) {
   const s = String(text);
   if (!/^.{72}S\s*0*1\s*\r?\n/.test(s)) throw new Error("this is not an IGES file (its first line should end with S and a line number in columns 73 to 80)");
+  if (!/^.{72}T\s*0*1\s*\r?\n?\s*$/m.test(s)) throw new Error("this IGES file is cut short (it has no last line, the T section): it may not have been copied or saved whole"); // (`files-07`: the kernel said \"This shape has not type, it is null\")
   const oc = getOC();
   const [r, gc] = localGC();
   const file = `import-${Math.random().toString(36).slice(2)}.igs`;
@@ -55,7 +56,7 @@ export function readIgesSolids(text, isValid) {
       if (solids.length) break;
     }
     gc();
-    if (!solids.length) throw new Error(`this IGES file has ${faces.length} surface${faces.length === 1 ? "" : "s"} that do not close up into a solid (a gap between them, or an open shell): the app imports solids`);
+    if (!solids.length) throw new Error(faces.length === 1 ? "this IGES file has 1 surface that does not close up into a solid (a gap between them, or an open shell): the app imports solids" : `this IGES file has ${faces.length} surfaces that do not close up into a solid (a gap between them, or an open shell): the app imports solids`);
   } else gc();
   solids.forEach((sd, i) => { if (!isValid(sd)) throw new Error(`body ${i + 1} of the IGES file is not a valid solid (it has gaps or folds)`); });
   return solids;

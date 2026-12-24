@@ -19,9 +19,8 @@ await kernel.init();
 const env = { w: 800, h: 600, now: 0 } as never;
 const open = () => (openSession(kernel, readFileSync(new URL("./fixtures/pin-two-arms-jamb.cad.json", import.meta.url), "utf8")) as unknown as { value: Session }).value;
 const PIN = "b/body/c@2,27.59,25.5,4.8,1.7043,4.8,11.5" as Ref; // the big gear's pin, held in an arm's hole by the Concentric r_010
-const FAR_HOLE = "b/body/c@2,10.5672,58.7192,8.3,1.9482,8.3,11.5" as Ref; // the hole of another arm, elsewhere
+const FAR_HOLE = "b/body/c@2,10.5676,58.7178,8.3,1.9482,8.3,11.5" as Ref; // the hole of another arm, elsewhere
 const pick = (s: Session, sel: Ref[]) => reduce({ ...createState({ ...s, click: { ...s.click, selection: sel as never } }), cam: homeCamera() }, { type: "runAction", id: "mate:coaxial" }, env);
-const centreOf = (s: Session, ref: Ref) => { const p = scene(s).parts[ref] as unknown as { center?: number[]; mesh?: number[] }; return p; };
 
 /** a post of radius 8 whose sketch is tied to the world's origin (it cannot move), and a free post of radius 3 twenty away */
 function heldAndFree() {
@@ -37,17 +36,17 @@ function heldAndFree() {
 }
 const bodyBoxes = (s: Session) => Object.values(scene(s).parts).filter((p) => p.kind === "body").map((p) => (p as unknown as { bbox: { min: number[]; max: number[] } }).bbox);
 
-test("the first body is held where it is: the mate is made the other way round, the second body moving to the first, one step, and it says which moved", () => {
+test("a body whose sketch is tied to the origin is not held by that: the mate is made as asked, the first body moving to the second, one step, with no word of a swap (`dec_normal_cad_sketches` point 4)", () => {
   const { s, held, free } = heldAndFree();
   const direct = run(s, actionsFor(scene(s), [held, free]).find((a) => a.id === "mate:coaxial")!.run());
-  assert.ok(direct.message && direct.history === s.history, `as asked it is refused: ${direct.message}`);
+  assert.ok(!direct.message && direct.history !== s.history, `as asked it is made: ${direct.message}`);
   const st = pick(s, [held, free]);
   assert.equal(st.session.history.cursor, s.history.cursor + 1, "one step: one undo takes it back");
-  assert.match(st.session.message ?? "", /is held where it is, so .* moved to it/);
+  assert.ok(!/moved to it/.test(st.session.message ?? ""), st.session.message ?? "");
   assert.equal(st.session.conflict, null, "not a refusal");
   assert.equal(scene(st.session).relations.filter((r) => r.kind === "mate").length, 1, "the mate stands");
   const [big, small] = bodyBoxes(st.session).sort((p, q) => (q.max[0]! - q.min[0]!) - (p.max[0]! - p.min[0]!));
-  assert.ok(Math.abs((big!.min[0]! + big!.max[0]!) / 2) < 1e-6 && Math.abs((small!.min[0]! + small!.max[0]!) / 2) < 1e-6, "the free post is on the held one's axis; the held one did not move");
+  assert.ok(Math.abs((big!.min[0]! + big!.max[0]!) / 2 - 20) < 1e-6 && Math.abs((small!.min[0]! + small!.max[0]!) / 2 - 20) < 1e-6, "the first post went to the second one's axis; the second did not move");
 });
 
 test("with the free body selected first it moves, as before, with no word of any swap", () => {
@@ -69,7 +68,7 @@ test("a mate that hard bodies stop is refused with what it ran into: the hardnes
   const s = open();
   const st = pick(s, [FAR_HOLE, PIN]);
   assert.equal(st.session.history, s.history, "no empty step in the history");
-  assert.match(st.session.message ?? "", /hard bodies do not go into each other/);
+  assert.match(st.session.message ?? "", /hard bodies cannot overlap/);
   assert.deepEqual(st.session.conflict?.soften, ["x_s_084"]);
   assert.ok(st.session.conflict?.retry, "with the mate to make once it is soft");
 });
@@ -98,5 +97,5 @@ test("the suggester does not offer what the sketch already makes true, and the p
   const here = suggestionsFor(scene(s), [PIN, HOLE_HERE])?.items.map((i) => i.id) ?? [];
   assert.ok(!here.includes("mate:coaxial") && !here.includes("mate:parallelAxes"), here.join());
   const far = suggestionsFor(scene(s), [PIN, FAR_HOLE])?.items.map((i) => i.id) ?? [];
-  assert.ok(far.includes("mate:coaxial"), "not implied for another hole");
+  assert.ok(far.some((i) => i.startsWith("mate:")), "not implied for another hole: a mate is offered, the rest are behind the \"⋯\" (`in_2071`)");
 });

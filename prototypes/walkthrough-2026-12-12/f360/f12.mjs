@@ -1,0 +1,15 @@
+import { open, see, model, shot, rclick, M, titles, under, clickTitle, text } from './my.mjs';
+import { load, saveAs } from './my2.mjs';
+const D='/home/user/cad/prototypes/walkthrough-2026-12-12/f360/';
+const { browser, p, errors } = await open('');
+await load(p, D+'s2.cad.json');
+await p.mouse.click(671,370); await p.waitForTimeout(600);
+await rclick(p,1200,600); await p.waitForTimeout(500); await clickTitle(p,'Select'); await clickTitle(p,'Select similar'); await p.waitForTimeout(800);
+await p.keyboard.press('Enter'); await p.waitForTimeout(500); await M(p,'applied');
+await p.keyboard.press('f'); await p.waitForTimeout(700); await M(p,'F'); await shot(p,'f12a.png'); console.log(await titles(p));
+await p.keyboard.type('3'); await p.waitForTimeout(500); await shot(p,'f12b.png');
+await p.keyboard.press('Enter'); await p.waitForTimeout(3500);
+await M(p,'3 enter'); await shot(p,'f12c.png'); console.log(await text(p));
+console.log(errors);
+console.log(await saveAs(p, D+'s3.cad.json','enc3'));
+await browser.close();

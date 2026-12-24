@@ -14,3 +14,9 @@ export function loadOC(options = {}) {
   }
   return ready;
 }
+
+/** The kernel started again from nothing, as the page does when it restarts its worker: the old one's memory (which a running kernel never gives back) is let go. What was made on the old one (shapes, the kernel's kept answers) is of no use after this: `clearKernelCaches` first. */
+export function restartOC(options = {}) {
+  ready = undefined;
+  return loadOC(options);
+}

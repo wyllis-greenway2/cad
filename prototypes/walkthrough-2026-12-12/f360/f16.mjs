@@ -1,0 +1,18 @@
+import { open, see, model, shot, rclick, M, titles, under, clickTitle, text } from './my.mjs';
+import { load, saveAs } from './my2.mjs';
+import { circleOnFloor } from './stage4.mjs';
+const D='/home/user/cad/prototypes/walkthrough-2026-12-12/f360/';
+const { browser, p, errors } = await open('');
+await load(p, D+'s3.cad.json'); await circleOnFloor(p);
+await p.mouse.click(1000,700); await p.waitForTimeout(400); await M(p,'blank click');
+console.log('centre', await under(p,700,410)); console.log('wall', await under(p,639,300)); console.log('outer', await under(p,615,300));
+await p.mouse.click(700,410); await p.waitForTimeout(400); await M(p,'centre');
+await p.keyboard.down('Shift'); await p.mouse.click(639,300); await p.keyboard.up('Shift'); await p.waitForTimeout(400); await M(p,'+wall');
+await shot(p,'f16a.png');
+await rclick(p,900,300); await p.waitForTimeout(500); await clickTitle(p,'Constraints'); await clickTitle(p,'Dimension'); await p.waitForTimeout(800);
+await M(p,'dimension'); await shot(p,'f16b.png'); console.log(JSON.stringify(await see(p)));
+await p.keyboard.type('6'); await p.waitForTimeout(300); await p.keyboard.press('Enter'); await p.waitForTimeout(900);
+await M(p,'6 enter'); await shot(p,'f16c.png');
+console.log(await p.evaluate(()=>JSON.stringify(window.__cad.snapshot().project.commands.slice(9))).then(s=>s.slice(0,1500)));
+console.log(errors);
+await browser.close();

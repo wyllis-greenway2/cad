@@ -10,7 +10,6 @@ import type { Op } from "./operations.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { add, sub, scale, dot } from "../math/vec.ts";
 import { pointOf, normalOfPlane } from "../operation/part.ts";
-import { typedNumber } from "../shared/numbers.ts";
 import { typedLength } from "../shared/units.ts";
 import { drawnRef } from "../shared/ref.ts";
 
@@ -118,13 +117,13 @@ export function loftChips(scene: Scene, op: Op): LoftChip[] {
   const chips: LoftChip[] = [
     { id: "smooth", label: "Smooth", title: "Joined by a smooth surface through every sketch", on: !op.loftRuled },
     { id: "ruled", label: "Ruled", title: "Straight between each two sketches", on: !!op.loftRuled },
-    { id: "normal", label: "Along normal", title: "The distances between the sketches are measured along the normal of the earlier sketch's plane, so a sketch off to the side stays there when its distance is typed", on: !op.loftStraight },
-    { id: "straight", label: "Straight line", title: "The distances between the sketches are measured along the straight line between their middles, and typing one moves the sketch along that line", on: !!op.loftStraight },
-    { id: "split", label: "Split to match", title: "Where the sketches have different numbers of sides, cut the ones with fewer (a side in two, a circle into arcs) so they match; the shapes do not change", on: !!op.loftSplit },
+    { id: "normal", label: "Along normal", title: "Distances run along the earlier plane's normal", on: !op.loftStraight },
+    { id: "straight", label: "Straight line", title: "Distances run between the sketches' middles", on: !!op.loftStraight },
+    { id: "split", label: "Split to match", title: "Split sides so the counts match; shapes stay", on: !!op.loftSplit },
   ];
   figs.forEach((f, i) => {
     if (!sidesOf(scene, f)) return;
-    chips.push({ id: `start:${i}`, label: `Start ${i + 1}`, title: `Move the start point of sketch ${i + 1} (the amber dot) on to the next corner: the sketches are joined from start to start`, on: (op.loftShift?.[i] ?? 0) !== 0 });
+    chips.push({ id: `start:${i}`, label: `Start ${i + 1}`, title: `Move the start point to the next corner`, on: (op.loftShift?.[i] ?? 0) !== 0 });
     chips.push({ id: `rev:${i}`, label: `Reverse ${i + 1}`, title: `Take sketch ${i + 1} round the other way`, on: !!op.loftRev?.[i] });
   });
   return chips;

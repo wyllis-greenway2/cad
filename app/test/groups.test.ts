@@ -160,41 +160,30 @@ test("Group and Ungroup are offered in the suggestion row like a suggested icon,
   assert.ok(!ids(select(st, [c[0]!])).includes("select:group"), "one thing is not several");
 });
 
-test("the touch way to select several: Add mode (in a finger's ring, Select) makes every tap add to the selection and a tap on what is selected take it out; the pill says so and Done leaves (`in_539`)", () => {
+test("the touch way to select several: the Shift key beside Undo and Redo, latched, makes every tap add to the selection and a tap on what is selected take it out; a second press lets it go (`in_2815`)", () => {
   const { s, c } = sketch();
-  let st = reduce({ ...createState(s), cam: { ...lookStraight(homeCamera(), [0, 0, 1], [1, 0, 0]), target: [20, 15, 0] } }, { type: "runAction", id: "select:add" }, env);
-  assert.equal(st.adding, true);
+  let st = reduce({ ...createState(s), cam: { ...lookStraight(homeCamera(), [0, 0, 1], [1, 0, 0]), target: [20, 15, 0] } }, { type: "latch", key: "shift" }, env);
+  assert.equal(st.keys.shift, true);
+  assert.equal(frameOf(st, env).keys.shift, true, "the key shows it is on");
   const mid = (ref: Ref): [number, number] => projector(st.cam, env.w, env.h).project((scene(st.session).parts[ref] as unknown as { at: [number, number, number] }).at) as [number, number];
   for (const r of [c[0]!, c[1]!]) { const [x, y] = mid(r); st = reduce(st, { type: "click", x, y, count: 1, shift: false }, env); }
   assert.equal(selection(st.session).length, 2, "two taps: both selected");
-  assert.equal(frameOf(st, env).adding, "on", "the pill says it is on");
   const [x, y] = mid(c[0]!);
   st = reduce(st, { type: "click", x, y, count: 1, shift: false }, env);
   assert.equal(selection(st.session).length, 1, "a tap on one that is selected takes it out");
-  st = reduce(st, { type: "runAction", id: "select:add" }, env); // Done
-  assert.equal(st.adding, false);
-  assert.equal(frameOf(st, env).adding, null, "the pill is not offered: it only says adding is on (`in_663`)");
+  st = reduce(st, { type: "latch", key: "ctrl" }, env);
+  assert.deepEqual(st.keys, { shift: false, ctrl: true }, "Shift and Ctrl are not on together");
+  st = reduce(st, { type: "latch", key: "ctrl" }, env);
+  assert.deepEqual(st.keys, { shift: false, ctrl: false }, "a second press lets it go");
   const items = (x: AppState, touch: boolean) => reduce(x, { type: "menu", x: 300, y: 300, ...(touch ? { touch: true } : { button: true }) }, env).menu!.items.flatMap((i) => i.children ?? [i]);
-  assert.equal(items(st, true).find((i) => i.id === "select:add")!.label, "Add mode", "a finger's menu has it");
-  assert.ok(!items(st, false).some((i) => i.id === "select:add"), "a mouse's menu does not (it has Shift)");
-  const on = reduce(st, { type: "runAction", id: "select:add" }, env);
-  assert.equal(items(on, false).find((i) => i.id === "select:add")!.label, "Stop adding", "while it is on, the way out is always there");
+  assert.ok(!items(st, true).some((i) => i.id === "select:add"), "no Add mode in a finger's menu any more");
 });
 
-test("Esc ends Add mode and keeps what is selected; Esc again clears it; with a tool open Esc puts the tool away first (`in_540`)", () => {
-  const { s, c } = sketch();
-  let st = reduce({ ...createState(s), cam: { ...lookStraight(homeCamera(), [0, 0, 1], [1, 0, 0]), target: [20, 15, 0] } }, { type: "runAction", id: "select:add" }, env);
-  const mid = (ref: Ref): [number, number] => projector(st.cam, env.w, env.h).project((scene(st.session).parts[ref] as unknown as { at: [number, number, number] }).at) as [number, number];
-  for (const r of [c[0]!, c[1]!]) { const [x, y] = mid(r); st = reduce(st, { type: "click", x, y, count: 1, shift: false }, env); }
+test("a latched key is let go when a tool opens; Esc does not touch it (`in_2815`)", () => {
+  const { s } = sketch();
+  let st = reduce(createState(s), { type: "latch", key: "shift" }, env);
   st = reduce(st, { type: "escape" }, env);
-  assert.equal(st.adding, false, "adding is over");
-  assert.equal(selection(st.session).length, 2, "the selection stays");
-  st = reduce(st, { type: "escape" }, env);
-  assert.equal(selection(st.session).length, 0, "the next Esc clears it");
-  // adding with a tool open: the tool goes first, adding stays
-  st = reduce(st, { type: "runAction", id: "select:add" }, env);
+  assert.equal(st.keys.shift, true, "Esc leaves the key as it is");
   st = reduce(st, { type: "begin", name: "rect" }, env);
-  st = reduce(st, { type: "escape" }, env);
-  assert.equal(st.tool, null);
-  assert.equal(st.adding, true);
+  assert.deepEqual(st.keys, { shift: false, ctrl: false }, "a tool opened: the key is let go");
 });

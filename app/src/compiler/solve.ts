@@ -10,7 +10,8 @@ import type { Plane, Lookup } from "../operation/part.ts";
 import { planeOfParts, pointOf, roundOf, relationKind, traceOfFace, curveMid } from "../operation/part.ts";
 import type { Command } from "../operation/commands.ts";
 import { apply } from "../operation/commands.ts";
-import { consumed } from "../operation/ownership.ts";
+import { usedBySteps, sketchesOfStep, sketchIdOf } from "../operation/ownership.ts";
+import { projectionsOf, projectionOfPart } from "../operation/projection.ts";
 import { solve } from "./solver/solver.mjs";
 import type { SolverConstraint } from "./solver/solver.mjs";
 
@@ -66,21 +67,34 @@ interface Model {
   radiusId(ref: Ref): string | null;
   /** the centre of a circle (a corner id): of a drawn circle, or of a circular edge of a body, which is a fixed virtual corner (an anchor, `in_308`) */
   roundCentre(ref: Ref): string | null;
+  /** (`in_2816`) the sketch of the figure being edited: the first part of the relation being made. A corner or a circle of ANOTHER sketch is read as a fixed virtual copy in it, never moved or resized by it. Unset: no sketch is told apart (as before). */
+  ctx: { sketch: string | undefined };
+  /** the drawn parts of other sketches that were read as fixed copies (`in_2816`): if the solve moves one of them, what was made from it is solved again */
+  frozen: Set<Ref>;
 }
 
-function newModel(get: Lookup, plane: Plane): Model {
+function newModel(get: Lookup, plane: Plane, only?: (ref: Ref) => boolean): Model {
   const frame = new Frame(plane);
   const points: Record<string, [number, number]> = {};
   const scalars: Record<string, number> = {};
   const cons: SolverConstraint[] = [];
   const variable = new Set<Ref>();
+  const ctx: { sketch: string | undefined } = { sketch: undefined };
+  const frozen = new Set<Ref>();
+  // (`in_2816`: a relation made from one sketch to a figure of another sketch of the plane is a reference to it: that figure stands still, whether the sketch is drawn or dragged, so the two are never linked through the solver)
+  const foreign = (ref: Ref): boolean => { const k = (get(ref) as { sketch?: string } | undefined)?.sketch; return ctx.sketch !== undefined && k !== undefined && k !== ctx.sketch; };
   const cornerId = (ref: Ref): string | null => {
     const p = get(ref);
     if (!p || p.kind !== "corner") return null;
+    if (p.movable && p.plane === plane.ref && foreign(ref)) {
+      const id = `~x:${ref}`;
+      if (!(id in points)) { points[id] = frame.to2d(p.at); frozen.add(ref); cons.push({ id: `~v:${id}`, type: "fixed", p: id, at: points[id]! }); }
+      return id;
+    }
     if (!(ref in points)) {
       points[ref] = frame.to2d(p.at);
       // a corner of this plane can move; any other (a body corner, a world part, a part on another plane) is a fixed virtual copy at its projection
-      if (p.movable && p.plane === plane.ref) variable.add(ref);
+      if (p.movable && p.plane === plane.ref && (!only || only(ref))) variable.add(ref); // (`only`: the count of one sketch's own freedom, `sketchFreedom`: what is drawn in another sketch of the plane stands still)
       else cons.push({ id: `~v:${ref}`, type: "fixed", p: ref, at: points[ref] });
     }
     return ref;
@@ -102,6 +116,7 @@ function newModel(get: Lookup, plane: Plane): Model {
   const roundCentre = (ref: Ref): string | null => {
     const c = get(ref);
     if (c?.kind === "circle") return cornerId(c.center);
+    if (c?.kind === "line" && c.center && c.origin !== "body") return cornerId(c.center); // (an arc has a centre of its own: concentric with a circle or another arc)
     const a = relationKind(get, ref) === "circle" ? roundOf(get, ref) : null; // (a circular edge of a body: read, never moved)
     if (!a) return null;
     const id = `~c:${ref}`;
@@ -110,13 +125,24 @@ function newModel(get: Lookup, plane: Plane): Model {
   };
   const radiusId = (ref: Ref): string | null => {
     const c = get(ref);
-    if (c?.kind === "circle") { cornerId(c.center); scalars[ref] = c.radius; return ref; }
+    if (c?.kind === "circle" && foreign(ref)) { // (`in_2816`: its size is read here, as a body's circle is)
+      const id = `~xr:${ref}`;
+      if (!(id in scalars)) { scalars[id] = c.radius; frozen.add(ref); cons.push({ id: `~anchor:${id}`, type: "radius", r: id, value: c.radius }); }
+      return id;
+    }
+    if (c?.kind === "circle") {
+      cornerId(c.center);
+      // (a circle of a reference projection is the body's: its size is read, never set, as its centre is, `dec_feature_project_edges`)
+      if (c.reference && !(ref in scalars)) cons.push({ id: `~anchor:r:${ref}`, type: "radius", r: ref, value: c.radius });
+      scalars[ref] = c.radius;
+      return ref;
+    }
     const a = relationKind(get, ref) === "circle" ? roundOf(get, ref) : null;
     if (!a) return null;
     if (!(ref in scalars)) { scalars[ref] = a.radius; cons.push({ id: `~anchor:r:${ref}`, type: "radius", r: ref, value: a.radius }); }
     return ref;
   };
-  return { frame, get, points, scalars, cons, variable, cornerId, lineIds, radiusId, roundCentre };
+  return { frame, get, points, scalars, cons, variable, cornerId, lineIds, radiusId, roundCentre, ctx, frozen };
 }
 
 /** The solver constraint a relation means, or null if it cannot be made (a part is missing, a number is not set). */
@@ -154,6 +180,21 @@ function constraintFor(m: Model, rel: Relation): Omit<SolverConstraint, "id"> | 
       if (c1 && L1) return { type: "ptLineDist", p: m.cornerId(c1)!, a: L1[0], b: L1[1], d: v, side };
       if (L1 && L2) return { type: "lineGap", a: L1[0], b: L1[1], c: L2[0], d: L2[1], dist: v, side };
       return null;
+    }
+    case "hdistance": case "vdistance": {
+      // how far apart two corners are along the plane's own across or up (`in_1903`): the second stays on the side of the first it was on when the number was set
+      const a = c1 ? m.cornerId(c1) : null;
+      const b = c2 ? m.cornerId(c2) : null;
+      return a && b && v !== undefined ? { type: rel.kind === "hdistance" ? "hdist" : "vdist", a, b, d: side * v } : null;
+    }
+    case "midpoint": {
+      const p = c1 ? m.cornerId(c1) : null;
+      return p && L1 ? { type: "midpoint", p, a: L1[0], b: L1[1] } : null;
+    }
+    case "symmetric": {
+      const p = c1 ? m.cornerId(c1) : null;
+      const q = c2 ? m.cornerId(c2) : null;
+      return p && q && L1 ? { type: "symmetric", p, q, a: L1[0], b: L1[1] } : null;
     }
     case "equalLength": case "parallel": case "perpendicular":
       return L1 && L2 ? { type: rel.kind, a: L1[0], b: L1[1], c: L2[0], d: L2[1] } : null;
@@ -217,6 +258,14 @@ function constraintFor(m: Model, rel: Relation): Omit<SolverConstraint, "id"> | 
         const [s1, s2] = [size(x), size(y)];
         return { type: "tangentCircles", a: x.c, b: y.c, ...(x.r ? { r: x.r } : { ea: x.e }), ...(y.r ? { s: y.r } : { eb: y.e }), mode: Math.abs(d - (s1 + s2)) <= Math.abs(d - Math.abs(s1 - s2)) ? 1 : -1 } as Omit<SolverConstraint, "id">;
       }
+      // a line touches an exact curve (`dec_sketch_exact_curve` stage 5): the line is tangent where the curve runs along it
+      const exactPart = (r: Ref | undefined) => { const q = r ? m.get(r) : undefined; return q?.kind === "line" && q.exact ? q : null; };
+      const [e1, e2] = [exactPart(l1), exactPart(l2)];
+      if ((e1 || e2) && !(e1 && e2)) {
+        const ex = (e1 ?? e2)!, straight = e1 ? L2 : L1;
+        const [pa, pb] = [m.cornerId(ex.a), m.cornerId(ex.b)];
+        return straight && pa && pb ? { type: "tangentCurve", a: straight[0], b: straight[1], p: pa, q: pb, side: ex.exact } as Omit<SolverConstraint, "id"> : null;
+      }
       // a line touches a circle, or an arc
       if (L1 && k1) { const r = m.radiusId(k1); const cen = m.roundCentre(k1); return r && cen ? { type: "tangentCircle", a: L1[0], b: L1[1], c: cen, r } : null; }
       const [x1, x2] = [l1 ? m.get(l1) : null, l2 ? m.get(l2) : null];
@@ -227,8 +276,9 @@ function constraintFor(m: Model, rel: Relation): Omit<SolverConstraint, "id"> | 
       return straight && cen && arcEnd ? { type: "tangentArc", a: straight[0], b: straight[1], c: cen, p: arcEnd } : null;
     }
     case "concentric": {
-      const a = k1 ? m.roundCentre(k1) : null;
-      const b = k2 ? m.roundCentre(k2) : null;
+      const [r1, r2] = rel.parts.filter((x) => kindOf(x) === "circle" || (m.get(x)?.kind === "line" && !!(m.get(x) as { center?: Ref }).center)); // (circles, and arcs about a centre)
+      const a = r1 ? m.roundCentre(r1) : null;
+      const b = r2 ? m.roundCentre(r2) : null;
       return a && b ? { type: "coincident", a, b } : null;
     }
     case "equalRadius": {
@@ -241,20 +291,22 @@ function constraintFor(m: Model, rel: Relation): Omit<SolverConstraint, "id"> | 
   }
 }
 
+const NO_RELEASE: ReadonlySet<string> = new Set();
 /** Build and solve the system of one plane. Returns the solver's result and which corners were free to move. */
-function solvePlane(get: Lookup, plane: Plane, rels: Relation[], used: ReadonlySet<Ref>) {
-  const m = newModel(get, plane);
+function solvePlane(get: Lookup, plane: Plane, rels: Relation[], used: ReadonlySet<Ref>, release: ReadonlySet<string> = NO_RELEASE, only?: { is: (ref: Ref) => boolean; parts: readonly Ref[] }) {
+  const m = newModel(get, plane, only?.is);
   let soft = 0;
   let hold = 0;
   const owner: Record<string, string> = {}; // (which relation each hold on a built part is for: a conflict among holds names that relation, never nothing)
   for (const rel of rels) {
     if (rel.locked === false) continue; // an unlocked number is a measurement only (`dec_relations_standard`: measure, then lock)
+    m.ctx.sketch = (get(rel.parts[0]!) as { sketch?: string } | undefined)?.sketch; // (`in_2816`: the figure being edited is the first part; none with no sketch id: everything free as it was)
     const c = constraintFor(m, rel);
     // a point dragged where the constraints do not let it go (a circle's centre between two tangent lines) goes to the nearest place they do: its pin is firm, not absolute (`drag_soft`, `settledWith`)
     if (c) m.cons.push({ id: rel.id, ...c, ...(rel.id.startsWith("drag_soft") && c.type === "fixed" ? { w: SOFT_PIN } : {}) } as SolverConstraint);
     // a constraint between what built the body and something else (a free drawing, the world, the body) is a constraint of the whole body to that thing: the body's sketch is held where it is, so a move of the body
     // that would break it is refused and the constraint flashes, instead of the sketch being pulled back out of the body (`in_205`)
-    if (rel.parts.some((q) => used.has(q)) && rel.parts.some((q) => !used.has(q))) {
+    if (!release.has(rel.id) && rel.parts.some((q) => used.has(q)) && rel.parts.some((q) => !used.has(q))) { // (not for a relation whose edge of the body was moved to another by a change of the body: the built part follows its edge, `gaps-01`)
       for (const part of rel.parts.filter((q) => used.has(q))) {
         const kind = get(part)?.kind;
         const line = kind === "line" ? m.get(part) : null;
@@ -273,13 +325,132 @@ function solvePlane(get: Lookup, plane: Plane, rels: Relation[], used: ReadonlyS
       for (const p of pts) if (p && m.variable.has(p as Ref)) m.cons.push({ id: `~soft${soft++}`, type: "fixed", p, at: m.points[p]!, w: REFERENCE_WEIGHT });
     }
   }
+  m.ctx.sketch = undefined;
+  if (only) {
+    // one sketch counted by itself: every corner and circle of it is in the count, also those no relation names; a circle of another sketch that a relation of this one names keeps its size
+    for (const r of only.parts) { const p = get(r); if (p?.kind === "corner") m.cornerId(r); else if (p?.kind === "circle") m.radiusId(r); }
+    for (const [id, radius] of Object.entries(m.scalars)) if (!only.is(id as Ref) && get(id as Ref)?.kind === "circle") m.cons.push({ id: `~other:r:${id}`, type: "radius", r: id, value: radius });
+  }
   // a circle keeps its size unless a relation says otherwise (a weak hold: any relation that sets or ties a radius wins)
   for (const [id, radius] of Object.entries(m.scalars)) m.cons.push({ id: `~size:${id}`, type: "radius", r: id, value: radius, w: 0.3 });
-  return { f: m.frame, result: solve({ points: m.points, scalars: m.scalars }, m.cons), variable: m.variable, owner };
+  return { f: m.frame, result: solve({ points: m.points, scalars: m.scalars }, m.cons), variable: m.variable, owner, frozen: m.frozen };
+}
+
+/**
+ * The relations that tie what a step was built from to a part of a body that was there before that step (a pocket's sketch dimensioned from the block's edges, then cut): references (`dec_normal_cad_sketches` stage 4,
+ * `in_1963`: the sketch follows the body, the body is never held by it), so they do not hold the built parts where they are, or the sketch's own numbers could not be changed once the cut was made
+ * (`in_2689`, `precise-sketch-dims-locked-after-cut`, `gaps-03`). Told from the edge itself, by its lasting name (`dec_stable_reference_mechanism`: a face is named by the step that first made it, an edge by its two faces,
+ * a corner here by the edges that end at it): every step in the name comes before the sketch's first step, whenever the relation was written (a dimension added in Edit sketch after the cut is released like one added
+ * before it). Where the name does not say (a curved edge with no name), by the description kept with the relation (`EdgeAnchor.after`: the last step there was when it was written).
+ * An edge of the body the sketch itself made, a free drawing and the world still hold (`in_205`).
+ */
+/** The latest step that made a face a lasting name speaks of (`<op id>:<role>`, an edge `<face>|<face>`; the op of a step is `x_<step id>`): its place in the steps, or null when a part of the name is of no step known. */
+function madeAt(scene: Scene, name: string): number | null {
+  let last = -1;
+  for (const face of name.split("|")) {
+    const op = face.slice(0, Math.max(0, face.indexOf(":")));
+    let at = -1;
+    scene.steps.forEach((st, i) => { if (op === `x_${st.id}` || op.startsWith(`x_${st.id}_in`)) at = i; });
+    if (at < 0) return null;
+    last = Math.max(last, at);
+  }
+  return last;
+}
+function bodyReferences(scene: Scene, used: ReadonlySet<Ref>): string[] {
+  if (!scene.relations.some((r) => r.anchors)) return [];
+  let first: Map<string, number> | null = null; // (the first step made from each sketch)
+  const firstUse = (k: string): number | undefined => {
+    if (!first) { first = new Map(); for (const [i, st] of scene.steps.entries()) for (const id of sketchesOfStep(scene, st)) if (!first.has(id)) first.set(id, i); }
+    return first.get(k);
+  };
+  let ends: Map<Ref, (string | undefined)[]> | null = null; // (for each corner of a body, the lasting names of the edges that end at it; undefined for an edge with none)
+  const endingAt = (c: Ref): (string | undefined)[] => {
+    if (!ends) { ends = new Map(); for (const p of Object.values(scene.parts)) if (p.kind === "line" && p.origin === "body") for (const e of [p.a, p.b]) ends.set(e, [...(ends.get(e) ?? []), p.stable]); }
+    return ends.get(c) ?? [];
+  };
+  const out: string[] = [];
+  for (const rel of scene.relations) {
+    if (!rel.anchors) continue;
+    const mine = rel.parts.filter((q) => used.has(q)), rest = rel.parts.filter((q) => !used.has(q));
+    if (!mine.length || !rest.length) continue;
+    let from = Infinity;
+    for (const q of mine) { const k = sketchIdOf(scene, q); const i = k === undefined ? undefined : firstUse(k); from = i === undefined ? -1 : Math.min(from, i); if (from < 0) break; }
+    if (from < 0 || from === Infinity) continue;
+    const before = (q: Ref): boolean => {
+      const a = rel.anchors![q];
+      if (!a) return false;
+      // (when the edge came to be, not when the relation was written: the block's old edge dimensioned from in Edit sketch after the cut is as much a reference as one dimensioned before it)
+      const p = scene.parts[q];
+      const names: (string | undefined)[] = p?.origin === "body" && p.kind === "corner" ? endingAt(q) : [(p?.origin === "body" && (p.kind === "line" || p.kind === "plane") ? p.stable : undefined) ?? a.name];
+      const made = names.length ? names.map((n) => (n ? madeAt(scene, n) : null)) : [null];
+      if (made.every((i): i is number => i !== null)) return Math.max(...made) < from;
+      if (a.after === undefined) return false;
+      const at = a.after === "" ? -1 : scene.steps.findIndex((st) => st.id === a.after);
+      return (a.after === "" || at >= 0) && at < from;
+    };
+    if (rest.every(before)) out.push(rel.id);
+  }
+  return out;
+}
+
+/**
+ * The relations that tie what a step was built from to a line of a reference projection (`dec_feature_project_edges`, `in_2703` "reference lines"): references too. The line is the body's outline, or a face or
+ * an edge of it, laid on the sketch's plane, and it goes where the body goes; a sketch dimensioned from it follows it, as it follows an edge of the body it is dimensioned from (`bodyReferences`), and is not held
+ * where it is, or the hold and the dimension would be at odds every time the body moved the line.
+ * Not released: a projection of a face or an edge that a step made from this very sketch made (told by the lasting name, as above): the sketch would be following what it makes itself. The outline of a body
+ * has no such name to tell by, and is always a reference.
+ */
+function projectionReferences(scene: Scene, used: ReadonlySet<Ref>): string[] {
+  if (!projectionsOf(scene).length) return [];
+  let first: Map<string, number> | null = null; // (the first step made from each sketch)
+  const firstUse = (k: string): number | undefined => {
+    if (!first) { first = new Map(); for (const [i, st] of scene.steps.entries()) for (const id of sketchesOfStep(scene, st)) if (!first.has(id)) first.set(id, i); }
+    return first.get(k);
+  };
+  const out: string[] = [];
+  for (const rel of scene.relations) {
+    const mine = rel.parts.filter((q) => used.has(q)), rest = rel.parts.filter((q) => !used.has(q));
+    if (!mine.length || !rest.length) continue;
+    const of = rest.map((q) => projectionOfPart(scene, q));
+    if (of.some((r) => !r)) continue;
+    let from = Infinity; // (the first step made from the sketches of the built parts; where it cannot be told, nothing is known to be the sketch's own making)
+    for (const q of mine) { const k = sketchIdOf(scene, q); const i = k === undefined ? undefined : firstUse(k); if (i !== undefined) from = Math.min(from, i); }
+    const own = of.some((r) => [...(r!.faces ?? []), ...(r!.edges ?? [])].some((x) => { const at = x.name ? madeAt(scene, x.name) : null; return at !== null && at >= from; }));
+    if (!own) out.push(rel.id);
+  }
+  return out;
+}
+
+const freedomMemo = new WeakMap<Scene, Map<string, { status: "ok" | "conflict"; dof: number | null } | null>>();
+/**
+ * How free one sketch is by itself (`in_2689`, `sw-free-count-includes-other-sketch`): the plane's own report counts every sketch drawn on that plane together, so a fully dimensioned sketch on a face said "2 ways left to move"
+ * for the free rectangle of another sketch on the same face. Here only the relations that name something of this sketch are solved, what is drawn in other sketches stands still, the points and circles of the sketch
+ * that no relation names are counted, and nothing is held for the steps made from it (a hold is not a constraint of the sketch). Null when the sketch has no plane. Worked out once for a scene.
+ */
+export function sketchFreedom(scene: Scene, sketch: string): { status: "ok" | "conflict"; dof: number | null } | null {
+  let memo = freedomMemo.get(scene);
+  if (!memo) { memo = new Map(); freedomMemo.set(scene, memo); }
+  if (memo.has(sketch)) return memo.get(sketch)!;
+  const get = lookup(scene);
+  const mine = Object.values(scene.parts).filter((p) => p.origin === "drawn" && p.sketch === sketch && (p.kind === "corner" || p.kind === "circle" || p.kind === "line") && !p.derived);
+  const planeRef = mine.find((p) => "plane" in p && p.plane)?.plane as Ref | undefined;
+  const plane = planeRef ? get(planeRef) : undefined;
+  let out: { status: "ok" | "conflict"; dof: number | null } | null = null;
+  if (plane?.kind === "plane") {
+    const is = (r: Ref): boolean => { const p = scene.parts[r]; return !!p && p.origin === "drawn" && p.sketch === sketch; };
+    const firstSketch = (rel: Relation): string | undefined => (scene.parts[rel.parts[0]!] as { sketch?: string } | undefined)?.sketch;
+    // (`in_2816`: a relation made from another sketch is that sketch's, not a constraint of this one)
+    const rels = scene.relations.filter((rel) => rel.parts.some(is) && planeOfParts(get, rel.parts)?.ref === plane.ref && (firstSketch(rel) === undefined || firstSketch(rel) === sketch));
+    const { result } = solvePlane(get, plane, rels, new Set(), NO_RELEASE, { is, parts: mine.filter((p) => p.kind !== "line").map((p) => p.ref) });
+    out = { status: result.status, dof: result.status === "ok" ? result.dof : null };
+  }
+  memo.set(sketch, out);
+  return out;
 }
 
 /** Solve every relation in the scene, plane by plane. A conflict leaves that plane unchanged and names the relations involved. */
-export function solveScene(scene: Scene): SolveOutcome {
+/** `release`: relations that do not hold the parts a step was built from where they are (their body edge was reshaped: the parts follow it). */
+export function solveScene(scene: Scene, released: ReadonlySet<string> = NO_RELEASE, pass = 0): SolveOutcome {
   const get = lookup(scene);
   const byPlane = new Map<Ref, Relation[]>();
   const unplaced: string[] = [];
@@ -290,11 +461,14 @@ export function solveScene(scene: Scene): SolveOutcome {
   }
   const reports: PlaneReport[] = [];
   const moves: Command[] = [];
-  const used = consumed(scene);
+  const used = usedBySteps(scene);
+  const refs = [...bodyReferences(scene, used), ...projectionReferences(scene, used)];
+  const release: ReadonlySet<string> = refs.length ? new Set([...released, ...refs]) : released;
   let cur = scene;
+  let followed = false; // (`in_2816`: a figure that was read as a fixed reference moved in this pass: what was made from it follows in the next)
   for (const [planeRef, rels] of byPlane) {
     const plane = get(planeRef) as Plane;
-    const { f, result, variable, owner } = solvePlane(get, plane, rels, used);
+    const { f, result, variable, owner, frozen } = solvePlane(get, plane, rels, used, release);
     // (what held the sketch is named by the relations that made it: a hold on a built part, or a constraint to an edge of a body, which the solver knows as `~anchor:` + the edge)
     const named = (i: string): string[] => {
       if (!i.startsWith("~")) return [i];
@@ -306,7 +480,7 @@ export function solveScene(scene: Scene): SolveOutcome {
     // a side that the constraints would shrink to nothing (a side held level and upright at once, or two sides held parallel and square: "solved" by a side of no length) is a conflict, not an answer: the
     // sketch stays as it is and the relations that meet at that side are named (`in_254`: it left a rectangle whose extrusion the kernel reported as "this object has been deleted")
     const collapsed = result.status === "ok" ? Object.values(scene.parts).filter((l): l is Extract<typeof l, { kind: "line" }> => {
-      if (l.kind !== "line" || l.origin !== "drawn" || l.derived || l.center || l.bulge || l.spline || l.plane !== planeRef) return false;
+      if (l.kind !== "line" || l.origin !== "drawn" || l.derived || l.center || l.bulge || l.spline || l.exact || l.plane !== planeRef) return false;
       const [a, b, a0, b0] = [result.points[l.a], result.points[l.b], pointOf(get, l.a), pointOf(get, l.b)];
       if (!a || !b || !a0 || !b0) return false;
       const [p0, q0] = [f.to2d(a0), f.to2d(b0)];
@@ -321,7 +495,7 @@ export function solveScene(scene: Scene): SolveOutcome {
     // a conflict the solver gave no names for (it did not settle): the relations whose removal lets it settle are named, else every relation that holds, so a refusal always says what would be broken (`in_1045`)
     if (result.status === "conflict" && !conflicts.length) {
       const live = rels.filter((r) => r.locked !== false);
-      const fixers = live.filter((r) => solvePlane(get, plane, rels.filter((x) => x !== r), used).result.status !== "conflict").map((r) => r.id);
+      const fixers = live.filter((r) => solvePlane(get, plane, rels.filter((x) => x !== r), used, release).result.status !== "conflict").map((r) => r.id);
       const holds = [...new Set(Object.values(owner))]; // (the constraints that tie what built a body to what did not: the first to blame when the body is moved)
       conflicts = fixers.length ? fixers : holds.length ? holds : live.map((r) => r.id);
     }
@@ -336,6 +510,7 @@ export function solveScene(scene: Scene): SolveOutcome {
       if (r.ok) {
         cur = r.value;
         moves.push(cmd);
+        if (frozen.has(ref)) followed = true;
       }
     }
     // a circle's radius follows an equalRadius relation
@@ -343,6 +518,10 @@ export function solveScene(scene: Scene): SolveOutcome {
       const c = cur.parts[id];
       if (c && c.kind === "circle" && Math.abs(c.radius - radius) > 1e-9) cur = { ...cur, parts: { ...cur.parts, [id]: { ...c, radius } } };
     }
+  }
+  if (followed && pass < 3) {
+    const next = solveScene(cur, released, pass + 1);
+    return { scene: next.scene, moves: [...moves, ...next.moves], planes: next.planes, unplaced };
   }
   return { scene: cur, moves, planes: reports, unplaced };
 }

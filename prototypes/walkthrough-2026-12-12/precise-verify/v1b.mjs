@@ -1,0 +1,20 @@
+import { open, see, model, shot, ring, type, st, rels, W } from './h.mjs';
+const { browser, p, errors } = await open('');
+await ring(p, 1000, 200, 'Sketch', 'Rectangle');
+const rect = async (x, y, t) => { await p.mouse.click(x, y); await W(p, 300); await p.mouse.move(x + 60, y - 50, { steps: 5 }); await W(p, 300); await type(p, t); await W(p, 1200); };
+await rect(300, 450, '20 Tab 10 Enter'); await st(p, 'r1');
+await p.mouse.click(300, 300); await W(p, 300); await p.mouse.move(360, 250, { steps: 5 }); await W(p, 300);
+await p.keyboard.type('1'); await W(p, 200); await p.keyboard.type('e'); await W(p, 800); await st(p, 'after 1e'); await shot(p, 'v1c.png');
+await p.keyboard.type('1'); await p.keyboard.press('Tab'); await p.keyboard.type('5'); await W(p, 400); await st(p, 'after 1e1 Tab 5'); await p.keyboard.press('Enter'); await W(p, 3000);
+await st(p, 'after Enter'); await shot(p, 'v1d.png'); console.log((await rels(p)).slice(-3));
+console.log(errors); await browser.close();
+// second page: 10mm / 1cm and 1in
+const b = await open(''); const q = b.p;
+await ring(q, 1000, 200, 'Sketch', 'Rectangle');
+await q.mouse.click(300, 450); await W(q, 300); await q.mouse.move(360, 400, { steps: 5 }); await W(q, 300);
+await type(q, '10mm Tab 1cm Enter'); await W(q, 1200); await st(q, '10mm/1cm'); console.log((await rels(q)).slice(-3)); await shot(q, 'v1e.png');
+await q.keyboard.press('Escape'); await W(q, 500); await q.keyboard.press('Escape'); await W(q, 500);
+await ring(q, 1000, 200, 'Sketch', 'Rectangle');
+await q.mouse.click(500, 450); await W(q, 300); await q.mouse.move(560, 400, { steps: 5 }); await W(q, 300);
+await type(q, '1in Tab 12/2 Enter'); await W(q, 1200); await st(q, '1in'); console.log((await rels(q)).slice(-8));
+await b.browser.close();

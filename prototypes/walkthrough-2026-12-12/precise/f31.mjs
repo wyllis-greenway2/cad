@@ -1,0 +1,17 @@
+import { open, see, model, shot, rclick, clickTitle, clickExact, clickText, W, ringx, msg, load, titles, under, sx, sy, rels, partsOf, con, drag, setB, free, save } from './b.mjs';
+const { browser, p, errors } = await open('');
+await load(p, 'part2.cad.json');
+await p.mouse.click(32, 32); await W(p, 1000);
+await clickText(p, 'Sketch 2'); await W(p, 800); await clickTitle(p, 'Edit this sketch'); await W(p, 2000);
+await p.mouse.click(32, 32); await W(p, 600); await p.mouse.click(400, 700); await W(p, 400);
+await shot(p, 'f31a.png'); console.log((await see(p)).text);
+console.log(await under(p, sx(25), sy(10)));
+await p.mouse.click(sx(20), sy(10)); await W(p, 700); console.log(JSON.stringify((await model(p)).selection), await titles(p));
+await shot(p, 'f31b.png');
+console.log(await setB(p, 'Length', '36').catch(e => 'ERR ' + e.message)); await W(p, 2500);
+let m = await model(p); console.log(m.message, JSON.stringify(m.kernel), 'expect', 36000 - 36*20*8 - Math.PI*36*7 - (19*6 + Math.PI*9)*3);
+await shot(p, 'f31c.png'); console.log((await see(p)).text);
+await clickTitle(p, 'Exit sketch'); await W(p, 2500); await shot(p, 'f31d.png');
+m = await model(p); console.log(m.message, JSON.stringify(m.kernel));
+console.log(errors);
+await browser.close();

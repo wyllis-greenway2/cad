@@ -5,7 +5,6 @@ import type { Id } from "../engine/kernel/id.ts";
 import { canonical } from "../engine/steps/params.ts";
 import type { SketchParams } from "../engine/sketch/sketchstep.ts";
 import type { Step } from "../engine/steps/steps.ts";
-import { fromData, isUnused, type Clearances } from "./clearance.ts";
 
 export interface FacePlane {
   frame: { origin: readonly number[]; normal: readonly number[]; u: readonly number[] };
@@ -15,15 +14,13 @@ export interface Model {
   steps: readonly Step[];
   drawings: Record<string, SketchParams>;
   faces: Record<string, FacePlane>;
-  /** the groups and modifiers (`dec_clearance_tool`); a file without them has none */ clearances?: Clearances;
 }
 
 export function toFile(m: Model): string {
   const text = save({ ...emptyDoc(), steps: [...m.steps] }),
     at = text.indexOf('\n"steps":[');
   if (at < 0) throw new Error("the document's text has no steps list");
-  const clear = m.clearances && !isUnused(m.clearances) ? `\n"clearances":${canonical(m.clearances)},` : "";
-  return `${text.slice(0, at)}${clear}\n"drawings":${canonical(m.drawings)},\n"faces":${canonical(m.faces)},${text.slice(at)}`;
+  return `${text.slice(0, at)}\n"drawings":${canonical(m.drawings)},\n"faces":${canonical(m.faces)},${text.slice(at)}`;
 }
 /** a model from a file's text; a file that is not one is refused in words that say where (`DocError`) */
 export function fromFile(text: string): { model: Model; warnings: string[] } {
@@ -40,11 +37,8 @@ export function fromFile(text: string): { model: Model; warnings: string[] } {
       throw new DocError(`the ${what} of this file are not a list of names with values`);
     return v as Record<string, never>;
   };
-  const clearances = raw.clearances === undefined ? null : fromData(raw.clearances);
-  if (raw.clearances !== undefined && !clearances) throw new DocError("the clearances of this file are not groups and modifiers");
   return {
     model: {
-      ...(clearances ? { clearances } : {}),
       steps: doc.steps,
       drawings: obj(raw.drawings, "drawings") as unknown as Record<string, SketchParams>,
       faces: obj(raw.faces, "planes on faces") as unknown as Record<string, FacePlane>,

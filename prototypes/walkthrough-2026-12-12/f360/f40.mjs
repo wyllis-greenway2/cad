@@ -1,0 +1,17 @@
+import { open, see, model, shot, rclick, M, titles, under, clickTitle, text, drag, clickText } from './my.mjs';
+import { load, saveAs, zoomOut, iso, boxO } from './my2.mjs';
+const D='/home/user/cad/prototypes/walkthrough-2026-12-12/f360/';
+const o = await open(''); const q = o.p;
+await load(q, D+'s3.cad.json');
+await q.mouse.click(900,235); await q.waitForTimeout(500);
+await q.keyboard.type('1'); await q.keyboard.press('Enter'); await q.waitForTimeout(5000); await M(q,'1');
+await q.mouse.move(1010,300); for (let i=0;i<5;i++){ await q.mouse.wheel(0,-200); await q.waitForTimeout(150);} await q.waitForTimeout(800);
+await q.screenshot({path:'f40a.png'});
+await q.keyboard.press('Control+z'); await q.waitForTimeout(2500);
+for (let i=0;i<5;i++){ await q.mouse.wheel(0,200); await q.waitForTimeout(150);} await q.waitForTimeout(500);
+await q.mouse.click(900,235); await q.waitForTimeout(500);
+await q.keyboard.type('30'); await q.keyboard.press('Enter'); await q.waitForTimeout(5000); await M(q,'30 again');
+await q.mouse.move(1010,300); for (let i=0;i<5;i++){ await q.mouse.wheel(0,-200); await q.waitForTimeout(150);} await q.waitForTimeout(800);
+await q.screenshot({path:'f40b.png'});
+console.log(o.errors);
+await o.browser.close();

@@ -11,6 +11,7 @@ import type { P } from "./arcs.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
+import { fx } from "../shared/numbers.ts";
 
 /**
  * The numbers of a wheel (mm), in the order of the box. The diameters: `outer` (the Size), `rimD` (the rim's inside diameter: the rim is `(outer - rimD) / 2` thick across), `hub`, `bore`. The thicknesses, all along the axis: `rimT`, `web` (the
@@ -261,8 +262,8 @@ export function wheelProblem(s: WheelSpec, cutting = false): string | null {
   if (![s.outer, s.rimD, s.hub, s.rimT, s.web, s.hubT].every((v) => v > 0) || (cutting ? !(s.bore >= 0) : !(s.bore > 0))) return "every size must be more than 0";
   if (![s.cornerKind, s.edgeKind, s.rimJoinKind, s.hubJoinKind].every((k) => k === 0 || k === 1)) return "a radius is a fillet (0) or a chamfer (1)";
   if (![s.edge, s.corner, s.obtuse, s.rimJoin, s.hubJoin, s.rimOff, s.hubOff, s.spokeW].every((v) => v >= 0)) return "a radius, an offset and a width are 0 or more";
-  if (s.rimMax > 0 && s.rimD > s.rimMax + 1e-6) return `the rim diameter must stay inside the roots of the teeth: ${s.rimMax.toFixed(1)} mm at most`;
-  if (s.rimD > s.outer - 2 * THIN) return `the rim diameter must be less than the outer diameter: ${(s.outer - 2 * THIN).toFixed(1)} mm at most`;
+  if (s.rimMax > 0 && s.rimD > s.rimMax + 1e-6) return `the rim diameter must stay inside the roots of the teeth: ${fx(s.rimMax, 1)} mm at most`;
+  if (s.rimD > s.outer - 2 * THIN) return `the rim diameter must be less than the outer diameter: ${fx((s.outer - 2 * THIN), 1)} mm at most`;
   if (s.hub > s.rimD - 2 * THIN) return "the hub diameter must be less than the rim diameter: the web goes between them";
   if (s.hub < s.bore + 2 * THIN) return "the hub diameter must be more than the bore diameter";
   if (!(s.draft >= 0 && s.draft <= 15)) return "the draft is 0 (machined) to 15 degrees";

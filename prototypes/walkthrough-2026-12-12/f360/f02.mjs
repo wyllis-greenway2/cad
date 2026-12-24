@@ -1,0 +1,25 @@
+import { open, see, model, shot, rclick } from '../lib.mjs';
+const { browser, p, errors } = await open('');
+const M = async (t) => { const m = await model(p); console.log(t, JSON.stringify({sel:m.selection, tool:m.tool, op:m.op, msg:m.message, k:m.kernel, h:m.history, cam:m.camera})); };
+await M('start');
+await p.mouse.move(700,450);
+await p.keyboard.press('r'); await p.waitForTimeout(800);
+await M('R');
+await shot(p,'f02a.png');
+await p.mouse.click(700,520); await p.waitForTimeout(800);
+await M('click1'); await shot(p,'f02b.png');
+await p.mouse.move(800,580); await p.waitForTimeout(500);
+await p.keyboard.type('70'); await p.waitForTimeout(300); await p.keyboard.press('Tab'); await p.keyboard.type('45'); await p.waitForTimeout(500);
+await shot(p,'f02c.png');
+await p.keyboard.press('Enter'); await p.waitForTimeout(1000);
+await M('rect done'); await shot(p,'f02d.png');
+console.log(JSON.stringify(await see(p)));
+// F360 habit: E to extrude while still in sketch
+await p.keyboard.press('e'); await p.waitForTimeout(800);
+await M('E'); await shot(p,'f02e.png');
+await p.keyboard.type('25'); await p.waitForTimeout(500); await shot(p,'f02f.png');
+await p.keyboard.press('Enter'); await p.waitForTimeout(2500);
+await M('25 enter'); await shot(p,'f02g.png');
+console.log(JSON.stringify(await see(p)));
+console.log(errors);
+await browser.close();

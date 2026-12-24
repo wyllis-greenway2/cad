@@ -1,0 +1,15 @@
+import { open, see, model, shot, devices } from '../lib.mjs';
+const { browser, ctx, p, errors } = await open('', { ...devices['iPad Pro 11'] });
+const cdp = await ctx.newCDPSession(p);
+const tp = (x,y)=>[{x,y,id:1,radiusX:8,radiusY:8,force:1}];
+const long = async (x,y)=>{ await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:tp(x,y)}); await p.waitForTimeout(900); await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]}); await p.waitForTimeout(600); };
+const tap = async (x,y)=>{ await p.touchscreen.tap(x,y); await p.waitForTimeout(600); };
+const tapTitle = async s => { const pos = await p.evaluate(s=>{ for (const e of document.querySelectorAll('[title]')) { const r=e.getBoundingClientRect(); if (e.title.startsWith(s)&&r.width>0) return [r.x+r.width/2,r.y+r.height/2]; } return null; }, s); if(!pos) throw new Error('no '+s); await tap(...pos); };
+const small = async t => console.log(t, await p.evaluate(()=>{ const out=[]; for (const e of document.querySelectorAll('button,input,[title],[role=button]')) { const r=e.getBoundingClientRect(); const s=getComputedStyle(e); if(r.width>0&&r.height>0&&s.visibility!=='hidden'&&(r.width<44||r.height<44)) out.push((e.title||e.innerText||e.tagName).slice(0,26)+' '+Math.round(r.width)+'x'+Math.round(r.height)+(e.tagName==='INPUT'?' font '+s.fontSize+' im='+e.inputMode:'')); } return out.join(' ; '); }));
+console.log(p.viewportSize(), await p.evaluate(()=>matchMedia('(pointer: coarse)').matches));
+await long(517,747); await shot(p,'v8a.png'); await tapTitle('Sketch'); await tapTitle('Rectangle'); await p.waitForTimeout(800);
+await tap(417,597); await shot(p,'v8b.png'); await small('first corner:'); console.log(JSON.stringify(await see(p)).slice(0,900));
+const ins = (await see(p)).inputs.map(s=>s.split("@")[1].split(",").map(Number)); await tap(...ins[0]); await p.keyboard.type("30"); await tap(...ins[1]); await p.keyboard.type("20"); await p.keyboard.press("Enter"); await p.waitForTimeout(900); let m = await model(p); console.log("after typed", m.history.count, JSON.stringify(m.selection)); await shot(p,"v8c.png");
+await tapTitle('Exit sketch'); await p.waitForTimeout(1500); m = await model(p); const s = await see(p); console.log('exit', JSON.stringify(m.selection), s.text, JSON.stringify(s.inputs)); await shot(p,'v8d.png'); await small('after exit:');
+console.log(s.titled.join(" ; ")); const ar = s.titled.find(t=>/arrow|Pull|Extrude|Distance/i.test(t)); console.log("arrow?", ar);
+console.log(errors); await browser.close();

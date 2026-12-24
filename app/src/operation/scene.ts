@@ -8,6 +8,10 @@ import { derivedFaces } from "./loops.ts";
 import type { Group } from "./groups.ts";
 import type { PatternRecord } from "./repeat.ts";
 import { withPatterns } from "./repeat.ts";
+import type { ProjectionRecord } from "./projection.ts";
+import { withProjections } from "./projection.ts";
+import type { TextRecord } from "./text.ts";
+import { withTexts, madeByAText } from "./text.ts";
 import type { GearRecord } from "./gearscene.ts";
 import type { PlanetaryRecord } from "./planetary.ts";
 import type { Coupling } from "./coupling.ts";
@@ -15,15 +19,22 @@ import type { KeywayRecord } from "./modelkeyway.ts";
 import type { ModelPlay } from "./modelplay.ts";
 import type { GlueGroup } from "./glue.ts";
 import type { Pivot } from "./pivot.ts";
+import type { Drawing } from "./drawing.ts";
+import { cloneGrid } from "./titlegrid.ts";
 import { withGears, madeByAGear } from "./gearscene.ts";
 
 /** A relation between parts. `parts` are listed mover first, then the references (held in place): the part selected FIRST moves and the ones selected before it stay (`in_196`, which reversed `in_90`). `kind` is a row id of the actions table. */
 /** How a circular edge of the body looked when a relation was made to it (`in_309`): its centre, radius and facing, and how far along its facing it stood in the body's box (0 bottom, 1 top). The relation names the edge by where it was; if the body changes and that edge is gone, the edge that looks most like this one now is taken (`anchors.ts`). */
 export interface EdgeAnchor {
+  /** the lasting name of the edge or face (`dec_stable_reference_mechanism`), when it had one: it is looked for by this first, and by likeness when the body has no such name any more (`dec_normal_cad_sketches` stage 6, `in_1975`) */
+  name?: string;
   /** a circular edge (the default), a straight edge (`center` is its middle, `radius` half its length, `normal` its direction), a corner (`radius` 0) or a flat face (`center` its middle, `normal` which way it faces; `in_313`); the last two are judged across `axis`, the facing of the sketch's plane (`in_310`) */
   kind?: "line" | "point" | "face";
   center: [number, number, number]; radius: number; normal: [number, number, number]; t: number;
   axis?: [number, number, number];
+  /** the last step there was when this was written ("" for none), and the body the part was of (its name; none with one body): the description is taken through the moves, turns and scales that body has had since, so the relation follows the body (`dec_normal_cad_sketches` stage 4) */
+  after?: string;
+  body?: string;
 }
 export interface Relation {
   id: string;
@@ -35,6 +46,10 @@ export interface Relation {
   params?: Record<string, number>;
   /** for each part that is a circular edge of the body: how it looked when the relation was made, to find it again when the body changes (`in_309`) */
   anchors?: Record<string, EdgeAnchor>;
+  /** let go when the sketch it is in went with its face and what it ties the sketch to stayed (`in_1969`): it is not enforced (`locked` is false) and is shown broken, until it is deleted or locked again */
+  lapsed?: true;
+  /** the number is tied to a formula of named parameters (`dec_named_parameters`, `in_2691` question 12 a), as a step's is by `Step.links`: `value` holds its value now, so all that reads relations is unchanged. A file made before has none */
+  link?: string;
 }
 /** A step of the history of building: extrude, round or bevel, move, rotate, scale, delete. It names the parts it uses by ref. */
 export interface Step {
@@ -44,11 +59,28 @@ export interface Step {
   params: Record<string, number | string>;
   /** numbers of this step that are tied to a formula of named parameters (`dec_named_parameters`): key → formula; `params[key]` holds its value now */
   links?: Record<string, string>;
+  /** the step is suppressed (`dec_feature_history_rows`, `in_2704`): it stays in the list with its numbers and the model is made as if it were not there, until it is unsuppressed. Absent when it is not (a file from before has none) */
+  suppressed?: true;
 }
+/** Whether a step is suppressed: kept in the list and left out of the model (`dec_feature_history_rows`). */
+export const isSuppressed = (st: Step | undefined): boolean => st?.suppressed === true;
+/**
+ * Whether a hollow is made in front of the rounds and chamfers that stand just before it (`dec_hollow_remakes_rounds`): it is marked so (`early`, written when it is made after rounds) and its wall goes
+ * inward. A wall outward (a negative thickness) leaves the body as the hollow's inside and makes a new outside round it, on which no edge has the name a round before it kept: made in front, every such
+ * round was "line not found" and left out (a filleted block of 60 x 40 x 20 with a wall of 2 outward: 19 584 mm3, the square shell). So an outward wall is made where the list has it, on the rounded
+ * body, whose offset is the even wall. Read from the thickness as it is now, since a hollow opened again keeps its mark and may change its sign.
+ */
+export const hollowGoesFirst = (st: Step): boolean => st.type === "hollow" && Number(st.params.early) === 1 && Number(st.params.thickness ?? 0) > 0;
+/**
+ * Whether a round or chamfer keeps the lasting name of every edge it is on (`enames`, `dec_stable_reference_mechanism`). One kept from before the names has only where its edges were and their rank among
+ * the edges there (`ranks`), which says nothing on a body that was changed underneath it: a hollow made in front of such a round offsets the faces, the round is "line not found" and left out (the owner's
+ * rolled cylinder of `in_425` with a wall of 2.3 inward: 2976.0 mm3 for 2475.6). So a hollow goes in front of a round only when the round can be found again by name (review of `in_3017`).
+ */
+export const roundKeepsNames = (st: Step): boolean => { const names = String(st.params.enames ?? "").split(";"); return st.type === "edgeMod" && st.parts.length > 0 && st.parts.every((_, i) => !!names[i]); };
 /** A figure an extrude uses: the refs of its sides (or its circle), and those of each figure drawn inside it, which are holes. */
 export interface Figure { outer: Ref[]; holes: Ref[][] }
 /** A list of refs written as one string for a step's numbers: joined by commas, or, when a ref has a comma in it (a piece named after a body's edge, `body/e@12.2,25.3,5~...`), by the unit separator, which no name has (`in_1363`). */
-export const joinRefs = (refs: readonly string[]): string => (refs.some((r) => r.includes(",")) ? refs.join("\u001f") : refs.join(","));
+export const joinRefs = (refs: readonly string[]): string => (refs.some((r) => r.includes(",")) ? refs.join("\u001f") + (refs.length === 1 ? "\u001f" : "") : refs.join(",")); // (one such ref has the separator after it, or it would be read as three: `in_2088`)
 /** The refs of a list written by `joinRefs` (one written before, with commas, reads as it did). */
 export const splitRefs = (t: string): string[] => (t.includes("\u001f") ? t.split("\u001f") : t.split(",")).filter(Boolean);
 const group = (t: unknown, sep: string): string[][] => String(t ?? "").split(sep).filter(Boolean).map((g) => splitRefs(g));
@@ -77,6 +109,41 @@ export function figureParams(figs: Figure[]): Record<string, string> {
 }
 /** A step made from drawn figures (an extrude, a revolve): its figures are used up by it. */
 export const usesFigures = (st: Step): boolean => st.type === "extrude" || st.type === "revolve" || st.type === "loft" || st.type === "sweep";
+/**
+ * The way a step's depth goes, as a factor: -1 when the step keeps a number below nothing (a cut down into the body, a push inward), else 1. The History list shows the number without it ("Extrude 5 mm" for a
+ * pocket 5 deep), so a number given for the step is taken with it (`in_3017`: a pocket shown as 5 and typed 9 was made 9 the other way, into the air, and was gone).
+ */
+export const wayOf = (depth: number): 1 | -1 => (depth < 0 ? -1 : 1);
+/** The same for one number of a step: the depth of an extrusion or of a push / pull has a way, every other number is as it is kept. */
+export const stepWay = (st: Step, key: string): 1 | -1 => ((st.type === "extrude" || st.type === "pushPull") && key === "depth" ? wayOf(Number(st.params.depth)) : 1);
+/** A formula with the other sign: what a number that goes the other way follows (a pocket's depth tied to `wall` is `-(wall)`). */
+export const againstWay = (expr: string): string => `-(${expr.trim().replace(/^=/, "")})`;
+/** The formula inside one that `againstWay` made (`wall` of `-(wall)`), or null when the formula is not of that form (`-(a)+(b)` is not: its first bracket closes before the end). */
+const insideAgainst = (expr: string): string | null => {
+  const t = expr.trim();
+  if (!t.startsWith("-(") || !t.endsWith(")")) return null;
+  let open = 0;
+  for (let i = 1; i < t.length; i++) { if (t[i] === "(") open++; else if (t[i] === ")" && --open === 0 && i < t.length - 1) return null; }
+  return open === 0 ? t.slice(2, -1) : null;
+};
+/**
+ * Whether a formula given for a number of a step in its box is taken the way the step goes, as a plain number given there is (`doStepSet`): the step goes the other way and its number is either not tied yet
+ * or tied by a formula kept that way (`-(wall)`). The box then shows the formula without the way (`wall`, beside "Extrude 9 mm"), and every name typed there keeps the pocket a pocket, the second as the
+ * first (review of `in_3017`: `deep` typed over `-(wall)` was tied with no sign and the pocket was made into the air). A formula written with its own sign in a file from before is shown and taken as it is.
+ */
+export const formulaGoesWithStep = (st: Step, key: string): boolean => stepWay(st, key) < 0 && (!st.links?.[key] || insideAgainst(st.links[key]!) !== null);
+/** The formula a number of a step is tied to, as its box shows it (`formulaGoesWithStep`); none when it is not tied. */
+export const formulaShown = (st: Step, key: string): string | undefined => { const kept = st.links?.[key]; return kept === undefined ? undefined : formulaGoesWithStep(st, key) ? insideAgainst(kept)! : kept; };
+/** An extrusion is linked to its sketch (the body is made from the sketch as it is now) unless it says `linked: 0`; a step of a file made before has no mark and is linked (`dec_sketch_body_link`, `in_2862`). */
+export const isLinked = (st: Step): boolean => st.type !== "extrude" || Number(st.params.linked ?? 1) !== 0;
+/** The sketch figures an unlinked extrusion was made from, as they were when it was unlinked (the kernel's sketch operations and the figures made of them, as JSON), or null (linked, nothing kept, or not readable). */
+export function frozenOf(st: Step): { ops: unknown[]; made: { profile: string; holes: string[] }[] } | null {
+  if (isLinked(st) || typeof st.params.frozen !== "string" || !st.params.frozen) return null;
+  try {
+    const f = JSON.parse(st.params.frozen) as { ops?: unknown; made?: unknown };
+    return Array.isArray(f.ops) && Array.isArray(f.made) && f.made.length ? (f as { ops: unknown[]; made: { profile: string; holes: string[] }[] }) : null;
+  } catch { return null; }
+}
 /** Every ref an extrude step stands on: its figures' sides and circles, holes and siblings too. */
 export const figureRefs = (st: Step): Ref[] => figuresOf(st).flatMap((f) => [...f.outer, ...f.holes.flat()]);
 export interface Scene {
@@ -93,12 +160,18 @@ export interface Scene {
   fixed?: readonly string[];
   /** what each body is made of (`in_565`, `dec_manufacturing_definitions`): body name (as for `hard`) to a material id, which the material libraries will check; a body with nothing here has no material */
   materials?: Readonly<Record<string, string>>;
+  /** the names the human gave (`in_1994`): a body's name (as for `hard`) or a sketch's id (`k_001`) to the words it is called by in the lists; one with nothing here goes by its number ("Body 2", "Sketch 3") */
+  names?: Readonly<Record<string, string>>;
   /** the project's manufacturing section (`in_571`, `dec_manufacturing_definitions` point 4): copies of the machines (and later materials) the project used, by `kind/id@version`, so it reproduces its output when the library changes, and the plans (one per part, route and machine). Plain data; the manufacturing contract's types are not the operation layer's, so the interaction layer checks them. */
   manufacturing?: { definitions?: Readonly<Record<string, unknown>>; plans?: readonly unknown[]; /** a route's own roles for the lines of a drawing, by `part|route` and then by the line's ref (`in_603`): not the model's, which knows nothing of how a part will be made */ marks?: Readonly<Record<string, Readonly<Record<string, string>>>> };
   /** how close hard bodies may come to each other, mm: nearer than this counts as a collision; 0 (absent): only going into each other does (`dec_hard_bodies`) */
   clearance?: number;
   /** repeats of drawn figures that keep their numbers: their copies are made from these (`repeat.ts`) */
   patterns?: readonly PatternRecord[];
+  /** reference projections of the body onto sketch planes (`dec_feature_project_edges`): their lines are made from these, and the compiler keeps their curves as the body is now (`projection.ts`) */
+  projections?: readonly ProjectionRecord[];
+  /** texts (`dec_feature_text`): what was typed, its font, height, place and angle; the outlines of the letters are made from these (`text.ts`), so a text can be changed as text later */
+  texts?: readonly TextRecord[];
   /** gears that keep their numbers: their parts are made from these (`gearscene.ts`) */
   gears?: readonly GearRecord[];
   /** planetary sets that keep their numbers: each ties a sun, planets and a ring (gear records of their own) and a carrier together (`planetary.ts`) */
@@ -115,14 +188,26 @@ export interface Scene {
   pivots?: readonly Pivot[];
   /** the plane whose hidden sketch (what extrusions used up) is shown and snapped to while sketching in it (not part of the model, only of how it is looked at, `in_211`) */
   reveal?: Ref;
+  /** with `reveal`: only this sketch of the plane is shown again, not every hidden one in it (the pencil of a body, the row of its sketch; `in_1960`) */
+  revealSketch?: string;
   /** A figure moved on a plane of its own keeps that plane under its own name; the name the command gave to a new plane is kept here as another name for it, so a history made when a move made a new plane (more parts were left on the old plane then) still replays (`in_372`) */
   planeAlias?: Readonly<Record<string, Ref>>;
-  /** the bodies (their refs, `b/<name>/o`) that are hidden (`dec_hidden_bodies`): drawn very faintly, not hoverable, selectable or snapped to; how the model is looked at, not a step; absent when none is hidden */
+  /** the bodies (their refs, `b/<name>/o`) that are hidden (`dec_hidden_bodies`): not drawn, not hoverable, selectable or snapped to; how the model is looked at, not a step; absent when none is hidden */
   hiddenBodies?: readonly Ref[];
+  /** the colour a body is drawn in when it is not the usual grey (`dec_body_colours`, `in_3036`): the body's ref to "#rrggbb"; how the model is looked at, not a step; absent when none */
+  bodyColors?: Readonly<Record<Ref, string>>;
+  /** a body drawn as glass (`dec_body_colours`, `in_3040`): "tint" keeps its colour and lets the light through, "clear" is clear; absent when none */
+  bodyGlass?: Readonly<Record<Ref, "tint" | "clear">>;
+  /** the eye of each sketch that the person has turned (`in_2079`): true shown, false hidden; a sketch with none is shown until a step takes it, then hidden */
+  sketchEyes?: Readonly<Record<string, boolean | "untilCut">>;
   /** the named parameters (`dec_named_parameters`): name → formula text (a number is a formula) */
   parameters?: Readonly<Record<string, string>>;
+  /** the drawings: sheets of views of the model, kept as the recipe of each view (`dec_drawings`, `in_2708`); absent when there are none */
+  drawings?: readonly Drawing[];
   /** derived, not saved: for each cut step, the bodies (their names) it took material from, as the kernel found when it made them (`in_436`): deleting a body takes out the cuts made only in it */
   cutOf?: Readonly<Record<string, readonly string[]>>;
+  /** derived, not saved: for each cut that is kept through (`dec_feature_through_cut`), how far from its plane it goes now, the way its depth points and the other way, in mm, as the kernel made it (null: not that way, or not known): what the cut's ghost is drawn to */
+  cutReach?: Readonly<Record<string, readonly [number | null, number | null]>>;
   /** the number each drawn figure was given when it first appeared (`dec_sketch_recipe_synced`, `sketchnames.ts`): by the ref of its derived face; made again when commands are replayed, not saved */
   sketchNames?: Readonly<Record<string, number>>;
   sketchCount?: number;
@@ -175,6 +260,8 @@ export interface SceneJson {
   steps: Step[];
   groups?: Group[];
   patterns?: PatternRecord[];
+  projections?: ProjectionRecord[];
+  texts?: TextRecord[];
   gears?: GearRecord[];
   planetaries?: PlanetaryRecord[];
   couplings?: Coupling[];
@@ -185,20 +272,27 @@ export interface SceneJson {
   hard?: string[];
   fixed?: string[];
   materials?: Record<string, string>;
+  names?: Record<string, string>;
   manufacturing?: { definitions?: Record<string, unknown>; plans?: unknown[]; marks?: Record<string, Record<string, string>> };
   clearance?: number;
   hiddenBodies?: Ref[];
+  bodyColors?: Record<string, string>;
+  bodyGlass?: Record<string, "tint" | "clear">;
+  sketchEyes?: Record<string, boolean | "untilCut">;
   parameters?: Record<string, string>;
+  drawings?: Drawing[];
 }
 export function toJSON(s: Scene): SceneJson {
   return {
     version: 1,
     counter: s.counter,
-    parts: Object.values(s.parts).filter((p) => p.origin === "drawn" && p.kind !== "face" && !madeByAGear(s, p.ref)), // faces are derived, and so are a gear's parts
+    parts: Object.values(s.parts).filter((p) => p.origin === "drawn" && p.kind !== "face" && !madeByAGear(s, p.ref) && !madeByAText(s, p.ref)), // faces are derived, and so are a gear's parts and the outlines of a text
     relations: [...s.relations],
     steps: [...s.steps],
     ...(s.groups?.length ? { groups: s.groups.map((g) => ({ id: g.id, items: [...g.items] })) } : {}),
     ...(s.patterns?.length ? { patterns: s.patterns.map((r) => ({ ...r, parts: [...r.parts], params: [...r.params], ...(r.path ? { path: [...r.path] } : {}) })) } : {}),
+    ...(s.projections?.length ? { projections: s.projections.map((r) => ({ ...r, curves: [...r.curves] })) } : {}),
+    ...(s.texts?.length ? { texts: s.texts.map((r) => ({ ...r, at: [r.at[0], r.at[1]] as [number, number] })) } : {}),
     ...(s.gears?.length ? { gears: s.gears.map((g) => ({ ...g, at: [...g.at] as unknown as Vec3, spec: { ...g.spec } })) } : {}),
     ...(s.planetaries?.length ? { planetaries: s.planetaries.map((p) => ({ ...p, at: [...p.at] as unknown as Vec3, spec: { ...p.spec }, planetIds: [...p.planetIds] })) } : {}),
     ...(s.couplings?.length ? { couplings: s.couplings.map((c) => ({ ...c })) } : {}),
@@ -209,10 +303,15 @@ export function toJSON(s: Scene): SceneJson {
     ...(s.hard?.length ? { hard: [...s.hard] } : {}),
     ...(s.fixed?.length ? { fixed: [...s.fixed] } : {}),
     ...(s.materials && Object.keys(s.materials).length ? { materials: { ...s.materials } } : {}),
+    ...(s.names && Object.keys(s.names).length ? { names: { ...s.names } } : {}),
     ...(s.manufacturing && (Object.keys(s.manufacturing.definitions ?? {}).length || s.manufacturing.plans?.length || Object.keys(s.manufacturing.marks ?? {}).length) ? { manufacturing: { ...(s.manufacturing.definitions ? { definitions: { ...s.manufacturing.definitions } } : {}), ...(s.manufacturing.plans ? { plans: [...s.manufacturing.plans] } : {}), ...(s.manufacturing.marks && Object.keys(s.manufacturing.marks).length ? { marks: Object.fromEntries(Object.entries(s.manufacturing.marks).map(([k, v]) => [k, { ...v }])) } : {}) } } : {}),
     ...(s.clearance ? { clearance: s.clearance } : {}),
     ...(s.hiddenBodies?.length ? { hiddenBodies: [...s.hiddenBodies] } : {}),
+    ...(s.bodyColors && Object.keys(s.bodyColors).length ? { bodyColors: { ...s.bodyColors } } : {}),
+    ...(s.bodyGlass && Object.keys(s.bodyGlass).length ? { bodyGlass: { ...s.bodyGlass } } : {}),
+    ...(s.sketchEyes && Object.keys(s.sketchEyes).length ? { sketchEyes: { ...s.sketchEyes } } : {}),
     ...(s.parameters && Object.keys(s.parameters).length ? { parameters: { ...s.parameters } } : {}),
+    ...(s.drawings?.length ? { drawings: s.drawings.map((d) => ({ ...d, block: { ...d.block }, ...(d.grid ? { grid: cloneGrid(d.grid) } : {}), views: d.views.map((v) => ({ ...v, bodies: [...v.bodies], at: [...v.at] as [number, number] })) })) } : {}),
   };
 }
 export function fromJSON(j: SceneJson): Scene {
@@ -220,7 +319,7 @@ export function fromJSON(j: SceneJson): Scene {
   const s = emptyScene();
   const parts: Record<string, Part> = { ...s.parts };
   for (const p of j.parts) parts[p.ref] = p;
-  return { parts, relations: [...j.relations], steps: [...j.steps], counter: j.counter, ...(j.hard?.length ? { hard: [...j.hard] } : {}), ...(j.fixed?.length ? { fixed: [...j.fixed] } : {}), ...(j.materials && Object.keys(j.materials).length ? { materials: { ...j.materials } } : {}), ...(j.manufacturing ? { manufacturing: { ...(j.manufacturing.definitions ? { definitions: { ...j.manufacturing.definitions } } : {}), ...(j.manufacturing.plans ? { plans: [...j.manufacturing.plans] } : {}), ...(j.manufacturing.marks ? { marks: Object.fromEntries(Object.entries(j.manufacturing.marks).map(([k, v]) => [k, { ...v }])) } : {}) } } : {}), ...(j.clearance ? { clearance: j.clearance } : {}), ...(j.groups?.length ? { groups: j.groups.map((g) => ({ id: g.id, items: [...g.items] })) } : {}), ...(j.patterns?.length ? { patterns: j.patterns.map((r) => ({ ...r, parts: [...r.parts], params: [...r.params] })) } : {}), ...(j.planetaries?.length ? { planetaries: j.planetaries.map((p) => ({ ...p, at: [...p.at] as unknown as Vec3, spec: { ...p.spec }, planetIds: [...p.planetIds] })) } : {}), ...(j.glue?.length ? { glue: j.glue.map((g) => ({ id: g.id, bodies: [...g.bodies] })) } : {}), ...(j.keyways?.length ? { keyways: j.keyways.map((k) => ({ ...k, at: [...k.at] as unknown as Vec3, dir: [...k.dir] as unknown as Vec3, ex: [...k.ex] as unknown as Vec3, span: [...k.span] as [number, number], nums: { ...k.nums } })) } : {}), ...(j.models?.length ? { models: j.models.map((m) => ({ ...m, driver: { ...m.driver }, followers: m.followers.map((f) => ({ ...f })), parts: { ...m.parts } })) } : {}), ...(j.couplings?.length ? { couplings: j.couplings.map((c) => ({ ...c })) } : {}), ...(j.pivots?.length ? { pivots: j.pivots.map((p) => ({ ...p, point: [...p.point] as unknown as Vec3, dir: [...p.dir] as unknown as Vec3 })) } : {}), ...(j.gears?.length ? { gears: j.gears.map((g) => ({ ...g, at: [...g.at] as unknown as Vec3, spec: { ...g.spec } })) } : {}), ...(j.hiddenBodies?.length ? { hiddenBodies: [...j.hiddenBodies] } : {}), ...(j.parameters && Object.keys(j.parameters).length ? { parameters: { ...j.parameters } } : {}) };
+  return { parts, relations: [...j.relations], steps: [...j.steps], counter: j.counter, ...(j.hard?.length ? { hard: [...j.hard] } : {}), ...(j.fixed?.length ? { fixed: [...j.fixed] } : {}), ...(j.materials && Object.keys(j.materials).length ? { materials: { ...j.materials } } : {}), ...(j.names && Object.keys(j.names).length ? { names: { ...j.names } } : {}), ...(j.manufacturing ? { manufacturing: { ...(j.manufacturing.definitions ? { definitions: { ...j.manufacturing.definitions } } : {}), ...(j.manufacturing.plans ? { plans: [...j.manufacturing.plans] } : {}), ...(j.manufacturing.marks ? { marks: Object.fromEntries(Object.entries(j.manufacturing.marks).map(([k, v]) => [k, { ...v }])) } : {}) } } : {}), ...(j.clearance ? { clearance: j.clearance } : {}), ...(j.groups?.length ? { groups: j.groups.map((g) => ({ id: g.id, items: [...g.items] })) } : {}), ...(j.patterns?.length ? { patterns: j.patterns.map((r) => ({ ...r, parts: [...r.parts], params: [...r.params] })) } : {}), ...(j.projections?.length ? { projections: j.projections.map((r) => ({ ...r, curves: [...r.curves] })) } : {}), ...(j.texts?.length ? { texts: j.texts.map((r) => ({ ...r, at: [r.at[0], r.at[1]] as [number, number] })) } : {}), ...(j.planetaries?.length ? { planetaries: j.planetaries.map((p) => ({ ...p, at: [...p.at] as unknown as Vec3, spec: { ...p.spec }, planetIds: [...p.planetIds] })) } : {}), ...(j.glue?.length ? { glue: j.glue.map((g) => ({ id: g.id, bodies: [...g.bodies] })) } : {}), ...(j.keyways?.length ? { keyways: j.keyways.map((k) => ({ ...k, at: [...k.at] as unknown as Vec3, dir: [...k.dir] as unknown as Vec3, ex: [...k.ex] as unknown as Vec3, span: [...k.span] as [number, number], nums: { ...k.nums } })) } : {}), ...(j.models?.length ? { models: j.models.map((m) => ({ ...m, driver: { ...m.driver }, followers: m.followers.map((f) => ({ ...f })), parts: { ...m.parts } })) } : {}), ...(j.couplings?.length ? { couplings: j.couplings.map((c) => ({ ...c })) } : {}), ...(j.pivots?.length ? { pivots: j.pivots.map((p) => ({ ...p, point: [...p.point] as unknown as Vec3, dir: [...p.dir] as unknown as Vec3 })) } : {}), ...(j.gears?.length ? { gears: j.gears.map((g) => ({ ...g, at: [...g.at] as unknown as Vec3, spec: { ...g.spec } })) } : {}), ...(j.sketchEyes && Object.keys(j.sketchEyes).length ? { sketchEyes: { ...j.sketchEyes } } : {}), ...(j.bodyColors && Object.keys(j.bodyColors).length ? { bodyColors: { ...j.bodyColors } } : {}), ...(j.bodyGlass && Object.keys(j.bodyGlass).length ? { bodyGlass: { ...j.bodyGlass } } : {}), ...(j.hiddenBodies?.length ? { hiddenBodies: [...j.hiddenBodies] } : {}), ...(j.parameters && Object.keys(j.parameters).length ? { parameters: { ...j.parameters } } : {}), ...(j.drawings?.length ? { drawings: j.drawings.map((d) => ({ ...d, block: { ...d.block }, views: d.views.map((v) => ({ ...v, bodies: [...v.bodies], at: [...v.at] as [number, number] })) })) } : {}) };
 }
 
 /** The scene with its body parts replaced by these (derived from the kernel result; never saved). */
@@ -248,9 +347,9 @@ function derivedFor(s: Scene): ReturnType<typeof derivedFaces> {
 
 /** The scene with its derived faces (closed loops, disks) rebuilt. */
 export function withDerived(s0: Scene): Scene {
-  const s = withGears(withPatterns(s0)); // (the copies of the repeats that keep their numbers, made from the originals as they are now, and the gears made from their numbers)
+  const s = withGears(withProjections(withPatterns(withTexts(s0)))); // (the copies of the repeats that keep their numbers, made from the originals as they are now, and the gears made from their numbers)
   const parts: Record<string, Part> = {};
-  for (const p of Object.values(s.parts)) if (p.kind !== "face" && !((p.kind === "line" || p.kind === "corner") && p.derived)) parts[p.ref] = p;
+  for (const p of Object.values(s.parts)) if (p.kind !== "face" && !((p.kind === "line" || p.kind === "corner" || p.kind === "circle") && p.derived)) parts[p.ref] = p;
   const { faces, parts: made } = derivedFor({ ...s, parts });
   for (const a of made) parts[a.ref] = a;
   for (const f of faces) parts[f.ref] = f;

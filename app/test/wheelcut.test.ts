@@ -10,7 +10,6 @@ import { drawCircle } from "../src/operation/build.ts";
 import { roundBodyOf, bodyOfPart, cutFillOf } from "../src/operation/roundbody.ts";
 import { modelTarget, modelEntry, modelPreview } from "../src/interaction/modeltool.ts";
 import { entryOf } from "../src/interaction/entry.ts";
-import { asCommand } from "../src/operation/modelparts.ts";
 import { figureParams, nextId } from "../src/operation/scene.ts";
 import type { Command } from "../src/operation/commands.ts";
 import { wheelLines } from "../src/operation/modelwheel.ts";

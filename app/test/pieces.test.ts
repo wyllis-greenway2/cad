@@ -55,7 +55,29 @@ test("a graph that is anything but pushes into bodies of their own, or has few p
   const g = graphFor(projectText(30));
   const withFillet: KernelGraph = { ...g, ops: [...g.ops, { id: "x_f", type: "edgeMod", target: g.ops.at(-1)!.id, mode: "fillet", value: 1, ref: [] }] };
   assert.equal(planPieces(withFillet), null);
-  assert.equal(ghostsOf({ ...g, ops: g.ops.map((o) => (o.type === "extrude" && o.id === "x_s_004" ? { ...o, mode: "cutOrAdd" } : o)) }), null, "a push that may cut");
+  assert.equal(ghostsOf({ ...g, ops: g.ops.map((o) => (o.type === "extrude" && o.id === "x_s_004" ? { ...o, mode: "cut" } : o)) }), null, "a cut that meets no body");
+});
+
+/** The project of `projectText` with no push saying "new", as the app saves a shape pulled by hand (`in_3104`). */
+const byHand = (text: string): string => text.replaceAll(',"mode":"new"', "");
+
+test("shapes pulled by hand, apart from each other, are pieces, and their bodies and volumes are the whole's (`in_3104`)", () => {
+  const g = graphFor(byHand(projectText(30)));
+  assert.ok(g.ops.some((o) => o.type === "extrude" && o.mode === "cutOrAdd"), "the graph says cut or add");
+  const plan = planPieces(g)!;
+  assert.equal(plan.pieces.length, 30);
+  const whole = kernel.evaluate(g) as unknown as { bodies: { id: string }[]; volume: number };
+  const parts = plan.pieces.map((p) => kernel.evaluate(p.graph) as unknown as { bodies: { id: string }[]; volume: number });
+  assert.ok(Math.abs(parts.reduce((a, r) => a + r.volume, 0) - whole.volume) < 1e-6);
+  assert.deepEqual(parts.flatMap((r) => r.bodies.map((b) => b.id)).sort(), whole.bodies.map((b) => b.id).sort());
+});
+
+test("a shape pulled by hand that touches a part is made with it, and so is one that touches only what was added (`in_3104`)", () => {
+  // the second stands against the first; the third against the second only
+  const at = (k: number): [number, number] => (k < 3 ? [k * 8, 0] : [(k % 8) * 20, 20 + Math.floor(k / 8) * 20]);
+  const plan = planPieces(graphFor(byHand(projectText(30, at))))!;
+  assert.equal(plan.pieces.length, 28);
+  assert.equal(plan.ghosts.length, 28, "the second and third are not parts of their own");
 });
 
 import { mergeAnswers } from "../src/compiler/kernel/merge.ts";
@@ -149,7 +171,10 @@ test("a move that brings a part to its neighbour ties them: one piece; a turn, o
   assert.equal(planPieces({ ...g, ops: [...g.ops, { id: "x_t", type: "transform", target: g.ops.at(-1)!.id, mode: "rotate", axis: 2, value: 10, body: ids[0]! }] }), null, "a turn");
   const sk = g.ops.find((o) => o.type === "sketch")!;
   const far = { ...sk, id: "s_far", points: (sk.points as number[][]).map((p) => [p[0]! + 1000, p[1]!]) };
-  assert.equal(planPieces({ ...g, ops: [...g.ops, far, { id: "x_h", type: "extrude", profile: "s_far", distance: 3, target: g.ops.at(-1)!.id, mode: "cutOrAdd" }] }), null, "a hole where there is no body: it may add one");
+  // (a shape pulled by hand that meets no body is a body of its own, a piece to itself, `in_3104`: it used to send the whole model to be made at once)
+  const alone = planPieces({ ...g, ops: [...g.ops, far, { id: "x_h", type: "extrude", profile: "s_far", distance: 3, target: g.ops.at(-1)!.id, mode: "cutOrAdd" }] });
+  assert.ok(alone, "a hole where there is no body may add one: a piece of its own");
+  assert.equal(alone.pieces.length, 27, "the 26 parts and the new one");
   const near = { ...sk, id: "s_near" };
   assert.ok(planPieces({ ...g, ops: [...g.ops, near, { id: "x_h", type: "extrude", profile: "s_near", distance: 3, target: g.ops.at(-1)!.id, mode: "cutOrAdd" }] }), "a hole in a body is a step of that body's piece");
 });

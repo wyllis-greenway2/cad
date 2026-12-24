@@ -1,4 +1,6 @@
-// The little panes of an orb (`in_1181`, `dec_unified_orb`): a pane between two arrows always sends movement in its plane; a click on one holds the drag to that plane.
+// The little panes of an orb (`in_1181`, `dec_unified_orb`) were removed from every handle set (`in_2183`; the cross section's own three with `in_2179` point 3, `in_2184`): no mover, scale or repeat has one.
+// What they did is done by two arrows chosen with Shift: a move goes freely in the plane of the two (`in_1207`), a scale takes the chosen axes by the same factor (`in_2189`).
+// (the tests after `in_2183` were written to be run in a testing session; not run when written, `in_2702` point 7)
 import test from "node:test";
 import assert from "node:assert/strict";
 import { worldRef } from "../src/shared/ref.ts";
@@ -14,7 +16,6 @@ import { projector, homeCamera } from "../src/interaction/camera.ts";
 import { gizmoOf } from "../src/interaction/control/handles.ts";
 import { sectionNow } from "../src/interaction/control/section.ts";
 import { BODY_OBJECT } from "../src/compiler/body.ts";
-import { hitHandle } from "../src/interaction/gizmo.ts";
 
 await kernel.init();
 const env = { w: 800, h: 600, now: 0 } as never;
@@ -42,17 +43,18 @@ const drag = (st: AppState, from: Vec3, to: Vec3, steps = 6): AppState => {
   }
   return reduce(st, { type: "dragEnd" }, env);
 };
-const paneMiddle = (st: AppState, id: string): Vec3 => { const pts = gizmoOf(st)!.handles.find((h) => h.id === id)!.points; return [0, 1, 2].map((k) => pts.reduce((a, p) => a + p[k]!, 0) / pts.length) as unknown as Vec3; };
-
-test("the mover has no little panes (they are the cross section plane's alone, `in_1207`): its handles are the arrows, the sphere and the rings", () => {
+test("the mover has no little panes (`in_1207`; nor has anything else, `in_2183`): its handles are the arrows, the sphere and the rings", () => {
   const ids = gizmoOf(mover())!.handles.map((h) => h.id);
   assert.equal(ids.filter((id) => id.startsWith("pane")).length, 0, ids.join());
   assert.deepEqual(ids.filter((id) => id.startsWith("move:")), ["move:x", "move:y", "move:z"]);
 });
 
-test("the cross section's mover has its own three panes (clicked to lay the plane across an axis), not the in-plane ones that are dragged", () => {
-  const ids = gizmoOf(free())!.handles.filter((h) => h.kind === "pane").map((h) => h.id);
-  assert.deepEqual(ids, ["pane:x", "pane:y", "pane:z"]);
+test("the cross section plane has no panes of its own either: it is moved by the mover a body has (`in_2179` point 3, `in_2184`)", () => {
+  const st = free();
+  assert.ok(sectionNow(st), "a cross section plane is on");
+  const hs = gizmoOf(st)!.handles;
+  assert.deepEqual(hs.filter((h) => h.kind === "pane").map((h) => h.id), [], "no pane");
+  assert.deepEqual(hs.map((h) => h.id), ["move:x", "move:y", "move:z", "pivot"], "the arrows and the orb of the ordinary mover");
 });
 
 const arrowMiddle = (st: AppState, id: string): Vec3 => { const pts = gizmoOf(st)!.handles.find((h) => h.id === id)!.points; return [0, 1, 2].map((k) => (pts[0]![k]! + pts[1]![k]!) / 2) as unknown as Vec3; };
@@ -102,36 +104,32 @@ import { patternValues } from "../src/interaction/pattern.ts";
 const withBody = (): AppState => { const st = box(); return { ...st, session: { ...st.session, click: { ...st.session.click, selection: [BODY_OBJECT] } } }; };
 const bodyBox = (st: AppState) => { const b = Object.values(scene(st.session).parts).find((p) => p.kind === "body") as { bbox: { min: Vec3; max: Vec3 } }; return b.bbox; };
 
-test("a pane of the scale takes both its axes by the same factor: twice as far from the middle is twice as big in that plane", () => {
-  let st = reduce(withBody(), { type: "begin", name: "scale" }, env);
-  assert.ok(gizmoOf(st)!.handles.some((h) => h.id === "pane:xy"));
-  const from = paneMiddle(st, "pane:xy");
-  const c = gizmoOf(st)!.centre;
-  const out = add(c, [2 * (from[0] - c[0]), 2 * (from[1] - c[1]), 2 * (from[2] - c[2])]) as Vec3; // twice as far
-  st = drag(st, from, out);
+test("the scale has no pane (`in_2183`); two of its arrows chosen with Shift take both their axes by the same factor: twice as far from the middle is twice as big along the two (`in_2189`)", () => {
+  let st = reduce(withBody(), { type: "begin", name: "scale" }, env); // 40 x 20 x 20
+  const hs = gizmoOf(st)!.handles;
+  assert.deepEqual(hs.filter((h) => h.kind === "pane" || h.id.startsWith("pane")).map((h) => h.id), [], "no pane between the arrows");
+  assert.deepEqual(hs.map((h) => h.id), ["scale:x", "scale:y", "scale:z", "scale", "pivot"]); // (the orb marks the point that stays still, `in_2705`)
+  const along = (t: AppState, id: string, k: number): Vec3 => { const [c, tip] = gizmoOf(t)!.handles.find((h) => h.id === id)!.points; return add(c!, [0, 1, 2].map((j) => (tip![j]! - c![j]!) * k) as unknown as Vec3); };
+  st = click(st, along(st, "scale:x", 0.75), true);
+  st = click(st, along(st, "scale:y", 0.75), true);
+  assert.deepEqual(st.lockAxes, [0, 1], "the two arrows are chosen");
+  st = drag(st, along(st, "scale:x", 1), along(st, "scale:x", 2)); // the tip of one of them, to twice as far from the middle
   const b = bodyBox(st);
   assert.ok(Math.abs(b.max[0] - b.min[0] - 80) < 1, `x doubled (${b.max[0] - b.min[0]})`);
   assert.ok(Math.abs(b.max[1] - b.min[1] - 40) < 1, `y doubled (${b.max[1] - b.min[1]})`);
   assert.ok(Math.abs(b.max[2] - b.min[2] - 20) < 1e-6, "z is not touched");
 });
 
-test("a pane of a linear repeat sets the spacing along its two axes at once", () => {
-  let st = reduce(withBody(), { type: "runAction", id: "op:linear" }, env);
-  const c = gizmoOf(st)!.centre;
-  const from = paneMiddle(st, "pane:xy");
-  st = drag(st, from, [c[0] + 50, c[1] + 30, c[2]] as Vec3);
-  const v = patternValues(st.repeat!.op);
-  assert.ok(Math.abs(v[1]! - 50) < 3, `spacing along x ${v[1]}`);
-  assert.ok(Math.abs(v[3]! - 30) < 3, `spacing along y ${v[3]}`);
-  assert.ok(st.repeat, "the repeat is still open");
-});
-
-test("a pane of a circular repeat takes the pivot point in its plane", () => {
-  let st = reduce(withBody(), { type: "runAction", id: "op:circular" }, env);
-  const before = patternValues(st.repeat!.op).slice(3, 6);
-  const from = paneMiddle(st, "pane:xy");
-  st = drag(st, from, add(from, [5, 3, 0]));
-  const after = patternValues(st.repeat!.op).slice(3, 6);
-  assert.ok(Math.abs(after[2]! - before[2]!) < 1e-6, "the pivot stays at its height");
-  assert.ok(Math.hypot(after[0]! - before[0]!, after[1]! - before[1]!) > 1, `and goes in the plane: ${before} to ${after}`);
+test("a linear repeat and a circular repeat have no pane: their handles are arrows, rings and the orb, and nothing of a repeat is set by a drag in a plane (`in_2183`)", () => {
+  for (const id of ["op:linear", "op:circular"]) {
+    const st = reduce(withBody(), { type: "runAction", id }, env);
+    assert.ok(st.repeat, `${id}: the repeat is open`);
+    const hs = gizmoOf(st)!.handles;
+    assert.ok(hs.length > 0, `${id}: it has handles`);
+    assert.deepEqual(hs.filter((h) => h.kind === "pane" || h.id.startsWith("pane")).map((h) => h.id), [], `${id}: no pane`);
+    assert.ok(hs.every((h) => h.kind === "arrow" || h.kind === "ring" || h.kind === "orb"), `${id}: ${hs.map((h) => h.id).join()}`);
+  }
+  const circ = reduce(withBody(), { type: "runAction", id: "op:circular" }, env);
+  assert.deepEqual(gizmoOf(circ)!.handles.filter((h) => h.id.startsWith("piv:")).map((h) => h.id), ["piv:x", "piv:y", "piv:z"], "the pivot point is taken along an axis by its three short arrows");
+  assert.ok(patternValues(circ.repeat!.op).length >= 6, "and the repeat holds its pivot point");
 });

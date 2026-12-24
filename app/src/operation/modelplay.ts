@@ -13,6 +13,7 @@ import { engineGeometry, pistonX, rodAngle } from "./modelengine.ts";
 import type { EngineSpec } from "./modelengine.ts";
 import { rodGeometry } from "./modelrod.ts";
 import type { RodSpec } from "./modelrod.ts";
+import { fx } from "../shared/numbers.ts";
 
 /** A part that turns about an axis by `k` degrees for each degree of the driver; with `after`, the whole is then turned again about another axis by `after.k` times the driver's amount (a ball or a disc that goes round) */
 export interface PlayFollower { part: string; point: Vec3; dir: Vec3; k: number; /** a slide along `dir` (not a turn), and/or an amount for each whole degree of the driver in place of `k` (the slider crank: not a constant ratio) */ kind?: "turn" | "slide"; table?: number[]; after?: { point: Vec3; dir: Vec3; k: number; slip?: true } }
@@ -31,7 +32,7 @@ export function playPlan(kind: ModelKind, n: Nums, place: Place): PlayPlan {
     // a gear is glued to the rod it is on and to the pinion of the next stage; only the gears are followers, the rods and the pinions go with them
     const followers: PlayFollower[] = Array.from({ length: s.stages }, (_, i) => ({ part: `Stage ${i + 1} gear`, point: P(f.rods[i + 1]!, 0, 0), dir: ez, k: speed(i + 1) }));
     const glue = f.rods.map((_, j) => [`Rod ${j + 1}`, ...(j < s.stages ? [`Stage ${j + 1} pinion`] : []), ...(j > 0 ? [`Stage ${j} gear`] : [])]);
-    return { driver: { part: "Stage 1 pinion", point: P(f.rods[0]!, 0, 0), dir: ez }, followers, glue, note: `the first pinion turns the gears: ${(1 / Math.abs(speed(s.stages))).toFixed(2)} turns of it for one of the last gear` };
+    return { driver: { part: "Stage 1 pinion", point: P(f.rods[0]!, 0, 0), dir: ez }, followers, glue, note: `${fx((1 / Math.abs(speed(s.stages))), 2)} turns of the first pinion for one of the last gear` };
   }
   if (kind === "ballbearing") {
     const sh = bearingFromNums(n);
@@ -42,7 +43,7 @@ export function playPlan(kind: ModelKind, n: Nums, place: Place): PlayPlan {
       const t = (2 * Math.PI * k) / count;
       return { part: `Ball ${k + 1}`, point: P(g.pitch * Math.cos(t), g.pitch * Math.sin(t), zm), dir: ez, k: 0, after: { point: o, dir: ez, k: orbit } };
     });
-    return { driver: { part: "Inner race", point: o, dir: ez }, followers, glue: [], hold: ["Outer race"], pivots: [{ part: "Inner race", point: o, dir: ez }], note: "the inner race turns, the outer is held, the balls go round at about half its speed" };
+    return { driver: { part: "Inner race", point: o, dir: ez }, followers, glue: [], hold: ["Outer race"], pivots: [{ part: "Inner race", point: o, dir: ez }], note: "inner race turns, outer held, balls orbit at about half speed" };
   }
   if (kind === "keyhole") return { driver: { part: "Keyway", point: o, dir: ez }, followers: [], glue: [], note: "" };
   if (kind === "key") return { driver: { part: "Key", point: o, dir: ez }, followers: [], glue: [], note: "" };
@@ -61,7 +62,7 @@ export function playPlan(kind: ModelKind, n: Nums, place: Place): PlayPlan {
     const followers: PlayFollower[] = [
       { part: "Connecting rod", point: P(g.r, 0, g.zc), dir: ez, k: 0, table: rod, after: { point: o, dir: ez, k: 1, slip: true } },
       { part: "Piston", point: P(g.r + g.l, 0, g.zc), dir: D(1, 0, 0), kind: "slide", k: 0, table: piston }];
-    return { driver: { part: "Crankshaft", point: o, dir: ez }, followers, glue: [["Crankshaft", "Flywheel"], ["Piston", "Piston pin", ...(s.retention === 1 ? ["Circlip 1", "Circlip 2"] : [])], ["Connecting rod", "Rod cap"]], hold: ["Block"], pivots: [{ part: "Crankshaft", point: o, dir: ez }], note: "the crank turns: the rod leans and the piston slides by the exact slider crank (the block is held)" };
+    return { driver: { part: "Crankshaft", point: o, dir: ez }, followers, glue: [["Crankshaft", "Flywheel"], ["Piston", "Piston pin", ...(s.retention === 1 ? ["Circlip 1", "Circlip 2"] : [])], ["Connecting rod", "Rod cap"]], hold: ["Block"], pivots: [{ part: "Crankshaft", point: o, dir: ez }], note: "the crank turns; the rod leans and the piston slides (block held)" };
   }
   if (kind === "differential") {
     const s = n as unknown as DifferentialSpec, ex = D(1, 0, 0), ey = D(0, 1, 0), spin = s.side / s.spider;
@@ -69,8 +70,8 @@ export function playPlan(kind: ModelKind, n: Nums, place: Place): PlayPlan {
       { part: "Spider gear 1", point: o, dir: ey, k: spin, after: { point: o, dir: ex, k: 1 } }, { part: "Spider gear 2", point: o, dir: ey, k: -spin, after: { point: o, dir: ex, k: 1 } }];
     // glued: the cage with its caps, the pin and the drive gear (all fixed to it); each side gear with its axle
     const glue = [["Cage", "Cap 1", "Cap 2", "Cross pin", ...(s.drive ? ["Drive gear"] : [])], ["Side gear 1", "Axle 1"], ["Side gear 2", "Axle 2"]];
-    return { driver: { part: "Cage", point: o, dir: ex }, followers, glue, note: "the cage turns with axle 2 held: axle 1 turns twice as fast (the two axles' turns add up to twice the cage's) and the spiders spin on the pin" };
+    return { driver: { part: "Cage", point: o, dir: ex }, followers, glue, note: "cage turns, axle 2 held: axle 1 turns twice as fast and the spiders spin" };
   }
   const s = n as unknown as CycloidalSpec, back = -1 / (s.pins - 1); // (the disc's own turn is `back`; the orbit turns it too, so its spin about its own middle is `back - 1`: a planet's `k` is the same)
-  return { driver: { part: "Input shaft and eccentric", point: o, dir: ez }, glue: [], followers: [{ part: "Cycloidal disc", point: P(s.ecc, 0, 0), dir: ez, k: back - 1, after: { point: o, dir: ez, k: 1 } }, { part: "Output plate and pins", point: o, dir: ez, k: back }], note: `the shaft turns, the disc goes round on its eccentric and turns the other way 1/${s.pins - 1} as fast, and so does the output; the base is held` };
+  return { driver: { part: "Input shaft and eccentric", point: o, dir: ez }, glue: [], followers: [{ part: "Cycloidal disc", point: P(s.ecc, 0, 0), dir: ez, k: back - 1, after: { point: o, dir: ez, k: 1 } }, { part: "Output plate and pins", point: o, dir: ez, k: back }], note: `shaft turns; disc and output turn back 1/${s.pins - 1} as fast (base held)` };
 }

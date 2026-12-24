@@ -3,6 +3,7 @@
 // that are scaled the same both ways across their plane; the rest is refused with the reason. A stretch can be of the whole model, of one body of several (the one extrusion that made it, and the moves of it),
 // or of a drawn figure alone (`in_390`). Pure: a scene in, a scene or a reason out.
 import type { Vec3 } from "../math/vec.ts";
+import { relationUnlinked } from "./paramscene.ts";
 import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
 import type { Ref } from "../shared/ref.ts";
@@ -44,7 +45,7 @@ export function stretchScene(s: Scene, f: Vec3, pivot: Vec3, scope: StretchScope
     mySteps = new Set([maker.id]);
     for (const st of s.steps) {
       if (st.id === maker.id) continue;
-      if (st.params.body === scope.body) { if (st.type !== "move") return err(`a ${st.type === "edgeMod" ? "fillet or chamfer" : st.type} step of this body cannot be stretched yet`); mySteps.add(st.id); }
+      if (st.params.body === scope.body) { if (st.type !== "move") return err(st.type === "edgeMod" ? "a fillet or chamfer step of this body cannot be stretched yet" : `a ${st.type} step of this body cannot be stretched yet`); mySteps.add(st.id); }
       else if (!st.params.body && (st.type === "move" || st.type === "rotate" || st.type === "scale" || st.type === "pattern" || st.type === "combine" || st.type === "delete")) return err("a step that works on the whole model comes after this body, so it cannot be stretched alone");
     }
     mine = drawnOf(s, figureRefs(maker));
@@ -59,7 +60,7 @@ export function stretchScene(s: Scene, f: Vec3, pivot: Vec3, scope: StretchScope
   const inSteps = (st: Step) => !mySteps || mySteps.has(st.id);
   for (const st of s.steps) {
     if (!inSteps(st)) continue;
-    if (st.type !== "extrude" && st.type !== "move" && st.type !== "edgeMod") return err(`a body that has a ${st.type === "pushPull" ? "push / pull" : st.type} step cannot be stretched along one axis yet (it can be scaled all together)`);
+    if (st.type !== "extrude" && st.type !== "move" && st.type !== "edgeMod") return err(st.type === "pushPull" ? "a body that has a push / pull step cannot be stretched along one axis yet (it can be scaled all together)" : `a body that has a ${st.type} step cannot be stretched along one axis yet (it can be scaled all together)`);
   }
   if (!mySteps && s.patterns?.length && !uniform) return err("a repeat cannot be stretched along one axis yet");
   const to = (p: Vec3): Vec3 => [r6(pivot[0] + (p[0] - pivot[0]) * f[0]), r6(pivot[1] + (p[1] - pivot[1]) * f[1]), r6(pivot[2] + (p[2] - pivot[2]) * f[2])];
@@ -107,7 +108,7 @@ export function stretchScene(s: Scene, f: Vec3, pivot: Vec3, scope: StretchScope
     if (c === null && !uniform) return err("an extrusion from a tilted plane cannot be stretched along one axis");
     const k = f[c ?? 0]!;
     const depths = figureDepths(st);
-    steps.push({ ...st, params: { ...st.params, depth: r6(depths[0]! * k), ...(st.params.alsoDepth !== undefined ? { alsoDepth: depths.slice(1).map((d) => r6(d * k)).join("|") } : {}) } });
+    steps.push({ ...st, params: { ...st.params, ...(Number(st.params.linked) === 0 && st.params.frozen ? { frozen: "" } : {}) /* (the figures an unlinked step kept are the size they were: it is made of the stretched sketch until they are taken again, `dec_sketch_body_link`) */, depth: r6(depths[0]! * k), ...(st.params.alsoDepth !== undefined ? { alsoDepth: depths.slice(1).map((d) => r6(d * k)).join("|") } : {}) } });
   }
   // the numbers constraints keep follow the stretched drawing (a length, a diameter, a distance between two points); other numbers would not stay true
   const at = (ref: Ref): Vec3 | null => { const q = parts[ref]; return q?.kind === "corner" ? q.at : null; };
@@ -125,7 +126,7 @@ export function stretchScene(s: Scene, f: Vec3, pivot: Vec3, scope: StretchScope
     else if (rel.kind === "distance" && rel.parts.length === 2) { const [a, b] = [at(rel.parts[0]!), at(rel.parts[1]!)]; value = a && b ? Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) : null; }
     if (value === null && uniform) value = rel.value * f[0];
     if (value === null) return err(`the number of a ${rel.kind} constraint would not stay true when stretched along one axis`);
-    relations.push({ ...rel, value: r6(value) });
+    relations.push(r6(value) === rel.value ? rel : { ...relationUnlinked(rel), value: r6(value) }); // (a number the stretch changed is no longer the formula's: it is let go, `dec_named_parameters` point 6)
   }
   return ok({ ...s, parts, steps, relations });
 }

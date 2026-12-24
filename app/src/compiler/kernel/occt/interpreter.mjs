@@ -9,6 +9,8 @@ import {
   drawCircle,
   draw,
   makeCylinder,
+  measureArea,
+  measureDistanceBetween,
   makeSphere,
   makeBox,
   makeCompound,
@@ -16,6 +18,7 @@ import {
   EdgeFinder,
   FaceFinder,
   measureVolume,
+  measureShapeVolumeProperties,
   getOC,
   Plane,
   Vector,
@@ -35,15 +38,18 @@ import {
   addHolesInFace,
   loft,
   makeCircle,
+  makeVertex,
+  DistanceTool,
 } from "replicad";
 import { decodeMesh } from "./meshdata.mjs";
 import { facesOf, edgesOf, shellsOf, solidsOf } from "./topo.mjs";
 import { reshape } from "./reshape.mjs";
 import { findCrossing } from "./selfcross.mjs";
 import { stage, beginStages, endStages } from "./stages.mjs";
-import "./booleans.mjs"; // (the library's fuse, cut and intersect, made once instead of twice)
-import { clearNameCaches, nameFaces, refOfName, namedEdgeRefs, figureRoles, edgeEnds, edgeRoles, revolveRoles, loftRoles, sweepRoles, endTangent, creaseOf } from "./facenames.mjs";
-import { lumpsOf, lumpAt, lumpOf, lumpsByName, trackBodies, moveMarkers, box as boxOf, quickBox, solidKey } from "./bodies.mjs";
+import { fuseMany, deepCopy, watchRounds, recordLineage, clearLineage } from "./booleans.mjs"; // (the library's fuse, cut and intersect, made once instead of twice)
+import { piecesOf } from "../splitfaces.mjs";
+import { clearNameCaches, turnedAbout, nameFaces, surfacesOf, refOfName, namedEdgeRefs, figureRoles, edgeEnds, edgeRoles, shellRoles, combineRoles, revolveRoles, loftRoles, sweepRoles, sweptRoles, endTangent, creaseOf } from "./facenames.mjs";
+import { lumpsOf, lumpAt, lumpOf, lumpsByName, trackBodies, moveMarkers, cameFrom, box as boxOf, quickBox, solidKey, BOX_SLACK } from "./bodies.mjs";
 
 /** The imported solids scaled about the origin by `op.scale` and then placed: `op.place` "center" brings the middle of their box to the origin, "floor" brings the middle of the box to the z axis and the bottom to z = 0 (a part that sits on the build plate). */
 function placedSolids(solids, op) {
@@ -55,6 +61,11 @@ function placedSolids(solids, op) {
     const [lo, hi] = [0, 1, 2].map((i) => [Math.min(...boxes.map((b) => b.min[i])), Math.max(...boxes.map((b) => b.max[i]))]).reduce((a, r) => [[...a[0], r[0]], [...a[1], r[1]]], [[], []]);
     const by = [-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2, op.place === "floor" ? -lo[2] : -(lo[2] + hi[2]) / 2];
     out = out.map((x) => x.translate(by));
+  }
+  if (Array.isArray(op.shift) && op.shift.some((v) => v !== 0)) out = out.map((x) => x.translate(op.shift)); // (a copy of a body made to stand beside it: the shape as it was, moved, `in_2685`)
+  if (Array.isArray(op.places) && op.places.length) { // (a repeat that stands alone: the shape once for each place, a turn about a point first and then a move, as a path repeat does, `in_2685`)
+    if (op.places.length > 200) throw new Error("that is more than 200 copies");
+    out = op.places.flatMap((q) => out.map((x) => { let c = x.clone(); if (q.turn) c = c.rotate(q.turn.angle, q.turn.pivot, q.turn.dir); return c.translate(q.move); }));
   }
   return out;
 }
@@ -70,7 +81,7 @@ function importedSolids(op, ctx, solids) {
  * A solid from a closed triangle mesh whose triangles all run the same way (counter-clockwise seen from outside): a face for each triangle, sewn into a shell and made a solid, then the neighbouring faces that lie in
  * one plane (and edges that run on in one line) are joined, so a flat face of the part is one face again. Throws with the reason when it does not make a valid solid.
  */
-export function solidOfMesh(mesh) {
+function solidOfMesh(mesh) {
   const { vertices: v, triangles: t } = mesh;
   const at = (i) => [v[3 * i], v[3 * i + 1], v[3 * i + 2]];
   const faces = [];
@@ -103,8 +114,9 @@ function twistedSolid(outer, holes, h, twist, origin) {
 }
 
 /** The solids in the text of a STEP file, in millimetres (the reader converts the file's own units); each is checked. Throws with the reason when there is none or one is not a valid solid. */
-export function readStep(text) {
+function readStep(text) {
   if (!/^\s*ISO-10303-21/.test(text)) throw new Error("this is not a STEP file (it does not start with ISO-10303-21)");
+  if (!/END-ISO-10303-21/.test(text)) throw new Error("this STEP file is cut short (it has no END-ISO-10303-21 at its end): it may not have been copied or saved whole"); // (`files-07`)
   const oc = getOC();
   const [r, gc] = localGC();
   const file = `import-${Math.random().toString(36).slice(2)}.step`;
@@ -114,7 +126,7 @@ export function readStep(text) {
     const reader = r(new oc.STEPControl_Reader());
     if (!reader.ReadFile(file)) throw new Error("the STEP file could not be read (it may be damaged, or not a version the kernel knows)");
     reader.TransferRoots();
-    shape = cast(r(reader.OneShape()));
+    try { shape = cast(r(reader.OneShape())); } catch { throw new Error("the STEP file holds no shape the kernel can read (it may be damaged)"); }
   } finally {
     try { oc.FS.unlink(`/${file}`); } catch { /* it was not written */ }
   }
@@ -126,7 +138,7 @@ export function readStep(text) {
 }
 
 /** The solids in the text of a BREP file (OpenCASCADE's own format, also what FreeCAD keeps its shapes in), or in several, joined by a NUL: BREP has no unit, so the numbers are millimetres. Each is checked. Throws with the reason when there is none or one is not valid. */
-export function readBrep(text) {
+function readBrep(text) {
   const oc = getOC();
   const [r, gc] = localGC();
   const solids = [];
@@ -143,6 +155,29 @@ export function readBrep(text) {
   return solids;
 }
 
+/**
+ * The volume of a body from its own mesh (the signed tetrahedra to the origin), which is the shape the person sees. The kernel's `measureVolume` (the integral over the faces) can pass a body with a face that meshes badly
+ * (the gear's round with spikes at its corners: 1627.9 by the integral, 1622.5 by the mesh), and the validity check passes it too.
+ */
+export function meshVolume(shape) {
+  const m = shape.mesh({ tolerance: MESH_VOLUME_TOLERANCE, angularTolerance: MESH_VOLUME_ANGLE });
+  const v = m.vertices, tr = m.triangles;
+  let sum = 0;
+  for (let i = 0; i < tr.length; i += 3) {
+    const [a, b, c] = [tr[i] * 3, tr[i + 1] * 3, tr[i + 2] * 3];
+    sum += (v[a] * (v[b + 1] * v[c + 2] - v[b + 2] * v[c + 1]) - v[a + 1] * (v[b] * v[c + 2] - v[b + 2] * v[c]) + v[a + 2] * (v[b] * v[c + 1] - v[b + 1] * v[c])) / 6;
+  }
+  return sum;
+}
+const MESH_VOLUME_TOLERANCE = 0.005;
+const MESH_VOLUME_ANGLE = 0.05;
+/** A body whose mesh volume and integral volume differ by more than this share is not sound (sound bodies: 0.01 per cent; the flawed gear round: 0.33). */
+export const VOLUME_AGREE = 1e-3;
+/** Whether the two volumes of a body agree: it is made of faces that mesh as they integrate. */
+export function volumesAgree(shape) {
+  try { const a = measureVolume(shape); return Math.abs(meshVolume(shape) - a) <= VOLUME_AGREE * Math.abs(a); } catch { return false; }
+}
+
 /** OCCT's own topology/geometry check. Operations can return garbage without throwing. */
 export function isValidSolid(shape) {
   const oc = getOC();
@@ -152,7 +187,8 @@ export function isValidSolid(shape) {
   const type = oc.TopAbs_ShapeEnum ? shape.wrapped.ShapeType() : null;
   if (type === oc.TopAbs_ShapeEnum?.TopAbs_COMPOUND || type === oc.TopAbs_ShapeEnum?.TopAbs_SOLID) {
     const solids = shape.solids;
-    if (solids.length > 1 || (solids.length === 1 && type === oc.TopAbs_ShapeEnum.TopAbs_SOLID)) {
+    // (one solid alone in a compound, which is what a round or a boolean hands back, is that solid: it is kept by its identity too and not checked again as a compound, `dec_speed_audit_fixes`)
+    if (solids.length > 1 || (solids.length === 1 && (type === oc.TopAbs_ShapeEnum.TopAbs_SOLID || onlySolid(shape, solids[0])))) {
       for (const s of solids) {
         const key = solidKey(s);
         if (validSolids.has(key)) continue;
@@ -165,6 +201,8 @@ export function isValidSolid(shape) {
   }
   return analyzed(shape) && cavitiesInside(shape);
 }
+/** Whether a compound holds its one solid and nothing loose beside it (no face or edge of its own). */
+const onlySolid = (shape, solid) => facesOf(shape).length === facesOf(solid).length && edgesOf(shape).length === edgesOf(solid).length;
 const validSolids = new Set(); // (the identities of solids that have passed the check)
 
 /**
@@ -257,8 +295,6 @@ export function bounds(shape) {
   return { min: b[0], max: b[1] };
 }
 
-const AXIS = { X: 0, Y: 1, Z: 2 };
-
 /**
  * Edge query (JSON, not an index):
  *   { all: true }
@@ -275,7 +311,7 @@ const inQueryPlane = (f, shape, query) => {
 };
 
 /** Apply an edge query to a replicad EdgeFinder (so fillet/chamfer can use it as their filter). */
-export function edgeFinder(f, shape, query) {
+function edgeFinder(f, shape, query) {
   if (query.direction) f = f.inDirection(query.direction);
   if (query.inPlane) {
     f = inQueryPlane(f, shape, query);
@@ -308,15 +344,86 @@ export function selectFaces(shape, query) {
   return f.find(shape);
 }
 
-/** The face an operation names (`dec_stable_reference_mechanism`): by the name it carries when the body has names, else by the numbers it carries; a name the body no longer has is an error, not another face. */
+/**
+ * The face an operation names (`dec_stable_reference_mechanism`): by the name it carries when the body has names, else by the numbers it carries; a name the body no longer has is an error, not another face.
+ * A pull made before the moves and turns it was recorded after (`ref.moved`, `floatRounds` in `graph.ts`; `in_2992`, as a round wall's, `namedCyl`) has numbers of another place: there only the name finds the
+ * face, a body that keeps no names is an error too, and the error says "flat face".
+ */
 function namedRef(op, ctx) {
   const name = op.ref?.name;
   if (!name) return op.ref;
   const names = op.target ? ctx.peek(op.target, "solid").faceNames : undefined;
   const found = refOfName(names, name);
   if (found) return found;
+  if (op.ref.moved) throw new Error(`flat face not found (${name} is not a face of the body any more)`);
   if (!names) return op.ref; // (no names kept for this body: the numbers it carries)
   throw new Error(`face not found (${name} is not a face of the body any more)`);
+}
+
+/** How near two numbers of a named round face and a face of the body must be to be the same face: both are read from the same body, so only rounding stands between them. */
+const NAMED_WALL_SAME = 1e-6;
+
+/**
+ * Where a round face of the body ends along its own axis `n` (a unit vector), as the two heights `n . p`: read from the face named `m` itself (the face of that axis and radius with `m`'s point on it), by the
+ * face's own bounds along the cylinder. Null when the body has no such face. Only asked for a wall about a tilted axis: the box of such a face does not say where it ends along the axis.
+ */
+function axisEnds(shape, m) {
+  for (const f of facesOf(shape)) {
+    if (f.geomType !== "CYLINDRE") continue;
+    const p = f.pointOnSurface(0.5, 0.5);
+    if (Math.hypot(p.x - m.c[0], p.y - m.c[1], p.z - m.c[2]) > NAMED_WALL_SAME) continue;
+    const cyl = f._geomAdaptor().Cylinder();
+    const loc = cyl.Axis().Location(), dir = cyl.Axis().Direction();
+    const d = [dir.X(), dir.Y(), dir.Z()];
+    // (the cylinder's own direction may be the name's or its opposite: the heights are along the name's)
+    const sign = d[0] * m.n[0] + d[1] * m.n[1] + d[2] * m.n[2] < 0 ? -1 : 1;
+    const base = loc.X() * m.n[0] + loc.Y() * m.n[1] + loc.Z() * m.n[2];
+    const uv = f.UVBounds;
+    const [a, b] = [base + sign * uv.vMin, base + sign * uv.vMax];
+    return { lo: Math.min(a, b), hi: Math.max(a, b) };
+  }
+  return null;
+}
+
+/**
+ * The round wall an operation names (`dec_stable_reference_mechanism`, round walls by name): the numbers it carries (axis, centre, radius, ends) are replaced by what the body has now for that name, so a wall pulled or moved
+ * keeps to its own wall after the circle behind it was resized or moved, and after the body was moved or turned (`in_2977`): the axis is the named face's own, in any direction, not the one the step remembers. A name
+ * the body does not have (or one that is not a straight round face) leaves the numbers as they are: they find the wall as they did, and `findCylinder` refuses what is not clear. But a step made before the moves and
+ * turns it was recorded after (`ref.moved`, `floatRounds` in `graph.ts`) has numbers of another place: there a name the body has lost is an error, never another wall.
+ */
+/** The round face of that lasting name among the names a body keeps, or undefined. */
+const namedWall = (names, name) => (names ?? []).find((x) => x.name === name && x.kind === "cyl") ?? (names ?? []).find((x) => x.kind === "cyl" && x.also?.includes(name));
+/**
+ * A named round wall's step, for choosing its body among several (`run`; `in_2977`, after review): the named face as the model has it now, or null (no such step, or the name is gone: the step says so itself). The
+ * centre the step carries is of where the wall was when the step was made: after turns made before it (`ref.moved`), or after the wall's body was moved upstream, another body may stand there.
+ */
+function wallOfStep(op, ctx) {
+  if (!op.ref?.name || !op.target) return null;
+  try { return namedWall(ctx.peek(op.target, "solid").faceNames, op.ref.name) ?? null; } catch { return null; }
+}
+/** How well a solid has the named round face `m` (for `lumpAt`, as `faceFit`): 0 when one of its round faces has the name's own point, null when none has. */
+const wallFit = (m) => (solid) => (facesOf(solid).some((f) => { if (f.geomType !== "CYLINDRE") return false; const p = f.pointOnSurface(0.5, 0.5); return Math.hypot(p.x - m.c[0], p.y - m.c[1], p.z - m.c[2]) <= NAMED_WALL_SAME; }) ? 0 : null);
+function namedCyl(op, ctx) {
+  const ref = op.ref, name = ref?.name;
+  if (!name) return ref;
+  const target = op.target ? ctx.peek(op.target, "solid") : undefined;
+  const names = target?.faceNames;
+  const m = namedWall(names, name);
+  // (a name the body has lost is an error whenever the body keeps names; the stored numbers stand in only for a body that has none at all, as an old file's, or the nearest wall of that size on that axis line was pulled instead, `in_3037`, item 14)
+  const lost = () => { if (ref.moved || (!m && names?.length)) throw new Error(`round face not found (${name} is not a face of the body any more)`); return ref; };
+  if (!m || !m.lo) return lost();
+  const axis = m.n.findIndex((v) => Math.abs(Math.abs(v) - 1) <= NAMED_WALL_SAME);
+  if (axis >= 0) {
+    // along a world axis: the face's box says where it ends
+    const center = [...m.o];
+    center[axis] = m.lo[axis];
+    return { ...ref, axis, dir: undefined, center, radius: m.r, lo: m.lo[axis], hi: m.hi[axis] };
+  }
+  // about a tilted axis (`inAxisFrame` turns the body so it lies along the nearest world axis; the ends are heights along the direction)
+  const ends = axisEnds(target.shape, m);
+  if (!ends) return lost();
+  const a = m.n.map(Math.abs);
+  return { ...ref, axis: a.indexOf(Math.max(...a)), dir: [...m.n], center: [...m.o], radius: m.r, lo: ends.lo, hi: ends.hi };
 }
 
 /** The plane of a face reference: unit normal n and offset d (n . p = d). A ref is { n, d, point } (any angle) or the older { axis, sign, offset, point }. */
@@ -345,10 +452,14 @@ function findFace(shape, ref) {
     if (Math.abs(n[0] * c.x + n[1] * c.y + n[2] * c.z - d) > tol) continue;
     const [lo, hi] = f.boundingBox.bounds;
     if (ref.point.some((p, i) => p < lo[i] - tol || p > hi[i] + tol)) continue;
-    const area = (hi[0] - lo[0] + 1e-6) * (hi[1] - lo[1] + 1e-6) * (hi[2] - lo[2] + 1e-6);
+    // (the smallest box that holds the point; but a ring and the island in it, in one plane round one middle, both hold it, and the smallest is always the island: with the name's own box, the face whose box is most like it, `in_3041`)
+    const area = ref.lo && ref.hi ? Math.max(...[0, 1, 2].flatMap((k) => [Math.abs(lo[k] - ref.lo[k]), Math.abs(hi[k] - ref.hi[k])])) : (hi[0] - lo[0] + 1e-6) * (hi[1] - lo[1] + 1e-6) * (hi[2] - lo[2] + 1e-6);
     if (!best || area < best.area) best = { f, area };
   }
   if (best) return best.f;
+  // the plane is where it was but the point the face was found by is no longer on it (a pull shrank the face past the point): the one face of that plane is it
+  const onPlane = flatFacing(shape, n).filter((f) => Math.abs(n[0] * f.center.x + n[1] * f.center.y + n[2] * f.center.z - d) <= tol);
+  if (onPlane.length === 1) return onPlane[0];
   // not where it was: an earlier step (a sketch resized, a face pulled) moved it. The face facing the same way that is nearest to where it was and under the point it was found by,
   // if clearly the nearest, is the same face (`in_175`)
   const bb = shape.boundingBox.bounds;
@@ -367,6 +478,446 @@ function findFace(shape, ref) {
   return cands[0].f;
 }
 
+/**
+ * The curved faces of `shape` that a hollow's reference `ref` stands for (`in_3179`: a round face can be left open too). A round wall that has a lasting name among `names` is every cylinder face on that
+ * wall's axis, of its radius, within its box, so a wall the kernel keeps in pieces is all of it. Any other curved face is found by the points the step took on it (`ref.points`, the middles of triangles of
+ * the picture, so a hair off the surface): the nearest curved face to each.
+ */
+function curvedFacesOf(shape, ref, names) {
+  const curved = facesOf(shape).filter((f) => f.geomType !== "PLANE");
+  // (a name the body has lost is an error, as for a flat face, not the nearest curved face to where it was)
+  if (ref.name && names?.length && !names.some((x) => x.name === ref.name || x.also?.includes(ref.name))) throw new Error(`face not found (${ref.name} is not a face of the body any more)`);
+  const m = ref.name ? namedWall(names, ref.name) : null;
+  if (m?.o && m.lo) {
+    const l = Math.hypot(...m.n), d = m.n.map((v) => v / l);
+    const same = curved.filter((f) => {
+      if (f.geomType !== "CYLINDRE") return false;
+      const cyl = f._geomAdaptor().Cylinder(), D = cyl.Axis().Direction(), L = cyl.Axis().Location();
+      if (1 - Math.abs(D.X() * d[0] + D.Y() * d[1] + D.Z() * d[2]) > WALL_AXIS.along || Math.abs(cyl.Radius() - m.r) > 1e-4) return false;
+      const o = [L.X() - m.o[0], L.Y() - m.o[1], L.Z() - m.o[2]], t = o[0] * d[0] + o[1] * d[1] + o[2] * d[2];
+      if (Math.hypot(o[0] - t * d[0], o[1] - t * d[1], o[2] - t * d[2]) > WALL_AXIS.off) return false;
+      const [lo, hi] = f.boundingBox.bounds;
+      return [0, 1, 2].every((i) => Math.min(hi[i], m.hi[i]) - Math.max(lo[i], m.lo[i]) > -1e-3);
+    });
+    if (same.length) return same;
+  }
+  const [lo, hi] = shape.boundingBox.bounds;
+  const far = Math.max(0.5, 0.02 * Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]));
+  const found = new Map();
+  for (const q of ref.points) {
+    let best = null;
+    for (const f of curved) { const gap = measureDistanceBetween(f, makeVertex(q)); if (!best || gap < best.gap) best = { f, gap }; }
+    if (best && best.gap <= far) found.set(best.f.hashCode, best.f);
+  }
+  if (!found.size) throw new Error("face not found (the model changed since this step was made)");
+  return [...found.values()];
+}
+
+/**
+ * A diameter change checked (`in_2905`'s fault met again on other bodies): the kernel's cut or fuse of the ring can hand back the body unchanged, or in pieces with the ring's own part of it kept, as a valid
+ * solid and with no word. What a right answer must be, whatever the body: the old wall lies inside the ring (the ring reaches a hair past it), so none of it is left as a surface of the result; the volume
+ * grows (a fuse) or shrinks (a cut), never the other way, and by no more than the ring's own; and a ring fused to the body makes no new body.
+ * Between two ends the ring is all the way round, so any face on the old wall's cylinder that reaches into the wall's length is the old wall (`ofFace` null). A ring ended by the faces carried on to it
+ * (`carriedWallRing`) is only where the wall was: there it is points of the old wall `ofFace` that must be gone, as another wall of the same cylinder may rightly stand beside it. Its pieces' own volume is not
+ * held against the change: the kernel measured one of them smaller than what it rightly took (a wall with a crossing hole of its own size). The volume is held only to half a hundredth of the body's: an
+ * earlier boolean can have left a face of the body handed in wrong (a diameter changed twice: 5 mm3 of 16421), and a right answer of it is not to be refused for that; the answers that are wrong in volume
+ * alone are wrong by far more (the body gone, or only the ring left).
+ */
+const RING_FAILED = "the kernel could not make that size (it may be too small, too big, or run into another part of the model)";
+const RING_CHECK = { least: 1e-5, radius: 1e-6, off: 1e-5, end: 2e-3, volume: 5e-3, on: 1e-6, rim: 1e-2 };
+/** The faces of a shape on the cylinder of the old wall that reach into the wall's own length. */
+function oldWallFaces(shape, { exact, axis, R2 }) {
+  const near = Math.min(RING_CHECK.radius, Math.abs(R2 - exact.radius) / 2), margin = Math.min(RING_CHECK.end, (exact.hi - exact.lo) / 4);
+  return facesOf(shape).filter((f) => {
+    if (f.geomType !== "CYLINDRE") return false;
+    const cyl = f._geomAdaptor().Cylinder(), ax = cyl.Axis();
+    if (!(Math.abs(cyl.Radius() - exact.radius) <= near)) return false;
+    const L = ax.Location(), D = ax.Direction(), l = [L.X(), L.Y(), L.Z()], d = [D.X(), D.Y(), D.Z()];
+    if (Math.abs(Math.abs(d[axis]) - 1) > 1e-6 || [0, 1, 2].some((i) => i !== axis && Math.abs(l[i] - exact.center[i]) > RING_CHECK.off)) return false;
+    const [a, b] = f.boundingBox.bounds;
+    return Math.min(b[axis], exact.hi) - Math.max(a[axis], exact.lo) > margin;
+  });
+}
+/** Points well inside a face (on it, and away from its rim). */
+function pointsInside(f) {
+  const out = [], rim = edgesOf(f);
+  const clear = Math.min(RING_CHECK.rim, Math.sqrt(faceArea(f) || 0) / 20);
+  for (const u of [0.13, 0.37, 0.61, 0.87]) for (const v of [0.29, 0.5, 0.71]) {
+    const p = f.pointOnSurface(u, v), q = makeVertex([p.x, p.y, p.z]);
+    if (measureDistanceBetween(q, f) <= RING_CHECK.on && rim.every((e) => measureDistanceBetween(q, e) > clear)) out.push(q);
+  }
+  return out;
+}
+/** Whether `out` is what the ring of a new size makes of a body that was `was` (its volume and number of bodies, read before the boolean). */
+function ringDone(out, was, { add, exact, axis, R2, ringVolume = 0, ofFace = null }) {
+  const v = measureVolume(out), slack = RING_CHECK.volume * (was.v + ringVolume) + 1e-9;
+  const most = ofFace ? Infinity : ringVolume + slack;
+  if (add ? v < was.v - slack || v - was.v > most : v > was.v + slack || was.v - v > most) return false;
+  if (add && solidsOf(out).length > was.n) return false;
+  if (!(Math.abs(R2 - exact.radius) > RING_CHECK.least)) return true; // (too small a change to tell the two walls apart)
+  const left = oldWallFaces(out, { exact, axis, R2 });
+  if (!left.length || !ofFace) return !left.length;
+  return !pointsInside(ofFace).some((q) => left.some((f) => measureDistanceBetween(q, f) <= RING_CHECK.on));
+}
+/**
+ * The ring of a new size made again when the first answer was not right (`ringDone`), each time on a copy of the body as it was. Every way is the same ring, so a right answer is the same shape: the ring
+ * mirrored or turned about its own axis (its seam elsewhere), run on past the wall's ends where only air is there (`longer`), or the body fused to it rather than it to the body. The first answer that
+ * is a valid solid and passes the same check is taken; with none the step fails.
+ */
+function ringAgain(spare, was, how, ring, longer) {
+  const { add, exact, axis } = how;
+  const dir = [0, 1, 2].map((k) => (k === axis ? 1 : 0));
+  const join = (body, r) => (add ? body.fuse(r) : body.cut(r));
+  const ways = [
+    (body) => join(body, ring().mirror(["XZ", "XY", "XZ"][axis], exact.center)),
+    (body) => join(body, ring().rotate(180, exact.center, dir)),
+    (body) => join(body, ring().rotate(90, exact.center, dir)),
+    (body) => join(body, ring().rotate(37, exact.center, dir)),
+    ...(longer ? [(body) => join(body, longer())] : []),
+    ...(add ? [(body) => ring().fuse(body)] : []),
+  ];
+  for (const way of ways) {
+    try {
+      const out = way(deepCopy(spare));
+      if (ringDone(out, was, how) && isValidSolid(out)) return out;
+    } catch { /* (the next way) */ }
+  }
+  throw new Error(RING_FAILED);
+}
+
+/**
+ * Whether a taper or a move of a round wall may take the checked path (`cylMoveSquare`, `cylDraftSquare`): the part is square to the world axes. The wall's axis is one of them, every flat face looks along
+ * one, and every cylinder, cone and torus stands on one (a ball has no axis to tell). A part turned by any angle, a chamfer or a slant in a flat face, and any other surface (a spline, a swept one) say no:
+ * such a part is made as it was before the checks, faults and all, since the other ways of building passed cracked and two-piece bodies on turned parts. It only reads.
+ */
+const SQUARE = 1e-7; // (radians)
+const alongAxis = (v) => { const m = v.map(Math.abs).sort((a, b) => b - a); return Math.hypot(m[1], m[2]) <= SQUARE * m[0]; };
+function squareToAxes(shape, ref) {
+  if (ref.dir) return false;
+  return facesOf(shape).every((f) => {
+    const kind = f.geomType;
+    if (kind === "SPHERE") return true;
+    if (kind === "PLANE") return alongAxis(xyz(f.normalAt()));
+    if (kind === "CYLINDRE") { const D = f._geomAdaptor().Cylinder().Axis().Direction(); return alongAxis([D.X(), D.Y(), D.Z()]); }
+    if (kind !== "CONE" && kind !== "TORUS") return false;
+    // (this build of the kernel does not hand out the axis of a cone or a torus: round its axis the normal keeps one part the same, the part along the axis, so that part is along a world axis)
+    return [0.23, 0.71].every((v) => {
+      const n = [0.1, 0.37, 0.62, 0.89].map((u) => unit3(xyz(f.normalAt(f.pointOnSurface(u, v)))));
+      return n.every(Boolean) && [0, 1, 2].some((k) => n.every((m) => Math.abs(m[k] - n[0][k]) <= SQUARE));
+    });
+  });
+}
+/**
+ * A taper or a move of a round wall checked, as a diameter change is (`ringDone`). Both are made by booleans with a solid of the wall's own (the taper's wedge, the move's cylinder), which is right only when
+ * what meets the wall lets it be, and which the kernel can get wrong with no word (a body emptied, the body handed back as it was). So: the faces next to the wall are read first (`taperFits`, `moveFits`),
+ * and the answer must add up in volume and in where that volume is to what the booleans on the way to it say (`addsUp`), with the old wall gone. A right answer is made as it always was.
+ */
+const MOVE_FAILED = "this wall cannot be moved by itself: a face next to it would not follow";
+const COVER = 64; // (how many steps a floor's opening is read at, to tell whether the new place covers it)
+const WALL_DONE = { near: 1e-3, volume: 1e-5, least: 1e-7, part: 1e-2, change: 0.2, clear: 2e-2 };
+/** The heights along the axis of the points where a neighbour meets the wall, and whether it is a flat face square to the axis. */
+function meeting(nb, exact, axis) {
+  const zs = nb.meets.map((p) => p[axis]), at = (z) => zs.every((q) => Math.abs(q - z) <= WALL_DONE.near);
+  const m = nb.f.geomType === "PLANE" ? unit3(xyz(nb.f.normalAt())) : null;
+  const square = !!m && Math.abs(m[axis]) >= 1 - WALL_CARRY.aligned;
+  const c = square ? xyz(nb.f.center)[axis] : NaN;
+  return { atLo: at(exact.lo), atHi: at(exact.hi), beyond: zs.every((q) => q < exact.lo - WALL_DONE.near) || zs.every((q) => q > exact.hi + WALL_DONE.near), flatLo: Math.abs(c - exact.lo) <= WALL_DONE.near, flatHi: Math.abs(c - exact.hi) <= WALL_DONE.near };
+}
+/**
+ * Whether the plain wedge is the tapered wall. The taper keeps the low end, so what meets the wall only there is not touched; a flat face square to the axis at the high end goes on to the new wall. Any other
+ * face beside the wall must be one the wedge passes by rightly: material added fills nothing that was cut (every such face stands in front of the wall: a box or a rib fused on), material taken cuts nothing
+ * that was added (every such face falls away behind it: a hole, a slot, a flat). A chamfer, a round or a countersink at the high end would be left as a ledge.
+ */
+function taperFits(t, face, exact, axis, add) {
+  return wallNeighbours(t, face, exact, axis).next.every((nb) => {
+    const m = meeting(nb, exact, axis);
+    if (m.atLo || m.beyond || m.flatHi) return true;
+    return !m.atHi && nb.corner === (add ? "concave" : "convex");
+  });
+}
+/**
+ * Whether the wall can be moved by its own cylinder: every face next to it is either a flat face square to the axis at one of its ends (the plate a post stands on, the faces a hole goes through), which
+ * stays, or lies wholly within the cylinder (the pocket in a post, the floor of a blind hole), which goes with the wall. A face that reaches out of it (a cross hole, a rib, a countersink, a slanted
+ * end, a round at the foot) would be left behind, cut in two, or covered. But a face on the post's side that the new place covers along the whole of where they met loses nothing.
+ */
+function moveFits(neighbours, exact, axis, convex, d) {
+  return neighbours().next.every((nb) => {
+    const m = meeting(nb, exact, axis);
+    if (m.flatLo || m.flatHi || m.beyond) return true;
+    // a face that stands on the side of a post (or is cut into the side of a hole) and meets the wall only where the new place covers it: nothing of it is bitten
+    if (nb.corner === (convex ? "concave" : "convex")) {
+      const off = (p, c) => Math.hypot(...[0, 1, 2].map((i) => (i === axis ? 0 : p[i] - c[i])));
+      const met = edgesOf(nb.f).map((e) => Array.from({ length: 9 }, (_, k) => xyz(e.pointAt(k / 8)))).filter((ps) => ps.every((p) => Math.abs(off(p, exact.center) - exact.radius) <= WALL_DONE.near && p[axis] >= exact.lo - WALL_DONE.near && p[axis] <= exact.hi + WALL_DONE.near));
+      const centre = exact.center.map((v, i) => v + d[i]);
+      if (met.length && met.every((ps) => ps.every((p) => off(p, centre) <= exact.radius + 1e-6))) return true;
+    }
+    const [a, b] = nb.f.boundingBox.bounds;
+    if (a[axis] < exact.lo - WALL_DONE.near || b[axis] > exact.hi + WALL_DONE.near) return false;
+    return edgesOf(nb.f).every((e) => [0, 0.25, 0.5, 0.75, 1].every((k) => { const p = xyz(e.pointAt(k)); return Math.hypot(...[0, 1, 2].map((i) => (i === axis ? 0 : p[i] - exact.center[i]))) <= exact.radius + WALL_DONE.near; }));
+  });
+}
+/** The volume of a shape and its first moments about `o` (volume times the way from `o` to its centre): both add up over the pieces of a body. */
+function massOf(shape, o) {
+  const v = measureVolume(shape);
+  if (!(Math.abs(v) > 1e-12)) return [0, 0, 0, 0];
+  const c = measureShapeVolumeProperties(shape).centerOfMass;
+  return [v, ...[0, 1, 2].map((i) => v * (c[i] - o[i]))];
+}
+const plus = (a, b) => a.map((v, i) => v + b[i]);
+const minus = (a, b) => a.map((v, i) => v - b[i]);
+/** Whether two such sums agree. `reach` is the size of the body, `part` the volume of the solid the op works with, `change` about what the op changes: an error near that would be a wrong answer however big the body. */
+function addsUp(got, want, reach, part, change) {
+  const slack = Math.min(WALL_DONE.volume * (Math.abs(want[0]) + part), WALL_DONE.change * change) + WALL_DONE.least;
+  return got.every((v, i) => Math.abs(v - want[i]) <= (i ? slack * reach : slack));
+}
+/** The solids of a body that the picked face is not on: a taper or a move takes nothing from another body. */
+function otherSolids(t, face) {
+  const all = solidsOf(t);
+  return all.length < 2 ? [] : all.filter((s) => !facesOf(s).some((f) => f.hashCode === face.hashCode));
+}
+/** Whether a taper's wedge cuts into a body that stands in the body of the wall (two bodies may overlap): pieces of one body cut apart do not, and are cut as they were. */
+function cutsAnother(t, face, wedge) {
+  const others = otherSolids(t, face);
+  if (!others.length) return false;
+  const mine = solidsOf(t).filter((s) => !others.some((q) => q.hashCode === s.hashCode));
+  return others.some((s) => overlaps(s, wedge) && mine.some((m) => overlaps(s, m)));
+}
+/** Whether where two solids meet is no more than either of them: the kernel has reported more, for surfaces that nearly lie on each other. */
+const within = (met, a, b) => met >= -WALL_DONE.least && met <= Math.min(a, b) * (1 + WALL_DONE.part) + WALL_DONE.least;
+/** Pairs of faces of one solid that are of one kind and one area and lie within `WALL_DONE.near` of each other (by their centres). */
+function twinFaces(shape) {
+  const out = [];
+  for (const solid of solidsOf(shape)) {
+    const faces = facesOf(solid).map((f) => ({ area: faceArea(f), kind: f.geomType, c: xyz(f.center) })).sort((a, b) => a.area - b.area);
+    for (let i = 0; i < faces.length; i++) {
+      for (let j = i + 1; j < faces.length && faces[j].area - faces[i].area <= 1e-5 * faces[j].area; j++) {
+        if (faces[i].area > 1e-3 && faces[i].kind === faces[j].kind && faces[i].c.every((v, k) => Math.abs(v - faces[j].c[k]) <= WALL_DONE.near)) out.push(faces[i]);
+      }
+    }
+  }
+  return out;
+}
+/**
+ * Whether a body that was one solid has come out with a fault its volume does not show: a crack or a face made twice (`twinFaces`, found so after a move along a tilted axis), or two solids that lie
+ * against each other and should be one. A part can have such a pair of faces by design (a disc inside a ring of the same area): only a pair the body `was` did not have counts, where it was or moved by `d`.
+ */
+function faulty(shape, was, d) {
+  const twins = twinFaces(shape);
+  if (twins.length) {
+    const had = twinFaces(was);
+    const same = (t, h, by) => h.kind === t.kind && Math.abs(h.area - t.area) <= 1e-5 * t.area && t.c.every((v, k) => Math.abs(v - h.c[k] - by[k]) <= WALL_DONE.near);
+    if (twins.some((t) => !had.some((h) => same(t, h, [0, 0, 0]) || same(t, h, d)))) return true;
+  }
+  const all = solidsOf(shape);
+  return all.some((a, i) => all.slice(i + 1).some((b) => measureDistanceBetween(a, b) <= 1e-7 && solidsOf(deepCopy(a).fuse(deepCopy(b))).length === 1));
+}
+/**
+ * Points in and round a cylinder about the line through `o` along `axis` (from `lo` to `hi`), at parts of the radius that `radius` gives for a height: for asking a few of them which side of a body they are.
+ * The volumes above are sums of the kernel's own booleans, and two of them can fail alike; where a point lies is asked of the body itself.
+ */
+function probes(o, axis, lo, hi, radius, parts) {
+  const [a, b] = [0, 1, 2].filter((i) => i !== axis), out = [];
+  for (const k of [0.173, 0.519, 0.831]) {
+    const z = lo + k * (hi - lo);
+    for (let n = 0; n < 5; n++) for (const part of parts) {
+      const turn = 0.137 + (n * 2 * Math.PI) / 5, r = radius(z, part), q = [o[0], o[1], o[2]];
+      q[axis] = z; q[a] += r * Math.cos(turn); q[b] += r * Math.sin(turn);
+      out.push(q);
+    }
+  }
+  return out;
+}
+/** Whether each point is within the body (or on it). */
+function pointsWithin(shape, points) {
+  const tool = new DistanceTool();
+  try {
+    const solids = solidsOf(shape);
+    return points.map((q) => { const v = makeVertex(q); try { return solids.some((s) => tool.distanceBetween(v, s) <= 1e-7); } finally { v.delete(); } });
+  } finally { tool.delete(); }
+}
+/**
+ * Which side of a body a point is, told from the face nearest to it and that face's outward normal there, and how far that face is. The kernel's own answer for a point in a solid (`pointsWithin`, quick)
+ * has been wrong next to a spline side (a point 1.7 mm up in open air called inside), so a point that seems wrong is asked again in this way before it counts.
+ */
+function sideByFaces(faces, q) {
+  const tool = new DistanceTool(), v = makeVertex(q);
+  try {
+    const gap = ([a, b]) => Math.hypot(...[0, 1, 2].map((i) => Math.max(a[i] - q[i], 0, q[i] - b[i])));
+    let near = Infinity, lean = 0;
+    for (const { f, at } of faces.map((f) => ({ f, at: gap(f.boundingBox.bounds) })).sort((x, y) => x.at - y.at)) {
+      if (at > near + 1e-6) break;
+      const far = tool.distanceBetween(v, f);
+      if (far > near + 1e-6) continue;
+      const p = tool.wrapped.PointOnShape2(1), foot = [p.X(), p.Y(), p.Z()];
+      const n = unit3(xyz(f.normalAt(foot)));
+      const s = n ? n.reduce((sum, c, i) => sum + c * (q[i] - foot[i]), 0) : 0;
+      // (where the nearest place is an edge, the face that looks most squarely at the point says it)
+      if (far < near - 1e-6 || Math.abs(s) > Math.abs(lean)) lean = s;
+      near = Math.min(near, far);
+    }
+    return { within: near <= 1e-7 || lean < 0, far: near };
+  } finally { v.delete(); tool.delete(); }
+}
+/**
+ * Whether the points are on the sides of `shape` that `truth` says of them (`truth(points, within)` asks the body as it was by `within`; `first` is its answer by the quick way). Near a face the answer for
+ * a point is not to be trusted, so a point that disagrees there says nothing.
+ */
+function sidesRight(shape, points, truth, first) {
+  const got = pointsWithin(shape, points);
+  const doubt = points.filter((_q, k) => got[k] !== first[k]);
+  if (!doubt.length) return true;
+  const faces = facesOf(shape);
+  if (!faces.length) return false;
+  const surely = (body, asked) => { const of = body === shape ? faces : facesOf(body); return asked.map((q) => sideByFaces(of, q).within); };
+  return doubt.every((q) => { const here = sideByFaces(faces, q); return here.far <= WALL_DONE.clear || here.within === truth([q], surely)[0]; });
+}
+/**
+ * Whether a move by the wall's own cylinder leaves nothing sheared or covered that `moveFits`, which reads only the faces next to the wall, does not see:
+ * 1. a face that does not touch the wall can reach from inside it out past one of its ends (a pin that stands out of a pocket, a hole that runs through a post and the plate under it): the cylinder
+ *    would cut it at that end and carry off the part within;
+ * 2. the same reach can be made through several faces, none of which does it alone (a pin in a pocket with a head over the pocket's mouth, or one whose side is split there): `goesOnPast`;
+ * 3. a hole's floor can have an opening that goes on beyond it (the hole under a counterbore): it is capped where the new place does not cover it. A rib, a boss or a step over part of a mouth has a flat
+ *    underside that looks just like a floor and is none (`mouthAt`).
+ */
+function moveClear(t, neighbours, exact, axis, convex, d) {
+  const inset = WALL_DONE.near, h = exact.hi - exact.lo, R = exact.radius;
+  const off = (p, c) => Math.hypot(...[0, 1, 2].map((i) => (i === axis ? 0 : p[i] - c[i])));
+  if (R > 2 * inset && h > 2 * inset) {
+    const at = [...exact.center]; at[axis] = exact.lo + inset;
+    let inner = null;
+    for (const f of facesOf(t)) {
+      const [a, b] = f.boundingBox.bounds;
+      if (!(a[axis] < exact.lo - inset || b[axis] > exact.hi + inset)) continue;
+      if (!(a[axis] < exact.hi - inset && b[axis] > exact.lo + inset)) continue;
+      if ([0, 1, 2].some((i) => i !== axis && (a[i] > exact.center[i] + R - inset || b[i] < exact.center[i] - R + inset))) continue;
+      inner ??= revolved([[0, 0], [R - inset, 0], [R - inset, h - 2 * inset], [0, h - 2 * inset]], axis, at);
+      if (measureDistanceBetween(f, inner) <= 1e-7) return false;
+    }
+  }
+  if (goesOnPast(t, neighbours, exact, axis, convex)) return false;
+  if (convex) return true; // (what a post would leave behind above or below it is seen by what is left when the post is taken away)
+  const { over } = mouthAt(neighbours, exact, axis);
+  const all = facesOf(t), centre = exact.center.map((v, i) => v + d[i]);
+  const along = (e) => Array.from({ length: 9 }, (_, k) => xyz(e.pointAt(k / 8)));
+  // (points along a rim closely enough that a round one does not bulge out of the new place between two of them)
+  const covered = (e) => Array.from({ length: COVER + 1 }, (_, k) => xyz(e.pointAt(k / COVER))).every((p) => off(p, centre) <= R + 1e-6);
+  return neighbours().next.every((nb) => {
+    const m = meeting(nb, exact, axis);
+    if (!m.flatLo && !m.flatHi) return true;
+    const rim = edgesOf(nb.f).map((e) => ({ e, id: e.hashCode, ps: along(e) }));
+    if (rim.some(({ ps }) => ps.some((p) => off(p, exact.center) > R + WALL_DONE.near))) return true; // (not a floor: it reaches out round the hole's mouth)
+    if (over(nb.f, m.flatLo ? 0 : 1)) return true; // (not a floor either: what hangs over part of the mouth, whose openings are not the hole's)
+    return rim.every(({ e, id, ps }) => {
+      if (ps.every((p) => off(p, exact.center) >= R - WALL_DONE.near)) return true; // (the edge the floor has with the wall itself; an opening that only touches the wall is read)
+      const onward = all.some((f) => {
+        if (f.hashCode === nb.f.hashCode || !edgesOf(f).some((e) => e.hashCode === id)) return false;
+        const [a, b] = f.boundingBox.bounds;
+        return m.flatLo ? a[axis] < exact.lo - WALL_DONE.near : b[axis] > exact.hi + WALL_DONE.near;
+      });
+      return !onward || covered(e);
+    });
+  });
+}
+/** Which way a flat face square to the axis faces along it (-1, 0 or 1). */
+const facingAlong = (f, axis) => Math.sign(unit3(xyz(f.normalAt()))?.[axis] ?? 0);
+/**
+ * For a hole: whether a face that meets the wall at end `k` (0 the low one) hangs over the hole's mouth there rather than being a floor of it. An end is a mouth when a flat face that meets the wall in
+ * that plane faces out of the end and reaches out round it (the plate's own top). A rib, a boss or a step over part of such a mouth meets the wall like a floor, and touches that face (`over`): a floor
+ * does not. And what stands on that face, wholly beyond the end, and shares an edge with it is the plate's (`stands`), even where it rests on a pin in the hole too.
+ */
+function mouthAt(neighbours, exact, axis) {
+  const off = (p) => Math.hypot(...[0, 1, 2].map((i) => (i === axis ? 0 : p[i] - exact.center[i])));
+  const ends = (f) => edgesOf(f).flatMap((e) => [xyz(e.startPoint), xyz(e.endPoint)]);
+  const corners = [[], []], rims = [new Set(), new Set()];
+  for (const nb of neighbours().next) {
+    const m = meeting(nb, exact, axis);
+    if (!m.flatLo && !m.flatHi) continue;
+    if (facingAlong(nb.f, axis) !== (m.flatLo ? -1 : 1)) continue;
+    if (!edgesOf(nb.f).some((e) => [0, 0.25, 0.5, 0.75].some((u) => off(xyz(e.pointAt(u))) > exact.radius + WALL_DONE.near))) continue;
+    corners[m.flatLo ? 0 : 1].push(...ends(nb.f));
+    for (const e of edgesOf(nb.f)) rims[m.flatLo ? 0 : 1].add(e.hashCode);
+  }
+  return {
+    over: (f, k) => corners[k].length > 0 && ends(f).some((p) => corners[k].some((q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) <= WALL_DONE.near)),
+    stands: (f) => {
+      const [a, b] = f.boundingBox.bounds;
+      return [b[axis] <= exact.lo + WALL_DONE.near, a[axis] >= exact.hi - WALL_DONE.near].some((beyond, k) => beyond && edgesOf(f).some((e) => rims[k].has(e.hashCode)));
+    },
+  };
+}
+/**
+ * Whether what is inside the wall goes on past one of its ends: from each face inside it that stands between the two ends, every face reached over shared edges, stopping at the wall and at the flat
+ * faces at its ends that meet it (the floor, the face round the mouth, which stay). None of those reached may lie beyond an end: the cylinder would cut there and move only the part within.
+ * At an end closed by a floor (a face that meets the wall there, keeps within it and faces the space between the ends) what lies under the floor is not the wall's: every flat face in that plane which
+ * faces the same way is floor too (the top of an island in a groove), and is not passed.
+ * A post's ledge in the plane of one of its ends can be the mouth of a hole that goes on in what carries the post (a stepped bore over the plate's hole, the bore wider or narrower than it): the walk does
+ * not follow that hole (`intoHole`). It stays where it is, as the plate does.
+ */
+function goesOnPast(t, neighbours, exact, axis, convex) {
+  const near = WALL_DONE.near, R = exact.radius, { lo, hi, center } = exact;
+  const cross = [0, 1, 2].filter((i) => i !== axis);
+  const off = (p) => Math.hypot(...cross.map((i) => p[i] - center[i]));
+  const faces = facesOf(t);
+  /** Whether a face's edges keep within the wall's radius. */
+  const within = (f) => edgesOf(f).every((e) => [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1].every((k) => off(xyz(e.pointAt(k))) <= R + near));
+  const seeds = faces.filter((f) => {
+    const [a, b] = f.boundingBox.bounds;
+    if (!(a[axis] < hi - near && b[axis] > lo + near)) return false;
+    if (cross.some((i) => a[i] > center[i] + R - near || b[i] < center[i] - R + near)) return false;
+    return within(f);
+  });
+  if (!seeds.length) return false;
+  const { wall, next } = neighbours();
+  const stop = new Set(wall.map((f) => f.hashCode)), floor = [false, false];
+  const facing = (f) => facingAlong(f, axis), { over, stands } = convex ? { over: () => false, stands: () => false } : mouthAt(neighbours, exact, axis);
+  for (const nb of next) {
+    const m = meeting(nb, exact, axis);
+    if (!m.flatLo && !m.flatHi) continue;
+    stop.add(nb.f.hashCode);
+    if (within(nb.f) && facing(nb.f) === (m.flatLo ? 1 : -1) && !over(nb.f, m.flatLo ? 0 : 1)) floor[m.flatLo ? 0 : 1] = true;
+  }
+  for (const [k, z] of [lo, hi].entries()) {
+    if (!floor[k]) continue;
+    for (const f of faces) {
+      const [a, b] = f.boundingBox.bounds;
+      if (f.geomType === "PLANE" && Math.abs(a[axis] - z) <= near && Math.abs(b[axis] - z) <= near && facing(f) === (k ? -1 : 1)) stop.add(f.hashCode);
+    }
+  }
+  const byEdge = new Map();
+  for (const f of faces) for (const e of edgesOf(f)) byEdge.set(e.hashCode, [...(byEdge.get(e.hashCode) ?? []), f]);
+  /** Whether a face has a part beyond an end. Its box may be wider than it is (a spline), so the face itself is asked. */
+  const beyond = (f) => {
+    const [a, b] = f.boundingBox.bounds;
+    const wide = R + Math.hypot(...[0, 1, 2].map((i) => b[i] - a[i]));
+    const past = (from, to) => { const at = [...center]; at[axis] = from; return measureDistanceBetween(f, revolved([[0, 0], [wide, 0], [wide, to - from], [0, to - from]], axis, at)) <= 1e-7; };
+    return (b[axis] > hi + near && past(hi + near, b[axis] + 1)) || (a[axis] < lo - near && past(a[axis] - 1, lo - near));
+  };
+  /** Whether `g`, met at the edge `e` of the flat face `f`, goes on past the end `f` is in as the wall of a hole: inside an inner rim with the material turning away, or round the outer one with it rising. */
+  const intoHole = (f, g, e) => {
+    if (f.geomType !== "PLANE") return false;
+    const [a, b] = f.boundingBox.bounds;
+    if (!([lo, hi].some((z) => Math.abs(a[axis] - z) <= near && Math.abs(b[axis] - z) <= near)) || !beyond(g)) return false;
+    const corner = cornerAt(f, g, edgesOf(g).find((x) => x.hashCode === e.hashCode));
+    const inner = f.clone().innerWires().some((w) => edgesOf(w).some((x) => x.hashCode === e.hashCode));
+    return corner === (inner ? "convex" : "concave");
+  };
+  const seen = new Set(), todo = seeds.filter((f) => !stop.has(f.hashCode));
+  for (const f of todo) seen.add(f.hashCode);
+  while (todo.length) {
+    const f = todo.pop();
+    if (beyond(f)) return true;
+    for (const e of edgesOf(f)) for (const g of byEdge.get(e.hashCode) ?? []) {
+      if (seen.has(g.hashCode) || stop.has(g.hashCode)) continue;
+      if (stands(g) || (convex && intoHole(f, g, e))) continue;
+      seen.add(g.hashCode); todo.push(g);
+    }
+  }
+  return false;
+}
+/** A wall that is not the kind the step was made on (a post for a hole, where a pin stands in the hole the step meant) is never tapered or moved in its place. */
+const otherKind = (ref, convex) => ref.convex !== undefined && ref.convex !== convex;
+const overlaps = (a, b) => measureVolume(deepCopy(a).intersect(deepCopy(b))) > 1e-6;
+
 /** A profile (points in the XZ plane: x = distance from the axis, y = height) revolved once about Z, then put on an axis (0 X, 1 Y, 2 Z) starting at `at`. */
 function revolved(points, axis, at) {
   let pen = draw(points[0]);
@@ -375,6 +926,98 @@ function revolved(points, axis, at) {
   if (axis === 0) solid = solid.rotate(90, [0, 0, 0], [0, 1, 0]);
   else if (axis === 1) solid = solid.rotate(-90, [0, 0, 0], [1, 0, 0]);
   return solid.translate(at);
+}
+
+/** `revolved` for a profile with arcs: each item is a point [r, z] reached by a straight line, or { to, via } reached by the arc through `via`. */
+function revolvedArcs(items, axis, at) {
+  let pen = draw(items[0]);
+  for (let i = 1; i < items.length; i++) pen = Array.isArray(items[i]) ? pen.lineTo(items[i]) : pen.threePointsArcTo(items[i].to, items[i].via);
+  let solid = pen.close().sketchOnPlane("XZ").revolve("Z");
+  if (axis === 0) solid = solid.rotate(90, [0, 0, 0], [0, 1, 0]);
+  else if (axis === 1) solid = solid.rotate(-90, [0, 0, 0], [1, 0, 0]);
+  return solid.translate(at);
+}
+
+/** The area of a face, or NaN when the kernel cannot say. */
+function faceArea(f) { try { return measureArea(f); } catch { return NaN; } }
+
+/** How near a tilted wall's recorded axis must be to a round face's own for the face's to be taken (`ownAxis`): `along`, one less the cosine between them; `off`, the recorded centre's distance from the face's axis in mm. The same as `findCylinder` allows once the body is turned. */
+const WALL_AXIS = { along: 1e-6, off: 1e-3 };
+/**
+ * The axis a tilted wall really has (the owner's file of `in_2942`, the fallback note of `in_2977`): a step that keeps its wall by numbers (no lasting name) has the direction rounded to six places, a
+ * millionth of a turn off the wall's own. The body was then turned by that, the wall stood a few hundred-thousandths of a mm askew in the turned frame, and the faces carried on to its new place (a
+ * chamfer's cone, made about the frame's axis) no longer joined it: "the kernel could not join the wall at its new place to the faces it ends on", and the wall was moved between its two ends only. So
+ * the direction and the centre are taken from the body's own round face about that axis (any of them: the walls of one axis share it); the recorded ones stand when there is none. A wall found by its
+ * name has its own numbers already.
+ */
+function ownAxis(t, ref) {
+  const want = ref.dir.map(Number), len = Math.hypot(...want), c0 = ref.center.map(Number);
+  let best = null;
+  for (const f of facesOf(t)) {
+    if (f.geomType !== "CYLINDRE") continue;
+    const ax = f._geomAdaptor().Cylinder().Axis(), D = ax.Direction(), L = ax.Location();
+    let d = [D.X(), D.Y(), D.Z()];
+    const cos = (d[0] * want[0] + d[1] * want[1] + d[2] * want[2]) / len;
+    if (!(1 - Math.abs(cos) <= WALL_AXIS.along)) continue;
+    if (cos < 0) d = d.map((v) => -v);
+    const o = [c0[0] - L.X(), c0[1] - L.Y(), c0[2] - L.Z()], along = o[0] * d[0] + o[1] * d[1] + o[2] * d[2];
+    const off = Math.hypot(o[0] - along * d[0], o[1] - along * d[1], o[2] - along * d[2]);
+    if (off <= WALL_AXIS.off && (!best || off < best.off)) best = { off, dir: d, center: [L.X() + along * d[0], L.Y() + along * d[1], L.Z() + along * d[2]] };
+  }
+  return best ? { dir: best.dir, center: best.center } : {};
+}
+
+/**
+ * A round-wall op on a wall about a tilted axis (`ref.dir`, a turned body, `dec_surfaces_by_geometry`): the shape is turned so the axis lies along the nearest world axis, `fn(shape, ref, turn)` is done there
+ * (`turn` carries a vector from the model's axes into the turned ones), and the result is turned back. `ref.lo` and `ref.hi` are then taken along the axis direction.
+ */
+function inAxisFrame(t, ref, fn) {
+  const plain = ({ uncarried: _uncarried, ...r }) => r;
+  if (!ref.dir) return plain(fn(t, ref, null));
+  // The recorded axis first: a wall that was made with it is made as it was (the owner's file of `in_2977` is the same body to the last digit). Only when the faces the wall ends on could not be carried on
+  // with it because the kernel could not join them (`uncarried`: not a wall that has no such faces to carry, which the axis does not change), or the wall was not found, is the wall's own axis taken (`ownAxis`) and the op done again; where the body has no such face the first answer stands.
+  // (turning a shape uses it up, so the first try is made of a copy and the body itself is given up once an answer stands, as it always was)
+  let first = null, failed = null;
+  try { first = inAxisFrameAt(t.clone(), ref, fn); } catch (e) { failed = e; }
+  const spent = (r) => { try { t.delete(); } catch { /* already given up */ } return plain(r); };
+  if (first && !first.uncarried) return spent(first);
+  const own = ownAxis(t, ref);
+  if (!own.dir) { if (failed) throw failed; return spent(first); }
+  try { return plain(inAxisFrameAt(t, { ...ref, ...own }, fn)); } catch { if (failed) throw failed; return plain(first); }
+}
+function inAxisFrameAt(t, ref, fn) {
+  let dir = ref.dir.map(Number);
+  const len = Math.hypot(...dir);
+  dir = dir.map((v) => v / len);
+  const e = [0, 0, 0];
+  e[ref.axis] = 1;
+  let { lo, hi } = ref;
+  if (dir[ref.axis] < 0) { dir = dir.map((v) => -v); [lo, hi] = [-hi, -lo]; }
+  const k = [dir[1] * e[2] - dir[2] * e[1], dir[2] * e[0] - dir[0] * e[2], dir[0] * e[1] - dir[1] * e[0]];
+  const sin = Math.hypot(...k), cos = dir[ref.axis];
+  if (sin < 1e-9) return fn(t, { ...ref, dir: undefined, lo, hi }, null);
+  const kn = k.map((v) => v / sin);
+  const rad = Math.atan2(sin, cos), deg = (rad * 180) / Math.PI;
+  const rodrigues = (v, a) => { const c = Math.cos(a), sn = Math.sin(a); const kv = kn[0] * v[0] + kn[1] * v[1] + kn[2] * v[2]; const cr = [kn[1] * v[2] - kn[2] * v[1], kn[2] * v[0] - kn[0] * v[2], kn[0] * v[1] - kn[1] * v[0]]; return v.map((x, i) => x * c + cr[i] * sn + kn[i] * kv * (1 - c)); };
+  const turned = t.rotate(deg, [0, 0, 0], kn);
+  const ref2 = { ...ref, dir: undefined, center: rodrigues(ref.center.map(Number), rad), lo, hi };
+  const r = fn(turned, ref2, (v) => rodrigues(v, rad));
+  const out = { ...r, shape: r.shape.rotate(-deg, [0, 0, 0], kn) };
+  if (r.pulled) out.pulled = { ...r.pulled, o: rodrigues(r.pulled.o, -rad), ...(r.pulled.o1 ? { o1: rodrigues(r.pulled.o1, -rad) } : {}), n: dir };
+  return out;
+}
+
+/** Whether a round face of a solid is a wall with the air inside its cylinder (a hole, a notch, a channel), not a post or a rounded corner. */
+function concaveWall(f) {
+  if (!/^CYLINDR/.test(f.geomType)) return false;
+  const cy = f._geomAdaptor().Cylinder();
+  const [L, D] = [cy.Location(), cy.Axis().Direction()];
+  const pt = f.pointOnSurface(0.25, 0.5);
+  const nn = f.normalAt(pt);
+  const o = [pt.x - L.X(), pt.y - L.Y(), pt.z - L.Z()];
+  const along = o[0] * D.X() + o[1] * D.Y() + o[2] * D.Z();
+  const radial = [o[0] - along * D.X(), o[1] - along * D.Y(), o[2] - along * D.Z()];
+  return nn.x * radial[0] + nn.y * radial[1] + nn.z * radial[2] < 0;
 }
 
 /** A full round (cylindrical) face described by ref = { axis, center (on the axis, at its low end), radius, lo, hi }; returns { face, convex }. */
@@ -402,19 +1045,30 @@ function findCylinder(shape, ref) {
   // the one the step means; else a wall that is made of several faces one above another (a pull of the top of a post adds a new face of the same radius): all of them that lie within the step's
   // range, if they cover it; else the hole or post on the same axis whose size is not what the step remembers (an earlier step changed it), the nearest in size
   const whole = found.find((c) => c.exactly);
-  const stacked = whole ? [] : found.filter((c) => Math.abs(c.cyl.Radius() - ref.radius) <= tol && c.lo >= ref.lo - tol && c.hi <= ref.hi + tol).sort((x, y) => x.lo - y.lo);
-  const covers = stacked.length > 1 && Math.abs(stacked[0].lo - ref.lo) <= tol && Math.abs(stacked.at(-1).hi - ref.hi) <= tol && stacked.every((c, k) => k === 0 || Math.abs(c.lo - stacked[k - 1].hi) <= tol);
+  // (a face of the stack may run past the end the step remembers, as the top of a wall that goes on under a round does: the faces that overlap the range count, and they cover it if they join end to end from its bottom to its top)
+  const stacked = whole ? [] : found.filter((c) => Math.abs(c.cyl.Radius() - ref.radius) <= tol && c.hi > ref.lo + tol && c.lo < ref.hi - tol).sort((x, y) => x.lo - y.lo);
+  const covers = stacked.length > 1 && stacked[0].lo <= ref.lo + tol && stacked.at(-1).hi >= ref.hi - tol && stacked.every((c, k) => k === 0 || Math.abs(c.lo - stacked[k - 1].hi) <= tol);
   const byNearness = found.sort((x, y) => x.off - y.off);
   const other = byNearness.find((c) => Math.abs(c.cyl.Radius() - byNearness[0].cyl.Radius()) > 1e-4); // (the two halves of one wall are one wall: only a wall of another size can be the rival)
   if (!whole && !covers && other && other.off < byNearness[0].off * 1.5) throw new Error("round face not found (two walls are about as near to where it was: the model changed since this step was made)"); // (better no answer than the wrong wall)
-  const best = whole ?? (covers ? stacked[0] : byNearness[0]);
+  // none is the wall whole and they do not cover it: of the faces of the wall's size the one that lies most within the range the step remembers is it; two of different extent that are equally within it
+  // cannot be told apart, and picking one (as the first of the list) moved the upper part of a wall and left the lower (`in_2488`): better no answer than half the wall (the two halves of a round face, of one extent, are not this)
+  let nearest = byNearness[0];
+  if (!whole && !covers && nearest) {
+    const within = (c) => Math.max(0, Math.min(c.hi, ref.hi) - Math.max(c.lo, ref.lo));
+    const same = byNearness.filter((c) => Math.abs(c.cyl.Radius() - nearest.cyl.Radius()) <= 1e-4).sort((x, y) => within(y) - within(x));
+    const rival = same.find((c) => Math.abs(c.lo - same[0].lo) > tol || Math.abs(c.hi - same[0].hi) > tol);
+    if (rival && Math.abs(within(rival) - within(same[0])) <= tol) throw new Error("round face not found (two faces of the wall are equally near to where it was: the model changed since this step was made)");
+    nearest = same[0];
+  }
+  const best = whole ?? (covers ? stacked[0] : nearest);
   if (covers) best.lo = stacked[0].lo, best.hi = stacked.at(-1).hi;
   if (!best) throw new Error("round face not found (the model changed since this step was made)");
   const pt = best.f.pointOnSurface(0.25, 0.5);
   const n = best.f.normalAt(pt);
   const radial = [pt.x - (ref.axis === 0 ? pt.x : ref.center[0]), pt.y - (ref.axis === 1 ? pt.y : ref.center[1]), pt.z - (ref.axis === 2 ? pt.z : ref.center[2])];
   // the face's own numbers, not the rounded ones of the reference: a radius or an end that is off by a hair leaves a paper-thin sheet when the ring is cut or fused
-  return { face: best.f, convex: n.x * radial[0] + n.y * radial[1] + n.z * radial[2] > 0, exact: { radius: best.cyl.Radius(), center: best.l, lo: best.lo, hi: best.hi } };
+  return { face: best.f, convex: n.x * radial[0] + n.y * radial[1] + n.z * radial[2] > 0, exact: { radius: best.cyl.Radius(), center: best.l, lo: best.lo, hi: best.hi, area: faceArea(best.f) } };
 }
 
 /** Does this edge match ref = { a, b, mid } (its end points and its middle)? */
@@ -427,6 +1081,8 @@ const edgeMatches = (e, ref) => {
   return (d(a, ref.a) < 1e-3 && d(b, ref.b) < 1e-3) || (d(a, ref.b) < 1e-3 && d(b, ref.a) < 1e-3);
 };
 
+/** A unit normal as it is written in the signature of an edge (to the thousandth). */
+const normalKey = (n) => n.map((v) => (Math.round(v * 1e3) / 1e3 || 0).toString()).join(":");
 /** The signature of each edge of a body (`rims.ts` `edgeSignatures`): the outward normals of the two flat faces it lies between, sorted. */
 function signaturesOf(shape) {
   const by = new Map();
@@ -434,7 +1090,7 @@ function signaturesOf(shape) {
     if (f.geomType !== "PLANE") continue;
     const n = f.normalAt();
     const l = Math.hypot(n.x, n.y, n.z) || 1;
-    const key = [n.x / l, n.y / l, n.z / l].map((v) => (Math.round(v * 1e3) / 1e3 || 0).toString()).join(":");
+    const key = normalKey([n.x / l, n.y / l, n.z / l]);
     for (const e of f.edges) by.set(e.hashCode, [...(by.get(e.hashCode) ?? []), key]);
   }
   return new Map([...by].map(([h, ns]) => [h, ns.length === 2 ? ns.sort().join("/") : ""]));
@@ -544,10 +1200,12 @@ function circumcentre3(a, b, c) {
  * The edges of the body that `refs` mean: those that match exactly; for a ref that matches none (an earlier step changed the size of the model, so the edge is not where it was), the edge that
  * is nearest to where it was, if it is clearly the nearest (a step then still finds its edge after the sketch under it is resized: `in_173`). Returns the hash codes, or null if one cannot be found.
  */
+/** The most (as a part of the body's diagonal) that the nearest edge may be off where the edge was, to be taken for it when no edge is exactly there and the other ways have found none. A named edge has the same reach: the search for the most a round can be meets the edge where the rounds before it have moved it (`in_3051`: a tighter reach for named edges, tried in `in_3037`, made a gear's "the most that works" say "at any size"). */
+const EDGE_NEAR = 0.35;
 function resolveEdges(t, refs) {
   const edges = edgesOf(t);
-  const box = t.boundingBox.bounds;
-  const diag = Math.hypot(box[1][0] - box[0][0], box[1][1] - box[0][1], box[1][2] - box[0][2]);
+  let diag = null; // (the body's size, found only for the last way of looking: the exact box of a body with round or freeform faces takes long, and the edges are nearly always found by an earlier way, `dec_speed_audit_fixes`)
+  const size = () => { if (diag === null) { const box = t.boundingBox.bounds; diag = Math.hypot(box[1][0] - box[0][0], box[1][1] - box[0][1], box[1][2] - box[0][2]); } return diag; };
   const out = new Set();
   for (const r of refs) {
     const exact = edges.filter((e) => edgeMatches(e, r));
@@ -565,8 +1223,431 @@ function resolveEdges(t, refs) {
       return { e, score: (ends + 2 * d(m, r.mid)) / 4 };
     }).sort((x, y) => x.score - y.score);
     const [best, next] = scored;
-    if (!best || best.score > 0.35 * diag || (next && next.score < best.score * 1.5)) return null;
+    if (!best || best.score > EDGE_NEAR * size() || (next && next.score < best.score * 1.5)) return null;
     out.add(best.e.hashCode);
+  }
+  return out;
+}
+
+/**
+ * The quarter rounds that end a round wall (`in_2055`): a torus face of the same axis that begins on the wall's end circle and runs to a flat face (its two boundary circles lie `r` apart across and `r` apart along the
+ * axis, so it is a quarter round, not any other piece of a torus). For each end of the wall: how high it is (0: none) and its radius.
+ */
+function wallBlends(t, exact, axis) {
+  const tol = 1e-3, out = { lo: { h: 0, r: 0 }, hi: { h: 0, r: 0 } };
+  const ax = (p) => [p.x, p.y, p.z][axis];
+  const rad = (p) => { const q = [p.x, p.y, p.z]; return Math.hypot(...[0, 1, 2].filter((i) => i !== axis).map((i) => q[i] - exact.center[i])); };
+  for (const f of facesOf(t)) {
+    if (f.geomType !== "TORUS") continue;
+    const pts = edgesOf(f).flatMap((e) => [e.startPoint, e.endPoint]);
+    if (!pts.length) continue;
+    const zs = pts.map(ax), a = Math.min(...zs), b = Math.max(...zs), h = b - a;
+    if (!(h > 1e-4)) continue;
+    const side = pts.some((p) => Math.abs(ax(p) - exact.hi) <= tol && Math.abs(rad(p) - exact.radius) <= tol) && Math.abs(a - exact.hi) <= tol ? "hi" : pts.some((p) => Math.abs(ax(p) - exact.lo) <= tol && Math.abs(rad(p) - exact.radius) <= tol) && Math.abs(b - exact.lo) <= tol ? "lo" : null;
+    if (!side) continue;
+    const far = pts.filter((p) => Math.abs(ax(p) - (side === "hi" ? b : a)) <= tol).map(rad);
+    if (!far.length || Math.abs(Math.abs(far[0] - exact.radius) - h) > tol) continue; // (not a quarter round)
+    if (h > out[side].h) out[side] = { h, r: h };
+  }
+  return out;
+}
+
+/**
+ * The numbers of a round wall carried on to the faces it ends on (`carriedWallRing`, `in_2942`), each with its reason.
+ */
+const WALL_CARRY = {
+  /** the cosine below which (or within which of 1) a neighbour's direction counts as square to the wall's axis or along it: the same hair `findCylinder` allows a wall's own axis */
+  aligned: 1e-6,
+  /** how far a face of the same wall may be off the wall's radius or axis, in mm: `findCylinder`'s own tolerance for the wall it finds */
+  same: 1e-3,
+  /** below this sine of the turn across an edge the two faces meet smoothly, and there is no corner to say which side the material is on */
+  smooth: 1e-6,
+  /** where along an edge (as parts of its length) the corner between its two faces is read: three places, so an edge whose corner turns over along it (a cross hole of nearly the wall's own size) is seen to go both ways and is not judged by its middle alone */
+  along: [0.25, 0.5, 0.75],
+  /** two corners are the same point within this, in mm (the kernel's own points of one vertex agree to far less) */
+  point: 1e-6,
+  /** a direction shorter than this has no direction (a normal or a tangent the kernel gives as nothing): the same floor as `innerTwin`'s */
+  noLength: 1e-12,
+  /** the ring is made this many body diagonals longer than the wall at each end, so a face that slants away is met before the ring ends (as `faceExtend`'s slab reaches twice the body) */
+  reach: 2,
+  /** mm added to that reach, so a body of no size still has a ring longer than its wall (as `faceExtend`'s slab) */
+  margin: 50,
+  /** a neighbour's surface is carried on this many times the ring's length past the face it came from, so no part of the ring is beyond it for want of size */
+  wide: 4,
+  /** a piece of the ring that comes within this of the ring's own far end, in mm, was not ended by any face */
+  open: 1e-3,
+  /** a piece of the ring lies against a face when a point of the face's edge is nearer to the piece than this, in mm: twice the hair the ring overlaps the old wall by, so a point of the wall is in a piece of its ring or within that hair of its skin, whichever the kernel measures; pieces that are apart are apart by the body's own sizes */
+  touch: 2e-3,
+  /** a solid of less than this, in mm3, is nothing: the floor this file uses for a result that is no body */
+  nothing: 1e-9,
+  /** a cone's two ends differ in width by more than this, in mm, or it is no cone to carry on (its point cannot be placed) */
+  coneWidth: 1e-7,
+  /** the surface of a cone is carried towards its point to within this part of the face's own length: at the point itself it has no width, and the kernel makes no face there */
+  coneStop: 1e-7,
+  /** the kernel's tolerance for a face made of a surface between given bounds (its own default for a face made so) */
+  faceTol: 1e-7,
+  /** how far behind a face the point is taken that tells the kernel which side of the surface the material is on, in mm: the same hair as the ring's overlap with the old wall */
+  probe: 1e-3,
+};
+const unit3 = (v) => { const l = Math.hypot(v[0], v[1], v[2]); return l > WALL_CARRY.noLength ? [v[0] / l, v[1] / l, v[2] / l] : null; };
+const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross3v = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const xyz = (p) => [p.x, p.y, p.z];
+
+/** The cylinder a straight round face lies on, as plain numbers ({ dir, at, radius }); the kernel's own objects are given back to it at once (this is asked of every round face of the body on every pull of a wall). */
+function cylinderOf(f) {
+  const held = [];
+  const h = (x) => { held.push(x); return x; };
+  try {
+    const cy = h(h(f._geomAdaptor()).Cylinder()), ax = h(cy.Axis()), d = h(ax.Direction()), l = h(ax.Location());
+    return { dir: [d.X(), d.Y(), d.Z()], at: [l.X(), l.Y(), l.Z()], radius: cy.Radius() };
+  } finally { for (const x of held.reverse()) x.delete(); }
+}
+
+/**
+ * How two faces of a solid meet at the edge `eb` (the edge as the face `fb` has it, with its direction in that face): "convex" (the material is inside the corner: `fb` falls away behind `fa`), "concave" (`fb`
+ * rises in front of `fa`), "smooth" (no corner), "both" (convex at one place along the edge and concave at another) or "unread" (the kernel gave no normal or tangent there). The direction into `fb` from the
+ * edge is its outward normal crossed with the edge's direction in it; the corner is convex when that goes behind `fa`. It is read at `WALL_CARRY.along`.
+ */
+function cornerAt(fa, fb, eb) {
+  const seen = new Set();
+  try {
+    const turned = eb.wrapped.Orientation() === getOC().TopAbs_Orientation.TopAbs_REVERSED;
+    for (const at of WALL_CARRY.along) {
+      const P = eb.pointAt(at);
+      const T0 = unit3(xyz(eb.tangentAt(at))), na = unit3(xyz(fa.normalAt(P))), nb = unit3(xyz(fb.normalAt(P)));
+      if (!T0 || !na || !nb) return "unread";
+      const s = dot3(na, cross3v(nb, turned ? T0.map((v) => -v) : T0));
+      seen.add(s < -WALL_CARRY.smooth ? "convex" : s > WALL_CARRY.smooth ? "concave" : "smooth");
+    }
+  } catch { return "unread"; }
+  seen.delete("smooth"); // (smooth at one place and a corner at another: the corner says which side)
+  return seen.size === 0 ? "smooth" : seen.size === 1 ? [...seen][0] : "both";
+}
+
+/**
+ * All that is on the material's side of a face's whole surface, as a solid with no end (the kernel's half-space): a flat face, a straight round face (its cylinder) and a cone (a chamfer round a circle, a taper,
+ * a countersink), each made `size` larger than the face is (a cylinder and a cone all the way round). Null for any other surface.
+ * It is made of the face's own surface, not of one worked out to be the same: a ring kept to one side of it then has a face that is the body's very surface, which the kernel joins without a seam. (A cone and
+ * a cylinder made again from their numbers, fused to the body they came from, gave a solid the kernel calls invalid: `in_2373`, and the cone of the owner's file, `in_2942`.)
+ */
+function sideSolid(f, size) {
+  const kind = f.geomType === "PLANE" ? "flat" : /^CYLINDR/.test(f.geomType) ? "cylinder" : f.geomType === "CONE" ? "cone" : null;
+  if (!kind) return null;
+  const oc = getOC();
+  const ub = f.UVBounds;
+  let [u1, u2, v1, v2] = [ub.uMin, ub.uMax, ub.vMin - size, ub.vMax + size];
+  if (kind === "flat") [u1, u2] = [u1 - size, u2 + size];
+  else [u1, u2] = [0, 2 * Math.PI];
+  const p = f.pointOnSurface(0.5, 0.5), n = unit3(xyz(f.normalAt(p)));
+  if (!n) return null;
+  if (kind === "cone") {
+    // a cone ends at its point: the surface is carried on towards it only as far as it is still a hair wide. Where that is along the surface is read from how fast the surface closes in between the face's two ends.
+    const ax = f.pointOnSurface(0, 0), bx = f.pointOnSurface(0, 1), ao = f.pointOnSurface(0.5, 0), bo = f.pointOnSurface(0.5, 1);
+    const wide = (q, r) => Math.hypot(q.x - r.x, q.y - r.y, q.z - r.z); // (across the cone between two points half a turn apart, or as near to that as the face goes: it is in proportion to the distance from the point)
+    const [wa, wb] = [wide(ax, ao), wide(bx, bo)];
+    if (!(Math.abs(wa - wb) > WALL_CARRY.coneWidth) || !(ub.vMax > ub.vMin)) return null;
+    const apex = ub.vMin - (wa * (ub.vMax - ub.vMin)) / (wb - wa);
+    const stop = WALL_CARRY.coneStop * Math.max(1, Math.abs(ub.vMax - ub.vMin));
+    if (apex < ub.vMin) v1 = Math.max(v1, apex + stop); else v2 = Math.min(v2, apex - stop);
+  }
+  const [r, gc] = localGC();
+  try {
+    const face = r(r(new oc.BRepBuilderAPI_MakeFace(r(oc.BRep_Tool.Surface(f.wrapped)), u1, u2, v1, v2, WALL_CARRY.faceTol)).Face());
+    const inside = r(new oc.gp_Pnt(p.x - n[0] * WALL_CARRY.probe, p.y - n[1] * WALL_CARRY.probe, p.z - n[2] * WALL_CARRY.probe)); // (a point just behind the face: in the material)
+    return cast(r(new oc.BRepPrimAPI_MakeHalfSpace(face, inside)).Solid());
+  } finally { gc(); }
+}
+
+/**
+ * A round wall and the faces next to it, for carrying them on (`in_2942`): { wall, next }. The wall is every face of the same cylinder that joins on to `face` (a wall the kernel keeps as two halves, or one
+ * above another); a neighbour is any other face that shares an edge with it. For each neighbour: `corner`, how it meets the wall ("convex": it lies behind the wall, as the face a hole is drilled into and
+ * the top of a post; "concave": it stands in front of it, as the floor of a blind hole and the plate a post stands on; "smooth": no corner between them; "both": one way at one place and the other at
+ * another; "unread": the kernel could not say), and `slant`: whether it is anything but a flat face square to the axis at one of the wall's two ends, or a flat or straight round face along the axis
+ * (between those the plain ring from end to end is what the wall sweeps, and is made as it always was).
+ * A face the kernel cannot read does not stop the others being read: it comes back as "unread", and counts as slanted, so the step says what was not done.
+ */
+function wallNeighbours(t, face, exact, axis) {
+  const all = facesOf(t);
+  const sameWall = (f) => {
+    if (!/^CYLINDR/.test(f.geomType)) return false;
+    const cy = cylinderOf(f);
+    return Math.abs(Math.abs(cy.dir[axis]) - 1) <= WALL_CARRY.aligned && Math.abs(cy.radius - exact.radius) <= WALL_CARRY.same && [0, 1, 2].every((i) => i === axis || Math.abs(cy.at[i] - exact.center[i]) <= WALL_CARRY.same);
+  };
+  const wall = [face], inWall = new Set([face.hashCode]), owner = new Map();
+  for (const e of edgesOf(face)) owner.set(e.hashCode, face);
+  // (a wall found as faces one above another, `findCylinder`'s stack, can join end to end at points only, as the two halves a crossing hole of the wall's own size leaves: every face of the cylinder
+  // that lies within the wall's two ends is of the wall, joined by an edge or not)
+  const within = (f) => { const [lo, hi] = f.boundingBox.bounds; return lo[axis] >= exact.lo - WALL_CARRY.same && hi[axis] <= exact.hi + WALL_CARRY.same; };
+  const rest = all.filter((f) => f.hashCode !== face.hashCode && sameWall(f)).map((f) => ({ f, es: edgesOf(f), inside: within(f) }));
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const { f, es, inside } of rest) {
+      if (inWall.has(f.hashCode)) continue;
+      if (!inside && !es.some((e) => owner.has(e.hashCode))) continue;
+      inWall.add(f.hashCode); wall.push(f); grew = true;
+      for (const e of es) if (!owner.has(e.hashCode)) owner.set(e.hashCode, f);
+    }
+  }
+  const corners = wall.flatMap((w) => edgesOf(w).flatMap((e) => [xyz(e.startPoint), xyz(e.endPoint)]));
+  const onWall = (p) => corners.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) <= WALL_CARRY.point);
+  const next = [];
+  for (const f of all) {
+    if (inWall.has(f.hashCode)) continue;
+    const es = edgesOf(f), shared = es.filter((e) => owner.has(e.hashCode));
+    if (!shared.length) continue;
+    const ways = new Set(shared.map((e) => cornerAt(owner.get(e.hashCode), f, e)));
+    if (ways.size > 1) ways.delete("smooth");
+    const corner = ways.has("unread") ? "unread" : ways.size === 1 ? [...ways][0] : "both";
+    let slant = true, edges = [];
+    const meets = shared.flatMap((e) => WALL_CARRY.along.map((k) => xyz(e.pointAt(k)))); // (points of the edges it shares with the wall: where it is, for telling which pieces of the ring lie against it)
+    try {
+      if (f.geomType === "PLANE") {
+        const m = unit3(xyz(f.normalAt())), c = m ? Math.abs(m[axis]) : NaN, at = xyz(f.center)[axis];
+        const atAnEnd = Math.abs(at - exact.lo) <= WALL_CARRY.same || Math.abs(at - exact.hi) <= WALL_CARRY.same; // (a flat face square to the axis part of the way up the wall is a step across it: the plain ring would stand out over the lower side)
+        slant = !((c >= 1 - WALL_CARRY.aligned && atAnEnd) || c <= WALL_CARRY.aligned);
+      }
+      else if (/^CYLINDR/.test(f.geomType)) slant = !(Math.abs(cylinderOf(f).dir[axis]) >= 1 - WALL_CARRY.aligned);
+      edges = es.filter((e) => !owner.has(e.hashCode) && (onWall(xyz(e.startPoint)) || onWall(xyz(e.endPoint))));
+    } catch { next.push({ f, corner: "unread", slant: true, edges: [], meets }); continue; }
+    next.push({ f, corner, slant, edges, meets });
+  }
+  // points of the wall itself: of its edges (its ends, its seam, the rims of what is let into it)
+  const points = wall.flatMap((w) => edgesOf(w).flatMap((e) => WALL_CARRY.along.map((k) => xyz(e.pointAt(k)))));
+  return { wall, points, next };
+}
+
+/** Why a neighbour that meets the wall in no plain corner cannot be carried on, in words for the step's note. */
+const NO_CORNER = {
+  smooth: "a face next to it runs on from the wall with no corner between them",
+  both: "a face next to it lies behind the wall at one place and stands in front of it at another",
+  unread: "how a face next to it meets the wall could not be read from the kernel",
+};
+
+/**
+ * The ring a round wall sweeps from one radius to another, ended by the faces the wall ends on carried on as surfaces (`in_2942`, `dec_surfaces_by_geometry` point 4: "bounded by the neighbours"): what is
+ * fused to the body (a hole made smaller, a post grown) or cut from it (a hole made larger, a post shrunk). The plain ring between the wall's lowest and highest point is exact only between flat ends square
+ * to the axis; on a slanted end it stood out past the face as a pipe, or left a lip under it.
+ * What it is bounded by is the faces the wall touches now, each carried on without end as its own surface: not the body. So where the wall at its new place would meet a face it does not touch now (a hole
+ * grown into a higher part of the body beside it, a post grown past the edge of the face it stands on) the ring stops at the carried-on surface and not at that face (`q_wall_pull_new_faces`).
+ * The ring is made far longer than the wall, and kept to one side of each neighbour's surface: the material's side of a face the wall falls away from (a convex corner), the air's side of one that stands in
+ * front of the wall (a concave corner). Neighbours that meet each other in a corner the other way about (a step across the end, the sides and the end of a slot let into the wall) are taken together: what
+ * is taken off the ring is what is on the wrong side of all of them at once, and of that only the pieces that lie against one of those faces (a surface carried on without end also passes the far side of
+ * the wall, where the faces are not: a slot carried across a bore would be let into the wall opposite it too).
+ * Then only the pieces that lie against the wall itself are kept: a round or coned surface kept on its outside leaves a second piece further along the axis (a hole through one wall of a tube: the plug in the
+ * wall opposite; a post on a round bar: the ring under the bar), which is none of the wall's.
+ * A kept piece that still runs to the ring's own far end has no face to end it there (a wall ended by a crossing hole of its own size, which touches it at two points only): it is cut off square at the
+ * wall's own end, as the plain ring was, and `open` says so.
+ * Returns { pieces, open }, or { why } when the wall cannot be carried on: a kind of surface with no side to make (a ball, a ring, a free-form face), a face that meets the wall in no plain corner.
+ */
+function carriedWallRing(t, points, next, exact, axis, inner, outer) {
+  const b = bounds(t);
+  const reach = Math.hypot(b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]) * WALL_CARRY.reach + (outer - inner) + WALL_CARRY.margin;
+  const from = exact.lo - reach, to = exact.hi + reach, size = WALL_CARRY.wide * (to - from);
+  const sides = [];
+  for (const nb of next) {
+    if (NO_CORNER[nb.corner]) return { why: NO_CORNER[nb.corner] };
+    const s = sideSolid(nb.f, size);
+    if (!s) return { why: "a face it ends on is a kind of surface that cannot be carried on (a ball, a ring, a round or a free-form surface)" };
+    // (a flat face along the axis: its facing and a point of it, for telling the two sides of a slot)
+    const m = nb.f.geomType === "PLANE" ? unit3(xyz(nb.f.normalAt())) : null;
+    const side = m && Math.abs(m[axis]) <= WALL_CARRY.aligned ? { n: m, p: xyz(nb.f.center) } : null;
+    sides.push({ ...nb, solid: s, side, keep: nb.corner === "convex" }); // (kept on the material's side of a face behind the wall, on the air's side of one in front of it)
+  }
+  // neighbours taken together: two that meet, where they reach the wall, in a corner the other way about than each makes with the wall (two faces behind the wall with a concave corner between them, a step;
+  // two in front of it with a convex one). And the two sides of a slot along the wall, or of a rib along it, which need not meet at all (a keyway through the whole of a bore): two flat faces along the
+  // axis that face each other across the air (behind the wall) or stand back to back across the material (in front of it). Each alone would keep only its own side of the ring, and both nothing.
+  const acrossSlot = (a, b) => a.side && b.side && dot3(a.side.n, b.side.n) <= -(1 - WALL_CARRY.aligned) && (dot3([0, 1, 2].map((k) => b.side.p[k] - a.side.p[k]), a.side.n) > 0) === a.keep;
+  const group = sides.map((_, i) => i);
+  const find = (i) => (group[i] === i ? i : (group[i] = find(group[i])));
+  for (let i = 0; i < sides.length; i++) for (let j = i + 1; j < sides.length; j++) {
+    if (sides[i].corner !== sides[j].corner) continue;
+    if (acrossSlot(sides[i], sides[j])) { group[find(i)] = find(j); continue; }
+    const mine = new Map(sides[i].edges.map((e) => [e.hashCode, e]));
+    const ways = new Set(sides[j].edges.filter((e) => mine.has(e.hashCode)).map((e) => cornerAt(sides[i].f, sides[j].f, e)));
+    ways.delete("smooth");
+    if (ways.size > 1 || ways.has("both") || ways.has("unread")) return { why: "two faces it ends on meet each other in more than one way" };
+    if (ways.size === 1 && [...ways][0] !== sides[i].corner) group[find(i)] = find(j);
+  }
+  const at = [...exact.center];
+  at[axis] = from;
+  let ring = revolved([[inner, 0], [outer, 0], [outer, to - from], [inner, to - from]], axis, at);
+  // (the kernel's booleans change the shapes they are given: what is used again is copied)
+  const kept = (shape, s) => (s.keep ? deepCopy(shape).intersect(s.solid) : deepCopy(shape).cut(s.solid));
+  const lost = (shape, s) => (s.keep ? deepCopy(shape).cut(s.solid) : deepCopy(shape).intersect(s.solid));
+  const empty = (shape) => !(measureVolume(shape) > WALL_CARRY.nothing);
+  // the groups, those of flat faces only first: a flat face is the cheapest to keep the ring to one side of, and what it takes off the long ring the round and coned ones after it need not be met with
+  // (measured on the owner's file, `in_2942`: the outer cylinder 70 ms on the whole ring, 28 ms after the flat faces)
+  const groups = [...new Set(sides.map((_, i) => find(i)))], flat = (g) => sides.every((s, i) => find(i) !== g || s.f.geomType === "PLANE");
+  const order = [...groups.filter(flat), ...groups.filter((g) => !flat(g))];
+  const tool = new DistanceTool();
+  try {
+    // does a piece lie against the face these points are of? (a point and a solid: the kernel's distance between a face and a solid of round surfaces cost more than all the booleans here together)
+    const against = (piece, pts) => pts.some((q) => tool.distanceBetween(makeVertex(q), piece) <= WALL_CARRY.touch);
+    // (first by the piece's box along the axis: a piece that is not at the wall's height at all is not asked about)
+    const level = (piece) => { const pb = bounds(piece); return pb.max[axis] >= exact.lo - WALL_CARRY.touch && pb.min[axis] <= exact.hi + WALL_CARRY.touch; };
+    for (const g of order) {
+      const members = sides.filter((_, i) => find(i) === g);
+      if (members.length === 1) ring = kept(ring, members[0]);
+      else {
+        let off = ring;
+        for (const s of members) { off = lost(off, s); if (empty(off)) break; }
+        const near = empty(off) ? [] : solidsOf(off).filter((piece) => against(piece, members.flatMap((s) => s.meets)));
+        for (const piece of near) ring = deepCopy(ring).cut(piece);
+      }
+      if (empty(ring)) return { why: "nothing of the wall's ring is left between the faces it ends on" };
+    }
+    const ofWall = (shape) => solidsOf(shape).filter((piece) => !empty(piece) && level(piece) && against(piece, points));
+    let pieces = ofWall(ring), open = false;
+    if (!pieces.length) return { why: "nothing of the wall's ring is left between the faces it ends on" };
+    const ends = (piece) => { const pb = bounds(piece); return { lo: pb.min[axis] <= from + WALL_CARRY.open, hi: pb.max[axis] >= to - WALL_CARRY.open }; };
+    if (pieces.some((piece) => { const e = ends(piece); return e.lo || e.hi; })) {
+      open = true;
+      const cut = [];
+      for (const piece of pieces) {
+        const e = ends(piece);
+        if (!e.lo && !e.hi) { cut.push(piece); continue; }
+        // the part of the piece between the wall's own end and the others' far end: a round bar wider than the ring, from the wall's end (or the ring's, where a face does end the piece) to the other
+        const z0 = e.lo ? exact.lo : from - WALL_CARRY.margin, z1 = e.hi ? exact.hi : to + WALL_CARRY.margin, c = [...exact.center];
+        c[axis] = z0;
+        const within = deepCopy(piece).intersect(revolved([[0, 0], [outer + WALL_CARRY.margin, 0], [outer + WALL_CARRY.margin, z1 - z0], [0, z1 - z0]], axis, c));
+        if (!empty(within)) cut.push(...ofWall(within));
+      }
+      pieces = cut;
+      if (!pieces.length) return { why: "nothing of the wall's ring is left between the faces it ends on" };
+    }
+    return { pieces, open };
+  } finally { tool.delete(); }
+}
+
+/**
+ * The inner twin of a round or chamfer on the outside of a hollow (`dec_hollow_remakes_rounds`): the hollow is made on the body without them, and each is made again on the edge it belongs to and, so that the wall keeps
+ * its thickness the way a shell's does, on the edge that edge becomes inside. `op.inner` = { ref: the outer edges (on the body it is made on), t: the wall (inward when positive) }. The inner edge is where the two offset faces
+ * meet, found from the normals beside the outer edge; its size is the outer one moved by the wall: a round's radius less (a convex edge) or more (a concave one) than the wall, a chamfer's leg by the wall times tan(half / 2) / cos(half),
+ * half being half the angle between the two normals. Returns the edges of `t` ({ a, b, mid }), the size, and a note for what was left out.
+ */
+function innerTwin(op, ctx, t, v) {
+  const from = t; // (the outer edges are still on the body it is made on: the outside is made after the inside)
+  const outer = resolveEdges(from, linesNamed(ctx, op.target, op.inner.ref));
+  if (!outer) throw Object.assign(new Error("the edge this hollow's inner round follows was not found"), { final: true });
+  const th = op.inner.t;
+  const byEdge = new Map();
+  for (const f of facesOf(from)) for (const e of edgesOf(f)) byEdge.set(e.hashCode, [...(byEdge.get(e.hashCode) ?? []), { f, rev: e.wrapped.Orientation() === getOC().TopAbs_Orientation.TopAbs_REVERSED }]);
+  const dotp = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const unit = (x) => { const l = Math.hypot(x[0], x[1], x[2]); return l > 1e-12 ? [x[0] / l, x[1] / l, x[2] / l] : null; };
+  const tool = new DistanceTool();
+  const refs = [], sizes = [];
+  let left = 0;
+  try {
+    const candidates = edgesOf(t);
+    for (const e of edgesOf(from)) {
+      if (!outer.has(e.hashCode)) continue;
+      const fs = byEdge.get(e.hashCode) ?? [];
+      if (fs.length !== 2) { left++; continue; }
+      const P = e.pointAt(0.5);
+      const tg = e.tangentAt(0.5);
+      const T = unit([tg.x, tg.y, tg.z]);
+      const nn = fs.map((x) => { const q = x.f.normalAt(P); return unit([q.x, q.y, q.z]); });
+      if (!T || nn.some((q) => !q)) { left++; continue; }
+      const a1 = unit(cross3(nn[1], fs[1].rev ? [-T[0], -T[1], -T[2]] : T));
+      const cos2 = Math.max(-1, Math.min(1, dotp(nn[0], nn[1])));
+      if (!a1 || 1 + cos2 < 1e-3) { left++; continue; }
+      const convex = dotp(nn[0], a1) < 0;
+      const cosH = Math.sqrt((1 + cos2) / 2), sinH = Math.sqrt(Math.max(0, 1 - cosH * cosH));
+      const tanQ = sinH > 1e-9 ? (1 - cosH) / sinH : 0; // (tan of a quarter of the angle between the normals)
+      const sizeFor = (w) => op.mode === "chamfer" ? v + (convex ? -1 : 1) * w * tanQ / cosH : v + (convex ? -w : w);
+      const b = [nn[0][0] + nn[1][0], nn[0][1] + nn[1][1], nn[0][2] + nn[1][2]];
+      const where = (w) => { const k = w / (1 + cos2); return [P.x - k * b[0], P.y - k * b[1], P.z - k * b[2]]; };
+      const nearest = (at, tol) => {
+        const vertex = makeVertex(at);
+        let hit = null;
+        for (const x of candidates) {
+          const d = tool.distanceBetween(vertex, x);
+          if (d < tol && (!hit || d < hit.d)) hit = { x, d };
+        }
+        vertex.delete();
+        return hit;
+      };
+      let wall = th;
+      let best = nearest(where(th), 0.02 * Math.abs(th) + 1e-4);
+      if (!best) {
+        // The wall is not the even one the hollow made (a pull of a wall since has made it thicker or thinner, one side more than the other): the inner edge is the edge the two faces inside have in common, the
+        // face inside each of the outer ones being the one that faces it (flat: the other way and below it; round: on the same axis, the other way round)
+        const dirOf = (q) => { const l = Math.hypot(q.x, q.y, q.z) || 1; return [q.x / l, q.y / l, q.z / l]; };
+        let bx = null; // (the body's exact box, found once for all the faces looked at and only when one is)
+        const partners = (f, nF) => {
+          const out = [];
+          for (const g of facesOf(t)) {
+            if (g.hashCode === f.f.hashCode) continue;
+            if (f.f.geomType === "PLANE") {
+              if (g.geomType !== "PLANE") continue;
+              const c = g.center, nG = dirOf(g.normalAt());
+              if (dotp(nG, nF) > -1 + 1e-6) continue;
+              // (a face inside the body, not the far side of it: the opposite face of a solid block is no inside)
+              bx ??= t.boundingBox.bounds;
+              const far = Math.max(...[0, 1, 2, 3, 4, 5, 6, 7].map((k) => ((k & 1 ? bx[1][0] : bx[0][0]) - c.x) * nG[0] + ((k & 2 ? bx[1][1] : bx[0][1]) - c.y) * nG[1] + ((k & 4 ? bx[1][2] : bx[0][2]) - c.z) * nG[2]));
+              if (far <= 1e-6) continue;
+              if ((c.x - P.x) * nF[0] + (c.y - P.y) * nF[1] + (c.z - P.z) * nF[2] >= -1e-6) continue;
+              out.push(g);
+            } else if (/^CYLINDR/.test(f.f.geomType)) {
+              if (!/^CYLINDR/.test(g.geomType) || concaveWall(g) === concaveWall(f.f)) continue;
+              const [c1, c2] = [f.f._geomAdaptor().Cylinder(), g._geomAdaptor().Cylinder()];
+              const [d1, d2, l1, l2] = [c1.Axis().Direction(), c2.Axis().Direction(), c1.Location(), c2.Location()];
+              if (Math.abs(Math.abs(d1.X() * d2.X() + d1.Y() * d2.Y() + d1.Z() * d2.Z()) - 1) > 1e-6) continue;
+              const o = [l2.X() - l1.X(), l2.Y() - l1.Y(), l2.Z() - l1.Z()], al = o[0] * d1.X() + o[1] * d1.Y() + o[2] * d1.Z();
+              if (Math.hypot(o[0] - al * d1.X(), o[1] - al * d1.Y(), o[2] - al * d1.Z()) > 1e-6) continue;
+              if (convex ? c2.Radius() >= c1.Radius() : c2.Radius() <= c1.Radius()) continue;
+              out.push(g);
+            }
+          }
+          return out;
+        };
+        const [pa, pb] = [partners(fs[0], nn[0]), partners(fs[1], nn[1])];
+        const ha = new Set(pa.map((g) => g.hashCode)), hb = new Set(pb.map((g) => g.hashCode));
+        const vP = makeVertex([P.x, P.y, P.z]);
+        let hit = null;
+        for (const x of candidates) {
+          const on = facesOf(t).filter((g) => edgesOf(g).some((q) => q.hashCode === x.hashCode)).map((g) => g.hashCode);
+          if (!on.some((h) => ha.has(h)) || !on.some((h) => hb.has(h))) continue;
+          const d = tool.distanceBetween(vP, x);
+          if (!hit || d < hit.d) hit = { x, d };
+        }
+        vP.delete();
+        if (hit) best = hit;
+      }
+      const size = sizeFor(wall);
+      if (!(size >= 0.01)) { left++; continue; }
+      if (!best) { left++; continue; }
+      if (op.inner.auto && (!convex || outer.has(best.x.hashCode))) continue; // (a round made after the hollow: only an outside edge gets a twin, and not when its inside is picked as well)
+      const m = best.x.pointAt(0.5);
+      if (!refs.some((r) => Math.hypot(r.mid[0] - m.x, r.mid[1] - m.y, r.mid[2] - m.z) < 1e-6)) {
+        refs.push({ a: [best.x.startPoint.x, best.x.startPoint.y, best.x.startPoint.z], b: [best.x.endPoint.x, best.x.endPoint.y, best.x.endPoint.z], mid: [m.x, m.y, m.z] });
+        sizes.push(size);
+      }
+    }
+  } finally { tool.delete(); }
+  if (!refs.length) return { refs: [], size: v, note: op.inner.auto ? null : "the inside of the hollow has no matching edge, so it keeps its corner" };
+  const keep = refs.filter((_, i) => Math.abs(sizes[i] - sizes[0]) < 1e-6);
+  const note = !op.inner.auto && (left || keep.length < refs.length) ? "some inside edges of the hollow keep their corner (the wall leaves no room for a round, or the edges differ in size)" : null;
+  return { refs: keep, size: sizes[0], note };
+}
+
+/**
+ * Where the named faces of a body went when a step made it from polygons (`reshape`): for each flat piece the new body has, the name of the face it was cut from (the named flat face whose plane the old corners lie on and whose box
+ * holds them), a point in the piece and its direction. Pieces of one face are told apart by `nameFaces`. A face with no name there, or a piece with no area, says nothing.
+ */
+function carriesOf(went, names) {
+  const out = [];
+  if (!names?.length) return out;
+  const mean = (pts) => [0, 1, 2].map((k) => pts.reduce((a, q) => a + q[k], 0) / pts.length);
+  const normal = (pts) => { const n = [0, 0, 0]; pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length]; n[0] += (p[1] - q[1]) * (p[2] + q[2]); n[1] += (p[2] - q[2]) * (p[0] + q[0]); n[2] += (p[0] - q[0]) * (p[1] + q[1]); }); const l = Math.hypot(...n); return l > 1e-12 ? n.map((v) => v / l) : null; };
+  for (const { was, now } of went) {
+    const n0 = normal(was), n1 = normal(now);
+    if (!n0 || !n1) continue;
+    const c0 = mean(was);
+    const m = names.find((x) => !x.kind && Math.abs(Math.abs(n0[0] * x.n[0] + n0[1] * x.n[1] + n0[2] * x.n[2]) - 1) < 1e-6 && Math.abs(n0[0] * (c0[0] - x.c[0]) + n0[1] * (c0[1] - x.c[1]) + n0[2] * (c0[2] - x.c[2])) < 1e-6 * 100 && [0, 1, 2].every((k) => c0[k] >= x.lo[k] - 1e-6 && c0[k] <= x.hi[k] + 1e-6));
+    if (m) out.push({ name: m.name, at: mean(now), n: n1 });
   }
   return out;
 }
@@ -574,30 +1655,90 @@ function resolveEdges(t, refs) {
 const OPS = {
   sketch(op, ctx) {
     const p = (k) => resolve(op[k], ctx.params);
-    let drawing;
+    let drawing, drawingAlt = null;
     if (op.shape === "rect") drawing = drawRectangle(p("w"), p("d"));
     else if (op.shape === "rounded_rect") drawing = drawRoundedRectangle(p("w"), p("d"), p("r"));
     else if (op.shape === "circle") drawing = drawCircle(p("radius"));
     else if (op.shape === "polygon") {
       const pts = resolve(op.points, ctx.params);
       const mids = op.mids; // a side that is an arc: its middle point, so it is drawn as a true arc (a curved wall), not as short straight sides
+      const exacts = op.exacts; // a side that is an exact curve (`dec_sketch_exact_curve` stage 4): the ellipse arc or the Bezier pieces themselves, not the arcs that stand for it
       const side = (pen, i) => {
         const end = pts[(i + 1) % pts.length];
+        const ex = exacts && exacts[i];
+        if (ex && ex.kind === "ellipse") return pen.ellipseTo(end, ex.rx, ex.ry, ex.rot, ex.large, ex.ccw);
+        if (ex && ex.kind === "beziers") {
+          const s0 = pts[i];
+          ex.pieces.forEach((pc, k) => {
+            const abs = pc.map((q) => [s0[0] + q[0], s0[1] + q[1]]);
+            const to = k === ex.pieces.length - 1 ? end : abs[abs.length - 1];
+            if (abs.length === 1) pen = pen.lineTo(to);
+            else pen = pen.bezierCurveTo(to, abs.slice(0, -1));
+          });
+          return pen;
+        }
         return mids && mids[i] ? pen.threePointsArcTo(end, mids[i]) : pen.lineTo(end);
       };
       let pen = draw(pts[0]);
       for (let i = 0; i < pts.length - 1; i++) pen = side(pen, i);
       const last = pts.length - 1;
-      drawing = mids && mids[last] ? side(pen, last).close() : pen.close();
+      drawing = (mids && mids[last]) || (exacts && exacts[last]) ? side(pen, last).close() : pen.close();
+      // the same figure with a corner more on an arc that runs over the far point of a body's whole rim (`in_2531`): what an extrusion joins to the body when the join of the plain figure comes out broken
+      if (op.alt) {
+        const ap = resolve(op.alt.points, ctx.params), am = op.alt.mids;
+        let pa = draw(ap[0]);
+        for (let i = 0; i < ap.length; i++) { const end = ap[(i + 1) % ap.length]; if (i === ap.length - 1) pa = am[i] ? pa.threePointsArcTo(end, am[i]).close() : pa.close(); else pa = am[i] ? pa.threePointsArcTo(end, am[i]) : pa.lineTo(end); }
+        drawingAlt = pa;
+      }
     }
     else throw new Error(`unknown sketch shape ${op.shape}`);
     if (op.at) {
       const [x, y] = resolve(op.at, ctx.params);
       drawing = drawing.translate(x, y);
+      if (drawingAlt) drawingAlt = drawingAlt.translate(x, y);
     }
+    const other = drawingAlt ? { drawingAlt, sidesAlt: op.alt.sides } : {};
     // op.frame = { origin, xDir, normal }: an explicit plane (e.g. a face of the body); otherwise the named base plane
-    if (op.frame) return { kind: "sketch", drawing, plane: new Plane(op.frame.origin, op.frame.xDir, op.frame.normal), origin: undefined, sides: op.sides };
-    return { kind: "sketch", drawing, plane: op.plane ?? "XY", origin: p("origin") ?? 0, sides: op.sides };
+    if (op.frame) {
+      // a sketch drawn on a face of the body goes where that face is now (`dec_normal_cad_sketches` stage 6, `in_1975`): the face is found by its lasting name on the body as it is before this step, and when it has
+      // moved along its facing (the body under it made taller, a face pushed) the sketch's plane is moved by as much, and how much is said. A face that is gone, or that turned, leaves the sketch where it was drawn.
+      let origin = op.frame.origin, shift = null, adrift = null; // (`adrift`: the body has names and none is this face's, or the face faces another way now, `in_1978`)
+      let xDir = op.frame.xDir, normal = op.frame.normal;
+      if (op.on?.body && op.on.name) {
+        let names = null;
+        try { names = ctx.peek(op.on.body, "solid").faceNames; } catch { names = null; }
+        // (`op.on.via`, `dec_feature_feature_repeat`, `in_2704`: the sketch of a feature placed again by a repeat. Its face is the face of the feature it copies, so the face is looked for with that feature's own
+        // plane (`via.origin`, `via.normal`), and what the face moved by is carried to this copy's place by the repeat's own turn or reflection (`via.turn`, row by row); what is said back is the feature's own move)
+        const via = op.on.via ?? null;
+        let found = refOfName(names, op.on.name), apart = false;
+        const n = via ? via.normal : op.frame.normal, from = via ? via.origin : origin;
+        // (the face in pieces, `dec_split_face_both_pieces`: level with each other they are one plane and the sketch goes with it; else it has no one plane to go with, stays, and says so)
+        if (op.on.cuts && names) {
+          const pieces = piecesOf(names, op.on.name, op.on.cuts, ctx.order).faces.map((m) => refOfName([m], m.name));
+          apart = pieces.some((q) => Math.abs(q.d - pieces[0].d) > 1e-6 || q.n.some((v, k) => Math.abs(v - pieces[0].n[k]) > 1e-6));
+          found ??= pieces[0] ?? null;
+        }
+        if (apart) adrift = "split";
+        else if (found && found.n[0] * n[0] + found.n[1] * n[1] + found.n[2] * n[2] > 1 - 1e-6) {
+          const by = found.d - (from[0] * n[0] + from[1] * n[1] + from[2] * n[2]);
+          if (Math.abs(by) > 1e-7) {
+            shift = n.map((v) => v * by);
+            const m = via?.turn, here = m ? [m[0] * shift[0] + m[1] * shift[1] + m[2] * shift[2], m[3] * shift[0] + m[4] * shift[1] + m[5] * shift[2], m[6] * shift[0] + m[7] * shift[1] + m[8] * shift[2]] : shift;
+            origin = origin.map((v, k) => v + here[k]);
+          }
+          // The plane is the face's own, exactly (`in_2991` row 3): the frame was written from numbers rounded for the screen, so on a body that was turned it leans a few ten-millionths off the face and
+          // lies some millionths of a mm under it on one side and over it on the other. A cut begun there kept a skin over its mouth, or not, by where the figure was drawn. The facing is the face's as the
+          // body has it, the origin is brought onto the face along it, and the x direction is kept square to it. (A copy placed by a repeat, `via`, has another facing than the face found: left as written.)
+          if (!via) {
+            const fn = found.n, off = found.d - (origin[0] * fn[0] + origin[1] * fn[1] + origin[2] * fn[2]), along = xDir[0] * fn[0] + xDir[1] * fn[1] + xDir[2] * fn[2];
+            const xs = xDir.map((v, k) => v - along * fn[k]), xl = Math.hypot(...xs);
+            if (xl > 0) { origin = origin.map((v, k) => v + off * fn[k]); xDir = xs.map((v) => v / xl); normal = fn; }
+          }
+        } else if (names) adrift = found ? "turned" : "gone";
+      }
+      return { kind: "sketch", drawing, ...other, plane: new Plane(origin, xDir, normal), origin: undefined, sides: op.sides, ...(shift ? { shift } : {}), ...(adrift ? { adrift } : {}) };
+    }
+    return { kind: "sketch", drawing, ...other, plane: op.plane ?? "XY", origin: p("origin") ?? 0, sides: op.sides };
   },
 
   /**
@@ -643,6 +1784,7 @@ const OPS = {
       return solid;
     };
     let solid = make(outer);
+    if (ctx.roleFigs && !(segs.length === 1 && !segs[0].m)) { try { ctx.roleFigs.set("swept", sweptRoles(solid, endsOuter, ctx.get(op.profile, "sketch").sides, segs.length)); } catch { ctx.roleFigs.set("swept", []); } } // (read before the holes are cut: the cut changes the ends)
     for (const h of op.holes ?? []) solid = solid.cut(make(sketchOf(h)));
     if (!isValidSolid(solid) || !(measureVolume(solid) > 1e-9)) throw new Error("nothing was left of the sweep when its holes were cut");
       return { solid };
@@ -668,7 +1810,7 @@ const OPS = {
       // a worm wheel (`op.matched`): only its two end faces are named by their roles; its thousand flank faces get the names of new faces (the gear is one feature, `dec_gear_feature`, and the roles of a thousand sides cost 1 s of a 100 tooth wheel: a box for each side, every face looked against every box)
       if (ctx.roleFigs) { try { ctx.roleFigs.set(key, op.matched ? loftRoles([0, ids.length - 1].map((k) => ({ ends: edgeEnds(sk[k]), sides: [] })), key === "main", false, true) : loftRoles(ids.map((id, k) => ({ ends: edgeEnds(sk[k]), sides: ctx.get(id, "sketch").sides })), key === "main", !!op.smooth)); } catch { ctx.roleFigs.set(key, []); } } // (the roles of its faces by the sketches' own edges, read before they are used up: `dec_stable_reference_mechanism`)
       // sections that are known to match edge for edge (a worm wheel's: one gap turned, `op.matched`) need not be checked for it: that check is the larger half of the loft's time (100 teeth: 7.3 s to 3.7 s, the same solid to every digit)
-      const made = as.matched && as.smooth ? matchedLoft(sk) : as.maxDegree && as.smooth ? limitedLoft(sk, as.maxDegree) : sk[0].loftWith(sk.slice(1), { ruled: !as.smooth });
+      const made = as.given?.includes(key) ? givenLoft(sk, !as.smooth, as.maxDegree) : as.matched && as.smooth ? matchedLoft(sk) : as.maxDegree && as.smooth ? limitedLoft(sk, as.maxDegree) : sk[0].loftWith(sk.slice(1), { ruled: !as.smooth });
       // a smooth loft through many sections can leave an edge whose 3D curve and whose curves on its two faces do not run at the same pace; the validity check refuses the whole solid for that (a wheel of 24 teeth was refused, one of 40 was not), though the
       // solid is whole and has the same volume to every digit. Making the edges run at the same pace again (`BRepLib.SameParameter`) is what the check asks for.
       if (op.smooth) getOC().BRepLib.SameParameter(made.wrapped, 1e-5, false);
@@ -695,7 +1837,11 @@ const OPS = {
 
   /** The solids of a STEP file, as bodies of their own beside the ones already there (`dec_import`): read here, on this thread, from the text kept in the step. A file with no solid in it (only surfaces or curves) is refused with that. */
   import(op, ctx) {
-    return importedSolids(op, ctx, placedSolids(op.format === "brep" ? readBrep(unpack(op.data)) : op.format === "iges" ? readIgesSolids(unpack(op.data), isValidSolid) : readStep(unpack(op.data)), op));
+    const read = () => (op.format === "brep" ? readBrep(unpack(op.data)) : op.format === "iges" ? readIgesSolids(unpack(op.data), isValidSolid) : readStep(unpack(op.data)));
+    // (the shapes converted earlier and kept beside the file's own text, `brep`: much quicker to read; the text is read when they cannot be)
+    let solids = null;
+    if (op.brep) { try { solids = readBrep(unpack(op.brep)); } catch { /* read from the text */ } }
+    return importedSolids(op, ctx, placedSolids(solids ?? read(), op));
   },
   /** The closed meshes of a step (`dec_import_mesh`): each is sewn into a solid whose faces are its triangles, the flat ones that lie in one plane joined, as a body of its own beside the ones already there. */
   importMesh(op, ctx) {
@@ -706,22 +1852,23 @@ const OPS = {
     // a cut that starts on a face of the body (a figure drawn on the face and pushed in) has its tool begin a little behind that face, in the air: begun exactly on it, the kernel leaves the face as a skin over the pocket,
     // and the top of a hole stays shut (`in_426`)
     const BACK = 1e-3;
-    const prism = (profile, holes, d = dist, back = 0) => {
+    const prism = (profile, holes, d = dist, back = 0, alt = false) => { // (`alt`: of the figure's other drawing, with a corner at a rim's far point, `in_2531`)
       const dir = d < 0 ? -1 : 1;
       // the sketch's plane moved `back` against the way it is extruded (a named plane takes an offset along its normal; a plane of its own is moved along its normal)
       const sketch = (h) => {
         const q = ctx.get(h, "sketch");
-        if (typeof q.plane === "string") return q.drawing.sketchOnPlane(q.plane, (q.origin ?? 0) - dir * back);
+        const drawing = alt && h === profile && q.drawingAlt ? q.drawingAlt : q.drawing;
+        if (typeof q.plane === "string") return drawing.sketchOnPlane(q.plane, (q.origin ?? 0) - dir * back);
         const z = q.plane.zDir;
-        return q.drawing.sketchOnPlane(back ? q.plane.translate(-dir * back * z.x, -dir * back * z.y, -dir * back * z.z) : q.plane, q.origin);
+        return drawing.sketchOnPlane(back ? q.plane.translate(-dir * back * z.x, -dir * back * z.y, -dir * back * z.z) : q.plane, q.origin);
       };
       const sk0 = sketch(profile);
-      const ends0 = ctx.roleFigs && !ctx.roleFigs.has(profile) ? edgeEnds(sk0) : null; // (the sketch is used up by the extrusion: its edges are read first)
+      const ends0 = ctx.roleFigs && (alt || !ctx.roleFigs.has(profile)) ? edgeEnds(sk0) : null; // (the sketch is used up by the extrusion: its edges are read first)
       // a slanted extrusion (`op.slant`, `in_783`): sideways by this much for each mm of depth, in the sketch's own x and y (a helical rack: its section slid along the rack)
       const lean = op.slant && (op.slant[0] || op.slant[1]) ? { extrusionDirection: [op.slant[0], op.slant[1], 1] } : undefined;
       const reach = lean ? Math.hypot(op.slant[0], op.slant[1], 1) : 1;
       let solid = lean ? sk0.extrude((d + dir * back) * reach, lean) : sk0.extrude(d + dir * back);
-      if (ctx.roleFigs && !ctx.roleFigs.has(profile)) ctx.roleFigs.set(profile, safeRoles(ends0, d, ctx.get(profile, "sketch").sides, profile === op.profile)); // (the roles of its faces by the sketch's own edges, worked out from the prism made here: `dec_stable_reference_mechanism`)
+      if (ctx.roleFigs && (alt || !ctx.roleFigs.has(profile))) ctx.roleFigs.set(profile, safeRoles(ends0, d, alt ? ctx.get(profile, "sketch").sidesAlt : ctx.get(profile, "sketch").sides, profile === op.profile)); // (the roles of its faces by the sketch's own edges, worked out from the prism made here: `dec_stable_reference_mechanism`)
       for (const h of holes ?? []) { const skh = sketch(h); const endsH = ctx.roleFigs && !ctx.roleFigs.has(h) ? edgeEnds(skh) : null; const sh = lean ? skh.extrude((d + dir * back) * reach, lean) : skh.extrude(d + dir * back); if (endsH) ctx.roleFigs.set(h, safeRoles(endsH, d, ctx.get(h, "sketch").sides, false)); solid = solid.cut(sh); } // figures drawn inside this one are holes in it
       return solid;
     };
@@ -735,19 +1882,39 @@ const OPS = {
         prisms.delete(ownKey); prisms.set(ownKey, kept);
         if (ctx.roleFigs) for (const [k, v] of kept.roles) if (!ctx.roleFigs.has(k)) ctx.roleFigs.set(k, v);
         kernelStats.prismsReused++;
-        return kept.solid;
+        ctx.keptTool = true;
+        return deepCopy(ctx.asUsed ? kept.used : kept.solid); // (the kernel's booleans change the shapes they are given: a kept solid is handed out as a copy of its own)
       }
       kernelStats.prismsBuilt++;
       const had = new Set(ctx.roleFigs ? ctx.roleFigs.keys() : []);
       let sld = prism(op.profile, op.holes, dist, back);
       for (const f of op.also ?? []) sld = sld.fuse(prism(f.profile, f.holes, f.distance === undefined ? dist : resolve(f.distance, ctx.params), back)); // siblings extruded together (each may have a depth of its own, `in_351`)
       if (ownKey) {
-        prisms.set(ownKey, { solid: sld, roles: ctx.roleFigs ? [...ctx.roleFigs.entries()].filter(([k]) => !had.has(k)) : null });
+        // kept as it was built, by a copy made before any boolean has had it (`used`, the one this step's booleans are given, is what they have changed: a cut that reused that lost a body)
+        prisms.set(ownKey, { solid: deepCopy(sld), used: sld, roles: ctx.roleFigs ? [...ctx.roleFigs.entries()].filter(([k]) => !had.has(k)) : null });
         keepWithin(prisms, ownKey, sld);
       }
       return sld;
     };
     let solid = toolOf(0);
+    // A piece joined to the body: when the join comes out broken and the figure has its other drawing (an arc of it runs over the far point of a whole rim of the body, where the kernel cuts a closed edge in two,
+    // `in_2531`), the piece is made of that drawing and joined; the first answer stands if that is no better. The walls' names are then the other drawing's.
+    const orWithCorner = (join) => {
+      const first = join(solid);
+      let can = false;
+      try { can = !!ctx.get(op.profile, "sketch").drawingAlt && !(op.also ?? []).length && !op.slant; } catch { can = false; }
+      if (!can) return first;
+      let ok = false;
+      try { ok = isValidSolid(first.shape); } catch { ok = false; }
+      if (ok) return first;
+      const roles = ctx.roleFigs ? ctx.roleFigs.get(op.profile) : null;
+      try {
+        const second = join(prism(op.profile, op.holes, dist, 0, true));
+        if (isValidSolid(second.shape)) { kernelStats.fuseRetried = (kernelStats.fuseRetried ?? 0) + 1; return second; }
+      } catch { /* the first answer stands */ }
+      if (ctx.roleFigs && roles) ctx.roleFigs.set(op.profile, roles);
+      return first;
+    };
     const targetValue = op.target ? (op.mode === "new" ? ctx.peek(op.target, "solid") : ctx.get(op.target, "solid")) : null; // (a piece of its own stands beside the body: no copy of it is needed)
     const target = targetValue ? targetValue.shape : null;
     if (!target) return { kind: "solid", shape: solid };
@@ -755,6 +1922,16 @@ const OPS = {
     const cuts = op.mode === "cut" || op.mode === "cutOrAdd"; // (a piece added or of its own needs no start behind the plane, and the test costs a boolean on the whole body)
     const behind = !cuts || (() => { try { const slab = prism(op.profile, op.holes, dist < 0 ? BACK : -BACK, 0); const met = partMet(target, slab); return !!met && !apartFrom(met, slab) && measureVolume(met.clone().intersect(slab.clone())) > 0.5 * measureVolume(slab); } catch { return false; } })(); // (mostly body in a slab behind the plane)
     const back = behind ? 0 : BACK;
+    // A cut that stays through (`dec_feature_through_cut`, `in_2703`, `in_2704`): the step says, for each way its cut goes, that it is kept through (1) or is to be judged (2). The figures of each way, with
+    // their own depths, are what `throughCut` makes its longer tools of; null for a step that says nothing (every cut made before this, and every blind one). Only a step that says it cuts carries it.
+    const keptThrough = (tool) => {
+      if (!op.through || op.slant) return null;
+      const fig = (f) => ({ profile: f.profile, holes: f.holes, d: f.distance === undefined ? dist : resolve(f.distance, ctx.params) });
+      const sides = { fwd: [{ profile: op.profile, holes: op.holes, d: dist }, ...(op.also ?? []).filter((f) => !f.back).map(fig)], back: (op.also ?? []).filter((f) => f.back).map(fig) };
+      const planeOf = (f) => { try { const q = ctx.get(f.profile, "sketch").plane; const [o, z] = [q.origin, q.zDir]; return typeof q === "string" || !o || !z ? null : { o: [o.x, o.y, o.z], n: [z.x, z.y, z.z] }; } catch { return null; } };
+      return throughCut(target, tool, op.through, sides, (f, d, plain) => prism(f.profile, f.holes, d, plain ? 0 : back), planeOf, op.fuzzy ?? 0, back > 0, op.walls ?? null);
+    };
+    const saidThrough = (t) => (t ? { through: t.through, ...(t.walls ? { walls: t.walls } : {}), ...(t.reach ? { reach: t.reach } : {}), ...(t.note ? { note: t.note } : {}) } : {});
     if (op.mode === "cutOrAdd") {
       // a figure pulled backwards: a pocket when it meets the body (drawn on a face and pushed in); drawn out in the open it is a new piece, not a cut that does nothing
       if (runsInto(target, solid)) { // (it runs into a body: the cut is tried on the bodies it meets, and the others are left as they are)
@@ -762,12 +1939,16 @@ const OPS = {
         const r = cutOrAdd(target, tool);
         if (r.cut) return { kind: "solid", shape: r.shape, used: "cut", cutInto: cutInto(targetValue, tool) };
       }
-      return joined(target, solid);
+      return orWithCorner((piece) => joined(target, piece));
     }
     // "new" (`in_295`): a piece that stood apart when it was made stays a body of its own, however the others grow later: no join, one compound
     if (op.mode === "new") { if (!isValidSolid(solid)) throw new Error("kernel returned an invalid solid"); return { kind: "solid", shape: makeCompound([...target.solids, ...(solid.solids ?? [solid])]), checked: true }; } // (the bodies it stands beside were checked when they were made: only the new piece is)
-    if (op.mode === "cut") { const tool = toolOf(back); return { kind: "solid", shape: cutChecked(target, tool, op.fuzzy ?? 0), cutInto: cutInto(targetValue, tool) }; }
-    return { kind: "solid", shape: fuseInto(target, solid) };
+    if (op.mode === "cut") {
+      const tool = toolOf(back); const t = keptThrough(tool);
+      const crossed = op.over?.length ? pullsMet(target, targetValue.faceNames, t?.tool ?? tool, op.over, ctx.order) : null; // (read before the cut: the tool is given to the kernel by it)
+      return { kind: "solid", shape: t?.shape ?? cutChecked(target, tool, op.fuzzy ?? 0), cutInto: cutInto(targetValue, t?.tool ?? tool), noCross: true /* (a prism cut out of a body that was looked at: the boolean cannot make the body pass through itself, and meshing the whole body at each of many cuts was a third of their time, `in_3065`) */, ...saidThrough(t), ...(crossed ? { crossed } : {}) };
+    }
+    return orWithCorner((piece) => ({ kind: "solid", shape: fuseInto(target, piece) }));
   },
 
   /**
@@ -775,11 +1956,16 @@ const OPS = {
    * a ring or a bowl with no advance (at most one turn: more would lie on itself), a screw thread or a spring with one. Added to the body, cut from it, or a body of its own, as an extrusion is (`mode`).
    */
   revolve(op, ctx) {
+    roughRevolve = false;
+    const v = OPS.revolveOnce(op, ctx);
+    return roughRevolve && v.kind === "solid" ? { ...v, checked: false } : v; // (a rough answer, not fused: kept as unchecked, so the whole one is made when the pointer is let go, `in_2198`)
+  },
+  revolveOnce(op, ctx) {
     const { solid, twisted } = ownSolid(ctx, op, "revolve", [op.profile, ...(op.holes ?? [])], () => {    const angle = resolve(op.angle, ctx.params);
     const advance = resolve(op.advance ?? 0, ctx.params);
     if (!Number.isFinite(angle) || Math.abs(angle) < 1e-6) throw new Error("the turn must be more than nothing");
-    const A = op.axis.p;
     const D = (() => { const l = Math.hypot(...op.axis.d); return op.axis.d.map((x) => x / l); })();
+    const A = axisOnWall(op.axis.p, D, op.target && op.mode !== "new" ? ctx.peek(op.target, "solid")?.shape : null); // (a line that was meant to be the axis of a round wall is made so: `in_2250`)
     const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
     const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
     // the figure and the figures drawn inside it (holes), each a sketch in the same plane
@@ -820,10 +2006,37 @@ const OPS = {
       if (r0 < 1e-6) throw new Error("the figure lies on the axis");
       const U = far.map((x) => x / r0);
       const side = rel.map((w) => dot(w, U));
-      if (side.some((x) => x < -1e-4)) throw new Error("the axis crosses the figure: draw the figure on one side of it");
-      if (Math.abs(advance) < 1e-9) {
-        if (Math.abs(angle) > 360 + 1e-6) throw new Error("a turn of more than 360 degrees with no advance lies on itself: give it an advance, or turn it once");
-        make = (sk) => revolution(sk.face(), A, angle > 0 ? D : D.map((x) => -x), Math.abs(angle));
+      // an axis across the figure (`in_2195`): each side is turned on its own and the two are joined, so a disc turned about its diameter is two wedges of a ball (a half turn or more: the whole ball); with an advance the turns would cross each other all along it, so that stays refused
+      const across = side.some((x) => x < -1e-4);
+      if (across && Math.abs(advance) >= 1e-9) throw new Error("the axis crosses the figure: draw the figure on one side of it, or turn it with no advance");
+      if (Math.abs(advance) < 1e-9 && across) {
+        const ang = Math.min(360, Math.abs(angle)), dirv = angle > 0 ? D : D.map((x) => -x);
+        const W = (() => { const w = [N[1] * D[2] - N[2] * D[1], N[2] * D[0] - N[0] * D[2], N[0] * D[1] - N[1] * D[0]]; const l = Math.hypot(...w); return w.map((x) => x / l); })();
+        const M = 4 * Math.max(...pts.map((q) => Math.hypot(...sub(q, A)))) + 1;
+        make = (sk) => {
+          const fig = sk.face();
+          const halves = [1, -1].flatMap((sg) => {
+            const rect = drawRectangle(2 * M, M).sketchOnPlane(new Plane(A.map((v, i) => v + sg * W[i] * M / 2), D, N)).face(); // (a big rectangle over one side of the axis, in the figure's plane)
+            return facesOf(commonOfFaces(fig, rect));
+          });
+          if (halves.length < 2) return revolution(fig, A, dirv, ang);
+          const parts = halves.map((f) => revolution(f, A, dirv, ang));
+          if (ang < 180 - 1e-6) return makeCompound(parts); // (two pieces that meet along the axis: bodies of their own)
+          const joined = parts.reduce((x, y) => x.fuse(y, { fuzzy: 1e-3, simplify: false }));
+          if (!isValidSolid(joined)) throw new Error("the two sides of the figure could not be joined into one body");
+          return joined;
+        };
+      } else if (Math.abs(advance) < 1e-9) {
+        // (past one turn with no advance the figure goes over the same solid again: merged with itself it is the one turn, so it is made as that, `in_2192`)
+        make = (sk) => {
+          const f = sk.face(), dir = angle > 0 ? D : D.map((x) => -x), turn = Math.min(360, Math.abs(angle));
+          try { return revolution(f, A, dir, turn); } catch (e) {
+            // (a side of the figure exactly on the axis can be refused by the kernel with no reason; the axis moved off the figure by a tenth of a thousandth of a mm is the same turn, `in_2216`)
+            let last = e;
+            for (const off of [1e-4, 1e-3]) { try { return revolution(f, A.map((v, i) => v - U[i] * off), dir, turn); } catch (e2) { last = e2; } }
+            throw last;
+          }
+        };
       } else {
         const turns = Math.abs(angle) / 360;
         const pitch = Math.abs(advance) / turns;
@@ -839,18 +2052,15 @@ const OPS = {
         make = (sk) => {
           const part = turns / pieces; // (each piece but the last runs a little past its share, so two pieces share some volume and not a face: the kernel joins those far more surely)
           const more = Math.min(part, 3 / 360);
-          const sweepOf = (len) => { const w = genericSweep(sk.wire, helix(pitch, pitch * len, r, centre, dir, U, !helixCcw), { frenet: true }); if (!isValidSolid(w)) throw new Error("the spiral could not be made at this size"); return w; };
-          const placed = (w, k) => w.clone().rotate((helixCcw ? 1 : -1) * 360 * part * k, centre, dir).translate(dir.map((x) => x * pitch * part * k));
+          const sweepOf = (len) => stage("spiral: one piece swept", () => { const w = genericSweep(sk.wire, helix(pitch, pitch * len, r, centre, dir, U, !helixCcw), { frenet: true }); if (!isValidSolid(w)) throw new Error("the spiral could not be made at this size"); return w; });
+          const placed = (w, k) => stage("spiral: a piece turned into place", () => w.clone().rotate((helixCcw ? 1 : -1) * 360 * part * k, centre, dir).translate(dir.map((x) => x * pitch * part * k)));
           if (pieces === 1) return sweepOf(turns);
           const long = sweepOf(part + more), last = sweepOf(part);
-          let layer = [];
+          const layer = [];
           for (let k = 0; k < pieces; k++) layer.push(k === pieces - 1 ? placed(last, k) : placed(long, k));
-          while (layer.length > 1) { // (fused two by two, so the solids joined stay small)
-            const next = [];
-            for (let k = 0; k < layer.length; k += 2) next.push(k + 1 < layer.length ? layer[k].fuse(layer[k + 1], { fuzzy: 1e-3, simplify: false }) : layer[k]);
-            layer = next;
-          }
-          const all = layer[0];
+          if (quickNow) { roughRevolve = true; return makeCompound(layer); } // (while a size is dragged the turns that overlap are left as pieces, drawn as they are: the fuse is most of the time, and it is made when the pointer is let go, `in_2198`)
+          let all;
+          try { all = stage("spiral: the pieces fused", () => fuseMany(layer, { fuzzy: 1e-3, simplify: false })); } catch (e) { throw new Error("the overlapping turns of the spiral could not be joined into one body at this size"); } // (the kernel's own words for a fuse that came out empty are "This shape has not type, it is null": not for the person to read, `in_2842`)
           if (!isValidSolid(all) || !(measureVolume(all) > 1e-9)) throw new Error("the overlapping turns of the spiral could not be joined into one body at this size");
           return all;
         };
@@ -871,7 +2081,7 @@ const OPS = {
       for (const h of op.holes ?? []) solid = solid.cut(make(sketchOf(h)));
       if (!isValidSolid(solid) || !(measureVolume(solid) > 1e-9)) throw new Error("nothing was left of the figure when its holes were cut");
     }
-      return { solid, twisted };
+      return { solid, twisted: twisted || (!twistAll && Math.abs(advance) < 1e-9), ...(roughRevolve ? { rough: true } : {}) }; // (a figure turned once about a line it does not cross cannot cross itself: the self-crossing check is left out, as for a twist, `in_2137`)
     });
     const targetValue = op.target ? (op.mode === "new" ? ctx.peek(op.target, "solid") : ctx.get(op.target, "solid")) : null; // (a piece of its own stands beside the body: no copy of it is needed)
     const target = targetValue ? targetValue.shape : null;
@@ -881,7 +2091,7 @@ const OPS = {
       return r.cut ? { kind: "solid", shape: r.shape, used: "cut", cutInto: cutInto(targetValue, solid) } : { kind: "solid", shape: r.shape, used: r.used };
     }
     if (op.mode === "new") { if (!isValidSolid(solid)) throw new Error("kernel returned an invalid solid"); return { kind: "solid", shape: makeCompound([...target.solids, ...(solid.solids ?? [solid])]), checked: true }; } // (the bodies it stands beside were checked when they were made: only the new piece is)
-    if (op.mode === "cut") return { kind: "solid", shape: cutChecked(target, solid, 0), cutInto: cutInto(targetValue, solid) };
+    if (op.mode === "cut") { const left = cutChecked(target, solid, 0); return measureVolume(left) > 1e-6 ? { kind: "solid", shape: left, cutInto: cutInto(targetValue, solid) } : cutAwayWhole(target, solid); } // (all of the body cut away, `in_2073`)
     return { kind: "solid", shape: fuseInto(target, solid) };
   },
 
@@ -891,24 +2101,52 @@ const OPS = {
    */
   faceExtrude(op, ctx) {
     const t = stage("copying the body it works on", () => ctx.get(op.target, "solid").shape);
-    const dist = resolve(op.distance, ctx.params);
+    let dist = resolve(op.distance, ctx.params);
     const best = stage("finding the face", () => findFace(t, namedRef(op, ctx)));
     const fn = stage("the face's normal", () => best.normalAt()); // the face's own normal, exactly: a rounded one slants the prism and leaves slivers (an invalid solid)
     const fl = Math.hypot(fn.x, fn.y, fn.z);
     const n = [fn.x / fl, fn.y / fl, fn.z / fl];
     if (!Number.isFinite(dist)) throw new Error("bad distance");
     if (Math.abs(dist) < 1e-6) return { kind: "solid", shape: t }; // nothing to push
+    const pulled = { n, c: [best.center.x, best.center.y, best.center.z], dist }; // (the face keeps its name where it goes, `in_2041`: told to the naming)
+    let through = false;
+    // (`dec_feature_through_cut`: a push that went through the body stays through when the body changes. `op.through` 1: it is kept through, however deep the body is now; 2: said back whether it goes through)
+    const stored = dist;
+    let said;
     if (dist < 0) {
-      // pushing in: the body must be deeper than the push, else the cut leaves paper-thin leftovers (or nothing)
+      // pushing in as far as the far side of the body or past it (`in_2071`): the face goes all the way through, cutting out what it sweeps. The prism is made to stand a little beyond the body, so the cut is clean and
+      // leaves no paper-thin skin (a push that ends at the far side to within a hair would). A push that takes the whole body away is still refused, below.
       const b = bounds(t);
       const c = best.center;
       let deepest = 0;
       for (const x of [b.min[0], b.max[0]]) for (const y of [b.min[1], b.max[1]]) for (const z of [b.min[2], b.max[2]]) {
         deepest = Math.max(deepest, -((x - c.x) * n[0] + (y - c.y) * n[1] + (z - c.z) * n[2]));
       }
-      if (-dist >= deepest - 1e-6) throw new Error("the push goes through the body");
+      if (-dist >= deepest - 1e-6 || op.through === 1) { through = true; dist = -(Math.max(-dist, deepest) + Math.max(1, 0.05 * deepest)); }
+      if (op.through) said = through ? 1 : 0;
     }
-    const prism = stage("the prism of the face", () => basicFaceExtrusion(best, new Vector(n.map((v) => v * dist))));
+    // what the push came out of (`in_2801`, as a cut's, `throughWay`): kept in the step with the mark, so that a push made through both walls of a hollow body keeps both when the body grows
+    const was = op.through === 1 && op.walls?.fwd?.n >= 1 ? op.walls.fwd : null;
+    let walls = was, unsure = null;
+    const out = (v) => (said === undefined ? v : { ...v, through: said, ...(said && walls ? { walls: { fwd: walls } } : {}), ...(unsure && !v.note ? { note: THROUGH_UNSURE[unsure] } : {}) });
+    // a push kept through that is deeper now than it was made: of what the longer prism would take, only the portions of the body the push at its own depth reaches are taken, so a portion further along that it
+    // never cut is left (the same rule as a cut's, `throughWay`). The shorter prism is made of a copy of the face, first.
+    // A portion further along that the push's own depth pokes into (it lies after one the push passes wholly) is cut to that depth and no further: the shorter prism is put back beside the longer one.
+    let beyond = [], dimple = null;
+    if (op.through === 1 && -stored < -dist - 1e-6) {
+      try {
+        const short = basicFaceExtrusion(best.clone(), new Vector(n.map((v) => v * stored))); const longer = basicFaceExtrusion(best.clone(), new Vector(n.map((v) => v * dist)));
+        const w = throughWay(t, short, longer, n.map((v) => -v), was);
+        beyond = [...w.beyond, ...w.partial];
+        if (w.partial.length) dimple = short;
+        else unsure = w.unsure;
+      } catch { beyond = []; dimple = null; unsure = null; }
+    } else if (op.through === 2 && through) {
+      try { const longer = basicFaceExtrusion(best.clone(), new Vector(n.map((v) => v * dist))); walls = throughWay(t, longer, longer, n.map((v) => -v)).walls; } catch { walls = null; }
+    }
+    const whole = stage("the prism of the face", () => basicFaceExtrusion(best, new Vector(n.map((v) => v * dist))));
+    let prism = whole;
+    if (beyond.length) { try { const cut = whole.clone().cut((beyond.length === 1 ? beyond[0] : makeCompound(beyond)).clone()); prism = dimple ? cut.fuse(dimple) : cut; } catch { prism = whole; } }
     // among several bodies the boolean is made on the body the face is on alone, when the prism comes nowhere near the others (a boolean on all of them takes as long as the biggest, `in_446`: a loft of a thousand faces)
     const lumps = stage("listing the bodies", () => lumpsOf(t));
     if (lumps.length > 1) {
@@ -916,16 +2154,17 @@ const OPS = {
       if (mine >= 0) {
         const pb = boxOf(prism);
         const near = lumps.some((l, i) => i !== mine && (() => { const lb = boxOf(l); return [0, 1, 2].every((k) => pb.min[k] <= lb.max[k] + 1e-3 && pb.max[k] >= lb.min[k] - 1e-3); })());
-        if (!near) { const made = dist >= 0 ? lumps[mine].fuse(prism) : meshedCut(lumps[mine], prism); return { kind: "solid", shape: makeCompound([...lumps.filter((_, i) => i !== mine), ...made.solids]) }; }
+        if (!near) { const made = dist >= 0 ? lumps[mine].fuse(prism) : meshedCut(lumps[mine], prism); return out({ kind: "solid", shape: makeCompound([...lumps.filter((_, i) => i !== mine), ...made.solids]), pulled }); }
       }
     }
-    return { kind: "solid", shape: dist >= 0 ? t.fuse(prism, { optimisation: "commonFace" }) : meshedCut(t, prism) }; // (the prism stands on the face and nowhere else: the kernel is told the two only share that face, which spares it looking for every other crossing, `in_449`) // (the prism stands on the face and nowhere else: the kernel is told the two only share that face, which spares it looking for every other crossing, `in_449`)
+    if (through) { const left = meshedCut(t, prism); if (!(volume(left) > 1e-6)) return out(cutAwayWhole(t, prism)); return out({ kind: "solid", shape: left, pulled }); } // (a push through all of it takes the whole body away: a body cut away, `in_2073`)
+    return out({ kind: "solid", shape: dist >= 0 ? t.fuse(prism, { optimisation: "commonFace" }) : meshedCut(t, prism), pulled }); // (the prism stands on the face and nowhere else: the kernel is told the two only share that face, which spares it looking for every other crossing, `in_449`) // (the prism stands on the face and nowhere else: the kernel is told the two only share that face, which spares it looking for every other crossing, `in_449`)
   },
 
   /**
    * Move a flat face along its normal by `distance` and carry the faces next to it along as surfaces, until they meet (`in_405`, "extend"): the material added (pulled out) or taken (pushed in) is the slab between the
    * old and the new plane, kept to the side of each neighbouring face that the body is on (for a neighbour that lies across the face, the other side). A chamfered top pulled up grows as a pyramid; past the apex nothing
-   * is left of the slab, so nothing is added and nothing fails. Needs flat neighbours; a push that leaves nothing of the body is refused.
+   * is left of the slab, so nothing is added and nothing fails. Needs flat or cylinder neighbours (the one push / pull of a face that no step made, `dec_one_pull_push`); a push that leaves nothing of the body cuts it away whole.
    */
   faceExtend(op, ctx) {
     const t = ctx.get(op.target, "solid").shape;
@@ -937,9 +2176,12 @@ const OPS = {
     const fl = Math.hypot(fn.x, fn.y, fn.z);
     const n = [fn.x / fl, fn.y / fl, fn.z / fl];
     const c = best.center;
+    const bestHash = best.hashCode; // (the face is given back to the kernel by what follows: its number is kept)
+    const pulled = { n, c: [c.x, c.y, c.z], dist }; // (read now: the face is given back to the kernel by what follows)
     const mine = new Set(edgesOf(best).map((e) => e.hashCode));
     const next = facesOf(t).filter((f) => f.hashCode !== best.hashCode && edgesOf(f).some((e) => mine.has(e.hashCode)));
     if (!next.length) throw new Error("this face has no neighbours to extend");
+    const earlyPrism = next.some((f) => /^CYLINDR/.test(f.geomType)) ? basicFaceExtrusion(best, new Vector(n.map((v) => v * dist))) : null; // (made first: what follows hands the face back to the kernel)
     const b = bounds(t);
     const big = Math.hypot(b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]) * 2 + Math.abs(dist) + 50;
     const slab = (p, m, from, to) => {
@@ -962,9 +2204,14 @@ const OPS = {
         const cy = f._geomAdaptor().Cylinder();
         const [L, D] = [cy.Location(), cy.Axis().Direction()];
         const start = [L.X() - D.X() * big, L.Y() - D.Y() * big, L.Z() - D.Z() * big];
-        return makeCylinder(cy.Radius(), 2 * big, start, [D.X(), D.Y(), D.Z()]);
+        // The new material is bounded by this very surface, so it must be made on the same frame, seam included: a wall that a push-in left (cut by a revolved ring, its seam on the far side) fused with a cylinder
+        // made with the library's own seam gave a solid the kernel calls invalid, whatever the depth (`in_2373`)
+        const tool = makeCylinder(cy.Radius(), 2 * big, start, [D.X(), D.Y(), D.Z()]);
+        const [xn, xr] = [cy.Position().XDirection(), facesOf(tool).find((g) => /^CYLINDR/.test(g.geomType))._geomAdaptor().Cylinder().Position().XDirection()];
+        const turn = (Math.atan2((xr.Y() * xn.Z() - xr.Z() * xn.Y()) * D.X() + (xr.Z() * xn.X() - xr.X() * xn.Z()) * D.Y() + (xr.X() * xn.Y() - xr.Y() * xn.X()) * D.Z(), xn.X() * xr.X() + xn.Y() * xr.Y() + xn.Z() * xr.Z()) * 180) / Math.PI;
+        return Math.abs(turn) > 1e-6 ? tool.rotate(turn, [L.X(), L.Y(), L.Z()], [D.X(), D.Y(), D.Z()]) : tool;
       }
-      if (f.geomType !== "PLANE") throw new Error("the faces next to this face are not all flat or round, so it cannot be extended (move it instead)");
+      if (f.geomType !== "PLANE") throw new Error("this face cannot be moved by itself: a face next to it is slanted round or curved (a chamfer or a taper round a circle, a ball, a ring or a free-form surface), and only flat faces and straight round walls next to it can be carried on to meet it");
       const m0 = f.normalAt();
       const ml = Math.hypot(m0.x, m0.y, m0.z);
       const m = [m0.x / ml, m0.y / ml, m0.z / ml];
@@ -973,11 +2220,78 @@ const OPS = {
       const material = hole ? !below : below; // (round a hole the new material is on the side the wall faces away from: the hole is the side it faces)
       return material ? slab([fc.x, fc.y, fc.z], m, -big, 0) : slab([fc.x, fc.y, fc.z], m, 0, big);
     };
+    // Round walls tangent to the face on the body's side (a stadium's flat side, a rounded block's): carried on as cylinders they never meet the moved plane, so pulled out nothing would be added. They move with the side
+    // instead (`dec_one_pull_push`, `in_2363`): the body is stretched along the normal at the level of the walls' axes, where each wall's tangent is parallel to the normal, so what they sweep is straight and smooth, the
+    // walls keep their size, and what lies beyond that level (the walls' far halves and what is on them) moves whole. A push is the same stretch the other way.
+    const tangentWalls = next.filter((f) => wireOf(f) < 0 && /^CYLINDR/.test(f.geomType)).map((f) => {
+      const cy = f._geomAdaptor().Cylinder();
+      const [L, D, R] = [cy.Location(), cy.Axis().Direction(), cy.Radius()];
+      const along = (L.X() - c.x) * n[0] + (L.Y() - c.y) * n[1] + (L.Z() - c.z) * n[2]; // where its axis is, from the face along the normal
+      return { along, R, o: [L.X(), L.Y(), L.Z()], axis: [D.X(), D.Y(), D.Z()], tangent: Math.abs(D.X() * n[0] + D.Y() * n[1] + D.Z() * n[2]) < 1e-6 && Math.abs(along + R) < 1e-5 * Math.max(1, R) };
+    }).filter((a) => a.tangent);
+    const unlevel = tangentWalls.length > 1 && Math.max(...tangentWalls.map((a) => a.along)) - Math.min(...tangentWalls.map((a) => a.along)) > 1e-5 * Math.max(1, ...tangentWalls.map((a) => a.R));
+    if (op.region && (unlevel || tangentWalls.length)) throw new Error("this face has no single region: the round walls beside it move with it"); // (the preview asks for the region alone, `dec_tool_region`)
+    // A round that fills the corner between this face and a wall on the air side (the fillet of a pocket's floor: concave, its axis along the face and as far from it as its radius, on the side the face looks): the walls
+    // cannot be carried on to the moved plane (each cylinder taken as the bound of the slab left only the lens by its corner, and the cut of it took the body apart: a pocket floor with rounded edges pulled by 1.5 lost 1000 mm3,
+    // `in_2521`). The face is moved as one no step made is: its own prism added or taken, the rounds stay where they were
+    const cornerRounds = next.some((f) => {
+      if (!/^CYLINDR/.test(f.geomType) || wireOf(f) >= 0 || !concaveWall(f)) return false;
+      const cy = f._geomAdaptor().Cylinder();
+      const [L, D, R] = [cy.Location(), cy.Axis().Direction(), cy.Radius()];
+      const along = (L.X() - c.x) * n[0] + (L.Y() - c.y) * n[1] + (L.Z() - c.z) * n[2];
+      return Math.abs(D.X() * n[0] + D.Y() * n[1] + D.Z() * n[2]) < 1e-6 && Math.abs(along - R) < 1e-5 * Math.max(1, R);
+    });
+    if (unlevel || cornerRounds) {
+      // walls beside the face whose axes are not level with each other cannot move with it (`in_2363`): the face's prism is added or taken, as a face no step made always was (`in_2417`)
+      // (`parted`: the round walls that ran smoothly into the face now end at a step beside it, so an edge of the face no longer runs on into theirs: a round made after this on such an edge stops at the step.
+      // `compile` keeps the rounds in front of this pull then, `partedRounds`)
+      return { kind: "solid", shape: dist >= 0 ? t.fuse(earlyPrism, { optimisation: "commonFace" }) : meshedCut(t, earlyPrism), pulled, ...(unlevel ? { parted: true } : {}) };
+    }
+    if (tangentWalls.length) {
+      const levels = tangentWalls.map((a) => a.along);
+      const level = levels[0];
+      const P = [c.x + n[0] * level, c.y + n[1] * level, c.z + n[2] * level];
+      const lumps = lumpsOf(t);
+      const mineAt = lumps.length > 1 ? lumps.findIndex((l) => facesOf(l).some((f) => f.hashCode === bestHash)) : -1; // (`best` itself was given up with its inner wires above: asking it again said "This object has been deleted")
+      const base = mineAt >= 0 ? lumps[mineAt] : t;
+      let d = dist;
+      if (d < 0) { // (a push cannot take more than lies below the walls' level: it stops with a sliver of body left, so nothing fails)
+        const bb = bounds(base);
+        let low = 0;
+        for (const x of [bb.min[0], bb.max[0]]) for (const y of [bb.min[1], bb.max[1]]) for (const z of [bb.min[2], bb.max[2]]) low = Math.min(low, (x - P[0]) * n[0] + (y - P[1]) * n[1] + (z - P[2]) * n[2]);
+        d = Math.max(d, low * 0.999);
+      }
+      const lower = base.intersect(slab(P, n, -big, d < 0 ? d : 0));
+      const upper = base.intersect(slab(P, n, 0, big)).translate([n[0] * d, n[1] * d, n[2] * d]);
+      let made = lower;
+      if (d > 0) { // (the gap the upper part leaves is filled by the body's section at that level, drawn out along the normal)
+        for (const f of facesOf(lower)) {
+          const fnorm = f.normalAt();
+          if (f.geomType === "PLANE" && Math.abs((f.center.x - P[0]) * n[0] + (f.center.y - P[1]) * n[1] + (f.center.z - P[2]) * n[2]) < 1e-6 && Math.abs(fnorm.x * n[0] + fnorm.y * n[1] + fnorm.z * n[2]) > 1 - 1e-6) made = made.fuse(basicFaceExtrusion(f, new Vector(n.map((v) => v * d))));
+        }
+      }
+      made = made.fuse(upper);
+      if (!(measureVolume(made) > 1e-6)) throw new Error("the face could not be moved with the round walls beside it");
+      pulled.dist = d;
+      pulled.walls = tangentWalls.map((a) => ({ cyl: true, o: a.o, o1: a.o.map((v, i) => v + n[i] * d), n: a.axis, r0: a.R, r1: a.R })); // (each went with the face, and keeps its name where it went)
+      return { kind: "solid", shape: mineAt >= 0 ? makeCompound([...lumps.filter((_, i) => i !== mineAt), ...made.solids]) : made, pulled };
+    }
     const groups = new Map();
+    let sweepOnly = false;
+    const scoops = [];
     for (const f of next) { const w = wireOf(f); groups.set(w, [...(groups.get(w) ?? []), f]); }
     for (const [w, fs] of groups) {
       if (w < 0) {
-        for (const f of fs) { region = region.intersect(sideOf(f, false)); if (!(measureVolume(region) > 1e-6)) break; }
+        for (const f of fs) {
+          // a round wall on the outline of the face with the air inside it (a notch or a channel along the edge, `in_2413`): the inside of its cylinder is air, not new material. Carried on, it need not meet the
+          // moved plane at all (a scoop along the edge), so the face's own outline, swept along the normal, bounds the new material there
+          // (a wall whose axis runs along the push surrounds the face, as the wall of a hollow does its ceiling: it bounds the slab like any round wall, else a push up through the ceiling takes the whole slab, wall and all, and the top comes off)
+          // (a wall that surrounds the face, as the wall of a hollow does its ceiling: only then. A bite beside the face, whose axis also runs along the push, has the face outside its cylinder and is a notch: bounded like it, else the slab was made over the bite and stood apart from the body, `in_2512`)
+          const alongAxis = concaveWall(f) && (() => { const cy = f._geomAdaptor().Cylinder(); const [D, L] = [cy.Axis().Direction(), cy.Location()]; if (Math.abs(D.X() * n[0] + D.Y() * n[1] + D.Z() * n[2]) <= 1 - 1e-6) return false; const w = [c.x - L.X(), c.y - L.Y(), c.z - L.Z()]; const a = w[0] * D.X() + w[1] * D.Y() + w[2] * D.Z(); return Math.hypot(w[0] - a * D.X(), w[1] - a * D.Y(), w[2] - a * D.Z()) < cy.Radius() - 1e-6; })();
+          if (concaveWall(f) && !alongAxis) { sweepOnly = true; continue; } // (it cuts the new material, below)
+          region = region.intersect(sideOf(f, false));
+          if (!(measureVolume(region) > 1e-6)) break;
+        }
       } else {
         // a hole in the face (or a post standing on it): what is inside it is taken out of the new material
         let hole = null;
@@ -986,14 +2300,30 @@ const OPS = {
       }
       if (!(measureVolume(region) > 1e-6)) break;
     }
+    if (sweepOnly) {
+      // The body is what its surfaces enclose (`dec_surfaces_by_geometry`): the new material is bounded by every surface of the body that bounds all of it (the top of a block whose scoop is on its edge, though the
+      // moved face does not touch it), and the scoop (a round wall with air inside) cuts it, so a face pulled back out reverses the push and the scoop carries on through it, not as new material
+      const bb = bounds(t);
+      for (const g of facesOf(t)) {
+        if (g.hashCode === bestHash || g.geomType !== "PLANE") continue;
+        const gm0 = g.normalAt(), gl = Math.hypot(gm0.x, gm0.y, gm0.z), gm = [gm0.x / gl, gm0.y / gl, gm0.z / gl];
+        if (Math.abs(gm[0] * n[0] + gm[1] * n[1] + gm[2] * n[2]) > 1 - 1e-9) continue; // (a face parallel to the moved one bounds nothing across its way)
+        const gc = g.center;
+        const holds = [0, 1, 2, 3, 4, 5, 6, 7].every((k) => ((k & 1 ? bb.max[0] : bb.min[0]) - gc.x) * gm[0] + ((k & 2 ? bb.max[1] : bb.min[1]) - gc.y) * gm[1] + ((k & 4 ? bb.max[2] : bb.min[2]) - gc.z) * gm[2] <= 1e-6);
+        if (holds) region = region.intersect(slab([gc.x, gc.y, gc.z], gm, -big, 0));
+      }
+      for (const g of facesOf(t)) if (concaveWall(g)) scoops.push(sideOf(g, false)); // (cut after the material is joined on, not out of it first: the new cylinder face would lie on the old one, and the join was refused as invalid once the pull rose past the top of the scoop)
+    }
+    if (op.region) { let r = region; for (const tool of scoops) r = r.cut(tool); return { kind: "solid", shape: r }; } // (the region alone, before it is joined to the body or taken from it: what the preview of a pull is clipped from, `dec_tool_region`; the scoops are cut out of it as they are cut out of the joined body below: without them it is a slab that nothing bounds, `in_2522`)
     const left = measureVolume(region);
     if (!(left > 1e-6)) {
       if (dist > 0) return { kind: "solid", shape: t }; // the neighbours have met: nothing more to add, and nothing is wrong
-      throw new Error("nothing of the body would be left");
+      return { kind: "empty", cutAway: true }; // (the body cut away, `in_2073`)
     }
-    const made = dist > 0 ? t.fuse(region) : t.cut(region);
-    if (!(measureVolume(made) > 1e-6)) throw new Error("nothing of the body would be left");
-    return { kind: "solid", shape: made };
+    let made = dist > 0 ? t.fuse(region) : t.cut(region);
+    if (dist > 0) for (const tool of scoops) made = made.cut(tool);
+    if (!(measureVolume(made) > 1e-6)) return dist > 0 ? { kind: "empty", cutAway: true } : cutAwayWhole(t, region); // (the body cut away, `in_2073`)
+    return { kind: "solid", shape: made, pulled };
   },
 
   /**
@@ -1076,10 +2406,23 @@ const OPS = {
 
   /** Round (fillet) or bevel (chamfer) one or several lines of the target at once. ref = { a, b, mid } finds a line (or an array of them: all are done together); value is the size in mm. */
   edgeMod(op, ctx) {
-    const t = ctx.get(op.target, "solid").shape;
-    const v = resolve(op.value, ctx.params);
-    if (!(v > 1e-6)) throw new Error("the size must be positive");
-    const refs = namedEdgeRefs(ctx.peek(op.target, "solid").edgeNames, [].concat(op.ref));
+    const onPieces = twoSidedPieces(op, ctx);
+    if (onPieces) return onPieces;
+    const said = { unsure: false }; // (a face of a picked line was divided by a cut put earlier in the history: which pieces the step means cannot be told)
+    // The round is tried on a copy of the body (`in_2566`, `in_2568`): an attempt that fails can leave the body it was tried on damaged (model_99: a wall of it could no longer be made into triangles, drawn as holes, though the
+    // kernel's own check still passed it), and that body is the one the model goes on with when the round is left out, and the one kept for the steps before.
+    // (the copy is made when something is to be tried on it: a hidden inner round with no edges to round leaves the body as it was, and a copy of it would only be checked all over again, `dec_speed_audit_fixes`)
+    const target = ctx.get(op.target, "solid").shape;
+    let t = op.inner ? target : ownCopy(target);
+    let v = resolve(op.value, ctx.params);
+    if (!(v >= 0.01)) throw Object.assign(new Error("the size must be at least 0.01 mm: a round or chamfer of less is not made (a size that small cannot be told from none, and the kernel does not finish it)"), { final: true });
+    let refs, twinNote = null;
+    if (op.inner) { // (the inside of a hollow made after this round: the edges and the size come from the outer one, `innerTwin`)
+      const twin = innerTwin(op, ctx, t, v);
+      if (!twin.refs.length) return { kind: "solid", shape: target, note: twin.note, checked: !quickNow, noCross: true }; // (the body as the step before left it, which has been checked)
+      refs = twin.refs; v = twin.size; twinNote = twin.note;
+      t = ownCopy(target);
+    } else refs = linesNamed(ctx, op.target, op.ref, said);
     const found = refs.length ? resolveEdges(t, refs) : null;
     // a fillet or chamfer that changes along its edges (`in_406`, `in_410`): sizes at places along each edge (0 its start, 1 its other end); smaller sizes keep the proportions
     const rel = op.stations && op.stations.length >= 2 ? op.stations.map(([x, s]) => [x, s / v]) : null;
@@ -1095,11 +2438,19 @@ const OPS = {
         if (rel && edgesOf(t).some((x) => set.has(x.hashCode) && x.geomType === "CIRCLE" && Math.hypot(x.startPoint.x - x.endPoint.x, x.startPoint.y - x.endPoint.y, x.startPoint.z - x.endPoint.z) > 1e-6)) throw Object.assign(new Error("a rim made of two halves cannot change its size round it yet: it can when it is one closed edge"), { final: true });
         if (rel && op.mode === "chamfer") throw new Error("the library has no chamfer that changes along the edge"); // (it is made as a region, below)
         if (op.dist2) { // a chamfer with a distance along each face (`dec_chamfer_two_distances`): `size` along the named face, `dist2` along the other
-          const face = op.face ? findFace(t, op.face) : null;
-          if (!face) throw Object.assign(new Error("the face the first distance is measured along is not there (the model changed since this step was made)"), { final: true });
-          const { n: fn, d: fd } = refPlane(op.face);
-          const off = (pt) => Math.abs(fn[0] * pt.x + fn[1] * pt.y + fn[2] * pt.z - fd);
-          if (edgesOf(t).some((x) => set.has(x.hashCode) && (off(x.startPoint) > 1e-3 || off(x.endPoint) > 1e-3))) throw Object.assign(new Error("an edge selected does not lie on the face the first distance is measured along: select edges of one face"), { final: true });
+          // the first face is a side of the edge (`dec_rounds_belong_to_edges`): of the faces that have every selected edge on them, the one that faces the way the step recorded (the outward direction it had where the step was made). It does not look for a face by where it was, so a pull of that face or of a wall moves nothing of what this finds
+          const want = op.face ? refPlane(op.face).n : null;
+          const first = set ? edgesOf(t).find((x) => set.has(x.hashCode)) : null;
+          const at = first ? first.pointAt(0.5) : null; // (a round face has a normal that changes along it: at the edge's middle)
+          const unit = (f) => { const q = at ? f.normalAt(at) : f.normalAt(), l = Math.hypot(q.x, q.y, q.z) || 1; return [q.x / l, q.y / l, q.z / l]; };
+          const beside = want && set ? facesOf(t).filter((f) => [...set].every((h) => f.edges.some((x) => x.hashCode === h))) : [];
+          if (want && set && !beside.length) throw Object.assign(new Error("the edges selected do not lie on one face: select edges of one face"), { final: true });
+          const ranked = beside.map((f) => ({ f, dot: unit(f).reduce((acc, v, i) => acc + v * want[i], 0) })).sort((x, y) => y.dot - x.dot);
+          // the face's lasting name, when the step has it and the body still has that face beside the edge: it says which face is first when the directions no longer do (`in_3071`, item 16: an earlier turn edited, the two distances swapped)
+          const named = op.face.name && beside.length > 1 ? (() => { try { const ref = refOfName(ctx.peek(op.target, "solid").faceNames, op.face.name); const got = ref ? findFace(t, ref) : null; return got ? ranked.find((r) => r.f.hashCode === got.hashCode) : null; } catch { return null; } })() : null;
+          if (named) { ranked.splice(ranked.indexOf(named), 1); ranked.unshift(named); }
+          if (!ranked.length || (!named && ranked[0].dot < 0.2)) throw Object.assign(new Error("the face the first distance is measured along is not beside this edge any more (the model changed since this step was made)"), { final: true });
+          const face = ranked[0].f;
           const second = resolve(op.dist2, ctx.params);
           const two = t.chamfer({ distances: [size, second], selectedFace: (ff) => ff.when(({ element }) => element.hashCode === face.hashCode) }, pick);
           if (!isValidSolid(two) || Math.abs(measureVolume(two) - measureVolume(t)) < 1e-9 * measureVolume(t)) throw new Error("the kernel made nothing of it");
@@ -1112,36 +2463,37 @@ const OPS = {
         const reach = Math.max(size, rel ? size * Math.max(...rel.map(([, r]) => r)) : 0);
         if (!stage("checking the round's size", () => roundIsSane(t, made, reach, set))) throw new Error("kernel returned an invalid solid"); // (more taken or added than a round of this size can: the hollow of a thin body gone)
         if (stage("checking the round's volume", () => Math.abs(measureVolume(made) - measureVolume(t)) < 1e-9 * measureVolume(t))) throw new Error("the kernel made nothing of it"); // (a size it cannot take can come out as the body unchanged)
-        if (stage("checking the round does not cross itself", () => crossesItself(made, t))) throw new Error("kernel returned an invalid solid"); // (the hollow of a thin body sticking out through the round)
+        if (!quickNow && stage("checking the round does not cross itself", () => crossesItself(made, t))) throw new Error("kernel returned an invalid solid"); // (the hollow of a thin body sticking out through the round; left out of a rough answer, which is kept as unchecked and made again whole when the pointer is let go, `dec_speed_rules`)
         return made;
       } catch (e) {
         // two distances have no region to fall back on (`dec_chamfer_two_distances`): refused, with the reason
-        if (op.dist2) throw e.final ? e : Object.assign(new Error(`a chamfer of ${size} mm along that face and ${resolve(op.dist2, ctx.params)} mm along the other could not be made here (the kernel: ${e.message}); try smaller distances, or an edge that lies on that face`), { final: true });
+        if (op.dist2) throw e.final ? e : Object.assign(new Error(`a chamfer of ${size} mm along that face and ${resolve(op.dist2, ctx.params)} mm along the other could not be made here (the kernel: ${e.message ?? "it gave no reason; a chamfer needs a corner, and an edge where two faces meet smoothly, a flat wall running into a round one without a bend, has none"}); try smaller distances, or an edge that lies on that face`), { final: true });
         // straight edges between flat faces: the corner is made as a region that is cut or added, which has no size that fails (`in_405`, `dec_edits_saturate`)
         const region = neighbours && set ? regionRound(t, set, size, op.mode, stationsFor(size)) : null;
-        if (region === "empty") throw Object.assign(new Error(`a ${op.mode === "chamfer" ? "chamfer" : "fillet"} of that size would take all of the body`), { final: true });
+        if (region === "empty") throw Object.assign(new Error(op.mode === "chamfer" ? "a chamfer of that size would take all of the body" : "a fillet of that size would take all of the body"), { final: true });
         const mixed = !region && neighbours && set ? mixedRound(t, set, list, size, op.mode, stationsFor(size)) : null;
-        if (mixed) { note = `the ${op.mode === "chamfer" ? "chamfer" : "fillet"} could not be made all at once at this size, so the straight edges and rims were made as regions and the other edges by the kernel, one after the other`; return mixed; }
+        if (mixed) { note = op.mode === "chamfer" ? "the chamfer could not be made all at once at this size, so the straight edges and rims were built a simpler way and the other edges one after the other: check the shape" : "the fillet could not be made all at once at this size, so the straight edges and rims were built a simpler way and the other edges one after the other: check the shape"; return mixed; }
         if (rel && op.mode === "chamfer" && !region) {
           const approx = neighbours && set ? approximateRound(t, set, size, op.mode, stationsFor(size)) : null;
-          if (approx) { note = "the chamfer was made as a region that follows the edge, as the kernel has no chamfer whose size changes along its edge (close, not exact)"; return approx; }
+          if (approx) { note = "the chamfer that changes size along its edge was built a simpler way: it is close, not exact"; return approx; }
           throw Object.assign(new Error("a chamfer whose size changes along the edge could not be made on these edges"), { final: true });
         }
-        if (region) { note = rel && op.mode === "chamfer" ? "the chamfer was made as a region, as the kernel has no chamfer whose size changes along its edge" : `the ${op.mode === "chamfer" ? "chamfer" : "fillet"} could not be made as a smooth round at this size (the faces next to it are not wide enough, or other rounding meets it), so it was made as a region: as large a round as the faces beside it allow, or cut across them where they end`; return region; }
+        if (region) { note = rel && op.mode === "chamfer" ? "the chamfer that changes size along its edge was built a simpler way: check its shape" : op.mode === "chamfer" ? "the chamfer was made as a flat cut across the corner, as the kernel's own chamfer could not be made at this size (it ends on or passes the end of a face beside it, or other rounding meets it): the bevel is the size asked for, and where a face beside it ends first it is cut across that face" /* (a chamfer has its own words: it was called a "smooth round" made "as a region", which made a correct bevel look wrong, `in_2689`, `precise-chamfer-false-warning`) */ : `the fillet could not be made as a smooth round at this size, so the corner was cut away as far as the faces beside it allow: check the shape, or use a smaller size`; return region; }
         // on its own it cannot be made (next to fillets already made, a corner where three meet): the kernel can blend a corner when the edges that meet there are rounded in the same operation, so
         // this one is tried together with the ones just before it (each with its own size), from the body before them
         if (!base || op.together.mods.length < 2) {
           // else (`in_379`): together with the fewest of the edges that meet it at its ends, which the kernel needs rounded with it; only for a step made that way (`corner` on the step: the step said so when it was made, so a later change cannot start it rounding another edge) where they meet at a corner it cannot blend alone
           const more = neighbours && op.corner && set ? withNeighbours(t, set, size, op.mode) : null;
           if (more) { note = more.note; return more.shape; }
-          const approx = neighbours && op.corner && set ? approximateRound(t, set, size, op.mode, stationsFor(size)) : null; // (the last thing tried, in the retry made with corner: the neighbours come first)
-          if (approx) { note = `the ${op.mode === "chamfer" ? "chamfer" : "fillet"} could not be made by the kernel, so it was made as a region that follows the edge (the faces beside it are taken as flat across it: approximate, and it can take noticeably less than a true round where the faces curve strongly across its size)`; return approx; }
+          const lim = { limited: false };
+          const approx = neighbours && op.corner && set ? approximateRound(t, set, size, op.mode, stationsFor(size), lim) : null; // (the last thing tried, in the retry made with corner: the neighbours come first)
+          if (approx) { note = `${op.mode === "chamfer" ? "the chamfer could not be made the usual way, so it was built a simpler way: it is approximate, and may take off less than a true chamfer where the faces curve" : "the fillet could not be made the usual way, so it was built a simpler way: it is approximate, and may take off less than a true round where the faces curve"}${lim.limited ? "; where a flat face is narrower than the size, it is only as wide as that face" : ""}`; return approx; }
           throw e;
         }
         const sizes = new Map();
         op.together.mods.forEach((m, i) => {
           const last = i === op.together.mods.length - 1; // (this step's own edges and size: the ones being tried)
-          const hit = resolveEdges(base, last ? list : namedEdgeRefs(ctx.peek(op.together.base, "solid").edgeNames, [].concat(m.ref)));
+          const hit = resolveEdges(base, last ? list : linesNamed(ctx, op.together.base, m.ref));
           if (!hit) throw e;
           for (const h of hit) sizes.set(h, last ? size : resolve(m.value, ctx.params));
         });
@@ -1153,37 +2505,267 @@ const OPS = {
     };
     try {
       const shape = make(v, refs);
-      return { kind: "solid", shape, ...(note ? { note } : {}) };
+      if (!note && !twinNote && !op.inner) { // (said, not silent: the face beside the edge is narrower than the round and is used up)
+        const w = narrowFace(t, found, rel ? v * Math.max(...rel.map(([, r]) => r)) : v);
+        if (w !== null) note = op.mode === "chamfer" ? `the chamfer of ${Math.round(v * 100) / 100} mm is wider than the face beside the edge (${Math.round(w * 100) / 100} mm), so that face is used up and the chamfer goes on into the next one: use a size below ${Math.round(w * 100) / 100} mm to keep it` : `the fillet of ${Math.round(v * 100) / 100} mm is wider than the face beside the edge (${Math.round(w * 100) / 100} mm), so that face is used up and the round goes on into the next one: use a size below ${Math.round(w * 100) / 100} mm to keep it`;
+      }
+      const ranInto = !op.inner && found && Array.isArray(op.past) && op.past.length ? roundRanInto(t, shape, edgesOf(t).filter((x) => found.has(x.hashCode)), ctx.peek(op.target, "solid").faceNames, op.past) : null;
+      if (said.unsure) note = note ?? twinNote ?? UNSURE_PIECES;
+      return { kind: "solid", shape, ...(note || twinNote ? { note: note ?? twinNote } : {}), ...(ranInto ? { ranInto } : {}) };
     } catch (e) {
       // on failing for good: which of the edges cannot take the size on their own, and the most they can take, so the step can say (and the page can flash the ones that are the problem, `in_266`)
-      if (!e.final && found && found.size) e.detail = diagnose((size, list) => make(size, list, false), refs, found.size, v);
+      if (!e.final && !op.inner && found && found.size) e.detail = diagnose((size, list) => make(size, list, false), refs, found.size, v);
       throw e;
     }
   },
 
   /** Change the radius of a full round face: material is added or removed in a ring (outside it for a post, inside it for a hole). */
   cylRadius(op, ctx) {
-    const t = ctx.get(op.target, "solid").shape;
-    const { convex, exact } = findCylinder(t, op.ref);
+    op = { ...op, ref: namedCyl(op, ctx) };
+    return inAxisFrame(ctx.get(op.target, "solid").shape, op.ref, (t, ref) => OPS.cylRadiusOn(t, { ...op, ref }, ctx));
+  },
+  cylRadiusOn(t, op, ctx) {
+    const { convex, exact, face } = findCylinder(t, op.ref);
     const R = exact.radius;
     // `delta`: how far the face moves along its own outward normal (a post grows, a hole shrinks): positive adds material either way
     const R2 = op.delta !== undefined ? (convex ? R + resolve(op.delta, ctx.params) : R - resolve(op.delta, ctx.params)) : resolve(op.radius, ctx.params);
     if (!(R2 > 1e-6)) throw new Error("the radius must be positive");
     if (Math.abs(R2 - R) < 1e-9) return { kind: "solid", shape: t };
-    const h = exact.hi - exact.lo;
-    const at = [...exact.center];
-    at[op.ref.axis] = exact.lo;
-    // the ring runs from the old wall to the new one, and reaches a hair past the old wall on the side where the old wall is, so no paper-thin sheet of the old wall is left behind
-    const eps = 1e-3;
-    const [inner, outer] = R2 > R ? [R - eps, R2] : [R2, R + eps];
-    const ring = revolved([[inner, 0], [outer, 0], [outer, h], [inner, h]], op.ref.axis, at);
+    // The wall's rounded ends (`in_2055`, `in_2057`): a quarter round of the same axis that runs on from the wall to a flat face (the inner corner a hollow leaves under its ceiling, the top of a post). The wall
+    // moves with its rounds: what is added or taken is the ring between the profile of the old wall, rounds and all, and the same profile at the new radius (the two arcs never cross, so the ring is one
+    // simple shape), not the straight part alone, which left the old round as a slot or a lip beside the moved wall. When the round does not fit at the new radius, the ring runs on to the flat face and the
+    // corner is left square, and the step says so.
+    const blends = wallBlends(t, exact, op.ref.axis);
+    const lo2 = exact.lo - blends.lo.h, hi2 = exact.hi + blends.hi.h;
     const add = convex ? R2 > R : R2 < R;
-    return { kind: "solid", shape: add ? t.fuse(ring) : t.cut(ring) };
+    const axisDir = [0, 1, 2].map((k) => (k === op.ref.axis ? 1 : 0));
+    const rounded = blends.lo.h > 0 || blends.hi.h > 0;
+    const fits = rounded && R2 > Math.max(blends.lo.r, blends.hi.r) + 1e-6;
+    const at = [...exact.center];
+    // (read before any boolean, and a copy kept: the answer is checked against them, and made again from it when it is wrong, `ringDone`)
+    const was = { v: measureVolume(t), n: solidsOf(t).length }, spare = deepCopy(t);
+    let ring, longer = null, note;
+    // The faces next to the wall (`in_2942`): read for every wall, so that a wall whose ends were not carried on never goes without a word (a search that fails says so too).
+    let found = null, carried = null;
+    try { found = wallNeighbours(t, face, exact, op.ref.axis); } catch { carried = { why: "the faces next to the wall could not be read from the kernel" }; }
+    const slanted = (found?.next ?? []).filter((n) => n.slant && !(rounded && n.f.geomType === "TORUS")); // (a rounded end's own round is not an end to carry on: the wall moves with it)
+    const between = "the wall was moved between its own two ends only: where an end is slanted it can stand out past the face, or leave a step under it";
+    const roundedSaid = slanted.length || carried ? `because an end of this wall is rounded the other faces it ends on were not carried on to its new place, so ${between}` : null;
+    if (fits) {
+      note = roundedSaid ?? undefined;
+      at[op.ref.axis] = 0; // (the profile is in the axis' own numbers)
+      const s = Math.SQRT1_2;
+      const there = (rad) => { // the wall at `rad` from the lower flat face to the upper, as points and arcs ([r, z] or { to, via })
+        const out = [];
+        if (blends.lo.h) { const rb = blends.lo.r, c0 = rad - rb; out.push([c0, lo2], { to: [rad, exact.lo], via: [c0 + rb * s, exact.lo - rb * s] }); } else out.push([rad, lo2]);
+        if (blends.hi.h) { const rb = blends.hi.r, c0 = rad - rb; out.push([rad, exact.hi], { to: [c0, hi2], via: [c0 + rb * s, exact.hi + rb * s] }); } else out.push([rad, hi2]);
+        return out;
+      };
+      const back = (rad) => { // the same wall from the upper flat face to the lower
+        const out = [];
+        if (blends.hi.h) { const rb = blends.hi.r, c0 = rad - rb; out.push([c0, hi2], { to: [rad, exact.hi], via: [c0 + rb * s, exact.hi + rb * s] }); } else out.push([rad, hi2]);
+        if (blends.lo.h) { const rb = blends.lo.r, c0 = rad - rb; out.push([rad, exact.lo], { to: [c0, lo2], via: [c0 + rb * s, exact.lo - rb * s] }); } else out.push([rad, lo2]);
+        return out;
+      };
+      // the old wall's profile reaches a hair past it, into the air where the ring cuts and into the material where it fuses, so the ring's face is never on the wall's own (a boolean of two cylinder faces that coincide
+      // within a rounding left a turned body unchanged, with no word: `in_2905`)
+      const eps = 1e-3, old = R2 < R ? R + eps : R - eps;
+      ring = () => revolvedArcs([...there(old), ...back(R2)], op.ref.axis, at);
+    } else {
+      const h = hi2 - lo2;
+      at[op.ref.axis] = lo2;
+      // the ring runs from the old wall to the new one, and reaches a hair past the old wall on the side where the old wall is, so no paper-thin sheet of the old wall is left behind
+      const eps = 1e-3;
+      const [inner, outer] = R2 > R ? [R - eps, R2] : [R2, R + eps];
+      // A plain disc whose wall is stored in two or more pieces, made smaller, or the bore of a plain tube made larger: the ring is made to run past the wall's two ends (only air is there, so what is cut is the same).
+      // With the ends flush with the body's own, a hair from such a wall, this boolean took seconds (2 s here, 5 s on the owner's phone). No other body is touched: on others the longer ring listed faces, edges or mesh
+      // points in another order, or left a side face's axis point elsewhere (after review; a block with a hole included). The profile starts at the top, so that the new wall has its axis point where it had it: later
+      // steps find the wall by that point. The inner side starts there; the outer side (the new wall of a bore) has a point at the bottom, where its axis point is.
+      const disc = () => {
+        if (add || (!convex && lumpsOf(t).length !== 1)) return false;
+        const k = op.ref.axis, across = [0, 1, 2].filter((i) => i !== k);
+        const coaxial = (f) => {
+          const cy = f._geomAdaptor().Cylinder(), L = cy.Location(), D = cy.Axis().Direction(), at = [L.X(), L.Y(), L.Z()];
+          return Math.abs([D.X(), D.Y(), D.Z()][k]) > 1 - 1e-9 && across.every((i) => Math.abs(at[i] - exact.center[i]) < 1e-6);
+        };
+        // (the outer wall of a tube: a round face about the same axis, wider than the new bore)
+        const outside = (f) => f._geomAdaptor().Cylinder().Radius() > R2 + 0.01;
+        let walls = 0;
+        for (const f of facesOf(t)) {
+          const [a, b] = f.boundingBox.bounds;
+          if (f.geomType === "PLANE" && b[k] - a[k] < 1e-6 && (Math.abs(a[k] - lo2) < 1e-6 || Math.abs(a[k] - hi2) < 1e-6)) continue;
+          // (a piece of the wall: a cylinder that runs from end to end and reaches no farther across than the wall)
+          if (f.geomType !== "CYLINDRE" || Math.abs(a[k] - lo2) > 1e-6 || Math.abs(b[k] - hi2) > 1e-6) return false;
+          if (!convex && !coaxial(f)) return false;
+          if (across.every((i) => a[i] >= exact.center[i] - R - 1e-6 && b[i] <= exact.center[i] + R + 1e-6)) walls++;
+          else if (convex || !outside(f)) return false;
+        }
+        return walls >= (convex ? 2 : 1);
+      };
+      const past = () => (R2 < R ? [[inner, h], [inner, -1], [outer, -1], [outer, h + 1], [inner, h + 1]] : [[inner, h], [inner, -1], [outer, -1], [outer, 0], [outer, h + 1], [inner, h + 1]]);
+      const plain = () => revolved(disc() ? past() : [[inner, 0], [outer, 0], [outer, h], [inner, h]], op.ref.axis, at);
+      // (the ring run past both ends, one of the ways a cut is made again where nothing of the body is past them, `ringAgain`)
+      const alone = () => { const [a, b] = t.boundingBox.bounds; return a[op.ref.axis] >= lo2 - 1e-6 && b[op.ref.axis] <= hi2 + 1e-6; };
+      if (!add && !rounded && alone()) longer = () => revolved(past(), op.ref.axis, at);
+      // An end that is not flat and square to the axis (`in_2942`): the faces the wall ends on are carried on as surfaces to the wall's new place, so a hole made smaller is the same hole (no pipe standing out
+      // past a slanted face) and one made larger leaves no lip under it. Between square ends (and beside faces that run along the axis) the plain ring is already that, and is made as it always was. A wall
+      // with a rounded end keeps the plain ring too (the round is not carried on).
+      if (!rounded && slanted.length) { try { carried = carriedWallRing(t, found.points, found.next, exact, op.ref.axis, inner, outer); } catch { carried = { why: "the kernel could not make the faces it ends on meet the wall at its new place", unjoined: true }; } }
+      if (carried?.pieces) {
+        // (the body is copied: if what comes of it is no solid, the plain ring is made of the body as it was, and the step says so)
+        let made = null;
+        try { made = deepCopy(t); for (const piece of carried.pieces) made = add ? made.fuse(piece) : made.cut(piece); } catch { made = null; }
+        // A rough answer while the wall is dragged leaves the kernel's check of the whole body out, as every step's does (`dec_speed_rules`: it is kept as unchecked and made again whole when the pointer is
+        // let go); a whole answer is checked here, once, and says so (`checked`), so that the compiler does not check the same body a second time.
+        if (made && measureVolume(made) > WALL_CARRY.nothing && ringDone(made, was, { add, exact, axis: op.ref.axis, R2, ofFace: face }) && (quickNow || isValidSolid(made))) {
+          const said = carried.open ? "one end of this wall has no face that ends it all the way round, so at that end the wall stops where it did, cut off square" : null;
+          return { kind: "solid", shape: made, ...(quickNow ? {} : { checked: true }), ...(said ? { note: said } : {}), pulled: { cyl: true, o: [...exact.center], n: axisDir, r0: R, r1: R2 } };
+        }
+        // A sound body with part of the old wall still on it: the faces it ends on are not where a ring all the way round would be right either (it would put material back where the wall was cut away), so the step fails.
+        if (made && measureVolume(made) > WALL_CARRY.nothing && (quickNow || isValidSolid(made))) throw new Error(RING_FAILED);
+        carried = { why: "the kernel could not join the wall at its new place to the faces it ends on", unjoined: true }; // (`unjoined`: the one failure a wall's axis a hair askew makes, `inAxisFrame` tries the wall's own)
+      }
+      ring = plain;
+      if (rounded) note = "the rounded corner at the end of the wall does not fit at its new place: the corner is square" + (roundedSaid ? `; and ${roundedSaid}` : "");
+      else if (carried) note = `the faces this wall ends on could not be carried on to its new place (${carried.why}), so ${between}`;
+    }
+    const first = ring(), how = { add, exact, axis: op.ref.axis, R2, ringVolume: Math.abs(measureVolume(first)) };
+    let shape = add ? t.fuse(first) : t.cut(first);
+    // (a rough answer leaves the kernel's own check out, `dec_speed_rules`; a whole one is checked here, so that a broken answer too is made again, and says so, so that it is not checked twice)
+    // (not where the faces the wall ends on could not be carried on: there the ring all the way round is only a stand-in, and made again another way it could pass with material where the wall was cut away)
+    if (!ringDone(shape, was, how) || (!quickNow && !isValidSolid(shape))) {
+      if (carried) throw new Error(RING_FAILED);
+      shape = ringAgain(spare, was, how, ring, longer);
+    }
+    return { kind: "solid", shape, ...(quickNow ? {} : { checked: true }), ...(note ? { note } : {}), ...(carried?.unjoined && !rounded ? { uncarried: true } : {}), pulled: { cyl: true, o: [...exact.center], n: axisDir, r0: R, r1: R2 } }; // (the wall keeps its name at its new radius, `in_2041`)
+  },
+
+  /**
+   * Move a whole round wall sideways (`dec_surfaces_by_geometry`, `in_2395`): the wall's surface is repositioned, so the body is what the surfaces now enclose. A post: the post is taken away
+   * and put where the wall now is; a hole: the old hole is filled and cut again at the new place. `delta` is the move; the part along the axis changes nothing and is dropped.
+   */
+  cylMove(op, ctx) {
+    op = { ...op, ref: namedCyl(op, ctx) };
+    const t = ctx.get(op.target, "solid").shape;
+    if (squareToAxes(t, op.ref)) return OPS.cylMoveSquare(t, op, ctx);
+    // the move is given in the model's own axes; for a wall about a tilted axis the shape is turned, so the move is turned with it
+    return inAxisFrame(t, op.ref, (t2, ref, turn) => OPS.cylMoveOn(t2, { ...op, ref, delta: turn ? turn(op.delta.map((v) => Number(resolve(v, ctx.params)))) : op.delta }, ctx));
+  },
+  cylMoveOn(t, op, ctx) {
+    const { convex, exact } = findCylinder(t, op.ref);
+    const ax = op.ref.axis;
+    const d = op.delta.map((v) => Number(resolve(v, ctx.params)));
+    d[ax] = 0;
+    // only a whole wall (all the way round) is moved by its own surface: a piece of one (an arc of a post, a wall cut in two) would take what is not its own with it
+    const area = exact.area;
+    if (Number.isFinite(area) && area > 0 && Math.abs(area - 2 * Math.PI * exact.radius * (exact.hi - exact.lo)) > 0.02 * area) throw new Error("only a whole round wall can be moved by itself: this one is a piece of a wall");
+    if (Math.hypot(...d) < 1e-9) return { kind: "solid", shape: t };
+    const R = exact.radius, h = exact.hi - exact.lo;
+    const tool = (c) => { const at = [...c]; at[ax] = exact.lo; return revolved([[0, 0], [R, 0], [R, h], [0, h]], ax, at); };
+    const old = tool(exact.center);
+    const move = (v) => v.translate(d);
+    // what is inside the wall goes with it: a post takes its material (a pocket or a hollow in it too), a hole takes its empty space
+    const shape = convex ? t.cut(old).fuse(move(t.intersect(old))) : t.fuse(old).cut(move(old.cut(t)));
+    // the wall keeps its name where it goes (`o1`: the line of its axis now, `facenames.mjs`)
+    return { kind: "solid", shape, pulled: { cyl: true, o: [...exact.center], o1: exact.center.map((v, i) => v + d[i]), n: [0, 1, 2].map((k) => (k === ax ? 1 : 0)), r0: R, r1: R } };
+  },
+
+  /** The move on a part that is square to the axes (`squareToAxes`): checked, and made in more than one way. */
+  cylMoveSquare(t, op, ctx) {
+    const { convex, exact, face } = findCylinder(t, op.ref);
+    const ax = op.ref.axis;
+    const d = op.delta.map((v) => Number(resolve(v, ctx.params)));
+    d[ax] = 0;
+    // only a whole wall (all the way round) is moved by its own surface: a piece of one (an arc of a post, a wall cut in two) would take what is not its own with it
+    const area = exact.area;
+    if (Number.isFinite(area) && area > 0 && Math.abs(area - 2 * Math.PI * exact.radius * (exact.hi - exact.lo)) > 0.02 * area) throw new Error("only a whole round wall can be moved by itself: this one is a piece of a wall");
+    if (Math.hypot(...d) < 1e-9) return { kind: "solid", shape: t };
+    const R = exact.radius, h = exact.hi - exact.lo;
+    if (otherKind(op.ref, convex)) throw new Error(MOVE_FAILED);
+    const dir = [0, 1, 2].map((k) => (k === ax ? 1 : 0));
+    // (the wall keeps its name where it goes: `o1`, the line of its axis now, `facenames.mjs`)
+    const moved1 = (shape) => ({ kind: "solid", shape, ...(quickNow ? {} : { checked: true }), pulled: { cyl: true, o: [...exact.center], o1: exact.center.map((v, i) => v + d[i]), n: dir, r0: R, r1: R } });
+    const tool = (c) => { const at = [...c]; at[ax] = exact.lo; return revolved([[0, 0], [R, 0], [R, h], [0, h]], ax, at); };
+    const move = (v) => v.translate(d);
+    // A rough answer while the wall is dragged is the plain booleans, with none of the checks (`dec_speed_rules`: they cost many times the move). It is kept as unchecked, as is what is made from it, and
+    // the whole answer asked for when the pointer is let go is made again with every check, and fails where it must.
+    if (quickNow) { const old = tool(exact.center); return { ...moved1(convex ? t.cut(old).fuse(move(t.intersect(old))) : t.fuse(old).cut(move(old.cut(t)))), unproven: true }; }
+    let beside = null;
+    const neighbours = () => (beside ??= wallNeighbours(t, face, exact, ax)); // (read once: before any boolean changes the shape)
+    if (!moveFits(neighbours, exact, ax, convex, d) || !moveClear(t, neighbours, exact, ax, convex, d)) throw new Error(MOVE_FAILED);
+    const o = exact.center, bb = t.boundingBox.bounds, reach = Math.hypot(...[0, 1, 2].map((i) => bb[1][i] - bb[0][i])) + Math.hypot(...d);
+    const change = Math.min(Math.PI * R * R * h, 2 * R * h * Math.hypot(...d));
+    // (read before any boolean, and a copy kept: the answer is checked against them, and made again from it when it is wrong)
+    const was = massOf(t, o), bodies = solidsOf(t).length, spare = deepCopy(t), part = Math.PI * R * R * h;
+    if (otherSolids(t, face).some((s) => overlaps(s, tool(o)))) throw new Error(MOVE_FAILED);
+    // which points round the old place and the new are body afterwards, from the body as it was (`probes`)
+    const inWall = (q) => q[ax] > exact.lo && q[ax] < exact.hi && Math.hypot(...[0, 1, 2].map((i) => (i === ax ? 0 : q[i] - o[i]))) < R;
+    const points = [o, o.map((v, i) => v + d[i])].flatMap((c) => probes(c, ax, exact.lo, exact.hi, (_z, part) => part * R, [0.29, 0.913, 1.087]));
+    // (a point the body is asked about costs milliseconds on a body of many faces, so it is asked only where the answer depends on it: not for a place that was inside the wall, and for the place a point
+    // came from only where it came from inside the wall and the first answer has not already said)
+    const truth = (asked, within) => {
+      const back = asked.map((q) => q.map((v, i) => v - d[i])), now = asked.map(inWall), came = back.map(inWall);
+      const askedWhere = (points, needed) => {
+        const at = points.map((_q, k) => k).filter(needed), got = at.length ? within(spare, at.map((k) => points[k])) : [], out = [];
+        at.forEach((k, n) => { out[k] = got[n]; });
+        return out;
+      };
+      const here = askedWhere(asked, (k) => !now[k]);
+      // a post: body where it was body and not the old post's, or where the post's own material comes to. A hole: body where it was body or is filled, and not where the hole's empty space comes to.
+      if (convex) { const there = askedWhere(back, (k) => came[k] && !here[k]); return asked.map((_q, k) => !!here[k] || (came[k] && !!there[k])); }
+      const filled = asked.map((_q, k) => now[k] || !!here[k]), there = askedWhere(back, (k) => came[k] && filled[k]);
+      return asked.map((_q, k) => filled[k] && (!came[k] || !!there[k]));
+    };
+    let said = null; // (the same for every way of making it)
+    /** The wall moved on `body` with the cylinder turned as `turn` says (`swapped`: the two fused the other way round); null when what comes of it does not add up. */
+    const made = (body, turn, swapped) => {
+      const old = turn(tool(o));
+      // what is inside the wall goes with it: a post takes its material (a pocket or a hollow in it too), a hole takes its empty space
+      let stays, goes;
+      if (convex) { stays = body.cut(old); goes = body.intersect(old); }
+      else { stays = body.fuse(old); goes = old.cut(body); }
+      const kept = deepCopy(stays), inside = massOf(goes, o), loose = convex && solidsOf(stays).length > bodies;
+      // (the two booleans say the same of the body as it was; filling a hole makes no new body)
+      if (!(inside[0] > 1e-9) || !addsUp(convex ? plus(massOf(stays, o), inside) : minus(massOf(stays, o), inside), was, reach, part, change)) return null;
+      if (!convex && solidsOf(stays).length > bodies) return null;
+      const held = convex ? 0 : part - inside[0]; // (the material inside a hole: a pin, an island)
+      const moved = move(goes), taken = deepCopy(moved);
+      const shape = !convex ? stays.cut(moved) : swapped ? moved.fuse(stays) : stays.fuse(moved);
+      // where they meet is counted once
+      const met = massOf(kept.intersect(taken), o);
+      const there = [inside[0], ...[0, 1, 2].map((i) => inside[i + 1] + inside[0] * d[i])];
+      const want = convex ? minus(plus(minus(was, inside), there), met) : minus(plus(was, inside), met);
+      if (!within(met[0], inside[0], part) || !addsUp(massOf(shape, o), want, reach, part, change)) return null;
+      // the material inside a hole goes with it, all of it: at the new place as much must be inside as was (a pin moved over another hole or a recess was cut away, and said nothing)
+      const slack = Math.min(WALL_DONE.volume * (held + part), WALL_DONE.change * change) + WALL_DONE.least;
+      if (held > slack && !(Math.abs(measureVolume(deepCopy(shape).intersect(tool(o.map((v, i) => v + d[i])))) - held) <= slack)) return null;
+      if (bodies === 1 && faulty(shape, spare, d)) return null;
+      // taking a post away cut something off, and the post at its new place does not hold it: what stood on it would hang in the air
+      if (loose && solidsOf(shape).length > bodies) return null;
+      if (!sidesRight(shape, points, truth, (said ??= truth(points, pointsWithin)))) return null;
+      // none of the old wall is left
+      if (Math.hypot(...d) > RING_CHECK.off * 2) {
+        const left = oldWallFaces(shape, { exact, axis: ax, R2: exact.radius + 1 });
+        if (left.length && pointsInside(face).some((q) => left.some((f) => measureDistanceBetween(q, f) <= RING_CHECK.on))) return null;
+      }
+      return shape;
+    };
+    const ways = [(c) => c, (c) => c.rotate(180, o, dir), (c) => c.rotate(90, o, dir), (c) => c.rotate(37, o, dir), ...(convex ? [(c) => c] : [])];
+    let shape = null;
+    for (let i = 0; i < ways.length && !shape; i++) {
+      try {
+        const out = made(i ? deepCopy(spare) : t, ways[i], i > 3);
+        if (out && isValidSolid(out)) shape = out;
+      } catch { /* (the next way) */ }
+    }
+    if (!shape) throw new Error(MOVE_FAILED);
+    return moved1(shape);
   },
 
   /** Taper (draft) a full round face by an angle, keeping the low end where it is. */
   cylDraft(op, ctx) {
     const t = ctx.get(op.target, "solid").shape;
+    if (squareToAxes(t, op.ref)) return OPS.cylDraftSquare(t, op, ctx);
     const { convex } = findCylinder(t, op.ref);
     const R = op.ref.radius;
     const angle = resolve(op.angle, ctx.params);
@@ -1199,6 +2781,66 @@ const OPS = {
     return { kind: "solid", shape: add ? t.fuse(wedge) : t.cut(wedge) };
   },
 
+  /** The taper on a part that is square to the axes (`squareToAxes`): checked, and made in more than one way. */
+  cylDraftSquare(t, op, ctx) {
+    const { convex, exact, face } = findCylinder(t, op.ref);
+    const R = op.ref.radius;
+    const angle = resolve(op.angle, ctx.params);
+    if (!Number.isFinite(angle)) throw new Error("bad angle");
+    const h = op.ref.hi - op.ref.lo;
+    const tan = Math.tan((angle * Math.PI) / 180);
+    const R2 = R + h * tan;
+    if (!(R2 > 1e-6)) throw new Error("that angle closes the shape to a point before the other end");
+    if (Math.abs(R2 - R) < 1e-9) return { kind: "solid", shape: t };
+    const add = convex ? R2 > R : R2 < R;
+    const ax = op.ref.axis, R2x = exact.radius + (exact.hi - exact.lo) * tan;
+    if (!(R2x > 1e-6) || otherKind(op.ref, convex)) throw new Error(RING_FAILED);
+    /** The wedge from the wall of radius `r`, `tall` high, at `at` (its low end), to the radius `r2` at its high end. */
+    const wedgeOf = (r, tall, r2, centre, lo) => { const at = [...centre]; at[ax] = lo; return revolved([[r, 0], [r, tall], [r2, tall]], ax, at); };
+    const mine = () => wedgeOf(R, h, R2, op.ref.center, op.ref.lo);
+    const own = () => wedgeOf(exact.radius, exact.hi - exact.lo, R2x, exact.center, exact.lo);
+    // the step's own numbers, as it was always made, when they are the wall's; the wall's own otherwise, and then other ways of the same wedge (its seam elsewhere, the body fused to it)
+    const same = Math.abs(R - exact.radius) <= WALL_DONE.near && Math.abs(op.ref.lo - exact.lo) <= WALL_DONE.near && Math.abs(op.ref.hi - exact.hi) <= WALL_DONE.near;
+    const dir = [0, 1, 2].map((k) => (k === ax ? 1 : 0));
+    const join = (body, w) => (add ? body.fuse(w) : body.cut(w));
+    if (quickNow) return { kind: "solid", shape: join(t, same ? mine() : own()), unproven: true }; // (a rough answer while dragged: the plain wedge, with none of the checks, kept as unchecked: as in `cylMoveSquare`)
+    if (!taperFits(t, face, exact, ax, add)) throw new Error(RING_FAILED);
+    const ways = [
+      ...(same ? [{ wedge: mine, put: join }] : []),
+      { wedge: own, put: join },
+      ...[180, 90, 37].map((a) => ({ wedge: () => own().rotate(a, exact.center, dir), put: join })),
+      ...(add ? [{ wedge: own, put: (body, w) => w.fuse(body) }] : []),
+    ];
+    const o = exact.center, bb = t.boundingBox.bounds, reach = Math.hypot(...[0, 1, 2].map((i) => bb[1][i] - bb[0][i])) + Math.abs(R2x - exact.radius);
+    const was = massOf(t, o), before = { v: was[0], n: solidsOf(t).length }, spare = deepCopy(t);
+    if (!add && cutsAnother(t, face, own())) throw new Error(RING_FAILED);
+    // which points in the wedge and round it are body afterwards, from the body as it was (`probes`)
+    const wide = (z) => exact.radius + (z - exact.lo) * tan;
+    const points = probes(o, ax, exact.lo, exact.hi, (z, part) => exact.radius + part * (wide(z) - exact.radius), [-0.71, 0.487, 1.31]);
+    const inWedge = (q) => { const r = Math.hypot(...[0, 1, 2].map((i) => (i === ax ? 0 : q[i] - o[i]))); return (r - exact.radius) * (r - wide(q[ax])) < 0; };
+    const truth = (asked, within) => within(spare, asked).map((v, k) => (add ? v || inWedge(asked[k]) : v && !inWedge(asked[k])));
+    let said = null;
+    const r1 = exact.radius, size = Math.abs(Math.PI * (exact.hi - exact.lo) * ((r1 * r1 + r1 * R2x + R2x * R2x) / 3 - r1 * r1));
+    for (let i = 0; i < ways.length; i++) {
+      try {
+        const { wedge, put } = ways[i];
+        const w = wedge(), mass = massOf(w, o), met = massOf(deepCopy(spare).intersect(deepCopy(w)), o);
+        const shape = put(i ? deepCopy(spare) : t, w);
+        // (the wedge's volume is known by its numbers)
+        if (!within(met[0], size, mass[0]) || Math.abs(mass[0] - size) > WALL_DONE.part * size) continue;
+        if (!addsUp(massOf(shape, o), add ? minus(plus(was, mass), met) : minus(was, met), reach, mass[0], size)) continue;
+        if (!ringDone(shape, before, { add, exact, axis: ax, R2: R2x, ringVolume: mass[0], ofFace: face })) continue;
+        if (!sidesRight(shape, points, truth, (said ??= truth(points, pointsWithin)))) continue;
+        // all that is added or taken lies against the wall: the wedge goes all the way round, and can reach another part of the body from a wall that does not (an arc at the end of a bar cut the far end off)
+        const changed = add ? deepCopy(w).cut(deepCopy(spare)) : deepCopy(spare).intersect(deepCopy(w));
+        const walls = oldWallFaces(spare, { exact, axis: ax, R2: exact.radius + 1 });
+        if (solidsOf(changed).some((s) => measureVolume(s) > WALL_DONE.volume * size && walls.every((f) => measureDistanceBetween(s, f) > 1e-6))) continue;
+        if (isValidSolid(shape)) return { kind: "solid", shape, checked: true };
+      } catch { /* (the next way) */ }
+    }
+    throw new Error(RING_FAILED);
+  },
+
   /**
    * Repeat the whole target and join the copies to it. mode "linear": `nx` `ny` `nz` copies along X, Y and Z, `dx` `dy` `dz` apart (a line, a grid or a block of them);
    * mode "circular": `count` copies turned about the axis `axis` through `pivot`, spread over `angle` degrees (a full turn is shared out evenly, less is from the first to the last).
@@ -1209,8 +2851,10 @@ const OPS = {
     const target = ctx.get(op.target, "solid");
     const one = op.body && (target.markers?.length ?? 0) > 1 ? lumpOf(target.shape, target.markers, op.body) : null;
     if (op.body && (target.markers?.length ?? 0) > 1 && !one) throw new Error("that body is not there any more");
-    const t = one ? one.lump : target.shape;
-    const again = (shape) => (one ? makeCompound([...one.rest, ...lumpsOf(shape)]) : shape);
+    bodyGone(op, target.markers ?? []);
+    const part = one ? null : withoutLater(target, op); // (a repeat of the whole model leaves the bodies made later than itself as they are, `in_3017`)
+    const t = one ? one.lump : part ? part.lump : target.shape;
+    const again = (shape) => (one ? makeCompound([...one.rest, ...lumpsOf(shape)]) : part ? makeCompound([...part.rest, ...lumpsOf(shape)]) : shape);
     let out = t.clone(); // (a boolean uses up what it is given, so the body is copied for every copy that is joined)
     if (op.mode === "linear") {
       const n = [op.nx, op.ny, op.nz].map((v) => Math.max(1, Math.round(resolve(v, ctx.params))));
@@ -1218,6 +2862,16 @@ const OPS = {
       if (n[0] * n[1] * n[2] > 200) throw new Error("that is more than 200 copies");
       // joined in pairs, then pairs of pairs (a row, then a grid of rows): each join is between pieces of the same size, so the work grows with the number of copies and not with its square
       const dirOf = (axis) => (op.frame ? op.frame[axis] : [0, 1, 2].map((k) => (k === axis ? 1 : 0))); // (the axes of the mover, if it was turned, `in_440`)
+      // where each copy stands, for the names of its faces (`nameFaces`): copy number i + n0 j + n0 n1 k, moved by i, j, k steps along the three directions
+      const linearCopies = () => {
+        const out = [];
+        for (let kk = 0; kk < n[2]; kk++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) {
+          if (i + j + kk === 0) continue;
+          const v = [0, 1, 2].map((c) => dirOf(0)[c] * i * d[0] + dirOf(1)[c] * j * d[1] + dirOf(2)[c] * kk * d[2]);
+          out.push({ k: i + n[0] * (j + n[1] * kk), point: (p) => [p[0] + v[0], p[1] + v[1], p[2] + v[2]], dir: (q) => q });
+        }
+        return out;
+      };
       const along = (axis, count, base) => {
         const parts = [];
         for (let i = 0; i < count; i++) { const v = dirOf(axis).map((c) => c * i * d[axis]); parts.push(i === 0 ? base : base.clone().translate(v)); }
@@ -1228,11 +2882,11 @@ const OPS = {
       if (!op.frame && [0, 1, 2].every((i) => n[i] === 1 || Math.abs(d[i]) > size[i] + 1e-6)) {
         const copies = [];
         for (let i = 0; i < n[0]; i++) for (let j = 0; j < n[1]; j++) for (let k = 0; k < n[2]; k++) copies.push(i + j + k === 0 ? t.clone() : t.clone().translate([i * d[0], j * d[1], k * d[2]]));
-        return { kind: "solid", shape: again(copies.length === 1 ? copies[0] : makeCompound(copies)) };
+        return { kind: "solid", shape: again(copies.length === 1 ? copies[0] : makeCompound(copies)), copies: linearCopies() };
       }
       let row = along(0, n[0], t.clone());
       let plane = along(1, n[1], row);
-      return { kind: "solid", shape: again(along(2, n[2], plane)) };
+      return { kind: "solid", shape: again(along(2, n[2], plane)), copies: linearCopies() };
     }
     if (op.mode === "mirror") {
       // the body and its reflection in a plane (`in_433`): joined where they touch, else two bodies
@@ -1241,7 +2895,9 @@ const OPS = {
       const copy = t.clone().mirror(op.normal.map((x) => x / l), op.point);
       const both = out.fuse(copy);
       if (!isValidSolid(both)) throw new Error("the mirror copy could not be joined to the body");
-      return { kind: "solid", shape: again(both) };
+      const nn = op.normal.map((x) => x / l);
+      const mirrored = (p, point) => { const k = 2 * ((p[0] - point[0]) * nn[0] + (p[1] - point[1]) * nn[1] + (p[2] - point[2]) * nn[2]); return [p[0] - k * nn[0], p[1] - k * nn[1], p[2] - k * nn[2]]; };
+      return { kind: "solid", shape: again(both), copies: [{ k: 1, point: (p) => mirrored(p, op.point), dir: (q) => mirrored(q, [0, 0, 0]) }] };
     }
     if (op.mode === "circular") {
       const count = Math.max(1, Math.round(resolve(op.count, ctx.params)));
@@ -1252,14 +2908,17 @@ const OPS = {
       const step = Math.abs(angle) >= 360 ? angle / count : count > 1 ? angle / (count - 1) : 0;
       const copies = [out];
       for (let i = 1; i < count; i++) copies.push(t.clone().rotate(step * i, op.pivot, axis));
-      return { kind: "solid", shape: again(fuseTree(copies)) };
+      const turns = [];
+      for (let i = 1; i < count; i++) turns.push({ k: i, point: (p) => turnedAbout(p, op.pivot, axis, step * i), dir: (q) => turnedAbout(q, [0, 0, 0], axis, step * i) });
+      return { kind: "solid", shape: again(fuseTree(copies)), copies: turns };
     }
     if (op.mode === "placed") {
       // the copies of a body repeated along a path (`dec_path_repeat`): each place is given (a turn about a point first, if there is one, then a move); the body is at the first place itself
       if (op.places.length + 1 > 200) throw new Error("that is more than 200 copies");
       const copies = [out];
       for (const q of op.places) { let c = t.clone(); if (q.turn) c = c.rotate(q.turn.angle, q.turn.pivot, q.turn.dir); copies.push(c.translate(q.move)); }
-      return { kind: "solid", shape: again(fuseTree(copies)) };
+      const placed = op.places.map((q, i) => ({ k: i + 1, point: (p) => { const r = q.turn ? turnedAbout(p, q.turn.pivot, q.turn.dir, q.turn.angle) : p; return [r[0] + q.move[0], r[1] + q.move[1], r[2] + q.move[2]]; }, dir: (v) => (q.turn ? turnedAbout(v, [0, 0, 0], q.turn.dir, q.turn.angle) : v) }));
+      return { kind: "solid", shape: again(fuseTree(copies)), copies: placed };
     }
     throw new Error(`unknown repeat ${op.mode}`);
   },
@@ -1271,24 +2930,48 @@ const OPS = {
     // one body of several: only that solid is moved, turned or scaled (`op.body`: the body's name); a step with no body does the whole shape, as before (`in_270`)
     const one = op.body && markers.length > 1 ? lumpOf(target.shape, markers, op.body) : null;
     if (op.body && markers.length > 1 && !one) throw new Error("that body is not there any more");
-    const t = one ? one.lump : target.shape;
+    bodyGone(op, markers);
+    const part = one ? null : withoutLater(target, op); // (a step of the whole model leaves the bodies made later than itself as they are, `in_3017`)
+    const t = one ? one.lump : part ? part.lump : target.shape;
     const v = resolve(op.value, ctx.params);
     if (!Number.isFinite(v)) throw new Error("bad number");
     // the middle of the body's box is only asked for when there is no pivot to turn or scale about: finding a box takes as long as the move itself (`in_251`: it was most of the time of a history of moves)
     const middle = () => { const b = bounds(t); return [0, 1, 2].map((i) => (b.min[i] + b.max[i]) / 2); };
     const axis = [0, 0, 0];
     axis[op.axis] = 1;
-    const again = (moved) => (one ? makeCompound([...one.rest, moved]) : moved);
-    const only = one ? op.body : null;
-    const was = one ? quickBox(t) : undefined; // (where the body stood: the names of its faces move with it and no other body's do, `in_999`)
+    const again = (moved) => (one ? makeCompound([...one.rest, moved]) : part ? makeCompound([...part.rest, ...lumpsOf(moved)]) : moved);
+    const only = one ? op.body : part ? part.ids : null;
+    const was = one ? quickBox(t) : part ? part.boxes : undefined; // (where the body stood: the names of its faces move with it and no other body's do, `in_999`)
     // (a move by a vector, from dragging the body free, `in_291`: `op.vec`; else along one axis)
     if (op.mode === "move") { const by = op.vec ?? axis.map((a) => a * v); return { kind: "solid", shape: again(t.translate(by)), tf: { mode: "move", axis: op.axis, v, vec: op.vec, only, box: was } }; }
-    if (op.mode === "rotate") { const pivot = op.pivot ?? middle(); const about = op.dir ?? axis; return { kind: "solid", shape: again(t.rotate(v, pivot, about)), tf: { mode: "rotate", axis: op.axis, dir: op.dir, v, pivot, only, box: was } }; } // (`op.dir`: a turn about any axis, `in_417`)
+    // a pivot kept relative (`dec_sketch_body_link`, `in_2862`): the middle of the body's box as it stood before the step (or before the first of the turns made together: `op.pivotFrom.op`) and the offset kept from it, so
+    // a body moved by its sketch is turned or scaled about the same place of itself, not about the place where it used to be
+    const relative = () => {
+      const from = op.pivotFrom;
+      if (!from) return null;
+      const w = from.op === op.target ? target : ctx.get(from.op, "solid");
+      const mk = w.markers ?? [];
+      const lump = op.body && mk.length > 1 ? lumpOf(w.shape, mk, op.body) : null;
+      if (op.body && mk.length > 1 && !lump) throw new Error("that body is not there any more");
+      bodyGone(op, mk);
+      const b = bounds(lump ? lump.lump : (withoutLater(w, op)?.lump ?? w.shape)); // (the middle of the bodies the step works on: one made later than the step is not among them)
+      return [0, 1, 2].map((i) => (b.min[i] + b.max[i]) / 2 + Number(from.offset[i] ?? 0));
+    };
+    if (op.mode === "rotate") {
+      const pivot = relative() ?? op.pivot ?? middle();
+      const about = op.dir ?? axis; // (`op.dir`: a turn about any axis, `in_417`)
+      const before = facesOf(t).map((f) => f.hashCode);
+      const moved = t.rotate(v, pivot, about);
+      const after = facesOf(moved).map((f) => f.hashCode);
+      // (which face became which: a turn lists the faces in the order they were, for the names of the faces, `nameFaces`)
+      const faces = before.length === after.length ? before.map((h, i) => [h, after[i]]) : undefined;
+      return { kind: "solid", shape: again(moved), tf: { mode: "rotate", axis: op.axis, dir: op.dir, v, pivot, only, box: was, faces } };
+    }
     if (op.mode === "scale") {
       if (!(v > 1e-6)) throw new Error("scale must be positive");
       // (a body made a hundred metres long or more is a slip of the keys, and the kernel does not come back from meshing it: `in_255`)
       if (v > 100) { const b = bounds(t); if (Math.max(...[0, 1, 2].map((i) => b.max[i] - b.min[i])) * v > 1e5) throw new Error("that scale would make the body more than 100 metres long"); }
-      const pivot = op.pivot ?? middle();
+      const pivot = relative() ?? op.pivot ?? middle();
       return { kind: "solid", shape: again(t.scale(v, pivot)), tf: { mode: "scale", axis: 0, v, pivot, only, box: was } };
     }
     throw new Error(`unknown transform ${op.mode}`);
@@ -1303,10 +2986,12 @@ const OPS = {
     const markers = target.markers ?? [];
     const one = op.body && markers.length > 1 ? lumpOf(target.shape, markers, op.body) : null;
     if (op.body && markers.length > 1 && !one) throw new Error("that body is not there any more");
+    bodyGone(op, markers);
     const t = one ? one.lump : target.shape.solids.length === 1 ? target.shape.solids[0] : target.shape;
-    const made = reshape(t, op.moves);
+    const went = [];
+    const made = reshape(t, op.moves, went);
     const b = bounds(made);
-    return { kind: "solid", shape: one ? makeCompound([...one.rest, made]) : made, tf: { mode: "reshape", only: one ? op.body : null, at: [0, 1, 2].map((i) => (b.min[i] + b.max[i]) / 2) }, checked: true };
+    return { kind: "solid", carries: carriesOf(went, target.faceNames), shape: one ? makeCompound([...one.rest, made]) : made, tf: { mode: "reshape", only: one ? op.body : null, at: [0, 1, 2].map((i) => (b.min[i] + b.max[i]) / 2) }, checked: true };
   },
 
   /**
@@ -1335,6 +3020,41 @@ const OPS = {
       if (op.skip && op.skip.length) { const gone = new Set(op.skip); result = result.filter((_, i) => !gone.has(i)); if (!result.length && !found.rest.length) throw new Error("nothing would be left of the parts chosen"); } // (a part of the result that was deleted since: its number in the result, `in_1320`)
       return { kind: "solid", shape: makeCompound([...found.rest, ...result]), first: op.bodies[0] };
     }
+    // "marks" (`dec_boolean_cut`): each body adds or cuts (`op.minus`, the names that cut), `fuse` joins what is solid, `discard` throws away what the cutting bodies leave, `split` cuts every body where it
+    // crosses another. Without `split` only one case comes here: several bodies that add, joined, less those that cut.
+    if (op.mode === "marks") {
+      const picked = found.picked, neg = op.bodies.map((id) => op.minus.includes(id));
+      const adders = picked.filter((_, i) => !neg[i]);
+      const gone = new Set(op.drop ?? []);
+      const joined = (list) => { if (list.length < 2) return list; let f = list[0]; for (const p of list.slice(1)) f = f.fuse(p); return lumpsOf(f); };
+      let result, chosen = [];
+      if (op.split) {
+        if (picked.length > 8) throw new Error("cut at intersections takes eight bodies at most");
+        const solid = [], hole = [], all = (1 << picked.length) - 1;
+        for (let mask = 1; mask <= all; mask++) {
+          // (solid: in no cutting body; where every body cuts, what all of them share)
+          const isHole = adders.length ? neg.some((n, i) => n && (mask >> i) & 1) : mask !== all;
+          if (isHole && op.discard) continue;
+          let region = null;
+          try {
+            for (let i = 0; i < picked.length; i++) if ((mask >> i) & 1) region = region ? region.intersect(picked[i].clone()) : picked[i].clone();
+            for (let i = 0; i < picked.length; i++) if (region && !((mask >> i) & 1)) region = region.cut(picked[i].clone());
+          } catch { region = null; } // (a part that is not there: nothing)
+          if (region) (isHole ? hole : solid).push(...lumpsOf(region));
+        }
+        result = [...(op.fuse ? joined(solid) : solid), ...hole];
+      } else {
+        const cutters = picked.filter((_, i) => neg[i]);
+        chosen = op.discard ? [] : op.bodies.flatMap((id, i) => (neg[i] && !gone.has(id) ? [{ id, shape: picked[i].clone() }] : []));
+        const done = adders.map((b) => { let r = b.clone(); for (const c of cutters) r = r.cut(c.clone()); return r; });
+        result = (op.fuse ? joined(done) : done).flatMap((d) => (op.fuse ? [d] : lumpsOf(d)));
+      }
+      const pins = chosen.map((x) => ({ id: x.id, key: solidKey(x.shape) }));
+      if (op.skip && op.skip.length) { const out = new Set(op.skip); result = result.filter((_, i) => !out.has(i)); }
+      if (!result.length) throw new Error("nothing would be left of the body");
+      const first = op.bodies.find((_, i) => !neg[i]) ?? op.bodies[0];
+      return { kind: "solid", shape: makeCompound([...found.rest, ...result, ...chosen.map((x) => x.shape)]), first, ...(pins.length ? { pins } : {}) };
+    }
     // a subtraction can cut several bodies at once (`in_1337`): the first `targets` bodies are each cut by all the others, which are the tools
     const nt = op.mode === "subtract" ? Math.max(1, Math.min(op.targets ?? 1, found.picked.length - 1)) : 1;
     const [first, ...others] = op.mode === "subtract" ? found.picked.slice(nt - 1) : found.picked;
@@ -1343,6 +3063,17 @@ const OPS = {
     const toolNames = op.mode === "subtract" ? op.bodies.slice(nt) : op.bodies.slice(1);
     const drop = new Set(op.drop ?? []); // (tools that were kept but have been deleted since: the cut they made stays, they do not, `in_436`)
     const kept = op.keep && op.mode !== "add" ? tools.filter((_, i) => !drop.has(toolNames[i])).map((o) => o.clone()) : []; // (a boolean uses up what it is given: the tools that stay are copied first)
+    // the bodies the user chose to keep, one by one (`in_2705`, `dec_boolean_cut`: `op.kept`, their names): of a subtraction its cutters, of an intersection any of its bodies, the first too. Each is copied before
+    // the boolean uses it up, stands beside the result, and keeps its own name: the copy is told to `trackBodies` (`pins`), since the result may hold that body's marker as well (a pin through the middle of a block).
+    const names = op.kept?.length && !op.keep ? op.kept : [];
+    const asked = op.mode === "subtract" ? tools.map((o, i) => ({ o, id: toolNames[i] })) : op.mode === "intersect" ? found.picked.map((o, i) => ({ o, id: op.bodies[i] })) : [];
+    const chosen = asked.filter((x) => names.includes(x.id) && !drop.has(x.id)).map((x) => ({ id: x.id, shape: x.o.clone() }));
+    const pins = chosen.map((x) => ({ id: x.id, key: solidKey(x.shape) }));
+    // what an intersection leaves takes the name of the first body that is used up; with every body kept it is a new body, named by the step. The names of the other bodies it used up go with them, and so does the
+    // name of a body that was kept and deleted since (`drop`): what is left is not renamed by a deletion.
+    const stays = op.mode === "intersect" && names.length ? op.bodies.find((id) => !names.includes(id)) ?? null : op.bodies[0];
+    const used = op.mode === "intersect" && names.length ? op.bodies.filter((id) => id !== stays && !chosen.some((x) => x.id === id)) : [];
+    const told = { ...(stays ? { first: stays } : {}), ...(pins.length ? { pins } : {}), ...(used.length ? { used } : {}) };
     let made = first;
     if (op.mode === "subtract") {
       const cutters = tools.map((o) => o.clone());
@@ -1353,13 +3084,14 @@ const OPS = {
       }
       const lumps = done.flatMap((d) => lumpsOf(d));
       if (!lumps.length) throw new Error("nothing would be left of the body");
-      return { kind: "solid", shape: makeCompound([...found.rest, ...lumps, ...kept]), first: op.bodies[0] };
+      [...targets, first].forEach((b, i) => cameFrom(done[i], b)); // (several bodies cut at once stand in the order they were chosen in, not the order they had: each is told by the body it was made of, `in_2801`)
+      return { kind: "solid", shape: makeCompound([...found.rest, ...lumps, ...kept, ...chosen.map((x) => x.shape)]), ...told };
     }
     for (const o of others) made = op.mode === "intersect" ? made.intersect(o) : made.fuse(o, op.glue && op.mode === "add" ? { optimisation: "commonFace" } : {});
     const parts = lumpsOf(made);
     if (!parts.length) throw new Error(op.mode === "intersect" ? "those bodies have nothing in common" : "nothing would be left of the body");
     if (op.mode === "add" && parts.length > 1) throw new Error("those bodies do not touch or overlap, so they cannot become one body");
-    return { kind: "solid", shape: makeCompound([...found.rest, ...parts, ...kept]), first: op.bodies[0] };
+    return { kind: "solid", shape: makeCompound([...found.rest, ...parts, ...kept, ...chosen.map((x) => x.shape)]), ...told };
   },
 
   /**
@@ -1517,27 +3249,83 @@ const OPS = {
   shell(op, ctx) {
     const t = ctx.get(op.target, "solid").shape;
     const th = resolve(op.thickness, ctx.params);
-    if (!(Math.abs(th) > 1e-6)) throw new Error("the wall must be thicker than nothing");
+    if (!(Math.abs(th) >= 0.01)) throw Object.assign(new Error("the wall must be at least 0.01 mm thick (a thinner one is not made: the kernel gave the body back unchanged)"), { final: true });
     // the faces left open (`in_391`, `in_393`): named by where they were (`op.refs`, as a push / pull names a face); or the faces named are the walls and every other is open (`op.keep`); or none is open (`op.closed`)
     let open;
-    if (op.keep) { const keepH = new Set(op.keep.map((r) => findFace(t, r).hashCode)); open = facesOf(t).filter((f) => !keepH.has(f.hashCode)); }
+    const named = (list) => list.map((r) => { if (!r.name) return r; const names = ctx.peek(op.target, "solid").faceNames; const found = refOfName(names, r.name); if (found) return found; if (!names) return r; throw new Error(`face not found (${r.name} is not a face of the body any more)`); }); // (a face left open or kept that has a lasting name is found by it, and a name the body has lost is an error, not the nearest face, `in_3071`, item 7)
+    const facesFor = (list) => [...named(list.filter((r) => !r.curved)).map((r) => findFace(t, r)), ...list.filter((r) => r.curved).flatMap((r) => curvedFacesOf(t, r, ctx.peek(op.target, "solid").faceNames))];
+    if (op.keep) { const keepH = new Set(facesFor(op.keep).map((f) => f.hashCode)); open = facesOf(t).filter((f) => !keepH.has(f.hashCode)); }
     else if (op.closed) open = [];
-    else open = (op.refs ?? []).map((r) => findFace(t, r));
+    else open = [...new Map(facesFor(op.refs ?? []).map((f) => [f.hashCode, f])).values()];
+    // an outward wall with faces left open: the kernel's thick solid cannot make it (it comes back as the body turned inside out, or throws); it is made as the closed outward wall less everything beyond each open face's plane, so the wall ends flush with the open face (`in_2326`)
+    if (!op.closed && th < 0 && open.length) {
+      let wall = closedWall(t, th);
+      for (const f of open) {
+        if (f.geomType !== "PLANE") throw new Error("an outward wall can leave only flat faces open");
+        wall = wall.cut(halfSpaceBeyond(f, wall));
+      }
+      if (!isValidSolid(wall) || !(measureVolume(wall) > 1e-9)) throw new Error("the wall could not be made at this thickness");
+      return { kind: "solid", shape: wall };
+    }
     // the corners stay sharp whichever way the wall goes: the join is made by meeting the offset faces, not by rounding them
-    const offset = thickSolidChecked(t, open, th);
-    if (!op.closed) return { kind: "solid", shape: offset };
-    // no face open: the kernel's shell with nothing removed gives the offset solid alone, so the wall is what lies between that and the body
-    // an outward offset of some bodies comes back turned inside out (a negative volume): turned right again before it is used
-    const grown = measureVolume(offset) < 0 ? cast(offset.wrapped.Reversed()) : offset;
-    const [outer, inner] = th > 0 ? [t, grown] : [grown, t];
-    const expected = measureVolume(outer) - measureVolume(inner);
-    let made = null;
-    try { made = outer.cut(inner); if (!isValidSolid(made) || Math.abs(measureVolume(made) - expected) > 0.01 * Math.abs(expected)) made = null; } catch { made = null; }
-    // the boolean can fail, or give the wrong body, where the two surfaces are close kin (a rolled edge whose rolling circle is nearly the radius of the cylinder, a torus that crosses its own axis, `in_425`): the wall is then
-    // made as a solid of two shells, the outer one and the inner reversed, which asks for no boolean at all
-    return { kind: "solid", shape: made ?? hollowByShells(outer, inner) };
+    if (!op.closed) return { kind: "solid", shape: thickSolidChecked(t, open, th) };
+    return { kind: "solid", shape: closedWall(t, th) };
   },
 };
+
+/** The wall of a body with no face open: the offset solid alone is the kernel's shell with nothing removed, so the wall is what lies between that and the body (an outward offset of some bodies comes back turned inside out, a negative volume: turned right again before it is used). */
+/** Whether `o` (turned right way round) is a valid solid that stands wholly outside `t`'s box on every side: what an outward offset must be. */
+function enclosesBody(o, t) {
+  try {
+    if (!isValidSolid(o)) return false;
+    const ob = bounds(o), tb = bounds(t);
+    return Math.abs(measureVolume(o)) > measureVolume(t) && [0, 1, 2].every((i) => ob.min[i] <= tb.min[i] + 1e-3 && ob.max[i] >= tb.max[i] - 1e-3);
+  } catch { return false; }
+}
+const rightWayRound = (o) => (measureVolume(o) < 0 ? cast(o.wrapped.Reversed()) : o);
+/**
+ * An outward offset made in steps of at most 1 mm, each from the one before: the kernel's offset of a body with a step in it (a crescent-shaped floor between a flat and a round wall, the owner's `model_65`)
+ * comes back as a part of the body's offset, or throws, from some size on, and is made at a smaller one; the offset faces of one step are the faces the next starts from. Null when a step fails.
+ */
+function outwardInSteps(t, th) {
+  const n = Math.ceil(Math.abs(th) / 1.0 - 1e-9);
+  if (n < 2 || n > 12) return null;
+  let cur = t;
+  for (let i = 0; i < n; i++) {
+    let next = null;
+    try { next = rightWayRound(thickSolidChecked(cur, [], th / n)); } catch { return null; }
+    if (!enclosesBody(next, cur)) return null;
+    cur = next;
+  }
+  return cur;
+}
+function closedWall(t, th) {
+  let offset = null;
+  try { offset = thickSolidChecked(t, [], th); } catch (e) { if (th > 0) throw e; }
+  // (an outward offset that does not stand round the whole body is a part of it: made again in smaller steps)
+  if (th < 0 && !(offset && enclosesBody(rightWayRound(offset), t))) { const steps = outwardInSteps(t, th); if (steps) offset = steps; else if (!offset) throw new Error("the wall could not be made at this thickness"); }
+  const grown = measureVolume(offset) < 0 ? cast(offset.wrapped.Reversed()) : offset;
+  const [outer, inner] = th > 0 ? [t, grown] : [grown, t];
+  const expected = measureVolume(outer) - measureVolume(inner);
+  let made = null;
+  try { made = outer.cut(inner); if (!isValidSolid(made) || Math.abs(measureVolume(made) - expected) > 0.01 * Math.abs(expected)) made = null; } catch { made = null; }
+  // the boolean can fail, or give the wrong body, where the two surfaces are close kin (a rolled edge whose rolling circle is nearly the radius of the cylinder, a torus that crosses its own axis, `in_425`): the wall is then
+  // made as a solid of two shells, the outer one and the inner reversed, which asks for no boolean at all
+  return made ?? hollowByShells(outer, inner);
+}
+/** A big box with one face on the plane of the flat face `f`, reaching away from the body along the face's outward normal: what lies beyond the face. `near` is a shape it must cover (its box sets the size). */
+function halfSpaceBeyond(f, near) {
+  const nb = bounds(near);
+  const M = 2 * Math.max(...[0, 1, 2].map((i) => nb.max[i] - nb.min[i])) + 10;
+  const fn = f.normalAt(), l = Math.hypot(fn.x, fn.y, fn.z), n = [fn.x / l, fn.y / l, fn.z / l];
+  const c = f.center;
+  let box = makeBox([-M, -M, 0], [M, M, M]); // one face on z = 0, reaching along +z
+  const ax = [-n[1], n[0], 0], al = Math.hypot(...ax);
+  const ang = (Math.acos(Math.max(-1, Math.min(1, n[2]))) * 180) / Math.PI;
+  if (al > 1e-9) box = box.rotate(ang, [0, 0, 0], ax);
+  else if (n[2] < 0) box = box.rotate(180, [0, 0, 0], [1, 0, 0]);
+  return box.translate([c.x, c.y, c.z]);
+}
 
 /** The bodies (their names) that a tool cuts into: the ones it takes material from (`in_436`: deleting a body takes out the cuts made only in it). */
 function cutInto(value, tool) {
@@ -1587,9 +3375,13 @@ const putBack = (rest, done) => makeCompound([...rest, ...(done.solids ?? [done]
 const booleans = new Map();
 function keptBoolean(kind, lumps, tool, make) {
   const key = `${kind}|${lumps.map(solidKey).join(",")}|${solidKey(tool)}`;
-  if (booleans.has(key)) { const hit = booleans.get(key); booleans.delete(key); booleans.set(key, hit); kernelStats.booleansKept++; return hit; }
+  const inputs = [...lumps, tool];
+  // (the identity number in the key is the shape's address, which a shape made after another was freed can have again: the kept answer is used only when the shapes are the very ones it was made of, and those are held here so that their addresses stay theirs)
+  const hit = booleans.get(key);
+  if (hit && hit.of.length === inputs.length && hit.of.every((s, i) => s.wrapped.IsSame(inputs[i].wrapped))) { booleans.delete(key); booleans.set(key, hit); kernelStats.booleansKept++; return hit.made; }
+  const of = inputs.map((s) => s.clone());
   const made = make();
-  booleans.set(key, made);
+  booleans.set(key, { made, of });
   keepWithin(booleans, key, made);
   return made;
 }
@@ -1630,28 +3422,74 @@ function apartMade(a, b) {
     } finally { args.delete(); tools.delete(); section.delete(); }
   } catch { return false; }
 }
+/** A point of the axis a revolve turns about, brought onto the axis of a round wall of the body it cuts when it is parallel to that and a hair from it (a ten thousandth of a mm: the orb was snapped to the middle of a face of the mesh, which is a few ten millionths off); else as it is. Turned about a line that near and not on the axis, the groove's outer surface lies a hair beside the wall and leaves a skin of it (`in_2250`). */
+function axisOnWall(A, D, shape) {
+  if (!shape) return A;
+  try {
+    let best = null;
+    for (const f of facesOf(shape)) {
+      if (f.geomType !== "CYLINDRE") continue;
+      const ax = f._geomAdaptor().Cylinder().Axis();
+      const L = ax.Location(), d = ax.Direction();
+      const dir = [d.X(), d.Y(), d.Z()], loc = [L.X(), L.Y(), L.Z()];
+      if (Math.abs(dir[0] * D[0] + dir[1] * D[1] + dir[2] * D[2]) < 1 - 1e-9) continue;
+      const w = [A[0] - loc[0], A[1] - loc[1], A[2] - loc[2]];
+      const along = w[0] * dir[0] + w[1] * dir[1] + w[2] * dir[2];
+      const off = Math.hypot(w[0] - along * dir[0], w[1] - along * dir[1], w[2] - along * dir[2]);
+      if (off < 1e-4 && (!best || off < best.off)) best = { off, at: [A[0] - (w[0] - along * dir[0]), A[1] - (w[1] - along * dir[1]), A[2] - (w[2] - along * dir[2])] };
+    }
+    return best && best.off > 0 ? best.at : A;
+  } catch { return A; }
+}
+/**
+ * A fuse that comes out as a valid solid. The kernel's fuse merges faces that lie on one surface afterwards; where a piece stands on a body with its wall on the body's own cylinder (a half of a ring cut by a line, its arcs over
+ * half a turn), that merge can leave a broken solid. Then the join is made again without the merge, and with a small tolerance, and the first that is valid stands; if none is, the first answer stands and is refused as before.
+ */
+function fuseSound(a, b) {
+  const first = a.fuse(b);
+  let ok = false;
+  try { ok = isValidSolid(first); } catch { ok = false; }
+  if (ok) return first;
+  for (const opt of [{ simplify: false }, { simplify: false, fuzzy: 1e-4 }, { fuzzy: 1e-4 }]) {
+    try { const next = a.clone().fuse(b.clone(), opt); if (isValidSolid(next)) { kernelStats.fuseRetried = (kernelStats.fuseRetried ?? 0) + 1; return next; } } catch { /* the next way */ }
+  }
+  return first;
+}
 /** `target` with `solid` fused to it, on the bodies the piece meets only (a piece that meets none is a body of its own). */
 function fuseInto(target, solid) {
   const t = touching(target, solid);
-  if (!t) { if (apartFrom(target, solid)) { kernelStats.apartSkipped++; return makeCompound([...target.solids, ...(solid.solids ?? [solid])]); } return keptBoolean("fuse", target.solids, solid, () => target.fuse(solid)); }
+  if (!t) { if (apartFrom(target, solid)) { kernelStats.apartSkipped++; return makeCompound([...target.solids, ...(solid.solids ?? [solid])]); } return keptBoolean("fuse", target.solids, solid, () => fuseSound(target, solid)); }
   if (t.hit.length && apartFrom(partMet(target, solid), solid)) { kernelStats.apartSkipped++; return makeCompound([...target.solids, ...(solid.solids ?? [solid])]); } // (apart from the bodies it is near: they stand as they are)
-  return putBack(t.rest, t.hit.length ? keptBoolean("fuse", t.hit, solid, () => partMet(target, solid).fuse(solid)) : solid);
+  return putBack(t.rest, t.hit.length ? keptBoolean("fuse", t.hit, solid, () => fuseSound(partMet(target, solid), solid)) : solid);
+}
+/** A cut that leaves nothing is a body cut away (`in_2073`) only when the tool really covers the body: the kernel also returns nothing for a boolean it failed, and the body then vanished with no word said (`in_2246`). Else the cut is refused, saying so. */
+function cutAwayWhole(before, tool) {
+  const had = measureVolume(before);
+  let covered = 0;
+  try { covered = measureVolume(before.clone().intersect(tool.clone())); } catch { covered = 0; }
+  if (covered >= had * 0.999 - 1e-6) return { kind: "empty", cutAway: true };
+  throw new Error("the kernel could not make that cut: it left nothing, but the shape cutting does not cover the whole body (a smaller or different cut, or a hair of change to its size, usually works)");
 }
 /** `target` with `tool` cut out of it, on the bodies the tool meets only (one that meets none cuts nothing). */
 /** Does every face of the solid come out of the mesher (a coarse mesh: only the count is looked at)? A boolean can leave a face of a body that is valid and has its volume, but that cannot be meshed, so it is not drawn (`in_1368`). */
-function allFacesMesh(shape) {
+function allFacesMesh(shape, before) {
   try {
     const faces = facesOf(shape);
     if (faces.length > 400) return true; // (a gear: not looked at, the cost is the mesh)
+    // (the faces the boolean left as they were are the very faces of the body before it, with the same identity, and came out of the mesher when that was made: only the faces it made are tried, each by itself, so a cut among many is not the cost of meshing the whole body, `in_3065`)
+    const known = before ? new Set(facesOf(before).map((f) => f.hashCode)) : null;
     const b = shape.boundingBox.bounds;
     const diag = Math.hypot(b[1][0] - b[0][0], b[1][1] - b[0][1], b[1][2] - b[0][2]);
-    const m = shape.mesh({ tolerance: Math.max(0.05, diag * 0.01), angularTolerance: 0.5 });
-    const got = new Set(m.faceGroups.map((g) => g.faceId));
-    const ok = faces.every((f) => got.has(f.hashCode));
+    const opts = { tolerance: Math.max(0.05, diag * 0.01), angularTolerance: 0.5 };
+    let ok;
+    if (known && faces.length > ALL_MESHED_BELOW) ok = faces.filter((f) => !known.has(f.hashCode)).every((f) => f.mesh(opts).triangles.length > 0);
+    else { const got = new Set(shape.mesh(opts).faceGroups.map((g) => g.faceId)); ok = faces.every((f) => got.has(f.hashCode)); }
     try { getOC().BRepTools.Clean(shape.wrapped, true); } catch { /* nothing to free */ }
     return ok;
   } catch { return true; }
 }
+/** A body of fewer faces than this is meshed whole to see every face comes out (cheap); a body of more has only the faces a boolean made tried (`allFacesMesh`). */
+const ALL_MESHED_BELOW = 40;
 /** A plain cut of a shape by a tool, checked as `cutChecked` is: made again with the fuzzy boolean when a face of the result cannot be meshed (`in_1371`). */
 function meshedCut(shape, tool) {
   const first = shape.cut(tool.clone());
@@ -1661,24 +3499,322 @@ function meshedCut(shape, tool) {
 /** A cut of an extruded figure: made as it is, and if a face of the result cannot be meshed, made again with the surfaces that lie on one another taken as one to within a ten thousandth of a mm. */
 function cutChecked(target, tool, fuzzy) {
   const first = cutFrom(target, tool.clone(), fuzzy);
-  if (fuzzy || allFacesMesh(first)) return first;
+  if (!fuzzy && runsInto(target, tool)) { // a boolean that gave the body back as it was (or took a sliver of a millionth of the tool) though the tool's box runs into it: some placements of a tool make the boolean fail without saying so (a countersunk hole in a round wall cut nothing), so it is made again, the surfaces taken as one to within a hair, then the tool moved by two thousandths of a mm
+    let before, toolV, took;
+    try { before = measureVolume(target); toolV = Math.abs(measureVolume(tool)); took = before - measureVolume(first); } catch { took = Infinity; }
+    if (took < toolV * 1e-3) {
+      const tries = [() => cutFrom(target, tool.clone(), 1e-4), ...[[2e-3, 0, 0], [0, 2e-3, 0], [0, 0, 2e-3], [-2e-3, -2e-3, -2e-3]].map((by) => () => cutFrom(target, tool.clone().translate(by), 0))];
+      for (const t of tries) { let retry = null; try { retry = t(); } catch { /* (the next way) */ } if (retry && isValidSolid(retry) && allFacesMesh(retry) && before - measureVolume(retry) > took + toolV * 1e-3) return retry; }
+    }
+  }
+  // A cut that took nothing from a body the tool is inside of is as wrong as one that cannot be meshed: a tool whose faces lie a few millionths of a mm off the body's (the corners of a figure on a rim, rounded this time and exact the time before, so what is made depends on what was made before) can make the boolean answer with the body untouched, valid and meshing, and nothing says so (`in_2829`, `cutmeshes`). It is made again with the surfaces that lie on one another taken as one, and that answer is kept when it took something.
+  if (fuzzy) return first;
+  if (allFacesMesh(first, target) && !tookNothing(target, tool, first)) return first;
   const again = cutFrom(target, tool.clone(), 1e-4);
-  return isValidSolid(again) && allFacesMesh(again) ? again : first;
+  if (!isValidSolid(again) || !allFacesMesh(again, target)) return first;
+  return allFacesMesh(first, target) && tookNothing(target, tool, again) ? first : again;
+}
+/** The cut left the body as it was though its tool overlaps it: the volume is the body's, and the tool is not out of its box. */
+function tookNothing(target, tool, left) {
+  try {
+    const before = measureVolume(target);
+    if (!(measureVolume(left) >= before - 1e-9 * Math.max(1, before))) return false;
+    const [a, b] = [bounds(target), bounds(tool)];
+    for (let i = 0; i < 3; i++) if (b.min[i] > a.max[i] - 1e-6 || b.max[i] < a.min[i] + 1e-6) return false;
+    return true;
+  } catch { return false; }
 }
 function cutFrom(target, tool, fuzzy = 0) {
   // `fuzzy`: the tool has a surface that lies on the body's (the piece of a face cut out along the rim of the body, `in_1368`): the surfaces are taken as one to within this, or the boolean leaves faces it cannot mesh
   const opts = fuzzy ? { fuzzy } : {};
   const kind = fuzzy ? `cut${fuzzy}` : "cut";
   const t = touching(target, tool);
-  if (!t) return keptBoolean(kind, target.solids, tool, () => target.cut(tool, opts));
-  return t.hit.length ? putBack(t.rest, keptBoolean(kind, t.hit, tool, () => (t.hit.length === 1 ? t.hit[0] : makeCompound(t.hit)).cut(tool, opts))) : target;
+  // several bodies met: each is cut by a boolean of its own, never all of them as one compound. Bodies that lie against one another (two plates, one on the other) share a face, and a compound of them is not an
+  // argument the kernel's boolean takes soundly: with a narrower hole on the same axis in the plate below, the cut of the plate above left its plug standing as a third body (`in_2740`). A body is the same
+  // whatever stands beside it, so each cut is also kept by its own body alone (`dec_per_body_checks`).
+  // (what is left of each is said to be that body's, `cameFrom`: the bodies not met are put first, so the place in the list does not say, `in_2801`)
+  const each = (lumps) => makeCompound(lumps.flatMap((l) => { const left = keptBoolean(kind, [l], tool, () => l.cut(tool.clone(), opts)); cameFrom(left, l); return left.solids ?? [left]; }));
+  if (!t) return target.solids.length > 1 ? each(target.solids) : keptBoolean(kind, target.solids, tool, () => target.cut(tool, opts));
+  return t.hit.length ? putBack(t.rest, t.hit.length === 1 ? keptBoolean(kind, t.hit, tool, () => t.hit[0].cut(tool, opts)) : each(t.hit)) : target;
+}
+/**
+ * How far a shape goes along the unit vector `u`: [lo, hi] of the points of the shape measured along it. Along an axis of the world it is the shape's box; along any other way a copy is turned so that way
+ * is the world's z and its box read (the box of the shape as it stands would say too much either end).
+ */
+function extentAlong(shape, u) {
+  const k = [0, 1, 2].find((i) => Math.abs(Math.abs(u[i]) - 1) < 1e-9);
+  if (k !== undefined) { const b = bounds(shape); return u[k] > 0 ? [b.min[k], b.max[k]] : [-b.max[k], -b.min[k]]; }
+  try {
+    const axis = [u[1], -u[0], 0], al = Math.hypot(axis[0], axis[1]); // (u × z)
+    const turned = shape.clone().rotate((Math.atan2(al, u[2]) * 180) / Math.PI, [0, 0, 0], axis.map((v) => v / al));
+    const b = bounds(turned);
+    return [b.min[2], b.max[2]];
+  } catch {
+    const b = bounds(shape);
+    let lo = Infinity, hi = -Infinity;
+    for (const x of [b.min[0], b.max[0]]) for (const y of [b.min[1], b.max[1]]) for (const z of [b.min[2], b.max[2]]) { const t = x * u[0] + y * u[1] + z * u[2]; lo = Math.min(lo, t); hi = Math.max(hi, t); }
+    return [lo, hi];
+  }
+}
+/** The way a prism goes, as a unit vector, read from the same figure made at two depths (`a` the shorter): the middles of their boxes differ along it and by nothing else. Null when they do not differ. */
+function wayBetween(a, b) {
+  const [x, y] = [bounds(a), bounds(b)];
+  let u = [0, 1, 2].map((i) => (y.min[i] + y.max[i]) / 2 - (x.min[i] + x.max[i]) / 2);
+  const len = Math.hypot(...u);
+  if (!(len > 1e-9)) return null;
+  u = u.map((v) => (Math.abs(v / len) < 1e-7 ? 0 : v / len)); // (the hair a box is given is not a lean)
+  const l2 = Math.hypot(...u);
+  return u.map((v) => v / l2);
+}
+/**
+ * One way of a cut, judged against the body (`dec_feature_through_cut`, `in_2703`): `short` is the cut's tool that way at its own depth, `long` the same figures made long enough to pass the whole body; both
+ * begin exactly on the cut's plane (a tool begun a hair behind it, as the cutting tool of a figure drawn on a face is, would count that hair of the body as material the cut reaches the wrong way).
+ * What the long tool would take from the body falls into separate portions. The ones the short tool does not enter lie further along and are not its to cut (`beyond`). Of the ones it enters, those it passes
+ * wholly are the cut's own, and so is one it ends inside with nothing it passes wholly before it along the way `u` the cut goes (the wall it was made through, thicker now than the cut is deep): `reached`.
+ * One it ends inside that lies after a portion it passes wholly is a far portion its depth pokes into (`partial`): the owner's "another portion of the body it didn't cut in that forever direction", which
+ * is cut to the cut's own depth and no further. With no `u` every portion it ends inside while it passes another wholly is taken as such.
+ * The cut is `through` that way when making it longer takes nothing more from any portion it enters: it has come out of the far side of all it cuts. `inLong` is the volume of the `reached` portions,
+ * `inPartial` what the short tool takes of the `partial` ones.
+ * What it came out of (`in_2801`): the portions stand one after another along `u` (`layersAlong`: the two walls of a tube are two). `walls` is what this way comes out of as it is judged now: `n`, how many
+ * of them the short tool enters, and `far`, nothing of the body lies after them. The count is one number for the way, so it is said only where it is true of every figure of the way: the portions are
+ * counted figure by figure (`columns()`: each figure's long prism; `columnsOf`), and `walls` is null when the figures differ in it, when one of them enters nothing, or when a portion the short tool does not
+ * enter stands before one it does (figures of different depths: the shallower one's far wall).
+ * A way that was judged before and is kept is given what it came out of then (`kept`). Where it left the far side of the body (`kept.far`: all of the body along it was its own), that says which portions
+ * are its own, in place of the depth: under each figure the first `kept.n` of them along the way, however thick each is now and wherever the depth ends (a hole made through both walls of a tube keeps both
+ * when the tube grows and the depth ends in the hollow), and any portion the depth passes wholly, as a cut that is not kept would take it; under a figure whose depth reaches nothing, nothing. Where it ended
+ * in a gap before another portion (`kept.far` false) the count does not say which portions they were (one of them taken away, and the next along would be counted in its place), so the portions are sorted
+ * by the depth, as for a mark from before this.
+ * `unsure` says when what the body is now cannot be told from what was judged: "further", the cut left the far side of the body then and there is a portion after its own now, which is left; "closed", it
+ * ended in a gap before another portion then and its depth ends inside the body with nothing after, so it goes through all that is there; "fewer", it went through `kept.n` portions before that gap then and
+ * its depth passes fewer now, so one of the first `kept.n` is left or cut to the depth only. With no `kept` (a mark from before this) or no `u`, the portions are sorted by the depth as above.
+ */
+function throughWay(target, short, long, u = null, kept = null, columns = null) {
+  const none = { through: false, reached: [], partial: [], beyond: [], inLong: 0, inPartial: 0, walls: null, unsure: null };
+  let lumps;
+  try {
+    const part = partMet(target, long);
+    if (!part) return none;
+    lumps = solidsOf(part.clone().intersect(long.clone())).filter((l) => measureVolume(l) > 1e-9);
+  } catch { return none; }
+  const sb = bounds(short);
+  const entered = [], beyond = [];
+  let inShort = 0, inAll = 0;
+  for (const l of lumps) {
+    const lb = bounds(l);
+    let v = 0;
+    if ([0, 1, 2].every((i) => sb.min[i] < lb.max[i] && sb.max[i] > lb.min[i])) { try { v = measureVolume(l.clone().intersect(short.clone())); } catch { v = 0; } }
+    if (v > THROUGH_MET) { const vol = measureVolume(l); entered.push({ l, v, vol, whole: vol - v <= 1e-6 * Math.max(1, vol) }); inShort += v; inAll += vol; } else beyond.push(l);
+  }
+  const through = entered.length > 0 && inAll - inShort <= 1e-6 * Math.max(1, inAll);
+  // the portions one after another along the way, counted under each figure on its own (`col`: which figure's column a portion is in; `layer`: which portion of that column it is, from 0)
+  const all = [...entered.map((e) => e.l), ...beyond], E = entered.length;
+  let layer = null, col = null, met = null;
+  if (u && E && (through || kept?.n >= 1)) {
+    try {
+      ({ col, met } = columnsOf(all, columns ? columns() : null));
+      layer = new Array(all.length).fill(0);
+      for (const g of new Set(col)) { const own = all.map((_, i) => i).filter((i) => col[i] === g); layersAlong(own.map((i) => all[i]), u).forEach((k, j) => { layer[own[j]] = k; }); }
+    } catch { layer = col = met = null; }
+  }
+  const has = new Set(col ? col.slice(0, E) : []); // (the columns whose figure enters something)
+  const walls = layer && through ? (() => {
+    const by = new Map(); // column -> how many portions its figure enters (`n`), and how many there are (`most`)
+    col.forEach((g, i) => { const x = by.get(g) ?? { n: 0, most: 0 }; if (i < E) x.n = Math.max(x.n, layer[i] + 1); x.most = Math.max(x.most, layer[i] + 1); by.set(g, x); });
+    if (!col.every((g, i) => i < E || layer[i] >= by.get(g).n)) return null; // (a portion that is not entered stands before one that is)
+    if (met && !(met.every((m) => m.some((i) => i < E)) && all.every((_, i) => met.some((m) => m.includes(i))))) return null; // (a figure that enters nothing, or a portion no figure's column holds)
+    const [a, ...rest] = [...by.values()];
+    return a.n >= 1 && rest.every((x) => x.n === a.n && (x.most === x.n) === (a.most === a.n)) ? { n: a.n, far: a.most === a.n } : null;
+  })() : null;
+  if (layer && kept?.n >= 1 && kept.far) {
+    const out = { through, reached: [], partial: [], beyond: [], inLong: 0, inPartial: 0, walls, unsure: null };
+    entered.forEach((e, i) => {
+      if (layer[i] < kept.n || e.whole) { out.reached.push(e.l); out.inLong += e.vol; } else { out.partial.push(e.l); out.inPartial += e.v; }
+    });
+    // (under a figure whose depth reaches nothing of the body nothing is cut, as a kept cut that reaches nothing cuts nothing)
+    beyond.forEach((l, i) => { if (has.has(col[E + i]) && layer[E + i] < kept.n) { out.reached.push(l); out.inLong += measureVolume(l); } else out.beyond.push(l); });
+    if (out.beyond.length) out.unsure = "further";
+    return out;
+  }
+  const passed = entered.filter((e) => e.whole);
+  const ends = u ? passed.map((e) => extentAlong(e.l, u)[1]) : [];
+  const reached = [], partial = [];
+  let inLong = 0, inPartial = 0;
+  for (const e of entered) {
+    const poked = !e.whole && passed.length > 0 && (!u || (() => { const lo = extentAlong(e.l, u)[0]; return ends.some((hi) => hi <= lo + 1e-6); })());
+    if (poked) { partial.push(e.l); inPartial += e.v; } else { reached.push(e.l); inLong += e.vol; }
+  }
+  let unsure = null;
+  if (layer && kept?.n >= 1) { // (it ended in a gap before another portion when it was judged: made by its depth, and what the count says beside that is said)
+    const first = (l) => { const i = all.indexOf(l); return has.has(col[i]) && layer[i] < kept.n; };
+    if ([...beyond, ...partial].some(first)) unsure = "fewer";
+    else if (!beyond.length && !partial.length && entered.some((e) => !e.whole)) unsure = "closed";
+  }
+  return { through, reached, partial, beyond, inLong, inPartial, walls, unsure };
+}
+/** How much of a portion of the body a tool must hold for the tool to enter it (mm3; `throughWay`, `columnsOf`). */
+const THROUGH_MET = 1e-7;
+/**
+ * Which figure's column each of the shapes (portions of the body a cut's long tool would take) stands in: `prisms` are the long prisms of the figures, one each. `col` is a number per shape, the same for
+ * shapes under one figure (and under figures that share a shape: they are one column); `met`, for each prism, the shapes it enters. With one figure or none said, all are one column and `met` is null.
+ */
+function columnsOf(shapes, prisms) {
+  if (!prisms || prisms.length < 2) return { col: shapes.map(() => 0), met: null };
+  const up = shapes.map((_, i) => i);
+  const top = (i) => { while (up[i] !== i) i = up[i]; return i; };
+  const sb = shapes.map((s) => bounds(s));
+  const met = prisms.map((p) => {
+    const pb = bounds(p);
+    const own = [];
+    shapes.forEach((s, i) => { if ([0, 1, 2].every((k) => pb.min[k] < sb[i].max[k] && pb.max[k] > sb[i].min[k]) && measureVolume(s.clone().intersect(p.clone())) > THROUGH_MET) own.push(i); });
+    own.forEach((i) => { up[top(i)] = top(own[0]); });
+    return own;
+  });
+  return { col: shapes.map((_, i) => top(i)), met };
+}
+/**
+ * Which portion along the way `u` each of the shapes is, counted from 0: shapes that stand beside one another along it (what they span along `u` overlaps) are one portion, and a portion begins where all
+ * before it have ended. The far wall of a tube is 1, the near one 0.
+ */
+function layersAlong(shapes, u) {
+  const span = shapes.map((s) => extentAlong(s, u));
+  const order = span.map((_, i) => i).sort((a, b) => span[a][0] - span[b][0]);
+  const out = new Array(shapes.length).fill(0);
+  let k = -1, hi = -Infinity;
+  for (const i of order) {
+    if (span[i][0] >= hi - 1e-6) k++;
+    hi = Math.max(hi, span[i][1]);
+    out[i] = k;
+  }
+  return out;
+}
+/** What is said of a kept cut whose body cannot be told from the one it was judged on (`throughWay`, `unsure`). */
+const THROUGH_UNSURE = {
+  further: "this cut went through all of the body when it was made; there is another part of the body further along it now, which it does not cut (make the cut deeper, or make a second cut, to go through that part too)",
+  closed: "this cut was made through part of the body and ended in a gap before the next part; there is no gap there now, so it goes through all of the body along it (type its depth again to end it inside the body)",
+  fewer: "this cut went through more than one part of the body, one after another, when it was made, and ended in a gap before the next; its depth goes through fewer of them now, and the others are not cut through (make the cut deeper, or make a second cut, to go through them too)",
+};
+/**
+ * The tool of one way of a cut that is kept through, and how far from its plane it goes (`reach`, null when the figures' planes do not say). With nothing of the body further along, it is the long tool as it is.
+ * With a portion further along that is not the cut's own (the far wall of a tube, of a channel: `w.beyond`, and `w.partial`), it stops in the gap before that portion when there is one along the way the cut
+ * goes (a plain prism, the same kind of tool as any cut's); where there is no such gap, it is the long tool with those portions taken out of it. `long()` makes the long tool, `make` a figure's prism; both
+ * as the cut's own tool begins. A portion the cut's depth pokes into is the caller's to cut to that depth.
+ */
+function throughTool(w, figs, long, make, planeOf) {
+  const far = [...w.beyond, ...w.partial];
+  let reach = null, near = Infinity;
+  // the way the cut goes: every figure of this way on one plane, extruded the same way from it
+  const way = (() => {
+    const pls = figs.map(planeOf);
+    if (pls.some((q) => !q)) return null;
+    const [o, n] = [pls[0].o, pls[0].n], sg = Math.sign(figs[0].d);
+    const same = pls.every((q) => Math.abs(q.n[0] * n[0] + q.n[1] * n[1] + q.n[2] * n[2] - 1) < 1e-9 && Math.abs((q.o[0] - o[0]) * n[0] + (q.o[1] - o[1]) * n[1] + (q.o[2] - o[2]) * n[2]) < 1e-7);
+    return same && sg && figs.every((f) => Math.sign(f.d) === sg) ? { o, u: n.map((v) => v * sg) } : null;
+  })();
+  if (way) {
+    const off = way.o[0] * way.u[0] + way.o[1] * way.u[1] + way.o[2] * way.u[2];
+    const along = (l) => extentAlong(l, way.u).map((t) => t - off);
+    reach = Math.max(...w.reached.map((l) => along(l)[1]));
+    near = Math.min(Infinity, ...far.map((l) => along(l)[0]));
+    if (!(reach > 0)) reach = null; // (the planes' numbers do not fit what was cut: nothing is said of how far it goes)
+  }
+  if (!far.length) return { tool: long(), reach };
+  if (way && reach !== null) {
+    const deep = Math.max(reach, ...figs.map((f) => Math.abs(f.d)));
+    const gap = near - deep;
+    if (gap > 1e-4) {
+      const to = deep + Math.min(1, gap / 2);
+      let tool = null;
+      for (const f of figs) { const p = make(f, Math.sign(f.d) * to); tool = tool ? tool.fuse(p) : p; }
+      return { tool, reach };
+    }
+  }
+  const rest = far.length === 1 ? far[0] : makeCompound(far);
+  return { tool: long().cut(rest.clone()), reach };
+}
+/**
+ * A cut that stays through (`dec_feature_through_cut`, `in_2703`, `in_2704`): "once a breakthrough happens then that cut through geometry would be considered infinite at that point ... so long as it doesn't
+ * interact with another portion of the body it didn't cut in that forever direction". `want` says for each way the cut goes (`fwd`: the way its depth points, `back`: the other way of a cut that goes both ways)
+ * 1, it is kept through, or 2, judge it; `sides` are the figures of each way with their depths, `make(figure, depth, plain)` their prism (`plain`: begun exactly on the figure's plane, for judging; else as
+ * the cut's own tool begins, which is a hair behind the plane when `behindPlane`), `tool` the cut's tool at its own depths.
+ * A way that is kept, or that is judged to come out of the far side, is made long enough to pass the body as it is now, and of what that would take only the portions that are the cut's own are taken
+ * (`throughWay`, `throughTool`); a portion further along that the cut's depth pokes into is cut to that depth, as it would be by a cut that is not kept, and the step is given a `note` of it.
+ * A kept way that reaches nothing of the body now cuts nothing and stays kept. Each way is judged on its own.
+ * Returns `through`: the ways that are through (bit 1 `fwd`, bit 2 `back`), `shape` and `tool` when a way was made longer (null: the cut is made as it always was, by the caller), `reach`: how far each such way
+ * goes from the plane, and a `note` when the longer cut could not be made and the cut stands at its own depth.
+ * `kept` is, for a way that is kept, what it came out of when it was judged (`throughWay`); `walls` says it back, with what a way judged now comes out of, for the step to keep (`in_2801`).
+ */
+function throughCut(target, tool, want, sides, make, planeOf, fuzzy, behindPlane = true, kept = null) {
+  let bits = (want.fwd === 1 ? 1 : 0) | (want.back === 1 ? 2 : 0);
+  let longer = false, poked = false, unsure = null;
+  const walls = {};
+  const said = () => (walls.fwd || walls.back ? { walls: { ...walls } } : {});
+  try {
+    const [tb, sb] = [bounds(target), bounds(tool)];
+    const span = Math.hypot(...[0, 1, 2].map((i) => Math.max(tb.max[i], sb.max[i]) - Math.min(tb.min[i], sb.min[i]))) + 1; // (further than anything of the body is from anything of the tool)
+    const solidOf = (figs, depth, plain) => { let s = null; for (const f of figs) { const p = make(f, depth(f), plain); s = s ? s.fuse(p) : p; } return s; };
+    const ways = [];
+    const reach = [null, null];
+    [["fwd", 1], ["back", 2]].forEach(([key, bit], k) => {
+      const figs = sides[key] ?? [];
+      if (!figs.length) return;
+      const flag = want[key] ?? 0;
+      const own = (f) => f.d, far = (f) => f.d + Math.sign(f.d) * span;
+      const cutShort = () => solidOf(figs, own, false);
+      if (!flag) { ways.push({ tool: cutShort() }); return; }
+      // judged with tools that begin on the plane: the hair behind it is body, for a way that points out of the body the cut was drawn on, and is not a thing that way cuts
+      const short = solidOf(figs, own, true);
+      const long = solidOf(figs, far, true);
+      let u = null;
+      try { const sg = Math.sign(figs[0].d); u = figs.length === 1 ? wayBetween(short, long) : wayBetween(make(figs[0], sg, true), make(figs[0], 2 * sg, true)); } catch { u = null; }
+      const was = flag === 1 && kept?.[key]?.n >= 1 ? kept[key] : null;
+      const w = throughWay(target, short, long, u, was, figs.length > 1 ? () => figs.map((f) => make(f, far(f), true)) : null);
+      if (flag === 2 && w.through) { bits |= bit; if (w.walls) walls[key] = w.walls; }
+      if (was) walls[key] = was;
+      if (!(bits & bit) || !w.reached.length) { ways.push({ tool: cutShort() }); return; }
+      if (w.unsure) unsure = unsure ?? w.unsure;
+      longer = true;
+      const made = throughTool(w, figs, () => (behindPlane ? solidOf(figs, far, false) : long.clone()), (f, d) => make(f, d, false), planeOf);
+      reach[k] = made.reach;
+      if (w.partial.length) { // (a far portion the depth pokes into: cut to the depth, by the cut's own tool beside the longer one)
+        poked = true;
+        made.tool = made.tool.fuse(cutShort());
+        if (reach[k] !== null) reach[k] = Math.max(reach[k], ...figs.map((f) => Math.abs(f.d)));
+      }
+      ways.push({ tool: made.tool, took: w.inLong + w.inPartial });
+    });
+    if (!longer) return { through: bits, ...said(), shape: null, tool: null };
+    const whole = ways.length === 1 ? ways[0].tool : ways[0].tool.fuse(ways[1].tool);
+    const shape = cutChecked(target, whole, fuzzy);
+    if (!isValidSolid(shape)) throw new Error("the longer cut is not a valid solid");
+    // what was taken is what the portions it reaches held: no less than the larger of the ways, and (when every way was made longer) no more than them all
+    const vTarget = measureVolume(target), took = vTarget - measureVolume(shape), each = ways.map((x) => x.took ?? 0);
+    const tol = 1e-4 * Math.max(1, ...each) + 1e-5 * Math.abs(vTarget); // (a small cut out of a large body is a difference of two large volumes, each measured only to about 1e-6 of itself on curved faces, so the measuring noise is counted from the body's volume)
+    if (took < Math.max(...each) - tol || (ways.every((x) => x.took !== undefined) && took > each.reduce((a, b) => a + b, 0) + tol)) throw new Error("the longer cut took something else than the portions it reaches");
+    return { through: bits, ...said(), shape, tool: whole, reach, ...(poked ? { note: "this cut is kept through the part of the body it was made through; further along it ends inside another part of the body, which it cuts only to its own depth (make the cut deeper, or make a second cut, to go through that part too)" } : unsure ? { note: THROUGH_UNSURE[unsure] } : {}) };
+  } catch {
+    return { through: bits, ...said(), shape: null, tool: null, ...(longer ? { note: "this cut is kept through the body, but the longer cut could not be made here, so it is made at its own depth: check that it still goes through" } : {}) };
+  }
 }
 /** A figure pulled out in the open or into the body: cut when it takes material from the bodies it meets, else added (a body of its own when it meets none). `cut` says which. */
 function cutOrAdd(target, tool) {
   const t = touching(target, tool);
   const lumps = t ? t.hit : target.solids;
   if (lumps.length && !apartFrom(t ? partMet(target, tool) : target, tool)) { // (a tool apart from the bodies cuts nothing: no trial)
-    const trial = keptBoolean("cutOrAdd", lumps, tool, () => {
+    // several bodies met: the cut is tried on each by a boolean of its own, never on all of them as one compound (as `cutFrom`, `in_2740`). Bodies that lie in one another (a block pulled into a cylinder) are not an
+    // argument the kernel's boolean takes soundly as a compound: the trial found no cut, the figure was then joined to that compound, and both bodies were gone with a rod left in their place (`in_2802`).
+    // It is a cut when it takes material from any of them; each body cut is said to be that body's (`cameFrom`), and one the tool takes nothing from stands as it is.
+    const trial = lumps.length > 1 ? keptBoolean("cutOrAddEach", lumps, tool, () => {
+      let cut = false;
+      const done = makeCompound(lumps.flatMap((l) => {
+        const before = measureVolume(l);
+        try {
+          const left = l.clone().cut(tool.clone());
+          if (Math.abs(measureVolume(left) - before) > 1e-6 * Math.max(1, before)) { cut = true; cameFrom(left, l); return left.solids ?? [left]; }
+        } catch { /* this body stands as it is */ }
+        return [l];
+      }));
+      return cut ? { cut: true, done } : { cut: false };
+    }) : keptBoolean("cutOrAdd", lumps, tool, () => {
       const part = t ? (t.hit.length === 1 ? t.hit[0] : makeCompound(t.hit)) : target;
       const before = measureVolume(part);
       try {
@@ -1710,6 +3846,19 @@ function hollowByShells(outer, inner) {
   return out;
 }
 
+/** The part of the face `a` that lies in the face `b` (both in one plane): a compound of faces (the library's intersect is for solids only). */
+function commonOfFaces(a, b) {
+  const oc = getOC();
+  const builder = new oc.BRepAlgoAPI_Common();
+  const args = new oc.NCollection_List_TopoDS_Shape();
+  const tools = new oc.NCollection_List_TopoDS_Shape();
+  try {
+    args.Append(a.wrapped); tools.Append(b.wrapped);
+    builder.SetArguments(args); builder.SetTools(tools);
+    builder.Build();
+    return cast(builder.Shape());
+  } finally { args.delete(); tools.delete(); builder.delete(); }
+}
 /** A helix about the axis through `centre` along `dir`, starting at `radius` from it in the direction `xDir`: `pitch` mm a turn, `height` mm long (the library's own helix always starts in a direction it picks). */
 function helix(pitch, height, radius, centre, dir, xDir, left) {
   const oc = getOC();
@@ -1733,7 +3882,9 @@ function thickSolid(t, open, th, join = "Intersection", inter = false) {
   const builder = new oc.BRepOffsetAPI_MakeThickSolid();
   try {
     builder.MakeThickSolidByJoin(t.wrapped, list, -th, 1e-3, oc.BRepOffset_Mode.BRepOffset_Skin, inter, false, oc.GeomAbs_JoinType[`GeomAbs_${join}`], false);
-    return cast(builder.Shape());
+    const made = cast(builder.Shape());
+    recordLineage(builder, t); // (which face of the body each face of the wall came from, for the names: `q_kernel_history_names`)
+    return made;
   } finally {
     builder.delete();
     list.delete();
@@ -1743,18 +3894,78 @@ function thickSolid(t, open, th, join = "Intersection", inter = false) {
  * The wall's offset solid: by the way whose corners are sharp, and where the kernel cannot make that (a body with rounds and pockets comes back as a sliver of no volume, or "this shape has no type") by the other ways it has
  * (rounded corners, the intersection of the offset faces checked): the first that is a solid of the right size is the one. An inward offset stands inside the body's box and is not narrower than the box less a wall each side.
  */
+const WALL_THIN = "the wall could not be made at this thickness: the body is thinner than twice the wall somewhere, or the kernel cannot offset its shape";
+const failedWalls = new Set();
+/** A long text as a short one (two 32-bit hashes and its length). */
+export function textHash(text) {
+  let a = 0xdeadbeef, b = 0x41c6ce57;
+  for (let i = 0; i < text.length; i++) { const c = text.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+  return `${(a >>> 0).toString(36)}.${(b >>> 0).toString(36)}.${text.length}`;
+}
+/** Where a body's edges and those of its open faces are: what tells one body from another with the same volume and areas (a hole moved, a mirrored part). */
+function bodyPrint(t, open) {
+  const places = (es) => es.map((e) => { const q = e.startPoint, m = e.pointAt(0.5); const text = [q.x, q.y, q.z, m.x, m.y, m.z].map((x) => Math.round(x * 1e3)).join(","); q.delete?.(); m.delete?.(); return text; }).sort().join(";");
+  return textHash([places(edgesOf(t)), ...open.map((f) => places(edgesOf(f))).sort(), ...facesOf(t).map((f) => Math.round(faceArea(f) * 100)).sort((x, y) => x - y)].join("|"));
+}
 function thickSolidChecked(t, open, th) {
   const tb = bounds(t);
   const fits = (o) => {
     if (!isValidSolid(o) || !(Math.abs(measureVolume(o)) > 1e-9)) return false;
     if (th <= 0) return true;
+    if (Math.abs(measureVolume(o)) >= measureVolume(t) * (1 - 1e-6)) return false; // (an inward wall that took nothing away: the body back whole, `in_2321`)
     const ob = bounds(o);
     return [0, 1, 2].every((i) => ob.min[i] >= tb.min[i] - 1e-3 && ob.max[i] <= tb.max[i] + 1e-3 && ob.max[i] - ob.min[i] >= tb.max[i] - tb.min[i] - 2 * th - 1e-3 - (open.length ? th : 0));
   };
-  for (const [join, inter] of [["Intersection", false], ["Arc", true], ["Intersection", true], ["Arc", false]]) {
-    try { const o = thickSolid(t, open, th, join, inter); if (fits(o)) return o; } catch { /* the next way */ }
+  // the way that made the wall last time for this body is tried first (`orderWays`); each way is still checked by `fits`, so a way that stops working falls through to the rest
+  const shapeKey = `shell|${open.length}|${th > 0}|${Math.round(measureVolume(t) * 100)}`; // (this body: a failed first way costs seconds on a body with rounds and pockets, so the way that worked for it goes first in every answer, `dec_hollow_ways_first`)
+  const ways = [["Intersection", false], ["Arc", true], ["Intersection", true], ["Arc", false]];
+  // an inward wall that failed for this body, thickness and open faces fails the same way again: said at once (the five tries cost about 17 s on the owner's `model_65` with its rounds made last, and every recompile asked again, `in_2938`)
+  const failKey = `${shapeKey}|${th}|${open.map((f) => Math.round(faceArea(f) * 100)).sort().join(",")}`;
+  if (th > 0 && failedWalls.has(failKey)) throw new Error(WALL_THIN);
+  // A way kept from an earlier session is for this very hollow (the body's edges and face areas, the thickness, the open faces) and is tried first only when this session has learned none
+  const keptKey = `${failKey}|${bodyPrint(t, open)}`;
+  const order = orderWays(shapeKey, ways, keptKey);
+  let plain = order === ways; // (tried in the usual order, and every way before failed for good: the one that works is what a fresh start finds, and only that is kept across reloads)
+  for (const way of order) {
+    const [join, inter] = way;
+    try { const o = thickSolid(t, open, th, join, inter); if (fits(o)) { learnWay(shapeKey, way); if (plain && way !== ways[0]) keepWay(keptKey, way); return o; } } catch (e) { if (!lasting(e)) plain = false; /* the next way */ }
   }
-  return thickSolid(t, open, th);
+  let last = null;
+  try { last = thickSolid(t, open, th); } catch (e) { if (th <= 0) throw e; } // (a kernel exception on an inward wall is said below, in words)
+  // an inward wall that none of the ways could make as a valid solid that took something away: the body is thinner than twice the wall somewhere (the offset faces cross) or the kernel cannot offset its shape. Said, not passed on as the body unchanged or as "an invalid solid" (`dec_hollow`, `in_2321`)
+  if (th > 0 && (!last || !isValidSolid(last) || Math.abs(measureVolume(last)) >= measureVolume(t) * (1 - 1e-6))) {
+    failedWalls.add(failKey); if (failedWalls.size > 200) failedWalls.delete(failedWalls.values().next().value);
+    throw new Error(WALL_THIN);
+  }
+  return last;
+}
+/** Whether the answer being made is a rough one for a picture while a size is dragged (set by `compile`). */
+let quickNow = false;
+let roughRevolve = false;
+/** The way that last worked, by the kind of work (`orderWays`, `learnWay`): kept in every answer and tried first in the next. */
+const wonWays = new Map();
+/** The ways kept across reloads (`platform/way-store.ts`), each for one exact piece of work, so that a reload finds the same shape as a fresh start, only sooner. */
+const keptWays = new Map();
+let newWays = [];
+export function seedWays(entries) { for (const [key, way] of entries) if (keptWays.size < 200) keptWays.set(key, way); }
+/** The ways found since this was last asked: what the thread writes down. */
+export function takeNewWays() { const found = newWays; newWays = []; return found; }
+function keepWay(key, way) {
+  const text = JSON.stringify(way);
+  if (keptWays.get(key) === text) return;
+  keptWays.set(key, text); newWays.push([key, text]);
+  if (keptWays.size > 200) keptWays.delete(keptWays.keys().next().value);
+}
+/** `ways` in the order to try them: the way that last worked for this body (else the one kept for this exact work) goes first and the rest follow in their own order (none is left out). `ways` itself when nothing is known. */
+function orderWays(key, ways, exact) {
+  const won = wonWays.get(key) ?? keptWays.get(exact);
+  if (won === undefined) return ways;
+  const first = ways.find((w) => JSON.stringify(w) === won);
+  return first ? [first, ...ways.filter((w) => w !== first)] : ways;
+}
+function learnWay(key, way) {
+  wonWays.delete(key); wonWays.set(key, JSON.stringify(way));
+  if (wonWays.size > 200) wonWays.delete(wonWays.keys().next().value);
 }
 
 /** The value at x of the curve through the points [x, y] that goes through them all and does not overshoot between them (a monotone cubic: Fritsch and Carlson); beyond the first and last it goes on in a straight line. */
@@ -1834,23 +4045,79 @@ function mixedRound(t, set, list, size, mode, stations) {
 }
 
 /** Every edge of `set` made by `curvedRegion` from the body as it was, all cut or added; null if any cannot be. */
-function approximateRound(t, set, size, mode, stations) {
+/** mm within which the sections of a round made as a region (`curvedRegion`) are the same size. */
+const SECTIONS_ALIKE = 1e-9;
+/** MB of the kernel's memory that making a round as a region (`approximateRound`) may use up: a tool of an edge of the gear took 65 MB and not a byte of it came back, so its 30 edges took the 4096 MB the kernel has, in four minutes, and then the thread's own restart (in the page) or an opaque kernel error (the node tests) ended it. */
+const APPROXIMATE_GROWTH_MB = 1500;
+/**
+ * Where two rounded edges meet at a corner (the corner patch of the region round, `in_3157`): each tool ends on the plane across its own edge, so the two overlap on one side of the corner and leave a gap on the other,
+ * and the boolean at the touching end faces is fragile: the tooth corners of the gear came out as spikes and shards. Both tools are instead cut by the plane that halves the angle between the two edges there (a mitre), so they
+ * meet along it exactly. Returns [start, end], each `{ V, n }` (n pointing out of the piece, the tool keeps the side behind it) or null: the end is free or the edge is closed (the flat cut across the edge stands), more
+ * than one other rounded edge meets there, or the two run on tangent to each other (the plane across the edge is the mitre already).
+ */
+function mitreEnds(t, e, set) {
+  const near = (p, q) => Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z) < 1e-6;
+  const unit = (v) => { const l = Math.hypot(v[0], v[1], v[2]); return l > 1e-12 ? [v[0] / l, v[1] / l, v[2] / l] : null; };
+  if (near(e.startPoint, e.endPoint)) return null;
+  const leaving = (edge, atStart) => { const [p, q] = atStart ? [edge.startPoint, edge.pointAt(0.02)] : [edge.endPoint, edge.pointAt(0.98)]; return unit([q.x - p.x, q.y - p.y, q.z - p.z]); };
+  const all = edgesOf(t).filter((x) => x.hashCode !== e.hashCode && set.has(x.hashCode));
+  const ends = [true, false].map((atStart) => {
+    const V = atStart ? e.startPoint : e.endPoint;
+    const others = all.filter((x) => near(x.startPoint, V) || near(x.endPoint, V));
+    if (others.length !== 1) return null;
+    const x = others[0];
+    if (near(x.startPoint, x.endPoint)) return null;
+    const into = leaving(e, atStart);
+    const tB = leaving(x, near(x.startPoint, V));
+    if (!into || !tB) return null;
+    const out = into.map((c) => -c);
+    const n = unit([out[0] + tB[0], out[1] + tB[1], out[2] + tB[2]]);
+    if (!n) return null;
+    const c = n[0] * out[0] + n[1] * out[1] + n[2] * out[2];
+    if (c > Math.cos((MITRE_TANGENT_DEGREES * Math.PI) / 180) || c < MITRE_LEAST_COSINE) return null;
+    return { V, n, out, cos: c };
+  });
+  return ends.some((x) => x) ? ends : null;
+}
+/** Under this angle (degrees) between two rounded edges that meet, they are tangent: the plane across the edge is the mitre already. */
+const MITRE_TANGENT_DEGREES = 0.5;
+/** A mitre plane this nearly along the edge (cosine of the angle to the edge's direction) is not used: the tool would have to be extended a very long way (the corner is a hairpin). */
+const MITRE_LEAST_COSINE = 0.2;
+/** How far past its end a tool is extended before the mitre cuts it, in times the tool's reach and the tangent of the mitre's slope (some room over the exact need). */
+const MITRE_ROOM = 1.5;
+
+function approximateRound(t, set, size, mode, stations, info = {}) {
+  const heapAtStart = heapMegabytes();
   const byEdge = new Map();
   for (const f of facesOf(t)) for (const e of edgesOf(f)) byEdge.set(e.hashCode, [...(byEdge.get(e.hashCode) ?? []), { f, rev: e.wrapped.Orientation() === getOC().TopAbs_Orientation.TopAbs_REVERSED }]); // (the edge as the face's own outline has it: forward or reversed)
-  const tools = [];
-  for (const e of edgesOf(t).filter((x) => set.has(x.hashCode))) {
-    let r = null;
-    const here = byEdge.get(e.hashCode) ?? [];
-    try { r = curvedRegion(t, e, here.map((x) => x.f), here.map((x) => x.rev), size, mode, stations); } catch { r = null; }
-    if (!r) return null;
-    tools.push(r);
+  // a round limited to the width of a flat face ends where the flat ends, at the edge of the next face, and the kernel's boolean takes that badly: a tool that ends exactly there came back invalid (model_92: 1 and 1-1e-4 invalid, 1-1e-5 valid),
+  // one that stops a hair short leaves a strip of the face, a ring about 2e-5 wide. A tool that goes a little past (0.2 per cent of the width, about 3 micrometres) took the whole flat in the tries made and left only a speck of it (a lens
+  // 4 mm long and under a micrometre thick, `in_2520`), and it was valid on the first try; the others are for when it is not, each costing a boolean (a second or two)
+  for (const scale of [1.002, 1.004, 1.009, 1, 1 - 1e-5, 1 - 1e-4]) {
+    // the tools are made and used one at a time, so that each can be let go once it has been cut or added: all thirty of the gear's edges held together came to 2 GB of the kernel's 4 GB (65 MB for a tool); the answers are the same, as no tool depends on the body the ones before it made
+    let limited = false, any = false, made = t, broken = false;
+    for (const e of edgesOf(t).filter((x) => set.has(x.hashCode))) {
+      let r = null;
+      const here = byEdge.get(e.hashCode) ?? [];
+      try { r = curvedRegion(t, e, here.map((x) => x.f), here.map((x) => x.rev), size, mode, stations, scale, mitreEnds(t, e, set)); } catch { r = null; }
+      if (!r) return null;
+      if (heapMegabytes() > heapAtStart + APPROXIMATE_GROWTH_MB) return null; // (the tools use the kernel's memory for good: past this the round is not made, before it takes all of what the model's other steps and the thread's restart need)
+      any = true;
+      if (r.limited) limited = true;
+      if (!broken) {
+        try { made = r.convex ? made.cut(r.tool) : made.fuse(r.tool); } catch { broken = true; made = t; /* (the next scale: the tools that are left are still made, to know whether any cannot be and whether any was limited, as before) */ }
+      }
+    }
+    if (!any) return null;
+    if (!broken) {
+      try {
+        if (isValidSolid(made) && measureVolume(made) > 1e-6 && Math.abs(measureVolume(made) - measureVolume(t)) > 1e-9 * measureVolume(t) && volumesAgree(made)) { // (the last: a body that passes the other two with a face that meshes badly is not shown)
+          if (limited) info.limited = true; return made; }
+      } catch { /* (the next scale) */ }
+    }
+    if (!limited) return null; // (nothing was limited: another scale would give the same tools)
   }
-  if (!tools.length) return null;
-  try {
-    let made = t;
-    for (const { tool, convex } of tools) made = convex ? made.cut(tool) : made.fuse(tool);
-    return isValidSolid(made) && measureVolume(made) > 1e-6 && Math.abs(measureVolume(made) - measureVolume(t)) > 1e-9 * measureVolume(t) ? made : null;
-  } catch { return null; }
+  return null;
 }
 
 /**
@@ -1865,7 +4132,7 @@ function approximateRound(t, set, size, mode, stations) {
  * (a concave one). It is exact where the faces are planes along the edge and near it where they curve slowly across the size; it is the last thing tried, for an edge the kernel cannot round, a rim a region cannot make
  * and an edge between faces that are not flat and not a round wall (a cone, a sphere, a torus, a free surface). A closed edge is made in two halves. Null if it cannot be made.
  */
-function curvedRegion(t, e, fs, revs, size, mode, stations) {
+function curvedRegion(t, e, fs, revs, size, mode, stations, scale = 1, ends = null) {
   if (fs.length !== 2) return null;
   const dotp = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -1888,9 +4155,48 @@ function curvedRegion(t, e, fs, revs, size, mode, stations) {
     const ey = unit([a[1][0] - a[0][0] * cosA, a[1][1] - a[0][1] * cosA, a[1][2] - a[0][2] * cosA]);
     return { P, a, alpha, cosA, ex: a[0], ey, normal: cross3(a[0], ey), convex: dotp(norm[0], a[1]) < 0 };
   };
-  const section = (fr, sz) => {
+  const info = { limited: false };
+  // how far a flat face runs from the edge at P in the direction d (in the face, away from the edge) to the next edge of its outline: Infinity for a face that is not flat or when the outline is not met. The outline is walked in steps (a change of
+  // side of the line through P along d), the place where it changes found by halving on the edge itself, so a round outline gives its width, not the width to a chord
+  const outlinePoints = new Map();
+  const flatWidth = (f, P, d) => {
+    if (f.geomType !== "PLANE") return Infinity;
+    const nf = f.normalAt(P);
+    const m = unit(cross3([nf.x, nf.y, nf.z], d));
+    if (!m) return Infinity;
+    const gq = (q) => [dotp(m, [q.x - P.x, q.y - P.y, q.z - P.z]), dotp(d, [q.x - P.x, q.y - P.y, q.z - P.z])];
+    const g = (x, u) => gq(x.pointAt(u));
+    let best = Infinity;
+    for (const x of edgesOf(f)) {
+      const hc = x.hashCode;
+      if (hc === e.hashCode) continue;
+      const n = 96;
+      // (the places along the edge do not depend on where it is asked from: each of the 97 is found once for the edge, not at every one of the 25 sections, where each took kernel memory for good: 100 MB for an edge of the gear)
+      let at = outlinePoints.get(hc);
+      if (!at) { at = []; for (let k = 0; k <= n; k++) { const q = x.pointAt(k / n); at.push({ x: q.x, y: q.y, z: q.z }); } outlinePoints.set(hc, at); }
+      // (the 97 are looked at as plain numbers, in the order and with the arithmetic `gq` has: 9 million of them for one round of the gear, each with arrays made, took 20 of its 50 seconds)
+      const [m0, m1, m2, Px, Py, Pz] = [m[0], m[1], m[2], P.x, P.y, P.z];
+      let prev = m0 * (at[0].x - Px) + m1 * (at[0].y - Py) + m2 * (at[0].z - Pz);
+      for (let k = 1; k <= n; k++) {
+        const cur = m0 * (at[k].x - Px) + m1 * (at[k].y - Py) + m2 * (at[k].z - Pz);
+        if (prev * cur <= 0 && (Math.abs(prev) > 1e-9 || Math.abs(cur) > 1e-9)) {
+          let [lo, hi, glo] = [(k - 1) / n, k / n, prev];
+          for (let i = 0; i < 50; i++) { const mid = (lo + hi) / 2; const gm = g(x, mid)[0]; if (glo * gm <= 0) hi = mid; else { lo = mid; glo = gm; } }
+          const s = g(x, (lo + hi) / 2)[1];
+          if (s > 1e-6 && s < best) best = s;
+        }
+        prev = cur;
+      }
+    }
+    return best;
+  };
+  const dims = []; // (the reach and the radius of each section made, in the order made: whether the sections are all alike)
+  const section = (fr, sz, record = true) => {
     let reach = mode === "chamfer" ? sz : sz / Math.tan(fr.alpha / 2);
     let radius = sz;
+    // a flat face is only so wide where the round runs on it (`in_2513`): the round is limited to that width, so its tool does not go on past the flat into what is beside it (the rim of a round made before it) and leave a sliver of the face behind
+    const width = Math.min(...fs.map((f, i) => flatWidth(f, fr.P, fr.a[i])));
+    if (reach > width + 1e-9) { reach = width * scale; radius = mode === "chamfer" ? sz : reach * Math.tan(fr.alpha / 2); info.limited = true; }
     if (!fr.convex) {
       // added material past the end of the faces would stand out as a wing: no further than the faces go from the edge here (taken from the corners of each face)
       const far = fs.map((f, i) => { let m = 0; for (const p of faceVertices(f)) m = Math.max(m, dotp(fr.a[i], [p.x - fr.P.x, p.y - fr.P.y, p.z - fr.P.z])); return m; });
@@ -1898,6 +4204,7 @@ function curvedRegion(t, e, fs, revs, size, mode, stations) {
       if (reach > limit) { reach = limit; radius = mode === "chamfer" ? sz : limit * Math.tan(fr.alpha / 2); }
     }
     if (!(reach > 1e-6)) return null;
+    if (record) dims.push([reach, radius]);
     const [t1, t2] = [[reach, 0], [reach * fr.cosA, reach * Math.sin(fr.alpha)]];
     const eps = 1e-4;
     const [o1, o2] = [[0, -1], [-Math.sin(fr.alpha), fr.cosA]];
@@ -1920,10 +4227,34 @@ function curvedRegion(t, e, fs, revs, size, mode, stations) {
     // one smooth loft through all the sections of the half (a ruled piece between each two, joined, was slow and left the bends short)
     const sections = frames.map((fr, i) => section(fr, sizeAt(us[i])));
     if (sections.some((s) => !s)) return null;
-    const piece = sections[0].loftWith(sections.slice(1), { ruled: false });
+    // a straight edge between two flat faces, with sections that are all the same size, is a prism: the smooth loft through its 25 sections is the same shape as the one between the first and the last, and costs a surface of a high degree (65 MB of the kernel's memory and 8 s in a boolean, on each edge of the gear)
+    const alike = dims.length === sections.length && dims.every((d) => Math.abs(d[0] - dims[0][0]) < SECTIONS_ALIKE && Math.abs(d[1] - dims[0][1]) < SECTIONS_ALIKE);
+    const prism = e.geomType === "LINE" && !stations && alike && fs.every((f) => f.geomType === "PLANE");
+    const piece = prism ? sections[0].loftWith(sections[sections.length - 1], { ruled: true }) : sections[0].loftWith(sections.slice(1), { ruled: false });
     ring = ring ? ring.fuse(piece) : piece;
   }
-  return ring ? { tool: ring, convex } : null;
+  if (ring && ends && !closed) {
+    // the corner patch (`mitreEnds`): at an end shared with another rounded edge the tool goes on a little past its end, straight on, and is cut by the plane that halves the corner
+    const reachMax = Math.max(...dims.map((d) => d[0]));
+    const frameEnds = [frameAt(0), frameAt(1)];
+    const grown = [];
+    ends.forEach((end, i) => {
+      if (!end || !frameEnds[i]) return;
+      const sec = section(frameEnds[i], sizeAt(i), false);
+      if (!sec) return;
+      const slope = Math.sqrt(Math.max(0, 1 - end.cos * end.cos)) / end.cos;
+      const dir = frameEnds[i].normal;
+      const sign = dotp(dir, end.out) >= 0 ? 1 : -1;
+      grown.push({ end, piece: sec.extrude(MITRE_ROOM * reachMax * (slope + 0.2), { extrusionDirection: dir.map((x) => x * sign) }) });
+    });
+    if (grown.length) {
+      for (const g of grown) ring = ring.fuse(g.piece);
+      const bb = bounds(ring);
+      const big = 2 * Math.hypot(bb.max[0] - bb.min[0], bb.max[1] - bb.min[1], bb.max[2] - bb.min[2]) + 10;
+      for (const g of grown) ring = ring.intersect(slabSolid([g.end.V.x, g.end.V.y, g.end.V.z], g.end.n, -big, 1e-3, big));
+    }
+  }
+  return ring ? { tool: ring, convex, limited: info.limited } : null;
 }
 
 function rimFaces(e, fs) {
@@ -2150,6 +4481,32 @@ function rimCapped(t, set, size, mode) {
 }
 /** The faces, the edges and the faces of each edge of a body, found once for the body (`rimCapped` and `regionRound` both want them: for a gear of two hundred and fifty faces, a second each). */
 const topoMemo = new WeakMap();
+/**
+ * The flat faces beside the picked straight edges that are narrower (across the edge) than the round's size: the round takes the whole face and goes on into the next (a 3 mm fillet on the edge of a 2 mm wall
+ * leaves no side face, and the kernel calls that a valid solid). Only faces made of straight sides are measured, so a bulge never makes one look narrower than it is. Returns the narrowest width, or null.
+ */
+function narrowFace(t, set, size) {
+  if (!set || !(size > 0)) return null;
+  const { byEdge } = topoOf(t);
+  let least = null;
+  for (const e of edgesOf(t).filter((x) => set.has(x.hashCode) && x.geomType === "LINE")) {
+    const A = e.startPoint, B = e.endPoint, len = Math.hypot(B.x - A.x, B.y - A.y, B.z - A.z);
+    if (!(len > 1e-6)) continue;
+    const u = [(B.x - A.x) / len, (B.y - A.y) / len, (B.z - A.z) / len];
+    for (const f of byEdge.get(e.hashCode) ?? []) {
+      if (f.geomType !== "PLANE") continue;
+      const sides = edgesOf(f);
+      if (sides.some((x) => x.geomType !== "LINE")) continue;
+      const n = f.normalAt(), nn = Math.hypot(n.x, n.y, n.z) || 1;
+      const d = [(n.y * u[2] - n.z * u[1]) / nn, (n.z * u[0] - n.x * u[2]) / nn, (n.x * u[1] - n.y * u[0]) / nn];
+      let w = 0;
+      for (const s of sides) for (const q of [s.startPoint, s.endPoint]) w = Math.max(w, Math.abs((q.x - A.x) * d[0] + (q.y - A.y) * d[1] + (q.z - A.z) * d[2]));
+      if (w > 1e-6 && w < size - 1e-6 && (least === null || w < least)) least = w;
+    }
+  }
+  return least;
+}
+
 function topoOf(t) {
   let m = topoMemo.get(t);
   if (!m) {
@@ -2235,6 +4592,8 @@ function smoothChain0(t, set, byEdge) {
 
 function regionRound(t, set0, size, mode, stations) {
   const { faces, byEdge } = topoOf(t);
+  const rimsOf = new Map(); // (what rimFaces says of an edge does not change in this call, and the wholeRim search below asks it of every edge again for every edge picked)
+  const rimOf = (e, fs) => { let r = rimsOf.get(e.hashCode); if (r === undefined) { r = rimFaces(e, fs); rimsOf.set(e.hashCode, r); } return r; };
   // the kernel's round follows an edge on round the edges that carry it on smoothly (`in_508`: the chamfer of the one straight side of a stadium-shaped slot is the chamfer of the whole outline, two sides and two
   // arcs, for the kernel; the region of the one side took off a third, and a bigger chamfer took off less): the region does the same, when every edge it takes up is one it can make
   const set = stations ? set0 : smoothChain(t, set0, byEdge) ?? set0;
@@ -2254,11 +4613,11 @@ function regionRound(t, set0, size, mode, stations) {
     for (const e of picked) {
       if (skipped.has(e.hashCode)) continue;
       const fs = byEdge.get(e.hashCode) ?? [];
-      const rf = rimFaces(e, fs);
+      const rf = rimOf(e, fs);
       if (!rf) continue;
       const same = (x) => {
         if (x.geomType !== "CIRCLE") return false;
-        const rx = rimFaces(x, byEdge.get(x.hashCode) ?? []); // (the other half is between the same flat face and the other half of the round wall, which the kernel may keep as two faces)
+        const rx = rimOf(x, byEdge.get(x.hashCode) ?? []); // (the other half is between the same flat face and the other half of the round wall, which the kernel may keep as two faces)
         if (!rx || rx.plane.hashCode !== rf.plane.hashCode) return false;
         try {
           const c = x._geomAdaptor().Circle();
@@ -2276,7 +4635,7 @@ function regionRound(t, set0, size, mode, stations) {
   }
   for (const e of edgesOf(t).filter((x) => set.has(x.hashCode) && !skipped.has(x.hashCode))) {
     const fs = byEdge.get(e.hashCode) ?? [];
-    if (rimFaces(e, fs)) {
+    if (rimOf(e, fs)) {
       // a rim: a circle where a flat face meets a round wall about the same axis (the end of a post or a hole, the foot of a post): made by revolving the corner region about the axis (`rimTool`)
       const rim = rimTool(e, fs, size, mode, stations, wholeRim.has(e.hashCode), !stations && !wholeRim.has(e.hashCode) ? rimEnds(t, e, set, faces, byEdge) : null);
       if (!rim) return null;
@@ -2381,21 +4740,25 @@ function regionRound(t, set0, size, mode, stations) {
   if (!tools.length) return null;
   let made = t;
   const diag = (() => { const bb = bounds(t); return Math.hypot(bb.max[0] - bb.min[0], bb.max[1] - bb.min[1], bb.max[2] - bb.min[2]); })();
+  let madeVolume = measureVolume(made); // (the volume of what the next tool is cut from or fused to: the volume of the last result, not measured again)
   for (const { tool, convex } of tools) {
-    const before = measureVolume(made);
+    const before = madeVolume;
     const toolVolume = measureVolume(tool);
     let next = convex ? made.cut(tool) : made.fuse(tool);
+    let nextVolume = measureVolume(next);
     // a boolean can do nothing and say nothing (`in_514`: at 10.75 mm one cut of a round of 10 mm took off nothing, at 10.5 and 11 the same cut took off 413 and 454 mm3, so a bigger round left more of the body):
     // the result is a valid body, so no check sees it. A cut or a fill of a tool that has volume and changed nothing is made again with the tool moved a hair, along each axis in turn.
-    if (toolVolume > 1e-6 && Math.abs(measureVolume(next) - before) < 1e-9 * Math.max(1, before)) {
+    if (toolVolume > 1e-6 && Math.abs(nextVolume - before) < 1e-9 * Math.max(1, before)) {
       for (const shift of [[1, 0, 0], [0, 1, 0], [0, 0, 1], [-1, 0, 0], [0, -1, 0], [0, 0, -1]]) {
         let moved;
         try { moved = tool.clone().translate(shift.map((x) => x * 1e-4 * Math.max(1, diag))); next = convex ? made.clone().cut(moved) : made.clone().fuse(moved); } catch { continue; }
-        if (Math.abs(measureVolume(next) - before) >= 1e-9 * Math.max(1, before) && isValidSolid(next)) break;
+        if (Math.abs(measureVolume(next) - before) >= 1e-9 * Math.max(1, before) && isValidSolid(next)) { nextVolume = measureVolume(next); break; }
         next = convex ? made.cut(tool) : made.fuse(tool); // (still nothing: the tool is perhaps not on the body; the first result stands)
+        nextVolume = measureVolume(next);
       }
     }
     made = next;
+    madeVolume = nextVolume;
   }
   // where three rounded edges meet at a corner of three faces at right angles (the corner of a block) and the size is small enough for the rounds not to meet, the corner is a piece of a sphere, as the kernel makes it
   // (the three regions leave the corner as the three rounds cross; the cube of the size at the corner without the ball is taken off)
@@ -2439,7 +4802,9 @@ function withNeighbours(t, set, size, mode) {
     try {
       const pick = (ef) => ef.when(({ element }) => hashes.has(element.hashCode));
       const made = mode === "chamfer" ? t.chamfer(size, pick) : t.fillet(size, pick);
-      if (isValidSolid(made)) return { shape: made, note: `the ${mode === "chamfer" ? "chamfer" : "fillet"} was made together with ${extra.length === 1 ? "the edge" : `${extra.length} edges`} that meet${extra.length === 1 ? "s" : ""} it at a corner: the kernel cannot blend that corner with this edge alone` };
+      if (isValidSolid(made)) return { shape: made, note: mode === "chamfer"
+        ? (extra.length === 1 ? "the chamfer was made together with the edge that meets it at a corner: the kernel cannot blend that corner with this edge alone" : `the chamfer was made together with ${extra.length} edges that meet it at a corner: the kernel cannot blend that corner with this edge alone`)
+        : (extra.length === 1 ? "the fillet was made together with the edge that meets it at a corner: the kernel cannot blend that corner with this edge alone" : `the fillet was made together with ${extra.length} edges that meet it at a corner: the kernel cannot blend that corner with this edge alone`) };
     } catch { /* the next */ }
   }
   return null;
@@ -2459,21 +4824,127 @@ function diagnose(make, refs, count, v) {
   return { culprits, largest, searched: count <= 8, total: refs.length, size: v };
 }
 
+/** A copy of a solid that shares nothing with it (its surfaces and curves are its own): what is tried on the copy cannot change the solid. */
+function ownCopy(shape) {
+  try { const c = shape.clone().translate([0, 0, 0]); return c && facesOf(c).length === facesOf(shape).length ? c : shape; } catch { return shape; }
+}
+/** How near the point of a lasting name and the point of a face must be for the face to be the name's (both are read from the same body, so only rounding stands between them; as `NAMED_WALL_SAME`). */
+const PAST_FACE_SAME = 1e-6;
+/** mm within which a face and an edge touch: the faces a rounded edge lies on, and the ones it ends at, are at no distance from it, and only the kernel's rounding stands between that and nothing. */
+const EDGE_TOUCHES = 1e-6;
+/** How alike two faces' surfaces must be to be the same surface, before a round and after it (mm for a place, a radius and a box; the same number for how far two unit directions may differ): the round made the body again, so the same surface is read twice and only rounding is between them. */
+const SAME_SURFACE = 1e-6;
+/**
+ * The steps whose faces a round reached although its edge has nothing to do with them, when the round is made after steps the list has after it (`op.past`: those steps' ops, `floatRounds` in `graph.ts`;
+ * `in_2951` (2), rows 10 and 26 of the modelling session of `in_2991`). A round is put behind a later step so that it follows its edge when that step moves the edge or makes it longer. A step that made
+ * something of its own which the round then meets is another matter (a hole drilled 3 mm from the edge of a fillet of 6): made after it, the round bulged beside the hole and the body was not the one the
+ * person built (22 923.82 mm3 for 22 909.26). Those steps' ids are said back (`ranInto`), and `compile` asks again with this round kept in front of them (`held` of `buildGraph`).
+ * Read from the body the round is made on (`t`) and the body it left (`made`): `names` are the lasting names of the faces of `t`, of which the ones a past step made begin with that step's id; `edges` are
+ * the edges being rounded. A face of a past step counts when both hold:
+ * - it does not touch a rounded edge. The faces beside the edge and the ones it ends at are the round's own business: a step that made the edge longer made them, and the round is to follow there (after
+ *   review of `in_2997`: nearness alone took the round off a block made taller, 71 892.70 mm3 for 71 839.05);
+ * - a face the round made (one of `made` whose surface no face of `t` has) is at no distance from it. A hole that stands near the edge but inside the round's arc is not met and does not count (after
+ *   review: nearness alone sent such a model to the list's own order, where a later pull was made on the rounded body).
+ * A hole whose mouth cuts the rounded edge in pieces touches it, so it is not said here: that round is as it was before `in_2997`.
+ */
+function roundRanInto(t, made, edges, names, past) {
+  try {
+    const mine = (names ?? []).filter((m) => m.c && past.some((id) => m.name.startsWith(`${id}:`)));
+    if (!mine.length || !edges.length) return null;
+    const gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const offLine = (o, n, p) => { const d = [p[0] - o[0], p[1] - o[1], p[2] - o[2]], k = dot3(d, n); return Math.hypot(d[0] - n[0] * k, d[1] - n[1] * k, d[2] - n[2] * k); };
+    const sameSurface = (a, b) => a.kind === b.kind && (a.kind === "plane" ? dot3(a.n, b.n) >= 1 - SAME_SURFACE && Math.abs(dot3(a.n, [a.c[0] - b.c[0], a.c[1] - b.c[1], a.c[2] - b.c[2]])) <= SAME_SURFACE
+      : a.kind === "cyl" ? Math.abs(Math.abs(dot3(a.n, b.n)) - 1) <= SAME_SURFACE && Math.abs(a.r - b.r) <= SAME_SURFACE && offLine(a.o, a.n, b.o) <= SAME_SURFACE
+      : a.type === b.type && gap(a.lo, b.lo) <= SAME_SURFACE && gap(a.hi, b.hi) <= SAME_SURFACE);
+    const faces = surfacesOf(t);
+    const fresh = surfacesOf(made).filter((x) => !faces.some((f) => sameSurface(x, f))); // (what the round made)
+    if (!fresh.length) return null;
+    const apart = (a, b) => [0, 1, 2].some((k) => a.lo[k] > b.hi[k] + EDGE_TOUCHES || a.hi[k] < b.lo[k] - EDGE_TOUCHES); // (their boxes alone say they do not meet)
+    const hit = new Set();
+    for (const m of mine) {
+      const id = past.find((x) => m.name.startsWith(`${x}:`));
+      if (hit.has(id)) continue;
+      const f = faces.find((x) => x.kind === (m.kind ?? "plane") && gap(x.c, m.c) <= PAST_FACE_SAME);
+      if (!f) continue; // (not a face of this body: the round is made on one body of several)
+      const met = fresh.filter((x) => !apart(x, f));
+      if (!met.length || edges.some((e) => measureDistanceBetween(e, f.face) <= EDGE_TOUCHES)) continue; // (out of the round's way; or beside the edge, or at its end)
+      if (met.some((x) => measureDistanceBetween(x.face, f.face) <= EDGE_TOUCHES)) hit.add(id);
+    }
+    return hit.size ? [...hit] : null;
+  } catch { return null; } // (what cannot be read is not said: the round is as it was made)
+}
+/**
+ * The pulls a cut does not stand clear of, of the pulls of flat faces that were put in front of it (`op.over` of an extrusion that cuts: each pull's op, its face's lasting name and its distance where
+ * the cut stands; `floatRounds` and `cutsPassed` in `graph.ts`, `in_3017`). The list has such a pull after the cut, and what the person saw was the pull made on the body with the cut in it. Made before
+ * the cut it gives the same body when the cut took nothing of the face (the pull then moved the whole of it) and its tool takes nothing of what the pull added:
+ * - a face pulled out: the tool is at a distance from the slab between the face as it was and the face as it is (the face's own prism, back by the distance; its far end is the face as it was);
+ * - a face pushed in: the tool is at a distance from the face as it was. What the push took and what the cut takes may then overlap, and the body is the same in either order.
+ * `target` is the body the cut is made on, which has the pull in it, and `names` its faces' lasting names: the face is read where it is now. `tool` is what the cut takes (its longer tool when it is
+ * kept through). A pull whose face cannot be read, or measured against, counts as met: `compile` then has it made where the list has it (`standing` of `buildGraph`). Null when every pull is clear.
+ */
+function pullsMet(target, names, tool, over, order) {
+  const met = [];
+  for (const whole of over) {
+    const pieces = whole.cuts ? piecesOf(names, whole.name, whole.cuts, order).faces : [];
+    for (const p of pieces.length > 1 ? pieces.map((m) => ({ ...whole, name: m.name })) : [whole]) {
+    let clear = false;
+    try {
+      const ref = refOfName(names, p.name);
+      if (ref && Number.isFinite(p.distance)) {
+        const face = findFace(target, ref);
+        const fn = face.normalAt(), fl = Math.hypot(fn.x, fn.y, fn.z);
+        const back = [fn.x, fn.y, fn.z].map((v) => (-v / fl) * p.distance);
+        const was = p.distance > 0 ? basicFaceExtrusion(face.clone(), new Vector(back)) : face.clone().translate(back);
+        clear = measureDistanceBetween(tool, was) > EDGE_TOUCHES;
+      }
+    } catch { clear = false; }
+    if (!clear && !met.includes(p.pull)) met.push(p.pull);
+    }
+  }
+  return met.length ? met : null;
+}
+/**
+ * The bodies a step of the whole model works on when bodies made later than the step stand before it in the list (`op.except`: the ops of the steps that added those bodies, `addedLater` in
+ * `operation/frames.ts`; `in_3017`, row 11 of the modelling session of `in_2991`). A move, turn, scale, mirror or repeat that names no body was made for the bodies the model had then. With History
+ * rolled back, a body drawn above it stood in the model when the step was made again, and was moved, turned or copied with the rest; a turn about the middle of the model was about the middle of both.
+ * A body is named after the step that made it (`x_<step>`, `x_<step>.<n>`), so the bodies left alone are the ones named after a step of `except`.
+ * Gives the solid, or the compound of the solids, to work on (`lump`), the solids left as they are (`rest`), and the ids and boxes of the bodies worked on (for the markers and the lasting names, which
+ * move with them and with no other body: `moveMarkers`, `carried`). Null when there is nothing to leave out, which is every model made without rolling History back. When every body the step was made
+ * for is gone and only later ones stand, the step has nothing to work on and says so, as a step that names a body which is gone does.
+ */
+function withoutLater(target, op) {
+  const markers = target.markers ?? [];
+  if (op.body || !op.except?.length || markers.length < 2) return null;
+  const later = (m) => op.except.some((x) => m.id === x || m.id.startsWith(`${x}.`));
+  const skip = markers.filter(later);
+  if (!skip.length) return null;
+  const keep = markers.filter((m) => !later(m));
+  if (!keep.length) throw new Error("that body is not there any more");
+  const found = lumpsByName(target.shape, markers, skip.map((m) => m.id));
+  if (!found || !found.rest.length) return null;
+  return { lump: found.rest.length === 1 ? found.rest[0] : makeCompound(found.rest), rest: found.picked, ids: keep.map((m) => m.id), boxes: found.rest.map((l) => quickBox(l)) };
+}
 /** OCCT in WASM can throw opaque WebAssembly.Exception objects with no message; say so plainly. */
 function describeError(e, op) {
   if (e?.detail && op?.type === "edgeMod") {
     const d = e.detail;
-    const what = op.mode === "chamfer" ? "chamfer" : "fillet";
-    const where = d.culprits && d.culprits.length && d.culprits.length < d.total ? `on ${d.culprits.length} of the ${d.total} edges (they flash red)` : d.total === 1 ? "on this edge" : "on these edges";
-    if (!d.searched) return `a ${what} of ${Math.round(d.size * 100) / 100} mm cannot be made ${where}: the faces beside it are too small for that size, or a fillet or chamfer made earlier meets it`;
-    if (!d.largest) return `a ${what} cannot be made ${where} at any size: the kernel cannot blend the corner where it meets the other edges, even with them (select the edges that meet it too, or change the shape there)`;
-    return `a ${what} of ${Math.round(d.size * 100) / 100} mm cannot be made ${where}: the most that works here is about ${d.largest} mm (a fillet or chamfer made earlier next to it can also stop it)`;
+    const chamfer = op.mode === "chamfer", size = Math.round(d.size * 100) / 100;
+    const some = d.culprits && d.culprits.length && d.culprits.length < d.total;
+    // (whole sentences, one for each shape and place: they are translated as they stand, `dec_languages`)
+    const where = some ? `on ${d.culprits.length} of the ${d.total} edges (they flash red)` : d.total === 1 ? "on this edge" : "on these edges";
+    if (!d.searched) return chamfer ? `a chamfer of ${size} mm cannot be made ${where}: the faces beside it are too small for that size, or a fillet or chamfer made earlier meets it` : `a fillet of ${size} mm cannot be made ${where}: the faces beside it are too small for that size, or a fillet or chamfer made earlier meets it`;
+    if (!d.largest) return chamfer ? `a chamfer cannot be made ${where} at any size: the kernel cannot blend the corner where it meets the other edges, even with them (select the edges that meet it too, or change the shape there)` : `a fillet cannot be made ${where} at any size: the kernel cannot blend the corner where it meets the other edges, even with them (select the edges that meet it too, or change the shape there)`;
+    return chamfer ? `a chamfer of ${size} mm cannot be made ${where}: the most that works here is about ${d.largest} mm (a fillet or chamfer made earlier next to it can also stop it)` : `a fillet of ${size} mm cannot be made ${where}: the most that works here is about ${d.largest} mm (a fillet or chamfer made earlier next to it can also stop it)`;
   }
-  if (e instanceof Error) return e.message;
-  if (typeof e === "string") return e;
+  // (a message of the kernel's library or of JavaScript itself is English for a programmer, not for the person: the plain sentence below is said instead)
+  const own = (m) => !/BRep|Standard_|Geom[A-Za-z]*_|TopoDS|command not done|Cannot read|is not a function|is not defined|Aborted|RuntimeError/.test(m);
+  if (e instanceof Error && !(e instanceof TypeError || e instanceof RangeError || e instanceof ReferenceError) && own(e.message)) return e.message;
+  if (typeof e === "string" && own(e)) return e;
+  if (e instanceof Error || typeof e === "string") console.warn("kernel:", e);
   // the kernel says nothing when it cannot build a shape: say what was being done, and the usual reason
-  if (op?.type === "edgeMod") return `the kernel could not make a ${op.mode === "chamfer" ? "chamfer" : "fillet"} of that size on this edge: it is probably too big for the faces beside it (try a smaller size)`;
-  if (op?.type === "cylRadius" || op?.type === "faceExtrude" || op?.type === "faceExtend") return "the kernel could not make that size (it may be too small, too big, or run into another part of the model)";
+  if (op?.type === "edgeMod") return op.mode === "chamfer" ? "the kernel could not make a chamfer of that size on this edge: it is probably too big for the faces beside it (try a smaller size)" : "the kernel could not make a fillet of that size on this edge: it is probably too big for the faces beside it (try a smaller size)";
+  if (op?.type === "cylRadius" || op?.type === "cylMove" || op?.type === "faceExtrude" || op?.type === "faceExtend") return "the kernel could not make that size (it may be too small, too big, or run into another part of the model)";
   if (op?.type === "loft") return "the kernel could not loft through those sections (it gave no reason): a side of one that is almost straight, or two sides that nearly touch, can do it; try a small change of a size";
   return "the kernel could not make this step (it gave no reason)";
 }
@@ -2521,7 +4992,7 @@ function ownSolid(ctx, op, kind, ids, build) {
   kernelStats.prismsBuilt++;
   const had = new Set(ctx.roleFigs ? ctx.roleFigs.keys() : []);
   const value = build();
-  if (ownKey) {
+  if (ownKey && !value.rough) { // (a rough one, the pieces not fused, is not kept: the whole one is asked for next, `in_2198`)
     prisms.set(ownKey, { value, solid: value.solid, roles: ctx.roleFigs ? [...ctx.roleFigs.entries()].filter(([k]) => !had.has(k)) : null, note: ctx.sweepNote ? ctx.sweepNote.note ?? null : undefined });
     keepWithin(prisms, ownKey, value.solid);
   }
@@ -2529,14 +5000,31 @@ function ownSolid(ctx, op, kind, ids, build) {
 }
 
 /** How many bodies' own solids were built and how many were kept ones (read by the tests, `dec_per_body_checks`). */
-export const kernelStats = { prismsBuilt: 0, prismsReused: 0, partialBooleans: 0, booleansKept: 0, apartSkipped: 0 };
+export const kernelStats = { prismsBuilt: 0, prismsReused: 0, partialBooleans: 0, booleansKept: 0, apartSkipped: 0, failuresKept: 0, spoiledMade: 0 };
 /** Forget what is kept of bodies, so that the next answer is worked out from nothing (for the tests: the kept and the worked-out answers are to be the same). */
-export function clearKernelCaches() { prisms.clear(); booleans.clear(); validSolids.clear(); uncrossed.clear(); memo.clear(); clearNameCaches(); }
+export function clearKernelCaches() { prisms.clear(); booleans.clear(); validSolids.clear(); uncrossed.clear(); memo.clear(); failed.clear(); clearNameCaches(); clearLineage(); }
 /** The size (MB) of the kernel's memory above which no step is made (`KERNEL_MEMORY_STOP_MB` in `kernel-async.ts` is the same number: a thread above it is restarted). */
 let memoryStopMb = 3300;
 export function setMemoryStop(mb) { memoryStopMb = mb; }
 const heapMegabytes = () => { try { return Math.round((getOC().wasmMemory?.buffer.byteLength ?? 0) / 1048576); } catch { return 0; } };
 const memo = new Map(); // key -> { value, own }
+/**
+ * Steps that could not be made, by the same key as the answers kept (`memo`): what a step is made from decides whether it can be made, so a step that failed on the same body with the same numbers fails the same way, and
+ * is not tried again for as long as it takes (a fillet of a gear's face that the kernel cannot make took ten seconds to find out, and was found out three times in one change: by the change, by the answer that came after
+ * it and by taking the step back). Only the answer of a whole (not a rough) try is kept, and not a failure of the kernel's memory or of a thread that went: those are of the moment, not of the step.
+ */
+const failed = new Map(); // key -> the error
+const FAILED_COUNT = 200;
+const ofTheMoment = (e) => /memory|out of|abort|unreachable|worker|stack|RuntimeError/i.test(`${e?.name ?? ""} ${e?.message ?? e}`);
+/** What a failure thrown by the kernel itself says (it is a `WebAssembly.Exception`, not an `Error`), or null when it cannot be read. */
+const kernelSays = (e) => { try { return typeof WebAssembly.Exception === "function" && e instanceof WebAssembly.Exception ? getOC().getExceptionMessage(e).join(" ") : null; } catch { return null; } };
+/** Whether a failure is the step's own, to be found again the same way, and not one of the moment. A failure thrown by the kernel is kept only when it can be read, is not one of memory and the kernel has room (a failure for want of memory can be thrown under another name). */
+function lasting(e) {
+  if (e instanceof Error) return !ofTheMoment(e);
+  const said = kernelSays(e);
+  return said !== null && !/memory|bad_alloc|alloc/i.test(said) && heapMegabytes() < 2000;
+}
+const rememberFailure = (key, e) => { if (!lasting(e)) return; failed.delete(key); failed.set(key, e); while (failed.size > FAILED_COUNT) failed.delete(failed.keys().next().value); };
 /**
  * The answers kept for the steps, the oldest forgotten first once they hold more than `MEMO_FACES` faces of their own (a step's own are the faces its answer has beyond its target's, the answers of a row of steps
  * sharing the solids of the bodies before them) or `MEMO_COUNT` answers. A count of 96 was a cliff at 48 plain parts (a sketch and a push each), after which every step made them all again (`in_857`).
@@ -2573,8 +5061,10 @@ const LOCAL = {
   faceExtend: (op) => [op.ref?.point],
   faceTilt: (op) => [op.ref?.point],
   cylRadius: (op) => [op.ref?.center],
+  cylMove: (op) => [op.ref?.center],
   cylDraft: (op) => [op.ref?.center],
   edgeMod: (op) => [].concat(op.ref ?? []).map((r) => r.mid),
+  shell: (op) => [op.refs?.[0]?.point ?? op.keep?.[0]?.point ?? op.point], // (a hollow of one of several bodies: the body that has the first face named, or the point a closed one was made at)
 };
 // a preview of an extrusion (`in_1064`) may leave out the boolean for a figure that is apart from the bodies it is near
 {
@@ -2587,38 +5077,489 @@ const LOCAL = {
   OPS.sweep = (op, ctx) => { const sink = {}; ctx.sweepNote = sink; try { const v = sweep0(op, ctx); return sink.note && v?.kind === "solid" ? { ...v, note: sink.note } : v; } finally { ctx.sweepNote = null; } };
 }
 
+/**
+ * A step that names its body (`op.body`: a move, a turn, a scale, a repeat or a reshape of one body) when the model has one body left, and it is another (`in_2997`, row 5 of
+ * `docs/reviews/modelling_session_2026-12-17.md`): the body the step names is gone, which is an error on the step, as it is among several bodies. Before, a named body was only looked up among several, and
+ * with one left the step was done to that one: a copy of a repeat lifted by a Move, the repeat then changed so its copies ran into one body, and the whole body was lifted with no word. A step that names no
+ * body (every step made with one body), and a body that is told by no marker, are as before.
+ */
+/** Whether the model has one body left and it is another than the one named (the one body left carries the first body's name; where it is plainly another of them it says which, `is`, `oneLeft` in `bodies.mjs`: a step that names that one names the body that is there). */
+const namesAnother = (body, markers) => !!body && markers?.length === 1 && markers[0].id !== body && markers[0].is !== body;
+function bodyGone(op, markers) {
+  if (namesAnother(op.body, markers)) throw new Error("that body is not there any more");
+}
+
+/** The steps of `LOCAL` that name a flat face ({ n, d, point } or a name): their body is told by that face when the point is in the boxes of several (`faceOfStep`). */
+const FACE_LOCAL = { faceExtrude: true, faceExtend: true, faceTilt: true };
+/**
+ * The flat face a step names, as it is in the whole model now (by its name when the model keeps names, `namedRef`; else the numbers the step carries), for choosing the body the step works on; null when it cannot be
+ * read here (the step then says why itself, as before).
+ */
+function faceOfStep(op, ctx) {
+  if (!FACE_LOCAL[op.type] || !op.ref) return null;
+  try { const ref = namedRef(op, ctx); return ref?.point && (ref.n || ref.axis !== undefined) ? ref : null; } catch { return null; }
+}
+/** How well a solid has the flat face of `ref` (for `lumpAt`): a face facing that way, on that plane, its box holding the point (as `findFace` first looks for it); the number is how far that face's middle is from the point. Null: it has no such face. */
+const faceFit = (ref) => (solid) => {
+  const { n, d } = refPlane(ref), tol = 1e-3;
+  let best = null;
+  for (const f of flatFacing(solid, n)) {
+    const c = f.center;
+    if (Math.abs(n[0] * c.x + n[1] * c.y + n[2] * c.z - d) > tol) continue;
+    const [lo, hi] = f.boundingBox.bounds;
+    if (ref.point.some((p, i) => p < lo[i] - tol || p > hi[i] + tol)) continue;
+    const gap = Math.hypot(c.x - ref.point[0], c.y - ref.point[1], c.z - ref.point[2]);
+    if (best === null || gap < best) best = gap;
+  }
+  return best;
+};
+
+/** The lines a round or a chamfer names, as they are in the whole model now (by their lasting names where the model keeps names, `namedEdgeRefs`). */
+const linesOfStep = (op, ctx) => linesNamed(ctx, op.target, op.ref ?? []);
+/**
+ * For a step that says which body it is on (`op.ofBody`, `in_2803`) and names no flat face to pull: whether a solid has what the step names (for `lumpAt`'s `same`: 0 when it has, null when not), or null when
+ * that cannot be asked here (a round wall, a hollow with no face open: the bodies are then told by how near the middles of their boxes are). The lines of a round or a chamfer: every one of them, exactly where
+ * the step has it (`edgeMatches`; by its lasting name where the model keeps names). A hollow: its first face.
+ */
+function sameOfStep(op, ctx) {
+  try {
+    if (op.type === "edgeMod") {
+      const refs = linesOfStep(op, ctx);
+      return refs.length ? (solid) => { const edges = edgesOf(solid); return refs.every((r) => edges.some((e) => edgeMatches(e, r))) ? 0 : null; } : null;
+    }
+    if (op.type === "shell") { const ref = op.refs?.[0] ?? op.keep?.[0]; return ref?.point && (ref.n || ref.axis !== undefined) ? faceFit(ref) : null; }
+  } catch { /* (the step says why itself, as before) */ }
+  return null;
+}
+/** Which way the faces of `solid` that the line `ref` lies between face at the line's middle (outward, sorted, written as in an edge's signature); empty when the solid has no such line. */
+function sidesOfLine(solid, ref) {
+  const edge = edgesOf(solid).find((e) => edgeMatches(e, ref));
+  if (!edge) return "";
+  return facesOf(solid).filter((f) => f.edges.some((e) => e.hashCode === edge.hashCode && e.wrapped.IsSame(edge.wrapped))).map((f) => {
+    const n = f.geomType === "PLANE" ? f.normalAt() : f.normalAt(ref.mid);
+    const l = Math.hypot(n.x, n.y, n.z) || 1;
+    return normalKey([n.x / l, n.y / l, n.z / l]);
+  }).sort().join("/");
+}
+/**
+ * For `lumpAt`'s `alike` (`in_2803`, after review): whether a round or a chamfer would be the same step on two solids that both have its lines. Each line lies between faces that face the same ways on both: so
+ * it is of two bodies in the same place there (two equal blocks, or one of them pulled taller: the lines at the bottom), and not of two bodies that only touch (a block standing on a plate has the plate's top
+ * edge exactly, between its own bottom and side: another round). Null for any other step, and when it cannot be asked.
+ */
+function alikeOfStep(op, ctx) {
+  if (op.type !== "edgeMod") return null;
+  try { const refs = linesOfStep(op, ctx); return (a, b) => refs.every((r) => sidesOfLine(a, r) === sidesOfLine(b, r)); } catch { return null; }
+}
+/**
+ * A step that names a flat face and says no body, written while a name could go over to another body's face (`nameFaces` before `in_2997`; the body was not written before 2026-12-14, the name from
+ * 2026-12-07 on): of two level blocks, the first top pulled, the pull of the second top was written with the first top's name and the second top's plane and point. The name is on its own body's face again
+ * now, which is not the face the step wrote, and the step was refused ("face not found"); before, it was made. Such a step is told by both of these: the body the name is on has no face at the plane and
+ * point the step wrote, and another body has one exactly there. It is then read by what it wrote, as a step with no name is. A face that only moved (the name's body made taller) has no other body's face
+ * at its old point, and goes by its name as before; so does a pull made before the moves it was recorded after (`moved`: its numbers are of another place).
+ */
+function swappedName(op, results) {
+  if (!FACE_LOCAL[op.type] || !op.ref?.name || op.ref.moved || !op.ref.point || !(op.ref.n || op.ref.axis !== undefined) || !op.target) return op;
+  const from = results.get(op.target)?.value;
+  if (from?.kind !== "solid" || (from.markers?.length ?? 0) < 2) return op;
+  try {
+    const at = (from.faceNames ?? []).find((x) => x.name === op.ref.name) ?? (from.faceNames ?? []).find((x) => x.also?.includes(op.ref.name));
+    const own = at?.body !== undefined ? lumpOf(from.shape, from.markers, at.body) : null;
+    if (!own) return op;
+    const fit = faceFit(op.ref), there = (solid) => { const v = fit(solid); return v !== null && v <= BOX_SLACK; };
+    if (there(own.lump) || !own.rest.some(there)) return op;
+    const { name: _name, others: _others, ...ref } = op.ref;
+    return { ...op, ref };
+  } catch { return op; }
+}
+/**
+ * A step that says which body it is on (`op.ofBody`) and names a face or lines by lasting names, with the names it was given of the other faces (lines) that lay in exactly the same place when it was made
+ * (`others`; `in_2803`, after review): the step as it reads with, of those names, the one whose face (every line) the step's body has now, exactly. The app has one part for two faces in the same place and one
+ * name for it, which may be the other body's; while the two bodies stand in the same place either name finds the same place and the first is kept, and once they do not (an earlier move changed, left out, or
+ * the step put before it) the name of the step's own body is the one that is on it. A step with no such names, or whose body has none of them, is as it was written.
+ */
+function namedOnBody(op, ctx, results) {
+  if (op.ref?.cuts && op.target) { // (a face in pieces is found piece by piece, `splitStep`: nothing of the step's names or numbers is rewritten here)
+    const names = results.get(op.target)?.value?.faceNames;
+    if (piecesOf(names, op.ref.name, op.ref.cuts, ctx.order).faces.length > 1) return op;
+  }
+  if (!op.ofBody) return swappedName(op, results);
+  const from = op.ofBody && LOCAL[op.type] && op.target ? results.get(op.target)?.value : null;
+  if (from?.kind !== "solid" || (from.markers?.length ?? 0) < 2) return op;
+  try {
+    const solid = lumpOf(from.shape, from.markers, op.ofBody)?.lump;
+    if (!solid) return op;
+    if (FACE_LOCAL[op.type] && op.ref?.name) {
+      const has = (name) => { const ref = refOfName(from.faceNames, name); const v = ref ? faceFit(ref)(solid) : null; return v !== null && v <= BOX_SLACK; };
+      const name = [op.ref.name, ...(op.ref.others ?? [])].find(has);
+      if (name) return name !== op.ref.name ? { ...op, ref: { ...op.ref, name } } : op;
+      // The step's body has no face of the name, and the name is on a face of another body (`in_2997`, row 4 of `docs/reviews/modelling_session_2026-12-17.md`): a file made while a name could go over to
+      // another body's face (`nameFaces` before it kept a name with its body) wrote that name for a face of this body. The name is not this step's face, and it is not a name the body has lost either: while
+      // the step's own body has the face at the plane and point the step wrote, that is the face, as for a step that wrote no name. Where it has none there (the face moved, or it is on a piece a cut
+      // split off), and for a pull made before the moves it was recorded after (`moved`: its numbers are of another place), the step is as it was written.
+      const at = (from.faceNames ?? []).find((x) => x.name === op.ref.name) ?? (from.faceNames ?? []).find((x) => x.also?.includes(op.ref.name));
+      if (!op.ref.moved && at && at.body !== undefined && at.body !== op.ofBody && op.ref.point && (op.ref.n || op.ref.axis !== undefined)) {
+        const v = faceFit(op.ref)(solid);
+        if (v !== null && v <= BOX_SLACK) { const { name: _name, others: _others, ...ref } = op.ref; return { ...op, ref }; }
+      }
+      return op;
+    }
+    if (op.type === "edgeMod" && from.edgeNames && [].concat(op.ref ?? []).some((r) => r?.name && r.others?.length)) {
+      const edges = edgesOf(solid);
+      const has = (r, name) => { try { const now = namedEdgeRefs(from.edgeNames, [{ ...r, name }]); return now.length > 0 && now.every((q) => edges.some((e) => edgeMatches(e, q))); } catch { return false; } };
+      let changed = false;
+      const ref = [].concat(op.ref).map((r) => { const name = r?.name && r.others?.length ? [r.name, ...r.others].find((x) => has(r, x)) : null; if (!name || name === r.name) return r; changed = true; return { ...r, name }; });
+      return changed ? { ...op, ref } : op;
+    }
+  } catch { /* (the step says why itself, as before) */ }
+  return op;
+}
+/** Where the face or the lines a step names by lasting names are in the whole model now, for choosing its body (`run`; first for a step that says its body, `in_2803`, after review, and since `in_3037` for any step with names); null when it names none that way or they cannot be read. */
+function placesNow(op, ctx) {
+  try {
+    if (FACE_LOCAL[op.type]) return op.ref?.name ? [faceOfStep(op, ctx)?.point].filter(Boolean) : null;
+    if (op.type === "edgeMod") return [].concat(op.ref ?? []).some((r) => r?.name) ? linesOfStep(op, ctx).map((r) => r.mid) : null;
+  } catch { /* (as it is written) */ }
+  return null;
+}
+
+/** A step that asks whether its cut comes out of the far side, as the same step is written when it does not ask (`dec_feature_through_cut`): the ways that are kept stay, the ways to be judged go, and with them the marks of the figures of the other way when nothing is left to tell. The order of what it says is kept, so it reads the same. */
+function unasked(op) {
+  const kept = typeof op.through === "object" ? { ...(op.through.fwd === 1 ? { fwd: 1 } : {}), ...(op.through.back === 1 ? { back: 1 } : {}) } : null;
+  const through = kept && Object.keys(kept).length ? kept : undefined;
+  return { ...op, through, ...(!through && op.also ? { also: op.also.map((f) => { if (!f.back) return f; const { back: _b, ...rest } = f; return rest; }) } : {}) };
+}
+/**
+ * A pull that the graph put in front of another body's scale (`apart` on the op: each such scale's body and factor; `floatRounds` in `graph.ts`, question 2 of `in_2977`) keeps its distance, as that scale
+ * was of another body. Whether it is another body is known only here: a scale that names a body scales the whole model when the one body left is that body (`transform`; when it is another, the scale is in error, `bodyGone`), and the body it names may be the one the
+ * pulled face is on (`on`: that body's place among the model's, null when the pull is made on the whole). The distance is divided by every such scale that does act on the pulled face's body, as the graph
+ * divides it by a scale of the whole model (`distanceBack`).
+ */
+function apartScale(op, from, on) {
+  if (!Array.isArray(op.apart) || !op.apart.length || from?.kind !== "solid") return op;
+  const many = (from.markers?.length ?? 0) > 1;
+  let k = 1;
+  for (const a of op.apart) {
+    if (!(a.scale > 0)) continue;
+    // (with one body left the scale acts on it only when it names that body; when it names another it is in error and scales nothing, `bodyGone`: the distance is then the step's own)
+    if (many ? on !== null && lumpOf(from.shape, from.markers, a.body)?.index === on : !namesAnother(a.body, from.markers)) k *= a.scale;
+  }
+  if (k === 1) return op;
+  return op.type === "cylRadius" ? { ...op, delta: op.delta / k } : { ...op, distance: op.distance / k };
+}
+/**
+ * A step made while bodies were hidden (`op.spare`: their names, `dec_hidden_bodies`) is made on the other bodies as if those were not there, and they are put back as they were. A body the step itself names is
+ * not set aside.
+ */
 function run(op, ctx, results) {
-  const probes = (LOCAL[op.type]?.(op) ?? []).filter(Boolean);
   const from = op.target ? results.get(op.target)?.value : null;
-  if (probes.length && from?.kind === "solid" && (from.markers?.length ?? 0) > 1) {
-    const here = lumpAt(from.shape, probes[0]);
+  if (!op.spare?.length || from?.kind !== "solid") return runOn(op, ctx, results);
+  const named = new Set([op.body, op.ofBody, ...(op.bodies ?? [])]);
+  const aside = (from.markers ?? []).filter((m) => op.spare.includes(m.id) && !named.has(m.id));
+  const found = aside.length ? lumpsByName(from.shape, from.markers, aside.map((m) => m.id)) : null;
+  if (!found) return runOn(op, ctx, results);
+  const lumps = lumpsOf(from.shape);
+  const where = found.rest.map((l) => lumps.indexOf(l));
+  const markers = from.markers.filter((m) => !aside.includes(m)).map((m) => (Number.isInteger(m.lump) ? { ...m, lump: where.indexOf(m.lump) } : m));
+  const spared = found.picked.map((l) => l.clone());
+  const said = aside.map((m, i) => ({ id: m.id, key: solidKey(spared[i]) })); // (the very solids they were: they keep their names)
+  // every body set aside: a pull makes a body of its own, and there is nothing for anything else to work on
+  if (!found.rest.length) {
+    if (op.type !== "extrude" && op.type !== "revolve" && op.type !== "loft" && op.type !== "sweep") throw new Error("the bodies are all hidden");
+    if (op.mode === "cut") throw new Error("there is nothing to cut: the bodies are all hidden");
+    const made = runOn({ ...op, target: undefined, mode: "new" }, ctx, results);
+    return made.kind === "solid" ? { ...made, pins: [...(made.pins ?? []), ...said], shape: makeCompound([...spared, ...lumpsOf(made.shape)]) } : made;
+  }
+  const worked = { ...from, markers, shape: found.rest.length === 1 ? found.rest[0] : makeCompound(found.rest) };
+  if (from.faceNames) Object.defineProperty(worked, "edgeNames", { get: () => from.edgeNames, enumerable: true, configurable: true });
+  const copy = () => ({ ...worked, shape: worked.shape.clone() });
+  const only = { ...ctx, get: (id, kind) => (id === op.target ? copy() : ctx.get(id, kind)), peek: (id, kind) => (id === op.target ? worked : ctx.peek(id, kind)) };
+  const value = runOn(op, only, new Map(results).set(op.target, { ...results.get(op.target), value: worked }));
+  if (op.region) return value;
+  if (value.kind === "empty") return { kind: "solid", shape: makeCompound(spared), note: "this cut the whole body away; the hidden bodies stay" };
+  if (value.kind !== "solid") return value;
+  // (a move or a turn of everything in view moves the names of those bodies only, as `withoutLater` does)
+  const tf = value.tf && !value.tf.only ? { ...value.tf, only: markers.map((m) => m.id), box: found.rest.map((l) => quickBox(l)) } : value.tf;
+  return { ...value, ...(tf ? { tf } : {}), pins: [...(value.pins ?? []), ...said], shape: makeCompound([...spared, ...lumpsOf(value.shape)]) };
+}
+function runOn(op0, ctx, results) {
+  const from = op0.target ? results.get(op0.target)?.value : null;
+  let op = op0;
+  const split = splitStep(op, ctx, from);
+  if (split?.value) return split.value;
+  if (split) op = split.op;
+  const noted = (value) => (split?.note && value.kind === "solid" && !value.note ? { ...value, note: split.note } : value);
+  const many = !!LOCAL[op.type] && from?.kind === "solid" && (from.markers?.length ?? 0) > 1;
+  // (the body the step says its face is on, `op.ofBody`, `in_2803`: of two bodies in the same place, which have the same face in the same place, the first in the list was taken whichever was picked. It is
+  // taken only where it answers no worse than the solid found without it, `lumpAt`; a step that does not say, and a body that is not there, are as before)
+  const own = many && op.ofBody ? lumpOf(from.shape, from.markers, op.ofBody)?.index ?? -1 : -1;
+  // (after review: such a step looks for its body where its face or its lines are now, by their lasting names, not where they were when it was made. With the place it was made at, a step whose body an
+  // earlier move had since taken elsewhere was made on whatever body stood at the old place, or failed for want of the line there. A step that says no body looks where it did, as before.)
+  // (`in_2977`, after review: a round wall's step made before the turns it was recorded after looks for its body where the named wall is now, a point of the face itself; the centre it carries is of the place
+  // after the turns. Where that point is in the boxes of several bodies, the body that has the face is the one)
+  // (`in_2992`: the same for a flat face's pull made before the turns it was recorded after, whether or not it says its body: the named face's own point, not the point the step carries)
+  const wall = many ? wallOfStep(op, ctx) : null;
+  const flatMoved = many && FACE_LOCAL[op.type] && op.ref?.moved ? faceOfStep(op, ctx) : null;
+  const now = wall ? [[...wall.c]] : flatMoved ? [[...flatMoved.point]] : many ? placesNow(op, ctx) : null; // (a step that names its face or lines looks for its body where they are now, whether or not it says its body: with the old point a second body whose box covered the old spot was taken, `in_3037`, item 18)
+  const probes = (now?.length ? now : LOCAL[op.type]?.(op) ?? []).filter(Boolean);
+  if (probes.length && many) {
+    // (a step that names a face works on the body that has that face: the point alone chose the body whose box middle was nearest, and with the point in the boxes of two bodies the pull of a plate's top moved the floor
+    // of a hole in the cube standing on it, without a word, `in_2689`, `print-pushpull-hits-other-body`)
+    const face = faceOfStep(op, ctx);
+    const same = own >= 0 && !face ? sameOfStep(op, ctx) : null;
+    const alike = same ? alikeOfStep(op, ctx) : null;
+    const fit = face ? faceFit(face) : wall ? wallFit(wall) : undefined;
+    const here = lumpAt(from.shape, probes[0], fit, own, same, alike);
     // (only when everything the step names is in that one body: edges of two bodies are rounded together, on the whole shape)
-    if (here && probes.every((p) => lumpAt(from.shape, p)?.lump.hashCode === here.lump.hashCode)) {
+    if (here && (face || wall || probes.every((p) => lumpAt(from.shape, p, undefined, own, same, alike)?.lump.hashCode === here.lump.hashCode))) {
       const only = { ...ctx, get: (id, kind) => (id === op.target ? { kind: "solid", shape: here.lump.clone(), markers: [] } : ctx.get(id, kind)) };
+      op = apartScale(op, from, here.index);
       const value = OPS[op.type](op.together ? { ...op, together: undefined } : op, only);
-      return value.kind === "solid" ? { ...value, shape: makeCompound([...here.rest.map((l) => l.clone()), ...lumpsOf(value.shape)]) } : value;
+      // (a pull asked for its region alone, `op.region`, `dec_tool_region`: the piece the pull would add to this one body, with no other body beside it. Before (`in_2997`), the other bodies were handed back
+      // with it as with a step's answer, and the preview that is clipped from the region had them in it; a move or a turn made on the region next, `floatRounds`, then found no body of its name.)
+      // (after review: the region says whose it is, `alone`, and is named as that body. With no word it was named as the one body left is, by the first body's name, and a move, turn or scale of the face's own
+      // body, which is what is carried onto the region, was refused for any body but the first: "that body is not there any more", `bodyGone`.)
+      if (op.region && value.kind === "solid") { const alone = from.markers.find((m) => m.lump === here.index)?.id; return alone !== undefined ? { ...value, alone } : value; }
+      const rest = here.rest.map((l) => l.clone());
+      // (the step says its body and that body is the one worked on, `in_2803`: the other bodies are said to be the very solids they are, `pins`, as a boolean says of a body it keeps, `in_2705`. Their points do
+      // not always say: of two bodies in the same place both points are in both, and where a pull made the body so much lower that its old middle is outside it, that point is in the other body, which
+      // took its name. A step that does not say its body, every one saved before, names the bodies by their points as it did, that fault included.)
+      const lumps = lumpsOf(from.shape);
+      const pins = own >= 0 && here.index === own ? from.markers.flatMap((m) => {
+        if (!Number.isInteger(m.lump) || m.lump === own || !lumps[m.lump] || solidKey(lumps[m.lump]) !== m.key) return [];
+        return [{ id: m.id, key: solidKey(rest[m.lump - (m.lump > own ? 1 : 0)]) }];
+      }) : [];
+      const said = pins.length ? { pins } : {};
+      // (the one body is cut away whole: the others stay; they went with it, `in_270`, `in_2689`. `gone` is the name of the body that went, so that its marker is not handed on: with it, the one body left took the name of
+      // the body cut away, and of several the first whose box held its old middle did; and the step says that a body went)
+      if (value.kind === "empty" && rest.length) { const gone = from.markers.find((m) => m.lump === here.index)?.id; return { kind: "solid", shape: makeCompound(rest), ...(gone ? { gone } : {}), ...said, ...(value.through !== undefined ? { through: value.through } : {}), ...(value.walls ? { walls: value.walls } : {}), note: "this cut one body away whole; the other bodies stay" }; }
+      // (`worked`: the one body this step was made on, the others being as they were: for the names of the faces, `nameFaces`)
+      const worked = from.markers.find((m) => m.lump === here.index)?.id;
+      return value.kind === "solid" ? noted({ ...value, ...said, ...(worked !== undefined ? { worked } : {}), shape: makeCompound([...rest, ...lumpsOf(value.shape)]) }) : value;
     }
   }
-  return OPS[op.type](op, ctx);
+  return noted(OPS[op.type](apartScale(op, from, null), ctx));
+}
+
+const UNSURE_PIECES = "a cut added earlier in the history divided this face again, so only one piece was changed: check which one";
+const UNLEVEL_PIECES = "the pieces of this face were not level with each other: each was moved by the same distance from where it was";
+const TWO_BODY_WALL = "this round wall is now in pieces on two bodies: only one piece of it was changed, so check which one";
+const HIDDEN_PIECE = "a piece of this face is on a hidden body and was left as it is";
+
+/** The lines a step names, on the body of op `id` as it is now; a line whose face has been divided since it was picked is every piece of it (`namedEdgeRefs`). */
+function linesNamed(ctx, id, ref, said) {
+  const body = ctx.peek(id, "solid");
+  return namedEdgeRefs(body.edgeNames, [].concat(ref), body.faceNames, ctx.order, said);
+}
+
+/** A two-distance chamfer on the edges of a face that is now in pieces (`dec_split_face_both_pieces`): no one face has every edge, so it is made on each piece's edges in turn, that piece the first distance's. Null when the edges are on one face. */
+function twoSidedPieces(op, ctx) {
+  if (!op.dist2 || !op.face?.name || !op.ref) return null;
+  const cuts = [...new Set([].concat(op.ref).flatMap((r) => r?.cuts ?? []))];
+  if (![].concat(op.ref).some((r) => r?.cuts)) return null;
+  const body = ctx.peek(op.target, "solid");
+  const pieces = piecesOf(body.faceNames, op.face.name, cuts, ctx.order).faces;
+  if (pieces.length < 2) return null;
+  let shape = ctx.get(op.target, "solid").shape;
+  let refs = linesNamed(ctx, op.target, op.ref);
+  const groups = [];
+  for (const m of pieces) {
+    const at = refOfName([m], m.name);
+    const face = findFace(shape, at);
+    const on = new Set(edgesOf(face).map((e) => e.hashCode));
+    const mine = refs.filter((r) => { const hit = resolveEdges(shape, [r]); return hit && [...hit].every((h) => on.has(h)); });
+    refs = refs.filter((r) => !mine.includes(r));
+    if (mine.length) groups.push({ ref: mine, face: { ...at, name: m.name } });
+  }
+  if (refs.length || !groups.length) return null; // (an edge on none of the pieces: the step says so itself)
+  let value = null;
+  for (const g of groups) {
+    const now = shape;
+    const only = { ...ctx, get: (id, kind) => (id === op.target ? { kind: "solid", shape: now.clone() } : ctx.get(id, kind)) };
+    value = OPS.edgeMod({ ...op, ref: g.ref.map(({ cuts: _c, ...r }) => r), face: g.face, together: undefined }, only);
+    shape = value.shape;
+  }
+  return value;
+}
+
+/**
+ * A step on a face that an earlier step has since divided (`dec_split_face_both_pieces`, `in_3347`): a pull, a change of a round wall, a hollow. `value`: the answer, when the step is made piece by piece; `op`:
+ * the step as it is then asked (a hollow's faces with every piece; a face whose own name is gone, by the one piece left); `note`: what is to be said. Null for a step that does not say what had divided its face
+ * (every step saved before), and for every other kind.
+ */
+function splitStep(op, ctx, from) {
+  if (from?.kind !== "solid" || !from.faceNames) return null;
+  if (op.type === "shell") return splitHollow(op, ctx, from);
+  if ((op.type !== "faceExtend" && op.type !== "cylRadius" && op.type !== "cylMove") || !op.ref?.cuts || !op.ref.name) return null;
+  const got = piecesOf(from.faceNames, op.ref.name, op.ref.cuts, ctx.order);
+  const note = got.unsure ? UNSURE_PIECES : null;
+  let pieces = got.faces;
+  if (op.type !== "faceExtend") { // (two arcs of one wall between the same two heights are one ring: made once)
+    const along = (m) => [m.lo, m.hi].map((p) => Math.round((p[0] * m.n[0] + p[1] * m.n[1] + p[2] * m.n[2]) * 1e4)).sort((a, b) => a - b).join();
+    const once = [...new Map(pieces.filter((m) => m.lo).map((m) => [along(m), m])).values()];
+    // (arcs of one height that are now on two bodies are not one ring, and a change of an arc alone is a whole ring round its axis: one is changed, and that is said)
+    const lumps = lumpsOf(from.shape);
+    const lumpHas = (m) => lumps.findIndex((l) => wallFit(m)(l) !== null);
+    if (lumps.length > 1 && pieces.some((m) => m.lo && lumpHas(m) !== lumpHas(once.find((q) => along(q) === along(m))))) return { op, note: TWO_BODY_WALL };
+    pieces = once;
+  }
+  if (pieces.length > 1) return { value: overPieces(op, ctx, from, pieces, note) };
+  const named = from.faceNames.some((m) => m.name === op.ref.name || m.also?.includes(op.ref.name));
+  return { op: !named && pieces.length === 1 ? { ...op, ref: { ...op.ref, name: pieces[0].name } } : op, note };
+}
+
+/** A pull, or a change of a round wall, made on each of `pieces` in turn, each on the body it is on alone. */
+function overPieces(op, ctx, from, pieces, unsure) {
+  const flat = op.type === "faceExtend";
+  const dist = flat ? resolve(op.distance, ctx.params) : 0;
+  if (flat && !Number.isFinite(dist)) throw new Error("bad distance");
+  let shape = ctx.get(op.target, "solid").shape;
+  if (flat && Math.abs(dist) < 1e-6) return { kind: "solid", shape };
+  const at = (m, by) => { const r = refOfName([m], m.name); const move = (p) => p.map((v, k) => v + r.n[k] * by); return { n: r.n, d: r.d + by, point: move(r.point), ...(r.lo ? { lo: move(r.lo), hi: move(r.hi) } : {}) }; };
+  const fitIn = (m, by) => (flat ? faceFit(at(m, by)) : wallFit(m));
+  const lumpWith = (lumps, fit) => { let best = -1, gap = Infinity; lumps.forEach((l, i) => { const v = fit(l); if (v !== null && v < gap) { best = i; gap = v; } }); return best; };
+  const notes = unsure ? [unsure] : [];
+  const todo = [];
+  const first = lumpsOf(shape);
+  for (const m of pieces) { // (every piece is found on the body as it was before any of them is changed)
+    const i = lumpWith(first, fitIn(m, 0));
+    if (i >= 0) todo.push({ m, lump: i });
+    else if (op.spare?.includes(m.body)) notes.push(HIDDEN_PIECE);
+    else throw new Error(`face not found (${m.name} is not a face of the body any more)`);
+  }
+  if (flat && todo.some(({ m }) => Math.abs(at(m, 0).d - at(todo[0].m, 0).d) > 1e-6)) notes.push(UNLEVEL_PIECES);
+  const pulled = [], regions = [], gone = [];
+  let parted = false;
+  for (const { m, lump } of todo) {
+    const lumps = lumpsOf(shape);
+    const i = lumpWith(lumps, fitIn(m, 0));
+    if (i < 0) {
+      // (the round walls carried with an earlier piece took this one along: it is where the pull would have put it)
+      if (flat && lumpWith(lumps, fitIn(m, dist)) >= 0) { pulled.push({ n: at(m, 0).n, c: [...m.c], dist }); continue; }
+      throw new Error("the pieces of this face cannot be moved together: pull each one by itself");
+    }
+    const one = lumps.length > 1 ? lumps[i] : shape;
+    const only = { ...ctx, get: (id, kind) => (id === op.target ? { kind: "solid", shape: one.clone(), markers: [] } : ctx.get(id, kind)) };
+    const { cuts: _cuts, ...ref } = op.ref;
+    const step = apartScale({ ...op, ref: flat ? at(m, 0) : { ...ref, name: m.name } }, from, lump);
+    const value = OPS[op.type](step, only);
+    if (value.note) notes.push(value.note);
+    if (op.region) { regions.push(value.shape); continue; }
+    if (value.pulled) { const { walls, ...own } = value.pulled; pulled.push(own, ...(walls ?? [])); }
+    parted ||= !!value.parted;
+    const rest = lumps.length > 1 ? lumps.filter((_, k) => k !== i) : [];
+    if (value.kind === "empty") {
+      if (!rest.length) return value;
+      gone.push(from.markers?.find((q) => q.lump === lump)?.id);
+      shape = makeCompound(rest);
+    } else shape = rest.length ? makeCompound([...rest, ...lumpsOf(value.shape)]) : value.shape;
+  }
+  if (op.region) return { kind: "solid", shape: regions.length === 1 ? regions[0] : makeCompound(regions) };
+  if (flat) { // (a piece that a later piece's stretch carried a second time: refused)
+    const lumps = lumpsOf(shape);
+    if (todo.some(({ m }) => lumpWith(lumps, fitIn(m, dist)) < 0 && lumpWith(lumps, fitIn(m, 2 * dist)) >= 0)) throw new Error("the pieces of this face cannot be moved together: pull each one by itself");
+  }
+  const [main, ...more] = pulled;
+  const worked = todo.every((t) => t.lump === todo[0].lump) && (from.markers?.length ?? 0) > 1 ? from.markers.find((q) => q.lump === todo[0].lump)?.id : undefined;
+  return { kind: "solid", shape, ...(main ? { pulled: { ...main, more } } : {}), ...(worked !== undefined && !gone.length ? { worked } : {}), ...(gone[0] ? { gone: gone[0] } : {}), ...(parted ? { parted } : {}), ...(notes.length ? { note: notes[0] } : {}) };
+}
+
+/** A hollow whose open (or kept) faces were divided since they were picked: every piece is open (kept); pieces on two bodies hollow each body. */
+function splitHollow(op, ctx, from) {
+  const key = op.refs ? "refs" : op.keep ? "keep" : null;
+  if (!key || !op[key].some((r) => r.cuts)) return null;
+  let note = null, more = false;
+  const list = op[key].flatMap((r) => {
+    if (!r.cuts || !r.name || r.curved) return [r];
+    const got = piecesOf(from.faceNames, r.name, r.cuts, ctx.order);
+    if (got.unsure) note = UNSURE_PIECES;
+    const own = from.faceNames.some((m) => m.name === r.name || m.also?.includes(r.name));
+    if (got.faces.length === 0 || (got.faces.length === 1 && own)) return [r];
+    more = true;
+    return got.faces.map((m) => refOfName([m], m.name));
+  });
+  if (!more) return { op, note };
+  const whole = ctx.get(op.target, "solid").shape;
+  const lumps = lumpsOf(whole);
+  const of = lumps.map((l) => list.filter((r) => !r.curved && faceFit(r.name ? refOfName(from.faceNames, r.name) ?? r : r)(l) !== null));
+  if (lumps.length < 2 || of.filter((x) => x.length).length < 2 || list.some((r) => r.curved)) return { op: { ...op, [key]: list }, note };
+  const made = lumps.flatMap((l, i) => {
+    if (!of[i].length) return [l.clone()];
+    const only = { ...ctx, get: (id, kind) => (id === op.target ? { kind: "solid", shape: l.clone(), markers: [] } : ctx.get(id, kind)) };
+    return lumpsOf(OPS.shell({ ...op, [key]: of[i] }, only).shape);
+  });
+  return { value: { kind: "solid", shape: makeCompound(made), ...(note ? { note } : {}) } };
 }
 
 /** The roles of a figure's faces; never fails the step (with none, its faces are named by their rank). */
 function safeRoles(...args) { try { return figureRoles(...args); } catch { return []; } }
 
+/**
+ * The ops made beside the model (`heldPivots` in `graph.ts`: the rounds, moves and turns as they stood before a pull was put in front of them, their ids ending in `~was~<step>`) are the very ops the model was
+ * built of before that pull was added, but for their ids, so opening a file, which goes through the steps one by one, built each a second time. This gives, for such a round, chamfer, move, turn or scale, the ops
+ * it would be without the mark (as it is, and without `lenient`, which the kernel does not read), so that an answer kept for one of them serves and nothing is built.
+ * Null for a whole set (all the ops with one mark) when any of them names something made by one of them, or starts from it by its plain id: a face made by `x_a~was~p` is named after that id, not after `x_a`, so
+ * such a name does not find the same beside the model as in it, and an op built on a kept answer would find what it did not before. (`past` is not looked at: it only says what a round ran into, which is not read of these ops.)
+ */
+const ASIDE = "~was~"; // (as in `graph.ts`)
+function unmarked(op, ops) {
+  const mark = op.id.slice(op.id.indexOf(ASIDE));
+  const plain = (id) => (typeof id === "string" && id.endsWith(mark) ? id.slice(0, -mark.length) : id);
+  const set = ops.filter((o) => o.id.endsWith(mark));
+  const said = set.map((o) => JSON.stringify({ ...o, id: 0, target: 0, pivotFrom: 0, past: 0 })).join("\n");
+  if (set.some((o) => { const id = plain(o.id); return [`${id}:`, `${id}.`, `${id}_`, `"${id}"`].some((x) => said.includes(x)); })) return null;
+  const as = { ...op, id: plain(op.id), target: plain(op.target), ...(op.pivotFrom ? { pivotFrom: { ...op.pivotFrom, op: plain(op.pivotFrom.op) } } : {}) };
+  if (!as.lenient) return [as];
+  const { lenient: _lenient, ...strict } = as;
+  return [as, strict];
+}
+
+/**
+ * The kernel can change a body a step was only given to read: merging the faces of a boolean's result (`SimplifyResult`) rewrites edges the result shares with its arguments, and its safe setting does not stop it
+ * (a half round face then measures as one and a half turns, the body's volume is wrong and the next boolean on it fails). The body kept for that step, and any before it that shares the edge, is then spoiled.
+ * So the faces of each body a step is given are read before and after it; a body whose faces end elsewhere is dropped from what is kept and made again by its own steps. Bodies left alone keep their shapes, and so their faces.
+ */
+const outlines = new WeakMap(); // kept shape -> where its faces ended on their surfaces when it was made
+/** Each face's ends on its surface, read from the edges' curves on it: what the merge rewrites, and a fifteenth of the time of measuring the area. */
+const outlineOf = (shape) => { try { return facesOf(shape).flatMap((f) => { const b = f.UVBounds; return [b.uMin, b.uMax, b.vMin, b.vMax]; }); } catch { return null; } };
+const solidOfResult = (r) => (r && !r.error && r.value.kind === "solid" ? r.value.shape : null);
+function measureInputs(ids, results) {
+  return ids.map((id) => solidOfResult(results.get(id))).filter(Boolean);
+}
+const noteOutline = (value) => { if (value.kind === "solid" && !outlines.has(value.shape)) outlines.set(value.shape, outlineOf(value.shape)); };
+const isSpoiled = (shape) => { const was = outlines.get(shape); if (!was) return false; const now = outlineOf(shape); return !now || now.length !== was.length || now.some((v, i) => Math.abs(v - was[i]) > 1e-6 * Math.max(1, Math.abs(was[i]))); };
+function mendSpoiled(given, graph, results, quick) {
+  if (!given.some(isSpoiled)) return;
+  const spoiled = graph.ops.map((o, i) => [i, o.id, results.get(o.id)]).filter(([, , r]) => { const s = solidOfResult(r); return !!s && isSpoiled(s); });
+  if (!spoiled.length) return;
+  const others = [...memo].filter(([, e]) => e.value.kind === "solid" && isSpoiled(e.value.shape)); // (kept bodies this graph does not reach, an undone step's or another preview's, may share the edges)
+  for (const [key, e] of others) { memo.delete(key); outlines.delete(e.value.shape); }
+  for (const [, , r] of spoiled) { memo.delete(r.key); outlines.delete(r.value.shape); }
+  booleans.clear(); prisms.clear(); validSolids.clear(); uncrossed.clear(); // (they may hold, or have judged, a spoiled shape)
+  kernelStats.spoiledMade = (kernelStats.spoiledMade ?? 0) + spoiled.length;
+  // (made again from the steps before them, which may mend those in turn: each time on a shorter list, so it ends)
+  const last = Math.max(...spoiled.map(([i]) => i));
+  const again = compile({ ...graph, ops: graph.ops.slice(0, last + 1) }, quick);
+  for (const [, id] of spoiled) if (again.has(id)) results.set(id, again.get(id));
+}
+
 /** Compile the whole graph. Returns per-op results; never throws for op-level failures. */
 /** `quick`: a rough answer for a picture while a size is dragged (`dec_speed_rules`): the safety checks are left out, and what was made without them is kept as unchecked, so that a whole answer asked for later makes it again with them. */
-export function compile(graph, quick = false) {
+/** `enough`, if given, is told each op's result as the next is about to be made: when it says so, no more are made (the results are then of the ops before). */
+export function compile(graph, quick = false, enough = null) {
+  quickNow = quick;
   const params = graph.params ?? {};
   const results = new Map(); // id -> {value?, error?, ms}
   const keys = new Map(); // id -> what it was worked out from
   const ctx = {
     params,
+    order: new Map(graph.ops.map((o, i) => [o.id, i])), // (where each op stands, for `piecesOf`)
     /** What a step was worked out from (its kept answer's key), for a step that keeps part of its own work under a key of its own. */
     keyOf: (id) => keys.get(id) ?? null,
     get(id, kind) {
       const r = results.get(id);
       if (!r) throw new Error(`${id} not found (ops must be ordered after their dependencies)`);
       if (r.error) throw new Error(`upstream ${id} failed`);
+      if (kind === "solid" && r.value.kind === "empty") throw new Error("an earlier step cut the whole body away"); // (`in_2073`; `compile.ts` reads these words, `BODY_CUT_AWAY`, and the `upstream` ones above, `upstreamOf`: change them there too)
       if (kind && r.value.kind !== kind) throw new Error(`${id} is a ${r.value.kind}, expected ${kind}`);
       return r.value.kind === "solid" ? { ...r.value, shape: r.value.shape.clone() } : r.value; // a copy: what an op does to it must not touch the kept one
     },
@@ -2632,25 +5573,61 @@ export function compile(graph, quick = false) {
     },
   };
   const pj = JSON.stringify([params, !!graph.names]);
+  let previous = null;
   for (const op of graph.ops) {
+    if (enough && previous !== null && enough(previous, results.get(previous))) break;
+    previous = op.id;
     const t0 = performance.now();
-    const key = fingerprint(JSON.stringify([op, pj, [op.target, op.profile, ...(op.holes ?? []), ...(op.others ?? []), ...(op.also ?? []).flatMap((f) => [f.profile, ...f.holes]), ...(op.sections ?? []).flatMap((s) => [s.profile, ...(s.holes ?? [])])].map((d) => (d ? keys.get(d) ?? null : null))]));
+    // A cut that asks whether it comes out of the far side (`dec_feature_through_cut`: `through` 2) is kept under the key of the same cut that does not ask: the answer "no" is then written into the step, which
+    // stops asking, and finds what was made for the question, so no cut is made twice for having asked. One that was kept before it asked (it has no answer) is made again, once, to be judged.
+    const asks = op.through === 2 || (!!op.through && typeof op.through === "object" && (op.through.fwd === 2 || op.through.back === 2));
+    const keyOp = asks ? unasked(op) : op;
+    const from = [op.target, op.pivotFrom?.op, op.on?.body, op.profile, ...(op.holes ?? []), ...(op.others ?? []), ...(op.also ?? []).flatMap((f) => [f.profile, ...f.holes]), ...(op.sections ?? []).flatMap((s) => [s.profile, ...(s.holes ?? [])])].map((d) => (d ? keys.get(d) ?? null : null));
+    const keyFor = (what) => fingerprint(JSON.stringify([what, pj, from]));
+    let key = keyFor(keyOp);
+    // (an op made beside the model takes what is kept of the same op as part of the model, `unmarked`, so what comes after it is kept under the same keys as what came after that one. Only an answer that can be
+    // used as it is: one that had to be made again would be kept under the model's key with this op's names in it)
+    if ((op.type === "edgeMod" || op.type === "transform") && op.id.includes(ASIDE) && !memo.has(key) && !failed.has(key)) {
+      const usable = (k) => (memo.has(k) ? quick || !memo.get(k).unchecked : !quick && failed.has(k));
+      key = unmarked(op, graph.ops)?.map(keyFor).find(usable) ?? key;
+    }
     keys.set(op.id, key);
     const kept = memo.get(key);
-    if (kept && !(kept.unchecked && !quick)) {
+    // whether it is made from a rough answer of a checked taper or move (`unproven`): what is made from one is no better, however it was made (a body moved whole is not checked), and is not kept as a whole answer either
+    const rough = quick && [op.target, op.pivotFrom?.op, op.on?.body, op.profile, ...(op.holes ?? []), ...(op.others ?? []), ...(op.also ?? []).flatMap((f) => [f.profile, ...f.holes]), ...(op.sections ?? []).flatMap((s) => [s.profile, ...(s.holes ?? [])])].some((d) => d && results.get(d)?.rough);
+    if (kept && !(kept.unchecked && !quick) && !(asks && kept.value?.through === undefined)) {
       remember(key, kept);
-      results.set(op.id, { value: kept.value, ms: 0, key, cached: true, faces: kept.faces });
+      results.set(op.id, { value: kept.value, ms: 0, key, cached: true, faces: kept.faces, ...(kept.rough ? { rough: true } : {}) });
       continue;
     }
     // the kernel's memory is nearly its 4 GB: a step that went on would be the end of the page's tab (a model of 1100 bodies killed it after 46 s, `in_997`); this step and the ones after it say so and nothing more is made
     if (memoryStopMb > 0) { const mb = heapMegabytes(); if (mb > memoryStopMb) { results.set(op.id, { error: `the model is too big for the kernel's memory (${mb} MB of 4096 used): use fewer or simpler parts, or save it and open it in pieces`, ms: 0 }); continue; } }
     let markMs = 0;
     let checkMs = 0;
+    const given = measureInputs([op.target, op.pivotFrom?.op, op.on?.body, ...(op.others ?? [])].filter(Boolean), results);
     try {
       if (!OPS[op.type]) throw new Error(`unknown op type ${op.type}`);
       beginStages();
-      ctx.roleFigs = graph.names && (op.type === "extrude" || op.type === "revolve" || op.type === "loft" || op.type === "sweep") ? new Map() : null;
-      const value = run(op, ctx, results);
+      watchRounds();
+      const freshRoles = () => (graph.names && (op.type === "extrude" || op.type === "revolve" || op.type === "loft" || op.type === "sweep") ? new Map() : null);
+      ctx.roleFigs = freshRoles();
+      if (!quick && failed.has(key)) { kernelStats.failuresKept++; throw failed.get(key); } // (found out before, from the same body and the same numbers)
+      const said = namedOnBody(op, ctx, results); // (the step as it reads on the body it says it is on: `op` itself for every step but one made on two faces in the same place, `in_2803`)
+      ctx.keptTool = ctx.asUsed = false;
+      let value;
+      // A kept prism is tried as it was built. A few cuts come out broken with it and whole with the one an earlier boolean has had (`ring-through`, depth 3.5): when a step that took a kept prism fails or comes
+      // out invalid, it is run once more with that one. (In a rough answer nothing is checked, so only a failure sends it round.)
+      const once = () => {
+        const v = run(said, ctx, results);
+        if (ctx.keptTool && !ctx.asUsed && !quick && v.kind === "solid" && !v.checked && !isValidSolid(v.shape)) throw new Error("kernel returned an invalid solid");
+        return v;
+      };
+      try { value = once(); } catch (e) {
+        if (!ctx.keptTool) throw e;
+        ctx.asUsed = true;
+        ctx.roleFigs = freshRoles();
+        value = run(said, ctx, results);
+      }
       const stagesOf = endStages();
       if (value.kind === "solid") {
         // which bodies the result has, by the markers of the body it was made from (moved with it if this was a move)
@@ -2658,11 +5635,15 @@ export function compile(graph, quick = false) {
         let prev = value.tf ? moveMarkers(from?.markers ?? [], value.tf) : from?.markers ?? [];
         const extras = (op.others ?? []).map((id) => results.get(id)).filter((r) => r && !r.error && r.value.kind === "solid").map((r) => r.value); // (a join: the bodies of the other chains keep their names and their faces' names)
         if (extras.length) prev = [...prev, ...extras.flatMap((v) => v.markers ?? [])];
+        const before = prev.map((m) => m.id); // (the bodies there were before this step, for the names of their faces: `nameFaces`)
+        if (value.alone !== undefined) prev = prev.filter((m) => m.id === value.alone); // (a pull's region, handed back without the other bodies: it is of this body)
+        if (value.gone) prev = prev.filter((m) => m.id !== value.gone); // (the body this step cut away whole: its name goes with it, `in_2689`)
         if (value.first) prev = [...prev.filter((m) => m.id === value.first), ...prev.filter((m) => m.id !== value.first)]; // (the body that stays keeps its name when bodies are combined)
         const tM = performance.now();
-        value.markers = trackBodies(prev, value.shape, op.id);
+        if (value.used) prev = prev.filter((m) => !value.used.includes(m.id)); // (the bodies an intersection used up while others were kept: their names go with them, `in_2705`)
+        value.markers = trackBodies(prev, value.shape, op.id, value.pins, extras.length ? null : from?.shape ?? null);
         markMs = performance.now() - tM;
-        if (graph.names) { const named = nameFaces(extras.length ? [...(from?.faceNames ?? []), ...extras.flatMap((v) => v.faceNames ?? [])] : from?.faceNames, value.tf, value.shape, op.id, (op.type === "extrude" || op.type === "revolve" || op.type === "loft" || op.type === "sweep") && ctx.roleFigs ? [...ctx.roleFigs.values()].flat() : op.type === "edgeMod" ? edgeRoles(op, from?.edgeNames) : null); value.faceNames = named.faces; Object.defineProperty(value, "edgeNames", { get: () => named.edges, enumerable: true, configurable: true }); } // (the names of the flat faces, carried from the body it was made from)
+        if (graph.names) { const named = nameFaces(extras.length ? [...(from?.faceNames ?? []), ...extras.flatMap((v) => v.faceNames ?? [])] : from?.faceNames, value.tf, value.shape, op.id, (op.type === "extrude" || op.type === "revolve" || op.type === "loft" || op.type === "sweep") && ctx.roleFigs ? [...ctx.roleFigs.values()].flat() : op.type === "edgeMod" ? edgeRoles([].concat(said.ref ?? []).some((r) => r?.cuts) ? { ...said, ref: namedEdgeRefs(from?.edgeNames, [].concat(said.ref), from?.faceNames, ctx.order) } : said, from?.edgeNames) : op.type === "shell" ? shellRoles(from?.faceNames, resolve(op.thickness, ctx.params)) : op.type === "combine" ? combineRoles([...(from?.faceNames ?? []), ...extras.flatMap((v) => v.faceNames ?? [])]) : null, value.pulled, { markers: value.markers, before, worked: value.worked }, value.copies, op.type === "import" || op.type === "importMesh", op.type === "edgeMod" || op.type === "fillet" || op.type === "chamfer", value.carries, extras.length ? new Map([from, ...extras].flatMap((v) => [...(v?.faceNames?.byHash ?? [])])) : undefined); value.faceNames = named.faces; Object.defineProperty(value, "edgeNames", { get: () => named.edges, enumerable: true, configurable: true }); } // (the names of the flat faces, carried from the body it was made from)
       }
       const rigid = op.type === "transform" && (op.mode === "move" || op.mode === "rotate"); // (moving a valid body cannot make it invalid: the check is skipped, it costs as much as the move)
       const tC = performance.now();
@@ -2670,13 +5651,23 @@ export function compile(graph, quick = false) {
       if (value.kind === "solid" && !rigid && !skipChecks && !value.checked && !isValidSolid(value.shape)) throw new Error("kernel returned an invalid solid");
       if (value.kind === "solid" && !rigid && !skipChecks && !value.noCross && crossesItself(value.shape, op.target && results.get(op.target)?.value?.kind === "solid" ? results.get(op.target).value.shape : null)) throw new Error("that would make the body pass through itself (one part of it goes through another)");
       checkMs = performance.now() - tC;
-      results.set(op.id, { value, ms: performance.now() - t0, key, markMs, checkMs, ...(Object.keys(stagesOf).length ? { stages: Object.fromEntries(Object.entries(stagesOf).map(([n, v]) => [n, Math.round(v * 10) / 10])) } : {}) });
+      const fromRough = rough || (quick && !!value.unproven);
+      const unchecked = fromRough || (skipChecks && !value.checked);
+      results.set(op.id, { ...(fromRough ? { rough: true } : {}), value, ms: performance.now() - t0, key, markMs, checkMs, ...(Object.keys(stagesOf).length ? { stages: Object.fromEntries(Object.entries(stagesOf).map(([n, v]) => [n, Math.round(v * 10) / 10])) } : {}) });
       const faces = value.kind === "solid" ? facesOf(value.shape).length : 0;
       results.get(op.id).faces = faces;
-      remember(key, { value, faces, own: Math.max(1, faces - (op.target ? results.get(op.target)?.faces ?? 0 : 0)), ...(skipChecks && !value.checked ? { unchecked: true } : {}) });
+      noteOutline(value);
+      remember(key, { value, faces, own: Math.max(1, faces - (op.target ? results.get(op.target)?.faces ?? 0 : 0)), ...(unchecked ? { unchecked: true } : {}), ...(fromRough ? { rough: true } : {}) });
     } catch (e) {
       endStages();
+      if (!quick) rememberFailure(key, e);
+      // A round or a chamfer that belongs to an edge a later pull moved (`lenient`, set by the graph for the rounds a pull was made before, `dec_rounds_belong_to_edges`): when it cannot be made on the body as
+      // pulled it is left out, and the body it was to be made on goes on to the steps after it. Losing a round is said and can be made again; losing the pull, or the model after it, was the worse failure (`in_2050`).
+      const onto = op.type === "edgeMod" && op.target ? results.get(op.target) : null; // (every round and chamfer is left out when it cannot be made, not only the ones a pull moved: the steps after it that do not need it still build, `in_2617`)
+      if (onto?.value?.kind === "solid") { const { note: _note, ...body } = onto.value; results.set(op.id, { value: body, skipped: describeError(e, op), ms: performance.now() - t0, faces: onto.faces, ...(onto.rough ? { rough: true } : {}) }); continue; }
       results.set(op.id, { error: describeError(e, op), ms: performance.now() - t0, ...(e?.detail?.culprits?.length ? { culprits: e.detail.culprits } : {}) });
+    } finally {
+      mendSpoiled(given, graph, results, quick);
     }
   }
   return results;
@@ -2708,6 +5699,19 @@ export function volume(shape) {
 }
 
 export { makeBox };
+
+/** A loft that joins the outlines from the start and the way round each is given in: left to itself the kernel moves the starts and turns the outlines to twist least, which undid a start point or a direction that was chosen. */
+function givenLoft(sk, ruled, maxDegree) {
+  const oc = getOC();
+  const b = new oc.BRepOffsetAPI_ThruSections(true, ruled, 1e-6);
+  try {
+    b.CheckCompatibility(false);
+    if (maxDegree && !ruled) b.SetMaxDegree(maxDegree);
+    for (const s of sk) b.AddWire(s.wire.wrapped);
+    b.Build();
+    return cast(b.Shape());
+  } finally { b.delete(); }
+}
 
 /** A smooth loft through sections whose edges match one to one (the same number, the same start, the same way round), without the kernel's check of that, which it does with every section's edges against every other's. */
 function matchedLoft(sk) {

@@ -13,6 +13,10 @@ await kernel.init();
 test("the circle at the bottom of the part with the hole has its dot; the circles used up by extrusions have none", () => {
   const s = (openSession(kernel, readFileSync(new URL("./fixtures/hole-body-move-in_348.cad.json", import.meta.url), "utf8")) as unknown as { value: Session }).value;
   const dots = centreDots(scene(s));
-  assert.equal(dots.length, 1);
-  assert.deepEqual(dots[0], [33.21, 29.11, 0]);
+  // (`in_349`: the dot is there and the used-up circles' centres are not; the rim centre dot added by `in_1338` / `dec_anchor_geometry` is not counted)
+  const at = dots.filter((d) => Math.hypot(d[0] - 33.21, d[1] - 29.11, d[2]) < 1e-9);
+  assert.equal(at.length, 1);
+  assert.deepEqual(at[0], [33.21, 29.11, 0]);
+  const others = dots.filter((d) => !at.includes(d));
+  assert.ok(others.every((d) => d[2] !== 0 || Math.hypot(d[0] - 33.21, d[1] - 29.11) > 1e-9), "no dot of a consumed circle");
 });

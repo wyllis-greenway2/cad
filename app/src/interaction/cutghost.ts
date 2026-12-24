@@ -9,6 +9,10 @@ import type { Part } from "../operation/part.ts";
 import { normalOfPlane } from "../operation/part.ts";
 import { triangulate } from "../operation/polygon.ts";
 import { figurePoints } from "./revolve.ts";
+import { keptThrough } from "../operation/throughcut.ts";
+
+/** How far past the far side of what it cuts the ghost of a cut that is kept through is drawn (mm): enough to be seen coming out. */
+const THROUGH_PAST = 1;
 
 export interface CutGhost {
   /** the step that cuts */
@@ -18,6 +22,8 @@ export interface CutGhost {
   /** the triangles of the tool, flat xyz */
   tris: number[];
   both: boolean;
+  /** the cut is kept through the body (`dec_feature_through_cut`): the way its depth points, the other way */
+  through?: { fwd: boolean; back: boolean };
 }
 
 type Face = Extract<Part, { kind: "face" }>;
@@ -66,16 +72,22 @@ function ghostsOf(scene: Scene): CutGhost[] {
     if (st.type !== "extrude" || st.params.mode !== "cut") continue;
     const depths = figureDepths(st);
     const both = Number(st.params.both ?? 0) === 1;
+    const kept = keptThrough(st), reach = scene.cutReach?.[st.id];
     const tris: number[] = [];
     const parts: Ref[] = [];
     figuresOf(st).forEach((fig, i) => {
       const face = faceOf(scene, fig.outer);
       if (!face) return;
       const d = depths[i] ?? 0;
-      tris.push(...prism(scene, face, both ? -Math.abs(d) : 0, both ? Math.abs(d) : d));
+      // a way that is kept through is drawn as far as the kernel made it (a little past the far side of what it cuts), not at the depth it was made with; never shorter than that depth, and at that depth
+      // while the kernel has not said (`dec_feature_through_cut`)
+      const sg = d < 0 ? -1 : 1;
+      const far = (on: boolean, to: number | null | undefined): number => (on && to !== null && to !== undefined && Number.isFinite(to) ? Math.max(Math.abs(d), to + THROUGH_PAST) : Math.abs(d));
+      const [f, b] = [far(kept.fwd, reach?.[0]), far(kept.back, reach?.[1])];
+      tris.push(...(both ? prism(scene, face, -(sg > 0 ? b : f), sg > 0 ? f : b) : prism(scene, face, 0, sg * f)));
       parts.push(face.ref);
     });
-    if (tris.length) out.push({ step: st.id, parts, tris, both });
+    if (tris.length) out.push({ step: st.id, parts, tris, both, ...(kept.fwd || kept.back ? { through: kept } : {}) });
   }
   return out;
 }

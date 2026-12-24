@@ -35,7 +35,6 @@ const click = (st: AppState, p: Vec3, count = 1, shift = false, now = 0) => {
 const settle = (st: AppState) => advance(st, 1e9);
 const SIDE: Vec3 = [20, 4, 8]; // a point on the +X face (away from the world pane inside the body, which is hidden behind the face)
 const TOP: Vec3 = [0, 5, 20]; // a point on the top face
-const OFF: Vec3 = [5000, 5000, 5000];
 
 test("a click selects, a click on nothing lets go, Shift adds, Esc lets go", () => {
   let st = boxState();
@@ -62,17 +61,18 @@ test("three clicks select only the face and look straight at it, from the side y
   assert.deepEqual(selection(st.session), [faceName([1, 0, 0], 20)], "only the face, not the whole object the second click chose");
 });
 
-test("a selected face across a world axis lights that axis's button; the eye is not on the screen; Look at is in the ⋯ list and turns the view", () => {
+test("a selected face across a world axis lights that axis's button; the eye is not on the screen; Normal to is in the View ring and turns the view (`in_2122`, `in_2183`)", () => {
   let st = boxState();
-  const turns = (x: AppState) => !!reduce(x, { type: "runAction", id: "look" }, env).anim;
-  assert.equal(turns(st), false, "nothing selected: nothing to look at");
+  const turns = (x: AppState) => !!reduce(x, { type: "runAction", id: "normalTo" }, env).anim;
+  assert.equal(turns(st), false, "nothing selected: nothing to go normal to");
   st = click(st, SIDE, 1);
   const f = frameOf(st, { w: 800, h: 600 });
   assert.equal(f.lookHint?.axis, "X", "the face lies across the X axis");
   assert.equal(f.lookHint?.sign, 1, "and the camera sees it from the + end");
   assert.ok(!f.annotations.some((a) => a.kind === "eye"), "no eye bubble on the screen");
-  assert.ok(reduce(st, { type: "menu", x: 400, y: 300, button: true }, env).menu!.items.some((i) => i.id === "view:eye"), "the ring's eye is one action");
-  const turned = reduce(st, { type: "runAction", id: "look" }, env);
+  assert.ok(reduce(st, { type: "menu", x: 400, y: 300, button: true }, env).menu!.items.find((i) => i.id === "view")!.children!.some((i) => i.id === "view:eye"), "the View ring holds the cross section");
+  assert.ok(reduce(st, { type: "menu", x: 400, y: 300, button: true }, env).menu!.items.find((i) => i.id === "view")!.children!.some((i) => i.id === "normalTo" && i.label === "Normal to"), "and Normal to (the one action, was \"Look at\")");
+  const turned = reduce(st, { type: "runAction", id: "normalTo" }, env);
   assert.ok(turned.anim, "and it turns the view");
   st = settle(turned);
   assert.equal(st.cam.straight, true);
@@ -148,17 +148,18 @@ test("zoom toward the cursor keeps the point under it fixed, and zooming out the
   for (let i = 0; i < 6; i++) z = reduce(z, { type: "zoom", factor: 1 / 0.85, x, y }, env);
   nearV(z.cam.target, st.cam.target, 1e-6);
   near(z.cam.distance, st.cam.distance, 1e-6);
-  // and the floor is not a surface to zoom toward: a pointer over empty floor zooms about the middle of the view
-  // (the eye moves along the view toward the model, by a step of the way to it, `in_415`: it stays on the line of sight and is nearer the middle of the box)
+  // and the floor is not a surface to zoom toward: over empty floor the view still zooms at the pointer (`in_2761`): the point of the pointer's line at the model's depth stays under it
   const empty = reduce(st, { type: "zoom", factor: 0.5, x: 30, y: 30 }, env);
   const e0: Vec3 = position(st.cam);
-  const e1: Vec3 = position(empty.cam);
+  const fw = basis(st.cam).forward;
   const mid: Vec3 = pivotOf(st.session) ?? [0, 0, 0];
-  const toMid = (e: Vec3) => Math.hypot(e[0] - mid[0], e[1] - mid[1], e[2] - mid[2]);
-  assert.ok(toMid(e1) < toMid(e0) * 0.75, "the eye came nearer the model");
-  nearV(basis(empty.cam).forward, basis(st.cam).forward);
-  const along: Vec3 = [e1[0] - e0[0], e1[1] - e0[1], e1[2] - e0[2]];
-  near(Math.abs(dot(along, basis(st.cam).forward)), Math.hypot(along[0], along[1], along[2]), 1e-6);
+  const ray = projector(st.cam, env.w, env.h).ray(30, 30);
+  const depth = dot([mid[0] - e0[0], mid[1] - e0[1], mid[2] - e0[2]], fw);
+  const t = (depth - dot([ray.o[0] - e0[0], ray.o[1] - e0[1], ray.o[2] - e0[2]], fw)) / dot(ray.d, fw);
+  const q: Vec3 = [ray.o[0] + ray.d[0] * t, ray.o[1] + ray.d[1] * t, ray.o[2] + ray.d[2] * t];
+  nearV(px(empty, q), [30, 30], 1e-4);
+  assert.ok(empty.cam.distance < st.cam.distance, "the view came nearer");
+  nearV(basis(empty.cam).forward, fw);
 });
 
 test("X, Y, Z select that axis's plane and look along it, front then back then front", () => {
@@ -204,7 +205,7 @@ test("the menu: a right click offers the operations on what is selected and does
   assert.deepEqual(selection(st.session), [a.circle, b.circle]);
   const [x, y] = px(st, [63, 0, 0]);
   st = reduce(st, { type: "menu", x, y }, env);
-  assert.deepEqual(st.menu!.items.map((i) => i.label), ["Sketch", "Constraints", "Shape", "Models", "Move", "Repeat", "Select", "Cross section", "Delete"], "the right click offers the operations (constraints are on the left click)");
+  assert.deepEqual(st.menu!.items.map((i) => i.label), ["Sketch", "Constraints", "Shape", "Models", "Move", "Repeat", "Select", "View", "Delete"], "the right click offers the operations (constraints are on the left click)");
   assert.ok(flat(st.menu!.items).find((i) => i.id === "delete")!.enabled);
   assert.deepEqual(flat(st.menu!.items).map((i) => i.label).slice(0, 5), ["Rectangle", "Circle", "Polygon", "Line", "Curve"], "and the categories hold the tools");
   const radiusBefore = (scene(st.session).parts[b.circle] as { radius: number }).radius;

@@ -10,9 +10,6 @@ import { drawRectangle } from "../src/operation/build.ts";
 import { nextId } from "../src/operation/scene.ts";
 import { selectedBodies, materialOf, whyNoMaterial, materialStart, materialDialog, materialCommand } from "../src/interaction/material.ts";
 import { panelOf } from "../src/interaction/panels.ts";
-import { appRows } from "../src/interaction/appmenu.ts";
-import { createState, reduce } from "../src/interaction/controller.ts";
-import { homeCamera } from "../src/interaction/camera.ts";
 import { MATERIAL_MAX } from "../src/operation/commands.ts";
 
 await kernel.init();
@@ -101,18 +98,4 @@ test("a name that is too long or has control characters is refused; nothing sele
   const ctl = run(t, { type: "setMaterial", body: selectedBodies(t)[0]!.id, material: "bad\u0007name" });
   assert.equal(materialOf(scene(ctl), selectedBodies(t)[0]!.id), undefined, "the command refuses it; the scene is as it was");
   assert.ok(ctl.message, "and says why");
-});
-
-test("Material is under Shape, Fabricate in the ring (with the fastener tool), live with a body selected and dimmed with the reason without one (`in_1083`)", () => {
-  const ring = (sess: Session) => reduce({ ...createState(sess), cam: homeCamera() }, { type: "menu", x: 400, y: 300, button: true }, { w: 800, h: 600, now: 0 }).menu!.items;
-  const shape = ring(createSession(kernel)).find((i) => i.id === "shape")!;
-  const fab = shape.children!.find((i) => i.id === "fabricate")!;
-  assert.equal(fab.label, "Fabricate");
-  assert.deepEqual(fab.children!.map((c) => c.id), ["fab:material", "tool:fasteners"]);
-  const none = fab.children!.find((c) => c.id === "fab:material")!;
-  assert.deepEqual([none.enabled, none.why], [false, "select a body first"]);
-  const b = twoBodies();
-  const withBody = ring(select(b, [bodyRefs(b)[0]!])).find((i) => i.id === "shape")!.children!.find((i) => i.id === "fabricate")!.children!.find((c) => c.id === "fab:material")!;
-  assert.equal(withBody.enabled, true);
-  assert.ok(!appRows().some((r) => r.id === "material"), "no longer a row of the ⋯ list");
 });

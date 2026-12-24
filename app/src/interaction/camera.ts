@@ -4,6 +4,7 @@ import type { Vec3 } from "../math/vec.ts";
 import { add, scale, sub, dot, cross, normalize } from "../math/vec.ts";
 import type { PointerView } from "../operation/part.ts";
 import { settings } from "../shared/settings.ts";
+import type { StandardView } from "../shared/input.ts";
 
 export interface Camera {
   target: Vec3;
@@ -19,7 +20,10 @@ export interface Camera {
 export const ORTHO_MIX = 0.02;
 export const mixOf = (c: Camera): number => (c.straight ? 0 : c.mix ?? 1);
 /** How far the eye is from the target: the distance, dollied back while the lens is narrowed. */
-export const eyeDistance = (c: Camera): number => { const m = mixOf(c); return m <= ORTHO_MIX ? c.distance : c.distance / m; };
+/** A straight (orthographic) view only changes scale when zoomed: the eye stays this far back whatever the zoom, so it never ends up inside a body and the near face stays in view (`in_2578`, `camera-01`). */
+const ORTHO_EYE_MM = 10000;
+export const orthoSpanMm = 6000; // (how far in front of and behind the target the picture reaches in a straight view)
+export const eyeDistance = (c: Camera): number => { const m = mixOf(c); return m <= ORTHO_MIX ? Math.max(c.distance, ORTHO_EYE_MM) : c.distance / m; };
 
 const HALF_PI = Math.PI / 2;
 const TWO_PI = Math.PI * 2;
@@ -105,6 +109,28 @@ export function lookAlternating(c: Camera, normal: Vec3, u: Vec3): Camera {
   return lookStraight(c, normal, u, here === 1 ? -1 : here === -1 ? 1 : dot(offsetOf(c), normalize(normal)) >= 0 ? 1 : -1); // (not yet straight on: from the side you are on, the one that shows the face)
 }
 
+/**
+ * The seven standard views (`in_2705`), in the order their keys are (Ctrl or Shift with 1 to 7): Z is up, and the front is where the XZ plane is seen with X running to the right (from -Y), as the Y key's
+ * first press shows it. Where the eye stands is said as angles: around Z from +X, and up from the ground. The six straight views are orthographic; the isometric one looks down the corner between the front,
+ * the right and the top (each axis drawn equally long: `ISO_ELEVATION`) and keeps the perspective.
+ */
+const ISO_ELEVATION = Math.atan(Math.SQRT1_2); // (about 35.26 degrees: the corner of a cube seen with its three edges equal)
+const STANDARD: Record<StandardView, { azimuth: number; elevation: number; straight: boolean }> = {
+  front: { azimuth: -HALF_PI, elevation: 0, straight: true },
+  back: { azimuth: HALF_PI, elevation: 0, straight: true },
+  left: { azimuth: Math.PI, elevation: 0, straight: true },
+  right: { azimuth: 0, elevation: 0, straight: true },
+  top: { azimuth: -HALF_PI, elevation: HALF_PI, straight: true }, // (X to the right and Y up the screen)
+  bottom: { azimuth: -HALF_PI, elevation: -HALF_PI, straight: true }, // (the top turned over about X: X still to the right)
+  isometric: { azimuth: -HALF_PI / 2, elevation: ISO_ELEVATION, straight: false },
+};
+export const STANDARD_VIEWS = Object.keys(STANDARD) as StandardView[];
+/** The camera turned to a standard view: what it looks at and how far away it is stay. (A perspective half put back, `mix`, is not carried over: the view arrives straight, or in full perspective.) */
+export function standardView(c: Camera, name: StandardView): Camera {
+  const { mix: _unused, ...rest } = c;
+  return { ...rest, ...STANDARD[name] };
+}
+
 /** The two cameras blended: k from 0 to 1 (eased by the caller). Angles turn the short way round. */
 export function blend(a: Camera, b: Camera, k: number): Camera {
   const lerp = (x: number, y: number) => x + (y - x) * k;
@@ -165,10 +191,15 @@ export function zoomAt(c: Camera, factor: number, anchor?: Vec3, content?: Vec3)
     const eye = position(c);
     const s = dot(sub(content, eye), b.forward); // the model's depth ahead of the eye (negative: behind it)
     if (factor < 1 && s > 0 && s <= settings.view.minSurfaceMm + 1e-9) return c; // (as close as it may be)
+    if (factor > 1 && s >= settings.view.maxDistance) return c; // (as far as it may be: the eye went on back and the target with it, until the model was under a pixel, `camera-06`)
     const move = s > 0 ? s - Math.max(s * factor, settings.view.minSurfaceMm) : Math.max(Math.abs(s), settings.view.minSurfaceMm) * (1 - factor); // (forward is positive)
     const at = add(eye, scale(b.forward, move));
     const distance = clamp(Math.abs(s - move), settings.view.minDistance, settings.view.maxDistance);
     return { ...c, distance, target: add(at, scale(b.forward, distance)) };
+  }
+  if (factor > 1) { // (as far as it may be, with something under the pointer too: the distance stopped at the limit while the target went on to millions of mm, `camera-06`, `view-02`)
+    if (c.distance >= settings.view.maxDistance) return c;
+    factor = Math.min(factor, settings.view.maxDistance / c.distance);
   }
   let next = zoom(c, factor);
   if (!anchor) return next;
@@ -194,4 +225,15 @@ export function zoomAt(c: Camera, factor: number, anchor?: Vec3, content?: Vec3)
 }
 
 /** How far apart, in millimetres at the target, two parts can be on the screen and still count as touching for the offers of constraints: the snap distance in pixels on a screen of a standard height (`in_294`: a finger, or an eye, does not land closer than that). */
+/**
+ * How many times its own size the world's axes and little panes are drawn so that they stay the size they have on the screen at the home view, however far the eye is (`next/`'s `gizmoScale`, `in_2657`).
+ * What matters is the view's height at the origin, where they stand: the depth of the origin for a perspective view (narrowed by the lens mix), the distance for a straight one.
+ */
+export function gizmoScale(c: Camera): number {
+  const home = settings.view.homeDistance;
+  const m = mixOf(c);
+  if (m <= ORTHO_MIX) return Math.max(c.distance, settings.view.minDistance) / home;
+  const z = dot(sub([0, 0, 0], position(c)), basis(c).forward);
+  return (Math.max(z, settings.view.minDistance) * m) / home;
+}
 export const nearTolMm = (c: Camera): number => worldPerPixel(c, 800) * settings.sketch.snapPx;

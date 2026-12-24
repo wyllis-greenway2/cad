@@ -26,7 +26,8 @@ test("a twisted gear with a bore (the bore is part of the profile, one sweep) me
   const flat = runOp(s, { ...(startOp(scene(s), [face as never], "extrude") as { op: Op }).op, value: 10 })!.session;
   const op = (startOp(scene(s), [face as never], "revolve") as { op: Op }).op;
   for (const turn of [10, -25]) {
-    const twisted = runOp(s, { ...along(op, op.origin!, op.normal!), value: turn, advValue: 10 })!.session;
+    // the advance is per turn (in_1298), so the height is 10 whatever the turn: advValue = 10 * 360 / |turn|
+    const twisted = runOp(s, { ...along(op, op.origin!, op.normal!), value: turn, advValue: 10 * 360 / Math.abs(turn) })!.session;
     assert.equal(twisted.message, null);
     assert.ok(Math.abs(vol(twisted) - vol(flat)) < 1e-4 * vol(flat), `${turn} degrees: ${vol(twisted)} against ${vol(flat)}`);
   }

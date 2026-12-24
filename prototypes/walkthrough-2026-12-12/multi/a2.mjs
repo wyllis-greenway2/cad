@@ -1,0 +1,13 @@
+import { open, see, model, shot, rclick, titles, W, B, barText, clickTitle, clickText, type, under } from './h.mjs';
+import { load, P } from './build.mjs';
+const { browser, p, errors } = await open('');
+await load(p, 'pp.cad.json');
+let [px, py] = await P(p, [-30, -30, 20]); let [hx, hy] = await P(p, [20, 30, 8]);
+await p.mouse.click(px, py); await W(p);
+await p.keyboard.down('Shift'); await p.mouse.click(hx, hy - 3); await p.keyboard.up('Shift'); await W(p, 800);
+console.log(await titles(p)); console.log(await barText(p));
+await p.getByText('Same axis').first().hover(); await W(p, 800); await shot(p, 'a2a.png');
+await p.getByText('Same axis').first().click(); await W(p, 2000); await shot(p, 'a2b.png');
+console.log(await B(p)); console.log(await titles(p)); console.log(await barText(p));
+console.log(errors);
+await browser.close();

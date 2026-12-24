@@ -523,6 +523,15 @@ export function createSketch(host: SketchHost, on?: (label: string, merge?: stri
       }
       return null;
     },
+    /** The drawing that has a line, an arc or a circle under the pointer (one that is not behind a body), with its plane: what a sweep's path is made of (null: none). */
+    pathAt(x: number, y: number): { key: string; frame: Frame; def: SketchParams } | null {
+      for (const c of hereAll(x, y)) {
+        if (c.behind) continue;
+        const hit = hitAt(c.p, solOf(c.p), c.q, c.tol);
+        if (hit && hit.kind === "curve") return { key: c.key, frame: c.f, def: c.p };
+      }
+      return null;
+    },
     /** The parts of drawings wholly in a box on the screen and not hidden behind a body (curves: lines, circles, arcs; none of those: the points), on the plane that has most of them, picked. Returns whether any. */
     boxParts(box: { x0: number; y0: number; x1: number; y1: number }): boolean {
       const { cam, w, h } = host.view(),
@@ -560,6 +569,8 @@ export function createSketch(host: SketchHost, on?: (label: string, merge?: stri
     /** Whether any plane has something drawn on it (what the Extrude tool needs). */
     hasDrawing: (): boolean =>
       [...defs.values()].some((p) => (p.lines?.length ?? 0) + (p.circles?.length ?? 0) + (p.arcs?.length ?? 0) > 0),
+    /** how many circles are drawn on each plane, by the plane's key (the guide reads it) */
+    circlesByPlane: (): Record<string, number> => Object.fromEntries([...defs].map(([k, p]) => [k, p.circles?.length ?? 0])),
     /** The sketch of a plane, as the definition (for the extrude). */
     sketchOf: (key: string): SketchParams | null => defs.get(key) ?? null,
     /** a press of the helper bar by its id (`delete`, `clear`, `rel:<relation>`): for the dev checks */

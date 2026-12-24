@@ -1,0 +1,22 @@
+import { open, see, model, shot, rclick, clickTitle, clickText, under, profile, brief, titles, ring, px } from './h.mjs';
+const { browser, p, errors } = await open('');
+await profile(p);
+await p.keyboard.press('Escape'); await p.waitForTimeout(500);
+await p.mouse.click(300,600); await p.waitForTimeout(400);
+const sel = async () => JSON.stringify((await model(p)).selection) + ' msg=' + (await model(p)).message;
+// in tool, shift-click origin second
+await ring(p, 300, 250, 'Constraints', 'Dimension'); await p.waitForTimeout(800);
+await p.mouse.click(...px(10,0)); await p.waitForTimeout(600);
+await p.keyboard.down('Shift'); await p.mouse.click(700, 450); await p.keyboard.up('Shift'); await p.waitForTimeout(700);
+console.log('tool: corner, shift+origin:', await sel(), JSON.stringify((await see(p)).inputs), (await see(p)).text);
+await shot(p, 'f11-a.png');
+await p.keyboard.type('10'); await p.keyboard.press('Enter'); await p.waitForTimeout(1200);
+console.log('typed', await sel(), (await see(p)).text);
+await shot(p, 'f11-b.png');
+let s = JSON.parse(await model(p, true));
+let flat = s.project.commands.flatMap(c => c.commands || [c]);
+console.log(JSON.stringify(flat.filter(c=>!c.part).slice(-2)));
+console.log(flat.filter(c=>c.part&&c.part.at).map(c => c.part.ref + JSON.stringify(c.part.at)).join(' '));
+console.log('textsel:', await p.evaluate(() => String(getSelection())));
+console.log('errors', errors);
+await browser.close();

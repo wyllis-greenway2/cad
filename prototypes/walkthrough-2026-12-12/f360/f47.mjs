@@ -1,0 +1,13 @@
+import { open, see, model, shot, rclick, M, titles, under, clickTitle, text, drag, clickText } from './my.mjs';
+import { load, saveAs, zoomOut, iso, boxO } from './my2.mjs';
+const D='/home/user/cad/prototypes/walkthrough-2026-12-12/f360/';
+const o = await open(''); const p = o.p;
+await load(p, D+'s11.cad.json');
+await p.mouse.dblclick(720,474); await p.waitForTimeout(700);
+await p.keyboard.press('m'); await p.waitForTimeout(800);
+const op = async (t) => { const m = await model(p); console.log(t, JSON.stringify({typed:m.op&&m.op.typed, axis:m.op&&m.op.axis, value:m.op&&m.op.value}), m.message, JSON.stringify(m.kernel.bbox), (await see(p)).inputs, (await titles(p)).filter(x=>/mm|arrow/i.test(x))); };
+await p.mouse.move(866,538); await p.waitForTimeout(300); await p.mouse.click(866,538); await p.waitForTimeout(600); await op('click Y arrow'); await shot(p,'f47a.png');
+await p.keyboard.type('60'); await p.waitForTimeout(400); await op('typed 60'); await shot(p,'f47b.png');
+await p.keyboard.press('Enter'); await p.waitForTimeout(2500); await op('enter'); await shot(p,'f47c.png');
+await M(p,'state');
+await o.browser.close();

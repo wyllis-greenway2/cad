@@ -1,0 +1,17 @@
+import { open, see, model, shot, rclick, M, titles, under, clickTitle, text, drag } from './my.mjs';
+import { load, saveAs, zoomOut, iso } from './my2.mjs';
+const D='/home/user/cad/prototypes/walkthrough-2026-12-12/f360/';
+const { browser, p, errors } = await open('');
+await load(p, D+'s6.cad.json'); 
+await zoomOut(p,4); await iso(p);
+await clickTitle(p,'History'); await p.waitForTimeout(800);
+await p.mouse.click(120,176); await p.waitForTimeout(600);
+await clickTitle(p,'Change the numbers'); await p.waitForTimeout(1200);
+await M(p,'pencil'); await shot(p,'f27a.png'); let s = await see(p); console.log(s.text); console.log(s.titled.filter(t=>!/Double click|Choose this|Select what/.test(t)).slice(0,8).join('\n')); console.log(s.inputs.join('\n'));
+await p.keyboard.type('3'); await p.waitForTimeout(500); await shot(p,'f27b.png');
+await p.keyboard.press('Enter'); await p.waitForTimeout(4000);
+await M(p,'hollow 3'); await shot(p,'f27c.png'); console.log((await see(p)).text);
+await p.keyboard.press('Control+z'); await p.waitForTimeout(3000); await M(p,'undo'); console.log((await see(p)).text);
+await p.keyboard.press('Control+y'); await p.waitForTimeout(3000); await M(p,'redo'); console.log((await see(p)).text);
+console.log(errors);
+await browser.close();

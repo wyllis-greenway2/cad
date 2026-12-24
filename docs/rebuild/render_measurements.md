@@ -50,3 +50,11 @@ Node alone 56 MB; one kernel worker idle 206 MB; two 297 MB (about **90 to 150 M
 
 ## Not measured
 Real GPU numbers; draw calls (a body is one mesh and one outline now: with many bodies the call count, not the triangles, may be the limit); a real large STEP assembly; the page's frame time under the real app; mobile memory.
+
+## Addendum (`in_1851`): draw calls, many meshes, a second worker, a large STEP in one call (`prototypes/render-measure/`, same container, software GL)
+Measured by a second pass that did not know the first existed; what it adds to the "Not measured" list above:
+- **Draw calls (JS, real, hardware-independent):** about 4 microseconds a call with a material per mesh, 1.3 with one shared material: 1000 calls 4 ms, 5000 calls 20 ms, 14 000 calls 54 ms. So to about 2000 bodies the page's cost is small; past that, merge far bodies and share materials.
+- **Many small meshes (software):** the same 968k triangles cost 223 ms as 1000 meshes and 24 to 80 ms as one mesh.
+- **Fat against plain lines:** 3.5 to 3.9 times at every size (agrees with the 4 to 8 above).
+- **Second kernel worker:** +34 MB over the first in one process (the compiled code is shared; the first measure here says 90 to 150 MB idle each: the two differ by how the process was counted); what grows is the model each worker holds.
+- **A large STEP in one call (bracket parts of 11 faces):** 1000 parts 7.5 s, 37 MB file, kernel 242 to 631 MB; 5000 parts 39 s, 191 MB, 529 to 1850 MB (about 7 ms and 0.35 MB a part). **Meshing 1000 parts in one call: 5 to 7 s and another 1 GB; 5000 parts in one call fails with "memory access out of bounds" (the wasm heap).** So mesh body by body, never the scene in one call.

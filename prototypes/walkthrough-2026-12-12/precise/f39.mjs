@@ -1,0 +1,16 @@
+import { open, see, model, shot, rclick, clickTitle, clickExact, clickText, W, ringx, msg, load, titles, under, sx, sy, rels, partsOf, con, drag, setB, free, save } from './b.mjs';
+const { browser, p, errors } = await open('');
+await ringx(p, 1000, 200, 'Sketch', 'Rectangle'); await W(p, 800);
+const rect = async (a, b, x0, y0 = 450) => { await p.mouse.move(x0, y0); await W(p, 200); await p.mouse.click(x0, y0); await W(p, 300); await p.mouse.move(x0 + 60, y0 - 50, { steps: 5 }); await W(p, 300);
+  await p.keyboard.type(a); await W(p, 300); const f1 = (await see(p)).inputs; await p.keyboard.press('Tab'); await W(p, 200); await p.keyboard.type(b); await W(p, 300); const f2 = (await see(p)).inputs; await p.keyboard.press('Enter'); await W(p, 900);
+  const m = await model(p); const s = await see(p); console.log(JSON.stringify([a, b]), 'fields', JSON.stringify(f1), JSON.stringify(f2), '=>', (await rels(p)).slice(-2).join(' ; ').slice(0, 260), '| msg', m.message, '| tool', JSON.stringify(m.tool).slice(0, 150), '| inputs after', JSON.stringify(s.inputs), '| n', m.history.count, JSON.stringify(m.kernel.volume));
+  if (m.tool && m.tool.points && m.tool.points.length) { await shot(p, 'f39_' + a.replace(/\W/g, '_') + '.png'); await p.keyboard.press('Escape'); await W(p, 400); const t = (await model(p)).tool; if (!t) await ringx(p, 1000, 200, 'Sketch', 'Rectangle'); } };
+await rect('20', '10', 300);
+await rect('0', '5', 420);
+await rect('-5', '5', 540);
+await rect('0.001', '5', 660);
+await rect('', '', 780);
+await rect('1e1', '5', 300, 300);
+await shot(p, 'f39z.png'); console.log((await see(p)).text);
+console.log(errors);
+await browser.close();

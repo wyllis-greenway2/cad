@@ -2,11 +2,11 @@
 import type { Ref } from "../shared/ref.ts";
 import type { Scene } from "../operation/scene.ts";
 import type { Part, Plane, Line } from "../operation/part.ts";
-import { pointOf, localOf, curveMid, splineWorld, splineEnds } from "../operation/part.ts";
+import { pointOf, localOf, curveMid, splineWorld, splineEnds, curveOf, isConstruction } from "../operation/part.ts";
 import { splinePieces } from "../operation/spline.ts";
 import { bodyOutline, bodyOutlines } from "./offsetbody.ts";
-import { svgText, dxfText, boundsOf } from "../compiler/flatfile.ts";
-import type { Piece, V2 } from "../compiler/flatfile.ts";
+import { svgText, dxfText, boundsOf } from "./enginefiles.ts";
+import type { Piece, V2 } from "./enginefiles.ts";
 import type { FileOutcome } from "./exportfile.ts";
 import type { Session } from "./session.ts";
 
@@ -31,6 +31,10 @@ function circleThrough(a: V2, m: V2, b: V2): { c: V2; r: number } | null {
 /** What is drawn of one line or circle of a sketch, in its plane's own coordinates (an arc by its centre or by its bulge); null when it has no size. */
 /** A spline is several arcs and lines (`dec_spline_and_cams`): what is drawn of one part, as the pieces it is made of. */
 function piecesOf(scene: Scene, pl: Plane, part: Part): Piece[] {
+  if (part.kind === "line" && part.exact) { // an exact side (`dec_sketch_exact_curve`): short straight pieces of the curve's own points, until the file has conics of its own
+    const w = curveOf((r: Ref) => scene.parts[r], part);
+    return w ? w.slice(1).map((q, i): Piece => ({ k: "seg", p: localOf(pl, w[i]!), q: localOf(pl, q) })) : [];
+  }
   if (part.kind === "line" && part.spline) {
     const w = splineWorld((r: Ref) => scene.parts[r], part);
     if (!w) return [];
@@ -71,6 +75,7 @@ export function drawnOf(scene: Scene, sel: readonly Part[]): Set<Ref> {
     if (!p || seen.has(p.ref)) return;
     seen.add(p.ref);
     if (p.origin !== "drawn") return;
+    if (isConstruction(p)) return; // (construction geometry is for reference: it is not exported as geometry and no layer is marked on it, `dec_feature_construction_geometry`, `in_2704`)
     if (p.kind === "line" && !p.derived) drawn.add(p.ref);
     else if (p.kind === "circle") drawn.add(p.ref);
     else if (p.kind === "face") { for (const r of [...p.loop, ...(p.disk ? [p.disk] : [])]) take(scene.parts[r], seen); for (const h of p.holes ?? []) take(scene.parts[h], seen); }
@@ -94,6 +99,7 @@ export function sketchPieces(scene: Scene, selection: readonly Ref[]): Pieces {
     return { ok: true, pieces, what: "the face", plane: face };
   }
   const drawn = drawnOf(scene, sel);
+  if (!drawn.size && sel.some(isConstruction)) return { ok: false, error: "only construction lines are selected: they are for reference and are not exported. Select the figure to export, or make these ordinary lines first" };
   if (!drawn.size) return { ok: false, error: FLAT_NOTHING };
   const planes = new Set([...drawn].map((r) => (scene.parts[r] as { plane: Ref | null }).plane));
   if (planes.size > 1 || planes.has(null)) return { ok: false, error: `the drawing is on ${planes.size} planes: select the sketch to export (a figure, its lines, or its plane)` };
@@ -114,5 +120,5 @@ export function exportFlat(s: Session, format: FlatFormat, name = `sketch.${FLAT
   const b = boundsOf(r.pieces)!;
   const dims = [b.max[0] - b.min[0], b.max[1] - b.min[1]].map((v) => +(units === "in" ? v / 25.4 : v).toFixed(units === "in" ? 3 : 2)).join(" × ");
   const bytes = new TextEncoder().encode(text);
-  return { ok: true, name, bytes, mime: FLAT[format].mime, message: `exported ${name} (${FLAT[format].label}): ${r.what}, ${r.pieces.length} piece${r.pieces.length === 1 ? "" : "s"}, ${dims} ${units}${format === "dxf" && joined ? "; outlines joined into paths" : ""}` };
+  return { ok: true, name, bytes, mime: FLAT[format].mime, message: (r.pieces.length === 1 ? `exported ${name} (${FLAT[format].label}): ${r.what}, 1 piece, ${dims} ${units}${format === "dxf" && joined ? "; outlines joined into paths" : ""}` : `exported ${name} (${FLAT[format].label}): ${r.what}, ${r.pieces.length} pieces, ${dims} ${units}${format === "dxf" && joined ? "; outlines joined into paths" : ""}`) };
 }

@@ -129,3 +129,44 @@ test("what is shown while the answer is awaited is not a picture of what was del
   k.clear?.();
   assert.equal(k.evaluate({ params: {}, ops: [{ id: "x_s_20", type: "x" }] } as KernelGraph).volume, null, "after nothing was made, the last picture is forgotten");
 });
+
+test("Cancel stops the job in hand and what waits, and the same question is not asked again at once (`dec_work_limits_hold`)", async () => {
+  const first = fake(), second = fake();
+  let stopped = 0;
+  first.w.terminate = () => { stopped++; };
+  const k = createAsyncKernel(() => {}, first.w, { respawn: () => second.w });
+  first.say({ ready: true });
+  await k.init();
+  k.evaluate(graph(1));
+  k.evaluate(graph(2)); // waits behind it
+  k.cancel();
+  assert.equal(stopped, 1, "the thread was stopped");
+  const a = k.evaluate(graph(1));
+  assert.equal(a.stale, undefined, "the cancelled question has an answer: an error");
+  assert.equal(a.ops[0]!.error, "cancelled");
+  second.say({ ready: true });
+  assert.equal(second.sent.length, 0, "the question that waited was dropped, and the cancelled one is not asked again");
+});
+
+test("Cancel replaces a thread that never became ready, and a thread that dies does not leave its job waiting (`dec_work_limits_hold`)", async () => {
+  const second = fake();
+  let stopped = 0;
+  const first = fake();
+  first.w.terminate = () => { stopped++; };
+  const k = createAsyncKernel(() => {}, first.w, { respawn: () => second.w });
+  k.evaluate(graph(1)); // asked while the thread is not ready, and it never will be
+  k.cancel();
+  assert.equal(stopped, 1, "the thread that did not start was replaced");
+  // a thread that dies on a job: the job is answered as an error
+  const fourth = fake();
+  let fail: (e: { message: string }) => void = () => {};
+  let msg: (e: unknown) => void = () => {};
+  const third: WorkerLike = { postMessage: () => {}, addEventListener: (type, f) => { if (type === "error") fail = f as typeof fail; else msg = f as typeof msg; } };
+  const k2 = createAsyncKernel(() => {}, third, { respawn: () => fourth.w });
+  msg({ data: { ready: true } });
+  await k2.init();
+  k2.evaluate(graph(5));
+  fail({ message: "boom" });
+  const a = k2.evaluate(graph(5));
+  assert.match(a.ops[0]!.error ?? "", /failed: boom/);
+});

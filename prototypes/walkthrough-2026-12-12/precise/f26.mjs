@@ -1,0 +1,14 @@
+import { open, see, model, shot, rclick, clickTitle, clickExact, W, ringx, msg, slotCon, titles, under, sx, sy, rels, partsOf, con, drag, setB, free, save } from './b.mjs';
+const { browser, p, errors } = await open('');
+await slotCon(p); const A = [50, 36];
+await con(p, [[15, 35], [0, 20]], 'Dimension', A); await setB(p, 'Distance', '15'); await p.mouse.click(400, 700); await W(p, 500);
+await clickTitle(p, 'Exit sketch'); await W(p, 2000); await shot(p, 'f26a.png');
+await p.mouse.click(740, 817); await W(p, 2000);
+console.log(await under(p, sx(24.5), sy(35)));
+await p.mouse.click(sx(24.5), sy(35)); await W(p, 700); console.log((await see(p)).text);
+await p.keyboard.type('-3'); await p.keyboard.press('Enter'); await W(p, 2500);
+const m = await model(p); console.log(JSON.stringify(m.kernel), m.message, 'expect', 30408.318625882293 - (19*6 + Math.PI*9)*3);
+await shot(p, 'f26b.png');
+await save(p, 'part2.cad.json');
+console.log(errors);
+await browser.close();

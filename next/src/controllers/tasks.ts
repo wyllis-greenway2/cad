@@ -29,7 +29,7 @@ export interface ToolHost {
   /** the Extrude tool: armed, an operation open (the thing being pulled), whether what is pulled is valid (a size above nothing), applied, given up, and the words for what is open */
   extrude: {
     show(op: Operation): void;
-    start(): void;
+    start(mode: string): void;
     active(): boolean;
     open(): boolean;
     valid(): boolean;
@@ -84,7 +84,7 @@ const draw = (spec: ToolSpec, host: ToolHost): Task => {
 };
 /** the Extrude tool: the click that picks a closed shape opens the operation, which is then the draft */
 const extrude = (spec: ToolSpec, host: ToolHost): Task => {
-  host.extrude.start();
+  host.extrude.start(spec.arg);
   let seen = false;
   return {
     say: () =>
@@ -115,7 +115,7 @@ const body = (spec: ToolSpec, host: ToolHost): Task => {
   const need = () => spec.needs[0]!.ask;
   const status = () => {
     const p = host.selection.body();
-    return { pick: p, st: faceStatus(spec, p && { faces: p.faces.length, edges: p.edges.length }) };
+    return { pick: p, st: faceStatus(spec, p && { faces: p.faces.length, edges: p.edges.length, whole: p.whole.length }) };
   };
   return {
     additive: !!spec.needs[0]?.many,

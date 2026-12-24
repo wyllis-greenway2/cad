@@ -41,7 +41,7 @@ export const pointIn = (p: Place, v: Vec3): Vec3 => { const d = dirIn(p, v); ret
 
 /** The steps of a model, built up one call at a time. Heights are along the ground plane's normal (up). */
 /** A model as its steps, and the parts they make one after another: each with its name (the steps from `from` up to `to`), so a model can be built one part at a time and say which */
-export interface ModelBuild { steps: PartSteps; parts: { label: string; from: number; to: number }[]; /** the picture of what the steps make, as lines of points in the model's own frame (what the blue preview draws in space): the loops of what is extruded at both ends, a turned body's section and rings, a gear's circles */ wires: Vec3[][] }
+export interface ModelBuild { steps: PartSteps; parts: { label: string; from: number; to: number }[]; /** the picture of what the steps make, as lines of points in the model's own frame (what the teal preview draws in space): the loops of what is extruded at both ends, a turned body's section and rings, a gear's circles */ wires: Vec3[][] }
 
 export class Builder {
   readonly steps: PartSteps = [];
@@ -50,6 +50,13 @@ export class Builder {
   part(label: string): void { this.marks.push({ label, at: this.steps.length }); }
   build(): ModelBuild {
     const parts = this.marks.map((m, i) => ({ label: m.label, from: i === 0 ? 0 : m.at, to: i + 1 < this.marks.length ? this.marks[i + 1]!.at : this.steps.length }));
+    for (const part of parts) { // (the first step of each part carries the part's name, which is what its row in the History says, `in_3176` question 18)
+      let first: number | null = null;
+      for (let i = part.from; i < part.to; i++) {
+        const make = this.steps[i]!;
+        this.steps[i] = (s) => { const c = make(s); if (c.type !== "addStep" || (first !== null && first !== i)) return c; first = i; return { ...c, step: { ...c.step, params: { label: part.label, ...c.step.params } } }; };
+      }
+    }
     return { steps: this.steps, parts, wires: this.wires.map((w) => w.map((q) => pointIn(this.place, q))) }; // (the lines in the frame the builder stands in, as the steps are: a model that stands up in its own turned frame, as the piston does, is drawn standing up, `in_1265`)
   }
   /** the lines of the picture of the model, in its own frame (`ModelBuild.wires`) */

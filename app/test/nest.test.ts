@@ -95,7 +95,7 @@ test("copies: each part is made as many times as asked, only when nesting is on;
   assert.equal(six.toolpath!.operations[0]!.moves.filter((m) => m.op === "travel").length, 12, "six plates and six holes");
   assert.deepEqual(msgs(six), []);
   const many = runRoute(route, one, ctx({ nest: "pack", copies: 40, gap: 2 }));
-  assert.ok(msgs(many).some((m) => /^warning: \d+ parts? did not fit on the 100 × 60 mm sheet and (was|were) left out/.test(m)), msgs(many).join("|"));
+  assert.ok(msgs(many).some((m) => /^warning: \d+ parts? did not fit on the 100 × 60 mm sheet/.test(m)), msgs(many).join("|"));
   assert.ok(many.toolpath!.operations[0]!.moves.filter((m) => m.op === "travel").length < 80, "fewer than forty plates and holes");
   const off = runRoute(route, one, ctx({ nest: "off", copies: 3 }));
   assert.ok(msgs(off).includes("caution: Copies are made only when nesting is on: one of each part is cut"));

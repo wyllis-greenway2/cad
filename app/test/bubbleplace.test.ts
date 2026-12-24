@@ -8,9 +8,9 @@ const none: Obstacles = { lines: [], dots: [] };
 const one = (x: number, y: number, obs: Obstacles, memory: Memory, w = 60) => placeBubbles([{ id: "a", x, y, w }], obs, memory)[0]!;
 const offsetOf = (x: number, y: number, p: { left: number; top: number }, w = 60) => [Math.round(p.left - (x - w / 2)), Math.round(p.top + 13 - y)];
 
-test("a bubble stands up and to the right of its spot when nothing is in the way", () => {
+test("a bubble stands straight above its spot when nothing is in the way (`in_1915`: the rebuild's first place, 62 px up, `in_2664`)", () => {
   const p = one(100, 100, none, new Map());
-  assert.deepEqual(offsetOf(100, 100, p), [Math.round(Math.cos(Math.PI / 4) * 28), -Math.round(Math.sin(Math.PI / 4) * 28)]);
+  assert.deepEqual(offsetOf(100, 100, p), [0, -62]);
 });
 
 test("it keeps the place it has while that is clear, even if a better one is free, and moves only when something comes to be in the way", () => {
@@ -20,8 +20,8 @@ test("it keeps the place it has while that is clear, even if a better one is fre
   memory.set("a", [-28, 0, 0]); // it was left of its spot
   const kept = one(100, 100, { lines: [[[100, 60], [160, 60]]], dots: [] }, memory);
   assert.deepEqual(offsetOf(100, 100, kept), [-28, 0], "the place it had");
-  // now a line right through that place: it goes to a clear one
-  const moved = one(100, 100, { lines: [[[40, 80], [40, 120]], [[30, 100], [75, 100]]], dots: [] }, memory);
+  // now something that comes first stands on that place: it goes to a clear one (drawn lines are no longer dodged, `in_2084`)
+  const moved = one(100, 100, { ...none, rects: [[60, 80, 100, 120]] }, memory);
   assert.notDeepEqual(offsetOf(100, 100, moved), [-28, 0]);
   void first;
 });
@@ -34,7 +34,7 @@ test("a bubble gives way to what comes first (the ring, the number being typed) 
   assert.ok(away.left + 60 <= rect[0] + 3 || away.left >= rect[2] - 3 || away.top + 26 <= rect[1] + 3 || away.top >= rect[3] - 3, "it does not stand on the box");
 });
 
-test("turning the view past a corner does not make a bubble jump about: far fewer changes of place than starting the search again every frame", () => {
+test("turning the view past a corner does not make a bubble jump about: no change of place for lines turning past it (`in_2084`)", () => {
   // a ring of radial lines like a gear's, turned a degree at a time, with a bubble on the rim
   const spokes = 24;
   const run = (keep: boolean): number => {
@@ -56,14 +56,15 @@ test("turning the view past a corner does not make a bubble jump about: far fewe
   const fresh = run(false);
   const kept = run(true);
   console.log(`bubble changed place ${kept} times in a full turn with memory, ${fresh} times without`);
-  assert.ok(kept < fresh * 0.6, `${kept} changes with memory, ${fresh} without`);
+  assert.equal(kept, 0, `${kept} changes of place with lines turning past it`); // (`in_2084`: drawn lines are not dodged, so a bubble does not move for them at all)
+  void fresh;
 });
 
-test("bubbles on one spot are laid side by side, and each remembers the same place", () => {
+test("bubbles on one spot each take a place of their own and do not cover one another (`in_1915`: each is placed by itself, no longer laid in a row)", () => {
   const memory: Memory = new Map();
   const put = placeBubbles([{ id: "a", x: 100, y: 100, w: 40 }, { id: "b", x: 104, y: 102, w: 40 }], none, memory);
-  assert.ok(put[1]!.left - put[0]!.left >= 40, "side by side");
-  assert.deepEqual(memory.get("a"), memory.get("b"));
+  assert.ok(Math.abs(put[1]!.left - put[0]!.left) >= 40 || Math.abs(put[1]!.top - put[0]!.top) >= 26, "apart");
+  assert.notDeepEqual(memory.get("a"), memory.get("b"));
   placeBubbles([{ id: "a", x: 100, y: 100, w: 40 }], none, memory);
   assert.equal(memory.has("b"), false, "a bubble that is gone forgets");
 });
@@ -79,7 +80,7 @@ test("with no clear place within reach under what comes first, a bubble is faded
 test("a bubble that gave way goes back to its own place once nothing has been in the way for a while, not at the first clear frame (`in_264`)", () => {
   const memory: Memory = new Map();
   const home = offsetOf(100, 100, one(100, 100, none, memory), 60);
-  const ring: [number, number, number, number] = [95, 60, 215, 90];
+  const ring: [number, number, number, number] = [95, 20, 215, 55];
   const away = offsetOf(100, 100, one(100, 100, { ...none, rects: [ring] }, memory), 60);
   assert.notDeepEqual(away, home, "it gave way");
   const frames: number[][] = [];

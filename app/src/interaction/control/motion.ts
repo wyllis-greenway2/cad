@@ -19,6 +19,7 @@ import { planFixes, fixCommands, canFix, FIT_DEG } from "../fixmotion.ts";
 import { solveContact } from "../contact.ts";
 import { animateTo } from "./state.ts";
 import { frame } from "../camera.ts";
+import { fx } from "../../shared/numbers.ts";
 
 /** Play the joint of the selected body: it starts turning (a pin) at once; the bar has the scrubber, the turn or slide, keep and close. */
 export function doMotionPlay(s: AppState): AppState {
@@ -60,7 +61,7 @@ export function doCamFollow(s: AppState): AppState {
   const rod = bodies.find((b) => gearOfBody(sc, b) === undefined);
   const m = rod ? mateStatus(sc).find((x) => x.state === "ok" && x.mode === "coaxial" && x.mover?.body === rod) : undefined;
   const centre = rod ? bodyCentre(sc, rod) : null;
-  if (!m?.mover || !centre) return say("the rod has to slide in a guide: it is the first body of a coaxial mate");
+  if (!m?.mover || !centre) return say("the rod must slide in a guide: the first body of a coaxial mate");
   const side = dot(sub(centre, cam.at), normalize(m.mover.dir)) >= 0 ? 1 : -1;
   const link = { mate: m.id, side } as const;
   const probe = camFollower({ ...sc, gears: sc.gears!.map((g) => (g.id === cam.id ? { ...g, follower: link } : g)) }, { ...cam, follower: link });
@@ -76,7 +77,7 @@ export function doLink(s: AppState): AppState {
   const bodies = selectionOf(s.session).filter((r) => sc.parts[r]?.kind === "body");
   const say = (message: string): AppState => ({ ...s, menu: null, session: { ...s.session, message } });
   const mates = bodies.map((b) => mateStatus(sc).find((x) => x.state === "ok" && x.mode === "coaxial" && x.mover?.body === b));
-  if (bodies.length !== 2 || mates.some((m) => !m)) return say("select two bodies that each turn on a pin or slide on a rod (the first body of a coaxial mate), then Link joints");
+  if (bodies.length !== 2 || mates.some((m) => !m)) return say("select two bodies that each turn on a pin or slide on a rod, then Link joints");
   const made = run(s.session, { type: "couple", a: mates[0]!.id, b: mates[1]!.id, ka: "turn", kb: "turn", ratio: 1 });
   if (made.message) return say(made.message);
   const r = startMotion(sceneOf(made), bodies[0]!, "turn", made.outcome);
@@ -131,7 +132,7 @@ export function doMakeTurn(s: AppState): AppState {
       if (f) { from = { body: f.body, point: f.point, dir: f.dir }; break; }
     }
   }
-  if (!from) return say("select a round face of the body (its axis is the pivot), or open Rotate on the body, put the orb where it should turn and choose Pivot");
+  if (!from) return say("select a round face for its axis, or place the orb in Rotate and pick Pivot");
   const id = (sc.parts[from.body] as { id?: string } | undefined)?.id;
   if (!id) return say("this is not a body of the model");
   const made = run(s.session, { type: "pivot", body: id, point: from.point, dir: from.dir });
@@ -212,7 +213,7 @@ export function doMotionFix(s: AppState, act: "open" | "apply" | "skip" | "close
     const plan = planFixes(sceneOf(s.session), s.session.outcome, m);
     if (!plan) return say(canFix(m) ? "play the motion a little first (twenty degrees or so): the joints are worked out from what the push did" : "nothing is pushed without a joint any more");
     const why = plan.left.map((u) => `${u.name}: ${u.why}`).join("; ");
-    if (!plan.fixes.length) return say(`nothing here can be made a joint${why ? ` (${why})` : ""}`, { motion: { ...m, playing: false, startedAt: null } });
+    if (!plan.fixes.length) return say(why ? `nothing here can be made a joint (${why})` : "nothing here can be made a joint", { motion: { ...m, playing: false, startedAt: null } });
     const before = { cam: s.cam, selection: s.session.click.selection, playing: m.playing };
     // the model goes back to where it starts (the parts to be constrained are drawn where the constraint would be made, not where the play had carried them)
     const r0 = startMotion(sceneOf(s.session), m.body, m.kind, s.session.outcome);
@@ -246,7 +247,7 @@ export function doMotionFix(s: AppState, act: "open" | "apply" | "skip" | "close
     }
     if (!chosen) return say(`not applied: ${reasons.join("; ") || "no joint fits"}`);
     const { c, next } = chosen;
-    const note = [c.how === "pivot" && f.how === "mate" ? "a pivot, not the mate" : "", chosen.off > FIT_DEG ? `differs from the push by ${chosen.off.toFixed(0)}°` : ""].filter(Boolean).join("; ");
+    const note = [c.how === "pivot" && f.how === "mate" ? "a pivot, not the mate" : "", chosen.off > FIT_DEG ? `differs from the push by ${fx(chosen.off, 0)}°` : ""].filter(Boolean).join("; ");
     const before = new Set(sceneOf(s.session).relations.map((r) => r.id));
     const fresh = sceneOf(next).relations.filter((r) => !before.has(r.id)).map((r) => r.id);
     made = [...made, `${c.how === "mate" ? "coaxial mate" : "pivot"} on ${f.name}`];

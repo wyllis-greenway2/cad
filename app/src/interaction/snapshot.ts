@@ -8,19 +8,19 @@ import { settings } from "../shared/settings.ts";
 import { candidatesAt } from "./picking.ts";
 import { pickOpts } from "./control/state.ts";
 import { projector, eyeDistance, mixOf } from "./camera.ts";
-import { compileTimings } from "../compiler/compile.ts";
-import type { CompileOutcome } from "../compiler/compile.ts";
+import { compileTimings } from "./engine.ts";
+import type { CompileOutcome } from "./engine.ts";
 
 const r4 = (v: number) => Math.round(v * 1e4) / 1e4;
 const camSummary = (c: AppState["cam"]) => ({ target: c.target.map(r4), distance: r4(c.distance), azimuth: r4(c.azimuth), elevation: r4(c.elevation), straight: c.straight, mix: c.mix === undefined ? 1 : r4(c.mix), eyeDistance: r4(eyeDistance(c)), perspective: r4(mixOf(c)) });
 
 /** One line of the log of what the human did: the intent, shortened (and the camera after it, for the intents that move the view). */
 export function logEntry(i: Intent, s: AppState, t: number): Record<string, unknown> {
-  const move = ["orbit", "pan", "zoom", "look", "home", "dragEnd"].includes(i.type);
-  return { t: Math.round(t), ...Object.fromEntries(Object.entries(i).map(([k, v]) => [k, typeof v === "number" ? r4(v) : v])), ...(move ? { cam: camSummary(s.cam) } : {}) };
+  const move = ["orbit", "pan", "zoom", "look", "standardView", "home", "dragEnd"].includes(i.type);
+  return { t: Math.round(t), ...Object.fromEntries(Object.entries(i).map(([k, v]) => [k, typeof v === "number" ? r4(v) : v])), ...(move ? { cam: camSummary(s.cam), drag: s.drag ? Object.keys(s.drag).filter((k) => k !== "base" && k !== "from").join(",") : null } : {}) }; // (what was in hand when the move came: a drag that changes kind or ends without a release shows here, `in_1932`)
 }
 
-export interface Extras { intents: unknown[]; viewport: { w: number; h: number; dpr: number }; device: string; userAgent: string; build: string; scrollMode: string; at: string; pointer: { x: number; y: number } | null; /** where the time went (`in_216`) */ timing?: Record<string, unknown> }
+export interface Extras { intents: unknown[]; viewport: { w: number; h: number; dpr: number }; device: string; userAgent: string; build: string; scrollMode: string; at: string; pointer: { x: number; y: number } | null; /** where the time went (`in_216`) */ timing?: Record<string, unknown>; /** the last jobs of the kernel's thread (`dec_speed_audit_fixes`) */ jobs?: unknown[] }
 
 /** Where the kernel's time went for the last answer, and how the app's compiles have gone since the page began: what to read when a change is slow (`in_448`). */
 export function profileOf(k: CompileOutcome["kernel"]): Record<string, unknown> {
@@ -55,11 +55,13 @@ export function snapshotOf(s: AppState, extras: Extras): Record<string, unknown>
     underPointer: under,
     world: s.world, paneHover: s.paneHover, orthoDebt: r4(s.orthoDebt), mixT0: s.mixT0,
     tool: s.tool ? { kind: s.tool.kind, plane: s.tool.plane, points: s.tool.points, cursor: s.tool.cursor, hints: s.tool.hints?.map((h) => h.kind) ?? [] } : null,
-    op: s.op ? { kind: s.op.kind, typed: s.op.typed, value: s.op.value, axis: s.op.axis, parts: s.op.parts, made: s.op.made, auto: s.op.auto } : null,
+    op: s.op ? { kind: s.op.kind, typed: s.op.typed, value: s.op.value, axis: s.op.axis, parts: s.op.parts, made: s.op.made, auto: s.op.auto, full: s.op } : null, // (the whole operation too, with its pivot and frame, so a model saved while it fails can be replayed as it was, `in_2229`)
+    sketch: s.sketchOn ? { ref: s.sketchOn.ref, edit: s.sketchOn.edit ?? null, now: s.session.sketchNow ?? null, show: s.showSketch ?? null, drawn: Object.values(sc.parts).filter((p) => p.origin === "drawn" && (p.kind === "circle" || p.kind === "line") && !("derived" in p && p.derived)).map((p) => `${p.ref}@${p.sketch ?? "-"}`) } : null, // (which sketch is open and which sketch each drawn part is of: a figure of another sketch is dashed and has no bubbles, `in_2901`)
     repeat: !!s.repeat, panel: s.panel, menuOpen: !!s.menu, animating: !!s.anim, resume: s.resume, focus: s.focus,
     message: s.session.message, conflict: s.session.conflict, lagging: s.session.lagging,
     kernel: { errors: outcome.errors, volume: k?.volume ?? null, bbox: k?.bbox ?? null, faces: k?.faces?.length ?? null, edges: k?.edges?.length ?? null, totalMs: k ? Math.round(k.totalMs) : null, perf: k?.perf ? Object.fromEntries(Object.entries(k.perf).map(([n, v]) => [n, Math.round(v)])) : null },
     timing: extras.timing ?? null,
+    jobs: extras.jobs ?? [],
     profile: profileOf(outcome.kernel), // (where the time of the last compile went: the steps made and the ones found as they were, the slowest, how the bodies were described, `in_448`)
     scene: { partsByKind: kinds, relations: sc.relations.length, steps: sc.steps.map((st) => `${st.id}:${st.type}`), counter: sc.counter },
     history: { commands: s.session.history.commands.length, cursor: s.session.history.cursor },

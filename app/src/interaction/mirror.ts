@@ -6,8 +6,9 @@ import { cross, normalize, sub } from "../math/vec.ts";
 import type { Scene } from "../operation/scene.ts";
 import { nextId } from "../operation/scene.ts";
 import type { Command } from "../operation/commands.ts";
-import { BODY_OBJECT } from "../compiler/body.ts";
+import { BODY_OBJECT } from "./engine.ts";
 import type { Op } from "./operations.ts";
+import { featureParam } from "./featurerepeat.ts";
 
 const UNIT: Vec3[] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
 /** Where the plane stands to begin with: at the far side of the box of what is mirrored along each axis (a face selected with the body, if it faces along an axis, takes its axis), and which axis. */
@@ -64,7 +65,7 @@ export function mirrorCommand(scene: Scene, op: Op): Command | null {
   if (op.target !== "plane") {
     const mine = scene.parts[op.parts[0]!];
     const body: Record<string, string> = mine?.kind === "body" && mine.ref !== BODY_OBJECT && mine.id ? { body: mine.id } : {};
-    return { type: "addStep", step: { id: nextId(scene, "s"), type: "pattern", parts: op.parts, params: { mode: "mirror", ...numbers, ...body } } };
+    return { type: "addStep", step: { id: nextId(scene, "s"), type: "pattern", parts: op.parts, params: { mode: "mirror", ...numbers, ...body, ...featureParam(op, false) } } }; // (`featureParam`: one feature mirrored on its body, `dec_feature_feature_repeat`)
   }
   const first = op.parts.map((r) => scene.parts[r]).find((p) => p?.kind === "corner");
   const plane = first?.plane ? scene.parts[first.plane] : undefined;

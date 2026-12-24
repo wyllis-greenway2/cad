@@ -6,7 +6,7 @@ import type { Scene } from "../operation/scene.ts";
 import type { Command } from "../operation/commands.ts";
 import type { Part } from "../operation/part.ts";
 import { pointOf } from "../operation/part.ts";
-import { BODY_OBJECT } from "../compiler/body.ts";
+import { BODY_OBJECT } from "./engine.ts";
 import { objectOf } from "./objects.ts";
 import { nextId } from "../operation/scene.ts";
 
@@ -30,12 +30,12 @@ export function partCorners(scene: Scene, parts: readonly Part[]): { ok: true; c
     bodies.add(objectOf(scene, p.ref));
     if (p.kind === "corner") add(p.at);
     else if (p.kind === "line") {
-      if (p.mid || p.circle || p.path) return { ok: false, why: "a round edge cannot be moved on its own: only a body of flat faces can be shaped by its parts" };
+      if (p.mid || p.circle || p.path) return { ok: false, why: "a round edge cannot be moved on its own: only flat-faced bodies can be reshaped" };
       const [a, b] = [pointOf(get, p.a), pointOf(get, p.b)];
       if (!a || !b) return { ok: false, why: "that edge has no ends to move" };
       add(a); add(b);
     } else if (p.kind === "plane") {
-      if (!p.mesh || p.mesh.length < 9 || p.curved || p.rounded || p.round) return { ok: false, why: "a round face cannot be moved on its own: only a body of flat faces can be shaped by its parts" };
+      if (!p.mesh || p.mesh.length < 9 || p.curved || p.rounded || p.round) return { ok: false, why: "a round face cannot be moved on its own: only flat-faced bodies can be reshaped" };
       for (let i = 0; i + 2 < p.mesh.length; i += 3) add([p.mesh[i]!, p.mesh[i + 1]!, p.mesh[i + 2]!]);
     } else return { ok: false, why: "select a corner, an edge or a face of the body" };
   }

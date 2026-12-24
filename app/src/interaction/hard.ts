@@ -7,7 +7,7 @@ import type { Op } from "./operations.ts";
 import { bodyMotion, valueOf, extrudeCap } from "./operations.ts";
 import { axisOf, advanceOf } from "./revolve.ts";
 import { sweepCarry } from "./sweep.ts";
-import { decodeEdge } from "../compiler/body.ts";
+import { decodeEdge } from "./engine.ts";
 import { laterMotion, applyPoint } from "../operation/frames.ts";
 import { normalOfPlane } from "../operation/part.ts";
 import { patternValues } from "./pattern.ts";
@@ -17,8 +17,8 @@ import { about, aboutDir } from "../math/rotation.ts";
 import { NONE } from "../operation/frames.ts";
 import { buildTree, collides, collidesMoving, moved, partOf, freePart, contactNormals } from "../operation/collide.ts";
 import type { Tree } from "../operation/collide.ts";
-import type { CompileOutcome } from "../compiler/compile.ts";
-import { outcomeOfScene } from "../compiler/compile.ts";
+import type { CompileOutcome } from "./engine.ts";
+import { outcomeOfScene } from "./engine.ts";
 
 export interface Mesh { tris: number[]; tree: Tree }
 const cache = new WeakMap<Scene, Map<Ref, Mesh>>();
@@ -278,9 +278,9 @@ export function limitedOp(scene: Scene, op: Op): { op: Op; /** the bodies it ran
   const grown = growth(scene, op);
   if (grown) {
     const names = grown.hit.map((r) => nameOf(scene, r)).join(", ");
-    if (op.typed !== "") return { why: `it would grow into ${names || "another hard body"}: hard bodies do not go into each other`, hit: grown.hit };
+    if (op.typed !== "") return { why: names ? `it would grow into ${names}: hard bodies do not go into each other` : "it would grow into another hard body: hard bodies do not go into each other", hit: grown.hit };
     const d = valueOf(op) ?? 0; // (signed: a sketch is extruded either way)
-    if (Math.abs(grown.t * d) < 1e-3) return { why: `it is against ${names || "another hard body"}: hard bodies do not go into each other`, hit: grown.hit };
+    if (Math.abs(grown.t * d) < 1e-3) return { why: names ? `it is against ${names}: hard bodies do not go into each other` : "it is against another hard body: hard bodies do not go into each other", hit: grown.hit };
     const value = Math.round(grown.t * d * 1e4) / 1e4;
     return { op: { ...op, value }, hit: grown.hit }; // (a turn that stops short advances as far as the same part of its pitch: the advance is a distance per turn, so it is the same, `in_1298`)
   }
@@ -291,7 +291,7 @@ export function limitedOp(scene: Scene, op: Op): { op: Op; /** the bodies it ran
   if (!lim) return null;
   const names = lim.hit.map((r) => { const p = scene.parts[r]; return p?.kind === "body" && p.id ? p.id : r; }).join(", ");
   const typed = op.typed !== "" || op.rot.some((x) => x !== "");
-  if (typed) return { why: `it would run into ${names || "another hard body"}: hard bodies do not go into each other (or take the clearance, ${scene.clearance ?? 0} mm, from it)`, hit: lim.hit };
+  if (typed) return { why: names ? `it would run into ${names}: hard bodies cannot overlap (or keep the ${scene.clearance ?? 0} mm clearance)` : `it would run into another hard body: hard bodies cannot overlap (or keep the ${scene.clearance ?? 0} mm clearance)`, hit: lim.hit };
   // (a drag is never refused: it goes as far as it can and slides, and against a wall it simply stays, `in_484`)
   const k = Math.round(lim.t * 1e6) / 1e6;
   const scaled: Op = op.kind === "move" && op.free && lim.shift ? { ...op, free: lim.shift.map((v) => Math.round(v * 1e3) / 1e3) as unknown as Vec3 } : op.kind === "move" && op.free ? { ...op, free: op.free.map((v) => Math.round(v * k * 1e3) / 1e3) as unknown as Vec3 } : { ...op, ...(op.value !== null && op.value !== undefined ? { value: Math.round(op.value * k * 1e4) / 1e4 } : {}) };
@@ -345,6 +345,7 @@ const nameOf = (scene: Scene, r: Ref): string => { const p = scene.parts[r]; ret
  */
 export function hardCopies(scene: Scene, op: Op): { why: string; hit: Ref[] } | null {
   if (op.target !== "body" || !scene.hard?.length) return null;
+  if (op.feat?.on) return null; // (one feature repeated on its body makes no copy of the body, `dec_feature_feature_repeat`)
   const sources = op.parts.filter((r) => isBody(scene, r));
   if (!sources.length) return null;
   const maps = copyMaps(op);
@@ -413,7 +414,7 @@ function ownersOnFace(scene: Scene, tris: readonly number[], dir: Vec3 | null): 
 function growth(scene: Scene, op: Op): { t: number; hit: Ref[]; owners: Ref[] } | null {
   if (!scene.hard?.length || (op.kind !== "pushpull" && op.kind !== "extrude" && op.kind !== "revolve")) return null;
   const d0 = valueOf(op);
-  const rounding = op.kind === "pushpull" && op.rounded && !op.roundAxis && op.edit?.kind === "edgeSize"; // (the face of a fillet or a chamfer: its size changes, either way)
+  const rounding = op.kind === "pushpull" && op.face?.kind === "bevel"; // (the face of a fillet or a chamfer: its size changes, either way)
   if (d0 === null || (op.kind === "pushpull" && d0 <= 0 && !rounding) || d0 === 0) return null; // (pushed in, a body does not grow into anything; a sketch is extruded, or turned, either way)
   const d = Math.abs(d0);
   const clearance = scene.clearance ?? 0;
@@ -482,7 +483,8 @@ function sharpEdge(scene: Scene, op: Op, faces: readonly unknown[]): { a: Vec3; 
   const i = scene.steps.findIndex((s) => s.id === (op.edit as { step: string }).step);
   const st = scene.steps[i];
   if (!st || st.type !== "edgeMod" || st.params.end !== undefined || st.params.d2 !== undefined) return null;
-  const here = laterMotion(scene.steps, i);
+  const of = (faces[0] as { of?: Ref } | undefined)?.of, onBody = of ? (scene.parts[of] as { id?: string } | undefined)?.id : undefined;
+  const here = laterMotion(scene.steps, i, undefined, true, onBody); // (not through a step of the whole model that leaves the face's body as it is, `leftAlone`, `in_3017` row 11)
   const mesh = (faces[0] as { mesh?: readonly number[] } | undefined)?.mesh;
   if (!mesh || mesh.length < 9) return null;
   const mid: [number, number, number] = [0, 0, 0];

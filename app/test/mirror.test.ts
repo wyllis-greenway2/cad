@@ -6,7 +6,6 @@ import { kernel } from "../src/compiler/kernel/index.ts";
 import { createSession, scene, run } from "../src/interaction/session.ts";
 import type { Session } from "../src/interaction/session.ts";
 import { drawRectangle, drawChain } from "../src/operation/build.ts";
-import { loopFaceRef } from "../src/operation/loops.ts";
 import { nextId } from "../src/operation/scene.ts";
 import { startOp } from "../src/interaction/operations.ts";
 import type { Op } from "../src/interaction/operations.ts";
@@ -83,7 +82,7 @@ test("the Mirror operation has no buttons: three arrows from the middle of the b
   st = reduce(st, { type: "begin", name: "mirror" }, env);
   assert.equal(st.op?.kind, "mirror");
   const f = frameOf(st, { w: 800, h: 600 });
-  assert.deepEqual(f.gizmo!.handles.map((h) => h.id), ["mir:orb", "mir:x", "mir:y", "mir:z"]);
+  assert.deepEqual(f.gizmo!.handles.map((h) => h.id), ["pivot", "mir:x", "mir:y", "mir:z"]);
   assert.equal(f.gizmo!.pulse, undefined, "the orb does not pulse: only the orient mode does (`in_439`)");
   assert.equal(f.wireframe, true, "the body is wireframe so the plane inside it shows");
   assert.equal(f.sectionPlanes.length, 1, "the plane of the chosen arrow is drawn");

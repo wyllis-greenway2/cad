@@ -13,7 +13,10 @@
 //   parallelDir / perpDir {a, b, dir}  the line ab is parallel / perpendicular to a fixed direction dir = [dx, dy] (a line of the body, seen on the sketch plane)
 // The solver moves everything the least it can to satisfy the constraints (Levenberg-Marquardt from the current positions).
 // Result: { status: "ok" | "conflict", points, scalars, dof, redundant: [ids], conflicts: [ids], residual, iterations }
+//   conflicts = one smallest set of constraints that cannot hold together (empty when the search ran out of time).
 //   dof = how many independent directions are still free (0 = fully constrained; a whole sketch that can slide counts too).
+
+import { exactAt } from "../../math/exactcurve.mjs";
 
 const TOL = 1e-9; // converged when every residual is below this
 const FD = 1e-6; // finite-difference step
@@ -65,6 +68,23 @@ function residualsOf(c, x, index) {
     case "distance": return [(dir(c.a, c.b)[2] - c.d) * w];
     case "hdist": return [(P(c.b)[0] - P(c.a)[0] - c.d) * w];
     case "vdist": return [(P(c.b)[1] - P(c.a)[1] - c.d) * w];
+    case "midpoint": {
+      // the corner p is at the middle of the line ab (`in_1903`)
+      const p = P(c.p);
+      const a = P(c.a);
+      const b = P(c.b);
+      return [(p[0] - (a[0] + b[0]) / 2) * w, (p[1] - (a[1] + b[1]) / 2) * w];
+    }
+    case "symmetric": {
+      // the corners p and q are each other's mirror image in the line ab: the middle between them lies on the line, and the way from one to the other is square to it (`in_1903`)
+      const p = P(c.p);
+      const q = P(c.q);
+      const a = P(c.a);
+      const b = P(c.b);
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]) + 1e-12;
+      const [mx, my] = [(p[0] + q[0]) / 2 - a[0], (p[1] + q[1]) / 2 - a[1]];
+      return [(((b[0] - a[0]) * my - (b[1] - a[1]) * mx) / len) * w, (((q[0] - p[0]) * (b[0] - a[0]) + (q[1] - p[1]) * (b[1] - a[1])) / len) * w];
+    }
     case "equalLength": return [(dir(c.a, c.b)[2] - dir(c.c, c.d)[2]) * w];
     case "parallel": {
       const u = dir(c.a, c.b);
@@ -123,6 +143,29 @@ function residualsOf(c, x, index) {
       const len = Math.hypot(b[0] - a[0], b[1] - a[1]) + 1e-12;
       const d = ((b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0])) / len;
       return [(Math.abs(d) - (c.type === "tangentCircle" ? S(c.r) : dir(c.c, c.p)[2])) * w];
+    }
+    case "tangentCurve": {
+      // the line ab touches an exact curve (`dec_sketch_exact_curve` stage 5): the curve is c.side in the terms of its chord from the point p to the point q; the line is tangent where the curve runs parallel to it, and the
+      // residual is how far the line is from the curve there (of the places the curve runs parallel to the line, the nearest one: as a circle's tangent is the distance from its centre less its radius)
+      const [a, b, p, q] = [P(c.a), P(c.b), P(c.p), P(c.q)];
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]) + 1e-12;
+      const [lx, ly] = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
+      const d = [q[0] - p[0], q[1] - p[1]];
+      const at = (t) => { const z = exactAt(c.side, t); return [p[0] + z[0] * d[0] - z[1] * d[1], p[1] + z[0] * d[1] + z[1] * d[0]]; };
+      const off = (t) => { const x = at(t); return lx * (x[1] - a[1]) - ly * (x[0] - a[0]); }; // (signed distance from the line)
+      const para = (t) => { const h = 1e-6, u = at(Math.max(0, t - h)), v = at(Math.min(1, t + h)); return lx * (v[1] - u[1]) - ly * (v[0] - u[0]); }; // (how far the curve is from running along the line, as a length)
+      const N = 128;
+      const s0 = Array.from({ length: N + 1 }, (_, i) => para(i / N));
+      let best = null;
+      for (let i = 0; i < N; i++) {
+        if (!((s0[i] < 0 && s0[i + 1] >= 0) || (s0[i] > 0 && s0[i + 1] <= 0))) continue;
+        let lo = i / N, hi = (i + 1) / N, flo = s0[i];
+        for (let it = 0; it < 50; it++) { const m = (lo + hi) / 2, fm = para(m); if ((fm < 0) === (flo < 0) && fm !== 0) { lo = m; flo = fm; } else hi = m; }
+        const dd = off((lo + hi) / 2);
+        if (best === null || Math.abs(dd) < Math.abs(best)) best = dd;
+      }
+      if (best === null) { let k = 0; for (let i = 1; i <= N; i++) if (Math.abs(s0[i]) < Math.abs(s0[k])) k = i; best = off(k / N); } // (never runs along it: the place that comes nearest)
+      return [best * w];
     }
     case "tangentCircles": {
       // two circles or arcs touch: the distance between their centres is the sum of the radii (outside each other: mode 1) or their difference (one inside the other: mode -1)
@@ -362,6 +405,35 @@ function analyse(cons, x, index, nvars) {
     }
     if (!added) redundant.push(c.id);
   }
+  // A tangent written as a distance that equals a sum of radii has a gradient that is dependent on the "on the circle" row exactly where it is satisfied (the unit vectors in its derivative are equal when the centres and the point are in line), so at exact tangency, which a snap makes, it reads as redundant though it is not: the other constraints do not make it true. For the tangents only, the rows are looked at again a little off that place, where they are generic: a tangent is redundant only if it still adds nothing there (`in_2828`, `arcsnap`).
+  const tangents = redundant.filter((id) => cons.find((c) => c.id === id)?.type?.startsWith("tangent"));
+  if (tangents.length) {
+    const xp = Array.from(x, (v, i) => v + 1e-3 * Math.sin(1.7 * i + 1));
+    const others = cons.filter((c) => !(c.w !== undefined && c.w < 1) && !redundant.includes(c.id));
+    const spare = [];
+    for (const row of others.flatMap((c) => jacobian([c], xp, index))) spare.push(row);
+    const independent = (row) => {
+      row = row.slice();
+      const basis2 = [];
+      for (const b of spare) {
+        const r = b.slice();
+        for (const [pivot, bb] of basis2) { const k = r[pivot] / bb[pivot]; if (k !== 0) for (let q = 0; q < r.length; q++) r[q] -= k * bb[q]; }
+        let pivot = 0;
+        for (let q = 1; q < r.length; q++) if (Math.abs(r[q]) > Math.abs(r[pivot])) pivot = q;
+        if (Math.abs(r[pivot]) > scale) basis2.push([pivot, r]);
+      }
+      for (const [pivot, bb] of basis2) { const k = row[pivot] / bb[pivot]; if (k !== 0) for (let q = 0; q < row.length; q++) row[q] -= k * bb[q]; }
+      let pivot = 0;
+      for (let q = 1; q < row.length; q++) if (Math.abs(row[q]) > Math.abs(row[pivot])) pivot = q;
+      return Math.abs(row[pivot]) > scale;
+    };
+    let reinstated = 0;
+    for (const id of tangents) {
+      const c = cons.find((k) => k.id === id);
+      if (jacobian([c], xp, index).some(independent)) { redundant.splice(redundant.indexOf(id), 1); reinstated++; }
+    }
+    return { rank: basis.length + reinstated, dof: nvars - basis.length - reinstated, redundant };
+  }
   return { rank: basis.length, dof: nvars - basis.length, redundant };
 }
 
@@ -441,6 +513,26 @@ function solveOne(system, constraints) {
   kept.set(key, structuredClone(r));
   return r;
 }
+/**
+ * Of constraints that cannot all hold, one smallest set that cannot: leave any one of it out and the rest of it holds. Found by halving (QuickXplain, as the rebuild's `narrow` does it): about
+ * k * log(n / k) solves for a set of k among n, where trying each constraint alone took n and named nothing when two clashes stood at once. `holds(set)`: whether the set can be satisfied.
+ * Returns [] when `deadline` (a time in ms) passes first.
+ */
+function smallestClash(all, holds, deadline) {
+  let late = false;
+  const ok = (set) => { if (late || Date.now() > deadline) { late = true; return true; } return set.length === 0 || holds(set); };
+  // `background`: taken as given; `grew`: whether it gained anything since it was last tried; `rest`: where the remainder of the clash is looked for
+  const within = (background, grew, rest) => {
+    if (grew && !ok(background)) return []; // (what is given already clashes: nothing of `rest` is needed)
+    if (rest.length === 1) return rest;
+    const mid = rest.length >> 1, a = rest.slice(0, mid), b = rest.slice(mid);
+    const fromB = within([...background, ...a], a.length > 0, b);
+    const fromA = within([...background, ...fromB], fromB.length > 0, a);
+    return [...fromA, ...fromB];
+  };
+  const set = all.length ? within([], false, all) : [];
+  return late ? [] : set;
+}
 function solveGroup(system, constraints) {
   const { index, x: x0, n } = layout(system);
   const toResult = (x) => {
@@ -465,15 +557,11 @@ function solveGroup(system, constraints) {
   // the hard constraints must hold exactly; soft ones are best effort
   const hardOnly = residuals(hard, first.x, index);
   if (maxAbs(hardOnly) > 1e-6) {
-    // conflict: find which single constraint, once left out, lets the rest be satisfied
-    const conflicts = [];
-    if (hard.length <= 80 && searchAllowed()) {
+    // conflict: name one smallest set of constraints that cannot hold together (none of them can be left out of it), in a group of any size (`in_1901`)
+    let conflicts = [];
+    if (searchAllowed()) {
       const started = Date.now();
-      for (const c of hard) {
-        if (Date.now() - started > CONFLICT_SEARCH_MS) break; // (a big conflicting sketch: name what was found in the time, not freeze the page while trying every one)
-        const r = lm(hard.filter((k) => k !== c), x0, index, 80);
-        if (maxAbs(residuals(hard.filter((k) => k !== c), r.x, index)) <= 1e-6) conflicts.push(c.id);
-      }
+      conflicts = smallestClash(hard, (set) => maxAbs(residuals(set, lm(set, x0, index, 80).x, index)) <= 1e-6, started + CONFLICT_SEARCH_MS).map((c) => c.id); // (out of time in a big sketch: none named, not a freeze)
       windowSpent += Date.now() - started;
     }
     return { status: "conflict", ...toResult(x0), dof: null, redundant: [], conflicts, residual: maxAbs(hardOnly), iterations: first.iterations };

@@ -10,7 +10,7 @@ import { loopFaceRef, diskFaceRef } from "../src/operation/loops.ts";
 import { startOp } from "../src/interaction/operations.ts";
 import type { Op } from "../src/interaction/operations.ts";
 import { runOp } from "../src/interaction/runop.ts";
-import { axisAcross } from "../src/interaction/revolve.ts";
+import { axisAcross, twistTooLong, spiralTooHeavy, MAX_SPIRAL_STACK } from "../src/interaction/revolve.ts";
 import type { Vec3 } from "../src/math/vec.ts";
 import { cross, normalize, dot } from "../src/math/vec.ts";
 
@@ -49,11 +49,14 @@ test("the figure offers the world axis in its plane (the Z axis here) and turns 
   assert.ok(Math.abs(volume(r.session) - pappus(1)) < 0.05, `volume ${volume(r.session)}`);
 });
 
-test("past one turn with no advance it is refused; with an advance it spirals, two and a half turns", () => {
+test("past one turn with no advance it is one turn (`in_2192`); with an advance it spirals, two and a half turns", () => {
   const { s, face } = figure();
   const op = begin(s, face);
   const flat = runOp(s, { ...Z(op), value: 720 })!;
-  assert.ok(Object.values(flat.session.outcome.errors).some((e) => /lies on itself/.test(e)) || /lies on itself/.test(flat.session.message ?? ""), "a second turn on the first is refused");
+  // (`in_2192`: more than a turn with no advance is made as one turn, where it was refused with "lies on itself")
+  assert.equal(flat.session.message, null);
+  assert.deepEqual(flat.session.outcome.errors, {});
+  assert.ok(Math.abs(volume(flat.session) - pappus(1)) < 0.05, `a second turn on the first is the same solid: ${volume(flat.session)}`);
   const spiral = runOp(s, { ...Z(op), value: 900, advValue: 10 })!;
   assert.equal(spiral.session.message, null);
   assert.deepEqual(spiral.session.outcome.errors, {});
@@ -83,6 +86,7 @@ import { gizmoOf } from "../src/interaction/control/handles.ts";
 import { projector } from "../src/interaction/camera.ts";
 const env = { w: 800, h: 600, now: 0 } as never;
 
+// the orb has one id, "pivot", for every operation (`in_2190`: the four ball ids merged into one)
 test("the Revolve operation shows a ring and an arrow on the axis, takes the angle and the advance typed (Tab between them), and makes the spiral", () => {
   const { s, face } = figure();
   let st = createState({ ...s, click: { ...s.click, selection: [face] as never } });
@@ -90,12 +94,12 @@ test("the Revolve operation shows a ring and an arrow on the axis, takes the ang
   assert.equal(st.op?.kind, "revolve");
   st = { ...st, op: Z(st.op!) };
   const g = gizmoOf(st)!;
-  assert.deepEqual(g.handles.filter((h) => h.kind !== "pane").map((h) => h.id).sort(), ["piv:x", "piv:y", "piv:z", "rev:adv:x", "rev:adv:y", "rev:adv:z", "rev:orb", "rev:turn:x", "rev:turn:y", "rev:turn:z"]);
+  assert.deepEqual(g.handles.filter((h) => h.kind !== "pane").map((h) => h.id).sort(), ["piv:x", "piv:y", "piv:z", "pivot", "rev:adv:x", "rev:turn:x", "rev:turn:y", "rev:turn:z"]);
   for (const k of "900") st = reduce(st, { type: "typed", key: k, shift: false }, env);
   st = reduce(st, { type: "typed", key: "Tab", shift: false }, env);
   for (const k of "10") st = reduce(st, { type: "typed", key: k, shift: false }, env);
   const f1 = frameOf(st, { w: 800, h: 600 });
-  assert.deepEqual(f1.entry?.fields.map((x) => [x.label, x.value, x.active]), [["Angle", "900", false], ["Advance a turn", "10", true]]);
+  assert.deepEqual(f1.entry?.fields.map((x) => [x.label, x.value, x.active]), [["Angle", "900", false], ["Spiral: how far it advances in a turn", "10", true]]);
   st = reduce(st, { type: "typed", key: "Enter", shift: false }, env);
   const step = scene(st.session).steps.at(-1)!;
   assert.equal(step.type, "revolve");
@@ -233,7 +237,7 @@ test("the orb begins really on the figure's longest straight line (its middle), 
   assert.ok(Math.abs(px - 9) < 1e-9 && Math.abs(py) < 1e-9 && (Math.abs(pz) < 1e-9 || Math.abs(pz - 1.5) < 1e-9), `the middle of that side, on the line: ${[px, py, pz]}`);
   const f = frameOf(st, { w: 800, h: 600 });
   assert.equal(f.wireframe, true, "the part is wireframe while it is decided");
-  assert.equal(f.gizmo!.pulse, "rev:orb", "the orb pulses blue");
+  assert.equal(f.gizmo!.pulse, "pivot", "the orb pulses blue");
   const r90 = runOp(s, st.op!)!;
   assert.equal(r90.session.message, null);
   assert.equal(Number(scene(r90.session).steps.at(-1)!.params.angle), 90);
@@ -251,9 +255,12 @@ test("the orb is the mover's: a click on it selects it (the orient mode with its
   let st = createState({ ...s, click: { ...s.click, selection: [face] as never } });
   st = reduce(st, { type: "begin", name: "revolve" }, env);
   const was = { pivot: st.op!.pivot, frame: st.op!.frame };
-  const orb = gizmoOf(st)!.handles.find((h) => h.id === "rev:orb")!;
+  const orb = gizmoOf(st)!.handles.find((h) => h.id === "pivot")!;
   const [x, y] = projector(st.cam, 800, 600).project(orb.points[0]!);
+  // a click on the revolve's orb pins it where it is (`in_2249`, `dec_orb_positioning`); the orient mode is begun from the orb's icon in the circle menu (`mover:orient`)
   st = reduce(st, { type: "click", x, y, count: 1, shift: false }, env);
+  assert.equal(st.orbPinned, true, "a click on the orb leaves it where it is");
+  st = reduce(st, { type: "runAction", id: "mover:orient" } as never, env);
   assert.equal(st.moverSphere, true, "the orient mode");
   const f = frameOf(st, { w: 800, h: 600 });
   assert.equal(f.confirm?.text, "Orient the mover");
@@ -294,38 +301,41 @@ test("the revolve's handles are the rotate orb: a ring about each of the three a
   assert.ok(Math.abs(Math.abs(dot(along(adv2), frame[other]!)) - 1) < 1e-6, "and the spiral arrow follows it");
 });
 
-test("the revolve's orb is dragged to move it, with no click on it first: the camera does not turn, the orb and its rings stay in the picture and go where it is taken (`in_468`)", () => {
+test("a drag that starts on the revolve's orb turns the view (`in_2190`, which replaced `in_468`'s drag to move it): the orb and its rings stay in the picture and the orb stays where it is", () => {
   const { s, face } = figure();
   let st = createState({ ...s, click: { ...s.click, selection: [face] as never } });
   st = reduce(st, { type: "begin", name: "revolve" }, env);
   const pr = projector(st.cam, 800, 600);
   const was = [...st.op!.pivot!];
   const azimuth = st.cam.azimuth;
-  const [x, y] = pr.project(gizmoOf(st)!.handles.find((h) => h.id === "rev:orb")!.points[0]!);
+  const [x, y] = pr.project(gizmoOf(st)!.handles.find((h) => h.id === "pivot")!.points[0]!);
   for (let k = 1; k <= 4; k++) {
     st = reduce(st, { type: "orbit", dx: 12, dy: 0, x: x + 12 * k, y } as never, env);
     const f = frameOf(st, { w: 800, h: 600 });
-    assert.ok(f.gizmo && f.gizmo.handles.some((h) => h.id === "rev:orb") && f.gizmo.handles.filter((h) => h.id.startsWith("rev:turn:")).length === 3, "the orb and its three rings are there while it is dragged");
+    assert.ok(f.gizmo && f.gizmo.handles.some((h) => h.id === "pivot") && f.gizmo.handles.filter((h) => h.id.startsWith("rev:turn:")).length === 3, "the orb and its three rings are there while it is dragged");
   }
-  assert.equal(st.cam.azimuth, azimuth, "the view did not turn");
-  assert.ok(Math.hypot(st.op!.pivot![0]! - was[0]!, st.op!.pivot![1]! - was[1]!, st.op!.pivot![2]! - was[2]!) > 0.5, "the orb moved");
+  assert.notEqual(st.cam.azimuth, azimuth, "the view turned (`in_2190`)");
+  assert.deepEqual(st.op!.pivot, was, "the orb stayed where it was (it is placed by a click or its arrows)");
 });
 
 test("an axis that cuts across the figure is refused beforehand with the reason; on an edge or beside the figure it is not (`in_520`)", () => {
   const { s, face } = figure(); // 8 to 10 along X, 0 to 1.5 up
   const op = begin(s, face);
-  const across = runOp(s, { ...along(op, [9, 0, 0], [0, 0, 1]), value: 90 })!;
+  // (`in_2195` changed `in_520`: with no advance an axis across the figure is allowed, each side turned on its own; with an advance it is still refused)
+  const across = runOp(s, { ...along(op, [9, 0, 0], [0, 0, 1]), value: 90, advValue: 5 })!;
   assert.match(across.session.message ?? "", /cuts across the figure/);
   assert.equal(scene(across.session).steps.length, scene(s).steps.length, "nothing is made");
-  const acrossX = runOp(s, { ...along(op, [9, 0, 0.75], [1, 0, 0]), value: 90 })!; // (along X through the middle of the height)
+  const acrossX = runOp(s, { ...along(op, [9, 0, 0.75], [1, 0, 0]), value: 90, advValue: 5 })!; // (along X through the middle of the height)
   assert.match(acrossX.session.message ?? "", /cuts across the figure/);
+  const noAdvance = runOp(s, { ...along(op, [9, 0, 0], [0, 0, 1]), value: 90 })!;
+  assert.doesNotMatch(noAdvance.session.message ?? "", /cuts across the figure/, "no advance: each side is turned on its own");
   const onEdge = runOp(s, { ...along(op, [8, 0, 0], [0, 0, 1]), value: 90 })!;
   assert.equal(onEdge.session.message, null, "on its own edge");
   const beside = runOp(s, { ...Z(op), value: 90 })!;
   assert.equal(beside.session.message, null, "beside it");
 });
 
-test("while the orb is dragged across the figure the live picture is not drawn and the reason is said; back on an edge it is drawn again (`in_521`)", () => {
+test("while the orb is dragged across the figure with an advance the live picture is not drawn and the reason is said; back on an edge it is drawn again (`in_521`, `in_2195`)", () => {
   const { s, face } = figure();
   let st = createState({ ...s, click: { ...s.click, selection: [face] as never } });
   st = reduce(st, { type: "begin", name: "revolve" }, env);
@@ -335,7 +345,7 @@ test("while the orb is dragged across the figure the live picture is not drawn a
   const good = frameOf({ ...st, op: edge }, size);
   assert.ok(bodies(good) > 0, "an axis on an edge: the turned body is drawn");
   assert.ok(!/cuts across/.test(good.message ?? ""));
-  const bad = frameOf({ ...st, op: { ...edge, ...along(edge, [9, 0, 0], [0, 0, 1]) } }, size);
+  const bad = frameOf({ ...st, op: { ...edge, ...along(edge, [9, 0, 0], [0, 0, 1]), advValue: 5 } }, size); // (with no advance an axis across is allowed, `in_2195`)
   assert.equal(bodies(bad), 0, "an axis across the figure: nothing drawn");
   assert.match(bad.message ?? "", /cuts across the figure/);
 });
@@ -361,10 +371,11 @@ test("the orb has an arrow on each axis to put it, and a second one past it that
   drag("piv:x", 1);
   assert.ok(Math.abs(st.op!.pivot![2]! - before[2]) > 1e-3 && Math.abs(st.op!.pivot![0]! - before[0]) < 1e-9, `the orb moved along its first axis (here z): ${JSON.stringify(st.op!.pivot)}`);
   assert.equal(st.op!.kind, "revolve");
-  // the spiral arrow of the z axis chooses z and gives an advance
+  // the spiral arrow stands only on the line turned about (`in_2137`): the first axis here, which is along z; it gives an advance
   st = { ...st, op: Z(st.op!) };
-  drag("rev:adv:z", 1);
-  assert.equal(st.op!.axis, 2);
+  assert.ok(!gizmoOf(st)!.handles.some((h) => h.id === "rev:adv:y" || h.id === "rev:adv:z"), "no spiral arrow across the turn");
+  drag("rev:adv:x", 1);
+  assert.equal(st.op!.axis, 0);
   assert.ok(Math.abs(advanceOfOp(st.op!)) > 1, `an advance was set: ${advanceOfOp(st.op!)}`);
   // a turn of 900 with that advance (if it is wide enough) is a real spiral in the picture
   const spiral = frameOf({ ...st, op: { ...st.op!, value: 900, advValue: 10, typed: "", advTyped: "" } }, { w: 800, h: 600 });
@@ -385,14 +396,15 @@ test("an arrow of the orb that is taken has a number bubble: the orb's place on 
   st = reduce(st, { type: "click", x: px1, y: py1, count: 1, shift: false }, env);
   st = { ...st, handleSel: "piv:x" };
   const e = frameOf(st, { w: 800, h: 600 }).entries;
-  assert.equal(e.length, 1);
+  assert.equal(e.length, 2, "the orb's place, and the bubble of the angle and the spiral stays (`in_2137`)");
   assert.equal(e[0]!.fields[0]!.index, 10);
   st = reduce(st, { type: "entry", field: 10, text: "7" } as never, env);
   assert.equal(st.op!.pivot![2], 7, "the number typed puts the orb 7 along its first axis (z here)");
-  st = { ...st, handleSel: "rev:adv:z" };
+  st = { ...st, handleSel: "rev:adv:x" };
   const a = frameOf(st, { w: 800, h: 600 }).entries;
-  assert.equal(a.length, 1);
+  assert.equal(a.length, 2, "the spiral's bubble and the angle's (`in_2137`)");
   assert.equal(a[0]!.fields[0]!.index, 1);
+  assert.deepEqual(a[1]!.fields.map((x) => x.index), [0], "the degrees alone beside it");
   st = reduce(st, { type: "entry", field: 1, text: "12" } as never, env);
   assert.equal(advanceOfOp(st.op!), 12);
 });
@@ -404,7 +416,7 @@ test("the position bubble of a turned orb is the place along its own axis, and t
   const d: Vec3 = [0, 0.6, 0.8]; // a frame whose first axis is slanted
   st = { ...st, op: along(st.op!, [1, 2, 3], d), handleSel: "piv:x" };
   const e = frameOf(st, { w: 800, h: 600 }).entries;
-  assert.equal(e.length, 1);
+  assert.equal(e.length, 2, "(the angle and the spiral stay up, `in_2137`)");
   assert.ok(Math.abs(Number(e[0]!.fields[0]!.value) - (2 * 0.6 + 3 * 0.8)) < 0.01, `the place along the slanted axis: ${e[0]!.fields[0]!.value}`);
   st = reduce(st, { type: "entry", field: 10, text: "10" } as never, env);
   const p = st.op!.pivot!;
@@ -486,9 +498,42 @@ test("a twist of many turns in a tiny advance is made as asked (the self-crossin
   }
 });
 
+// the kernel cannot cut the edges of a twist of more than ten turns in a bar's length of time or memory (`in_2834`, `in_2835`): it is said in words before it is asked
+test("a twist of more than ten turns is refused in words before the kernel is asked, and ten turns are made", () => {
+  let s = createSession(kernel);
+  const r = drawRectangle(scene(s), XY, [-3, -1, 0], [3, 1, 0], [1, 0, 0], [0, 1, 0]);
+  s = run(s, r.command);
+  const op = begin(s, loopFaceRef(r.lines));
+  const refused = runOp(s, { ...twistMid(op), value: -3960, advValue: 2 * (360 / 3960) })!;
+  assert.match(refused.session.message ?? "", /a twist of 11 turns is more than the kernel can make: at most 10 turns \(3600\u00b0\)/);
+  assert.equal(Object.values(scene(refused.session).parts).filter((p) => p.kind === "body").length, 0, "nothing was built");
+  assert.equal(twistTooLong({ ...twistMid(op), value: -3600 }), null, "ten turns are allowed");
+  assert.equal(twistTooLong({ ...along(op, [0, 0, 0], [1, 0, 0]), value: 7200 }), null, "a turn about a line in the plane is not a twist");
+});
+
+// the kernel cannot fuse the pieces of a spiral whose turns lie on each other when they are stacked too deep or too many (`in_2842`): it is said in words before it is asked
+test("a spiral whose turns lie 6 deep, or 5 deep over 15 turns, is refused in words before the kernel is asked; 5 deep over two turns is made", () => {
+  const { s, face } = figure(); // (1.5 mm along the Z axis: an advance of 0.25 a turn is 6 deep, 0.3 is 5 deep)
+  const op = Z(begin(s, face));
+  const deep = runOp(s, { ...op, value: 720, advValue: 0.25 })!;
+  assert.match(deep.session.message ?? "", /6 turns stacked.*is more than the kernel can make: at most 5 turns deep/);
+  assert.equal(Object.values(scene(deep.session).parts).filter((p) => p.kind === "body").length, 0, "nothing was built");
+  const long = runOp(s, { ...op, value: 5400, advValue: 0.3 })!;
+  assert.match(long.session.message ?? "", /5 turns stacked, 15 turns in all.*at most 10 turns \(3600\u00b0\) at that depth/);
+  assert.equal(Object.values(scene(long.session).parts).filter((p) => p.kind === "body").length, 0, "nothing was built");
+  assert.equal(spiralTooHeavy(scene(s), { ...op, value: 3600, advValue: 0.3 }), null, "5 deep over ten turns (20 pieces) is allowed");
+  assert.equal(spiralTooHeavy(scene(s), { ...op, value: 7200, advValue: 5 }), null, "turns that do not lie on each other are not judged");
+  assert.equal(MAX_SPIRAL_STACK, 5);
+  const ok = runOp(s, { ...op, value: 720, advValue: 0.3 })!;
+  assert.equal(ok.session.message, null);
+  assert.deepEqual(ok.session.outcome.errors, {});
+  assert.ok(volume(ok.session) > 100, `made: ${volume(ok.session)}`);
+});
+
 // ---- positioning the orb (`in_652`) ----
 import { snapOrb, heldTo, orbSpots } from "../src/interaction/orbsnap.ts";
 import { candidatesAt } from "../src/interaction/picking.ts";
+import { pickOpts } from "../src/interaction/control/state.ts";
 test("the orb's places: a corner, an edge's middle, a circle's centre and a body's middle are found; held to axes, the way it moves is cut to them", () => {
   const { s } = figure();
   const names = orbSpots(scene(s)).map((p) => p.name);
@@ -524,6 +569,7 @@ test("Shift on the orb's position arrows holds its drag to those axes (one: a li
   let st = createState({ ...s, click: { ...s.click, selection: [face] as never } });
   st = reduce(st, { type: "begin", name: "revolve" }, env);
   st = { ...st, op: Z(st.op!) };
+  st = reduce(st, { type: "runAction", id: "mover:orient" } as never, env); // (the orb's arrows move it freely only in its orient mode: a drag on the orb itself turns the view, `in_2190`, `in_2249`)
   const pr = projector(st.cam, 800, 600);
   const tip = (id: string): [number, number] => pr.project(gizmoOf(st)!.handles.find((h) => h.id === id)!.points.at(-1)!) as [number, number];
   const click = (id: string, shift: boolean) => { const [x, y] = tip(id); st = reduce(st, { type: "click", x, y, count: 1, shift } as never, env); };
@@ -536,20 +582,24 @@ test("Shift on the orb's position arrows holds its drag to those axes (one: a li
   click("piv:y", true);
   assert.deepEqual(st.lockAxes, [0, 1]);
   assert.match(st.session.message ?? "", /in the XY plane only/);
-  // the orb dragged up the screen with X and Y held: its Z (the way the frame's Z goes) does not change; free, it changes
-  const z0 = st.op!.pivot![2]!;
+  // (`in_2190`: a drag on the orb itself turns the view, so the hold is seen on its arrows) the first arrow dragged with the first two axes held goes in their plane (the way the pointer takes it, not along the arrow alone), and never along the third; free, it stays on its own line
   const frameAxes = st.op!.frame!;
-  const [ox, oy] = pr.project(st.op!.pivot!);
-  const dragOrb = (state: typeof st): typeof st => {
-    let t = reduce(state, { type: "orbit", dx: 0, dy: -3, x: ox, y: oy - 3 } as never, env);
-    for (let k = 2; k <= 8; k++) t = reduce(t, { type: "orbit", dx: 0, dy: -10, x: ox, y: oy - 10 * k } as never, env);
+  const at = (p: readonly number[], k: number) => p[0]! * frameAxes[k]![0] + p[1]! * frameAxes[k]![1] + p[2]! * frameAxes[k]![2];
+  const hx = gizmoOf(st)!.handles.find((h) => h.id === "piv:x")!;
+  const [pa, pb] = [pr.project(hx.points[0]!), pr.project(hx.points.at(-1)!)];
+  const mid: [number, number] = [pa[0] + (pb[0] - pa[0]) * 0.85, pa[1] + (pb[1] - pa[1]) * 0.85]; // (near the tip, clear of the panes between the arrows)
+  const [ux, uy] = [(pb[0] - pa[0]) / 10, (pb[1] - pa[1]) / 10];
+  const [sx, sy] = [uy, -ux]; // (across the arrow on the screen)
+  const dragAcross = (state: typeof st): typeof st => {
+    let t = reduce(state, { type: "orbit", dx: ux / 5, dy: uy / 5, x: mid[0] + ux / 5, y: mid[1] + uy / 5 } as never, env);
+    for (let k = 1; k <= 8; k++) t = reduce(t, { type: "orbit", dx: sx, dy: sy, x: mid[0] + ux / 5 + sx * k, y: mid[1] + uy / 5 + sy * k } as never, env);
     return t;
   };
-  const held = dragOrb(st);
-  const along = (p: readonly number[], q: readonly number[], a: readonly number[]) => (p[0]! - q[0]!) * a[0]! + (p[1]! - q[1]!) * a[1]! + (p[2]! - q[2]!) * a[2]!;
-  assert.ok(Math.abs(along(held.op!.pivot!, [0, 0, z0], frameAxes[2]!)) < 1e-6, "held to the first two axes: nothing along the third");
-  const free = dragOrb({ ...st, lockAxes: [] });
-  assert.ok(Math.hypot(free.op!.pivot![0]! - 0, free.op!.pivot![1]! - 0, free.op!.pivot![2]! - 0) > 1, "free, the orb moved");
+  const held = dragAcross(st);
+  assert.ok(Math.abs(at(held.op!.pivot!, 2)) < 1e-6, "held to the first two axes: nothing along the third");
+  assert.ok(Math.abs(at(held.op!.pivot!, 1)) > 0.2, `held to a plane: it goes off its own line, ${held.op!.pivot}`);
+  const free = dragAcross({ ...st, lockAxes: [] });
+  assert.ok(Math.abs(at(free.op!.pivot!, 1)) < 1e-6 && Math.abs(at(free.op!.pivot!, 2)) < 1e-6, `free: along its own line only, ${free.op!.pivot}`);
 });
 
 test("a click on a world plane puts the orb into that plane, where it was across it (the plane's middle is not asked for)", () => {
@@ -561,7 +611,7 @@ test("a click on a world plane puts the orb into that plane, where it was across
   // the pixel of a pane of the XY plane: found by looking at what is under a grid of pixels
   let hitAt: [number, number] | null = null;
   for (let x = 0; x < 800 && !hitAt; x += 6) for (let y = 0; y < 600 && !hitAt; y += 6) {
-    const c = candidatesAt(scene(st.session), pr.view(x, y), { pointTol: 10, lineTol: 8 })[0];
+    const c = candidatesAt(scene(st.session), pr.view(x, y), pickOpts(st))[0]; // (as the click picks, with its tolerances and preferences: a world axis nearby is picked before the plane, `in_2684`)
     if (c?.ref === worldRef("XY")) hitAt = [x, y];
   }
   assert.ok(hitAt, "a world plane can be pointed at");
@@ -592,6 +642,6 @@ test("the Revolve operation opens with the bubble of its angle and its advance f
   assert.equal(st.op?.kind, "revolve");
   assert.equal(st.handleSel, null, "no arrow or ring has been taken");
   const f = frameOf(st, { w: 800, h: 600 });
-  assert.deepEqual(f.entry?.fields.map((x) => x.label), ["Angle", "Advance a turn"], "both numbers are there to type in");
+  assert.deepEqual(f.entry?.fields.map((x) => x.label), ["Angle", "Spiral: how far it advances in a turn"], "both numbers are there to type in");
   assert.equal(f.entry?.fields[0]?.value, "90", "the angle it begins with");
 });

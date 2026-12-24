@@ -58,7 +58,10 @@ test("fillet and chamfer one line (a straight edge and a round rim)", () => {
   near(vol("fillet", 2), 16000 - (1 - Math.PI / 4) * 4 * 40, 0.05); // removes (1 - pi/4) r^2 per unit length
   near(vol("chamfer", 2), 16000 - 0.5 * 4 * 40, 0.05);
   const missing = build([base, { id: "f_2", kind: "edge", ref: { a: [0, 0, 0], b: [1, 1, 1], mid: [0.5, 0.5, 0.5] }, mode: "fillet", distance: 1 }]);
-  assert.match(missing.errors[0], /line not found/);
+  // a line that is not found is reported in the op's `skipped`, not as an error, and the step changes nothing (in_2590)
+  assert.deepEqual(missing.errors, []);
+  assert.match(missing.ops.find((o) => o.type === "edgeMod").skipped, /line not found/);
+  near(volume(missing), 16000, 0.05);
 });
 
 test("fillet and chamfer several lines together as one step (`in_087`)", () => {
@@ -69,7 +72,10 @@ test("fillet and chamfer several lines together as one step (`in_087`)", () => {
   near(vol("fillet", 2, [front, back]), 16000 - 2 * (1 - Math.PI / 4) * 4 * 40, 0.05);
   near(vol("chamfer", 2, front), 16000 - 0.5 * 4 * 40, 0.05); // one line as before
   const missing = build([base, { id: "f_2", kind: "edge", ref: [front, { a: [0, 0, 0], b: [1, 1, 1], mid: [0.5, 0.5, 0.5] }], mode: "chamfer", distance: 1 }]);
-  assert.match(missing.errors[0], /line not found/);
+  // a line that is not found is reported in the op's `skipped`, not as an error, and the step changes nothing (in_2590)
+  assert.deepEqual(missing.errors, []);
+  assert.match(missing.ops.find((o) => o.type === "edgeMod").skipped, /line not found/);
+  near(volume(missing), 16000, 0.05);
 });
 
 test("radius and taper of a round post and a round hole", () => {

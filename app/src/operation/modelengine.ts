@@ -5,13 +5,14 @@
 // The crank turns about the z axis through the origin; the cylinder's axis is the x axis (the piston goes out along +x to its top dead centre at the angle 0), and the middle plane of the rod, the piston and the cylinder is the height `zc`.
 import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
-import { Builder, disc, outline, box } from "./modelparts.ts";
-import type { Place, ModelBuild, Shape } from "./modelparts.ts";
+import { Builder, disc, box } from "./modelparts.ts";
+import type { Place, ModelBuild } from "./modelparts.ts";
 import { pistonFit, rodDesign, crankPinFor } from "./pistondesign.ts";
 import type { RingBelt, Shell, RodDesign } from "./pistondesign.ts";
 import { pistonGeometry, pistonProblem, buildPiston, PISTON_START } from "./modelpiston.ts";
 import type { PistonSpec } from "./modelpiston.ts";
 import { buildRod } from "./modelrod.ts";
+import { fx } from "../shared/numbers.ts";
 
 export interface EngineSpec {
   /** the cylinder's bore, the stroke (mm) and the rod ratio: the crank's radius over the rod's length (0.25 to 0.33 is usual) */ bore: number; stroke: number; ratio: number;
@@ -82,8 +83,8 @@ export function engineProblem(s: EngineSpec): string | null {
   if (pp) return pp;
   if (s.ratio < 0.2 || s.ratio > 0.5) return "the rod ratio (the crank's radius over the rod's length) is 0.2 to 0.5; 0.25 to 0.33 is usual";
   const g = engineGeometry(s);
-  if (g.r < g.cp / 2 + 1.5) return `the stroke is too short for the crank pin: it must be ${(2 * (g.cp / 2 + 1.5)).toFixed(1)} mm or more`;
-  if (s.flywheel < 2 * g.rweb) return `the flywheel must be ${(2 * g.rweb).toFixed(1)} mm across or more (the crank disc is that big)`;
+  if (g.r < g.cp / 2 + 1.5) return `the stroke is too short for the crank pin: it must be ${fx((2 * (g.cp / 2 + 1.5)), 1)} mm or more`;
+  if (s.flywheel < 2 * g.rweb) return `the flywheel must be ${fx((2 * g.rweb), 1)} mm across or more (the crank disc is that big)`;
   if (g.slot > g.shell.inner - 1.5) return "the rod swings too far for the inside of the piston: a longer rod (a smaller ratio), a bigger bore, a thinner wall or a smaller pin";
   if (g.x0 < g.rweb + 2) return "the rod is too short: the piston's skirt would hit the crank disc at the bottom of the stroke (a smaller ratio or a smaller stroke)";
   if (g.x0 < g.r + g.rb + 1) return "the rod is too short: the crank's big end would reach the cylinder";

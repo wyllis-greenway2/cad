@@ -1,0 +1,15 @@
+import { open, see, model, shot, rclick, titles, W, B, barText, clickTitle, clickText, type, under } from './h.mjs';
+import { load, save, P } from './build.mjs';
+const bs = async (p) => { const j = JSON.parse(await B(p)); return j.n + ' ' + j.bodies.map(b => b.replace(/b\/x_s_0?/, '#').replace('/o{}', '').replace(/ v=.*/, '')).join(' ; ') + ' | msg=' + j.msg + ' hist=' + j.hist.commands + '/' + j.hist.cursor + ' sel=' + j.sel; };
+const hist = async (p) => { await p.mouse.click(32, 32); await W(p, 800); const t = await barText(p); await p.mouse.click(32, 32); await W(p, 500); return t.split('Bodies |')[1]; };
+const { browser, p, errors } = await open('');
+await load(p, 'asm4.cad.json');
+let [ax, ay] = await P(p, [20, 30, 15]); let [bx, by] = await P(p, [80, 30, 15]); let [rx, ry] = await P(p, [50, 30, 56]);
+await p.mouse.dblclick(rx, ry, { delay: 90 }); await W(p, 600); await p.keyboard.down('Shift'); await p.mouse.click(ax, ay); await W(p, 300); await p.mouse.click(bx, by); await p.keyboard.up('Shift'); await W(p, 600); console.log('sel', JSON.parse(await B(p)).sel);
+await rclick(p, 1250, 250); await W(p, 700); await clickTitle(p, 'Move'); await W(p, 500); await clickTitle(p, 'Glue'); await W(p, 2500); console.log('glue:', await bs(p), '|', await barText(p)); await shot(p, 'n2a.png');
+await p.keyboard.press('Escape'); await p.mouse.click(1250, 200); await W(p, 400);
+await p.mouse.dblclick(rx, ry, { delay: 90 }); await W(p, 700); console.log('dbl bar sel', JSON.parse(await B(p)).sel);
+await p.keyboard.press('m'); await W(p, 700); await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await type(p, '10'); await W(p, 300); console.log((await see(p)).inputs); await p.keyboard.press('Enter'); await W(p, 3500); console.log('bar Z+10:', await bs(p), '|', await barText(p)); await shot(p, 'n2b.png');
+console.log('HIST', await hist(p));
+await p.keyboard.press('Control+z'); await W(p, 2500); console.log('undo:', await bs(p), '|', await barText(p));
+console.log(errors); await browser.close();

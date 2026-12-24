@@ -46,9 +46,9 @@ test("Mate flush lays the first face's body against the other: it moves, the oth
   const [a2, b2] = [bodies(after).find((x) => x.id === a!.id)!, bodies(after).find((x) => x.id === b!.id)!];
   assert.deepEqual(minOf(a2), minOf(a!), "the other body did not move");
   assert.ok(Math.abs(b2.bbox!.min[0] - 10) < 1e-3 && Math.abs(b2.bbox!.min[1] - 0) < 1e-3, `touching at x = 10: ${minOf(b2)}`);
-  // the sketch that made B went with it (the corners of its rectangle are at x = 10 and 20 now, as the body is)
+  // the sketch that made B stays where it was drawn (`dec_normal_cad_sketches` stage 2): the corners of its rectangle are still at x = 40 and 50, the body is at 10
   const xs = Object.values(scene(after).parts).filter((p) => p.kind === "corner" && p.origin === "drawn").map((p) => (p as unknown as { at: number[] }).at[0]!).sort((p, q) => p - q);
-  assert.ok(xs.some((x) => Math.abs(x - 10) < 1e-6) && xs.some((x) => Math.abs(x - 20) < 1e-6), `B's sketch moved with it: ${xs}`);
+  assert.ok(xs.some((x) => Math.abs(x - 40) < 1e-6) && xs.some((x) => Math.abs(x - 50) < 1e-6) && !xs.some((x) => Math.abs(x - 20) < 1e-6), `B's sketch stayed: ${xs}`);
 });
 
 test("Mate flush also turns the body when its face is not facing the right way, and the body's sketch goes with it (`in_314`)", () => {
@@ -462,15 +462,15 @@ test("how far a joint may still go is the room to its stops (`in_323`)", () => {
   assert.ok(jointRigid(scene(s), id, "slide", 3), "a picture of the slide while dragging");
 });
 
-test("the edges of a body behind a face are drawn faintly only while a sketch tool is on and there is a body (`in_324`)", () => {
+test("a body stays solid while a sketch tool is on (the faint edges behind a face, `in_324`, are no longer drawn: `in_2152`)", () => {
   const env = { w: 800, h: 600, now: 0 };
   const empty = createState(createSession(kernel));
-  assert.equal(frameOf(reduce(empty, { type: "runAction", id: "tool:rect" }, env), env).hiddenEdges, false, "no body: nothing to show");
+  assert.equal(frameOf(reduce(empty, { type: "runAction", id: "tool:rect" }, env), env).fadeBody, false, "no body");
   const st = createState(box(createSession(kernel), 0, 0));
-  assert.equal(frameOf(st, env).hiddenEdges, false, "no tool: the usual look");
+  assert.equal(frameOf(st, env).fadeBody, false, "no tool: the usual look");
   const drawing = reduce(st, { type: "runAction", id: "tool:rect" }, env);
   assert.ok(drawing.tool, "the tool is on");
-  assert.equal(frameOf(drawing, env).hiddenEdges, true);
+  assert.equal(frameOf(drawing, env).fadeBody, false, "the tool is on and the body is as it is (in_2152)");
 });
 
 test("Mate: a round face's axis perpendicular to a flat face turns the body until the axis is along the face's normal, either face first; it stays where it is (`in_325`)", () => {

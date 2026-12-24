@@ -1,0 +1,26 @@
+import { open, see, model, shot, flange, holes6, brief, titles, drag, under, ring, S, clickExact } from './h.mjs';
+const { browser, p, errors } = await open('');
+await flange(p); await holes6(p);
+const bx = 700 + 10*S, hx = 700 + 20*S;
+console.log('under bore edge', await under(p, bx, 450));
+await p.mouse.click(bx, 450); await p.waitForTimeout(700);
+console.log('edge sel', JSON.stringify((await model(p)).selection), (await see(p)).text, (await titles(p)).slice(0,4));
+await shot(p, 'f35-a.png');
+// Onshape: Shift+F
+await p.keyboard.press('Shift+F'); await p.waitForTimeout(600);
+console.log('shift+F', JSON.stringify((await model(p)).op).slice(0,300), (await see(p)).text);
+await p.keyboard.type('-2'); await p.waitForTimeout(400); await shot(p, 'f35-b.png');
+console.log(JSON.stringify((await see(p)).inputs), (await see(p)).text);
+await p.keyboard.press('Enter'); await p.waitForTimeout(4000);
+console.log('chamfer', await brief(p), (await see(p)).text);
+await shot(p, 'f35-c.png');
+await p.keyboard.press('Escape'); await p.mouse.click(200, 800); await p.waitForTimeout(400);
+console.log('under hub edge', await under(p, hx, 450));
+await p.mouse.click(hx, 450); await p.waitForTimeout(700);
+await p.keyboard.type('3'); await p.waitForTimeout(400); await shot(p, 'f35-d.png');
+console.log(JSON.stringify((await see(p)).inputs), (await see(p)).text);
+await p.keyboard.press('Enter'); await p.waitForTimeout(4000);
+console.log('fillet', await brief(p), (await see(p)).text);
+await shot(p, 'f35-e.png');
+console.log('errors', errors);
+await browser.close();

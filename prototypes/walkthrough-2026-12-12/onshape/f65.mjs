@@ -1,0 +1,18 @@
+import { open, see, model, shot, profile, brief, titles, ring, px } from './h.mjs';
+const { browser, p, errors } = await open('');
+await profile(p);
+await p.keyboard.press('Escape'); await p.waitForTimeout(500);
+await p.getByText('Edit sketch').click(); await p.waitForTimeout(800);
+const ts = () => p.evaluate(() => JSON.stringify(String(getSelection())));
+await p.mouse.click(...px(10,0)); await p.waitForTimeout(400);
+await p.keyboard.down('Shift'); await p.mouse.click(700, 450); await p.keyboard.up('Shift'); await p.waitForTimeout(500);
+console.log('after shift+click origin: text selection =', await ts());
+await p.keyboard.down('Shift'); await p.mouse.click(...px(45,10)); await p.keyboard.up('Shift'); await p.waitForTimeout(500);
+console.log('after shift+click corner: text selection =', await ts(), JSON.stringify((await model(p)).selection));
+await shot(p, 'f65-a.png');
+await ring(p, 300, 250, 'Constraints', 'Dimension'); await p.waitForTimeout(800);
+await p.keyboard.down('Shift'); await p.mouse.click(400, 600); await p.keyboard.up('Shift'); await p.waitForTimeout(500);
+console.log('shift+click blank with message shown: text selection =', await ts());
+await shot(p, 'f65-b.png');
+console.log('errors', errors);
+await browser.close();

@@ -1,10 +1,11 @@
 // Facts about parts the controller, the tools and the operations all need: where the model is, which plane a part lies on, which object it belongs to.
 import type { Ref } from "../shared/ref.ts";
+import { isBodyHidden } from "../operation/commands.ts";
 import type { Vec3 } from "../math/vec.ts";
 import type { Part, Plane, Lookup } from "../operation/part.ts";
 import type { Scene } from "../operation/scene.ts";
 import type { Session } from "./session.ts";
-import { BODY_OBJECT } from "../compiler/body.ts";
+import { BODY_OBJECT } from "./engine.ts";
 
 /**
  * What the view turns about: the middle of the model, and with several bodies the middle of the one nearest in view (`in_291`: turning about the point between two bodies far apart threw the one you were looking at out
@@ -47,12 +48,12 @@ export function objectOf(sc: Scene, ref: Ref): Ref {
 
 /** Is this part the body itself, or a face, an edge or a corner of a body, that is hidden (`dec_hidden_bodies`)? It is not hovered, selected, boxed or snapped to, and hides nothing behind it. */
 export function inHiddenBody(sc: Scene, p: Part): boolean {
-  const hidden = sc.hiddenBodies;
-  if (!hidden?.length) return false;
-  if (p.kind === "body") return hidden.includes(p.ref);
+  if (!sc.hiddenBodies?.length) return false;
+  // (asked for one part at a time: the whole list of hidden bodies is not made here, which froze the page with many bodies, `in_3100`)
+  if (p.kind === "body") return isBodyHidden(sc, p.ref);
   if (p.origin !== "body") return false;
   const owner = p.of && p.of in sc.parts ? p.of : BODY_OBJECT in sc.parts ? BODY_OBJECT : null;
-  return !!owner && hidden.includes(owner);
+  return !!owner && sc.parts[owner]?.kind === "body" && isBodyHidden(sc, owner);
 }
 
 /** The middle of the body from its corners (the box that holds them), or null with no body. Rotating and moving handles start here. */
