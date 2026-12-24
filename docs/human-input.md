@@ -14001,3 +14001,9 @@ The answer to "Should I merge a narrower fix for straight parts only, or leave m
 ## in_3360 — 2026-12-24 — directive
 
 > The background of settings in dark mode is good, but in light mode it is a grey, can we have the background in light mode be white?
+
+## in_3361 — 2026-12-24 — directive
+
+> Yes, typed too
+
+(answering: should typed numbers that go all the way through, the History list and a step's pencil included, also delete the body)

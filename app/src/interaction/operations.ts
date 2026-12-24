@@ -2,7 +2,7 @@
 // An operation starts from the selection (the menu or a key), shows its number, and is finished by Enter or a click: that adds ONE step to the scene, so it undoes in one go.
 import { bodyOfPart } from "../operation/roundbody.ts";
 import { typedNumber, appendTyped } from "../shared/numbers.ts";
-import { typedLength, appendLength, units, lengthWithUnit } from "../shared/units.ts";
+import { typedLength, appendLength, units } from "../shared/units.ts";
 import type { Ref } from "../shared/ref.ts";
 import { edgeDirection, moveCentre } from "./gizmo.ts";
 import { patternStart, patternCommand } from "./pattern.ts";
@@ -120,8 +120,6 @@ export interface Op {
    * this is the word beside it. A number typed is that number the way the step goes (a cut stays a cut, a push a push; a minus is the other way), not a thickness measured behind the face (`asStepNumber`)
    */
   stepNumber?: "Depth" | "Distance";
-  /** with `stepNumber` on the end face of a push / pull: how much of the body stands behind that face as it is now (mm). A number typed that would push the face that far in is the whole body cut away, which is refused in words as it is on a face (`nothingLeft`, `in_2692`) */
-  behind?: number;
   /** a move, turn or scale of a body opened again (`in_2140`): the command that made it (the step and the sketches it carried); the first change takes it out and makes it again with the total, and Esc puts it back */
   wasCmd?: Command;
   patStart?: number[];
@@ -861,12 +859,8 @@ export function asStepNumber(op: Op, step: string): Op {
   const e = op.kind === "pushpull" && !op.noEdit ? op.edit : undefined;
   if (!e || (e.kind !== "depth" && e.kind !== "stepDepth") || e.step !== step || e.depth === 0) return op;
   const { measured: _thickness, ...rest } = op; // (the line through the body that says what a face's size is measured to is not this number's)
-  // (an extrusion's depth below nothing is the extrusion made the other way, a body still: only the end of a push / pull, a face of the body it was made on, can be pushed right through that body)
-  const behind = e.kind === "stepDepth" && takesInward(op) ? op.dim!.base : undefined;
-  return { ...rest, dim: { base: Math.abs(e.depth), scale: (wayOf(e.depth) * (e.kind === "depth" ? e.along : 1)) as 1 | -1 }, stepNumber: e.kind === "depth" ? "Depth" : "Distance", ...(behind !== undefined ? { behind } : {}) };
+  return { ...rest, dim: { base: Math.abs(e.depth), scale: (wayOf(e.depth) * (e.kind === "depth" ? e.along : 1)) as 1 | -1 }, stepNumber: e.kind === "depth" ? "Depth" : "Distance" };
 }
-/** The number typed is such a cut: a negative on a flat face (the box keeps its minus sign, `entry.ts`). */
-const typedCut = (op: Op): boolean => { const t = takesInward(op) ? typedLength(op.typed) : null; return t !== null && t < 0; };
 /** A fillet or chamfer size that was typed above the most the edges can take, which `valueOf` lowers to that limit (`in_2015`): the limit and the size asked for, so the step can say it (`in_2689`, `change-typed-number-on-edge-silently-becomes-another-size`). Null when nothing was lowered. */
 export const limitedBy = (op: Op): { limit: number; asked: number } | null => {
   const limit = op.kind === "edge" ? op.round?.limit : undefined;
@@ -981,25 +975,12 @@ export function scaleRefusal(op: Op): string | null {
 export const WHOLE_BODY_CUT = "The whole body was cut away. Undo brings it back";
 /** What is said of a distance of nothing typed for an extrusion or a push / pull. */
 export const ZERO_DISTANCE = "a distance of 0 makes nothing: type a number above or below 0";
-/** What is said of a cut typed on a flat face that would go as far as the body does behind it (`in_2692`): `behind`, how much of the body is there (mm). */
-const throughWords = (behind: number): string => `that cut would go right through: there is ${lengthWithUnit(behind)} of the body behind this face here, so type a smaller cut (to take the body away, select it and press Delete)`;
-/** Why a push / pull cannot be made, or null: a size of nothing (or less) would take the whole body away, which is refused in words, not done (`dec_edits_saturate`: a refusal for an edit that would leave nothing of the body; `in_2578`). */
+/** Why a typed number cannot be made, or null. A push / pull that takes the whole body away is not refused, typed or dragged: the body goes (`takesWholeBody`). A step's own number of nothing is a step that does nothing. */
 export function nothingLeft(op: Op): string | null {
   if (op.kind === "scale") return scaleRefusal(op);
-  if (op.kind !== "pushpull" || !op.dim || op.typed === "") return null;
-  if (op.edit?.kind === "edgeSize" && !op.noEdit) return null; // (a typed 0 on a fillet or chamfer face takes that round away: it is the size of the round that is typed, the body stays, `in_2837`)
-  // (a typed size: the size asked for; a pull made by dragging stops where the face meets the other side)
+  if (op.kind !== "pushpull" || !op.stepNumber || !op.dim || op.typed === "") return null;
   const shown = sizeShown(op);
-  if (op.stepNumber) {
-    // (a step's own number, `asStepNumber`: nothing is a step that does nothing, said as for any distance; below nothing is the other way)
-    if (shown !== null && Math.abs(shown) < 1e-9) return ZERO_DISTANCE;
-    // (and a number that pushes the step's face in as far as the body goes behind it would take the whole body away with no word: refused as the same cut typed on the face is, `in_2692`; review of `in_3017`)
-    const moved = valueOf(op);
-    return op.behind !== undefined && moved !== null && -moved > op.behind - 1e-9 ? throughWords(op.behind) : null;
-  }
-  if (shown === null || shown > 1e-9) return null;
-  // (a typed 0, or a negative that would go right through, is refused in words; only a drag pushed all the way through erases, `in_2692`)
-  return typedCut(op) ? throughWords(op.dim.base) : "that size would leave nothing of the body: type a size above 0 (to take the body away, select it and press Delete)";
+  return shown !== null && Math.abs(shown) < 1e-9 ? ZERO_DISTANCE : null;
 }
 
 export function typeOp(op: Op, key: string): Op {

@@ -10663,3 +10663,7 @@ The merge of the narrower mend was approved after this (`in_3357`).
 ## Handoff 2948 — 2026-12-24
 
 `in_3360`, in `app/`: the Settings page's background is white in the light theme (`shared/style.ts`; `style.test.ts` brought to it, not run); dark unchanged. No tests run, not seen in a page. Checked: typecheck, check_docs.
+
+## Handoff 2949 — 2026-12-24
+
+`in_3361`: a typed number that takes the whole body away deletes it too (face, pencil, History list); two refusal messages removed. `pencilnumber.test.ts` changed to match, not run; the typed cases checked by script against the engine. This overrides the earlier refusals of `in_2692` and the answer 1b of `in_3017`.

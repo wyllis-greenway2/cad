@@ -3,6 +3,7 @@
 // page does: the pencil of a row, the digits typed, Enter. The saved models are the testers' own (`test/fixtures/modelling-<name>-in_2991.cad.json`); each ends with the faulty change, which is left out here.
 // Written to be run in a testing session; not run when written (`in_1773`). The numbers "seen" were read in scratch replays through the kernel when this was written, with the change and without it.
 // Not here, because it needs a page: the number box of the History list keeping the keyboard when the list is built again (rows 9 and 16, `ui/panel.ts`).
+import { WHOLE_BODY_CUT } from "../src/interaction/operations.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -98,7 +99,7 @@ test("the pencil of \"Push / pull 5 mm\": the bubble has the pull's own 5 and 10
   near(vol(st), 26406.43650781679 + 5 * 40 * 10, "5 mm more of a face 40 x 10 (seen 28406.4365)");
 });
 
-test("a number typed at the pencil of a Push / pull that would push its face right through the body is refused in words, the body stays; a smaller one is made (review of `in_3017`; `in_2692`, `dec_edits_saturate`)", () => {
+test("a number typed at the pencil of a Push / pull that would push its face right through the body takes the body away and says so, as a drag does; a smaller one is made (review of `in_3017`; `in_2692`, `dec_edits_saturate`)", () => {
   // (block 60 x 40 x 30 with its +X side pulled 5: 65 mm of body behind the face. A typed number is the step's new depth, so with the step at -5 the first number that goes through is 60 (the block's own length: moved 55, as much as is behind), and 55 leaves 5 mm. Seen before the mend: -60 typed made the step 60 the other way, the body was gone and nothing was said)
   const SIDE = 40 * 30, PULLED: Command = { type: "addStep", step: { id: "s_024", type: "pushPull", parts: ["b/body/f@1,0,0,30"], params: { depth: 5, nx: 1, ny: 0, nz: 0, fd: 30, px: 30, py: 0, pz: 15, fname: "x_s_015:side:d/e_001.s1", extend: 1 } } } as unknown as Command;
   const file = read("pocket-pencil-sign");
@@ -112,10 +113,9 @@ test("a number typed at the pencil of a Push / pull that would push its face rig
     near(vol(was), (60 + depth) * SIDE, `${depth}: the block as pulled`);
     for (const number of through) {
       const st = enter(typed(pencil(was, "s_024"), number));
-      assert.ok(st.session.message?.startsWith("that cut would go right through"), `${depth}, ${number} typed: said (${st.session.message})`);
-      assert.equal(stepOf(st, "s_024").params.depth, depth, `${depth}, ${number} typed: the step is as it was`);
-      assert.equal(bodies(st), 1, `${depth}, ${number} typed: the body stays`);
-      near(vol(st), (60 + depth) * SIDE, `${depth}, ${number} typed: the body is as it was`);
+      assert.equal(st.session.message, WHOLE_BODY_CUT, `${depth}, ${number} typed: said`);
+      assert.equal(st.op, null);
+      assert.equal(bodies(st), 0, `${depth}, ${number} typed: the body is gone`);
     }
     const st = enter(typed(pencil(was, "s_024"), least));
     assert.equal(st.op, null, st.session.message ?? "a cut that leaves some of the body is taken");
