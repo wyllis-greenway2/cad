@@ -5847,3 +5847,6 @@ The human asked (`in_1632`) for the arrow to be generic for anything that moves 
 
 ## Handoff 1566
 `in_1851`: the human proposed how the clearance tool works; recorded as `dec_clearance_tool` (provisional), with the open points (the sign first) rewritten in `q_clearance_families`. No code, no tests run.
+
+## Handoff 1567
+`in_1852`: positive adds material; clearances are quiet until clicked, and the clearance tool shows them with the body see-through (the `seeThrough` look of `next/src/draw/looks.ts` exists). Written into `dec_clearance_tool`. No code, no tests run.

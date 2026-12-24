@@ -3,7 +3,7 @@ id: q_clearance_families
 kind: question
 status: open
 origin: ai-unreviewed
-human_input: in_1850, in_1851
+human_input: in_1850, in_1851, in_1852
 date: 2026-12-24
 depends_on:
   - dec_clearance_tool: these are the points its proposal leaves open
@@ -13,8 +13,8 @@ alternative_to:
 ---
 # Clearance tool: what is still open
 
-1. **What the sign means.** AI's suggestion: positive adds material, negative removes it, the same on holes, rods and flat faces (the human's two pictures, a sleeve in a hole and a blanket on a rod, both add material).
-2. **A ghost that removes material is inside the body**, so it has to be drawn through it. At real sizes (0.2 mm) it is very thin: colour and label carry it, or the thickness is exaggerated.
+1. **What a click shows** (AI's suggestion: the whole group, the clicked face marked).
+2. **Picking a hidden face** in the see-through view (AI's suggestion: clicking again on the same spot goes to the face behind).
 3. **Modifier families** as sets with the same names (slip, press) per machine and material, so switching the set changes every group.
 4. **One group per face** to start with, so numbers never stack unnoticed.
 5. **Scale only for shrinkage**, never for a thread.
