@@ -13937,3 +13937,7 @@ The answers to three questions before that work: may checks be run (headless bro
 ## in_3346 — 2026-12-24 — directive
 
 > hang on dont build it yet, we are still brainstorming
+
+## in_3347 — 2026-12-24 — directive
+
+> Use both pieces
