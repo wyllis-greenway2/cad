@@ -5874,3 +5874,6 @@ The human asked (`in_1632`) for the arrow to be generic for anything that moves 
 
 ## Handoff 1575
 `in_1860`: the human liked the niche list and asked to record it and search more. Nine more groups in `docs/business/idea_list.md`. No code, no tests run; nothing decided.
+
+## Handoff 1576
+`in_1861`: more niche research recorded in `docs/business/idea_list.md` (third table and the shared-forms theme). No code, no tests run; nothing decided.

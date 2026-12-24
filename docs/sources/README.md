@@ -314,3 +314,13 @@ All `searched`; copyright pages, not kept. Recorded in `docs/business/idea_list.
 | Rodante (https://augustobosa.github.io/rodante/), Make: (https://makezine.com/projects/custom-canine-wheelchair/), Grainews (https://grainews.ca/2017/02/22/is-on-farm-3d-printing-of-broken-farm-equipment-parts-realistic) | searched | dog carts; farm repair | `idea_list.md` |
 | Telescope (https://www.cloudynights.com/forums/topic/704315-3d-printed-astronomy/page/148/), dolls (http://crufti.com/designing-a-3d-printable-doll-1/), knitting (https://www.printables.com/model/1092858-upper-yarn-guide-fits-addi-express-knitting-machin) | searched | hobby pains | `idea_list.md` |
 | Stamps (https://www.bakepress.com/blog/make-cookie-cutter-from-a-logo), signs (https://www.3d-editor.com/tools/led-neon-sign), inserts (https://paramlet.com/tools/board-game-insert/) | searched | crowded niches | `idea_list.md` |
+
+## Niche groups, third search (`in_1861`, 2026-12-24)
+
+All `searched`; copyright pages, not kept. Recorded in `docs/business/idea_list.md`.
+
+| Source | Status | Used for | Recorded in |
+|---|---|---|---|
+| Enclosures (https://siliconwit.com/learn/code-based-mechanical-design/custom-enclosure-pcb-data/, https://www.pcbrunner.com/pcb-enclosure-design-board-fit-clearances-assembly/), vans (https://vancad.com/guides/planning-a-camper-van-layout/, https://www.skoolie.net/threads/cutting-materials-on-a-curve.697634/) | searched | box and curved panel pains | `idea_list.md` |
+| Fixtures (https://www.stratasys.com/en/industries-and-applications/3d-printing-applications/tooling/jigs-and-fixtures-made-simple/), jewelry (https://nozzledown.com/best-3d-modeling-software-jewelry/), mounts (https://www.mountmakersforum.net/imf2024-presentersb/making-mounts-without-the-objects%3A-using-3d-scanning%2C-modeling-%26-printing-technologies) | searched | shop, jeweler and museum needs | `idea_list.md` |
+| Aquarium (https://forum.aquariumcoop.com/topic/55283-3d-printing-wants-needs-desires), tool tracing (https://www.tooltrace.ai/), students (https://nozzledown.com/3d-modeling-software-kids-2026/) | searched | brackets; a crowded niche; students | `idea_list.md` |

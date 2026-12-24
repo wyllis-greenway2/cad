@@ -7393,3 +7393,8 @@ Planning the flat picture tools, maybe the 3D ones, and asking for niche pain po
 On the first table of niche groups (`in_1859`).
 
 > Wow these are all excellent! please record them, and then search more niches
+
+## in_1861 — 2026-12-24 — directive
+On the second niche list and the shared-forms idea (`in_1860`).
+
+> These are all great ideas, record them and keep researching please

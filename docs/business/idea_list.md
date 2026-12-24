@@ -49,3 +49,18 @@ The human on the first table (`in_1860`): "these are all excellent" and record t
 | Cookie, pottery and fondant stamp sellers | logos need cleanup for thin lines | picture to stamp and cutter, warns of thin detail | online cutter makers |
 | Sign makers | letters with LED channels | text to channel letters and cut files | several dedicated tools (crowded) |
 | Board game owners | inserts to fit sleeved cards | insert generator | several generators (crowded) |
+
+Theme the AI added, liked (`in_1861`), not decided: **experts build and share their own "answer a few questions" forms**, no code, one per niche (extends the customer customizer).
+
+## Niche groups, third search (`in_1861`; AI's reading of short searches)
+
+| Group | Pain | Tool idea | Others |
+|---|---|---|---|
+| Electronics and ham radio builders | boxes need exact board, port and standoff positions | photo or board file to a case with cutouts | code scripts, AI enclosure sellers |
+| Van, boat and RV converters | curved walls, cardboard templates | photo or traced curve to scribed panels and a cut list | van and cabinet planners exist |
+| Small shops without a CAD person | jigs, fixtures, soft jaws | pick the part, get a holder or soft jaws | Stratasys and trinckle fixture tool, print services |
+| Hobby jewelers | pro tools cost thousands | stone seats and ring forms from sizes | ArdiCAD, Blender add-on, Shapr3D |
+| Museum and collection mount makers | supports shaped to one object, little handling | cradle from a scan or photo with a gap | scan and CAD workflows; material safety matters |
+| Aquarium and aquaponics keepers | brackets and mounts to the tank's size | bracket forms (rim thickness, hose size) | large shared-file archives |
+| Students past Tinkercad | the next step is steep | a gentle path into real CAD | Fusion, Onshape (no complaint evidence found) |
+| Tool drawer organizers | cutouts from a photo | covered by the planned picture tools | crowded: Tooltrace, Gridbox and others |
