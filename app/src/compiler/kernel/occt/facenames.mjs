@@ -766,7 +766,9 @@ function nameCopies(copies, old, faces, given, opId, tol, foreign) {
       if (!near(at, f.lo, f.hi, tol)) continue;
       if (f.kind === "cyl") { if (Math.abs(Math.abs(dot(n, f.n)) - 1) > 1e-6 || Math.abs(m.r - f.r) > tol || lineGap(cp.point(m.o), n, f.o) > tol) continue; }
       else if (dot(n, f.n) < 1 - 1e-6 || Math.abs(dot(n, [at[0] - f.c[0], at[1] - f.c[1], at[2] - f.c[2]])) > tol) continue;
-      const g = gap(at, f.c), name = `${opId}:${m.name}@${cp.k}`;
+      // (copies numbered by place: a face merged from several takes the lowest number that fits, not the nearest middle, which another count moves; a face that is one copy exactly is that copy's)
+      const g = !cp.byPlace ? gap(at, f.c) : m.lo && gap(at, f.c) <= tol && [0, 1, 2].every((a) => Math.abs(f.hi[a] - f.lo[a] - (m.hi[a] - m.lo[a])) <= tol * 2) ? -1 : cp.k;
+      const name = `${opId}:${m.name}@${cp.k}`;
       if (g < bg && !has.has(name)) { bg = g; best = name; }
     }
     if (best) { given[i] = best; has.add(best); }

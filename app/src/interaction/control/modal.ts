@@ -67,7 +67,7 @@ import { faceEdit, linkedSideHeld, sharedSideOf } from "../faceedit.ts";
 import { doParamRemove, doStepGo, stepChangedLater, doStepEnd, againstWay } from "./history.ts";
 import { bodiesOfSelection } from "../objects.ts";
 import { bodyLabel, constraintOwners, sketchLabel, stepOfBody, cutMates, cutHead, cutLabel, toolSketches } from "../panels.ts";
-import { plainError } from "../stepwords.ts";
+import { plainError, brokenError } from "../stepwords.ts";
 import type { AppState } from "./state.ts";
 import { activeOp, movePivot, movePivotTo, gizmoOf, heldWhy } from "./handles.ts";
 import { reopenRound, reopenExtrude, reopenRevolve, reopenMotion, reopenHollow, reopenLoft, reopenSweep, reopenMirror } from "../roundedit.ts";
@@ -1619,7 +1619,7 @@ export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "
   if (act === "select" && sceneOf(s.session).steps.some((x) => x.id === id)) { // (a step's row is chosen, `in_2007`: it is lit and what the step is about is selected, so it is lit in the view)
     const sc = sceneOf(s.session);
     // a step that could not be made says why when its row is chosen, in the same words as its row (`in_2689`, `change-broken-step-gives-no-reason-and-no-repair`; `dec_broken_and_rolled_back_say_so` point 2)
-    const name = sc.names?.[cutHead(sc, id)] ?? cutLabel(sc, sc.steps.find((x) => x.id === id)!), bad = plainError(s.session.outcome.errors[id]), out = s.session.outcome.skipped?.[id];
+    const name = sc.names?.[cutHead(sc, id)] ?? cutLabel(sc, sc.steps.find((x) => x.id === id)!), bad = brokenError(s.session.outcome.errors[id]), out = plainError(s.session.outcome.skipped?.[id]);
     if (isSuppressed(sc.steps.find((x) => x.id === id))) return withSession({ ...s, stepSel: id, peekSketch: null }, { ...s.session, click: { ...s.session.click, selection: [] }, message: `${name} is suppressed: the model is made without it. Its row's icon restores it` }); // (a suppressed step made nothing that could be lit, `dec_feature_history_rows`)
     return withSession({ ...s, stepSel: id, peekSketch: null }, { ...s.session, click: { ...s.session.click, selection: [...new Set(cutMates(sc, id).flatMap((m) => partsOfStep(sc, m)))] }, message: bad ? `${name} could not be made: ${bad}` : out ? `${name} was left out, the model goes on without it: ${out}` : null });
   }

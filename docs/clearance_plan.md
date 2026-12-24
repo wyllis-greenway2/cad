@@ -1,6 +1,6 @@
 # Clearances: the build plan (`dec_clearance_tool`)
 
-Status: **the AI's plan, `ai-unreviewed`**. The work is in `app/` (`in_3394`); the earlier build and engine trial were on `next/`, which is frozen. In `app/`: groups, the tool, ghosts and the readout first; export later.
+Status: **the AI's plan, `ai-unreviewed`**. The work is in `app/` (`in_3395`); the earlier build and engine trial were on `next/`, which is frozen. In `app/`: groups, the tool, ghosts and the readout first; export later.
 
 ## Stages
 

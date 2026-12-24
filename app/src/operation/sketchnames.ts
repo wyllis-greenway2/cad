@@ -4,6 +4,9 @@
 import type { Ref } from "../shared/ref.ts";
 import type { Scene } from "./scene.ts";
 
+/** What a sketch is called: the name the person gave it, else "Sketch" and its number. */
+export const sketchLabel = (k: string, scene?: Scene): string => scene?.names?.[k] ?? `Sketch ${Number(k.replace(/^\D+/, "")) || k}`;
+
 /** The scene with a number for every drawn figure that has none yet (the ones that appear in one command are numbered in the order of their refs). */
 export function withSketchNames(s: Scene): Scene {
   const have = s.sketchNames ?? {};

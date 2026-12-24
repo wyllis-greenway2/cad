@@ -47,7 +47,7 @@ import { reshape } from "./reshape.mjs";
 import { findCrossing } from "./selfcross.mjs";
 import { stage, beginStages, endStages } from "./stages.mjs";
 import { fuseMany, deepCopy, watchRounds, recordLineage, clearLineage } from "./booleans.mjs"; // (the library's fuse, cut and intersect, made once instead of twice)
-import { piecesOf } from "../splitfaces.mjs";
+import { piecesOf, UNSURE_SKETCH } from "../splitfaces.mjs";
 import { clearNameCaches, turnedAbout, nameFaces, surfacesOf, refOfName, namedEdgeRefs, figureRoles, edgeEnds, edgeRoles, shellRoles, combineRoles, revolveRoles, loftRoles, sweepRoles, sweptRoles, endTangent, creaseOf } from "./facenames.mjs";
 import { lumpsOf, lumpAt, lumpOf, lumpsByName, trackBodies, moveMarkers, cameFrom, box as boxOf, quickBox, solidKey, BOX_SLACK } from "./bodies.mjs";
 
@@ -1702,7 +1702,7 @@ const OPS = {
     if (op.frame) {
       // a sketch drawn on a face of the body goes where that face is now (`dec_normal_cad_sketches` stage 6, `in_1975`): the face is found by its lasting name on the body as it is before this step, and when it has
       // moved along its facing (the body under it made taller, a face pushed) the sketch's plane is moved by as much, and how much is said. A face that is gone, or that turned, leaves the sketch where it was drawn.
-      let origin = op.frame.origin, shift = null, adrift = null; // (`adrift`: the body has names and none is this face's, or the face faces another way now, `in_1978`)
+      let origin = op.frame.origin, shift = null, adrift = null, note = null; // (`adrift`: the body has names and none is this face's, or the face faces another way now, `in_1978`)
       let xDir = op.frame.xDir, normal = op.frame.normal;
       if (op.on?.body && op.on.name) {
         let names = null;
@@ -1710,11 +1710,12 @@ const OPS = {
         // (`op.on.via`, `dec_feature_feature_repeat`, `in_2704`: the sketch of a feature placed again by a repeat. Its face is the face of the feature it copies, so the face is looked for with that feature's own
         // plane (`via.origin`, `via.normal`), and what the face moved by is carried to this copy's place by the repeat's own turn or reflection (`via.turn`, row by row); what is said back is the feature's own move)
         const via = op.on.via ?? null;
-        let found = refOfName(names, op.on.name), apart = false;
+        let found = refOfName(names, op.on.name), apart = false, unsure = false;
         const n = via ? via.normal : op.frame.normal, from = via ? via.origin : origin;
         // (the face in pieces, `dec_split_face_both_pieces`: level with each other they are one plane and the sketch goes with it; else it has no one plane to go with, stays, and says so)
         if (op.on.cuts && names) {
-          const pieces = piecesOf(names, op.on.name, op.on.cuts, ctx.order).faces.map((m) => refOfName([m], m.name));
+          const got = piecesOf(names, op.on.name, op.on.cuts, ctx.order), pieces = got.faces.map((m) => refOfName([m], m.name));
+          unsure = got.unsure;
           apart = pieces.some((q) => Math.abs(q.d - pieces[0].d) > 1e-6 || q.n.some((v, k) => Math.abs(v - pieces[0].n[k]) > 1e-6));
           found ??= pieces[0] ?? null;
         }
@@ -1734,9 +1735,10 @@ const OPS = {
             const xs = xDir.map((v, k) => v - along * fn[k]), xl = Math.hypot(...xs);
             if (xl > 0) { origin = origin.map((v, k) => v + off * fn[k]); xDir = xs.map((v) => v / xl); normal = fn; }
           }
+          if (unsure) note = UNSURE_SKETCH;
         } else if (names) adrift = found ? "turned" : "gone";
       }
-      return { kind: "sketch", drawing, ...other, plane: new Plane(origin, xDir, normal), origin: undefined, sides: op.sides, ...(shift ? { shift } : {}), ...(adrift ? { adrift } : {}) };
+      return { kind: "sketch", drawing, ...other, plane: new Plane(origin, xDir, normal), origin: undefined, sides: op.sides, ...(shift ? { shift } : {}), ...(adrift ? { adrift } : {}), ...(note ? { note } : {}) };
     }
     return { kind: "sketch", drawing, ...other, plane: op.plane ?? "XY", origin: p("origin") ?? 0, sides: op.sides };
   },
@@ -2896,13 +2898,14 @@ const OPS = {
       if (n[0] * n[1] * n[2] > 200) throw new Error("that is more than 200 copies");
       // joined in pairs, then pairs of pairs (a row, then a grid of rows): each join is between pieces of the same size, so the work grows with the number of copies and not with its square
       const dirOf = (axis) => (op.frame ? op.frame[axis] : [0, 1, 2].map((k) => (k === axis ? 1 : 0))); // (the axes of the mover, if it was turned, `in_440`)
-      // where each copy stands, for the names of its faces (`nameFaces`): copy number i + n0 j + n0 n1 k, moved by i, j, k steps along the three directions
+      // where each copy stands, for the names of its faces (`nameFaces`): its number, and i, j, k steps along the three directions. The number says its place in the grid (`op.byPlace`; no count passes 200), so another count
+      // does not give a name to another copy. A repeat saved before numbers them by the counts (i + n0 j + n0 n1 k) and keeps that, as the references of its file hold those numbers
       const linearCopies = () => {
         const out = [];
         for (let kk = 0; kk < n[2]; kk++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) {
           if (i + j + kk === 0) continue;
           const v = [0, 1, 2].map((c) => dirOf(0)[c] * i * d[0] + dirOf(1)[c] * j * d[1] + dirOf(2)[c] * kk * d[2]);
-          out.push({ k: i + n[0] * (j + n[1] * kk), point: (p) => [p[0] + v[0], p[1] + v[1], p[2] + v[2]], dir: (q) => q });
+          out.push({ k: op.byPlace ? i + 1000 * j + 1000000 * kk : i + n[0] * (j + n[1] * kk), point: (p) => [p[0] + v[0], p[1] + v[1], p[2] + v[2]], dir: (q) => q, ...(op.byPlace ? { byPlace: true } : {}) });
         }
         return out;
       };

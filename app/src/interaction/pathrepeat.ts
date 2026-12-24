@@ -174,7 +174,7 @@ export function pathRepeatCommand(session: Session, t: PathRepeatTarget, v: Path
     if (tried.value.places.length > 200) return err("that is more than 200 copies");
     // (the step says which feature it repeats, when it is one and not the whole body; a step that is changed is told either way, `dec_feature_feature_repeat`)
     if (t.body.step) return ok({ type: "setStepParams", id: t.body.step, params: { ...numbers, ...(t.body.feature ? { feature: ofFeature(t, v) ? t.body.feature : "" } : {}) } });
-    return ok({ type: "addStep", step: { id: nextId(sc, "s"), type: "pattern", parts: [t.body.ref], params: { mode: "path", path: t.path.join(","), ...numbers, ...(t.body.one ? { body: t.body.one } : {}), ...(t.body.src ? { src: t.body.src } : {}), ...(ofFeature(t, v) ? { feature: t.body.feature! } : {}) } } });
+    return ok({ type: "addStep", step: { id: nextId(sc, "s"), type: "pattern", parts: [t.body.ref], params: { mode: "path", path: t.path.join(","), ...numbers, ...(t.body.one ? { body: t.body.one } : {}), ...(t.body.src ? { src: t.body.src } : {}), ...(ofFeature(t, v) ? { feature: t.body.feature! } : {}), byPlace: 1 /* (copies of a feature keep their names when the count changes, `graph.ts`) */ } } });
   }
   const tried = pathMaps(sc, record(t, params));
   if (tried.why) return err(tried.why);

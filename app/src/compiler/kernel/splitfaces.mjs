@@ -4,6 +4,9 @@
  * kernel and the page read the record the same way.
  */
 
+/** What is said of a sketch a step is made from when `unsure` (below): it goes with the piece that has the face's name, which may not be the one it was drawn on. */
+export const UNSURE_SKETCH = "a cut added earlier in the history divided this face again: check which piece the sketch is on";
+
 /**
  * The faces a step on the face `name` acts on. `names`: the face names of the body; `cuts`: the ops that had divided the face when it was picked; `order`: op id -> its place in the graph. The face the body has
  * by that name, and every piece an op not in `cuts` has divided from it since. `unsure`: such an op runs before one of `cuts` (a cut put earlier in the history of an already divided face), so which picked
