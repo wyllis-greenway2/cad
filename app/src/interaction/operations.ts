@@ -55,7 +55,7 @@ import type { FeatureAsk } from "./featurerepeat.ts";
 /** The smallest fillet, chamfer or hollow wall a step is made with (a hollow of 0.001 mm came back as the body unchanged, with no word, in the sweep of `in_2472`): a drag that lets go at a thousandth of a millimetre made two steps that the kernel could not finish (`model_88`, `in_2457`-range). */
 export const MIN_ROUND_MM = 0.01;
 
-export type OpKind = "extrude" | "pushpull" | "offset" | "edge" | "move" | "rotate" | "scale" | "dimension" | "linear" | "circular" | "copy" | "hollow" | "revolve" | "loft" | "sweep" | "mirror" | "offsetplane";
+export type OpKind = "extrude" | "pushpull" | "offset" | "edge" | "move" | "rotate" | "scale" | "dimension" | "linear" | "circular" | "copy" | "hollow" | "split" | "revolve" | "loft" | "sweep" | "mirror" | "offsetplane";
 export interface Op {
   kind: OpKind;
   /** the parts it works on: the lines or circle of a figure, a face of the body, the lines of the body, the body, or the corners of a drawn figure */
@@ -234,8 +234,11 @@ export interface Op {
   unit?: string;
 }
 
-export const OP_UNIT: Record<OpKind, string> = { offsetplane: "mm", mirror: "", loft: "", sweep: "", revolve: "deg", hollow: "mm", extrude: "mm", pushpull: "mm", offset: "mm", edge: "mm", move: "mm", rotate: "deg", scale: "x", dimension: "mm", linear: "mm", circular: "mm", copy: "mm" };
-export const OP_FIELD: Record<OpKind, string> = { offsetplane: "Offset plane", mirror: "Mirror", loft: "Loft", sweep: "Sweep", revolve: "Angle", hollow: "Wall", extrude: "Distance", pushpull: "Distance", offset: "Offset", edge: "Fillet", move: "Move", rotate: "Angle", scale: "Factor", linear: "Repeat", circular: "Repeat", copy: "Repeat", dimension: "Value" };
+export const OP_UNIT: Record<OpKind, string> = { offsetplane: "mm", mirror: "", loft: "", sweep: "", revolve: "deg", hollow: "mm", split: "mm", extrude: "mm", pushpull: "mm", offset: "mm", edge: "mm", move: "mm", rotate: "deg", scale: "x", dimension: "mm", linear: "mm", circular: "mm", copy: "mm" };
+export const OP_FIELD: Record<OpKind, string> = { offsetplane: "Offset plane", mirror: "Mirror", loft: "Loft", sweep: "Sweep", revolve: "Angle", hollow: "Wall", split: "Depth", extrude: "Distance", pushpull: "Distance", offset: "Offset", edge: "Fillet", move: "Move", rotate: "Angle", scale: "Factor", linear: "Repeat", circular: "Repeat", copy: "Repeat", dimension: "Value" };
+
+/** How far apart the two pieces of a split are set; the step keeps it and its History row changes it. */
+const SPLIT_GAP_MM = 10;
 
 export type StartResult = { ok: true; op: Op } | { ok: false; why: string };
 
@@ -436,6 +439,14 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
     });
     const first = info[0]!;
     return { ok: true, op: { ...base, parts: faces.map((f) => f.ref), origin: first.at, normal: first.into, openFaces: info.map((x) => x.entry).join(";"), hollowMode: "open" } };
+  }
+  if (kind === "split") {
+    // a copy of a body cut in two beside it (`dec_split_step`): the cut is parallel to the flat face picked, the arrow goes from the face into the body
+    const f = parts.length === 1 && parts[0]!.kind === "plane" ? parts[0] : null;
+    if (!f || f.kind !== "plane" || f.origin !== "body" || f.curved || f.rounded || !f.mesh || f.mesh.length < 9) return { ok: false, why: "select one flat face of a body to split it" };
+    const pts: Vec3[] = [];
+    for (let i = 0; i + 2 < f.mesh.length; i += 3) pts.push([f.mesh[i]!, f.mesh[i + 1]!, f.mesh[i + 2]!]);
+    return { ok: true, op: { ...base, parts: [f.ref], origin: centroid(pts), normal: scale(normalOfPlane(f), -1) } };
   }
   if (kind === "offsetplane") {
     // a plane at a distance from the plane or flat face selected (`in_2143`, `in_2144`): the arrow stands on it and goes along its normal; the plane that is made stays in the model and is sketched on
@@ -1395,6 +1406,11 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
     const early = tail.some((x) => x.type === "edgeMod") && tail.every((x) => x.type !== "edgeMod" || roundKeepsNames(x)); // (not in front of a round kept without the names of its edges: it would not be found again on the hollowed body)
     return Math.abs(v) >= MIN_ROUND_MM && (op.hollowMode === "closed" || op.openFaces) ? { type: "addStep", step: { id, type: "hollow", parts: [], params: { thickness: v, mode: op.hollowMode ?? "open", faces: op.openFaces ?? "", ...hollowCuts(scene, op), ...hollowPoint(op, scene), ...(early ? { early: 1 } : {}), ...(Object.keys(hollowBody(scene, op.parts)).length ? hollowBody(scene, op.parts) : bodyOfParts(scene, op.parts)) } } } : null; // (a wall inward is positive, outward negative)
   }
+  if (op.kind === "split") {
+    if (!(v > 0) || !op.origin || !op.normal) return null;
+    const out = scale(op.normal, -1), at = op.origin;
+    return { type: "addStep", step: { id, type: "split", parts: [], params: { depth: v, gap: SPLIT_GAP_MM, nx: out[0], ny: out[1], nz: out[2], fd: out[0] * at[0] + out[1] * at[1] + out[2] * at[2], px: at[0], py: at[1], pz: at[2], ...stableName(scene, op.parts[0]), ...bodyOfParts(scene, op.parts) } } };
+  }
   if (op.kind === "dimension") {
     const a = measureAction(actionsFor(scene, op.parts), (x) => x.enabled);
     return a && v > 0 ? a.run(v) : null;
@@ -1660,7 +1676,7 @@ export function withStepId(c: Command, kind: string, id: string): Command {
 }
 
 /** Operations that make one step and then change it as you drag or type again, until you click away: the value is the total since the operation began. */
-export const isLive = (op: Op): boolean => !op.auto && (op.kind === "offsetplane" || motionOpen(op) || op.kind === "extrude" || op.kind === "pushpull" || op.kind === "edge" || op.kind === "offset" || op.kind === "hollow" || op.kind === "revolve" || (op.kind === "scale" && !!op.axes)); // (a stretch along axes: the factors are totals, so a later pull takes the earlier one out and makes it again, not on top of it)
+export const isLive = (op: Op): boolean => !op.auto && (op.kind === "offsetplane" || motionOpen(op) || op.kind === "extrude" || op.kind === "pushpull" || op.kind === "edge" || op.kind === "offset" || op.kind === "hollow" || op.kind === "split" || op.kind === "revolve" || (op.kind === "scale" && !!op.axes)); // (a stretch along axes: the factors are totals, so a later pull takes the earlier one out and makes it again, not on top of it)
 
 /**
  * Operations whose step is made when the tool is applied, not when the arrow is let go (`dec_work_limits_hold`): the heavy ones. Letting go of the arrow only sets the value; the picture of that value stays, and Enter, the check,

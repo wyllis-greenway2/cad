@@ -109,7 +109,7 @@ export { pivotOf, planeOf, objectOf } from "./objects.ts";
 
 /** The operations that make a body: beginning one ends the sketch (`in_1938`). */
 /** operations that leave sketch mode when they work on a body or a plane (`in_2398`) */
-const LEAVES_ON_BODY = new Set<string>(["move", "rotate", "scale", "hollow", "edge", "mirror", "linear", "circular", "copy"]);
+const LEAVES_ON_BODY = new Set<string>(["move", "rotate", "scale", "hollow", "split", "edge", "mirror", "linear", "circular", "copy"]);
 const ENDS_SKETCH = new Set<string>(["extrude", "pushpull", "revolve", "loft", "sweep"]);
 const RESUMING = new Set<Intent["type"]>(["hover", "hoverEnd", "click", "orbit", "pan", "zoom", "dragEnd", "look", "standardView", "typed", "entry"]);
 

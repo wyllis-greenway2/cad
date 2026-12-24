@@ -1,4 +1,4 @@
-# Clearance offset trial (stage 0 of `docs/rebuild/clearance_plan.md`, `in_3386`)
+# Clearance offset trial (stage 0 of `docs/rebuild/clearance_plan.md`, `in_3389`)
 
 **What it was meant to learn:** whether the adjusted body can be made by moving faces one after another with the engine's `moveFace` and `offsetFace`, which shapes work, whether the order matters, what is refused.
 
@@ -27,3 +27,5 @@ Faults in the engine's face moves found on the way (not fixed; pinned in `docs/r
 Not tried: the full engine's result check or the app's pull on the faults above; cones and tori as faces to move; freeform faces.
 
 **What it points to:** OpenCASCADE's `BRepOffset_MakeOffset` with `SetOffsetOnFace` moves a chosen set of faces at once, which tangent neighbours (slots, rounded corners) need. The kernel build the app uses does not include it (`prototypes/face-modes`). Adding it means building the kernel (`tools/kernel-build/`, Docker). Not tried: whether it handles these shapes.
+
+**These scripts run against `next/`, which was removed from the tree (`in_3382`); run them from the branch `archive/next-rebuild`.**

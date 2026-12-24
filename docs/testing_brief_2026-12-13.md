@@ -14,7 +14,7 @@ This brief is not an authorisation. Nothing in it lets you run a test. Only the 
 | "run a page check on X" | that one case only; ask again for the next |
 | nothing about tests | `npm run typecheck` and `python3 tools/check_docs.py` only |
 
-`app/` has no `test:browser`, `checks` or `checks:all` (those are `next/`'s, a frozen tree: do not run them). `check_spec.py` reads `next/`'s rows; run it only if the owner says "testing session" with no narrowing, and report it, do not mend it.
+`app/` has no `test:browser`, `checks` or `checks:all`.
 
 ## 1. Already tested today: do not repeat
 

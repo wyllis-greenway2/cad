@@ -28,10 +28,13 @@ export function createDoctor(host: DoctorHost) {
     const id = ++asked;
     return new Promise((done) => { waiting.set(id, done); worker!.postMessage({ id, data, off } satisfies DoctorAsk); });
   };
+  // what the steps say, not the scene's object: the scene is made again whenever the kernel answers (as `frame.ts` keys its own), and the offer was gone the moment the imported body was built
+  const said = new WeakMap<Scene, string>();
+  const model = (): string => { const s = host.scene(); let k = said.get(s); if (k === undefined) said.set(s, (k = JSON.stringify(s.steps))); return k; };
   const stepOf = (stepId: string) => host.scene().steps.find((s) => s.id === stepId && s.type === "importMesh") ?? null;
 
-  let offered: { stepId: string; scene: Scene } | null = null;
-  let open: { stepId: string; scene: Scene; data: string; name: string; off: Set<number>; after: boolean; result: Result; drawn: string } | null = null;
+  let offered: { stepId: string; model: string } | null = null;
+  let open: { stepId: string; model: string; last: boolean; data: string; name: string; off: Set<number>; after: boolean; result: Result; drawn: string } | null = null;
   const bar = createDoctorBar(document.body, {
     show: (after) => { if (open) { open.after = after; host.redraw(); } },
     save: (format) => {
@@ -47,14 +50,14 @@ export function createDoctor(host: DoctorHost) {
     const step = stepOf(stepId);
     if (!step) return;
     offered = null;
-    const data = String(step.params.data ?? ""), scene = host.scene();
+    const data = String(step.params.data ?? ""), was = model(), last = host.scene().steps.at(-1)?.id === stepId;
     host.say("Looking for curves");
     const a = await ask(data, []);
-    if (host.scene() !== scene) return;
+    if (model() !== was) return;
     host.say("");
     if ("error" in a || !a.result.curves) return host.say("No curves to restore in this mesh");
-    open = { stepId, scene, data, name: String(step.params.name ?? "mesh"), off: new Set(), after: true, result: a.result, drawn: "" };
-    bar.update({ curves: a.result.curves, moved: a.result.moved, after: true, changed: scene.steps.at(-1)?.id !== stepId });
+    open = { stepId, model: was, last, data, name: String(step.params.name ?? "mesh"), off: new Set(), after: true, result: a.result, drawn: "" };
+    bar.update({ curves: a.result.curves, moved: a.result.moved, after: true, changed: !last });
     host.redraw();
   }
 
@@ -63,14 +66,14 @@ export function createDoctor(host: DoctorHost) {
     async offer(stepId: string): Promise<void> {
       const step = stepOf(stepId);
       if (!step) return;
-      const scene = host.scene(), a = await ask(String(step.params.data ?? ""), []);
-      if (host.scene() !== scene || "error" in a || !a.result.curves) return;
-      offered = { stepId, scene };
+      const was = model(), a = await ask(String(step.params.data ?? ""), []);
+      if (model() !== was || "error" in a || !a.result.curves) return;
+      offered = { stepId, model: was };
       host.redraw();
     },
     /** The offer for the bottom line, gone once the model is changed. */
     notice(): Notice | null {
-      if (offered && offered.scene !== host.scene()) offered = null;
+      if (offered && offered.model !== model()) offered = null;
       const o = offered;
       return o && !open ? { kind: "status", text: "Curved surfaces in this mesh can be restored", keep: true, action: { label: "Restore", title: "Restore the curves of this coarse mesh", run: () => void show(o.stepId) } } : null;
     },
@@ -86,18 +89,18 @@ export function createDoctor(host: DoctorHost) {
       const a = await ask(now.data, [...off]);
       if (open !== now || "error" in a) return;
       now.off = off; now.result = a.result; now.drawn = "";
-      bar.update({ curves: a.result.curves, moved: a.result.moved, after: now.after, changed: now.scene.steps.at(-1)?.id !== now.stepId });
+      bar.update({ curves: a.result.curves, moved: a.result.moved, after: now.after, changed: !now.last });
       host.redraw();
     },
     /** At each frame: the preview drawn, and the step whose bodies are out of view for it. A changed model puts it away. */
     frame(): { hide: string | null } {
-      if (open && open.scene !== host.scene()) close();
+      if (open && open.model !== model()) close();
       if (!open) return { hide: null };
       const key = open.after ? `after ${[...open.off].join()}` : "before";
       if (key !== open.drawn) {
         open.drawn = key;
         host.draw(open.after ? open.result : null);
-        bar.update({ curves: open.result.curves, moved: open.result.moved, after: open.after, changed: open.scene.steps.at(-1)?.id !== open.stepId });
+        bar.update({ curves: open.result.curves, moved: open.result.moved, after: open.after, changed: !open.last });
       }
       return { hide: open.after ? open.stepId : null };
     },

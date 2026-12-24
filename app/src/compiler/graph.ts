@@ -864,6 +864,15 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         prev = xid;
         break;
       }
+      case "split": {
+        // a copy of a body cut in two, `depth` in from a flat face (`dec_split_step`); the face by its lasting name, else by where it was
+        if (!prev) { errors[st.id] = "there is no body yet"; break; }
+        const p = st.params;
+        { const gone = bodyOff(st); if (gone) { errors[st.id] = gone; break; } }
+        ops.push({ id: xid, type: "split", target: prev, ref: { n: [Number(p.nx), Number(p.ny), Number(p.nz)], d: Number(p.fd), point: [Number(p.px), Number(p.py), Number(p.pz)], ...(p.fname ? { name: String(p.fname) } : {}) }, depth: Number(p.depth ?? 0), gap: Number(p.gap ?? 0), ...(p.fbody ? { body: String(p.fbody) } : {}), ...ofBody(st) });
+        prev = xid;
+        break;
+      }
       case "pattern": {
         if (!prev) { errors[st.id] = "there is no body yet"; break; }
         const p = st.params;

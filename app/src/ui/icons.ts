@@ -67,6 +67,7 @@ Object.assign(ICONS, {
   clearance: svg('<path d="M2.5 4.5h11v7h-11z"/><path d="M2.5 2h11M2.5 14h11" stroke-dasharray="1.6 1.4"/>'), // (a face and its clearance, `dec_clearance_tool`)
   wireframe: svg('<path d="M2.5 5.5l5.5-3 5.5 3v6l-5.5 3-5.5-3z"/><path d="M2.5 5.5L8 8.5l5.5-3M8 8.5v6" stroke-dasharray="1.6 1.4"/>'), // (a block seen through, `in_386`)
   hollow: svg('<path d="M2.5 5.5l5.5-3 5.5 3v6l-5.5 3-5.5-3z"/><path d="M2.5 5.5L8 8.5l5.5-3M8 8.5v6"/><path d="M5.3 5.4L8 4l2.7 1.4L8 6.9z" fill="currentColor" fill-opacity=".55" stroke-width="1"/>'), // (a block with a cavity inside, `in_391`)
+  split: svg('<path d="M6.5 3.5h-4v9h4z" fill="currentColor" fill-opacity=".22"/><path d="M9.5 3.5h4v9h-4z" fill="currentColor" fill-opacity=".22"/><path d="M8 1.5v13" stroke-dasharray="1.6 1.4"/>'), // (a block cut in two)
   invert: svg('<path d="M3 5.5h8.5"/><path d="M9.5 3.2L12 5.5 9.5 7.8"/><path d="M13 10.5H4.5"/><path d="M6.5 8.2L4 10.5 6.5 12.8"/>'), // (swap: the other way round, `in_393`)
   game: svg('<circle cx="8" cy="8" r="4.2"/><path d="M8 1.5v3M8 11.5v3M1.5 8h3M11.5 8h3"/><circle cx="8" cy="8" r=".9" fill="currentColor" stroke="none"/>'), // (a crosshair: flying through the model, `in_393`)
   // cross section (`in_2147`): a body with a plane through it and a knife cutting it; the half-cut body below is the bar's cut view
