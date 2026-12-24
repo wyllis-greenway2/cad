@@ -391,11 +391,14 @@ function onFaces(scene: Scene, graph: KernelGraph, result: KernelResult): { scen
     if (pl.kind !== "plane" || pl.origin !== "drawn" || !pl.face || asked.has(pl.ref)) continue;
     const n = normalOfPlane(pl);
     const face = Object.values(scene.parts).find((f) => f.kind === "plane" && f.origin === "body" && f.stable === pl.face);
-    if (!face || face.kind !== "plane") { if (Object.values(scene.parts).some((f) => f.kind === "plane" && f.origin === "body" && !!f.stable)) lose(pl.ref, "gone"); continue; } // (the bodies have names and none is this face's)
-    const fn = normalOfPlane(face);
+    // (a face part shows one name, and this sketch's face may answer to it as another name only, or be a piece the part is not named after: then it is found among the kernel's names, the name itself first, as the kernel finds it)
+    const kept = face ? undefined : result.faceNames?.find((q) => !q.kind && q.name === pl.face) ?? result.faceNames?.find((q) => !q.kind && q.also?.includes(pl.face!));
+    const there = face?.kind === "plane" ? { n: normalOfPlane(face), at: face.at } : kept ? { n: kept.n as Vec3, at: kept.c as Vec3 } : null;
+    if (!there) { if (Object.values(scene.parts).some((f) => f.kind === "plane" && f.origin === "body" && !!f.stable)) lose(pl.ref, "gone"); continue; } // (the bodies have names and none is this face's)
+    const fn = there.n;
     if (fn[0] * n[0] + fn[1] * n[1] + fn[2] * n[2] < 1 - 1e-6) { lose(pl.ref, "turned"); continue; } // (a face that turned: the sketch stays where it was drawn)
-    const d = face.at[0] * n[0] + face.at[1] * n[1] + face.at[2] * n[2], by = d - (pl.at[0] * n[0] + pl.at[1] * n[1] + pl.at[2] * n[2]);
-    if (Math.abs(by) < 1e-7) continue;
+    const d = there.at[0] * n[0] + there.at[1] * n[1] + there.at[2] * n[2], by = d - (pl.at[0] * n[0] + pl.at[1] * n[1] + pl.at[2] * n[2]);
+    if (Math.abs(by) < (face ? 1e-7 : 1e-4)) continue; // (the kernel's own numbers are not rounded as a part's are: a sketch already on the face is not moved by the difference)
     parts ??= { ...scene.parts };
     parts[pl.ref] = { ...pl, at: [pl.at[0] + n[0] * by, pl.at[1] + n[1] * by, pl.at[2] + n[2] * by] };
     for (const p of Object.values(scene.parts)) {

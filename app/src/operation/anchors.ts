@@ -285,8 +285,8 @@ function turnedWith(scene: Scene, rel: Relation, was: EdgeAnchor, to: Ref): { pa
   const d: Vec3 = [b.at[0] - a.at[0], b.at[1] - a.at[1], b.at[2] - a.at[2]];
   const len = Math.hypot(d[0], d[1], d[2]);
   if (len < 1e-9 || dot3(d, was.normal) / len >= 0) return null; // (running the same way, or not enough to say)
-  const side = rel.params?.side;
-  return { params: side === undefined ? rel.params : { ...rel.params, side: -side }, anchor: { ...was, normal: [-was.normal[0], -was.normal[1], -was.normal[2]] } };
+  const side = rel.params?.side ?? 1; // (a relation kept with no side is on side 1, as the solver reads it: turned with the edge like any other)
+  return { params: { ...rel.params, side: -side }, anchor: { ...was, normal: [-was.normal[0], -was.normal[1], -was.normal[2]] } };
 }
 
 /** Two names of edges that differ only by the rank `#k` at their end. */
