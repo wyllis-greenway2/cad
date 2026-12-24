@@ -5349,15 +5349,16 @@ const outlines = new WeakMap(); // kept shape -> where its faces ended on their 
 const outlineOf = (shape) => { try { return facesOf(shape).flatMap((f) => { const b = f.UVBounds; return [b.uMin, b.uMax, b.vMin, b.vMax]; }); } catch { return null; } };
 const solidOfResult = (r) => (r && !r.error && r.value.kind === "solid" ? r.value.shape : null);
 function measureInputs(ids, results) {
-  const shapes = ids.map((id) => solidOfResult(results.get(id))).filter(Boolean);
-  for (const s of shapes) if (!outlines.has(s)) outlines.set(s, outlineOf(s));
-  return shapes;
+  return ids.map((id) => solidOfResult(results.get(id))).filter(Boolean);
 }
+const noteOutline = (value) => { if (value.kind === "solid" && !outlines.has(value.shape)) outlines.set(value.shape, outlineOf(value.shape)); };
 const isSpoiled = (shape) => { const was = outlines.get(shape); if (!was) return false; const now = outlineOf(shape); return !now || now.length !== was.length || now.some((v, i) => Math.abs(v - was[i]) > 1e-6 * Math.max(1, Math.abs(was[i]))); };
 function mendSpoiled(given, graph, results, quick) {
   if (!given.some(isSpoiled)) return;
   const spoiled = graph.ops.map((o, i) => [i, o.id, results.get(o.id)]).filter(([, , r]) => { const s = solidOfResult(r); return !!s && isSpoiled(s); });
   if (!spoiled.length) return;
+  const others = [...memo].filter(([, e]) => e.value.kind === "solid" && isSpoiled(e.value.shape)); // (kept bodies this graph does not reach, an undone step's or another preview's, may share the edges)
+  for (const [key, e] of others) { memo.delete(key); outlines.delete(e.value.shape); }
   for (const [, , r] of spoiled) { memo.delete(r.key); outlines.delete(r.value.shape); }
   booleans.clear(); prisms.clear(); validSolids.clear(); uncrossed.clear(); // (they may hold, or have judged, a spoiled shape)
   kernelStats.spoiledMade = (kernelStats.spoiledMade ?? 0) + spoiled.length;
@@ -5480,6 +5481,7 @@ export function compile(graph, quick = false, enough = null) {
       results.set(op.id, { ...(fromRough ? { rough: true } : {}), value, ms: performance.now() - t0, key, markMs, checkMs, ...(Object.keys(stagesOf).length ? { stages: Object.fromEntries(Object.entries(stagesOf).map(([n, v]) => [n, Math.round(v * 10) / 10])) } : {}) });
       const faces = value.kind === "solid" ? facesOf(value.shape).length : 0;
       results.get(op.id).faces = faces;
+      noteOutline(value);
       remember(key, { value, faces, own: Math.max(1, faces - (op.target ? results.get(op.target)?.faces ?? 0 : 0)), ...(unchecked ? { unchecked: true } : {}), ...(fromRough ? { rough: true } : {}) });
     } catch (e) {
       endStages();

@@ -27,3 +27,13 @@ test("a diameter change after another leaves the body before it as it was", () =
     assert.ok(Math.abs(volume() - before) < 1e-4, `after radius ${radius} the body reads ${volume()}, it was ${before}`);
   }
 });
+
+test("a kept body no later step was given, and not in the graph at hand, is mended too", () => {
+  const u = "_ks", ops = plate(u), last = `x2${u}`;
+  const graph = (more: any[]) => ({ params: { ks: 1 }, ops: [...ops, ...more] });
+  const other = [{ id: `bs${u}`, type: "sketch", plane: "XY", origin: 0, at: [3, 0], shape: "circle", radius: 1 }, { id: `b${u}`, type: "extrude", profile: `bs${u}`, distance: 5, mode: "cut", target: last }];
+  const volume = () => R.measureVolume(I.compile(graph(other)).get(`b${u}`).value.shape);
+  const before = volume();
+  for (const radius of [9.999, 10.5]) I.compile(graph([{ id: "r", type: "cylRadius", target: last, ref: { axis: 2, center: [0, 0, 0], radius: 10, lo: 0, hi: 5, convex: true }, radius }]));
+  assert.ok(Math.abs(volume() - before) < 1e-4, `the other body reads ${volume()}, it was ${before}`);
+});
