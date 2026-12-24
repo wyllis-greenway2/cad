@@ -14228,3 +14228,8 @@ After trying the clearance tool: put it under the History list's "…" button; a
 First try of the photo-to-sketch prototype (`in_3406`): a picture of a cork gasket (attached, not kept in the repository).
 
 > okay it got a little weird, try with this image
+
+## in_3409 — 2026-12-24 — preference
+On how much a photo trace may assume (`q_photo_to_cad`): capture what is there, and let the user say what to perfect.
+
+> Maybe what we should do is put this into the hands of the user somehow. So the goal of the app is to accurately capture the data in reality as it sees with no guessing, then there is some way for the user to specify how much guessing to apply and where. So for example, if the user knows that the gasket really has the same holes and corners, they could click and say perfect this part perfect that part etc. How does that sound? or maybe instead of portion specific it should perfect the whole file together? or maybe both systems?

@@ -3,7 +3,7 @@ id: q_photo_to_cad
 kind: question
 status: open
 origin: ai-unreviewed
-human_input: in_3406
+human_input: in_3409
 date: 2026-12-24
 ---
 # CAD from a photo or a video
@@ -16,3 +16,7 @@ best with a printed marker sheet; simplest explanation first; the output is an e
 (bark, faces) is left out of it. First step: `prototypes/photo-outline` (one photo of a flat part to a DXF sketch).
 
 Open: whether it goes into `app/`, and what a real photograph shows.
+
+The human's direction (`in_3409`, put as a proposal, not yet settled): capture what the picture shows with no guessing; the user says how much
+to perfect and where. The AI's answer: both, by one mechanism (pick pieces, or perfect all), as a layer over the measured shape that
+can be taken off. The prototype does not do this yet: it still squares lines and shares radii by itself.
