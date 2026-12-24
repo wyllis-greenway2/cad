@@ -78,3 +78,15 @@ Users send a part; it is scanned on expensive equipment and they get the made pa
 | Fishing lure makers | hook fit and molds | lure and mold forms | several lure designers (crowded) |
 | Fossil and small museum labs | rebuild a missing side | mirror and repair from a scan | Blender, Meshmixer, vendor tools |
 | Instrument repairers | rests, extensions, small keywork | fitted part from the instrument | shared files (weak evidence) |
+
+## Niche groups, fifth search (`in_1863`; AI's reading of short searches)
+
+| Group | Pain | Tool idea | Others |
+|---|---|---|---|
+| Homeowners and repair technicians | knobs, clips, rollers, blind parts gone | measure or photograph the broken piece, get a match | part sellers, free files, print shops |
+| Glasses repairers | hinges and temples break | frame parts around the reused metal hinge | hand builds, shared files (keep clear of lens and medical claims) |
+| Homebrew, garden, bee keepers | odd fittings, watertightness | fitting forms | shared files (weak evidence) |
+| Camera and film rig builders | printed brackets too weak, rods do not fit | rod-clamp forms, fit profiles, strength warning | free rig systems |
+| Quilters and router users | custom curve templates | trace to a true-size template | template generators |
+
+New attribute from this round: **a strength warning** (where a part is likely to break, before printing).

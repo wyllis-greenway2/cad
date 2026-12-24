@@ -333,3 +333,12 @@ All `searched`; copyright pages, not kept. Recorded in `docs/business/idea_list.
 |---|---|---|---|
 | Scan prices (https://schimmelengineering.com/3d-scanning-cost-and-size-guide, https://www.cadcam.org/faq-type/3d-scanning-faqs, https://cadmore.com/blog/3d-scanning-methods-structured-light-laser-ct) | searched | what mail-in and CT scanning cost | `idea_list.md` |
 | Wheelchair files (https://www.printables.com/tag/wheelchairparts), pinball (https://pinside.com/pinball/forum/topic/making-plastics), lures (https://lureforge.io/), fossils (https://pmc.ncbi.nlm.nih.gov/articles/PMC5098973/) | searched | niche pains | `idea_list.md` |
+
+## Niches, fifth search (`in_1863`, 2026-12-24)
+
+All `searched`; copyright pages, not kept. Recorded in `docs/business/idea_list.md`.
+
+| Source | Status | Used for | Recorded in |
+|---|---|---|---|
+| Blind parts (https://fixmyblinds.com/collections/hard-to-find-obsolete), repair demand (https://www.find3dprinting.com/blog/3d-printing-replacement-parts), glasses (https://github.com/Giraut/3D-printed_eyeglasses) | searched | household repair | `idea_list.md` |
+| Homebrew (https://www.homebrewtalk.com/threads/3d-printed-keg-line-cleaner.598377), camera rigs (https://www.dvxuser.com/threads/3d-printing-your-own-custom-rigging-support-gear.374791/), templates (https://cuttle.xyz/) | searched | fittings, rigs, templates | `idea_list.md` |
