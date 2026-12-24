@@ -14069,3 +14069,16 @@ Said on the list of app faults being mended: item 4 was "a typed or locked face 
 ## in_3372 — 2026-12-24 — directive
 
 > okay can we build this into the actual app and then we can go back to improving the screws etc, but first can you tell me what is the plan for the UI? when and how does the part doctor show up and what does it look like?
+
+## in_3373 — 2026-12-24 — directive
+
+Said after trying the tutorial with the SolidWorks controls.
+
+> Okay I noticed there are some other issues, so the tutorials don't work when I switch to a different settings because they seem setting blind, it is noticeable for example if you switch to solid-works, it doesn't teach you how to interact in the world view for solid-works. Apparently solidworks doesn't use the center scroll wheel to pan for example but the app says to do so. So how can we fix this problem generically so that the tutorials always stay synced with whatever the settings are?
+
+## in_3374 — 2026-12-24 — approval
+
+Said on the proposal: one list of controls read by the app and the lessons; lessons name actions, and the words, card animation and cursor are made from the list; numbers follow the units; a test for drift.
+
+> Build it
+
