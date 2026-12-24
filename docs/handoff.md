@@ -10972,3 +10972,7 @@ The owner's computer overheats on one busy core, and more fan does not help: `do
 ## Handoff 3032 — 2026-12-24
 
 `in_3473`: restored parts compared with drawn ones / original CAD files by trying the same face pulls, rounds, chamfers and hollows in node. Fixed in `surfacesolid.mjs`: a round nearly tangent to a flat wall is made tangent (a slot's sides would not pull), and values within 0.00003 of a thousandth snap to it (two arcs of one circle fitted apart made a washer's faces fail to pull). **The rerun of the 23 real parts after the second fix was still running when this was committed.**
+
+## Handoff 3033 — 2026-12-24
+
+The comparison of restored parts with their originals, finished (7 shapes, 23 library parts; up to 14 faces and 12 edges each). No change works on an original and fails on its restored part. Where they differ the restored one does more (screw under-head face: the original has a 0.2 mm band 0.001 mm off the shank; bearing chamfers; one side of a filleted block). 29 of 29 solids reopen and export STEP and STL at the same size. Not solid: the shaft coupler. Not tried: the M64 screw, a page. Seen on the way: a filleted box read from STEP answers a push / pull of its +X face unlike its other sides.
