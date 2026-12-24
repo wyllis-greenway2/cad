@@ -3,7 +3,7 @@ id: dec_speed_audit_fixes
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3171, in_3177, in_3245, in_3329, in_3356, in_3357, in_3465
+human_input: in_3171, in_3177, in_3245, in_3329, in_3356, in_3357, in_3466
 date: 2026-12-23
 depends_on:
   - dec_speed_rules: the speed work follows its rules (checks are not dropped); a change to them changes what may be changed without asking
@@ -23,7 +23,7 @@ The work of `docs/reviews/speed_audit_2026-12-23.md`, done without asking step b
 8. **Showing the winning order of rounds first, before the other is checked, is not done (`in_3329`).** Approved instead: mend the diameter change that can silently do nothing, and look for other slow cuts like the one of the disc.
 9. **The draft and move faults on round faces are to be mended with the same check as the diameter change (`in_3356`):** an answer that did not do its work is not passed on.
 10. **That mend goes to parts square to the axes only (`in_3357`).** Tilted parts keep the old behaviour, old faults included.
-11. **The second build after a drag is removed, the final shape staying identical (`in_3465`).** For rounds, chamfers and a round wall's radius, the release takes the solid the preview built and runs only the checks the preview left out (`checkedDraft`, `interpreter.mjs`); in any doubt the step is built as before. It is not tied to section views, as first thought.
+11. **The second build after a drag is removed, the final shape staying identical (`in_3466`).** For rounds, chamfers and a round wall's radius, the release takes the solid the preview built and runs only the checks the preview left out (`checkedDraft`, `interpreter.mjs`); in any doubt the step is built as before. It is not tied to section views, as first thought.
 
 ## Rationale
 

@@ -14491,29 +14491,32 @@ The splitter: why the 64 piece limit; it is slow and recalculates as things are 
 
 > Fix the cone
 
+## in_3462 — 2026-12-24 — directive
+> okay so that maps out the tool, and the market size, but which of them is the most poorly served and probably the easiest conversion?
+
 (after the AI's account of the root causes of the slowness, which named the owner's computer running the same work several times slower, cause unknown)
 
 > Okay why dont we take a moment to figure out why my machine is so slow, and see if there is anything we can do to help users get their machines working as fast as possible
 
-## in_3462 — 2026-12-24 — directive
+## in_3463 — 2026-12-24 — directive
 
 (after the AI said the owner's computer has an Intel chip that may slow itself when warm, and asked for a timing test; put as a question)
 
 > Hang on, before I do this, wont we have this same kind of problem with any user? Wouldn't it make sense to build the ability to detect the hardware of the device and the performance abilities directly and or report and log so that we can help all users have the best experience?
 
-## in_3463 — 2026-12-24 — directive
+## in_3464 — 2026-12-24 — directive
 
 (to the AI's three-step plan for detecting a slow device; before anything is built)
 
 > okay this sounds good, but before we build it wouldn't it make sense to brainstorm all the possible reasons why it might be slow, which are detectable which are not, and which are the most likely etc? So what are all the causes and what can be done about each? Browser issues? extension issues? too many tabs? not enough ram? not enough cores? overheating, bad graphics card, bad browser settings, OS limitations on battery saver or performance saver settings etc?
 
-## in_3464 — 2026-12-24 — rejection
+## in_3465 — 2026-12-24 — rejection
 
 (after the AI gave the steps to add an outside, community-run software source in order to install a fan control tool on the owner's computer)
 
 > wow, no we dont give outsiders full control of our computers, what other options are there?
 
-## in_3465 — 2026-12-24 — approval
+## in_3466 — 2026-12-24 — approval
 
 The answer to "Should I start by confirming and removing the second rebuild?", the step the AI put first: confirm and remove the second rebuild after a drag when a section view is on, the final shape staying identical.
 
