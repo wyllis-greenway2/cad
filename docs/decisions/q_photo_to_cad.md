@@ -29,3 +29,5 @@ shapes sit), with rules like the app's sketch snapping guides.
 
 Leaning (`in_3419`), not settled: in the real app; the tool tries first, the person corrects only what is wrong, then may recalculate. The
 AI's proposal: the sketch keeps the photo and the trace, so a later value or constraint can refit from them, with a preview.
+
+Preference (`in_3420`): one dial, called **cleanup**; everything else through the sketch tools.
