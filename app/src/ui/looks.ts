@@ -41,7 +41,7 @@ export const seeThroughMaterial = (): THREE.MeshBasicMaterial => new THREE.MeshB
 export function ghostMaterial<M extends THREE.MeshPhysicalMaterial>(body: M, strong: boolean): M {
   body.color.set(HEX.amber);
   body.emissive.set(HEX.amber);
-  return Object.assign(body, { emissiveIntensity: 0.15, transparent: true, opacity: strong ? 0.5 : 0.35, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 });
+  return Object.assign(body, { emissiveIntensity: 0.15, transparent: true, opacity: strong ? 0.5 : 0.35, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 /* (the factor grows with a surface's slant: a large one drew a steep wall through the face in front of it) */ });
 }
 export const ghostLine = (): THREE.LineBasicMaterial => new THREE.LineBasicMaterial({ color: HEX.amber });
 /** The line that goes with a see-through part (its outline). */

@@ -14299,3 +14299,8 @@ Surface clearance: the ghost as a shiny amber body, over the body's surface wher
 Asks for the plan to build photo to sketch into the app (`q_photo_to_cad`).
 
 > write up a plan for building this into the app
+
+## in_3423 — 2026-12-24 — directive
+Surface clearance, with two screenshots of a bored pipe (adding 0.58, removing 4.72 per side): the ghost's ring on the pipe end shows only for the first.
+
+> I can see it when it moves inward but not outward into the part itself, then I cannot see the pipe end of the yellow body

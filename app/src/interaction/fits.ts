@@ -208,7 +208,7 @@ export function fitGhosts(scene: Scene, selection: readonly Ref[], state: FitSta
       const moved = adjusted(surface, amounts);
       faces.forEach((f, i) => {
         const g = groups[i];
-        if (g && shown.has(g.name) && amounts[i] !== 0) ghosts.push({ ref: f.ref, ...ghostOf(surface, amounts[i]! > 0 ? moved : surface.positions /* (what is taken off lies inside the body and would not be seen: the face itself is the ghost) */, surface.faces[i]!), strong: lit.has(f.ref) });
+        if (g && shown.has(g.name) && amounts[i] !== 0) ghosts.push({ ref: f.ref, ...ghostOf(surface, moved, surface.faces[i]!) /* (taken off, its moved skin is inside the body and hidden, but its ends lie on the faces beside it and are seen) */, strong: lit.has(f.ref) });
       });
     }
   }
