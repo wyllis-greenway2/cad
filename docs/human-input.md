@@ -14542,3 +14542,7 @@ Surface clearance: the reference is called Original; two facing arrows, one to e
 The splitter simpler: give the largest size, cut, then move the cut planes within that limit. Asks whether flat planes are enough or there should be radial cuts round a shaft or out from a centre.
 
 > Can we make it simpler? why not just specify the max cut size, let it cut, and then let the user move around the cut planes and keep the planes from not separating more than the max cut size. Also should we just have cut planes? or maby radial shaft based cuts or central radiating out based cuts?
+
+## in_3471 — 2026-12-24 — directive
+
+> Okay can you test the parts for me and see if they fully turn into normal parts and can be modified as such? And if not please fix any problems you may find.

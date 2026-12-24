@@ -28,7 +28,8 @@ function circleOf(pts, one, two, tol) {
 
 // A mesh keeps its corners to seven figures, so a fitted radius of 3 comes out as 3.00000007 and an axis through 0 passes it by as much. Faces that should run into each other then only nearly do, and the
 // kernel cannot resize or move them. The numbers are rounded to 0.00001 mm, and an axis that is as good as square to the world is made so.
-const round = (x) => Math.round(x * 1e5) / 1e5;
+// Within 0.00003 of a whole thousandth it is that thousandth: two arcs of one circle fitted apart (radius 49 and 49.00001) made a part the kernel could not push or pull
+const round = (x) => { const whole = Math.round(x * 1000) / 1000; return Math.abs(x - whole) < 3e-5 ? whole : Math.round(x * 1e5) / 1e5; };
 const squared = (a) => { const k = a.findIndex((v) => Math.abs(v) > 1 - 1e-9); return k < 0 ? a : a.map((v, i) => (i === k ? Math.sign(v) : 0)); };
 const tidy = (s) => ({ ...s, o: s.o.map(round), ...(s.a ? { a: squared(s.a) } : {}), ...(s.r !== undefined ? { r: round(s.r) } : {}), ...(s.small !== undefined ? { small: round(s.small) } : {}) });
 
@@ -51,6 +52,26 @@ function solidOfSurfaces(vertices, triangles, faces) {
   faceOf.forEach((f, t) => { for (let k = 0; k < 3; k++) touching[corner(t, k)].add(f); });
   const owner = new Map(); // a directed edge -> its face
   faceOf.forEach((f, t) => { for (let k = 0; k < 3; k++) owner.set(`${corner(t, k)},${corner(t, (k + 1) % 3)}`, f); });
+  // a round that runs smoothly into a flat wall is made to do so exactly: fitted a few ten-thousandths of a millimetre wide, the two only nearly met, and a push / pull of the wall did nothing and said nothing
+  const fitted = new Set();
+  faceOf.forEach((i, t) => {
+    const c = faces[i].surface;
+    if (c.type !== "cylinder") return;
+    for (let k = 0; k < 3; k++) {
+      const j = owner.get(`${corner(t, (k + 1) % 3)},${corner(t, k)}`), w = j === undefined ? null : faces[j].surface;
+      if (w?.type !== "plane" || Math.abs(dot(w.a, c.a)) > 1e-6) continue;
+      const apart = round(Math.abs(dot(sub(c.o, w.o), w.a)));
+      if (apart !== c.r && Math.abs(apart - c.r) < Math.max(0.002, 5e-4 * c.r)) { c.r = apart; fitted.add(c); }
+    }
+  });
+  faces.forEach((f) => { // (its corners go with it)
+    const c = f.surface;
+    if (!fitted.has(c)) return;
+    for (const t of f.triangles) for (let k = 0; k < 3; k++) {
+      const v = corner(t, k), d = sub(P[v], c.o), h = dot(d, c.a), out = sub(d, mul(c.a, h));
+      if (Math.abs(len(out) - c.r) < tol) P[v] = add(add(c.o, mul(c.a, h)), mul(unit(out), c.r)).map(round);
+    }
+  });
 
   const pnt = (p) => new oc.gp_Pnt(p[0], p[1], p[2]), dir = (d) => new oc.gp_Dir(d[0], d[1], d[2]);
   const made = new Map(); // a chain of the boundary -> its edge, one for the two faces it parts

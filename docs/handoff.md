@@ -10963,3 +10963,7 @@ The owner's computer overheats on one busy core, and more fan does not help: `do
 ## Handoff 3029 — 2026-12-24
 
 `in_3469`: Original and Clearance bubbles on two facing arrows (`ui/fitbubbles.ts`). **Shared wiring changed:** `main.ts` places the first number bubble at the Original arrow's tail on a face with a clearance. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
+
+## Handoff 3030 — 2026-12-24
+
+`in_3471`: restored parts compared with drawn ones / original CAD files by trying the same face pulls, rounds, chamfers and hollows in node. Fixed in `surfacesolid.mjs`: a round nearly tangent to a flat wall is made tangent (a slot's sides would not pull), and values within 0.00003 of a thousandth snap to it (two arcs of one circle fitted apart made a washer's faces fail to pull). **The rerun of the 23 real parts after the second fix was still running when this was committed.**
