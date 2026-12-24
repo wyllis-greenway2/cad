@@ -14326,6 +14326,22 @@ Reports that Split body does not work (a face turns into a push pull), and says 
 > Build the new screen
 
 ## in_3428 — 2026-12-24 — directive
+Work on `claude/exciting-ptolemy-rdfums` itself, so the owner tests with the normal preview.
+
+> Can you write this into the real app and we work on claude/exciting-ptolemy-rdfums, so i can just test normal and I dont need to do DEMO=1 etc.
+
+## in_3429 — 2026-12-24 — approval
+Answering "Should I start with stage 0, the trial of the constraint solver and real parts?" (`docs/photo_to_sketch_plan.md`).
+
+> Start stage 0
+
+## in_3430 — 2026-12-24 — rejection
+The Split and key part panel showed as a one line strip; it should be the app's usual panel. (Sent with a screenshot.)
+
+> When I go to the part splitter I get the most compressed menu that doesn't look like it is reusing our normal menu code
+
+
+## in_3431 — 2026-12-24 — directive
 Surface clearance: in the circle menu under Fabricate; the model is drawn with its clearances and the true surface shows when selected, with a Reference and a Clearance bubble.
 
 > I think clearances need to be available under the circle menu under fabricate area. I think we need to change the role of the clearance surface actually, I think that the clearance surface should just be the real model surface, and the reference surface should be hidden. Then when a surface with a clearance is selected I think we need a little bubble pointing to the real surface that says reference, and then one pointing to the yellow surface (that is now the normally rendered surface when nothing is selected) that says clearance. Clicking and editing the surface should still edit the reference surface, the clearance surface is always an offset from that.  I think that the bubble that says reference should be the actual dimension bubble that is normally only shown when you click the arrow. The clearance has a similar one that shows the dimension of the clearance surface, clicking that one just opens the clearance menu. Clicking the reference surface works just as normal, with the pull arrow and typing in dimensions and locks etc.

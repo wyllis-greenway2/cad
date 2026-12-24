@@ -164,7 +164,7 @@ export const NL: Record<string, string> = {
   "Dowel keys": "Deuvelverbindingen",
   "Every piece fits": "Elk stuk past",
   "Export pieces…": "Stukken exporteren…",
-  "Largest piece (mm)": "Grootste stuk (mm)",
+  "Largest piece": "Grootste stuk",
   "Pieces: {0}. Dowels: {1}": "Stukken: {0}. Deuvels: {1}",
   "Plan cuts again": "Sneden opnieuw plannen",
   "Split and key part": "Onderdeel splitsen en deuvelen",

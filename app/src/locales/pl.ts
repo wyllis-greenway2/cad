@@ -164,7 +164,7 @@ export const PL: Record<string, string> = {
   "Dowel keys": "Kołki łączące",
   "Every piece fits": "Każdy element się mieści",
   "Export pieces…": "Eksportuj elementy…",
-  "Largest piece (mm)": "Największy element (mm)",
+  "Largest piece": "Największy element",
   "Pieces: {0}. Dowels: {1}": "Elementy: {0}. Kołki: {1}",
   "Plan cuts again": "Zaplanuj cięcia ponownie",
   "Split and key part": "Podziel i połącz część",

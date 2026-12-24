@@ -164,7 +164,7 @@ export const HI: Record<string, string> = {
   "Dowel keys": "डॉवेल कुंजियाँ",
   "Every piece fits": "हर टुकड़ा समाता है",
   "Export pieces…": "टुकड़े निर्यात करें…",
-  "Largest piece (mm)": "सबसे बड़ा टुकड़ा (mm)",
+  "Largest piece": "सबसे बड़ा टुकड़ा",
   "Pieces: {0}. Dowels: {1}": "टुकड़े: {0}. डॉवेल: {1}",
   "Plan cuts again": "कट की योजना फिर बनाएँ",
   "Split and key part": "भाग बाँटें और जोड़ें",

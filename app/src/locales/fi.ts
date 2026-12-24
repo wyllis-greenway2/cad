@@ -164,7 +164,7 @@ export const FI: Record<string, string> = {
   "Dowel keys": "Tappiliitokset",
   "Every piece fits": "Jokainen pala mahtuu",
   "Export pieces…": "Vie palat…",
-  "Largest piece (mm)": "Suurin pala (mm)",
+  "Largest piece": "Suurin pala",
   "Pieces: {0}. Dowels: {1}": "Paloja: {0}. Tappeja: {1}",
   "Plan cuts again": "Suunnittele leikkaukset uudelleen",
   "Split and key part": "Jaa ja liitä kappale",

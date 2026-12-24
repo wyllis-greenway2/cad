@@ -164,7 +164,7 @@ export const VI: Record<string, string> = {
   "Dowel keys": "Chốt ghép",
   "Every piece fits": "Mảnh nào cũng vừa",
   "Export pieces…": "Xuất các mảnh…",
-  "Largest piece (mm)": "Mảnh lớn nhất (mm)",
+  "Largest piece": "Mảnh lớn nhất",
   "Pieces: {0}. Dowels: {1}": "Mảnh: {0}. Chốt: {1}",
   "Plan cuts again": "Lên lại vết cắt",
   "Split and key part": "Chia và ghép chi tiết",

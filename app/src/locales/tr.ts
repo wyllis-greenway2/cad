@@ -164,7 +164,7 @@ export const TR: Record<string, string> = {
   "Dowel keys": "Kavela bağlantıları",
   "Every piece fits": "Her parça sığıyor",
   "Export pieces…": "Parçaları dışa aktar…",
-  "Largest piece (mm)": "En büyük parça (mm)",
+  "Largest piece": "En büyük parça",
   "Pieces: {0}. Dowels: {1}": "Parça: {0}. Kavela: {1}",
   "Plan cuts again": "Kesimleri yeniden planla",
   "Split and key part": "Parçayı böl ve birleştir",

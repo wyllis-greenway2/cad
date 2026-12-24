@@ -164,7 +164,7 @@ export const EN: readonly string[] = [
   "Dowel keys",
   "Every piece fits",
   "Export pieces…",
-  "Largest piece (mm)",
+  "Largest piece",
   "Pieces: {0}. Dowels: {1}",
   "Plan cuts again",
   "Split and key part",

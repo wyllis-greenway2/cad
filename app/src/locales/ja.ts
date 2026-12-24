@@ -164,7 +164,7 @@ export const JA: Record<string, string> = {
   "Dowel keys": "ダボ継ぎ",
   "Every piece fits": "すべてのピースが収まります",
   "Export pieces…": "ピースを書き出す…",
-  "Largest piece (mm)": "最大ピース (mm)",
+  "Largest piece": "最大ピース",
   "Pieces: {0}. Dowels: {1}": "ピース: {0}。ダボ: {1}",
   "Plan cuts again": "切断を再計画",
   "Split and key part": "部品を分割して継ぐ",
