@@ -24,7 +24,7 @@ depends_on:
 8. **Not decided here:** accounts and sharing; the server's wire format and its auth; how long the browser keeps a project the server has (proposed: until the server confirms, then as a cache, least recently used above a size).
 
 ## Built (2026-12-11; typecheck only, nothing run, not seen in a page)
-- `app/src/platform/store.ts`: `ProjectStore` (the four calls), `createMemoryStore` (stands in for a server: refuses a stale `baseRev`, can be set `down`), `openBrowserStore` (IndexedDB, database `cad-projects`).
+- `app/src/platform/store.ts`: `ProjectStore` (the four calls), `openBrowserStore` (IndexedDB, database `cad-projects`).
 - `app/src/platform/projects.ts`: `createProjects({local, remote?})`: `edit` (written 300 ms after the last change), `begin` (leave this project, writing it first, and start another), `flush`, `resume` (send what the server has not seen: at page open and on the browser's `online`), `list`/`load`/`remove`, `status` (`saved`/`saving`/`waiting`/`unsaved`) and `unsafe`. The conflict rule of item 5 is in `keepBoth`.
 - `main.ts`: every adopt of another project (import, drop, restore, a chosen project) goes through `begin`; ⋯ then **Projects…** lists the stored projects; a small word at the top says the state; `beforeunload` asks only while `unsafe()`. `remote` is not plugged in (no server yet); `__cad.projects` is the hook for checks.
 - `operation/file.ts`: a project opened with its cursor before the end opens inserting (item 6).

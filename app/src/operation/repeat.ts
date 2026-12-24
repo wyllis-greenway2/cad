@@ -4,7 +4,7 @@
 import type { Ref } from "../shared/ref.ts";
 import { drawnRef } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
-import { add, sub, dot, cross, scale } from "../math/vec.ts";
+import { add, sub, dot, scale } from "../math/vec.ts";
 import { about, aboutDir } from "../math/rotation.ts";
 import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";

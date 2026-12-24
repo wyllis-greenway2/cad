@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { kernel } from "../src/compiler/kernel/index.ts";
-import { createSession, scene, run } from "../src/interaction/session.ts";
+import { createSession, scene } from "../src/interaction/session.ts";
 import { PISTON_START } from "../src/operation/modelpiston.ts";
 import { modelFields } from "../src/operation/modelkinds.ts";
 import { createState, reduce } from "../src/interaction/controller.ts";

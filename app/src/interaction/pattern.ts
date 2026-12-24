@@ -7,7 +7,7 @@ import type { Ref } from "../shared/ref.ts";
 import { drawnRef } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { about, aboutDir } from "../math/rotation.ts";
-import { add, scale, sub, dot, cross, centroid } from "../math/vec.ts";
+import { add, sub, centroid } from "../math/vec.ts";
 import type { Scene } from "../operation/scene.ts";
 import { nextId } from "../operation/scene.ts";
 import type { Command } from "../operation/commands.ts";

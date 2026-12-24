@@ -24,9 +24,6 @@ const push = (s: Session, kind: "move" | "extend", value: number) => {
 };
 const vol = (s: Session) => s.outcome.kernel!.volume!;
 const zmax = (s: Session) => s.outcome.kernel!.bbox!.max[2];
-// the top of the block is 9.11 x 8.74 after its 2.2 mm chamfers, and the chamfer faces slope at 45 degrees
-const [W, H] = [13.51 - 4.4, 13.14 - 4.4];
-const frustum = (h: number) => { let v = 0; const n = 2000; for (let i = 0; i < n; i++) { const t = ((i + 0.5) * h) / n; v += Math.max(0, W - 2 * t) * Math.max(0, H - 2 * t) * (h / n); } return v; };
 
 test("the one push / pull has no kind to choose: no kind chip, no Face group in the options (`dec_one_pull_push`, `in_2359`)", () => {
   const s = block();

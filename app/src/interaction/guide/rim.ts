@@ -5,7 +5,7 @@ import type { Op } from "../operations.ts";
 export interface RimSeen { fillet: boolean; chamfer: boolean }
 export const NONE: RimSeen = { fillet: false, chamfer: false };
 /** the least pull (mm) that counts as pulled that way */
-export const RIM_MIN = 0.5;
+const RIM_MIN = 0.5;
 export function rimSet(r: RimSeen, op: Pick<Op, "kind" | "value" | "mode"> | null | undefined): RimSeen {
   if (!op || op.kind !== "edge") return r;
   const v = op.value ?? 0; // (a pull the other way on a round that is open first shrinks it, `in_2853`: that is not yet the other kind, so it does not count until the round has turned into it, `in_2927`)

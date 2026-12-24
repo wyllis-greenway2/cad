@@ -15,27 +15,6 @@ export interface ProjectStore {
   remove(id: string): Promise<void>;
 }
 
-/** A store in memory: for the page where the browser gives no database, for checks, and as the stand-in of a server (it refuses a change made on an old `baseRev`, as a server does). */
-export function createMemoryStore(opts: { now?: () => number } = {}): ProjectStore & { down: boolean } {
-  const now = opts.now ?? Date.now;
-  const items = new Map<string, { meta: ProjectMeta; text: string }>();
-  const store = {
-    down: false, // (set to stand in for a lost connection: every call is refused as offline)
-    async list() { return [...items.values()].map((i) => ({ ...i.meta })); },
-    async get(id: string) { const i = items.get(id); return i ? { meta: { ...i.meta }, text: i.text } : null; },
-    async put(id: string, text: string, info: PutInfo): Promise<PutResult> {
-      if (store.down) return { ok: false, kind: "offline", error: "no connection" };
-      const was = items.get(id);
-      if (was && info.baseRev !== undefined && info.baseRev !== was.meta.rev) return { ok: false, kind: "conflict", error: "the project changed elsewhere" };
-      const meta: ProjectMeta = { id, name: info.name, rev: (was?.meta.rev ?? 0) + 1, changedAt: info.at ?? now(), steps: info.steps, ...(info.remoteRev !== undefined ? { remoteRev: info.remoteRev } : {}), ...(info.pending ? { pending: true } : {}) };
-      items.set(id, { meta, text });
-      return { ok: true, meta: { ...meta } };
-    },
-    async remove(id: string) { if (store.down) return; items.delete(id); },
-  };
-  return store;
-}
-
 const DB = "cad-projects", STORE = "projects";
 /** The browser's store (IndexedDB); null where the browser has none. */
 export function openBrowserStore(): ProjectStore | null {

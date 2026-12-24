@@ -764,11 +764,10 @@ test("the length of a line of the body can be set like a sketch line's: the face
 
 // ---- a model with a bore, a cross hole and rounded edges (found by the human, `in_136`) ----
 import { readFileSync } from "node:fs";
-import { startOp, opCommand, chosenFace, chamferFaces } from "../src/interaction/operations.ts";
+import { startOp, opCommand, chosenFace } from "../src/interaction/operations.ts";
 import { planeForDrawing } from "../src/interaction/tools.ts";
 import type { Op } from "../src/interaction/operations.ts";
 import { openSession } from "../src/interaction/session.ts";
-import { faceEdit } from "../src/interaction/faceedit.ts";
 import { projector as proj, position } from "../src/interaction/camera.ts";
 import { outlineOf } from "../src/operation/part.ts";
 import { lookup } from "../src/operation/scene.ts";

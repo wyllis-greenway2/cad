@@ -296,9 +296,7 @@ function rodVolumes(s: typeof ENGINE_START): { rod: number; cap: number } {
       return measure(iv);
     }, x0, x1, 40000);
   };
-  const pocket = simpson((x) => 2 * (at(x) - rd.flange), g.r + g.rb + 1.5, xp0 - g.rs - 1.5, 4000), deep = (g.w - rd.web) / 2;
   const bolts = 2 * Math.PI * (rd.bolt / 2) ** 2 * (rd.lug - e);
-  void pocket; void deep;
   return { rod: rodVolumeNew(s), cap: g.w * area(-1) - bolts };
 }
 for (const [name, spec] of [["the usual engine", ENGINE_START], ["Honda GX160", ENGINE_PRESETS[1]!.spec]] as const) {

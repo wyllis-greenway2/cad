@@ -3,7 +3,7 @@
 import { getOC } from "replicad";
 
 /** The schemas offered: OCCT's `write.step.schema` numbers (1 AP214CD, 2 AP214DIS, 3 AP203, 4 AP214IS, 5 AP242DIS). */
-export const STEP_SCHEMAS = { ap203: 3, ap214: 4, ap242: 5 };
+const STEP_SCHEMAS = { ap203: 3, ap214: 4, ap242: 5 };
 
 /**
  * The header OCCT writes names OCCT itself, an "Author" and a scratch file name (`files-08`): the description says what made it, and no author or organisation is claimed.

@@ -7,11 +7,9 @@ import { add, scale, sub, dot, dist } from "../math/vec.ts";
 import type { PointerView, Plane } from "../operation/part.ts";
 import { segmentOf, circleOf, pointOf, normalOfPlane, localOf, liftOf } from "../operation/part.ts";
 import type { Scene } from "../operation/scene.ts";
-import { nextId } from "../operation/scene.ts";
 import { live } from "../operation/ownership.ts";
 import { anchorRounds, anchorLines, anchorCorners, anchorCutCorners } from "../operation/anchors.ts";
 import { seer } from "./picking.ts";
-import type { Command } from "../operation/commands.ts";
 import { settings } from "../shared/settings.ts";
 import { exactAt } from "../math/exactcurve.mjs";
 
@@ -158,7 +156,6 @@ function outlineSnap(scene: Scene, pl: Plane, pv: PointerView, e: V2, skip: (ref
 export function pointHint(spent: Scene, pl: Plane, pv: PointerView, base: Vec3, skip: (ref: Ref) => boolean = () => false, moving?: Ref): { at: Vec3; hints: Hint[] } {
   if (!settings.sketch.snapOn) return { at: base, hints: [] }; // (snapping is off in Settings: the point is where the pointer is, `in_2660`)
   const scene = live(spent);
-  const n = normalOfPlane(pl);
   const cc = anchorCutCorners(scene, pl).find((c) => dist(c.at, base) < 1e-6); // (a corner of the cut of the cross section plane: on each of the cut edges that meet there, `in_398`)
   if (cc) return { at: base, hints: cc.refs.map((ref): Hint => ({ kind: "onLine", ref })) };
   if (holdsAt(scene, pv, pl).some((h) => h.kind !== "mid" && dist(h.at, base) < 1e-6)) return { at: base, hints: [] }; // (at a corner of the plane, or of the body as it falls on it, `in_311`: that is its own constraint; one reference set, `hold.ts`)

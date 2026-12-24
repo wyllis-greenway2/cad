@@ -165,7 +165,7 @@ test("the last point between the ends cannot be taken away: the message says so"
 });
 
 // ---- a closed spline (`in_743`)
-import { drawClosedSpline, otherHalf, splineSetCommand } from "../src/operation/splinering.ts";
+import { drawClosedSpline } from "../src/operation/splinering.ts";
 import { splineEnds } from "../src/operation/part.ts";
 
 const ring: Vec3[] = [[20, 0, 0], [10, 17, 0], [-8, 14, 0], [-20, 1, 0], [-9, -16, 0], [8, -18, 0]];
@@ -233,7 +233,6 @@ test("a point of one half moved, added or taken away keeps the join smooth in bo
   st = dbl(st, where); // (taken away)
   assert.equal(knots(st, lines[0]!).length, before - 1);
   assert.ok(kinkAt(st.session, lines, a!.a) < 0.1 && kinkAt(st.session, lines, a!.b) < 0.1, "still smooth after taking a point away");
-  void otherHalf; void splineSetCommand; void splineEnds;
 });
 
 test("the tool closes the curve when a click lands on its first point", () => {

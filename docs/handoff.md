@@ -10576,3 +10576,6 @@ Second round of speed work (`in_3245`, `dec_speed_audit_fixes`): the ops made be
 ## Handoff 2925 — 2026-12-23
 
 `in_3330`: Subtract now opens in the Parts tool's state (see-through, result shown, plus or minus on each cutter) with a ⇄ swap; the two prompts are gone (`interaction/cut.ts`, `control/select.ts`, `ui/cutparts.ts`; `dec_boolean_cut`). `setStepParams` takes `parts` (a reopened step swapped). The Subtract lesson lost its two cutter steps. Tests rewritten for it, not run. Checked: typecheck, layers, check_i18n, check_words, check_docs. Not seen in a page. What made the old tool fail for the person was not found by itself: it is replaced.
+
+## Handoff 2930 — 2026-12-24
+`in_3340`: the safe cleanup: the switched-off faint hidden edges, the old fastener-hole dialog, unused code, settings, icons and 19 dead translation keys removed; `noUnusedLocals` on; app README corrected. Two faults mended: a closed ring left `state.menu` set (`closeMenus` in `main.ts`), and a failed browser save was silent (one notice per page load, translated by machine). Typecheck and text checks pass; **no test was run** though several were edited: a testing session is due. Left for the owner: Add part (in the roadmap), unused parameters.

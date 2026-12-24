@@ -8,9 +8,9 @@ import { withMark } from "../shared/numbers.ts";
 import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
 import type { Drawing, ViewDir, ViewPieces } from "../operation/drawing.ts";
-import { SHEET_SIZES, styleOf, gridOf, inkOf, linePoints, textPoints, POINTS, STANDARD_SCALES, dirLabel, isSheetSize, layout, scaleText, sheetMm, viewCaption, VIEW_DIRS } from "../operation/drawing.ts";
+import { SHEET_SIZES, styleOf, inkOf, linePoints, textPoints, POINTS, STANDARD_SCALES, dirLabel, isSheetSize, layout, scaleText, sheetMm, viewCaption, VIEW_DIRS } from "../operation/drawing.ts";
 import type { DrawingAction } from "./drawings.ts";
-import { applyAction, applyProperties, refit, withBlock, withHidden, withScale } from "./drawings.ts";
+import { applyProperties, refit, withBlock, withHidden } from "./drawings.ts";
 import type { DimRef } from "../operation/drawing.ts";
 import type { Picked } from "../operation/drawingdim.ts";
 import { dimensionItems, dimensionOverlay, kindOf, pickAt, pickOps, sheetPoint, viewPoint } from "../operation/drawingdim.ts";
@@ -180,7 +180,7 @@ export function ringChoice(id: string, d: Drawing | null, selected: string | nul
 // ---- adding views (`in_2733`) ----
 /** One block of the views: a direction, its name, whether the sheet has it, and whether it can be pressed. */
 export interface ViewTile { dir: ViewDir; label: string; on: boolean; enabled: boolean; picture?: Uint8Array }
-export function viewTiles(d: Drawing, bodies: boolean, pictures?: Partial<Record<ViewDir, Uint8Array>> | null): ViewTile[] {
+function viewTiles(d: Drawing, bodies: boolean, pictures?: Partial<Record<ViewDir, Uint8Array>> | null): ViewTile[] {
   return VIEW_DIRS.map((dir): ViewTile => { const on = d.views.some((v) => v.dir === dir); const picture = pictures?.[dir]; return { dir, label: dirLabel(dir), on, enabled: on || bodies, ...(picture ? { picture } : {}) }; });
 }
 

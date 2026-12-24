@@ -1,5 +1,5 @@
 // The page that asks the questions of the Import and Export dialogs (`dec_import_export_menu`): it draws a description (`interaction/transfer.ts`) and gives back the answers, or null when it is cancelled. It knows nothing of what the choices mean.
-import type { Dialog, Field, FieldValue } from "../interaction/transfer.ts";
+import type { Dialog } from "../interaction/transfer.ts";
 import { guardOpenClicks } from "./look.ts";
 import { panelFieldRow } from "./fields.ts";
 import { panelShell, panelTitle, panelButtons } from "./panelkit.ts";
@@ -7,7 +7,6 @@ import { LAYER, fontOf } from "../shared/style.ts";
 
 export type { Values } from "./fields.ts";
 type Values = import("./fields.ts").Values;
-const valuesOf = (d: Dialog): Values => Object.fromEntries(d.fields.map((f) => [f.id, f.value]));
 
 export function createDialog(host: HTMLElement, side: "left" | "right" = "left") {
   const veil = document.createElement("div");

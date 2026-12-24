@@ -18,7 +18,6 @@ function two() {
   s = run(s, { type: "addStep", step: { id: "s_101", type: "extrude", parts: b.lines, params: { depth: 10, mode: "new" } } } as never);
   return s;
 }
-const bodies = (s: ReturnType<typeof two>) => Object.values(scene(s).parts).filter((p) => p.kind === "body") as unknown as { ref: string; bbox: { min: number[]; max: number[] } }[];
 
 const bodyOf = (s: ReturnType<typeof two>, id: string) => (Object.values(scene(s).parts).find((p) => p.kind === "body" && p.ref === id) as unknown as { volume: number; bbox: { min: number[]; max: number[] } });
 const part = (s: ReturnType<typeof two>, f: (p: { ref: string; kind: string; origin: string; a?: string; at: number[]; of?: string }) => boolean) => (Object.values(scene(s).parts) as unknown as { ref: string; kind: string; origin: string; a?: string; at: number[]; of?: string }[]).find(f)!;

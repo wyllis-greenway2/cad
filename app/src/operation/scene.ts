@@ -192,7 +192,7 @@ export interface Scene {
   revealSketch?: string;
   /** A figure moved on a plane of its own keeps that plane under its own name; the name the command gave to a new plane is kept here as another name for it, so a history made when a move made a new plane (more parts were left on the old plane then) still replays (`in_372`) */
   planeAlias?: Readonly<Record<string, Ref>>;
-  /** the bodies (their refs, `b/<name>/o`) that are hidden (`dec_hidden_bodies`): drawn very faintly, not hoverable, selectable or snapped to; how the model is looked at, not a step; absent when none is hidden */
+  /** the bodies (their refs, `b/<name>/o`) that are hidden (`dec_hidden_bodies`): not drawn, not hoverable, selectable or snapped to; how the model is looked at, not a step; absent when none is hidden */
   hiddenBodies?: readonly Ref[];
   /** the colour a body is drawn in when it is not the usual grey (`dec_body_colours`, `in_3036`): the body's ref to "#rrggbb"; how the model is looked at, not a step; absent when none */
   bodyColors?: Readonly<Record<Ref, string>>;

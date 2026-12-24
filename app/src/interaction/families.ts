@@ -70,7 +70,7 @@ export const DEFAULT_FAMILY = "default";
 /** The words for keys that match no family. */
 export const CUSTOM_LABEL = "Custom (not saved)";
 /** The name a family to be saved starts with, before its number (`in_2707`: "it should have default name already maybe Custom Settings 1 etc"). */
-export const CUSTOM_NAME = "Custom Settings";
+const CUSTOM_NAME = "Custom Settings";
 
 /** Default first, then each CAD program in the order of the presets' table. Default is the table's line of the app's own settings ("None or another" on the first visit's card). */
 export const BUILT_IN_FAMILIES: BuiltInFamily[] = [

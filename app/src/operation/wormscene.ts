@@ -16,8 +16,7 @@ import { wheelEnds } from "./wheelinset.ts";
 import { boreLoop } from "./bore.ts";
 import { wheelSections, SECTIONS } from "./wheelsections.ts";
 
-const [cross, sub] = [(a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]];
-void sub;
+const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 interface Frame { X: Vec3; Y: Vec3; n: Vec3; u: Vec3; v: Vec3 }
 function frameOf(s: Scene, rec: GearRecord): Frame | null {
   const pl = s.parts[rec.plane];

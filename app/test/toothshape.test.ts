@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { toothWidths } from "./helpers/toothwidth.ts";
 import type { Pt } from "./helpers/toothwidth.ts";
-import { spiralPairOf, spiralBody, spiralCrownPairOf } from "../src/operation/spiral.ts";
+import { spiralPairOf, spiralBody } from "../src/operation/spiral.ts";
 import { crownOf, crownSection, crownShaft } from "../src/operation/crown.ts";
 import { faceFor, faceBody } from "../src/operation/face.ts";
 import { gearOutline } from "../src/operation/gear.ts";
@@ -87,4 +87,3 @@ test("a face gear: at every radius the tooth is no wider at a height than at the
     noWiderAbove(`face ${z} / ${pin}`, b.value.sections as { h: number; points: Pt[]; bulges: number[] }[], z, Array.from({ length: 5 }, (_, i) => pr.inner + 0.5 + ((pr.outer - pr.inner - 1) * i) / 4));
   }
 });
-void spiralCrownPairOf;

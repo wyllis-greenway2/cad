@@ -6,12 +6,12 @@ import type { NumberSystem, NumberKind, Denominator } from "../shared/units.ts";
 import { DENOMINATORS } from "../shared/units.ts";
 import { DECIMAL_CHOICES, decimalsToText, decimalsFromText, fxn } from "../shared/numbers.ts";
 import { BUILT_IN_FAMILIES, currentFamily, familyLabel, familyNameProblem, nextFamilyName, type SavedFamily } from "../interaction/families.ts";
-import { PAN_CHOICES, currentProfile, formatText, rowsOf, targetOf, type Row, type SettingsValues } from "../interaction/profiles.ts";
+import { PAN_CHOICES, currentProfile, rowsOf, targetOf, type Row, type SettingsValues } from "../interaction/profiles.ts";
 import { settings } from "../shared/settings.ts";
 import { textButton, pillShape, squareButton, squareCss, guardOpenClicks, badge, cardCss, fieldCss, ruledRowCss, WINDOW, COARSE, TOUCH_MIN, BAR_BTN } from "./look.ts";
-import { C, LAYER, PAD, RADIUS, SPACE, SPACE_PX, TEXT_SIZE, WEIGHT, fontOf, halfOf, lineOf } from "../shared/style.ts";
+import { C, LAYER, PAD, RADIUS, SPACE, SPACE_PX, TEXT_SIZE, WEIGHT, fontOf, lineOf } from "../shared/style.ts";
 import { SHEET_SIZES, INK_TEXT_DEFAULT, POINTS, type DrawingDefaults } from "../interaction/api.ts";
-import { LANGUAGES, language, t, type LanguageCode } from "../shared/i18n.ts";
+import { LANGUAGES, t, type LanguageCode } from "../shared/i18n.ts";
 import { plainField } from "./plainfield.ts";
 import { choiceSelect, fillSelect } from "./panelkit.ts";
 import { iconSvg } from "./icons.ts";
@@ -27,20 +27,20 @@ export type Change =
   | { what: "profile"; id: string; skip: string[]; keysOnly: boolean } | { what: "format"; kind: NumberKind; denom: Denominator } | { what: "familySave"; name: string } | { what: "familyRename"; id: string; name: string } | { what: "familyDelete"; id: string };
 
 /** The question asked before keys that match no family are replaced (`in_2707`: "say save your current settings first?"). */
-export const SAVE_FIRST_TITLE = "Save your current settings first?";
+const SAVE_FIRST_TITLE = "Save your current settings first?";
 /** The card that lists what taking a profile would change (`in_3022`: "a preview which shows everything changed and allows you to cancel individual changes"). */
-export const PREVIEW_WORDS = "These settings would change. Untick any you want to keep as they are; nothing else is touched.";
+const PREVIEW_WORDS = "These settings would change. Untick any you want to keep as they are; nothing else is touched.";
 /** What the profile chooser says under its buttons. */
-export const PROFILE_HINT = "A preset keeps every setting on this page under a name. Choosing one shows what would change first. A CAD program's preset sets only what that program has habits for.";
+const PROFILE_HINT = "A preset keeps every setting on this page under a name. Choosing one shows what would change first. A CAD program's preset sets only what that program has habits for.";
 /** What the chooser in Keyboard says: the same sets, keys only. */
 /** The words under the length format choice. */
-export const FORMAT_HINT = "Decimal: as the number system says. Fractional inches and Feet and inches show lengths as 1 3/8\" and 5'-3 1/2\", rounded to the smallest fraction chosen; they are in inches. Only what is shown changes: the model keeps every size exactly. You can type 1 3/8, 1+3/8 or 5'-3 1/2\" into any length box.";
+const FORMAT_HINT = "Decimal: as the number system says. Fractional inches and Feet and inches show lengths as 1 3/8\" and 5'-3 1/2\", rounded to the smallest fraction chosen; they are in inches. Only what is shown changes: the model keeps every size exactly. You can type 1 3/8, 1+3/8 or 5'-3 1/2\" into any length box.";
 
 /** The words under the Decimals choice. */
 /** The words under the usage statistics choice (`dec_feedback_and_friction`, `in_2784`). */
-export const USAGE_HINT = "Which tools and keys are used, keys that do nothing, errors, and the kind of computer, browser and graphics card this runs on, so problems can be found and fixed. It is anonymous: it names no one, and holds no model, size, file name or typed text. It is tied to you only if you send a help request. Off stops it at once and forgets what was held.";
+const USAGE_HINT = "Which tools and keys are used, keys that do nothing, errors, and the kind of computer, browser and graphics card this runs on, so problems can be found and fixed. It is anonymous: it names no one, and holds no model, size, file name or typed text. It is tied to you only if you send a help request. Off stops it at once and forgets what was held.";
 
-export const DECIMALS_HINT = "How many decimal places lengths (in a decimal format) and angles are shown with. Standard: up to 2 in millimetres, 4 in inches, 2 for an angle. Zeros at the end are not written. It changes only what is shown: the model keeps every size exactly, and a number you type is kept as typed.";
+const DECIMALS_HINT = "How many decimal places lengths (in a decimal format) and angles are shown with. Standard: up to 2 in millimetres, 4 in inches, 2 for an angle. Zeros at the end are not written. It changes only what is shown: the model keeps every size exactly, and a number you type is kept as typed.";
 
 const PAN = PAN_CHOICES;
 /** Everything of the page a profile can hold, as it is now. */

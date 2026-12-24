@@ -7,7 +7,8 @@ import { createSession, run, scene } from "../src/interaction/session.ts";
 import type { Session } from "../src/interaction/session.ts";
 import { drawSquaredRectangle, drawCircle } from "../src/operation/build.ts";
 import { nextId } from "../src/operation/scene.ts";
-import { exportStl, canExport, EXPORT_QUALITY, EXPORT_NOTHING } from "../src/interaction/exportstl.ts";
+import { canExport, EXPORT_QUALITY, EXPORT_NOTHING } from "../src/interaction/exportstl.ts";
+import { exportFile } from "../src/interaction/exportfile.ts";
 import { stlBytes, openEdges } from "../src/compiler/stl.ts";
 import { graphOf } from "../src/compiler/compile.ts";
 import { appRows } from "../src/interaction/appmenu.ts";
@@ -55,17 +56,17 @@ test("a finer quality gives more triangles", async () => {
 });
 
 test("a box is 12 triangles, closed, and the mesh holds the kernel's volume", async () => {
-  const r = await exportStl(box(), kernel);
+  const r = await exportFile(box(), kernel, "stl");
   assert.ok(r.ok);
   if (!r.ok) return;
-  assert.equal(r.triangles, 12);
-  assert.equal(r.open, 0);
+  assert.equal(read(r.bytes).n, 12);
+  assert.doesNotMatch(r.message, /open edge/);
   const m = await kernel.exportMesh(graphOf(box().history.scene), EXPORT_QUALITY);
   assert.ok(m.ok);
   if (!m.ok) return;
   assert.ok(Math.abs(volumeOf(read(r.bytes).tris) - m.volume) < 1e-6 * m.volume, `${volumeOf(read(r.bytes).tris)} vs ${m.volume}`);
   assert.ok(Math.abs(m.volume - 40 * 20 * 20) < 1e-6);
-  assert.deepEqual(r.size, [40, 20, 20]);
+  assert.match(r.message, /triangles, 40 × 20 × 20 mm/);
 });
 
 test("a cylinder deviates from the true surface by less than the deflection asked for", async () => {
@@ -91,10 +92,10 @@ test("a cylinder deviates from the true surface by less than the deflection aske
 });
 
 test("the file is 84 + 50 bytes a triangle and reads back to the same triangles", async () => {
-  const r = await exportStl(post(), kernel);
+  const r = await exportFile(post(), kernel, "stl");
   assert.ok(r.ok);
   if (!r.ok) return;
-  assert.equal(r.bytes.length, 84 + 50 * r.triangles);
+  assert.equal(r.bytes.length, 84 + 50 * read(r.bytes).n);
   const m = await kernel.exportMesh(graphOf(post().history.scene), EXPORT_QUALITY);
   assert.ok(m.ok);
   if (!m.ok) return;
@@ -103,7 +104,7 @@ test("the file is 84 + 50 bytes a triangle and reads back to the same triangles"
   for (let t = 0; t < back.n; t++) for (let k = 0; k < 3; k++) for (let i = 0; i < 3; i++) assert.equal(back.tris[t]![k]![i], m.vertices[m.triangles[3 * t + k]! * 3 + i]);
   assert.ok(!new TextDecoder().decode(r.bytes.slice(0, 5)).startsWith("solid"), "not read as a text file");
   assert.equal(openEdges(m.vertices, m.triangles), 0, "a cylinder is closed");
-  assert.match(r.message, /exported model\.stl: .* triangles, 20 × 20 × 30 mm/);
+  assert.match(r.message, /exported model\.stl \(STL\): .* triangles, 20 × 20 × 30 mm/);
 });
 
 test("the normal of each triangle points out of the body", () => {
@@ -117,7 +118,7 @@ test("the normal of each triangle points out of the body", () => {
 test("with no body it says so and makes no file; the menu item is greyed out with the reason", async () => {
   const s = createSession(kernel);
   assert.equal(canExport(s), false);
-  const r = await exportStl(s, kernel);
+  const r = await exportFile(s, kernel, "stl");
   assert.deepEqual(r, { ok: false, error: EXPORT_NOTHING });
   const row = appRows("", { export: canExport(s) }).find((x) => x.id === "export")!;
   assert.equal(row.enabled, false);

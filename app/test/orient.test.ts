@@ -3,13 +3,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { worldRef } from "../src/shared/ref.ts";
 import { kernel } from "../src/compiler/kernel/index.ts";
-import { createSession, scene, run, selection } from "../src/interaction/session.ts";
+import { createSession, scene, run } from "../src/interaction/session.ts";
 import type { Session } from "../src/interaction/session.ts";
 import { drawRectangle, drawCircle } from "../src/operation/build.ts";
 import { diskFaceRef } from "../src/operation/loops.ts";
 import { nextId } from "../src/operation/scene.ts";
 import { createState, reduce } from "../src/interaction/controller.ts";
-import type { AppState } from "../src/interaction/controller.ts";
 import { homeCamera, projector } from "../src/interaction/camera.ts";
 import { frameOf } from "../src/interaction/frame.ts";
 import { gizmoOf } from "../src/interaction/control/handles.ts";
@@ -32,7 +31,6 @@ function block(): Session { // 10 x 6 x 4 from (2, 1, 0)
   return run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type: "extrude", parts: r.lines, params: { depth: 4 } } });
 }
 const bbox = (s: Session) => s.outcome.kernel!.bbox!;
-const sel = (st: AppState, refs: string[]): AppState => ({ ...st, session: { ...st.session, click: { ...st.session.click, selection: refs as never } } });
 
 test("a linear copy of a body made with the mover turned runs along its axes: three copies 30 apart along the mover's X, which is the world Y", () => {
   const s = block();

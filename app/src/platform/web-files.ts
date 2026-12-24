@@ -12,7 +12,8 @@ export interface FileService {
 }
 export interface KeyValueStore {
   get(key: string): string | null;
-  set(key: string, value: string): void;
+  /** False when it could not be kept: storage full or unavailable. */
+  set(key: string, value: string): boolean;
 }
 
 const download = (name: string, blob: Blob) => {
@@ -64,6 +65,6 @@ export const webStore: KeyValueStore = {
     try { return localStorage.getItem(key); } catch { return null; }
   },
   set(key, value) {
-    try { localStorage.setItem(key, value); } catch { /* storage may be full or unavailable: the autosave is a convenience */ }
+    try { localStorage.setItem(key, value); return true; } catch { return false; } // (storage full or unavailable: the caller says so where it matters)
   },
 };

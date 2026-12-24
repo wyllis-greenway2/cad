@@ -2,13 +2,13 @@
 // An operation starts from the selection (the menu or a key), shows its number, and is finished by Enter or a click: that adds ONE step to the scene, so it undoes in one go.
 import { bodyOfPart } from "../operation/roundbody.ts";
 import { typedNumber, appendTyped } from "../shared/numbers.ts";
-import { typedLength, appendLength, units, lengthText, lengthWithUnit, unitName } from "../shared/units.ts";
+import { typedLength, appendLength, units, lengthWithUnit } from "../shared/units.ts";
 import type { Ref } from "../shared/ref.ts";
-import { edgeDirection, moveCentre, moveOffset } from "./gizmo.ts";
+import { edgeDirection, moveCentre } from "./gizmo.ts";
 import { patternStart, patternCommand } from "./pattern.ts";
 import type { Mat3, Angles } from "../math/rotation.ts";
 import { IDENTITY, about, aboutDir, then, anglesOf, stepsBetween } from "../math/rotation.ts";
-import { motionOf, laterMotion, applyPoint } from "../operation/frames.ts";
+import { motionOf, laterMotion } from "../operation/frames.ts";
 import { mateStatus, canonBody } from "../operation/mates.ts";
 import { glueOf } from "../operation/glue.ts";
 import type { Rigid } from "../operation/frames.ts";
@@ -17,7 +17,7 @@ import type { FaceEdit } from "./faceedit.ts";
 import type { OffsetSource } from "./offset.ts";
 import { offsetSource, offsetCommand } from "./offset.ts";
 import { faceCapabilities, type FaceCaps } from "./facecaps.ts";
-import { faceEdit, editCommand, arcRadiusCommand, figureBehindFace, linkedSideHeld } from "./faceedit.ts";
+import { faceEdit, editCommand, figureBehindFace, linkedSideHeld } from "./faceedit.ts";
 import { faceEdges } from "./offsetbody.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { add, scale, sub, dot, cross, normalize } from "../math/vec.ts";
@@ -33,11 +33,10 @@ import { rimRanks, edgeSignatures } from "../operation/rims.ts";
 import { roundCapabilities } from "../operation/roundcaps.ts";
 import type { RoundCaps } from "../operation/roundcaps.ts";
 import type { Figure } from "../operation/scene.ts";
-import type { Part, Plane, PointerView } from "../operation/part.ts";
+import type { Part } from "../operation/part.ts";
 import { normalOfPlane, pointOf, curveMid, loopPoints } from "../operation/part.ts";
 import type { Command } from "../operation/commands.ts";
 import { apply } from "../operation/commands.ts";
-import { solveScene } from "./engine.ts";
 import { actionsFor, measureAction } from "./actions.ts";
 import { BODY_OBJECT } from "./engine.ts";
 import { drawnRef, formatId } from "../shared/ref.ts";
@@ -836,7 +835,7 @@ const anyStop = (op: Op): boolean => (op.stops ?? []).slice(0, sectionsOf(op) - 
 export const chamferFaces = (_scene: Scene, op: Op): { ref: Ref; spec: string }[] => op.round?.faces ?? [];
 /** The face the first distance is measured along: the one chosen (the swap goes round them), else the first. */
 /** The lasting name of the face the first distance of a two-distance chamfer is along, as a step param (`in_3071`, item 16 of the position lookups): the direction the step records can swap when an earlier turn is edited, the name does not. */
-export const chosenFaceName = (scene: Scene, face: { ref: Ref } | null): { dface?: string } => { const p = face ? scene.parts[face.ref] : undefined; return p && "stable" in p && typeof p.stable === "string" && p.stable ? { dface: p.stable } : {}; };
+const chosenFaceName = (scene: Scene, face: { ref: Ref } | null): { dface?: string } => { const p = face ? scene.parts[face.ref] : undefined; return p && "stable" in p && typeof p.stable === "string" && p.stable ? { dface: p.stable } : {}; };
 export const chosenFace = (scene: Scene, op: Op): { ref: Ref; spec: string } | null => {
   const faces = chamferFaces(scene, op);
   return faces.length ? faces[(op.dfaceIx ?? 0) % faces.length]! : null;

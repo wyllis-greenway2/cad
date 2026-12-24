@@ -18,7 +18,7 @@ import type { Op } from "./operations.ts";
 import { activeOp } from "./control/handles.ts";
 import { loftChips } from "./loft.ts";
 import { sweepChips } from "./sweep.ts";
-import { drawsConstruction, CONSTRUCTION_WORDS } from "./construction.ts";
+import { drawsConstruction } from "./construction.ts";
 import { PROJECT_WORDS } from "./project.ts";
 import { FEATURE_WORDS } from "../operation/featurerepeat.ts";
 import { featureName } from "./featurerepeat.ts";

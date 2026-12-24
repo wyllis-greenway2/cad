@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import { kernel } from "../src/compiler/kernel/index.ts";
 import { worldRef } from "../src/shared/ref.ts";
 import { createSession, run, scene } from "../src/interaction/session.ts";
-import type { Session } from "../src/interaction/session.ts";
 import { drawSquaredRectangle, drawCircle, drawArc } from "../src/operation/build.ts";
 import { nextId } from "../src/operation/scene.ts";
 import { exportFlat, sketchPieces, canExportFlat } from "../src/interaction/exportsketch.ts";
@@ -18,7 +17,6 @@ import { appRows } from "../src/interaction/appmenu.ts";
 
 await kernel.init();
 const [XY, XZ] = [worldRef("XY"), worldRef("XZ")];
-const select = (s: Session, refs: string[]): Session => ({ ...s, click: { ...s.click, selection: refs as never } });
 const text = (b: Uint8Array) => new TextDecoder().decode(b);
 const rect: Piece[] = [{ k: "seg", p: [0, 0], q: [40, 0] }, { k: "seg", p: [40, 0], q: [40, 20] }, { k: "seg", p: [40, 20], q: [0, 20] }, { k: "seg", p: [0, 20], q: [0, 0] }];
 
