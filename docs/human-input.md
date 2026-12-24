@@ -14019,3 +14019,17 @@ The answer to "Should I merge a narrower fix for straight parts only, or leave m
 (after the AI found that two 4.1 mm fillets on the rims of a 7.1 mm deep hole had run past each other, and asked whether the app should refuse such rounds)
 
 > Okay but can we refuse at the point they would overlap instead of refusing the entire operation? so let the user fillet as much as possible and accept all that fillet request but not past the refusal point
+
+## in_3364 — 2026-12-24 — directive
+
+(to the AI's report that both re-checked faults were still there, and its question whether to fix the Boolean fault now)
+
+> Fix the Boolean fault
+
+## in_3365 — 2026-12-24 — approval
+
+The answers to two questions during that fix: may the related test files be run one at a time (not the full suite); merge into claude/exciting-ptolemy-rdfums once checked.
+
+> Yes, run them (Recommended)
+
+> Yes, merge it (Recommended)
