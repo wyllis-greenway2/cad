@@ -6609,6 +6609,7 @@ export const SV: Record<string, string> = {
   "a cut added earlier in the history divided this face again, so only one piece was changed: check which one": "ett snitt som lagts till tidigare i historiken delade den här ytan igen, så bara en del ändrades: kontrollera vilken",
   "a cut added earlier in the history divided this face again: check which piece the sketch is on": "ett snitt som lagts till tidigare i historiken delade den här ytan igen: kontrollera vilken del skissen ligger på",
   "a cut added earlier in the history divided this face again: check which piece {0} is on": "ett snitt som lagts till tidigare i historiken delade den här ytan igen: kontrollera vilken bit {0} ligger på",
+  "a cut added earlier in the history divided this face again: choose the face again": "ett snitt som lagts till tidigare i historiken har delat den här ytan igen: välj ytan igen",
   "the pieces of this face were not level with each other: each was moved by the same distance from where it was": "delarna av den här ytan låg inte i samma nivå: var och en flyttades lika långt från där den var",
   "this round wall is now in pieces on two bodies: only one piece of it was changed, so check which one": "den här runda väggen ligger nu i delar på två kroppar: bara en del ändrades, så kontrollera vilken",
   "a piece of this face is on a hidden body and was left as it is": "en del av den här ytan sitter på en dold kropp och lämnades som den var",
@@ -6761,4 +6762,9 @@ export const SV: Record<string, string> = {
   "It is now a solid part": "Det är nu en solid del",
   "Make this mesh smoother or a solid part": "Gör nätet slätare eller till en solid del",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "det här nätet kunde inte göras till en solid del, så det förblir ett nät, slätare där det gick",
+  "Original": "Original",
+  "a face this step works on cannot be found on the body any more": "en yta som det här steget verkar på går inte att hitta på kroppen längre",
+  "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "en yta som det här steget verkar på går inte att hitta på kroppen längre (ett tidigare steg ändrade den): tryck på Välj igen, eller ändra tillbaka det tidigare steget",
+  "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "en yta som det här steget verkar på går inte att hitta på kroppen längre (ett tidigare steg ändrade den): ta bort det här steget och gör det igen, eller ändra tillbaka det tidigare steget",
+  "a cut added earlier in the history divided this face again: press Pick again to choose the face": "ett snitt som lagts till tidigare i historiken har delat den här ytan igen: tryck på Välj igen för att välja ytan",
 };

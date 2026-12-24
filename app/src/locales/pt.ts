@@ -6609,6 +6609,7 @@ export const PT: Record<string, string> = {
   "a cut added earlier in the history divided this face again, so only one piece was changed: check which one": "um corte adicionado antes no histórico voltou a dividir esta face, por isso só um pedaço foi alterado: verifique qual",
   "a cut added earlier in the history divided this face again: check which piece the sketch is on": "um corte adicionado antes no histórico voltou a dividir esta face: verifique em qual pedaço está o esboço",
   "a cut added earlier in the history divided this face again: check which piece {0} is on": "um corte adicionado antes no histórico dividiu esta face de novo: verifique em que pedaço está {0}",
+  "a cut added earlier in the history divided this face again: choose the face again": "um corte adicionado antes no histórico voltou a dividir esta face: escolha a face novamente",
   "the pieces of this face were not level with each other: each was moved by the same distance from where it was": "os pedaços desta face não estavam no mesmo nível: cada um foi movido a mesma distância de onde estava",
   "this round wall is now in pieces on two bodies: only one piece of it was changed, so check which one": "esta parede redonda está agora em pedaços em dois corpos: só um pedaço foi alterado, por isso verifique qual",
   "a piece of this face is on a hidden body and was left as it is": "um pedaço desta face está num corpo oculto e ficou como estava",
@@ -6761,4 +6762,9 @@ export const PT: Record<string, string> = {
   "It is now a solid part": "Agora é uma peça sólida",
   "Make this mesh smoother or a solid part": "Suavizar esta malha ou torná-la uma peça sólida",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "não foi possível transformar esta malha em uma peça sólida, então ela continua sendo uma malha, suavizada onde deu",
+  "Original": "Original",
+  "a face this step works on cannot be found on the body any more": "uma face em que esta etapa age não é mais encontrada no corpo",
+  "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "uma face em que esta etapa age não é mais encontrada no corpo (uma etapa anterior a mudou): pressione Escolher de novo, ou volte a etapa anterior ao que era",
+  "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "uma face em que esta etapa age não é mais encontrada no corpo (uma etapa anterior a mudou): exclua esta etapa e crie-a de novo, ou volte a etapa anterior ao que era",
+  "a cut added earlier in the history divided this face again: press Pick again to choose the face": "um corte adicionado antes no histórico voltou a dividir esta face: pressione Escolher de novo para escolher a face",
 };

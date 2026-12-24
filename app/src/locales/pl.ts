@@ -6609,6 +6609,7 @@ export const PL: Record<string, string> = {
   "a cut added earlier in the history divided this face again, so only one piece was changed: check which one": "cięcie dodane wcześniej w historii ponownie podzieliło tę ścianę, więc zmieniono tylko jeden kawałek: sprawdź który",
   "a cut added earlier in the history divided this face again: check which piece the sketch is on": "cięcie dodane wcześniej w historii ponownie podzieliło tę ścianę: sprawdź, na którym kawałku jest szkic",
   "a cut added earlier in the history divided this face again: check which piece {0} is on": "cięcie dodane wcześniej w historii ponownie podzieliło tę ściankę: sprawdź, na którym kawałku jest {0}",
+  "a cut added earlier in the history divided this face again: choose the face again": "cięcie dodane wcześniej w historii ponownie podzieliło tę ścianę: wybierz ścianę ponownie",
   "the pieces of this face were not level with each other: each was moved by the same distance from where it was": "kawałki tej ściany nie były na tym samym poziomie: każdy przesunięto o tę samą odległość od jego miejsca",
   "this round wall is now in pieces on two bodies: only one piece of it was changed, so check which one": "ta okrągła ścianka jest teraz w kawałkach na dwóch bryłach: zmieniono tylko jeden kawałek, więc sprawdź który",
   "a piece of this face is on a hidden body and was left as it is": "kawałek tej ściany jest na ukrytej bryle i został bez zmian",
@@ -6761,4 +6762,9 @@ export const PL: Record<string, string> = {
   "It is now a solid part": "To teraz część bryłowa",
   "Make this mesh smoother or a solid part": "Wygładź tę siatkę lub zrób z niej część bryłową",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "nie udało się zrobić z tej siatki części bryłowej, więc pozostaje siatką, wygładzoną tam, gdzie się dało",
+  "Original": "Oryginał",
+  "a face this step works on cannot be found on the body any more": "ściany, na której działa ten krok, nie można już znaleźć na bryle",
+  "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "ściany, na której działa ten krok, nie można już znaleźć na bryle (wcześniejszy krok ją zmienił): naciśnij Wybierz ponownie albo przywróć wcześniejszy krok do poprzedniej postaci",
+  "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "ściany, na której działa ten krok, nie można już znaleźć na bryle (wcześniejszy krok ją zmienił): usuń ten krok i utwórz go ponownie albo przywróć wcześniejszy krok do poprzedniej postaci",
+  "a cut added earlier in the history divided this face again: press Pick again to choose the face": "cięcie dodane wcześniej w historii ponownie podzieliło tę ścianę: naciśnij Wybierz ponownie, aby wybrać ścianę",
 };

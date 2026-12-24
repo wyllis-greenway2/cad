@@ -9,7 +9,7 @@ import { solveScene } from "./solve.ts";
 import { followHosts } from "../operation/holehost.ts";
 import { wantsFacts, probesOf, factsKept, factsRead } from "./hostfacts.ts";
 import type { SolveOutcome } from "./solve.ts";
-import { buildGraph, isAside, ASIDE } from "./graph.ts";
+import { buildGraph, drawnPoints, isAside, ASIDE } from "./graph.ts";
 import type { GraphResult } from "./graph.ts";
 import { cuttingSheets } from "../operation/cutface.ts";
 import { withWalls } from "../operation/throughcut.ts";
@@ -24,7 +24,7 @@ import { laterMotion, applyDir } from "../operation/frames.ts";
 import { normalOfPlane } from "../operation/part.ts";
 import { projectionRequests, withProjected, withProjections, projectionsOf, projectionOfPart } from "../operation/projection.ts";
 import type { Vec3 } from "../math/vec.ts";
-import { piecesOf } from "./kernel/splitfaces.mjs";
+import { piecesOf, pieceUnder } from "./kernel/splitfaces.mjs";
 import { sketchLabel } from "../operation/sketchnames.ts";
 import { sketchesOfStep } from "../operation/ownership.ts";
 
@@ -420,15 +420,18 @@ function onFaces(scene: Scene, graph: KernelGraph, result: KernelResult): { scen
     // (the face in pieces, `dec_split_face_both_pieces`, as the kernel reads it: level, the sketch goes with them; else it has no one plane to go with and stays)
     const got = pl.faceCuts ? piecesOf(result.faceNames, pl.face, pl.faceCuts, new Map(graph.ops.map((o, i) => [o.id, i]))) : null, pieces = got?.faces ?? [];
     const height = (q: (typeof pieces)[number]): number => q.n[0]! * q.c[0]! + q.n[1]! * q.c[1]! + q.n[2]! * q.c[2]!;
-    if (pieces.some((q) => Math.abs(height(q) - height(pieces[0]!)) > 1e-4 || q.n.some((v, k) => Math.abs(v - pieces[0]!.n[k]!) > 1e-6))) { lose(pl.ref, "split"); continue; }
-    const face = Object.values(scene.parts).find((f) => f.kind === "plane" && f.origin === "body" && f.stable === pl.face);
+    const doubt = (): void => { for (const p of Object.values(scene.parts)) if (p.origin === "drawn" && p.plane === pl.ref && p.sketch) doubts[`sk:${p.sketch}`] = `a cut added earlier in the history divided this face again: check which piece ${sketchLabel(p.sketch, scene)} is on`; };
+    const pick = got ? pieceUnder(got, n, drawnPoints(scene, pl), 1e-4) : null;
+    if (pick?.apart || (!pick?.follow && pieces.some((q) => Math.abs(height(q) - height(pieces[0]!)) > 1e-4 || q.n.some((v, k) => Math.abs(v - pieces[0]!.n[k]!) > 1e-6)))) { lose(pl.ref, "split"); continue; }
+    if (pick?.stay) { doubt(); continue; }
+    const face = pick?.follow ? undefined : Object.values(scene.parts).find((f) => f.kind === "plane" && f.origin === "body" && f.stable === pl.face);
     // (a face part shows one name, and this sketch's face may answer to it as another name only, or be a piece the part is not named after: then it is found among the kernel's names, the name itself first, as the kernel finds it)
-    const kept = face ? undefined : result.faceNames?.find((q) => !q.kind && q.name === pl.face) ?? result.faceNames?.find((q) => !q.kind && q.also?.includes(pl.face!)) ?? pieces[0];
+    const kept = face ? undefined : pick?.follow ?? result.faceNames?.find((q) => !q.kind && q.name === pl.face) ?? result.faceNames?.find((q) => !q.kind && q.also?.includes(pl.face!)) ?? pieces[0];
     const there = face?.kind === "plane" ? { n: normalOfPlane(face), at: face.at } : kept ? { n: kept.n as Vec3, at: kept.c as Vec3 } : null;
     if (!there) { if (Object.values(scene.parts).some((f) => f.kind === "plane" && f.origin === "body" && !!f.stable)) lose(pl.ref, "gone"); continue; } // (the bodies have names and none is this face's)
     const fn = there.n;
     if (fn[0] * n[0] + fn[1] * n[1] + fn[2] * n[2] < 1 - 1e-6) { lose(pl.ref, "turned"); continue; } // (a face that turned: the sketch stays where it was drawn)
-    if (got?.unsure) for (const p of Object.values(scene.parts)) if (p.origin === "drawn" && p.plane === pl.ref && p.sketch) doubts[`sk:${p.sketch}`] = `a cut added earlier in the history divided this face again: check which piece ${sketchLabel(p.sketch, scene)} is on`;
+    if (got?.unsure || pick?.follow) doubt();
     const d = there.at[0] * n[0] + there.at[1] * n[1] + there.at[2] * n[2], by = d - (pl.at[0] * n[0] + pl.at[1] * n[1] + pl.at[2] * n[2]);
     if (Math.abs(by) < (face ? 1e-7 : 1e-4)) continue; // (the kernel's own numbers are not rounded as a part's are: a sketch already on the face is not moved by the difference)
     parts ??= { ...scene.parts };

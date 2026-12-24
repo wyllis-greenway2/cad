@@ -47,8 +47,8 @@ import { facesOf, edgesOf, shellsOf, solidsOf } from "./topo.mjs";
 import { reshape } from "./reshape.mjs";
 import { findCrossing } from "./selfcross.mjs";
 import { stage, beginStages, endStages } from "./stages.mjs";
-import { fuseMany, deepCopy, watchRounds, recordLineage, clearLineage } from "./booleans.mjs"; // (the library's fuse, cut and intersect, made once instead of twice)
-import { piecesOf, UNSURE_SKETCH } from "../splitfaces.mjs";
+import { fuseMany, deepCopy, watchRounds, recordLineage, clearLineage, lineageOf } from "./booleans.mjs"; // (the library's fuse, cut and intersect, made once instead of twice)
+import { piecesOf, pieceUnder, UNSURE_SKETCH } from "../splitfaces.mjs";
 import { clearNameCaches, turnedAbout, nameFaces, surfacesOf, refOfName, namedEdgeRefs, figureRoles, edgeEnds, edgeRoles, shellRoles, combineRoles, revolveRoles, loftRoles, sweepRoles, sweptRoles, endTangent, creaseOf } from "./facenames.mjs";
 import { lumpsOf, lumpAt, lumpOf, lumpsByName, trackBodies, moveMarkers, cameFrom, box as boxOf, quickBox, solidKey, BOX_SLACK } from "./bodies.mjs";
 
@@ -1653,6 +1653,22 @@ function carriesOf(went, names) {
   return out;
 }
 
+/** Points of the figure a sketch op draws, in the model, where it was drawn (`op.frame`): a polygon's corners and the middles of its sides, a circle's centre and four points of its rim; none for another shape. */
+function figurePoints(op, ctx) {
+  const { origin, xDir: x, normal: z } = op.frame;
+  const y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
+  const at = op.at ? resolve(op.at, ctx.params) : [0, 0];
+  let flat = [];
+  if (op.shape === "circle") {
+    const r = resolve(op.radius, ctx.params);
+    flat = [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]];
+  } else if (op.shape === "polygon") {
+    const pts = resolve(op.points, ctx.params);
+    flat = pts.flatMap((a, i) => { const b = pts[(i + 1) % pts.length]; return [a, op.mids?.[i] ?? [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]]; });
+  }
+  return flat.map(([u, v]) => origin.map((o, k) => o + x[k] * (u + at[0]) + y[k] * (v + at[1])));
+}
+
 const OPS = {
   sketch(op, ctx) {
     const p = (k) => resolve(op[k], ctx.params);
@@ -1711,7 +1727,7 @@ const OPS = {
         // (`op.on.via`, `dec_feature_feature_repeat`, `in_2704`: the sketch of a feature placed again by a repeat. Its face is the face of the feature it copies, so the face is looked for with that feature's own
         // plane (`via.origin`, `via.normal`), and what the face moved by is carried to this copy's place by the repeat's own turn or reflection (`via.turn`, row by row); what is said back is the feature's own move)
         const via = op.on.via ?? null;
-        let found = refOfName(names, op.on.name), apart = false, unsure = false;
+        let found = refOfName(names, op.on.name), apart = false, unsure = false, inferred = false, stay = false;
         const n = via ? via.normal : op.frame.normal, from = via ? via.origin : origin;
         // (the face in pieces, `dec_split_face_both_pieces`: level with each other they are one plane and the sketch goes with it; else it has no one plane to go with, stays, and says so)
         if (op.on.cuts && names) {
@@ -1719,8 +1735,14 @@ const OPS = {
           unsure = got.unsure;
           apart = pieces.some((q) => Math.abs(q.d - pieces[0].d) > 1e-6 || q.n.some((v, k) => Math.abs(v - pieces[0].n[k]) > 1e-6));
           found ??= pieces[0] ?? null;
+          // (which piece the figure was drawn over, where the name cannot be trusted to say; a repeat's copy has its points in the copy's place, and goes by the name)
+          const pick = via ? null : pieceUnder(got, n, op.on.points ?? figurePoints(op, ctx), 1e-6); // (`points`: the whole plane's, so its figures and holes go together; a graph without them, the figure's own)
+          if (pick?.follow) { found = refOfName([pick.follow], pick.follow.name); apart = false; inferred = true; }
+          else if (pick?.apart) apart = true;
+          else stay = !!pick?.stay;
         }
         if (apart) adrift = "split";
+        else if (stay) doubt = UNSURE_SKETCH;
         else if (found && found.n[0] * n[0] + found.n[1] * n[1] + found.n[2] * n[2] > 1 - 1e-6) {
           const by = found.d - (from[0] * n[0] + from[1] * n[1] + from[2] * n[2]);
           if (Math.abs(by) > 1e-7) {
@@ -1736,7 +1758,7 @@ const OPS = {
             const xs = xDir.map((v, k) => v - along * fn[k]), xl = Math.hypot(...xs);
             if (xl > 0) { origin = origin.map((v, k) => v + off * fn[k]); xDir = xs.map((v) => v / xl); normal = fn; }
           }
-          if (unsure) doubt = UNSURE_SKETCH;
+          if (unsure || inferred) doubt = UNSURE_SKETCH;
         } else if (names) adrift = found ? "turned" : "gone";
       }
       return { kind: "sketch", drawing, ...other, plane: new Plane(origin, xDir, normal), origin: undefined, sides: op.sides, ...(shift ? { shift } : {}), ...(adrift ? { adrift } : {}), ...(doubt ? { doubt } : {}) };
@@ -2195,7 +2217,9 @@ const OPS = {
     const mine = new Set(edgesOf(best).map((e) => e.hashCode));
     const next = facesOf(t).filter((f) => f.hashCode !== best.hashCode && edgesOf(f).some((e) => mine.has(e.hashCode)));
     if (!next.length) throw new Error("this face has no neighbours to extend");
-    const earlyPrism = next.some((f) => /^CYLINDR/.test(f.geomType)) ? basicFaceExtrusion(best, new Vector(n.map((v) => v * dist))) : null; // (made first: what follows hands the face back to the kernel)
+    // a neighbour lying in this very plane (a flat face left in two pieces) bounds nothing: taken as a bound it left the new material unbounded, a sheet far wider than the part, or nothing at all
+    const coplanar = next.some((f) => { if (f.geomType !== "PLANE") return false; const m = f.normalAt(), at = f.center; return Math.abs(m.x * n[0] + m.y * n[1] + m.z * n[2]) / Math.hypot(m.x, m.y, m.z) > 1 - 1e-9 && Math.abs((at.x - c.x) * n[0] + (at.y - c.y) * n[1] + (at.z - c.z) * n[2]) < 1e-6; });
+    const earlyPrism = coplanar || next.some((f) => /^CYLINDR/.test(f.geomType)) ? basicFaceExtrusion(best, new Vector(n.map((v) => v * dist))) : null; // (made first: what follows hands the face back to the kernel)
     const b = bounds(t);
     const big = Math.hypot(b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]) * 2 + Math.abs(dist) + 50;
     const slab = (p, m, from, to) => {
@@ -2245,6 +2269,7 @@ const OPS = {
     }).filter((a) => a.tangent);
     const unlevel = tangentWalls.length > 1 && Math.max(...tangentWalls.map((a) => a.along)) - Math.min(...tangentWalls.map((a) => a.along)) > 1e-5 * Math.max(1, ...tangentWalls.map((a) => a.R));
     if (op.region && (unlevel || tangentWalls.length)) throw new Error("this face has no single region: the round walls beside it move with it"); // (the preview asks for the region alone, `dec_tool_region`)
+    if (op.region && coplanar) throw new Error("this face has no single region: it is moved by itself"); // i18n:ok not shown, the preview does without
     // A round that fills the corner between this face and a wall on the air side (the fillet of a pocket's floor: concave, its axis along the face and as far from it as its radius, on the side the face looks): the walls
     // cannot be carried on to the moved plane (each cylinder taken as the bound of the slab left only the lens by its corner, and the cut of it took the body apart: a pocket floor with rounded edges pulled by 1.5 lost 1000 mm3,
     // `in_2521`). The face is moved as one no step made is: its own prism added or taken, the rounds stay where they were
@@ -2255,7 +2280,7 @@ const OPS = {
       const along = (L.X() - c.x) * n[0] + (L.Y() - c.y) * n[1] + (L.Z() - c.z) * n[2];
       return Math.abs(D.X() * n[0] + D.Y() * n[1] + D.Z() * n[2]) < 1e-6 && Math.abs(along - R) < 1e-5 * Math.max(1, R);
     });
-    if (unlevel || cornerRounds) {
+    if (unlevel || cornerRounds || coplanar) {
       // walls beside the face whose axes are not level with each other cannot move with it (`in_2363`): the face's prism is added or taken, as a face no step made always was (`in_2417`)
       // (`parted`: the round walls that ran smoothly into the face now end at a step beside it, so an edge of the face no longer runs on into theirs: a round made after this on such an edge stops at the step.
       // `compile` keeps the rounds in front of this pull then, `partedRounds`)
@@ -2455,6 +2480,8 @@ const OPS = {
 
   /** Round (fillet) or bevel (chamfer) one or several lines of the target at once. ref = { a, b, mid } finds a line (or an array of them: all are done together); value is the size in mm. */
   edgeMod(op, ctx) {
+    if (quickNow) draftMade.calls++;
+    let plain = null; // (a rough answer: the kernel's own round as it was made, and the body it was made on, not yet looked at for crossing itself)
     const onPieces = twoSidedPieces(op, ctx);
     if (onPieces) return onPieces;
     const said = { unsure: false }; // (a face of a picked line was divided by a cut put earlier in the history: which pieces the step means cannot be told)
@@ -2468,7 +2495,10 @@ const OPS = {
     let refs, twinNote = null;
     if (op.inner) { // (the inside of a hollow made after this round: the edges and the size come from the outer one, `innerTwin`)
       const twin = innerTwin(op, ctx, t, v);
-      if (!twin.refs.length) return { kind: "solid", shape: target, note: twin.note, checked: !quickNow, noCross: true }; // (the body as the step before left it, which has been checked)
+      if (!twin.refs.length) {
+        if (quickNow) draftMade.left = { check: () => true, checked: true }; // (nothing is built or left unchecked)
+        return { kind: "solid", shape: target, note: twin.note, checked: !quickNow, noCross: true }; // (the body as the step before left it, which has been checked)
+      }
       refs = twin.refs; v = twin.size; twinNote = twin.note;
       t = ownCopy(target);
     } else refs = linesNamed(ctx, op.target, op.ref, said);
@@ -2512,7 +2542,9 @@ const OPS = {
         const reach = Math.max(size, rel ? size * Math.max(...rel.map(([, r]) => r)) : 0);
         if (!stage("checking the round's size", () => roundIsSane(t, made, reach, set))) throw new Error("kernel returned an invalid solid"); // (more taken or added than a round of this size can: the hollow of a thin body gone)
         if (stage("checking the round's volume", () => Math.abs(measureVolume(made) - measureVolume(t)) < 1e-9 * measureVolume(t))) throw new Error("the kernel made nothing of it"); // (a size it cannot take can come out as the body unchanged)
-        if (!quickNow && stage("checking the round does not cross itself", () => crossesItself(made, t))) throw new Error("kernel returned an invalid solid"); // (the hollow of a thin body sticking out through the round; left out of a rough answer, which is kept as unchecked and made again whole when the pointer is let go, `dec_speed_rules`)
+        // (the hollow of a thin body sticking out through the round; left out of a rough answer, which is kept as unchecked and looked at when the pointer is let go, `dec_speed_rules`, `checkedDraft`)
+        if (quickNow) plain = [made, t];
+        else if (!notCrossing(made, t)()) throw new Error("kernel returned an invalid solid");
         return made;
       } catch (e) {
         // two distances have no region to fall back on (`dec_chamfer_two_distances`): refused, with the reason
@@ -2559,6 +2591,7 @@ const OPS = {
         if (w !== null) note = op.mode === "chamfer" ? `the chamfer of ${Math.round(v * 100) / 100} mm is wider than the face beside the edge (${Math.round(w * 100) / 100} mm), so that face is used up and the chamfer goes on into the next one: use a size below ${Math.round(w * 100) / 100} mm to keep it` : `the fillet of ${Math.round(v * 100) / 100} mm is wider than the face beside the edge (${Math.round(w * 100) / 100} mm), so that face is used up and the round goes on into the next one: use a size below ${Math.round(w * 100) / 100} mm to keep it`;
       }
       const ranInto = !op.inner && found && Array.isArray(op.past) && op.past.length ? roundRanInto(t, shape, edgesOf(t).filter((x) => found.has(x.hashCode)), ctx.peek(op.target, "solid").faceNames, op.past) : null;
+      if (plain && plain[0] === shape) draftMade.left = { check: notCrossing(shape, plain[1]) }; // (a round made another way, as a region and the like, is built again)
       return { kind: "solid", shape, ...(note || twinNote ? { note: note ?? twinNote } : {}), ...(said.unsure ? { doubt: UNSURE_PIECES } : {}), ...(ranInto ? { ranInto } : {}) };
     } catch (e) {
       // on failing for good: which of the edges cannot take the size on their own, and the most they can take, so the step can say (and the page can flash the ones that are the problem, `in_266`)
@@ -2569,8 +2602,13 @@ const OPS = {
 
   /** Change the radius of a full round face: material is added or removed in a ring (outside it for a post, inside it for a hole). */
   cylRadius(op, ctx) {
+    if (quickNow) draftMade.calls++;
     op = { ...op, ref: namedCyl(op, ctx) };
-    return inAxisFrame(ctx.get(op.target, "solid").shape, op.ref, (t, ref) => OPS.cylRadiusOn(t, { ...op, ref }, ctx));
+    const value = inAxisFrame(ctx.get(op.target, "solid").shape, op.ref, (t, ref) => OPS.cylRadiusOn(t, { ...op, ref }, ctx));
+    // (what `cylRadiusOn` leaves out of a rough answer is the kernel's check of the body, nothing else. A wall about a tilted axis is turned, and tried more than one way: built again. A wall given the size
+    // it has, the one answer with no `pulled`, is not marked as checked by either)
+    if (quickNow && !op.ref.dir) draftMade.left = { check: stillValid(value.shape), checked: !!value.pulled };
+    return value;
   },
   cylRadiusOn(t, op, ctx) {
     const { convex, exact, face } = findCylinder(t, op.ref);
@@ -5003,6 +5041,39 @@ function describeError(e, op) {
  * model therefore only redoes the move. Kept: the newest ones. (Booleans use up what they are given, so an op is handed a copy of its input, never the kept one.)
  */
 /**
+ * What a rough answer made of a round, a chamfer or a round wall's new size is the very solid a whole answer makes: the kernel is asked the same, and only checks that answer yes or no are left out
+ * (`quickNow` below, at each place it is read). So the whole answer that follows a drag takes that solid and runs the checks that were left out, and builds the step again only when one of them says no
+ * (`checkedDraft`). Only those two ops; only when the step was made of the very solids the whole answer has for it (else it is built, and so is what follows it). A new use of `quickNow` in either op that
+ * changes what is built, not only what is checked, must not record (`test/draftreuse.test.ts` compares the two).
+ */
+let draftMade = { calls: 0, left: null }; // (of the step being made: how many times such an op ran in it, and what the one run left out)
+const drafts = new Map(); // a step's key -> { value: as it came from the op, written, record, inputs, check, checked }
+// Between the rough answer and the whole one, other work is done on the draft's solid and in the kernel: the later steps of a drag can widen a tolerance of it or leave curves on its edges (the B-rep and the
+// BREP export then differ from a build's), and the record of what each face came from, which the names are read from, is replaced or given up in time. A draft is taken only when the solid is written as it
+// was when made and the record says of its faces what it said then; else the step is built.
+const asWritten = (shape) => fingerprint(shape.serialize());
+function recordOfFaces(shape) {
+  const hashes = new Set(facesOf(shape).map((f) => f.hashCode)), said = [];
+  for (const h of hashes) { const was = lineageOf(h); said.push(`${h}:${was ?? ""}`); was?.forEach((x) => hashes.add(x)); } // (a face added while the set is walked is walked too: back to the first)
+  return fingerprint(said.join(";"));
+}
+const notCrossing = (made, before) => () => !stage("checking the round does not cross itself", () => crossesItself(made, before));
+const stillValid = (made) => () => isValidSolid(made);
+/** The value a whole answer's step would have, taken from the rough answer, when its inputs are the same solids and every check it left out passes; null to build the step. */
+function checkedDraft(draft, op, results) {
+  try {
+    if (!draft.inputs.every(([id, shape]) => results.get(id)?.value?.shape === shape && !isSpoiled(shape))) return null;
+    if (isSpoiled(draft.value.shape) || asWritten(draft.value.shape) !== draft.written || recordOfFaces(draft.value.shape) !== draft.record || !draft.check()) return null;
+    const value = { ...draft.value, ...(draft.checked ? { checked: true } : {}) };
+    // (the checks every step gets, made here so that one that says no leads to the step being built, as if there had been no rough answer; what passes is kept by its identity and not looked at twice)
+    const onto = op.target ? results.get(op.target)?.value : null;
+    if (!value.checked && !isValidSolid(value.shape)) return null;
+    if (!value.noCross && crossesItself(value.shape, onto?.kind === "solid" ? onto.shape : null)) return null;
+    return value;
+  } catch { return null; }
+}
+
+/**
  * What a kept-answer map holds is bounded by the faces of the solids it keeps, not by how many there are: a count of 64 was a cliff at forty or so plain parts (each part kept one or two), after which every step made
  * all of them again (50 parts: 0.1 s a step; 70: 2.5 s, `in_857`), and a heap of wheels of thousands of faces would have been more than the memory has. The oldest go first.
  */
@@ -5049,9 +5120,9 @@ function ownSolid(ctx, op, kind, ids, build) {
 }
 
 /** How many bodies' own solids were built and how many were kept ones (read by the tests, `dec_per_body_checks`). */
-export const kernelStats = { prismsBuilt: 0, prismsReused: 0, partialBooleans: 0, booleansKept: 0, apartSkipped: 0, failuresKept: 0, spoiledMade: 0 };
+export const kernelStats = { draftsChecked: 0, prismsBuilt: 0, prismsReused: 0, partialBooleans: 0, booleansKept: 0, apartSkipped: 0, failuresKept: 0, spoiledMade: 0 };
 /** Forget what is kept of bodies, so that the next answer is worked out from nothing (for the tests: the kept and the worked-out answers are to be the same). */
-export function clearKernelCaches() { prisms.clear(); booleans.clear(); validSolids.clear(); uncrossed.clear(); memo.clear(); failed.clear(); clearNameCaches(); clearLineage(); }
+export function clearKernelCaches() { prisms.clear(); booleans.clear(); validSolids.clear(); uncrossed.clear(); drafts.clear(); memo.clear(); failed.clear(); clearNameCaches(); clearLineage(); }
 /** The size (MB) of the kernel's memory above which no step is made (`KERNEL_MEMORY_STOP_MB` in `kernel-async.ts` is the same number: a thread above it is restarted). */
 let memoryStopMb = 3300;
 export function setMemoryStop(mb) { memoryStopMb = mb; }
@@ -5299,7 +5370,8 @@ function swappedName(op, results) {
 function namedOnBody(op, ctx, results) {
   if (op.ref?.cuts && op.target) { // (a face in pieces is found piece by piece, `splitStep`: nothing of the step's names or numbers is rewritten here)
     const names = results.get(op.target)?.value?.faceNames;
-    if (piecesOf(names, op.ref.name, op.ref.cuts, ctx.order).faces.length > 1) return op;
+    const got = piecesOf(names, op.ref.name, op.ref.cuts, ctx.order);
+    if (got.faces.length > 1 || got.unsure) return op; // (not sure which piece: `splitStep` chooses by where the face was)
   }
   if (!op.ofBody) return swappedName(op, results);
   const from = op.ofBody && LOCAL[op.type] && op.target ? results.get(op.target)?.value : null;
@@ -5465,6 +5537,36 @@ const UNSURE_PIECES = "a cut added earlier in the history divided this face agai
 const UNLEVEL_PIECES = "the pieces of this face were not level with each other: each was moved by the same distance from where it was";
 const TWO_BODY_WALL = "this round wall is now in pieces on two bodies: only one piece of it was changed, so check which one";
 const HIDDEN_PIECE = "a piece of this face is on a hidden body and was left as it is";
+/** A face in pieces that cannot be told from the others (`dec_split_face_both_pieces`): the step is not made, and Pick again is offered, rather than made on a piece that may never have been picked. */
+const DIVIDED_AGAIN = "a cut added earlier in the history divided this face again: choose the face again";
+
+/** Of the flat faces `kin`, the one that holds the point the face was picked by (`ref.point`, carried onto each face's plane); null when none or more than one does, or the point is of another place (`ref.moved`). */
+function pickedPiece(ref, shape, kin) {
+  if (ref.moved || !ref.point) return null;
+  const on = kin.filter((m) => {
+    try {
+      const at = refOfName([m], m.name), face = findFace(shape, at);
+      const h = at.d - (at.n[0] * ref.point[0] + at.n[1] * ref.point[1] + at.n[2] * ref.point[2]);
+      const q = makeVertex(ref.point.map((v, k) => v + at.n[k] * h));
+      try { return measureDistanceBetween(face, q) <= 1e-3; } finally { q.delete(); }
+    } catch { return false; }
+  });
+  return on.length === 1 ? on[0] : null;
+}
+
+/** Of the round walls `kin`, the one that runs along its axis between the two ends the step's wall had (`ref.lo`, `ref.hi`); null when none does, or walls of two bodies do. Arcs of one ring are one. */
+function pickedWall(op, ctx, from, kin) {
+  if (op.ref.moved) return null;
+  const on = kin.filter((m) => {
+    try {
+      const { cuts: _cuts, ...ref } = op.ref;
+      const w = namedCyl({ ...op, ref: { ...ref, name: m.name } }, ctx);
+      return w.axis === op.ref.axis && Math.abs(w.lo - op.ref.lo) <= 1e-3 && Math.abs(w.hi - op.ref.hi) <= 1e-3;
+    } catch { return false; }
+  });
+  const lumps = lumpsOf(from.shape);
+  return new Set(on.map((m) => lumps.findIndex((l) => wallFit(m)(l) !== null))).size === 1 ? on[0] : null;
+}
 
 /** The lines a step names, on the body of op `id` as it is now; a line whose face has been divided since it was picked is every piece of it (`namedEdgeRefs`). */
 function linesNamed(ctx, id, ref, said) {
@@ -5478,7 +5580,8 @@ function twoSidedPieces(op, ctx) {
   const cuts = [...new Set([].concat(op.ref).flatMap((r) => r?.cuts ?? []))];
   if (![].concat(op.ref).some((r) => r?.cuts)) return null;
   const body = ctx.peek(op.target, "solid");
-  const { faces: pieces, unsure } = piecesOf(body.faceNames, op.face.name, cuts, ctx.order);
+  const got = piecesOf(body.faceNames, op.face.name, cuts, ctx.order), unsure = got.unsure;
+  const pieces = unsure ? got.kin : got.faces; // (not sure: the edges, found by where they were, say which pieces)
   if (pieces.length < 2) return null;
   let shape = ctx.get(op.target, "solid").shape;
   let refs = linesNamed(ctx, op.target, op.ref);
@@ -5512,7 +5615,12 @@ function splitStep(op, ctx, from) {
   if (op.type === "shell") return splitHollow(op, ctx, from);
   if ((op.type !== "faceExtend" && op.type !== "cylRadius" && op.type !== "cylMove") || !op.ref?.cuts || !op.ref.name) return null;
   const got = piecesOf(from.faceNames, op.ref.name, op.ref.cuts, ctx.order);
-  const doubt = got.unsure ? UNSURE_PIECES : null;
+  if (got.unsure) { // (the name may be on a piece that was never picked: the piece is found by where the face was, or the step is not made)
+    const m = op.type === "faceExtend" ? pickedPiece(op.ref, from.shape, got.kin) : pickedWall(op, ctx, from, got.kin);
+    if (!m) throw new Error(DIVIDED_AGAIN);
+    return { op: { ...op, ref: { ...op.ref, name: m.name } }, doubt: UNSURE_PIECES };
+  }
+  const doubt = null;
   let pieces = got.faces;
   if (op.type !== "faceExtend") { // (two arcs of one wall between the same two heights are one ring: made once)
     const along = (m) => [m.lo, m.hi].map((p) => Math.round((p[0] * m.n[0] + p[1] * m.n[1] + p[2] * m.n[2]) * 1e4)).sort((a, b) => a - b).join();
@@ -5593,7 +5701,13 @@ function splitHollow(op, ctx, from) {
   const list = op[key].flatMap((r) => {
     if (!r.cuts || !r.name || r.curved) return [r];
     const got = piecesOf(from.faceNames, r.name, r.cuts, ctx.order);
-    if (got.unsure) doubt = UNSURE_PIECES;
+    if (got.unsure) {
+      const m = pickedPiece(r, from.shape, got.kin);
+      if (!m) throw new Error(DIVIDED_AGAIN);
+      doubt = UNSURE_PIECES;
+      more = true;
+      return [refOfName([m], m.name)];
+    }
     const own = from.faceNames.some((m) => m.name === r.name || m.also?.includes(r.name));
     if (got.faces.length === 0 || (got.faces.length === 1 && own)) return [r];
     more = true;
@@ -5656,7 +5770,7 @@ function mendSpoiled(given, graph, results, quick) {
   const others = [...memo].filter(([, e]) => e.value.kind === "solid" && isSpoiled(e.value.shape)); // (kept bodies this graph does not reach, an undone step's or another preview's, may share the edges)
   for (const [key, e] of others) { memo.delete(key); outlines.delete(e.value.shape); }
   for (const [, , r] of spoiled) { memo.delete(r.key); outlines.delete(r.value.shape); }
-  booleans.clear(); prisms.clear(); validSolids.clear(); uncrossed.clear(); // (they may hold, or have judged, a spoiled shape)
+  booleans.clear(); prisms.clear(); validSolids.clear(); uncrossed.clear(); drafts.clear(); // (they may hold, or have judged, a spoiled shape)
   kernelStats.spoiledMade = (kernelStats.spoiledMade ?? 0) + spoiled.length;
   // (made again from the steps before them, which may mend those in turn: each time on a shorter list, so it ends)
   const last = Math.max(...spoiled.map(([i]) => i));
@@ -5704,7 +5818,8 @@ export function compile(graph, quick = false, enough = null) {
     // stops asking, and finds what was made for the question, so no cut is made twice for having asked. One that was kept before it asked (it has no answer) is made again, once, to be judged.
     const asks = op.through === 2 || (!!op.through && typeof op.through === "object" && (op.through.fwd === 2 || op.through.back === 2));
     const keyOp = asks ? unasked(op) : op;
-    const from = [op.target, op.pivotFrom?.op, op.on?.body, op.profile, ...(op.holes ?? []), ...(op.others ?? []), ...(op.also ?? []).flatMap((f) => [f.profile, ...f.holes]), ...(op.sections ?? []).flatMap((s) => [s.profile, ...(s.holes ?? [])])].map((d) => (d ? keys.get(d) ?? null : null));
+    const uses = [op.target, op.pivotFrom?.op, op.on?.body, op.profile, ...(op.holes ?? []), ...(op.others ?? []), ...(op.also ?? []).flatMap((f) => [f.profile, ...f.holes]), ...(op.sections ?? []).flatMap((s) => [s.profile, ...(s.holes ?? [])])];
+    const from = uses.map((d) => (d ? keys.get(d) ?? null : null));
     const keyFor = (what) => fingerprint(JSON.stringify([what, pj, from]));
     let key = keyFor(keyOp);
     // (an op made beside the model takes what is kept of the same op as part of the model, `unmarked`, so what comes after it is kept under the same keys as what came after that one. Only an answer that can be
@@ -5716,9 +5831,10 @@ export function compile(graph, quick = false, enough = null) {
     keys.set(op.id, key);
     const kept = memo.get(key);
     // whether it is made from a rough answer of a checked taper or move (`unproven`): what is made from one is no better, however it was made (a body moved whole is not checked), and is not kept as a whole answer either
-    const rough = quick && [op.target, op.pivotFrom?.op, op.on?.body, op.profile, ...(op.holes ?? []), ...(op.others ?? []), ...(op.also ?? []).flatMap((f) => [f.profile, ...f.holes]), ...(op.sections ?? []).flatMap((s) => [s.profile, ...(s.holes ?? [])])].some((d) => d && results.get(d)?.rough);
+    const rough = quick && uses.some((d) => d && results.get(d)?.rough);
     if (kept && !(kept.unchecked && !quick) && !(asks && kept.value?.through === undefined)) {
       remember(key, kept);
+      if (quick && drafts.has(key)) { const d = drafts.get(key); drafts.delete(key); drafts.set(key, d); } // (the steps of the latest size of a drag are the last to be given up)
       results.set(op.id, { value: kept.value, ms: 0, key, cached: true, faces: kept.faces, ...(kept.rough ? { rough: true } : {}) });
       continue;
     }
@@ -5740,16 +5856,30 @@ export function compile(graph, quick = false, enough = null) {
       // A kept prism is tried as it was built. A few cuts come out broken with it and whole with the one an earlier boolean has had (`ring-through`, depth 3.5): when a step that took a kept prism fails or comes
       // out invalid, it is run once more with that one. (In a rough answer nothing is checked, so only a failure sends it round.)
       const once = () => {
+        draftMade = { calls: 0, left: null };
         const v = run(said, ctx, results);
         if (ctx.keptTool && !ctx.asUsed && !quick && v.kind === "solid" && !v.checked && !isValidSolid(v.shape)) throw new Error("kernel returned an invalid solid");
         return v;
       };
-      try { value = once(); } catch (e) {
-        if (!ctx.keptTool) throw e;
-        ctx.asUsed = true;
-        ctx.roleFigs = freshRoles();
-        value = run(said, ctx, results);
+      const draft = !quick && kept?.unchecked ? drafts.get(key) : undefined;
+      value = draft ? checkedDraft(draft, op, results) : null;
+      if (value) kernelStats.draftsChecked++;
+      else {
+        try { value = once(); } catch (e) {
+          if (!ctx.keptTool) throw e;
+          ctx.asUsed = true;
+          ctx.roleFigs = freshRoles();
+          value = run(said, ctx, results);
+        }
+        // (a rough answer's round or wall, kept for the whole one: as the op gave it, before the names and markers below are put on it)
+        if (quick && !rough && draftMade.calls === 1 && draftMade.left && value.kind === "solid") {
+          drafts.delete(key);
+          drafts.set(key, { ...draftMade.left, value: { ...value }, written: asWritten(value.shape), record: recordOfFaces(value.shape), inputs: uses.filter((d) => d && results.get(d)?.value?.shape).map((d) => [d, results.get(d).value.shape]) });
+          keepWithin(drafts, key, value.shape);
+        }
       }
+      draftMade = { calls: 0, left: null };
+      if (!quick) drafts.delete(key);
       const stagesOf = endStages();
       if (value.kind === "solid") {
         // which bodies the result has, by the markers of the body it was made from (moved with it if this was a move)

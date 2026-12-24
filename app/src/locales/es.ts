@@ -6609,6 +6609,7 @@ export const ES: Record<string, string> = {
   "a cut added earlier in the history divided this face again, so only one piece was changed: check which one": "un corte añadido antes en el historial volvió a dividir esta cara, así que solo se cambió un trozo: comprueba cuál",
   "a cut added earlier in the history divided this face again: check which piece the sketch is on": "un corte añadido antes en el historial volvió a dividir esta cara: comprueba en qué trozo está el boceto",
   "a cut added earlier in the history divided this face again: check which piece {0} is on": "un corte añadido antes en el historial volvió a dividir esta cara: comprueba en qué trozo está {0}",
+  "a cut added earlier in the history divided this face again: choose the face again": "un corte añadido antes en el historial ha vuelto a dividir esta cara: elige la cara de nuevo",
   "the pieces of this face were not level with each other: each was moved by the same distance from where it was": "los trozos de esta cara no estaban al mismo nivel: cada uno se movió la misma distancia desde donde estaba",
   "this round wall is now in pieces on two bodies: only one piece of it was changed, so check which one": "esta pared redonda está ahora en trozos sobre dos cuerpos: solo se cambió un trozo, así que comprueba cuál",
   "a piece of this face is on a hidden body and was left as it is": "un trozo de esta cara está en un cuerpo oculto y se dejó como estaba",
@@ -6761,4 +6762,9 @@ export const ES: Record<string, string> = {
   "It is now a solid part": "Ahora es una pieza sólida",
   "Make this mesh smoother or a solid part": "Suavizar esta malla o convertirla en una pieza sólida",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "no se pudo convertir esta malla en una pieza sólida, así que sigue siendo una malla, suavizada donde fue posible",
+  "Original": "Original",
+  "a face this step works on cannot be found on the body any more": "una cara en la que trabaja este paso ya no se encuentra en el cuerpo",
+  "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "una cara en la que trabaja este paso ya no se encuentra en el cuerpo (un paso anterior la cambió): pulsa Elegir de nuevo, o devuelve el paso anterior a como estaba",
+  "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "una cara en la que trabaja este paso ya no se encuentra en el cuerpo (un paso anterior la cambió): elimina este paso y créalo de nuevo, o devuelve el paso anterior a como estaba",
+  "a cut added earlier in the history divided this face again: press Pick again to choose the face": "un corte añadido antes en el historial ha vuelto a dividir esta cara: pulsa Elegir de nuevo para elegir la cara",
 };

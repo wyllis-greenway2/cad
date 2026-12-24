@@ -378,7 +378,7 @@ const matesOffSaid = (off: ReturnType<typeof mateStatus>): string => {
   return off.length === 1 ? `a mate is no longer true (${why}): "Put the mates back" in the ⋯ menu makes them again` : `${off.length} mates are no longer true (${why}): "Put the mates back" in the ⋯ menu makes them again`;
 };
 /** What is said of the steps made before that a change leaves unable to be made (`in_1365`). */
-const cannotBeMadeSaid = (scene: Scene, broke: readonly string[], errors: Record<string, string>): string => `${broke.map((id) => stepRowName(scene, id)).join(", ")} cannot be made any more: ${errors[broke[0]!]}; undo takes the change back`;
+const cannotBeMadeSaid = (scene: Scene, broke: readonly string[], errors: Record<string, string>): string => `${broke.map((id) => stepRowName(scene, id)).join(", ")} cannot be made any more: ${plainError(errors[broke[0]!])}; undo takes the change back`;
 
 /** What stood before a step was suppressed or unsuppressed, to tell what the change newly left unable to be made or hanging (`suppressTold`). */
 export interface Standing { errors: string[]; skipped: Record<string, string>; lost: string[]; adrift: string[]; matesOff: string[] }

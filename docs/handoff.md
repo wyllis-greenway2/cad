@@ -10937,8 +10937,48 @@ Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date un
 The human showed a restored filleted block imported again: restore bent it (up to 0.85 mm) and could not make it solid. Fixed in the recogniser: a very shallow cylinder with one facet taking most of its turn is a flat wall with a strip beside it, not a curve (`fit.ts`); leftover triangles of small flats join the round they run off one at a time (`restore.ts`). It now reads as 6 flats, 12 cylinders, 8 spheres and becomes a 26-face solid (in node, not in a page). 61 sample files compared before and after: only the block and cone files differ. **The finely cut cone is still wrong** (roadmap).
 
 ## Handoff 3023 — 2026-12-24
-- **Done (`in_3461`, `in_3462`; our earlier commits call them in_3373 and in_3374, taken on the owner branch):** the tutorial follows the control settings, the device and the units. One list of controls (`app/src/interaction/bindings.ts`, `dec_controls_one_list`), read by the mouse and scroll input and by the lessons (`guide/said.ts`); held keys are drawn on the card and the ghost mouse; lesson lengths follow the units.
+
+`in_3461`: the finely cut cone is read as one cone (was: strips taken for tilted cylinders, corners moved 5 mm). `restore.ts` first tries each whole smooth stretch between sharp edges (8 flat groups or more) as one plane-free surface, before the small patches. 62 sample files compared: only the fine cone (fixed, moves 0) and the restored M8 screw (moves 0.07, was 0.25) differ. Cone and screw become solids (node, not a page).
+
+## Handoff 3024 — 2026-12-24
+
+`in_3462`: rivals checked for the leading niches (`docs/business/niche_rivals.md`), from search summaries. Nothing decided; no app code, no tests; `check_docs` run.
+
+## Handoff 3025 — 2026-12-24
+
+The owner's computer overheats on one busy core, and more fan does not help: `docs/reviews/slow_machine_2026-12-24.md`. No app code changed. **Next:** the owner says whether to build the on-device speed check and look at the second build after a drag.
+
+## Handoff 3026 — 2026-12-24
+
+`in_3466`: the second build after a drag (`dec_speed_audit_fixes` item 11). A drag builds rounds and round walls without their checks, and release built them again; it now takes the preview's solid and runs the checks, unless the solid or its face record changed since (`app/test/draftreuse.test.ts`). The section view was not the cause. Release on the owner's last file measured in node: roughly a quarter to a half faster; extrude, pull, move and tilted walls gain nothing. The roughly 6 s in the owner's job log was not reproduced, so the gain there is unknown. Results compared by drag and release, old against new: the same faces, edges, names, mesh, section and errors; some B-rep exports carry fewer leftover unused curves than before. **Checked:** targeted tests on the merged code (one `tools` test fails with and without), typecheck, layers, i18n, words, docs, speed_bench results; no full suite, no page check after the merge. **Next:** the owner tries a drag with a section on; the on-device speed check and stopping the redraw while calculating are not approved.
+
+## Handoff 3027 — 2026-12-24
+
+`in_3467`: restored solids had each round face's seam in its own place (circles cut in two arcs, a spline seam), so a side pull left the top in two faces and pulling one of them did nothing or made a 271 mm sheet. `surfacesolid.mjs` now gives every face and circle on an axis the same seam and builds whole cylinders and cones from their turns: the restored post has a drawn post's structure. `faceExtend` moves a face by its own prism when a neighbour lies in its plane (any part could give the sheet). Replayed in node, not in a page; 46 of 49 samples convert, as before. Pulling a top that runs into a rounded edge is still refused, on drawn parts too.
+
+## Handoff 3028 — 2026-12-24
+
+`in_3468`: the body is always drawn with its clearances; ghosts and bubbles stay through a face pull. **Shared wiring changed:** `frame.ts` (scene, mesh, carried preview, selection tint of ghosted faces), `main.ts` (a model with clearances keeps faces in the drag preview, so drags of it may be slower). Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
+
+## Handoff 3029 — 2026-12-24
+
+`in_3469`: Original and Clearance bubbles on two facing arrows (`ui/fitbubbles.ts`). **Shared wiring changed:** `main.ts` places the first number bubble at the Original arrow's tail on a face with a clearance. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
+
+## Handoff 3031 — 2026-12-24
+`in_3471`: the value bubble of an operation or tool (`ui/chip.ts`, the Ø of a pulled round wall) and the clearance bubble could not be dragged; now they can (`ui/bubbledrag.ts`). A moved dimension keeps its place when locked. A placement is forgotten when its bubble goes away, as before. One targeted page script (mouse only): the Ø bubble and the sketch circle and body edge diameters drag; not tried: touch, the clearance bubble, a locked length. Checked: typecheck, docs. No tests run.
+
+`in_3472`: mended the three naming faults found by the targeted testing (unsure step on a piece never picked; sketch cut left behind after Pick again; raw message of a lost face). Reviewed by reading; typecheck, layers, docs, i18n, words. **No test, script or page was run.** New `app/test/splitpick.test.ts` and `lostface.test.ts`, never run. Limits in the roadmap. Next: a targeted check, if the owner asks.
+
+## Handoff 3032 — 2026-12-24
+
+`in_3473`: restored parts compared with drawn ones / original CAD files by trying the same face pulls, rounds, chamfers and hollows in node. Fixed in `surfacesolid.mjs`: a round nearly tangent to a flat wall is made tangent (a slot's sides would not pull), and values within 0.00003 of a thousandth snap to it (two arcs of one circle fitted apart made a washer's faces fail to pull). **The rerun of the 23 real parts after the second fix was still running when this was committed.**
+
+## Handoff 3033 — 2026-12-24
+
+The comparison of restored parts with their originals, finished (7 shapes, 23 library parts; up to 14 faces and 12 edges each). No change works on an original and fails on its restored part. Where they differ the restored one does more (screw under-head face: the original has a 0.2 mm band 0.001 mm off the shank; bearing chamfers; one side of a filleted block). 29 of 29 solids reopen and export STEP and STL at the same size. Not solid: the shaft coupler. Not tried: the M64 screw, a page. Seen on the way: a filleted box read from STEP answers a push / pull of its +X face unlike its other sides.
+
+## Handoff 3034 — 2026-12-24
+- **Done (`in_3474`, `in_3475`; our earlier commits call them in_3373 and in_3374, taken on the owner branch):** the tutorial follows the control settings, the device and the units. One list of controls (`app/src/interaction/bindings.ts`, `dec_controls_one_list`), read by the mouse and scroll input and by the lessons (`guide/said.ts`); held keys are drawn on the card and the ghost mouse; lesson lengths follow the units.
 - **App behaviour also changed:** the "scrolling" setting has one value now; the revolve rise, align gap and mirror plane boxes accept a typed unit; typed keys now move the mirror plane.
 - **Checked:** typecheck, layers, check_i18n, check_words, check_docs; all 356 mini lesson chapters played on default settings, and navigation and several courses under SolidWorks. Onshape and inches were played on some courses before the last merge. **Not** played: trackpad, touch, pen; the beginner course past the view steps. No tests run; `app/test/bindings.test.ts` and `lessonsaid.test.ts` are written and not run.
 - **Open:** in `docs/roadmap.md`, "## Now". Gear and ready-model boxes read millimetres whatever the units setting.
-

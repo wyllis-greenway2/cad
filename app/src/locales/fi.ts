@@ -6609,6 +6609,7 @@ export const FI: Record<string, string> = {
   "a cut added earlier in the history divided this face again, so only one piece was changed: check which one": "historiaan aiemmin lisätty leikkaus jakoi tämän pinnan uudelleen, joten vain yhtä palaa muutettiin: tarkista mitä",
   "a cut added earlier in the history divided this face again: check which piece the sketch is on": "historiaan aiemmin lisätty leikkaus jakoi tämän pinnan uudelleen: tarkista, millä palalla luonnos on",
   "a cut added earlier in the history divided this face again: check which piece {0} is on": "historiaan aiemmin lisätty leikkaus jakoi tämän pinnan uudelleen: tarkista, millä palalla {0} on",
+  "a cut added earlier in the history divided this face again: choose the face again": "historiaan aiemmaksi lisätty leikkaus jakoi tämän pinnan uudelleen: valitse pinta uudelleen",
   "the pieces of this face were not level with each other: each was moved by the same distance from where it was": "tämän pinnan palat eivät olleet samassa tasossa: kutakin siirrettiin saman verran omalta paikaltaan",
   "this round wall is now in pieces on two bodies: only one piece of it was changed, so check which one": "tämä pyöreä seinä on nyt paloina kahdessa kappaleessa: vain yhtä palaa muutettiin, joten tarkista mitä",
   "a piece of this face is on a hidden body and was left as it is": "yksi tämän pinnan pala on piilotetussa kappaleessa ja jätettiin ennalleen",
@@ -6761,4 +6762,9 @@ export const FI: Record<string, string> = {
   "It is now a solid part": "Se on nyt umpikappale",
   "Make this mesh smoother or a solid part": "Tee verkosta sileämpi tai umpikappale",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "tästä verkosta ei voitu tehdä umpikappaletta, joten se pysyy verkkona, siloitettuna siltä osin kuin voitiin",
+  "Original": "Alkuperäinen",
+  "a face this step works on cannot be found on the body any more": "pintaa, jolla tämä vaihe työskentelee, ei enää löydy kappaleesta",
+  "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "pintaa, jolla tämä vaihe työskentelee, ei enää löydy kappaleesta (aiempi vaihe muutti sitä): paina Valitse uudelleen tai muuta aiempi vaihe takaisin ennalleen",
+  "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "pintaa, jolla tämä vaihe työskentelee, ei enää löydy kappaleesta (aiempi vaihe muutti sitä): poista tämä vaihe ja tee se uudelleen tai muuta aiempi vaihe takaisin ennalleen",
+  "a cut added earlier in the history divided this face again: press Pick again to choose the face": "historiaan aiemmaksi lisätty leikkaus jakoi tämän pinnan uudelleen: valitse pinta painamalla Valitse uudelleen",
 };

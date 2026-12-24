@@ -6609,6 +6609,7 @@ export const DA: Record<string, string> = {
   "a cut added earlier in the history divided this face again, so only one piece was changed: check which one": "et snit tilføjet tidligere i historikken delte denne flade igen, så kun ét stykke blev ændret: tjek hvilket",
   "a cut added earlier in the history divided this face again: check which piece the sketch is on": "et snit tilføjet tidligere i historikken delte denne flade igen: tjek hvilket stykke skitsen ligger på",
   "a cut added earlier in the history divided this face again: check which piece {0} is on": "et snit tilføjet tidligere i historikken delte denne flade igen: tjek hvilket stykke {0} ligger på",
+  "a cut added earlier in the history divided this face again: choose the face again": "et snit, der blev tilføjet tidligere i historikken, har delt denne flade igen: vælg fladen igen",
   "the pieces of this face were not level with each other: each was moved by the same distance from where it was": "stykkerne af denne flade lå ikke i samme niveau: hvert blev flyttet lige langt fra hvor det var",
   "this round wall is now in pieces on two bodies: only one piece of it was changed, so check which one": "denne runde væg ligger nu i stykker på to legemer: kun ét stykke blev ændret, så tjek hvilket",
   "a piece of this face is on a hidden body and was left as it is": "et stykke af denne flade sidder på et skjult legeme og blev ladt som det var",
@@ -6761,4 +6762,9 @@ export const DA: Record<string, string> = {
   "It is now a solid part": "Det er nu en massiv del",
   "Make this mesh smoother or a solid part": "Gør dette net glattere eller til en massiv del",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "dette net kunne ikke gøres til en massiv del, så det forbliver et net, gjort glattere hvor det var muligt",
+  "Original": "Original",
+  "a face this step works on cannot be found on the body any more": "en flade, dette trin arbejder på, kan ikke findes på legemet mere",
+  "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "en flade, dette trin arbejder på, kan ikke findes på legemet mere (et tidligere trin ændrede den): tryk på Vælg igen, eller lav det tidligere trin om til, som det var",
+  "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "en flade, dette trin arbejder på, kan ikke findes på legemet mere (et tidligere trin ændrede den): slet dette trin og lav det igen, eller lav det tidligere trin om til, som det var",
+  "a cut added earlier in the history divided this face again: press Pick again to choose the face": "et snit, der blev tilføjet tidligere i historikken, har delt denne flade igen: tryk på Vælg igen for at vælge fladen",
 };

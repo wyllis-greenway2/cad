@@ -1,5 +1,6 @@
 // The Split and key part screen (`dec_split_screen`): a mode of its own, as a drawing is (`dec_drawings`). Its work is kept beside the model (`Scene.splits`), never as a step of it. The pieces are cut from the model as
 // it was when last updated, shown from a session of its own that nothing saves; when the model has changed since, the screen offers to update. The cuts are planned when asked and never chosen again by a rebuild.
+import { plainError } from "./stepwords.ts";
 import type { AppState, Env } from "./control/state.ts";
 import { animateTo } from "./control/state.ts";
 import { frame } from "./camera.ts";
@@ -195,7 +196,7 @@ export function splitView(s: AppState): { panel: SplitPanel; hidden: Ref[]; stal
     panel: {
       size: limit.map(lengthSetText) as SplitPanel["size"], cuts, spread: lengthSetText(Number(p.spread)), keys: Number(p.keys) === 1,
       pieces: pieces.length, dowels: made.length - pieces.length, tooBig: pieces.filter((x) => sizeOf(x.bbox!).some((v, i) => v > limit[i]! + 0.01)).length,
-      error: sp.view.outcome.errors[sp.step] ?? null,
+      error: plainError(sp.view.outcome.errors[sp.step]) ?? null,
     },
     hidden: bodiesNamed(sc).filter((x) => !madeBy(x.id!, sp.step)).map((x) => x.ref),
     stale: stampOf(sceneOf(s.session)) !== r.stamp,

@@ -6609,6 +6609,7 @@ export const DE: Record<string, string> = {
   "a cut added earlier in the history divided this face again, so only one piece was changed: check which one": "ein früher im Verlauf eingefügter Schnitt hat diese Fläche erneut geteilt, deshalb wurde nur ein Teilstück geändert: prüfe, welches",
   "a cut added earlier in the history divided this face again: check which piece the sketch is on": "ein früher im Verlauf eingefügter Schnitt hat diese Fläche erneut geteilt: prüfe, auf welchem Teilstück die Skizze liegt",
   "a cut added earlier in the history divided this face again: check which piece {0} is on": "ein früher im Verlauf eingefügter Schnitt hat diese Fläche erneut geteilt: prüfe, auf welchem Teilstück {0} liegt",
+  "a cut added earlier in the history divided this face again: choose the face again": "ein früher im Verlauf eingefügter Schnitt hat diese Fläche erneut geteilt: wähle die Fläche neu",
   "the pieces of this face were not level with each other: each was moved by the same distance from where it was": "die Teilstücke dieser Fläche lagen nicht auf gleicher Höhe: jedes wurde um dieselbe Strecke von seiner Lage aus verschoben",
   "this round wall is now in pieces on two bodies: only one piece of it was changed, so check which one": "diese runde Wand liegt jetzt in Teilstücken auf zwei Körpern: nur ein Teilstück wurde geändert, prüfe also, welches",
   "a piece of this face is on a hidden body and was left as it is": "ein Teilstück dieser Fläche liegt auf einem ausgeblendeten Körper und blieb, wie es war",
@@ -6761,4 +6762,9 @@ export const DE: Record<string, string> = {
   "It is now a solid part": "Jetzt ist es ein Volumenkörper",
   "Make this mesh smoother or a solid part": "Dieses Netz glätten oder zum Volumenkörper machen",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "dieses Netz ließ sich nicht zu einem Volumenkörper machen, daher bleibt es ein Netz, geglättet, wo es ging",
+  "Original": "Original",
+  "a face this step works on cannot be found on the body any more": "eine Fläche, an der dieser Schritt arbeitet, ist am Körper nicht mehr zu finden",
+  "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "eine Fläche, an der dieser Schritt arbeitet, ist am Körper nicht mehr zu finden (ein früherer Schritt hat sie geändert): drücke „Neu wählen“, oder ändere den früheren Schritt wieder zurück",
+  "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "eine Fläche, an der dieser Schritt arbeitet, ist am Körper nicht mehr zu finden (ein früherer Schritt hat sie geändert): lösche diesen Schritt und erstelle ihn neu, oder ändere den früheren Schritt wieder zurück",
+  "a cut added earlier in the history divided this face again: press Pick again to choose the face": "ein früher im Verlauf eingefügter Schnitt hat diese Fläche erneut geteilt: drücke „Neu wählen“, um die Fläche zu wählen",
 };

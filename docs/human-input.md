@@ -14487,11 +14487,83 @@ The splitter: why the 64 piece limit; it is slow and recalculates as things are 
 
 ## in_3461 — 2026-12-24 — directive
 
+(the finely cut cone, imported again, was still reshaped by the file doctor)
+
+> Fix the cone
+
+## in_3462 — 2026-12-24 — directive
+> okay so that maps out the tool, and the market size, but which of them is the most poorly served and probably the easiest conversion?
+
+(after the AI's account of the root causes of the slowness, which named the owner's computer running the same work several times slower, cause unknown)
+
+> Okay why dont we take a moment to figure out why my machine is so slow, and see if there is anything we can do to help users get their machines working as fast as possible
+
+## in_3463 — 2026-12-24 — directive
+
+(after the AI said the owner's computer has an Intel chip that may slow itself when warm, and asked for a timing test; put as a question)
+
+> Hang on, before I do this, wont we have this same kind of problem with any user? Wouldn't it make sense to build the ability to detect the hardware of the device and the performance abilities directly and or report and log so that we can help all users have the best experience?
+
+## in_3464 — 2026-12-24 — directive
+
+(to the AI's three-step plan for detecting a slow device; before anything is built)
+
+> okay this sounds good, but before we build it wouldn't it make sense to brainstorm all the possible reasons why it might be slow, which are detectable which are not, and which are the most likely etc? So what are all the causes and what can be done about each? Browser issues? extension issues? too many tabs? not enough ram? not enough cores? overheating, bad graphics card, bad browser settings, OS limitations on battery saver or performance saver settings etc?
+
+## in_3465 — 2026-12-24 — rejection
+
+(after the AI gave the steps to add an outside, community-run software source in order to install a fan control tool on the owner's computer)
+
+> wow, no we dont give outsiders full control of our computers, what other options are there?
+
+## in_3466 — 2026-12-24 — approval
+
+The answer to "Should I start by confirming and removing the second rebuild?", the step the AI put first: confirm and remove the second rebuild after a drag when a section view is on, the final shape staying identical.
+
+> Start on rebuild
+
+## in_3467 — 2026-12-24 — directive
+
+(with a project file: a restored filleted post whose faces had been pulled)
+
+> Okay do you want to look at what happened to this part? I took the coarse filleted post, then I refined it, then I tried pulling its top but that failed, then I pulled its side which worked, but then it split its top into two surfaces, then when tried to pull the top it failed a few more times untill it instantly transformed into a giant square sheet.
+
+## in_3468 — 2026-12-24 — directive
+Surface clearance: the body drawn stays at its clearance shape when the reference is clicked; the amber ghost shows the difference.
+
+> It seems that when you click on a reference it puts the grey body back to where it was before, lets have it always keep the gray body stable and the yellow ghost body is used to show the difference between where it is now and the reference.
+
+## in_3469 — 2026-12-24 — directive
+Surface clearance: the reference is called Original; two facing arrows, one to each surface, the clearance gap between their tips.
+
+> Also can we make it so that when there is clearance, the reference is renamed to Original, and it has its arrow tip pointing at its surface and coming from its direction, and then the Clearance surface has a different arrow with its tip on its surface it it coming to it at its direction such that there is always the clearance gap between the two arrow tips.
+
+## in_3470 — 2026-12-24 — question
+The splitter simpler: give the largest size, cut, then move the cut planes within that limit. Asks whether flat planes are enough or there should be radial cuts round a shaft or out from a centre.
+
+> Can we make it simpler? why not just specify the max cut size, let it cut, and then let the user move around the cut planes and keep the planes from not separating more than the max cut size. Also should we just have cut planes? or maby radial shaft based cuts or central radiating out based cuts?
+
+## in_3471 — 2026-12-24 — directive
+
+> All bubbles are supposed to be draggable to reposition in the world view, but it seems like dimension bubbles and maybe some others arent? I know at least dimension bubbles on circles are not. Can you check if bubbles are all repositionable like this and fix them if not.
+
+## in_3472 — 2026-12-24 — approval
+
+> Fix those three
+
+(answers "Should I fix the three naming faults?": the unsure step on a piece never picked, the later cut left behind after Pick again, and the message of a broken push/pull.)
+
+## in_3473 — 2026-12-24 — directive
+
+> Okay can you test the parts for me and see if they fully turn into normal parts and can be modified as such? And if not please fix any problems you may find.
+
+## in_3474 — 2026-12-24 — directive
+
 Said after trying the tutorial with the SolidWorks controls.
 
 > Okay I noticed there are some other issues, so the tutorials don't work when I switch to a different settings because they seem setting blind, it is noticeable for example if you switch to solid-works, it doesn't teach you how to interact in the world view for solid-works. Apparently solidworks doesn't use the center scroll wheel to pan for example but the app says to do so. So how can we fix this problem generically so that the tutorials always stay synced with whatever the settings are?
 
-## in_3462 — 2026-12-24 — approval
+## in_3475 — 2026-12-24 — approval
 
 Said on the proposal: one list of controls read by the app and the lessons; lessons name actions, and the words, card animation and cursor are made from the list; numbers follow the units; a test for drift.
 

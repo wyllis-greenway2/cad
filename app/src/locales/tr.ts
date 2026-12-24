@@ -6609,6 +6609,7 @@ export const TR: Record<string, string> = {
   "a cut added earlier in the history divided this face again, so only one piece was changed: check which one": "geçmişe daha önceye eklenen bir kesim bu yüzeyi yeniden böldü, bu yüzden yalnızca bir parça değiştirildi: hangisi olduğunu kontrol edin",
   "a cut added earlier in the history divided this face again: check which piece the sketch is on": "geçmişe daha önceye eklenen bir kesim bu yüzeyi yeniden böldü: eskizin hangi parçada olduğunu kontrol edin",
   "a cut added earlier in the history divided this face again: check which piece {0} is on": "geçmişte daha önceye eklenen bir kesim bu yüzeyi yeniden böldü: {0} hangi parçada, kontrol edin",
+  "a cut added earlier in the history divided this face again: choose the face again": "geçmişte daha öncesine eklenen bir kesim bu yüzü yeniden böldü: yüzü yeniden seçin",
   "the pieces of this face were not level with each other: each was moved by the same distance from where it was": "bu yüzeyin parçaları aynı seviyede değildi: her biri bulunduğu yerden aynı mesafe kadar taşındı",
   "this round wall is now in pieces on two bodies: only one piece of it was changed, so check which one": "bu yuvarlak duvar artık iki gövdede parçalar halinde: yalnızca bir parçası değiştirildi, hangisi olduğunu kontrol edin",
   "a piece of this face is on a hidden body and was left as it is": "bu yüzeyin bir parçası gizli bir gövdede ve olduğu gibi bırakıldı",
@@ -6761,4 +6762,9 @@ export const TR: Record<string, string> = {
   "It is now a solid part": "Artık katı bir parça",
   "Make this mesh smoother or a solid part": "Bu ağı pürüzsüzleştir veya katı parça yap",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "bu ağ katı parçaya dönüştürülemedi, bu yüzden ağ olarak kalıyor, mümkün olan yerlerde pürüzsüzleştirildi",
+  "Original": "Orijinal",
+  "a face this step works on cannot be found on the body any more": "bu adımın çalıştığı bir yüz artık gövdede bulunamıyor",
+  "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "bu adımın çalıştığı bir yüz artık gövdede bulunamıyor (önceki bir adım onu değiştirdi): Yeniden seç'e basın ya da önceki adımı eski haline getirin",
+  "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "bu adımın çalıştığı bir yüz artık gövdede bulunamıyor (önceki bir adım onu değiştirdi): bu adımı silip yeniden yapın ya da önceki adımı eski haline getirin",
+  "a cut added earlier in the history divided this face again: press Pick again to choose the face": "geçmişte daha öncesine eklenen bir kesim bu yüzü yeniden böldü: yüzü seçmek için Yeniden seç'e basın",
 };

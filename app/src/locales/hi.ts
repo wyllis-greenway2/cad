@@ -6609,6 +6609,7 @@ export const HI: Record<string, string> = {
   "a cut added earlier in the history divided this face again, so only one piece was changed: check which one": "इतिहास में पहले जोड़ी गई कटाई ने इस सतह को फिर बाँट दिया, इसलिए केवल एक टुकड़ा बदला गया: जाँचें कि कौन सा",
   "a cut added earlier in the history divided this face again: check which piece the sketch is on": "इतिहास में पहले जोड़ी गई कटाई ने इस सतह को फिर बाँट दिया: जाँचें कि स्केच किस टुकड़े पर है",
   "a cut added earlier in the history divided this face again: check which piece {0} is on": "इतिहास में पहले जोड़ी गई कटाई ने इस सतह को फिर बाँट दिया: जाँचें कि {0} किस टुकड़े पर है",
+  "a cut added earlier in the history divided this face again: choose the face again": "इतिहास में पहले जोड़े गए एक कट ने इस फलक को फिर से बाँट दिया है: फलक दोबारा चुनें",
   "the pieces of this face were not level with each other: each was moved by the same distance from where it was": "इस सतह के टुकड़े एक स्तर पर नहीं थे: हर टुकड़ा अपनी जगह से समान दूरी तक खिसकाया गया",
   "this round wall is now in pieces on two bodies: only one piece of it was changed, so check which one": "यह गोल दीवार अब दो पिंडों पर टुकड़ों में है: केवल एक टुकड़ा बदला गया, इसलिए जाँचें कि कौन सा",
   "a piece of this face is on a hidden body and was left as it is": "इस सतह का एक टुकड़ा छिपे पिंड पर है और वैसा ही रहने दिया गया",
@@ -6761,4 +6762,9 @@ export const HI: Record<string, string> = {
   "It is now a solid part": "अब यह एक ठोस पार्ट है",
   "Make this mesh smoother or a solid part": "इस मेश को और चिकना करें या ठोस पार्ट बनाएँ",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "इस मेश को ठोस पार्ट नहीं बनाया जा सका, इसलिए यह मेश ही रहेगा, जहाँ हो सका वहाँ चिकना किया गया",
+  "Original": "मूल",
+  "a face this step works on cannot be found on the body any more": "इस चरण का एक फ़ेस अब बॉडी पर नहीं मिलता",
+  "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "इस चरण का एक फ़ेस अब बॉडी पर नहीं मिलता (पहले के चरण ने उसे बदला): फिर चुनें दबाएँ, या पहले के चरण को वापस पहले जैसा कर दें",
+  "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "इस चरण का एक फ़ेस अब बॉडी पर नहीं मिलता (पहले के चरण ने उसे बदला): इस चरण को हटाकर फिर बनाएँ, या पहले के चरण को वापस पहले जैसा कर दें",
+  "a cut added earlier in the history divided this face again: press Pick again to choose the face": "इतिहास में पहले जोड़े गए एक कट ने इस फलक को फिर से बाँट दिया है: फलक चुनने के लिए फिर चुनें दबाएँ",
 };

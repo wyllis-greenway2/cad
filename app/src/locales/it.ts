@@ -6609,6 +6609,7 @@ export const IT: Record<string, string> = {
   "a cut added earlier in the history divided this face again, so only one piece was changed: check which one": "un taglio aggiunto prima nella cronologia ha diviso di nuovo questa faccia, quindi è stato modificato un solo pezzo: controlla quale",
   "a cut added earlier in the history divided this face again: check which piece the sketch is on": "un taglio aggiunto prima nella cronologia ha diviso di nuovo questa faccia: controlla su quale pezzo è lo schizzo",
   "a cut added earlier in the history divided this face again: check which piece {0} is on": "un taglio aggiunto prima nella cronologia ha diviso di nuovo questa faccia: controlla su quale pezzo si trova {0}",
+  "a cut added earlier in the history divided this face again: choose the face again": "un taglio aggiunto prima nella cronologia ha diviso di nuovo questa faccia: scegli di nuovo la faccia",
   "the pieces of this face were not level with each other: each was moved by the same distance from where it was": "i pezzi di questa faccia non erano allo stesso livello: ognuno è stato spostato della stessa distanza da dove era",
   "this round wall is now in pieces on two bodies: only one piece of it was changed, so check which one": "questa parete tonda è ora in pezzi su due corpi: è stato modificato un solo pezzo, quindi controlla quale",
   "a piece of this face is on a hidden body and was left as it is": "un pezzo di questa faccia è su un corpo nascosto ed è rimasto com'era",
@@ -6761,4 +6762,9 @@ export const IT: Record<string, string> = {
   "It is now a solid part": "Ora è una parte solida",
   "Make this mesh smoother or a solid part": "Leviga questa mesh o rendila una parte solida",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "non è stato possibile rendere questa mesh una parte solida, quindi resta una mesh, levigata dove possibile",
+  "Original": "Originale",
+  "a face this step works on cannot be found on the body any more": "una faccia su cui lavora questo passo non si trova più sul corpo",
+  "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "una faccia su cui lavora questo passo non si trova più sul corpo (un passo precedente lo ha cambiato): premi Scegli di nuovo, oppure riporta il passo precedente com'era",
+  "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "una faccia su cui lavora questo passo non si trova più sul corpo (un passo precedente lo ha cambiato): elimina questo passo e rifallo, oppure riporta il passo precedente com'era",
+  "a cut added earlier in the history divided this face again: press Pick again to choose the face": "un taglio aggiunto prima nella cronologia ha diviso di nuovo questa faccia: premi Scegli di nuovo per scegliere la faccia",
 };

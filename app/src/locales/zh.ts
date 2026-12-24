@@ -6609,6 +6609,7 @@ export const ZH: Record<string, string> = {
   "a cut added earlier in the history divided this face again, so only one piece was changed: check which one": "历史中靠前位置新增的切割再次分开了这个面，因此只更改了其中一块：请检查是哪一块",
   "a cut added earlier in the history divided this face again: check which piece the sketch is on": "历史中靠前位置新增的切割再次分开了这个面：请检查草图在哪一块上",
   "a cut added earlier in the history divided this face again: check which piece {0} is on": "在历史中较早处添加的切割再次分割了此面：请检查{0}在哪一块上",
+  "a cut added earlier in the history divided this face again: choose the face again": "在历史记录前面添加的切割再次分割了这个面：请重新选择该面",
   "the pieces of this face were not level with each other: each was moved by the same distance from where it was": "这个面的各块高度不一致：每一块都从原位置移动了相同的距离",
   "this round wall is now in pieces on two bodies: only one piece of it was changed, so check which one": "这个圆壁现在分在两个实体上：只更改了其中一块，请检查是哪一块",
   "a piece of this face is on a hidden body and was left as it is": "这个面的一块在隐藏的实体上，保持原样",
@@ -6761,4 +6762,9 @@ export const ZH: Record<string, string> = {
   "It is now a solid part": "现在是实体零件",
   "Make this mesh smoother or a solid part": "将此网格变得更光滑或转成实体零件",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "此网格无法转成实体零件，因此仍是网格，已尽可能变得更光滑",
+  "Original": "原始",
+  "a face this step works on cannot be found on the body any more": "在实体上已找不到此步骤作用的一个面",
+  "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "在实体上已找不到此步骤作用的一个面 (之前的步骤改变了它):请按“重新选取”,或将之前的步骤改回原样",
+  "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "在实体上已找不到此步骤作用的一个面 (之前的步骤改变了它):请删除此步骤并重新创建,或将之前的步骤改回原样",
+  "a cut added earlier in the history divided this face again: press Pick again to choose the face": "在历史记录前面添加的切割再次分割了这个面：请按“重新选取”来选择该面",
 };
