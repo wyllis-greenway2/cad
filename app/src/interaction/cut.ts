@@ -57,10 +57,19 @@ export const SWAP_WORDS = { label: "Swap", title: "This body is cut (click to sw
 /** Subtract with its two sides exchanged: the cutters are cut, by what was cut. Plus or minus goes with being a cutter: if any was kept, the new cutters are. */
 export function swapSides(cut: CutState): CutState {
   const w = cut.whole;
-  if (w?.mode !== "subtract") return cut;
+  if (w?.mode !== "subtract" || cut.bodies.length < 2) return cut;
   const n = w.targets ?? 1, turn = <T>(a: readonly T[]): T[] => [...a.slice(n), ...a.slice(0, n)];
   const targets = cut.bodies.length - n, kept = cut.keep.length > 0;
   return { ...cut, bodies: turn(cut.bodies), keep: kept ? cut.bodies.flatMap((_, i) => (i >= targets ? [1 << i] : [])) : [], whole: { ...w, targets, ...(w.boxes ? { boxes: turn(w.boxes) } : {}) } };
+}
+/** A body clicked while Subtract is up: taken in (as a cutter; the very first one is the body cut), or taken out again. A plus stays with its body while it cuts. */
+export function toggleCutBody(cut: CutState, body: Ref): CutState {
+  const w = cut.whole;
+  if (w?.mode !== "subtract") return cut;
+  const at = cut.bodies.indexOf(body), n = w.targets ?? 1, kept = new Set(cut.bodies.filter((_, i) => cut.keep.includes(1 << i)));
+  const bodies = at < 0 ? [...cut.bodies, body] : cut.bodies.filter((r) => r !== body);
+  const targets = Math.max(1, Math.min(at >= 0 && at < n ? n - 1 : n, bodies.length - 1));
+  return { ...cut, bodies, keep: bodies.flatMap((r, i) => (i >= targets && kept.has(r) ? [1 << i] : [])), whole: { ...w, targets } };
 }
 /** Which of a Boolean step's bodies the tool would use up, and so asks about: Subtract's cutters (the bodies after those it cuts), every body of an Intersect. */
 export const askedBodies = (mode: BooleanMode, count: number, targets = 1): number[] => Array.from({ length: count }, (_, i) => i).filter((i) => mode === "intersect" || i >= Math.max(1, targets));
@@ -103,7 +112,7 @@ export function cutParts(sc: Scene, cut: CutState): CutPart[] {
       if (!mine || i > 30) return [];
       const at = alone(mine, all.filter((b, k): b is Box => !!b && k !== i));
       const kept = swap || cut.keep.includes(1 << i);
-      return [{ mask: 1 << i, at, label: "", tip: "", kept, title: swap ? SWAP_WORDS.title : kept ? KEEP_WORDS.kept(tool) : KEEP_WORDS.removed(tool), ...(swap ? { swap: true } : {}) }];
+      return [{ mask: 1 << i, at, label: swap ? "Cut" : "", tip: "", kept, title: swap ? SWAP_WORDS.title : kept ? KEEP_WORDS.kept(tool) : KEEP_WORDS.removed(tool), ...(swap ? { swap: true } : {}) }];
     });
   }
   const boxes = cut.bodies.map((r) => bodyBox(sc, r));
@@ -126,6 +135,7 @@ export function cutParts(sc: Scene, cut: CutState): CutPart[] {
 /** The step that makes the kept parts. */
 export function cutStep(sc: Scene, cut: CutState): Command | null {
   if (cut.whole) {
+    if (cut.bodies.length < 2) return null; // (Subtract with fewer than two clicked: nothing to make yet)
     // Subtract or Intersect: the plain step, with the bodies kept named as the step names them. Opened again, the step itself is changed (and what an older file said with `keep` is said by `kept` from then on).
     const w = cut.whole;
     const kept = askedBodies(w.mode, cut.bodies.length, w.targets).filter((i) => cut.keep.includes(1 << i)).map((i) => nameOf(cut.bodies[i]!)).filter(Boolean).join(",");

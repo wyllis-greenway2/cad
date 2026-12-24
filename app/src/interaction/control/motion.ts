@@ -213,7 +213,7 @@ export function doMotionFix(s: AppState, act: "open" | "apply" | "skip" | "close
     const plan = planFixes(sceneOf(s.session), s.session.outcome, m);
     if (!plan) return say(canFix(m) ? "play the motion a little first (twenty degrees or so): the joints are worked out from what the push did" : "nothing is pushed without a joint any more");
     const why = plan.left.map((u) => `${u.name}: ${u.why}`).join("; ");
-    if (!plan.fixes.length) return say(`nothing here can be made a joint${why ? ` (${why})` : ""}`, { motion: { ...m, playing: false, startedAt: null } });
+    if (!plan.fixes.length) return say(why ? `nothing here can be made a joint (${why})` : "nothing here can be made a joint", { motion: { ...m, playing: false, startedAt: null } });
     const before = { cam: s.cam, selection: s.session.click.selection, playing: m.playing };
     // the model goes back to where it starts (the parts to be constrained are drawn where the constraint would be made, not where the play had carried them)
     const r0 = startMotion(sceneOf(s.session), m.body, m.kind, s.session.outcome);

@@ -32,6 +32,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
   const rHint = createLongHint(true);
   const rText = rHint.el;
   const rButtons = document.createElement("span");
+  refusal.dataset.guidePart = "refusal"; // (the guide points at its button)
   refusal.append(rText, rButtons);
   refusal.addEventListener("pointerenter", () => hold?.());
   refusal.addEventListener("pointermove", () => hold?.());

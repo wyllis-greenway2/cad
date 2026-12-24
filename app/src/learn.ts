@@ -8,7 +8,7 @@ import type { Notice } from "./interaction/notice.ts";
 import { ENVS, leaveFor, LEAVE_SEQ, gameAgain, flyLabels, ARROWS as ARROW_LABELS, letGo, lessonAsSet, type Env, type Lesson, type Sequence, isScreen, type Target } from "./interaction/guide/lessons.ts";
 import { observe, type ActionId, type Facts } from "./interaction/guide/facts.ts";
 import { did as didP, known, learnedCount, load, pick, save, setMark, skip, type PickCtx, type Progress } from "./interaction/guide/progress.ts";
-import { BEGINNER, isCourse, lessonList, modelOf, sequencesOfCourse, teaches } from "./interaction/guide/courses.ts";
+import { BEGINNER, isCourse, lessonList, modelOf, mustOf, mustSay, sequencesOfCourse, teaches } from "./interaction/guide/courses.ts";
 import { factsOf } from "./interaction/guide/read.ts";
 import { NOTICE_SEQ, isNotice, noticeFor, stuckFor } from "./interaction/guide/notice.ts";
 import { passSet, PASS_NONE, type Pass } from "./interaction/guide/pass.ts";
@@ -16,6 +16,7 @@ import { NONE as RIM_NONE, rimSet, type RimSeen } from "./interaction/guide/rim.
 import { GROUNDED, flightDid, flightSet, type Flight } from "./interaction/guide/flight.ts";
 import { exact, NEEDS, needOf, type Fixture } from "./interaction/guide/fixtures.ts";
 import { gizmoOf } from "./interaction/control/handles.ts";
+import { explodeHandles } from "./interaction/control/assembly.ts";
 import { valueOf } from "./interaction/operations.ts";
 import { projector, gizmoScale } from "./interaction/camera.ts";
 import { paneCorners, type WorldName } from "./interaction/panes.ts";
@@ -115,6 +116,8 @@ export function createLearn(p: LearnParts) {
     ran = new Set<string>(), // (steps done in this run of their sequence that the state cannot tell from an earlier one: `once`)
     backSince = null as number | null,
     acted = new Set<string>(), // (what was done since the step on show came)
+    remake: { q: Sequence; say: string } | null = null, // (a part that did not fit: its model is made again with the next picture, not under the hand's own intent)
+    held: { action: ActionId; at: number } | null = null, // (a mini lesson's finishing action, kept until the operation is applied and can be looked at: `Chapter.must`; `at` the history's cursor then)
     shownAt = 0,
     thanks: { lesson: Lesson; until: number } | null = null,
     gapUntil = 0,
@@ -124,6 +127,7 @@ export function createLearn(p: LearnParts) {
     asking = false,
     questionUp = false,
     lostSince = null as number | null, // (since when no step fits the page, `notice.ts`)
+    scrolledFor = "", // (the step whose box was last scrolled to its number)
     quiet = false, // (the guide is acting itself: what it does is not counted as the person's)
     previewK: number | null = null, // (the dragger of the bar is being moved to this mark: the tag shows the lesson there)
     previewId = "",
@@ -212,8 +216,10 @@ export function createLearn(p: LearnParts) {
       ringUp = rg.open || Array.from(document.querySelectorAll("[data-menu-item]")).some((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && +getComputedStyle(e).opacity > 0.5; }), // (what the person sees is what counts: a ring left on the page after fast right clicks with a pen stood there while the page said it was shut, and the step asked to open it, `in_3045`)
       f = factsOf(st, ringUp && !rg.open ? { open: true, level: rg.level } : rg, flying(), rimSeen);
     if (progress.on && !progress.paused) pass = passSet(pass, f); // (not from the person's own model, which is on the page while the tutorial is paused or closed)
-    const form = Object.fromEntries(Array.from(document.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-veil="1"] input, [data-veil="1"] select')).map((e, i) => [e.dataset.field ?? String(i), e.value])); // (what a question's fields say, for the lessons that have the person fill them in)
-    return { ...f, form, pass, bar: p.bar(), asking: Array.from(document.querySelectorAll<HTMLElement>('[data-veil="1"]')).some((e) => e.style.display !== "none"), holesOpen: (document.querySelector<HTMLElement>('[data-slot-window="holes"]')?.getClientRects().length ?? 0) > 0, bodyEyes: (Array.from(document.querySelectorAll('[data-guide-part="bodyEye"]')) as HTMLElement[]).filter((e) => getComputedStyle(e).visibility !== "hidden").length, offers: (Array.from(document.querySelectorAll('[data-guide-part="offer"][data-guide-offer*="concentric"], [data-guide-part="offer"][data-guide-offer="offers:all"]')) as HTMLElement[]).filter((e) => getComputedStyle(e).visibility !== "hidden" && e.getBoundingClientRect().width > 0).length, tabs: (Array.from(document.querySelectorAll('[data-guide-part="pullTab"]')) as HTMLElement[]).filter((e) => e.style.display !== "none").length, eyes: (Array.from(document.querySelectorAll('[data-guide-part="sketchEye"]')) as HTMLElement[]).filter((e) => getComputedStyle(e).visibility !== "hidden").length };
+    const form = Object.fromEntries(Array.from(document.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-veil="1"] input, [data-veil="1"] select, [data-hole-field]')).map((e, i) => [e.dataset.holeField ? `hole.${e.dataset.holeField}` : e.dataset.field ?? String(i), e.value])); // i18n:ok selectors // (what a question's fields say, for the lessons that have the person fill them in)
+    const holes = document.querySelector<HTMLElement>('[data-slot-window="holes"]'); // i18n:ok a selector
+    for (const [k, v] of Object.entries(holes?.dataset ?? {})) if (k.startsWith("guide")) form[`hole.${k.slice(5).toLowerCase()}`] = v ?? ""; // (the fastener panel's holes: how many, one picked, one moved)
+    return { ...f, form, pass, bar: p.bar(), offered: Array.from(document.querySelectorAll<HTMLElement>('[data-guide-offer]'), (e) => e.dataset.guideOffer ?? ""), asking: Array.from(document.querySelectorAll<HTMLElement>('[data-veil="1"]')).some((e) => e.style.display !== "none"), holesOpen: (document.querySelector<HTMLElement>('[data-slot-window="holes"]')?.getClientRects().length ?? 0) > 0, bodyEyes: (Array.from(document.querySelectorAll('[data-guide-part="bodyEye"]')) as HTMLElement[]).filter((e) => getComputedStyle(e).visibility !== "hidden").length, offers: (Array.from(document.querySelectorAll('[data-guide-part="offer"][data-guide-offer*="concentric"], [data-guide-part="offer"][data-guide-offer="offers:all"]')) as HTMLElement[]).filter((e) => getComputedStyle(e).visibility !== "hidden" && e.getBoundingClientRect().width > 0).length, tabs: (Array.from(document.querySelectorAll('[data-guide-part="pullTab"]')) as HTMLElement[]).filter((e) => e.style.display !== "none").length, eyes: (Array.from(document.querySelectorAll('[data-guide-part="sketchEye"]')) as HTMLElement[]).filter((e) => getComputedStyle(e).visibility !== "hidden").length };
   };
   /** The model is put where the sequence begins (`in_2623`). In the practice project: undone back to that state (the undone steps stay to be redone), as far as it goes. Otherwise, or if that does not reach it: the practice part is made, in a project of its own. */
   function doSetup(q: Sequence, fresh = false, strict = false): void {
@@ -279,6 +285,8 @@ export function createLearn(p: LearnParts) {
   /** Everything remembered about the run of lessons is let go: after the bar is moved or the practice part is put back, a step must be asked for and done again, not held as already done. */
   function resetRun(): void {
     ran.clear();
+    held = null;
+    remake = null;
     runs.clear();
     lastRun = "";
     acted = new Set();
@@ -492,7 +500,18 @@ export function createLearn(p: LearnParts) {
     if (!r.has(st.id)) r.set(st.id, r.size + 1); // (a step keeps its number: one come back to after a click elsewhere is not counted again, so the numbers never run on in a loop, `in_3086`)
     return { n: r.get(st.id)!, total: q.steps.length, bare: true }; // (the number only: the steps that come depend on what the person does, so a total would move)
   };
+  /** the finished part of the mini lesson's chapter on the page is looked at: true when the action may count */
+  const fits = (a: ActionId, f: Facts): boolean => {
+    const must = mini() && progress.on && !progress.paused && p.inPractice() && setFor ? mustOf(progress.course, setFor, a) : undefined,
+      q = must ? list().find((x) => x.id === setFor) : undefined;
+    if (!must || !q || progress.learned.includes(q.id)) return true;
+    if (f.pending || f.dragging) { held = { action: a, at: f.cursor }; return false; } // (not applied yet: looked at when it is)
+    if (must.ok(f)) return true;
+    if (must.say) remake = { q, say: must.say };
+    return false;
+  };
   const did = (a: ActionId): void => {
+    if (mini() && setFor && mustOf(progress.course, setFor, a) && !fits(a, fnow())) return;
     acted.add(a);
     if (current?.once && current.done.includes(a as never)) ran.add(current.id);
     const before = progress.learned;
@@ -720,7 +739,7 @@ export function createLearn(p: LearnParts) {
       return hull.length > 2 ? [{ kind: "poly", pts: [hull] }] : [];
     }
     if ("mover" in t) {
-      const g = gizmoOf(s);
+      const g = explodeHandles(s) ?? gizmoOf(s); // (in the exploded view the handles on the picked body are that view's own)
       if (!g) return [];
       return g.handles
         .filter((x) => x.kind === (t.mover === "arrows" ? "arrow" : "ring"))
@@ -794,9 +813,9 @@ export function createLearn(p: LearnParts) {
     teaches: (kind: string): boolean => { const t = teaches(kind); return !!t && !(progress.on && !progress.paused && p.inPractice() && progress.course === t.course); },
     teach: (kind: string): void => { const t = teaches(kind); if (t) choose(t.course, true, t.at); },
     /** the bottom line is saying that a part was done the wrong way: it stands over the lesson's line and the hidden-model note, or the block was made again with nothing to say why */
-    correcting: (text: string): boolean => progress.on && list().some((q) => q.wrong?.say === text || q.astray?.say === text),
+    correcting: (text: string): boolean => progress.on && list().some((q) => q.wrong?.say === text || q.astray?.say === text || mustSay(progress.course, q.id) === text),
     /** while the person's own model is put away: the words of the bottom bar, with the way back (`in_3149`) */
-    hiddenNote: (): Notice | null => progress.on && !progress.paused && p.inPractice() && p.hidden() && !list().some((q) => q.wrong?.say === p.state().session.message || q.astray?.say === p.state().session.message) ? { kind: "status", text: "Your model is hidden while in tutorial. Close tutorial to", keep: true, whole: true, action: { label: "Return to model", title: "Close the tutorial and show your model", run: () => shut() } } : null,
+    hiddenNote: (): Notice | null => progress.on && !progress.paused && p.inPractice() && p.hidden() && !list().some((q) => q.wrong?.say === p.state().session.message || q.astray?.say === p.state().session.message || mustSay(progress.course, q.id) === p.state().session.message) ? { kind: "status", text: "Your model is hidden while in tutorial. Close tutorial to", keep: true, whole: true, action: { label: "Return to model", title: "Close the tutorial and show your model", run: () => shut() } } : null,
     /** a phone: the words of the step, said in the page's bottom line (null: none) */
     line: (): { text: string; thanks: boolean } | null => draw.line(),
     /** the page is in a context the lessons do not cover (a drawing's sheet, `dec_drawings`): the guide is held, shows nothing and counts nothing, and goes on where it was when this is lifted */
@@ -853,7 +872,7 @@ export function createLearn(p: LearnParts) {
         viewMovedAt = performance.now();
         zoom += Math.abs(Math.log(i.factor));
         if (zoom > L.zoomLog) did("view.zoom");
-      } else if (i.type === "undo") { if (p.state().session.history.cursor > 0 || p.state().op) did("undo.used"); const h = p.state().session.history, last = h.commands[h.cursor - 1]; /* (the hollow lesson: the hollow itself, or a change of it, taken back by the person; one the kernel refused is no undo) */ if ((!p.state().op || p.state().op!.auto) && last) { if (last.type === "addStep" && last.step.type === "hollow") did("undone:hollow"); else if (last.type === "setStepParams" && h.scene.steps.some((x) => x.id === last.id && x.type === "hollow")) did("undone:hollowedit"); } } // (an undo with nothing to take back, or a redo with nothing to bring back, is not learning them, `in_3033`)
+      } else if (i.type === "undo") { if (p.state().session.history.cursor > 0 || p.state().op) did("undo.used"); const h = p.state().session.history, last = h.commands[h.cursor - 1]; /* (the hollow lesson: the hollow itself, or a change of it, taken back by the person; one the kernel refused is no undo) */ if ((!p.state().op || p.state().op!.auto) && last) { if (last.type === "addStep" && last.step.type === "hollow") did("undone:hollow"); else if (last.type === "setStepParams" && h.scene.steps.some((x) => x.id === last.id && x.type === "hollow")) did("undone:hollowedit"); else if (last.type === "addStep" && last.step.type === "combine") did("undone:combine"); else if (last.type === "setStepParams" && h.scene.steps.some((x) => x.id === last.id && x.type === "combine")) did("undone:keep"); else if (last.type === "batch" && last.commands.some((x) => x.type === "addStep" && x.step.params.fcut !== undefined)) did("undone:holes"); } } // (an undo with nothing to take back, or a redo with nothing to bring back, is not learning them, `in_3033`)
       else if (i.type === "redo") { if (fnow().redoable) did("redo.used"); }
       else if (i.type === "rename") did("history.rename");
       else if (i.type === "stepSet") did("history.number");
@@ -885,9 +904,15 @@ export function createLearn(p: LearnParts) {
         }
         if (g.on) { if (gameSince === null) gameSince = now; if (!g.held && (settings.input.spaceFly !== "hold" || now - gameSince >= L.holdMs)) flight = { ...g, held: true }; } else gameSince = null;
       }
+      if (remake) { const { q, say } = remake; doSetup(q, true); p.notify(say); return; }
       const facts = fnow();
       if (debug)
         debug.textContent = `${JSON.stringify(facts)}\nenv ${progress.env} on ${progress.on} paused ${progress.paused} awake ${awake} quiet ${Math.round(now - lastActivity)} down ${down}\ncurrent ${current?.id ?? "-"}  next ${pick(progress, list(), facts, ctx())?.step.id ?? "-"}\n` + list().map((l) => `${progress.learned.includes(l.id) ? "L" : "."}${progress.skipped.includes(l.id) ? "S" : "."}${l.steps.filter((x) => x.when(facts)).map((x) => x.id).join(",") || "."} ${l.id}`).join("\n");
+      if (held && !facts.pending && !facts.dragging) {
+        const { action, at } = held;
+        held = null;
+        if (facts.cursor >= at) did(action); // (taken back before it was applied: nothing to look at)
+      }
       const seen = observe(prev, facts);
       for (const a of seen) did(a);
       const wrong = mini() && progress.on && !progress.paused && p.inPractice() ? list().find((q) => q.id === setFor && !progress.learned.includes(q.id) && q.wrong && seen.includes(q.wrong.action)) : undefined;
@@ -900,7 +925,7 @@ export function createLearn(p: LearnParts) {
       if (facts.wallPull) { const d = p.state().drag; if (d && "handle" in d) wallDragged = true; } // (the arrow was dragged)
       else if (wallFrom !== null) { if ((facts.cursor > wallFrom || wallDragged) && !facts.sketching) did("face.pulled"); wallFrom = null; wallDragged = false; } // (pulled and kept, or pulled and then given up by a click elsewhere: the person did what the step asked, so it is not asked again for ever, `in_3086`)
       prev = facts;
-      { const many = progress.on && !progress.paused && p.inPractice() && facts.bodies >= 2; if (many !== extras) { extras = many; extrasFlip = true; } }
+      { const many = progress.on && !progress.paused && p.inPractice() && !mini() && facts.bodies >= 2; /* (a mini lesson's own model may have several) */ if (many !== extras) { extras = many; extrasFlip = true; } }
       if (progress.on && !progress.paused && p.inPractice()) progress = known(progress, list(), facts); // (only the practice part says what is known: the person's own solid, on the page before the lessons move to their project, marked Extrude learned and the lesson then said "Your solid is gone")
       if (progress !== saved) {
         saved = progress;
@@ -1035,6 +1060,16 @@ export function createLearn(p: LearnParts) {
       setKeyTicks(thanks ? [] : shown?.id === "gameFly" ? ticks(false) : shown?.id === "gameLook" ? ticks(true) : []);
       draw.stage(now - shownAt);
       let shapes: Shape[] = [];
+      if (current && !thanks && scrolledFor !== current.id) // (a number of a long box that is scrolled out of sight is brought into it, once for each step)
+        for (const q of (current.target ?? []).flatMap((t) => ("dom" in t ? t.dom : []))) {
+          const el = document.querySelector<HTMLElement>(q), box = el?.closest(".cad-window");
+          if (!el || !box) continue;
+          const a = el.getBoundingClientRect(), b = box.getBoundingClientRect();
+          if (a.height === 0) continue; // (a row not shown yet: looked at again next picture)
+          if (a.top < b.top + 40 || a.bottom > b.bottom - 60) el.scrollIntoView({ block: "center" });
+          scrolledFor = current.id;
+          break;
+        }
       if (current && !thanks) // (found at once: the pointer in the world starts at the part it goes to, not at the middle of the screen until the pulse comes)
         for (const t of current.target ?? []) {
           const got = resolve(t);

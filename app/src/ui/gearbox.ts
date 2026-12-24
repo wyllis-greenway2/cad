@@ -69,6 +69,7 @@ export function createGearBox(host: HTMLElement, h: GearBoxHandlers) {
             const many = f.choices.length > 3; // (a long list of names wraps, each its own button, instead of running out of the panel)
             group.style.cssText = `display:flex;gap:${SPACE.tight}${many ? ";flex-wrap:wrap;justify-content:flex-end;min-width:0" : ""}`;
             const buttons = f.choices.map((name, k) => squareButton(textButton(name, { click: () => h.entry(f.index ?? i, String(k)) }), { state: "pale", height: BAR_BTN, size: "body", strong: true }));
+            buttons.forEach((bt, k) => { bt.dataset.guidePick = bt.dataset.guideToggle = `${f.index ?? i}:${k}`; }); // (the guide points at a choice)
             group.append(...buttons);
             toggles[i] = buttons;
             const row = panelRow(f.label, group);
@@ -86,7 +87,7 @@ export function createGearBox(host: HTMLElement, h: GearBoxHandlers) {
           if (f.toggle) { // (a radius has a little toggle beside it to make it a chamfer, `in_1245`)
             const tg = f.toggle, group = document.createElement("div");
             group.style.cssText = `display:flex;gap:${SPACE.tight};flex:none`;
-            const buttons = tg.choices.map((name, k) => { const b = squareButton(textButton(name.slice(0, 1), { click: () => h.entry(tg.index, String(k)) }), { state: "pale", height: BAR_BTN, pad: SPACE_PX.row, size: "note", strong: true }); b.title = name; return b; });
+            const buttons = tg.choices.map((name, k) => { const b = squareButton(textButton(name.slice(0, 1), { click: () => h.entry(tg.index, String(k)) }), { state: "pale", height: BAR_BTN, pad: SPACE_PX.row, size: "note", strong: true }); b.title = name; b.dataset.guidePick = `${tg.index}:${k}`; return b; });
             group.append(...buttons);
             input.after(group);
             smallToggles[i] = buttons;

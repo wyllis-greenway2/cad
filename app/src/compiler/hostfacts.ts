@@ -3,7 +3,7 @@
 // is not asked for two graphs in turn for ever.
 import type { Scene } from "../operation/scene.ts";
 import { holeOfStep, screwOfStep } from "../operation/fasteners.ts";
-import { hostsOf, factKey } from "../operation/holehost.ts";
+import { hostsOf, factKey, asksKernel } from "../operation/holehost.ts";
 import type { HostFacts, FaceFact } from "../operation/holehost.ts";
 import type { KernelGraph, KernelResult } from "./kernel/adapter.ts";
 import type { Vec3 } from "../math/vec.ts";
@@ -19,7 +19,7 @@ function wanted(s: Scene, g: KernelGraph): Wanted {
     const op = at.get(`x_${st.id}`);
     if (!op) continue;
     if ((st.type === "rotate" || st.type === "scale") && st.params.rx !== undefined) out.pivot.push({ step: st.id, op: op.id });
-    for (const h of hostsOf(st)) if (h.kind === "face" && typeof op.target === "string") out.face.push({ key: factKey(st.id, h), op: op.target, name: h.face! });
+    for (const h of hostsOf(st)) if (asksKernel(h) && typeof op.target === "string") out.face.push({ key: factKey(st.id, h), op: op.target, name: h.face! });
   }
   return out;
 }

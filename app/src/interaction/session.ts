@@ -5,6 +5,7 @@ import { t } from "../shared/i18n.ts";
 import { seatedHoles, bodyGoneWith, holeState } from "../operation/holehost.ts";
 import { holeOfStep } from "../operation/fasteners.ts";
 import { adoptHoles, hardwareIn } from "./holeadopt.ts";
+import { markPulls } from "./holecarry.ts";
 import { plainError } from "./stepwords.ts";
 import { suppressSaid } from "./suppress.ts";
 import { ROWS } from "./rows.ts";
@@ -199,8 +200,9 @@ const atOddsMessage = (scene: Scene, ids: readonly string[], change: string, har
     const bodies = (rel?.parts ?? []).filter((q) => scene.parts[q]?.kind === "body").map((q) => bodyLabel(scene, q));
     return `${m.mode.replace(/([A-Z])/g, " $1").toLowerCase()}${bodies.length === 2 ? ` between ${bodies[0]} and ${bodies[1]}` : ""}`;
   });
-  if (hard) return `${change[0]!.toUpperCase()}${change.slice(1)} would put the bodies of these standing mates into ${hard} where they hold: hard bodies do not go into each other. Take one of the mates away, or move the hard body first: ${names.join("; ")}`;
-  return `${change[0]!.toUpperCase()}${change.slice(1)} would leave these standing mates unable to hold at once: ${names.join("; ")}. Take one of them away or change it first, or change something else`;
+  const What = change[0]!.toUpperCase() + change.slice(1);
+  if (hard) return `${What} would put the bodies of these standing mates into ${hard} where they hold: hard bodies do not go into each other. Take one of the mates away, or move the hard body first: ${names.join("; ")}`;
+  return `${What} would leave these standing mates unable to hold at once: ${names.join("; ")}. Take one of them away or change it first, or change something else`;
 };
 function standingFixes(h: History, stale: (h: History) => boolean): { fixes: Command[]; atOdds: string[]; hard?: string } {
   // all the standing mates solved together first (`in_329`); the ones put back one at a time (`in_321`) only if that did not hold
@@ -495,6 +497,7 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
   c = askThrough(s.history.scene, drawn.c); // (a cut that is made, or whose depth is changed, asks whether it comes out of the far side, `dec_feature_through_cut`)
   // a command that may move faces: holes from before they kept their face are given it first, from the model as it stands, in the same step of the history
   const adopt = opts.watchAll || changesShapes(c) ? adoptHoles(s.history.scene) : [];
+  c = markPulls(s.history.scene, c, adopt); // (a push / pull of a face with holes of the Cut takes them along, `holecarry.ts`)
   const withAdopted = (x: Command): Command => (adopt.length ? { type: "batch", commands: [...adopt, ...(x.type === "batch" ? x.commands : [x])] } : x);
   const r = exec(s.history, withAdopted(describedCommand(s.history.scene, c))); // (a relation to a part of the body is saved with its description, `in_316`)
   if (!r.ok) return { ...s, message: stepsNamed(s.history.scene, r.error) };

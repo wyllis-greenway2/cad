@@ -17,8 +17,9 @@ import { ROWS } from "./rows.ts";
 import { CONSTRAINT_ENTRIES } from "./constraintlist.ts";
 import type { MateMode } from "../operation/mates.ts";
 import { bodyPart, mateModeOf } from "../operation/mates.ts";
-import { measureReport, bodyNumber } from "./measure.ts";
+import { measureReport } from "./measure.ts";
 import { sketchNumberOf } from "../operation/sketchnames.ts";
+import { bodyLabel } from "../operation/bodynames.ts";
 import type { History } from "../operation/history.ts";
 import { movesSteps } from "../operation/history.ts";
 import type { Group } from "../operation/groups.ts";
@@ -124,7 +125,7 @@ export const stepRowName = (scene: Scene, id: string): string => {
 /** A message of the operation layer, which knows a step only by its id, with each id said as the row names the step. */
 export const stepsNamed = (scene: Scene, message: string): string => message.replace(/\bstep (s_\d+)\b/g, (all, id: string) => (scene.steps.some((x) => x.id === id) ? `step ${stepRowName(scene, id)}` : all));
 /** A body as the Bodies list names it (`in_335`: the messages say the same). */
-export const bodyLabel = (scene: Scene, ref: Ref): string => { const b = scene.parts[ref]; const named = b?.kind === "body" && typeof b.id === "string" ? scene.names?.[b.id] : undefined; return named ?? bodyNumber(scene, ref); };
+export { bodyLabel };
 /** The step that made a body, from the body's name (`x_<step>` or `x_<step>.<n>`). */
 export const stepOfBody = (id: string): string => id.replace(/^x_/, "").replace(/\.\d+$/, "");
 /** While bodies are isolated away, the row of each body still in view (its own, or its step's) is marked for the Exit Isolation button (`in_3093`). */

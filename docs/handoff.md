@@ -10580,6 +10580,27 @@ Second round of speed work (`in_3245`, `dec_speed_audit_fixes`): the ops made be
 ## Handoff 2930 — 2026-12-24
 `in_3340`: the safe cleanup: the switched-off faint hidden edges, the old fastener-hole dialog, unused code, settings, icons and 19 dead translation keys removed; `noUnusedLocals` on; app README corrected. Two faults mended: a closed ring left `state.menu` set (`closeMenus` in `main.ts`), and a failed browser save was silent (one notice per page load, translated by machine). Typecheck and text checks pass; **no test was run** though several were edited: a testing session is due. Left for the owner: Add part (in the roadmap), unused parameters.
 
+## Handoff 2931 — 2026-12-24
+`in_3341`, `in_3342` (the open faults). The commits made before the merge say `in_3330`, `in_3331`: those numbers were taken on the owner branch, so the record here was renumbered.
+- **Done:** a body's automatic number skips a name in use (`operation/bodynames.ts`); fastener holes follow a pull made after the Cut, turned ends and fillets (`dec_fastener_holes_follow_face`, points 7 to 12, AI's own); a drawing's PDF writes Chinese, Japanese, Korean, Hindi, Bengali, Thai and Vietnamese (Noto fonts on demand, 17 MB; HarfBuzz); a sketch name keeps off the numbers; bottom messages said whole in the language; no page error on an early press; a card picture for each of the 194 mini lesson chapters, and a chapter counts only what it asks (`Chapter.must`); a typed arc angle sets the angle; the new texts translated by machine into 21 languages.
+- **Deepening a boss on a turned block:** not reproduced; tests added (`test/turnedboss.test.ts`), no app code changed.
+- **Not done:** no native speaker has read the translations; what else is left is in `docs/roadmap.md`.
+- **Checked after merging the owner branch:** check_i18n, check_words, check_docs, check_spec (K98 lacks a test, not from this work), typecheck, layers, manufacturing, placeholders, build; 60 related test files one at a time (seven have failures, each with the same failing test names on the owner branch); a headless load in English, German and Japanese with no page errors. `npm run unused` reports the same 9 items as the owner branch. No full suite.
+
+## Handoff 2932 — 2026-12-24
+- **Done (`in_3251`):** the second round of deeper mini lessons (constraints, push-pull, scale, booleans, fasteners, gears, models, move) is merged with the owner branch: adapted to the newer view (no bottom strip, the new Subtract), and merged with its card pictures and step checks. Every chapter has a picture; the arc-angle chapter is back (the fault is mended on the branch). Translations are machine-made.
+- **Checked:** all 355 mini lesson chapters played in a headless browser (mouse, 1280x800), all ended learned; typecheck, check_i18n, check_words, check_docs. **Not** played: the beginner course, touch, wrong-way paths. No tests run; `app/test/guideaccept.test.ts` was edited for the new chapters and not run.
+- **Open:** what was seen and not mended is in `docs/roadmap.md`, "## Now".
+
+
+## Handoff 2933 — 2026-12-24
+
+`in_3343`: the move orb and arrows are hidden while boolean controls are up; Subtract opens with nothing chosen for the person, a click takes a body in or out (first is cut), nothing is shown cut until Enter, and on touch a tap no longer counts as apply there. Lesson and tests brought along; tests not run; not seen in a page (the 3+ bodies cause is read from the code, not reproduced). `in_3344`: one + / − boolean tool was proposed by the person and discussed, not built; open: whether a − cutter stays after the operation.
+
+## Handoff 2934 — 2026-12-24
+
+Mend: commit `04156c34` was pushed with merge conflict markers in four files (the commit ran on after the merge failed). Resolved: the newer lesson files are kept, the Subtract lesson chapters follow the click-to-choose flow ("Two bodies need no picking" is gone with what it taught). Checked: typecheck, layers, check_i18n, check_words, check_docs; no tests, not seen in a page. The one + / − boolean tool (`in_3345`, `in_3346`) is **not to be built yet**: the person is still brainstorming. Open: whether a − body stays whole or is split in a mixed operation.
+
 ## Handoff 2926 — 2026-12-23
 `in_3229`, faults the checkers found in the first naming fixes, mended in `facenames.mjs` and `anchors.ts` (checked by targeted node scripts and `typecheck`; no tests run). Mended: a sibling piece no longer stands in when pieces move by their spacing; a relation follows a line cut or made one; a face trimmed past half keeps its second name; a piece of a split face answers to its name when the named piece goes; a gear's other tooth tips no longer all become one pulled face's names; saved rounds resolve again; equal pieces no longer swap; wheel-notch opens as fast as before. **Taken back:** audit 13 (`:end` goes to the lowest cap, not the main figure's), because files already saved name caps that way. **Still open:** a `#k` reference can still pass to a sibling when pieces are made one (audit 4, 21 where lengths match); `ring-through` with `s_002` at 0.6 can fail with "invalid solid" (a from-scratch build fails the same way before the fixes; the old cached solid hid it); one saved pull on `push-through` gives 9551.7 mm3 where the old code gave 9501.4.
 
@@ -10594,3 +10615,6 @@ Second round of speed work (`in_3245`, `dec_speed_audit_fixes`): the ops made be
 
 ## Handoff 2932 — 2026-12-24
 `in_3229`, the last check of the naming fixes. **Reverted:** handoff 2931 (audit 7), `interpreter.mjs` back to 83e55791: the copy taken for the prism cache changed a first open (two edges of `hollow-pockets` and one more in a `face-edits` case came out end for end). **Audit 7 is open again:** a depth edit can drop a body in one session. **Left:** that `face-edits` case (made by node script) still opens with four body edges end for end against the code without the naming fixes; volumes and drawn geometry are the same. Both fixtures compared by node scripts; `typecheck`, check_docs; no tests run.
+
+## Handoff 2940 — 2026-12-24
+`in_3229`: the naming fixes are merged with the branch and pushed. Audit 7 (a depth edit dropping a body) is mended: the copy is back in the extrude cache after being taken out for two edges listed end for end on `hollow-pockets` (no change to volumes, errors, relations or what is drawn). Body numbering: the branch's own mend (`operation/bodynames.ts`) replaces this session's. **Still open** are listed in the roadmap's naming bullet. Checked: typecheck, check_docs, check_i18n, check_words, targeted node scripts. No tests run, not seen in a page. **Next:** a testing session when the owner asks; existing tests that expect old rank names may need updating.

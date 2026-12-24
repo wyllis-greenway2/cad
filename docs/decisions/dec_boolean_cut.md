@@ -3,7 +3,7 @@ id: dec_boolean_cut
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3330, in_294, in_2703, in_2704, in_2705
+human_input: in_3343, in_3330, in_294, in_2703, in_2704, in_2705
 date: 2026-11-14
 depends_on:
   - dec_independent_bodies: the bodies that are combined are the independent bodies, named by the steps that made them
@@ -86,6 +86,6 @@ Seen while fixing and not changed (not of this task): a Subtract that cuts sever
 **Touches what everything shares:** the engine's `combine` and `trackBodies` (`compiler/kernel/occt/interpreter.mjs`, `bodies.mjs`: a kept body is told to the naming of bodies outright, since it often shares its middle with the result; only steps that name kept bodies take that path), the delete of a body (`interaction/actions.ts`), and `controller.ts` (the rule that a change of selection gives up Parts now spares the input that opened it; the rule that goes back to the end of History waits while a step's bubbles are open; after review, the rule that a move in History gives the bubbles up, and `doUndo` / `doRedo` in `control/modal.ts`). These most need a real page and a testing session.
 
 ## Subtract works as Parts does, with a swap (`in_3330`; replaces Subtract's two prompts above)
-- Subtract opens straight into the Parts tool's state: the bodies see-through, the result shown, a plus or minus on each cutter. The first body chosen is cut by the others; with exactly two bodies in the model nothing needs choosing. With three or more and fewer than two chosen, one prompt asks for them, then Enter.
+- Subtract opens with the bodies see-through and nothing chosen for the person (bodies selected already are taken). A click on a body takes it in or out: the first is the one cut, the rest cut it; each cutter has a plus or minus. **Nothing is shown cut until Enter** (a step opened again does show its result). The move orb and arrows are hidden while any boolean's controls are up (`in_3343`).
 - **Swap** (a ⇄ control on each body that is cut, and a button in the bar) exchanges the two sides: what was cut now cuts. Any plus stays with being a cutter.
 - A step opened again by its pencil can be swapped too: `setStepParams` then takes the new `parts`. The result is then named after the other body, so later steps that used the old one may fail and say so.

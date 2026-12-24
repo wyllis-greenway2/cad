@@ -19,7 +19,7 @@ import { normalOfPlane } from "../operation/part.ts";
 import { bodyOfPart } from "../operation/roundbody.ts";
 import { keptThrough } from "../operation/throughcut.ts";
 import { hostFrame } from "../operation/holehost.ts";
-import type { HostRecord } from "../operation/holehost.ts";
+import type { HostRecord, Turn } from "../operation/holehost.ts";
 
 /** What a face is the result of, and what to change to move it. */
 export type FaceEdit =
@@ -459,7 +459,8 @@ export function hostOfFace(scene: Scene, ref: Ref): HostRecord | null {
     return at && dot(at.n, nf) > 1 - 1e-6 && near(dot(at.n, sub(f.at, at.o)), 0) ? { ...r, ...(id ? { body: id } : {}), f: at } : null;
   };
   const first = rec && rec.kind !== "side" ? holds({ ...rec, ...(id ? { body: id } : {}) }) : null;
-  if (first) return first;
+  // (of a push / pull's end its name is kept too: the face it stands on may move, which its own numbers do not say)
+  if (first) return first.kind === "prism" && f.stable ? { ...first, face: f.stable } : first;
   // a side is the side of the extrusion whose sketch has the line; the face in a sketch plane is found by the plane and the sketch it stands over. Where two extrusions could equally have made the face (two pieces
   // of one height), its name says which; the ends are looked for only in a step the name says
   const named = /^x_(s_\d+):/.exec(f.stable ?? "")?.[1];
@@ -493,7 +494,8 @@ export function hostOfFace(scene: Scene, ref: Ref): HostRecord | null {
  */
 export function namedHost(scene: Scene, ref: Ref, mouth: Vec3, out: Vec3): HostRecord | null {
   const f = scene.parts[ref];
-  if (f?.kind !== "plane" || f.origin !== "body" || !f.stable || f.rounded) return null;
+  if (f?.kind === "plane" && f.origin === "body" && f.rounded) return filletHost(scene, ref, mouth, out);
+  if (f?.kind !== "plane" || f.origin !== "body" || !f.stable) return null;
   const body = bodyOfPart(scene, ref), id = body ? (scene.parts[body] as { id?: string } | undefined)?.id : undefined;
   const of = { id: "", kind: "face" as const, face: f.stable, ...(id ? { body: id } : {}) };
   const n = normalize(out);
@@ -506,7 +508,49 @@ export function namedHost(scene: Scene, ref: Ref, mouth: Vec3, out: Vec3): HostR
     return { ...of, f: { o: foot, u: axis, n, k: 1, r: dot(radial, n) > 0 ? f.curved.radius : -f.curved.radius } };
   }
   if (dot(normalOfPlane(f), n) < 1 - 1e-6 || Math.abs(dot(n, sub(mouth, f.at))) > 1e-3) return null;
-  return { ...of, f: { o: mouth, u: normalize(cross(n, Math.abs(n[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0])), n, k: 1 } };
+  const t = turnOf(scene, f.stable, n, mouth);
+  return { ...of, f: { o: mouth, u: normalize(cross(n, Math.abs(n[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0])), n, k: 1, ...(t ? { t } : {}) } };
+}
+/** What turns this flat face when a number of its step changes: the angle of the revolve it ends, or the section's sketch plane of the loft it ends. The name is only read. */
+function turnOf(scene: Scene, name: string, n: Vec3, at: Vec3): Turn | undefined {
+  const st = scene.steps.find((x) => name.startsWith(`x_${x.id}:`));
+  if (st?.type === "revolve") {
+    const p: Vec3 = [Number(st.params.ax), Number(st.params.ay), Number(st.params.az)], d = normalize([Number(st.params.dx), Number(st.params.dy), Number(st.params.dz)]);
+    // (an end of a part turn: a flat face with the axis lying in it; the step's numbers are as it was made, so no move of the body since is allowed)
+    const moved = scene.steps.slice(scene.steps.indexOf(st) + 1).some((x) => x.type === "move" || x.type === "rotate" || x.type === "scale");
+    return !moved && Math.abs(Number(st.params.angle)) < 360 && near(dot(n, d), 0) && near(dot(n, sub(p, at)), 0) ? { rev: st.id, a: Number(st.params.angle) } : undefined;
+  }
+  if (st?.type !== "loft") return undefined;
+  for (const ref of figureRefs(st)) { // (the one section whose plane the face lies in)
+    const drawn = scene.parts[ref], pl = drawn?.plane ? scene.parts[drawn.plane] : undefined;
+    if (pl?.kind === "plane" && Math.abs(dot(normalOfPlane(pl), n)) > 1 - 1e-6 && near(dot(n, sub(pl.at, at)), 0)) return { pl: ref, at: pl.at, u: pl.u, n: normalOfPlane(pl) };
+  }
+  return undefined;
+}
+/** The record of a hole on a fillet: the step that made it and the two flat faces it is rounded between, each found the way a hole on it would be. Null when those cannot be told. */
+function filletHost(scene: Scene, ref: Ref, mouth: Vec3, out: Vec3): HostRecord | null {
+  const f = scene.parts[ref];
+  if (f?.kind !== "plane" || !f.mesh || !f.round || !f.radius) return null;
+  const edit = faceEdit(scene, ref);
+  if (edit?.kind !== "edgeSize" || (edit.mode ?? "fillet") !== "fillet" || edit.also?.length || edit.d2 !== undefined) return null;
+  const c = f.round.center, axis: Vec3 = f.round.dir ? normalize(f.round.dir) : [0, 1, 2].map((k) => (k === f.round!.axis ? 1 : 0)) as unknown as Vec3;
+  const radialAt = (p: Vec3): Vec3 => { const d = sub(p, c); return sub(d, scale(axis, dot(d, axis))); };
+  const radial = radialAt(mouth), n = normalize(out), r = f.radius, way = f.round.convex ? 1 : -1;
+  if (Math.abs(length(radial) - r) > 1e-3 || Math.abs(Math.abs(dot(radial, n)) - length(radial)) > 1e-4) return null;
+  const m = f.mesh, ends: Vec3[] = [];
+  for (let i = 0; i + 2 < m.length; i += 3) ends.push(normalize(radialAt([m[i]!, m[i + 1]!, m[i + 2]!])));
+  const body = bodyOfPart(scene, ref), id = body ? (scene.parts[body] as { id?: string } | undefined)?.id : undefined;
+  const walls: HostRecord[] = [];
+  for (const p of Object.values(scene.parts)) {
+    if (p.kind !== "plane" || p.origin !== "body" || p.curved || p.rounded || p.round || !p.mesh || bodyOfPart(scene, p.ref) !== body) continue;
+    const pn = normalOfPlane(p);
+    if (!near(dot(pn, axis), 0) || Math.abs(dot(pn, sub(p.at, c)) - way * r) > 1e-3 || !ends.some((e) => dot(e, scale(pn, way)) > 1 - 1e-4) || walls.some((w) => dot(w.f!.n, pn) > 1 - 1e-6)) continue;
+    const rec = hostOfFace(scene, p.ref);
+    if (rec) walls.push(rec);
+  }
+  if (walls.length !== 2) return null;
+  const foot = add(c, scale(axis, dot(sub(mouth, c), axis)));
+  return { id: edit.step, kind: "fillet", walls: [walls[0]!, walls[1]!], ...(id ? { body: id } : {}), f: { o: foot, u: axis, n, k: 1, r: dot(radial, n) > 0 ? r : -r } };
 }
 
 /** Whether the body this part is of was brought in whole by an import step (a file, a pasted copy, the copies of a repeat made independent): no step of the history made its faces one by one. */

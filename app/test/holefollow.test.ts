@@ -193,6 +193,10 @@ test("in_3323: a pull that adds material over a hole says what that did: a plain
   for (const [v, said] of [[vals({ depth: "6", place: "single" }), /runs up through the new material/], [vals({ kind: "counterbore", depth: "8", place: "single" }), /counterbore is now 5 mm under/], [vals({ kind: "nutPocket", depth: "8", place: "single" }), /nut pocket is now 5 mm under/]] as const) {
     const b = block(20);
     let s = cut(b.s, v, face(b.s, 20));
+    // (another step between the Cut and the pull: the pull is made where it stands, on top of the hole, `in_3341`)
+    const r = drawSquaredRectangle(scene(s), worldRef("XY"), [200, 0, 0], [260, 40, 0], [1, 0, 0], [0, 1, 0]);
+    s = run(s, r.command);
+    s = run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type: "extrude", parts: r.lines, params: { depth: 8 } } });
     s = run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type: "pushPull", parts: [face(s, 20) as never], params: { depth: 5, nx: 0, ny: 0, nz: 1, fd: 20, extend: 1 } } });
     assert.match(s.message ?? "", said);
     assert.deepEqual(mouths(s), [20]);
@@ -425,4 +429,177 @@ test("in_3323: a screw and the plate taken somewhere together still go with the 
   const was = where(s);
   s = deepen(s, t.ex[0]!, 18);
   assert.deepEqual(where(s), [was[0], was[1]! + 10, was[2]]);
+});
+
+/** the push / pull tool on a face, as the page uses it: after a Cut it makes a step of its own */
+function pull(s: Session, ref: string, value: number): Session {
+  const op = startOp(scene(s), [ref] as never, "pushpull");
+  assert.ok(op.ok);
+  return runOp(s, { ...(op as { op: Op }).op, value })!.session;
+}
+const faces = (s: Session) => Object.values(scene(s).parts).filter((p) => p.kind === "plane" && p.origin === "body") as unknown as { ref: string; stable?: string; curved?: { radius: number }; rounded?: string; radius?: number }[];
+const named = (s: Session, stable: string) => faces(s).find((f) => f.stable === stable)!.ref;
+const holeAt = (s: Session) => holeOfStep(scene(s).steps.find((x) => holeOfStep(x))!)!.at.map((v) => Math.round(v * 100) / 100);
+
+for (const [name, v] of [
+  ["a blind hole", vals({ depth: "6", place: "single" })],
+  ["a hole right through", vals({ place: "single" })],
+  ["a countersunk hole", vals({ kind: "countersunk", place: "single" })],
+  ["a nut pocket", vals({ kind: "nutPocket", depth: "8", place: "single" })],
+] as const) {
+  test(`in_3341: ${name} follows a push / pull made after the Cut, and the History keeps its order`, () => {
+    const b = block(20);
+    const cutOnly = cut(b.s, v, face(b.s, 20));
+    for (const by of [5, -5]) {
+      let s = pull(cutOnly, face(cutOnly, 20), by);
+      const step = scene(s).steps.at(-1)!;
+      assert.equal(step.type, "pushPull");
+      assert.deepEqual(mouths(s), [20 + by]);
+      near(volumes(s)[0]!, fresh(20 + by, v));
+      assert.ok(!SEATED.test(s.message ?? ""), s.message ?? "");
+      s = run(s, { type: "setStepParams", id: step.id, params: { depth: by + 3 } }, { watchAll: true });
+      assert.deepEqual(mouths(s), [23 + by]);
+      near(volumes(s)[0]!, fresh(23 + by, v));
+      const opened = openSession(kernel, saveText(s));
+      assert.ok(opened.ok);
+      assert.deepEqual(mouths(opened.value), [23 + by]);
+      // moved before the Cut in the History, the hole is still on the face as pulled
+      const first = scene(s).steps.find((x) => holeOfStep(x))!.id;
+      const before = run(s, { type: "moveSteps", ids: [step.id], before: first }, { watchAll: true });
+      assert.deepEqual(mouths(before), [23 + by]);
+      s = run(s, { type: "removeStep", id: step.id }, { watchAll: true });
+      assert.deepEqual(mouths(s), [20]);
+      near(volumes(s)[0]!, fresh(20, v));
+    }
+  });
+}
+test("in_3341: the screw and washer follow a pull of their face, the far nut a pull of the other", () => {
+  const b = block(20);
+  let s = cut(b.s, vals({ washer: "yes", insert: "screw", far: "nut", place: "single" }), face(b.s, 20));
+  const z = (x: Session) => (bodies(x) as { bbox?: { min: number[]; max: number[] } }[]).slice(1).map((q) => [q.bbox!.min[2]!, q.bbox!.max[2]!].map((v) => Math.round(v * 10) / 10));
+  const was = z(s);
+  s = pull(s, face(s, 20), 5);
+  const moved = (by: number[]) => was.map((q, i) => q.map((v) => Math.round((v + by[i]!) * 10) / 10));
+  assert.deepEqual(z(s), moved([5, 5, 0]));
+  s = pull(s, named(s, `x_${b.ex}:start`), 4);
+  assert.deepEqual(z(s), moved([5, 5, -4]));
+});
+test("in_3341: a screw taken out and put back by hand where the hole went is not moved a second time", () => {
+  const b = block(20);
+  let s = cut(b.s, vals({ insert: "screw", place: "single" }), face(b.s, 20));
+  const move = (x: Session, axis: number, value: number) => run(x, { type: "addStep", step: { id: nextId(scene(x), "s"), type: "move", parts: [screwBody(x).ref as never], params: { axis, value, body: screwBody(x).id, follow: 1 } } });
+  const start = where(s);
+  s = move(s, 0, 200);
+  s = deepen(s, b.ex, 30);
+  s = move(move(s, 0, -200), 2, 10);
+  assert.deepEqual(where(s).slice(0, 2), [start[0], start[1]! + 10]);
+  s = deepen(s, b.ex, 40);
+  assert.deepEqual(where(s).slice(0, 2), [start[0], start[1]! + 20]);
+});
+test("in_3341: a hole on the end of a part turn goes round with the angle", () => {
+  const ring = (angle: number) => {
+    let s = createSession(kernel);
+    const r = drawSquaredRectangle(scene(s), worldRef("XZ"), [10, 0, 0], [40, 0, 20], [1, 0, 0], [0, 0, 1]);
+    s = run(s, r.command);
+    return run(s, { type: "addStep", step: { id: "s_800", type: "revolve", parts: r.lines, params: { angle, ax: 0, ay: 0, az: 0, dx: 0, dy: 0, dz: 1 } } });
+  };
+  const made = (angle: number) => { const s = ring(angle); return cut(s, vals({ depth: "5", place: "single" }), named(s, "x_s_800:end")); };
+  let s = made(90);
+  for (const angle of [150, 60]) {
+    s = run(s, { type: "setStepParams", id: "s_800", params: { angle } }, { watchAll: true });
+    assert.deepEqual(holeAt(s), holeAt(made(angle)));
+    near(volumes(s)[0]!, volumes(made(angle))[0]!);
+    assert.ok(!SEATED.test(s.message ?? ""), s.message ?? "");
+  }
+});
+test("in_3341: a hole on the end of a loft follows its section when that is tilted", () => {
+  let s = createSession(kernel);
+  const a = drawSquaredRectangle(scene(s), worldRef("XY"), [0, 0, 0], [40, 40, 0], [1, 0, 0], [0, 1, 0]);
+  s = run(s, a.command);
+  s = run(s, { type: "addPart", part: { ref: "d/top.pl" as never, kind: "plane", origin: "drawn", plane: null, movable: false, at: [0, 0, 30], u: [1, 0, 0], v: [0, 1, 0] } as never });
+  const top = drawSquaredRectangle(scene(s), "d/top.pl" as never, [5, 5, 30], [35, 35, 30], [1, 0, 0], [0, 1, 0]);
+  s = run(s, top.command);
+  const op = startOp(scene(s), [a.lines[0], top.lines[0]] as never, "loft");
+  assert.ok(op.ok);
+  s = runOp(s, (op as { op: Op }).op)!.session;
+  const loft = scene(s).steps.at(-1)!;
+  s = cut(s, vals({ depth: "5", place: "single" }), named(s, `x_${loft.id}:end`));
+  s = run(s, { type: "transformFigure", parts: String(loft.params.also).split(",") as never, plane: "d/top.pl" as never, newPlane: "d/tilted.pl" as never, turns: [{ axis: 1, angle: 10 }], pivot: [0, 0, 30], translate: [0, 0, 0] }, { watchAll: true });
+  const [c, n] = [Math.cos(Math.PI / 18), Math.sin(Math.PI / 18)];
+  assert.deepEqual(holeAt(s), [20 * c, 20, 30 - 20 * n].map((v) => Math.round(v * 100) / 100));
+});
+test("in_3341: a hole on a fillet follows its radius and the body's depth, and a chamfer in its place is said", () => {
+  const b = block(20);
+  const corners = (x: Session, ref: string) => (scene(x).parts[ref as never] as unknown as { at: number[] }).at;
+  const edge = (Object.values(scene(b.s).parts).filter((p) => p.kind === "line" && p.origin === "body") as unknown as { ref: string; a: string; b: string }[]).find((e) => [e.a, e.b].every((c) => corners(b.s, c)[1] === 0 && corners(b.s, c)[2] === 20))!;
+  const rounded = (value: number) => run(b.s, { type: "addStep", step: { id: "s_900", type: "edgeMod", parts: [edge.ref as never], params: { mode: "fillet", value } } });
+  const holed = (value: number) => { const s = rounded(value); return cut(s, vals({ depth: "4", place: "single" }), faces(s).find((f) => f.rounded)!.ref); };
+  let s = holed(10);
+  s = run(s, { type: "setStepParams", id: "s_900", params: { value: 14 } }, { watchAll: true });
+  assert.deepEqual(holeAt(s), holeAt(holed(14)));
+  near(volumes(s)[0]!, volumes(holed(14))[0]!);
+  const at = holeAt(s);
+  s = deepen(s, b.ex, 30);
+  assert.deepEqual(holeAt(s), [at[0], at[1], at[2]! + 10]);
+  s = run(s, { type: "setStepParams", id: "s_900", params: { mode: "chamfer" } }, { watchAll: true });
+  assert.match(s.message ?? "", SEATED);
+});
+test("in_3341: a hole in a round wall away from the origin follows a pull of that wall", () => {
+  let s = createSession(kernel);
+  const r = drawSquaredRectangle(scene(s), worldRef("XZ"), [10, 0, 0], [40, 0, 20], [1, 0, 0], [0, 0, 1]);
+  s = run(s, r.command);
+  s = run(s, { type: "addStep", step: { id: "s_800", type: "revolve", parts: r.lines, params: { angle: 360, ax: 0, ay: 0, az: 0, dx: 0, dy: 0, dz: 1 } } });
+  s = run(s, { type: "addStep", step: { id: "s_801", type: "move", parts: [bodies(s)[0]!.ref as never], params: { axis: 0, value: 70, follow: 1 } } });
+  const outer = (x: Session) => faces(x).find((f) => (f.curved?.radius ?? f.radius) === 40)!.ref;
+  s = cut(s, vals({ depth: "5", place: "single" }), outer(s));
+  const was = holeAt(s);
+  s = pull(s, outer(s), 3);
+  assert.equal(scene(s).steps.at(-1)!.type, "pushPull");
+  near(Math.hypot(holeAt(s)[0]! - 70, holeAt(s)[1]!), 43);
+  assert.equal(holeAt(s)[2], was[2]);
+  assert.ok(!SEATED.test(s.message ?? ""), s.message ?? "");
+});
+test("in_3341: a hole on a mirrored copy follows a deeper body and a pull of the copy's face", () => {
+  const b = block(20);
+  let s = run(b.s, { type: "addStep", step: { id: "s_900", type: "pattern", parts: [bodies(b.s)[0]!.ref as never], params: { mode: "mirror", px: 130, py: 0, pz: 0, nx: 1, ny: 0, nz: 0 } } });
+  const top = `x_s_900:x_${b.ex}:end@1`;
+  s = cut(s, vals({ depth: "6", place: "single" }), named(s, top));
+  s = deepen(s, b.ex, 30);
+  assert.deepEqual(mouths(s), [30]);
+  s = pull(s, named(s, top), 5);
+  assert.deepEqual(mouths(s), [35]);
+  assert.ok(!SEATED.test(s.message ?? ""), s.message ?? "");
+});
+test("in_3341: with another step between the Cut and the pull the hole stays, and it is said", () => {
+  const b = block(20);
+  let s = cut(b.s, vals({ depth: "6", place: "single" }), face(b.s, 20));
+  const r = drawSquaredRectangle(scene(s), worldRef("XY"), [200, 0, 0], [260, 40, 0], [1, 0, 0], [0, 1, 0]);
+  s = run(s, r.command);
+  s = run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type: "extrude", parts: r.lines, params: { depth: 8 } } });
+  s = pull(s, named(s, `x_${b.ex}:end`), 5);
+  assert.deepEqual(mouths(s), [20]);
+  assert.match(s.message ?? "", /runs up through the new material/);
+});
+test("in_3341: a hole cut on the end of a push / pull follows a deeper body", () => {
+  const b = block(20);
+  let s = cut(b.s, vals({ depth: "6", place: "single" }), face(b.s, 0, -1));
+  s = pull(s, face(s, 20), 5);
+  s = cut(s, vals({ depth: "6", place: "single" }), face(s, 25));
+  s = deepen(s, b.ex, 30);
+  assert.deepEqual(mouths(s), [0, 35]);
+  assert.ok(!SEATED.test(s.message ?? ""), s.message ?? "");
+  const opened = openSession(kernel, saveText(s));
+  assert.ok(opened.ok);
+  assert.deepEqual(mouths(deepen(opened.value, b.ex, 20)), [0, 25]);
+  s = pull(s, face(s, 35), 5);
+  assert.deepEqual(mouths(s), [0, 40]);
+});
+test("in_3341: a screw moved away by hand does not stop a later pull taking its hole", () => {
+  const b = block(20);
+  let s = cut(b.s, vals({ insert: "screw", place: "single" }), face(b.s, 20));
+  s = run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type: "move", parts: [screwBody(s).ref as never], params: { axis: 0, value: 200, body: screwBody(s).id, follow: 1 } } });
+  const was = where(s);
+  s = pull(s, face(s, 20), 5);
+  assert.deepEqual(mouths(s), [25]);
+  assert.deepEqual(where(s), was);
 });

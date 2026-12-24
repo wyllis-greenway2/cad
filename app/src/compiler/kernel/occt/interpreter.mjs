@@ -4398,8 +4398,11 @@ function describeError(e, op) {
     if (!d.largest) return chamfer ? `a chamfer cannot be made ${where} at any size: the kernel cannot blend the corner where it meets the other edges, even with them (select the edges that meet it too, or change the shape there)` : `a fillet cannot be made ${where} at any size: the kernel cannot blend the corner where it meets the other edges, even with them (select the edges that meet it too, or change the shape there)`;
     return chamfer ? `a chamfer of ${size} mm cannot be made ${where}: the most that works here is about ${d.largest} mm (a fillet or chamfer made earlier next to it can also stop it)` : `a fillet of ${size} mm cannot be made ${where}: the most that works here is about ${d.largest} mm (a fillet or chamfer made earlier next to it can also stop it)`;
   }
-  if (e instanceof Error) return e.message;
-  if (typeof e === "string") return e;
+  // (a message of the kernel's library or of JavaScript itself is English for a programmer, not for the person: the plain sentence below is said instead)
+  const own = (m) => !/BRep|Standard_|Geom[A-Za-z]*_|TopoDS|command not done|Cannot read|is not a function|is not defined|Aborted|RuntimeError/.test(m);
+  if (e instanceof Error && !(e instanceof TypeError || e instanceof RangeError || e instanceof ReferenceError) && own(e.message)) return e.message;
+  if (typeof e === "string" && own(e)) return e;
+  if (e instanceof Error || typeof e === "string") console.warn("kernel:", e);
   // the kernel says nothing when it cannot build a shape: say what was being done, and the usual reason
   if (op?.type === "edgeMod") return op.mode === "chamfer" ? "the kernel could not make a chamfer of that size on this edge: it is probably too big for the faces beside it (try a smaller size)" : "the kernel could not make a fillet of that size on this edge: it is probably too big for the faces beside it (try a smaller size)";
   if (op?.type === "cylRadius" || op?.type === "cylMove" || op?.type === "faceExtrude" || op?.type === "faceExtend") return "the kernel could not make that size (it may be too small, too big, or run into another part of the model)";

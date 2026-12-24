@@ -1,5 +1,6 @@
 // The measure report (`dec_measure_report`, `in_546`, `in_616`): what the selection is, in numbers, as lines of text for a panel. Pure: the scene and the selection in, sections out. The tape measure's bubbles
 // (`tape.ts`) stay; this says more and is not tied to faces. Nothing is guessed: a number the model does not have is left out.
+import { bodyLabel } from "../operation/bodynames.ts";
 import { isBodyHidden } from "../operation/commands.ts";
 import { units } from "../shared/units.ts";
 import { roundedText, placesText, angleWithUnit } from "../shared/numbers.ts";
@@ -87,26 +88,10 @@ function partsOfBody(scene: Scene, ref: Ref): Part[] {
 }
 /** The weight of a volume at the material's density (`settings.measure`), in grams. */
 /**
- * The name a body goes by when none was given: "Body" and its place among the bodies. A name the owner gave another body is not given out a second time (Body 1 renamed "Body 2" before there was a second body): the
- * body takes the next number past the count that nobody has.
- */
-export function bodyNumber(scene: Scene, ref: Ref): string {
-  const all = Object.values(scene.parts).filter((p) => p.kind === "body");
-  const given = new Set(all.flatMap((b) => (typeof b.id === "string" && scene.names?.[b.id] ? [scene.names[b.id]!] : [])));
-  let spare = all.length;
-  for (let i = 0; i < all.length; i++) {
-    const b = all[i]!;
-    let label = `Body ${i + 1}`;
-    if (!(typeof b.id === "string" && scene.names?.[b.id])) while (given.has(label)) label = `Body ${++spare}`;
-    if (b.ref === ref) return label;
-  }
-  return "Body 0";
-}
-/**
  * A body as the Bodies list names it (`panels.ts` `bodyLabel`: the name given there, else its number), with "(hidden)" when its eye is off: the report said "Body 1" and "To Body 2" of bodies renamed Flange and Gasket, and
- * counted a hidden one without a word (`in_2689`, `onshape-measure-ignores-body-names`). Read here from `scene.names`, not through `panels.ts`, which imports this module.
+ * counted a hidden one without a word (`in_2689`, `onshape-measure-ignores-body-names`). The name is `operation/bodynames.ts`'s, not `panels.ts`'s, which imports this module.
  */
-const bodyName = (scene: Scene, b: Extract<Part, { kind: "body" }>): string => `${(typeof b.id === "string" ? scene.names?.[b.id] : undefined) ?? bodyNumber(scene, b.ref)}${isBodyHidden(scene, b.ref) ? " (hidden)" : ""}`;
+const bodyName = (scene: Scene, b: Extract<Part, { kind: "body" }>): string => `${bodyLabel(scene, b.ref)}${isBodyHidden(scene, b.ref) ? " (hidden)" : ""}`;
 const grams = (volumeMm3: number): number => (volumeMm3 / 1000) * settings.measure.densityGramsPerCm3;
 
 function bodySection(scene: Scene, body: Extract<Part, { kind: "body" }>, title: string): MeasureSection {

@@ -1,6 +1,6 @@
 // The Revolve lesson (`dec_mini_lessons`, `in_3251`): short chapters, each on a practice model made to show one thing the operation can do: full and part turns, the axis (a line picked first or clicked after,
 // a corner, a world axis, the orb moved and held), a spiral, a twist, holes, several sketches at once, a cut, and changing it later.
-import { fromRing, inBar, block, column, type Chapter, type Course, type Step } from "./kit.ts";
+import { fromRing, inBar, block, column, stepNum, type Chapter, type Course, type Must, type Step } from "./kit.ts";
 import type { Facts } from "../facts.ts";
 import { drawArc, drawChain, drawCircle, drawRectangle } from "../../../operation/build.ts";
 import { nextId, type Scene } from "../../../operation/scene.ts";
@@ -86,11 +86,43 @@ const WIRE: readonly [number, number, number] = [15, 0, 13];
 const POST = "Click the upright line.";
 const pencil = '[data-step] [data-guide-part="numbers"]';
 
+// ---- what each revolve must come out as: the numbers of the step (`angle`, `advance`, a point of the axis `ax`.. and its way `dx`..) ----
+const n = (f: Facts, key: string): number => stepNum(f, "revolve", key);
+const is = (x: number, v: number): boolean => Math.abs(x - v) < 0.01;
+/** the rise of one full turn, as it is typed (the step keeps the rise over its whole angle) */
+const perTurn = (f: Facts): number => (n(f, "advance") * 360) / Math.abs(n(f, "angle"));
+const sweptBy = (f: Facts, a: number): boolean => is(Math.abs(n(f, "angle")), a);
+/** about an upright line / the world's Z axis */
+const up = (f: Facts): boolean => Math.abs(n(f, "dz")) > 0.99;
+const zAxis = (f: Facts): boolean => up(f) && Math.hypot(n(f, "ax"), n(f, "ay")) < 0.5;
+const must = (ok: Must["ok"], say: string): Must => ({ ok, say });
+const MUST: Readonly<Record<string, Must>> = {
+  turn: must((f) => sweptBy(f, 360), "That was not all the way. Try again: type 360."),
+  angle: must((f) => n(f, "angle") < 0 && n(f, "angle") > -360, "That was not asked. Try again: type -120."),
+  lines: must((f) => sweptBy(f, 360) && Math.abs(n(f, "dx")) > 0.25 && Math.abs(n(f, "dx")) < 0.45, "That was another axis. Try again: end on the slanted edge."),
+  rings: must((f) => sweptBy(f, 360) && Math.abs(n(f, "dz")) < 0.1, "That kept the first ring. Try again: click the other ring."),
+  first: must((f) => sweptBy(f, 360) && Math.abs(n(f, "dx")) > 0.99, "That was another axis. Try again: pick the bottom edge."),
+  orb: must((f) => sweptBy(f, 360) && Math.hypot(n(f, "ax"), n(f, "ay")) > 0.5, "The orb was not moved. Try again: drag it away."),
+  away: must((f) => sweptBy(f, 360) && zAxis(f), "That was another axis. Try again: click the upright line."),
+  spiral: must((f) => zAxis(f) && is(n(f, "angle"), 1440) && is(perTurn(f), 12), "That was not the spring asked. Try again: 12, then 1440."),
+  pull: must((f) => zAxis(f) && sweptBy(f, 1080) && Math.abs(n(f, "advance")) > 8, "That was not the spiral asked. Try again: 1080, turns apart."),
+  twist: must((f) => Math.abs(n(f, "dy")) > 0.99 && is(perTurn(f), 45), "That was not the twist asked. Try again: click Y, type 45."),
+  holes: must((f) => zAxis(f) && sweptBy(f, 270), "That was not asked. Try again: type 270."),
+  several: must((f) => zAxis(f) && sweptBy(f, 360), "That was not asked. Try again: click the upright line."),
+  groove: must((f) => zAxis(f) && sweptBy(f, 360), "That was not all the way round the column. Try again."),
+  face: must((f) => sweptBy(f, 90), "That was not asked. Try again: type 90."),
+  zero: must((f) => sweptBy(f, 360) && Math.hypot(n(f, "ax"), n(f, "ay")) > 0.5, "The orb was not moved. Try again: drag it away."),
+  onface: must((f) => sweptBy(f, 360) && up(f) && n(f, "ax") < -10, "That was another axis. Try again: click the top of the block."),
+  down: must((f) => zAxis(f) && is(n(f, "angle"), 720) && is(perTurn(f), -12), "That was not asked. Try again: -12, then 720."),
+  join: must((f) => zAxis(f) && sweptBy(f, 360), "That was not all the way round the column. Try again."),
+  change: must((f) => sweptBy(f, 180), "That was another number. Try again: type 180."),
+};
+
 export const REVOLVE: Course = {
   id: "revolve",
   name: "Revolve",
   group: "Shape",
-  chapters: [
+  chapters: ([
     chapter("turn", "Turn a shape", peg, [full(), ...open(PEG)]),
     chapter("angle", "Part of a turn", peg, [
       ...slip("-120"),
@@ -209,5 +241,5 @@ export const REVOLVE: Course = {
       { id: "pencil", title: "Open the step", say: "Click the pencil by the revolve.", how: "click", stay: true, when: (f) => out(f) && f.history, target: [{ dom: [pencil] }] },
       { id: "history", title: "Open History", say: "Click the History button.", how: "click", when: (f) => out(f) && !f.history, target: [{ dom: ['[data-guide-part="history"]'] }] },
     ], ["used:revolve"]),
-  ],
+  ] as readonly Chapter[]).map((c) => (MUST[c.id] ? { ...c, must: MUST[c.id]! } : c)),
 };

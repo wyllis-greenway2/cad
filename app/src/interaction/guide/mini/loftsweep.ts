@@ -1,7 +1,7 @@
 // The mini lesson of loft and sweep (`dec_mini_lessons`, `in_3251`: every thing the operation can do). Loft: two or three outlines that are not on one middle, smooth or ruled, outlines with
 // different numbers of sides, start points, distances, a hollow one, and a loft opened again. Sweep: a path the shape does not sit on, placed on the path or kept where it is drawn, a hollow
 // shape, and a sweep opened again. Things are picked first (click, then Shift and click), then the operation is taken from the menu.
-import { block, inBar, onRing, XY, type Chapter, type Course, type Step } from "./kit.ts";
+import { block, inBar, lastStep, onRing, points, stepNum, XY, type Chapter, type Course, type Must, type Step } from "./kit.ts";
 import type { Facts } from "../facts.ts";
 import { drawArc, drawChain, drawCircle, drawPolygon } from "../../../operation/build.ts";
 import { figureParams, nextId, type Scene } from "../../../operation/scene.ts";
@@ -126,7 +126,7 @@ const LOFTS: readonly Chapter[] = [
     steps: [
       redo("loft"),
       finish("loft", (f) => on(f, "smooth")),
-      press("smooth", "Make it smooth", "Click Smooth in the bottom bar.", (f) => inBar(f, "loft") && on(f, "ruled"), "Loft", "smooth"),
+      press("smooth", "Make it smooth", "Click Smooth at the bottom.", (f) => inBar(f, "loft") && on(f, "ruled"), "Loft", "smooth"),
       { id: "pencil", title: "Open the step", say: "Click the pencil beside the loft.", how: "click", when: (f) => !inBar(f, "loft") && f.history, target: [{ dom: ['[data-step] [data-guide-part="numbers"]'] }] },
       { id: "list", title: "Open History", say: "Click History.", how: "click", when: (f) => !inBar(f, "loft") && !f.history, target: [{ dom: ['[data-guide-part="history"]'] }] },
     ],
@@ -217,9 +217,19 @@ const SWEEPS: readonly Chapter[] = [
   },
 ];
 
+// ---- what a loft or a sweep must come out as ----
+const sweptFrom: Must = { ok: (f) => lastStep(f, "sweep")?.params?.place === "sketch", say: "The shape is on the line. Try again: click From the sketch." };
+const MUST: Readonly<Record<string, Must>> = {
+  three: { ok: (f) => stepNum(f, "loft", "ruled") === 1, say: "That loft is smooth. Try again: click Ruled." },
+  gap: { ok: (f) => points(f).some((a) => points(f).some((b) => Math.abs(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) - 60) < 0.5)) || points(f).some(([, , z]) => Math.abs(z - 60) < 0.5), say: "The distance was not changed. Try again: type 60." },
+  again: { ok: (f) => stepNum(f, "loft", "ruled") !== 1 },
+  stay: sweptFrom,
+  "again-sweep": sweptFrom,
+};
+
 export const LOFT_SWEEP: Course = {
   id: "loft-sweep",
   name: "Loft and sweep",
   group: "Shape",
-  chapters: [...LOFTS, ...SWEEPS],
+  chapters: [...LOFTS, ...SWEEPS].map((c) => (MUST[c.id] ? { ...c, must: MUST[c.id]! } : c)),
 };

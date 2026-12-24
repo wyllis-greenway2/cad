@@ -57,6 +57,9 @@ export interface BubbleHandlers {
 }
 
 interface Entry { el: HTMLElement; sig: string; editing: boolean; a: Annotation; tinted: boolean; /** where it is from the spot it belongs to, on its way to where it should stand */ off?: [number, number]; /** where the person dragged it to, from its spot (`in_1900`): it stays there, following the view, until the bubble goes away */ held?: [number, number] }
+/** which measure a typed or locked number is of: a measure with a name of its own (an arc's angle, beside its radius) says it, or the number went to the radius */
+const measureOf = (a: { id: string; measureId?: string }): string | undefined => a.measureId ?? (a.id.startsWith("measure:") ? a.id : undefined);
+
 /** A refused change while it flashes: how far through it is, what it would have broken (red, fading) and what tried it (it shakes). */
 export interface Flash { t: number; victims: readonly string[]; culprits: readonly string[]; /** constraints that already held when asked for again: mild green, fading (`in_1103`) */ green?: readonly string[]; /** constraints that went with a deleted part: red, they swell and fade (`in_1168`) */ popped?: readonly string[] }
 
@@ -228,6 +231,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       el.appendChild(cornerLock(false));
       return;
     }
+    el.dataset.guideRel = a.kind; // (the guide points at a bubble by what it is, `dec_mini_lessons`)
     if (!iconOnly) {
       if (a.symbol) { const sym = document.createElement("span"); sym.textContent = a.symbol; sym.style.cssText = `font-weight:${WEIGHT.strong};opacity:.6`; el.appendChild(sym); } // Ø or R: what the number is the size of
       if (a.tag) { const tag = document.createElement("span"); tag.textContent = a.tag; tag.style.cssText = `font-size:${TEXT_SIZE.small};opacity:.65;margin-right:${SPACE.hair}`; el.appendChild(tag); } // (gap, distance, offset, angle: which number of a mate this is, `in_320`)
@@ -237,6 +241,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       num.dataset.guideNumber = a.label; // (the guide finds a number by its English name: titles are translated)
       num.style.cssText = `font-weight:${WEIGHT.strong};${a.editable ? "cursor:text;" : ""}`;
       if (a.editable) {
+        num.dataset.guideEditable = "1"; // (a number that can be typed over, pointed at by the guide in any language)
         num.addEventListener("click", (ev) => { ev.stopPropagation(); edit(a, e, num); });
         num.title = a.formula !== undefined ? `Follows ${a.formula}: type another formula, or a number to let it go` : "Type a new number";
       }
@@ -244,6 +249,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
         const way = document.createElement("span");
         way.innerHTML = iconSvg(a.axis === "distance" ? "dimension" : a.axis);
         way.style.cssText = `display:inline-flex;padding:${SPACE.hair};cursor:pointer;opacity:.8`;
+        way.dataset.guidePart = "dimAxis"; // (the guide points at it)
         way.title = a.axis === "distance" ? "Straight between the two points: click for across" : a.axis === "hdistance" ? "Across: click for up" : "Up: click for straight";
         way.addEventListener("click", (ev) => { ev.stopPropagation(); h.axis(relation); });
         el.appendChild(way);
@@ -255,7 +261,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       else paintLock(lock, !!a.locked, !!a.editable); // (a closed padlock when locked, an open one when it is only a measurement, `in_290`; drawn by the one piece of code the value bubble of an operation uses too, `in_2913`)
       if (a.value !== null) lock.dataset.guidePart = "dimLock";
       lock.title = a.measureId ? "Make the mate at this number (type another to change it)" : a.readOnly ? (a.locked ? lockTitle(true) : "A measurement of the body: it cannot be locked") : lockTitle(!!a.locked);
-      if (a.editable && !a.kind.startsWith("mate:")) lock.addEventListener("click", (ev) => { ev.stopPropagation(); relation ? h.lock(relation) : h.measure(a.value!, a.measureId); });
+      if (a.editable && !a.kind.startsWith("mate:")) lock.addEventListener("click", (ev) => { ev.stopPropagation(); relation ? h.lock(relation) : h.measure(a.value!, measureOf(a)); });
       el.appendChild(lock);
     } else {
       const ic = document.createElement("span");
@@ -306,7 +312,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       const bad = keep && v !== null ? (a.unit === "deg" ? (v <= 0 || v >= 360 ? "an angle is above 0 and below 360 degrees" : null) : v < 0 || (v === 0 && !a.kind.startsWith("mate:")) ? "a size is above 0 (a number below 1 starts with 0, as 0.5)" : a.unit === "mm" && v > 0 && v < 0.01 ? "that is under 0.01 mm: a size that small cannot be told from none" : a.unit === "mm" && v > 1e6 ? "that is over a kilometre: type a size the model can show" : null) : null;
       if (bad) { done = false; e.editing = true; input.style.color = C.red; input.title = bad; input.value = input.value; return; } // (said where it is typed, and the box stays open: it was ignored without a word, `constraints-05`, `-07`, `-10`, `in_2590`)
       if (keep && typeof f === "number" && v !== null && v > 0) h.link!(a.relationId, input.value);
-      else if (keep && v !== null && (v > 0 || (a.kind.startsWith("mate:") && v >= 0))) (a.relationId ? h.set(a.relationId, v) : h.measure(v, a.measureId));
+      else if (keep && v !== null && (v > 0 || (a.kind.startsWith("mate:") && v >= 0))) (a.relationId ? h.set(a.relationId, v) : h.measure(v, measureOf(a)));
       make(a, e); // back to showing the number (a refused change leaves the old one; an accepted one is redrawn with the new)
     };
     input.addEventListener("keydown", (ev) => { ev.stopPropagation(); if (ev.key === "Enter") finish(true); else if (ev.key === "Escape") finish(false); });
@@ -322,6 +328,8 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
     /** The box of one constraint's bubble, if it is shown. */
     rectOf(id: string): DOMRect | null { const e = entries.get(id); return e ? e.el.getBoundingClientRect() : null; },
     rects(): DOMRect[] { return [...entries.values()].filter((e) => e.el.style.pointerEvents !== "none").map((e) => e.el.getBoundingClientRect()); },
+    /** The box of every bubble that is drawn, those the pointer passes through too (what a sketch's name keeps off). */
+    shownRects(): DOMRect[] { return [...entries.values()].map((e) => e.el.getBoundingClientRect()); },
     /** `project`: a point of the scene to a point on the page, in pixels. Called every frame the view changes. */
     /** Returns whether a bubble is still sliding to its place (the page should draw another frame). `before`: boxes of what comes before the bubbles, in page pixels. */
     update(list: Annotation[], project: (p: Vec3, a?: Annotation) => [number, number], flash: Flash | null = null, avoid: { segs: [Vec3, Vec3][]; pts: Vec3[] } = { segs: [], pts: [] }, before: [number, number, number, number][] = []): boolean {
