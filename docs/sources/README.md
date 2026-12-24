@@ -480,3 +480,9 @@ All `searched`; pages not opened, not kept. Loose stand-ins only, none counts th
 |---|---|---|---|
 | marketplacepulse.com (Etsy sellers); ibisworld.com (machine shops, signs, candles, China metal fabrication, UK leather); naics.com 332322; statista.com (EU machining); aws.org (welders); census.gov (leather goods); thechocolatelife.com; painonsocial.com; price pages: Pacdora on capterra.com, hypertherm.com (Design2Fab), bikecad.ca, stuller.com, formlabs.com, signgeer.com | searched | business group sizes and software prices | `niche_value.py` |
 | animenewsnetwork.com survey; arrl.org; arduino.cc; tomshardware.com; thangs.com (Gridfinity); craftindustryalliance.org; boardgamewire.com; advertising.boardgamegeek.com; americanpetproducts.org; port.ac.uk; time.com (stained glass); forum.trains.com; rvia.org; icomia.org; rv-pro.com; 3dprintingindustry.com (AMPOWER); 3dprint.com (MakerWorld); cgmagonline.com (xTool); barchart.com (Cricut results) | searched | hobby group and machine owner sizes | `niche_value.py` |
+
+## Rivals of the leading niches (`in_3462`, 2026-12-24)
+
+| Source | Status | Used for | Recorded in |
+|---|---|---|---|
+| tooltrace.ai; a.wholelottanothing.org; tracetoforge.com; garagejournal.com; slabwise.com; stoneworld.com; eng-tips.com; williamsnhussey.com; woodweb.com; radioworld.com; community.element14.com; electricquilt.com; quiltingboard.com; forum.vectric.com; ponoko.com; delphiglass.com; dfly.com; leatherworker.net; github.com/crnlsp/leathercad; cookiecad.com; g2.com (Pacdora); trustpilot.com/review/pacdora.com; boxshot.com; packhelp.com; therpf.com; 405th.com; gumroad.com (Armorsmith); blocklayer.com; bikecad.ca; hypertherm.com; capterra.com (Design2Fab, VinylMaster); apps.apple.com; indiehackers.com (CaldereriaOnline); theupholsteryforum.com; discourse.mcneel.com; dpi.nsw.gov.au; tepari.com; swingdesign.com; signs101.com | searched | current tools, prices, complaints | `niche_rivals.md` |

@@ -14490,3 +14490,6 @@ The splitter: why the 64 piece limit; it is slow and recalculates as things are 
 (the finely cut cone, imported again, was still reshaped by the file doctor)
 
 > Fix the cone
+
+## in_3462 — 2026-12-24 — directive
+> okay so that maps out the tool, and the market size, but which of them is the most poorly served and probably the easiest conversion?

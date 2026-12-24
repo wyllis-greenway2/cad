@@ -10939,3 +10939,7 @@ The human showed a restored filleted block imported again: restore bent it (up t
 ## Handoff 3023 — 2026-12-24
 
 `in_3461`: the finely cut cone is read as one cone (was: strips taken for tilted cylinders, corners moved 5 mm). `restore.ts` first tries each whole smooth stretch between sharp edges (8 flat groups or more) as one plane-free surface, before the small patches. 62 sample files compared: only the fine cone (fixed, moves 0) and the restored M8 screw (moves 0.07, was 0.25) differ. Cone and screw become solids (node, not a page).
+
+## Handoff 3024 — 2026-12-24
+
+`in_3462`: rivals checked for the leading niches (`docs/business/niche_rivals.md`), from search summaries. Nothing decided; no app code, no tests; `check_docs` run.
