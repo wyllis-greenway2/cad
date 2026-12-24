@@ -218,6 +218,59 @@ test("a post beside a spline side is moved, although the kernel calls some point
   for (const quick of [false, true]) right(run(part().fuse(cyl(3, 10, 0, -15, 15)), { type: "cylMove", ref, delta: [4, -2, 0] }, quick), want);
 });
 
+test("a hole is moved where a rib, a boss or a step hangs over part of its mouth: their flat undersides are no floor", () => {
+  const plate = () => box([-20, -20, -8], [20, 20, 0]);
+  const rib = () => plate().fuse(box([-6, 3, 0], [6, 6, 5]));
+  const cases: [() => Shape, number, P[]][] = [
+    [rib, -4, [[0, -10, 0], [0, -1, 0], [1, 0, 0]]], // a blind hole
+    [rib, -8, [[0, 1, 0], [0, -10, 0]]], // a through hole
+    [() => plate().fuse(cyl(4, 5, 0, 7, 0)), -4, [[1, 0, 0], [-10, 0, 0]]], // a round boss
+    [() => plate().fuse(box([4, -20, 0], [20, 20, 6])), -4, [[0, 3, 0], [-2, 0, 0]]], // the foot of a step
+  ];
+  for (const [body, lo, moves] of cases) {
+    const holed = (x: number, y: number) => body().cut(cyl(5, -lo, lo, x, y));
+    for (const d of moves) right(move(holed(0, 0), 5, -lo, false, d, lo), makeVolume(holed(d[0], d[1])));
+  }
+});
+
+test("a hole with a pin is moved from under a rib or a boss that rests on the plate and on the pin", () => {
+  for (const cover of [() => box([-20, -1, 0], [20, 1, 4]), () => cyl(3, 5, 0, 2, 2)]) {
+    const part = (x: number, y: number) => box([-25, -25, -8], [25, 25, 0]).fuse(cover()).cut(cyl(5, 4, -4, x, y)).fuse(cyl(2, 4, -4, x, y));
+    for (const d of [[0, -10, 0], [1, 0, 0]] as P[]) right(move(part(0, 0), 5, 4, false, d, -4), makeVolume(part(d[0], d[1])));
+  }
+});
+
+test("a standoff is moved off the hole of its plate, where its bore is wider or narrower than that hole: the plate keeps the hole", () => {
+  for (const [bore, hole] of [[3, 1.7], [1.7, 3]] as const) {
+    const part = (x: number, y: number) => box([-20, -20, -4], [20, 20, 0]).cut(cyl(hole, 4, -4)).fuse(cyl(6, 8, 0, x, y).cut(cyl(bore, 8, 0, x, y)));
+    for (const d of [[10, 0, 0], [1, 0, 0]] as P[]) right(move(part(0, 0), 6, 8, true, d), makeVolume(part(d[0], d[1])));
+  }
+});
+
+/** A pocket with a pin in it, and a through hole beside it. */
+const pinned = (x = 0, y = 0) => box([-30, -20, 0], [30, 20, 10]).cut(cyl(3, 10, 0, 18, 0)).cut(cyl(8, 4, 6, x, y)).fuse(cyl(2, 4, 6, x, y));
+
+test("a pocket with a pin is not moved where a hole under it would cut the pin away", () => {
+  right(move(pinned(), 8, 4, false, [-15, 0, 0], 6), makeVolume(pinned(-15, 0)));
+  for (const d of [[18, 0, 0], [18, 3, 0], [14, 0, 0]] as P[]) failed(move(pinned(), 8, 4, false, d, 6), makeVolume(pinned()), MOVE);
+});
+
+test("a whole answer asked for after a rough one is made again and checked, and so is what was made from the rough one", () => {
+  const graph = {
+    params: {},
+    ops: [
+      { id: "i", type: "import", format: "brep", data: pinned().serialize() },
+      { id: "x", target: "i", type: "cylMove", ref: wall(8, 4, false, 6), delta: [18, 0, 0] },
+      { id: "y", target: "x", type: "transform", mode: "move", axis: 2, value: 5 }, // (a body moved whole is not checked itself)
+    ],
+  } as unknown as KernelGraph;
+  const rough = kernel.evaluate(graph, { tolerance: 0.05, angular: 0.3, draft: true });
+  assert.deepEqual(rough.ops.map((o) => o.error ?? null), [null, null, null]);
+  const whole = kernel.evaluate(graph);
+  assert.match(whole.ops[1]!.error ?? "", MOVE);
+  assert.match(whole.ops[2]!.error ?? "", /upstream/);
+});
+
 function makeVolume(s: Shape): number {
   return kernel.evaluate({ params: {}, ops: [{ id: "i", type: "import", format: "brep", data: s.serialize() }] } as unknown as KernelGraph).volume!;
 }
