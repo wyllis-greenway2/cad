@@ -58,3 +58,11 @@ Position: commercial use, private files, approachable, $49 a year. Capture: inte
 ## Differentiators proposed (`in_1853`; the AI's ideas, none approved)
 
 In the AI's order: (1) printer-calibrated fits, applied at export with the model left nominal; (2) a "will it work" check over a mechanism's whole motion (builds on motion, contact and clearance in `app/`); (3) a gear doctor: a broken or meshed gear back to a real parametric gear; (4) a drive designer from ratio, space and motor; (5) motor, bearing and insert seats in one step. Liked by the human already: gears and the part doctor (not a decision to build). **Rivals, searched only:** online gear generators are common (some with strength ratings), and Fusion's Convert Mesh already rebuilds flat and cylindrical faces, so neither gears nor mesh-to-solid alone is unique. Sources: https://makegears.com/about, https://www.3d-scantech.com/3d-scan-reverse-engineering-software-step-export/, https://www.optimumarc.com/blog/stl-to-step/, https://lightning-studio.org/blog/tolerances-for-functional-parts/.
+
+## Pain points, second pass (`in_1854`; search results only)
+
+**Found:** clearances change with printer, filament and even a slicer update; printed gear trains trade backlash against binding and take repeat prints; MakerWorld's customizer needs OpenSCAD code; broken-part rebuilding by calipers is tedious; FDM parts break along layers. Reddit threads did not come up; nothing found on sellers' version control. **Rivals to watch:** OwlCAD (browser, beta, clearance presets and printer profiles, reported) and a SolidCraft plugin that saves a printer's clearance, so presets alone are not new.
+
+**The human's idea (`in_1854`):** clearance families that re-adjust for another printer or machine. It goes further than the accepted `dec_parts_tolerance` (a fit offset with presets in the manufacturing version); `dec_clearance_defaults` keeps profiles out of the modeler, so it would sit in the manufacturing module.
+
+**The AI's ideas, none approved:** fits named by behaviour and refitted on a shared file; a test print cut from just the risky joint; hardware swap with the seat following; a no-code customer customizer from parameters; a check of every size in a range before selling; a revision diff that says which pieces to reprint; a gear or profile from a flatbed scan; marking where a print broke.

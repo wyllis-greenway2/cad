@@ -7358,3 +7358,8 @@ Correcting the AI, which had checked `next/` for what the product can do.
 After the corrected feature reading: what exists, what is planned, and asking for differentiating attributes.
 
 > we have text, but not logos, we have perameters, formulas, and measuring, , accounts, payment, and cloud save are all planned once it gets a server. What are some specific key product attributes I should build specifically to differentiate myself and attract the key audience? I think the gears was a good one, I think that the part doctor (to upscale mashed up stl files etc) is another one, what are some others? Key attributes that would really solve their problems of my specific audience and other cad programs dont have?
+
+## in_1854 — 2026-12-24 — directive
+Judging the differentiator list (`in_1853`) as not creative enough, asking for more research on pain points, and giving an idea.
+
+> Are you sure this is it? This doesn't seem like a very creative list of attributes. Why don't you go research pain points more. For example I can imagine a special type of clearance parameter tool that allows you to re-adjust families of clearances automatically to work for different printers or machines that have different clearances

@@ -265,3 +265,13 @@ All `searched`; copyright pages, not kept. Recorded in `docs/business/market_res
 | Make Gears (https://makegears.com/about) | searched | online gear design with strength rating exists | `market_research.md` |
 | 3D Scantech (https://www.3d-scantech.com/3d-scan-reverse-engineering-software-step-export/), Optimum Arc (https://www.optimumarc.com/blog/stl-to-step/) | searched | Fusion Convert Mesh and Geomagic Design X already rebuild from meshes | `market_research.md` |
 | Lightning Studio (https://lightning-studio.org/blog/tolerances-for-functional-parts/) | searched | printed fits are a common pain | `market_research.md` |
+
+## Pain points, second pass (`in_1854`, 2026-12-24)
+
+All `searched`; copyright pages and forum posts, not kept. Recorded in `docs/business/market_research.md`.
+
+| Source | Status | Used for | Recorded in |
+|---|---|---|---|
+| Bambu Lab forum (https://forum.bambulab.com/t/print-in-place-hinge-tolerances/111715, https://forum.bambulab.com/t/new-adjustments-in-tolerances-after-upgrading-to-bs-2-0/157555, https://forum.bambulab.com/t/parametric-model-maker-review-and-feedback/75758) | searched | clearance drift; customizer limits | `market_research.md` |
+| OwlCAD (https://www.voxelmatters.com/owlcad-brings-parametric-cad-and-ai-powered-design-to-the-browser/), SolidCraft plugins (https://tharje.github.io/solidcraft-plugins/) | searched | rivals with clearance presets | `market_research.md` |
+| Reprint and break guides (https://docs.mint.gg/guides/3d-printed-replacement-parts-reverse-engineering-with-calipers-guide, https://www.hubs.com/knowledge-base/how-does-part-orientation-affect-3d-print/, https://additive-mfg.me.wisc.edu/?p=2215) | searched | broken parts, layer strength, gearbox reprints | `market_research.md` |
