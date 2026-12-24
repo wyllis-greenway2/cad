@@ -6736,4 +6736,11 @@ export const TR: Record<string, string> = {
   "Type the width of the part.": "Parçanın genişliğini yazın.",
   "The sketch could not be made.": "Eskiz oluşturulamadı.",
   "Sketch made from the photo": "Fotoğraftan eskiz oluşturuldu",
+  "This mesh can be made a solid part": "Bu ağ katı bir parçaya dönüştürülebilir",
+  "Make solid": "Katı yap",
+  "Make this part a solid": "Bu parçayı katı yap",
+  "This mesh is already fine: it can be made a solid part you can edit": "Bu ağ zaten ince: düzenlenebilir katı bir parçaya dönüştürülebilir",
+  "It is now a solid part": "Artık katı bir parça",
+  "Make this mesh smoother or a solid part": "Bu ağı pürüzsüzleştir veya katı parça yap",
+  "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "bu ağ katı parçaya dönüştürülemedi, bu yüzden ağ olarak kalıyor, mümkün olan yerlerde pürüzsüzleştirildi",
 };

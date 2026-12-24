@@ -6736,4 +6736,11 @@ export const PT: Record<string, string> = {
   "Type the width of the part.": "Escreva a largura da peça.",
   "The sketch could not be made.": "Não foi possível criar o esboço.",
   "Sketch made from the photo": "Esboço criado a partir da foto",
+  "This mesh can be made a solid part": "Esta malha pode virar uma peça sólida",
+  "Make solid": "Tornar sólido",
+  "Make this part a solid": "Tornar esta peça um sólido",
+  "This mesh is already fine: it can be made a solid part you can edit": "Esta malha já é fina: pode virar uma peça sólida editável",
+  "It is now a solid part": "Agora é uma peça sólida",
+  "Make this mesh smoother or a solid part": "Suavizar esta malha ou torná-la uma peça sólida",
+  "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "não foi possível transformar esta malha em uma peça sólida, então ela continua sendo uma malha, suavizada onde deu",
 };

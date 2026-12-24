@@ -10917,3 +10917,7 @@ Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date un
 ## Handoff 3018 — 2026-12-24
 
 `in_3456`: a restored part's round wall could not be resized: the fitted numbers were off by about 1e-7 mm, so faces only nearly met. `surfacesolid.mjs` rounds them to 1e-5 mm; on the owner's post +1, -1 and +7.64 mm now work in node, +1 and +7.64 giving the same volumes as a STEP of the same shape. Not tried in a page. Pinned in the roadmap: an STL already finely cut gets no offer and so cannot become a solid; a mesh that cannot become a solid cannot keep the smoother shape; a re-imported restored mesh can be offered a damaging restore.
+
+## Handoff 3019 — 2026-12-24
+
+`in_3457`: **Make solid** for a mesh with nothing to smooth, and a mesh that makes no solid is kept as the smoother mesh (up to 6,000 triangles; `smoothedShells`). Checked in node through the app's import, step and export: fine cylinder and plate become solids (3 and 7 faces), the shaft coupler stays a mesh with the note. **The buttons and words are not tried in a page**; translations are machine made. Typecheck, layers, i18n, words, docs pass.

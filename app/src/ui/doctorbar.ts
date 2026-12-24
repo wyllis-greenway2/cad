@@ -3,7 +3,7 @@ import { floatingBarCss, smallPill, barSign } from "./previewbar.ts";
 import { settings } from "../shared/settings.ts";
 import { t } from "../shared/i18n.ts";
 
-export interface DoctorBarView { curves: number; moved: number; after: boolean }
+export interface DoctorBarView { curves: number; moved: number; after: boolean; /** nothing to smooth: the mesh is only to be made a solid part */ fine: boolean }
 export interface DoctorBarHandlers { show(after: boolean): void; apply(): void; close(): void }
 
 export function createDoctorBar(host: HTMLElement, h: DoctorBarHandlers) {
@@ -36,7 +36,10 @@ export function createDoctorBar(host: HTMLElement, h: DoctorBarHandlers) {
     update(v: DoctorBarView | null) {
       if (!v) { bar.style.display = "none"; return; }
       bar.style.display = "flex";
-      said.textContent = t("{0} curved surfaces restored, edges move up to {1} mm", v.curves, Number(v.moved.toPrecision(2)));
+      said.textContent = v.fine ? t("This mesh is already fine: it can be made a solid part you can edit") : t("{0} curved surfaces restored, edges move up to {1} mm", v.curves, Number(v.moved.toPrecision(2)));
+      for (const e of [how, before, after]) e.style.display = v.fine ? "none" : "";
+      apply.textContent = v.fine ? "Make solid" : "Apply";
+      apply.title = v.fine ? "Make this part a solid" : "Make this part the restored solid";
       before.style.fontWeight = v.after ? "" : "700"; after.style.fontWeight = v.after ? "700" : "";
     },
   };

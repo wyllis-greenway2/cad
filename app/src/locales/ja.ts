@@ -6736,4 +6736,11 @@ export const JA: Record<string, string> = {
   "Type the width of the part.": "部品の幅を入力してください。",
   "The sketch could not be made.": "スケッチを作成できませんでした。",
   "Sketch made from the photo": "写真からスケッチを作成しました",
+  "This mesh can be made a solid part": "このメッシュはソリッド部品にできます",
+  "Make solid": "ソリッド化",
+  "Make this part a solid": "この部品をソリッドにする",
+  "This mesh is already fine: it can be made a solid part you can edit": "このメッシュはすでに細かいです。編集できるソリッド部品にできます",
+  "It is now a solid part": "ソリッド部品になりました",
+  "Make this mesh smoother or a solid part": "このメッシュを滑らかにするかソリッド部品にする",
+  "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "このメッシュはソリッド部品にできなかったため、メッシュのままです（可能な部分は滑らかにしました）",
 };

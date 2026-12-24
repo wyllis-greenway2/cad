@@ -6736,4 +6736,11 @@ export const FI: Record<string, string> = {
   "Type the width of the part.": "Kirjoita osan leveys.",
   "The sketch could not be made.": "Luonnosta ei voitu tehdä.",
   "Sketch made from the photo": "Luonnos tehty kuvasta",
+  "This mesh can be made a solid part": "Tästä verkosta voi tehdä umpikappaleen",
+  "Make solid": "Tee umpikappale",
+  "Make this part a solid": "Tee tästä osasta umpikappale",
+  "This mesh is already fine: it can be made a solid part you can edit": "Tämä verkko on jo hieno: siitä voi tehdä muokattavan umpikappaleen",
+  "It is now a solid part": "Se on nyt umpikappale",
+  "Make this mesh smoother or a solid part": "Tee verkosta sileämpi tai umpikappale",
+  "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "tästä verkosta ei voitu tehdä umpikappaletta, joten se pysyy verkkona, siloitettuna siltä osin kuin voitiin",
 };

@@ -6736,4 +6736,11 @@ export const ID: Record<string, string> = {
   "Type the width of the part.": "Ketik lebar komponen.",
   "The sketch could not be made.": "Sketsa tidak bisa dibuat.",
   "Sketch made from the photo": "Sketsa dibuat dari foto",
+  "This mesh can be made a solid part": "Mesh ini dapat dijadikan part padat",
+  "Make solid": "Jadikan padat",
+  "Make this part a solid": "Jadikan part ini padat",
+  "This mesh is already fine: it can be made a solid part you can edit": "Mesh ini sudah halus: dapat dijadikan part padat yang bisa diedit",
+  "It is now a solid part": "Sekarang menjadi part padat",
+  "Make this mesh smoother or a solid part": "Haluskan mesh ini atau jadikan part padat",
+  "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "mesh ini tidak dapat dijadikan part padat, jadi tetap berupa mesh, dihaluskan di tempat yang bisa",
 };

@@ -6736,4 +6736,11 @@ export const PL: Record<string, string> = {
   "Type the width of the part.": "Wpisz szerokość części.",
   "The sketch could not be made.": "Nie udało się utworzyć szkicu.",
   "Sketch made from the photo": "Szkic utworzony ze zdjęcia",
+  "This mesh can be made a solid part": "Z tej siatki można zrobić część bryłową",
+  "Make solid": "Zrób bryłę",
+  "Make this part a solid": "Zrób z tej części bryłę",
+  "This mesh is already fine: it can be made a solid part you can edit": "Ta siatka jest już gładka: można z niej zrobić część bryłową do edycji",
+  "It is now a solid part": "To teraz część bryłowa",
+  "Make this mesh smoother or a solid part": "Wygładź tę siatkę lub zrób z niej część bryłową",
+  "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "nie udało się zrobić z tej siatki części bryłowej, więc pozostaje siatką, wygładzoną tam, gdzie się dało",
 };

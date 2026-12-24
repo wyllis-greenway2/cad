@@ -6736,4 +6736,11 @@ export const EN: readonly string[] = [
   "Type the width of the part.",
   "The sketch could not be made.",
   "Sketch made from the photo",
+  "This mesh can be made a solid part",
+  "Make solid",
+  "Make this part a solid",
+  "This mesh is already fine: it can be made a solid part you can edit",
+  "It is now a solid part",
+  "Make this mesh smoother or a solid part",
+  "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be",
 ];

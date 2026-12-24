@@ -8,6 +8,8 @@ const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub = (a, b) => [
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = (a) => Math.hypot(a[0], a[1], a[2]), unit = (a) => mul(a, 1 / (len(a) || 1));
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
+const MOST_FACES = 6000; // (as an import allows, `importfile.ts`)
+
 /** The circle all the points lie on, about an axis one of the two surfaces gives; null when there is none. */
 function circleOf(pts, one, two, tol) {
   const axes = [];
@@ -180,4 +182,24 @@ export function restoredSolids(data, off) {
     console.warn("the file doctor:", x);
     throw new Error("this mesh cannot be made into a solid yet");
   }
+}
+
+/** When the faces make no solid: the mesh made smoother, a mesh still, one for each closed piece. Null when it has more triangles than a mesh body can be worked with (each is a face). */
+export function smoothedShells(data, off) {
+  const r = restore(mergedShells(data), new Set(off));
+  if (r.triangles.length / 3 > MOST_FACES) return null;
+  const up = new Map(), top = (v) => { while (up.has(v)) v = up.get(v); return v; };
+  for (let i = 0; i < r.triangles.length; i += 3) for (const k of [1, 2]) { const a = top(r.triangles[i]), b = top(r.triangles[i + k]); if (a !== b) up.set(a, b); }
+  const pieces = new Map();
+  for (let i = 0; i < r.triangles.length; i += 3) {
+    const key = top(r.triangles[i]);
+    const piece = pieces.get(key) ?? pieces.set(key, { vertices: [], triangles: [], at: new Map() }).get(key);
+    for (let k = 0; k < 3; k++) {
+      const v = r.triangles[i + k];
+      let n = piece.at.get(v);
+      if (n === undefined) { piece.at.set(v, (n = piece.at.size)); piece.vertices.push(...r.vertices.slice(3 * v, 3 * v + 3)); }
+      piece.triangles.push(n);
+    }
+  }
+  return [...pieces.values()].map(({ vertices, triangles }) => ({ vertices, triangles }));
 }

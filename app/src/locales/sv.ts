@@ -6736,4 +6736,11 @@ export const SV: Record<string, string> = {
   "Type the width of the part.": "Skriv delens bredd.",
   "The sketch could not be made.": "Skissen kunde inte skapas.",
   "Sketch made from the photo": "Skiss skapad från fotot",
+  "This mesh can be made a solid part": "Det här nätet kan göras till en solid del",
+  "Make solid": "Gör solid",
+  "Make this part a solid": "Gör den här delen solid",
+  "This mesh is already fine: it can be made a solid part you can edit": "Det här nätet är redan fint: det kan göras till en solid del som du kan redigera",
+  "It is now a solid part": "Det är nu en solid del",
+  "Make this mesh smoother or a solid part": "Gör nätet slätare eller till en solid del",
+  "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "det här nätet kunde inte göras till en solid del, så det förblir ett nät, slätare där det gick",
 };

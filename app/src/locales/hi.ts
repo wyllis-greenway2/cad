@@ -6736,4 +6736,11 @@ export const HI: Record<string, string> = {
   "Type the width of the part.": "पार्ट की चौड़ाई लिखें।",
   "The sketch could not be made.": "स्केच नहीं बन सका।",
   "Sketch made from the photo": "फ़ोटो से स्केच बनाया गया",
+  "This mesh can be made a solid part": "इस मेश को ठोस पार्ट बनाया जा सकता है",
+  "Make solid": "ठोस बनाएँ",
+  "Make this part a solid": "इस पार्ट को ठोस बनाएँ",
+  "This mesh is already fine: it can be made a solid part you can edit": "यह मेश पहले से महीन है: इसे संपादन योग्य ठोस पार्ट बनाया जा सकता है",
+  "It is now a solid part": "अब यह एक ठोस पार्ट है",
+  "Make this mesh smoother or a solid part": "इस मेश को और चिकना करें या ठोस पार्ट बनाएँ",
+  "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "इस मेश को ठोस पार्ट नहीं बनाया जा सका, इसलिए यह मेश ही रहेगा, जहाँ हो सका वहाँ चिकना किया गया",
 };

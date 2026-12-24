@@ -6736,4 +6736,11 @@ export const KO: Record<string, string> = {
   "Type the width of the part.": "부품의 너비를 입력하세요.",
   "The sketch could not be made.": "스케치를 만들 수 없습니다.",
   "Sketch made from the photo": "사진으로 스케치를 만들었습니다",
+  "This mesh can be made a solid part": "이 메시는 솔리드 부품으로 만들 수 있습니다",
+  "Make solid": "솔리드 만들기",
+  "Make this part a solid": "이 부품을 솔리드로 만들기",
+  "This mesh is already fine: it can be made a solid part you can edit": "이 메시는 이미 정밀합니다. 편집할 수 있는 솔리드 부품으로 만들 수 있습니다",
+  "It is now a solid part": "이제 솔리드 부품입니다",
+  "Make this mesh smoother or a solid part": "이 메시를 더 매끄럽게 하거나 솔리드 부품으로 만들기",
+  "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "이 메시는 솔리드 부품으로 만들 수 없어 메시로 남으며, 가능한 곳은 더 매끄럽게 했습니다",
 };

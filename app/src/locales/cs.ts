@@ -6736,4 +6736,11 @@ export const CS: Record<string, string> = {
   "Type the width of the part.": "Zadejte šířku dílu.",
   "The sketch could not be made.": "Náčrt se nepodařilo vytvořit.",
   "Sketch made from the photo": "Náčrt vytvořen z fotky",
+  "This mesh can be made a solid part": "Z této sítě lze udělat plný díl",
+  "Make solid": "Udělat plný díl",
+  "Make this part a solid": "Udělat z tohoto dílu plné těleso",
+  "This mesh is already fine: it can be made a solid part you can edit": "Tato síť je už jemná: lze z ní udělat plný díl, který můžete upravovat",
+  "It is now a solid part": "Teď je to plný díl",
+  "Make this mesh smoother or a solid part": "Vyhladit tuto síť nebo z ní udělat plný díl",
+  "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "z této sítě nešlo udělat plný díl, takže zůstává sítí, vyhlazenou tam, kde to šlo",
 };

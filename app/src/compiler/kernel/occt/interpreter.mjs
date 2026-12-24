@@ -1,7 +1,7 @@
 // THROWAWAY prototype: compiles a JSON operation graph into OCCT solids via replicad.
 // Every op runs in a try/catch so one failure is local: independent ops still build,
 // dependents report "upstream failed" (blueprint: failures are non-fatal).
-import { restoredSolids } from "./surfacesolid.mjs";
+import { restoredSolids, smoothedShells } from "./surfacesolid.mjs";
 import { unpack } from "./pack.mjs";
 import { readIgesSolids } from "./igesio.mjs";
 import {
@@ -1848,7 +1848,17 @@ const OPS = {
   },
   /** The closed meshes of a step (`dec_import_mesh`): each is sewn into a solid whose faces are its triangles, the flat ones that lie in one plane joined, as a body of its own beside the ones already there. */
   importMesh(op, ctx) {
-    if (op.restore) return importedSolids(op, ctx, restoredSolids(String(op.data), String(op.off ?? "").split(",").filter(Boolean).map(Number)));
+    if (op.restore) {
+      const off = String(op.off ?? "").split(",").filter(Boolean).map(Number);
+      let solids;
+      try { solids = restoredSolids(String(op.data), off); }
+      catch (e) {
+        const meshes = smoothedShells(String(op.data), off);
+        if (!meshes) throw e;
+        return { ...importedSolids(op, ctx, meshes.map((m) => solidOfMesh(m))), note: "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be" };
+      }
+      return importedSolids(op, ctx, solids);
+    }
     return importedSolids(op, ctx, String(op.data).split("|").filter(Boolean).map((m) => solidOfMesh(decodeMesh(m))));
   },
   extrude(op, ctx) {

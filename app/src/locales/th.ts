@@ -6736,4 +6736,11 @@ export const TH: Record<string, string> = {
   "Type the width of the part.": "พิมพ์ความกว้างของชิ้นส่วน",
   "The sketch could not be made.": "สร้างภาพร่างไม่ได้",
   "Sketch made from the photo": "สร้างภาพร่างจากรูปแล้ว",
+  "This mesh can be made a solid part": "เมชนี้ทำเป็นชิ้นส่วนตันได้",
+  "Make solid": "ทำเป็นของตัน",
+  "Make this part a solid": "ทำชิ้นส่วนนี้ให้เป็นของตัน",
+  "This mesh is already fine: it can be made a solid part you can edit": "เมชนี้ละเอียดอยู่แล้ว: ทำเป็นชิ้นส่วนตันที่แก้ไขได้",
+  "It is now a solid part": "ตอนนี้เป็นชิ้นส่วนตันแล้ว",
+  "Make this mesh smoother or a solid part": "ทำเมชนี้ให้เรียบขึ้นหรือเป็นชิ้นส่วนตัน",
+  "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "ทำเมชนี้เป็นชิ้นส่วนตันไม่ได้ จึงยังเป็นเมช โดยทำให้เรียบขึ้นในส่วนที่ทำได้",
 };

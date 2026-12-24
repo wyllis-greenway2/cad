@@ -6736,4 +6736,11 @@ export const BN: Record<string, string> = {
   "Type the width of the part.": "পার্টের প্রস্থ লিখুন।",
   "The sketch could not be made.": "স্কেচ বানানো যায়নি।",
   "Sketch made from the photo": "ছবি থেকে স্কেচ বানানো হয়েছে",
+  "This mesh can be made a solid part": "এই মেশকে সলিড পার্ট বানানো যায়",
+  "Make solid": "সলিড বানান",
+  "Make this part a solid": "এই পার্টটিকে সলিড বানান",
+  "This mesh is already fine: it can be made a solid part you can edit": "এই মেশ আগে থেকেই মসৃণ: এটিকে সম্পাদনাযোগ্য সলিড পার্ট বানানো যায়",
+  "It is now a solid part": "এটি এখন একটি সলিড পার্ট",
+  "Make this mesh smoother or a solid part": "এই মেশকে আরও মসৃণ করুন বা সলিড পার্ট বানান",
+  "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "এই মেশকে সলিড পার্ট বানানো যায়নি, তাই এটি মেশই থাকছে, যেখানে সম্ভব আরও মসৃণ করা হয়েছে",
 };

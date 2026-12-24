@@ -6736,4 +6736,11 @@ export const ZH: Record<string, string> = {
   "Type the width of the part.": "请输入零件宽度。",
   "The sketch could not be made.": "无法生成草图。",
   "Sketch made from the photo": "已根据照片生成草图",
+  "This mesh can be made a solid part": "此网格可以转成实体零件",
+  "Make solid": "转为实体",
+  "Make this part a solid": "将此零件转为实体",
+  "This mesh is already fine: it can be made a solid part you can edit": "此网格已经很精细：可以转成可编辑的实体零件",
+  "It is now a solid part": "现在是实体零件",
+  "Make this mesh smoother or a solid part": "将此网格变得更光滑或转成实体零件",
+  "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "此网格无法转成实体零件，因此仍是网格，已尽可能变得更光滑",
 };

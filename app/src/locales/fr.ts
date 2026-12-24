@@ -6736,4 +6736,11 @@ export const FR: Record<string, string> = {
   "Type the width of the part.": "Saisissez la largeur de la pièce.",
   "The sketch could not be made.": "L’esquisse n’a pas pu être créée.",
   "Sketch made from the photo": "Esquisse créée à partir de la photo",
+  "This mesh can be made a solid part": "Ce maillage peut devenir une pièce solide",
+  "Make solid": "Rendre solide",
+  "Make this part a solid": "Faire de cette pièce un solide",
+  "This mesh is already fine: it can be made a solid part you can edit": "Ce maillage est déjà fin : il peut devenir une pièce solide modifiable",
+  "It is now a solid part": "C’est maintenant une pièce solide",
+  "Make this mesh smoother or a solid part": "Lisser ce maillage ou en faire une pièce solide",
+  "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "ce maillage n’a pas pu devenir une pièce solide, il reste donc un maillage, lissé là où c’était possible",
 };

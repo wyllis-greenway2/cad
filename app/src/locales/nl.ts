@@ -6736,4 +6736,11 @@ export const NL: Record<string, string> = {
   "Type the width of the part.": "Typ de breedte van het onderdeel.",
   "The sketch could not be made.": "De schets kon niet worden gemaakt.",
   "Sketch made from the photo": "Schets gemaakt van de foto",
+  "This mesh can be made a solid part": "Van dit mesh kan een massief onderdeel worden gemaakt",
+  "Make solid": "Massief maken",
+  "Make this part a solid": "Dit onderdeel massief maken",
+  "This mesh is already fine: it can be made a solid part you can edit": "Dit mesh is al fijn: er kan een bewerkbaar massief onderdeel van worden gemaakt",
+  "It is now a solid part": "Het is nu een massief onderdeel",
+  "Make this mesh smoother or a solid part": "Dit mesh gladder maken of er een massief onderdeel van maken",
+  "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "van dit mesh kon geen massief onderdeel worden gemaakt, dus het blijft een mesh, gladder gemaakt waar dat kon",
 };

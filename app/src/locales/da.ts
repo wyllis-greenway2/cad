@@ -6736,4 +6736,11 @@ export const DA: Record<string, string> = {
   "Type the width of the part.": "Skriv emnets bredde.",
   "The sketch could not be made.": "Skitsen kunne ikke laves.",
   "Sketch made from the photo": "Skitse lavet fra fotoet",
+  "This mesh can be made a solid part": "Dette net kan gøres til en massiv del",
+  "Make solid": "Gør massiv",
+  "Make this part a solid": "Gør denne del massiv",
+  "This mesh is already fine: it can be made a solid part you can edit": "Dette net er allerede fint: det kan gøres til en massiv del, du kan redigere",
+  "It is now a solid part": "Det er nu en massiv del",
+  "Make this mesh smoother or a solid part": "Gør dette net glattere eller til en massiv del",
+  "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "dette net kunne ikke gøres til en massiv del, så det forbliver et net, gjort glattere hvor det var muligt",
 };

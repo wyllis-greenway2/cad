@@ -6736,4 +6736,11 @@ export const DE: Record<string, string> = {
   "Type the width of the part.": "Breite des Teils eingeben.",
   "The sketch could not be made.": "Die Skizze konnte nicht erstellt werden.",
   "Sketch made from the photo": "Skizze aus dem Foto erstellt",
+  "This mesh can be made a solid part": "Dieses Netz lässt sich zu einem Volumenkörper machen",
+  "Make solid": "Zum Volumenkörper machen",
+  "Make this part a solid": "Dieses Teil zum Volumenkörper machen",
+  "This mesh is already fine: it can be made a solid part you can edit": "Dieses Netz ist schon fein: Es lässt sich zu einem bearbeitbaren Volumenkörper machen",
+  "It is now a solid part": "Jetzt ist es ein Volumenkörper",
+  "Make this mesh smoother or a solid part": "Dieses Netz glätten oder zum Volumenkörper machen",
+  "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "dieses Netz ließ sich nicht zu einem Volumenkörper machen, daher bleibt es ein Netz, geglättet, wo es ging",
 };

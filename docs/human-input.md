@@ -14463,3 +14463,9 @@ Surface clearance: exports must carry the clearances; asked whether mesh exports
 (with a screenshot and a project file: a restored filleted post whose side wall could not be resized)
 
 > Okay after I restore this part I can't actually pull its faces or modify it. Also what if I want to restore a poor quality stl but keep it as stl? do I just export as stl again? and what if I have a high quality stl but I want to convert to a real file that I can modify faces on etc? and what if there is a file that cannot be turned into a regular model? can I still improve the stl quality and or use it as an stl in the cad app?
+
+## in_3457 — 2026-12-24 — approval
+
+(answering "Should I add **Make solid** and let you keep the smoother mesh when a solid isn't possible?")
+
+> Fill both STL gaps

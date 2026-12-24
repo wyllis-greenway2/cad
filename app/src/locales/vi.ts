@@ -6736,4 +6736,11 @@ export const VI: Record<string, string> = {
   "Type the width of the part.": "Nhập chiều rộng của chi tiết.",
   "The sketch could not be made.": "Không tạo được bản phác.",
   "Sketch made from the photo": "Đã tạo bản phác từ ảnh",
+  "This mesh can be made a solid part": "Lưới này có thể chuyển thành chi tiết khối đặc",
+  "Make solid": "Tạo khối đặc",
+  "Make this part a solid": "Chuyển chi tiết này thành khối đặc",
+  "This mesh is already fine: it can be made a solid part you can edit": "Lưới này đã mịn: có thể chuyển thành chi tiết khối đặc để chỉnh sửa",
+  "It is now a solid part": "Giờ đây là chi tiết khối đặc",
+  "Make this mesh smoother or a solid part": "Làm mịn lưới này hoặc chuyển thành chi tiết khối đặc",
+  "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "không thể chuyển lưới này thành khối đặc nên nó vẫn là lưới, đã làm mịn ở những chỗ có thể",
 };
