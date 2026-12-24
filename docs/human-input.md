@@ -13961,3 +13961,9 @@ The answers to three questions before that work: may checks be run (headless bro
 ## in_3352 — 2026-12-24 — approval
 
 > okay build it
+
+## in_3353 — 2026-12-24 — directive
+
+Said after the deeper mini lessons were pushed, on the app faults listed with them and on the tutorial.
+
+> Yes please fix those faults, also there are a few other issues with the tutorial, in many lessons the animation box says right click to open circle menu but that box animation doesn't actually show that, can we have the box animation and the real world animation actually show opening the circle menu when that is what is wanted? also there are lots of situations where the real world clicker animates clicking on real world geometry just by accident because it is under the animation cursor, for example clicking directly on origin, or the world plane, or on the center of a mover orb, or arrow pull handles or bubbles. When these are just accidentally under the cursor animation but not actually intended to be clicked on for the lesson step it can be confusing because it appears as though the animation is asking you to click on this specific thing. Also the boolean tool changed, I think another Claude updated the tutorial for it but you may want to double check the boolean tool tutorial as well. Also the animation instruction box blurs when the circle menu is open, perhaps we should make that (and or the instruction text on small screens when the animation box goes away) stay unblurred even with the circle menu open. Also the drop down arrow on the lesson drop down is so far right that it is partially hanging off the button, we should position that more left
