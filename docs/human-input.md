@@ -7363,3 +7363,8 @@ Asks for the throwaway prototype of the clearance ghost look.
 After trying the clearance ghost prototype.
 
 > Ghost looks right
+
+## in_1855 — 2026-12-24 — approval
+Asked "Accept the clearance design and plan the real build?": accepts the design and asks for the plan.
+
+> Accept and plan it

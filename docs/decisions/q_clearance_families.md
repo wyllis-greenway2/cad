@@ -3,7 +3,7 @@ id: q_clearance_families
 kind: question
 status: open
 origin: ai-unreviewed
-human_input: in_1850, in_1851, in_1852
+human_input: in_1850, in_1851, in_1852, in_1855
 date: 2026-12-24
 depends_on:
   - dec_clearance_tool: these are the points its proposal leaves open
@@ -21,6 +21,7 @@ alternative_to:
 6. **The hardware tool** groups its sockets by itself; a standard clearance hole already has its fit.
 7. **Applied at output**, naming what was applied.
 8. **Temperature and humidity** later, as advice from cited data.
+9. **Export against `dec_manufacturing_version`:** a temporary adjusted copy, or a visible linked part.
 
 ## Rationale
 

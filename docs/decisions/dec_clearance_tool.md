@@ -1,9 +1,9 @@
 ---
 id: dec_clearance_tool
 kind: decision
-status: provisional
+status: accepted
 origin: human
-human_input: in_1850, in_1851, in_1852, in_1854
+human_input: in_1850, in_1851, in_1852, in_1854, in_1855
 date: 2026-12-24
 depends_on:
   - dec_manufacturing_version: applying the clearances to output must agree with how a made-for-machine shape is derived from the design part
@@ -12,7 +12,7 @@ alternative_to:
 ---
 # Clearances: true model, groups of faces, paired modifiers, shown as ghosts
 
-The human's proposal (`in_1851`), still being brainstormed. Nothing built.
+The human's proposal (`in_1851`), **accepted (`in_1855`)**. Nothing built in the app; the AI's plan for it is `docs/rebuild/clearance_plan.md`.
 
 1. Parts are always modeled at their true size. The person sees, picks and edits the true surfaces.
 2. Any faces can be grouped, in families the person defines.

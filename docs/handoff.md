@@ -5856,3 +5856,6 @@ The human asked (`in_1632`) for the arrow to be generic for anything that moves 
 
 ## Handoff 1569
 `in_1854`: the human tried the clearance ghost prototype: the ghost looks right. `dec_clearance_tool` stays provisional until the human accepts the design as a whole. No code, no tests run.
+
+## Handoff 1570
+`in_1855`: `dec_clearance_tool` **accepted**. Plan written in `docs/rebuild/clearance_plan.md` (the AI's, unreviewed): first a spike on making the adjusted body from `moveFace`/`offsetFace`, then data, the adjusted body, see and assign, measure, export. Its export step differs from `dec_manufacturing_version`; asked of the human. No code, no tests run.
