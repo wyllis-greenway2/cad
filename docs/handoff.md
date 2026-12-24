@@ -10681,3 +10681,7 @@ The merge of the narrower mend was approved after this (`in_3357`).
 ## Handoff 2953 — 2026-12-24
 
 The Boolean fault mended (`in_3364`, `in_3365`): merging faces in a boolean rewrote edges of the bodies it was given, so a kept body read a wrong volume and the next join or cut on it failed. `interpreter.mjs` notes where each kept body's faces end and makes a changed one again from its steps (`noteOutline`, `mendSpoiled`); `test/keptbody.test.ts`. Related test files run one at a time, not the full suite; failing as without the mend: `booleankeep` 12, 13, 15, `booleanall` 2, `style` 3. Not tried in a page. Next: those five failures, and `cylDraft` (unused, wrong at small angles).
+
+## Handoff 2954 — 2026-12-24
+
+`in_3366`, the file doctor's scope: discussion only, nothing built. The direction is `dec_import_doctor` and `dec_mesh_restore`. The AI proposed, not approved: first restore coarse STL/3MF (planes, cylinders, cones, spheres, then fillets) to a fine mesh, tried first as a prototype; editable solid second; wider repair after. Checked: check_docs.
