@@ -3,7 +3,7 @@ id: dec_edits_saturate
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_402, in_405, in_406, in_409, in_410, in_411, in_507, in_508, in_510, in_511, in_514, in_2015, in_2513, in_2520, in_2691, in_2692, in_3358, in_3359
+human_input: in_402, in_405, in_406, in_409, in_410, in_411, in_507, in_508, in_510, in_511, in_514, in_2015, in_2513, in_2520, in_2691, in_2692, in_3358, in_3359, in_3362
 date: 2026-11-15
 depends_on:
   - dec_direct_modification: edits stay a list of specific operations built from kernel pieces (booleans, prisms, wedges, rings); this entry adds to the list and does not rebuild bodies from planes
@@ -44,6 +44,8 @@ alternative_to:
 **A round is limited to the flat it runs on (`in_2513`).** `curvedRegion` (the region fallback) takes, at each section, how far each flat face runs from the edge (the next edge of its outline along the face) and makes the round no wider than that, so its tool does not go on past the flat into the rim of an earlier round and leave a lens-shaped sliver of the face (model_92: a 1.7123 mm round on a 1.7 mm flat). A tool that ends exactly on the next face's edge came back invalid from the kernel's boolean and one a hair short left a ring of the face about 2e-5 mm wide, so `approximateRound` tries the width 0.2, 0.4 and 0.9 per cent past it first, then exactly and a hair short (`in_2520`): on model_92 the first try is valid (4.3 s, as one round was before) and what is left of the flat is a lens a few millimetres long and under a micrometre thick, not a ring; the step's note says the round was limited.
 
 **An oversize fillet is kept as made (`in_2691`, `in_2692`; question 13 of `docs/reviews/migrant_walkthrough_2026-12-12_questions.md`).** The walkthrough of 2026-12-12 found a fillet edited to 50 mm in the History made as another shape, with the words "That size cannot be made" (`change-oversize-fillet-is-applied-as-another-shape`), and three options were put: refuse it, hold it at the largest true round, or keep it and mark the History row. The owner: "13 what is wrong with keeping it? why limit their ability if they want to cut past the edges?", and then "13 okay" to the AI's reading: the fillet is kept as it is made (B above stands: there is no size at which it fails), and two things are mended, the words (a step that was made is not said to be one that "cannot be made") and the torn shell (`f360-oversize-fillet-tears-shell`). Not built yet. Not decided: a mark on the History row.
+
+**Two rounds that share a wall stop where they meet (`in_3362`; built 2026-12-24, compiled, not run or seen in a page).** When two round edges about one axis are selected together and lie on one face (the mouth and floor of a hole), the pulled or typed size stops at half of the way between them, a hair short, and the bar says the size was lowered. One rim rounded after the other is already stopped by what is left of the wall. Not covered: straight edges (B above), rims about different axes, a number changed in the History list, and a hole made shallower after its rounds.
 
 ## Rationale
 

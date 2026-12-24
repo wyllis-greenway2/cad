@@ -14001,3 +14001,15 @@ The answer to "Should I merge a narrower fix for straight parts only, or leave m
 ## in_3360 — 2026-12-24 — directive
 
 > The background of settings in dark mode is good, but in light mode it is a grey, can we have the background in light mode be white?
+
+## in_3361 — 2026-12-24 — directive
+
+(with a screenshot of a sectioned body and the project file: a hole with its two rims filleted)
+
+> It seems like these two fillets ran past each other? is this a normal outcome for an operation like this? it looks funny.
+
+## in_3362 — 2026-12-24 — directive
+
+(after the AI found that two 4.1 mm fillets on the rims of a 7.1 mm deep hole had run past each other, and asked whether the app should refuse such rounds)
+
+> Okay but can we refuse at the point they would overlap instead of refusing the entire operation? so let the user fillet as much as possible and accept all that fillet request but not past the refusal point

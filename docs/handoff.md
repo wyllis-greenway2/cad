@@ -10663,3 +10663,7 @@ The merge of the narrower mend was approved after this (`in_3357`).
 ## Handoff 2948 — 2026-12-24
 
 `in_3360`, in `app/`: the Settings page's background is white in the light theme (`shared/style.ts`; `style.test.ts` brought to it, not run); dark unchanged. No tests run, not seen in a page. Checked: typecheck, check_docs.
+
+## Handoff 2949 — 2026-12-24
+
+`in_3361`, `in_3362`, in `app/`: the size limit of a round edge (`operation/roundcaps.ts` `edgeLimit`) is halved where two selected rims about one axis share a face. Read and compiled only: not run against the owner's file, no test written, not seen in a page; whether the kernel builds cleanly at a hair short of half is not known. Checked: typecheck, layers, check_docs.
