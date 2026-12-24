@@ -1,6 +1,9 @@
 // The pointer intents: hover, click (selecting, or drawing when a tool is armed, or finishing an operation) and the menu.
+import { withScreen } from "./handles.ts";
+import { dragTo } from "../gizmo.ts";
+import { startDrag } from "../gizmo.ts";
 import { worldPerPixel } from "../camera.ts";
-import { fitArrow, picked, pullFrom, pullValue } from "../fits.ts";
+import { fitArrow, fitCurved, picked, pullFrom } from "../fits.ts";
 import { click } from "../selection.ts";
 import { keywayOf, meshConvert } from "../keywaymesh.ts";
 import { modelCutsBody } from "../../operation/modelkinds.ts";
@@ -766,20 +769,26 @@ export const arrowOfFit = (s: AppState, env: Env): ReturnType<typeof fitArrow> =
 export function doFitDrag(s: AppState, i: Extract<Intent, { type: "orbit" }>, env: Env): AppState | null {
   const state = s.fitting;
   if (!state) return null;
-  if (state.pull) return { ...s, fitting: { ...state, pull: { ...state.pull, value: pullValue(state.pull, i.x, i.y, state.thicker) } } };
+  const ray = projector(s.cam, env.w, env.h).ray(i.x, i.y);
+  if (state.pull) {
+    const r = dragTo(state.pull.drag, ray, [i.x, i.y]);
+    return r && "value" in r ? { ...s, fitting: { ...state, pull: { ...state.pull, value: Math.round((state.pull.from + r.value) * 1e6) / 1e6 } } } : s;
+  }
   if (i.view || i.cont) return null;
   const arrow = arrowOfFit(s, env);
-  const project = projector(s.cam, env.w, env.h).project;
+  const pr = projector(s.cam, env.w, env.h);
   const [x, y] = [i.x - i.dx, i.y - i.dy];
-  if (!arrow || !hitHandle(arrow, project, x, y)) return null;
-  const [from, to] = arrow.handles[0]!.points as [Vec3, Vec3];
-  const length = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
-  const [a, b] = [project(from), project(to)];
-  let ax = (b[0] - a[0]) / length, ay = (b[1] - a[1]) / length; // pixels of 1 mm along the arrow
-  if (Math.hypot(ax, ay) * length < 12) { ax = 0; ay = -1 / worldPerPixel(s.cam, env.h); } // (the arrow points at the eye: up is out)
-  const start = pullFrom(sceneOf(s.session), state);
-  const pull = { x, y, ax, ay, from: start, value: start };
-  return { ...s, menu: null, fitting: { ...state, pull: { ...pull, value: pullValue(pull, i.x, i.y, state.thicker) } } };
+  if (!arrow || !hitHandle(arrow, pr.project, x, y)) return null;
+  const handle = arrow.handles[0]!;
+  // the very drag of a face's arrow: the same step, and the same steadying when the arrow points at the eye
+  const d0 = startDrag(arrow, handle, pr.ray(x, y), s.cam);
+  if (!d0) return null;
+  const d = withScreen(d0, handle, pr, x, y, env.h);
+  const from = pullFrom(sceneOf(s.session), state);
+  const drag = fitCurved(sceneOf(s.session), state) ? { ...d, step: (settings.op.stepMm ?? settings.op.distanceStep) / 5 } : d;
+  const r = dragTo(drag, ray, [i.x, i.y]);
+  const value = r && "value" in r ? Math.round((from + r.value) * 1e6) / 1e6 : from;
+  return { ...s, menu: null, fitting: { ...state, ask: null, pull: { drag, from, value } } };
 }
 
 export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env: Env): AppState {

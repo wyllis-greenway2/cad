@@ -10786,3 +10786,7 @@ Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date un
 ## Handoff 2981 — 2026-12-24
 
 `in_3413`: the owner ran the page; a "one circle" suggestion joined two small corners into one huge circle. Mended in `prototypes/photo-outline` (checked in node, not in a browser). Large-shapes-first perfecting is under discussion, not built. Checked: the scripts parse, `run.ts`, docs.
+
+## Handoff 2982 — 2026-12-24
+
+`in_3414`: clearance pull asks before changing a whole group; the arrow uses the face pull's drag (`withScreen` in `control/handles.ts` is now exported); the clearance drop down filters, with "Show all parameters"; thick ghosts off by default. Parameter types in general: asked of the human, not built. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.

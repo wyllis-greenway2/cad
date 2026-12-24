@@ -6685,4 +6685,7 @@ export const SV: Record<string, string> = {
   "Thick ghosts": "Tjocka spökytor",
   "Click to rename": "Klicka för att byta namn",
   "{0}, faces: {1}": "{0}, ytor: {1}",
+  "Change clearance for all {0} of group {1}?": "Ändra spelet för alla {0} i gruppen {1}?",
+  "No, start as new group": "Nej, starta en ny grupp",
+  "Show all parameters": "Visa alla parametrar",
 };

@@ -6685,4 +6685,7 @@ export const NL: Record<string, string> = {
   "Thick ghosts": "Dikke schimmen",
   "Click to rename": "Klik om te hernoemen",
   "{0}, faces: {1}": "{0}, vlakken: {1}",
+  "Change clearance for all {0} of group {1}?": "Speling van alle {0} in groep {1} wijzigen?",
+  "No, start as new group": "Nee, begin een nieuwe groep",
+  "Show all parameters": "Alle parameters tonen",
 };

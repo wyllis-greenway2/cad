@@ -32,7 +32,14 @@ Open points are in `q_clearance_families`.
 - A drop down and a button for the group, the same for the clearance. Pulling a picked face's arrow sets its clearance, making the group and the clearance if there are none.
 - Groups and clearances are renamed by a click on the name and taken away by the trash can.
 
-The AI's choices, not yet seen by the human: a pull on a face already in a group changes that group's clearance, so all its faces follow; the separate sets of values of the first version are gone; a face is in one group at most.
+The AI's choices, not yet seen by the human: the separate sets of values of the first version are gone; a face is in one group at most.
+
+Then (`in_3414`):
+
+- Pulling a face of a group that has other faces asks first: change all of them, or start a new group.
+- The arrow moves as any face's arrow does.
+
+The AI's choices there, not yet seen by the human: the clearance drop down offers the parameters used as clearances, with "Show all parameters" (parameter types in general are not decided); "Thick ghosts" is off unless asked for, and never on during a pull.
 
 ## Rationale
 

@@ -6685,4 +6685,7 @@ export const KO: Record<string, string> = {
   "Thick ghosts": "두꺼운 고스트",
   "Click to rename": "클릭해 이름 바꾸기",
   "{0}, faces: {1}": "{0}, 면: {1}",
+  "Change clearance for all {0} of group {1}?": "그룹 {1}의 {0}개 모두 간극을 바꿀까요?",
+  "No, start as new group": "아니요, 새 그룹으로",
+  "Show all parameters": "모든 매개변수 보기",
 };

@@ -6685,4 +6685,7 @@ export const FI: Record<string, string> = {
   "Thick ghosts": "Paksut haamut",
   "Click to rename": "Nimeä uudelleen napsauttamalla",
   "{0}, faces: {1}": "{0}, pintoja: {1}",
+  "Change clearance for all {0} of group {1}?": "Muutetaanko ryhmän {1} kaikkien {0} välys?",
+  "No, start as new group": "Ei, aloita uusi ryhmä",
+  "Show all parameters": "Näytä kaikki parametrit",
 };

@@ -6685,4 +6685,7 @@ export const ZHTW: Record<string, string> = {
   "Thick ghosts": "加厚虛影",
   "Click to rename": "按一下重新命名",
   "{0}, faces: {1}": "{0}，面：{1}",
+  "Change clearance for all {0} of group {1}?": "變更群組 {1} 中全部 {0} 個面的間隙？",
+  "No, start as new group": "否，另起新群組",
+  "Show all parameters": "顯示所有參數",
 };

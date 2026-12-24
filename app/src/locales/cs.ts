@@ -6685,4 +6685,7 @@ export const CS: Record<string, string> = {
   "Thick ghosts": "Silné stíny",
   "Click to rename": "Kliknutím přejmenujete",
   "{0}, faces: {1}": "{0}, ploch: {1}",
+  "Change clearance for all {0} of group {1}?": "Změnit vůli všech {0} ve skupině {1}?",
+  "No, start as new group": "Ne, začít novou skupinu",
+  "Show all parameters": "Zobrazit všechny parametry",
 };

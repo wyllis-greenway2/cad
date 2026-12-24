@@ -6685,4 +6685,7 @@ export const HI: Record<string, string> = {
   "Thick ghosts": "मोटे घोस्ट",
   "Click to rename": "नाम बदलने के लिए क्लिक करें",
   "{0}, faces: {1}": "{0}, फलक: {1}",
+  "Change clearance for all {0} of group {1}?": "समूह {1} के सभी {0} का क्लीयरेंस बदलें?",
+  "No, start as new group": "नहीं, नया समूह शुरू करें",
+  "Show all parameters": "सभी पैरामीटर दिखाएँ",
 };
