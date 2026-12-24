@@ -275,3 +275,9 @@ All `searched`; copyright pages and forum posts, not kept. Recorded in `docs/bus
 | Bambu Lab forum (https://forum.bambulab.com/t/print-in-place-hinge-tolerances/111715, https://forum.bambulab.com/t/new-adjustments-in-tolerances-after-upgrading-to-bs-2-0/157555, https://forum.bambulab.com/t/parametric-model-maker-review-and-feedback/75758) | searched | clearance drift; customizer limits | `market_research.md` |
 | OwlCAD (https://www.voxelmatters.com/owlcad-brings-parametric-cad-and-ai-powered-design-to-the-browser/), SolidCraft plugins (https://tharje.github.io/solidcraft-plugins/) | searched | rivals with clearance presets | `market_research.md` |
 | Reprint and break guides (https://docs.mint.gg/guides/3d-printed-replacement-parts-reverse-engineering-with-calipers-guide, https://www.hubs.com/knowledge-base/how-does-part-orientation-affect-3d-print/, https://additive-mfg.me.wisc.edu/?p=2215) | searched | broken parts, layer strength, gearbox reprints | `market_research.md` |
+
+## Part splitter (`in_1855`, 2026-12-24)
+
+| Source | Status | Used for | Recorded in |
+|---|---|---|---|
+| dovetail (https://github.com/mitsinsar/dovetail), PrintPal splitter (https://printpal.io/tools/3d-model-splitter), BlenderNation on Bed Fit Splitter (https://www.blendernation.com/2026/09/29/plan-your-3d-prints-with-bed-fit-splitter/), PrintBusters script (https://printbusters.io/fusion-360/split-bodies-for-printing) | searched | existing auto splitters (rights: copyright or open source pages, nothing copied) | `market_research.md` |

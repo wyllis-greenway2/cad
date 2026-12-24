@@ -5856,3 +5856,6 @@ The human asked (`in_1632`) for the arrow to be generic for anything that moves 
 
 ## Handoff 1569
 `in_1854`: the human found the list not creative and gave an idea (**clearance families that refit per printer or machine**). Second pain-point search and new ideas in `docs/business/market_research.md` (no code, no tests run; nothing approved). New rival seen: OwlCAD.
+
+## Handoff 1570
+`in_1855`: the human proposed **a part splitter** and asked if it is new and useful. Searched: splitters with connectors already exist; noted in `docs/business/market_research.md`. No code, no tests run; nothing decided.

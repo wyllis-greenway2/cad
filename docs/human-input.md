@@ -7363,3 +7363,8 @@ After the corrected feature reading: what exists, what is planned, and asking fo
 Judging the differentiator list (`in_1853`) as not creative enough, asking for more research on pain points, and giving an idea.
 
 > Are you sure this is it? This doesn't seem like a very creative list of attributes. Why don't you go research pain points more. For example I can imagine a special type of clearance parameter tool that allows you to re-adjust families of clearances automatically to work for different printers or machines that have different clearances
+
+## in_1855 — 2026-12-24 — directive
+An idea put to the AI: a part splitter.
+
+> okay these are not bad ideas. I have a few others, how about a part splitter to fit into a 3d printer bed (or maybe other machines too)? so for example you could tell it the max print area of a machine you have, and it auto splits the part into several chunks all of which can fit in the bed size, and auto keys them or creates some way for them to be attached together, is this a novel tool and would it be valuable?
