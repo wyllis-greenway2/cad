@@ -14324,3 +14324,8 @@ Reports that Split body does not work (a face turns into a push pull), and says 
 (answering "Shall I start building your Split & key part screen?", after the AI proposed the separate view, printer size and automatic straight cuts exploded first, then keys)
 
 > Build the new screen
+
+## in_3428 — 2026-12-24 — directive
+Work on `claude/exciting-ptolemy-rdfums` itself, so the owner tests with the normal preview.
+
+> Can you write this into the real app and we work on claude/exciting-ptolemy-rdfums, so i can just test normal and I dont need to do DEMO=1 etc.
