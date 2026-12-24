@@ -1,4 +1,5 @@
 // The pointer intents: hover, click (selecting, or drawing when a tool is armed, or finishing an operation) and the menu.
+import { click } from "../selection.ts";
 import { keywayOf, meshConvert } from "../keywaymesh.ts";
 import { modelCutsBody } from "../../operation/modelkinds.ts";
 import { CONSTRAINT_ENTRIES, resolveEntry } from "../constraintlist.ts";
@@ -757,6 +758,11 @@ function clickWithTool(base: AppState, i: Extract<Intent, { type: "click" }>, en
 }
 
 export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env: Env): AppState {
+  // the clearance tool: a click picks a face, again on the same place the one behind it, Shift adds or takes out; the model is not touched (`dec_clearance_tool`)
+  if (s.fitting) {
+    const under = candidatesAt(sceneOf(s.session), projector(s.cam, env.w, env.h).view(i.x, i.y), pickOpts(s)).map((c) => c.ref);
+    return { ...s, menu: null, fitting: { ...s.fitting, click: click(s.fitting.click, under, { shift: i.shift }).state } };
+  }
   // Align waits for its two parts (`dec_body_alignment` section 4, "by the tool"): the click is its pick, a corner, an edge or a face, and the first stays picked while the second is clicked (a plain click would put the second in its place)
   if (s.awaiting?.align && !s.tool && !s.op && !s.repeat) return pickAlign(s.box ? { ...s, box: null } : s, candidatesAt(sceneOf(s.session), projector(s.cam, env.w, env.h).view(i.x, i.y), pickOpts(s)).map((c) => c.ref));
   // Project waits for what to project (`dec_feature_project_edges`): each click adds a body, or a face or an edge, or takes it out again

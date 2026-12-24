@@ -1,6 +1,7 @@
 // Every change to the scene is a command: plain data that can be saved, replayed and undone (`dec_clean_engine_design` section 6).
 // `apply` is pure: it returns a new scene or says why the command cannot apply. Deleting a part removes the relations that used it in the same command,
 // so undo restores both.
+import { fromData as fitsFrom, isUnused, type Fits } from "./fits.ts";
 import { sketchesOfStep } from "./ownership.ts";
 import { withAnchors } from "./anchors.ts";
 import { about } from "../math/rotation.ts";
@@ -125,6 +126,8 @@ export type Command =
   /** a manufacturing plan, one for a part, route and machine: put in the project's manufacturing section, replacing the one with the same `id` (`in_571`, `in_546`) */
   | { type: "setPlan"; plan: { id: string } }
   /** the clearance of the whole model, mm (`dec_hard_bodies`) */
+  /** the surface clearances (`dec_clearance_tool`), the whole of them, so a change is one step of undo */
+  | { type: "setFits"; fits: Fits }
   | { type: "setClearance"; value: number }
   /** break one group: what was in it stays, and a group inside it stays a group */
   | { type: "ungroup"; id: string }
@@ -640,6 +643,10 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
       const { [c.body]: _old, ...rest } = s.materials ?? {};
       const materials = m ? { ...rest, [c.body]: m } : rest;
       return ok({ ...s, materials: Object.keys(materials).length ? materials : undefined });
+    }
+    case "setFits": { // (the surface clearances, whole: `dec_clearance_tool`)
+      if (!fitsFrom(c.fits)) return err("those are not groups and modifiers");
+      return ok({ ...s, fits: isUnused(c.fits) ? undefined : c.fits });
     }
     case "setClearance": return Number.isFinite(c.value) && c.value >= 0 ? ok({ ...s, clearance: c.value || undefined }) : err("the clearance is a distance of nothing or more");
     case "pattern": { const r = addPattern(s, { id: c.id, kind: c.kind, parts: c.parts, plane: c.plane, params: c.params, ...(c.path ? { path: c.path } : {}) }); return r.ok ? ok(bumpCounter(r.value, c.id)) : r; }

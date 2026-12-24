@@ -12,7 +12,7 @@ alternative_to:
 ---
 # Clearances: true model, groups of faces, paired modifiers, shown as ghosts
 
-The human's proposal (`in_3381`), **accepted (`in_3385`)**. First built in `next/` by mistake (`in_3389`, `in_3390`) and being moved to `app/` (`in_3391`); the plan is `docs/clearance_plan.md`.
+The human's proposal (`in_3381`), **accepted (`in_3385`)**. First built in `next/` by mistake (`in_3389`, `in_3390`) and moved to `app/` (`in_3391`: the ring's face bubble or the ⋯ list, Fabricate, Surface clearance; `operation/fits.ts`, `interaction/fits.ts`, `ui/fitpanel.ts`), not yet tried in a page; export is not built; the plan is `docs/clearance_plan.md`.
 
 1. Parts are always modeled at their true size. The person sees, picks and edits the true surfaces.
 2. Any faces can be grouped, in families the person defines.

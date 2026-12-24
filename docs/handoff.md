@@ -10729,3 +10729,7 @@ The Boolean fault mended (`in_3364`, `in_3365`): merging faces in a boolean rewr
 ## Handoff 2966 — 2026-12-24
 
 `in_3379`: the file doctor's first stage is in `app/` (`dec_file_doctor_preview`): offered after a mesh import and from the import's History row, a preview with Before/After and surfaces tapped off, Save STL / 3MF. The restore code moved from the prototype to `app/src/compiler/meshrestore/`. **Not tried in a page**, no test run; translations are machine made. Checked: typecheck, layers, i18n, words, docs. Next: screws, then the editable solid.
+
+## Handoff 2967 — 2026-12-24
+
+`in_3391`: **surface clearance (`dec_clearance_tool`) is in `app/`.** `claude/exciting-ptolemy-rdfums` was merged into `claude/gracious-goldberg-fdz2rd` taking its tree, and the tool built again on it (the `next/` build of `in_3389` is left in the history only). New: `operation/fits.ts` (scene field `fits`, command `setFits`), `interaction/fits.ts`, `fitmesh.ts`, `fitmeasure.ts`, `ui/fitpanel.ts`. **Shared wiring changed:** `picking.ts` (`through`), the click handler, `controller.ts`, `modal.ts` (Escape), `frame.ts`, `view.ts`, `main.ts`. Ghosts are made from the faces' triangles, not the exact body; export does not apply them. **Not tried in a page, no test run and none written.** Checked: typecheck, i18n (translations machine made), words, layers, unused, docs. The face-move faults found in `next/` were not looked for in `app/`.
