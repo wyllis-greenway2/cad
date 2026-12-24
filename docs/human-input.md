@@ -7338,3 +7338,8 @@ After the AI's answer that a closed file protects little (the code is in the bro
 
 ## in_1849 — 2026-12-03 — directive
 > yes do the gap audit and write the decision
+
+## in_1850 — 2026-12-24 — directive
+Asks to brainstorm a part splitter: a part broken into puzzle pieces that fit back together, mainly for parts too big for a printer but generic; cut and joint placement are key; the machine imposes the limits.
+
+> Can you help me work on this app? I want to build a part splitter to take a part and break it into smaller puzzle pieces that can fit back together. I think this would primarily be used for 3d printers where the part is too big to fit in the print area. But I dont think it should be built exclusively for this because it could be generic. I think the key attributes to make this a useful too would be the specific orientation and break point of pieces, and then the specific shape and orientation of joint sockets, this can also be complicated by the fact that different machines have different requirements like for example overhang limits on 3d printers. So I think we should try to make this generic as much as possible, and then the specific machine will impose orientation and joint type and orientation limits. Can you help me brainstorm how this tool might work?
