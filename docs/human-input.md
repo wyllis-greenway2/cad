@@ -7378,3 +7378,8 @@ Asks for stage 0 of the clearance plan, the engine trial.
 Sent in place of an answer to the AI's question about testing the face-move fix: another Claude is on the problem; asks whether the clearance tool can go ahead without the fix.
 
 > Actually I have another claude working on this problem, can we proceed to finish the clearance tool or do we need these bugs fixed first?
+
+## in_1858 — 2026-12-24 — directive
+Asks for a prompt that tells the other Claude about the face-move faults; building follows.
+
+> Can you please give me a prompt I can give to the other claude to make sure he is aware of these specific issues you found? After that we can start building

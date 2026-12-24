@@ -5865,3 +5865,6 @@ The human asked (`in_1632`) for the arrow to be generic for anything that moves 
 
 ## Handoff 1572
 `in_1857`: the human has another Claude on the face-move problem, so this session leaves `pull.ts` and the kernel alone (the faults stay pinned in `docs/roadmap.md`; nothing was changed). Answered: the clearance data, tool, ghosts and measuring do not wait for the fix; applying clearances at export does.
+
+## Handoff 1573
+`in_1858`: gave the human a prompt for the other Claude describing the `moveFace` faults and the limits the clearance trial found. Building the clearance tool starts when the human says so.
