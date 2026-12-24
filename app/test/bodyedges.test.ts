@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { worldRef } from "../src/shared/ref.ts";
 import { kernel } from "../src/compiler/kernel/index.ts";
 import { createSession, scene, run } from "../src/interaction/session.ts";
-import { drawCircle, drawChain, drawRectangle } from "../src/operation/build.ts";
+import { drawCircle, drawChain } from "../src/operation/build.ts";
 import { nextId } from "../src/operation/scene.ts";
 import { derivedFaces } from "../src/operation/loops.ts";
 

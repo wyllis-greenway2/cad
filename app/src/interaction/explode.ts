@@ -11,7 +11,7 @@ import type { Scene } from "../operation/scene.ts";
 const middle = (b: { min: readonly number[]; max: readonly number[] }): Vec3 => [(b.min[0]! + b.max[0]!) / 2, (b.min[1]! + b.max[1]!) / 2, (b.min[2]! + b.max[2]!) / 2];
 
 /** The bodies an exploded view moves apart: those that are shown and have a size. */
-export const explodable = (scene: Scene): { ref: Ref; at: Vec3 }[] =>
+const explodable = (scene: Scene): { ref: Ref; at: Vec3 }[] =>
   Object.values(scene.parts).flatMap((p) => (p.kind === "body" && p.bbox && !isBodyHidden(scene, p.ref) ? [{ ref: p.ref, at: middle(p.bbox) }] : []));
 
 /** Why there is nothing to explode, or null: an exploded view is of two bodies or more that are shown. */
@@ -49,7 +49,7 @@ function shadow(s: Surface, k: number, lo: Vec3, step: number, nu: number, nv: n
  * slower than they did and they passed through it. So, along each axis, the bodies are looked through: where one body's material lies wholly before another's (and hardly ever after it), it keeps counting as
  * before it, by at least as far as the two stand apart there. Bodies that reach round one another have no order and keep their box middles, as do bodies with no surface given.
  */
-export function explodePlaces(scene: Scene, surfaceOf: (body: Ref) => Surface | null | undefined): Map<Ref, [number, number, number]> {
+function explodePlaces(scene: Scene, surfaceOf: (body: Ref) => Surface | null | undefined): Map<Ref, [number, number, number]> {
   const bodies = explodable(scene), places = new Map<Ref, [number, number, number]>(bodies.map((b) => [b.ref, [b.at[0], b.at[1], b.at[2]]]));
   const surfaces = bodies.map((b) => surfaceOf(b.ref));
   const lo: [number, number, number] = [Infinity, Infinity, Infinity], hi: [number, number, number] = [-Infinity, -Infinity, -Infinity];

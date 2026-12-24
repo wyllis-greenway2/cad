@@ -17,7 +17,7 @@ import { homeCamera, lookStraight, projector } from "../../src/interaction/camer
 import { drawSquaredRectangle, drawCircle } from "../../src/operation/build.ts";
 import { nextId } from "../../src/operation/scene.ts";
 import type { Scene } from "../../src/operation/scene.ts";
-import { pointOf, segmentOf, circleOf, loopPoints } from "../../src/operation/part.ts";
+import { segmentOf, circleOf, loopPoints } from "../../src/operation/part.ts";
 import { BODY_OBJECT } from "../../src/compiler/body.ts";
 import { createAsyncKernel } from "../../src/kernel-async.ts";
 import type { WorkerLike } from "../../src/kernel-async.ts";
@@ -246,7 +246,7 @@ function gesture(st: AppState, r: ReturnType<typeof rng>): Intent[] {
       const how = r.int(4);
       if (how === 0) out.push(...Array.from({ length: 1 + r.int(3) }, () => ({ type: "typed", key: r.pick(["1", "2", "5", "8", ".", "0"]), shift: false } as Intent)));
       if (how === 1) out.push({ type: "entry", field: r.int(3), text: r.pick(["2", "5", "12", "30"]) });
-      if (how >= 2) { const hs = frameOf(st, { w: W, h: H }).gizmo?.handles ?? []; void hs; out.push({ type: "orbit", dx: 20 + r.int(60), dy: r.int(60) - 30, x: x + 40, y: y }, { type: "dragEnd" }); }
+      if (how >= 2) { frameOf(st, { w: W, h: H }); out.push({ type: "orbit", dx: 20 + r.int(60), dy: r.int(60) - 30, x: x + 40, y: y }, { type: "dragEnd" }); }
       out.push(r.pick<Intent>([{ type: "typed", key: "Enter", shift: false }, { type: "escape" }, { type: "menu", x, y }, { type: "escape" }]));
       return out;
     }

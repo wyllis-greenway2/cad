@@ -80,8 +80,7 @@ const firstLine = (shapes: readonly Shape[]): readonly P2[] | null => {
 };
 
 const HINT = 0.55; // (how faded a shape of a demonstration is)
-const INK = C.ink, // (the app's sketch ink: `theme.sketch.dot` and the pencil of the axes)
-  NOTE = C.faded; // (`theme.sketch.note`: the lines that go with a mark)
+const INK = C.ink; // (the app's sketch ink: `theme.sketch.dot` and the pencil of the axes)
 const SK = settings.theme.sketch;
 
 /** the app's own number bubble (`bubbleCss` in `ui/look.ts`: a white pill with a thin grey edge), in SVG */

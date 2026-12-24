@@ -117,21 +117,23 @@ test("Add joins overlapping bodies into the first; Cut (kept: only the first) ta
   assert.equal(bodies(reduce(none, { type: "typed", key: "Enter", shift: false }, env).session).length, 2);
 });
 
-import { exportStl, selectedBodies } from "../src/interaction/exportstl.ts";
+import { selectedBodies } from "../src/interaction/exportstl.ts";
+import { exportFile } from "../src/interaction/exportfile.ts";
 test("the export has all bodies unless it is told which (`in_271`): all by default, one body when asked, and the choice is one argument", async () => {
   const s = box(box(createSession(kernel), 0, 0), 40, 0);
-  const all = await exportStl(s, kernel);
+  const count = (bytes: Uint8Array) => new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(80, true); // (the triangles an STL file says it has)
+  const all = await exportFile(s, kernel, "stl");
   assert.ok(all.ok);
-  if (all.ok) assert.equal(all.triangles, 24, "two boxes of twelve");
+  if (all.ok) assert.equal(count(all.bytes), 24, "two boxes of twelve");
   const [a, b] = bodies(s);
   const picked = pick({ ...createState(s) }, [b!.ref]);
   assert.deepEqual(selectedBodies(picked.session), [b!.id]);
-  const one = await exportStl(s, kernel, "b.stl", selectedBodies(picked.session));
+  const one = await exportFile(s, kernel, "stl", selectedBodies(picked.session), "b.stl");
   assert.ok(one.ok);
-  if (one.ok) { assert.equal(one.triangles, 12); assert.ok(one.size[0] === 10); }
+  if (one.ok) { assert.equal(count(one.bytes), 12); assert.match(one.message, /triangles, 10 × /); }
   assert.deepEqual(selectedBodies(pick({ ...createState(createSession(kernel)) }, []).session), undefined);
   void a;
-  const gone = await exportStl(s, kernel, "x.stl", ["nope"]);
+  const gone = await exportFile(s, kernel, "stl", ["nope"], "x.stl");
   assert.ok(!gone.ok);
 });
 
@@ -170,7 +172,6 @@ test("a body that is moved alone goes alone: its sketch and the other body's sta
   void a;
 });
 
-import { bodyMotion } from "../src/interaction/operations.ts";
 test("a drag of one body of several is moved on the graphics card alone: the frame says which triangles and which box are its, and the two bodies' triangles are all of the mesh (`in_273`)", () => {
   const two = box(box(createSession(kernel), 0, 0), 40, 0);
   const [a, b] = bodies(two);

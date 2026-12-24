@@ -44,7 +44,7 @@ function keptHalf(sheet, lo, hi, shift) {
 }
 
 /** The faces the sheet cuts out of `shape` (one solid), less what the `others` cut away: null when the kernel cannot say (the mesh's cut is used then). */
-export function sectionOf(shape, sheet, others) {
+function sectionOf(shape, sheet, others) {
   if (facesOf(shape).length > MAX_FACES) return null;
   const { min: lo, max: hi } = boxOf(shape);
   const n = unit(sheet.n);
@@ -109,7 +109,7 @@ export function sectionOf(shape, sheet, others) {
         let ell = null;
         const spline = type === "BSPLINE_CURVE" || type === "BEZIER_CURVE";
         if (spline && !whole) { // (a freeform edge: its poles, knots and degree as the kernel has them; its chords are still made, as for the conics)
-          try { const ad = e._geomAdaptor(), g = type === "BEZIER_CURVE" ? ad.Bezier() : ad.BSpline(), c = g.get ? g.get() : g; const d = c.Degree(), n = c.NbPoles(); const arr = (a, k) => Array.from({ length: k }, (_, i) => a.Value ? a.Value(i + 1) : a.get(i + 1));
+          try { const ad = e._geomAdaptor(), g = type === "BEZIER_CURVE" ? ad.Bezier() : ad.BSpline(), c = g.get ? g.get() : g; const d = c.Degree(), n = c.NbPoles();
             const P = c.Poles(), poles = Array.from({ length: n }, (_, i) => { const p = P.Value ? P.Value(i + 1) : P.get(i + 1); return onto([p.X(), p.Y(), p.Z()]); });
             const rat = c.IsRational(), W = rat ? c.Weights() : null;
             let knots = [0, 1], mults = [d + 1, d + 1];

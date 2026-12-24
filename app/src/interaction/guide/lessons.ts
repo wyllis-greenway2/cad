@@ -182,7 +182,7 @@ function gameAsSet<T extends Pick<Lesson, "id" | "say" | "demo"> & { world?: Wor
 const gameStep = (id: string, name: string, title: string, done: readonly ActionId[], when: (f: Facts) => boolean, counts?: "look" | "fly"): Lesson =>
   gameAsSet({ id, seq: "game", name, title, say: "", done, when, ...(counts ? { counts } : {}), world: { kind: "keys" }, demo: { track: still(120, 66), scene: { kind: "keys", keys: [] } } }, "mouse", settings.input);
 
-export const MOUSE: readonly Lesson[] = [
+const MOUSE: readonly Lesson[] = [
   {
     id: "orbit",
     world: { kind: "orbit" },
@@ -1059,7 +1059,7 @@ const SEQ_META: Record<string, { name: string; done: readonly ActionId[]; after?
   sideSketch: { name: "Sketch on the top", done: ["extrude.face"], after: ["turn"] },
 };
 /** the sequences of a list of lessons, in the order of teaching */
-export function sequencesOf(lessons: readonly Lesson[]): Sequence[] {
+function sequencesOf(lessons: readonly Lesson[]): Sequence[] {
   const out: Sequence[] = [];
   for (const l of lessons) {
     const id = l.seq ?? l.id,

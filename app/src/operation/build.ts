@@ -6,7 +6,6 @@ import { sub, dot, cross } from "../math/vec.ts";
 import { circumcentre, splineStored } from "./part.ts";
 import type { ExactCurve, ExactSide } from "./part.ts";
 import { exactStored } from "./exactside.ts";
-import { anchorCorners } from "./anchors.ts";
 import type { Scene } from "./scene.ts";
 import { nextId } from "./scene.ts";
 import { live } from "./ownership.ts";

@@ -11,7 +11,7 @@ import { drawSquaredRectangle, drawCircle } from "../src/operation/build.ts";
 import { nextId } from "../src/operation/scene.ts";
 import { exportFile } from "../src/interaction/exportfile.ts";
 import { importAny, IMPORT_DEFAULTS } from "../src/interaction/importfile.ts";
-import { parseStl, parse3mf, weld, shellsOf, unzip, MAX_READ_TRIANGLES } from "../src/compiler/meshfile.ts";
+import { weld, unzip, MAX_READ_TRIANGLES } from "../src/compiler/meshfile.ts";
 import { zipStored } from "../src/compiler/threemf.ts";
 import { encodeMesh, decodeMesh } from "../src/compiler/kernel/occt/meshdata.mjs";
 import { startOp } from "../src/interaction/operations.ts";
@@ -233,7 +233,6 @@ test("a mesh body is moved with the rest of the model's tools: the whole body go
   const moved = runOp(r.session, { ...(op as { op: Op }).op, axis: 0, value: 10 })!;
   assert.equal(moved.session.message, null);
   assert.ok(Math.abs((bodies(moved.session)[0] as unknown as { bbox: { min: number[] } }).bbox.min[0]! - 10) < 1e-6);
-  void parseStl; void parse3mf; void shellsOf;
 });
 
 test("a mesh that is still more than six thousand faces with its flat areas joined is refused after it is built, with the reason, and nothing is added", async () => {

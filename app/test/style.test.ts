@@ -66,8 +66,8 @@ test("[in_2704] the values of the table: the picked colours and what is made of 
   assert.equal(t.previewCut, 0xa85f58); assert.equal(t.previewTravel, 0x757577); assert.equal(t.previewWire, 0x2b2b2d); assert.equal(t.previewSheet, 0x2b2b2d);
   assert.deepEqual([t.sketch.tied, t.sketch.refused, t.sketch.held, t.sketch.copies, t.sketch.underDefined, t.sketch.fullyDefined, t.sketch.guideLine, t.sketch.guide, t.sketch.corrected, t.sketch.note, t.sketch.dot],
     [0xf2c14e, 0xa85f58, 0x84a97a, 0x1ab8b3, 0x1ab8b3, 0x2b2b2d, 0xf2c14e, 0x1ab8b3, 0xf2c14e, 0x757577, 0x2b2b2d]);
-  assert.deepEqual([t.sketch.bubbleBorder, t.sketch.bubbleBroken, t.sketch.bubbleOffer, t.sketch.bubbleHeld, t.sketch.bubbleArrow, t.sketch.bubbleInk, t.sketch.offerBorder, settings.learn.teal],
-    [C.line, "#a85f58", "#f2c14e", "#84a97a", C.faded, C.ink, C.teal, C.teal]);
+  assert.deepEqual([t.sketch.bubbleBorder, t.sketch.bubbleBroken, t.sketch.bubbleOffer, t.sketch.bubbleHeld, t.sketch.bubbleArrow, t.sketch.bubbleInk, settings.learn.teal],
+    [C.line, "#a85f58", "#f2c14e", "#84a97a", C.faded, C.ink, C.teal]);
   // the strays: the red of a marking, the see-through look, the colours written as fractions
   assert.equal(RED, 0xa85f58); assert.equal(HEX.seeThrough, 0x14161a); assert.equal(HEX.white, 0xffffff); assert.equal(HEX.black, 0);
   assert.deepEqual(settings.orb.color, [0.1, 0.72, 0.7]); assert.deepEqual(t.axis, [0.17, 0.17, 0.19]); assert.deepEqual(t.sheet, [0.5, 0.51, 0.54]); assert.deepEqual(t.pane, [0.55, 0.58, 0.64]);

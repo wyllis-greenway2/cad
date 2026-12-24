@@ -45,7 +45,7 @@ export function bodySizes(scene: Scene, parts: readonly Ref[]): Vec3 | null {
 }
 
 /** The middle a scale of these bodies is about when no point was picked: one body, the middle of its box; several, the middle of their middles (`in_2582`). */
-export function scaleMiddle(scene: Scene, parts: readonly Ref[]): Vec3 | null {
+function scaleMiddle(scene: Scene, parts: readonly Ref[]): Vec3 | null {
   const mids = parts.map((r) => bodyCentre(scene, r)).filter((m): m is Vec3 => !!m);
   if (!mids.length) return null;
   return ([0, 1, 2] as const).map((a) => mids.reduce((t, m) => t + m[a]!, 0) / mids.length) as unknown as Vec3;

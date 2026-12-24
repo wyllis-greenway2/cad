@@ -35,7 +35,7 @@ export function freezeNew(scene: Scene, c: Command): Command {
  * `side:<circle>#1`, which are one wall (`compiler/body.ts` reads them so); a later step that makes the two one face (a hole cut in the top) leaves it the name of either half, and the second half's is
  * the `#1` (`in_2997`, row 17 of `docs/reviews/modelling_session_2026-12-17.md`: Unlink looked for the exact name and gave the body no diameter lock). The rank is the only thing taken off.
  */
-export const isWallNamed = (stable: string | undefined, wall: string): boolean => stable !== undefined && (stable === wall || stable.replace(/#\d+$/, "") === wall);
+const isWallNamed = (stable: string | undefined, wall: string): boolean => stable !== undefined && (stable === wall || stable.replace(/#\d+$/, "") === wall);
 
 /** The locked diameters a body keeps on the round walls of this extrusion (relations on the wall, found by its lasting name `x_<step>:side:<circle>`, `in_2936`), with the circle each is the wall of. */
 function wallDiameters(scene: Scene, st: Step): { rel: Scene["relations"][number]; circle: Extract<Scene["parts"][string], { kind: "circle" }> }[] {
@@ -93,7 +93,7 @@ export function linkCommand(scene: Scene, id: string, on: boolean, force = false
 }
 
 /** The pulls of a round wall of this extrusion that stand as steps of their own on top of it (a `pushPull` of the wall the extrusion's circle made, found by the wall's lasting name): what a body that is not linked to its sketch has instead of the sketch's number. */
-export function stackedWallPulls(scene: Scene, id: string): Step[] {
+function stackedWallPulls(scene: Scene, id: string): Step[] {
   const mine = `x_${id}:side:`;
   return scene.steps.filter((x) => x.type === "pushPull" && x.params.cax !== undefined && typeof x.params.fname === "string" && x.params.fname.startsWith(mine));
 }

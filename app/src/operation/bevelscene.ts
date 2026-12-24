@@ -11,7 +11,6 @@ import type { GearRecord } from "./gearscene.ts";
 import { bevelPoints, bevelFrame, bevelLayout } from "./bevel.ts";
 import { boreLoop } from "./bore.ts";
 
-const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const ref = (id: string, name: string): Ref => drawnRef(`${id}.${name}`);
 const ENDS = 2;
 export interface BevelRefs { sections: Ref[][]; planes: Ref[]; bores: string[]; /** the sides of the blank and the plane it is drawn on */ blank: Ref[]; blankPlane: Ref }

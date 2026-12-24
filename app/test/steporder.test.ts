@@ -95,7 +95,7 @@ test("another body's turn, move or scale between the round and a named wall's pu
 const post = read("modelling-tilted-top-post-in_2991.cad.json");
 const [LONG, WIDE, HIGH, FILLET] = [60, 40, 20, 5];
 const TOP = "x_s_015:end", FRONT = "x_s_015:side:d/e_001.s0";
-const BLOCK_BARE = 4, BLOCK_ROUNDED = 5; // (how many of the file's commands make the block, and the block with its fillet)
+const BLOCK_ROUNDED = 5; // (how many of the file's commands make the block with its fillet)
 const filletGap = (r: number): number => r * r * (1 - Math.PI / 4);
 const block = (): Command[] => post.commands.slice(0, BLOCK_ROUNDED);
 const BLOCK_VOLUME = (LONG * WIDE - filletGap(FILLET)) * HIGH;

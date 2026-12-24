@@ -117,7 +117,6 @@ export const settings = {
   orb: {
     radius: 0.025, // the hover ring's radius, in view-distances (`in_075`)
     ringPx: 1.6,
-    ringOpacity: 0.88,
     hoverOpacity: 0.14, // the disc under the pointer: more see-through than the selection fill (`in_300`)
     selectOpacity: 0.25, // (the teal fill; a touch more see-through: `in_157`)
     color: [...UNIT.teal] as [number, number, number], // THE teal: kept for use elsewhere (`in_075`)
@@ -151,10 +150,6 @@ export const settings = {
     /** the edge of the sheet in the toolpath preview (`in_572`) */
     previewSheet: HEX.ink,
     outlines: true, // the dark lines along a body's edges: off, the body is drawn by its shading alone (`in_459`; the menu row switches it, the choice is kept)
-    /** how faint the edges of a body behind a face are drawn while a sketch tool is on (`in_324`) */
-    hiddenEdgeOpacity: 0.22,
-    /** the edges of a body on the far side of the plane being sketched on (`in_1045`) */
-    behindEdgeOpacity: 0.28,
     /** The colours of a sketch's marks, in one place (`dec_refactor_old_app` 3): what is lit on the parts, the lines that go with a mark, and a bubble's own colours. The values are those the drawing files held each for itself. */
     sketch: {
       tied: HEX.amber, // the parts an open relation ties the selection to (amber)
@@ -180,9 +175,7 @@ export const settings = {
       bubbleBroken: V.red,
       bubbleOffer: V.amber, bubbleHeld: V.green, bubbleArrow: C.faded, // a constraint that is on offer, not yet made: its bubble on the part, edged in the amber of what it would tie (`in_1889`, `in_1899`)
       bubbleInk: C.ink,
-      offerBorder: C.teal, // the bar of offers below a selection
     },
-    hiddenBodyOpacity: 0.09, // a hidden body (`dec_hidden_bodies`): its surface this strong, its outline twice as strong
   },
   grid: { show: true, /** the grid's own spacing in millimetres (`dec_settings_more`, `in_3034`); null: a round step that fits the view */ stepMm: null as number | null, divisions: 30, minorAlpha: 0.35, majorAlpha: 0.7, color: [...UNIT.grid] as [number, number, number] },
   flash: { ms: 4500, shakeMs: 450, holdMs: 1000 }, // a refused change (`in_366`: it stays long enough to read and to press "Delete constraint to proceed"; while the pointer is on that button it waits at `holdMs`): the broken constraints flash red and fade over this long; the one that tried shakes for the first part of it
@@ -200,7 +193,7 @@ export const settings = {
     noticeMs: 1200, // no step fits the page for this long: the guide says what is wrong and the way back (`notice.ts`), never nothing
     quietMs: 350, // a new tag waits until the hands have been still this long (a press, a key, the wheel), so it never lands in the middle of a gesture
     afterDoneMs: 150, afterSkipMs: 4000, thanksMs: 700, fadeMs: 260, // the pause after a thing learned, after the x, how long "Got it" stands, the fade
-    tagWidthPx: 272, stagePx: [240, 132] as [number, number], demoMs: 3600, barWidthPx: 300, tagPad: 12, // the tag, the little stage the gesture is shown on, one turn of its animation, the bar, the distance from the page's edge
+    tagWidthPx: 272, stagePx: [240, 132] as [number, number], demoMs: 3600, tagPad: 12, // the tag, the little stage the gesture is shown on, one turn of its animation, the distance from the page's edge
     scrollPx: 40, zoomLog: 0.2, // how far the view must be turned or slid, and how much wheel it must be given, before it counts as done (a twitch is not learning)
     holdMs: 700, // game mode: how long Space must stay down before it counts as held (a tap starts game mode and ends it at once: the first step waits for a hold, `in_2766`)
     flySec: 0.4, // game mode: how long the flying keys must move the view before flying counts as done (a tap is not flying; turning the view there counts after `scrollPx` of the pointer, the arrow keys on the same scale)
@@ -211,7 +204,7 @@ export const settings = {
  * A finger is not a pointer (`in_2812`, `in_2990`): it lands within a few pixels of where it means to, and the tab it drags stands apart from the point, so the places a point is pulled to (a corner, a line or a circle, a level or upright guide, a picked point) reach further while the last hand in use was a finger. A mouse or a pen is exact: its own numbers
  * (`settings.sketch.snapPx`, `alignPx`, `settings.pick.pointPx`) come back. The numbers of a finger are the AI's own guesses, to be tried on a phone.
  */
-export const fingerReach = { snapPx: 22, alignPx: 12, pointPx: 18 };
+const fingerReach = { snapPx: 22, alignPx: 12, pointPx: 18 };
 const pointerReach = { snapPx: settings.sketch.snapPx, alignPx: settings.sketch.alignPx, pointPx: settings.pick.pointPx };
 export function setReach(finger: boolean): void {
   const r = finger ? fingerReach : pointerReach;

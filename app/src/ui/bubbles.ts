@@ -3,7 +3,7 @@
 // bubble to open it (an x to delete it appears; hovering also shows it) and click again to close it. Several constraints at one spot are laid side by side. The words are in tooltips.
 import { roundedText, angleShown, angleMark, angleBoxText, typedNumber, decimals } from "../shared/numbers.ts";
 import { badge, bubbleCss, squareHover, COARSE, MENU, MENU_ROW } from "./look.ts";
-import { typedLength, lengthText, lengthBoxText, areaText, unitName, unitAfter, units } from "../shared/units.ts";
+import { typedLength, lengthText, lengthBoxText, areaText, unitAfter, units } from "../shared/units.ts";
 
 /** A bubble's number as the person reads it in the number system in use (`in_661`) and at the places of the Decimals choice (`dec_feature_tolerances_decimals`): a length, an area and an angle follow them; a number with no unit does not. */
 const shownNumber = (a: { value: number | null; unit: string | null }): string => (a.unit === "mm" ? lengthText(a.value ?? 0) : a.unit === "mm²" ? areaText(a.value ?? 0) : a.unit === "deg" ? angleShown(a.value ?? 0) : roundedText(a.value ?? 0));

@@ -211,14 +211,6 @@ export function carriedBack(v: readonly number[], after: readonly PlacingOp[]): 
 /** A distance given on the body after these moves, turns and scales, as it is on the body before them: only a scale changes a distance. */
 export const distanceBack = (d: number, after: readonly PlacingOp[]): number => after.reduce((x, o) => (o.mode === "scale" ? x / o.value : x), d);
 /**
- * What the kernel says of a round wall's step, or of a flat face's pull (`in_2992`), that was made before the moves and turns it was recorded after (`floatRounds`) when the body has no face of the step's name
- * any more (`namedCyl` and `namedRef` in the kernel: the numbers such a step carries are of the place after the turns, so it is not made by them). `compile` asks for the model again with such a step left out
- * and in error (`failed` of `buildGraph`). A flat face's pull that was not put before a move or a turn says "face not found" as it always did, and is not meant here.
- * After review (`in_2992`): `compile` no longer reads these words. A lost name is one of the reasons a step put in front of the rounds cannot be made, and every such reason is answered the same way
- * (`ahead` of `GraphResult`); the words stay the kernel's, and what the tests know them by.
- */
-export const WALL_NAME_GONE = /(?:round|flat) face not found \(.+ is not a face of the body any more\)/;
-/**
  * `held` (`in_2997`, after review): for a round's op, the ops of later steps it is not put behind (`floatRounds`). The kernel said the round, made after such a step, changed a face that step made and that
  * its edge does not touch (`ranInto`; a hole drilled beside a fillet): the round is made where the list has it as far as that step goes, and everything else is ordered as without it.
  * `failed` (`in_2977`, after review): steps the kernel could not make in a way that takes the steps after them with it, by id, with what it said. Each is left out, as a step in error is, and says that; the
@@ -626,7 +618,6 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
     switch (st.type) {
       case "extrude": {
         const depths = figureDepths(st);
-        const distance = depths[0]!;
         if (depths.some((d) => !(Math.abs(d) >= MIN_DEPTH))) { errors[st.id] = "a distance of 0 makes nothing: type a number above or below 0"; break; } // (a kept project may hold a depth of 0: the kernel does not come back from a prism of no height, so it is not asked)
         // each figure (the first, then siblings extruded together) is a sketch, and the figures drawn inside it are sketches that are cut out of it
         const made: { profile: string; holes: string[] }[] = [];

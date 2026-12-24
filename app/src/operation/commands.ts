@@ -17,7 +17,6 @@ import type { Scene, Relation, Step } from "./scene.ts";
 import type { Drawing } from "./drawing.ts";
 import { gridOf } from "./drawing.ts";
 import { fieldKey, gridProblem } from "./titlegrid.ts";
-import type { BlockGrid } from "./titlegrid.ts";
 import { isSheetSize, isViewDir } from "./drawing.ts";
 import { bumpCounter, figureRefs, usesFigures, isSuppressed } from "./scene.ts";
 import { setParameter, removeParameter, linkParam, unlinked, linkRelation, relationUnlinked } from "./paramscene.ts";

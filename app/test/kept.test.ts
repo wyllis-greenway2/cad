@@ -55,7 +55,7 @@ test("a kept result draws what the replay draws, and a difference is seen", asyn
   assert.equal(differenceFrom(kept, real.outcome), null);
   const size = { w: 1000, h: 700 };
   const a = frameOf(createState(real), size), b = frameOf(createState(sessionToDraw(kept)), size);
-  for (const layer of ["scene", "mesh", "hiddenBodies", "bodyColors", "hiddenEdges", "sections", "sectionPlanes"] as const) assert.equal(firstDifference(a[layer], b[layer], layer), null);
+  for (const layer of ["scene", "mesh", "hiddenBodies", "bodyColors", "sections", "sectionPlanes"] as const) assert.equal(firstDifference(a[layer], b[layer], layer), null);
   const other = { ...kept, kernel: { ...kept.kernel!, volume: kept.kernel!.volume! + 1e-6 } };
   assert.equal(differenceFrom(other, real.outcome), "kernel.volume");
 });

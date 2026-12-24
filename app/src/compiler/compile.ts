@@ -63,7 +63,7 @@ const leftOut = new WeakMap<Scene, Readonly<Record<string, string>>>();
 /** The rounds that were kept in front of a later step in the graph a scene's model was made of (`held` of `buildGraph`, `heldRounds`), so `graphOf` gives the same graph. */
 const heldBack = new WeakMap<Scene, Readonly<Record<string, readonly string[]>>>();
 /** What a pull says when it is made after a cut it meets on a rounded, turned body, where the body may not be the right one (`in_3049`). */
-export const TURNED_PULL_NOTE = "A cut made before this pull reaches what the pull adds, so the cut goes through the new part too. Look at it, or undo";
+const TURNED_PULL_NOTE = "A cut made before this pull reaches what the pull adds, so the cut goes through the new part too. Look at it, or undo";
 
 /** The pulls that were made where the list has them, after a cut they cross, in the graph a scene's model was made of (`standing` of `buildGraph`, `crossedPulls`), so `graphOf` gives the same graph. */
 const stoodBehind = new WeakMap<Scene, ReadonlySet<string>>();
@@ -123,7 +123,7 @@ export const troubles = (r: Pick<KernelResult, "ops">): number => r.ops.filter((
  * rounded body. A pull of a flat face that has a lasting name does go in front of a cut (`in_3017`, `cutsPassed` in `graph.ts`). Where a pull cannot (a round wall's, one the kernel says the cut
  * crosses), the round is not kept in front of that step and the model is ordered as before `in_2997`, the round after the step: `compile` looks at the graph it would ask for (`withHeld` there).
  */
-export function heldRounds(r: Pick<KernelResult, "ops">, steps: readonly { id: string; type: string }[]): Record<string, string[]> | null {
+function heldRounds(r: Pick<KernelResult, "ops">, steps: readonly { id: string; type: string }[]): Record<string, string[]> | null {
   const out: Record<string, string[]> = {};
   for (const o of r.ops) {
     if (!o.ranInto?.length || isAside(o.id)) continue;
@@ -136,7 +136,7 @@ export function heldRounds(r: Pick<KernelResult, "ops">, steps: readonly { id: s
  * The pulls, by step id, that were put in front of a cut which then did not stand clear of them (`crossed` of the kernel's answer, `pullsMet` there; `in_3017`): each is to be made where the list has it,
  * after the cut (`standing` of `buildGraph`). What is made beside the model is no step's and says nothing here.
  */
-export function crossedPulls(r: Pick<KernelResult, "ops">, steps: readonly { id: string }[]): string[] {
+function crossedPulls(r: Pick<KernelResult, "ops">, steps: readonly { id: string }[]): string[] {
   const out = new Set<string>();
   for (const o of r.ops) if (o.crossed?.length && !isAside(o.id)) for (const id of o.crossed) { const st = steps.find((s) => id === `x_${s.id}`); if (st) out.add(st.id); }
   return [...out];

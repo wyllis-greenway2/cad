@@ -10,7 +10,7 @@ import type { PointerView, Plane } from "../operation/part.ts";
 import { holdsAt, alignPoints, roundCentres, lineMiddles, bisectors } from "./hold.ts";
 export { roundCentres };
 import { regularCentres } from "./polygoncentre.ts";
-import { normalOfPlane, pointOf, segmentOf, arcPoints, localOf, liftOf, roundOf } from "../operation/part.ts";
+import { normalOfPlane, arcPoints, localOf, liftOf, roundOf } from "../operation/part.ts";
 import type { Scene } from "../operation/scene.ts";
 import { nextId, lookup } from "../operation/scene.ts";
 import { live } from "../operation/ownership.ts";
@@ -23,8 +23,7 @@ import { camShapes, camShapesQuick } from "../operation/cams.ts";
 import { camFace } from "../operation/camscene.ts";
 import { genevaDefaultPin } from "../operation/geneva.ts";
 import { loopFaceRef, diskFaceRef } from "../operation/loops.ts";
-import { candidatesAt, visibleFrom } from "./picking.ts";
-import { anchorCorners, anchorLines, anchorCutCorners, anchorRounds } from "../operation/anchors.ts";
+import { anchorRounds } from "../operation/anchors.ts";
 import { settings } from "../shared/settings.ts";
 import { drawnRef } from "../shared/ref.ts";
 import type { Hint } from "./hints.ts";
@@ -1227,7 +1226,7 @@ export function planeForDrawing(scene: Scene, planeRef: Ref): { plane: Ref; comm
  * The overlapping or touching pieces of a line are joined into one piece (the lines that cross are left as they are).
  */
 /** The guides a pointer lines up with, then the cross of a circle it is concentric with (`in_921`): when the pointer is on a circle's centre both make the cross through it, so they are joined into one; otherwise every guide stays as it was, ends and way round, so a guide still begins at the corner it lines up with (`in_381`). */
-export function withoutRepeats(lined: readonly [Vec3, Vec3][], crossing: readonly [Vec3, Vec3][]): [Vec3, Vec3][] {
+function withoutRepeats(lined: readonly [Vec3, Vec3][], crossing: readonly [Vec3, Vec3][]): [Vec3, Vec3][] {
   return crossing.length ? mergeGuides([...lined, ...crossing]) : [...lined];
 }
 export function mergeGuides(guides: readonly [Vec3, Vec3][], tol = 1e-6): [Vec3, Vec3][] {

@@ -1,5 +1,5 @@
 // The menu (a right click, a long press, the two-finger click): a short list at the pointer. It displays what the actions service says and reports which row was chosen.
-import { windowFrame, squareCss, WINDOW, WINDOW_ROW, ROW_HOVER, ROW_LIT, ICON_AT, growFrom, shrinkInto, stay, windowScroll, badge } from "./look.ts";
+import { windowFrame, squareCss, WINDOW, WINDOW_ROW, ROW_HOVER, ROW_LIT, ICON_AT, growFrom, shrinkInto, stay, badge } from "./look.ts";
 import { C, LAYER, TEXT_SIZE, WEIGHT, SPACE } from "../shared/style.ts";
 import { t as tr } from "../shared/i18n.ts";
 import { iconSvg } from "./icons.ts";

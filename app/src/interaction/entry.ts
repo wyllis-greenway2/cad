@@ -2,7 +2,7 @@
 import { modelCutsBody } from "../operation/modelkinds.ts";
 import { localOf } from "../operation/part.ts";
 import { typedNumber, roundedText, angleText } from "../shared/numbers.ts";
-import { typedLength, lengthText, lengthWithUnit, unitAfter, unitName, units } from "../shared/units.ts";
+import { typedLength, lengthText, lengthWithUnit, unitAfter, units } from "../shared/units.ts";
 import { GEAR_HINTS, CAM_HINTS, PLANETARY_HINTS, gearTitle, camTitle, boreHint } from "./gearhelp.ts";
 import { genevaCentres } from "../operation/geneva.ts";
 import type { Vec3 } from "../math/vec.ts";
@@ -98,7 +98,6 @@ export function entryOf(scene: Scene, tool: Tool | null, op: Op | null, /** the 
       // a fillet or chamfer whose size changes along the edge: the size at its start and at its end (`in_406`)
       const first = op.typed !== "" ? op.typed.replace(/^-/, "") : shown === null ? "0" : mmText(shown);
       const second = (op.endTyped ?? "") !== "" ? op.endTyped! : first;
-      const dash = (s: string | undefined) => (s ?? "") !== "" ? s! : "-";
       const on = op.varField ?? 0;
       const n = sectionsOf(op);
       const f = (label: string, short: string, value: string, i: number, typed: boolean, unit?: string) => ({ label, short, value, active: on === i, typed, index: i, ...(unit !== undefined ? { unit } : {}) });

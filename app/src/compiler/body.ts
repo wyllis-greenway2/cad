@@ -25,8 +25,6 @@ const key = (p: readonly number[]) => p.map((v) => String(r4(v) + 0)).join(",");
  * radius to four, its box to three): `along`, the two directions (their product against 1); `radius`, in mm, as for a wall along a world axis; `place`, in mm, the named face's axis point off the wall's axis line and
  * its surface point outside the wall's box or beyond the wall's ends along its axis (read from the wall's triangles).
  */
-/** mm within which the middles of two names are the one place (`key` writes a middle to four places): of two such names the face is told by its box (`in_3041`) */
-const SAME_MIDDLE = 1e-4;
 /** How far (mm) the box of the triangles shown may differ from the box of the face they show, and be the same face. */
 const SAME_BOX = 0.1;
 const TILTED_WALL = { along: 1e-5, radius: 1e-4, place: 1e-3 } as const;
@@ -37,8 +35,6 @@ export const cornerName = (p: Vec3): Ref => bodyRef("body", `v@${key(p)}`);
 const edgeName = (a: Vec3, b: Vec3, m: Vec3): Ref => bodyRef("body", `e@${key(a)}~${key(b)}~${key(m)}`);
 const cylName = (c: { axis: number; center: Vec3; radius: number; lo: number; hi: number }): Ref => bodyRef("body", `c@${key([c.axis, ...c.center, c.radius, c.lo, c.hi])}`);
 export const faceName = (n: Vec3, d: number, at?: Vec3): Ref => bodyRef("body", `f@${key([...n, d])}${at ? `~${key(at)}` : ""}`);
-
-const vec = (s: string): Vec3 => s.split(",").map(Number) as unknown as Vec3;
 
 /** The points of a curved edge (flat x, y, z of segments, as the kernel meshes them) from one end to the other, thinned to a few dozen: what is drawn of the edge to pick and to light, `Line.path`. */
 function pathOf(flat: ArrayLike<number>, a: Vec3, b: Vec3): Vec3[] {

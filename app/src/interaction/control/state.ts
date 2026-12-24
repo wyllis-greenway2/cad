@@ -258,7 +258,7 @@ export function foreignSelection(s: AppState, sel: readonly Ref[] = selectionOf(
  * at through a body); else the plane of the tool in a straight view, as `sketchPlaneOf` has it.
  */
 /** The side of the plane the eye is on, whatever the view: +1 or -1. */
-export function eyeSide(c: Camera, n: Vec3): 1 | -1 { return dot(offsetOf(c), n) >= 0 ? 1 : -1; }
+function eyeSide(c: Camera, n: Vec3): 1 | -1 { return dot(offsetOf(c), n) >= 0 ? 1 : -1; }
 export function pickPlaneOf(s: AppState): Plane | null {
   if (s.sketchOn) {
     const p = planeOf(lookup(sceneOf(s.session)), s.sketchOn.ref);

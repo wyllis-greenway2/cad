@@ -5,7 +5,6 @@ import { objectOf } from "../objects.ts";
 import { faceEdges } from "../offsetbody.ts";
 import type { Part } from "../../operation/part.ts";
 import { startCut, cutStep, cutParts, startBoolean, keptBodies, swapSides, askedBodies, BOOLEAN_LABEL } from "../cut.ts";
-import type { CutState } from "../cut.ts";
 import { PROJECT_ID, PROJECT_WORDS, projectCommand } from "../project.ts";
 import type { ProjectState } from "../project.ts";
 import { reopenBooleanCut } from "../roundedit.ts";

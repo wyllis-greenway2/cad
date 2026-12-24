@@ -371,7 +371,7 @@ export function pistonVolumes(p: PistonSpec, g: PistonGeometry = pistonGeometry(
   if (g.arch.on) {
     const w = g.arch.w, hA = g.arch.h, tall = hA >= w, bx = tall ? hA - w : 0, Rg = (w * w + hA * hA) / (2 * hA), cxA = hA - Rg; // (heights above the foot)
     const half = (x: number): number => (tall ? (x <= bx ? w : Math.sqrt(Math.max(0, w * w - (x - bx) ** 2))) : Math.min(w, Math.sqrt(Math.max(0, Rg * Rg - (x - cxA) ** 2))));
-    v -= 2 * simpson((x) => { const ya = half(x), r = g.radiusAt(x - g.sk); return simpson((y) => Math.max(0, g.faceAt(x - g.sk, y) - Math.sqrt(Math.max(0, sh.inner * sh.inner - y * y))), -ya, ya, 120); }, 0, hA, 80);
+    v -= 2 * simpson((x) => { const ya = half(x); return simpson((y) => Math.max(0, g.faceAt(x - g.sk, y) - Math.sqrt(Math.max(0, sh.inner * sh.inner - y * y))), -ya, ya, 120); }, 0, hA, 80);
   }
   // the curved ears: the skirt's wall beyond the curve (across the pin), at each side of the pin
   if (g.ear.on) {

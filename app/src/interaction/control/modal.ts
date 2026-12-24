@@ -65,7 +65,7 @@ import { doBodyEye, doDeleteBody, doDeleteSketch, doHideBodies, doBodiesAction, 
 import { faceEdit, linkedSideHeld, sharedSideOf } from "../faceedit.ts";
 import { doParamRemove, doStepGo, stepChangedLater, doStepEnd, againstWay } from "./history.ts";
 import { bodiesOfSelection } from "../objects.ts";
-import { bodyLabel, constraintOwners, sketchLabel, stepOfBody, stepLabel, cutMates, cutHead, cutLabel, toolSketches } from "../panels.ts";
+import { bodyLabel, constraintOwners, sketchLabel, stepOfBody, cutMates, cutHead, cutLabel, toolSketches } from "../panels.ts";
 import { plainError } from "../stepwords.ts";
 import type { AppState } from "./state.ts";
 import { activeOp, movePivot, movePivotTo, gizmoOf, heldWhy } from "./handles.ts";
@@ -78,7 +78,7 @@ import { sub, add, scale, dot, normalize } from "../../math/vec.ts";
 import { loftStartTyped } from "../loft.ts";
 import { frameAngles, frameOfAngles } from "../entry.ts";
 import { typedNumber, typingText, appendTyped, roundedText } from "../../shared/numbers.ts";
-import { typedLength, appendLength, withoutUnit, lengthIn, units, lengthText, lengthWithUnit, lengthSetText, lengthSetWithUnit, unitName } from "../../shared/units.ts";
+import { typedLength, appendLength, withoutUnit, lengthIn, units, lengthWithUnit, lengthSetText, lengthSetWithUnit, unitName } from "../../shared/units.ts";
 import { featureSaid, featOfStep, repeatWhat } from "../featurerepeat.ts";
 import { pivotCommands, patternCommand, patternValues, liveRepeat, repeatApply, repeatCancel, advanceHelp } from "../pattern.ts";
 import type { Repeat } from "../pattern.ts";
@@ -965,8 +965,8 @@ function cancelOp(s: AppState): AppState {
  */
 /** What is selected now is given to the operation that was waiting for it: it begins if that is what it needed; else it says what is missing and goes on waiting. */
 /** What the bar says while a constraint of the ring waits for its parts (`in_2691`, question 6 a): they are clicked one after another, no Shift needed. */
-export const ADDS_HINT = "Click what it is for, one thing after another (Esc to leave)";
-export const ADDS_PICKED = "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)";
+const ADDS_HINT = "Click what it is for, one thing after another (Esc to leave)";
+const ADDS_PICKED = "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)";
 export const GROUP_MORE = "click more to group, or press Enter";
 /** The bottom line while a constraint waits for its parts (`in_3181`): how they are given, or how many are picked already (also what was selected before it was chosen, so it is not a surprise when it is used). */
 export function addsSaid(sc: Scene, label: string, selection: readonly Ref[]): string {
@@ -1022,7 +1022,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   if (id.startsWith("project:")) return projectChoice(s0, id); // (a choice on Project's bar: the tool waits on, `dec_feature_project_edges`)
   if (id === PROJECT_ID) return startProject(s0);
   if (id === TEXT_ID || id === TEXT_EDIT_ID) return { ...s0, menu: null }; // (the page asks for the words first and then arms the tool, `armTextTool`, `dec_feature_text`)
-  const s = s0.awaiting && !id.startsWith("why:") && !(s0.awaiting.align && id === OFFER_ALL) ? { ...s0, awaiting: null } : s0; // (another choice gives up the one that waited, `in_951`; the "⋯" of the offers is no other choice for Align, whose bubbles it opens)
+  const s = s0.awaiting && !id.startsWith("why:") && !(s0.awaiting.align && id === OFFER_ALL) ? { ...s0, awaiting: null } : s0; // (another choice gives up the one that waited, `in_951`; the "⋯" of the offers is no other choice for Align, whose bubbles it opens) // i18n:ok code, not a text: check_i18n reads the quoted why-prefix above as a field
   if (id === "repeat:independent") return { ...s, menu: null, makeIndependent: true }; // (the page makes the copies: chosen with nothing selected it waited for a click, and the click that came ran nothing, `in_2689`, `multi-make-independent-flow`)
   if (id === "repeat:path") return { ...s, menu: null, pageRun: id }; // (their windows are the page's: waited for a selection, nothing ran, `in_3176`)
   // a sketch begun on the round side of a body (selected): the flat plane that touches it where the pointer was last on it, else the part of it nearest the eye (`in_2400`)
@@ -1530,9 +1530,8 @@ export function doRelation(s: AppState, i: Extract<Intent, { type: "relation" }>
 export const doPanel = (s: AppState, name: "bodies" | "history" | "sketches" | "groups" | "parameters" | "constraints" | "measure"): AppState => ({ ...s, panel: s.panel === name ? null : name, tape: s.panel === "measure" ? false : s.tape, menu: null }); // (the Measure panel left takes the tape with it, `in_3176`)
 /** A row of the open list: a body is selected, a step is taken out of the history. */
 /** Choose a sketch (`in_621`): its drawn parts (the outer lines or the circle, and the figures inside it) are selected and it is shown in the picture, so it can be looked at, measured and held by constraints as any drawn figure. `id` is `fig:<step>:<which figure of the step>`, or the face of a figure no step has taken. */
-/** The first step made from the sketch `kid`, by its id (what shows a sketch is a step's id, `showSketch`), and the sketch a step was made from. */
+/** The first step made from the sketch `kid`, by its id (what shows a sketch is a step's id, `showSketch`). */
 const stepOfSketch = (sc: ReturnType<typeof sceneOf>, kid: string): string | null => sc.steps.find((st) => sketchesOfStep(sc, st).includes(kid))?.id ?? null;
-const sketchOfStep = (sc: ReturnType<typeof sceneOf>, id: string): string | null => { const st = sc.steps.find((x) => x.id === id); return st ? sketchesOfStep(sc, st)[0] ?? null : null; };
 /**
  * A sketch is opened again to be drawn in (`in_1978`): from its pencil in the lists, or from the ring's Edit sketch with any part of it selected. The view goes square to its plane and is cut along it,
  * the sketch is shown if a step had hidden it, and what is drawn from now belongs to it, until Exit sketch (or Escape with nothing else open, or a body made from it).

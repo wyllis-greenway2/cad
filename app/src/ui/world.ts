@@ -38,7 +38,7 @@ function chunksOf(g: THREE.BufferGeometry, pos: THREE.BufferAttribute): { boxes:
   return c;
 }
 const toLocal = new THREE.Matrix4();
-export function anyHit(ray: THREE.Raycaster, o: THREE.Object3D): boolean {
+function anyHit(ray: THREE.Raycaster, o: THREE.Object3D): boolean {
   const mesh = o as THREE.Mesh;
   const g = mesh.geometry as THREE.BufferGeometry | undefined;
   const pos = g?.getAttribute?.("position") as THREE.BufferAttribute | undefined;

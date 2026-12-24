@@ -8,7 +8,6 @@ import { structuralRelations } from "../src/operation/ownership.ts";
 import { annotationsFor } from "../src/interaction/annotations.ts";
 import { createState, reduce } from "../src/interaction/controller.ts";
 import { frameOf } from "../src/interaction/frame.ts";
-import { appRows } from "../src/interaction/appmenu.ts";
 
 await kernel.init();
 const open = () => (openSession(kernel, readFileSync(new URL("./fixtures/three-circles.cad.json", import.meta.url), "utf8")) as unknown as { value: import("../src/interaction/session.ts").Session }).value;

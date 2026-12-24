@@ -6,7 +6,7 @@ import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
 import { formatId } from "../shared/ref.ts";
 import type { DimRef, Drawing, DrawingView, ProjectionAngle, SheetSize, TitleBlock, ViewDir, ViewPieces, ViewRequest } from "../operation/drawing.ts";
-import { frameOfDir, boxPieces, layout, EMPTY_BLOCK, SHEET_SIZES, gridOf, borderBox, arrange,  canProject, dirLabel, familyOf, freeName, isSheetSize, newDrawing, requestKey, requestsOf, sheetMm, viewArea, VIEW_GAP, VIEW_DIRS, sideOfParent } from "../operation/drawing.ts";
+import { frameOfDir, boxPieces, layout, EMPTY_BLOCK, gridOf, borderBox, arrange,  canProject, dirLabel, familyOf, freeName, isSheetSize, newDrawing, requestKey, requestsOf, sheetMm, viewArea, VIEW_GAP, VIEW_DIRS, sideOfParent } from "../operation/drawing.ts";
 import { fieldKey, addCell, addRow, anchored, cloneGrid, defaultGrid, findCell, removeCell, removeRow, setCell } from "../operation/titlegrid.ts";
 import type { BlockGrid } from "../operation/titlegrid.ts";
 import type { Dialog } from "./transfer.ts";
@@ -138,7 +138,7 @@ export function sheetFrom(scene: Scene, d: Drawing): Command {
   return { type: "addDrawing", drawing: { ...carried, auto: true, ...(scale ? { scale } : {}), id, name, block: { ...EMPTY_BLOCK, ...sharedBlock(scene), date: today() }, ...(d.grid ? { grid: gridForNewSheet(d.grid) } : {}), views: [] } };
 }
 /** The block of a new sheet (`dec_title_block_grid`): the structure of this one with the shared cells as they are, the date of today and the other typed cells empty. */
-export const gridForNewSheet = (g: BlockGrid): BlockGrid => ({ ...cloneGrid(g), rows: g.rows.map((r) => ({ ...r, cells: r.cells.map((c) => ({ ...c, value: c.kind ? "" : c.shared ? c.value : c.id === "date" ? today() : "" })) })) });
+const gridForNewSheet = (g: BlockGrid): BlockGrid => ({ ...cloneGrid(g), rows: g.rows.map((r) => ({ ...r, cells: r.cells.map((c) => ({ ...c, value: c.kind ? "" : c.shared ? c.value : c.id === "date" ? today() : "" })) })) });
 /** The command that links a field (every cell with the name of cell `id`, on every sheet) or breaks the link; linking makes them all say what this one says. Null for a cell that shows something computed. */
 export function linkCommand(d: Drawing, id: string, on: boolean): Command | null {
   const f = findCell(gridOf(d), id);
@@ -175,7 +175,7 @@ function withView(scene: Scene, d: Drawing, dir: ViewDir, from: string | null): 
  * Several views added at once (`in_2733`), so they are lined up with one another as they were when the drawing began: the first of them stands by itself when the drawing has no view (or is the isometric one), the others
  * are projected from the view `from`, or from the first view of the drawing, or from the first one added. One that cannot be (the parent's own direction or its opposite, or one that is there already) is left out and said.
  */
-export function withViews(scene: Scene, d: Drawing, dirs: readonly ViewDir[], from: string | null): Result<{ drawing: Drawing; first: string | null; left: string[] }> {
+function withViews(scene: Scene, d: Drawing, dirs: readonly ViewDir[], from: string | null): Result<{ drawing: Drawing; first: string | null; left: string[] }> {
   let cur = d, first: string | null = null;
   const left: string[] = [];
   let pending = [...new Set(dirs)].sort((x, y) => VIEW_DIRS.indexOf(x) - VIEW_DIRS.indexOf(y)); // (the front first, the isometric view last: it stands by itself)
@@ -198,7 +198,7 @@ export function withViews(scene: Scene, d: Drawing, dirs: readonly ViewDir[], fr
   return ok({ drawing: cur, first, left });
 }
 /** The view a new direction is lined up with: the one asked for if it can show it, else the first base view, else any other that can (the back is lined up with the top, as it cannot be with the front). */
-export const projectFrom = (d: Drawing, from: string | null, dir: ViewDir): DrawingView | null => {
+const projectFrom = (d: Drawing, from: string | null, dir: ViewDir): DrawingView | null => {
   const flat = d.views.filter((v) => v.dir !== "iso");
   const order = [...(from ? flat.filter((v) => v.id === from) : []), ...flat.filter((v) => !v.from), ...flat.filter((v) => v.from)];
   return order.find((v) => canProject(d, v, dir)) ?? null;
