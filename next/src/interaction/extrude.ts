@@ -1,5 +1,6 @@
 // Extruding a region of a sketch (`in_1566`): what a click inside a drawing picks, what the pull of the arrow comes to, and the recipe steps that make it. Pure: the definition and a place in the plane in, descriptions out. The arrow and the ghost are drawn by
 // the screen; the engine's worker makes the body (`engine/steps/steps.ts` `extrude`); a pick is the point inside the region, which the sketch step keeps (`pick`, E63) so the region is found again when the drawing changes.
+import type { V3 } from "../geometry/vec.ts";
 import { TOL } from "../geometry/tolerance.ts";
 import type { V2 } from "../geometry/vec.ts";
 import { segsOf, solveDefinition } from "../engine/sketch/definition.ts";
@@ -154,6 +155,18 @@ export function roundSteps(
   let n = 1;
   while (recipe.some((s) => s.id === `r${n}`)) n++;
   return [{ id: `r${n}`, kind: "round", params: { edges, size, mode: kind }, inputs: [body] }];
+}
+/** a copy of a body cut by one flat plane into pieces that stand beside it (`dec_split_step`) */
+export function splitSteps(
+  recipe: readonly Step[],
+  body: string,
+  params: { body?: Id; point: V3; normal: V3; gap: number },
+): Step[] {
+  let n = 1;
+  while (recipe.some((s) => s.id === `sp${n}`)) n++;
+  const { point, normal, gap } = params,
+    cuts = [{ id: "c1", point, normal }];
+  return [{ id: `sp${n}`, kind: "split", params: { ...(params.body ? { body: params.body } : {}), cuts, gap }, inputs: [body] }];
 }
 export function extrudeSteps(
   recipe: readonly Step[],

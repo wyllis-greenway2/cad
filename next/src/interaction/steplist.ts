@@ -30,6 +30,7 @@ const TITLE: Record<string, string> = {
   round: "Round",
   move: "Move",
   turn: "Turn",
+  split: "Split",
 };
 const ICON: Record<string, string> = {
   sketch: "sketch",
@@ -39,6 +40,7 @@ const ICON: Record<string, string> = {
   push: "pushpull",
   combine: "add",
   round: "round",
+  split: "scissors",
 };
 
 export function rowsOf(steps: readonly Step[], snap: readonly StepSnap[]): Row[] {

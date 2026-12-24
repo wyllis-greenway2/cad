@@ -5853,3 +5853,6 @@ The human asked (`in_1632`) for the arrow to be generic for anything that moves 
 
 ## Handoff 1568
 `in_1853`: automatic cuts and joints **wait until asked** before redoing themselves (added to `dec_splitter_auto_and_manual`; no code, no tests run). The rest of the design in `q_part_splitter` is still a proposal. **Next:** the human's go-ahead to build step 1 (one flat cut by hand, two pieces).
+
+## Handoff 1569
+`in_1854`: **step 1 of the part splitter built in `next/`** (`dec_split_step`): a `split` engine step, `slice` in the kernel wrapper, the **Split body** tool. **Only `npm run typecheck` and `check_docs` were run: nothing has been run in the kernel or the browser** (`in_1773`). It touches what everything shares (`engine.ts`, `kernel.ts`, `main.ts`), so a testing session is worth asking for. **Next:** the human tries it; then dowel joints by hand (step 2).

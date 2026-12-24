@@ -6,7 +6,7 @@ import type { Step } from "../engine/steps/steps.ts";
 import { vOf, type Frame } from "../view/planes.ts";
 import { to3 } from "../sketching/plane.ts";
 import type { V3 } from "../geometry/vec.ts";
-import { extrudeSteps, pushSteps, roundSteps, type Region } from "./extrude.ts";
+import { extrudeSteps, pushSteps, roundSteps, splitSteps, type Region } from "./extrude.ts";
 import type { OpOption, Operation } from "./operation.ts";
 
 /** what a sketch that lies on a face of a body is made from: the face and the step that made the body */
@@ -222,4 +222,50 @@ export function roundOp(
     debug: { edges: a.edges.length, kind: a.kind },
   });
   return op(size);
+}
+
+/** a body cut in two by a plane parallel to one of its flat faces (`dec_split_step`): the number is how far in from that face the cut is, and the arrow points into the body. `extent`: how far the body reaches that way */
+export function splitOp(
+  a: {
+    step: string;
+    /** the body's name, when the step must say which of several it cuts */ body?: Id;
+    at: V3;
+    /** out of the face */ normal: V3;
+    /** the face's triangles (x y z each), to show where the cut is */ positions: Float32Array;
+    extent: number;
+    gap: number;
+  },
+  depth: number,
+): Operation {
+  const inward: V3 = [-a.normal[0], -a.normal[1], -a.normal[2]];
+  const allowed = (d: number) => d > TOL.normal && d < a.extent - TOL.normal;
+  const op = (value: number): Operation => ({
+    kind: "split",
+    title: "Split",
+    options: [],
+    value,
+    valueTitle: "Distance from the face to the cut (type a number)",
+    at: a.at,
+    arrow: { base: a.at, normal: inward },
+    ghost: { faceMove: { positions: a.positions, n: inward, d: value } },
+    tilt: null,
+    pulled: value,
+    withPull: (d) => (allowed(d) ? op(d) : null),
+    withValue: (v) => (allowed(v) ? op(v) : null),
+    withOption: () => op(value),
+    plan: (recipe) => ({
+      kind: "steps",
+      steps: [
+        ...recipe,
+        ...splitSteps(recipe, a.step, {
+          ...(a.body ? { body: a.body } : {}),
+          point: [a.at[0] + inward[0] * value, a.at[1] + inward[1] * value, a.at[2] + inward[2] * value],
+          normal: a.normal,
+          gap: a.gap,
+        }),
+      ],
+    }),
+    debug: { depth: value, extent: a.extent },
+  });
+  return op(depth);
 }

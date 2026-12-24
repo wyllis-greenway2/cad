@@ -7358,3 +7358,8 @@ Parts are mostly the app's own models (imports come into the app first); wants a
 Answers the AI's question: when the part changes, automatic cuts and joints wait until asked before redoing themselves.
 
 > Wait until I ask
+
+## in_1854 — 2026-12-24 — approval
+Approves building step 1 of the splitter: one flat cut by hand, giving two pieces.
+
+> Build step 1
