@@ -10755,3 +10755,7 @@ Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date un
 ## Handoff 2973 — 2026-12-24
 
 `in_3405`: the file doctor's Apply makes the import an exact solid in the project; a restored mesh is no longer offered again; the slowness was thousands of tiny faces (read from the file, not profiled). The owner's bearing and block convert in node (14 and 26 faces, true volume), 27 of 31 test meshes. **Not tried in a page.** Checked: typecheck, i18n, layers, words, docs; kernel scripts on samples.
+
+## Handoff 2974 — 2026-12-24
+
+`in_3406`: socket head screws in the file doctor. Small rounds on wide circles are now found (`fit.ts` torus guesses and `facing`), a big surface is no longer doubted for a scrap beside it, very wide balls and cylinders are refused, and no new point lands on top of another (cracks). 29 of 31 test meshes make a solid (27 before); the M64 screw and the shaft coupler do not. Finer meshes of big screws take longer (M30 6 s, M64 13 s). **Not tried in a page.** Checked: typecheck, docs, layers; node scripts on samples.

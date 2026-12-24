@@ -9,7 +9,20 @@ export const len = (a: V): number => Math.hypot(a[0], a[1], a[2]);
 export const unit = (a: V): V => mul(a, 1 / (len(a) || 1));
 
 export interface Surface { type: "plane" | "cylinder" | "cone" | "sphere" | "torus"; text: string; dist(p: V): number; project(p: V): V; normal(p: V): V; /** a point of the plane, or of the axis (the apex of a cone, the centre of a sphere or of a ring) */ o: V; /** the normal of the plane, or the axis */ a?: V; /** the radius; of a ring, of its circle round the axis, `small` the radius of its cross-section */ r?: number; small?: number; /** a cone: the half angle, radians */ half?: number }
-export interface Facet { n: V; c: V }
+export interface Facet { n: V; c: V; /** its corners */ at: V[] }
+/** Whether the facet faces the way the surface does there, at its middle. A small round on a wide circle is the exception: the middle of its facet lies inside the circle, past the whole round, so it is asked at the
+ * corners, and a facet whose corners all lie on one circle about the axis (the flat end the round runs into) is not of it. */
+export function facing(s: Surface, f: Facet): boolean {
+  let n = s.normal(f.c);
+  if (s.type === "torus" && s.small! < 0.1 * s.r!) {
+    const at = f.at.map((p) => { const d = sub(p, s.o), h = dot(d, s.a!); return [h, len(sub(d, mul(s.a!, h)))] as const; });
+    if (at.every((q) => Math.hypot(q[0] - at[0]![0], q[1] - at[0]![1]) < 0.05 * s.small!)) return false;
+    n = unit(f.at.reduce((m, p) => add(m, s.normal(p)), [0, 0, 0] as V));
+  }
+  // a ball is asked at the corners too: two rims of a tall cylinder lie on a ball, which faces as the cylinder does at its middle and well away from it at its ends
+  if (s.type === "sphere" && !f.at.every((p) => Math.abs(dot(s.normal(p), f.n)) > 0.85)) return false;
+  return Math.abs(dot(n, f.n)) > 0.75;
+}
 
 /** Eigenvalues (rising) and eigenvectors of a symmetric matrix (Jacobi turns). */
 function eigen(m: number[][]): { val: number; vec: number[] }[] {
@@ -115,18 +128,33 @@ function torus(pts: V[], facets: Facet[]): Surface | null {
   const o = centre(pts);
   const rows = facets.map((f) => [...cross(sub(f.c, o), f.n), ...f.n]);
   const m = Array.from({ length: 6 }, (_, i) => Array.from({ length: 6 }, (_, j) => rows.reduce((s, r) => s + r[i]! * r[j]!, 0)));
-  for (const { vec } of eigen(m).slice(0, 2)) { // (two tries: a shallow patch leaves more than one line near)
-    const d = vec.slice(0, 3) as V, mom = vec.slice(3) as V, l = len(d);
-    if (l < 1e-6) continue;
-    const a0 = unit(d), x0 = unit(cross(a0, Math.abs(a0[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0])), y0 = cross(a0, x0);
-    const p0 = add(o, mul(cross(a0, mul(mom, 1 / l)), 1));
+  const guesses: [V, V][] = eigen(m).slice(0, 2).flatMap(({ vec }): [V, V][] => { const d = vec.slice(0, 3) as V, l = len(d); return l < 1e-6 ? [] : [[unit(d), add(o, cross(unit(d), mul(vec.slice(3) as V, 1 / l)))]]; }); // (two tries: a shallow patch leaves more than one line near)
+  // a ring all the way round: the axis is a direction the facets are even about, through the middle of the corners. A very small round on a wide circle has facets whose lines pass well beside the axis
+  for (const { vec } of eigen3(scatter(facets.map((f) => f.n)))) guesses.push([vec, o]);
+  { // a piece of one: the normals lean alike from the axis (as a cone's do), and the corners go round it
+    const mean = centre(facets.map((f) => f.n)), d = eigen3(scatter(facets.map((f) => sub(f.n, mean))))[0]!.vec, x = unit(cross(d, Math.abs(d[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0])), y = cross(d, x);
+    const q = pts.map((p) => [dot(sub(p, o), x), dot(sub(p, o), y)] as const), c = solve(q.map(([u, w]) => [2 * u, 2 * w, 1]), q.map(([u, w]) => u * u + w * w));
+    if (c) guesses.push([d, add(o, add(mul(x, c[0]!), mul(y, c[1]!)))]);
+  }
+  // each guess is first looked at as it stands; only the four nearest are settled, which is the slow part
+  const starts = guesses.flatMap(([a0, p0]) => {
+    const x0 = unit(cross(a0, Math.abs(a0[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0])), y0 = cross(a0, x0);
     const frame = (k: number[]) => ({ p: add(p0, add(mul(x0, k[0]!), mul(y0, k[1]!))), a: unit(add(a0, add(mul(x0, k[2]!), mul(y0, k[3]!)))) });
     const profile = (f: { p: V; a: V }, q: V): [number, number] => { const v = sub(q, f.p), h = dot(v, f.a); return [len(sub(v, mul(f.a, h))), h]; };
     const flat = pts.map((q) => profile(frame([0, 0, 0, 0]), q));
-    const c = solve(flat.map(([r, h]) => [2 * r, 2 * h, 1]), flat.map(([r, h]) => r * r + h * h));
-    if (!c || !(c[2]! + c[0]! ** 2 + c[1]! ** 2 > 0)) continue;
-    const miss = (k: number[]) => { const f = frame(k); return pts.map((q) => { const [r, h] = profile(f, q); return Math.hypot(r - k[4]!, h - k[5]!) - k[6]!; }); };
-    const k = settle(miss, [0, 0, 0, 0, c[0]!, c[1]!, Math.sqrt(c[2]! + c[0]! ** 2 + c[1]! ** 2)]);
+    // (about their own middle: a small round on a wide circle is lost in the squares of the radius)
+    const mr = flat.reduce((s, q) => s + q[0], 0) / flat.length, mh = flat.reduce((s, q) => s + q[1], 0) / flat.length, near = flat.map(([r, h]) => [r - mr, h - mh] as const);
+    const c = solve(near.map(([r, h]) => [2 * r, 2 * h, 1]), near.map(([r, h]) => r * r + h * h));
+    if (!c || !(c[2]! + c[0]! ** 2 + c[1]! ** 2 > 0)) return [];
+    const missOf = (some: V[]) => (k: number[]) => { const f = frame(k); return some.map((q) => { const [r, h] = profile(f, q); return Math.hypot(r - k[4]!, h - k[5]!) - k[6]!; }); };
+    // (settled on a spread of the corners, then asked of all of them: a wide patch has hundreds)
+    const miss = missOf(pts), few = pts.length > 80 ? missOf(Array.from({ length: 80 }, (_, i) => pts[Math.floor((i * pts.length) / 80)]!)) : miss;
+    const from = [0, 0, 0, 0, mr + c[0]!, mh + c[1]!, Math.sqrt(c[2]! + c[0]! ** 2 + c[1]! ** 2)];
+    return [{ frame, profile, miss, few, from, off: miss(from).reduce((s, v) => s + v * v, 0) }];
+  });
+  // (two guesses that start the same settle the same)
+  for (const { frame, profile, miss, few, from } of starts.sort((a, b) => a.off - b.off).filter((q, i, l) => !i || q.off - l[i - 1]!.off > 1e-9 * q.off).slice(0, 4)) {
+    const k = settle(few, from);
     if (!k) continue;
     const f = frame(k), R = k[4]!, z = k[5]!, r = Math.abs(k[6]!);
     if (!(R > 1e-3 && r > 1e-3 && Math.max(...miss(k).map(Math.abs)) < 0.05 * r)) continue;
@@ -145,8 +173,11 @@ function torus(pts: V[], facets: Facet[]): Surface | null {
 export function curved(pts: V[], facets: Facet[], tol: number, makers = [cylinder, cone, sphere, torus]): Surface | null {
   for (const make of makers) {
     const s = make(pts, facets);
-    if (s && pts.every((p) => s.dist(p) <= tol) && facets.every((f) => Math.abs(dot(s.normal(f.c), f.n)) > 0.75)) return s;
+    // a round many times the size of the piece it was found on is a flat or a straight thing read as round
+    const wide = Math.hypot(...[0, 1, 2].map((k) => Math.max(...pts.map((p) => p[k]!)) - Math.min(...pts.map((p) => p[k]!))));
+    if (s && s.type !== "cone" && Math.max(s.r ?? 0, s.small ?? 0) > 20 * wide) continue;
+    if (s && pts.every((p) => s.dist(p) <= tol) && facets.every((f) => facing(s, f))) return s;
   }
   return null;
 }
-export const ringOnly = [torus];
+export const ringOnly = [torus], straight = [cylinder, cone, sphere];

@@ -164,7 +164,7 @@ function solidOfSurfaces(vertices, triangles, faces) {
 export function restoredSolids(data, off) {
   const m = mergedShells(data), r = restore(m, new Set(off), Infinity); // (nothing is cut finer: the faces are the true surfaces)
   try {
-    const fine = restore(m, new Set(off)); // (what the volume must come to: the same surfaces, cut fine)
+    const fine = restore(m, new Set(off), 0.003); // (what the volume must come to: the same surfaces, cut fine enough for a part a few mm across too)
     const solids = [...new Set(m.shell)].map((n) => solidOfSurfaces(m.vertices, m.triangles, r.faces.filter((f) => m.shell[f.triangles[0]] === n)));
     const meant = Math.abs(volume(fine)), got = solids.reduce((sum, x) => sum + measureVolume(x), 0);
     if (!(Math.abs(got - meant) < 0.01 * meant)) throw new Error(`the solid's volume is ${got}, the mesh's ${meant}`); // i18n:ok not shown
