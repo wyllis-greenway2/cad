@@ -10943,3 +10943,7 @@ The human showed a restored filleted block imported again: restore bent it (up t
 ## Handoff 3024 — 2026-12-24
 
 `in_3462`: rivals checked for the leading niches (`docs/business/niche_rivals.md`), from search summaries. Nothing decided; no app code, no tests; `check_docs` run.
+
+## Handoff 3025 — 2026-12-24
+
+`in_3463`: restored solids had each round face's seam in its own place (circles cut in two arcs, a spline seam), so a side pull left the top in two faces and pulling one of them did nothing or made a 271 mm sheet. `surfacesolid.mjs` now gives every face and circle on an axis the same seam and builds whole cylinders and cones from their turns: the restored post has a drawn post's structure. `faceExtend` moves a face by its own prism when a neighbour lies in its plane (any part could give the sheet). Replayed in node, not in a page; 46 of 49 samples convert, as before. Pulling a top that runs into a rounded edge is still refused, on drawn parts too.

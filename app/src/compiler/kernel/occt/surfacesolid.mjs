@@ -32,6 +32,10 @@ const round = (x) => Math.round(x * 1e5) / 1e5;
 const squared = (a) => { const k = a.findIndex((v) => Math.abs(v) > 1 - 1e-9); return k < 0 ? a : a.map((v, i) => (i === k ? Math.sign(v) : 0)); };
 const tidy = (s) => ({ ...s, o: s.o.map(round), ...(s.a ? { a: squared(s.a) } : {}), ...(s.r !== undefined ? { r: round(s.r) } : {}), ...(s.small !== undefined ? { small: round(s.small) } : {}) });
 
+// Where a round face or a circle closes on itself (its seam) is taken the same way for all that share an axis, whichever way each axis points, as a part drawn in the app has them. With each its own, every circle was cut
+// into two arcs where two seams met it, and a push / pull of the part did nothing or made a sheet far wider than the part
+const seamOf = (a) => { const k = a.reduce((m, v, i) => (Math.abs(v) > Math.abs(a[m]) + 1e-9 ? i : m), 0), c = a[k] < 0 ? mul(a, -1) : a; return unit(cross(c, Math.abs(c[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0])); };
+
 /** `vertices` x y z, `triangles` three numbers each, `faces`: { surface, triangles: numbers of the triangles } as `restore` gives them. */
 function solidOfSurfaces(vertices, triangles, faces) {
   const oc = getOC();
@@ -60,7 +64,7 @@ function solidOfSurfaces(vertices, triangles, faces) {
     const circle = circleOf(pts, faces[i].surface, faces[j].surface, tol);
     if (closed) {
       if (!circle) throw new Error("a boundary between two faces is not a circle"); // i18n:ok not shown
-      e = new oc.BRepBuilderAPI_MakeEdge(new oc.gp_Circ(new oc.gp_Ax2(pnt(circle.c), dir(circle.a)), circle.r)).Edge();
+      e = new oc.BRepBuilderAPI_MakeEdge(new oc.gp_Circ(new oc.gp_Ax2(pnt(circle.c), dir(circle.a), dir(seamOf(circle.a))), circle.r)).Edge();
     } else {
       const a = pts[0], b = pts.at(-1), along = unit(sub(b, a));
       if (circle) {
@@ -118,7 +122,7 @@ function solidOfSurfaces(vertices, triangles, faces) {
   };
   // a ring-shaped round is cut to its stretch of the two turns: two outlines on a ring do not say which side of the tube is meant
   const ringFace = (f) => {
-    const s = f.surface, x = unit(cross(s.a, Math.abs(s.a[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0])), y = cross(s.a, x);
+    const s = f.surface, x = seamOf(s.a), y = cross(s.a, x);
     const corners = [...new Set(f.triangles.flatMap((t) => [0, 1, 2].map((k) => corner(t, k))))].map((v) => sub(P[v], s.o));
     const u = corners.map((d) => Math.atan2(dot(d, y), dot(d, x))), v = corners.map((d) => { const h = dot(d, s.a); return Math.atan2(h, len(sub(d, mul(s.a, h))) - s.r); });
     // (all the way round the axis when no outline of it is broken there: the corners alone leave a gap of one facet)
@@ -134,11 +138,22 @@ function solidOfSurfaces(vertices, triangles, faces) {
     return new oc.gp_Ax3(pnt(s.o), dir(unit(cross(toward, Math.abs(toward[0]) < 0.6 ? [1, 0, 0] : [0, 1, 0]))), dir(mul(toward, -1)));
   };
   const surfaceOf = (s, f) => {
-    const ax = () => new oc.gp_Ax3(pnt(s.o), dir(s.a ?? [0, 0, 1]));
+    const ax = () => new oc.gp_Ax3(pnt(s.o), dir(s.a), dir(seamOf(s.a)));
     if (s.type === "cylinder") return new oc.Geom_CylindricalSurface(ax(), s.r);
     if (s.type === "cone") return new oc.Geom_ConicalSurface(ax(), s.half, 0);
     if (s.type === "sphere") return new oc.Geom_SphericalSurface(awayFrom(s, f), s.r);
     throw new Error(`no face for a ${s.type}`); // i18n:ok not shown
+  };
+
+  // a cylinder or cone all the way round, between two circles square to its axis, is made from its two turns as a ring is, its seam a straight line
+  const bandFace = (f) => {
+    const s = f.surface, loops = loopsOf(faces.indexOf(f));
+    if ((s.type !== "cylinder" && s.type !== "cone") || loops.length !== 2 || loops.some((l) => l.length !== 1)) return null;
+    const corners = [...new Set(f.triangles.flatMap((t) => [0, 1, 2].map((k) => corner(t, k))))].map((v) => dot(sub(P[v], s.o), s.a));
+    const along = [Math.min(...corners), Math.max(...corners)];
+    if (corners.some((h) => h - along[0] > tol && along[1] - h > tol)) return null; // (corners between the two ends: the ends may not be level)
+    const [v0, v1] = s.type === "cone" ? along.map((h) => h / Math.cos(s.half)) : along;
+    return new oc.BRepBuilderAPI_MakeFace(surfaceOf(s, f), 0, 2 * Math.PI, v0, v1, 1e-6).Face();
   };
 
   const sew = new oc.BRepBuilderAPI_Sewing(tol, true, true, true, false);
@@ -149,6 +164,8 @@ function solidOfSurfaces(vertices, triangles, faces) {
     // the face with its outlines walked as the mesh has them, or the other way: the wrong one is the rest of the surface (or has no area the right way), and the mesh's area says which
     const made = (turned) => {
       if (s.type === "torus") return mended(ringFace(f));
+      const band = bandFace(f);
+      if (band) return mended(band);
       const wire = (l) => (turned ? oc.TopoDS.Wire(wireOf(l).Reversed()) : wireOf(l));
       const mk = s.type === "plane" ? new oc.BRepBuilderAPI_MakeFace(wire(loops[0]), true) : new oc.BRepBuilderAPI_MakeFace(surfaceOf(s, f), wire(loops[0]), true);
       for (const l of loops.slice(1)) mk.Add(wire(l));
@@ -157,7 +174,7 @@ function solidOfSurfaces(vertices, triangles, faces) {
     const flat = f.triangles.reduce((sum, t) => sum + len(cross(sub(P[corner(t, 1)], P[corner(t, 0)]), sub(P[corner(t, 2)], P[corner(t, 0)]))) / 2, 0);
     const off = (face) => { const area = measureArea(cast(face)); return area > 0 ? Math.abs(Math.log(area / flat)) : Infinity; };
     let face = made(false);
-    if (s.type !== "torus" && off(face) > 0.2) { const other = made(true); if (off(other) < off(face)) face = other; }
+    if (s.type !== "torus" && !bandFace(f) && off(face) > 0.2) { const other = made(true); if (off(other) < off(face)) face = other; }
     sew.Add(face);
   });
   if (solids.length && faces.length > 1) throw new Error("a ball beside other faces is not put together"); // i18n:ok not shown

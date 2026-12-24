@@ -14493,3 +14493,9 @@ The splitter: why the 64 piece limit; it is slow and recalculates as things are 
 
 ## in_3462 — 2026-12-24 — directive
 > okay so that maps out the tool, and the market size, but which of them is the most poorly served and probably the easiest conversion?
+
+## in_3463 — 2026-12-24 — directive
+
+(with a project file: a restored filleted post whose faces had been pulled)
+
+> Okay do you want to look at what happened to this part? I took the coarse filleted post, then I refined it, then I tried pulling its top but that failed, then I pulled its side which worked, but then it split its top into two surfaces, then when tried to pull the top it failed a few more times untill it instantly transformed into a giant square sheet.

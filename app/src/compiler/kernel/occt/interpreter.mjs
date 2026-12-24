@@ -2195,7 +2195,9 @@ const OPS = {
     const mine = new Set(edgesOf(best).map((e) => e.hashCode));
     const next = facesOf(t).filter((f) => f.hashCode !== best.hashCode && edgesOf(f).some((e) => mine.has(e.hashCode)));
     if (!next.length) throw new Error("this face has no neighbours to extend");
-    const earlyPrism = next.some((f) => /^CYLINDR/.test(f.geomType)) ? basicFaceExtrusion(best, new Vector(n.map((v) => v * dist))) : null; // (made first: what follows hands the face back to the kernel)
+    // a neighbour lying in this very plane (a flat face left in two pieces) bounds nothing: taken as a bound it left the new material unbounded, a sheet far wider than the part, or nothing at all
+    const coplanar = next.some((f) => { if (f.geomType !== "PLANE") return false; const m = f.normalAt(), at = f.center; return Math.abs(m.x * n[0] + m.y * n[1] + m.z * n[2]) / Math.hypot(m.x, m.y, m.z) > 1 - 1e-9 && Math.abs((at.x - c.x) * n[0] + (at.y - c.y) * n[1] + (at.z - c.z) * n[2]) < 1e-6; });
+    const earlyPrism = coplanar || next.some((f) => /^CYLINDR/.test(f.geomType)) ? basicFaceExtrusion(best, new Vector(n.map((v) => v * dist))) : null; // (made first: what follows hands the face back to the kernel)
     const b = bounds(t);
     const big = Math.hypot(b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]) * 2 + Math.abs(dist) + 50;
     const slab = (p, m, from, to) => {
@@ -2245,6 +2247,7 @@ const OPS = {
     }).filter((a) => a.tangent);
     const unlevel = tangentWalls.length > 1 && Math.max(...tangentWalls.map((a) => a.along)) - Math.min(...tangentWalls.map((a) => a.along)) > 1e-5 * Math.max(1, ...tangentWalls.map((a) => a.R));
     if (op.region && (unlevel || tangentWalls.length)) throw new Error("this face has no single region: the round walls beside it move with it"); // (the preview asks for the region alone, `dec_tool_region`)
+    if (op.region && coplanar) throw new Error("this face has no single region: it is moved by itself"); // i18n:ok not shown, the preview does without
     // A round that fills the corner between this face and a wall on the air side (the fillet of a pocket's floor: concave, its axis along the face and as far from it as its radius, on the side the face looks): the walls
     // cannot be carried on to the moved plane (each cylinder taken as the bound of the slab left only the lens by its corner, and the cut of it took the body apart: a pocket floor with rounded edges pulled by 1.5 lost 1000 mm3,
     // `in_2521`). The face is moved as one no step made is: its own prism added or taken, the rounds stay where they were
@@ -2255,7 +2258,7 @@ const OPS = {
       const along = (L.X() - c.x) * n[0] + (L.Y() - c.y) * n[1] + (L.Z() - c.z) * n[2];
       return Math.abs(D.X() * n[0] + D.Y() * n[1] + D.Z() * n[2]) < 1e-6 && Math.abs(along - R) < 1e-5 * Math.max(1, R);
     });
-    if (unlevel || cornerRounds) {
+    if (unlevel || cornerRounds || coplanar) {
       // walls beside the face whose axes are not level with each other cannot move with it (`in_2363`): the face's prism is added or taken, as a face no step made always was (`in_2417`)
       // (`parted`: the round walls that ran smoothly into the face now end at a step beside it, so an edge of the face no longer runs on into theirs: a round made after this on such an edge stops at the step.
       // `compile` keeps the rounds in front of this pull then, `partedRounds`)
