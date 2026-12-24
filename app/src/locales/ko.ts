@@ -164,7 +164,7 @@ export const KO: Record<string, string> = {
   "Dowel keys": "다웰 키",
   "Every piece fits": "모든 조각이 맞습니다",
   "Export pieces…": "조각 내보내기…",
-  "Largest piece (mm)": "최대 조각 (mm)",
+  "Largest piece": "최대 조각",
   "Pieces: {0}. Dowels: {1}": "조각: {0}. 다웰: {1}",
   "Plan cuts again": "절단 다시 계획",
   "Split and key part": "부품 분할 및 결합",

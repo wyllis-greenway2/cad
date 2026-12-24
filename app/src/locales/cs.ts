@@ -164,7 +164,7 @@ export const CS: Record<string, string> = {
   "Dowel keys": "Spojovací kolíky",
   "Every piece fits": "Všechny díly se vejdou",
   "Export pieces…": "Exportovat díly…",
-  "Largest piece (mm)": "Největší díl (mm)",
+  "Largest piece": "Největší díl",
   "Pieces: {0}. Dowels: {1}": "Díly: {0}. Kolíky: {1}",
   "Plan cuts again": "Naplánovat řezy znovu",
   "Split and key part": "Rozdělit a spojit díl",

@@ -164,7 +164,7 @@ export const ID: Record<string, string> = {
   "Dowel keys": "Pasak sambungan",
   "Every piece fits": "Semua bagian muat",
   "Export pieces…": "Ekspor bagian…",
-  "Largest piece (mm)": "Bagian terbesar (mm)",
+  "Largest piece": "Bagian terbesar",
   "Pieces: {0}. Dowels: {1}": "Bagian: {0}. Pasak: {1}",
   "Plan cuts again": "Rencanakan potongan lagi",
   "Split and key part": "Belah dan pasak bagian",

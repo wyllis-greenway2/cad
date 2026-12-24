@@ -164,7 +164,7 @@ export const BN: Record<string, string> = {
   "Dowel keys": "ডাওয়েল চাবি",
   "Every piece fits": "প্রতিটি টুকরো ধরে",
   "Export pieces…": "টুকরো এক্সপোর্ট করুন…",
-  "Largest piece (mm)": "সবচেয়ে বড় টুকরো (mm)",
+  "Largest piece": "সবচেয়ে বড় টুকরো",
   "Pieces: {0}. Dowels: {1}": "টুকরো: {0}. ডাওয়েল: {1}",
   "Plan cuts again": "আবার কাট পরিকল্পনা",
   "Split and key part": "অংশ ভাগ করে চাবি দিন",

@@ -1,65 +1,70 @@
-// The panel of the Split and key part screen (`dec_split_screen`): the largest piece a printer takes, where the cuts are, the dowels, how far apart the pieces stand, and the ways out. It only shows what the frame
-// says and says what the person did.
+// The panel of the Split and key part screen (`dec_split_screen`): the largest piece a printer takes, where the cuts are, the dowels, how far apart the pieces stand, and the ways out. The same panel, rows, boxes and
+// buttons as the other tools (`panelkit.ts`). It only shows what the frame says and says what the person did.
 import type { SplitPanel } from "../interaction/api.ts";
 import type { Intent } from "../shared/input.ts";
-import { smallPill } from "./previewbar.ts";
-import { WHITE_PILL } from "./look.ts";
+import { textButton } from "./look.ts";
+import { panelShell, panelTitle, sectionTitle, panelRow, numberInput, dressBox, noteBox, setNote, panelButtons } from "./panelkit.ts";
+import type { Row } from "./panelkit.ts";
+import { plainField } from "./plainfield.ts";
+import { unitName } from "../shared/units.ts";
 
 export function createSplitPanel(host: HTMLElement, say: (i: Extract<Intent, { type: "splitScreen" }>) => void) {
-  const box = document.createElement("div");
-  box.setAttribute("data-split-panel", "");
-  box.style.cssText = `${WHITE_PILL};top:64px;right:10px;width:250px;max-height:calc(100% - 150px);overflow:auto;flex-direction:column;align-items:stretch;border-radius:12px;box-sizing:border-box;padding:12px`;
-  const line = (text: string, bold = false): HTMLElement => { const el = document.createElement("div"); el.textContent = text; if (bold) el.style.fontWeight = "600"; box.appendChild(el); return el; };
-  const field = (label: string, typed: (text: string) => void): HTMLInputElement => {
-    const row = document.createElement("label"), name = document.createElement("span"), input = document.createElement("input");
-    row.style.cssText = "display:flex;gap:8px;align-items:center;justify-content:space-between";
-    name.textContent = label;
-    input.style.cssText = "width:110px;font:inherit;padding:3px 6px";
-    input.addEventListener("change", () => typed(input.value));
+  const el = panelShell(host, "split", () => say({ type: "splitScreen", do: "done" }));
+  const warn = noteBox("warn"), info = noteBox("info");
+  // a box says what is in it when it is left or Enter is pressed, and only if that is not what was put in it
+  const watch = (input: HTMLInputElement, typed: (text: string) => void): (() => void) => {
+    const commit = (): void => { if (input.value === input.dataset.shown) return; input.dataset.shown = input.value; typed(input.value); };
+    input.addEventListener("change", commit);
+    input.addEventListener("blur", commit);
+    return commit;
+  };
+  const boxes: HTMLInputElement[] = [];
+  const num = (label: string, typed: (text: string) => void): Row => {
+    let commit = (): void => {};
+    const input = numberInput({ onInput: () => {}, onEnter: () => commit(), onEscape: () => say({ type: "splitScreen", do: "done" }) });
+    commit = watch(input, typed);
+    boxes.push(input);
+    return panelRow(label, input, unitName("mm"));
+  };
+  const places = (label: string, typed: (text: string) => void): Row => { // (a list of places, so a box that takes text)
+    const input = document.createElement("input");
+    plainField(input, "text");
+    dressBox(input, 140, "text-align:left");
     input.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") input.blur(); });
-    row.append(name, input); box.appendChild(row);
-    return input;
+    watch(input, typed);
+    boxes.push(input);
+    return panelRow(label, input, unitName("mm"));
   };
-  const button = (row: HTMLElement, label: string, press: () => void): void => {
-    const b = document.createElement("button");
-    b.type = "button"; b.textContent = label; b.style.cssText = smallPill({}, "flex:1");
-    b.addEventListener("click", () => { press(); b.blur(); });
-    row.appendChild(b);
-  };
-  const buttons = (): HTMLElement => { const row = document.createElement("div"); row.style.cssText = "display:flex;gap:6px"; box.appendChild(row); return row; };
 
-  line("Split and key part", true);
-  line("Largest piece (mm)");
-  const size = ["Width (X)", "Depth (Y)", "Height (Z)"].map((label, axis) => field(label, (text) => say({ type: "splitScreen", do: "size", axis, text })));
-  line("Cuts from the low side");
-  const cuts = ["Along X", "Along Y", "Along Z"].map((label, axis) => field(label, (text) => say({ type: "splitScreen", do: "cuts", axis, text })));
-  button(buttons(), "Plan cuts again", () => say({ type: "splitScreen", do: "replan" }));
-  const keyRow = document.createElement("label"), keys = document.createElement("input"), keyName = document.createElement("span");
-  keys.type = "checkbox"; keyName.textContent = "Dowel keys"; keyRow.style.cssText = "display:flex;gap:8px;align-items:center";
+  const size = ["Width (X)", "Depth (Y)", "Height (Z)"].map((label, axis) => num(label, (text) => say({ type: "splitScreen", do: "size", axis, text })));
+  const cuts = ["Along X", "Along Y", "Along Z"].map((label, axis) => places(label, (text) => say({ type: "splitScreen", do: "cuts", axis, text })));
+  const spread = num("Spread", (text) => say({ type: "splitScreen", do: "spread", text }));
+  const keys = document.createElement("input");
+  keys.type = "checkbox";
   keys.addEventListener("change", () => { say({ type: "splitScreen", do: "keys", on: keys.checked }); keys.blur(); });
-  keyRow.append(keys, keyName); box.appendChild(keyRow);
-  const spread = field("Spread", (text) => say({ type: "splitScreen", do: "spread", text }));
-  const count = line(""), fit = line(""), problem = line("");
-  problem.style.color = "#b42318";
-  const ways = buttons();
-  button(ways, "Done", () => say({ type: "splitScreen", do: "done" }));
-  button(ways, "Cancel", () => say({ type: "splitScreen", do: "cancel" }));
-  button(buttons(), "Export pieces…", () => say({ type: "splitScreen", do: "export" }));
-  for (const ev of ["pointerdown", "pointerup", "pointermove", "wheel"]) box.addEventListener(ev, (e) => e.stopPropagation()); // (the page behind does not take them)
-  host.appendChild(box);
+  const keyRow = panelRow("Dowel keys", keys);
+  const again = textButton("Plan cuts again", { click: () => say({ type: "splitScreen", do: "replan" }) });
+  const exported = textButton("Export pieces…", { click: () => say({ type: "splitScreen", do: "export" }) });
+  el.append(
+    panelTitle("Split and key part"), warn,
+    sectionTitle("Largest piece"), ...size.map((r) => r.el),
+    sectionTitle("Cuts from the low side"), ...cuts.map((r) => r.el), again,
+    sectionTitle("Pieces"), keyRow.el, spread.el, info, exported,
+    panelButtons({ label: "Cancel", click: () => say({ type: "splitScreen", do: "cancel" }) }, { label: "Done", click: () => say({ type: "splitScreen", do: "done" }) }),
+  );
+
   let shown = false;
-  const put = (input: HTMLInputElement, value: string): void => { if (document.activeElement !== input) input.value = value; };
+  const put = (input: HTMLInputElement, value: string): void => { if (document.activeElement !== input) input.value = input.dataset.shown = value; };
   return {
     update(v: SplitPanel | null): void {
-      if (!v) { if (shown) { box.style.display = "none"; shown = false; } return; }
-      if (!shown) { box.style.display = "flex"; shown = true; }
-      size.forEach((input, i) => put(input, v.size[i]!));
-      cuts.forEach((input, i) => put(input, v.cuts[i]!));
-      put(spread, v.spread);
+      if (!v) { if (shown) { el.style.display = "none"; shown = false; } return; }
+      if (!shown) { el.style.display = "block"; shown = true; }
+      [...v.size, ...v.cuts, v.spread].forEach((value, i) => put(boxes[i]!, value));
       keys.checked = v.keys;
-      count.textContent = `Pieces: ${v.pieces}. Dowels: ${v.dowels}`;
-      fit.textContent = !v.pieces ? "Working…" : v.tooBig ? `Too big: ${v.tooBig}` : "Every piece fits";
-      problem.textContent = v.error ?? "";
+      info.textContent = "";
+      for (const text of [`Pieces: ${v.pieces}. Dowels: ${v.dowels}`, !v.pieces ? "Working…" : v.tooBig ? `Too big: ${v.tooBig}` : "Every piece fits"]) { const d = document.createElement("div"); d.textContent = text; info.appendChild(d); }
+      info.style.display = "block";
+      setNote(warn, v.error);
     },
   };
 }

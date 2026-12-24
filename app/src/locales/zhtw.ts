@@ -164,7 +164,7 @@ export const ZHTW: Record<string, string> = {
   "Dowel keys": "定位銷接合",
   "Every piece fits": "每一塊都放得下",
   "Export pieces…": "匯出分塊…",
-  "Largest piece (mm)": "最大分塊 (mm)",
+  "Largest piece": "最大分塊",
   "Pieces: {0}. Dowels: {1}": "分塊：{0}。定位銷：{1}",
   "Plan cuts again": "重新規劃切割",
   "Split and key part": "分割並接合零件",

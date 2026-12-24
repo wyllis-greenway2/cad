@@ -164,7 +164,7 @@ export const SV: Record<string, string> = {
   "Dowel keys": "Pluggfogar",
   "Every piece fits": "Alla bitar får plats",
   "Export pieces…": "Exportera bitar…",
-  "Largest piece (mm)": "Största bit (mm)",
+  "Largest piece": "Största bit",
   "Pieces: {0}. Dowels: {1}": "Bitar: {0}. Pluggar: {1}",
   "Plan cuts again": "Planera snitten igen",
   "Split and key part": "Dela och foga detalj",

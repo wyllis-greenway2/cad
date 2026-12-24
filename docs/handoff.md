@@ -10827,4 +10827,11 @@ Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date un
 
 ## Handoff 2992 — 2026-12-24
 
-`in_3428`, `in_3429`: **the file doctor's offer and preview had been dead for every mesh** since Apply was built: its thread sent back the recognised faces, whose surfaces carry functions, and `postMessage` failed with no message on the page. The worker now leaves `faces` out (`doctor-mesh.ts` `DoctorResult`). **One page check, authorized:** the coarse sphere imports, offers Restore, previews and applies. Nothing else tried in a page. Typecheck and docs pass.
+`in_3429`: stage 0 of `docs/photo_to_sketch_plan.md`, first half, in `prototypes/photo-solve`: the solver copes; **equal radius does nothing between arcs** (`compiler/solve.ts`, circles only), not changed in `app/`. Second half waits for the owner's real parts and caliper sizes. Ran `npm ci` in `app/`. Checked: the trial in node, docs.
+
+## Handoff 2993
+`in_3430`: the Split and key part panel was squashed to one line (it was styled as the fixed height message pill). Rebuilt on `panelkit.ts`, the left panel of the gear box and fastener tool. **Run: typecheck, layers, check_i18n, check_words, check_docs; not seen in a browser** (`in_1773`). **Next:** the owner tries it again.
+
+## Handoff 2994 — 2026-12-24
+
+`in_3431`, `in_3432`: **the file doctor's offer and preview had been dead for every mesh** since Apply was built: its thread sent back the recognised faces, whose surfaces carry functions, and `postMessage` failed with no message on the page. The worker now leaves `faces` out (`doctor-mesh.ts` `DoctorResult`). **One page check, authorized:** the coarse sphere imports, offers Restore, previews and applies. Nothing else tried in a page. Typecheck and docs pass.

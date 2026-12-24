@@ -14326,12 +14326,27 @@ Reports that Split body does not work (a face turns into a push pull), and says 
 > Build the new screen
 
 ## in_3428 — 2026-12-24 — directive
+Work on `claude/exciting-ptolemy-rdfums` itself, so the owner tests with the normal preview.
+
+> Can you write this into the real app and we work on claude/exciting-ptolemy-rdfums, so i can just test normal and I dont need to do DEMO=1 etc.
+
+## in_3429 — 2026-12-24 — approval
+Answering "Should I start with stage 0, the trial of the constraint solver and real parts?" (`docs/photo_to_sketch_plan.md`).
+
+> Start stage 0
+
+## in_3430 — 2026-12-24 — rejection
+The Split and key part panel showed as a one line strip; it should be the app's usual panel. (Sent with a screenshot.)
+
+> When I go to the part splitter I get the most compressed menu that doesn't look like it is reusing our normal menu code
+
+## in_3431 — 2026-12-24 — directive
 
 (with a screenshot of an imported coarse sphere and no Restore offer)
 
 > I import the sphere and it doesn't seem to think it can fix it?
 
-## in_3429 — 2026-12-24 — approval
+## in_3432 — 2026-12-24 — approval
 
 (answering "Can I run one page check: import the sphere in a browser and find why Restore is missing?")
 
