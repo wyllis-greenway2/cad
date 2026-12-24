@@ -29,6 +29,7 @@ export const KEY_ACTIONS: KeyAction[] = [
   { id: "save", label: "Save", group: "File" }, { id: "open", label: "Browse files", group: "File" },
   { id: "projects", label: "Open (the projects kept here)", group: "File", run: "import" }, { id: "backupAll", label: "Back up all projects", group: "File", run: "backupall" },
   { id: "drawings", label: "Drawings / 3D modeling", group: "File", run: "drawings" }, // (into a drawing from the model, and back to the model from a drawing, `dec_drawings`, `in_2737`; which keys act on a sheet is `sheetkeys.ts`, `in_2739`)
+  { id: "scanPart", label: "Scan part", group: "File", run: "scan:part" }, // (no key at first, `dec_scan_part`)
   { id: "projectNew", label: "New project", group: "File", run: "projectnew" },
   { id: "parameters", label: "Parameters", group: "File", run: "parameters" }, { id: "settings", label: "Settings page", group: "File", run: "settingspage" }, { id: "tutorial", label: "Open or close the tutorial", group: "File", run: "learn" }, { id: "helpwindow", label: "Help and feedback", group: "File", run: "help" },
   { id: "clearCache", label: "Clear cache", group: "File", run: "clearAnswers" }, { id: "fullscreen", label: "Full screen", group: "File", run: "fullscreen" },

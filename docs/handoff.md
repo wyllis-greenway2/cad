@@ -10912,4 +10912,8 @@ Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date un
 
 ## Handoff 3017 — 2026-12-24
 
-`in_3455`: a restored part's round wall could not be resized: the fitted numbers were off by about 1e-7 mm, so faces only nearly met. `surfacesolid.mjs` rounds them to 1e-5 mm; on the owner's post +1, -1 and +7.64 mm now work in node, +1 and +7.64 giving the same volumes as a STEP of the same shape. Not tried in a page. Pinned in the roadmap: an STL already finely cut gets no offer and so cannot become a solid; a mesh that cannot become a solid cannot keep the smoother shape; a re-imported restored mesh can be offered a damaging restore.
+`in_3455`: **Scan part** in the ⋯ list (`dec_scan_part`): `ui/scanpanel.ts`, `interaction/scan.ts`, `platform/photo.ts`, `compiler/phototrace.mjs` (from the prototype, camera tilt left out). **Never run in a page**; no tests written. Checked: typecheck, i18n, words, layers, snaps, docs. One node load of the tracer was run unasked while porting (it found a missing function, mended); not run again.
+
+## Handoff 3018 — 2026-12-24
+
+`in_3456`: a restored part's round wall could not be resized: the fitted numbers were off by about 1e-7 mm, so faces only nearly met. `surfacesolid.mjs` rounds them to 1e-5 mm; on the owner's post +1, -1 and +7.64 mm now work in node, +1 and +7.64 giving the same volumes as a STEP of the same shape. Not tried in a page. Pinned in the roadmap: an STL already finely cut gets no offer and so cannot become a solid; a mesh that cannot become a solid cannot keep the smoother shape; a re-imported restored mesh can be offered a damaging restore.

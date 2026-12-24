@@ -14456,6 +14456,9 @@ Surface clearance: exports must carry the clearances; asked whether mesh exports
 > yes the export file need the information so it isn't lost. But also we don't really need to change anything specific for generic stl exports etc because the final surface is already the clearance surface right?
 
 ## in_3455 — 2026-12-24 — directive
+> Can we just make the regular app have a flow under the ... manu called "Scan part" and when clicked on it brings you to a context where you can upload an image or video (maybe just image for now) to do the real process in the actual app?
+
+## in_3456 — 2026-12-24 — directive
 
 (with a screenshot and a project file: a restored filleted post whose side wall could not be resized)
 
