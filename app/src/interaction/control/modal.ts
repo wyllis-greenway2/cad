@@ -1,4 +1,5 @@
 // Tools and operations that take typing: starting them, typed keys, finishing, cancelling; and the edits that do not depend on the pointer (delete, undo, relations).
+import { openSplitScreen } from "../splitscreen.ts";
 import { fitAct, pullDone, type FitChange } from "../fits.ts";
 import { initialClick } from "../selection.ts";
 import { t } from "../../shared/i18n.ts";
@@ -1134,6 +1135,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     const session = run(closed.session, { type: "batch", commands: bodies.map((r): Command => ({ type: "setFixed", body: (sc.parts[r] as { id: string }).id, on })) });
     return { ...closed, session: { ...session, message: on ? (bodies.length === 1 ? "fixed: this body stays where it is when a moving body pushes on it" : "fixed: these bodies stay where they are when a moving body pushes on them") : null } };
   }
+  if (id === "split:screen") return openSplitScreen(s, now);
   if (id === "hard:clearance") { // the clearance of the whole model, round a few values (`in_473`)
     const sc = sceneOf(closed.session);
     const steps = units.system === "in" ? [0, 0.005, 0.01, 0.015, 0.02, 0.04].map((v) => lengthIn(v)) : [0, 0.1, 0.2, 0.3, 0.5, 1]; // (the same few small values, in the number system in use, `in_677`)
@@ -1831,6 +1833,7 @@ function openStep(s: AppState, id: string | null, now = 0): AppState {
   // (the pencil again closes the numbers; and when they were open at a step gone back to, the model goes back to the end, as it does when a step opened as an operation is closed, `in_2689`, `change-esc-from-broken-step-pencil-leaves-model-rolled-back`)
   if (id === null || id === s.stepEdit) return s.stepEdit ? { ...doStepEnd(s), stepEdit: null } : { ...s, stepEdit: null };
   if (s.repeat) return doStepGo(s, id); // (a repeat is open: said)
+  if (sceneOf(s.session).steps.find((x) => x.id === id)?.params.xs !== undefined) return openSplitScreen(s, now, id); // (a split with a screen of its own, `dec_split_screen`: it is opened at the end, as it stands)
   // (a step changed again later is opened as it is now, at the end, and its change goes after the others: the pencil showed the step without them and its change was undone by them, `in_2022`)
   // (opened at the end, a message still on screen from before is not a refusal of the going: at the end already nothing is gone to and it stayed, so the pencil did nothing; a step the bar cannot be put at after a
   // move of steps is opened this way too, `dec_feature_history_rows` after review)

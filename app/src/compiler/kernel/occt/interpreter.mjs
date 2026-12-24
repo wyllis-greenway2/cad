@@ -2387,6 +2387,7 @@ const OPS = {
    * The pieces stand `gap` apart, past the body along X or Y, whichever the cut looks along least.
    */
   split(op, ctx) {
+    if (op.grid) return splitGrid(op, ctx);
     const target = ctx.get(op.target, "solid");
     const one = op.body && (target.markers?.length ?? 0) > 1 ? lumpOf(target.shape, target.markers, op.body) : null;
     if (op.body && (target.markers?.length ?? 0) > 1 && !one) throw new Error("that body is not there any more");
@@ -5104,6 +5105,69 @@ const LOCAL = {
   edgeMod: (op) => [].concat(op.ref ?? []).map((r) => r.mid),
   shell: (op) => [op.refs?.[0]?.point ?? op.keep?.[0]?.point ?? op.point], // (a hollow of one of several bodies: the body that has the first face named, or the point a closed one was made at)
 };
+/**
+ * A copy of a body cut into a grid of pieces by straight cuts (`dec_split_screen`), with loose dowels: `grid` lists the cuts along x, y and z, each measured from the body's low side. The pieces stand beside the body,
+ * `spread` apart; a dowel stands in the gap between the two pieces it joins, and each of them has a hole for half of it, `clearance` wider than the dowel. A dowel goes only where both pieces are solid round its hole.
+ */
+function splitGrid(op, ctx) {
+  const target = ctx.get(op.target, "solid");
+  const one = op.body && (target.markers?.length ?? 0) > 1 ? lumpOf(target.shape, target.markers, op.body) : null;
+  if (op.body && (target.markers?.length ?? 0) > 1 && !one) throw new Error("that body is not there any more");
+  bodyGone(op, target.markers ?? []);
+  const t = one ? one.lump : target.shape;
+  const b = bounds(t);
+  const size = [0, 1, 2].map((i) => b.max[i] - b.min[i]);
+  const cuts = [op.grid.x, op.grid.y, op.grid.z].map((list, i) => [...new Set(list)].filter((v) => v > 1e-3 && v < size[i] - 1e-3).sort((p, q) => p - q));
+  const count = cuts.map((c) => c.length + 1);
+  if (count[0] * count[1] * count[2] > 64) throw new Error("that is more than 64 pieces: use a bigger piece size");
+  const edges = cuts.map((c, i) => [b.min[i] - 1, ...c.map((v) => b.min[i] + v), b.max[i] + 1]);
+  const spread = Math.max(0, op.spread);
+  const cells = new Map();
+  for (let i = 0; i < count[0]; i++) for (let j = 0; j < count[1]; j++) for (let k = 0; k < count[2]; k++) {
+    const at = [i, j, k];
+    const shape = t.clone().intersect(makeBox(at.map((v, a) => edges[a][v]), at.map((v, a) => edges[a][v + 1])));
+    if (!solidsOf(shape).length || !(measureVolume(shape) > 1e-6)) continue;
+    // beside the body along x, and spread about the body's own middle across it
+    const move = at.map((v, a) => (a === 0 ? size[0] + 20 + v * spread : (v - (count[a] - 1) / 2) * spread));
+    cells.set(at.join(), { at, shape, move });
+  }
+  const pins = [];
+  const dowel = op.dowel;
+  if (dowel) for (const cell of cells.values()) for (let a = 0; a < 3; a++) {
+    const other = cells.get(cell.at.map((v, k) => (k === a ? v + 1 : v)).join());
+    if (!other) continue;
+    const [u, v] = [(a + 1) % 3, (a + 2) % 3];
+    const range = (k) => [Math.max(edges[k][cell.at[k]], b.min[k]), Math.min(edges[k][cell.at[k] + 1], b.max[k])];
+    const [ru, rv] = [range(u), range(v)];
+    const plane = edges[a][cell.at[a] + 1];
+    const axis = [0, 1, 2].map((k) => (k === a ? 1 : 0));
+    // two sizes are tried, the second for a thin part
+    for (const [dia, depth] of [[dowel.dia, dowel.depth], [dowel.dia * 0.6, dowel.depth * 0.67]]) {
+      const room = dia / 2 + dowel.wall;
+      const spots = [];
+      for (const [fu, fv] of [[0.2, 0.2], [0.8, 0.8], [0.2, 0.8], [0.8, 0.2], [0.5, 0.5], [0.5, 0.2], [0.5, 0.8], [0.2, 0.5], [0.8, 0.5]]) {
+        const p = [0, 0, 0];
+        p[a] = plane; p[u] = ru[0] + (ru[1] - ru[0]) * fu; p[v] = rv[0] + (rv[1] - rv[0]) * fv;
+        if (spots.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 3 * room)) continue;
+        const solidRound = (shape, from) => measureVolume(shape.clone().intersect(makeCylinder(room, depth, p.map((x, k) => x + axis[k] * from), axis))) >= 0.98 * Math.PI * room * room * depth;
+        if (!solidRound(cell.shape, -depth) || !solidRound(other.shape, 0)) continue;
+        spots.push(p);
+        if (spots.length === 2) break;
+      }
+      for (const p of spots) {
+        const reach = depth + dowel.clearance;
+        const hole = makeCylinder((dia + dowel.clearance) / 2, 2 * reach, p.map((x, k) => x - axis[k] * reach), axis);
+        cell.shape = cell.shape.cut(hole.clone());
+        other.shape = other.shape.cut(hole);
+        pins.push(makeCylinder(dia / 2, 2 * depth, p.map((x, k) => x - axis[k] * depth + (cell.move[k] + other.move[k]) / 2), axis));
+      }
+      if (spots.length) break;
+    }
+  }
+  const pieces = [...cells.values()].flatMap((c) => lumpsOf(c.shape).map((lump) => lump.translate(c.move)));
+  return { kind: "solid", shape: makeCompound([...lumpsOf(target.shape), ...pieces, ...pins]) };
+}
+
 // a preview of an extrusion (`in_1064`) may leave out the boolean for a figure that is apart from the bodies it is near
 {
   const extrude0 = OPS.extrude;

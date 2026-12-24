@@ -1,5 +1,6 @@
 import type { ExplodeKept, Moves } from "../explode.ts";
 // The state the controller works on, and the small helpers every handler uses.
+import type { SplitScreen } from "../splitscreen.ts";
 import type { Repick } from "../repick.ts";
 import type { FitState } from "../fits.ts";
 import type { Placement } from "../../operation/repeat.ts";
@@ -199,6 +200,8 @@ export interface AppState {
   /** the axes and the little panes put away with the orb at their junction (`in_463`) */
   /** the exploded view (`dec_feature_assembly_aids`, `in_2704`): how far apart the bodies are drawn (0: as they are, up to `settings.assembly.explodeMax`), or null when it is off. A state of the view: the model is not changed */
   exploded: number | null;
+  /** the Split and key part screen (`dec_split_screen`), or null */
+  splitScreen: SplitScreen | null;
   /** how the exploded view was left: the slider and what was dragged, written in the project file; null while nothing has been changed in one */
   explodeKept: ExplodeKept | null;
   /** the bodies picked in the exploded view (Shift picks several): lit where they are drawn, and nothing is offered for them (they are not the selection) */
@@ -233,7 +236,7 @@ export interface AppState {
 }
 export interface Env { w: number; h: number; now: number }
 
-export const createState = (session: Session): AppState => ({ repick: null, justHid: null, exploded: null, explodeKept: null, explodePicks: [], explodeSteps: { back: [], forth: [] }, explodeDrag: null, isolated: [], fieldFocus: false, through: null, bodySnap: [], snapsDue: null, aligned: [], alignBodies: false, sketchHid: null, linkNote: null, rowFlash: null, peekSketch: null, stepSel: null, panelHover: null, nameHover: null, stepBack: false, deleteAsk: null, hoverMark: null, grab: null, recent: null, snapped: [], offersAll: false, sketchBack: null, bubbleShift: {}, sketchOn: null, awaiting: null, building: null, motion: null, stepEdit: null, similar: null, optionAt: null, opBase: null, session, cam: homeCamera(), anim: null, spread: null, hoverPoint: null, menu: null, box: null, showAllConstraints: false, showCuts: settings.display.cuts, bodyConstraints: [], consFor: null, keys: { shift: false, ctrl: false }, preview: null, handleSel: null, tape: false, wireframe: false, moverSphere: false, orbPinned: false, orbRef: null, moverWas: null, moverPose: null, orbMovedAt: null, clipboard: null, worldHidden: !settings.display.axes, picking: null, lastSeen: null, lockAxes: [], cut: null, dragHint: null, panel: null, fitting: null, repeat: null, freezeRepeat: null, resume: null, tool: null, op: null, focus: null, showSketch: null, drag: null, world: "XY", orthoDebt: 0, mixT0: null, mixBase: 0.03, paneHover: null, gizmoHover: null, flash: null });
+export const createState = (session: Session): AppState => ({ repick: null, justHid: null, splitScreen: null, exploded: null, explodeKept: null, explodePicks: [], explodeSteps: { back: [], forth: [] }, explodeDrag: null, isolated: [], fieldFocus: false, through: null, bodySnap: [], snapsDue: null, aligned: [], alignBodies: false, sketchHid: null, linkNote: null, rowFlash: null, peekSketch: null, stepSel: null, panelHover: null, nameHover: null, stepBack: false, deleteAsk: null, hoverMark: null, grab: null, recent: null, snapped: [], offersAll: false, sketchBack: null, bubbleShift: {}, sketchOn: null, awaiting: null, building: null, motion: null, stepEdit: null, similar: null, optionAt: null, opBase: null, session, cam: homeCamera(), anim: null, spread: null, hoverPoint: null, menu: null, box: null, showAllConstraints: false, showCuts: settings.display.cuts, bodyConstraints: [], consFor: null, keys: { shift: false, ctrl: false }, preview: null, handleSel: null, tape: false, wireframe: false, moverSphere: false, orbPinned: false, orbRef: null, moverWas: null, moverPose: null, orbMovedAt: null, clipboard: null, worldHidden: !settings.display.axes, picking: null, lastSeen: null, lockAxes: [], cut: null, dragHint: null, panel: null, fitting: null, repeat: null, freezeRepeat: null, resume: null, tool: null, op: null, focus: null, showSketch: null, drag: null, world: "XY", orthoDebt: 0, mixT0: null, mixBase: 0.03, paneHover: null, gizmoHover: null, flash: null });
 
 /**
  * The plane a figure is being drawn on while the view is straight at it (`in_194`): the tool's plane, else (a tool armed, nothing placed yet) the one plane selected that faces the camera.

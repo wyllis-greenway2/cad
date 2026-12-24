@@ -18,6 +18,9 @@ export type LookPlane = "X" | "Y" | "Z" | "N";
 /** The seven standard views, in the order of their keys (Ctrl or Shift with 1 to 7, `in_2705`): where the eye stands for each is `camera.ts`'s to say. */
 export type StandardView = "front" | "back" | "left" | "right" | "top" | "bottom" | "isometric";
 export type Intent =
+  /** the Split and key part screen (`dec_split_screen`): opening it, what is typed in it and how it is left */
+  | { type: "splitScreen"; do: "size"; axis: number; text: string } | { type: "splitScreen"; do: "cuts"; axis: number; text: string } | { type: "splitScreen"; do: "spread"; text: string } | { type: "splitScreen"; do: "keys"; on: boolean }
+  | { type: "splitScreen"; do: "replan" | "done" | "cancel" | "export" }
   | { type: "hover"; x: number; y: number }
   | { type: "hoverEnd" }
   /**

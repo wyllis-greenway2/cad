@@ -18,6 +18,7 @@ import type { Panel } from "./panels.ts";
 import { stepOfSelection } from "./facestep.ts";
 import { drawnApart, explodeMoves, splitOfBody } from "./explode.ts";
 import { screwAndHole } from "./screwin.ts";
+import { splitView, type SplitPanel } from "./splitscreen.ts";
 import { SCREW_ID, explodeHandles, isolatedNow, whyNoIsolate } from "./control/assembly.ts";
 import type { Vec3 } from "../math/vec.ts";
 import type { Scene } from "../operation/scene.ts";
@@ -256,6 +257,8 @@ export interface Frame {
   panel: Panel | null;
   /** Isolate has bodies hidden: the bar has its Exit Isolation button, whatever else is open (`in_3093`) */
   isolated: boolean;
+  /** the panel of the Split and key part screen (`dec_split_screen`), while it is open */
+  splitPanel?: SplitPanel;
   /** whole bodies are selected and Isolate would hide others: the bar has its button (`in_3095`) */
   canIsolate: boolean;
   /** the constraints of the selected parts, each with the spot it is shown at (on the line, at the vertex, between the lines, at the angle) */
@@ -663,6 +666,11 @@ function nextSketchLabel(sc: ReturnType<typeof sceneOf>): string {
 export function frameOf(s: AppState, size: { w: number; h: number }, now = 0, touch = false): Frame {
   if (s.repick) { const picking = repickOf(s); return picking ? repickFrame(s, picking, size, now, touch) : frameOf({ ...s, repick: null }, size, now, touch); }
   const f = frameBase(s, size, now, touch);
+  const split = splitView(s);
+  if (split) { // (the screen of its own: the pieces and dowels alone, with its panel; what is offered on the model is away)
+    const shown = { ...f, splitPanel: split.panel, hiddenBodies: hiddenItemsOf(sceneOf(s.session), s.session.outcome, split.hidden), suggest: null, bar: null, done: null, isolated: false, annotations: [], similar: null, selectedName: null, fitGhosts: null, panel: null, bodyEyes: [] };
+    return { ...shown, canIsolate: false, notices: noticesOf(shown, null) };
+  }
   // the words of a body made, linked or let go of its sketch, with their one button, are the full width bottom line's (`in_2862`), not the little tag under the History icon (that is for a sketch put away)
   const linkAction = (to: "link" | "unlink", step: string) => ({ bar: true as const, label: to === "link" ? "Link to sketch" : "Unlink from sketch", title: to === "link" ? "Make the body follow its sketch: edits of the sketch change the body and pulls of the body's own numbers change the sketch" : "Keep the body as it is now and let the sketch go free: edits of one no longer change the other", intent: { type: "panelRow" as const, id: step, act: "link" as const } });
   // said right after a body is made, linked or let go (`linkNote`), and while the body that an extrusion made is the one thing selected; not otherwise

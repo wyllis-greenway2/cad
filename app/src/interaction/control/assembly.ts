@@ -103,7 +103,7 @@ function dragExploded(s: AppState, i: Extract<Intent, { type: "orbit" }>, env: E
 /** What is said when something that selects or changes is asked for while the model is drawn exploded. */
 export const EXPLODED_SAYS = "the exploded view only arranges bodies: close it to change the model";
 /** What only looks, and so goes on while the model is drawn exploded (the bodies are not where they are drawn: nothing of the model is picked or changed there). */
-const LOOKS = new Set<Intent["type"]>(["orbit", "dragEnd", "pan", "resetView", "walk", "swivel", "turn", "zoom", "look", "standardView", "home", "fitAll", "hoverEnd", "menu", "menuTurn", "panel", "fieldFocus", "save", "open", "explodeAt", "explodeReset", "holdFlash", "learnRestart", "learnHold", "cancelWork"]); // (not Undo and Redo: they change the model)
+export const LOOKS = new Set<Intent["type"]>(["orbit", "dragEnd", "pan", "resetView", "walk", "swivel", "turn", "zoom", "look", "standardView", "home", "fitAll", "hoverEnd", "menu", "menuTurn", "panel", "fieldFocus", "save", "open", "explodeAt", "explodeReset", "holdFlash", "learnRestart", "learnHold", "cancelWork"]); // (not Undo and Redo: they change the model)
 const LOOK_ACTIONS = /^(view:wireframe|view:detailed|view:constraints|view:cuts|world:toggle|assembly:explode|say:.*)$/;
 /**
  * An input while the exploded view is on: null when it goes on as it is (it only looks, or it is the view's own), else what it does instead. A click picks a body where it is drawn (with Shift, several), which puts the Move handles

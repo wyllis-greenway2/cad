@@ -14304,3 +14304,8 @@ Reports that Split body does not work (a face turns into a push pull), and says 
 (answering "May I run a page check of Split body to find the fault?")
 
 > Run the split check
+
+## in_3424 — 2026-12-24 — approval
+(answering "Shall I start building your Split & key part screen?", after the AI proposed the separate view, printer size and automatic straight cuts exploded first, then keys)
+
+> Build the new screen
