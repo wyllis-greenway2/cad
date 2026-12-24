@@ -245,3 +245,13 @@ All `searched`: only web search results and their summaries were seen, none of t
 | Mesh to CAD research: LIRMM (https://hal-lirmm.ccsd.cnrs.fr/lirmm-00857347v1), Mesh2Brep (https://arxiv.org/html/2312.04962v1), NOVEDGE overview (https://novedge.com/blogs/design-news/mesh-to-brep-from-scans-to-intentful-editable-b-reps) | searched | the pipeline and its unsolved part (blends); no commercial tool was compared | same |
 | STEP metadata: SOLIDWORKS help on reading user-defined attributes (https://help.solidworks.com/2022/English/SolidWorks/sldworks/c_info_supported_thirdparty_cad_files.htm), Fusion metadata request (https://forums.autodesk.com/t5/fusion-design-validate-document/fusion360-step-file-export-with-useful-metadata-feature-request/td-p/14051288), Wikipedia and Library of Congress on ISO 10303-21 | searched | what is known on custom data in STEP | `q_step_embedded_history` |
 
+## Market position, second look (`in_1850`, 2026-12-24)
+
+All `searched` (direct page reads were refused by the session's network). Rights: copyright pages, not kept. Recorded in `docs/business/market_research.md`.
+
+| Source | Status | Used for | Recorded in |
+|---|---|---|---|
+| Autodesk, Fusion plan changes (https://www.autodesk.com/support/technical/article/caas/sfdcarticles/sfdcarticles/Autodesk-Fusion-plan-changes.html), plans campaign (https://www.autodesk.com/campaigns/fusion-plans), plans blog (https://autodesk.com/products/fusion-360/blog/introducing-new-autodesk-fusion-plans-what-you-need-to-know) | searched | the 2027-01-28 plans and the launch offer | `market_research.md` |
+| Price round-ups (https://3dprinting.com/software-guides/best-3d-modeling-cad-software/, https://www.guideflow.com/blog/3d-cad-software, https://hackceleration.com/labs/best/cad-software) | searched | list prices; third party, unverified | `market_research.md` |
+| New AI CAD tools (https://aminsightasia.com/news/weeklyventures-cadlingo-2-0/, https://pazacademy.ch/paz-kaffi/adams-cadam-turns-a-sentence-into-editable-openscad-in-your-browser/) | searched | that the space is filling | `market_research.md` |
+| Market-size aggregators (https://www.thebusinessresearchcompany.com/report/computer-aided-design-cad-software-global-market-report, https://www.coherentmarketinsights.com/industry-reports/3d-cad-software-market) | searched | estimates disagree too widely to use | `market_research.md` |

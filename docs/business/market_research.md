@@ -39,3 +39,12 @@ SolidWorks reads user-defined attributes from STEP into custom properties (docum
 ## Not found, to look up if it matters
 
 Which sites people download from most; Cults3D; Plasticity and SolveSpace; Reddit threads in full; Fusion's CAM limits in detail; what Shapr3D does with projects over its free limit; what Onshape does to private documents on a downgrade; the commercial mesh-to-CAD tools.
+
+## Update 2026-12-24 (`in_1850`): the landscape and the gaps
+
+Search results only; direct page reads were refused by the session's network, so **nothing here is verified on a vendor page**. The segments and the recommendation are the AI's (not decided; `q_first_customer_and_route` stays open).
+
+- **Fusion changes on 2027-01-28:** four plans (Starter, Standard, Professional, Enterprise); personal use becomes Fusion Starter and stays free for non-commercial use. A launch offer: Professional at $680 a year against a $1,150 list price, locked to January 2029, ending 2027-01-27. Starter's limits under the new name were not found.
+- **List prices seen:** SolidWorks $2,820 / $3,456 / $4,716 a year; Makers about $48 a year; Onshape Standard $1,500, Professional $2,500; Shapr3D Pro $299 a year; Plasticity $175 / $299 once; Rhino $995 once; Alibre Atom3D $199 once (one source). The non-commercial revenue caps: Fusion $1,000, SolidWorks Makers $2,000.
+- **Not in the earlier list:** Alibre Atom3D (a cheap commercial parametric modeler), and browser AI text-to-CAD tools (CADAM, CADlingo).
+- **The AI's reading of the gap:** people who sell a little (prints, parts, jigs) are over the free tiers' non-commercial terms and far under the professional prices. FreeCAD and Alibre are what they can use today. Untested with any user.

@@ -7338,3 +7338,8 @@ After the AI's answer that a closed file protects little (the code is in the bro
 
 ## in_1849 — 2026-12-03 — directive
 > yes do the gap audit and write the decision
+
+## in_1850 — 2026-12-24 — directive
+Asking for the market position for selling the app.
+
+> Can you help me think of market position for selling my cad app. How many cad programs are there, what are their price points and pain points, what are the well served and under-served markets?
