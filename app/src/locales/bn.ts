@@ -6641,10 +6641,10 @@ export const BN: Record<string, string> = {
   "Tap a teal surface to keep it as it was. Amber is left as it was": "আগের মতো রাখতে টিল রঙের তলে ট্যাপ করুন। অ্যাম্বার আগের মতোই আছে",
   "Before": "আগে",
   "After": "পরে",
-  "Save STL": "STL সংরক্ষণ",
-  "Save 3MF": "3MF সংরক্ষণ",
   "Close the preview (Esc)": "প্রিভিউ বন্ধ করুন (Esc)",
   "Looking for curves": "বাঁক খোঁজা হচ্ছে",
   "No curves to restore in this mesh": "এই মেশে ফিরিয়ে আনার মতো কোনো বাঁক নেই",
-  "Saved as it was imported: later changes are not included": "আমদানির সময়ের মতো সংরক্ষিত হয়: পরের পরিবর্তন থাকে না",
+  "this mesh cannot be made into a solid yet": "এই মেশকে এখনও নিরেট বস্তু বানানো যায় না",
+  "Restored: it is now a solid part": "ফিরিয়ে আনা হয়েছে: এটি এখন নিরেট অংশ",
+  "Make this part the restored solid": "এই অংশকে ফিরিয়ে আনা নিরেট বস্তু বানান",
 };

@@ -6641,10 +6641,10 @@ export const ID: Record<string, string> = {
   "Tap a teal surface to keep it as it was. Amber is left as it was": "Ketuk permukaan toska untuk membiarkannya seperti semula. Kuning dibiarkan seperti semula",
   "Before": "Sebelum",
   "After": "Sesudah",
-  "Save STL": "Simpan STL",
-  "Save 3MF": "Simpan 3MF",
   "Close the preview (Esc)": "Tutup pratinjau (Esc)",
   "Looking for curves": "Mencari lengkungan",
   "No curves to restore in this mesh": "Tidak ada lengkungan untuk dipulihkan pada jaring ini",
-  "Saved as it was imported: later changes are not included": "Disimpan seperti saat diimpor: perubahan sesudahnya tidak disertakan",
+  "this mesh cannot be made into a solid yet": "jaring ini belum dapat dijadikan benda pejal",
+  "Restored: it is now a solid part": "Dipulihkan: sekarang menjadi bagian pejal",
+  "Make this part the restored solid": "Jadikan bagian ini benda pejal yang dipulihkan",
 };

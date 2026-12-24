@@ -6641,10 +6641,10 @@ export const NL: Record<string, string> = {
   "Tap a teal surface to keep it as it was. Amber is left as it was": "Tik op een blauwgroen vlak om het te laten zoals het was. Geel is gelaten zoals het was",
   "Before": "Voor",
   "After": "Na",
-  "Save STL": "STL opslaan",
-  "Save 3MF": "3MF opslaan",
   "Close the preview (Esc)": "Voorbeeld sluiten (Esc)",
   "Looking for curves": "Rondingen zoeken",
   "No curves to restore in this mesh": "Geen rondingen te herstellen in dit mesh",
-  "Saved as it was imported: later changes are not included": "Opgeslagen zoals geïmporteerd: latere wijzigingen zijn niet meegenomen",
+  "this mesh cannot be made into a solid yet": "van dit mesh kan nog geen massief lichaam worden gemaakt",
+  "Restored: it is now a solid part": "Hersteld: het is nu een massief onderdeel",
+  "Make this part the restored solid": "Dit onderdeel tot het herstelde lichaam maken",
 };

@@ -2,7 +2,7 @@
 import { add, sub, mul, dot, cross, len, unit, plane, curved, ringOnly, type V, type Surface } from "./fit.ts";
 
 export interface Mesh { vertices: ArrayLike<number>; triangles: ArrayLike<number> }
-export interface Result { vertices: number[]; triangles: number[]; surfaces: { text: string; triangles: number }[]; moved: number; fitTol: number; /** triangles of a shape not recognised, left as they came */ left: number; /** for each triangle: the number of its curved surface, or FLAT, UNSURE (left as it came) or KEPT (turned off by the person) */ tags: number[]; /** how many curved surfaces were made finer */ curves: number }
+export interface Result { vertices: number[]; triangles: number[]; surfaces: { text: string; triangles: number }[]; moved: number; fitTol: number; /** triangles of a shape not recognised, left as they came */ left: number; /** for each triangle: the number of its curved surface, or FLAT, UNSURE (left as it came) or KEPT (turned off by the person) */ tags: number[]; /** how many curved surfaces were made finer */ curves: number; /** the faces of the part as recognised: each a connected piece of one surface, with the triangles of the mesh given that lie on it */ faces: { surface: Surface; triangles: number[] }[] }
 const FLAT = -1, UNSURE = -2, KEPT = -3;
 
 const SHARP = Math.cos((40 * Math.PI) / 180); // (two facets that meet at more than this are on different surfaces)
@@ -109,6 +109,14 @@ export function restore(mesh: Mesh, off: ReadonlySet<number> = new Set(), chord 
   const tag = T.map((_, i) => (turnedOff.has(i) ? KEPT : kept.has(i) ? UNSURE : owner[group[i]!] ? curvedNow.indexOf(owner[group[i]!]!) : FLAT));
   const surface: Surface[] = new Array(T.length);
   groups.forEach((g, i) => { const s = owner[i] ?? plane(points([i])); for (const t of g) surface[t] = s; });
+  const faces: Result["faces"] = [];
+  const placed = new Array<boolean>(T.length).fill(false);
+  for (let i = 0; i < T.length; i++) {
+    if (placed[i]) continue;
+    const of = [i]; placed[i] = true;
+    for (let h = 0; h < of.length; h++) for (const j of near[of[h]!]!) if (!placed[j] && surface[j] === surface[i]) { placed[j] = true; of.push(j); }
+    faces.push({ surface: surface[i]!, triangles: of });
+  }
   const counts = new Map<Surface, number>();
   for (const s of surface) counts.set(s, (counts.get(s) ?? 0) + 1);
 
@@ -147,5 +155,5 @@ export function restore(mesh: Mesh, off: ReadonlySet<number> = new Set(), chord 
     });
     T = nt; S = ns; K = nk; G = ng;
   }
-  return { left: kept.size, tags: G, curves: finer.size, vertices: P.flat(), triangles: T.flat(), surfaces: [...counts].map(([s, n]) => ({ text: s.text, triangles: n })), moved, fitTol: tol };
+  return { faces, left: kept.size, tags: G, curves: finer.size, vertices: P.flat(), triangles: T.flat(), surfaces: [...counts].map(([s, n]) => ({ text: s.text, triangles: n })), moved, fitTol: tol };
 }

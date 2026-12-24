@@ -6641,10 +6641,10 @@ export const VI: Record<string, string> = {
   "Tap a teal surface to keep it as it was. Amber is left as it was": "Chạm vào mặt màu xanh mòng két để giữ nguyên. Màu hổ phách được giữ nguyên",
   "Before": "Trước",
   "After": "Sau",
-  "Save STL": "Lưu STL",
-  "Save 3MF": "Lưu 3MF",
   "Close the preview (Esc)": "Đóng bản xem trước (Esc)",
   "Looking for curves": "Đang tìm đường cong",
   "No curves to restore in this mesh": "Lưới này không có đường cong để khôi phục",
-  "Saved as it was imported: later changes are not included": "Lưu như khi nhập: không gồm các thay đổi sau đó",
+  "this mesh cannot be made into a solid yet": "lưới này chưa thể chuyển thành khối đặc",
+  "Restored: it is now a solid part": "Đã khôi phục: giờ là một chi tiết khối đặc",
+  "Make this part the restored solid": "Biến chi tiết này thành khối đã khôi phục",
 };

@@ -865,7 +865,12 @@ const doctor = createDoctor({
   scene: () => scene(state.session),
   say: (text) => say(text),
   redraw: () => { dirty = true; },
-  save: (name, bytes, mime) => { webFiles.saveBytes(name, bytes, mime); },
+  apply: (id, off) => {
+    const next = run(state.session, { type: "setStepParams", id, params: { restore: 1, off } }, { watchAll: true }); // (a later step it would break, or a mesh that makes no solid: refused, and the mesh stays)
+    const refused = next.history.cursor === state.session.history.cursor;
+    state = { ...state, session: next }; dirty = true;
+    return refused ? next.message : next.outcome.kernel?.stale ? "" : null; // (still being made: a refusal that comes late says itself and takes the change back)
+  },
   draw: (shape) => view.setDoctor(shape),
   pick: (x, y) => view.doctorPick(x, y),
 });

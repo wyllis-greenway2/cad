@@ -6641,10 +6641,10 @@ export const TR: Record<string, string> = {
   "Tap a teal surface to keep it as it was. Amber is left as it was": "Olduğu gibi kalması için turkuaz bir yüzeye dokunun. Kehribar olduğu gibi bırakıldı",
   "Before": "Önce",
   "After": "Sonra",
-  "Save STL": "STL kaydet",
-  "Save 3MF": "3MF kaydet",
   "Close the preview (Esc)": "Önizlemeyi kapat (Esc)",
   "Looking for curves": "Eğriler aranıyor",
   "No curves to restore in this mesh": "Bu ağda geri getirilecek eğri yok",
-  "Saved as it was imported: later changes are not included": "İçe aktarıldığı gibi kaydedilir: sonraki değişiklikler dahil değildir",
+  "this mesh cannot be made into a solid yet": "bu ağ henüz katıya dönüştürülemiyor",
+  "Restored: it is now a solid part": "Geri getirildi: artık katı bir parça",
+  "Make this part the restored solid": "Bu parçayı geri getirilen katı yap",
 };

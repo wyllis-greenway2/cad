@@ -6641,10 +6641,10 @@ export const FI: Record<string, string> = {
   "Tap a teal surface to keep it as it was. Amber is left as it was": "Napauta sinivihreää pintaa pitääksesi sen ennallaan. Keltainen jätettiin ennalleen",
   "Before": "Ennen",
   "After": "Jälkeen",
-  "Save STL": "Tallenna STL",
-  "Save 3MF": "Tallenna 3MF",
   "Close the preview (Esc)": "Sulje esikatselu (Esc)",
   "Looking for curves": "Etsitään kaaria",
   "No curves to restore in this mesh": "Tässä verkossa ei ole palautettavia kaaria",
-  "Saved as it was imported: later changes are not included": "Tallennetaan tuodussa muodossa: myöhemmät muutokset eivät ole mukana",
+  "this mesh cannot be made into a solid yet": "tätä verkkoa ei vielä voi muuttaa kiinteäksi kappaleeksi",
+  "Restored: it is now a solid part": "Palautettu: nyt se on kiinteä osa",
+  "Make this part the restored solid": "Tee tästä osasta palautettu kiinteä kappale",
 };

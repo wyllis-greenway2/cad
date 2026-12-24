@@ -14138,3 +14138,9 @@ Approves the AI's three steps (remove its `next/` code, rebuild step 1 in `app/`
 (after the first testing run, to the list of real faults found: a saved project that can fail to reopen, a formula silently lost on a reopened step)
 
 > fix the save that won't reopen and the lost formula
+
+## in_3392 — 2026-12-24 — directive
+
+(with a project file: a coarse bearing and block, and the restored 3MF imported again)
+
+> Okay this is pretty good! A few points though, I am not sure it makes sense to make the user save the part to proceed because the whole point of the cad program is to autosave projects in the server as you go, and or prompt to local save if it cannot connect to server. So can we basically just treat it as a normal part and you can immediately keep working with it after it is repaired? Also I noticed that when I imported and repaired an stl then saved as 3mf then imported the restored 3mf it prompted to repair it again which didn't seem to repair it any better. Also it got extremely extremely slow after importing this 3mf and selecting one surface, can you see why?

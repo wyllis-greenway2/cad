@@ -6641,10 +6641,10 @@ export const DE: Record<string, string> = {
   "Tap a teal surface to keep it as it was. Amber is left as it was": "Auf eine türkise Fläche tippen, um sie zu belassen. Gelbe Bereiche blieben unverändert",
   "Before": "Vorher",
   "After": "Nachher",
-  "Save STL": "STL speichern",
-  "Save 3MF": "3MF speichern",
   "Close the preview (Esc)": "Vorschau schließen (Esc)",
   "Looking for curves": "Rundungen werden gesucht",
   "No curves to restore in this mesh": "In diesem Netz gibt es keine Rundungen wiederherzustellen",
-  "Saved as it was imported: later changes are not included": "Gespeichert wie importiert: spätere Änderungen sind nicht enthalten",
+  "this mesh cannot be made into a solid yet": "aus diesem Netz lässt sich noch kein Volumenkörper machen",
+  "Restored: it is now a solid part": "Wiederhergestellt: jetzt ist es ein Volumenkörper",
+  "Make this part the restored solid": "Dieses Teil zum wiederhergestellten Volumenkörper machen",
 };

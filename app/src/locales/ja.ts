@@ -6641,10 +6641,10 @@ export const JA: Record<string, string> = {
   "Tap a teal surface to keep it as it was. Amber is left as it was": "青緑の面をタップすると元のままにします。黄色は元のままです",
   "Before": "変更前",
   "After": "変更後",
-  "Save STL": "STL を保存",
-  "Save 3MF": "3MF を保存",
   "Close the preview (Esc)": "プレビューを閉じる (Esc)",
   "Looking for curves": "曲面を探しています",
   "No curves to restore in this mesh": "このメッシュに復元できる曲面はありません",
-  "Saved as it was imported: later changes are not included": "読み込んだ時の形で保存します。後の変更は含まれません",
+  "this mesh cannot be made into a solid yet": "このメッシュはまだソリッドにできません",
+  "Restored: it is now a solid part": "復元しました。ソリッド部品になりました",
+  "Make this part the restored solid": "この部品を復元したソリッドにする",
 };

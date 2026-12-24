@@ -6641,10 +6641,10 @@ export const CS: Record<string, string> = {
   "Tap a teal surface to keep it as it was. Amber is left as it was": "Klepnutím na tyrkysovou plochu ji ponecháte, jak byla. Jantarové zůstaly, jak byly",
   "Before": "Před",
   "After": "Po",
-  "Save STL": "Uložit STL",
-  "Save 3MF": "Uložit 3MF",
   "Close the preview (Esc)": "Zavřít náhled (Esc)",
   "Looking for curves": "Hledání křivek",
   "No curves to restore in this mesh": "V této síti nejsou žádné křivky k obnovení",
-  "Saved as it was imported: later changes are not included": "Uloží se jako při importu: pozdější změny nejsou zahrnuty",
+  "this mesh cannot be made into a solid yet": "z této sítě zatím nelze udělat těleso",
+  "Restored: it is now a solid part": "Obnoveno: nyní je to plný díl",
+  "Make this part the restored solid": "Udělat z dílu obnovené těleso",
 };

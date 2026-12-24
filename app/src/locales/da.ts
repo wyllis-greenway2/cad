@@ -6641,10 +6641,10 @@ export const DA: Record<string, string> = {
   "Tap a teal surface to keep it as it was. Amber is left as it was": "Tryk på en blågrøn flade for at beholde den, som den var. Gult er ladt, som det var",
   "Before": "Før",
   "After": "Efter",
-  "Save STL": "Gem STL",
-  "Save 3MF": "Gem 3MF",
   "Close the preview (Esc)": "Luk forhåndsvisningen (Esc)",
   "Looking for curves": "Leder efter kurver",
   "No curves to restore in this mesh": "Ingen kurver at gendanne i dette net",
-  "Saved as it was imported: later changes are not included": "Gemt som importeret: senere ændringer er ikke med",
+  "this mesh cannot be made into a solid yet": "dette net kan endnu ikke gøres til et solidt legeme",
+  "Restored: it is now a solid part": "Gendannet: det er nu en solid del",
+  "Make this part the restored solid": "Gør delen til det gendannede legeme",
 };

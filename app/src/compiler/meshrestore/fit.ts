@@ -8,7 +8,7 @@ export const cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] 
 export const len = (a: V): number => Math.hypot(a[0], a[1], a[2]);
 export const unit = (a: V): V => mul(a, 1 / (len(a) || 1));
 
-export interface Surface { type: "plane" | "cylinder" | "cone" | "sphere" | "torus"; text: string; dist(p: V): number; project(p: V): V; normal(p: V): V }
+export interface Surface { type: "plane" | "cylinder" | "cone" | "sphere" | "torus"; text: string; dist(p: V): number; project(p: V): V; normal(p: V): V; /** a point of the plane, or of the axis (the apex of a cone, the centre of a sphere or of a ring) */ o: V; /** the normal of the plane, or the axis */ a?: V; /** the radius; of a ring, of its circle round the axis, `small` the radius of its cross-section */ r?: number; small?: number; /** a cone: the half angle, radians */ half?: number }
 export interface Facet { n: V; c: V }
 
 /** Eigenvalues (rising) and eigenvectors of a symmetric matrix (Jacobi turns). */
@@ -61,7 +61,7 @@ const round = (x: number): number => Math.round(x * 1000) / 1000;
 export function plane(pts: V[]): Surface {
   const o = centre(pts), n = eigen3(scatter(pts.map((p) => sub(p, o))))[0]!.vec;
   const off = (p: V) => dot(sub(p, o), n);
-  return { type: "plane", text: "plane", dist: (p) => Math.abs(off(p)), project: (p) => sub(p, mul(n, off(p))), normal: () => n };
+  return { type: "plane", text: "plane", o, a: n, dist: (p) => Math.abs(off(p)), project: (p) => sub(p, mul(n, off(p))), normal: () => n };
 }
 
 function cylinder(pts: V[], facets: Facet[]): Surface | null {
@@ -73,7 +73,7 @@ function cylinder(pts: V[], facets: Facet[]): Surface | null {
   if (!s) return null;
   const c = add(o, add(mul(x, s[0]!), mul(y, s[1]!))), r = Math.sqrt(s[2]! + s[0]! ** 2 + s[1]! ** 2);
   const radial = (p: V): V => { const d = sub(p, c); return sub(d, mul(a, dot(d, a))); };
-  return { type: "cylinder", text: `cylinder radius ${round(r)}`, dist: (p) => Math.abs(len(radial(p)) - r), project: (p) => add(p, mul(unit(radial(p)), r - len(radial(p)))), normal: (p) => unit(radial(p)) }; // i18n:ok not shown to people
+  return { type: "cylinder", o: c, a, r, text: `cylinder radius ${round(r)}`, dist: (p) => Math.abs(len(radial(p)) - r), project: (p) => add(p, mul(unit(radial(p)), r - len(radial(p)))), normal: (p) => unit(radial(p)) }; // i18n:ok not shown to people
 }
 
 function cone(pts: V[], facets: Facet[]): Surface | null {
@@ -98,7 +98,7 @@ function cone(pts: V[], facets: Facet[]): Surface | null {
   if (!(t > 0.02 && t < Math.PI / 2 - 0.02)) return null;
   const parts = partsOf(apex, a);
   const project = (p: V): V => { const q = parts(p), along = Math.max(0, q.h * Math.cos(t) + q.r * Math.sin(t)); return add(apex, add(mul(a, along * Math.cos(t)), mul(unit(q.side), along * Math.sin(t)))); };
-  return { type: "cone", text: `cone half angle ${round((t * 180) / Math.PI)} degrees`, dist: (p) => len(sub(p, project(p))), project, normal: (p) => unit(sub(mul(unit(parts(p).side), Math.cos(t)), mul(a, Math.sin(t)))) }; // i18n:ok not shown to people
+  return { type: "cone", o: apex, a, half: t, text: `cone half angle ${round((t * 180) / Math.PI)} degrees`, dist: (p) => len(sub(p, project(p))), project, normal: (p) => unit(sub(mul(unit(parts(p).side), Math.cos(t)), mul(a, Math.sin(t)))) }; // i18n:ok not shown to people
 }
 
 function sphere(pts: V[]): Surface | null {
@@ -106,7 +106,7 @@ function sphere(pts: V[]): Surface | null {
   const s = solve(q.map((p) => [2 * p[0], 2 * p[1], 2 * p[2], 1]), q.map((p) => dot(p, p)));
   if (!s) return null;
   const rel = [s[0]!, s[1]!, s[2]!] as V, c = add(o, rel), r = Math.sqrt(s[3]! + dot(rel, rel));
-  return { type: "sphere", text: `sphere radius ${round(r)}`, dist: (p) => Math.abs(len(sub(p, c)) - r), project: (p) => add(c, mul(unit(sub(p, c)), r)), normal: (p) => unit(sub(p, c)) }; // i18n:ok not shown to people
+  return { type: "sphere", o: c, r, text: `sphere radius ${round(r)}`, dist: (p) => Math.abs(len(sub(p, c)) - r), project: (p) => add(c, mul(unit(sub(p, c)), r)), normal: (p) => unit(sub(p, c)) }; // i18n:ok not shown to people
 }
 
 // A ring-shaped round: a circle swept round an axis
@@ -135,7 +135,7 @@ function torus(pts: V[], facets: Facet[]): Surface | null {
     for (const q of pts) { const w = profile(f, q); if (!levels.some((u) => Math.hypot(u[0] - w[0], u[1] - w[1]) < 0.02 * r)) levels.push(w); }
     if (levels.length < 4) continue;
     const spine = (q: V): V => { const v = sub(q, f.p), h = dot(v, f.a), side = sub(v, mul(f.a, h)); return add(f.p, add(mul(f.a, z), mul(unit(side), R))); };
-    const found: Surface = { type: "torus", text: `ring round radius ${round(r)} at radius ${round(R)}`, dist: (q) => Math.abs(len(sub(q, spine(q))) - r), project: (q) => add(spine(q), mul(unit(sub(q, spine(q))), r)), normal: (q) => unit(sub(q, spine(q))) }; // i18n:ok not shown to people
+    const found: Surface = { type: "torus", o: add(f.p, mul(f.a, z)), a: f.a, r: R, small: r, text: `ring round radius ${round(r)} at radius ${round(R)}`, dist: (q) => Math.abs(len(sub(q, spine(q))) - r), project: (q) => add(spine(q), mul(unit(sub(q, spine(q))), r)), normal: (q) => unit(sub(q, spine(q))) }; // i18n:ok not shown to people
     return found;
   }
   return null;

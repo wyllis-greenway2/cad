@@ -6641,10 +6641,10 @@ export const TH: Record<string, string> = {
   "Tap a teal surface to keep it as it was. Amber is left as it was": "แตะผิวสีเขียวอมฟ้าเพื่อคงไว้ตามเดิม สีอำพันคงไว้ตามเดิม",
   "Before": "ก่อน",
   "After": "หลัง",
-  "Save STL": "บันทึก STL",
-  "Save 3MF": "บันทึก 3MF",
   "Close the preview (Esc)": "ปิดตัวอย่าง (Esc)",
   "Looking for curves": "กำลังหาส่วนโค้ง",
   "No curves to restore in this mesh": "เมชนี้ไม่มีส่วนโค้งให้กู้คืน",
-  "Saved as it was imported: later changes are not included": "บันทึกตามตอนนำเข้า: ไม่รวมการแก้ไขภายหลัง",
+  "this mesh cannot be made into a solid yet": "ยังแปลงเมชนี้เป็นของแข็งไม่ได้",
+  "Restored: it is now a solid part": "กู้คืนแล้ว: ตอนนี้เป็นชิ้นส่วนทึบ",
+  "Make this part the restored solid": "ทำชิ้นส่วนนี้ให้เป็นของแข็งที่กู้คืน",
 };

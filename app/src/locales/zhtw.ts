@@ -6641,10 +6641,10 @@ export const ZHTW: Record<string, string> = {
   "Tap a teal surface to keep it as it was. Amber is left as it was": "點按青色曲面可保持原樣。琥珀色部分保持原樣",
   "Before": "之前",
   "After": "之後",
-  "Save STL": "儲存 STL",
-  "Save 3MF": "儲存 3MF",
   "Close the preview (Esc)": "關閉預覽 (Esc)",
   "Looking for curves": "正在尋找曲面",
   "No curves to restore in this mesh": "此網格沒有可復原的曲面",
-  "Saved as it was imported: later changes are not included": "按匯入時的形狀儲存：不含之後的變更",
+  "this mesh cannot be made into a solid yet": "此網格暫時無法產生實體",
+  "Restored: it is now a solid part": "已復原：現在是實體零件",
+  "Make this part the restored solid": "將此零件變為復原後的實體",
 };

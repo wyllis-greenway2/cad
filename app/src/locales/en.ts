@@ -6641,10 +6641,10 @@ export const EN: readonly string[] = [
   "Tap a teal surface to keep it as it was. Amber is left as it was",
   "Before",
   "After",
-  "Save STL",
-  "Save 3MF",
   "Close the preview (Esc)",
   "Looking for curves",
   "No curves to restore in this mesh",
-  "Saved as it was imported: later changes are not included",
+  "this mesh cannot be made into a solid yet",
+  "Restored: it is now a solid part",
+  "Make this part the restored solid",
 ];

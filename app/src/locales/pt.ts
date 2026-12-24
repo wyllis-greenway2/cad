@@ -6641,10 +6641,10 @@ export const PT: Record<string, string> = {
   "Tap a teal surface to keep it as it was. Amber is left as it was": "Toque numa superfície turquesa para a manter como estava. O âmbar ficou como estava",
   "Before": "Antes",
   "After": "Depois",
-  "Save STL": "Guardar STL",
-  "Save 3MF": "Guardar 3MF",
   "Close the preview (Esc)": "Fechar a pré-visualização (Esc)",
   "Looking for curves": "A procurar curvas",
   "No curves to restore in this mesh": "Não há curvas a restaurar nesta malha",
-  "Saved as it was imported: later changes are not included": "Guardado como foi importado: as alterações posteriores não estão incluídas",
+  "this mesh cannot be made into a solid yet": "esta malha ainda não pode ser transformada num sólido",
+  "Restored: it is now a solid part": "Restaurado: agora é uma peça sólida",
+  "Make this part the restored solid": "Tornar esta peça no sólido restaurado",
 };

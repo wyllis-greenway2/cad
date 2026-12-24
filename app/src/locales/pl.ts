@@ -6641,10 +6641,10 @@ export const PL: Record<string, string> = {
   "Tap a teal surface to keep it as it was. Amber is left as it was": "Dotknij turkusowej powierzchni, aby zostawić ją bez zmian. Bursztynowe zostały bez zmian",
   "Before": "Przed",
   "After": "Po",
-  "Save STL": "Zapisz STL",
-  "Save 3MF": "Zapisz 3MF",
   "Close the preview (Esc)": "Zamknij podgląd (Esc)",
   "Looking for curves": "Szukanie łuków",
   "No curves to restore in this mesh": "W tej siatce nie ma łuków do przywrócenia",
-  "Saved as it was imported: later changes are not included": "Zapis jak przy imporcie: późniejsze zmiany nie są uwzględnione",
+  "this mesh cannot be made into a solid yet": "z tej siatki nie da się jeszcze utworzyć bryły",
+  "Restored: it is now a solid part": "Przywrócono: to teraz część bryłowa",
+  "Make this part the restored solid": "Zamień tę część w przywróconą bryłę",
 };

@@ -6641,10 +6641,10 @@ export const HI: Record<string, string> = {
   "Tap a teal surface to keep it as it was. Amber is left as it was": "किसी टील सतह को जैसी थी वैसी रखने के लिए उसे टैप करें। एम्बर जैसा था वैसा छोड़ा गया",
   "Before": "पहले",
   "After": "बाद में",
-  "Save STL": "STL सहेजें",
-  "Save 3MF": "3MF सहेजें",
   "Close the preview (Esc)": "झलक बंद करें (Esc)",
   "Looking for curves": "घुमाव खोजे जा रहे हैं",
   "No curves to restore in this mesh": "इस मेश में वापस लाने के लिए कोई घुमाव नहीं",
-  "Saved as it was imported: later changes are not included": "जैसा आयात हुआ वैसा सहेजा जाता है: बाद के बदलाव शामिल नहीं",
+  "this mesh cannot be made into a solid yet": "इस मेश को अभी ठोस नहीं बनाया जा सकता",
+  "Restored: it is now a solid part": "वापस लाया गया: अब यह एक ठोस पुर्ज़ा है",
+  "Make this part the restored solid": "इस पुर्ज़े को वापस लाया गया ठोस बनाएँ",
 };

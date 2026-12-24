@@ -6641,10 +6641,10 @@ export const SV: Record<string, string> = {
   "Tap a teal surface to keep it as it was. Amber is left as it was": "Tryck på en blågrön yta för att behålla den som den var. Gult lämnades som det var",
   "Before": "Före",
   "After": "Efter",
-  "Save STL": "Spara STL",
-  "Save 3MF": "Spara 3MF",
   "Close the preview (Esc)": "Stäng förhandsvisningen (Esc)",
   "Looking for curves": "Söker efter kurvor",
   "No curves to restore in this mesh": "Inga kurvor att återställa i detta nät",
-  "Saved as it was imported: later changes are not included": "Sparas som det importerades: senare ändringar ingår inte",
+  "this mesh cannot be made into a solid yet": "detta nät kan ännu inte göras till en solid",
+  "Restored: it is now a solid part": "Återställt: nu är det en solid del",
+  "Make this part the restored solid": "Gör delen till den återställda soliden",
 };

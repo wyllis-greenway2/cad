@@ -6641,10 +6641,10 @@ export const KO: Record<string, string> = {
   "Tap a teal surface to keep it as it was. Amber is left as it was": "청록색 면을 누르면 원래대로 둡니다. 황색은 원래대로입니다",
   "Before": "이전",
   "After": "이후",
-  "Save STL": "STL 저장",
-  "Save 3MF": "3MF 저장",
   "Close the preview (Esc)": "미리보기 닫기 (Esc)",
   "Looking for curves": "곡면을 찾는 중",
   "No curves to restore in this mesh": "이 메시에는 복원할 곡면이 없습니다",
-  "Saved as it was imported: later changes are not included": "가져온 그대로 저장합니다. 이후 변경은 포함되지 않습니다",
+  "this mesh cannot be made into a solid yet": "이 메시는 아직 솔리드로 만들 수 없습니다",
+  "Restored: it is now a solid part": "복원 완료: 이제 솔리드 부품입니다",
+  "Make this part the restored solid": "이 부품을 복원된 솔리드로 만들기",
 };
