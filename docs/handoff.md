@@ -10757,5 +10757,28 @@ Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date un
 `in_3405`: the file doctor's Apply makes the import an exact solid in the project; a restored mesh is no longer offered again; the slowness was thousands of tiny faces (read from the file, not profiled). The owner's bearing and block convert in node (14 and 26 faces, true volume), 27 of 31 test meshes. **Not tried in a page.** Checked: typecheck, i18n, layers, words, docs; kernel scripts on samples.
 
 ## Handoff 2974 — 2026-12-24
+`in_3383`: honesty, piece 1: the amber "unsure" mark in the History and Sketches (`dec_broken_and_rolled_back_say_so` point 3). Reviewed and mended by agents; checked by reading and compile only, **no tests run, not seen in a page**. Five assertions in `app/test/pullpastcut.test.ts` and `throughkernel.test.ts` moved from notes to doubts, not run. **Next:** picking a lost face or edge again (rounds and chamfers first, then push/pull, then sketch planes), then warnings on the silent guesses.
 
-`in_3406`: socket head screws in the file doctor. Small rounds on wide circles are now found (`fit.ts` torus guesses and `facing`), a big surface is no longer doubted for a scrap beside it, very wide balls and cylinders are refused, and no new point lands on top of another (cracks). 29 of 31 test meshes make a solid (27 before); the M64 screw and the shaft coupler do not. Finer meshes of big screws take longer (M30 6 s, M64 13 s). **Not tried in a page.** Checked: typecheck, docs, layers; node scripts on samples.
+## Handoff 2975 — 2026-12-24
+
+`in_3406`: a prototype of CAD from a photo, `prototypes/photo-outline` (one HTML file, a flat part to a DXF sketch; `q_photo_to_cad`). Measured on synthetic photos only (within 0.04 mm); **no real photo tried, the page not opened in a browser.** `app/` not touched. Checked: the scripts parse, `run.ts`, docs.
+
+## Handoff 2976 — 2026-12-24
+
+`in_3408`: `prototypes/photo-outline` tried on the owner's gasket picture in node; transparent background mended (not run in a page), results and what is still wrong in its README. Checked: the scripts parse, `run.ts`, docs.
+
+
+## Handoff 2977 — 2026-12-24
+
+`in_3410`: surface clearance, second version (`dec_clearance_tool`): a list under the History "…", clearances are parameters (new command `renameParameter`), its own groups, a pull arrow. `ui/fitpanel.ts` is gone. Projects from the first trial open without its clearances. **Shared wiring changed:** `controller.ts` (orbit, dragEnd, rename, the panel kept with the tool), `frame.ts` (gizmo, panel), `ui/panel.ts`, `paramscene.ts`. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
+
+## Handoff 2978 — 2026-12-24
+
+`in_3411`: `prototypes/photo-outline` now traces as measured and lays the chosen changes over it (picked pieces or "Perfect all"). Run in node on the synthetic plate and the gasket; **not tried in a browser**. `app/` not touched. Checked: the scripts parse, `run.ts`, docs.
+
+## Handoff 2979 — 2026-12-24
+`in_3383`: honesty, piece 2: **Pick again** for round, chamfer and push/pull steps (`interaction/repick.ts`, `dec_broken_and_rolled_back_say_so` point 4). Reviewed and mended by agents; checked by reading and compile only, **no tests run, never tried in a page**: the temporary view, preselection and holes carried with a pushed face are the riskiest. **Next:** warnings on the silent guesses; a testing session is owed for all of today's work.
+
+## Handoff 2980 — 2026-12-24
+
+`in_3412`: socket head screws in the file doctor. Small rounds on wide circles are now found (`fit.ts` torus guesses and `facing`), a big surface is no longer doubted for a scrap beside it, very wide balls and cylinders are refused, and no new point lands on top of another (cracks). 29 of 31 test meshes make a solid (27 before); the M64 screw and the shaft coupler do not. Finer meshes of big screws take longer (M30 6 s, M64 13 s). **Not tried in a page.** Checked: typecheck, docs, layers; node scripts on samples.

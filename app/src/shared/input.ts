@@ -116,9 +116,9 @@ export type Intent =
   | { type: "explodeReset" }
   | { type: "previewClose" }
   /** open or close a list from the ⋯ menu (the bodies, the history) */
-  | { type: "panel"; name: "bodies" | "history" | "sketches" | "groups" | "parameters" | "constraints" | "measure" }
+  | { type: "panel"; name: "bodies" | "history" | "sketches" | "groups" | "parameters" | "constraints" | "measure" | "fits" }
   /** a row of the open list: select it (a body) or take it out (a step) */
-  | { type: "panelRow"; id: string; /** A sketch chosen from its name in the view: the view is left as it is. */ still?: true; act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick" | "suppress" | "link" | "unisolate" | "doctor"; /** Shift, Ctrl or Cmd was held on a body's row: the body is added to what is selected, or taken out (`in_2689`, `multi-bodies-list-no-multi-select`) */ add?: boolean }
+  | { type: "panelRow"; id: string; /** A sketch chosen from its name in the view: the view is left as it is. */ still?: true; act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick" | "suppress" | "link" | "unisolate" | "doctor" | "repick"; /** Shift, Ctrl or Cmd was held on a body's row: the body is added to what is selected, or taken out (`in_2689`, `multi-bodies-list-no-multi-select`) */ add?: boolean }
   | { type: "panelAction"; id: string }
   /** the History (`dec_history_navigation`): go to a step, open or close the numbers of a step, set one of them */
   | { type: "stepGo"; id: string; /** to just before the step is made: the bar taken up to the sketch it is made from (`in_1999`) */ before?: boolean; /** to the very beginning, before anything was drawn (`in_2001`) */ start?: boolean }
@@ -136,7 +136,7 @@ export type Intent =
   | { type: "stepLink"; id: string; key: string; expr: string; entered?: true }
   | { type: "paramSet"; name: string; expr: string }
   /** a press in the surface clearance tool's window (`dec_clearance_tool`) */
-  | { type: "fit"; op: string; name?: string; value?: number }
+  | { type: "fit"; op: string; name?: string }
   | { type: "rename"; id: string; name: string }
   /** the name typed in the bar for a sketch that has no figure yet, so no id: kept until the first figure gives it one, then it is its name (`in_2816`) */
   | { type: "sketchNamePending"; name: string }

@@ -39,6 +39,7 @@ export function changeWords(scene: Scene, c: Command): string {
     case "sketchEyes": return "that showing or hiding of a sketch";
     case "movePart": return "that move of a point of a drawing";
     case "setFits": return "that change of the surface clearances";
+    case "renameParameter": return "that renaming of a parameter";
     case "setRadius": return "that change of a radius";
     case "setSpline": return "that change of a curve";
     case "setConstruction": return c.on ? "that change to construction lines" : "that change back from construction lines";
