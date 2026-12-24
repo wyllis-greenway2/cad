@@ -13878,6 +13878,6 @@ The answer to the AI's recommendation not to show the winning order of rounds fi
 
 > The boolean subtract tool doesn't work at all, it is terrible. Boolean subtract should go into wire-frame like the parts boolean operation, and just let swap who cuts who, and let you  keep or toss the cutter with the plus minus toggle thing that the parts boolean operation uses
 
-## in_3331 — 2026-12-24 — decision
+## in_3331 — 2026-12-24 — rejection
 
 > Leave it
