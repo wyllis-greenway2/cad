@@ -22,7 +22,7 @@ import { bodyPlaces } from "../operation/pathmaps.ts";
 import { PATH_NUMBERS } from "../operation/pathrepeat.ts";
 import { NONE, applyPoint, applyDir, inverse, laterMotion, addedLater } from "../operation/frames.ts";
 import type { Rigid } from "../operation/frames.ts";
-import { featureOf, whyNotFeature, placesOf, tooManyCopies, placeOfPath, placePoint, placeDir, afterMotion, motionBetween } from "../operation/featurerepeat.ts";
+import { featureOf, whyNotFeature, placesOf, gridPlaces, tooManyCopies, placeOfPath, placePoint, placeDir, afterMotion, motionBetween } from "../operation/featurerepeat.ts";
 import type { Place } from "../operation/featurerepeat.ts";
 export { loopOf };
 
@@ -872,7 +872,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         if (fid) {
           // A repeat of one feature (`dec_feature_feature_repeat`, `in_2704` F8): the feature's extrusion is asked for again at each place the repeat's numbers give, onto the model as it stands, each copy after
           // the one before. Its sketches are the feature's own, carried to the place; its depths, its figures and whether it adds or cuts are the feature's. A cut that is kept through is kept through at each
-          // place (a way that is still being judged is made at its depth until the answer is in the step). The last copy carries the step's own name, so what follows it is made onto it.
+          // place (a way that is still being judged is made at its depth until the answer is in the step). The copy made last carries the step's own name, so what follows it is made onto it.
           const at = scene.steps.indexOf(st), from = scene.steps.findIndex((x) => x.id === fid);
           const why = whyNotFeature(scene, fid, at);
           if (why) { errors[st.id] = why; break; }
@@ -898,12 +898,17 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
           // judged on the body under the feature, and under a copy the body can be another, so such a copy is made by its depth, as before `in_2801`)
           const own = thr ? throughWalls(source) : null;
           const walls = own && (own.fwd?.far || own.back?.far) ? { ...(own.fwd?.far ? { fwd: own.fwd } : {}), ...(own.back?.far ? { back: own.back } : {}) } : null;
-          places.forEach((place0, k) => {
-            const place = afterMotion(carried, place0);
+          // Since `byPlace` each copy is named by its place (in a grid) or its number in the row, and the one that carries the step's own name is the same whatever the count: the place the step was made with
+          // (`byPlace`), else the first. It is made last, so what follows is made onto it. A step saved before gives that name to the last copy, as the references of its file say.
+          const byPlace = Number(p.byPlace ?? 0);
+          const tags = byPlace && p.mode === "linear" ? gridPlaces(p) : places.map((_, k) => k + 1);
+          const head = !byPlace ? tags[tags.length - 1]! : tags.includes(byPlace) ? byPlace : Math.min(...tags);
+          [...places.keys()].sort((a, b) => Number(tags[a] === head) - Number(tags[b] === head)).forEach((k) => {
+            const place = afterMotion(carried, places[k]!), tag = tags[k]!;
             const names = new Map<string, string>();
-            src.sketches.forEach((sk, n) => { const id = `s_${st.id}_r${k + 1}_${n}`; names.set(sk.id, id); ops.push(placedSketch(sk, id, place)); });
+            src.sketches.forEach((sk, n) => { const id = `s_${st.id}_r${tag}_${n}`; names.set(sk.id, id); ops.push(placedSketch(sk, id, place)); });
             const made = src.made.map((m) => ({ profile: names.get(m.profile)!, holes: m.holes.map((h) => names.get(h)!) }));
-            const id = k === places.length - 1 ? xid : `${xid}_r${k + 1}`;
+            const id = tag === head ? xid : `${xid}_r${tag}`;
             ops.push(extrudeOp(id, made, place.flip ? src.depths.map((d) => -d) : src.depths, src.both, thr, prev, src.mode, {}, walls));
             prev = id;
           });
@@ -924,7 +929,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
           ? { id: xid, type: "pattern", target: prev, mode: "mirror", point: [Number(p.px), Number(p.py), Number(p.pz)], normal: [Number(p.nx), Number(p.ny), Number(p.nz)], ...one }
           : p.mode === "circular"
           ? { id: xid, type: "pattern", target: prev, mode: "circular", count: Number(p.count), angle: Number(p.angle), axis: Number(p.axis), pivot: [Number(p.px), Number(p.py), Number(p.pz)], ...turned, ...one }
-          : { id: xid, type: "pattern", target: prev, mode: "linear", nx: Number(p.nx), ny: Number(p.ny), nz: Number(p.nz), dx: Number(p.dx), dy: Number(p.dy), dz: Number(p.dz), ...turned, ...one });
+          : { id: xid, type: "pattern", target: prev, mode: "linear", nx: Number(p.nx), ny: Number(p.ny), nz: Number(p.nz), dx: Number(p.dx), dy: Number(p.dy), dz: Number(p.dz), ...(Number(p.byPlace) ? { byPlace: 1 } : {}), ...turned, ...one });
         prev = xid;
         break;
       }

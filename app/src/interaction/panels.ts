@@ -18,7 +18,8 @@ import { CONSTRAINT_ENTRIES } from "./constraintlist.ts";
 import type { MateMode } from "../operation/mates.ts";
 import { bodyPart, mateModeOf } from "../operation/mates.ts";
 import { measureReport } from "./measure.ts";
-import { sketchNumberOf } from "../operation/sketchnames.ts";
+import { sketchNumberOf, sketchLabel } from "../operation/sketchnames.ts";
+export { sketchLabel };
 import { bodyLabel } from "../operation/bodynames.ts";
 import type { History } from "../operation/history.ts";
 import { movesSteps } from "../operation/history.ts";
@@ -370,7 +371,6 @@ export const rowsBroken = (h: History, outcome: { errors: Record<string, string>
 /** The name a sketch goes by: its number. */
 /** A name for a button, cut with an ellipsis past `max` letters so a long name does not widen it (`in_2854`). */
 export const clipName = (name: string, max = 16): string => { const t = name.trim(); return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t; };
-export const sketchLabel = (k: string, scene?: Scene): string => scene?.names?.[k] ?? `Sketch ${Number(k.replace(/^\D+/, "")) || k}`;
 /** A sketch's row: its eye when a step has hidden it, and its pencil, which opens it to be drawn in again and is lit while it is open (`in_1978`). */
 const sketchRowOf = (scene: Scene, k: string, on: boolean, used: boolean, open: boolean, error?: string, picked = false): PanelRow => ({ ...(error ? { error } : {}), id: `sk:${k}`, pickId: `sk:${k}`, rename: k, label: sketchLabel(k, scene), active: picked || open, removable: true, /* (lit when what is drawn in it is selected, in the view or by its row, or it is open, as a body's row is; that it is shown is said by its eye, not by the row being lit: a shown sketch stood lit beside whatever else was selected, `in_2010`; and its cross deletes the sketch and what is drawn in it, `in_2251`) */ draw: open, sketch: on, ...(error ? { detail: error } : {}) });
 /** The sketch that was chosen: the one everything drawn in the selection belongs to. (No constraints are listed under a sketch's row, `in_2088`: they have the Constraints list.) */

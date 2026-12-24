@@ -14069,3 +14069,9 @@ Said on the list of app faults being mended: item 4 was "a typed or locked face 
 ## in_3372 — 2026-12-24 — directive
 
 > okay can we build this into the actual app and then we can go back to improving the screws etc, but first can you tell me what is the plan for the UI? when and how does the part doctor show up and what does it look like?
+
+## in_3373 — 2026-12-24 — directive
+
+> okay lets do the fixes worth doing now, then work on the honesty
+
+(the answer to "Should I apply the four small fixes and then run a full testing session?": the four fixes listed in the message (the broken-round message, the unsure note for a sketch on a divided face, grid repeat copy numbering, gear step ids), then the honesty work in the order listed: a visible mark in the History on an unsure step, a way to pick a lost face or edge again, warnings on the guesses that are silent. A testing session was not asked for.)

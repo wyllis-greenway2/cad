@@ -10707,3 +10707,6 @@ The Boolean fault mended (`in_3364`, `in_3365`): merging faces in a boolean rewr
 ## Handoff 2959 — 2026-12-24
 
 `in_3372`: the file doctor is to go into `app/`, the screws after; the UI plan was asked for first. Proposed, not approved, nothing built: offered at import and from the import's pencil, preview with each surface switchable, the fine result saved as STL or 3MF first (the app cannot hold it as a body of triangles), an editable solid after. Checked: check_docs.
+
+## Handoff 2959 — 2026-12-24
+`in_3373`: the four small naming mends are in (see the roadmap bullet), reviewed by agents twice and mended. Typecheck, layers, check_i18n, check_words, check_docs pass; **no tests run, not tried in a page**; translations are the AI's own. **Next:** the honesty work in the approved order: an amber "unsure" mark in the History, then picking a lost face or edge again, then warnings on the silent guesses.

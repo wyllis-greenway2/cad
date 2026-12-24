@@ -87,6 +87,14 @@ export function placesOf(p: Step["params"]): Place[] {
   return list.map((c) => (c.turn ? turned(c.turn.dir ? aboutDir(unit(c.turn.dir) ?? [0, 0, 1], c.turn.angle) : about(c.turn.axis, c.turn.angle), c.turn.pivot) : { turn: IDENT, shift: c.move, flip: false }));
 }
 
+/** The number of each copy's place in a grid, in the order `placesOf` lists them: i + 1000 j + 1000000 k (no count passes 200), the number the kernel names a repeated body's faces by too. */
+export function gridPlaces(p: Step["params"]): number[] {
+  const [nx, ny, nz] = ["nx", "ny", "nz"].map((k) => Math.max(1, Math.round(Number(p[k] ?? 0))));
+  const out: number[] = [];
+  for (let i = 0; i < nx!; i++) for (let j = 0; j < ny!; j++) for (let k = 0; k < nz!; k++) if (i || j || k) out.push(i + 1000 * j + 1000000 * k);
+  return out;
+}
+
 /**
  * Does a linear or circular repeat step ask for more copies than a repeat makes (the original counted, as the kernel counts a body's)? `placements` answers too many with none, which reads as "one of it":
  * the compiler asks this first, so a repeat of a feature says "that is more than 200 copies" as a repeat of a body does.
