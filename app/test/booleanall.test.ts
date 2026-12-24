@@ -46,11 +46,16 @@ test("Subtract takes the bodies clicked; with the bar marked − and both blocks
   st = click(st, [5, 10, 10]);
   st = click(st, [45, 10, 10]);
   st = click(st, [25, 10, 6]);
-  st = reduce(reduce(st, { type: "cut", act: "toggle", mask: 2 }, env), { type: "cut", act: "toggle", mask: 4 }, env);
-  assert.deepEqual(st.cut?.minus.length, 2, "the second block adds now, the bar cuts");
+  st = reduce(st, { type: "cut", act: "toggle", mask: 2 }, env); // (the first block adds already, the second and the bar were taken marked −: the second is turned to +)
+  assert.deepEqual(st.cut?.minus, ["b/x_s_102/o"], "the second block adds now, the bar cuts");
   st = reduce(st, { type: "cut", act: "toggle", mask: 4 }, env);
   st = reduce(st, { type: "cut", act: "toggle", mask: 4 }, env);
+  assert.deepEqual(st.cut?.minus, ["b/x_s_102/o"], "turned twice, the bar cuts still");
   st = reduce(st, { type: "typed", key: "Enter", shift: false }, env);
   assert.equal(st.cut, null);
   assert.deepEqual(st.session.outcome.errors, {});
+  const inOneBlock = 10 * 10 * 6; // (the bar's part inside each block)
+  const after = bodies(st.session);
+  assert.equal(after.length, 2, "the two blocks, each cut; the bar is used up");
+  assert.ok(after.every((b) => Math.abs(b.volume - (4000 - inOneBlock)) < 1), `${after.map((b) => b.volume)}`);
 });

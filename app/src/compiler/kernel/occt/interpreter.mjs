@@ -1,6 +1,7 @@
 // THROWAWAY prototype: compiles a JSON operation graph into OCCT solids via replicad.
 // Every op runs in a try/catch so one failure is local: independent ops still build,
 // dependents report "upstream failed" (blueprint: failures are non-fatal).
+import { restoredSolids } from "./surfacesolid.mjs";
 import { unpack } from "./pack.mjs";
 import { readIgesSolids } from "./igesio.mjs";
 import {
@@ -1847,6 +1848,7 @@ const OPS = {
   },
   /** The closed meshes of a step (`dec_import_mesh`): each is sewn into a solid whose faces are its triangles, the flat ones that lie in one plane joined, as a body of its own beside the ones already there. */
   importMesh(op, ctx) {
+    if (op.restore) return importedSolids(op, ctx, restoredSolids(String(op.data), String(op.off ?? "").split(",").filter(Boolean).map(Number)));
     return importedSolids(op, ctx, String(op.data).split("|").filter(Boolean).map((m) => solidOfMesh(decodeMesh(m))));
   },
   extrude(op, ctx) {

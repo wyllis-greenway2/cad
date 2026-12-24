@@ -179,12 +179,17 @@ test("where one solid is nearer a body's point than the rest the name goes to it
 });
 
 test("several whole bodies selected show the move orb by themselves, and it moves all of them (`in_3112`)", async () => {
-  const { assembly } = await import("./pieceshelp.ts");
-  const { scene } = await import("../src/interaction/session.ts");
-  const { autoOp } = await import("../src/interaction/operations.ts");
-  const sc = scene(assembly(3));
-  const two = Object.values(sc.parts).filter((p) => p.kind === "body").map((p) => p.ref).slice(0, 2);
-  const op = autoOp(sc, two);
+  const { boxAt } = await import("./pieceshelp.ts");
+  const { createSession, run, scene } = await import("../src/interaction/session.ts");
+  const { autoOp, opCommand } = await import("../src/interaction/operations.ts");
+  let s = createSession(kernel);
+  for (const x of [0, 20, 40]) s = boxAt(s, x, 0);
+  const bodiesOf = (of: typeof s) => Object.values(scene(of).parts).flatMap((p) => (p.kind === "body" ? [p] : []));
+  const two = bodiesOf(s).map((p) => p.ref).slice(0, 2);
+  const op = autoOp(scene(s), two);
   assert.equal(op?.kind, "move");
   assert.deepEqual([...op!.parts].sort(), [...two].sort());
+  const moved = run(s, opCommand(scene(s), { ...op!, axis: 1, value: 25 })!);
+  assert.deepEqual(moved.outcome.errors, {});
+  assert.deepEqual(bodiesOf(moved).map((b) => Math.round(b.bbox!.min[1])).sort((a, b) => a - b), [0, 25, 25], "the two chosen moved, the third stayed");
 });

@@ -222,9 +222,13 @@ test("the exploded view is a state of the view: the model is not changed, one sl
     assert.deepEqual(clicked.session.click.selection, []);
   assert.equal(clicked.exploded, 1);
   const undone = reduce(clicked, { type: "undo" } as never, env);
-  assert.equal(undone.session.message, EXPLODED_SAYS, "Undo changes the model: not while the view is for looking only");
+  assert.equal(undone.session.message, "nothing more to undo", "Undo steps through the bodies moved in the view (`in_3116`), and none was: it does not reach the model");
   assert.deepEqual(scene(undone.session).steps, scene(s).steps);
   assert.equal(undone.exploded, 1);
+  const refused = reduce(clicked, { type: "begin", name: "move" }, env);
+  assert.equal(refused.session.message, EXPLODED_SAYS, "what would change the model: not while the view is for looking only");
+  assert.equal(refused.op, null);
+  assert.deepEqual(scene(refused.session).steps, scene(s).steps);
   st = reduce(clicked, { type: "escape" } as never, env);
   assert.equal(st.exploded, null);
   f = frameOf(st, env);

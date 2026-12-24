@@ -10739,3 +10739,19 @@ The Boolean fault mended (`in_3364`, `in_3365`): merging faces in a boolean rewr
 
 ## Handoff 2969 — 2026-12-24
 `in_3383`: the four small naming mends are in (see the roadmap bullet), reviewed by agents twice and mended. Typecheck, layers, check_i18n, check_words, check_docs pass; **no tests run, not tried in a page**; translations are the AI's own. **Next:** the honesty work in the approved order: an amber "unsure" mark in the History, then picking a lost face or edge again, then warnings on the silent guesses.
+
+## Handoff 2970 — 2026-12-24
+
+Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date unit tests were brought up to date, obsolete ones removed and 13 test files added for newer behaviour. **Mended:** a saved project with a command kept as failed opens again (the file lists the failed commands, `operation/file.ts`); a number left unchanged when a step is reopened keeps its formula (`interaction/session.ts` `keepingLinks`, the `keep` field of `setStepParams`); inch mode filled a reopened round's and loft's further sizes with millimetres. **Results:** the full unit run, on the code before the two mends, stopped at its 2 h limit with the last files unreported; those were run afterwards on the mended code with the tests of the mends: 130 of 133 pass, the 3 failures the known `withoutstep` ones. A gear-contact test and a timing test failed in the full run and pass alone (load). `pistonhonda.test.ts` was killed in the full run and was not rerun. Other faults are pinned in `docs/roadmap.md`. Not tried in a page; the browser tests and dev checks were not run.
+
+## Handoff 2971 — 2026-12-24
+
+`in_3403`: **surface clearance (`dec_clearance_tool`) is in `app/`.** `claude/exciting-ptolemy-rdfums` was merged into `claude/gracious-goldberg-fdz2rd` taking its tree, and the tool built again on it (the `next/` build of `in_3401` is left in the history only). New: `operation/fits.ts` (scene field `fits`, command `setFits`), `interaction/fits.ts`, `fitmesh.ts`, `fitmeasure.ts`, `ui/fitpanel.ts`. **Shared wiring changed:** `picking.ts` (`through`), the click handler, `controller.ts`, `modal.ts` (Escape), `frame.ts`, `view.ts`, `main.ts`. Ghosts are made from the faces' triangles, not the exact body; export does not apply them. **Not tried in a page, no test run and none written.** Checked: typecheck, i18n (translations machine made), words, layers, unused, docs. The face-move faults found in `next/` were not looked for in `app/`.
+
+## Handoff 2972 — 2026-12-24
+
+`in_3404`: the clearance tool is on `claude/exciting-ptolemy-rdfums`, and this session works on that branch directly. It is still untried in a page.
+
+## Handoff 2973 — 2026-12-24
+
+`in_3405`: the file doctor's Apply makes the import an exact solid in the project; a restored mesh is no longer offered again; the slowness was thousands of tiny faces (read from the file, not profiled). The owner's bearing and block convert in node (14 and 26 faces, true volume), 27 of 31 test meshes. **Not tried in a page.** Checked: typecheck, i18n, layers, words, docs; kernel scripts on samples.

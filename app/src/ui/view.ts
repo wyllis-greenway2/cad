@@ -1,7 +1,7 @@
 // The three.js view (`dec_clean_engine_design` section 8): it reads the scene, the selection and the camera, and draws. It never changes them.
 // The pieces are in `view/`: `content` (the scene), `highlight` (ring, teal, amber), `pen` (thick lines and shapes); the world dressing is `world.ts`.
 import { putAway, inView } from "./view/sketchfade.ts";
-import { setLook, solidCopy, seeThroughMaterial, seeThroughLine, markMaterial, MARK, RED } from "./looks.ts";
+import { ghostMaterial, ghostLine, setLook, solidCopy, seeThroughMaterial, seeThroughLine, markMaterial, MARK, RED } from "./looks.ts";
 import * as THREE from "three";
 import { studio } from "./view/studio.ts";
 import type { Scene, Vec3, StandIn } from "../interaction/api.ts";
@@ -713,6 +713,22 @@ export function createView(host: HTMLElement) {
     mesh.renderOrder = 3;
     clashGroup.add(mesh);
   }
+  /** The ghosts of the surface clearances (`dec_clearance_tool`): depth tested, so none shows through a solid body, and never pointed at. */
+  let fitShown: readonly { triangles: Float32Array; lines: Float32Array; adds: boolean; strong: boolean }[] | null = null;
+  const fitGroup = new THREE.Group();
+  scene3.add(fitGroup);
+  function setFitGhosts(list: typeof fitShown): void {
+    if (list === fitShown) return;
+    fitShown = list;
+    clearGroup(fitGroup);
+    for (const g of list ?? []) {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(g.triangles, 3));
+      const edge = new THREE.BufferGeometry();
+      edge.setAttribute("position", new THREE.BufferAttribute(g.lines, 3));
+      for (const o of [new THREE.Mesh(geo, ghostMaterial(g.adds, g.strong)), new THREE.LineSegments(edge, ghostLine(g.adds))]) { o.renderOrder = 3; o.raycast = () => {}; fitGroup.add(o); }
+    }
+  }
   /** The tools of the cuts as translucent ghosts (`dec_cut_tools`, `in_1348`): one triangle soup, drawn over the model, not written to the depth buffer. */
   let ghostShown: number[] | null = null;
   function setCutGhosts(tris: number[] | null): void {
@@ -880,5 +896,5 @@ export function createView(host: HTMLElement) {
     return ray.intersectObject(faces)[0]?.faceIndex ?? null;
   }
 
-  return { setDoctor, doctorPick, applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setBodyColors, setThin, setClash, setCutGhosts, setStandIns, setOpening, setSketchThrough, setSketchInk, pulseSketch: pulse, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
+  return { setDoctor, doctorPick, applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setBodyColors, setThin, setClash, setCutGhosts, setFitGhosts, setStandIns, setOpening, setSketchThrough, setSketchInk, pulseSketch: pulse, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
 }

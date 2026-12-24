@@ -29,7 +29,7 @@ import { solveContact } from "./contact.ts";
 import { doStepGo, doStepInsert, doStepSet, doStepLink, doParamSet, doParamRemove } from "./control/history.ts";
 import { sketchLabel } from "./panels.ts";
 import { turnToPlane } from "./control/section.ts";
-import { formulaTyping, formulaValue, numberTyping, doStepPencil, doStepNumber, doApply, doBegin, doTyped, doEntry, doPanel, doPanelRow, doStepMove, doRepeatApply, doRepeatCancel, doEscape, doBuildNext, doRunAction, doDelete, doUndo, doRedo, doRelation } from "./control/modal.ts";
+import { doFit, formulaTyping, formulaValue, numberTyping, doStepPencil, doStepNumber, doApply, doBegin, doTyped, doEntry, doPanel, doPanelRow, doStepMove, doRepeatApply, doRepeatCancel, doEscape, doBuildNext, doRunAction, doDelete, doUndo, doRedo, doRelation } from "./control/modal.ts";
 import { bodiesOfSelection } from "./objects.ts";
 import { dropRedo, goToCursor, hoverOn, run, scene as sceneOf, selection as selectionOf } from "./session.ts";
 import { whileExploded, doExplodeAt, doExplodeReset } from "./control/assembly.ts";
@@ -173,6 +173,7 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
     if (kept.length !== next.bodyConstraints.length) next = { ...next, bodyConstraints: kept };
   }
   if (next.consFor && !selectionOf(next.session).includes(next.consFor)) next = { ...next, consFor: null }; // (the constraints icon of a double clicked body goes when it is no longer selected, `in_1160`)
+  if (next.fitting && (next.tool || next.op || next.repeat || next.cut || next.sketchOn || next.picking || next.awaiting)) next = { ...next, fitting: null }; // (another tool taken up puts the clearance tool away: its clicks would be caught, `dec_clearance_tool`)
   if (next.motion && sceneOf(next.session) !== sceneOf(s.session)) { const held = motionHolds(sceneOf(next.session), next.motion); next = held === next.motion ? next : { ...next, motion: held }; } // (what a motion moves is deleted or undone: it stops, `in_1129`)
   if (i.type === "sizeKind" || i.type === "loftKind" || i.type === "similarRule" || i.type === "cut") next = { ...next, optionAt: null }; // (an option chosen by the pointer: the keyboard's place in the bar starts from there again, `in_664`)
   if (next.cam !== s.cam || next.session.history.scene !== s.session.history.scene || next.lastSeen === null) next = noteSeen(next, env.w, env.h, projector(next.cam, env.w, env.h).project as (p: Vec3) => [number, number]); // (what was last in view, for Reset camera, `in_303`)
@@ -562,6 +563,7 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
     case "stepSet": return doStepNumber(s, doStepSet(s, i.id, i.key, i.value), i.id, !!i.entered);
     case "stepLink": return doStepNumber(s, doStepLink(s, i.id, i.key, i.expr), i.id, !!i.entered);
     case "paramSet": return doParamSet(s, i.name, i.expr);
+    case "fit": return doFit(s, i.op, i.name, i.value);
     case "sketchNamePending": return s.sketchOn ? { ...s, sketchOn: { ...s.sketchOn, pending: i.name.trim().slice(0, 60) || undefined } } : s; // (the bar's name for a new sketch with no figure yet, `in_2816`)
     case "rename": return (sceneOf(s.session).names?.[i.id] ?? "") === i.name.trim() ? s : bodyNameTaken(sceneOf(s.session), i.id, i.name.trim()) ? { ...s, session: { ...s.session, message: `that name is taken: another body is called "${i.name.trim()}"` } } : { ...s, session: run(s.session, { type: "rename", id: i.id, name: i.name }) }; // (a body or a sketch named in the list, `in_1994`; a body is not given a name in use, `in_3176` question 8)
     case "paramRemove": return doParamRemove(s, i.name);

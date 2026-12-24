@@ -49,7 +49,7 @@ test("a parameter in use is not taken away; one that is not is", () => {
   s = run(s, { type: "setParameter", name: "b", expr: "a * 2" });
   s = run(s, { type: "linkParam", id: "s_100", key: "depth", expr: "b" });
   assert.match(run(s, { type: "removeParameter", name: "a" }).message ?? "", /b uses a/);
-  assert.match(run(s, { type: "removeParameter", name: "b" }).message ?? "", /step s_100 uses b/);
+  assert.match(run(s, { type: "removeParameter", name: "b" }).message ?? "", /^step Body 1 · Extrude 6 mm uses b$/, "the step is named as its History row names it, never by its id");
   s = run(s, { type: "linkParam", id: "s_100", key: "depth", expr: null });
   s = run(s, { type: "removeParameter", name: "b" });
   s = run(s, { type: "removeParameter", name: "a" });

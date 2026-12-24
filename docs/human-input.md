@@ -14127,3 +14127,87 @@ Approves the AI's three steps (remove its `next/` code, rebuild step 1 in `app/`
 > okay lets do the fixes worth doing now, then work on the honesty
 
 (the answer to "Should I apply the four small fixes and then run a full testing session?": the four fixes listed in the message (the broken-round message, the unsure note for a sketch on a divided face, grid repeat copy numbering, gear step ids), then the honesty work in the order listed: a visible mark in the History on an unsure step, a way to pick a lost face or edge again, warnings on the guesses that are silent. A testing session was not asked for.)
+
+## in_3390 — 2026-12-24 — directive
+
+> okay lets get the tests green, also before we run them all maybe we should just check if they are even applicable anymore? some unit tests were written a long time ago and a lot changed, and also maybe we should review if we need more unit tests to lock in new behavior that we have now? So maybe review the unit test system overall, then run the tests?
+
+
+## in_3391 — 2026-12-24 — directive
+
+(after the first testing run, to the list of real faults found: a saved project that can fail to reopen, a formula silently lost on a reopened step)
+
+> fix the save that won't reopen and the lost formula
+
+## in_3392 — 2026-12-24 — directive
+Opens a brainstorm on a clearance tool: faces assigned to named families, clearance profiles applied to a family, and the open questions of what the number does, threads, and when it is applied.
+
+> Can you help me work on this app? I am imagining a clearance tool. Here is how I think it would work, I think it would be something somewhat like a parameter, and belong to surfaces. We need to brainstorm how it could work because I am not to sure, but the core idea is that surface of a part need to interact with other parts and they need to have clearances. These clearances should probably be in families so that all groups can easily be updated together and kept track as a variable. The UI needs to be clear and obvious so you can see edit and assign surface areas to a family. It also probably needs to be tied into automatic things like for example the fastener or hardware tool which applies sockets into parts to receive hardware. There are other variables that in the real world change the need for clearances, these are material choices of either or both seating parts, temperature ranges with those materials, humidity ranges with those materials, manufacturing methods for the parts, specific machines, for example machining and 3d printing, casting, laser cutting, probably all need different clearances, and even within those families specific 3d printers all print differently and would have different clearances. So how can we build a simple tool to help resolve this complexity? I am thinking it is just very simple, you can select surfaces and assign them to clearance families. Once in a family group, it can have clearance profiles applied. For example a user could define a bearing socket group, and a slip1 profile. The bearing socket group is just all the surfaces they added to a family of that name. The slip 1 profile is a clearance modify number saying that this profile needs to add or subtract x amount to let the part seat correctly. There are a few things I am unsure about. What does the clearance profile actually do? For example does subtracting just pull faces inward to normal? how does this work for holes and curved surfaces? what about flat open surfaces? Does it always work in 3d? Also what about complex shapes like a threaded screw lid? should it apply a scale instead of face movement? Or maybe you have both? or maybe it is the same thing but depends if specific faces are selected to the group or bodies? bodies scale, faces shift? And when and how exactly does this modifier get applied? For example if you want to model to the true surface, because you don't know what clearance you are going to add, then should it always show the original surface and only show the modifier in the clearance tool? and how do you make sure it gets applied at times the user needs? like during export to print or manufacture? It seems like a tricky UI question.
+
+## in_3393 — 2026-12-24 — directive
+Proposes how the clearance tool works: true model, face groups paired with positive or negative modifiers kept in their own families, a translucent unpickable ghost of the modified surface, a button on selected faces, and measuring of original, clearance and result.
+
+> Okay how about this, parts are always modeled in their perfect size true form, clearances can be applied to any surface they can be grouped in any family you define. The modifiers that get applied can be positive or negative modifiers and the modifiers are also made in any families you want and then paired with a group. The way this works in the UI is it still shows and allows the user to interact and modify the bodies pure surfaces. The modified surface is shown in ghost surfaces. Rendering those might be tricky, I think to solve that the modifier should basically be its only little body that has a colored translucent surface that is dominant when exactly on the same surface as a body part but it is not s electable. So for example if a hole had a negative clearance, then you would see the original body hole, and they a pipe like thing inserted in it, the thickness of the pip wall would be seen, and the inside of the pipe hole would be seen as those surfaces overlay the surfaces of the real model. If it was a positive one like for example over the surface of a rod, then it would look as if the rod was wrapped with a translucent blanket pipe, the original body surface is still s electable right through the body blanket pipe. When you select those surfaces there should probably be a button to modify clearance. The measurement tool probably needs to understand that these surfaces need to measure part original, clearance, and the value after clearance would be applied.
+
+## in_3394 — 2026-12-24 — approval
+Approves that positive adds material; rejects ghosts showing through the model: clearances stay quiet unless a surface of theirs is clicked, and in the clearance tool a family's are shown with the body see-through.
+
+> sure positive adds material, also I would not actually default to have the clearences show through the model at all, that would get very cluttered and messy looking. How about we have them be entirely quiet, except when you click on one of their surface then it shows up, or in the clearence tool it can show all clearances in a family and maybe in those cases the model can be wireframe to help you select hidden body surfaces to apply them to and it would also allow you to see them all even if hidden in sockets and stuff. So rather than make the clearances show through the body, just make the body wirefram semi transparent.
+
+## in_3395 — 2026-12-24 — directive
+Asks for the throwaway prototype of the clearance ghost look.
+
+> Build the prototype
+
+## in_3396 — 2026-12-24 — approval
+After trying the clearance ghost prototype.
+
+> Ghost looks right
+
+## in_3397 — 2026-12-24 — approval
+Asked "Accept the clearance design and plan the real build?": accepts the design and asks for the plan.
+
+> Accept and plan it
+
+## in_3398 — 2026-12-24 — directive
+Asks for stage 0 of the clearance plan, the engine trial.
+
+> Start the engine trial
+
+## in_3399 — 2026-12-24 — directive
+Sent in place of an answer to the AI's question about testing the face-move fix: another Claude is on the problem; asks whether the clearance tool can go ahead without the fix.
+
+> Actually I have another claude working on this problem, can we proceed to finish the clearance tool or do we need these bugs fixed first?
+
+## in_3400 — 2026-12-24 — directive
+Asks for a prompt that tells the other Claude about the face-move faults; building follows.
+
+> Can you please give me a prompt I can give to the other claude to make sure he is aware of these specific issues you found? After that we can start building
+
+## in_3401 — 2026-12-24 — directive
+Starts the build of the clearance tool, export left out, as the AI's question said.
+
+> Start building now
+
+## in_3402 — 2026-12-24 — directive
+Asks how to try the tool in the app, and says the work should have started from `claude/exciting-ptolemy-rdfums`, whose app is `app/`, not `next/`.
+
+> How do I try it in the app? also before we go too far, what branch was your code originally from? it should have been claude/exciting-ptolemy-rdfums which has the latest stuff in /app not /next
+
+## in_3403 — 2026-12-24 — directive
+Asks for the clearance work to be checked against `app/` on `claude/exciting-ptolemy-rdfums`, merged if it applies, and worked from there.
+
+> Yes can you see if your work is applicable in claude/exciting-ptolemy-rdfums in /app and if so can you try to merge it and then we can work from there?
+
+## in_3404 — 2026-12-24 — directive
+(first asking, then answering "Push the clearance tool to claude/exciting-ptolemy-rdfums and work there from now on?") The clearance work goes onto the main line, and this session works there.
+
+> okay is it on claude/exciting-ptolemy-rdfums ? should we just start working directly on that branch?
+
+> Push and work there
+
+## in_3405 — 2026-12-24 — directive
+
+(with a project file: a coarse bearing and block, and the restored 3MF imported again)
+
+> Okay this is pretty good! A few points though, I am not sure it makes sense to make the user save the part to proceed because the whole point of the cad program is to autosave projects in the server as you go, and or prompt to local save if it cannot connect to server. So can we basically just treat it as a normal part and you can immediately keep working with it after it is repaired? Also I noticed that when I imported and repaired an stl then saved as 3mf then imported the restored 3mf it prompted to repair it again which didn't seem to repair it any better. Also it got extremely extremely slow after importing this 3mf and selecting one surface, can you see why?

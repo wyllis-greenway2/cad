@@ -1,7 +1,6 @@
 // The file doctor in the page (`dec_mesh_restore`): after a mesh is imported it is looked at in a thread of its own, and when curves can be restored the bottom line offers it; the preview is drawn over the model
-// (the import's own bodies out of view while the restored shape is shown) with a bar that saves it. The project is not changed by any of it.
+// (the import's own bodies out of view while the restored shape is shown) with a bar that applies it: the import is then an exact solid in the project (`restore` on its step, the mesh kept).
 import type { DoctorAsk, DoctorAnswer } from "./doctor-mesh.ts";
-import { stlBytes, threeMfBytes } from "./interaction/enginefiles.ts";
 import type { Result } from "./compiler/meshrestore/restore.ts";
 import type { Notice } from "./interaction/notice.ts";
 import type { Scene } from "./operation/scene.ts";
@@ -11,10 +10,14 @@ export interface DoctorHost {
   scene(): Scene;
   say(text: string): void;
   redraw(): void;
-  save(name: string, bytes: Uint8Array, mime: string): void;
+  /** The import step is made as an exact solid from now on; the words of why not, or null. */
+  apply(stepId: string, off: string): string | null;
   draw(shape: { vertices: ArrayLike<number>; triangles: ArrayLike<number>; tags: ArrayLike<number> } | null): void;
   pick(x: number, y: number): number | null;
 }
+
+// a mesh already fine has nothing to gain: a restored one read back moves about 0.01 mm (`restore` cuts to that), a coarse one ten times that
+const worth = (r: Result): boolean => r.curves > 0 && r.moved > 0.03;
 
 export function createDoctor(host: DoctorHost) {
   let worker: Worker | null = null, asked = 0;
@@ -34,13 +37,15 @@ export function createDoctor(host: DoctorHost) {
   const stepOf = (stepId: string) => host.scene().steps.find((s) => s.id === stepId && s.type === "importMesh") ?? null;
 
   let offered: { stepId: string; model: string } | null = null;
-  let open: { stepId: string; model: string; last: boolean; data: string; name: string; off: Set<number>; after: boolean; result: Result; drawn: string } | null = null;
+  let open: { stepId: string; model: string; data: string; name: string; off: Set<number>; after: boolean; result: Result; drawn: string } | null = null;
   const bar = createDoctorBar(document.body, {
     show: (after) => { if (open) { open.after = after; host.redraw(); } },
-    save: (format) => {
+    apply: () => {
       if (!open) return;
-      const { result: r, name } = open, file = `${name.replace(/\.[^.]*$/, "")}-restored.${format}`;
-      host.save(file, format === "stl" ? stlBytes(r.vertices, r.triangles, name) : threeMfBytes(r.vertices, r.triangles, name), format === "stl" ? "model/stl" : "model/3mf");
+      const { stepId, off } = open;
+      close();
+      const no = host.apply(stepId, [...off].join());
+      host.say(no ?? "Restored: it is now a solid part");
     },
     close: () => close(),
   });
@@ -50,14 +55,15 @@ export function createDoctor(host: DoctorHost) {
     const step = stepOf(stepId);
     if (!step) return;
     offered = null;
-    const data = String(step.params.data ?? ""), was = model(), last = host.scene().steps.at(-1)?.id === stepId;
+    if (step.params.restore) return;
+    const data = String(step.params.data ?? ""), was = model();
     host.say("Looking for curves");
     const a = await ask(data, []);
     if (model() !== was) return;
     host.say("");
-    if ("error" in a || !a.result.curves) return host.say("No curves to restore in this mesh");
-    open = { stepId, model: was, last, data, name: String(step.params.name ?? "mesh"), off: new Set(), after: true, result: a.result, drawn: "" };
-    bar.update({ curves: a.result.curves, moved: a.result.moved, after: true, changed: !last });
+    if ("error" in a || !worth(a.result)) return host.say("No curves to restore in this mesh");
+    open = { stepId, model: was, data, name: String(step.params.name ?? "mesh"), off: new Set(), after: true, result: a.result, drawn: "" };
+    bar.update({ curves: a.result.curves, moved: a.result.moved, after: true });
     host.redraw();
   }
 
@@ -65,9 +71,9 @@ export function createDoctor(host: DoctorHost) {
     /** A mesh was just imported: offered only when there is something to restore. */
     async offer(stepId: string): Promise<void> {
       const step = stepOf(stepId);
-      if (!step) return;
+      if (!step || step.params.restore) return;
       const was = model(), a = await ask(String(step.params.data ?? ""), []);
-      if (model() !== was || "error" in a || !a.result.curves) return;
+      if (model() !== was || "error" in a || !worth(a.result)) return;
       offered = { stepId, model: was };
       host.redraw();
     },
@@ -89,7 +95,7 @@ export function createDoctor(host: DoctorHost) {
       const a = await ask(now.data, [...off]);
       if (open !== now || "error" in a) return;
       now.off = off; now.result = a.result; now.drawn = "";
-      bar.update({ curves: a.result.curves, moved: a.result.moved, after: now.after, changed: !now.last });
+      bar.update({ curves: a.result.curves, moved: a.result.moved, after: now.after });
       host.redraw();
     },
     /** At each frame: the preview drawn, and the step whose bodies are out of view for it. A changed model puts it away. */
@@ -100,7 +106,7 @@ export function createDoctor(host: DoctorHost) {
       if (key !== open.drawn) {
         open.drawn = key;
         host.draw(open.after ? open.result : null);
-        bar.update({ curves: open.result.curves, moved: open.result.moved, after: open.after, changed: !open.last });
+        bar.update({ curves: open.result.curves, moved: open.result.moved, after: open.after });
       }
       return { hide: open.after ? open.stepId : null };
     },

@@ -64,6 +64,7 @@ const ICONS: Record<string, string> = {
 
 Object.assign(ICONS, {
   revolve: svg('<path d="M9.5 1.5v13" stroke-dasharray="1.5 1.3" stroke-width="1.1"/><path d="M9.5 14H5M7.2 14v-3.4C3.8 9.8 2.8 6.4 3.2 2.8h6.3" fill="currentColor" fill-opacity=".22"/><path d="M11.4 3.2a5 5 0 0 1 2.6 5"/><path d="M12.2 7.4l1.8 1 .9-1.9" stroke-width="1.3"/>'), // (a profile beside its axis turned round it: the arc under it with its head is the turn, `in_427`, `in_1194`)
+  clearance: svg('<path d="M2.5 4.5h11v7h-11z"/><path d="M2.5 2h11M2.5 14h11" stroke-dasharray="1.6 1.4"/>'), // (a face and its clearance, `dec_clearance_tool`)
   wireframe: svg('<path d="M2.5 5.5l5.5-3 5.5 3v6l-5.5 3-5.5-3z"/><path d="M2.5 5.5L8 8.5l5.5-3M8 8.5v6" stroke-dasharray="1.6 1.4"/>'), // (a block seen through, `in_386`)
   hollow: svg('<path d="M2.5 5.5l5.5-3 5.5 3v6l-5.5 3-5.5-3z"/><path d="M2.5 5.5L8 8.5l5.5-3M8 8.5v6"/><path d="M5.3 5.4L8 4l2.7 1.4L8 6.9z" fill="currentColor" fill-opacity=".55" stroke-width="1"/>'), // (a block with a cavity inside, `in_391`)
   split: svg('<path d="M6.5 3.5h-4v9h4z" fill="currentColor" fill-opacity=".22"/><path d="M9.5 3.5h4v9h-4z" fill="currentColor" fill-opacity=".22"/><path d="M8 1.5v13" stroke-dasharray="1.6 1.4"/>'), // (a block cut in two)

@@ -34,7 +34,7 @@ test("the second body made wider: the first is described just as before", () => 
   assert.ok(Math.abs(b.volume - (1000 + 800)) < 1e-3);
 });
 
-test("pulling a face of one of two bodies changes that body alone (the boolean is made on it, not on both), and a pull that reaches the other joins them", () => {
+test("pulling a face of one of two bodies changes that body alone (the boolean is made on it, not on both), and they stay two bodies", () => {
   const ops = (d: number) => ({ params: {}, ops: [...graph(6).ops, { id: "p", type: "faceExtrude", target: "x_b", ref: { axis: 2, sign: 1, offset: 10, point: [23, 5, 10] }, distance: d }] });
   const apart = kernel.evaluate(ops(4) as never) as unknown as { volume: number; bodies: unknown[]; ops: { id: string; error: string | null }[] };
   assert.equal(apart.ops.find((o) => o.id === "p")!.error, null);

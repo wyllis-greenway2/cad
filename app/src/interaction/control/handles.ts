@@ -36,6 +36,7 @@ import { withPose, hasOrb, moverOp, putMover } from "./pose.ts";
 import { sizesAfterStep } from "../scalepoint.ts";
 import { patternBase, dragPattern, panePattern, liveRepeat, advanceHelp } from "../pattern.ts";
 import type { Op } from "../operations.ts";
+import { typedLength, lengthBoxText } from "../../shared/units.ts";
 import { gizmoFor, hasGizmo, hitHandle, startDrag, dragTo, followed, jointHandles, moveOffset, axisPanes } from "../gizmo.ts";
 import { jointOfBody, jointRoom, driveCommand, hardDrive } from "../mate.ts";
 import type { Gizmo } from "../gizmo.ts";
@@ -415,7 +416,7 @@ export function doDragMove(s: AppState, i: Extract<Intent, { type: "orbit" }>, e
   }
   if ("value" in r && s.op.kind === "edge" && s.op.twoDist && (s.drag.handle.id === "edge:d0" || s.drag.handle.id === "edge:d1")) {
     // the arrow lying on a face (`in_2134`): the distance along that face; the other follows the first until it is set, and the first is made if only the second was pulled
-    const size = String(Math.max(0.01, Math.round((s.drag.base + r.value) * 100) / 100));
+    const size = lengthBoxText(Math.max(0.01, Math.round((s.drag.base + r.value) * 100) / 100)); // (a box is read in the number system in use)
     if (s.drag.handle.id === "edge:d0") return { ...s, op: { ...s.op, typed: size, mode: "chamfer", varField: 0 } };
     const none = s.op.typed === "" && !(valueOf(s.op) ?? 0);
     return { ...s, op: { ...s.op, endTyped: size, mode: "chamfer", varField: 1, ...(none ? { typed: size } : {}) } };
@@ -424,7 +425,7 @@ export function doDragMove(s: AppState, i: Extract<Intent, { type: "orbit" }>, e
     // the arrow at a cut or at the end of a size that changes along the edge: it sets the size there (out makes it larger for a fillet, smaller for a chamfer, as the arrow at the start does, `in_2130`)
     const chamfer = edgeIsChamfer(s.op), size = Math.max(0.01, Math.round((s.drag.base + (chamfer ? -1 : 1) * r.value) * 100) / 100);
     const id = s.drag.handle.id;
-    return { ...s, op: id === "edge:end" ? { ...s.op, endTyped: String(size), varField: 1 } : { ...s.op, stops: setStop(s.op.stops, Number(id.slice(9)), String(size)), varField: 2 + Number(id.slice(9)) } };
+    return { ...s, op: id === "edge:end" ? { ...s.op, endTyped: lengthBoxText(size), varField: 1 } : { ...s.op, stops: setStop(s.op.stops, Number(id.slice(9)), lengthBoxText(size)), varField: 2 + Number(id.slice(9)) } };
   }
   if ("value" in r && s.op.kind === "scale" && (s.op.target === "body" || s.op.target === "shape") && s.drag.handle.id.startsWith("scale:")) {
     // an axis arrow of a scale: only that axis changes, the others stay as they were (`dec_scale_axes`)
@@ -906,8 +907,8 @@ export function doDragEnd(s: AppState, env?: Env): AppState {
 
 /** The distance along a face that its arrow starts a drag from (`in_2134`): the typed one, else the pulled value; the second is the first until it is set. */
 function distanceBase(op: Op, second: boolean): number {
-  const first = op.typed !== "" ? Math.abs(Number(op.typed) || 0) : Math.abs(valueOf(op) ?? 0);
-  return second && (op.endTyped ?? "") !== "" ? Math.abs(Number(op.endTyped) || 0) : first;
+  const first = op.typed !== "" ? Math.abs(typedLength(op.typed) ?? 0) : Math.abs(valueOf(op) ?? 0);
+  return second && (op.endTyped ?? "") !== "" ? Math.abs(typedLength(op.endTyped!) ?? 0) : first;
 }
 /** The size at the cut or the end an arrow stands at, as the round has it now: what a drag of the arrow starts from (`in_2130`). */
 function stationBase(op: Op, id: string): number {

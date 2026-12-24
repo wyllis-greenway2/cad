@@ -36,7 +36,7 @@ test("an extrusion that stands apart from the body is stored as a piece of its o
   assert.deepEqual(modes(s), [undefined, "new", "add"]); // (the first has nothing to be added to: its mode is not stored)
 });
 
-test("the button of the axis the view is nearest to takes the colour as the view comes round to it (`in_295`)", () => {
+test("the frame says which axis the view is nearest to, and how squarely, as the view comes round to it (`in_295`; its button shows it by a ring in its edge, `in_2153`)", () => {
   const home = facingOf(homeCamera());
   assert.ok(home.strength < 0.6, "at the home view no axis is near");
   const top = facingOf(lookStraight(homeCamera(), [0, 0, 1], [1, 0, 0]));

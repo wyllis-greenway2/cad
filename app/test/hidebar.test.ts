@@ -8,6 +8,7 @@ import { createState, reduce } from "../src/interaction/controller.ts";
 import { frameOf } from "../src/interaction/frame.ts";
 import { homeCamera } from "../src/interaction/camera.ts";
 import { drawCircle } from "../src/operation/build.ts";
+import { isBodyHidden } from "../src/operation/commands.ts";
 
 await kernel.init();
 const env = { w: 800, h: 600, now: 0 };
@@ -28,7 +29,7 @@ test("a selected body has a Hide button in the bottom line, beside the Link butt
   assert.equal(n.also?.label, "Hide");
   assert.equal(n.action?.label, "Unlink from sketch", "(a body with no flag is linked)");
   st = reduce(st, { type: "runAction", id: n.also!.intent && "id" in n.also!.intent ? (n.also!.intent as { id: string }).id : "" }, env);
-  assert.ok(scene(st.session).hiddenBodies?.includes(body.ref), "the body is hidden");
+  assert.ok(isBodyHidden(scene(st.session), body.ref), "the body is hidden"); // (kept under the body's own name, not the lone body's ref)
 });
 
 test("a sketch that is selected has a Hide button beside Edit", () => {
