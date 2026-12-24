@@ -14055,3 +14055,9 @@ The answers to two questions during that fix: may the related test files be run 
 (after the AI gave the steps to add an outside, community-run software source in order to install a fan control tool on the owner's computer)
 
 > wow, no we dont give outsiders full control of our computers, what other options are there?
+
+## in_3369 — 2026-12-24 — approval
+
+The answer to "Should I start by confirming and removing the second rebuild?", the step the AI put first: confirm and remove the second rebuild after a drag when a section view is on, the final shape staying identical.
+
+> Start on rebuild
