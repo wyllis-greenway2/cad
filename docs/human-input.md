@@ -14019,3 +14019,9 @@ The answer to "Should I merge a narrower fix for straight parts only, or leave m
 (after the AI found that two 4.1 mm fillets on the rims of a 7.1 mm deep hole had run past each other, and asked whether the app should refuse such rounds)
 
 > Okay but can we refuse at the point they would overlap instead of refusing the entire operation? so let the user fillet as much as possible and accept all that fillet request but not past the refusal point
+
+## in_3364 — 2026-12-24 — directive
+
+(after the AI's account of the root causes of the slowness, which named the owner's computer running the same work several times slower, cause unknown)
+
+> Okay why dont we take a moment to figure out why my machine is so slow, and see if there is anything we can do to help users get their machines working as fast as possible
