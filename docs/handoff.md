@@ -5868,3 +5868,6 @@ The human asked (`in_1632`) for the arrow to be generic for anything that moves 
 
 ## Handoff 1573
 `in_1858`: the human is **collecting ideas for a marketing plan**, not designing or building. New `docs/business/idea_list.md` holds the collection; add ideas there. No code, no tests run.
+
+## Handoff 1574
+`in_1859`: the human **plans** the flat picture-to-sketch and raster tools and **maybe** the 3D ones (marketing plan only, nothing to build yet). Niche pain points searched; added to `docs/business/idea_list.md`. No code, no tests run.

@@ -11,8 +11,8 @@
 | Gears and mechanisms that mate, move and are checked | human liked (`in_1853`) | gear generators are common |
 | Gear doctor: broken gear to a real gear | AI | not searched |
 | Part splitter with keys, live on the model | human (`in_1855`) | many splitters exist |
-| Picture to cut file, at true size | human (`in_1858`) | many tracers exist |
-| Video to model, or to a mechanism's motion | human (`in_1858`) | phone scans give rough meshes (about 1 to 5 mm) |
+| Flat picture to sketch, and raster (engrave) output. **The human plans to do these (`in_1859`)** | human (`in_1858`) | many tracers exist |
+| Video or 3D capture to model, or to a mechanism's motion. **Maybe (`in_1859`)** | human (`in_1858`) | phone scans give rough meshes (about 1 to 5 mm) |
 | Test print of only the risky joint | AI | not searched |
 | Hardware swap, the seat follows | AI | not searched |
 | Customer customizer with no code | AI | MakerWorld's needs code |
@@ -20,3 +20,16 @@
 | Design around a real object from a scan or photo | AI | not searched |
 | Live print time and cost | AI | slicers, after export |
 | "What do I reprint?" after a revision; "it broke here"; drive designer; one-click motor and bearing seats | AI | not searched |
+
+## Niche groups (`in_1859`; AI's reading of short searches)
+
+| Group | Pain | Tool idea | Others |
+|---|---|---|---|
+| Lens, plumbing and odd-thread adapters | odd pitches and tapered pipe threads are fiddly | measure or pick two ends, get a printable adapter | one lens-adapter generator; hose adapter generators |
+| Clock repairers | counting teeth, matching a lost wheel | photo of a wheel to count, module and a replacement | old calculators and wheel software |
+| Mold makers (soap, candle, chocolate, rubber parts) | parting line, keys, pour hole, vents | one-step editable mold from a part | browser mold generators |
+| Vehicle restorers | unobtainable rubber and trim | copy from the original, then the mold | scanning and casting services |
+| RC and scale aircraft | paper plans to cut ribs and formers | plan scan to true cut parts | old tracing tools, a wing designer |
+| Model railway builders | windows and brickwork by hand | facade generator at any scale | brick papers and wall sheets |
+| Cosplay | patterns drawn for another body | refit a pattern to measurements | Pepakura, hand scaling |
+| Occupational therapists | no time or training for CAD | grips and aids from a few hand measurements | research tools only |

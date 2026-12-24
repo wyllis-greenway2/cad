@@ -7383,3 +7383,8 @@ On the AI's "rules that stay true" idea.
 Ideas are only being collected for a marketing plan; asking about picture and video conversion.
 
 > okay that sounds like a good idea. I just want to get a collection of good ideas right now for a marketing plan, I dont want to actually detail or build any of them yet. So what else do we have? How about tools for converting images or videos into something useful? like for example maybe make a cut file based off an image? or build a model based off a video? How plausible is that?
+
+## in_1859 — 2026-12-24 — directive
+Planning the flat picture tools, maybe the 3D ones, and asking for niche pain points.
+
+> Okay so lets plan on doing the flat to sketch or raster easy ones. and maybe do the 3d ones, what else would be useful? Can you try to research more online for pain points? I want niche weird oddball issues and projects and things where small groups are not served well

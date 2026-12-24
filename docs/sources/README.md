@@ -293,3 +293,13 @@ All `searched`; copyright pages and forum posts, not kept. Recorded in `docs/bus
 | Source | Status | Used for | Recorded in |
 |---|---|---|---|
 | Photo-to-cut-file tools (https://polygonlogix.com/blog-photo-to-dxf, https://stencilcut.com/laser-cut-outline-maker), phone scanning (https://3dprinting.com/scanners/3d-scanning-with-your-phone/) | searched | what exists; phone scan accuracy | `idea_list.md` |
+
+## Niche groups (`in_1859`, 2026-12-24)
+
+All `searched`; copyright pages and forum posts, not kept. Recorded in `docs/business/idea_list.md`.
+
+| Source | Status | Used for | Recorded in |
+|---|---|---|---|
+| Threads and adapters (https://www.photomacrography.net/forum/viewtopic.php?t=48898, https://forums.autodesk.com/t5/fusion-design-validate-document/modeling-npt-threads-for-3d-printing/td-p/12853908, https://dustcoupler.com/, https://loftsmith.com/woodworking) | searched | odd threads and hoses | `idea_list.md` |
+| Clocks (https://www.bmumford.com/mset/tech/toothcount/), RC aircraft (https://www.rcuniverse.com/forum/classic-rc-pattern-flying-379/10396589-coverting-classic-plans-templates-laser-cutters-cnc-wood-cutters.html), railway (https://forum.trains.com/t/modeling-brickwork/314378), cosplay (https://halogoddess.weebly.com/scale-your-armor-in-pepakura.html) | searched | hobby pains | `idea_list.md` |
+| Occupational therapy (https://www.frontiersin.org/journals/rehabilitation-sciences/articles/10.3389/fresc.2026.1859684/full, https://dl.acm.org/doi/full/10.1145/3663547.3759756), molds (https://splicestl.com/mold/), restoration (https://www.advrider.com/f/threads/reproducing-obsolete-unavailable-rubber-intake-parts.1447716/) | searched | CAD as a barrier; mold generators; unobtainable parts | `idea_list.md` |
