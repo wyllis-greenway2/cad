@@ -14225,6 +14225,17 @@ After trying the clearance tool: put it under the History list's "…" button; a
 > Okay it doesn't quite work like I would hope. So first off, lets put clearances under the little ... button that lives under the history menu. I think that the clearance menu should actually just reuse our params and groups we already have but be a place to bind them together. The groups are interesting because normally those group together actual surfaces or lines or dots etc. But in this case it is actually grouping the fact that a surface owns a clearance. So selecting one surface of the group shouldn't select all like groups normally do. Also if we offer to select a group in the clearence tool, and groups include other generic groups, maybe that would confusing? like if a group of verticies or edges was in the drop down list to apply a clearence to? that wouldn't make sense. So what do you think? should we try to reuse our current groups and perams so we don't make duplicate systems? or not?
 
 ## in_3408 — 2026-12-24 — directive
+First try of the photo-to-sketch prototype (`in_3406`): a picture of a cork gasket (attached, not kept in the repository).
+
+> okay it got a little weird, try with this image
+
+## in_3409 — 2026-12-24 — preference
+On how much a photo trace may assume (`q_photo_to_cad`): capture what is there, and let the user say what to perfect.
+
+> Maybe what we should do is put this into the hands of the user somehow. So the goal of the app is to accurately capture the data in reality as it sees with no guessing, then there is some way for the user to specify how much guessing to apply and where. So for example, if the user knows that the gasket really has the same holes and corners, they could click and say perfect this part perfect that part etc. How does that sound? or maybe instead of portion specific it should perfect the whole file together? or maybe both systems?
+
+
+## in_3410 — 2026-12-24 — directive
 The design of the clearance tool's second version.
 
 > Okay so lets reuse param, but clearance groups will be their own thing. Lets have it so that the clearance tool has two main things, a drop down to select a group plus a create group button, and a drop down to select a clearance plus the ability to create clearance button. If you just select a surface and pull with its pull arrow, then that sets the clearance directly on that part and makes a group for it and a clearance value for it, that also makes an entry in clearance and groups for others to use. Groups and clearances need to be deletable from the menu, renamable. We should reuse the stuff we already have for this, trash can icon on row, click the name to rename etc.

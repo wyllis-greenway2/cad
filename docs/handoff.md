@@ -10765,4 +10765,9 @@ Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date un
 
 ## Handoff 2976 — 2026-12-24
 
-`in_3408`: surface clearance, second version (`dec_clearance_tool`): a list under the History "…", clearances are parameters (new command `renameParameter`), its own groups, a pull arrow. `ui/fitpanel.ts` is gone. Projects from the first trial open without its clearances. **Shared wiring changed:** `controller.ts` (orbit, dragEnd, rename, the panel kept with the tool), `frame.ts` (gizmo, panel), `ui/panel.ts`, `paramscene.ts`. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
+`in_3408`: `prototypes/photo-outline` tried on the owner's gasket picture in node; transparent background mended (not run in a page), results and what is still wrong in its README. Checked: the scripts parse, `run.ts`, docs.
+
+
+## Handoff 2977 — 2026-12-24
+
+`in_3410`: surface clearance, second version (`dec_clearance_tool`): a list under the History "…", clearances are parameters (new command `renameParameter`), its own groups, a pull arrow. `ui/fitpanel.ts` is gone. Projects from the first trial open without its clearances. **Shared wiring changed:** `controller.ts` (orbit, dragEnd, rename, the panel kept with the tool), `frame.ts` (gizmo, panel), `ui/panel.ts`, `paramscene.ts`. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.

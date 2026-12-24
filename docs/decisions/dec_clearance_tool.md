@@ -25,7 +25,7 @@ The human tried the look in `prototypes/clearance-ghost` and said it looks right
 
 Open points are in `q_clearance_families`.
 
-## The second version (`in_3408`), after the first was tried
+## The second version (`in_3410`), after the first was tried
 
 - The tool is a list, **Clearances**, under the History list's "…" button.
 - **A clearance is a parameter** (`dec_named_parameters`). Clearance groups are the tool's own, not the selection groups: picking one face picks only it.

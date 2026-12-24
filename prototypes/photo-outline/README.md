@@ -32,3 +32,11 @@ The synthetic case is far kinder than a real one. Expected to hurt, none of it m
 - **Shadows**, shine, and a part close in colour to the background.
 - **Lens distortion**, not corrected.
 - Not done: ellipses and freeform curves (they become strings of arcs), tangency constraints, sketch constraints of any kind.
+
+## First picture from the owner (`in_3408`, a cork gasket, 580 x 290, transparent background, soft shadow)
+Run in node, not in a browser. A browser reads transparent pixels as black, which gave 222 lines and 42 arcs (reproduced by laying the
+picture on black; the likely cause of "weird", not seen in the owner's browser); the page now lays it on black or white, whichever
+contrasts (not run). On white: the 4 holes as equal circles, the bores as arcs, straight sides. Still wrong: each bore is 2 or 3 arcs
+(radii up to 7 % apart), the grey side edge and shadow are inside the outline, and the four corners are not alike (one is a tiny chamfer).
+A tighter threshold eats the speckled cork; a tighter tolerance breaks the slightly bowed sides into pieces. Also changed: neighbouring arcs
+on one circle merge (did not trigger here), near-equal radii are shared, and squaring no longer tilts a line by more than 0.75 of the tolerance.
