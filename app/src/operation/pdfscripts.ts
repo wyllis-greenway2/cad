@@ -1,4 +1,4 @@
-// THE LETTERS A PDF HAS NO FONT OF ITS OWN FOR (`dec_drawings`, `in_3330`, `in_3331`): Chinese, Japanese, Korean, Hindi, Bengali, Thai, Vietnamese and whatever else Noto Sans holds, shaped by HarfBuzz (conjuncts,
+// THE LETTERS A PDF HAS NO FONT OF ITS OWN FOR (`dec_drawings`, `in_3341`, `in_3342`): Chinese, Japanese, Korean, Hindi, Bengali, Thai, Vietnamese and whatever else Noto Sans holds, shaped by HarfBuzz (conjuncts,
 // vowel reordering, mark placement) into glyph outlines that `sheetpdf.ts` fills. The fonts' bytes are asked of the caller (`platform/fonts.ts` in the page, the files in a test) and only for the letters in the
 // words given; HarfBuzz itself is loaded then too.
 

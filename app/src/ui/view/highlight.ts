@@ -2,8 +2,8 @@
 // balls for picked lines and corners, amber for what a relation ties the selection to.
 import { sketchIdOf, isConstruction } from "../../interaction/api.ts";
 import * as THREE from "three";
-import type { Scene, Ref, Vec3, Plane } from "../../interaction/api.ts";
-import { outlineOf, lookup, settings, normalOfPlane, consumed, faceEdges, edgeCentre, sketchOfEdge, splineWorld } from "../../interaction/api.ts";
+import type { Scene, Ref, Vec3 } from "../../interaction/api.ts";
+import { outlineOf, lookup, settings, normalOfPlane, faceEdges, edgeCentre, sketchOfEdge, splineWorld } from "../../interaction/api.ts";
 import type { Camera } from "../../interaction/camera.ts";
 import { surfaceTriangles } from "../../interaction/surfaces.ts";
 import { centreDots } from "../../interaction/centredots.ts";

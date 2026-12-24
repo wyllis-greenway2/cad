@@ -1,4 +1,4 @@
-// The small picture of each mini lesson's chapter (`dec_mini_lessons`, `in_3330`: every lesson's card shows what it teaches, not one circle or cylinder for all).
+// The small picture of each mini lesson's chapter (`dec_mini_lessons`, `in_3341`: every lesson's card shows what it teaches, not one circle or cylinder for all).
 // A picture is drawn on the tag's little stage (240 x 132, `ui/guidedemo.ts`) in its style and theme colours: what is there before, and at `p` = 1 what the lesson makes of it. `at` is where the pointer presses,
 // `to` where a drag ends. Nothing here is words of a language (names of standards, numbers and key names only), so there is nothing to translate. The mouse stands in the bottom right corner (x over 204, y over 84).
 import { iconSvg } from "./icons.ts";

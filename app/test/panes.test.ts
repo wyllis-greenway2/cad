@@ -16,7 +16,6 @@ import { projector, homeCamera } from "../src/interaction/camera.ts";
 import { gizmoOf } from "../src/interaction/control/handles.ts";
 import { sectionNow } from "../src/interaction/control/section.ts";
 import { BODY_OBJECT } from "../src/compiler/body.ts";
-import { hitHandle } from "../src/interaction/gizmo.ts";
 
 await kernel.init();
 const env = { w: 800, h: 600, now: 0 } as never;

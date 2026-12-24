@@ -1,4 +1,4 @@
-// The bytes of the fonts a drawing's PDF writes other scripts with (`dec_drawings`, `in_3331`): each file (`vendor/fonts/`, licence there) is an asset of its own in the build, fetched only when a PDF needs it
+// The bytes of the fonts a drawing's PDF writes other scripts with (`dec_drawings`, `in_3342`): each file (`vendor/fonts/`, licence there) is an asset of its own in the build, fetched only when a PDF needs it
 // (the browser keeps it, as every asset with a hash in its name). Which font is needed is decided in `operation/pdfscripts.ts`.
 import { gunzipSync } from "fflate";
 

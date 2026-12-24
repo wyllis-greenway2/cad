@@ -164,7 +164,7 @@ export function screwAndHole(scene: Scene, selection: readonly Ref[]): ScrewAndH
 }
 
 /** Where the screw goes: its axis turned onto the hole's by the shortest way, its seat on the hole's seat (flush with the face, or on the floor of the counterbore). */
-export function screwInPose(screw: ScrewNow, hole: HoleNow): Rigid {
+function screwInPose(screw: ScrewNow, hole: HoleNow): Rigid {
   const m = turnBetween(screw.dir, hole.dir);
   const target = add(hole.at, scale(hole.dir, -hole.record.seat));
   return { turn: flat(m), shift: sub(target, turned(m, screw.seat)), k: 1 };

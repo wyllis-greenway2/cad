@@ -24,13 +24,13 @@ import { lengthOf, pointAt, pathOf } from "../operation/pathrepeat.ts";
 import { rowsFromEdges, rowsAlongLine, autoRows } from "./holerows.ts";
 import type { RowSurface, RowsMade } from "./holerows.ts";
 import { readFaceOutline, readLinesPath, planeBasis } from "../operation/pathmaps.ts";
-import { pathRuleFields, pathRepeatNumbers, pathRepeatStart } from "./pathrepeat.ts";
+import { pathRepeatNumbers, pathRepeatStart } from "./pathrepeat.ts";
 import type { PathRepeatValues } from "./pathrepeat.ts";
 import { faceEdges } from "./offsetbody.ts";
 import { hostOfFace, namedHost } from "./faceedit.ts";
 import type { HostRecord } from "../operation/holehost.ts";
-import { partDrawing, receiverDrawing } from "./partdrawing.ts";
-import { receiverLabel, countersink, counterbore, FASTENER_FAMILIES, FASTENER_SIZES, FASTENER_SOURCES, CLEARANCE_FIT_LIST as CLEARANCE_FITS, RECEIVER_KINDS, isFastenerSize, receiversText, makeNut, makeCountersunk, makeWasher, farNutSteps, makeSocketHead, lengthAdvice, STANDARD_LENGTHS, countersunkDims, socketHeadDims, clearanceHole, tapHole, chartEngagement, nutTrap, receiverProblem, receiverSteps, screwFor, seatDepth, washerable, washerTop, washerInPlace, washerDims, longestStandard, shortestStandard, screwInPlace, nutInPlace, farNutInPlace, holeNumbers, holeStandard, ownOfKind, OWN_FOR, sinkDepth } from "../operation/fasteners.ts";
+import { partDrawing } from "./partdrawing.ts";
+import { receiverLabel, countersink, FASTENER_FAMILIES, FASTENER_SIZES, FASTENER_SOURCES, CLEARANCE_FIT_LIST as CLEARANCE_FITS, RECEIVER_KINDS, isFastenerSize, receiversText, makeNut, makeCountersunk, makeWasher, farNutSteps, makeSocketHead, lengthAdvice, STANDARD_LENGTHS, countersunkDims, socketHeadDims, clearanceHole, nutTrap, receiverProblem, receiverSteps, screwFor, seatDepth, washerable, washerTop, washerInPlace, washerDims, longestStandard, shortestStandard, screwInPlace, nutInPlace, farNutInPlace, holeNumbers, holeStandard, ownOfKind, OWN_FOR, sinkDepth } from "../operation/fasteners.ts";
 import type { FastenerFamily, FastenerSize, PartSteps, ReceiverKind, ClearanceFit, FaceSpot, HoleOwn, HoleOwnKey, HoleNumbers } from "../operation/fasteners.ts";
 
 export interface AddPartValues { family: string; size: string; length: string; /** a socket head screw's head: "knurled" (the default) or "smooth" */ head?: string }
@@ -277,8 +277,6 @@ export function receiverContext(session: Session): ReceiverContext | null {
   const linePath = drawn.length ? readLinesPath(sc, drawn, f.value.face) : null;
   return { edges: f.value.lines.length - drawn.length, places: f.value.points.length, lines: drawn.length, outline, linePath: linePath ? (linePath.ok ? ok(linePath.value.path) : linePath) : null };
 }
-/** Where the dialog starts the holes: at the places picked, else along the lines selected, else in the middle of the face. */
-export const receiverStartFor = (session: Session): ReceiverValues => { const c = receiverContext(session); return { ...receiverStart(), place: c && c.places ? "picked" : c && c.lines ? "lines" : "centre" }; };
 const PLACES = ["centre", "picked", "auto", "outline", "edge", "midline", "lines", "single"] as const;
 type Where = (typeof PLACES)[number];
 const whereOf = (v: ReceiverValues, ctx?: ReceiverContext | null): Where => {
@@ -290,47 +288,6 @@ const whereOf = (v: ReceiverValues, ctx?: ReceiverContext | null): Where => {
 export const receiverKinds = (): { id: string; label: string }[] => RECEIVER_KINDS.map((k) => ({ id: k.id, label: k.short }));
 /** The sizes the helper bar offers. */
 export const receiverSizes = (): string[] => [...FASTENER_SIZES];
-export function receiverDialog(v: ReceiverValues, places = 0, ctx?: ReceiverContext | null): Dialog {
-  const kind = kindOf(v.kind);
-  const size = isFastenerSize(v.size) ? v.size : "M3";
-  const fit = fitOf(v.fit);
-  const family: FastenerFamily = kind === "countersunk" ? "countersunk" : kind === "counterbore" ? "socketHead" : "nut";
-  const where = whereOf(v, ctx);
-  const rules = pathRuleFields({ ...pathRepeatStart(), ...v } as PathRepeatValues, ctx ? (where === "lines" ? ctx.linePath : ctx.outline) : null, "hole");
-  return {
-    title: ctx && (where === "outline" || where === "lines") ? "Fastener holes along a path" : places > 1 ? `Fastener holes (${places})` : "Fastener hole",
-    ok: "Cut",
-    fields: [
-      { id: "kind", label: "Receiver", type: "choice", layout: "cards", value: kind, choices: RECEIVER_KINDS.map((k) => ({ value: k.id, label: k.short, image: receiverDrawing(k.id, size, fit, 84, 72) })) },
-      { id: "size", label: "Size (coarse thread)", type: "choice", layout: "chips", value: size, choices: FASTENER_SIZES.map((s) => ({ value: s, label: s })), note: `all the receivers: ${receiversText(size, family)}` },
-      { id: "picture", label: "Cut across, at its size", type: "picture", value: receiverDrawing(kind, size, fit, 170, 140) },
-      ...(kind === "tapped" ? [] : [{ id: "fit", label: "Clearance (ISO 273)", type: "choice" as const, layout: "chips" as const, value: fit, choices: CLEARANCE_FITS.map((f) => ({ value: f, label: `${f} (${clearanceHole(size, f)} mm)` })) }]),
-      ...(kind === "tapped" ? [{ id: "engagement", label: "Thread engagement (%), empty is the chart's drill", type: "text" as const, value: v.engagement ?? "", note: engagementNote(size, v.engagement ?? "") }] : []),
-      { id: "depth", label: "Depth (mm), empty goes right through", type: "text", value: v.depth, note: kind === "nutPocket" ? `the pocket is ${nutTrap(size).depth} mm deep, the hole goes on through` : "" },
-      ...(ctx ? [{ id: "place", label: "Where the holes go", type: "choice" as const, layout: "chips" as const, value: where, choices: [
-        { value: "centre", label: "In the middle of the face" },
-        { value: "picked", label: places > 1 ? `At the ${places} places picked` : "At the place picked", ...(ctx.places ? {} : { disabled: "select corners or circles with the face" }) },
-        { value: "outline", label: "Along the face's outline", ...(ctx.outline?.ok ? {} : { disabled: ctx.outline?.ok === false ? ctx.outline.error : "the face has no outline to follow" }) },
-        { value: "lines", label: "Along the lines selected", ...(ctx.lines ? {} : { disabled: "select lines or arcs with the face" }) },
-      ] }] : []),
-      ...(ctx && (where === "outline" || where === "lines")
-        ? [{ ...rules.picture, id: "pathpicture", label: where === "outline" ? "Holes along the outline" : "Holes along the lines" }, ...rules.fields]
-        : [
-          { id: "dx", label: places ? "Across the face from the place picked (mm)" : "Across the face from its middle (mm)", type: "text" as const, value: v.dx },
-          { id: "dy", label: places ? "Up the face from the place picked (mm)" : "Up the face from its middle (mm)", type: "text" as const, value: v.dy, note: "the sizes are the standard's; the printer's offset is added when it is made for printing" },
-        ]),
-    ],
-  };
-}
-
-/** What the engagement typed gives: the hole it makes, or why it is not one. */
-function engagementNote(size: FastenerSize, text: string): string {
-  const e = engagementOf(text);
-  if (e === null) return "type a number of percent, for example 75";
-  const hole = tapHole(size, e);
-  return `hole ${hole} mm${e === undefined ? ` (the chart's drill: ${round1(chartEngagement(size) * 100)}% of the ISO basic engaged height)` : ""}; less engagement is a bigger hole: easier to tap, a weaker thread; a percentage here is counted on the ISO basic profile`;
-}
-const round1 = (x: number): number => Math.round(x * 10) / 10;
 /** The engagement typed as a fraction: undefined for empty (the chart's drill), null for something that is not a number. */
 const engagementOf = (text: string): number | undefined | null => {
   if (text.trim() === "") return undefined;
@@ -483,7 +440,7 @@ export function receiverPlan(session: Session, v: ReceiverValues): Result<Receiv
     spots = [{ ...sp, centre: o.at }];
     one = { dims: o.dims, from: o.from, outside: o.outside };
     if (v.snapLine && v.snapLine.length > 1) guide = [v.snapLine];
-    along = true; // (its place is its own: the two offsets of the old dialog are not added)
+    along = true; // (its place is its own: the two offsets `dx` and `dy` are not added)
   } else spots = (where === "picked" ? fv.points : [sp.centre]).map((c): FaceSpot => ({ ...sp, centre: c })); // (the places picked, or the middle of the face)
   const baseAll = spots.map((q) => q.centre);
   for (const [i, t] of Object.entries(where === "single" ? {} : (v.moved ?? {}))) { // (a hole the pointer moved: onto the face at the place it was put)

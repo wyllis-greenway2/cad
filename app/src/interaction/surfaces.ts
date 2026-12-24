@@ -1,7 +1,7 @@
 // Surfaces as triangles (flat xyz), for drawing a part's highlight and its fill: a world pane, a flat face of the body, a closed loop of lines, a disk.
 // Pure; the view turns these into meshes.
 import type { Vec3 } from "../math/vec.ts";
-import { add, scale, sub, dot } from "../math/vec.ts";
+import { add, scale } from "../math/vec.ts";
 import type { Lookup, Part } from "../operation/part.ts";
 import { circleOf, loopPoints, localOf, liftOf } from "../operation/part.ts";
 import { triangulate, joinTouching, withHoles2d } from "../operation/polygon.ts";

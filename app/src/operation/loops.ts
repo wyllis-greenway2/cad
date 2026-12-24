@@ -1,10 +1,10 @@
 // Closed shapes from drawn lines: a loop of lines is a face (a sketch is not a thing; this is how a closed shape gets its face, `dec_clean_engine_design` section 2).
 import type { Ref } from "../shared/ref.ts";
 import { ref as mkRef } from "../shared/ref.ts";
-import type { Lookup, Face, Part, Line } from "./part.ts";
+import type { Lookup, Face, Part } from "./part.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { sub, dot } from "../math/vec.ts";
-import { circleOf, loopPoints, inPolygon, pointOf, normalOfPlane } from "./part.ts";
+import { circleOf, loopPoints, inPolygon } from "./part.ts";
 import type { Scene } from "./scene.ts";
 import { regionsOf } from "./regions.ts";
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Makes app/vendor/fonts/: the Noto fonts a drawing's PDF writes Chinese, Japanese, Korean, Hindi, Bengali, Thai and Vietnamese with (`dec_drawings`, `in_3330`, `in_3331`), each the whole Regular TTF packed with gzip.
+// Makes app/vendor/fonts/: the Noto fonts a drawing's PDF writes Chinese, Japanese, Korean, Hindi, Bengali, Thai and Vietnamese with (`dec_drawings`, `in_3341`, `in_3342`), each the whole Regular TTF packed with gzip.
 //
 //   node tools/fonts/get_noto.mjs      (fetches the font packages from the npm registry into a temporary folder; nothing is installed into the app)
 //

@@ -36,8 +36,6 @@ const edgeName = (a: Vec3, b: Vec3, m: Vec3): Ref => bodyRef("body", `e@${key(a)
 const cylName = (c: { axis: number; center: Vec3; radius: number; lo: number; hi: number }): Ref => bodyRef("body", `c@${key([c.axis, ...c.center, c.radius, c.lo, c.hi])}`);
 export const faceName = (n: Vec3, d: number, at?: Vec3): Ref => bodyRef("body", `f@${key([...n, d])}${at ? `~${key(at)}` : ""}`);
 
-const vec = (s: string): Vec3 => s.split(",").map(Number) as unknown as Vec3;
-
 /** The points of a curved edge (flat x, y, z of segments, as the kernel meshes them) from one end to the other, thinned to a few dozen: what is drawn of the edge to pick and to light, `Line.path`. */
 function pathOf(flat: ArrayLike<number>, a: Vec3, b: Vec3): Vec3[] {
   const pts: Vec3[] = [];

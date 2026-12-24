@@ -11,7 +11,7 @@ export function plainBodyName(name: string): string {
 }
 
 /**
- * The number each body without a given name goes by ("Body 2"): its place among the bodies, moved on past a number a body's given name already takes, so two bodies never go by one name (`in_3330`).
+ * The number each body without a given name goes by ("Body 2"): its place among the bodies, moved on past a number a body's given name already takes, so two bodies never go by one name (`in_3341`).
  * Worked out from the model as it is, nothing is written in the file: a file saved with two such names opens with them told apart.
  */
 export function bodyNumbers(scene: Scene): Map<Ref, number> {

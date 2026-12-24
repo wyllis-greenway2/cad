@@ -27,7 +27,6 @@ function plate() {
   const pick = (refs: string[], from = s): Session => ({ ...from, click: { ...from.click, selection: refs as never } });
   return { s, r, c, pick };
 }
-const text = (b: Uint8Array) => new TextDecoder().decode(b);
 
 test("the lines to mark are the selected ones (a figure's lines and holes), of one drawing; nothing selected, or lines of two planes, says why", () => {
   const { s, r, c, pick } = plate();

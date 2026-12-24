@@ -8,7 +8,7 @@
 import type { Intent } from "../shared/input.ts";
 
 type Rule = "inside" | "own" | "outside";
-export const OP_RULE: Record<Intent["type"], Rule> = {
+const OP_RULE: Record<Intent["type"], Rule> = {
   // the pointer, and looking round
   hover: "inside", hoverEnd: "inside", tapAim: "inside", movePoint: "inside", hold: "inside", holdFlash: "inside", holdHidden: "inside", learnRestart: "inside", learnHold: "inside",
   orbit: "inside", pan: "inside", zoom: "inside", walk: "inside", swivel: "inside", turn: "inside", look: "inside", standardView: "inside", resetView: "inside", home: "inside", fitAll: "inside",

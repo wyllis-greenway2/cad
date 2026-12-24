@@ -1,8 +1,7 @@
-import { iconSvg } from "./icons.ts";
 import { bubbleCss, COARSE } from "./look.ts";
 import { standClear } from "../interaction/bubbleplace.ts";
 import { panelShell, panelTitle, panelRow, numberInput } from "./panelkit.ts";
-import { C, LAYER, WEIGHT, fontOf, halfOf, SPACE } from "../shared/style.ts";
+import { C, LAYER, WEIGHT, fontOf, SPACE } from "../shared/style.ts";
 import { plainField } from "./plainfield.ts";
 import { paintLock, lockTitle } from "./lockmark.ts";
 // The value bubble (`in_124`, `in_127`): while an operation or a tool runs, a small bubble like a constraint's number sits by what it sets (the tip of the push / pull arrow, the edge, the

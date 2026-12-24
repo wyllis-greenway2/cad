@@ -1,4 +1,4 @@
-// A boss or a pocket sketched on the face of a turned block takes a new depth at its pencil (`in_3330`). The roadmap had a refusal here ("the shape is not on a plane"); it was not reproduced the way the app
+// A boss or a pocket sketched on the face of a turned block takes a new depth at its pencil (`in_3341`). The roadmap had a refusal here ("the shape is not on a plane"); it was not reproduced the way the app
 // makes these steps (the sketch on a face is on a drawn plane of its own, `planeForDrawing`), and this keeps that way working.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -47,7 +47,7 @@ function made(angle: number, sign: 1 | -1): { s: Session; boss: string } {
 
 for (const angle of [90, -90, 180, 30]) {
   for (const sign of [1, -1] as const) {
-    test(`[in_3330] the pencil deepens a ${sign > 0 ? "boss" : "pocket"} on a block turned ${angle} degrees, and it opens again`, () => {
+    test(`[in_3341] the pencil deepens a ${sign > 0 ? "boss" : "pocket"} on a block turned ${angle} degrees, and it opens again`, () => {
       const m = made(angle, sign);
       near(volume(m.s), 120000 + sign * 36 * 5);
       let st = reduce({ ...createState(m.s), cam: homeCamera(), panel: "history" }, { type: "stepEdit", id: m.boss }, env);

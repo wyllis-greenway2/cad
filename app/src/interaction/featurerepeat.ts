@@ -9,7 +9,6 @@ import { figureRefs, figureDepths } from "../operation/scene.ts";
 import type { Part } from "../operation/part.ts";
 import { normalOfPlane } from "../operation/part.ts";
 import { whyNotFeature, madeItsBody, featureOf, FEATURE_CAN, FEATURE_WORDS } from "../operation/featurerepeat.ts";
-import { BODY_OBJECT } from "./engine.ts";
 import { objectOf } from "./objects.ts";
 import { stepOfPart } from "./facestep.ts";
 import { stepLabel } from "./panels.ts";

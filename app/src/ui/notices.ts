@@ -1,6 +1,6 @@
 // THE ONE RENDERER OF NOTICES (`in_665`, `dec_ui_unification`): draws the list `interaction/notice.ts` describes. Each kind has its place and look, but they are made here, by one code, and a notice with a button
 // reports it the same way whichever kind it is. Nothing else in the page puts words on the screen for the person (a dialog and the settings page are pages, not notices).
-import { WHITE_PILL, ICON_AT, COARSE, TOUCH_MIN, BAR_BTN, choiceRow, pillShape, pulseWarn, roundButton, onPress, warnMark } from "./look.ts";
+import { WHITE_PILL, ICON_AT, COARSE, TOUCH_MIN, BAR_BTN, choiceRow, pillShape, pulseWarn, warnMark } from "./look.ts";
 import { iconSvg } from "./icons.ts";
 import { t as tr, language } from "../shared/i18n.ts";
 import { createLongHint } from "./longhint.ts";

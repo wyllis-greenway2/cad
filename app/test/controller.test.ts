@@ -35,7 +35,6 @@ const click = (st: AppState, p: Vec3, count = 1, shift = false, now = 0) => {
 const settle = (st: AppState) => advance(st, 1e9);
 const SIDE: Vec3 = [20, 4, 8]; // a point on the +X face (away from the world pane inside the body, which is hidden behind the face)
 const TOP: Vec3 = [0, 5, 20]; // a point on the top face
-const OFF: Vec3 = [5000, 5000, 5000];
 
 test("a click selects, a click on nothing lets go, Shift adds, Esc lets go", () => {
   let st = boxState();

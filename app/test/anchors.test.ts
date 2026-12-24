@@ -108,7 +108,6 @@ test("a selected circle whose centre is near the centre of the body's edge is of
   assert.ok(Math.hypot(c[0]! - round.center[0], c[1]! - round.center[1]) < 1e-6, "the centres are one");
 });
 
-import { compile } from "../src/compiler/compile.ts";
 
 test("a constraint to an edge of the body follows the edge when the body changes: a deeper body, a bigger chamfer (`in_309`)", () => {
   const s = open();

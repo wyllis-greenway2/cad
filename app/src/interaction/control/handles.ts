@@ -43,7 +43,7 @@ import { candidatesAt } from "../picking.ts";
 import { projector, basis, viewAxes, nearTolMm } from "../camera.ts";
 import { lookup } from "../../operation/scene.ts";
 import { splineSetCommand } from "../../operation/splinering.ts";
-import { pointOf, splineWorld, splineStored, normalOfPlane } from "../../operation/part.ts";
+import { splineWorld, splineStored, normalOfPlane } from "../../operation/part.ts";
 import { doOrbit } from "./viewing.ts";
 import { finishBox } from "./box.ts";
 import type { AppState, Env } from "./state.ts";

@@ -1,6 +1,6 @@
 // A DRAWING SHEET AS DRAWING OPERATIONS (`dec_drawings`): the lines, circles, arcs and words of a sheet in sheet millimetres (y up), before they are written as any file. The PDF writer (`sheetpdf.ts`) and the DXF
 // writer (`sheetdxf.ts`) take these; the marks that go over the sheet on the page (the dimensions, `drawingdim.ts`) are made as these too and drawn as SVG by `opsToSvg`. Pure data in, data out.
-import type { Drawing, TitleBlock, ViewPiece, ViewPieces } from "./drawing.ts";
+import type { Drawing, ViewPiece, ViewPieces } from "./drawing.ts";
 import { SHEET } from "../shared/style.ts";
 import { cellName, gridCells } from "./titlegrid.ts";
 import { t, type Say } from "../shared/i18n.ts";

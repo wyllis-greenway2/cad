@@ -13876,6 +13876,20 @@ The answer to the AI's recommendation not to show the winning order of rounds fi
 
 ## in_3330 — 2026-12-23 — directive
 
+> The boolean subtract tool doesn't work at all, it is terrible. Boolean subtract should go into wire-frame like the parts boolean operation, and just let swap who cuts who, and let you  keep or toss the cutter with the plus minus toggle thing that the parts boolean operation uses
+
+## in_3331 — 2026-12-24 — rejection
+
+> Leave it
+
+## in_3340 — 2026-12-24 — directive
+
+(to "Should I start with the safe batch of deletions and small fixes?", after the survey of what else to clean up in the code)
+
+> Do the safe batch
+
+## in_3341 — 2026-12-23 — directive
+
 (quoting back the AI's list of what is still open on the owner's branch; the message ends mid-word, the listed line reads on "and some lessons accept the wrong action")
 
 > can you please work on this stuff "Renaming a body to the next automatic name can give two bodies the same name.
@@ -13894,7 +13908,7 @@ The answer to the AI's recommendation not to show the winning order of rounds fi
 > * A page error can happen on first load.
 > * Most mini lesson cards show a generic picture, and some le"
 
-## in_3331 — 2026-12-23 — approval
+## in_3342 — 2026-12-23 — approval
 
 The answers to three questions before that work: may checks be run (headless browser and related test files one at a time, no full suite); may free Noto fonts be added so that PDF drawings can say the seven languages; merge into claude/exciting-ptolemy-rdfums when done.
 

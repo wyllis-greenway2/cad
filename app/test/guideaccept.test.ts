@@ -1,4 +1,4 @@
-// The mini lessons (`dec_mini_lessons`, `in_3330`): every chapter's card shows its own picture, and a lesson's step counts only the thing it asks for, not any use of the tool. The rules only (no page).
+// The mini lessons (`dec_mini_lessons`, `in_3341`): every chapter's card shows its own picture, and a lesson's step counts only the thing it asks for, not any use of the tool. The rules only (no page).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { MINI, mustOf, seqId, sequencesOfCourse } from "../src/interaction/guide/courses.ts";
@@ -17,7 +17,7 @@ const ok = (seq: string, f: Facts): boolean => {
   return must.ok(f);
 };
 
-test("[in_3330] every chapter of every mini lesson has a picture of its own, and it draws from start to end", () => {
+test("[in_3341] every chapter of every mini lesson has a picture of its own, and it draws from start to end", () => {
   assert.equal(new Set(ids).size, ids.length);
   for (const id of ids) {
     const pic = PICTURES[id];
@@ -30,7 +30,7 @@ test("[in_3330] every chapter of every mini lesson has a picture of its own, and
   assert.equal(new Set(drawn).size, drawn.length, "two chapters show the same picture");
 });
 
-test("[in_3330] a card's picture is the chapter's, not the general circle or cylinder", () => {
+test("[in_3341] a card's picture is the chapter's, not the general circle or cylinder", () => {
   for (const c of MINI) for (const q of sequencesOfCourse(c.id, "mouse")) for (const s of q.steps) {
     const scene = s.demo.scene;
     assert.ok(!["circle", "pull", "rim"].includes(scene.kind), `${s.id} shows ${scene.kind}`);
@@ -38,14 +38,14 @@ test("[in_3330] a card's picture is the chapter's, not the general circle or cyl
   }
 });
 
-test("[in_3330] a boolean lesson counts its own boolean only; Subtract cuts the low block", () => {
+test("[in_3341] a boolean lesson counts its own boolean only; Subtract cuts the low block", () => {
   const made = (mode: string, first = "body-low"): Facts => facts({ steps: [step("extrude", {}, { id: "low" }), step("combine", { mode }, { made: [first] })] });
   const modes = { add: "add", subtract: "subtract", intersect: "intersect", parts: "regions" };
   for (const [chapter, mode] of Object.entries(modes)) for (const other of Object.values(modes)) assert.equal(ok(`boolean/${chapter}`, made(other)), other === mode, `${chapter} with ${other}`);
   assert.equal(ok("boolean/subtract", made("subtract", "body-tall")), false);
 });
 
-test("[in_3330] Scale asks to grow, Offset and the offset plane ask which way", () => {
+test("[in_3341] Scale asks to grow, Offset and the offset plane ask which way", () => {
   assert.ok(ok("scale/grow", facts({ steps: [step("scale", { value: 1.4 })] })));
   assert.ok(!ok("scale/grow", facts({ steps: [step("scale", { value: 0.6 })] })));
   assert.ok(ok("scale/grow", facts({ stretched: [1.3, 1, 1] })));
@@ -58,21 +58,21 @@ test("[in_3330] Scale asks to grow, Offset and the offset plane ask which way", 
   assert.ok(ok("offsetplane/offsetplane-in", facts({ heights: [5] })) && !ok("offsetplane/offsetplane-in", facts({ heights: [15] })));
 });
 
-test("[in_3330] Revolve reads the rise of one turn from the step's whole rise", () => {
+test("[in_3341] Revolve reads the rise of one turn from the step's whole rise", () => {
   const rev = (angle: number, advance: number, dy = 0): Facts => facts({ steps: [step("revolve", { angle, advance, ax: 0, ay: 0, az: 0, dx: 0, dy, dz: dy ? 0 : 1 })] });
   assert.ok(ok("revolve/spiral", rev(1440, 48)) && !ok("revolve/spiral", rev(1440, 12)));
   assert.ok(ok("revolve/down", rev(720, -24)) && !ok("revolve/down", rev(720, 24)));
   assert.ok(ok("revolve/twist", rev(90, 11.25, 1)) && !ok("revolve/twist", rev(90, 45, 1)));
 });
 
-test("[in_3330] the first course's cut through counts only an extrusion that goes into the part, once let go", () => {
+test("[in_3341] the first course's cut through counts only an extrusion that goes into the part, once let go", () => {
   const two = (depth: number, over: Record<string, unknown> = {}): Facts => facts({ faceCircles: 1, steps: [step("extrude", { depth: 20 }), step("extrude", { depth })], ...over });
   assert.ok(cutDown(two(-25)));
   assert.ok(!cutDown(two(10)));
   assert.ok(!cutDown(two(-25, { dragging: true })));
 });
 
-test("[in_3330] a check is asked only of an action that finishes the chapter", () => {
+test("[in_3341] a check is asked only of an action that finishes the chapter", () => {
   assert.ok(mustOf("boolean", "boolean/add", "added:combine"));
   assert.equal(mustOf("boolean", "boolean/add", "added:move"), undefined);
 });

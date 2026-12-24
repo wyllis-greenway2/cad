@@ -103,7 +103,7 @@ import { drawSquaredRectangle } from "../src/operation/build.ts";
 import { nextId } from "../src/operation/scene.ts";
 import { run } from "../src/interaction/session.ts";
 import type { Session } from "../src/interaction/session.ts";
-import { cutReceiver, receiverDialog, receiverStart, selectedFace, whyNoReceiver } from "../src/interaction/addpart.ts";
+import { cutReceiver, receiverStart, receiverKinds, receiverSizes, fitChoices, selectedFace, whyNoReceiver } from "../src/interaction/addpart.ts";
 import { receiverProblem, receiverProfile } from "../src/operation/fasteners.ts";
 
 const select = (s: Session, refs: string[]): Session => ({ ...s, click: { ...s.click, selection: refs as never } });
@@ -175,11 +175,10 @@ test("the receiver's outline starts and ends on the axis and its countersink is 
   const [flat, cone] = [p[2]!, p[3]!]; // (the mouth, then where the cone meets the hole)
   assert.ok(Math.abs((flat[0] - cone[0]) - (flat[1] - cone[1])) < 1e-9);
 });
-test("the dialog lists the receivers, sizes and clearances, and takes the clearance away for a hole to tap", () => {
-  const d = receiverDialog(receiverStart());
-  assert.deepEqual(d.fields.map((f) => f.id), ["kind", "size", "picture", "fit", "depth", "dx", "dy"]);
-  assert.ok(d.fields.find((f) => f.id === "fit")!.choices!.some((c) => c.label === "medium (3.4 mm)"));
-  assert.deepEqual(receiverDialog({ ...receiverStart(), kind: "tapped" }).fields.map((f) => f.id), ["kind", "size", "picture", "engagement", "depth", "dx", "dy"]);
+test("the fastener panel is given the receivers, the sizes and the clearances of the size", () => {
+  assert.deepEqual(receiverKinds().map((k) => k.id), ["clearance", "countersunk", "counterbore", "tapped", "nutPocket", "drillTap"]);
+  assert.deepEqual(receiverSizes(), [...FASTENER_SIZES]);
+  assert.ok(fitChoices("M3").some((c) => c.id === "medium" && c.label === "normal (3.4 mm)"));
 });
 
 // ---- the washer and the socket head cap screw ----
@@ -239,7 +238,6 @@ test("the dialog offers four families, asks the length for both screws only, and
   assert.deepEqual(f("washer").fields.map((x) => x.id), ["family", "size", "picture"]);
   assert.ok(f("socketHead").fields[0]!.note?.includes("CDE Fasteners") && f("washer").fields[0]!.note?.includes("Westfield"));
   assert.ok(f("socketHead").fields[1]!.note?.includes("counterbore"));
-  assert.ok(receiverDialog({ ...receiverStart(), kind: "counterbore" }).fields[1]!.note?.includes("counterbore"));
 });
 test("a message names the family as the person chose it", async () => {
   const { familyName } = await import("../src/interaction/addpart.ts");
@@ -297,15 +295,6 @@ test("an engagement out of range or not a number is refused with a reason", () =
   const low = cutReceiver(block().s, { ...base, kind: "tapped", engagement: "10" });
   assert.ok(!low.ok && low.error.includes("40%"));
 });
-test("the dialog has the engagement for a hole to tap only, and says what hole it makes", () => {
-  const t = (engagement: string) => receiverDialog({ ...receiverStart(), kind: "tapped", size: "M6", engagement });
-  assert.deepEqual(t("").fields.map((f) => f.id), ["kind", "size", "picture", "engagement", "depth", "dx", "dy"]);
-  assert.ok(t("").fields.find((f) => f.id === "engagement")!.note?.includes("hole 5 mm (the chart's drill: 92.4%"));
-  assert.ok(t("75").fields.find((f) => f.id === "engagement")!.note?.includes(`hole ${tapHole("M6", 0.75)} mm`));
-  assert.ok(t("x").fields.find((f) => f.id === "engagement")!.note?.includes("number of percent"));
-  assert.ok(!receiverDialog(receiverStart()).fields.some((f) => f.id === "engagement"));
-});
-
 // ---- the standard lengths ----
 import { STANDARD_LENGTHS, AVOID_LENGTHS, lengthStatus, nearbyLengths, lengthAdvice } from "../src/operation/fasteners.ts";
 import { lengthAdviceOf } from "../src/interaction/addpart.ts";
@@ -399,18 +388,13 @@ test("what cannot place a hole is refused with a reason, and with no place picke
   const two = b.refs.filter((r) => r.includes("0,0,1,8") || r.includes("0,0,-1,0"));
   assert.ok(whyNoReceiver(select(b.s, two))?.includes("one flat face"));
   assert.equal(placesPicked(select(b.s, [b.top])), 0);
-  assert.ok(receiverDialog(receiverStart(), 2).title.includes("(2)"));
-  assert.ok(receiverDialog(receiverStart(), 1).fields.find((f) => f.id === "dx")!.label.includes("place picked"));
-  assert.ok(receiverDialog(receiverStart(), 0).fields.find((f) => f.id === "dx")!.label.includes("its middle"));
 });
 
 // ---- the drawings in the pickers ----
-import { partDrawing, receiverDrawing } from "../src/interaction/partdrawing.ts";
-import { RECEIVER_KINDS } from "../src/operation/fasteners.ts";
-import type { FastenerFamily, ReceiverKind } from "../src/operation/fasteners.ts";
+import { partDrawing } from "../src/interaction/partdrawing.ts";
+import type { FastenerFamily } from "../src/operation/fasteners.ts";
 
 const FAMILIES: FastenerFamily[] = ["nut", "countersunk", "socketHead", "washer"];
-const numbersIn = (svg: string): number[] => (svg.match(/-?\d+(\.\d+)?/g) ?? []).map(Number);
 test("a part is drawn for every family and size: a closed SVG with outlines, and nothing not a number or a path", () => {
   for (const family of FAMILIES) for (const size of FASTENER_SIZES) {
     const svg = partDrawing(family, size, 12, false);
@@ -429,17 +413,7 @@ test("the drawing keeps the proportions: a longer screw is a taller drawing, and
   assert.notEqual(d(true), d(false));
   assert.ok(width(d(true)) < width(d(false)) + 1e-9);
 });
-test("a hole is drawn across, for every receiver and size, with the block and the hole as one path", () => {
-  for (const kind of RECEIVER_KINDS.map((k) => k.id) as ReceiverKind[]) for (const size of FASTENER_SIZES) {
-    const svg = receiverDrawing(kind, size, "medium");
-    assert.ok(svg.startsWith("<svg") && svg.includes('fill-rule="evenodd"'), `${kind} ${size}`);
-    assert.ok(!svg.includes("NaN") && !svg.includes("undefined"), `${kind} ${size}`);
-  }
-  assert.notEqual(receiverDrawing("clearance", "M6", "medium"), receiverDrawing("countersunk", "M6", "medium"));
-  assert.notEqual(receiverDrawing("clearance", "M6", "fine"), receiverDrawing("clearance", "M6", "coarse"));
-  assert.ok(numbersIn(receiverDrawing("nutPocket", "M8", "medium")).length > 20);
-});
-test("the pickers are visual: family and receiver cards carry a drawing each, sizes and fits are chips, and a picture shows the choice", () => {
+test("the pickers are visual: family cards carry a drawing each, sizes are chips, and a picture shows the choice", () => {
   const add = addPartDialog(addPartStart());
   const family = add.fields.find((f) => f.id === "family")!;
   assert.equal(family.layout, "cards");
@@ -449,11 +423,6 @@ test("the pickers are visual: family and receiver cards carry a drawing each, si
   assert.equal(pic.type, "picture");
   assert.ok(String(pic.value).startsWith("<svg"));
   assert.notEqual(String(addPartDialog({ ...addPartStart(), size: "M8" }).fields.find((f) => f.id === "picture")!.value), String(pic.value), "the picture follows the size");
-  const hole = receiverDialog(receiverStart());
-  assert.equal(hole.fields.find((f) => f.id === "kind")!.layout, "cards");
-  assert.ok(hole.fields.find((f) => f.id === "kind")!.choices!.every((c) => c.image?.startsWith("<svg")));
-  assert.equal(hole.fields.find((f) => f.id === "fit")!.layout, "chips");
-  assert.equal(hole.fields.find((f) => f.id === "picture")!.type, "picture");
   const halfTyped = addPartDialog({ family: "countersunk", size: "M5", length: "1" }).fields.find((f) => f.id === "picture")!;
   assert.ok(!String(halfTyped.value).includes("NaN"), "a length that cannot be made does not break the picture");
 });

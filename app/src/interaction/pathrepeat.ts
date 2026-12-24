@@ -114,8 +114,8 @@ export const pathRepeatValuesFor = (t: PathRepeatTarget): PathRepeatValues => ({
 /** Is it the feature, not the whole body, that the dialog's answers repeat? Only for a repeat begun on a feature; the feature until the other is chosen. */
 const ofFeature = (t: PathRepeatTarget, v: PathRepeatValues): boolean => !!t.body?.feature && v.what !== "body";
 /** The dialog: the rules, and a picture of the path with the places the copies stand at. `ctx` is what the selection gave. */
-/** The fields that say where copies stand along a path, and a picture of them: the spacing, the end rule, the corners, the insets, the offset. `what` names what the first place is ("figure", "body", "hole"). Shared by the path repeat's dialog and the fastener holes'. */
-export function pathRuleFields(v: PathRepeatValues, path: Result<Path> | null, what: string, label = "Where the copies stand"): { picture: Field; fields: Field[] } {
+/** The fields that say where copies stand along a path, and a picture of them: the spacing, the end rule, the corners, the insets, the offset. `what` names what the first place is ("figure", "body", "hole"). */
+function pathRuleFields(v: PathRepeatValues, path: Result<Path> | null, what: string, label = "Where the copies stand"): { picture: Field; fields: Field[] } {
   const closed = !!(path?.ok && path.value.closed);
   const n = pathRepeatNumbers(v);
   const placed = path?.ok && n.ok ? placeAlong(path.value, n.value.rules) : null;

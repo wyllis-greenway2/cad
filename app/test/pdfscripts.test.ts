@@ -1,4 +1,4 @@
-// The PDF of a drawing in the scripts Helvetica and DejaVu Sans lack (`dec_drawings`, `in_3330`, `in_3331`).
+// The PDF of a drawing in the scripts Helvetica and DejaVu Sans lack (`dec_drawings`, `in_3341`, `in_3342`).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

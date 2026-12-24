@@ -18,7 +18,6 @@ import { sendHelp } from "./platform/help-send.ts";
 import { readEnvironment, readLayout } from "./platform/environment.ts";
 import { attachInput } from "./platform/dom-input.ts";
 import { createRecognizer } from "./interaction/recognizer.ts";
-import { mateStatus } from "./operation/mates.ts";
 import { createSession, needsKernelReplay, openReplayed, openSession, openSessionSteps, saveText, settleSession, run, scene, selection, refresh } from "./interaction/session.ts";
 import type { Session } from "./interaction/session.ts";
 import type { ReceiverValues, ReceiverPlan } from "./interaction/addpart.ts";
@@ -27,14 +26,13 @@ import { pressTravel } from "./interaction/holeone.ts";
 import type { Annotation } from "./interaction/annotations.ts";
 import { actAnnotations } from "./interaction/annotations.ts";
 import { iconKey } from "./ui/icons.ts";
-import { canExport } from "./interaction/exportstl.ts";
 import { canExportFlat } from "./interaction/exportsketch.ts";
 import { laserDialog, runLaser, findingsDialog, machineChoices, machineDialog, startValues, projectMachines, recordCommands, tableRows, rowFrom, tableDialog, layersDialog, layersCommand, whyNoLayers, marksSummary, laserFaults } from "./interaction/manufacture.ts";
 import { parseLibrary, libraryText, saveMachine, removeMachine, saveSettings, removeSettings } from "./interaction/library.ts";
 import { flatSnapshot } from "./interaction/partsnapshot.ts";
 import type { LaserValues } from "./interaction/manufacture.ts";
 import { pathRepeatTarget, pathRepeatDialog, pathRepeatCommand, pathRepeatStart, pathRepeatValuesFor } from "./interaction/pathrepeat.ts";
-import { receiverStart, receiverKinds, receiverSizes, receiverContext, receiverPlan, cutReceiver, makeHolePoints, whyNoReceiver, placesPicked, receiverSurface, oneMoveTo, oneSnapAt, standardHole, standardHoleText, ownNote, hasOwn, fitChoices } from "./interaction/addpart.ts";
+import { receiverStart, receiverKinds, receiverSizes, receiverContext, receiverPlan, cutReceiver, makeHolePoints, placesPicked, receiverSurface, oneMoveTo, oneSnapAt, standardHole, standardHoleText, ownNote, hasOwn, fitChoices } from "./interaction/addpart.ts";
 import { TEXT_ID, TEXT_EDIT_ID, TEXT_WORDS, textOfSelection, textStart, textDialog, textAnswered, textState, textChanged, textRefused, textKept, textFieldOf } from "./interaction/texttool.ts";
 import type { TextAnswers } from "./interaction/texttool.ts";
 import { nameFor } from "./interaction/sniff.ts";
@@ -47,7 +45,7 @@ import { createDrawingBox } from "./ui/drawingbox.ts";
 import { fontBytes } from "./platform/fonts.ts";
 import { createScroll } from "./interaction/input/scroll.ts";
 import { createDrawingStage } from "./ui/drawingstage.ts";
-import { apartChanged, apartNow, linesNow, viewPictures, retaken, settled, cellValueCommand, gridAct, linkCommand, sheetsWithField, sheetFrom, applyAction, askViews, modelStamp, emptyDrawingCommand, drawingFile, drawingNamed, drawingPicture, drawingsOf, bodiesOf, whyNoExplode, drawingExportDialog, exportDrawings, sheetSize, viewGroup } from "./interaction/drawings.ts";
+import { apartChanged, apartNow, linesNow, viewPictures, retaken, settled, cellValueCommand, gridAct, linkCommand, sheetsWithField, sheetFrom, applyAction, askViews, modelStamp, emptyDrawingCommand, drawingNamed, drawingPicture, drawingsOf, bodiesOf, whyNoExplode, drawingExportDialog, exportDrawings, sheetSize, viewGroup } from "./interaction/drawings.ts";
 import type { Drawing, DrawingAction, ViewPieces, ViewDir } from "./interaction/drawings.ts";
 import type { GridAction } from "./interaction/drawings.ts";
 import { CELL_KINDS, cellName, dragGrid, fieldKey, findCell } from "./operation/titlegrid.ts";
@@ -64,7 +62,6 @@ import { snapMark, type Snapped } from "./operation/drawingsnap.ts";
 import { dimensionItems, pickAt, sheetPoint, viewPoint } from "./operation/drawingdim.ts";
 import type { Result } from "./shared/result.ts";
 import type { Values } from "./ui/dialog.ts";
-import type { ExportFormat } from "./interaction/exportfile.ts";
 import { exportFile } from "./interaction/exportfile.ts";
 import { aboutOf } from "./operation/file.ts";
 import { webFiles, webStore } from "./platform/web-files.ts";
@@ -84,7 +81,7 @@ import type { Change } from "./ui/settings.ts";
 import { keysFromText, keysToText, flyingGivenBack, autoFromText, autoToText, AUTO_KINDS, KEY_ACTIONS, chordOf } from "./interaction/preferences.ts";
 import { PRESETS, type PresetId } from "./interaction/presets.ts";
 import { restFromJSON, familyOfPreset, familyKeys, familySettings, familiesFromText, familiesToText, familyNameProblem, saveFamily, renameFamily, deleteFamily } from "./interaction/families.ts";
-import { units, lengthFormat, formatFromText, formatToText, lengthWithUnit, lengthBoxText, lengthText, lengthSetWithUnit, roughLength, unitName } from "./shared/units.ts";
+import { units, lengthFormat, formatFromText, formatToText, lengthWithUnit, lengthBoxText, lengthSetWithUnit, roughLength, unitName } from "./shared/units.ts";
 import { targetOf, patchOf, restOf, type SettingsValues } from "./interaction/profiles.ts";
 import { pickOpts, surfacePoint } from "./interaction/control/state.ts";
 import { decimalMark, markFromText, angleFormat, angleFormatFromText, decimals, decimalsFromText, decimalsToText, typedNumber } from "./shared/numbers.ts";
@@ -135,9 +132,7 @@ import { createWorldOrb } from "./ui/worldorb.ts";
 import { createHardMarks } from "./ui/hardmarks.ts";
 import { createPanel } from "./ui/panel.ts";
 import { movePlan, REORDER_WORDS } from "./interaction/reorder.ts";
-import type { PanelData } from "./ui/panel.ts";
 import { slot, rightSlot, SLOT } from "./ui/slot.ts";
-import { hiddenBodyUnder } from "./ui/bodychips.ts";
 import { createControls } from "./ui/controls.ts";
 import { createKeypad } from "./ui/keypad.ts";
 import { createGearBox } from "./ui/gearbox.ts";
@@ -156,6 +151,7 @@ import { createSpinner, type Wait } from "./ui/spinner.ts";
 import { onLongHintToggle } from "./ui/longhint.ts";
 import { setDevice, verb } from "./shared/words.ts";
 import type { Notice } from "./interaction/notice.ts";
+import { openFor } from "./interaction/noticestack.ts";
 import { createBackup } from "./platform/backup.ts";
 import { zipOf } from "./operation/zip.ts";
 import { createResetView } from "./ui/resetview.ts";
@@ -256,6 +252,14 @@ const notReady: Kernel = {
 let engine: Kernel = notReady; // the kernel in use: on its own thread when that could start (`boot`), else the one in this page (loaded only then: it is most of the app's code, `in_990`)
 let dirty = true;
 useRegions((g) => engine.exportMesh(g, { tolerance: 0.02, angular: 0.1, last: true }), () => { dirty = true; }); // (the kernel's region of a pull, asked once for the preview, `dec_tool_region`)
+
+/**
+ * What the person typed in or chose to save, kept with the browser. When it cannot be (storage full or blocked) they are told, once, when the line is free (`frame`); a plain preference is written with
+ * `webStore.set` and stays quiet.
+ */
+let notKept: "no" | "due" | "told" = "no";
+function keepTyped(key: string, value: string): void { if (!webStore.set(key, value) && notKept === "no") notKept = "due"; }
+const NOT_KEPT = "Could not keep what you entered: browser storage is full or blocked";
 
 const SCROLL_KEY = "cad.scrollMode";
 const savedScroll = webStore.get(SCROLL_KEY);
@@ -367,7 +371,7 @@ const PRESET_ON_FIRST_VISIT: boolean = true;
 /** The key binding families the person saved and the family last taken or saved (`dec_key_binding_families`, `in_2707`), kept with the browser as the other choices of the Settings page are. */
 const FAMILIES_KEY = "cad.keyFamilies";
 let keyFamilies = familiesFromText(webStore.get(FAMILIES_KEY), USUAL_KEYS);
-const keepFamilies = (saved: typeof keyFamilies.saved, preferred: string | null): void => { keyFamilies = { saved, preferred }; webStore.set(FAMILIES_KEY, familiesToText(saved, preferred, USUAL_KEYS)); };
+const keepFamilies = (saved: typeof keyFamilies.saved, preferred: string | null): void => { keyFamilies = { saved, preferred }; keepTyped(FAMILIES_KEY, familiesToText(saved, preferred, USUAL_KEYS)); };
 /**
  * A key binding family taken (`dec_key_binding_families`, `in_2707`): THE KEYS ARE SET AND NOTHING ELSE, whichever family it is (Default, a CAD program, one the person saved). After review: a press on
  * a family used to replace the constraint switches, the detailed display, the middle button and the wheel as well, with nothing asked.
@@ -375,7 +379,7 @@ const keepFamilies = (saved: typeof keyFamilies.saved, preferred: string | null)
 const takeFamily = (id: string): void => {
   const keys = familyKeys(id, USUAL_KEYS, keyFamilies.saved);
   if (!keys) return;
-  settings.input.keys = keys; webStore.set(KEYS_KEY, keysToText(keys, USUAL_KEYS));
+  settings.input.keys = keys; keepTyped(KEYS_KEY, keysToText(keys, USUAL_KEYS));
   keepFamilies(keyFamilies.saved, id);
 };
 /**
@@ -432,8 +436,8 @@ const applyTheme = (): void => {
 const setTheme = (t: typeof themeChoice): void => { themeChoice = t; webStore.set(THEME_KEY, t); applyTheme(); };
 if (typeof matchMedia === "function") matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => { if (themeChoice === "system") applyTheme(); });
 if (themeChoice !== "light") applyTheme(); // (the page starts light: only a dark one has to be put on)
-const setStep = (key: string, mm: number | null): void => { webStore.set(key, mm === null ? "" : String(mm)); };
-const setDrawingDefaults = (d: DrawingDefaults): void => { Object.assign(drawingDefaults, NO_DRAWING_DEFAULTS, d); webStore.set(DRAWDEF_KEY, JSON.stringify(d)); };
+const setStep = (key: string, mm: number | null): void => { keepTyped(key, mm === null ? "" : String(mm)); };
+const setDrawingDefaults = (d: DrawingDefaults): void => { Object.assign(drawingDefaults, NO_DRAWING_DEFAULTS, d); keepTyped(DRAWDEF_KEY, JSON.stringify(d)); };
 const setPlainSurfaces = (on: boolean): void => { settings.view.plainSurfaces = on; webStore.set(PLAIN_KEY, on ? "1" : "0"); view.rebuild(); };
 const setLightGraphics = (on: boolean): void => { settings.view.lightGraphics = on; webStore.set(LIGHT_KEY, on ? "1" : "0"); view.applyDisplay(); };
 const setLengthFormat = (kind: typeof lengthFormat.kind, denom: typeof lengthFormat.denom): void => {
@@ -471,7 +475,7 @@ const takeProfile = (id: string, skip: ReadonlySet<string>, keysOnly: boolean): 
   if (p.gridStep !== undefined) { settings.grid.stepMm = p.gridStep; setStep(GRID_KEY, p.gridStep); }
   if (p.step !== undefined) { settings.op.stepMm = p.step; setStep(STEP_KEY, p.step); }
   if (p.drawing !== undefined) setDrawingDefaults(p.drawing);
-  if (p.keys) { settings.input.keys = p.keys; webStore.set(KEYS_KEY, keysToText(p.keys, USUAL_KEYS)); }
+  if (p.keys) { settings.input.keys = p.keys; keepTyped(KEYS_KEY, keysToText(p.keys, USUAL_KEYS)); }
   keepFamilies(keyFamilies.saved, id);
 };
 
@@ -509,17 +513,25 @@ const settingsPage = createSettings(document.body, () => ({ language: language.c
   else if (c.what === "familyRename") { if (familyNameProblem(c.name, keyFamilies.saved, c.id) === null) keepFamilies(renameFamily(keyFamilies.saved, c.id, c.name), keyFamilies.preferred); }
   else if (c.what === "familyDelete") keepFamilies(deleteFamily(keyFamilies.saved, c.id), keyFamilies.preferred === c.id ? null : keyFamilies.preferred);
   else if (c.what === "spaceFly") { settings.input.spaceFly = c.value; webStore.set(SPACE_KEY, c.value); }
-  else { settings.input.keys = c.value; webStore.set(KEYS_KEY, keysToText(c.value, USUAL_KEYS)); }
+  else { settings.input.keys = c.value; keepTyped(KEYS_KEY, keysToText(c.value, USUAL_KEYS)); }
   dirty = true;
 }, () => COARSE && lastDevice !== "mouse"); // (a phone or tablet whose last pointer was a finger or pen hides the mouse and keyboard sections behind one control; a mouse or keyboard last keeps them, `in_2809` item 5)
 
-let menuAt: [number, number] = [0, 0]; // (where the ⋯ list was opened, for the lists under it)
 const fabricateList = () => fabricateRows({ laser: canExportFlat(state.session), laserLayers: !whyNoLayers(state.session), laserTable: parseLibrary(webStore.get("cad.library")).library.settings.length > 0 }, scene(state.session).clearance ?? 0);
 /** The whole screen for the app, or the browser's page again. The browser allows it only from a press or a key. */
 function toggleFullscreen(): void {
   if (!document.fullscreenEnabled) return say("This browser cannot show the app full screen");
   if (document.fullscreenElement) { void document.exitFullscreen(); return; }
   void document.documentElement.requestFullscreen({ navigationUI: "hide" }).then(() => (navigator as Navigator & { keyboard?: { lock?: (keys: string[]) => Promise<void> } }).keyboard?.lock?.(["Escape"])).catch(() => {}); // (Esc stays the app's where the browser allows it: held, it leaves the full screen)
+}
+/**
+ * The ring and the ⋯ list closed for good: what is on the page and `state.menu` together, or the next Esc is spent on a menu that is not there. NOT for a choice that is dispatched: it reads the ring's plane, curve
+ * and part from `state.menu` (`ringPick`, a dimmed option's `why:`).
+ */
+function closeMenus(): void {
+  ring.hide();
+  menu.hide();
+  if (state.menu) { state = { ...state, menu: null }; dirty = true; }
 }
 /** A row of the ⋯ list chosen (and a key that is such a row's, `in_2705`). */
 function menuPick(id: string): void {
@@ -556,6 +568,7 @@ const menu = createMenu(document.body, menuPick, (why) => dispatch({ type: "runA
 function ringPick(id: string): void {
   ring.hide();
   if (id.startsWith("drawing:")) { drawingRingChoice(id); return; } // (the right click on a sheet: its own tools, `dec_drawings`)
+  if (id === "colour:custom" || id === "repeat:independent" || id === "repeat:path" || id === "tool:fasteners" || id === INSERT_ID) closeMenus(); // (the page does these itself: nothing is dispatched now that reads the ring's plane or part)
   if (id === "colour:custom") { // any colour: the page's own chooser, and the body takes the colour chosen (`dec_body_colours`, `in_3040`)
     const input = document.createElement("input");
     input.type = "color"; input.value = settings.colours.recent[0] ?? BODY_SWATCH.blue; input.style.cssText = "position:fixed;left:50%;top:50%;opacity:0;pointer-events:none";
@@ -592,7 +605,7 @@ function runFromKey(id0: string): void {
   // (these left the ring for the Settings page and the History list: their keys do what the items did)
   if (id0 === "view:detailed") return toggleDetailed();
   if (id0 === "view:cuts") return setCuts(!state.showCuts);
-  if (id0 === "world:toggle" || id0 === "groups") { menu.hide(); ring.hide(); dispatch(id0 === "groups" ? { type: "panel", name: "groups" } : { type: "runAction", id: id0 }); return; }
+  if (id0 === "world:toggle" || id0 === "groups") { closeMenus(); dispatch(id0 === "groups" ? { type: "panel", name: "groups" } : { type: "runAction", id: id0 }); return; }
   if (MENU_KEYS.has(id0)) {
     // (a row its list shows dimmed now is not run: what it needs is said, as the row says it when it is pressed there. A row its list does not show now (Laser table with no table kept) says so itself)
     const row = [...appRows("", { drawing: dctx.open }), ...fabricateList(), ...settingsRows({ clearAnswers: !!resultStore })].find((r) => r.id === id0); // (Back up all projects is not asked here: whether a project is kept is read when it runs, and it says so when there is none)
@@ -817,7 +830,7 @@ const explodeBar = createExplodeBar(document.body, (amount) => dispatch({ type: 
 const exitExploded = createExitExplodedButton(document.getElementById("bottombar")!, () => dispatch({ type: "runAction", id: EXPLODE_ID }));
 const modeSwitch = createModeSwitch(document.body, (to) => dispatch(to === "invert" ? { type: "runAction", id: "hollow:invert" } : to === "linear" || to === "circular" ? { type: "runAction", id: `op:${to}` } : to === "orient" || (to === "move" && state.moverSphere) ? { type: "runAction", id: `mover:${to}` } : { type: "begin", name: to }));
 const toolCursor = createToolCursor(document.body);
-const cutParts = createCutParts(document.body, (mask) => dispatch({ type: "cut", act: "toggle", mask }));
+const cutParts = createCutParts(document.body, (mask) => dispatch({ type: "cut", act: "toggle", mask }), () => dispatch({ type: "cut", act: "swap" }));
 // each sketch's name on its plane; pressed, it is typed over in the bar (`in_3240`)
 let namedOf: unknown = null, named: SketchNamed[] = [];
 const sketchNames = createSketchNames(host, {
@@ -1087,11 +1100,11 @@ async function helpFlow(): Promise<void> {
   const hasModel = state.session.history.commands.length > 0;
   // the requests kept in this browser, with the answers that have come (asked for first, a moment at most, when there is a server to ask: `in_2851`)
   let cases: SupportCase[] = await refreshCases();
-  const keep = (): void => webStore.set(CASES_KEY, casesText(cases));
+  const keep = (): void => keepTyped(CASES_KEY, casesText(cases));
   // asked again, with what was typed kept and the reason under the field, until it is complete or given up (a refusal after the window closed lost the message)
   let draft: { about?: string; message?: string } = {}; // a request half written, kept until it is sent (also across a reload)
   try { draft = JSON.parse(webStore.get(HELP_DRAFT_KEY) ?? "{}"); } catch { /* not readable: none */ }
-  const keepDraft = (v: Values): void => { if (typeof v.message === "string") webStore.set(HELP_DRAFT_KEY, JSON.stringify({ about: v.about, message: v.message })); };
+  const keepDraft = (v: Values): void => { if (typeof v.message === "string") keepTyped(HELP_DRAFT_KEY, JSON.stringify({ about: v.about, message: v.message })); };
   let start: Values = { ...helpStart(webStore.get(HELP_EMAIL_KEY) ?? "", "new", cases[0]?.id ?? ""), ...draft } as unknown as Values, a: ReturnType<typeof helpChecked>;
   let errors: Record<string, string> = {}, shown: { view?: unknown; case?: unknown } = {};
   for (;;) {
@@ -1103,7 +1116,7 @@ async function helpFlow(): Promise<void> {
     if (a.ok) break;
     start = answers; errors = a.fields; say(a.error);
   }
-  webStore.set(HELP_EMAIL_KEY, a.value.email);
+  keepTyped(HELP_EMAIL_KEY, a.value.email);
   const at = new Date().toISOString(), caseId = newCaseId(usage.id, at);
   const bundle = helpBundle(a.value, { build: BUILD, at, env: readEnvironment(), sessionId: usage.id, viewport: { w: view.size().w, h: view.size().h, dpr: window.devicePixelRatio }, tool: state.tool?.kind ?? "", steps: state.session.history.commands.length, errors: [...lastErrors, ...Object.values(state.session.outcome.errors).map((e) => clean(e, 160))], projectText: hasModel ? projectText() : null, picture, events: usage.recent(), counts: usage.counts() }, caseId);
   const sent = await sendHelp(bundle, JSON.stringify(bundle), helpSummary(bundle), { endpoint: settings.support.endpoint, email: settings.support.email, save: (n, t) => webFiles.save(n, t), open: (u) => { window.location.href = u; } });
@@ -1144,7 +1157,8 @@ const dialog = createDialog(document.body);
 const fileBox = createDialog(document.body, "right"); // (the files going out and coming in, Save… and Open…, are asked on the right, where the ⋯ list they are chosen from is, `in_2252`, `in_3091`; the other questions on the left)
 /** A question is open, on either side. */
 const asking = (): boolean => dialog.isOpen || fileBox.isOpen;
-const say = (message: string): void => { if (!pageReady) { setTimeout(() => say(message), 500); return; } /* (the usage notice can come before the state: it waits for it) */ state = { ...state, session: { ...state.session, message } }; dirty = true; };
+let saidAt = 0; // (when the last line was said: what waits to be said does not cover it before it has been read)
+const say = (message: string): void => { if (!pageReady) { setTimeout(() => say(message), 500); return; } /* (the usage notice can come before the state: it waits for it) */ state = { ...state, session: { ...state.session, message } }; saidAt = performance.now(); dirty = true; };
 /** Takes a line off the bar if it is still the one showing: a refusal that has been answered. */
 const unsay = (message: string) => { if (message && state.session.message === message) say(""); };
 /** Export (`dec_export_stl`, `dec_export_formats`, `dec_export_flat`, `dec_import_export_menu`): a dialog asks the format and its options (the last choices are remembered), then the file is made (the kernel on its own thread for a mesh or an exact solid) and offered as a download; the result line says what was made. */
@@ -1197,7 +1211,6 @@ const viewStamp = { graph: "" };
 const dctx = { guides: [] as readonly Op[], /** a sheet is selected (else they are all scrolled through) */ onSheet: true, /** the lines of every sheet's views, for the sheets that are not the current one */ all: {} as Record<string, Record<string, ViewPieces>>, editing: null as string | null, noteOnce: false, open: false, fitAfter: false, /** the blocks of the views are open in the panel */ adding: false, /** the 3D view was exploded when the drawings were opened: a view made is drawn apart */ fromApart: false, /** why the bar offers to make the views again */ apartStale: false, wait: null as (() => void) | null, id: null as string | null, selected: null as string | null, lines: {} as Record<string, ViewPieces>, asking: false, error: null as string | null, token: 0, tool: null as MeasureTool | null, draft: null as DimDraft | null, note: null as NoteDraft | null, hover: null as Picked | null, cursor: null as [number, number] | null, shift: false, dim: null as string | null, drag: null as { id: string; at: [number, number]; elbow?: boolean } | null, why: new Map<string, string>(), sceneSeen: null as unknown, panel: true, stale: false, /** the window of a drawing has two layers: the open drawing, and the list of drawings one step back (`in_2727`) */ /** the title block's grid as it is while an edge or the block is dragged (`dec_title_block_grid`) */ gridDraft: null as BlockGrid | null, gridStart: null as BlockGrid | null, /** the field whose link icon flashes after a linked field was typed */ flash: "" };
 const dscene = () => scene(state.session);
 const dnow = (): Drawing | null => drawingNamed(dscene(), dctx.id);
-const dsheetNo = (): [number, number] => { const all = drawingsOf(dscene()); return [Math.max(1, all.findIndex((x) => x.id === dctx.id) + 1), Math.max(1, all.length)]; };
 const dnote = (t: string | null) => { dctx.error = t; };
 /** How the exploded view stands (`apartNow`): what a view drawn apart is taken from. */
 const apart3d = () => apartNow(dscene(), state.session.outcome, state.explodeKept);
@@ -1707,7 +1720,7 @@ const drawingKeys = (e: KeyboardEvent): void => {
       if (e.type !== "keydown") return;
       const which = menu.open ? "menu" : "ring";
       const plan = listKeyPlan(e.key, which);
-      if (plan.kind === "close") { ring.hide(); menu.hide(); if (state.menu) state = { ...state, menu: null }; }
+      if (plan.kind === "close") closeMenus();
       else if (which === "menu") { if (plan.kind === "step") menu.step(plan.dir); else if (plan.kind === "choose") menu.pickLit(); } // (Enter with no row lit: nothing, the list stays)
       else {
         const named = (): void => { const n = ring.open ? ring.lit() : null; if (n) say(n); }; // (the lit bubble's name in the bar: a keyboard has no hover, `in_2689`)
@@ -1719,8 +1732,7 @@ const drawingKeys = (e: KeyboardEvent): void => {
     }
     if (e.type !== "keydown" || !a) { e.stopPropagation(); return; }
     const ringWas = ring.open;
-    ring.hide();
-    if (menu.open) { menu.hide(); if (state.menu) state = { ...state, menu: null }; }
+    closeMenus();
     dirty = true;
     if (a === "ring" && ringWas) { e.preventDefault(); e.stopPropagation(); return; } // (the ring's key with the ring open closes it, as in the model)
   }
@@ -1733,7 +1745,6 @@ const drawingKeys = (e: KeyboardEvent): void => {
     if (plan?.kind === "run") { stop(); runFromKey(plan.id); return; } // (a tool of the sheet's ring, or a row of the ⋯ list: as that item is, dimmed with its reason said, `in_2705`)
     if (plan?.kind === "own") {
       stop();
-      const d = dnow();
       if (plan.what === "cancel") { if (dctx.note) drawingStage.noteEnd(false); else if (dctx.draft) { dctx.draft = null; drawingRender(); } else if (dctx.tool !== "dimension") drawingDropTool(); else if (dctx.dim) { dctx.dim = null; drawingRender(); } else if (dctx.selected) { dctx.selected = null; drawingRender(); } else if (dctx.onSheet) drawingOpenSheet(null); }
       else if (plan.what === "measure") runFromKey("drawing:dimension"); // (D is dimension in the sketch too, `in_2702`; with no view on the sheet it says so)
       else if (plan.what === "undo" || plan.what === "redo") stepHistory(plan.what);
@@ -2010,7 +2021,7 @@ async function laserDialogFlow() {
     choice = choices.find((c) => c.id === which.machine) ?? choice;
     if (which.remove && choice.from === "library" && choice.machine) {
       lib = removeMachine(lib, choice.machine.id);
-      webStore.set(LIB_KEY, libraryText(lib));
+      keepTyped(LIB_KEY, libraryText(lib));
       return say(`${choice.machine.name} is out of your library (projects that used it keep their copy)`);
     }
   }
@@ -2031,7 +2042,7 @@ async function laserDialogFlow() {
     say(said = t("Laser cut: {0}: {1}", translateText(field) ?? field, t(faults[bad]!).toLowerCase())); // (each piece is put in the language on its own: a pattern over the whole line left them English)
   }
   const typed = { ...answers, forPart: part.value.id, forChoice: choice.id };
-  webStore.set(LASER_KEY, JSON.stringify({ ...typed, unsaved: true })); // (the window refills with what was typed; the machine and the project's copy wait for the file to be saved)
+  keepTyped(LASER_KEY, JSON.stringify({ ...typed, unsaved: true })); // (the window refills with what was typed; the machine and the project's copy wait for the file to be saved)
   const r = runLaser(state.session, answers as LaserValues, [...lib.machines, ...projectMachines(sc)], lib.settings);
   if (!r.ok) return say(r.error);
   const { run: ran, file, summary, machine } = r.value;
@@ -2042,11 +2053,11 @@ async function laserDialogFlow() {
     if (!go) return say("the file was not saved");
   }
   webFiles.saveBytes(file.name, file.bytes, file.mime);
-  webStore.set(LASER_KEY, JSON.stringify(typed));
+  keepTyped(LASER_KEY, JSON.stringify(typed));
   state = { ...state, session: run(state.session, { type: "batch", commands: recordCommands(r.value) }) }; // (the project keeps the machine's copy and the plan)
-  if (answers.remember !== false) { const kept = saveMachine(lib, machine); if (kept.ok) { lib = kept.value; webStore.set(LIB_KEY, libraryText(lib)); } }
+  if (answers.remember !== false) { const kept = saveMachine(lib, machine); if (kept.ok) { lib = kept.value; keepTyped(LIB_KEY, libraryText(lib)); } }
   const row = rowFrom(answers as LaserValues, machine, lib.settings); // (the person's own numbers, kept under a material and a thickness, `in_573`)
-  if (row.ok && row.value) { const kept = saveSettings(lib, row.value); if (kept.ok) { lib = kept.value; webStore.set(LIB_KEY, libraryText(lib)); } }
+  if (row.ok && row.value) { const kept = saveSettings(lib, row.value); if (kept.ok) { lib = kept.value; keepTyped(LIB_KEY, libraryText(lib)); } }
   say(row.ok ? `laser file saved: ${summary}` : row.error);
 }
 /** Laser layers (`in_603`): what the selected lines are for in the laser route (cut, scored, engraved). It is the route's own mark, kept in the project's manufacturing section: the drawing does not change (`prin_manufacture_agnostic`). */
@@ -2067,7 +2078,7 @@ async function laserTableFlow() {
   const a = await dialog.open((v) => tableDialog(lib.settings, v as unknown as { row: string; remove: boolean }), { row: lib.settings[0]!.id, remove: false } as unknown as Values);
   if (!a || !a.remove) return;
   lib = removeSettings(lib, String(a.row));
-  webStore.set(LIB_KEY, libraryText(lib));
+  keepTyped(LIB_KEY, libraryText(lib));
   say("the row is out of your table");
 }
 // Dropping files on the page imports them, one after the other, each asking its own options (`dec_exchange_gaps`).
@@ -2385,13 +2396,13 @@ function dispatch(i: Intent, again = false) {
   if (i.type === "runAction" && (i.id === TEXT_ID || i.id === TEXT_EDIT_ID)) { // (the ring's Text and the pencil of a selected text: the page asks for the words, `dec_feature_text`)
     if (state.exploded !== null) return say(EXPLODED_SAYS);
     dropInsert("another tool was opened");
-    ring.hide();
+    closeMenus();
     void textFlow();
     return;
   }
   if (i.type === "runAction" && i.id === "snap:toggle") { settings.sketch.snapOn = !settings.sketch.snapOn; webStore.set(SNAP_KEY, settings.sketch.snapOn ? "1" : "0"); say(settings.sketch.snapOn ? "Sketch snapping is on" : "Sketch snapping is off"); return; } // (a key the person gives it in Settings; none at first, `in_2666`)
   if (i.type === "runAction" && i.id === "ring:open") { // (a key opens the ring where the pointer is, on what is selected; not while something is being made, where a right click would apply it, `in_2672`)
-    if (ring.open) { ring.hide(); return; }
+    if (ring.open) { closeMenus(); return; }
     const t = state; if (t.op || t.tool || t.repeat || t.cut || t.picking || t.awaiting || t.fieldFocus || t.motion || t.preview) return;
     dispatch({ type: "menu", x: pointerAt[0], y: pointerAt[1] }, true); return;
   }
@@ -2403,7 +2414,7 @@ function dispatch(i: Intent, again = false) {
     // (the lit bubble's name is said in the bar: a keyboard has no hover, so its tooltip never comes, `in_2689`, `laptop-ring-keyboard-focus-has-no-name`)
     const named = (): void => { const n = ring.open ? ring.lit() : null; if (n) say(n); };
     if (i.key === "ArrowRight" || i.key === "ArrowDown") { ring.step(1); named(); } else if (i.key === "ArrowLeft" || i.key === "ArrowUp") { ring.step(-1); named(); }
-    else if (i.key === "Enter") { const lv = ring.level(); if (!ring.pickSelected()) ring.hide(); else if (ring.open && ring.level() !== lv) named(); } // (a ring of its own opened: its first bubble is lit, and named)
+    else if (i.key === "Enter") { const lv = ring.level(); if (!ring.pickSelected()) closeMenus(); else if (ring.open && ring.level() !== lv) named(); } // (a ring of its own opened: its first bubble is lit, and named)
     dirty = true; return;
   }
   if (i.type === "runAction" && i.id === "clipboard:duplicate") { // (Ctrl+D, `in_2691` question 17: copy, then paste; nothing is pasted when nothing could be copied, which is said)
@@ -2421,17 +2432,17 @@ function dispatch(i: Intent, again = false) {
   if (i.type === "open") { void importDialogFlow(); return; } // (the key goes straight to a file of the file system, as it did before the row was Open…: that is Browse files… of the list under Open…; the list itself is the key action "projects", `preferences.ts`, `in_2737`)
   if (i.type === "menuTurn") { if (ring.open) ring.turn(i.dx, i.dy); dirty = true; return; }
   if (ring.open && recognizer.game) {
-    if (i.type === "click") { if (!ring.pickSelected()) ring.hide(); dirty = true; return; }
-    if (i.type === "menu" && !i.button) { ring.hide(); dirty = true; return; }
+    if (i.type === "click") { if (!ring.pickSelected()) closeMenus(); dirty = true; return; }
+    if (i.type === "menu" && !i.button) { closeMenus(); dirty = true; return; }
   }
   // the ⋯ button again closes its menu (`in_294`)
-  if (i.type === "menu" && i.button && menu.open) { menu.hide(); dirty = true; return; }
+  if (i.type === "menu" && i.button && menu.open) { closeMenus(); dirty = true; return; }
   if (i.type === "cancelWork" || i.type === "escape") sections.cancel(); // (a wheel's sections being worked out, `in_2475`)
   if (i.type === "cancelWork") engine.cancel?.(); // (stops the kernel's job and what waits; the step is taken back by the escape below, `dec_work_limits_hold`)
   if (!state) return; // (input before the page has started: there is no state to apply it to yet)
   if (i.type === "menu" && !i.button && learn.questionUp()) return; // (no ring over the first questions: a long press or a right click there blurred them out)
   if (i.type === "runAction" && i.id === EXPLODE_ID && state.exploded === null && (hardware || pendingInsert)) { // (the tools the page itself holds, which the controller does not see: the exploded view is not begun over them, `dec_feature_assembly_aids`)
-    ring.hide();
+    closeMenus();
     return say(hardware ? "close the Fastener panel first: the exploded view is for looking at the model as it is" : `place ${pendingInsert!.name} first, or let it go (Esc): the exploded view is for looking at the model as it is`);
   }
   if (hardware && i.type === "typed" && /^[0-9.,+*/()\-]$/.test(i.key)) return; // (the fastener panel is open: a number typed outside its boxes is not for the face selected, `in_2582`)
@@ -2465,7 +2476,7 @@ function dispatch(i: Intent, again = false) {
   if (i.type === "menu") {
     // the ⋯ button opens the settings and options; a right click or a long press opens the ring of operations round the pointer (`in_133`)
     // (the ⋯ list holds only what the ring does not: the app's own things; the operations are the ring's, a right click or a long press, `in_291`)
-    if (i.button) { ring.hide(); menuAt = [i.x, i.y]; menu.show("icon", 0, [], appRows(typeof __BUILD__ === "string" ? __BUILD__ : "", { fullscreen: !!document.fullscreenEnabled, full: !!document.fullscreenElement, learn: learn.running(), drawing: dctx.open, save: saveRow(), helpNew: unreadAll(parseCases(webStore.get(CASES_KEY))) })); }
+    if (i.button) { ring.hide(); menu.show("icon", 0, [], appRows(typeof __BUILD__ === "string" ? __BUILD__ : "", { fullscreen: !!document.fullscreenEnabled, full: !!document.fullscreenElement, learn: learn.running(), drawing: dctx.open, save: saveRow(), helpNew: unreadAll(parseCases(webStore.get(CASES_KEY))) })); }
     else {
       menu.hide();
       if (state.menu && inGame()) { // game mode: the ring stands in the world, ahead of the eye, where it was opened (`in_463`, `in_471`)
@@ -2481,8 +2492,7 @@ function dispatch(i: Intent, again = false) {
     } // (no menu: a right click that applied the mover's orient mode, `in_439`)
   } else {
     // pointing around does not close a menu; any other intent does
-    if (menu.open && !["hover", "hoverEnd", "runAction"].includes(i.type)) menu.hide();
-    if (ring.open && !recognizer.game && !["hover", "hoverEnd", "runAction"].includes(i.type)) ring.hide(); // (in game mode keys and the view do not close it, `in_441`, `in_467`)
+    if (!["hover", "hoverEnd", "runAction"].includes(i.type) && (menu.open || (ring.open && !recognizer.game))) closeMenus(); // (in game mode keys and the view do not close the ring, `in_441`, `in_467`)
   }
   dirty = true;
 }
@@ -2583,6 +2593,7 @@ bus.on("input", (raw) => {
     usage.record({ kind: "key_unbound", chord: c.ok ? c.spec : clean(raw.key), context: state.tool?.kind ?? (state.sketchOn ? "sketch" : "none") });
   }
   // Esc ends the ring too: in game mode the key leaves the game and sends no intent of its own, so the ring would stay up (`in_542`)
+  // (not `closeMenus`: the Esc sent here is what clears `state.menu`; cleared first, it would go on to the next thing open)
   if (escRing && ring.open) { ring.hide(); dispatch({ type: "escape" }); }
 });
 const input = attachInput(host, bus, () => !!state && (typingFormula(state) || typingNumber(state))); // (Space begins no game mode while a number or a formula is being typed, `dec_game_mode_hold_space` point 6)
@@ -2760,6 +2771,8 @@ function frame(now: number) {
   stepWatch();
   // (an IGES import is converted once, in the kernel's idle time, and kept with the project from then on)
   if (!reading && !inPage && !(engine as { pending?: boolean }).pending && !state.session.outcome.kernel?.stale) convertNext(engine, state.session.history.commands);
+  // (what could not be kept is said once nothing covers the line, the Settings page or a question, and what was said there has had its time)
+  if (notKept === "due" && !settingsPage.isOpen && !asking() && (!state.session.message || now - saidAt > openFor(state.session.message))) { notKept = "told"; say(NOT_KEPT); }
   const spreading = state.spread && now - state.spread.startMs < settings.orb.fillMs + 50;
   if (dirty || spreading || state.flash) {
     const size = view.size();
@@ -2801,10 +2814,8 @@ function frame(now: number) {
     if (shownSecs !== null && shownSecs !== lastStandSecs) { lastStandSecs = shownSecs; dirty = true; }
     if (buildStats.runs !== buildsBefore) { timing.add("geometry: built again (buildContent)", buildStats.totalMs); timing.add("geometry: of it the sharp edges (cornerEdges)", buildStats.cornersMs); timing.add("geometry: triangles built", buildStats.triangles); }
     view.setBodyMatrix(m.bodyMatrix, m.selectionMoves, m.bodySplit, m.followers.map((q) => ({ matrix: q.matrix, only: q.split })), m.selectionMatrix);
-    view.setHiddenEdges(m.hiddenEdges);
     view.setSketchThrough(m.sketchPlane, m.sketchFocus);
     view.setSketchInk(m.sketchInk); // (the detailed display: the open sketch's lines in the colour of its state, `dec_detailed_display`)
-    view.setBehindPlane(m.behindPlane);
     view.setHighlight(m.highlight, state.cam, now);
     view.setPreview(m.preview, state.cam);
     sketchFading = view.fadeTick(now, m.fadeHold);
@@ -2863,7 +2874,7 @@ function frame(now: number) {
         const fwd = basis(state.cam).forward;
         const ahead = [0, 1, 2].reduce((t, k) => t + (ringAnchor![k]! - eye[k]!) * fwd[k]!, 0);
         const p = ahead > 0.05 ? projector(state.cam, size.w, size.h).project(ringAnchor) : null;
-        if (!p || p[0] < 0 || p[1] < 0 || p[0] > size.w || p[1] > size.h) { ring.hide(); ringAnchor = null; }
+        if (!p || p[0] < 0 || p[1] < 0 || p[0] > size.w || p[1] > size.h) { closeMenus(); ringAnchor = null; }
         else {
           ring.moveTo(pg.left + p[0], pg.top + p[1]);
           // the view follows the mouse smoothly (the crosshair goes where the mouse's stick points, in no steps); which option is lit is decided from the same stick, in steps, and a click chooses it (`in_518`)
@@ -2985,7 +2996,7 @@ function frame(now: number) {
       const left = dctx.open ? dctx.panel : !!slot.top || !!state.panel, right = menu.open || !!rightSlot.top;
       if (left && right && innerWidth < 2 * (SLOT.width + SLOT.left) + 3 * SLOT.left) {
         if (sides.left && !sides.right) { if (dctx.open) { dctx.panel = false; drawingRender(); } else { slot.closeAll(); if (state.panel) dispatch({ type: "panel", name: state.panel }); } dirty = true; } // (the ⋯ list was opened after: the History list goes)
-        else { menu.hide(); rightSlot.closeAll(); dirty = true; } // (the History list was opened after, or both at once: the ⋯ list goes)
+        else { if (menu.open) closeMenus(); rightSlot.closeAll(); dirty = true; } // (the History list was opened after, or both at once: the ⋯ list goes)
       }
       sides.left = left; sides.right = right;
     }

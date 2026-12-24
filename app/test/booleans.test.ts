@@ -30,7 +30,7 @@ const same = (x: any, y: any) => {
 };
 
 test("fuse, cut and intersect give the library's result", () => {
-  const { a, b, c } = bodies();
+  const { a, c } = bodies();
   same(a.clone().fuse(c.clone()), old("Fuse", a, c, false));
   same(a.clone().cut(c.clone()), old("Cut", a, c, false));
   same(a.clone().intersect(c.clone()), old("Common", a, c, false));

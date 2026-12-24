@@ -1,4 +1,4 @@
-// Two bodies never go by one name: the automatic number "Body N" skips a number a name already takes (`in_3330`).
+// Two bodies never go by one name: the automatic number "Body N" skips a number a name already takes (`in_3341`).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { kernel } from "../src/compiler/kernel/index.ts";
@@ -23,7 +23,7 @@ const bodies = (s: Session) => Object.values(scene(s).parts).flatMap((p) => (p.k
 const labels = (s: Session) => bodies(s).map((b) => bodyLabel(scene(s), b.ref));
 const rename = (s: Session, i: number, name: string) => run(s, { type: "rename", id: bodies(s)[i]!.id!, name });
 
-test("[in_3330] a body named as the next number: the body made next takes another number", () => {
+test("[in_3341] a body named as the next number: the body made next takes another number", () => {
   let s = block(createSession(kernel), 0);
   s = block(s, 20);
   s = rename(s, 0, "Body 3");
@@ -33,7 +33,7 @@ test("[in_3330] a body named as the next number: the body made next takes anothe
   assert.deepEqual(labels(s), ["Body 3", "Body 2", "Body 4", "Body 5"]);
 });
 
-test("[in_3330] copies of a repeat skip a number in use; a name given back frees it", () => {
+test("[in_3341] copies of a repeat skip a number in use; a name given back frees it", () => {
   let s = block(createSession(kernel), 0);
   s = rename(s, 0, "Body 2");
   s = run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type: "pattern", parts: [bodies(s)[0]!.ref], params: { mode: "linear", nx: 3, ny: 1, nz: 1, dx: 20, dy: 0, dz: 0 } } });
@@ -43,7 +43,7 @@ test("[in_3330] copies of a repeat skip a number in use; a name given back frees
   assert.deepEqual(labels(s).slice(0, 2), ["Body 1", "Body 2"]);
 });
 
-test("[in_3330] a name in use is refused, also as the language shows it", async () => {
+test("[in_3341] a name in use is refused, also as the language shows it", async () => {
   await loadLanguage("de");
   language.code = "de";
   try {

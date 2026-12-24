@@ -112,7 +112,7 @@ export function exactPiece(e: ExactSide, t1: number, t2: number): ExactSide | nu
 export type SketchSide = { kind: "ellipse"; rx: number; ry: number; rot: number; ccw: boolean; large: boolean } | { kind: "beziers"; pieces: [number, number][][] };
 
 /** B-spline poles cut into Bezier pieces, one for each span of its knots between `first` and `last` (by blossoming, exact); null for a rational spline, which a Bezier piece is not. */
-export function splineBeziers(e: Extract<ExactSide, { kind: "spline" }>): V2[][] | null {
+function splineBeziers(e: Extract<ExactSide, { kind: "spline" }>): V2[][] | null {
   if (e.weights && e.weights.some((w) => Math.abs(w - e.weights![0]!) > 1e-12)) return null;
   const U = expandKnots(e.knots, e.mults), p = e.degree, n = e.poles.length - 1;
   if (p < 1 || n < p || U.length !== n + p + 2) return null;

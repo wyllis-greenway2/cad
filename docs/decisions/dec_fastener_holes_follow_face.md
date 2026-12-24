@@ -3,7 +3,7 @@ id: dec_fastener_holes_follow_face
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3234, in_3235, in_3323, in_3324, in_3330
+human_input: in_3234, in_3235, in_3323, in_3324, in_3341
 date: 2026-12-23
 depends_on:
   - dec_feature_fastener_tool: this says where what the tool cuts and inserts goes when the body changes later
@@ -20,7 +20,7 @@ depends_on:
 5. A change that leaves a hole, which was on a face, on none is said and never refused, by what happened: buried or floating; or, where material was added over it and the hole runs on up through it, a plain hole "is longer than it was cut", and a countersink, a counterbore, a nut pocket or a hole with a screw or washer is said to be that many mm under the face. Nothing is said when the change only adds a cut, or changes a cut made after the hole, or of a hole whose whole body was taken out with the step that made it.
 6. A hole already buried (an older file) is said when the person changes the body it is in.
 
-`in_3330` asks for the gaps to be closed ("Holes don't follow a push/pull made after the Cut, a face that turns, or curved and fillet faces."); how each is done below is the AI's, not reviewed.
+`in_3341` asks for the gaps to be closed ("Holes don't follow a push/pull made after the Cut, a face that turns, or curved and fillet faces."); how each is done below is the AI's, not reviewed.
 
 7. A push / pull made after the Cut takes the holes on the pulled face along. At the moment of the pull the step is given the holes whose rim is on that very face, with their hardware (`interaction/holecarry.ts`, `carry`); their drawings are put on the face as pulled, and the pull is made before them in the graph given to the kernel. The History keeps the person's order. Only when nothing but Cuts, their hardware, screws put into holes, moves or turns of that hardware by hand and other such pulls stand between.
 8. A face that turns is followed by what turns it: the end of a part turn goes round with the revolve's angle, the end of a loft goes with its section's sketch plane, and only when the face the kernel then has lies just there.

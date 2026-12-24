@@ -272,7 +272,6 @@ test("when an earlier change makes hard bodies overlap on replay, they are found
 
 // ---- a round wall pulled out, and a sketch extruded off a hard body (`in_481`) ----
 import { drawCircle } from "../src/operation/build.ts";
-import { nextId } from "../src/operation/scene.ts";
 const bodiesOf = (s: Session) => Object.values(scene(s).parts).filter((p) => p.kind === "body" && !!p.id) as unknown as { ref: Ref; id: string; bbox: { min: number[]; max: number[] } }[];
 const liftBody = (s: Session, ref: Ref, free: [number, number, number]): Session => {
   const st = startOp(scene(s), [ref] as never, "move", null);
@@ -351,7 +350,7 @@ test("a round hole pulled smaller goes only as far as it meets a hard pin standi
 // ---- a revolve, a sweep and a loft against hard bodies (`in_482`) ----
 import { loopFaceRef } from "../src/operation/loops.ts";
 import { drawChain } from "../src/operation/build.ts";
-import { worldRef as wref, drawnRef } from "../src/shared/ref.ts";
+import { worldRef as wref } from "../src/shared/ref.ts";
 
 /** a 4 x 4 block below the plane z = 0 (z -10 .. 0) and another above it (z 10 .. 15), both hard, and nothing else */
 function belowAndAbove(): Session {

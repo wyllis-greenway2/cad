@@ -3,9 +3,9 @@
 // own (the records carry theirs). A long press or a right click that opens nothing is told by the page, which knows the state (`main.ts`).
 import type { RawInput } from "../shared/input.ts";
 
-export const GESTURE_TAP_MS = 350;
-export const GESTURE_SLOP_PX = 12;
-export const MIDDLE_DOUBLE_MS = 450;
+const GESTURE_TAP_MS = 350;
+const GESTURE_SLOP_PX = 12;
+const MIDDLE_DOUBLE_MS = 450;
 
 export type UnhandledGesture = "twofingertap" | "threefingertap" | "middledoubleclick";
 
