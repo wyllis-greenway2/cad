@@ -10,7 +10,7 @@ import type { KernelGraph } from "../src/compiler/kernel/adapter.ts";
 // @ts-ignore (plain JavaScript)
 import { compile, clearKernelCaches, kernelStats } from "../src/compiler/kernel/occt/interpreter.mjs";
 // @ts-ignore (plain JavaScript)
-import { deepCopy } from "../src/compiler/kernel/occt/booleans.mjs";
+import { lineageSize } from "../src/compiler/kernel/occt/booleans.mjs";
 
 await kernel.init();
 const { getOC, makeBox, makeCylinder } = await import("replicad");
@@ -49,14 +49,14 @@ const said = (g: KernelGraph) => {
   return { answer, ops: ops.map(({ ms: _m, cached: _c, checkMs: _k, markMs: _a, stages: _s, ...o }: any) => o), steps };
 };
 /** The rounds built, and the rough rounds taken, by the whole answer of `released` after a drag through `dragged`; and that it is the answer of a build with no drag. */
-function release(before: KernelGraph, dragged: KernelGraph[], released: KernelGraph, same = true) {
+function release(before: KernelGraph, dragged: (KernelGraph | (() => void))[], released: KernelGraph, same = true) {
   clearKernelCaches();
   said(released);
   clearKernelCaches();
   const fresh = said(released);
   clearKernelCaches();
   evaluate(before);
-  for (const g of dragged) evaluate(g, true);
+  for (const g of dragged) if (typeof g === "function") g(); else evaluate(g, true);
   rounds = 0;
   const taken = kernelStats.draftsChecked ?? 0;
   const after = said(released);
@@ -99,20 +99,50 @@ test("a round the check left out of the rough answer refuses is built again, and
   }
 });
 
-// (a saved model where the steps after a round, worked on the rough round during the drag, widen the tolerance of one of its faces: taken as it was, every later step's B-rep came out with that face at
-// 1.5e-7 mm for 1e-7. Such a solid is built again, `tolerancesOf`)
-test("a rough round that the later steps of the drag have changed is built again", () => {
+/** A saved model's graph as the app asks for it, and the same with one step's number times `f`. */
+function saved(file: string, step: string, key: "value" | "radius") {
   const real = kernel.evaluate;
   const graphs: KernelGraph[] = [];
   kernel.evaluate = (g, t) => { graphs.push(g); return real(g, t); };
-  const file = fromText(readFileSync(new URL("./fixtures/group-then-new-body-in_426.cad.json", import.meta.url), "utf8"), (s) => build(s, kernel).scene);
+  const read = fromText(readFileSync(new URL(`./fixtures/${file}.cad.json`, import.meta.url), "utf8"), (s) => build(s, kernel).scene);
   kernel.evaluate = real;
-  assert.ok(file.ok);
+  assert.ok(read.ok);
   const g = graphs.at(-1)!;
-  const at = g.ops.findIndex((o) => o.id === "x_s_034");
-  const other = (f: number) => ({ ...g, ops: g.ops.map((o: any, i) => (i === at ? { ...o, value: o.value * f } : o)) }) as KernelGraph;
-  /** Each step's solid as a copy of it is written: its own faces and curves, without what later booleans have left on the edges. */
-  const solids = () => { evaluate(g); return [...compile(g)].map(([id, r]: [string, any]) => [id, r.value?.shape?.wrapped ? deepCopy(r.value.shape).serialize() : null]); };
+  const at = g.ops.findIndex((o) => o.id === step);
+  assert.ok(at >= 0);
+  const num = (v: unknown) => (typeof v === "string" ? (g.params as Record<string, number>)[v.slice(1)]! : (v as number));
+  const times = (f: number) => ({ ...g, ops: g.ops.map((o: any, i) => (i === at ? { ...o, [key]: num(o[key]) * f } : o)) }) as KernelGraph;
+  return { g, at, times };
+}
+
+// (the later steps of a drag leave curves on the edges of the solid a round wall's new radius made: it was taken as it was, and its B-rep and BREP export were not a build's)
+test("a rough solid that the later steps of the drag have left curves on is built again", async () => {
+  const { g, times } = saved("two-pieces", "x_s_003", "radius");
+  const brep = async () => { const r = await kernel.exportStep(g, undefined, undefined, "brep") as { ok: boolean; bytes: Uint8Array }; assert.ok(r.ok); return new TextDecoder().decode(r.bytes); };
+  clearKernelCaches();
+  evaluate(g);
+  clearKernelCaches();
+  const fresh = await brep();
+  // (one step's B-rep as the kernel writes it differs from a build's after a drag here, with rounds built again too: the file exported is what is compared)
+  assert.equal(release(times(0.9), [g], g, false).taken, 0);
+  assert.equal(await brep(), fresh);
+});
+
+// (the names are read from the record of what each face came from, which holds the newest several thousand: a round not built again writes none, so one whose record is given up is built)
+test("a rough round whose record of where its faces came from is given up is built again", () => {
+  const fill = () => {
+    const boxes = Array.from({ length: 100 }, (_, i) => makeBox([i * 3, 100, 0], [i * 3 + 2, 102, 2]));
+    for (let n = 0; n < 60; n++) for (const b of boxes) b.clone().cut(makeBox([-1, 101, -1], [400, 103, 3]));
+    assert.ok(lineageSize() >= 20000);
+  };
+  assert.equal(release(graph(box), [twoRounds(3)], twoRounds(3)).taken, 2);
+  assert.equal(release(graph(box), [twoRounds(3), fill, twoRounds(3)], twoRounds(3)).taken, 0);
+});
+
+// (a saved model where the steps after a round, worked on the rough round during the drag, widen the tolerance of one of its faces from 1e-7 to 1.5e-7 mm)
+test("a rough round that the later steps of the drag have changed is built again", () => {
+  const { g, at, times: other } = saved("group-then-new-body-in_426", "x_s_034", "value");
+  const solids = () => { evaluate(g); return [...compile(g)].map(([id, r]: [string, any]) => [id, r.value?.shape?.serialize() ?? null]); };
   clearKernelCaches();
   const fresh = solids();
   clearKernelCaches();

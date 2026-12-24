@@ -42,11 +42,11 @@ import {
   DistanceTool,
 } from "replicad";
 import { decodeMesh } from "./meshdata.mjs";
-import { facesOf, edgesOf, shellsOf, solidsOf, verticesOf } from "./topo.mjs";
+import { facesOf, edgesOf, shellsOf, solidsOf } from "./topo.mjs";
 import { reshape } from "./reshape.mjs";
 import { findCrossing } from "./selfcross.mjs";
 import { stage, beginStages, endStages } from "./stages.mjs";
-import { fuseMany, deepCopy, watchRounds, recordLineage, clearLineage } from "./booleans.mjs"; // (the library's fuse, cut and intersect, made once instead of twice)
+import { fuseMany, deepCopy, watchRounds, recordLineage, clearLineage, lineageOf } from "./booleans.mjs"; // (the library's fuse, cut and intersect, made once instead of twice)
 import { piecesOf } from "../splitfaces.mjs";
 import { clearNameCaches, turnedAbout, nameFaces, surfacesOf, refOfName, namedEdgeRefs, figureRoles, edgeEnds, edgeRoles, shellRoles, combineRoles, revolveRoles, loftRoles, sweepRoles, sweptRoles, endTangent, creaseOf } from "./facenames.mjs";
 import { lumpsOf, lumpAt, lumpOf, lumpsByName, trackBodies, moveMarkers, cameFrom, box as boxOf, quickBox, solidKey, BOX_SLACK } from "./bodies.mjs";
@@ -4973,17 +4973,23 @@ function describeError(e, op) {
  * changes what is built, not only what is checked, must not record (`test/draftreuse.test.ts` compares the two).
  */
 let draftMade = { calls: 0, left: null }; // (of the step being made: how many times such an op ran in it, and what the one run left out)
-const drafts = new Map(); // a step's key -> { value: as it came from the op, tolerances, inputs, check, checked }
-// The later steps of a drag work on the rough answer's solid before the whole one takes it, and a boolean can widen the tolerance of a face, an edge or a corner of what it is given (seen on one face,
-// 1e-7 to 1.5e-7, carried into every later step): the solid is then not the one a build makes, and the step is built.
-const tolerancesOf = (shape) => { const tool = getOC().BRep_Tool; return [...facesOf(shape), ...edgesOf(shape), ...verticesOf(shape)].map((x) => tool.Tolerance(x.wrapped)).join(); };
+const drafts = new Map(); // a step's key -> { value: as it came from the op, written, record, inputs, check, checked }
+// Between the rough answer and the whole one, other work is done on the draft's solid and in the kernel: the later steps of a drag can widen a tolerance of it or leave curves on its edges (the B-rep and the
+// BREP export then differ from a build's), and the record of what each face came from, which the names are read from, is replaced or given up in time. A draft is taken only when the solid is written as it
+// was when made and the record says of its faces what it said then; else the step is built.
+const asWritten = (shape) => fingerprint(shape.serialize());
+function recordOfFaces(shape) {
+  const hashes = new Set(facesOf(shape).map((f) => f.hashCode)), said = [];
+  for (const h of hashes) { const was = lineageOf(h); said.push(`${h}:${was ?? ""}`); was?.forEach((x) => hashes.add(x)); } // (a face added while the set is walked is walked too: back to the first)
+  return fingerprint(said.join(";"));
+}
 const notCrossing = (made, before) => () => !stage("checking the round does not cross itself", () => crossesItself(made, before));
 const stillValid = (made) => () => isValidSolid(made);
 /** The value a whole answer's step would have, taken from the rough answer, when its inputs are the same solids and every check it left out passes; null to build the step. */
 function checkedDraft(draft, op, results) {
   try {
     if (!draft.inputs.every(([id, shape]) => results.get(id)?.value?.shape === shape && !isSpoiled(shape))) return null;
-    if (isSpoiled(draft.value.shape) || tolerancesOf(draft.value.shape) !== draft.tolerances || !draft.check()) return null;
+    if (isSpoiled(draft.value.shape) || asWritten(draft.value.shape) !== draft.written || recordOfFaces(draft.value.shape) !== draft.record || !draft.check()) return null;
     const value = { ...draft.value, ...(draft.checked ? { checked: true } : {}) };
     // (the checks every step gets, made here so that one that says no leads to the step being built, as if there had been no rough answer; what passes is kept by its identity and not looked at twice)
     const onto = op.target ? results.get(op.target)?.value : null;
@@ -5678,7 +5684,7 @@ export function compile(graph, quick = false, enough = null) {
         // (a rough answer's round or wall, kept for the whole one: as the op gave it, before the names and markers below are put on it)
         if (quick && !rough && draftMade.calls === 1 && draftMade.left && value.kind === "solid") {
           drafts.delete(key);
-          drafts.set(key, { ...draftMade.left, value: { ...value }, tolerances: tolerancesOf(value.shape), inputs: uses.filter((d) => d && results.get(d)?.value?.shape).map((d) => [d, results.get(d).value.shape]) });
+          drafts.set(key, { ...draftMade.left, value: { ...value }, written: asWritten(value.shape), record: recordOfFaces(value.shape), inputs: uses.filter((d) => d && results.get(d)?.value?.shape).map((d) => [d, results.get(d).value.shape]) });
           keepWithin(drafts, key, value.shape);
         }
       }
