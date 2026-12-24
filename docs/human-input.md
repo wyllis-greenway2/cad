@@ -14363,3 +14363,81 @@ Surface clearance: in the circle menu under Fabricate; the model is drawn with i
 Answering "Should I add equal radius for arcs to the app now?" (`dec_equal_radius_arcs`).
 
 > Add equal radius
+
+
+## in_3435 — 2026-12-24 — directive
+Asking for the market position for selling the app.
+
+> Can you help me think of market position for selling my cad app. How many cad programs are there, what are their price points and pain points, what are the well served and under-served markets?
+
+## in_3436 — 2026-12-24 — directive
+After the AI's market reading (`in_3435`).
+
+> So what are the key product attributes I need to attract the target audiences and how can I position myself to capture them?
+
+## in_3437 — 2026-12-24 — directive
+Correcting the AI, which had checked `next/` for what the product can do.
+
+> the current app is not /next
+
+## in_3438 — 2026-12-24 — directive
+After the corrected feature reading: what exists, what is planned, and asking for differentiating attributes.
+
+> we have text, but not logos, we have perameters, formulas, and measuring, , accounts, payment, and cloud save are all planned once it gets a server. What are some specific key product attributes I should build specifically to differentiate myself and attract the key audience? I think the gears was a good one, I think that the part doctor (to upscale mashed up stl files etc) is another one, what are some others? Key attributes that would really solve their problems of my specific audience and other cad programs dont have?
+
+## in_3439 — 2026-12-24 — directive
+Judging the differentiator list (`in_3438`) as not creative enough, asking for more research on pain points, and giving an idea.
+
+> Are you sure this is it? This doesn't seem like a very creative list of attributes. Why don't you go research pain points more. For example I can imagine a special type of clearance parameter tool that allows you to re-adjust families of clearances automatically to work for different printers or machines that have different clearances
+
+## in_3440 — 2026-12-24 — directive
+An idea put to the AI: a part splitter.
+
+> okay these are not bad ideas. I have a few others, how about a part splitter to fit into a 3d printer bed (or maybe other machines too)? so for example you could tell it the max print area of a machine you have, and it auto splits the part into several chunks all of which can fit in the bed size, and auto keys them or creates some way for them to be attached together, is this a novel tool and would it be valuable?
+
+## in_3441 — 2026-12-24 — directive
+Asking for tools nobody else has, or nobody does well.
+
+> okay it seems like there are a lot of part splitters, so what else would be a very useful tool to have in the cad program that nobody else has or nobody else does well?
+
+## in_3442 — 2026-12-24 — directive
+On the AI's "rules that stay true" idea.
+
+> Aren't we pretty close to this already? We already have motion engine for moving parts, and we have hard body collision system, and we have a constraint system, so wouldn't this basically just be a constraint based off a ghost motion body shape?
+
+## in_3443 — 2026-12-24 — directive
+Ideas are only being collected for a marketing plan; asking about picture and video conversion.
+
+> okay that sounds like a good idea. I just want to get a collection of good ideas right now for a marketing plan, I dont want to actually detail or build any of them yet. So what else do we have? How about tools for converting images or videos into something useful? like for example maybe make a cut file based off an image? or build a model based off a video? How plausible is that?
+
+## in_3444 — 2026-12-24 — directive
+Planning the flat picture tools, maybe the 3D ones, and asking for niche pain points.
+
+> Okay so lets plan on doing the flat to sketch or raster easy ones. and maybe do the 3d ones, what else would be useful? Can you try to research more online for pain points? I want niche weird oddball issues and projects and things where small groups are not served well
+
+## in_3445 — 2026-12-24 — directive
+On the first table of niche groups (`in_3444`).
+
+> Wow these are all excellent! please record them, and then search more niches
+
+## in_3446 — 2026-12-24 — directive
+On the second niche list and the shared-forms idea (`in_3445`).
+
+> These are all great ideas, record them and keep researching please
+
+## in_3447 — 2026-12-24 — directive
+Adding a product idea (a mail-in scanning and making service) and asking for more niches.
+
+> Okay this all sounds good, but btw, can I add an additional product idea for you to record in our list of potential product attributes, I think it would be a good service if there was dedicated scanning service in the app, users can send in their parts to get scanned with expensive scanning equipment and then get manfuactured parts mailed back to them with the original part they wanted scanned. I think this would be really useful because not everyone can buy their own MRI machine. Also if the part is too valuable or fragile to ship directly, perhaps a clay or impression service could be offered, we mail them an impression kit, they mail the impression back, then we scan the impression. Okay can you keep searching for niches please
+
+## in_3448 — 2026-12-24 — directive
+> Keep searching
+
+## in_3449 — 2026-12-24 — directive
+> Keep searching
+
+## in_3450 — 2026-12-24 — directive
+> This is all excellent, can you keep searching till you feel like you have roughly exhuasted niches? maybe 100 or so?
+
+## in_3451 — 2026-12-24 — directive
+> Hang on before we call it done, should we look in other languages and countries and cultures? surely they have very different and unique problems? There might even be gold mines there since most software is written in the united states by English speakers for the western culture, the app already supports 21 languages, so why don't we expand our niche to look globally for problems? maybe we consider it exhausted at another 100 new niches?
