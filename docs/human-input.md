@@ -14258,3 +14258,8 @@ After trying "Perfect all" in the page (two screenshots attached, not kept: one 
 Surface clearance, after the second version: confirm before changing a whole group, parameter types, the arrow moves like a face pull.
 
 > Okay if you pull a face that is part of a group I think it should ask confirmation from the user, Change clearance for all [8] of group [x] ? Yes, or No, start as new group.  I think maybe we should have parameter types? and clearance parameters can filter on that or show all? Why step the arrow movement? why not just let move like any other face pull?
+
+## in_3415 — 2026-12-24 — preference
+Proposes a simplicity slider for the photo trace, in three layers: shapes, sizes, positions (`q_photo_to_cad`).
+
+> Maybe this would be like a simplicity slider? Basically how much similar stuff snaps to the same at what ranges? So there could be an object detection perfection snap, when is something probably just a regular circle, rectangle, square, straight line etc, when are those shapes probably the same size, and then there is position of those shapes into a composure with similar rules but for position such as inset closeness, symmetry closeness, alignment and parallel, basically similar rules to our sketching snapping guides actually.

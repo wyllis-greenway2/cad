@@ -23,3 +23,6 @@ can be taken off. Built in the prototype (`in_3411`, "Build both"): the trace is
 
 Proposed by the human (`in_3413`), being discussed, not built: perfect from large shapes to small (the rectangle owns its rounds, the holes
 and bores are placed from its edges, then mirror and line-or-curve checks). The measured trace stays as it is.
+
+Also proposed (`in_3415`), not built: one simplicity slider over three layers (which shape a thing is, which sizes are the same, where the
+shapes sit), with rules like the app's sketch snapping guides.
