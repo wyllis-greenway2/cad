@@ -43,7 +43,10 @@ test("[in_2704] index.html and the type face: the page's own styles refer to the
   const known = new Set(styleProperties().map(([name]) => name));
   const used = [...html.matchAll(/var\((--[a-z0-9-]+)\)/g)].map((m) => m[1]!);
   assert.ok(used.length >= 5);
-  for (const name of used) assert.ok(known.has(name), name);
+  // (a measure of the layout is not of the table: the code sets it on the page as it lays it out, `in_3250`, the room the XYZ button's column takes on a small window)
+  const measured: Record<string, string> = { "--xyz-col": "ui/controls.ts" };
+  for (const [name, rel] of Object.entries(measured)) assert.ok(readFileSync(new URL(rel, SRC), "utf8").includes(`setProperty("${name}"`), `${name} is set by ${rel}`);
+  for (const name of used) assert.ok(known.has(name) || name in measured, name);
   assert.ok(!/system-ui/.test(html), "the type face is named, not typed");
   assert.ok(known.has("--font") && cssVariables().includes(`;--font:${FONT};`));
 });
@@ -62,7 +65,7 @@ test("[in_2704] the values of the table: the picked colours and what is made of 
   assert.deepEqual([V.shade, V.shadeDeep], ["rgba(0,0,0,0.14)", "rgba(0,0,0,0.3)"]);
   // the 3D view's object, which takes its colours from the table
   const t = settings.theme;
-  assert.equal(t.background, 0xffffff); assert.equal(t.bodyColor, 0xc9c9cd); assert.equal(t.bodyEdge, 0x8c8e96); assert.equal(t.sketchLine, 0x1ab8b3); assert.equal(t.sketchPulse, 0x21807d); assert.equal(t.markScore, 0x1ab8b3); assert.equal(t.markEngrave, 0xd9822b);
+  assert.equal(t.background, 0xffffff); assert.equal(t.bodyColor, 0xc9c9cd); assert.equal(t.bodyEdge, 0x8c8e96); assert.equal(t.sketchLine, 0x1ab8b3); assert.equal(t.markScore, 0x1ab8b3); assert.equal(t.markEngrave, 0xd9822b);
   assert.equal(t.previewCut, 0xa85f58); assert.equal(t.previewTravel, 0x757577); assert.equal(t.previewWire, 0x2b2b2d); assert.equal(t.previewSheet, 0x2b2b2d);
   assert.deepEqual([t.sketch.tied, t.sketch.refused, t.sketch.held, t.sketch.copies, t.sketch.underDefined, t.sketch.fullyDefined, t.sketch.guideLine, t.sketch.guide, t.sketch.corrected, t.sketch.note, t.sketch.dot],
     [0xf2c14e, 0xa85f58, 0x84a97a, 0x1ab8b3, 0x1ab8b3, 0x2b2b2d, 0xf2c14e, 0x1ab8b3, 0xf2c14e, 0x757577, 0x2b2b2d]);

@@ -1,5 +1,6 @@
 // Dragging the helper handles (`in_117`): the arrows of Move, the double arrow of Fillet / chamfer, the curved arrows and the centre of Rotate. A drag that starts on a handle
 // works the handle and does not turn the camera; letting go does it (one step, one undo) and leaves the operation open for another drag. Esc or Enter ends it.
+import { fitArrow } from "../fits.ts";
 import { pullSnap, moveSnap } from "../bodysnap.ts";
 import { heldRoom, heldBroken } from "../align.ts";
 import type { Rigid } from "../../operation/frames.ts";
@@ -36,6 +37,7 @@ import { withPose, hasOrb, moverOp, putMover } from "./pose.ts";
 import { sizesAfterStep } from "../scalepoint.ts";
 import { patternBase, dragPattern, panePattern, liveRepeat, advanceHelp } from "../pattern.ts";
 import type { Op } from "../operations.ts";
+import { typedLength, lengthBoxText } from "../../shared/units.ts";
 import { gizmoFor, hasGizmo, hitHandle, startDrag, dragTo, followed, jointHandles, moveOffset, axisPanes } from "../gizmo.ts";
 import { jointOfBody, jointRoom, driveCommand, hardDrive } from "../mate.ts";
 import type { Gizmo } from "../gizmo.ts";
@@ -51,6 +53,7 @@ import { pickOpts, foreignPart, foreignSelection } from "./state.ts";
 
 /** The operation whose handles are up: the one you started (menu or key), else the one the selection brings up by itself (a figure's pull arrow, a face's push / pull, an edge's double arrow, the body's move arrows). */
 export function activeOp(s: AppState): Op | null {
+  if (s.repick) return null; // (what is selected while an edge or face is picked again brings up no arrow of its own)
   if (s.op) return hasGizmo(s.op.kind) ? s.op : null;
   if (s.awaiting?.project) return null; // (the faces and edges clicked for Project are what is projected: they bring up no arrows of their own while it waits, `dec_feature_project_edges`)
   if (s.repeat) return liveRepeat(sceneOf(s.session), s.repeat); // a repeat being set up shows its handles until another operation is started
@@ -75,6 +78,7 @@ function beforeStep(session: Parameters<typeof undoLast>[0]): ReturnType<typeof 
 }
 /** The handles to show and work, or null. */
 export function gizmoOf(s: AppState): Gizmo | null {
+  if (s.fitting) return fitArrow(sceneOf(s.session), s.fitting, s.cam.distance * settings.gizmo.sizeOfView); // (the clearance tool's arrow, `dec_clearance_tool`)
   if (s.cut) return null; // (bodies are being chosen for a boolean: the move orb and arrows are not in the way)
   if (s.tool && !s.op) return null; // (a sketch tool is on: what is selected does not offer its handles under it)
   const op = activeOp(s);
@@ -415,7 +419,7 @@ export function doDragMove(s: AppState, i: Extract<Intent, { type: "orbit" }>, e
   }
   if ("value" in r && s.op.kind === "edge" && s.op.twoDist && (s.drag.handle.id === "edge:d0" || s.drag.handle.id === "edge:d1")) {
     // the arrow lying on a face (`in_2134`): the distance along that face; the other follows the first until it is set, and the first is made if only the second was pulled
-    const size = String(Math.max(0.01, Math.round((s.drag.base + r.value) * 100) / 100));
+    const size = lengthBoxText(Math.max(0.01, Math.round((s.drag.base + r.value) * 100) / 100)); // (a box is read in the number system in use)
     if (s.drag.handle.id === "edge:d0") return { ...s, op: { ...s.op, typed: size, mode: "chamfer", varField: 0 } };
     const none = s.op.typed === "" && !(valueOf(s.op) ?? 0);
     return { ...s, op: { ...s.op, endTyped: size, mode: "chamfer", varField: 1, ...(none ? { typed: size } : {}) } };
@@ -424,7 +428,7 @@ export function doDragMove(s: AppState, i: Extract<Intent, { type: "orbit" }>, e
     // the arrow at a cut or at the end of a size that changes along the edge: it sets the size there (out makes it larger for a fillet, smaller for a chamfer, as the arrow at the start does, `in_2130`)
     const chamfer = edgeIsChamfer(s.op), size = Math.max(0.01, Math.round((s.drag.base + (chamfer ? -1 : 1) * r.value) * 100) / 100);
     const id = s.drag.handle.id;
-    return { ...s, op: id === "edge:end" ? { ...s.op, endTyped: String(size), varField: 1 } : { ...s.op, stops: setStop(s.op.stops, Number(id.slice(9)), String(size)), varField: 2 + Number(id.slice(9)) } };
+    return { ...s, op: id === "edge:end" ? { ...s.op, endTyped: lengthBoxText(size), varField: 1 } : { ...s.op, stops: setStop(s.op.stops, Number(id.slice(9)), lengthBoxText(size)), varField: 2 + Number(id.slice(9)) } };
   }
   if ("value" in r && s.op.kind === "scale" && (s.op.target === "body" || s.op.target === "shape") && s.drag.handle.id.startsWith("scale:")) {
     // an axis arrow of a scale: only that axis changes, the others stay as they were (`dec_scale_axes`)
@@ -469,7 +473,7 @@ export function doDragMove(s: AppState, i: Extract<Intent, { type: "orbit" }>, e
 }
 
 /** An arrow seen nearly end-on moves its value a lot for a little pointer movement (the pointer's ray meets its line a long way along it): such a drag follows the pointer across the screen at a steady rate instead. */
-function withScreen(d: Drag, h: Handle, pr: ReturnType<typeof projector>, x0: number, y0: number, heightPx: number): Drag {
+export function withScreen(d: Drag, h: Handle, pr: ReturnType<typeof projector>, x0: number, y0: number, heightPx: number): Drag {
   if (h.kind !== "arrow" || h.ratio) return d;
   const [a, b] = [pr.project(h.points[0]!), pr.project(h.points[1]!)];
   const world = Math.hypot(h.points[1]![0] - h.points[0]![0], h.points[1]![1] - h.points[0]![1], h.points[1]![2] - h.points[0]![2]);
@@ -906,8 +910,8 @@ export function doDragEnd(s: AppState, env?: Env): AppState {
 
 /** The distance along a face that its arrow starts a drag from (`in_2134`): the typed one, else the pulled value; the second is the first until it is set. */
 function distanceBase(op: Op, second: boolean): number {
-  const first = op.typed !== "" ? Math.abs(Number(op.typed) || 0) : Math.abs(valueOf(op) ?? 0);
-  return second && (op.endTyped ?? "") !== "" ? Math.abs(Number(op.endTyped) || 0) : first;
+  const first = op.typed !== "" ? Math.abs(typedLength(op.typed) ?? 0) : Math.abs(valueOf(op) ?? 0);
+  return second && (op.endTyped ?? "") !== "" ? Math.abs(typedLength(op.endTyped!) ?? 0) : first;
 }
 /** The size at the cut or the end an arrow stands at, as the round has it now: what a drag of the arrow starts from (`in_2130`). */
 function stationBase(op: Op, id: string): number {

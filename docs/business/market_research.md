@@ -39,3 +39,42 @@ SolidWorks reads user-defined attributes from STEP into custom properties (docum
 ## Not found, to look up if it matters
 
 Which sites people download from most; Cults3D; Plasticity and SolveSpace; Reddit threads in full; Fusion's CAM limits in detail; what Shapr3D does with projects over its free limit; what Onshape does to private documents on a downgrade; the commercial mesh-to-CAD tools.
+
+## Update 2026-12-24 (`in_3435`): the landscape and the gaps
+
+Search results only; direct page reads were refused by the session's network, so **nothing here is verified on a vendor page**. The segments and the recommendation are the AI's (not decided; `q_first_customer_and_route` stays open).
+
+- **Fusion changes on 2027-01-28:** four plans (Starter, Standard, Professional, Enterprise); personal use becomes Fusion Starter and stays free for non-commercial use. A launch offer: Professional at $680 a year against a $1,150 list price, locked to January 2029, ending 2027-01-27. Starter's limits under the new name were not found.
+- **List prices seen:** SolidWorks $2,820 / $3,456 / $4,716 a year; Makers about $48 a year; Onshape Standard $1,500, Professional $2,500; Shapr3D Pro $299 a year; Plasticity $175 / $299 once; Rhino $995 once; Alibre Atom3D $199 once (one source). The non-commercial revenue caps: Fusion $1,000, SolidWorks Makers $2,000.
+- **Not in the earlier list:** Alibre Atom3D (a cheap commercial parametric modeler), and browser AI text-to-CAD tools (CADAM, CADlingo).
+- **The AI's reading of the gap:** people who sell a little (prints, parts, jigs) are over the free tiers' non-commercial terms and far under the professional prices. FreeCAD and Alibre are what they can use today. Untested with any user.
+
+## What small sellers likely need (`in_3436`; the AI's view, not decided, untested)
+
+**Corrected (`in_3437`): the current app is `app/`, not `next/`; the first version of this note described `next/`.** Seen in `app/` by reading and searching, nothing run: hollow, revolve, loft, sweep, pattern, mirror, holes, named parameters with formulas, measuring, import of STEP, IGES, STL, 3MF, OBJ, BREP, FCStd, SVG and DXF (with mesh hole filling), export of STEP, IGES, STL, 3MF, OBJ and BREP, a browser autosave, gears, bearings, cams, pulleys and sprockets, and a laser-outline route. Text exists (the human, `in_3438`; the search missed it) and logos do not. Not found: modelled screw threads (not confirmed either way), accounts, payment, cloud save. Accounts, payment and cloud save are planned with a server (`in_3438`). The open work for sellers is proof of reliability and ease, and logos.
+
+Position: commercial use, private files, approachable, $49 a year. Capture: interviews, then a few founder users, then share links, printing-community models and search pages for named problems.
+
+## Differentiators proposed (`in_3438`; the AI's ideas, none approved)
+
+In the AI's order: (1) printer-calibrated fits, applied at export with the model left nominal; (2) a "will it work" check over a mechanism's whole motion (builds on motion, contact and clearance in `app/`); (3) a gear doctor: a broken or meshed gear back to a real parametric gear; (4) a drive designer from ratio, space and motor; (5) motor, bearing and insert seats in one step. Liked by the human already: gears and the part doctor (not a decision to build). **Rivals, searched only:** online gear generators are common (some with strength ratings), and Fusion's Convert Mesh already rebuilds flat and cylindrical faces, so neither gears nor mesh-to-solid alone is unique. Sources: https://makegears.com/about, https://www.3d-scantech.com/3d-scan-reverse-engineering-software-step-export/, https://www.optimumarc.com/blog/stl-to-step/, https://lightning-studio.org/blog/tolerances-for-functional-parts/.
+
+## Pain points, second pass (`in_3439`; search results only)
+
+**Found:** clearances change with printer, filament and even a slicer update; printed gear trains trade backlash against binding and take repeat prints; MakerWorld's customizer needs OpenSCAD code; broken-part rebuilding by calipers is tedious; FDM parts break along layers. Reddit threads did not come up; nothing found on sellers' version control. **Rivals to watch:** OwlCAD (browser, beta, clearance presets and printer profiles, reported) and a SolidCraft plugin that saves a printer's clearance, so presets alone are not new.
+
+**The human's idea (`in_3439`):** clearance families that re-adjust for another printer or machine. It goes further than the accepted `dec_parts_tolerance` (a fit offset with presets in the manufacturing version); `dec_clearance_defaults` keeps profiles out of the modeler, so it would sit in the manufacturing module.
+
+**The AI's ideas, none approved:** fits named by behaviour and refitted on a shared file; a test print cut from just the risky joint; hardware swap with the seat following; a no-code customer customizer from parameters; a check of every size in a range before selling; a revision diff that says which pieces to reprint; a gear or profile from a flatbed scan; marking where a print broke.
+
+## The human's part splitter idea (`in_3440`; search results only)
+
+**Not new:** automatic bed-fit splitting with pegs, dowels or dovetails is offered by browser tools and Blender add-ons (https://github.com/mitsinsar/dovetail, https://printpal.io/tools/3d-model-splitter, https://www.blendernation.com/2026/09/29/plan-your-3d-prints-with-bed-fit-splitter/), and a Fusion script is reported (https://printbusters.io/fusion-360/split-bodies-for-printing). **The AI's view, not decided:** worth having, not a reason to switch by itself; it could differ by working on the exact model (re-split when the part or bed changes, seams kept off holes and thin necks, keys using fit families, a numbered assembly guide). It matches the earlier reading in `dec_routes_server_side` (less valuable: many tools exist).
+
+## Tools few others have (`in_3441`; the AI's ideas, none approved)
+
+(1) Rules that stay true: a person states what must hold (a gap, a least wall, a part clears through its motion, fits the bed) and every edit and size variant is checked; searches found this in benchmarks of AI CAD, not as a feature of a CAD program. (2) An assembly check: can each part and screw be put in and reached, with build steps (a Blender add-on does part of it: https://github.com/azg-dev/assembly-order-check). (3) Design around a real object from a scan or photo. (4) Print time and cost shown while editing. 3 and 4 were not searched.
+
+## How close `app/` is to "rules that stay true" (`in_3442`; read, not run; not decided)
+
+Largely there for motion clearance: hard bodies with one model-wide clearance are re-checked after every replay, a warning only (`dec_hard_bodies`); motion and contact step through poses; wall thickness and clearance can be measured. The human's idea: a ghost shape of a part's whole motion as the constraint. Not found: a swept-motion shape, a saved list of rules, a clearance per pair, checking across parameter values.

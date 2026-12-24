@@ -108,6 +108,37 @@ test("no key begins game mode in the recogniser: without the platform's record W
   assert.ok(walks(run(rec4, [key("w", true, 300), ...ticks(300, 12)])).length > 0, "pressed while it is on, it walks");
 });
 
+test("the wheel zooms in game mode as it does outside it (`in_469`)", () => {
+  const rec = createRecognizer();
+  run(rec, enter());
+  const wheel = { kind: "wheel", x: 100, y: 100, dx: 0, dy: 120, unit: 0, wheelDeltaY: -120, mods, t: 10 } as unknown as RawInput;
+  assert.ok(run(rec, [wheel]).some((i) => i.type === "zoom"));
+});
+
+test("in game mode W walks with Shift held too, and Ctrl+S is not a walk (`in_2696`, `in_2698`)", () => {
+  const rec = createRecognizer();
+  run(rec, enter());
+  const shifted = run(rec, [{ ...key("W", true, 0), mods: { shift: true, ctrl: false, alt: false } } as RawInput, ...ticks(0, 12)]);
+  assert.ok(walks(shifted).length > 0, "Shift held (a selection being added to) does not stop it flying");
+  const rec2 = createRecognizer();
+  run(rec2, enter());
+  const none = run(rec2, [{ ...key("s", true, 0), mods: { shift: false, ctrl: true, alt: false } } as RawInput, ...ticks(0, 12)]);
+  assert.equal(walks(none).length, 0, "Ctrl+S is not a walk");
+});
+
+test("with a menu open in game mode the mouse turns the menu's selection and does not swivel the view, and the keys do not walk it (`in_467`)", () => {
+  const rec = createRecognizer();
+  const held = (dx: number, dy: number, t: number): RawInput => ({ kind: "move", device: "mouse", id: 1, x: 400, y: 300, dx, dy, button: 0, mods, t } as unknown as RawInput);
+  run(rec, enter());
+  rec.setMenu(true);
+  const is = run(rec, [key("w", true, 30), held(12, 3, 31), ...ticks(31, 20)]);
+  assert.ok(is.some((i) => i.type === "menuTurn"), "the mouse turns the menu");
+  assert.ok(!is.some((i) => i.type === "swivel" || i.type === "walk"), "the view is fixed");
+  rec.setMenu(false);
+  const after = run(rec, [held(30, 0, 500), ...ticks(500, 20)]);
+  assert.ok(swivels(after).length > 0, "with the menu shut the mouse turns the view again");
+});
+
 test("with no key pressed the pointer only hovers", () => {
   const rec = createRecognizer();
   const intents = run(rec, [move(100, 100, 0), move(140, 100, 2), ...ticks(2, 5)]);

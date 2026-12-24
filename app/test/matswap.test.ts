@@ -1,4 +1,5 @@
-// A mate that cannot move the first body moves the second instead (`in_1109`): the user's project, a pin held in an arm's hole by a Concentric.
+// A mate whose first body cannot move is tried the other way round (`in_1109`); when neither can move it is refused and says so: the user's project, a pin held in an arm's hole by a Concentric.
+// A sketch tied to the origin no longer holds its body (`dec_normal_cad_sketches` point 4).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -36,24 +37,19 @@ function heldAndFree() {
 }
 const bodyBoxes = (s: Session) => Object.values(scene(s).parts).filter((p) => p.kind === "body").map((p) => (p as unknown as { bbox: { min: number[]; max: number[] } }).bbox);
 
-test("a body whose sketch is tied to the origin is not held by that: the mate is made as asked, the first body moving to the second, one step, with no word of a swap (`dec_normal_cad_sketches` point 4)", () => {
+test("a body whose sketch is tied to the origin is not held by that: whichever is selected first, it moves to the other, the mate is made as asked in one step, with no word of a swap (`dec_normal_cad_sketches` point 4)", () => {
   const { s, held, free } = heldAndFree();
   const direct = run(s, actionsFor(scene(s), [held, free]).find((a) => a.id === "mate:coaxial")!.run());
   assert.ok(!direct.message && direct.history !== s.history, `as asked it is made: ${direct.message}`);
-  const st = pick(s, [held, free]);
-  assert.equal(st.session.history.cursor, s.history.cursor + 1, "one step: one undo takes it back");
-  assert.ok(!/moved to it/.test(st.session.message ?? ""), st.session.message ?? "");
-  assert.equal(st.session.conflict, null, "not a refusal");
-  assert.equal(scene(st.session).relations.filter((r) => r.kind === "mate").length, 1, "the mate stands");
-  const [big, small] = bodyBoxes(st.session).sort((p, q) => (q.max[0]! - q.min[0]!) - (p.max[0]! - p.min[0]!));
-  assert.ok(Math.abs((big!.min[0]! + big!.max[0]!) / 2 - 20) < 1e-6 && Math.abs((small!.min[0]! + small!.max[0]!) / 2 - 20) < 1e-6, "the first post went to the second one's axis; the second did not move");
-});
-
-test("with the free body selected first it moves, as before, with no word of any swap", () => {
-  const { s, held, free } = heldAndFree();
-  const st = pick(s, [free, held]);
-  assert.equal(st.session.history.cursor, s.history.cursor + 1);
-  assert.ok(!/moved to it/.test(st.session.message ?? ""), st.session.message ?? "");
+  // (the held post stands at x 0, the free one at x 20: both end on the axis of the one selected second)
+  for (const [first, second, x] of [[held, free, 20], [free, held, 0]] as const) {
+    const st = pick(s, [first, second]);
+    assert.equal(st.session.history.cursor, s.history.cursor + 1, "one step: one undo takes it back");
+    assert.ok(!/moved to it/.test(st.session.message ?? ""), st.session.message ?? "");
+    assert.equal(st.session.conflict, null, "not a refusal");
+    assert.equal(scene(st.session).relations.filter((r) => r.kind === "mate").length, 1, "the mate stands");
+    for (const box of bodyBoxes(st.session)) assert.ok(Math.abs((box.min[0]! + box.max[0]!) / 2 - x) < 1e-6, `the first selected went to the second one's axis, at ${x}; the second did not move: ${box.min[0]} to ${box.max[0]}`);
+  }
 });
 
 test("neither body can move: refused, with the constraint that holds the first flashing, and it says the other way round fails too; no empty step is kept", () => {

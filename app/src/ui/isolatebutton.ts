@@ -22,7 +22,7 @@ export function exitIsolationButton(press: () => void, where: "bar" | "row"): HT
 }
 
 /** A way out of a view at the bottom of the page: a breathing button, there while `update` says so (`data-on`: the bar stays up for it). */
-function leaveButton(host: HTMLElement, words: string, title: string, mark: "exitExploded" | "back3d", press: () => void) {
+function leaveButton(host: HTMLElement, words: string, title: string, mark: "exitExploded" | "back3d" | "backModeling", press: () => void) {
   const b = wordButton(words, title, press, IN_BAR);
   b.dataset[mark] = "1";
   pulsePill(b);
@@ -41,6 +41,9 @@ export const createExitExplodedButton = (host: HTMLElement, press: () => void) =
 
 /** Back to 3D (`dec_drawings`): at the bottom of the page all the while a drawing is open. */
 export const createBackTo3dButton = (host: HTMLElement, press: () => void) => leaveButton(host, "Back to 3D", "Leave the drawing for the 3D model", "back3d", press);
+
+/** The same way out of the Split and key part screen (`dec_split_screen`). */
+export const createBackToModelingButton = (host: HTMLElement, press: () => void) => leaveButton(host, "Back to modeling", "Leave the splitter for the 3D model", "backModeling", press);
 
 /** The one at the bottom of the page, in the bar, under everything else there: Isolate while whole bodies are selected (`in_3095`), Exit Isolation all the while they are isolated. */
 export function createIsolateButtons(host: HTMLElement, press: () => void) {

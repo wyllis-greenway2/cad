@@ -2,7 +2,7 @@
 // and the kernel as a type. No other file of `interaction/` imports from `compiler/` for these (`tools/check_layers.py` holds it), so work on the engine's names, numbers and retries meets the layer here.
 // Nothing is added or changed on the way through: the names are the compiler's own.
 export { BODY_OBJECT, decodeEdge } from "../compiler/body.ts";
-export { compile, compileTimings, LEAVES_NO_BODY, graphOf, outcomeOfScene, registerOutcome, frozenFigures } from "../compiler/compile.ts";
+export { compile, compileTimings, LEAVES_NO_BODY, graphOf, outcomeOfScene, registerOutcome, frozenFigures, saidOf } from "../compiler/compile.ts";
 export type { CompileOutcome } from "../compiler/compile.ts";
 export type { ExportQuality, Kernel, KernelGraph, KernelResult, StepSchema } from "../compiler/kernel/adapter.ts";
 export { ghostsOf } from "../compiler/kernel/pieces.ts";

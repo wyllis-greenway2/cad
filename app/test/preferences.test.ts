@@ -1,6 +1,7 @@
 // The settings page's logic and the menu keeping every icon (`in_661`, `dec_settings_page`).
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { chordOf, specText, rebind, unbind, takenBy, sharedWith, keysToText, keysFromText, flyingGivenBack, presetKeys, KEY_ACTIONS, KEY_OWN, KEY_LEFT_OUT } from "../src/interaction/preferences.ts";
 import { PRESETS } from "../src/interaction/presets.ts";
 import { settings } from "../src/shared/settings.ts";
@@ -202,14 +203,20 @@ test("a preset's keys are added to the usual ones as if set by hand: a flying ke
 test("[in_2705] every tool and command of the ring and of the ⋯ list has a keyboard action, most with no key at first; the app's own keys stay few", () => {
   const ids = KEY_ACTIONS.map((a) => a.id);
   // the ones the task names, and the rest of the ring's Sketch, Shape, Move, Repeat, Select and View
-  for (const id of ["toolArc", "trim", "revolve", "mirror", "section", "sketchOpen", "fasteners", "construction", "suppress", "toolPolygon", "toolSpline", "offset", "offsetPlane", "hollow", "loft", "sweep", "booleanAdd", "booleanSubtract", "booleanIntersect", "booleanParts", "material", "play", "linkJoints", "pivot", "glue", "linearRepeat", "circularRepeat", "pathRepeat", "makeIndependent", "selectSimilar", "selectSurface", "selectFaces", "selectEdges", "selectVertices", "wireframe", "hideBody", "showHidden", "allConstraints", "showCuts", "detailedDisplay", "measure", "worldToggle", "groupsList", "projects", "parameters", "settings", "tutorial", "cHorizontal", "cVertical", "cParallel", "cPerpendicular", "cAngle", "cCoincident", "cCollinear", "cTangent", "cConcentric", "cEqual", "cMidpoint", "cSymmetric", "cFixed", "collide"]) assert.ok(ids.includes(id), `${id} is on the Keyboard list`);
+  for (const id of ["toolArc", "trim", "revolve", "mirror", "section", "sketchOpen", "fasteners", "construction", "suppress", "toolPolygon", "toolSpline", "offset", "offsetPlane", "hollow", "loft", "sweep", "booleanAdd", "booleanSubtract", "booleanIntersect", "booleanParts", "play", "linkJoints", "pivot", "glue", "linearRepeat", "circularRepeat", "pathRepeat", "makeIndependent", "selectSimilar", "selectSurface", "selectFaces", "selectEdges", "selectVertices", "wireframe", "hideBody", "showHidden", "allConstraints", "showCuts", "detailedDisplay", "measure", "worldToggle", "groupsList", "projects", "parameters", "settings", "tutorial", "cHorizontal", "cVertical", "cParallel", "cPerpendicular", "cAngle", "cCoincident", "cCollinear", "cTangent", "cConcentric", "cEqual", "cMidpoint", "cSymmetric", "cFixed", "collide"]) assert.ok(ids.includes(id), `${id} is on the Keyboard list`);
   // a row that is a command of the ring or of the ⋯ list names an item that is there, so a key set on it cannot be a key that does nothing
   const ring: string[] = [];
   const walk = (items: readonly { id: string; children?: readonly unknown[] }[]): void => { for (const it of items) { ring.push(it.id); if (it.children) walk(it.children as never); } };
   walk(ringItemsNow(createSession(kernel)));
   walk(sheetRings());
   const lists = [...appRows(), ...settingsRows(), ...fabricateRows({ laserTable: true }), ...openRows()].map((r) => r.id); // (the list under Open… begins with `openRows`, `in_2728`, `in_2737`)
-  const elsewhere = ["sketch:open", "view:showhidden", "drawing:scale:next", "backupall", "drawing:explode"]; // (the ring's pencil, a row the View ring has only while a body is hidden, the one action that steps through the ratios of the sheet's Scale ring, `in_2739`, and Back up all projects, which is no row of the lists any more but a format of the Save window that its key opens at, `in_2748`/`in_2749`: the ⋯ list's row was taken out)
+  // (Show cuts, Detailed display, the axes and Groups left the ring for the Settings page and the History list, `in_3131`: a key set on one does what the item did, in `runFromKey` of main.ts)
+  const moved = ["view:cuts", "view:detailed", "world:toggle", "groups"];
+  const main = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");
+  for (const id of moved) assert.ok(main.includes(`id0 === "${id}"`), `${id}: the key's way in main.ts`);
+  // (no Full screen row in the ⋯ list, `in_3354`: the button at the lower left and the key stay)
+  assert.ok(main.includes(`id === "fullscreen"`) && /const MENU_KEYS = new Set\([^\n]*"fullscreen"/.test(main), "fullscreen: the key's way in main.ts");
+  const elsewhere = [...moved, "fullscreen", "sketch:open", "view:showhidden", "drawing:scale:next", "backupall", "drawing:explode"]; // (the ring's pencil, a row the View ring has only while a body is hidden, the one action that steps through the ratios of the sheet's Scale ring, `in_2739`, and Back up all projects, which is no row of the lists any more but a format of the Save window that its key opens at, `in_2748`/`in_2749`: the ⋯ list's row was taken out)
   for (const a of KEY_ACTIONS.filter((x) => x.run !== undefined)) {
     assert.ok(ring.includes(a.run!) || lists.includes(a.run!) || elsewhere.includes(a.run!), `${a.id}: ${a.run} is an item of the ring or of the ⋯ list`);
     assert.equal(settings.input.keys[a.id], undefined, `${a.id} has no key until a preset or the person gives one`);

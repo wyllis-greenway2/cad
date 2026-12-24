@@ -40,7 +40,7 @@ test("horizontal makes a slanted line level and moves the corners the least", ()
   near(at(h, corners[0]!)[1], 1.5);
 });
 
-test("the one picked last moves, the first stays: coincident of two drawn corners (listed mover first here)", () => {
+test("the one picked first moves to the one picked after it, which stays: coincident of two drawn corners (`in_229`)", () => {
   let { h, corners: a } = chain(newHistory(), [[0, 0, 0]]);
   const b = chain(h, [[7, 4, 0]]);
   h = relate(b.h, [a[0]!, b.corners[0]!], "coincident");

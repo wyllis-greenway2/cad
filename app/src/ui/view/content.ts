@@ -25,15 +25,11 @@ let sketchApply: ((on: Plane3 | null, focus?: string | null) => void) | null = n
 /** Put the open sketch into what was last built: what is drawn shows through the bodies, the other sketches fade (`in_2146`, `in_2151`). Works with no body in the scene too. */
 export const setSketchSeen = (on: Plane3 | null, focus?: string | null): void => { sketchApply?.(on, focus); };
 let sketchThroughNow: Plane3 | null = null;
-const STILL = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : null;
 /** the colour the open sketch's lines are drawn in, in the detailed display: by its state, under-defined or fully defined (`dec_detailed_display`, `in_2694`); null, the ink every line has */
 let sketchInkNow: number | null = null;
 let inkApply: ((colour: number | null) => void) | null = null;
 /** Colour the lines of the open sketch (the copy of them that is seen through the bodies, which lies over the lines themselves), or with null give them their ink back. Only a colour: nothing that is picked changes. */
 export const setSketchInk = (colour: number | null): void => { if (colour === sketchInkNow) return; sketchInkNow = colour; inkApply?.(colour); };
-/** the open sketch's lines pulsing slowly in teal (`in_3179`), in what was last built: put the colour of this moment on them; false when no open sketch has lines */
-let pulseApply: ((now: number) => boolean) | null = null;
-export const pulseSketch = (now: number): boolean => pulseApply?.(now) ?? false;
 /** the material of the faded dashed sketches as last built */
 let fadedNow: THREE.LineDashedMaterial | null = null;
 /** The length of a dash of a measured arrow in the view as it is now: the faded sketches take it (`pen.dashed` has the dash and the gap of 0.7 of it). */
@@ -78,16 +74,18 @@ function runLengths(list: readonly number[]): Float32Array {
 export const viewHeight = { value: 1 }; // (the canvas's height in pixels, set before each drawing)
 export const HATCH_SCALE = (at: string): string => `{ vec4 c = projectionMatrix * viewMatrix * vec4(${at}, 1.0); hatchMm = 2.0 * max(abs(c.w), 1e-3) / (projectionMatrix[1][1] * hatchViewH); }`; // i18n:ok shader code, never shown
 export const HATCH_LINE = "float px = max(fwidth(a), 1e-6); float p = 1.41421 * gap * hatchMm; float line = clamp(0.5 * width + 0.5 - abs(fract(a / p + 0.5) - 0.5) * p / px, 0.0, 1.0);";
-/** What a closed sketch is filled with (`in_3205`): teal hatch lines at 45 degrees lying on the sketch's plane, worked out from each point's place on it as the cross section's are; a face pointed at or selected shows a
- * whole teal fill in their place. `at` is a point in the middle of the figure: the spacing is steady there. */
+/** What a closed sketch is filled with (`in_3205`): hatch lines at 45 degrees lying on the sketch's plane, worked out from each point's place on it as the cross section's are; the sketch that is open or picked has a plain
+ * fill instead, no lines (`m.userData.hatched` at 0, `in_3460`), and a face pointed at or selected shows a whole teal fill in place of either. `at` is a point in the middle of the figure: the spacing is steady there. */
 function hatchedFill(at: readonly number[], u: readonly number[], v: readonly number[]): THREE.MeshBasicMaterial {
   const m = new THREE.MeshBasicMaterial({ color: rgb(settings.orb.color), transparent: true, opacity: settings.theme.sketchFillOpacity, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   const ratio = typeof devicePixelRatio === "number" ? devicePixelRatio : 1;
+  const hatched = { value: 1 };
+  m.userData.hatched = hatched;
   m.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { hatchViewH: viewHeight, hatchAt: { value: new THREE.Vector3(at[0], at[1], at[2]) }, hatchDir: { value: new THREE.Vector3(u[0]! + v[0]!, u[1]! + v[1]!, u[2]! + v[2]!) }, hatchGap: { value: settings.theme.sketchHatchGapPx * ratio }, hatchWidth: { value: settings.theme.sketchHatchPx * ratio } });
+    Object.assign(shader.uniforms, { hatched, hatchViewH: viewHeight, hatchAt: { value: new THREE.Vector3(at[0], at[1], at[2]) }, hatchDir: { value: new THREE.Vector3(u[0]! + v[0]!, u[1]! + v[1]!, u[2]! + v[2]!) }, hatchGap: { value: settings.theme.sketchHatchGapPx * ratio }, hatchWidth: { value: settings.theme.sketchHatchPx * ratio } });
     shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 hatchW; varying float hatchMm; uniform float hatchViewH; uniform vec3 hatchAt;").replace("#include <project_vertex>", `#include <project_vertex>\nhatchW = (modelMatrix * vec4(transformed, 1.0)).xyz; ${HATCH_SCALE("hatchAt")}`);
-    shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 hatchW; varying float hatchMm; uniform vec3 hatchAt; uniform vec3 hatchDir; uniform float hatchGap; uniform float hatchWidth;")
-      .replace("#include <color_fragment>", `#include <color_fragment>\n{ float a = dot(hatchW - hatchAt, hatchDir); float gap = hatchGap; float width = hatchWidth; ${HATCH_LINE} diffuseColor.a *= line; }`);
+    shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 hatchW; varying float hatchMm; uniform vec3 hatchAt; uniform vec3 hatchDir; uniform float hatchGap; uniform float hatchWidth; uniform float hatched;")
+      .replace("#include <color_fragment>", `#include <color_fragment>\n{ float a = dot(hatchW - hatchAt, hatchDir); float gap = hatchGap; float width = hatchWidth; ${HATCH_LINE} diffuseColor.a *= mix(1.0, line, hatched); }`);
   };
   return m;
 }
@@ -112,11 +110,10 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
   let seenSetter: ((pl: Plane3 | null, focus?: string | null) => void) | null = null;
   let focusSetter: ((focus: string | null | undefined) => void) | null = null;
   inkApply = null;
-  pulseApply = null;
-  // the hatching of each closed figure, with its sketch: it breathes with the lines of the sketch that is open or picked
+  // the fill of each closed figure, with its sketch
   const fills: { key: string; m: THREE.MeshBasicMaterial }[] = [];
-  // (a figure is teal only while its sketch is open or picked; else grey, and fainter while another is, as the lines are)
-  const stillFills = (focus?: string | null): void => { for (const f of fills) { const mine = !!focus && f.key === focus; if (mine) f.m.color.copy(rgb(settings.orb.color)); else f.m.color.set(settings.theme.sketch.note); f.m.opacity = settings.theme.sketchFillOpacity * (focus && !mine ? 0.5 : 1); } };
+  // (the open or picked sketch's figures are a plain teal fill; every other is hatched in grey, and fainter while another is, as the lines are, `in_3460`)
+  const stillFills = (focus?: string | null): void => { for (const f of fills) { const mine = !!focus && f.key === focus; if (mine) f.m.color.copy(rgb(settings.orb.color)); else f.m.color.set(settings.theme.sketch.note); (f.m.userData.hatched as { value: number }).value = mine ? 0 : 1; f.m.opacity = mine ? settings.theme.sketchFocusOpacity : settings.theme.sketchFillOpacity * (focus ? 0.5 : 1); } };
   sketchApply = (on, focus) => { sketchThroughNow = on; sketchFocusNow = focus; seenSetter?.(on, focus); focusSetter?.(focus); }; // (kept outside the result: with no body there is none, and the lines still are)
   const bySketch = linePairsBySketch(s, used);
   const pairs = [...bySketch.values()].flat();
@@ -165,7 +162,7 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
       if (refs) { refs.renderOrder = 0.5; content.add(refs); }
       groups.push({ key, solid, dim, cons, refs });
     }
-    const openInk = onTop(new THREE.LineBasicMaterial({ color: settings.theme.sketchLine })); // (the open sketch's own, so its colour moves and no other line's)
+    const openInk = onTop(new THREE.LineBasicMaterial({ color: settings.theme.sketchLine })); // (the open or picked sketch's own, so its colour is set and no other line's)
     focusSetter = (focus) => { for (const q of groups) { q.solid.material = focus && q.key === focus ? openInk : edge; const dimmed = focus !== undefined && q.key !== "" && q.key !== focus; q.solid.visible = !dimmed; q.dim.visible = dimmed; if (q.cons) q.cons.visible = !dimmed; if (q.refs) q.refs.visible = !dimmed; } consInk?.color.setHex(focus ? settings.theme.sketch.construction : settings.theme.sketch.note); refInk?.color.setHex(focus ? settings.theme.sketch.reference : settings.theme.sketch.note); if (!focus) { (seen?.material as THREE.LineBasicMaterial | undefined)?.color.setHex(sketchInkNow ?? settings.theme.bodyEdge); } };
     { const show = focusSetter; focusSetter = (focus) => { stillFills(focus); show(focus); }; }
     focusSetter(sketchFocusNow);
@@ -191,18 +188,8 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
       if (seenRefs) { const old = seenRefs.geometry; seenRefs.geometry = dashedGeometry(pl ? onlyOn(of(refBy, focus), pl) : []); old.dispose(); seenRefs.visible = !!pl; }
     };
     setSeen(sketchThroughNow, sketchFocusNow);
-    inkApply = (colour) => { (seen.material as THREE.LineBasicMaterial).color.setHex(colour ?? settings.theme.sketchLine); seenConsInk?.color.setHex(colour ?? settings.theme.sketch.construction); }; // (the detailed display: the open sketch in the colour of its state, `dec_detailed_display`)
+    inkApply = (colour) => { openInk.color.setHex(colour ?? settings.theme.sketchLine); (seen.material as THREE.LineBasicMaterial).color.setHex(colour ?? settings.theme.sketchLine); seenConsInk?.color.setHex(colour ?? settings.theme.sketch.construction); }; // (the detailed display: the open sketch in the colour of its state, `dec_detailed_display`)
     inkApply(sketchInkNow);
-    // the open sketch breathes: from the app's teal (in the detailed display, from the colour of its state) to pale teal and back (`in_3184`). A person who asked their computer for less motion gets the teal, still.
-    const from = new THREE.Color(), to = new THREE.Color();
-    pulseApply = (now) => {
-      if (!sketchFocusNow || !groups.some((q) => q.key === sketchFocusNow)) return false;
-      const k = STILL?.matches ? 0 : 0.5 - 0.5 * Math.cos((now / settings.sketch.pulseMs) * 2 * Math.PI);
-      from.set(sketchInkNow ?? settings.theme.sketchLine).lerp(to.set(settings.theme.sketchPulse), k);
-      for (const m of [openInk, seen.material as THREE.LineBasicMaterial, ...(consInk ? [consInk] : []), ...(seenConsInk ? [seenConsInk] : [])]) m.color.copy(from);
-      for (const f of fills) if (f.key === sketchFocusNow) { f.m.color.copy(from); f.m.opacity = settings.theme.sketchFillOpacity + (1 - settings.theme.sketchFillOpacity) * 0.8 * k; }
-      return true;
-    };
     seenSetter = setSeen;
     content.add(seen);
   }

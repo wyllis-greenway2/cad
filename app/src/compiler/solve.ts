@@ -151,7 +151,7 @@ function constraintFor(m: Model, rel: Relation): Omit<SolverConstraint, "id"> | 
   const ofKind = (k: "corner" | "line" | "circle") => rel.parts.filter((p) => kindOf(p) === k);
   const [c1, c2] = ofKind("corner");
   const [l1, l2] = ofKind("line");
-  const [k1, k2] = ofKind("circle");
+  const [k1] = ofKind("circle");
   const L1 = l1 ? m.lineIds(l1) : null;
   const L2 = l2 ? m.lineIds(l2) : null;
   const v = rel.value;
@@ -282,9 +282,21 @@ function constraintFor(m: Model, rel: Relation): Omit<SolverConstraint, "id"> | 
       return a && b ? { type: "coincident", a, b } : null;
     }
     case "equalRadius": {
-      const r = k1 ? m.radiusId(k1) : null;
-      const q = k2 ? m.radiusId(k2) : null;
-      return r && q ? { type: "equalRadius", r, s: q } : null;
+      // circles and arcs in any mix (`dec_equal_radius_arcs`): a circle's radius is a number of its own, an arc's is the distance from its centre to its start
+      const sized = (ref: Ref): { r: string } | { c: string; e: string } | null => {
+        const k = kindOf(ref);
+        if (k === "circle") { const r = m.radiusId(ref); return r ? { r } : null; }
+        const p = k === "line" ? m.get(ref) : undefined;
+        if (p?.kind !== "line" || !p.center) return null;
+        const [c, e] = [m.cornerId(p.center), m.cornerId(p.a)];
+        return c && e ? { c, e } : null;
+      };
+      const [x, y] = rel.parts.length === 2 ? [sized(rel.parts[0]!), sized(rel.parts[1]!)] : [null, null];
+      if (!x || !y) return null;
+      if ("r" in x && "r" in y) return { type: "equalRadius", r: x.r, s: y.r };
+      if ("e" in x && "e" in y) return { type: "equalLength", a: x.e, b: x.c, c: y.e, d: y.c };
+      const [arc, circle] = "e" in x ? [x, y as { r: string }] : [y as { c: string; e: string }, x as { r: string }];
+      return { type: "ptOnCircle", p: arc.e, c: arc.c, r: circle.r };
     }
     default:
       return null;

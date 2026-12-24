@@ -1,6 +1,9 @@
 // What to draw for the current state: one plain description the view, the chip, the badges and the controls draw from. All the decisions about what is shown
 // (the big axes or the compass, which plane's grid, whether badges give way to a tool or operation) are made here, so the UI only draws.
-import { plainError } from "./stepwords.ts";
+import { atRest, faceWithClearance, meshWithClearances, sceneWithClearances } from "./fitview.ts";
+import { fitGhosts, fitPreview, type FitGhost } from "./fits.ts";
+import { plainError, brokenError, canRepick } from "./stepwords.ts";
+import { repickOf, offerRepick, BARE, type Repick } from "./repick.ts";
 import { canRedoOn } from "../operation/history.ts";
 import { keywayOf } from "./keywaymesh.ts";
 import { fixOffered } from "./fixmotion.ts";
@@ -10,12 +13,13 @@ import { pieceMiddle } from "../operation/trim.ts";
 import type { Ref } from "../shared/ref.ts";
 import { worldRef } from "../shared/ref.ts";
 import type { Gizmo } from "./gizmo.ts";
-import { cutHead, panelOf, markIsolated, sketchLabel, bodyLabel, regionSketches, stepLabel, clipName } from "./panels.ts";
+import { cutHead, panelOf, markUnsure, markIsolated, sketchLabel, bodyLabel, regionSketches, stepLabel, clipName } from "./panels.ts";
 import { patternCentre, liveRepeat } from "./pattern.ts";
 import type { Panel } from "./panels.ts";
 import { stepOfSelection } from "./facestep.ts";
 import { drawnApart, explodeMoves, splitOfBody } from "./explode.ts";
 import { screwAndHole } from "./screwin.ts";
+import { splitView, type SplitPanel } from "./splitscreen.ts";
 import { SCREW_ID, explodeHandles, isolatedNow, whyNoIsolate } from "./control/assembly.ts";
 import type { Vec3 } from "../math/vec.ts";
 import type { Scene } from "../operation/scene.ts";
@@ -90,6 +94,7 @@ import { actionsFor } from "./actions.ts";
 import { matrixOf, applyPoint, NONE } from "../operation/frames.ts";
 import type { Rigid } from "../operation/frames.ts";
 import type { Command } from "../operation/commands.ts";
+import { saidOf } from "./engine.ts";
 import type { CompileOutcome } from "./engine.ts";
 import type { AppState } from "./control/state.ts";
 import { pickPlaneOf, foreignSelection } from "./control/state.ts";
@@ -253,6 +258,10 @@ export interface Frame {
   panel: Panel | null;
   /** Isolate has bodies hidden: the bar has its Exit Isolation button, whatever else is open (`in_3093`) */
   isolated: boolean;
+  /** the panel of the Split and key part screen (`dec_split_screen`), while it is open */
+  splitPanel?: SplitPanel;
+  /** the screen is open (its panel may be put away), and whether the model has changed since its pieces were cut */
+  splitting?: { stale: boolean };
   /** whole bodies are selected and Isolate would hide others: the bar has its button (`in_3095`) */
   canIsolate: boolean;
   /** the constraints of the selected parts, each with the spot it is shown at (on the line, at the vertex, between the lines, at the angle) */
@@ -262,6 +271,10 @@ export interface Frame {
   /** the body goes see-through while a plane is sketched on, looked at straight, and the body lies between it and the camera (`in_194`) */
   fadeBody: boolean;
   wireframe: boolean;
+  /** the ghosts of the surface clearances (`dec_clearance_tool`) */
+  fitGhosts: FitGhost[] | null;
+  /** the marks on a selected face that has a clearance */
+  fitMarks: { reference: Vec3; clearance: Vec3; value: string } | null;
   /** an operation is open: the cut-away space shows the bodies as thin pale edges, not nothing (`in_2250`) */
   cutWire: boolean;
   /** the cross section plane (`in_392`) and, while it is being chosen, the three planes offered */
@@ -553,7 +566,7 @@ function operationResult(s: AppState): { scene: Scene; outcome: CompileOutcome }
   if (bad && s.op?.kind === "edge") {
     const corner = withCorner(cmd);
     const again = corner ? previewCommand(base, corner) : null;
-    if (again && !failedNew(again)) { value = again; cornered = Object.values(again.outcome.notes ?? {}).at(-1) ?? WITH_CORNER_SAID; }
+    if (again && !failedNew(again)) { value = again; cornered = stepNote(saidOf(again.outcome)) ?? WITH_CORNER_SAID; }
   }
   const stillBad = failedNew(value);
   const putBack = !stillBad && value && s.op?.kind === "pushpull" && s.op.edit?.kind === "side" ? sideHeldBack(sceneOf(base), value.scene, cmd) : null; // (a side the constraints put back: refused as when it is let go, `in_208`, `in_1173`)
@@ -561,12 +574,15 @@ function operationResult(s: AppState): { scene: Scene; outcome: CompileOutcome }
   previewHeld = refused?.ids ?? [];
   previewOf = opKey(s.op);
   if (stillBad) { previewProblem = stillBad[1]; value = null; } else if (refused) { previewProblem = refused.why; value = null; } else previewProblem = null;
-  previewNote = value && !stillBad ? (Object.entries(value.outcome.notes ?? {}).filter(([id]) => !(id in (base.outcome.notes ?? {}))).at(-1)?.[1] ?? cornered) || null : null; // (what the kernel says it did to make the round, as the commit says it: the edges that meet it were rounded with it, `in_379`)
+  const saidBefore = saidOf(base.outcome);
+  previewNote = value && !stillBad ? (Object.entries(saidOf(value.outcome)).filter(([id, n]) => saidBefore[id] !== n).at(-1)?.[1] ?? cornered) || null : null; // (what the kernel says it did to make the round, as the commit says it: the edges that meet it were rounded with it, `in_379`)
   memo = { history: s.session.history, outcome: s.session.outcome, key, value };
   return value;
 }
 
 /** A typed size that cannot be made is not held: its padlock is drawn open (`sketch-4`: a closed padlock over a number not kept is a false statement). */
+/** The face pull's number, on a face with a clearance, says it is the reference's. */
+const asReference = (e: Entry | null, is: boolean): Entry | null => (e && is ? { ...e, fields: e.fields.map((f, i) => (i ? f : { ...f, tag: "Reference" })) } : e);
 function unheld<T extends Entry | null>(s: AppState, e: T): T {
   if (!e || !s.op || s.tool || !(previewProblem !== null || refusedSize(s, s.op))) return e;
   return { ...e, fields: e.fields.map((f) => (f.typed ? { ...f, refused: true as const } : f)) };
@@ -655,6 +671,13 @@ function nextSketchLabel(sc: ReturnType<typeof sceneOf>): string {
   return sketchLabel(`k_${String(top + 1).padStart(3, "0")}`, sc);
 }
 export function frameOf(s: AppState, size: { w: number; h: number }, now = 0, touch = false): Frame {
+  if (s.repick) { const picking = repickOf(s); return picking ? repickFrame(s, picking, size, now, touch) : frameOf({ ...s, repick: null }, size, now, touch); }
+  const split = splitView(s);
+  if (split) { // (a mode of its own, as a drawing is: its own model, the pieces and dowels alone, no ground or origin, and nothing that is offered on the model)
+    const sp = s.splitScreen!, f = frameBase({ ...s, session: sp.view, worldHidden: true }, size, now, touch);
+    const shown = { ...f, splitPanel: sp.panel ? split.panel : undefined, splitting: { stale: split.stale }, hiddenBodies: hiddenItemsOf(sceneOf(sp.view), sp.view.outcome, split.hidden), suggest: null, bar: null, done: null, isolated: false, annotations: [], similar: null, selectedName: null, fitGhosts: null, panel: null, bodyEyes: [] };
+    return { ...shown, canIsolate: false, notices: noticesOf(shown, null) };
+  }
   const f = frameBase(s, size, now, touch);
   // the words of a body made, linked or let go of its sketch, with their one button, are the full width bottom line's (`in_2862`), not the little tag under the History icon (that is for a sketch put away)
   const linkAction = (to: "link" | "unlink", step: string) => ({ bar: true as const, label: to === "link" ? "Link to sketch" : "Unlink from sketch", title: to === "link" ? "Make the body follow its sketch: edits of the sketch change the body and pulls of the body's own numbers change the sketch" : "Keep the body as it is now and let the sketch go free: edits of one no longer change the other", intent: { type: "panelRow" as const, id: step, act: "link" as const } });
@@ -675,6 +698,13 @@ export function frameOf(s: AppState, size: { w: number; h: number }, now = 0, to
   // whole bodies are selected, one or many, and there are others in view: the bar has an Isolate button of its own (`ui/isolatebutton.ts`, `in_3093`, `in_3095`), so no message or lesson in the line takes it away
   const canIsolate = !s.op && !s.tool && !s.drag && !s.repeat && !s.picking && !s.awaiting && picked.length > 0 && picked.every((r) => sc0.parts[r]?.kind === "body") && !isolatedNow(s).length && !whyNoIsolate(sc0, picked);
   return { ...f, canIsolate, notices: noticesOf(f, withHide) };
+}
+/** While Pick again is on (`repick.ts`): the model as the step finds it, what is picked lit, the bar with Apply and Cancel, and nothing else that could be pressed. */
+function repickFrame(s: AppState, r: Repick, size: { w: number; h: number }, now: number, touch: boolean): Frame {
+  const edges = sceneOf(s.session).steps.find((x) => x.id === r.step)?.type === "edgeMod";
+  const f = frameBase({ ...s, ...BARE, session: r.view }, size, now, touch);
+  const shown = { ...f, suggest: null, bar: null, done: null, isolated: false, annotations: [], similar: null, selectedName: null, fitMarks: null, fitGhosts: null /* (the ghosts of the clearances would stand over what is to be picked) */, confirm: { kind: edges ? "edge" : "pushpull", label: "Pick again", text: needText(edges ? "Click the edges, then press Enter or the pulsing button" : "Click the face, then press Enter or the pulsing button", r.view.message) } };
+  return { ...shown, canIsolate: false, notices: noticesOf(shown, null) };
 }
 function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch = false): Omit<Frame, "notices" | "canIsolate"> {
   const gpu = gpuMotion(s);
@@ -702,7 +732,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
   const followedGizmo = raw && !live ? followed(raw, s.drag && "handle" in s.drag ? s.drag.handle : null, s.op?.value ?? null) : raw;
   // the arrows of a body's move that stood up by themselves come back at the kernel's box, which is still the old one for a moment after the drag: they stay where the body was drawn (`in_230`)
   const m = settling && !s.op && lastDrag?.matrix && activeOp(s)?.kind === "move" ? lastDrag.matrix : null;
-  const gizmo = apart?.picked ? explodeHandles(s) : followedGizmo && m ? { centre: add(followedGizmo.centre, [m[12]!, m[13]!, m[14]!]), handles: followedGizmo.handles.map((h) => ({ ...h, points: h.points.map((q) => add(q, [m[12]!, m[13]!, m[14]!])) })) } : followedGizmo;
+  const gizmo = s.fitting ? gizmoOf(s) : apart?.picked ? explodeHandles(s) : followedGizmo && m ? { centre: add(followedGizmo.centre, [m[12]!, m[13]!, m[14]!]), handles: followedGizmo.handles.map((h) => ({ ...h, points: h.points.map((q) => add(q, [m[12]!, m[13]!, m[14]!])) })) } : followedGizmo;
   // the arrow of a push / pull, an extrude or a fillet / chamfer that showed up by itself has its bubble too, ready for a typed size
   const auto = s.op || s.tool?.kind === "gear" || s.tool?.kind === "cam" || s.tool?.kind === "model" ? null : activeOp(s); // (a gear's, a cam's or a model's number box is not pushed aside by the size bubble of the face that is selected, `in_864`, `in_1256`)
   const shownOp = s.op ?? (auto && !(s.cam.straight && auto.kind !== "edge") && (auto.kind === "pushpull" || auto.kind === "extrude" || auto.kind === "edge") ? auto : null);
@@ -714,7 +744,8 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
   const typing = !!shownOp && (shownOp.typed !== "" || shownOp.rot.some((t) => t !== "") || (scalesBody(shownOp) && (!!shownOp.sizeField || sizeTypedNow(shownOp)))); // (a scale's size box being typed in is typing too, `in_2705` point 8)
   // (the one arrow of a pull, an extrude or a round has its number on it as soon as it is there, `in_2016`: nothing else is on the body to keep clean)
   const oneArrow = false; // (`in_2138`: back to `in_238`: an arrow carries its number only when it is clicked, taken or typed for; `in_2016` showed it at once)
-  const numberShown = armed || typing || shownOp?.kind === "revolve" || !!(s.drag && "handle" in s.drag) || !!(s.drag && "body" in s.drag && s.lockAxes.length > 0); // (a body dragged free along the axes chosen shows their numbers as it goes, `in_1207`) // (a body dragged free shows no position bubbles while it is dragged: it is the picture that is moved, `in_489`)
+  const fitted = !s.fitting && !s.tool ? faceWithClearance(sc, sel, shownOp, gizmo) : null; // (a face with a clearance: its number is up at once, as the reference, `dec_clearance_tool`)
+  const numberShown = !!fitted || armed || typing || shownOp?.kind === "revolve" || !!(s.drag && "handle" in s.drag) || !!(s.drag && "body" in s.drag && s.lockAxes.length > 0); // (a body dragged free along the axes chosen shows their numbers as it goes, `in_1207`) // (a body dragged free shows no position bubbles while it is dragged: it is the picture that is moved, `in_489`)
   // a body dragged against its mates: they are red while it is held back, as a refused change shows what it would have broken (`in_338`)
   const noteOp = s.op ?? (s.repeat ? liveRepeat(sceneOf(s.session), s.repeat) : null);
   const hardWhy = noteOp && !gpu && sceneOf(s.session).hard?.length ? hardNote(sceneOf(s.session), noteOp) : null; // (what a repeat, a mirror or a pull that is open runs into, `in_475`)
@@ -804,9 +835,14 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
   const inList = s.panel === "history" || s.panel === "bodies" || s.panel === "sketches";
   const listed = s.drag || s.motion ? [] : [...(s.panelHover && inList ? partsOfRow(sc, s.panelHover) : []), ...(s.nameHover ? partsOfRow(sc, `sk:${s.nameHover}`) : [])];
   const faint = takenAway(s);
+  const ghosts = s.motion || (s.drag && !("camera" in s.drag)) /* (turning or moving the view leaves them up) */ || s.op || s.repeat || s.exploded !== null ? null : fitGhosts(fitPreview(sc, s.fitting), sel, s.fitting);
+  /* in the clearance tool a face that wears its ghost lets go of the teal: the two on one surface made a muddy colour (`dec_clearance_tool`) */
+  const ghosted = new Set<Ref>(s.fitting ? ghosts?.map((g) => g.ref) : []);
+  const rest = atRest(s) && !outcome.kernel?.stale; // (nothing in hand: the model is drawn with its clearances)
+  const whole = ghostOnly ? null : toolNow ? toolNow.mesh : shown && s.op?.kind === "hollow" && outcome.kernel?.stale && previewNow?.ghost?.look === "body" ? null : drawnNow; // (the hollow ghost stands in for the body while the answer is awaited: the last answer drawn under it too made the see-through faces twice as dark, and light again when the answer came, `in_2767`)
   return {
-    scene: sc,
-    mesh: ghostOnly ? null : toolNow ? toolNow.mesh : shown && s.op?.kind === "hollow" && outcome.kernel?.stale && previewNow?.ghost?.look === "body" ? null : drawnNow, // (the hollow ghost stands in for the body while the answer is awaited: the last answer drawn under it too made the see-through faces twice as dark, and light again when the answer came, `in_2767`)
+    scene: rest ? sceneWithClearances(sc) : sc,
+    mesh: rest && whole ? meshWithClearances(sc, whole) : whole,
     ...(s.op && shown && outcome.kernel ? { answer: outcome.kernel } : {}),
     pending: toolNow ? toolNow.tool : unlined(litFace(s, drawnNow) ?? noSheet(s), !!s.drag && "handle" in s.drag),
     bodyMatrix: apart ? apart.matrix : bodyMatrix,
@@ -825,11 +861,12 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     followers: apart ? apart.followers : gpu?.followers ?? (settling ? lastDrag?.followers ?? [] : []),
     selectionMatrix: s.motion ? selectionMatrixOf(s.motion, selBodies) : null,
     selectionMoves: !!bodyMatrix && sel.length > 0 && sel.every((r) => { const p = sc.parts[r]; return !!p && (p.kind === "body" || p.origin === "body"); }),
-    highlight: { ...(listed.length ? { listed } : {}), ...(apart?.picked ? { shifts: apart.shifts } : {}), sketching: !!(s.tool || s.sketchOn), ...(s.sketchOn ? { seeThrough: s.sketchOn.edit?.id ?? s.session.sketchNow?.id ?? null } : {}), ...(s.through !== null ? { through: throughNow(s.through, now) } : {}), bodyTris: sizing ? {} : bodyTrisOf(sc, s.session.outcome, [s.session.hover, ...sel, ...listed, ...(apart?.picked ?? [])]), hover: s.motion || sizing ? undefined : s.session.hover, /* (a visible sheet lights the teal hover disc as every surface does, `in_470`) */ hoverPoint: s.motion ? null : s.hoverPoint, selection: apart?.picked ? apart.picked : s.moverSphere || sizing ? [] : [...selAll.filter((r) => !isSectionPlane(sc, r) && !(s.op?.kind === "edge" && s.op.made && !s.drag && s.op.parts.includes(r))) /* (a fillet or chamfer that is made and let go of: the edge it was made on is gone from the body, and its teal showed again where it had been) */, ...(s.op?.twoDist ? [chosenFace(sceneOf(s.op.made ? undone(s.session) : s.session), s.op)?.ref].filter((r): r is Ref => !!r) : [])], /* (the face the first distance is along is lit like a selected face, `dec_chamfer_two_distances`) */ /* (the object is not what is selected while the mover is oriented: it is only drawn as wireframe, `in_421`) */ // (a cross section plane is drawn by its own faint quad, not lit like a face, `in_396`)
+    highlight: { ...(listed.length ? { listed } : {}), ...(apart?.picked ? { shifts: apart.shifts } : {}), sketching: !!(s.tool || s.sketchOn), ...(s.sketchOn ? { seeThrough: s.sketchOn.edit?.id ?? s.session.sketchNow?.id ?? null } : {}), ...(s.through !== null ? { through: throughNow(s.through, now) } : {}), bodyTris: sizing ? {} : bodyTrisOf(sc, s.session.outcome, [s.session.hover, ...sel, ...listed, ...(apart?.picked ?? [])]), hover: s.motion || sizing || (s.session.hover !== undefined && ghosted.has(s.session.hover)) ? undefined : s.session.hover, /* (a visible sheet lights the teal hover disc as every surface does, `in_470`) */ hoverPoint: s.motion || (s.session.hover !== undefined && ghosted.has(s.session.hover)) ? null : s.hoverPoint, selection: s.fitting ? s.fitting.click.selection.filter((r) => !ghosted.has(r)) : apart?.picked ? apart.picked : s.moverSphere || sizing ? [] : [...selAll.filter((r) => !isSectionPlane(sc, r) && !(s.op?.kind === "edge" && s.op.made && !s.drag && s.op.parts.includes(r))) /* (a fillet or chamfer that is made and let go of: the edge it was made on is gone from the body, and its teal showed again where it had been) */, ...(s.op?.twoDist ? [chosenFace(sceneOf(s.op.made ? undone(s.session) : s.session), s.op)?.ref].filter((r): r is Ref => !!r) : [])], /* (the face the first distance is along is lit like a selected face, `dec_chamfer_two_distances`) */ /* (the object is not what is selected while the mover is oriented: it is only drawn as wireframe, `in_421`) */ // (a cross section plane is drawn by its own faint quad, not lit like a face, `in_396`)
     held: [...new Set([...focusParts(sc, s.focus), ...focusParts(sc, s.hoverMark)])], // (what a made constraint ties, its bubble open or pointed at: green, the colour of what is applied; amber is for what is on offer, `in_1916`)
     amber: [...new Set([...s.bodySnap.map((b) => b.target).filter((r) => r in sc.parts), ...(s.op?.kind === "loft" ? loftStarts(sceneOf(s.session), s.op) : []), ...(s.op?.kind === "sweep" ? sweepStart(sceneOf(s.session), s.op) : []), ...(pointed ? (pointedBodies ? pointedBodies.to : (pointed.kind ?? pointed.id).startsWith("align:") ? (pointed.parts ?? []).slice(1) : pointed.parts ?? []).filter((r) => r in sc.parts) : []), /* (an offer pointed at: what it would tie, `in_1908`; an alignment of bodies: only what the body is aligned to, the body that moves is the ghost, `dec_body_alignment` section 4 rule 5) */ ...variableStart(sceneOf(s.op?.made ? undone(s.session) : s.session), s.op), ...[...(s.tool?.hints ?? []), ...(s.dragHint?.hints ?? []), ...(s.tool && s.tool.points.length === 2 ? (s.tool.ends ?? []).flat() : [])].flatMap((h) => h.ref ? [h.ref] : [])])], red: { refs: flash?.parts ?? [], alpha: flash ? 1 - flash.t : 0 }, green: { refs: flash?.greenParts ?? [], alpha: flash ? 1 - flash.t : 0 }, temp: s.repeat && !s.op ? temporaryParts(sceneOf(s.session), sc) : [], spread: s.spread },
     preview: faint ? { ...(previewNow ?? { segments: [], circle: null, cursor: null }), faint } : previewNow, // (the line and its two spots show only while the arrow is taken or its number is being typed, `in_2064`)  (the picture itself moves now: the thin rings that stood in for it are not needed)
-    entry: unheld(s, inUnits(movingOp || (shownOp && !s.tool && hasGizmo(shownOp.kind) && !numberShown && !oneArrow) ? null : entryWhere(entryOf(sc, s.tool, shownOp, sceneOf(s.session)), s, gizmo, shownOp))),
+    entry: asReference(unheld(s, inUnits(movingOp || (shownOp && !s.tool && hasGizmo(shownOp.kind) && !numberShown && !oneArrow) ? null : entryWhere(entryOf(sc, s.tool, shownOp, sceneOf(s.session)), s, gizmo, shownOp))), !!fitted),
+    fitMarks: fitted ? { reference: fitted.reference, clearance: fitted.clearance, value: inUnits({ fields: [{ label: "Clearance", value: String(Math.round(fitted.size * 100) / 100), active: false, typed: false }], unit: "mm" })!.fields[0]!.value } : null,
     entries: (s.moverSphere && moverOp(s) && !s.tool && gizmo ? moverPlaceEntries(gizmo, moverOp(s)!.frame, orbShow(s, now), s.lockAxes, s.orbRef, moverOp(s)!.kind === "scale") : shownOp?.kind === "edge" && !s.tool && numberShown && stationEntries(shownOp, gizmo).length ? stationEntries(shownOp, gizmo) : shownOp?.kind === "revolve" && !s.tool ? withAngle(revolveEntries(shownOp, gizmo, s.drag && "handle" in s.drag ? s.drag.handle.id : s.handleSel, s.orbRef), s.drag && "handle" in s.drag ? s.drag.handle.id : s.handleSel, entryWhere(entryOf(sc, s.tool, shownOp, sceneOf(s.session)), s, gizmo, shownOp)) : shownOp?.kind === "loft" && !s.tool ? loftEntries(sceneOf(s.session), shownOp) : shownOp?.kind === "mirror" ? mirrorEntries(shownOp, gizmo)  : shownOp?.kind === "scale" && shownOp.axes ? scaleEntries(shownOp, gizmo) : s.repeat && !s.op ? repeatEntries(liveRepeat(sceneOf(s.session), s.repeat), gizmo, s.cam, s.repeat.chosen ?? null) : movingOp && (numberShown || s.lockAxes.length > 0) ? moveEntries(s.handleSel?.startsWith("move:") ? { ...movingOp, axis: "xyz".indexOf(s.handleSel[5]!) as 0 | 1 | 2 } : movingOp, gizmo, moveOffset(sceneOf(s.session), movingOp), s.lockAxes) : []).map((e) => unheld(s, inUnits(e))!),
     helper: null, // (the words of the repeat arrow are the bar's, `in_2814`)
     fadeHold: (!!s.drag && "handle" in s.drag) || !!s.op, /* (an operation still open keeps its sketch as it was: it is put away when the operation is closed, not when the step first shows, `in_2196`) */
@@ -845,7 +882,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     box: s.box ? { ...s.box, touching: crossing(s.box) } : null,
     avoid: busy || !annotationsPresent ? { segs: [], pts: [] } : avoidOf(sc),
     hint: s.tool?.hints?.length && s.tool.cursor ? { kinds: s.tool.hints.map((h) => h.kind), at: s.tool.cursor } : s.dragHint?.hints.some((h) => settings.sketch.autoConstraints[h.kind]) || s.dragHint?.made?.length ? { kinds: [...s.dragHint.hints.filter((h) => settings.sketch.autoConstraints[h.kind]).map((h) => h.kind), ...(s.dragHint.made ?? [])], at: s.dragHint.at } : null, // (the guides' constraints a move made, Same height and Same position across, are marked with them, `in_2706`) (a drag's snaps are the amber offers on the parts, above; the mark by the pointer is only for a line that is not there yet, and for the kinds set in Settings to make their constraints themselves, `dec_auto_constraint_toggles`)
-    panel: markIsolated(madeStep(litStep(panelOf(s.panel, sceneOf(s.session), sel, { ...panelErrors(s) /* (in plain words whatever else is marked, `in_2689`, `change-broken-step-gives-no-reason-and-no-repair`: with no round left out the rows had the kernel's own words) */, ...Object.fromEntries(Object.entries(s.session.outcome.skipped ?? {}).map(([k, why]) => [k, `left out, the model goes on without it: ${why}. Select its edge and make it again, or delete this row`])) } /* (a round a pull left with no edge to be made on, `in_2050`) */, s.showSketch, s.session.history, s.stepEdit, s.sketchOn ? s.session.sketchNow?.id ?? null : null), s.stepSel && cutHead(sceneOf(s.session), s.stepSel), s.rowFlash?.ids.map((id) => cutHead(sceneOf(s.session), id))), s.panel === "history" && !s.stepSel ? ((id) => id && cutHead(sceneOf(s.session), id))(madeNow(s)?.step ?? null) : null), sceneOf(s.session), isolatedNow(s).length > 0),
+    panel: markIsolated(madeStep(litStep(offerRepick(markUnsure(panelOf(s.panel, s.panel === "fits" ? fitPreview(sceneOf(s.session), s.fitting) : sceneOf(s.session), sel, { ...panelErrors(s) /* (in plain words whatever else is marked, `in_2689`, `change-broken-step-gives-no-reason-and-no-repair`: with no round left out the rows had the kernel's own words) */, ...Object.fromEntries(Object.entries(s.session.outcome.skipped ?? {}).map(([k, why]) => [k, canRepick(s.session.history, k) ? `left out, the model goes on without it: ${plainError(why)}. Press Pick again, or delete this row` : `left out, the model goes on without it: ${plainError(why)}. Select its edge and make it again, or delete this row`])) } /* (a round a pull left with no edge to be made on, `in_2050`) */, s.showSketch, s.session.history, s.stepEdit, s.sketchOn ? s.session.sketchNow?.id ?? null : null, s.fitting), sceneOf(s.session), s.session.outcome.doubts), s.session), s.stepSel && cutHead(sceneOf(s.session), s.stepSel), s.rowFlash?.ids.map((id) => cutHead(sceneOf(s.session), id))), s.panel === "history" && !s.stepSel ? ((id) => id && cutHead(sceneOf(s.session), id))(madeNow(s)?.step ?? null) : null), sceneOf(s.session), isolatedNow(s).length > 0),
     isolated: isolatedNow(s).length > 0,
     annotations: busy ? [...withFlashed([], sc, refusedNow(s.op) || (flash?.t === 0 && (gpu?.blocked?.length || (s.op && previewHeld.length))) ? flash : null), ...(recentOne.length ? offerAnnotations(sc, [], recentOne, null, recentAlpha) : []), ...(locks.length ? offerAnnotations(sc, [], locks, null) : [])] : withDimArrows([...withFlashed(shownConstraints(s, sc, sel), sc, flash), ...(s.tape ? tapeAnnotations(sc, sel) : []), ...(offerSpot && offeredShown.length ? offerAnnotations(sc, sel, offeredShown, offerSpot) : []), ...(locks.length ? offerAnnotations(sc, [], locks, null) : []), ...(recentOne.length ? offerAnnotations(sc, [], recentOne, null, recentAlpha) : []), ...(heldOne.length ? offerAnnotations(sc, [], heldOne, null) : [])], (a) => a.open || a.id === s.hoverMark || !!a.always /* (the detailed display: every locked dimension of the open sketch has its line and its witness lines, `dec_detailed_display`) */ || !!s.bubbleShift[a.id] /* (a bubble taken away from its line keeps its dimension line, `constraints-12`) */ || (touch && a.relationId === null) /* (a finger: the measurement of what is selected shows its arrow as it stands, for it has nothing to tap open; a locked number shows it once tapped) */, nearTolMm(s.cam) / settings.sketch.snapPx, basis(s.cam).forward, (id) => { const by = s.bubbleShift[id]; if (!by) return null; const { right, up } = basis(s.cam), k = nearTolMm(s.cam) / settings.sketch.snapPx; return [(right[0] * by[0] - up[0] * by[1]) * k, (right[1] * by[0] - up[1] * by[1]) * k, (right[2] * by[0] - up[2] * by[1]) * k]; }),
     flash,
@@ -868,6 +905,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     unclipped: withUncut(unclippedOf(s), outcome, cutsNow(s)),
     tool: s.tool ? { kind: s.tool.kind, label: ({ rect: "Rectangle", circle: "Circle", polygon: "Polygon", line: "Line", arc: "Curve", spline: "Spline", cam: "Cam", trim: "Trim", construction: "Construction", gear: "Gear", model: "Model", text: "Text" } as const)[s.tool.kind], made: s.tool.made ?? 0, drawing: s.tool.points.length > 0, done: (s.tool.made ?? 0) > 0 && s.tool.points.length === 0, ...(s.tool.model ? { teach: ({ ballbearing: "bearing", keyhub: "keyhole", keyfit: "keyshaft", key: "keyshaft" } as Record<string, string>)[s.tool.model.kind] ?? s.tool.model.kind } : {}), ...(s.tool.gear ? { teach: gearTeach(s.tool.gear) } : {}) } : null,
     cutWire: !!s.op || !!s.repeat,
+    fitGhosts: ghosts,
     wireframe: s.wireframe || (s.moverSphere && !!moverOp(s)) || s.op?.kind === "revolve" || s.op?.kind === "mirror" || s.op?.kind === "sweep" || s.op?.kind === "loft" || ((s.picking?.kind === "sweep" || s.picking?.kind === "loft") && !!pickingOp(s)) /* (what a sweep would make is drawn as wireframe, not as a made body, `in_529`, `in_530`) */, // (a hollow no longer fades every body to wireframe while its wall is pulled: the one material is shared by all bodies, so the others flashed; the body stays solid as the stable surface and the ghost is the moving one, `in_2816`)
     sections: cutsNow(s).map((c) => ({ at: c.centre, n: c.n, corners: squareOf(c.centre, c.u, c.v, c.extent), ...((skip) => (skip ? { skip } : {}))(uncutRanges(outcome, c.bodies)) })),
     sectionPlanes: [...index.sections.filter((p) => p.extent !== undefined).map((p) => { const pl = p; return { ref: pl.ref, selected: sectionNow(s)?.ref === pl.ref, hover: s.session.hover === pl.ref, cutting: !!pl.cut, corners: (() => { const live = sectionNow(s); return live && live.ref === pl.ref ? squareOf(live.centre, live.u, live.v, pl.extent!) /* (its stored square, shifted and turned live: the one a click finds and the sketch on it lies square to; made afresh from the normal it jumped when the plane was selected, after review of `in_2704`) */ : squareOf(add(pl.at, scale(add(pl.u, pl.v), pl.extent! / 2)) as Vec3, pl.u, pl.v, pl.extent!); })() }; }), ...mirrorGuide(s)],
@@ -899,7 +937,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     sizeKinds: sizeKinds(s),
     cursor: s.tool || s.box ? "crosshair" : s.gizmoHover ? "grab" : isSectionPlane(sc, s.session.hover) ? "pointer" : "", // (the edge of a cross section plane is clickable: the hand, `in_2368`)
     // (held for a drag select: the cursor changes, `in_235`)
-    message: (s.op?.kind === "revolve" ? turnRefused(sceneOf(s.op.made ? undone(s.session) : s.session), s.op) : null) ?? s.session.message ?? (s.tookBack ? `That was not made: ${s.tookBack.why}` : null) ?? hardWhy?.why ?? hardOverlapMessage(sc) ?? (s.op && previewProblem ? `that size cannot be made: ${previewProblem}${madeByWords(sc, s.op)}` : null) ?? (s.op && previewNote ? previewNote : null) ?? Object.values(outcome.errors)[0] ?? (s.op ? Object.values(outcome.notes ?? {}).at(-1) : undefined) ?? (touch && s.tool?.held && s.tool.cursor ? "Drag the icon to move the point, or tap to set it where the icon is" : undefined) ?? (settings.display.detailed || foreignSelection(s) ? undefined /* (it stands beside the sketch's name on the bar all the time, `sketchState`: not said twice) */ : sketchStateWords(s, sc, outcome)) ?? "",
+    message: (s.op?.kind === "revolve" ? turnRefused(sceneOf(s.op.made ? undone(s.session) : s.session), s.op) : null) ?? s.session.message ?? (s.tookBack ? `That was not made: ${s.tookBack.why}` : null) ?? hardWhy?.why ?? hardOverlapMessage(sc) ?? (s.op && previewProblem ? `that size cannot be made: ${previewProblem}${madeByWords(sc, s.op)}` : null) ?? (s.op && previewNote ? previewNote : null) ?? Object.values(outcome.errors)[0] ?? (s.op ? stepNote(saidOf(outcome)) : undefined) ?? (touch && s.tool?.held && s.tool.cursor ? "Drag the icon to move the point, or tap to set it where the icon is" : undefined) ?? (settings.display.detailed || foreignSelection(s) ? undefined /* (it stands beside the sketch's name on the bar all the time, `sketchState`: not said twice) */ : sketchStateWords(s, sc, outcome)) ?? "",
   };
 }
 
@@ -907,7 +945,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
 function temporaryParts(now: Scene, shown: Scene): Ref[] {
   return Object.values(shown.parts).filter((p) => p.origin === "drawn" && !now.parts[p.ref] && !(p.kind === "corner" && p.derived) && !(p.kind === "line" && p.derived) && (p.kind === "line" || p.kind === "circle" || p.kind === "corner")).map((p) => p.ref);
 }
-const OPEN_LABELS: Record<string, string> = { linear: "Linear repeat", circular: "Circular repeat", copy: "Copy", move: "Move", rotate: "Rotate", scale: "Scale", pushpull: "Push / pull", extrude: "Extrude", loft: "Loft", mirror: "Mirror copy", edge: "Fillet / chamfer", offset: "Offset", offsetplane: "Offset plane", sweep: "Sweep", revolve: "Revolve", hollow: "Hollow" }; // (the last four read as the raw kind, "offsetplane: Enter or a right click applies", `in_2689`, `precise-raw-names-and-solver-noise`)
+const OPEN_LABELS: Record<string, string> = { linear: "Linear repeat", circular: "Circular repeat", copy: "Copy", move: "Move", rotate: "Rotate", scale: "Scale", pushpull: "Push / pull", extrude: "Extrude", loft: "Loft", mirror: "Mirror copy", edge: "Fillet / chamfer", offset: "Offset", offsetplane: "Offset plane", sweep: "Sweep", revolve: "Revolve", hollow: "Hollow", split: "Split body" }; // (the last four read as the raw kind, "offsetplane: Enter or a right click applies", `in_2689`, `precise-raw-names-and-solver-noise`)
 /** The constraints on the screen: those of what is selected, those of the bodies whose icon is on, or every one of the world (`in_1157`); each shown once. */
 function shownConstraints(s: AppState, sc: Scene, sel: readonly Ref[]): Annotation[] {
   // a drawn part that is dragged shows its own constraints as it goes, selected or not (`in_1889`)
@@ -1327,7 +1365,9 @@ function flatFace(s: AppState): { tris: number[]; rim: [Vec3, Vec3][] } | null {
 /** The way out when a pull of a face is refused and the face was made by an extrusion whose number can still be changed (`in_2689`, `change-boss-height-by-its-face-refused-after-chamfer`: the refusal did not point to the History pencil, which does the same change). */
 const madeByWords = (sc: Scene, op: Op): string => { const st = op.madeBy ? sc.steps.find((x) => x.id === op.madeBy) : undefined; return st ? `. The step that made this face can still be changed: in History, the pencil on "${stepLabel(st)}"` : ""; };
 /** The errors the History shows: the steps', and the sketches a face left behind. */
-const panelErrors = (s: AppState): Record<string, string> => ({ ...Object.fromEntries(Object.entries(s.session.outcome.errors).map(([k, v]) => [k, plainError(v) ?? v])), ...Object.fromEntries(Object.entries(s.session.outcome.adrift ?? {}).map(([k, how]) => [`sk:${k}`, how === "gone" ? "the face it was drawn on is gone: it stays where it was drawn" : how === "split" ? "the face it was drawn on is in pieces that are not level: it stays where it was drawn" : "the face it was drawn on faces another way now: it stays where it was drawn"])) });
+/** The last thing said of a step while an operation is open (a note under `sk:` is of a sketch no step is made from: said by the change that brought it, not over another operation). */
+const stepNote = (notes: Record<string, string>): string | undefined => Object.entries(notes).filter(([id]) => !id.startsWith("sk:")).at(-1)?.[1];
+const panelErrors = (s: AppState): Record<string, string> => ({ ...Object.fromEntries(Object.entries(s.session.outcome.errors).map(([k, v]) => [k, brokenError(v, canRepick(s.session.history, k)) ?? v])), ...Object.fromEntries(Object.entries(s.session.outcome.adrift ?? {}).map(([k, how]) => [`sk:${k}`, how === "gone" ? "the face it was drawn on is gone: it stays where it was drawn" : how === "split" ? "the face it was drawn on is in pieces that are not level: it stays where it was drawn" : "the face it was drawn on faces another way now: it stays where it was drawn"])) });
 function measureLine(op: Op | null, grab: AppState["grab"]): { line: [Vec3, Vec3]; cyl?: { center: Vec3; dir: Vec3; radius: number } } | null {
   if (!op || op.kind !== "pushpull") return null;
   if (op.measured && op.normal) return { line: [add(op.measured.from, scale(op.normal, valueOf(op) ?? 0)), op.measured.to] };
@@ -1686,7 +1726,7 @@ function takenAway(s: AppState): number[] | null {
   return tris ? tris.flatMap(([start, count]) => Array.from(mesh.triangles.subarray(start, start + count)).flatMap((i) => [mesh.vertices[i * 3]!, mesh.vertices[i * 3 + 1]!, mesh.vertices[i * 3 + 2]!])) : null;
 }
 
-function hiddenItemsOf(sc: Scene, outcome: CompileOutcome, hidden: readonly Ref[] | null = hiddenRefsOf(sc)): { ref: string; tris: [number, number][] }[] | null {
+export function hiddenItemsOf(sc: Scene, outcome: CompileOutcome, hidden: readonly Ref[] | null = hiddenRefsOf(sc)): { ref: string; tris: [number, number][] }[] | null {
   const k = outcome.kernel;
   if (!hidden?.length || !k?.mesh) return null;
   const out: { ref: string; tris: [number, number][] }[] = [];

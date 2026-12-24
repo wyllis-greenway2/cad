@@ -434,7 +434,7 @@ type Item = { id: string; label: string; enabled: boolean; why: string | null; c
 const ringOf = (session: Session): Item[] => reduce({ ...createState(session) }, { type: "menu", x: 400, y: 300, button: true }, { w: 800, h: 600, now: 0 }).menu!.items as unknown as Item[];
 const find = (items: Item[], id: string): Item | undefined => { for (const i of items) { if (i.id === id) return i; const f = i.children ? find(i.children, id) : undefined; if (f) return f; } return undefined; };
 
-test("the right-click ring has the Fastener tool under Shape, Fabricate (the hammer), next to Material and Models", () => {
+test("the right-click ring has the Fastener tool under Shape, Fabricate (the hammer), which holds nothing else (`in_1083`, `in_3184`)", () => {
   const items = ringOf(createSession(kernel));
   const shape = items.find((i) => i.id === "shape")!;
   const fab = shape.children!.find((i) => i.id === "fabricate")!; // (Shape, Fabricate: the fastener tool, `in_1083`, `in_3184`)
@@ -443,7 +443,7 @@ test("the right-click ring has the Fastener tool under Shape, Fabricate (the ham
   assert.equal(tool.label, "Fastener tool");
   assert.deepEqual(fab.children!.map((c) => c.id), ["tool:fasteners"]);
 });
-test("Fastener Holes is always in the ring: it opens a panel that says what to select", () => {
+test("the Fastener tool is always enabled in the ring: it opens a panel that says what to select", () => {
   const none = find(ringOf(createSession(kernel)), "tool:fasteners")!;
   assert.equal(none.enabled, true);
   assert.equal(none.why, null);
@@ -471,7 +471,7 @@ test("a file made before this, with a drawn plane that says it is infinite, open
   assert.ok(out.ok);
   assert.equal((out.value.parts["d/e_040.pl" as never] as { infinite?: boolean }).infinite, undefined);
 });
-test("Sketch has no Cam category and no Gear icon any more; the Models category (a gear icon) holds the Gear submenu, the devices and the Geneva plate (`in_1098`, `in_1145`)", () => {
+test("Sketch has no Cam category and no Gear icon any more; the Models category holds Gears, Bearings, Drives and Wheels, shafts, and no cam option is in the ring (`in_1098`, `in_1145`, `in_2120`)", () => {
   const items = ringOf(createSession(kernel));
   const sketch = items.find((i) => i.id === "sketch")!;
   assert.ok(!sketch.children!.some((c) => c.id === "cams" || c.id === "gears"), "no Cam category, no Gear icon");

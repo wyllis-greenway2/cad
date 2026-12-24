@@ -151,8 +151,8 @@ test("the menu item selects what is similar, the chip's boxes loosen a rule and 
 });
 
 
-test("every outer edge of the gear's teeth is similar to one of them: corners that are the same point fall either side of a rounding boundary and must still be found (`in_267`)", { skip: !fs.existsSync("test/fixtures/gear-outer.cad.json") }, () => {
-  const o = openSession(kernel, fs.readFileSync("test/fixtures/gear-outer.cad.json", "utf8"));
+test("every outer edge of the gear's teeth is similar to one of them: corners that are the same point fall either side of a rounding boundary and must still be found (`in_267`)", () => {
+  const o = openSession(kernel, fs.readFileSync(new URL("./fixtures/gear-outer.cad.json", import.meta.url), "utf8"));
   assert.ok(o.ok);
   if (!o.ok) return;
   const sc = scene(o.value);

@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { parseStl, weld } from "../../app/src/compiler/meshfile.ts";
 import { stlBytes, openEdges } from "../../app/src/compiler/stl.ts";
-import { restore, volume } from "./doctor.ts";
+import { restore, volume } from "../../app/src/compiler/meshrestore/restore.ts";
 
 const [from, to] = process.argv.slice(2);
 if (!from || !to) throw new Error("usage: node run.ts coarse.stl fine.stl");

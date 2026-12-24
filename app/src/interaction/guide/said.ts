@@ -1,4 +1,4 @@
-// A LESSON AS THE PERSON HAS THE APP (`dec_controls_one_list`, `in_3373`, `in_3374`): the last thing done to a step before its words and pictures are shown. A lesson is written once, in the app's usual keys, a mouse and
+// A LESSON AS THE PERSON HAS THE APP (`dec_controls_one_list`, `in_3461`, `in_3462`): the last thing done to a step before its words and pictures are shown. A lesson is written once, in the app's usual keys, a mouse and
 // millimetres; what it writes is read here as the NAME of an action ("Ctrl+Z" is undo, "Press M" is move, "Right-click" is the menu, a step's `act` is its view gesture) and said and drawn from the one list of
 // controls (`bindings.ts`) for the settings in use and the hand in use. With nothing changed (usual keys, a mouse, millimetres) a step comes out as it was written. Made again each picture, so it follows a setting
 // changed in the middle of a lesson. Pure: no page.

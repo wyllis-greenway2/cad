@@ -11,6 +11,7 @@ import type { Ref } from "../shared/ref.ts";
 import { loopFaceRef, diskFaceRef } from "../operation/loops.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { cross, normalize, sub } from "../math/vec.ts";
+import { units, lengthExactText } from "../shared/units.ts";
 import { figuresOf } from "../operation/scene.ts";
 import { apply } from "../operation/commands.ts";
 import type { Figure } from "../operation/scene.ts";
@@ -38,16 +39,17 @@ export function reopenRound(session: Session, id: string, cam: Camera): Op | nul
   const p = st.params, value = Number(p.value);
   if (!(value > 0)) return null;
   const mode: "fillet" | "chamfer" = p.mode === "chamfer" ? "chamfer" : "fillet";
+  const boxed = (v: unknown): string => (String(v) === "" ? "" : lengthExactText(Number(v))); // (the step keeps millimetres, a box is read in the system in use: as millimetres, 4 was 4 inches)
   let op: Op = { ...r.op, auto: false, roundStep: id, mode, pick: "fillet" /* (not the step's own kind: out is a fillet and in a chamfer whatever the step is, `in_2897`; a chamfer opened again had out make more chamfer, so a round could not be had by pulling out, `in_2907`) */, value: mode === "chamfer" ? -value : value, typed: "", ...(Number(p.even ?? 1) === 0 ? { evenWall: false } : {}) /* (the "Even wall" switch as the step has it, `in_2691` question 15 b) */ };
   if (p.d2 !== undefined && String(p.face ?? "").split(",").length === 7) {
     // two distances: the face the first is measured along is the one the step names
     const faces = r.op.round?.faces ?? [], named = String(p.face), normal = (t: string) => t.split(",").slice(0, 3).map((x) => Math.round(Number(x) * 1e3)).join(",");
     let ix = faces.findIndex((f) => f.spec === named);
     if (ix < 0) ix = faces.findIndex((f) => normal(f.spec) === normal(named)); // (the same face when its point reads a little differently: found by which way it faces)
-    op = { ...op, twoDist: true, dfaceIx: ix >= 0 ? ix : 0, endTyped: String(p.d2), mode: "chamfer", pick: "chamfer", value: -value };
+    op = { ...op, twoDist: true, dfaceIx: ix >= 0 ? ix : 0, endTyped: boxed(p.d2), mode: "chamfer", pick: "chamfer", value: -value };
   } else if (r.op.round?.vary && (p.end !== undefined || p.sizes)) {
-    const stops = p.sizes ? String(p.sizes).split("|") : [];
-    op = { ...op, variable: true, sections: stops.length + 1, stops, ...(p.end !== undefined ? { endTyped: String(p.end) } : {}) };
+    const stops = p.sizes ? String(p.sizes).split("|").map(boxed) : [];
+    op = { ...op, variable: true, sections: stops.length + 1, stops, ...(p.end !== undefined ? { endTyped: boxed(p.end) } : {}) };
   }
   return withLaterMotion(session, id, r.op.parts[0], goToCursor(session, at), op);
 }
@@ -71,8 +73,9 @@ const kept = new WeakMap<Session["history"], Map<string, Op | null>>();
 export function roundOpOf(session: Session, id: string, cam: Camera): Op | null {
   let m = kept.get(session.history);
   if (!m) { m = new Map(); kept.set(session.history, m); }
-  if (!m.has(id)) m.set(id, reopenRound(session, id, cam));
-  return m.get(id)!;
+  const key = `${units.system} ${id}`; // (its boxes are written in the number system in use)
+  if (!m.has(key)) m.set(key, reopenRound(session, id, cam));
+  return m.get(key)!;
 }
 
 /**
@@ -245,7 +248,7 @@ export function reopenLoft(session: Session, id: string, cam: Camera): Op | null
   const inside = was ? (was.type === "batch" ? was.commands : [was]) : [];
   const own = inside.filter((c) => c.type === "addStep");
   if (!was || own.length !== 1 || own[0]!.type !== "addStep" || own[0]!.step.id !== id || !inside.some((c) => c.type === "transformFigure")) return op;
-  const gaps = loftGapNumbers(sceneOf(session), op).map((g) => String(Math.round(g.distance * 1e6) / 1e6));
+  const gaps = loftGapNumbers(sceneOf(session), op).map((g) => lengthExactText(Math.round(g.distance * 1e6) / 1e6));
   return { ...op, wasCmd: was, loftGaps: gaps };
 }
 

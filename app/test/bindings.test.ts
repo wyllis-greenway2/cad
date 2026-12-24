@@ -1,4 +1,4 @@
-// The one list of controls (`dec_controls_one_list`, `in_3374`): for every preset, scrolling setting and hand, each control the list shows, made as raw input, does the action it is shown for.
+// The one list of controls (`dec_controls_one_list`, `in_3462`): for every preset, scrolling setting and hand, each control the list shows, made as raw input, does the action it is shown for.
 // Written to be run in a testing session.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -109,7 +109,7 @@ function check(action: ActionName, env: Env, g: Gesture, I: Input, what: string)
   else assert.fail(`${what}: nothing says what ${action} does`);
 }
 
-test("every control the list shows does its action, for every preset, scrolling setting, middle button and hand (`in_3374`)", () => {
+test("every control the list shows does its action, for every preset, scrolling setting, middle button and hand (`in_3462`)", () => {
   for (const s of SETTINGS)
     for (const env of ENVS)
       for (const action of ACTIONS) {
@@ -119,7 +119,7 @@ test("every control the list shows does its action, for every preset, scrolling 
       }
 });
 
-test("the list follows the settings: the middle button, the wheel, the scrolling and the keys (`in_3373`)", () => {
+test("the list follows the settings: the middle button, the wheel, the scrolling and the keys (`in_3461`)", () => {
   const base: ControlSettings = { ...settings.input, keys: usual(), middleButton: "pan", wheelReversed: false, scrollMode: "auto" };
   assert.equal(sayFor("orbit", "mouse", base), "Click and drag the view.");
   assert.equal(sayFor("orbit", "mouse", { ...base, middleButton: "orbit" }), "Drag the scroll wheel, or click and drag the view.");

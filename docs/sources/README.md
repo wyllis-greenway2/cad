@@ -326,3 +326,157 @@ Looked up by the AI at the owner's request, to check the preset table. **Only Au
 | SolidWorks forum thread on exported face names (https://forum.solidworks.com/thread/207093), 2026-12-23 | searched | copyright, web pages | the same | `docs/reviews/stable_face_ids_unsolved_2026-12-23.md` |
 | Web search on free plans' export limits (Shapr3D, Onshape, Fusion), mostly secondary pages, e.g. https://checkthat.ai/brands/shapr3d/pricing, https://openshape3d.com/articles/free-shapr3d-alternatives, 2026-12-24 | searched | copyright, web pages | Shapr3D's free plan is reported to export STL/3MF at low resolution only; no such limit found for Onshape or Fusion; not checked on the vendors' own pages | `docs/handoff.md` 2954 |
 | FreeCAD parts library (https://github.com/FreeCAD/FreeCAD-library), 2026-12-24 | read | parts CC BY 3.0, each by its own author; code LGPL-2.1+ | STEP and STL parts as test inputs for the file doctor prototype; not kept in the repository | `prototypes/file-doctor/README.md` |
+
+## Part splitters for 3D printing (`q_part_splitter`, `in_3374`)
+
+| Source | Status | Rights | Used for | Recorded in |
+|---|---|---|---|---|
+| GitHub issues: OrcaSlicer 6976 and 5649, BambuStudio 13185 and 7565, PrusaSlicer 9382, 9771 and 15849 (https://github.com/OrcaSlicer/OrcaSlicer/issues/6976 and the like), 2026-12-24 | read, second hand (a subagent's summary) | public issue pages | users' complaints about slicer cut tools | `q_part_splitter` |
+| dovetail, README (https://github.com/mitsinsar/dovetail), 2026-12-24 | read, second hand (a subagent's summary) | not checked; no code used | what a free splitter already does | `q_part_splitter` |
+| Fabbaloo on LuBan's price and alternatives (https://www.fabbaloo.com/news/free-3d-splitter-tool-simplifies-breaking-large-models-into-printable-segments), inov3d (https://inov3d.net/luban/), splicestl (https://splicestl.com/split-stl-luban), 2026-12-24 | searched | web articles; splicestl is a competitor | likes and dislikes of LuBan | `q_part_splitter` |
+| Vendor tool pages: PrintPal (https://printpal.io/tools/3d-model-splitter), any3d.cc, stl-splitter.com, split.actionbox.ca, printsplit.com, EasySlice Print (https://extensions.blender.org/add-ons/easy-slice-print/), 2026-12-24 | searched | vendor pages | which splitters exist | `q_part_splitter` |
+| Guides and forums on splitting, fit and assembly: x3dstudios.com, 3dx.info, sovol3d.com, Prusa forum and help, Bambu forum and wiki, 2026-12-24 | searched | web pages | fit values, assembly problems, mesh errors | `q_part_splitter` |
+| PrusaSlicer 2.9.2 cut gizmo source (GLGizmoCut.cpp) and issue 10865 (github.com/prusa3d/PrusaSlicer), 2026-12-24 | read, second hand (a subagent's summary) | AGPL source: read about the interface only, no code used | the slicers' cut interface | `q_part_splitter` |
+| READMEs of Gluhy/splitSTL, rafaelomodei/easySlicePrint, mendbox/bedsplit-lite, Betakontext/snapsplit (github.com), 2026-12-24 | read, second hand (a subagent's summary) | not checked; no code used | interfaces of dedicated splitters | `q_part_splitter` |
+| Bambu wiki and forum cut tool pages, OrcaSlicer issue 17041, fabbaloo and audja on LuBan, Prusa blog on Meshmixer, MIT DSpace 90389 (Chopper), PrintPal, printslice.co.uk, split.actionbox.ca, meshy.ai, Autodesk 3D Printing Essentials help, 2026-12-24 | searched | web and vendor pages | interfaces of other splitters | `q_part_splitter` |
+
+
+## Market position, second look (`in_3435`, 2026-12-24)
+
+All `searched` (direct page reads were refused by the session's network). Rights: copyright pages, not kept. Recorded in `docs/business/market_research.md`.
+
+| Source | Status | Used for | Recorded in |
+|---|---|---|---|
+| Autodesk, Fusion plan changes (https://www.autodesk.com/support/technical/article/caas/sfdcarticles/sfdcarticles/Autodesk-Fusion-plan-changes.html), plans campaign (https://www.autodesk.com/campaigns/fusion-plans), plans blog (https://autodesk.com/products/fusion-360/blog/introducing-new-autodesk-fusion-plans-what-you-need-to-know) | searched | the 2027-01-28 plans and the launch offer | `market_research.md` |
+| Price round-ups (https://3dprinting.com/software-guides/best-3d-modeling-cad-software/, https://www.guideflow.com/blog/3d-cad-software, https://hackceleration.com/labs/best/cad-software) | searched | list prices; third party, unverified | `market_research.md` |
+| New AI CAD tools (https://aminsightasia.com/news/weeklyventures-cadlingo-2-0/, https://pazacademy.ch/paz-kaffi/adams-cadam-turns-a-sentence-into-editable-openscad-in-your-browser/) | searched | that the space is filling | `market_research.md` |
+| Market-size aggregators (https://www.thebusinessresearchcompany.com/report/computer-aided-design-cad-software-global-market-report, https://www.coherentmarketinsights.com/industry-reports/3d-cad-software-market) | searched | estimates disagree too widely to use | `market_research.md` |
+
+## Differentiators (`in_3438`, 2026-12-24)
+
+All `searched`; copyright pages, not kept. Recorded in `docs/business/market_research.md`.
+
+| Source | Status | Used for | Recorded in |
+|---|---|---|---|
+| Make Gears (https://makegears.com/about) | searched | online gear design with strength rating exists | `market_research.md` |
+| 3D Scantech (https://www.3d-scantech.com/3d-scan-reverse-engineering-software-step-export/), Optimum Arc (https://www.optimumarc.com/blog/stl-to-step/) | searched | Fusion Convert Mesh and Geomagic Design X already rebuild from meshes | `market_research.md` |
+| Lightning Studio (https://lightning-studio.org/blog/tolerances-for-functional-parts/) | searched | printed fits are a common pain | `market_research.md` |
+
+## Pain points, second pass (`in_3439`, 2026-12-24)
+
+All `searched`; copyright pages and forum posts, not kept. Recorded in `docs/business/market_research.md`.
+
+| Source | Status | Used for | Recorded in |
+|---|---|---|---|
+| Bambu Lab forum (https://forum.bambulab.com/t/print-in-place-hinge-tolerances/111715, https://forum.bambulab.com/t/new-adjustments-in-tolerances-after-upgrading-to-bs-2-0/157555, https://forum.bambulab.com/t/parametric-model-maker-review-and-feedback/75758) | searched | clearance drift; customizer limits | `market_research.md` |
+| OwlCAD (https://www.voxelmatters.com/owlcad-brings-parametric-cad-and-ai-powered-design-to-the-browser/), SolidCraft plugins (https://tharje.github.io/solidcraft-plugins/) | searched | rivals with clearance presets | `market_research.md` |
+| Reprint and break guides (https://docs.mint.gg/guides/3d-printed-replacement-parts-reverse-engineering-with-calipers-guide, https://www.hubs.com/knowledge-base/how-does-part-orientation-affect-3d-print/, https://additive-mfg.me.wisc.edu/?p=2215) | searched | broken parts, layer strength, gearbox reprints | `market_research.md` |
+
+## Part splitter (`in_3440`, 2026-12-24)
+
+| Source | Status | Used for | Recorded in |
+|---|---|---|---|
+| dovetail (https://github.com/mitsinsar/dovetail), PrintPal splitter (https://printpal.io/tools/3d-model-splitter), BlenderNation on Bed Fit Splitter (https://www.blendernation.com/2026/09/29/plan-your-3d-prints-with-bed-fit-splitter/), PrintBusters script (https://printbusters.io/fusion-360/split-bodies-for-printing) | searched | existing auto splitters (rights: copyright or open source pages, nothing copied) | `market_research.md` |
+
+## Tools few others have (`in_3441`, 2026-12-24)
+
+| Source | Status | Used for | Recorded in |
+|---|---|---|---|
+| Assembly Order Check (https://github.com/azg-dev/assembly-order-check), CADTests (https://arxiv.org/abs/2605.07807) | searched | what exists for assembly checks and tests on CAD models | `market_research.md` |
+
+## Picture and video conversion (`in_3443`, 2026-12-24)
+
+| Source | Status | Used for | Recorded in |
+|---|---|---|---|
+| Photo-to-cut-file tools (https://polygonlogix.com/blog-photo-to-dxf, https://stencilcut.com/laser-cut-outline-maker), phone scanning (https://3dprinting.com/scanners/3d-scanning-with-your-phone/) | searched | what exists; phone scan accuracy | `idea_list.md` |
+
+## Niche groups (`in_3444`, 2026-12-24)
+
+All `searched`; copyright pages and forum posts, not kept. Recorded in `docs/business/idea_list.md`.
+
+| Source | Status | Used for | Recorded in |
+|---|---|---|---|
+| Threads and adapters (https://www.photomacrography.net/forum/viewtopic.php?t=48898, https://forums.autodesk.com/t5/fusion-design-validate-document/modeling-npt-threads-for-3d-printing/td-p/12853908, https://dustcoupler.com/, https://loftsmith.com/woodworking) | searched | odd threads and hoses | `idea_list.md` |
+| Clocks (https://www.bmumford.com/mset/tech/toothcount/), RC aircraft (https://www.rcuniverse.com/forum/classic-rc-pattern-flying-379/10396589-coverting-classic-plans-templates-laser-cutters-cnc-wood-cutters.html), railway (https://forum.trains.com/t/modeling-brickwork/314378), cosplay (https://halogoddess.weebly.com/scale-your-armor-in-pepakura.html) | searched | hobby pains | `idea_list.md` |
+| Occupational therapy (https://www.frontiersin.org/journals/rehabilitation-sciences/articles/10.3389/fresc.2026.1859684/full, https://dl.acm.org/doi/full/10.1145/3663547.3759756), molds (https://splicestl.com/mold/), restoration (https://www.advrider.com/f/threads/reproducing-obsolete-unavailable-rubber-intake-parts.1447716/) | searched | CAD as a barrier; mold generators; unobtainable parts | `idea_list.md` |
+
+## Niche groups, second search (`in_3445`, 2026-12-24)
+
+All `searched`; copyright pages, not kept. Recorded in `docs/business/idea_list.md`.
+
+| Source | Status | Used for | Recorded in |
+|---|---|---|---|
+| Teachers of the visually impaired (https://pdxscholar.library.pdx.edu/cgi/viewcontent.cgi?article=1051&context=sped_fac) | searched | tactile models are hard to make | `idea_list.md` |
+| Rodante (https://augustobosa.github.io/rodante/), Make: (https://makezine.com/projects/custom-canine-wheelchair/), Grainews (https://grainews.ca/2017/02/22/is-on-farm-3d-printing-of-broken-farm-equipment-parts-realistic) | searched | dog carts; farm repair | `idea_list.md` |
+| Telescope (https://www.cloudynights.com/forums/topic/704315-3d-printed-astronomy/page/148/), dolls (http://crufti.com/designing-a-3d-printable-doll-1/), knitting (https://www.printables.com/model/1092858-upper-yarn-guide-fits-addi-express-knitting-machin) | searched | hobby pains | `idea_list.md` |
+| Stamps (https://www.bakepress.com/blog/make-cookie-cutter-from-a-logo), signs (https://www.3d-editor.com/tools/led-neon-sign), inserts (https://paramlet.com/tools/board-game-insert/) | searched | crowded niches | `idea_list.md` |
+
+## Niche groups, third search (`in_3446`, 2026-12-24)
+
+All `searched`; copyright pages, not kept. Recorded in `docs/business/idea_list.md`.
+
+| Source | Status | Used for | Recorded in |
+|---|---|---|---|
+| Enclosures (https://siliconwit.com/learn/code-based-mechanical-design/custom-enclosure-pcb-data/, https://www.pcbrunner.com/pcb-enclosure-design-board-fit-clearances-assembly/), vans (https://vancad.com/guides/planning-a-camper-van-layout/, https://www.skoolie.net/threads/cutting-materials-on-a-curve.697634/) | searched | box and curved panel pains | `idea_list.md` |
+| Fixtures (https://www.stratasys.com/en/industries-and-applications/3d-printing-applications/tooling/jigs-and-fixtures-made-simple/), jewelry (https://nozzledown.com/best-3d-modeling-software-jewelry/), mounts (https://www.mountmakersforum.net/imf2024-presentersb/making-mounts-without-the-objects%3A-using-3d-scanning%2C-modeling-%26-printing-technologies) | searched | shop, jeweler and museum needs | `idea_list.md` |
+| Aquarium (https://forum.aquariumcoop.com/topic/55283-3d-printing-wants-needs-desires), tool tracing (https://www.tooltrace.ai/), students (https://nozzledown.com/3d-modeling-software-kids-2026/) | searched | brackets; a crowded niche; students | `idea_list.md` |
+
+## Scanning service and niches, fourth search (`in_3447`, 2026-12-24)
+
+All `searched`; copyright pages, not kept. Recorded in `docs/business/idea_list.md`.
+
+| Source | Status | Used for | Recorded in |
+|---|---|---|---|
+| Scan prices (https://schimmelengineering.com/3d-scanning-cost-and-size-guide, https://www.cadcam.org/faq-type/3d-scanning-faqs, https://cadmore.com/blog/3d-scanning-methods-structured-light-laser-ct) | searched | what mail-in and CT scanning cost | `idea_list.md` |
+| Wheelchair files (https://www.printables.com/tag/wheelchairparts), pinball (https://pinside.com/pinball/forum/topic/making-plastics), lures (https://lureforge.io/), fossils (https://pmc.ncbi.nlm.nih.gov/articles/PMC5098973/) | searched | niche pains | `idea_list.md` |
+
+## Niches, fifth search (`in_3448`, 2026-12-24)
+
+All `searched`; copyright pages, not kept. Recorded in `docs/business/idea_list.md`.
+
+| Source | Status | Used for | Recorded in |
+|---|---|---|---|
+| Blind parts (https://fixmyblinds.com/collections/hard-to-find-obsolete), repair demand (https://www.find3dprinting.com/blog/3d-printing-replacement-parts), glasses (https://github.com/Giraut/3D-printed_eyeglasses) | searched | household repair | `idea_list.md` |
+| Homebrew (https://www.homebrewtalk.com/threads/3d-printed-keg-line-cleaner.598377), camera rigs (https://www.dvxuser.com/threads/3d-printing-your-own-custom-rigging-support-gear.374791/), templates (https://cuttle.xyz/) | searched | fittings, rigs, templates | `idea_list.md` |
+
+## Trades, sixth search (`in_3449`, 2026-12-24)
+
+All `searched`; copyright pages, not kept. Recorded in `docs/business/idea_list.md`.
+
+| Source | Status | Used for | Recorded in |
+|---|---|---|---|
+| Unfolding (https://cadavenue.com/unfolding-sheet-metal-software, https://planichapa.com/en), flattening (https://www.wrapstyler.com/, https://www.exactflat.com/gallery), tube coping (https://fabtoolkit.com/tools/pipe-coping-template-generator/) | searched | trade tools and prices | `idea_list.md` |
+| Stairs (https://plan7architect.com/best-free-timber-frame-design-software-cla1/), packaging (https://packeri.com/) | searched | joinery and packaging | `idea_list.md` |
+
+## Niche wide search (`in_3450`, 2026-12-24)
+
+All `searched`; copyright pages and posts, not kept. One row per area; the group each URL supports is in `docs/business/niches.md`.
+
+| Source | Status | Used for | Recorded in |
+|---|---|---|---|
+| Home, garden, pets and outdoors: https://www.makerworld.com/en/models/2819315, https://3d.nih.gov/entries/3DPX-021784/1, https://cdn.hackaday.io/files/15507663451488/Facade_CHI_2017_Accessible.pdf, https://www.npr.org/sections/thesalt/2015/10/21/448971281/cooking-with-disabilities-an-exercise-in-creative-problem-solving, https://www.agrability.org/new-toolbox/121/, https://www.cgtrader.com/3d-print-models/hobby-diy/mechanical-parts/2018-dynafit-beast-ski-boot-buckle, https://forum.swaylocks.com/t/canyon-surfboard-wierd-fin-box/36833, https://printables.com/model/146046-rv-camper-drawer-latch, https://ts.ifixit.com/Answers/History/860957, https://www.printables.com/model/1322235-drain-plug-for-lifetime-wave-kayak, https://www.chewy.com/kaytee-hay-manger-salt-spool-hanger/dp/227804, https://www.makerworld.com/en/models/2782445, https://www.printables.com/model/919120-clip-in-net-pots, https://www.myminifactory.com/object/3d-print-182367 | searched | niche pains | `niches.md` |
+| Trades and small businesses: https://woodweb.com/knowledge_base/Matching_Old_Moulding_Profiles.html, https://woodweb.com/knowledge_base/Digitizing_a_Paper_Template.html, https://tomric.com/molds/custom-molds/quick-ship-old, https://leatherworker.net/forum/topic/87372-reasonable-price-source-for-clicker-dies, https://briarpress.org/19291, https://www.delphiglass.com/blog/how-to/help-my-patterns-are-growing, https://digitalfire.com/project/50, https://my.ptg.org/discussion/calling-all-3d-printers, https://pmc.ncbi.nlm.nih.gov/articles/PMC5380887, https://projects.sare.org/project-reports/fne22-017/, https://screenprintingmag.com/tooling-and-techniques-for-pad-printing-irregular-products/ | searched | niche pains | `niches.md` |
+| Hobbies and collecting: https://makerworld.com/en/models/3388027, https://3dsearch.net/model/2705167-tv2705167, https://www.photrio.com/forum/threads/3d-scanning-and-producing-new-parts.209742/, https://www.photrio.com/forum/threads/any-trick-to-re-spooling-120-to-620.139706/latest, https://philcoradio.com/phorum/printthread.php?tid=25745, https://forums.atariage.com/topic/296755-atari-1040st-possibly-others-spacebar-balancer-holder-replacements/, https://stlfinder.com/model/nintendo-game-watch-battery-lid-BIJXsmlB/1734207, https://badonoer.blogspot.com/2023/06/making-new-spools-for-hammond-typewriter.html, https://hackaday.io/project/186480-restoring-a-1920s-gramophone, https://www.mmdigest.com/Archives/Digests/201603/2016.03.07.01.html, https://curta.org/wiki/CurtaRepairs, https://fountainpennetwork.com/forum/topic/369614-3d-printing-replacement-parts, https://slotblog.net/topic/88253-designing-and-3d-printing-a-simple-slot-car-body/, https://kitelife.com/forum/topic/10405-3d-printing-for-kite-making-and-customization, https://www.cs.columbia.edu/~cxz/publications/twisty.pdf, https://finewoodworking.com/forum/secret-lock-box, https://www.modelboatmayhem.co.uk/forum/index.php/topic, https://www.makerworld.com/en/models/1137616 | searched | niche pains | `niches.md` |
+| Arts, crafts, music and performance: https://leatherworker.net/forum/topic/83704-how-do-you-like-to-saddle-stitch-gussets-pre-punch-holes-or-mark-them-and-punch-them-when-the-pieces-are-joined/page/2, https://forum.lightburnsoftware.com/t/ancient-veneering-techniques-and-glues-are-a-perfect-match-for-laser-cutting/96637, https://community.ceramicartsdaily.org/topic/21898-lid-and-casserole-sizing/, https://www.finewoodworking.com/forum/formula-for-tapered-staves, https://www.mmdigest.com/gallery/Tech/pipesRecipe.html, https://www.chiffandfipple.com/t/help-needed-with-pvc-flute-dimensions/93713, https://kitelife.com/forum/topic/8414-computer-software-to-help-kite-design, https://www.instructables.com/Woodcut-Linocut-Printmaking-Registration-Jig, https://www.photrio.com/forum/threads/building-pinhole-significance-meaning-of-0-03679-for-focal-length.139367/unread, https://howlround.com/one-thirty-second-inch-left, https://www-ui.is.s.u-tokyo.ac.jp/~takeo/papers/okamura_smartgraphics2009_popup.pdf, https://hackaday.io/project/26099/log/64389-refined-3d-printed-rigid-heddle-loom, https://www.balletcoforum.com/topic/18096-crown-help/, https://files.anash.org/uploads/2021/09/Sukkah-Guide.pdf | searched | niche pains | `niches.md` |
+| Education, science, care and remote places: https://sites.google.com/a/eckerd.edu/3d-physics/, https://peer.asee.org/27879.pdf, https://incoherency.co.uk/blog/stories/gears-puzzle.html, https://www.astc.org/dimensions/exhibit-tips-from-around-the-world/, https://wildlabs.net/article/download-now-designing-effective-conservation-technology-enclosure, https://wildlabs.net/comment/5315, https://stormtrack.org/threads/need-old-style-davis-ws-radiation-shields.31729/latest, https://remap.org.uk/?p=40241, https://alzconnected.org/discussion/comment/258538, https://pieceworkmagazine.com/bobbin-boy-rescue/, https://community.sketchucation.com/post/1608850, https://www.fieldready.org/post/2016/10/14/3d-printing-spare-parts-for-vital-medical-equipment-in-the-field, https://goodoldboat.com/?p=114887, https://swling.com/blog/2015/11/scotts-elecraft-kx3-go-box, https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12468991/ | searched | niche pains | `niches.md` |
+
+## Niches around the world (`in_3451`, 2026-12-24)
+
+All `searched`; copyright pages and posts, not kept. One row per region; the group each URL supports is in `docs/business/niches_global.md`.
+
+| Source | Status | Used for | Recorded in |
+|---|---|---|---|
+| East Asia: https://www.akg.t.u-tokyo.ac.jp/archives/1692 https://www.gitec.rd.pref.gifu.lg.jp/files/reports/2021/gitec_2021_09.pdf https://www.itic.pref.ibaraki.jp/publication/doc/research/s60/N14P09.pdf https://newswitch.jp/p/11518 https://www.mlit.go.jp/tagengo-db/en/R1-01047.html https://www.chintai.net/news/?p=111291 https://www.athome.co.jp/contents/interior-style/kamidana-decorate/ https://nichibun.repo.nii.ac.jp/record/6514/files/nich_057_029.pdf https://news.ifeng.com/c/8qOVCSOJx68 https://www.news.cn/photo/20260611/0ffc9200240b410c813bcdf081fda1a1/c.html https://news.bjd.com.cn/2026/05/28/11770529.shtml https://www.ihchina.cn/Article/Index/detail?id=31094 https://www.douyin.com/shipin/7361612427127064588 https://www.sina.cn/news/article/nikrrtt1056602.html https://smiletaiwan.cw.com.tw/article/3409 https://isprs-annals.copernicus.org/articles/X-M-2-2025/357/2025/isprs-annals-X-M-2-2025-357-2025.pdf https://www.thenewslens.com/article/79567 https://www.pro360.com.tw/price/metal_house https://www.kais99.org/jkais/journal/v15no12/Vol15No12p43/64mq/64mq.pdf https://koreascience.kr/article/JAKO201402148668857.pdf https://www.culture.go.kr/tradition/traditional3DContentsView.do?seq=3000467 https://soomgo.com/blog/install-repair/%EC%B0%BD%EB%AC%B8%ED%98%95%EC%97%90%EC%96%B4%EC%BB%A8%EC%84%A4%EC%B9%98/ | searched | niche pains | `niches_global.md` |
+| South and Southeast Asia: https://etd.repository.ugm.ac.id/home/detail_pencarian_downloadfiles/1049817 https://tienphong.vn/gap-nghe-nhan-hiem-hoi-con-lam-khuon-banh-trung-thu-truyen-thong-post1463648.tpo https://newsinfo.inquirer.net/?p=952833 https://vnexpress.net/nghe-nhan-lam-den-keo-quan-3281089.html https://tienphong.vn/gap-di-nhan-sang-che-may-nong-nghiep-23-trong-1-post1680755.tpo https://www.detik.com/bali/budaya/d-7230259/jor-joran-demi-ogoh-ogoh https://finance.detik.com/solusiukm/d-4640139/lika-liku-knalpot-purbalingga-yang-bersaing-dengan-produk-dunia https://news.republika.co.id/berita/nnkjrg/kerajinan-sangkar-burung-ukir-banyak-pesanan https://www.detik.com/jabar/budaya/d-6935463/industri-angklung-terancam-sulitnya-regenerasi https://artsandculture.google.com/story/SQUhVZQEeaNZLg https://opentextbc.ca/patterndevelopment/open/download?type=epub https://m.indiamart.com/tanuarts-pune https://www.patrika.com/jabalpur-news/electric-scooters-buyers-read-must-this-important-news-18998959 https://thewire.in/culture/in-west-bengals-dadpur-generational-artisans-keep-the-craft-of-making-classical-instruments-alive https://www.tbsnews.net/node/588754 https://onlineclothingstudy.com/?p=10336 https://www.psdf.org.pk/wp-content/uploads/2020/05/PSDF-Developing-Skilled-Workforce-for-Pakistans-Export-Sector-1.pdf https://www.dawn.com/news/1199360/a-drivers-pride-and-joy https://tribune.com.pk/story/2349360/1 https://fprdi.dost.gov.ph/index.php/521-dost-fprdi-designs-modern-bamboo-connector https://www.pressreader.com/philippines/manila-bulletin/20180809/281818579655832 https://www.yellowpages.co.th/en/catalog/item/800339700006 https://mgronline.com/local/detail/9650000106010 https://ph01.tci-thaijo.org/index.php/JIE/article/download/26527/108211/392794 https://www.thairath.co.th/content/523198 | searched | niche pains | `niches_global.md` |
+| Latin America: https://www.oliberal.com/para/para-registra-oito-casos-de-escalpelamento-entre-2024-e-2025-aponta-sespa-marajo-lidera-1.1096632 https://busquedas.elperuano.pe/dispositivo/NL/2459196-1 https://bffrepositorio.unal.edu.co/server/api/core/bitstreams/1f51a62e-893d-4263-90a8-78898154024a/content https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/1053592/1/CT383GuilhermeSchuhli.pdf https://ainfo.cnptia.embrapa.br/digital/bitstream/item/29532/1/Cartilha-vol-2-Cisterna-de-placas.pdf https://forbes.com.br/forbeslife/2025/07/como-o-festival-de-parintins-virou-vitrine-do-talento-e-economia-da-amazonia/ https://ppgd.eba.ufrj.br/wp-content/uploads/2021/02/dissertacao-claudio-almeida-ppgd-eba-ufrj-final-compactado.pdf https://www.milenio.com/consejos/como-hacer-pinata-bob-esponja-casera-materiales-paso-a-paso https://www.tectonica.archi/materials/fabricacion-y-diseno-de-mosaico-hidraulico-tradicional https://www.mercadolivre.com.br/loja/xmoldes https://fao.org/docrep/pdf/010/a1525s/a1525s06.pdf https://cendar-repositorio.metabiblioteca.org/bitstream/001/6466/1/INST-D%202021.%20276.pdf https://pgc-snia.inia.gob.pe:8443/jspui/bitstream/inia/144/1/Crianza_cuyes_2015.pdf https://patents.google.com/patent/ES1075796U/es https://biblioteca.cenicafe.org/jspui/bitstream/10778/381/1/avt0388.pdf https://tortilladoraslenin.com/images/Manual%20de%20operaci%C3%B3n%20-%20MolinoSanLuis.pdf https://agris.fao.org/search/en/records/67659e1a6784547a43e38b56 https://luth.org/?p=59029 https://wiki.sj.ifsc.edu.br/images/d/d9/Desenvolvimento_Chapas.pdf https://listado.mercadolibre.com.ar/metegol https://www.elcomercio.com/tendencias/talabarteria-oficio-resistencia-industria-tungurahua | searched | niche pains | `niches_global.md` |
+| Europe and Turkey: https://texty.org.ua/articles/106693/miljony-rozbytykh-vikon-jak-yikh-zasklyty/ https://www.sozcu.com.tr/bodrumun-500-yillik-guletleri-tarih-oluyor-wp7545746 https://making.stanford.edu/resources/process-guides/laser-cutting/design-laser-cutting https://www.evening-kazan.ru/obshhestvo/news/v-kazani-pod-otkrytym-nebom-organizuyut-muzey-nalichnikov-starinnyh-domov https://parkplus.com.ua/lekalo-ukrainskoe https://sprzedajemy.pl/ramka-wielkopolska-nadstawkowa-1-2-hoffmanowska-360x130mm-10-jasliska-4-e30984-nr69238370 https://muzeumwarszawy.pl/wp-content/uploads/2020/12/Muzeum-Warszawy_Szopka-warszawska_A4.pdf https://www.nordkurier.de/panorama/kuschelig-wie-bei-oma-kacheloefen-heiss-begehrt-1425173 https://bau.de/forum/fenster-tueren/13754.php https://www.bricomarche.com/p/arret-de-persienne-a-visser-avec-butee-gauche-zingue/3308183826033 https://byggebolig.no/dor-vindu/lonner-det-seg-a-restaurere-eller-kjope-nye-vinduer/10 https://digitaltmuseum.org/011024784590/ritning https://www.molens.nl/sites/www.molens.nl/files/documenten/20211213_PUB_Iconenartikel_Gebroeders%20Vaags_def.pdf https://www.nordkurier.de/regional/uckermark/alte-turmuhr-wird-aufgemobelt-1240829 https://www.mmdigest.com/Archives/Digests/199906/1999.06.26.05.html https://www.selbst.de/weihnachtspyramide-bauen-17701.html https://www.heimwerker.de/schwibbogen-selber-bauen/ https://hausjournal.net/rampe-tuerschwelle-selber-bauen https://bau.de/text/221015-fachwerkhaus-flexibilitaet https://sarei.de/wp-content/uploads/2025/02/Produktdatenblatt_Kehlblech.pdf https://sti.eduscol.education.fr/sites/eduscol.education.fr.sti/files/concours-examens/13180/13180-cap-fa-ep2-1-elements-correction-2020.pdf https://www.culture.gouv.fr/fr/Media/Medias-creation-rapide/Les-savoir-faire-des-santonniers-de-Provence-Bouches-du-Rhone-VD.pdf https://michelangelobuonarrotietornato.com/2026/01/17/carnevale-di-viareggio-2026-nei-laboratori-della-cartapesta-nasce-larte-effimera-dei-grandi-carri https://immaterieelerfgoed.be/files/attachments/.3899/VerslagRondetafelgesprekken2015_ReuzencultuurVlaanderen.pdf | searched | niche pains | `niches_global.md` |
+| Africa, Middle East, Central Asia and Pacific: https://energypedia.info/images/b/b1/GIZ_HERA_2011_Jambar_Charbon_Senegal.pdf https://www.aljazeera.net/lifestyle/2019/3/14/%d8%a8%d8%b1%d9%8a%d9%82-%d8%a7%d9%84%d9%82%d9%85%d8%b1%d9%8a%d8%a7%d8%aa-%d8%aa%d8%b1%d8%a7%d8%ab-%d9%85%d8%b9%d9%85%d8%a7%d8%b1%d9%8a-%d9%8a%d9%85%d9%86%d9%8a https://www.csmonitor.com/Arts-Culture/2024/1118/yurt-makers-kyrgyzstan-kyzyl-tuu https://ithraeyat.ithra.com/editions/art-of-sports/the-art-of-falcon-hoods https://khamsat.com/engineering/exterior-design/4488570-%D8%AA%D8%B5%D9%85%D9%8A%D9%85-%D9%88%D8%B1%D8%B3%D9%85-%D8%A8%D9%88%D8%A7%D8%A8%D8%A7%D8%AA-%D8%A7%D9%84%D8%AD%D8%AF%D9%8A%D8%AF-%D9%88%D8%AA%D8%AC%D9%87%D9%8A%D8%B2-%D9%85%D9%84%D9%81%D8%A7%D8%AA%D9%87%D8%A7-%D9%84%D9%84%D9%82%D8%B5-%D8%A8%D8%A7%D9%84%D9%84%D9%8A%D8%B2%D8%B1 https://archive.bridgesmathart.org/2025/bridges2025-145.pdf https://en.le360.ma/culture/as-machines-move-in-moroccos-master-zellige-artisans-fear-for-a-centuries-old-tradition_CXAWAZL445AEFJZEMEIUHCGXBE/ https://www.mehrnews.com/news/5387811/ https://basalam.com/blog/?p=23976 https://journal.archaeology.nsc.ru/jour/article/download/2193/1049 https://www.chabad.org/article.asp?aid=420823 https://pkgcenter.mit.edu/2021/09/08/pkg-fellowships-ben-hoyle-g-part-iii/ https://downloads.unido.org/ot/47/92/4792821/10001-15000_11910.pdf https://wedc-knowledge.lboro.ac.uk/resources/conference/34/Mihretie_A_D_S_LOCAL.pdf https://www.avsf.org/app/uploads/2023/12/avsf_guide_charettes_asines_togo.pdf https://www.nationalgeographic.com/travel/article/meet-the-fantasy-coffin-designers-accra-ghana https://sites.ecu.edu/small-watercraft-history-archaelogy/?p=460 https://theworld.org/stories/2016/08/01/south-africa-street-art-way-life https://ejfa.me/index.php/journal/article/view/328 https://www.matookerepublic.com/20230124/interview-meet-katende-abdul-kariim-a-welder-who-learnt-his-craft-on-youtube-and-is-now-an-expert-in-building-complex-machines https://unesdoc.unesco.org/ark:/48223/pf0000139897 https://southerncrosswindmills.com.au/windmill_pump/windmills-victoria/ https://research.csiro.au/bushfire/new-builds/roofs https://www.tepari.com/au/advice/good-sheep-yard-design https://the-shed.nz/?p=296 | searched | niche pains | `niches_global.md` |
+
+## Niche group sizes (`in_3452`, 2026-12-24)
+
+All `searched`; pages not opened, not kept. Loose stand-ins only, none counts the people with the problem.
+
+| Source | Status | Used for | Recorded in |
+|---|---|---|---|
+| marketplacepulse.com (Etsy sellers); ibisworld.com (machine shops, signs, candles, China metal fabrication, UK leather); naics.com 332322; statista.com (EU machining); aws.org (welders); census.gov (leather goods); thechocolatelife.com; painonsocial.com; price pages: Pacdora on capterra.com, hypertherm.com (Design2Fab), bikecad.ca, stuller.com, formlabs.com, signgeer.com | searched | business group sizes and software prices | `niche_value.py` |
+| animenewsnetwork.com survey; arrl.org; arduino.cc; tomshardware.com; thangs.com (Gridfinity); craftindustryalliance.org; boardgamewire.com; advertising.boardgamegeek.com; americanpetproducts.org; port.ac.uk; time.com (stained glass); forum.trains.com; rvia.org; icomia.org; rv-pro.com; 3dprintingindustry.com (AMPOWER); 3dprint.com (MakerWorld); cgmagonline.com (xTool); barchart.com (Cricut results) | searched | hobby group and machine owner sizes | `niche_value.py` |

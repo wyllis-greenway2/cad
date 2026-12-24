@@ -1,4 +1,4 @@
-// Every step of every lesson, under every preset and hand, is said and drawn with the controls of the list (`dec_controls_one_list`, `in_3374`, `guide/said.ts`): no key that was moved, no button or wheel direction of
+// Every step of every lesson, under every preset and hand, is said and drawn with the controls of the list (`dec_controls_one_list`, `in_3462`, `guide/said.ts`): no key that was moved, no button or wheel direction of
 // other settings. Written to be run in a testing session.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -15,7 +15,7 @@ const usual = () => JSON.parse(JSON.stringify(settings.input.keys)) as Record<st
 const SETTINGS = PRESETS.map((p) => ({ name: p.id, input: { ...settings.input, keys: presetKeys(usual(), p), middleButton: p.middleButton, wheelReversed: p.wheelReversed } }));
 const every = (env: Env): Lesson[] => [...lessonsFor(env), ...MINI.flatMap((c) => sequencesOfCourse(c.id, env).flatMap((q) => q.steps))];
 
-test("[in_3374] a view step has the button, the held keys and the wheel's direction of the settings, on the card and in the world", () => {
+test("[in_3462] a view step has the button, the held keys and the wheel's direction of the settings, on the card and in the world", () => {
   for (const { name, input } of SETTINGS)
     for (const env of ENVS)
       for (const l of lessonsFor(env).filter((x) => x.act)) {
@@ -28,7 +28,7 @@ test("[in_3374] a view step has the button, the held keys and the wheel's direct
       }
 });
 
-test("[in_3374] no step names a key that the settings have moved", () => {
+test("[in_3462] no step names a key that the settings have moved", () => {
   for (const { name, input } of SETTINGS)
     for (const env of ENVS)
       for (const l of every(env)) {
@@ -38,7 +38,7 @@ test("[in_3374] no step names a key that the settings have moved", () => {
       }
 });
 
-test("[in_3374] in inches a length to be typed carries its unit", () => {
+test("[in_3462] in inches a length to be typed carries its unit", () => {
   units.system = "in";
   try {
     for (const l of every("mouse")) {
@@ -50,6 +50,6 @@ test("[in_3374] in inches a length to be typed carries its unit", () => {
   }
 });
 
-test("[in_3374] with the usual settings a key is said as the lesson writes it, though it is the action's second key (Ctrl+Y for redo)", () => {
+test("[in_3462] with the usual settings a key is said as the lesson writes it, though it is the action's second key (Ctrl+Y for redo)", () => {
   for (const l of every("mouse").filter((x) => !x.act && /Ctrl ?\+/.test(x.say))) assert.equal(lessonAsSet(l, "mouse", settings.input).say, l.say, l.id);
 });

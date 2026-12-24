@@ -81,7 +81,7 @@ test("[in_2707] a name is refused with a reason: empty, too long, one the app us
   assert.match(familyNameProblem("x".repeat(settings.input.familyNameMax + 1), saved)!, /too long/);
   assert.equal(familyNameProblem("x".repeat(settings.input.familyNameMax), saved), null);
   for (const taken of ["Default", "default", "Fusion 360", "SolidWorks", "Onshape", CUSTOM_LABEL]) assert.match(familyNameProblem(taken, saved)!, /the app uses/, taken);
-  assert.match(familyNameProblem(" mine ", saved)!, /already a profile/);
+  assert.match(familyNameProblem(" mine ", saved)!, /already a preset/);
   assert.equal(familyNameProblem("Mine", saved, id), null);
   assert.equal(familyNameProblem(nextFamilyName(saved), saved), null, "the name filled in can always be saved as it is");
 });

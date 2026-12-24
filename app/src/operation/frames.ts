@@ -54,7 +54,7 @@ export function motionOf(st: Step): Rigid | null {
 /** When a step was made: the number in its id (`s_017`, `s_017z0`: 17). Null for an id of another form, which says nothing of it. */
 export const madeAt = (id: string): number | null => { const m = /^s_(\d+)/.exec(id); return m ? Number(m[1]) : null; };
 /** The kinds of step that can add a body to the model: a figure made into a piece (unless it says it cuts: the piece a cut splits off is part of the body it was cut from), a file read in, a repeat's copies. */
-const ADDS_BODIES = new Set(["extrude", "revolve", "loft", "sweep", "import", "importMesh", "pattern"]);
+const ADDS_BODIES = new Set(["extrude", "revolve", "loft", "sweep", "import", "importMesh", "pattern", "split"]);
 const addsBodies = (st: Step): boolean => ADDS_BODIES.has(st.type) && st.params.mode !== "cut";
 /** The steps before `st` in the list whose bodies `st`, a step of the whole model, leaves as they are: the ones that can add a body and were made later than `st`. None for a step that names its body. */
 export function addedLater(steps: readonly Step[], st: Step): Step[] {

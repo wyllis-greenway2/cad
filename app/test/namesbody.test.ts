@@ -227,7 +227,8 @@ test("two bodies combined with both names kept: the part of one that lies on the
   assert.deepEqual(s.outcome.errors, {}, "made");
   const names = s.outcome.kernel!.faceNames!.map((x) => x.name);
   for (const wall of ["x_s_003:side:d/e_001.k#1", "x_s_004:side:d/e_002.k", "x_s_003:side:d/e_001.k", "x_s_004:side:d/e_002.k#1"]) assert.ok(names.includes(wall), `the model has the wall ${wall} among ${names.join(", ")}`);
-  assert.deepEqual(names.filter((n) => n.startsWith("x_s_006:")).sort(), ["x_s_006:0", "x_s_006:1"], "only the two faces the combine made are named by it");
+  // (the two faces the combine made are named by the face each came from, not by rank: `back:` turned over, `of:` a further piece, `in_3229`)
+  assert.deepEqual(names.filter((n) => n.startsWith("x_s_006:")).sort(), ["x_s_006:back:x_s_003:end", "x_s_006:of:x_s_004:start"], "only the two faces the combine made are named by it");
 });
 
 // ---- row 17: a rod of diameter 30 (locked on its circle) and 20 high, its rim rounded, a hole cut 5 into its top, then Link; the hole leaves the wall one face with the name of its second half (`...k#1`) ----

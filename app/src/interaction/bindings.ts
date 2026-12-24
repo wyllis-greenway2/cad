@@ -1,4 +1,4 @@
-// THE ONE LIST OF CONTROLS (`dec_controls_one_list`, `in_3373`, `in_3374`): what to do for each action, under the settings in use and with the hand in use. The input recognisers read the rules at the top of this
+// THE ONE LIST OF CONTROLS (`dec_controls_one_list`, `in_3461`, `in_3462`): what to do for each action, under the settings in use and with the hand in use. The input recognisers read the rules at the top of this
 // file (`input/mouse.ts`, `input/scroll.ts`), so what the list says and what the app does come from one place; a lesson names an ACTION and takes its sentence and its picture from here, never a button of its own.
 // What the list says for a finger (`input/touch.ts`), for the keys and for Alt with the arrows is checked against the recogniser for every preset and hand by `test/bindings.test.ts`. Pure: no DOM.
 import type { Mods } from "../shared/input.ts";

@@ -295,13 +295,13 @@ test("[in_2801] where the body cannot be told from the one the cut was judged on
   const { walls: before, cut } = tube(30, 14, 26, 20);
   const further = marked(cut, withWalls(1, { fwd: { n: 1, far: true } }));
   near(volume(before) - volume(further), AREA * 14, "the wall it was made through; the wall beyond the hollow is left");
-  assert.match(further.outcome.notes?.s_cut ?? "", /further along/, "the step says there is a part of the body further along that it does not cut");
+  assert.match(further.outcome.doubts?.s_cut ?? "", /further along/, "the step says there is a part of the body further along that it does not cut");
   // a hole that ended in a gap before another wall when it was made, on a body with no gap now: it goes through what is there, and the step says so
   const solid = plate(25, 12).cut;
   assert.equal(through(solid), undefined, "made by hand in the 25 mm plate, 12 deep, it is a pocket");
   const closed = marked(solid, withWalls(1, { fwd: { n: 1, far: false } }));
   near(40 * 40 * 25 - volume(closed), AREA * 25, "through the plate");
-  assert.match(closed.outcome.notes?.s_cut ?? "", /no gap/, "and the step says that the gap it ended in is not there");
+  assert.match(closed.outcome.doubts?.s_cut ?? "", /no gap/, "and the step says that the gap it ended in is not there");
 });
 
 test("[in_2801] a face pushed through both walls of a tube keeps both walls when the tube is made taller", () => {
@@ -355,7 +355,7 @@ test("[in_2801] a cut that went through two parts of the body and ended in a gap
   assert.deepEqual(walls(cut), { n: 1, far: false }, "made by hand here: one wall, with more of the body beyond");
   const two = marked(cut, withWalls(1, { fwd: { n: 2, far: false } }));
   near(volume(before) - volume(two), AREA * 4, "the bottom wall; the top wall is left whole");
-  assert.match(two.outcome.notes?.s_cut ?? "", /fewer/, "the step says that its depth goes through fewer parts than it did");
-  assert.doesNotMatch(two.outcome.notes?.s_cut ?? "", /no gap/, "and not that the gap is gone: it is there");
+  assert.match(two.outcome.doubts?.s_cut ?? "", /fewer/, "the step says that its depth goes through fewer parts than it did");
+  assert.doesNotMatch(two.outcome.doubts?.s_cut ?? "", /no gap/, "and not that the gap is gone: it is there");
   assert.deepEqual(walls(two), { n: 2, far: false }, "the mark stays as it was");
 });

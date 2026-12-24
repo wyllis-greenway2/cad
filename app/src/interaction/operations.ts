@@ -55,7 +55,7 @@ import type { FeatureAsk } from "./featurerepeat.ts";
 /** The smallest fillet, chamfer or hollow wall a step is made with (a hollow of 0.001 mm came back as the body unchanged, with no word, in the sweep of `in_2472`): a drag that lets go at a thousandth of a millimetre made two steps that the kernel could not finish (`model_88`, `in_2457`-range). */
 export const MIN_ROUND_MM = 0.01;
 
-export type OpKind = "extrude" | "pushpull" | "offset" | "edge" | "move" | "rotate" | "scale" | "dimension" | "linear" | "circular" | "copy" | "hollow" | "revolve" | "loft" | "sweep" | "mirror" | "offsetplane";
+export type OpKind = "extrude" | "pushpull" | "offset" | "edge" | "move" | "rotate" | "scale" | "dimension" | "linear" | "circular" | "copy" | "hollow" | "split" | "revolve" | "loft" | "sweep" | "mirror" | "offsetplane";
 export interface Op {
   kind: OpKind;
   /** the parts it works on: the lines or circle of a figure, a face of the body, the lines of the body, the body, or the corners of a drawn figure */
@@ -195,6 +195,8 @@ export interface Op {
   face?: FaceCaps;
   variable?: boolean;
   endTyped?: string;
+  /** `endTyped` was typed by the person, not only filled in as the step being opened again has it: typed, it replaces the step's formula like any typed number (`interaction/runop.ts`, `typedKeys`) */
+  endGiven?: true;
   /** a chamfer with a distance along each face (`dec_chamfer_two_distances`): `typed` is the distance along the face that is highlighted, `endTyped` the one along the other; `dfaceIx` is which of the faces the edges share it is */
   twoDist?: boolean;
   /** a fillet or chamfer on a hollowed body: false leaves the inside of the edge as it is (the "Even wall" switch off, `in_2691` question 15 b, `dec_hollow_remakes_rounds`); otherwise the inside is rounded with it, as before */
@@ -234,8 +236,11 @@ export interface Op {
   unit?: string;
 }
 
-export const OP_UNIT: Record<OpKind, string> = { offsetplane: "mm", mirror: "", loft: "", sweep: "", revolve: "deg", hollow: "mm", extrude: "mm", pushpull: "mm", offset: "mm", edge: "mm", move: "mm", rotate: "deg", scale: "x", dimension: "mm", linear: "mm", circular: "mm", copy: "mm" };
-export const OP_FIELD: Record<OpKind, string> = { offsetplane: "Offset plane", mirror: "Mirror", loft: "Loft", sweep: "Sweep", revolve: "Angle", hollow: "Wall", extrude: "Distance", pushpull: "Distance", offset: "Offset", edge: "Fillet", move: "Move", rotate: "Angle", scale: "Factor", linear: "Repeat", circular: "Repeat", copy: "Repeat", dimension: "Value" };
+export const OP_UNIT: Record<OpKind, string> = { offsetplane: "mm", mirror: "", loft: "", sweep: "", revolve: "deg", hollow: "mm", split: "mm", extrude: "mm", pushpull: "mm", offset: "mm", edge: "mm", move: "mm", rotate: "deg", scale: "x", dimension: "mm", linear: "mm", circular: "mm", copy: "mm" };
+export const OP_FIELD: Record<OpKind, string> = { offsetplane: "Offset plane", mirror: "Mirror", loft: "Loft", sweep: "Sweep", revolve: "Angle", hollow: "Wall", split: "Depth", extrude: "Distance", pushpull: "Distance", offset: "Offset", edge: "Fillet", move: "Move", rotate: "Angle", scale: "Factor", linear: "Repeat", circular: "Repeat", copy: "Repeat", dimension: "Value" };
+
+/** How far apart the two pieces of a split are set; the step keeps it and its History row changes it. */
+const SPLIT_GAP_MM = 10;
 
 export type StartResult = { ok: true; op: Op } | { ok: false; why: string };
 
@@ -436,6 +441,14 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
     });
     const first = info[0]!;
     return { ok: true, op: { ...base, parts: faces.map((f) => f.ref), origin: first.at, normal: first.into, openFaces: info.map((x) => x.entry).join(";"), hollowMode: "open" } };
+  }
+  if (kind === "split") {
+    // a copy of a body cut in two beside it (`dec_split_step`): the cut is parallel to the flat face picked, the arrow goes from the face into the body
+    const f = parts.length === 1 && parts[0]!.kind === "plane" ? parts[0] : null;
+    if (!f || f.kind !== "plane" || f.origin !== "body" || f.curved || f.rounded || !f.mesh || f.mesh.length < 9) return { ok: false, why: "select one flat face of a body to split it" };
+    const pts: Vec3[] = [];
+    for (let i = 0; i + 2 < f.mesh.length; i += 3) pts.push([f.mesh[i]!, f.mesh[i + 1]!, f.mesh[i + 2]!]);
+    return { ok: true, op: { ...base, parts: [f.ref], origin: centroid(pts), normal: scale(normalOfPlane(f), -1) } };
   }
   if (kind === "offsetplane") {
     // a plane at a distance from the plane or flat face selected (`in_2143`, `in_2144`): the arrow stands on it and goes along its normal; the plane that is made stays in the model and is sketched on
@@ -805,6 +818,8 @@ export function autoOp(scene: Scene, selection: readonly Ref[]): Op | null {
 /** The size at the other end of a fillet or chamfer that changes along its edges (each edge from its own first end, `in_406`, `in_410`), or null when it is the same all along. */
 /** Whether the round being made is a chamfer: the setting of the bar, else the way the arrow was pulled (`in_2130`). */
 export const edgeIsChamfer = (op: Op): boolean => (op.mode ? op.mode === "chamfer" : (valueOf(op) ?? 0) < 0);
+/** The size a box of a round's further number holds, as the step keeps it: to a millionth of a millimetre, so a size filled in from a step (written in inches while they are in use) comes back as it was. */
+const boxSize = (text: string): number | null => { const t = typedLength(text); return t === null ? null : Math.round(t * 1e6) / 1e6; };
 /** The number of sections of a size that changes along the edge, 1 to 8 (`in_2128`). */
 export const sectionsOf = (op: Op): number => Math.max(1, Math.min(8, Math.round(op.sections ?? 2)));
 /**
@@ -827,10 +842,10 @@ export function stationSizes(op: Op, start: number): { size: number; given: bool
 function variableStops(op: Op, v: number): { sizes?: string } {
   if (!op.variable || !op.round?.vary || op.kind !== "edge" || v === 0 || variableEnd(op, v) === null) return {};
   const n = sectionsOf(op);
-  const list = Array.from({ length: n - 1 }, (_, i) => { const t = typedLength(op.stops?.[i] ?? ""); return t !== null && t > 0 ? String(t) : ""; });
+  const list = Array.from({ length: n - 1 }, (_, i) => { const t = boxSize(op.stops?.[i] ?? ""); return t !== null && t > 0 ? String(t) : ""; });
   return list.some((x) => x !== "") ? { sizes: list.join("|") } : {};
 }
-const anyStop = (op: Op): boolean => (op.stops ?? []).slice(0, sectionsOf(op) - 1).some((x) => { const t = typedLength(x); return t !== null && t > 0; });
+const anyStop = (op: Op): boolean => (op.stops ?? []).slice(0, sectionsOf(op) - 1).some((x) => { const t = boxSize(x); return t !== null && t > 0; });
 /** The faces an edge operation's first distance can be measured along (`dec_chamfer_two_distances`), as `startOp` found them (`Op.round`, `dec_edge_round_description`): nothing is worked out again here. */
 export const chamferFaces = (_scene: Scene, op: Op): { ref: Ref; spec: string }[] => op.round?.faces ?? [];
 /** The face the first distance is measured along: the one chosen (the swap goes round them), else the first. */
@@ -844,7 +859,7 @@ function variableEnd(op: Op, v: number): number | null {
   if (!op.variable || !op.round?.vary || op.kind !== "edge" || v === 0) return null;
   // round a rim there is no end: the size comes back to where it began, so the end is the start, and the rim changes only if a size is given somewhere round it
   if (op.round?.rimVary) return anyStop(op) ? Math.abs(v) : null;
-  const t = typedLength(op.endTyped ?? "");
+  const t = boxSize(op.endTyped ?? "");
   if (anyStop(op)) return t !== null && t > 0 ? t : Math.abs(v); // (a size at a cut, and no end typed: the end is the start's size)
   return t !== null && t > 0 && Math.abs(t - Math.abs(v)) > 1e-9 ? t : null;
 }
@@ -1395,6 +1410,11 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
     const early = tail.some((x) => x.type === "edgeMod") && tail.every((x) => x.type !== "edgeMod" || roundKeepsNames(x)); // (not in front of a round kept without the names of its edges: it would not be found again on the hollowed body)
     return Math.abs(v) >= MIN_ROUND_MM && (op.hollowMode === "closed" || op.openFaces) ? { type: "addStep", step: { id, type: "hollow", parts: [], params: { thickness: v, mode: op.hollowMode ?? "open", faces: op.openFaces ?? "", ...hollowCuts(scene, op), ...hollowPoint(op, scene), ...(early ? { early: 1 } : {}), ...(Object.keys(hollowBody(scene, op.parts)).length ? hollowBody(scene, op.parts) : bodyOfParts(scene, op.parts)) } } } : null; // (a wall inward is positive, outward negative)
   }
+  if (op.kind === "split") {
+    if (!(v > 0) || !op.origin || !op.normal) return null;
+    const out = scale(op.normal, -1), at = op.origin;
+    return { type: "addStep", step: { id, type: "split", parts: [], params: { depth: v, gap: SPLIT_GAP_MM, nx: out[0], ny: out[1], nz: out[2], fd: out[0] * at[0] + out[1] * at[1] + out[2] * at[2], px: at[0], py: at[1], pz: at[2], ...stableName(scene, op.parts[0]), ...bodyOfParts(scene, op.parts) } } };
+  }
   if (op.kind === "dimension") {
     const a = measureAction(actionsFor(scene, op.parts), (x) => x.enabled);
     return a && v > 0 ? a.run(v) : null;
@@ -1447,7 +1467,7 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
     if (!was || Math.abs(v) < MIN_ROUND_MM) return null;
     const keep = Object.fromEntries(Object.entries(was.params).filter(([k]) => !["mode", "value", "d2", "face", "dface", "end", "sizes", "mid", "q1", "q3", "even"].includes(k)));
     const face = op.twoDist ? chosenFace(scene, op) : null;
-    const second = typedLength(op.endTyped ?? "");
+    const second = boxSize(op.endTyped ?? "");
     const params: Record<string, string | number> = op.twoDist && face
       ? { ...keep, mode: "chamfer", value: Math.abs(v), d2: second !== null && second > 0 ? second : Math.abs(v), face: face.spec, ...chosenFaceName(scene, face) }
       : { ...keep, mode: v > 0 ? "fillet" : "chamfer", value: Math.abs(v), ...(variableEnd(op, v) !== null ? { end: variableEnd(op, v)! } : {}), ...variableStops(op, v), ...(op.evenWall === false ? { even: 0 } : {}) };
@@ -1456,7 +1476,7 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
   if (op.kind === "edge" && op.twoDist && Math.abs(v) >= MIN_ROUND_MM) { // a chamfer with a distance along each face (`dec_chamfer_two_distances`)
     const face = chosenFace(scene, op);
     if (!face) return null;
-    const second = typedLength(op.endTyped ?? "");
+    const second = boxSize(op.endTyped ?? "");
     return { type: "addStep", step: { id, type: "edgeMod", parts: op.parts, params: { mode: "chamfer", value: Math.abs(v), d2: second !== null && second > 0 ? second : Math.abs(v), face: face.spec, ...chosenFaceName(scene, face), ...(op.ranks ? { ranks: op.ranks } : {}), ...(op.sigs ? { sigs: op.sigs } : {}) , ...stableEdges(scene, op.parts), ...bodyOfParts(scene, op.parts) } } };
   }
   if (op.kind === "edge" && Math.abs(v) >= MIN_ROUND_MM) {
@@ -1660,7 +1680,7 @@ export function withStepId(c: Command, kind: string, id: string): Command {
 }
 
 /** Operations that make one step and then change it as you drag or type again, until you click away: the value is the total since the operation began. */
-export const isLive = (op: Op): boolean => !op.auto && (op.kind === "offsetplane" || motionOpen(op) || op.kind === "extrude" || op.kind === "pushpull" || op.kind === "edge" || op.kind === "offset" || op.kind === "hollow" || op.kind === "revolve" || (op.kind === "scale" && !!op.axes)); // (a stretch along axes: the factors are totals, so a later pull takes the earlier one out and makes it again, not on top of it)
+export const isLive = (op: Op): boolean => !op.auto && (op.kind === "offsetplane" || motionOpen(op) || op.kind === "extrude" || op.kind === "pushpull" || op.kind === "edge" || op.kind === "offset" || op.kind === "hollow" || op.kind === "split" || op.kind === "revolve" || (op.kind === "scale" && !!op.axes)); // (a stretch along axes: the factors are totals, so a later pull takes the earlier one out and makes it again, not on top of it)
 
 /**
  * Operations whose step is made when the tool is applied, not when the arrow is let go (`dec_work_limits_hold`): the heavy ones. Letting go of the arrow only sets the value; the picture of that value stays, and Enter, the check,

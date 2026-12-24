@@ -6,7 +6,7 @@ import type { Scene, SceneJson } from "./scene.ts";
 import { toJSON, fromJSON } from "./scene.ts";
 import { UNKNOWN_COMMAND, type Command } from "./commands.ts";
 import type { History } from "./history.ts";
-import { replaySteps, drain, shown, doneOrder } from "./history.ts";
+import { replaySteps, drain, shown, doneOrder, keptStepIds } from "./history.ts";
 
 /** What made a project file (`dec_import_export_menu`, `in_528`): the app, which build of it, and when it was saved, at the top of the file so a project sent with a bug report says what it came from. Nothing reads it back but the person (and the message on opening). */
 export interface About { app: string; build: string; saved: string }
@@ -20,6 +20,9 @@ export interface ProjectFile {
   /** when each command was done, where that is not the order of the list (`History.order`, `in_2801`): a number for each command, so that Ctrl+Z after opening still takes back the thing last done. Not written
    *  while the list is in the order it was done, so a file with no change made in the middle is as it was; a file without it (every file saved before) is read as done in the order of its list. */
   order?: number[];
+  /** The commands that do nothing because a change at an earlier step left them nothing to work on (`History.failed`, `in_2006`), by their places in `commands`: opening the file keeps them as failed, whatever
+   *  they are refused with. Not written when there are none; in a file without it (every file saved before) a failed command is known by the words of its refusal (`operation/history.ts`). */
+  failed?: number[];
   /** Written (1) by every file saved since a body can be linked to its sketch (`dec_sketch_body_link`, `in_3057`): a file without it is from before, and an extrusion in it with no `linked` mark is read as not linked (it counts as linked only when linked with the Link button). */
   linkMark?: 1;
 }
@@ -38,15 +41,23 @@ function beforeLink(base: SceneJson, commands: Command[]): { base: SceneJson; co
 const inOrder = (h: History): boolean => !h.order || doneOrder(h).every((v, i, o) => i === 0 || v > o[i - 1]!);
 /** The numbers written: 0 for the command done first, 1 for the next (the same model worked to by another way round writes the same file). */
 const ranks = (order: readonly number[]): number[] => { const rank = new Map([...order].sort((a, b) => a - b).map((v, i) => [v, i])); return order.map((v) => rank.get(v)!); };
-const toFile = (h: History, about?: About): ProjectFile => ({ format: "cad-project", version: 1, linkMark: LINK_MARK, ...(about ? { about } : {}), base: toJSON(h.base), commands: [...h.commands], cursor: h.cursor, ...(inOrder(h) ? {} : { order: ranks(doneOrder(h)) }) });
+/** Where the failed commands stand in the list (`ProjectFile.failed`). */
+const failedAt = (h: History): number[] => h.commands.flatMap((c, i) => (h.failed?.has(c) ? [i] : []));
+const toFile = (h: History, about?: About): ProjectFile => {
+  const failed = failedAt(h);
+  return { format: "cad-project", version: 1, linkMark: LINK_MARK, ...(about ? { about } : {}), base: toJSON(h.base), commands: [...h.commands], cursor: h.cursor, ...(inOrder(h) ? {} : { order: ranks(doneOrder(h)) }), ...(failed.length ? { failed } : {}) };
+};
 /** The `order` of a file, when it is one number for each command and no two the same; anything else is not read (the list's own order, as for a file without it). */
 const orderOf = (f: Partial<ProjectFile>): { order?: number[] } => {
   const o = f.order;
   return Array.isArray(o) && Array.isArray(f.commands) && o.length === f.commands.length && o.every((v) => typeof v === "number" && Number.isFinite(v)) && new Set(o).size === o.length ? { order: o } : {};
 };
 
+/** The `failed` of a file, when it is a list (an entry that is no place in the list of commands names none). */
+const failedOf = (f: Partial<ProjectFile>): { failed?: ReadonlySet<number> } => (Array.isArray(f.failed) ? { failed: new Set(f.failed) } : {});
+
 /** The project's text read: its base, its commands and where the cursor stands; or why it is not a project. */
-function readProject(text: string): Result<{ base: Scene; commands: Command[]; cursor: number; order?: number[] }> {
+function readProject(text: string): Result<{ base: Scene; commands: Command[]; cursor: number; order?: number[]; failed?: ReadonlySet<number> }> {
   let j: unknown;
   try {
     j = JSON.parse(text);
@@ -59,7 +70,7 @@ function readProject(text: string): Result<{ base: Scene; commands: Command[]; c
   if (!f.base || !Array.isArray(f.commands) || typeof f.cursor !== "number") return err("this project file is damaged");
   try {
     const read = f.linkMark === LINK_MARK ? { base: f.base, commands: f.commands } : beforeLink(f.base, f.commands);
-    return ok({ base: fromJSON(read.base), commands: read.commands, cursor: f.cursor, ...orderOf(f) });
+    return ok({ base: fromJSON(read.base), commands: read.commands, cursor: f.cursor, ...orderOf(f), ...failedOf(f) });
   } catch (e) {
     return err(`this project file is damaged: ${String((e as Error).message)}`);
   }
@@ -74,7 +85,7 @@ export function* fromTextSteps(text: string, derive: (s: Scene) => Scene): Gener
   const f = readProject(text);
   if (!f.ok) return f;
   let r: Result<History>;
-  try { r = yield* replaySteps(f.value.base, f.value.commands, f.value.cursor, derive); } catch (e) { return err(`this project file is damaged: ${String((e as Error).message)}`); }
+  try { r = yield* replaySteps(f.value.base, f.value.commands, f.value.cursor, derive, undefined, f.value.failed); } catch (e) { return err(`this project file is damaged: ${String((e as Error).message)}`); }
   return r.ok ? ok(openedInserting(f.value.order ? { ...r.value, order: f.value.order } : r.value)) : err(r.error === UNKNOWN_COMMAND ? "this project file is damaged" : `this project file does not replay: ${r.error}`);
 }
 /** A project opened with its cursor before the last step is worked on there as the session that saved it did (inserting on, `dec_insert_step`): the flag is not in the file, and with it off the first new step would drop every later one. */
@@ -88,14 +99,15 @@ export const readsBody = (text: string): boolean => text.includes("body/") || te
 
 /**
  * A history from the scenes a replay made against the kernel's answers (`in_2100`, made where the kernel answers at once: `kernel-replay.ts`): the scenes after each command, without their body parts (`lean`), as they
- * are in a history that has been worked on for long; the scene at the cursor is made whole from its own, with whatever answer the kernel has now (`sceneAt`). The commands are the file's own, so `failed` and the like name them.
+ * are in a history that has been worked on for long; the scene at the cursor is made whole from its own, with whatever answer the kernel has now (`sceneAt`). The commands are the file's own, with the step ids these scenes give them (`keptStepIds`), so `failed` and the like name them.
  */
 export function fromSettled(text: string, snapshots: readonly Scene[], derive: (s: Scene) => Scene, failed?: readonly (readonly [number, string])[]): Result<History> {
   const f = readProject(text);
   if (!f.ok) return f;
-  const { base, commands, cursor, order } = f.value;
-  if (snapshots.length !== commands.length + 1 || cursor < 0 || cursor > commands.length) return err("this project file does not replay: the replay and the file do not agree");
+  const { base, cursor, order } = f.value;
+  if (snapshots.length !== f.value.commands.length + 1 || cursor < 0 || cursor > f.value.commands.length) return err("this project file does not replay: the replay and the file do not agree");
   const leaned = snapshots.map((s) => (s.lean ? s : { ...s, lean: true as const }));
+  const commands = f.value.commands.map((c, i) => keptStepIds(c, leaned[i]!, leaned[i + 1]!));
   const h: History = { base, commands, cursor, scene: base, snapshots: leaned, derive, ...(order ? { order } : {}), ...(failed?.length ? { failed: new Map(failed.map(([i, why]) => [commands[i]!, why] as const)) } : {}) };
   const { lean: _lean, ...whole } = leaned[cursor]! as Scene & { lean?: true };
   return ok(openedInserting({ ...h, scene: derive(whole as Scene) })); // (derived itself, not by `sceneAt`: that hands back a copy, and the compiler keeps its outcome by the very scene it made, which the session reads)

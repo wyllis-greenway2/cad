@@ -275,10 +275,12 @@ test("a closed figure shows the arrow to pull it out; the same arrow on a flat f
   st = reduce(st, { type: "begin", name: "pushpull" }, env);
   assert.equal(st.op!.kind, "extrude", "the same operation");
   const h = frame(st).gizmo!.handles;
-  assert.deepEqual(h.map((q) => q.id), ["pull"]);
-  nearV(scale(add(h[0]!.points[0]!, h[0]!.points[1]!), 0.5), [20, 10, 0]);
-  assert.ok(h[0]!.kind === "arrow" && h[0]!.both, "the arrow points both ways: out to pull, in to push");
-  nearV(sub(h[0]!.points[1]!, h[0]!.points[0]!).map((v, i) => (i < 2 ? Math.abs(v) : v / Math.abs(v || 1))), [0, 0, 1], 1e-6);
+  assert.deepEqual(h.map((q) => q.id), ["pull", "pull:in"]); // (an extrusion's arrow is two halves, `in_3240`)
+  assert.ok(h.every((q) => q.kind === "arrow"), "the arrow points both ways: out to pull, in to push");
+  for (const q of h) nearV(q.points[0]!, [20, 10, 0]);
+  const way = (i: number) => sub(h[i]!.points[1]!, h[i]!.points[0]!).map((v, k) => (k < 2 ? Math.abs(v) : Math.sign(v)));
+  nearV(way(0), [0, 0, 1], 1e-6);
+  nearV(way(1), [0, 0, -1], 1e-6);
   const mid = scale(add(h[0]!.points[0]!, h[0]!.points[1]!), 0.5);
   st = drag(st, mid, add(mid, [0, 0, 12]));
   near(st.session.outcome.kernel!.volume!, 40 * 20 * 12, 0.5);
@@ -714,7 +716,7 @@ test("other curved faces (a fillet, a cone, a turned post) can be selected too, 
   assert.deepEqual(scene(st.session).steps.map((x) => x.type + ":" + (x.params.value ?? x.params.depth)), ["extrude:20", "edgeMod:2"]);
 });
 
-test("the ⋯ menu opens a list of the bodies with their names and a list of the history steps; a step can be taken out", () => {
+test("the History list shows the bodies with their names on one tab and the history steps on another; a step can be taken out", () => {
   let st = box();
   assert.equal(frame(st).panel, null);
   st = reduce(st, { type: "panel", name: "bodies" }, env);
@@ -1376,50 +1378,29 @@ test("pulling the side of an extruded rectangle is a change to the body, a push 
   near(st.session.outcome.kernel!.volume!, 30 * 20 * 20, 0.5);
 });
 
-test("a rectangle with a locked width can be stretched from its side: the pull is a step of the body, nothing is refused or flashes, and the lock still holds in the sketch (`in_208`, `in_2036`)", () => {
-  let st = freeBox();
-  // lock the width: the two vertical lines' distance
-  const lines = Object.values(scene(st.session).parts).filter((p) => p.kind === "line" && p.origin === "drawn");
-  assert.ok(lines.length >= 4);
-  const bottom = lines.find((l) => { if (l.kind !== "line") return false; const [a, b] = [scene(st.session).parts[l.a] as { at: Vec3 }, scene(st.session).parts[l.b] as { at: Vec3 }]; return a.at[1] === 0 && b.at[1] === 0; })!;
-  const act = actionsFor(scene(st.session), [bottom.ref]).find((x) => x.id === "length")!;
-  st = { ...st, session: run(st.session, act.run(40)) };
-  const relations = scene(st.session).relations;
-  assert.ok(relations.some((r) => r.kind === "length" && r.value === 40 && r.locked), "the width is locked at 40");
-  const drawn = drawnCorners(st);
-  const side = Object.values(scene(st.session).parts).find((p) => p.kind === "plane" && p.origin === "body" && !p.curved && Math.abs(p.at[0] - 40) < 1e-6 && p.u[0] === 0 && p.v[0] === 0)!;
-  st = select(st, [side.ref]);
-  st = reduce(st, { type: "begin", name: "pushpull" }, env);
-  st = typeNumber(st, "50");
-  assert.equal(st.session.message, null, "not refused");
-  assert.equal(st.session.conflict, null, "no constraint is in the way");
-  assert.equal(st.flash, null, "and none flashes");
-  assert.deepEqual(scene(st.session).steps.map((x) => x.type + ":" + x.params.depth), ["extrude:20", "pushPull:10"], "the pull is a step of its own");
-  near(st.session.outcome.kernel!.volume!, 50 * 20 * 20, 0.5);
-  near(st.session.outcome.kernel!.bbox!.max[0], 50);
-  // the sketch is what it was: the line is 40 long and its lock is there
-  assert.deepEqual(scene(st.session).relations, relations, "the constraints are as they were");
-  assert.deepEqual(drawnCorners(st), drawn, "the rectangle is 40 x 20 as drawn");
-  const [a, b] = [scene(st.session).parts[(bottom as { a: string }).a as never] as { at: Vec3 }, scene(st.session).parts[(bottom as { b: string }).b as never] as { at: Vec3 }];
-  near(Math.hypot(...sub(b.at, a.at)), 40);
-});
-
-test("a side whose length is locked in the sketch is pulled like any other: no refusal notice and no button to delete the constraint, and one undo takes the pull back and leaves the constraint (`in_665`, `in_2036`)", () => {
+test("a side whose length is locked in the sketch is pulled like any other: no refusal notice and no button to delete the constraint, and one undo takes the pull back and leaves the constraint (`in_208`, `in_665`, `in_2036`)", () => {
   let st = freeBox();
   const lines = Object.values(scene(st.session).parts).filter((p) => p.kind === "line" && p.origin === "drawn");
   const bottom = lines.find((l) => { if (l.kind !== "line") return false; const [a, b] = [scene(st.session).parts[l.a] as { at: Vec3 }, scene(st.session).parts[l.b] as { at: Vec3 }]; return a.at[1] === 0 && b.at[1] === 0; })!;
   st = { ...st, session: run(st.session, actionsFor(scene(st.session), [bottom.ref]).find((x) => x.id === "length")!.run(40)) };
   const side = Object.values(scene(st.session).parts).find((p) => p.kind === "plane" && p.origin === "body" && !p.curved && Math.abs(p.at[0] - 40) < 1e-6 && p.u[0] === 0 && p.v[0] === 0)!;
-  const before = scene(st.session).relations.length;
+  const relations = scene(st.session).relations;
+  assert.ok(relations.some((r) => r.kind === "length" && r.value === 40 && r.locked), "the width is locked at 40");
+  const before = relations.length, drawn = drawnCorners(st);
   st = reduce(select(st, [side.ref]), { type: "begin", name: "pushpull" }, env);
   st = typeNumber(st, "50");
   assert.equal(frame(st).notices.find((n) => n.kind === "refusal"), undefined, "nothing is refused, so there is no button");
   assert.equal(frame(st).refusal, null);
   assert.equal(frame(st).flash, null, "no constraint flashes");
   assert.equal(st.session.message, null, "the change is made");
-  assert.deepEqual(scene(st.session).steps.map((x) => x.type), ["extrude", "pushPull"]);
+  assert.equal(st.session.conflict, null, "no constraint is in the way");
+  assert.equal(st.flash, null, "and none flashes");
+  assert.deepEqual(scene(st.session).steps.map((x) => x.type + ":" + x.params.depth), ["extrude:20", "pushPull:10"], "the pull is a step of its own");
   near(st.session.outcome.kernel!.volume!, 50 * 20 * 20, 0.5);
+  near(st.session.outcome.kernel!.bbox!.max[0], 50);
   assert.equal(scene(st.session).relations.length, before, "no constraint was deleted for it");
+  assert.deepEqual(scene(st.session).relations, relations, "the constraints are as they were");
+  assert.deepEqual(drawnCorners(st), drawn, "the rectangle is 40 x 20 as drawn");
   // one undo: the pull is gone, the block is 40 wide and the lock is still on the sketch
   st = reduce(st, { type: "undo" } as never, env);
   assert.deepEqual(scene(st.session).steps.map((x) => x.type), ["extrude"]);

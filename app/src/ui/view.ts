@@ -1,7 +1,8 @@
 // The three.js view (`dec_clean_engine_design` section 8): it reads the scene, the selection and the camera, and draws. It never changes them.
 // The pieces are in `view/`: `content` (the scene), `highlight` (ring, teal, amber), `pen` (thick lines and shapes); the world dressing is `world.ts`.
+import { toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
 import { putAway, inView } from "./view/sketchfade.ts";
-import { setLook, solidCopy, seeThroughMaterial, seeThroughLine, markMaterial, MARK, RED } from "./looks.ts";
+import { ghostMaterial, ghostLine, setLook, solidCopy, seeThroughMaterial, seeThroughLine, markMaterial, MARK, RED } from "./looks.ts";
 import * as THREE from "three";
 import { studio } from "./view/studio.ts";
 import type { Scene, Vec3, StandIn } from "../interaction/api.ts";
@@ -12,7 +13,7 @@ import { basis, position, projector, mixOf, eyeDistance, ORTHO_MIX, orthoSpanMm 
 import type { Grid } from "../interaction/api.ts";
 import { createWorld } from "./world.ts";
 import { createPen, clearGroup, ringOf, sphereAt } from "./view/pen.ts";
-import { buildContent, bodyMaterial, HATCH_LINE, HATCH_SCALE, viewHeight, setSketchSeen, setSketchInk, pulseSketch, setFadedDash, type Plane3 } from "./view/content.ts";
+import { buildContent, bodyMaterial, HATCH_LINE, HATCH_SCALE, viewHeight, setSketchSeen, setSketchInk, setFadedDash, type Plane3 } from "./view/content.ts";
 import type { BodyMesh } from "./view/content.ts";
 import { buildHighlight, highlightKey, TEAL } from "./view/highlight.ts";
 import { sectionClip } from "./orb.ts";
@@ -713,6 +714,23 @@ export function createView(host: HTMLElement) {
     mesh.renderOrder = 3;
     clashGroup.add(mesh);
   }
+  /** The ghosts of the surface clearances (`dec_clearance_tool`): depth tested, so none shows through a solid body, and never pointed at. */
+  let fitShown: readonly { triangles: Float32Array; lines: Float32Array; strong: boolean }[] | null = null;
+  const fitGroup = new THREE.Group();
+  scene3.add(fitGroup);
+  function setFitGhosts(list: typeof fitShown): void {
+    if (list === fitShown) return;
+    fitShown = list;
+    clearGroup(fitGroup);
+    for (const g of list ?? []) {
+      const soup = new THREE.BufferGeometry();
+      soup.setAttribute("position", new THREE.BufferAttribute(g.triangles, 3));
+      const geo = toCreasedNormals(soup, Math.PI / 6); // (round walls shine smoothly, edges stay sharp)
+      const edge = new THREE.BufferGeometry();
+      edge.setAttribute("position", new THREE.BufferAttribute(g.lines, 3));
+      for (const o of [new THREE.Mesh(geo, ghostMaterial(bodyMaterial(envMap), g.strong)), new THREE.LineSegments(edge, ghostLine())]) { o.renderOrder = 4; /* (after the faces and their tints) */ o.raycast = () => {}; fitGroup.add(o); }
+    }
+  }
   /** The tools of the cuts as translucent ghosts (`dec_cut_tools`, `in_1348`): one triangle soup, drawn over the model, not written to the depth buffer. */
   let ghostShown: number[] | null = null;
   function setCutGhosts(tris: number[] | null): void {
@@ -790,6 +808,7 @@ export function createView(host: HTMLElement) {
     const m = mixOf(cam);
     const flat = m <= ORTHO_MIX;
     const active = flat ? ortho : persp;
+    doctorCam = active;
     if (flat) {
       const hh = projector(cam, size.w, size.h).halfH;
       ortho.left = -hh * (size.w / size.h);
@@ -838,14 +857,37 @@ export function createView(host: HTMLElement) {
   resize();
   /** The tool of a pending pull or push (`dec_tool_preview`): drawn with the body as it was; null clears it. */
   function setTool(t: ToolFrame | null) { toolPass.set(t); linesTo = t?.noLines ? 0 : 1; edgeDropper?.(t ? t.drop : null, t ? t.dropKey : ""); }
-  /** the open or picked sketch breathes; a picked one (not open) has its teal highlight breathe with it, which lies over its own lines and fill */
-  const pulse = (now: number): boolean => {
-    const on = pulseSketch(now);
-    if (on && !throughOn) {
-      const k = 0.5 - 0.5 * Math.cos((now / settings.sketch.pulseMs) * 2 * Math.PI), colour = new THREE.Color(settings.theme.sketchLine).lerp(new THREE.Color(settings.theme.sketchPulse), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : k);
-      for (const g of [overlay, marks]) g.traverse((o) => { const m = (o as THREE.Mesh).material as (THREE.Material & { color?: THREE.Color }) | undefined; m?.color?.copy(colour); });
+  // the file doctor's restored shape (`dec_mesh_restore`): grey where nothing was done, teal where a curve was restored, amber where the shape was not made out and was left
+  const doctorGroup = new THREE.Group();
+  scene3.add(doctorGroup);
+  let doctorCam: import("three").Camera | null = null;
+  function setDoctor(shape: { vertices: ArrayLike<number>; triangles: ArrayLike<number>; tags: ArrayLike<number> } | null): void {
+    clearGroup(doctorGroup);
+    if (!shape) return;
+    const n = shape.triangles.length, pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
+    const tints = [new THREE.Color(0xb8bcc2), new THREE.Color(TEAL), new THREE.Color(0xe0a030)];
+    for (let i = 0; i < n; i++) {
+      const v = shape.triangles[i]!, tag = shape.tags[(i / 3) | 0]!, c = tints[tag >= 0 ? 1 : tag === -2 ? 2 : 0]!;
+      for (let k = 0; k < 3; k++) pos[i * 3 + k] = shape.vertices[v * 3 + k]!;
+      col.set([c.r, c.g, c.b], i * 3);
     }
-    return on;
-  };
-  return { applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setBodyColors, setThin, setClash, setCutGhosts, setStandIns, setOpening, setSketchThrough, setSketchInk, pulseSketch: pulse, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+    g.computeVertexNormals();
+    const faces = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), new THREE.LineBasicMaterial({ color: 0x30343a }));
+    edges.raycast = () => {};
+    doctorGroup.add(faces, edges);
+  }
+  /** The triangle of the restored shape at a point of the view (canvas pixels), or null. */
+  function doctorPick(x: number, y: number): number | null {
+    const faces = doctorGroup.children[0];
+    if (!faces || !doctorCam) return null;
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2((x / size.w) * 2 - 1, 1 - (y / size.h) * 2), doctorCam as import("three").PerspectiveCamera);
+    return ray.intersectObject(faces)[0]?.faceIndex ?? null;
+  }
+
+  return { setDoctor, doctorPick, applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setBodyColors, setThin, setClash, setCutGhosts, setFitGhosts, setStandIns, setOpening, setSketchThrough, setSketchInk, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
 }

@@ -3,7 +3,7 @@ id: dec_controls_one_list
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3373, in_3374
+human_input: in_3461, in_3462
 date: 2026-12-24
 depends_on:
   - dec_first_setup_presets: the presets set the middle button, the wheel and the keys that the list is made from; new kinds of setting there would have to enter the list
@@ -11,7 +11,7 @@ alternative_to:
 ---
 # One list of controls, read by the app and by the lessons
 
-The tutorial stays in step with the settings (`in_3373`) by one list of controls that both the app and the lessons read (`in_3374`, "Build it", on the proposal):
+The tutorial stays in step with the settings (`in_3461`) by one list of controls that both the app and the lessons read (`in_3462`, "Build it", on the proposal):
 
 - one list says what to do for each action under the current settings;
 - the lessons name actions, and the words, the instruction card's animation and the cursor are made from the list;

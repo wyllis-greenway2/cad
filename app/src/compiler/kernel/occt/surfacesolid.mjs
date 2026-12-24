@@ -1,0 +1,205 @@
+// An exact solid from the faces the file doctor recognised in a mesh (`dec_mesh_restore`): each face is made on its true surface, bounded by the lines and circles where it meets the next, and the faces are sewn.
+// Throws when a boundary is neither a line nor a circle, or the result is not a valid solid near the mesh's volume: the caller says so, and the mesh stays as it was.
+import { getOC, cast, measureVolume, measureArea } from "replicad";
+import { restore, volume } from "../../meshrestore/restore.ts";
+import { mergedShells } from "../../meshrestore/merge.ts";
+
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = (a) => Math.hypot(a[0], a[1], a[2]), unit = (a) => mul(a, 1 / (len(a) || 1));
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+
+const MOST_FACES = 6000; // (as an import allows, `importfile.ts`)
+
+/** The circle all the points lie on, about an axis one of the two surfaces gives; null when there is none. */
+function circleOf(pts, one, two, tol) {
+  const axes = [];
+  for (const [s, t] of [[one, two], [two, one]]) {
+    if (s.type === "cylinder" || s.type === "cone" || s.type === "torus") axes.push([s.o, s.a]);
+    if (s.type === "sphere" && t.type === "plane") axes.push([s.o, t.a]);
+    if (s.type === "sphere" && t.type !== "plane" && t.a) axes.push([s.o, t.a]);
+  }
+  for (const [o, a] of axes) {
+    const at = pts.map((p) => { const d = sub(p, o), h = dot(d, a); return { h, r: len(sub(d, mul(a, h))) }; });
+    const h = at.reduce((s, q) => s + q.h, 0) / at.length, r = at.reduce((s, q) => s + q.r, 0) / at.length;
+    if (r > tol && at.every((q) => Math.abs(q.h - h) <= tol && Math.abs(q.r - r) <= tol)) return { c: add(o, mul(a, h)), a, r };
+  }
+  return null;
+}
+
+// A mesh keeps its corners to seven figures, so a fitted radius of 3 comes out as 3.00000007 and an axis through 0 passes it by as much. Faces that should run into each other then only nearly do, and the
+// kernel cannot resize or move them. The numbers are rounded to 0.00001 mm, and an axis that is as good as square to the world is made so.
+const round = (x) => Math.round(x * 1e5) / 1e5;
+const squared = (a) => { const k = a.findIndex((v) => Math.abs(v) > 1 - 1e-9); return k < 0 ? a : a.map((v, i) => (i === k ? Math.sign(v) : 0)); };
+const tidy = (s) => ({ ...s, o: s.o.map(round), ...(s.a ? { a: squared(s.a) } : {}), ...(s.r !== undefined ? { r: round(s.r) } : {}), ...(s.small !== undefined ? { small: round(s.small) } : {}) });
+
+/** `vertices` x y z, `triangles` three numbers each, `faces`: { surface, triangles: numbers of the triangles } as `restore` gives them. */
+function solidOfSurfaces(vertices, triangles, faces) {
+  const oc = getOC();
+  const P = [];
+  for (let i = 0; i < vertices.length; i += 3) P.push([round(vertices[i]), round(vertices[i + 1]), round(vertices[i + 2])]);
+  faces = faces.map((f) => ({ ...f, surface: tidy(f.surface) }));
+  const size = Math.hypot(...[0, 1, 2].map((k) => P.reduce((m, p) => Math.max(m, p[k]), -Infinity) - P.reduce((m, p) => Math.min(m, p[k]), Infinity)));
+  const tol = Math.max(0.005, size * 2e-4);
+  const faceOf = [];
+  faces.forEach((f, i) => { for (const t of f.triangles) faceOf[t] = i; });
+  const corner = (t, k) => triangles[3 * t + k];
+  const touching = P.map(() => new Set());
+  faceOf.forEach((f, t) => { for (let k = 0; k < 3; k++) touching[corner(t, k)].add(f); });
+  const owner = new Map(); // a directed edge -> its face
+  faceOf.forEach((f, t) => { for (let k = 0; k < 3; k++) owner.set(`${corner(t, k)},${corner(t, (k + 1) % 3)}`, f); });
+
+  const pnt = (p) => new oc.gp_Pnt(p[0], p[1], p[2]), dir = (d) => new oc.gp_Dir(d[0], d[1], d[2]);
+  const made = new Map(); // a chain of the boundary -> its edge, one for the two faces it parts
+  function edgeOf(chain, i, j) {
+    const closed = chain[0] === chain.at(-1);
+    const forward = chain.join(), back = [...chain].reverse().join();
+    const key = closed ? `o${[...new Set(chain)].sort((x, y) => x - y).join()}` : forward < back ? forward : back;
+    let e = made.get(key);
+    if (e) return e;
+    const pts = chain.map((v) => P[v]);
+    const circle = circleOf(pts, faces[i].surface, faces[j].surface, tol);
+    if (closed) {
+      if (!circle) throw new Error("a boundary between two faces is not a circle"); // i18n:ok not shown
+      e = new oc.BRepBuilderAPI_MakeEdge(new oc.gp_Circ(new oc.gp_Ax2(pnt(circle.c), dir(circle.a)), circle.r)).Edge();
+    } else {
+      const a = pts[0], b = pts.at(-1), along = unit(sub(b, a));
+      if (circle) {
+        const mid = pts.length > 2 ? pts[pts.length >> 1] : add(circle.c, mul(unit(sub(mul(add(a, b), 0.5), circle.c)), circle.r));
+        e = new oc.BRepBuilderAPI_MakeEdge(new oc.GC_MakeArcOfCircle(pnt(a), pnt(mid), pnt(b)).Value()).Edge();
+      } else if (pts.every((p) => len(cross(sub(p, a), along)) <= tol)) {
+        e = new oc.BRepBuilderAPI_MakeEdge(pnt(a), pnt(b)).Edge();
+      } else throw new Error("a boundary between two faces is neither a line nor a circle"); // i18n:ok not shown
+    }
+    made.set(key, e);
+    return e;
+  }
+
+  /** The loops round a face, each a list of edges. */
+  function loopsOf(i) {
+    const next = new Map();
+    for (const t of faces[i].triangles) for (let k = 0; k < 3; k++) {
+      const a = corner(t, k), b = corner(t, (k + 1) % 3), other = owner.get(`${b},${a}`);
+      if (other !== i) (next.get(a) ?? next.set(a, []).get(a)).push({ b, other });
+    }
+    const loops = [];
+    const junction = (v) => touching[v].size > 2;
+    while (next.size) {
+      let start = [...next.keys()].find(junction) ?? next.keys().next().value;
+      const ring = [];
+      let v = start;
+      do {
+        const out = next.get(v);
+        if (!out) throw new Error("the outline of a face does not close"); // i18n:ok not shown
+        const step = out.pop();
+        if (!out.length) next.delete(v);
+        ring.push({ a: v, b: step.b, other: step.other });
+        v = step.b;
+      } while (v !== start);
+      const edges = [];
+      let chain = [ring[0].a];
+      ring.forEach((s, n) => {
+        chain.push(s.b);
+        const then = ring[(n + 1) % ring.length];
+        if (junction(s.b) || then.other !== s.other || n === ring.length - 1) { edges.push({ edge: edgeOf(chain, i, s.other), length: chain.reduce((sum, p, k) => (k ? sum + len(sub(P[p], P[chain[k - 1]])) : 0), 0) }); chain = [s.b]; }
+      });
+      loops.push(edges);
+    }
+    return loops.sort((x, y) => y.reduce((s, e) => s + e.length, 0) - x.reduce((s, e) => s + e.length, 0));
+  }
+
+  const wireOf = (edges) => { const w = new oc.BRepBuilderAPI_MakeWire(); for (const e of edges) w.Add(e.edge); return w.Wire(); };
+  const solids = []; // (a face with no outline is a whole ball, a body by itself)
+  /** The part of the turn the angles lie in: from the end of the widest gap between them, round to its start. */
+  const span = (angles) => {
+    const a = [...angles].sort((x, y) => x - y);
+    let gap = a[0] + 2 * Math.PI - a.at(-1), from = 0;
+    for (let n = 1; n < a.length; n++) if (a[n] - a[n - 1] > gap) { gap = a[n] - a[n - 1]; from = n; }
+    return [a[from], a[from] + 2 * Math.PI - gap];
+  };
+  // a ring-shaped round is cut to its stretch of the two turns: two outlines on a ring do not say which side of the tube is meant
+  const ringFace = (f) => {
+    const s = f.surface, x = unit(cross(s.a, Math.abs(s.a[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0])), y = cross(s.a, x);
+    const corners = [...new Set(f.triangles.flatMap((t) => [0, 1, 2].map((k) => corner(t, k))))].map((v) => sub(P[v], s.o));
+    const u = corners.map((d) => Math.atan2(dot(d, y), dot(d, x))), v = corners.map((d) => { const h = dot(d, s.a); return Math.atan2(h, len(sub(d, mul(s.a, h))) - s.r); });
+    // (all the way round the axis when no outline of it is broken there: the corners alone leave a gap of one facet)
+    const whole = loopsOf(faces.indexOf(f)).every((l) => l.length === 1);
+    const [u0, u1] = whole ? [0, 2 * Math.PI] : span(u), [v0, v1] = span(v);
+    const ring = new oc.BRepPrimAPI_MakeTorus(new oc.gp_Ax2(pnt(s.o), dir(s.a), dir(x)), s.r, s.small);
+    const surface = oc.BRep_Tool.Surface(oc.TopoDS.Face(new oc.TopExp_Explorer(ring.Shape(), oc.TopAbs_ShapeEnum.TopAbs_FACE, oc.TopAbs_ShapeEnum.TopAbs_SHAPE).Current()));
+    return new oc.BRepBuilderAPI_MakeFace(surface, u0, u1, v0, v1, 1e-6).Face();
+  };
+  // a ball's poles and seam are turned away from the face: an outline through a pole makes a face the kernel finds fault with
+  const awayFrom = (s, f) => {
+    const toward = unit(f.triangles.reduce((m, t) => add(m, sub(P[corner(t, 0)], s.o)), [0, 0, 0]));
+    return new oc.gp_Ax3(pnt(s.o), dir(unit(cross(toward, Math.abs(toward[0]) < 0.6 ? [1, 0, 0] : [0, 1, 0]))), dir(mul(toward, -1)));
+  };
+  const surfaceOf = (s, f) => {
+    const ax = () => new oc.gp_Ax3(pnt(s.o), dir(s.a ?? [0, 0, 1]));
+    if (s.type === "cylinder") return new oc.Geom_CylindricalSurface(ax(), s.r);
+    if (s.type === "cone") return new oc.Geom_ConicalSurface(ax(), s.half, 0);
+    if (s.type === "sphere") return new oc.Geom_SphericalSurface(awayFrom(s, f), s.r);
+    throw new Error(`no face for a ${s.type}`); // i18n:ok not shown
+  };
+
+  const sew = new oc.BRepBuilderAPI_Sewing(tol, true, true, true, false);
+  faces.forEach((f, i) => {
+    const loops = loopsOf(i), s = f.surface;
+    if (!loops.length && s.type === "sphere") { solids.push(cast(new oc.BRepPrimAPI_MakeSphere(pnt(s.o), s.r).Shape())); return; }
+    const mended = (face) => { const fix = new oc.ShapeFix_Face(face); fix.Perform(); fix.FixOrientation(); return fix.Face(); };
+    // the face with its outlines walked as the mesh has them, or the other way: the wrong one is the rest of the surface (or has no area the right way), and the mesh's area says which
+    const made = (turned) => {
+      if (s.type === "torus") return mended(ringFace(f));
+      const wire = (l) => (turned ? oc.TopoDS.Wire(wireOf(l).Reversed()) : wireOf(l));
+      const mk = s.type === "plane" ? new oc.BRepBuilderAPI_MakeFace(wire(loops[0]), true) : new oc.BRepBuilderAPI_MakeFace(surfaceOf(s, f), wire(loops[0]), true);
+      for (const l of loops.slice(1)) mk.Add(wire(l));
+      return mended(mk.Face());
+    };
+    const flat = f.triangles.reduce((sum, t) => sum + len(cross(sub(P[corner(t, 1)], P[corner(t, 0)]), sub(P[corner(t, 2)], P[corner(t, 0)]))) / 2, 0);
+    const off = (face) => { const area = measureArea(cast(face)); return area > 0 ? Math.abs(Math.log(area / flat)) : Infinity; };
+    let face = made(false);
+    if (s.type !== "torus" && off(face) > 0.2) { const other = made(true); if (off(other) < off(face)) face = other; }
+    sew.Add(face);
+  });
+  if (solids.length && faces.length > 1) throw new Error("a ball beside other faces is not put together"); // i18n:ok not shown
+  let solid = solids[0];
+  if (!solid) { sew.Perform(); solid = cast(new oc.ShapeFix_Solid().SolidFromShell(oc.TopoDS.Shell(sew.SewedShape()))); }
+
+  const valid = (x) => new oc.BRepCheck_Analyzer(x.wrapped, true).IsValid();
+  if (!valid(solid)) throw new Error("the faces do not make a solid"); // i18n:ok not shown
+  return solid;
+}
+
+/** The solids of an import step the file doctor was applied to: one for each shell. `off`: the curved surfaces the person kept flat, by their numbers. */
+export function restoredSolids(data, off) {
+  const m = mergedShells(data), r = restore(m, new Set(off), Infinity); // (nothing is cut finer: the faces are the true surfaces)
+  try {
+    const fine = restore(m, new Set(off), 0.003); // (what the volume must come to: the same surfaces, cut fine enough for a part a few mm across too)
+    const solids = [...new Set(m.shell)].map((n) => solidOfSurfaces(m.vertices, m.triangles, r.faces.filter((f) => m.shell[f.triangles[0]] === n)));
+    const meant = Math.abs(volume(fine)), got = solids.reduce((sum, x) => sum + measureVolume(x), 0);
+    if (!(Math.abs(got - meant) < 0.01 * meant)) throw new Error(`the solid's volume is ${got}, the mesh's ${meant}`); // i18n:ok not shown
+    return solids;
+  } catch (x) {
+    console.warn("the file doctor:", x);
+    throw new Error("this mesh cannot be made into a solid yet");
+  }
+}
+
+/** When the faces make no solid: the mesh made smoother, a mesh still, one for each closed piece. Null when it has more triangles than a mesh body can be worked with (each is a face). */
+export function smoothedShells(data, off) {
+  const r = restore(mergedShells(data), new Set(off));
+  if (r.triangles.length / 3 > MOST_FACES) return null;
+  const up = new Map(), top = (v) => { while (up.has(v)) v = up.get(v); return v; };
+  for (let i = 0; i < r.triangles.length; i += 3) for (const k of [1, 2]) { const a = top(r.triangles[i]), b = top(r.triangles[i + k]); if (a !== b) up.set(a, b); }
+  const pieces = new Map();
+  for (let i = 0; i < r.triangles.length; i += 3) {
+    const key = top(r.triangles[i]);
+    const piece = pieces.get(key) ?? pieces.set(key, { vertices: [], triangles: [], at: new Map() }).get(key);
+    for (let k = 0; k < 3; k++) {
+      const v = r.triangles[i + k];
+      let n = piece.at.get(v);
+      if (n === undefined) { piece.at.set(v, (n = piece.at.size)); piece.vertices.push(...r.vertices.slice(3 * v, 3 * v + 3)); }
+      piece.triangles.push(n);
+    }
+  }
+  return [...pieces.values()].map(({ vertices, triangles }) => ({ vertices, triangles }));
+}
