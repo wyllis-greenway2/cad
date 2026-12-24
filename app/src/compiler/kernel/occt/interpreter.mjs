@@ -583,6 +583,28 @@ function ringAgain(spare, was, how, ring, longer) {
 }
 
 /**
+ * Whether a taper or a move of a round wall may take the checked path (`cylMoveSquare`, `cylDraftSquare`): the part is square to the world axes. The wall's axis is one of them, every flat face looks along
+ * one, and every cylinder, cone and torus stands on one (a ball has no axis to tell). A part turned by any angle, a chamfer or a slant in a flat face, and any other surface (a spline, a swept one) say no:
+ * such a part is made as it was before the checks, faults and all, since the other ways of building passed cracked and two-piece bodies on turned parts. It only reads.
+ */
+const SQUARE = 1e-7; // (radians)
+const alongAxis = (v) => { const m = v.map(Math.abs).sort((a, b) => b - a); return Math.hypot(m[1], m[2]) <= SQUARE * m[0]; };
+function squareToAxes(shape, ref) {
+  if (ref.dir) return false;
+  return facesOf(shape).every((f) => {
+    const kind = f.geomType;
+    if (kind === "SPHERE") return true;
+    if (kind === "PLANE") return alongAxis(xyz(f.normalAt()));
+    if (kind === "CYLINDRE") { const D = f._geomAdaptor().Cylinder().Axis().Direction(); return alongAxis([D.X(), D.Y(), D.Z()]); }
+    if (kind !== "CONE" && kind !== "TORUS") return false;
+    // (this build of the kernel does not hand out the axis of a cone or a torus: round its axis the normal keeps one part the same, the part along the axis, so that part is along a world axis)
+    return [0.23, 0.71].every((v) => {
+      const n = [0.1, 0.37, 0.62, 0.89].map((u) => unit3(xyz(f.normalAt(f.pointOnSurface(u, v)))));
+      return n.every(Boolean) && [0, 1, 2].some((k) => n.every((m) => Math.abs(m[k] - n[0][k]) <= SQUARE));
+    });
+  });
+}
+/**
  * A taper or a move of a round wall checked, as a diameter change is (`ringDone`). Both are made by booleans with a solid of the wall's own (the taper's wedge, the move's cylinder), which is right only when
  * what meets the wall lets it be, and which the kernel can get wrong with no word (a body emptied, the body handed back as it was). So: the faces next to the wall are read first (`taperFits`, `moveFits`),
  * and the answer must add up in volume and in where that volume is to what the booleans on the way to it say (`addsUp`), with the old wall gone. A right answer is made as it always was.
@@ -2606,10 +2628,31 @@ const OPS = {
   cylMove(op, ctx) {
     op = { ...op, ref: namedCyl(op, ctx) };
     const t = ctx.get(op.target, "solid").shape;
+    if (squareToAxes(t, op.ref)) return OPS.cylMoveSquare(t, op, ctx);
     // the move is given in the model's own axes; for a wall about a tilted axis the shape is turned, so the move is turned with it
     return inAxisFrame(t, op.ref, (t2, ref, turn) => OPS.cylMoveOn(t2, { ...op, ref, delta: turn ? turn(op.delta.map((v) => Number(resolve(v, ctx.params)))) : op.delta }, ctx));
   },
   cylMoveOn(t, op, ctx) {
+    const { convex, exact } = findCylinder(t, op.ref);
+    const ax = op.ref.axis;
+    const d = op.delta.map((v) => Number(resolve(v, ctx.params)));
+    d[ax] = 0;
+    // only a whole wall (all the way round) is moved by its own surface: a piece of one (an arc of a post, a wall cut in two) would take what is not its own with it
+    const area = exact.area;
+    if (Number.isFinite(area) && area > 0 && Math.abs(area - 2 * Math.PI * exact.radius * (exact.hi - exact.lo)) > 0.02 * area) throw new Error("only a whole round wall can be moved by itself: this one is a piece of a wall");
+    if (Math.hypot(...d) < 1e-9) return { kind: "solid", shape: t };
+    const R = exact.radius, h = exact.hi - exact.lo;
+    const tool = (c) => { const at = [...c]; at[ax] = exact.lo; return revolved([[0, 0], [R, 0], [R, h], [0, h]], ax, at); };
+    const old = tool(exact.center);
+    const move = (v) => v.translate(d);
+    // what is inside the wall goes with it: a post takes its material (a pocket or a hollow in it too), a hole takes its empty space
+    const shape = convex ? t.cut(old).fuse(move(t.intersect(old))) : t.fuse(old).cut(move(old.cut(t)));
+    // the wall keeps its name where it goes (`o1`: the line of its axis now, `facenames.mjs`)
+    return { kind: "solid", shape, pulled: { cyl: true, o: [...exact.center], o1: exact.center.map((v, i) => v + d[i]), n: [0, 1, 2].map((k) => (k === ax ? 1 : 0)), r0: R, r1: R } };
+  },
+
+  /** The move on a part that is square to the axes (`squareToAxes`): checked, and made in more than one way. */
+  cylMoveSquare(t, op, ctx) {
     const { convex, exact, face } = findCylinder(t, op.ref);
     const ax = op.ref.axis;
     const d = op.delta.map((v) => Number(resolve(v, ctx.params)));
@@ -2627,7 +2670,7 @@ const OPS = {
     const move = (v) => v.translate(d);
     // A rough answer while the wall is dragged is the plain booleans, with none of the checks (`dec_speed_rules`: they cost many times the move). It is kept as unchecked, as is what is made from it, and
     // the whole answer asked for when the pointer is let go is made again with every check, and fails where it must.
-    if (quickNow) { const old = tool(exact.center); return moved1(convex ? t.cut(old).fuse(move(t.intersect(old))) : t.fuse(old).cut(move(old.cut(t)))); }
+    if (quickNow) { const old = tool(exact.center); return { ...moved1(convex ? t.cut(old).fuse(move(t.intersect(old))) : t.fuse(old).cut(move(old.cut(t)))), unproven: true }; }
     let beside = null;
     const neighbours = () => (beside ??= wallNeighbours(t, face, exact, ax)); // (read once: before any boolean changes the shape)
     if (!moveFits(neighbours, exact, ax, convex, d) || !moveClear(t, neighbours, exact, ax, convex, d)) throw new Error(MOVE_FAILED);
@@ -2703,6 +2746,24 @@ const OPS = {
   /** Taper (draft) a full round face by an angle, keeping the low end where it is. */
   cylDraft(op, ctx) {
     const t = ctx.get(op.target, "solid").shape;
+    if (squareToAxes(t, op.ref)) return OPS.cylDraftSquare(t, op, ctx);
+    const { convex } = findCylinder(t, op.ref);
+    const R = op.ref.radius;
+    const angle = resolve(op.angle, ctx.params);
+    if (!Number.isFinite(angle)) throw new Error("bad angle");
+    const h = op.ref.hi - op.ref.lo;
+    const R2 = R + h * Math.tan((angle * Math.PI) / 180);
+    if (!(R2 > 1e-6)) throw new Error("that angle closes the shape to a point before the other end");
+    if (Math.abs(R2 - R) < 1e-9) return { kind: "solid", shape: t };
+    const at = [...op.ref.center];
+    at[op.ref.axis] = op.ref.lo;
+    const wedge = revolved([[R, 0], [R, h], [R2, h]], op.ref.axis, at);
+    const add = convex ? R2 > R : R2 < R;
+    return { kind: "solid", shape: add ? t.fuse(wedge) : t.cut(wedge) };
+  },
+
+  /** The taper on a part that is square to the axes (`squareToAxes`): checked, and made in more than one way. */
+  cylDraftSquare(t, op, ctx) {
     const { convex, exact, face } = findCylinder(t, op.ref);
     const R = op.ref.radius;
     const angle = resolve(op.angle, ctx.params);
@@ -2723,7 +2784,7 @@ const OPS = {
     const same = Math.abs(R - exact.radius) <= WALL_DONE.near && Math.abs(op.ref.lo - exact.lo) <= WALL_DONE.near && Math.abs(op.ref.hi - exact.hi) <= WALL_DONE.near;
     const dir = [0, 1, 2].map((k) => (k === ax ? 1 : 0));
     const join = (body, w) => (add ? body.fuse(w) : body.cut(w));
-    if (quickNow) return { kind: "solid", shape: join(t, same ? mine() : own()) }; // (a rough answer while dragged: the plain wedge, with none of the checks, kept as unchecked: as in `cylMoveOn`)
+    if (quickNow) return { kind: "solid", shape: join(t, same ? mine() : own()), unproven: true }; // (a rough answer while dragged: the plain wedge, with none of the checks, kept as unchecked: as in `cylMoveSquare`)
     if (!taperFits(t, face, exact, ax, add)) throw new Error(RING_FAILED);
     const ways = [
       ...(same ? [{ wedge: mine, put: join }] : []),
@@ -5274,11 +5335,11 @@ export function compile(graph, quick = false, enough = null) {
     }
     keys.set(op.id, key);
     const kept = memo.get(key);
-    // whether it is made from a rough answer not yet checked: what is made from one is no better, however it was made (a body moved whole is not checked), and is not kept as a whole answer either
+    // whether it is made from a rough answer of a checked taper or move (`unproven`): what is made from one is no better, however it was made (a body moved whole is not checked), and is not kept as a whole answer either
     const rough = quick && [op.target, op.pivotFrom?.op, op.on?.body, op.profile, ...(op.holes ?? []), ...(op.others ?? []), ...(op.also ?? []).flatMap((f) => [f.profile, ...f.holes]), ...(op.sections ?? []).flatMap((s) => [s.profile, ...(s.holes ?? [])])].some((d) => d && results.get(d)?.rough);
     if (kept && !(kept.unchecked && !quick) && !(asks && kept.value?.through === undefined)) {
       remember(key, kept);
-      results.set(op.id, { value: kept.value, ms: 0, key, cached: true, faces: kept.faces, ...(kept.unchecked ? { rough: true } : {}) });
+      results.set(op.id, { value: kept.value, ms: 0, key, cached: true, faces: kept.faces, ...(kept.rough ? { rough: true } : {}) });
       continue;
     }
     // the kernel's memory is nearly its 4 GB: a step that went on would be the end of the page's tab (a model of 1100 bodies killed it after 46 s, `in_997`); this step and the ones after it say so and nothing more is made
@@ -5316,11 +5377,12 @@ export function compile(graph, quick = false, enough = null) {
       if (value.kind === "solid" && !rigid && !skipChecks && !value.checked && !isValidSolid(value.shape)) throw new Error("kernel returned an invalid solid");
       if (value.kind === "solid" && !rigid && !skipChecks && !value.noCross && crossesItself(value.shape, op.target && results.get(op.target)?.value?.kind === "solid" ? results.get(op.target).value.shape : null)) throw new Error("that would make the body pass through itself (one part of it goes through another)");
       checkMs = performance.now() - tC;
-      const unchecked = rough || (skipChecks && !value.checked);
-      results.set(op.id, { ...(unchecked ? { rough: true } : {}), value, ms: performance.now() - t0, key, markMs, checkMs, ...(Object.keys(stagesOf).length ? { stages: Object.fromEntries(Object.entries(stagesOf).map(([n, v]) => [n, Math.round(v * 10) / 10])) } : {}) });
+      const fromRough = rough || (quick && !!value.unproven);
+      const unchecked = fromRough || (skipChecks && !value.checked);
+      results.set(op.id, { ...(fromRough ? { rough: true } : {}), value, ms: performance.now() - t0, key, markMs, checkMs, ...(Object.keys(stagesOf).length ? { stages: Object.fromEntries(Object.entries(stagesOf).map(([n, v]) => [n, Math.round(v * 10) / 10])) } : {}) });
       const faces = value.kind === "solid" ? facesOf(value.shape).length : 0;
       results.get(op.id).faces = faces;
-      remember(key, { value, faces, own: Math.max(1, faces - (op.target ? results.get(op.target)?.faces ?? 0 : 0)), ...(unchecked ? { unchecked: true } : {}) });
+      remember(key, { value, faces, own: Math.max(1, faces - (op.target ? results.get(op.target)?.faces ?? 0 : 0)), ...(unchecked ? { unchecked: true } : {}), ...(fromRough ? { rough: true } : {}) });
     } catch (e) {
       endStages();
       if (!quick) rememberFailure(key, e);

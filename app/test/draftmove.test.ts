@@ -1,5 +1,6 @@
 // A taper or a move of a round wall never passes on a wrong shape: the kernel's boolean with the wedge or the cylinder can leave the body as it was or empty it, as a solid it calls valid, and the plain
-// wedge or cylinder is not the new wall where something that reaches out of the wall meets it. Each answer is checked, and the step fails when the right shape is not surely made.
+// wedge or cylinder is not the new wall where something that reaches out of the wall meets it. Each answer is checked, and the step fails when the right shape is not surely made. Only for a part square
+// to the world axes: a turned part is made as it was before the checks, faults and all (the last tests).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { kernel } from "../src/compiler/kernel/index.ts";
@@ -109,25 +110,6 @@ test("a move fails where a face that reaches out of the wall would be left behin
 
 test("a post moves over a box on its side, where its new place covers the whole of where they met", () => {
   right(move(post().fuse(box([0, -0.2, 0], [9, 0.2, 8])), 5, 8, true, [7, 3, 0]), PLATE + makeVolume(cyl(5, 8, 0, 7, 3).fuse(box([5, -0.2, 0], [9, 0.2, 8]))));
-});
-
-test("a move of a tilted post that the kernel's booleans leave where it was is never passed on", () => {
-  const k: P = [-0.17, 0.619, 0.004], len = Math.hypot(...k), u = k.map((v) => v / len) as P, a = (64.63 * Math.PI) / 180;
-  const rot = (v: P) => {
-    const dot = u[0] * v[0] + u[1] * v[1] + u[2] * v[2], cr = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-    return v.map((x, i) => x * Math.cos(a) + cr[i]! * Math.sin(a) + u[i]! * dot * (1 - Math.cos(a))) as P;
-  };
-  const body = cyl(8.278, 11.512).cut(cyl(1.362, 11.512)).rotate(64.63, [0, 0, 0], u);
-  const dir = rot([0, 0, 1]).map((v) => Math.round(v * 1e6) / 1e6);
-  const ref = { axis: 0, dir, center: [0, 0, 0], radius: 8.278, lo: 0, hi: 11.512, convex: true };
-  const d = rot([8.278, 0, 0]);
-  const r = run(body as Shape, { type: "cylMove", ref, delta: d });
-  if (r.ops[1]!.error) assert.match(r.ops[1]!.error, MOVE);
-  else {
-    const at = (b: { min: number[]; max: number[] }) => b.min.map((v, i) => (v + b.max[i]!) / 2);
-    const was = run(body.clone() as Shape, { type: "cylMove", ref, delta: [0, 0, 0] });
-    at(r.bbox!).forEach((v, i) => assert.ok(Math.abs(v - at(was.bbox!)[i]! - d[i]!) < 0.05, "the post is where it was moved to"));
-  }
 });
 
 test("a move leaves another body alone", () => {
@@ -269,6 +251,49 @@ test("a whole answer asked for after a rough one is made again and checked, and 
   const whole = kernel.evaluate(graph);
   assert.match(whole.ops[1]!.error ?? "", MOVE);
   assert.match(whole.ops[2]!.error ?? "", /upstream/);
+});
+
+// A part turned at any angle is not checked and not made in other ways: it gets the plain booleans and the answer they give, right or wrong.
+const Z: P = [0, 0, 1];
+const turned = (p: P, deg: number, u: P): P => {
+  const a = (deg * Math.PI) / 180, dot = u[0] * p[0] + u[1] * p[1] + u[2] * p[2];
+  const cr = [u[1] * p[2] - u[2] * p[1], u[2] * p[0] - u[0] * p[2], u[0] * p[1] - u[1] * p[0]];
+  return p.map((x, i) => x * Math.cos(a) + cr[i]! * Math.sin(a) + u[i]! * dot * (1 - Math.cos(a))) as P;
+};
+
+test("a part turned about the picked wall's axis is moved and tapered as before the checks", () => {
+  const turn = (s: Shape) => s.rotate(30, [0, 0, 0], Z) as Shape;
+  const d = turned([7, 3, 0], 30, Z);
+  // (square, this cross hole refuses the move; turned, the filled hole plugs it as it always did)
+  const body = () => turn(holed().cut(bar(0.5, 50, 4)) as Shape);
+  const plain = () => {
+    const tool = () => cyl(5, 8);
+    return body().fuse(tool()).cut(tool().cut(body()).translate(d));
+  };
+  for (const quick of [false, true]) right(run(body(), { type: "cylMove", ref: wall(5, 8, false), delta: d }, quick), makeVolume(plain()));
+  // (square, the box on the post's side refuses the taper; turned, the wedge cuts into it)
+  const boxed = () => turn(post().fuse(box([0, -1, 0], [9, 1, 8])) as Shape);
+  const wedge = () => frustum(5, 5 - 8 * Math.tan((5 * Math.PI) / 180), 0, 8);
+  right(taper(boxed(), 5, 8, true, -5), makeVolume(boxed().cut(cyl(5, 8).cut(wedge()))));
+});
+
+test("a tilted part is moved as before the checks", () => {
+  const u: P = [2 / 7, 3 / 7, 6 / 7];
+  const tilt = (s: Shape) => s.rotate(25, [0, 0, 0], u) as Shape;
+  const dir = turned(Z, 25, u), d = turned([7, 3, 0], 25, u);
+  const ref = { axis: 2, dir, center: [0, 0, 0], radius: 5, lo: 0, hi: 8, convex: false };
+  const body = () => tilt(holed().cut(bar(0.5, 50, 4)) as Shape);
+  const tool = () => tilt(cyl(5, 8));
+  right(run(body(), { type: "cylMove", ref, delta: d }), makeVolume(body().fuse(tool()).cut(tool().cut(body()).translate(d))));
+});
+
+test("a tilted part that the old kernel refused stays refused: the other ways of building made a cracked body of it", () => {
+  // (four bosses on a plate, the whole of it tilted; the move of one boss)
+  const bosses: [number, number, number][] = [[7, -7.5, -6.5], [7, 16.5, -8.5], [5, -23.5, 2.5], [4.5, -2, 11.5]];
+  const u: P = [0.2722341585420308, 0.8597748747670858, -0.43205986580814726];
+  const body = bosses.reduce((s, [r, x, y]) => s.fuse(cyl(r, 8, 0, x, y)) as Shape, box([-29.25, -30, -7.5], [29.25, 30, 0])).rotate(80.2, [0, 0, 0], u) as Shape;
+  const ref = { axis: 0, dir: [0.749628, -0.576507, 0.325111], center: [-1.4466, -10.4809, -15.2498], radius: 7, lo: 0, hi: 8, convex: true };
+  failed(run(body.clone() as Shape, { type: "cylMove", ref, delta: [-6.199760433288155, -7.836012879798917, 0.3998408651703049] }), makeVolume(body), /^kernel returned an invalid solid/);
 });
 
 function makeVolume(s: Shape): number {
