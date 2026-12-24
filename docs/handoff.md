@@ -10944,8 +10944,10 @@ The human showed a restored filleted block imported again: restore bent it (up t
 
 `in_3462`: rivals checked for the leading niches (`docs/business/niche_rivals.md`), from search summaries. Nothing decided; no app code, no tests; `check_docs` run.
 
+## Handoff 3025 — 2026-12-24
+
 The owner's computer overheats on one busy core, and more fan does not help: `docs/reviews/slow_machine_2026-12-24.md`. No app code changed. **Next:** the owner says whether to build the on-device speed check and look at the second build after a drag.
 
-## Handoff 3025 — 2026-12-24
+## Handoff 3026 — 2026-12-24
 
 `in_3466`: the second build after a drag (`dec_speed_audit_fixes` item 11). A drag builds rounds and round walls without their checks, and release built them again; it now takes the preview's solid and runs the checks, unless the solid or its face record changed since (`app/test/draftreuse.test.ts`). The section view was not the cause. Release on the owner's last file measured in node: roughly a quarter to a half faster; extrude, pull, move and tilted walls gain nothing. The roughly 6 s in the owner's job log was not reproduced, so the gain there is unknown. Results compared by drag and release, old against new: the same faces, edges, names, mesh, section and errors; some B-rep exports carry fewer leftover unused curves than before. **Checked:** targeted tests on the merged code (one `tools` test fails with and without), typecheck, layers, i18n, words, docs, speed_bench results; no full suite, no page check after the merge. **Next:** the owner tries a drag with a section on; the on-device speed check and stopping the redraw while calculating are not approved.
