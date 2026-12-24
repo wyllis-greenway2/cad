@@ -10572,3 +10572,12 @@ Second round of speed work (`in_3245`, `dec_speed_audit_fixes`): the ops made be
 ## Handoff 2924 — 2026-12-23
 
 `in_3329`: the silent diameter change is mended (`app/src/compiler/kernel/occt/interpreter.mjs`, `test/silentring.test.ts`), and a plain tube's bore made larger is cut faster (about 0.65 to 0.26 s, `test/discdiameter.test.ts`). Each was checked by a second agent; what they found is mended. **Behaviour changed:** a wall whose end faces cannot be carried on now fails with "the kernel could not make that size" where the answer used to be passed on wrong. Checked after merging the owner branch: the 11 wall, hole, bore and hollow test files (101 pass), typecheck, layers, check_i18n, check_words, check_docs; `speed_bench` over the fixtures and the owner's three files (only the two hollow files differ, as they do for the old code alone); 1226 random diameter changes old against new (1196 the same, 25 wrong successes now fail, 1 wrong now right, 4 other failures or messages). No full suite, nothing seen in a page or on a phone. What is left is at the top of the roadmap. The order of rounds is left as it was.
+
+## Handoff 2932 — 2026-12-24
+
+**Draft and move faults (`in_3330`): built, not merged.** Commits `9a6d3695`, `7e73504f`, `8c71ff71`, `29c3defe` on `claude/confident-edison-2fyqe4`. Do not merge that branch into the owner branch with these commits until the owner decides.
+
+- **Passed at `29c3defe`:** `draftmove` 23/23; the seven test files that name `cylMove`, `cylDraft` or `cylRadius`, 105/105; no result differences in the speed bench over the fixtures and private files. No full suite, no page check.
+- **Blocks the merge:** on parts turned off the world axes, about 5 in 600 random moves that were refused before now succeed with a wrong body (a membrane, a crack or a detached post). The other ways tried for the move run before the retry in the body's own frame, which gives the right answer; this is the likely mend, not built.
+- **Also:** full moves and tapers are 3 to 8 times slower (64 holes: 0.25 s to 1 s); the drag preview is unchanged. A standoff with a bore as wide as the plate's hole is still refused when moved.
+- **Older, not from this work:** a post moved on a tilted plate can come out as two solids, when the direction is rounded as the app rounds it.
