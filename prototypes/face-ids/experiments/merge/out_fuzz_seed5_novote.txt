@@ -1,0 +1,2 @@
+shadow novote aimed seed 5 judged 300 {"ok-gone":209,"ok-resolved":85,"ok-split-ambiguous":6}
+union novote aimed seed 5 judged 300 {"SILENT-WRONG":35,"ok-resolved":82,"ok-gone":172,"ok-split-ambiguous":6,"gone-said-ambiguous":2,"FALSE-ambiguous":3}

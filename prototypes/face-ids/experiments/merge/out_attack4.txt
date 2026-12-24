@@ -1,0 +1,6 @@
+union h rim picked separate, upstream edit merges: ref [ 's1/side(s1l0)', 's2/side(s2l0)' ] -> one  | rim material present: [ 's1/side(s1l0)+s2/side(s2l0)' ] {}
+shadow h rim picked separate, upstream edit merges: ref [ 's1/side(s1l0)', 's2/side(s2l0)' ] -> one  | rim material present: [ 's1/side(s1l0)+s2/side(s2l0)' ] {}
+shadow vote aimed seed 2 judged 200 {"ok-resolved":65,"ok-gone":129,"ok-split-ambiguous":6}
+shadow vote aimed seed 3 judged 300 {"ok-resolved":108,"ok-gone":187,"ok-split-ambiguous":5}
+shadow vote aimed seed 4 judged 300 {"ok-gone":190,"ok-resolved":105,"ok-split-ambiguous":5}
+shadow vote aimed seed 5 judged 300 {"ok-gone":209,"ok-resolved":85,"ok-split-ambiguous":5,"SILENT-PARTIAL":1}

@@ -1,0 +1,187 @@
+
+== L1 loft ruled, 2 rectangles: pass  variants 4 faces 24 
+   paths {"loft-builder":2}
+   ids: S=L:side(a.S)  E=L:side(a.E)  N=L:side(a.N)  W=L:side(a.W)  start=L:start  end=L:end
+
+== L2 loft ruled, 3 rectangles: pass  variants 4 faces 40 
+   paths {"loft-builder":3}
+   ids: S.lower=L:side(a.S>b.S)  E.lower=L:side(a.E>b.E)  N.lower=L:side(a.N>b.N)  W.lower=L:side(a.W>b.W)  S.upper=L:side(b.S>c.S)  E.upper=L:side(b.E>c.E)  N.upper=L:side(b.N>c.N)  W.upper=L:side(b.W>c.W)  start=L:start  end=L:end
+
+== L3 loft smooth, 3 rectangles: pass  variants 4 faces 24 
+   paths {"loft-builder":3}
+   ids: S=L:side(a.S)  E=L:side(a.E)  N=L:side(a.N)  W=L:side(a.W)  start=L:start  end=L:end
+
+== L4 loft, start point of section 2 moved: pass  variants 3 faces 18 noClaimCheck=18
+   paths {"loft-builder":2}
+
+== L5 loft matched (gear path, smooth, no check): pass  variants 4 faces 24 
+   paths {"loft-builder":2}
+
+== L6 loft limited degree (gear path): pass  variants 4 faces 24 
+   paths {"loft-builder":3}
+
+== L7 loft with a hole: pass  variants 3 faces 30 noClaimCheck=30
+   paths {"loft-builder":4}
+   ids: S=L:side(a.S)  start=L:start  E=L:side(a.E)  end=L:end  W=L:side(a.W)  N=L:side(a.N)  E.hole=L:hole0:side(ha.W)  S.hole=L:hole0:side(ha.N)  W.hole=L:hole0:side(ha.E)  N.hole=L:hole0:side(ha.S)
+
+== L8 loft rectangle to split circle: pass  variants 3 faces 18 
+   paths {"loft-builder":2}
+   ids: S=L:side(a.S)  E=L:side(a.E)  N=L:side(a.N)  W=L:side(a.W)  start=L:start  end=L:end
+
+== L9 loft circle to circle: pass  variants 3 faces 12 noClaimCheck=12
+   paths {"loft-builder":2}
+   ids: S=L:side(ac)  start=L:start  end=L:end
+
+== L10 loft 4 sides to 5 sides (kernel splits): FAIL  variants 2 faces 20 shared=16 wrong=1 blind=14 noClaimCheck=20
+   paths {"loft-builder":2}
+   v0 SHARED L:side(a.S) on S,S
+   v0 SHARED L:side(a.E) on E,EN
+   v0 SHARED L:side(a.N) on N,N
+   v0 SHARED L:side(a.W) on W,W
+   v1 SHARED L:side(a.S) on S,S
+   v1 SHARED L:side(a.E) on E,E
+   v1 SHARED L:side(a.N) on N,N
+   v1 SHARED L:side(a.W) on W,W
+   ... 1 more
+
+== F1 fillet one edge: pass  variants 4 faces 28 
+   paths {"prism":1,"kernel-round":1}
+
+== F2 fillet top four (chain): pass  variants 4 faces 40 
+   paths {"prism":1,"kernel-round":1}
+
+== F3 fillet all twelve (corner patches): pass  variants 4 faces 104 
+   paths {"prism":1,"kernel-round":1}
+   ids: S=B:side(k.S)  SW=F:round(B:side(k.S)|B:side(k.W))  Sstart=F:round(B:side(k.S)|B:start)  Send=F:round(B:end|B:side(k.S))  ES=F:round(B:side(k.E)|B:side(k.S))  SWstart=F:corner(B:side(k.S)|B:side(k.W)|B:start)  SWend=F:corner(B:end|B:side(k.S)|B:side(k.W))  W=B:side(k.W)  start=B:start  ESstart=F:corner(B:side(k.E)|B:side(k.S)|B:start)  end=B:end  ESend=F:corner(B:end|B:side(k.E)|B:side(k.S))  E=B:side(k.E)  Wstart=F:round(B:side(k.W)|B:start)  Wend=F:round(B:end|B:side(k.W))  NW=F:round(B:side(k.N)|B:side(k.W))  Estart=F:round(B:side(k.E)|B:start)  Nstart=F:round(B:side(k.N)|B:start)  Eend=F:round(B:end|B:side(k.E))  Nend=F:round(B:end|B:side(k.N))  EN=F:round(B:side(k.E)|B:side(k.N))  NWstart=F:corner(B:side(k.N)|B:side(k.W)|B:start)  NWend=F:corner(B:end|B:side(k.N)|B:side(k.W))  N=B:side(k.N)  ENstart=F:corner(B:side(k.E)|B:side(k.N)|B:start)  ENend=F:corner(B:end|B:side(k.E)|B:side(k.N))
+
+== F4 fillet three edges at one corner: pass  variants 4 faces 40 
+   paths {"prism":1,"kernel-round":1}
+
+== F5 chamfer three edges at one corner: pass  variants 4 faces 40 
+   paths {"prism":1,"kernel-bevel":1}
+
+== F6 chamfer all twelve: pass  variants 4 faces 104 
+   paths {"prism":1,"kernel-bevel":1}
+
+== F7 fillet upright, then top chain: pass  variants 4 faces 40 
+   paths {"prism":1,"kernel-round":2,"revol":1}
+   ids: S=B:side(k.S)  ES=F:round(B:side(k.E)|B:side(k.S))  Send=G:round(B:end|B:side(k.S))  start=B:start  W=B:side(k.W)  ESend=G:round(B:end|F:round(B:side(k.E)|B:side(k.S)))  E=B:side(k.E)  end=B:end  N=B:side(k.N)  Eend=G:round(B:end|B:side(k.E))
+
+== R1 region fillet, one edge, radius past the face: pass  variants 3 faces 18 noClaimCheck=18
+   paths {"prism":4,"region-prism-4-edges":2}  note: the fillet could not be made as a smooth round at this size, so the corner was c
+   ids: S=B:side(k.S)  start=B:start  Eend=F:round(B:end|B:side(k.E))  end=B:end  W=B:side(k.W)  N=B:side(k.N)
+
+== R2 region fillet, two edges: pass  variants 2 faces 12 noClaimCheck=12
+   paths {"prism":7,"region-prism-4-edges":4}  note: the fillet could not be made as a smooth round at this size, so the corner was c
+
+== R3 fillet size crossing kernel to region: pass  variants 2 faces 13 noClaimCheck=13
+   paths {"prism":4,"region-prism-4-edges":2}  note: the fillet could not be made as a smooth round at this size, so the corner was c
+   ids: S=B:side(k.S)  E=B:side(k.E)  Eend=F:round(B:end|B:side(k.E))  start=B:start  end=B:end  W=B:side(k.W)  N=B:side(k.N)
+
+== F8 loft, fillet one top edge: pass  variants 3 faces 21 
+   paths {"loft-builder":2,"kernel-round":1}
+   ids: S=L:side(a.S)  E=L:side(a.E)  Eend=F:round(L:end|L:side(a.E))  start=L:start  end=L:end  W=L:side(a.W)  N=L:side(a.N)
+
+== F9 loft, fillet all top and bottom edges: pass  variants 3 faces 42 
+   paths {"loft-builder":2,"kernel-round":1}
+
+== F10 loft, chamfer top edges: pass  variants 3 faces 30 
+   paths {"loft-builder":2,"kernel-bevel":1}
+
+== P1 pull the top of a box: pass  variants 3 faces 18 
+   paths {"prism":2}
+   ids: S=B:side(k.S)  start=B:start  N=B:side(k.N)  E=B:side(k.E)  end=B:end  W=B:side(k.W)
+
+== P2 push the top in: pass  variants 3 faces 18 
+   paths {"prism":2}
+   ids: S=B:side(k.S)  start=B:start  E=B:side(k.E)  end=B:end  W=B:side(k.W)  N=B:side(k.N)
+
+== P3 pull the top, sign changes between edits: pass  variants 2 faces 12 
+   paths {"prism":2}
+   ids: S=B:side(k.S)  start=B:start  N=B:side(k.N)  E=B:side(k.E)  end=B:end  W=B:side(k.W)
+
+== P4 pull a side: pass  variants 3 faces 18 
+   paths {"prism":2}
+   ids: S=B:side(k.S)  start=B:start  N=B:side(k.N)  E=B:side(k.E)  end=B:end  W=B:side(k.W)
+
+== P5 pull the side of a boss: pass  variants 3 faces 33 noClaimCheck=33
+   paths {"prism":3}
+   ids: S.boss=C:side(m.S)  end=B:end  N.boss=C:side(m.N)  W=B:side(k.W)  start=B:start  N=B:side(k.N)  E=B:side(k.E)  S=B:side(k.S)  W.boss=C:side(m.W)  end.boss=C:end  E.boss=C:side(m.E)
+
+== P6 push the side of a boss in: pass  variants 3 faces 33 noClaimCheck=33
+   paths {"prism":3}
+
+== P7 pull a top with a hole in it: pass  variants 2 faces 20 noClaimCheck=20
+   paths {"prism":3}
+   ids: S=B:side(k.S)  start=B:start  E.hole=B:side(o.W)  S.hole=B:side(o.N)  W.hole=B:side(o.E)  N.hole=B:side(o.S)  N=B:side(k.N)  E=B:side(k.E)  end=B:end  W=B:side(k.W)
+
+== P8 pull a top after its edges were filleted: pass  variants 4 faces 56 noClaimCheck=56
+   paths {"prism":2,"kernel-round":1}
+   ids: S.pulled=P:side(F:round(B:end|B:side(k.S)))  W.pulled=P:side(F:round(B:end|B:side(k.W)))  E.pulled=P:side(F:round(B:end|B:side(k.E)))  Send=F:round(B:end|B:side(k.S))  end=B:end  N.pulled=P:side(F:round(B:end|B:side(k.N)))  Wend=F:round(B:end|B:side(k.W))  Eend=F:round(B:end|B:side(k.E))  S=B:side(k.S)  Nend=F:round(B:end|B:side(k.N))  W=B:side(k.W)  E=B:side(k.E)  start=B:start  N=B:side(k.N)
+
+== P9 pull the top of a loft: pass  variants 3 faces 30 
+   paths {"loft-builder":2,"prism":1}
+   ids: S=L:side(a.S)  start=L:start  E=L:side(a.E)  S.pulled=P:side(L:side(a.S))  W=L:side(a.W)  N=L:side(a.N)  E.pulled=P:side(L:side(a.E))  W.pulled=P:side(L:side(a.W))  end=L:end  N.pulled=P:side(L:side(a.N))
+
+== P10 pull the top twice: pass  variants 3 faces 18 
+   paths {"prism":3}
+
+== P11 fillet the top edges of a pulled top: pass  variants 3 faces 30 
+   paths {"prism":2,"kernel-round":1}
+
+== L11 loft ruled 3 sections with a hole: pass  variants 2 faces 36 noClaimCheck=36
+   paths {"loft-builder":6}
+
+== L12 loft ruled: a middle section is added (structural edit): FAIL  variants 2 faces 16 gone=4 added=8 noClaimCheck=16
+   paths {"loft-builder":3}
+   v1 NEW id L:side(a.S>b.S) at S.lower
+   v1 NEW id L:side(a.E>b.E) at E.lower
+   v1 NEW id L:side(a.N>b.N) at N.lower
+   v1 NEW id L:side(a.W>b.W) at W.lower
+   v1 NEW id L:side(b.S>c.S) at S.upper
+   v1 NEW id L:side(b.E>c.E) at E.upper
+   v1 NEW id L:side(b.N>c.N) at N.upper
+   v1 NEW id L:side(b.W>c.W) at W.upper
+   ... 4 more
+
+== L13 loft smooth: a middle section is added: pass  variants 2 faces 12 
+   paths {"loft-builder":3}
+
+== C1 cylinder rim fillet (kernel): pass  variants 2 faces 12 noClaimCheck=12
+   paths {"prism":1,"revol":2,"kernel-round":1}
+   ids: S=B:side(kc)  Send=F:round(B:end|B:side(kc)@B:side(kc))  start=B:start  end=B:end
+
+== C2 cylinder rim fillet bigger than the wall (region, revolved tool): pass  variants 2 faces 6 noClaimCheck=6
+   paths {"prism":1,"revol":2}  note: the fillet could not be made as a smooth round at this size, so the corner was c
+   ids: start=B:start  Eend=F:round(B:end|B:side(kc))  end=B:end
+
+== N1 two edges between the same two faces, both filleted: pass  variants 2 faces 24 blind=8 noClaimCheck=24
+   paths {"prism":4,"kernel-round":1}
+   ids: S=B:side(k.S)  E.right=B:side(k.E)  Send.right=F:round(B:end|B:side(k.S)@B:side(k.E)|S:side(s.E))  start=B:start  W.right=S:side(s.E)  W.left=B:side(k.W)  end=S:end  Send.left=F:round(B:end|B:side(k.S)@B:side(k.W)|S:side(s.W))  E.left=S:side(s.W)  end=B:end  N=B:side(k.N)  S=S:side(s.N)
+
+== H1 fillet at the foot of a boss (concave): pass  variants 3 faces 36 noClaimCheck=36
+   paths {"prism":2,"kernel-round":1}
+   ids: end=B:end  S.boss=C:side(m.S)  Eend.boss=F:round(B:end|C:side(m.E))  W.boss=C:side(m.W)  N.boss=C:side(m.N)  S=B:side(k.S)  W=B:side(k.W)  E=B:side(k.E)  N=B:side(k.N)  E.boss=C:side(m.E)  end.boss=C:end  start=B:start
+
+== V1 fillet with sizes along the edge: pass  variants 4 faces 28 
+   paths {"prism":1,"kernel-round":1}
+
+== X1 faceExtend on a box top: pass  variants 3 faces 18 
+   paths {"prism":6}
+   ids: S=B:side(k.S)  start=B:start  N=B:side(k.N)  E=B:side(k.E)  end=B:end  W=B:side(k.W)
+
+== X2 faceExtend pushes a box top in: pass  variants 3 faces 18 
+   paths {"prism":6}
+   ids: S=B:side(k.S)  start=B:start  E=B:side(k.E)  end=B:end  W=B:side(k.W)  N=B:side(k.N)
+
+== X3 faceExtend pulls a chamfered top (neighbours carried on): pass  variants 4 faces 40 noClaimCheck=40
+   paths {"prism":6,"kernel-bevel":1}
+   ids: S=B:side(k.S)  E=B:side(k.E)  N=B:side(k.N)  Nend=F:bevel(B:end|B:side(k.N))  end=B:end  Wend=F:bevel(B:end|B:side(k.W))  Eend=F:bevel(B:end|B:side(k.E))  start=B:start  Send=F:bevel(B:end|B:side(k.S))  W=B:side(k.W)
+
+== N2 rod with a flat: both flat edges filleted: FAIL  variants 2 faces 12 shared=4 noClaimCheck=12
+   paths {"prism":4,"kernel-round":1}
+   v0 SHARED F:round(B:side(kc)|S:side(s.W)@B:end|B:start) on EN.north,ES.south
+   v1 SHARED F:round(B:side(kc)|S:side(s.W)@B:end|B:start) on EN.north,ES.south
+   ids: W=B:side(kc)  start=B:start  ES.south=F:round(B:side(kc)|S:side(s.W)@B:end|B:start)  end=B:end  E=S:side(s.W)
+
+TOTAL {"cases":46,"pass":43,"faces":1310,"noId":0,"shared":20,"wrong":1,"gone":4,"added":8,"claimWrong":0,"failedBuild":0,"blind":22,"noClaimCheck":447}

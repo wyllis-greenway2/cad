@@ -1,0 +1,164 @@
+
+== A1 pull a notched top: faces 10 noId=0 shared=0 claimWrong=0  paths {"prism":5}
+     W        @-15,0,7.5      B:side(k.W)
+     start    @0,0,0          B:start
+     E        @15,0,7.5       B:side(k.E)
+     S        @0,-10,7        B:side(k.S)
+     W        @4,-8,10        S:side(s.E)
+     S        @0,-6,10        S:side(s.N)
+     end      @0,-8,5         S:end
+     E        @-4,-8,10       S:side(s.W)
+     end      @0,0.5,15       B:end
+     N        @0,10,7.5       B:side(k.N)
+
+== A2 pull the front face with a notch in it: faces 10 noId=0 shared=0 claimWrong=0  paths {"prism":5}
+     start    @0,-2,0         B:start
+     N        @0,10,5         B:side(k.N)
+     end      @0,-1.2,10      B:end
+     W        @4,-10,7.5      S:side(s.E)
+     end      @0,-10,5        S:end
+     S        @0,-6,7.5       S:side(s.N)
+     E        @-4,-10,7.5     S:side(s.W)
+     E        @15,-2,5        B:side(k.E)
+     S        @0,-14,4.6      B:side(k.S)
+     W        @-15,-2,5       B:side(k.W)
+
+== A3 fillet one top edge, then a pocket grows until it notches that edge (pocket inside): faces 12 noId=0 shared=0 claimWrong=0  paths {"prism":4,"kernel-round":1}
+
+== A3 fillet one top edge, then a pocket grows until it notches that edge (pocket reaches the edge): faces 11 noId=0 shared=0 claimWrong=0  paths {"prism":4,"kernel-round":1}
+   gone: F:round(B:end|B:side(k.S)) | S:side(s.S)
+   new:  F:round(B:end|B:side(k.S)@B:side(k.W)|S:side(s.W))
+
+== A4 loft, both clockwise: faces 6 noId=0 shared=0 claimWrong=0  paths {"loft-builder":2}
+
+== A4 loft, first clockwise: faces 6 noId=0 shared=0 claimWrong=0  paths {"loft-builder":2}
+
+== A4 loft, second clockwise: faces 6 noId=0 shared=0 claimWrong=0  paths {"loft-builder":2}
+
+== A5 extrude of a clockwise rectangle, one top edge filleted: faces 7 noId=0 shared=0 claimWrong=0  paths {"prism":1,"kernel-round":1}
+
+== A6 extrude with a sibling figure (op.also): faces 12 noId=0 shared=12 claimWrong=0  paths {"prism":2}
+   SHARED B:side(k.S) on S@0,-5,5 ; S@30,-5,5
+   SHARED B:side(k.E) on E@5,0,5 ; E@35,0,5
+   SHARED B:side(k.N) on N@0,5,5 ; N@30,5,5
+   SHARED B:side(k.W) on W@-5,0,5 ; W@25,0,5
+   SHARED B:start on start@0,0,0 ; start@30,0,0
+   SHARED B:end on end@0,0,10 ; end@30,0,10
+     S        @0,-5,5         B:side(k.S)
+     E        @5,0,5          B:side(k.E)
+     N        @0,5,5          B:side(k.N)
+     W        @-5,0,5         B:side(k.W)
+     start    @0,0,0          B:start
+     end      @0,0,10         B:end
+     S        @30,-5,5        B:side(k.S)
+     E        @35,0,5         B:side(k.E)
+     N        @30,5,5         B:side(k.N)
+     W        @25,0,5         B:side(k.W)
+     start    @30,0,0         B:start
+     end      @30,0,10        B:end
+
+== A7 faceExtend pulls a side of a box with round uprights: faces 10 noId=0 shared=0 claimWrong=0  paths {"prism":6,"kernel-round":1}
+     S        @3,-10,5        B:side(k.S)
+     ES       @19.9,-8.9,5    F:round(B:side(k.E)|B:side(k.S))
+     end      @3,0,10         B:end
+     SW       @-13.9,-8.9,5   F:round(B:side(k.S)|B:side(k.W))
+     start    @3,0,0          B:start
+     E        @21,0,5         B:side(k.E)
+     N        @3,10,5         B:side(k.N)
+     NW       @-13.9,8.9,5    F:round(B:side(k.N)|B:side(k.W))
+     W        @-15,0,5        B:side(k.W)
+     EN       @19.9,8.9,5     F:round(B:side(k.E)|B:side(k.N))
+
+== A8 faceExtrude pulls a side of the same box: faces 12 noId=0 shared=0 claimWrong=0  paths {"prism":2,"kernel-round":1}
+     start    @2.2,0,0        B:start
+     S        @18,-7,5        P:side(F:round(B:side(k.E)|B:side(k.S)))
+     N        @18,7,5         P:side(F:round(B:side(k.E)|B:side(k.N)))
+     E        @21,0,5         B:side(k.E)
+     end      @2.2,0,10       B:end
+     ES       @13.9,-8.9,5    F:round(B:side(k.E)|B:side(k.S))
+     EN       @13.9,8.9,5     F:round(B:side(k.E)|B:side(k.N))
+     S        @0,-10,5        B:side(k.S)
+     SW       @-13.9,-8.9,5   F:round(B:side(k.S)|B:side(k.W))
+     W        @-15,0,5        B:side(k.W)
+     NW       @-13.9,8.9,5    F:round(B:side(k.N)|B:side(k.W))
+     N        @0,10,5         B:side(k.N)
+
+== A9 fillet top four, radius to half the depth: faces 8 noId=0 shared=0 claimWrong=0  paths {"prism":13,"region-prism-4-edges":8} note: the fillet could not be made as a smooth round at this size, so the corner was cut away as
+   gone: F:round(B:end|B:side(k.S)) | B:end | F:round(B:end|B:side(k.N))
+   new:  F:round(B:end|B:side(k.N))+F:round(B:end|B:side(k.S))
+
+== W1 warm rebuild: an unrelated body is added before the extrude: faces 13 noId=0 shared=0 claimWrong=0  paths {"prism":1,"kernel-round":1}
+
+== W2 warm rebuild: only the sketch side that is not used by the key changes (same graph twice): faces 7 noId=0 shared=0 claimWrong=0  paths {"kernel-round":1}
+
+(W3 extrude on a base, the base depth changes: reuse on the rebuild {"prismsBuilt":1,"prismsReused":1})
+
+== W3 extrude on a base, the base depth changes: faces 12 noId=0 shared=0 claimWrong=0  paths {"prism":1,"kernel-round":1}
+   gone: -
+   new:  -
+
+(W4 loft on a base, the base depth changes: reuse on the rebuild {"prismsBuilt":1,"prismsReused":1})
+
+== W4 loft on a base, the base depth changes: faces 11 noId=0 shared=0 claimWrong=0  paths {"prism":1}
+   gone: -
+   new:  -
+
+== A10 pull the notched top of a loft: faces 15 noId=0 shared=2 claimWrong=0  paths {"loft-builder":2,"prism":4}
+   SHARED P:side(L:side(a.S)) on S@-9.5,-10,22.5 ; S@9.5,-10,22.5
+     S        @-9.5,-10,22.5  P:side(L:side(a.S))
+     end      @0,0.5,25       L:end
+     N        @0,10,22.5      P:side(L:side(a.N))
+     N        @0,12.6,9.5     L:side(a.N)
+     E        @17.7,0,9.3     L:side(a.E)
+     W        @-17.7,0,9.3    L:side(a.W)
+     start    @0,0,0          L:start
+     E        @15,0,22.5      P:side(L:side(a.E))
+     S        @9.5,-10,22.5   P:side(L:side(a.S))
+     W        @4,-8.2,19.2    S:side(s.E)
+     end      @0,-8.8,14      S:end
+     S        @0,-6,19.5      S:side(s.N)
+     S        @0,-12.8,9      L:side(a.S)
+     E        @-4,-8.2,19.2   S:side(s.W)
+     W        @-15,0,22.5     P:side(L:side(a.W))
+
+== A11 pull the notched top of a box whose front edges were filleted: faces 14 noId=0 shared=0 claimWrong=0  paths {"prism":5,"kernel-round":1}
+     W        @-15,0.3,7.4    B:side(k.W)
+     end      @0,1,15         B:end
+     W        @4,-7.7,9.4     S:side(s.E)
+     Send     @9.5,-9.5,9.5   F:round(B:end|B:side(k.S)@B:side(k.E)|S:side(s.E))
+     end      @0,-8,5         S:end
+     S        @9.5,-8.5,12.5  P:side(F:round(B:end|B:side(k.S)@B:side(k.E)|S:side(s.E)))
+     S        @0,-6,10        S:side(s.N)
+     E        @15,0.3,7.4     B:side(k.E)
+     E        @-4,-7.7,9.4    S:side(s.W)
+     N        @0,10,7.5       B:side(k.N)
+     start    @0,0,0          B:start
+     S        @0,-10,3.9      B:side(k.S)
+     Send     @-9.5,-9.5,9.5  F:round(B:end|B:side(k.S)@B:side(k.W)|S:side(s.W))
+     S        @-9.5,-8.5,12.5 P:side(F:round(B:end|B:side(k.S)@B:side(k.W)|S:side(s.W)))
+
+== A12 region fillet, four top edges, radius past the face: faces 6 noId=0 shared=0 claimWrong=0  paths {"prism":13,"region-prism-4-edges":8} note: the fillet could not be made as a smooth round at this size, so the corner was cut away as
+     start    @0,0,0          B:start
+     Eend     @12.6,0,2.3     F:round(B:end|B:side(k.E))
+     Send     @0,-7.5,2.4     F:round(B:end|B:side(k.S))
+     Wend     @-12.6,0,2.3    F:round(B:end|B:side(k.W))
+     Nend     @0,7.5,2.4      F:round(B:end|B:side(k.N))
+     end      @0,0,4          B:end
+
+== A13 fillet top four: radius sweep on a 30x20x14 box r=2: faces 10 noId=0 shared=0 claimWrong=0  paths {"prism":1,"kernel-round":1}
+
+== A13 fillet top four: radius sweep on a 30x20x14 box r=8: faces 10 noId=0 shared=0 claimWrong=0  paths {"prism":1,"kernel-round":1}
+
+== A13 fillet top four: radius sweep on a 30x20x14 box r=9.9: faces 10 noId=0 shared=0 claimWrong=0  paths {"prism":1,"kernel-round":1}
+
+== A13 fillet top four: radius sweep on a 30x20x14 box r=10: faces 8 noId=0 shared=0 claimWrong=0  paths {"prism":13,"region-prism-4-edges":8} note: the fillet could not be made as a smooth round at this size, so the corner was cut away as
+
+== A13 fillet top four: radius sweep on a 30x20x14 box r=10.5: faces 9 noId=0 shared=0 claimWrong=0  paths {"prism":13,"kernel-round":1,"region-prism-4-edges":8} note: the fillet could not be made as a smooth round at this size, so the corner was cut away as
+
+== A13 fillet top four: radius sweep on a 30x20x14 box r=12: faces 9 noId=0 shared=0 claimWrong=0  paths {"prism":13,"kernel-round":1,"region-prism-4-edges":8} note: the fillet could not be made as a smooth round at this size, so the corner was cut away as
+
+== A14 fillet one top edge: radius sweep around the side height 10 r=9.9: faces 7 noId=0 shared=0 claimWrong=0  paths {"prism":1,"kernel-round":1}
+
+== A14 fillet one top edge: radius sweep around the side height 10 r=10: faces 6 noId=0 shared=0 claimWrong=0  paths {"prism":4,"region-prism-4-edges":2} note: the fillet could not be made as a smooth round at this size, so the corner was cut away as
+
+== A14 fillet one top edge: radius sweep around the side height 10 r=10.5: faces 6 noId=0 shared=0 claimWrong=0  paths {"prism":4,"region-prism-4-edges":2} note: the fillet could not be made as a smooth round at this size, so the corner was cut away as

@@ -1,0 +1,39 @@
+ok-gone              1 before-merge pick B, B cut away   
+ok-resolved          2 before-merge pick A, B cut away   
+ok-resolved          3 before-merge pick B, A cut away   
+ok-resolved          4 after-merge pick, B cut away   
+ok-resolved          5 pick B, merged face partly cut (both remain)   
+ok-resolved          6 pick B, half of B cut   
+SILENT-PARTIAL       7 pick B, slot through B splits face   status=one ids=s2/end alive=160 covered=80 in 2 face(s)
+ok-resolved          8 pick B, slot along the seam unmerges A|B   
+ok-resolved          9 pick A, slot along the seam unmerges A|B   
+ok-gone              10 pick B, two cuts remove B in halves   
+ok-gone              11 pick B, B cut away then refilled   
+ok-resolved          12 boss made level with plate: still there   
+ok-gone              13 boss made level, then cut away entirely   
+ok-resolved          14 boss made level, then pocket over part of it   
+ok-resolved          15 boss made level, plate cut away   
+ok-split-ambiguous   16 level then not level (merged then unmerged)   
+ok-gone              17 linear copy: pick original, original half cut away   
+ok-resolved          18 linear copy: pick original, copy half cut away   
+ok-resolved          19 linear copy: pick merged, original half cut away   
+ok-gone              20 front wall of B, B cut away   
+ok-resolved          21 front wall of B, partly cut   
+ok-resolved          22 overlap: pick B, B-only part cut (shared part stays)   
+ok-gone              23 overlap: pick B, all of B cut   
+ok-gone              24 overlap: pick A, A cut, B-only stays   
+ok-gone              25 three-way: pick middle, middle cut out   
+ok-resolved          26 three-way: pick middle, ends cut   
+ok-gone              27 merge, translate, B cut away   
+ok-resolved          28 merge, translate, A cut away   
+ok-gone              29 merge, mirror in place, B side cut away   
+ok-gone              30 merge, pull merged top, B cut away   
+ok-resolved          31 merge, pull merged top, A cut away   
+ok-gone              32 hollow: outer wall of B, B cut away   
+ok-resolved          33 hollow: INNER wall picked after hollow, B end cut away   
+ok-resolved          34 hollow: rim picked after hollow, B end cut away   
+ok-resolved          35 hollow: rim picked before a flush block is added   
+ok-gone              36 merge, fillet elsewhere, B cut away   
+ok-gone              37 cylinders: pick upper wall, upper cut away   
+ok-resolved          38 cylinders: pick upper wall, lower cut away   
+rule shadow  {"ok-gone":15,"ok-resolved":21,"SILENT-PARTIAL":1,"ok-split-ambiguous":1}

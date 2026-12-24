@@ -1,0 +1,3 @@
+union vote aimed seed 3 judged 300 {"ok-resolved":106,"ok-gone":160,"SILENT-WRONG":26,"ok-split-ambiguous":5,"FALSE-ambiguous":2,"gone-said-ambiguous":1}
+union vote aimed seed 4 judged 300 {"ok-gone":156,"ok-resolved":100,"ok-split-ambiguous":5,"SILENT-WRONG":34,"FALSE-ambiguous":5}
+union vote aimed seed 5 judged 300 {"SILENT-WRONG":36,"ok-resolved":82,"ok-gone":172,"ok-split-ambiguous":5,"gone-said-ambiguous":1,"FALSE-ambiguous":3,"SILENT-PARTIAL":1}

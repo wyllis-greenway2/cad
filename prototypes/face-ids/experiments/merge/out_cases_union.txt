@@ -1,0 +1,39 @@
+SILENT-WRONG         1 before-merge pick B, B cut away   status=one ids=s2/end alive=0 covered=0 in 0 face(s)
+ok-resolved          2 before-merge pick A, B cut away   
+ok-resolved          3 before-merge pick B, A cut away   
+ok-resolved          4 after-merge pick, B cut away   
+ok-resolved          5 pick B, merged face partly cut (both remain)   
+ok-resolved          6 pick B, half of B cut   
+SILENT-PARTIAL       7 pick B, slot through B splits face   status=one ids=s2/end alive=160 covered=80 in 2 face(s)
+ok-resolved          8 pick B, slot along the seam unmerges A|B   
+ok-resolved          9 pick A, slot along the seam unmerges A|B   
+SILENT-WRONG         10 pick B, two cuts remove B in halves   status=one ids=s2/end alive=0 covered=0 in 0 face(s)
+SILENT-WRONG         11 pick B, B cut away then refilled   status=one ids=s2/end alive=0 covered=0 in 0 face(s)
+ok-resolved          12 boss made level with plate: still there   
+SILENT-WRONG         13 boss made level, then cut away entirely   status=one ids=s2/end alive=0 covered=0 in 0 face(s)
+ok-resolved          14 boss made level, then pocket over part of it   
+ok-resolved          15 boss made level, plate cut away   
+ok-split-ambiguous   16 level then not level (merged then unmerged)   
+SILENT-WRONG         17 linear copy: pick original, original half cut away   status=one ids=s1/end alive=0 covered=0 in 0 face(s)
+ok-resolved          18 linear copy: pick original, copy half cut away   
+ok-resolved          19 linear copy: pick merged, original half cut away   
+SILENT-WRONG         20 front wall of B, B cut away   status=one ids=s2/side(s2l0) alive=0 covered=0 in 0 face(s)
+ok-resolved          21 front wall of B, partly cut   
+ok-resolved          22 overlap: pick B, B-only part cut (shared part stays)   
+SILENT-WRONG         23 overlap: pick B, all of B cut   status=one ids=s2/end alive=0 covered=0 in 0 face(s)
+SILENT-WRONG         24 overlap: pick A, A cut, B-only stays   status=one ids=s1/end alive=0 covered=0 in 0 face(s)
+gone-said-ambiguous  25 three-way: pick middle, middle cut out   status=ambiguous ids=s2/end alive=0 covered=0 in 0 face(s)
+ok-resolved          26 three-way: pick middle, ends cut   
+SILENT-WRONG         27 merge, translate, B cut away   status=one ids=s2/end alive=0 covered=0 in 0 face(s)
+ok-resolved          28 merge, translate, A cut away   
+SILENT-WRONG         29 merge, mirror in place, B side cut away   status=one ids=s2/end alive=0 covered=0 in 0 face(s)
+SILENT-WRONG         30 merge, pull merged top, B cut away   status=one ids=s2/end alive=0 covered=0 in 0 face(s)
+ok-resolved          31 merge, pull merged top, A cut away   
+SILENT-WRONG         32 hollow: outer wall of B, B cut away   status=one ids=s2/side(s2l0) alive=0 covered=0 in 0 face(s)
+ok-resolved          33 hollow: INNER wall picked after hollow, B end cut away   
+ok-resolved          34 hollow: rim picked after hollow, B end cut away   
+ok-resolved          35 hollow: rim picked before a flush block is added   
+SILENT-WRONG         36 merge, fillet elsewhere, B cut away   status=one ids=s2/end alive=0 covered=0 in 0 face(s)
+SILENT-WRONG         37 cylinders: pick upper wall, upper cut away   status=one ids=s2/side(s2c) alive=0 covered=0 in 0 face(s)
+ok-resolved          38 cylinders: pick upper wall, lower cut away   
+rule union  {"SILENT-WRONG":14,"ok-resolved":21,"SILENT-PARTIAL":1,"ok-split-ambiguous":1,"gone-said-ambiguous":1}

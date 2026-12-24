@@ -1,0 +1,5 @@
+shadow vote aimed seed 3 judged 300 {"ok-resolved":108,"ok-gone":187,"ok-split-ambiguous":5}
+shadow vote aimed seed 4 judged 300 {"ok-gone":190,"ok-resolved":105,"ok-split-ambiguous":5}
+shadow vote aimed seed 5 judged 300 {"ok-gone":209,"ok-resolved":85,"ok-split-ambiguous":5,"SILENT-PARTIAL":1}
+{"v":"SILENT-PARTIAL","why":"status=one ids=s1/side(s1l1)+s2/side(s2l1) alive=2 covered=1 in 2 face(s)","k":2,"at":"0,1,4,1,0","boxes":["s1:new:0,0,0,4,3,1","s2:fuse:3,1,0,4,2,2","s3:fuse:2,3,0,6,5,1","z:cut:2,1,0,4,2,2"]}
+shadow   seed 6 judged 300 {"ok-resolved":286,"ok-gone":2,"ok-split-ambiguous":12}

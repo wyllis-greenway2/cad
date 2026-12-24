@@ -1,0 +1,23 @@
+--- hole: curved INNER wall of a hollow. Picked while the two radii differ, radius edited level, upper part cut
+{"errors":{},"ref":["h/in(s2/side(s2c))"],"status":"one","hit":["h/in(s1/side(s1c))+h/in(s2/side(s2c))"],"expected":"gone"}
+--- flat INNER face of a hollow (the pieces are offset): ceiling under B picked while B stands higher, B edited level, B end cut
+union B end cut away status one expected gone {}
+union nothing cut status one expected one {}
+shadow B end cut away status gone expected gone {}
+shadow nothing cut status one expected one {}
+--- cost: a row of N flush boxes fused one by one, then 5 pockets; best of 3, ms
+n=10 union    127 ms, kernel faces 31, display faces 31, commons 0 (0 ms), errors 0
+n=10 shadow   625 ms, kernel faces 31, display faces 31, commons 416 (513 ms), errors 0
+n=10 nomerge  134 ms, kernel faces 67, display faces 31, commons 0 (0 ms), errors 0
+n=30 union    304 ms, kernel faces 31, display faces 31, commons 0 (0 ms), errors 0
+n=30 shadow   3105 ms, kernel faces 31, display faces 31, commons 2456 (2862 ms), errors 0
+n=30 nomerge  435 ms, kernel faces 147, display faces 31, commons 0 (0 ms), errors 0
+--- kernel operations on never-merged shapes (body = two flush boxes)
+shadow front top edges a person can pick: 1
+  fillet: ok, valid=true, faces 7
+  hollow (top open): ok, valid=true, faces 11
+  push/pull top: ok, valid=true, faces 6
+nomerge front top edges a person can pick: 1
+  fillet: ok, valid=true, faces 12
+  hollow (top open): FAILS kernel: hollow not done
+  push/pull top: FAILS p: push/pull of a wall in two halves is not prototyped

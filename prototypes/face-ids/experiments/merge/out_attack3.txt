@@ -1,0 +1,2 @@
+hollow t=1 {"judged":200,"unionOk":167,"shadowFailsWhereUnionOk":0} 
+hollow t=-1 {"judged":200,"unionOk":200,"shadowFailsWhereUnionOk":200} first: {"err":{"h":"shadow: no piece covers a result face"},"boxes":[[[0,0],[13,13],8],[[10,3],[20,12],8]]}

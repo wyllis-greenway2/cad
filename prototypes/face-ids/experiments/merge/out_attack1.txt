@@ -1,0 +1,16 @@
+== rule union
+1a pick B top, upstream flush, then all of B cut  {"errors":{},"ref":["s2/end"],"split":false,"status":"one","hit":["p/side(s1/end)+p/side(s2/end)+s1/end+s2/end"],"pickedSamplesStillOnSurface":0,"expected":"gone"}
+1b control: no cut                                {"errors":{},"ref":["s2/end"],"split":false,"status":"one","hit":["p/side(s1/end)+p/side(s2/end)+s1/end+s2/end"],"pickedSamplesStillOnSurface":0,"expected":"one (the merged top)"}
+== rule shadow
+1a pick B top, upstream flush, then all of B cut  {"errors":{},"ref":["s2/end"],"split":false,"status":"gone","hit":[],"pickedSamplesStillOnSurface":0,"expected":"gone"}
+1b control: no cut                                {"errors":{},"ref":["s2/end"],"split":false,"status":"one","hit":["p/side(s1/end)+p/side(s2/end)+s1/end+s2/end"],"pickedSamplesStillOnSurface":0,"expected":"one (the merged top)"}
+== outward hollow: the outer skin is wider than the footprints the pieces were taken from
+union keep x > 39 {} faces 10
+union keep x > 40 {} faces 6
+union keep x > 41 {} faces 6
+shadow keep x > 39 {"h":"shadow: no piece covers a result face"} faces 6
+shadow keep x > 40 {"h":"shadow: no piece covers a result face"} faces 0
+shadow keep x > 41 {"h":"shadow: no piece covers a result face"} faces 0
+== outward hollow alone (no cut)
+union t=-2 {} faces 11
+shadow t=-2 {"h":"shadow: no piece covers a result face"} faces 6

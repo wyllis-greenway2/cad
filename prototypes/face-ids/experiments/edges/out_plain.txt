@@ -1,0 +1,161 @@
+
+=== box+slot+hole+fillet: 29 edges on the base model
+  no edit: 29 right
+  hole removed: 27 right, 2 right: gone
+  slot removed: 15 right, 4 edge cut/extended: all its pieces, 10 right: gone
+  fillet removed: 4 edge cut/extended: all its pieces, 4 right: gone, 21 right
+  slot made blind (stops mid-way): 20 right, 6 edge cut/extended: all its pieces, 3 right: gone
+  slot moved to the x=0 end (one wall vanishes): 17 right, 4 edge cut/extended: all its pieces, 8 right: gone
+  slot moved past the hole: 29 right
+  slot widened into the hole: 26 right, 3 edge cut/extended: all its pieces
+  hole grown to cross the slot: 23 right, 6 edge cut/extended: all its pieces
+  second slot added: 27 right, 2 edge cut/extended: ambiguous
+  slot crossing the first added: 25 right, 4 edge cut/extended: all its pieces
+
+=== notched edge (two faces share 3 edges): 36 edges on the base model
+  no edit: 36 right
+  first notch removed: 23 right, 2 edge cut/extended: all its pieces, 11 right: gone
+  second notch removed: 23 right, 2 edge cut/extended: all its pieces, 11 right: gone
+  third notch between: 35 right, 1 edge cut/extended: ambiguous
+  third notch before: 35 right, 1 edge cut/extended: ambiguous
+  third notch after: 35 right, 1 edge cut/extended: ambiguous
+  third notch splits first notch's floor region (deeper, overlapping): 33 right, 3 edge cut/extended: all its pieces
+  notches touch (first widened to second): 21 right, 9 right: gone, 6 edge cut/extended: all its pieces
+  first notch widened over second: 24 right, 1 SILENT WRONG, 8 right: gone, 3 edge cut/extended: all its pieces
+  first notch runs off x=0: 29 right, 5 right: gone, 2 edge cut/extended: all its pieces
+  rotated 37: 36 right
+  mirrored in place x: 36 right
+
+=== half-round groove (cylinder cutting a plane): 18 edges on the base model
+  no edit: 16 right, 2 ambiguous (edge exists)
+  sizes/positions #0: 16 right, 2 ambiguous (edge exists)
+  sizes/positions #1: 16 right, 2 ambiguous (edge exists)
+  sizes/positions #2: 16 right, 2 ambiguous (edge exists)
+  sizes/positions #3: 16 right, 2 ambiguous (edge exists)
+  sizes/positions #4: 16 right, 2 ambiguous (edge exists)
+  sizes/positions #5: 16 right, 2 ambiguous (edge exists)
+  sizes/positions #6: 16 right, 2 ambiguous (edge exists)
+  sizes/positions #7: 16 right, 2 ambiguous (edge exists)
+  sizes/positions #8: 16 right, 2 ambiguous (edge exists)
+  sizes/positions #9: 16 right, 2 ambiguous (edge exists)
+  sizes/positions #10: 16 right, 2 ambiguous (edge exists)
+  sizes/positions #11: 16 right, 2 ambiguous (edge exists)
+  sizes/positions #12: 16 right, 2 ambiguous (edge exists)
+  sizes/positions #13: 16 right, 2 ambiguous (edge exists)
+  sizes/positions #14: 16 right, 2 ambiguous (edge exists)
+  sizes/positions #15: 16 right, 2 ambiguous (edge exists)
+  sizes/positions #16: 16 right, 2 ambiguous (edge exists)
+  sizes/positions #17: 16 right, 2 ambiguous (edge exists)
+  sizes/positions #18: 16 right, 2 ambiguous (edge exists)
+  sizes/positions #19: 16 right, 2 ambiguous (edge exists)
+  sizes/positions #20: 16 right, 2 ambiguous (edge exists)
+  sizes/positions #21: 16 right, 2 ambiguous (edge exists)
+  sizes/positions #22: 16 right, 2 ambiguous (edge exists)
+  sizes/positions #23: 16 right, 2 ambiguous (edge exists)
+  sizes/positions #24: 16 right, 2 ambiguous (edge exists)
+  groove removed: 10 right, 4 edge cut/extended: all its pieces, 4 right: gone
+  groove stops short (blind): 13 right, 2 edge cut/extended: ambiguous, 2 edge cut/extended: all its pieces, 1 right: gone
+  second groove: 14 right, 2 edge cut/extended: only some of its pieces, silently, 2 ambiguous (edge exists)
+  cross groove: 14 right, 2 edge cut/extended: all its pieces, 2 edge cut/extended: ambiguous
+  slot across the groove: 14 right, 2 edge cut/extended: all its pieces, 2 edge cut/extended: ambiguous
+  groove breaks out of x=0: 10 right, 4 edge cut/extended: all its pieces, 3 right: gone, 1 SILENT WRONG
+  rotated 90: 16 right, 2 ambiguous (edge exists)
+  mirrored in place x: 16 right, 2 ambiguous (edge exists)
+
+=== ring groove: 16 edges on the base model
+  no edit: 16 right
+  ring removed: 12 right, 4 right: gone
+  hole through island: 16 right
+  slot across the ring: 12 right, 4 edge cut/extended: all its pieces
+  notch in the ring one side: 14 right, 2 edge cut/extended: all its pieces
+
+=== cross-drilled round bar (two identical rims): 4 edges on the base model
+  no edit: 2 right, 2 ambiguous (edge exists)
+  sizes/positions #0: 2 right, 2 ambiguous (edge exists)
+  sizes/positions #1: 2 right, 2 ambiguous (edge exists)
+  sizes/positions #2: 2 right, 2 ambiguous (edge exists)
+  sizes/positions #3: 2 right, 2 ambiguous (edge exists)
+  sizes/positions #4: 2 right, 2 ambiguous (edge exists)
+  sizes/positions #5: 2 right, 2 ambiguous (edge exists)
+  sizes/positions #6: 2 right, 2 ambiguous (edge exists)
+  sizes/positions #7: 2 right, 2 ambiguous (edge exists)
+  sizes/positions #8: 2 right, 2 ambiguous (edge exists)
+  sizes/positions #9: 2 right, 2 ambiguous (edge exists)
+  sizes/positions #10: 2 right, 2 ambiguous (edge exists)
+  sizes/positions #11: 2 right, 2 ambiguous (edge exists)
+  sizes/positions #12: 2 right, 2 ambiguous (edge exists)
+  sizes/positions #13: 2 right, 2 ambiguous (edge exists)
+  sizes/positions #14: 2 right, 2 ambiguous (edge exists)
+  sizes/positions #15: 2 right, 2 ambiguous (edge exists)
+  sizes/positions #16: 2 right, 2 ambiguous (edge exists)
+  sizes/positions #17: 2 right, 2 ambiguous (edge exists)
+  sizes/positions #18: 2 right, 2 ambiguous (edge exists)
+  sizes/positions #19: 2 right, 2 ambiguous (edge exists)
+  sizes/positions #20: 2 right, 2 ambiguous (edge exists)
+  sizes/positions #21: 2 right, 2 ambiguous (edge exists)
+  sizes/positions #22: 2 right, 2 ambiguous (edge exists)
+  sizes/positions #23: 2 right, 2 ambiguous (edge exists)
+  sizes/positions #24: 2 right, 2 ambiguous (edge exists)
+  rotated 180 about x: 2 right, 2 ambiguous (edge exists)
+
+=== TOTAL (plain, 25 sweeps per model, seed 1)
+{
+  "A sizes/positions": {
+    "right": 2574,
+    "ambiguous (edge exists)": 104
+  },
+  "B structural edits": {
+    "right": 723,
+    "right: gone": 83,
+    "edge cut/extended: all its pieces": 69,
+    "edge cut/extended: ambiguous": 11,
+    "SILENT WRONG": 2,
+    "edge cut/extended: only some of its pieces, silently": 2,
+    "ambiguous (edge exists)": 8
+  }
+}
+
+=== cases not right (grouped)
+2 x box+slot+hole+fillet | second slot added | edge cut/extended: ambiguous
+     {"edge":"s1/side(s1l0)|s1/end ends=s1/side(s1l1),s2/side(s2l1) split=true","was":"len=24.00 at(28.00,0.00,10.00)","status":"ambiguous","got":"","truth":"len=4.00 at(38.00,0.00,10.00) ; len=18.00 at(25.00,0.00,10.00)"}
+1 x notched edge (two faces share 3 edges) | third notch between | edge cut/extended: ambiguous
+     {"edge":"s1/side(s1l0)|s1/end ends=s2/side(s2l1),s3/side(s3l3) split=true","was":"len=12.00 at(18.00,0.00,10.00)","status":"ambiguous","got":"","truth":"len=4.00 at(22.00,0.00,10.00) ; len=5.00 at(14.50,0.00,10.00)"}
+1 x notched edge (two faces share 3 edges) | third notch before | edge cut/extended: ambiguous
+     {"edge":"s1/side(s1l0)|s1/end ends=s1/side(s1l3),s2/side(s2l3) split=true","was":"len=8.00 at(4.00,0.00,10.00)","status":"ambiguous","got":"","truth":"len=4.00 at(6.00,0.00,10.00) ; len=2.00 at(1.00,0.00,10.00)"}
+1 x notched edge (two faces share 3 edges) | third notch after | edge cut/extended: ambiguous
+     {"edge":"s1/side(s1l0)|s1/end ends=s1/side(s1l1),s3/side(s3l1) split=true","was":"len=11.00 at(34.50,0.00,10.00)","status":"ambiguous","got":"","truth":"len=4.00 at(38.00,0.00,10.00) ; len=5.00 at(31.50,0.00,10.00)"}
+1 x notched edge (two faces share 3 edges) | first notch widened over second | SILENT WRONG
+     {"edge":"s1/side(s1l0)|s1/end ends=s2/side(s2l1),s3/side(s3l3) split=true","was":"len=12.00 at(18.00,0.00,10.00)","status":"one","got":"len=8.00 at(36.00,0.00,10.00)","truth":"removed"}
+2 x half-round groove (cylinder cutting a plane) | no edit | ambiguous (edge exists)
+     {"edge":"s1/end|s2/side(s2c) ends=s1/side(s1l0),s1/side(s1l2) split=true","was":"len=20.00 at(24.00,10.00,10.00)","status":"ambiguous","got":"","truth":"len=20.00 at(24.00,10.00,10.00)"}
+     {"edge":"s2/side(s2c)|s1/end ends=s1/side(s1l0),s1/side(s1l2) split=true","was":"len=20.00 at(16.00,10.00,10.00)","status":"ambiguous","got":"","truth":"len=20.00 at(16.00,10.00,10.00)"}
+50 x half-round groove (cylinder cutting a plane) | sweep | ambiguous (edge exists)
+     {"q":{"W":52.09,"D":38.1,"H":9.3,"cx":20.86,"r":5.73},"edge":"s1/end|s2/side(s2c) ends=s1/side(s1l0),s1/side(s1l2) split=true","was":"len=20.00 at(24.00,10.00,10.00)","status":"ambiguous","got":"","truth":"len=38.10 at(26.59,19.05,9.30)"}
+     {"q":{"W":52.09,"D":38.1,"H":9.3,"cx":20.86,"r":5.73},"edge":"s2/side(s2c)|s1/end ends=s1/side(s1l0),s1/side(s1l2) split=true","was":"len=20.00 at(16.00,10.00,10.00)","status":"ambiguous","got":"","truth":"len=38.10 at(15.13,19.05,9.30)"}
+     {"q":{"W":33.42,"D":34.23,"H":15.32,"cx":16.16,"r":3.28},"edge":"s1/end|s2/side(s2c) ends=s1/side(s1l0),s1/side(s1l2) split=true","was":"len=20.00 at(24.00,10.00,10.00)","status":"ambiguous","got":"","truth":"len=34.23 at(19.44,17.11,15.32)"}
+2 x half-round groove (cylinder cutting a plane) | groove stops short (blind) | edge cut/extended: ambiguous
+     {"edge":"s1/end|s2/side(s2c) ends=s1/side(s1l0),s1/side(s1l2) split=true","was":"len=20.00 at(24.00,10.00,10.00)","status":"ambiguous","got":"","truth":"len=12.00 at(24.00,6.00,10.00)"}
+2 x half-round groove (cylinder cutting a plane) | second groove | edge cut/extended: only some of its pieces, silently
+     {"edge":"s1/side(s1l0)|s1/end ends=s1/side(s1l1),s2/side(s2c) split=true","was":"len=16.00 at(32.00,0.00,10.00)","status":"one","got":"len=5.00 at(37.50,0.00,10.00)","truth":"len=5.00 at(37.50,0.00,10.00) ; len=7.00 at(27.50,0.00,10.00)"}
+2 x half-round groove (cylinder cutting a plane) | second groove | ambiguous (edge exists)
+     {"edge":"s1/end|s2/side(s2c) ends=s1/side(s1l0),s1/side(s1l2) split=true","was":"len=20.00 at(24.00,10.00,10.00)","status":"ambiguous","got":"","truth":"len=20.00 at(24.00,10.00,10.00)"}
+2 x half-round groove (cylinder cutting a plane) | cross groove | edge cut/extended: ambiguous
+     {"edge":"s1/end|s2/side(s2c) ends=s1/side(s1l0),s1/side(s1l2) split=true","was":"len=20.00 at(24.00,10.00,10.00)","status":"ambiguous","got":"","truth":"len=8.00 at(24.00,4.00,10.00) ; len=8.00 at(24.00,16.00,10.00)"}
+2 x half-round groove (cylinder cutting a plane) | slot across the groove | edge cut/extended: ambiguous
+     {"edge":"s1/end|s2/side(s2c) ends=s1/side(s1l0),s1/side(s1l2) split=true","was":"len=20.00 at(24.00,10.00,10.00)","status":"ambiguous","got":"","truth":"len=8.00 at(24.00,4.00,10.00) ; len=9.00 at(24.00,15.50,10.00)"}
+1 x half-round groove (cylinder cutting a plane) | groove breaks out of x=0 | SILENT WRONG
+     {"edge":"s2/side(s2c)|s1/end ends=s1/side(s1l0),s1/side(s1l2) split=true","was":"len=20.00 at(16.00,10.00,10.00)","status":"one","got":"len=20.00 at(6.00,10.00,10.00)","truth":"removed"}
+2 x half-round groove (cylinder cutting a plane) | rotated 90 | ambiguous (edge exists)
+     {"edge":"s1/end|s2/side(s2c) ends=s1/side(s1l0),s1/side(s1l2) split=true","was":"len=20.00 at(24.00,10.00,10.00)","status":"ambiguous","got":"","truth":"len=20.00 at(-10.00,24.00,10.00)"}
+2 x half-round groove (cylinder cutting a plane) | mirrored in place x | ambiguous (edge exists)
+     {"edge":"s1/end|s2/side(s2c) ends=s1/side(s1l0),s1/side(s1l2) split=true","was":"len=20.00 at(24.00,10.00,10.00)","status":"ambiguous","got":"","truth":"len=20.00 at(-24.00,10.00,10.00)"}
+2 x cross-drilled round bar (two identical rims) | no edit | ambiguous (edge exists)
+     {"edge":"s1/side(c)|s2/side(s2c) ends= split=true","was":"len=19.03 at(20.03,-0.00,7.69)","status":"ambiguous","got":"","truth":"len=19.03 at(20.03,-0.00,7.69)"}
+     {"edge":"s1/side(c)|s2/side(s2c) ends= split=true","was":"len=19.03 at(20.03,-0.00,-7.69)","status":"ambiguous","got":"","truth":"len=19.03 at(20.03,-0.00,-7.69)"}
+50 x cross-drilled round bar (two identical rims) | sweep | ambiguous (edge exists)
+     {"q":{"L":45.27,"R":8,"x":10.32,"r":3},"edge":"s1/side(c)|s2/side(s2c) ends= split=true","was":"len=19.03 at(20.03,-0.00,7.69)","status":"ambiguous","got":"","truth":"len=19.03 at(10.35,-0.00,7.69)"}
+     {"q":{"L":45.27,"R":8,"x":10.32,"r":3},"edge":"s1/side(c)|s2/side(s2c) ends= split=true","was":"len=19.03 at(20.03,-0.00,-7.69)","status":"ambiguous","got":"","truth":"len=19.03 at(10.35,-0.00,-7.69)"}
+     {"q":{"L":34.14,"R":8,"x":12.46,"r":3},"edge":"s1/side(c)|s2/side(s2c) ends= split=true","was":"len=19.03 at(20.03,-0.00,7.69)","status":"ambiguous","got":"","truth":"len=19.03 at(12.49,-0.00,7.69)"}
+2 x cross-drilled round bar (two identical rims) | rotated 180 about x | ambiguous (edge exists)
+     {"edge":"s1/side(c)|s2/side(s2c) ends= split=true","was":"len=19.03 at(20.03,-0.00,7.69)","status":"ambiguous","got":"","truth":"len=19.03 at(20.03,0.00,-7.69)"}
+exit 0

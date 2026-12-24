@@ -1,0 +1,2 @@
+shadow  seed 1 judged 150 {"ok-resolved":146,"ok-gone":1,"SILENT-PARTIAL":1,"ok-split-ambiguous":2}
+{"v":"SILENT-PARTIAL","why":"status=one ids=s1/side(s1l2) alive=3 covered=2 in 2 face(s)","k":1,"at":"1,1,3,0,0","boxes":["s1:new:0,0,0,6,3,1","s2:cut:2,1,0,4,3,1","s3:cut:5,2,0,9,4,2"]}

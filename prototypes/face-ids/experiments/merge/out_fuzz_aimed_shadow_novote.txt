@@ -1,0 +1,1 @@
+shadow novote aimed seed 2 judged 200 {"ok-resolved":65,"ok-gone":129,"ok-split-ambiguous":6}

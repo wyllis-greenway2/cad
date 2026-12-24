@@ -1,0 +1,429 @@
+
+== L1 loft ruled, 2 rectangles: FAIL  variants 4 faces 24 claimWrong=16
+   paths {"loft-builder":2}
+   v0 CLAIM L:side(a.E) is at S
+   v0 CLAIM L:side(a.N) is at E
+   v0 CLAIM L:side(a.W) is at N
+   v0 CLAIM L:side(a.S) is at W
+   v1 CLAIM L:side(a.E) is at S
+   v1 CLAIM L:side(a.N) is at E
+   v1 CLAIM L:side(a.W) is at N
+   v1 CLAIM L:side(a.S) is at W
+   ... 8 more
+   ids: S=L:side(a.E)  E=L:side(a.N)  N=L:side(a.W)  W=L:side(a.S)  start=L:start  end=L:end
+
+== L2 loft ruled, 3 rectangles: FAIL  variants 4 faces 40 claimWrong=32
+   paths {"loft-builder":3}
+   v0 CLAIM L:side(a.E>b.E) is at S.lower
+   v0 CLAIM L:side(a.N>b.N) is at E.lower
+   v0 CLAIM L:side(a.W>b.W) is at N.lower
+   v0 CLAIM L:side(a.S>b.S) is at W.lower
+   v0 CLAIM L:side(b.E>c.E) is at S.upper
+   v0 CLAIM L:side(b.N>c.N) is at E.upper
+   v0 CLAIM L:side(b.W>c.W) is at N.upper
+   v0 CLAIM L:side(b.S>c.S) is at W.upper
+   ... 24 more
+   ids: S.lower=L:side(a.E>b.E)  E.lower=L:side(a.N>b.N)  N.lower=L:side(a.W>b.W)  W.lower=L:side(a.S>b.S)  S.upper=L:side(b.E>c.E)  E.upper=L:side(b.N>c.N)  N.upper=L:side(b.W>c.W)  W.upper=L:side(b.S>c.S)  start=L:start  end=L:end
+
+== L3 loft smooth, 3 rectangles: FAIL  variants 4 faces 24 claimWrong=16
+   paths {"loft-builder":3}
+   v0 CLAIM L:side(a.E) is at S
+   v0 CLAIM L:side(a.N) is at E
+   v0 CLAIM L:side(a.W) is at N
+   v0 CLAIM L:side(a.S) is at W
+   v1 CLAIM L:side(a.E) is at S
+   v1 CLAIM L:side(a.N) is at E
+   v1 CLAIM L:side(a.W) is at N
+   v1 CLAIM L:side(a.S) is at W
+   ... 8 more
+   ids: S=L:side(a.E)  E=L:side(a.N)  N=L:side(a.W)  W=L:side(a.S)  start=L:start  end=L:end
+
+== L4 loft, start point of section 2 moved: pass  variants 3 faces 18 noClaimCheck=18
+   paths {"loft-builder":2}
+
+== L5 loft matched (gear path, smooth, no check): FAIL  variants 4 faces 24 claimWrong=16
+   paths {"loft-builder":2}
+   v0 CLAIM L:side(a.E) is at S
+   v0 CLAIM L:side(a.N) is at E
+   v0 CLAIM L:side(a.W) is at N
+   v0 CLAIM L:side(a.S) is at W
+   v1 CLAIM L:side(a.E) is at S
+   v1 CLAIM L:side(a.N) is at E
+   v1 CLAIM L:side(a.W) is at N
+   v1 CLAIM L:side(a.S) is at W
+   ... 8 more
+
+== L6 loft limited degree (gear path): FAIL  variants 4 faces 24 claimWrong=16
+   paths {"loft-builder":3}
+   v0 CLAIM L:side(a.E) is at S
+   v0 CLAIM L:side(a.N) is at E
+   v0 CLAIM L:side(a.W) is at N
+   v0 CLAIM L:side(a.S) is at W
+   v1 CLAIM L:side(a.E) is at S
+   v1 CLAIM L:side(a.N) is at E
+   v1 CLAIM L:side(a.W) is at N
+   v1 CLAIM L:side(a.S) is at W
+   ... 8 more
+
+== L7 loft with a hole: pass  variants 3 faces 30 noClaimCheck=30
+   paths {"loft-builder":4}
+   ids: S=L:side(a.E)  start=L:start  E=L:side(a.N)  end=L:end  W=L:side(a.S)  N=L:side(a.W)  E.hole=L:hole0:side(ha.S)  S.hole=L:hole0:side(ha.W)  W.hole=L:hole0:side(ha.N)  N.hole=L:hole0:side(ha.E)
+
+== L8 loft rectangle to split circle: FAIL  variants 3 faces 18 claimWrong=12
+   paths {"loft-builder":2}
+   v0 CLAIM L:side(a.E) is at S
+   v0 CLAIM L:side(a.N) is at E
+   v0 CLAIM L:side(a.W) is at N
+   v0 CLAIM L:side(a.S) is at W
+   v1 CLAIM L:side(a.E) is at S
+   v1 CLAIM L:side(a.N) is at E
+   v1 CLAIM L:side(a.W) is at N
+   v1 CLAIM L:side(a.S) is at W
+   ... 4 more
+   ids: S=L:side(a.E)  E=L:side(a.N)  N=L:side(a.W)  W=L:side(a.S)  start=L:start  end=L:end
+
+== L9 loft circle to circle: pass  variants 3 faces 12 noClaimCheck=12
+   paths {"loft-builder":2}
+   ids: S=L:side(ac)  start=L:start  end=L:end
+
+== L10 loft 4 sides to 5 sides (kernel splits): FAIL  variants 2 faces 20 shared=16 wrong=1 blind=14 noClaimCheck=20
+   paths {"loft-builder":2}
+   v0 SHARED L:side(a.E) on S,S
+   v0 SHARED L:side(a.N) on E,EN
+   v0 SHARED L:side(a.W) on N,N
+   v0 SHARED L:side(a.S) on W,W
+   v1 SHARED L:side(a.E) on S,S
+   v1 SHARED L:side(a.N) on E,E
+   v1 SHARED L:side(a.W) on N,N
+   v1 SHARED L:side(a.S) on W,W
+   ... 1 more
+
+== F1 fillet one edge: FAIL  variants 4 faces 28 claimWrong=20
+   paths {"prism":1,"kernel-round":1}
+   v0 CLAIM B:side(k.E) is at S
+   v0 CLAIM B:side(k.N) is at E
+   v0 CLAIM F:round(B:end|B:side(k.N)) is at Eend
+   v0 CLAIM B:side(k.S) is at W
+   v0 CLAIM B:side(k.W) is at N
+   v1 CLAIM B:side(k.E) is at S
+   v1 CLAIM B:side(k.N) is at E
+   v1 CLAIM F:round(B:end|B:side(k.N)) is at Eend
+   ... 12 more
+
+== F2 fillet top four (chain): FAIL  variants 4 faces 40 claimWrong=32
+   paths {"prism":1,"kernel-round":1}
+   v0 CLAIM B:side(k.E) is at S
+   v0 CLAIM B:side(k.S) is at W
+   v0 CLAIM F:round(B:end|B:side(k.E)) is at Send
+   v0 CLAIM B:side(k.N) is at E
+   v0 CLAIM B:side(k.W) is at N
+   v0 CLAIM F:round(B:end|B:side(k.S)) is at Wend
+   v0 CLAIM F:round(B:end|B:side(k.N)) is at Eend
+   v0 CLAIM F:round(B:end|B:side(k.W)) is at Nend
+   ... 24 more
+
+== F3 fillet all twelve (corner patches): FAIL  variants 4 faces 104 claimWrong=96
+   paths {"prism":1,"kernel-round":1}
+   v0 CLAIM B:side(k.E) is at S
+   v0 CLAIM F:round(B:side(k.E)|B:side(k.S)) is at SW
+   v0 CLAIM F:round(B:side(k.E)|B:start) is at Sstart
+   v0 CLAIM F:round(B:end|B:side(k.E)) is at Send
+   v0 CLAIM F:round(B:side(k.E)|B:side(k.N)) is at ES
+   v0 CLAIM F:corner(B:side(k.E)|B:side(k.S)|B:start) is at SWstart
+   v0 CLAIM F:corner(B:end|B:side(k.E)|B:side(k.S)) is at SWend
+   v0 CLAIM B:side(k.S) is at W
+   ... 88 more
+   ids: S=B:side(k.E)  SW=F:round(B:side(k.E)|B:side(k.S))  Sstart=F:round(B:side(k.E)|B:start)  Send=F:round(B:end|B:side(k.E))  ES=F:round(B:side(k.E)|B:side(k.N))  SWstart=F:corner(B:side(k.E)|B:side(k.S)|B:start)  SWend=F:corner(B:end|B:side(k.E)|B:side(k.S))  W=B:side(k.S)  start=B:start  ESstart=F:corner(B:side(k.E)|B:side(k.N)|B:start)  end=B:end  ESend=F:corner(B:end|B:side(k.E)|B:side(k.N))  E=B:side(k.N)  Wstart=F:round(B:side(k.S)|B:start)  Wend=F:round(B:end|B:side(k.S))  NW=F:round(B:side(k.S)|B:side(k.W))  Estart=F:round(B:side(k.N)|B:start)  Nstart=F:round(B:side(k.W)|B:start)  Eend=F:round(B:end|B:side(k.N))  Nend=F:round(B:end|B:side(k.W))  EN=F:round(B:side(k.N)|B:side(k.W))  NWstart=F:corner(B:side(k.S)|B:side(k.W)|B:start)  NWend=F:corner(B:end|B:side(k.S)|B:side(k.W))  N=B:side(k.W)  ENstart=F:corner(B:side(k.N)|B:side(k.W)|B:start)  ENend=F:corner(B:end|B:side(k.N)|B:side(k.W))
+
+== F4 fillet three edges at one corner: FAIL  variants 4 faces 40 claimWrong=32
+   paths {"prism":1,"kernel-round":1}
+   v0 CLAIM B:side(k.E) is at S
+   v0 CLAIM B:side(k.S) is at W
+   v0 CLAIM F:round(B:end|B:side(k.E)) is at Send
+   v0 CLAIM F:round(B:side(k.E)|B:side(k.N)) is at ES
+   v0 CLAIM B:side(k.W) is at N
+   v0 CLAIM F:corner(B:end|B:side(k.E)|B:side(k.N)) is at ESend
+   v0 CLAIM B:side(k.N) is at E
+   v0 CLAIM F:round(B:end|B:side(k.N)) is at Eend
+   ... 24 more
+
+== F5 chamfer three edges at one corner: FAIL  variants 4 faces 40 claimWrong=32
+   paths {"prism":1,"kernel-bevel":1}
+   v0 CLAIM B:side(k.E) is at S
+   v0 CLAIM B:side(k.S) is at W
+   v0 CLAIM F:bevel(B:end|B:side(k.E)) is at Send
+   v0 CLAIM F:bevel(B:side(k.E)|B:side(k.N)) is at ES
+   v0 CLAIM B:side(k.W) is at N
+   v0 CLAIM F:corner(B:end|B:side(k.E)|B:side(k.N)) is at ESend
+   v0 CLAIM B:side(k.N) is at E
+   v0 CLAIM F:bevel(B:end|B:side(k.N)) is at Eend
+   ... 24 more
+
+== F6 chamfer all twelve: FAIL  variants 4 faces 104 claimWrong=96
+   paths {"prism":1,"kernel-bevel":1}
+   v0 CLAIM B:side(k.E) is at S
+   v0 CLAIM F:bevel(B:side(k.E)|B:side(k.S)) is at SW
+   v0 CLAIM F:bevel(B:side(k.E)|B:start) is at Sstart
+   v0 CLAIM F:bevel(B:end|B:side(k.E)) is at Send
+   v0 CLAIM F:bevel(B:side(k.E)|B:side(k.N)) is at ES
+   v0 CLAIM F:corner(B:side(k.E)|B:side(k.S)|B:start) is at SWstart
+   v0 CLAIM F:corner(B:end|B:side(k.E)|B:side(k.S)) is at SWend
+   v0 CLAIM B:side(k.S) is at W
+   ... 88 more
+
+== F7 fillet upright, then top chain: FAIL  variants 4 faces 40 claimWrong=32
+   paths {"prism":1,"kernel-round":2,"revol":1}
+   v0 CLAIM B:side(k.E) is at S
+   v0 CLAIM F:round(B:side(k.E)|B:side(k.N)) is at ES
+   v0 CLAIM G:round(B:end|B:side(k.E)) is at Send
+   v0 CLAIM B:side(k.S) is at W
+   v0 CLAIM G:round(B:end|F:round(B:side(k.E)|B:side(k.N))) is at ESend
+   v0 CLAIM B:side(k.N) is at E
+   v0 CLAIM B:side(k.W) is at N
+   v0 CLAIM G:round(B:end|B:side(k.N)) is at Eend
+   ... 24 more
+   ids: S=B:side(k.E)  ES=F:round(B:side(k.E)|B:side(k.N))  Send=G:round(B:end|B:side(k.E))  start=B:start  W=B:side(k.S)  ESend=G:round(B:end|F:round(B:side(k.E)|B:side(k.N)))  E=B:side(k.N)  end=B:end  N=B:side(k.W)  Eend=G:round(B:end|B:side(k.N))
+
+== R1 region fillet, one edge, radius past the face: pass  variants 3 faces 18 noClaimCheck=18
+   paths {"prism":4,"region-prism-4-edges":2}  note: the fillet could not be made as a smooth round at this size, so the corner was c
+   ids: S=B:side(k.E)  start=B:start  Eend=F:round(B:end|B:side(k.N))  end=B:end  W=B:side(k.S)  N=B:side(k.W)
+
+== R2 region fillet, two edges: pass  variants 2 faces 12 noClaimCheck=12
+   paths {"prism":7,"region-prism-4-edges":4}  note: the fillet could not be made as a smooth round at this size, so the corner was c
+
+== R3 fillet size crossing kernel to region: FAIL  variants 2 faces 13 gone=1 noClaimCheck=13
+   paths {"prism":4,"region-prism-4-edges":2}  note: the fillet could not be made as a smooth round at this size, so the corner was c
+   v1 GONE B:side(k.N) (was E)
+   ids: S=B:side(k.E)  E=B:side(k.N)  Eend=F:round(B:end|B:side(k.N))  start=B:start  end=B:end  W=B:side(k.S)  N=B:side(k.W)
+
+== F8 loft, fillet one top edge: FAIL  variants 3 faces 21 claimWrong=15
+   paths {"loft-builder":2,"kernel-round":1}
+   v0 CLAIM L:side(a.E) is at S
+   v0 CLAIM L:side(a.N) is at E
+   v0 CLAIM F:round(L:end|L:side(a.N)) is at Eend
+   v0 CLAIM L:side(a.S) is at W
+   v0 CLAIM L:side(a.W) is at N
+   v1 CLAIM L:side(a.E) is at S
+   v1 CLAIM L:side(a.N) is at E
+   v1 CLAIM F:round(L:end|L:side(a.N)) is at Eend
+   ... 7 more
+   ids: S=L:side(a.E)  E=L:side(a.N)  Eend=F:round(L:end|L:side(a.N))  start=L:start  end=L:end  W=L:side(a.S)  N=L:side(a.W)
+
+== F9 loft, fillet all top and bottom edges: FAIL  variants 3 faces 42 claimWrong=36
+   paths {"loft-builder":2,"kernel-round":1}
+   v0 CLAIM L:side(a.E) is at S
+   v0 CLAIM L:side(a.N) is at E
+   v0 CLAIM F:round(L:side(a.E)|L:start) is at Sstart
+   v0 CLAIM F:round(L:end|L:side(a.E)) is at Send
+   v0 CLAIM L:side(a.S) is at W
+   v0 CLAIM L:side(a.W) is at N
+   v0 CLAIM F:round(L:side(a.N)|L:start) is at Estart
+   v0 CLAIM F:round(L:end|L:side(a.N)) is at Eend
+   ... 28 more
+
+== F10 loft, chamfer top edges: FAIL  variants 3 faces 30 claimWrong=24
+   paths {"loft-builder":2,"kernel-bevel":1}
+   v0 CLAIM L:side(a.E) is at S
+   v0 CLAIM L:side(a.N) is at E
+   v0 CLAIM F:bevel(L:end|L:side(a.E)) is at Send
+   v0 CLAIM L:side(a.S) is at W
+   v0 CLAIM L:side(a.W) is at N
+   v0 CLAIM F:bevel(L:end|L:side(a.N)) is at Eend
+   v0 CLAIM F:bevel(L:end|L:side(a.S)) is at Wend
+   v0 CLAIM F:bevel(L:end|L:side(a.W)) is at Nend
+   ... 16 more
+
+== P1 pull the top of a box: FAIL  variants 3 faces 18 claimWrong=12
+   paths {"prism":2}
+   v0 CLAIM B:side(k.E) is at S
+   v0 CLAIM B:side(k.W) is at N
+   v0 CLAIM B:side(k.N) is at E
+   v0 CLAIM B:side(k.S) is at W
+   v1 CLAIM B:side(k.E) is at S
+   v1 CLAIM B:side(k.W) is at N
+   v1 CLAIM B:side(k.N) is at E
+   v1 CLAIM B:side(k.S) is at W
+   ... 4 more
+   ids: S=B:side(k.E)  start=B:start  N=B:side(k.W)  E=B:side(k.N)  end=B:end  W=B:side(k.S)
+
+== P2 push the top in: FAIL  variants 3 faces 18 claimWrong=12
+   paths {"prism":2}
+   v0 CLAIM B:side(k.E) is at S
+   v0 CLAIM B:side(k.N) is at E
+   v0 CLAIM B:side(k.S) is at W
+   v0 CLAIM B:side(k.W) is at N
+   v1 CLAIM B:side(k.E) is at S
+   v1 CLAIM B:side(k.N) is at E
+   v1 CLAIM B:side(k.S) is at W
+   v1 CLAIM B:side(k.W) is at N
+   ... 4 more
+   ids: S=B:side(k.E)  start=B:start  E=B:side(k.N)  end=B:end  W=B:side(k.S)  N=B:side(k.W)
+
+== P3 pull the top, sign changes between edits: FAIL  variants 2 faces 12 claimWrong=8
+   paths {"prism":2}
+   v0 CLAIM B:side(k.E) is at S
+   v0 CLAIM B:side(k.W) is at N
+   v0 CLAIM B:side(k.N) is at E
+   v0 CLAIM B:side(k.S) is at W
+   v1 CLAIM B:side(k.E) is at S
+   v1 CLAIM B:side(k.N) is at E
+   v1 CLAIM B:side(k.S) is at W
+   v1 CLAIM B:side(k.W) is at N
+   ids: S=B:side(k.E)  start=B:start  N=B:side(k.W)  E=B:side(k.N)  end=B:end  W=B:side(k.S)
+
+== P4 pull a side: FAIL  variants 3 faces 18 claimWrong=12
+   paths {"prism":2}
+   v0 CLAIM B:side(k.E) is at S
+   v0 CLAIM B:side(k.W) is at N
+   v0 CLAIM B:side(k.N) is at E
+   v0 CLAIM B:side(k.S) is at W
+   v1 CLAIM B:side(k.E) is at S
+   v1 CLAIM B:side(k.W) is at N
+   v1 CLAIM B:side(k.N) is at E
+   v1 CLAIM B:side(k.S) is at W
+   ... 4 more
+   ids: S=B:side(k.E)  start=B:start  N=B:side(k.W)  E=B:side(k.N)  end=B:end  W=B:side(k.S)
+
+== P5 pull the side of a boss: pass  variants 3 faces 33 noClaimCheck=33
+   paths {"prism":3}
+   ids: S.boss=C:side(m.E)  end=B:end  N.boss=C:side(m.W)  W=B:side(k.S)  start=B:start  N=B:side(k.W)  E=B:side(k.N)  S=B:side(k.E)  W.boss=C:side(m.S)  end.boss=C:end  E.boss=C:side(m.N)
+
+== P6 push the side of a boss in: pass  variants 3 faces 33 noClaimCheck=33
+   paths {"prism":3}
+
+== P7 pull a top with a hole in it: pass  variants 2 faces 20 noClaimCheck=20
+   paths {"prism":3}
+   ids: S=B:side(k.E)  start=B:start  E.hole=B:side(o.S)  S.hole=B:side(o.W)  W.hole=B:side(o.N)  N.hole=B:side(o.E)  N=B:side(k.W)  E=B:side(k.N)  end=B:end  W=B:side(k.S)
+
+== P8 pull a top after its edges were filleted: pass  variants 4 faces 56 noClaimCheck=56
+   paths {"prism":2,"kernel-round":1}
+   ids: S.pulled=P:side(F:round(B:end|B:side(k.E)))  W.pulled=P:side(F:round(B:end|B:side(k.S)))  E.pulled=P:side(F:round(B:end|B:side(k.N)))  Send=F:round(B:end|B:side(k.E))  end=B:end  N.pulled=P:side(F:round(B:end|B:side(k.W)))  Wend=F:round(B:end|B:side(k.S))  Eend=F:round(B:end|B:side(k.N))  S=B:side(k.E)  Nend=F:round(B:end|B:side(k.W))  W=B:side(k.S)  E=B:side(k.N)  start=B:start  N=B:side(k.W)
+
+== P9 pull the top of a loft: FAIL  variants 3 faces 30 claimWrong=24
+   paths {"loft-builder":2,"prism":1}
+   v0 CLAIM L:side(a.E) is at S
+   v0 CLAIM L:side(a.N) is at E
+   v0 CLAIM P:side(L:side(a.E)) is at S.pulled
+   v0 CLAIM L:side(a.S) is at W
+   v0 CLAIM L:side(a.W) is at N
+   v0 CLAIM P:side(L:side(a.N)) is at E.pulled
+   v0 CLAIM P:side(L:side(a.S)) is at W.pulled
+   v0 CLAIM P:side(L:side(a.W)) is at N.pulled
+   ... 16 more
+   ids: S=L:side(a.E)  start=L:start  E=L:side(a.N)  S.pulled=P:side(L:side(a.E))  W=L:side(a.S)  N=L:side(a.W)  E.pulled=P:side(L:side(a.N))  W.pulled=P:side(L:side(a.S))  end=L:end  N.pulled=P:side(L:side(a.W))
+
+== P10 pull the top twice: FAIL  variants 3 faces 18 claimWrong=12
+   paths {"prism":3}
+   v0 CLAIM B:side(k.E) is at S
+   v0 CLAIM B:side(k.W) is at N
+   v0 CLAIM B:side(k.N) is at E
+   v0 CLAIM B:side(k.S) is at W
+   v1 CLAIM B:side(k.E) is at S
+   v1 CLAIM B:side(k.W) is at N
+   v1 CLAIM B:side(k.N) is at E
+   v1 CLAIM B:side(k.S) is at W
+   ... 4 more
+
+== P11 fillet the top edges of a pulled top: FAIL  variants 3 faces 30 claimWrong=24
+   paths {"prism":2,"kernel-round":1}
+   v0 CLAIM B:side(k.E) is at S
+   v0 CLAIM B:side(k.S) is at W
+   v0 CLAIM F:round(B:end|B:side(k.E)) is at Send
+   v0 CLAIM B:side(k.N) is at E
+   v0 CLAIM B:side(k.W) is at N
+   v0 CLAIM F:round(B:end|B:side(k.S)) is at Wend
+   v0 CLAIM F:round(B:end|B:side(k.N)) is at Eend
+   v0 CLAIM F:round(B:end|B:side(k.W)) is at Nend
+   ... 16 more
+
+== L11 loft ruled 3 sections with a hole: pass  variants 2 faces 36 noClaimCheck=36
+   paths {"loft-builder":6}
+
+== L12 loft ruled: a middle section is added (structural edit): FAIL  variants 2 faces 16 gone=4 added=8 noClaimCheck=16
+   paths {"loft-builder":3}
+   v1 NEW id L:side(a.E>b.E) at S.lower
+   v1 NEW id L:side(a.N>b.N) at E.lower
+   v1 NEW id L:side(a.W>b.W) at N.lower
+   v1 NEW id L:side(a.S>b.S) at W.lower
+   v1 NEW id L:side(b.E>c.E) at S.upper
+   v1 NEW id L:side(b.N>c.N) at E.upper
+   v1 NEW id L:side(b.W>c.W) at N.upper
+   v1 NEW id L:side(b.S>c.S) at W.upper
+   ... 4 more
+
+== L13 loft smooth: a middle section is added: FAIL  variants 2 faces 12 claimWrong=8
+   paths {"loft-builder":3}
+   v0 CLAIM L:side(a.E) is at S
+   v0 CLAIM L:side(a.N) is at E
+   v0 CLAIM L:side(a.W) is at N
+   v0 CLAIM L:side(a.S) is at W
+   v1 CLAIM L:side(a.E) is at S
+   v1 CLAIM L:side(a.N) is at E
+   v1 CLAIM L:side(a.W) is at N
+   v1 CLAIM L:side(a.S) is at W
+
+== C1 cylinder rim fillet (kernel): pass  variants 2 faces 12 noClaimCheck=12
+   paths {"prism":1,"revol":2,"kernel-round":1}
+   ids: S=B:side(kc)  Send=F:round(B:end|B:side(kc)@B:side(kc))  start=B:start  end=B:end
+
+== C2 cylinder rim fillet bigger than the wall (region, revolved tool): pass  variants 2 faces 6 noClaimCheck=6
+   paths {"prism":1,"revol":2}  note: the fillet could not be made as a smooth round at this size, so the corner was c
+   ids: start=B:start  Eend=F:round(B:end|B:side(kc))  end=B:end
+
+== N1 two edges between the same two faces, both filleted: pass  variants 2 faces 24 blind=8 noClaimCheck=24
+   paths {"prism":4,"kernel-round":1}
+   ids: S=B:side(k.E)  E.right=B:side(k.N)  Send.right=F:round(B:end|B:side(k.E)@B:side(k.N)|S:side(s.N))  start=B:start  W.right=S:side(s.N)  W.left=B:side(k.S)  end=S:end  Send.left=F:round(B:end|B:side(k.E)@B:side(k.S)|S:side(s.S))  E.left=S:side(s.S)  end=B:end  N=B:side(k.W)  S=S:side(s.W)
+
+== H1 fillet at the foot of a boss (concave): pass  variants 3 faces 36 noClaimCheck=36
+   paths {"prism":2,"kernel-round":1}
+   ids: end=B:end  S.boss=C:side(m.E)  Eend.boss=F:round(B:end|C:side(m.N))  W.boss=C:side(m.S)  N.boss=C:side(m.W)  S=B:side(k.E)  W=B:side(k.S)  E=B:side(k.N)  N=B:side(k.W)  E.boss=C:side(m.N)  end.boss=C:end  start=B:start
+
+== V1 fillet with sizes along the edge: FAIL  variants 4 faces 28 claimWrong=20
+   paths {"prism":1,"kernel-round":1}
+   v0 CLAIM B:side(k.E) is at S
+   v0 CLAIM B:side(k.N) is at E
+   v0 CLAIM F:round(B:end|B:side(k.N)) is at Eend
+   v0 CLAIM B:side(k.S) is at W
+   v0 CLAIM B:side(k.W) is at N
+   v1 CLAIM B:side(k.E) is at S
+   v1 CLAIM B:side(k.N) is at E
+   v1 CLAIM F:round(B:end|B:side(k.N)) is at Eend
+   ... 12 more
+
+== X1 faceExtend on a box top: FAIL  variants 3 faces 18 claimWrong=12
+   paths {"prism":6}
+   v0 CLAIM B:side(k.E) is at S
+   v0 CLAIM B:side(k.W) is at N
+   v0 CLAIM B:side(k.N) is at E
+   v0 CLAIM B:side(k.S) is at W
+   v1 CLAIM B:side(k.E) is at S
+   v1 CLAIM B:side(k.W) is at N
+   v1 CLAIM B:side(k.N) is at E
+   v1 CLAIM B:side(k.S) is at W
+   ... 4 more
+   ids: S=B:side(k.E)  start=B:start  N=B:side(k.W)  E=B:side(k.N)  end=B:end  W=B:side(k.S)
+
+== X2 faceExtend pushes a box top in: FAIL  variants 3 faces 18 claimWrong=12
+   paths {"prism":6}
+   v0 CLAIM B:side(k.E) is at S
+   v0 CLAIM B:side(k.N) is at E
+   v0 CLAIM B:side(k.S) is at W
+   v0 CLAIM B:side(k.W) is at N
+   v1 CLAIM B:side(k.E) is at S
+   v1 CLAIM B:side(k.N) is at E
+   v1 CLAIM B:side(k.S) is at W
+   v1 CLAIM B:side(k.W) is at N
+   ... 4 more
+   ids: S=B:side(k.E)  start=B:start  E=B:side(k.N)  end=B:end  W=B:side(k.S)  N=B:side(k.W)
+
+== X3 faceExtend pulls a chamfered top (neighbours carried on): pass  variants 4 faces 40 noClaimCheck=40
+   paths {"prism":6,"kernel-bevel":1}
+   ids: S=B:side(k.E)  E=B:side(k.N)  N=B:side(k.W)  Nend=F:bevel(B:end|B:side(k.W))  end=B:end  Wend=F:bevel(B:end|B:side(k.S))  Eend=F:bevel(B:end|B:side(k.N))  start=B:start  Send=F:bevel(B:end|B:side(k.E))  W=B:side(k.S)
+
+== N2 rod with a flat: both flat edges filleted: FAIL  variants 2 faces 12 shared=4 noClaimCheck=12
+   paths {"prism":4,"kernel-round":1}
+   v0 SHARED F:round(B:side(kc)|S:side(s.S)@B:end|B:start) on EN.north,ES.south
+   v1 SHARED F:round(B:side(kc)|S:side(s.S)@B:end|B:start) on EN.north,ES.south
+   ids: W=B:side(kc)  start=B:start  ES.south=F:round(B:side(kc)|S:side(s.S)@B:end|B:start)  end=B:end  E=S:side(s.S)
+
+TOTAL {"cases":46,"pass":15,"faces":1310,"noId":0,"shared":20,"wrong":1,"gone":5,"added":8,"claimWrong":679,"failedBuild":0,"blind":22,"noClaimCheck":447}

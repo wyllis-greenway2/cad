@@ -1,0 +1,6 @@
+flag  seed 1 judged 150 {"ok-resolved":104,"FALSE-ambiguous":42,"ok-gone":1,"SILENT-PARTIAL":1,"ok-split-ambiguous":2}
+{"v":"FALSE-ambiguous","why":"status=ambiguous (picked up ids) ids=s1/start alive=15 covered=0 in 1 face(s)","k":1,"at":"2,-1,0,0,1","boxes":["s1:new:0,0,0,5,3,1","s2:cut:6,3,0,10,4,1","s3:fuse:2,2,0,6,3,1","s4:fuse:5,0,0,6,1,2","s5:cut:6,1,1,10,4,4"]}
+{"v":"FALSE-ambiguous","why":"status=ambiguous (picked up ids) ids=s1/end alive=16 covered=0 in 1 face(s)","k":1,"at":"2,1,1,2,3","boxes":["s1:new:0,0,0,4,4,1","s2:cut:2,3,1,4,5,2","s3:fuse:5,2,0,7,3,1"]}
+{"v":"FALSE-ambiguous","why":"status=ambiguous (picked up ids) ids=s1/start+s2/start alive=22 covered=0 in 1 face(s)","k":2,"at":"2,-1,0,2,2","boxes":["s1:new:0,0,0,6,3,1","s2:fuse:4,3,0,6,6,2","s3:cut:0,2,0,2,5,3","s4:fuse:2,0,0,5,2,1"]}
+{"v":"FALSE-ambiguous","why":"status=ambiguous (picked up ids) ids=s1/side(s1l1) alive=2 covered=0 in 1 face(s)","k":1,"at":"0,1,5,0,0","boxes":["s1:new:0,0,0,5,2,1","s2:cut:2,2,1,6,4,3","s3:fuse:2,0,0,5,2,2"]}
+{"v":"SILENT-PARTIAL","why":"status=one ids=s1/side(s1l2) alive=3 covered=2 in 2 face(s)","k":1,"at":"1,1,3,0,0","boxes":["s1:new:0,0,0,6,3,1","s2:cut:2,1,0,4,3,1","s3:cut:5,2,0,9,4,2"]}
