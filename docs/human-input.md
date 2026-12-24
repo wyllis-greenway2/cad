@@ -14484,3 +14484,9 @@ The splitter: why the 64 piece limit; it is slow and recalculates as things are 
 ## in_3460 — 2026-12-24 — directive
 
 > Can you help me work on claude/exciting-ptolemy-rdfums branch, Can you make it so that the sketch no longer pulses when active, can you make it so that the hatch lines only show up for non active non selected sketches, otherwise it is just a regular semi transparent fill color.
+
+## in_3461 — 2026-12-24 — directive
+
+(the finely cut cone, imported again, was still reshaped by the file doctor)
+
+> Fix the cone

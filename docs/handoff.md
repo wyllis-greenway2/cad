@@ -10935,3 +10935,7 @@ Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date un
 ## Handoff 3022 — 2026-12-24
 
 The human showed a restored filleted block imported again: restore bent it (up to 0.85 mm) and could not make it solid. Fixed in the recogniser: a very shallow cylinder with one facet taking most of its turn is a flat wall with a strip beside it, not a curve (`fit.ts`); leftover triangles of small flats join the round they run off one at a time (`restore.ts`). It now reads as 6 flats, 12 cylinders, 8 spheres and becomes a 26-face solid (in node, not in a page). 61 sample files compared before and after: only the block and cone files differ. **The finely cut cone is still wrong** (roadmap).
+
+## Handoff 3023 — 2026-12-24
+
+`in_3461`: the finely cut cone is read as one cone (was: strips taken for tilted cylinders, corners moved 5 mm). `restore.ts` first tries each whole smooth stretch between sharp edges (8 flat groups or more) as one plane-free surface, before the small patches. 62 sample files compared: only the fine cone (fixed, moves 0) and the restored M8 screw (moves 0.07, was 0.25) differ. Cone and screw become solids (node, not a page).
