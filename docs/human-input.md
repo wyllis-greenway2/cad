@@ -7368,3 +7368,8 @@ After trying the clearance ghost prototype.
 Asked "Accept the clearance design and plan the real build?": accepts the design and asks for the plan.
 
 > Accept and plan it
+
+## in_1856 — 2026-12-24 — directive
+Asks for stage 0 of the clearance plan, the engine trial.
+
+> Start the engine trial

@@ -3,6 +3,9 @@
 Phases come from the human's blueprint (section 17). This file only tracks what is current.
 Update it at the end of each session.
 
+## Pinned (found by the clearance trial, `in_1856`; not fixed)
+- **The `moveFace` step of `next/` (pull, "move with neighbours") is wrong on some shapes** (`prototypes/clearance-offset/README.md`): a flat face with a hole or pocket in it moves only in part; a floor with rounded corners round it returns a ruined body with no error; moving a rod's end renames its round wall. Seen on the step alone, not tried in the app.
+
 ## Now
 - **The clean engine in `app/`** is built under `dec_clean_engine_design` (accepted, `in_099`); the behaviours to reproduce are `dec_interaction_spec` (still to be confirmed by the human), the relations rules `dec_relations_standard` (provisional except the mover rule), no sketch isolation `dec_no_sketch_isolation`, ownership `dec_constraint_ownership`.
 - **The eight phases of the clean engine are done** (131 tests; `cd app && npm run check`): core, compiler, picking, view, input, drawing and operations, relations UI, and the cut over (save and open, autosave, conformance suite moved, README). Run it: `LAN=1 bash tools/preview.sh`. **Next: the human tries it on the mouse, trackpad and phone**; then the features listed in Handoff 090 (compass and panes, grid on the straight plane, kernel in a worker, history panel, push and pull, named references).

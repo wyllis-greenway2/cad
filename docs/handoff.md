@@ -5859,3 +5859,6 @@ The human asked (`in_1632`) for the arrow to be generic for anything that moves 
 
 ## Handoff 1570
 `in_1855`: `dec_clearance_tool` **accepted**. Plan written in `docs/rebuild/clearance_plan.md` (the AI's, unreviewed): first a spike on making the adjusted body from `moveFace`/`offsetFace`, then data, the adjusted body, see and assign, measure, export. Its export step differs from `dec_manufacturing_version`; asked of the human. No code, no tests run.
+
+## Handoff 1571
+`in_1856`: **engine trial, stage 0** (`prototypes/clearance-offset/`, run; no project tests run). Moving faces one by one with `moveFace`/`offsetFace` works for holes and sharp pockets, not for adding to rods, bosses and seats, slots, or chamfered and rounded shapes. Three faults in `moveFace` pinned in `docs/roadmap.md`. Proposed next: trial `BRepOffset_MakeOffset` in a rebuilt kernel (the Docker daemon was not running here; `ghcr.io` answers). Waiting for the human.
