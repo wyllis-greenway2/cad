@@ -14324,3 +14324,15 @@ Reports that Split body does not work (a face turns into a push pull), and says 
 (answering "Shall I start building your Split & key part screen?", after the AI proposed the separate view, printer size and automatic straight cuts exploded first, then keys)
 
 > Build the new screen
+
+## in_3428 — 2026-12-24 — directive
+
+(with a screenshot of an imported coarse sphere and no Restore offer)
+
+> I import the sphere and it doesn't seem to think it can fix it?
+
+## in_3429 — 2026-12-24 — approval
+
+(answering "Can I run one page check: import the sphere in a browser and find why Restore is missing?")
+
+> Run the sphere check
