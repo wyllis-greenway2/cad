@@ -10782,3 +10782,7 @@ Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date un
 ## Handoff 2980 — 2026-12-24
 
 `in_3412`: socket head screws in the file doctor. Small rounds on wide circles are now found (`fit.ts` torus guesses and `facing`), a big surface is no longer doubted for a scrap beside it, very wide balls and cylinders are refused, and no new point lands on top of another (cracks). 29 of 31 test meshes make a solid (27 before); the M64 screw and the shaft coupler do not. Finer meshes of big screws take longer (M30 6 s, M64 13 s). **Not tried in a page.** Checked: typecheck, docs, layers; node scripts on samples.
+
+## Handoff 2981 — 2026-12-24
+
+`in_3413`: the M64 screw now makes a solid (a cylinder no longer takes in the first band of a small round; a round is also looked for about a found cylinder's axis). The shaft coupler is **only half done**: all its triangles are recognised, but no solid is made, because two equal holes cross on curves that are neither lines nor circles; spline edges were tried and not kept (the bore's face came out wrong). 30 of 31. **Not tried in a page.** Checked: typecheck, docs, layers; node scripts on samples.

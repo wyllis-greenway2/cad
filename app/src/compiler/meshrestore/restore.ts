@@ -1,5 +1,5 @@
 // The file doctor (`dec_mesh_restore`): find the surfaces a coarse mesh was cut from, and cut it again, finely. The corners of a tessellated mesh lie on the true surface, so the surface is fitted to them.
-import { add, sub, mul, dot, cross, len, unit, plane, curved, facing, ringOnly, straight, type V, type Surface } from "./fit.ts";
+import { add, sub, mul, dot, cross, len, unit, plane, curved, facing, ringAbout, ringOnly, straight, type V, type Surface } from "./fit.ts";
 
 export interface Mesh { vertices: ArrayLike<number>; triangles: ArrayLike<number> }
 export interface Result { vertices: number[]; triangles: number[]; surfaces: { text: string; triangles: number }[]; moved: number; fitTol: number; /** triangles of a shape not recognised, left as they came */ left: number; /** for each triangle: the number of its curved surface, or FLAT, UNSURE (left as it came) or KEPT (turned off by the person) */ tags: number[]; /** how many curved surfaces were made finer */ curves: number; /** the faces of the part as recognised: each a connected piece of one surface, with the triangles of the mesh given that lie on it */ faces: { surface: Surface; triangles: number[] }[] }
@@ -74,6 +74,18 @@ export function restore(mesh: Mesh, off: ReadonlySet<number> = new Set(), chord 
     if (patch.size >= 6 && (best as Found | null)?.s.type !== "torus") { const s = fit(patch, ringOnly); if (s) offer(patch, s); }
     return best;
   };
+  // a small round running off a cylinder or cone shares its axis, so it is looked for the moment that is found, before its pieces are taken for scraps of something else
+  const rim = (s: Surface): number[] => {
+    if (s.type !== "cylinder" && s.type !== "cone") return [];
+    const gs = new Set<number>(), queue: number[] = [];
+    const take = (x: number) => { if (!owner[x] && !gs.has(x) && groups[x]!.length <= 4 && (s.type === "cone" || points([x]).every((p) => s.dist(p) <= 0.05 * s.r!))) { gs.add(x); queue.push(x); } };
+    owner.forEach((o, g) => { if (o === s) next[g]!.forEach(take); });
+    for (let h = 0; h < queue.length; h++) next[queue[h]!]!.forEach(take);
+    const ring = gs.size < 3 ? null : ringAbout(points(gs), [...gs].flatMap((g) => groups[g]!.map((t) => facets[t]!)), tol, s.o, s.a!);
+    if (!ring) return [];
+    for (const g of gs) owner[g] = ring;
+    return [...gs];
+  };
   // the one that explains most triangles first. What was found is kept; it is looked for again only when some of it has been taken by another, and then it can only be smaller
   // and again over what is left once the big ones have their facets: a small round beside them was not to be seen while they were in its patch
   // (after the first, only the pieces within two steps of a surface just found are asked again: the others have the patch they had)
@@ -90,11 +102,28 @@ export function restore(mesh: Mesh, off: ReadonlySet<number> = new Set(), chord 
     while (open.length) {
       open.sort((a, b) => size(a.f.gs) - size(b.f.gs));
       const top = open.pop()!;
-      if (![...top.f.gs].some((x) => owner[x])) { const s = fit(top.f.gs, top.f.s.type === "torus" ? ringOnly : undefined) ?? top.f.s; for (const g of top.f.gs) { owner[g] = s; taken.push(g); } continue; }
+      if (![...top.f.gs].some((x) => owner[x])) {
+        // fitted again on all it has and grown again, until it takes no more: a surface found on a short arc is a little out further on
+        let gs = top.f.gs, s = top.f.s;
+        for (;;) {
+          s = fit(gs, s.type === "torus" ? ringOnly : undefined) ?? s;
+          const more = grow(gs, s).gs;
+          if (more.size === gs.size || !fit(more, s.type === "torus" ? ringOnly : undefined)) break;
+          gs = more;
+        }
+        for (const g of gs) { owner[g] = s; taken.push(g); }
+        taken.push(...rim(s)); continue;
+      }
       for (const g of top.f.gs) { if (owner[g]) continue; const f = from(g); if (f) { open.push({ seed: g, f }); break; } }
     }
     again = new Set(taken.flatMap((g) => [...next[g]!].flatMap((x) => [x, ...next[x]!])).filter((g) => !owner[g]));
   }
+  // what lies on a surface as it ended up fitted, and runs off it, is of it too
+  for (const s of new Set(owner)) {
+    if (!s) continue;
+    for (const g of grow(new Set(owner.flatMap((o, g) => (o === s ? [g] : []))), s).gs) owner[g] = s;
+  }
+
   // a doubt: two curved surfaces that run into each other at a slant. A CAD part's blends are tangent and its corners sharp, so a slant says a surface was taken for another (a ring-shaped fillet read as a stack
   // of cones). The less simple of the two is not believed, both when they are of one kind, and its triangles stay as they came
   const rank = { plane: 0, cylinder: 1, cone: 2, sphere: 2, torus: 2 } as const;
@@ -107,6 +136,8 @@ export function restore(mesh: Mesh, off: ReadonlySet<number> = new Set(), chord 
     const [i, j] = e.split(",").map(Number) as [number, number];
     if ([i, j].every((v) => Math.abs(dot(a.normal(P[v]!), b.normal(P[v]!))) > 0.995)) continue;
     const [m, n] = [explains.get(a)!, explains.get(b)!];
+    // two holes that run into each other (axes that are not parallel, each with facets enough of its own) meet at a slant and are both real
+    if (a.a && b.a && Math.abs(dot(a.a, b.a)) < 0.9 && Math.min(m, n) >= 12) continue;
     if (m > 4 * n) doubted.add(b);
     else if (n > 4 * m) doubted.add(a);
     else {

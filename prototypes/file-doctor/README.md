@@ -32,10 +32,9 @@ Volume, mm3 (true / coarse / restored):
 ## Real parts (24 pairs from the FreeCAD parts library, 2026-12-24)
 - Each part twice: a coarse STL cut here from its STEP, and the library's own STL beside it (another export). All 48 outputs closed; none took over 1 s (over a minute before the search kept what it had found).
 - Bearings, washers, rings, bars and sections: within 0.1% of the true volume after, most within 0.03%.
-- Socket head screws were weak; mended the same day (`in_3406`). The causes: the small round on the head's top edge (radius 0.03 mm on an M8) was read as flats, and it in turn cast doubt on the whole side of the head. Now, on the eight coarse screws cut here, all but the M64 (70 triangles left) have every triangle recognised, and seven convert to a solid (one did before). Volume off: M8 and above 0.12% or less, M4 0.39%, M1.6 1.27% (the cause of the last two not examined).
-- Still failing to convert: the M64 screw (the kernel stops) and the shaft coupler (a boundary that is neither a line nor a circle). 29 of 31 test meshes convert.
-- The library's own finer STLs of the big screws take longer than they did (M30: 6 s; M64: 13 s, with 1184 triangles still left).
-- One got further from the truth in volume (the shaft coupler's library STL, 0.203% to 0.236%); not examined.
+- Socket head screws were weak; mended the same day (`in_3406`, `in_3413`). The causes: the small round on the head's top edge (radius 0.03 mm) was read as flats or swallowed by the cylinder beside it, and it in turn cast doubt on the whole side of the head. Now all eight coarse screws cut here have every triangle recognised and convert to a solid (one did before). Volume off: M8 and above 0.12% or less, M4 0.39%, M1.6 1.27% (the cause of the last two not examined).
+- The shaft coupler: every triangle is recognised now, so the finer mesh works, but it does not convert to a solid. Two holes of one size cross in it, along curves that are neither lines nor circles. Curves drawn through points were tried in the solid builder: the engine still made the bore's face wrongly, and the code was not kept. 30 of 31 test meshes convert.
+- The library's own finer STLs of the big screws take longer than they did (M30: 4 s; M64: 10 s, with 1360 triangles still left).
 - Volume is a rough measure: it does not show a surface in the wrong place that another makes up for. A distance to the true surface is the measure to add.
 
 ## Not learned yet

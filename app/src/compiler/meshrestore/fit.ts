@@ -21,7 +21,8 @@ export function facing(s: Surface, f: Facet): boolean {
   }
   // a ball is asked at the corners too: two rims of a tall cylinder lie on a ball, which faces as the cylinder does at its middle and well away from it at its ends
   if (s.type === "sphere" && !f.at.every((p) => Math.abs(dot(s.normal(p), f.n)) > 0.85)) return false;
-  return Math.abs(dot(n, f.n)) > 0.75;
+  // a cylinder's or cone's own facets face as it does at their middles to within a few degrees; a band of a small round running off it leans further, and is not taken in
+  return Math.abs(dot(n, f.n)) > (s.type === "cylinder" || s.type === "cone" ? 0.98 : 0.75);
 }
 
 /** Eigenvalues (rising) and eigenvectors of a symmetric matrix (Jacobi turns). */
@@ -122,6 +123,28 @@ function sphere(pts: V[]): Surface | null {
   return { type: "sphere", o: c, r, text: `sphere radius ${round(r)}`, dist: (p) => Math.abs(len(sub(p, c)) - r), project: (p) => add(c, mul(unit(sub(p, c)), r)), normal: (p) => unit(sub(p, c)) }; // i18n:ok not shown to people
 }
 
+/** The ring-shaped surface about the axis through `f.p`: a circle of radius `r`, centred `z` along the axis and `R` out from it. */
+function ringOf(f: { p: V; a: V }, R: number, z: number, r: number): Surface {
+  const spine = (q: V): V => { const v = sub(q, f.p), h = dot(v, f.a), side = sub(v, mul(f.a, h)); return add(f.p, add(mul(f.a, z), mul(unit(side), R))); };
+  return { type: "torus", o: add(f.p, mul(f.a, z)), a: f.a, r: R, small: r, text: `ring round radius ${round(r)} at radius ${round(R)}`, dist: (q) => Math.abs(len(sub(q, spine(q))) - r), project: (q) => add(spine(q), mul(unit(sub(q, spine(q))), r)), normal: (q) => unit(sub(q, spine(q))) }; // i18n:ok not shown to people
+}
+
+/** A ring-shaped round about an axis already known (that of the cylinder or cone it runs off): only the circle of its cross section is sought, which the corners of even a few facets fix. */
+export function ringAbout(pts: V[], facets: Facet[], tol: number, p: V, a: V): Surface | null {
+  const at = pts.map((q) => { const v = sub(q, p), h = dot(v, a); return [len(sub(v, mul(a, h))), h] as const; });
+  const mr = at.reduce((s, q) => s + q[0], 0) / at.length, mh = at.reduce((s, q) => s + q[1], 0) / at.length, near = at.map(([r, h]) => [r - mr, h - mh] as const);
+  const c = solve(near.map(([r, h]) => [2 * r, 2 * h, 1]), near.map(([r, h]) => r * r + h * h));
+  if (!c) return null;
+  const R = mr + c[0]!, z = mh + c[1]!, r = Math.sqrt(c[2]! + c[0]! ** 2 + c[1]! ** 2);
+  if (!(R > 1e-3 && r > 1e-3 && r < R)) return null;
+  // three rings of corners lie on some circle whatever they were cut from: four at least are evidence
+  const levels: (readonly [number, number])[] = [];
+  for (const w of at) if (!levels.some((u) => Math.hypot(u[0] - w[0], u[1] - w[1]) < 0.02 * r)) levels.push(w);
+  if (levels.length < 4) return null;
+  const s = ringOf({ p, a }, R, z, r);
+  return pts.every((q) => s.dist(q) <= tol) && facets.every((f) => facing(s, f)) ? s : null;
+}
+
 // A ring-shaped round: a circle swept round an axis
 function torus(pts: V[], facets: Facet[]): Surface | null {
   // the line each facet faces along passes through the axis (near enough): the line that all of them cross best
@@ -162,9 +185,7 @@ function torus(pts: V[], facets: Facet[]): Surface | null {
     const levels: [number, number][] = [];
     for (const q of pts) { const w = profile(f, q); if (!levels.some((u) => Math.hypot(u[0] - w[0], u[1] - w[1]) < 0.02 * r)) levels.push(w); }
     if (levels.length < 4) continue;
-    const spine = (q: V): V => { const v = sub(q, f.p), h = dot(v, f.a), side = sub(v, mul(f.a, h)); return add(f.p, add(mul(f.a, z), mul(unit(side), R))); };
-    const found: Surface = { type: "torus", o: add(f.p, mul(f.a, z)), a: f.a, r: R, small: r, text: `ring round radius ${round(r)} at radius ${round(R)}`, dist: (q) => Math.abs(len(sub(q, spine(q))) - r), project: (q) => add(spine(q), mul(unit(sub(q, spine(q))), r)), normal: (q) => unit(sub(q, spine(q))) }; // i18n:ok not shown to people
-    return found;
+    return ringOf(f, R, z, r);
   }
   return null;
 }

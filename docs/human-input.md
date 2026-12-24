@@ -14248,3 +14248,9 @@ Answering "Should I build both into the prototype?" (perfecting picked pieces an
 ## in_3412 — 2026-12-24 — directive
 
 > okay now let's go back to improving the screws
+
+## in_3413 — 2026-12-24 — directive
+
+(answering "Should I fix the M64 screw and shaft coupler next?")
+
+> Fix those two parts
