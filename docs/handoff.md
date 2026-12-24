@@ -5844,3 +5844,6 @@ The human asked (`in_1632`) for the arrow to be generic for anything that moves 
 
 ## Handoff 1565
 `in_1850`: **brainstorm of a part splitter** (no code, no tests run). Recorded as the open `q_part_splitter` (the AI's proposal, nothing approved): cuts, joints and pieces; machine limits as plain data; joints as data with the ways they come apart; an assembly-order check; manual first. It bears on `dec_manufacturing_prep` point 2 (the split in a manufacturing version) and `in_1796` (the human then called the print splitter the less valuable route). **Next:** the human answers what "puzzle" means, where the parts come from, and whether it is a modeling tool or part of a print route.
+
+## Handoff 1566
+`in_1851`: **the splitter's first version is for 3D printing** (`dec_splitter_print_first`), and a look at other tools (no code, no tests run). Findings are in `q_part_splitter`, sources indexed. Most user evidence is GitHub issues; Reddit and the maker forums were not read (forum and help pages were blocked by the environment's network). **Next:** ask whether the parts to split are mostly modelled here or downloaded meshes, then propose the first slice.

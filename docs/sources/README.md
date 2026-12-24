@@ -245,3 +245,13 @@ All `searched`: only web search results and their summaries were seen, none of t
 | Mesh to CAD research: LIRMM (https://hal-lirmm.ccsd.cnrs.fr/lirmm-00857347v1), Mesh2Brep (https://arxiv.org/html/2312.04962v1), NOVEDGE overview (https://novedge.com/blogs/design-news/mesh-to-brep-from-scans-to-intentful-editable-b-reps) | searched | the pipeline and its unsolved part (blends); no commercial tool was compared | same |
 | STEP metadata: SOLIDWORKS help on reading user-defined attributes (https://help.solidworks.com/2022/English/SolidWorks/sldworks/c_info_supported_thirdparty_cad_files.htm), Fusion metadata request (https://forums.autodesk.com/t5/fusion-design-validate-document/fusion360-step-file-export-with-useful-metadata-feature-request/td-p/14051288), Wikipedia and Library of Congress on ISO 10303-21 | searched | what is known on custom data in STEP | `q_step_embedded_history` |
 
+
+## Part splitters for 3D printing (`q_part_splitter`, `in_1851`)
+
+| Source | Status | Rights | Used for | Recorded in |
+|---|---|---|---|---|
+| GitHub issues: OrcaSlicer 6976 and 5649, BambuStudio 13185 and 7565, PrusaSlicer 9382, 9771 and 15849 (https://github.com/OrcaSlicer/OrcaSlicer/issues/6976 and the like), 2026-12-24 | read, second hand (a subagent's summary) | public issue pages | users' complaints about slicer cut tools | `q_part_splitter` |
+| dovetail, README (https://github.com/mitsinsar/dovetail), 2026-12-24 | read, second hand (a subagent's summary) | not checked; no code used | what a free splitter already does | `q_part_splitter` |
+| Fabbaloo on LuBan's price and alternatives (https://www.fabbaloo.com/news/free-3d-splitter-tool-simplifies-breaking-large-models-into-printable-segments), inov3d (https://inov3d.net/luban/), splicestl (https://splicestl.com/split-stl-luban), 2026-12-24 | searched | web articles; splicestl is a competitor | likes and dislikes of LuBan | `q_part_splitter` |
+| Vendor tool pages: PrintPal (https://printpal.io/tools/3d-model-splitter), any3d.cc, stl-splitter.com, split.actionbox.ca, printsplit.com, EasySlice Print (https://extensions.blender.org/add-ons/easy-slice-print/), 2026-12-24 | searched | vendor pages | which splitters exist | `q_part_splitter` |
+| Guides and forums on splitting, fit and assembly: x3dstudios.com, 3dx.info, sovol3d.com, Prusa forum and help, Bambu forum and wiki, 2026-12-24 | searched | web pages | fit values, assembly problems, mesh errors | `q_part_splitter` |

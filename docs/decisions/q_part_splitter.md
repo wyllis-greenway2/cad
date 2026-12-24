@@ -3,7 +3,7 @@ id: q_part_splitter
 kind: question
 status: open
 origin: ai-unreviewed
-human_input: in_1850
+human_input: in_1850, in_1851
 date: 2026-12-24
 depends_on:
   - prin_manufacture_agnostic: a splitter in the modeler may take only plain sizes and angles, never a machine or route
@@ -21,6 +21,10 @@ The human asked to brainstorm (`in_1850`). The AI's proposal, none of it approve
 5. **Manual first** (place planes, joints appear, findings live), automatic suggestion of planes later.
 
 **To settle with the human:** what "puzzle" means (glued or bolted, or holding itself together); where the parts come from (modelled here or imported meshes); whether the splitter is a modeling tool with typed limits or part of a print route.
+
+## Other tools: what was found (2026-12-24, `in_1851`; sources in `docs/sources/README.md`)
+
+The printing version comes first (`dec_splitter_print_first`). Read on GitHub: users of the slicers' cut tools ask for more than one dovetail per cut (OrcaSlicer closed it as done, Bambu Studio's is open); one report of connectors staying on the uncut mesh (Bambu Studio, closed unfixed for lack of information), one of none appearing (PrusaSlicer, open, not reproduced), and cut information lost on STL export (PrusaSlicer, working as designed). Seen only in search results: boolean and non-manifold errors after cuts, manual connector placement, no fit to the bed, fit values from 0.15 to 0.5 mm with "print a test pair", connectors breaking thin walls, pins snapping across layers, LuBan liked as easy and disliked for price. Several free splitters already fit the bed and add pegs, so that alone is not a difference. Not read: Reddit and the maker forums.
 
 ## Rationale
 
