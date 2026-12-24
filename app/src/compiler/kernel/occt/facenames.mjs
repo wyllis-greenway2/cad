@@ -390,7 +390,16 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies, copies, 
       const kids = kidsOf.get(m.name).filter((i) => given[i] === null && !foreign(m, faces[i]));
       if (!kids.length) continue;
       const gap = (i) => Math.hypot(m.c[0] - faces[i].c[0], m.c[1] - faces[i].c[1], m.c[2] - faces[i].c[2]);
-      const pick = kids.reduce((x, y) => (gap(y) < gap(x) - tol ? y : x)); // (two pieces as near: the first face, not the one the last digits favour)
+      // (pieces in the name's own surface are chosen as the matching by place chose among them, in its own numbers: files saved before hold that choice. A flat one: the nearer, of two as near the one whose box is
+      // most like the name's; a round one: the nearer, of two as near the first. Far from the name's point is added as there, so that the last digits do not choose)
+      const like = (i) => (m.lo && m.hi && faces[i].lo && faces[i].hi ? boxGap(m, faces[i]) : 0);
+      const score = (i) => (near(m.c, faces[i].lo, faces[i].hi, tol) ? gap(i) : gap(i) + 1e6);
+      const inIt = (i) => (m.kind === "cyl" ? faces[i].kind === "cyl" && sameCyl(faces[i], m) : !m.kind && faces[i].kind === "plane" && dot(faces[i].n, m.n) >= 1 - 1e-6 && Math.abs(dot(faces[i].n, [m.c[0] - faces[i].c[0], m.c[1] - faces[i].c[1], m.c[2] - faces[i].c[2]])) <= tol);
+      // (every free piece of the name's own face in that surface, though the record names only some of them: the matching by place looked at them all)
+      const level = faces.map((f, i) => i).filter((i) => given[i] === null && inIt(i) && !foreign(m, faces[i]) && (kids.includes(i) || reaches(m, faces[i])));
+      let pick = null, least = Infinity, liked = Infinity;
+      for (const i of level) if (m.kind === "cyl" ? score(i) < least : score(i) < least - tol || (score(i) <= least + tol && like(i) < liked)) { pick = i; least = Math.min(score(i), least); liked = like(i); }
+      pick ??= kids.reduce((x, y) => (gap(y) < gap(x) ? y : x));
       given[pick] = m.name; taken.add(pick); named.add(m.name); unplaced.delete(m);
     }
   }
@@ -792,18 +801,23 @@ const apart = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
 /** Whether an edge stands exactly where a reference last saw its line: the same middle and the same ends, either way round. */
 const standsAt = (x, r) => !!(r.a && r.b && r.mid) && apart(x.mid, r.mid) < SAME_PLACE && ((apart(x.a, r.a) < SAME_PLACE && apart(x.b, r.b) < SAME_PLACE) || (apart(x.a, r.b) < SAME_PLACE && apart(x.b, r.a) < SAME_PLACE));
 /**
- * Whether an edge runs abreast of the point `p` (a reference's stored middle): a straight edge has it between its ends, along itself (the edge may have moved across, with a wall that was pulled); an arc has it within
- * the angle it spans (its radius may have changed). A sibling piece of a split line or circle does not.
+ * Whether an edge runs abreast of a reference's stored line: a straight edge has its stored middle between its ends, along itself, or runs along part of the stretch the line had (the edge may have moved across, with a
+ * wall that was pulled, and have grown shorter, with a body made less deep); an arc has the middle within the angle it spans (its radius may have changed). A sibling piece of a split line or circle does neither.
  */
-function abreast(x, p) {
+function abreast(x, r) {
+  const p = r.mid;
   if (!p) return true;
   const ab = [x.b[0] - x.a[0], x.b[1] - x.a[1], x.b[2] - x.a[2]], am = [x.mid[0] - x.a[0], x.mid[1] - x.a[1], x.mid[2] - x.a[2]];
   if (apart(x.a, x.b) < SAME_PLACE) return true; // (a whole circle)
   const circle = circleOf(x.a, x.mid, x.b);
   const len = dot(ab, ab);
   if (!circle || Math.hypot(...[0, 1, 2].map((k) => am[k] - (ab[k] * dot(am, ab)) / len)) < SAME_PLACE) { // straight
-    const t = dot([p[0] - x.a[0], p[1] - x.a[1], p[2] - x.a[2]], ab) / len;
-    return t >= -1e-6 && t <= 1 + 1e-6;
+    const along = (q) => dot([q[0] - x.a[0], q[1] - x.a[1], q[2] - x.a[2]], ab) / len;
+    const t = along(p);
+    if (t >= -1e-6 && t <= 1 + 1e-6) return true;
+    if (!r.a || !r.b) return false;
+    const [u, v] = [along(r.a), along(r.b)];
+    return Math.min(1, Math.max(u, v)) - Math.max(0, Math.min(u, v)) > 1e-6;
   }
   const n = [ab[1] * am[2] - ab[2] * am[1], ab[2] * am[0] - ab[0] * am[2], ab[0] * am[1] - ab[1] * am[0]];
   const l = Math.hypot(...n) || 1, k = n.map((v) => -v / l); // (turning from a through mid to b is positive about `k`)
@@ -868,7 +882,7 @@ export function namedEdgeRefs(names, refs) {
     const ranked = /^(.*)#\d+$/.exec(r.name);
     if (!same.length && ranked) {
       const pieces = of(ranked[1]);
-      same = pieces.length === 1 && abreast(pieces[0], r.mid) ? pieces : pieces.filter((x) => standsAt(x, r)).slice(0, 1);
+      same = pieces.length === 1 && abreast(pieces[0], r) ? pieces : pieces.filter((x) => standsAt(x, r)).slice(0, 1);
     }
     if (!same.length) { const stood = standingBeside(names, r); if (stood) same = [stood]; } // (a file saved when one of the two faces went by another face's name)
     if (!same.length) throw new Error(`line not found (${r.name} is not an edge of the body any more)`);

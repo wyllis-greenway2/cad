@@ -1548,9 +1548,8 @@ const OPS = {
       let sld = prism(op.profile, op.holes, dist, back);
       for (const f of op.also ?? []) sld = sld.fuse(prism(f.profile, f.holes, f.distance === undefined ? dist : resolve(f.distance, ctx.params), back)); // siblings extruded together (each may have a depth of its own, `in_351`)
       if (ownKey) {
-        const held = deepCopy(sld); // (kept as built: the booleans of this step are given `sld` itself, and change what they are given)
-        prisms.set(ownKey, { solid: held, roles: ctx.roleFigs ? [...ctx.roleFigs.entries()].filter(([k]) => !had.has(k)) : null });
-        keepWithin(prisms, ownKey, held);
+        prisms.set(ownKey, { solid: sld, roles: ctx.roleFigs ? [...ctx.roleFigs.entries()].filter(([k]) => !had.has(k)) : null });
+        keepWithin(prisms, ownKey, sld);
       }
       return sld;
     };
