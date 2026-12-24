@@ -10924,3 +10924,7 @@ Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date un
 ## Handoff 3020 — 2026-12-24
 
 `in_3458`: **Make solid** for a mesh with nothing to smooth, and a mesh that makes no solid is kept as the smoother mesh (up to 6,000 triangles; `smoothedShells`). Checked in node through the app's import, step and export: fine cylinder and plate become solids (3 and 7 faces), the shaft coupler stays a mesh with the note. **The buttons and words are not tried in a page**; translations are machine made. Typecheck, layers, i18n, words, docs pass.
+
+## Handoff 3021 — 2026-12-24
+
+`in_3459`: targeted testing of the day's naming and honesty work, at `9e307b74`. Unit: 253 test files, 2042 of 2051 pass, typecheck and layers pass. Page: the "?" mark and Pick again work in the cases built, with the faults pinned at the top of the roadmap. `test/modelpanel.test.ts` brought up to date for the Clearances entry (`in_3410`). No app code changed. The main line has moved on since; its newer commits were not tested. Next: the owner says what to mend.

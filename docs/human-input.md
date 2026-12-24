@@ -14474,3 +14474,9 @@ The splitter: why the 64 piece limit; it is slow and recalculates as things are 
 (answering "Should I add **Make solid** and let you keep the smoother mesh when a solid isn't possible?")
 
 > Fill both STL gaps
+
+## in_3459 — 2026-12-24 — directive
+
+> can you run targeted testing? our full testing suite takes days to finish
+
+(authorizes a targeted check of the day's naming and honesty work: the test files of those areas, and what bears on them; not the full suite.)

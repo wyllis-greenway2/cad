@@ -28,10 +28,10 @@ test("the History list has three buttons, History, Sketches and Bodies, with Par
   let st = three();
   st = reduce(st, { type: "panel", name: "history" }, env);
   assert.equal(panel(st).title, "History");
-  assert.deepEqual(panel(st).tabs!.map((t) => [t.label, t.on, !!t.more]), [["History", true, false], ["Sketches", false, false], ["Bodies", false, false], ["Params", false, true], ["Groups", false, true]]); // (the last two are `more`: not buttons of their own, under the "…", `in_3131`)
+  assert.deepEqual(panel(st).tabs!.map((t) => [t.label, t.on, !!t.more]), [["History", true, false], ["Sketches", false, false], ["Bodies", false, false], ["Params", false, true], ["Groups", false, true], ["Clearances", false, true]]); // (the last two are `more`: not buttons of their own, under the "…", `in_3131`)
   st = reduce(st, { type: "panel", name: "bodies" }, env);
   assert.equal(st.panel, "bodies");
-  assert.deepEqual(panel(st).tabs!.map((t) => t.on), [false, false, true, false, false]);
+  assert.deepEqual(panel(st).tabs!.map((t) => t.on), [false, false, true, false, false, false]);
 });
 
 test("each sketch is a row of its own before the first step made from it, with its eye (`in_1972`)", () => {
