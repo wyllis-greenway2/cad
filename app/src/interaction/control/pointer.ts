@@ -42,7 +42,7 @@ import type { OpKind, Op } from "../operations.ts";
 import { mirrorAcross } from "../mirror.ts";
 import { startOp, surfaceAxes, canPickFor } from "../operations.ts";
 import { similarTo } from "../similar.ts";
-import { whyNotGroup, whyNotUngroup, whyNotCombine, whyNoBoolean, applyCut, pickAlign, pickProject, pickSubtract } from "./select.ts";
+import { whyNotGroup, whyNotUngroup, whyNoBoolean, applyCut, pickAlign, pickProject, pickBoolean } from "./select.ts";
 import { projector, nearTolMm } from "../camera.ts";
 import { settings } from "../../shared/settings.ts";
 import { cutGhosts, ghostHit } from "../cutghost.ts";
@@ -286,8 +286,7 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
     if (r.tool) return [r.id, { ...base, enabled: true, why: null }];
     if (r.select === "similar") { const q = similarTo(sc, sel); return [r.id, { ...base, enabled: q.ok, why: q.ok ? null : q.why }]; }
     if (r.select === "surface") { const q = similarTo(sc, sel, ["surface"]); const face = sel.length > 0 && sel.every((x) => sc.parts[x]?.kind === "plane" && sc.parts[x]?.origin === "body"); return [r.id, { ...base, enabled: q.ok && face, why: q.ok && face ? null : q.ok ? "select a face of the body first" : q.why }]; }
-    if (r.select === "combine" && r.id !== "combine:parts") { const why = whyNoBoolean(session); return [r.id, { ...base, enabled: !why, why }]; } // (every boolean can be chosen whenever the model has two bodies: Add and Intersect take all of them unless some are selected, Subtract asks which cut and which are cut, `in_1337`)
-    if (r.select === "combine") { const why = whyNotCombine(session); return [r.id, { ...base, enabled: !why, why }]; }
+    if (r.select === "combine") { const why = whyNoBoolean(session); return [r.id, { ...base, enabled: !why, why }]; } // (every boolean can be chosen whenever the model has two bodies: Add and Intersect take all of them unless some are selected, Subtract asks which cut and which are cut, `in_1337`)
     if (r.select === "hard") {
       const bodies = sel.filter((x) => sc.parts[x]?.kind === "body" && !!(sc.parts[x] as { id?: string }).id);
       const every = bodies.length > 0 && bodies.every((x) => isHard(sc, x));
@@ -762,13 +761,13 @@ export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env:
   if (s.awaiting?.align && !s.tool && !s.op && !s.repeat) return pickAlign(s.box ? { ...s, box: null } : s, candidatesAt(sceneOf(s.session), projector(s.cam, env.w, env.h).view(i.x, i.y), pickOpts(s)).map((c) => c.ref));
   // Project waits for what to project (`dec_feature_project_edges`): each click adds a body, or a face or an edge, or takes it out again
   if (s.awaiting?.project && !s.tool && !s.op && !s.repeat) return pickProject(s.box ? { ...s, box: null } : s, candidatesAt(sceneOf(s.session), projector(s.cam, env.w, env.h).view(i.x, i.y), pickOpts(s)).map((c) => c.ref));
-  // Subtract is up: a click on a body takes it in or out; a click elsewhere leaves things as they are (the selection is the bodies, and a change of it would give the tool up)
-  if (s.cut?.whole?.mode === "subtract" && !s.cut.whole.edit && !s.tool && !s.op && !s.repeat) {
+  // the boolean tool is up: a click on a body takes it in or out; a click elsewhere leaves things as they are (the selection is the bodies, and a change of it would give the tool up). A step opened again keeps its bodies
+  if (s.cut && !s.tool && !s.op && !s.repeat) {
     const sc0 = sceneOf(s.session);
     const top = candidatesAt(sc0, projector(s.cam, env.w, env.h).view(i.x, i.y), pickOpts(s)).find((c) => sc0.parts[c.ref]?.origin !== "world");
     const body = top ? objectOf(sc0, top.ref) : null;
     const next = s.box ? { ...s, box: null } : s;
-    return body && sc0.parts[body]?.kind === "body" && i.count < 2 ? pickSubtract(next, body) : next; // (the second click of a double click would take it straight out again)
+    return !s.cut.edit && body && sc0.parts[body]?.kind === "body" && i.count < 2 ? pickBoolean(next, body) : next; // (the second click of a double click would take it straight out again)
   }
   if (s.awaiting?.many && !s.tool && !s.op && !s.repeat) { // (an item that needs several bodies: each click on a body, or any part of one, adds that body, or takes it out again, `in_1333`)
     const sc0 = sceneOf(s.session);

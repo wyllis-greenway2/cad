@@ -122,6 +122,9 @@ export interface Facts {
   sizes: number;
   /** the choices of the open operation that are on (`Option.id` of the bottom bar), and `gap` while a loft has a distance typed */
   options?: readonly string[];
+  /** the boolean tool while it is up: what it was opened as, and which of its bodies (1 the first taken) are marked − */
+  cutting?: "subtract" | "intersect" | "parts";
+  cutMinus?: number[];
   /** what the drawing lessons read of the sketch (`mini/sketch.ts`): the numbers that are locked, the places of the drawn points (with radii and spline points), how many curves, construction curves, spline points and closed figures, the texts, and what is typed in an armed tool's boxes */
   draw?: { held: readonly number[]; at: string; curves: number; construction: number; splinePts: number; faces: number; texts: string; typed: readonly [string, string]; /** the armed tool's box that takes the keys */ field: number; /** the locked numbers of what is picked */ pickedHeld: readonly number[]; /** drawn closed figures picked */ facesPicked: number };
   /** the gear box while the gear tool is on (`mini/gears.ts`): the numbers typed, by their key (`GearKey`), whether a click has set the size, whether it changes a gear that is made, and whether it offers to make the meshing gear */
@@ -150,16 +153,11 @@ export interface Facts {
   picked: number;
   /** the Project tool has had its kind of lines chosen */
   linesChosen: boolean;
-  /** how many parts (or whole bodies) the Parts, Subtract or Intersect bubbles are keeping */
-  partsKept?: number;
   /** the Fastener tool's panel is open (the page says it: `learn.ts`) */
   holesOpen?: boolean;
   /** a question (a dialog) is open (the page says it: `learn.ts`) */
   asking: boolean;
-  cutting?: boolean;
   asksBodies?: boolean;
-  cutTargets?: number;
-  cutSwapped?: boolean;
   /** the open hollow's mode: the faces picked are the open ones, or the walls kept, or nothing is open */
   hollowMode?: string;
   /** how many points the armed tool has had set (0: none, or no tool) */

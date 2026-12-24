@@ -417,7 +417,6 @@ export const PICTURES: Readonly<Record<string, Picture>> = {
   "boolean/askafter": { at: [150, 40], draw: (p) => A() + B() + (p > 0.5 ? lit(rect(96, 24, 76, 54)) + tag(150, 100, "1", true) + tag(56, 90, "2", true) : tag(190, 108, "?", true)) },
   "boolean/edit": { at: [184, 34], draw: (p) => path("M42 46H96V78H132V108H42Z", ON, 1.6, C.demoBody) + (p > 0.5 ? face(rect(96, 24, 76, 54), C.demoBodyTop) : dash([96, 46], [96, 24], [172, 24], [172, 78], [132, 78])) + icon("pencil", 188, 108, TEAL) },
   "boolean/overlapkeep": { at: [150, 40], draw: (p) => (p > 0.5 ? dash([42, 46], [132, 46], [132, 108], [42, 108], [42, 46]) + B() + face(OVER, C.demoBody) + lit(OVER) : A() + B() + lit(OVER)) + tag(190, 108, "✓", p > 0.5) },
-  "boolean/separate": { at: [112, 62], draw: (p) => (p > 0.5 ? `<g transform="translate(-16 8)">${path("M42 46H96V78H132V108H42Z", ON, 1.6, C.demoBody)}</g><g transform="translate(20 -8)">${path("M96 24H172V78H132V46H96Z", ON, 1.6, C.demoBodyTop)}</g>` : A() + B() + lit(OVER)) + tag(30, 22, "2", p > 0.5) },
   // fasteners: a plate seen from above, its holes (`h`: x, y, radius), a screw head (a cross), a nut (six sides)
   "fasteners/sunk": plate((p) => when(p, [[72, 66], [148, 66]].map(([x, y]) => head(x!, y!, 12) + circ(x!, y!, 17, ON, 1.4)).join("")) + until(p, holes([[72, 66, 8], [148, 66, 8]]))),
   "fasteners/bore": plate((p) => when(p, [[72, 66], [148, 66]].map(([x, y]) => circ(x!, y!, 19, ON, 1.4, C.pale) + circ(x!, y!, 15, TEAL, 3) + head(x!, y!, 10)).join("")) + until(p, holes([[72, 66, 8], [148, 66, 8]]))),

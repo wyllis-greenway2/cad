@@ -2519,6 +2519,41 @@ const OPS = {
       if (op.skip && op.skip.length) { const gone = new Set(op.skip); result = result.filter((_, i) => !gone.has(i)); if (!result.length && !found.rest.length) throw new Error("nothing would be left of the parts chosen"); } // (a part of the result that was deleted since: its number in the result, `in_1320`)
       return { kind: "solid", shape: makeCompound([...found.rest, ...result]), first: op.bodies[0] };
     }
+    // "marks" (`dec_boolean_cut`): each body adds or cuts (`op.minus`, the names that cut), `fuse` joins what is solid, `discard` throws away what the cutting bodies leave, `split` cuts every body where it
+    // crosses another. Without `split` only one case comes here: several bodies that add, joined, less those that cut.
+    if (op.mode === "marks") {
+      const picked = found.picked, neg = op.bodies.map((id) => op.minus.includes(id));
+      const adders = picked.filter((_, i) => !neg[i]);
+      const gone = new Set(op.drop ?? []);
+      const joined = (list) => { if (list.length < 2) return list; let f = list[0]; for (const p of list.slice(1)) f = f.fuse(p); return lumpsOf(f); };
+      let result, chosen = [];
+      if (op.split) {
+        if (picked.length > 8) throw new Error("cut at intersections takes eight bodies at most");
+        const solid = [], hole = [], all = (1 << picked.length) - 1;
+        for (let mask = 1; mask <= all; mask++) {
+          // (solid: in no cutting body; where every body cuts, what all of them share)
+          const isHole = adders.length ? neg.some((n, i) => n && (mask >> i) & 1) : mask !== all;
+          if (isHole && op.discard) continue;
+          let region = null;
+          try {
+            for (let i = 0; i < picked.length; i++) if ((mask >> i) & 1) region = region ? region.intersect(picked[i].clone()) : picked[i].clone();
+            for (let i = 0; i < picked.length; i++) if (region && !((mask >> i) & 1)) region = region.cut(picked[i].clone());
+          } catch { region = null; } // (a part that is not there: nothing)
+          if (region) (isHole ? hole : solid).push(...lumpsOf(region));
+        }
+        result = [...(op.fuse ? joined(solid) : solid), ...hole];
+      } else {
+        const cutters = picked.filter((_, i) => neg[i]);
+        chosen = op.discard ? [] : op.bodies.flatMap((id, i) => (neg[i] && !gone.has(id) ? [{ id, shape: picked[i].clone() }] : []));
+        const done = adders.map((b) => { let r = b.clone(); for (const c of cutters) r = r.cut(c.clone()); return r; });
+        result = (op.fuse ? joined(done) : done).flatMap((d) => (op.fuse ? [d] : lumpsOf(d)));
+      }
+      const pins = chosen.map((x) => ({ id: x.id, key: solidKey(x.shape) }));
+      if (op.skip && op.skip.length) { const out = new Set(op.skip); result = result.filter((_, i) => !out.has(i)); }
+      if (!result.length) throw new Error("nothing would be left of the body");
+      const first = op.bodies.find((_, i) => !neg[i]) ?? op.bodies[0];
+      return { kind: "solid", shape: makeCompound([...found.rest, ...result, ...chosen.map((x) => x.shape)]), first, ...(pins.length ? { pins } : {}) };
+    }
     // a subtraction can cut several bodies at once (`in_1337`): the first `targets` bodies are each cut by all the others, which are the tools
     const nt = op.mode === "subtract" ? Math.max(1, Math.min(op.targets ?? 1, found.picked.length - 1)) : 1;
     const [first, ...others] = op.mode === "subtract" ? found.picked.slice(nt - 1) : found.picked;

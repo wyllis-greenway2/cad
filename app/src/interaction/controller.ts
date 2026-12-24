@@ -348,7 +348,7 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   // and Enter after a jump to an earlier step added it there, naming bodies that may not be there (review of `in_2705`). One opened or made by this very input is not touched.
   if (next.cut && next.cut === s.cut && next.session.history.cursor !== s.session.history.cursor) next = { ...next, cut: null };
   // a step opened again with its pencil at an earlier point (`in_2006`): when its operation is closed (kept or given up) the model goes back to the end of the history, where it was
-  if (next.stepBack && !next.op && !next.cut?.whole?.edit) { // (a Subtract or Intersect opened again has its bubbles up, not an operation, `in_2705`)
+  if (next.stepBack && !next.op && !next.cut?.edit) { // (a Subtract or Intersect opened again has its bubbles up, not an operation, `in_2705`)
     const h = next.session.history;
     next = { ...next, stepBack: false, ...(i.type !== "stepGo" && i.type !== "undo" && i.type !== "redo" && h.cursor < h.commands.length ? { session: { ...goToCursor(next.session, h.commands.length), click: next.session.click, message: next.session.message } } : {}) };
   }

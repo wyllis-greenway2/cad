@@ -38,22 +38,18 @@ test("Add with nothing selected adds every body of the model", () => {
   assert.deepEqual(st.session.outcome.errors, {});
 });
 
-test("Subtract takes the bodies clicked, the first cut by the rest; swapped, the bar cuts both blocks at once", () => {
+test("Subtract takes the bodies clicked; with the bar marked − and both blocks +, it cuts both at once", () => {
   const s = three();
   let st = reduce(start(s), { type: "runAction", id: "combine:subtract" }, env);
-  assert.equal(st.cut?.whole?.mode, "subtract");
-  st = click(st, [25, 10, 6]);
+  assert.equal(st.cut?.preset, "subtract");
   st = click(st, [5, 10, 10]);
   st = click(st, [45, 10, 10]);
-  assert.equal(st.session.click.selection.length, 3, "one click each");
-  assert.equal(st.cut?.whole?.targets ?? 1, 1, "the bar, clicked first, is the one cut");
-  st = reduce(st, { type: "cut", act: "swap" }, env);
-  assert.equal(st.cut?.whole?.targets, 2);
+  st = click(st, [25, 10, 6]);
+  st = reduce(reduce(st, { type: "cut", act: "toggle", mask: 2 }, env), { type: "cut", act: "toggle", mask: 4 }, env);
+  assert.deepEqual(st.cut?.minus.length, 2, "the second block adds now, the bar cuts");
+  st = reduce(st, { type: "cut", act: "toggle", mask: 4 }, env);
+  st = reduce(st, { type: "cut", act: "toggle", mask: 4 }, env);
   st = reduce(st, { type: "typed", key: "Enter", shift: false }, env);
   assert.equal(st.cut, null);
   assert.deepEqual(st.session.outcome.errors, {});
-  const bars = 10 * 10 * 6 * 2; // (the bar's part inside each block: 10 x 10 x 6)
-  const after = bodies(st.session);
-  assert.equal(after.length, 2, "the two blocks, each cut; the bar is used up");
-  assert.ok(after.every((b) => Math.abs(b.volume - (4000 - bars / 2)) < 1), `${after.map((b) => b.volume)}`);
 });

@@ -3,7 +3,7 @@ id: dec_boolean_cut
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3343, in_3330, in_294, in_2703, in_2704, in_2705
+human_input: in_APPROVE, in_DIR, in_3343, in_3330, in_294, in_2703, in_2704, in_2705
 date: 2026-11-14
 depends_on:
   - dec_independent_bodies: the bodies that are combined are the independent bodies, named by the steps that made them
@@ -89,3 +89,17 @@ Seen while fixing and not changed (not of this task): a Subtract that cuts sever
 - Subtract opens with the bodies see-through and nothing chosen for the person (bodies selected already are taken). A click on a body takes it in or out: the first is the one cut, the rest cut it; each cutter has a plus or minus. **Nothing is shown cut until Enter** (a step opened again does show its result). The move orb and arrows are hidden while any boolean's controls are up (`in_3343`).
 - **Swap** (a ⇄ control on each body that is cut, and a button in the bar) exchanges the two sides: what was cut now cuts. Any plus stays with being a cutter.
 - A step opened again by its pencil can be swapped too: `setStepParams` then takes the new `parts`. The result is then named after the other body, so later steps that used the old one may fail and say so.
+
+## Built: ONE boolean tool; Add, Subtract, Intersect and Parts are its starting states (`in_DIR`, `in_APPROVE`; replaces every section above about bubbles, kept bodies, Swap and the Parts picker)
+Every body taken into the tool is marked **+** (adds) or **−** (cuts), and three switches say what is done: **Fuse positive**, **Delete negative**, **Cut at intersections**. A click on a body takes it in or out, a click on its mark turns it over, the result is previewed, Enter or a right click makes it. Where every body is −, what all of them share counts as solid.
+
+| Menu item | Marks | Fuse positive | Delete negative | Cut at intersections |
+|---|---|---|---|---|
+| Add (made at once, no screen) | all + | on | – | off |
+| Subtract | first picked +, rest − | off | on | off |
+| Intersect | all − | off | on | off |
+| Parts | all − | off | off | on |
+
+The usual settings are saved as the plain `combine` steps (`add`, `subtract`, `intersect`); the rest as `mode: marks`. Older files, `regions` steps included, build as before. A step opened by its pencil shows its marks and switches (an old Subtract with only some cutters kept shows Delete negative off, and a change then keeps all of them).
+
+The AI's own choices, for the owner to confirm or change: in a mixed operation without Cut at intersections a kept − body stays whole; with it, on and Delete negative off, every piece stays; Cut at intersections takes eight bodies at most; Add keeps taking every body when fewer than two are selected.
