@@ -1,0 +1,34 @@
+# File doctor, stage 1 (throwaway, `in_3366`, `in_3367`)
+
+A coarse STL in, a fine one out: find the flat faces, cylinders, cones and spheres its corners lie on, then split the triangles and put the new corners on those surfaces. Direction: `dec_mesh_restore`.
+
+```
+node samples.ts <folder>          # coarse STLs made by the app's kernel, and each shape's true volume
+node run.ts coarse.stl fine.stl
+```
+
+## Meant to learn
+Whether the shapes of a CAD part can be found again from a coarse STL well enough to be worth building into the app.
+
+## Learned (2026-12-24, on samples cut by our own kernel at 1.5 mm, 0.6 rad)
+Volume, mm3 (true / coarse / restored):
+
+| sample | true | coarse | restored |
+|---|---|---|---|
+| cylinder | 6283.19 | 6189.86 | 6277.33 |
+| plate with a hole | 5993.63 | 6011.55 | 5994.75 |
+| cone frustum | 2450.44 | 2369.65 | 2448.04 |
+| sphere | 4188.79 | 3937.49 | 4183.55 |
+| slot (flat tangent to round) | 2925.38 | 2913.94 | 2924.65 |
+| block, every edge filleted | 8124.29 | 8084.96 | 8116.64 |
+| post, rims filleted (ring-shaped) | 4485.94 | 4393.60 | 4433.27 |
+
+- Flat, cylinder, cone, sphere work, and with them the fillets of straight edges and their corners (cylinders and spheres).
+- A cone cannot be found from where the facets' planes meet (the facets of a triangle strip do not pass through the apex): it is fitted to the corners.
+- A fillet round a circular edge (a torus) is not known. It was first read as a stack of cones and the mesh came out open; now two curved surfaces that meet at a slant are not believed and their triangles stay as they came.
+- A closed result is required, else the input is given back.
+
+## Not learned yet
+- Another program's coarse export (Shapr3D's above all): only our own tessellator has been tried.
+- A prism of 12 or more sides that was meant to be flat will be rounded: facets under 40 degrees are read as one curve.
+- Freeform surfaces, holes in the mesh, 3MF, large files (the search tries every seed again after each surface).

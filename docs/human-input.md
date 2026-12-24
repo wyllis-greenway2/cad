@@ -13964,11 +13964,93 @@ The answers to three questions before that work: may checks be run (headless bro
 
 ## in_3353 — 2026-12-24 — directive
 
+> Okay I still think that boolean add needs to ask, because you can have a lot of bodies touching a body but maybe you only want to fuse it to one of them. Also when a body is subtracted it renders entirely gone, which can be hard to select and de-select anymore because you cant see it. Maybe we have just a much fainter wireframe for those ones? Or maybe its entirely invisible but has a much fainter wireframe show up on hover so you can still see the ghost of the part? I think that would be nice. Aside from that I think it is pretty good, except we dont need buttons that flip bodies from positive to negative, that should only be done in the world view because it clutters the buttons too much
+
+## in_3354 — 2026-12-24 — directive
+
+> Can you help me work on claude/exciting-ptolemy-rdfums please. I want a few small fixes, can you please get rid of the word settings at the top of the settings area and instead just have a gear icon. Can we make the background of the settings page darker. Does the cache in settings actually do anything? Can we make the sections of settings in the keyboard binding area split into more distinct sections? like sketch, fabricate etc, the headers of those sections are little words hidden in with the rest and it isn't clear they are sections, I think if they were just full width bold title bar things then that would split it up better. Can we get rid of the full screen option from the ... menu
+
+## in_3355 — 2026-12-24 — directive
+
+(with a phone screenshot in full screen: the browser's notice "To exit full screen, drag from the top and touch the back button" over the bottom row)
+
+> Also when you go full screen, at least in brave on mobile, it has instructrions to exit that cover the full screen exit button and dont actually work. Maybe we should suppress that and just flash the full screen button a few times?
+
+## in_3356 — 2026-12-23 — directive
+
+The answer to the AI's report that the draft tool on round faces, and rarely the moving of a round face, can report success with a wrong shape (older faults), and that it would mend them next with the same kind of check as the diameter change.
+
+> please merge your work into claude/exciting-ptolemy-rdfums, then fix the draft and move faults with the same check
+
+## in_3357 — 2026-12-24 — approval
+
+The answer to "Should I merge a narrower fix for straight parts only, or leave move as it was?", after the AI said the draft and move checks can pass a broken body on parts turned at an angle, that the narrower fix would give the checks only to parts square to the axes (tilted parts behaving as before), and that moving a hole would then take about 4 times as long on release.
+
+> Merge the narrower fix
+
+## in_3358 — 2026-12-24 — directive
+
+> we have a thing where if you pull a face all the way till the body is gone it denies it, and says the body was cut away, can we have it allow it?
+
+## in_3359 — 2026-12-24 — directive
+
+> It was this shape
+
+(with the file `model.cad_93.json`: two imported parts, one subtracted from the other, and two curved walls pushed in)
+
+## in_3360 — 2026-12-24 — directive
+
+> The background of settings in dark mode is good, but in light mode it is a grey, can we have the background in light mode be white?
+
+## in_3361 — 2026-12-24 — directive
+
+> Yes, typed too
+
+(answering: should typed numbers that go all the way through, the History list and a step's pencil included, also delete the body)
+
+## in_3362 — 2026-12-24 — directive
+
+(with a screenshot of a sectioned body and the project file: a hole with its two rims filleted)
+
+> It seems like these two fillets ran past each other? is this a normal outcome for an operation like this? it looks funny.
+
+## in_3363 — 2026-12-24 — directive
+
+(after the AI found that two 4.1 mm fillets on the rims of a 7.1 mm deep hole had run past each other, and asked whether the app should refuse such rounds)
+
+> Okay but can we refuse at the point they would overlap instead of refusing the entire operation? so let the user fillet as much as possible and accept all that fillet request but not past the refusal point
+
+## in_3364 — 2026-12-24 — directive
+
+(to the AI's report that both re-checked faults were still there, and its question whether to fix the Boolean fault now)
+
+> Fix the Boolean fault
+
+## in_3365 — 2026-12-24 — approval
+
+The answers to two questions during that fix: may the related test files be run one at a time (not the full suite); merge into claude/exciting-ptolemy-rdfums once checked.
+
+> Yes, run them (Recommended)
+
+> Yes, merge it (Recommended)
+
+## in_3366 — 2026-12-24 — directive
+
+> Okay can you help me work on the file doctor? The idea is that it would be able to help repair or improve the quality of bad files. What scope do you think it should have? I think it should at least be able to improve the quality of STL files, specifically because other cad programs deliberetly coarse them in order to try to make users pay more money, I want to help these users by reparing the quality of files that have been deliberetly damaged to try to hold their parts hostage, I think this is a key product attribute that will make customers happy
+
+## in_3367 — 2026-12-24 — approval
+
+(to "Should I build that prototype?": a throwaway prototype of the file doctor's first stage, restoring a coarse STL)
+
+> okay lets do it. Do we already have any of that built? or do we need to build from scratch?
+
+## in_3368 — 2026-12-24 — directive
+
 Said after the deeper mini lessons were pushed, on the app faults listed with them and on the tutorial.
 
 > Yes please fix those faults, also there are a few other issues with the tutorial, in many lessons the animation box says right click to open circle menu but that box animation doesn't actually show that, can we have the box animation and the real world animation actually show opening the circle menu when that is what is wanted? also there are lots of situations where the real world clicker animates clicking on real world geometry just by accident because it is under the animation cursor, for example clicking directly on origin, or the world plane, or on the center of a mover orb, or arrow pull handles or bubbles. When these are just accidentally under the cursor animation but not actually intended to be clicked on for the lesson step it can be confusing because it appears as though the animation is asking you to click on this specific thing. Also the boolean tool changed, I think another Claude updated the tutorial for it but you may want to double check the boolean tool tutorial as well. Also the animation instruction box blurs when the circle menu is open, perhaps we should make that (and or the instruction text on small screens when the animation box goes away) stay unblurred even with the circle menu open. Also the drop down arrow on the lesson drop down is so far right that it is partially hanging off the button, we should position that more left
 
-## in_3354 — 2026-12-24 — directive
+## in_3369 — 2026-12-24 — directive
 
 Said on the list of app faults being mended: item 4 was "a typed or locked face shows no number or lock until you try to drag it", item 5 "scale has no number boxes until you pull or type, and stretching in only one or two directions leaves no History step".
 

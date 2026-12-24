@@ -124,9 +124,9 @@ test("[in_2705] Intersect asks before it is made: a minus on each body; Delete n
   assert.equal(scene(reduce(kept, { type: "undo" }, env).session).steps.length, 3);
 });
 
-test("[in_2705] the bar has the three switches and each body's mark by its name", () => {
+test("[in_2705] the bar has the three switches alone: the marks are turned in the view", () => {
   const bar = optionsOf(reduce(start(three(), [A, BAR]), { type: "runAction", id: "combine:subtract" }, env))!;
-  assert.deepEqual(bar.map((o) => [o.group, o.label, o.on]), [["Subtract", "Fuse positive", false], ["Subtract", "Delete negative", true], ["Subtract", "Cut at intersections", false], ["Subtract", "Body 1 adds", true], ["Subtract", "Body 3 cuts", false]]);
+  assert.deepEqual(bar.map((o) => [o.group, o.label, o.on]), [["Subtract", "Fuse positive", false], ["Subtract", "Delete negative", true], ["Subtract", "Cut at intersections", false]]);
 });
 
 test("[in_2705] Parts keeps every piece as a body of its own; with Delete negative only what all share is left", () => {
@@ -145,10 +145,12 @@ test("[in_2705] Fuse positive joins the bodies that add, after the others have c
   assert.equal((cutStep(scene(st.session), flip(st, "fuse").cut!) as unknown as { step: { params: { mode: string } } }).step.params.mode, "marks");
 });
 
-test("[in_2705] Add asks nothing: it is made at once", () => {
-  const st = reduce(start(three()), { type: "runAction", id: "combine:add" }, env);
-  assert.equal(st.cut, null);
-  assert.equal(bodies(st.session).length, 1);
+test("[in_2705] Add asks too: what is selected is taken, each marked to add, and Enter joins them", () => {
+  const asked = reduce(start(three(), [A, BAR]), { type: "runAction", id: "combine:add" }, env);
+  assert.deepEqual([asked.cut?.minus, asked.cut?.fuse, scene(asked.session).steps.length], [[], true, 3]);
+  const made = enter(asked);
+  assert.deepEqual(lastStep(made.session).params, { mode: "add" });
+  assert.equal(bodies(made.session).length, 2);
 });
 
 test("[in_2705] the tool chooses nothing for the person: it opens with what is selected and a click takes a body in or out", () => {
@@ -180,7 +182,7 @@ test("[in_2705] the History row of a Subtract or an Intersect has a pencil, thou
   assert.equal(sub.fields, undefined, "no row of numbers");
   const both = rowOf(enter(reduce(start(three(), [A, BAR]), { type: "runAction", id: "combine:intersect" }, env)));
   assert.equal(both.reopen, BOOLEAN_PENCIL);
-  const add = rowOf(reduce(start(three()), { type: "runAction", id: "combine:add" }, env));
+  const add = rowOf(enter(reduce(start(three(), [A, BAR]), { type: "runAction", id: "combine:add" }, env)));
   assert.equal(add.reopen, BOOLEAN_PENCIL, "an Add opens again too, every body at plus");
 });
 
@@ -196,6 +198,15 @@ test("[in_2705] a step of an older file opens with what it kept: `keep: 1` shows
   assert.deepEqual(cmd, { type: "setStepParams", id: "s_200", parts: [A, BAR], params: { mode: "subtract" }, replace: true });
   const after = run(s, cmd!);
   assert.deepEqual(volumes(after), { x_s_100: 3400, x_s_101: 4000 });
+});
+
+test("[in_2705] a body the tool takes away is drawn as a faint outline while the pointer is on it", () => {
+  const asked = reduce(start(three(), [A, BAR]), { type: "runAction", id: "combine:subtract" }, env);
+  const [x, y] = projector(asked.cam, env.w, env.h).project([35, 10, 6]);
+  const over = reduce(asked, { type: "hover", x, y }, env);
+  assert.ok((frameOf(over, env).preview?.faint?.length ?? 0) > 0);
+  assert.equal(frameOf(asked, env).preview?.faint, undefined);
+  assert.equal(frameOf(flip(over, "discard"), env).preview?.faint, undefined, "a kept cutter is seen already");
 });
 
 test("[in_2705] deleting a body that was kept leaves what the step made of it, for the first body of an intersection too", () => {

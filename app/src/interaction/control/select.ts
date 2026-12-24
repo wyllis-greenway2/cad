@@ -128,25 +128,8 @@ export function doUngroup(s: AppState): AppState {
 /** Parts: the boolean tool with every body cutting and every piece kept. */
 export const doCutBegin = (s: AppState): AppState => openBoolean(s, "parts");
 /** Add, subtract or intersect: the first body chosen is the one that stays; the others are used up (`in_1320`). */
-/** The bodies a boolean works on: the ones selected when there are two or more, else every body of the model (`in_1337`). */
-function booleanBodies(session: Session): Ref[] {
-  const sc = sceneOf(session);
-  const picked = selectionOf(session).filter((r) => sc.parts[r]?.kind === "body");
-  return picked.length >= 2 ? picked : Object.values(sc.parts).filter((p) => p.kind === "body").map((p) => p.ref);
-}
 /** Why a boolean has nothing to work on: the model has fewer than two bodies. */
 export const whyNoBoolean = (session: Session): string | null => (Object.values(sceneOf(session).parts).filter((p) => p.kind === "body").length >= 2 ? null : "a boolean needs two bodies in the model");
-/** Add: the bodies selected, or all of them when fewer than two are (`in_1337`), joined at once; there is nothing to ask. */
-export function doCombine(s: AppState): AppState {
-  const why = whyNoBoolean(s.session);
-  if (why) return say({ ...s, menu: null }, why);
-  const sc = sceneOf(s.session);
-  const bodies = booleanBodies(s.session);
-  const next = run(s.session, { type: "addStep", step: { id: nextId(sc, "s"), type: "combine", parts: bodies, params: { mode: "add" } } });
-  if (next.message) return say({ ...s, menu: null, session: next }, next.message);
-  const all = selectionOf(s.session).filter((r) => sc.parts[r]?.kind === "body").length < 2; // (fewer than two selected: every body of the model, said, `bodies-12`)
-  return { ...withSession({ ...s, menu: null }, { ...next, click: { ...next.click, selection: [] }, message: next.message ?? (all ? "every body joined into one: Ctrl+Z undoes it" : `the ${bodies.length} bodies joined into one: Ctrl+Z undoes it`) }) };
-}
 /** What is said while the boolean tool is up. */
 const BOOLEAN_ASKS = {
   subtract: "Subtract: click the body to cut, then cutters, then Enter",
@@ -223,8 +206,8 @@ export function advanceSubtract(s: AppState): AppState {
   return s.awaiting?.project ? applyProject(s) : s;
 }
 /**
- * A boolean step opened again by its pencil takes where its bodies stood from the model before it. The first time the kernel has not made that model yet, so a body the step used up had no box, and so no mark and
- * no button, until the step was closed and opened again: the boxes still missing are filled in when the kernel answers.
+ * A boolean step opened again by its pencil takes where its bodies stood from the model before it. The first time the kernel has not made that model yet, so a body the step used up had no box, and so no mark,
+ * until the step was closed and opened again: the boxes still missing are filled in when the kernel answers.
  */
 export function fillBooleanBoxes(s: AppState): AppState {
   const boxes = s.cut?.edit ? s.cut.boxes : undefined;

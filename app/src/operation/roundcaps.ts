@@ -103,11 +103,13 @@ export function meetsSmoothly(scene: Scene, ref: Ref): boolean {
 /**
  * The largest round or chamfer the edges can take: the least, over the edges and the faces each lies on, of how far the face goes from the edge. The rim of a post on its flat end: the rim's radius (less a
  * hole's, if the end has one about the same middle); on its wall: the wall's height. A straight edge: the width of each face across it. A hair less, so a face is never taken away to nothing, which the
- * kernel does not make. Undefined when nothing can be told (a curve that is no circle).
+ * kernel does not make. Two selected rims about one axis on one face (a hole's mouth and floor on its wall, `in_3363`) share what lies between them, so each gets half: past that the two rounds run past each other.
+ * Undefined when nothing can be told (a curve that is no circle).
  */
 function edgeLimit(scene: Scene, lines: readonly Part[]): number | undefined {
   const faces = Object.values(scene.parts).filter((p): p is Extract<Part, { kind: "plane" }> => p.kind === "plane" && p.origin === "body" && !!p.mesh && p.mesh.length >= 9);
   let limit = Infinity;
+  const rims = lines.flatMap((l) => (l.kind === "line" && l.circle ? [l.circle] : []));
   for (const l of lines) {
     if (l.kind !== "line") continue;
     const [pa, pb] = [scene.parts[l.a], scene.parts[l.b]];
@@ -127,6 +129,14 @@ function edgeLimit(scene: Scene, lines: readonly Part[]): number | undefined {
       // (a flat face that lies outside the circle is the face a hole is in: it goes as far as its points do)
       const reach = c && flat && most <= c.radius + 1e-3 ? (least < c.radius - 1e-3 && least > 1e-3 ? c.radius - least : c.radius) : far;
       if (reach > 1e-6) limit = Math.min(limit, reach);
+      // (another selected rim on this face, about the same axis: half of the way to it. The two halves of one rim are no way apart and are passed over)
+      for (const other of rims) {
+        const [off, z] = split(other.center), gap = Math.hypot(other.radius - c.radius, z);
+        if (gap < 1e-3 || off > 1e-3 || Math.abs(dot(normalize(other.normal), axis)) < 1 - 1e-6) continue;
+        let onOther = 0;
+        for (let i = 0; i + 2 < m.length; i += 3) { const [rho, h] = split([m[i]!, m[i + 1]!, m[i + 2]!]); if (Math.hypot(rho - other.radius, h - z) < 1e-3) onOther++; }
+        if (onOther >= 2) limit = Math.min(limit, gap / 2);
+      }
     }
   }
   return Number.isFinite(limit) ? limit * 0.999 : undefined;

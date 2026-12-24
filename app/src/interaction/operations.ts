@@ -2,7 +2,7 @@
 // An operation starts from the selection (the menu or a key), shows its number, and is finished by Enter or a click: that adds ONE step to the scene, so it undoes in one go.
 import { bodyOfPart } from "../operation/roundbody.ts";
 import { typedNumber, appendTyped } from "../shared/numbers.ts";
-import { typedLength, appendLength, units, lengthWithUnit } from "../shared/units.ts";
+import { typedLength, appendLength, units } from "../shared/units.ts";
 import type { Ref } from "../shared/ref.ts";
 import { edgeDirection, moveCentre } from "./gizmo.ts";
 import { patternStart, patternCommand } from "./pattern.ts";
@@ -122,8 +122,6 @@ export interface Op {
    * this is the word beside it. A number typed is that number the way the step goes (a cut stays a cut, a push a push; a minus is the other way), not a thickness measured behind the face (`asStepNumber`)
    */
   stepNumber?: "Depth" | "Distance";
-  /** with `stepNumber` on the end face of a push / pull: how much of the body stands behind that face as it is now (mm). A number typed that would push the face that far in is the whole body cut away, which is refused in words as it is on a face (`nothingLeft`, `in_2692`) */
-  behind?: number;
   /** a move, turn or scale of a body opened again (`in_2140`): the command that made it (the step and the sketches it carried); the first change takes it out and makes it again with the total, and Esc puts it back */
   wasCmd?: Command;
   patStart?: number[];
@@ -570,7 +568,7 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
         let lo = Infinity, hi = -Infinity;
         for (let i = 0; i + 2 < m.length; i += 3) { const h = dot([m[i]!, m[i + 1]!, m[i + 2]!], axisDir); lo = Math.min(lo, h); hi = Math.max(hi, h); } // (along the axis: a tilted axis takes the length along its direction)
         const c = { axis: rd.axis, ...(rd.dir ? { dir: rd.dir } : {}), center: rd.center, radius: f.radius!, lo, hi, convex: rd.convex };
-        return { ok: true, op: { ...base, face: caps, parts: [f.ref], origin: at, normal: radial(at), curved: c, ...(f.stable ? { stable: f.stable } : {}), edit: inOrder(scene, roundPullOf(scene, c)), dim: { base: 2 * f.radius!, scale: rd.convex ? 2 : -2 } } };
+        return { ok: true, op: { ...base, face: caps, parts: [f.ref], origin: at, normal: radial(at), curved: c, ...(f.stable ? { stable: f.stable } : {}), edit: inOrder(scene, roundPullOf(scene, c, f.ref)), dim: { base: 2 * f.radius!, scale: rd.convex ? 2 : -2 } } };
       }
       return { ok: true, op: { ...base, face: caps, parts: [f.ref], origin: at, normal: radial(at), ...(rd.dir ? { rounded: true, roundAxis: { center: rd.center, dir: rd.dir } } : { curved: { axis: rd.axis, center: rd.center, radius: f.radius!, lo: 0, hi: 0, convex: rd.convex } }), edit, dim: { base: 2 * f.radius!, scale: f.round!.convex ? 2 : -2 } } };
     }
@@ -624,7 +622,7 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
       at[c.axis] = (c.lo + c.hi) / 2;
       at[e[0]!] = at[e[0]!]! + c.radius; // the surface point on the +e side; the arrow points out of it for a post and into the hole's axis for a hole
       // (a whole round wall pulled is a change to the body, a step of its own, `in_2036`: the circle it was extruded from keeps its size; pulled again, the pull that last sized it is changed, while nothing has built on it. But the wall of a body linked to its sketch is the sketch's circle: the diameter is written there, one home for the number and for its lock, `dec_sketch_body_link`, `in_2862`)
-      return { ok: true, op: { ...base, face: caps, parts: [f.ref], origin: at, normal: radial, curved: c, ...(f.stable ? { stable: f.stable } : {}), edit: linkedWall(scene, f.ref) ?? inOrder(scene, roundPullOf(scene, c)), dim: { base: 2 * c.radius, scale: c.convex ? 2 : -2 } } };
+      return { ok: true, op: { ...base, face: caps, parts: [f.ref], origin: at, normal: radial, curved: c, ...(f.stable ? { stable: f.stable } : {}), edit: linkedWall(scene, f.ref) ?? inOrder(scene, roundPullOf(scene, c, f.ref)), dim: { base: 2 * c.radius, scale: c.convex ? 2 : -2 } } };
     }
     const m = f.mesh;
     const pts: Vec3[] = [];
@@ -863,12 +861,8 @@ export function asStepNumber(op: Op, step: string): Op {
   const e = op.kind === "pushpull" && !op.noEdit ? op.edit : undefined;
   if (!e || (e.kind !== "depth" && e.kind !== "stepDepth") || e.step !== step || e.depth === 0) return op;
   const { measured: _thickness, ...rest } = op; // (the line through the body that says what a face's size is measured to is not this number's)
-  // (an extrusion's depth below nothing is the extrusion made the other way, a body still: only the end of a push / pull, a face of the body it was made on, can be pushed right through that body)
-  const behind = e.kind === "stepDepth" && takesInward(op) ? op.dim!.base : undefined;
-  return { ...rest, dim: { base: Math.abs(e.depth), scale: (wayOf(e.depth) * (e.kind === "depth" ? e.along : 1)) as 1 | -1 }, stepNumber: e.kind === "depth" ? "Depth" : "Distance", ...(behind !== undefined ? { behind } : {}) };
+  return { ...rest, dim: { base: Math.abs(e.depth), scale: (wayOf(e.depth) * (e.kind === "depth" ? e.along : 1)) as 1 | -1 }, stepNumber: e.kind === "depth" ? "Depth" : "Distance" };
 }
-/** The number typed is such a cut: a negative on a flat face (the box keeps its minus sign, `entry.ts`). */
-const typedCut = (op: Op): boolean => { const t = takesInward(op) ? typedLength(op.typed) : null; return t !== null && t < 0; };
 /** A fillet or chamfer size that was typed above the most the edges can take, which `valueOf` lowers to that limit (`in_2015`): the limit and the size asked for, so the step can say it (`in_2689`, `change-typed-number-on-edge-silently-becomes-another-size`). Null when nothing was lowered. */
 export const limitedBy = (op: Op): { limit: number; asked: number } | null => {
   const limit = op.kind === "edge" ? op.round?.limit : undefined;
@@ -985,25 +979,12 @@ export function scaleRefusal(op: Op): string | null {
 export const WHOLE_BODY_CUT = "The whole body was cut away. Undo brings it back";
 /** What is said of a distance of nothing typed for an extrusion or a push / pull. */
 export const ZERO_DISTANCE = "a distance of 0 makes nothing: type a number above or below 0";
-/** What is said of a cut typed on a flat face that would go as far as the body does behind it (`in_2692`): `behind`, how much of the body is there (mm). */
-const throughWords = (behind: number): string => `that cut would go right through: there is ${lengthWithUnit(behind)} of the body behind this face here, so type a smaller cut (to take the body away, select it and press Delete)`;
-/** Why a push / pull cannot be made, or null: a size of nothing (or less) would take the whole body away, which is refused in words, not done (`dec_edits_saturate`: a refusal for an edit that would leave nothing of the body; `in_2578`). */
+/** Why a typed number cannot be made, or null. A push / pull that takes the whole body away is not refused, typed or dragged: the body goes (`takesWholeBody`). A step's own number of nothing is a step that does nothing. */
 export function nothingLeft(op: Op): string | null {
   if (op.kind === "scale") return scaleRefusal(op);
-  if (op.kind !== "pushpull" || !op.dim || op.typed === "") return null;
-  if (op.edit?.kind === "edgeSize" && !op.noEdit) return null; // (a typed 0 on a fillet or chamfer face takes that round away: it is the size of the round that is typed, the body stays, `in_2837`)
-  // (a typed size: the size asked for; a pull made by dragging stops where the face meets the other side)
+  if (op.kind !== "pushpull" || !op.stepNumber || !op.dim || op.typed === "") return null;
   const shown = sizeShown(op);
-  if (op.stepNumber) {
-    // (a step's own number, `asStepNumber`: nothing is a step that does nothing, said as for any distance; below nothing is the other way)
-    if (shown !== null && Math.abs(shown) < 1e-9) return ZERO_DISTANCE;
-    // (and a number that pushes the step's face in as far as the body goes behind it would take the whole body away with no word: refused as the same cut typed on the face is, `in_2692`; review of `in_3017`)
-    const moved = valueOf(op);
-    return op.behind !== undefined && moved !== null && -moved > op.behind - 1e-9 ? throughWords(op.behind) : null;
-  }
-  if (shown === null || shown > 1e-9) return null;
-  // (a typed 0, or a negative that would go right through, is refused in words; only a drag pushed all the way through erases, `in_2692`)
-  return typedCut(op) ? throughWords(op.dim.base) : "that size would leave nothing of the body: type a size above 0 (to take the body away, select it and press Delete)";
+  return shown !== null && Math.abs(shown) < 1e-9 ? ZERO_DISTANCE : null;
 }
 
 export function typeOp(op: Op, key: string): Op {
@@ -1038,7 +1019,12 @@ const bodyOfParts = (scene: Scene, refs: readonly (Ref | undefined)[]): Record<s
  * Only of a flat face: a round wall has a lasting name too (along a world axis `curved`, about a tilted axis `rounded`, `in_2977`), which is a round face's and is given by the round wall's own builders; as a
  * flat face's name it would give the wall's axis for the way the face looks (after review).
  */
-const stableName = (scene: Scene, ref: Ref | undefined): Record<string, string> => { const p = ref ? scene.parts[ref] : undefined; return p?.kind === "plane" && p.stable && !p.curved && !p.rounded ? { fname: p.stable, ...(p.stableOthers?.length ? { fothers: p.stableOthers.join(" ") } : {}) } : {}; };
+const stableName = (scene: Scene, ref: Ref | undefined): Record<string, string> => { const p = ref ? scene.parts[ref] : undefined; return p?.kind === "plane" && p.stable && !p.curved && !p.rounded ? { fname: p.stable, ...(p.stableOthers?.length ? { fothers: p.stableOthers.join(" ") } : {}), fcuts: cutsSaid(p) } : {}; };
+/**
+ * What had divided a face (the faces beside an edge) when it was picked, as a step keeps it (`fcuts`, `ecuts`, `ocuts`; `dec_split_face_both_pieces`, `in_3347`): the ops joined by a space, `-` for none. A step
+ * that says it acts on every piece a later-made or earlier-put cut divides the face into; a step saved before says nothing and keeps to one face, as it did.
+ */
+const cutsSaid = (p: Part | undefined): string => (p && (p.kind === "plane" || p.kind === "line") && p.cuts?.length ? p.cuts.join(" ") : "-");
 /** The edit of a step's depth, or none when a step made after it has built on it (`builtOn`): then the pull is a step of its own at the end. Any other edit is given back as it is. */
 function inOrder(scene: Scene, edit: Op["edit"]): Op["edit"] {
   if (!edit || (edit.kind !== "depth" && edit.kind !== "stepDepth")) return edit;
@@ -1115,12 +1101,15 @@ export function wallLockCommand(scene: Scene, op: Op | null): Command | null {
   return { type: "addRelation", relation: { id: nextId(scene, "r"), kind: "diameter", parts: [e.circle], value: 2 * e.radius, locked: true } };
 }
 /** The pull that last changed this round wall's radius (a `pushPull` step of a round face about the same axis that left it at this radius), as the edit of its distance: pulling the wall again changes that step, so the list does not grow with every pull (`in_2036`). */
-function roundPullOf(scene: Scene, c: NonNullable<Op["curved"]>): Op["edit"] {
+function roundPullOf(scene: Scene, c: NonNullable<Op["curved"]>, wall: Ref): Op["edit"] {
+  const part = scene.parts[wall], cuts = (part?.kind === "plane" ? part.cuts : undefined) ?? [];
   for (let i = scene.steps.length - 1; i >= 0; i--) {
     const st = scene.steps[i]!, p = st.params;
     if (st.type !== "pushPull" || p.cax === undefined || Number(p.cax) !== c.axis) continue;
     const off = Math.hypot(Number(p.ccx) - c.center[0], Number(p.ccy) - c.center[1], Number(p.ccz) - c.center[2]);
     const [was, by] = [Number(p.cr), Number(p.depth ?? 0)];
+    // (this wall has been divided since that step's wall was picked, so the step changes every piece: a change of this one piece is a step of its own, `dec_split_face_both_pieces`)
+    if (p.fcuts !== undefined && cuts.some((op) => !String(p.fcuts).split(" ").includes(op))) continue;
     if (off < 1e-6 && (Math.abs(was + by - c.radius) < 1e-6 || Math.abs(was - by - c.radius) < 1e-6)) return { kind: "stepDepth", step: st.id, depth: by };
   }
   return undefined;
@@ -1130,7 +1119,7 @@ function roundPullOf(scene: Scene, c: NonNullable<Op["curved"]>): Op["edit"] {
 const stableEdges = (scene: Scene, refs: readonly Ref[]): Record<string, string> => {
   const lines = refs.map((r) => { const p = scene.parts[r]; return p?.kind === "line" && p.stable ? p : undefined; });
   const others = lines.map((p) => (p?.stableOthers ?? []).join(" "));
-  return lines.some(Boolean) ? { enames: lines.map((p) => p?.stable ?? "").join(";"), ...(others.some(Boolean) ? { eothers: others.join(";") } : {}) } : {};
+  return lines.some(Boolean) ? { enames: lines.map((p) => p?.stable ?? "").join(";"), ecuts: lines.map((p) => (p ? cutsSaid(p) : "")).join(";"), ...(others.some(Boolean) ? { eothers: others.join(";") } : {}) } : {};
 };
 /** The whole round wall (a post or a hole along a world axis) of a face of the body, or none (a piece of a wall, a fillet, a turned wall about a tilted axis): what the Mover can carry by its own surface. */
 /** How the body of a part of a body stands: `moved`, it has been moved or turned since it was made (its sketch is where it was drawn, not where the body is); `mated`, a standing mate holds it. Null for what is no part of a body. */
@@ -1186,14 +1175,14 @@ export function roundsTail(steps: readonly Step[]): Step[] {
   return steps.slice(i);
 }
 /** The step that moves a round wall sideways by `v` along `dir` (the part along its axis changes nothing): a pull step with a move, made before the rounds that follow, as a pull is (`dec_one_pull_push`). */
-function wallMoveCommand(scene: Scene, c: Curved, v: number, dir: Vec3, name?: string): Command | null {
+function wallMoveCommand(scene: Scene, c: Curved, v: number, dir: Vec3, name?: string, wall?: Ref): Command | null {
   if (v === 0) return null;
   const wdir: Vec3 = c.dir ?? (c.axis === 0 ? [1, 0, 0] : c.axis === 1 ? [0, 1, 0] : [0, 0, 1]);
   const d = sub(scale(dir, v), scale(wdir, dot(scale(dir, v), wdir))); // (the part along the axis changes nothing)
   if (Math.hypot(...d) < 1e-9) return null;
   const tail = roundsTail(scene.steps);
   const early = tail.some((x) => x.type === "edgeMod");
-  return { type: "addStep", step: { id: nextId(scene, "s"), type: "pushPull", parts: [], params: { depth: 0, cmove: 1, mx: d[0], my: d[1], mz: d[2], cax: c.axis, ...(c.dir ? { cdx: c.dir[0], cdy: c.dir[1], cdz: c.dir[2] } : {}), ccx: c.center[0], ccy: c.center[1], ccz: c.center[2], cr: c.radius, clo: c.lo, chi: c.hi, cconvex: c.convex ? 1 : 0, extend: 1, ...(name ? { fname: name } : {}), ...(early ? { early: 1 } : {}) } } };
+  return { type: "addStep", step: { id: nextId(scene, "s"), type: "pushPull", parts: [], params: { depth: 0, cmove: 1, mx: d[0], my: d[1], mz: d[2], cax: c.axis, ...(c.dir ? { cdx: c.dir[0], cdy: c.dir[1], cdz: c.dir[2] } : {}), ccx: c.center[0], ccy: c.center[1], ccz: c.center[2], cr: c.radius, clo: c.lo, chi: c.hi, cconvex: c.convex ? 1 : 0, extend: 1, ...(name ? { fname: name, fcuts: cutsSaid(wall ? scene.parts[wall] : undefined) } : {}), ...(early ? { early: 1 } : {}) } } };
 }
 const faceParams = (op: Op): Record<string, number> => {
   const n = op.normal;
@@ -1399,12 +1388,12 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
     return { type: "addPart", part: { ref: drawnRef(nextId(scene, "p")), kind: "plane", origin: "drawn", plane: null, movable: true, at: add(pl.at, scale(n, v)), u: pl.u, v: pl.v, ...(pl.origin === "drawn" ? { from: pl.ref } : {}) } as Part };
   }
   const id = nextId(scene, "s");
-  if (op.kind === "hollow" && op.stepOpen) return Math.abs(v) >= MIN_ROUND_MM && (op.hollowMode === "closed" || op.openFaces) ? { type: "setStepParams", id: op.stepOpen, params: { thickness: v, mode: op.hollowMode ?? "open", faces: op.openFaces ?? "", ...hollowPoint(op, scene), ...hollowBody(scene, op.parts) } } : null; // (opened again: the wall, the mode and the open faces of the step)
+  if (op.kind === "hollow" && op.stepOpen) return Math.abs(v) >= MIN_ROUND_MM && (op.hollowMode === "closed" || op.openFaces) ? { type: "setStepParams", id: op.stepOpen, params: { thickness: v, mode: op.hollowMode ?? "open", faces: op.openFaces ?? "", ...hollowCuts(scene, op), ...hollowPoint(op, scene), ...hollowBody(scene, op.parts) } } : null; // (opened again: the wall, the mode and the open faces of the step)
   if (op.kind === "hollow") {
     // rounds and chamfers made just before it are made again on the hollowed body, with a twin inside (`early`, read by `compiler/graph.ts`, `dec_hollow_remakes_rounds`)
     const tail = (() => { let i = scene.steps.length; while (i > 0 && (scene.steps[i - 1]!.type === "edgeMod" || (scene.steps[i - 1]!.type === "pushPull" && Number(scene.steps[i - 1]!.params.early) === 1) || hollowGoesFirst(scene.steps[i - 1]!))) i--; return scene.steps.slice(i); })();
     const early = tail.some((x) => x.type === "edgeMod") && tail.every((x) => x.type !== "edgeMod" || roundKeepsNames(x)); // (not in front of a round kept without the names of its edges: it would not be found again on the hollowed body)
-    return Math.abs(v) >= MIN_ROUND_MM && (op.hollowMode === "closed" || op.openFaces) ? { type: "addStep", step: { id, type: "hollow", parts: [], params: { thickness: v, mode: op.hollowMode ?? "open", faces: op.openFaces ?? "", ...hollowPoint(op, scene), ...(early ? { early: 1 } : {}), ...(Object.keys(hollowBody(scene, op.parts)).length ? hollowBody(scene, op.parts) : bodyOfParts(scene, op.parts)) } } } : null; // (a wall inward is positive, outward negative)
+    return Math.abs(v) >= MIN_ROUND_MM && (op.hollowMode === "closed" || op.openFaces) ? { type: "addStep", step: { id, type: "hollow", parts: [], params: { thickness: v, mode: op.hollowMode ?? "open", faces: op.openFaces ?? "", ...hollowCuts(scene, op), ...hollowPoint(op, scene), ...(early ? { early: 1 } : {}), ...(Object.keys(hollowBody(scene, op.parts)).length ? hollowBody(scene, op.parts) : bodyOfParts(scene, op.parts)) } } } : null; // (a wall inward is positive, outward negative)
   }
   if (op.kind === "dimension") {
     const a = measureAction(actionsFor(scene, op.parts), (x) => x.enabled);
@@ -1442,7 +1431,7 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
   if (op.kind === "pushpull" && op.edit && !op.noEdit) return v === 0 && !(op.edit.kind === "edgeSize" && op.roundMode && op.roundMode !== (op.edit.mode ?? "fillet")) ? null : editCommand(scene, op.edit, v ?? 0, op.roundMode, op.typed !== "");
   if (op.kind === "pushpull") {
     if (v === 0) return null;
-    const params: Record<string, string | number> = { depth: v, ...faceParams(op), ...(op.stable ? { fname: op.stable } : {}), ...stableName(scene, op.parts[0]), ...bodyOfParts(scene, op.parts), extend: 1 };
+    const params: Record<string, string | number> = { depth: v, ...faceParams(op), ...(op.stable ? { fname: op.stable, fcuts: cutsSaid(scene.parts[op.parts[0]!]) } : {}), ...stableName(scene, op.parts[0]), ...bodyOfParts(scene, op.parts), extend: 1 };
     // A round or a chamfer belongs to its edge and follows it (`dec_rounds_belong_to_edges`, stage 1, `in_2041`, `in_2049`): a face pulled when the steps just before are rounds and chamfers is made before them
     // (`early`, read by `compiler/graph.ts`), and they are made again on the body as pulled, each finding its edge by its lasting name. The face must be one the body before the rounds has by name (a flat face
     // with a lasting name) or by its axis (a round wall). A step of a file made before has no mark and is made where it stands.
@@ -1511,7 +1500,7 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
     }
     return { type: "placePlane", ref: pl.ref, at: add(pl.at, scale(axisVec(op), v)) as Vec3, u: pl.u, v: pl.v };
   }
-  if (op.target === "part" && op.wall) return wallMoveCommand(scene, op.wall, op.kind === "move" ? v : 0, axisVec(op), op.stable);
+  if (op.target === "part" && op.wall) return wallMoveCommand(scene, op.wall, op.kind === "move" ? v : 0, axisVec(op), op.stable, op.parts[0]);
   if (op.target === "part") return reshapeCommand(scene, op, v, axisVec(op));
   if (op.target === "plane") {
     if (v === 0) return null;
@@ -1640,6 +1629,16 @@ export const motionOpen = (op: Op): boolean => !!op.stepOpen && !!op.wasCmd && o
 export const takesOld = (op: Op): boolean => (motionOpen(op) || (op.kind === "loft" && !!op.stepOpen && !!op.wasCmd)) && !op.made; // (a loft opened again with distances typed between its sketches is made whole again, not changed in place)
 /** A command with the step of `kind` in it given the id of the step it replaces, so the steps after it still find it. */
 /** A closed hollow names no face: the point of the body it was made at (the middle of its top) says which body of several it is. */
+/**
+ * What had divided each named face of a hollow when it was picked (`ocuts`, by name; `cutsSaid`). A step opened again keeps what it says of the faces it had, and one saved before, which says nothing, stays so.
+ */
+const hollowCuts = (scene: Scene, op: Op): { ocuts?: string } => {
+  const step = op.stepOpen ? scene.steps.find((x) => x.id === op.stepOpen) : undefined;
+  if (step && step.params.ocuts === undefined) return {};
+  const had = new Map(String(step?.params.ocuts ?? "").split(";").flatMap((t) => { const at = t.lastIndexOf("="); return at > 0 ? [[t.slice(0, at), t.slice(at + 1)] as const] : []; }));
+  const names = (op.openFaces ?? "").split(";").flatMap((t) => { const name = t.split(",")[7]; return name ? [name] : []; });
+  return { ocuts: names.map((name) => `${name}=${had.get(name) ?? cutsSaid(Object.values(scene.parts).find((p) => p.kind === "plane" && p.origin === "body" && p.stable === name))}`).join(";") };
+};
 const hollowPoint = (op: Op, scene?: Scene): Record<string, number> => {
   if (!(op.hollowMode === "closed" && op.origin)) return {};
   // (the point is inside the body, the middle of its box, not the middle of its top, which stands on the box's own face, one slack from leaving it, `in_2816`; `origin` stays where the arrow is)

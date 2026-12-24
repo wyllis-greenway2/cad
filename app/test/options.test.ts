@@ -127,13 +127,13 @@ test("Cut's parts and join are in the bar: Tab lands on each, Shift+Enter keeps 
   const [a2, b2] = bodiesOf(ses);
   let st = reduce({ ...createState({ ...ses, click: { ...ses.click, selection: [a2!.ref, b2!.ref] as never } }), cam: homeCamera() }, { type: "runAction", id: "combine:parts" }, env);
   let f = frameOf(st, { w: 800, h: 600 });
-  assert.ok(f.options.length === 5 && f.options.every((o) => o.group === "Parts"), `the switches and the marks: ${f.options.map((o) => o.id)}`);
+  assert.ok(f.options.length === 3 && f.options.every((o) => o.group === "Parts"), `the switches: ${f.options.map((o) => o.id)}`);
   assert.equal(f.confirm?.label, "Parts");
   st = tab(st);
   const first = frameOf(st, { w: 800, h: 600 }).options.find((o) => o.focus)!;
   assert.ok(first.id.startsWith("cut:"));
   st = reduce(st, { type: "typed", key: "Enter", shift: true }, env);
   const after = frameOf(st, { w: 800, h: 600 }).options.find((o) => o.id === first.id)!;
-  assert.notEqual(after.on, first.on, "a switch or a mark is turned over");
+  assert.notEqual(after.on, first.on, "a switch is turned over");
   assert.ok(st.cut, "and the cut is still open");
 });

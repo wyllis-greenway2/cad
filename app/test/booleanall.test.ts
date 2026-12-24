@@ -1,4 +1,4 @@
-// The booleans take any number of bodies (`in_1337`): Add and Intersect work on every body unless some are selected; Subtract has the bodies to cut and the bodies that cut chosen apart.
+// The booleans take any number of bodies (`in_1337`): every one of them opens the tool, where the bodies are chosen.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { worldRef } from "../src/shared/ref.ts";
@@ -29,12 +29,13 @@ function three(): Session {
 const start = (s: Session): AppState => ({ ...createState(s), cam: { ...lookStraight(homeCamera(), [0, 0, 1], [1, 0, 0]), target: [25, 10, 0], distance: 140 } });
 const click = (st: AppState, p: Vec3) => { const [x, y] = projector(st.cam, env.w, env.h).project(p); return reduce(st, { type: "click", x, y, count: 1, shift: false }, env); };
 
-test("Add with nothing selected adds every body of the model", () => {
-  const s = three();
-  assert.equal(bodies(s).length, 3);
-  const st = reduce(start(s), { type: "runAction", id: "combine:add" }, env);
-  assert.equal(st.session.message, "every body joined into one: Ctrl+Z undoes it", "it says what it did, and that it took every body (bodies-12, in_2668)");
-  assert.equal(bodies(st.session).length, 1, "one body");
+test("Add asks: it opens with nothing taken, the bodies clicked are joined by Enter and the rest are left alone", () => {
+  let st = reduce(start(three()), { type: "runAction", id: "combine:add" }, env);
+  assert.deepEqual([st.cut?.preset, st.cut?.bodies.length, bodies(st.session).length], ["add", 0, 3], "nothing is made yet");
+  st = click(click(st, [5, 10, 10]), [25, 10, 6]);
+  st = reduce(st, { type: "typed", key: "Enter", shift: false }, env);
+  assert.equal(st.cut, null);
+  assert.equal(bodies(st.session).length, 2, "the block and the bar are one body; the other block is still its own");
   assert.deepEqual(st.session.outcome.errors, {});
 });
 

@@ -238,6 +238,9 @@ function endOfPrism(scene: Scene, face: Plane): FaceEdit | null {
     const depth = Number(st.params.depth);
     const fd = Number(st.params.fd);
     if (![...n, depth, fd].every(Number.isFinite) || dot(n, nf) < 1 - 1e-6) continue;
+    // (this face has been divided since that step's face was picked, so the step pulls every piece: a pull of this one piece is a step of its own, `dec_split_face_both_pieces`)
+    const kept = st.params.fcuts;
+    if (kept !== undefined && face.cuts?.some((op) => !String(kept).split(" ").includes(op))) continue;
     // (the pull says whose face it pulled: another face level with where it ended is not its end. Only where another face of this body still answers to that name: a pull on one of two bodies that stood in the same
     // place may hold the other body's name, `fbody`, and a name no face has says nothing)
     if (st.params.fname !== undefined && face.stable) {

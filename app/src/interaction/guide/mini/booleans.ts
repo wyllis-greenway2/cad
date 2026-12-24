@@ -93,6 +93,9 @@ const lowThenTall = (): Step[] => [
 ];
 const ask = (id: string, say: string, spot: readonly Vec3[], count: number): Step => ({ id, title: "Pick a body", say, how: "click", when: (f) => cutting(f) && f.bodiesPicked === count, target: [{ spot }] });
 
+/** Add asks too: the bodies it was opened on are shown, and a right click makes it */
+const join: Step = confirm("Make it", "Right-click an empty spot to make it.", (f) => f.cutting === "add" && (f.bodiesPicked ?? 0) >= 2);
+
 const chapter = (id: string, name: string, ops: readonly string[], build: Chapter["build"], done: Chapter["done"], steps: readonly Step[]): Chapter => ({ id, name, ops, build, done, steps });
 
 /** what each chapter's boolean is (`interaction/cut.ts`: the mode of the step), and the words for another one made: the chapters end when the result is taken back, so it is looked at while it stands */
@@ -114,10 +117,14 @@ const lowCut = (c: Chapter): Chapter => ({ ...c, astray: { when: (f) => { const 
 const CHAPTERS: readonly Chapter[] = [
   chapter("add", "Join all bodies", ["union"], two, ["undone:combine"], [
     look("One body now. Press Ctrl+Z to undo it."),
-    ...menu("combine:add", "Add", (f) => f.bodiesPicked === 0),
+    join,
+    ...menu("combine:add", "Add", (f) => f.bodiesPicked === 2),
+    more("two", "Add the tall block", "Hold Shift and double-click the tall block.", RIGHT, 1),
+    first("Pick the bodies", "Double-click the low block to pick it.", LEFT),
   ]),
   chapter("some", "Join only some", ["union"], three, ["undone:combine"], [
     look("Only the picked bodies joined. Press Ctrl+Z."),
+    join,
     ...menu("combine:add", "Add", (f) => f.bodiesPicked === 2),
     more("two", "Add the tall block", "Hold Shift and double-click the tall block.", RIGHT, 1),
     first("Pick a body", "Double-click the low block to pick it.", LEFT),
@@ -177,7 +184,7 @@ const CHAPTERS: readonly Chapter[] = [
   chapter("takeout", "Take a body out again", ["subtract"], three, ["undone:combine"], [
     look("The far block was left alone. Press Ctrl+Z."),
     make((f) => f.bodiesPicked === 2),
-    { id: "out", title: "Take one out", say: "Click the far block to leave it out.", how: "click", when: (f) => cutting(f) && f.bodiesPicked === 3, target: [{ spot: FAR }] },
+    { id: "out", title: "Take one out", say: "Point where the far block was, then click its outline.", how: "click", when: (f) => cutting(f) && f.bodiesPicked === 3, target: [{ spot: FAR }] },
     ...menu("combine:subtract", "Subtract", (f) => f.bodiesPicked === 3),
     more("three", "Add the far block", "Hold Shift and double-click the far block.", FAR, 2),
     more("two", "Add the tall block", "Hold Shift and double-click the tall block.", RIGHT, 1),
