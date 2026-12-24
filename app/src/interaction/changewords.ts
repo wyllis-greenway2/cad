@@ -30,6 +30,8 @@ export function changeWords(scene: Scene, c: Command): string {
     case "hideBodies": return "that hiding of a body";
     case "colorBodies": return "that colouring of a body";
     case "glassBodies": return "that glass of a body";
+    case "addSplit": return "that new split";
+    case "setSplit": case "updateSplit": return "that change to a split";
     case "addDrawing": return "that new drawing";
     case "setDrawing": return "that change to a drawing";
     case "shareBlock": return "that change of a linked field of the title block";

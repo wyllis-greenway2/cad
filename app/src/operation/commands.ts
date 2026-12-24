@@ -1,6 +1,7 @@
 // Every change to the scene is a command: plain data that can be saved, replayed and undone (`dec_clean_engine_design` section 6).
 // `apply` is pure: it returns a new scene or says why the command cannot apply. Deleting a part removes the relations that used it in the same command,
 // so undo restores both.
+import type { SplitRecord } from "./scene.ts";
 import { fromData as fitsFrom, isUnused, type Fits } from "./fits.ts";
 import { sketchesOfStep } from "./ownership.ts";
 import { withAnchors } from "./anchors.ts";
@@ -74,6 +75,9 @@ export type Command =
    *  If the plane is shared with other drawings (a world plane, a face of the body) the figure gets a new drawn plane, named `newPlane`. */
   | { type: "transformFigure"; parts: Ref[]; plane: Ref; newPlane: Ref; turns: { axis: 0 | 1 | 2; angle: number }[]; pivot: Vec3; translate: Vec3; /** made this many times bigger about `pivot`, after the turns (the same all ways; circles too) */ scale?: number; /** other planes that go with the same move or turn, whole (planes made from the plane, `in_2212`) */ planes?: Ref[]; }
   /** a drawing is made (`dec_drawings`): a sheet with its views; its id and its views' ids are new */
+  | { type: "addSplit"; split: SplitRecord }
+  | { type: "setSplit"; id: string; params: Record<string, number | string> }
+  | { type: "updateSplit"; id: string; from: string; stamp: string }
   | { type: "addDrawing"; drawing: Drawing; /** its place among the sheets; absent: last */ at?: number }
   /** a drawing changed: it is replaced by this one of the same id (a view added, moved or rescaled, the sheet or the title block changed) */
   | { type: "setDrawing"; drawing: Drawing }
@@ -533,6 +537,12 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
     case "removeParameter": return removeParameter(s, c.name);
     case "linkParam": return linkParam(s, c.id, c.key, c.expr);
     case "linkRelation": return linkRelation(s, c.id, c.expr);
+    case "addSplit":
+      if ((s.splits ?? []).some((r) => r.id === c.split.id)) return err(`${c.split.id} already exists`);
+      return ok({ ...s, splits: [...(s.splits ?? []), c.split] });
+    case "setSplit": case "updateSplit":
+      if (!(s.splits ?? []).some((r) => r.id === c.id)) return err("that split is not there any more");
+      return ok({ ...s, splits: s.splits!.map((r) => (r.id !== c.id ? r : c.type === "setSplit" ? { ...r, params: { ...r.params, ...c.params } } : { ...r, from: c.from, stamp: c.stamp })) });
     case "addDrawing": {
       if ((s.drawings ?? []).some((d) => d.id === c.drawing.id)) return err(`${c.drawing.id} already exists`);
       const bad = drawingProblem(c.drawing);

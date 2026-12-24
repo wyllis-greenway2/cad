@@ -34,8 +34,8 @@ import { turnToPlane } from "./control/section.ts";
 import { doFit, doFitPull, formulaTyping, formulaValue, numberTyping, doStepPencil, doStepNumber, doApply, doBegin, doTyped, doEntry, doPanel, doPanelRow, doStepMove, doRepeatApply, doRepeatCancel, doEscape, doBuildNext, doRunAction, doDelete, doUndo, doRedo, doRelation } from "./control/modal.ts";
 import { bodiesOfSelection } from "./objects.ts";
 import { dropRedo, goToCursor, hoverOn, run, scene as sceneOf, selection as selectionOf } from "./session.ts";
-import { whileExploded, LOOKS, doExplodeAt, doExplodeReset } from "./control/assembly.ts";
-import { doSplitScreen } from "./splitscreen.ts";
+import { whileExploded, doExplodeAt, doExplodeReset } from "./control/assembly.ts";
+import { doSplitScreen, whileSplitting } from "./splitscreen.ts";
 import { repeatWhat, featureSaid } from "./featurerepeat.ts";
 import { stepOption, activateOption, similarOf } from "./options.ts";
 import { loftChoice } from "./loft.ts";
@@ -450,12 +450,9 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
   // going to the other tool with the orient mode up applies what was oriented, as the check does
   if (s.moverSphere && (i.type === "begin" || (i.type === "runAction" && i.id.startsWith("op:")))) s = storePose(s);
   // the exploded view is for looking (`dec_feature_assembly_aids`): the bodies are not where they are drawn, so nothing is picked or changed until it is closed
-  // the Split and key part screen only turns the view: nothing of the model is picked or changed there but through its panel
+  // the Split and key part screen is a mode of its own: what comes in is its own (`splitscreen.ts`)
   if (i.type === "splitScreen") return doSplitScreen(s, i, env.now);
-  if (s.splitScreen) {
-    if (i.type === "escape") return doSplitScreen(s, { type: "splitScreen", do: "done" }, env.now);
-    if (i.type === "hover" || i.type === "menu" || i.type === "panel" || !LOOKS.has(i.type)) return s;
-  }
+  if (s.splitScreen) return whileSplitting(s, i, env, reduceOpen);
   const looking = whileExploded(s, i, env);
   if (looking && "state" in looking) return looking.state;
   if (looking) i = looking.intent;

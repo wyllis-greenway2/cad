@@ -3,13 +3,13 @@
 import type { SplitPanel } from "../interaction/api.ts";
 import type { Intent } from "../shared/input.ts";
 import { textButton } from "./look.ts";
-import { panelShell, panelTitle, sectionTitle, panelRow, numberInput, dressBox, noteBox, setNote, panelButtons } from "./panelkit.ts";
+import { panelShell, panelTitle, sectionTitle, panelRow, numberInput, dressBox, noteBox, setNote } from "./panelkit.ts";
 import type { Row } from "./panelkit.ts";
 import { plainField } from "./plainfield.ts";
 import { unitName } from "../shared/units.ts";
 
-export function createSplitPanel(host: HTMLElement, say: (i: Extract<Intent, { type: "splitScreen" }>) => void) {
-  const el = panelShell(host, "split", () => say({ type: "splitScreen", do: "done" }));
+export function createSplitPanel(host: HTMLElement, say: (i: Extract<Intent, { type: "splitScreen" }>) => void, exportPieces: () => void) {
+  const el = panelShell(host, "split", () => say({ type: "splitScreen", do: "hide" }));
   const warn = noteBox("warn"), info = noteBox("info");
   // a box says what is in it when it is left or Enter is pressed, and only if that is not what was put in it
   const watch = (input: HTMLInputElement, typed: (text: string) => void): (() => void) => {
@@ -21,7 +21,7 @@ export function createSplitPanel(host: HTMLElement, say: (i: Extract<Intent, { t
   const boxes: HTMLInputElement[] = [];
   const num = (label: string, typed: (text: string) => void): Row => {
     let commit = (): void => {};
-    const input = numberInput({ onInput: () => {}, onEnter: () => commit(), onEscape: () => say({ type: "splitScreen", do: "done" }) });
+    const input = numberInput({ onInput: () => {}, onEnter: () => commit(), onEscape: () => {} });
     commit = watch(input, typed);
     boxes.push(input);
     return panelRow(label, input, unitName("mm"));
@@ -44,13 +44,12 @@ export function createSplitPanel(host: HTMLElement, say: (i: Extract<Intent, { t
   keys.addEventListener("change", () => { say({ type: "splitScreen", do: "keys", on: keys.checked }); keys.blur(); });
   const keyRow = panelRow("Dowel keys", keys);
   const again = textButton("Plan cuts again", { click: () => say({ type: "splitScreen", do: "replan" }) });
-  const exported = textButton("Export pieces…", { click: () => say({ type: "splitScreen", do: "export" }) });
+  const exported = textButton("Export pieces…", { click: exportPieces });
   el.append(
     panelTitle("Split and key part"), warn,
     sectionTitle("Largest piece"), ...size.map((r) => r.el),
     sectionTitle("Cuts from the low side"), ...cuts.map((r) => r.el), again,
     sectionTitle("Pieces"), keyRow.el, spread.el, info, exported,
-    panelButtons({ label: "Cancel", click: () => say({ type: "splitScreen", do: "cancel" }) }, { label: "Done", click: () => say({ type: "splitScreen", do: "done" }) }),
   );
 
   let shown = false;

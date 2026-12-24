@@ -20,7 +20,7 @@ export type StandardView = "front" | "back" | "left" | "right" | "top" | "bottom
 export type Intent =
   /** the Split and key part screen (`dec_split_screen`): opening it, what is typed in it and how it is left */
   | { type: "splitScreen"; do: "size"; axis: number; text: string } | { type: "splitScreen"; do: "cuts"; axis: number; text: string } | { type: "splitScreen"; do: "spread"; text: string } | { type: "splitScreen"; do: "keys"; on: boolean }
-  | { type: "splitScreen"; do: "replan" | "done" | "cancel" | "export" }
+  | { type: "splitScreen"; do: "replan" | "update" | "back" | "panel" | "hide" }
   | { type: "hover"; x: number; y: number }
   | { type: "hoverEnd" }
   /**

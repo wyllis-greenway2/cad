@@ -14339,3 +14339,8 @@ Answering "Should I start with stage 0, the trial of the constraint solver and r
 The Split and key part panel showed as a one line strip; it should be the app's usual panel. (Sent with a screenshot.)
 
 > When I go to the part splitter I get the most compressed menu that doesn't look like it is reusing our normal menu code
+
+## in_3431 — 2026-12-24 — directive
+The splitter is a mode of its own, like the drawings: a Back to modeling button, its work kept apart from the model's, and an offer to update when the model changes.
+
+> Also when you go into part splitter, i think it needs to be clear that you are in a different mode kind of like when you are in the drawing mode. It should ahve a button that says "Back to modeling" the work in the splitter and the work in the modeling should be separate although the splitter should offer to update when the model does, just exactly like how the drawing system works.

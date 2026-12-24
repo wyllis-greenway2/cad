@@ -207,6 +207,8 @@ export interface Scene {
   parameters?: Readonly<Record<string, string>>;
   /** the drawings: sheets of views of the model, kept as the recipe of each view (`dec_drawings`, `in_2708`); absent when there are none */
   drawings?: readonly Drawing[];
+  /** the splits of the Split and key part screen (`dec_split_screen`): kept beside the model, never a step of it */
+  splits?: readonly SplitRecord[];
   /** derived, not saved: for each cut step, the bodies (their names) it took material from, as the kernel found when it made them (`in_436`): deleting a body takes out the cuts made only in it */
   cutOf?: Readonly<Record<string, readonly string[]>>;
   /** derived, not saved: for each cut that is kept through (`dec_feature_through_cut`), how far from its plane it goes now, the way its depth points and the other way, in mm, as the kernel made it (null: not that way, or not known): what the cut's ghost is drawn to */
@@ -255,6 +257,9 @@ export const bumpCounter = (s: Scene, id: string): Scene => {
 };
 
 // ---- JSON in and out ----
+/** One body cut into pieces on the splitter's screen: `from` is the model the pieces are cut from, as it was when last updated (the text of its JSON), and `stamp` says whether the model has changed since. */
+export interface SplitRecord { id: string; body: string; params: Readonly<Record<string, number | string>>; from: string; stamp: string }
+
 export interface SceneJson {
   version: 1;
   counter: number;
@@ -285,6 +290,7 @@ export interface SceneJson {
   sketchEyes?: Record<string, boolean | "untilCut">;
   parameters?: Record<string, string>;
   drawings?: Drawing[];
+  splits?: SplitRecord[];
 }
 export function toJSON(s: Scene): SceneJson {
   return {
@@ -316,6 +322,7 @@ export function toJSON(s: Scene): SceneJson {
     ...(s.bodyGlass && Object.keys(s.bodyGlass).length ? { bodyGlass: { ...s.bodyGlass } } : {}),
     ...(s.sketchEyes && Object.keys(s.sketchEyes).length ? { sketchEyes: { ...s.sketchEyes } } : {}),
     ...(s.parameters && Object.keys(s.parameters).length ? { parameters: { ...s.parameters } } : {}),
+    ...(s.splits?.length ? { splits: s.splits.map((r) => ({ ...r, params: { ...r.params } })) } : {}),
     ...(s.drawings?.length ? { drawings: s.drawings.map((d) => ({ ...d, block: { ...d.block }, ...(d.grid ? { grid: cloneGrid(d.grid) } : {}), views: d.views.map((v) => ({ ...v, bodies: [...v.bodies], at: [...v.at] as [number, number] })) })) } : {}),
   };
 }
@@ -324,7 +331,7 @@ export function fromJSON(j: SceneJson): Scene {
   const s = emptyScene();
   const parts: Record<string, Part> = { ...s.parts };
   for (const p of j.parts) parts[p.ref] = p;
-  return { parts, relations: [...j.relations], steps: [...j.steps], counter: j.counter, ...(j.hard?.length ? { hard: [...j.hard] } : {}), ...(j.fixed?.length ? { fixed: [...j.fixed] } : {}), ...(j.materials && Object.keys(j.materials).length ? { materials: { ...j.materials } } : {}), ...(j.names && Object.keys(j.names).length ? { names: { ...j.names } } : {}), ...(j.fits && fitsFrom(j.fits) ? { fits: j.fits } : {}), ...(j.manufacturing ? { manufacturing: { ...(j.manufacturing.definitions ? { definitions: { ...j.manufacturing.definitions } } : {}), ...(j.manufacturing.plans ? { plans: [...j.manufacturing.plans] } : {}), ...(j.manufacturing.marks ? { marks: Object.fromEntries(Object.entries(j.manufacturing.marks).map(([k, v]) => [k, { ...v }])) } : {}) } } : {}), ...(j.clearance ? { clearance: j.clearance } : {}), ...(j.groups?.length ? { groups: j.groups.map((g) => ({ id: g.id, items: [...g.items] })) } : {}), ...(j.patterns?.length ? { patterns: j.patterns.map((r) => ({ ...r, parts: [...r.parts], params: [...r.params] })) } : {}), ...(j.projections?.length ? { projections: j.projections.map((r) => ({ ...r, curves: [...r.curves] })) } : {}), ...(j.texts?.length ? { texts: j.texts.map((r) => ({ ...r, at: [r.at[0], r.at[1]] as [number, number] })) } : {}), ...(j.planetaries?.length ? { planetaries: j.planetaries.map((p) => ({ ...p, at: [...p.at] as unknown as Vec3, spec: { ...p.spec }, planetIds: [...p.planetIds] })) } : {}), ...(j.glue?.length ? { glue: j.glue.map((g) => ({ id: g.id, bodies: [...g.bodies] })) } : {}), ...(j.keyways?.length ? { keyways: j.keyways.map((k) => ({ ...k, at: [...k.at] as unknown as Vec3, dir: [...k.dir] as unknown as Vec3, ex: [...k.ex] as unknown as Vec3, span: [...k.span] as [number, number], nums: { ...k.nums } })) } : {}), ...(j.models?.length ? { models: j.models.map((m) => ({ ...m, driver: { ...m.driver }, followers: m.followers.map((f) => ({ ...f })), parts: { ...m.parts } })) } : {}), ...(j.couplings?.length ? { couplings: j.couplings.map((c) => ({ ...c })) } : {}), ...(j.pivots?.length ? { pivots: j.pivots.map((p) => ({ ...p, point: [...p.point] as unknown as Vec3, dir: [...p.dir] as unknown as Vec3 })) } : {}), ...(j.gears?.length ? { gears: j.gears.map((g) => ({ ...g, at: [...g.at] as unknown as Vec3, spec: { ...g.spec } })) } : {}), ...(j.sketchEyes && Object.keys(j.sketchEyes).length ? { sketchEyes: { ...j.sketchEyes } } : {}), ...(j.bodyColors && Object.keys(j.bodyColors).length ? { bodyColors: { ...j.bodyColors } } : {}), ...(j.bodyGlass && Object.keys(j.bodyGlass).length ? { bodyGlass: { ...j.bodyGlass } } : {}), ...(j.hiddenBodies?.length ? { hiddenBodies: [...j.hiddenBodies] } : {}), ...(j.parameters && Object.keys(j.parameters).length ? { parameters: { ...j.parameters } } : {}), ...(j.drawings?.length ? { drawings: j.drawings.map((d) => ({ ...d, block: { ...d.block }, views: d.views.map((v) => ({ ...v, bodies: [...v.bodies], at: [...v.at] as [number, number] })) })) } : {}) };
+  return { parts, relations: [...j.relations], steps: [...j.steps], counter: j.counter, ...(j.splits?.length ? { splits: [...j.splits] } : {}), ...(j.hard?.length ? { hard: [...j.hard] } : {}), ...(j.fixed?.length ? { fixed: [...j.fixed] } : {}), ...(j.materials && Object.keys(j.materials).length ? { materials: { ...j.materials } } : {}), ...(j.names && Object.keys(j.names).length ? { names: { ...j.names } } : {}), ...(j.fits && fitsFrom(j.fits) ? { fits: j.fits } : {}), ...(j.manufacturing ? { manufacturing: { ...(j.manufacturing.definitions ? { definitions: { ...j.manufacturing.definitions } } : {}), ...(j.manufacturing.plans ? { plans: [...j.manufacturing.plans] } : {}), ...(j.manufacturing.marks ? { marks: Object.fromEntries(Object.entries(j.manufacturing.marks).map(([k, v]) => [k, { ...v }])) } : {}) } } : {}), ...(j.clearance ? { clearance: j.clearance } : {}), ...(j.groups?.length ? { groups: j.groups.map((g) => ({ id: g.id, items: [...g.items] })) } : {}), ...(j.patterns?.length ? { patterns: j.patterns.map((r) => ({ ...r, parts: [...r.parts], params: [...r.params] })) } : {}), ...(j.projections?.length ? { projections: j.projections.map((r) => ({ ...r, curves: [...r.curves] })) } : {}), ...(j.texts?.length ? { texts: j.texts.map((r) => ({ ...r, at: [r.at[0], r.at[1]] as [number, number] })) } : {}), ...(j.planetaries?.length ? { planetaries: j.planetaries.map((p) => ({ ...p, at: [...p.at] as unknown as Vec3, spec: { ...p.spec }, planetIds: [...p.planetIds] })) } : {}), ...(j.glue?.length ? { glue: j.glue.map((g) => ({ id: g.id, bodies: [...g.bodies] })) } : {}), ...(j.keyways?.length ? { keyways: j.keyways.map((k) => ({ ...k, at: [...k.at] as unknown as Vec3, dir: [...k.dir] as unknown as Vec3, ex: [...k.ex] as unknown as Vec3, span: [...k.span] as [number, number], nums: { ...k.nums } })) } : {}), ...(j.models?.length ? { models: j.models.map((m) => ({ ...m, driver: { ...m.driver }, followers: m.followers.map((f) => ({ ...f })), parts: { ...m.parts } })) } : {}), ...(j.couplings?.length ? { couplings: j.couplings.map((c) => ({ ...c })) } : {}), ...(j.pivots?.length ? { pivots: j.pivots.map((p) => ({ ...p, point: [...p.point] as unknown as Vec3, dir: [...p.dir] as unknown as Vec3 })) } : {}), ...(j.gears?.length ? { gears: j.gears.map((g) => ({ ...g, at: [...g.at] as unknown as Vec3, spec: { ...g.spec } })) } : {}), ...(j.sketchEyes && Object.keys(j.sketchEyes).length ? { sketchEyes: { ...j.sketchEyes } } : {}), ...(j.bodyColors && Object.keys(j.bodyColors).length ? { bodyColors: { ...j.bodyColors } } : {}), ...(j.bodyGlass && Object.keys(j.bodyGlass).length ? { bodyGlass: { ...j.bodyGlass } } : {}), ...(j.hiddenBodies?.length ? { hiddenBodies: [...j.hiddenBodies] } : {}), ...(j.parameters && Object.keys(j.parameters).length ? { parameters: { ...j.parameters } } : {}), ...(j.drawings?.length ? { drawings: j.drawings.map((d) => ({ ...d, block: { ...d.block }, views: d.views.map((v) => ({ ...v, bodies: [...v.bodies], at: [...v.at] as [number, number] })) })) } : {}) };
 }
 
 /** The scene with its body parts replaced by these (derived from the kernel result; never saved). */

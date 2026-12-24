@@ -10831,3 +10831,6 @@ Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date un
 
 ## Handoff 2993
 `in_3430`: the Split and key part panel was squashed to one line (it was styled as the fixed height message pill). Rebuilt on `panelkit.ts`, the left panel of the gear box and fastener tool. **Run: typecheck, layers, check_i18n, check_words, check_docs; not seen in a browser** (`in_1773`). **Next:** the owner tries it again.
+
+## Handoff 2994
+`in_3431`: the splitter is a mode of its own (`dec_split_screen`): Back to modeling, splits kept in `Scene.splits` apart from the model's steps, own Undo, Update split when the model changes, Export writes the pieces. The History pencil no longer opens it; a split step made before today's change stays in the model until deleted. **Run: typecheck, layers, unused (nothing of it listed), check_i18n, check_words, check_docs; not run in a browser** (`in_1773`). The main risk: a second model (the screen's) on the one kernel thread (`splitAnswered`), orbit and Export there. **Next:** the owner tries it.

@@ -1833,7 +1833,6 @@ function openStep(s: AppState, id: string | null, now = 0): AppState {
   // (the pencil again closes the numbers; and when they were open at a step gone back to, the model goes back to the end, as it does when a step opened as an operation is closed, `in_2689`, `change-esc-from-broken-step-pencil-leaves-model-rolled-back`)
   if (id === null || id === s.stepEdit) return s.stepEdit ? { ...doStepEnd(s), stepEdit: null } : { ...s, stepEdit: null };
   if (s.repeat) return doStepGo(s, id); // (a repeat is open: said)
-  if (sceneOf(s.session).steps.find((x) => x.id === id)?.params.xs !== undefined) return openSplitScreen(s, now, id); // (a split with a screen of its own, `dec_split_screen`: it is opened at the end, as it stands)
   // (a step changed again later is opened as it is now, at the end, and its change goes after the others: the pencil showed the step without them and its change was undone by them, `in_2022`)
   // (opened at the end, a message still on screen from before is not a refusal of the going: at the end already nothing is gone to and it stayed, so the pencil did nothing; a step the bar cannot be put at after a
   // move of steps is opened this way too, `dec_feature_history_rows` after review)
