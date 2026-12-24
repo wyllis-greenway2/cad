@@ -32,7 +32,7 @@ const locked = (f: Facts, v: number): boolean => !!f.draw?.held.includes(v);
 const SECOND = dom("input[data-chip-field] ~ input[data-chip-field]", "input[data-chip-field]"); // i18n:ok a CSS selector
 const BOX = dom("input[data-chip-field]");
 const PADLOCK = dom('[data-guide-part="dimLock"]');
-const NUMBER = dom('[data-guide-part="dimNumber"]', '[title="Type a new number"]', 'input[data-lpignore]');
+const NUMBER = dom('[data-guide-part="dimNumber"]', '[data-guide-editable]', 'input[data-lpignore]');
 
 interface More { build?: (s: Session) => Session; done?: ActionId }
 const chapter = (id: string, name: string, ops: readonly string[], steps: Step[], done: ActionId | readonly ActionId[], build: (s: Session) => Session = (s) => s): Chapter => ({ id, name, ops, view: "top", build, done: typeof done === "string" ? [done] : done, steps });
@@ -192,11 +192,6 @@ const bow = (s: Session): Session => { const fig = drawArc(scene(s), XY, [-20, 0
 const pickArc = step("arc", "Pick the curve", "Click the curve.", "click", (f) => !f.tool && f.curvesPicked === 0, spot(at(0, 10)));
 const ARC_EDIT = chapter("arc-edit", "Change the radius", ["arc"], [
   step("number", "Type it", "Click the number 25, type 30, then press Enter.", "type", (f) => f.curvesPicked > 0, NUMBER),
-  pickArc,
-], "draw:held", bow);
-const ANGLE_NUMBER = dom('[data-guide-number^="Arc angle"]', 'input[data-lpignore]'); // i18n:ok a CSS selector
-const ARC_ANGLE = chapter("arc-angle", "Change the arc's angle", ["arc"], [
-  step("number", "Type it", "Click the angle, type 90, then press Enter.", "type", (f) => f.curvesPicked > 0, ANGLE_NUMBER),
   pickArc,
 ], "draw:held", bow);
 
@@ -406,7 +401,7 @@ const PLANE_SKETCH = plane("offsetplane-sketch", "From inside a sketch", [
 const course = (id: string, name: string, chapters: readonly Chapter[]): Course => ({ id, name, group: "Sketch", chapters });
 export const SKETCH: readonly Course[] = [
   course("shapes", "Shapes", [RECT, RECT_TYPED, RECT_EDIT, RECT_FREE, CIRCLE, CIRCLE_TYPED, CIRCLE_EDIT, CIRCLE_FREE, CIRCLE_SAME, PUT_AWAY, POLYGON, POLYGON_SIDES, POLYGON_LATE, POLYGON_KEEP]),
-  course("lines", "Lines and curves", [LINE, LINE_TYPED, LINE_CHAIN, LINE_EDIT, LINE_FREE, ARC, ARC_TYPED, ARC_EDIT, ARC_ANGLE, SPLINE, SPLINE_CLOSED, SPLINE_DRAG, SPLINE_ADD, SPLINE_REMOVE]),
+  course("lines", "Lines and curves", [LINE, LINE_TYPED, LINE_CHAIN, LINE_EDIT, LINE_FREE, ARC, ARC_TYPED, ARC_EDIT, SPLINE, SPLINE_CLOSED, SPLINE_DRAG, SPLINE_ADD, SPLINE_REMOVE]),
   course("trim", "Trim and offset", [TRIM, TRIM_MIDDLE, TRIM_CIRCLE, CONSTRUCTION, CONSTRUCTION_BACK, CONSTRUCTION_CIRCLE, OFFSET, OFFSET_IN, OFFSET_CIRCLE, OFFSET_LINE, OFFSET_FACE]),
   course("project", "Project edges", [PROJECT, PROJECT_REF, PROJECT_REAL, PROJECT_OUTLINE, PROJECT_EDGES]),
   course("text", "Text", [TEXT, TEXT_STYLE, TEXT_EDIT, TEXT_MOVE, TEXT_FACE, TEXT_SOLID]),

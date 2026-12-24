@@ -1,6 +1,7 @@
 // The mini lessons of the Models group (`dec_mini_lessons`): drives, engine parts, the bearing, wheels, keys and keyways.
 // A model is taken from the ring and put on the floor, or cut into a round block; the parts that fit a keyed hole or shaft are taken from the icon on the part.
 import { column, free, inBar, XY, type Chapter, type Course, type Step } from "./kit.ts";
+import type { Facts } from "../facts.ts";
 import { run, scene, type Session } from "../../session.ts";
 import { armModel } from "../../tools.ts";
 import { modelBuilding, nextPartCommand, partIds, keywayCommand } from "../../modeltool.ts";
@@ -44,19 +45,55 @@ const DRIVE_PATH = [["drives", "Drives"]] as const;
 const ENGINE_PATH = [["drives", "Drives"], ["engines", "Engine"]] as const;
 const WHEEL_PATH = [["wheels", "Wheels, shafts"]] as const;
 
+/** a thing set in the model's box before Create: a button of a choice (`pick`), or a number typed in a box */
+interface Setting { field: number; value: string; pick?: true; title: string; say: string }
+const choose = (field: number, value: number, title: string, say: string): Setting => ({ field, value: String(value), pick: true, title, say });
+const number = (field: number, value: number, title: string, say: string): Setting => ({ field, value: String(value), title, say });
+const target = (x: Setting): string => (x.pick ? `[data-guide-pick="${x.field}:${x.value}"]` : `[data-guide-field="${x.field}"]`);
+const set = (f: Facts, x: Setting): boolean => f.box?.typed[x.field] === x.value;
+const setting = (kind: string, x: Setting, i: number): Step => ({ id: `set.${i}`, title: x.title, say: x.say, how: x.pick ? "click" : "type", stay: true, when: (f) => inBar(f, kind) && !!f.toolSized && !f.modelMaking && !!f.box && !set(f, x), target: [{ dom: [target(x)] }] });
+
+/** a model put on the floor and then set in its box: place, size, set each thing, Create */
+function tuned(id: string, name: string, kind: string, item: ModelKind, itemName: string, path: readonly (readonly [string, string])[], settings: readonly Setting[]): Chapter {
+  const c = placed(id, name, kind, item, itemName, path);
+  const [waiting, made, ...rest] = c.steps as Step[];
+  return { ...c, ops: [], steps: [waiting!, { ...made!, when: (f) => made!.when(f) && settings.every((x) => set(f, x)) }, ...settings.map((x, i) => setting(kind, x, i)), ...rest] };
+}
+
+/** a model made, then changed: Create, another size, Update, Done */
+function changed(id: string, name: string, kind: string, item: ModelKind, itemName: string, path: readonly (readonly [string, string])[], x: Setting): Chapter {
+  const c = placed(id, name, kind, item, itemName, path);
+  const [waiting, made, ...rest] = c.steps as Step[];
+  const up = (f: Facts): boolean => inBar(f, kind) && !!f.box?.made && !f.modelMaking;
+  return {
+    ...c,
+    ops: [],
+    done: ["removed:modelbox"],
+    steps: [
+      waiting!,
+      { id: "done", title: "Finish", say: "Click Done.", how: "click", stay: true, when: (f) => up(f) && set(f, x) && !f.box!.changed, target: [{ dom: CREATE }] },
+      { id: "update", title: "Make the change", say: "Click Update.", how: "click", stay: true, when: (f) => up(f) && set(f, x) && f.box!.changed, target: [{ dom: CREATE }] },
+      { id: "change", title: x.title, say: x.say, how: "type", stay: true, when: (f) => up(f) && !set(f, x), target: [{ dom: [target(x)] }] },
+      { ...made!, when: (f) => made!.when(f) && !f.box?.made },
+      ...rest,
+    ],
+  };
+}
+
 /** a model cut into the round block: pick it, click the block, Create */
-function cutInto(id: string, name: string, kind: string, item: ModelKind, itemName: string): Chapter {
+function cutInto(id: string, name: string, kind: string, item: ModelKind, itemName: string, settings: readonly Setting[] = []): Chapter {
   return {
     id,
     name,
-    ops: [kind],
+    ops: settings.length ? [] : [kind],
     build: (s) => column(s, 30, H),
     done: ["model.made"],
     steps: [
       wait(kind),
-      create(kind),
-      { id: "body", title: "Pick the round block", say: "Click the top of the round block.", how: "click", when: (f) => inBar(f, kind) && f.toolPoints === 0, target: [{ spot: [[0, 0, H]] }] },
-      ...pick(kind, `model:${item}`, itemName, WHEEL_PATH),
+      { ...create(kind), when: (f) => create(kind).when(f) && settings.every((x) => set(f, x)) },
+      ...settings.map((x, i) => setting(kind, x, i)),
+      ...pick(kind, `model:${item}`, itemName, WHEEL_PATH).map((x) => ({ ...x, when: x.id === "ring" ? (f: Facts) => free(f) && f.picked > 0 : x.when })),
+      { id: "body", title: "Pick the round block", say: "Click the top of the round block.", how: "click", when: (f) => free(f) && f.picked === 0, target: [{ spot: [[0, 0, H]] }] },
     ],
   };
 }
@@ -95,15 +132,22 @@ function mate(id: string, name: string, role: "hole" | "shaft", item: string, ro
   };
 }
 
+const GEARS = [["gears", "Gears"]] as const;
+const BEARINGS = [["bearings", "Bearings"]] as const;
+
 export const MODELS: readonly Course[] = [
   {
     id: "drives",
     name: "Drives",
     group: "Models",
     chapters: [
-      placed("gearbox", "Gearbox", "gearbox", "gearbox", "Gearbox", [["gears", "Gears"]]),
+      placed("gearbox", "Gearbox", "gearbox", "gearbox", "Gearbox", GEARS),
+      tuned("stages", "Gearbox: stages and teeth", "gearbox", "gearbox", "Gearbox", GEARS, [number(1, 3, "Stages", "Type 3 in Stages, then press Tab."), number(3, 48, "Big gear", "Type 48 in the gear box, then press Tab.")]),
+      changed("change", "Change a made model", "gearbox", "gearbox", "Gearbox", GEARS, number(1, 1, "One stage", "Type 1 in Stages, then press Tab.")),
       placed("differential", "Differential", "differential", "differential", "Differential", DRIVE_PATH),
+      tuned("diffnumbers", "Differential: the drive gear", "differential", "differential", "Differential", DRIVE_PATH, [number(10, 50, "Drive gear", "Type 50 in the drive gear box, then press Tab."), number(1, 20, "Side gears", "Type 20 in the side gear box, then press Tab.")]),
       placed("cycloidal", "Cycloidal drive", "cycloidal", "cycloidal", "Cycloidal drive", DRIVE_PATH),
+      tuned("cyclonumbers", "Cycloidal: pins and ratio", "cycloidal", "cycloidal", "Cycloidal drive", DRIVE_PATH, [number(1, 16, "More pins", "Type 16 in Pins, then press Tab. The ratio goes up.")]),
     ],
   },
   {
@@ -112,15 +156,23 @@ export const MODELS: readonly Course[] = [
     group: "Models",
     chapters: [
       placed("engine", "Piston engine", "engine", "engine", "Piston engine", ENGINE_PATH),
+      tuned("enginepreset", "Engine: a known size", "engine", "engine", "Piston engine", ENGINE_PATH, [choose(1, 2, "A preset", "Click GX160.")]),
       placed("piston", "Piston", "piston", "piston", "Piston", ENGINE_PATH),
+      tuned("pistonshape", "Piston: material and crown", "piston", "piston", "Piston", ENGINE_PATH, [choose(4, 2, "Material", "Click Forged aluminium."), choose(8, 1, "The crown", "Click Dome.")]),
+      tuned("pistonpin", "Piston: pin and skirt", "piston", "piston", "Piston", ENGINE_PATH, [choose(31, 1, "The skirt", "Click Oval, tapered."), choose(40, 1, "The pin", "Click Hollow."), choose(54, 1, "Keep the pin in", "Click Circlips.")]),
       placed("rod", "Connecting rod", "rod", "rod", "Connecting rod", ENGINE_PATH),
+      tuned("rodshape", "Rod: pockets, oil and bolts", "rod", "rod", "Connecting rod", ENGINE_PATH, [choose(10, 1, "Pockets", "Click One long."), choose(12, 1, "Oil", "Click Drilled."), choose(14, 1, "Small end", "Click Bush."), choose(18, 1, "Bolts", "Click Bolts.")]),
     ],
   },
   {
     id: "bearing",
     name: "Bearing",
     group: "Models",
-    chapters: [placed("ball", "Ball bearing", "bearing", "ballbearing", "Deep groove", [["bearings", "Bearings"]])],
+    chapters: [
+      placed("ball", "Ball bearing", "bearing", "ballbearing", "Deep groove", BEARINGS),
+      tuned("number", "A catalogue number", "bearing", "ballbearing", "Deep groove", BEARINGS, [number(2, 6204, "Bearing number", "Type 6204 in the number box, then press Tab.")]),
+      tuned("own", "Your own sizes", "bearing", "ballbearing", "Deep groove", BEARINGS, [choose(1, 1, "Your own", "Click Your own. Every size can then be set.")]),
+    ],
   },
   {
     id: "wheels",
@@ -128,6 +180,8 @@ export const MODELS: readonly Course[] = [
     group: "Models",
     chapters: [
       placed("wheel", "Wheel", "wheel", "wheel", "Wheel", WHEEL_PATH),
+      tuned("spokecount", "Spokes and twist", "wheel", "wheel", "Wheel", WHEEL_PATH, [number(8, 6, "Spokes", "Type 6 in Spokes, then press Tab."), number(11, 20, "Twist", "Type 20 in the spiral box, then press Tab.")]),
+      tuned("edges", "Round or chamfered", "wheel", "wheel", "Wheel", WHEEL_PATH, [choose(21, 1, "Chamfer", "Click C: the edge is chamfered, not round.")]),
       cutInto("spokes", "Cut spokes", "wheelcut", "wheelcut", "Cut spokes"),
     ],
   },
@@ -137,11 +191,13 @@ export const MODELS: readonly Course[] = [
     group: "Models",
     chapters: [
       cutInto("hole", "Keyed hole", "keyhole", "keyhole", "Keyed hole"),
+      cutInto("flat", "A flat or a spline hole", "keyhole", "keyhole", "Keyed hole", [choose(2, 1, "Flat", "Click Flat. Key and Spline are the others.")]),
       placed("shaft", "Keyed shaft", "keyshaft", "keyshaft", "Keyed shaft", WHEEL_PATH),
+      tuned("shaftends", "Shaft: ends and key", "keyshaft", "keyshaft", "Keyed shaft", WHEEL_PATH, [choose(8, 1, "Where", "Click Far end."), choose(10, 1, "With its key", "Click Yes.")]),
+      tuned("spline", "A splined shaft", "keyshaft", "keyshaft", "Keyed shaft", WHEEL_PATH, [choose(1, 2, "Spline", "Click Spline.")]),
       mate("toshaft", "Shaft to bore", "hole", "keyway:meshshaft", "Mesh a shaft", "keyshaft", [18, 0, H]),
       mate("tobore", "Bore to shaft", "shaft", "keyway:meshbore", "Mesh a bore", "keyhole", [0, -5, 0]),
       mate("key", "Make the key", "hole", "keyway:key", "Make the key", "keyshaft", [18, 0, H]),
     ],
   },
 ];
-

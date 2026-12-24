@@ -17,6 +17,7 @@ export function createExplodeBar(host: HTMLElement, at: (amount: number) => void
   slider.type = "range"; slider.min = "0"; slider.step = "any";
   slider.style.cssText = `width:min(${a.explodeSliderVw}vw,${a.explodeSliderPx}px);accent-color:${C.teal}`;
   slider.title = "How far apart the bodies are drawn (at the left: the assembly as it is)";
+  slider.dataset.guidePart = "explodeSlider"; // (the guide points at it, `dec_mini_lessons`)
   const x = document.createElement("span");
   x.textContent = "✕"; x.title = "Back to the assembled view (Esc)"; x.style.cssText = `cursor:pointer;padding:0 ${SPACE.tight};user-select:none`;
   const back = document.createElement("button");

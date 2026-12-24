@@ -16,6 +16,7 @@ export function createMotionBar(host: HTMLElement, send: (i: { type: "motionAt";
   const rev = btn("⇄", "Play the other way round"); 
   const keep = btn("Keep pose", "Make this pose the joint's value (one step, one undo); until then nothing is written");
   const close = btn("✕", "Stop: the joint goes back to where it was"); close.style.opacity = ".8";
+  play.dataset.guidePart = "motionPlay"; rev.dataset.guidePart = "motionReverse"; keep.dataset.guidePart = "motionKeep"; close.dataset.guidePart = "motionClose"; slider.dataset.guidePart = "motionSlider"; // (the guide points at them, `dec_mini_lessons`)
   const links = document.createElement("span"); links.style.cssText = `display:flex;gap:${SPACE.row};align-items:center`;
   let linkKey = "";
   const note = document.createElement("div"); // (what is said about the motion: above the bar and out of its layout, so a long message does not move the bar)
@@ -38,6 +39,7 @@ export function createMotionBar(host: HTMLElement, send: (i: { type: "motionAt";
   const clock = btn("", "Speed: tap for the next speed (the first tap after a while: normal), or hold and drag left or right");
   clock.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" style="display:block"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.4V8l2.4 1.6"/></svg>';
   clock.style.touchAction = "none";
+  clock.dataset.guidePart = "motionSpeed";
   const pct = document.createElement("span"); pct.style.cssText = `display:inline-block;min-width:38px;text-align:left;font-variant-numeric:tabular-nums;font-size:${TEXT_SIZE.notice};visibility:hidden`; // (the percent, shown while it is not the normal speed or is being set)
   const STEPS = [0.25, 0.5, 1, 2, 4], STALE_MS = 4000;
   let curK = 1, lastAdjust = -Infinity, drag: { x: number; k: number; moved: boolean } | null = null;
@@ -100,7 +102,7 @@ export function createMotionBar(host: HTMLElement, send: (i: { type: "motionAt";
         for (const l of v.links) {
           const box = document.createElement("span"); box.style.cssText = `display:flex;gap:${SPACE.tight};align-items:center`;
           const times = document.createElement("span"); times.textContent = "×"; times.title = "The linked joint moves this much for each degree or mm of this one";
-          const num = document.createElement("input"); num.type = "number"; num.step = "any"; plainField(num, "signed", { keepType: true }); num.value = String(Math.round(l.ratio * 1e6) / 1e6); num.style.cssText = `width:70px;background:transparent;color:inherit;border:${lineOf(C.barInputLine)};border-radius:${RADIUS.numberBox};padding:1px 4px`;
+          const num = document.createElement("input"); num.dataset.guidePart = "linkRatio"; num.type = "number"; num.step = "any"; plainField(num, "signed", { keepType: true }); num.value = String(Math.round(l.ratio * 1e6) / 1e6); num.style.cssText = `width:70px;background:transparent;color:inherit;border:${lineOf(C.barInputLine)};border-radius:${RADIUS.numberBox};padding:1px 4px`;
           num.addEventListener("change", () => { const x = Number(num.value); if (Number.isFinite(x) && x !== 0) send({ type: "motionLink", id: l.id, ratio: x }); });
           for (const ev of ["keydown", "keyup", "keypress"]) num.addEventListener(ev, (e) => e.stopPropagation()); // (typing a number is not a command)
           const k = btn(l.kind === "turn" ? "turns" : "slides", "What the linked joint does: turn or slide"); k.addEventListener("pointerup", (e) => { e.stopPropagation(); send({ type: "motionLink", id: l.id, kind: l.kind === "turn" ? "slide" : "turn" }); });

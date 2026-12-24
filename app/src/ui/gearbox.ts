@@ -68,7 +68,7 @@ export function createGearBox(host: HTMLElement, h: GearBoxHandlers) {
             const group = document.createElement("div");
             const many = f.choices.length > 3; // (a long list of names wraps, each its own button, instead of running out of the panel)
             group.style.cssText = many ? `display:flex;flex-wrap:wrap;gap:${SPACE.tight};justify-content:flex-end;min-width:0` : "display:flex;gap:0";
-            const buttons = f.choices.map((name, k) => { const b = textButton(name, { click: () => h.entry(f.index ?? i, String(k)) }); b.style.cssText += ";padding:6px 12px;border-radius:" + (many ? RADIUS.box : k === 0 ? `${RADIUS.box} 0 0 ${RADIUS.box}` : k === f.choices!.length - 1 ? `0 ${RADIUS.box} ${RADIUS.box} 0` : "0"); return b; });
+            const buttons = f.choices.map((name, k) => { const b = textButton(name, { click: () => h.entry(f.index ?? i, String(k)) }); b.dataset.guidePick = `${f.index ?? i}:${k}`; b.dataset.guideToggle = `${f.index ?? i}:${k}`; /* (the guide points at a choice) */ b.style.cssText += ";padding:6px 12px;border-radius:" + (many ? RADIUS.box : k === 0 ? `${RADIUS.box} 0 0 ${RADIUS.box}` : k === f.choices!.length - 1 ? `0 ${RADIUS.box} ${RADIUS.box} 0` : "0"); return b; });
             group.append(...buttons);
             toggles[i] = buttons;
             const row = panelRow(f.label, group);
@@ -86,7 +86,7 @@ export function createGearBox(host: HTMLElement, h: GearBoxHandlers) {
           if (f.toggle) { // (a radius has a little toggle beside it to make it a chamfer, `in_1245`)
             const tg = f.toggle, group = document.createElement("div");
             group.style.cssText = "display:flex;gap:0;flex:none";
-            const buttons = tg.choices.map((name, k) => { const b = textButton(name.slice(0, 1), { click: () => h.entry(tg.index, String(k)) }); b.title = name; b.style.cssText += `;padding:4px 7px;font-size:${TEXT_SIZE.note};border-radius:` + (k === 0 ? `${RADIUS.row} 0 0 ${RADIUS.row}` : k === tg.choices.length - 1 ? `0 ${RADIUS.row} ${RADIUS.row} 0` : "0"); return b; });
+            const buttons = tg.choices.map((name, k) => { const b = textButton(name.slice(0, 1), { click: () => h.entry(tg.index, String(k)) }); b.dataset.guidePick = `${tg.index}:${k}`; b.title = name; b.style.cssText += `;padding:4px 7px;font-size:${TEXT_SIZE.note};border-radius:` + (k === 0 ? `${RADIUS.row} 0 0 ${RADIUS.row}` : k === tg.choices.length - 1 ? `0 ${RADIUS.row} ${RADIUS.row} 0` : "0"); return b; });
             group.append(...buttons);
             input.after(group);
             smallToggles[i] = buttons;

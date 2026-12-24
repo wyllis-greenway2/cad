@@ -12,6 +12,7 @@ export interface StepFact {
   /** a hollow whose picked faces stay as walls */ keep?: boolean;
   /** a round's numbers: two distances, a size that changes along the edge, the inside of a hollow left alone */
   two?: boolean; vary?: boolean; uneven?: boolean; size?: number;
+  /** an extrusion that goes both ways; a pull whose typed number is locked */ both?: boolean; locked?: boolean;
 }
 export interface Facts {
   /** the right-click ring: open, and whose items it shows (`root`, or a group's id such as `sketch`) */
@@ -90,6 +91,16 @@ export interface Facts {
   rev?: { at: readonly [number, number, number]; dir: readonly [number, number, number]; pinned: boolean; angle: number; advance: number; /** the orb's numbers are from a point of its own */ relative: boolean; /** the handle that is taken (its number box shows) */ sel: string | null; /** what has been typed for the angle and for the rise */ typed: string; advTyped: string; /** the number the keys go to: 0 the angle, 1 the rise (Tab) */ field: number; /** how far the orb is from the point its numbers are from (null: from the origin) */ fromRef: number | null; };
   /** the open fillet or chamfer (absent: none): `opened` by the tool and not only brought up by the selection; its size (mm), whether a number is typed, the number of edges, and for a changing size the other end and the cuts that were given, the number of sections; which face the first of two distances is on; `again`: a step opened again */
   edge?: { opened: boolean; again: boolean; size: number; typed: boolean; edges: number; end: boolean; stops: boolean; sections: number; face: number };
+  /** the mover of the move tools (`mini/move.ts`): how many of its arrows are chosen, the orb being oriented, the orb put at a place, the gap typed for an alignment */
+  xf?: { axis: number; held: number; orient: boolean; placed: boolean; gap: string; /** the number typed for the open move or turn, a move that is under way, angles typed */ typed: string; moved: boolean; rotTyped: boolean };
+  /** the open line or round repeat: which, how many copies, how far apart (mm), over how many degrees, copies that stand alone */
+  rep?: { round: boolean; count: number; apart: number; angle: number; indep: boolean; /** a round repeat: the point the copies turn about (x), and its ball picked */ cx?: number; ball?: boolean };
+  /** the open mirror: the axis its plane is across, where along it the plane is (mm), and whether it was turned onto a picked face */
+  mir?: { axis: number; at: number; turned: boolean };
+  /** the model tool's box (`mini/models.ts`): what is typed in each number (the size first), whether the model is made, and whether numbers were changed since */
+  box?: { typed: readonly string[]; made: boolean; changed: boolean };
+  /** the joint or model that is played: running, the other way round, its speed (1: as usual) */
+  play?: { playing: boolean; reversed: boolean; speed: number };
   /** a number field has the keys (the keypad on a phone) */
   typing: boolean;
   /** game mode (`dec_game_mode_hold_space`): on, and whether in this flight the view was turned from where the eye is and moved by the flying keys, each counted while the step that asks for it was on show; after a flight the two stay as it left them until the next begins (`flight.ts`) */
@@ -98,6 +109,10 @@ export interface Facts {
   rim: { fillet: boolean; chamfer: boolean };
   /** what the open fillet or chamfer is now (null or absent: none open) */
   round?: "fillet" | "chamfer" | null;
+  /** the half of an extrusion's arrow that is chosen, and whether the open one goes both ways */ half?: string | null; bothWays?: boolean;
+  /** the app has just said that the arrow's number is locked */ lockSaid?: boolean;
+  /** the factors of the open scale along X, Y, Z, and how many of its arrows are held with Shift */ factors?: readonly number[]; axesHeld?: number;
+  /** the point a scale leaves still is being picked; it is not the middle */ placing?: boolean; offMiddle?: boolean;
   /** the depths of the extrusions and of the pushes and pulls of faces, added up (outward is more): which way a face went */
   pushed?: number;
   /** the size commands of circles in the history up to the cursor (a cylinder's wall pulled sets its circle's radius and adds no step of its own, `in_3029`) */
@@ -106,6 +121,12 @@ export interface Facts {
   options?: readonly string[];
   /** what the drawing lessons read of the sketch (`mini/sketch.ts`): the numbers that are locked, the places of the drawn points (with radii and spline points), how many curves, construction curves, spline points and closed figures, the texts, and what is typed in an armed tool's boxes */
   draw?: { held: readonly number[]; at: string; curves: number; construction: number; splinePts: number; faces: number; texts: string; typed: readonly [string, string]; /** the armed tool's box that takes the keys */ field: number; /** the locked numbers of what is picked */ pickedHeld: readonly number[]; /** drawn closed figures picked */ facesPicked: number };
+  /** the gear box while the gear tool is on (`mini/gears.ts`): the numbers typed, by their key (`GearKey`), whether a click has set the size, whether it changes a gear that is made, and whether it offers to make the meshing gear */
+  gearBox?: { typed: Readonly<Record<string, string>>; sized: boolean; editing: boolean; mesh: boolean; suggest: boolean };
+  /** one `key=value` for each number of each gear (a planetary set's own: `set:key=value`), `key:kind=0` for each keyed hole or shaft (0 a key, 1 a flat), and `flat=1` for a gear with no thickness */
+  gears?: readonly string[];
+  /** the shape chosen in the keyway maker's box (0 a key, 1 a flat, 2 a spline) */
+  keyShape?: number;
   /** what the fields of an open question say, by their name or place (the page says it: `learn.ts`) */
   form?: Readonly<Record<string, string>>;
   /** the history's cursor: how many commands are in force */
@@ -142,6 +163,15 @@ export interface Facts {
   bodiesPicked: number;
   /** the constraints of the model, by kind */
   relations: readonly string[];
+  /** the constraints that have a number, each `kind=value`, then `L` when locked and `@formula` when tied to a parameter (a new entry is `kept:dim:<entry>`) */
+  dims?: readonly string[];
+  /** a constraint's bubble is open (`focus`); a refused change is flashing and offers to delete what stopped it (`refused`) */
+  focus?: boolean;
+  /** constraints that were let go and wait to be put back */
+  lapsed?: number;
+  /** the constraints offered on the page, by id (the page says it: `learn.ts`) */
+  offered?: readonly string[];
+  refused?: boolean;
   /** the other things there are, one entry for each (`glue`, `pivot`, `couple`, `pattern`), and `motion` while a joint is played, `copied` while something is copied, `pasted` while something is copied and there is more than one body, `bodyrepeat` for each repeat step of a body, `mateslist` while the list of mates is open: more of one is `added:<name>`, fewer is `removed:<name>` */
   things?: readonly string[];
 }
@@ -217,7 +247,7 @@ export const ACTIONS = {
   "model.made": { how: "observed", where: "the last part of a model is made" }, // i18n:ok a note for the developer
 } as const;
 /** beside the named ones, for the mini lessons: `used:<icon>` (something was made while that tool or operation was in the bar), `added:<kind>` (a step of that kind), `rel:<kind>` (a constraint of that kind) */
-export type ActionId = keyof typeof ACTIONS | `used:${string}` | `added:${string}` | `removed:${string}` | `undone:${string}` | `rel:${string}` | `kept:${string}` | `draw:${string}`;
+export type ActionId = keyof typeof ACTIONS | `used:${string}` | `added:${string}` | `removed:${string}` | `undone:${string}` | `gear:${string}` | `rel:${string}` | `kept:${string}` | `draw:${string}`;
 
 const count = (f: Facts, kind: string, mode?: string): number =>
   f.steps.filter((s) => s.kind === kind && (mode === undefined || s.mode === mode)).length;
@@ -264,6 +294,10 @@ export function observe(prev: Facts | null, cur: Facts): ActionId[] {
     if (up(count(cur, "round"), count(prev, "round"))) out.push("removed:round");
     else if (last) out.push(`kept:${last.mode}`, last.two ? "kept:two" : last.vary ? "kept:variable" : "kept:plain", last.uneven ? "kept:uneven" : "kept:even");
   }
+  // `kept:scale`: a scale whose factors differ by axis is closed and stays (not an Undo): a pull alone leaves it open, so this is after the number typed for it
+  if (prev.factors && !cur.factors && cur.cursor >= prev.cursor && new Set(prev.factors).size > 1) out.push("kept:scale");
+  // `kept:pull`: a push / pull or an extrusion that was pulled or typed is applied and stays (not an Undo or Esc)
+  if (prev.pending && !cur.pending && cur.cursor >= prev.cursor && (prev.bar === "pushpull" || prev.bar === "extrude")) out.push("kept:pull", ...(cur.steps.some((s) => s.both) ? ["kept:both" as const] : []));
   if (cur.cursor >= prev.cursor && !cur.dragging && Math.abs((cur.pushed ?? 0) - (prev.pushed ?? 0)) > 1e-6) out.push((cur.pushed ?? 0) > (prev.pushed ?? 0) ? "added:pushout" : "added:pushin"); // (not on an Undo)
   for (const m of ["in", "out"] as const) if (up(count(prev, "hollow", m), count(cur, "hollow", m))) out.push(`added:hollow${m}`); // (a wall inside the body, or grown outside it)
   if (cur.steps.filter((s) => s.kind === "hollow" && s.keep === false).length > prev.steps.filter((s) => s.kind === "hollow" && s.keep === false).length) out.push("added:hollowopen"); // (the picked faces left open, not kept)
@@ -314,6 +348,13 @@ export function observe(prev: Facts | null, cur: Facts): ActionId[] {
     if (d.curves === d0.curves && d.splinePts > d0.splinePts) out.push("draw:pointAdded");
     if (d.curves === d0.curves && d.splinePts < d0.splinePts) out.push("draw:pointGone");
     if (d0.texts && d.texts !== d0.texts) out.push("draw:text");
+  }
+  for (const k of new Set(prev.relations)) if (cur.cursor > prev.cursor && cur.relations.filter((x) => x === k).length < prev.relations.filter((x) => x === k).length) out.push(`removed:rel:${k}`);
+  if (cur.cursor > prev.cursor && (cur.lapsed ?? 0) < (prev.lapsed ?? 0)) out.push("kept:restored"); // (a let-go constraint holds again)
+  if (cur.cursor > prev.cursor && !cur.dragging) for (const e of cur.dims ?? []) if (!(prev.dims ?? []).includes(e)) out.push(`kept:dim:${e}`);
+  if (cur.cursor > prev.cursor && !cur.dragging) { // (a gear made or changed, not an Undo: each number it now has)
+    const times = (f: Facts, k: string) => (f.gears ?? []).filter((x) => x === k).length;
+    for (const k of new Set(cur.gears ?? [])) if (times(cur, k) > times(prev, k)) out.push(`gear:${k}`);
   }
   const had = (f: Facts, k: string) => (f.things ?? []).filter((x) => x === k).length;
   for (const k of new Set([...(prev.things ?? []), ...(cur.things ?? [])])) {

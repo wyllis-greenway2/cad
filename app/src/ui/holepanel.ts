@@ -41,7 +41,8 @@ export function createHolePanel(host: HTMLElement, h: HolePanelHandlers) {
   ownRows.boreDepth.hint.textContent = "empty: the head's height";
   ownRows.sinkDia.hint.textContent = "across, at the surface. Empty: the head's";
   ownRows.sinkAngle.hint.textContent = "the whole angle of the cone. Empty: 90°";
-  const standardBtn = textButton("Use standard", { click: () => h.standard() });
+  const standardBtn = textButton("Use standard", { click: () => { el.dataset.guideStd = "1"; h.standard(); } });
+  standardBtn.dataset.guidePart = "holesStandard"; // (the guide points at it, and at the fields below, `dec_mini_lessons`)
   standardBtn.title = "empty every box above, so the hole is the standard's for the type and the size";
   const standardRow = panelRow("Typed sizes", standardBtn); // (shown only while a box holds a typed number; its line says which, with the standard's beside each)
   const rows = {
@@ -62,6 +63,7 @@ export function createHolePanel(host: HTMLElement, h: HolePanelHandlers) {
   const pointsRow = document.createElement("div");
   pointsRow.style.cssText = `padding:8px 0;border-top:${lineOf(C.rule)}`;
   const pointsBtn = textButton("Make points", { click: () => h.points() });
+  pointsBtn.dataset.guidePart = "holesPoints";
   pointsBtn.title = "make a point at each hole, to move precisely with the move tools; the holes then follow the points";
   const pointsHint = document.createElement("div");
   pointsHint.textContent = forDevice("a point at each hole, to move with the move tools (arrows, typed numbers); the holes follow them. In the view: drag a hole to move it, click it and press Delete to take it out");
@@ -83,14 +85,19 @@ export function createHolePanel(host: HTMLElement, h: HolePanelHandlers) {
   across.addEventListener("input", apply);
   el.append(holeTitle, alongRow.el, acrossRow.el, putBackRow);
   el.append(sectionTitle("Hardware"), rows.insert.el, rows.washer.el, rows.length.el);
-  el.append(panelButtons({ label: "Close", click: () => h.close() }, { label: "Cut", click: () => h.commit() }));
+  const buttons = panelButtons({ label: "Close", click: () => h.close() }, { label: "Cut", click: () => h.commit() });
+  (buttons.firstElementChild as HTMLElement).dataset.guidePart = "holesClose"; (buttons.lastElementChild as HTMLElement).dataset.guidePart = "holesCut";
+  el.append(buttons);
+  putBackBtn.dataset.guidePart = "holesPutBack";
+  for (const [name, field] of Object.entries({ kind, size, fit, one, rows: rowsFrom, by, value, offset, shift, rowCount, rowGap, corners, ends, depth, drill, far, insert, washer, length, ...own, one0: oneBoxes[0]!.box, one1: oneBoxes[1]!.box })) field.dataset.holeField = name;
   read = (): HolePanelValues => ({ kind: kind.value, size: size.value, by: by.value, value: value.value, ends: ends.value, corners: corners.value, offset: offset.value, shift: shift.value, depth: depth.value, far: far.value, rows: rowsFrom.value, rowCount: rowCount.value, rowGap: rowGap.value, washer: washer.value, drill: drill.value, insert: insert.value, length: length.value, fit: fit.value, one: one.value, holeDia: own.holeDia.value, tapDia: own.tapDia.value, threadDia: own.threadDia.value, pitch: own.pitch.value, boreDia: own.boreDia.value, boreDepth: own.boreDepth.value, sinkDia: own.sinkDia.value, sinkAngle: own.sinkAngle.value });
   const setText = (i: HTMLInputElement, v: string): void => { if (document.activeElement !== i && i.value !== v) i.value = v; };
   const show = (r: Row, on: boolean): void => { r.el.style.display = on ? "" : "none"; };
   return {
     update(v: HolePanelView | null): void {
-      if (!v) { el.style.display = "none"; return; }
+      if (!v) { el.style.display = "none"; delete el.dataset.guideStd; return; }
       el.style.display = "block";
+      el.dataset.guideCount = v.note.split(" ")[0] ?? ""; el.dataset.guidePicked = v.picked ? "1" : ""; el.dataset.guideMoved = v.picked?.moved ? "1" : ""; // (the note begins with the number of holes)
       const distance = v.values.by !== "count";
       fillSelect(kind, v.kinds, v.values.kind);
       fillSelect(size, v.sizes.map((s) => ({ id: s, label: s })), v.values.size);

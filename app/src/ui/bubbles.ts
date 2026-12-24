@@ -225,6 +225,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       return;
     }
     const relation = a.relationId;
+    el.dataset.guideRel = a.kind; // (the guide points at a bubble by what it is, `dec_mini_lessons`)
     const isMate = a.kind.startsWith("mate:");
     // a mate is only its icon until it is clicked; then it has its number (with the word for it, to type over) and the cross (`in_345`)
     if (isMate && !a.open) { el.style.height = "22px"; el.style.padding = "0 4px"; el.style.gap = "0"; }
@@ -237,6 +238,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       num.dataset.guideNumber = a.label; // (the guide finds a number by its English name: titles are translated)
       num.style.cssText = `font-weight:${WEIGHT.strong};${a.editable ? "cursor:text;" : ""}`;
       if (a.editable) {
+        num.dataset.guideEditable = "1"; // (a number that can be typed over, pointed at by the guide in any language)
         num.addEventListener("click", (ev) => { ev.stopPropagation(); edit(a, e, num); });
         num.title = a.formula !== undefined ? `Follows ${a.formula}: type another formula, or a number to let it go` : "Type a new number";
       }
@@ -244,6 +246,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
         const way = document.createElement("span");
         way.innerHTML = iconSvg(a.axis === "distance" ? "dimension" : a.axis);
         way.style.cssText = "display:inline-flex;padding:2px;cursor:pointer;opacity:.8";
+        way.dataset.guidePart = "dimAxis"; // (the guide points at it)
         way.title = a.axis === "distance" ? "Straight between the two points: click for across" : a.axis === "hdistance" ? "Across: click for up" : "Up: click for straight";
         way.addEventListener("click", (ev) => { ev.stopPropagation(); h.axis(relation); });
         el.appendChild(way);
