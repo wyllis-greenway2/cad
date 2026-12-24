@@ -5,8 +5,7 @@ import { kernel } from "../src/compiler/kernel/index.ts";
 
 await kernel.init();
 const R = await import("replicad");
-// @ts-ignore (a .mjs file without types)
-const I = await import("../src/compiler/kernel/occt/interpreter.mjs");
+const I = (await import("../src/compiler/kernel/occt/interpreter.mjs")) as any;
 
 /** A disc r10 h5 with two blind holes, the second touching the rim from inside. */
 const plate = (u: string) => {

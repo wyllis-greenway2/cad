@@ -5342,22 +5342,23 @@ function unmarked(op, ops) {
 /**
  * The kernel can change a body a step was only given to read: merging the faces of a boolean's result (`SimplifyResult`) rewrites edges the result shares with its arguments, and its safe setting does not stop it
  * (a half round face then measures as one and a half turns, the body's volume is wrong and the next boolean on it fails). The body kept for that step, and any before it that shares the edge, is then spoiled.
- * So each body a step is given is measured before and after it; one that measures differently is dropped from what is kept and made again by its own steps. Bodies left alone keep their shapes, and so their faces.
+ * So the faces of each body a step is given are read before and after it; a body whose faces end elsewhere is dropped from what is kept and made again by its own steps. Bodies left alone keep their shapes, and so their faces.
  */
-const areas = new WeakMap(); // kept shape -> its area when it was made
-const areaOf = (shape) => { try { return measureArea(shape); } catch { return null; } };
+const outlines = new WeakMap(); // kept shape -> where its faces ended on their surfaces when it was made
+/** Each face's ends on its surface, read from the edges' curves on it: what the merge rewrites, and a fifteenth of the time of measuring the area. */
+const outlineOf = (shape) => { try { return facesOf(shape).flatMap((f) => { const b = f.UVBounds; return [b.uMin, b.uMax, b.vMin, b.vMax]; }); } catch { return null; } };
 const solidOfResult = (r) => (r && !r.error && r.value.kind === "solid" ? r.value.shape : null);
 function measureInputs(ids, results) {
   const shapes = ids.map((id) => solidOfResult(results.get(id))).filter(Boolean);
-  for (const s of shapes) if (!areas.has(s)) areas.set(s, areaOf(s));
+  for (const s of shapes) if (!outlines.has(s)) outlines.set(s, outlineOf(s));
   return shapes;
 }
-const isSpoiled = (shape) => { const was = areas.get(shape); if (was === undefined || was === null) return false; const now = areaOf(shape); return now === null || Math.abs(now - was) > 1e-7 * Math.max(1, was); };
+const isSpoiled = (shape) => { const was = outlines.get(shape); if (!was) return false; const now = outlineOf(shape); return !now || now.length !== was.length || now.some((v, i) => Math.abs(v - was[i]) > 1e-6 * Math.max(1, Math.abs(was[i]))); };
 function mendSpoiled(given, graph, results, quick) {
   if (!given.some(isSpoiled)) return;
   const spoiled = graph.ops.map((o, i) => [i, o.id, results.get(o.id)]).filter(([, , r]) => { const s = solidOfResult(r); return !!s && isSpoiled(s); });
   if (!spoiled.length) return;
-  for (const [, , r] of spoiled) { memo.delete(r.key); areas.delete(r.value.shape); }
+  for (const [, , r] of spoiled) { memo.delete(r.key); outlines.delete(r.value.shape); }
   booleans.clear(); prisms.clear(); validSolids.clear(); uncrossed.clear(); // (they may hold, or have judged, a spoiled shape)
   kernelStats.spoiledMade = (kernelStats.spoiledMade ?? 0) + spoiled.length;
   // (made again from the steps before them, which may mend those in turn: each time on a shorter list, so it ends)
