@@ -239,6 +239,11 @@ function reduceOpen(s: AppState, i: Intent, env: Env): AppState {
   // Project is a tool of the open sketch (`dec_feature_project_edges`): when the sketch is left, however it is left (Finish sketch, the sketch's pencil, Esc, its plane gone, an operation that ends it), Project stops
   // waiting with nothing made, so its bar goes and the next click is an ordinary click
   if (next.awaiting?.project && !next.sketchOn) next = { ...next, awaiting: null, session: next.session.message === PROJECT_WORDS.ask ? { ...next.session, message: null } : next.session };
+  // a measurement that has just been locked is a constraint with a name of its own: how far its bubble was dragged goes with it (`in_3468`)
+  if (i.type === "relation" && i.act === "measure" && s.bubbleShift.measure) {
+    const had = new Set(s.session.history.scene.relations.map((r) => r.id)), made = next.session.history.scene.relations.find((r) => !had.has(r.id));
+    if (made) { const { measure, ...rest } = next.bubbleShift; next = { ...next, bubbleShift: { ...rest, [made.id]: measure! } }; }
+  }
   if (next.bubbleShift.measure && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) { const { measure: _gone, ...rest } = next.bubbleShift; next = { ...next, bubbleShift: rest }; } // (the measurement of another selection stands where it stands by itself, `in_1910`)
   // what was just drawn or moved in a sketch is remembered for a short time, for what it is close to to be offered (`in_1917`); any other change of the model forgets it
   if (next.session.history.scene !== s.session.history.scene) {

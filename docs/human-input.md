@@ -14527,3 +14527,7 @@ The answer to "Should I start by confirming and removing the second rebuild?", t
 (with a project file: a restored filleted post whose faces had been pulled)
 
 > Okay do you want to look at what happened to this part? I took the coarse filleted post, then I refined it, then I tried pulling its top but that failed, then I pulled its side which worked, but then it split its top into two surfaces, then when tried to pull the top it failed a few more times untill it instantly transformed into a giant square sheet.
+
+## in_3468 — 2026-12-24 — directive
+
+> All bubbles are supposed to be draggable to reposition in the world view, but it seems like dimension bubbles and maybe some others arent? I know at least dimension bubbles on circles are not. Can you check if bubbles are all repositionable like this and fix them if not.

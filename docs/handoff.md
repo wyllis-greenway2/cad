@@ -10955,3 +10955,6 @@ The owner's computer overheats on one busy core, and more fan does not help: `do
 ## Handoff 3027 — 2026-12-24
 
 `in_3467`: restored solids had each round face's seam in its own place (circles cut in two arcs, a spline seam), so a side pull left the top in two faces and pulling one of them did nothing or made a 271 mm sheet. `surfacesolid.mjs` now gives every face and circle on an axis the same seam and builds whole cylinders and cones from their turns: the restored post has a drawn post's structure. `faceExtend` moves a face by its own prism when a neighbour lies in its plane (any part could give the sheet). Replayed in node, not in a page; 46 of 49 samples convert, as before. Pulling a top that runs into a rounded edge is still refused, on drawn parts too.
+
+## Handoff 3028 — 2026-12-24
+`in_3468`: the value bubble of an operation or tool (`ui/chip.ts`, the Ø of a pulled round wall) and the clearance bubble could not be dragged; now they can (`ui/bubbledrag.ts`). A moved dimension keeps its place when locked. A placement is forgotten when its bubble goes away, as before. One targeted page script (mouse only): the Ø bubble and the sketch circle and body edge diameters drag; not tried: touch, the clearance bubble, a locked length. Checked: typecheck, docs. No tests run.
