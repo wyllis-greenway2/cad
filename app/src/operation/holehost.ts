@@ -90,7 +90,11 @@ export function hostFrame(s: Scene, h: HostRecord, at: number = s.steps.length, 
     }
   }
   const m = motionTo(s.steps, i, at, h.body, n);
-  return m ? { o: applyPoint(m, o), u: applyDir(m, u), n: applyDir(m, n), k: m.k } : null;
+  if (!m) return null;
+  const frame = { o: applyPoint(m, o), u: applyDir(m, u), n: applyDir(m, n), k: m.k };
+  // (the end of a push / pull stands on a face that may have moved since: `fd` is where it was then, so how far out it is now is the kernel's to say, of the face by its name)
+  const out = h.kind === "prism" && fact && fact.kind !== "cyl" && dot(fact.n, frame.n) > 1 - 1e-6 ? dot(frame.n, sub(fact.c, frame.o)) : 0;
+  return Math.abs(out) > 1e-5 ? { ...frame, o: round6(add(frame.o, scale(frame.n, out))) } : frame;
 }
 
 /** A point turned about the line through `p` along the unit `d`, by `a` radians. */
@@ -159,6 +163,8 @@ function carry(from: HostFrame, to: HostFrame, anchor: Vec3): (p: Vec3) => Vec3 
 }
 
 /** The key of a named face of a hole among the facts. */
+/** Whether where this face stands is asked of the kernel by its name (`hostfacts.ts`); until it answers, the drawing stays. */
+export const asksKernel = (h: HostRecord): boolean => h.kind === "face" || (h.kind === "prism" && !!h.face);
 export const factKey = (step: string, h: HostRecord): string => `${step}\u001f${h.face ?? ""}`;
 /** The records a step keeps: the face it is on, and the far one of a hole that goes through. */
 export const hostsOf = (st: Step): HostRecord[] => [read(st.params.host), read(st.params.hfar)].filter((h): h is HostRecord => !!h);
@@ -209,7 +215,13 @@ function withHole(s: Scene, i: number): Scene["steps"] | null {
 /** The faces a push / pull made after the holes on them takes along (`holecarry.ts`): "step:host" and "step:hfar" words. */
 export const carriedBy = (st: Step): string[] => (st.type === "pushPull" && typeof st.params.carry === "string" && !isSuppressed(st) ? st.params.carry.split(" ").filter(Boolean) : []);
 /** A step of a Cut, its hardware, or a screw put into a hole: what a push / pull made later can be made before without changing what else is there. */
-const ofTheTool = (st: Step): boolean => isSuppressed(st) || st.params.fcut !== undefined || !!holeOfStep(st) || !!screwOfStep(st) || st.params.into !== undefined;
+const ofTheTool = (st: Step, steps: readonly Step[]): boolean => isSuppressed(st) || st.params.fcut !== undefined || !!holeOfStep(st) || !!screwOfStep(st) || st.params.into !== undefined || movesHardware(st, steps);
+/** A screw, washer or nut moved or turned by hand: the plate and its faces are as they were. */
+function movesHardware(st: Step, steps: readonly Step[]): boolean {
+  if ((st.type !== "move" && st.type !== "rotate") || typeof st.params.body !== "string") return false;
+  const id = /^x_([^:.]+)/.exec(st.params.body)?.[1], by = steps.find((x) => x.id === id);
+  return !!by && by.params.mode !== "cut" && (!!screwOfStep(by) || (by.params.fcut !== undefined && !holeOfStep(by)));
+}
 /**
  * The push / pulls that are made (in the graph given to the kernel; the History keeps its order) before the holes on the face they pull: each with the place of the first of those holes' steps. Only when nothing
  * but Cuts, their hardware and other such pulls stand between, so that nothing else is made on a face that is not yet where it was.
@@ -220,7 +232,7 @@ export function carriedPulls(steps: readonly Step[]): Map<number, number> {
     const ids = new Set(carriedBy(st).map((w) => w.slice(0, w.lastIndexOf(":"))));
     if (!ids.size) return;
     const i = steps.findIndex((x, k) => k < j && ids.has(x.id) && !isSuppressed(x));
-    if (i >= 0 && steps.slice(i + 1, j).every((x, k) => ofTheTool(x) || out.has(i + 1 + k))) out.set(j, i);
+    if (i >= 0 && steps.slice(i + 1, j).every((x, k) => ofTheTool(x, steps) || out.has(i + 1 + k))) out.set(j, i);
     else if (i < 0 && steps.some((x, k) => k > j && ids.has(x.id))) out.set(j, -1); // (moved before the Cut in the History since: made there already, and the holes are on the face as pulled)
   });
   return out;
@@ -235,7 +247,7 @@ export function madeOrder(steps: readonly Step[]): readonly Step[] {
 }
 /** A face with the pulls made later that take this record's drawing along (`key` "step:host" or "step:hfar"). A face known by its name is asked of the kernel, which has made the pulls already. */
 function pulled(frame: HostFrame, h: HostRecord, steps: readonly Step[], pulls: Map<number, number>, key: string): HostFrame {
-  if (h.kind === "face") return frame;
+  if (asksKernel(h)) return frame;
   let d = 0;
   for (const j of pulls.keys()) {
     const p = steps[j]!.params;
@@ -268,11 +280,12 @@ export function followHosts(s: Scene, facts: HostFacts = {}): Scene {
     const near = read(st.params.host);
     if (!near) continue;
     const scene = { ...s, parts, steps };
-    const base = hostFrame(scene, near, i, facts.faces?.[factKey(st.id, near)]);
+    const frameOf = (h: HostRecord): HostFrame | null => { const fact = facts.faces?.[factKey(st.id, h)]; return asksKernel(h) && !fact ? null : hostFrame(scene, h, i, fact); };
+    const base = frameOf(near);
     if (!base) continue;
     const now = pulled(base, near, steps, pulls, `${st.id}:host`);
     const far = read(st.params.hfar);
-    const farBase = far ? hostFrame(scene, far, i, facts.faces?.[factKey(st.id, far)]) : null;
+    const farBase = far ? frameOf(far) : null;
     const farNow = farBase ? pulled(farBase, far!, steps, pulls, `${st.id}:hfar`) : null;
     const before = steps[i - 1], own = `x_${before && st.params.mode === "cut" && screwOfStep(before) ? before.id : st.id}`;
     const movedSince = steps.slice(i + 1).some((x) => moves(x, own));

@@ -22,11 +22,12 @@ depends_on:
 
 `in_3330` asks for the gaps to be closed ("Holes don't follow a push/pull made after the Cut, a face that turns, or curved and fillet faces."); how each is done below is the AI's, not reviewed.
 
-7. A push / pull made after the Cut takes the holes on the pulled face along. At the moment of the pull the step is given the holes whose rim is on that very face, with their hardware (`interaction/holecarry.ts`, `carry`); their drawings are put on the face as pulled, and the pull is made before them in the graph given to the kernel. The History keeps the person's order. Only when nothing but Cuts, their hardware, screws put into holes and other such pulls stand between.
+7. A push / pull made after the Cut takes the holes on the pulled face along. At the moment of the pull the step is given the holes whose rim is on that very face, with their hardware (`interaction/holecarry.ts`, `carry`); their drawings are put on the face as pulled, and the pull is made before them in the graph given to the kernel. The History keeps the person's order. Only when nothing but Cuts, their hardware, screws put into holes, moves or turns of that hardware by hand and other such pulls stand between.
 8. A face that turns is followed by what turns it: the end of a part turn goes round with the revolve's angle, the end of a loft goes with its section's sketch plane, and only when the face the kernel then has lies just there.
 9. A hole on a fillet keeps the two flat faces the fillet is between; its axis is the radius in from them, so a new radius or a moved face takes the hole along.
 10. A round wall and a fillet are faces too for point 5: a hole that was on one and is on none is said.
 11. Hardware taken out of its hole keeps up with the face without moving (`d`, `lx`), so putting it back by hand does not move it twice.
+12. A hole on the end of a push / pull keeps that face's name too: how far out the face is now is the kernel's answer, so it follows a change before the pull. One saved before this has no name and is left as it was.
 
 Not covered, and said or left as it was:
 - A pull with another step between it and the Cut (a boss, a fillet, a move of the body, a mirror or repeat): the hole stays and point 5 says it. A push / pull saved before point 7 is not marked.

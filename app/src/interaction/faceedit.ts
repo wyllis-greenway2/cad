@@ -452,7 +452,8 @@ export function hostOfFace(scene: Scene, ref: Ref): HostRecord | null {
     return at && dot(at.n, nf) > 1 - 1e-6 && near(dot(at.n, sub(f.at, at.o)), 0) ? { ...r, ...(id ? { body: id } : {}), f: at } : null;
   };
   const first = rec && rec.kind !== "side" ? holds({ ...rec, ...(id ? { body: id } : {}) }) : null;
-  if (first) return first;
+  // (of a push / pull's end its name is kept too: the face it stands on may move, which its own numbers do not say)
+  if (first) return first.kind === "prism" && f.stable ? { ...first, face: f.stable } : first;
   // a side is the side of the extrusion whose sketch has the line; the face in a sketch plane is found by the plane and the sketch it stands over. Where two extrusions could equally have made the face (two pieces
   // of one height), its name says which; the ends are looked for only in a step the name says
   const named = /^x_(s_\d+):/.exec(f.stable ?? "")?.[1];

@@ -580,3 +580,26 @@ test("in_3330: with another step between the Cut and the pull the hole stays, an
   assert.deepEqual(mouths(s), [20]);
   assert.match(s.message ?? "", /runs up through the new material/);
 });
+test("in_3330: a hole cut on the end of a push / pull follows a deeper body", () => {
+  const b = block(20);
+  let s = cut(b.s, vals({ depth: "6", place: "single" }), face(b.s, 0, -1));
+  s = pull(s, face(s, 20), 5);
+  s = cut(s, vals({ depth: "6", place: "single" }), face(s, 25));
+  s = deepen(s, b.ex, 30);
+  assert.deepEqual(mouths(s), [0, 35]);
+  assert.ok(!SEATED.test(s.message ?? ""), s.message ?? "");
+  const opened = openSession(kernel, saveText(s));
+  assert.ok(opened.ok);
+  assert.deepEqual(mouths(deepen(opened.value, b.ex, 20)), [0, 25]);
+  s = pull(s, face(s, 35), 5);
+  assert.deepEqual(mouths(s), [0, 40]);
+});
+test("in_3330: a screw moved away by hand does not stop a later pull taking its hole", () => {
+  const b = block(20);
+  let s = cut(b.s, vals({ insert: "screw", place: "single" }), face(b.s, 20));
+  s = run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type: "move", parts: [screwBody(s).ref as never], params: { axis: 0, value: 200, body: screwBody(s).id, follow: 1 } } });
+  const was = where(s);
+  s = pull(s, face(s, 20), 5);
+  assert.deepEqual(mouths(s), [25]);
+  assert.deepEqual(where(s), was);
+});
