@@ -216,7 +216,11 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
   const draw = (): void => {
     const p = read();
     const head = el("div", `position:sticky;top:0;background:${C.page};padding:${SPACE.loose} 0 ${SPACE.row};display:flex;align-items:center;gap:${SPACE.loose};z-index:${LAYER.stickyHead}`);
-    head.append(el("div", `font-size:${TEXT_SIZE.title};font-weight:${WEIGHT.strong};flex:none`, t("Settings")), searchBox, textButton("Done", { tone: "primary", click: close }));
+    const gear = el("span", "display:inline-flex;flex:none"); // (a gear in place of the word "Settings")
+    gear.innerHTML = iconSvg("cog");
+    gear.querySelector("svg")?.setAttribute("width", "28"); gear.querySelector("svg")?.setAttribute("height", "28");
+    gear.setAttribute("role", "img"); gear.setAttribute("aria-label", t("Settings")); gear.title = t("Settings");
+    head.append(gear, searchBox, textButton("Done", { tone: "primary", click: close }));
     const body = el("div", `max-width:720px;margin:0 auto;padding:0 ${SPACE.wide} calc(${SPACE.section} + ${SPACE.wide})`);
     body.append(head);
     body.append(profileSection(p));
@@ -306,7 +310,7 @@ choice("Edge lines", [{ v: "on", t: "Show" }, { v: "off", t: "Hide" }], p.outlin
     // game mode by Space, held or switched (`dec_game_mode_hold_space` point 4, `in_2696`, `in_2698`)
     k.append(choice("Space (game mode)", [{ v: "hold", t: "Hold" }, { v: "toggle", t: "Toggle" }], p.spaceFly, (v) => { change({ what: "spaceFly", value: v as Prefs["spaceFly"] }); draw(); }, "Hold: the view flies while Space is held down; let it go and the pointer, the buttons and the letter keys are as usual again. Toggle: Space switches flying on, and Space again switches it off. While flying, the Game mode keys below move the view, and the mouse or the arrow keys look around."));
     if (note) k.append(warnNote(note));
-    for (const g of KEY_GROUPS) { const gh = el("div", `display:flex;align-items:center;gap:${SPACE.row};font-size:${TEXT_SIZE.note};font-weight:${WEIGHT.strong};color:${C.faded};margin:${SPACE.loose} 0 ${SPACE.hair}`); gh.className = "whyrow"; gh.dataset.group = "1"; gh.append(el("span", "", g)); k.append(gh); const said = KEY_GROUP_NOTES[g]; if (said) { const { mark, box } = why(said, `margin:0 0 ${SPACE.tight}`); gh.append(mark); box.dataset.extra = "1"; k.append(box); } /* (the Game mode keys, `in_2702`; the standard views and the browser's own Ctrl with a digit, `in_2705`) */ for (const a of KEY_ACTIONS.filter((x) => x.group === g)) k.append(keyRow(a, p.keys)); }
+    for (const g of KEY_GROUPS) { const gh = el("div", `display:flex;align-items:center;gap:${SPACE.row};font-size:${TEXT_SIZE.heading};font-weight:${WEIGHT.heavy};color:${C.ink};background:${C.line};padding:${PAD.field};margin:${SPACE.wide} -${SPACE.wide} 0`); /* a title bar the width of the card, so each group reads as a section */ gh.className = "whyrow"; gh.dataset.group = "1"; gh.append(el("span", "", g)); k.append(gh); const said = KEY_GROUP_NOTES[g]; if (said) { const { mark, box } = why(said, `margin:0 0 ${SPACE.tight}`); gh.append(mark); box.dataset.extra = "1"; k.append(box); } /* (the Game mode keys, `in_2702`; the standard views and the browser's own Ctrl with a digit, `in_2705`) */ for (const a of KEY_ACTIONS.filter((x) => x.group === g)) k.append(keyRow(a, p.keys)); }
     const spacer = el("div", `height:${SPACE.loose}`);
     spacer.dataset.extra = "1";
     const back = textButton("Put every key back", { click: () => { if (currentFamily(p.keys, p.usualKeys, p.families, p.family) === null) ask({ kind: "saveFirst", then: "usualKeys", keysOnly: true }, nextFamilyName(p.families)); else usualKeys(); } });

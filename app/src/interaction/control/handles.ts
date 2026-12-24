@@ -26,7 +26,7 @@ import type { Scene } from "../../operation/scene.ts";
 import { circleOf } from "../../operation/part.ts";
 import { nextId } from "../../operation/scene.ts";
 import { apply } from "../../operation/commands.ts";
-import { autoOp, isLive, isHeld, takesOld, motionOpen, isLocked, startOp, valueOf, stationSizes, edgeIsChamfer, setStop, bodyMotion } from "../operations.ts";
+import { WHOLE_BODY_CUT, autoOp, isLive, isHeld, takesOld, motionOpen, isLocked, startOp, valueOf, stationSizes, edgeIsChamfer, setStop, bodyMotion } from "../operations.ts";
 import { advanceOf } from "../revolve.ts";
 import { roundOpOf } from "../roundedit.ts";
 import { orbSpotsOf, snapOrb } from "../orbsnap.ts";
@@ -891,6 +891,7 @@ export function doDragEnd(s: AppState, env?: Env): AppState {
     const made = runOp(sess, s.op);
     const old = takesOld(s.op); // (refused: the old step is put back, it was not taken out for nothing)
     if (!made) return { ...cleared, session: old ? s.session : sess, op: { ...s.op, made: false } };
+    if (made.gone) return { ...cleared, session: { ...made.session, hover: undefined, click: { ...made.session.click, selection: [] }, message: WHOLE_BODY_CUT }, op: null, spread: null, hoverPoint: null };
     const next = made.session;
     if (next.message && next.history === sess.history) return { ...cleared, session: old ? { ...s.session, message: next.message } : next, op: { ...s.op, made: false } };
     const keepFace = s.op.kind === "pushpull" || s.op.kind === "extrude"; // (a face being pulled stays selected, teal, while its arrow is up: the next drag works the same face, `in_2765`; the other live operations drop the selection as before)

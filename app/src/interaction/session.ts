@@ -348,8 +348,12 @@ function inSketch(s: Session, c: Command, tool = false): { c: Command; now: Sess
 /** What is said when a change takes away the edge of the body a constraint was to (`in_309`); the change stays. */
 const lostSaid = (lost: readonly string[]): string => `a constraint to an edge of the body has lost it (${lost.join(", ")}): no edge looks like it now; it holds nothing until the body is as it was`;
 /** What is said of the sketches on a face that a change took away or turned (`in_1978`): one sentence for several (`in_2689`). */
-function adriftSaid(adrift: readonly (readonly [string, string])[]): string {
+function adriftSaid(all: readonly (readonly [string, string])[]): string {
   const name = (k: string): string => `Sketch ${Number(k.replace(/^\D+/, "")) || k}`;
+  // (a face cut into pieces that are not level has its own words, `dec_split_face_both_pieces`)
+  const divided = all.filter(([, how]) => how === "split").map(([k]) => `${name(k)} was drawn on a face of the body that is now in pieces that are not level: it stays where it was drawn and no longer follows the body`);
+  const adrift = all.filter(([, how]) => how !== "split");
+  if (divided.length) return [...divided, ...(adrift.length ? [adriftSaid(adrift)] : [])].join("; ");
   if (adrift.length > 1) { const names = adrift.map(([k]) => name(k)); return `${names.slice(0, -1).join(", ")} and ${names.at(-1)} were drawn on faces of the body that are gone or face another way now: they stay where they were drawn and no longer follow the body`; }
   return adrift.map(([k, how]) => (how === "gone" ? `${name(k)} was drawn on a face of the body that is gone: it stays where it was drawn and no longer follows the body` : `${name(k)} was drawn on a face of the body that faces another way now: it stays where it was drawn and no longer follows the body`)).join("; ");
 }

@@ -13962,7 +13962,64 @@ The answers to three questions before that work: may checks be run (headless bro
 
 > okay build it
 
+## in_3353 — 2026-12-24 — directive
+
+> Okay I still think that boolean add needs to ask, because you can have a lot of bodies touching a body but maybe you only want to fuse it to one of them. Also when a body is subtracted it renders entirely gone, which can be hard to select and de-select anymore because you cant see it. Maybe we have just a much fainter wireframe for those ones? Or maybe its entirely invisible but has a much fainter wireframe show up on hover so you can still see the ghost of the part? I think that would be nice. Aside from that I think it is pretty good, except we dont need buttons that flip bodies from positive to negative, that should only be done in the world view because it clutters the buttons too much
+
+## in_3354 — 2026-12-24 — directive
+
+> Can you help me work on claude/exciting-ptolemy-rdfums please. I want a few small fixes, can you please get rid of the word settings at the top of the settings area and instead just have a gear icon. Can we make the background of the settings page darker. Does the cache in settings actually do anything? Can we make the sections of settings in the keyboard binding area split into more distinct sections? like sketch, fabricate etc, the headers of those sections are little words hidden in with the rest and it isn't clear they are sections, I think if they were just full width bold title bar things then that would split it up better. Can we get rid of the full screen option from the ... menu
+
+## in_3355 — 2026-12-24 — directive
+
+(with a phone screenshot in full screen: the browser's notice "To exit full screen, drag from the top and touch the back button" over the bottom row)
+
+> Also when you go full screen, at least in brave on mobile, it has instructrions to exit that cover the full screen exit button and dont actually work. Maybe we should suppress that and just flash the full screen button a few times?
+
+## in_3356 — 2026-12-23 — directive
+
+The answer to the AI's report that the draft tool on round faces, and rarely the moving of a round face, can report success with a wrong shape (older faults), and that it would mend them next with the same kind of check as the diameter change.
+
+> please merge your work into claude/exciting-ptolemy-rdfums, then fix the draft and move faults with the same check
+
+## in_3357 — 2026-12-24 — approval
+
+The answer to "Should I merge a narrower fix for straight parts only, or leave move as it was?", after the AI said the draft and move checks can pass a broken body on parts turned at an angle, that the narrower fix would give the checks only to parts square to the axes (tilted parts behaving as before), and that moving a hole would then take about 4 times as long on release.
+
+> Merge the narrower fix
+
+## in_3358 — 2026-12-24 — directive
+
+> we have a thing where if you pull a face all the way till the body is gone it denies it, and says the body was cut away, can we have it allow it?
+
+## in_3359 — 2026-12-24 — directive
+
+> It was this shape
+
+(with the file `model.cad_93.json`: two imported parts, one subtracted from the other, and two curved walls pushed in)
 
 ## in_3360 — 2026-12-24 — directive
+
+> The background of settings in dark mode is good, but in light mode it is a grey, can we have the background in light mode be white?
+
+## in_3361 — 2026-12-24 — directive
+
+> Yes, typed too
+
+(answering: should typed numbers that go all the way through, the History list and a step's pencil included, also delete the body)
+
+## in_3362 — 2026-12-24 — directive
+
+(with a screenshot of a sectioned body and the project file: a hole with its two rims filleted)
+
+> It seems like these two fillets ran past each other? is this a normal outcome for an operation like this? it looks funny.
+
+## in_3363 — 2026-12-24 — directive
+
+(after the AI found that two 4.1 mm fillets on the rims of a 7.1 mm deep hole had run past each other, and asked whether the app should refuse such rounds)
+
+> Okay but can we refuse at the point they would overlap instead of refusing the entire operation? so let the user fillet as much as possible and accept all that fillet request but not past the refusal point
+
+## in_3390 — 2026-12-24 — directive
 
 > okay lets get the tests green, also before we run them all maybe we should just check if they are even applicable anymore? some unit tests were written a long time ago and a lot changed, and also maybe we should review if we need more unit tests to lock in new behavior that we have now? So maybe review the unit test system overall, then run the tests?
