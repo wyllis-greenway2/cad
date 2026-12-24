@@ -26,3 +26,6 @@ and bores are placed from its edges, then mirror and line-or-curve checks). The 
 
 Also proposed (`in_3415`), not built: one simplicity slider over three layers (which shape a thing is, which sizes are the same, where the
 shapes sit), with rules like the app's sketch snapping guides.
+
+Leaning (`in_3419`), not settled: in the real app; the tool tries first, the person corrects only what is wrong, then may recalculate. The
+AI's proposal: the sketch keeps the photo and the trace, so a later value or constraint can refit from them, with a preview.
