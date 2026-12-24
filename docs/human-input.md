@@ -7368,3 +7368,8 @@ Judging the differentiator list (`in_1853`) as not creative enough, asking for m
 An idea put to the AI: a part splitter.
 
 > okay these are not bad ideas. I have a few others, how about a part splitter to fit into a 3d printer bed (or maybe other machines too)? so for example you could tell it the max print area of a machine you have, and it auto splits the part into several chunks all of which can fit in the bed size, and auto keys them or creates some way for them to be attached together, is this a novel tool and would it be valuable?
+
+## in_1856 — 2026-12-24 — directive
+Asking for tools nobody else has, or nobody does well.
+
+> okay it seems like there are a lot of part splitters, so what else would be a very useful tool to have in the cad program that nobody else has or nobody else does well?

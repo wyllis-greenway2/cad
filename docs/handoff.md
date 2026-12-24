@@ -5859,3 +5859,6 @@ The human asked (`in_1632`) for the arrow to be generic for anything that moves 
 
 ## Handoff 1570
 `in_1855`: the human proposed **a part splitter** and asked if it is new and useful. Searched: splitters with connectors already exist; noted in `docs/business/market_research.md`. No code, no tests run; nothing decided.
+
+## Handoff 1571
+`in_1856`: asked for tools nobody else has or does well; ideas (rules that stay true, assembly check, design around an object, live print cost) noted in `docs/business/market_research.md`. No code, no tests run; nothing decided.

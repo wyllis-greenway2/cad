@@ -70,3 +70,7 @@ In the AI's order: (1) printer-calibrated fits, applied at export with the model
 ## The human's part splitter idea (`in_1855`; search results only)
 
 **Not new:** automatic bed-fit splitting with pegs, dowels or dovetails is offered by browser tools and Blender add-ons (https://github.com/mitsinsar/dovetail, https://printpal.io/tools/3d-model-splitter, https://www.blendernation.com/2026/09/29/plan-your-3d-prints-with-bed-fit-splitter/), and a Fusion script is reported (https://printbusters.io/fusion-360/split-bodies-for-printing). **The AI's view, not decided:** worth having, not a reason to switch by itself; it could differ by working on the exact model (re-split when the part or bed changes, seams kept off holes and thin necks, keys using fit families, a numbered assembly guide). It matches the earlier reading in `dec_routes_server_side` (less valuable: many tools exist).
+
+## Tools few others have (`in_1856`; the AI's ideas, none approved)
+
+(1) Rules that stay true: a person states what must hold (a gap, a least wall, a part clears through its motion, fits the bed) and every edit and size variant is checked; searches found this in benchmarks of AI CAD, not as a feature of a CAD program. (2) An assembly check: can each part and screw be put in and reached, with build steps (a Blender add-on does part of it: https://github.com/azg-dev/assembly-order-check). (3) Design around a real object from a scan or photo. (4) Print time and cost shown while editing. 3 and 4 were not searched.

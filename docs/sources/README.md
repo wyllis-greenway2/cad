@@ -281,3 +281,9 @@ All `searched`; copyright pages and forum posts, not kept. Recorded in `docs/bus
 | Source | Status | Used for | Recorded in |
 |---|---|---|---|
 | dovetail (https://github.com/mitsinsar/dovetail), PrintPal splitter (https://printpal.io/tools/3d-model-splitter), BlenderNation on Bed Fit Splitter (https://www.blendernation.com/2026/09/29/plan-your-3d-prints-with-bed-fit-splitter/), PrintBusters script (https://printbusters.io/fusion-360/split-bodies-for-printing) | searched | existing auto splitters (rights: copyright or open source pages, nothing copied) | `market_research.md` |
+
+## Tools few others have (`in_1856`, 2026-12-24)
+
+| Source | Status | Used for | Recorded in |
+|---|---|---|---|
+| Assembly Order Check (https://github.com/azg-dev/assembly-order-check), CADTests (https://arxiv.org/abs/2605.07807) | searched | what exists for assembly checks and tests on CAD models | `market_research.md` |
