@@ -1,7 +1,8 @@
 // The two marks on a face that has a clearance (`dec_clearance_tool`): an arrow to the true surface, whose tail holds the face pull's number (tagged Original), and a facing arrow to the clearance surface with a
-// bubble of that surface's size. Each comes from its own side along the surface's direction, so the gap between the two tips is the clearance. A press on the second bubble opens the clearance list. It only draws.
+// bubble of that surface's size. Each comes from its own side along the surface's direction, so the gap between the two tips is the clearance. A press on the second bubble opens the clearance list, and it can be dragged off (`in_3471`). It only draws.
 import { bubbleCss } from "./look.ts";
 import { C, LAYER, SPACE, WEIGHT } from "../shared/style.ts";
+import { dragByHand } from "./bubbledrag.ts";
 
 type At = [number, number];
 /** An arrow's length on the screen, px. */
@@ -46,12 +47,14 @@ export function createFitBubbles(host: HTMLElement, open: () => void) {
   el.addEventListener("click", (e) => { e.stopPropagation(); open(); });
   el.addEventListener("pointerdown", (e) => e.stopPropagation());
   host.append(lines, el);
+  let held: At | null = null, spot: At = [0, 0]; // (where the clearance bubble was dragged to, from the tip of its arrow)
+  let last: [(FitArrows & { value: string }) | null, DOMRect | null] = [null, null];
   const middle = (box: DOMRect): At => [box.left + box.width / 2, box.top + box.height / 2];
-  return {
-    /** `number`: where the face pull's own bubble stands. */
-    update(marks: (FitArrows & { value: string }) | null, number: DOMRect | null): void {
+  /** `number`: where the face pull's own bubble stands. */
+  const draw = (marks: (FitArrows & { value: string }) | null, number: DOMRect | null): void => {
       lines.style.display = el.style.display = "none";
-      if (!marks) return;
+      last = [marks, number];
+      if (!marks) { held = null; return; }
       lines.style.display = "block";
       el.style.display = "flex";
       value.textContent = marks.value;
@@ -59,10 +62,14 @@ export function createFitBubbles(host: HTMLElement, open: () => void) {
       const { tip, tail } = marks.clearance;
       const u: At = [(tail[0] - tip[0]) / LENGTH, (tail[1] - tip[1]) / LENGTH];
       const reach = (Math.abs(u[0]) * el.offsetWidth + Math.abs(u[1]) * el.offsetHeight) / 2 + 2;
-      el.style.left = `${Math.max(4, tail[0] + u[0] * reach - el.offsetWidth / 2)}px`;
-      el.style.top = `${Math.max(4, tail[1] + u[1] * reach - el.offsetHeight / 2)}px`;
+      spot = tip;
+      el.style.left = `${Math.max(4, held ? tip[0] + held[0] : tail[0] + u[0] * reach - el.offsetWidth / 2)}px`;
+      el.style.top = `${Math.max(4, held ? tip[1] + held[1] : tail[1] + u[1] * reach - el.offsetHeight / 2)}px`;
       toClearance(middle(el.getBoundingClientRect()), tail, tip);
       toOriginal(number ? middle(number) : marks.original.tail, marks.original.tail, marks.original.tip);
-    },
+  };
+  dragByHand(el, (left, top) => { held = [left - spot[0], top - spot[1]]; draw(...last); });
+  return {
+    update: draw,
   };
 }

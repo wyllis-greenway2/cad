@@ -14543,7 +14543,11 @@ The splitter simpler: give the largest size, cut, then move the cut planes withi
 
 > Can we make it simpler? why not just specify the max cut size, let it cut, and then let the user move around the cut planes and keep the planes from not separating more than the max cut size. Also should we just have cut planes? or maby radial shaft based cuts or central radiating out based cuts?
 
-## in_3471 — 2026-12-24 — approval
+## in_3471 — 2026-12-24 — directive
+
+> All bubbles are supposed to be draggable to reposition in the world view, but it seems like dimension bubbles and maybe some others arent? I know at least dimension bubbles on circles are not. Can you check if bubbles are all repositionable like this and fix them if not.
+
+## in_3472 — 2026-12-24 — approval
 
 > Fix those three
 
