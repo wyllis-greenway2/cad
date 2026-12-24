@@ -1,6 +1,6 @@
 // The Fastener holes and screws mini lesson (`dec_mini_lessons`, `in_3251`): every kind of hole the Fastener tool cuts, its sizes (the standard's and typed ones), where the holes go (rows, a line, picked places, one by
 // a click, moved by hand, points, a round face), the hardware put in, and Screw in. The face is picked first, then the tool. A chapter ends when its cut is taken back, so the holes stay to be looked at.
-import { block, column, inBar, onRing, XY, type Chapter, type Course, type Step } from "./kit.ts";
+import { block, column, inBar, lastStep, onRing, XY, type Chapter, type Course, type Step } from "./kit.ts";
 import type { Facts } from "../facts.ts";
 import { drawChain, drawCircle } from "../../../operation/build.ts";
 import { type Scene } from "../../../operation/scene.ts";
@@ -183,6 +183,7 @@ const CHAPTERS: readonly Chapter[] = [
     id: "screw",
     name: "Screw in",
     ops: ["screwin"],
+    must: { ok: (f) => { const m = lastStep(f, "move"); return !!m?.params && m.params.into !== undefined; }, say: "That only moved it. Try again with Screw in." },
     build: holeAndScrew,
     done: ["added:move"],
     steps: [

@@ -13887,3 +13887,33 @@ The answer to the AI's recommendation not to show the winning order of rounds fi
 (to "Should I start with the safe batch of deletions and small fixes?", after the survey of what else to clean up in the code)
 
 > Do the safe batch
+
+## in_3341 — 2026-12-23 — directive
+
+(quoting back the AI's list of what is still open on the owner's branch; the message ends mid-word, the listed line reads on "and some lessons accept the wrong action")
+
+> can you please work on this stuff "Renaming a body to the next automatic name can give two bodies the same name.
+>
+> * Deepening a boss on a block turned 90 degrees is refused.
+>
+> Left from my own work
+>
+> * Holes don't follow a push/pull made after the Cut, a face that turns, or curved and fillet faces.
+> * PDF drawings are still in English in seven languages, including Chinese, Japanese and Hindi.
+> * No native speaker has read the translations.
+>
+> Smaller UI problems
+>
+> * In German, a sketch name can sit on top of an angle number, and some bottom messages are partly English.
+> * A page error can happen on first load.
+> * Most mini lesson cards show a generic picture, and some le"
+
+## in_3342 — 2026-12-23 — approval
+
+The answers to three questions before that work: may checks be run (headless browser and related test files one at a time, no full suite); may free Noto fonts be added so that PDF drawings can say the seven languages; merge into claude/exciting-ptolemy-rdfums when done.
+
+> Yes, check it (Recommended)
+
+> Add all, load on demand (Recommended)
+
+> Yes, merge when done (Recommended)

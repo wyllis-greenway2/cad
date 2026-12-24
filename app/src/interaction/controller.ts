@@ -49,12 +49,12 @@ import { armTool, armText } from "./tools.ts";
 import { PROJECT_WORDS } from "./project.ts";
 import { normalOfPlane } from "../operation/part.ts";
 import { add, sub, scale, dot } from "../math/vec.ts";
-import { bodyLabel } from "./panels.ts";
+import { bodyLabel, plainBodyName } from "../operation/bodynames.ts";
 
 /** Whether another body than `id` (a body's) goes by this name, given or its own number. */
 const bodyNameTaken = (sc: ReturnType<typeof sceneOf>, id: string, name: string): boolean => {
   const bodies = Object.values(sc.parts).filter((p) => p.kind === "body");
-  return name !== "" && bodies.some((p) => p.id === id) && bodies.some((p) => p.id !== id && bodyLabel(sc, p.ref) === name);
+  return name !== "" && bodies.some((p) => p.id === id) && bodies.some((p) => p.id !== id && plainBodyName(bodyLabel(sc, p.ref)) === plainBodyName(name));
 };
 
 export { createState } from "./control/state.ts";

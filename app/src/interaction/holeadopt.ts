@@ -47,7 +47,7 @@ function recordFor(s: Scene, i: number, mouth: Vec3, dir: Vec3, size: string): H
 }
 
 /** The middle of what a step draws: of its circle, else of the corners of its lines. */
-function middleOf(s: Scene, st: Step): Vec3 | null {
+export function middleOf(s: Scene, st: Step): Vec3 | null {
   const pts: Vec3[] = [];
   for (const r of figureRefs(st)) {
     const p = s.parts[r];

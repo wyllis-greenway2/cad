@@ -8,7 +8,7 @@ import type { Notice } from "./interaction/notice.ts";
 import { ENVS, leaveFor, LEAVE_SEQ, gameAgain, flyLabels, ARROWS as ARROW_LABELS, letGo, lessonAsSet, type Env, type Lesson, type Sequence, isScreen, type Target } from "./interaction/guide/lessons.ts";
 import { observe, type ActionId, type Facts } from "./interaction/guide/facts.ts";
 import { did as didP, known, learnedCount, load, pick, save, setMark, skip, type PickCtx, type Progress } from "./interaction/guide/progress.ts";
-import { BEGINNER, isCourse, lessonList, modelOf, sequencesOfCourse, teaches } from "./interaction/guide/courses.ts";
+import { BEGINNER, isCourse, lessonList, modelOf, mustOf, mustSay, sequencesOfCourse, teaches } from "./interaction/guide/courses.ts";
 import { factsOf } from "./interaction/guide/read.ts";
 import { NOTICE_SEQ, isNotice, noticeFor, stuckFor } from "./interaction/guide/notice.ts";
 import { passSet, PASS_NONE, type Pass } from "./interaction/guide/pass.ts";
@@ -116,6 +116,8 @@ export function createLearn(p: LearnParts) {
     ran = new Set<string>(), // (steps done in this run of their sequence that the state cannot tell from an earlier one: `once`)
     backSince = null as number | null,
     acted = new Set<string>(), // (what was done since the step on show came)
+    remake: { q: Sequence; say: string } | null = null, // (a part that did not fit: its model is made again with the next picture, not under the hand's own intent)
+    held: { action: ActionId; at: number } | null = null, // (a mini lesson's finishing action, kept until the operation is applied and can be looked at: `Chapter.must`; `at` the history's cursor then)
     shownAt = 0,
     thanks: { lesson: Lesson; until: number } | null = null,
     gapUntil = 0,
@@ -283,6 +285,8 @@ export function createLearn(p: LearnParts) {
   /** Everything remembered about the run of lessons is let go: after the bar is moved or the practice part is put back, a step must be asked for and done again, not held as already done. */
   function resetRun(): void {
     ran.clear();
+    held = null;
+    remake = null;
     runs.clear();
     lastRun = "";
     acted = new Set();
@@ -496,7 +500,18 @@ export function createLearn(p: LearnParts) {
     if (!r.has(st.id)) r.set(st.id, r.size + 1); // (a step keeps its number: one come back to after a click elsewhere is not counted again, so the numbers never run on in a loop, `in_3086`)
     return { n: r.get(st.id)!, total: q.steps.length, bare: true }; // (the number only: the steps that come depend on what the person does, so a total would move)
   };
+  /** the finished part of the mini lesson's chapter on the page is looked at: true when the action may count */
+  const fits = (a: ActionId, f: Facts): boolean => {
+    const must = mini() && progress.on && !progress.paused && p.inPractice() && setFor ? mustOf(progress.course, setFor, a) : undefined,
+      q = must ? list().find((x) => x.id === setFor) : undefined;
+    if (!must || !q || progress.learned.includes(q.id)) return true;
+    if (f.pending || f.dragging) { held = { action: a, at: f.cursor }; return false; } // (not applied yet: looked at when it is)
+    if (must.ok(f)) return true;
+    if (must.say) remake = { q, say: must.say };
+    return false;
+  };
   const did = (a: ActionId): void => {
+    if (mini() && setFor && mustOf(progress.course, setFor, a) && !fits(a, fnow())) return;
     acted.add(a);
     if (current?.once && current.done.includes(a as never)) ran.add(current.id);
     const before = progress.learned;
@@ -798,9 +813,9 @@ export function createLearn(p: LearnParts) {
     teaches: (kind: string): boolean => { const t = teaches(kind); return !!t && !(progress.on && !progress.paused && p.inPractice() && progress.course === t.course); },
     teach: (kind: string): void => { const t = teaches(kind); if (t) choose(t.course, true, t.at); },
     /** the bottom line is saying that a part was done the wrong way: it stands over the lesson's line and the hidden-model note, or the block was made again with nothing to say why */
-    correcting: (text: string): boolean => progress.on && list().some((q) => q.wrong?.say === text || q.astray?.say === text),
+    correcting: (text: string): boolean => progress.on && list().some((q) => q.wrong?.say === text || q.astray?.say === text || mustSay(progress.course, q.id) === text),
     /** while the person's own model is put away: the words of the bottom bar, with the way back (`in_3149`) */
-    hiddenNote: (): Notice | null => progress.on && !progress.paused && p.inPractice() && p.hidden() && !list().some((q) => q.wrong?.say === p.state().session.message || q.astray?.say === p.state().session.message) ? { kind: "status", text: "Your model is hidden while in tutorial. Close tutorial to", keep: true, whole: true, action: { label: "Return to model", title: "Close the tutorial and show your model", run: () => shut() } } : null,
+    hiddenNote: (): Notice | null => progress.on && !progress.paused && p.inPractice() && p.hidden() && !list().some((q) => q.wrong?.say === p.state().session.message || q.astray?.say === p.state().session.message || mustSay(progress.course, q.id) === p.state().session.message) ? { kind: "status", text: "Your model is hidden while in tutorial. Close tutorial to", keep: true, whole: true, action: { label: "Return to model", title: "Close the tutorial and show your model", run: () => shut() } } : null,
     /** a phone: the words of the step, said in the page's bottom line (null: none) */
     line: (): { text: string; thanks: boolean } | null => draw.line(),
     /** the page is in a context the lessons do not cover (a drawing's sheet, `dec_drawings`): the guide is held, shows nothing and counts nothing, and goes on where it was when this is lifted */
@@ -889,9 +904,15 @@ export function createLearn(p: LearnParts) {
         }
         if (g.on) { if (gameSince === null) gameSince = now; if (!g.held && (settings.input.spaceFly !== "hold" || now - gameSince >= L.holdMs)) flight = { ...g, held: true }; } else gameSince = null;
       }
+      if (remake) { const { q, say } = remake; doSetup(q, true); p.notify(say); return; }
       const facts = fnow();
       if (debug)
         debug.textContent = `${JSON.stringify(facts)}\nenv ${progress.env} on ${progress.on} paused ${progress.paused} awake ${awake} quiet ${Math.round(now - lastActivity)} down ${down}\ncurrent ${current?.id ?? "-"}  next ${pick(progress, list(), facts, ctx())?.step.id ?? "-"}\n` + list().map((l) => `${progress.learned.includes(l.id) ? "L" : "."}${progress.skipped.includes(l.id) ? "S" : "."}${l.steps.filter((x) => x.when(facts)).map((x) => x.id).join(",") || "."} ${l.id}`).join("\n");
+      if (held && !facts.pending && !facts.dragging) {
+        const { action, at } = held;
+        held = null;
+        if (facts.cursor >= at) did(action); // (taken back before it was applied: nothing to look at)
+      }
       const seen = observe(prev, facts);
       for (const a of seen) did(a);
       const wrong = mini() && progress.on && !progress.paused && p.inPractice() ? list().find((q) => q.id === setFor && !progress.learned.includes(q.id) && q.wrong && seen.includes(q.wrong.action)) : undefined;

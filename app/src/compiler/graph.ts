@@ -1,5 +1,6 @@
 // The scene as an operation graph for the kernel (`dec_clean_engine_design` section 7): steps in order, closed loops of lines (or a circle) as the profiles.
 // Pure: no kernel, no browser. A step that cannot be built is reported with the reason, and the steps after it that need it are skipped by the kernel.
+import { madeOrder } from "../operation/holehost.ts";
 import { planesContaining } from "../operation/edgeplane.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
@@ -603,7 +604,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
     if (inPlain) { ahead.push(st.id); behind[st.id] = after.map((o) => o.id); }
     prev = after[after.length - 1]!.id; // (the body after this step is the last round's, or the last move's or turn's, as it was before the step was put in front of them)
   };
-  for (const st of scene.steps) {
+  for (const st of madeOrder(scene.steps)) { // (a push / pull that takes holes along is made before them, `dec_fastener_holes_follow_face`)
     // a suppressed step is left out (`dec_feature_history_rows`, `in_2704`): nothing is asked of the kernel for it and the body goes on as it was before it, the way it does past a step that could not be made
     // (`errors[st.id]` below: no operation, `prev` as it was). A later step that needs what it made is refused by the kernel, or just below here, in the words a failed step has; unsuppressed, they are all made again.
     if (isSuppressed(st)) continue;

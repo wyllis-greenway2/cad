@@ -1,9 +1,11 @@
 // A DRAWING AS A PDF (`dec_drawings`, `in_2717`): the sheets of a drawing, one page each at the sheet's real size, written by hand from the sheet's operations (`sheetops.ts`), with no library: lines, circles, arcs and
-// words in the standard Helvetica, or, for letters it does not have (Czech, Polish, Turkish), as filled outlines of the shipped DejaVu Sans. The lines are vectors, so it prints sharp at any size. Pure data in, bytes out.
+// words in the standard Helvetica, or, for letters it does not have, as filled outlines: of the shipped DejaVu Sans (Czech, Polish, Turkish), or of the Noto fonts shaped by HarfBuzz (`pdfscripts.ts`: Chinese, Japanese,
+// Korean, Hindi, Bengali, Thai, Vietnamese). The lines are vectors, so it prints sharp at any size. Pure data in, bytes out.
 import type { Op } from "./sheetops.ts";
 import { SHEET } from "../shared/style.ts";
 import { DEJAVU_SANS } from "./fonts/dejavusans.ts";
 import { contoursOf, type V2 } from "./textfont.ts";
+import type { Shaper, Shaped } from "./pdfscripts.ts";
 
 const PT = 72 / 25.4; // (points to a millimetre)
 const f = (v: number): string => (Math.round(v * 1000) / 1000).toString();
@@ -17,18 +19,23 @@ const winAnsi = (ch: string): number | null => { const c = ch.codePointAt(0)!; i
 const glyphs: Readonly<Record<string, readonly [number, string]>> = DEJAVU_SANS.glyphs;
 const inWinAnsi = (t: string): boolean => [...t].every((ch) => winAnsi(ch) !== null);
 const inDejaVu = (t: string): boolean => [...t].every((ch) => Object.prototype.hasOwnProperty.call(glyphs, ch));
-/** Whether a PDF can write this word: with Helvetica or as outlines. Chinese, Japanese, Korean, Hindi, Bengali, Thai and Vietnamese it cannot. */
-export const pdfCanWrite = (t: string): boolean => inWinAnsi(t) || inDejaVu(t);
-/** A word as filled outlines of DejaVu Sans: `size` is the letter size in mm, the word starts `dx` mm along from `at`, turned by the angle whose cosine and sine are given. */
-function outlined(t: string, at: [number, number], size: number, anchor: "start" | "middle" | "end", c: number, s: number): string {
-  const k = size / DEJAVU_SANS.unitsPerEm;
-  const width = [...t].reduce((n, ch) => n + glyphs[ch]![0], 0) * k;
-  let pen = anchor === "middle" ? -width / 2 : anchor === "end" ? -width : 0;
+/** Whether a PDF can write this word with no font fetched: with Helvetica or as outlines of DejaVu Sans. With a shaper (`pdfscripts.ts`), the letters of its fonts as well. */
+export const pdfCanWrite = (t: string, shaper?: Shaper): boolean => inWinAnsi(t) || inDejaVu(t) || (shaper?.can(t) ?? false);
+/** A word of DejaVu Sans as its glyphs, in letter sizes. */
+function dejaVu(t: string): Shaped {
+  const k = 1 / DEJAVU_SANS.unitsPerEm;
+  let pen = 0;
+  const out = [...t].map((ch) => { const [advance, path] = glyphs[ch]!; const g = { path, x: pen, y: 0, scale: k }; pen += advance * k; return g; });
+  return { width: pen, glyphs: out };
+}
+/** A word as filled outlines: `size` is the letter size in mm, `at` the point it is anchored to, turned by the angle whose cosine and sine are given. */
+function outlined(word: Shaped, at: [number, number], size: number, anchor: "start" | "middle" | "end", c: number, s: number): string {
+  const width = word.width * size;
+  const start = anchor === "middle" ? -width / 2 : anchor === "end" ? -width : 0;
   const out: string[] = [];
-  for (const ch of t) {
-    const [advance, path] = glyphs[ch]!;
-    const x0 = pen;
-    const to = (q: V2): string => { const x = x0 + q[0] * k, y = q[1] * k; return `${f((at[0] + x * c - y * s) * PT)} ${f((at[1] + x * s + y * c) * PT)}`; };
+  for (const g of word.glyphs) {
+    const path = g.path, k = g.scale * size, x0 = start + g.x * size, y0 = g.y * size;
+    const to = (q: V2): string => { const x = x0 + q[0] * k, y = y0 + q[1] * k; return `${f((at[0] + x * c - y * s) * PT)} ${f((at[1] + x * s + y * c) * PT)}`; };
     for (const ct of contoursOf(path)) {
       out.push(`${to(ct.start)} m`);
       let from = ct.start;
@@ -40,7 +47,6 @@ function outlined(t: string, at: [number, number], size: number, anchor: "start"
       }
       out.push("h");
     }
-    pen += advance * k;
   }
   return out.length ? `${out.join(" ")} f` : "";
 }
@@ -55,14 +61,15 @@ const arcPoints = (c: [number, number], r: number, a0: number, a1: number): [num
 };
 
 /** The content of one page: every operation in points (the sheet's y runs up, as a page's does). */
-function contentOf(ops: readonly Op[]): string {
+function contentOf(ops: readonly Op[], shaper?: Shaper): string {
   const out: string[] = ["q 1 J 1 j"];
   const path = (pts: readonly [number, number][], close = false): string => pts.map((p, i) => `${f(p[0] * PT)} ${f(p[1] * PT)} ${i ? "l" : "m"}`).join(" ") + (close ? " h" : "");
   for (const o of ops) {
     if (o.k === "text") {
       const w = widthOf(o.text, o.size), dx = o.anchor === "middle" ? -w / 2 : o.anchor === "end" ? -w : 0;
       const rad = ((o.rot ?? 0) * Math.PI) / 180, [c, s] = [Math.cos(rad), Math.sin(rad)];
-      if (!inWinAnsi(o.text) && inDejaVu(o.text)) { out.push(`${hex(o.color)} rg ${outlined(o.text, o.at, o.size, o.anchor, c, s)}`); continue; }
+      const shaped = inWinAnsi(o.text) ? null : inDejaVu(o.text) ? dejaVu(o.text) : shaper?.can(o.text) ? shaper.shape(o.text) : null; // (none: written in Helvetica, the letters it lacks as "?")
+      if (shaped) { out.push(`${hex(o.color)} rg ${outlined(shaped, o.at, o.size, o.anchor, c, s)}`); continue; }
       out.push(`BT ${hex(o.color)} rg /F1 ${f(o.size * PT)} Tf ${f(c)} ${f(s)} ${f(-s)} ${f(c)} ${f((o.at[0] + dx * c) * PT)} ${f((o.at[1] + dx * s) * PT)} Tm (${textBytes(o.text)}) Tj ET`);
       continue;
     }
@@ -79,17 +86,19 @@ function contentOf(ops: readonly Op[]): string {
 }
 
 export interface PdfPage { /** the sheet's width and height, millimetres */ size: [number, number]; ops: readonly Op[] }
-/** The pages as a PDF file (version 1.4). */
-export function pdfOf(pages: readonly PdfPage[], title = "Drawing"): Uint8Array {
+/** The title of the file's own information: plain where it can be, else UTF-16 as PDF writes it. */
+const infoText = (t: string): string => (inWinAnsi(t) ? `(${textBytes(t)})` : `<FEFF${Array.from({ length: t.length }, (_, i) => t.charCodeAt(i).toString(16).padStart(4, "0")).join("")}>`);
+/** The pages as a PDF file (version 1.4). `shaper` draws the words neither Helvetica nor DejaVu Sans can (`pdfscripts.ts`). */
+export function pdfOf(pages: readonly PdfPage[], title = "Drawing", shaper?: Shaper): Uint8Array {
   const objs: string[] = [];
   const add = (body: string): number => { objs.push(body); return objs.length; };
   const catalog = add("<< /Type /Catalog /Pages 2 0 R >>"); // (object 1)
   add(""); // (object 2: the page tree, filled in below)
   const font = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
-  const info = add(`<< /Title (${textBytes(title)}) /Producer (CAD) >>`);
+  const info = add(`<< /Title ${infoText(title)} /Producer (CAD) >>`); // i18n:ok the words of the PDF format
   const kids: number[] = [];
   for (const pg of pages) {
-    const content = contentOf(pg.ops);
+    const content = contentOf(pg.ops, shaper);
     const stream = add(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
     kids.push(add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${f(pg.size[0] * PT)} ${f(pg.size[1] * PT)}] /Resources << /Font << /F1 ${font} 0 R >> >> /Contents ${stream} 0 R >>`));
   }

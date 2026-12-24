@@ -1,6 +1,6 @@
 // The Scale mini lesson (`dec_mini_lessons`, `in_3251`: "an exhaustive set of things that operation can do"): one chapter for each, each on a model made to show it. What is scaled is picked first, then Scale
 // is pressed in the menu. Scale stays open and makes its step when the arrow is let go or Enter is pressed (`used:scale`).
-import { block, inBar, onRing, XY, type Chapter, type Course, type Step } from "./kit.ts";
+import { block, inBar, onRing, stepNum, XY, type Chapter, type Course, type Step } from "./kit.ts";
 import type { Demo, Target, WorldAnim } from "../lessons.ts";
 import type { Facts } from "../facts.ts";
 import { drawCircle } from "../../../operation/build.ts";
@@ -58,11 +58,11 @@ export const SCALE: Course = {
   name: "Scale",
   group: "Shape",
   chapters: [
-    chapter("grow", "Every way at once", box, [
+    { ...chapter("grow", "Every way at once", box, [
       drag("drag", "Make it bigger", "Drag the slanted arrow away from the block.", "scale"),
       ...whole,
       body(TOP),
-    ]),
+    ]), must: { ok: (f) => stepNum(f, "scale", "value") > 1 || (!!f.stretched && f.stretched.every((k) => k > 0.999) && f.stretched.some((k) => k > 1.001)), say: "That made it smaller. Try again: drag an arrow away from the block." } },
 
     chapter("factor", "Type how many times", box, [
       number("factor", "Type the factor", "Type 1.5, then press Enter.", "1", 0),

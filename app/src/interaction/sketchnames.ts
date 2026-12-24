@@ -29,6 +29,28 @@ export function namedSketches(s: Scene): SketchNamed[] {
   return out;
 }
 
+/** A box on the page: left, top, right, bottom. */
+export type Box = readonly [number, number, number, number];
+/**
+ * How far a sketch's name is moved so that it does not lie on a number (the bubbles of dimensions and constraints, the value boxes): the shortest of down, right and left that clears all of `avoid`; [0, 0] when
+ * it is clear as it stands, and also when none of the three can be had. Never up: the sketch is there. Pure: pixels in, pixels out.
+ */
+export function clearOfNumbers(name: Box, avoid: readonly Box[], gap = 4): [number, number] {
+  const hit = (dx: number, dy: number): Box | undefined => avoid.find((r) => name[0] + dx < r[2] + gap && name[2] + dx > r[0] - gap && name[1] + dy < r[3] + gap && name[3] + dy > r[1] - gap);
+  if (!hit(0, 0)) return [0, 0];
+  let best: [number, number] = [0, 0], far = Infinity;
+  for (const [sx, sy] of [[0, 1], [1, 0], [-1, 0]] as const) {
+    let d = 0;
+    for (let n = 0; n <= avoid.length; n++) { // (each step goes past one more of them)
+      const r = hit(sx * d, sy * d);
+      if (!r) break;
+      d = sy ? r[3] + gap - name[1] : sx > 0 ? r[2] + gap - name[0] : name[2] - r[0] + gap;
+    }
+    if (!hit(sx * d, sy * d) && d < far) { far = d; best = [sx * d, sy * d]; }
+  }
+  return best;
+}
+
 const GAP_PX = 16; // (room for the little arrow that points from the name to the sketch)
 /**
  * Each name set down for this view. The text runs along whichever way of the plane is nearest the screen's right, the right way round, and hangs under the sketch's lowest line (under the middle of what is lowest, which its arrow points to). `focus`: the open or picked

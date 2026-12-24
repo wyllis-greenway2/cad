@@ -44,6 +44,13 @@ function drawFacts(sc: ReturnType<typeof scene>, s: AppState): NonNullable<Facts
   };
 }
 
+/** the factors of the stretch that was the last thing done (alone or in a batch), or nothing */
+function lastStretch(s: AppState): readonly number[] | undefined {
+  const c = s.session.history.commands[s.session.history.cursor - 1],
+    one = c?.type === "batch" ? c.commands.find((x) => x.type === "stretch") : c;
+  return one?.type === "stretch" ? one.factors : undefined;
+}
+
 /** every number of a record's `spec`, one `key=value` each (the ones inside `bevel`, `worm`, `sprocket`, ... by their own names) */
 const numbersOf = (spec: object): string[] => Object.entries(spec).flatMap(([k, v]) => (v && typeof v === "object" && !Array.isArray(v) ? numbersOf(v) : [`${k}=${typeof v === "number" ? Math.round(v * 1000) / 1000 : String(v)}`]));
 
@@ -75,7 +82,7 @@ export function factsOf(s: AppState, ring: Facts["ring"], game: Facts["game"], r
     else if (p.kind === "body") bodies++;
   }
   const sel = selection(s.session).map((r) => sc.parts[r]).filter((p) => !!p),
-    steps: StepFact[] = sc.steps.map((st) => ({ id: st.id, kind: KIND[st.type] ?? st.type, ...(st.type === "edgeMod" ? { mode: String(st.params.mode), two: st.params.d2 !== undefined, vary: st.params.end !== undefined || !!st.params.sizes, uneven: Number(st.params.even ?? 1) === 0, size: Number(st.params.value) } : st.type === "hollow" ? { mode: Number(st.params.thickness) < 0 ? "out" : "in", wall: Number(st.params.thickness), keep: st.params.mode === "keep" } : st.type === "extrude" || st.type === "pushPull" ? { both: Number(st.params.both ?? 0) === 1, locked: Number(st.params.locked ?? 0) === 1 } : {}) }));
+    steps: StepFact[] = sc.steps.map((st) => ({ id: st.id, kind: KIND[st.type] ?? st.type, params: st.params, made: st.parts, ...(st.type === "edgeMod" ? { mode: String(st.params.mode), two: st.params.d2 !== undefined, vary: st.params.end !== undefined || !!st.params.sizes, uneven: Number(st.params.even ?? 1) === 0, size: Number(st.params.value) } : st.type === "hollow" ? { mode: Number(st.params.thickness) < 0 ? "out" : "in", wall: Number(st.params.thickness), keep: st.params.mode === "keep" } : st.type === "extrude" || st.type === "pushPull" ? { both: Number(st.params.both ?? 0) === 1, locked: Number(st.params.locked ?? 0) === 1 } : {}) }));
   const g = gizmoOf(s),
     mop = s.op ?? activeOp(s); // (the mover's mode: the open or the brought-up operation of a body, `modeSwitchOf` in `frame.ts`)
   const eop = mop?.kind === "edge" ? mop : null;
@@ -145,6 +152,10 @@ export function factsOf(s: AppState, ring: Facts["ring"], game: Facts["game"], r
     rim,
     round: s.op?.kind === "edge" ? (edgeIsChamfer(s.op) ? "chamfer" : "fillet") : null,
     bar: null, // (the page says it: `learn.ts`)
+    heights: parts.flatMap((p) => (p.kind === "plane" && p.origin === "drawn" && !p.face && !p.section ? [p.at[2]] : [])),
+    projected: sc.projections?.length ?? 0,
+    stretched: lastStretch(s),
+    repeats: (sc.patterns ?? []).map((p) => p.kind),
     picked: sel.length,
     ...(s.op?.kind === "hollow" && s.op.hollowMode ? { hollowMode: s.op.hollowMode } : {}),
     linesChosen: !!s.awaiting?.project?.kind,

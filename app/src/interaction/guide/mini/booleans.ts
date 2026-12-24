@@ -1,6 +1,6 @@
 // The Boolean tools mini lesson (`dec_mini_lessons`, `in_3251`): Add, Subtract (things picked first; the sides swapped, a cutter kept, several cutters, several bodies cut, picking after the tool, the step changed later), Intersect and Parts, each on bodies made to show it.
 // What is worked on is picked first (double-click a body, Shift for more), then the tool is pressed. A chapter ends when its result is taken back, so it stays to be looked at.
-import { block, inBar, onRing, type Chapter, type Course, type Step } from "./kit.ts";
+import { block, inBar, lastStep, onRing, type Chapter, type Course, type Step } from "./kit.ts";
 import type { Facts } from "../facts.ts";
 import { drawCircle, drawRectangle } from "../../../operation/build.ts";
 import { nextId } from "../../../operation/scene.ts";
@@ -82,6 +82,20 @@ const lowThenTall = (): Step[] => [
 const ask = (id: string, say: string, spot: readonly Vec3[], count: number): Step => ({ id, title: "Pick a body", say, how: "click", when: (f) => !!f.asksBodies && f.bodiesPicked === count, target: [{ spot }] });
 
 const chapter = (id: string, name: string, ops: readonly string[], build: Chapter["build"], done: Chapter["done"], steps: readonly Step[]): Chapter => ({ id, name, ops, build, done, steps });
+
+/** what each chapter's boolean is (`interaction/cut.ts`: the mode of the step), and the words for another one made: the chapters end when the result is taken back, so it is looked at while it stands */
+const ASKED = {
+  union: ["add", "That was another boolean. Try again: click Add."],
+  subtract: ["subtract", "That was another boolean. Try again: click Subtract."],
+  intersect: ["intersect", "That was another boolean. Try again: click Intersect."],
+  parts: ["regions", "That was another boolean. Try again: click Parts."],
+} as const;
+const asked = (c: Chapter): Chapter => {
+  const [mode, say] = ASKED[c.ops[0] as keyof typeof ASKED];
+  return { ...c, astray: { when: (f) => f.steps.some((s) => s.kind === "combine" && s.params?.mode !== mode), say } };
+};
+/** "Cut one body with another": the low block is the one cut, not the tall one */
+const lowCut = (c: Chapter): Chapter => ({ ...c, astray: { when: (f) => { const s = lastStep(f, "combine"); return !!s && (s.params?.mode !== "subtract" || !s.made?.[0]?.includes(f.steps[0]!.id)); }, say: "That was not it. Try again: cut the low block with the tall one." } });
 
 const CHAPTERS: readonly Chapter[] = [
   chapter("add", "Join all bodies", ["union"], two, ["undone:combine"], [
@@ -180,4 +194,4 @@ const CHAPTERS: readonly Chapter[] = [
   ]),
 ];
 
-export const BOOLEANS: Course = { id: "boolean", name: "Boolean tools", group: "Shape", chapters: CHAPTERS };
+export const BOOLEANS: Course = { id: "boolean", name: "Boolean tools", group: "Shape", chapters: CHAPTERS.map((c) => (c.id === "subtract" ? lowCut(c) : asked(c))) };

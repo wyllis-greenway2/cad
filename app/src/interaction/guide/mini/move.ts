@@ -1,5 +1,5 @@
 // The mini lessons of the Move and repeat group (`dec_mini_lessons`): each chapter has a practice model of blocks and columns built from fixed numbers.
-import { XY, applyStep, block, free, fromRing, inBar, type Chapter, type Course, type Step } from "./kit.ts";
+import { XY, applyStep, block, free, fromRing, inBar, lastStep, type Chapter, type Course, type Step } from "./kit.ts";
 import type { Facts } from "../facts.ts";
 import type { Target } from "../lessons.ts";
 import type { Vec3 } from "../../../math/vec.ts";
@@ -137,11 +137,14 @@ const zero: Chapter = {
     takeBody("Double-click the block.", top(0, 20)),
   ],
 };
+/** a part of the block moved, not the whole of it (a move step made on a body) */
+const onlyPart = (say: string): Chapter["must"] => ({ ok: (f) => !lastStep(f, "move")?.made?.some((r) => r.startsWith("b/") && r.endsWith("/o")), say });
 const EDGE: Target = { spot: [[20, -15, 20], [20, 15, 20]] };
 const moveEdge: Chapter = {
   id: "edge",
   name: "Move an edge",
   ops: ["move"],
+  must: onlyPart("That moved the whole block. Try again: click one edge first."),
   build: one,
   done: ["added:move", "added:reshape", "used:move"],
   steps: [
@@ -155,6 +158,7 @@ const moveCorner: Chapter = {
   id: "corner",
   name: "Move a corner",
   ops: ["move"],
+  must: onlyPart("That moved the whole block. Try again: click one corner first."),
   build: one,
   done: ["added:move", "added:reshape", "used:move"],
   steps: [
@@ -641,7 +645,9 @@ const linear = repeating("op:linear", "Line repeat", "linear");
 const circular = repeating("op:circular", "Round repeat", "circular");
 const lineOpen = (f: Facts): boolean => !!f.rep && !f.rep.round;
 const roundOpen = (f: Facts): boolean => !!f.rep?.round;
-const repeat = (id: string, name: string, kind: string, steps: readonly Step[]): Chapter => ({ id, name, ops: [kind], build: small, done: ["added:pattern", `used:${kind}`], steps });
+const repeat = (id: string, name: string, kind: "linear" | "circular", steps: readonly Step[]): Chapter => ({ id, name, ops: [kind], build: small, done: ["added:pattern", `used:${kind}`], must: only(kind)!, steps });
+/** the repeat asked for, and no other */
+const only = (mode: "linear" | "circular"): Chapter["must"] => ({ ok: (f) => lastStep(f, "pattern")?.params?.mode === mode, say: mode === "linear" ? "That was another repeat. Try again: click Line repeat." : "That was another repeat. Try again: click Round repeat." });
 const line: Chapter = { ...repeat("line", "Line repeat", "linear", [
   keys("apply", "Make the copies", "Press Enter.", ["Enter"], (f) => lineOpen(f) && f.rep!.count >= 3),
   step("pull", "Pull more copies", "Drag the arrow at the second block outward.", "pull", lineOpen, [{ handle: "cnt:x" }]),
@@ -653,11 +659,11 @@ const spacing = repeat("spacing", "Set count and distance", "linear", [
   step("count", "How many", "Click the Copies box and type 4.", "type", lineOpen, [chipBox(0)]),
   ...linear,
 ]);
-const standAlone = repeat("separate", "Separate copies", "linear", [
+const standAlone: Chapter = { ...repeat("separate", "Separate copies", "linear", [
   keys("apply", "Make the copies", "Press Enter.", ["Enter"], (f) => lineOpen(f) && f.rep!.indep),
   step("indep", "Stand alone", "Click Independent: each copy can then be edited.", "click", lineOpen, [dom('[data-guide-choice="Copies:repeat:independent"]')]),
   ...linear,
-]);
+]), must: { ok: (f) => (lastStep(f, "pattern")?.params?.mode ?? "linear") === "linear", say: "That was another repeat. Try again: click Line repeat." } }; // (copies that stand alone leave no repeat step to read)
 const round = repeat("round", "Round repeat", "circular", [
   keys("apply", "Make them", "Press Enter.", ["Enter"], (f) => roundOpen(f) && f.rep!.count === 6 && f.rep!.angle === 180),
   step("angle", "The angle", "Click the degrees box and type 180.", "type", (f) => roundOpen(f) && f.rep!.count === 6, [chipBox(1)]),
@@ -694,6 +700,7 @@ const track = (s: Base) => {
 const path: Chapter = {
   id: "path",
   name: "Path repeat",
+  must: { ok: (f) => !!f.repeats?.includes("path"), say: "That was another repeat. Try again: click Path repeat." },
   ops: ["pathrepeat"],
   build: track,
   view: "top",
@@ -728,6 +735,7 @@ const turnedAbout = (f: Facts): boolean => Math.abs((f.rep?.cx ?? 0) - 48) < 0.0
 const centre: Chapter = {
   id: "centre",
   name: "Turn about another point",
+  must: only("circular")!,
   ops: ["circular"],
   build: offCentre,
   done: ["added:pattern"],
