@@ -14099,3 +14099,13 @@ Approves building step 1 of the splitter: one flat cut by hand, giving two piece
 Asks to merge the splitter's branch into `claude/exciting-ptolemy-rdfums` to test it.
 
 > can you merge into claude/exciting-ptolemy-rdfums branch please so I can test it?
+
+## in_3379 — 2026-12-24 — directive
+Corrects the AI: the splitter belongs in `app/` on `claude/exciting-ptolemy-rdfums`, not in `next/`.
+
+> woah 2000 commits difference doesn't sound right, which branch did you originally make your branch from? it should have been claude/exciting-ptolemy-rdfums in /app not /next
+
+## in_3380 — 2026-12-24 — directive
+Approves the AI's three steps (remove its `next/` code, rebuild step 1 in `app/` from the latest branch, type-check and push), asks for `claude/exciting-ptolemy-rdfums` to be the default branch, and for `next/` to be removed with a copy kept.
+
+> yes can you do what you propose 1 2 and 3 and set claude/exciting-ptolemy-rdfums as the default branch, and remove next/ so that this doesn't happen again, we should keep an old copy of /next somewhere in case we need to reference it later but all claudes always mistakenly fall into that trap

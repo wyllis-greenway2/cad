@@ -1,4 +1,4 @@
-> **This is the app.** `../next/` is a frozen reference of a stopped rebuild; all product work goes here.
+> **This is the app.** All product work goes here. (The stopped rebuild `next/` was removed; a copy is on the branch `archive/next-rebuild`.)
 
 # The app (`app/`)
 

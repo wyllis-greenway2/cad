@@ -25,3 +25,5 @@
 | How far the sketch moves to its answer | the same within 1 to 7% | the same |
 
 **Read:** the new solver is not clearly better as a core. It is as right on ordinary sketches, a little less sure from a badly scrambled start, 2 to 40 times slower as a sketch grows (it works on full tables where the old one works on sparse ones), and it fails outright on a large connected sketch. The old solver's weakness that reading predicted (a stall on lines a quarter turn off) did not show. The one thing the new solver does that the old does not is name the smallest set of constraints that clash in a large sketch.
+
+> `next/`, which this prototype imports, was removed from the tree (`in_3380`): to run it again, take `next/` from the branch `archive/next-rebuild`.
