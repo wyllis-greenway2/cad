@@ -1,0 +1,95 @@
+
+=== box+slot+hole+fillet: 29 edges on the base model
+  no edit: 29 right
+  hole removed: 27 right, 2 right: gone
+  slot removed: 15 right, 4 edge cut/extended: all its pieces, 10 right: gone
+  fillet removed: 4 edge cut/extended: all its pieces, 4 right: gone, 21 right
+  slot made blind (stops mid-way): 20 right, 6 edge cut/extended: ambiguous, 3 right: gone
+  slot moved to the x=0 end (one wall vanishes): BUILD STOPPED {"s4":"s4: edge s1/side(s1l0) | s1/side(s1l3) is ambiguous"}
+  slot moved past the hole: 29 right
+  slot widened into the hole: 26 right, 3 edge cut/extended: all its pieces
+  hole grown to cross the slot: 23 right, 4 edge cut/extended: all its pieces, 2 edge cut/extended: ambiguous
+  second slot added: 27 right, 2 edge cut/extended: all its pieces
+  slot crossing the first added: 25 right, 4 edge cut/extended: all its pieces
+
+=== notched edge (two faces share 3 edges): 36 edges on the base model
+  no edit: 36 right
+  first notch removed: 23 right, 1 edge cut/extended: all its pieces, 1 edge cut/extended: ambiguous, 11 right: gone
+  second notch removed: 23 right, 1 edge cut/extended: ambiguous, 1 edge cut/extended: all its pieces, 11 right: gone
+  third notch between: 35 right, 1 edge cut/extended: all its pieces
+  third notch before: 35 right, 1 edge cut/extended: all its pieces
+  third notch after: 35 right, 1 edge cut/extended: all its pieces
+  third notch splits first notch's floor region (deeper, overlapping): 33 right, 2 edge cut/extended: all its pieces, 1 edge cut/extended: ambiguous
+  notches touch (first widened to second): 21 right, 9 right: gone, 6 edge cut/extended: ambiguous
+  first notch widened over second: 23 right, 1 ambiguous (edge exists), 1 ambiguous (edge removed), 8 right: gone, 3 edge cut/extended: ambiguous
+  first notch runs off x=0: 26 right, 1 ambiguous (edge removed), 3 ambiguous (edge exists), 4 right: gone, 2 edge cut/extended: ambiguous
+  rotated 37: 36 right
+  mirrored in place x: 36 right
+
+=== half-round groove (cylinder cutting a plane): 18 edges on the base model
+  no edit: 18 right
+  groove removed: 10 right, 4 edge cut/extended: all its pieces, 4 right: gone
+  groove stops short (blind): 13 right, 4 edge cut/extended: ambiguous, 1 right: gone
+  second groove: 16 right, 2 edge cut/extended: all its pieces
+  cross groove: 14 right, 4 edge cut/extended: all its pieces
+  slot across the groove: 14 right, 4 edge cut/extended: all its pieces
+  groove breaks out of x=0: 10 right, 4 edge cut/extended: ambiguous, 4 right: gone
+  rotated 90: 18 right
+  mirrored in place x: 18 right
+
+=== ring groove: 16 edges on the base model
+  no edit: 16 right
+  ring removed: 12 right, 4 right: gone
+  hole through island: 16 right
+  slot across the ring: 12 right, 4 edge cut/extended: all its pieces
+  notch in the ring one side: 14 right, 2 edge cut/extended: all its pieces
+
+=== cross-drilled round bar (two identical rims): 4 edges on the base model
+  no edit: 4 right
+  rotated 180 about x: 4 right
+
+=== TOTAL (oriented, 25 sweeps per model, seed 7)
+{
+  "A sizes/positions": {
+    "right": 2678
+  },
+  "B structural edits": {
+    "right": 710,
+    "right: gone": 75,
+    "edge cut/extended: all its pieces": 48,
+    "edge cut/extended: ambiguous": 30,
+    "variants where a step stopped (not judged)": 1,
+    "ambiguous (edge exists)": 4,
+    "ambiguous (edge removed)": 2
+  }
+}
+
+=== cases not right (grouped)
+6 x box+slot+hole+fillet | slot made blind (stops mid-way) | edge cut/extended: ambiguous
+     {"edge":"s1/end|s1/side(s1l2) ends=s1/side(s1l3),s2/side(s2l3) split=true","was":"len=10.00 at(5.00,30.00,10.00)","status":"ambiguous","got":"","truth":"len=40.00 at(20.00,30.00,10.00)"}
+2 x box+slot+hole+fillet | hole grown to cross the slot | edge cut/extended: ambiguous
+     {"edge":"s1/side(s1l1)|s1/end ends=s1/side(s1l0),s1/side(s1l2) split=false","was":"len=30.00 at(40.00,15.00,10.00)","status":"ambiguous","got":"","truth":"len=10.00 at(40.00,5.00,10.00) ; len=10.00 at(40.00,25.00,10.00)"}
+1 x notched edge (two faces share 3 edges) | first notch removed | edge cut/extended: ambiguous
+     {"edge":"s1/side(s1l0)|s1/end ends=s1/side(s1l3),s2/side(s2l3) split=true","was":"len=8.00 at(4.00,0.00,10.00)","status":"ambiguous","got":"","truth":"len=24.00 at(12.00,0.00,10.00)"}
+1 x notched edge (two faces share 3 edges) | second notch removed | edge cut/extended: ambiguous
+     {"edge":"s1/side(s1l0)|s1/end ends=s1/side(s1l1),s3/side(s3l1) split=true","was":"len=11.00 at(34.50,0.00,10.00)","status":"ambiguous","got":"","truth":"len=28.00 at(26.00,0.00,10.00)"}
+1 x notched edge (two faces share 3 edges) | third notch splits first notch's floor region (deeper, overlapping) | edge cut/extended: ambiguous
+     {"edge":"s2/start|s2/side(s2l2) ends=s2/side(s2l1),s2/side(s2l3) split=false","was":"len=4.00 at(10.00,5.00,7.00)","status":"ambiguous","got":"","truth":"len=2.00 at(11.00,5.00,7.00) ; len=1.00 at(8.50,5.00,7.00)"}
+6 x notched edge (two faces share 3 edges) | notches touch (first widened to second) | edge cut/extended: ambiguous
+     {"edge":"s1/side(s1l0)|s3/start ends=s3/side(s3l1),s3/side(s3l3) split=false","was":"len=5.00 at(26.50,0.00,7.00)","status":"ambiguous","got":"","truth":"len=21.00 at(18.50,0.00,7.00)"}
+1 x notched edge (two faces share 3 edges) | first notch widened over second | ambiguous (edge exists)
+     {"edge":"s1/side(s1l0)|s1/end ends=s1/side(s1l1),s3/side(s3l1) split=true","was":"len=11.00 at(34.50,0.00,10.00)","status":"ambiguous","got":"","truth":"len=8.00 at(36.00,0.00,10.00)"}
+1 x notched edge (two faces share 3 edges) | first notch widened over second | ambiguous (edge removed)
+     {"edge":"s1/side(s1l0)|s1/end ends=s2/side(s2l1),s3/side(s3l3) split=true","was":"len=12.00 at(18.00,0.00,10.00)","status":"ambiguous","got":"","truth":"removed"}
+3 x notched edge (two faces share 3 edges) | first notch widened over second | edge cut/extended: ambiguous
+     {"edge":"s1/side(s1l0)|s3/start ends=s3/side(s3l1),s3/side(s3l3) split=false","was":"len=5.00 at(26.50,0.00,7.00)","status":"ambiguous","got":"","truth":"len=24.00 at(20.00,0.00,7.00)"}
+1 x notched edge (two faces share 3 edges) | first notch runs off x=0 | ambiguous (edge removed)
+     {"edge":"s1/side(s1l0)|s1/end ends=s1/side(s1l3),s2/side(s2l3) split=true","was":"len=8.00 at(4.00,0.00,10.00)","status":"ambiguous","got":"","truth":"removed"}
+3 x notched edge (two faces share 3 edges) | first notch runs off x=0 | ambiguous (edge exists)
+     {"edge":"s1/side(s1l0)|s2/start ends=s2/side(s2l1),s2/side(s2l3) split=false","was":"len=4.00 at(10.00,0.00,7.00)","status":"ambiguous","got":"","truth":"len=3.00 at(1.50,0.00,7.00)"}
+2 x notched edge (two faces share 3 edges) | first notch runs off x=0 | edge cut/extended: ambiguous
+     {"edge":"s1/side(s1l0)|s1/side(s1l3) ends=s1/end,s1/start split=false","was":"len=10.00 at(0.00,0.00,5.00)","status":"ambiguous","got":"","truth":"len=7.00 at(0.00,0.00,3.50)"}
+4 x half-round groove (cylinder cutting a plane) | groove stops short (blind) | edge cut/extended: ambiguous
+     {"edge":"s1/end|s2/side(s2c) ends=s1/side(s1l0),s1/side(s1l2) split=true","was":"len=20.00 at(24.00,10.00,10.00)","status":"ambiguous","got":"","truth":"len=12.00 at(24.00,6.00,10.00)"}
+4 x half-round groove (cylinder cutting a plane) | groove breaks out of x=0 | edge cut/extended: ambiguous
+     {"edge":"s1/side(s1l0)|s2/side(s2c) ends=s1/end split=false","was":"len=12.57 at(20.00,0.00,7.48)","status":"ambiguous","got":"","truth":"len=8.38 at(3.65,0.00,7.15)"}

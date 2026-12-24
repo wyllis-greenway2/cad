@@ -1,0 +1,89 @@
+base seed 7 {
+ "add step only": {
+  "right": 1660,
+  "ambiguous (edge exists)": 134,
+  "right: gone": 6
+ },
+ "move only": {
+  "right: gone": 414,
+  "right": 964,
+  "SILENT WRONG": 202,
+  "  of which SILENT WRONG with both bounding walls within 0..40": 88,
+  "ambiguous (edge exists)": 136,
+  "ambiguous (edge removed)": 84
+ },
+ "move + add step": {
+  "ambiguous (edge exists)": 205,
+  "right: gone": 348,
+  "right": 642,
+  "variants left out (a step stopped under the fix)": 99,
+  "SILENT WRONG": 167,
+  "  of which SILENT WRONG with both bounding walls within 0..40": 72,
+  "ambiguous (edge removed)": 72,
+  "SILENT PARTIAL": 52,
+  "false gone": 17
+ }
+}
+{
+ "move only SILENT WRONG": {
+  "edge": 1,
+  "a": 10.73,
+  "aw": 4.39,
+  "b": 10.22,
+  "bw": 18.6,
+  "got": [
+   [
+    0,
+    10.22
+   ]
+  ],
+  "want": []
+ },
+ "move + add step SILENT WRONG": {
+  "edge": 1,
+  "a": 19.31,
+  "aw": 4.14,
+  "b": 19.25,
+  "bw": 7.84,
+  "add": "s9",
+  "cuts": [
+   27.6,
+   30.200000000000003
+  ],
+  "got": [
+   [
+    0,
+    19.25
+   ]
+  ],
+  "want": []
+ },
+ "move + add step SILENT PARTIAL": {
+  "edge": 0,
+  "a": 22.47,
+  "aw": 27.43,
+  "b": 15.7,
+  "bw": 12.68,
+  "add": "s9",
+  "cuts": [
+   2.45,
+   5.45
+  ],
+  "got": [
+   [
+    0,
+    2.45
+   ]
+  ],
+  "want": [
+   [
+    0,
+    2.45
+   ],
+   [
+    5.45,
+    15.7
+   ]
+  ]
+ }
+}

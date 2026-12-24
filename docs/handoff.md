@@ -10318,3 +10318,6 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2954 — 2026-12-24
 `in_3366`: three throwaway experiments on permanent ids (`prototypes/face-ids/experiments/`, `docs/reviews/permanent_id_experiments_2026-12-24.md`). Edges fail; missing ids and merged faces partial; none passed. No app code changed. No project tests run; the experiments' own node scripts were run.
+
+## Handoff 2956 — 2026-12-24
+`in_3368`: tried a stricter edge reference rule in the throwaway prototype (`prototypes/face-ids/experiments/edges/`, README "Fix" and "Attack on the fix"). **It still fails:** size changes no longer pick silently wrong, at the price of many more "ambiguous"; adding, removing or inserting steps still picks the wrong edge silently. No app code changed. No project tests run; the experiment's own node scripts were run.

@@ -1,0 +1,15 @@
+[right] lone lip: groove moved from the x=0 end to the x=W end (picked right lip leaves the box)
+    split=false status=gone got: - | expected x: gone
+[right] lone lip: groove moved from x=0 end inward (a second, new lip appears)
+    split=false status=one got: len=20 at(24,10,10) | expected x: 24
+    a fillet step holding this reference: errors={}
+[right] lone lip, other side: groove moved from x=W end to x=0 end
+    split=false status=gone got: - | expected x: gone
+[right] lone lip: box made wider so a groove at the end becomes a groove in the middle
+    split=false status=one got: len=20 at(34,10,10) | expected x: 34
+    a fillet step holding this reference: errors={}
+[ambiguous] split ref, mirror of the reported case: second notch widened left over the first
+    split=true status=ambiguous got: - | expected x: gone
+[unjudged] split ref: the two notches swap order
+    split=true status=ambiguous got: - | expected x: ?
+{"right":4,"SILENT WRONG":0,"ambiguous":1,"false gone":0,"unjudged":1}

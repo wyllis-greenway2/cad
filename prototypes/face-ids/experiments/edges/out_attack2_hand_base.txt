@@ -1,0 +1,27 @@
+[SILENT WRONG] widen notch A over B (picked edge gone), and chamfer the far corner
+    status=one got [[32,38]] want []
+[SILENT WRONG] widen notch A over B (picked edge gone), and add an end notch
+    status=one got [[32,34]] want []
+[SILENT WRONG] control: widen notch A over B only
+    status=one got [[32,40]] want []
+[SILENT PARTIAL] remove notch B and saw the part in two at x=30..32
+    status=one got [[12,30]] want [[12,30],[32,40]]
+[ambiguous] control: saw only (notch B kept)
+    status=ambiguous got [] want [[12,18],[20,24]]
+[SILENT PARTIAL] remove the pattern copy bounding the edge and saw in two
+    status=one got [[20,30]] want [[20,30],[32,40]]
+[SILENT WRONG] mirror inserted before the groove, picked lip x=16
+    status=one got ["24,10,10"] want ["16,10,10"]
+[SILENT WRONG] mirror inserted before the groove, picked lip x=24
+    status=one got ["16,10,10"] want ["24,10,10"]
+[false gone] mirror inserted before the notches, picked middle top edge
+    status=gone got [] want [[12,24]]
+[right] chamfer both front corners after picking the top front edge
+    status=one got [[2,38]] want [[2,38]]
+[right] fillet both front corners after picking the top front edge
+    status=one got [[2,38]] want [[2,38]]
+[right] notch each end after picking the top front edge
+    status=one got [[3,37]] want [[3,37]]
+[SILENT WRONG] blind loft-drilled hole made through
+    status=many got ["17,0,-8","17,0,8"] want ["17,0,8"]
+base {"SILENT WRONG":6,"SILENT PARTIAL":2,"ambiguous":1,"false gone":1,"right":3}

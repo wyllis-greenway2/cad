@@ -13489,3 +13489,9 @@ The answer to the AI's question "Should leaving a drawing tool clear the selecti
 > Run the experiments
 
 (the owner's answer, by the button, to "Should I run these three experiments?": throwaway tests of permanent ids on edges, on the faces that had no lasting id, and on merged faces. No project tests authorised.)
+
+## in_3368 — 2026-12-24 — directive
+
+> Try the edge fix
+
+(the owner's answer, by the button, to "Should I try fixing the edge rule and rerun that test?": the rule for naming an edge in the throwaway prototype, same pass mark. No project tests authorised.)

@@ -1,0 +1,61 @@
+{
+ "one size changed": {
+  "(variant: same edge count)": 502,
+  "right": 10711,
+  "(variant: edge count changed)": 98,
+  "edge cut/extended: all its pieces": 105,
+  "right: gone": 222,
+  "edge cut/extended: ambiguous": 2,
+  "SILENT WRONG": 165,
+  "edge cut/extended: only some of its pieces, silently": 1,
+  "ambiguous (edge exists)": 194
+ },
+ "all sizes random": {
+  "(variant: same edge count)": 259,
+  "right": 8917,
+  "edge cut/extended: all its pieces": 686,
+  "ambiguous (edge removed)": 18,
+  "right: gone": 1008,
+  "(variant: edge count changed)": 341,
+  "SILENT WRONG": 545,
+  "edge cut/extended: ambiguous": 33,
+  "edge cut/extended: only some of its pieces, silently": 6,
+  "edge cut/extended: gone": 1,
+  "ambiguous (edge exists)": 186
+ }
+}
+717 silent/partial cases in 17 groups
+119 x groove with one lip, x=W end | SILENT WRONG | s1/side(s1l0)|s1/end from=undefined to=undefined
+     {"q":{"W":40,"D":20,"H":10,"cx":18.35,"r":4},"status":"many","hits":[2,4],"over":[4]}
+119 x groove with one lip, x=W end | SILENT WRONG | s1/end|s1/side(s1l2) from=undefined to=undefined
+     {"q":{"W":40,"D":20,"H":10,"cx":18.35,"r":4},"status":"many","hits":[12,16],"over":[16]}
+114 x groove with one lip, x=W end | SILENT WRONG | s2/side(s2c)|s1/end from=undefined to=undefined
+     {"q":{"W":40,"D":20,"H":10,"cx":18.35,"r":4},"status":"many","hits":[11,14],"over":[14]}
+106 x groove with one lip, x=0 end | SILENT WRONG | s1/side(s1l0)|s1/end from=undefined to=undefined
+     {"q":{"W":40,"D":20,"H":10,"cx":18.24,"r":4},"status":"many","hits":[2,4],"over":[2]}
+106 x groove with one lip, x=0 end | SILENT WRONG | s1/end|s1/side(s1l2) from=undefined to=undefined
+     {"q":{"W":40,"D":20,"H":10,"cx":18.24,"r":4},"status":"many","hits":[12,16],"over":[12]}
+100 x groove with one lip, x=0 end | SILENT WRONG | s1/end|s2/side(s2c) from=undefined to=undefined
+     {"q":{"W":40,"D":20,"H":10,"cx":18.24,"r":4},"status":"many","hits":[11,14],"over":[11]}
+33 x two notches | SILENT WRONG | s1/side(s1l0)|s1/end from=s3/side(s3l3) to=s2/side(s2l1)
+     {"q":{"W":40,"D":20,"H":10,"a":8,"aw":4,"b":-0.34,"bw":5,"nd1":5,"nh1":3,"nd2":5,"nh2":3},"status":"one","hits":[2],"over":[]}
+5 x two notches | edge cut/extended: only some of its pieces, silently | s1/side(s1l0)|s1/end from=s2/side(s2l3) to=s1/side(s1l3)
+     {"q":{"W":40,"D":20,"H":10,"a":41.77,"aw":4,"b":24,"bw":5,"nd1":5,"nh1":3,"nd2":5,"nh2":3},"status":"one","hits":[3],"over":[2,3]}
+3 x groove in the middle | SILENT WRONG | s1/side(s1l0)|s1/end from=s2/side(s2c) to=s1/side(s1l3)
+     {"q":{"W":41.7,"D":12.3,"H":11.97,"cx":-4.09,"r":1.43},"status":"one","hits":[3],"over":[]}
+3 x groove in the middle | SILENT WRONG | s1/end|s1/side(s1l2) from=s2/side(s2c) to=s1/side(s1l3)
+     {"q":{"W":41.7,"D":12.3,"H":11.97,"cx":-4.09,"r":1.43},"status":"one","hits":[9],"over":[]}
+2 x slot + through hole | SILENT WRONG | s1/side(s1l0)|s1/end from=s1/side(s1l1) to=s2/side(s2l1)
+     {"q":{"W":38.72,"D":38.9,"H":13.05,"sx":40.82,"sw":19.85,"sd":2.86,"hx":21.16,"hy":9.02,"hr":10.31},"status":"one","hits":[14],"over":[]}
+2 x slot + through hole | SILENT WRONG | s1/side(s1l2)|s1/end from=s2/side(s2l1) to=s1/side(s1l1)
+     {"q":{"W":38.72,"D":38.9,"H":13.05,"sx":40.82,"sw":19.85,"sd":2.86,"hx":21.16,"hy":9.02,"hr":10.31},"status":"one","hits":[9],"over":[]}
+1 x two notches | edge cut/extended: only some of its pieces, silently | s1/side(s1l0)|s1/end from=s1/side(s1l1) to=s3/side(s3l1)
+     {"q":{"W":55.81,"D":18.49,"H":13.08,"a":15.48,"aw":15.09,"b":-2.92,"bw":1.22,"nd1":5.84,"nh1":1.18,"nd2":4.2,"nh2":3.65},"status":"one","hits":[2],"over":[2,3]}
+1 x two notches | SILENT WRONG | s1/side(s1l0)|s1/end from=s1/side(s1l1) to=s3/side(s3l1)
+     {"q":{"W":31.5,"D":18.49,"H":11.82,"a":-0.45,"aw":6.92,"b":42.54,"bw":14.12,"nd1":5.52,"nh1":1.32,"nd2":6.86,"nh2":3.21},"status":"one","hits":[2],"over":[]}
+1 x groove in the middle | SILENT WRONG | s1/side(s1l0)|s1/end from=s1/side(s1l1) to=s2/side(s2c)
+     {"q":{"W":33.06,"D":27.78,"H":15.76,"cx":44.47,"r":2.47},"status":"one","hits":[3],"over":[]}
+1 x groove in the middle | SILENT WRONG | s1/end|s1/side(s1l2) from=s1/side(s1l1) to=s2/side(s2c)
+     {"q":{"W":33.06,"D":27.78,"H":15.76,"cx":44.47,"r":2.47},"status":"one","hits":[9],"over":[]}
+1 x slot + through hole | edge cut/extended: only some of its pieces, silently | s1/side(s1l0)|s1/end from=s2/side(s2l3) to=s1/side(s1l3)
+     {"q":{"W":38.72,"D":38.9,"H":13.05,"sx":40.82,"sw":19.85,"sd":2.86,"hx":21.16,"hy":9.02,"hr":10.31},"status":"one","hits":[2],"over":[2,14]}

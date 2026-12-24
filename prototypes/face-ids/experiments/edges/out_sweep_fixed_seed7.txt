@@ -1,0 +1,50 @@
+{
+ "one size changed": {
+  "(variant: same edge count)": 514,
+  "right": 10806,
+  "(variant: edge count changed)": 86,
+  "edge cut/extended: ambiguous": 53,
+  "ambiguous (edge removed)": 14,
+  "right: gone": 209,
+  "ambiguous (edge exists)": 273,
+  "edge cut/extended: all its pieces": 37,
+  "false gone": 8
+ },
+ "by branch of the fixed rule": {
+  "one size changed | one end, lost end not a new cut -> edge cut/extended: ambiguous": 49,
+  "one size changed | no end matches, middle piece? -> ambiguous (edge removed)": 7,
+  "one size changed | one end, lost end not a new cut -> ambiguous (edge exists)": 265,
+  "one size changed | no end matches -> right: gone": 32,
+  "one size changed | two pieces, walk fails -> ambiguous (edge removed)": 2,
+  "one size changed | one end, lost end not a new cut -> ambiguous (edge removed)": 5,
+  "all sizes random | no end matches -> right: gone": 215,
+  "all sizes random | one end, lost end not a new cut -> edge cut/extended: ambiguous": 397,
+  "all sizes random | two pieces, walk fails -> ambiguous (edge removed)": 16,
+  "all sizes random | one end, lost end not a new cut -> ambiguous (edge removed)": 54,
+  "all sizes random | one end, lost end not a new cut -> ambiguous (edge exists)": 1006,
+  "all sizes random | no end matches, middle piece? -> ambiguous (edge removed)": 24,
+  "all sizes random | no end matches -> edge cut/extended: gone": 7,
+  "all sizes random | two pieces, walk fails -> edge cut/extended: ambiguous": 43,
+  "all sizes random | no end matches, middle piece? -> edge cut/extended: ambiguous": 2,
+  "one size changed | no end matches -> false gone": 8,
+  "all sizes random | no end matches -> false gone": 40,
+  "one size changed | two pieces, walk fails -> edge cut/extended: ambiguous": 4,
+  "one size changed | loop: pieces of a split loop -> ambiguous (edge exists)": 6,
+  "one size changed | loop: several whole -> ambiguous (edge exists)": 2,
+  "all sizes random | loop: pieces of a split loop -> ambiguous (edge exists)": 42,
+  "all sizes random | loop: several whole -> ambiguous (edge exists)": 4
+ },
+ "all sizes random": {
+  "(variant: same edge count)": 245,
+  "right": 8380,
+  "right: gone": 1176,
+  "edge cut/extended: ambiguous": 442,
+  "ambiguous (edge removed)": 94,
+  "edge cut/extended: all its pieces": 209,
+  "(variant: edge count changed)": 355,
+  "ambiguous (edge exists)": 1052,
+  "edge cut/extended: gone": 7,
+  "false gone": 40
+ }
+}
+0 silent/partial cases in 0 groups

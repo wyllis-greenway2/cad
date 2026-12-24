@@ -1,0 +1,28 @@
+fixed {
+ "chamfer": {
+  "variants": 201,
+  "not built": 0,
+  "right: gone": 299,
+  "right": 4217,
+  "edge cut/extended: all its pieces": 1003,
+  "edge cut/extended: ambiguous": 118,
+  "ambiguous (edge removed)": 11,
+  "edge cut/extended: only some of its pieces, silently": 2
+ },
+ "fillet": {
+  "variants": 201,
+  "not built": 0,
+  "right: gone": 299,
+  "right": 4217,
+  "edge cut/extended: all its pieces": 1005,
+  "edge cut/extended: ambiguous": 118,
+  "ambiguous (edge removed)": 11
+ },
+ "hollow": {
+  "variants": 39,
+  "not built": 0,
+  "right": 1006
+ }
+}
+1 x two notches chamfer edge cut/extended: only some of its pieces, silently {"edge":"s1/end|s3/side(s3l2) s3/side(s3l3)->s3/side(s3l1)","step":["s1/end|s3/side(s3l3)","s3/side(s3l3)|s3/side(s3l2)"],"status":"one"}
+1 x slot + hole chamfer edge cut/extended: only some of its pieces, silently {"edge":"s1/side(s1l0)|s2/side(s2l3) s2/start->s1/end","step":["s1/side(s1l0)|s2/start","s2/side(s2l3)|s2/start"],"status":"one"}

@@ -1,0 +1,46 @@
+fixed seed 1 {
+ "add step only": {
+  "ambiguous (edge exists)": 253,
+  "right": 1539,
+  "ambiguous (edge removed)": 8
+ },
+ "move only": {
+  "right": 819,
+  "ambiguous (edge removed)": 406,
+  "right: gone": 304,
+  "ambiguous (edge exists)": 270,
+  "false gone": 1
+ },
+ "move + add step": {
+  "right": 626,
+  "right: gone": 154,
+  "ambiguous (edge exists)": 306,
+  "ambiguous (edge removed)": 413,
+  "variants left out (a step stopped under the fix)": 90,
+  "false gone": 3,
+  "SILENT WRONG": 28,
+  "  of which SILENT WRONG with both bounding walls within 0..40": 23
+ }
+}
+{
+ "move + add step SILENT WRONG": {
+  "edge": 2,
+  "a": -0.29,
+  "aw": 23.65,
+  "b": 41.18,
+  "bw": 1.63,
+  "add": "s9",
+  "cuts": [
+   22.27,
+   28.24
+  ],
+  "got": [
+   [
+    28.24,
+    40
+   ]
+  ],
+  "want": [],
+  "why": "shortened: one end"
+ }
+}
