@@ -180,7 +180,7 @@ export const ZH: Record<string, string> = {
   "Too big: {0}": "过大：{0}",
   "a piece size is at least 10 mm": "分块至少为10 mm",
   "select the body to split": "选择要分割的实体",
-  "that is more than 64 pieces: use a bigger piece size": "超过64块：请使用更大的分块尺寸",
+  "that is more than 512 pieces: use a bigger piece size": "超过512块：请使用更大的分块尺寸",
   "type the places of the cuts, with spaces between": "输入切割位置，用空格分隔",
   "Width (X)": "宽 (X)",
   "Depth (Y)": "深 (Y)",

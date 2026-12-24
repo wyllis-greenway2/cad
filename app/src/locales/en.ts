@@ -180,7 +180,7 @@ export const EN: readonly string[] = [
   "Too big: {0}",
   "a piece size is at least 10 mm",
   "select the body to split",
-  "that is more than 64 pieces: use a bigger piece size",
+  "that is more than 512 pieces: use a bigger piece size",
   "type the places of the cuts, with spaces between",
   "Width (X)",
   "Depth (Y)",

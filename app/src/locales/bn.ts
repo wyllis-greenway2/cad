@@ -180,7 +180,7 @@ export const BN: Record<string, string> = {
   "Too big: {0}": "বেশি বড়: {0}",
   "a piece size is at least 10 mm": "টুকরোর মাপ অন্তত 10 mm",
   "select the body to split": "ভাগ করার বডি নির্বাচন করুন",
-  "that is more than 64 pieces: use a bigger piece size": "এতে 64টির বেশি টুকরো হয়: বড় টুকরোর মাপ দিন",
+  "that is more than 512 pieces: use a bigger piece size": "এতে 512টির বেশি টুকরো হয়: বড় টুকরোর মাপ দিন",
   "type the places of the cuts, with spaces between": "কাটের স্থানগুলো ফাঁকা দিয়ে লিখুন",
   "Width (X)": "প্রস্থ (X)",
   "Depth (Y)": "গভীরতা (Y)",

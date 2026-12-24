@@ -180,7 +180,7 @@ export const NL: Record<string, string> = {
   "Too big: {0}": "Te groot: {0}",
   "a piece size is at least 10 mm": "een stuk is minstens 10 mm",
   "select the body to split": "selecteer het te splitsen lichaam",
-  "that is more than 64 pieces: use a bigger piece size": "dat zijn meer dan 64 stukken: kies grotere stukken",
+  "that is more than 512 pieces: use a bigger piece size": "dat zijn meer dan 512 stukken: kies grotere stukken",
   "type the places of the cuts, with spaces between": "typ de plaatsen van de sneden met spaties ertussen",
   "Width (X)": "Breedte (X)",
   "Depth (Y)": "Diepte (Y)",

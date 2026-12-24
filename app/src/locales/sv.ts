@@ -180,7 +180,7 @@ export const SV: Record<string, string> = {
   "Too big: {0}": "För stora: {0}",
   "a piece size is at least 10 mm": "en bit är minst 10 mm",
   "select the body to split": "markera kroppen som ska delas",
-  "that is more than 64 pieces: use a bigger piece size": "det blir över 64 bitar: använd större bitar",
+  "that is more than 512 pieces: use a bigger piece size": "det blir över 512 bitar: använd större bitar",
   "type the places of the cuts, with spaces between": "skriv snittens lägen med mellanslag",
   "Width (X)": "Bredd (X)",
   "Depth (Y)": "Djup (Y)",

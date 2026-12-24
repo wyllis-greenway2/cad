@@ -180,7 +180,7 @@ export const PT: Record<string, string> = {
   "Too big: {0}": "Grandes demais: {0}",
   "a piece size is at least 10 mm": "uma peça tem pelo menos 10 mm",
   "select the body to split": "selecione o corpo a dividir",
-  "that is more than 64 pieces: use a bigger piece size": "são mais de 64 peças: use um tamanho maior",
+  "that is more than 512 pieces: use a bigger piece size": "são mais de 512 peças: use um tamanho maior",
   "type the places of the cuts, with spaces between": "digite os lugares dos cortes separados por espaços",
   "Width (X)": "Largura (X)",
   "Depth (Y)": "Profundidade (Y)",

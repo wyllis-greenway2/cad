@@ -180,7 +180,7 @@ export const JA: Record<string, string> = {
   "Too big: {0}": "大きすぎる: {0}",
   "a piece size is at least 10 mm": "ピースは10 mm以上です",
   "select the body to split": "分割するボディを選択してください",
-  "that is more than 64 pieces: use a bigger piece size": "64個を超えます。ピースを大きくしてください",
+  "that is more than 512 pieces: use a bigger piece size": "512個を超えます。ピースを大きくしてください",
   "type the places of the cuts, with spaces between": "切断位置を空白で区切って入力してください",
   "Width (X)": "幅 (X)",
   "Depth (Y)": "奥行き (Y)",

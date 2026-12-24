@@ -180,7 +180,7 @@ export const ID: Record<string, string> = {
   "Too big: {0}": "Terlalu besar: {0}",
   "a piece size is at least 10 mm": "ukuran bagian minimal 10 mm",
   "select the body to split": "pilih bodi yang akan dibelah",
-  "that is more than 64 pieces: use a bigger piece size": "itu lebih dari 64 bagian: pakai ukuran lebih besar",
+  "that is more than 512 pieces: use a bigger piece size": "itu lebih dari 512 bagian: pakai ukuran lebih besar",
   "type the places of the cuts, with spaces between": "ketik letak potongan, dipisah spasi",
   "Width (X)": "Lebar (X)",
   "Depth (Y)": "Dalam (Y)",

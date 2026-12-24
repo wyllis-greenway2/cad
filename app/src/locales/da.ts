@@ -180,7 +180,7 @@ export const DA: Record<string, string> = {
   "Too big: {0}": "For store: {0}",
   "a piece size is at least 10 mm": "et stykke skal være mindst 10 mm",
   "select the body to split": "vælg kroppen der skal deles",
-  "that is more than 64 pieces: use a bigger piece size": "det giver mere end 64 stykker: brug større stykker",
+  "that is more than 512 pieces: use a bigger piece size": "det giver mere end 512 stykker: brug større stykker",
   "type the places of the cuts, with spaces between": "skriv snittenes placering med mellemrum",
   "Width (X)": "Bredde (X)",
   "Depth (Y)": "Dybde (Y)",

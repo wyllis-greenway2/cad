@@ -180,7 +180,7 @@ export const ZHTW: Record<string, string> = {
   "Too big: {0}": "過大：{0}",
   "a piece size is at least 10 mm": "分塊至少為10 mm",
   "select the body to split": "選取要分割的實體",
-  "that is more than 64 pieces: use a bigger piece size": "超過64塊：請使用較大的分塊尺寸",
+  "that is more than 512 pieces: use a bigger piece size": "超過512塊：請使用較大的分塊尺寸",
   "type the places of the cuts, with spaces between": "輸入切割位置，以空格分隔",
   "Width (X)": "寬 (X)",
   "Depth (Y)": "深 (Y)",

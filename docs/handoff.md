@@ -10917,3 +10917,6 @@ Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date un
 ## Handoff 3018 — 2026-12-24
 
 `in_3456`: a restored part's round wall could not be resized: the fitted numbers were off by about 1e-7 mm, so faces only nearly met. `surfacesolid.mjs` rounds them to 1e-5 mm; on the owner's post +1, -1 and +7.64 mm now work in node, +1 and +7.64 giving the same volumes as a STEP of the same shape. Not tried in a page. Pinned in the roadmap: an STL already finely cut gets no offer and so cannot become a solid; a mesh that cannot become a solid cannot keep the smoother shape; a re-imported restored mesh can be offered a damaging restore.
+
+## Handoff 3019
+`in_3457`: the splitter waits for Apply, starts at eight pieces, limit 64 raised to 512, and the dowels take fewer geometry operations (one trial each, one cut a piece). **Run: typecheck, layers, node --check of the interpreter, check_i18n, check_words, check_docs; not run, and no timing measured** (`in_1773`). **Next:** the owner tries it; if still slow, time it in a testing session.
