@@ -72,6 +72,7 @@ import { ghostsFromProject } from "./compiler/projectghosts.ts";
 import type { StandIn } from "./interaction/standin.ts";
 import { createState, reduce, advance, stopView, afterTakenBack, typingFormula, typingNumber, formulaOf, arrowsTurnView } from "./interaction/controller.ts";
 import { frameOf, goneBodyTris, hiddenItemsOf } from "./interaction/frame.ts";
+import { repickOf, repickAnswered } from "./interaction/repick.ts";
 import { requestOverlap } from "./interaction/overlap.ts";
 import { clearanceBetween } from "./interaction/clearance.ts";
 import { appRows, rowIcon, fabricateRows, openRows, settingsRows, isScrollMode } from "./interaction/appmenu.ts";
@@ -852,7 +853,7 @@ const sketchNames = createSketchNames(host, {
 let barSketchId: string | null = null; // (the sketch the bar's name box renames, set each frame, `in_2816`)
 const toolChip = createToolChip(document.getElementById("bottombar")!, () => { if (dctx.open) drawingDropTool(); else dispatch({ type: "escape" }); }, (mode) => { /* (the bar's pulsing button does what a right click in space does: an operation is applied, a tool is put away, and a spline with points is made first, `in_2958`) */ if (dctx.open) { if (mode === "done") drawingDropTool(); else dispatch({ type: "typed", key: "Enter", shift: false }); return; } if (mode === "apply") { dispatch({ type: "typed", key: "Enter", shift: false }); return; } const rc = (): void => dispatch({ type: "menu", x: Math.round(innerWidth / 2), y: Math.round(innerHeight / 2), touch: true }); if (mode === "drawing") dispatch({ type: "typed", key: "Enter", shift: false }); /* (a figure half drawn is made first, as the button did before) */ if (state.tool) rc(); if (state.tool) rc(); }, (o) => dispatch(o.intent), () => stepHistory("undo"), () => stepHistory("redo"), () => dispatch({ type: "exitSketch" }), () => dispatch({ type: "sketchCut" }), () => dispatch({ type: "begin", name: "offsetplane" }), () => dispatch({ type: "runAction", id: "normalTo" }), (id) => dispatch({ type: "runAction", id }), (name) => dispatch(barSketchId ? { type: "rename", id: barSketchId, name } : { type: "sketchNamePending", name }), (id, name) => dispatch({ type: "rename", id, name })); // (the cross of Isolate or of a waiting file runs its own action, `in_2755`; the sketch's name typed in the bar: a rename, or kept until a new sketch has its first figure, `in_2756`)
 for (const el of [backButton, groupButtons, isolateButtons, exitExploded].flatMap((x) => x.els)) toolChip.add(el); // (all in the bar's one row, `dec_bar_overflow`)
-toolChip.teach({ has: (kind) => learn.teaches(kind), run: (kind) => { for (let n = 0; n < 4 && (state.op || state.tool || state.repeat || state.picking || state.awaiting); n++) dispatch({ type: "escape" }); learn.teach(kind); dirty = true; } }); // (what is open on the person's model is given up first, `dec_mini_lessons`)
+toolChip.teach({ has: (kind) => learn.teaches(kind), run: (kind) => { for (let n = 0; n < 4 && (state.repick || state.op || state.tool || state.repeat || state.picking || state.awaiting); n++) dispatch({ type: "escape" }); learn.teach(kind); dirty = true; } }); // (what is open on the person's model is given up first, `dec_mini_lessons`)
 const controls = createControls(document.body, {
   menu: (x, y) => { if (rightSlot.closeTop()) return; dispatch({ type: "menu", x, y, button: true }); }, // (a window stands in the ⋯ list's place: the icon is its cross, `in_2252`)
   look: (plane) => dispatch({ type: "look", plane, view: true }),
@@ -2222,7 +2223,7 @@ let insertTap: Extract<RawInput, { id: number }> | null = null;
 /** The cross of the waiting file's entry in the bar: the file is let go (what Esc does, for a screen with no keys, `in_2815`). */
 const INSERT_LEAVE_ID = "assembly:insert:leave";
 /** Something is open that takes the clicks in the view or is being made: a file does not wait for its click through it. */
-const busyNow = (s: AppState): boolean => !!(s.op || s.tool || s.repeat || s.sketchOn || s.motion || s.picking || s.awaiting || s.cut || s.preview || s.stepEdit);
+const busyNow = (s: AppState): boolean => !!(s.repick || s.op || s.tool || s.repeat || s.sketchOn || s.motion || s.picking || s.awaiting || s.cut || s.preview || s.stepEdit);
 /** The file that waited for its click is let go, and that is said (after what was just said, when `after`). */
 function dropInsert(why = "", after = false): void {
   if (!pendingInsert) return;
@@ -2412,6 +2413,7 @@ function dispatch(i: Intent, again = false) {
   else if (!WHILE_READING.has(i.type)) putKeptAway(checking); // (anything but looking: the kept picture goes, and the thing is done as if there had been none)
   else if (moves && checking) checking.moved = true;
   if (dctx.open && !SHEET_PASSES.has(i.type)) return;
+  if (state?.repick && repickOf(state) && (i.type === "runAction" || i.type === "open" || (i.type === "menu" && i.button))) return; // (what the page does itself, a paste, a text, another file, the ⋯ list, waits until Pick again is left)
   if (dctx.open && i.type === "menu" && !i.button) return; // (a right click on a sheet is the sheet's ring, not the model's)
   if (i.type === "turn" && !i.eye && (!state || ring.open || menu.open || !arrowsTurnView(state))) return; // (the arrow keys held outside game mode, `in_2697`: with a list, the ring, an operation or a tool that has the arrows for itself the view is not turned, and nothing else happens: a held arrow must not close the list it steps)
   if (!again) { logIntent(i); learn.tap(i); }
@@ -2487,6 +2489,8 @@ function dispatch(i: Intent, again = false) {
     return;
   }
   state = tried.value;
+  if (hardware && state.repick) holesClose(); // (Pick again began: the Fastener panel would take its Enter, Esc and clicks, and cut into the real model)
+  if (doctor.open && state.repick) doctor.close(); // (the file doctor's preview would take its clicks and Esc, likewise)
   if ((i.type === "click" || i.type === "runAction") && state.session.message && state.session !== before.session) notices.again(state.session.message); // (said again: it opens again, `in_3190`)
   // a double or triple click that changed nothing (no selection, tool, operation, menu, sketch or view): what people do in other programs and find nothing here (`gesture_unhandled`, `dec_feedback_and_friction` point 3)
   if (i.type === "click" && i.count >= 2 && usage.on && stateUnchanged(before, state)) usage.record({ kind: "gesture_unhandled", gesture: i.count >= 3 ? "tripleclick" : "doubleclick", context: state.tool?.kind ?? (state.sketchOn ? "sketch" : "model") });
@@ -2678,6 +2682,7 @@ async function boot() {
       const c = session.conflict;
       state = { ...afterTakenBack({ ...state, session }, before, performance.now()), ...(c && c !== state.session.conflict ? { flash: { ...c, at: performance.now() } } : {}) }; // (a step taken back with its reason: what is the problem flashes red, `in_266`)
       state = fillBooleanBoxes(state); // (a boolean step just opened again: the marks of the bodies it used up, once the model before it is made)
+      state = repickAnswered(state); // (the model Pick again shows is made from the answer too)
       if (selectWhenMade && !state.session.outcome.kernel?.stale) { // (the body a paste made has arrived: it is selected, so it can be moved straight away, `in_2689`, `multi-paste-works-once`)
         const w = selectWhenMade, parts = scene(state.session).parts;
         selectWhenMade = null;
@@ -2813,7 +2818,7 @@ function frame(now: number) {
     const dragging = !!state.drag && !!state.op;
     engine.draft = dragging;
     engine.lite = dragging;
-    { const k = state.session.outcome.kernel; if (k && !k.stale && !state.op && !state.drag) engine.showing?.(k); } // (what the kernel stands in with while it works is what is drawn now, not what it worked out last, `in_2028`; not while an operation is open: what is drawn then is its preview, which is not the session's result, and the stand-in for the next size must stay the last size drawn, not the model before the pull)
+    { const k = (repickOf(state)?.view ?? state.session).outcome.kernel; if (k && !k.stale && !state.op && !state.drag) engine.showing?.(k); } // (what the kernel stands in with while it works is what is drawn now, not what it worked out last, `in_2028`; not while an operation is open: what is drawn then is its preview, which is not the session's result, and the stand-in for the next size must stay the last size drawn, not the model before the pull)
     const f = frameOf(state, size, now, lastDevice === "touch");
     lastFrame = f;
     const kept = keptDrawn();

@@ -10758,3 +10758,6 @@ Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date un
 
 ## Handoff 2974 — 2026-12-24
 `in_3383`: honesty, piece 1: the amber "unsure" mark in the History and Sketches (`dec_broken_and_rolled_back_say_so` point 3). Reviewed and mended by agents; checked by reading and compile only, **no tests run, not seen in a page**. Five assertions in `app/test/pullpastcut.test.ts` and `throughkernel.test.ts` moved from notes to doubts, not run. **Next:** picking a lost face or edge again (rounds and chamfers first, then push/pull, then sketch planes), then warnings on the silent guesses.
+
+## Handoff 2979 — 2026-12-24
+`in_3383`: honesty, piece 2: **Pick again** for round, chamfer and push/pull steps (`interaction/repick.ts`, `dec_broken_and_rolled_back_say_so` point 4). Reviewed and mended by agents; checked by reading and compile only, **no tests run, never tried in a page**: the temporary view, preselection and holes carried with a pushed face are the riskiest. **Next:** warnings on the silent guesses; a testing session is owed for all of today's work.

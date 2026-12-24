@@ -6,6 +6,7 @@ import { settleSnaps } from "./bodysnap.ts";
 import { snapAligned, settleAligned } from "./align.ts";
 import { planeCutOf, planeOfTool } from "./control/section.ts";
 import { droppedBy } from "./dropped.ts";
+import { repickOf, repickReduce } from "./repick.ts";
 import type { Intent } from "../shared/input.ts";
 import { figureRefs, isLinked } from "../operation/scene.ts";
 import { LINK_WORDS } from "./linkstate.ts";
@@ -160,6 +161,11 @@ function middleOfSketch(sc: ReturnType<typeof sceneOf>, k: string): Vec3 | null 
 }
 
 export function reduce(s: AppState, i: Intent, env: Env): AppState {
+  if (!s.repick) return reduceOpen(s, i, env);
+  const picking = repickOf(s); // (Pick again takes every intent, `repick.ts`; one left over from another project is let go)
+  return picking ? repickReduce(s, picking, i, env, reduceOpen) : reduceOpen({ ...s, repick: null }, i, env);
+}
+function reduceOpen(s: AppState, i: Intent, env: Env): AppState {
   if ((s.keys.shift || s.keys.ctrl) && i.type === "click" && !i.shift && !s.tool && !s.op && !s.repeat && !s.cut && !s.picking) i = { ...i, shift: true }; // (a latched Shift or Ctrl key on a phone: a tap is a Shift click, as Ctrl click is with the mouse, `in_2815`)
   if (i.type === "click" && refusedNow(s.op)) s = { ...s, op: null, drag: null, flash: null, session: { ...s.session, message: null } }; // (a click after a refused number lets it go: it is not tried again)
   // a press outside an operation that is open ends it, as a click in the view does: what the operation made is kept (applied, as the check does), and then the press does what it does.

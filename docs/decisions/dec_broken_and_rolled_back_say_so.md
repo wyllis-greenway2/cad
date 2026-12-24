@@ -17,7 +17,9 @@ From the walkthrough's history group (the human said to fix it, `in_2598`): `his
 
 3. **A step that was made but is unsure which face or edge was meant stays marked** (`in_3383`: "then work on the honesty"): a small amber "?" after its row in History and Sketches, the reason on hover and when the row is chosen, and an amber "?" on the History icon when there is no red mark. It lasts as long as the doubt does. (How it looks is the AI's own, not yet seen by the human.) Still not marked: guesses by place or likeness that are silent today.
 
-**Not done:** the repair itself (picking the edge again from the broken step), and stopping the cascade onto later steps that do not depend on the failed one (the steps are a chain by design, `dec_history_navigation`; this is a question for the human). `history-oversize-fillet-after-edit-is-silent` and `history-parameters-cannot-drive-steps` are not fixed either: the first needs the fillet's "made as a region" outcome to be said when it comes from a history edit, the second is the pencil's number field for named parameters (`dec_named_parameters` 4).
+4. **Pick again** (`in_3383`): a round, chamfer or push/pull row that is broken, left out or unsure offers to choose its edges or face anew; the step keeps its size and place, one Undo takes it back, Esc leaves it as it was (`interaction/repick.ts`). (The look and the flow are the AI's own, not yet seen by the human.)
+
+**Not done:** sketch planes cannot be picked again, and neither is done: stopping the cascade onto later steps that do not depend on the failed one (the steps are a chain by design, `dec_history_navigation`; this is a question for the human). `history-oversize-fillet-after-edit-is-silent` and `history-parameters-cannot-drive-steps` are not fixed either: the first needs the fillet's "made as a region" outcome to be said when it comes from a history edit, the second is the pencil's number field for named parameters (`dec_named_parameters` 4).
 
 ## Rationale
 
