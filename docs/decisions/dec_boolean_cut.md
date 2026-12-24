@@ -3,7 +3,7 @@ id: dec_boolean_cut
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_APPROVE, in_DIR, in_3343, in_3330, in_294, in_2703, in_2704, in_2705
+human_input: in_3352, in_3348, in_3343, in_3330, in_294, in_2703, in_2704, in_2705
 date: 2026-11-14
 depends_on:
   - dec_independent_bodies: the bodies that are combined are the independent bodies, named by the steps that made them
@@ -90,7 +90,7 @@ Seen while fixing and not changed (not of this task): a Subtract that cuts sever
 - **Swap** (a ⇄ control on each body that is cut, and a button in the bar) exchanges the two sides: what was cut now cuts. Any plus stays with being a cutter.
 - A step opened again by its pencil can be swapped too: `setStepParams` then takes the new `parts`. The result is then named after the other body, so later steps that used the old one may fail and say so.
 
-## Built: ONE boolean tool; Add, Subtract, Intersect and Parts are its starting states (`in_DIR`, `in_APPROVE`; replaces every section above about bubbles, kept bodies, Swap and the Parts picker)
+## Built: ONE boolean tool; Add, Subtract, Intersect and Parts are its starting states (`in_3348`, `in_3352`; replaces every section above about bubbles, kept bodies, Swap and the Parts picker)
 Every body taken into the tool is marked **+** (adds) or **−** (cuts), and three switches say what is done: **Fuse positive**, **Delete negative**, **Cut at intersections**. A click on a body takes it in or out, a click on its mark turns it over, the result is previewed, Enter or a right click makes it. Where every body is −, what all of them share counts as solid.
 
 | Menu item | Marks | Fuse positive | Delete negative | Cut at intersections |

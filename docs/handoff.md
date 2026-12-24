@@ -10618,3 +10618,7 @@ Mend: commit `04156c34` was pushed with merge conflict markers in four files (th
 
 ## Handoff 2940 — 2026-12-24
 `in_3229`: the naming fixes are merged with the branch and pushed. Audit 7 (a depth edit dropping a body) is mended: the copy is back in the extrude cache after being taken out for two edges listed end for end on `hollow-pockets` (no change to volumes, errors, relations or what is drawn). Body numbering: the branch's own mend (`operation/bodynames.ts`) replaces this session's. **Still open** are listed in the roadmap's naming bullet. Checked: typecheck, check_docs, check_i18n, check_words, targeted node scripts. No tests run, not seen in a page. **Next:** a testing session when the owner asks; existing tests that expect old rank names may need updating.
+
+## Handoff 2941 — 2026-12-24
+
+`in_3348`, `in_3352`: built the one boolean tool (`dec_boolean_cut`, last section): + / − per body, Fuse positive / Delete negative / Cut at intersections, four menu items as starting states. **Shared code changed:** the engine's `combine` has a `marks` mode (`interpreter.mjs`, `graph.ts`); `setStepParams` carries `parts`. Lessons and boolean tests rewritten; no tests run, not seen in a page. Checked: typecheck, layers, check_i18n, check_words, check_spec, check_docs.

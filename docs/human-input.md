@@ -13941,3 +13941,23 @@ The answers to three questions before that work: may checks be run (headless bro
 ## in_3347 — 2026-12-24 — directive
 
 > Use both pieces
+
+## in_3348 — 2026-12-24 — directive
+
+> what if we did this, adders add, subtracts cut adders, subtracts intersect subtracters, then there are a few operation buttons. Delete Negative Spaces, Fuse Positive Spaces, Cut at Intersections
+
+## in_3349 — 2026-12-24 — directive
+
+> Yes I think we should still have boolean add and boolean subtract and intersect operations, but they are really just shortcuts to set the same operation tool into a state you want. So for example boolean add I think is so simple that it could just add all selected parts, boolean subtract would default to have the first part selected be the adder and all other parts selected cut from it with negative space default to tossed, intersect defaults to all selected parts as cutters with not deleting negatives and cut at intersections
+
+## in_3350 — 2026-12-24 — directive
+
+> Okay so how can we use this tool to deliver what most people expect when coming from other cad programs?
+
+## in_3351 — 2026-12-24 — approval
+
+> Okay this sounds pretty good, so we are back to four preset boolean tools then? Add, subtract, intersect, and parts?
+
+## in_3352 — 2026-12-24 — approval
+
+> okay build it
