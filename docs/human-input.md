@@ -14454,3 +14454,9 @@ The splitter is a mode of its own, like the drawings: a Back to modeling button,
 Surface clearance: exports must carry the clearances; asked whether mesh exports already do, the drawn surface being the clearance surface.
 
 > yes the export file need the information so it isn't lost. But also we don't really need to change anything specific for generic stl exports etc because the final surface is already the clearance surface right?
+
+## in_3455 — 2026-12-24 — directive
+
+(with a screenshot and a project file: a restored filleted post whose side wall could not be resized)
+
+> Okay after I restore this part I can't actually pull its faces or modify it. Also what if I want to restore a poor quality stl but keep it as stl? do I just export as stl again? and what if I have a high quality stl but I want to convert to a real file that I can modify faces on etc? and what if there is a file that cannot be turned into a regular model? can I still improve the stl quality and or use it as an stl in the cad app?

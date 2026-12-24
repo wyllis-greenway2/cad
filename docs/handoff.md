@@ -10909,3 +10909,7 @@ Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date un
 ## Handoff 3016 — 2026-12-24
 
 `in_3454`: STL, 3MF and OBJ exports carry the clearances (`interaction/fitexport.ts`); STEP, IGES and BREP say they do not. **Shared wiring changed:** the kernel's `exportMesh` answer has `faces` (`evaluate.mjs`, `adapter.ts`), `exportfile.ts`, three export messages in `shared/i18n.ts`. No file was exported to check it, no tests. Checked: typecheck, i18n, words, layers, docs.
+
+## Handoff 3017 — 2026-12-24
+
+`in_3455`: a restored part's round wall could not be resized: the fitted numbers were off by about 1e-7 mm, so faces only nearly met. `surfacesolid.mjs` rounds them to 1e-5 mm; on the owner's post +1, -1 and +7.64 mm now work in node, +1 and +7.64 giving the same volumes as a STEP of the same shape. Not tried in a page. Pinned in the roadmap: an STL already finely cut gets no offer and so cannot become a solid; a mesh that cannot become a solid cannot keep the smoother shape; a re-imported restored mesh can be offered a damaging restore.

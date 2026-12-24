@@ -24,11 +24,18 @@ function circleOf(pts, one, two, tol) {
   return null;
 }
 
+// A mesh keeps its corners to seven figures, so a fitted radius of 3 comes out as 3.00000007 and an axis through 0 passes it by as much. Faces that should run into each other then only nearly do, and the
+// kernel cannot resize or move them. The numbers are rounded to 0.00001 mm, and an axis that is as good as square to the world is made so.
+const round = (x) => Math.round(x * 1e5) / 1e5;
+const squared = (a) => { const k = a.findIndex((v) => Math.abs(v) > 1 - 1e-9); return k < 0 ? a : a.map((v, i) => (i === k ? Math.sign(v) : 0)); };
+const tidy = (s) => ({ ...s, o: s.o.map(round), ...(s.a ? { a: squared(s.a) } : {}), ...(s.r !== undefined ? { r: round(s.r) } : {}), ...(s.small !== undefined ? { small: round(s.small) } : {}) });
+
 /** `vertices` x y z, `triangles` three numbers each, `faces`: { surface, triangles: numbers of the triangles } as `restore` gives them. */
 function solidOfSurfaces(vertices, triangles, faces) {
   const oc = getOC();
   const P = [];
-  for (let i = 0; i < vertices.length; i += 3) P.push([vertices[i], vertices[i + 1], vertices[i + 2]]);
+  for (let i = 0; i < vertices.length; i += 3) P.push([round(vertices[i]), round(vertices[i + 1]), round(vertices[i + 2])]);
+  faces = faces.map((f) => ({ ...f, surface: tidy(f.surface) }));
   const size = Math.hypot(...[0, 1, 2].map((k) => P.reduce((m, p) => Math.max(m, p[k]), -Infinity) - P.reduce((m, p) => Math.min(m, p[k]), Infinity)));
   const tol = Math.max(0.005, size * 2e-4);
   const faceOf = [];
