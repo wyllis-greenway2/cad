@@ -5844,3 +5844,6 @@ The human asked (`in_1632`) for the arrow to be generic for anything that moves 
 
 ## Handoff 1565
 `in_1850`: **brainstorm on a clearance tool** (no code, no tests run). Recorded as `q_clearance_families` (open, the AI's proposal, nothing approved): families of faces that give way, one offset along the normal per side, fit and machine error as two numbers that add, scale only for shrinkage, the model kept true and the number applied at output. Note for the build: `next/`'s `offsetFace` takes only cylinders and `moveFace` moves one face, so offsetting a family of faces together is engine work. The packaging decision of Handoff 1564 still waits for the human.
+
+## Handoff 1566
+`in_1851`: the human proposed how the clearance tool works; recorded as `dec_clearance_tool` (provisional), with the open points (the sign first) rewritten in `q_clearance_families`. No code, no tests run.

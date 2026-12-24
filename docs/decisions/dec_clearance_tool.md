@@ -1,0 +1,28 @@
+---
+id: dec_clearance_tool
+kind: decision
+status: provisional
+origin: human
+human_input: in_1850, in_1851
+date: 2026-12-24
+depends_on:
+  - dec_manufacturing_version: applying the clearances to output must agree with how a made-for-machine shape is derived from the design part
+  - dec_measure_report: the report gains original, clearance and result for faces with a clearance
+alternative_to:
+---
+# Clearances: true model, groups of faces, paired modifiers, shown as ghosts
+
+The human's proposal (`in_1851`), still being brainstormed. Nothing built.
+
+1. Parts are always modeled at their true size. The person sees, picks and edits the true surfaces.
+2. Any faces can be grouped, in families the person defines.
+3. A modifier is a positive or negative number. Modifiers are kept in their own families and paired with a group.
+4. The modified surface is a translucent coloured ghost, a little body of its own thickness, drawn over the true surface where they coincide, never selectable.
+5. Selected faces offer a button to change their clearance.
+6. Measuring gives the original value, the clearance and the value after it.
+
+Open points are in `q_clearance_families`.
+
+## Rationale
+
+The human's words: the model stays in its "perfect size true form", and the modified surface is shown without getting in the way of working on the true one.
