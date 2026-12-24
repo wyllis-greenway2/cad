@@ -1,7 +1,6 @@
 // The file doctor in the page (`dec_mesh_restore`): after a mesh is imported it is looked at in a thread of its own, and when curves can be restored the bottom line offers it; the preview is drawn over the model
 // (the import's own bodies out of view while the restored shape is shown) with a bar that applies it: the import is then an exact solid in the project (`restore` on its step, the mesh kept).
-import type { DoctorAsk, DoctorAnswer } from "./doctor-mesh.ts";
-import type { Result } from "./compiler/meshrestore/restore.ts";
+import type { DoctorAsk, DoctorAnswer, DoctorResult } from "./doctor-mesh.ts";
 import type { Notice } from "./interaction/notice.ts";
 import type { Scene } from "./operation/scene.ts";
 import { createDoctorBar } from "./ui/doctorbar.ts";
@@ -17,7 +16,7 @@ export interface DoctorHost {
 }
 
 // a mesh already fine has nothing to gain: a restored one read back moves about 0.01 mm (`restore` cuts to that), a coarse one ten times that
-const worth = (r: Result): boolean => r.curves > 0 && r.moved > 0.03;
+const worth = (r: DoctorResult): boolean => r.curves > 0 && r.moved > 0.03;
 
 export function createDoctor(host: DoctorHost) {
   let worker: Worker | null = null, asked = 0;
@@ -37,7 +36,7 @@ export function createDoctor(host: DoctorHost) {
   const stepOf = (stepId: string) => host.scene().steps.find((s) => s.id === stepId && s.type === "importMesh") ?? null;
 
   let offered: { stepId: string; model: string } | null = null;
-  let open: { stepId: string; model: string; data: string; name: string; off: Set<number>; after: boolean; result: Result; drawn: string } | null = null;
+  let open: { stepId: string; model: string; data: string; name: string; off: Set<number>; after: boolean; result: DoctorResult; drawn: string } | null = null;
   const bar = createDoctorBar(document.body, {
     show: (after) => { if (open) { open.after = after; host.redraw(); } },
     apply: () => {

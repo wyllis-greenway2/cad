@@ -52,7 +52,7 @@ Then (`in_3421`): the ghost is drawn as a body is (shiny), amber and mostly clea
 
 Then (`in_3424`): the two lists are drop downs, closed until pressed; closed, each says the group and the clearance of what is at hand.
 
-Then (`in_3431`):
+Then (`in_3433`):
 
 - With nothing in hand the model is drawn with its clearances; the true surfaces are not seen. A click on what is seen picks the true face, and editing is always of the true face.
 - A selected face with a clearance shows the face pull's own number, tagged Reference, and a bubble with the clearance surface's size, tagged Clearance, which opens the list.
