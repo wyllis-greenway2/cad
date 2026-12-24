@@ -322,6 +322,8 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
     /** The box of one constraint's bubble, if it is shown. */
     rectOf(id: string): DOMRect | null { const e = entries.get(id); return e ? e.el.getBoundingClientRect() : null; },
     rects(): DOMRect[] { return [...entries.values()].filter((e) => e.el.style.pointerEvents !== "none").map((e) => e.el.getBoundingClientRect()); },
+    /** The box of every bubble that is drawn, those the pointer passes through too (what a sketch's name keeps off). */
+    shownRects(): DOMRect[] { return [...entries.values()].map((e) => e.el.getBoundingClientRect()); },
     /** `project`: a point of the scene to a point on the page, in pixels. Called every frame the view changes. */
     /** Returns whether a bubble is still sliding to its place (the page should draw another frame). `before`: boxes of what comes before the bubbles, in page pixels. */
     update(list: Annotation[], project: (p: Vec3, a?: Annotation) => [number, number], flash: Flash | null = null, avoid: { segs: [Vec3, Vec3][]; pts: Vec3[] } = { segs: [], pts: [] }, before: [number, number, number, number][] = []): boolean {
