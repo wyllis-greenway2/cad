@@ -10806,3 +10806,7 @@ Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date un
 ## Handoff 2986 — 2026-12-24
 
 `in_3421`: clearance ghost is the body material in amber (`ghostMaterial` in `ui/looks.ts`), drawn over coincident faces; no teal or hover tint on a ghosted face while the tool is open. The end-of-pipe cause (teal over the ghost) is by reading, not tried. No tests. Checked: typecheck, i18n, words, layers, docs.
+
+## Handoff 2987 — 2026-12-24
+
+`in_3422`: wrote `docs/photo_to_sketch_plan.md` (unreviewed; four questions for the owner at its end). Nothing built in `app/`. Checked: docs.
