@@ -6,7 +6,7 @@ Current decisions live in `docs/decisions/`. This file is the short version of h
 
 ## Where the code is (read this before touching anything)
 - **`app/` is THE app.** All product work (features, fixes, UI) goes in `app/`. `bash tools/preview.sh` runs it. `dec_refactor_old_app` (`in_1888`, 2026-12-05): the old app is kept and made production ready in place.
-- **There is no other app tree.** The stopped rebuild `next/` was removed (`in_3380`) because sessions kept building in it. A copy is on the branch `archive/next-rebuild`, for reading only: never restore it or merge it back. `prototypes/` are throwaways.
+- **There is no other app tree.** The stopped rebuild `next/` was removed (`in_3382`) because sessions kept building in it. A copy is on the branch `archive/next-rebuild`, for reading only: never restore it or merge it back. `prototypes/` are throwaways.
 - **The main line is `claude/exciting-ptolemy-rdfums`** (the repository's default branch). Before your first edit, `git fetch origin claude/exciting-ptolemy-rdfums`; if your branch is behind it, start from it and read this file again.
 - If a request says "the app", it means `app/`. 
 

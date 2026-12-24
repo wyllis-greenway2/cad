@@ -29,4 +29,4 @@ Second pass; the first is `docs/rebuild/render_measurements.md` (its addendum sa
 - A STEP of thousands of parts needs the reader on a worker with "n of N" feedback, and a proxy rung drawn from the file's bounding boxes before the mesh: the read cannot be made incremental from outside (one call), only measured and reported.
 - Not measured: a real GPU, a phone, memory in the page for the meshes (the buffers are 4 bytes a number: 552k triangles is about 13 MB of positions and 7 MB of indices), the preview worker holding a model.
 
-> `next/`, which this prototype imports, was removed from the tree (`in_3380`): to run it again, take `next/` from the branch `archive/next-rebuild`.
+> `next/`, which this prototype imports, was removed from the tree (`in_3382`): to run it again, take `next/` from the branch `archive/next-rebuild`.

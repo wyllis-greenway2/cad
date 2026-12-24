@@ -1,6 +1,6 @@
 # File doctor, stage 1 (throwaway, `in_3366`, `in_3367`)
 
-A coarse STL in, a fine one out: find the flat faces, cylinders, cones, spheres and ring-shaped rounds its corners lie on, then split the triangles and put the new corners on those surfaces. Direction: `dec_mesh_restore`.
+A coarse STL in, a fine one out: find the flat faces, cylinders, cones, spheres and ring-shaped rounds its corners lie on, then split the triangles and put the new corners on those surfaces. Direction: `dec_mesh_restore`. The restore code itself now lives in the app (`app/src/compiler/meshrestore/`, `dec_file_doctor_preview`); what is here runs it on samples.
 
 ```
 node samples.ts <folder>          # coarse STLs made by the app's kernel, and each shape's true volume

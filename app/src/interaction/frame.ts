@@ -1686,7 +1686,7 @@ function takenAway(s: AppState): number[] | null {
   return tris ? tris.flatMap(([start, count]) => Array.from(mesh.triangles.subarray(start, start + count)).flatMap((i) => [mesh.vertices[i * 3]!, mesh.vertices[i * 3 + 1]!, mesh.vertices[i * 3 + 2]!])) : null;
 }
 
-function hiddenItemsOf(sc: Scene, outcome: CompileOutcome, hidden: readonly Ref[] | null = hiddenRefsOf(sc)): { ref: string; tris: [number, number][] }[] | null {
+export function hiddenItemsOf(sc: Scene, outcome: CompileOutcome, hidden: readonly Ref[] | null = hiddenRefsOf(sc)): { ref: string; tris: [number, number][] }[] | null {
   const k = outcome.kernel;
   if (!hidden?.length || !k?.mesh) return null;
   const out: { ref: string; tris: [number, number][] }[] = [];
