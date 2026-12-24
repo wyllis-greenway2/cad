@@ -5850,3 +5850,6 @@ The human asked (`in_1632`) for the arrow to be generic for anything that moves 
 
 ## Handoff 1567
 `in_1852`: the human said the current app is not `next/`; taken to be `app/` (no code, no tests run). The feature reading in `docs/business/market_research.md` is corrected: `app/` has far more than `next/`, which changes the advice (mechanism designers are a strong target). **Note for later sessions:** `CLAUDE.md` says the rebuild is in `next/`; for what the product can do today, read `app/`.
+
+## Handoff 1568
+`in_1853`: **differentiators asked** (no code, no tests run). Five ideas noted in `docs/business/market_research.md` (fits, mechanism check, gear doctor, drive designer, seats); none approved. Text exists, logos do not.

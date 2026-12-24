@@ -255,3 +255,13 @@ All `searched` (direct page reads were refused by the session's network). Rights
 | Price round-ups (https://3dprinting.com/software-guides/best-3d-modeling-cad-software/, https://www.guideflow.com/blog/3d-cad-software, https://hackceleration.com/labs/best/cad-software) | searched | list prices; third party, unverified | `market_research.md` |
 | New AI CAD tools (https://aminsightasia.com/news/weeklyventures-cadlingo-2-0/, https://pazacademy.ch/paz-kaffi/adams-cadam-turns-a-sentence-into-editable-openscad-in-your-browser/) | searched | that the space is filling | `market_research.md` |
 | Market-size aggregators (https://www.thebusinessresearchcompany.com/report/computer-aided-design-cad-software-global-market-report, https://www.coherentmarketinsights.com/industry-reports/3d-cad-software-market) | searched | estimates disagree too widely to use | `market_research.md` |
+
+## Differentiators (`in_1853`, 2026-12-24)
+
+All `searched`; copyright pages, not kept. Recorded in `docs/business/market_research.md`.
+
+| Source | Status | Used for | Recorded in |
+|---|---|---|---|
+| Make Gears (https://makegears.com/about) | searched | online gear design with strength rating exists | `market_research.md` |
+| 3D Scantech (https://www.3d-scantech.com/3d-scan-reverse-engineering-software-step-export/), Optimum Arc (https://www.optimumarc.com/blog/stl-to-step/) | searched | Fusion Convert Mesh and Geomagic Design X already rebuild from meshes | `market_research.md` |
+| Lightning Studio (https://lightning-studio.org/blog/tolerances-for-functional-parts/) | searched | printed fits are a common pain | `market_research.md` |

@@ -7353,3 +7353,8 @@ After the AI's market reading (`in_1850`).
 Correcting the AI, which had checked `next/` for what the product can do.
 
 > the current app is not /next
+
+## in_1853 — 2026-12-24 — directive
+After the corrected feature reading: what exists, what is planned, and asking for differentiating attributes.
+
+> we have text, but not logos, we have perameters, formulas, and measuring, , accounts, payment, and cloud save are all planned once it gets a server. What are some specific key product attributes I should build specifically to differentiate myself and attract the key audience? I think the gears was a good one, I think that the part doctor (to upscale mashed up stl files etc) is another one, what are some others? Key attributes that would really solve their problems of my specific audience and other cad programs dont have?
