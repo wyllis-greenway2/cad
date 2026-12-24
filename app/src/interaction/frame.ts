@@ -573,7 +573,7 @@ function operationResult(s: AppState): { scene: Scene; outcome: CompileOutcome }
   const refused = !stillBad && value ? (putBack ? { why: "the constraints on the sketch would put it back", ids: putBack } : previewRefusal(base, cmd, value)) : null; // (a move the solver would undo: what is there stays, and the constraint is named, `in_366`)
   previewHeld = refused?.ids ?? [];
   previewOf = opKey(s.op);
-  if (stillBad) { previewProblem = stillBad[1]; value = null; } else if (refused) { previewProblem = refused.why; value = null; } else previewProblem = null;
+  if (stillBad) { previewProblem = plainError(stillBad[1])!; value = null; } else if (refused) { previewProblem = refused.why; value = null; } else previewProblem = null;
   const saidBefore = saidOf(base.outcome);
   previewNote = value && !stillBad ? (Object.entries(saidOf(value.outcome)).filter(([id, n]) => saidBefore[id] !== n).at(-1)?.[1] ?? cornered) || null : null; // (what the kernel says it did to make the round, as the commit says it: the edges that meet it were rounded with it, `in_379`)
   memo = { history: s.session.history, outcome: s.session.outcome, key, value };
@@ -938,7 +938,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     sizeKinds: sizeKinds(s),
     cursor: s.tool || s.box ? "crosshair" : s.gizmoHover ? "grab" : isSectionPlane(sc, s.session.hover) ? "pointer" : "", // (the edge of a cross section plane is clickable: the hand, `in_2368`)
     // (held for a drag select: the cursor changes, `in_235`)
-    message: (s.op?.kind === "revolve" ? turnRefused(sceneOf(s.op.made ? undone(s.session) : s.session), s.op) : null) ?? s.session.message ?? (s.tookBack ? `That was not made: ${s.tookBack.why}` : null) ?? hardWhy?.why ?? hardOverlapMessage(sc) ?? (s.op && previewProblem ? `that size cannot be made: ${previewProblem}${madeByWords(sc, s.op)}` : null) ?? (s.op && previewNote ? previewNote : null) ?? Object.values(outcome.errors)[0] ?? (s.op ? stepNote(saidOf(outcome)) : undefined) ?? (touch && s.tool?.held && s.tool.cursor ? "Drag the icon to move the point, or tap to set it where the icon is" : undefined) ?? (settings.display.detailed || foreignSelection(s) ? undefined /* (it stands beside the sketch's name on the bar all the time, `sketchState`: not said twice) */ : sketchStateWords(s, sc, outcome)) ?? "",
+    message: (s.op?.kind === "revolve" ? turnRefused(sceneOf(s.op.made ? undone(s.session) : s.session), s.op) : null) ?? s.session.message ?? (s.tookBack ? `That was not made: ${s.tookBack.why}` : null) ?? hardWhy?.why ?? hardOverlapMessage(sc) ?? (s.op && previewProblem ? `that size cannot be made: ${previewProblem}${madeByWords(sc, s.op)}` : null) ?? (s.op && previewNote ? previewNote : null) ?? firstBroken(s, outcome.errors) ?? (s.op ? stepNote(saidOf(outcome)) : undefined) ?? (touch && s.tool?.held && s.tool.cursor ? "Drag the icon to move the point, or tap to set it where the icon is" : undefined) ?? (settings.display.detailed || foreignSelection(s) ? undefined /* (it stands beside the sketch's name on the bar all the time, `sketchState`: not said twice) */ : sketchStateWords(s, sc, outcome)) ?? "",
   };
 }
 
@@ -1378,6 +1378,8 @@ function flatFace(s: AppState): { tris: number[]; rim: [Vec3, Vec3][] } | null {
  */
 /** The way out when a pull of a face is refused and the face was made by an extrusion whose number can still be changed (`in_2689`, `change-boss-height-by-its-face-refused-after-chamfer`: the refusal did not point to the History pencil, which does the same change). */
 const madeByWords = (sc: Scene, op: Op): string => { const st = op.madeBy ? sc.steps.find((x) => x.id === op.madeBy) : undefined; return st ? `. The step that made this face can still be changed: in History, the pencil on "${stepLabel(st)}"` : ""; };
+/** What the bottom bar says of a step that stands broken, in the words of its row (`brokenError`); nothing when none does. */
+const firstBroken = (s: AppState, errors: Record<string, string>): string | undefined => { const bad = Object.entries(errors)[0]; return bad && brokenError(bad[1], canRepick(s.session.history, bad[0])); };
 /** The errors the History shows: the steps', and the sketches a face left behind. */
 /** The last thing said of a step while an operation is open (a note under `sk:` is of a sketch no step is made from: said by the change that brought it, not over another operation). */
 const stepNote = (notes: Record<string, string>): string | undefined => Object.entries(notes).filter(([id]) => !id.startsWith("sk:")).at(-1)?.[1];

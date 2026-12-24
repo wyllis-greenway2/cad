@@ -6609,6 +6609,7 @@ export const EN: readonly string[] = [
   "a cut added earlier in the history divided this face again, so only one piece was changed: check which one",
   "a cut added earlier in the history divided this face again: check which piece the sketch is on",
   "a cut added earlier in the history divided this face again: check which piece {0} is on",
+  "a cut added earlier in the history divided this face again: choose the face again",
   "the pieces of this face were not level with each other: each was moved by the same distance from where it was",
   "this round wall is now in pieces on two bodies: only one piece of it was changed, so check which one",
   "a piece of this face is on a hidden body and was left as it is",
@@ -6744,4 +6745,8 @@ export const EN: readonly string[] = [
   "Make this mesh smoother or a solid part",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be",
   "Original",
+  "a face this step works on cannot be found on the body any more",
+  "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back",
+  "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back",
+  "a cut added earlier in the history divided this face again: press Pick again to choose the face",
 ];

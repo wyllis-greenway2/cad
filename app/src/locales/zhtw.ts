@@ -6609,6 +6609,7 @@ export const ZHTW: Record<string, string> = {
   "a cut added earlier in the history divided this face again, so only one piece was changed: check which one": "歷程中較前面新增的切割再次分開了這個面，因此只變更了其中一塊：請檢查是哪一塊",
   "a cut added earlier in the history divided this face again: check which piece the sketch is on": "歷程中較前面新增的切割再次分開了這個面：請檢查草圖在哪一塊上",
   "a cut added earlier in the history divided this face again: check which piece {0} is on": "在歷史中較早處加入的切割再次分割了此面：請檢查{0}在哪一塊上",
+  "a cut added earlier in the history divided this face again: choose the face again": "在歷程記錄前面加入的切割再次分割了這個面：請重新選擇該面",
   "the pieces of this face were not level with each other: each was moved by the same distance from where it was": "這個面的各塊高度不一致：每一塊都從原位置移動了相同的距離",
   "this round wall is now in pieces on two bodies: only one piece of it was changed, so check which one": "這個圓壁現在分在兩個實體上：只變更了其中一塊，請檢查是哪一塊",
   "a piece of this face is on a hidden body and was left as it is": "這個面的一塊在隱藏的實體上，維持原樣",
@@ -6744,4 +6745,8 @@ export const ZHTW: Record<string, string> = {
   "Make this mesh smoother or a solid part": "將此網格變得更平滑或轉成實體零件",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "此網格無法轉成實體零件，因此仍是網格，已盡可能變得更平滑",
   "Original": "原始",
+  "a face this step works on cannot be found on the body any more": "在本體上已找不到此步驟作用的面",
+  "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "在本體上已找不到此步驟作用的面 (先前的步驟改變了它):請按「重新選取」,或將先前的步驟改回原樣",
+  "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "在本體上已找不到此步驟作用的面 (先前的步驟改變了它):請刪除此步驟再建立一次,或將先前的步驟改回原樣",
+  "a cut added earlier in the history divided this face again: press Pick again to choose the face": "在歷程記錄前面加入的切割再次分割了這個面：請按「重新選取」來選擇該面",
 };

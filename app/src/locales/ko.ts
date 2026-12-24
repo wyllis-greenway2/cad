@@ -6609,6 +6609,7 @@ export const KO: Record<string, string> = {
   "a cut added earlier in the history divided this face again, so only one piece was changed: check which one": "기록 앞쪽에 추가한 컷이 이 면을 다시 나누어 한 조각만 바뀌었습니다. 어느 조각인지 확인하세요",
   "a cut added earlier in the history divided this face again: check which piece the sketch is on": "기록 앞쪽에 추가한 컷이 이 면을 다시 나누었습니다. 스케치가 어느 조각에 있는지 확인하세요",
   "a cut added earlier in the history divided this face again: check which piece {0} is on": "기록 앞쪽에 추가한 컷이 이 면을 다시 나눴습니다: {0}이(가) 어느 조각에 있는지 확인하세요",
+  "a cut added earlier in the history divided this face again: choose the face again": "기록의 앞쪽에 추가한 컷이 이 면을 다시 나눴습니다: 면을 다시 선택하세요",
   "the pieces of this face were not level with each other: each was moved by the same distance from where it was": "이 면의 조각들은 높이가 같지 않아 각각 있던 자리에서 같은 거리만큼 옮겼습니다",
   "this round wall is now in pieces on two bodies: only one piece of it was changed, so check which one": "이 둥근 벽은 이제 두 바디에 나뉘어 있습니다. 한 조각만 바뀌었으니 어느 조각인지 확인하세요",
   "a piece of this face is on a hidden body and was left as it is": "이 면의 한 조각은 숨긴 바디에 있어 그대로 두었습니다",
@@ -6744,4 +6745,8 @@ export const KO: Record<string, string> = {
   "Make this mesh smoother or a solid part": "이 메시를 더 매끄럽게 하거나 솔리드 부품으로 만들기",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "이 메시는 솔리드 부품으로 만들 수 없어 메시로 남으며, 가능한 곳은 더 매끄럽게 했습니다",
   "Original": "원본",
+  "a face this step works on cannot be found on the body any more": "이 단계가 작업하는 면을 더 이상 바디에서 찾을 수 없습니다",
+  "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "이 단계가 작업하는 면을 더 이상 바디에서 찾을 수 없습니다 (앞 단계가 바꿈): 다시 고르기를 누르거나, 앞 단계를 원래대로 되돌리세요",
+  "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "이 단계가 작업하는 면을 더 이상 바디에서 찾을 수 없습니다 (앞 단계가 바꿈): 이 단계를 삭제하고 다시 만들거나, 앞 단계를 원래대로 되돌리세요",
+  "a cut added earlier in the history divided this face again: press Pick again to choose the face": "기록의 앞쪽에 추가한 컷이 이 면을 다시 나눴습니다: 다시 고르기를 눌러 면을 선택하세요",
 };

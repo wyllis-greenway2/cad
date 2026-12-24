@@ -347,6 +347,9 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
           entry.el.addEventListener("pointerleave", () => { if (over === entry) { over = null; h.hover(null); } entry.el.style.zIndex = ""; const x = entry.el.querySelector<HTMLElement>("[data-x]"); if (x && !entry.a.open) x.style.display = "none"; });
           entry.el.addEventListener("pointerdown", (ev) => press(entry, ev));
           entry.el.addEventListener("click", (ev) => { if (swallow) { swallow = false; ev.stopPropagation(); ev.preventDefault(); } }, true); // (before the number, the lock and the cross hear it)
+          // (a measurement that has just been locked is a constraint's bubble now, with another name: it stays where the measurement was put by hand, `in_3471`)
+          const was = a.relationId ? entries.get("measure") : undefined;
+          if (was?.held && was.a.kind === a.kind && !list.some((q) => q.id === "measure")) entry.held = was.held;
           root.appendChild(entry.el);
           entries.set(a.id, entry);
           e = entry;

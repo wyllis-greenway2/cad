@@ -6609,6 +6609,7 @@ export const NL: Record<string, string> = {
   "a cut added earlier in the history divided this face again, so only one piece was changed: check which one": "een eerder in de geschiedenis toegevoegde snede heeft dit vlak opnieuw gedeeld, dus is maar één stuk gewijzigd: controleer welk",
   "a cut added earlier in the history divided this face again: check which piece the sketch is on": "een eerder in de geschiedenis toegevoegde snede heeft dit vlak opnieuw gedeeld: controleer op welk stuk de schets ligt",
   "a cut added earlier in the history divided this face again: check which piece {0} is on": "een eerder in de geschiedenis toegevoegde snede heeft dit vlak opnieuw verdeeld: controleer op welk stuk {0} ligt",
+  "a cut added earlier in the history divided this face again: choose the face again": "een snede die eerder in de geschiedenis is toegevoegd, heeft dit vlak opnieuw verdeeld: kies het vlak opnieuw",
   "the pieces of this face were not level with each other: each was moved by the same distance from where it was": "de stukken van dit vlak lagen niet op gelijke hoogte: elk is over dezelfde afstand verplaatst vanaf waar het was",
   "this round wall is now in pieces on two bodies: only one piece of it was changed, so check which one": "deze ronde wand ligt nu in stukken op twee lichamen: maar één stuk is gewijzigd, dus controleer welk",
   "a piece of this face is on a hidden body and was left as it is": "een stuk van dit vlak zit op een verborgen lichaam en is gelaten zoals het was",
@@ -6744,4 +6745,8 @@ export const NL: Record<string, string> = {
   "Make this mesh smoother or a solid part": "Dit mesh gladder maken of er een massief onderdeel van maken",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "van dit mesh kon geen massief onderdeel worden gemaakt, dus het blijft een mesh, gladder gemaakt waar dat kon",
   "Original": "Origineel",
+  "a face this step works on cannot be found on the body any more": "een vlak waarop deze stap werkt is niet meer op het lichaam te vinden",
+  "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "een vlak waarop deze stap werkt is niet meer op het lichaam te vinden (een eerdere stap heeft het gewijzigd): druk op Opnieuw kiezen, of zet de eerdere stap weer terug zoals hij was",
+  "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "een vlak waarop deze stap werkt is niet meer op het lichaam te vinden (een eerdere stap heeft het gewijzigd): verwijder deze stap en maak hem opnieuw, of zet de eerdere stap weer terug zoals hij was",
+  "a cut added earlier in the history divided this face again: press Pick again to choose the face": "een snede die eerder in de geschiedenis is toegevoegd, heeft dit vlak opnieuw verdeeld: druk op Opnieuw kiezen om het vlak te kiezen",
 };

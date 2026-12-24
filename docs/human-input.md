@@ -14545,4 +14545,14 @@ The splitter simpler: give the largest size, cut, then move the cut planes withi
 
 ## in_3471 — 2026-12-24 — directive
 
+> All bubbles are supposed to be draggable to reposition in the world view, but it seems like dimension bubbles and maybe some others arent? I know at least dimension bubbles on circles are not. Can you check if bubbles are all repositionable like this and fix them if not.
+
+## in_3472 — 2026-12-24 — approval
+
+> Fix those three
+
+(answers "Should I fix the three naming faults?": the unsure step on a piece never picked, the later cut left behind after Pick again, and the message of a broken push/pull.)
+
+## in_3473 — 2026-12-24 — directive
+
 > Okay can you test the parts for me and see if they fully turn into normal parts and can be modified as such? And if not please fix any problems you may find.

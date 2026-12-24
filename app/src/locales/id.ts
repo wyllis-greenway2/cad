@@ -6609,6 +6609,7 @@ export const ID: Record<string, string> = {
   "a cut added earlier in the history divided this face again, so only one piece was changed: check which one": "potongan yang ditambahkan lebih awal dalam riwayat membagi muka ini lagi, jadi hanya satu bagian yang diubah: periksa yang mana",
   "a cut added earlier in the history divided this face again: check which piece the sketch is on": "potongan yang ditambahkan lebih awal dalam riwayat membagi muka ini lagi: periksa di bagian mana sketsa berada",
   "a cut added earlier in the history divided this face again: check which piece {0} is on": "potongan yang ditambahkan lebih awal dalam riwayat membagi muka ini lagi: periksa di bagian mana {0} berada",
+  "a cut added earlier in the history divided this face again: choose the face again": "potongan yang ditambahkan lebih awal dalam riwayat telah membagi bidang ini lagi: pilih bidangnya lagi",
   "the pieces of this face were not level with each other: each was moved by the same distance from where it was": "bagian-bagian muka ini tidak sama tinggi: masing-masing dipindahkan sejauh jarak yang sama dari tempatnya",
   "this round wall is now in pieces on two bodies: only one piece of it was changed, so check which one": "dinding bulat ini kini terbagi pada dua benda: hanya satu bagian yang diubah, jadi periksa yang mana",
   "a piece of this face is on a hidden body and was left as it is": "satu bagian muka ini ada pada benda tersembunyi dan dibiarkan seperti semula",
@@ -6744,4 +6745,8 @@ export const ID: Record<string, string> = {
   "Make this mesh smoother or a solid part": "Haluskan mesh ini atau jadikan part padat",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "mesh ini tidak dapat dijadikan part padat, jadi tetap berupa mesh, dihaluskan di tempat yang bisa",
   "Original": "Asli",
+  "a face this step works on cannot be found on the body any more": "permukaan yang dikerjakan langkah ini tidak lagi ditemukan di bodi",
+  "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "permukaan yang dikerjakan langkah ini tidak lagi ditemukan di bodi (langkah sebelumnya mengubahnya): tekan Pilih ulang, atau kembalikan langkah sebelumnya seperti semula",
+  "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "permukaan yang dikerjakan langkah ini tidak lagi ditemukan di bodi (langkah sebelumnya mengubahnya): hapus langkah ini dan buat lagi, atau kembalikan langkah sebelumnya seperti semula",
+  "a cut added earlier in the history divided this face again: press Pick again to choose the face": "potongan yang ditambahkan lebih awal dalam riwayat telah membagi bidang ini lagi: tekan Pilih ulang untuk memilih bidangnya",
 };

@@ -1,3 +1,4 @@
 /** The record of which step divided a face, on the face's name (`splitfaces.mjs`, `dec_split_face_both_pieces`). */
-export interface SplitName { name: string; kind?: string; n: number[]; c: number[]; also?: string[]; split?: [string, string][] }
-export function piecesOf<T extends SplitName>(names: readonly T[] | undefined, name: string, cuts: readonly string[], order: ReadonlyMap<string, number> | undefined): { faces: T[]; unsure: boolean };
+export interface SplitName { name: string; kind?: string; n: number[]; c: number[]; also?: string[]; lo?: number[]; hi?: number[]; split?: [string, string][] }
+export function piecesOf<T extends SplitName>(names: readonly T[] | undefined, name: string, cuts: readonly string[], order: ReadonlyMap<string, number> | undefined): { faces: T[]; unsure: boolean; kin: T[] };
+export function pieceUnder<T extends SplitName>(got: { faces: T[]; unsure: boolean; kin: T[] }, n: readonly number[], points: readonly (readonly number[])[], level: number): { follow?: T; apart?: true; stay?: true } | null;

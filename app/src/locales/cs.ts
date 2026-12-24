@@ -6609,6 +6609,7 @@ export const CS: Record<string, string> = {
   "a cut added earlier in the history divided this face again, so only one piece was changed: check which one": "řez přidaný dříve v historii tuto plochu znovu rozdělil, proto se změnil jen jeden kus: zkontrolujte který",
   "a cut added earlier in the history divided this face again: check which piece the sketch is on": "řez přidaný dříve v historii tuto plochu znovu rozdělil: zkontrolujte, na kterém kusu je náčrt",
   "a cut added earlier in the history divided this face again: check which piece {0} is on": "řez přidaný dříve v historii tuto plochu znovu rozdělil: zkontrolujte, na kterém kusu je {0}",
+  "a cut added earlier in the history divided this face again: choose the face again": "řez přidaný dříve v historii tuto plochu znovu rozdělil: vyberte plochu znovu",
   "the pieces of this face were not level with each other: each was moved by the same distance from where it was": "kusy této plochy nebyly ve stejné úrovni: každý se posunul o stejnou vzdálenost od svého místa",
   "this round wall is now in pieces on two bodies: only one piece of it was changed, so check which one": "tato kulatá stěna je teď v kusech na dvou tělesech: změnil se jen jeden kus, zkontrolujte tedy který",
   "a piece of this face is on a hidden body and was left as it is": "kus této plochy je na skrytém tělese a zůstal, jak byl",
@@ -6744,4 +6745,8 @@ export const CS: Record<string, string> = {
   "Make this mesh smoother or a solid part": "Vyhladit tuto síť nebo z ní udělat plný díl",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "z této sítě nešlo udělat plný díl, takže zůstává sítí, vyhlazenou tam, kde to šlo",
   "Original": "Původní",
+  "a face this step works on cannot be found on the body any more": "plochu, na které tento krok pracuje, už na tělese nelze najít",
+  "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "plochu, na které tento krok pracuje, už na tělese nelze najít (dřívější krok ji změnil): stiskněte Vybrat znovu, nebo vraťte dřívější krok do původní podoby",
+  "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "plochu, na které tento krok pracuje, už na tělese nelze najít (dřívější krok ji změnil): smažte tento krok a vytvořte jej znovu, nebo vraťte dřívější krok do původní podoby",
+  "a cut added earlier in the history divided this face again: press Pick again to choose the face": "řez přidaný dříve v historii tuto plochu znovu rozdělil: stiskněte Vybrat znovu a vyberte plochu",
 };

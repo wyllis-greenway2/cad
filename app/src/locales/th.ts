@@ -6609,6 +6609,7 @@ export const TH: Record<string, string> = {
   "a cut added earlier in the history divided this face again, so only one piece was changed: check which one": "การตัดที่เพิ่มไว้ก่อนหน้าในประวัติแบ่งหน้านี้อีกครั้ง จึงเปลี่ยนเพียงชิ้นเดียว: ตรวจดูว่าเป็นชิ้นใด",
   "a cut added earlier in the history divided this face again: check which piece the sketch is on": "การตัดที่เพิ่มไว้ก่อนหน้าในประวัติแบ่งหน้านี้อีกครั้ง: ตรวจว่าสเกตช์อยู่บนชิ้นไหน",
   "a cut added earlier in the history divided this face again: check which piece {0} is on": "การตัดที่เพิ่มไว้ก่อนหน้าในประวัติแบ่งผิวนี้อีกครั้ง: ตรวจว่า {0} อยู่บนชิ้นไหน",
+  "a cut added earlier in the history divided this face again: choose the face again": "รอยตัดที่เพิ่มไว้ก่อนหน้าในประวัติได้แบ่งผิวหน้านี้อีกครั้ง: เลือกผิวหน้าใหม่",
   "the pieces of this face were not level with each other: each was moved by the same distance from where it was": "ชิ้นส่วนของหน้านี้ไม่ได้อยู่ระดับเดียวกัน: แต่ละชิ้นถูกย้ายเป็นระยะเท่ากันจากตำแหน่งเดิม",
   "this round wall is now in pieces on two bodies: only one piece of it was changed, so check which one": "ผนังกลมนี้ตอนนี้แยกเป็นชิ้นอยู่บนสองบอดี: เปลี่ยนเพียงชิ้นเดียว จึงควรตรวจดูว่าเป็นชิ้นใด",
   "a piece of this face is on a hidden body and was left as it is": "ชิ้นหนึ่งของหน้านี้อยู่บนบอดีที่ซ่อนอยู่และถูกปล่อยไว้ตามเดิม",
@@ -6744,4 +6745,8 @@ export const TH: Record<string, string> = {
   "Make this mesh smoother or a solid part": "ทำเมชนี้ให้เรียบขึ้นหรือเป็นชิ้นส่วนตัน",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "ทำเมชนี้เป็นชิ้นส่วนตันไม่ได้ จึงยังเป็นเมช โดยทำให้เรียบขึ้นในส่วนที่ทำได้",
   "Original": "ต้นฉบับ",
+  "a face this step works on cannot be found on the body any more": "ไม่พบหน้าที่ขั้นนี้ทำงานด้วยบนชิ้นงานอีกแล้ว",
+  "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "ไม่พบหน้าที่ขั้นนี้ทำงานด้วยบนชิ้นงานอีกแล้ว (ขั้นก่อนหน้าเปลี่ยนมัน): กดเลือกใหม่ หรือเปลี่ยนขั้นก่อนหน้ากลับเป็นอย่างเดิม",
+  "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "ไม่พบหน้าที่ขั้นนี้ทำงานด้วยบนชิ้นงานอีกแล้ว (ขั้นก่อนหน้าเปลี่ยนมัน): ลบขั้นนี้แล้วสร้างใหม่ หรือเปลี่ยนขั้นก่อนหน้ากลับเป็นอย่างเดิม",
+  "a cut added earlier in the history divided this face again: press Pick again to choose the face": "รอยตัดที่เพิ่มไว้ก่อนหน้าในประวัติได้แบ่งผิวหน้านี้อีกครั้ง: กดเลือกใหม่เพื่อเลือกผิวหน้า",
 };

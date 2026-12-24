@@ -11,6 +11,8 @@ export const UNSURE_SKETCH = "a cut added earlier in the history divided this fa
  * The faces a step on the face `name` acts on. `names`: the face names of the body; `cuts`: the ops that had divided the face when it was picked; `order`: op id -> its place in the graph. The face the body has
  * by that name, and every piece an op not in `cuts` has divided from it since. `unsure`: such an op runs before one of `cuts` (a cut put earlier in the history of an already divided face), so which picked
  * piece it divided cannot be told: only the named face is given. The same when the named face itself was divided by such an op: its name may now be on another part of the face than the one picked.
+ * `kin`: the named face and every face of its kind and facing that was cut from the same face, picked or not. When `unsure`, the caller looks among these for the one the step was made on, by where it was
+ * (a stored point, a stored extent, the drawn figure), and never takes the name's word for it.
  */
 export function piecesOf(names, name, cuts, order) {
   const all = names ?? [];
@@ -27,5 +29,44 @@ export function piecesOf(names, name, cuts, order) {
     return by.length > 0;
   });
   const faces = own ? [own, ...(unsure ? [] : more)] : more;
-  return { faces, unsure };
+  const roots = new Set([...heads, ...(own?.split ?? []).map(([face]) => face)]);
+  const kin = all.filter((m) => {
+    if (m === own) return true;
+    if (m.kind === "surf") return false;
+    if (own && ((m.kind ?? "plane") !== (own.kind ?? "plane") || (!own.kind && along(m.n, own.n) < 1 - 1e-6))) return false;
+    return (m.split ?? []).some(([face]) => roots.has(face));
+  });
+  return { faces, unsure, kin };
+}
+
+const along = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+/** mm a point must lie inside a face's box to be over it, and a box side shorter than twice this is the flat side of the box. */
+const OVER = 1e-3;
+/** Whether `p`, carried onto the plane of the flat face `m`, lies in the face's box: inside it and not on its rim, or with `rim`, on the rim too. */
+function holds(m, p, rim = false) {
+  const h = along(m.n, m.c) - along(m.n, p);
+  return [0, 1, 2].every((k) => {
+    const q = p[k] + m.n[k] * h, t = !rim && m.hi[k] - m.lo[k] > 2 * OVER ? OVER : -OVER;
+    return q >= m.lo[k] + t && q <= m.hi[k] - t;
+  });
+}
+
+/**
+ * Which piece a sketch drawn on a face goes with, told by where the figure was drawn (`dec_split_face_both_pieces`): a sketch needs one plane, and the name may have gone to a piece the figure is nowhere near.
+ * `got`: what `piecesOf` said; `n`: the way the sketch's face looks; `points`: points of everything drawn on the sketch's plane, in the model (one answer for the plane: its figures and holes move together);
+ * `level`: how near two heights must be to be one plane. Looked among the pieces the face is known to be in (`faces`), or, when not sure, all that were cut from the same face (`kin`). A figure with no point
+ * inside any piece (drawn exactly to a piece's rim) is over the piece that holds all of it. Null: the pieces are read as before (nothing has divided the face since, the pieces are level and nothing is in
+ * doubt, or there is nothing to tell by). `{ follow }`: that piece, to be said as not sure. `{ apart }`: the figure is over pieces at different heights. `{ stay }`: not sure, and the figure is over none of
+ * them, so it stays as drawn.
+ */
+export function pieceUnder(got, n, points, level) {
+  if (!got.unsure && got.faces.length < 2) return null;
+  const same = (a, b) => Math.abs(along(a.n, a.c) - along(b.n, b.c)) <= level;
+  if (!got.unsure && got.faces.every((q) => same(q, got.faces[0]))) return null; // (level: one plane, as ever)
+  const family = (got.unsure ? got.kin : got.faces).filter((m) => !m.kind && m.lo && m.hi && along(m.n, n) > 1 - 1e-6);
+  if (!family.length || !points.length) return null;
+  let under = family.filter((m) => points.some((p) => holds(m, p)));
+  if (!under.length) under = family.filter((m) => points.every((p) => holds(m, p, true)));
+  if (!under.length) return got.unsure ? { stay: true } : null;
+  return under.every((q) => same(q, under[0])) ? { follow: under[0] } : { apart: true };
 }
