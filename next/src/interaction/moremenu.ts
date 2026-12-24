@@ -1,6 +1,6 @@
 // The "..." menu (`q_lean_ui`, `in_1569`): the one list for what is not an operation on the model: new, open, save, export. Pure: what there is to choose, and whether each can be chosen now (with the reason in words when it cannot).
 export interface MoreItem {
-  id: "history" | "new" | "open" | "save" | "export:stl" | "export:step";
+  id: "history" | "clearances" | "new" | "open" | "save" | "export:stl" | "export:step";
   label: string;
   icon: string;
   enabled: boolean;
@@ -17,6 +17,13 @@ export function moreItems(s: { hasModel: boolean; hasBody: boolean; history: boo
       icon: "history",
       enabled: s.history || s.hasModel,
       ...(s.history || s.hasModel ? {} : { why: "nothing is made yet" }),
+    },
+    {
+      id: "clearances",
+      label: "Clearances",
+      icon: "clearance",
+      enabled: s.hasBody,
+      ...(s.hasBody ? {} : { why: noBody }),
     },
     {
       id: "new",

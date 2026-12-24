@@ -1,6 +1,7 @@
 // The keyboard: Shift (held while a click is made, to add to what is picked), undo and redo, the digits that begin a number, and the keys of the sketch, the operation open, game mode and Esc, which lets go one step at a time, the nearest first.
 import type { createAutoHandles } from "../controllers/autohandles.ts";
 import type { createBoxSelect } from "../controllers/boxselect.ts";
+import type { ClearanceControl } from "../controllers/clearancecontrol.ts";
 import type { createGame } from "../view/game.ts";
 import type { createInfoBar } from "../ui/infobardraw.ts";
 import { TYPED } from "../interaction/typing.ts";
@@ -15,6 +16,7 @@ import type { App } from "./docstate.ts";
 import type { Undo } from "../interaction/undo.ts";
 
 export interface KeyParts {
+  clear: ClearanceControl;
   sk: ReturnType<typeof createSketch>;
   ext: ReturnType<typeof createOperations>;
   tools: ReturnType<typeof createToolControl>;
@@ -33,7 +35,7 @@ export interface KeyParts {
 }
 
 export function createKeys(p: KeyParts) {
-  const { sk, ext, tools, auto, box, orbc, selection, infobar, menu, more, game, undo, restore, startGame, endGame } = p;
+  const { clear, sk, ext, tools, auto, box, orbc, selection, infobar, menu, more, game, undo, restore, startGame, endGame } = p;
   let shiftHeld = false;
   let typedFirst: string | null = null; // (the first digit of a number, to go to it once it is shown)
   addEventListener("keydown", (e) => {
@@ -82,7 +84,7 @@ export function createKeys(p: KeyParts) {
       }
       // Esc lets go one step at a time, the nearest first (the old app's `MD-85`): the ring, a box being drawn or waited for, what is armed or open, game mode, the selection
       if (menu.isOpen()) menu.close();
-      else if (box.cancel() || tools.cancel() || auto.cancel()) return;
+      else if (clear.close() || box.cancel() || tools.cancel() || auto.cancel()) return;
       else if (game.on) endGame();
       else if (!selection.clear()) orbc.release();
     }

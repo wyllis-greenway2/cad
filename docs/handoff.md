@@ -5868,3 +5868,6 @@ The human asked (`in_1632`) for the arrow to be generic for anything that moves 
 
 ## Handoff 1573
 `in_1858`: gave the human a prompt for the other Claude describing the `moveFace` faults and the limits the clearance trial found. Building the clearance tool starts when the human says so.
+
+## Handoff 1574
+`in_1859`: **built the clearance tool in `next/`, without export**. New: `interaction/clearance.ts`, `offsetmesh.ts`, `clearmeasure.ts`, `controllers/clearancecontrol.ts`, `draw/ghostdraw.ts`, `ui/clearancedraw.ts`; rows `docs/rebuild/clearance_requirements.md`, tests `next/test/clearance.test.ts`. **Shared wiring changed** (`main.ts`, `intents.ts`, `keys.ts`, `world.ts`, `files.ts`, `filemenu.ts`, `moremenu.ts`, the undo state): a testing session is worth asking for. `npm run typecheck` passes; **no test, check or page was run**. `pull.ts` and the kernel were not touched (the other Claude's).

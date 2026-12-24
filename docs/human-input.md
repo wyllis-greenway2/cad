@@ -7383,3 +7383,8 @@ Sent in place of an answer to the AI's question about testing the face-move fix:
 Asks for a prompt that tells the other Claude about the face-move faults; building follows.
 
 > Can you please give me a prompt I can give to the other claude to make sure he is aware of these specific issues you found? After that we can start building
+
+## in_1859 — 2026-12-24 — directive
+Starts the build of the clearance tool, export left out, as the AI's question said.
+
+> Start building now

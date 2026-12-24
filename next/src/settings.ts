@@ -232,6 +232,8 @@ export const settings = {
       tie: { color: 0xf2c14e, strength: 0.55 },
     },
   },
+  // the ghost of a clearance (`dec_clearance_tool`): one colour where material is added, another where it is removed
+  clearance: { adds: 0xe8862e, removes: 0x3b78e0, opacity: 0.36, pickedOpacity: 0.6, thicker: 5 }, // (`thicker`: how many times its true size a ghost is drawn when asked)
   theme: {
     background: 0xffffff,
     axis: [0.17, 0.17, 0.19] as [number, number, number], // charcoal, like a pencil

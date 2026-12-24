@@ -9,6 +9,9 @@ import { createBodyOps } from "./controllers/bodyops.ts";
 import type { Mark } from "./controllers/bodyselect.ts";
 import { createBodySelect } from "./controllers/bodyselect.ts";
 import { createBoxSelect } from "./controllers/boxselect.ts";
+import { createClearanceControl } from "./controllers/clearancecontrol.ts";
+import { createClearancePanel } from "./ui/clearancedraw.ts";
+import { noClearances } from "./interaction/clearance.ts";
 import { visibleFrom } from "./interaction/pick.ts";
 import { project, type Axis, type Viewport } from "./view/camera.ts";
 import * as dev from "./app/dev.ts";
@@ -254,6 +257,28 @@ const bodies = createBodySelect({
     ),
   selection,
 });
+// ---- clearances: groups of faces and their modifiers; the tool shows the bodies see-through (`dec_clearance_tool`) ----
+const clear = createClearanceControl({
+  view: viewport,
+  meshes: () => studio.state().meshes,
+  selection,
+  record: (label, merge) => record(label, merge),
+});
+/** the tool opens with nothing else half done; what was picked stays picked */
+function openClearance() {
+  while (sk.stop()) {
+    /* the sketch tool is put away */
+  }
+  sk.dismissOffers();
+  const kept = selection.body();
+  auto.cancel();
+  tools.cancel();
+  ext.cancel();
+  bmove.cancel();
+  if (kept) selection.setBody(kept);
+  else selection.clear();
+  clear.open();
+}
 // ---- the helper bar: the page has one, and it says what the sketch's selection or the body's pick offers (`in_1576`) ----
 const badge = createBadge(document.body); // (the tool that is armed, following the pointer)
 const freeBadge = createBadge(document.body); // (the orb's ball in free move: the pan arrows, over it)
@@ -299,7 +324,7 @@ const auto = createAutoHandles({
     const p = selection.get();
     return p && p.kind !== "sketch" ? p : null;
   },
-  busy: () => sk.active() || tools.armed() !== null || ext.active() || bmove.on(),
+  busy: () => sk.active() || tools.armed() !== null || ext.active() || bmove.on() || clear.isOpen(),
   operation: (action, pick) => {
     if (action !== "region:extrude") return bodyOps.operationFor(action, pick as BodyPick);
     const p = pick as RegionPick,
@@ -327,15 +352,16 @@ const auto = createAutoHandles({
 });
 const { candidatesAt, selectAt } = createPicking({ bodies, sk, selection, say });
 // ---- undo and redo of the drawings and the recipe together, and the step list with its numbers ----
-const undo = new Undo<App>({ sketches: {}, steps: [], faces: new Map() });
+const undo = new Undo<App>({ sketches: {}, steps: [], faces: new Map(), clearances: noClearances() });
 function record(label: string, merge?: string) {
-  undo.do({ sketches: sk.snapshot(), steps: studio.state().steps, faces: new Map(plane.facePlanes) }, label, merge);
+  undo.do({ sketches: sk.snapshot(), steps: studio.state().steps, faces: new Map(plane.facePlanes), clearances: clear.data() }, label, merge);
 }
 function restore(a: App | null) {
   if (!a) return;
   ext.cancel();
   bmove.cancel();
   selection.clear();
+  clear.restore(a.clearances ?? noClearances());
   plane.facePlanes.clear();
   for (const [k, v] of a.faces) plane.facePlanes.set(k, v);
   plane.dropIfGone();
@@ -358,6 +384,7 @@ const files = createFileMenu({
   ext,
   facePlanes: plane.facePlanes,
   placedKey: plane.placedKey,
+  clearances: clear.data,
   gameOn: () => game.on,
   endGame,
   restore,
@@ -368,8 +395,11 @@ const files = createFileMenu({
 const hasBody = () => studio.state().meshes.length > 0,
   hasModel = () => studio.state().steps.length > 0 || sk.hasDrawing();
 const more = createMoreMenu(document.body, (id) => {
-  void files.choose(id);
+  if (id !== "clearances") return void files.choose(id);
+  if (game.on) endGame();
+  openClearance();
 });
+const clearPanel = createClearancePanel(document.body, clear, openClearance);
 // ---- the tools, run the one way: the ring's items are the registry (`interaction/toolspec.ts`), a click arms one, a right click finishes it (`controllers/toolcontrol.ts`) ----
 const tools = createToolControl({
   notify,
@@ -449,10 +479,11 @@ const ui = createUi(document.body, {
   },
 });
 
-const keys = createKeys({ sk, ext, tools, auto, box, orbc, selection, infobar, menu, more, game, undo, restore, startGame, endGame });
+const keys = createKeys({ clear, sk, ext, tools, auto, box, orbc, selection, infobar, menu, more, game, undo, restore, startGame, endGame });
 attach(
   canvas,
   createIntents({
+    clear,
     sk,
     ext,
     bodies,
@@ -537,10 +568,11 @@ function frame(now: number) {
       : { hover: regions.orb.hover ?? bodyOrbs.hover, spread: regions.orb.spread ?? bodyOrbs.spread },
     fills: sk.fills(),
     lines: sk.lines(game.on ? null : pointer),
-    ...(wireframe || sk.active()
+    ghosts: bmove.preview() || studio.state().preview ? null : clear.ghosts(),
+    ...(wireframe || sk.active() || clear.isOpen()
       ? {
           looks: Object.fromEntries(
-            [...model.things.map((t) => t.id), ...(wireframe ? studio.state().meshes.map((m) => m.id) : [])].map(
+            [...model.things.map((t) => t.id), ...(wireframe || clear.isOpen() ? studio.state().meshes.map((m) => m.id) : [])].map(
               (id) => [id, SEE_THROUGH],
             ),
           ),
@@ -558,7 +590,7 @@ function frame(now: number) {
     freeBadge.show(q ? "move4" : null, q ? { x: q.x - 27, y: q.y - 62 } : null); // (the badge stands 14 px right of and below the place it is given: it ends up centred over the ball)
   }
   {
-    const sub = game.on ? null : (ext.subject() ?? bodies.subject(sk.active() || ext.active())),
+    const sub = game.on ? null : (ext.subject() ?? bodies.subject(sk.active() || ext.active() || clear.isOpen())),
       e = env();
     infobar.show(sub?.info ?? null, sub?.at ?? null, sub?.on ?? null, e.w, e.h);
     const first = keys.takeTyped();
@@ -569,6 +601,7 @@ function frame(now: number) {
     const st = studio.state();
     list.show({ rows: files.historyOpen() ? rowsOf(st.steps, st.snapshot) : [] });
   }
+  clearPanel.show(clear.panel());
   more.show(moreItems({ hasModel: hasModel(), hasBody: hasBody(), history: files.historyOpen() }));
   sk.frame(now);
   tools.update(now);

@@ -1,6 +1,6 @@
 # Clearances: the build plan (`dec_clearance_tool`)
 
-Status: **the AI's plan, `ai-unreviewed`**. The design is accepted (`in_1855`); this order and the choices below are not. Nothing is built. Before a stage is built its requirement rows are written (`clearance_requirements.md`) and its tests with them, to be run in a testing session.
+Status: **the AI's plan, `ai-unreviewed`**. The design is accepted (`in_1855`); this order and the choices below are not. **Built in `next/` (`in_1859`): stages 1, 3 and 4; not run, not tried in a page.** Stage 2 was done on the triangles instead of the exact body (`interaction/offsetmesh.ts`): a point shared by faces goes where their moved surfaces meet, so corners of flat and square-ended round faces come out right without the kernel. That may also serve an STL export; STEP still needs the exact body. Before a stage is built its requirement rows are written (`clearance_requirements.md`) and its tests with them, to be run in a testing session.
 
 ## Stages
 

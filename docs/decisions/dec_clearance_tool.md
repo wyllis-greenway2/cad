@@ -12,7 +12,7 @@ alternative_to:
 ---
 # Clearances: true model, groups of faces, paired modifiers, shown as ghosts
 
-The human's proposal (`in_1851`), **accepted (`in_1855`)**. Nothing built in the app; the AI's plan for it is `docs/rebuild/clearance_plan.md`.
+The human's proposal (`in_1851`), **accepted (`in_1855`)**. Built in `next/` except export (`in_1859`), not yet tried; the AI's plan for it is `docs/rebuild/clearance_plan.md`.
 
 1. Parts are always modeled at their true size. The person sees, picks and edits the true surfaces.
 2. Any faces can be grouped, in families the person defines.
