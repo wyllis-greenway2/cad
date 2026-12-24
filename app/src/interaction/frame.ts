@@ -907,7 +907,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
 function temporaryParts(now: Scene, shown: Scene): Ref[] {
   return Object.values(shown.parts).filter((p) => p.origin === "drawn" && !now.parts[p.ref] && !(p.kind === "corner" && p.derived) && !(p.kind === "line" && p.derived) && (p.kind === "line" || p.kind === "circle" || p.kind === "corner")).map((p) => p.ref);
 }
-const OPEN_LABELS: Record<string, string> = { linear: "Linear repeat", circular: "Circular repeat", copy: "Copy", move: "Move", rotate: "Rotate", scale: "Scale", pushpull: "Push / pull", extrude: "Extrude", loft: "Loft", mirror: "Mirror copy", edge: "Fillet / chamfer", offset: "Offset", offsetplane: "Offset plane", sweep: "Sweep", revolve: "Revolve", hollow: "Hollow" }; // (the last four read as the raw kind, "offsetplane: Enter or a right click applies", `in_2689`, `precise-raw-names-and-solver-noise`)
+const OPEN_LABELS: Record<string, string> = { linear: "Linear repeat", circular: "Circular repeat", copy: "Copy", move: "Move", rotate: "Rotate", scale: "Scale", pushpull: "Push / pull", extrude: "Extrude", loft: "Loft", mirror: "Mirror copy", edge: "Fillet / chamfer", offset: "Offset", offsetplane: "Offset plane", sweep: "Sweep", revolve: "Revolve", hollow: "Hollow", split: "Split body" }; // (the last four read as the raw kind, "offsetplane: Enter or a right click applies", `in_2689`, `precise-raw-names-and-solver-noise`)
 /** The constraints on the screen: those of what is selected, those of the bodies whose icon is on, or every one of the world (`in_1157`); each shown once. */
 function shownConstraints(s: AppState, sc: Scene, sel: readonly Ref[]): Annotation[] {
   // a drawn part that is dragged shows its own constraints as it goes, selected or not (`in_1889`)
@@ -1688,7 +1688,7 @@ function takenAway(s: AppState): number[] | null {
   return tris ? tris.flatMap(([start, count]) => Array.from(mesh.triangles.subarray(start, start + count)).flatMap((i) => [mesh.vertices[i * 3]!, mesh.vertices[i * 3 + 1]!, mesh.vertices[i * 3 + 2]!])) : null;
 }
 
-function hiddenItemsOf(sc: Scene, outcome: CompileOutcome, hidden: readonly Ref[] | null = hiddenRefsOf(sc)): { ref: string; tris: [number, number][] }[] | null {
+export function hiddenItemsOf(sc: Scene, outcome: CompileOutcome, hidden: readonly Ref[] | null = hiddenRefsOf(sc)): { ref: string; tris: [number, number][] }[] | null {
   const k = outcome.kernel;
   if (!hidden?.length || !k?.mesh) return null;
   const out: { ref: string; tris: [number, number][] }[] = [];

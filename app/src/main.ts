@@ -71,7 +71,7 @@ import { createProjects, type SaveStatus } from "./platform/projects.ts";
 import { ghostsFromProject } from "./compiler/projectghosts.ts";
 import type { StandIn } from "./interaction/standin.ts";
 import { createState, reduce, advance, stopView, afterTakenBack, typingFormula, typingNumber, formulaOf, arrowsTurnView } from "./interaction/controller.ts";
-import { frameOf, goneBodyTris } from "./interaction/frame.ts";
+import { frameOf, goneBodyTris, hiddenItemsOf } from "./interaction/frame.ts";
 import { requestOverlap } from "./interaction/overlap.ts";
 import { clearanceBetween } from "./interaction/clearance.ts";
 import { appRows, rowIcon, fabricateRows, openRows, settingsRows, isScrollMode } from "./interaction/appmenu.ts";
@@ -110,6 +110,7 @@ import { ringItemsNow } from "./interaction/control/pointer.ts";
 import { createPreviewBar } from "./ui/previewbar.ts";
 import { createMotionBar } from "./ui/motionbar.ts";
 import { createExplodeBar } from "./ui/explodebar.ts";
+import { createDoctor } from "./doctor-page.ts";
 import { deflateSync, inflateSync } from "fflate";
 import { setZip } from "./shared/zip.ts";
 import { registerOutcome, type CompileOutcome } from "./interaction/engine.ts";
@@ -166,7 +167,7 @@ import { createCutParts } from "./ui/cutparts.ts";
 import { createBubbles } from "./ui/bubbles.ts";
 import { installTouchTips } from "./ui/tips.ts";
 import { goneLines, goneBodies, changeWords } from "./interaction/undoghost.ts";
-import { stepLabel as stepLabelOf, stepsBehind, rowsBroken } from "./interaction/panels.ts";
+import { stepLabel as stepLabelOf, stepsBehind, rowsBroken, bodiesOfStep } from "./interaction/panels.ts";
 import { BODY_SWATCH, C, CONTROL, DARK_VIEW, HEX, LAYER, RADIUS, UNIT, V, darkPalette, fontOf, hexOf, lineOf, showTable, SPACE } from "./shared/style.ts";
 import type { ColorName } from "./shared/style.ts";
 import { receiverLabel, type FastenerSize, type ReceiverKind } from "./operation/fasteners.ts";
@@ -219,7 +220,7 @@ const recognizer = createRecognizer({ formula: () => !!state && typingFormula(st
 const panel = createPanel(document.body, {
   renameFile: (name) => projectRenameTo(name),
   hover: (key) => { if (key !== state.panelHover) { state = { ...state, panelHover: key }; dirty = true; } }, // (only how the view is looked at: no input of the model, so it goes past `dispatch` and what that records)
-  row: (id, act, add) => dispatch({ type: "panelRow", id, act, ...(add ? { add: true } : {}) }),
+  row: (id, act, add) => { if (act === "doctor") void doctor.show(id); else dispatch({ type: "panelRow", id, act, ...(add ? { add: true } : {}) }); },
   action: (id) => dispatch({ type: "panelAction", id }),
   insert: () => dispatch({ type: "stepInsert" }),
   // a step's row dragged to another place in the History list (`dec_feature_history_rows`, `in_2705`): while it is held the list asks whether it may be let go there; let go, it is moved, or why not is said
@@ -860,6 +861,14 @@ toolChip.rowEnds(controls.ends, () => controls.close());
 slot.onChange(() => controls.listOpen(slot.top ? "history" : null));
 rightSlot.onChange(() => { controls.menuOpen(menu.open || !!rightSlot.top); dirty = true; }); // (a window stands in the ⋯ list's place, or left it: the icon is its cross, `in_2252`) // (a question or a panel took the place, or left it: the icon is its cross, `in_2074`)
 const env = () => ({ w: view.size().w, h: view.size().h, now: performance.now() });
+const doctor = createDoctor({
+  scene: () => scene(state.session),
+  say: (text) => say(text),
+  redraw: () => { dirty = true; },
+  save: (name, bytes, mime) => { webFiles.saveBytes(name, bytes, mime); },
+  draw: (shape) => view.setDoctor(shape),
+  pick: (x, y) => view.doctorPick(x, y),
+});
 const FILE_NAME = "model.cad.json";
 const sides = { left: false, right: false }; // (which of the two lists stood open at the last frame)
 /** A ring opened in game mode is at the middle of the view and the view is fixed while it is open (`in_467`): the wheel lights one option after another, the mouse turns round it in clicks, a click chooses the lit one wherever the pointer is; a right click, or a click with none lit, closes it. */
@@ -2235,6 +2244,7 @@ async function insertAt(at: Vec3): Promise<void> {
   if (movedOn(from, gen)) return say("the model changed meanwhile: try again");
   state = { ...state, session: r.ok ? { ...r.session, message: r.message } : { ...state.session, message: r.error } };
   dirty = true;
+  if (r.ok) offerDoctor();
 }
 /** The pointer while a file waits for its place; true when the event was for it and the view is not to have it. A press that moves away is given back to the view as a drag, as the Fastener tool's click is. */
 function insertPointer(raw: Extract<RawInput, { id: number }>): boolean {
@@ -2324,6 +2334,7 @@ async function importDialogFlow(given?: { name: string; bytes: Uint8Array }, /**
     const r = await loading(`Importing ${name}`, () => importWith(createSession(engine), name, picked.bytes, answers as unknown as ImportOptions));
     if (!r.ok) { state = { ...state, session: { ...state.session, message: r.error } }; dirty = true; return; }
     adopt({ ...r.session, message: r.message }, { name: name.replace(/\.[^.]+$/, "") || "Imported file" });
+    offerDoctor();
     return;
   }
   const from = state.session, gen = projectGen;
@@ -2331,7 +2342,10 @@ async function importDialogFlow(given?: { name: string; bytes: Uint8Array }, /**
   if (movedOn(from, gen)) return say("the model changed meanwhile: try again");
   state = { ...state, session: r.ok ? { ...r.session, message: r.message } : { ...state.session, message: r.error } };
   dirty = true;
+  if (r.ok) offerDoctor();
 }
+/** The mesh just imported is looked at for curves to restore (`dec_mesh_restore`). */
+function offerDoctor(): void { const last = scene(state.session).steps.at(-1); if (last?.type === "importMesh") void doctor.offer(last.id); }
 /** The strip at the bottom with its words and buttons (Exit sketch among them): the bubbles of constraints and numbers stand clear of it (`in_2682`). */
 const bottomBarRect = (): DOMRect | null => { const r = document.getElementById("bottombar")?.getBoundingClientRect(); return r && r.height > 0 ? r : null; };
 let pointerAt: [number, number] = [innerWidth / 2, innerHeight / 2]; // (where the pointer last was: the ring opened by a key stands there)
@@ -2441,6 +2455,11 @@ function dispatch(i: Intent, again = false) {
   if (i.type === "cancelWork" || i.type === "escape") sections.cancel(); // (a wheel's sections being worked out, `in_2475`)
   if (i.type === "cancelWork") engine.cancel?.(); // (stops the kernel's job and what waits; the step is taken back by the escape below, `dec_work_limits_hold`)
   if (!state) return; // (input before the page has started: there is no state to apply it to yet)
+  if (doctor.open) { // (the preview of the file doctor: a click keeps a surface as it was, Esc puts it away, nothing under it is lit, `dec_mesh_restore`)
+    if (i.type === "click") return void doctor.tap(i.x, i.y);
+    if (i.type === "escape") return doctor.close();
+    if (i.type === "hover") return;
+  }
   if (i.type === "menu" && !i.button && learn.questionUp()) return; // (no ring over the first questions: a long press or a right click there blurred them out)
   if (i.type === "runAction" && i.id === EXPLODE_ID && state.exploded === null && (hardware || pendingInsert)) { // (the tools the page itself holds, which the controller does not see: the exploded view is not begun over them, `dec_feature_assembly_aids`)
     closeMenus();
@@ -2798,7 +2817,8 @@ function frame(now: number) {
     const buildsBefore = buildStats.runs;
     view.setScene(m.scene, m.mesh);
     view.setTool(m.pending);
-    view.setHiddenBodies(m.hiddenBodies);
+    const looked = doctor.frame();
+    view.setHiddenBodies(looked.hide ? [...(m.hiddenBodies ?? []), ...(hiddenItemsOf(m.scene, state.session.outcome, bodiesOfStep(m.scene, looked.hide)) ?? [])] : m.hiddenBodies);
     view.setBodyColors(m.bodyColors);
     view.setThin(m.thin);
     view.setClash(m.clash);
@@ -2990,7 +3010,7 @@ function frame(now: number) {
         return lessonLine && !(refused && now - refusedAt < 4000) ? [{ kind: "status", text: lessonLine.text, whole: true, lesson: true }, ...l] : l; // (the others stay behind the line: the message button opens them and the bar keeps their buttons, `in_3190`)
       };
     toolChip.note(notices.folded().on, notices.folded().dot, () => notices.unfold(), notices.folded().warn);
-    notices.update(withStaleDrawing(withWaitingFile(withLesson([...(toolChip.instruction() ? [{ kind: "status" as const, text: toolChip.instruction() }] : []), ...(offer ? [offer] : []), ...(hiddenNote ? [hiddenNote] : []), ...(learnNote && !shownNotices.some((n) => n.kind === "done") ? [...shownNotices, learnNote] : shownNotices), ...(!offer && backupNote ? [backupNote] : [])]), lastDevice === "touch")), { onPage, bubble: (id) => bubbles.rectOf(id), touch: lastDevice === "touch", now });
+    notices.update(withStaleDrawing(withWaitingFile(withLesson([...(toolChip.instruction() ? [{ kind: "status" as const, text: toolChip.instruction() }] : []), ...(offer ? [offer] : []), ...((n) => (n ? [n] : []))(doctor.notice()), ...(hiddenNote ? [hiddenNote] : []), ...(learnNote && !shownNotices.some((n) => n.kind === "done") ? [...shownNotices, learnNote] : shownNotices), ...(!offer && backupNote ? [backupNote] : [])]), lastDevice === "touch")), { onPage, bubble: (id) => bubbles.rectOf(id), touch: lastDevice === "touch", now });
     toolChip.inline(notices.inline()); // (a sketch's pencil and eye stand in the bar's row, not in the words' line, `in_2970`)
     { const shown = f.done ?? (learnNote && !f.notices.some((n) => n.kind === "done") ? learnNote : null), d = shown?.text ?? ""; if (d && d !== doneWas) { if (shown?.side === "menu") controls.flashMenu(); else if (shown?.side !== "env") controls.flashList(); } doneWas = d; }
     controls.hint(f.lookHint);

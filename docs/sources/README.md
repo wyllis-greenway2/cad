@@ -326,3 +326,13 @@ Looked up by the AI at the owner's request, to check the preset table. **Only Au
 | SolidWorks forum thread on exported face names (https://forum.solidworks.com/thread/207093), 2026-12-23 | searched | copyright, web pages | the same | `docs/reviews/stable_face_ids_unsolved_2026-12-23.md` |
 | Web search on free plans' export limits (Shapr3D, Onshape, Fusion), mostly secondary pages, e.g. https://checkthat.ai/brands/shapr3d/pricing, https://openshape3d.com/articles/free-shapr3d-alternatives, 2026-12-24 | searched | copyright, web pages | Shapr3D's free plan is reported to export STL/3MF at low resolution only; no such limit found for Onshape or Fusion; not checked on the vendors' own pages | `docs/handoff.md` 2954 |
 | FreeCAD parts library (https://github.com/FreeCAD/FreeCAD-library), 2026-12-24 | read | parts CC BY 3.0, each by its own author; code LGPL-2.1+ | STEP and STL parts as test inputs for the file doctor prototype; not kept in the repository | `prototypes/file-doctor/README.md` |
+
+## Part splitters for 3D printing (`q_part_splitter`, `in_3374`)
+
+| Source | Status | Rights | Used for | Recorded in |
+|---|---|---|---|---|
+| GitHub issues: OrcaSlicer 6976 and 5649, BambuStudio 13185 and 7565, PrusaSlicer 9382, 9771 and 15849 (https://github.com/OrcaSlicer/OrcaSlicer/issues/6976 and the like), 2026-12-24 | read, second hand (a subagent's summary) | public issue pages | users' complaints about slicer cut tools | `q_part_splitter` |
+| dovetail, README (https://github.com/mitsinsar/dovetail), 2026-12-24 | read, second hand (a subagent's summary) | not checked; no code used | what a free splitter already does | `q_part_splitter` |
+| Fabbaloo on LuBan's price and alternatives (https://www.fabbaloo.com/news/free-3d-splitter-tool-simplifies-breaking-large-models-into-printable-segments), inov3d (https://inov3d.net/luban/), splicestl (https://splicestl.com/split-stl-luban), 2026-12-24 | searched | web articles; splicestl is a competitor | likes and dislikes of LuBan | `q_part_splitter` |
+| Vendor tool pages: PrintPal (https://printpal.io/tools/3d-model-splitter), any3d.cc, stl-splitter.com, split.actionbox.ca, printsplit.com, EasySlice Print (https://extensions.blender.org/add-ons/easy-slice-print/), 2026-12-24 | searched | vendor pages | which splitters exist | `q_part_splitter` |
+| Guides and forums on splitting, fit and assembly: x3dstudios.com, 3dx.info, sovol3d.com, Prusa forum and help, Bambu forum and wiki, 2026-12-24 | searched | web pages | fit values, assembly problems, mesh errors | `q_part_splitter` |

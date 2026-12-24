@@ -17,7 +17,7 @@ export const featureOf = (st: Pick<Step, "type" | "params">): string | null => (
 
 /** The plain name of a kind of step, for the sentence that says it cannot be repeated on its own yet. */
 const KIND_WORDS: Partial<Record<Step["type"], string>> = {
-  pushPull: "a push / pull of a face", edgeMod: "a fillet or chamfer", revolve: "a revolve", loft: "a loft", sweep: "a sweep", hollow: "a hollow", move: "a move", rotate: "a turn", scale: "a scale",
+  pushPull: "a push / pull of a face", edgeMod: "a fillet or chamfer", revolve: "a revolve", loft: "a loft", sweep: "a sweep", hollow: "a hollow", split: "a split", move: "a move", rotate: "a turn", scale: "a scale",
   pattern: "a repeat", combine: "a Boolean", reshape: "a reshaped part of a body", import: "an imported body", importMesh: "an imported mesh", delete: "a delete",
 };
 /** What can be repeated on its own so far, said after every refusal. */

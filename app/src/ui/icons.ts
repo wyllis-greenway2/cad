@@ -13,6 +13,7 @@ const ICONS: Record<string, string> = {
   fastener: svg('<path d="M3 2.5h10l-3.2 2.2h-3.6z" fill="currentColor" fill-opacity=".18"/><path d="M6.2 4.7v8.8L8 15l1.8-1.5V4.7"/><path d="M6.2 7.2h3.6M6.2 9.6h3.6M6.2 12h3.6" stroke-width="1"/>'),
   // change the numbers of a step in the History (`dec_history_navigation`)
   history: svg('<path d="M2 8a6 6 0 1 0 6-6 6.5 6.5 0 0 0-4.5 1.83L2 5.33"/><path d="M2 2v3.33h3.33"/><path d="M8 4.7V8l2.6 1.3"/>'), // (an arrow going back round a clock, `in_1999`)
+  restore: svg('<path d="M2.5 11.5L5 5l6-1.5 2.5 7"/><path d="M2.5 11.5C4 5.5 9.500 2 13.5 10.5"/>'),
   pencil: svg('<path d="M2.5 13.5l.8-3.2 7.6-7.6 2.4 2.4-7.6 7.6z"/><path d="M9.2 4.4l2.4 2.4"/>'),
   // a hard body (`in_473`): two blocks that stop against each other
   pivot: svg('<circle cx="8" cy="8" r="1.8" fill="currentColor" stroke="none"/><path d="M12.6 5.4A5.4 5.4 0 1 0 13.4 8.6"/><path d="M13.6 3.6l-.9 2.4-2.4-.9" stroke-width="1.3"/>'),
@@ -65,6 +66,7 @@ Object.assign(ICONS, {
   revolve: svg('<path d="M9.5 1.5v13" stroke-dasharray="1.5 1.3" stroke-width="1.1"/><path d="M9.5 14H5M7.2 14v-3.4C3.8 9.8 2.8 6.4 3.2 2.8h6.3" fill="currentColor" fill-opacity=".22"/><path d="M11.4 3.2a5 5 0 0 1 2.6 5"/><path d="M12.2 7.4l1.8 1 .9-1.9" stroke-width="1.3"/>'), // (a profile beside its axis turned round it: the arc under it with its head is the turn, `in_427`, `in_1194`)
   wireframe: svg('<path d="M2.5 5.5l5.5-3 5.5 3v6l-5.5 3-5.5-3z"/><path d="M2.5 5.5L8 8.5l5.5-3M8 8.5v6" stroke-dasharray="1.6 1.4"/>'), // (a block seen through, `in_386`)
   hollow: svg('<path d="M2.5 5.5l5.5-3 5.5 3v6l-5.5 3-5.5-3z"/><path d="M2.5 5.5L8 8.5l5.5-3M8 8.5v6"/><path d="M5.3 5.4L8 4l2.7 1.4L8 6.9z" fill="currentColor" fill-opacity=".55" stroke-width="1"/>'), // (a block with a cavity inside, `in_391`)
+  split: svg('<path d="M6.5 3.5h-4v9h4z" fill="currentColor" fill-opacity=".22"/><path d="M9.5 3.5h4v9h-4z" fill="currentColor" fill-opacity=".22"/><path d="M8 1.5v13" stroke-dasharray="1.6 1.4"/>'), // (a block cut in two)
   invert: svg('<path d="M3 5.5h8.5"/><path d="M9.5 3.2L12 5.5 9.5 7.8"/><path d="M13 10.5H4.5"/><path d="M6.5 8.2L4 10.5 6.5 12.8"/>'), // (swap: the other way round, `in_393`)
   game: svg('<circle cx="8" cy="8" r="4.2"/><path d="M8 1.5v3M8 11.5v3M1.5 8h3M11.5 8h3"/><circle cx="8" cy="8" r=".9" fill="currentColor" stroke="none"/>'), // (a crosshair: flying through the model, `in_393`)
   // cross section (`in_2147`): a body with a plane through it and a knife cutting it; the half-cut body below is the bar's cut view
