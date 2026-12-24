@@ -10918,6 +10918,9 @@ Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date un
 
 `in_3456`: a restored part's round wall could not be resized: the fitted numbers were off by about 1e-7 mm, so faces only nearly met. `surfacesolid.mjs` rounds them to 1e-5 mm; on the owner's post +1, -1 and +7.64 mm now work in node, +1 and +7.64 giving the same volumes as a STEP of the same shape. Not tried in a page. Pinned in the roadmap: an STL already finely cut gets no offer and so cannot become a solid; a mesh that cannot become a solid cannot keep the smoother shape; a re-imported restored mesh can be offered a damaging restore.
 
-## Handoff 3019 — 2026-12-24
+## Handoff 3019
+`in_3457`: the splitter waits for Apply, starts at eight pieces, limit 64 raised to 512, and the dowels take fewer geometry operations (one trial each, one cut a piece). **Run: typecheck, layers, node --check of the interpreter, check_i18n, check_words, check_docs; not run, and no timing measured** (`in_1773`). **Next:** the owner tries it; if still slow, time it in a testing session.
 
-`in_3457`: **Make solid** for a mesh with nothing to smooth, and a mesh that makes no solid is kept as the smoother mesh (up to 6,000 triangles; `smoothedShells`). Checked in node through the app's import, step and export: fine cylinder and plate become solids (3 and 7 faces), the shaft coupler stays a mesh with the note. **The buttons and words are not tried in a page**; translations are machine made. Typecheck, layers, i18n, words, docs pass.
+## Handoff 3020 — 2026-12-24
+
+`in_3458`: **Make solid** for a mesh with nothing to smooth, and a mesh that makes no solid is kept as the smoother mesh (up to 6,000 triangles; `smoothedShells`). Checked in node through the app's import, step and export: fine cylinder and plate become solids (3 and 7 faces), the shaft coupler stays a mesh with the note. **The buttons and words are not tried in a page**; translations are machine made. Typecheck, layers, i18n, words, docs pass.

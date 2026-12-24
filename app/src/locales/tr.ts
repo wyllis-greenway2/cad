@@ -180,7 +180,7 @@ export const TR: Record<string, string> = {
   "Too big: {0}": "Çok büyük: {0}",
   "a piece size is at least 10 mm": "parça en az 10 mm olmalı",
   "select the body to split": "bölünecek gövdeyi seçin",
-  "that is more than 64 pieces: use a bigger piece size": "64 parçadan fazla olur: daha büyük parça boyu kullanın",
+  "that is more than 512 pieces: use a bigger piece size": "512 parçadan fazla olur: daha büyük parça boyu kullanın",
   "type the places of the cuts, with spaces between": "kesim yerlerini boşlukla ayırarak yazın",
   "Width (X)": "Genişlik (X)",
   "Depth (Y)": "Derinlik (Y)",

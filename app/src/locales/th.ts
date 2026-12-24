@@ -180,7 +180,7 @@ export const TH: Record<string, string> = {
   "Too big: {0}": "ใหญ่เกิน: {0}",
   "a piece size is at least 10 mm": "ชิ้นต้องมีขนาดอย่างน้อย 10 mm",
   "select the body to split": "เลือกบอดี้ที่จะแบ่ง",
-  "that is more than 64 pieces: use a bigger piece size": "จะได้เกิน 64 ชิ้น ให้ใช้ขนาดชิ้นใหญ่ขึ้น",
+  "that is more than 512 pieces: use a bigger piece size": "จะได้เกิน 512 ชิ้น ให้ใช้ขนาดชิ้นใหญ่ขึ้น",
   "type the places of the cuts, with spaces between": "พิมพ์ตำแหน่งรอยตัดโดยเว้นวรรค",
   "Width (X)": "กว้าง (X)",
   "Depth (Y)": "ลึก (Y)",

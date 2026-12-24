@@ -180,7 +180,7 @@ export const HI: Record<string, string> = {
   "Too big: {0}": "बहुत बड़े: {0}",
   "a piece size is at least 10 mm": "टुकड़े का माप कम से कम 10 mm हो",
   "select the body to split": "बाँटने वाली बॉडी चुनें",
-  "that is more than 64 pieces: use a bigger piece size": "इससे 64 से अधिक टुकड़े बनते हैं: बड़ा माप लें",
+  "that is more than 512 pieces: use a bigger piece size": "इससे 512 से अधिक टुकड़े बनते हैं: बड़ा माप लें",
   "type the places of the cuts, with spaces between": "कट के स्थान खाली जगह देकर लिखें",
   "Width (X)": "चौड़ाई (X)",
   "Depth (Y)": "गहराई (Y)",

@@ -180,7 +180,7 @@ export const KO: Record<string, string> = {
   "Too big: {0}": "너무 큼: {0}",
   "a piece size is at least 10 mm": "조각 크기는 10 mm 이상입니다",
   "select the body to split": "분할할 바디를 선택하세요",
-  "that is more than 64 pieces: use a bigger piece size": "조각이 64개를 넘습니다. 더 큰 크기를 쓰세요",
+  "that is more than 512 pieces: use a bigger piece size": "조각이 512개를 넘습니다. 더 큰 크기를 쓰세요",
   "type the places of the cuts, with spaces between": "절단 위치를 공백으로 구분해 입력하세요",
   "Width (X)": "너비 (X)",
   "Depth (Y)": "깊이 (Y)",

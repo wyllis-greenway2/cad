@@ -180,7 +180,7 @@ export const FI: Record<string, string> = {
   "Too big: {0}": "Liian suuria: {0}",
   "a piece size is at least 10 mm": "palan koko on vähintään 10 mm",
   "select the body to split": "valitse jaettava kappale",
-  "that is more than 64 pieces: use a bigger piece size": "paloja tulisi yli 64: käytä suurempaa palakokoa",
+  "that is more than 512 pieces: use a bigger piece size": "paloja tulisi yli 512: käytä suurempaa palakokoa",
   "type the places of the cuts, with spaces between": "kirjoita leikkausten paikat välilyönnein",
   "Width (X)": "Leveys (X)",
   "Depth (Y)": "Syvyys (Y)",

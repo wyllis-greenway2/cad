@@ -5129,7 +5129,7 @@ function splitGrid(op, ctx) {
   const size = [0, 1, 2].map((i) => b.max[i] - b.min[i]);
   const cuts = [op.grid.x, op.grid.y, op.grid.z].map((list, i) => [...new Set(list)].filter((v) => v > 1e-3 && v < size[i] - 1e-3).sort((p, q) => p - q));
   const count = cuts.map((c) => c.length + 1);
-  if (count[0] * count[1] * count[2] > 64) throw new Error("that is more than 64 pieces: use a bigger piece size");
+  if (count[0] * count[1] * count[2] > 512) throw new Error("that is more than 512 pieces: use a bigger piece size"); // (a guard against a slip in typing, not a limit of the method)
   const edges = cuts.map((c, i) => [b.min[i] - 1, ...c.map((v) => b.min[i] + v), b.max[i] + 1]);
   const spread = Math.max(0, op.spread);
   const cells = new Map();
@@ -5139,10 +5139,12 @@ function splitGrid(op, ctx) {
     if (!solidsOf(shape).length || !(measureVolume(shape) > 1e-6)) continue;
     // beside the body along x, and spread about the body's own middle across it
     const move = at.map((v, a) => (a === 0 ? size[0] + 20 + v * spread : (v - (count[a] - 1) / 2) * spread));
-    cells.set(at.join(), { at, shape, move });
+    cells.set(at.join(), { at, shape, move, holes: [], boxes: [] });
   }
   const pins = [];
   const dowel = op.dowel;
+  // the holes are chosen first and cut all at once, one boolean a piece: a trial costs one boolean, and holes are kept apart by their boxes
+  const overlaps = (p, q) => [0, 1, 2].every((k) => p[0][k] < q[1][k] && q[0][k] < p[1][k]);
   if (dowel) for (const cell of cells.values()) for (let a = 0; a < 3; a++) {
     const other = cells.get(cell.at.map((v, k) => (k === a ? v + 1 : v)).join());
     if (!other) continue;
@@ -5154,26 +5156,31 @@ function splitGrid(op, ctx) {
     // two sizes are tried, the second for a thin part
     for (const [dia, depth] of [[dowel.dia, dowel.depth], [dowel.dia * 0.6, dowel.depth * 0.67]]) {
       const room = dia / 2 + dowel.wall;
+      // (the dowel and the wall round it must lie within the two pieces' own cells, so one look at the whole part answers for both)
+      if (ru[1] - ru[0] < 2 * room || rv[1] - rv[0] < 2 * room) continue;
       const spots = [];
       for (const [fu, fv] of [[0.2, 0.2], [0.8, 0.8], [0.2, 0.8], [0.8, 0.2], [0.5, 0.5], [0.5, 0.2], [0.5, 0.8], [0.2, 0.5], [0.8, 0.5]]) {
         const p = [0, 0, 0];
-        p[a] = plane; p[u] = ru[0] + (ru[1] - ru[0]) * fu; p[v] = rv[0] + (rv[1] - rv[0]) * fv;
-        if (spots.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 3 * room)) continue;
-        const solidRound = (shape, from) => measureVolume(shape.clone().intersect(makeCylinder(room, depth, p.map((x, k) => x + axis[k] * from), axis))) >= 0.98 * Math.PI * room * room * depth;
-        if (!solidRound(cell.shape, -depth) || !solidRound(other.shape, 0)) continue;
+        const inside = (r, f) => Math.min(r[1] - room, Math.max(r[0] + room, r[0] + (r[1] - r[0]) * f));
+        p[a] = plane; p[u] = inside(ru, fu); p[v] = inside(rv, fv);
+        const box = [p.map((x, k) => x - (k === a ? depth : room)), p.map((x, k) => x + (k === a ? depth : room))];
+        if ([...cell.boxes, ...other.boxes].some((q) => overlaps(box, q))) continue;
+        if (measureVolume(t.clone().intersect(makeCylinder(room, 2 * depth, p.map((x, k) => x - axis[k] * depth), axis))) < 0.98 * 2 * Math.PI * room * room * depth) continue;
         spots.push(p);
+        cell.boxes.push(box); other.boxes.push(box);
         if (spots.length === 2) break;
       }
       for (const p of spots) {
         const reach = depth + dowel.clearance;
         const hole = makeCylinder((dia + dowel.clearance) / 2, 2 * reach, p.map((x, k) => x - axis[k] * reach), axis);
-        cell.shape = cell.shape.cut(hole.clone());
-        other.shape = other.shape.cut(hole);
+        cell.holes.push(hole.clone());
+        other.holes.push(hole);
         pins.push(makeCylinder(dia / 2, 2 * depth, p.map((x, k) => x - axis[k] * depth + (cell.move[k] + other.move[k]) / 2), axis));
       }
       if (spots.length) break;
     }
   }
+  for (const c of cells.values()) if (c.holes.length) c.shape = c.shape.cut(makeCompound(c.holes));
   const pieces = [...cells.values()].flatMap((c) => lumpsOf(c.shape).map((lump) => lump.translate(c.move)));
   return { kind: "solid", shape: makeCompound([...lumpsOf(target.shape), ...pieces, ...pins]) };
 }

@@ -14464,7 +14464,12 @@ Surface clearance: exports must carry the clearances; asked whether mesh exports
 
 > Okay after I restore this part I can't actually pull its faces or modify it. Also what if I want to restore a poor quality stl but keep it as stl? do I just export as stl again? and what if I have a high quality stl but I want to convert to a real file that I can modify faces on etc? and what if there is a file that cannot be turned into a regular model? can I still improve the stl quality and or use it as an stl in the cad app?
 
-## in_3457 — 2026-12-24 — approval
+## in_3457 — 2026-12-24 — directive
+The splitter: why the 64 piece limit; it is slow and recalculates as things are typed, so perhaps an apply button; start by halving each way (eight pieces).
+
+> Why does it stop working at more than 64 pieces? Also it seems to be really slow, maybe partially because it keeps recalculating when I type anything at all, perhaps we should have an update and apply button on the menu. Also if you are going to the part splitter at all, then whatever size the part is must be too big, so perhaps we should default to always just quarter it to start which in 3d I believe would be 8 pieces?
+
+## in_3458 — 2026-12-24 — approval
 
 (answering "Should I add **Make solid** and let you keep the smoother mesh when a solid isn't possible?")
 

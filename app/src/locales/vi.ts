@@ -180,7 +180,7 @@ export const VI: Record<string, string> = {
   "Too big: {0}": "Quá lớn: {0}",
   "a piece size is at least 10 mm": "mảnh phải ít nhất 10 mm",
   "select the body to split": "chọn khối cần chia",
-  "that is more than 64 pieces: use a bigger piece size": "hơn 64 mảnh: hãy dùng cỡ mảnh lớn hơn",
+  "that is more than 512 pieces: use a bigger piece size": "hơn 512 mảnh: hãy dùng cỡ mảnh lớn hơn",
   "type the places of the cuts, with spaces between": "nhập vị trí các vết cắt, cách nhau bằng dấu cách",
   "Width (X)": "Rộng (X)",
   "Depth (Y)": "Sâu (Y)",

@@ -180,7 +180,7 @@ export const CS: Record<string, string> = {
   "Too big: {0}": "Příliš velké: {0}",
   "a piece size is at least 10 mm": "velikost dílu je alespoň 10 mm",
   "select the body to split": "vyberte těleso k rozdělení",
-  "that is more than 64 pieces: use a bigger piece size": "to je více než 64 dílů: zvolte větší velikost dílu",
+  "that is more than 512 pieces: use a bigger piece size": "to je více než 512 dílů: zvolte větší velikost dílu",
   "type the places of the cuts, with spaces between": "napište místa řezů oddělená mezerami",
   "Width (X)": "Šířka (X)",
   "Depth (Y)": "Hloubka (Y)",
