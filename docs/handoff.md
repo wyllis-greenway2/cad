@@ -5862,3 +5862,6 @@ The human asked (`in_1632`) for the arrow to be generic for anything that moves 
 
 ## Handoff 1571
 `in_1856`: **engine trial, stage 0** (`prototypes/clearance-offset/`, run; no project tests run). Moving faces one by one with `moveFace`/`offsetFace` works for holes and sharp pockets, not for adding to rods, bosses and seats, slots, or chamfered and rounded shapes. Three faults in `moveFace` pinned in `docs/roadmap.md`. Proposed next: trial `BRepOffset_MakeOffset` in a rebuilt kernel (the Docker daemon was not running here; `ghcr.io` answers). Waiting for the human.
+
+## Handoff 1572
+`in_1857`: the human has another Claude on the face-move problem, so this session leaves `pull.ts` and the kernel alone (the faults stay pinned in `docs/roadmap.md`; nothing was changed). Answered: the clearance data, tool, ghosts and measuring do not wait for the fix; applying clearances at export does.

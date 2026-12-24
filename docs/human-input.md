@@ -7373,3 +7373,8 @@ Asked "Accept the clearance design and plan the real build?": accepts the design
 Asks for stage 0 of the clearance plan, the engine trial.
 
 > Start the engine trial
+
+## in_1857 — 2026-12-24 — directive
+Sent in place of an answer to the AI's question about testing the face-move fix: another Claude is on the problem; asks whether the clearance tool can go ahead without the fix.
+
+> Actually I have another claude working on this problem, can we proceed to finish the clearance tool or do we need these bugs fixed first?
