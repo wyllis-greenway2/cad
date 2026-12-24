@@ -10931,3 +10931,7 @@ Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date un
 
 ## Handoff 2968 — 2026-12-24
 `in_3460`: the open or picked sketch no longer pulses (replaces `in_3179`), and its figures have a plain teal fill (opacity 0.15, `sketchFocusOpacity`, the AI's number); other sketches are hatched as before. With lines of two or more sketches picked none counts as picked. **Not seen in a page**, no test run (`test/style.test.ts` lost its pulse colour line). Checked: typecheck, docs.
+
+## Handoff 3022 — 2026-12-24
+
+The human showed a restored filleted block imported again: restore bent it (up to 0.85 mm) and could not make it solid. Fixed in the recogniser: a very shallow cylinder with one facet taking most of its turn is a flat wall with a strip beside it, not a curve (`fit.ts`); leftover triangles of small flats join the round they run off one at a time (`restore.ts`). It now reads as 6 flats, 12 cylinders, 8 spheres and becomes a 26-face solid (in node, not in a page). 61 sample files compared before and after: only the block and cone files differ. **The finely cut cone is still wrong** (roadmap).
