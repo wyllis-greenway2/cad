@@ -184,10 +184,11 @@ function remake(h: History, scene: Scene, tail: readonly Command[], failed: Map<
  * A command done at an earlier cursor, put in at the cursor with the commands after it made again on top of it (`dec_insert_step`). A later command that cannot be made again does not refuse the change
  * (`in_2006`; it did): it is kept, marked as failed with its reason, and tried again the next time. The one refusal is about a move of steps among those later commands (`movedOver`).
  */
-function insertExec(h: History, c: Command, back?: Old): Result<History> {
+function insertExec(h: History, asked: Command, back?: Old): Result<History> {
   const tail = h.commands.slice(h.cursor);
-  const first = apply(h.scene, c);
+  const first = apply(h.scene, asked);
   if (!first.ok) return first;
+  const c = keptStepIds(asked, h.scene, first.value);
   const at = h.derive(first.value);
   const failed = new Map<Command, string>();
   const made = remake(h, at, tail, failed);
@@ -285,12 +286,38 @@ export function amend(h: History, index: number, c: Command, patch: (s: Scene) =
   return { ...h, commands, snapshots, scene, ...(undone ? { undone } : {}), ...(replaced ? { replaced } : {}), ...(failed ? { failed } : {}) };
 }
 
+/**
+ * `c` with the ids of the steps it made written into it, when it is a gear or planetary command (alone or in a batch): these take their step ids from the scene's counter as they are applied, so made again
+ * after a change put in before them (`remake`) their steps were renamed, and what named them lost them. A file saved before has none written: it is read as it was, and the ids that reading
+ * gives are written in the same way.
+ */
+export function keptStepIds(c: Command, before: Scene, after: Scene): Command {
+  const had = new Set(before.steps.map((x) => x.id));
+  const made: Record<string, string> = {};
+  const count = new Map<string, number>();
+  for (const st of after.steps) {
+    const gear = st.params.gear;
+    if (typeof gear !== "string") continue;
+    const i = count.get(gear) ?? 0;
+    count.set(gear, i + 1);
+    if (!had.has(st.id)) made[`${gear}/${i}`] = st.id;
+  }
+  for (const set of after.planetaries ?? []) for (const kind of ["carrierStep", "shellStep", "capStep"] as const) { const id = set[kind]; if (id && !had.has(id)) made[`${set.id}/${kind}`] = id; }
+  if (!Object.keys(made).length) return c;
+  const mark = (x: Command): Command => {
+    if (x.type === "batch") { const list = x.commands.map(mark); return list.some((y, i) => y !== x.commands[i]) ? { ...x, commands: list } : x; }
+    if (x.type !== "gear" && x.type !== "setGear" && x.type !== "planetary" && x.type !== "setPlanetary") return x;
+    return Object.entries(made).every(([k, v]) => x.stepIds?.[k] === v) ? x : { ...x, stepIds: { ...x.stepIds, ...made } }; // (the very command when nothing is new: the history's maps are kept by it)
+  };
+  return mark(c);
+}
 export function exec(h: History, c: Command): Result<History> { return place(h, c); }
 /** `exec`; with `back`, the command is a step that was taken out, put back as it was (`putBack`). */
-function place(h: History, c: Command, back?: Old): Result<History> {
-  if (h.inserting && h.cursor < h.commands.length) return insertExec(h, c, back);
-  const r = apply(h.scene, c);
+function place(h: History, asked: Command, back?: Old): Result<History> {
+  if (h.inserting && h.cursor < h.commands.length) return insertExec(h, asked, back);
+  const r = apply(h.scene, asked);
   if (!r.ok) return r;
+  const c = keptStepIds(asked, h.scene, r.value);
   const scene = h.derive(r.value);
   const order = doneOrder(h); // (the number of the new command is after every one of the list, those dropped here too: a step taken out to be made again keeps its own, `Old.done`)
   const old = back ? back.old : takenHere(h); // (the step taken out to be made again: remembered with the command that takes its place)

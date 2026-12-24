@@ -6,13 +6,13 @@ import type { Vec3 } from "../math/vec.ts";
 import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
 import type { Scene, Step } from "./scene.ts";
-import { nextId, bumpCounter } from "./scene.ts";
+import { bumpCounter } from "./scene.ts";
 import type { Part } from "./part.ts";
 import { gearOutline, ringTipHeight } from "./gear.ts";
 import type { GearSpec } from "./gear.ts";
 import { meshWith } from "./mesh.ts";
-import { addGear, setGear, deleteGear, ownedSteps, gearOfPart } from "./gearscene.ts";
-import type { GearRecord } from "./gearscene.ts";
+import { addGear, setGear, deleteGear, ownedSteps, gearOfPart, stepIdFor } from "./gearscene.ts";
+import type { GearRecord, StepIds } from "./gearscene.ts";
 import { fx } from "../shared/numbers.ts";
 
 /** The numbers of a set. The ring's teeth are the sun's and two planets' (`sun + 2 planet`); `width` is the thickness of every gear (mm) and `helix` the sun's (planets and ring take the hand that meshes). `pin` is the planets' pin (mm) and `pinGap` the room left round it (mm); a `carrier` (the plate's thickness, mm, 0 or none: no carrier) has a pin at each planet and a hole for the sun's shaft. */
@@ -202,7 +202,7 @@ interface Extras { carrierStep?: string; shellStep?: string; capStep?: string }
  * The carrier and the housing made again (or taken away) for a layout: their drawn circles (named `d/<id>.*`, all taken out first) and one extrude each, in the places the old ones had, with the names they had. The carrier is one extrude with the plate below the gears' plane
  * (negative) and the pins above it, each figure with its own depth; the housing's tube is an annulus up the gears' width; its cap a disc on a plane of its own above the gears. With a plate gap the carrier is on a plane of its own that far below.
  */
-function extrasScene(s: Scene, rec: PlanetaryRecord, lay: Layout | undefined, old: Extras): { scene: Scene } & Extras {
+function extrasScene(s: Scene, rec: PlanetaryRecord, lay: Layout | undefined, old: Extras, ids?: StepIds): { scene: Scene } & Extras {
   const parts: Record<string, Part> = {};
   for (const p of Object.values(s.parts)) if (!(p.origin === "drawn" && isCarrierPart(rec.id, p.ref))) parts[p.ref] = p;
   const oldIds = [old.carrierStep, old.shellStep, old.capStep].filter((x): x is string => !!x);
@@ -229,7 +229,7 @@ function extrasScene(s: Scene, rec: PlanetaryRecord, lay: Layout | undefined, ol
       return k;
     };
     const step = (kind: keyof Extras, params: Record<string, number | string>, partsOf: Ref[]): void => {
-      const id = old[kind] ?? nextId(cur, "s");
+      const id = old[kind] ?? stepIdFor({ ...cur, steps: [...cur.steps, ...made] }, ids, `${rec.id}/${kind}`);
       const st: Step = { id, type: "extrude", parts: partsOf, params: { ...params, mode: "new", planetary: rec.id } };
       cur = bumpCounter(cur, id);
       made.push(st); out[kind] = id;
@@ -264,7 +264,7 @@ function gearRecord(id: string, plane: Ref, g: { spec: GearSpec; at: Vec3; turn:
 }
 
 /** A set made: its gears (each with the steps that make its body), its carrier if it has one, and its record. */
-export function addPlanetary(s: Scene, rec: Omit<PlanetaryRecord, "sunId" | "ringId" | "planetIds" | "carrierStep" | "shellStep" | "capStep">): Result<Scene> {
+export function addPlanetary(s: Scene, rec: Omit<PlanetaryRecord, "sunId" | "ringId" | "planetIds" | "carrierStep" | "shellStep" | "capStep">, stepIds?: StepIds): Result<Scene> {
   if (planetariesOf(s).some((p) => p.id === rec.id)) return err(`planetary set ${rec.id} already exists`);
   const plane = planeOf(s, rec.plane);
   if (!plane) return err(`plane ${rec.plane} does not exist`);
@@ -277,14 +277,14 @@ export function addPlanetary(s: Scene, rec: Omit<PlanetaryRecord, "sunId" | "rin
   for (const g of gears) {
     const a = addGear(cur, g);
     if (!a.ok) return a;
-    cur = ownedSteps(a.value, g).scene;
+    cur = ownedSteps(a.value, g, stepIds).scene;
   }
-  const { scene: done, ...extras } = extrasScene(cur, full, lay.value, {});
+  const { scene: done, ...extras } = extrasScene(cur, full, lay.value, {}, stepIds);
   return ok({ ...done, planetaries: [...planetariesOf(s), { ...full, ...extras }] });
 }
 
 /** New numbers (and, if given, a new centre or turn) for a set: every gear follows, planets are added or taken away when their number changes, and the carrier is made again (or taken away). Refused, with the reason, if the numbers make no set. */
-export function setPlanetary(s: Scene, id: string, spec: PlanetarySpec, at?: Vec3, turn?: number): Result<Scene> {
+export function setPlanetary(s: Scene, id: string, spec: PlanetarySpec, at?: Vec3, turn?: number, stepIds?: StepIds): Result<Scene> {
   const rec = planetariesOf(s).find((p) => p.id === id);
   if (!rec) return err(`planetary set ${id} does not exist`);
   const plane = planeOf(s, rec.plane);
@@ -295,18 +295,18 @@ export function setPlanetary(s: Scene, id: string, spec: PlanetarySpec, at?: Vec
   const have = rec.planetIds.length, want = spec.planets;
   const ids = idsFor(id, want);
   let cur = s;
-  const set = (gid: string, g: { spec: GearSpec; at: Vec3; turn: number }): Result<Scene> => setGear(cur, gid, g.spec, g.at, g.turn);
+  const set = (gid: string, g: { spec: GearSpec; at: Vec3; turn: number }): Result<Scene> => setGear(cur, gid, g.spec, g.at, g.turn, undefined, stepIds);
   const steps: [string, { spec: GearSpec; at: Vec3; turn: number }][] = [[rec.sunId, lay.value.sun], [rec.ringId, lay.value.ring], ...lay.value.planets.slice(0, Math.min(have, want)).map((p, i): [string, typeof p] => [rec.planetIds[i]!, p])];
   for (const [gid, g] of steps) { const r = set(gid, g); if (!r.ok) return r; cur = r.value; }
   for (let i = have; i < want; i++) { // planets added
     const g = gearRecord(ids.planetIds[i]!, rec.plane, lay.value.planets[i]!);
     const a = addGear(cur, g);
     if (!a.ok) return a;
-    cur = ownedSteps(a.value, g).scene;
+    cur = ownedSteps(a.value, g, stepIds).scene;
   }
   for (let i = want; i < have; i++) { const r = deleteGear(cur, rec.planetIds[i]!); if (!r.ok) return r; cur = r.value; } // planets taken away
   const next: PlanetaryRecord = { ...rec, at: [...at2] as unknown as Vec3, spec: { ...spec }, ...(turn2 ? { turn: turn2 } : { turn: undefined }), ...ids };
-  const { scene: done, ...extras } = extrasScene(cur, next, lay.value, { carrierStep: rec.carrierStep, shellStep: rec.shellStep, capStep: rec.capStep });
+  const { scene: done, ...extras } = extrasScene(cur, next, lay.value, { carrierStep: rec.carrierStep, shellStep: rec.shellStep, capStep: rec.capStep }, stepIds);
   const { carrierStep: _c, shellStep: _h, capStep: _p, ...bare } = next;
   return ok({ ...done, planetaries: planetariesOf(s).map((p) => (p === rec ? { ...bare, ...extras } : p)) });
 }

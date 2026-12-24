@@ -465,8 +465,8 @@ function leftOutSaid(before: Record<string, string> | undefined, now: Record<str
   if (!ids.length) return null;
   const one = ids.length === 1;
   return one
-    ? `a round or chamfer could not be made on the body as it is now and is left out (${now![ids[0]!]}): the History marks it; make it again on the new edge, or undo`
-    : `${ids.length} rounds or chamfers could not be made on the body as it is now and are left out (${now![ids[0]!]}): the History marks them; make them again on the new edge, or undo`;
+    ? `a round or chamfer could not be made on the body as it is now and is left out (${plainError(now![ids[0]!])}): the History marks it; make it again on the new edge, or undo`
+    : `${ids.length} rounds or chamfers could not be made on the body as it is now and are left out (${plainError(now![ids[0]!])}): the History marks them; make them again on the new edge, or undo`;
 }
 
 /**

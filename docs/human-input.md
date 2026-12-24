@@ -14122,6 +14122,12 @@ Approves the AI's three steps (remove its `next/` code, rebuild step 1 in `app/`
 
 > yes can you do what you propose 1 2 and 3 and set claude/exciting-ptolemy-rdfums as the default branch, and remove next/ so that this doesn't happen again, we should keep an old copy of /next somewhere in case we need to reference it later but all claudes always mistakenly fall into that trap
 
+## in_3383 — 2026-12-24 — directive
+
+> okay lets do the fixes worth doing now, then work on the honesty
+
+(the answer to "Should I apply the four small fixes and then run a full testing session?": the four fixes listed in the message (the broken-round message, the unsure note for a sketch on a divided face, grid repeat copy numbering, gear step ids), then the honesty work in the order listed: a visible mark in the History on an unsure step, a way to pick a lost face or edge again, warnings on the guesses that are silent. A testing session was not asked for.)
+
 ## in_3390 — 2026-12-24 — directive
 
 > okay lets get the tests green, also before we run them all maybe we should just check if they are even applicable anymore? some unit tests were written a long time ago and a lot changed, and also maybe we should review if we need more unit tests to lock in new behavior that we have now? So maybe review the unit test system overall, then run the tests?

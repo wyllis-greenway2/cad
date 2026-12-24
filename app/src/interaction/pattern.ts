@@ -114,7 +114,9 @@ export function patternCommand(scene: Scene, op: Op): Command | null {
     if (op.editStep) return { type: "setStepParams", id: op.editStep, params: { ...numbers, ...featureParam(op, true) } };
     const mine = scene.parts[op.parts[0]!];
     const body: Record<string, string> = mine?.kind === "body" && mine.ref !== BODY_OBJECT && mine.id ? { body: mine.id } : {};
-    return { type: "addStep", step: { id: nextId(scene, "s"), type: "pattern", parts: op.parts, params: { mode: kind, ...numbers, ...body, ...featureParam(op, false) } } };
+    // (the copies' faces are named by their place, not by the counts; a step made before has no mark and keeps the names it had. The number is the place whose copy a repeat of a feature names by the step itself)
+    const byPlace = { byPlace: kind !== "linear" || params[0]! > 1 ? 1 : params[2]! > 1 ? 1000 : 1000000 };
+    return { type: "addStep", step: { id: nextId(scene, "s"), type: "pattern", parts: op.parts, params: { mode: kind, ...numbers, ...byPlace, ...body, ...featureParam(op, false) } } };
   }
   // a drawn figure: a repeat that keeps its numbers, its copies made from it (`in_257`): changing the numbers later changes the copies, and the copies keep their names
   const withFrame = op.frame ? [...params, ...op.frame.flat()] : params; // (the mover's axes follow the six numbers, `in_440`)

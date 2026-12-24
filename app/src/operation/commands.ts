@@ -29,6 +29,7 @@ import { addProjection, deleteProjection, projectionsWithout, projectionsOf, pro
 import type { TextRecord, TextChange } from "./text.ts";
 import { addText, setText, deleteText, textsOf, textOfPart, withoutTexts, textsWithout, textsMoved, partsOfText } from "./text.ts";
 import { addGear, setGear, deleteGear, ownedSteps } from "./gearscene.ts";
+import type { StepIds } from "./gearscene.ts";
 import { addCoupling, setCoupling, deleteCoupling } from "./coupling.ts";
 import { setPivot, deletePivot } from "./pivot.ts";
 import { addPlanetary, setPlanetary, deletePlanetary } from "./planetary.ts";
@@ -140,8 +141,8 @@ export type Command =
   | ({ type: "setText"; id: string } & TextChange)
   | { type: "deleteText"; id: string }
   /** a gear that keeps its numbers (`gearscene.ts`, `dec_gear_tool`): its parts are made from this record; `setGear` gives it new numbers (and a new centre), `deleteGear` takes it away */
-  | { type: "gear"; id: string; plane: Ref; at: Vec3; spec: GearSpec; /** radians */ turn?: number; /** the gear it was meshed with (`GearRecord.meshWith`) */ meshWith?: string }
-  | { type: "setGear"; id: string; spec: GearSpec; at?: Vec3; /** the gear turned about its centre in its plane, radians (0 puts it back) */ turn?: number; /** a cam's follower (null takes it away) */ follower?: { mate: string; side: 1 | -1 } | null }
+  | { type: "gear"; id: string; plane: Ref; at: Vec3; spec: GearSpec; /** radians */ turn?: number; /** the gear it was meshed with (`GearRecord.meshWith`) */ meshWith?: string; /** the ids of the steps it made (`keptStepIds`), for this one and the three below */ stepIds?: StepIds }
+  | { type: "setGear"; id: string; spec: GearSpec; at?: Vec3; /** the gear turned about its centre in its plane, radians (0 puts it back) */ turn?: number; /** a cam's follower (null takes it away) */ follower?: { mate: string; side: 1 | -1 } | null; stepIds?: StepIds }
   | { type: "deleteGear"; id: string }
   /** a link between two joints (`coupling.ts`): the second moves by the ratio times what the first does */
   | { type: "couple"; a: string; b: string; ka: "turn" | "slide"; kb: "turn" | "slide"; ratio: number; id?: string }
@@ -151,8 +152,8 @@ export type Command =
   | { type: "pivot"; body: string; point: Vec3; dir: Vec3; /** where it goes back to (degrees from where it is drawn); null: none; not given: as it was */ rest?: number | null }
   | { type: "deletePivot"; body: string }
   /** a planetary set that keeps its numbers (`planetary.ts`, `dec_planetary_gears`): a sun, planets and a ring (gear records of their own) and an optional carrier; `setPlanetary` gives it new numbers (and a new centre or turn), `deletePlanetary` takes it all away */
-  | { type: "planetary"; id: string; plane: Ref; at: Vec3; spec: PlanetarySpec; /** radians */ turn?: number }
-  | { type: "setPlanetary"; id: string; spec: PlanetarySpec; at?: Vec3; turn?: number }
+  | { type: "planetary"; id: string; plane: Ref; at: Vec3; spec: PlanetarySpec; /** radians */ turn?: number; stepIds?: StepIds }
+  | { type: "setPlanetary"; id: string; spec: PlanetarySpec; at?: Vec3; turn?: number; stepIds?: StepIds }
   | { type: "deletePlanetary"; id: string }
   /** the whole model stretched by a factor along each world axis about a point (`dec_scale_axes`): the drawing and the distances of the steps, so the extrusions stay exact */
   | { type: "stretch"; factors: Vec3; pivot: Vec3; /** only this body of several (its name), or only these drawn parts (`in_390`) */ body?: string; parts?: Ref[] }
@@ -658,17 +659,17 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
       const r = addGear(s, rec);
       if (!r.ok) return r;
       const made = bumpCounter(r.value, c.id);
-      return ok(ownedSteps(made, rec).scene); // (a gear that has a body made with it comes with the steps that make it, `in_598`, `in_608`)
+      return ok(ownedSteps(made, rec, c.stepIds).scene); // (a gear that has a body made with it comes with the steps that make it, `in_598`, `in_608`)
     }
-    case "setGear": return setGear(s, c.id, c.spec, c.at, c.turn, c.follower);
+    case "setGear": return setGear(s, c.id, c.spec, c.at, c.turn, c.follower, c.stepIds);
     case "deleteGear": return deleteGear(s, c.id);
     case "couple": return addCoupling(s, c);
     case "setCoupling": return setCoupling(s, c.id, { ...(c.ratio !== undefined ? { ratio: c.ratio } : {}), ...(c.ka ? { ka: c.ka } : {}), ...(c.kb ? { kb: c.kb } : {}) });
     case "deleteCoupling": return deleteCoupling(s, c.id);
     case "pivot": return setPivot(s, c.body, c.point, c.dir, c.rest);
     case "deletePivot": return deletePivot(s, c.body);
-    case "planetary": return addPlanetary(s, { id: c.id, plane: c.plane, at: c.at, spec: c.spec, ...(c.turn ? { turn: c.turn } : {}) });
-    case "setPlanetary": return setPlanetary(s, c.id, c.spec, c.at, c.turn);
+    case "planetary": return addPlanetary(s, { id: c.id, plane: c.plane, at: c.at, spec: c.spec, ...(c.turn ? { turn: c.turn } : {}) }, c.stepIds);
+    case "setPlanetary": return setPlanetary(s, c.id, c.spec, c.at, c.turn, c.stepIds);
     case "deletePlanetary": return deletePlanetary(s, c.id);
     case "batch": {
       let cur = s;
