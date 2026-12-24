@@ -9,7 +9,8 @@
 // Edges and faces are read edge by edge. A body is its outline: OpenCASCADE's hidden-line projection (`HLRBRep_Algo` through replicad's `makeProjectedEdges`) gives every edge and silhouette of the body in the
 // plane, seen and hidden, and the pieces kept are those with the body's shadow on one side and nothing on the other (the shadow is the body's faces, meshed finely and laid on the plane). So a hole that goes
 // right through is part of the outline, and an edge inside the shadow is not.
-import { edgeByName } from "./facenames.mjs";
+import { edgeByName, namedEdgeRefs } from "./facenames.mjs";
+import { piecesOf } from "../splitfaces.mjs";
 import { makeProjectedEdges, ProjectionCamera, makeVertex, measureDistanceBetween, getOC } from "replicad";
 import { facesOf, edgesOf } from "./topo.mjs";
 import { lumpsOf, lumpsByName, solidKey, box as boxOf } from "./bodies.mjs";
@@ -286,16 +287,33 @@ function edgeOf(shape, present, q) {
   return near;
 }
 
+/** The request with every piece of a face (and the edges between the pieces of an edge's faces) that has been divided since it was picked (`dec_split_face_both_pieces`); a face or an edge that does not say what had divided it is as it was. */
+function onPieces(present, q, order) {
+  if (!q.faces?.some((f) => f.cuts) && !q.edges?.some((e) => e.cuts)) return q;
+  const faces = q.faces?.flatMap((f) => {
+    if (!f.cuts || !f.name) return [f];
+    const got = piecesOf(present.faceNames, f.name, f.cuts, order).faces;
+    const own = (present.faceNames ?? []).some((m) => m.name === f.name || m.also?.includes(f.name));
+    return got.length === 0 || (got.length === 1 && own) ? [f] : got.map((m) => ({ name: m.name, point: m.c, ...(f.n ? { n: m.n } : {}) }));
+  });
+  const edges = q.edges?.flatMap((e) => {
+    if (!e.cuts || !e.name) return [e];
+    try { return namedEdgeRefs(present.edgeNames, [e], present.faceNames, order); } catch { return [e]; }
+  });
+  return { ...q, ...(faces ? { faces } : {}), ...(edges ? { edges } : {}) };
+}
+
 const kept = new Map(); // (the last answers, by the solids and the request: the same question of the same body is not worked out again)
 
 /**
  * What each request sees (`KernelGraph.projections`): `{ id, curves, approx }`, or `{ id, curves: [], error }` in plain words when what it names is not there or cannot be projected.
  * A request: `{ id, at, u, v, body?, faces?, edges? }`; the plane's frame is `at`, `u`, `v` (unit, square to each other), and it is seen along `u` crossed with `v`.
  */
-export function projectionsOf(present, requests) {
+export function projectionsOf(present, requests, order) {
   const lumps = lumpsOf(present.shape);
   let allKey = null;
-  return requests.map((q) => {
+  return requests.map((asked) => {
+    const q = onPieces(present, asked, order);
     // (an outline is of one body: it is kept by that body alone, so a change to another body of the model does not have it worked out again; faces and edges are found in the whole model, and kept by all of it)
     const outline = q.body !== undefined || (!q.faces?.length && !q.edges?.length);
     let solid = null;

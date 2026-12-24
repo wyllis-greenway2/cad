@@ -65,13 +65,13 @@ function faceSource(p: Extract<Part, { kind: "plane" }>): ProjectedFace {
   const m = p.mesh;
   const point: Vec3 = m && m.length >= 9 ? [(m[0]! + m[3]! + m[6]!) / 3, (m[1]! + m[4]! + m[7]!) / 3, (m[2]! + m[5]! + m[8]!) / 3] : p.at;
   const flat = !p.curved && !p.rounded;
-  return { ...(p.stable ? { name: p.stable } : {}), point, ...(flat ? { n: normalOfPlane(p) } : {}) };
+  return { ...(p.stable ? { name: p.stable, cuts: p.cuts ?? [] } : {}), point, ...(flat ? { n: normalOfPlane(p) } : {}) };
 }
 /** An edge of the body likewise: its ends and a point halfway along it. */
 function edgeSource(scene: Scene, p: Extract<Part, { kind: "line" }>): ProjectedEdge | null {
   const [a, b] = [corner(scene, p.a), corner(scene, p.b)];
   if (!a || !b) return null;
-  return { ...(p.stable ? { name: p.stable } : {}), a, b, mid: p.mid ?? mid(a, b) };
+  return { ...(p.stable ? { name: p.stable, cuts: p.cuts ?? [] } : {}), a, b, mid: p.mid ?? mid(a, b) };
 }
 
 /**

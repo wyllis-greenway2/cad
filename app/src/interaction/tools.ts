@@ -1217,10 +1217,10 @@ export function planeForDrawing(scene: Scene, planeRef: Ref): { plane: Ref; comm
   if (!pl || pl.kind !== "plane" || pl.origin !== "body") return { plane: planeRef, command: null };
   // the body this face is of, always (`dec_normal_cad_sketches` stage 5, `in_1969`): the sketch is tied to that body's face and goes where it goes, and only that; with one body, that body
   const owner = (pl.of ? (scene.parts[pl.of] as { id?: string } | undefined)?.id : undefined) ?? (Object.values(scene.parts).find((b) => b.kind === "body") as { id?: string } | undefined)?.id;
-  const same = Object.values(scene.parts).find((p) => p.kind === "plane" && p.origin === "drawn" && dist(p.at, pl.at) < 1e-6 && dist(p.u, pl.u) < 1e-6 && dist(p.v, pl.v) < 1e-6 && p.body === (owner || undefined) && (!pl.stable || !p.face || p.face === pl.stable || (pl.kind === "plane" && !!pl.stableAlso?.includes(p.face)))); // (a plane drawn for another face of the same body that lies in the same plane is not this face's: a second boss's sketch followed the first, `in_3037`, item 6c)
+  const same = Object.values(scene.parts).find((p) => p.kind === "plane" && p.origin === "drawn" && dist(p.at, pl.at) < 1e-6 && dist(p.u, pl.u) < 1e-6 && dist(p.v, pl.v) < 1e-6 && p.body === (owner || undefined) && (!pl.stable || !p.face || p.face === pl.stable || (pl.kind === "plane" && !!pl.stableAlso?.includes(p.face))) && (!p.face || !p.faceCuts || (pl.cuts ?? []).every((c) => p.faceCuts!.includes(c)))); // (a plane made before the face was divided stands for the whole face: a sketch on one piece of it is on a plane of its own, `dec_split_face_both_pieces`) (a plane drawn for another face of the same body that lies in the same plane is not this face's: a second boss's sketch followed the first, `in_3037`, item 6c)
   if (same) return { plane: same.ref, command: null };
   const ref = drawnRef(nextId(scene, "p"));
-  return { plane: ref, command: { type: "addPart", part: { ref, kind: "plane", origin: "drawn", plane: null, movable: false, at: pl.at, u: pl.u, v: pl.v, onBody: true, ...(owner ? { body: owner } : {}), ...(pl.stable ? { face: pl.stable } : {}) } } };
+  return { plane: ref, command: { type: "addPart", part: { ref, kind: "plane", origin: "drawn", plane: null, movable: false, at: pl.at, u: pl.u, v: pl.v, onBody: true, ...(owner ? { body: owner } : {}), ...(pl.stable ? { face: pl.stable, faceCuts: pl.cuts ?? [] } : {}) } } };
 }
 
 /**
