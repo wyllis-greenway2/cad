@@ -1,5 +1,5 @@
 // The mini lessons of the Move and repeat group (`dec_mini_lessons`): each chapter has a practice model of blocks and columns built from fixed numbers.
-import { XY, applyStep, block, free, fromRing, inBar, type Chapter, type Course, type Step } from "./kit.ts";
+import { XY, applyStep, block, free, fromRing, inBar, lastStep, type Chapter, type Course, type Step } from "./kit.ts";
 import type { Facts } from "../facts.ts";
 import type { Target } from "../lessons.ts";
 import type { Vec3 } from "../../../math/vec.ts";
@@ -64,6 +64,7 @@ const moveEdge: Chapter = {
   ops: ["move"],
   build: one,
   done: ["added:move", "added:reshape", "used:move"],
+  must: { ok: (f) => !lastStep(f, "move")?.made?.some((r) => r.startsWith("b/") && r.endsWith("/o")), say: "That moved the whole block. Try again: click one edge first." },
   steps: [
     applyStep(["move"]),
     { id: "drag", title: "Reshape the block", say: "Drag an arrow. The edge goes with it.", how: "pull", stay: true, when: (f) => inBar(f, "move"), target: [{ mover: "arrows" }] },
@@ -234,7 +235,8 @@ const COPY: Course = { id: "copy", name: "Copy and mirror", group: "Repeat", cha
 
 // ---- repeats ----
 const small = (s: Parameters<Chapter["build"]>[0]) => block(s, 16, 16, 12);
-const repeat = (id: string, name: string, item: string, itemName: string, kind: string, pull: Step): Chapter => ({
+const repeat = (id: string, name: string, item: string, itemName: string, kind: string, pull: Step, say: string): Chapter => ({
+  must: { ok: (f) => lastStep(f, "pattern")?.params?.mode === kind, say },
   id,
   name,
   ops: [kind],
@@ -246,8 +248,8 @@ const repeat = (id: string, name: string, item: string, itemName: string, kind: 
     takeBody("Double-click the block.", top(0, 12)),
   ],
 });
-const line = repeat("line", "Line repeat", "op:linear", "Line repeat", "linear", { id: "apply.linear", title: "Make the copies", say: "Press Enter.", how: "type", when: (f) => inBar(f, "linear") });
-const round = repeat("round", "Round repeat", "op:circular", "Round repeat", "circular", { id: "apply.circular", title: "How many", say: "Type 3, then press Enter.", how: "type", when: (f) => inBar(f, "circular") });
+const line = repeat("line", "Line repeat", "op:linear", "Line repeat", "linear", { id: "apply.linear", title: "Make the copies", say: "Press Enter.", how: "type", when: (f) => inBar(f, "linear") }, "That was another repeat. Try again: click Line repeat.");
+const round = repeat("round", "Round repeat", "op:circular", "Round repeat", "circular", { id: "apply.circular", title: "How many", say: "Type 3, then press Enter.", how: "type", when: (f) => inBar(f, "circular") }, "That was another repeat. Try again: click Round repeat.");
 
 const repeated = (f: Facts): boolean => has(f, "bodyrepeat");
 const independent: Chapter = {
@@ -273,6 +275,7 @@ const track = (s: Base) => {
 const path: Chapter = {
   id: "path",
   name: "Path repeat",
+  must: { ok: (f) => !!f.repeats?.includes("path"), say: "That was another repeat. Try again: click Path repeat." },
   ops: ["pathrepeat"],
   build: track,
   view: "top",

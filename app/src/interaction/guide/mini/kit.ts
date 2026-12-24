@@ -21,11 +21,18 @@ export interface Chapter {
   done: readonly ActionId[];
   /** done the wrong way: the model is made again and this is said */
   wrong?: { action: ActionId; say: string };
+  /**
+   * What the finished part must be for one of `done` to count: the thing asked for, not any use of the tool. Looked at once the operation is applied and no drag is going on. A part that does not fit is made again
+   * and `say` is said; without `say` it is only not counted, where the model can still be finished from where it stands.
+   */
+  must?: Must;
   /** the page shows something the steps cannot go on from (a point put elsewhere than its spot): the model is made again and this is said */
   astray?: { when: (f: Facts) => boolean; say: string };
   /** in the order they are asked for: the first whose `when` holds is shown */
   steps: readonly Step[];
 }
+export interface Must { ok: (f: Facts) => boolean; say?: string }
+
 export interface Course {
   id: string;
   name: string;
@@ -65,13 +72,27 @@ const PICTURE: Record<How, { demo: Demo; world?: WorldAnim }> = {
   dblclick: { demo: { track: [[0, 120, 66], [1, 120, 66]], hold: [{ from: 0.2, to: 0.3, button: "left" }, { from: 0.45, to: 0.55, button: "left" }], scene: { kind: "circle", fill: true } }, world: { kind: "dblclick" } },
   type: { demo: { track: [[0, 120, 66], [1, 120, 66]], scene: { kind: "keys", keys: ["Enter"] } }, world: { kind: "keys", keys: ["Enter"] } },
 };
+/** the general pictures a chapter's own takes the place of */
+const OWN_PICTURE: readonly string[] = ["circle", "pull", "rim"];
 /** the pictures of an arrow dragged in, not out (a push, a wall) */
 export const INWARD: { demo: Demo; world: WorldAnim } = { demo: { track: [[0, 120, 50], [0.2, 120, 50], [0.7, 120, 100], [1, 120, 100]], hold: [{ from: 0.2, to: 0.7, button: "left" }], scene: { kind: "pull", what: "push" } }, world: { kind: "pull", way: "in" } };
 /** a step of a chapter as the engine takes it */
 export function lessonOf(c: Chapter, seq: string, s: Step): Lesson {
   const p = { ...PICTURE[s.how], ...(s.demo ? { demo: s.demo } : {}), ...(s.world ? { world: s.world } : {}) };
+  // a card shows the chapter's own picture (`ui/lessonpics.ts`) wherever a gesture's usual one says nothing of the lesson; the ring, the keys to press and the turning of the view say what to do, and stay
+  const act = OWN_PICTURE.includes(p.demo.scene.kind) ? (s.how === "rightclick" ? "menu" : s.how === "space" ? "apply" : s.how === "pull" || s.how === "drag" ? "drag" : s.how === "dblclick" ? "dblclick" : "click") : null;
+  if (act) p.demo = { ...p.demo, scene: { kind: "lesson", pic: seq, act } };
   return { id: `${seq}.${s.id}`, seq, name: c.name, title: s.title, say: s.say, done: s.done ?? c.done, when: s.when, demo: p.demo, ...(p.world ? { world: p.world } : {}), ...(s.target ? { target: s.target } : {}), ...(s.stay ? { stay: true as const } : {}) };
 }
+
+// ---- what a finished part is ----
+/** the newest step of a kind (`facts.ts` `StepFact.kind`) */
+export const lastStep = (f: Facts, kind: string) => [...f.steps].reverse().find((s) => s.kind === kind);
+/** a number of the newest step of a kind (NaN when there is none) */
+export const stepNum = (f: Facts, kind: string, key: string): number => Number(lastStep(f, kind)?.params?.[key] ?? NaN);
+/** the drawn points, as they are told in the facts (`Facts.draw.at`), and the radii of the drawn circles */
+export const points = (f: Facts): [number, number, number][] => (f.draw?.at ?? "").split(";").filter((s) => s && !s.startsWith("r")).map((s) => s.split(",").map(Number) as [number, number, number]);
+export const radii = (f: Facts): number[] => (f.draw?.at ?? "").split(";").filter((s) => s.startsWith("r")).map((s) => Number(s.slice(1)));
 
 // ---- what the page shows, said shortly ----
 /** nothing is open: no operation or tool in the bottom bar, no ring */

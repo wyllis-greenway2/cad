@@ -1,6 +1,6 @@
 // The mini lessons of the Models group (`dec_mini_lessons`): drives, engine parts, the bearing, wheels, keys and keyways.
 // A model is taken from the ring and put on the floor, or cut into a round block; the parts that fit a keyed hole or shaft are taken from the icon on the part.
-import { column, free, inBar, XY, type Chapter, type Course, type Step } from "./kit.ts";
+import { column, free, inBar, XY, type Chapter, type Course, type Must, type Step } from "./kit.ts";
 import { run, scene, type Session } from "../../session.ts";
 import { armModel } from "../../tools.ts";
 import { modelBuilding, nextPartCommand, partIds, keywayCommand } from "../../modeltool.ts";
@@ -9,6 +9,9 @@ import type { ModelKind } from "../../../operation/modelkinds.ts";
 const CREATE = ['[data-guide-part="boxCreate"]'];
 /** the round block's height */
 const H = 10;
+
+/** the model asked for, not another one: its own tool is still in the bar when the last part is in */
+const only = (kind: string): Must => ({ ok: (f) => f.bar === kind, say: "That was another model. Try again." });
 
 /** the steps that take a model from the ring: `path` is the groups under Models that lead to it, the outer first */
 function pick(kind: string, item: string, name: string, path: readonly (readonly [string, string])[]): Step[] {
@@ -30,6 +33,7 @@ function placed(id: string, name: string, kind: string, item: ModelKind, itemNam
     ops: [kind],
     build: (s) => s,
     done: ["model.made"],
+    must: only(kind),
     steps: [
       wait(kind),
       create(kind),
@@ -52,6 +56,7 @@ function cutInto(id: string, name: string, kind: string, item: ModelKind, itemNa
     ops: [kind],
     build: (s) => column(s, 30, H),
     done: ["model.made"],
+    must: only(kind),
     steps: [
       wait(kind),
       create(kind),
@@ -86,6 +91,7 @@ function mate(id: string, name: string, role: "hole" | "shaft", item: string, ro
     ops: [],
     build: (s) => keyed(s, role),
     done: ["model.made"],
+    must: only(kind),
     steps: [
       wait(kind),
       create(kind),

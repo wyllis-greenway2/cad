@@ -12,6 +12,9 @@ export interface StepFact {
   /** a hollow whose picked faces stay as walls */ keep?: boolean;
   /** a round's numbers: two distances, a size that changes along the edge, the inside of a hollow left alone */
   two?: boolean; vary?: boolean; uneven?: boolean; size?: number;
+  /** the step's numbers and what it was made on, as the model keeps them: what a mini lesson reads to tell that its part was done as asked (`mini/kit.ts`, `Chapter.must`) */
+  params?: Readonly<Record<string, number | string>>;
+  made?: readonly string[];
 }
 export interface Facts {
   /** the right-click ring: open, and whose items it shows (`root`, or a group's id such as `sketch`) */
@@ -114,6 +117,16 @@ export interface Facts {
   wallPull: boolean;
   /** the icon of the tool or operation that stands in the bottom bar (null: none; the page says it: `learn.ts`) */
   bar: string | null;
+  /** the heights (z, mm) of the planes made at a distance */
+  heights?: readonly number[];
+  /** reference projections of a body on a sketch (lines that follow it) */
+  projected?: number;
+  /** the factors of a stretch along the axes, when that was the last thing done */
+  stretched?: readonly number[];
+  /** the kinds of the repeats made in a sketch (`linear`, `circular`, `mirror`, `path`) */
+  repeats?: readonly string[];
+  /** the numbers of the gears and planetary sets that are made */
+  gears?: readonly { teeth?: number; helix?: number; planets?: number }[];
   /** how many parts are picked, of any kind (points too) */
   picked: number;
   /** the Project tool has had its kind of lines chosen */
@@ -174,6 +187,7 @@ export const ACTIONS = {
   "region.picked": { how: "observed", where: "a closed part of a drawing is picked" },
   "extrude.made": { how: "observed", where: "an Extrude step is added" },
   "extrude.face": { how: "observed", where: "an Extrude step is added while a circle stands on a sketch on a body's face" },
+  "extrude.through": { how: "observed", where: "that extrusion goes down into the body (a cut), and the drag is over" }, // i18n:ok a note on the record of actions, never shown
   "face.pulled": { how: "emitted", where: "outside a sketch, a circle's size is set in a body's history (a round wall dragged and kept); a flat face pulled is not it, `in_3061`" }, // (counted in `learn.ts`: the open pull of a wall ends with the history further on than when it began, `in_3082`)
   "rim.fillet": { how: "observed", where: "a round has been pulled out, away from the body (a fillet)" },
   "rim.chamfer": { how: "observed", where: "a round has been pulled in past nothing (a chamfer)" },
@@ -222,6 +236,12 @@ export type ActionId = keyof typeof ACTIONS | `used:${string}` | `added:${string
 const count = (f: Facts, kind: string, mode?: string): number =>
   f.steps.filter((s) => s.kind === kind && (mode === undefined || s.mode === mode)).length;
 
+/** the newest extrusion goes into the body from a sketch on its face (it cuts), and no drag is going on */
+export const cutDown = (f: Facts): boolean => {
+  const e = f.steps.filter((s) => s.kind === "extrude");
+  return !f.dragging && f.faceCircles > 0 && e.length >= 2 && Number(e[e.length - 1]!.params?.depth ?? 0) < 0;
+};
+
 /** the actions that going from `prev` to `cur` shows (none on the first picture, so a model that is opened does not count as something done) */
 export function observe(prev: Facts | null, cur: Facts): ActionId[] {
   if (!prev) return [];
@@ -251,6 +271,7 @@ export function observe(prev: Facts | null, cur: Facts): ActionId[] {
   if (!prev.region && cur.region) out.push("region.picked");
   if (up(count(prev, "extrude"), count(cur, "extrude"))) out.push("extrude.made");
   if (up(count(prev, "extrude"), count(cur, "extrude")) && cur.faceCircles > 0) out.push("extrude.face");
+  if (cutDown(cur) && !cutDown(prev)) out.push("extrude.through");
   if (up(count(prev, "round"), count(cur, "round"))) out.push("rim.rounded");
   for (const m of ["fillet", "chamfer"] as const) if (up(count(prev, "round", m), count(cur, "round", m))) out.push(`added:${m}`);
   // a round's size set by a number typed with its face picked (no operation of its own is open then), and a round taken away that way

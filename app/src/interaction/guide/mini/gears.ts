@@ -1,6 +1,6 @@
 // The mini lessons of the Gears group (`dec_mini_lessons`): every gear tool of the ring, the Mesh items on a gear's own icon, and changing a gear that is made.
 // A gear is made on an empty floor: its ring item, a click on the floor (the box opens), Create. A mesh or a change starts from a gear built here from fixed numbers.
-import { free, inBar, onRing, XY, type Chapter, type Course, type Step } from "./kit.ts";
+import { free, inBar, onRing, XY, type Chapter, type Course, type Must, type Step } from "./kit.ts";
 import type { Facts } from "../facts.ts";
 import type { GearSpec } from "../../../operation/gear.ts";
 import type { PlanetarySpec } from "../../../operation/planetary.ts";
@@ -80,7 +80,13 @@ function change(id: string, name: string, item: string, itemName: string, icon: 
   };
 }
 
-const course = (id: string, name: string, chapters: readonly Chapter[]): Course => ({ id, name, group: "Gears", chapters });
+// ---- a change of a gear must be the one asked for ----
+const MUST: Readonly<Record<string, Must>> = {
+  "gear-spur/edit": { ok: (f) => !!f.gears?.some((g) => g.teeth !== 20), say: "The teeth were not changed. Try again: type 30." },
+  "gear-spur/helix": { ok: (f) => !!f.gears?.some((g) => !!g.helix), say: "The angle was not set. Try again: Helix, then 15." },
+  "gear-planetary/edit": { ok: (f) => !!f.gears?.some((g) => g.planets !== undefined && g.planets !== 3), say: "The planets were not changed. Try again: type 4." },
+};
+const course = (id: string, name: string, chapters: readonly Chapter[]): Course => ({ id, name, group: "Gears", chapters: chapters.map((c) => (MUST[`${id}/${c.id}`] ? { ...c, must: MUST[`${id}/${c.id}`]! } : c)) });
 
 export const GEARS: readonly Course[] = [
   course("gear-spur", "Spur, ring and rack", [

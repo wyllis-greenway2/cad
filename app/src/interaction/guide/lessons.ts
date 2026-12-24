@@ -2,7 +2,7 @@
 // that shows the person already knows more than the lesson asks counts too), which real part of the page to pulse (`target`) and how to show the gesture (`demo`, drawn by `ui/guidedemo.ts`). Nothing here draws or reads the page
 // (the steps of game mode read the settings for their words: which keys fly, and whether Space is held or switched).
 // A new lesson is one entry; the order is the order of teaching; a lesson that needs another first says `after`.
-import type { ActionId, Facts } from "./facts.ts";
+import { cutDown, type ActionId, type Facts } from "./facts.ts";
 import { settings } from "../../shared/settings.ts";
 import { FLY_ACTIONS } from "../keymap.ts";
 import { KEY_ACTIONS, specText } from "../preferences.ts";
@@ -78,7 +78,8 @@ export type Scene =
   | { kind: "rename" }
   | { kind: "lock" }
   | { kind: "keys"; keys: readonly string[]; press?: KeyPress; /** the picture of turning the view: a crosshair and a pointer sweeping across it, with Space held under it (`in_2766`) */ look?: boolean }
-  | { kind: "mover"; what: "one" | "several" | "turn" };
+  | { kind: "mover"; what: "one" | "several" | "turn" }
+  | { kind: "lesson"; /** the picture of a mini lesson's chapter (`ui/lessonpics.ts`), by course and chapter */ pic: string; /** what the hand does on it */ act: "click" | "dblclick" | "drag" | "menu" | "apply" };
 
 export interface Lesson {
   id: string;
@@ -872,10 +873,22 @@ export const MOUSE: readonly Lesson[] = [
     name: "Extrude through",
     title: "Cut it through",
     say: "Click inside the circle, then drag its arrow down through the part.",
-    done: ["extrude.face"],
-    when: (f) => f.faceCircles >= 1 && !f.sketching && steps(f, "extrude") < 2,
+    done: ["extrude.through"],
+    when: (f) => f.faceCircles >= 1 && !f.sketching && (steps(f, "extrude") < 2 || f.pending),
     target: [{ region: true }, { arrow: true }],
     demo: { track: [[0, 120, 20], [0.2, 120, 20], [0.8, 120, 90], [1, 120, 90]], hold: [{ from: 0.2, to: 0.8, button: "left" }], scene: { kind: "pull", what: "through" } },
+  },
+  {
+    id: "throughBack",
+    seq: "sideSketch",
+    world: { kind: "keys", keys: ["Ctrl", "Z"] },
+    name: "Extrude through",
+    title: "That added a part",
+    say: "Press Ctrl + Z, then drag the arrow down.",
+    done: ["extrude.through"],
+    stay: true,
+    when: (f) => f.faceCircles >= 1 && !f.sketching && steps(f, "extrude") >= 2 && !f.pending && !cutDown(f) && !f.dragging,
+    demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Ctrl", "Z"] } },
   },
   {
     id: "undo",
@@ -973,6 +986,7 @@ const TOUCH_BASE: readonly Lesson[] = forHand("touch", {
   faceCircle: { say: "Tap the middle of the top." },
   faceDrop: { say: "Tap the pulsing button on the bottom bar.", world: { kind: "click" }, target: [{ dom: ['[data-guide-part="barCheck"]'] }] },
   faceOrbit: { say: "Drag one finger on the view." },
+  throughBack: { say: "Tap Undo, then drag the arrow's tab down.", target: UNDO_BUTTON },
   through: { say: "Tap inside the circle, then drag the arrow's tab down through the part.", target: [{ tab: "handle" }, { region: true }, { arrow: true }] },
   undo: { say: "Tap Undo.", stay: true, target: UNDO_BUTTON, world: { kind: "click" }, demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Undo"] } } },
   redo: { say: "Tap Redo.", stay: true, target: REDO_BUTTON, world: { kind: "click" }, demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Redo"] } } },
@@ -1024,6 +1038,7 @@ const PEN: readonly Lesson[] = forHand("pen", {
   faceRing: { say: "Side-button tap an empty spot." },
   faceReopen: { say: "Side-button tap, then the pencil, then Circle." },
   undo: { say: "Tap Undo.", stay: true, target: UNDO_BUTTON, world: { kind: "click" } },
+  throughBack: { say: "Tap Undo, then drag the arrow down.", target: UNDO_BUTTON, world: { kind: "click" } },
   redo: { say: "Tap Redo.", stay: true, target: REDO_BUTTON, world: { kind: "click" } },
   view3d: { say: "Drag the pen on the view." },
   view3dEdit: { say: "Drag the pen on the view." },
@@ -1056,7 +1071,7 @@ const SEQ_META: Record<string, { name: string; done: readonly ActionId[]; after?
   edge: { name: "Round or chamfer the edge", done: ["rim.both"], after: ["side"] }, // (not `rim.rounded`: the first pull already makes the step, and both ways are asked for)
   move: { name: "Move the body", done: ["body.moved"], after: ["edge"] },
   turn: { name: "Rotate the body", done: ["body.turned"], after: ["move"] },
-  sideSketch: { name: "Sketch on the top", done: ["extrude.face"], after: ["turn"] },
+  sideSketch: { name: "Sketch on the top", done: ["extrude.through"], after: ["turn"] },
 };
 /** the sequences of a list of lessons, in the order of teaching */
 export function sequencesOf(lessons: readonly Lesson[]): Sequence[] {

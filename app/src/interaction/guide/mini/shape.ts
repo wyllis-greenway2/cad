@@ -1,7 +1,7 @@
 // The mini lessons of the Shape group (`dec_mini_lessons`): push pull, hollow, revolve, loft and sweep, scale, booleans, fastener hole and screw. Fillet and chamfer are in `fillet.ts`.
 import { LOFT_SWEEP } from "./loftsweep.ts";
 import { HOLLOW } from "./hollow.ts";
-import { applyStep, block, inBar, INWARD, onRing, XY, type Chapter, type Course, type Step } from "./kit.ts";
+import { applyStep, block, inBar, INWARD, lastStep, onRing, stepNum, XY, type Chapter, type Course, type Must, type Step } from "./kit.ts";
 import type { Facts } from "../facts.ts";
 import { drawCircle, drawRectangle } from "../../../operation/build.ts";
 import { nextId, type Scene } from "../../../operation/scene.ts";
@@ -69,6 +69,7 @@ const SCALE: Course = {
       ops: ["scale"],
       build: (s) => block(s, 30, 30, TOP_Z),
       done: ["added:scale", "used:scale"],
+      must: { ok: (f) => stepNum(f, "scale", "value") > 1 || (!!f.stretched && f.stretched.every((k) => k > 0.999) && f.stretched.some((k) => k > 1.001)), say: "That made it smaller. Try again: drag an arrow away from the block." },
       steps: [
         applyStep(["scale"]),
         { id: "drag", title: "Change the size", say: "Drag an arrow away from the block.", how: "pull", stay: true, when: (f) => inBar(f, "scale") && f.arrow, target: [{ tab: "handle" }, { arrow: true }] },
@@ -90,6 +91,8 @@ const two = (s: Session): Session => {
 const LEFT = [[-24, 0, TOP_Z]] as const;
 const RIGHT = [[20, 0, 34]] as const;
 const BOOL = "Boolean tools";
+/** the boolean asked for, and no other (`interaction/cut.ts`: the mode of the step) */
+const combined = (mode: string, say: string): Must => ({ ok: (f) => lastStep(f, "combine")?.params?.mode === mode, say });
 const BOOLEANS: Course = {
   id: "boolean",
   name: BOOL,
@@ -101,6 +104,7 @@ const BOOLEANS: Course = {
       ops: ["union"],
       build: two,
       done: ["added:combine"],
+      must: combined("add", "That was another boolean. Try again: click Add."),
       steps: path(() => true, BOOL_GROUP, "combine:add", "Add"),
     },
     {
@@ -109,6 +113,7 @@ const BOOLEANS: Course = {
       ops: ["subtract"],
       build: two,
       done: ["added:combine"],
+      must: { ok: (f) => { const s = lastStep(f, "combine"); return s?.params?.mode === "subtract" && !!s.made?.[0]?.includes(f.steps[0]!.id); }, say: "That was not it. Try again: cut the low block with the tall one." },
       steps: [
         { id: "make", title: "Make the cut", say: "Right-click an empty spot.", how: "rightclick", when: (f) => inBar(f, "subtract") && !!f.targetsChosen && f.bodiesPicked === 2 },
         { id: "cutter", title: "Pick the cutting body", say: "Click the tall block.", how: "click", when: (f) => inBar(f, "subtract") && !!f.targetsChosen, target: [{ spot: RIGHT }] },
@@ -123,6 +128,7 @@ const BOOLEANS: Course = {
       ops: ["intersect"],
       build: two,
       done: ["added:combine"],
+      must: combined("intersect", "That was another boolean. Try again: click Intersect."),
       steps: [
         { id: "make", title: "Make it", say: "Right-click an empty spot.", how: "rightclick", when: (f) => inBar(f, "intersect") },
         ...path(() => true, BOOL_GROUP, "combine:intersect", "Intersect", (f) => !inBar(f, "intersect")),
@@ -134,6 +140,7 @@ const BOOLEANS: Course = {
       ops: ["parts"],
       build: two,
       done: ["added:combine"],
+      must: combined("regions", "That was another boolean. Try again: click Parts."),
       steps: [
         { id: "make", title: "Make it", say: "Right-click an empty spot.", how: "rightclick", when: (f) => inBar(f, "subtract") && (f.partsKept ?? 0) < 3 },
         { id: "drop", title: "Drop a part", say: "Click the round button marked B.", how: "click", when: (f) => inBar(f, "subtract") && f.partsKept === 3, target: [{ dom: ['[data-guide-part="cut2"]'] }] },
@@ -177,6 +184,7 @@ const FASTENERS: Course = {
       ops: ["screwin"],
       build: holeAndScrew,
       done: ["added:move"],
+      must: { ok: (f) => { const m = lastStep(f, "move"); return !!m?.params && m.params.into !== undefined; }, say: "That only moved it. Try again with Screw in." },
       steps: [
         ...path((f) => f.pick.whole && f.pick.faces >= 1, [["place", "Move"]], "assembly:screw", "Screw in", (f) => !f.holesOpen),
         { id: "wall", title: "Pick the hole", say: "Hold Shift and click inside the hole.", how: "click", when: (f) => !f.holesOpen && f.pick.whole && f.pick.faces === 0 && !f.ring.open, target: [{ spot: [[-33.4, -3.4, TOP_Z - 2]] }] },

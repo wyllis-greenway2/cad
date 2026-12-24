@@ -57,6 +57,9 @@ export interface BubbleHandlers {
 }
 
 interface Entry { el: HTMLElement; sig: string; editing: boolean; a: Annotation; tinted: boolean; /** where it is from the spot it belongs to, on its way to where it should stand */ off?: [number, number]; /** where the person dragged it to, from its spot (`in_1900`): it stays there, following the view, until the bubble goes away */ held?: [number, number] }
+/** which measure a typed or locked number is of: a measure with a name of its own (an arc's angle, beside its radius) says it, or the number went to the radius */
+const measureOf = (a: { id: string; measureId?: string }): string | undefined => a.measureId ?? (a.id.startsWith("measure:") ? a.id : undefined);
+
 /** A refused change while it flashes: how far through it is, what it would have broken (red, fading) and what tried it (it shakes). */
 export interface Flash { t: number; victims: readonly string[]; culprits: readonly string[]; /** constraints that already held when asked for again: mild green, fading (`in_1103`) */ green?: readonly string[]; /** constraints that went with a deleted part: red, they swell and fade (`in_1168`) */ popped?: readonly string[] }
 
@@ -255,7 +258,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       else paintLock(lock, !!a.locked, !!a.editable); // (a closed padlock when locked, an open one when it is only a measurement, `in_290`; drawn by the one piece of code the value bubble of an operation uses too, `in_2913`)
       if (a.value !== null) lock.dataset.guidePart = "dimLock";
       lock.title = a.measureId ? "Make the mate at this number (type another to change it)" : a.readOnly ? (a.locked ? lockTitle(true) : "A measurement of the body: it cannot be locked") : lockTitle(!!a.locked);
-      if (a.editable && !a.kind.startsWith("mate:")) lock.addEventListener("click", (ev) => { ev.stopPropagation(); relation ? h.lock(relation) : h.measure(a.value!, a.measureId); });
+      if (a.editable && !a.kind.startsWith("mate:")) lock.addEventListener("click", (ev) => { ev.stopPropagation(); relation ? h.lock(relation) : h.measure(a.value!, measureOf(a)); });
       el.appendChild(lock);
     } else {
       const ic = document.createElement("span");
@@ -306,7 +309,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       const bad = keep && v !== null ? (a.unit === "deg" ? (v <= 0 || v >= 360 ? "an angle is above 0 and below 360 degrees" : null) : v < 0 || (v === 0 && !a.kind.startsWith("mate:")) ? "a size is above 0 (a number below 1 starts with 0, as 0.5)" : a.unit === "mm" && v > 0 && v < 0.01 ? "that is under 0.01 mm: a size that small cannot be told from none" : a.unit === "mm" && v > 1e6 ? "that is over a kilometre: type a size the model can show" : null) : null;
       if (bad) { done = false; e.editing = true; input.style.color = C.red; input.title = bad; input.value = input.value; return; } // (said where it is typed, and the box stays open: it was ignored without a word, `constraints-05`, `-07`, `-10`, `in_2590`)
       if (keep && typeof f === "number" && v !== null && v > 0) h.link!(a.relationId, input.value);
-      else if (keep && v !== null && (v > 0 || (a.kind.startsWith("mate:") && v >= 0))) (a.relationId ? h.set(a.relationId, v) : h.measure(v, a.measureId));
+      else if (keep && v !== null && (v > 0 || (a.kind.startsWith("mate:") && v >= 0))) (a.relationId ? h.set(a.relationId, v) : h.measure(v, measureOf(a)));
       make(a, e); // back to showing the number (a refused change leaves the old one; an accepted one is redrawn with the new)
     };
     input.addEventListener("keydown", (ev) => { ev.stopPropagation(); if (ev.key === "Enter") finish(true); else if (ev.key === "Escape") finish(false); });
