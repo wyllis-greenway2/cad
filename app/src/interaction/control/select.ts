@@ -70,15 +70,15 @@ export function doSelectAll(s: AppState, what: "faces" | "edges" | "vertices"): 
   if (sel.length) for (const r of sel) scoped(what, r);
   else for (const b of Object.values(sc.parts).filter((q) => q.kind === "body")) scoped(what, b.ref); // (nothing selected: the model's)
   const refs = [...out];
-  if (!refs.length) return { ...s, menu: null, session: { ...s.session, message: sel.length ? `there are no ${what} that belong to what is selected` : `no ${what} to select: make a body first` } };
-  return { ...s, menu: null, similar: null, session: { ...s.session, click: { ...s.session.click, selection: refs }, message: `selected ${refs.length} ${what}` } };
+  if (!refs.length) return { ...s, menu: null, session: { ...s.session, message: what === "faces" ? (sel.length ? "there are no faces that belong to what is selected" : "no faces to select: make a body first") : what === "edges" ? (sel.length ? "there are no edges that belong to what is selected" : "no edges to select: make a body first") : (sel.length ? "there are no vertices that belong to what is selected" : "no vertices to select: make a body first") } };
+  return { ...s, menu: null, similar: null, session: { ...s.session, click: { ...s.session.click, selection: refs }, message: what === "faces" ? `selected faces: ${refs.length}` : what === "edges" ? `selected edges: ${refs.length}` : `selected vertices: ${refs.length}` } };
 }
 
 /** The menu item "All bodies" (`in_538`): every body of the model selected. */
 export function doSelectBodies(s: AppState): AppState {
   const refs = Object.values(sceneOf(s.session).parts).filter((q) => q.kind === "body").map((q) => q.ref);
   if (!refs.length) return { ...s, menu: null, session: { ...s.session, message: "no bodies to select: make a body first" } };
-  return { ...s, menu: null, similar: null, session: { ...s.session, click: { ...s.session.click, selection: refs }, message: `selected ${refs.length} ${refs.length === 1 ? "body" : "bodies"}` } };
+  return { ...s, menu: null, similar: null, session: { ...s.session, click: { ...s.session.click, selection: refs }, message: `selected bodies: ${refs.length}` } };
 }
 
 /** The menu item: everything like what is selected. */

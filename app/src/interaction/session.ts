@@ -200,8 +200,9 @@ const atOddsMessage = (scene: Scene, ids: readonly string[], change: string, har
     const bodies = (rel?.parts ?? []).filter((q) => scene.parts[q]?.kind === "body").map((q) => bodyLabel(scene, q));
     return `${m.mode.replace(/([A-Z])/g, " $1").toLowerCase()}${bodies.length === 2 ? ` between ${bodies[0]} and ${bodies[1]}` : ""}`;
   });
-  if (hard) return `${change[0]!.toUpperCase()}${change.slice(1)} would put the bodies of these standing mates into ${hard} where they hold: hard bodies do not go into each other. Take one of the mates away, or move the hard body first: ${names.join("; ")}`;
-  return `${change[0]!.toUpperCase()}${change.slice(1)} would leave these standing mates unable to hold at once: ${names.join("; ")}. Take one of them away or change it first, or change something else`;
+  const What = change[0]!.toUpperCase() + change.slice(1);
+  if (hard) return `${What} would put the bodies of these standing mates into ${hard} where they hold: hard bodies do not go into each other. Take one of the mates away, or move the hard body first: ${names.join("; ")}`;
+  return `${What} would leave these standing mates unable to hold at once: ${names.join("; ")}. Take one of them away or change it first, or change something else`;
 };
 function standingFixes(h: History, stale: (h: History) => boolean): { fixes: Command[]; atOdds: string[]; hard?: string } {
   // all the standing mates solved together first (`in_329`); the ones put back one at a time (`in_321`) only if that did not hold

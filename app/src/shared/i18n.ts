@@ -99,8 +99,6 @@ const WRAPS = new Set<string>([
   "{0}: click to move the body so (nothing is locked)",
   "{0}: click to see where",
   "{0}{1} is {2} while game mode is on and {3} while it is off.",
-  "{0}{1} would leave these standing mates unable to hold at once: {2}. Take one of them away or change it first, or change something else",
-  "{0}{1} would put the bodies of these standing mates into {2} where they hold: hard bodies do not go into each other. Take one of the mates away, or move the hard body first: {3}",
   "Disc cam, {0}",
   "Group ({0})",
   "{0} (meshing)",
@@ -186,6 +184,84 @@ const WRAPS = new Set<string>([
   "Sweep: {0}",
   "Loft: {0}",
   "{0} deep (a {1} mm screw; through would be {2})",
+  // (a tool's, a row's or a kind's name, or a few words of the app, in the piece)
+  "The tips for {0} are not written yet. Choose Mouse to see the mouse tips.",
+  "Switch to {0}?",
+  "{0} was not inserted: {1}",
+  "{0} was {1}'s: it is now {2}'s.",
+  "{0}: stays on until the check",
+  "{0}: stays on until the pulsing button or Enter",
+  "{0}: the check finishes the figure, the cross gives it up",
+  "{0}: stays on until the check or a right click",
+  "{0}: what a click does while no other tool is in hand",
+  "{0}: stays on until the cross",
+  "{0}: stays on until a right click or the cross",
+  "Next: {0}",
+  "its copies (the step \"{0}\" in History) follow it (they are linked): delete the copies too, take that step out in History first, or repeat as Independent copies, which can stay when the original goes",
+  "in line with {0} and {1}",
+  "in line with {0}",
+  "deleting {0}",
+  "a change to {0}",
+  "the {0} could not be imported",
+  "{0} is cut at {1} already: move the hole, change the size, or take the first one out of the History list",
+  "{0} set down",
+  "Mirroring the whole body in the face selected. \"{0}\" on the bar mirrors only {1}",
+  "Repeating the feature {0} on its body. \"{1}\" on the bar repeats the body instead",
+  "Repeating the whole body. \"{0}\" on the bar repeats only {1}",
+  "no set of whole teeth makes {0}:1 with {1} planets{2}",
+  "{0} closed (Esc)",
+  "carried by {0}",
+  "changed by {0}",
+  "linking would break the body's diameter lock ({0}): the sketch wins",
+  "; these two can be: {0}",
+  "\"{0}\" needs a body selected",
+  "\"{0}\" needs two bodies selected",
+  "\"{0}\" needs three bodies or more selected",
+  "{0} cannot be projected from {1}: it is that view's own direction, or the opposite",
+  "there is a {0} view projected from that view already",
+  "{0}: it is there already",
+  "{0}: no view here can show it",
+  "Using your table: {0}",
+  "{0}: the corner close to it",
+  "{0}: the {1} corners close to it",
+  "Concentric: the {0} whose centre is close",
+  "that would take away a corner or side that a constraint ({0}) stands on",
+  "{0} level along {1}",
+  "a {0} x {1} mm key, {2} mm long, {3} ends",
+  "{0} is 0 (auto) or more",
+  "a {0} is {1} mm deep or less: it must leave 1.5 mm of crown (a thicker crown allows a deeper one)",
+  "a dimension of a sketch follows {0}, which would be {1}: {2}",
+  "the spline {0} reaches {1} mm from the middle and the {2} only {3} mm: choose a smaller size",
+  "the flat is cut from 0 to {0} mm deep into this bore",
+  "the flat is cut from 0 to {0} mm deep into this {1}",
+  "{0} must be a number above zero",
+  "the {0}'s contact ratio is {1}, under 1: teeth lose contact ({2}{3})",
+  "{0} takes {1} parts, and {2} is a {3} one",
+  "{0}: click another line, a point or a face to move the orb there, or click the orb to turn it any way",
+  "Limit of {0} before invalid geometry ({1})",
+  "Limit of {0} before invalid geometry: the spacing asked for ({1}) is raised to it",
+  "nothing is made: under {0} {1}, the least a {2} can be. Type a larger size",
+  "that is under {0} {1}, the least a {2} can be: type a larger size",
+  "Limit {0} {1}: the {2} asked for ({3} {4}) is made at the most these faces can take",
+  "\"{0}\" is locked to a gap of 0 or more; delete the lock to overlap",
+  "{0}: {1} apart",
+  "Gap for \"{0}\": {1} {2}. Enter sets it, Esc gives it up",
+  "{0} made on {1} of {2}: the rest already were or could not be",
+  "a number of copies is a whole number, 1 or more (it is {0})",
+  "a {0} constraint ties this to something that stays",
+  "a {0} constraint would not stay true when stretched along one axis",
+  "the number of a {0} constraint would not stay true when stretched along one axis",
+  "a constraint ({0}) uses a copy that would go",
+  "select {0} first",
+  "{0} moves freely",
+  "{0} moves along {1} only",
+  "{0} moves in the {1} plane only",
+  " ({0} is {1} outside game mode.)",
+  "{0} would leave these standing mates unable to hold at once: {1}. Take one of them away or change it first, or change something else",
+  "{0} would put the bodies of these standing mates into {1} where they hold: hard bodies do not go into each other. Take one of the mates away, or move the hard body first: {2}",
+  "nothing here can be made a joint ({0})",
+  "{0}: type a number",
+  "{0}: type a number and press Enter",
 ]);
 /** names the app numbers ("Ball 3") and short counts ("3 holes"): the piece is digits only, so that "Ball joint", a name typed, is left alone */
 const DIGITS = new Set(["Ball {0}", "Axle {0}", "Cap {0}", "Rod {0}", "Circlip {0}", "Bearing shell {0}", "Cap bolt {0}", "Side gear {0}", "Spider gear {0}", "Stage {0} gear", "Stage {0} pinion", "{0} holes", "{0} bodies", "{0} sketches", "{0} changes", "{0} min", "{0} h ago", "Face {0}", "Edge {0}", "Circle edge {0}", "{0} faces", "{0} edges", "{0} parts", "{0} actions", "{0} steps", "{0} pieces", "{0} new replies", "{0} days ago", "{0} min ago", "Your messages ({0})", "Your messages ({0}, {1} new)"]);
@@ -219,6 +295,8 @@ export function alias(shown: string, source: string): void { if (shown !== sourc
 const compiled = new Map<string, Pattern[]>();
 const tails = new Map<string, Pattern[]>();
 const cache = new Map<string, string | null>();
+/** A piece stuck to the word or piece before it, at the end or before a stop or another piece ("saved {0}{1}", "{0} places{1}{2}; …"), is an addition that is often nothing. */
+const mayBeEmpty = (key: string, from: number, to: number): boolean => /[a-z}]$/.test(key.slice(0, from)) && /^(?:$|[;,.{])/.test(key.slice(to));
 const patternsOf = (code: string): Pattern[] => {
   let list = compiled.get(code);
   if (list) return list;
@@ -227,7 +305,7 @@ const patternsOf = (code: string): Pattern[] => {
     if (!/\{\d+\}/.test(key) || PIECES.has(key)) continue;
     const order: number[] = []; let src = "", last = 0;
     const piece = DIGITS.has(key) ? "(\\d+)" : BUILDS.has(key) ? "([0-9a-f]{7,} \\S+)" : SIZES.has(key) ? "(M\\d+(?:\\.\\d+)?)" : "(.+?)";
-    for (const m of key.matchAll(/\{(\d+)\}/g)) { src += key.slice(last, m.index).replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + piece; order.push(Number(m[1])); last = m.index + m[0].length; }
+    for (const m of key.matchAll(/\{(\d+)\}/g)) { src += key.slice(last, m.index).replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + (piece === "(.+?)" && mayBeEmpty(key, m.index, m.index + m[0].length) ? "(.*?)" : piece); order.push(Number(m[1])); last = m.index + m[0].length; }
     src += key.slice(last).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     list.push({ re: new RegExp(`^${src}$`, "s"), order, to, fixed: key.replace(/\{\d+\}/g, "").length, pieces: NAMED.has(key) ? "menu" : WRAPS.has(key) ? "texts" : "names" });
   }
@@ -265,6 +343,8 @@ const said = (piece: string): string => {
   const whole = cased(piece);
   if (whole !== null) return whole;
   const table = TABLES[language.code]!;
+  const unit = /^(.+) \(([^()]{1,3})\)$/.exec(piece); // (a field's name with its unit, "… in a turn (mm)")
+  if (unit) { const name = cased(unit[1]!); if (name !== null) return `${name} (${unit[2]})`; }
   for (const sep of ["; ", ", ", " and "]) {
     if (!piece.includes(sep)) continue;
     const parts = piece.split(sep);
@@ -300,20 +380,31 @@ const composed = (text: string): string | null => {
   }
   return null;
 };
+const patterned = (table: Record<string, string>, text: string, wanted: (p: Pattern) => boolean = () => true): string | null => {
+  for (const p of patternsOf(language.code)) {
+    if (!wanted(p)) continue;
+    const m = p.re.exec(text);
+    if (!m) continue;
+    const got = m.slice(1).map((piece) => (p.pieces === "menu" ? named(table, piece) : p.pieces === "texts" || /^(?:[;,]| \()/.test(piece) ? said(piece) : defaultName(piece))); // (a part added to a sentence, ", 7 balls", is a text of the app too)
+    if (got.includes(null)) continue;
+    if (m.slice(1).some((piece) => piece.startsWith(": "))) continue; // ("Push / pull{0}" is not the head of "Push / pull: <a sentence>": the two are looked up each on its own, below)
+    if (p.pieces !== "texts" && m.slice(1).some((piece) => piece.includes(" · "))) continue; // (a row of two parts, "Body 1 · Inner race", is each part on its own, not one piece of a shorter text)
+    return filled(p, got as string[]);
+  }
+  return null;
+};
 const lookup = (text: string): string | null => {
   const table = TABLES[language.code];
   if (!table) return null;
   const hit = table[text];
   if (hit !== undefined) return hit;
   if (text.length < 4 || !/[A-Za-z]{3}/.test(text)) return null;
-  for (const p of patternsOf(language.code)) {
-    const m = p.re.exec(text);
-    if (!m) continue;
-    const got = m.slice(1).map((piece) => (p.pieces === "menu" ? named(table, piece) : p.pieces === "texts" || /^(?:[;,]| \()/.test(piece) ? said(piece) : defaultName(piece))); // (a part added to a sentence, ", 7 balls", is a text of the app too)
-    if (got.includes(null)) continue;
-    if (p.pieces !== "texts" && m.slice(1).some((piece) => piece.includes(" · "))) continue; // (a row of two parts, "Body 1 · Inner race", is each part on its own, not one piece of a shorter text)
-    return filled(p, got as string[]);
-  }
+  if (text.endsWith("…")) { const bare = lookup(text.slice(0, -1)); if (bare !== null) return `${bare}…`; } // (a wait's words with their dots, "Working the model out…")
+  const made = patterned(table, text);
+  if (made !== null) return made;
+  // a sentence said with a capital whose key starts small ("That size cannot be made: …"), before it is taken apart below
+  // (only the "…: {0}" sentences: a looser one would take a part for the whole)
+  if (/^[A-Z]/.test(text)) { const low = patterned(table, text[0]!.toLowerCase() + text.slice(1), (p) => p.re.source.includes(": (")); if (low !== null) return low[0]!.toUpperCase() + low.slice(1); }
   const from = sources.get(text);
   return from === undefined ? numbered(text) ?? composed(text) : lookup(from);
 };

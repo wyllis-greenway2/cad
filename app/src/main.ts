@@ -1636,7 +1636,7 @@ function drawingLink(cellId: string, on: boolean): void {
   const next = run(state.session, cmd);
   if (next.message) { say(next.message); return; }
   state = { ...state, session: next }; dirty = true; drawingRefresh();
-  fieldNote.show(`All sheets with field name "${cell.name}" will update ${on ? "together" : "independently"}`, { label: on ? "Break link" : "Link matching field names", run: () => drawingLink(cellId, !on) });
+  fieldNote.show(on ? `All sheets with field name "${cell.name}" will update together` : `All sheets with field name "${cell.name}" will update independently`, { label: on ? "Break link" : "Link matching field names", run: () => drawingLink(cellId, !on) });
 }
 /** A tool of the title block pressed on the sheet (`in_2744`): `trash:id`, `shared:id`, `kind:id`, `addcell:id` (after it), `addrow:index:above|below`. */
 function drawingGridAct(act: string): void {
@@ -2058,7 +2058,7 @@ async function laserLayersFlow() {
   const c = layersCommand(state.session, String(a.role));
   if (!c.ok) return say(c.error);
   state = { ...state, session: run(state.session, c.value) };
-  say(a.role === "cut" ? "the selected lines are cut again (no mark)" : `the selected lines are ${a.role === "score" ? "scored" : "engraved"} in the laser route`);
+  say(a.role === "cut" ? "the selected lines are cut again (no mark)" : a.role === "score" ? "the selected lines are scored in the laser route" : "the selected lines are engraved in the laser route");
 }
 /** The person's laser table (`in_573`): the rows of numbers they have kept, and a way to take one out. Rows are added from the laser dialog. */
 async function laserTableFlow() {
