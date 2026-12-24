@@ -18,9 +18,9 @@ import { exactStored } from "./exactside.ts";
 /** A curve of a projection, lying on the plane, in the world's numbers: a straight piece; an arc of a circle through `m`; a whole circle; an exact curve (an ellipse or a B-spline, `m` a point of it between its ends); or, for a kind a drawing cannot hold, points it goes through (an approximation). */
 export type ProjectedCurve = { kind: "line"; a: Vec3; b: Vec3 } | { kind: "arc"; a: Vec3; m: Vec3; b: Vec3 } | { kind: "circle"; centre: Vec3; radius: number } | { kind: "exact"; a: Vec3; m: Vec3; b: Vec3; curve: ExactCurve } | { kind: "points"; pts: Vec3[] };
 /** A face to project: the name that lasts through the steps where it has one, and where it was when it was picked (a point of it and, for a flat face, its normal). */
-export interface ProjectedFace { name?: string; point: Vec3; n?: Vec3 }
+export interface ProjectedFace { name?: string; point: Vec3; n?: Vec3; /** what had divided it when it was picked (`dec_split_face_both_pieces`); absent in a file made before */ cuts?: string[] }
 /** An edge to project, likewise: its two ends and a point halfway along it. */
-export interface ProjectedEdge { name?: string; a: Vec3; b: Vec3; mid: Vec3 }
+export interface ProjectedEdge { name?: string; a: Vec3; b: Vec3; mid: Vec3; /** as a face's */ cuts?: string[] }
 /** What is projected: the outline of a body (by the name it keeps through the history; none: the only body there is), or faces and edges. */
 export interface ProjectionSource { body?: string; whole?: true; faces?: ProjectedFace[]; edges?: ProjectedEdge[] }
 /** One question to the kernel (`KernelGraph.projections`): the plane's frame and the source. */

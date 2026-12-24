@@ -277,7 +277,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
     const back = gearMade || plane.onBody !== true ? NONE : inverse(laterMotion(scene.steps, scene.steps.indexOf(st), (body) => plane.body === body, false, plane.body));
     const id = sid;
     // (a sketch on a face of the body: the face's lasting name and the body before this step, so the kernel puts the sketch where its face is now, `dec_normal_cad_sketches` stage 6, `in_1975`)
-    const on = plane.face && prev && back.k === 1 ? { on: { body: prev, name: plane.face, plane: plane.ref, step: st.id } } : {};
+    const on = plane.face && prev && back.k === 1 ? { on: { body: prev, name: plane.face, plane: plane.ref, step: st.id, ...(plane.faceCuts ? { cuts: plane.faceCuts } : {}) } } : {};
     if (first.kind === "circle") {
       const c = pointOf(get, first.center);
       if (!c) return "the circle's centre is gone";
@@ -451,14 +451,14 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
    *   pulls it met (`crossed`), and `compile` asks again with those made where the list has them (`standing`).
    * The distance where a cut stands: the pull's, taken back through the scales of the face's own body that stand after the cut (`distanceBack`).
    */
-  const cutsPassed = (tail: readonly KernelOp[], pull: string, name: string, depth: number, own: string | undefined, out: Map<string, KernelOp> | null): boolean => {
+  const cutsPassed = (tail: readonly KernelOp[], pull: string, name: string, cuts: { cuts?: string[] }, depth: number, own: string | undefined, out: Map<string, KernelOp> | null): boolean => {
     for (let i = 0; i < tail.length; i++) {
       if (!plainCut(tail[i]!)) continue;
       const o = tail[i] as unknown as CutOp;
       const d = distanceBack(depth, tail.slice(i + 1).filter((q) => placing(q, own, name) === "own") as unknown as PlacingOp[]);
       const figs = figuresIn(tail[i]!);
       const drawn = tail.filter((q) => q.type === "sketch" && figs.has(q.id)) as unknown as { on?: { name?: string; via?: unknown } }[];
-      if (o.slant || !drawn.length || !drawn.every((q) => q.on?.name === name && !q.on.via)) { out?.set(o.id, { ...o, over: [...(o.over ?? []), { pull, name, distance: d }] } as unknown as KernelOp); continue; }
+      if (o.slant || !drawn.length || !drawn.every((q) => q.on?.name === name && !q.on.via)) { out?.set(o.id, { ...o, over: [...(o.over ?? []), { pull, name, distance: d, ...(cuts.cuts ? { cuts: cuts.cuts } : {}) }] } as unknown as KernelOp); continue; }
       const moved = (v: number): number => v - d; // (from the moved face to where the figure ended: along the face's own facing, which is the figure's plane's)
       const kept = (v: number): boolean => Math.sign(moved(v)) === Math.sign(v) && Math.abs(moved(v)) > MIN_DEPTH;
       const ds = [o.distance, ...(o.also ?? []).flatMap((f) => (f.distance === undefined ? [] : [f.distance]))];
@@ -532,7 +532,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
       return first;
     };
     first = startOf(mayPass);
-    if (mayPass && !cutsPassed(ops.slice(first, n0), pulled.id, pulled.ref!.name!, depth0, own, null)) first = startOf(false); // (a cut the pull cannot be put in front of: as before, the pull stays behind it)
+    if (mayPass && !cutsPassed(ops.slice(first, n0), pulled.id, pulled.ref!.name!, pulled.ref as { cuts?: string[] }, depth0, own, null)) first = startOf(false); // (a cut the pull cannot be put in front of: as before, the pull stays behind it)
     if (first === n0 || dependsOnRound(st)) return;
     type Tail = { id: string; type: string; target: string | null; mode?: string; value?: number; body?: string; together?: { base: string | null }; lenient?: true; past?: string[] };
     const tail = ops.slice(first, n0) as unknown as Tail[];
@@ -559,7 +559,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         if (apart.length && o.type !== "cylMove") o.apart = apart;
       }
       const aside = placings.length ? heldPivots(tail as unknown as KernelOp[], st.id) : [];
-      if (mayPass) { const kept = new Map<string, KernelOp>(); cutsPassed(tail as unknown as KernelOp[], pulled.id, pulled.ref!.name!, depth0, own, kept); for (let i = 0; i < tail.length; i++) { const now = kept.get(tail[i]!.id); if (now) tail[i] = now as unknown as Tail; } for (const [id, o] of kept) if ((o as { gone?: boolean }).gone) { const at = tail.findIndex((q) => q.id === id), figs = figuresIn(o); let start = at; while (start > 0 && (tail[start - 1] as unknown as KernelOp).type === "sketch" && figs.has(tail[start - 1]!.id)) start--; tail.splice(start, at - start + 1); } } // (a cut with nothing left of it is not made, and nor are its figures) // (after the copies beside the model were made: those are the cuts as they stood, without the pull)
+      if (mayPass) { const kept = new Map<string, KernelOp>(); cutsPassed(tail as unknown as KernelOp[], pulled.id, pulled.ref!.name!, pulled.ref as { cuts?: string[] }, depth0, own, kept); for (let i = 0; i < tail.length; i++) { const now = kept.get(tail[i]!.id); if (now) tail[i] = now as unknown as Tail; } for (const [id, o] of kept) if ((o as { gone?: boolean }).gone) { const at = tail.findIndex((q) => q.id === id), figs = figuresIn(o); let start = at; while (start > 0 && (tail[start - 1] as unknown as KernelOp).type === "sketch" && figs.has(tail[start - 1]!.id)) start--; tail.splice(start, at - start + 1); } } // (a cut with nothing left of it is not made, and nor are its figures) // (after the copies beside the model were made: those are the cuts as they stood, without the pull)
       if (fresh.some((o) => (o as { region?: boolean }).region)) {
         // The pull is asked for its region alone (the drag preview, `regionGraph` in `interaction/frame.ts`; `dec_tool_region`): the piece the pull would add, which is no body. No round is made on it, and
         // it is put where the person sees the body: by the moves, turns and scales of the face's own body that the pull was put in front of, each on the one before, the turns about the points they keep
@@ -749,6 +749,8 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         const p = st.params;
         const refs = String(p.faces ?? "").split(";").filter(Boolean).map((f) => { const [nx, ny, nz, fd, px, py, pz, name, points] = f.split(","); if (points) return { curved: true, points: points.split("/").map((q) => q.split(" ").map(Number)), point: [Number(px), Number(py), Number(pz)], ...(name ? { name } : {}) }; return { n: [Number(nx), Number(ny), Number(nz)], d: Number(fd), point: [Number(px), Number(py), Number(pz)], ...(name ? { name } : {}) }; });
         const mode = String(p.mode ?? "open");
+        const ocuts = new Map(String(p.ocuts ?? "").split(";").flatMap((t) => { const at = t.lastIndexOf("="); return at > 0 ? [[t.slice(0, at), t.slice(at + 1)] as const] : []; })); // (by the face's name: what had divided it when it was picked)
+        for (const r of refs) { const name = (r as { name?: string }).name; if (name && ocuts.has(name)) Object.assign(r, cutsOfParam(ocuts.get(name))); }
         if (mode === "closed") ops.push({ id: xid, type: "shell", target: prev, thickness: Number(p.thickness ?? 0), closed: true, ...(p.px !== undefined && p.py !== undefined && p.pz !== undefined ? { point: [Number(p.px), Number(p.py), Number(p.pz)] } : {}), ...ofBody(st) });
         else if (!refs.length) { errors[st.id] = "choose the faces"; break; }
         else ops.push({ id: xid, type: "shell", target: prev, thickness: Number(p.thickness ?? 0), ...(mode === "keep" ? { keep: refs } : { refs }), ...ofBody(st) });
@@ -797,19 +799,19 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         const early = (): void => { prev = xid; };
         if (p.cax !== undefined && Number(p.cmove) === 1) {
           // a round wall moved sideways (the Mover on a wall with no figure to move, `dec_surfaces_by_geometry`)
-          ops.push({ id: xid, type: "cylMove", target: prev, ref: { axis: Number(p.cax), center: [Number(p.ccx), Number(p.ccy), Number(p.ccz)], radius: Number(p.cr), lo: Number(p.clo), hi: Number(p.chi), ...(p.cdx !== undefined ? { dir: [Number(p.cdx), Number(p.cdy), Number(p.cdz)] } : {}), ...(p.cconvex !== undefined ? { convex: Number(p.cconvex) === 1 } : {}), ...(p.fname ? { name: String(p.fname) } : {}) }, delta: [Number(p.mx ?? 0), Number(p.my ?? 0), Number(p.mz ?? 0)], ...ofBody(st) });
+          ops.push({ id: xid, type: "cylMove", target: prev, ref: { axis: Number(p.cax), center: [Number(p.ccx), Number(p.ccy), Number(p.ccz)], radius: Number(p.cr), lo: Number(p.clo), hi: Number(p.chi), ...(p.cdx !== undefined ? { dir: [Number(p.cdx), Number(p.cdy), Number(p.cdz)] } : {}), ...(p.cconvex !== undefined ? { convex: Number(p.cconvex) === 1 } : {}), ...(p.fname ? { name: String(p.fname), ...cutsOfParam(p.fcuts) } : {}) }, delta: [Number(p.mx ?? 0), Number(p.my ?? 0), Number(p.mz ?? 0)], ...ofBody(st) });
           early();
           break;
         }
         if (p.cax !== undefined) {
           // a round face: its radius changes by the distance (the kernel knows whether it is a post or a hole)
-          ops.push({ id: xid, type: "cylRadius", target: prev, ref: { axis: Number(p.cax), center: [Number(p.ccx), Number(p.ccy), Number(p.ccz)], radius: Number(p.cr), lo: Number(p.clo), hi: Number(p.chi), ...(p.cdx !== undefined ? { dir: [Number(p.cdx), Number(p.cdy), Number(p.cdz)] } : {}), ...(p.cconvex !== undefined ? { convex: Number(p.cconvex) === 1 } : {}), ...(p.fname ? { name: String(p.fname) } : {}) }, delta: Number(p.depth ?? 0), ...ofBody(st) });
+          ops.push({ id: xid, type: "cylRadius", target: prev, ref: { axis: Number(p.cax), center: [Number(p.ccx), Number(p.ccy), Number(p.ccz)], radius: Number(p.cr), lo: Number(p.clo), hi: Number(p.chi), ...(p.cdx !== undefined ? { dir: [Number(p.cdx), Number(p.cdy), Number(p.cdz)] } : {}), ...(p.cconvex !== undefined ? { convex: Number(p.cconvex) === 1 } : {}), ...(p.fname ? { name: String(p.fname), ...cutsOfParam(p.fcuts) } : {}) }, delta: Number(p.depth ?? 0), ...ofBody(st) });
           early();
           break;
         }
         if (p.nx !== undefined && p.px !== undefined) {
           // the face as it was when the step was made (later steps move the body's named faces, this one still means its own)
-          ops.push({ id: xid, type: p.extend ? "faceExtend" : "faceExtrude", target: prev, ref: { n: [Number(p.nx), Number(p.ny), Number(p.nz)], d: Number(p.fd), point: [Number(p.px), Number(p.py), Number(p.pz)], ...(p.fname ? { name: String(p.fname), ...othersOf(p.fothers) } : {}) }, distance: Number(p.depth ?? 0), ...(p.region && p.extend ? { region: true } : {}), ...(throughAsk(st)?.fwd ? { through: throughAsk(st)!.fwd } : {}), ...(throughWalls(st)?.fwd ? { walls: { fwd: throughWalls(st)!.fwd } } : {}), ...ofBody(st) }); // (a face pushed through the body stays through, `dec_feature_through_cut`: 1 kept, 2 to be judged)
+          ops.push({ id: xid, type: p.extend ? "faceExtend" : "faceExtrude", target: prev, ref: { n: [Number(p.nx), Number(p.ny), Number(p.nz)], d: Number(p.fd), point: [Number(p.px), Number(p.py), Number(p.pz)], ...(p.fname ? { name: String(p.fname), ...othersOf(p.fothers), ...(p.extend ? cutsOfParam(p.fcuts) : {}) } : {}) }, distance: Number(p.depth ?? 0), ...(p.region && p.extend ? { region: true } : {}), ...(throughAsk(st)?.fwd ? { through: throughAsk(st)!.fwd } : {}), ...(throughWalls(st)?.fwd ? { walls: { fwd: throughWalls(st)!.fwd } } : {}), ...ofBody(st) }); // (a face pushed through the body stays through, `dec_feature_through_cut`: 1 kept, 2 to be judged)
           early();
           break;
         }
@@ -828,7 +830,8 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         const sigs = String(st.params.sigs ?? "").split("|");
         const enames = String(st.params.enames ?? "").split(";"); // (the lasting names of the edges, `dec_stable_reference_mechanism`)
         const eothers = String(st.params.eothers ?? "").split(";"); // (and of the other edges that lay in exactly the same place, `othersOf`)
-        const refs = st.parts.map((r, i) => { const e = decodeEdge(r); return e ? { ...e, ...(ranks[i] && ranks[i] !== "-" ? { rank: ranks[i] } : {}), ...(sigs[i] ? { sig: sigs[i] } : {}), ...(enames[i] ? { name: enames[i], ...othersOf(eothers[i]) } : {}) } : e; });
+        const ecuts = String(st.params.ecuts ?? "").split(";"); // (and what had divided the faces beside each when it was picked, `cutsOfParam`)
+        const refs = st.parts.map((r, i) => { const e = decodeEdge(r); return e ? { ...e, ...(ranks[i] && ranks[i] !== "-" ? { rank: ranks[i] } : {}), ...(sigs[i] ? { sig: sigs[i] } : {}), ...(enames[i] ? { name: enames[i], ...othersOf(eothers[i]), ...cutsOfParam(ecuts[i] || undefined) } : {}) } : e; });
         if (refs.some((r) => !r)) { errors[st.id] = "select lines of the body"; break; }
         const mode = String(st.params.mode ?? "fillet");
         const value = Number(st.params.value ?? 0);
@@ -1024,6 +1027,8 @@ const ofBody = (st: { params: Record<string, string | number> }): { ofBody?: str
  * The lasting names of the other faces (edges) that lay in exactly the same place as the one a step names, when it was made on two bodies in the same place (the step's `fothers`, `eothers`: names joined by a
  * space; `in_2803`, after review), for the kernel: of all the names it takes the one that is on the step's own body (`ofBody`). A step that has none (every file saved before) is as it was.
  */
+/** The ops that had already divided a step's face when it was picked, kept in the step (`fcuts`, `dec_split_face_both_pieces`): joined by a space, `-` for none; absent in a step saved before, which keeps to one face. */
+const cutsOfParam = (text: string | number | undefined): { cuts?: string[] } => (text === undefined ? {} : { cuts: String(text).split(" ").filter((x) => x && x !== "-") });
 const othersOf = (text: string | number | undefined): { others?: string[] } => { const names = String(text ?? "").split(" ").filter(Boolean); return names.length ? { others: names } : {}; };
 
 /** The sizes along the edge of a fillet or chamfer that changes along it (`in_406`, `in_410`): [place from 0 at the start to 1 at the other end, size] at the start, at a quarter, the middle and three quarters when they are given, and at the end. */

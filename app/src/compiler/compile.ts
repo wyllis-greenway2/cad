@@ -24,6 +24,7 @@ import { laterMotion, applyDir } from "../operation/frames.ts";
 import { normalOfPlane } from "../operation/part.ts";
 import { projectionRequests, withProjected, withProjections, projectionsOf, projectionOfPart } from "../operation/projection.ts";
 import type { Vec3 } from "../math/vec.ts";
+import { piecesOf } from "./kernel/splitfaces.mjs";
 
 export interface CompileOutcome {
   /** The scene with solved positions and the current body parts. */
@@ -48,7 +49,7 @@ export interface CompileOutcome {
   /** relations to an edge of the body that is gone and that no edge looks like now (`in_309`): they hold nothing until the body is as it was */
   lost?: string[];
   /** Sketch id -> a sketch drawn on a face of a body whose face is gone, or faces another way now (`in_1978`): it stays where it was drawn, and it is said */
-  adrift?: Record<string, "gone" | "turned">;
+  adrift?: Record<string, "gone" | "turned" | "split">;
 }
 
 /**
@@ -359,11 +360,11 @@ export function compile(scene: Scene, kernel: Kernel, second = false, /** how of
  * seen, picked and compared with the body where the body was made from it. Each drawn point is brought onto the plane's new place along the plane's facing, so one drawn after the face moved, already there, stays.
  * Worked out each time, kept nowhere: the stored drawing is as it was drawn.
  */
-function onFaces(scene: Scene, graph: KernelGraph, result: KernelResult): { scene: Scene; adrift: Record<string, "gone" | "turned"> } {
+function onFaces(scene: Scene, graph: KernelGraph, result: KernelResult): { scene: Scene; adrift: Record<string, "gone" | "turned" | "split"> } {
   let parts: Record<string, Part> | null = null;
   const done = new Set<string>();
-  const adrift: Record<string, "gone" | "turned"> = {};
-  const lose = (plane: Ref, how: "gone" | "turned"): void => { for (const p of Object.values(scene.parts)) if (p.origin === "drawn" && p.plane === plane && p.sketch) adrift[p.sketch] ??= how; };
+  const adrift: Record<string, "gone" | "turned" | "split"> = {};
+  const lose = (plane: Ref, how: "gone" | "turned" | "split"): void => { for (const p of Object.values(scene.parts)) if (p.origin === "drawn" && p.plane === plane && p.sketch) adrift[p.sketch] ??= how; };
   for (const r of result.ops) {
     if (!r.shift && !r.adrift) continue;
     const on = (graph.ops.find((o) => o.id === r.id) as { on?: { plane: Ref; step: string } } | undefined)?.on;
@@ -390,9 +391,13 @@ function onFaces(scene: Scene, graph: KernelGraph, result: KernelResult): { scen
   for (const pl of Object.values(scene.parts)) {
     if (pl.kind !== "plane" || pl.origin !== "drawn" || !pl.face || asked.has(pl.ref)) continue;
     const n = normalOfPlane(pl);
+    // (the face in pieces, `dec_split_face_both_pieces`, as the kernel reads it: level, the sketch goes with them; else it has no one plane to go with and stays)
+    const pieces = pl.faceCuts ? piecesOf(result.faceNames, pl.face, pl.faceCuts, new Map(graph.ops.map((o, i) => [o.id, i]))).faces : [];
+    const height = (q: (typeof pieces)[number]): number => q.n[0]! * q.c[0]! + q.n[1]! * q.c[1]! + q.n[2]! * q.c[2]!;
+    if (pieces.some((q) => Math.abs(height(q) - height(pieces[0]!)) > 1e-4 || q.n.some((v, k) => Math.abs(v - pieces[0]!.n[k]!) > 1e-6))) { lose(pl.ref, "split"); continue; }
     const face = Object.values(scene.parts).find((f) => f.kind === "plane" && f.origin === "body" && f.stable === pl.face);
     // (a face part shows one name, and this sketch's face may answer to it as another name only, or be a piece the part is not named after: then it is found among the kernel's names, the name itself first, as the kernel finds it)
-    const kept = face ? undefined : result.faceNames?.find((q) => !q.kind && q.name === pl.face) ?? result.faceNames?.find((q) => !q.kind && q.also?.includes(pl.face!));
+    const kept = face ? undefined : result.faceNames?.find((q) => !q.kind && q.name === pl.face) ?? result.faceNames?.find((q) => !q.kind && q.also?.includes(pl.face!)) ?? pieces[0];
     const there = face?.kind === "plane" ? { n: normalOfPlane(face), at: face.at } : kept ? { n: kept.n as Vec3, at: kept.c as Vec3 } : null;
     if (!there) { if (Object.values(scene.parts).some((f) => f.kind === "plane" && f.origin === "body" && !!f.stable)) lose(pl.ref, "gone"); continue; } // (the bodies have names and none is this face's)
     const fn = there.n;

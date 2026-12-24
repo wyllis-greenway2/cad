@@ -2,6 +2,7 @@
 // and keeps it through the operations after, found again by matching (the same plane, and the same place on it) after the motion the operation is known to have made. Nothing here is OCCT's own history.
 // Plain numbers and replicad faces; nothing leaves the kernel folder.
 import { lineageOf } from "./booleans.mjs";
+import { piecesOf } from "../splitfaces.mjs";
 import { facesOf, edgesOf, solidsOf } from "./topo.mjs";
 import { getOC, makeVertex, measureDistanceBetween } from "replicad";
 import { moveMarkers, onlyHas } from "./bodies.mjs";
@@ -131,7 +132,7 @@ function keepFacts(f, quick, entry) {
 const cloneFacts = (e) => Object.fromEntries(Object.entries(e).map(([k, v]) => [k, Array.isArray(v) ? [...v] : v]));
 
 /** The body a name says its face is on, to be written into the name it becomes; nothing for a name that does not say. */
-const bodySaid = (m) => ({ ...(m.body !== undefined ? { body: m.body } : {}), ...(m.cutFrom !== undefined ? { cutFrom: m.cutFrom } : {}) });
+const bodySaid = (m) => ({ ...(m.body !== undefined ? { body: m.body } : {}), ...(m.cutFrom !== undefined ? { cutFrom: m.cutFrom } : {}), ...(m.split ? { split: m.split } : {}) });
 
 /**
  * Which body each face of a shape is on, for `nameFaces` (`in_2997`, row 4 of `docs/reviews/modelling_session_2026-12-17.md`): `bodies.markers` are the bodies of the shape as `trackBodies` told them apart, each
@@ -205,7 +206,7 @@ const near = (p, lo, hi, t) => [0, 1, 2].every((k) => p[k] >= lo[k] - t && p[k] 
  * top alone, which took the name, and every later step that named the first block's top was made on the second. A face of a body the operation made (a piece a cut split off, a copy) and a name whose body is
  * gone (joined into another) are matched as before; with no `bodies`, or names that say no body, everything is as before.
  */
-export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies, copies, inOrder, rounded, carries) {
+export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies, copies, inOrder, rounded, carries, splitFrom) {
   const faces = surfacesOf(shape);
   const old = carried(prev ?? [], tf);
   const bodyOf = bodiesOfFaces(faces, bodies);
@@ -522,7 +523,7 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies, copies, 
   // A face that was pulled keeps its name where it went (`in_2041`, `dec_rounds_belong_to_edges`): it is on another plane now (a round wall: at another radius), so nothing above matched it and it was named as a
   // new face. The name it had, when no face has it any more, goes to the new face that stands where the pull put it; the name it was given as new stays one it answers to (`also`), so a step of a file made
   // before, which named it or an edge of it that way, still finds it, and the ranks of the other new faces are what they were.
-  for (const moved of pulled ? [pulled, ...(pulled.walls ?? [])] : []) { // (the face itself, and the round walls that moved with it)
+  for (const moved of pulled ? [pulled, ...(pulled.walls ?? []), ...(pulled.more ?? [])] : []) { // (the face itself, and the round walls that moved with it)
     const has = new Set(given);
     const isNew = (i) => typeof given[i] === "string" && given[i].startsWith(`${opId}:`) && /^\d+$/.test(given[i].slice(opId.length + 1));
     const gap = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
@@ -618,7 +619,8 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies, copies, 
     const left = (alsoOf.get(given[i]) ?? []).filter((x) => !gone.has(x));
     if (left.length) alsoOf.set(given[i], left); else alsoOf.delete(given[i]);
   });
-  const names = faces.map((f, i) => ({ ...bodySaid(f), ...(cutFrom.has(given[i]) ? { cutFrom: cutFrom.get(given[i]) } : {}), ...(spotsOf.has(given[i]) ? { spots: spotsOf.get(given[i]) } : {}), ...(f.kind === "cyl" ? { name: given[i], kind: "cyl", n: f.n, c: f.c, o: f.o, r: f.r, lo: f.lo, hi: f.hi } : f.kind === "surf" ? { name: given[i], kind: "surf", type: f.type, n: f.n, c: f.c, lo: f.lo, hi: f.hi, ...(f.quick ? { quick: true } : {}) } : { name: given[i], n: f.n, c: f.c, ...(f.lo && f.hi ? { lo: f.lo, hi: f.hi } : {}), ...(f.over ? { over: true } : {}) }), ...(alsoOf.has(given[i]) ? { also: alsoOf.get(given[i]) } : {}) }));
+  const split = splitRecord(old, faces, given, splitFrom ?? prev?.byHash, carries, opId, tol, copies);
+  const names = faces.map((f, i) => ({ ...bodySaid(f), ...(split.has(given[i]) ? { split: split.get(given[i]) } : {}), ...(cutFrom.has(given[i]) ? { cutFrom: cutFrom.get(given[i]) } : {}), ...(spotsOf.has(given[i]) ? { spots: spotsOf.get(given[i]) } : {}), ...(f.kind === "cyl" ? { name: given[i], kind: "cyl", n: f.n, c: f.c, o: f.o, r: f.r, lo: f.lo, hi: f.hi } : f.kind === "surf" ? { name: given[i], kind: "surf", type: f.type, n: f.n, c: f.c, lo: f.lo, hi: f.hi, ...(f.quick ? { quick: true } : {}) } : { name: given[i], n: f.n, c: f.c, ...(f.lo && f.hi ? { lo: f.lo, hi: f.hi } : {}), ...(f.over ? { over: true } : {}) }), ...(alsoOf.has(given[i]) ? { also: alsoOf.get(given[i]) } : {}) }));
   // the edge names are worked out when somebody asks (the next step that names an edge, or the answer): most steps are followed by one that does not, and each takes a look at every face's edges
   let edges = null;
   // (`q_kernel_history_names`, `in_3076`) the identity number of the face each name is on, kept beside the names, not in them: the next step's boolean says which of these faces became which, and a name is then found by that record
@@ -626,6 +628,57 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies, copies, 
   Object.defineProperty(names, "byHash", { value: new Map(faces.map((f, i) => [f.face?.hashCode, given[i]]).filter(([h]) => h !== undefined)), enumerable: false });
   if (typeof process !== "undefined" && process.env.LINEAGE_REPORT) reportLineage(prev, faces, given, alsoOf, opId);
   return { faces: names, get edges() { return (edges ??= nameEdges(faces, given, alsoOf)); } };
+}
+
+/**
+ * Which step divided which face (`dec_split_face_both_pieces`, `splitfaces.mjs`): for each name, `[the face that was divided, the op]`, kept from before and handed down to what a face became. `byHash`: the
+ * names of the faces of before by their identity numbers (of a join or a combine, of every body put together); a face that is in no record inherits nothing. A face was divided when the record of this op traces
+ * two or more faces in its own surface back to it (the piece that keeps the name is one of them), and so for the pieces a reshape cut (`carries`). A face of a repeat's or a mirror's copy (`<op>:<name>@<k>`,
+ * `nameCopies`) was divided as the face it copies was, told in the copy's own names, so a cut put before the copy divides the copy's face too.
+ */
+function splitRecord(old, faces, given, byHash, carries, opId, tol, copies) {
+  const split = new Map(old.filter((m) => m.split).map((m) => [m.name, m.split]));
+  const at = opId.split("~was~")[0];
+  const add = (map, name, entry) => { const had = map.get(name) ?? []; if (!had.some((e) => e[0] === entry[0] && e[1] === entry[1])) map.set(name, [...had, entry]); };
+  if (byHash?.size) {
+    const byName = new Map(old.map((m) => [m.name, m]));
+    const sameSurface = (m, f) => (m.kind === "cyl" ? f.kind === "cyl" && Math.abs(Math.abs(dot(m.n, f.n)) - 1) <= 1e-6 && Math.abs(m.r - f.r) <= tol && lineGap(m.o, m.n, f.o) <= tol
+      : !m.kind && f.kind === "plane" && dot(m.n, f.n) >= 1 - 1e-6 && Math.abs(dot(f.n, [m.c[0] - f.c[0], m.c[1] - f.c[1], m.c[2] - f.c[2]])) <= tol);
+    const parentsOf = (h) => {
+      if (byHash.has(h)) return [byHash.get(h)];
+      const names = new Set(), seen = new Set([h]);
+      for (let todo = [h], hop = 0; todo.length && hop < 8; hop++) {
+        const next = [];
+        for (const x of todo) for (const was of lineageOf(x) ?? []) {
+          if (byHash.has(was)) names.add(byHash.get(was));
+          else if (!seen.has(was)) { seen.add(was); next.push(was); }
+        }
+        todo = next;
+      }
+      return [...names];
+    };
+    const parents = faces.map((f) => { const h = f.face?.hashCode; return h === undefined ? [] : parentsOf(h).filter((p) => byName.has(p) && sameSurface(byName.get(p), f)); });
+    const kids = new Map();
+    for (const ps of parents) for (const p of ps) kids.set(p, (kids.get(p) ?? 0) + 1);
+    const before = new Map(split);
+    faces.forEach((_, i) => {
+      for (const p of parents[i]) {
+        for (const e of before.get(p) ?? []) add(split, given[i], e);
+        if (kids.get(p) > 1) add(split, given[i], [p, at]);
+      }
+    });
+  }
+  if (copies?.length) {
+    for (const n of given) {
+      const copy = n?.startsWith(`${opId}:`) ? /^(.*)@(\d+)$/.exec(n.slice(opId.length + 1)) : null;
+      if (copy) for (const [face, op] of split.get(copy[1]) ?? []) add(split, n, [`${opId}:${face}@${copy[2]}`, op]);
+    }
+  }
+  for (const name of new Set((carries ?? []).map((c) => c.name))) {
+    const pieces = given.filter((n) => n === name || (n.startsWith(`${name}#`) && /^\d+$/.test(n.slice(name.length + 1))));
+    if (pieces.length > 1) for (const n of pieces) add(split, n, [name, at]);
+  }
+  return split;
 }
 
 /** Whether a box lies on one side of the plane through `c` with normal `n`, touching it (to within `t`): the patch of a round that runs out into a flat face, on that face's plane. */
@@ -870,11 +923,13 @@ export function edgeByName(names, r) {
  * edge; a body with no names leaves the reference as it is. A lost name is still found in two cases: a line named with no rank that is cut into pieces (all of them), and pieces made one again (the edge now between
  * the two faces, where it runs abreast of where the piece was). A lost piece among pieces is not another piece.
  */
-export function namedEdgeRefs(names, refs) {
+export function namedEdgeRefs(names, refs, faces, order, said) {
   if (!names) return refs;
   return refs.flatMap((r) => {
     if (!r?.name) return [r];
-    const { rank: _rank, sig: _sig, ...rest } = r;
+    const { rank: _rank, sig: _sig, cuts, ...rest } = r;
+    const split = cuts && faces ? edgesOfPieces(names, r.name, cuts, faces, order, said) : null;
+    if (split) return split.map((x) => ({ ...rest, name: x.name, a: x.a, b: x.b, mid: x.mid }));
     const m = edgeByName(names, r);
     if (m) return [{ ...rest, a: m.a, b: m.b, mid: m.mid }];
     const of = (pair) => names.filter((x) => x.pairs?.includes(pair));
@@ -888,6 +943,26 @@ export function namedEdgeRefs(names, refs) {
     if (!same.length) throw new Error(`line not found (${r.name} is not an edge of the body any more)`);
     return same.map((x) => ({ ...rest, name: x.name, a: x.a, b: x.b, mid: x.mid }));
   });
+}
+
+/**
+ * The edges of the line `A|B` of a step picked before a later step divided `A` or `B` (`dec_split_face_both_pieces`): the edges between every piece of the one and every piece of the other. Null when neither
+ * face has pieces the step was not made with, and for a line picked as one `#k` piece of several: the name is then found as it always is.
+ */
+function edgesOfPieces(names, name, cuts, faces, order, said) {
+  const sides = name.split("|");
+  if (sides.length !== 2 || /#\d+$/.test(name)) return null;
+  let more = false;
+  const [a, b] = sides.map((side) => {
+    const got = piecesOf(faces, side, cuts, order);
+    if (got.unsure && said) said.unsure = true;
+    if (got.faces.length > 1 || (got.faces.length === 1 && got.faces[0].name !== side && !got.faces[0].also?.includes(side))) more = true;
+    return [...new Set([side, ...got.faces.map((m) => m.name)])];
+  });
+  if (!more) return null;
+  const pairs = new Set(a.flatMap((x) => b.map((y) => [x, y].sort().join("|"))));
+  const found = names.filter((x) => x.pairs?.some((p) => pairs.has(p)));
+  return found.length ? found : null;
 }
 
 /** The place a name stands for in a shape now: the plane and a point of the face, as the face references of the operations take it ({ n, d, point }); null when the name is not there (it was cut away). */
