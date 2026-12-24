@@ -1,0 +1,142 @@
+// A taper or a move of a round wall never passes on a wrong shape: the kernel's boolean with the wedge or the cylinder can leave the body as it was or empty it, as a solid it calls valid, and the plain
+// wedge or cylinder is not the new wall where something that reaches out of the wall meets it. Each answer is checked, and the step fails when the right shape is not surely made.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { kernel } from "../src/compiler/kernel/index.ts";
+import type { KernelGraph } from "../src/compiler/kernel/adapter.ts";
+
+await kernel.init();
+const { makeCylinder, makeBox, makeCompound, draw } = await import("replicad");
+
+type Op = Record<string, unknown>;
+type Shape = ReturnType<typeof makeCylinder>;
+type P = [number, number, number];
+const cyl = (r: number, h: number, z = 0, x = 0, y = 0) => makeCylinder(r, h, [x, y, z], [0, 0, 1]);
+const bar = (r: number, len: number, z: number) => makeCylinder(r, len, [-len / 2, 0, z], [1, 0, 0]); // (along X)
+const box = (a: P, b: P) => makeBox(a, b) as unknown as Shape;
+const frustum = (r0: number, r1: number, z0: number, z1: number) => draw([0, z0]).lineTo([r0, z0]).lineTo([r1, z1]).lineTo([0, z1]).close().sketchOnPlane("XZ").revolve([0, 0, 1]) as unknown as Shape;
+const cone = (r: number, h: number, angle: number) => (Math.PI * h * (r * r + r * (r + h * Math.tan((angle * Math.PI) / 180)) + (r + h * Math.tan((angle * Math.PI) / 180)) ** 2)) / 3;
+
+const run = (body: Shape, op: Op, quick = false) =>
+  kernel.evaluate({ params: {}, ops: [{ id: "i", type: "import", format: "brep", data: body.serialize() }, { id: "x", target: "i", ...op }] } as unknown as KernelGraph, quick ? ({ quick: true } as never) : undefined);
+const wall = (r: number, h: number, convex: boolean, lo = 0) => ({ axis: 2, center: [0, 0, lo], radius: r, lo, hi: lo + h, convex });
+const taper = (body: Shape, r: number, h: number, convex: boolean, angle: number) => run(body, { type: "cylDraft", ref: wall(r, h, convex), angle });
+const move = (body: Shape, r: number, h: number, convex: boolean, delta: P, lo = 0) => run(body, { type: "cylMove", ref: wall(r, h, convex, lo), delta });
+
+const right = (r: ReturnType<typeof run>, volume: number) => {
+  assert.deepEqual(r.ops.map((o) => o.error ?? null), [null, null]);
+  assert.ok(Math.abs(r.volume! - volume) < 1e-5 * volume, `${r.volume} for ${volume}`);
+};
+/** The step says why it failed, and the body is the one the step before left. */
+const failed = (r: ReturnType<typeof run>, was: number, why: RegExp) => {
+  assert.match(r.ops[1]!.error ?? "", why);
+  assert.ok(Math.abs(r.volume! - was) < 1e-6 * was, `${r.volume} for ${was}`);
+};
+const TAPER = /^the kernel could not make that size/;
+const MOVE = /^this wall cannot be moved by itself/;
+
+const PLATE = 40 * 40 * 2;
+const post = () => cyl(5, 8).fuse(box([-20, -20, -2], [20, 20, 0]));
+const holed = () => box([-20, -20, 0], [20, 20, 8]).cut(cyl(5, 8));
+const BLOCK = 40 * 40 * 8;
+
+test("a taper of a plain post or hole is made", () => {
+  for (const angle of [5, -5]) {
+    right(taper(post(), 5, 8, true, angle), PLATE + cone(5, 8, angle));
+    right(taper(holed(), 5, 8, false, angle), BLOCK - cone(5, 8, angle));
+  }
+});
+
+test("a hole made wider by a taper goes on through a cross hole; made narrower, where the wedge would plug the cross hole, it fails", () => {
+  const body = () => holed().cut(bar(1.5, 50, 4));
+  const was = taper(body(), 5, 8, false, 0).volume!;
+  const wider = taper(body(), 5, 8, false, 5);
+  right(wider, BLOCK - makeVolume(frustum(5, 5 + 8 * Math.tan((5 * Math.PI) / 180), 0, 8).fuse(bar(1.5, 40, 4))));
+  failed(taper(body(), 5, 8, false, -5), was, TAPER);
+});
+
+test("a post made thinner by a taper fails where a box stands on its side, which the wedge would cut into", () => {
+  const body = () => post().fuse(box([0, -1, 0], [9, 1, 8]));
+  const was = taper(body(), 5, 8, true, 0).volume!;
+  failed(taper(body(), 5, 8, true, -5), was, TAPER);
+  assert.equal(taper(body(), 5, 8, true, 5).ops[1]!.error ?? null, null); // (grown, the box stands in front of the wall as before)
+});
+
+test("a taper of a chamfered post fails: the chamfer would be left as a ledge", () => {
+  const body = () => frustum(5, 4, 7, 8).fuse(cyl(5, 7));
+  const was = taper(body(), 5, 7, true, 0).volume!;
+  failed(taper(body(), 5, 7, true, 5), was, TAPER);
+  failed(taper(body(), 5, 7, true, -5), was, TAPER);
+});
+
+test("a taper the kernel does not do, or that empties the body, is never passed on", () => {
+  // (the kernel's own cut of these very thin wedges hands the body back as it was, or with nothing in it)
+  const cases: [Shape, number, number, boolean, number][] = [
+    [cyl(3.516, 5.082).fuse(box([-9, -9, -2], [9, 9, 0])), 3.516, 5.082, true, -0.001],
+    [box([-8, -8, 0], [8, 8, 8.294]).cut(cyl(3.381, 8.294)), 3.381, 8.294, false, -0.001],
+    [cyl(8.892, 11.117), 8.892, 11.117, true, 0.001],
+  ];
+  for (const [body, r, h, convex, angle] of cases) {
+    const was = taper(body.clone() as Shape, r, h, convex, 0).volume!;
+    const out = taper(body, r, h, convex, angle);
+    const change = Math.abs(cone(r, h, angle) - Math.PI * r * r * h);
+    if (out.ops[1]!.error) failed(out, was, TAPER);
+    else assert.ok(Math.abs(Math.abs(out.volume! - was) - change) < 0.05 * change, `${r} at ${angle}: ${out.volume! - was} for ${change}`);
+  }
+});
+
+test("a post and a hole are moved, with the pocket and the blind floor that are theirs", () => {
+  right(move(post(), 5, 8, true, [7, 3, 0]), PLATE + Math.PI * 25 * 8);
+  right(move(holed(), 5, 8, false, [7, 3, 0]), BLOCK - Math.PI * 25 * 8);
+  right(move(post().cut(cyl(2, 4, 4)), 5, 8, true, [7, 3, 0]), PLATE + Math.PI * (25 * 8 - 4 * 4));
+  right(move(box([-20, -20, 0], [20, 20, 8]).cut(cyl(5, 5, 3)), 5, 5, false, [7, 3, 0], 3), BLOCK - Math.PI * 25 * 5);
+});
+
+test("a move fails where a face that reaches out of the wall would be left behind", () => {
+  const cases: [Shape, number, number, boolean, number][] = [
+    [holed().cut(bar(0.5, 50, 4)), 5, 8, false, 0], // a cross hole, which the filled hole would plug
+    [box([-20, -20, 0], [20, 20, 8]).cut(cyl(5, 5, 3)).cut(frustum(0.001, 5, 0.1, 3)), 5, 5, false, 3], // a drill point, which would stay as a closed void
+    [box([-20, -20, 0], [20, 20, 8]).cut(cyl(5, 8)).cut(frustum(5, 7, 6, 8)), 5, 6, false, 0], // a countersink
+  ];
+  for (const [body, r, h, convex, lo] of cases) {
+    const was = move(body.clone() as Shape, r, h, convex, [0, 0, 0], lo).volume!;
+    failed(move(body, r, h, convex, [7, 3, 0], lo), was, MOVE);
+  }
+  // (a box on the post's side, the post moved away from it: the box would be left bitten)
+  const boxed = () => post().fuse(box([0, -0.2, 0], [9, 0.2, 8]));
+  failed(move(boxed(), 5, 8, true, [-7, 3, 0]), move(boxed(), 5, 8, true, [0, 0, 0]).volume!, MOVE);
+});
+
+test("a post moves over a box on its side, where its new place covers the whole of where they met", () => {
+  right(move(post().fuse(box([0, -0.2, 0], [9, 0.2, 8])), 5, 8, true, [7, 3, 0]), PLATE + makeVolume(cyl(5, 8, 0, 7, 3).fuse(box([5, -0.2, 0], [9, 0.2, 8]))));
+});
+
+test("a move of a tilted post that the kernel's booleans leave where it was is never passed on", () => {
+  const k: P = [-0.17, 0.619, 0.004], len = Math.hypot(...k), u = k.map((v) => v / len) as P, a = (64.63 * Math.PI) / 180;
+  const rot = (v: P) => {
+    const dot = u[0] * v[0] + u[1] * v[1] + u[2] * v[2], cr = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    return v.map((x, i) => x * Math.cos(a) + cr[i]! * Math.sin(a) + u[i]! * dot * (1 - Math.cos(a))) as P;
+  };
+  const body = cyl(8.278, 11.512).cut(cyl(1.362, 11.512)).rotate(64.63, [0, 0, 0], u);
+  const dir = rot([0, 0, 1]).map((v) => Math.round(v * 1e6) / 1e6);
+  const ref = { axis: 0, dir, center: [0, 0, 0], radius: 8.278, lo: 0, hi: 11.512, convex: true };
+  const d = rot([8.278, 0, 0]);
+  const r = run(body as Shape, { type: "cylMove", ref, delta: d });
+  if (r.ops[1]!.error) assert.match(r.ops[1]!.error, MOVE);
+  else {
+    const at = (b: { min: number[]; max: number[] }) => b.min.map((v, i) => (v + b.max[i]!) / 2);
+    const was = run(body.clone() as Shape, { type: "cylMove", ref, delta: [0, 0, 0] });
+    at(r.bbox!).forEach((v, i) => assert.ok(Math.abs(v - at(was.bbox!)[i]! - d[i]!) < 0.05, "the post is where it was moved to"));
+  }
+});
+
+test("a move leaves another body alone", () => {
+  const pin = cyl(2, 8);
+  const both = makeCompound([holed(), pin]) as unknown as Shape;
+  const r = move(both, 5, 8, false, [12, 0, 0]);
+  assert.equal(!r.ops[1]!.error ? Math.round(r.volume!) : "failed", !r.ops[1]!.error ? Math.round(BLOCK - Math.PI * 25 * 8 + Math.PI * 4 * 8) : "failed");
+});
+
+function makeVolume(s: Shape): number {
+  return kernel.evaluate({ params: {}, ops: [{ id: "i", type: "import", format: "brep", data: s.serialize() }] } as unknown as KernelGraph).volume!;
+}

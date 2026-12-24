@@ -4014,6 +4014,7 @@ export const PL: Record<string, string> = {
   "the rounded corner at the end of the wall does not fit at its new place: the corner is square": "zaokrąglony narożnik na końcu ścianki nie mieści się w nowym miejscu: narożnik jest ostry",
   "the faces this wall ends on could not be carried on to its new place ({0}), so {1}": "ścian, na których kończy się ta ścianka, nie można było przedłużyć do jej nowego miejsca ({0}), więc {1}",
   "only a whole round wall can be moved by itself: this one is a piece of a wall": "samodzielnie można przesunąć tylko całą okrągłą ściankę: to jest jej fragment",
+  "this wall cannot be moved by itself: a face next to it would not follow": "tej ściany nie można przesunąć osobno: sąsiednia ściana nie poszłaby za nią",
   "that angle closes the shape to a point before the other end": "ten kąt zamyka kształt w punkt przed drugim końcem",
   "the mirror plane has no direction": "płaszczyzna lustra nie ma kierunku",
   "the mirror copy could not be joined to the body": "nie można było połączyć lustrzanej kopii z bryłą",

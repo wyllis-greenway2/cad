@@ -18,6 +18,7 @@ import {
   EdgeFinder,
   FaceFinder,
   measureVolume,
+  measureShapeVolumeProperties,
   getOC,
   Plane,
   Vector,
@@ -582,6 +583,134 @@ function ringAgain(spare, was, how, ring, longer) {
   }
   throw new Error(RING_FAILED);
 }
+
+/**
+ * A taper or a move of a round wall checked, as a diameter change is (`ringDone`). Both are made by booleans with a solid of the wall's own (the taper's wedge, the move's cylinder), which is right only when
+ * what meets the wall lets it be, and which the kernel can get wrong with no word (a body emptied, the body handed back as it was). So: the faces next to the wall are read first (`taperFits`, `moveFits`),
+ * and the answer must add up in volume and in where that volume is to what the booleans on the way to it say (`addsUp`), with the old wall gone. A right answer is made as it always was.
+ */
+const MOVE_FAILED = "this wall cannot be moved by itself: a face next to it would not follow";
+const WALL_DONE = { near: 1e-3, volume: 1e-5, least: 1e-7, part: 1e-2, change: 0.2, clear: 2e-2 };
+/** The heights along the axis of the points where a neighbour meets the wall, and whether it is a flat face square to the axis. */
+function meeting(nb, exact, axis) {
+  const zs = nb.meets.map((p) => p[axis]), at = (z) => zs.every((q) => Math.abs(q - z) <= WALL_DONE.near);
+  const m = nb.f.geomType === "PLANE" ? unit3(xyz(nb.f.normalAt())) : null;
+  const square = !!m && Math.abs(m[axis]) >= 1 - WALL_CARRY.aligned;
+  const c = square ? xyz(nb.f.center)[axis] : NaN;
+  return { atLo: at(exact.lo), atHi: at(exact.hi), beyond: zs.every((q) => q < exact.lo - WALL_DONE.near) || zs.every((q) => q > exact.hi + WALL_DONE.near), flatLo: Math.abs(c - exact.lo) <= WALL_DONE.near, flatHi: Math.abs(c - exact.hi) <= WALL_DONE.near };
+}
+/**
+ * Whether the plain wedge is the tapered wall. The taper keeps the low end, so what meets the wall only there is not touched; a flat face square to the axis at the high end goes on to the new wall. Any other
+ * face beside the wall must be one the wedge passes by rightly: material added fills nothing that was cut (every such face stands in front of the wall: a box or a rib fused on), material taken cuts nothing
+ * that was added (every such face falls away behind it: a hole, a slot, a flat). A chamfer, a round or a countersink at the high end would be left as a ledge.
+ */
+function taperFits(t, face, exact, axis, add) {
+  return wallNeighbours(t, face, exact, axis).next.every((nb) => {
+    const m = meeting(nb, exact, axis);
+    if (m.atLo || m.beyond || m.flatHi) return true;
+    return !m.atHi && nb.corner === (add ? "concave" : "convex");
+  });
+}
+/**
+ * Whether the wall can be moved by its own cylinder: every face next to it is either a flat face square to the axis at one of its ends (the plate a post stands on, the faces a hole goes through), which
+ * stays, or lies wholly within the cylinder (the pocket in a post, the floor of a blind hole), which goes with the wall. A face that reaches out of it (a cross hole, a rib, a countersink, a slanted
+ * end, a round at the foot) would be left behind, cut in two, or covered. But a face on the post's side that the new place covers along the whole of where they met loses nothing.
+ */
+function moveFits(t, face, exact, axis, convex, d) {
+  return wallNeighbours(t, face, exact, axis).next.every((nb) => {
+    const m = meeting(nb, exact, axis);
+    if (m.flatLo || m.flatHi || m.beyond) return true;
+    // a face that stands on the side of a post (or is cut into the side of a hole) and meets the wall only where the new place covers it: nothing of it is bitten
+    if (nb.corner === (convex ? "concave" : "convex")) {
+      const off = (p, c) => Math.hypot(...[0, 1, 2].map((i) => (i === axis ? 0 : p[i] - c[i])));
+      const met = edgesOf(nb.f).map((e) => Array.from({ length: 9 }, (_, k) => xyz(e.pointAt(k / 8)))).filter((ps) => ps.every((p) => Math.abs(off(p, exact.center) - exact.radius) <= WALL_DONE.near && p[axis] >= exact.lo - WALL_DONE.near && p[axis] <= exact.hi + WALL_DONE.near));
+      const centre = exact.center.map((v, i) => v + d[i]);
+      if (met.length && met.every((ps) => ps.every((p) => off(p, centre) <= exact.radius + 1e-6))) return true;
+    }
+    const [a, b] = nb.f.boundingBox.bounds;
+    if (a[axis] < exact.lo - WALL_DONE.near || b[axis] > exact.hi + WALL_DONE.near) return false;
+    return edgesOf(nb.f).every((e) => [0, 0.25, 0.5, 0.75, 1].every((k) => { const p = xyz(e.pointAt(k)); return Math.hypot(...[0, 1, 2].map((i) => (i === axis ? 0 : p[i] - exact.center[i]))) <= exact.radius + WALL_DONE.near; }));
+  });
+}
+/** The volume of a shape and its first moments about `o` (volume times the way from `o` to its centre): both add up over the pieces of a body. */
+function massOf(shape, o) {
+  const v = measureVolume(shape);
+  if (!(Math.abs(v) > 1e-12)) return [0, 0, 0, 0];
+  const c = measureShapeVolumeProperties(shape).centerOfMass;
+  return [v, ...[0, 1, 2].map((i) => v * (c[i] - o[i]))];
+}
+const plus = (a, b) => a.map((v, i) => v + b[i]);
+const minus = (a, b) => a.map((v, i) => v - b[i]);
+/** Whether two such sums agree. `reach` is the size of the body, `part` the volume of the solid the op works with, `change` about what the op changes: an error near that would be a wrong answer however big the body. */
+function addsUp(got, want, reach, part, change) {
+  const slack = Math.min(WALL_DONE.volume * (Math.abs(want[0]) + part), WALL_DONE.change * change) + WALL_DONE.least;
+  return got.every((v, i) => Math.abs(v - want[i]) <= (i ? slack * reach : slack));
+}
+/** The solids of a body that the picked face is not on: a taper or a move takes nothing from another body. */
+function otherSolids(t, face) {
+  const all = solidsOf(t);
+  return all.length < 2 ? [] : all.filter((s) => !facesOf(s).some((f) => f.hashCode === face.hashCode));
+}
+/** Whether a taper's wedge cuts into a body that stands in the body of the wall (two bodies may overlap): pieces of one body cut apart do not, and are cut as they were. */
+function cutsAnother(t, face, wedge) {
+  const others = otherSolids(t, face);
+  if (!others.length) return false;
+  const mine = solidsOf(t).filter((s) => !others.some((q) => q.hashCode === s.hashCode));
+  return others.some((s) => overlaps(s, wedge) && mine.some((m) => overlaps(s, m)));
+}
+/** Whether where two solids meet is no more than either of them: the kernel has reported more, for surfaces that nearly lie on each other. */
+const within = (met, a, b) => met >= -WALL_DONE.least && met <= Math.min(a, b) * (1 + WALL_DONE.part) + WALL_DONE.least;
+/**
+ * Whether a body that was one solid has come out with a fault its volume does not show: a crack or a face made twice (two faces of one solid, of one area, lying within `WALL_DONE.near` of each other,
+ * found so after a move along a tilted axis), or two solids that lie against each other and should be one.
+ */
+function faulty(shape) {
+  const all = solidsOf(shape);
+  for (const solid of all) {
+    const faces = facesOf(solid).map((f) => ({ area: faceArea(f), kind: f.geomType, c: xyz(f.center) })).sort((a, b) => a.area - b.area);
+    for (let i = 0; i < faces.length; i++) {
+      for (let j = i + 1; j < faces.length && faces[j].area - faces[i].area <= 1e-5 * faces[j].area; j++) {
+        if (faces[i].area > 1e-3 && faces[i].kind === faces[j].kind && faces[i].c.every((v, k) => Math.abs(v - faces[j].c[k]) <= WALL_DONE.near)) return true;
+      }
+    }
+  }
+  return all.some((a, i) => all.slice(i + 1).some((b) => measureDistanceBetween(a, b) <= 1e-7 && solidsOf(deepCopy(a).fuse(deepCopy(b))).length === 1));
+}
+/**
+ * Points in and round a cylinder about the line through `o` along `axis` (from `lo` to `hi`), at parts of the radius that `radius` gives for a height: for asking a few of them which side of a body they are.
+ * The volumes above are sums of the kernel's own booleans, and two of them can fail alike; where a point lies is asked of the body itself.
+ */
+function probes(o, axis, lo, hi, radius, parts) {
+  const [a, b] = [0, 1, 2].filter((i) => i !== axis), out = [];
+  for (const k of [0.173, 0.519, 0.831]) {
+    const z = lo + k * (hi - lo);
+    for (let n = 0; n < 5; n++) for (const part of parts) {
+      const turn = 0.137 + (n * 2 * Math.PI) / 5, r = radius(z, part), q = [o[0], o[1], o[2]];
+      q[axis] = z; q[a] += r * Math.cos(turn); q[b] += r * Math.sin(turn);
+      out.push(q);
+    }
+  }
+  return out;
+}
+/** Whether each point is within the body (or on it). */
+function pointsWithin(shape, points) {
+  const tool = new DistanceTool();
+  try {
+    const solids = solidsOf(shape);
+    return points.map((q) => { const v = makeVertex(q); try { return solids.some((s) => tool.distanceBetween(v, s) <= 1e-7); } finally { v.delete(); } });
+  } finally { tool.delete(); }
+}
+/** Whether the points are on the sides of `shape` that `truth` says of them. Near a face the kernel's answer for a point is not to be trusted, so a point that disagrees there says nothing. */
+function sidesRight(shape, points, truth) {
+  const first = truth(points);
+  const wrong = pointsWithin(shape, points).flatMap((v, k) => (v === first[k] ? [] : [points[k]]));
+  if (!wrong.length) return true;
+  const faces = facesOf(shape);
+  return !!faces.length && wrong.every((q) => faces.some((f) => measureDistanceBetween(makeVertex(q), f) <= WALL_DONE.clear));
+}
+/** A wall that is not the kind the step was made on (a post for a hole, where a pin stands in the hole the step meant) is never tapered or moved in its place. */
+const otherKind = (ref, convex) => ref.convex !== undefined && ref.convex !== convex;
+const overlaps = (a, b) => measureVolume(deepCopy(a).intersect(deepCopy(b))) > 1e-6;
 
 /** A profile (points in the XZ plane: x = distance from the axis, y = height) revolved once about Z, then put on an axis (0 X, 1 Y, 2 Z) starting at `at`. */
 function revolved(points, axis, at) {
@@ -2300,7 +2429,7 @@ const OPS = {
     return inAxisFrame(t, op.ref, (t2, ref, turn) => OPS.cylMoveOn(t2, { ...op, ref, delta: turn ? turn(op.delta.map((v) => Number(resolve(v, ctx.params)))) : op.delta }, ctx));
   },
   cylMoveOn(t, op, ctx) {
-    const { convex, exact } = findCylinder(t, op.ref);
+    const { convex, exact, face } = findCylinder(t, op.ref);
     const ax = op.ref.axis;
     const d = op.delta.map((v) => Number(resolve(v, ctx.params)));
     d[ax] = 0;
@@ -2309,31 +2438,118 @@ const OPS = {
     if (Number.isFinite(area) && area > 0 && Math.abs(area - 2 * Math.PI * exact.radius * (exact.hi - exact.lo)) > 0.02 * area) throw new Error("only a whole round wall can be moved by itself: this one is a piece of a wall");
     if (Math.hypot(...d) < 1e-9) return { kind: "solid", shape: t };
     const R = exact.radius, h = exact.hi - exact.lo;
+    if (otherKind(op.ref, convex) || !moveFits(t, face, exact, ax, convex, d)) throw new Error(MOVE_FAILED);
     const tool = (c) => { const at = [...c]; at[ax] = exact.lo; return revolved([[0, 0], [R, 0], [R, h], [0, h]], ax, at); };
-    const old = tool(exact.center);
     const move = (v) => v.translate(d);
-    // what is inside the wall goes with it: a post takes its material (a pocket or a hollow in it too), a hole takes its empty space
-    const shape = convex ? t.cut(old).fuse(move(t.intersect(old))) : t.fuse(old).cut(move(old.cut(t)));
+    const o = exact.center, bb = t.boundingBox.bounds, reach = Math.hypot(...[0, 1, 2].map((i) => bb[1][i] - bb[0][i])) + Math.hypot(...d);
+    const change = Math.min(Math.PI * R * R * h, 2 * R * h * Math.hypot(...d));
+    // (read before any boolean, and a copy kept: the answer is checked against them, and made again from it when it is wrong)
+    const was = massOf(t, o), bodies = solidsOf(t).length, spare = deepCopy(t), part = Math.PI * R * R * h;
+    if (otherSolids(t, face).some((s) => overlaps(s, tool(o)))) throw new Error(MOVE_FAILED);
+    // which points round the old place and the new are body afterwards, from the body as it was (`probes`)
+    const inWall = (q) => q[ax] > exact.lo && q[ax] < exact.hi && Math.hypot(...[0, 1, 2].map((i) => (i === ax ? 0 : q[i] - o[i]))) < R;
+    const points = [o, o.map((v, i) => v + d[i])].flatMap((c) => probes(c, ax, exact.lo, exact.hi, (_z, part) => part * R, [0.29, 0.913, 1.087]));
+    const truth = (asked) => {
+      const back = asked.map((q) => q.map((v, i) => v - d[i])), here = pointsWithin(spare, asked), there = pointsWithin(spare, back);
+      return asked.map((q, k) => {
+        const carried = inWall(back[k]) && (convex ? there[k] : !there[k]);
+        return convex ? (here[k] && !inWall(q)) || carried : (here[k] || inWall(q)) && !carried;
+      });
+    };
+    /** The wall moved on `body` with the cylinder turned as `turn` says (`swapped`: the two fused the other way round); null when what comes of it does not add up. */
+    const made = (body, turn, swapped) => {
+      const old = turn(tool(o));
+      // what is inside the wall goes with it: a post takes its material (a pocket or a hollow in it too), a hole takes its empty space
+      let stays, goes;
+      if (convex) { stays = body.cut(old); goes = body.intersect(old); }
+      else { stays = body.fuse(old); goes = old.cut(body); }
+      const kept = deepCopy(stays), inside = massOf(goes, o);
+      // (the two booleans say the same of the body as it was; filling a hole makes no new body)
+      if (!(inside[0] > 1e-9) || !addsUp(convex ? plus(massOf(stays, o), inside) : minus(massOf(stays, o), inside), was, reach, part, change)) return null;
+      if (!convex && solidsOf(stays).length > bodies) return null;
+      const moved = move(goes), taken = deepCopy(moved);
+      const shape = !convex ? stays.cut(moved) : swapped ? moved.fuse(stays) : stays.fuse(moved);
+      // where they meet is counted once
+      const met = massOf(kept.intersect(taken), o);
+      const there = [inside[0], ...[0, 1, 2].map((i) => inside[i + 1] + inside[0] * d[i])];
+      const want = convex ? minus(plus(minus(was, inside), there), met) : minus(plus(was, inside), met);
+      if (!within(met[0], inside[0], part) || !addsUp(massOf(shape, o), want, reach, part, change)) return null;
+      if (bodies === 1 && faulty(shape)) return null;
+      if (!sidesRight(shape, points, truth)) return null;
+      // none of the old wall is left
+      if (Math.hypot(...d) > RING_CHECK.off * 2) {
+        const left = oldWallFaces(shape, { exact, axis: ax, R2: exact.radius + 1 });
+        if (left.length && pointsInside(face).some((q) => left.some((f) => measureDistanceBetween(q, f) <= RING_CHECK.on))) return null;
+      }
+      return shape;
+    };
+    const dir = [0, 1, 2].map((k) => (k === ax ? 1 : 0));
+    const ways = [(c) => c, (c) => c.rotate(180, o, dir), (c) => c.rotate(90, o, dir), (c) => c.rotate(37, o, dir), ...(convex ? [(c) => c] : [])];
+    let shape = null;
+    for (let i = 0; i < ways.length && !shape; i++) {
+      try {
+        const out = made(i ? deepCopy(spare) : t, ways[i], i > 3);
+        if (out && (quickNow || isValidSolid(out))) shape = out;
+      } catch { /* (the next way) */ }
+    }
+    if (!shape) throw new Error(MOVE_FAILED);
     // the wall keeps its name where it goes (`o1`: the line of its axis now, `facenames.mjs`)
-    return { kind: "solid", shape, pulled: { cyl: true, o: [...exact.center], o1: exact.center.map((v, i) => v + d[i]), n: [0, 1, 2].map((k) => (k === ax ? 1 : 0)), r0: R, r1: R } };
+    return { kind: "solid", shape, ...(quickNow ? {} : { checked: true }), pulled: { cyl: true, o: [...exact.center], o1: exact.center.map((v, i) => v + d[i]), n: dir, r0: R, r1: R } };
   },
 
   /** Taper (draft) a full round face by an angle, keeping the low end where it is. */
   cylDraft(op, ctx) {
     const t = ctx.get(op.target, "solid").shape;
-    const { convex } = findCylinder(t, op.ref);
+    const { convex, exact, face } = findCylinder(t, op.ref);
     const R = op.ref.radius;
     const angle = resolve(op.angle, ctx.params);
     if (!Number.isFinite(angle)) throw new Error("bad angle");
     const h = op.ref.hi - op.ref.lo;
-    const R2 = R + h * Math.tan((angle * Math.PI) / 180);
+    const tan = Math.tan((angle * Math.PI) / 180);
+    const R2 = R + h * tan;
     if (!(R2 > 1e-6)) throw new Error("that angle closes the shape to a point before the other end");
     if (Math.abs(R2 - R) < 1e-9) return { kind: "solid", shape: t };
-    const at = [...op.ref.center];
-    at[op.ref.axis] = op.ref.lo;
-    const wedge = revolved([[R, 0], [R, h], [R2, h]], op.ref.axis, at);
     const add = convex ? R2 > R : R2 < R;
-    return { kind: "solid", shape: add ? t.fuse(wedge) : t.cut(wedge) };
+    const ax = op.ref.axis, R2x = exact.radius + (exact.hi - exact.lo) * tan;
+    if (!(R2x > 1e-6) || otherKind(op.ref, convex) || !taperFits(t, face, exact, ax, add)) throw new Error(RING_FAILED);
+    /** The wedge from the wall of radius `r`, `tall` high, at `at` (its low end), to the radius `r2` at its high end. */
+    const wedgeOf = (r, tall, r2, centre, lo) => { const at = [...centre]; at[ax] = lo; return revolved([[r, 0], [r, tall], [r2, tall]], ax, at); };
+    const mine = () => wedgeOf(R, h, R2, op.ref.center, op.ref.lo);
+    const own = () => wedgeOf(exact.radius, exact.hi - exact.lo, R2x, exact.center, exact.lo);
+    // the step's own numbers, as it was always made, when they are the wall's; the wall's own otherwise, and then other ways of the same wedge (its seam elsewhere, the body fused to it)
+    const same = Math.abs(R - exact.radius) <= WALL_DONE.near && Math.abs(op.ref.lo - exact.lo) <= WALL_DONE.near && Math.abs(op.ref.hi - exact.hi) <= WALL_DONE.near;
+    const dir = [0, 1, 2].map((k) => (k === ax ? 1 : 0));
+    const join = (body, w) => (add ? body.fuse(w) : body.cut(w));
+    const ways = [
+      ...(same ? [{ wedge: mine, put: join }] : []),
+      { wedge: own, put: join },
+      ...[180, 90, 37].map((a) => ({ wedge: () => own().rotate(a, exact.center, dir), put: join })),
+      ...(add ? [{ wedge: own, put: (body, w) => w.fuse(body) }] : []),
+    ];
+    const o = exact.center, bb = t.boundingBox.bounds, reach = Math.hypot(...[0, 1, 2].map((i) => bb[1][i] - bb[0][i])) + Math.abs(R2x - exact.radius);
+    const was = massOf(t, o), before = { v: was[0], n: solidsOf(t).length }, spare = deepCopy(t);
+    if (!add && cutsAnother(t, face, own())) throw new Error(RING_FAILED);
+    // which points in the wedge and round it are body afterwards, from the body as it was (`probes`)
+    const wide = (z) => exact.radius + (z - exact.lo) * tan;
+    const points = probes(o, ax, exact.lo, exact.hi, (z, part) => exact.radius + part * (wide(z) - exact.radius), [-0.71, 0.487, 1.31]);
+    const inWedge = (q) => { const r = Math.hypot(...[0, 1, 2].map((i) => (i === ax ? 0 : q[i] - o[i]))); return (r - exact.radius) * (r - wide(q[ax])) < 0; };
+    const truth = (asked) => pointsWithin(spare, asked).map((v, k) => (add ? v || inWedge(asked[k]) : v && !inWedge(asked[k])));
+    const r1 = exact.radius, size = Math.abs(Math.PI * (exact.hi - exact.lo) * ((r1 * r1 + r1 * R2x + R2x * R2x) / 3 - r1 * r1));
+    for (let i = 0; i < ways.length; i++) {
+      try {
+        const { wedge, put } = ways[i];
+        const w = wedge(), mass = massOf(w, o), met = massOf(deepCopy(spare).intersect(deepCopy(w)), o);
+        const shape = put(i ? deepCopy(spare) : t, w);
+        // (the wedge's volume is known by its numbers)
+        if (!within(met[0], size, mass[0]) || Math.abs(mass[0] - size) > WALL_DONE.part * size) continue;
+        if (!addsUp(massOf(shape, o), add ? minus(plus(was, mass), met) : minus(was, met), reach, mass[0], size)) continue;
+        if (!ringDone(shape, before, { add, exact, axis: ax, R2: R2x, ringVolume: mass[0], ofFace: face })) continue;
+        if (!sidesRight(shape, points, truth)) continue;
+        if (quickNow) return { kind: "solid", shape };
+        if (isValidSolid(shape)) return { kind: "solid", shape, checked: true };
+      } catch { /* (the next way) */ }
+    }
+    throw new Error(RING_FAILED);
   },
 
   /**

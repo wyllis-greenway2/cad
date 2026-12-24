@@ -4014,6 +4014,7 @@ export const TH: Record<string, string> = {
   "the rounded corner at the end of the wall does not fit at its new place: the corner is square": "มุมมนที่ปลายผนังใส่ไม่ได้ที่ตำแหน่งใหม่: มุมจึงเป็นมุมฉาก",
   "the faces this wall ends on could not be carried on to its new place ({0}), so {1}": "ต่อหน้าที่ผนังนี้ไปจบไปยังตำแหน่งใหม่ไม่ได้ ({0}) ดังนั้น {1}",
   "only a whole round wall can be moved by itself: this one is a piece of a wall": "ย้ายได้เฉพาะผนังกลมเต็มวงเดี่ยวๆ: อันนี้เป็นเพียงส่วนหนึ่งของผนัง",
+  "this wall cannot be moved by itself: a face next to it would not follow": "ย้ายผนังนี้ตามลำพังไม่ได้: ผิวที่อยู่ติดกันจะไม่ตามไป",
   "that angle closes the shape to a point before the other end": "มุมนั้นปิดรูปทรงเป็นจุดก่อนถึงปลายอีกด้าน",
   "the mirror plane has no direction": "ระนาบกระจกไม่มีทิศทาง",
   "the mirror copy could not be joined to the body": "เชื่อมสำเนากระจกเข้ากับชิ้นงานไม่ได้",

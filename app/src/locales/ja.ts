@@ -4014,6 +4014,7 @@ export const JA: Record<string, string> = {
   "the rounded corner at the end of the wall does not fit at its new place: the corner is square": "壁の端の丸い角は新しい位置に収まりません: 角は直角になります",
   "the faces this wall ends on could not be carried on to its new place ({0}), so {1}": "この壁の終端の面を新しい位置まで延長できませんでした ({0})。そのため {1}",
   "only a whole round wall can be moved by itself: this one is a piece of a wall": "単独で移動できるのは丸い壁全体だけです: これは壁の一部です",
+  "this wall cannot be moved by itself: a face next to it would not follow": "この壁だけは移動できません: 隣の面が追従しません",
   "that angle closes the shape to a point before the other end": "その角度では形状が反対の端より手前で 1 点に閉じます",
   "the mirror plane has no direction": "ミラー平面に向きがありません",
   "the mirror copy could not be joined to the body": "ミラーコピーをボディに結合できませんでした",

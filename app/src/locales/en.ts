@@ -4022,6 +4022,7 @@ export const EN: readonly string[] = [
   "the rounded corner at the end of the wall does not fit at its new place: the corner is square",
   "the faces this wall ends on could not be carried on to its new place ({0}), so {1}",
   "only a whole round wall can be moved by itself: this one is a piece of a wall",
+  "this wall cannot be moved by itself: a face next to it would not follow",
   "that angle closes the shape to a point before the other end",
   "the mirror plane has no direction",
   "the mirror copy could not be joined to the body",

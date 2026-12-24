@@ -4014,6 +4014,7 @@ export const BN: Record<string, string> = {
   "the rounded corner at the end of the wall does not fit at its new place: the corner is square": "দেয়ালের শেষের গোল কোণটি নতুন স্থানে খাপ খায় না: কোণটি সমকোণ",
   "the faces this wall ends on could not be carried on to its new place ({0}), so {1}": "এই দেয়াল যে ফেসগুলোতে শেষ হয় তা নতুন স্থানে বাড়ানো যায়নি ({0}), তাই {1}",
   "only a whole round wall can be moved by itself: this one is a piece of a wall": "শুধু পুরো গোল দেয়াল একা সরানো যায়: এটি দেয়ালের একটি টুকরো",
+  "this wall cannot be moved by itself: a face next to it would not follow": "এই দেয়ালটি একা সরানো যায় না: এর পাশের একটি তল সাথে যাবে না",
   "that angle closes the shape to a point before the other end": "ওই কোণ অন্য প্রান্তের আগেই আকৃতিটিকে একটি বিন্দুতে বন্ধ করে দেয়",
   "the mirror plane has no direction": "মিরর প্লেনের কোনো দিক নেই",
   "the mirror copy could not be joined to the body": "মিরর কপি বডির সাথে জোড়া যায়নি",
