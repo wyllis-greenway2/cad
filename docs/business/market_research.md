@@ -74,3 +74,7 @@ In the AI's order: (1) printer-calibrated fits, applied at export with the model
 ## Tools few others have (`in_1856`; the AI's ideas, none approved)
 
 (1) Rules that stay true: a person states what must hold (a gap, a least wall, a part clears through its motion, fits the bed) and every edit and size variant is checked; searches found this in benchmarks of AI CAD, not as a feature of a CAD program. (2) An assembly check: can each part and screw be put in and reached, with build steps (a Blender add-on does part of it: https://github.com/azg-dev/assembly-order-check). (3) Design around a real object from a scan or photo. (4) Print time and cost shown while editing. 3 and 4 were not searched.
+
+## How close `app/` is to "rules that stay true" (`in_1857`; read, not run; not decided)
+
+Largely there for motion clearance: hard bodies with one model-wide clearance are re-checked after every replay, a warning only (`dec_hard_bodies`); motion and contact step through poses; wall thickness and clearance can be measured. The human's idea: a ghost shape of a part's whole motion as the constraint. Not found: a swept-motion shape, a saved list of rules, a clearance per pair, checking across parameter values.

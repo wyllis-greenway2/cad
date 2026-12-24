@@ -7373,3 +7373,8 @@ An idea put to the AI: a part splitter.
 Asking for tools nobody else has, or nobody does well.
 
 > okay it seems like there are a lot of part splitters, so what else would be a very useful tool to have in the cad program that nobody else has or nobody else does well?
+
+## in_1857 — 2026-12-24 — directive
+On the AI's "rules that stay true" idea.
+
+> Aren't we pretty close to this already? We already have motion engine for moving parts, and we have hard body collision system, and we have a constraint system, so wouldn't this basically just be a constraint based off a ghost motion body shape?
