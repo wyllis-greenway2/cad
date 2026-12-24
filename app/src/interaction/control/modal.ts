@@ -81,7 +81,7 @@ import { frameAngles, frameOfAngles } from "../entry.ts";
 import { typedNumber, typingText, appendTyped, roundedText } from "../../shared/numbers.ts";
 import { typedLength, appendLength, withoutUnit, lengthIn, units, lengthWithUnit, lengthSetText, lengthSetWithUnit, unitName } from "../../shared/units.ts";
 import { featureSaid, featOfStep, repeatWhat } from "../featurerepeat.ts";
-import { pivotCommands, patternCommand, patternValues, liveRepeat, repeatApply, repeatCancel, advanceHelp } from "../pattern.ts";
+import { pivotCommands, patternCommand, patternValues, liveRepeat, repeatApply, repeatCancel, repeatTyped, advanceHelp } from "../pattern.ts";
 import type { Repeat } from "../pattern.ts";
 import type { Op } from "../operations.ts";
 import { BODY_OBJECT } from "../engine.ts";
@@ -763,7 +763,7 @@ function typedKey(s: AppState, key: string): AppState {
     }
     if (vf >= 2 && !s.op.twoDist) { const i = vf - 2; const typed = typeOp({ ...s.op, typed: s.op.stops?.[i] ?? "" }, key); return { ...s, op: { ...s.op, stops: setStop(s.op.stops, i, typed.typed.replace(/^-/, "")) } }; }
     const slot = (["", "endTyped"] as const)[vf];
-    if (slot) { const typed = typeOp({ ...s.op, typed: s.op[slot] ?? "" }, key); return { ...s, op: { ...s.op, [slot]: typed.typed.replace(/^-/, "") } }; }
+    if (slot) { const had = s.op[slot] ?? "", text = typeOp({ ...s.op, typed: had }, key).typed.replace(/^-/, ""); return { ...s, op: { ...s.op, [slot]: text, ...(text !== had ? { endGiven: true as const } : {}) } }; }
   }
   if (scalesBody(s.op) && !s.op.axes && sizeAxis(s.op) !== null && key !== "Enter") {
     // a scale all together has two numbers, the factor and the size the body is to have (`in_2705` point 8): the left and right arrows go between them (Tab, when the bar has nothing to step through)
@@ -856,7 +856,7 @@ export function doEntry(s: AppState, field: number, text: string): AppState {
   if (s.op && s.op.kind === "edge" && (s.op.variable || s.op.twoDist) && s.op.round?.vary && (s.op.twoDist ? field >= 0 && field <= 1 : field === 99 || (field >= 0 && field < sectionsOf(s.op) + 1))) {
     if (field === 99) { const k = Number(text.replace(/\D/g, "").slice(-1)); return { ...s, op: { ...setSections(s.op, k >= 1 && k <= 8 ? k : undefined), varField: 99 } }; }
     if (field >= 2) return { ...s, op: { ...s.op, stops: setStop(s.op.stops, field - 2, text), varField: field } };
-    const slot = (["typed", "endTyped"] as const)[field]!; return { ...s, op: { ...s.op, [slot]: text, varField: field } };
+    const slot = (["typed", "endTyped"] as const)[field]!; return { ...s, op: { ...s.op, [slot]: text, varField: field, ...(slot === "endTyped" ? { endGiven: true as const } : {}) } };
   }
   const mover = s.op ?? activeOp(s);
   if (mover && mover.kind === "move" && (mover.target === "body" || mover.target === "plane" || mover.target === "sheet") && !s.repeat && !s.tool && field >= 0 && field < 3) {
@@ -2053,7 +2053,7 @@ export function doRepeatApply(s: AppState): AppState {
   }
   const cmd = repeatApply(sceneOf(s.session), s.repeat);
   if (!cmd) return { ...s, session: { ...s.session, message: "there is nothing to repeat yet: more than one copy" } };
-  const next = run(s.session, cmd);
+  const next = run(s.session, cmd, { typed: repeatTyped(s.repeat.op) });
   if (next.message) return { ...s, session: next };
   return { ...s, session: { ...next, click: { ...next.click, selection: [] } }, repeat: null, op: null, spread: null, hoverPoint: null };
 }

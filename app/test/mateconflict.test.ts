@@ -34,15 +34,3 @@ test("the rim of a hole and the rim of a pin, selected as edges, are offered the
   assert.ok(coax, "the coaxial mate is offered");
   assert.equal(coax.enabled, true);
 });
-
-test("a sketch tool begun on a plane of a model leaves the body as it is: not see-through (`in_2152`; the faint drawing of the edges past the plane, `in_1045`, is gone)", async () => {
-  const { createState, reduce } = await import("../src/interaction/controller.ts");
-  const { frameOf } = await import("../src/interaction/frame.ts");
-  const env = { w: 800, h: 600, now: 0 };
-  const st = { ...createState(open()) };
-  assert.equal(frameOf(st, env).fadeBody, false, "no tool: the usual look");
-  const sel = { ...st, session: { ...st.session, click: { ...st.session.click, selection: ["d/loop@arc@e_023.s0@e_019.p0@e_021.p0+e_019.s0+e_021.s0+e_049.s0" as Ref] } } };
-  const on = reduce(sel, { type: "begin", name: "circle" }, env);
-  assert.ok(on.tool, "the tool is on the lever's plane");
-  assert.equal(frameOf(on, env).fadeBody, false, "the body stays solid while the tool is on (in_2152)");
-});

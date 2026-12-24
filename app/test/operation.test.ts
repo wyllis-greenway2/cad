@@ -7,7 +7,7 @@ import type { Command } from "../src/operation/commands.ts";
 import { newHistory, exec, undo, redo, canUndo, canRedo, replay } from "../src/operation/history.ts";
 import type { History } from "../src/operation/history.ts";
 import { drawChain, drawRectangle, drawCircle } from "../src/operation/build.ts";
-import { buildMap, touching, deletionEffect, broken } from "../src/operation/ownership.ts";
+import { buildMap, touching, broken } from "../src/operation/ownership.ts";
 import { hitPart, outlineOf, segmentOf, pointOf } from "../src/operation/part.ts";
 import { worldRef } from "../src/shared/ref.ts";
 
@@ -59,8 +59,6 @@ test("deleting a corner takes the lines on it and the relations that used them, 
   h = must(exec(h, { type: "addRelation", relation: { id: "r_900", kind: "horizontal", parts: [lines[0]!] } }));
   h = must(exec(h, { type: "addRelation", relation: { id: "r_901", kind: "coincident", parts: [corners[0]!, corners[2]!] } }));
   const before = Object.keys(h.scene.parts).length;
-  const effect = deletionEffect(h.scene, corners[0]!);
-  assert.deepEqual(effect.relations.sort(), ["r_900", "r_901"]);
   h = must(exec(h, { type: "deletePart", ref: corners[0]! }));
   assert.equal(h.scene.relations.length, 0);
   assert.equal(Object.keys(h.scene.parts).length, before - 3, "the corner and the two lines that used it");

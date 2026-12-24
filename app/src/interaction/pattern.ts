@@ -92,6 +92,11 @@ export function roundReach(scene: Scene, op: Op): Vec3[] {
   return [pivot, ...box, ...turned];
 }
 
+/** The names a repeat's six numbers have in a step's params. */
+const PATTERN_KEYS = { linear: ["nx", "dx", "ny", "dy", "nz", "dz"], circular: ["count", "angle", "axis", "px", "py", "pz"] } as const;
+/** The numbers of a repeat's step that were typed, or put in its boxes by a drag: the person's, also where they are the ones the step had (`run`, `typed`). */
+export const repeatTyped = (op: Op): string[] => PATTERN_KEYS[op.kind === "circular" ? "circular" : "linear"].filter((_, i) => !!op.pat[i]);
+
 /** The command that makes the repeat (null while it would make no copy, or too many). */
 export function patternCommand(scene: Scene, op: Op): Command | null {
   const kind = op.kind === "circular" ? "circular" : "linear";
@@ -102,7 +107,7 @@ export function patternCommand(scene: Scene, op: Op): Command | null {
     : [Math.max(1, Math.round(v[0]!)), v[1]!, Math.min(2, Math.max(0, Math.round(v[2]!))), v[3]!, v[4]!, v[5]!];
   if (op.target !== "plane") {
     // the body: a step of the history with the numbers (reopened from its row in the History list, `in_257`: the same numbers are set again)
-    const names = kind === "linear" ? ["nx", "dx", "ny", "dy", "nz", "dz"] : ["count", "angle", "axis", "px", "py", "pz"];
+    const names = PATTERN_KEYS[kind];
     const turned = op.frame ? Object.fromEntries(["f0x", "f0y", "f0z", "f1x", "f1y", "f1z", "f2x", "f2y", "f2z"].map((n, i) => [n, op.frame![Math.floor(i / 3)]![i % 3]!])) : {}; // (the mover was turned: the copies run along its axes, `in_440`)
     const numbers = { ...Object.fromEntries(names.map((n, i) => [n, params[i]!])), ...turned };
     // (`featureParam`: the step says which feature it repeats, when it is one and not the whole body, `dec_feature_feature_repeat`)

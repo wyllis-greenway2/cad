@@ -1,5 +1,4 @@
-// The helpful bar (`in_1160`): the icons of what is selected stand in one row with the suggested constraints, icons to the left; the icon of a body's constraints is only there once the body has been double clicked.
-// A cross section plane has no icons in it since `in_2179`.
+// The helpful bar (`in_1160`): the icons of what is selected stand in one row with the suggested constraints, icons to the left. A body and a face have no icon of their own in it (`in_2005`, `in_2016`), and neither has a cross section plane (`in_2179`).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { worldRef } from "../src/shared/ref.ts";
@@ -34,7 +33,7 @@ test("nothing selected, no bar; a body selected has no icon of its own either: n
   assert.deepEqual(ids(sel), [], "its eye and its sketch are on its row in the History list");
 });
 
-test("a double click on a body is remembered and the constraints of the body can be shown, with no icon for it in the bar (`in_2016`)", () => {
+test("a double click on a body, and a face that is selected, put no lock in the bar (`in_2016`)", () => {
   let st = box();
   const b = bodyOf(st);
   const pr = projector(st.cam, 800, 600);
@@ -42,13 +41,12 @@ test("a double click on a body is remembered and the constraints of the body can
   const [x, y] = pr.project(c);
   st = reduce(st, { type: "click", x, y, count: 1, shift: false }, env);
   st = reduce(st, { type: "click", x, y, count: 2, shift: false }, env);
-  assert.equal(st.consFor, b, "double clicked");
+  assert.deepEqual([...st.session.click.selection], [b], "the double click took the body");
   assert.ok(!ids(st).includes(`body:constraints:${b}`), "no lock in the bar");
-  st = reduce(st, { type: "runAction", id: `body:constraints:${b}` }, env);
-  assert.deepEqual(st.bodyConstraints, [b]);
-  st = select(st, []);
-  st = reduce(st, { type: "escape" }, env);
-  assert.equal(st.consFor, null, "not selected any more: the icon goes");
+  const top = "b/body/f@0,0,1,20";
+  assert.ok(scene(st.session).parts[top], "the top face is there");
+  st = select(st, [top]);
+  assert.ok(!ids(st).some((i) => i.startsWith("body:constraints:")), ids(st).join());
 });
 
 test("a plane that is selected has no icons of its own in the bar: its mode, eye, move and delete icons are gone (`in_2179`), and it has none of a body's either", () => {
@@ -57,22 +55,4 @@ test("a plane that is selected has no icons of its own in the bar: its mode, eye
   assert.deepEqual(st.session.click.selection, [ref], "the plane the menu made is what is selected");
   assert.deepEqual(ids(st), [], "it is moved by the ordinary orb, deleted as any part is, and switched between cutting and not by the bottom bar's button (`section:cut`)");
   assert.ok(!(frame(st).bar?.icons ?? []).some((i) => i.id.startsWith("sheet:")));
-});
-
-test("a face that is selected has no lock in the bar (`in_2016`); the constraints of a body or a face that are shown go back off when it is no longer selected (`in_1177`)", () => {
-  let st = box();
-  const b = bodyOf(st);
-  const top = "b/body/f@0,0,1,20";
-  assert.ok(scene(st.session).parts[top], "the top face is there");
-  st = select(st, [top]);
-  assert.ok(!ids(st).some((i) => i.startsWith("body:constraints:")), ids(st).join());
-  st = reduce(st, { type: "runAction", id: `body:constraints:${top}` }, env);
-  assert.deepEqual(st.bodyConstraints, [top]);
-  st = reduce(st, { type: "escape" }, env); // (nothing selected)
-  assert.deepEqual(st.bodyConstraints, [], "off again");
-  st = select(st, [b]);
-  st = reduce({ ...st, consFor: b }, { type: "runAction", id: `body:constraints:${b}` }, env);
-  assert.deepEqual(st.bodyConstraints, [b]);
-  st = reduce(select(st, []), { type: "escape" }, env);
-  assert.deepEqual(st.bodyConstraints, []);
 });

@@ -3,7 +3,7 @@ id: q_clearance_families
 kind: question
 status: open
 origin: ai-unreviewed
-human_input: in_3384, in_3385, in_3386, in_3389
+human_input: in_3392, in_3393, in_3394, in_3397
 date: 2026-12-24
 depends_on:
   - dec_clearance_tool: these are the points its proposal leaves open

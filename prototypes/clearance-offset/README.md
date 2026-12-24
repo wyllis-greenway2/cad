@@ -1,4 +1,4 @@
-# Clearance offset trial (stage 0 of `docs/rebuild/clearance_plan.md`, `in_3390`)
+# Clearance offset trial (stage 0 of `docs/rebuild/clearance_plan.md`, `in_3398`)
 
 **What it was meant to learn:** whether the adjusted body can be made by moving faces one after another with the engine's `moveFace` and `offsetFace`, which shapes work, whether the order matters, what is refused.
 

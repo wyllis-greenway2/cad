@@ -12,7 +12,7 @@ import type { Command } from "../src/operation/commands.ts";
 import type { Part } from "../src/operation/part.ts";
 import type { Ref } from "../src/shared/ref.ts";
 import { nextId } from "../src/operation/scene.ts";
-import { drawRectangle } from "../src/operation/build.ts";
+import { drawRectangle, drawCircle } from "../src/operation/build.ts";
 import { startOp, autoOp, opCommand } from "../src/interaction/operations.ts";
 import type { Op } from "../src/interaction/operations.ts";
 import { runOp } from "../src/interaction/runop.ts";
@@ -226,7 +226,13 @@ const under = (s: Session, x: number): Ref[] => {
 const edgesOnly = (s: Session, ref: Ref): boolean => { const f = scene(s).parts[ref]; return f?.kind === "face" && f.loop.every((r) => scene(s).parts[r]?.origin === "body"); };
 
 test("a click on the top of one half of a slotted block takes the face: the region made of the face's own edges, which shows nothing, is the next click on the spot (`in_3017`, row 22, `dec_body_edge_pieces`)", () => {
-  const cut = openAt(read("region-over-face"), 7);
+  const slotted = openAt(read("region-over-face"), 7);
+  // with nothing drawn left in view on that face, the region of its edges alone is put away with the used sketch (`in_3213`): only the face is under the pointer
+  for (const x of [-15, 15]) assert.deepEqual(under(slotted, x).map((r) => [scene(slotted).parts[r]?.kind, scene(slotted).parts[r]?.origin]), [["plane", "body"]], `x ${x}`);
+  // something drawn on the same plane, beside the block: the region is there again, and it must not take the click from the face
+  const onPlane = scene(slotted).parts["d/p_016" as Ref];
+  assert.equal(onPlane?.kind, "plane", "the sketch plane on the block's top");
+  const cut = run(slotted, drawCircle(scene(slotted), "d/p_016" as Ref, [50, 0, 10], 2).command);
   for (const x of [-15, 15]) {
     const [first, second] = under(cut, x);
     assert.equal(scene(cut).parts[first!]?.kind, "plane", `x ${x}: the face of the body is first`);

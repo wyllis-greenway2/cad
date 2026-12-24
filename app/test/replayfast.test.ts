@@ -21,6 +21,7 @@ const key = (sc: Scene): string => JSON.stringify([Object.values(sc.parts).filte
 
 function agree(name: string, text: string, every: number): void {
   const opened = openSession(kernel, text);
+  assert.ok(opened.ok, `${name} does not open: ${opened.ok ? "" : opened.error}`);
   if (!opened.ok) return;
   const h = opened.value.history;
   const fast = replay(h.base, h.commands, h.commands.length, h.derive, every);

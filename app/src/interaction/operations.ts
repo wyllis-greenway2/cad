@@ -195,6 +195,8 @@ export interface Op {
   face?: FaceCaps;
   variable?: boolean;
   endTyped?: string;
+  /** `endTyped` was typed by the person, not only filled in as the step being opened again has it: typed, it replaces the step's formula like any typed number (`interaction/runop.ts`, `typedKeys`) */
+  endGiven?: true;
   /** a chamfer with a distance along each face (`dec_chamfer_two_distances`): `typed` is the distance along the face that is highlighted, `endTyped` the one along the other; `dfaceIx` is which of the faces the edges share it is */
   twoDist?: boolean;
   /** a fillet or chamfer on a hollowed body: false leaves the inside of the edge as it is (the "Even wall" switch off, `in_2691` question 15 b, `dec_hollow_remakes_rounds`); otherwise the inside is rounded with it, as before */
@@ -816,6 +818,8 @@ export function autoOp(scene: Scene, selection: readonly Ref[]): Op | null {
 /** The size at the other end of a fillet or chamfer that changes along its edges (each edge from its own first end, `in_406`, `in_410`), or null when it is the same all along. */
 /** Whether the round being made is a chamfer: the setting of the bar, else the way the arrow was pulled (`in_2130`). */
 export const edgeIsChamfer = (op: Op): boolean => (op.mode ? op.mode === "chamfer" : (valueOf(op) ?? 0) < 0);
+/** The size a box of a round's further number holds, as the step keeps it: to a millionth of a millimetre, so a size filled in from a step (written in inches while they are in use) comes back as it was. */
+const boxSize = (text: string): number | null => { const t = typedLength(text); return t === null ? null : Math.round(t * 1e6) / 1e6; };
 /** The number of sections of a size that changes along the edge, 1 to 8 (`in_2128`). */
 export const sectionsOf = (op: Op): number => Math.max(1, Math.min(8, Math.round(op.sections ?? 2)));
 /**
@@ -838,10 +842,10 @@ export function stationSizes(op: Op, start: number): { size: number; given: bool
 function variableStops(op: Op, v: number): { sizes?: string } {
   if (!op.variable || !op.round?.vary || op.kind !== "edge" || v === 0 || variableEnd(op, v) === null) return {};
   const n = sectionsOf(op);
-  const list = Array.from({ length: n - 1 }, (_, i) => { const t = typedLength(op.stops?.[i] ?? ""); return t !== null && t > 0 ? String(t) : ""; });
+  const list = Array.from({ length: n - 1 }, (_, i) => { const t = boxSize(op.stops?.[i] ?? ""); return t !== null && t > 0 ? String(t) : ""; });
   return list.some((x) => x !== "") ? { sizes: list.join("|") } : {};
 }
-const anyStop = (op: Op): boolean => (op.stops ?? []).slice(0, sectionsOf(op) - 1).some((x) => { const t = typedLength(x); return t !== null && t > 0; });
+const anyStop = (op: Op): boolean => (op.stops ?? []).slice(0, sectionsOf(op) - 1).some((x) => { const t = boxSize(x); return t !== null && t > 0; });
 /** The faces an edge operation's first distance can be measured along (`dec_chamfer_two_distances`), as `startOp` found them (`Op.round`, `dec_edge_round_description`): nothing is worked out again here. */
 export const chamferFaces = (_scene: Scene, op: Op): { ref: Ref; spec: string }[] => op.round?.faces ?? [];
 /** The face the first distance is measured along: the one chosen (the swap goes round them), else the first. */
@@ -855,7 +859,7 @@ function variableEnd(op: Op, v: number): number | null {
   if (!op.variable || !op.round?.vary || op.kind !== "edge" || v === 0) return null;
   // round a rim there is no end: the size comes back to where it began, so the end is the start, and the rim changes only if a size is given somewhere round it
   if (op.round?.rimVary) return anyStop(op) ? Math.abs(v) : null;
-  const t = typedLength(op.endTyped ?? "");
+  const t = boxSize(op.endTyped ?? "");
   if (anyStop(op)) return t !== null && t > 0 ? t : Math.abs(v); // (a size at a cut, and no end typed: the end is the start's size)
   return t !== null && t > 0 && Math.abs(t - Math.abs(v)) > 1e-9 ? t : null;
 }
@@ -1463,7 +1467,7 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
     if (!was || Math.abs(v) < MIN_ROUND_MM) return null;
     const keep = Object.fromEntries(Object.entries(was.params).filter(([k]) => !["mode", "value", "d2", "face", "dface", "end", "sizes", "mid", "q1", "q3", "even"].includes(k)));
     const face = op.twoDist ? chosenFace(scene, op) : null;
-    const second = typedLength(op.endTyped ?? "");
+    const second = boxSize(op.endTyped ?? "");
     const params: Record<string, string | number> = op.twoDist && face
       ? { ...keep, mode: "chamfer", value: Math.abs(v), d2: second !== null && second > 0 ? second : Math.abs(v), face: face.spec, ...chosenFaceName(scene, face) }
       : { ...keep, mode: v > 0 ? "fillet" : "chamfer", value: Math.abs(v), ...(variableEnd(op, v) !== null ? { end: variableEnd(op, v)! } : {}), ...variableStops(op, v), ...(op.evenWall === false ? { even: 0 } : {}) };
@@ -1472,7 +1476,7 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
   if (op.kind === "edge" && op.twoDist && Math.abs(v) >= MIN_ROUND_MM) { // a chamfer with a distance along each face (`dec_chamfer_two_distances`)
     const face = chosenFace(scene, op);
     if (!face) return null;
-    const second = typedLength(op.endTyped ?? "");
+    const second = boxSize(op.endTyped ?? "");
     return { type: "addStep", step: { id, type: "edgeMod", parts: op.parts, params: { mode: "chamfer", value: Math.abs(v), d2: second !== null && second > 0 ? second : Math.abs(v), face: face.spec, ...chosenFaceName(scene, face), ...(op.ranks ? { ranks: op.ranks } : {}), ...(op.sigs ? { sigs: op.sigs } : {}) , ...stableEdges(scene, op.parts), ...bodyOfParts(scene, op.parts) } } };
   }
   if (op.kind === "edge" && Math.abs(v) >= MIN_ROUND_MM) {
