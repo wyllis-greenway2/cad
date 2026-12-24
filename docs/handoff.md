@@ -10677,3 +10677,7 @@ The merge of the narrower mend was approved after this (`in_3357`).
 
 ## Handoff 2952 — 2026-12-24
 `in_3347`, check of handoff 2951. Mended: a sketch on one piece of a divided face reused an older plane of the whole face, stopped following its piece and was said to be on unlevel pieces (`planeForDrawing` now reuses a plane only if it knows every division of the face); a cut put earlier under a pick on a `#k` or `:0` piece changed one piece with no note (`piecesOf`); a repeat's or mirror's body copy kept no record of divisions, so a cut put before the copy changed one piece of the copy silently (now both). Pinned in the roadmap, older than the work: the notched top face whose pull does nothing. No stored fields added. Checked: typecheck, check_docs, targeted node scripts. No tests run or written, not seen in a page.
+
+## Handoff 2953 — 2026-12-24
+
+The Boolean fault mended (`in_3364`, `in_3365`): merging faces in a boolean rewrote edges of the bodies it was given, so a kept body read a wrong volume and the next join or cut on it failed. `interpreter.mjs` notes where each kept body's faces end and makes a changed one again from its steps (`noteOutline`, `mendSpoiled`); `test/keptbody.test.ts`. Related test files run one at a time, not the full suite; failing as without the mend: `booleankeep` 12, 13, 15, `booleanall` 2, `style` 3. Not tried in a page. Next: those five failures, and `cylDraft` (unused, wrong at small angles).

@@ -14020,6 +14020,20 @@ The answer to "Should I merge a narrower fix for straight parts only, or leave m
 
 > Okay but can we refuse at the point they would overlap instead of refusing the entire operation? so let the user fillet as much as possible and accept all that fillet request but not past the refusal point
 
+## in_3364 — 2026-12-24 — directive
+
+(to the AI's report that both re-checked faults were still there, and its question whether to fix the Boolean fault now)
+
+> Fix the Boolean fault
+
+## in_3365 — 2026-12-24 — approval
+
+The answers to two questions during that fix: may the related test files be run one at a time (not the full suite); merge into claude/exciting-ptolemy-rdfums once checked.
+
+> Yes, run them (Recommended)
+
+> Yes, merge it (Recommended)
+
 ## in_3390 — 2026-12-24 — directive
 
 > okay lets get the tests green, also before we run them all maybe we should just check if they are even applicable anymore? some unit tests were written a long time ago and a lot changed, and also maybe we should review if we need more unit tests to lock in new behavior that we have now? So maybe review the unit test system overall, then run the tests?
