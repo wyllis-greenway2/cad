@@ -33,3 +33,19 @@
 | Model railway builders | windows and brickwork by hand | facade generator at any scale | brick papers and wall sheets |
 | Cosplay | patterns drawn for another body | refit a pattern to measurements | Pepakura, hand scaling |
 | Occupational therapists | no time or training for CAD | grips and aids from a few hand measurements | research tools only |
+
+The human on the first table (`in_1860`): "these are all excellent" and record them. Liked, not decided or scheduled. The AI's picks then: clocks, model aircraft and odd adapters (use what is there or planned); mold making (widest reach); occupational therapy (best story, check medical rules). Theme offered: "answer a few questions, get an editable part", full CAD underneath.
+
+## Niche groups, second search (`in_1860`; AI's reading of short searches)
+
+| Group | Pain | Tool idea | Others |
+|---|---|---|---|
+| Teachers of blind students | tactile 3D models are hard to make or get | picture or graph to a raised, printable model with braille | research tools; braille support not checked |
+| Dog wheelchair and pet aid builders | every animal differs | measurements to a cart with a cut list | one custom-fit generator, shared designs |
+| Knitting, sewing and weaving machine owners | small gears and knobs gone out of supply | gear and knob rebuild from the broken one | files sold on Etsy and free sites |
+| Farmers and old tractor owners | discontinued parts, no CAD training | guided copy of a part from measurements | scanning and repair services |
+| Doll, puppet and automata makers | socket clearance and string tension take reprints | joint tool with range-of-motion check (motion ghost) | general modelers such as Blender |
+| Telescope builders | mirror cells and focusers to their own sizes, parts bigger than the bed | parametric optics mounts, splitter | shared files, general CAD |
+| Cookie, pottery and fondant stamp sellers | logos need cleanup for thin lines | picture to stamp and cutter, warns of thin detail | online cutter makers |
+| Sign makers | letters with LED channels | text to channel letters and cut files | several dedicated tools (crowded) |
+| Board game owners | inserts to fit sleeved cards | insert generator | several generators (crowded) |

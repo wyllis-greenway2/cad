@@ -5871,3 +5871,6 @@ The human asked (`in_1632`) for the arrow to be generic for anything that moves 
 
 ## Handoff 1574
 `in_1859`: the human **plans** the flat picture-to-sketch and raster tools and **maybe** the 3D ones (marketing plan only, nothing to build yet). Niche pain points searched; added to `docs/business/idea_list.md`. No code, no tests run.
+
+## Handoff 1575
+`in_1860`: the human liked the niche list and asked to record it and search more. Nine more groups in `docs/business/idea_list.md`. No code, no tests run; nothing decided.

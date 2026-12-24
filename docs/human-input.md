@@ -7388,3 +7388,8 @@ Ideas are only being collected for a marketing plan; asking about picture and vi
 Planning the flat picture tools, maybe the 3D ones, and asking for niche pain points.
 
 > Okay so lets plan on doing the flat to sketch or raster easy ones. and maybe do the 3d ones, what else would be useful? Can you try to research more online for pain points? I want niche weird oddball issues and projects and things where small groups are not served well
+
+## in_1860 — 2026-12-24 — directive
+On the first table of niche groups (`in_1859`).
+
+> Wow these are all excellent! please record them, and then search more niches

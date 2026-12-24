@@ -303,3 +303,14 @@ All `searched`; copyright pages and forum posts, not kept. Recorded in `docs/bus
 | Threads and adapters (https://www.photomacrography.net/forum/viewtopic.php?t=48898, https://forums.autodesk.com/t5/fusion-design-validate-document/modeling-npt-threads-for-3d-printing/td-p/12853908, https://dustcoupler.com/, https://loftsmith.com/woodworking) | searched | odd threads and hoses | `idea_list.md` |
 | Clocks (https://www.bmumford.com/mset/tech/toothcount/), RC aircraft (https://www.rcuniverse.com/forum/classic-rc-pattern-flying-379/10396589-coverting-classic-plans-templates-laser-cutters-cnc-wood-cutters.html), railway (https://forum.trains.com/t/modeling-brickwork/314378), cosplay (https://halogoddess.weebly.com/scale-your-armor-in-pepakura.html) | searched | hobby pains | `idea_list.md` |
 | Occupational therapy (https://www.frontiersin.org/journals/rehabilitation-sciences/articles/10.3389/fresc.2026.1859684/full, https://dl.acm.org/doi/full/10.1145/3663547.3759756), molds (https://splicestl.com/mold/), restoration (https://www.advrider.com/f/threads/reproducing-obsolete-unavailable-rubber-intake-parts.1447716/) | searched | CAD as a barrier; mold generators; unobtainable parts | `idea_list.md` |
+
+## Niche groups, second search (`in_1860`, 2026-12-24)
+
+All `searched`; copyright pages, not kept. Recorded in `docs/business/idea_list.md`.
+
+| Source | Status | Used for | Recorded in |
+|---|---|---|---|
+| Teachers of the visually impaired (https://pdxscholar.library.pdx.edu/cgi/viewcontent.cgi?article=1051&context=sped_fac) | searched | tactile models are hard to make | `idea_list.md` |
+| Rodante (https://augustobosa.github.io/rodante/), Make: (https://makezine.com/projects/custom-canine-wheelchair/), Grainews (https://grainews.ca/2017/02/22/is-on-farm-3d-printing-of-broken-farm-equipment-parts-realistic) | searched | dog carts; farm repair | `idea_list.md` |
+| Telescope (https://www.cloudynights.com/forums/topic/704315-3d-printed-astronomy/page/148/), dolls (http://crufti.com/designing-a-3d-printable-doll-1/), knitting (https://www.printables.com/model/1092858-upper-yarn-guide-fits-addi-express-knitting-machin) | searched | hobby pains | `idea_list.md` |
+| Stamps (https://www.bakepress.com/blog/make-cookie-cutter-from-a-logo), signs (https://www.3d-editor.com/tools/led-neon-sign), inserts (https://paramlet.com/tools/board-game-insert/) | searched | crowded niches | `idea_list.md` |
