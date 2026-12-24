@@ -14335,7 +14335,7 @@ Answering "Should I start with stage 0, the trial of the constraint solver and r
 
 > Start stage 0
 
-## in_3430 — 2026-12-24 — feedback
+## in_3430 — 2026-12-24 — rejection
 The Split and key part panel showed as a one line strip; it should be the app's usual panel. (Sent with a screenshot.)
 
 > When I go to the part splitter I get the most compressed menu that doesn't look like it is reusing our normal menu code
