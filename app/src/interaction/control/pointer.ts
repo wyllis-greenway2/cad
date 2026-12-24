@@ -42,7 +42,7 @@ import type { OpKind, Op } from "../operations.ts";
 import { mirrorAcross } from "../mirror.ts";
 import { startOp, surfaceAxes, canPickFor } from "../operations.ts";
 import { similarTo } from "../similar.ts";
-import { whyNotGroup, whyNotUngroup, whyNotCombine, whyNoBoolean, applyCut, pickAlign, pickProject } from "./select.ts";
+import { whyNotGroup, whyNotUngroup, whyNotCombine, whyNoBoolean, applyCut, pickAlign, pickProject, pickSubtract } from "./select.ts";
 import { projector, nearTolMm } from "../camera.ts";
 import { settings } from "../../shared/settings.ts";
 import { cutGhosts, ghostHit } from "../cutghost.ts";
@@ -53,12 +53,11 @@ import { paneAt } from "../panes.ts";
 import type { WorldName } from "../panes.ts";
 import { isHard, isFixed } from "../hard.ts";
 import { doLook, selectedSurface } from "./viewing.ts";
-import { sketchOfSelection, sourcesOf, sketchIdOf } from "../../operation/ownership.ts";
+import { sourcesOf, sketchIdOf } from "../../operation/ownership.ts";
 import { sketchLabel } from "../panels.ts";
 import { turnToPlane } from "./section.ts";
 import { sectionNow, doSectionClick, doSectionArrow, sheetPlaceAt, placeSection, cutSurfaceRef } from "./section.ts";
-import { foreignPart, sketchPlaneOf, pickOpts, withSession, surfacePoint, planeView, animateTo } from "./state.ts";
-import { selectedBodies } from "./bodies.ts";
+import { foreignPart, sketchPlaneOf, pickOpts, withSession, surfacePoint } from "./state.ts";
 import { MATES_ID, ISOLATE_ID, EXPLODE_ID, INSERT_ID, SCREW_ID, isolatedNow, whyNoIsolate } from "./assembly.ts";
 import { whyNoExplode } from "../explode.ts";
 import { screwAndHole } from "../screwin.ts";
@@ -325,9 +324,7 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
   const toggled = (i: string | Group): boolean => i === "motion:pivot" ? !pivoted : i === "motion:unpivot" ? pivoted : i === "motion:glue" ? !glued : i === "motion:unglue" ? glued : true;
   const del = acts.find((a) => a.id === "delete");
   const overDel = over && !sel.length ? actionsFor(sc, [over]).find((a) => a.id === "delete") : undefined; // (nothing selected: what the right click was on)
-  // looking straight at the selected plane or face, or at the one the click was on (`in_171`: the eye lives here, not on the screen)
   const clicked = over ? planeOf(lookup(sc), over) : null; // (the surface the right click was on: a face, a sketch's plane, a world plane; a sketch tool chosen from the ring turns to it when the selection does not say which plane)
-  const target = lookTarget(sc, sel, over);
   const items: MenuItem[] = [
     ...CATEGORIES.slice(0, 1).map((c) => category(c.id, c.label, c.icon, c.items.filter((i) => toggled(i) && i !== "select:drag" || view.touch || (i === "select:drag" && view.dragSelect)).map(build))),
     category("constraints", "Constraints", "constraint", groups), // (a hard body is a constraint on every body that meets it, `in_490`; the constraints are one flat list, `in_969`)
@@ -357,13 +354,6 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
     { id: "delete", label: "Delete", icon: "trash", enabled: !!del?.enabled || (!sel.length && !!overDel?.enabled), why: del?.why ?? (view.touch ? "select something to delete" : "select something to delete, or right click on it") },
   ];
   return { x, y, items, plane: clicked ? clicked.ref : null, over: over ?? null };
-}
-
-/** The plane "Look straight at it" turns to: the one selected plane, else the plane under the right click. */
-function lookTarget(sc: Scene, sel: readonly Ref[], over: Ref | null | undefined): Plane | null {
-  const get = lookup(sc);
-  const planes = [...new Map(sel.flatMap((r) => { const p = planeOf(get, r); return p ? [[p.ref, p] as const] : []; })).values()];
-  return planes.length === 1 ? planes[0]! : over ? planeOf(get, over) : null;
 }
 
 /** Only parts of the world are under the pointer and none of them is a plane: the origin. The plane drawn on there is the world plane that is on (`in_2689`, `f360-origin-first-corner-refused`: with a tool on, a click on the origin in the 3D view answered "click on a surface to draw on", the origin's dot letting the click through and the infinite planes being found only where nothing else is). */
@@ -772,12 +762,19 @@ export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env:
   if (s.awaiting?.align && !s.tool && !s.op && !s.repeat) return pickAlign(s.box ? { ...s, box: null } : s, candidatesAt(sceneOf(s.session), projector(s.cam, env.w, env.h).view(i.x, i.y), pickOpts(s)).map((c) => c.ref));
   // Project waits for what to project (`dec_feature_project_edges`): each click adds a body, or a face or an edge, or takes it out again
   if (s.awaiting?.project && !s.tool && !s.op && !s.repeat) return pickProject(s.box ? { ...s, box: null } : s, candidatesAt(sceneOf(s.session), projector(s.cam, env.w, env.h).view(i.x, i.y), pickOpts(s)).map((c) => c.ref));
+  // Subtract is up: a click on a body takes it in or out; a click elsewhere leaves things as they are (the selection is the bodies, and a change of it would give the tool up)
+  if (s.cut?.whole?.mode === "subtract" && !s.cut.whole.edit && !s.tool && !s.op && !s.repeat) {
+    const sc0 = sceneOf(s.session);
+    const top = candidatesAt(sc0, projector(s.cam, env.w, env.h).view(i.x, i.y), pickOpts(s)).find((c) => sc0.parts[c.ref]?.origin !== "world");
+    const body = top ? objectOf(sc0, top.ref) : null;
+    const next = s.box ? { ...s, box: null } : s;
+    return body && sc0.parts[body]?.kind === "body" && i.count < 2 ? pickSubtract(next, body) : next; // (the second click of a double click would take it straight out again)
+  }
   if (s.awaiting?.many && !s.tool && !s.op && !s.repeat) { // (an item that needs several bodies: each click on a body, or any part of one, adds that body, or takes it out again, `in_1333`)
     const sc0 = sceneOf(s.session);
     const top = candidatesAt(sc0, projector(s.cam, env.w, env.h).view(i.x, i.y), pickOpts(s)).find((c) => sc0.parts[c.ref]?.origin !== "world");
     const body = top ? objectOf(sc0, top.ref) : null;
     if (body && sc0.parts[body]?.kind === "body") {
-      if (s.awaiting.targets?.includes(body)) return { ...s, session: { ...s.session, message: "that body is one to be cut: click a body that cuts" } };
       const was = selectionOf(s.session).filter((r) => sc0.parts[r]?.kind === "body");
       const now = was.includes(body) ? was.filter((r) => r !== body) : [...was, body];
       return withSession({ ...s, menu: null }, { ...s.session, click: { selection: now, spot: s.session.click.spot }, message: null });

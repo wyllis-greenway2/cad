@@ -10,7 +10,7 @@ import type { Plane, Lookup } from "../operation/part.ts";
 import { planeOfParts, pointOf, roundOf, relationKind, traceOfFace, curveMid } from "../operation/part.ts";
 import type { Command } from "../operation/commands.ts";
 import { apply } from "../operation/commands.ts";
-import { consumed, usedBySteps, sketchesOfStep, sketchIdOf } from "../operation/ownership.ts";
+import { usedBySteps, sketchesOfStep, sketchIdOf } from "../operation/ownership.ts";
 import { projectionsOf, projectionOfPart } from "../operation/projection.ts";
 import { solve } from "./solver/solver.mjs";
 import type { SolverConstraint } from "./solver/solver.mjs";

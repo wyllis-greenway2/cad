@@ -6,7 +6,7 @@ import { kernel } from "../src/compiler/kernel/index.ts";
 import { createAsyncKernel } from "../src/kernel-async.ts";
 import type { WorkerLike } from "../src/kernel-async.ts";
 import type { Kernel, KernelGraph } from "../src/compiler/kernel/adapter.ts";
-import { openSession, refresh, scene, run, redoLast } from "../src/interaction/session.ts";
+import { openSession, refresh, scene, run } from "../src/interaction/session.ts";
 import type { Session } from "../src/interaction/session.ts";
 import { createState, reduce } from "../src/interaction/controller.ts";
 

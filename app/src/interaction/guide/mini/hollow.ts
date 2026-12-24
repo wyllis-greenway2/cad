@@ -1,5 +1,5 @@
 // The Hollow mini lesson (`dec_mini_lessons`, `in_3251`): every way Hollow can be used, on a thick-walled pipe (a column with a hole through it) whose bottom inner edge is rounded.
-import { applyStep, block, inBar, INWARD, onRing, XY, type Chapter, type Course, type Step } from "./kit.ts";
+import { applyStep, block, inBar, INWARD, onRing, XY, type Chapter, type Course, type Must, type Step } from "./kit.ts";
 import type { Demo, WorldAnim } from "../lessons.ts";
 import type { Facts } from "../facts.ts";
 import { drawCircle } from "../../../operation/build.ts";
@@ -176,4 +176,17 @@ const CHAPTERS: readonly Chapter[] = [
   },
 ];
 
-export const HOLLOW: Course = { id: "hollow", name: "Hollow", group: "Shape", chapters: CHAPTERS };
+// ---- what each hollow must be before it is taken back ----
+const hollow = (f: Facts) => [...f.steps].reverse().find((s) => s.kind === "hollow");
+/** how many faces the hollow leaves open, or keeps (`params.faces`, one entry each) */
+const picked = (f: Facts): number => String(hollow(f)?.params?.faces ?? "").split(";").filter(Boolean).length;
+const MUST: Readonly<Record<string, Must>> = {
+  one: { ok: (f) => picked(f) === 1, say: "That had another number of open faces. Try again: one." },
+  two: { ok: (f) => picked(f) === 2, say: "That had another number of open faces. Try again: two." },
+  out: { ok: (f) => picked(f) === 1 && (hollow(f)?.wall ?? 0) < 0, say: "That was not it. Try again: one open face, wall outside." },
+  keep: { ok: (f) => !!hollow(f)?.keep, say: "Click the round switch before typing the wall. Try again." },
+  edit: { ok: (f) => (hollow(f)?.wall ?? 3) !== 3 },
+  closed: { ok: (f) => hollow(f)?.params?.mode === "closed", say: "That hollow had an open face. Try again: pick the whole pipe." },
+};
+
+export const HOLLOW: Course = { id: "hollow", name: "Hollow", group: "Shape", chapters: CHAPTERS.map((c) => (MUST[c.id] ? { ...c, must: MUST[c.id]! } : c)) };

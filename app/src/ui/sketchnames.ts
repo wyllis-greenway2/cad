@@ -1,6 +1,6 @@
 // The sketches' names lying on their planes (`interaction/sketchnames.ts` says where), each with a little arrow to its sketch: a press on a name chooses its sketch and types over the name where it stands. Beside the open
 // sketch's name stands a cross that closes it; beside another's, a pencil that opens it and an eye that hides it, there while the pointer is on the name and a moment after (with no pointer to hover: while it is chosen).
-import type { SketchNamePlaced } from "../interaction/sketchnames.ts";
+import { clearOfNumbers, type Box, type SketchNamePlaced } from "../interaction/sketchnames.ts";
 import { plainField } from "./plainfield.ts";
 import { iconSvg } from "./icons.ts";
 import { pillShape } from "./look.ts";
@@ -103,7 +103,8 @@ export function createSketchNames(host: HTMLElement, acts: SketchNameActs) {
     return m;
   };
   return {
-    update(list: readonly (SketchNamePlaced & { open: boolean; picked: boolean })[]): void {
+    /** `avoid`: the boxes on the page of the numbers that are shown; a name that would lie on one moves off it. */
+    update(list: readonly (SketchNamePlaced & { open: boolean; picked: boolean })[], avoid: readonly Box[] = []): void {
       const seen = new Set(list.map((n) => n.id));
       for (const [id, m] of made) if (!seen.has(id)) { made.delete(id); m.el.remove(); if (m.over) acts.hover(null); } // (a name that goes from under the pointer, hidden by its eye, hears no leave)
       for (const n of list) {
@@ -120,7 +121,12 @@ export function createSketchNames(host: HTMLElement, acts: SketchNameActs) {
         paint(m);
         // (while it is typed over it stands upright where it is, to be read and typed in)
         const matrix = m.input ? [1, 0, 0, 1, n.matrix[4], n.matrix[5]] : n.matrix;
-        m.el.style.transform = `matrix(${matrix.map((x) => x.toFixed(3)).join(",")}) translateX(-50%)`;
+        const place = (dx: number, dy: number): void => { m.el.style.transform = `matrix(${[...matrix.slice(0, 4), matrix[4]! + dx, matrix[5]! + dy].map((x) => x!.toFixed(3)).join(",")}) translateX(-50%)`; };
+        place(0, 0);
+        if (m.input || !avoid.length) continue;
+        const a = m.words.getBoundingClientRect(), b = m.acts.style.visibility === "visible" ? m.acts.getBoundingClientRect() : a; // (the name and the icons beside it)
+        const [dx, dy] = clearOfNumbers([Math.min(a.left, b.left), Math.min(a.top, b.top), Math.max(a.right, b.right), Math.max(a.bottom, b.bottom)], avoid);
+        if (dx || dy) place(dx, dy);
       }
     },
   };

@@ -10573,11 +10573,41 @@ Second round of speed work (`in_3245`, `dec_speed_audit_fixes`): the ops made be
 
 `in_3329`: the silent diameter change is mended (`app/src/compiler/kernel/occt/interpreter.mjs`, `test/silentring.test.ts`), and a plain tube's bore made larger is cut faster (about 0.65 to 0.26 s, `test/discdiameter.test.ts`). Each was checked by a second agent; what they found is mended. **Behaviour changed:** a wall whose end faces cannot be carried on now fails with "the kernel could not make that size" where the answer used to be passed on wrong. Checked after merging the owner branch: the 11 wall, hole, bore and hollow test files (101 pass), typecheck, layers, check_i18n, check_words, check_docs; `speed_bench` over the fixtures and the owner's three files (only the two hollow files differ, as they do for the old code alone); 1226 random diameter changes old against new (1196 the same, 25 wrong successes now fail, 1 wrong now right, 4 other failures or messages). No full suite, nothing seen in a page or on a phone. What is left is at the top of the roadmap. The order of rounds is left as it was.
 
-## Handoff 2932 — 2026-12-24
+## Handoff 2925 — 2026-12-23
 
-**Draft and move faults (`in_3330`): built, not merged.** Commits `9a6d3695`, `7e73504f`, `8c71ff71`, `29c3defe` on `claude/confident-edison-2fyqe4`. Do not merge that branch into the owner branch with these commits until the owner decides.
+`in_3330`: Subtract now opens in the Parts tool's state (see-through, result shown, plus or minus on each cutter) with a ⇄ swap; the two prompts are gone (`interaction/cut.ts`, `control/select.ts`, `ui/cutparts.ts`; `dec_boolean_cut`). `setStepParams` takes `parts` (a reopened step swapped). The Subtract lesson lost its two cutter steps. Tests rewritten for it, not run. Checked: typecheck, layers, check_i18n, check_words, check_docs. Not seen in a page. What made the old tool fail for the person was not found by itself: it is replaced.
+
+## Handoff 2930 — 2026-12-24
+`in_3340`: the safe cleanup: the switched-off faint hidden edges, the old fastener-hole dialog, unused code, settings, icons and 19 dead translation keys removed; `noUnusedLocals` on; app README corrected. Two faults mended: a closed ring left `state.menu` set (`closeMenus` in `main.ts`), and a failed browser save was silent (one notice per page load, translated by machine). Typecheck and text checks pass; **no test was run** though several were edited: a testing session is due. Left for the owner: Add part (in the roadmap), unused parameters.
+
+## Handoff 2931 — 2026-12-24
+`in_3341`, `in_3342` (the open faults). The commits made before the merge say `in_3330`, `in_3331`: those numbers were taken on the owner branch, so the record here was renumbered.
+- **Done:** a body's automatic number skips a name in use (`operation/bodynames.ts`); fastener holes follow a pull made after the Cut, turned ends and fillets (`dec_fastener_holes_follow_face`, points 7 to 12, AI's own); a drawing's PDF writes Chinese, Japanese, Korean, Hindi, Bengali, Thai and Vietnamese (Noto fonts on demand, 17 MB; HarfBuzz); a sketch name keeps off the numbers; bottom messages said whole in the language; no page error on an early press; a card picture for each of the 194 mini lesson chapters, and a chapter counts only what it asks (`Chapter.must`); a typed arc angle sets the angle; the new texts translated by machine into 21 languages.
+- **Deepening a boss on a turned block:** not reproduced; tests added (`test/turnedboss.test.ts`), no app code changed.
+- **Not done:** no native speaker has read the translations; what else is left is in `docs/roadmap.md`.
+- **Checked after merging the owner branch:** check_i18n, check_words, check_docs, check_spec (K98 lacks a test, not from this work), typecheck, layers, manufacturing, placeholders, build; 60 related test files one at a time (seven have failures, each with the same failing test names on the owner branch); a headless load in English, German and Japanese with no page errors. `npm run unused` reports the same 9 items as the owner branch. No full suite.
+
+## Handoff 2932 — 2026-12-24
+- **Done (`in_3251`):** the second round of deeper mini lessons (constraints, push-pull, scale, booleans, fasteners, gears, models, move) is merged with the owner branch: adapted to the newer view (no bottom strip, the new Subtract), and merged with its card pictures and step checks. Every chapter has a picture; the arc-angle chapter is back (the fault is mended on the branch). Translations are machine-made.
+- **Checked:** all 355 mini lesson chapters played in a headless browser (mouse, 1280x800), all ended learned; typecheck, check_i18n, check_words, check_docs. **Not** played: the beginner course, touch, wrong-way paths. No tests run; `app/test/guideaccept.test.ts` was edited for the new chapters and not run.
+- **Open:** what was seen and not mended is in `docs/roadmap.md`, "## Now".
+
+
+## Handoff 2933 — 2026-12-24
+
+`in_3343`: the move orb and arrows are hidden while boolean controls are up; Subtract opens with nothing chosen for the person, a click takes a body in or out (first is cut), nothing is shown cut until Enter, and on touch a tap no longer counts as apply there. Lesson and tests brought along; tests not run; not seen in a page (the 3+ bodies cause is read from the code, not reproduced). `in_3344`: one + / − boolean tool was proposed by the person and discussed, not built; open: whether a − cutter stays after the operation.
+
+## Handoff 2934 — 2026-12-24
+
+Mend: commit `04156c34` was pushed with merge conflict markers in four files (the commit ran on after the merge failed). Resolved: the newer lesson files are kept, the Subtract lesson chapters follow the click-to-choose flow ("Two bodies need no picking" is gone with what it taught). Checked: typecheck, layers, check_i18n, check_words, check_docs; no tests, not seen in a page. The one + / − boolean tool (`in_3345`, `in_3346`) is **not to be built yet**: the person is still brainstorming. Open: whether a − body stays whole or is split in a mixed operation.
+
+## Handoff 2935 — 2026-12-24
+
+**Draft and move faults (`in_3347`): built, not merged.** Commits `9a6d3695`, `7e73504f`, `8c71ff71`, `29c3defe` on `claude/confident-edison-2fyqe4`. Do not merge that branch into the owner branch with these commits until the owner decides.
 
 - **Passed at `29c3defe`:** `draftmove` 23/23; the seven test files that name `cylMove`, `cylDraft` or `cylRadius`, 105/105; no result differences in the speed bench over the fixtures and private files. No full suite, no page check.
 - **Blocks the merge:** on parts turned off the world axes, about 5 in 600 random moves that were refused before now succeed with a wrong body (a membrane, a crack or a detached post). The other ways tried for the move run before the retry in the body's own frame, which gives the right answer; this is the likely mend, not built.
 - **Also:** full moves and tapers are 3 to 8 times slower (64 holes: 0.25 s to 1 s); the drag preview is unchanged. A standoff with a bore as wide as the plate's hole is still refused when moved.
 - **Older, not from this work:** a post moved on a tilted plate can come out as two solids, when the direction is rounded as the app rounds it.
+
+The merge of the narrower mend was approved after this (`in_3348`).

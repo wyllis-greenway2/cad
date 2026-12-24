@@ -2,7 +2,7 @@
 import { exitIsolationButton } from "./isolatebutton.ts";
 import { iconSvg } from "./icons.ts";
 import { slot, slotHeader, SLOT } from "./slot.ts";
-import { COARSE, windowFrame, WINDOW, WINDOW_ROW, ROW_HOVER, ROW_LIT, ICON_AT, ROW_ICONS, ROW_DRAG, SUPPRESSED_LOOK, growFrom, shrinkInto, stay, windowScroll, warnMark, pillShape, squareButton, setSquare, squareHover, fieldCss, MENU, MENU_ROW, type SquareShape } from "./look.ts";
+import { COARSE, windowFrame, WINDOW, WINDOW_ROW, ROW_HOVER, ROW_LIT, ICON_AT, ROW_ICONS, ROW_DRAG, SUPPRESSED_LOOK, shrinkInto, stay, warnMark, pillShape, squareButton, setSquare, squareHover, fieldCss, MENU, MENU_ROW, type SquareShape } from "./look.ts";
 import { SUPPRESS_WORDS } from "../interaction/suppress.ts";
 import { REORDER_WORDS } from "../interaction/reorder.ts";
 import { settings } from "../shared/settings.ts";

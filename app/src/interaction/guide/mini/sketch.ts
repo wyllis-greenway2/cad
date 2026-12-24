@@ -1,7 +1,7 @@
 // The mini lessons of the Sketch group (`dec_mini_lessons`): shapes, lines and curves, trim and friends, project, text, offset plane.
 // Each shows all its tool can do (`in_3251`): drawn by clicks and by typed sizes, the locked numbers changed and unlocked, points dragged, and every choice of Project and Text.
 // The drawing lessons start on an empty floor seen from above; the others on a small model built from fixed numbers.
-import { applyStep, block, column, fromRing, inBar, XY, type Chapter, type Course, type How, type Step } from "./kit.ts";
+import { applyStep, block, column, fromRing, inBar, points, radii, XY, type Chapter, type Course, type How, type Must, type Step } from "./kit.ts";
 import type { ActionId, Facts } from "../facts.ts";
 import { drawArc, drawChain, drawCircle, drawSpline, drawSquaredRectangle } from "../../../operation/build.ts";
 import { nextId } from "../../../operation/scene.ts";
@@ -32,7 +32,7 @@ const locked = (f: Facts, v: number): boolean => !!f.draw?.held.includes(v);
 const SECOND = dom("input[data-chip-field] ~ input[data-chip-field]", "input[data-chip-field]"); // i18n:ok a CSS selector
 const BOX = dom("input[data-chip-field]");
 const PADLOCK = dom('[data-guide-part="dimLock"]');
-const NUMBER = dom('[data-guide-part="dimNumber"]', '[title="Type a new number"]', 'input[data-lpignore]');
+const NUMBER = dom('[data-guide-part="dimNumber"]', '[data-guide-editable]', 'input[data-lpignore]');
 
 interface More { build?: (s: Session) => Session; done?: ActionId }
 const chapter = (id: string, name: string, ops: readonly string[], steps: Step[], done: ActionId | readonly ActionId[], build: (s: Session) => Session = (s) => s): Chapter => ({ id, name, ops, view: "top", build, done: typeof done === "string" ? [done] : done, steps });
@@ -194,6 +194,7 @@ const ARC_EDIT = chapter("arc-edit", "Change the radius", ["arc"], [
   step("number", "Type it", "Click the number 25, type 30, then press Enter.", "type", (f) => f.curvesPicked > 0, NUMBER),
   pickArc,
 ], "draw:held", bow);
+
 const ANGLE_NUMBER = dom('[data-guide-number^="Arc angle"]', 'input[data-lpignore]'); // i18n:ok a CSS selector
 const ARC_ANGLE = chapter("arc-angle", "Change the arc's angle", ["arc"], [
   step("number", "Type it", "Click the angle, type 90, then press Enter.", "type", (f) => f.curvesPicked > 0, ANGLE_NUMBER),
@@ -278,7 +279,7 @@ function fromFace(id: string, name: string, kind: "construction" | "reference" |
   return {
     id, name, ops: ["project"], build: (s) => block(s, 40, 30, 10), done: ["used:project"],
     steps: [
-      step("apply", "Make the lines", "Click the pulsing button in the bottom bar.", "click", (f) => inBar(f, "project") && f.picked > 0 && f.linesChosen && !!f.options?.includes(`project:kind:${kind}`), APPLY),
+      step("apply", "Make the lines", "Click the pulsing button at the bottom.", "click", (f) => inBar(f, "project") && f.picked > 0 && f.linesChosen && !!f.options?.includes(`project:kind:${kind}`), APPLY),
       { id: "kind", title: `${label} lines`, say, how: "click", when: (f) => inBar(f, "project") && f.picked > 0, target: dom(choose(`kind:${kind}`)) },
       step("body", "Pick the face", "Click the top of the block.", "click", (f) => inBar(f, "project") && f.picked === 0, spot(TOP)),
       ...projectRing,
@@ -297,8 +298,8 @@ function ontoFloor(id: string, name: string, picked: boolean, say: string, title
   return {
     id, name, ops: ["project"], view: "top", build: bossed, done: ["used:project"],
     steps: [
-      step("apply", "Make the lines", "Click the pulsing button in the bottom bar.", "click", (f) => inBar(f, "project") && f.picked > 0 && f.linesChosen, APPLY),
-      { id: "kind", title: "Real lines", say: "Click Real in the bottom bar.", how: "click", when: (f) => inBar(f, "project") && f.picked > 0, target: dom(choose("kind:real")) },
+      step("apply", "Make the lines", "Click the pulsing button at the bottom.", "click", (f) => inBar(f, "project") && f.picked > 0 && f.linesChosen, APPLY),
+      { id: "kind", title: "Real lines", say: "Click Real at the bottom.", how: "click", when: (f) => inBar(f, "project") && f.picked > 0, target: dom(choose("kind:real")) },
       step("body", title, say, "click", (f) => inBar(f, "project") && f.picked === 0 && what(f), spot(p)),
       ...(picked ? [step("what", "Faces and edges", "Click Faces and edges: only what you click is copied.", "click", (f) => inBar(f, "project") && !what(f), dom(choose("what:picked")))] : []),
       ...projectRing,
@@ -354,7 +355,12 @@ const TEXT_MOVE = chapter("text-move", "Move the text", ["text"], [
 ], "draw:text", written);
 const TEXT_FACE: Chapter = {
   id: "text-face", name: "Text on a face", ops: ["text"], build: (s) => block(s, 60, 36, 10), done: ["used:text"],
-  steps: [placeAt("Click the top of the block to put the text on it.", at(-27, -7, 10)), words, ...textRing],
+  // (the face first: with nothing picked the Text tool opens a sketch on the floor, and the click meant for the block wrote under it)
+  steps: [
+    placeAt("Click the top of the block to put the text on it.", at(-27, -7, 10)), words,
+    ...fromRing((f) => f.pick.faces > 0, "sketch", "Sketch", "tool:text", "Text", ["text"]),
+    step("face", "Pick the top", "Click the top of the block.", "click", (f) => !inBar(f, "text") && !f.ring.open && f.pick.faces === 0, spot(at(0, 0, 10))),
+  ],
 };
 
 /** a place inside the letter's upright, at its left */
@@ -396,14 +402,54 @@ const PLANE_IN = plane("offsetplane-in", "A plane inside the body", [
 ]);
 const PLANE_SKETCH = plane("offsetplane-sketch", "From inside a sketch", [
   step("type", "Distance", "Type 10, then press Enter.", "type", (f) => inBar(f, "offsetplane"), [{ arrow: true }]),
-  step("button", "Offset plane button", "Click the Offset plane button in the bottom bar.", "click", (f) => f.sketching && !f.ring.open && !inBar(f, "offsetplane"), dom('[data-guide-part="offsetPlane"]')),
+  step("button", "Offset plane button", "Click the Offset plane button at the bottom.", "click", (f) => f.sketching && !f.ring.open && !inBar(f, "offsetplane"), dom('[data-guide-part="offsetPlane"]')),
   { id: "group", title: "Start a sketch", say: "Click Sketch in the menu.", how: "ring", when: (f) => f.ring.open && !f.sketching, target: [{ ringItem: "sketch" }] },
   step("menu", "Open the circle menu", "Right-click an empty spot.", "rightclick", (f) => !f.ring.open && !f.sketching && f.picked > 0),
   step("face", "Pick the top face", "Click the top of the block.", "click", (f) => !f.ring.open && !f.sketching && f.picked === 0, spot(planeTop)),
   step("esc", "Close the menu", "Press Esc.", "type", (f) => f.ring.open && f.sketching),
 ]);
 
-const course = (id: string, name: string, chapters: readonly Chapter[]): Course => ({ id, name, group: "Sketch", chapters });
+// ---- what each part must come out as (a chapter not named here is done by any use of its tool); a count of curves takes in those the practice model already has (the boss project-faces stands on: five) ----
+/** some drawn point stands further out than the practice outline, 40 by 24, in either direction */
+const outside = (f: Facts): boolean => points(f).some(([x, y]) => Math.abs(x) > 20.5 || Math.abs(y) > 12.5);
+const inside = (f: Facts, w: number, h: number): boolean => points(f).some(([x, y]) => Math.abs(x) < w - 0.5 && Math.abs(y) < h - 0.5);
+const curves = (f: Facts): number => f.draw?.curves ?? 0;
+const sides = (n: number, say: string): Must => ({ ok: (f) => curves(f) === n, say });
+const textOf = (f: Facts): { words: string; font: string; height: number; angle: number; at: [number, number]; plane: string } | undefined => (f.draw?.texts ? JSON.parse(f.draw.texts)[0] : undefined);
+const MUST: Readonly<Record<string, Must>> = {
+  "rectangle-edit": { ok: (f) => !locked(f, 40) },
+  "rectangle-free": { ok: (f) => !locked(f, 40) },
+  "circle-edit": { ok: (f) => !locked(f, 30) },
+  "circle-free": { ok: (f) => held(f) === 0 },
+  "circle-same": { ok: (f) => f.coaxial, say: "The centres were apart. Try again: click the middle of the circle." },
+  polygon: sides(6, "That was not six sides. Try again."),
+  "polygon-sides": sides(8, "That was not eight sides. Try again."),
+  "polygon-late": sides(5, "That was not five sides. Try again: type 5."),
+  "line-edit": { ok: (f) => !locked(f, 40) },
+  "line-free": { ok: (f) => held(f) === 0 },
+  "arc-edit": { ok: (f) => f.relations.includes("radius") || f.relations.includes("diameter") },
+  "arc-angle": { ok: (f) => f.relations.includes("arcAngle") },
+  trim: { ok: (f) => !points(f).some(([x, y]) => x > 20 && Math.abs(y + 8) < 0.5), say: "That cut another piece. Try again: click the short end." },
+  "trim-middle": { ok: (f) => curves(f) === 4, say: "That cut another piece. Try again: click between the crossings." },
+  "trim-circle": { ok: (f) => !radii(f).includes(14), say: "That cut the line. Try again: click the circle." },
+  offset: { ok: outside, say: "That went inwards. Try again: drag the arrow away from the shape." },
+  "offset-in": { ok: (f) => !outside(f) && inside(f, 20, 12), say: "That went outwards. Try again: type a minus first." },
+  "offset-circle": { ok: (f) => radii(f).some((r) => r > 14.1), say: "That went inwards. Try again: type 8." },
+  "offset-face": { ok: (f) => points(f).length > 0 && points(f).every(([x, y]) => Math.abs(x) <= 20.01 && Math.abs(y) <= 15.01) && inside(f, 20, 15), say: "That went outwards. Try again: type a minus first." },
+  project: { ok: (f) => (f.draw?.construction ?? 0) > 0, say: "Those were another kind. Try again: click Construction." },
+  "project-reference": { ok: (f) => (f.projected ?? 0) > 0, say: "Those were another kind. Try again: click Reference." },
+  "project-real": { ok: (f) => f.draw?.construction === 0 && !f.projected, say: "Those were another kind. Try again: click Real." },
+  "project-outline": { ok: (f) => f.draw?.construction === 0 && !f.projected, say: "That was not the outline. Try again: click Real, then the block." },
+  "project-faces": { ok: (f) => curves(f) === 6, say: "More than one edge was copied. Try again: click Faces and edges." },
+  "text-style": { ok: (f) => { const t = textOf(f); return !!t && t.height === 16 && t.angle !== 0 && t.font !== TEXT_FONTS[0]!.id; }, say: "A setting was left as it was. Try again: height, angle and font." },
+  "text-edit": { ok: (f) => { const t = textOf(f); return !!t && t.words !== HI.words; } },
+  "text-move": { ok: (f) => { const t = textOf(f); return !!t && (t.at[0] !== HI_AT[0] || t.at[1] !== HI_AT[1]); } },
+  "text-face": { ok: (f) => { const t = textOf(f); return !!t && t.plane !== XY; }, say: "That went on the floor. Try again: click the top of the block." },
+  offsetplane: { ok: (f) => !!f.heights?.some((z) => z > 10.01), say: "That plane is inside the block. Try again: drag the arrow up." },
+  "offsetplane-typed": { ok: (f) => !!f.heights?.some((z) => z > 10.01), say: "That plane is inside the block. Try again: type 15." },
+  "offsetplane-in": { ok: (f) => !!f.heights?.some((z) => z < 9.99), say: "That plane is outside the block. Try again: type a minus first." },
+};
+const course = (id: string, name: string, chapters: readonly Chapter[]): Course => ({ id, name, group: "Sketch", chapters: chapters.map((c) => (MUST[c.id] ? { ...c, must: MUST[c.id]! } : c)) });
 export const SKETCH: readonly Course[] = [
   course("shapes", "Shapes", [RECT, RECT_TYPED, RECT_EDIT, RECT_FREE, CIRCLE, CIRCLE_TYPED, CIRCLE_EDIT, CIRCLE_FREE, CIRCLE_SAME, PUT_AWAY, POLYGON, POLYGON_SIDES, POLYGON_LATE, POLYGON_KEEP]),
   course("lines", "Lines and curves", [LINE, LINE_TYPED, LINE_CHAIN, LINE_EDIT, LINE_FREE, ARC, ARC_TYPED, ARC_EDIT, ARC_ANGLE, SPLINE, SPLINE_CLOSED, SPLINE_DRAG, SPLINE_ADD, SPLINE_REMOVE]),

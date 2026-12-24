@@ -86,6 +86,7 @@ const compressedKernel = (): Plugin => ({
   },
 });
 export default defineConfig({
+  optimizeDeps: { exclude: ["harfbuzzjs"] }, // (it finds its WebAssembly beside its own file, which the bundler's packing of a dependency would move)
   plugins: [earlyKernel(), styleVariables(), compressedKernel()],
   define: { __KERNEL__: JSON.stringify(kernelStamp()), __ENGINE__: JSON.stringify(engineStamp()), __BUILD__: JSON.stringify(`${git("git rev-parse --short HEAD")} ${git("git log -1 --format=%cd --date=format:%m-%d_%H:%M")}`) },
 });

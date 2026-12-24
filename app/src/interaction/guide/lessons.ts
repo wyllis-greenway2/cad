@@ -2,7 +2,7 @@
 // that shows the person already knows more than the lesson asks counts too), which real part of the page to pulse (`target`) and how to show the gesture (`demo`, drawn by `ui/guidedemo.ts`). Nothing here draws or reads the page
 // (the steps of game mode read the settings for their words: which keys fly, and whether Space is held or switched).
 // A new lesson is one entry; the order is the order of teaching; a lesson that needs another first says `after`.
-import type { ActionId, Facts } from "./facts.ts";
+import { cutDown, type ActionId, type Facts } from "./facts.ts";
 import { settings } from "../../shared/settings.ts";
 import { FLY_ACTIONS } from "../keymap.ts";
 import { KEY_ACTIONS, specText } from "../preferences.ts";
@@ -78,7 +78,8 @@ export type Scene =
   | { kind: "rename" }
   | { kind: "lock" }
   | { kind: "keys"; keys: readonly string[]; press?: KeyPress; /** the picture of turning the view: a crosshair and a pointer sweeping across it, with Space held under it (`in_2766`) */ look?: boolean }
-  | { kind: "mover"; what: "one" | "several" | "turn" };
+  | { kind: "mover"; what: "one" | "several" | "turn" }
+  | { kind: "lesson"; /** the picture of a mini lesson's chapter (`ui/lessonpics.ts`), by course and chapter */ pic: string; /** what the hand does on it */ act: "click" | "dblclick" | "drag" | "menu" | "apply" };
 
 export interface Lesson {
   id: string;
@@ -182,7 +183,7 @@ function gameAsSet<T extends Pick<Lesson, "id" | "say" | "demo"> & { world?: Wor
 const gameStep = (id: string, name: string, title: string, done: readonly ActionId[], when: (f: Facts) => boolean, counts?: "look" | "fly"): Lesson =>
   gameAsSet({ id, seq: "game", name, title, say: "", done, when, ...(counts ? { counts } : {}), world: { kind: "keys" }, demo: { track: still(120, 66), scene: { kind: "keys", keys: [] } } }, "mouse", settings.input);
 
-export const MOUSE: readonly Lesson[] = [
+const MOUSE: readonly Lesson[] = [
   {
     id: "orbit",
     world: { kind: "orbit" },
@@ -872,10 +873,22 @@ export const MOUSE: readonly Lesson[] = [
     name: "Extrude through",
     title: "Cut it through",
     say: "Click inside the circle, then drag its arrow down through the part.",
-    done: ["extrude.face"],
-    when: (f) => f.faceCircles >= 1 && !f.sketching && steps(f, "extrude") < 2,
+    done: ["extrude.through"],
+    when: (f) => f.faceCircles >= 1 && !f.sketching && (steps(f, "extrude") < 2 || f.pending),
     target: [{ region: true }, { arrow: true }],
     demo: { track: [[0, 120, 20], [0.2, 120, 20], [0.8, 120, 90], [1, 120, 90]], hold: [{ from: 0.2, to: 0.8, button: "left" }], scene: { kind: "pull", what: "through" } },
+  },
+  {
+    id: "throughBack",
+    seq: "sideSketch",
+    world: { kind: "keys", keys: ["Ctrl", "Z"] },
+    name: "Extrude through",
+    title: "That added a part",
+    say: "Press Ctrl + Z, then drag the arrow down.",
+    done: ["extrude.through"],
+    stay: true,
+    when: (f) => f.faceCircles >= 1 && !f.sketching && steps(f, "extrude") >= 2 && !f.pending && !cutDown(f) && !f.dragging,
+    demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Ctrl", "Z"] } },
   },
   {
     id: "undo",
@@ -955,7 +968,7 @@ const TOUCH_BASE: readonly Lesson[] = forHand("touch", {
   plane: { say: "Tap XYZ, then tap Z.", target: [{ dom: ['[data-guide-part="lookZ"]'] }, { dom: ['[data-guide-part="barMore"]'] }], world: { kind: "click" } }, // (the buttons wait behind XYZ: it is pointed at first, then Z, which turns the view square to the plane, `in_2970`)
   ring: { say: "Press and hold an empty spot." },
   drawCircle: { say: "Tap the centre of the circle." },
-  dropTool: { say: "Tap the pulsing button on the bottom bar.", world: { kind: "click" }, target: [{ dom: ['[data-guide-part="barCheck"]'] }] },
+  dropTool: { say: "Tap the pulsing button at the bottom.", world: { kind: "click" }, target: [{ dom: ['[data-guide-part="barCheck"]'] }] },
   view3d: { say: "Drag one finger on the view." },
   extrude: { say: "Drag the arrow's tab.", target: [{ tab: "handle" }, { arrow: true }] },
   apply: { say: "Tap an empty spot." },
@@ -971,8 +984,9 @@ const TOUCH_BASE: readonly Lesson[] = forHand("touch", {
   faceRing: { say: "Press and hold an empty spot." },
   faceReopen: { say: "Press and hold, then the pencil, then Circle." },
   faceCircle: { say: "Tap the middle of the top." },
-  faceDrop: { say: "Tap the pulsing button on the bottom bar.", world: { kind: "click" }, target: [{ dom: ['[data-guide-part="barCheck"]'] }] },
+  faceDrop: { say: "Tap the pulsing button at the bottom.", world: { kind: "click" }, target: [{ dom: ['[data-guide-part="barCheck"]'] }] },
   faceOrbit: { say: "Drag one finger on the view." },
+  throughBack: { say: "Tap Undo, then drag the arrow's tab down.", target: UNDO_BUTTON },
   through: { say: "Tap inside the circle, then drag the arrow's tab down through the part.", target: [{ tab: "handle" }, { region: true }, { arrow: true }] },
   undo: { say: "Tap Undo.", stay: true, target: UNDO_BUTTON, world: { kind: "click" }, demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Undo"] } } },
   redo: { say: "Tap Redo.", stay: true, target: REDO_BUTTON, world: { kind: "click" }, demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Redo"] } } },
@@ -987,7 +1001,7 @@ const TOUCH_BASE: readonly Lesson[] = forHand("touch", {
 const touchTabStep = (l: Lesson, id: string, name: string, say: string): Lesson[] => [
   { ...l, id, name, title: l.title, say, world: { kind: "pull" }, target: [{ tab: "figure" }], when: (f) => l.when(f) && f.tabs >= 1 && !f.pulled },
   // once the tab has been pulled the size is set: the pointer leaves the tab for the pulsing button that makes the circle (`in_2959`)
-  { ...l, id: `${id}Made`, name, title: l.title, say: "Tap the pulsing button on the bottom bar.", world: { kind: "click" }, target: [{ dom: ['[data-guide-part="barCheck"]'] }], when: (f) => l.when(f) && f.tabs >= 1 && f.pulled },
+  { ...l, id: `${id}Made`, name, title: l.title, say: "Tap the pulsing button at the bottom.", world: { kind: "click" }, target: [{ dom: ['[data-guide-part="barCheck"]'] }], when: (f) => l.when(f) && f.tabs >= 1 && f.pulled },
 ];
 const TOUCH: readonly Lesson[] = TOUCH_BASE.flatMap((l): Lesson[] => {
   if (l.id === "drawCircle") return [{ ...l, when: (f) => TOUCH_BASE.find((x) => x.id === "drawCircle")!.when(f) && f.tabs === 0 }, ...touchTabStep(l, "drawCircleSize", "Pull the tab for the size", "Drag the tab out for the size, then tap the pulsing button at the bottom.")];
@@ -1024,6 +1038,7 @@ const PEN: readonly Lesson[] = forHand("pen", {
   faceRing: { say: "Side-button tap an empty spot." },
   faceReopen: { say: "Side-button tap, then the pencil, then Circle." },
   undo: { say: "Tap Undo.", stay: true, target: UNDO_BUTTON, world: { kind: "click" } },
+  throughBack: { say: "Tap Undo, then drag the arrow down.", target: UNDO_BUTTON, world: { kind: "click" } },
   redo: { say: "Tap Redo.", stay: true, target: REDO_BUTTON, world: { kind: "click" } },
   view3d: { say: "Drag the pen on the view." },
   view3dEdit: { say: "Drag the pen on the view." },
@@ -1056,10 +1071,10 @@ const SEQ_META: Record<string, { name: string; done: readonly ActionId[]; after?
   edge: { name: "Round or chamfer the edge", done: ["rim.both"], after: ["side"] }, // (not `rim.rounded`: the first pull already makes the step, and both ways are asked for)
   move: { name: "Move the body", done: ["body.moved"], after: ["edge"] },
   turn: { name: "Rotate the body", done: ["body.turned"], after: ["move"] },
-  sideSketch: { name: "Sketch on the top", done: ["extrude.face"], after: ["turn"] },
+  sideSketch: { name: "Sketch on the top", done: ["extrude.through"], after: ["turn"] },
 };
 /** the sequences of a list of lessons, in the order of teaching */
-export function sequencesOf(lessons: readonly Lesson[]): Sequence[] {
+function sequencesOf(lessons: readonly Lesson[]): Sequence[] {
   const out: Sequence[] = [];
   for (const l of lessons) {
     const id = l.seq ?? l.id,

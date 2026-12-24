@@ -7,7 +7,7 @@
 import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
 import type { Scene } from "../operation/scene.ts";
-import { collidesMoving, buildTree, collides } from "../operation/collide.ts";
+import { collidesMoving, buildTree } from "../operation/collide.ts";
 import type { Tree } from "../operation/collide.ts";
 import { jointOf, compose, inverse, applyPoint } from "../operation/frames.ts";
 import type { Rigid } from "../operation/frames.ts";

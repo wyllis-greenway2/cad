@@ -6,8 +6,6 @@ import { worldRef } from "../src/shared/ref.ts";
 import { createSession, run, scene } from "../src/interaction/session.ts";
 import type { Session } from "../src/interaction/session.ts";
 import { drawCircle } from "../src/operation/build.ts";
-import { nextId, lookup } from "../src/operation/scene.ts";
-import { roundOf } from "../src/operation/part.ts";
 import { actionsFor } from "../src/interaction/actions.ts";
 import { createState, reduce } from "../src/interaction/controller.ts";
 import { homeCamera } from "../src/interaction/camera.ts";

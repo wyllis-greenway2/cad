@@ -8,7 +8,7 @@ import { moveMarkers, onlyHas } from "./bodies.mjs";
 
 const TOL = 1e-3;
 /** More freeform faces than this in a shape and their boxes are the quick ones. */
-export const QUICK_FROM = 64;
+const QUICK_FROM = 64;
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 /** The flat faces of a shape: unit normal, a point of the face's mass, and its box. */

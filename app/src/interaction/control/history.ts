@@ -115,9 +115,6 @@ export function doStepGo(s: AppState, id: string, before = false, start = false)
   return withSession({ ...s, menu: null, op: null, tool: null, drag: null, stepEdit: null }, moved);
 }
 
-/** Open the numbers of a step, or close them. */
-export const doStepEdit = (s: AppState, id: string | null): AppState => ({ ...s, stepEdit: id === s.stepEdit ? null : id });
-
 /** Change one number of a step: the command `setStepParams`; the model is made again from there and one undo takes it back. At the last step, or at an earlier step gone to from the list (`in_1992`): there the change goes in at that point and the later steps are made again on it. */
 export function doStepSet(s: AppState, id: string, key: string, value: number): AppState {
   const h = s.session.history;

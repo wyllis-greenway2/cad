@@ -2,7 +2,7 @@
 import test from "node:test";
 import { kernel } from "../src/compiler/kernel/index.ts";
 import assert from "node:assert/strict";
-import { ENGINE_START, ENGINE_PRESETS, engineSteps, engineGeometry, pistonOf } from "../src/operation/modelengine.ts";
+import { ENGINE_START, engineSteps, engineGeometry, pistonOf } from "../src/operation/modelengine.ts";
 import { pistonSteps } from "../src/operation/modelpiston.ts";
 import { bodies, volumes } from "./helpers/pistonbuild.ts";
 

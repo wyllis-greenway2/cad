@@ -6,7 +6,7 @@ import { add, scale, sub, dot, cross, normalize } from "../math/vec.ts";
 import type { Scene } from "../operation/scene.ts";
 import { nextId, lookup } from "../operation/scene.ts";
 import type { Command } from "../operation/commands.ts";
-import type { Part, Plane } from "../operation/part.ts";
+import type { Part } from "../operation/part.ts";
 import { pointOf, normalOfPlane, localOf, liftOf } from "../operation/part.ts";
 import { drawChain, drawCircle, asConstruction } from "../operation/build.ts";
 import { bodyOutline, bodyOutlines, outlineCommand, drawnOutline, outlineNear } from "./offsetbody.ts";

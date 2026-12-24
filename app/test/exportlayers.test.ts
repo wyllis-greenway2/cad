@@ -6,8 +6,6 @@ import { svgText, dxfText, scaledPieces, movedPieces, hasLayers } from "../src/c
 import type { Piece } from "../src/compiler/flatfile.ts";
 import { parseDxf, parseSvg } from "../src/compiler/flatparse.ts";
 
-const text = (b: Uint8Array) => new TextDecoder().decode(b);
-
 const layered: Piece[] = [
   { k: "seg", p: [0, 0], q: [40, 0], layer: "cut" }, { k: "seg", p: [40, 0], q: [40, 20], layer: "cut" }, { k: "seg", p: [40, 20], q: [0, 0], layer: "cut" },
   { k: "seg", p: [5, 5], q: [35, 5], layer: "score" }, { k: "circle", c: [10, 10], r: 2, layer: "engrave" },

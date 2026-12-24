@@ -10,7 +10,7 @@ import { kernel } from "../src/compiler/kernel/index.ts";
 import { createSession, scene, selection, run, undoLast } from "../src/interaction/session.ts";
 import { createState, reduce } from "../src/interaction/controller.ts";
 import type { AppState } from "../src/interaction/controller.ts";
-import { drawChain, drawCircle, drawSquaredRectangle } from "../src/operation/build.ts";
+import { drawChain, drawSquaredRectangle } from "../src/operation/build.ts";
 import { lookup } from "../src/operation/scene.ts";
 import { pointOf } from "../src/operation/part.ts";
 import { annotationsFor, focusParts } from "../src/interaction/annotations.ts";

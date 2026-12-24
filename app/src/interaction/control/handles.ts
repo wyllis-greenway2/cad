@@ -43,7 +43,7 @@ import { candidatesAt } from "../picking.ts";
 import { projector, basis, viewAxes, nearTolMm } from "../camera.ts";
 import { lookup } from "../../operation/scene.ts";
 import { splineSetCommand } from "../../operation/splinering.ts";
-import { pointOf, splineWorld, splineStored, normalOfPlane } from "../../operation/part.ts";
+import { splineWorld, splineStored, normalOfPlane } from "../../operation/part.ts";
 import { doOrbit } from "./viewing.ts";
 import { finishBox } from "./box.ts";
 import type { AppState, Env } from "./state.ts";
@@ -75,6 +75,7 @@ function beforeStep(session: Parameters<typeof undoLast>[0]): ReturnType<typeof 
 }
 /** The handles to show and work, or null. */
 export function gizmoOf(s: AppState): Gizmo | null {
+  if (s.cut) return null; // (bodies are being chosen for a boolean: the move orb and arrows are not in the way)
   if (s.tool && !s.op) return null; // (a sketch tool is on: what is selected does not offer its handles under it)
   const op = activeOp(s);
   // looking straight at a plane (orthographic) the push / pull arrow points at you: it goes away (`in_137`)

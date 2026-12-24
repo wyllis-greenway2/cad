@@ -38,22 +38,19 @@ test("Add with nothing selected adds every body of the model", () => {
   assert.deepEqual(st.session.outcome.errors, {});
 });
 
-test("Subtract asks for the bodies to cut, then the bodies that cut: the bar cuts both blocks at once", () => {
+test("Subtract takes the bodies clicked, the first cut by the rest; swapped, the bar cuts both blocks at once", () => {
   const s = three();
   let st = reduce(start(s), { type: "runAction", id: "combine:subtract" }, env);
-  assert.equal(st.awaiting?.id, "combine:subtract");
+  assert.equal(st.cut?.whole?.mode, "subtract");
+  st = click(st, [25, 10, 6]);
   st = click(st, [5, 10, 10]);
   st = click(st, [45, 10, 10]);
-  assert.equal(st.session.click.selection.length, 2, "both blocks are chosen, one click each");
+  assert.equal(st.session.click.selection.length, 3, "one click each");
+  assert.equal(st.cut?.whole?.targets ?? 1, 1, "the bar, clicked first, is the one cut");
+  st = reduce(st, { type: "cut", act: "swap" }, env);
+  assert.equal(st.cut?.whole?.targets, 2);
   st = reduce(st, { type: "typed", key: "Enter", shift: false }, env);
-  assert.deepEqual(st.awaiting?.targets?.length, 2);
-  const targets = st.awaiting!.targets!;
-  assert.deepEqual(st.session.click.selection, targets, "the bodies to cut stay selected, lit, while the cutters are chosen (bodies-12, in_2668)");
-  st = click(st, [25, 10, 6]);
-  assert.equal(st.session.click.selection.length, 3, "the bar is added to them");
-  assert.deepEqual(st.session.click.selection.filter((r) => !targets.includes(r)).length, 1, "and it alone is the cutter: the bodies to cut are not counted as cutters");
-  st = reduce(st, { type: "typed", key: "Enter", shift: false }, env);
-  assert.equal(st.awaiting, null);
+  assert.equal(st.cut, null);
   assert.deepEqual(st.session.outcome.errors, {});
   const bars = 10 * 10 * 6 * 2; // (the bar's part inside each block: 10 x 10 x 6)
   const after = bodies(st.session);

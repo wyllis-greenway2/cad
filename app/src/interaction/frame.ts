@@ -1,13 +1,11 @@
 // What to draw for the current state: one plain description the view, the chip, the badges and the controls draw from. All the decisions about what is shown
 // (the big axes or the compass, which plane's grid, whether badges give way to a tool or operation) are made here, so the UI only draws.
-import { verb } from "../shared/words.ts";
 import { plainError } from "./stepwords.ts";
 import { canRedoOn } from "../operation/history.ts";
 import { keywayOf } from "./keywaymesh.ts";
 import { fixOffered } from "./fixmotion.ts";
 import { cutParts, cutStep, BOOLEAN_LABEL } from "./cut.ts";
 import { projectPreviewCommand } from "./project.ts";
-import { subtractAsking } from "./control/select.ts";
 import { pieceMiddle } from "../operation/trim.ts";
 import type { Ref } from "../shared/ref.ts";
 import { worldRef } from "../shared/ref.ts";
@@ -18,7 +16,7 @@ import type { Panel } from "./panels.ts";
 import { stepOfSelection } from "./facestep.ts";
 import { drawnApart, explodeMoves, splitOfBody } from "./explode.ts";
 import { screwAndHole } from "./screwin.ts";
-import { SCREW_ID, ISOLATE_ID, explodeHandles, isolatedNow, whyNoIsolate } from "./control/assembly.ts";
+import { SCREW_ID, explodeHandles, isolatedNow, whyNoIsolate } from "./control/assembly.ts";
 import type { Vec3 } from "../math/vec.ts";
 import type { Scene } from "../operation/scene.ts";
 import { lookup, usesFigures } from "../operation/scene.ts";
@@ -26,14 +24,14 @@ import { normalOfPlane } from "../operation/part.ts";
 import { planeOf } from "./objects.ts";
 import type { Plane, Part } from "../operation/part.ts";
 import type { Camera } from "./camera.ts";
-import { offsetOf, sideOf, nearTolMm, projector, gizmoScale, eyeDistance, basis, position as eyeAt } from "./camera.ts";
+import { offsetOf, nearTolMm, projector, gizmoScale, basis } from "./camera.ts";
 import { dot, cross, normalize, add, sub, scale } from "../math/vec.ts";
 import { apply, bodyKeyOf, hiddenRefsOf } from "../operation/commands.ts";
 import { outlineOf } from "../operation/part.ts";
 import { seenIn } from "./picking.ts";
 import { tapeAnnotations } from "./tape.ts";
 import { thinPlacesOf } from "./measure.ts";
-import { mateStatus, faceMiddle } from "../operation/mates.ts";
+import { mateStatus } from "../operation/mates.ts";
 import { jointRigid, constrainedMotion } from "./mate.ts";
 import { jointMatrix, followMatrix } from "./motion.ts";
 import { linksOf } from "../operation/coupling.ts";
@@ -43,7 +41,7 @@ import { jointOf as jointOfMate } from "./mate.ts";
 import { turnRefused } from "./revolve.ts";
 import { cutGhosts } from "./cutghost.ts";
 import { wallBase, wallGhost, bodyOfFaces, bodyOfPoint, ghostShare, recordGhost, ghostAllowed, GHOST_GOOD_SHARE } from "./arrowghost.ts";
-import { gearOfPart, gearOfSelection } from "../operation/gearscene.ts";
+import { gearOfSelection } from "../operation/gearscene.ts";
 import { planetaryOfGear } from "../operation/planetary.ts";
 import { canHelix, finish as finishTool, mergeGuides, variantOf, gearFields, type GearState } from "./tools.ts";
 
@@ -64,9 +62,9 @@ import type { KernelResult } from "./engine.ts";
 import { withCorner, sideHeldBack } from "./runop.ts";
 import { scene as sceneOf, selection as selectionOf, previewCommand, previewRefusal, undoLast } from "./session.ts";
 import type { Session } from "./session.ts";
-import { BODY_OBJECT, graphOf, sketchFreedom } from "./engine.ts";
+import { graphOf, sketchFreedom } from "./engine.ts";
 import type { KernelGraph } from "./engine.ts";
-import { SIMILAR_RULES, similarWords } from "./similar.ts";
+import { similarWords } from "./similar.ts";
 import { loftChips, loftStarts } from "./loft.ts";
 import { sweepChips } from "./sweep.ts";
 import { sizeKinds, optionsOf, similarOf, autoRoundOp } from "./options.ts";
@@ -94,8 +92,8 @@ import type { Rigid } from "../operation/frames.ts";
 import type { Command } from "../operation/commands.ts";
 import type { CompileOutcome } from "./engine.ts";
 import type { AppState } from "./control/state.ts";
-import { sketchPlaneOf, pickPlaneOf, foreignSelection } from "./control/state.ts";
-import { gridPlaneOf, selectedSurface } from "./control/viewing.ts";
+import { pickPlaneOf, foreignSelection } from "./control/state.ts";
+import { gridPlaneOf } from "./control/viewing.ts";
 import { partsOfRow } from "./control/modal.ts";
 import { nothingInView } from "./lastseen.ts";
 import { gridFor } from "./grid.ts";
@@ -182,17 +180,13 @@ export interface Frame {
   pending: ToolFrame | null;
   /** the body is drawn moved by this matrix (16 numbers, column by column) while its move, turn or scale is dragged or waits for the kernel (`in_216`) */
   bodyMatrix: number[] | null;
-  /** the edges of a body that are behind a face are drawn faintly: while a sketch tool is on and there is a body to draw on or against (`in_324`) */
-  hiddenEdges: boolean;
-  /** the plane being sketched on, as a point of it and its normal toward the camera: the body's edges past it are drawn faintly (`in_1045`) */
-  behindPlane: { n: [number, number, number]; at: [number, number, number] } | null;
   /** the plane of the sketch that is open: only what is drawn on it shows through the bodies (`in_2149`) */
   sketchPlane: { n: [number, number, number]; at: [number, number, number] } | null;
   /** the sketch that is open (null: a new one with nothing drawn yet; undefined: none open): the others are faded and dashed (`in_2151`) */
   sketchFocus?: string | null;
   /** when the matrix moves one body of several: the triangles (ranges of the mesh's index list) and the box of that body, so only it is moved (`in_273`) */
   bodySplit: { tris: [number, number][]; box: { min: Vec3; max: Vec3 } } | null;
-  /** the bodies that are hidden (`dec_hidden_bodies`), each as its triangles (ranges of the mesh's index list): drawn very faintly, not part of the body that is drawn in full */
+  /** the bodies that are hidden (`dec_hidden_bodies`), each as its triangles (ranges of the mesh's index list): not drawn, and no part of the body that is drawn in full */
   /** the bodies drawn in a colour of their own (`dec_body_colours`): where their triangles are in the mesh, and the colour */
   bodyColors: { tris: [number, number][]; color: string | null; glass: "tint" | "clear" | null }[] | null;
   hiddenBodies: { /** the body, so the view knows one that was just hidden or shown and fades it (`in_2005`) */ ref: string; tris: [number, number][] }[] | null;
@@ -321,9 +315,9 @@ export interface Frame {
   unclipped: Float32Array | null;
   tool: { kind: "rect" | "circle" | "polygon" | "line" | "arc" | "spline" | "cam" | "trim" | "construction" | "gear" | "model" | "text"; label: string; /** figures made while it has been on (the chip flashes at each) */ made: number; /** a figure is half drawn (the chip's cross then cancels it) */ drawing: boolean; /** something is made and nothing is half drawn: the chip shows a check that puts the tool away, in place of the cross (`in_283`) */ done: boolean; /** a model tool: its ring item's icon, which is what the guide and Teach me know it by (the chip still draws `kind`'s) */ teach?: string } | null;
   /** a repeat or an operation that is open: the tick (Enter, a right click) and the cross (Esc) are shown for it (`in_244`) */
-  confirm: { kind: string; label: string; /** words shown in the bubble beside the buttons */ text?: string; /** a mode that has only its check (Tape measure, Drag select, Align: nothing to give up, what is selected stays) */ done?: true; /** a mode that has nothing to apply: only the cross, no check (Isolate, a cross section plane that is chosen, a file that waits for its click; `in_2815`) */ cancelOnly?: true; /** the action the cross runs in place of Esc (Isolate has no Esc; `in_2815`) */ leaveAction?: string } | null;
+  confirm: { kind: string; label: string; /** words shown in the bubble beside the buttons */ text?: string; /** a mode that has only its check (Tape measure, Drag select, Align: nothing to give up, what is selected stays) */ done?: true; /** a mode that has nothing to apply: only the cross, no check (Isolate, a cross section plane that is chosen, a file that waits for its click; `in_2815`) */ cancelOnly?: true; /** the action the cross runs in place of Esc (Isolate has no Esc; `in_2815`) */ leaveAction?: string; /** what Teach me teaches, when not `kind` */ teach?: string } | null;
   /** a cut of bodies being set up: the parts they make, with where the control of each stands and whether it is kept; and whether what is kept is joined (`in_294`) */
-  cut: { parts: { mask: number; at: Vec3; label: string; tip: string; kept: boolean; title?: string }[]; join: boolean } | null;
+  cut: { parts: { mask: number; at: Vec3; label: string; tip: string; kept: boolean; title?: string; swap?: boolean }[]; join: boolean } | null;
   /** the little panes of the world planes beside the axes (`in_190`) */
   /** a small mark on each hard body (`in_476`): the body and the point of it the mark stands at (the middle of its top) */
   hardMarks: { ref: Ref; at: Vec3; /** the hard bodies it overlaps (the history put them together), `in_478` */ overlaps?: string; /** the hard body it is bumping into now, or that is bumping into it (`in_489`) */ bumps?: string }[];
@@ -381,6 +375,7 @@ function partHelperOf(s: AppState): Frame["touchHelper"] {
 
 /** What a finger is offered now (see `Frame.touchHelper`). */
 function touchHelperOf(s: AppState, gizmo: { handles: Handle[] } | null): Frame["touchHelper"] {
+  if (s.cut?.whole?.mode === "subtract" && !s.cut.whole.edit) return null; // (a tap picks a body: it must not be taken for the right click that makes the cut)
   if (s.cut) return { kind: "handle", points: [], handles: [], applies: true }; // (a tap in free space makes the cut, as a right click does)
   if (s.tool) return s.tool.held && s.tool.cursor ? { kind: "figure", points: [...s.tool.points.map((at, index) => ({ at, index })), { at: s.tool.cursor, index: -1 }], handles: [], applies: false } : null; // (a finger holds the next point: it and the points already set each have a drag icon, and a tap sets the one held, `in_286`, `in_288`)
   if (s.drag && !("handle" in s.drag) && !("corner" in s.drag) && !("line" in s.drag) && !("rim" in s.drag)) return null;
@@ -525,6 +520,7 @@ function operationResult(s: AppState): { scene: Scene; outcome: CompileOutcome }
   }
   // the cut that is being set up shows what the parts kept would make
   if (s.cut) {
+    if (s.cut.whole?.mode === "subtract" && !s.cut.whole.edit) return null; // (nothing is shown cut until Enter)
     const cmd = cutStep(sceneOf(s.session), s.cut);
     if (!cmd) return null;
     const key = JSON.stringify(["cut", cmd]);
@@ -605,14 +601,12 @@ function continueNote(s: AppState, touch = false): Notice | null {
   const secNow = sectionNow(s), secPart = secNow ? sc.parts[secNow.ref] : undefined;
   if (secNow && secPart?.kind === "plane") return { kind: "status", text: "", action: { label: "Sketch on this plane", icon: "sketch", title: "Sketch that follows the plane when it moves", intent: { type: "runAction", id: "section:sketch" } } }; // (the plane chosen has one icon in the bar, the way to a sketch on it, and nothing else: no words, no cut button, `in_2816`)
   const openId = s.sketchOn ? s.sketchOn.edit?.id ?? s.session.sketchNow?.id ?? null : null;
-  const planeWords = (plane: string) => (plane.startsWith("w/") ? `the ${plane.slice(2)} plane` : "a plane");
   // (an enclosed region has no sketch of its own: when the sides of it are all of one sketch, that is the one offered, `in_2164`)
   const ofRegion = (): { id: string; plane: string } | null => { const ks = [...regionSketches(sc, sel)]; const pl = ks.length === 1 ? planeOfSketch(sc, ks[0]!) : null; return pl ? { id: ks[0]!, plane: pl } : null; };
   const chosen = sel.length && sel.every((r) => sc.parts[r]?.origin === "drawn") ? sketchOfSelection(sc, sel) ?? ofRegion() : null;
   if (chosen) {
     if (openId === chosen.id) return null; // (that sketch is the open one, opened with Edit or drawn in now: nothing to offer, `in_2397`)
     // another sketch while one is open (`in_2151`): the bar names it and offers to edit it instead; what was drawn in the new sketch stays where it is
-    const open = s.sketchOn ? " (the sketch open now stays as it is)" : "";
     // (what to do next with a closed figure, `firstrun-04`. Said only when everything selected is a figure: with a line or a point among them the number goes nowhere, `in_2689`, `multi-two-circles-in-one-sketch-cut-one`.
     // And when the sketch has more figures than are selected it says so: leaving a sketch keeps the last figure drawn selected (`in_080`), the bar named the whole sketch, and the number made a peg of the hole's circle
     // in place of the plate, `in_2689`, `print-exit-sketch-selects-last-figure`, `laptop-extrude-takes-last-figure-not-sketch`)
@@ -700,7 +694,6 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
   // the exploded view (`dec_feature_assembly_aids`): each body is drawn moved by its own matrix, as the bodies that follow a played joint are; nothing is made. Not while something moves or is being made
   const apart = !gpu && !settling ? explodedOf(s, sc, outcome) : null;
   const index = partIndex(sc);
-  const hasBody = index.bodies.length > 0;
   // the handles follow what they drag, live (a body being moved takes its arrows with it)
   const raw = gizmoOf(s);
   const live = s.op?.kind === "pushpull" || s.op?.kind === "extrude" || s.op?.kind === "offsetplane"; // (their arrows follow inside `gizmoOf`)
@@ -814,8 +807,6 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     ...(s.op && shown && outcome.kernel ? { answer: outcome.kernel } : {}),
     pending: toolNow ? toolNow.tool : unlined(litFace(s, drawnNow) ?? noSheet(s), !!s.drag && "handle" in s.drag),
     bodyMatrix: apart ? apart.matrix : bodyMatrix,
-    hiddenEdges: false, // (the body's edges behind a face were drawn faintly while a tool was armed: a half see-through body; the body is as it is, `in_2152`)
-    behindPlane: null, // (the far side of the sketch plane drawn faintly, `in_1045`: not any more, `in_2152`)
     sketchPlane: s.sketchOn || drawingNow ? sketchPlaneNow(s) : null,
     ...(s.sketchOn || drawingNow ? { sketchFocus: s.sketchOn?.edit?.id ?? s.session.sketchNow?.id ?? null } : (() => { const f = pickedSketch(sc, selectionOf(s.session)); return f ? { sketchFocus: f } : {}; })()), // (`in_2854`: with no sketch open, the one sketch picked stays dark and the others fade)
     bodySplit: apart ? apart.split : bodySplit,
@@ -858,8 +849,8 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     refusal: flash && (s.flash?.victims.length || s.flash?.soften?.length) ? { text: "", /* (no words: the constraint flashes red, beside it is the button, `in_1199`) */ beside: s.flash.victims[0] ?? s.flash.soften![0]!, button: (s.flash.victims.length + (s.flash.soften?.length ?? 0)) === 1 ? (s.flash.retry ? "Delete constraint to proceed" : "Delete constraint") : s.flash.retry ? "Delete constraints to proceed" : "Delete constraints", ...(s.flash.together ? { second: "Move the mated bodies with it" } : {}) } : null, // (`inv_constraint_uniformity`: a constraint that is violated always flashes and always offers to be deleted: with the change that was refused to go on with, or alone when the change stays)
     grid: gp && settings.grid.show ? gridFor(s.cam, gp, size.w, size.h) : null, // on: the world plane that is on always has its grid (`in_190`)
     suggest: barSuggest,
-    cut: ((cut) => (cut ? { parts: cutParts(sceneOf(s.session), cut), join: cut.join } : null))(s.cut ?? subtractAsking(s)), // (Subtract's cutters have the same bubbles while they are chosen, `in_2705`) // (the bodies as they are, not as the preview of the cut shows them)
-    confirm: s.awaiting && !s.op && !s.tool && !s.repeat ? { kind: s.awaiting.icon, label: s.awaiting.label, ...(s.awaiting.id === "combine:subtract" && s.session.message?.startsWith("Subtract:") ? {} /* (Subtract's two prompts are said by the bottom line, with the check and Esc, in fuller words: the bar does not say the same thing again beside it, `in_2809` item 3) */ : { text: needText(s.awaiting.why.charAt(0).toUpperCase() + s.awaiting.why.slice(1), s.session.message) }) } : s.picking && !s.op && !s.tool && !s.repeat ? { kind: s.picking.kind, label: OPEN_LABELS[s.picking.kind] ?? s.picking.kind, text: needText(pickingHint(sc, selectionOf(s.session), s.picking.kind) ?? (s.picking.why ? s.picking.why.charAt(0).toUpperCase() + s.picking.why.slice(1) : "Click what it needs"), s.session.message) } : s.moverSphere && moverOp(s) && !s.tool ? (moverOp(s)!.kind === "scale" ? { kind: "scale", label: SCALE_POINT_WORDS.pickingLabel, text: SCALE_POINT_WORDS.pickingText } /* (a scale has no mover and its orb is never turned: the bar says what is being picked, in the scale's own words, `in_2705` point 8) */ : { kind: "orient", label: "Orient the mover", text: "Orient the mover" }) : s.cut ? (s.cut.whole ? { kind: s.cut.whole.mode, label: BOOLEAN_LABEL[s.cut.whole.mode] } /* (Subtract or Intersect asking which bodies to keep: its own icon and name, not the Parts tool's, review of `in_2705`) */ : { kind: "subtract", label: "Cut" }) : s.tool ? null : s.repeat && !s.op ? { kind: s.repeat.op.kind, label: OPEN_LABELS[s.repeat.op.kind] ?? s.repeat.op.kind, ...(helperOf(s.repeat) ? { text: helperOf(s.repeat)!.text.charAt(0).toUpperCase() + helperOf(s.repeat)!.text.slice(1) } : {}) /* ("Pull to copy": the words of the arrow are in the bar, not in a bubble of their own, `in_2814`) */ } : s.op && s.op.kind !== "dimension" ? { kind: s.op.kind, label: OPEN_LABELS[s.op.kind] ?? s.op.kind } : autoRoundOp(s) ? { kind: "edge", label: OPEN_LABELS.edge ?? "edge" } : !s.op && !s.picking && !s.repeat && !s.cut && similarOf(s) ? { kind: "similar", label: "Select similar", text: similarWords(similarOf(s)!.count, similarOf(s)!.noun) } : s.tape && !s.op && !s.tool && !s.repeat && !s.cut && !s.picking ? { kind: "tape", label: "Tape measure", text: "Select faces to read how they stand", done: true } : s.dragSelect && !s.op && !s.tool && !s.repeat && !s.cut && !s.picking ? { kind: "seladd", label: "Drag select", text: "Drag across the model to select what is in the rectangle", done: true } : s.alignBodies && !s.op && !s.tool && !s.repeat && !s.cut && !s.picking ? { kind: "align", label: "Align", text: "Choose from the bubbles how the bodies line up", done: true } : null,
+    cut: s.cut ? { parts: cutParts(sceneOf(s.session), s.cut), join: s.cut.join } : null, // (the bodies as they are, not as the preview of the cut shows them)
+    confirm: s.awaiting && !s.op && !s.tool && !s.repeat ? { kind: s.awaiting.icon, label: s.awaiting.label, text: needText(s.awaiting.why.charAt(0).toUpperCase() + s.awaiting.why.slice(1), s.session.message) } : s.picking && !s.op && !s.tool && !s.repeat ? { kind: s.picking.kind, label: OPEN_LABELS[s.picking.kind] ?? s.picking.kind, text: needText(pickingHint(sc, selectionOf(s.session), s.picking.kind) ?? (s.picking.why ? s.picking.why.charAt(0).toUpperCase() + s.picking.why.slice(1) : "Click what it needs"), s.session.message) } : s.moverSphere && moverOp(s) && !s.tool ? (moverOp(s)!.kind === "scale" ? { kind: "scale", label: SCALE_POINT_WORDS.pickingLabel, text: SCALE_POINT_WORDS.pickingText } /* (a scale has no mover and its orb is never turned: the bar says what is being picked, in the scale's own words, `in_2705` point 8) */ : { kind: "orient", label: "Orient the mover", text: "Orient the mover" }) : s.cut ? (s.cut.whole ? { kind: s.cut.whole.mode, label: BOOLEAN_LABEL[s.cut.whole.mode] } /* (Subtract or Intersect asking which bodies to keep: its own icon and name, not the Parts tool's, review of `in_2705`) */ : { kind: "subtract", label: "Cut", teach: "parts" /* (the Parts tool shares the icon; Teach me opens its own chapter) */ }) : s.tool ? null : s.repeat && !s.op ? { kind: s.repeat.op.kind, label: OPEN_LABELS[s.repeat.op.kind] ?? s.repeat.op.kind, ...(helperOf(s.repeat) ? { text: helperOf(s.repeat)!.text.charAt(0).toUpperCase() + helperOf(s.repeat)!.text.slice(1) } : {}) /* ("Pull to copy": the words of the arrow are in the bar, not in a bubble of their own, `in_2814`) */ } : s.op && s.op.kind !== "dimension" ? { kind: s.op.kind, label: OPEN_LABELS[s.op.kind] ?? s.op.kind } : autoRoundOp(s) ? { kind: "edge", label: OPEN_LABELS.edge ?? "edge" } : !s.op && !s.picking && !s.repeat && !s.cut && similarOf(s) ? { kind: "similar", label: "Select similar", text: similarWords(similarOf(s)!.count, similarOf(s)!.noun) } : s.tape && !s.op && !s.tool && !s.repeat && !s.cut && !s.picking ? { kind: "tape", label: "Tape measure", text: "Select faces to read how they stand", done: true } : s.dragSelect && !s.op && !s.tool && !s.repeat && !s.cut && !s.picking ? { kind: "seladd", label: "Drag select", text: "Drag across the model to select what is in the rectangle", done: true } : s.alignBodies && !s.op && !s.tool && !s.repeat && !s.cut && !s.picking ? { kind: "align", label: "Align", text: "Choose from the bubbles how the bodies line up", done: true } : null,
     sketching: !!s.sketchOn,
     selectedName: s.sketchOn || s.op || s.tool || !sel.length ? null : ((): { id: string; name: string } | null => {
       if (sel.every((r) => sc.parts[r]?.origin === "drawn")) { const k = sketchOfSelection(sc, sel); return k ? { id: k.id, name: sketchLabel(k.id, sc) } : null; }
@@ -1607,18 +1598,6 @@ function sketchPlaneNow(s: AppState): Frame["sketchPlane"] {
   const n = normalOfPlane(pl);
   return { n: [n[0], n[1], n[2]], at: [pl.at[0], pl.at[1], pl.at[2]] };
 }
-function behindPlaneOf(s: AppState): Frame["behindPlane"] {
-  if (!s.tool || s.tool.kind === "trim" || s.tool.kind === "construction" || s.tool.kind === "gear" || s.tool.kind === "cam" || s.tool.kind === "model" || s.op?.target === "sheet" || s.cut) return null;
-  const sc = sceneOf(s.session);
-  const ref = s.tool.plane ?? selectedSurface(sc, selectionOf(s.session));
-  const pl = ref ? sc.parts[ref] : undefined;
-  if (pl?.kind !== "plane") return null;
-  const n = normalOfPlane(pl);
-  const eye = add(s.cam.target, scale(offsetOf(s.cam), eyeDistance(s.cam)));
-  const side = dot(sub(eye, pl.at), n) >= 0 ? 1 : -1;
-  return { n: [n[0] * side, n[1] * side, n[2] * side], at: [pl.at[0], pl.at[1], pl.at[2]] };
-}
-
 /**
  * Are the bodies drawn see-through? Only while they are being cut (`in_296`). A sketch that is open leaves the bodies as they are (`in_2146`: they were made see-through whenever a tool was armed and a body lay in front of the plane in a
  * straight view, which changed the picture with every tool and with every turn of the view); what is drawn shows through them instead (`ui/view/content.ts`) and is picked before them (`pickPlaneOf`).

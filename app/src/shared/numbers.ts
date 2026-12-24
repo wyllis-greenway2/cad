@@ -9,7 +9,6 @@ export type MarkChoice = "auto" | "point" | "comma";
 export const decimalMark: { choice: MarkChoice } = { choice: "auto" };
 const COMMA_LANGUAGES: ReadonlySet<string> = new Set(["es", "fr", "de", "pt", "it", "nl", "pl", "tr", "id", "vi", "sv", "da", "fi", "cs"]);
 export const markNow = (): "." | "," => (decimalMark.choice === "comma" || (decimalMark.choice === "auto" && COMMA_LANGUAGES.has(language.code)) ? "," : ".");
-export const markToText = (c: MarkChoice): string => c;
 export const markFromText = (t: string | null): MarkChoice => (t === "point" || t === "comma" ? t : "auto");
 /** A number already written with a point (`12.5`) written with the mark in use (`12,5`); every number in the text is changed, and text with none is as it was. */
 export const withMark = (s: string): string => (markNow() === "," ? s.replace(/(\d)\.(\d)/g, "$1,$2") : s);
@@ -97,7 +96,6 @@ export const angleShown = (deg: number): string => (angleFormat.kind === "dms" ?
 export const angleMark = (): string => (angleFormat.kind === "dms" ? "" : "°");
 /** An angle with its degree sign, in whichever format. */
 export const angleWithUnit = (deg: number): string => `${angleShown(deg)}${angleMark()}`;
-export const angleFormatToText = (k: "decimal" | "dms"): string => k;
 export const angleFormatFromText = (t: string | null): "decimal" | "dms" => (t === "dms" ? "dms" : "decimal");
 
 /** A number at fixed places as part of a shown text (`${fx(x, 2)}`), with the mark in use; the places are kept (2.50). */

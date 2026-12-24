@@ -80,7 +80,7 @@ function importedSolids(op, ctx, solids) {
  * A solid from a closed triangle mesh whose triangles all run the same way (counter-clockwise seen from outside): a face for each triangle, sewn into a shell and made a solid, then the neighbouring faces that lie in
  * one plane (and edges that run on in one line) are joined, so a flat face of the part is one face again. Throws with the reason when it does not make a valid solid.
  */
-export function solidOfMesh(mesh) {
+function solidOfMesh(mesh) {
   const { vertices: v, triangles: t } = mesh;
   const at = (i) => [v[3 * i], v[3 * i + 1], v[3 * i + 2]];
   const faces = [];
@@ -113,7 +113,7 @@ function twistedSolid(outer, holes, h, twist, origin) {
 }
 
 /** The solids in the text of a STEP file, in millimetres (the reader converts the file's own units); each is checked. Throws with the reason when there is none or one is not a valid solid. */
-export function readStep(text) {
+function readStep(text) {
   if (!/^\s*ISO-10303-21/.test(text)) throw new Error("this is not a STEP file (it does not start with ISO-10303-21)");
   if (!/END-ISO-10303-21/.test(text)) throw new Error("this STEP file is cut short (it has no END-ISO-10303-21 at its end): it may not have been copied or saved whole"); // (`files-07`)
   const oc = getOC();
@@ -137,7 +137,7 @@ export function readStep(text) {
 }
 
 /** The solids in the text of a BREP file (OpenCASCADE's own format, also what FreeCAD keeps its shapes in), or in several, joined by a NUL: BREP has no unit, so the numbers are millimetres. Each is checked. Throws with the reason when there is none or one is not valid. */
-export function readBrep(text) {
+function readBrep(text) {
   const oc = getOC();
   const [r, gc] = localGC();
   const solids = [];
@@ -294,8 +294,6 @@ export function bounds(shape) {
   return { min: b[0], max: b[1] };
 }
 
-const AXIS = { X: 0, Y: 1, Z: 2 };
-
 /**
  * Edge query (JSON, not an index):
  *   { all: true }
@@ -312,7 +310,7 @@ const inQueryPlane = (f, shape, query) => {
 };
 
 /** Apply an edge query to a replicad EdgeFinder (so fillet/chamfer can use it as their filter). */
-export function edgeFinder(f, shape, query) {
+function edgeFinder(f, shape, query) {
   if (query.direction) f = f.inDirection(query.direction);
   if (query.inPlane) {
     f = inQueryPlane(f, shape, query);
@@ -348,7 +346,7 @@ export function selectFaces(shape, query) {
 /**
  * The face an operation names (`dec_stable_reference_mechanism`): by the name it carries when the body has names, else by the numbers it carries; a name the body no longer has is an error, not another face.
  * A pull made before the moves and turns it was recorded after (`ref.moved`, `floatRounds` in `graph.ts`; `in_2992`, as a round wall's, `namedCyl`) has numbers of another place: there only the name finds the
- * face, a body that keeps no names is an error too, and the error says "flat face" so that `compile` can tell it (`WALL_NAME_GONE` in `graph.ts`: the model is asked again with that step left out).
+ * face, a body that keeps no names is an error too, and the error says "flat face".
  */
 function namedRef(op, ctx) {
   const name = op.ref?.name;
@@ -4808,8 +4806,11 @@ function describeError(e, op) {
     if (!d.largest) return chamfer ? `a chamfer cannot be made ${where} at any size: the kernel cannot blend the corner where it meets the other edges, even with them (select the edges that meet it too, or change the shape there)` : `a fillet cannot be made ${where} at any size: the kernel cannot blend the corner where it meets the other edges, even with them (select the edges that meet it too, or change the shape there)`;
     return chamfer ? `a chamfer of ${size} mm cannot be made ${where}: the most that works here is about ${d.largest} mm (a fillet or chamfer made earlier next to it can also stop it)` : `a fillet of ${size} mm cannot be made ${where}: the most that works here is about ${d.largest} mm (a fillet or chamfer made earlier next to it can also stop it)`;
   }
-  if (e instanceof Error) return e.message;
-  if (typeof e === "string") return e;
+  // (a message of the kernel's library or of JavaScript itself is English for a programmer, not for the person: the plain sentence below is said instead)
+  const own = (m) => !/BRep|Standard_|Geom[A-Za-z]*_|TopoDS|command not done|Cannot read|is not a function|is not defined|Aborted|RuntimeError/.test(m);
+  if (e instanceof Error && !(e instanceof TypeError || e instanceof RangeError || e instanceof ReferenceError) && own(e.message)) return e.message;
+  if (typeof e === "string" && own(e)) return e;
+  if (e instanceof Error || typeof e === "string") console.warn("kernel:", e);
   // the kernel says nothing when it cannot build a shape: say what was being done, and the usual reason
   if (op?.type === "edgeMod") return op.mode === "chamfer" ? "the kernel could not make a chamfer of that size on this edge: it is probably too big for the faces beside it (try a smaller size)" : "the kernel could not make a fillet of that size on this edge: it is probably too big for the faces beside it (try a smaller size)";
   if (op?.type === "cylRadius" || op?.type === "cylMove" || op?.type === "faceExtrude" || op?.type === "faceExtend") return "the kernel could not make that size (it may be too small, too big, or run into another part of the model)";

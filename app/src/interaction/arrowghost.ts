@@ -4,7 +4,7 @@ import type { Vec3 } from "../math/vec.ts";
 import type { KernelResult } from "./engine.ts";
 
 /** Most triangles a ghost may move in a frame (a body with more is left to the kernel's picture alone: the ghost must cost a few milliseconds). */
-export const GHOST_TRIANGLES_MAX = 150000;
+const GHOST_TRIANGLES_MAX = 150000;
 
 /** `shift`: for each vertex, how far it moves for one millimetre of wall (the corner's mitre: a vertex where faces meet moves to where their moved planes meet, as the kernel's sharp join does). */
 export interface WallBase { positions: Float32Array; shift: Float32Array }
@@ -109,11 +109,11 @@ export function bodyOfFaces(k: Pick<KernelResult, "faces">, openFaces: string): 
 
 // ---- the ghost's score (`dec_arrow_ghost`, stage 3): each time the kernel's answer comes for a size the ghost was made for, how close the ghost was; a kind of operation whose ghosts miss too often is not drawn ----
 /** A ghost triangle is close when its middle is this near the kernel's surface (mm). */
-export const GHOST_NEAR_MM = 0.5;
+const GHOST_NEAR_MM = 0.5;
 /** A ghost is a good one when this share of the triangles sampled is close. */
 export const GHOST_GOOD_SHARE = 0.7;
 /** How many answers are remembered for a kind, how many it takes before the kind can be switched off, and the share of misses over which it is. To be set with the human from measured numbers (`in_2299`: a small share wrong is accepted). */
-export const GHOST_WINDOW = 20, GHOST_MIN_SCORED = 5, GHOST_MAX_MISS = 0.25;
+const GHOST_WINDOW = 20, GHOST_MIN_SCORED = 5, GHOST_MAX_MISS = 0.25;
 /** At most this many triangles of the ghost are looked at, against at most this many of the answer (a bigger answer is not scored: the score must cost a few milliseconds). */
 const SAMPLE = 60, ANSWER_MAX = 3000;
 
@@ -173,12 +173,6 @@ export function ghostAllowed(kind: string): boolean {
   if (!list || list.length < GHOST_MIN_SCORED) return true;
   return list.filter((g) => !g).length / list.length <= GHOST_MAX_MISS;
 }
-/** What has been scored, by kind: for the page's own report and for tests. */
-export function ghostStats(): Record<string, { scored: number; missed: number; allowed: boolean }> {
-  return Object.fromEntries([...scores].map(([k, l]) => [k, { scored: l.length, missed: l.filter((g) => !g).length, allowed: ghostAllowed(k) }]));
-}
-export function resetGhostScores(): void { scores.clear(); }
-
 /** The place among the kernel's bodies of the body whose box holds `at` (the nearest middle of those that do), or with one body, 0; null when none holds it (`in_2816`: where the ghost of a hollow has no body to go by). */
 export function bodyOfPoint(k: Pick<KernelResult, "bodies">, at: Vec3): number | null {
   const list = k.bodies ?? [];

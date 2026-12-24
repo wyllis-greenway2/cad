@@ -7,7 +7,6 @@ import { createSession, scene, run } from "../src/interaction/session.ts";
 import { meshBevel, meshFace, meshWith } from "../src/operation/mesh.ts";
 import { followersOf, gearAxis, axisOf } from "../src/operation/gearcouple.ts";
 import { crownShaft } from "../src/operation/crown.ts";
-import { bevelFrame } from "../src/operation/bevel.ts";
 import type { GearSpec } from "../src/operation/gear.ts";
 import type { GearRecord } from "../src/operation/gearscene.ts";
 import type { Scene } from "../src/operation/scene.ts";

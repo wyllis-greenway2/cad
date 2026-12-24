@@ -39,7 +39,7 @@ export interface BlockGrid {
 export const fieldKey = (name: string): string => name.replace(/\s+/g, "").toLowerCase();
 /** The app's own icon of each thing a cell can show (the type of its data). */
 export const KIND_ICON: Record<CellKind, string> = { text: "text", scale: "scale", sheet: "note", units: "dimension", projection: "project" };
-export const MIN_CELL_MM = 8, MIN_ROW_MM = 6, MAX_ROW_MM = 40, MIN_BLOCK_MM = 60;
+const MIN_CELL_MM = 8, MIN_ROW_MM = 6, MAX_ROW_MM = 40, MIN_BLOCK_MM = 60;
 
 const C = (id: string, name: string, w: number, o: Partial<BlockCell> = {}): BlockCell => ({ id, name, value: "", w, ...o });
 /** The starting set of cells (`dec_title_block_grid`): what the standards (ISO 7200, ASME Y14.1) name, and the general tolerance and the units that were missing. `block` holds what the first six held before the grid. */
@@ -61,7 +61,7 @@ const APP_NAMES: ReadonlySet<string> = new Set([...defaultGrid({}, MIN_BLOCK_MM)
 const MEANT: Readonly<Record<string, string>> = { Scale: "Scale [title block]", Finish: "Finish [title block]" };
 export const cellName = (name: string, say: Say = t): string => (!APP_NAMES.has(name) ? name : MEANT[name] ? inContext(name, MEANT[name], say) : say(name));
 
-export const gridHeight = (g: BlockGrid): number => g.rows.reduce((n, r) => n + r.h, 0);
+const gridHeight = (g: BlockGrid): number => g.rows.reduce((n, r) => n + r.h, 0);
 /** Where the block stands: its own place, or the border's lower right corner. */
 export function gridBox(g: BlockGrid, border: Box): Box {
   const w = Math.min(g.w, border.w), h = gridHeight(g);

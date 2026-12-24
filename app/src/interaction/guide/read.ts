@@ -1,17 +1,24 @@
 // What the guide reads of the app each picture (`dec_learn_guide`): the state in, the plain record of `facts.ts` out. This is the one place that knows how the app's state says "a circle is drawn" or "a figure is picked", so when the app changes this is where the guide is brought along.
 import type { AppState } from "../control/state.ts";
 import { optionsOf } from "../options.ts";
+import { scaleAboutMiddle } from "../scalepoint.ts";
 import { activeOp, gizmoOf } from "../control/handles.ts";
 import { edgeIsChamfer, sectionsOf, valueOf } from "../operations.ts";
 import { advanceOf, axisOf } from "../revolve.ts";
 import { scene, selection } from "../session.ts";
 import type { Ref } from "../../shared/ref.ts";
+import { gearFields, meshSuggestion } from "../tools.ts";
+import { modelFields } from "../../operation/modelkinds.ts";
 import { sketchesOfStep, sketchShown } from "../../operation/ownership.ts";
 import { canRedoOn } from "../../operation/history.ts";
 import { offsetOf } from "../camera.ts";
 import { dot, normalize } from "../../math/vec.ts";
 import type { Facts, StepFact } from "./facts.ts";
 import { PASS_NONE } from "./pass.ts";
+import { moverOp } from "../control/pose.ts";
+import { modelChanged } from "../modeltool.ts";
+import { liveRepeat, patternValues } from "../pattern.ts";
+import { groupsOf } from "../../operation/groups.ts";
 
 /** the kinds of step the lessons name (the app's `Step.type` on the left) */
 const KIND: Record<string, string> = { extrude: "extrude", pushPull: "push", edgeMod: "round", move: "move", rotate: "turn" };
@@ -37,6 +44,23 @@ function drawFacts(sc: ReturnType<typeof scene>, s: AppState): NonNullable<Facts
   };
 }
 
+/** the factors of the stretch that was the last thing done (alone or in a batch), or nothing */
+function lastStretch(s: AppState): readonly number[] | undefined {
+  const c = s.session.history.commands[s.session.history.cursor - 1],
+    one = c?.type === "batch" ? c.commands.find((x) => x.type === "stretch") : c;
+  return one?.type === "stretch" ? one.factors : undefined;
+}
+
+/** every number of a record's `spec`, one `key=value` each (the ones inside `bevel`, `worm`, `sprocket`, ... by their own names) */
+const numbersOf = (spec: object): string[] => Object.entries(spec).flatMap(([k, v]) => (v && typeof v === "object" && !Array.isArray(v) ? numbersOf(v) : [`${k}=${typeof v === "number" ? Math.round(v * 1000) / 1000 : String(v)}`]));
+
+/** the gear box of the armed gear tool (`Facts.gearBox`) */
+function gearBoxFacts(sc: ReturnType<typeof scene>, s: AppState): Facts["gearBox"] {
+  const t = s.tool, g = t?.kind === "gear" ? t.gear : undefined;
+  if (!t || !g) return undefined;
+  return { typed: Object.fromEntries(gearFields(g).flatMap((f, i) => ((g.typed[i] ?? "") !== "" ? [[f.key, g.typed[i]!]] : []))), sized: !!t.sized, editing: g.editing !== undefined, mesh: !!g.mesh, suggest: !!meshSuggestion(sc, t) };
+}
+
 /** the facts of this picture; `ring` is what the ring on the page shows (it is the page's, not the state's), and so is `game`: game mode and what was done in this flight (`flight.ts`) */
 export function factsOf(s: AppState, ring: Facts["ring"], game: Facts["game"], rim: Facts["rim"] = { fillet: false, chamfer: false }): Facts {
   const sc = scene(s.session),
@@ -58,7 +82,7 @@ export function factsOf(s: AppState, ring: Facts["ring"], game: Facts["game"], r
     else if (p.kind === "body") bodies++;
   }
   const sel = selection(s.session).map((r) => sc.parts[r]).filter((p) => !!p),
-    steps: StepFact[] = sc.steps.map((st) => ({ id: st.id, kind: KIND[st.type] ?? st.type, ...(st.type === "edgeMod" ? { mode: String(st.params.mode), two: st.params.d2 !== undefined, vary: st.params.end !== undefined || !!st.params.sizes, uneven: Number(st.params.even ?? 1) === 0, size: Number(st.params.value) } : st.type === "hollow" ? { mode: Number(st.params.thickness) < 0 ? "out" : "in", wall: Number(st.params.thickness), keep: st.params.mode === "keep" } : {}) }));
+    steps: StepFact[] = sc.steps.map((st) => ({ id: st.id, kind: KIND[st.type] ?? st.type, params: st.params, made: st.parts, ...(st.type === "edgeMod" ? { mode: String(st.params.mode), two: st.params.d2 !== undefined, vary: st.params.end !== undefined || !!st.params.sizes, uneven: Number(st.params.even ?? 1) === 0, size: Number(st.params.value) } : st.type === "hollow" ? { mode: Number(st.params.thickness) < 0 ? "out" : "in", wall: Number(st.params.thickness), keep: st.params.mode === "keep" } : st.type === "extrude" || st.type === "pushPull" ? { both: Number(st.params.both ?? 0) === 1, locked: Number(st.params.locked ?? 0) === 1 } : {}) }));
   const g = gizmoOf(s),
     mop = s.op ?? activeOp(s); // (the mover's mode: the open or the brought-up operation of a body, `modeSwitchOf` in `frame.ts`)
   const eop = mop?.kind === "edge" ? mop : null;
@@ -89,6 +113,9 @@ export function factsOf(s: AppState, ring: Facts["ring"], game: Facts["game"], r
     bodies,
     history: s.panel === "history",
     pending: !!s.op && (s.op.value !== null || s.op.typed !== ""),
+    ...(s.session.message?.startsWith("its number is locked") ? { lockSaid: true } : {}), // i18n:ok the app's own message, not shown from here
+    ...(s.op?.kind === "extrude" ? { half: s.handleSel, bothWays: !!s.op.twoWay } : {}),
+    ...(s.op?.kind === "scale" ? { factors: s.op.axes ?? [valueOf(s.op) ?? 1, valueOf(s.op) ?? 1, valueOf(s.op) ?? 1], axesHeld: s.lockAxes.length, placing: !!s.moverSphere, offMiddle: !scaleAboutMiddle(sc, s.op) } : {}),
     cursor: s.session.history.cursor,
     wallPull: !!s.op && s.op.kind === "pushpull" && (!!s.op.curved || !!s.op.rounded),
     flatPull: !!s.op && s.op.kind === "pushpull" && !s.op.curved && !s.op.rounded,
@@ -114,16 +141,25 @@ export function factsOf(s: AppState, ring: Facts["ring"], game: Facts["game"], r
     busy: !!s.drag || s.fieldFocus,
     dragging: !!s.drag,
     typing: !!s.fieldFocus,
+    xf: ((o) => ({ axis: o && "axis" in o ? Number(o.axis) : -1, held: s.lockAxes.length, orient: !!s.moverSphere, placed: !!o?.pivot, gap: s.alignGap ?? "", typed: o?.typed ?? "", moved: !!o?.free?.some((v) => v !== 0), rotTyped: !!o?.rot?.some((v) => v !== "") }))(moverOp(s)),
+    ...(s.repeat && (s.repeat.op.kind === "linear" || s.repeat.op.kind === "circular") ? { rep: ((v: number[], a: number) => (s.repeat.op.kind === "circular" ? { round: true, count: v[0] ?? 0, apart: 0, angle: v[1] ?? 0, indep: !!s.repeat.independent, cx: patternValues(liveRepeat(sc, s.repeat))[3] ?? 0, ball: !!s.moverSphere } : { round: false, count: v[2 * a] ?? 0, apart: Math.abs(v[2 * a + 1] ?? 0), angle: 0, indep: !!s.repeat.independent }))(patternValues(s.repeat.op), s.repeat.op.along ?? 0) } : {}),
+    ...(s.op?.kind === "mirror" && s.op.mirrorAt ? { mir: { axis: s.op.mirrorAxis ?? 0, at: s.op.mirrorAt[s.op.mirrorAxis ?? 0]!, turned: !!s.op.frame } } : {}),
+    ...(s.tool?.kind === "model" && s.tool.model ? { box: { typed: s.tool.model.typed, made: s.tool.model.made?.to !== undefined, changed: modelChanged(s.tool) } } : {}),
+    ...(s.motion ? { play: { playing: s.motion.playing, reversed: s.motion.speed < 0, speed: s.motion.speedK ?? 1 } } : {}),
     ...(s.op?.kind === "revolve" && s.op.pivot ? { rev: { at: s.op.pivot, dir: axisOf(s.op)!.d, pinned: !!s.orbPinned, angle: valueOf(s.op) ?? 0, advance: advanceOf(s.op), relative: !!s.orbRef, sel: s.handleSel, typed: s.op.typed, advTyped: s.op.advTyped ?? "", field: s.op.revField ?? 0, fromRef: s.orbRef ? Math.hypot(s.op.pivot[0] - s.orbRef[0], s.op.pivot[1] - s.orbRef[1], s.op.pivot[2] - s.orbRef[2]) : null } } : {}),
     ...(eop ? { edge: { opened: !!s.op, again: !!eop.roundStep, size: Math.abs(valueOf(eop) ?? 0), typed: eop.typed !== "", edges: eop.parts.length, end: (eop.endTyped ?? "") !== "", stops: !!eop.stops?.some((x) => !!x), sections: sectionsOf(eop), face: (eop.dfaceIx ?? 0) % 2 } } : {}),
     game: { on: game.on, held: game.held, looked: game.looked, arrows: game.arrows, keys: game.keys, flew: game.flew },
     rim,
     round: s.op?.kind === "edge" ? (edgeIsChamfer(s.op) ? "chamfer" : "fillet") : null,
     bar: null, // (the page says it: `learn.ts`)
+    heights: parts.flatMap((p) => (p.kind === "plane" && p.origin === "drawn" && !p.face && !p.section ? [p.at[2]] : [])),
+    projected: sc.projections?.length ?? 0,
+    stretched: lastStretch(s),
+    repeats: (sc.patterns ?? []).map((p) => p.kind),
     picked: sel.length,
     ...(s.op?.kind === "hollow" && s.op.hollowMode ? { hollowMode: s.op.hollowMode } : {}),
     linesChosen: !!s.awaiting?.project?.kind,
-    targetsChosen: !!s.awaiting?.targets,
+    ...(s.cut?.whole?.mode === "subtract" ? { cutting: true, cutTargets: s.cut.whole.targets ?? 1, cutSwapped: s.cut.bodies[0] !== sel.find((p) => p!.kind === "body")?.ref } : {}),
     partsKept: s.cut?.keep.length ?? 0,
     asking: false, // (the page says it: `learn.ts`)
     toolPoints: s.tool?.points.length ?? 0,
@@ -133,8 +169,15 @@ export function factsOf(s: AppState, ring: Facts["ring"], game: Facts["game"], r
     curvesPicked: sel.filter((p) => p!.origin === "drawn" && (p!.kind === "line" || p!.kind === "circle")).length,
     bodiesPicked: sel.filter((p) => p!.kind === "body").length,
     relations: sc.relations.map((r) => r.kind),
-    things: [...(s.clipboard?.length && bodies >= 2 ? ["pasted"] : []), ...(sc.glue ?? []).map(() => "glue"), ...(sc.hard ?? []).map(() => "hard"), ...Object.keys(sc.materials ?? {}).map(() => "material"), ...(sc.pivots ?? []).map(() => "pivot"), ...(sc.couplings ?? []).map(() => "couple"), ...(sc.patterns ?? []).map(() => "pattern"), ...sc.steps.filter((x) => x.type === "pattern").map(() => "bodyrepeat"), ...(s.panel === "constraints" ? ["mateslist"] : []), ...(s.motion ? ["motion"] : []), ...parts.filter((p) => p.kind === "plane" && !!p.section).map(() => "section"), ...(s.clipboard?.length ? ["copied"] : [])],
+    dims: sc.relations.flatMap((r) => (r.value === undefined ? [] : [`${r.kind}=${Math.round(Number(r.value) * 100) / 100}${r.locked === false ? "" : "L"}${r.link ? `@${r.link}` : ""}`])),
+    focus: !!s.focus,
+    lapsed: sc.relations.filter((r) => r.lapsed).length,
+    refused: !!s.flash?.victims.length,
+    things: [...(s.clipboard?.length && bodies >= 2 ? ["pasted"] : []), ...(sc.glue ?? []).map(() => "glue"), ...(sc.hard ?? []).map(() => "hard"), ...Object.keys(sc.materials ?? {}).map(() => "material"), ...(sc.pivots ?? []).map(() => "pivot"), ...(sc.couplings ?? []).map(() => "couple"), ...(sc.patterns ?? []).map(() => "pattern"), ...sc.steps.filter((x) => x.type === "pattern").map(() => "bodyrepeat"), ...sc.steps.filter((x) => x.type === "combine" && String(x.params.kept ?? "") !== "").map(() => "keptbody"), ...(s.panel === "constraints" ? ["mateslist"] : []), ...(s.motion ? ["motion"] : []), ...parts.filter((p) => p.kind === "plane" && !!p.section).map(() => "section"), ...(s.clipboard?.length ? ["copied"] : []), ...(s.showAllConstraints ? ["allcons"] : []), ...(sc.fixed ?? []).map(() => "fixed"), ...groupsOf(sc).map(() => "group"), ...(s.isolated.length ? ["isolated"] : []), ...(s.exploded !== null ? ["exploded"] : []), ...(s.exploded !== null && s.explodePicks.length ? ["explodepick"] : []), ...(Object.keys(s.explodeKept?.moves ?? {}).length ? ["explodemoved"] : []), ...(s.offersAll ? ["offersall"] : []), ...(s.tool?.kind === "model" ? ["modelbox"] : []), ...(sc.couplings ?? []).filter((q) => Math.abs(q.ratio) !== 1).map(() => "ratio"), ...parts.filter((p) => p.kind === "body").map(() => "body"), ...(s.orbRef ? ["orbref"] : []), ...(s.alignGap ? ["gap"] : [])],
     draw: drawFacts(sc, s),
+    ...(s.tool?.kind === "gear" ? { gearBox: gearBoxFacts(sc, s) } : {}),
+    gears: [...(sc.gears ?? []).flatMap((g) => [...numbersOf(g.spec), ...(!g.spec.width && !g.spec.wheel && !g.spec.worm && !g.spec.bevel && !g.spec.cam ? ["flat=1"] : [])]), ...(sc.planetaries ?? []).flatMap((q) => numbersOf(q.spec).map((n) => `set:${n}`)), ...(sc.keyways ?? []).map((k) => `key:kind=${k.nums.kind}`)],
+    ...(s.tool?.kind === "model" && (s.tool.model?.kind === "keyhole" || s.tool.model?.kind === "keyshaft") ? { keyShape: Number(s.tool.model.typed[1 + modelFields(s.tool.model.kind).findIndex((f) => f.key === "kind")] || 0) } : {}),
     pushed: sc.steps.reduce((n, st) => n + (st.type === "extrude" || st.type === "pushPull" ? Number(st.params.depth ?? 0) : 0), 0),
     options: [...optionsOf(s).filter((o) => o.on).map((o) => o.id), ...(s.op?.kind === "loft" && s.op.loftGaps?.some((g) => g) ? ["gap"] : [])],
     sizes: s.session.history.commands.slice(0, s.session.history.cursor).reduce((n, c) => n + (c.type === "setRadius" ? 1 : c.type === "batch" ? c.commands.filter((x) => x.type === "setRadius").length : 0), 0),

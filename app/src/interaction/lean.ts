@@ -38,7 +38,7 @@ function pieces(mesh: DrawnMesh, group: readonly number[]): number[][] {
  * A flat face pulled or pushed (`face`: the triangles it had before the step, flat xyz; `n`: its outward normal). Found in the picture as the vertices that face the same way and stand in one plane over the same footprint; the picture may
  * be an earlier size of the same pull.
  */
-export function flatStretch(mesh: DrawnMesh, face: readonly number[], n: Vec3, middle = true): { indices: Int32Array; slide: Float32Array | null; face: Int32Array } | null {
+function flatStretch(mesh: DrawnMesh, face: readonly number[], n: Vec3, middle = true): { indices: Int32Array; slide: Float32Array | null; face: Int32Array } | null {
   if (face.length < 9) return null;
   // the footprint of a face: the box of its points as they lie over the plane (without their height along the normal). The picture may be tessellated differently from the scene's face (a rough picture has fewer points on a
   // round edge), so faces are told apart by that box and not by their points.

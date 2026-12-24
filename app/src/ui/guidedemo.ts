@@ -6,6 +6,7 @@ import type { Button, Demo, KeyPress } from "../interaction/api.ts";
 import { settings } from "../interaction/api.ts";
 import { FONT, C } from "../shared/style.ts";
 import { forDevice } from "../shared/words.ts";
+import { PICTURES } from "./lessonpics.ts";
 
 const W = settings.learn.stagePx[0],
   H = settings.learn.stagePx[1],
@@ -458,6 +459,22 @@ function moverScene(what: "one" | "several" | "turn", d: Demo, t: number, ms: nu
   return { svg, tip };
 }
 
+/** a chapter's own picture and the hand on it: it comes to the place and presses (or drags), and what the lesson makes is shown; a press on an empty spot goes to the lower left */
+function lessonScene(s: { pic: string; act: "click" | "dblclick" | "drag" | "menu" | "apply" }, d: Demo, t: number): { svg: string; tip: [number, number] } {
+  const pic = PICTURES[s.pic],
+    empty = s.act === "menu" || s.act === "apply",
+    at: readonly [number, number] = empty ? [22, 116] : pic?.at ?? [120, 66],
+    h = d.hold?.[0],
+    drag = s.act === "drag" && h !== undefined,
+    start = h?.from ?? 0.5,
+    k = ease(prog(t, 0.08, Math.max(0.2, start - 0.04))),
+    moved = drag ? ease(prog(t, h.from, h.to)) : 0,
+    to = pic?.to ?? [at[0], at[1] - 40],
+    tip: [number, number] = [lerp(lerp(60, at[0], k), to[0], moved), lerp(lerp(112, at[1], k), to[1], moved)],
+    p = drag ? moved : s.act === "menu" ? 0 : s.act === "apply" ? 1 : ease(prog(t, (d.hold?.[d.hold.length - 1]?.to ?? 0.6), 0.8));
+  return { svg: pic?.draw(p) ?? "", tip };
+}
+
 /** the picture of a demonstration at `ms` of its loop */
 export function drawDemo(host: DemoHost, d: Demo, ms: number, warn = false): string {
   const t = (ms % settings.learn.demoMs) / settings.learn.demoMs,
@@ -466,6 +483,12 @@ export function drawDemo(host: DemoHost, d: Demo, ms: number, warn = false): str
     tip: [number, number] | null = null,
     ringTip: [number, number] | null = null;
   switch (s.kind) {
+    case "lesson": {
+      const r = lessonScene(s, d, t);
+      body = r.svg;
+      tip = r.tip;
+      break;
+    }
     case "cube":
       body = cube(s.move, d, t);
       break;

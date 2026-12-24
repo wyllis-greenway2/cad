@@ -35,14 +35,14 @@ test("the rim of a hole and the rim of a pin, selected as edges, are offered the
   assert.equal(coax.enabled, true);
 });
 
-test("while a sketch tool is on a plane of a model, the plane and the side of it facing the camera are given, and the edges past it are no longer drawn faintly, behindPlane stays null (`in_1045`, removed by `in_2152`)", async () => {
+test("a sketch tool begun on a plane of a model leaves the body as it is: not see-through (`in_2152`; the faint drawing of the edges past the plane, `in_1045`, is gone)", async () => {
   const { createState, reduce } = await import("../src/interaction/controller.ts");
   const { frameOf } = await import("../src/interaction/frame.ts");
   const env = { w: 800, h: 600, now: 0 };
   const st = { ...createState(open()) };
-  assert.equal(frameOf(st, env).behindPlane, null, "no tool: the usual look");
+  assert.equal(frameOf(st, env).fadeBody, false, "no tool: the usual look");
   const sel = { ...st, session: { ...st.session, click: { ...st.session.click, selection: ["d/loop@arc@e_023.s0@e_019.p0@e_021.p0+e_019.s0+e_021.s0+e_049.s0" as Ref] } } };
   const on = reduce(sel, { type: "begin", name: "circle" }, env);
   assert.ok(on.tool, "the tool is on the lever's plane");
-  assert.equal(frameOf(on, env).behindPlane, null, "nothing is drawn behind the plane while a tool is on (in_2152)");
+  assert.equal(frameOf(on, env).fadeBody, false, "the body stays solid while the tool is on (in_2152)");
 });

@@ -2,7 +2,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { kernel } from "../src/compiler/kernel/index.ts";
-import { run } from "../src/interaction/session.ts";
 import { pistonGeometry, pistonProblem, pistonSteps, pistonVolumes } from "../src/operation/modelpiston.ts";
 import { bodies, P, section } from "./helpers/pistonbuild.ts";
 

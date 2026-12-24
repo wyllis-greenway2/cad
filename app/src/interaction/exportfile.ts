@@ -4,7 +4,7 @@ import { withMark } from "../shared/numbers.ts";
 import { graphOf } from "./engine.ts";
 import { stlBytes, openEdges } from "./enginefiles.ts";
 import { objBytes } from "./enginefiles.ts";
-import { threeMfBytes, threeMfObjects, zipStored } from "./enginefiles.ts";
+import { threeMfBytes, threeMfObjects } from "./enginefiles.ts";
 import type { Session } from "./session.ts";
 import { EXPORT_QUALITY, EXPORT_NOTHING, canExport } from "./exportstl.ts";
 import { bodyLabel } from "./panels.ts";

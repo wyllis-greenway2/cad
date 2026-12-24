@@ -122,7 +122,6 @@ import { homeCamera } from "../src/interaction/camera.ts";
 import { frameOf } from "../src/interaction/frame.ts";
 const env = { w: 800, h: 600, now: 0 };
 const pick = (st: AppState, refs: Ref[]): AppState => ({ ...st, session: { ...st.session, click: { ...st.session.click, selection: refs } } });
-const menu = (st: AppState) => reduce(st, { type: "menu", x: 10, y: 10, button: true }, env).menu!.items.flatMap((i) => i.children ?? [i]);
 
 
 test("a repeat of the body is reopened from its row in the History list, and Apply changes that step", () => {

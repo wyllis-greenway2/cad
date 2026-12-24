@@ -10,7 +10,6 @@ import type { Op } from "./operations.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { add, sub, scale, dot } from "../math/vec.ts";
 import { pointOf, normalOfPlane } from "../operation/part.ts";
-import { typedNumber } from "../shared/numbers.ts";
 import { typedLength } from "../shared/units.ts";
 import { drawnRef } from "../shared/ref.ts";
 

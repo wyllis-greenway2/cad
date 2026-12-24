@@ -11,7 +11,6 @@ import { drawRectangle } from "../src/operation/build.ts";
 import { planeForDrawing } from "../src/interaction/tools.ts";
 import { startOp, carrySketches } from "../src/interaction/operations.ts";
 import { runOp } from "../src/interaction/runop.ts";
-import { annotationsFor } from "../src/interaction/annotations.ts";
 import type { Part } from "../src/operation/part.ts";
 
 await kernel.init();

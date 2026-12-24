@@ -1,7 +1,7 @@
 // The list of lessons the person can pick (`dec_mini_lessons`, `in_3149`): the beginner course, and the mini lessons, one per family of operations. Each mini lesson file is one entry here.
 import type { Session } from "../session.ts";
 import { sequencesFor, type Env, type Lesson, type Sequence } from "./lessons.ts";
-import { lessonOf, type Chapter, type Course } from "./mini/kit.ts";
+import { lessonOf, type Chapter, type Course, type Must } from "./mini/kit.ts";
 import { touchWords } from "../../shared/words.ts";
 import { alias } from "../../shared/i18n.ts";
 import { FILLET } from "./mini/fillet.ts";
@@ -19,7 +19,7 @@ export const lessonList = (): { id: string; name: string; group: string }[] => [
 
 const courseById = (id: string): Course | undefined => MINI.find((c) => c.id === id);
 export const isCourse = (id: string): boolean => id === BEGINNER || !!courseById(id);
-const seqId = (c: Course, ch: Chapter): string => `${c.id}/${ch.id}`;
+export const seqId = (c: Course, ch: Chapter): string => `${c.id}/${ch.id}`;
 
 /** a mini lesson's step as a hand without a mouse has it: a tap for a click, a still picture */
 const forEnv = (l: Lesson, env: Env): Lesson => {
@@ -43,6 +43,13 @@ export function modelOf(id: string, seq: string): { build(base: Session): Sessio
   const c = courseById(id);
   return c?.chapters.find((ch) => seqId(c, ch) === seq);
 }
+/** what the finished part of a mini lesson's chapter must be (nothing: any use of its `done` is enough), and whether this action is one that finishes it */
+export function mustOf(id: string, seq: string, action: string): Must | undefined {
+  const c = courseById(id)?.chapters.find((ch) => seqId(courseById(id)!, ch) === seq);
+  return c?.done.includes(action as never) ? c.must : undefined;
+}
+/** what a chapter says when a finished part is not the one asked for */
+export const mustSay = (id: string, seq: string): string | undefined => courseById(id)?.chapters.find((ch) => seqId(courseById(id)!, ch) === seq)?.must?.say;
 /** where the operation with this icon is taught: the lesson, and the place of its chapter in it; null when no lesson teaches it */
 export function teaches(kind: string): { course: string; at: number } | null {
   for (const c of MINI) {

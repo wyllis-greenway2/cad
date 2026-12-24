@@ -1,6 +1,6 @@
 // A DRAWING SHEET AS DRAWING OPERATIONS (`dec_drawings`): the lines, circles, arcs and words of a sheet in sheet millimetres (y up), before they are written as any file. The PDF writer (`sheetpdf.ts`) and the DXF
 // writer (`sheetdxf.ts`) take these; the marks that go over the sheet on the page (the dimensions, `drawingdim.ts`) are made as these too and drawn as SVG by `opsToSvg`. Pure data in, data out.
-import type { Drawing, TitleBlock, ViewPiece, ViewPieces } from "./drawing.ts";
+import type { Drawing, ViewPiece, ViewPieces } from "./drawing.ts";
 import { SHEET } from "../shared/style.ts";
 import { cellName, gridCells } from "./titlegrid.ts";
 import { t, type Say } from "../shared/i18n.ts";
@@ -28,8 +28,8 @@ export type Op =
 const blockScale = (d: Drawing, say: Say): string => (d.views.length && d.views.every((v) => v.scale === d.views[0]!.scale) ? scaleText(d.views[0]!.scale) : d.views.length ? say("As noted") : "");
 /** The name the app gave the drawing ("Drawing 2") is said in the language; a name the person typed stays. */
 const drawingName = (name: string, say: Say): string => { const m = /^Drawing (\d+)$/.exec(name); return m ? `${say("Drawing")} ${m[1]}` : name; };
-/** About how wide a word is, in letter sizes: a Chinese, Japanese or Korean letter takes a whole one. */
-const widthInEms = (s: string): number => [...s].reduce((n, c) => n + (/[\u2e80-\u9fff\uac00-\ud7af\uff00-\uff60]/.test(c) ? 1 : 0.55), 0);
+/** About how wide a word is, in letter sizes: a Chinese, Japanese or Korean letter takes a whole one, a mark that sits on its letter (Hindi, Bengali, Thai) none. */
+const widthInEms = (s: string): number => [...s].reduce((n, c) => n + (/\p{Mn}/u.test(c) ? 0 : /[\u2e80-\u9fff\uac00-\ud7af\uff00-\uff60]/.test(c) ? 1 : 0.55), 0);
 
 /** The cells of the title block as boxes on the sheet (mm, y up) with what each says (`dec_title_block_grid`): a typed cell its value (the title cell, empty, the drawing's name), a computed one what the sheet gives it. */
 export interface BlockCellBox { /** the cell's id, whatever it is */ cell: string; /** the id of a cell a person can type in, none for the computed ones */ id?: string; /** what is typed there, as it is */ raw: string; label: string; text: string; x: number; y: number; w: number; h: number; big?: true; /** the sizes of the label and the text (mm), shrunk to the width of the box */ labelSize: number; size: number }

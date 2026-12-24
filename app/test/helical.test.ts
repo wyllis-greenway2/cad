@@ -106,7 +106,6 @@ import { projector, lookStraight, homeCamera } from "../src/interaction/camera.t
 import { entryOf, previewFor } from "../src/interaction/entry.ts";
 import { meshWith } from "../src/operation/mesh.ts";
 import type { GearRecord } from "../src/operation/gearscene.ts";
-import { selection } from "../src/interaction/session.ts";
 import type { Vec3 } from "../src/math/vec.ts";
 
 const env = { w: 800, h: 600 } as never;

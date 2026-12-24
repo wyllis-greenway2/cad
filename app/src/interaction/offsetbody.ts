@@ -7,7 +7,7 @@ import type { Scene } from "../operation/scene.ts";
 import { nextId } from "../operation/scene.ts";
 import { formatId, drawnRef } from "../shared/ref.ts";
 import type { Command } from "../operation/commands.ts";
-import type { Part, Plane, Line } from "../operation/part.ts";
+import type { Part, Line } from "../operation/part.ts";
 import { pointOf, normalOfPlane, localOf, liftOf } from "../operation/part.ts";
 import { planeForDrawing } from "./tools.ts";
 import { apply } from "../operation/commands.ts";

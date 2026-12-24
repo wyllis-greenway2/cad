@@ -3,7 +3,7 @@
 // Pure state changes on the app state; the picture (the clipping, the solid cut face with its hatching) is the view's.
 import type { Vec3 } from "../../math/vec.ts";
 import { add, sub, scale, dot, cross, normalize, centroid } from "../../math/vec.ts";
-import { about, aboutDir } from "../../math/rotation.ts";
+import { aboutDir } from "../../math/rotation.ts";
 import type { Command } from "../../operation/commands.ts";
 import type { Scene } from "../../operation/scene.ts";
 import { lookup } from "../../operation/scene.ts";

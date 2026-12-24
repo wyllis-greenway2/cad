@@ -103,7 +103,7 @@ const ensureStyle = (): void => {
   document.head.appendChild(st);
 };
 /** Fold a window to its header, or open it again, without closing it: what it is doing (an operation, a tool, what is typed) goes on, and the model can be seen whole (`in_2779`). */
-export function toggleCollapsed(win: HTMLElement): void {
+function toggleCollapsed(win: HTMLElement): void {
   if (win.dataset.collapsed) delete win.dataset.collapsed; else win.dataset.collapsed = "1";
 }
 /**

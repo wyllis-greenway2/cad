@@ -15,7 +15,7 @@ import { endsOperation } from "./opfamily.ts";
 import { refusedNow, isLive, setSections, sectionsOf, planeMadeBy } from "./operations.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { AppState, Env } from "./control/state.ts";
-import { animateTo, planeView, foreignSelection } from "./control/state.ts";
+import { animateTo, foreignSelection } from "./control/state.ts";
 import { doHover, doClick, doMenu, doHold, doTapAim, doMovePoint, settleAwaiting } from "./control/pointer.ts";
 import { doCut } from "./control/select.ts";
 import { roundReach } from "./pattern.ts";
@@ -26,7 +26,7 @@ import { doBodiesAction } from "./control/bodies.ts";
 import { doMotionKind, doMotionKeep, doMotionLink, doMotionRest, doMotionFix } from "./control/motion.ts";
 import { setPlaying, reverseMotion, motionHolds, setSpeed } from "./motion.ts";
 import { solveContact } from "./contact.ts";
-import { doStepGo, doStepEdit, doStepInsert, doStepSet, doStepLink, doParamSet, doParamRemove } from "./control/history.ts";
+import { doStepGo, doStepInsert, doStepSet, doStepLink, doParamSet, doParamRemove } from "./control/history.ts";
 import { sketchLabel } from "./panels.ts";
 import { turnToPlane } from "./control/section.ts";
 import { formulaTyping, formulaValue, numberTyping, doStepPencil, doStepNumber, doApply, doBegin, doTyped, doEntry, doPanel, doPanelRow, doStepMove, doRepeatApply, doRepeatCancel, doEscape, doBuildNext, doRunAction, doDelete, doUndo, doRedo, doRelation } from "./control/modal.ts";
@@ -49,12 +49,12 @@ import { armTool, armText } from "./tools.ts";
 import { PROJECT_WORDS } from "./project.ts";
 import { normalOfPlane } from "../operation/part.ts";
 import { add, sub, scale, dot } from "../math/vec.ts";
-import { bodyLabel } from "./panels.ts";
+import { bodyLabel, plainBodyName } from "../operation/bodynames.ts";
 
 /** Whether another body than `id` (a body's) goes by this name, given or its own number. */
 const bodyNameTaken = (sc: ReturnType<typeof sceneOf>, id: string, name: string): boolean => {
   const bodies = Object.values(sc.parts).filter((p) => p.kind === "body");
-  return name !== "" && bodies.some((p) => p.id === id) && bodies.some((p) => p.id !== id && bodyLabel(sc, p.ref) === name);
+  return name !== "" && bodies.some((p) => p.id === id) && bodies.some((p) => p.id !== id && plainBodyName(bodyLabel(sc, p.ref)) === plainBodyName(name));
 };
 
 export { createState } from "./control/state.ts";

@@ -5,8 +5,8 @@
 // The crank turns about the z axis through the origin; the cylinder's axis is the x axis (the piston goes out along +x to its top dead centre at the angle 0), and the middle plane of the rod, the piston and the cylinder is the height `zc`.
 import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
-import { Builder, disc, outline, box } from "./modelparts.ts";
-import type { Place, ModelBuild, Shape } from "./modelparts.ts";
+import { Builder, disc, box } from "./modelparts.ts";
+import type { Place, ModelBuild } from "./modelparts.ts";
 import { pistonFit, rodDesign, crankPinFor } from "./pistondesign.ts";
 import type { RingBelt, Shell, RodDesign } from "./pistondesign.ts";
 import { pistonGeometry, pistonProblem, buildPiston, PISTON_START } from "./modelpiston.ts";

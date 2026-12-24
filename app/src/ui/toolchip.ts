@@ -2,7 +2,7 @@
 // The sketching tool that is on (`in_193`): a little pill at the top of the page with the tool's icon and a cross; the tool stays on until a right click or this cross puts it away. Once a figure has been made the cross becomes a check (the work is done, the check puts the tool away: it is not a cancel, `in_283`) and it flashes green, fading, at every figure and every operation that opens, to show it is there to press.
 import { iconSvg } from "./icons.ts";
 import { t as tr } from "../shared/i18n.ts";
-import { choiceRow, pillCss, pillShape, badgeCss, pulsePill, pulseWarn, scrollCue, roundButton, textButton, smallWindow, onPress, windowFrame, WINDOW, ICON_AT, COARSE, BAR_BTN, TOUCH_MIN } from "./look.ts";
+import { choiceRow, pillCss, pillShape, badgeCss, pulsePill, pulseWarn, scrollCue, roundButton, textButton, smallWindow, onPress, windowFrame, WINDOW, ICON_AT, COARSE, BAR_BTN } from "./look.ts";
 import { plainField } from "./plainfield.ts";
 import { slot, SLOT, collapseToggle } from "./slot.ts";
 import { createLongHint } from "./longhint.ts";
@@ -153,8 +153,8 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
   teachB.title = "Start the lesson for this operation";
   teachB.dataset.guidePart = "teach";
   teachB.style.cssText += `;display:none;flex:none;gap:${SPACE.close}`;
-  let teacher: { has(kind: string): boolean; run(kind: string): void } | null = null, onKind: string | null = null;
-  teachB.addEventListener("click", (e) => { e.stopPropagation(); if (onKind) teacher?.run(onKind); });
+  let teacher: { has(kind: string): boolean; run(kind: string): void } | null = null, onKind: string | null = null, teachKind: string | null = null;
+  teachB.addEventListener("click", (e) => { e.stopPropagation(); if (teachKind) teacher?.run(teachKind); });
   let noteOpen: () => void = () => {}, noteWanted = false;
   let awayNow = false, wantChip = false;
   type Item = { id: string; el: HTMLElement; base: number; /** not on the bar now (it is in the window of the operation) */ away?: () => boolean };
@@ -224,15 +224,6 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
     leave.style.animation = ticking ? "none" : leaveBreath;
     host.style.display = awayNow && !spoken ? "none" : "";
   }
-  const tickBase = tick.style.background;
-  /** green, fading out: "this is there to press" (`in_283`) */
-  const flash = () => {
-    tick.style.transition = "none";
-    tick.style.background = C.green;
-    void tick.offsetWidth; // (so the green is painted before it starts to fade)
-    tick.style.transition = "background 1.6s ease-out";
-    tick.style.background = tickBase;
-  };
   // when the options are too many for the strip, the operation is a window of the History kind, as the gear creator is (`in_2125`): the words and the check at its top, the options under, the corner's cross cancels
   const win = document.createElement("div");
   win.style.cssText = `position:fixed;left:${SLOT.left}px;top:${SLOT.top}px;width:${SLOT.width}px;max-width:calc(100vw - ${SLOT.left + SLOT.clear}px);max-height:${SLOT.maxHeight};box-sizing:border-box;display:none;flex-direction:column;z-index:${LAYER.window};` + WINDOW + ";user-select:none;-webkit-user-select:none";
@@ -261,14 +252,13 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
   const TOOL_GROUP = "Draw";
   let shown = "";
   let optionsShown = "";
-  let madeSeen = 0;
   chip.replaceChildren(x, row, tick);
   const api = {
     /** The icon of the tool or operation in the bar (null: none): what the guide reads, and what Teach me teaches. */
     kind: (): string | null => onKind,
     teach(t: { has(kind: string): boolean; run(kind: string): void }): void { teacher = t; },
     /** The Teach me button of what is in the bar, shown while there is a lesson for it (asked each frame: it goes while that lesson runs). */
-    offerTeach(): void { const d = onKind && teacher?.has(onKind) ? "inline-flex" : "none"; if (teachB.style.display !== d) { teachB.style.display = d; fitSig = ""; fit(); } },
+    offerTeach(): void { const d = teachKind && teacher?.has(teachKind) ? "inline-flex" : "none"; if (teachB.style.display !== d) { teachB.style.display = d; fitSig = ""; fit(); } },
     /** The sketch or body that is selected, by its id and name (null: none), named at the left of the bar; a name being typed is left alone. */
     name(v: { id: string; name: string } | null): void {
       selected = v; refresh();
@@ -298,9 +288,10 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
     /** Tell the page how tall the strip stands, so the status line and the X Y Z row keep above it. */
     publish(): void { document.documentElement.style.setProperty("--bar-h", `${(chip.parentElement ?? chip).offsetHeight}px`); },
     /** The tool that is on (its icon key and the words for the tooltip; `made` figures so far, `drawing` one half drawn), or an operation open that is applied with the check; or null. */
-    update(tool: { kind: string; label: string; made?: number; drawing?: boolean; done?: boolean; /** the tool of rest (a sheet's Measure): shown, with nothing to put away */ rest?: boolean; /** what the guide and Teach me call it, when not `kind` */ teach?: string } | null, confirm: { kind: string; label: string; text?: string; done?: true; cancelOnly?: true; leaveAction?: string } | null = null, touch = false, opts: readonly Option[] = [], can: { undo: boolean; redo: boolean } = { undo: false, redo: false }, sketching = false, cutOn = true, sketchName: string | null = null, sketchStateText: string | null = null): boolean {
+    update(tool: { kind: string; label: string; made?: number; drawing?: boolean; done?: boolean; /** the tool of rest (a sheet's Measure): shown, with nothing to put away */ rest?: boolean; /** what the guide and Teach me call it, when not `kind` */ teach?: string } | null, confirm: { kind: string; label: string; text?: string; done?: true; cancelOnly?: true; leaveAction?: string; teach?: string } | null = null, touch = false, opts: readonly Option[] = [], can: { undo: boolean; redo: boolean } = { undo: false, redo: false }, sketching = false, cutOn = true, sketchName: string | null = null, sketchStateText: string | null = null): boolean {
       const on = confirm ?? tool;
       onKind = confirm?.kind ?? tool?.teach ?? tool?.kind ?? null;
+      teachKind = confirm?.teach ?? onKind;
       // an open sketch with no tool in hand has its symbol and its cross in the bar, like every other mode (`in_2815`); with a tool on, the tool's entry is there and the word button leaves the sketch
       const bare = sketching && !on;
       // the word button Exit sketch (it breathes teal) is there the whole time a sketch is open, with a tool in hand or not: it went when the tool was put away, and left the person in a sketch with a bare cross to find (`in_2852`)
@@ -323,7 +314,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       context = `${on?.kind ?? ""}|${confirm?.kind ?? ""}|${sketching ? sketchName ?? "" : ""}|${selected?.id ?? ""}`;
       if (!on) {
         said = "";
-        madeSeen = 0; optionsShown = ""; tick.style.display = "none"; options.style.display = "none"; words.style.display = "none"; toWindow(false);
+        optionsShown = ""; tick.style.display = "none"; options.style.display = "none"; words.style.display = "none"; toWindow(false);
         icon.style.display = "none"; x.style.display = "none"; // (an open sketch with no tool: the Exit sketch button alone, pulsing, in place of the pencil's icon and the cross, `in_2815`, `in_2852`, `in_2963`)
         shown = bare ? "bare" : "";
         return false;
@@ -340,7 +331,6 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
         x.style.display = !rest || tick.style.display !== "none" ? "inline-flex" : "none"; // (the apply button always has its cross beside it, `in_3003`: it went when a tool had made something, leaving the check pulsing alone; a mode that is done, such as Tape, Drag select or Align, has its cross too, `in_2755`; only a sheet's Measure at rest has neither)
       toWindow(!!confirm && (opts.length > TOO_BIG.options || opts.reduce((n, o) => n + o.label.length, 0) > TOO_BIG.letters));
       if (inWin) x.style.display = "none"; // (the corner's cross cancels)
-      madeSeen = tool ? tool.made ?? 0 : 0;
       hint.set(confirm?.text ?? "", COARSE || touch);
       words.style.display = inWin && confirm?.text ? "block" : "none";
       said = inWin ? "" : confirm?.text ?? "";
