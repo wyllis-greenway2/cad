@@ -478,7 +478,9 @@ const Core = (() => {
       for (const [other, o] of arcs) {
         if (other === id || circled.has(other) || o.sweep * pr.sweep < 0 || Math.abs(o.r - pr.r) > 0.25 * pr.r) continue;
         const both = [...pts, ...o.pts], fit = fitCircle(both, 0, both.length - 1);
-        if (fit && fit.max <= allow) { group.push(other); pts = both; }
+        // the one circle must also be about the size of each arc: two small corners can lie on one huge circle
+        const alike = fit && [...group, other].every((g) => { const a = arcs.find(([i]) => i === g)[1]; return Math.abs(fit.r - a.r) <= 0.2 * a.r; });
+        if (alike && fit.max <= allow) { group.push(other); pts = both; }
       }
       if (group.length > 1) { for (const g of group) circled.set(g, out.length); out.push({ type: "circle", ids: group, label: `${group.length} arcs are one circle` }); }
     }
@@ -517,7 +519,15 @@ const Core = (() => {
     });
     if (pairs.length) out.push({ type: "tangent", pairs, ids: [...new Set(pairs.flat())], label: `${pairs.length} joins smooth` });
     const plain = build(shapes, [], tol);
-    return out.map((op) => ({ ...op, moves: deviation(plain, build(shapes, [op], tol)) })).filter((op) => op.moves > 1e-6);
+    // Take them one at a time, and drop any that would carry the drawing too far from what was measured.
+    const kept = [];
+    let drawn = plain;
+    for (const op of out) {
+      const next = build(shapes, [...kept, op], tol), moves = deviation(drawn, next);
+      if (moves <= 1e-6 || deviation(plain, next) > 2 * allow) continue;
+      kept.push({ ...op, moves }); drawn = next;
+    }
+    return kept;
   }
 
   function dxf(pieces) {

@@ -14248,3 +14248,8 @@ Answering "Should I build both into the prototype?" (perfecting picked pieces an
 ## in_3412 — 2026-12-24 — directive
 
 > okay now let's go back to improving the screws
+
+## in_3413 — 2026-12-24 — preference
+After trying "Perfect all" in the page (two screenshots attached, not kept: one suggestion joined two corners into a huge circle). Proposes perfecting from large shapes to small (`q_photo_to_cad`).
+
+> Okay its closer, the top checkmark really messed up in this example though, it seems like it should know its not perfecting anything if it is this far off. Also could there be a better simpler way to perfect it? maybe based off basic shapes going from largest to smallest so that large shapes establish themselves and smaller ones are details owned by them? For example the overall shape is close to a rectangle, and if it seems like a perfect rectangle then maybe just make one, then you know that the corners are rounded, but the rounds must belong to the rectangle so you know where to put them, you can decide if they are the same radius round or not, then you have the holes, which if they are close to offset from the rectangle you can just say they are, then you have the two joined circle things, which again if they seem to share edge distance relationships that are very close to the rectangle then they can be centered and positioned perfectly to it, and then you can check for other things like if the things are close to mirror, or if straight edges joint the two circles better then curves etc. What are some creative perspectives we can use to think about part assembly methods like this? Where we take literal information honestly without guessing, but then if you do guess it tries to fit based off holistic information it can see

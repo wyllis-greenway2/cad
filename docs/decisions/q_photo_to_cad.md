@@ -20,3 +20,6 @@ Open: whether it goes into `app/`, and what a real photograph shows.
 The human's direction (`in_3409`, put as a proposal, not yet settled): capture what the picture shows with no guessing; the user says how much
 to perfect and where. The AI's answer: both, by one mechanism (pick pieces, or perfect all), as a layer over the measured shape that
 can be taken off. Built in the prototype (`in_3411`, "Build both"): the trace is as measured, changes are picked or "Perfect all", each can be taken back.
+
+Proposed by the human (`in_3413`), being discussed, not built: perfect from large shapes to small (the rectangle owns its rounds, the holes
+and bores are placed from its edges, then mirror and line-or-curve checks). The measured trace stays as it is.
