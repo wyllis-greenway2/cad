@@ -25,10 +25,9 @@ export type Intent =
    * icon and its hints; with no cursor held yet, the tap only holds it there. When the figure is complete nothing is held after it: a tap after the last point is what applies it.
    */
   | { type: "tapAim"; x: number; y: number }
-  /** a cut of bodies being set up (`in_294`): keep or toss the part `mask`, or join / separate what is kept */
+  /** the boolean tool (`dec_boolean_cut`): turn over the + or − of the body `mask`, or one of its three switches */
   | { type: "cut"; act: "toggle"; mask: number }
-  | { type: "cut"; act: "swap" } // (Subtract: the bodies cut and the cutters change places)
-  | { type: "cut"; act: "join" }
+  | { type: "cut"; act: "fuse" | "discard" | "split" }
   /** A finger drags a point of the figure being drawn that is already placed (`in_288`): the point `index` (0 the first) goes where the finger's icon is, with the hints a hover would give it. */
   | { type: "movePoint"; index: number; x: number; y: number }
   | { type: "click"; x: number; y: number; count: number; shift: boolean; /** a finger tap (a fingertip is wider than a pointer, `in_2812`) */ finger?: true }

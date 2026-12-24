@@ -5,12 +5,9 @@ import type { Intent } from "../shared/input.ts";
 import { moverOp } from "./control/pose.ts";
 import { SCALE_POINT_WORDS, scalesBody, scaleAboutMiddle } from "./scalepoint.ts";
 import { scene as sceneOf, selection as selectionOf } from "./session.ts";
-import { cutParts, BOOLEAN_LABEL, KEEP_WORDS, SWAP_WORDS } from "./cut.ts";
-import { bodyLabel } from "./panels.ts";
+import { BOOLEAN_LABEL, SWITCH_WORDS } from "./cut.ts";
 import type { Scene } from "../operation/scene.ts";
-import type { Ref } from "../shared/ref.ts";
 /** A body of a Subtract or an Intersect as the Bodies list names it; one the step used up, which is not in the model shown (the step opened again), by the name it was given, else plainly "Body". */
-const wholeName = (sc: Scene, r: Ref): string => (sc.parts[r] ? bodyLabel(sc, r) : sc.names?.[r.split("/")[1] ?? ""] ?? "Body");
 import { SIMILAR_RULES } from "./similar.ts";
 import type { SimilarRule } from "./similar.ts";
 import { edgeIsChamfer, sectionsOf } from "./operations.ts";
@@ -132,13 +129,10 @@ export function optionsOf(s: AppState): Option[] {
       { group: W.kindGroup, id: "project:kind:real", label: W.real, title: W.realTitle, on: p.kind === "real", radio: true, intent: { type: "runAction", id: "project:kind:real" } },
     ];
   } else if (s.cut && !s.tool && !s.repeat && !s.picking) {
-    const parts = cutParts(sceneOf(s.session), s.cut);
-    const whole = s.cut.whole, bodies = s.cut.bodies;
-    // Subtract or Intersect asking about whole bodies (`in_2705`): the same switches, one for each body's bubble, by the body's name; nothing is joined, so no Joined / Separate
-    if (whole) list = [...(whole.mode === "subtract" ? [{ group: BOOLEAN_LABEL[whole.mode], id: "cut:swap", label: SWAP_WORDS.label, title: SWAP_WORDS.title, on: false, radio: false, action: true as const, intent: { type: "cut", act: "swap" } as Intent }] : []), ...parts.filter((p) => !p.swap).map((p) => ({ group: BOOLEAN_LABEL[whole.mode], id: `cut:${p.mask}`, label: `${wholeName(sceneOf(s.session), bodies[Math.round(Math.log2(p.mask))]!)} ${p.kept ? KEEP_WORDS.on : KEEP_WORDS.off}`, title: p.title ?? "", on: p.kept, radio: false, intent: { type: "cut", act: "toggle", mask: p.mask } as Intent }))];
-    else list = [
-      ...parts.map((p) => ({ group: "Cut", id: `cut:${p.mask}`, label: `${p.label} ${p.kept ? "kept" : "tossed"}`, title: p.tip, on: p.kept, radio: false, intent: { type: "cut", act: "toggle", mask: p.mask } as Intent })),
-      ...(parts.length ? [{ group: "Cut", id: "cut:join", label: s.cut.join ? "Joined" : "Separate", title: "Join touching parts into one body", on: s.cut.join, radio: false, intent: { type: "cut", act: "join" } as Intent }] : []),
+    // the boolean tool: its three switches, then each body's + or − by the body's name (the same as the bubbles, for the keyboard)
+    const c = s.cut, group = BOOLEAN_LABEL[c.preset];
+    list = [
+      ...(["fuse", "discard", "split"] as const).map((k) => ({ group, id: `cut:${k}`, label: SWITCH_WORDS[k].label, title: SWITCH_WORDS[k].title, on: c[k], radio: false, intent: { type: "cut", act: k } as Intent })),
     ];
   } else if (!s.tool && !s.repeat && !s.picking) {
     const sim = similarOf(s);

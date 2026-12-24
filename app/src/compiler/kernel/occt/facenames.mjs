@@ -3,7 +3,7 @@
 // Plain numbers and replicad faces; nothing leaves the kernel folder.
 import { lineageOf } from "./booleans.mjs";
 import { facesOf, edgesOf, solidsOf } from "./topo.mjs";
-import { getOC } from "replicad";
+import { getOC, makeVertex, measureDistanceBetween } from "replicad";
 import { moveMarkers, onlyHas } from "./bodies.mjs";
 
 const TOL = 1e-3;
@@ -104,7 +104,7 @@ function surfacesOfFaces(all, quick) {
     } else {
       // any other surface (a cone, a sphere, a torus, a spline: the sides of a loft, the round of a rim): named by its kind of surface and the box it lies in
       const [lo, hi] = quick ? quickBounds(f) : f.boundingBox.bounds;
-      out.push({ kind: "surf", type: String(type), n: [0, 0, 1], c: [0, 1, 2].map((k) => (lo[k] + hi[k]) / 2), lo: [...lo], hi: [...hi], face: f });
+      out.push({ kind: "surf", type: String(type), n: [0, 0, 1], c: [0, 1, 2].map((k) => (lo[k] + hi[k]) / 2), lo: [...lo], hi: [...hi], ...(quick ? { quick: true } : {}), face: f });
     }
     if (out.length > before) keepFacts(f, quick, out[out.length - 1]);
   }
@@ -112,10 +112,12 @@ function surfacesOfFaces(all, quick) {
 }
 
 const faceFactCache = new Map(); // `${quick}|${face hash}` -> [{ face, facts }]
+/** The same face, the same way round: `IsSame` alone takes a face for its reverse (the floor of a pocket is the tool's face turned over), whose normal is the opposite one. */
+const sameFacing = (a, b) => a.wrapped.IsSame(b.wrapped) && a.wrapped.Orientation() === b.wrapped.Orientation();
 let factsKept = 0;
 function factsOf(f, quick) {
   const list = faceFactCache.get(`${quick}|${f.hashCode}`);
-  return list?.find((x) => x.face.wrapped.IsSame(f.wrapped))?.facts ?? null;
+  return list?.find((x) => sameFacing(x.face, f))?.facts ?? null;
 }
 function keepFacts(f, quick, entry) {
   if (factsKept > 12000) { faceFactCache.clear(); factsKept = 0; }
@@ -129,7 +131,7 @@ function keepFacts(f, quick, entry) {
 const cloneFacts = (e) => Object.fromEntries(Object.entries(e).map(([k, v]) => [k, Array.isArray(v) ? [...v] : v]));
 
 /** The body a name says its face is on, to be written into the name it becomes; nothing for a name that does not say. */
-const bodySaid = (m) => (m.body !== undefined ? { body: m.body } : {});
+const bodySaid = (m) => ({ ...(m.body !== undefined ? { body: m.body } : {}), ...(m.cutFrom !== undefined ? { cutFrom: m.cutFrom } : {}) });
 
 /**
  * Which body each face of a shape is on, for `nameFaces` (`in_2997`, row 4 of `docs/reviews/modelling_session_2026-12-17.md`): `bodies.markers` are the bodies of the shape as `trackBodies` told them apart, each
@@ -158,16 +160,26 @@ function carried(names, tf) {
   const go = tf.only && tf.box ? { ...tf, only: null } : tf;
   const at = moveMarkers(names.map((m) => ({ id: m.name, at: m.c })), go);
   const tip = moveMarkers(names.map((m) => ({ id: m.name, at: [m.c[0] + m.n[0], m.c[1] + m.n[1], m.c[2] + m.n[2]] })), go);
+  // (where each half of a face made one was: it goes with the body too, `spots`; a change of shape says nothing of where it went)
+  const spots = (m) => {
+    if (!m.spots || tf.mode === "reshape") return m.spots ? { spots: m.spots } : {};
+    const to = (p) => moveMarkers([{ id: m.name, at: p }], go)[0].at;
+    return { spots: Object.fromEntries(Object.entries(m.spots).map(([k, h]) => {
+      const q = { c: to(h.c), r: h.r === undefined || tf.mode !== "scale" ? h.r : h.r * tf.v };
+      if (h.lo && (tf.mode === "move" || tf.mode === "scale")) { const a = to(h.lo), b = to(h.hi); q.lo = [0, 1, 2].map((i) => Math.min(a[i], b[i])); q.hi = [0, 1, 2].map((i) => Math.max(a[i], b[i])); }
+      return [k, q];
+    })) };
+  };
   return names.map((m, i) => {
     if (!mine(m)) return m;
     const d = [tip[i].at[0] - at[i].at[0], tip[i].at[1] - at[i].at[1], tip[i].at[2] - at[i].at[2]];
     const l = Math.hypot(...d) || 1;
     if (m.kind === "surf") { // (a surface of another kind is carried as its box: by a move or a scale it stays a box; by a turn it does not, and is not matched)
-      if (tf.mode !== "move" && tf.mode !== "scale") return { name: m.name, kind: "surf", type: m.type, n: m.n, c: at[i].at, lo: [NaN, NaN, NaN], hi: [NaN, NaN, NaN], ...(m.also ? { also: m.also } : {}), ...bodySaid(m) };
+      if (tf.mode !== "move" && tf.mode !== "scale") return { name: m.name, kind: "surf", type: m.type, n: m.n, c: at[i].at, lo: [NaN, NaN, NaN], hi: [NaN, NaN, NaN], ...(m.quick ? { quick: true } : {}), ...(m.also ? { also: m.also } : {}), ...bodySaid(m) };
       const [a, b] = [moveMarkers([{ id: "lo", at: m.lo }], go)[0].at, moveMarkers([{ id: "hi", at: m.hi }], go)[0].at];
-      return { name: m.name, kind: "surf", type: m.type, n: m.n, c: at[i].at, lo: [0, 1, 2].map((k) => Math.min(a[k], b[k])), hi: [0, 1, 2].map((k) => Math.max(a[k], b[k])), ...(m.also ? { also: m.also } : {}), ...bodySaid(m) };
+      return { name: m.name, kind: "surf", type: m.type, n: m.n, c: at[i].at, lo: [0, 1, 2].map((k) => Math.min(a[k], b[k])), hi: [0, 1, 2].map((k) => Math.max(a[k], b[k])), ...(m.quick ? { quick: true } : {}), ...(m.also ? { also: m.also } : {}), ...bodySaid(m) };
     }
-    const q = { name: m.name, n: d.map((v) => v / l), c: at[i].at, ...(m.also ? { also: m.also } : {}), ...bodySaid(m) };
+    const q = { name: m.name, n: d.map((v) => v / l), c: at[i].at, ...spots(m), ...(m.also ? { also: m.also } : {}), ...bodySaid(m), ...(m.over ? { over: true } : {}) };
     // (a flat face's box goes with a move or a scale, which keep a box a box; a turn does not, and the name then has none: it is told from the faces round it by its middle alone, `in_3041`)
     if (!m.kind && m.lo && m.hi && (tf.mode === "move" || tf.mode === "scale")) { const [a, b] = [moveMarkers([{ id: "lo", at: m.lo }], go)[0].at, moveMarkers([{ id: "hi", at: m.hi }], go)[0].at]; q.lo = [0, 1, 2].map((k) => Math.min(a[k], b[k])); q.hi = [0, 1, 2].map((k) => Math.max(a[k], b[k])); }
     if (m.kind === "cyl") { q.kind = "cyl"; q.o = moveMarkers([{ id: "o", at: m.o }], go)[0].at; q.r = tf.mode === "scale" ? m.r * tf.v : m.r; }
@@ -217,9 +229,13 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies, copies, 
   };
   const diag = (() => { let m = 0; for (const f of faces) m = Math.max(m, Math.hypot(f.hi[0] - f.lo[0], f.hi[1] - f.lo[1], f.hi[2] - f.lo[2])); return m || 1; })();
   const tol = TOL + 1e-6 * diag;
+  const key = (f) => [f.kind === "surf" ? 2 : f.kind === "cyl" ? 1 : 0, ...f.n.map((v) => Math.round(v * 1e4)), Math.round((f.kind === "cyl" ? f.r : dot(f.n, f.c)) * 1e3), ...f.c.map((v) => Math.round(v * 1e3))];
   const taken = new Set();
   const given = new Array(faces.length).fill(null);
   const alsoOf = new Map(old.filter((m) => m.also).map((m) => [m.name, m.also])); // (a name -> the other names its face answers to: a wall made of two sides in a row, `in_1966`)
+  // (a name -> for each other name that came of two faces made one, the point `c` and box of the face that had it, and its radius: the face answers to it only while it still reaches there, or a half cut away again would be named for the other half)
+  const spotsOf = new Map(old.filter((m) => m.spots).map((m) => [m.name, m.spots]));
+  const sawAt = (name, ms) => spotsOf.set(name, Object.fromEntries([...Object.entries(spotsOf.get(name) ?? {}), ...ms.flatMap((m) => [...Object.entries(m.spots ?? {}), [m.name, { c: m.c, ...(m.lo && m.hi && [...m.lo, ...m.hi].every(Number.isFinite) ? { lo: m.lo, hi: m.hi } : {}), ...(m.kind === "cyl" ? { r: m.r } : {}) }]])].filter(([k]) => k !== name)));
   // the names that match a face exactly, in the order they were made; the faces are looked up by their normal's main direction and the offset of their plane (a body of a thousand faces would otherwise be a million comparisons)
   const bucket = (n, d) => { const a = Math.abs(n[0]) >= Math.abs(n[1]) && Math.abs(n[0]) >= Math.abs(n[2]) ? 0 : Math.abs(n[1]) >= Math.abs(n[2]) ? 1 : 2; return `${a}${n[a] < 0 ? "-" : "+"}${Math.round(d / 0.05)}`; };
   const buckets = new Map();
@@ -240,12 +256,22 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies, copies, 
       const f = faces[i];
       if (i < 0 || !taken.has(i) || !given[i]) continue;
       const same = m.kind === "cyl" ? f.kind === "cyl" && sameCyl(f, m) : f.kind !== "cyl" && f.kind !== "surf" && dot(f.n, m.n) >= 1 - 1e-6 && Math.abs(dot(f.n, [m.c[0] - f.c[0], m.c[1] - f.c[1], m.c[2] - f.c[2]])) <= tol;
-      if (!same || !near(m.c, f.lo, f.hi, tol) || foreign(m, f)) continue;
+      // (a round wall trimmed on the side where the name's point was still has part of that half in it: the boxes tell)
+      if (!same || !(near(m.c, f.lo, f.hi, tol) || (m.kind === "cyl" && m.lo && reaches(m, f))) || foreign(m, f)) continue;
       alsoOf.set(given[i], [...new Set([...(alsoOf.get(given[i]) ?? []), m.name, ...(m.also ?? [])])].filter((x) => x !== given[i]));
-      return;
+      sawAt(given[i], [m]);
+      return true;
     }
+    return false;
   };
-  const place = (m, again) => {
+  // A face that does not hold the name's point is that name's only where it is what is left of the name's own face, or that face grown: their boxes share some of each way the name's face reached (`far`, the last try of a
+  // name, after every name has had the face that holds its point and the kernel's record has been asked). A face of the same plane standing apart, another prong of a U or another boss of the same height, is not: the
+  // name is then lost and the step that named it says so. A name with no box (turned, in a list put together) is matched as before.
+  const reaches = (m, f) => !(m.lo && m.hi && f.lo && f.hi && [...m.lo, ...m.hi].every(Number.isFinite)) || [0, 1, 2].every((k) => { const d = Math.min(m.hi[k], f.hi[k]) - Math.max(m.lo[k], f.lo[k]); return m.hi[k] - m.lo[k] > tol && f.hi[k] - f.lo[k] > tol ? d > tol : d >= -tol; });
+  const remade = new Set();
+  // (a face's box made the other way: kept with the face's facts, so it is worked out once for a face and not once for every step and old name that asks)
+  const otherBox = (i) => { const e = surfacesOfFaces([faces[i].face], !faces[i].quick)[0]; return [e.lo, e.hi]; };
+  const place = (m, again, far) => {
     let best = -1, bestGap = Infinity, bestLike = Infinity;
     if (m.kind === "surf") {
       // (a surface carried through a turn has no box, NaN: every face of its kind then came within the allowed gap and the first of them took the name. It is matched only where it is the one face of its kind
@@ -258,13 +284,23 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies, copies, 
       for (const i of surfs) {
         const f = faces[i];
         if (taken.has(i) || f.type !== m.type || barred(m, f, again)) continue;
+        // (a body of many freeform faces is boxed the quick way, `QUICK_FROM`, and the model passes that number or falls under it by steps on other bodies: a name's box is compared with a box made the same way)
+        // (the tight box is slow to work out, and lies inside the quick one: a face whose quick box does not hold the name's tight box cannot match it and is not asked)
+        if (f.quick && !m.quick && [0, 1, 2].some((k) => m.lo[k] < f.lo[k] - tol * 2 || m.hi[k] > f.hi[k] + tol * 2)) continue;
+        const [lo, hi] = !!f.quick === !!m.quick || !f.face ? [f.lo, f.hi] : otherBox(i);
         // (the largest difference of the two boxes' corners, given up as soon as it is more than is allowed or than the best so far: a body of five thousand faces looked at every old name against every face, building arrays, was seconds, `in_857`)
         const limit = Math.min(tol * 2, bestGap);
         let gap = 0;
-        for (let k = 0; k < 3 && gap <= limit; k++) { const a = Math.abs(f.lo[k] - m.lo[k]), b = Math.abs(f.hi[k] - m.hi[k]); if (a > gap) gap = a; if (b > gap) gap = b; }
+        for (let k = 0; k < 3 && gap <= limit; k++) { const a = Math.abs(lo[k] - m.lo[k]), b = Math.abs(hi[k] - m.hi[k]); if (a > gap) gap = a; if (b > gap) gap = b; }
         if (gap <= tol * 2 && gap < bestGap) { best = i; bestGap = gap; }
       }
-      if (best >= 0) { taken.add(best); given[best] = m.name; return null; }
+      if (best >= 0) {
+        taken.add(best); given[best] = m.name;
+        // (found only by a box made again the other way: before, such a face was named by its rank, and it answers to that too)
+        const f = faces[best];
+        if (boxGap(m, f) > tol * 2) remade.add(best);
+        return null;
+      }
       return []; // (a surface of another kind answers to no other name's face: nothing for `merged` to look through)
     }
     if (m.kind === "cyl") {
@@ -274,7 +310,9 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies, copies, 
         const f = faces[i];
         if (taken.has(i) || !sameCyl(f, m) || barred(m, f, again)) continue;
         const gap = Math.hypot(m.c[0] - f.c[0], m.c[1] - f.c[1], m.c[2] - f.c[2]);
-        const score = near(m.c, f.lo, f.hi, tol) ? gap : gap + 1e6;
+        const held = near(m.c, f.lo, f.hi, tol);
+        if (!held && !(far && reaches(m, f))) continue;
+        const score = held ? gap : gap + 1e6;
         if (score < bestGap) { best = i; bestGap = score; }
       }
       if (best >= 0) { taken.add(best); given[best] = m.name; return null; }
@@ -287,8 +325,9 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies, copies, 
       if (taken.has(i) || dot(f.n, m.n) < 1 - 1e-6 || barred(m, f, again)) continue;
       if (Math.abs(dot(f.n, [m.c[0] - f.c[0], m.c[1] - f.c[1], m.c[2] - f.c[2]])) > tol) continue; // not on its plane
       const inBox = near(m.c, f.lo, f.hi, tol);
+      if (!inBox && !(far && reaches(m, f))) continue;
       const gap = Math.hypot(m.c[0] - f.c[0], m.c[1] - f.c[1], m.c[2] - f.c[2]);
-      const score = inBox ? gap : gap + 1e6; // (a face the name's point is in, else the nearest on the plane: a face that was split, or grew round it)
+      const score = inBox ? gap : gap + 1e6; // (a face the name's point is in, else the nearest of what is left of the name's face: a face that was split)
       // (two faces in one plane round the same middle, a ring and the island in it, are as near as each other by their middles: the one whose box is most like the name's own box, when the name has one, `in_3041`)
       const like = m.lo && m.hi && f.lo && f.hi ? boxGap(m, f) : 0;
       if (score < bestGap - tol || (score <= bestGap + tol && like < bestLike)) { best = i; bestGap = Math.min(score, bestGap); bestLike = like; }
@@ -296,16 +335,44 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies, copies, 
     if (best >= 0) { taken.add(best); given[best] = m.name; return null; }
     return [...[d0 - 1, d0, d0 + 1].flatMap((dk) => buckets.get(`${a0}${dk}`) ?? [])];
   };
-  // Each name in the order it was made. A name that found no face while a face of another body was kept from it is tried once more when every name has had its turn (`held`): a face of another body that
-  // stands at the name's very point, and that no name took, is its face after all (`barred`). A name with no face is then one its face answers to, where another name has the face (`merged`).
+  // Each name in the order it was made, first only for a face that holds its point. A name that found no face while a face of another body was kept from it is tried once more when every name has had its turn
+  // (`held`): a face of another body that stands at the name's very point, and that no name took, is its face after all (`barred`). Then the kernel's record; then what is left of its own face (`far`, `reaches`); and a name
+  // with no face is one its face answers to, where another name has the face (`merged`).
   const held = [];
-  for (const m of old) {
-    wasBarred = false;
-    const pool = place(m, false);
-    if (pool === null) continue;
-    if (wasBarred) held.push(m); else merged(pool, m);
+  // A face that is the very face a name was on, turned over (the floor of a pocket is the floor of the tool that cut it: the same face to the kernel, facing the other way), is that name's before any matching by place,
+  // which asks for the same direction. `over` marks the name: files saved before the direction of such a face was read rightly hold, after a move of the body, the rank name the move then gave it.
+  if (prev?.byHash?.size) {
+    const byName = new Map(old.map((m) => [m.name, m]));
+    faces.forEach((f, i) => {
+      if (f.kind !== "plane" || f.face === undefined) return;
+      const m = byName.get(prev.byHash.get(f.face.hashCode));
+      if (!m || m.kind || dot(f.n, m.n) > -1 + 1e-6 || Math.abs(dot(f.n, [m.c[0] - f.c[0], m.c[1] - f.c[1], m.c[2] - f.c[2]])) > tol) return;
+      given[i] = m.name; taken.add(i); byName.delete(m.name); f.over = true;
+    });
   }
-  for (const m of held) { const pool = place(m, true); if (pool !== null) merged(pool, m); }
+  const preset = new Set(given.filter((n) => n !== null));
+  const unplaced = new Map(); // a name that no face holding its point took -> the faces to look through for `merged`, and whether it is tried against other bodies' faces
+  for (const m of old) {
+    if (preset.has(m.name)) continue;
+    wasBarred = false;
+    const pool = place(m, false, false);
+    if (pool === null) continue;
+    if (wasBarred) held.push(m); else unplaced.set(m, { pool, again: false });
+  }
+  for (const m of held) { const pool = place(m, true, false); if (pool !== null) unplaced.set(m, { pool, again: true }); }
+  /** The names of before that the kernel's record traces face `h` back to, through the booleans a step of several made one after the other (`cutAll`). */
+  const recordOf = (h) => {
+    const names = new Set(), seen = new Set([h]);
+    for (let todo = [h], hop = 0; todo.length && hop < 8; hop++) {
+      const next = [];
+      for (const x of todo) for (const was of lineageOf(x) ?? []) {
+        if (prev.byHash.has(was)) names.add(prev.byHash.get(was));
+        else if (!seen.has(was)) { seen.add(was); next.push(was); }
+      }
+      todo = next;
+    }
+    return [...names];
+  };
   // A name no face took by place, whose face the kernel's own record of the boolean says went on (`q_kernel_history_names`, `in_3076`): it is given to the faces that came only from it, never to a face a name was
   // matched to already. Where the record says one face became several, the piece nearest the name's point takes it. This fills what matching lost; it does not change a name matching gave.
   if (prev?.byHash && prev.byHash.size) {
@@ -323,23 +390,56 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies, copies, 
       const kids = kidsOf.get(m.name).filter((i) => given[i] === null && !foreign(m, faces[i]));
       if (!kids.length) continue;
       const gap = (i) => Math.hypot(m.c[0] - faces[i].c[0], m.c[1] - faces[i].c[1], m.c[2] - faces[i].c[2]);
-      const pick = kids.reduce((x, y) => (gap(y) < gap(x) ? y : x));
-      given[pick] = m.name; taken.add(pick); named.add(m.name);
+      // (pieces in the name's own surface are chosen as the matching by place chose among them, in its own numbers: files saved before hold that choice. A flat one: the nearer, of two as near the one whose box is
+      // most like the name's; a round one: the nearer, of two as near the first. Far from the name's point is added as there, so that the last digits do not choose)
+      const like = (i) => (m.lo && m.hi && faces[i].lo && faces[i].hi ? boxGap(m, faces[i]) : 0);
+      const score = (i) => (near(m.c, faces[i].lo, faces[i].hi, tol) ? gap(i) : gap(i) + 1e6);
+      const inIt = (i) => (m.kind === "cyl" ? faces[i].kind === "cyl" && sameCyl(faces[i], m) : !m.kind && faces[i].kind === "plane" && dot(faces[i].n, m.n) >= 1 - 1e-6 && Math.abs(dot(faces[i].n, [m.c[0] - faces[i].c[0], m.c[1] - faces[i].c[1], m.c[2] - faces[i].c[2]])) <= tol);
+      // (every free piece of the name's own face in that surface, though the record names only some of them: the matching by place looked at them all)
+      const level = faces.map((f, i) => i).filter((i) => given[i] === null && inIt(i) && !foreign(m, faces[i]) && (kids.includes(i) || reaches(m, faces[i])));
+      let pick = null, least = Infinity, liked = Infinity;
+      for (const i of level) if (m.kind === "cyl" ? score(i) < least : score(i) < least - tol || (score(i) <= least + tol && like(i) < liked)) { pick = i; least = Math.min(score(i), least); liked = like(i); }
+      pick ??= kids.reduce((x, y) => (gap(y) < gap(x) ? y : x));
+      given[pick] = m.name; taken.add(pick); named.add(m.name); unplaced.delete(m);
     }
   }
-  const key = (f) => [f.kind === "surf" ? 2 : f.kind === "cyl" ? 1 : 0, ...f.n.map((v) => Math.round(v * 1e4)), Math.round((f.kind === "cyl" ? f.r : dot(f.n, f.c)) * 1e3), ...f.c.map((v) => Math.round(v * 1e3))];
+  for (const [m, { pool, again }] of unplaced) {
+    const rest = place(m, again, true);
+    if (rest !== null) merged(rest, m);
+  }
   // (`alsoRank` roles, `in_3052`: a face that gets a role's name was to be named by its rank, and files made before name it so; the rank is worked out among all the new faces first, the faces no role names keep
   // theirs whatever the roles took, and a face named by such a role answers to its old rank name too)
-  const preRank = roles?.some((r) => r.alsoRank) ? new Map(faces.map((f, i) => ({ f, i })).filter((x) => given[x.i] === null).sort((a, b) => { const ka = key(a.f), kb = key(b.f); for (let k = 0; k < ka.length; k++) if (ka[k] !== kb[k]) return ka[k] - kb[k]; return 0; }).map((x, r) => [x.i, r])) : null;
   // the faces no name matched that lie on the plane of a role (the sketch's own edge, a cap): named by the role
-  if (roles?.length) {
-    const used = new Map(); // role index -> how many faces it has named (a round face the kernel made of two halves is two faces of one role: the second is `#1`)
+  const ranks = () => new Map(faces.map((f, i) => ({ f, i })).filter((x) => given[x.i] === null || remade.has(x.i)).sort((a, b) => { const ka = key(a.f), kb = key(b.f); for (let k = 0; k < ka.length; k++) if (ka[k] !== kb[k]) return ka[k] - kb[k]; return 0; }).map((x, r) => [x.i, r]));
+  let preRank = null;
+  const used = new Map(); // role index -> how many faces it has named
+  const namedBy = new Map(); // role -> how many faces have its name (a round face the kernel made of two halves is two faces of one role: the second is `#1`; two roles can have one name, two arcs of one side)
+  const give = (i, role) => { const n = namedBy.get(role) ?? 0; namedBy.set(role, n + 1); given[i] = `${opId}:${role}${n ? `#${n}` : ""}`; return n; };
+  // (the roles of the second round, `alsoRank`, came after files were made that name their faces by rank: the ranks are those there were before them, worked out between the two rounds)
+  for (const later of roles?.length ? [false, true] : []) {
+    if (later) { if (!roles.some((r) => r.alsoRank)) break; preRank = ranks(); }
     const order = faces.map((f, i) => i).filter((i) => given[i] === null).sort((a, b) => { for (let k = 0; k < 3; k++) { const d = Math.round(faces[a].c[k] * 1e3) - Math.round(faces[b].c[k] * 1e3); if (d) return d; } return 0; });
     for (const i of order) {
       const f = faces[i];
       let best = null, gap = Infinity;
       const twins = [];
       roles.forEach((r, k) => {
+        if (!!r.alsoRank !== later) return;
+        if (r.kind === "meridian") { // a cone, a ball or a ring a revolve made: a point of it, turned back into the profile's plane, lies on the profile's edge
+          if (f.kind !== "surf" || !f.face) return;
+          const p = f.face.pointOnSurface(0.5, 0.5);
+          const g = r.off([dot([p.x - r.A[0], p.y - r.A[1], p.z - r.A[2]], r.k), lineGap(r.A, r.k, [p.x, p.y, p.z])]);
+          if (g <= tol * 100 && g < gap) { gap = g; best = k; }
+          return;
+        }
+        if (r.kind === "at") { // the face a point is on (a sweep's side, `sweptRoles`)
+          if (used.has(k) || !f.face || !near(r.p, f.lo, f.hi, tol)) return;
+          const at = makeVertex(r.p);
+          let g;
+          try { g = measureDistanceBetween(at, f.face); } finally { at.delete(); }
+          if (g <= tol * 100 && g < gap) { gap = g; best = k; }
+          return;
+        }
         if (r.kind === "near") { // a face a fillet or chamfer made along a named edge: it holds the edge's middle in its box and runs along it (a round face: along its axis; a flat one: across it)
           if (f.kind === "surf") return;
           const along = Math.abs(dot(f.n, r.t));
@@ -364,6 +464,8 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies, copies, 
         if ((r.kind === "cyl") !== (f.kind === "cyl")) return;
         if (f.kind === "cyl") { if (!sameCyl(f, r)) return; }
         else if (used.has(k) || Math.abs(Math.abs(dot(f.n, r.n)) - 1) > 1e-6 || Math.abs(dot(r.n, [r.c[0] - f.c[0], r.c[1] - f.c[1], r.c[2] - f.c[2]])) > tol) return;
+        else if (r.way && dot(f.n, r.n) < 0) return; // (the face looks the way the role says, `combineRoles`)
+        else if (r.lo && ![0, 1, 2].every((q) => f.lo[q] <= r.hi[q] + tol && f.hi[q] >= r.lo[q] - tol)) return;
         const g = Math.hypot(r.c[0] - f.c[0], r.c[1] - f.c[1], r.c[2] - f.c[2]);
         // (two sides as near as each other: a wall made of two lines in a row is the wall of both, and its middle is halfway between theirs, so which was nearer turned on the last digits; the wall's name changed
         // from one answer to the next and a step that named its edge lost it. The side that comes first in the sketch names it, and the wall answers to the other's name as well, `in_1966`)
@@ -371,18 +473,39 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies, copies, 
         if (tie) { if (!used.has(k)) twins.push(k); return; }
         if (g < gap) { gap = g; best = k; twins.length = 0; }
       });
-      if (best !== null && roles[best].kind === "near") given[i] = `${opId}:${roles[best].role}${(used.set(best, (used.get(best) ?? 0) + 1), used.get(best) > 1 ? `#${used.get(best) - 1}` : "")}`;
-      else if (best !== null) {
-        const n = used.get(best) ?? 0; used.set(best, n + 1); given[i] = `${opId}:${roles[best].role}${n ? `#${n}` : ""}`;
+      if (best !== null) {
+        const n = used.get(best) ?? 0; used.set(best, n + 1); give(i, roles[best].role);
         if (twins.length && !roles[best].kind && !n) { for (const k of twins) used.set(k, (used.get(k) ?? 0) + 1); alsoOf.set(given[i], twins.map((k) => `${opId}:${roles[k].role}`)); }
       }
     }
   }
+  // a name marked `over` (above) that this step carried to a face made anew: after a move, turn or scale a file saved before calls it `<op>:<rank>`, so it answers to that too; a face the step left as it was keeps the mark
+  if (prev?.byHash?.size) {
+    const over = new Set(old.filter((m) => m.over).map((m) => m.name));
+    const moved = [];
+    faces.forEach((f, i) => { if (f.kind !== "plane" || !over.has(given[i])) return; if (prev.byHash.get(f.face?.hashCode) === given[i]) f.over = true; else moved.push({ f, i }); });
+    if (tf) moved.sort((a, b) => { const ka = key(a.f), kb = key(b.f); for (let k = 0; k < ka.length; k++) if (ka[k] !== kb[k]) return ka[k] - kb[k]; return 0; }).forEach((x, rank) => alsoOf.set(given[x.i], [...new Set([...(alsoOf.get(given[x.i]) ?? []), `${opId}:${rank}`])]));
+  }
   if (preRank) for (const [i, r] of preRank) if (given[i] !== null) alsoOf.set(given[i], [...new Set([...(alsoOf.get(given[i]) ?? []), `${opId}:${r}`])]);
   // the faces no name matched: new, named by the operation and their order
-  const fresh = faces.map((f, i) => ({ f, i })).filter((x) => given[x.i] === null);
-  fresh.sort((a, b) => { const ka = key(a.f), kb = key(b.f); for (let k = 0; k < ka.length; k++) if (ka[k] !== kb[k]) return ka[k] - kb[k]; return 0; });
-  fresh.forEach((x, rank) => { given[x.i] = `${opId}:${preRank?.get(x.i) ?? rank}`; });
+  const unnamed = faces.map((f, i) => ({ f, i })).filter((x) => given[x.i] === null || remade.has(x.i));
+  unnamed.sort((a, b) => { const ka = key(a.f), kb = key(b.f); for (let k = 0; k < ka.length; k++) if (ka[k] !== kb[k]) return ka[k] - kb[k]; return 0; });
+  const fresh = unnamed.filter((x) => given[x.i] === null);
+  unnamed.forEach((x, rank) => {
+    const name = `${opId}:${preRank?.get(x.i) ?? rank}`;
+    if (given[x.i] === null) given[x.i] = name; else alsoOf.set(given[x.i], [...new Set([...(alsoOf.get(given[x.i]) ?? []), name])]);
+  });
+  // A turn keeps no box a box, so faces alike in all but place took each other's names by the matching above, and a cone or a torus lost its name. The turn says which face became which (`tf.faces`): each name stays on
+  // its face. A face the matching left to be named as new answers to that rank name too: files saved before name it so.
+  if (tf?.faces && prev?.byHash?.size) {
+    const byName = new Map(old.map((m) => [m.name, m]));
+    const wasOf = new Map(tf.faces.map(([a, b]) => [b, a]));
+    const kept = faces.map((f) => { const h = f.face?.hashCode, name = prev.byHash.get(wasOf.get(h) ?? h); return byName.has(name) ? name : null; });
+    const primary = new Set(kept.map((name, i) => name ?? given[i]));
+    const rank = new RegExp(`^${opId}:\\d+$`);
+    const aliases = kept.map((name, i) => (name === null ? null : [...new Set([...(alsoOf.get(name) ?? []), ...(given[i] !== name && rank.test(given[i]) ? [given[i]] : [])])].filter((x) => !primary.has(x))));
+    kept.forEach((name, i) => { if (name === null) return; given[i] = name; if (aliases[i].length) alsoOf.set(name, aliases[i]); else alsoOf.delete(name); });
+  }
   // (`in_3077`) the faces of the copies a repeat made, and the pieces of a face a reshape cut, that no name matched: named by the face they copy or were cut from (`<op>:<name>@<k>` for a copy, `<name>`, `<name>#k` for a piece:
   // each is found again by what it copies, and not by its place among the new faces, which changes with the repeat's count or spacing); the rank name they had stays one they answer to, so a step of a file made before finds them
   if (copies?.length || carries?.length) {
@@ -399,32 +522,103 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies, copies, 
   // A face that was pulled keeps its name where it went (`in_2041`, `dec_rounds_belong_to_edges`): it is on another plane now (a round wall: at another radius), so nothing above matched it and it was named as a
   // new face. The name it had, when no face has it any more, goes to the new face that stands where the pull put it; the name it was given as new stays one it answers to (`also`), so a step of a file made
   // before, which named it or an edge of it that way, still finds it, and the ranks of the other new faces are what they were.
-  if (pulled) {
+  for (const moved of pulled ? [pulled, ...(pulled.walls ?? [])] : []) { // (the face itself, and the round walls that moved with it)
     const has = new Set(given);
     const isNew = (i) => typeof given[i] === "string" && given[i].startsWith(`${opId}:`) && /^\d+$/.test(given[i].slice(opId.length + 1));
     const gap = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
     // the names that were on what was pulled and are on nothing now, and the new faces that stand where the pull put it (a round wall can be two halves before and one face after, or the other way round)
     let olds, news;
-    if (pulled.cyl) {
-      news = faces.map((f, i) => i).filter((i) => faces[i].kind === "cyl" && isNew(i) && Math.abs(Math.abs(dot(faces[i].n, pulled.n)) - 1) <= 1e-6 && Math.abs(faces[i].r - pulled.r1) <= tol && lineGap(pulled.o1 ?? pulled.o, pulled.n, faces[i].o) <= tol);
-      olds = old.filter((m) => m.kind === "cyl" && !has.has(m.name) && Math.abs(Math.abs(dot(m.n, pulled.n)) - 1) <= 1e-6 && Math.abs(m.r - pulled.r0) <= tol && lineGap(pulled.o, pulled.n, m.o) <= tol && !news.every((i) => foreign(m, faces[i]))); // (never the name of another body's wall about the same line)
+    if (moved.cyl) {
+      news = faces.map((f, i) => i).filter((i) => faces[i].kind === "cyl" && isNew(i) && Math.abs(Math.abs(dot(faces[i].n, moved.n)) - 1) <= 1e-6 && Math.abs(faces[i].r - moved.r1) <= tol && lineGap(moved.o1 ?? moved.o, moved.n, faces[i].o) <= tol);
+      olds = old.filter((m) => m.kind === "cyl" && !has.has(m.name) && Math.abs(Math.abs(dot(m.n, moved.n)) - 1) <= 1e-6 && Math.abs(m.r - moved.r0) <= tol && lineGap(moved.o, moved.n, m.o) <= tol && !news.every((i) => foreign(m, faces[i]))); // (never the name of another body's wall about the same line)
     } else {
-      const to = [0, 1, 2].map((k) => pulled.c[k] + pulled.n[k] * pulled.dist);
-      const on = (c, at) => Math.abs(dot(pulled.n, [c[0] - at[0], c[1] - at[1], c[2] - at[2]])) <= tol;
-      const got = faces.map((f, i) => i).filter((i) => faces[i].kind !== "cyl" && faces[i].kind !== "surf" && isNew(i) && dot(faces[i].n, pulled.n) >= 1 - 1e-6 && on(faces[i].c, to)).sort((x, y) => gap(faces[x].c, to) - gap(faces[y].c, to))[0];
+      const to = [0, 1, 2].map((k) => moved.c[k] + moved.n[k] * moved.dist);
+      const on = (c, at) => Math.abs(dot(moved.n, [c[0] - at[0], c[1] - at[1], c[2] - at[2]])) <= tol;
+      const got = faces.map((f, i) => i).filter((i) => faces[i].kind !== "cyl" && faces[i].kind !== "surf" && isNew(i) && dot(faces[i].n, moved.n) >= 1 - 1e-6 && on(faces[i].c, to)).sort((x, y) => gap(faces[x].c, to) - gap(faces[y].c, to))[0];
       news = got === undefined ? [] : [got];
       // (never the name of another body's face on the plane the pull left: a block's top level with the pulled one)
-      const one = old.filter((m) => !m.kind && !has.has(m.name) && dot(m.n, pulled.n) >= 1 - 1e-6 && on(m.c, pulled.c) && !(got !== undefined && foreign(m, faces[got]))).sort((x, y) => gap(x.c, pulled.c) - gap(y.c, pulled.c))[0];
+      const one = old.filter((m) => !m.kind && !has.has(m.name) && dot(m.n, moved.n) >= 1 - 1e-6 && on(m.c, moved.c) && !(got !== undefined && foreign(m, faces[got]))).sort((x, y) => gap(x.c, moved.c) - gap(y.c, moved.c))[0];
       olds = one ? [one] : [];
     }
     olds.sort((x, y) => x.name.length - y.name.length || (x.name < y.name ? -1 : 1)); // (the plain name before its `#1`)
-    const left = [...olds];
+    let left = [...olds];
+    // one new face takes the names that were where it is now (the two halves of a wall made one), not those of every face the pull's surface had elsewhere, a gear's other tooth tips: where each old point went, out to the
+    // new radius, is in its box. With none there, the nearest one.
+    if (moved.cyl && news.length === 1 && left.length > 1) {
+      const f = faces[news[0]];
+      const went = (m) => { const o1 = moved.o1 ?? moved.o, d = [0, 1, 2].map((k) => m.c[k] - moved.o[k]), along = dot(d, moved.n); return [0, 1, 2].map((k) => o1[k] + moved.n[k] * along + (d[k] - moved.n[k] * along) * (moved.r1 / moved.r0)); };
+      const there = left.filter((m) => near(went(m), f.lo, f.hi, tol));
+      left = there.length ? there : [left.reduce((x, y) => (gap(went(y), f.c) < gap(went(x), f.c) ? y : x))];
+    }
     const took = new Map(); // new face -> the old names it takes
     if (news.length === 1) { if (left.length) took.set(news[0], left.splice(0)); }
     else for (const i of news) { if (!left.length) break; let k = 0; left.forEach((m, j) => { if (gap(m.c, faces[i].c) < gap(left[k].c, faces[i].c)) k = j; }); took.set(i, left.splice(k, 1)); }
-    for (const [i, ms] of took) { const asNew = given[i]; given[i] = ms[0].name; alsoOf.set(ms[0].name, [...new Set([...(alsoOf.get(ms[0].name) ?? []), ...ms.slice(1).map((m) => m.name), ...ms.flatMap((m) => m.also ?? []), asNew])].filter((x) => x !== ms[0].name)); }
+    for (const [i, ms] of took) { const asNew = given[i]; given[i] = ms[0].name; if (ms.length > 1) sawAt(ms[0].name, ms.slice(1)); alsoOf.set(ms[0].name, [...new Set([...(alsoOf.get(ms[0].name) ?? []), ...ms.slice(1).map((m) => m.name), ...ms.flatMap((m) => m.also ?? []), asNew])].filter((x) => x !== ms[0].name)); }
   }
-  const names = faces.map((f, i) => ({ ...bodySaid(f), ...(f.kind === "cyl" ? { name: given[i], kind: "cyl", n: f.n, c: f.c, o: f.o, r: f.r, lo: f.lo, hi: f.hi } : f.kind === "surf" ? { name: given[i], kind: "surf", type: f.type, n: f.n, c: f.c, lo: f.lo, hi: f.hi } : { name: given[i], n: f.n, c: f.c, ...(f.lo && f.hi ? { lo: f.lo, hi: f.hi } : {}) }), ...(alsoOf.has(given[i]) ? { also: alsoOf.get(given[i]) } : {}) }));
+  // What is still named as new but the record traces to names no face has: a face a step of several booleans cut again, or two faces of a curved surface made one (a notch in a lofted cone). It takes the name
+  // (of several, the first made) and answers to the others, and to the rank name it had, which files saved before hold. Done after the ranks, so the other new faces keep theirs.
+  if (prev?.byHash?.size) {
+    const has = new Set(given.flatMap((n) => [n, ...(alsoOf.get(n) ?? [])]));
+    const newName = `${opId}:`;
+    const found = faces.map((f, i) => {
+      const h = f.face?.hashCode;
+      const rank = typeof given[i] === "string" && given[i].startsWith(newName) && /^\d+$/.test(given[i].slice(newName.length));
+      return h === undefined || !rank ? null : { i, names: new Set(recordOf(h)) };
+    }).filter((x) => x?.names.size);
+    for (const m of old) {
+      if (has.has(m.name)) continue;
+      const kids = found.filter((x) => x.names.has(m.name) && !foreign(m, faces[x.i]) && (m.kind ?? "plane") === faces[x.i].kind);
+      if (!kids.length) continue;
+      const gap = (x) => Math.hypot(m.c[0] - faces[x.i].c[0], m.c[1] - faces[x.i].c[1], m.c[2] - faces[x.i].c[2]);
+      const { i } = kids.reduce((x, y) => (gap(y) < gap(x) - tol ? y : x));
+      const was = given[i];
+      const taken = was.startsWith(newName) && /^\d+$/.test(was.slice(newName.length));
+      if (taken) given[i] = m.name; // (else another name of this loop has the face already: this one is one it answers to)
+      alsoOf.set(given[i], [...new Set([...(alsoOf.get(given[i]) ?? []), ...(taken ? [was] : [m.name]), ...(m.also ?? [])])].filter((x) => x !== given[i]));
+      has.add(m.name);
+    }
+  }
+  // A piece cut off a named face is kept as such (`cutFrom`): when the piece that has the name is gone and this one is what is left of the face, it answers to that name, so a step or a sketch saved with it finds
+  // what was left of its own face. (A face apart that only shares the plane was never cut from it and does not.)
+  const cutFrom = new Map(old.filter((m) => m.cutFrom !== undefined).map((m) => [m.name, m.cutFrom]));
+  if (prev?.byHash?.size) {
+    const had = new Set(old.map((m) => m.name));
+    faces.forEach((f, i) => {
+      const h = f.face?.hashCode;
+      if (h === undefined || had.has(given[i])) return;
+      const parents = [...new Set((lineageOf(h) ?? []).filter((x) => prev.byHash.has(x)).map((x) => prev.byHash.get(x)))];
+      if (parents.length === 1 && parents[0] !== given[i]) cutFrom.set(given[i], parents[0]);
+    });
+    const held = new Set(given.flatMap((n) => [n, ...(alsoOf.get(n) ?? [])]));
+    for (const m of old) {
+      if (held.has(m.name)) continue;
+      const left = faces.map((f, i) => i).filter((i) => cutFrom.get(given[i]) === m.name && !foreign(m, faces[i]));
+      if (!left.length) continue;
+      const gap = (i) => Math.hypot(m.c[0] - faces[i].c[0], m.c[1] - faces[i].c[1], m.c[2] - faces[i].c[2]);
+      const to = given[left.reduce((x, y) => (gap(y) < gap(x) - tol ? y : x))];
+      alsoOf.set(to, [...new Set([...(alsoOf.get(to) ?? []), m.name, ...(m.also ?? [])])].filter((x) => x !== to));
+      held.add(m.name);
+    }
+  }
+  // a face made one of two answers to the second only while it reaches into where that one was (its box; with no box, its point): the place is taken along the face's normal onto it (a pull moves the whole face), a
+  // round face's out to its radius. Trimming part of that half leaves the name, only the whole half cut away takes it.
+  faces.forEach((f, i) => {
+    const spots = spotsOf.get(given[i]);
+    if (!spots || f.kind === "surf") return;
+    const onto = (p, h) => {
+      if (f.kind !== "cyl") { const off = dot(f.n, [h.c[0] - f.c[0], h.c[1] - f.c[1], h.c[2] - f.c[2]]); return p.map((v, k) => v - f.n[k] * off); }
+      const d = [p[0] - f.o[0], p[1] - f.o[1], p[2] - f.o[2]], along = dot(d, f.n), out = d.map((v, k) => v - f.n[k] * along), l = h.r ?? (Math.hypot(...out) || 1);
+      return p.map((v, k) => v + out[k] * (f.r / l - 1));
+    };
+    const there = (h) => (h.lo ? reaches({ lo: onto(h.lo, h), hi: onto(h.hi, h) }, f) : near(onto(h.c, h), f.lo, f.hi, tol));
+    const gone = new Set(Object.keys(spots).filter((k) => !there(spots[k])));
+    if (!gone.size) return;
+    const kept = Object.fromEntries(Object.entries(spots).filter(([k]) => !gone.has(k)));
+    spotsOf.set(given[i], kept);
+    const left = (alsoOf.get(given[i]) ?? []).filter((x) => !gone.has(x));
+    if (left.length) alsoOf.set(given[i], left); else alsoOf.delete(given[i]);
+  });
+  const names = faces.map((f, i) => ({ ...bodySaid(f), ...(cutFrom.has(given[i]) ? { cutFrom: cutFrom.get(given[i]) } : {}), ...(spotsOf.has(given[i]) ? { spots: spotsOf.get(given[i]) } : {}), ...(f.kind === "cyl" ? { name: given[i], kind: "cyl", n: f.n, c: f.c, o: f.o, r: f.r, lo: f.lo, hi: f.hi } : f.kind === "surf" ? { name: given[i], kind: "surf", type: f.type, n: f.n, c: f.c, lo: f.lo, hi: f.hi, ...(f.quick ? { quick: true } : {}) } : { name: given[i], n: f.n, c: f.c, ...(f.lo && f.hi ? { lo: f.lo, hi: f.hi } : {}), ...(f.over ? { over: true } : {}) }), ...(alsoOf.has(given[i]) ? { also: alsoOf.get(given[i]) } : {}) }));
   // the edge names are worked out when somebody asks (the next step that names an edge, or the answer): most steps are followed by one that does not, and each takes a look at every face's edges
   let edges = null;
   // (`q_kernel_history_names`, `in_3076`) the identity number of the face each name is on, kept beside the names, not in them: the next step's boolean says which of these faces became which, and a name is then found by that record
@@ -466,7 +660,10 @@ function nameCorners(fresh, faces, given, alsoOf, opId, tol) {
     seen.set(base, k + 1);
     const was = given[x.i];
     given[x.i] = k ? `${base}#${k}` : base;
-    alsoOf.set(given[x.i], [...new Set([...(alsoOf.get(given[x.i]) ?? []), was])]);
+    // (a neighbour that was named by rank before it had a name of its own: the corner answers to the name made of that rank, which a file saved before holds)
+    const ranked = sides.map((n) => (alsoOf.get(n) ?? []).find((a) => /^[^:|]+:\d+$/.test(a)) ?? n).sort();
+    const before = `${opId}:corner:${ranked.join("+")}${k ? `#${k}` : ""}`;
+    alsoOf.set(given[x.i], [...new Set([...(alsoOf.get(given[x.i]) ?? []), was, ...(before !== given[x.i] ? [before] : [])])]);
   }
 }
 /** The faces a step says the named faces went to (`carries`: `{ name, at, n }`, a point in the new face and its direction): the flat face that holds the point and lies across the direction takes the name, a second piece of one face `#1`, and so on. */
@@ -565,7 +762,7 @@ function nameEdges(faces, given, alsoOf = new Map()) {
     const kept = owner?.edgeNames.get(key);
     const made = kept ?? namedEdgesOf(idx.map((i) => faces[i]), idx.map((i) => given[i]), alsoOf);
     if (owner && !kept) { if (owner.edgeNames.size > 4) owner.edgeNames.clear(); owner.edgeNames.set(key, made); }
-    for (const e of made) out.push({ name: e.name, a: [...e.a], b: [...e.b], mid: [...e.mid], ...(e.also ? { also: e.also } : {}) });
+    for (const e of made) out.push({ name: e.name, pairs: e.pairs, a: [...e.a], b: [...e.b], mid: [...e.mid], ...(e.also ? { also: e.also } : {}) });
   }
   return out;
 }
@@ -592,23 +789,102 @@ function namedEdgesOf(faces, given, alsoOf = new Map()) {
     // (an edge of a face that answers to a second name answers to the name made with it too)
     const [x, y] = key.split("|");
     const others = [x, ...(alsoOf.get(x) ?? [])].flatMap((p) => [y, ...(alsoOf.get(y) ?? [])].map((q) => [p, q].sort().join("|"))).filter((o) => o !== key);
-    list.forEach((it, k) => out.push({ name: list.length > 1 ? `${key}#${k}` : key, a: [...it.a], b: [...it.b], mid: [...it.mid], ...(others.length ? { also: others.map((o) => (list.length > 1 ? `${o}#${k}` : o)) } : {}) }));
+    // (`pairs`: the pairs of faces the edge lies between, without the rank: a `#k` at the end of a name may be the rank or the second face's own)
+    list.forEach((it, k) => out.push({ name: list.length > 1 ? `${key}#${k}` : key, pairs: [key, ...others], a: [...it.a], b: [...it.b], mid: [...it.mid], ...(others.length ? { also: others.map((o) => (list.length > 1 ? `${o}#${k}` : o)) } : {}) }));
   }
   return out;
 }
 
-/** The edges a step names, as the lines they are now (`dec_stable_reference_mechanism`): a reference with a `name` takes the ends and middle the body has for that name; a name the body has lost is an error, never another edge (but a lost rank `#k` means the edges between the same two faces); a body with no names leaves the reference as it is. */
+/** How near two points of an edge are to be the same (mm). */
+const SAME_PLACE = 1e-3;
+const apart = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+/** Whether an edge stands exactly where a reference last saw its line: the same middle and the same ends, either way round. */
+const standsAt = (x, r) => !!(r.a && r.b && r.mid) && apart(x.mid, r.mid) < SAME_PLACE && ((apart(x.a, r.a) < SAME_PLACE && apart(x.b, r.b) < SAME_PLACE) || (apart(x.a, r.b) < SAME_PLACE && apart(x.b, r.a) < SAME_PLACE));
+/**
+ * Whether an edge runs abreast of a reference's stored line: a straight edge has its stored middle between its ends, along itself, or runs along part of the stretch the line had (the edge may have moved across, with a
+ * wall that was pulled, and have grown shorter, with a body made less deep); an arc has the middle within the angle it spans (its radius may have changed). A sibling piece of a split line or circle does neither.
+ */
+function abreast(x, r) {
+  const p = r.mid;
+  if (!p) return true;
+  const ab = [x.b[0] - x.a[0], x.b[1] - x.a[1], x.b[2] - x.a[2]], am = [x.mid[0] - x.a[0], x.mid[1] - x.a[1], x.mid[2] - x.a[2]];
+  if (apart(x.a, x.b) < SAME_PLACE) return true; // (a whole circle)
+  const circle = circleOf(x.a, x.mid, x.b);
+  const len = dot(ab, ab);
+  if (!circle || Math.hypot(...[0, 1, 2].map((k) => am[k] - (ab[k] * dot(am, ab)) / len)) < SAME_PLACE) { // straight
+    const along = (q) => dot([q[0] - x.a[0], q[1] - x.a[1], q[2] - x.a[2]], ab) / len;
+    const t = along(p);
+    if (t >= -1e-6 && t <= 1 + 1e-6) return true;
+    if (!r.a || !r.b) return false;
+    const [u, v] = [along(r.a), along(r.b)];
+    return Math.min(1, Math.max(u, v)) - Math.max(0, Math.min(u, v)) > 1e-6;
+  }
+  const n = [ab[1] * am[2] - ab[2] * am[1], ab[2] * am[0] - ab[0] * am[2], ab[0] * am[1] - ab[1] * am[0]];
+  const l = Math.hypot(...n) || 1, k = n.map((v) => -v / l); // (turning from a through mid to b is positive about `k`)
+  const u = [0, 1, 2].map((i) => x.a[i] - circle.o[i]);
+  const w = [k[1] * u[2] - k[2] * u[1], k[2] * u[0] - k[0] * u[2], k[0] * u[1] - k[1] * u[0]];
+  const angle = (q) => { const d = [0, 1, 2].map((i) => q[i] - circle.o[i]); const a = Math.atan2(dot(d, w), dot(d, u)); return a < -1e-6 ? a + 2 * Math.PI : a; };
+  return angle(p) <= angle(x.b) + 1e-6;
+}
+/**
+ * Whether an edge is the reference's line carried elsewhere: the same chord and the same way from its start to its middle, either way round. So is the line a name is on after its body moved, and then an edge standing
+ * where the line was is only a sibling that came there (equal pieces a pitch apart, moved by the pitch).
+ */
+const carriedLine = (x, r) => {
+  if (!(r.a && r.b && r.mid)) return false;
+  const same = (p, q) => [0, 1, 2].every((k) => Math.abs(p[k] - q[k]) < SAME_PLACE);
+  const from = (p, q) => [0, 1, 2].map((k) => q[k] - p[k]);
+  return (same(from(x.a, x.b), from(r.a, r.b)) && same(from(x.a, x.mid), from(r.a, r.mid))) || (same(from(x.b, x.a), from(r.a, r.b)) && same(from(x.b, x.mid), from(r.a, r.mid)));
+};
+/** The one edge that stands exactly where the reference saw its line and still lies on one of its two faces, or null: what a saved name means when one of its faces has gone by another face's name since. */
+const standingBeside = (names, r) => {
+  const sides = r.name.replace(/#\d+$/, "").split("|");
+  const stood = names.filter((x) => standsAt(x, r) && x.pairs?.some((p) => p.split("|").some((n) => sides.includes(n))));
+  return stood.length === 1 ? stood[0] : null;
+};
+/**
+ * The edge that has the name of a reference: null when no edge has it. Ranks `#k` go by place, so they pass to other pieces when a line is cut again: an edge of the same two faces that stands exactly where the
+ * reference saw its line is that line, whatever its rank now, unless the edge with the name is that same line moved (`carriedLine`). Two edges can carry one written name (a rank and a face's own `#1` are written the
+ * same): the one where the line stood, else the one clearly nearer to it; with neither, an error. A name only answered to (`also`) gives way to the edge standing at the very place (`standingBeside`).
+ */
+export function edgeByName(names, r) {
+  let found = names.filter((x) => x.name === r.name);
+  const own = found.length > 0;
+  if (!found.length) found = names.filter((x) => x.also?.includes(r.name));
+  if (!found.length) return null;
+  const here = found.find((x) => standsAt(x, r));
+  if (here) return here;
+  if (!(found.length === 1 && carriedLine(found[0], r))) {
+    const pairs = new Set(found.flatMap((x) => x.pairs ?? []));
+    const moved = names.find((x) => x.pairs?.some((p) => pairs.has(p)) && standsAt(x, r)) ?? (own ? null : standingBeside(names, r));
+    if (moved) return moved;
+  }
+  if (found.length === 1 || !r.mid) return found[0];
+  const [first, second] = found.map((x) => ({ x, d: apart(x.mid, r.mid) })).sort((p, q) => p.d - q.d);
+  if (first.d < second.d / 2) return first.x;
+  throw new Error(`line not found (${r.name} names two edges of the body)`);
+}
+
+/**
+ * The edges a step names, as the lines they are now (`dec_stable_reference_mechanism`): a reference with a `name` takes the ends and middle the body has for that name; a name the body has lost is an error, never another
+ * edge; a body with no names leaves the reference as it is. A lost name is still found in two cases: a line named with no rank that is cut into pieces (all of them), and pieces made one again (the edge now between
+ * the two faces, where it runs abreast of where the piece was). A lost piece among pieces is not another piece.
+ */
 export function namedEdgeRefs(names, refs) {
   if (!names) return refs;
   return refs.flatMap((r) => {
     if (!r?.name) return [r];
-    const m = names.find((x) => x.name === r.name) ?? names.find((x) => x.also?.includes(r.name));
     const { rank: _rank, sig: _sig, ...rest } = r;
+    const m = edgeByName(names, r);
     if (m) return [{ ...rest, a: m.a, b: m.b, mid: m.mid }];
-    // The rank `#k` (the k-th of several edges between the same two faces) is lost when the number of pieces changes (a rim of two halves made one, or one cut in two): the edges between the same two faces are what the name
-    // means then, not another edge (a model whose wall was pulled lost its round to this)
-    const base = (n) => n.replace(/#\d+$/, "");
-    const same = names.filter((x) => base(x.name) === base(r.name) || x.also?.some((o) => base(o) === base(r.name)));
+    const of = (pair) => names.filter((x) => x.pairs?.includes(pair));
+    let same = of(r.name);
+    const ranked = /^(.*)#\d+$/.exec(r.name);
+    if (!same.length && ranked) {
+      const pieces = of(ranked[1]);
+      same = pieces.length === 1 && abreast(pieces[0], r) ? pieces : pieces.filter((x) => standsAt(x, r)).slice(0, 1);
+    }
+    if (!same.length) { const stood = standingBeside(names, r); if (stood) same = [stood]; } // (a file saved when one of the two faces went by another face's name)
     if (!same.length) throw new Error(`line not found (${r.name} is not an edge of the body any more)`);
     return same.map((x) => ({ ...rest, name: x.name, a: x.a, b: x.b, mid: x.mid }));
   });
@@ -623,14 +899,35 @@ export function refOfName(names, name) {
 /** The most flat faces a hollow names by the face they lie against (`shellRoles`): the roles are looked through for each new face, so a body of thousands of faces keeps its ranks (`in_3052`). */
 const SHELL_ROLES_MOST = 400;
 /**
- * The roles of the faces a hollow makes (`in_3052`, item 3 of `docs/reviews/position_lookups_2026-12-17.md`): the wall's inner face against a flat face the body had is that face's twin, `<step>:in:<its name>`, on
- * the plane the wall's thickness `th` (positive: into the body) away from it, parallel to it. A name that means the face it lies against holds when the body gets one more face or one fewer, where a rank means
- * a neighbour; the rank name stays one the face answers to (`alsoRank`), so a file made before finds it. Round faces and a body of many faces are named by rank as before.
+ * The roles of the faces a hollow makes (`in_3052`, item 3 of `docs/reviews/position_lookups_2026-12-17.md`): the wall's inner face against a face the body had is that face's twin, `<step>:in:<its name>`: against
+ * a flat face, on the plane the wall's thickness `th` (positive: into the body) away from it, parallel to it; against a round one, about the same axis with a radius `th` less or more. A name that means the face it
+ * lies against holds when the body gets one more face or one fewer, where a rank means a neighbour; the rank name stays one the face answers to (`alsoRank`), so a file made before finds it. A body of many faces is
+ * named by rank as before.
  */
 export function shellRoles(names, th) {
   const flat = (names ?? []).filter((m) => !m.kind);
-  if (!flat.length || flat.length > SHELL_ROLES_MOST || !Number.isFinite(th)) return [];
-  return flat.map((m) => ({ role: `in:${m.name.replaceAll("|", "+")}`, n: m.n, c: [0, 1, 2].map((k) => m.c[k] - m.n[k] * th), alsoRank: true }));
+  const round = (names ?? []).filter((m) => m.kind === "cyl");
+  if (flat.length > SHELL_ROLES_MOST || !Number.isFinite(th)) return [];
+  const role = (m) => `in:${m.name.replaceAll("|", "+")}`;
+  const twins = flat.map((m) => ({ role: role(m), n: m.n, c: [0, 1, 2].map((k) => m.c[k] - m.n[k] * th), alsoRank: true }));
+  if (round.length <= SHELL_ROLES_MOST) for (const m of round) {
+    const d = [0, 1, 2].map((k) => m.c[k] - m.o[k]), along = dot(d, m.n);
+    for (const r of [m.r - th, m.r + th]) if (r > 1e-3) twins.push({ role: role(m), kind: "cyl", n: m.n, o: m.o, r, c: [0, 1, 2].map((k) => m.o[k] + m.n[k] * along + ((d[k] - m.n[k] * along) * r) / m.r), alsoRank: true });
+  }
+  return twins;
+}
+
+/**
+ * The roles of the flat faces a combine makes of the faces its bodies had: a further piece of one of them is `<step>:of:<its name>`, one turned over (the wall a taken-away body leaves) `<step>:back:<its name>`. They
+ * were named by rank, which another depth of a body handed to the next face. The rank name stays one the face answers to (`alsoRank`).
+ */
+export function combineRoles(names) {
+  const flat = (names ?? []).filter((m) => !m.kind);
+  if (flat.length > SHELL_ROLES_MOST) return [];
+  return flat.flatMap((m) => {
+    const box = m.lo && m.hi && [...m.lo, ...m.hi].every(Number.isFinite) ? { lo: m.lo, hi: m.hi } : {};
+    return [["of", m.n], ["back", m.n.map((v) => -v)]].map(([way, n]) => ({ role: `${way}:${m.name.replaceAll("|", "+")}`, n, c: m.c, way: true, ...box, alsoRank: true }));
+  });
 }
 
 /** What the extrusion needs of a sketch to name its faces, as plain numbers, read before the extrusion uses the sketch up: its edges' ends in the order of its wire, and the direction it is extruded along. */
@@ -718,10 +1015,20 @@ function turned(p, a, k, deg) {
   return [0, 1, 2].map((m) => a[m] + d[m] * c + cr[m] * s + k[m] * kd * (1 - c));
 }
 
+/** How far a point is from an edge drawn in a plane: a straight one through its two ends, an arc through its ends and middle (its whole circle). */
+function offEdge(pts) {
+  if (pts.length === 2) {
+    const [a, b] = pts, d = [b[0] - a[0], b[1] - a[1]], l = d[0] * d[0] + d[1] * d[1] || 1;
+    return (p) => { const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / l)); return Math.hypot(p[0] - a[0] - d[0] * t, p[1] - a[1] - d[1] * t); };
+  }
+  const c = circleOf(...pts.map((p) => [p[0], p[1], 0]));
+  return c ? (p) => Math.abs(Math.hypot(p[0] - c.o[0], p[1] - c.o[1]) - c.r) : offEdge([pts[0], pts[2]]);
+}
+
 /**
  * The roles of the faces a plain revolve makes (`dec_stable_reference_mechanism`, `in_614`), by the profile's own edges: an edge parallel to the axis turns into a round face along it (`side:<id>`, a cylinder of
  * the edge's distance from the axis), an edge across the axis into a flat ring (`side:<id>`), and, for a turn of less than a whole one, the profile's own plane is `start` and the plane it ends in `end` (the main
- * figure only). Other edges (a slanted one: a cone; an arc: a sphere or a torus) make faces with no name yet, and so do a spiral and a twist (the axis along the plane's normal, or an advance). `A` is a point
+ * figure only). A slanted edge (a cone) and an arc (a sphere or a torus) make `side:<id>` too, found by a point of the face (`meridian`). A spiral and a twist make faces with no name (the axis along the plane's normal, or an advance). `A` is a point
  * of the axis and `D` its direction.
  */
 export function revolveRoles(ends, A, D, angle, advance, sides, caps) {
@@ -740,7 +1047,10 @@ export function revolveRoles(ends, A, D, angle, advance, sides, caps) {
     roles.push({ role: "start", n: N, c: c0 }, { role: "end", n: n1, c: turned(c0, A, k, sgn * Math.abs(angle)) });
   }
   ends.edges.forEach((e, i) => {
-    if (!sides[i] || !e.line) return;
+    if (!sides[i]) return;
+    // (a slanted line turns into a cone, an arc into a ball or a ring: found by a point of the face, where the axis lies in the profile's plane, `meridian`)
+    const meridian = () => { if (Math.abs(dot(N, k)) > 1e-6 || Math.abs(dot(N, [e.a[0] - A[0], e.a[1] - A[1], e.a[2] - A[2]])) > 1e-6) return; const flat = (p) => [dot([p[0] - A[0], p[1] - A[1], p[2] - A[2]], k), lineGap(A, k, p)]; roles.push({ role: `side:${sides[i]}`, kind: "meridian", A, k, c: e.mid ?? e.a, off: offEdge((e.line ? [e.a, e.b] : [e.a, e.mid, e.b]).map(flat)), alsoRank: true }); };
+    if (!e.line) return meridian();
     const t = [e.b[0] - e.a[0], e.b[1] - e.a[1], e.b[2] - e.a[2]];
     const l = Math.hypot(...t);
     if (l < 1e-9) return;
@@ -751,7 +1061,7 @@ export function revolveRoles(ends, A, D, angle, advance, sides, caps) {
       if (r > 1e-6) roles.push({ role: `side:${sides[i]}`, kind: "cyl", n: k, o: A, r, c: mid });
     } else if (along < 1e-6) { // across the axis: a flat ring
       roles.push({ role: `side:${sides[i]}`, n: k, c: mid });
-    }
+    } else meridian();
   });
   return roles;
 }
@@ -826,7 +1136,47 @@ export function loftRoles(sections, caps, smooth = false, capsOnly = false) {
   return roles;
 }
 
-/** The roles of a sweep's flat faces that the sketch alone gives (`in_618`): the profile's own plane is `start`; the cap at the other end is the flat face standing across the path's last direction `t`, nearest the path's end `end` (a `dir` role). The sides depend on the path and are not named. */
+/**
+ * The roles of the sides of a body swept along a path that bends or has several pieces, taken from the swept solid itself: the face that has the profile's edge on it is that edge's side, `side:<id>`, and the face that goes
+ * on from it along the next piece of the path `side:<id>:<n>`. Such a side was named by its rank, which a corner of the profile dragged handed to another wall. The rank name stays one it answers to (`alsoRank`).
+ * `ends` and `sides` as `figureRoles` takes them, `pieces` the number of lines and arcs of the path.
+ */
+export function sweptRoles(solid, ends, sides, pieces) {
+  if (!ends || !sides?.length) return [];
+  // (a circle is drawn as two halves in the wire but is one side of the sketch)
+  const circle = sides.length === 1 && ends.edges.length > 1 && ends.edges.every((e) => !e.line);
+  if (!circle && ends.edges.length !== sides.length) return [];
+  const faces = facesOf(solid);
+  const edges = faces.map((f) => edgesOf(f));
+  const items = edges.map((es) => es.map((e) => ({ ...itemOfEdge(e), h: e.hashCode })));
+  const size = Math.max(1, ...ends.edges.map((e) => apart(e.a, e.b)));
+  const t = TOL + 1e-6 * size;
+  const same = (p, e) => { const mid = e.mid ?? [0, 1, 2].map((k) => (e.a[k] + e.b[k]) / 2); return apart(p.mid, mid) < t && ((apart(p.a, e.a) < t && apart(p.b, e.b) < t) || (apart(p.a, e.b) < t && apart(p.b, e.a) < t)); };
+  // (the face at the start of the path is the profile itself: it has every one of its edges)
+  const cap = items.findIndex((it) => ends.edges.every((e) => it.some((p) => same(p, e))));
+  if (cap < 0) return [];
+  const roles = [];
+  ends.edges.forEach((e, i) => {
+    const id = sides[circle ? 0 : i];
+    if (!id) return;
+    let edge = null;
+    let at = items.findIndex((it, j) => j !== cap && (edge = it.find((p) => same(p, e))));
+    for (let n = 0; at >= 0 && n < pieces; n++) {
+      // a point of the face: of a flat one, halfway between its two long edges (the middle of a flat band that bends is not on it)
+      const long = faces[at].geomType === "PLANE" ? items[at].filter((q) => q.h !== edge.h && [q.a, q.b].some((v) => apart(v, edge.a) < t || apart(v, edge.b) < t)) : [];
+      const s = long.length === 2 ? null : faces[at].pointOnSurface(0.5, 0.5);
+      roles.push({ role: n ? `side:${id}:${n}` : `side:${id}`, kind: "at", p: s ? [s.x, s.y, s.z] : [0, 1, 2].map((k) => (long[0].mid[k] + long[1].mid[k]) / 2), alsoRank: true });
+      // on to the next piece: across the edge of this face that shares no end with the one it was come to by
+      const far = items[at].filter((q) => q.h !== edge.h && [q.a, q.b].every((v) => apart(v, edge.a) > t && apart(v, edge.b) > t));
+      if (far.length !== 1) break;
+      edge = far[0];
+      at = items.findIndex((it, j) => j !== at && j !== cap && it.some((q) => q.h === edge.h));
+    }
+  });
+  return roles;
+}
+
+/** The roles of a sweep's flat faces that the sketch alone gives (`in_618`): the profile's own plane is `start`; the cap at the other end is the flat face standing across the path's last direction `t`, nearest the path's end `end` (a `dir` role). The sides depend on the path: a straight one names them here, any other from the swept solid (`sweptRoles`). */
 export function endTangent(seg) {
   if (!seg.m) return [seg.b[0] - seg.a[0], seg.b[1] - seg.a[1], seg.b[2] - seg.a[2]];
   const k = circleOf(seg.a, seg.m, seg.b);

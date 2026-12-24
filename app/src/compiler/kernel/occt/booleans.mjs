@@ -14,8 +14,14 @@ const lineage = new Map();
 const LINEAGE_KEPT = 20000;
 export const lineageOf = (hash) => lineage.get(hash);
 export const lineageSize = () => lineage.size;
-export function recordLineage(builder, a) {
+export const clearLineage = () => lineage.clear();
+/**
+ * `result` is what the builder made of `a` (and `b`). The record is by a face's address, and a face made after another was freed can have the same one: so what an earlier boolean said of a number is replaced, not added to, and a
+ * face of the result that is new (of neither argument, and made from no face of `a`) takes nothing with it from before.
+ */
+export function recordLineage(builder, a, result = null, b = null) {
   try {
+    const here = new Set(); // (the numbers this boolean has said something of)
     for (const old of facesOf(a)) {
       const list = builder.Modified(old.wrapped);
       if (list.IsEmpty()) continue;
@@ -25,9 +31,13 @@ export function recordLineage(builder, a) {
           const made = cast(copy.First());
           copy.RemoveFirst();
           const h = made.hashCode, was = lineage.get(h);
-          if (was) { if (!was.includes(old.hashCode)) was.push(old.hashCode); } else lineage.set(h, [old.hashCode]);
+          if (was && here.has(h)) { if (!was.includes(old.hashCode)) was.push(old.hashCode); } else { lineage.delete(h); lineage.set(h, [old.hashCode]); here.add(h); }
         }
       } finally { copy.delete(); }
+    }
+    if (result) {
+      const kept = new Set([a, b].filter(Boolean).flatMap((s) => facesOf(s).map((f) => f.hashCode)));
+      for (const f of facesOf(result)) if (!here.has(f.hashCode) && !kept.has(f.hashCode)) lineage.delete(f.hashCode);
     }
     while (lineage.size > LINEAGE_KEPT) lineage.delete(lineage.keys().next().value);
   } catch { /* (no record for this boolean: the names are matched as they were) */ }
@@ -50,7 +60,7 @@ function made(kind, a, b, options = {}) {
     if (options.simplify !== false) stage(`${kind}: merging faces in one surface`, () => builder.SimplifyResult(true, true, 0.001));
     const shape = cast(builder.Shape());
     if (!isShape3D(shape)) throw new Error(kind === "common" ? "Could not intersect as a 3d shape" : kind === "cut" ? "Could not cut as a 3d shape" : "Could not fuse as a 3d shape");
-    recordLineage(builder, a);
+    recordLineage(builder, a, shape, b);
     return shape;
   } finally { args.delete(); tools.delete(); builder.delete(); }
 }
@@ -76,6 +86,7 @@ export function fuseMany(shapes, options = {}) {
     if (options.simplify !== false) stage("fuse: merging faces in one surface", () => builder.SimplifyResult(true, true, 0.001));
     const shape = cast(builder.Shape());
     if (!isShape3D(shape)) throw new Error("Could not fuse as a 3d shape");
+    for (const f of facesOf(shape)) if (!shapes.some((s) => facesOf(s).some((g) => g.hashCode === f.hashCode))) lineage.delete(f.hashCode); // (no record is made here: a new face takes none from a face that had its address before)
     return shape;
   } finally { args.delete(); tools.delete(); builder.delete(); }
 }
@@ -99,7 +110,7 @@ export function watchRounds() {
       const builder = new Orig(shape, ...rest);
       return new Proxy(builder, {
         get(target, key) {
-          if (key === "Shape") return () => { const made = target.Shape(); recordLineage(target, { wrapped: shape }); return made; };
+          if (key === "Shape") return () => { const made = target.Shape(); recordLineage(target, { wrapped: shape }, { wrapped: made }); return made; };
           const v = target[key];
           return typeof v === "function" ? v.bind(target) : v;
         },

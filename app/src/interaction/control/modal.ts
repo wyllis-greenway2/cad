@@ -88,7 +88,7 @@ import { setLineLength } from "../lengths.ts";
 import { withSession, animateTo, planeView } from "./state.ts";
 import { turnToPlane, onSectionSketchPlane, sectionToSketchOn } from "./section.ts";
 import { BOOLEAN_LABEL } from "../cut.ts";
-import { doSimilar, doSameSurface, doSelectAll, doSelectBodies, doGroup, doUngroup, doCutBegin, doCombine, startSubtract, advanceSubtract, startAlign, applyCut, reopenBoolean, startProject, projectChoice, whyNotGroup } from "./select.ts";
+import { doSimilar, doSameSurface, doSelectAll, doSelectBodies, doGroup, doUngroup, doCutBegin, openBoolean, advanceSubtract, startAlign, applyCut, reopenBoolean, startProject, projectChoice, whyNotGroup } from "./select.ts";
 import { PROJECT_ID } from "../project.ts";
 import { TEXT_ID, TEXT_EDIT_ID, TEXT_WORDS } from "../texttool.ts";
 import type { TextState } from "../tools.ts";
@@ -1144,8 +1144,8 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     return { ...closed, session: { ...ran, message: `clearance ${shown}: the gap kept between fitted parts (press again to step it)` } };
   }
   if (id === "combine:parts") return doCutBegin(closed);
-  if (id === "combine:subtract") return startSubtract(closed);
-  if (id === "combine:add" || id === "combine:intersect") return doCombine(closed, id.slice(8) as "add" | "intersect");
+  if (id === "combine:subtract" || id === "combine:intersect") return openBoolean(closed, id.slice(8) as "subtract" | "intersect");
+  if (id === "combine:add") return openBoolean(closed, "add");
   if (id === "select:ungroup") return doUngroup(closed);
   if (id === "mover:orient") { // the icon on the orb, from turning: the mover itself is oriented, as a click on the orb began it (`in_2020`)
     const mover = s.op ?? activeOp(s);
@@ -1438,7 +1438,7 @@ export const doUndo = (s: AppState): AppState => {
   if ((s.awaiting || s.picking) && !s.op && !s.tool) return doEscape(s);
   // Subtract or Intersect asking which bodies to keep (`in_2705`, after review): its bubbles are an open edit as well. On a new Intersect nothing is made yet, so the first undo puts it away, as it does Subtract's
   // prompt; on a step opened again by its pencil it is Esc, and the model goes back to the end of the history. It undid the step before with the bubbles still up, and left the model rolled back.
-  if (s.cut?.whole && !s.op && !s.tool) { const left: AppState = { ...s, menu: null, cut: null, session: { ...s.session, message: null } }; return s.cut.whole.edit ? doStepEnd(left) : left; }
+  if (s.cut && !s.op && !s.tool) { const left: AppState = { ...s, menu: null, cut: null, session: { ...s.session, message: null } }; return s.cut.edit ? doStepEnd(left) : left; }
   // an operation that is open and has made nothing yet (an arrow was dragged, nothing was applied, or it was refused) is not on the history: the first undo puts it away, it does not undo the step before (`in_229`)
   if (s.op && !s.op.made && !s.op.stepped && !s.op.auto) return { ...s, menu: null, op: null, drag: null, gizmoHover: null, session: { ...s.session, message: null, conflict: null } };
   // a figure half drawn (its first point is placed): the first undo takes that point back, not the figure that was finished before it, `sketch-undo-mid-figure`
@@ -1448,7 +1448,7 @@ export const doUndo = (s: AppState): AppState => {
   return settle({ ...withSession(s, undoUser(s.session)), menu: null, op: s.op?.made || s.op?.stepped ? null : s.op }, undoUser);
 };
 // (a Subtract or Intersect step opened again by its pencil stands at the step it changes: Redo would move the model on under its bubbles, so it is asked to be applied or left first, as a repeat is, `in_2705` after review)
-export const doRedo = (s: AppState): AppState => s.cut?.whole?.edit ? { ...s, menu: null, session: { ...s.session, message: `${BOOLEAN_LABEL[s.cut.whole.mode]}: apply it (Enter) or leave it (Esc) before Redo` } } : s.repeat ? { ...s, menu: null, session: { ...s.session, message: "apply or cancel the repeat that is open first" } } : settle({ ...withSession(s, redoUser(s.session)), menu: null, op: s.op?.made ? null : s.op }, redoUser);
+export const doRedo = (s: AppState): AppState => s.cut?.edit ? { ...s, menu: null, session: { ...s.session, message: `${BOOLEAN_LABEL[s.cut.preset]}: apply it (Enter) or leave it (Esc) before Redo` } } : s.repeat ? { ...s, menu: null, session: { ...s.session, message: "apply or cancel the repeat that is open first" } } : settle({ ...withSession(s, redoUser(s.session)), menu: null, op: s.op?.made ? null : s.op }, redoUser);
 
 /** A constraint shown on a selected part: open or close it, delete it, lock or unlock its number, give it a new number, or lock the measure of the selection. */
 /** The value of a name or a formula of named parameters as the model has them now, or why it has none (a name nobody gave, a mistake): for the box of a dimension's bubble, which says it where it is typed (`in_2691` question 12 a). */

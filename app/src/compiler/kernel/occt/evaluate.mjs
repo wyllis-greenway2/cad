@@ -492,10 +492,11 @@ export function evaluate(graph, tess = { tolerance: 0.05, angular: 0.3 }) {
   }
   // named faces as one op has them (`hostfacts.ts`): read from the names the faces were given there
   const probes = graph.probes?.map((q) => {
-    const m = results.get(q.op)?.value?.faceNames?.find((f) => f.name === q.name);
+    const names = results.get(q.op)?.value?.faceNames;
+    const m = names?.find((f) => f.name === q.name) ?? names?.find((f) => f.also?.includes(q.name)); // (a face may answer to the recorded name as another name only, as it does for a step that names it)
     return m && m.kind !== "surf" ? { n: [...m.n], c: [...m.c], ...(m.kind === "cyl" ? { kind: m.kind, o: [...m.o], r: m.r } : {}) } : null;
   });
-  return { ops, finalId: present?.id ?? null, ...(probes ? { probes } : {}), ...(projections ? { projections } : {}), ...(sections ? { sections, sectionSheets: graph.sheets } : {}), ...(present?.faceNames ? { faceNames: present.faceNames.map((m) => ({ name: m.name, ...(m.kind === "cyl" ? { kind: m.kind, o: [...m.o], r: m.r } : m.kind === "surf" ? { kind: m.kind, type: m.type, lo: [...m.lo], hi: [...m.hi] } : {}), n: [...m.n], c: [...m.c] })), edgeNames: (present.edgeNames ?? []).map((m) => ({ name: m.name, a: [...m.a], b: [...m.b], mid: [...m.mid] })) } : {}), volume: vol, bbox, bodies, faces, edges, vertices, totalMs: performance.now() - t0, mesh, ...(describeInfo ? { describe: describeInfo } : {}), ...(vertexBodies ? { vertexBodies } : {}), perf: { ops: tCompile - t0, box: tBox, mesh: tMesh - tCompile - tBox, faces: tFaces - tMesh, edges: performance.now() - tFaces } };
+  return { ops, finalId: present?.id ?? null, ...(probes ? { probes } : {}), ...(projections ? { projections } : {}), ...(sections ? { sections, sectionSheets: graph.sheets } : {}), ...(present?.faceNames ? { faceNames: present.faceNames.map((m) => ({ name: m.name, ...(m.kind === "cyl" ? { kind: m.kind, o: [...m.o], r: m.r } : m.kind === "surf" ? { kind: m.kind, type: m.type, lo: [...m.lo], hi: [...m.hi] } : m.lo && [...m.lo, ...m.hi].every(Number.isFinite) ? { lo: [...m.lo], hi: [...m.hi] } : {}), ...(m.body !== undefined ? { body: m.body } : {}), n: [...m.n], c: [...m.c], ...(m.also ? { also: [...m.also] } : {}) })), edgeNames: (present.edgeNames ?? []).map((m) => ({ name: m.name, a: [...m.a], b: [...m.b], mid: [...m.mid], ...(m.also ? { also: [...m.also] } : {}) })) } : {}), volume: vol, bbox, bodies, faces, edges, vertices, totalMs: performance.now() - t0, mesh, ...(describeInfo ? { describe: describeInfo } : {}), ...(vertexBodies ? { vertexBodies } : {}), perf: { ops: tCompile - t0, box: tBox, mesh: tMesh - tCompile - tBox, faces: tFaces - tMesh, edges: performance.now() - tFaces } };
 }
 
 /**

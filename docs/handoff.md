@@ -10601,13 +10601,56 @@ Second round of speed work (`in_3245`, `dec_speed_audit_fixes`): the ops made be
 
 Mend: commit `04156c34` was pushed with merge conflict markers in four files (the commit ran on after the merge failed). Resolved: the newer lesson files are kept, the Subtract lesson chapters follow the click-to-choose flow ("Two bodies need no picking" is gone with what it taught). Checked: typecheck, layers, check_i18n, check_words, check_docs; no tests, not seen in a page. The one + / − boolean tool (`in_3345`, `in_3346`) is **not to be built yet**: the person is still brainstorming. Open: whether a − body stays whole or is split in a mixed operation.
 
-## Handoff 2935 — 2026-12-24
+## Handoff 2926 — 2026-12-23
+`in_3229`, faults the checkers found in the first naming fixes, mended in `facenames.mjs` and `anchors.ts` (checked by targeted node scripts and `typecheck`; no tests run). Mended: a sibling piece no longer stands in when pieces move by their spacing; a relation follows a line cut or made one; a face trimmed past half keeps its second name; a piece of a split face answers to its name when the named piece goes; a gear's other tooth tips no longer all become one pulled face's names; saved rounds resolve again; equal pieces no longer swap; wheel-notch opens as fast as before. **Taken back:** audit 13 (`:end` goes to the lowest cap, not the main figure's), because files already saved name caps that way. **Still open:** a `#k` reference can still pass to a sibling when pieces are made one (audit 4, 21 where lengths match); `ring-through` with `s_002` at 0.6 can fail with "invalid solid" (a from-scratch build fails the same way before the fixes; the old cached solid hid it); one saved pull on `push-through` gives 9551.7 mm3 where the old code gave 9501.4.
 
-**Draft and move faults (`in_3347`): built, not merged.** Commits `9a6d3695`, `7e73504f`, `8c71ff71`, `29c3defe` on `claude/confident-edison-2fyqe4`. Do not merge that branch into the owner branch with these commits until the owner decides.
+## Handoff 2927 — 2026-12-23
+`in_3229`, a second check of the naming fixes. **Taken back:** audit 26 (a relation whose named edge is gone was listed lost): saved anchor names go stale on their own, and relations to edges that still exist were dropped, some on opening. `anchors.ts` looks by likeness again, as before. **Still open:** audit 26; a step's edge (#k) or a relation can pass to an equal sibling piece when the ranks pass along, as before the fixes (a saved reference cannot tell this from the pieces moving by their spacing). **Seen, not mended:** in relation files made by the pre-fix code, `hollow-pockets` (a corner falls on the other side of its edge on reopen) and `ring-through` (another relation lost after a depth edit) differ from the pre-fix app; not from `anchors.ts`. Checked: node scripts, `typecheck`, check_docs; no tests run.
+
+## Handoff 2928 — 2026-12-24
+`in_3229`, a third check of the naming fixes, against the code without them. **Mended:** of two equal pieces of a face, the one the kernel's record is asked about now goes by the same rule as matching by place (a fillet or a distance had moved to the mirrored edge after a depth edit); a line that only grew shorter is not lost for its old `#k`; a face is asked for by its other names too when a hole follows it; a pull on a face with a saved pull edits that step again when the name it kept is on no face of the body. **Taken back:** audit 7 (the kept prism as a copy of its own): a `ring-through` file that opened before failed with "invalid solid", so a depth change can again drop a body in one session. Compared by node scripts: the fixtures as opened and edited, and 1152 cases made from them; left different are five cases where a step the old code skipped or failed now works, and a torus edge 0.01 mm apart in `hollow-thin`. `typecheck`, check_docs; no tests run.
+
+## Handoff 2931 — 2026-12-24
+`in_3229`, audit 7 (a depth edit dropped a body): the prism cache now keeps a copy made before any boolean has had the solid; the first build still gets the original. A step whose kept prism fails or comes out invalid is run once more with the one the booleans had (`interpreter.mjs`; a `ring-through` cut at depth 3.5 needs it). Compared by node scripts over the 147 json fixtures, with edits (13 slow ones with fewer), old against new: the `ring-through` loss is gone, total time the same. Differences: `cylinder-pockets` builds where the old code gave "invalid solid" or "nothing would be left" (at two of those edits a reopen splits a few edges differently, same volume); `hollow-pockets` lists two to four edges with their ends the other way round, also on opening. The loft, revolve and sweep cache is unchanged. No test added. `typecheck`, check_docs; no tests run.
+
+## Handoff 2932 — 2026-12-24
+`in_3229`, the last check of the naming fixes. **Reverted:** handoff 2931 (audit 7), `interpreter.mjs` back to 83e55791: the copy taken for the prism cache changed a first open (two edges of `hollow-pockets` and one more in a `face-edits` case came out end for end). **Audit 7 is open again:** a depth edit can drop a body in one session. **Left:** that `face-edits` case (made by node script) still opens with four body edges end for end against the code without the naming fixes; volumes and drawn geometry are the same. Both fixtures compared by node scripts; `typecheck`, check_docs; no tests run.
+
+## Handoff 2940 — 2026-12-24
+`in_3229`: the naming fixes are merged with the branch and pushed. Audit 7 (a depth edit dropping a body) is mended: the copy is back in the extrude cache after being taken out for two edges listed end for end on `hollow-pockets` (no change to volumes, errors, relations or what is drawn). Body numbering: the branch's own mend (`operation/bodynames.ts`) replaces this session's. **Still open** are listed in the roadmap's naming bullet. Checked: typecheck, check_docs, check_i18n, check_words, targeted node scripts. No tests run, not seen in a page. **Next:** a testing session when the owner asks; existing tests that expect old rank names may need updating.
+
+## Handoff 2941 — 2026-12-24
+
+`in_3348`, `in_3352`: built the one boolean tool (`dec_boolean_cut`, last section): + / − per body, Fuse positive / Delete negative / Cut at intersections, four menu items as starting states. **Shared code changed:** the engine's `combine` has a `marks` mode (`interpreter.mjs`, `graph.ts`); `setStepParams` carries `parts`. Lessons and boolean tests rewritten; no tests run, not seen in a page. Checked: typecheck, layers, check_i18n, check_words, check_spec, check_docs.
+
+## Handoff 2942 — 2026-12-24
+
+`in_3353`: Add now opens the boolean screen too; a body taken away shows a faint outline under the pointer (`frame.ts` `takenAway`, `Preview.faint`); the per-body mark buttons are off the bar. No tests run, not seen in a page. Checked: typecheck, layers, check_i18n, check_words, check_spec, check_docs.
+
+## Handoff 2943 — 2026-12-24
+
+`in_3354`, in `app/`: gear icon in place of the Settings page's title; darker page background (`style.ts`, and `style.test.ts` brought to the new values, not run); title bars over the Keyboard groups; no Full screen row in the ⋯ list (the lower-left button and the key action stay). The Cache button was read, not changed: it does work in a built app. No tests run, not seen in a page. Checked: typecheck, layers, check_i18n, check_words, check_docs.
+
+## Handoff 2944 — 2026-12-24
+
+`in_3355`, in `app/`: the full screen button flashes after full screen is entered (`ui/controls.ts`); the browser's notice cannot be suppressed by a page. No tests run, not seen on a phone (the flash's delay is a guess at how long the notice stays). Checked: typecheck, layers, check_docs.
+
+## Handoff 2945 — 2026-12-24
+
+**Draft and move faults (`in_3356`): built, not merged.** Commits `9a6d3695`, `7e73504f`, `8c71ff71`, `29c3defe` on `claude/confident-edison-2fyqe4`. Do not merge that branch into the owner branch with these commits until the owner decides.
 
 - **Passed at `29c3defe`:** `draftmove` 23/23; the seven test files that name `cylMove`, `cylDraft` or `cylRadius`, 105/105; no result differences in the speed bench over the fixtures and private files. No full suite, no page check.
 - **Blocks the merge:** on parts turned off the world axes, about 5 in 600 random moves that were refused before now succeed with a wrong body (a membrane, a crack or a detached post). The other ways tried for the move run before the retry in the body's own frame, which gives the right answer; this is the likely mend, not built.
 - **Also:** full moves and tapers are 3 to 8 times slower (64 holes: 0.25 s to 1 s); the drag preview is unchanged. A standoff with a bore as wide as the plate's hole is still refused when moved.
 - **Older, not from this work:** a post moved on a tilted plate can come out as two solids, when the direction is rounded as the app rounds it.
 
-The merge of the narrower mend was approved after this (`in_3348`).
+The merge of the narrower mend was approved after this (`in_3357`).
+
+## Handoff 2946 — 2026-12-24
+
+**The narrower draft and move mend (`in_3357`) is merged into `claude/exciting-ptolemy-rdfums`.** It replaces the "not merged" of handoff 2945. A move or taper of a round wall gets the new checks and other ways of building only on a part square to the world axes (`squareToAxes` in `interpreter.mjs`); every other part runs the old code, old faults included.
+
+- **Not covered by the new checks:** turned or tilted parts, and also unturned parts that have a flat chamfer, a slanted flat face or a spline or swept surface, or any one tilted face or body in the model.
+- **Behaviour changes on square parts:** a move or taper that would leave a wrong shape now fails. So does moving a post out from under a separate pin, capping a hole with a moved counterbore, moving a post whose bore runs on through the plate, and two tangent-contact cases that used to work.
+- **Slower:** releasing a move or taper on a square part takes 3 to 8 times as long (64 holes: 0.25 s to 1 s). The drag preview is unchanged.
+- **Checked:** a second agent compared old and new on about 11,700 random moves and tapers: the 4,190 classed not square were identical; no new wrong success found on the square ones. After merging the newer owner branch: see the commit. No full suite, not tried in a page. IGES or STEP bodies were not put through the gate.

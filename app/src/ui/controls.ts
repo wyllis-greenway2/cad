@@ -108,7 +108,13 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
   full.addEventListener("click", (e) => { e.stopPropagation(); h.fullscreen(); });
   const fullLook = (): void => { const on = !!document.fullscreenElement; full.innerHTML = iconSvg(on ? "fullscreenExit" : "fullscreen"); full.title = on ? "Exit full screen" : "Full screen"; };
   fullLook();
-  document.addEventListener("fullscreenchange", fullLook);
+  // on the way into full screen the button flashes, to say where the way out is (`in_3355`). The browser's own notice of how to leave cannot be hidden by a page and lies over the button on a phone, so the flashing starts late and goes on past it
+  let wayOut: Animation | undefined;
+  document.addEventListener("fullscreenchange", () => {
+    fullLook();
+    wayOut?.cancel();
+    wayOut = document.fullscreenElement ? (full as { animate?: HTMLElement["animate"] }).animate?.([{ boxShadow: `0 0 0 0 transparent`, background: C.paper }, { boxShadow: `0 0 0 6px ${C.tealGlow}`, background: C.tealRing }, { boxShadow: `0 0 0 12px transparent`, background: C.paper }], { duration: 1100, iterations: 6, delay: 2500, easing: "ease-in-out" }) : undefined;
+  });
   lookXyz();
   let row: { left: number; top: number; right: number; bottom: number } | null = null;
   const api = {

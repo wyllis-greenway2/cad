@@ -163,10 +163,40 @@ function unlike(o: ProjectedCurve, n: ProjectedCurve): { cost: number; flip: boo
 }
 /** A curve read the other way round (the same curve: its ends change places). */
 const turnedRound = (c: ProjectedCurve): ProjectedCurve => (c.kind === "line" || c.kind === "arc" ? { ...c, a: c.b, b: c.a } : c.kind === "points" ? { ...c, pts: [...c.pts].reverse() } : c);
+/** A curve moved by `d` (only what `unlike` looks at is moved). */
+const shifted = (c: ProjectedCurve, d: Vec3): ProjectedCurve => {
+  const go = (p: Vec3): Vec3 => [p[0] + d[0], p[1] + d[1], p[2] + d[2]];
+  if (c.kind === "circle") return { ...c, centre: go(c.centre) };
+  if (c.kind === "points") return { ...c, pts: c.pts.map(go) };
+  return c.kind === "line" ? { ...c, a: go(c.a), b: go(c.b) } : { ...c, a: go(c.a), b: go(c.b), m: go(c.m) };
+};
+const middleOf = (c: ProjectedCurve): Vec3 => (c.kind === "circle" ? c.centre : c.kind === "points" ? c.pts.reduce((m, p) => [m[0] + p[0] / c.pts.length, m[1] + p[1] / c.pts.length, m[2] + p[2] / c.pts.length] as Vec3, [0, 0, 0] as Vec3) : [(c.a[0] + c.b[0]) / 2, (c.a[1] + c.b[1]) / 2, (c.a[2] + c.b[2]) / 2]);
+const MOST_SHIFTED = 2500; // (more pairs than this are not tried for a move in common: every such move is tried against every pair)
+/**
+ * The pairs of the one move that takes the most of the old curves exactly onto new ones, when it takes two or more: two equal holes moved together by more than half their spacing were each nearest to the other's old
+ * place, and swapped names.
+ */
+function movedTogether(old: readonly ProjectedCurve[], fresh: readonly ProjectedCurve[], restOld: readonly number[], restNew: readonly number[]): { i: number; j: number; flip: boolean }[] {
+  let best: { i: number; j: number; flip: boolean }[] = [], far = Infinity;
+  if (restOld.length * restNew.length > MOST_SHIFTED) return best;
+  for (const i of restOld) for (const j of restNew) {
+    if (!unlike(old[i]!, fresh[j]!)) continue;
+    const a = middleOf(old[i]!), b = middleOf(fresh[j]!), d: Vec3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], length = Math.hypot(...d);
+    const taken = new Set<number>(), pairs: typeof best = [];
+    for (const m of restOld) {
+      const moved = shifted(old[m]!, d);
+      const n = restNew.find((x) => { if (taken.has(x)) return false; const u = unlike(moved, fresh[x]!); return !!u && u.cost < 1e-3; });
+      if (n !== undefined) { taken.add(n); pairs.push({ i: m, j: n, flip: unlike(moved, fresh[n]!)!.flip }); }
+    }
+    if (pairs.length > best.length || (pairs.length === best.length && length < far)) { best = pairs; far = length; }
+  }
+  return best.length > 1 ? best : [];
+}
 const MOST_PAIRS = 1_000_000; // (two answers of more curves than this many pairs are not compared one with another: the curves that are exactly as they were keep their names, the others are new)
 /**
  * Which of the curves of a new answer are which of the curves there were (`dec_feature_project_edges`): a curve keeps its name through a change of the body, so what is made from its line stays with that line.
- * The kernel's hidden-line projection does not say which edge of the body a piece of the outline came from, so the curves are told by what they look like: a curve exactly as it was is itself; of the rest, the
+ * The kernel's hidden-line projection does not say which edge of the body a piece of the outline came from, so the curves are told by what they look like: a curve exactly as it was is itself; of the rest,
+ * curves that all moved alike go together (`movedTogether`), then the
  * pair of one kind that is least unlike is taken first, then the next, each curve once (as a relation to an edge of the body that a change took away goes to the edge that looks most like it, `in_309`).
  * `to[i]`: the place in `fresh` of old curve `i`, or -1; `curves`: the new curves, each turned the way round its old one was read, so an end keeps its name too.
  */
@@ -182,7 +212,7 @@ export function carried(old: readonly ProjectedCurve[], fresh: readonly Projecte
   const pairs: { i: number; j: number; cost: number; flip: boolean }[] = [];
   for (const i of restOld) for (const j of restNew) { const u = unlike(old[i]!, fresh[j]!); if (u) pairs.push({ i, j, ...u }); }
   pairs.sort((p, q) => p.cost - q.cost || p.i - q.i || p.j - q.j);
-  for (const p of pairs) {
+  for (const p of [...movedTogether(old, fresh, restOld, restNew), ...pairs]) {
     if (to[p.i] !== -1 || taken[p.j]) continue;
     to[p.i] = p.j;
     taken[p.j] = true;

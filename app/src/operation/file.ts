@@ -90,13 +90,13 @@ export const readsBody = (text: string): boolean => text.includes("body/") || te
  * A history from the scenes a replay made against the kernel's answers (`in_2100`, made where the kernel answers at once: `kernel-replay.ts`): the scenes after each command, without their body parts (`lean`), as they
  * are in a history that has been worked on for long; the scene at the cursor is made whole from its own, with whatever answer the kernel has now (`sceneAt`). The commands are the file's own, so `failed` and the like name them.
  */
-export function fromSettled(text: string, snapshots: readonly Scene[], derive: (s: Scene) => Scene): Result<History> {
+export function fromSettled(text: string, snapshots: readonly Scene[], derive: (s: Scene) => Scene, failed?: readonly (readonly [number, string])[]): Result<History> {
   const f = readProject(text);
   if (!f.ok) return f;
   const { base, commands, cursor, order } = f.value;
   if (snapshots.length !== commands.length + 1 || cursor < 0 || cursor > commands.length) return err("this project file does not replay: the replay and the file do not agree");
   const leaned = snapshots.map((s) => (s.lean ? s : { ...s, lean: true as const }));
-  const h: History = { base, commands, cursor, scene: base, snapshots: leaned, derive, ...(order ? { order } : {}) };
+  const h: History = { base, commands, cursor, scene: base, snapshots: leaned, derive, ...(order ? { order } : {}), ...(failed?.length ? { failed: new Map(failed.map(([i, why]) => [commands[i]!, why] as const)) } : {}) };
   const { lean: _lean, ...whole } = leaned[cursor]! as Scene & { lean?: true };
   return ok(openedInserting({ ...h, scene: derive(whole as Scene) })); // (derived itself, not by `sceneAt`: that hands back a copy, and the compiler keeps its outcome by the very scene it made, which the session reads)
 }

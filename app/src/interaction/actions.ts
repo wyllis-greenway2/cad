@@ -311,7 +311,7 @@ export function actionsFor(scene: Scene, selection0: readonly Ref[]): Action[] {
         // (kept: by the step's `keep` of an older file, every tool; or one by one, as its bubble was turned to plus, the first body of an intersection too, `in_2705`, `keptBodies`)
         // (the body cut is the one the result is named after, `resultBody`: the first of the step, but of an Intersect with bodies kept by name the first that is not kept. Taken as the first always, deleting
         // the overlap of an Intersect whose first body was kept left the step naming a body that was gone, review of `in_2705`. A step whose kept bodies are all deleted since, `drop`, is looked at too.)
-        const combines = scene.steps.filter((st) => st.type === "combine" && (st.params.mode === "subtract" || st.params.mode === "intersect") && (keptBodies(st).length > 0 || !!st.params.drop));
+        const combines = scene.steps.filter((st) => st.type === "combine" && (st.params.mode === "subtract" || st.params.mode === "intersect" || st.params.mode === "marks") && (keptBodies(st).length > 0 || !!st.params.drop));
         const dropped = new Map<string, string[]>(); // combine step id -> the tools deleted
         const lostCombines = new Set<string>();
         for (const c of combines) {
@@ -324,7 +324,7 @@ export function actionsFor(scene: Scene, selection0: readonly Ref[]): Action[] {
         const skips = new Map<string, number[]>();
         for (const id of ids) {
           const m = /^x_(.+?)(?:\.(\d+))?$/.exec(id);
-          const c = m && scene.steps.find((st) => st.id === m[1] && st.type === "combine" && st.params.mode === "regions");
+          const c = m && scene.steps.find((st) => st.id === m[1] && st.type === "combine" && (st.params.mode === "regions" || (st.params.mode === "marks" && Number(st.params.split) === 1)));
           if (c) skips.set(c.id, [...(skips.get(c.id) ?? []), Number(m![2] ?? 0)]);
         }
         const keptTools = new Set([...dropped.values()].flat()); // (their steps stay: the cut they made is made by them)

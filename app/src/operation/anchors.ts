@@ -285,10 +285,18 @@ function turnedWith(scene: Scene, rel: Relation, was: EdgeAnchor, to: Ref): { pa
   const d: Vec3 = [b.at[0] - a.at[0], b.at[1] - a.at[1], b.at[2] - a.at[2]];
   const len = Math.hypot(d[0], d[1], d[2]);
   if (len < 1e-9 || dot3(d, was.normal) / len >= 0) return null; // (running the same way, or not enough to say)
-  const side = rel.params?.side;
-  return { params: side === undefined ? rel.params : { ...rel.params, side: -side }, anchor: { ...was, normal: [-was.normal[0], -was.normal[1], -was.normal[2]] } };
+  const side = rel.params?.side ?? 1; // (a relation kept with no side is on side 1, as the solver reads it: turned with the edge like any other)
+  return { params: { ...rel.params, side: -side }, anchor: { ...was, normal: [-was.normal[0], -was.normal[1], -was.normal[2]] } };
 }
 
+/** Two names of edges that differ only by the rank `#k` at their end. */
+const samePieceName = (a: string, b: string): boolean => a.includes("|") && a !== b && a.replace(/#\d+$/, "") === b.replace(/#\d+$/, "");
+
+/** Whether the edge with this ref has the length and direction the anchor describes: the same line, wherever it is now. */
+function sameShape(scene: Scene, ref: Ref, kept: EdgeAnchor): boolean {
+  const now = describeEdge(scene, ref, (kept.axis ?? kept.normal) as Vec3);
+  return !!now && Math.abs(now.radius - kept.radius) < 1e-3 && Math.abs(dot3(now.normal, kept.normal)) > 1 - 1e-6;
+}
 /**
  * The relations whose part of the body is gone (the body changed: a depth, a size, a chamfer) name the one that looks most like it now (`dec_stable_references`: names first, geometry as the fallback). A circular edge: facing the same way,
  * its centre and radius changed least, at the same height in the body; a straight edge: parallel, its middle moved least across the sketch's plane, its length changed least, at the same height; a corner: moved least across the plane, at the
@@ -325,8 +333,14 @@ export function rebindAnchors(scene: Scene): { scene: Scene; lost: string[]; /**
       const there = get(ref) as { stable?: string } | undefined;
       // (not a named part of the body, or still there; a part standing at the old place that has another lasting name is not the one: an equal hole came to stand where the first was, `in_3037`, item 23)
       if (!kept || (there && !(kept.name && there.stable && there.stable !== kept.name))) continue;
+      // (the same line in the same place under another rank: a line between the same two faces was cut again and the ranks, which go by place, passed along. It is kept, under the name it has now; following the old rank would jump to another piece)
+      // (not when the edge that has the old name is the anchor's own line moved: then a sibling came to stand in its place, equal pieces a pitch apart moved by the pitch)
+      const movedOn = (): boolean => Object.values(scene.parts).some((p) => p.origin === "body" && p.kind === "line" && p.ref !== ref && (p as { stable?: string }).stable === kept!.name && sameShape(scene, p.ref, kept!));
+      if (there?.stable && kept.name && samePieceName(there.stable, kept.name) && !movedOn()) { anchors = { ...anchors, [ref]: { ...kept, name: there.stable } }; continue; }
       // by its lasting name first: the edge or face the body has under that name now is the one, however the body changed underneath (`dec_normal_cad_sketches` stage 6, `in_1975`)
-      const same = kept.name ? Object.values(scene.parts).filter((p) => p.origin === "body" && (p.kind === "line" || p.kind === "plane") && p.stable === kept.name) : [];
+      const bearing = kept.name ? Object.values(scene.parts).filter((p) => p.origin === "body" && (p.kind === "line" || p.kind === "plane")) as { ref: Ref; stable?: string; stableAlso?: string[] }[] : [];
+      const own = bearing.filter((p) => p.stable === kept.name);
+      const same = own.length ? own : bearing.filter((p) => p.stableAlso?.includes(kept.name!)); // (a name it only answers to, as in a file saved before it had its own)
       if (same.length === 1 && same[0]!.ref !== ref) { const to = same[0]!.ref; parts = parts.map((q, k) => (k === i ? to : q)); const { [ref]: _was, ...others } = anchors; anchors = { ...others, [to]: follow(to, kept) }; continue; }
       if (there) continue; // (it is there under another name and the old name is nowhere or in two places: left as it was, as before)
       const want = carried(scene, kept); // (where the body's moves since have taken it)

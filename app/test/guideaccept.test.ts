@@ -42,7 +42,7 @@ test("[in_3341] a boolean lesson starts again after another boolean than its own
   // (these chapters end when the result is taken back, so what was made is looked at while it stands: `Chapter.astray`)
   const made = (mode: string, first = "body-low"): Facts => facts({ steps: [step("extrude", {}, { id: "low" }), step("combine", { mode }, { made: [first] })] });
   const off = (chapter: string, f: Facts): boolean => MINI.find((c) => c.id === "boolean")!.chapters.find((c) => c.id === chapter)!.astray!.when(f);
-  const modes = { add: "add", subtract: "subtract", intersect: "intersect", parts: "regions" };
+  const modes = { add: "add", subtract: "subtract", intersect: "intersect", parts: "marks" };
   for (const [chapter, mode] of Object.entries(modes)) for (const other of Object.values(modes)) assert.equal(off(chapter, made(other)), other !== mode, `${chapter} with ${other}`);
   assert.equal(off("subtract", made("subtract", "body-tall")), true);
 });

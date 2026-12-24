@@ -1,37 +1,70 @@
-// Cut (`in_294`, `q_boolean_regions`): the bodies selected are shown as the parts they make together (only the first, only the second, where they overlap, ...), each with a plus (kept) or a minus (tossed);
-// what is kept is made into the result as one `combine` step, joined into one body where it touches or kept as separate bodies. Add is "keep every part and join".
-// Subtract and Intersect ask the same way about whole bodies (`in_2704`, `in_2705`, `dec_boolean_cut`): a plus or a minus on each body the tool would use up, a minus to begin with (used up, as before), a plus
-// keeps that body as a body of its own beside the result. It is the same state, the same control and the same click as the parts' (`whole` says which); the step is the plain `combine` with the bodies kept named in `kept`.
-import { t } from "../shared/i18n.ts";
+// The boolean tool (`dec_boolean_cut`): ONE tool, whatever it is opened from. Each body taken into it is marked + (it adds) or − (it cuts), and three switches say what is done with what they make: Fuse positive
+// (the solid bodies are joined into one), Delete negative (what the − bodies leave is thrown away), Cut at intersections (every body is split where it crosses another). Add, Subtract, Intersect and Parts in
+// the menu are only the state it starts in. Where every body is −, what all of them share counts as solid: Delete negative then leaves the intersection.
+// What the common settings ask for is written as the plain `combine` step it always was (`add`, `subtract`, `intersect`); only the rest needs the step's `marks` mode. Older files open as before.
 import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
 import type { Scene, Step } from "../operation/scene.ts";
 import { nextId } from "../operation/scene.ts";
 import type { Command } from "../operation/commands.ts";
 
-export interface CutState {
-  /** the bodies, in the order they were selected (A is the first) */
-  bodies: Ref[];
-  /** the parts that are kept: each a number whose bits say which bodies the part is in (1: only A; 3: A and B; 2: only B) */
-  keep: number[];
-  /** the kept parts that touch become one body (else they stay as they are) */
-  join: boolean;
-  /**
-   * Subtract or Intersect (`in_2705`): the controls stand on whole bodies, not on the parts they make. `keep` then holds the bodies kept, each by its own bit (1: A, 2: B, 4: C).
-   * `targets`: Subtract's bodies to cut, the first so many of `bodies` (they are not asked about: they stay). `edit`: the step that is opened again, changed in place. `boxes`: where the bodies stood before
-   * that step (a body it used up is not in the model as shown), in the order of `bodies`.
-   */
-  whole?: { mode: BooleanMode; targets?: number; edit?: string; boxes?: (Box | null)[] };
-}
-export type BooleanMode = "subtract" | "intersect";
-
-const LETTERS = "ABCDEFGH";
-export interface CutPart { mask: number; at: Vec3; label: string; tip: string; kept: boolean; /** the whole of the control's tooltip, when it is not about a part kept or tossed (a whole body of Subtract or Intersect) */ title?: string; /** the control of a body that is cut: a click swaps the two sides */ swap?: boolean }
-
+export type BooleanPreset = "add" | "subtract" | "intersect" | "parts";
+export type BooleanSwitch = "fuse" | "discard" | "split";
 type Box = { min: readonly number[]; max: readonly number[] };
+
+export interface CutState {
+  /** what it was opened as: its name and icon, and how a body taken in is marked */
+  preset: BooleanPreset;
+  /** the bodies taken in, in the order they were taken */
+  bodies: Ref[];
+  /** those of them that are marked − */
+  minus: Ref[];
+  /** Fuse positive, Delete negative, Cut at intersections */
+  fuse: boolean;
+  discard: boolean;
+  split: boolean;
+  /** the step that is opened again and changed in place; `boxes`: where its bodies stood before it (a body it used up is not in the model as shown), in the order of `bodies` */
+  edit?: string;
+  boxes?: (Box | null)[];
+  /** as the step was when opened (`cutKey`): with nothing changed nothing is recorded */
+  was?: string;
+  /** what was deleted of the step's since (`drop`, `skip`), carried through a change */
+  carry?: Record<string, string>;
+}
+
+export interface CutPart { mask: number; at: Vec3; label: string; tip: string; /** marked + */ kept: boolean; title?: string }
+
+/** What the tool is called on the screen, by what it was opened as. */
+export const BOOLEAN_LABEL: Record<BooleanPreset, string> = { add: "Add", subtract: "Subtract", intersect: "Intersect", parts: "Parts" };
+/** The words of a body's mark (`dec_standard_terms`). */
+export const MARK_WORDS = {
+  adds: "Adds (click to make it cut)",
+  cuts: "Cuts (click to make it add)",
+};
+export const SWITCH_WORDS: Record<BooleanSwitch, { label: string; title: string }> = {
+  fuse: { label: "Fuse positive", title: "Join the + bodies into one" },
+  discard: { label: "Delete negative", title: "Delete what the − bodies leave" },
+  split: { label: "Cut at intersections", title: "Split bodies where they cross" },
+};
+
+/** The tool as each item of the menu opens it. Add: all add and are fused. Subtract: the first body adds and the others cut it. Intersect and Parts: all of them cut. */
+export const startBoolean = (preset: BooleanPreset, bodies: Ref[]): CutState => ({ preset, bodies, minus: preset === "add" ? [] : preset === "subtract" ? bodies.slice(1) : [...bodies], fuse: preset === "add", discard: preset !== "parts", split: preset === "parts" });
+
+/** A body clicked while the tool is up: taken in, or taken out again. In a Subtract the first is the one that adds. */
+export function toggleCutBody(cut: CutState, body: Ref): CutState {
+  if (cut.bodies.includes(body)) return { ...cut, bodies: cut.bodies.filter((r) => r !== body), minus: cut.minus.filter((r) => r !== body) };
+  const adds = cut.preset === "add" || (cut.preset === "subtract" && cut.bodies.every((r) => cut.minus.includes(r)));
+  return { ...cut, bodies: [...cut.bodies, body], minus: adds ? cut.minus : [...cut.minus, body] };
+}
+/** A body's mark turned over. */
+export const flipMark = (cut: CutState, body: Ref): CutState => ({ ...cut, minus: cut.minus.includes(body) ? cut.minus.filter((r) => r !== body) : [...cut.minus, body] });
+export const flipSwitch = (cut: CutState, which: BooleanSwitch): CutState => ({ ...cut, [which]: !cut[which] });
+/** What the step would be made of, as one string (the order of the bodies counts: the first names the result). */
+export const cutKey = (c: CutState): string => JSON.stringify([c.bodies, c.bodies.filter((r) => c.minus.includes(r)), c.fuse, c.discard, c.split]);
+
 const bodyBox = (sc: Scene, ref: Ref): Box | null => { const b = sc.parts[ref]; return b?.kind === "body" && b.bbox ? b.bbox : null; };
 const centre = (b: Box): Vec3 => [0, 1, 2].map((i) => (b.min[i]! + b.max[i]!) / 2) as unknown as Vec3;
-/** Where the control of one body alone stands: its middle, moved away from where the other bodies meet it, so the control is on the part that is only its own. */
+/** Where the mark of one body stands: its middle, moved away from where the other bodies meet it, so it is on the part that is only its own. */
 function alone(mine: Box, others: Box[]): Vec3 {
   const c = centre(mine);
   if (!others.length) return c;
@@ -42,122 +75,77 @@ function alone(mine: Box, others: Box[]): Vec3 {
   return [c[0] + (d[0]! / len) * half * 0.45, c[1] + (d[1]! / len) * half * 0.45, c[2] + (d[2]! / len) * half * 0.45];
 }
 
+/** The + or − on every body taken in (`mask`: the body's own bit, 1 for the first). A body with no box, one that is not there any more, has none. */
+export function cutParts(sc: Scene, cut: CutState): CutPart[] {
+  const all = cut.bodies.map((r, i) => cut.boxes?.[i] ?? bodyBox(sc, r));
+  return cut.bodies.flatMap((r, i): CutPart[] => {
+    const mine = all[i];
+    if (!mine || i > 30) return [];
+    const kept = !cut.minus.includes(r);
+    return [{ mask: 1 << i, at: alone(mine, all.filter((b, k): b is Box => !!b && k !== i)), label: "", tip: "", kept, title: kept ? MARK_WORDS.adds : MARK_WORDS.cuts }];
+  });
+}
+
 /** The name a step gives a body (`b/<name>/o`), or "" for what is no such name. */
 const nameOf = (r: Ref): string => (r.startsWith("b/") ? r.split("/")[1]! : "");
-/** What the tool is called on the screen. */
-export const BOOLEAN_LABEL: Record<BooleanMode, string> = { subtract: "Subtract", intersect: "Intersect" };
-/** The words of a whole body's control and of its switch in the bar (`dec_standard_terms`: the body is kept or removed, as other CAD programs' "keep tools" says it). */
-export const KEEP_WORDS = {
-  kept: (tool: string) => `Kept as a body of its own after ${tool} (click to have it removed)`,
-  removed: (tool: string) => `Removed by ${tool} (click to keep it as a body of its own)`,
-  on: "kept",
-  off: "removed",
-};
-export const SWAP_WORDS = { label: "Swap", title: "This body is cut (click to swap)" };
-/** Subtract with its two sides exchanged: the cutters are cut, by what was cut. Plus or minus goes with being a cutter: if any was kept, the new cutters are. */
-export function swapSides(cut: CutState): CutState {
-  const w = cut.whole;
-  if (w?.mode !== "subtract" || cut.bodies.length < 2) return cut;
-  const n = w.targets ?? 1, turn = <T>(a: readonly T[]): T[] => [...a.slice(n), ...a.slice(0, n)];
-  const targets = cut.bodies.length - n, kept = cut.keep.length > 0;
-  return { ...cut, bodies: turn(cut.bodies), keep: kept ? cut.bodies.flatMap((_, i) => (i >= targets ? [1 << i] : [])) : [], whole: { ...w, targets, ...(w.boxes ? { boxes: turn(w.boxes) } : {}) } };
+const listOf = (v: number | string | undefined): string[] => String(v ?? "").split(",").filter(Boolean);
+
+/** The step the marks and switches ask for; null when there is nothing to make yet (fewer than two bodies, or all adding with nothing to do to them). */
+export function cutStep(sc: Scene, cut: CutState): Command | null {
+  if (cut.bodies.length < 2) return null;
+  const adders = cut.bodies.filter((r) => !cut.minus.includes(r)), cutters = cut.bodies.filter((r) => cut.minus.includes(r));
+  if (!cut.split && !cutters.length && !cut.fuse) return null;
+  const names = (rs: Ref[]) => rs.map(nameOf).filter(Boolean).join(",");
+  let parts = [...adders, ...cutters];
+  let params: Record<string, number | string>;
+  if (!cut.split && !cutters.length) params = { mode: "add" };
+  else if (!cut.split && !adders.length) params = { mode: "intersect", ...(cut.discard ? {} : { kept: names(cutters) }) };
+  else if (!cut.split && (!cut.fuse || adders.length === 1)) params = { mode: "subtract", ...(adders.length > 1 ? { targets: adders.length } : {}), ...(cut.discard ? {} : { kept: names(cutters) }) };
+  else params = { mode: "marks", minus: names(cutters), fuse: cut.fuse ? 1 : 0, discard: cut.discard ? 1 : 0, split: cut.split ? 1 : 0 };
+  if (cut.edit) return { type: "setStepParams", id: cut.edit, parts, params: { ...cut.carry, ...params }, replace: true };
+  return { type: "addStep", step: { id: nextId(sc, "s"), type: "combine", parts, params } };
 }
-/** A body clicked while Subtract is up: taken in (as a cutter; the very first one is the body cut), or taken out again. A plus stays with its body while it cuts. */
-export function toggleCutBody(cut: CutState, body: Ref): CutState {
-  const w = cut.whole;
-  if (w?.mode !== "subtract") return cut;
-  const at = cut.bodies.indexOf(body), n = w.targets ?? 1, kept = new Set(cut.bodies.filter((_, i) => cut.keep.includes(1 << i)));
-  const bodies = at < 0 ? [...cut.bodies, body] : cut.bodies.filter((r) => r !== body);
-  const targets = Math.max(1, Math.min(at >= 0 && at < n ? n - 1 : n, bodies.length - 1));
-  return { ...cut, bodies, keep: bodies.flatMap((r, i) => (i >= targets && kept.has(r) ? [1 << i] : [])), whole: { ...w, targets } };
-}
-/** Which of a Boolean step's bodies the tool would use up, and so asks about: Subtract's cutters (the bodies after those it cuts), every body of an Intersect. */
-export const askedBodies = (mode: BooleanMode, count: number, targets = 1): number[] => Array.from({ length: count }, (_, i) => i).filter((i) => mode === "intersect" || i >= Math.max(1, targets));
-/**
- * The bodies a `combine` step keeps beside its result, by the names the step gives them (`in_2705`): the ones named in `kept`; a step of an older file says `keep: 1` instead, which keeps every body but the
- * one that stays (Subtract's cutters, all but the first of an Intersect). A body deleted since (`drop`) is not kept.
- */
+
+/** The bodies a `subtract`, `intersect` or `marks` step leaves whole beside its result, by the names the step gives them. An older file says `keep: 1`: every body but the one that stays. A body deleted since (`drop`) is not kept. */
 export function keptBodies(st: Pick<Step, "parts" | "params">): string[] {
   const mode = st.params.mode;
-  if (mode !== "subtract" && mode !== "intersect") return [];
   const names = st.parts.map(nameOf);
+  const dropped = new Set(listOf(st.params.drop));
+  if (mode === "marks") {
+    const minus = new Set(listOf(st.params.minus));
+    return Number(st.params.split) === 1 || Number(st.params.discard) === 1 ? [] : names.filter((n) => minus.has(n) && !dropped.has(n));
+  }
+  if (mode !== "subtract" && mode !== "intersect") return [];
   const targets = mode === "subtract" ? Math.max(1, Math.min(Number(st.params.targets) || 1, names.length - 1)) : 1;
-  const listed = new Set(String(st.params.kept ?? "").split(",").filter(Boolean));
-  const dropped = new Set(String(st.params.drop ?? "").split(",").filter(Boolean));
+  const listed = new Set(listOf(st.params.kept));
   const old = Number(st.params.keep) === 1;
-  return names.filter((n, i) => !!n && !dropped.has(n) && ((old && i >= targets) || (listed.has(n) && askedBodies(mode, names.length, targets).includes(i))));
+  return names.filter((n, i) => !!n && !dropped.has(n) && ((old && i >= targets) || (listed.has(n) && (mode === "intersect" || i >= targets))));
 }
 
 /**
- * The body a Subtract or an Intersect step leaves its result under, by the name the step gives it, as the engine names it (`combine` in `interpreter.mjs`, `stays`): the first body of the step, but for an
- * Intersect that keeps bodies by name (`kept`) the first body that is not kept, since a kept body goes on under its own name (a body kept and deleted since, `drop`, still counts as kept here: a deletion
- * does not rename what is left). Null when every body of an Intersect is kept: the overlap is then a new body, named by the step itself (`x_<step>`).
+ * The body a step leaves its result under, by the name the step gives it, as the engine names it (`combine` in `interpreter.mjs`, `stays`): the first body of the step, but for an Intersect that keeps bodies by
+ * name the first that is not kept (a kept body goes on under its own name; one kept and deleted since still counts as kept). Null when every body of an Intersect is kept: the overlap is a new body, named by the step.
  */
 export function resultBody(st: Pick<Step, "parts" | "params">): string | null {
   const names = st.parts.map(nameOf);
-  const listed = Number(st.params.keep) === 1 ? [] : String(st.params.kept ?? "").split(",").filter(Boolean);
+  const listed = Number(st.params.keep) === 1 ? [] : listOf(st.params.kept);
   return st.params.mode === "intersect" && listed.length ? names.find((n) => !!n && !listed.includes(n)) ?? null : names[0] || null;
 }
 
-/** The parts the bodies make (the ones whose boxes can meet: the kernel says if one is really empty), where to put the control of each, and whether it is kept. */
-export function cutParts(sc: Scene, cut: CutState): CutPart[] {
-  if (cut.whole) {
-    // a whole body each: the control of "only this body" of the parts, on every body the tool would use up (a body with no box, one that is not there any more, has none)
-    const w = cut.whole, tool = BOOLEAN_LABEL[w.mode];
-    const all = cut.bodies.map((r, i) => w.boxes?.[i] ?? bodyBox(sc, r));
-    const asked = askedBodies(w.mode, cut.bodies.length, w.targets);
-    // (Subtract has a control on the bodies that are cut too: it swaps the two sides)
-    return cut.bodies.flatMap((_, i): CutPart[] => {
-      const mine = all[i], swap = !asked.includes(i);
-      if (!mine || i > 30) return [];
-      const at = alone(mine, all.filter((b, k): b is Box => !!b && k !== i));
-      const kept = swap || cut.keep.includes(1 << i);
-      return [{ mask: 1 << i, at, label: swap ? "Cut" : "", tip: "", kept, title: swap ? SWAP_WORDS.title : kept ? KEEP_WORDS.kept(tool) : KEEP_WORDS.removed(tool), ...(swap ? { swap: true } : {}) }];
-    });
-  }
-  const boxes = cut.bodies.map((r) => bodyBox(sc, r));
-  if (boxes.some((b) => !b) || boxes.length > LETTERS.length) return [];
-  const bx = boxes as Box[];
-  const out: CutPart[] = [];
-  for (let mask = 1; mask < 1 << bx.length; mask++) {
-    const inside = bx.filter((_, i) => (mask >> i) & 1);
-    const lo = [0, 1, 2].map((a) => Math.max(...inside.map((b) => b.min[a]!)));
-    const hi = [0, 1, 2].map((a) => Math.min(...inside.map((b) => b.max[a]!)));
-    if (lo.some((v, a) => v >= hi[a]! - 1e-9)) continue; // (boxes that do not meet)
-    const names = bx.map((_, i) => LETTERS[i]!).filter((_, i) => (mask >> i) & 1);
-    let at: Vec3 = [0, 1, 2].map((a) => (lo[a]! + hi[a]!) / 2) as unknown as Vec3;
-    if (inside.length === 1) at = alone(inside[0]!, bx.filter((_, i) => !((mask >> i) & 1)));
-    out.push({ mask, at, label: inside.length === 1 ? names[0]! : names.join("∩"), tip: inside.length === 1 ? `only ${names[0]}` : `where ${t("{0} and {1}", names.slice(0, -1).join(", "), names[names.length - 1]!)} meet`, kept: cut.keep.includes(mask) });
-  }
-  return out;
-}
-
-/** The step that makes the kept parts. */
-export function cutStep(sc: Scene, cut: CutState): Command | null {
-  if (cut.whole) {
-    if (cut.bodies.length < 2) return null; // (Subtract with fewer than two clicked: nothing to make yet)
-    // Subtract or Intersect: the plain step, with the bodies kept named as the step names them. Opened again, the step itself is changed (and what an older file said with `keep` is said by `kept` from then on).
-    const w = cut.whole;
-    const kept = askedBodies(w.mode, cut.bodies.length, w.targets).filter((i) => cut.keep.includes(1 << i)).map((i) => nameOf(cut.bodies[i]!)).filter(Boolean).join(",");
-    if (w.edit) return { type: "setStepParams", id: w.edit, parts: cut.bodies, params: { kept, keep: 0, ...(w.mode === "subtract" ? { targets: w.targets ?? 1 } : {}) } };
-    return { type: "addStep", step: { id: nextId(sc, "s"), type: "combine", parts: cut.bodies, params: { mode: w.mode, ...((w.targets ?? 1) > 1 ? { targets: w.targets! } : {}), ...(kept ? { kept } : {}) } } };
-  }
-  if (!cut.keep.length) return null;
-  return { type: "addStep", step: { id: nextId(sc, "s"), type: "combine", parts: cut.bodies, params: { mode: "regions", regions: [...cut.keep].sort((a, b) => a - b).join(","), join: cut.join ? 1 : 0 } } };
-}
-
-/** A cut that starts as a subtract: the first body kept, what the others take away tossed. */
-export const startCut = (bodies: Ref[]): CutState => ({ bodies, keep: [1], join: true });
-
-/** Subtract or Intersect asking about whole bodies: none kept to begin with (each control a minus: the body is used up, as the tool always did, `in_2705`). */
-export const startBoolean = (mode: BooleanMode, bodies: Ref[], targets = 1, kept: Ref[] = []): CutState => ({ bodies, keep: bodies.flatMap((r, i) => (kept.includes(r) ? [1 << i] : [])), join: true, whole: { mode, ...(targets > 1 ? { targets } : {}) } });
-/** A Subtract or Intersect step opened again (`in_2705`): its bodies with what it keeps now, to be changed in place. `before`: the model just before the step, where the bodies it used up still stand. */
+/** A boolean step opened again: its marks and switches as they were, to be changed in place. `before`: the model just before the step, where the bodies it used up still stand. An Add has nothing to open. */
 export function reopenBooleanStep(before: Scene, st: Step): CutState | null {
   const mode = st.params.mode;
-  if (st.type !== "combine" || (mode !== "subtract" && mode !== "intersect")) return null;
-  const kept = new Set(keptBodies(st));
-  const targets = mode === "subtract" ? Math.max(1, Math.min(Number(st.params.targets) || 1, st.parts.length - 1)) : 1;
+  if (st.type !== "combine" || (mode !== "subtract" && mode !== "intersect" && mode !== "marks")) return null;
+  const bodies = [...st.parts];
+  const targets = Math.max(1, Math.min(Number(st.params.targets) || 1, bodies.length - 1));
+  const listed = new Set(listOf(st.params.minus));
+  const minus = mode === "intersect" ? bodies : mode === "subtract" ? bodies.slice(targets) : bodies.filter((r) => listed.has(nameOf(r)));
+  const marks = mode === "marks";
+  const split = marks && Number(st.params.split) === 1;
+  const keptAny = listOf(st.params.kept).length > 0 || Number(st.params.keep) === 1;
   // (a body is named `b/<name>/o` by the step whatever it is called in the model shown: found before the step by that name)
-  const boxes = st.parts.map((r) => { const n = nameOf(r); const b = Object.values(before.parts).find((p) => p.kind === "body" && (p.ref === r || p.id === n)); return b?.kind === "body" && b.bbox ? b.bbox : null; });
-  return { bodies: st.parts, keep: st.parts.flatMap((r, i) => (kept.has(nameOf(r)) ? [1 << i] : [])), join: true, whole: { mode, ...(targets > 1 ? { targets } : {}), edit: st.id, boxes } };
+  const boxes = bodies.map((r) => { const n = nameOf(r); const b = Object.values(before.parts).find((p) => p.kind === "body" && (p.ref === r || p.id === n)); return b?.kind === "body" && b.bbox ? b.bbox : null; });
+  const carry = Object.fromEntries(["drop", "skip"].filter((k) => st.params[k] !== undefined).map((k) => [k, String(st.params[k])]));
+  const state: CutState = { preset: split ? "parts" : mode === "intersect" ? "intersect" : "subtract", bodies, minus, fuse: marks && Number(st.params.fuse) === 1, discard: marks ? Number(st.params.discard) === 1 : !keptAny, split, edit: st.id, boxes, carry };
+  return { ...state, was: cutKey(state) };
 }

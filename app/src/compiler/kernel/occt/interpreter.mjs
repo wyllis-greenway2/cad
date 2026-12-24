@@ -46,8 +46,8 @@ import { facesOf, edgesOf, shellsOf, solidsOf } from "./topo.mjs";
 import { reshape } from "./reshape.mjs";
 import { findCrossing } from "./selfcross.mjs";
 import { stage, beginStages, endStages } from "./stages.mjs";
-import { fuseMany, deepCopy, watchRounds, recordLineage } from "./booleans.mjs"; // (the library's fuse, cut and intersect, made once instead of twice)
-import { clearNameCaches, turnedAbout, nameFaces, surfacesOf, refOfName, namedEdgeRefs, figureRoles, edgeEnds, edgeRoles, shellRoles, revolveRoles, loftRoles, sweepRoles, endTangent, creaseOf } from "./facenames.mjs";
+import { fuseMany, deepCopy, watchRounds, recordLineage, clearLineage } from "./booleans.mjs"; // (the library's fuse, cut and intersect, made once instead of twice)
+import { clearNameCaches, turnedAbout, nameFaces, surfacesOf, refOfName, namedEdgeRefs, figureRoles, edgeEnds, edgeRoles, shellRoles, combineRoles, revolveRoles, loftRoles, sweepRoles, sweptRoles, endTangent, creaseOf } from "./facenames.mjs";
 import { lumpsOf, lumpAt, lumpOf, lumpsByName, trackBodies, moveMarkers, cameFrom, box as boxOf, quickBox, solidKey, BOX_SLACK } from "./bodies.mjs";
 
 /** The imported solids scaled about the origin by `op.scale` and then placed: `op.place` "center" brings the middle of their box to the origin, "floor" brings the middle of the box to the z axis and the bottom to z = 0 (a part that sits on the build plate). */
@@ -393,11 +393,11 @@ function axisEnds(shape, m) {
 /** The round face of that lasting name among the names a body keeps, or undefined. */
 const namedWall = (names, name) => (names ?? []).find((x) => x.name === name && x.kind === "cyl") ?? (names ?? []).find((x) => x.kind === "cyl" && x.also?.includes(name));
 /**
- * A round wall's step that is made before the moves and turns it was recorded after (`ref.moved`), for choosing its body among several (`run`; `in_2977`, after review): the named face as the model has it now, or
- * null (no such step, or the name is gone: the step says so itself). The centre the step carries is of the place after the turns, where another body may have stood before them.
+ * A named round wall's step, for choosing its body among several (`run`; `in_2977`, after review): the named face as the model has it now, or null (no such step, or the name is gone: the step says so itself). The
+ * centre the step carries is of where the wall was when the step was made: after turns made before it (`ref.moved`), or after the wall's body was moved upstream, another body may stand there.
  */
 function wallOfStep(op, ctx) {
-  if (!op.ref?.moved || !op.ref.name || !op.target) return null;
+  if (!op.ref?.name || !op.target) return null;
   try { return namedWall(ctx.peek(op.target, "solid").faceNames, op.ref.name) ?? null; } catch { return null; }
 }
 /** How well a solid has the named round face `m` (for `lumpAt`, as `faceFit`): 0 when one of its round faces has the name's own point, null when none has. */
@@ -484,6 +484,8 @@ function findFace(shape, ref) {
  */
 function curvedFacesOf(shape, ref, names) {
   const curved = facesOf(shape).filter((f) => f.geomType !== "PLANE");
+  // (a name the body has lost is an error, as for a flat face, not the nearest curved face to where it was)
+  if (ref.name && names?.length && !names.some((x) => x.name === ref.name || x.also?.includes(ref.name))) throw new Error(`face not found (${ref.name} is not a face of the body any more)`);
   const m = ref.name ? namedWall(names, ref.name) : null;
   if (m?.o && m.lo) {
     const l = Math.hypot(...m.n), d = m.n.map((v) => v / l);
@@ -1773,6 +1775,7 @@ const OPS = {
       return solid;
     };
     let solid = make(outer);
+    if (ctx.roleFigs && !(segs.length === 1 && !segs[0].m)) { try { ctx.roleFigs.set("swept", sweptRoles(solid, endsOuter, ctx.get(op.profile, "sketch").sides, segs.length)); } catch { ctx.roleFigs.set("swept", []); } } // (read before the holes are cut: the cut changes the ends)
     for (const h of op.holes ?? []) solid = solid.cut(make(sketchOf(h)));
     if (!isValidSolid(solid) || !(measureVolume(solid) > 1e-9)) throw new Error("nothing was left of the sweep when its holes were cut");
       return { solid };
@@ -1870,14 +1873,16 @@ const OPS = {
         prisms.delete(ownKey); prisms.set(ownKey, kept);
         if (ctx.roleFigs) for (const [k, v] of kept.roles) if (!ctx.roleFigs.has(k)) ctx.roleFigs.set(k, v);
         kernelStats.prismsReused++;
-        return deepCopy(kept.solid); // (the kernel's booleans change the shapes they are given: a kept solid is handed out as a copy of its own)
+        ctx.keptTool = true;
+        return deepCopy(ctx.asUsed ? kept.used : kept.solid); // (the kernel's booleans change the shapes they are given: a kept solid is handed out as a copy of its own)
       }
       kernelStats.prismsBuilt++;
       const had = new Set(ctx.roleFigs ? ctx.roleFigs.keys() : []);
       let sld = prism(op.profile, op.holes, dist, back);
       for (const f of op.also ?? []) sld = sld.fuse(prism(f.profile, f.holes, f.distance === undefined ? dist : resolve(f.distance, ctx.params), back)); // siblings extruded together (each may have a depth of its own, `in_351`)
       if (ownKey) {
-        prisms.set(ownKey, { solid: sld, roles: ctx.roleFigs ? [...ctx.roleFigs.entries()].filter(([k]) => !had.has(k)) : null });
+        // kept as it was built, by a copy made before any boolean has had it (`used`, the one this step's booleans are given, is what they have changed: a cut that reused that lost a body)
+        prisms.set(ownKey, { solid: deepCopy(sld), used: sld, roles: ctx.roleFigs ? [...ctx.roleFigs.entries()].filter(([k]) => !had.has(k)) : null });
         keepWithin(prisms, ownKey, sld);
       }
       return sld;
@@ -2213,7 +2218,7 @@ const OPS = {
       const cy = f._geomAdaptor().Cylinder();
       const [L, D, R] = [cy.Location(), cy.Axis().Direction(), cy.Radius()];
       const along = (L.X() - c.x) * n[0] + (L.Y() - c.y) * n[1] + (L.Z() - c.z) * n[2]; // where its axis is, from the face along the normal
-      return { along, R, tangent: Math.abs(D.X() * n[0] + D.Y() * n[1] + D.Z() * n[2]) < 1e-6 && Math.abs(along + R) < 1e-5 * Math.max(1, R) };
+      return { along, R, o: [L.X(), L.Y(), L.Z()], axis: [D.X(), D.Y(), D.Z()], tangent: Math.abs(D.X() * n[0] + D.Y() * n[1] + D.Z() * n[2]) < 1e-6 && Math.abs(along + R) < 1e-5 * Math.max(1, R) };
     }).filter((a) => a.tangent);
     const unlevel = tangentWalls.length > 1 && Math.max(...tangentWalls.map((a) => a.along)) - Math.min(...tangentWalls.map((a) => a.along)) > 1e-5 * Math.max(1, ...tangentWalls.map((a) => a.R));
     if (op.region && (unlevel || tangentWalls.length)) throw new Error("this face has no single region: the round walls beside it move with it"); // (the preview asks for the region alone, `dec_tool_region`)
@@ -2259,6 +2264,7 @@ const OPS = {
       made = made.fuse(upper);
       if (!(measureVolume(made) > 1e-6)) throw new Error("the face could not be moved with the round walls beside it");
       pulled.dist = d;
+      pulled.walls = tangentWalls.map((a) => ({ cyl: true, o: a.o, o1: a.o.map((v, i) => v + n[i] * d), n: a.axis, r0: a.R, r1: a.R })); // (each went with the face, and keeps its name where it went)
       return { kind: "solid", shape: mineAt >= 0 ? makeCompound([...lumps.filter((_, i) => i !== mineAt), ...made.solids]) : made, pulled };
     }
     const groups = new Map();
@@ -2938,7 +2944,16 @@ const OPS = {
       const b = bounds(lump ? lump.lump : (withoutLater(w, op)?.lump ?? w.shape)); // (the middle of the bodies the step works on: one made later than the step is not among them)
       return [0, 1, 2].map((i) => (b.min[i] + b.max[i]) / 2 + Number(from.offset[i] ?? 0));
     };
-    if (op.mode === "rotate") { const pivot = relative() ?? op.pivot ?? middle(); const about = op.dir ?? axis; return { kind: "solid", shape: again(t.rotate(v, pivot, about)), tf: { mode: "rotate", axis: op.axis, dir: op.dir, v, pivot, only, box: was } }; } // (`op.dir`: a turn about any axis, `in_417`)
+    if (op.mode === "rotate") {
+      const pivot = relative() ?? op.pivot ?? middle();
+      const about = op.dir ?? axis; // (`op.dir`: a turn about any axis, `in_417`)
+      const before = facesOf(t).map((f) => f.hashCode);
+      const moved = t.rotate(v, pivot, about);
+      const after = facesOf(moved).map((f) => f.hashCode);
+      // (which face became which: a turn lists the faces in the order they were, for the names of the faces, `nameFaces`)
+      const faces = before.length === after.length ? before.map((h, i) => [h, after[i]]) : undefined;
+      return { kind: "solid", shape: again(moved), tf: { mode: "rotate", axis: op.axis, dir: op.dir, v, pivot, only, box: was, faces } };
+    }
     if (op.mode === "scale") {
       if (!(v > 1e-6)) throw new Error("scale must be positive");
       // (a body made a hundred metres long or more is a slip of the keys, and the kernel does not come back from meshing it: `in_255`)
@@ -2991,6 +3006,41 @@ const OPS = {
       if (op.join && parts.length > 1) { let f = parts[0]; for (const p of parts.slice(1)) f = f.fuse(p); result = lumpsOf(f); }
       if (op.skip && op.skip.length) { const gone = new Set(op.skip); result = result.filter((_, i) => !gone.has(i)); if (!result.length && !found.rest.length) throw new Error("nothing would be left of the parts chosen"); } // (a part of the result that was deleted since: its number in the result, `in_1320`)
       return { kind: "solid", shape: makeCompound([...found.rest, ...result]), first: op.bodies[0] };
+    }
+    // "marks" (`dec_boolean_cut`): each body adds or cuts (`op.minus`, the names that cut), `fuse` joins what is solid, `discard` throws away what the cutting bodies leave, `split` cuts every body where it
+    // crosses another. Without `split` only one case comes here: several bodies that add, joined, less those that cut.
+    if (op.mode === "marks") {
+      const picked = found.picked, neg = op.bodies.map((id) => op.minus.includes(id));
+      const adders = picked.filter((_, i) => !neg[i]);
+      const gone = new Set(op.drop ?? []);
+      const joined = (list) => { if (list.length < 2) return list; let f = list[0]; for (const p of list.slice(1)) f = f.fuse(p); return lumpsOf(f); };
+      let result, chosen = [];
+      if (op.split) {
+        if (picked.length > 8) throw new Error("cut at intersections takes eight bodies at most");
+        const solid = [], hole = [], all = (1 << picked.length) - 1;
+        for (let mask = 1; mask <= all; mask++) {
+          // (solid: in no cutting body; where every body cuts, what all of them share)
+          const isHole = adders.length ? neg.some((n, i) => n && (mask >> i) & 1) : mask !== all;
+          if (isHole && op.discard) continue;
+          let region = null;
+          try {
+            for (let i = 0; i < picked.length; i++) if ((mask >> i) & 1) region = region ? region.intersect(picked[i].clone()) : picked[i].clone();
+            for (let i = 0; i < picked.length; i++) if (region && !((mask >> i) & 1)) region = region.cut(picked[i].clone());
+          } catch { region = null; } // (a part that is not there: nothing)
+          if (region) (isHole ? hole : solid).push(...lumpsOf(region));
+        }
+        result = [...(op.fuse ? joined(solid) : solid), ...hole];
+      } else {
+        const cutters = picked.filter((_, i) => neg[i]);
+        chosen = op.discard ? [] : op.bodies.flatMap((id, i) => (neg[i] && !gone.has(id) ? [{ id, shape: picked[i].clone() }] : []));
+        const done = adders.map((b) => { let r = b.clone(); for (const c of cutters) r = r.cut(c.clone()); return r; });
+        result = (op.fuse ? joined(done) : done).flatMap((d) => (op.fuse ? [d] : lumpsOf(d)));
+      }
+      const pins = chosen.map((x) => ({ id: x.id, key: solidKey(x.shape) }));
+      if (op.skip && op.skip.length) { const out = new Set(op.skip); result = result.filter((_, i) => !out.has(i)); }
+      if (!result.length) throw new Error("nothing would be left of the body");
+      const first = op.bodies.find((_, i) => !neg[i]) ?? op.bodies[0];
+      return { kind: "solid", shape: makeCompound([...found.rest, ...result, ...chosen.map((x) => x.shape)]), first, ...(pins.length ? { pins } : {}) };
     }
     // a subtraction can cut several bodies at once (`in_1337`): the first `targets` bodies are each cut by all the others, which are the tools
     const nt = op.mode === "subtract" ? Math.max(1, Math.min(op.targets ?? 1, found.picked.length - 1)) : 1;
@@ -3312,9 +3362,13 @@ const putBack = (rest, done) => makeCompound([...rest, ...(done.solids ?? [done]
 const booleans = new Map();
 function keptBoolean(kind, lumps, tool, make) {
   const key = `${kind}|${lumps.map(solidKey).join(",")}|${solidKey(tool)}`;
-  if (booleans.has(key)) { const hit = booleans.get(key); booleans.delete(key); booleans.set(key, hit); kernelStats.booleansKept++; return hit; }
+  const inputs = [...lumps, tool];
+  // (the identity number in the key is the shape's address, which a shape made after another was freed can have again: the kept answer is used only when the shapes are the very ones it was made of, and those are held here so that their addresses stay theirs)
+  const hit = booleans.get(key);
+  if (hit && hit.of.length === inputs.length && hit.of.every((s, i) => s.wrapped.IsSame(inputs[i].wrapped))) { booleans.delete(key); booleans.set(key, hit); kernelStats.booleansKept++; return hit.made; }
+  const of = inputs.map((s) => s.clone());
   const made = make();
-  booleans.set(key, made);
+  booleans.set(key, { made, of });
   keepWithin(booleans, key, made);
   return made;
 }
@@ -4932,7 +4986,7 @@ function ownSolid(ctx, op, kind, ids, build) {
 /** How many bodies' own solids were built and how many were kept ones (read by the tests, `dec_per_body_checks`). */
 export const kernelStats = { prismsBuilt: 0, prismsReused: 0, partialBooleans: 0, booleansKept: 0, apartSkipped: 0, failuresKept: 0 };
 /** Forget what is kept of bodies, so that the next answer is worked out from nothing (for the tests: the kept and the worked-out answers are to be the same). */
-export function clearKernelCaches() { prisms.clear(); booleans.clear(); validSolids.clear(); uncrossed.clear(); memo.clear(); failed.clear(); clearNameCaches(); }
+export function clearKernelCaches() { prisms.clear(); booleans.clear(); validSolids.clear(); uncrossed.clear(); memo.clear(); failed.clear(); clearNameCaches(); clearLineage(); }
 /** The size (MB) of the kernel's memory above which no step is made (`KERNEL_MEMORY_STOP_MB` in `kernel-async.ts` is the same number: a thread above it is restarted). */
 let memoryStopMb = 3300;
 export function setMemoryStop(mb) { memoryStopMb = mb; }
@@ -5350,10 +5404,25 @@ export function compile(graph, quick = false, enough = null) {
       if (!OPS[op.type]) throw new Error(`unknown op type ${op.type}`);
       beginStages();
       watchRounds();
-      ctx.roleFigs = graph.names && (op.type === "extrude" || op.type === "revolve" || op.type === "loft" || op.type === "sweep") ? new Map() : null;
+      const freshRoles = () => (graph.names && (op.type === "extrude" || op.type === "revolve" || op.type === "loft" || op.type === "sweep") ? new Map() : null);
+      ctx.roleFigs = freshRoles();
       if (!quick && failed.has(key)) { kernelStats.failuresKept++; throw failed.get(key); } // (found out before, from the same body and the same numbers)
       const said = namedOnBody(op, ctx, results); // (the step as it reads on the body it says it is on: `op` itself for every step but one made on two faces in the same place, `in_2803`)
-      const value = run(said, ctx, results);
+      ctx.keptTool = ctx.asUsed = false;
+      let value;
+      // A kept prism is tried as it was built. A few cuts come out broken with it and whole with the one an earlier boolean has had (`ring-through`, depth 3.5): when a step that took a kept prism fails or comes
+      // out invalid, it is run once more with that one. (In a rough answer nothing is checked, so only a failure sends it round.)
+      const once = () => {
+        const v = run(said, ctx, results);
+        if (ctx.keptTool && !ctx.asUsed && !quick && v.kind === "solid" && !v.checked && !isValidSolid(v.shape)) throw new Error("kernel returned an invalid solid");
+        return v;
+      };
+      try { value = once(); } catch (e) {
+        if (!ctx.keptTool) throw e;
+        ctx.asUsed = true;
+        ctx.roleFigs = freshRoles();
+        value = run(said, ctx, results);
+      }
       const stagesOf = endStages();
       if (value.kind === "solid") {
         // which bodies the result has, by the markers of the body it was made from (moved with it if this was a move)
@@ -5369,7 +5438,7 @@ export function compile(graph, quick = false, enough = null) {
         if (value.used) prev = prev.filter((m) => !value.used.includes(m.id)); // (the bodies an intersection used up while others were kept: their names go with them, `in_2705`)
         value.markers = trackBodies(prev, value.shape, op.id, value.pins, extras.length ? null : from?.shape ?? null);
         markMs = performance.now() - tM;
-        if (graph.names) { const named = nameFaces(extras.length ? [...(from?.faceNames ?? []), ...extras.flatMap((v) => v.faceNames ?? [])] : from?.faceNames, value.tf, value.shape, op.id, (op.type === "extrude" || op.type === "revolve" || op.type === "loft" || op.type === "sweep") && ctx.roleFigs ? [...ctx.roleFigs.values()].flat() : op.type === "edgeMod" ? edgeRoles(said, from?.edgeNames) : op.type === "shell" ? shellRoles(from?.faceNames, resolve(op.thickness, ctx.params)) : null, value.pulled, { markers: value.markers, before, worked: value.worked }, value.copies, op.type === "import" || op.type === "importMesh", op.type === "edgeMod" || op.type === "fillet" || op.type === "chamfer", value.carries); value.faceNames = named.faces; Object.defineProperty(value, "edgeNames", { get: () => named.edges, enumerable: true, configurable: true }); } // (the names of the flat faces, carried from the body it was made from)
+        if (graph.names) { const named = nameFaces(extras.length ? [...(from?.faceNames ?? []), ...extras.flatMap((v) => v.faceNames ?? [])] : from?.faceNames, value.tf, value.shape, op.id, (op.type === "extrude" || op.type === "revolve" || op.type === "loft" || op.type === "sweep") && ctx.roleFigs ? [...ctx.roleFigs.values()].flat() : op.type === "edgeMod" ? edgeRoles(said, from?.edgeNames) : op.type === "shell" ? shellRoles(from?.faceNames, resolve(op.thickness, ctx.params)) : op.type === "combine" ? combineRoles([...(from?.faceNames ?? []), ...extras.flatMap((v) => v.faceNames ?? [])]) : null, value.pulled, { markers: value.markers, before, worked: value.worked }, value.copies, op.type === "import" || op.type === "importMesh", op.type === "edgeMod" || op.type === "fillet" || op.type === "chamfer", value.carries); value.faceNames = named.faces; Object.defineProperty(value, "edgeNames", { get: () => named.edges, enumerable: true, configurable: true }); } // (the names of the flat faces, carried from the body it was made from)
       }
       const rigid = op.type === "transform" && (op.mode === "move" || op.mode === "rotate"); // (moving a valid body cannot make it invalid: the check is skipped, it costs as much as the move)
       const tC = performance.now();
