@@ -14025,3 +14025,9 @@ The answer to "Should I merge a narrower fix for straight parts only, or leave m
 (after the AI's account of the root causes of the slowness, which named the owner's computer running the same work several times slower, cause unknown)
 
 > Okay why dont we take a moment to figure out why my machine is so slow, and see if there is anything we can do to help users get their machines working as fast as possible
+
+## in_3365 — 2026-12-24 — directive
+
+(after the AI said the owner's computer has an Intel chip that may slow itself when warm, and asked for a timing test; put as a question)
+
+> Hang on, before I do this, wont we have this same kind of problem with any user? Wouldn't it make sense to build the ability to detect the hardware of the device and the performance abilities directly and or report and log so that we can help all users have the best experience?
