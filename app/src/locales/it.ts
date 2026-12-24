@@ -3907,6 +3907,7 @@ export const IT: Record<string, string> = {
   "the rounded corner at the end of the wall does not fit at its new place: the corner is square": "l'angolo arrotondato all'estremità della parete non entra nella nuova posizione: l'angolo è vivo",
   "the faces this wall ends on could not be carried on to its new place ({0}), so {1}": "le facce su cui termina questa parete non si sono potute prolungare fino alla nuova posizione ({0}), quindi {1}",
   "only a whole round wall can be moved by itself: this one is a piece of a wall": "solo una parete tonda intera si può spostare da sola: questa è un pezzo di parete",
+  "this wall cannot be moved by itself: a face next to it would not follow": "questa parete non si può spostare da sola: una faccia accanto non la seguirebbe",
   "that angle closes the shape to a point before the other end": "quell'angolo chiude la forma in un punto prima dell'altra estremità",
   "the mirror plane has no direction": "il piano di specchio non ha una direzione",
   "the mirror copy could not be joined to the body": "la copia speculare non si è potuta unire al corpo",

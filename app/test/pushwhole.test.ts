@@ -44,7 +44,7 @@ for (const turn of [false, true]) {
   });
 }
 
-test("[in_3356] a round wall pulled in by its arrow past its axis takes the body away, and is not refused", () => {
+test("[in_3358] a round wall pulled in by its arrow past its axis takes the body away, and is not refused", () => {
   let ses = createSession(kernel);
   const c = drawCircle(scene(ses), "w/XY" as never, [0, 0, 0], 10);
   ses = run(ses, c.command);

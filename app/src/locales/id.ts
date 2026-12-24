@@ -3907,6 +3907,7 @@ export const ID: Record<string, string> = {
   "the rounded corner at the end of the wall does not fit at its new place: the corner is square": "sudut bulat di ujung dinding tidak muat di posisi barunya: sudutnya siku",
   "the faces this wall ends on could not be carried on to its new place ({0}), so {1}": "permukaan tempat dinding ini berakhir tidak bisa diteruskan ke posisi barunya ({0}), jadi {1}",
   "only a whole round wall can be moved by itself: this one is a piece of a wall": "hanya dinding bulat utuh yang bisa dipindahkan sendiri: ini hanya potongan dinding",
+  "this wall cannot be moved by itself: a face next to it would not follow": "dinding ini tidak dapat dipindahkan sendiri: muka di sebelahnya tidak akan ikut",
   "that angle closes the shape to a point before the other end": "sudut itu menutup bentuk menjadi satu titik sebelum ujung lainnya",
   "the mirror plane has no direction": "bidang cermin tidak punya arah",
   "the mirror copy could not be joined to the body": "salinan cermin tidak bisa disambung ke bodi",

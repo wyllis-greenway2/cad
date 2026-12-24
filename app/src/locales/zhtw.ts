@@ -3907,6 +3907,7 @@ export const ZHTW: Record<string, string> = {
   "the rounded corner at the end of the wall does not fit at its new place: the corner is square": "壁端部的圓角在新位置放不下：該角為直角",
   "the faces this wall ends on could not be carried on to its new place ({0}), so {1}": "此壁終止處的面無法延伸到新位置（{0}），因此{1}",
   "only a whole round wall can be moved by itself: this one is a piece of a wall": "只有完整的圓壁可以單獨移動：這只是壁的一部分",
+  "this wall cannot be moved by itself: a face next to it would not follow": "無法單獨移動這面壁：旁邊的面不會跟著移動",
   "that angle closes the shape to a point before the other end": "該角度會使形狀在到達另一端之前收成一個點",
   "the mirror plane has no direction": "鏡射平面沒有方向",
   "the mirror copy could not be joined to the body": "無法將鏡射副本與本體合併",

@@ -3907,6 +3907,7 @@ export const KO: Record<string, string> = {
   "the rounded corner at the end of the wall does not fit at its new place: the corner is square": "벽 끝의 둥근 모서리가 새 위치에 맞지 않습니다: 모서리는 직각입니다",
   "the faces this wall ends on could not be carried on to its new place ({0}), so {1}": "이 벽이 끝나는 면들을 새 위치까지 연장하지 못했습니다 ({0}), 그래서 {1}",
   "only a whole round wall can be moved by itself: this one is a piece of a wall": "둥근 벽 전체만 따로 옮길 수 있습니다: 이것은 벽의 일부입니다",
+  "this wall cannot be moved by itself: a face next to it would not follow": "이 벽만 옮길 수 없습니다: 옆의 면이 따라오지 않습니다",
   "that angle closes the shape to a point before the other end": "그 각도는 반대쪽 끝에 닿기 전에 형상이 한 점으로 닫힙니다",
   "the mirror plane has no direction": "대칭 평면에 방향이 없습니다",
   "the mirror copy could not be joined to the body": "대칭 복사본을 바디에 합치지 못했습니다",

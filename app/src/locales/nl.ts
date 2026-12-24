@@ -3907,6 +3907,7 @@ export const NL: Record<string, string> = {
   "the rounded corner at the end of the wall does not fit at its new place: the corner is square": "de afgeronde hoek aan het eind van de wand past niet op zijn nieuwe plek: de hoek is recht",
   "the faces this wall ends on could not be carried on to its new place ({0}), so {1}": "de vlakken waarop deze wand eindigt konden niet tot zijn nieuwe plek worden doorgetrokken ({0}), dus {1}",
   "only a whole round wall can be moved by itself: this one is a piece of a wall": "alleen een hele ronde wand kan op zichzelf worden verplaatst: dit is een stuk van een wand",
+  "this wall cannot be moved by itself: a face next to it would not follow": "deze wand kan niet alleen worden verplaatst: een vlak ernaast zou niet meegaan",
   "that angle closes the shape to a point before the other end": "die hoek sluit de vorm tot een punt vóór het andere uiteinde",
   "the mirror plane has no direction": "het spiegelvlak heeft geen richting",
   "the mirror copy could not be joined to the body": "de gespiegelde kopie kon niet met het lichaam worden verbonden",

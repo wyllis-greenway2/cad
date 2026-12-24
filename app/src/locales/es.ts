@@ -3907,6 +3907,7 @@ export const ES: Record<string, string> = {
   "the rounded corner at the end of the wall does not fit at its new place: the corner is square": "la esquina redondeada del final de la pared no cabe en su nuevo sitio: la esquina es recta",
   "the faces this wall ends on could not be carried on to its new place ({0}), so {1}": "las caras en las que termina esta pared no se pudieron prolongar hasta su nuevo sitio ({0}), así que {1}",
   "only a whole round wall can be moved by itself: this one is a piece of a wall": "solo se puede mover sola una pared redonda completa: esta es un trozo de pared",
+  "this wall cannot be moved by itself: a face next to it would not follow": "esta pared no se puede mover sola: una cara contigua no la seguiría",
   "that angle closes the shape to a point before the other end": "ese ángulo cierra la forma en un punto antes del otro extremo",
   "the mirror plane has no direction": "el plano de simetría no tiene dirección",
   "the mirror copy could not be joined to the body": "no se pudo unir la copia simétrica al cuerpo",

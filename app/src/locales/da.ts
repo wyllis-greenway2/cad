@@ -3907,6 +3907,7 @@ export const DA: Record<string, string> = {
   "the rounded corner at the end of the wall does not fit at its new place: the corner is square": "det runde hjørne for enden af væggen passer ikke på den nye plads: hjørnet er skarpt",
   "the faces this wall ends on could not be carried on to its new place ({0}), so {1}": "fladerne, væggen slutter på, kunne ikke føres med til dens nye plads ({0}), så {1}",
   "only a whole round wall can be moved by itself: this one is a piece of a wall": "kun en hel rund væg kan flyttes alene: denne er et stykke af en væg",
+  "this wall cannot be moved by itself: a face next to it would not follow": "denne væg kan ikke flyttes alene: en flade ved siden af ville ikke følge med",
   "that angle closes the shape to a point before the other end": "den vinkel lukker formen til en spids før den anden ende",
   "the mirror plane has no direction": "spejlplanet har ingen retning",
   "the mirror copy could not be joined to the body": "spejlkopien kunne ikke samles med legemet",

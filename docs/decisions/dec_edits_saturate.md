@@ -3,7 +3,7 @@ id: dec_edits_saturate
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_402, in_405, in_406, in_409, in_410, in_411, in_507, in_508, in_510, in_511, in_514, in_2015, in_2513, in_2520, in_2691, in_2692, in_3356, in_3357
+human_input: in_402, in_405, in_406, in_409, in_410, in_411, in_507, in_508, in_510, in_511, in_514, in_2015, in_2513, in_2520, in_2691, in_2692, in_3358, in_3359
 date: 2026-11-15
 depends_on:
   - dec_direct_modification: edits stay a list of specific operations built from kernel pieces (booleans, prisms, wedges, rings); this entry adds to the list and does not rebuild bodies from planes
@@ -49,5 +49,5 @@ alternative_to:
 
 The refusals all came from one thing: the old operations are patches on the faces and edges that exist and fail where the patch would change which faces exist. Saying what an edit means as a region makes the limit part of the answer. Built on the booleans we already use, it needs no second engine, and `in_405` chose it over rebuilding from surfaces.
 
-**Changed (`in_3356`): a face pulled by its arrow until nothing is left takes the body away, whatever the face.** A flat end already did; a curved wall, and a wall that changes an earlier push / pull, were refused ("nothing would be left of the body"). Now the body is deleted (one Undo brings it back) and the bar says so. A number typed, and a step's own number (its pencil, the History list), are refused as before.
+**Changed (`in_3358`): a face pulled by its arrow until nothing is left takes the body away, whatever the face.** A flat end already did; a curved wall, and a wall that changes an earlier push / pull, were refused ("nothing would be left of the body"). Now the body is deleted (one Undo brings it back) and the bar says so. A number typed, and a step's own number (its pencil, the History list), are refused as before.
 

@@ -3907,6 +3907,7 @@ export const HI: Record<string, string> = {
   "the rounded corner at the end of the wall does not fit at its new place: the corner is square": "दीवार के सिरे का गोल कोना नई जगह पर फ़िट नहीं होता: कोना चौकोर है",
   "the faces this wall ends on could not be carried on to its new place ({0}), so {1}": "इस दीवार के अंत वाले फ़ेस नई जगह तक नहीं बढ़ाए जा सके ({0}), इसलिए {1}",
   "only a whole round wall can be moved by itself: this one is a piece of a wall": "सिर्फ़ पूरी गोल दीवार अकेले हिल सकती है: यह दीवार का एक टुकड़ा है",
+  "this wall cannot be moved by itself: a face next to it would not follow": "यह दीवार अकेले नहीं खिसकाई जा सकती: इसके पास की एक सतह साथ नहीं आएगी",
   "that angle closes the shape to a point before the other end": "वह कोण दूसरे सिरे से पहले ही आकृति को एक बिंदु पर बंद कर देता है",
   "the mirror plane has no direction": "मिरर प्लेन की कोई दिशा नहीं",
   "the mirror copy could not be joined to the body": "मिरर कॉपी बॉडी से जोड़ी नहीं जा सकी",

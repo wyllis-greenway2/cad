@@ -3907,6 +3907,7 @@ export const FI: Record<string, string> = {
   "the rounded corner at the end of the wall does not fit at its new place: the corner is square": "seinämän pään pyöristetty kulma ei mahdu uuteen paikkaan: kulma on terävä",
   "the faces this wall ends on could not be carried on to its new place ({0}), so {1}": "pintoja, joihin tämä seinämä päättyy, ei voitu jatkaa sen uuteen paikkaan ({0}), joten {1}",
   "only a whole round wall can be moved by itself: this one is a piece of a wall": "vain kokonaista pyöreää seinämää voi siirtää yksin: tämä on seinämän osa",
+  "this wall cannot be moved by itself: a face next to it would not follow": "tätä seinää ei voi siirtää yksin: viereinen pinta ei seuraisi mukana",
   "that angle closes the shape to a point before the other end": "tuo kulma sulkee muodon pisteeksi ennen toista päätä",
   "the mirror plane has no direction": "peilitasolla ei ole suuntaa",
   "the mirror copy could not be joined to the body": "peilikopiota ei voitu liittää kappaleeseen",

@@ -3907,6 +3907,7 @@ export const CS: Record<string, string> = {
   "the rounded corner at the end of the wall does not fit at its new place: the corner is square": "zaoblený roh na konci stěny se na novém místě nevejde: roh je pravoúhlý",
   "the faces this wall ends on could not be carried on to its new place ({0}), so {1}": "plochy, na kterých stěna končí, nešlo prodloužit na její nové místo ({0}), takže {1}",
   "only a whole round wall can be moved by itself: this one is a piece of a wall": "samostatně lze posunout jen celou válcovou stěnu: tato je jen kus stěny",
+  "this wall cannot be moved by itself: a face next to it would not follow": "tuto stěnu nelze posunout samotnou: sousední plocha by ji nenásledovala",
   "that angle closes the shape to a point before the other end": "tento úhel uzavře tvar do bodu dřív, než dojde na druhý konec",
   "the mirror plane has no direction": "rovina zrcadlení nemá směr",
   "the mirror copy could not be joined to the body": "zrcadlovou kopii nelze spojit s tělesem",

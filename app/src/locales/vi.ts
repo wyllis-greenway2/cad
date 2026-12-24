@@ -3907,6 +3907,7 @@ export const VI: Record<string, string> = {
   "the rounded corner at the end of the wall does not fit at its new place: the corner is square": "góc bo ở đầu thành không vừa ở vị trí mới: góc để vuông",
   "the faces this wall ends on could not be carried on to its new place ({0}), so {1}": "không kéo được các mặt mà thành này kết thúc tới vị trí mới ({0}), nên {1}",
   "only a whole round wall can be moved by itself: this one is a piece of a wall": "chỉ thành tròn nguyên mới di chuyển riêng được: đây chỉ là một phần của thành",
+  "this wall cannot be moved by itself: a face next to it would not follow": "không thể di chuyển riêng thành này: một mặt bên cạnh sẽ không đi theo",
   "that angle closes the shape to a point before the other end": "góc đó khép hình thành một điểm trước đầu kia",
   "the mirror plane has no direction": "mặt phẳng đối xứng không có hướng",
   "the mirror copy could not be joined to the body": "không nối được bản sao đối xứng vào khối",

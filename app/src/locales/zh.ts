@@ -3907,6 +3907,7 @@ export const ZH: Record<string, string> = {
   "the rounded corner at the end of the wall does not fit at its new place: the corner is square": "壁端部的圆角在新位置装不下：该角为直角",
   "the faces this wall ends on could not be carried on to its new place ({0}), so {1}": "此壁终止处的面无法延伸到新位置（{0}），因此{1}",
   "only a whole round wall can be moved by itself: this one is a piece of a wall": "只有完整的圆壁可以单独移动：这只是壁的一部分",
+  "this wall cannot be moved by itself: a face next to it would not follow": "无法单独移动这面壁：旁边的面不会跟着移动",
   "that angle closes the shape to a point before the other end": "该角度会使形状在到达另一端之前收成一个点",
   "the mirror plane has no direction": "镜像平面没有方向",
   "the mirror copy could not be joined to the body": "无法将镜像副本与实体合并",
