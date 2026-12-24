@@ -4496,7 +4496,7 @@ function ownSolid(ctx, op, kind, ids, build) {
 }
 
 /** How many bodies' own solids were built and how many were kept ones (read by the tests, `dec_per_body_checks`). */
-export const kernelStats = { prismsBuilt: 0, prismsReused: 0, partialBooleans: 0, booleansKept: 0, apartSkipped: 0, failuresKept: 0 };
+export const kernelStats = { prismsBuilt: 0, prismsReused: 0, partialBooleans: 0, booleansKept: 0, apartSkipped: 0, failuresKept: 0, spoiledMade: 0 };
 /** Forget what is kept of bodies, so that the next answer is worked out from nothing (for the tests: the kept and the worked-out answers are to be the same). */
 export function clearKernelCaches() { prisms.clear(); booleans.clear(); validSolids.clear(); uncrossed.clear(); memo.clear(); failed.clear(); clearNameCaches(); clearLineage(); }
 /** The size (MB) of the kernel's memory above which no step is made (`KERNEL_MEMORY_STOP_MB` in `kernel-async.ts` is the same number: a thread above it is restarted). */
@@ -4851,6 +4851,33 @@ function unmarked(op, ops) {
   return [as, strict];
 }
 
+/**
+ * The kernel can change a body a step was only given to read: merging the faces of a boolean's result (`SimplifyResult`) rewrites edges the result shares with its arguments, and its safe setting does not stop it
+ * (a half round face then measures as one and a half turns, the body's volume is wrong and the next boolean on it fails). The body kept for that step, and any before it that shares the edge, is then spoiled.
+ * So each body a step is given is measured before and after it; one that measures differently is dropped from what is kept and made again by its own steps. Bodies left alone keep their shapes, and so their faces.
+ */
+const areas = new WeakMap(); // kept shape -> its area when it was made
+const areaOf = (shape) => { try { return measureArea(shape); } catch { return null; } };
+const solidOfResult = (r) => (r && !r.error && r.value.kind === "solid" ? r.value.shape : null);
+function measureInputs(ids, results) {
+  const shapes = ids.map((id) => solidOfResult(results.get(id))).filter(Boolean);
+  for (const s of shapes) if (!areas.has(s)) areas.set(s, areaOf(s));
+  return shapes;
+}
+const isSpoiled = (shape) => { const was = areas.get(shape); if (was === undefined || was === null) return false; const now = areaOf(shape); return now === null || Math.abs(now - was) > 1e-7 * Math.max(1, was); };
+function mendSpoiled(given, graph, results, quick) {
+  if (!given.some(isSpoiled)) return;
+  const spoiled = graph.ops.map((o, i) => [i, o.id, results.get(o.id)]).filter(([, , r]) => { const s = solidOfResult(r); return !!s && isSpoiled(s); });
+  if (!spoiled.length) return;
+  for (const [, , r] of spoiled) { memo.delete(r.key); areas.delete(r.value.shape); }
+  booleans.clear(); prisms.clear(); validSolids.clear(); uncrossed.clear(); // (they may hold, or have judged, a spoiled shape)
+  kernelStats.spoiledMade = (kernelStats.spoiledMade ?? 0) + spoiled.length;
+  // (made again from the steps before them, which may mend those in turn: each time on a shorter list, so it ends)
+  const last = Math.max(...spoiled.map(([i]) => i));
+  const again = compile({ ...graph, ops: graph.ops.slice(0, last + 1) }, quick);
+  for (const [, id] of spoiled) if (again.has(id)) results.set(id, again.get(id));
+}
+
 /** Compile the whole graph. Returns per-op results; never throws for op-level failures. */
 /** `quick`: a rough answer for a picture while a size is dragged (`dec_speed_rules`): the safety checks are left out, and what was made without them is kept as unchecked, so that a whole answer asked for later makes it again with them. */
 /** `enough`, if given, is told each op's result as the next is about to be made: when it says so, no more are made (the results are then of the ops before). */
@@ -4910,6 +4937,7 @@ export function compile(graph, quick = false, enough = null) {
     if (memoryStopMb > 0) { const mb = heapMegabytes(); if (mb > memoryStopMb) { results.set(op.id, { error: `the model is too big for the kernel's memory (${mb} MB of 4096 used): use fewer or simpler parts, or save it and open it in pieces`, ms: 0 }); continue; } }
     let markMs = 0;
     let checkMs = 0;
+    const given = measureInputs([op.target, op.pivotFrom?.op, op.on?.body, ...(op.others ?? [])].filter(Boolean), results);
     try {
       if (!OPS[op.type]) throw new Error(`unknown op type ${op.type}`);
       beginStages();
@@ -4968,6 +4996,8 @@ export function compile(graph, quick = false, enough = null) {
       const onto = op.type === "edgeMod" && op.target ? results.get(op.target) : null; // (every round and chamfer is left out when it cannot be made, not only the ones a pull moved: the steps after it that do not need it still build, `in_2617`)
       if (onto?.value?.kind === "solid") { const { note: _note, ...body } = onto.value; results.set(op.id, { value: body, skipped: describeError(e, op), ms: performance.now() - t0, faces: onto.faces }); continue; }
       results.set(op.id, { error: describeError(e, op), ms: performance.now() - t0, ...(e?.detail?.culprits?.length ? { culprits: e.detail.culprits } : {}) });
+    } finally {
+      mendSpoiled(given, graph, results, quick);
     }
   }
   return results;
