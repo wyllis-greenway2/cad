@@ -14334,3 +14334,8 @@ Work on `claude/exciting-ptolemy-rdfums` itself, so the owner tests with the nor
 Answering "Should I start with stage 0, the trial of the constraint solver and real parts?" (`docs/photo_to_sketch_plan.md`).
 
 > Start stage 0
+
+## in_3430 — 2026-12-24 — feedback
+The Split and key part panel showed as a one line strip; it should be the app's usual panel. (Sent with a screenshot.)
+
+> When I go to the part splitter I get the most compressed menu that doesn't look like it is reusing our normal menu code

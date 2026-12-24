@@ -164,7 +164,7 @@ export const ZH: Record<string, string> = {
   "Dowel keys": "销钉连接",
   "Every piece fits": "每一块都放得下",
   "Export pieces…": "导出分块…",
-  "Largest piece (mm)": "最大分块 (mm)",
+  "Largest piece": "最大分块",
   "Pieces: {0}. Dowels: {1}": "分块：{0}。销钉：{1}",
   "Plan cuts again": "重新规划切割",
   "Split and key part": "分割并连接零件",

@@ -164,7 +164,7 @@ export const TH: Record<string, string> = {
   "Dowel keys": "เดือยต่อ",
   "Every piece fits": "ทุกชิ้นพอดี",
   "Export pieces…": "ส่งออกชิ้นส่วน…",
-  "Largest piece (mm)": "ชิ้นใหญ่สุด (mm)",
+  "Largest piece": "ชิ้นใหญ่สุด",
   "Pieces: {0}. Dowels: {1}": "ชิ้น: {0} เดือย: {1}",
   "Plan cuts again": "วางแผนรอยตัดใหม่",
   "Split and key part": "แบ่งและต่อชิ้นงาน",

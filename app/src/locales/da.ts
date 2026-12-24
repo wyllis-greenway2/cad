@@ -164,7 +164,7 @@ export const DA: Record<string, string> = {
   "Dowel keys": "Dyvelsamlinger",
   "Every piece fits": "Alle stykker passer",
   "Export pieces…": "Eksportér stykker…",
-  "Largest piece (mm)": "Største stykke (mm)",
+  "Largest piece": "Største stykke",
   "Pieces: {0}. Dowels: {1}": "Stykker: {0}. Dyvler: {1}",
   "Plan cuts again": "Planlæg snit igen",
   "Split and key part": "Del og saml emne",
