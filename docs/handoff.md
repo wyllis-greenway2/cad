@@ -10802,3 +10802,6 @@ Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date un
 ## Handoff 2985 — 2026-12-24
 
 `in_3418`: clearance tool is two lists (`ui/fitlist.ts`), no wireframe or thick ghosts, face-pull arrow through `gizmoOf`, ghosts stay while the view moves; `picking.ts` option `through` removed. `ui/controls.ts` `listLook` fixes the History button keeping the drawings' page icon (by reading; not tried). Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
+
+## Handoff 2986
+`in_3422`: **page check of Split body** (the one check asked for; a script of real clicks against `npm run dev`, demo box). The cut works: an arrowhead dragged into the box, or 8 typed and Enter, gives two pieces of the right volume. The reported turn into a face pull **was not reproduced**. Found: the arrow and number look like a push / pull; dragging the face, or the arrow outward, does nothing and says nothing; the pieces land mostly off screen. Not fixed: the owner's wanted screen (`q_part_splitter`, recorded with the research on other tools) replaces this interaction. **Next:** the owner says whether to build that screen.
