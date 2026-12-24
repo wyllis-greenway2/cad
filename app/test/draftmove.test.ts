@@ -159,6 +159,43 @@ test("a counterbore is moved while it still covers the hole under it, and not wh
   failed(move(body(), 6, 4, false, [12, 0, 0], 6), makeVolume(body()), MOVE);
 });
 
+test("a move fails where what is inside the wall goes on past an end through several faces", () => {
+  const pocketed = () => box([-20, -20, 0], [20, 20, 5]).cut(cyl(8, 3, 2));
+  const pins = [
+    cyl(3, 3, 2).fuse(cyl(2, 3, 5)), // its side split at the pocket's mouth
+    cyl(2, 3, 2).fuse(cyl(4, 2, 5)), // a head over the mouth
+    cyl(2, 2, 2).fuse(cyl(3, 1, 4)).fuse(cyl(1, 2, 5)), // a collar below the mouth, a tip above it
+  ];
+  for (const pin of pins) {
+    const body = () => pocketed().fuse(pin.clone() as Shape);
+    const was = makeVolume(body());
+    for (const d of [[2, 0, 0], [7, 0, 0]] as P[]) failed(move(body(), 8, 3, false, d, 2), was, MOVE);
+  }
+  // (the same kind of pin wholly below the mouth goes with the pocket)
+  const low = (x: number) => cyl(3, 1, 2, x).fuse(cyl(2, 2, 3, x));
+  right(move(pocketed().fuse(low(0)), 8, 3, false, [7, 0, 0], 2), makeVolume(box([-20, -20, 0], [20, 20, 5]).cut(cyl(8, 3, 2, 7)).fuse(low(7))));
+});
+
+test("what is under a pocket's floor stays: a pin on an island in a groove goes with the pocket, a pin with a relief groove at its foot is not cut off it", () => {
+  const part = (island: number, x = 0) => box([-20, -20, 0], [20, 20, 8]).cut(cyl(8, 4, 4, x)).cut(cyl(5, 2, 2).cut(cyl(island, 2, 2))).fuse(cyl(2, 2, 4, x));
+  right(move(part(3), 8, 4, false, [1, 0, 0], 4), makeVolume(box([-20, -20, 0], [20, 20, 8]).cut(cyl(8, 4, 4, 1)).cut(cyl(5, 2, 2).cut(cyl(3, 2, 2))).fuse(cyl(2, 2, 4, 1))));
+  failed(move(part(1.2), 8, 4, false, [1, 0, 0], 4), makeVolume(part(1.2)), MOVE);
+});
+
+test("a counterbore whose floor has an opening that touches its wall is not moved where it would cap it", () => {
+  const s = 6 / Math.SQRT2;
+  const square = () => box([-20, -20, 0], [20, 20, 10]).cut(box([-s, -s, -1], [s, s, 11]));
+  const aside = () => box([-20, -20, 0], [20, 20, 10]).cut(cyl(3, 10, 0, 3, 0));
+  const cases: [() => Shape, P[]][] = [[square, [[12, 0, 0], [1, 0, 0]]], [aside, [[12, 0, 0], [-1, 0, 0]]]];
+  for (const [through, moves] of cases) {
+    const body = () => through().cut(cyl(6, 4, 6));
+    const was = makeVolume(body());
+    for (const d of moves) failed(move(body(), 6, 4, false, d, 6), was, MOVE);
+  }
+  // (towards the side where the hole under touches, it stays covered)
+  right(move(aside().cut(cyl(6, 4, 6)), 6, 4, false, [1, 0, 0], 6), makeVolume(aside().cut(cyl(6, 4, 6, 1, 0))));
+});
+
 test("a taper of an arc wall that would cut another part of the body fails", () => {
   const body = () => draw([-35, -10]).lineTo([0, -10]).threePointsArcTo([0, 10], [3, 0]).lineTo([-35, 10]).close().sketchOnPlane("XY").extrude(10) as unknown as Shape;
   const r = 109 / 6;

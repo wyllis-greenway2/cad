@@ -590,6 +590,7 @@ function ringAgain(spare, was, how, ring, longer) {
  * and the answer must add up in volume and in where that volume is to what the booleans on the way to it say (`addsUp`), with the old wall gone. A right answer is made as it always was.
  */
 const MOVE_FAILED = "this wall cannot be moved by itself: a face next to it would not follow";
+const COVER = 64; // (how many steps a floor's opening is read at, to tell whether the new place covers it)
 const WALL_DONE = { near: 1e-3, volume: 1e-5, least: 1e-7, part: 1e-2, change: 0.2, clear: 2e-2 };
 /** The heights along the axis of the points where a neighbour meets the wall, and whether it is a flat face square to the axis. */
 function meeting(nb, exact, axis) {
@@ -616,8 +617,8 @@ function taperFits(t, face, exact, axis, add) {
  * stays, or lies wholly within the cylinder (the pocket in a post, the floor of a blind hole), which goes with the wall. A face that reaches out of it (a cross hole, a rib, a countersink, a slanted
  * end, a round at the foot) would be left behind, cut in two, or covered. But a face on the post's side that the new place covers along the whole of where they met loses nothing.
  */
-function moveFits(t, face, exact, axis, convex, d) {
-  return wallNeighbours(t, face, exact, axis).next.every((nb) => {
+function moveFits(neighbours, exact, axis, convex, d) {
+  return neighbours().next.every((nb) => {
     const m = meeting(nb, exact, axis);
     if (m.flatLo || m.flatHi || m.beyond) return true;
     // a face that stands on the side of a post (or is cut into the side of a hole) and meets the wall only where the new place covers it: nothing of it is bitten
@@ -751,9 +752,10 @@ function sidesRight(shape, points, truth, first) {
  * Whether a move by the wall's own cylinder leaves nothing sheared or covered that `moveFits`, which reads only the faces next to the wall, does not see:
  * 1. a face that does not touch the wall can reach from inside it out past one of its ends (a pin that stands out of a pocket, a hole that runs through a post and the plate under it): the cylinder
  *    would cut it at that end and carry off the part within;
- * 2. a hole's floor can have an opening that goes on beyond it (the hole under a counterbore): it is capped where the new place does not cover it.
+ * 2. the same reach can be made through several faces, none of which does it alone (a pin in a pocket with a head over the pocket's mouth, or one whose side is split there): `goesOnPast`;
+ * 3. a hole's floor can have an opening that goes on beyond it (the hole under a counterbore): it is capped where the new place does not cover it.
  */
-function moveClear(t, face, exact, axis, convex, d) {
+function moveClear(t, neighbours, exact, axis, convex, d) {
   const inset = WALL_DONE.near, h = exact.hi - exact.lo, R = exact.radius;
   const off = (p, c) => Math.hypot(...[0, 1, 2].map((i) => (i === axis ? 0 : p[i] - c[i])));
   if (R > 2 * inset && h > 2 * inset) {
@@ -768,24 +770,84 @@ function moveClear(t, face, exact, axis, convex, d) {
       if (measureDistanceBetween(f, inner) <= 1e-7) return false;
     }
   }
+  if (goesOnPast(t, neighbours, exact, axis)) return false;
   if (convex) return true; // (what a post would leave behind above or below it is seen by what is left when the post is taken away)
   const all = facesOf(t), centre = exact.center.map((v, i) => v + d[i]);
   const along = (e) => Array.from({ length: 9 }, (_, k) => xyz(e.pointAt(k / 8)));
-  return wallNeighbours(t, face, exact, axis).next.every((nb) => {
+  // (points along a rim closely enough that a round one does not bulge out of the new place between two of them)
+  const covered = (e) => Array.from({ length: COVER + 1 }, (_, k) => xyz(e.pointAt(k / COVER))).every((p) => off(p, centre) <= R + 1e-6);
+  return neighbours().next.every((nb) => {
     const m = meeting(nb, exact, axis);
     if (!m.flatLo && !m.flatHi) return true;
-    const rim = edgesOf(nb.f).map((e) => ({ id: e.hashCode, ps: along(e) }));
+    const rim = edgesOf(nb.f).map((e) => ({ e, id: e.hashCode, ps: along(e) }));
     if (rim.some(({ ps }) => ps.some((p) => off(p, exact.center) > R + WALL_DONE.near))) return true; // (not a floor: it reaches out round the hole's mouth)
-    return rim.every(({ id, ps }) => {
-      if (!ps.every((p) => off(p, exact.center) < R - WALL_DONE.near)) return true;
+    return rim.every(({ e, id, ps }) => {
+      if (ps.every((p) => off(p, exact.center) >= R - WALL_DONE.near)) return true; // (the edge the floor has with the wall itself; an opening that only touches the wall is read)
       const onward = all.some((f) => {
         if (f.hashCode === nb.f.hashCode || !edgesOf(f).some((e) => e.hashCode === id)) return false;
         const [a, b] = f.boundingBox.bounds;
         return m.flatLo ? a[axis] < exact.lo - WALL_DONE.near : b[axis] > exact.hi + WALL_DONE.near;
       });
-      return !onward || ps.every((p) => off(p, centre) <= R + 1e-6);
+      return !onward || covered(e);
     });
   });
+}
+/**
+ * Whether what is inside the wall goes on past one of its ends: from each face inside it that stands between the two ends, every face reached over shared edges, stopping at the wall and at the flat
+ * faces at its ends that meet it (the floor, the face round the mouth, which stay). None of those reached may lie beyond an end: the cylinder would cut there and move only the part within.
+ * At an end closed by a floor (a face that meets the wall there, keeps within it and faces the space between the ends) what lies under the floor is not the wall's: every flat face in that plane which
+ * faces the same way is floor too (the top of an island in a groove), and is not passed.
+ */
+function goesOnPast(t, neighbours, exact, axis) {
+  const near = WALL_DONE.near, R = exact.radius, { lo, hi, center } = exact;
+  const cross = [0, 1, 2].filter((i) => i !== axis);
+  const off = (p) => Math.hypot(...cross.map((i) => p[i] - center[i]));
+  const faces = facesOf(t);
+  /** Whether a face's edges keep within the wall's radius. */
+  const within = (f) => edgesOf(f).every((e) => [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1].every((k) => off(xyz(e.pointAt(k))) <= R + near));
+  const seeds = faces.filter((f) => {
+    const [a, b] = f.boundingBox.bounds;
+    if (!(a[axis] < hi - near && b[axis] > lo + near)) return false;
+    if (cross.some((i) => a[i] > center[i] + R - near || b[i] < center[i] - R + near)) return false;
+    return within(f);
+  });
+  if (!seeds.length) return false;
+  const { wall, next } = neighbours();
+  const stop = new Set(wall.map((f) => f.hashCode)), floor = [false, false];
+  const facing = (f) => Math.sign(unit3(xyz(f.normalAt()))?.[axis] ?? 0);
+  for (const nb of next) {
+    const m = meeting(nb, exact, axis);
+    if (!m.flatLo && !m.flatHi) continue;
+    stop.add(nb.f.hashCode);
+    if (within(nb.f) && facing(nb.f) === (m.flatLo ? 1 : -1)) floor[m.flatLo ? 0 : 1] = true;
+  }
+  for (const [k, z] of [lo, hi].entries()) {
+    if (!floor[k]) continue;
+    for (const f of faces) {
+      const [a, b] = f.boundingBox.bounds;
+      if (f.geomType === "PLANE" && Math.abs(a[axis] - z) <= near && Math.abs(b[axis] - z) <= near && facing(f) === (k ? -1 : 1)) stop.add(f.hashCode);
+    }
+  }
+  const byEdge = new Map();
+  for (const f of faces) for (const e of edgesOf(f)) byEdge.set(e.hashCode, [...(byEdge.get(e.hashCode) ?? []), f]);
+  /** Whether a face has a part beyond an end. Its box may be wider than it is (a spline), so the face itself is asked. */
+  const beyond = (f) => {
+    const [a, b] = f.boundingBox.bounds;
+    const wide = R + Math.hypot(...[0, 1, 2].map((i) => b[i] - a[i]));
+    const past = (from, to) => { const at = [...center]; at[axis] = from; return measureDistanceBetween(f, revolved([[0, 0], [wide, 0], [wide, to - from], [0, to - from]], axis, at)) <= 1e-7; };
+    return (b[axis] > hi + near && past(hi + near, b[axis] + 1)) || (a[axis] < lo - near && past(a[axis] - 1, lo - near));
+  };
+  const seen = new Set(), todo = seeds.filter((f) => !stop.has(f.hashCode));
+  for (const f of todo) seen.add(f.hashCode);
+  while (todo.length) {
+    const f = todo.pop();
+    if (beyond(f)) return true;
+    for (const e of edgesOf(f)) for (const g of byEdge.get(e.hashCode) ?? []) {
+      if (seen.has(g.hashCode) || stop.has(g.hashCode)) continue;
+      seen.add(g.hashCode); todo.push(g);
+    }
+  }
+  return false;
 }
 /** A wall that is not the kind the step was made on (a post for a hole, where a pin stands in the hole the step meant) is never tapered or moved in its place. */
 const otherKind = (ref, convex) => ref.convex !== undefined && ref.convex !== convex;
@@ -2517,7 +2579,9 @@ const OPS = {
     if (Number.isFinite(area) && area > 0 && Math.abs(area - 2 * Math.PI * exact.radius * (exact.hi - exact.lo)) > 0.02 * area) throw new Error("only a whole round wall can be moved by itself: this one is a piece of a wall");
     if (Math.hypot(...d) < 1e-9) return { kind: "solid", shape: t };
     const R = exact.radius, h = exact.hi - exact.lo;
-    if (otherKind(op.ref, convex) || !moveFits(t, face, exact, ax, convex, d) || !moveClear(t, face, exact, ax, convex, d)) throw new Error(MOVE_FAILED);
+    let beside = null;
+    const neighbours = () => (beside ??= wallNeighbours(t, face, exact, ax)); // (read once: before any boolean changes the shape)
+    if (otherKind(op.ref, convex) || !moveFits(neighbours, exact, ax, convex, d) || !moveClear(t, neighbours, exact, ax, convex, d)) throw new Error(MOVE_FAILED);
     const tool = (c) => { const at = [...c]; at[ax] = exact.lo; return revolved([[0, 0], [R, 0], [R, h], [0, h]], ax, at); };
     const move = (v) => v.translate(d);
     const o = exact.center, bb = t.boundingBox.bounds, reach = Math.hypot(...[0, 1, 2].map((i) => bb[1][i] - bb[0][i])) + Math.hypot(...d);
@@ -2528,12 +2592,20 @@ const OPS = {
     // which points round the old place and the new are body afterwards, from the body as it was (`probes`)
     const inWall = (q) => q[ax] > exact.lo && q[ax] < exact.hi && Math.hypot(...[0, 1, 2].map((i) => (i === ax ? 0 : q[i] - o[i]))) < R;
     const points = [o, o.map((v, i) => v + d[i])].flatMap((c) => probes(c, ax, exact.lo, exact.hi, (_z, part) => part * R, [0.29, 0.913, 1.087]));
+    // (a point the body is asked about costs milliseconds on a body of many faces, so it is asked only where the answer depends on it: not for a place that was inside the wall, and for the place a point
+    // came from only where it came from inside the wall and the first answer has not already said)
     const truth = (asked, within) => {
-      const back = asked.map((q) => q.map((v, i) => v - d[i])), here = within(spare, asked), there = within(spare, back);
-      return asked.map((q, k) => {
-        const carried = inWall(back[k]) && (convex ? there[k] : !there[k]);
-        return convex ? (here[k] && !inWall(q)) || carried : (here[k] || inWall(q)) && !carried;
-      });
+      const back = asked.map((q) => q.map((v, i) => v - d[i])), now = asked.map(inWall), came = back.map(inWall);
+      const askedWhere = (points, needed) => {
+        const at = points.map((_q, k) => k).filter(needed), got = at.length ? within(spare, at.map((k) => points[k])) : [], out = [];
+        at.forEach((k, n) => { out[k] = got[n]; });
+        return out;
+      };
+      const here = askedWhere(asked, (k) => !now[k]);
+      // a post: body where it was body and not the old post's, or where the post's own material comes to. A hole: body where it was body or is filled, and not where the hole's empty space comes to.
+      if (convex) { const there = askedWhere(back, (k) => came[k] && !here[k]); return asked.map((_q, k) => !!here[k] || (came[k] && !!there[k])); }
+      const filled = asked.map((_q, k) => now[k] || !!here[k]), there = askedWhere(back, (k) => came[k] && filled[k]);
+      return asked.map((_q, k) => filled[k] && (!came[k] || !!there[k]));
     };
     let said = null; // (the same for every way of making it)
     /** The wall moved on `body` with the cylinder turned as `turn` says (`swapped`: the two fused the other way round); null when what comes of it does not add up. */
