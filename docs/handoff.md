@@ -5847,3 +5847,6 @@ The human asked (`in_1632`) for the arrow to be generic for anything that moves 
 
 ## Handoff 1566
 `in_1851`: **product attributes and positioning asked** (no code, no tests run). Answer noted in `docs/business/market_research.md`. Found by reading `next/`: export covers STEP and STL of the first body only; no STEP or STL import found. Nothing decided.
+
+## Handoff 1567
+`in_1852`: the human said the current app is not `next/`; taken to be `app/` (no code, no tests run). The feature reading in `docs/business/market_research.md` is corrected: `app/` has far more than `next/`, which changes the advice (mechanism designers are a strong target). **Note for later sessions:** `CLAUDE.md` says the rebuild is in `next/`; for what the product can do today, read `app/`.

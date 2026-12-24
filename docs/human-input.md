@@ -7348,3 +7348,8 @@ Asking for the market position for selling the app.
 After the AI's market reading (`in_1850`).
 
 > So what are the key product attributes I need to attract the target audiences and how can I position myself to capture them?
+
+## in_1852 — 2026-12-24 — directive
+Correcting the AI, which had checked `next/` for what the product can do.
+
+> the current app is not /next
