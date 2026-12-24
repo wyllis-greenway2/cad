@@ -12,7 +12,6 @@ import { homeCamera } from "../src/interaction/camera.ts";
 import { advance } from "../src/interaction/control/viewing.ts";
 import { drawSquaredRectangle } from "../src/operation/build.ts";
 import { nextId } from "../src/operation/scene.ts";
-import { appRows } from "../src/interaction/appmenu.ts";
 
 await kernel.init();
 const XY = worldRef("XY");
@@ -39,7 +38,7 @@ test("no button while a body is in view; once the view is lost, the button; a cl
 
 test("it goes to the body that was last in view; when that is gone, the last one there is (`in_303`)", () => {
   let s = box(box(createSession(kernel), 0), 60);
-  const [a, b] = Object.values(scene(s).parts).filter((p) => p.kind === "body") as unknown as { id: string }[];
+  const [a] = Object.values(scene(s).parts).filter((p) => p.kind === "body") as unknown as { id: string }[];
   // looking at the first body: it was the last in view
   let st: AppState = reduce({ ...createState(s), cam: { ...homeCamera(), target: [5, 5, 5], distance: 30 } }, { type: "hover", x: 10, y: 10 }, env);
   assert.equal(st.lastSeen, a!.id);
@@ -47,8 +46,6 @@ test("it goes to the body that was last in view; when that is gone, the last one
   st = advance(st, 100000);
   assert.ok(Math.abs(st.cam.target[0] - 5) < 1, `back to the first body: ${st.cam.target}`);
   // that body is gone: the last there is
-  const sel = { ...st.session, click: { ...st.session.click, selection: [scene(st.session).parts[Object.keys(scene(st.session).parts).find((k) => (scene(st.session).parts[k] as { id?: string }).id === a!.id)!]!.ref] } };
-  void sel; void b;
   const only = box(createSession(kernel), 60);
   const st2: AppState = { ...createState(only), lastSeen: a!.id, cam: { ...homeCamera(), target: [9000, 0, 0] } };
   const out = advance(reduce(st2, { type: "resetView" }, env), 100000);

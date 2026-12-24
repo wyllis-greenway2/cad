@@ -7,11 +7,10 @@ const ICONS: Record<string, string> = {
   normalTo: svg('<rect x="2" y="2" width="12" height="12" rx="1.2" stroke-dasharray="2.2 1.8"/><path d="M4 8s1.6-2.7 4-2.7S12 8 12 8s-1.6 2.7-4 2.7S4 8 4 8z" stroke-width="1.2"/><circle cx="8" cy="8" r="1.1" stroke-width="1.2"/>'),
   // Repeat, Path repeat (`in_841`): dots standing along a curved path
   pathrepeat: svg('<path d="M2 12.5C5 12.5 5 4.5 8 4.5S11 11 14 11" stroke-dasharray="1.4 1.6" opacity=".7"/><circle cx="2.6" cy="12.4" r="1.5" fill="currentColor"/><circle cx="8" cy="4.6" r="1.5"/><circle cx="13.4" cy="11" r="1.5"/>'),
-  // Shape, Models (`in_812`): a ready-made part, a block with a hexagon on its face; Fasteners: a countersunk screw; Fastener Holes: a block cut across with a hole and a countersink
+  // Shape, Models (`in_812`): a ready-made part, a block with a hexagon on its face; Fasteners: a countersunk screw
   hammer: svg('<path d="M9.5 2.2l4.3 4.3-1.6 1.6-1-1L8.6 9.3 7 7.7 9.6 5l-1-1z" fill="currentColor" fill-opacity=".18"/><path d="M7.2 7.9L2.6 12.5a1.1 1.1 0 0 0 1.6 1.6l4.6-4.6"/><path d="M8.2 3.6l4.2 4.2"/>'),
   models: svg('<path d="M8 1.8l5.5 3v6.4l-5.5 3-5.5-3V4.8z"/><path d="M8 5.2l2.4 1.4v2.8L8 10.8 5.6 9.4V6.6z" stroke-width="1.2"/>'),
   fastener: svg('<path d="M3 2.5h10l-3.2 2.2h-3.6z" fill="currentColor" fill-opacity=".18"/><path d="M6.2 4.7v8.8L8 15l1.8-1.5V4.7"/><path d="M6.2 7.2h3.6M6.2 9.6h3.6M6.2 12h3.6" stroke-width="1"/>'),
-  fastenerHole: svg('<path d="M1.8 4h3.4L7 6.2v7.3M14.2 4h-3.4L9 6.2v7.3"/><path d="M1.8 4v9.5h5.2M14.2 4v9.5H9" stroke-width="1.2"/>'),
   // change the numbers of a step in the History (`dec_history_navigation`)
   history: svg('<path d="M2 8a6 6 0 1 0 6-6 6.5 6.5 0 0 0-4.5 1.83L2 5.33"/><path d="M2 2v3.33h3.33"/><path d="M8 4.7V8l2.6 1.3"/>'), // (an arrow going back round a clock, `in_1999`)
   pencil: svg('<path d="M2.5 13.5l.8-3.2 7.6-7.6 2.4 2.4-7.6 7.6z"/><path d="M9.2 4.4l2.4 2.4"/>'),
@@ -72,7 +71,6 @@ Object.assign(ICONS, {
   // cross section: a knife through two circles, one behind the blade and one in front, the blade faint through the front one (`in_2162`, after a round of shapes `in_2156` to `in_2161`); the ids are made new for each use
   // (the white and the black typed in it are those of an SVG mask, what shows and what is hidden: they are not colours that are seen, so they are not in `shared/style.ts`, `dec_feature_dark_theme`)
   section: svg('<defs><clipPath id="K-g"><circle cx="5.2" cy="9.3" r="2.3"/></clipPath><mask id="K-k" maskUnits="userSpaceOnUse" x="-4" y="-4" width="24" height="24"><rect x="-4" y="-4" width="24" height="24" fill="#fff"/><circle cx="5.2" cy="9.3" r="3.15" fill="#000"/></mask><mask id="K-c" maskUnits="userSpaceOnUse" x="-4" y="-4" width="24" height="24"><rect x="-4" y="-4" width="24" height="24" fill="#fff"/><circle cx="5.2" cy="9.3" r="3.15" fill="#000"/><g transform="translate(8.3 7.7) rotate(45) scale(.86)"><path d="M4.2 -2Q-3.5 -2.5 -10.4 -.6Q-6.6 3.2 -2 3.2H4.2z" fill="#000"/></g></mask></defs><circle cx="8.8" cy="6.4" r="2.8" mask="url(#K-c)" stroke-width="1.3"/><g mask="url(#K-k)"><g transform="translate(8.3 7.7) rotate(45) scale(.86)"><path d="M4.2 -1.4H8.9a.9.9 0 0 1 .9.9V-.1a.9.9 0 0 1-.9.9H4.2z" stroke-width="1.3"/><path d="M4.2 -1.4Q-3.5 -1.9 -10 -.5Q-6.6 2.6 -2 2.6H4.2z" stroke-width="1.3"/></g></g><g clip-path="url(#K-g)" opacity=".22"><g transform="translate(8.3 7.7) rotate(45) scale(.86)"><path d="M4.2 -1.4H8.9a.9.9 0 0 1 .9.9V-.1a.9.9 0 0 1-.9.9H4.2z" stroke-width="1.3"/><path d="M4.2 -1.4Q-3.5 -1.9 -10 -.5Q-6.6 2.6 -2 2.6H4.2z" stroke-width="1.3"/></g></g><circle cx="5.2" cy="9.3" r="2.8" stroke-width="1.3"/>'),
-  sectionHalf: svg('<path d="M2.5 8L8 5.3l5.5 2.7L8 10.7z" fill="currentColor" fill-opacity=".28" stroke="none"/><path d="M2.5 5.2L8 2.5l5.5 2.7v5.6L8 13.5l-5.5-2.7z"/><path d="M2.5 8L8 10.7 13.5 8"/><path d="M2.5 8L8 5.3 13.5 8" stroke-dasharray="1.4 1.4"/>'), // (a block cut in half, `in_394`)
   dragSelect: svg('<rect x="1.5" y="1.5" width="13" height="13" rx="2" stroke-dasharray="2 1.8"/><g transform="translate(3.6 3.4) scale(.62)"><path d="M6 9.6V3.3a1.2 1.2 0 0 1 2.4 0V8"/><path d="M8.4 7.4a1.1 1.1 0 0 1 2.2 0v.7a1.1 1.1 0 0 1 2.2.2V11a3.5 3.5 0 0 1-3.5 3.5H8.7a3 3 0 0 1-2.3-1L3.6 10.2a1.1 1.1 0 0 1 1.6-1.5L6 9.6"/></g>'), // (the pointing hand in a dashed box: Drag select, `in_2968`)
   pointer: svg('<path d="M6 9.6V3.3a1.2 1.2 0 0 1 2.4 0V8"/><path d="M8.4 7.4a1.1 1.1 0 0 1 2.2 0v.7a1.1 1.1 0 0 1 2.2.2V11a3.5 3.5 0 0 1-3.5 3.5H8.7a3 3 0 0 1-2.3-1L3.6 10.2a1.1 1.1 0 0 1 1.6-1.5L6 9.6"/>'), // (a pointing hand: the Select menu, `in_386`)
   similar: svg('<rect x="2" y="2.5" width="5" height="5" rx=".8"/><rect x="9" y="2.5" width="5" height="5" rx=".8"/><rect x="2" y="9.5" width="5" height="5" rx=".8"/><path d="M9.5 12l1.6 1.6 3.2-3.4"/>'),
@@ -166,6 +164,7 @@ Object.assign(ICONS, {
   undo: svg('<path d="M3.5 6.5h5.8a3.2 3.2 0 010 6.4H5.5"/><path d="M6 3.5L3 6.5l3 3"/>'),
   redo: svg('<path d="M12.5 6.5H6.7a3.2 3.2 0 000 6.4h3.8"/><path d="M10 3.5l3 3-3 3"/>'),
   fingerdrag: svg('<path d="M6.4 8.6V3.3a1.1 1.1 0 012.2 0v4.1"/><path d="M8.6 7.4V6.6a1.1 1.1 0 012.2 0v1.2"/><path d="M10.8 7.8a1.1 1.1 0 012.2 0v2.4a4 4 0 01-4 4H8a3.2 3.2 0 01-2.6-1.3L3.2 9.9a1.1 1.1 0 011.8-1.2l1.4 1.5"/><path d="M1.6 3.3l1.3-1.2M1.6 3.3l1.3 1.2M1.6 3.3h3.2M14.4 3.3l-1.3-1.2M14.4 3.3l-1.3 1.2M14.4 3.3h-3.2"/>'),
+  search: svg('<circle cx="7" cy="7" r="4.5"/><path d="M10.4 10.4L14 14"/>'), // (a looking glass: the search of the settings page)
   plus: svg('<path d="M8 3v10M3 8h10"/>'),
   minus: svg('<path d="M3 8h10"/>'),
   check: svg('<path d="M3 8.5l3.2 3.2L13 4.5"/>'),
@@ -198,11 +197,9 @@ Object.assign(ICONS, {
   cube: svg('<path d="M8 1.8l5.4 3.1v6.2L8 14.2l-5.4-3.1V4.9z"/><path d="M2.6 4.9L8 8l5.4-3.1M8 8v6.2"/>'),
   glass: svg('<path d="M4 2.5h8l-.9 6.3a3.1 3.1 0 0 1-6.2 0z"/><path d="M8 11.9v2.1M5.6 14h4.8M4.6 5.4h6.8"/>'),
   paint: svg('<rect x="2.5" y="2.2" width="9.5" height="3.8" rx="1"/><path d="M12 4.1h1.7v3.5H8.6v2"/><rect x="7.2" y="9.6" width="2.8" height="4.4" rx=".8"/>'),
-  forward: svg('<path d="M3 8h9.5M8.5 3.8L12.7 8l-4.2 4.2"/>'),
   back: svg('<path d="M13 8H3.5M7.5 3.8L3.3 8l4.2 4.2"/>'),
   cross: svg('<path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/>'),
   // the mates between faces and axes of two bodies (`in_338`): what each one does, drawn as the faces or axes it joins; not the measure stick
-  cutghost: svg('<rect x="3.2" y="3.2" width="9.6" height="9.6" rx="1.6" stroke-dasharray="2.2 1.6"/><path d="M5.6 8h4.8M8 5.6v4.8"/>'), // (the tool of a cut as a ghost body, `in_1348`)
   cutBoth: svg('<path d="M8 1.6v12.8" stroke-dasharray="2.4 1.6"/><path d="M4.6 5L8 1.6 11.4 5M4.6 11L8 14.4 11.4 11"/><rect x="5" y="6.6" width="6" height="2.8" rx="1"/>'), // (a cut that goes through both ways from its plane, `in_1348`)
   "mate:horizontal": svg('<path d="M2 8h12"/>'), // (a face made level or upright: the sketch's own two, `in_2046`; they had none and showed the measuring stick)
   "mate:vertical": svg('<path d="M8 2v12"/>'),

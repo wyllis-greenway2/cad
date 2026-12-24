@@ -46,8 +46,6 @@ export function tidy(p: Progress): Progress {
 }
 export const save = (p: Progress): string => JSON.stringify(tidy(p));
 
-/** the sequences that can be taught now */
-export const teachable = (seqs: readonly Sequence[]): Sequence[] => seqs.slice();
 export const isLearned = (p: Progress, id: string): boolean => p.learned.includes(id);
 export const learnedCount = (p: Progress, seqs: readonly Sequence[]): number => seqs.filter((q) => isLearned(p, q.id)).length;
 

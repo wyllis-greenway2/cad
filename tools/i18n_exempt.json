@@ -43,7 +43,6 @@
  "nothing is waiting": "logged for developers, not shown",
  "frame: all": "logged for developers, not shown",
  "(display-mode: standalone)": "a CSS media query, value or animation",
- "background 1.6s ease-out": "a CSS media query, value or animation",
  "steps({0}, end)": "a CSS media query, value or animation",
  "{0}\nenv {1} on {2} paused {3} awake {4} quiet {5} down {6}\ncurrent {7}  next {8}\n": "a debug read-out for developers",
  "Help request ({0})": "an e-mail to the makers of the app, who read English",

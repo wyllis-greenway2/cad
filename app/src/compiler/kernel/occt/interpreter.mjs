@@ -79,7 +79,7 @@ function importedSolids(op, ctx, solids) {
  * A solid from a closed triangle mesh whose triangles all run the same way (counter-clockwise seen from outside): a face for each triangle, sewn into a shell and made a solid, then the neighbouring faces that lie in
  * one plane (and edges that run on in one line) are joined, so a flat face of the part is one face again. Throws with the reason when it does not make a valid solid.
  */
-export function solidOfMesh(mesh) {
+function solidOfMesh(mesh) {
   const { vertices: v, triangles: t } = mesh;
   const at = (i) => [v[3 * i], v[3 * i + 1], v[3 * i + 2]];
   const faces = [];
@@ -112,7 +112,7 @@ function twistedSolid(outer, holes, h, twist, origin) {
 }
 
 /** The solids in the text of a STEP file, in millimetres (the reader converts the file's own units); each is checked. Throws with the reason when there is none or one is not a valid solid. */
-export function readStep(text) {
+function readStep(text) {
   if (!/^\s*ISO-10303-21/.test(text)) throw new Error("this is not a STEP file (it does not start with ISO-10303-21)");
   if (!/END-ISO-10303-21/.test(text)) throw new Error("this STEP file is cut short (it has no END-ISO-10303-21 at its end): it may not have been copied or saved whole"); // (`files-07`)
   const oc = getOC();
@@ -136,7 +136,7 @@ export function readStep(text) {
 }
 
 /** The solids in the text of a BREP file (OpenCASCADE's own format, also what FreeCAD keeps its shapes in), or in several, joined by a NUL: BREP has no unit, so the numbers are millimetres. Each is checked. Throws with the reason when there is none or one is not valid. */
-export function readBrep(text) {
+function readBrep(text) {
   const oc = getOC();
   const [r, gc] = localGC();
   const solids = [];
@@ -293,8 +293,6 @@ export function bounds(shape) {
   return { min: b[0], max: b[1] };
 }
 
-const AXIS = { X: 0, Y: 1, Z: 2 };
-
 /**
  * Edge query (JSON, not an index):
  *   { all: true }
@@ -311,7 +309,7 @@ const inQueryPlane = (f, shape, query) => {
 };
 
 /** Apply an edge query to a replicad EdgeFinder (so fillet/chamfer can use it as their filter). */
-export function edgeFinder(f, shape, query) {
+function edgeFinder(f, shape, query) {
   if (query.direction) f = f.inDirection(query.direction);
   if (query.inPlane) {
     f = inQueryPlane(f, shape, query);
@@ -347,7 +345,7 @@ export function selectFaces(shape, query) {
 /**
  * The face an operation names (`dec_stable_reference_mechanism`): by the name it carries when the body has names, else by the numbers it carries; a name the body no longer has is an error, not another face.
  * A pull made before the moves and turns it was recorded after (`ref.moved`, `floatRounds` in `graph.ts`; `in_2992`, as a round wall's, `namedCyl`) has numbers of another place: there only the name finds the
- * face, a body that keeps no names is an error too, and the error says "flat face" so that `compile` can tell it (`WALL_NAME_GONE` in `graph.ts`: the model is asked again with that step left out).
+ * face, a body that keeps no names is an error too, and the error says "flat face".
  */
 function namedRef(op, ctx) {
   const name = op.ref?.name;
@@ -509,6 +507,78 @@ function curvedFacesOf(shape, ref, names) {
   }
   if (!found.size) throw new Error("face not found (the model changed since this step was made)");
   return [...found.values()];
+}
+
+/**
+ * A diameter change checked (`in_2905`'s fault met again on other bodies): the kernel's cut or fuse of the ring can hand back the body unchanged, or in pieces with the ring's own part of it kept, as a valid
+ * solid and with no word. What a right answer must be, whatever the body: the old wall lies inside the ring (the ring reaches a hair past it), so none of it is left as a surface of the result; the volume
+ * grows (a fuse) or shrinks (a cut), never the other way, and by no more than the ring's own; and a ring fused to the body makes no new body.
+ * Between two ends the ring is all the way round, so any face on the old wall's cylinder that reaches into the wall's length is the old wall (`ofFace` null). A ring ended by the faces carried on to it
+ * (`carriedWallRing`) is only where the wall was: there it is points of the old wall `ofFace` that must be gone, as another wall of the same cylinder may rightly stand beside it. Its pieces' own volume is not
+ * held against the change: the kernel measured one of them smaller than what it rightly took (a wall with a crossing hole of its own size). The volume is held only to half a hundredth of the body's: an
+ * earlier boolean can have left a face of the body handed in wrong (a diameter changed twice: 5 mm3 of 16421), and a right answer of it is not to be refused for that; the answers that are wrong in volume
+ * alone are wrong by far more (the body gone, or only the ring left).
+ */
+const RING_FAILED = "the kernel could not make that size (it may be too small, too big, or run into another part of the model)";
+const RING_CHECK = { least: 1e-5, radius: 1e-6, off: 1e-5, end: 2e-3, volume: 5e-3, on: 1e-6, rim: 1e-2 };
+/** The faces of a shape on the cylinder of the old wall that reach into the wall's own length. */
+function oldWallFaces(shape, { exact, axis, R2 }) {
+  const near = Math.min(RING_CHECK.radius, Math.abs(R2 - exact.radius) / 2), margin = Math.min(RING_CHECK.end, (exact.hi - exact.lo) / 4);
+  return facesOf(shape).filter((f) => {
+    if (f.geomType !== "CYLINDRE") return false;
+    const cyl = f._geomAdaptor().Cylinder(), ax = cyl.Axis();
+    if (!(Math.abs(cyl.Radius() - exact.radius) <= near)) return false;
+    const L = ax.Location(), D = ax.Direction(), l = [L.X(), L.Y(), L.Z()], d = [D.X(), D.Y(), D.Z()];
+    if (Math.abs(Math.abs(d[axis]) - 1) > 1e-6 || [0, 1, 2].some((i) => i !== axis && Math.abs(l[i] - exact.center[i]) > RING_CHECK.off)) return false;
+    const [a, b] = f.boundingBox.bounds;
+    return Math.min(b[axis], exact.hi) - Math.max(a[axis], exact.lo) > margin;
+  });
+}
+/** Points well inside a face (on it, and away from its rim). */
+function pointsInside(f) {
+  const out = [], rim = edgesOf(f);
+  const clear = Math.min(RING_CHECK.rim, Math.sqrt(faceArea(f) || 0) / 20);
+  for (const u of [0.13, 0.37, 0.61, 0.87]) for (const v of [0.29, 0.5, 0.71]) {
+    const p = f.pointOnSurface(u, v), q = makeVertex([p.x, p.y, p.z]);
+    if (measureDistanceBetween(q, f) <= RING_CHECK.on && rim.every((e) => measureDistanceBetween(q, e) > clear)) out.push(q);
+  }
+  return out;
+}
+/** Whether `out` is what the ring of a new size makes of a body that was `was` (its volume and number of bodies, read before the boolean). */
+function ringDone(out, was, { add, exact, axis, R2, ringVolume = 0, ofFace = null }) {
+  const v = measureVolume(out), slack = RING_CHECK.volume * (was.v + ringVolume) + 1e-9;
+  const most = ofFace ? Infinity : ringVolume + slack;
+  if (add ? v < was.v - slack || v - was.v > most : v > was.v + slack || was.v - v > most) return false;
+  if (add && solidsOf(out).length > was.n) return false;
+  if (!(Math.abs(R2 - exact.radius) > RING_CHECK.least)) return true; // (too small a change to tell the two walls apart)
+  const left = oldWallFaces(out, { exact, axis, R2 });
+  if (!left.length || !ofFace) return !left.length;
+  return !pointsInside(ofFace).some((q) => left.some((f) => measureDistanceBetween(q, f) <= RING_CHECK.on));
+}
+/**
+ * The ring of a new size made again when the first answer was not right (`ringDone`), each time on a copy of the body as it was. Every way is the same ring, so a right answer is the same shape: the ring
+ * mirrored or turned about its own axis (its seam elsewhere), run on past the wall's ends where only air is there (`longer`), or the body fused to it rather than it to the body. The first answer that
+ * is a valid solid and passes the same check is taken; with none the step fails.
+ */
+function ringAgain(spare, was, how, ring, longer) {
+  const { add, exact, axis } = how;
+  const dir = [0, 1, 2].map((k) => (k === axis ? 1 : 0));
+  const join = (body, r) => (add ? body.fuse(r) : body.cut(r));
+  const ways = [
+    (body) => join(body, ring().mirror(["XZ", "XY", "XZ"][axis], exact.center)),
+    (body) => join(body, ring().rotate(180, exact.center, dir)),
+    (body) => join(body, ring().rotate(90, exact.center, dir)),
+    (body) => join(body, ring().rotate(37, exact.center, dir)),
+    ...(longer ? [(body) => join(body, longer())] : []),
+    ...(add ? [(body) => ring().fuse(body)] : []),
+  ];
+  for (const way of ways) {
+    try {
+      const out = way(deepCopy(spare));
+      if (ringDone(out, was, how) && isValidSolid(out)) return out;
+    } catch { /* (the next way) */ }
+  }
+  throw new Error(RING_FAILED);
 }
 
 /** A profile (points in the XZ plane: x = distance from the axis, y = height) revolved once about Z, then put on an axis (0 X, 1 Y, 2 Z) starting at `at`. */
@@ -2119,7 +2189,9 @@ const OPS = {
     const rounded = blends.lo.h > 0 || blends.hi.h > 0;
     const fits = rounded && R2 > Math.max(blends.lo.r, blends.hi.r) + 1e-6;
     const at = [...exact.center];
-    let ring, note;
+    // (read before any boolean, and a copy kept: the answer is checked against them, and made again from it when it is wrong, `ringDone`)
+    const was = { v: measureVolume(t), n: solidsOf(t).length }, spare = deepCopy(t);
+    let ring, longer = null, note;
     // The faces next to the wall (`in_2942`): read for every wall, so that a wall whose ends were not carried on never goes without a word (a search that fails says so too).
     let found = null, carried = null;
     try { found = wallNeighbours(t, face, exact, op.ref.axis); } catch { carried = { why: "the faces next to the wall could not be read from the kernel" }; }
@@ -2145,30 +2217,43 @@ const OPS = {
       // the old wall's profile reaches a hair past it, into the air where the ring cuts and into the material where it fuses, so the ring's face is never on the wall's own (a boolean of two cylinder faces that coincide
       // within a rounding left a turned body unchanged, with no word: `in_2905`)
       const eps = 1e-3, old = R2 < R ? R + eps : R - eps;
-      ring = revolvedArcs([...there(old), ...back(R2)], op.ref.axis, at);
+      ring = () => revolvedArcs([...there(old), ...back(R2)], op.ref.axis, at);
     } else {
       const h = hi2 - lo2;
       at[op.ref.axis] = lo2;
       // the ring runs from the old wall to the new one, and reaches a hair past the old wall on the side where the old wall is, so no paper-thin sheet of the old wall is left behind
       const eps = 1e-3;
       const [inner, outer] = R2 > R ? [R - eps, R2] : [R2, R + eps];
-      // A plain disc whose wall is stored in two or more pieces, made smaller: the ring is made to run past the wall's two ends (only air is there, so what is cut is the same). With the ends flush with the disc's
-      // own, a hair from such a wall, this boolean took seconds (2 s here, 5 s on the owner's phone). No other body is touched: on others the longer ring listed faces and edges in another order, or left a
-      // side face's axis point elsewhere (after review). The profile starts at the top, so that the new wall has its axis point where it had it: later steps find the wall by that point.
+      // A plain disc whose wall is stored in two or more pieces, made smaller, or the bore of a plain tube made larger: the ring is made to run past the wall's two ends (only air is there, so what is cut is the same).
+      // With the ends flush with the body's own, a hair from such a wall, this boolean took seconds (2 s here, 5 s on the owner's phone). No other body is touched: on others the longer ring listed faces, edges or mesh
+      // points in another order, or left a side face's axis point elsewhere (after review; a block with a hole included). The profile starts at the top, so that the new wall has its axis point where it had it: later
+      // steps find the wall by that point. The inner side starts there; the outer side (the new wall of a bore) has a point at the bottom, where its axis point is.
       const disc = () => {
-        if (!(R2 < R) || !convex) return false;
-        const k = op.ref.axis;
+        if (add || (!convex && lumpsOf(t).length !== 1)) return false;
+        const k = op.ref.axis, across = [0, 1, 2].filter((i) => i !== k);
+        const coaxial = (f) => {
+          const cy = f._geomAdaptor().Cylinder(), L = cy.Location(), D = cy.Axis().Direction(), at = [L.X(), L.Y(), L.Z()];
+          return Math.abs([D.X(), D.Y(), D.Z()][k]) > 1 - 1e-9 && across.every((i) => Math.abs(at[i] - exact.center[i]) < 1e-6);
+        };
+        // (the outer wall of a tube: a round face about the same axis, wider than the new bore)
+        const outside = (f) => f._geomAdaptor().Cylinder().Radius() > R2 + 0.01;
         let walls = 0;
         for (const f of facesOf(t)) {
           const [a, b] = f.boundingBox.bounds;
           if (f.geomType === "PLANE" && b[k] - a[k] < 1e-6 && (Math.abs(a[k] - lo2) < 1e-6 || Math.abs(a[k] - hi2) < 1e-6)) continue;
           // (a piece of the wall: a cylinder that runs from end to end and reaches no farther across than the wall)
-          if (f.geomType !== "CYLINDRE" || Math.abs(a[k] - lo2) > 1e-6 || Math.abs(b[k] - hi2) > 1e-6 || [0, 1, 2].some((i) => i !== k && (a[i] < exact.center[i] - R - 1e-6 || b[i] > exact.center[i] + R + 1e-6))) return false;
-          walls++;
+          if (f.geomType !== "CYLINDRE" || Math.abs(a[k] - lo2) > 1e-6 || Math.abs(b[k] - hi2) > 1e-6) return false;
+          if (!convex && !coaxial(f)) return false;
+          if (across.every((i) => a[i] >= exact.center[i] - R - 1e-6 && b[i] <= exact.center[i] + R + 1e-6)) walls++;
+          else if (convex || !outside(f)) return false;
         }
-        return walls >= 2;
+        return walls >= (convex ? 2 : 1);
       };
-      const plain = () => revolved(disc() ? [[inner, h], [inner, -1], [outer, -1], [outer, h + 1], [inner, h + 1]] : [[inner, 0], [outer, 0], [outer, h], [inner, h]], op.ref.axis, at);
+      const past = () => (R2 < R ? [[inner, h], [inner, -1], [outer, -1], [outer, h + 1], [inner, h + 1]] : [[inner, h], [inner, -1], [outer, -1], [outer, 0], [outer, h + 1], [inner, h + 1]]);
+      const plain = () => revolved(disc() ? past() : [[inner, 0], [outer, 0], [outer, h], [inner, h]], op.ref.axis, at);
+      // (the ring run past both ends, one of the ways a cut is made again where nothing of the body is past them, `ringAgain`)
+      const alone = () => { const [a, b] = t.boundingBox.bounds; return a[op.ref.axis] >= lo2 - 1e-6 && b[op.ref.axis] <= hi2 + 1e-6; };
+      if (!add && !rounded && alone()) longer = () => revolved(past(), op.ref.axis, at);
       // An end that is not flat and square to the axis (`in_2942`): the faces the wall ends on are carried on as surfaces to the wall's new place, so a hole made smaller is the same hole (no pipe standing out
       // past a slanted face) and one made larger leaves no lip under it. Between square ends (and beside faces that run along the axis) the plain ring is already that, and is made as it always was. A wall
       // with a rounded end keeps the plain ring too (the round is not carried on).
@@ -2179,18 +2264,27 @@ const OPS = {
         try { made = deepCopy(t); for (const piece of carried.pieces) made = add ? made.fuse(piece) : made.cut(piece); } catch { made = null; }
         // A rough answer while the wall is dragged leaves the kernel's check of the whole body out, as every step's does (`dec_speed_rules`: it is kept as unchecked and made again whole when the pointer is
         // let go); a whole answer is checked here, once, and says so (`checked`), so that the compiler does not check the same body a second time.
-        if (made && measureVolume(made) > WALL_CARRY.nothing && (quickNow || isValidSolid(made))) {
+        if (made && measureVolume(made) > WALL_CARRY.nothing && ringDone(made, was, { add, exact, axis: op.ref.axis, R2, ofFace: face }) && (quickNow || isValidSolid(made))) {
           const said = carried.open ? "one end of this wall has no face that ends it all the way round, so at that end the wall stops where it did, cut off square" : null;
           return { kind: "solid", shape: made, ...(quickNow ? {} : { checked: true }), ...(said ? { note: said } : {}), pulled: { cyl: true, o: [...exact.center], n: axisDir, r0: R, r1: R2 } };
         }
+        // A sound body with part of the old wall still on it: the faces it ends on are not where a ring all the way round would be right either (it would put material back where the wall was cut away), so the step fails.
+        if (made && measureVolume(made) > WALL_CARRY.nothing && (quickNow || isValidSolid(made))) throw new Error(RING_FAILED);
         carried = { why: "the kernel could not join the wall at its new place to the faces it ends on", unjoined: true }; // (`unjoined`: the one failure a wall's axis a hair askew makes, `inAxisFrame` tries the wall's own)
       }
-      ring = plain();
+      ring = plain;
       if (rounded) note = "the rounded corner at the end of the wall does not fit at its new place: the corner is square" + (roundedSaid ? `; and ${roundedSaid}` : "");
       else if (carried) note = `the faces this wall ends on could not be carried on to its new place (${carried.why}), so ${between}`;
     }
-    const shape = add ? t.fuse(ring) : t.cut(ring);
-    return { kind: "solid", shape, ...(note ? { note } : {}), ...(carried?.unjoined && !rounded ? { uncarried: true } : {}), pulled: { cyl: true, o: [...exact.center], n: axisDir, r0: R, r1: R2 } }; // (the wall keeps its name at its new radius, `in_2041`)
+    const first = ring(), how = { add, exact, axis: op.ref.axis, R2, ringVolume: Math.abs(measureVolume(first)) };
+    let shape = add ? t.fuse(first) : t.cut(first);
+    // (a rough answer leaves the kernel's own check out, `dec_speed_rules`; a whole one is checked here, so that a broken answer too is made again, and says so, so that it is not checked twice)
+    // (not where the faces the wall ends on could not be carried on: there the ring all the way round is only a stand-in, and made again another way it could pass with material where the wall was cut away)
+    if (!ringDone(shape, was, how) || (!quickNow && !isValidSolid(shape))) {
+      if (carried) throw new Error(RING_FAILED);
+      shape = ringAgain(spare, was, how, ring, longer);
+    }
+    return { kind: "solid", shape, ...(quickNow ? {} : { checked: true }), ...(note ? { note } : {}), ...(carried?.unjoined && !rounded ? { uncarried: true } : {}), pulled: { cyl: true, o: [...exact.center], n: axisDir, r0: R, r1: R2 } }; // (the wall keeps its name at its new radius, `in_2041`)
   },
 
   /**

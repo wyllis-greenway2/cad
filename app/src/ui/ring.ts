@@ -3,12 +3,12 @@
 // that closes them again); the rings are all the same size and share a centre. It displays what the interaction layer says and reports which was chosen.
 import { iconKey } from "./icons.ts";
 import { t } from "../shared/i18n.ts";
-import { roundButton, COARSE, TOUCH_MIN } from "./look.ts";
-import { C as COLOR, LAYER, RING_BLUR } from "../shared/style.ts"; // (`C` is the ring's centre in this file)
+import { roundButton, BAR_BTN, COARSE } from "./look.ts";
+import { C as COLOR, LAYER, RING_BLUR, SPACE_PX } from "../shared/style.ts"; // (`C` is the ring's centre in this file)
 
 export interface RingItem { id: string; label: string; icon: string; enabled: boolean; why: string | null; dim?: boolean; children?: RingItem[] }
-const SIZE = COARSE ? TOUCH_MIN : 36;
-const GAP = 8;
+const SIZE = BAR_BTN; // (the round pill: 34, a finger 44)
+const GAP = SPACE_PX.row;
 const MS = 280; // the unfolding
 const STAGGER = 22;
 /** A ring has at most fifteen options (`in_2106`, the cap of `in_1922`) and a Back bubble: the circle is as wide as its bubbles need, one round, never a second row. */
@@ -51,8 +51,8 @@ export function createRing(host: HTMLElement, onChoose: (id: string) => void, on
       const a = acts.get(b);
       const on = i === k;
       b.style.transform = on ? "scale(1.22)" : "scale(1)";
-      b.style.boxShadow = on ? `0 0 0 3px ${COLOR.tealGlow45}` : "";
-      if (a?.live) b.style.borderColor = on ? (a.id === "back" ? COLOR.danger : COLOR.teal) : a.id === "back" ? COLOR.danger : COLOR.lineSoft;
+      b.style.boxShadow = on ? `0 0 0 3px ${COLOR.tealGlow}` : "";
+      if (a?.live) b.style.borderColor = on ? (a.id === "back" ? COLOR.red : COLOR.teal) : a.id === "back" ? COLOR.red : COLOR.line;
     });
   };
   const pos = (a: number) => { const r = C.R; return { left: Math.round(C.x + Math.cos(a) * r - SIZE / 2), top: Math.round(C.y + Math.sin(a) * r - SIZE / 2) }; };

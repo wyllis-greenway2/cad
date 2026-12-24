@@ -5,9 +5,9 @@ import type { AppState } from "./interaction/control/state.ts";
 import type { Session } from "./interaction/session.ts";
 import type { Intent } from "./shared/input.ts";
 import type { Notice } from "./interaction/notice.ts";
-import { ENVS, LEAVE, leaveFor, LEAVE_SEQ, gameAgain, flyLabels, ARROWS as ARROW_LABELS, letGo, lessonAsSet, type Env, type Lesson, type Sequence, isScreen, type Target } from "./interaction/guide/lessons.ts";
+import { ENVS, leaveFor, LEAVE_SEQ, gameAgain, flyLabels, ARROWS as ARROW_LABELS, letGo, lessonAsSet, type Env, type Lesson, type Sequence, isScreen, type Target } from "./interaction/guide/lessons.ts";
 import { observe, type ActionId, type Facts } from "./interaction/guide/facts.ts";
-import { did as didP, fresh, known, learnedCount, load, pick, save, setMark, skip, type PickCtx, type Progress } from "./interaction/guide/progress.ts";
+import { did as didP, known, learnedCount, load, pick, save, setMark, skip, type PickCtx, type Progress } from "./interaction/guide/progress.ts";
 import { BEGINNER, isCourse, lessonList, modelOf, sequencesOfCourse, teaches } from "./interaction/guide/courses.ts";
 import { factsOf } from "./interaction/guide/read.ts";
 import { NOTICE_SEQ, isNotice, noticeFor, stuckFor } from "./interaction/guide/notice.ts";
@@ -30,7 +30,7 @@ import { drawWorld, type WorldFrame } from "./ui/guideworld.ts";
 import type { RingItem } from "./ui/ring.ts";
 import { settings } from "./shared/settings.ts";
 import type { Vec3 } from "./math/vec.ts";
-import { C, LAYER, MONO, RADIUS, fontOf, lineOf } from "./shared/style.ts";
+import { C, LAYER, MONO, RADIUS, SPACE, fontOf, lineOf } from "./shared/style.ts";
 
 const L = settings.learn;
 const DONE_DEMO: Lesson["demo"] = { track: [[0, 120, 66], [1, 120, 66]], scene: { kind: "keys", keys: [] } };
@@ -136,7 +136,7 @@ export function createLearn(p: LearnParts) {
     zoom = 0,
     suspended = false; // (the page is in a context the lessons are not about, a drawing's sheet: the bar and the tags are off and nothing there counts as learned, `in_2711`)
   // `?learn=debug`: what the guide sees and why it shows what it shows, in the corner (for finding out why a tag does not come)
-  const debug = params.get("learn") === "debug" ? document.body.appendChild(Object.assign(document.createElement("pre"), { style: `position:fixed;right:8px;bottom:8px;z-index:${LAYER.record};max-width:46vw;max-height:60vh;overflow:auto;margin:0;padding:8px;font:${fontOf("small", undefined, "record", MONO)};background:${C.learnPanel};border:${lineOf(C.line)};border-radius:${RADIUS.box};pointer-events:none;white-space:pre-wrap` })) : null;
+  const debug = params.get("learn") === "debug" ? document.body.appendChild(Object.assign(document.createElement("pre"), { style: `position:fixed;right:8px;bottom:8px;z-index:${LAYER.record};max-width:46vw;max-height:60vh;overflow:auto;margin:0;padding:${SPACE.row};font:${fontOf("small", undefined, "record", MONO)};background:${C.paperVeil};border:${lineOf(C.line)};border-radius:${RADIUS.box};pointer-events:none;white-space:pre-wrap` })) : null;
   if (!isCourse(progress.course)) progress = { ...progress, course: BEGINNER, taught: false }; // (a lesson kept by a page that had it, gone now)
   /** the sequences of the lesson picked (`courses.ts`) */
   const list = (): readonly Sequence[] => sequencesOfCourse(progress.course, progress.env ?? "mouse");
@@ -904,7 +904,7 @@ export function createLearn(p: LearnParts) {
       if (facts.wallPull) { const d = p.state().drag; if (d && "handle" in d) wallDragged = true; } // (the arrow was dragged)
       else if (wallFrom !== null) { if ((facts.cursor > wallFrom || wallDragged) && !facts.sketching) did("face.pulled"); wallFrom = null; wallDragged = false; } // (pulled and kept, or pulled and then given up by a click elsewhere: the person did what the step asked, so it is not asked again for ever, `in_3086`)
       prev = facts;
-      { const many = progress.on && !progress.paused && p.inPractice() && facts.bodies >= 2; if (many !== extras) { extras = many; extrasFlip = true; } }
+      { const many = progress.on && !progress.paused && p.inPractice() && !mini() && facts.bodies >= 2; /* (a mini lesson's own model may have several) */ if (many !== extras) { extras = many; extrasFlip = true; } }
       if (progress.on && !progress.paused && p.inPractice()) progress = known(progress, list(), facts); // (only the practice part says what is known: the person's own solid, on the page before the lessons move to their project, marked Extrude learned and the lesson then said "Your solid is gone")
       if (progress !== saved) {
         saved = progress;

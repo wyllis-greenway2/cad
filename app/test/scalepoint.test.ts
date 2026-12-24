@@ -16,7 +16,7 @@ import { gizmoOf } from "../src/interaction/control/handles.ts";
 import { frameOf } from "../src/interaction/frame.ts";
 import { BODY_OBJECT } from "../src/compiler/body.ts";
 import { entryOf } from "../src/interaction/entry.ts";
-import { startOp, opCommand, valueOf } from "../src/interaction/operations.ts";
+import { opCommand, valueOf } from "../src/interaction/operations.ts";
 import type { Op } from "../src/interaction/operations.ts";
 import { reopenMotion } from "../src/interaction/roundedit.ts";
 import { faceMiddle } from "../src/operation/mates.ts";

@@ -139,14 +139,17 @@ export interface Facts {
   picked: number;
   /** the Project tool has had its kind of lines chosen */
   linesChosen: boolean;
-  /** Subtract has had the bodies to cut confirmed: it now waits for the ones that cut */
-  targetsChosen?: boolean;
   /** how many parts (or whole bodies) the Parts, Subtract or Intersect bubbles are keeping */
   partsKept?: number;
   /** the Fastener tool's panel is open (the page says it: `learn.ts`) */
   holesOpen?: boolean;
   /** a question (a dialog) is open (the page says it: `learn.ts`) */
   asking: boolean;
+  /** Subtract: its bubbles are up (`cutting`), or it is asking which bodies (`asksBodies`); how many bodies are cut, and whether the two sides were swapped */
+  cutting?: boolean;
+  asksBodies?: boolean;
+  cutTargets?: number;
+  cutSwapped?: boolean;
   /** the open hollow's mode: the faces picked are the open ones, or the walls kept, or nothing is open */
   hollowMode?: string;
   /** how many points the armed tool has had set (0: none, or no tool) */

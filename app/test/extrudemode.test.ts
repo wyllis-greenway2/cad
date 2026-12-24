@@ -7,7 +7,6 @@ import { createSession, scene, run } from "../src/interaction/session.ts";
 import type { Session } from "../src/interaction/session.ts";
 import { drawSquaredRectangle } from "../src/operation/build.ts";
 import { loopFaceRef } from "../src/operation/loops.ts";
-import { nextId } from "../src/operation/scene.ts";
 import { consumed } from "../src/operation/ownership.ts";
 import { startOp } from "../src/interaction/operations.ts";
 import { runOp } from "../src/interaction/runop.ts";

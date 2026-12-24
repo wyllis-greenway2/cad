@@ -5,8 +5,8 @@ import type { Stamped } from "./usage.ts";
 
 /** The events of one visit: `startedAt` is the clock time the visit began, ms, and each event's `t` is counted from it. */
 export interface Segment { session: string; startedAt: number; events: Stamped[] }
-export const OUTBOX_MAX_EVENTS = 3000;
-export const OUTBOX_MAX_AGE_MS = 90 * 24 * 3600 * 1000;
+const OUTBOX_MAX_EVENTS = 3000;
+const OUTBOX_MAX_AGE_MS = 90 * 24 * 3600 * 1000;
 
 export interface Outbox {
   add(session: string, startedAt: number, e: Stamped): void;

@@ -67,7 +67,7 @@ test("the history says a step's length in the number system in use", () => {
 });
 
 import { areaText } from "../src/shared/units.ts";
-import { appRows, fabricateRows } from "../src/interaction/appmenu.ts";
+import { fabricateRows } from "../src/interaction/appmenu.ts";
 import { importDialog } from "../src/interaction/transfer.ts";
 import { IMPORT_DEFAULTS } from "../src/interaction/importfile.ts";
 import { createState, reduce } from "../src/interaction/controller.ts";

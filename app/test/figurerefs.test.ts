@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { kernel } from "../src/compiler/kernel/index.ts";
-import { openSession, scene, saveText, run } from "../src/interaction/session.ts";
+import { openSession, scene, saveText } from "../src/interaction/session.ts";
 import { startOp } from "../src/interaction/operations.ts";
 import { runOp } from "../src/interaction/runop.ts";
 import { figuresOf, figureParams, joinRefs, splitRefs } from "../src/operation/scene.ts";

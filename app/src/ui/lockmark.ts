@@ -3,12 +3,13 @@
 // both draw it here, so the two cannot drift apart.
 import { iconSvg } from "./icons.ts";
 import { settings } from "../shared/settings.ts";
+import { SPACE } from "../shared/style.ts";
 
 /** Put the padlock's look on `lock` for a locked or measured number; `pressable` is whether a press changes it. Returns it, so a caller can go on with the element. */
 export function paintLock(lock: HTMLElement, locked: boolean, pressable: boolean): HTMLElement {
   const key = locked ? "lock" : "unlock";
   if (lock.dataset.k !== key) { lock.dataset.k = key; lock.innerHTML = iconSvg(key); }
-  lock.style.cssText = `display:inline-flex;padding:2px;cursor:${pressable ? "pointer" : "default"};opacity:${locked ? 1 : 0.8};color:${locked ? settings.theme.sketch.bubbleHeld : "inherit"}`;
+  lock.style.cssText = `display:inline-flex;padding:${SPACE.hair};cursor:${pressable ? "pointer" : "default"};opacity:${locked ? 1 : 0.8};color:${locked ? settings.theme.sketch.bubbleHeld : "inherit"}`;
   return lock;
 }
 

@@ -5,8 +5,8 @@ import type { Layer, Op } from "./sheetops.ts";
 const LAYERS: Record<Layer, { colour: number; type: string }> = { border: { colour: 7, type: "CONTINUOUS" }, visible: { colour: 7, type: "CONTINUOUS" }, hidden: { colour: 8, type: "DASHED" }, text: { colour: 7, type: "CONTINUOUS" }, dim: { colour: 4, type: "CONTINUOUS" } };
 const NAME: Record<Layer, string> = { border: "BORDER", visible: "VISIBLE", hidden: "HIDDEN", text: "TEXT", dim: "DIM" };
 const num = (v: number): string => (Math.round(v * 10000) / 10000).toString();
-/** A word in the DXF's own codes (the diameter, degree and plus-minus signs have theirs); what it cannot hold is a question mark. */
-const word = (t: string): string => { let out = ""; for (const ch of t) out += ch === "Ø" ? "%%c" : ch === "°" ? "%%d" : ch === "±" ? "%%p" : ch >= " " && ch <= "~" ? ch : ch === "×" ? "x" : ch === "·" ? "." : "?"; return out; };
+/** A word in the DXF's own codes: the diameter, degree and plus-minus signs have theirs, any other letter is written by its number (`\U+XXXX`, the old versions' way to carry every script, `in_3324`: whether it is drawn depends on the reading program's font); a letter past the first 65536 is a question mark. */
+const word = (t: string): string => { let out = ""; for (const ch of t) out += ch === "Ø" ? "%%c" : ch === "°" ? "%%d" : ch === "±" ? "%%p" : ch >= " " && ch <= "~" ? ch : ch === "×" ? "x" : ch === "·" ? "." : ch > "~" && ch.length === 1 && ch >= "\u00a0" ? `\\U+${ch.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0")}` : "?"; return out; };
 
 export function dxfOf(ops: readonly Op[]): string {
   const g: string[] = [];

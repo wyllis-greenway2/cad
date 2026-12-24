@@ -3,7 +3,7 @@
 import { block, column, inBar, onRing, XY, type Chapter, type Course, type Step } from "./kit.ts";
 import type { Facts } from "../facts.ts";
 import { drawChain, drawCircle } from "../../../operation/build.ts";
-import { nextId, type Scene } from "../../../operation/scene.ts";
+import { type Scene } from "../../../operation/scene.ts";
 import type { Command } from "../../../operation/commands.ts";
 import { makeSocketHead, receiverSteps } from "../../../operation/fasteners.ts";
 import { drawnRef, type Ref } from "../../../shared/ref.ts";

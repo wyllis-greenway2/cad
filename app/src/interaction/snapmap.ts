@@ -16,7 +16,7 @@ export const SNAP_OF: Record<Hint["kind"], string> = {
  * Which switch of Settings a snap's constraint is under (`dec_auto_constraint_toggles`; the switches are `settings.sketch.autoConstraints`): the kind of the constraint it is paired with, but a figure's first point tied
  * to the origin ("Fix to origin", `in_2691` question 2 b) has a switch of its own, apart from a corner joined to another corner. The two guides (`GUIDE_SNAPS`) have a switch each, by the kind they are paired with (`in_2706`). A snap with no switch (a mate of bodies) is always an offer.
  */
-export const autoKindOf = (sn: { kind: string; parts: readonly Ref[] }): string => (sn.kind === "coincident" && sn.parts.includes(worldRef("O")) ? "origin" : sn.kind);
+const autoKindOf = (sn: { kind: string; parts: readonly Ref[] }): string => (sn.kind === "coincident" && sn.parts.includes(worldRef("O")) ? "origin" : sn.kind);
 /** Whether the person has asked for this snap's constraint to be made by itself, in place of the offer (`in_2693`, `in_2694`: off unless switched on). `on`: `settings.sketch.autoConstraints`. */
 export const madeItself = (on: Readonly<Record<string, boolean>>, sn: { kind: string; parts: readonly Ref[] }): boolean => on[autoKindOf(sn)] === true;
 

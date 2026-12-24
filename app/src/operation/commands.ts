@@ -17,7 +17,6 @@ import type { Scene, Relation, Step } from "./scene.ts";
 import type { Drawing } from "./drawing.ts";
 import { gridOf } from "./drawing.ts";
 import { fieldKey, gridProblem } from "./titlegrid.ts";
-import type { BlockGrid } from "./titlegrid.ts";
 import { isSheetSize, isViewDir } from "./drawing.ts";
 import { bumpCounter, figureRefs, usesFigures, isSuppressed } from "./scene.ts";
 import { setParameter, removeParameter, linkParam, unlinked, linkRelation, relationUnlinked } from "./paramscene.ts";
@@ -68,7 +67,7 @@ export type Command =
   /** steps put at another place in the list of steps (`dec_feature_history_rows`, `in_2705`: a History row dragged): the steps named, in the order they have, come to stand before the step `before`, or at the end when it is null. One step, or the steps a gear, a cam or a planetary set is made of */
   | { type: "moveSteps"; ids: string[]; before: string | null }
   /** change numbers of a step that is already in the history (pulling a face the body has changes the step that made it: `in_173`) */
-  | { type: "setStepParams"; id: string; params: Record<string, number | string>; /** the numbers given are all of the step's (a step opened again as it was made: what it no longer has is gone, `in_2139`) */ replace?: true }
+  | { type: "setStepParams"; id: string; params: Record<string, number | string>; /** the step's parts too: a Subtract opened again with its sides swapped */ parts?: readonly Ref[]; /** the numbers given are all of the step's (a step opened again as it was made: what it no longer has is gone, `in_2139`) */ replace?: true }
   /** Move or turn a drawn figure in space like an object (`in_135`): its corners (and circles, lines) with the plane they lie on. `turns` are about the world axes through `pivot`, in order, then `translate`.
    *  If the plane is shared with other drawings (a world plane, a face of the body) the figure gets a new drawn plane, named `newPlane`. */
   | { type: "transformFigure"; parts: Ref[]; plane: Ref; newPlane: Ref; turns: { axis: 0 | 1 | 2; angle: number }[]; pivot: Vec3; translate: Vec3; /** made this many times bigger about `pivot`, after the turns (the same all ways; circles too) */ scale?: number; /** other planes that go with the same move or turn, whole (planes made from the plane, `in_2212`) */ planes?: Ref[]; }
@@ -497,7 +496,7 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
     case "setStepParams": {
       const st = s.steps.find((x) => x.id === c.id);
       if (!st) return err(`step ${c.id} does not exist`);
-      return ok({ ...s, steps: s.steps.map((x) => (x.id === c.id ? unlinked({ ...x, params: c.replace ? { ...(x.params.spare !== undefined ? { spare: x.params.spare } : {}), ...c.params } : { ...x.params, ...c.params } }, Object.keys(c.params)) : x)) }); // (a number typed over a tied one lets it go)
+      return ok({ ...s, steps: s.steps.map((x) => (x.id === c.id ? unlinked({ ...x, ...(c.parts ? { parts: [...c.parts] } : {}), params: c.replace ? { ...(x.params.spare !== undefined ? { spare: x.params.spare } : {}), ...c.params } : { ...x.params, ...c.params } }, Object.keys(c.params)) : x)) }); // (a number typed over a tied one lets it go)
     }
     case "removeStep":
       if (!s.steps.some((x) => x.id === c.id)) return err(`step ${c.id} does not exist`);

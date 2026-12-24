@@ -1,10 +1,10 @@
 // The fastener tool's panel (`dec_parts_tool`, `in_931`, `in_932`): the settings of a row of holes as labelled rows in the same panel as the gear box (`ui/panelkit.ts`), in three groups (the hole, where the holes go, the hardware put in),
 // each row with its name, its box, its unit and a line saying what it is. The surfaces are chosen in the view, the holes are drawn there as the numbers change, and this panel only holds the settings. It knows nothing of what they mean: it
 // shows a description and reports the values.
-import { textButton } from "./look.ts";
+import { textButton, ruledRowCss } from "./look.ts";
 import { panelShell, noteBox, setNote, panelTitle, sectionTitle, panelRow, numberInput, choiceSelect, fillSelect, panelButtons } from "./panelkit.ts";
 import type { Row } from "./panelkit.ts";
-import { C, LEADING, TEXT_SIZE, lineOf } from "../shared/style.ts";
+import { C, LEADING, PAD, SPACE, TEXT_SIZE } from "../shared/style.ts";
 import { forDevice } from "../shared/words.ts";
 import { roughLength, roughLengthText, unitName } from "../shared/units.ts";
 
@@ -61,13 +61,13 @@ export function createHolePanel(host: HTMLElement, h: HolePanelHandlers) {
   const oneBoxes = [0, 1].map((i) => { const box = numberInput({ onInput: (t) => h.oneBy(i, t), onEnter: () => h.commit(), onEscape: () => h.close() }); return { box, row: panelRow("", box, "mm") }; });
   el.append(sectionTitle("Where"), where, oneRow.el, ...oneBoxes.map((o) => o.row.el), rows.rowsFrom.el, rows.by.el, rows.value.el, rows.offset.el, rows.shift.el, rows.rowCount.el, rows.rowGap.el, rows.corners.el, rows.ends.el);
   const pointsRow = document.createElement("div");
-  pointsRow.style.cssText = `padding:8px 0;border-top:${lineOf(C.rule)}`;
+  pointsRow.style.cssText = ruledRowCss();
   const pointsBtn = textButton("Make points", { click: () => h.points() });
   pointsBtn.dataset.guidePart = "holesPoints";
   pointsBtn.title = "make a point at each hole, to move precisely with the move tools; the holes then follow the points";
   const pointsHint = document.createElement("div");
   pointsHint.textContent = forDevice("a point at each hole, to move with the move tools (arrows, typed numbers); the holes follow them. In the view: drag a hole to move it, click it and press Delete to take it out");
-  pointsHint.style.cssText = `font-size:${TEXT_SIZE.hint};color:${C.textHint};margin-top:4px;line-height:${LEADING.hint}`;
+  pointsHint.style.cssText = `font-size:${TEXT_SIZE.hint};color:${C.faded};margin-top:${SPACE.tight};line-height:${LEADING.hint}`;
   pointsRow.append(pointsBtn, pointsHint);
   el.append(pointsRow);
   const holeTitle = sectionTitle("The hole picked");
@@ -78,7 +78,7 @@ export function createHolePanel(host: HTMLElement, h: HolePanelHandlers) {
   acrossRow.hint.textContent = "and across it (positive: toward the inside)";
   const putBackBtn = textButton("Put it back", { click: () => h.putBack() });
   const putBackRow = document.createElement("div");
-  putBackRow.style.cssText = "padding:6px 0";
+  putBackRow.style.cssText = `padding:${PAD.dense}`;
   putBackRow.append(putBackBtn);
   const apply = (): void => h.moveBy(along.value, across.value);
   along.addEventListener("input", apply);

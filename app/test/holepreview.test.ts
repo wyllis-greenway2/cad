@@ -7,7 +7,7 @@ import { createSession, run, scene } from "../src/interaction/session.ts";
 import type { Session } from "../src/interaction/session.ts";
 import { drawSquaredRectangle } from "../src/operation/build.ts";
 import { nextId } from "../src/operation/scene.ts";
-import { receiverPlan, receiverStart, receiverStartFor } from "../src/interaction/addpart.ts";
+import { receiverPlan, receiverStart, receiverContext } from "../src/interaction/addpart.ts";
 import type { ReceiverValues } from "../src/interaction/addpart.ts";
 import { holeLines, holesView } from "../src/interaction/holepreview.ts";
 
@@ -64,7 +64,7 @@ test("the plan says why when the settings make no hole, and the panel starts at 
   const bad = receiverPlan(s, vals({ depth: "abc" }));
   assert.ok(!bad.ok && bad.error.includes("numbers"));
   assert.ok(!receiverPlan(select(s, []), vals()).ok);
-  assert.equal(receiverStartFor(s).place, "centre");
+  assert.deepEqual([receiverContext(s)!.places, receiverContext(s)!.lines], [0, 0]); // (nothing picked: the panel begins with the face)
 });
 
 // ---- the path the holes follow, and a line alone ----

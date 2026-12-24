@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import { kernel } from "../src/compiler/kernel/index.ts";
 import { worldRef } from "../src/shared/ref.ts";
 import { createSession, run, scene } from "../src/interaction/session.ts";
-import type { Session } from "../src/interaction/session.ts";
 import { drawRectangle, drawCircle } from "../src/operation/build.ts";
 import { loopFaceRef } from "../src/operation/loops.ts";
 import { flatSnapshot } from "../src/interaction/partsnapshot.ts";

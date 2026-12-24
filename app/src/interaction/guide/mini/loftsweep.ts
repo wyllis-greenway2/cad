@@ -126,7 +126,7 @@ const LOFTS: readonly Chapter[] = [
     steps: [
       redo("loft"),
       finish("loft", (f) => on(f, "smooth")),
-      press("smooth", "Make it smooth", "Click Smooth in the bottom bar.", (f) => inBar(f, "loft") && on(f, "ruled"), "Loft", "smooth"),
+      press("smooth", "Make it smooth", "Click Smooth at the bottom.", (f) => inBar(f, "loft") && on(f, "ruled"), "Loft", "smooth"),
       { id: "pencil", title: "Open the step", say: "Click the pencil beside the loft.", how: "click", when: (f) => !inBar(f, "loft") && f.history, target: [{ dom: ['[data-step] [data-guide-part="numbers"]'] }] },
       { id: "list", title: "Open History", say: "Click History.", how: "click", when: (f) => !inBar(f, "loft") && !f.history, target: [{ dom: ['[data-guide-part="history"]'] }] },
     ],

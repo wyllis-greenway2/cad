@@ -4,8 +4,7 @@ import type { Ref } from "../../shared/ref.ts";
 import { objectOf } from "../objects.ts";
 import { faceEdges } from "../offsetbody.ts";
 import type { Part } from "../../operation/part.ts";
-import { startCut, cutStep, cutParts, startBoolean, keptBodies, BOOLEAN_LABEL } from "../cut.ts";
-import type { CutState } from "../cut.ts";
+import { startCut, cutStep, cutParts, startBoolean, keptBodies, swapSides, askedBodies, BOOLEAN_LABEL } from "../cut.ts";
 import { PROJECT_ID, PROJECT_WORDS, projectCommand } from "../project.ts";
 import type { ProjectState } from "../project.ts";
 import { reopenBooleanCut } from "../roundedit.ts";
@@ -13,7 +12,8 @@ import { scene as sceneOf, selection as selectionOf, run } from "../session.ts";
 import { nextId } from "../../operation/scene.ts";
 import { topItems, breakable } from "../../operation/groups.ts";
 import { withSession } from "./state.ts";
-import { similarTo, DEFAULT_RULES, SIMILAR_RULES } from "../similar.ts";
+import { similarTo, similarWords, DEFAULT_RULES, SIMILAR_RULES } from "../similar.ts";
+import { t } from "../../shared/i18n.ts";
 import type { SimilarRule } from "../similar.ts";
 import type { AppState } from "./state.ts";
 import type { Session } from "../session.ts";
@@ -21,13 +21,12 @@ import { alignPartOf } from "../../operation/alignparts.ts";
 import { alignOffers, bodyAlignOffers } from "../suggest.ts";
 
 const say = (s: AppState, message: string): AppState => ({ ...s, session: { ...s.session, message } });
-const plural = (n: number, noun: string) => `${n} similar ${noun}${n === 1 ? "" : "s"}`;
 
 function apply(s: AppState, base: readonly string[], rules: SimilarRule[]): AppState {
   const r = similarTo(sceneOf(s.session), base as never, rules);
   if (!r.ok) return { ...say({ ...s, similar: null }, r.why) };
   const found = r.refs.length;
-  return { ...s, similar: { base: [...base] as never, rules, refs: r.refs, noun: r.noun }, session: { ...s.session, click: { ...s.session.click, selection: r.refs }, message: `selected ${plural(found, r.noun)}` } };
+  return { ...s, similar: { base: [...base] as never, rules, refs: r.refs, noun: r.noun }, session: { ...s.session, click: { ...s.session.click, selection: r.refs }, message: t("selected {0}", similarWords(found, r.noun)) } };
 }
 
 /**
@@ -168,28 +167,24 @@ export function doCombine(s: AppState, mode: "add" | "intersect"): AppState {
 /** What is said while a Boolean tool asks which bodies to keep (`in_2705`): the minus and the plus in a few plain words, and how it is made or left. */
 const BOOLEAN_ASKS = {
   intersect: "Intersect: Enter or the pulsing button makes it. A body marked \u2212 is removed; click its bubble for + to keep it as well (Esc to leave)",
-  subtract: "Subtract: now click the bodies that cut, then Enter or the pulsing button. A cutting body marked \u2212 is removed; click its bubble for + to keep it (Esc to leave)",
+  subtract: "Subtract: ⇄ swaps sides, − or + tosses or keeps the cutter, then Enter",
   edit: (tool: string) => `${tool}: click a bubble to keep that body (+) or have it removed (\u2212), then Enter or the pulsing button (Esc to leave)`,
 };
-/** Subtract, step 1: click the bodies to cut (any already selected are the first of them); Enter goes on to the cutters. */
+/**
+ * Subtract opens as the Parts tool does (bodies see-through, the result shown): the first body chosen is cut by the others, and a model of two bodies needs no choosing. With more bodies and fewer than two
+ * chosen it asks for them first.
+ */
 export function startSubtract(s: AppState): AppState {
   const why = whyNoBoolean(s.session);
   if (why) return say({ ...s, menu: null }, why);
   const sc = sceneOf(s.session);
   const sel = selectionOf(s.session).filter((r) => sc.parts[r]?.kind === "body");
-  return { ...s, menu: null, picking: null, awaiting: { id: "combine:subtract", label: "Subtract", icon: "subtract", why: "click the bodies to cut, then Enter", many: true, manual: true }, session: { ...s.session, click: { ...s.session.click, selection: sel }, message: "Subtract: click the bodies to cut, then Enter or the pulsing button (Esc to leave)" } };
+  const all = Object.values(sc.parts).filter((p) => p.kind === "body").map((p) => p.ref);
+  if (sel.length >= 2) return openSubtract(s, sel);
+  if (all.length === 2) return openSubtract(s, [...sel, ...all.filter((r) => !sel.includes(r))]);
+  return { ...s, menu: null, picking: null, awaiting: { id: "combine:subtract", label: "Subtract", icon: "subtract", why: "click the body to cut, then cutters, then Enter", many: true, manual: true }, session: { ...s.session, click: { ...s.session.click, selection: sel }, message: "Subtract: click the body to cut, then cutters, then Enter" } };
 }
-/**
- * Subtract while its cutters are being chosen, as the state the bubbles are drawn from and the step is made from (`in_2705`): the bodies to cut, then the cutters clicked so far, each cutter with its plus or minus.
- * Null when Subtract is not at that point. The same state as Intersect's and the Parts tool's (`CutState`), so one control, one click and one way of writing the step serve all three.
- */
-export function subtractAsking(s: AppState): CutState | null {
-  const a = s.awaiting;
-  if (!a?.manual || !a.targets || s.op || s.tool || s.repeat) return null;
-  const sc = sceneOf(s.session);
-  const cutters = selectionOf(s.session).filter((r) => sc.parts[r]?.kind === "body" && !a.targets!.includes(r));
-  return startBoolean("subtract", [...a.targets, ...cutters], a.targets.length, a.kept ?? []);
-}
+const openSubtract = (s: AppState, bodies: Ref[]): AppState => ({ ...s, menu: null, op: null, tool: null, picking: null, awaiting: null, cut: startBoolean("subtract", bodies), session: { ...s.session, click: { ...s.session.click, selection: bodies }, message: BOOLEAN_ASKS.subtract } });
 // ---------- the Project tool of an open sketch (`dec_feature_project_edges`, `in_2703`, `in_2704`): it waits as Subtract does, each click adding to what is projected, with its choices on the bar, and is
 // finished with Enter, the check or a right click. Nothing is drawn until then, and not before the person has chosen what the lines are to be.
 const projectWait = (state: ProjectState): NonNullable<AppState["awaiting"]> => ({ id: PROJECT_ID, label: PROJECT_WORDS.label, icon: "project", why: state.what === "outline" ? PROJECT_WORDS.whyOutline : PROJECT_WORDS.whyPicked, manual: true, project: state });
@@ -239,20 +234,14 @@ function applyProject(s: AppState): AppState {
   if (next.history === s.session.history) return say({ ...s, session: next }, next.message ?? "Project: that could not be made"); // (refused: the reason is said and the tool waits on)
   return withSession({ ...s, awaiting: null, menu: null }, { ...next, click: { ...next.click, selection: [] }, message: next.message ?? made.said });
 }
-/** Subtract: Enter takes the bodies selected as the ones to cut, then as the cutters, and then makes it. */
+/** Enter while a tool that waits for picks is up: Project is applied; Subtract opens on the bodies clicked, the first of them the one cut. */
 export function advanceSubtract(s: AppState): AppState {
   const a = s.awaiting;
   if (!a?.manual) return s;
   if (a.project) return applyProject(s);
   const sc = sceneOf(s.session);
-  const sel = selectionOf(s.session).filter((r) => sc.parts[r]?.kind === "body" && !(a.targets ?? []).includes(r)); // (the bodies to cut stay selected, lit, while the cutters are chosen: they are not cutters, `bodies-12`)
-  if (!sel.length) return say(s, a.targets ? "click the bodies that cut, then Enter" : "click the bodies to cut, then Enter");
-  if (!a.targets) return { ...s, awaiting: { ...a, targets: sel, why: "click the bodies that cut them, then Enter" }, session: { ...s.session, click: { ...s.session.click, selection: sel }, message: BOOLEAN_ASKS.subtract } };
-  const cmd = cutStep(sc, subtractAsking(s)!); // (the cutters with a plus are named in the step as kept, `in_2705`)
-  if (!cmd) return s;
-  const next = run(s.session, cmd);
-  if (next.message) return say({ ...s, awaiting: null, session: next }, next.message);
-  return { ...withSession({ ...s, awaiting: null, menu: null }, { ...next, click: { ...next.click, selection: [] }, message: null }) };
+  const sel = selectionOf(s.session).filter((r) => sc.parts[r]?.kind === "body");
+  return sel.length >= 2 ? openSubtract(s, sel) : say(s, "click the body to cut, then cutters, then Enter");
 }
 /** The pencil of a Subtract or Intersect step (`in_2705`): its bubbles again, as the step has them, on the bodies as they stood before it. `at`: the state gone to the step. Null when it is no such step. */
 export function reopenBoolean(at: AppState, id: string): AppState | null {
@@ -309,14 +298,9 @@ export function pickAlign(s: AppState, under: readonly Ref[]): AppState {
   return { ...s, menu: null, awaiting: null, alignBodies: false, session: { ...s.session, click: { ...s.session.click, selection: pair }, message: alignOffers(sc, pair, true) ? "Align: choose from the bubbles (the pointer over one shows where the body would go)" : "these two line up in every way they can already: nothing would move" } };
 }
 export function doCut(s: AppState, i: Extract<Intent, { type: "cut" }>): AppState {
-  if (!s.cut) {
-    // Subtract's cutters (`in_2705`): the bubble's body is kept or used up; which bodies are kept is held by the body, so a cutter taken out of the selection and others clicked do not move the choice
-    const asking = i.act === "toggle" ? subtractAsking(s) : null, mask = i.act === "toggle" ? i.mask : 0;
-    const body = asking?.bodies.find((_, k) => 1 << k === mask && k >= (asking.whole?.targets ?? 1));
-    if (!asking || !body || !s.awaiting) return s;
-    const was = s.awaiting.kept ?? [];
-    return { ...s, awaiting: { ...s.awaiting, kept: was.includes(body) ? was.filter((r) => r !== body) : [...was, body] } };
-  }
+  if (!s.cut) return s;
+  if (i.act === "swap") return { ...s, cut: swapSides(s.cut) };
+  if (i.act === "toggle" && s.cut.whole && !askedBodies(s.cut.whole.mode, s.cut.bodies.length, s.cut.whole.targets).some((k) => 1 << k === i.mask)) return s; // (a body that is cut has no plus or minus)
   if (i.act === "join") return s.cut.whole ? s : { ...s, cut: { ...s.cut, join: !s.cut.join } }; // (whole bodies are not joined: each kept is a body of its own)
   const keep = s.cut.keep.includes(i.mask) ? s.cut.keep.filter((m) => m !== i.mask) : [...s.cut.keep, i.mask];
   return { ...s, cut: { ...s.cut, keep } };
@@ -330,12 +314,13 @@ export function applyCut(s: AppState): AppState {
   const w = s.cut.whole;
   if (w?.edit) { // a step opened again (`in_2705`): changed in place, one undo; with nothing changed nothing is recorded
     const st = sc.steps.find((x) => x.id === w.edit);
-    if (st && cmd.type === "setStepParams" && keptBodies(st).slice().sort().join(",") === String(cmd.params.kept).split(",").filter(Boolean).sort().join(",")) return { ...s, cut: null, session: { ...s.session, message: null } };
+    if (st && cmd.type === "setStepParams" && st.parts.join("|") === s.cut.bodies.join("|") && keptBodies(st).slice().sort().join(",") === String(cmd.params.kept).split(",").filter(Boolean).sort().join(",")) return { ...s, cut: null, session: { ...s.session, message: null } };
   }
   const next = run(s.session, cmd);
   if (next.message) return say({ ...s, cut: null, session: next }, next.message);
+  if (w?.mode === "subtract") return { ...withSession(s, { ...next, click: { ...next.click, selection: [] }, message: null }), cut: null };
   if (w) {
-    const kept = s.cut.keep.length, n = s.cut.bodies.length; // (only Intersect is made here: Subtract is made by its own Enter, `advanceSubtract`)
+    const kept = s.cut.keep.length, n = s.cut.bodies.length;
     const said = w.edit ? null : kept ? (kept === 1 ? `what the ${n} bodies share is made; the body marked + stays as well: Ctrl+Z undoes it` : `what the ${n} bodies share is made; the ${kept} bodies marked + stay as well: Ctrl+Z undoes it`) : `only where the ${n} bodies overlap is kept: Ctrl+Z undoes it`;
     return { ...withSession(s, { ...next, click: { ...next.click, selection: [] }, message: said }), cut: null };
   }

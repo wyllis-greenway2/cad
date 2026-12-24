@@ -1,15 +1,15 @@
-// Drawings of the hardware for the pickers (`dec_parts_interface`, `in_811`): small line drawings of a part (its side view and its top view) and of a hole's cross-section, made from the real dimensions so a picture is of the size it
+// Drawings of the hardware for the pickers (`dec_parts_interface`, `in_811`): small line drawings of a part (its side view and its top view), made from the real dimensions so a picture is of the size it
 // says. Pure: numbers in, an SVG string out (inline, drawn in the text colour, made here and never from what a person typed).
-import type { FastenerFamily, FastenerSize, ReceiverKind, ClearanceFit } from "../operation/fasteners.ts";
-import { nutDims, washerDims, countersunkDims, socketHeadDims, countersunkProfile, socketHeadProfile, hexagon, receiverProfile, clearanceHole, nutTrap } from "../operation/fasteners.ts";
-import { V } from "../shared/style.ts";
+import type { FastenerFamily, FastenerSize } from "../operation/fasteners.ts";
+import { nutDims, washerDims, countersunkDims, socketHeadDims, countersunkProfile, socketHeadProfile, hexagon } from "../operation/fasteners.ts";
+import { C } from "../shared/style.ts";
 
 type Pt = readonly [number, number];
 const r2 = (n: number): string => String(Math.round(n * 100) / 100);
 const path = (pts: readonly Pt[], close = true): string => `M${pts.map(([x, y]) => `${r2(x)} ${r2(y)}`).join("L")}${close ? "Z" : ""}`;
 const STROKE = 'stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"';
 const FILL = 'fill="currentColor" fill-opacity=".08"';
-const svgOf = (w: number, h: number, body: string, px: number, py: number): string => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${r2(-w / 2)} ${r2(-h / 2)} ${r2(w)} ${r2(h)}" width="${px}" height="${py}" fill="none" aria-hidden="true" style="color:${V.inkDrawing}">${body}</svg>`;
+const svgOf = (w: number, h: number, body: string, px: number, py: number): string => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${r2(-w / 2)} ${r2(-h / 2)} ${r2(w)} ${r2(h)}" width="${px}" height="${py}" fill="none" aria-hidden="true" style="color:${C.ink}">${body}</svg>`;
 /** A shape of mm coordinates (y down) moved by `dx`, `dy`. */
 const at = (pts: readonly Pt[], dx: number, dy: number): Pt[] => pts.map(([x, y]) => [x + dx, y + dy] as const);
 const GAP = 0.45; // (the space between two views, as a share of the biggest size)
@@ -56,25 +56,4 @@ export function partDrawing(family: FastenerFamily, size: FastenerSize, length: 
     + extra.replace(/X/g, r2(cx)).replace(/Y/g, "0")
     + top.map((o) => `<path d="${path(at(o, cx, 0))}" ${STROKE} ${FILL}/>`).join("");
   return svgOf(W, H, body, px, py);
-}
-
-/** The cross-section of a hole in a block: the block's cut face with the receiver's outline taken out of it (a mirrored profile about the axis), at the real size. */
-export function receiverDrawing(kind: ReceiverKind, size: FastenerSize, fit: ClearanceFit, px = 120, py = 96): string {
-  const depth = kind === "nutPocket" ? 10 : 12;
-  const prof = receiverProfile(kind, size, fit, depth); // (x out from the axis, y up, the face at 0, a half a mm above it)
-  const trap = nutTrap(size);
-  const widest = Math.max(...prof.map((p) => p[0]), clearanceHole(size, "coarse") / 2, kind === "nutPocket" ? trap.acrossFlats / 2 : 0);
-  const half = Math.max(widest * 1.7, 5);
-  const bottom = depth;
-  // the hole as a closed outline (y down): a round receiver's profile mirrored about the axis; a nut pocket is the pocket's rectangle over the hole through
-  let hole: Pt[];
-  if (kind === "nutPocket") {
-    const [a, r, m] = [trap.acrossFlats / 2, clearanceHole(size, fit) / 2, trap.depth];
-    hole = [[-a, -0.5], [a, -0.5], [a, m], [r, m], [r, bottom], [-r, bottom], [-r, m], [-a, m]];
-  } else {
-    hole = [...prof.map(([x, y]) => [x, -y] as const), ...[...prof].reverse().map(([x, y]) => [-x, -y] as const)].filter((p, i, all) => i === 0 || all[i - 1]![0] !== p[0] || all[i - 1]![1] !== p[1]);
-  }
-  const block = `M${r2(-half)} 0L${r2(half)} 0L${r2(half)} ${bottom}L${r2(-half)} ${bottom}Z`;
-  const [W, H] = [2 * half * 1.2, bottom * 1.5];
-  return svgOf(W, H, `<g transform="translate(0 ${r2(-bottom / 2)})"><path d="${block}${path(hole)}" fill-rule="evenodd" ${STROKE} fill="currentColor" fill-opacity=".14"/></g>`, px, py); // (drawn from the face down: moved up so the picture is centred in its box)
 }

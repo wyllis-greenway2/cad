@@ -2,7 +2,7 @@
 // what is kept with the browser. The page (`ui/settings.ts`) asks and draws; what it asks with is checked here.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BUILT_IN_FAMILIES, DEFAULT_FAMILY, CUSTOM_LABEL, familyOfPreset, familySettings, type FamilySettings, sameKeys, familyKeys, familyLabel, currentFamily, nextFamilyName, familyNameProblem, saveFamily, renameFamily, deleteFamily, familiesToText, familiesFromText, type SavedFamily } from "../src/interaction/families.ts";
+import { BUILT_IN_FAMILIES, DEFAULT_FAMILY, CUSTOM_LABEL, familyOfPreset, familySettings, sameKeys, familyKeys, familyLabel, currentFamily, nextFamilyName, familyNameProblem, saveFamily, renameFamily, deleteFamily, familiesToText, familiesFromText, type SavedFamily } from "../src/interaction/families.ts";
 import { PRESETS } from "../src/interaction/presets.ts";
 import { AUTO_KINDS, presetKeys, rebind, type Keys } from "../src/interaction/preferences.ts";
 import { settings } from "../src/shared/settings.ts";
@@ -129,8 +129,6 @@ test("[in_2707] the question stands over the Settings page", () => {
 });
 
 // ---- after review: a family is keys only; its line's other settings are offered, named one by one, and never taken with it ----
-/** the other settings as the app has them at first: no constraint made automatically, the simple display, the middle button pans, the wheel forward zooms in */
-const appsOwn = (): FamilySettings => familySettings(DEFAULT_FAMILY)!;
 
 test("[in_2707] the settings that go with a family of the app's own are its line of the presets' table; a saved family has none, it holds keys only", () => {
   for (const f of BUILT_IN_FAMILIES) {

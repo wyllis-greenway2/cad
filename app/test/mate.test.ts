@@ -462,15 +462,15 @@ test("how far a joint may still go is the room to its stops (`in_323`)", () => {
   assert.ok(jointRigid(scene(s), id, "slide", 3), "a picture of the slide while dragging");
 });
 
-test("the edges of a body behind a face stay off while a sketch tool is on (`in_324`, no longer drawn: `in_2152`)", () => {
+test("a body stays solid while a sketch tool is on (the faint edges behind a face, `in_324`, are no longer drawn: `in_2152`)", () => {
   const env = { w: 800, h: 600, now: 0 };
   const empty = createState(createSession(kernel));
-  assert.equal(frameOf(reduce(empty, { type: "runAction", id: "tool:rect" }, env), env).hiddenEdges, false, "no body: nothing to show");
+  assert.equal(frameOf(reduce(empty, { type: "runAction", id: "tool:rect" }, env), env).fadeBody, false, "no body");
   const st = createState(box(createSession(kernel), 0, 0));
-  assert.equal(frameOf(st, env).hiddenEdges, false, "no tool: the usual look");
+  assert.equal(frameOf(st, env).fadeBody, false, "no tool: the usual look");
   const drawing = reduce(st, { type: "runAction", id: "tool:rect" }, env);
   assert.ok(drawing.tool, "the tool is on");
-  assert.equal(frameOf(drawing, env).hiddenEdges, false, "the tool is on and the edges stay off (in_2152)");
+  assert.equal(frameOf(drawing, env).fadeBody, false, "the tool is on and the body is as it is (in_2152)");
 });
 
 test("Mate: a round face's axis perpendicular to a flat face turns the body until the axis is along the face's normal, either face first; it stays where it is (`in_325`)", () => {

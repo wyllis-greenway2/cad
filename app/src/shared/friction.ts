@@ -12,7 +12,7 @@ export const RULES = {
   menuHunting: { ms: 30_000, n: 4 }, rapidClicks: { ms: 2_000, n: 5 }, helpAfter: { ms: 60_000 },
   /** a step taken away within `gapMs` of one made, `n` times in `ms` */ stepRemoved: { ms: 120_000, n: 2, gapMs: 10_000 },
 } as const;
-export const COOLDOWN_MS = 30_000;
+const COOLDOWN_MS = 30_000;
 export interface Signal { name: FrictionName; detail: string }
 
 const intents = (ev: Stamped[]): (Stamped & { kind: "intent" })[] => ev.filter((e): e is Stamped & { kind: "intent" } => e.kind === "intent");
@@ -21,7 +21,7 @@ const since = (ev: Stamped[], ms: number): Stamped[] => { const to = ev[ev.lengt
 const LOOKING = new Set(["menu", "escape", "click", "menuTurn", "hoverEnd", "panel"]);
 
 /** The patterns the newest event completes (the events end at it). */
-export function signalsAtEnd(ev: Stamped[]): Signal[] {
+function signalsAtEnd(ev: Stamped[]): Signal[] {
   const last = ev[ev.length - 1];
   if (!last) return [];
   const out: Signal[] = [];

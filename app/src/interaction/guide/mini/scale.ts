@@ -99,9 +99,9 @@ export const SCALE: Course = {
 
     chapter("point", "Keep a corner still", box, [
       drag("drag", "Make it bigger", "Drag the slanted arrow. The corner stays.", "scale", (f) => !f.placing && !!f.offMiddle),
-      { id: "placed", title: "Keep the point", say: "Click Picked point in the bar again.", how: "click", stay: true, when: (f) => open(f) && !!f.placing && !!f.offMiddle, target: [{ dom: [PICKED] }] },
+      { id: "placed", title: "Keep the point", say: "Click Picked point at the bottom again.", how: "click", stay: true, when: (f) => open(f) && !!f.placing && !!f.offMiddle, target: [{ dom: [PICKED] }] },
       { id: "corner", title: "Pick the point", say: "Click the top corner of the block.", how: "click", stay: true, when: (f) => open(f) && !!f.placing && !f.offMiddle, target: [{ spot: CORNER }] },
-      { id: "point", title: "Choose the point", say: "Click Picked point in the bar.", how: "click", stay: true, when: (f) => open(f) && !f.placing && !f.offMiddle, target: [{ dom: [PICKED] }] },
+      { id: "point", title: "Choose the point", say: "Click Picked point at the bottom.", how: "click", stay: true, when: (f) => open(f) && !f.placing && !f.offMiddle, target: [{ dom: [PICKED] }] },
       ...whole,
       body(TOP),
     ]),

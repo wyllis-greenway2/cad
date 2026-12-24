@@ -174,7 +174,7 @@ test("a ring drawn on the XY plane extrudes to the wall's area, less the hole, t
 });
 
 test("a gear with 60 teeth is drawn and extruded in well under two seconds", () => {
-  const g = must(gearOutline({ teeth: 60, module: 1.5 }));
+  must(gearOutline({ teeth: 60, module: 1.5 }));
   // (the fastest of three: a busy machine slows a single run, which says nothing of the code)
   const times: number[] = [];
   for (let k = 0; k < 3; k++) {

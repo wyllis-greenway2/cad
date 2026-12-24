@@ -1,5 +1,6 @@
 // Tools and operations that take typing: starting them, typed keys, finishing, cancelling; and the edits that do not depend on the pointer (delete, undo, relations).
-import { sketchesOfStep, sketchOfSelection, planeOfSketch, sketchShown } from "../../operation/ownership.ts";
+import { t } from "../../shared/i18n.ts";
+import { sketchesOfStep, sketchOfSelection, planeOfSketch, sketchShown, toolSketchIds } from "../../operation/ownership.ts";
 import { settings } from "../../shared/settings.ts";
 import { isHard, isFixed, hardCopies } from "../hard.ts";
 import type { Command } from "../../operation/commands.ts";
@@ -64,7 +65,7 @@ import { doBodyEye, doDeleteBody, doDeleteSketch, doHideBodies, doBodiesAction, 
 import { faceEdit, linkedSideHeld, sharedSideOf } from "../faceedit.ts";
 import { doParamRemove, doStepGo, stepChangedLater, doStepEnd, againstWay } from "./history.ts";
 import { bodiesOfSelection } from "../objects.ts";
-import { bodyLabel, constraintOwners, sketchLabel, stepOfBody, stepLabel, cutMates, cutHead, cutLabel, toolSketches } from "../panels.ts";
+import { bodyLabel, constraintOwners, sketchLabel, stepOfBody, cutMates, cutHead, cutLabel, toolSketches } from "../panels.ts";
 import { plainError } from "../stepwords.ts";
 import type { AppState } from "./state.ts";
 import { activeOp, movePivot, movePivotTo, gizmoOf, heldWhy } from "./handles.ts";
@@ -77,7 +78,7 @@ import { sub, add, scale, dot, normalize } from "../../math/vec.ts";
 import { loftStartTyped } from "../loft.ts";
 import { frameAngles, frameOfAngles } from "../entry.ts";
 import { typedNumber, typingText, appendTyped, roundedText } from "../../shared/numbers.ts";
-import { typedLength, appendLength, withoutUnit, lengthIn, units, lengthText, lengthWithUnit, lengthSetText, lengthSetWithUnit, unitName } from "../../shared/units.ts";
+import { typedLength, appendLength, withoutUnit, lengthIn, units, lengthWithUnit, lengthSetText, lengthSetWithUnit, unitName } from "../../shared/units.ts";
 import { featureSaid, featOfStep, repeatWhat } from "../featurerepeat.ts";
 import { pivotCommands, patternCommand, patternValues, liveRepeat, repeatApply, repeatCancel, advanceHelp } from "../pattern.ts";
 import type { Repeat } from "../pattern.ts";
@@ -479,7 +480,7 @@ export function commitOp(s0: AppState): AppState {
   const pastModel = s.op.kind === "move" && s.op.target === "sheet" && s.op.typed !== "" && sectionPastModel(sceneOf(next), s.op.parts[0]!); // (a section typed far out goes there, and it is said, `in_3176`)
   // an extrude leaves nothing selected (the new body shows as itself); the other steps keep what was selected so they can go on (move, then rotate)
   // (a revolve, a sweep or a loft has used its figure up too, and its sketch is put away: left selected, the hidden figure still offered its extrude arrow and the next number typed cut it through the new body, `in_2689`, `onshape-revolve-leaves-hidden-sketch-armed`)
-  const usedUp = s.op.kind === "revolve" || s.op.kind === "sweep" || s.op.kind === "loft" || s.op.kind === "edge"; // (a fillet or chamfer has used its edges up too: left selected, the old edge was drawn blue for a moment before the round replaced it, `in_3004`)
+  const usedUp = s.op.kind === "revolve" || s.op.kind === "sweep" || s.op.kind === "loft" || s.op.kind === "edge"; // (a fillet or chamfer has used its edges up too: left selected, the old edge was drawn teal for a moment before the round replaced it, `in_3004`)
   const done: AppState = { ...s, ...settled, ...(sharedSide ? { linkNote: { step: sharedSide.step, text: sharedSideNote(sharedSide.others), to: "unlink" as const } } : {}), ...(slides === "linked" && s.op.edit && "step" in s.op.edit ? { linkNote: { step: s.op.edit.step, text: `${FAR_END_MOVES}. Unlink to pull the body alone`, to: "unlink" as const } } : {}), session: s.op.kind === "extrude" || s.op.kind === "pushpull" || usedUp ? { ...next, hover: undefined, click: { ...next.click, selection: [] } } : pastModel ? { ...next, message: "the section plane is past the model" } : next, op: null };
   // (a revolve made while looking straight at its figure's plane is seen edge-on, as a flat picture of the profile mirrored: the view turns to the 3D angle, as it does when a sketch is left, `in_2689`, `onshape-revolve-defaults`; not with a sketch still open, whose straight view is the one drawn in)
   return s.op.kind === "revolve" && s.cam.straight && !s.sketchOn ? animateTo(done, { ...s.cam, straight: false, mix: undefined, azimuth: homeCamera().azimuth, elevation: homeCamera().elevation }, performance.now()) : done;
@@ -964,8 +965,8 @@ function cancelOp(s: AppState): AppState {
  */
 /** What is selected now is given to the operation that was waiting for it: it begins if that is what it needed; else it says what is missing and goes on waiting. */
 /** What the bar says while a constraint of the ring waits for its parts (`in_2691`, question 6 a): they are clicked one after another, no Shift needed. */
-export const ADDS_HINT = "Click what it is for, one thing after another (Esc to leave)";
-export const ADDS_PICKED = "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)";
+const ADDS_HINT = "Click what it is for, one thing after another (Esc to leave)";
+const ADDS_PICKED = "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)";
 export const GROUP_MORE = "click more to group, or press Enter";
 /** The bottom line while a constraint waits for its parts (`in_3181`): how they are given, or how many are picked already (also what was selected before it was chosen, so it is not a surprise when it is used). */
 export function addsSaid(sc: Scene, label: string, selection: readonly Ref[]): string {
@@ -1021,7 +1022,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   if (id.startsWith("project:")) return projectChoice(s0, id); // (a choice on Project's bar: the tool waits on, `dec_feature_project_edges`)
   if (id === PROJECT_ID) return startProject(s0);
   if (id === TEXT_ID || id === TEXT_EDIT_ID) return { ...s0, menu: null }; // (the page asks for the words first and then arms the tool, `armTextTool`, `dec_feature_text`)
-  const s = s0.awaiting && !id.startsWith("why:") && !(s0.awaiting.align && id === OFFER_ALL) ? { ...s0, awaiting: null } : s0; // (another choice gives up the one that waited, `in_951`; the "⋯" of the offers is no other choice for Align, whose bubbles it opens)
+  const s = s0.awaiting && !id.startsWith("why:") && !(s0.awaiting.align && id === OFFER_ALL) ? { ...s0, awaiting: null } : s0; // (another choice gives up the one that waited, `in_951`; the "⋯" of the offers is no other choice for Align, whose bubbles it opens) // i18n:ok code, not a text: check_i18n reads the quoted why-prefix above as a field
   if (id === "repeat:independent") return { ...s, menu: null, makeIndependent: true }; // (the page makes the copies: chosen with nothing selected it waited for a click, and the click that came ran nothing, `in_2689`, `multi-make-independent-flow`)
   if (id === "repeat:path") return { ...s, menu: null, pageRun: id }; // (their windows are the page's: waited for a selection, nothing ran, `in_3176`)
   // a sketch begun on the round side of a body (selected): the flat plane that touches it where the pointer was last on it, else the part of it nearest the eye (`in_2400`)
@@ -1123,7 +1124,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     if (!bodies.length) return { ...closed, session: { ...closed.session, message: "select a body" } };
     const on = !bodies.every((r) => isHard(sc, r));
     const session = run(closed.session, { type: "batch", commands: bodies.map((r): Command => ({ type: "setHard", body: (sc.parts[r] as { id: string }).id, on })) });
-    return { ...closed, session: { ...session, message: on ? `hard: ${bodies.length === 1 ? "this body" : "these bodies"} will not go into other hard bodies when moved by hand` : null } };
+    return { ...closed, session: { ...session, message: on ? (bodies.length === 1 ? "hard: this body will not go into other hard bodies when moved by hand" : "hard: these bodies will not go into other hard bodies when moved by hand") : null } };
   }
   if (id === "body:fixed") { // a body made fixed or free (`in_1049`): all the bodies selected, to fixed unless every one already is
     const sc = sceneOf(closed.session);
@@ -1131,7 +1132,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     if (!bodies.length) return { ...closed, session: { ...closed.session, message: "select a body" } };
     const on = !bodies.every((r) => isFixed(sc, r));
     const session = run(closed.session, { type: "batch", commands: bodies.map((r): Command => ({ type: "setFixed", body: (sc.parts[r] as { id: string }).id, on })) });
-    return { ...closed, session: { ...session, message: on ? `fixed: ${bodies.length === 1 ? "this body" : "these bodies"} stay where they are when a moving body pushes on them` : null } };
+    return { ...closed, session: { ...session, message: on ? (bodies.length === 1 ? "fixed: this body stays where it is when a moving body pushes on it" : "fixed: these bodies stay where they are when a moving body pushes on them") : null } };
   }
   if (id === "hard:clearance") { // the clearance of the whole model, round a few values (`in_473`)
     const sc = sceneOf(closed.session);
@@ -1529,9 +1530,8 @@ export function doRelation(s: AppState, i: Extract<Intent, { type: "relation" }>
 export const doPanel = (s: AppState, name: "bodies" | "history" | "sketches" | "groups" | "parameters" | "constraints" | "measure"): AppState => ({ ...s, panel: s.panel === name ? null : name, tape: s.panel === "measure" ? false : s.tape, menu: null }); // (the Measure panel left takes the tape with it, `in_3176`)
 /** A row of the open list: a body is selected, a step is taken out of the history. */
 /** Choose a sketch (`in_621`): its drawn parts (the outer lines or the circle, and the figures inside it) are selected and it is shown in the picture, so it can be looked at, measured and held by constraints as any drawn figure. `id` is `fig:<step>:<which figure of the step>`, or the face of a figure no step has taken. */
-/** The first step made from the sketch `kid`, by its id (what shows a sketch is a step's id, `showSketch`), and the sketch a step was made from. */
+/** The first step made from the sketch `kid`, by its id (what shows a sketch is a step's id, `showSketch`). */
 const stepOfSketch = (sc: ReturnType<typeof sceneOf>, kid: string): string | null => sc.steps.find((st) => sketchesOfStep(sc, st).includes(kid))?.id ?? null;
-const sketchOfStep = (sc: ReturnType<typeof sceneOf>, id: string): string | null => { const st = sc.steps.find((x) => x.id === id); return st ? sketchesOfStep(sc, st)[0] ?? null : null; };
 /**
  * A sketch is opened again to be drawn in (`in_1978`): from its pencil in the lists, or from the ring's Edit sketch with any part of it selected. The view goes square to its plane and is cut along it,
  * the sketch is shown if a step had hidden it, and what is drawn from now belongs to it, until Exit sketch (or Escape with nothing else open, or a body made from it).
@@ -1638,10 +1638,10 @@ export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "
   if (at >= 0 && s.deleteAsk !== id) {
     const of = mates.map((m) => usersOfStep(sc, m, sc.steps.findIndex((x) => x.id === m), mates));
     const u = { steps: Math.max(...of.map((x) => x.steps)), sketches: Math.max(...of.map((x) => x.sketches)) };
-    const what = [u.steps === 1 ? "1 later step" : u.steps ? `${u.steps} later steps` : "", u.sketches === 1 ? "1 sketch" : u.sketches ? `${u.sketches} sketches` : ""].filter((w) => w).join(" and ");
-    if (what) return { ...s, deleteAsk: id, session: { ...s.session, message: `${what} ${u.steps + u.sketches === 1 ? "depends" : "depend"} on this step: press delete again to remove it anyway` } };
+    const parts = [u.steps === 1 ? t("1 later step") : u.steps ? t("{0} later steps", u.steps) : "", u.sketches === 1 ? t("1 sketch") : u.sketches ? t("{0} sketches", u.sketches) : ""].filter((w) => w), what = parts.length > 1 ? t("{0} and {1}", parts[0]!, parts[1]!) : parts[0] ?? "";
+    if (what) return { ...s, deleteAsk: id, session: { ...s.session, message: u.steps + u.sketches === 1 ? t("{0} depends on this step: press delete again to remove it anyway", what) : t("{0} depend on this step: press delete again to remove it anyway", what) } };
   }
-  if (mates.length > 1) return withSession({ ...s, op: null, deleteAsk: null }, run(s.session, cutGone(sc, mates)));
+  if (sc.steps[at]?.params.fcut !== undefined) return withSession({ ...s, op: null, deleteAsk: null }, run(s.session, cutGone(sc, mates)));
   return withSession({ ...s, op: null, deleteAsk: null }, run(s.session, { type: "removeStep", id }));
 }
 /** A Cut of the Fastener tool taken out whole: its steps, and what the tool drew for them, which is nothing of the person's to be left behind as sketches. */
@@ -1727,7 +1727,7 @@ function usersOfStep(sc: ReturnType<typeof sceneOf>, id: string, at: number, own
   const later = sc.steps.slice(at + 1).filter((st) => !own.includes(st.id)).filter((st) => [...bodiesOfSelection(sc, st.parts)].some((b) => mine.has(b)) || named.test(JSON.stringify(st.params)) || st.parts.some((r) => named.test(r) || on.has(planeOf(r) ?? "")));
   const self = sc.steps[at];
   const taken = new Set([...later, ...(self ? [self] : [])].flatMap((st) => sketchesOfStep(sc, st)));
-  const sketches = new Set(Object.values(sc.parts).flatMap((p) => { const k = (p as { sketch?: string }).sketch; return p.origin === "drawn" && p.kind !== "plane" && k && !taken.has(k) && on.has(planeOf(p.ref) ?? "") ? [k] : []; }));
+  const sketches = new Set(Object.values(sc.parts).flatMap((p) => { const k = (p as { sketch?: string }).sketch; return p.origin === "drawn" && p.kind !== "plane" && k && !taken.has(k) && !toolSketchIds(sc).has(k) && on.has(planeOf(p.ref) ?? "") ? [k] : []; }));
   return { steps: later.length, sketches: sketches.size };
 }
 

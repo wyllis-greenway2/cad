@@ -1,6 +1,7 @@
 // THE TITLE BLOCK AS A GRID (`dec_title_block_grid`, `in_2741`, `in_2742`): rows of cells the person builds: each row has its own height and its own number of cells, each cell a name, a value and a width, and the whole block is
 // moved and stretched on the sheet. Pure (`inv_math_pure`): the data, its geometry and the edits; the page only draws it. A cell is typed, or computed from the sheet (scale, sheet n / m, units, projection angle).
 import type { Box } from "./drawing.ts";
+import { inContext, t, type Say } from "../shared/i18n.ts";
 
 export type CellKind = "text" | "scale" | "sheet" | "units" | "projection";
 /** The kinds a cell can be, and what a person is told. */
@@ -38,7 +39,7 @@ export interface BlockGrid {
 export const fieldKey = (name: string): string => name.replace(/\s+/g, "").toLowerCase();
 /** The app's own icon of each thing a cell can show (the type of its data). */
 export const KIND_ICON: Record<CellKind, string> = { text: "text", scale: "scale", sheet: "note", units: "dimension", projection: "project" };
-export const MIN_CELL_MM = 8, MIN_ROW_MM = 6, MAX_ROW_MM = 40, MIN_BLOCK_MM = 60;
+const MIN_CELL_MM = 8, MIN_ROW_MM = 6, MAX_ROW_MM = 40, MIN_BLOCK_MM = 60;
 
 const C = (id: string, name: string, w: number, o: Partial<BlockCell> = {}): BlockCell => ({ id, name, value: "", w, ...o });
 /** The starting set of cells (`dec_title_block_grid`): what the standards (ISO 7200, ASME Y14.1) name, and the general tolerance and the units that were missing. `block` holds what the first six held before the grid. */
@@ -55,7 +56,12 @@ export function defaultGrid(block: object, borderW: number): BlockGrid {
   };
 }
 
-export const gridHeight = (g: BlockGrid): number => g.rows.reduce((n, r) => n + r.h, 0);
+/** The names the app itself gives cells (the starting set and a new cell): these are said in the app's language (`in_3324`); any other name is the person's own and stays as typed. */
+const APP_NAMES: ReadonlySet<string> = new Set([...defaultGrid({}, MIN_BLOCK_MM).rows.flatMap((r) => r.cells.map((c) => c.name)), "Field"]);
+const MEANT: Readonly<Record<string, string>> = { Scale: "Scale [title block]", Finish: "Finish [title block]" };
+export const cellName = (name: string, say: Say = t): string => (!APP_NAMES.has(name) ? name : MEANT[name] ? inContext(name, MEANT[name], say) : say(name));
+
+const gridHeight = (g: BlockGrid): number => g.rows.reduce((n, r) => n + r.h, 0);
 /** Where the block stands: its own place, or the border's lower right corner. */
 export function gridBox(g: BlockGrid, border: Box): Box {
   const w = Math.min(g.w, border.w), h = gridHeight(g);

@@ -36,9 +36,9 @@ export function createView(host: HTMLElement) {
   const persp = new THREE.PerspectiveCamera(settings.view.fovDeg, 1, 0.1, 10000);
   const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10000);
   // lights ride with the camera (to one side and above it), so the sheen moves as you orbit
-  scene3.add(new THREE.AmbientLight(HEX.light, settings.light.ambient * Math.PI));
-  const key = new THREE.DirectionalLight(HEX.light, settings.light.key);
-  const fill = new THREE.DirectionalLight(HEX.light, settings.light.fill);
+  scene3.add(new THREE.AmbientLight(HEX.white, settings.light.ambient * Math.PI));
+  const key = new THREE.DirectionalLight(HEX.white, settings.light.key);
+  const fill = new THREE.DirectionalLight(HEX.white, settings.light.fill);
   scene3.add(key, key.target, fill);
 
   const content = new THREE.Group();
@@ -158,11 +158,8 @@ export function createView(host: HTMLElement) {
     hider?.(hiddenNow);
     moverGroup = built ? built.mover : null;
     moversOf = built ? built.movers : null;
-    ghoster = built ? built.ghost : null;
     throughSetter = setSketchSeen; // (not from `built`: with no body there is none, and the sketches are still drawn)
     throughSetter?.(throughOn, throughFocus);
-    syncHidden();
-    behinder = built ? built.behind : null;
     splitNow = null;
     lastSplitKey = ""; // (the pieces that moved on their own are gone with the old picture)
     if (bodyGroup) { bodyGroup.matrix.fromArray(bodyMatrix ?? IDENTITY); bodyGroup.matrixWorldNeedsUpdate = true; }
@@ -171,20 +168,9 @@ export function createView(host: HTMLElement) {
     if (clips.length) applyClip();
   }
   let edgeDropper: ((pred: ((x: number, y: number, z: number) => boolean) | null, sig: string) => void) | null = null;
-  let ghoster: ((on: boolean) => void) | null = null;
   let throughSetter: ((on: Plane3 | null, focus?: string | null) => void) | null = null;
   let throughOn: Plane3 | null = null;
   let throughFocus: string | null | undefined;
-  let behinder: ((p: { n: readonly [number, number, number]; at: readonly [number, number, number] } | null, cuts?: readonly THREE.Plane[]) => void) | null = null;
-  let behindNow: { n: readonly [number, number, number]; at: readonly [number, number, number] } | null = null;
-  const behindKey = (p: typeof behindNow) => (p ? p.n.concat(p.at).map((x) => x.toFixed(4)).join() : "");
-  /** The edges of the body on the far side of the plane being sketched on show faintly, those on it and nearer in full (`in_1045`). */
-  function setBehindPlane(p: typeof behindNow) { if (behindKey(p) === behindKey(behindNow)) return; behindNow = p; syncHidden(); }
-  /** The edges that are out of sight (those behind a face, and those behind the sketch's plane) are drawn faint, except in a cross section: there nothing shows through the part (`in_1374`). */
-  function syncHidden() { ghoster?.(hiddenOn && !clips.length); behinder?.(clips.length ? null : behindNow, clips); }
-  let hiddenOn = false;
-  /** The edges of the body that are behind a face show faintly (while a sketch is being drawn, `in_324`). */
-  function setHiddenEdges(on: boolean) { if (on === hiddenOn) return; hiddenOn = on; syncHidden(); }
   let bodyMat: import("three").MeshPhysicalMaterial | null = null;
   let bodyGroup: import("three").Group | null = null;
   let bodyMatrix: number[] | null = null;
@@ -203,7 +189,7 @@ export function createView(host: HTMLElement) {
   }
   let hider: ((items: { tris: [number, number][] }[] | null) => void) | null = null;
   let hiddenNow: { tris: [number, number][] }[] | null = null; // (the hidden bodies, `dec_hidden_bodies`: kept so a picture built again has them)
-  /** The bodies that are hidden: drawn very faintly, out of the body. */
+  /** The bodies that are hidden: not drawn, and out of the body. */
   // a body that is hidden or shown fades out or in, as a sketch that is put away does (`in_2005`). A body coming back stays out of the drawing while its veil comes up, and is drawn itself when that is done.
   let hidWant: { ref: string; tris: [number, number][] }[] = [];
   let hidSeen = false;
@@ -290,12 +276,10 @@ export function createView(host: HTMLElement) {
   };
   function applyClip() {
     raiseLines();
-    syncHidden();
     content.traverse((o) => {
       const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
       for (const mat of Array.isArray(m) ? m : m ? [m] : []) { mat.clippingPlanes = clips.length ? clipsOf(o) : null; if (mat instanceof THREE.MeshBasicMaterial || mat instanceof THREE.MeshPhysicalMaterial || mat instanceof THREE.MeshStandardMaterial) { if (clips.length) { mat.userData.side ??= mat.side; mat.side = THREE.DoubleSide; } else if (mat.userData.side !== undefined) mat.side = mat.userData.side as THREE.Side; } mat.needsUpdate = true; }
     });
-    syncHidden(); // (the traverse gave every material the cut's planes: the edges' own planes of the sketch are put with them)
     clearGroup(sectionGroup);
     twins.length = 0;
     if (!clips.length || !bodyGroup) return;
@@ -303,7 +287,7 @@ export function createView(host: HTMLElement) {
     // while an operation is open, what its result puts into the cut-away space is not lost: the edges of the bodies there are drawn thin and pale, and the cut takes the rest when it is applied (`in_2250`)
     if (cutWire) clips.forEach((q, idx) => {
       const planes = [new THREE.Plane(q.normal.clone().negate(), -q.constant), ...clips.filter((_, j) => j !== idx)]; // (the side this sheet takes away, where the others still keep it)
-      const mat = new THREE.LineBasicMaterial({ color: HEX.sectionLine, transparent: true, opacity: 0.7, depthWrite: false, clippingPlanes: planes });
+      const mat = new THREE.LineBasicMaterial({ color: HEX.faded, transparent: true, opacity: 0.7, depthWrite: false, clippingPlanes: planes });
       for (const root of [body, moverGroup]) root?.traverse((o) => {
         const mesh = o as THREE.Mesh;
         if (!mesh.isMesh || !mesh.visible || !mesh.geometry.getAttribute("position") || mesh.userData.noGhost) return; // (an unseen mesh, the glass one, has no edges to show: its triangles are not a surface)
@@ -851,10 +835,10 @@ export function createView(host: HTMLElement) {
   const pulse = (now: number): boolean => {
     const on = pulseSketch(now);
     if (on && !throughOn) {
-      const k = 0.5 - 0.5 * Math.cos((now / settings.sketch.pulseMs) * 2 * Math.PI), colour = new THREE.Color(HEX.teal).lerp(new THREE.Color(settings.theme.sketchPulse), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : k);
+      const k = 0.5 - 0.5 * Math.cos((now / settings.sketch.pulseMs) * 2 * Math.PI), colour = new THREE.Color(settings.theme.sketchLine).lerp(new THREE.Color(settings.theme.sketchPulse), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : k);
       for (const g of [overlay, marks]) g.traverse((o) => { const m = (o as THREE.Mesh).material as (THREE.Material & { color?: THREE.Color }) | undefined; m?.color?.copy(colour); });
     }
     return on;
   };
-  return { applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setBodyColors, setThin, setClash, setCutGhosts, setStandIns, setOpening, setHiddenEdges, setBehindPlane, setSketchThrough, setSketchInk, pulseSketch: pulse, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
+  return { applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setBodyColors, setThin, setClash, setCutGhosts, setStandIns, setOpening, setSketchThrough, setSketchInk, pulseSketch: pulse, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
 }

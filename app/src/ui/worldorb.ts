@@ -1,20 +1,20 @@
 // The orb at the junction of the world axes (`in_463`): a little dot there; a click puts the axes and the little panes away, another brings them back; pointing at it shows what a click does, an eye (show) or a crossed eye (put away).
 import { iconSvg } from "./icons.ts";
-import { C, LAYER, RADIUS, lineOf } from "../shared/style.ts";
+import { C, LAYER, RADIUS, lineOf, SHADOW } from "../shared/style.ts";
 
 export function createWorldOrb(host: HTMLElement, toggle: () => void, onMenu: (x: number, y: number) => void = () => {}) {
   const el = document.createElement("div");
-  el.style.cssText = `position:fixed;left:0;top:0;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:${RADIUS.circle};box-sizing:border-box;background:${C.orbDot};border:${lineOf(C.orbDotLine)};z-index:${LAYER.onModel};display:none;align-items:center;justify-content:center;cursor:pointer;color:${C.ink};transition:width .12s,height .12s,margin .12s,background .12s`;
+  el.style.cssText = `position:fixed;left:0;top:0;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:${RADIUS.circle};box-sizing:border-box;background:${C.inkVeil};border:${lineOf(C.paperVeil)};z-index:${LAYER.onModel};display:none;align-items:center;justify-content:center;cursor:pointer;color:${C.ink};transition:width .12s,height .12s,margin .12s,background .12s`;
   host.appendChild(el);
   let hovering = false;
   let hiddenNow = false;
   const draw = (): void => {
     if (hovering) {
-      el.style.cssText += `;width:26px;height:26px;margin:-13px 0 0 -13px;background:${C.paper};border-color:${C.markLine};box-shadow:0 1px 3px ${C.shade25}`;
+      el.style.cssText += `;width:26px;height:26px;margin:-13px 0 0 -13px;background:${C.paper};border-color:${C.faded};box-shadow:${SHADOW.knob}`;
       el.innerHTML = iconSvg(hiddenNow ? "eye" : "eyeOff"); // (what a click does: show, or put away)
       el.title = hiddenNow ? "Show the axes and the planes" : "Hide the axes and the planes";
     } else {
-      el.style.cssText += `;width:12px;height:12px;margin:-6px 0 0 -6px;background:${C.orbDot};border-color:${C.orbDotLine};box-shadow:none`;
+      el.style.cssText += `;width:12px;height:12px;margin:-6px 0 0 -6px;background:${C.inkVeil};border-color:${C.paperVeil};box-shadow:none`;
       el.innerHTML = "";
     }
   };

@@ -3,7 +3,7 @@
 // circle (a post, or the wall of a hole) changes that circle's radius, so a chamfer on its rim goes with it. Where the step that made the face cannot be told, the old way (a prism) is used.
 import { TAU } from "../operation/regions.ts";
 import type { Ref } from "../shared/ref.ts";
-import { dot, sub, add, scale, cross, normalize } from "../math/vec.ts";
+import { dot, sub, add, scale, cross, normalize, length } from "../math/vec.ts";
 import type { Vec3 } from "../math/vec.ts";
 import type { Scene, Figure, Step } from "../operation/scene.ts";
 import { figureRefs, figuresOf, figureDepths, isLinked } from "../operation/scene.ts";
@@ -478,6 +478,28 @@ export function hostOfFace(scene: Scene, ref: Ref): HostRecord | null {
   }
   const ok = found.flatMap((r) => holds({ ...r, ...(id ? { body: id } : {}) }) ?? []);
   return ok.length === 1 ? ok[0]! : null;
+}
+
+/**
+ * The same for a face the steps behind it say nothing of (of a revolve, a loft, a sweep, a shell, a round wall): the record keeps the face's lasting name, which is read and never made here, and the point of the
+ * face the hole is at (`mouth`, `out` the way out of the body there). Null for a face with no name.
+ */
+export function namedHost(scene: Scene, ref: Ref, mouth: Vec3, out: Vec3): HostRecord | null {
+  const f = scene.parts[ref];
+  if (f?.kind !== "plane" || f.origin !== "body" || !f.stable || f.rounded) return null;
+  const body = bodyOfPart(scene, ref), id = body ? (scene.parts[body] as { id?: string } | undefined)?.id : undefined;
+  const of = { id: "", kind: "face" as const, face: f.stable, ...(id ? { body: id } : {}) };
+  const n = normalize(out);
+  if (f.curved) {
+    const axis: Vec3 = f.curved.dir ? normalize(f.curved.dir) : [0, 1, 2].map((k) => (k === f.curved!.axis ? 1 : 0)) as unknown as Vec3;
+    const along = dot(sub(mouth, f.curved.center), axis);
+    const foot = [0, 1, 2].map((k) => f.curved!.center[k]! + axis[k]! * along) as unknown as Vec3;
+    const radial = sub(mouth, foot), r = length(radial);
+    if (Math.abs(r - f.curved.radius) > 1e-3 || Math.abs(Math.abs(dot(radial, n)) - r) > 1e-6 * r) return null;
+    return { ...of, f: { o: foot, u: axis, n, k: 1, r: dot(radial, n) > 0 ? f.curved.radius : -f.curved.radius } };
+  }
+  if (dot(normalOfPlane(f), n) < 1 - 1e-6 || Math.abs(dot(n, sub(mouth, f.at))) > 1e-3) return null;
+  return { ...of, f: { o: mouth, u: normalize(cross(n, Math.abs(n[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0])), n, k: 1 } };
 }
 
 /** Whether the body this part is of was brought in whole by an import step (a file, a pasted copy, the copies of a repeat made independent): no step of the history made its faces one by one. */

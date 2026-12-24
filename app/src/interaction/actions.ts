@@ -15,10 +15,9 @@ import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { dot, sub, normalize } from "../math/vec.ts";
 import type { Scene, Relation } from "../operation/scene.ts";
-import { lookup, nextId, figureRefs } from "../operation/scene.ts";
+import { lookup, nextId } from "../operation/scene.ts";
 import type { Command } from "../operation/commands.ts";
 import { relationKind, planeOfParts, roundOf } from "../operation/part.ts";
-import type { Kind } from "../operation/part.ts";
 import type { PartBodies } from "./mate.ts";
 import { whyNotMate, mateCommand, driveCommand, hardDrive, limitCommand, unlimitCommand, jointOf } from "./mate.ts";
 import { worldRef, formatId } from "../shared/ref.ts";
@@ -313,7 +312,6 @@ export function actionsFor(scene: Scene, selection0: readonly Ref[]): Action[] {
         // (the body cut is the one the result is named after, `resultBody`: the first of the step, but of an Intersect with bodies kept by name the first that is not kept. Taken as the first always, deleting
         // the overlap of an Intersect whose first body was kept left the step naming a body that was gone, review of `in_2705`. A step whose kept bodies are all deleted since, `drop`, is looked at too.)
         const combines = scene.steps.filter((st) => st.type === "combine" && (st.params.mode === "subtract" || st.params.mode === "intersect") && (keptBodies(st).length > 0 || !!st.params.drop));
-        const bodyOf = (r: Ref): string => (r.startsWith("b/") ? r.split("/")[1]! : "");
         const dropped = new Map<string, string[]>(); // combine step id -> the tools deleted
         const lostCombines = new Set<string>();
         for (const c of combines) {

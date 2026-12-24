@@ -127,6 +127,7 @@ export function ghostsOf(graph: KernelGraph): { ghost: Ghost; ops: KernelOp[] }[
 
 /** The plan: the parts cut into groups where their boxes meet or a step ties them, the groups nearest `eye` first (or in their own order); null when the graph is not of the kind. */
 export function planPieces(graph: KernelGraph, eye?: Vec): Plan | null {
+  if (graph.probes?.length) return null; // (the faces asked for are answered by the whole model)
   if (graph.projections?.length) return null; // (a projection is asked of the whole model, named by what lasts through its steps: it is made whole, `dec_feature_project_edges`)
   const a = analyse(graph);
   if (!a) return null;

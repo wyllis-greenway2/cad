@@ -59,7 +59,7 @@ export function meshWith(src: GearRecord, u: Vec3, v: Vec3, partner: { teeth: nu
     // a ring round an outside gear: the gear is inside the ring, so this is the case of a gear in a ring seen from the gear: `where` is the direction of the ring's middle from the gear, and the contact is
     // the other way, `phi2` (the direction of the gear from the ring's middle)
     if (s.internal) return err("a ring does not go round a ring");
-    if (z2 <= s.teeth) return err("a ring round a gear needs more teeth than the gear's " + s.teeth + " (type Teeth)");
+    if (z2 <= s.teeth) return err(`a ring round a gear needs more teeth than the gear's ${s.teeth} (type Teeth)`);
     const phi2 = where + Math.PI;
     const a = (m * (z2 - s.teeth)) / 2;
     const psiGear = phi2 - turn1;
@@ -79,7 +79,7 @@ export function meshWith(src: GearRecord, u: Vec3, v: Vec3, partner: { teeth: nu
   }
   if (z2 < 3) return err("a gear needs 3 or more teeth");
   if (s.internal) {
-    if (z2 >= s.teeth) return err("a gear in a ring needs fewer teeth than the ring's " + s.teeth + " (type Teeth)");
+    if (z2 >= s.teeth) return err(`a gear in a ring needs fewer teeth than the ring's ${s.teeth} (type Teeth)`);
     const a = (m * (s.teeth - z2)) / 2;
     const psi2 = (TAU / z2) * ((psi1 * s.teeth) / TAU - 0.5);
     return ok({ at: at(src.at, dir[0] * a, dir[1] * a), turn: norm(phi - psi2), spec: base });

@@ -1,8 +1,9 @@
 // A DRAWING SHEET AS PICTURE (`dec_drawings`): the paper, the border, the title block and the views, as the text of an SVG in sheet millimetres (the file's width and height are in mm, so a program that prints it
 // prints it to size). Pure data in, text out: the page puts it on screen, and a file of it is one write.
 import type { Drawing, Placed, ViewPiece, ViewPieces } from "./drawing.ts";
-import { CELL_KINDS, KIND_ICON, fieldKey } from "./titlegrid.ts";
-import { blockBox, borderBox, gridOf, captionDrop, captionSize, inkOf, viewName, layout, onSheet, sheetMm, viewCaption } from "./drawing.ts";
+import { CELL_KINDS, KIND_ICON, cellName, fieldKey } from "./titlegrid.ts";
+import { t as said } from "../shared/i18n.ts";
+import { blockBox, borderBox, gridOf, captionDrop, captionSize, inkOf, shownViewName, layout, onSheet, sheetMm, viewCaption } from "./drawing.ts";
 import { SHEET } from "../shared/style.ts";
 import { LINE, blockCells, circleThrough } from "./sheetops.ts";
 export { LINE } from "./sheetops.ts";
@@ -65,8 +66,8 @@ export function sheetSvg(d: Drawing, pieces: Readonly<Record<string, ViewPieces 
   for (const c of blockCells(d, opts.sheetNo ?? [1, 1])) {
     const top = H - c.y - c.h;
     out.push(`<rect x="${n(c.x)}" y="${n(top)}" width="${n(c.w)}" height="${n(c.h)}" fill="none" stroke="${INK}" stroke-width="${LINE.thin}"/>`);
-    out.push(`<text x="${n(c.x + 1)}" y="${n(top + 3)}" font-size="${n(c.labelSize)}" fill="${SHEET.label}">${esc(c.label)}</text>`);
-    out.push(`<text x="${n(c.x + 2)}" y="${n(top + c.h - 2.4)}" font-size="${n(c.size)}" fill="${INK}">${esc(c.text)}</text>`);
+    out.push(`<text translate="no" x="${n(c.x + 1)}" y="${n(top + 3)}" font-size="${n(c.labelSize)}" fill="${SHEET.label}">${esc(c.label)}</text>`);
+    out.push(`<text translate="no" x="${n(c.x + 2)}" y="${n(top + c.h - 2.4)}" font-size="${n(c.size)}" fill="${INK}">${esc(c.text)}</text>`);
     
   }
   if (opts.edit) { // (the block worked on where it stands, `in_2744`, `in_2746`: a cell lit by the pointer shows its four tools, the grab handle of the whole block shows over any part of it, the edges stretch)
@@ -84,10 +85,10 @@ export function sheetSvg(d: Drawing, pieces: Readonly<Record<string, ViewPieces 
       const c = cells.find((x) => x.cell === q.id)!, top = c.y + c.h, typed = !q.kind, key = fieldKey(q.name), me = k++;
       out.push(`<g class="tb-cell tc${me}">`);
       // a press on a cell types in it (a computed one too: what is typed replaces it); a drag from it moves the block (`in_2754`)
-      out.push(hit(`data-field="cell:${esc(q.id)}" data-raw="${esc(typed ? q.value : c.text)}" data-hint="${esc(q.name)}"`, c.x, c.y, c.w, c.h, "text"));
-      out.push(hit(`data-field="name:${esc(q.id)}" data-raw="${esc(q.name)}" data-hint="Name"${typed ? ` data-linked="${q.shared ? 1 : 0}"` : ""}`, c.x, top - 3.4, c.w, 3.4, "text"));
+      out.push(hit(`data-field="cell:${esc(q.id)}" data-raw="${esc(typed ? q.value : c.text)}" data-hint="${esc(cellName(q.name))}"`, c.x, c.y, c.w, c.h, "text"));
+      out.push(hit(`data-field="name:${esc(q.id)}" data-raw="${esc(cellName(q.name))}" data-hint="Name"${typed ? ` data-linked="${q.shared ? 1 : 0}"` : ""}`, c.x, top - 3.4, c.w, 3.4, "text"));
       if (typed && q.shared) out.push(`<g class="tb-link${opts.flash === key ? " flash" : ""}" style="color:${SHEET.teal}">${glyph("link", c.x + c.w - 2.4, top - 1.9, 2.8, SHEET.teal)}</g>`);
-      const kindTip = `What this cell shows: ${CELL_KINDS.find((k2) => k2.kind === (q.kind ?? "text"))!.label} (press for the next)`;
+      const kindTip = said("What this cell shows: {0} (press for the next)", said(CELL_KINDS.find((k2) => k2.kind === (q.kind ?? "text"))!.label));
       // the tools sit ON the lines of the cell: the bin on its left line, the plus on its right and bottom lines, the kind on its top line; they are drawn over the edges, shown while the cell (or a tool) is under the pointer
       toolsOf.push(`<g class="tb-tools tt${me}">${[
         button(`data-act="trash:${esc(q.id)}"`, "Delete this cell", "trash", c.x, c.y + c.h / 2),
@@ -122,14 +123,14 @@ export function sheetSvg(d: Drawing, pieces: Readonly<Record<string, ViewPieces 
     }
     else if (v.hidden && answer.hidden.length) out.push(`<path d="${answer.hidden.map((q) => pathOf(q, map)).join("")}" fill="none" stroke="${INK}" stroke-width="${LINE.thin * inkOf(d).line}" stroke-dasharray="${LINE.dash.join(" ")}"/>`);
     if (!answer.pending) out.push(`<path d="${answer.visible.map((q) => pathOf(q, map)).join("")}" fill="none" stroke="${INK}" stroke-width="${LINE.thick * inkOf(d).line}" stroke-linecap="round" stroke-linejoin="round"/>`);
-    out.push(`<text data-caption="${esc(v.id)}" data-name="${esc(viewName(v))}" x="${n(p.at[0])}" y="${n(H - p.box.y + captionDrop(d))}" font-size="${n(captionSize(d))}" text-anchor="middle" fill="${INK}">${esc(viewCaption(v))}</text>`);
+    out.push(`<text translate="no" data-caption="${esc(v.id)}" data-name="${esc(shownViewName(v))}" x="${n(p.at[0])}" y="${n(H - p.box.y + captionDrop(d))}" font-size="${n(captionSize(d))}" text-anchor="middle" fill="${INK}">${esc(viewCaption(v))}</text>`);
     out.push("</g>");
   }
   const waiting = d.views.filter((v) => !made.has(v.id));
   if (waiting.length && opts.waiting) { // (the kernel has been asked: a turning arc in the middle of the paper, and a few words, in place of a line of names, `in_2773`)
     const cx = bd.x + bd.w / 2, cy = H - bd.y - bd.h / 2, r = Math.max(4, Math.min(bd.w, bd.h) * 0.04);
     out.push(`<g data-waiting="1">${turning(cx, cy, r)}<text x="${n(cx)}" y="${n(cy + r * 2.2)}" font-size="${n(r * 0.7)}" text-anchor="middle" fill="${SHEET.label}">Making the views from the model</text></g>`);
-  } else if (waiting.length) out.push(`<text x="${n(bd.x + 5)}" y="${n(H - bd.y - bd.h + 8)}" font-size="3.5" fill="${SHEET.waiting}">${esc(waiting.map(viewCaption).join(", ") + ": nothing to show")}</text>`);
+  } else if (waiting.length) out.push(`<text x="${n(bd.x + 5)}" y="${n(H - bd.y - bd.h + 8)}" font-size="3.5" fill="${SHEET.waiting}">${esc(waiting.map((v) => viewCaption(v)).join(", ") + said(": nothing to show"))}</text>`);
   if (opts.overlay) out.push(opts.overlay);
   out.push("</svg>");
   return out.join("");

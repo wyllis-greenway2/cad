@@ -273,7 +273,7 @@ function fromFace(id: string, name: string, kind: "construction" | "reference" |
   return {
     id, name, ops: ["project"], build: (s) => block(s, 40, 30, 10), done: ["used:project"],
     steps: [
-      step("apply", "Make the lines", "Click the pulsing button in the bottom bar.", "click", (f) => inBar(f, "project") && f.picked > 0 && f.linesChosen && !!f.options?.includes(`project:kind:${kind}`), APPLY),
+      step("apply", "Make the lines", "Click the pulsing button at the bottom.", "click", (f) => inBar(f, "project") && f.picked > 0 && f.linesChosen && !!f.options?.includes(`project:kind:${kind}`), APPLY),
       { id: "kind", title: `${label} lines`, say, how: "click", when: (f) => inBar(f, "project") && f.picked > 0, target: dom(choose(`kind:${kind}`)) },
       step("body", "Pick the face", "Click the top of the block.", "click", (f) => inBar(f, "project") && f.picked === 0, spot(TOP)),
       ...projectRing,
@@ -292,8 +292,8 @@ function ontoFloor(id: string, name: string, picked: boolean, say: string, title
   return {
     id, name, ops: ["project"], view: "top", build: bossed, done: ["used:project"],
     steps: [
-      step("apply", "Make the lines", "Click the pulsing button in the bottom bar.", "click", (f) => inBar(f, "project") && f.picked > 0 && f.linesChosen, APPLY),
-      { id: "kind", title: "Real lines", say: "Click Real in the bottom bar.", how: "click", when: (f) => inBar(f, "project") && f.picked > 0, target: dom(choose("kind:real")) },
+      step("apply", "Make the lines", "Click the pulsing button at the bottom.", "click", (f) => inBar(f, "project") && f.picked > 0 && f.linesChosen, APPLY),
+      { id: "kind", title: "Real lines", say: "Click Real at the bottom.", how: "click", when: (f) => inBar(f, "project") && f.picked > 0, target: dom(choose("kind:real")) },
       step("body", title, say, "click", (f) => inBar(f, "project") && f.picked === 0 && what(f), spot(p)),
       ...(picked ? [step("what", "Faces and edges", "Click Faces and edges: only what you click is copied.", "click", (f) => inBar(f, "project") && !what(f), dom(choose("what:picked")))] : []),
       ...projectRing,
@@ -391,7 +391,7 @@ const PLANE_IN = plane("offsetplane-in", "A plane inside the body", [
 ]);
 const PLANE_SKETCH = plane("offsetplane-sketch", "From inside a sketch", [
   step("type", "Distance", "Type 10, then press Enter.", "type", (f) => inBar(f, "offsetplane"), [{ arrow: true }]),
-  step("button", "Offset plane button", "Click the Offset plane button in the bottom bar.", "click", (f) => f.sketching && !f.ring.open && !inBar(f, "offsetplane"), dom('[data-guide-part="offsetPlane"]')),
+  step("button", "Offset plane button", "Click the Offset plane button at the bottom.", "click", (f) => f.sketching && !f.ring.open && !inBar(f, "offsetplane"), dom('[data-guide-part="offsetPlane"]')),
   { id: "group", title: "Start a sketch", say: "Click Sketch in the menu.", how: "ring", when: (f) => f.ring.open && !f.sketching, target: [{ ringItem: "sketch" }] },
   step("menu", "Open the circle menu", "Right-click an empty spot.", "rightclick", (f) => !f.ring.open && !f.sketching && f.picked > 0),
   step("face", "Pick the top face", "Click the top of the block.", "click", (f) => !f.ring.open && !f.sketching && f.picked === 0, spot(planeTop)),

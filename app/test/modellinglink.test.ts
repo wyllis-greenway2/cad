@@ -13,7 +13,7 @@ import type { Part } from "../src/operation/part.ts";
 import type { Ref } from "../src/shared/ref.ts";
 import { nextId } from "../src/operation/scene.ts";
 import { drawRectangle } from "../src/operation/build.ts";
-import { startOp, autoOp, opCommand, LINKED_SIDE } from "../src/interaction/operations.ts";
+import { startOp, autoOp, opCommand } from "../src/interaction/operations.ts";
 import type { Op } from "../src/interaction/operations.ts";
 import { runOp } from "../src/interaction/runop.ts";
 import { faceEdit, linkedSideHeld, sharedSideOf } from "../src/interaction/faceedit.ts";

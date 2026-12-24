@@ -5,7 +5,7 @@ import type { Outbox, Segment } from "../shared/outbox.ts";
 export interface UsageBody { version: 1; app: "CAD"; build: string; batches: Segment[] }
 export type Post = (url: string, body: string) => Promise<boolean>;
 
-export const postJson: Post = async (url, body) => { try { return (await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body })).ok; } catch { return false; } };
+const postJson: Post = async (url, body) => { try { return (await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body })).ok; } catch { return false; } };
 
 export interface UploadOpts { outbox: Outbox; endpoint: () => string; on: () => boolean; build: string; post?: Post; batchSize?: number; everyMs?: number }
 

@@ -5,7 +5,7 @@ import { zipStored } from "./enginefiles.ts";
 import type { Session } from "./session.ts";
 import { scene as sceneOf } from "./session.ts";
 import { canExport, selectedBodies } from "./exportstl.ts";
-import { exportFile, fileName, FORMATS, bodyName } from "./exportfile.ts";
+import { exportFile, FORMATS, bodyName } from "./exportfile.ts";
 import type { ExportFormat, FileOutcome, Quality, Units } from "./exportfile.ts";
 import { exportFlat, canExportFlat, sketchPieces } from "./exportsketch.ts";
 import { importAny, IMPORT_DEFAULTS, IMPORT_KINDS } from "./importfile.ts";
@@ -101,7 +101,7 @@ export function exportDialog(s: Session, o0: Partial<ExportOptions>, project = "
     return { title: "Save", ok: "Save", stays: true, fields };
   }
   const behind = stepsBehind(s);
-  if (behind) fields.push({ id: "behind", label: "Rolled back", type: "text", readonly: true, value: `${behind} later step${behind === 1 ? " is" : "s are"} not in this file`, note: "history is rewound: the file has the model as shown. Go to the last step for all" });
+  if (behind) fields.push({ id: "behind", label: "Rolled back", type: "text", readonly: true, value: behind === 1 ? "1 later step is not in this file" : `${behind} later steps are not in this file`, note: "history is rewound: the file has the model as shown. Go to the last step for all" });
   if (!flat) {
     const total = bodyIds(s).length;
     fields.push({ id: "what", label: "What", type: "choice", value: o.what, choices: [
@@ -179,7 +179,7 @@ export function importedKinds(scene: ReturnType<typeof sceneOf>): string[] {
 export const hasModel = (s: Session): boolean => { const sc = sceneOf(s); return sc.steps.length > 0 || Object.values(sc.parts).some((p) => p.origin === "drawn" || p.kind === "body"); };
 const FAMILY: Record<string, string> = { step: "solid", iges: "solid", brep: "solid", fcstd: "solid", stl: "mesh", "3mf": "mesh", obj: "mesh", svg: "drawing", dxf: "drawing" };
 /** A word of caution when this file is of another kind than what is in the model already (`in_2664`): a mesh and an exact solid do not mix well, and each format has its own units. */
-export function mixWarning(kind: string | null, kinds: readonly string[]): string | null {
+function mixWarning(kind: string | null, kinds: readonly string[]): string | null {
   if (!kind || !kinds.length || kinds.every((k) => k === kind)) return null;
   const others = kinds.filter((k) => k !== kind).map((k) => k.toUpperCase());
   const fam = FAMILY[kind], mixed = kinds.some((k) => FAMILY[k] !== fam);

@@ -2,7 +2,7 @@
 // What is needed is picked first (a click, then Shift-clicks), then the constraint is pressed.
 import { block, inBar, onRing, XY, type Chapter, type Course, type Step } from "./kit.ts";
 import type { ActionId, Facts } from "../facts.ts";
-import type { Demo, Target, WorldAnim } from "../lessons.ts";
+import type { Target } from "../lessons.ts";
 import { drawArc, drawChain, drawCircle, drawRectangle } from "../../../operation/build.ts";
 import { nextId } from "../../../operation/scene.ts";
 import type { Command } from "../../../operation/commands.ts";
@@ -42,7 +42,6 @@ const ring = (item: string, name: string, ready: Test): Step[] => [
 ];
 /** too much or the wrong kind is picked: back to an empty page */
 const clear = (wrong: Test): Step => ({ id: "clear", title: "Start again", say: "Click an empty spot.", how: "space", when: wrong });
-const keys = (...k: string[]): { demo: Demo; world: WorldAnim } => ({ demo: { track: [[0, 120, 66], [1, 120, 66]], scene: { kind: "keys", keys: k } }, world: { kind: "keys", keys: k } });
 // (with a number to click first, the picture is the click: the keys drawn over the number would hide it)
 const type = (id: string, title: string, say: string, when: Test, target?: Target): Step => ({ id, title, say, how: target ? "click" : "type", stay: true, when, ...(target ? { target: [target] } : {}) });
 const has = (f: Facts, entry: string): boolean => !!f.dims?.includes(entry);

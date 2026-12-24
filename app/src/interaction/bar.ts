@@ -3,7 +3,6 @@
 // Since `in_1952` the page shows each of these as a bubble (`actAnnotations`, `ui/bubbles.ts`), in a row beside the part; this file still says which icons there are.
 import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
-import { CONSTRUCTION_WORDS } from "./construction.ts";
 import { TEXT_EDIT_ID, TEXT_WORDS } from "./texttool.ts";
 
 /** A round button of the bar: what pressing it runs (`runAction`), its icon and its tooltip; `on` when what it switches is on. */

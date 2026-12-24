@@ -178,9 +178,9 @@ export const FILLET: Course = {
     chapter("variable", "A size that changes", box, ["kept:variable"], [
       number("start", "Type one of them", "Click this number, type 3, press Enter.", e((x, f) => on(f, "variable") && x.sections >= 3 && x.stops)),
       handle("middle", "Set the middle", "Drag this middle arrow a little.", "edge:cut:0", e((x, f) => on(f, "variable") && x.end && x.sections >= 3)),
-      choice("sections", "Add a section", "Click Sections in the bar.", "sections", e((x, f) => on(f, "variable") && x.end)),
+      choice("sections", "Add a section", "Click Sections at the bottom.", "sections", e((x, f) => on(f, "variable") && x.end)),
       handle("end", "Set the far end", "Drag the far arrow a little further out.", "edge:end", e((x, f) => on(f, "variable") && x.size > 0)),
-      choice("variable", "Let it change", "Click Variable in the bar.", "variable", e((x, f) => x.size > 0 && !on(f, "variable"))),
+      choice("variable", "Let it change", "Click Variable at the bottom.", "variable", e((x, f) => x.size > 0 && !on(f, "variable"))),
       drag("Drag the arrow away from the block.", opened, "out", "Round the edge"),
       ...oneEdge,
       pickFront,
@@ -188,18 +188,18 @@ export const FILLET: Course = {
 
     chapter("varchamfer", "A chamfer that changes", box, ["kept:variable"], [
       done("in", (f) => on(f, "variable") && f.edge!.end),
-      choice("back", "Keep it a chamfer", "Click Chamfer in the bar.", "chamfer", e((_, f) => on(f, "variable") && on(f, "fillet"))),
+      choice("back", "Keep it a chamfer", "Click Chamfer at the bottom.", "chamfer", e((_, f) => on(f, "variable") && on(f, "fillet"))),
       handle("end", "Set the far end", "Drag the far arrow a little.", "edge:end", e((x, f) => on(f, "variable") && x.size > 0)),
       handle("start", "Set the near end", "Drag the near arrow a little way out.", "edge:0", e((_, f) => on(f, "variable"))),
-      choice("variable", "Let it change", "Click Variable in the bar.", "variable", e((_, f) => on(f, "chamfer") && !on(f, "variable"))),
-      choice("chamfer", "Ask for a chamfer", "Click Chamfer in the bar.", "chamfer", opened),
+      choice("variable", "Let it change", "Click Variable at the bottom.", "variable", e((_, f) => on(f, "chamfer") && !on(f, "variable"))),
+      choice("chamfer", "Ask for a chamfer", "Click Chamfer at the bottom.", "chamfer", opened),
       ...oneEdge,
       pickFront,
     ], { action: "kept:plain", say: "That was one size all along. Try again, and click Variable." }),
 
     chapter("varrim", "A rim that changes", holed, ["kept:variable"], [
       number("half", "Type the half way size", "Click this number, type 6, press Enter.", e((_, f) => on(f, "variable")), 2),
-      choice("variable", "Let it change", "Click Variable in the bar.", "variable", e((x, f) => x.size > 0 && !on(f, "variable"))),
+      choice("variable", "Let it change", "Click Variable at the bottom.", "variable", e((x, f) => x.size > 0 && !on(f, "variable"))),
       drag("Drag the arrow a little away from the hole.", opened, "out", "Round the mouth"),
       ...oneEdge,
       pick("edge", "Pick the hole", "Click the edge of the hole.", [[7.8, 7.8, 14]], (f) => f.pick.edges === 0),
@@ -207,10 +207,10 @@ export const FILLET: Course = {
 
     chapter("two", "A chamfer with two distances", box, ["kept:two"], [
       done("in", (f) => f.edge!.end && f.edge!.face === 1),
-      choice("swap", "Swap the two", "Click Swap faces in the bar.", "swap", e((x, f) => on(f, "twoDistances") && x.end && x.size > 0)),
+      choice("swap", "Swap the two", "Click Swap faces at the bottom.", "swap", e((x, f) => on(f, "twoDistances") && x.end && x.size > 0)),
       handle("other", "The other distance", "Drag the other arrow.", "edge:d1", e((x, f) => on(f, "twoDistances") && x.size > 0)),
       handle("one", "One distance", "Drag this arrow along the face.", "edge:d0", e((_, f) => on(f, "twoDistances"))),
-      choice("twod", "Two distances", "Click Two distances in the bar.", "twoDistances", opened),
+      choice("twod", "Two distances", "Click Two distances at the bottom.", "twoDistances", opened),
       ...oneEdge,
       pickFront,
     ], { action: "kept:plain", say: "That had one distance. Try again, and click Two distances." }),
@@ -228,7 +228,7 @@ export const FILLET: Course = {
 
     chapter("turn", "Turn a round into a chamfer", rounded, ["kept:chamfer"], [
       done("in", (f) => f.round === "chamfer"),
-      choice("chamfer", "Make it a chamfer", "Click Chamfer in the bar.", "chamfer", (f) => !!f.edge?.again && on(f, "fillet")),
+      choice("chamfer", "Make it a chamfer", "Click Chamfer at the bottom.", "chamfer", (f) => !!f.edge?.again && on(f, "fillet")),
       pick("round", "Pick the round", "Click the round face.", ROUND, (f) => !f.edge),
     ]),
 

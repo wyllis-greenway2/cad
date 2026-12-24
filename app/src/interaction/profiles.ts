@@ -21,7 +21,7 @@ const panText = (v: number): string => PAN_CHOICES.reduce((a, x) => (Math.abs(x.
 export const formatText = (kind: NumberKind, denom: number): string => (kind === "decimal" ? "Decimal" : `${kind === "feet" ? "Feet and inches" : "Fractional inches"}, to 1/${denom}`);
 /** The words for a grid spacing or an arrow key step in millimetres: null is the usual. */
 export const stepText = (mm: number | null): string => (mm === null ? "Default" : `${+mm.toFixed(4)} mm`);
-export const drawingText = (d: DrawingDefaults): string => [d.size ?? "size by number system", d.angle ?? "projection by number system", d.textPt ? `text ${d.textPt} pt` : "", d.linePt ? `lines ${d.linePt} pt` : "", d.style ? formatText(d.style.kind, d.style.denom) : ""].filter(Boolean).join(", ");
+const drawingText = (d: DrawingDefaults): string => [d.size ?? "size by number system", d.angle ?? "projection by number system", d.textPt ? `text ${d.textPt} pt` : "", d.linePt ? `lines ${d.linePt} pt` : "", d.style ? formatText(d.style.kind, d.style.denom) : ""].filter(Boolean).join(", ");
 const onOff = (b: boolean): string => (b ? "On" : "Off");
 
 /** What the profile `id` holds, or null when there is none of that id. A program's or Default's keys are those of its line of the table; a saved profile's are as they were saved. */
@@ -71,7 +71,7 @@ export function rowsOf(t: Target, now: SettingsValues, keysOnly = false): Row[] 
     if (r.spaceFly !== undefined && r.spaceFly !== now.spaceFly) add("spaceFly", "Keyboard", "Space (game mode)", now.spaceFly === "toggle" ? "Toggle" : "Hold", r.spaceFly === "toggle" ? "Toggle" : "Hold");
   }
   if (t.keys && !sameKeys(t.keys, now.keys)) for (const g of keyDifferences(now.keys, t.keys)) {
-    out.push({ id: `keys:${g.group}`, group: "Keyboard", label: `Keys: ${g.group}`, from: "", to: `${g.actions.length} ${g.actions.length === 1 ? "action" : "actions"}`,
+    out.push({ id: `keys:${g.group}`, group: "Keyboard", label: `Keys: ${g.group}`, from: "", to: g.actions.length === 1 ? "1 action" : `${g.actions.length} actions`,
       detail: g.actions.map((a) => `${KEY_ACTIONS.find((x) => x.id === a)?.label ?? a}: ${keysWords(now.keys[a] ?? [])} → ${keysWords(t.keys![a] ?? [])}`) });
   }
   return out;

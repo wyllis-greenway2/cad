@@ -172,7 +172,6 @@ test("a planetary set is wired up as meshed: playing the sun turns the planets a
 });
 
 test("a planetary carrier played: the planets go round the centre with it and turn 1 + S/P in the world, the ring 1 + S/R, the sun stays; the pose is not kept", async () => {
-  const { carrierPlay } = await import("../src/operation/gearcouple.ts");
   const { followMatrix } = await import("../src/interaction/motion.ts");
   let s = createSession(kernel);
   s = run(s, { type: "planetary", id: "q_001", plane: XY, at: [0, 0, 0], spec: { sun: 12, planet: 18, planets: 3, module: 1, width: 5, backlash: 0.15, carrier: 3 } });

@@ -2,12 +2,13 @@
 import { exitIsolationButton } from "./isolatebutton.ts";
 import { iconSvg } from "./icons.ts";
 import { slot, slotHeader, SLOT } from "./slot.ts";
-import { COARSE, windowFrame, WINDOW, WINDOW_ROW, ROW_HOVER, ROW_LIT, ICON_AT, ROW_ICONS, ROW_DRAG, SUPPRESSED_LOOK, growFrom, shrinkInto, stay, windowScroll } from "./look.ts";
+import { COARSE, windowFrame, WINDOW, WINDOW_ROW, ROW_HOVER, ROW_LIT, ICON_AT, ROW_ICONS, ROW_DRAG, SUPPRESSED_LOOK, shrinkInto, stay, warnMark, pillShape, squareButton, setSquare, squareHover, fieldCss, MENU, MENU_ROW, type SquareShape } from "./look.ts";
 import { SUPPRESS_WORDS } from "../interaction/suppress.ts";
 import { REORDER_WORDS } from "../interaction/reorder.ts";
 import { settings } from "../shared/settings.ts";
 import { forDevice } from "../shared/words.ts";
-import { C, LAYER, RADIUS, SHADOW, SPACE, TEXT_SIZE, WEIGHT, fontOf, halfOf, lineOf } from "../shared/style.ts";
+import { C, CONTROL, LAYER, PAD, RADIUS, SHADOW, SPACE, SPACE_PX, TEXT_SIZE, WEIGHT, fontOf, halfOf, lineOf } from "../shared/style.ts";
+import { dressBox } from "./panelkit.ts";
 import { plainField } from "./plainfield.ts";
 
 export interface PanelData { kind: string; title: string; /** the project's name, shown beside the corner's cross on the three lists, and edited by a click on it (`in_2752`) */ file?: string; rows: { /** the step a sketch's or a body's row links and unlinks (`in_3191`) */ linkStep?: string; /** the row has the Exit Isolation button (`in_3093`) */ unisolate?: boolean; /** what the pencil of a row says on the pointer, when it is not about a step's numbers */ pencil?: string; /** a step's row that can be dragged to another place in the list (`dec_feature_history_rows`, `in_2705`) */ move?: boolean; /** a suppressed step (`dec_feature_history_rows`): its name is dimmed and struck through */ suppressed?: boolean; /** the row has the suppress icon */ suppress?: boolean; /** an extrusion's sketch row: the link icon, lit when the body is linked to its sketch (`dec_sketch_body_link`) */ link?: boolean; linked?: boolean; /** a step's row: it made the one face or edge selected in the view (`dec_feature_face_to_step`): lit with a mark on its left, and brought into view */ made?: boolean; /** its thing was just changed: it flashes once */ flash?: boolean; /** a step that is also the one body it made (`in_2029`): the body */ body?: string; pickId?: string; child?: "select" | "sketch" | "pick"; detail?: string; param?: { name: string; expr: string; value: number | null }; id: string; label: string; active: boolean; removable: boolean; edit?: boolean; /** a step with no number that its pencil opens again as it was made (a Subtract, an Intersect): the pencil's words */ reopen?: string; error?: string; sketch?: boolean; draw?: boolean; numbers?: boolean; rename?: string; hidden?: boolean; future?: boolean; current?: boolean; fields?: { key: string; label: string; value: number; expr?: string }[]; open?: boolean }[]; note?: string; actions?: { id: string; label: string; title: string }[]; tabs?: { id: string; label: string; on: boolean; more?: true }[]; insert?: { on: boolean }; sections?: { title: string; lines: { label: string; value: string }[] }[] }
@@ -39,15 +40,24 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
   let dragOff: (() => void) | null = null;
   let drop: (() => void) | null = null; // (the list dropped from the "…" tab, while it is open)
   const closeDrop = (): void => { drop?.(); drop = null; };
-  const btn = (text: string, title: string, on: () => void): HTMLElement => {
-    const b = document.createElement("div");
+  /** A squarer button of the list: an icon of a row, or a tab (`shape`, `extra`). */
+  const btn = (text: string, title: string, on: () => void, shape: SquareShape = {}, extra = ""): HTMLElement => {
+    const b = squareButton(document.createElement("div"), { height: ROW_ICONS.height, pad: 0, ...shape }, extra);
     b.innerHTML = text;
     b.title = title;
-    b.style.cssText = `display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;border-radius:${RADIUS.row};cursor:pointer`;
-    b.addEventListener("pointerenter", () => (b.style.background = ROW_HOVER));
-    b.addEventListener("pointerleave", () => (b.style.background = ""));
     b.addEventListener("click", (e) => { e.stopPropagation(); on(); });
     b.dataset.rowButton = "1"; // (a press that begins on a button of a row does not drag the row)
+    return b;
+  };
+  /** A button with words in the header of a list: the small round pill; `lit` while what it says is on. */
+  const wordPill = (text: string, title: string, on: () => void, lit = false): HTMLElement => {
+    const b = document.createElement("div");
+    b.textContent = text;
+    b.title = title;
+    b.style.cssText = pillShape({ size: "small", height: CONTROL.small, ...(lit ? { fill: C.tealSelected } : {}) }, `cursor:pointer;touch-action:manipulation${lit ? `;font-weight:${WEIGHT.strong}` : ""}`);
+    b.dataset.look = lit ? "lit" : "plain"; // (the same tint under the pointer as the squarer buttons, and its own fill back after)
+    squareHover(b);
+    b.addEventListener("click", (e) => { e.stopPropagation(); on(); });
     return b;
   };
   return {
@@ -72,7 +82,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
       live = body; kindWas = p.kind;
       // there is more below what is seen (`in_2689`, `sw-history-panel-fold-and-scroll-reset`): the bottom of the list fades out, since the thin scroll bar alone did not say so
       const fade = document.createElement("div");
-      fade.style.cssText = `position:absolute;left:4px;right:14px;bottom:4px;height:22px;border-radius:0 0 ${RADIUS.tag} ${RADIUS.tag};background:linear-gradient(${C.paperClear},${C.paper});pointer-events:none;display:none`;
+      fade.style.cssText = `position:absolute;left:4px;right:14px;bottom:4px;height:22px;border-radius:0 0 ${RADIUS.window} ${RADIUS.window};background:linear-gradient(transparent,${C.paper});pointer-events:none;display:none`;
       el.appendChild(fade);
       const more = (): void => { fade.style.display = body.scrollHeight - body.scrollTop - body.clientHeight > 2 ? "block" : "none"; };
       body.addEventListener("scroll", more);
@@ -91,17 +101,17 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
       if (!lists) head.appendChild(slotHeader(p.title)); // (the corner's cross closes it)
       if (lists && p.file !== undefined) { // (the file's name stands to the right of the corner's cross; a click makes it a box to type in, Enter or leaving it keeps the name, Esc gives it up; the three buttons are under it, `in_2752`)
         const name = document.createElement("div");
-        name.style.cssText = `box-sizing:border-box;height:${ICON_AT.size + 2}px;padding:0 12px 0 ${ICON_AT.size + 2}px;display:flex;align-items:center`;
+        name.style.cssText = `box-sizing:border-box;height:${ICON_AT.size + 2}px;padding:0 ${SPACE.loose} 0 ${ICON_AT.size + 2}px;display:flex;align-items:center`;
         const label = document.createElement("div");
         label.textContent = p.file; label.title = "The project's name: click to change it";
-        label.style.cssText = `flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:text;padding:3px 6px;border-radius:${RADIUS.row};font-weight:${WEIGHT.strong}`;
+        label.style.cssText = `flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:text;padding:${PAD.label};border-radius:${RADIUS.small};font-weight:${WEIGHT.strong}`;
         label.addEventListener("pointerenter", () => (label.style.background = ROW_HOVER));
         label.addEventListener("pointerleave", () => (label.style.background = ""));
         label.addEventListener("click", (e) => {
           e.stopPropagation();
           const box = document.createElement("input");
           box.type = "text"; plainField(box, "name"); // (the file's name: the app's keypad on a finger, `in_2961`)
-          box.value = p.file!; box.style.cssText = `flex:1;min-width:0;box-sizing:border-box;font:inherit;font-weight:${WEIGHT.strong};padding:2px 6px;border:${lineOf(C.line)};border-radius:${RADIUS.row}`;
+          box.value = p.file!; box.style.cssText = fieldCss({}, `flex:1;min-width:0;font-weight:${WEIGHT.strong};padding:${PAD.label};border-radius:${RADIUS.small}`);
           let done = false;
           const end = (keep: boolean): void => { if (done) return; done = true; const v = box.value.trim(); if (keep && v && v !== p.file) h.renameFile(v); else box.replaceWith(label); };
           box.addEventListener("keydown", (k) => { k.stopPropagation(); if (k.key === "Enter") end(true); else if (k.key === "Escape") end(false); });
@@ -115,8 +125,8 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
       closeDrop();
       if (p.tabs?.length) {
         const bar = document.createElement("div");
-        bar.style.cssText = `display:flex;flex-wrap:nowrap;gap:${SPACE.tight};align-items:center;box-sizing:border-box;min-height:${ICON_AT.size - 2}px;padding:0 4px 4px ${lists && p.file === undefined ? ICON_AT.size + 2 : 4}px`;
-        for (const t of p.tabs.filter((x) => !x.more)) { const b = btn(t.label, ({ history: "Every step, with the sketches and the bodies it is made of", sketches: "Only the sketches", bodies: "Only the bodies" } as Record<string, string>)[t.id] ?? "" /* (they had no words on the pointer, `in_2689`, `onshape-history-names-duplicate-and-cut-called-extrude`) */, () => { if (!t.on) h.tab(t.id); }); b.dataset.guidePart = `tab:${t.id}`; b.style.cssText += `;flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;height:32px;padding:0 4px;${t.on ? `background:${ROW_LIT};font-weight:${WEIGHT.strong}` : ""}`; if (t.on) b.onpointerleave = () => (b.style.background = ROW_LIT); bar.appendChild(b); }
+        bar.style.cssText = `display:flex;flex-wrap:nowrap;gap:${SPACE.tight};align-items:center;box-sizing:border-box;min-height:${ICON_AT.size - 2}px;padding:0 ${SPACE.tight} ${SPACE.tight} ${lists && p.file === undefined ? `${ICON_AT.size + 2}px` : SPACE.tight}`;
+        for (const t of p.tabs.filter((x) => !x.more)) { const b = btn(t.label, ({ history: "Every step, with the sketches and the bodies it is made of", sketches: "Only the sketches", bodies: "Only the bodies" } as Record<string, string>)[t.id] ?? "" /* (they had no words on the pointer, `in_2689`, `onshape-history-names-duplicate-and-cut-called-extrude`) */, () => { if (!t.on) h.tab(t.id); }, { state: t.on ? "lit" : "plain", height: CONTROL.square, min: 0, pad: SPACE_PX.tight }, "flex:1 1 0;overflow:hidden;text-overflow:ellipsis"); b.dataset.guidePart = `tab:${t.id}`; bar.appendChild(b); }
         const rest = p.tabs.filter((x) => x.more);
         if (rest.length) { // (the lists that are not looked at as often stand under one button, in a list that drops from it)
           const lit = rest.some((t) => t.on);
@@ -124,59 +134,64 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
             if (drop) { closeDrop(); return; }
             const list = document.createElement("div");
             const at = more.getBoundingClientRect();
-            list.style.cssText = `position:fixed;top:${Math.round(at.bottom + 4)}px;left:${Math.round(at.left)}px;display:flex;flex-direction:column;min-width:96px;padding:4px;background:${C.paper};border:${lineOf(C.line)};border-radius:${RADIUS.box};box-shadow:${SHADOW.frame};z-index:${LAYER.menu};font:${fontOf("page")};color:${C.ink}`;
-            for (const t of rest) { const b = btn(t.label, "", () => { closeDrop(); if (!t.on) h.tab(t.id); }); b.dataset.guidePart = `tab:${t.id}`; b.style.cssText += `;justify-content:flex-start;height:32px;padding:0 10px;white-space:nowrap;${t.on ? `background:${ROW_LIT};font-weight:${WEIGHT.strong}` : ""}`; list.appendChild(b); }
+            list.style.cssText = `position:fixed;top:${Math.round(at.bottom + 4)}px;left:${Math.round(at.left)}px;display:flex;flex-direction:column;min-width:96px;z-index:${LAYER.menu};${MENU}`;
+            for (const t of rest) {
+              const b = document.createElement("div");
+              b.textContent = t.label;
+              b.style.cssText = `${MENU_ROW};box-sizing:border-box;height:${CONTROL.square}px`;
+              setSquare(b, t.on ? "lit" : "plain");
+              squareHover(b);
+              b.addEventListener("click", (e) => { e.stopPropagation(); closeDrop(); if (!t.on) h.tab(t.id); });
+              b.dataset.guidePart = `tab:${t.id}`;
+              list.appendChild(b);
+            }
             for (const e of ["pointerdown", "pointerup", "click", "wheel"]) list.addEventListener(e, (ev) => ev.stopPropagation());
             document.body.appendChild(list);
             const away = (ev: Event): void => { if (!list.contains(ev.target as Node) && !more.contains(ev.target as Node)) closeDrop(); };
             addEventListener("pointerdown", away, true);
             drop = () => { list.remove(); removeEventListener("pointerdown", away, true); };
-          });
-          more.style.cssText += `;flex:none;width:32px;height:32px;${lit ? `background:${ROW_LIT};font-weight:${WEIGHT.strong}` : ""}`;
-          if (lit) more.onpointerleave = () => (more.style.background = ROW_LIT);
+          }, { state: lit ? "lit" : "plain", height: CONTROL.square, min: CONTROL.square }, "flex:none");
           bar.appendChild(more);
         }
         head.appendChild(bar);
       }
       if (p.actions?.length) {
         const bar = document.createElement("div");
-        bar.style.cssText = `display:flex;flex-wrap:wrap;gap:${SPACE.tight};padding:0 4px 6px`;
-        for (const a of p.actions) { const b = btn(a.label, a.title, () => h.action(a.id)); b.style.cssText += `;padding:0 8px;font-size:${TEXT_SIZE.note};border:${lineOf(C.line)}`; bar.appendChild(b); }
+        bar.style.cssText = `display:flex;flex-wrap:wrap;gap:${SPACE.tight};padding:0 ${SPACE.tight} ${SPACE.close}`;
+        for (const a of p.actions) bar.appendChild(wordPill(a.label, a.title, () => h.action(a.id)));
         head.appendChild(bar);
       }
       if (p.insert) {
         const bar = document.createElement("div");
-        bar.style.cssText = `display:flex;gap:${SPACE.tight};padding:0 4px 6px`;
-        const b = btn(p.insert.on ? "Inserting here: stop" : "Insert here", p.insert.on ? "Go back to dropping the faded steps when something is made here" : "What is made now goes in at this step, and the faded steps after it are made again", h.insert);
-        b.style.cssText += `;padding:0 8px;font-size:${TEXT_SIZE.note};border:${lineOf(C.line)};${p.insert.on ? `background:${C.rowLit};font-weight:${WEIGHT.strong}` : ""}`;
-        bar.appendChild(b);
+        bar.style.cssText = `display:flex;gap:${SPACE.tight};padding:0 ${SPACE.tight} ${SPACE.close}`;
+        bar.appendChild(wordPill(p.insert.on ? "Inserting here: stop" : "Insert here", p.insert.on ? "Go back to dropping the faded steps when something is made here" : "What is made now goes in at this step, and the faded steps after it are made again", h.insert, p.insert.on));
         head.appendChild(bar);
       }
       const listKind = p.kind === "history" || p.kind === "bodies" || p.kind === "sketches";
       const drawSections = () => {
       for (const sec of p.sections ?? []) {
           const box = document.createElement("div");
-          box.style.cssText = "padding:4px 8px 8px";
-          const h2 = document.createElement("div"); h2.textContent = sec.title; h2.style.cssText = `font-weight:${WEIGHT.strong};font-size:${TEXT_SIZE.note};padding-bottom:3px;color:${C.ink}`; box.appendChild(h2);
+          box.style.cssText = `padding:${SPACE.tight} ${SPACE.row} ${SPACE.row}`;
+          const h2 = document.createElement("div"); h2.textContent = sec.title; h2.style.cssText = `font-weight:${WEIGHT.strong};font-size:${TEXT_SIZE.note};padding-bottom:${SPACE.tight};color:${C.ink}`; box.appendChild(h2);
           for (const l of sec.lines) {
             const line = document.createElement("div");
-            line.style.cssText = `display:flex;gap:${SPACE.row};font-size:${TEXT_SIZE.note};padding:1px 0;user-select:text;-webkit-user-select:text`;
-            const a = document.createElement("span"); a.textContent = l.label; a.style.cssText = `flex:0 0 38%;color:${C.textMuted}`;
+            line.style.cssText = `display:flex;gap:${SPACE.row};font-size:${TEXT_SIZE.note};padding:${SPACE.hair} 0;user-select:text;-webkit-user-select:text`;
+            const a = document.createElement("span"); a.textContent = l.label; a.style.cssText = `flex:0 0 38%;color:${C.faded}`;
             const b = document.createElement("span"); b.textContent = l.value; b.style.cssText = "flex:1";
-            if (l.label) line.append(a, b); else { b.style.color = C.textMuted; line.append(b); }
+            if (l.label) line.append(a, b); else { b.style.color = C.faded; line.append(b); }
             box.appendChild(line);
           }
           body.appendChild(box);
         }
       };
       if (!listKind) drawSections();
-      if (p.note && (!lists || p.kind === "parameters")) { const note = document.createElement("div"); note.textContent = forDevice(p.note); note.style.cssText = `padding:0 8px 6px;font-size:${TEXT_SIZE.note};color:${C.textMuted}`; body.appendChild(note); }
+      if (p.note && (!lists || p.kind === "parameters")) { const note = document.createElement("div"); note.textContent = forDevice(p.note); note.style.cssText = `padding:0 ${SPACE.row} ${SPACE.close};font-size:${TEXT_SIZE.note};color:${C.faded}`; body.appendChild(note); }
       // the bar of the history (`in_1986`): it lies under the step the model is at; dragged up or down the list, the model goes to the step it is let over
       const bar = (): HTMLElement => {
         const b = document.createElement("div");
         barEl = b;
         b.title = "Drag up or down: the model goes to the step the bar is under";
-        b.style.cssText = `height:${COARSE ? 28 : 10}px;margin:1px 4px;display:flex;align-items:center;cursor:ns-resize;touch-action:none`;
+        b.style.cssText = `height:${COARSE ? 28 : 10}px;margin:${SPACE.hair} ${SPACE.tight};display:flex;align-items:center;cursor:ns-resize;touch-action:none`;
         const line = document.createElement("div"); line.style.cssText = `flex:1;height:4px;border-radius:${halfOf(4)};background:${C.teal}`; b.appendChild(line);
         b.addEventListener("pointerdown", (e) => {
           e.preventDefault(); e.stopPropagation();
@@ -234,9 +249,10 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
           const ask = (before: string | null): RowMoveAsk => { const k = before ?? ""; let a = asked.get(k); if (!a) { a = h.moveAsk(id, before); asked.set(k, a); } return a; };
           const line = document.createElement("div"), note = document.createElement("div");
           line.style.cssText = `position:fixed;display:none;height:${ROW_DRAG.line}px;border-radius:${halfOf(ROW_DRAG.line)};pointer-events:none;z-index:${LAYER.window}`;
-          note.style.cssText = `position:fixed;display:none;box-sizing:border-box;padding:${ROW_DRAG.notePad};border:${lineOf(C.danger)};border-radius:${RADIUS.small};background:${C.paper};color:${C.danger};font:${fontOf("note")};box-shadow:${SHADOW.knob};pointer-events:none;white-space:normal;z-index:${LAYER.window}`;
+          note.style.cssText = `position:fixed;display:none;box-sizing:border-box;padding:${ROW_DRAG.notePad};border:${lineOf(C.red)};border-radius:${RADIUS.small};background:${C.paper};color:${C.ink};font:${fontOf("note")};box-shadow:${SHADOW.knob};pointer-events:none;white-space:normal;z-index:${LAYER.window}`;
           const say = (why: string, y: number, box: DOMRect): void => {
             note.textContent = why;
+            note.prepend(warnMark());
             Object.assign(note.style, { display: "block", left: `${box.left + 4}px`, maxWidth: `${Math.max(0, box.width - 8)}px`, top: `${y + ROW_DRAG.noteGap}px` });
             const tall = note.offsetHeight;
             if (y + ROW_DRAG.noteGap + tall > window.innerHeight) note.style.top = `${Math.max(0, y - ROW_DRAG.line - ROW_DRAG.noteGap - tall)}px`; // (no room under the line: over it)
@@ -253,7 +269,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
             target = { before, same: a.same };
             if (a.same) { line.style.display = "none"; note.style.display = "none"; return; }
             const y = Math.max(box.top, Math.min(box.bottom, k < 0 ? spans[spans.length - 1]!.bottom : spans[k]!.top));
-            Object.assign(line.style, { display: "block", left: `${box.left + 4}px`, width: `${Math.max(0, box.width - 8)}px`, top: `${y - ROW_DRAG.line / 2}px`, background: a.why ? C.danger : C.teal });
+            Object.assign(line.style, { display: "block", left: `${box.left + 4}px`, width: `${Math.max(0, box.width - 8)}px`, top: `${y - ROW_DRAG.line / 2}px`, background: a.why ? C.red : C.teal });
             if (a.why) say(a.why, y + ROW_DRAG.line / 2, box); else note.style.display = "none";
           };
           const begin = (): void => {
@@ -351,8 +367,8 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         label.textContent = r.label;
         label.style.flex = "1";
         if (r.detail && listKind && !r.child) row.title = r.detail; // (a row of the History list is its name and its icons, always the same height: what else there is to say is on the pointer, `in_2011`)
-        else if (r.detail) { label.textContent = ""; const a = document.createElement("div"); a.textContent = r.label; const d = document.createElement("div"); d.textContent = r.detail; d.style.cssText = `font-size:${TEXT_SIZE.small};color:${C.textMuted};font-weight:${WEIGHT.plain}`; label.append(a, d); }
-        if (r.error) { label.style.color = C.danger; row.title = r.error; label.textContent = `${r.label} ✕`; } // a step that could not be made: red, the reason on hover
+        else if (r.detail) { label.textContent = ""; const a = document.createElement("div"); a.textContent = r.label; const d = document.createElement("div"); d.textContent = r.detail; d.style.cssText = `font-size:${TEXT_SIZE.small};color:${C.faded};font-weight:${WEIGHT.plain}`; label.append(a, d); }
+        if (r.error) { label.style.color = C.red; row.title = r.error; label.textContent = `${r.label} ✕`; } // a step that could not be made: red, the reason on hover
         if (r.suppressed) { label.style.textDecoration = SUPPRESSED_LOOK.decoration; label.style.opacity = SUPPRESSED_LOOK.opacity; } // (`dec_feature_history_rows`: it stays in the list, drawn dimmed and struck)
         row.appendChild(label);
         if (r.rename) { // (a body or a sketch: a double click on its name puts a box there to type another; Enter keeps it, Escape leaves it, an empty name gives the number back, `in_1994`)
@@ -361,7 +377,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
             e.stopPropagation();
             const input = document.createElement("input");
             input.type = "text"; input.value = r.label.split(" · ")[0]!; plainField(input, "name");
-            input.style.cssText = `width:100%;box-sizing:border-box;padding:2px 6px;border:${lineOf(C.teal)};border-radius:${RADIUS.small};font:${fontOf("body")}`;
+            input.style.cssText = fieldCss({ edge: C.teal }, `width:100%;padding:${PAD.label};border-radius:${RADIUS.small};font:${fontOf("body")}`);
             let done = false;
             const began = input.value;
             const keep = () => { if (done) return; done = true; label.textContent = r.label; if (input.value.trim() !== began.trim()) h.rename(r.rename!, input.value); /* (left as it was, nothing is renamed: Enter on the untouched name put a rename of the thing to its own name in the undo list, `in_2689`, `change-no-reorder-suppress-or-row-menu`. The row says its old name until the list is built again with the new one: a name that is refused is not shown, `history-8`) */ };
@@ -376,12 +392,12 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         if (r.param) {
           label.textContent = "";
           const nm = document.createElement("div"); nm.textContent = r.param.name; nm.style.fontWeight = WEIGHT.strong;
-          /* (a parameter is a bare number: the list does not know whether a length or an angle will follow it, and its value is said in full so that a formula can be checked by eye; it does not follow the Decimals choice) */ const val = document.createElement("div"); val.textContent = r.param.value === null ? "no value" : `= ${Math.round(r.param.value * 1e6) / 1e6}`; val.style.cssText = `font-size:${TEXT_SIZE.small};color:${r.error ? C.danger : C.textMuted}`;
+          /* (a parameter is a bare number: the list does not know whether a length or an angle will follow it, and its value is said in full so that a formula can be checked by eye; it does not follow the Decimals choice) */ const val = document.createElement("div"); val.textContent = r.param.value === null ? "no value" : `= ${Math.round(r.param.value * 1e6) / 1e6}`; val.style.cssText = `font-size:${TEXT_SIZE.small};color:${r.error ? C.red : C.faded}`;
           if (r.detail) val.textContent += ` · ${r.detail}`;
           label.append(nm, val);
           const input = document.createElement("input");
           input.type = "text"; input.value = r.param.expr; plainField(input, "text"); input.title = r.error ?? "the number, or a formula of other parameters";
-          input.style.cssText = `width:92px;padding:3px 6px;border:${lineOf(C.line)};border-radius:${RADIUS.small};font:${fontOf("note")}`;
+          dressBox(input, 106, "flex:none"); // (wider than a step's number: a formula stands here)
           const commit = () => { const t = input.value.trim(); if (t && t !== r.param!.expr) h.param(r.param!.name, t); };
           input.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") { commit(); input.blur(); } });
           input.addEventListener("change", commit);
@@ -405,21 +421,21 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         };
         if (r.hidden !== undefined) { label.style.opacity = r.hidden ? ".45" : "1"; const b = btn(iconSvg(r.hidden ? "eyeOff" : "eye"), r.hidden ? "Hidden: show this body" : "Shown: hide this body", () => h.row(r.body ?? r.id, "hide")); if (p.kind === "bodies") b.dataset.guidePart = "bodyEye"; put(0, b, r.hidden); }
         if (r.sketch !== undefined) { const b = btn(iconSvg(r.sketch ? "eye" : "eyeOff"), r.sketch ? "Shown: put the sketch away" : r.id.startsWith("sk:") ? "Hidden: show this sketch" : "Hidden: show the sketch this extrusion was made from", () => h.row(r.id, "sketch")); b.dataset.guidePart = "sketchEye"; put(0, b); } // (an eye, as a body has; the pencil is for editing, `in_1987`)
-        if (r.link) { const b = btn(iconSvg(r.linked ? "link" : "unlink"), r.linked ? "Linked: edits of the body or the sketch inform each other. Click to unlink" : "Not linked: the sketch and the body are independent. Click to link", () => h.row(r.linkStep ?? r.id, "link")); b.dataset.guidePart = "link"; if (r.linked) b.style.background = C.rowLit; b.style.flex = "none"; row.appendChild(b); /* (before the row's icons, not in the pencil's place: the step's own pencil was put over it, `in_3189`) */ }
-        if (r.draw !== undefined) { const b = btn(iconSvg("pencil"), r.draw ? "This sketch is open: what is drawn belongs to it (Exit sketch closes it)" : "Edit this sketch: the view goes to its plane and what is drawn belongs to it", () => h.row(r.id, "edit")); if (r.draw) b.style.background = C.rowLit; else b.dataset.guidePart = "sketchEdit"; put(1, b, r.draw); }
+        if (r.link) { const b = btn(iconSvg(r.linked ? "link" : "unlink"), r.linked ? "Linked: edits of the body or the sketch inform each other. Click to unlink" : "Not linked: the sketch and the body are independent. Click to link", () => h.row(r.linkStep ?? r.id, "link")); b.dataset.guidePart = "link"; if (r.linked) setSquare(b, "lit"); b.style.flex = "none"; row.appendChild(b); /* (before the row's icons, not in the pencil's place: the step's own pencil was put over it, `in_3189`) */ }
+        if (r.draw !== undefined) { const b = btn(iconSvg("pencil"), r.draw ? "This sketch is open: what is drawn belongs to it (Exit sketch closes it)" : "Edit this sketch: the view goes to its plane and what is drawn belongs to it", () => h.row(r.id, "edit")); if (r.draw) setSquare(b, "lit"); else b.dataset.guidePart = "sketchEdit"; put(1, b, r.draw); }
         if (r.numbers) { const nb = btn(iconSvg("pencil"), r.pencil ?? "Change the numbers of the step that made this body", () => h.row(r.body ?? r.id, "edit")); nb.dataset.guidePart = "numbers"; put(1, nb); }
         if (r.edit) put(1, btn(iconSvg("linear"), "Change the numbers of this repeat", () => h.row(r.id, "edit")));
         if (r.reopen && !r.fields?.length) { const b = btn(iconSvg("pencil"), r.reopen, () => h.edit(r.id)); b.dataset.guidePart = "numbers"; put(1, b); } // (a Subtract or an Intersect: its bubbles again, `in_2705`)
-        if (r.fields?.length) { const b = btn(iconSvg("pencil"), r.open ? "Close the numbers of this step" : "Change the numbers of this step", () => h.edit(r.id)); b.dataset.guidePart = "numbers"; if (r.open) b.style.background = C.rowLit; put(1, b, r.open); }
+        if (r.fields?.length) { const b = btn(iconSvg("pencil"), r.open ? "Close the numbers of this step" : "Change the numbers of this step", () => h.edit(r.id)); b.dataset.guidePart = "numbers"; if (r.open) setSquare(b, "lit"); put(1, b, r.open); }
         // the suppress icon (`dec_feature_history_rows`, `in_2704`): beside the pencil and the bin, shown as they are (on the row under the pointer or chosen); on a suppressed step it stays in view and lit, as a closed eye does, since it is what puts the step back
-        if (r.suppress) { const b = btn(iconSvg("suppress"), r.suppressed ? SUPPRESS_WORDS.off : SUPPRESS_WORDS.on, () => h.row(r.id, "suppress")); b.dataset.guidePart = "suppress"; if (r.suppressed) { b.style.background = C.rowLit; b.onpointerleave = () => (b.style.background = C.rowLit); /* (it stays lit after the pointer has been over it) */ } put(2, b, !!r.suppressed); }
+        if (r.suppress) { const b = btn(iconSvg("suppress"), r.suppressed ? SUPPRESS_WORDS.off : SUPPRESS_WORDS.on, () => h.row(r.id, "suppress")); b.dataset.guidePart = "suppress"; if (r.suppressed) setSquare(b, "lit"); put(2, b, !!r.suppressed); }
         if (r.removable) put(r.suppress || !listKind ? 3 : 2, btn(iconSvg(listKind ? "trash" : "cross"), p.kind === "constraints" ? "Take this constraint away" : p.kind === "parameters" ? "Take this parameter away (refused while something uses it)" : p.kind === "groups" ? "Break this group (what is inside it stays grouped)" : p.kind === "bodies" || (r.hidden !== undefined && !r.id.startsWith("sk:") && !r.fields) ? "Delete this body (with the steps that made it; the sketches stay)" : r.id.startsWith("sk:") ? "Delete this sketch and what is drawn in it" : "Take this step out", () => h.row(r.id, "remove")));
         if (r.unisolate) { const b = exitIsolationButton(() => h.row(r.body ?? r.id, "unisolate"), "row"); row.appendChild(b); } // (before the row's icons, `in_3093`)
         flush();
         if (p.kind === "bodies" || p.kind === "groups" || isBody) row.addEventListener("click", (ev) => h.row(r.id, "select", ev.shiftKey || ev.ctrlKey || ev.metaKey)); // (Shift or Ctrl on a body's row adds it to the selection, as in the view: each click replaced it, `in_2689`, `multi-bodies-list-no-multi-select`)
         if (p.kind === "parameters") row.style.cursor = "default";
         if (p.kind === "constraints") row.addEventListener("click", () => h.row(r.id, "select"));
-        if (r.child) { row.style.marginLeft = "20px"; row.style.padding = "3px 8px"; row.style.fontSize = TEXT_SIZE.note; row.title = r.child === "pick" ? "Select this sketch and show it" : "Select"; row.addEventListener("click", () => h.row(r.pickId ?? r.id, r.child!)); }
+        if (r.child) { row.style.marginLeft = SPACE.wide; row.style.padding = `${SPACE.tight} ${SPACE.row}`; row.style.fontSize = TEXT_SIZE.note; row.title = r.child === "pick" ? "Select this sketch and show it" : "Select"; row.addEventListener("click", () => h.row(r.pickId ?? r.id, r.child!)); }
         else if ((p.kind === "history" || p.kind === "sketches") && r.pickId) { row.title = "Select what is drawn in this sketch"; row.addEventListener("click", () => h.row(r.pickId!, "pick")); } // (a sketch's own row, `dec_normal_cad_sketches` stage 7)
         else if (p.kind === "history" && !isBody) { row.title = r.future ? "A step that comes after: go to it" : r.made ? "The step that made the face or edge selected. Click to choose this step" : "Choose this step: what it is about is lit"; row.addEventListener("click", () => (r.future ? h.go(row.dataset.step ?? r.id) : h.row(r.id, "select"))); } // (a step's row is chosen, and what it is about is lit; the bar and the pencil are what go to it, `in_2007`)
         if (p.kind === "history" && r.move && row.dataset.step === r.id) { row.title = `${row.title ? `${row.title}. ` : ""}${COARSE ? REORDER_WORDS.rowTouch : REORDER_WORDS.row}`; dragRow(row, r.id); } // (a step's row is dragged to another place, `dec_feature_history_rows`, `in_2705`)
@@ -427,18 +443,18 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         if (r.error) { row.title = r.error; label.title = r.error; } // (why it could not be made stays what the pointer says, on the row and on its name: the words for choosing and for renaming were put over it, `in_2689`, `change-broken-step-gives-no-reason-and-no-repair`)
         if (r.current) label.style.fontWeight = WEIGHT.strong;
         if (r.flash) seen = row;
-        if (r.flash) { (row as { animate?: HTMLElement["animate"] }).animate?.([{ background: C.teal }, { background: r.active || r.current ? C.rowLit : "transparent" }], { duration: 800, easing: "ease-out" }); (row as { scrollIntoView?: HTMLElement["scrollIntoView"] }).scrollIntoView?.({ block: "nearest" }); } // (its thing was just changed, `in_2014`)
+        if (r.flash) { (row as { animate?: HTMLElement["animate"] }).animate?.([{ background: C.teal }, { background: r.active || r.current ? C.tealSelected : "transparent" }], { duration: 800, easing: "ease-out" }); (row as { scrollIntoView?: HTMLElement["scrollIntoView"] }).scrollIntoView?.({ block: "nearest" }); } // (its thing was just changed, `in_2014`)
         body.appendChild(row);
         if (r.open && r.fields) {
           const box = document.createElement("div");
-          box.style.cssText = `display:flex;flex-direction:column;gap:${SPACE.tight};padding:2px 8px 8px 20px`;
+          box.style.cssText = `display:flex;flex-direction:column;gap:${SPACE.tight};padding:${SPACE.hair} ${SPACE.row} ${SPACE.row} ${SPACE.wide}`;
           for (const f of r.fields) {
             const line = document.createElement("label");
             line.style.cssText = `display:flex;align-items:center;gap:${SPACE.row};font-size:${TEXT_SIZE.note}`;
             const name = document.createElement("span"); name.textContent = f.label; name.style.flex = "1";
             const input = document.createElement("input");
             input.type = "text"; input.value = f.expr ?? String(f.value); plainField(input, "text"); input.title = f.expr ? `a formula: now ${f.value}` : "a number, or a name or formula of parameters";
-            input.style.cssText = `width:84px;padding:3px 6px;border:${lineOf(C.line)};border-radius:${RADIUS.small};font:${fontOf("note")}`;
+            dressBox(input, CONTROL.numberBox, "flex:none");
             // (Enter applies and puts the keyboard away, `in_3017`: it is given once, as entered. The box losing the keyboard right after fired `change` and gave the same number a second time)
             let entered = false;
             const commit = (byEnter = false): boolean => { const t = input.value.trim(); if (entered || t === "" || t === (f.expr ?? String(f.value))) return false; entered = byEnter; if (/^-?(\d+\.?\d*|\.\d+)$/.test(t)) h.set(r.id, f.key, Number(t), byEnter); else h.link(r.id, f.key, t, byEnter); return true; };
@@ -460,15 +476,15 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
       if (listKind) drawSections();
       if (p.kind === "parameters") {
         const add = document.createElement("div");
-        add.style.cssText = `display:flex;gap:${SPACE.tight};padding:6px 8px 4px;align-items:center`;
-        const mk = (ph: string, w: number, kind: "name" | "text" = "text") => { const i = document.createElement("input"); i.type = "text"; i.placeholder = ph; plainField(i, kind); /* (a parameter's name: the phone's keyboard; its value or formula: the keypad with abc, `in_2817`) */ i.style.cssText = `width:${w}px;padding:3px 6px;border:${lineOf(C.line)};border-radius:${RADIUS.small};font:${fontOf("note")}`; i.addEventListener("keydown", (e) => { e.stopPropagation(); }); return i; };
-        const nm = mk("name", 70, "name"), ex = mk("value or formula", 96);
+        add.style.cssText = `display:flex;gap:${SPACE.tight};padding:${SPACE.close} ${SPACE.row} ${SPACE.tight};align-items:center`;
+        const mk = (ph: string, extra: string, kind: "name" | "text" = "text") => { const i = document.createElement("input"); i.type = "text"; i.placeholder = ph; plainField(i, kind); /* (a parameter's name: the phone's keyboard; its value or formula: the keypad with abc, `in_2817`) */ dressBox(i, CONTROL.numberBox, extra); i.addEventListener("keydown", (e) => { e.stopPropagation(); }); return i; };
+        const nm = mk("name", "flex:none;text-align:left", "name"), ex = mk("value or formula", "flex:1;min-width:0"); // (the value takes what the row has left, so its words are read)
         const go = () => { const n = nm.value.trim(), x = ex.value.trim(); if (n && x) { h.param(n, x); } };
         ex.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
         add.append(nm, ex, btn("+", "Add this parameter", go));
         body.appendChild(add);
       }
-      if (!p.rows.length && p.kind !== "parameters" && !p.sections) { const none = document.createElement("div"); none.textContent = ({ history: "No history", sketches: "No sketches", bodies: "No bodies", groups: "No groups", constraints: "No constraints" } as Record<string, string>)[p.kind] ?? "Nothing here"; none.style.cssText = "padding:6px 8px;opacity:.5"; body.appendChild(none); }
+      if (!p.rows.length && p.kind !== "parameters" && !p.sections) { const none = document.createElement("div"); none.textContent = ({ history: "No history", sketches: "No sketches", bodies: "No bodies", groups: "No groups", constraints: "No constraints" } as Record<string, string>)[p.kind] ?? "Nothing here"; none.style.cssText = `padding:${PAD.field};opacity:.5`; body.appendChild(none); }
       el.style.display = "flex";
       el.dataset.slotTitle = p.title; // (the bar it folds to, when another window opens over it, `in_2673`)
       if (wasShut) slot.take("list", el, h.close); // (out of its icon, `in_2000`)

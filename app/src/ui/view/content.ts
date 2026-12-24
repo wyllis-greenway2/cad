@@ -1,8 +1,8 @@
 // What the scene looks like: drawn lines, corners and circles in ink, translucent faces, and the body (a grey physical material with a thin outline where faces meet at a sharp angle).
 import * as THREE from "three";
 import { HEX } from "../../shared/style.ts";
-import type { Scene, Ref } from "../../interaction/api.ts";
-import { outlineOf, lookup, settings, consumed } from "../../interaction/api.ts";
+import type { Scene } from "../../interaction/api.ts";
+import { lookup, settings, consumed } from "../../interaction/api.ts";
 import { surfaceTriangles } from "../../interaction/surfaces.ts";
 import { sketchKeyOf, linePairsBySketch } from "../../interaction/linepairs.ts";
 import type { Pen } from "./pen.ts";
@@ -31,7 +31,7 @@ let sketchInkNow: number | null = null;
 let inkApply: ((colour: number | null) => void) | null = null;
 /** Colour the lines of the open sketch (the copy of them that is seen through the bodies, which lies over the lines themselves), or with null give them their ink back. Only a colour: nothing that is picked changes. */
 export const setSketchInk = (colour: number | null): void => { if (colour === sketchInkNow) return; sketchInkNow = colour; inkApply?.(colour); };
-/** the open sketch's lines pulsing slowly in blue (`in_3179`), in what was last built: put the colour of this moment on them; false when no open sketch has lines */
+/** the open sketch's lines pulsing slowly in teal (`in_3179`), in what was last built: put the colour of this moment on them; false when no open sketch has lines */
 let pulseApply: ((now: number) => boolean) | null = null;
 export const pulseSketch = (now: number): boolean => pulseApply?.(now) ?? false;
 /** the material of the faded dashed sketches as last built */
@@ -102,7 +102,7 @@ function onTop<M extends THREE.Material>(m: M): M {
   m.customProgramCacheKey = () => "sketch-line";
   return m;
 }
-export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | null, pen: Pen, envMap: THREE.Texture): { material: THREE.MeshPhysicalMaterial; body: THREE.Group; /** the old face's outline left out under a pull's tool */ dropEdges: (pred: ((x: number, y: number, z: number) => boolean) | null, sig: string) => void; /** the body's edges that lie behind a face, drawn faintly or not (`in_324`) */ ghost: (on: boolean) => void; /** what is drawn shows through the bodies while a sketch is open (`in_2146`) */ sketchThrough: (on: Plane3 | null, focus?: string | null) => void; /** the edges on the far side of the plane being sketched on drawn faintly, those on it and in front in full (`in_1045`); null puts them back */ behind: (plane: { n: readonly [number, number, number]; at: readonly [number, number, number] } | null, cuts?: readonly THREE.Plane[]) => void; split: (items: { tris: [number, number][]; box: { min: readonly number[]; max: readonly number[] } }[] | null) => void; mover: THREE.Group; /** the group of each body that moves on its own, in the order of the items last given to `split` */ movers: () => THREE.Group[]; /** the bodies that are hidden (`dec_hidden_bodies`): their triangles and outline lines are drawn very faintly in a group of their own and are left out of the body; null or none brings them back */ tint: (items: { tris: [number, number][]; color: string | null; glass: "tint" | "clear" | null }[] | null) => void; hide: (items: { tris: [number, number][] }[] | null) => void } | null {
+export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | null, pen: Pen, envMap: THREE.Texture): { material: THREE.MeshPhysicalMaterial; body: THREE.Group; /** the old face's outline left out under a pull's tool */ dropEdges: (pred: ((x: number, y: number, z: number) => boolean) | null, sig: string) => void; /** what is drawn shows through the bodies while a sketch is open (`in_2146`) */ sketchThrough: (on: Plane3 | null, focus?: string | null) => void; split: (items: { tris: [number, number][]; box: { min: readonly number[]; max: readonly number[] } }[] | null) => void; mover: THREE.Group; /** the group of each body that moves on its own, in the order of the items last given to `split` */ movers: () => THREE.Group[]; /** the bodies that are hidden (`dec_hidden_bodies`): their triangles and outline lines are left out of the body (a body fading out or back in is drawn faintly in a group of its own); null or none brings them back */ tint: (items: { tris: [number, number][]; color: string | null; glass: "tint" | "clear" | null }[] | null) => void; hide: (items: { tris: [number, number][] }[] | null) => void } | null {
   const tBuild = performance.now();
   clearGroup(content);
   pen.reset();
@@ -198,7 +198,7 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
     pulseApply = (now) => {
       if (!sketchFocusNow || !groups.some((q) => q.key === sketchFocusNow)) return false;
       const k = STILL?.matches ? 0 : 0.5 - 0.5 * Math.cos((now / settings.sketch.pulseMs) * 2 * Math.PI);
-      from.set(sketchInkNow ?? HEX.teal).lerp(to.set(settings.theme.sketchPulse), k);
+      from.set(sketchInkNow ?? settings.theme.sketchLine).lerp(to.set(settings.theme.sketchPulse), k);
       for (const m of [openInk, seen.material as THREE.LineBasicMaterial, ...(consInk ? [consInk] : []), ...(seenConsInk ? [seenConsInk] : [])]) m.color.copy(from);
       for (const f of fills) if (f.key === sketchFocusNow) { f.m.color.copy(from); f.m.opacity = settings.theme.sketchFillOpacity + (1 - settings.theme.sketchFillOpacity) * 0.8 * k; }
       return true;
@@ -238,10 +238,7 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
   buildStats.triangles = mesh.triangles.length / 3; // where the surface turns by more than 30 degrees
   let edgePos: THREE.BufferAttribute | null = null; // (the outline of what is drawn in full: all of it, less the hidden bodies')
   let edgeLines: THREE.LineSegments | null = null;
-  let ghostLines: THREE.LineSegments | null = null;
-  let farLines: THREE.LineSegments | null = null;
-  const edgeNear = new THREE.LineBasicMaterial({ color: settings.theme.bodyEdge }); // (its own, so the plane being sketched on can clip it)
-  const edgeFar = new THREE.LineBasicMaterial({ color: settings.theme.bodyEdge, transparent: true, opacity: settings.theme.behindEdgeOpacity, depthWrite: false });
+  const edgeNear = new THREE.LineBasicMaterial({ color: settings.theme.bodyEdge }); // (its own: a pale body's edges are painted on it, and a cross section clips it)
   const edgeOrig = Float32Array.from(corners);
   // the dark theme's edges are light grey, to be seen on the black body; round a body given a light colour they stay the dark ink, which is what is seen there (`in_3176`): a factor on the colour of each end of such a segment
   const moverInk = new THREE.LineBasicMaterial({ color: settings.theme.bodyEdge });
@@ -249,7 +246,7 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
   const paintEdges = (geo: THREE.BufferGeometry): void => {
     const at = geo.getAttribute("position");
     if (!lightAt || !at) { geo.deleteAttribute("color"); return; }
-    const ink = new THREE.Color(settings.theme.bodyEdge), dark = new THREE.Color(HEX.edge), k = [dark.r / ink.r, dark.g / ink.g, dark.b / ink.b];
+    const ink = new THREE.Color(settings.theme.bodyEdge), dark = new THREE.Color(HEX.onBright), k = [dark.r / ink.r, dark.g / ink.g, dark.b / ink.b];
     const col = new Float32Array(at.count * 3).fill(1);
     for (let i = 0; i < at.count; i++) if (lightAt.has(`${at.getX(i).toFixed(3)},${at.getY(i).toFixed(3)},${at.getZ(i).toFixed(3)}`)) col.set(k, i * 3);
     geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
@@ -261,13 +258,6 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
     edgeLines = new THREE.LineSegments(eg, edgeNear);
     edgeLines.visible = settings.theme.outlines;
     body.add(edgeLines);
-    // the same edges again, only where a face of the body is in front of them, faint: while a sketch is drawn they show where the edges are that cannot be pointed at (`in_324`)
-    ghostLines = new THREE.LineSegments(eg, new THREE.LineBasicMaterial({ color: settings.theme.bodyEdge, transparent: true, opacity: settings.theme.hiddenEdgeOpacity, depthFunc: THREE.GreaterDepth, depthWrite: false }));
-    ghostLines.visible = false;
-    body.add(ghostLines);
-    farLines = new THREE.LineSegments(eg, edgeFar);
-    farLines.visible = false;
-    body.add(farLines);
   }
   const material = bodyMaterial(envMap);
   body.add(new THREE.Mesh(g, material));
@@ -417,7 +407,7 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
     glassMat.needsUpdate = true;
     lightAt = null;
     if (settings.theme.background !== HEX.paper) each(solid.filter((it) => { c.set(it.color!); return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b > 0.15; }), (v) => { (lightAt ??= new Set()).add(`${mesh.vertices[3 * v]!.toFixed(3)},${mesh.vertices[3 * v + 1]!.toFixed(3)},${mesh.vertices[3 * v + 2]!.toFixed(3)}`); });
-    for (const m of [edgeNear, edgeFar, moverInk, ghostLines?.material as THREE.LineBasicMaterial | undefined]) if (m) { m.vertexColors = lightAt !== null; m.needsUpdate = true; }
+    for (const m of [edgeNear, moverInk]) { m.vertexColors = lightAt !== null; m.needsUpdate = true; }
     hideSig = "\u0001"; hide(lastHide); // (the solid mesh is drawn again without the glass bodies' triangles)
   };
   buildStats.runs++; buildStats.totalMs = performance.now() - tBuild;
@@ -432,16 +422,5 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
     edgeLines.geometry.setAttribute("position", new THREE.Float32BufferAttribute(Array.from(out), 3));
     paintEdges(edgeLines.geometry);
   };
-  return { material, body, dropEdges, split, hide, tint, mover, movers: () => kids, ghost: (on: boolean) => { if (ghostLines) ghostLines.visible = on; }, sketchThrough: (on: Plane3 | null, focus?: string | null) => { sketchThroughNow = on; sketchFocusNow = focus; seenSetter?.(on, focus); focusSetter?.(focus); }, behind: (plane, cuts = []) => {
-    if (!edgeLines) return;
-    // the sheets that cut the view cut the edges too, with the plane being sketched on: an edge in the half that is cut away is not drawn, near or far (letting the plane's own planes go took the cut's with them, so those edges showed, `in_1374`)
-    const cut = [...cuts];
-    if (!plane) { edgeNear.clippingPlanes = cut.length ? cut : null; edgeFar.clippingPlanes = cut.length ? cut : null; if (farLines) farLines.visible = false; edgeNear.needsUpdate = true; edgeFar.needsUpdate = true; return; }
-    const [n, c] = [new THREE.Vector3(...plane.n), plane.n[0] * plane.at[0] + plane.n[1] * plane.at[1] + plane.n[2] * plane.at[2]];
-    // `n` points to the camera's side: what is on the plane or toward the camera stays in full (a hair of slack), what is past it is drawn again, faint
-    edgeNear.clippingPlanes = [new THREE.Plane(n.clone(), -c + 1e-3), ...cut];
-    edgeFar.clippingPlanes = [new THREE.Plane(n.clone().negate(), c - 1e-3), ...cut];
-    if (farLines) farLines.visible = true;
-    edgeNear.needsUpdate = true; edgeFar.needsUpdate = true;
-  } };
+  return { material, body, dropEdges, split, hide, tint, mover, movers: () => kids, sketchThrough: (on: Plane3 | null, focus?: string | null) => { sketchThroughNow = on; sketchFocusNow = focus; seenSetter?.(on, focus); focusSetter?.(focus); } };
 }

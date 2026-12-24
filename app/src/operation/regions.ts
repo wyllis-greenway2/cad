@@ -227,7 +227,6 @@ export interface Regions { faces: Face[]; parts: Part[]; taken: Set<Ref>; rims: 
 export function regionsOf(s: Scene): Regions {
   let materialOf: Map<Ref, [V2, V2, V2][] | null> | undefined;
   const res: Regions = { faces: [], parts: [], taken: new Set(), rims: [], outlines: [], spent: new Set() };
-  const get: Lookup = (r) => s.parts[r];
   // what an extrude has used up is out of the drawing: a new circle drawn over a circle that was extruded is not cut by it
   // (a piece of a cut shape is made of sides that other pieces still use: such a step says `cut`, or names derived parts; its circles are still used up)
   const spent = new Set<Ref>(s.steps.flatMap((st) => {

@@ -1,7 +1,6 @@
 // The tools leave no two corners at one spot without a relation between them (`in_240`, `in_243`; the audit of what makes corners).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { worldRef } from "../src/shared/ref.ts";
 import type { Vec3 } from "../src/math/vec.ts";
 import { kernel } from "../src/compiler/kernel/index.ts";
 import { createSession, scene } from "../src/interaction/session.ts";

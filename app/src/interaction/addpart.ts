@@ -13,7 +13,7 @@ import { typedLength, roughLength, lengthBoxText, lengthSetWithUnit, unitName } 
 import { typedNumber } from "../shared/numbers.ts";
 import { settings } from "../shared/settings.ts";
 import type { Vec3 } from "../math/vec.ts";
-import { dot, cross as crossV } from "../math/vec.ts";
+import { dot, add as add3, scale as scale3, cross as crossV } from "../math/vec.ts";
 import type { Part } from "../operation/part.ts";
 import { normalOfPlane, pointOf, roundOf } from "../operation/part.ts";
 import { holeOnFace, holeSnap, moveToDistance, insideMesh, edgeLines } from "./holeone.ts";
@@ -24,13 +24,13 @@ import { lengthOf, pointAt, pathOf } from "../operation/pathrepeat.ts";
 import { rowsFromEdges, rowsAlongLine, autoRows } from "./holerows.ts";
 import type { RowSurface, RowsMade } from "./holerows.ts";
 import { readFaceOutline, readLinesPath, planeBasis } from "../operation/pathmaps.ts";
-import { pathRuleFields, pathRepeatNumbers, pathRepeatStart } from "./pathrepeat.ts";
+import { pathRepeatNumbers, pathRepeatStart } from "./pathrepeat.ts";
 import type { PathRepeatValues } from "./pathrepeat.ts";
 import { faceEdges } from "./offsetbody.ts";
-import { hostOfFace } from "./faceedit.ts";
+import { hostOfFace, namedHost } from "./faceedit.ts";
 import type { HostRecord } from "../operation/holehost.ts";
-import { partDrawing, receiverDrawing } from "./partdrawing.ts";
-import { receiverLabel, countersink, counterbore, FASTENER_FAMILIES, FASTENER_SIZES, FASTENER_SOURCES, CLEARANCE_FIT_LIST as CLEARANCE_FITS, RECEIVER_KINDS, isFastenerSize, receiversText, makeNut, makeCountersunk, makeWasher, farNutSteps, makeSocketHead, lengthAdvice, STANDARD_LENGTHS, countersunkDims, socketHeadDims, clearanceHole, tapHole, chartEngagement, nutTrap, receiverProblem, receiverSteps, screwFor, seatDepth, washerable, washerTop, washerInPlace, washerDims, longestStandard, shortestStandard, screwInPlace, nutInPlace, farNutInPlace, holeNumbers, holeStandard, ownOfKind, OWN_FOR, sinkDepth } from "../operation/fasteners.ts";
+import { partDrawing } from "./partdrawing.ts";
+import { receiverLabel, countersink, FASTENER_FAMILIES, FASTENER_SIZES, FASTENER_SOURCES, CLEARANCE_FIT_LIST as CLEARANCE_FITS, RECEIVER_KINDS, isFastenerSize, receiversText, makeNut, makeCountersunk, makeWasher, farNutSteps, makeSocketHead, lengthAdvice, STANDARD_LENGTHS, countersunkDims, socketHeadDims, clearanceHole, nutTrap, receiverProblem, receiverSteps, screwFor, seatDepth, washerable, washerTop, washerInPlace, washerDims, longestStandard, shortestStandard, screwInPlace, nutInPlace, farNutInPlace, holeNumbers, holeStandard, ownOfKind, OWN_FOR, sinkDepth } from "../operation/fasteners.ts";
 import type { FastenerFamily, FastenerSize, PartSteps, ReceiverKind, ClearanceFit, FaceSpot, HoleOwn, HoleOwnKey, HoleNumbers } from "../operation/fasteners.ts";
 
 export interface AddPartValues { family: string; size: string; length: string; /** a socket head screw's head: "knurled" (the default) or "smooth" */ head?: string }
@@ -109,7 +109,7 @@ export function addPart(session: Session, v: AddPartValues): Result<Session> {
   if (!steps.ok) return steps;
   const c = oneCommand(scene(session), steps.value);
   if (!c.ok) return c;
-  const s = run(session, c.value);
+  const s = run(session, c.value, { tool: true });
   return s.message ? err(s.message) : ok(s);
 }
 
@@ -277,8 +277,6 @@ export function receiverContext(session: Session): ReceiverContext | null {
   const linePath = drawn.length ? readLinesPath(sc, drawn, f.value.face) : null;
   return { edges: f.value.lines.length - drawn.length, places: f.value.points.length, lines: drawn.length, outline, linePath: linePath ? (linePath.ok ? ok(linePath.value.path) : linePath) : null };
 }
-/** Where the dialog starts the holes: at the places picked, else along the lines selected, else in the middle of the face. */
-export const receiverStartFor = (session: Session): ReceiverValues => { const c = receiverContext(session); return { ...receiverStart(), place: c && c.places ? "picked" : c && c.lines ? "lines" : "centre" }; };
 const PLACES = ["centre", "picked", "auto", "outline", "edge", "midline", "lines", "single"] as const;
 type Where = (typeof PLACES)[number];
 const whereOf = (v: ReceiverValues, ctx?: ReceiverContext | null): Where => {
@@ -290,47 +288,6 @@ const whereOf = (v: ReceiverValues, ctx?: ReceiverContext | null): Where => {
 export const receiverKinds = (): { id: string; label: string }[] => RECEIVER_KINDS.map((k) => ({ id: k.id, label: k.short }));
 /** The sizes the helper bar offers. */
 export const receiverSizes = (): string[] => [...FASTENER_SIZES];
-export function receiverDialog(v: ReceiverValues, places = 0, ctx?: ReceiverContext | null): Dialog {
-  const kind = kindOf(v.kind);
-  const size = isFastenerSize(v.size) ? v.size : "M3";
-  const fit = fitOf(v.fit);
-  const family: FastenerFamily = kind === "countersunk" ? "countersunk" : kind === "counterbore" ? "socketHead" : "nut";
-  const where = whereOf(v, ctx);
-  const rules = pathRuleFields({ ...pathRepeatStart(), ...v } as PathRepeatValues, ctx ? (where === "lines" ? ctx.linePath : ctx.outline) : null, "hole");
-  return {
-    title: ctx && (where === "outline" || where === "lines") ? "Fastener holes along a path" : places > 1 ? `Fastener holes (${places})` : "Fastener hole",
-    ok: "Cut",
-    fields: [
-      { id: "kind", label: "Receiver", type: "choice", layout: "cards", value: kind, choices: RECEIVER_KINDS.map((k) => ({ value: k.id, label: k.short, image: receiverDrawing(k.id, size, fit, 84, 72) })) },
-      { id: "size", label: "Size (coarse thread)", type: "choice", layout: "chips", value: size, choices: FASTENER_SIZES.map((s) => ({ value: s, label: s })), note: `all the receivers: ${receiversText(size, family)}` },
-      { id: "picture", label: "Cut across, at its size", type: "picture", value: receiverDrawing(kind, size, fit, 170, 140) },
-      ...(kind === "tapped" ? [] : [{ id: "fit", label: "Clearance (ISO 273)", type: "choice" as const, layout: "chips" as const, value: fit, choices: CLEARANCE_FITS.map((f) => ({ value: f, label: `${f} (${clearanceHole(size, f)} mm)` })) }]),
-      ...(kind === "tapped" ? [{ id: "engagement", label: "Thread engagement (%), empty is the chart's drill", type: "text" as const, value: v.engagement ?? "", note: engagementNote(size, v.engagement ?? "") }] : []),
-      { id: "depth", label: "Depth (mm), empty goes right through", type: "text", value: v.depth, note: kind === "nutPocket" ? `the pocket is ${nutTrap(size).depth} mm deep, the hole goes on through` : "" },
-      ...(ctx ? [{ id: "place", label: "Where the holes go", type: "choice" as const, layout: "chips" as const, value: where, choices: [
-        { value: "centre", label: "In the middle of the face" },
-        { value: "picked", label: places > 1 ? `At the ${places} places picked` : "At the place picked", ...(ctx.places ? {} : { disabled: "select corners or circles with the face" }) },
-        { value: "outline", label: "Along the face's outline", ...(ctx.outline?.ok ? {} : { disabled: ctx.outline?.ok === false ? ctx.outline.error : "the face has no outline to follow" }) },
-        { value: "lines", label: "Along the lines selected", ...(ctx.lines ? {} : { disabled: "select lines or arcs with the face" }) },
-      ] }] : []),
-      ...(ctx && (where === "outline" || where === "lines")
-        ? [{ ...rules.picture, id: "pathpicture", label: where === "outline" ? "Holes along the outline" : "Holes along the lines" }, ...rules.fields]
-        : [
-          { id: "dx", label: places ? "Across the face from the place picked (mm)" : "Across the face from its middle (mm)", type: "text" as const, value: v.dx },
-          { id: "dy", label: places ? "Up the face from the place picked (mm)" : "Up the face from its middle (mm)", type: "text" as const, value: v.dy, note: "the sizes are the standard's; the printer's offset is added when it is made for printing" },
-        ]),
-    ],
-  };
-}
-
-/** What the engagement typed gives: the hole it makes, or why it is not one. */
-function engagementNote(size: FastenerSize, text: string): string {
-  const e = engagementOf(text);
-  if (e === null) return "type a number of percent, for example 75";
-  const hole = tapHole(size, e);
-  return `hole ${hole} mm${e === undefined ? ` (the chart's drill: ${round1(chartEngagement(size) * 100)}% of the ISO basic engaged height)` : ""}; less engagement is a bigger hole: easier to tap, a weaker thread; a percentage here is counted on the ISO basic profile`;
-}
-const round1 = (x: number): number => Math.round(x * 10) / 10;
 /** The engagement typed as a fraction: undefined for empty (the chart's drill), null for something that is not a number. */
 const engagementOf = (text: string): number | undefined | null => {
   if (text.trim() === "") return undefined;
@@ -483,7 +440,7 @@ export function receiverPlan(session: Session, v: ReceiverValues): Result<Receiv
     spots = [{ ...sp, centre: o.at }];
     one = { dims: o.dims, from: o.from, outside: o.outside };
     if (v.snapLine && v.snapLine.length > 1) guide = [v.snapLine];
-    along = true; // (its place is its own: the two offsets of the old dialog are not added)
+    along = true; // (its place is its own: the two offsets `dx` and `dy` are not added)
   } else spots = (where === "picked" ? fv.points : [sp.centre]).map((c): FaceSpot => ({ ...sp, centre: c })); // (the places picked, or the middle of the face)
   const baseAll = spots.map((q) => q.centre);
   for (const [i, t] of Object.entries(where === "single" ? {} : (v.moved ?? {}))) { // (a hole the pointer moved: onto the face at the place it was put)
@@ -858,7 +815,7 @@ function farHost(sc: Scene, at: FaceSpot, reach: number): HostRecord | null {
     if (!isFlatFace(f) || dot(normalOfPlane(f), out) > -1 + 1e-6 || Math.abs(dot(out, [f.at[0] - end[0], f.at[1] - end[1], f.at[2] - end[2]])) > 1e-3) continue;
     const m = f.mesh!;
     if (![0, 1, 2].every((k) => { let lo = Infinity, hi = -Infinity; for (let i = k; i < m.length; i += 3) { lo = Math.min(lo, m[i]!); hi = Math.max(hi, m[i]!); } return end[k]! >= lo - 1e-3 && end[k]! <= hi + 1e-3; })) continue;
-    const h = hostOfFace(sc, f.ref);
+    const h = hostOfFace(sc, f.ref) ?? namedHost(sc, f.ref, end, [-out[0], -out[1], -out[2]]);
     if (h) return h;
   }
   return null;
@@ -872,24 +829,35 @@ export function cutReceiver(session: Session, v: ReceiverValues): Result<Session
   const label = receiverLabel(p.kind, p.size, p.own), cutAlready = (at: { centre: readonly number[] }): boolean => scene(session).steps.some((st) => st.type === "revolve" && st.params.label === label && [0, 1, 2].every((k) => Math.abs(Number(st.params[["ax", "ay", "az"][k]!]) - at.centre[k]!) < 1e-6));
   if (p.spots.length && p.spots.every(cutAlready)) return err(`${label} is cut at ${p.spots.length === 1 ? "this place" : "these places"} already: move the hole, change the size, or take the first one out of the History list`);
   // the face the holes are cut into, kept by every step of the Cut so that what it draws stays on it (`dec_fastener_holes_follow_face`); and, for what is on the other side, the face there
-  const near = p.curved ? null : hostOfFace(scene(session), p.spot.plane);
+  const round = p.curved ? selectedRound(session) : null;
+  const faceRef = round?.ok ? round.value.face.ref : p.spot.plane;
+  const behind = p.curved ? null : hostOfFace(scene(session), faceRef); // (the step behind a flat face; else the face's name)
+  const outOf = (at: FaceSpot): Vec3 => unit3(cross3v(at.u, at.v));
+  const nears = p.spots.map((at) => behind ?? namedHost(scene(session), faceRef, at.centre, outOf(at)));
   // (a nut put in its pocket is its own body in the pocket's plane, so a name for that face is then two faces: each spot is drawn on its own plane, as on a curved surface; so is what is to follow the face)
-  const spots = near || p.insert?.nut === "near" ? p.spots.map((x) => ({ ...x, own: true })) : p.spots;
+  const spots = nears.some((h) => !!h) || p.insert?.nut === "near" ? p.spots.map((x) => ({ ...x, own: true })) : p.spots;
   const through = v.depth.trim() === "" && p.depth >= p.stack - 1e-6; // (right through: the far end of the hole stays past the far face)
-  const fars = spots.map((at) => (p.curved || !(through || p.far) ? null : farHost(scene(session), at, p.stack)));
-  const steps: PartSteps = spots.flatMap((at, i) => [...hosted(near, receiverSteps(p.kind, p.size, p.fit, p.depth, at, p.engagement, p.drill, p.washer, p.own), through ? fars[i] : null), ...(p.far ? hosted(fars[i] ?? null, farNutSteps(p.size, at, p.stack)) : [])]);
+  const fars = spots.map((at, i) => {
+    if (!(through || p.far)) return null;
+    if (!p.curved) return farHost(scene(session), at, p.stack);
+    const h = nears[i], out = outOf(at); // (straight through a round wall: it comes out of the same face, the other side of the axis)
+    if (!h?.f?.r || h.f.r < 0 || !through) return null;
+    const far = add3(h.f.o, scale3(out, -h.f.r));
+    return namedHost(scene(session), faceRef, far, [-out[0], -out[1], -out[2]]);
+  });
+  const steps: PartSteps = spots.flatMap((at, i) => [...hosted(nears[i] ?? null, receiverSteps(p.kind, p.size, p.fit, p.depth, at, p.engagement, p.drill, p.washer, p.own), through ? fars[i] : null), ...(p.far ? hosted(fars[i] ?? null, farNutSteps(p.size, at, p.stack)) : [])]);
   if (p.insert) { // (the hardware goes in after every hole is cut: a cut is made on the last body, which a screw must not be)
     const ins = p.insert;
     spots.forEach((at, i) => {
       const c = at.centre;
-      if (ins.washer) steps.push(...hosted(near, washerInPlace(p.size, at, washerTop(p.kind, p.size, p.own.boreDepth))));
-      if (ins.screw) steps.push(...hosted(near, screwInPlace(ins.screw.family, p.size, ins.screw.length, at, ins.screw.seat)));
-      if (ins.nut === "near") steps.push(...hosted(near, nutInPlace(p.size, at.plane, c, at.u, at.v, at.own)));
+      if (ins.washer) steps.push(...hosted(nears[i] ?? null, washerInPlace(p.size, at, washerTop(p.kind, p.size, p.own.boreDepth))));
+      if (ins.screw) steps.push(...hosted(nears[i] ?? null, screwInPlace(ins.screw.family, p.size, ins.screw.length, at, ins.screw.seat)));
+      if (ins.nut === "near") steps.push(...hosted(nears[i] ?? null, nutInPlace(p.size, at.plane, c, at.u, at.v, at.own)));
       if (ins.nut === "far") steps.push(...hosted(fars[i] ?? null, farNutInPlace(p.size, at, p.stack)));
     });
   }
   const c = oneCommand(scene(session), oneCut(nextId(scene(session), "s"), steps));
   if (!c.ok) return c;
-  const s = run(session, c.value);
+  const s = run(session, c.value, { tool: true });
   return s.message ? err(s.message) : ok(s);
 }

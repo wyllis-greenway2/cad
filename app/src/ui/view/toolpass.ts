@@ -1,6 +1,6 @@
 // The tool of a pending pull or push on the graphics card (`dec_tool_preview`, `in_2444`; the passes were tried in `prototypes/csg-preview/stencil.js`).
 // A pull: the body as it was and the tool beside it, one depth buffer: no boolean. A push or a cut: A - B by a stencil count (A the body as it was, B the tool, both closed): no triangle is cut. Where the tool is behind the body it
-// shows in blue (a second draw with the depth test turned round). Nothing is made of the drawn body: it is the body as it was before the step.
+// shows in teal (a second draw with the depth test turned round). Nothing is made of the drawn body: it is the body as it was before the step.
 import * as THREE from "three";
 import { settings } from "../../interaction/api.ts";
 import type { ToolFrame } from "../../interaction/toolpreview.ts";
@@ -15,7 +15,7 @@ function plain(m: THREE.MeshPhysicalMaterial, from: THREE.Material | null): void
 }
 export function createToolPass(renderer: THREE.WebGLRenderer, scene3: THREE.Scene, body: () => { group: THREE.Object3D | null; material: THREE.Material | null }, envMap: THREE.Texture) {
   const S = THREE;
-  const group = new THREE.Group(); // (in the picture: the tool's colour passes, its lines and its blue)
+  const group = new THREE.Group(); // (in the picture: the tool's colour passes, its lines and its teal)
   scene3.add(group);
   const pre = new THREE.Scene(); // (the passes that make the stencil: no colour)
   const keep = { stencilFail: S.KeepStencilOp, stencilZFail: S.KeepStencilOp };
@@ -30,11 +30,11 @@ export function createToolPass(renderer: THREE.WebGLRenderer, scene3: THREE.Scen
   const aParity = mk(empty(), dark({ side: S.DoubleSide, depthWrite: false, ...flip(2) }), pre);
   const bodyLike = bodyMaterial(envMap); // (the body's own material, for when there is no body yet to copy it from: a first extrusion)
   bodyLike.side = S.FrontSide;
-  const solidMat = bodyLike.clone(); // (the tool of a pull, as a body looks; drawn after the blue so that it covers it where it is seen, `transparent` only to be drawn in that order)
+  const solidMat = bodyLike.clone(); // (the tool of a pull, as a body looks; drawn after the teal so that it covers it where it is seen, `transparent` only to be drawn in that order)
   const pocketMat = bodyLike.clone(); // (the walls of a pocket: the tool's back faces)
   const solid = mk(empty(), solidMat, group);
   const pocket = mk(empty(), pocketMat, group);
-  const xrayMat = new THREE.MeshBasicMaterial({ color: TEAL, transparent: true, opacity: settings.ghost.faceOpacity, depthFunc: S.GreaterDepth, depthWrite: false, side: S.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); // (a hair toward the eye, so the surface that is drawn in the picture itself is never blue)
+  const xrayMat = new THREE.MeshBasicMaterial({ color: TEAL, transparent: true, opacity: settings.ghost.faceOpacity, depthFunc: S.GreaterDepth, depthWrite: false, side: S.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); // (a hair toward the eye, so the surface that is drawn in the picture itself is never teal)
   const xray = mk(empty(), xrayMat, group);
   const lineMat = new THREE.LineBasicMaterial({ color: settings.theme.bodyEdge, transparent: true });
   const xrayLineMat = new THREE.LineBasicMaterial({ color: TEAL, depthFunc: S.GreaterDepth, depthWrite: false, transparent: true });
@@ -66,7 +66,7 @@ export function createToolPass(renderer: THREE.WebGLRenderer, scene3: THREE.Scen
   capSel.onAfterRender = () => renderer.clearStencil(); // (the count is not left for what is drawn next)
 
   // Is any of the moving surface seen? An occlusion query asks the graphics card after the picture is drawn: the surface is drawn again (no colour, no depth written) against what the picture holds, and the card says whether any sample passed. The
-  // answer comes a frame or so later. The blue shows only when none did (the surface as a whole is hidden); a closed surface's back half behind its own front half never makes it blue (`in_2456`).
+  // answer comes a frame or so later. The teal shows only when none did (the surface as a whole is hidden); a closed surface's back half behind its own front half never makes it teal (`in_2456`).
   const gl = renderer.getContext() as WebGL2RenderingContext;
   const canQuery = typeof gl.createQuery === "function";
   const qScene = new THREE.Scene();
@@ -116,7 +116,7 @@ export function createToolPass(renderer: THREE.WebGLRenderer, scene3: THREE.Scen
       capSel.matrix.copy(capBody.matrix);
     }
     setGeometry(qMesh, movingGeo); setGeometry(sel, movingGeo); setGeometry(selLines, movingLineGeo);
-    setGeometry(xray, movingGeo); // (the blue is the moving surface alone: it shows when that surface is behind something)
+    setGeometry(xray, movingGeo); // (the teal is the moving surface alone: it shows when that surface is behind something)
     setGeometry(lines, lineGeo); setGeometry(xrayLines, movingLineGeo);
     if (t.base) {
       if (baseOf !== t.base) {
@@ -145,7 +145,7 @@ export function createToolPass(renderer: THREE.WebGLRenderer, scene3: THREE.Scen
     if (selMat.depthTest === thr) { selMat.depthTest = !thr; selMat.side = thr ? S.FrontSide : S.DoubleSide; selMat.needsUpdate = true; } // (the lit face's outline is hidden by what is in front of it, as any line is: only the face itself shows through, `in_2565`)
     const b = body();
     const boolean = t.mode === "boolean";
-    const xr = !seen && !thr && t.kind === "cut"; xray.visible = xr; xrayLines.visible = xr; // (the blue through what hides the moving face is for a cut, which goes into a body; a pull or an extrude tinted the body it overlapped, `in_2855`) // (blue only when none of the moving surface is seen)
+    const xr = !seen && !thr && t.kind === "cut"; xray.visible = xr; xrayLines.visible = xr; // (the teal through what hides the moving face is for a cut, which goes into a body; a pull or an extrude tinted the body it overlapped, `in_2855`) // (teal only when none of the moving surface is seen)
     lines.visible = boolean;
     if (boolean && t.kind === "add") {
       solid.visible = true;

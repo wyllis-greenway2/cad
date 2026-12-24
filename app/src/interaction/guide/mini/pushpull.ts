@@ -3,7 +3,7 @@
 import { applyStep, block, column, inBar, INWARD, onRing, XY, type Chapter, type Course, type Step } from "./kit.ts";
 import type { Demo, Target, WorldAnim } from "../lessons.ts";
 import type { Facts } from "../facts.ts";
-import { drawChain, drawCircle, drawRectangle } from "../../../operation/build.ts";
+import { drawCircle, drawRectangle } from "../../../operation/build.ts";
 import { nextId } from "../../../operation/scene.ts";
 import type { Command } from "../../../operation/commands.ts";
 import { run, scene, type Session } from "../../session.ts";
