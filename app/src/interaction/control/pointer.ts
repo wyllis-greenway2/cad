@@ -2,8 +2,7 @@
 import { withScreen } from "./handles.ts";
 import { dragTo } from "../gizmo.ts";
 import { startDrag } from "../gizmo.ts";
-import { worldPerPixel } from "../camera.ts";
-import { fitArrow, fitCurved, picked, pullFrom } from "../fits.ts";
+import { fitCurved, picked, pullFrom } from "../fits.ts";
 import { click } from "../selection.ts";
 import { keywayOf, meshConvert } from "../keywaymesh.ts";
 import { modelCutsBody } from "../../operation/modelkinds.ts";
@@ -763,8 +762,6 @@ function clickWithTool(base: AppState, i: Extract<Intent, { type: "click" }>, en
   return t.kind === "line" ? { ...done, tool: { ...armTool("line"), plane: t.plane, made: (t.made ?? 0) + 1, ...(t.reveal ? { reveal: true as const } : {}), ...(t.construction ? { construction: true as const } : {}) /* (the Construction switch stays as it was set from segment to segment, `dec_feature_construction_geometry`) */, points: [vertex.at], cursor: vertex.at } } : done;
 }
 
-/** The clearance tool's arrow on the first picked face (`dec_clearance_tool`). */
-export const arrowOfFit = (s: AppState, env: Env): ReturnType<typeof fitArrow> => (s.fitting ? fitArrow(sceneOf(s.session), s.fitting, worldPerPixel(s.cam, env.h)) : null);
 /** A drag that starts on the arrow pulls the clearance; null when this drag is not that (the view is turned as ever). */
 export function doFitDrag(s: AppState, i: Extract<Intent, { type: "orbit" }>, env: Env): AppState | null {
   const state = s.fitting;
@@ -775,7 +772,7 @@ export function doFitDrag(s: AppState, i: Extract<Intent, { type: "orbit" }>, en
     return r && "value" in r ? { ...s, fitting: { ...state, pull: { ...state.pull, value: Math.round((state.pull.from + r.value) * 1e6) / 1e6 } } } : s;
   }
   if (i.view || i.cont) return null;
-  const arrow = arrowOfFit(s, env);
+  const arrow = gizmoOf(s);
   const pr = projector(s.cam, env.w, env.h);
   const [x, y] = [i.x - i.dx, i.y - i.dy];
   if (!arrow || !hitHandle(arrow, pr.project, x, y)) return null;
@@ -794,7 +791,7 @@ export function doFitDrag(s: AppState, i: Extract<Intent, { type: "orbit" }>, en
 export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env: Env): AppState {
   // the clearance tool: a click picks a face, again on the same place the one behind it, Shift adds or takes out; the model is not touched (`dec_clearance_tool`)
   if (s.fitting) {
-    const arrow = arrowOfFit(s, env);
+    const arrow = gizmoOf(s);
     if (arrow && hitHandle(arrow, projector(s.cam, env.w, env.h).project, i.x, i.y)) return s; // (the arrow is pulled, not clicked)
     const under = candidatesAt(sceneOf(s.session), projector(s.cam, env.w, env.h).view(i.x, i.y), pickOpts(s)).map((c) => c.ref);
     return { ...s, menu: null, fitting: picked(sceneOf(s.session), s.fitting, click(s.fitting.click, under, { shift: i.shift }).state) };

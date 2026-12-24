@@ -10794,3 +10794,11 @@ Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date un
 ## Handoff 2983 — 2026-12-24
 
 `in_3416`: the M64 screw now makes a solid (a cylinder no longer takes in the first band of a small round; a round is also looked for about a found cylinder's axis). The shaft coupler is **only half done**: all its triangles are recognised, but no solid is made, because two equal holes cross on curves that are neither lines nor circles; spline edges were tried and not kept (the bore's face came out wrong). 30 of 31. **Not tried in a page.** Checked: typecheck, docs, layers; node scripts on samples.
+
+## Handoff 2984 — 2026-12-24
+
+`in_3417`: the simplicity slider (shapes, sizes, positions) is in `prototypes/photo-outline`, run in node, **not tried in a browser**; rectangle and symmetry recognition not built. Checked: the scripts parse, `run.ts`, docs.
+
+## Handoff 2985 — 2026-12-24
+
+`in_3418`: clearance tool is two lists (`ui/fitlist.ts`), no wireframe or thick ghosts, face-pull arrow through `gizmoOf`, ghosts stay while the view moves; `picking.ts` option `through` removed. `ui/controls.ts` `listLook` fixes the History button keeping the drawings' page icon (by reading; not tried). Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.

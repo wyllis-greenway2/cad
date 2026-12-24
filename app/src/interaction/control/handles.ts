@@ -1,5 +1,6 @@
 // Dragging the helper handles (`in_117`): the arrows of Move, the double arrow of Fillet / chamfer, the curved arrows and the centre of Rotate. A drag that starts on a handle
 // works the handle and does not turn the camera; letting go does it (one step, one undo) and leaves the operation open for another drag. Esc or Enter ends it.
+import { fitArrow } from "../fits.ts";
 import { pullSnap, moveSnap } from "../bodysnap.ts";
 import { heldRoom, heldBroken } from "../align.ts";
 import type { Rigid } from "../../operation/frames.ts";
@@ -77,6 +78,7 @@ function beforeStep(session: Parameters<typeof undoLast>[0]): ReturnType<typeof 
 }
 /** The handles to show and work, or null. */
 export function gizmoOf(s: AppState): Gizmo | null {
+  if (s.fitting) return fitArrow(sceneOf(s.session), s.fitting, s.cam.distance * settings.gizmo.sizeOfView); // (the clearance tool's arrow, `dec_clearance_tool`)
   if (s.cut) return null; // (bodies are being chosen for a boolean: the move orb and arrows are not in the way)
   if (s.tool && !s.op) return null; // (a sketch tool is on: what is selected does not offer its handles under it)
   const op = activeOp(s);

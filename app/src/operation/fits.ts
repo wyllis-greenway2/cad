@@ -10,6 +10,7 @@ export interface FitGroup {
 export interface Fits {
   /** the parameters that are offered as clearances */ clearances: string[];
   groups: FitGroup[];
+  /** the words a clearance is listed by after its number, where they were changed (by the parameter's name) */ labels?: Record<string, string>;
 }
 
 export const noFits = (): Fits => ({ clearances: [], groups: [] });
@@ -36,6 +37,15 @@ export function renameGroup(c: Fits, from: string, to: string): Fits {
   return { ...c, groups: c.groups.map((g) => (g.name === from ? { ...g, name: n } : g)) };
 }
 export const setClearanceOf = (c: Fits, group: string, clearance: string): Fits => ({ ...c, groups: c.groups.map((g) => (g.name === group ? { ...g, clearance } : g)) });
+/** the words of a clearance ("": the usual ones again) */
+export function labelled(c: Fits, name: string, label: string): Fits {
+  const { [name]: was, ...rest } = c.labels ?? {};
+  const to = label.trim();
+  if ((was ?? "") === to) return c;
+  const { labels: _old, ...bare } = c;
+  const labels = to ? { ...rest, [name]: to } : rest;
+  return Object.keys(labels).length ? { ...bare, labels } : bare;
+}
 /** put faces in a group (null: in none). A face is in one group at most */
 export function assign(c: Fits, faces: readonly string[], group: string | null): Fits {
   return {
@@ -47,8 +57,8 @@ export function assign(c: Fits, faces: readonly string[], group: string | null):
   };
 }
 export const addClearance = (c: Fits, name: string): Fits => (c.clearances.includes(name) ? c : { ...c, clearances: [...c.clearances, name] });
-export const removeClearance = (c: Fits, name: string): Fits => ({ clearances: c.clearances.filter((x) => x !== name), groups: c.groups.map((g) => (g.clearance === name ? { ...g, clearance: "" } : g)) });
-export const renameClearance = (c: Fits, from: string, to: string): Fits => ({ clearances: c.clearances.map((x) => (x === from ? to : x)), groups: c.groups.map((g) => (g.clearance === from ? { ...g, clearance: to } : g)) });
+export const removeClearance = (c: Fits, name: string): Fits => ({ ...labelled(c, name, ""), clearances: c.clearances.filter((x) => x !== name), groups: c.groups.map((g) => (g.clearance === name ? { ...g, clearance: "" } : g)) });
+export const renameClearance = (c: Fits, from: string, to: string): Fits => ({ ...labelled(labelled(c, from, ""), to, c.labels?.[from] ?? ""), clearances: c.clearances.map((x) => (x === from ? to : x)), groups: c.groups.map((g) => (g.clearance === from ? { ...g, clearance: to } : g)) });
 
 /** clearances out of a file's data or a command; null when it is not them (the first trial's shape, with its own modifiers and sets, is not) */
 export function fromData(v: unknown): Fits | null {

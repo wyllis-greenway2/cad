@@ -14270,7 +14270,27 @@ Proposes a simplicity slider for the photo trace, in three layers: shapes, sizes
 
 > Fix those two parts
 
-## in_3417 — 2026-12-24 — directive
+## in_3417 — 2026-12-24 — approval
+Answering "Should I build that first version into the prototype?" (the three-layer simplicity slider: lines and circles, equal sizes, alignment with equal inset).
+
+> Build the slider
+
+## in_3418 — 2026-12-24 — directive
+Surface clearance, third round: no wireframe, the arrow as a face pull's, two lists with dashed "new" rows, default names, no thick ghosts, and the menu icon after drawings.
+
+> lets try not going wireframe at all. Also the pull arrow is not a normal double ended pull arrow, it should be similar to a face pull. Also the little ghost body it makes vanishes when you pan or rotate the world view. The default group names should be called "Clearance group 1" etc, the clearance value default name should be called "Clearance value [value]" if renamed it should rename the text "Clearance value" but not the value variable that is always appended. Actually lets prepend the clearance value. There shouldn't be a show all perams button, lets just default to have the clearance perams at the top of the list. The new group and new clearance should be an option in the drop down with its value directly being input into the drop down value. Lets have the drop down list have rows that use the same styling as rows in sketches etc, lets have little scrollable lists of rows like we have with sketches etc with the delete icons and ability to edit their names etc, The create new should be like a dashed socket row kind of like how we have for create new drawing in the drawings area. Also small bug, going from drawings back to 3d doesn't change the menu icon from the page icon to the history icon again and it should. Also what is thick ghost? lets get rid of that. Also we dont need the seperate clearance and group rows below because they are already incorporated into there two little list things.
+
+## in_3419 — 2026-12-24 — preference
+How a person's corrections should reach a photo trace, and that doing it needs the real app (`q_photo_to_cad`).
+
+> Okay that is getting pretty good, now I have one more idea, the user could directly set values and distances on parts, like for example make lines parallel equal etc. Here is my question, in order to do that I think we need to actually build this in the real app so the tool can actually deliver a sketch with regular sketching tools the user can use, but what if the value the user wants to set informs the way that the whole ideal sctructure unfolgs? for example, if the user wants to specify that something that appears to be a rectangle is actually a trapazoid by setting measurement values at two points, then isn't it already too late if you delivered a sketch to them? that information would be needed earlier before the sketch was produced? So should we maybe offer the ability to set information directly in the image before it is processed? or the ability to set the information in the real sketch later and offer to recalc what that would mean if it knew that all along? Or maybe something else where the user can use normal sketching tools to sketch directly on the image to set a few values, then it uses that to process? I think the ideal system would be where it first tries to figure it out on its own, then show to the user and let them only correct things it got wrong, and then either reclalc or not, just let the user clean up any mistakes maybe? I dunno, what do you think?
+
+## in_3420 — 2026-12-24 — preference
+The interface of photo to sketch: one dial, called cleanup, and the rest through sketching (`q_photo_to_cad`).
+
+> Okay, and how can we make the interface really simple? what knobs do we really want to surface to the user? I am thinking literally only the simplify dial which we should probably calll the cleanup dial, and then everything else is inferred later through the sketching interface, what do you think? do you think we need to surface other knobs to them?
+
+## in_3421 — 2026-12-24 — directive
 Reports that Split body does not work (a face turns into a push pull), and says how the splitter should be: under Fabricate, its own view of a copy, a largest piece size, automatic cuts, an exploded view with keys. Asks whether to research existing interfaces first.
 
 > It doesn't seem to work? if I select the splitter it says select a flat face, when I do so, it seems to just turn into a regular face pull not split the part. Also this is not the context I was thinking of. I was thinking that it would be under ... fabricate, split & key part, then it would go into a world view just like the regular 3d modeling one, the original part is out of view and this copy of the part is in view, target piece dimension. Then when you put that it it auto cuts the part into sections no larger then that size, and show those parts in exploded view with the keys where they can join. This is my ideal UI, but before we do this maybe we should actually researching how exiting interfaces work?

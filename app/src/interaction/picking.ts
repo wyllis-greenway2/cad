@@ -25,8 +25,6 @@ export interface PickOptions {
   lineTol: number;
   /** the world plane that is on: the other two are not there to point at (`in_190`) */
   world?: Ref;
-  /** only the faces of bodies, every one under the pointer, nearest first: the clearance tool reaches faces behind others (`dec_clearance_tool`) */
-  through?: boolean;
   /** the world axes can be pointed at (a revolve waits for the line to turn about, `in_2684`): never otherwise, a line outranks a face */
   axes?: boolean;
   /** a plane being sketched on, looked at straight: whatever lies between it and the camera is not there to point at (`in_194`). `side` is the side of the plane the camera is on (+1 along its normal) */
@@ -121,7 +119,6 @@ export function candidatesAt(scene: Scene, pv: PointerView, opts: PickOptions = 
   // plane is between the eye and a model (so a figure drawn on it is not always "overlapping" it, and a model seen through a plane is clicked, not the plane)
   const isBackground = (p: Part) => (p.origin === "world" && p.kind === "plane" && !!p.infinite) || false; // (a sheet that is not invisible is a face like any other, `in_459`)
   const real = surfaces.filter((x) => !isBackground(x.p));
-  if (opts.through) return real.filter((x) => x.p.kind === "plane" && x.p.origin === "body" && !x.p.cap).sort((a, b) => a.t - b.t).map((x) => ({ ref: x.p.ref, kind: x.p.kind, rank: 2, score: x.t }));
   const tmin = real.reduce((m, x) => Math.min(m, x.t), Infinity);
   const flush = (t: number) => t <= tmin + 1e-3 + 1e-6 * tmin;
   let out: Candidate[] = real.filter((x) => flush(x.t)).map((x) => ({ ref: x.p.ref, kind: x.p.kind, rank: 2, score: x.t }));

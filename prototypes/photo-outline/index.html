@@ -37,8 +37,13 @@
   <button data-op="tangent">Smooth join</button>
   <button id="none">Unpick</button>
   <span style="flex:1"></span>
-  <button id="all" disabled>Perfect all</button>
-  <label>allow <input type="range" id="allow" min="1" max="10" step="0.5" value="6"> <span id="allowMm"></span></label>
+  <button id="release">Release picked</button>
+  <label><b>Simplicity</b> <input type="range" id="level" min="0" max="3" step="0.25" value="0"> <span id="levelName">as measured</span></label>
+  <details><summary>each layer</summary>
+    <label>shapes <input type="range" data-layer="shape" min="0" max="3" step="0.25" value="0"></label>
+    <label>sizes <input type="range" data-layer="size" min="0" max="3" step="0.25" value="0"></label>
+    <label>positions <input type="range" data-layer="position" min="0" max="3" step="0.25" value="0"></label>
+  </details>
   <label><input type="checkbox" id="raw"> Show raw trace</label>
 </header>
 <div id="status">Open a photo of a flat part, taken from above, on a plain background of a different colour.</div>
@@ -340,13 +345,22 @@ const Core = (() => {
     return [(u * nb[1] - v * na[1]) / det, (na[0] * v - nb[0] * u) / det];
   }
 
-  const ORDER = ["square", "circle", "equal", "concentric", "tangent"];
+  const ORDER = ["straight", "square", "circle", "equal", "concentric", "place", "tangent"];
   /** The changes the person asked for, laid over a copy of what was measured. */
   function apply(shapes, ops) {
-    const S = deep(shapes), at = byId(S);
-    for (const type of ORDER) ops.forEach((op, n) => {
+    const S = deep(shapes), at = byId(S), all = ops.flatMap((op) => op.parts || [op]); // one change may have parts: a corner is a size and two smooth joins
+    for (const type of ORDER) all.forEach((op) => {
       if (op.type !== type) return;
       const picked = (op.ids || []).map((id) => at.get(id)).filter(Boolean), round = picked.filter(isRound);
+      if (type === "straight") for (const pr of picked) {
+        if (pr.k === "arc") Object.assign(pr, fitLine(pr.pts, 0, pr.pts.length - 1), { along: pr.pts });
+        const a = pr.pts[0], b = pr.pts[pr.pts.length - 1];
+        if (pr.along && (b[0] - a[0]) * pr.dir[0] + (b[1] - a[1]) * pr.dir[1] < 0) pr.dir = [-pr.dir[0], -pr.dir[1]];
+      }
+      if (type === "place") for (const [id, to] of Object.entries(op.to)) {
+        const pr = at.get(id);
+        if (pr && isRound(pr)) { pr.c = [to.x ?? pr.c[0], to.y ?? pr.c[1]]; pr.set = true; }
+      }
       if (type === "square") for (const pr of picked) {
         if (pr.k !== "line") continue;
         const t = Math.atan2(pr.dir[1], pr.dir[0]) + offSquare(pr.dir);
@@ -467,68 +481,165 @@ const Core = (() => {
     return shapes.flatMap((f, l) => f.circle ? [] : f.prims.map((_, k) => [`${l}:${k}`, `${l}:${(k + 1) % f.prims.length}`])).filter(([a, b]) => want.has(a) && want.has(b));
   }
 
-  /** What could be made to agree if differences up to `allow` mm are put down to the picture. Nothing is applied. */
-  function suggest(shapes, tol, allow) {
-    const all = [...byId(shapes)], out = [];
+  /** How far a drawing strays from the traced edge, both ways. */
+  function offTrace(shapes, pieces) {
+    const loops = shapes.map((f) => { const pts = f.circle ? f.circle.pts : f.prims.flatMap((pr) => pr.pts); return [...pts, pts[0]]; });
+    const lines = pieces.map((e) => sample(e));
+    let worst = 0;
+    for (const l of loops) for (let i = 0; i < l.length; i += 2) worst = Math.max(worst, Math.min(...lines.map((d) => toPolyline(l[i], d))));
+    for (const d of lines) for (let i = 0; i < d.length; i += 3) worst = Math.max(worst, Math.min(...loops.map((l) => toPolyline(d[i], l))));
+    return worst;
+  }
+
+  /**
+   * The simplicity slider's work. `allow` is how far (mm) each layer may carry the drawing beyond where the measured one already sits from the
+   * traced edge: { shape, size, position }. A change is kept only if the whole drawing, with it and those before it, stays within that.
+   * `released` are measured ids the person has set free. Returns changes, each with its layer and how far it moved things.
+   */
+  function snap(shapes, tol, allow, released = new Set()) {
+    const plain = build(shapes, [], tol), base = offTrace(shapes, plain), kept = [];
+    let drawn = plain;
+    const free = (id) => !released.has(id);
+    const tryIt = (op, layer) => {
+      if (!(allow[layer] > 0)) return false;
+      const next = build(shapes, [...kept, op], tol), moves = deviation(drawn, next);
+      if (offTrace(shapes, next) > base + allow[layer]) return false;
+      if (moves > 1e-6) { kept.push({ ...op, layer, moves }); drawn = next; }
+      return true;
+    };
+    const now = () => byId(apply(shapes, kept));
+    const entries = [...byId(shapes)].filter(([id]) => free(id));
+    const where = (id) => id.split(":").map(Number);
+    const beside = (id, step) => { const [l, k] = where(id), n = shapes[l].prims.length; return `${l}:${(k + step + n) % n}`; };
+    const inward = (id, pr) => (pr.k === "circle" ? where(id)[0] > 0 : pr.sweep < 0);
+
+    // Shape: flat arcs are straight lines; arcs that lie on one circle of their own size are that circle.
+    for (const [id, pr] of entries) {
+      if (pr.k !== "arc" || Math.abs(pr.sweep) > 1) continue;
+      const fit = fitLine(pr.pts, 0, pr.pts.length - 1);
+      if (fit.max <= tol + allow.shape) tryIt({ type: "straight", ids: [id], label: "a flat arc is a straight line" }, "shape");
+    }
     const circled = new Map();
-    const arcs = all.filter(([, pr]) => pr.k === "arc");
+    let arcs = [...now()].filter(([id, pr]) => free(id) && pr.k === "arc");
     for (const [id, pr] of arcs) {
       if (circled.has(id)) continue;
-      const group = [id]; let pts = pr.pts;
+      let group = [id];
       for (const [other, o] of arcs) {
         if (other === id || circled.has(other) || o.sweep * pr.sweep < 0 || Math.abs(o.r - pr.r) > 0.25 * pr.r) continue;
-        const both = [...pts, ...o.pts], fit = fitCircle(both, 0, both.length - 1);
-        // the one circle must also be about the size of each arc: two small corners can lie on one huge circle
-        const alike = fit && [...group, other].every((g) => { const a = arcs.find(([i]) => i === g)[1]; return Math.abs(fit.r - a.r) <= 0.2 * a.r; });
-        if (alike && fit.max <= allow) { group.push(other); pts = both; }
+        const ids = [...group, other], pts = ids.flatMap((g) => now().get(g).pts), fit = fitCircle(pts, 0, pts.length - 1);
+        // about the size of each arc, or two small corners would lie on one huge circle
+        if (!fit || ids.some((g) => Math.abs(fit.r - now().get(g).r) > 0.2 * now().get(g).r) || fit.max > tol + allow.shape) continue;
+        group = ids;
       }
-      if (group.length > 1) { for (const g of group) circled.set(g, out.length); out.push({ type: "circle", ids: group, label: `${group.length} arcs are one circle` }); }
+      if (group.length > 1 && tryIt({ type: "circle", ids: group, label: `${group.length} arcs are one circle` }, "shape")) for (const g of group) circled.set(g, group);
     }
-    const round = all.filter(([, pr]) => isRound(pr)).sort((a, b) => a[1].r - b[1].r);
-    const after = byId(apply(shapes, out)); // radii as they stand once the whole circles are in
-    for (const inward of [false, true]) {
-      // holes and bores run one way round their loop, outward corners the other; full circles join the holes
-      const side = round.filter(([id, pr]) => (pr.k === "circle" ? Number(id.split(":")[0]) > 0 : pr.sweep < 0) === inward).map(([id]) => [id, after.get(id).r]).sort((a, b) => a[1] - b[1]);
-      for (let i = 0, j; i < side.length; i = j) {
-        for (j = i + 1; j < side.length && side[j][1] - side[i][1] <= Math.min(allow, 0.1 * side[i][1]); j++);
-        const group = side.slice(i, j), homes = new Set(group.map(([id]) => circled.has(id) ? circled.get(id) : id));
-        if (homes.size > 1) out.push({ type: "equal", ids: group.map(([id]) => id), label: `${group.length} radii equal (${group[0][1].toFixed(2)} to ${group[group.length - 1][1].toFixed(2)} mm)` });
-      }
+
+    // Position, first part: sides square, since corners and insets are measured from them.
+    for (const [id, pr] of [...now()]) {
+      if (!free(id) || pr.k !== "line" || Math.abs(offSquare(pr.dir)) < 1e-9 || Math.abs(offSquare(pr.dir)) > 0.12) continue;
+      tryIt({ type: "square", ids: [id], label: "a side is square" }, "position");
     }
-    const square = all.filter(([, pr]) => {
-      if (pr.k !== "line") return false;
-      const a = pr.pts[0], b = pr.pts[pr.pts.length - 1], d = Math.abs(offSquare(pr.dir));
-      return d > 1e-9 && d < 0.12 && d * hyp(b[0] - a[0], b[1] - a[1]) / 2 <= allow;
+
+    // Size: corner rounds (and stubs cut across a corner) between two straight sides, then holes and bores.
+    const state = now();
+    const corners = entries.map(([id]) => [id, state.get(id)]).filter(([id, pr]) => {
+      if (shapes[where(id)[0]].circle || circled.has(id)) return false;
+      const a = state.get(beside(id, -1)), b = state.get(beside(id, 1));
+      if (a.k !== "line" || b.k !== "line") return false;
+      const turn = Math.abs(Math.atan2(a.dir[0] * b.dir[1] - a.dir[1] * b.dir[0], dot(a.dir, b.dir)));
+      if (turn < 0.9 || turn > 2.2) return false;
+      const len = (q) => hyp(q.pts[q.pts.length - 1][0] - q.pts[0][0], q.pts[q.pts.length - 1][1] - q.pts[0][1]);
+      return pr.k === "arc" || len(pr) < 0.25 * Math.min(len(a), len(b));
     });
-    if (square.length) out.push({ type: "square", ids: square.map(([id]) => id), label: `${square.length} straight sides square` });
-    const used = new Set();
-    for (const [id, pr] of round) {
-      if (used.has(id)) continue;
-      const group = round.filter(([o, q]) => !used.has(o) && hyp(q.c[0] - pr.c[0], q.c[1] - pr.c[1]) <= allow);
-      group.forEach(([o]) => used.add(o));
-      if (new Set(group.map(([o]) => circled.has(o) ? circled.get(o) : o)).size > 1) out.push({ type: "concentric", ids: group.map(([o]) => o), label: `${group.length} share a centre` });
+    const cornerIds = new Set(corners.map(([id]) => id));
+    const cornerOp = (ids) => ({ type: "corner", ids, label: `${ids.length} corners share one radius`, parts: [{ type: "equal", ids }, { type: "tangent", pairs: ids.flatMap((id) => [[beside(id, -1), id], [id, beside(id, 1)]]) }] });
+    for (const way of [false, true]) {
+      // start from the best-supported corner (the longest arc), and let the others join it one at a time
+      const side = corners.filter(([id, pr]) => pr.k === "arc" && inward(id, pr) === way).sort((a, b) => b[1].pts.length - a[1].pts.length);
+      if (!side.length) continue;
+      const lead = side[0], others = [...side.slice(1).sort((a, b) => Math.abs(a[1].r - lead[1].r) - Math.abs(b[1].r - lead[1].r)), ...corners.filter(([, pr]) => pr.k === "line")];
+      let group = [lead[0]], best = null;
+      for (const [id] of others) {
+        const ids = [...group, id], next = build(shapes, [...kept, cornerOp(ids)], tol);
+        if (offTrace(shapes, next) <= base + allow.size) { group = ids; best = cornerOp(ids); }
+      }
+      if (best) tryIt(best, "size");
     }
-    const at = new Map(all);
-    const pairs = joints(shapes, all.map(([id]) => id)).filter(([ia, ib]) => {
+    const rounds = entries.filter(([id, pr]) => isRound(pr) && !cornerIds.has(id));
+    for (const way of [false, true]) {
+      const side = rounds.filter(([id, pr]) => inward(id, pr) === way).map(([id]) => [id, state.get(id).r]).sort((a, b) => a[1] - b[1]);
+      let group = [];
+      const close = () => { if (new Set(group.map(([id]) => circled.get(id) || id)).size > 1) tryIt({ type: "equal", ids: group.map(([id]) => id), label: `${group.length} radii equal (${group[0][1].toFixed(2)} to ${group[group.length - 1][1].toFixed(2)} mm)` }, "size"); };
+      for (const item of side) {
+        const ids = [...group, item].map(([id]) => id);
+        const fits = !group.length || (item[1] - group[0][1] <= 0.15 * item[1] && offTrace(shapes, build(shapes, [...kept, { type: "equal", ids }], tol)) <= base + allow.size);
+        if (!fits) { close(); group = []; }
+        group.push(item);
+      }
+      close();
+    }
+
+    // Position: shared centres, rows and columns, then equal insets from the outer sides.
+    const big = () => { // every whole or near-whole round, once, with all the ids it stands for
+      const at = now(), seen = new Set(), out = [];
+      for (const [id] of entries) {
+        if (seen.has(id) || cornerIds.has(id)) continue;
+        const ids = circled.get(id) || [id], pr = at.get(id);
+        ids.forEach((i) => seen.add(i));
+        if (isRound(pr) && ids.reduce((t, i) => t + Math.abs(at.get(i).sweep), 0) > 3) out.push({ ids, c: pr.c });
+      }
+      return out;
+    };
+    const runs = (items, value) => { // neighbours in value, each run no wider than what is allowed
+      const sorted = [...items].sort((a, b) => value(a) - value(b)), out = [];
+      for (const item of sorted) { const run = out[out.length - 1]; if (run && value(item) - value(run[0]) <= tol + allow.position) run.push(item); else out.push([item]); }
+      return out.filter((run) => run.length > 1);
+    };
+    const mean = (run, value) => run.reduce((t, i) => t + value(i), 0) / run.length;
+    const placeOp = (run, axis, targets, label) => ({ type: "place", ids: run.flatMap((i) => i.ids), label, to: Object.fromEntries(run.flatMap((item) => item.ids.map((id) => [id, { [axis]: targets(item) }]))) });
+    for (const run of runs(big(), (i) => i.c[0])) for (const inner of runs(run, (i) => i.c[1])) {
+      const ids = inner.flatMap((i) => i.ids);
+      tryIt({ type: "concentric", ids, label: `${inner.length} share a centre` }, "position");
+    }
+    for (const [axis, i, word] of [["x", 0, "column"], ["y", 1, "row"]]) for (const run of runs(big(), (q) => q.c[i])) {
+      const v = mean(run, (q) => q.c[i]);
+      tryIt(placeOp(run, axis, () => v, `${run.length} centres in one ${word}`), "position");
+    }
+    const sides = [...now()].filter(([id, pr]) => where(id)[0] === 0 && pr.k === "line" && Math.abs(offSquare(pr.dir)) < 1e-9);
+    const length = (pr) => hyp(pr.pts[pr.pts.length - 1][0] - pr.pts[0][0], pr.pts[pr.pts.length - 1][1] - pr.pts[0][1]);
+    const far = Math.max(...sides.map(([, pr]) => length(pr)), 0);
+    const edge = (i) => sides.filter(([, pr]) => Math.abs(pr.dir[i]) < 0.5 && length(pr) > 0.3 * far).map(([, pr]) => pr.at[i]); // i = 0: upright sides, at an x
+    const inset = [];
+    for (const [axis, i] of [["x", 0], ["y", 1]]) {
+      const at = edge(i);
+      if (at.length < 2) continue;
+      const lo = Math.min(...at), hi = Math.max(...at);
+      for (const item of big()) {
+        if (item.c[i] <= lo || item.c[i] >= hi) continue;
+        const near = item.c[i] - lo < hi - item.c[i] ? lo : hi, gap = Math.abs(item.c[i] - near);
+        if (gap < 0.3 * (hi - lo)) inset.push({ ...item, axis, gap, near, sign: Math.sign(item.c[i] - near) });
+      }
+    }
+    for (const run of runs(inset, (q) => q.gap)) {
+      const v = mean(run, (q) => q.gap), to = {};
+      for (const q of run) for (const id of q.ids) to[id] = { ...to[id], [q.axis]: q.near + q.sign * v };
+      tryIt({ type: "place", ids: run.flatMap((q) => q.ids), to, label: `${run.length} insets from the sides are ${v.toFixed(2)} mm` }, "position");
+    }
+
+    // Position, last: lines and arcs that all but touch run smoothly into each other.
+    const at = now();
+    for (const [ia, ib] of joints(shapes, entries.map(([id]) => id))) {
       const a = at.get(ia), b = at.get(ib);
-      if ((a.k === "arc") === (b.k === "arc")) return false;
+      if ((a.k === "arc") === (b.k === "arc") || cornerIds.has(ia) || cornerIds.has(ib)) continue;
       const arc = a.k === "arc" ? a : b, line = a.k === "arc" ? b : a, meet = a.pts[a.pts.length - 1];
-      const gap = Math.abs(Math.abs(dot(normal(line.dir), [arc.c[0] - line.at[0], arc.c[1] - line.at[1]])) - arc.r);
       const radial = [meet[0] - arc.c[0], meet[1] - arc.c[1]];
-      return gap <= allow && Math.abs(dot(radial, line.dir)) / (hyp(...radial) || 1) < 0.35;
-    });
-    if (pairs.length) out.push({ type: "tangent", pairs, ids: [...new Set(pairs.flat())], label: `${pairs.length} joins smooth` });
-    const plain = build(shapes, [], tol);
-    // Take them one at a time, and drop any that would carry the drawing too far from what was measured.
-    const kept = [];
-    let drawn = plain;
-    for (const op of out) {
-      const next = build(shapes, [...kept, op], tol), moves = deviation(drawn, next);
-      if (moves <= 1e-6 || deviation(plain, next) > 2 * allow) continue;
-      kept.push({ ...op, moves }); drawn = next;
+      if (Math.abs(dot(radial, line.dir)) / (hyp(...radial) || 1) < 0.35) tryIt({ type: "tangent", ids: [ia, ib], pairs: [[ia, ib]], label: "a join is smooth" }, "position");
     }
     return kept;
   }
+
+  /** The slider (0 as measured, 1 tidy, 2 designed, 3 idealized) as a distance, in units of the fitting tolerance. */
+  const reach = (level, tol) => tol * (level <= 1 ? level : level <= 2 ? 1 + 2 * (level - 1) : 3 + 5 * (level - 2));
 
   function dxf(pieces) {
     const out = [0, "SECTION", 2, "HEADER", 9, "$INSUNITS", 70, 4, 0, "ENDSEC", 0, "SECTION", 2, "ENTITIES"];
@@ -565,7 +676,7 @@ const Core = (() => {
     return { shapes, pieces: build(shapes, [], tol * k), loops, toSketch, tol: tol * k };
   }
 
-  return { blur, run, build, suggest, joints, deviation, sample, inPoly, toPolyline, dxf, homography };
+  return { blur, run, build, snap, reach, offTrace, joints, deviation, sample, inPoly, toPolyline, dxf, homography };
 })();
 if (typeof module !== "undefined") module.exports = Core;
 </script>
@@ -575,7 +686,7 @@ if (typeof module !== "undefined") module.exports = Core;
   const $ = (id) => document.getElementById(id);
   const view = $("view"), ctx = view.getContext("2d");
   let photo = null, planes = null, click = null, corners = [], marking = false, result = null;
-  let ops = [], picked = new Set(), pieces = [], back = null; // what the person asked for, over what was measured
+  let released = new Set(), ops = [], picked = new Set(), pieces = [], back = null; // what the person asked for, over what was measured
 
   const sheet = () => $("ref").value === "width" ? null : $("ref").value.split(",").map(Number);
   const say = (t) => { $("status").textContent = t; };
@@ -626,6 +737,7 @@ if (typeof module !== "undefined") module.exports = Core;
     for (const e of pieces) {
       const pts = onPhoto(e), on = e.ids.some((id) => picked.has(id));
       if (on) path(pts, "#fff", wide * 3);
+      else if (Core.deviation([e], result.pieces) > result.tol) path(pts, "#f33", wide * 3); // moved noticeably from what was measured
       path(pts, { seg: "#2af", arc: "#fa0", circle: "#2e6" }[e.k], wide);
       if (e.k !== "circle") spot(pts[0], "#fff");
     }
@@ -635,8 +747,7 @@ if (typeof module !== "undefined") module.exports = Core;
   function redraw() {
     pieces = result ? Core.build(result.shapes, active(), result.tol) : [];
     $("count").textContent = picked.size;
-    $("save").disabled = $("all").disabled = !result;
-    $("allowMm").textContent = result ? `${(Number($("allow").value) * result.tol / Number($("tol").value)).toFixed(2)} mm` : "";
+    $("save").disabled = !result;
     const list = $("changes");
     list.textContent = "";
     if (result && ops.length) {
@@ -668,7 +779,7 @@ if (typeof module !== "undefined") module.exports = Core;
 
   function update() { // the run takes a few seconds and holds the page, so say so first
     if (!photo) return;
-    result = null; ops = []; picked.clear(); say("Working..."); redraw(); // a new trace: the old changes no longer apply
+    result = null; ops = []; picked.clear(); released.clear(); say("Working..."); redraw(); // a new trace: the old changes no longer apply
     setTimeout(work, 30);
   }
 
@@ -683,7 +794,8 @@ if (typeof module !== "undefined") module.exports = Core;
       else {
         const n = (k) => result.pieces.filter((e) => e.k === k).length;
         back = backMap();
-        say(`As measured: ${n("seg")} lines, ${n("arc")} arcs, ${n("circle")} circles. Click pieces to pick them, or press Perfect all.`);
+        if (layers.some((el) => Number(el.value) > 0)) setTimeout(simplify, 0);
+        say(`As measured: ${n("seg")} lines, ${n("arc")} arcs, ${n("circle")} circles. Click pieces to pick them, or move the Simplicity slider.`);
       }
     }
     redraw();
@@ -708,14 +820,25 @@ if (typeof module !== "undefined") module.exports = Core;
   };
   for (const button of document.querySelectorAll("[data-op]")) button.onclick = () => add(button.dataset.op);
   $("none").onclick = () => { picked.clear(); redraw(); };
-  $("all").onclick = () => {
+  const layers = [...document.querySelectorAll("[data-layer]")];
+  function simplify() { // the slider's changes are made afresh; the ones picked by hand stay
     if (!result) return;
-    const found = Core.suggest(result.shapes, result.tol, Number($("allow").value) * result.tol / Number($("tol").value));
-    ops = [...ops.filter((op) => !op.all), ...found.map((op) => ({ ...op, on: true, all: true }))];
-    say(found.length ? `${found.length} suggestions applied. Untick any that are wrong.` : "Nothing is within the allowance.");
+    const tolUnit = result.tol / Number($("tol").value) * 2; // the slider's reach does not move with the tracing tolerance
+    const allow = Object.fromEntries(layers.map((el) => [el.dataset.layer, Core.reach(Number(el.value), tolUnit)]));
+    const found = Core.snap(result.shapes, result.tol, allow, released);
+    ops = [...found.map((op) => ({ ...op, on: true, auto: true })), ...ops.filter((op) => !op.auto)];
+    say(found.length ? `${found.length} changes. Red marks what moved noticeably; pick a piece and Release it to keep it as measured.` : "As measured.");
     redraw();
+  }
+  const named = () => { const v = Number($("level").value); $("levelName").textContent = v === 0 ? "as measured" : v <= 1 ? "tidy" : v <= 2 ? "designed" : "idealized"; };
+  $("level").oninput = () => { named(); for (const el of layers) el.value = $("level").value; };
+  $("level").onchange = () => { say("Working..."); setTimeout(simplify, 30); };
+  for (const el of layers) el.onchange = () => { say("Working..."); setTimeout(simplify, 30); };
+  $("release").onclick = () => {
+    for (const id of picked) released.add(id);
+    ops = ops.filter((op) => op.auto || !op.ids.some((id) => released.has(id)));
+    picked.clear(); say("Working..."); setTimeout(simplify, 30);
   };
-  $("allow").oninput = redraw;
   $("raw").onchange = draw;
   $("ref").onchange = () => { $("widthBox").hidden = !!sheet(); $("corners").hidden = !sheet(); corners = []; click = null; marking = !!sheet(); update(); };
   $("corners").onclick = () => { corners = []; click = null; marking = true; update(); };
