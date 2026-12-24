@@ -14306,16 +14306,21 @@ Surface clearance, with two screenshots of a bored pipe (adding 0.58, removing 4
 > I can see it when it moves inward but not outward into the part itself, then I cannot see the pipe end of the yellow body
 
 ## in_3424 — 2026-12-24 — directive
+Surface clearance: drop downs that close, not lists that are always open.
+
+> I think the clearance menu needs real drop downs, not always open lists, that makes it more clear who belongs to what
+
+## in_3425 — 2026-12-24 — directive
 Reports that Split body does not work (a face turns into a push pull), and says how the splitter should be: under Fabricate, its own view of a copy, a largest piece size, automatic cuts, an exploded view with keys. Asks whether to research existing interfaces first.
 
 > It doesn't seem to work? if I select the splitter it says select a flat face, when I do so, it seems to just turn into a regular face pull not split the part. Also this is not the context I was thinking of. I was thinking that it would be under ... fabricate, split & key part, then it would go into a world view just like the regular 3d modeling one, the original part is out of view and this copy of the part is in view, target piece dimension. Then when you put that it it auto cuts the part into sections no larger then that size, and show those parts in exploded view with the keys where they can join. This is my ideal UI, but before we do this maybe we should actually researching how exiting interfaces work?
 
-## in_3425 — 2026-12-24 — approval
+## in_3426 — 2026-12-24 — approval
 (answering "May I run a page check of Split body to find the fault?")
 
 > Run the split check
 
-## in_3426 — 2026-12-24 — approval
+## in_3427 — 2026-12-24 — approval
 (answering "Shall I start building your Split & key part screen?", after the AI proposed the separate view, printer size and automatic straight cuts exploded first, then keys)
 
 > Build the new screen

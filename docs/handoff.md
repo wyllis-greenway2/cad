@@ -10815,8 +10815,12 @@ Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date un
 
 `in_3423`: a clearance that takes material off draws its whole ghost, so its ends show on the neighbouring faces; smaller polygon offset on the ghost (the thin streaks in the screenshots are likely from the old one; not tried). No tests. Checked: typecheck, i18n, words, layers, docs.
 
-## Handoff 2989
-`in_3425`: **page check of Split body** (the one check asked for; a script of real clicks against `npm run dev`, demo box). The cut works: an arrowhead dragged into the box, or 8 typed and Enter, gives two pieces of the right volume. The reported turn into a face pull **was not reproduced**. Found: the arrow and number look like a push / pull; dragging the face, or the arrow outward, does nothing and says nothing; the pieces land mostly off screen. Not fixed: the owner's wanted screen (`q_part_splitter`, recorded with the research on other tools) replaces this interaction. **Next:** the owner says whether to build that screen.
+## Handoff 2989 — 2026-12-24
+
+`in_3424`: the clearance panel's two lists are drop downs (`ui/fitlist.ts`). Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
 
 ## Handoff 2990
-`in_3426`: **the Split and key part screen built** (`dec_split_screen`): ⋯, Fabricate, Split and key part. Grid cuts to a printer size, loose dowels, pieces alone in view. **Run: typecheck, the layers and unused reads (nothing of it listed), check_i18n, check_words, check_docs. Nothing of the screen has run**: the page check the owner allowed was of the old Split body only (`in_1773`). It touches `controller.ts`, `frame.ts` and the state, which everything shares. The History pencil and Export pieces are the least certain. **Next:** a page check of the screen if the owner allows it, then the owner tries it.
+`in_3426`: **page check of Split body** (the one check asked for; a script of real clicks against `npm run dev`, demo box). The cut works: an arrowhead dragged into the box, or 8 typed and Enter, gives two pieces of the right volume. The reported turn into a face pull **was not reproduced**. Found: the arrow and number look like a push / pull; dragging the face, or the arrow outward, does nothing and says nothing; the pieces land mostly off screen. Not fixed: the owner's wanted screen (`q_part_splitter`, recorded with the research on other tools) replaces this interaction. **Next:** the owner says whether to build that screen.
+
+## Handoff 2991
+`in_3427`: **the Split and key part screen built** (`dec_split_screen`): ⋯, Fabricate, Split and key part. Grid cuts to a printer size, loose dowels, pieces alone in view. **Run: typecheck, the layers and unused reads (nothing of it listed), check_i18n, check_words, check_docs. Nothing of the screen has run**: the page check the owner allowed was of the old Split body only (`in_1773`). It touches `controller.ts`, `frame.ts` and the state, which everything shares. The History pencil and Export pieces are the least certain. **Next:** a page check of the screen if the owner allows it, then the owner tries it.

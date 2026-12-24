@@ -50,6 +50,8 @@ The AI's choices, not yet seen by the human: "No group" and "No clearance" rows 
 
 Then (`in_3421`): the ghost is drawn as a body is (shiny), amber and mostly clear, for material added and taken off alike. It lies over a body's surface where the two coincide and never shows through a body. That holds for material taken off too: the ghost's ends lie on the neighbouring faces and are seen there (`in_3423`). A face that wears its ghost is not also tinted teal.
 
+Then (`in_3424`): the two lists are drop downs, closed until pressed; closed, each says the group and the clearance of what is at hand.
+
 ## Rationale
 
 The human's words: the model stays in its "perfect size true form", and the modified surface is shown without getting in the way of working on the true one.
