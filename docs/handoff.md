@@ -10685,3 +10685,7 @@ The Boolean fault mended (`in_3364`, `in_3365`): merging faces in a boolean rewr
 ## Handoff 2954 — 2026-12-24
 
 `in_3366`, the file doctor's scope: discussion only, nothing built. The direction is `dec_import_doctor` and `dec_mesh_restore`. The AI proposed, not approved: first restore coarse STL/3MF (planes, cylinders, cones, spheres, then fillets) to a fine mesh, tried first as a prototype; editable solid second; wider repair after. Checked: check_docs.
+
+## Handoff 2955 — 2026-12-24
+
+`in_3367`: `prototypes/file-doctor` restores flat faces, cylinders, cones and spheres of a coarse STL; its README has what was measured on samples from our own kernel. Not tried on another program's export. Nothing in `app/` changed. No tests run; the prototype was run on its samples. Checked: check_docs.

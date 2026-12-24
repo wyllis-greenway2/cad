@@ -14037,3 +14037,9 @@ The answers to two questions during that fix: may the related test files be run 
 ## in_3366 — 2026-12-24 — directive
 
 > Okay can you help me work on the file doctor? The idea is that it would be able to help repair or improve the quality of bad files. What scope do you think it should have? I think it should at least be able to improve the quality of STL files, specifically because other cad programs deliberetly coarse them in order to try to make users pay more money, I want to help these users by reparing the quality of files that have been deliberetly damaged to try to hold their parts hostage, I think this is a key product attribute that will make customers happy
+
+## in_3367 — 2026-12-24 — approval
+
+(to "Should I build that prototype?": a throwaway prototype of the file doctor's first stage, restoring a coarse STL)
+
+> okay lets do it. Do we already have any of that built? or do we need to build from scratch?
