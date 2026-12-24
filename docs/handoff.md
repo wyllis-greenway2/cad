@@ -10666,4 +10666,8 @@ The merge of the narrower mend was approved after this (`in_3357`).
 
 ## Handoff 2949 — 2026-12-24
 
-`in_3361`, `in_3362`, in `app/`: the size limit of a round edge (`operation/roundcaps.ts` `edgeLimit`) is halved where two selected rims about one axis share a face. Read and compiled only: not run against the owner's file, no test written, not seen in a page; whether the kernel builds cleanly at a hair short of half is not known. Checked: typecheck, layers, check_docs.
+`in_3361`: a typed number that takes the whole body away deletes it too (face, pencil, History list); two refusal messages removed. `pencilnumber.test.ts` changed to match, not run; the typed cases checked by script against the engine. This overrides the earlier refusals of `in_2692` and the answer 1b of `in_3017`.
+
+## Handoff 2950 — 2026-12-24
+
+`in_3362`, `in_3363`, in `app/`: the size limit of a round edge (`operation/roundcaps.ts` `edgeLimit`) is halved where two selected rims about one axis share a face. Read and compiled only: not run against the owner's file, no test written, not seen in a page; whether the kernel builds cleanly at a hair short of half is not known. Checked: typecheck, layers, check_docs.

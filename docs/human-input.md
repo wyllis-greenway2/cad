@@ -14004,11 +14004,17 @@ The answer to "Should I merge a narrower fix for straight parts only, or leave m
 
 ## in_3361 — 2026-12-24 — directive
 
+> Yes, typed too
+
+(answering: should typed numbers that go all the way through, the History list and a step's pencil included, also delete the body)
+
+## in_3362 — 2026-12-24 — directive
+
 (with a screenshot of a sectioned body and the project file: a hole with its two rims filleted)
 
 > It seems like these two fillets ran past each other? is this a normal outcome for an operation like this? it looks funny.
 
-## in_3362 — 2026-12-24 — directive
+## in_3363 — 2026-12-24 — directive
 
 (after the AI found that two 4.1 mm fillets on the rims of a 7.1 mm deep hole had run past each other, and asked whether the app should refuse such rounds)
 

@@ -3,7 +3,7 @@ id: dec_edits_saturate
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_402, in_405, in_406, in_409, in_410, in_411, in_507, in_508, in_510, in_511, in_514, in_2015, in_2513, in_2520, in_2691, in_2692, in_3358, in_3359, in_3362
+human_input: in_3361, in_402, in_405, in_406, in_409, in_410, in_411, in_507, in_508, in_510, in_511, in_514, in_2015, in_2513, in_2520, in_2691, in_2692, in_3358, in_3359, in_3363
 date: 2026-11-15
 depends_on:
   - dec_direct_modification: edits stay a list of specific operations built from kernel pieces (booleans, prisms, wedges, rings); this entry adds to the list and does not rebuild bodies from planes
@@ -45,11 +45,11 @@ alternative_to:
 
 **An oversize fillet is kept as made (`in_2691`, `in_2692`; question 13 of `docs/reviews/migrant_walkthrough_2026-12-12_questions.md`).** The walkthrough of 2026-12-12 found a fillet edited to 50 mm in the History made as another shape, with the words "That size cannot be made" (`change-oversize-fillet-is-applied-as-another-shape`), and three options were put: refuse it, hold it at the largest true round, or keep it and mark the History row. The owner: "13 what is wrong with keeping it? why limit their ability if they want to cut past the edges?", and then "13 okay" to the AI's reading: the fillet is kept as it is made (B above stands: there is no size at which it fails), and two things are mended, the words (a step that was made is not said to be one that "cannot be made") and the torn shell (`f360-oversize-fillet-tears-shell`). Not built yet. Not decided: a mark on the History row.
 
-**Two rounds that share a wall stop where they meet (`in_3362`; built 2026-12-24, compiled, not run or seen in a page).** When two round edges about one axis are selected together and lie on one face (the mouth and floor of a hole), the pulled or typed size stops at half of the way between them, a hair short, and the bar says the size was lowered. One rim rounded after the other is already stopped by what is left of the wall. Not covered: straight edges (B above), rims about different axes, a number changed in the History list, and a hole made shallower after its rounds.
+**Two rounds that share a wall stop where they meet (`in_3363`; built 2026-12-24, compiled, not run or seen in a page).** When two round edges about one axis are selected together and lie on one face (the mouth and floor of a hole), the pulled or typed size stops at half of the way between them, a hair short, and the bar says the size was lowered. One rim rounded after the other is already stopped by what is left of the wall. Not covered: straight edges (B above), rims about different axes, a number changed in the History list, and a hole made shallower after its rounds.
 
 ## Rationale
 
 The refusals all came from one thing: the old operations are patches on the faces and edges that exist and fail where the patch would change which faces exist. Saying what an edit means as a region makes the limit part of the answer. Built on the booleans we already use, it needs no second engine, and `in_405` chose it over rebuilding from surfaces.
 
-**Changed (`in_3358`): a face pulled by its arrow until nothing is left takes the body away, whatever the face.** A flat end already did; a curved wall, and a wall that changes an earlier push / pull, were refused ("nothing would be left of the body"). Now the body is deleted (one Undo brings it back) and the bar says so. A number typed, and a step's own number (its pencil, the History list), are refused as before.
+**Changed (`in_3358`): a face pulled by its arrow until nothing is left takes the body away, whatever the face.** A flat end already did; a curved wall, and a wall that changes an earlier push / pull, were refused ("nothing would be left of the body"). Now the body is deleted (one Undo brings it back) and the bar says so. **Typed too (`in_3361`):** a typed number that takes everything away does the same, on a face, at a step's pencil and in the History list; the refusals "that cut would go right through" and "that size would leave nothing of the body" (`in_2692`) are gone. A negative diameter is still no size and is refused.
 

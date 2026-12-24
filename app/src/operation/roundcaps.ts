@@ -103,7 +103,7 @@ export function meetsSmoothly(scene: Scene, ref: Ref): boolean {
 /**
  * The largest round or chamfer the edges can take: the least, over the edges and the faces each lies on, of how far the face goes from the edge. The rim of a post on its flat end: the rim's radius (less a
  * hole's, if the end has one about the same middle); on its wall: the wall's height. A straight edge: the width of each face across it. A hair less, so a face is never taken away to nothing, which the
- * kernel does not make. Two selected rims about one axis on one face (a hole's mouth and floor on its wall, `in_3362`) share what lies between them, so each gets half: past that the two rounds run past each other.
+ * kernel does not make. Two selected rims about one axis on one face (a hole's mouth and floor on its wall, `in_3363`) share what lies between them, so each gets half: past that the two rounds run past each other.
  * Undefined when nothing can be told (a curve that is no circle).
  */
 function edgeLimit(scene: Scene, lines: readonly Part[]): number | undefined {

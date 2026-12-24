@@ -39,13 +39,13 @@ export function runOp(sess: Session, op0: Op): { session: Session; cmd: Command;
 
 /**
  * The kernel answers that a push leaves nothing of the body, whatever the face (a flat one, a curved wall, the end of an earlier push / pull): the person asked for exactly that, so the body goes and it is not
- * refused. The same when the step it would make takes the body away from the steps behind it (`LEAVES_NO_BODY`). A step opened by its own number (`stepNumber`) is still refused in words.
+ * refused, typed or dragged, a step's own number included. The same when the step it would make takes the body away from the steps behind it (`LEAVES_NO_BODY`).
  */
 const NOTHING_LEFT = "nothing would be left of the body (the cut takes all of it away)";
 /** a wall pushed in past its own axis: the kernel's words for it (`cylRadiusOn`) */
 const PAST_AXIS = "the radius must be positive";
 export function takesWholeBody(before: Session, made: { message?: string | null; outcome: Session["outcome"] }, op: Op): boolean {
-  if (op.kind !== "pushpull" || op.stepNumber || !((valueOf(op) ?? 0) < 0)) return false;
+  if (op.kind !== "pushpull" || !((valueOf(op) ?? 0) < 0)) return false;
   if (made.message?.includes(NOTHING_LEFT) || made.message === PAST_AXIS) return true;
   const errors = Object.entries(made.outcome.errors).filter(([id]) => !(id in before.outcome.errors));
   return errors.some(([, why]) => why === NOTHING_LEFT || why === PAST_AXIS) || (errors.length > 0 && errors.every(([, why]) => why === LEAVES_NO_BODY));
