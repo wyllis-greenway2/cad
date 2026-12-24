@@ -10586,3 +10586,9 @@ Second round of speed work (`in_3245`, `dec_speed_audit_fixes`): the ops made be
 - **Deepening a boss on a turned block:** not reproduced; tests added (`test/turnedboss.test.ts`), no app code changed.
 - **Not done:** no native speaker has read the translations; what else is left is in `docs/roadmap.md`.
 - **Checked after merging the owner branch:** check_i18n, check_words, check_docs, check_spec (K98 lacks a test, not from this work), typecheck, layers, manufacturing, placeholders, build; 60 related test files one at a time (seven have failures, each with the same failing test names on the owner branch); a headless load in English, German and Japanese with no page errors. `npm run unused` reports the same 9 items as the owner branch. No full suite.
+
+## Handoff 2932 — 2026-12-24
+- **Done (`in_3251`):** the second round of deeper mini lessons (constraints, push-pull, scale, booleans, fasteners, gears, models, move) is merged with the owner branch: adapted to the newer view (no bottom strip, the new Subtract), and merged with its card pictures and step checks. Every chapter has a picture; the arc-angle chapter is back (the fault is mended on the branch). Translations are machine-made.
+- **Checked:** all 355 mini lesson chapters played in a headless browser (mouse, 1280x800), all ended learned; typecheck, check_i18n, check_words, check_docs. **Not** played: the beginner course, touch, wrong-way paths. No tests run; `app/test/guideaccept.test.ts` was edited for the new chapters and not run.
+- **Open:** what was seen and not mended is in `docs/roadmap.md`, "## Now".
+
