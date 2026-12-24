@@ -7348,3 +7348,8 @@ Asks to brainstorm a part splitter: a part broken into puzzle pieces that fit ba
 Build the 3D printer version of the part splitter first; first look up existing tools and what people love, hate and complain about.
 
 > Lets build the 3d printer version first because I think it will be the most useful. First can you lookup online about other tools that already do this. What to people love and hate about those tools? What are some of the compliants and pain points?
+
+## in_1852 — 2026-12-24 — directive
+Parts are mostly the app's own models (imports come into the app first); wants auto and manual splitting that are interchangeable: cuts and joints each by hand or automatic, and whatever is automatic editable by hand. Asks how.
+
+> Mostly our own models, even if it is downloaded meshes they will be imported into our cad and always in our context. So here is what I am thinking, we should probably have an auto and a manual method, they should probably be interchangable. So you can manually select where to cut a part manually select what joint types and where to position them, but you could also have it auto do either or both those things, and then you could manually edit whatever it auto did. How can we do that?

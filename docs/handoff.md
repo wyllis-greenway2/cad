@@ -5847,3 +5847,6 @@ The human asked (`in_1632`) for the arrow to be generic for anything that moves 
 
 ## Handoff 1566
 `in_1851`: **the splitter's first version is for 3D printing** (`dec_splitter_print_first`), and a look at other tools (no code, no tests run). Findings are in `q_part_splitter`, sources indexed. Most user evidence is GitHub issues; Reddit and the maker forums were not read (forum and help pages were blocked by the environment's network). **Next:** ask whether the parts to split are mostly modelled here or downloaded meshes, then propose the first slice.
+
+## Handoff 1567
+`in_1852`: **auto and manual splitting, interchangeable** (`dec_splitter_auto_and_manual`; no code, no tests run). The AI's proposal for how is in `q_part_splitter`: one list of cuts and joints in a split step, automatic only writes into it. **Next:** the human says whether automatic choices update on their own when the part changes, and whether to start building.

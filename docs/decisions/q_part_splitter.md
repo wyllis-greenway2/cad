@@ -3,7 +3,7 @@ id: q_part_splitter
 kind: question
 status: open
 origin: ai-unreviewed
-human_input: in_1850, in_1851
+human_input: in_1850, in_1851, in_1852
 date: 2026-12-24
 depends_on:
   - prin_manufacture_agnostic: a splitter in the modeler may take only plain sizes and angles, never a machine or route
@@ -25,6 +25,10 @@ The human asked to brainstorm (`in_1850`). The AI's proposal, none of it approve
 ## Other tools: what was found (2026-12-24, `in_1851`; sources in `docs/sources/README.md`)
 
 The printing version comes first (`dec_splitter_print_first`). Read on GitHub: users of the slicers' cut tools ask for more than one dovetail per cut (OrcaSlicer closed it as done, Bambu Studio's is open); one report of connectors staying on the uncut mesh (Bambu Studio, closed unfixed for lack of information), one of none appearing (PrusaSlicer, open, not reproduced), and cut information lost on STL export (PrusaSlicer, working as designed). Seen only in search results: boolean and non-manifold errors after cuts, manual connector placement, no fit to the bed, fit values from 0.15 to 0.5 mm with "print a test pair", connectors breaking thin walls, pins snapping across layers, LuBan liked as easy and disliked for price. Several free splitters already fit the bed and add pegs, so that alone is not a difference. Not read: Reddit and the maker forums.
+
+## How auto and manual share one thing (proposed, 2026-12-24, `in_1852`)
+
+One split step holds a plain list of cuts (plane, the piece it cuts) and joints (cut face, place on it, type, size). Automatic splitting only **writes entries into that list**; the step only builds what the list says, so a rebuild never re-chooses. Each entry is marked automatic or the person's; editing one makes it the person's, and running automatic again replaces only the automatic ones. When the part changes, entries stay and broken ones are flagged (`prin_history_additive`). Pieces are a linked copy, the original kept (`dec_manufacturing_version`). Suggested order: one cut by hand; dowel joints by hand; limits and warnings; automatic joints; automatic cuts.
 
 ## Rationale
 
