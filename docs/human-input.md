@@ -14037,3 +14037,10 @@ The answers to two questions during that fix: may the related test files be run 
 ## in_3390 — 2026-12-24 — directive
 
 > okay lets get the tests green, also before we run them all maybe we should just check if they are even applicable anymore? some unit tests were written a long time ago and a lot changed, and also maybe we should review if we need more unit tests to lock in new behavior that we have now? So maybe review the unit test system overall, then run the tests?
+
+
+## in_3391 — 2026-12-24 — directive
+
+(after the first testing run, to the list of real faults found: a saved project that can fail to reopen, a formula silently lost on a reopened step)
+
+> fix the save that won't reopen and the lost formula

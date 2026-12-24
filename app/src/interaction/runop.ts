@@ -68,6 +68,13 @@ function hardConflict(sess: Session, hit: readonly Ref[] | undefined, group: rea
   return { culprits: [], victims: [], soften, parts: [...(hit ?? [])] as string[], ...(asked ? { retry: asked } : {}) };
 }
 
+/** The numbers of a step that were typed into the operation opened on it: the person's, also where they are the ones the step had (`run`, `typed`). A round's further size (`endTyped`: the second distance, or the size at the end) is filled in as the step has it and is one only once typed into (`Op.endGiven`). */
+const typedKeys = (op: Op): string[] => [
+  ...(op.typed === "" ? [] : op.kind === "extrude" ? ["depth"] : op.kind === "pushpull" ? ["depth", "value"] : op.kind === "edge" ? ["value"] : op.kind === "hollow" ? ["thickness"] : op.kind === "revolve" ? ["angle"] : []),
+  ...(op.kind === "revolve" && op.advTyped ? ["advance"] : []),
+  ...(op.kind === "edge" && op.endGiven && op.endTyped ? [op.twoDist ? "d2" : "end"] : []),
+];
+
 function runOpCore(sess: Session, op0: Op): { session: Session; cmd: Command } | null {
   // hard bodies do not go into each other (`dec_hard_bodies`, `in_473`): a drag is taken as far as it can go, a typed number that would run into one is refused with the reason
   const limit = limitedOp(sceneOf(sess), op0);
@@ -114,7 +121,7 @@ function runOpCore(sess: Session, op0: Op): { session: Session; cmd: Command } |
   }
   if (!op.edit || op.noEdit) {
     const corner = op.kind === "edge" ? withCorner(cmd) : null; // (a fillet or chamfer the kernel cannot make on the edge alone is made with the edges that meet it at a corner, `in_379`)
-    const done = run(sess, cmd, { ...(op.target === "body" ? { ownHold: true } : {}), ...((op.target === "plane" && op.wholePlane && (op.kind === "move" || op.kind === "rotate")) || (op.kind === "offsetplane" && cmd.type === "batch") ? { watchAll: true } : {}), /* (a whole sketch plane moved: the steps made from its sketches are watched, and a constraint it would break is named, `in_2210`) */ ...(corner ? { fallback: corner } : {}) }); // (a body that is moved has its own check below, which names the sketch it would stretch)
+    const done = run(sess, cmd, { typed: typedKeys(op), ...(op.target === "body" ? { ownHold: true } : {}), ...((op.target === "plane" && op.wholePlane && (op.kind === "move" || op.kind === "rotate")) || (op.kind === "offsetplane" && cmd.type === "batch") ? { watchAll: true } : {}), /* (a whole sketch plane moved: the steps made from its sketches are watched, and a constraint it would break is named, `in_2210`) */ ...(corner ? { fallback: corner } : {}) }); // (a body that is moved has its own check below, which names the sketch it would stretch)
     if (corner && done.message && sceneOf(done).steps.length === sceneOf(sess).steps.length) { const again = run(sess, corner); if (sceneOf(again).steps.length > sceneOf(sess).steps.length) return { session: again, cmd: corner }; }
     // an extrusion onto bodies: whether it adds a piece or cuts is decided now, once, and kept in the step (`in_295`); decided again at every replay, a body that grew later would be cut by a piece that only stood beside it
     // (figures extruded together are steps of their own, `in_353`: they are decided together, below)
@@ -150,7 +157,7 @@ function runOpCore(sess: Session, op0: Op): { session: Session; cmd: Command } |
   const prism0 = opCommand(sceneOf(sess), { ...op, noEdit: true });
   const piece = sceneOf(sess).parts[op.parts[0]!];
   const ofCircle = piece?.kind === "plane" && !!piece.round; // (the wall of one arc of a circle, a tooth of a gear: its circle's prism would be a ring round all the teeth, `in_265`)
-  let edited = run(sess, cmd, { watchAll: true, ...(prism0 && op.edit.kind !== "side" && !ofCircle && !op.rounded ? { fallback: prism0 } : {}) });
+  let edited = run(sess, cmd, { watchAll: true, typed: typedKeys(op), ...(prism0 && op.edit.kind !== "side" && !ofCircle && !op.rounded ? { fallback: prism0 } : {}) });
   // moving the side of a sketch: the constraints may have put the corners back (a locked length); that is not an edit
   if (!edited.message && cmd.type === "batch") {
     const holders = sideHeldBack(sceneOf(sess), sceneOf(edited), cmd);

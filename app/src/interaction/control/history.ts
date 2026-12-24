@@ -124,7 +124,7 @@ export function doStepSet(s: AppState, id: string, key: string, value: number): 
   const kept = step ? value * stepWay(step, key) : value; // (the box shows the number as the row does, without the way it goes: a pocket's depth typed deeper stays a pocket, `in_3017`)
   if (!step || (Number(step.params[key]) === kept && !step.links?.[key])) return s;
   if (key === "depth" && (step.type === "extrude" || step.type === "pushPull") && Math.abs(value) < 1e-9) return { ...s, session: { ...s.session, message: `nothing is made: ${ZERO_DISTANCE}` } }; // (refused as the same 0 typed at the arrow is: an extrusion whose sketch was deleted has only this box)
-  return withSession({ ...s, menu: null }, run(s.session, { type: "setStepParams", id, params: { [key]: kept } }));
+  return withSession({ ...s, menu: null }, run(s.session, { type: "setStepParams", id, params: { [key]: kept } }, { typed: [key] }));
 }
 export { againstWay };
 

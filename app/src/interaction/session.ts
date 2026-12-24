@@ -262,6 +262,21 @@ const stepsOf = (c: Command): string[] => (c.type === "addStep" ? [c.step.id] : 
  */
 const resized = (s: Session, c: Command): string[] => (c.type === "batch" ? c.commands.flatMap((x) => resized(s, x)) : (c.type === "setStepParams" || c.type === "linkParam") && s.history.scene.steps.some((x) => x.id === c.id && (x.type === "edgeMod" || x.type === "hollow")) && !s.outcome.errors[c.id] && !s.outcome.skipped?.[c.id] ? [c.id] : []);
 
+/**
+ * A step's numbers set again let go of the formula of each number written (`dec_named_parameters` point 6), and a step opened again writes them all, also those nobody touched: a depth tied to `wall + 1` was a plain
+ * number after the pencil and Enter. So the command says which stay tied (`keep`): a tied number written as the step has it, unless the person gave it (`typed`: the number it has, typed as a plain one, lets it go,
+ * as in its box of the History list). What is kept is written as the step has it, not as a rounded copy. A depth both ways goes as far each way whatever its sign, so there another sign is no change.
+ */
+function keepingLinks(scene: Scene, c: Command, typed: readonly string[]): Command {
+  if (c.type === "batch") { const commands = c.commands.map((x) => keepingLinks(scene, x, typed)); return commands.every((x, i) => x === c.commands[i]) ? c : { ...c, commands }; }
+  if (c.type !== "setStepParams" || c.keep) return c;
+  const st = scene.steps.find((x) => x.id === c.id);
+  if (!st?.links) return c;
+  const same = (k: string): boolean => { const was = Number(st.params[k]), now = Number(c.params[k]); return Math.abs(was - now) <= 1e-6 || (k === "depth" && Number(c.params.both) === 1 && Math.abs(was + now) <= 1e-6); };
+  const keep = Object.keys(st.links).filter((k) => k in c.params && !typed.includes(k) && same(k));
+  return { ...c, params: { ...c.params, ...Object.fromEntries(keep.map((k) => [k, st.params[k]!])) }, keep };
+}
+
 /** What flashes red when a step is refused and no constraint is to blame: the parts of the step the kernel found cannot take it (the edges of a fillet or chamfer), else all of its parts (`in_266`). */
 function stepProblem(before: Session, after: Session, stepId: string): { culprits: string[]; victims: string[]; parts: string[] } | null {
   const st = after.history.scene.steps.find((x) => x.id === stepId) ?? before.history.scene.steps.find((x) => x.id === stepId);
@@ -474,7 +489,8 @@ function fewest(s: Session, c: Command, all: string[], opts: Parameters<typeof r
   return all;
 }
 
-export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback?: Command; /** the caller checks for moves that were held back itself (a body moved whole) */ ownHold?: boolean; /** what the command draws is a tool's own, not the person's (`in_3323`) */ tool?: boolean; /** the command is being tried with some constraints taken away, to find the fewest that must go: no more trying inside (`constraints-02`) */ trial?: boolean } = {}): Session {
+export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback?: Command; /** the caller checks for moves that were held back itself (a body moved whole) */ ownHold?: boolean; /** what the command draws is a tool's own, not the person's (`in_3323`) */ tool?: boolean; /** the command is being tried with some constraints taken away, to find the fewest that must go: no more trying inside (`constraints-02`) */ trial?: boolean; /** the numbers of a step that the person gave: theirs even where they are the ones it had (`keepingLinks`) */ typed?: readonly string[] } = {}): Session {
+  c = keepingLinks(s.history.scene, c, opts.typed ?? []);
   c = freezeNew(s.history.scene, c); // (a new extrusion starts unlinked: the figures it is made of are kept in the same step of the history, `dec_sketch_body_link`)
   // `watchAll`: the command changes a step already in the history, so any step after it may stop working: those that worked before are watched too
   let steps = opts.watchAll ? s.history.scene.steps.map((x) => x.id).filter((id) => !s.outcome.errors[id]) : [...stepsOf(c), ...resized(s, c)];

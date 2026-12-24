@@ -1,5 +1,5 @@
 // A change at an earlier step that later commands cannot follow is kept, with those commands marked as failed (`in_2006`); the project saved then must open again, those commands still failed (`in_997`: work is not
-// lost). A file that names something that was never made is damaged and is still refused. `operation/history.ts` (`namesGone`, `replayEachSteps`) and `operation/file.ts` (`fromText`, `fromSettled`). No kernel.
+// lost). A file that names something that was never made is damaged and is still refused. `operation/history.ts` (`keptByWords`, `replayEachSteps`) and `operation/file.ts` (`fromText`, `fromSettled`). No kernel.
 // Written to be run in a testing session; not run when written.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -91,4 +91,117 @@ test("[in_2006] a repeat whose figure was deleted at an earlier step: the projec
   h = did(toggleInsert(goTo(h, 1)), { type: "deleteParts", refs: [c.circle, c.centre] });
   assert.equal(failures(h).length, 1, "the repeat is kept as failed in the session");
   assert.deepEqual(failures(opened(toText(h))), failures(h));
+});
+
+/** The text without its record of what failed: what a file saved before the record was written looks like (`ProjectFile.failed`). */
+const unrecorded = (text: string): string => { const { failed: _f, ...rest } = JSON.parse(text) as { failed?: number[] }; return JSON.stringify(rest); };
+/** A change put in after the first `at` commands. */
+const insertAt = (h: History, at: number, ...make: ((s: Scene) => Command)[]): History => {
+  const h1 = make.reduce((acc, m) => did(acc, m(acc.scene)), toggleInsert(goTo(h, at)));
+  return goTo(h1, h1.commands.length);
+};
+const rectangle = () => drawRectangle(emptyScene(), XY, [0, 0, 0], [10, 10, 0], [1, 0, 0], [0, 1, 0]);
+const circle = () => drawCircle(emptyScene(), XY, [0, 0, 0], 5);
+
+/** One history for each way a command is left failed by a change put in before it, with what it is refused with. */
+const KINDS: [string, () => History, RegExp[]][] = [
+  ["a repeat with nothing left to repeat", () => {
+    const c = circle();
+    const h = did(did(newHistory(), c.command), { type: "pattern", id: "pa_002", kind: "linear", parts: [c.centre, c.circle], plane: XY, params: [2, 20, 0] });
+    return insertAt(h, 1, () => ({ type: "deleteParts", refs: [c.circle, c.centre] }));
+  }, [/^there is nothing to repeat$/]],
+  ["a repeat of what is repeated already", () => {
+    const c = circle();
+    const h = did(did(newHistory(), c.command), { type: "pattern", id: "pa_002", kind: "linear", parts: [c.centre, c.circle], plane: XY, params: [2, 20, 0] });
+    return insertAt(h, 1, () => ({ type: "pattern", id: "pa_003", kind: "linear", parts: [c.centre, c.circle], plane: XY, params: [2, 0, 20] }));
+  }, [/already repeated/]],
+  ["a group of what is in a group already", () => {
+    const r = rectangle();
+    const h = did(did(newHistory(), r.command), { type: "group", id: "g_002", items: [r.lines[0]!, r.lines[1]!] });
+    return insertAt(h, 1, () => ({ type: "group", id: "g_003", items: [r.lines[0]!, r.lines[2]!] }));
+  }, [/is already in a group$/]],
+  ["a parameter taken away that a step now uses", () => {
+    let h = did(newHistory(), rectangle().command);
+    h = did(did(h, { type: "setParameter", name: "w", expr: "5" }), { type: "removeParameter", name: "w" });
+    return insertAt(h, 2, () => ({ type: "addStep", step: { id: "s_002", type: "move", parts: [], params: { axis: 0, value: 1 } } }), () => ({ type: "linkParam", id: "s_002", key: "value", expr: "w" }));
+  }, [/^step s_002 uses w$/]],
+  ["a stretch along one axis with a circle now in the way", () => {
+    const h = did(did(newHistory(), rectangle().command), { type: "stretch", factors: [2, 1, 1], pivot: [0, 0, 0] });
+    return insertAt(h, 1, (s) => drawCircle(s, XY, [30, 30, 0], 3).command);
+  }, [/would become an ellipse/]],
+  ["a line on a corner that is gone, and a relation on that line", () => {
+    const r = rectangle();
+    let h = did(newHistory(), r.command);
+    const side = (i: number) => h.scene.parts[r.lines[i]!] as { a: Ref; b: Ref };
+    const [from, to] = [side(0).a, side(2).a];
+    const across = "d/e_002.d" as Ref;
+    h = did(h, { type: "addPart", part: { ref: across, kind: "line", origin: "drawn", plane: XY, movable: true, a: from, b: to } });
+    h = did(h, { type: "addRelation", relation: { id: "r_003", kind: "horizontal", parts: [across] } });
+    return insertAt(h, 1, () => ({ type: "deletePart", ref: from }));
+  }, [/uses .*, which does not exist$/, /^relation uses d\/e_002\.d, which does not exist$/]],
+];
+
+for (const [name, make, why] of KINDS) {
+  test(`[in_2006] ${name}: the project saved then opens again, the same commands still failed`, () => {
+    const h = make();
+    assert.equal(failures(h).length, why.length);
+    failures(h).forEach(([, said], i) => assert.match(said, why[i]!));
+    for (const text of [toText(h), unrecorded(toText(h))]) { // (saved now, and saved before the file said which failed)
+      const o = opened(text);
+      assert.deepEqual(failures(o), failures(h));
+      assert.equal(o.commands.length, h.commands.length);
+      assert.deepEqual({ ...o.scene, counter: 0 }, { ...h.scene, counter: 0 }); // (the model; the session's counter may be further on, past names a failed command once made)
+    }
+  });
+}
+
+test("[in_997] the file says which commands failed, and only when some did; what it says is kept whatever the words", () => {
+  const { h } = lineGone();
+  const j = JSON.parse(toText(h)) as { commands: Command[]; cursor: number; failed: number[] };
+  assert.deepEqual(j.failed, failures(h).map(([i]) => i));
+  assert.equal("failed" in (JSON.parse(toText(did(newHistory(), rectangle().command))) as object), false);
+  // (a second rectangle of the same names, which without the record is a damaged file)
+  const twice = { ...j, order: undefined, commands: [...j.commands, j.commands[0]!], cursor: j.commands.length + 1 };
+  assert.ok(!fromText(JSON.stringify(twice), same).ok);
+  assert.deepEqual(failures(opened(JSON.stringify({ ...twice, failed: [...j.failed, j.commands.length] }))).map(([i]) => i), [2, 4]);
+});
+
+test("[in_997] without the record, or with one that names no such command, a damaged file is still refused; a command of no known kind is refused even when listed", () => {
+  const c = circle();
+  const good = JSON.parse(toText(did(newHistory(), c.command))) as { commands: Command[] };
+  const refused = (bad: Command, failed?: unknown[]): string => {
+    const r = fromText(JSON.stringify({ ...good, commands: [...good.commands, bad], cursor: 2, ...(failed ? { failed } : {}) }), same);
+    assert.ok(!r.ok, `opened with ${JSON.stringify(bad)}`);
+    return r.ok ? "" : r.error;
+  };
+  const neverMade: Command = { type: "pattern", id: "pa_002", kind: "linear", parts: ["d/e_099.p0" as Ref], plane: XY, params: [2, 20, 0] };
+  assert.match(refused(neverMade), /does not replay/);
+  assert.match(refused(neverMade, ["1", 7, -1, null]), /does not replay/);
+  assert.match(refused({ type: "noSuchCommand" } as never, [1]), /damaged/);
+  assert.match(refused({ type: "setRadius", ref: c.circle, radius: -1 }), /does not replay/);
+});
+
+test("[in_997] without the record, a formula that is wrong in itself is a damaged file, not a command left failed", () => {
+  const base = JSON.parse(toText(did(did(newHistory(), rectangle().command), { type: "addStep", step: { id: "s_002", type: "move", parts: [], params: { axis: 0, value: 1 } } }))) as { commands: Command[] };
+  const bad: Command[] = [
+    { type: "setParameter", name: "w", expr: "1+*" },
+    { type: "setParameter", name: "w", expr: "1/0" },
+    { type: "setParameter", name: "w", expr: "w+1" },
+    { type: "linkParam", id: "s_002", key: "value", expr: "(2" },
+    { type: "batch", commands: [{ type: "linkParam", id: "s_002", key: "value", expr: "nope(1)" }] },
+  ];
+  for (const c of bad) {
+    const r = fromText(JSON.stringify({ ...base, commands: [...base.commands, c], cursor: 3 }), same);
+    assert.ok(!r.ok && /does not replay/.test(r.error), `opened with ${JSON.stringify(c)}`);
+  }
+});
+
+test("[in_997] a command listed as failed whose step is not a whole one is refused: the History could not name its row", () => {
+  const first: Command = { type: "addStep", step: { id: "s_001", type: "move", parts: [], params: { axis: 0, value: 1 } } };
+  const good = JSON.parse(toText(did(newHistory(), first))) as { commands: Command[] };
+  const half = { type: "addStep", step: { id: "s_001" } } as unknown as Command;
+  for (const c of [half, { type: "batch", commands: [half] } as Command, { type: "addStep" } as unknown as Command]) {
+    const r = fromText(JSON.stringify({ ...good, commands: [first, c], cursor: 2, failed: [1] }), same);
+    assert.ok(!r.ok, `opened with ${JSON.stringify(c)}`);
+  }
 });
