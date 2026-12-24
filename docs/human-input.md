@@ -14464,29 +14464,56 @@ Surface clearance: exports must carry the clearances; asked whether mesh exports
 
 > Okay after I restore this part I can't actually pull its faces or modify it. Also what if I want to restore a poor quality stl but keep it as stl? do I just export as stl again? and what if I have a high quality stl but I want to convert to a real file that I can modify faces on etc? and what if there is a file that cannot be turned into a regular model? can I still improve the stl quality and or use it as an stl in the cad app?
 
+## in_3457 — 2026-12-24 — directive
+The splitter: why the 64 piece limit; it is slow and recalculates as things are typed, so perhaps an apply button; start by halving each way (eight pieces).
+
+> Why does it stop working at more than 64 pieces? Also it seems to be really slow, maybe partially because it keeps recalculating when I type anything at all, perhaps we should have an update and apply button on the menu. Also if you are going to the part splitter at all, then whatever size the part is must be too big, so perhaps we should default to always just quarter it to start which in 3d I believe would be 8 pieces?
+
+## in_3458 — 2026-12-24 — approval
+
+(answering "Should I add **Make solid** and let you keep the smoother mesh when a solid isn't possible?")
+
+> Fill both STL gaps
+
+## in_3459 — 2026-12-24 — directive
+
+> can you run targeted testing? our full testing suite takes days to finish
+
+(authorizes a targeted check of the day's naming and honesty work: the test files of those areas, and what bears on them; not the full suite.)
+
+## in_3460 — 2026-12-24 — directive
+
+> Can you help me work on claude/exciting-ptolemy-rdfums branch, Can you make it so that the sketch no longer pulses when active, can you make it so that the hatch lines only show up for non active non selected sketches, otherwise it is just a regular semi transparent fill color.
+
+## in_3461 — 2026-12-24 — directive
+
+(the finely cut cone, imported again, was still reshaped by the file doctor)
+
+> Fix the cone
+
 (after the AI's account of the root causes of the slowness, which named the owner's computer running the same work several times slower, cause unknown)
 
 > Okay why dont we take a moment to figure out why my machine is so slow, and see if there is anything we can do to help users get their machines working as fast as possible
 
-## in_3457 — 2026-12-24 — directive
+## in_3462 — 2026-12-24 — directive
 
 (after the AI said the owner's computer has an Intel chip that may slow itself when warm, and asked for a timing test; put as a question)
 
 > Hang on, before I do this, wont we have this same kind of problem with any user? Wouldn't it make sense to build the ability to detect the hardware of the device and the performance abilities directly and or report and log so that we can help all users have the best experience?
 
-## in_3458 — 2026-12-24 — directive
+## in_3463 — 2026-12-24 — directive
 
 (to the AI's three-step plan for detecting a slow device; before anything is built)
 
 > okay this sounds good, but before we build it wouldn't it make sense to brainstorm all the possible reasons why it might be slow, which are detectable which are not, and which are the most likely etc? So what are all the causes and what can be done about each? Browser issues? extension issues? too many tabs? not enough ram? not enough cores? overheating, bad graphics card, bad browser settings, OS limitations on battery saver or performance saver settings etc?
 
-## in_3459 — 2026-12-24 — rejection
+## in_3464 — 2026-12-24 — rejection
 
 (after the AI gave the steps to add an outside, community-run software source in order to install a fan control tool on the owner's computer)
 
 > wow, no we dont give outsiders full control of our computers, what other options are there?
 
-## in_3460 — 2026-12-24 — approval
+## in_3465 — 2026-12-24 — approval
 
 The answer to "Should I start by confirming and removing the second rebuild?", the step the AI put first: confirm and remove the second rebuild after a drag when a section view is on, the final shape staying identical.
 

@@ -433,10 +433,9 @@ const applyTheme = (): void => {
   settings.theme.background = dark ? DARK_VIEW.background : HEX.paper;
   settings.theme.bodyColor = dark ? DARK_VIEW.body : HEX.body; // (a body's default colour: black in the dark theme; a colour given to a body is its own and stays)
   settings.theme.bodyEdge = dark ? DARK_VIEW.bodyEdge : HEX.bodyEdge; // (`in_3196`)
-  // the colours of drawn lines are those of the theme's table: a sketch rests in the solid teal and breathes to the strong one, which the dark theme changes over (`dec_control_styles`)
+  // the colours of drawn lines are those of the theme's table: a sketch is drawn in the solid teal, which the dark theme changes over (`dec_control_styles`)
   const lines = settings.theme.sketch;
   settings.theme.sketchLine = settings.theme.markScore = lines.underDefined = lines.construction = lines.guide = lines.copies = hex("teal");
-  settings.theme.sketchPulse = hex("tealStrong");
   lines.fullyDefined = lines.dot = settings.theme.previewWire = settings.theme.previewSheet = hex("ink");
   lines.note = settings.theme.previewTravel = hex("faded");
   settings.theme.seeThrough = dark ? DARK_VIEW.seeThrough : HEX.seeThrough; // (the dark see-through veil of a hollow's preview, a wireframe and the like cannot be seen on a dark view)
@@ -923,7 +922,7 @@ const doctor = createDoctor({
     const next = run(state.session, { type: "setStepParams", id, params: { restore: 1, off } }, { watchAll: true }); // (a later step it would break, or a mesh that makes no solid: refused, and the mesh stays)
     const refused = next.history.cursor === state.session.history.cursor;
     state = { ...state, session: next }; dirty = true;
-    return refused ? next.message : next.outcome.kernel?.stale ? "" : null; // (still being made: a refusal that comes late says itself and takes the change back)
+    return refused ? next.message : next.outcome.kernel?.stale ? "" : next.message; // (still being made: what the kernel has to say of it, a refusal among it, comes late and says itself)
   },
   draw: (shape) => view.setDoctor(shape),
   pick: (x, y) => view.doctorPick(x, y),
@@ -2813,7 +2812,6 @@ let boxedHistory: unknown = null;
 let demoHistory: Session["history"] | null = null, demoTake = false; // (the demo's box, untouched: nothing is kept of it, and the copy that was there is taken over only when the demo is changed)
 const ahead = createAhead(() => new Worker(new URL("./contact-worker.ts", import.meta.url), { type: "module" })); // (the push worked out ahead of the picture, `in_1096`)
 let lastPlayFrame = 0;
-let lastPulse = 0; // (when the open sketch's pulse last made a picture, `in_3179`)
 const PLAY_FRAME_MS = 26; // (a motion that plays is drawn about 38 times a second, not as fast as the screen refreshes: the play is by the clock, so it is as quick, and the processor and the graphics card work a third less)
 let settling = false;
 /** A history made again here over a kernel that may not have had its answers (`History.unsettled`, `in_2102`): the kernel's thread makes it once more and its scenes are taken in, if nothing was changed meanwhile. */
@@ -3168,7 +3166,6 @@ function frame(now: number) {
     boxView.update(f.box, page.left, page.top);
     host.style.cursor = f.cursor;
     const tBuilt = performance.now();
-    view.pulseSketch(now);
     view.render(state.cam, f.grid); lastGrid = f.grid;
     const tEnd = performance.now();
     timing.add("frame: work out (frameOf)", tMade - tFrame);
@@ -3185,9 +3182,6 @@ function frame(now: number) {
     controls.looks(!dctx.open); // (the X Y Z buttons look along the model's axes: a sheet has none, `in_2715`)
     controls.update(window.innerWidth, window.innerHeight, settings.buttons.marginPx, settings.buttons.sizePx);
     dirty = sliding || panesFading || sketchFading || !!f.flash || !!f.gizmo?.pulse || f.entries.some((e) => e.opacity !== undefined && e.opacity < 1) || working || !!f.highlight.temp?.length || touchMoved || (f.standIns.length > 0 && !standShown); // keep drawing while a refused change flashes, the "working" sign turns, or the copies of a repeat pulse
-  } else if (now - lastPulse >= settings.sketch.pulseFrameMs && view.pulseSketch(now)) { // (nothing else changed: the open sketch's pulse alone makes the picture again, a few times a second and with none of the frame worked out)
-    lastPulse = now;
-    view.render(state.cam, lastGrid);
   }
   requestAnimationFrame(frame);
 }

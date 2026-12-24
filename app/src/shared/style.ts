@@ -51,7 +51,7 @@ function paletteOf({ paper, ink }: { paper: string; ink: string }, teal: string,
     paper, // the page, a window, a button, a bubble: what things are drawn on
     ink, // the words, icons and drawn lines
     teal, // the solid teal: what is on, chosen, to be pressed; a sketch's lines
-    tealStrong, // teal words, a filled button while pressed, what the open sketch pulses to
+    tealStrong, // teal words, a filled button while pressed
     amber: AMBER, // what is on offer, what would be tied, a hint, something to notice
     red: RED, // wrong, refused, a way out
     green: GREEN, // held, done

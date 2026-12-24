@@ -87,6 +87,10 @@ function cylinder(pts: V[], facets: Facet[]): Surface | null {
   if (!s) return null;
   const c = add(o, add(mul(x, s[0]!), mul(y, s[1]!))), r = Math.sqrt(s[2]! + s[0]! ** 2 + s[1]! ** 2);
   const radial = (p: V): V => { const d = sub(p, c); return sub(d, mul(a, dot(d, a))); };
+  // a curve is cut in steps much alike. A wide flat with a narrow strip each side of it also lies on a huge cylinder, exactly, and was bent: one facet taking up nearly all the turn says so
+  const m = unit(radial(o)), side = cross(a, m), turn = (p: V) => Math.atan2(dot(radial(p), side), dot(radial(p), m));
+  const all = pts.map(turn), total = Math.max(...all) - Math.min(...all);
+  if (total < Math.PI / 12 && facets.some((f) => { const t = f.at.map(turn); return Math.max(...t) - Math.min(...t) > 0.55 * total; })) return null;
   return { type: "cylinder", o: c, a, r, text: `cylinder radius ${round(r)}`, dist: (p) => Math.abs(len(radial(p)) - r), project: (p) => add(p, mul(unit(radial(p)), r - len(radial(p)))), normal: (p) => unit(radial(p)) }; // i18n:ok not shown to people
 }
 

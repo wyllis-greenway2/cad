@@ -20,10 +20,10 @@ export interface SplitScreen { id: string; /** the model the pieces are cut from
 const USUAL_SIZE: Vec3 = [220, 220, 250];
 const SPREAD_MM = 20, DOWEL = { dia: 5, len: 6, clearance: 0.2 };
 
-/** Even cuts so that no piece is longer than `limit` along each axis, as the step keeps them: distances from the body's low side. */
+/** Even cuts so that no piece is longer than `limit` along each axis, and at least one in the middle of each (eight pieces to start with: a part brought here is to be taken apart), but none across a side too short to halve. */
 function planCuts(size: Vec3, limit: Vec3): [string, string, string] {
   return [0, 1, 2].map((i) => {
-    const n = Math.max(1, Math.ceil(size[i]! / limit[i]! - 1e-9));
+    const n = Math.max(size[i]! >= 20 ? 2 : 1, Math.ceil(size[i]! / limit[i]! - 1e-9));
     return Array.from({ length: n - 1 }, (_, k) => Math.round(((k + 1) * size[i]! * 1000) / n) / 1000).join(";");
   }) as [string, string, string];
 }
@@ -80,7 +80,12 @@ export function openSplitScreen(s: AppState, now: number): AppState {
   const b = bodies.length === 1 ? bodies[0]! : null;
   if (!b?.bbox) return say("select the body to split");
   let session: Session = { ...s.session, click: { ...s.session.click, selection: [] }, hover: undefined, message: null };
-  let id = sc.splits?.find((r) => r.body === b.id)?.id;
+  const kept = sc.splits?.find((r) => r.body === b.id);
+  let id = kept?.id;
+  if (kept && !list(kept.params.xs).length && !list(kept.params.ys).length && !list(kept.params.zs).length) { // (one left with no cut at all starts again)
+    const [xs, ys, zs] = planCuts(sizeOf(b.bbox), [Number(kept.params.w), Number(kept.params.d), Number(kept.params.h)]);
+    session = run(session, { type: "setSplit", id: kept.id, params: { xs, ys, zs } });
+  }
   if (!id) {
     let n = 1;
     while (sc.splits?.some((r) => r.id === `split${n}`)) n++;
@@ -146,20 +151,26 @@ export function doSplitScreen(s: AppState, i: Extract<Intent, { type: "splitScre
   const b = bodiesNamed(sceneOf(sp.view)).find((p) => p.id === r.body)?.bbox;
   if (!b) return s;
   const size = sizeOf(b), limit: [number, number, number] = [Number(r.params.w), Number(r.params.d), Number(r.params.h)];
-  const planned = (l: Vec3): Record<string, string> => { const [xs, ys, zs] = planCuts(size, l); return { xs, ys, zs }; };
-  if (i.do === "replan") return change(planned(limit));
-  if (i.do === "keys") return change({ keys: i.on ? 1 : 0 });
-  if (i.do === "spread") { const v = typedLength(i.text); return v !== null && v >= 0 ? change({ spread: v }) : s; }
-  if (i.do === "size") {
-    const v = typedLength(i.text);
+  if (i.do === "replan") { const [xs, ys, zs] = planCuts(size, limit); return change({ xs, ys, zs }); }
+  if (i.do !== "apply") return s;
+  // what was typed, all at once: a size that changed plans its axis again, unless its cuts were typed too
+  const params: Record<string, number | string> = { keys: i.keys ? 1 : 0 };
+  if (i.spread !== null) { const v = typedLength(i.spread); if (v !== null && v >= 0) params.spread = v; }
+  for (const [axis, text] of i.size.entries()) {
+    if (text === null) continue;
+    const v = typedLength(text);
     if (v === null || !(v >= 10)) return say("a piece size is at least 10 mm");
-    limit[i.axis as 0 | 1 | 2] = v;
-    return change({ w: limit[0], d: limit[1], h: limit[2], ...planned(limit) });
+    limit[axis as 0 | 1 | 2] = v;
   }
-  if (i.do !== "cuts") return s;
-  const at = i.text.split(/[;,]?\s+|;|,\s*/).filter(Boolean).map(typedLength);
-  if (at.some((v) => v === null)) return say("type the places of the cuts, with spaces between");
-  return change({ [["xs", "ys", "zs"][i.axis]!]: (at as number[]).join(";") });
+  const planned = planCuts(size, limit);
+  for (const [axis, key] of (["xs", "ys", "zs"] as const).entries()) {
+    const typed = i.cuts[axis] ?? null;
+    if (typed === null) { if (i.size[axis] != null) params[key] = planned[axis]!; continue; }
+    const at = typed.split(/[;,]?\s+|;|,\s*/).filter(Boolean).map(typedLength);
+    if (at.some((v) => v === null)) return say("type the places of the cuts, with spaces between");
+    params[key] = (at as number[]).join(";");
+  }
+  return change({ ...params, w: limit[0], d: limit[1], h: limit[2] });
 }
 
 export interface SplitPanel {

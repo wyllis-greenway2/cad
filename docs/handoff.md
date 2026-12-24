@@ -10918,4 +10918,30 @@ Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date un
 
 `in_3456`: a restored part's round wall could not be resized: the fitted numbers were off by about 1e-7 mm, so faces only nearly met. `surfacesolid.mjs` rounds them to 1e-5 mm; on the owner's post +1, -1 and +7.64 mm now work in node, +1 and +7.64 giving the same volumes as a STEP of the same shape. Not tried in a page. Pinned in the roadmap: an STL already finely cut gets no offer and so cannot become a solid; a mesh that cannot become a solid cannot keep the smoother shape; a re-imported restored mesh can be offered a damaging restore.
 
+## Handoff 3019
+`in_3457`: the splitter waits for Apply, starts at eight pieces, limit 64 raised to 512, and the dowels take fewer geometry operations (one trial each, one cut a piece). **Run: typecheck, layers, node --check of the interpreter, check_i18n, check_words, check_docs; not run, and no timing measured** (`in_1773`). **Next:** the owner tries it; if still slow, time it in a testing session.
+
+## Handoff 3020 — 2026-12-24
+
+`in_3458`: **Make solid** for a mesh with nothing to smooth, and a mesh that makes no solid is kept as the smoother mesh (up to 6,000 triangles; `smoothedShells`). Checked in node through the app's import, step and export: fine cylinder and plate become solids (3 and 7 faces), the shaft coupler stays a mesh with the note. **The buttons and words are not tried in a page**; translations are machine made. Typecheck, layers, i18n, words, docs pass.
+
+## Handoff 3021 — 2026-12-24
+
+`in_3459`: targeted testing of the day's naming and honesty work, at `9e307b74`. Unit: 253 test files, 2042 of 2051 pass, typecheck and layers pass. Page: the "?" mark and Pick again work in the cases built, with the faults pinned at the top of the roadmap. `test/modelpanel.test.ts` brought up to date for the Clearances entry (`in_3410`). No app code changed. The main line has moved on since; its newer commits were not tested. Next: the owner says what to mend.
+
+## Handoff 2968 — 2026-12-24
+`in_3460`: the open or picked sketch no longer pulses (replaces `in_3179`), and its figures have a plain teal fill (opacity 0.15, `sketchFocusOpacity`, the AI's number); other sketches are hatched as before. With lines of two or more sketches picked none counts as picked. **Not seen in a page**, no test run (`test/style.test.ts` lost its pulse colour line). Checked: typecheck, docs.
+
+## Handoff 3022 — 2026-12-24
+
+The human showed a restored filleted block imported again: restore bent it (up to 0.85 mm) and could not make it solid. Fixed in the recogniser: a very shallow cylinder with one facet taking most of its turn is a flat wall with a strip beside it, not a curve (`fit.ts`); leftover triangles of small flats join the round they run off one at a time (`restore.ts`). It now reads as 6 flats, 12 cylinders, 8 spheres and becomes a 26-face solid (in node, not in a page). 61 sample files compared before and after: only the block and cone files differ. **The finely cut cone is still wrong** (roadmap).
+
+## Handoff 3023 — 2026-12-24
+
+`in_3461`: the finely cut cone is read as one cone (was: strips taken for tilted cylinders, corners moved 5 mm). `restore.ts` first tries each whole smooth stretch between sharp edges (8 flat groups or more) as one plane-free surface, before the small patches. 62 sample files compared: only the fine cone (fixed, moves 0) and the restored M8 screw (moves 0.07, was 0.25) differ. Cone and screw become solids (node, not a page).
+
 The owner's computer overheats on one busy core, and more fan does not help: `docs/reviews/slow_machine_2026-12-24.md`. No app code changed. **Next:** the owner says whether to build the on-device speed check and look at the second build after a drag.
+
+## Handoff 3024 — 2026-12-24
+
+`in_3465`: the second build after a drag (`dec_speed_audit_fixes` item 11). A drag builds rounds and round walls without their checks, and release built them again; it now takes the preview's solid and runs the checks, unless the solid or its face record changed since (`app/test/draftreuse.test.ts`). The section view was not the cause. Release on the owner's last file measured in node: roughly a quarter to a half faster; extrude, pull, move and tilted walls gain nothing. The roughly 6 s in the owner's job log was not reproduced, so the gain there is unknown. Results compared by drag and release, old against new: the same faces, edges, names, mesh, section and errors; some B-rep exports carry fewer leftover unused curves than before. **Checked:** targeted tests on the merged code (one `tools` test fails with and without), typecheck, layers, i18n, words, docs, speed_bench results; no full suite, no page check after the merge. **Next:** the owner tries a drag with a section on; the on-device speed check and stopping the redraw while calculating are not approved.

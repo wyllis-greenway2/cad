@@ -17,6 +17,8 @@ export interface DoctorHost {
 
 // a mesh already fine has nothing to gain: a restored one read back moves about 0.01 mm (`restore` cuts to that), a coarse one ten times that
 const worth = (r: DoctorResult): boolean => r.curves > 0 && r.moved > 0.03;
+// one already fine that has curved surfaces, every triangle made out, is offered as a solid part instead (a box of flat faces can be pushed and pulled as it is, so it is not offered one)
+const solidable = (r: DoctorResult): boolean => !worth(r) && r.curved > 0 && r.left === 0;
 
 export function createDoctor(host: DoctorHost) {
   let worker: Worker | null = null, asked = 0;
@@ -35,16 +37,16 @@ export function createDoctor(host: DoctorHost) {
   const model = (): string => { const s = host.scene(); let k = said.get(s); if (k === undefined) said.set(s, (k = JSON.stringify(s.steps))); return k; };
   const stepOf = (stepId: string) => host.scene().steps.find((s) => s.id === stepId && s.type === "importMesh") ?? null;
 
-  let offered: { stepId: string; model: string } | null = null;
-  let open: { stepId: string; model: string; data: string; name: string; off: Set<number>; after: boolean; result: DoctorResult; drawn: string } | null = null;
+  let offered: { stepId: string; model: string; fine: boolean } | null = null;
+  let open: { stepId: string; model: string; data: string; name: string; off: Set<number>; after: boolean; result: DoctorResult; fine: boolean; drawn: string } | null = null;
   const bar = createDoctorBar(document.body, {
     show: (after) => { if (open) { open.after = after; host.redraw(); } },
     apply: () => {
       if (!open) return;
-      const { stepId, off } = open;
+      const { stepId, off, fine } = open;
       close();
       const no = host.apply(stepId, [...off].join());
-      host.say(no ?? "Restored: it is now a solid part");
+      host.say(no ?? (fine ? "It is now a solid part" : "Restored: it is now a solid part"));
     },
     close: () => close(),
   });
@@ -60,9 +62,10 @@ export function createDoctor(host: DoctorHost) {
     const a = await ask(data, []);
     if (model() !== was) return;
     host.say("");
-    if ("error" in a || !worth(a.result)) return host.say("No curves to restore in this mesh");
-    open = { stepId, model: was, data, name: String(step.params.name ?? "mesh"), off: new Set(), after: true, result: a.result, drawn: "" };
-    bar.update({ curves: a.result.curves, moved: a.result.moved, after: true });
+    if ("error" in a) return host.say("No curves to restore in this mesh");
+    const fine = !worth(a.result); // (nothing to smooth: what is left to do is to make it a solid part)
+    open = { stepId, model: was, data, name: String(step.params.name ?? "mesh"), off: new Set(), after: true, result: a.result, fine, drawn: "" };
+    bar.update({ curves: a.result.curves, moved: a.result.moved, after: true, fine });
     host.redraw();
   }
 
@@ -72,29 +75,31 @@ export function createDoctor(host: DoctorHost) {
       const step = stepOf(stepId);
       if (!step || step.params.restore) return;
       const was = model(), a = await ask(String(step.params.data ?? ""), []);
-      if (model() !== was || "error" in a || !worth(a.result)) return;
-      offered = { stepId, model: was };
+      if (model() !== was || "error" in a || !(worth(a.result) || solidable(a.result))) return;
+      offered = { stepId, model: was, fine: !worth(a.result) };
       host.redraw();
     },
     /** The offer for the bottom line, gone once the model is changed. */
     notice(): Notice | null {
       if (offered && offered.model !== model()) offered = null;
       const o = offered;
-      return o && !open ? { kind: "status", text: "Curved surfaces in this mesh can be restored", keep: true, action: { label: "Restore", title: "Restore the curves of this coarse mesh", run: () => void show(o.stepId) } } : null;
+      if (!o || open) return null;
+      return o.fine ? { kind: "status", text: "This mesh can be made a solid part", keep: true, action: { label: "Make solid", title: "Make this part a solid", run: () => void show(o.stepId) } }
+        : { kind: "status", text: "Curved surfaces in this mesh can be restored", keep: true, action: { label: "Restore", title: "Restore the curves of this coarse mesh", run: () => void show(o.stepId) } };
     },
     show,
     close,
     get open(): boolean { return !!open; },
     /** A click in the view while the preview is up: a teal surface is kept as it was. */
     async tap(x: number, y: number): Promise<void> {
-      if (!open || !open.after) return;
+      if (!open || !open.after || open.fine) return;
       const t = host.pick(x, y), tag = t === null ? -1 : open.result.tags[t]!;
       if (tag < 0) return;
       const now = open, off = new Set([...now.off, tag]);
       const a = await ask(now.data, [...off]);
       if (open !== now || "error" in a) return;
       now.off = off; now.result = a.result; now.drawn = "";
-      bar.update({ curves: a.result.curves, moved: a.result.moved, after: now.after });
+      bar.update({ curves: a.result.curves, moved: a.result.moved, after: now.after, fine: now.fine });
       host.redraw();
     },
     /** At each frame: the preview drawn, and the step whose bodies are out of view for it. A changed model puts it away. */
@@ -105,7 +110,7 @@ export function createDoctor(host: DoctorHost) {
       if (key !== open.drawn) {
         open.drawn = key;
         host.draw(open.after ? open.result : null);
-        bar.update({ curves: open.result.curves, moved: open.result.moved, after: open.after });
+        bar.update({ curves: open.result.curves, moved: open.result.moved, after: open.after, fine: open.fine });
       }
       return { hide: open.after ? open.stepId : null };
     },

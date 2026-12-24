@@ -86,6 +86,15 @@ export function restore(mesh: Mesh, off: ReadonlySet<number> = new Set(), chord 
     for (const g of gs) owner[g] = ring;
     return [...gs];
   };
+  // first, a whole smooth stretch between sharp edges that is one surface is taken as it: a finely cut cone's thin slivers, a few at a time, pass for tilted cylinders, which then claim it piecemeal
+  const seen = new Set<number>();
+  for (let g = 0; g < groups.length; g++) {
+    if (seen.has(g)) continue;
+    const all = [g]; seen.add(g);
+    for (let h = 0; h < all.length; h++) for (const x of next[all[h]!]!) if (!seen.has(x)) { seen.add(x); all.push(x); }
+    const s = all.length >= 8 ? fit(new Set(all), straight) : null; // (fewer lie on some round whatever they are)
+    if (s) for (const x of all) owner[x] = s;
+  }
   // the one that explains most triangles first. What was found is kept; it is looked for again only when some of it has been taken by another, and then it can only be smaller
   // and again over what is left once the big ones have their facets: a small round beside them was not to be seen while they were in its patch
   // (after the first, only the pieces within two steps of a surface just found are asked again: the others have the patch they had)
@@ -150,9 +159,17 @@ export function restore(mesh: Mesh, off: ReadonlySet<number> = new Set(), chord 
   const curvedNow = [...new Set(owner.filter((s): s is Surface => !!s && s.type !== "plane"))];
   const turnedOff = new Set<number>();
   owner.forEach((s, i) => { if (s && off.has(curvedNow.indexOf(s))) { owner[i] = null; for (const t of groups[i]!) turnedOff.add(t); } });
-  const tag = T.map((_, i) => (turnedOff.has(i) ? KEPT : kept.has(i) ? UNSURE : owner[group[i]!] ? curvedNow.indexOf(owner[group[i]!]!) : FLAT));
-  const surface: Surface[] = new Array(T.length);
-  groups.forEach((g, i) => { const s = owner[i] ?? plane(points([i])); for (const t of g) surface[t] = s; });
+  const surface: Surface[] = new Array(T.length), loose = new Set<number>();
+  groups.forEach((g, i) => { const s = owner[i] ?? plane(points([i])); for (const t of g) { surface[t] = s; if (!owner[i] && g.length <= 8 && !kept.has(t) && !turnedOff.has(t)) loose.add(t); } });
+  // on a finely cut mesh a triangle of one round can lie in the very plane of the strip of the next, and the two made one flat that is on neither: the triangles of a small flat left over join the round they run off one at a time
+  for (let more = true; more;) {
+    more = false;
+    for (const t of loose) {
+      const s = near[t]!.map((j) => surface[j]!).find((s) => s.type !== "plane" && facets[t]!.at.every((p) => s.dist(p) <= tol) && facing(s, facets[t]!));
+      if (s) { surface[t] = s; loose.delete(t); more = true; }
+    }
+  }
+  const tag = T.map((_, i) => (turnedOff.has(i) ? KEPT : kept.has(i) ? UNSURE : surface[i]!.type === "plane" ? FLAT : curvedNow.indexOf(surface[i]!)));
   const faces: Result["faces"] = [];
   const placed = new Array<boolean>(T.length).fill(false);
   for (let i = 0; i < T.length; i++) {
