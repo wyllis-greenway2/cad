@@ -23,6 +23,11 @@ export interface FitState { click: ClickState; group: string | null; pull: FitPu
 const fitsOf = (scene: Scene): Fits => scene.fits ?? noFits();
 const valuesOf = (scene: Scene): Record<string, number> => evaluateAll(scene.parameters ?? {}).values;
 
+/** The clearance of a face in mm (0: none). */
+export function clearanceOf(scene: Scene, face: Plane): number {
+  const name = groupOf(fitsOf(scene), ...namesOf(face))?.clearance;
+  return name ? valuesOf(scene)[name] ?? 0 : 0;
+}
 /** The lasting names a face answers to. */
 const namesOf = (p: Plane): string[] => [p.stable, ...(p.stableOthers ?? []), ...(p.stableAlso ?? [])].filter((n): n is string => !!n);
 const isFace = (p: Scene["parts"][string] | undefined): p is Plane => !!p && p.kind === "plane" && p.origin === "body" && !p.cap && !!p.mesh?.length;
@@ -169,10 +174,10 @@ export function fitPreview(scene: Scene, state: FitState | null): Scene {
   return out;
 }
 
-interface Built { surface: Surface; faces: Plane[] }
+export interface Built { surface: Surface; faces: Plane[] }
 const surfaces = new WeakMap<Scene["parts"], Built[]>();
 /** The faces of each body as one surface (the points of the edges are shared within a body, never between two that touch). */
-function built(scene: Scene): Built[] {
+export function builtBodies(scene: Scene): Built[] {
   let out = surfaces.get(scene.parts);
   if (out) return out;
   const bodies = new Map<Ref | "", Plane[]>();
@@ -201,7 +206,7 @@ export function fitGhosts(scene: Scene, selection: readonly Ref[], state: FitSta
   const ghosts: FitGhost[] = [];
   if (shown.size) {
     const values = valuesOf(scene);
-    for (const { surface, faces } of built(scene)) {
+    for (const { surface, faces } of builtBodies(scene)) {
       const groups = faces.map((f) => groupOf(fits, ...namesOf(f)));
       const amounts = groups.map((g) => (g?.clearance ? values[g.clearance] ?? 0 : 0));
       if (!groups.some((g, i) => g && shown.has(g.name) && amounts[i] !== 0)) continue;
@@ -221,7 +226,7 @@ export function fitGhosts(scene: Scene, selection: readonly Ref[], state: FitSta
 export function fitLines(scene: Scene, refs: readonly Ref[]): Line[] {
   const faces = bodyFaces(scene, refs);
   if (!faces.length) return [];
-  const fits = fitsOf(scene), values = valuesOf(scene), all = built(scene);
+  const fits = fitsOf(scene), values = valuesOf(scene), all = builtBodies(scene);
   return readout(faces.flatMap((p) => {
     for (const { surface, faces: of } of all) {
       const i = of.indexOf(p);

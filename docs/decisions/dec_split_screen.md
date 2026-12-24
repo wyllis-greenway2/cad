@@ -3,7 +3,7 @@ id: dec_split_screen
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3425, in_3427, in_3431
+human_input: in_3425, in_3427, in_3453
 date: 2026-12-24
 depends_on:
   - dec_splitter_auto_and_manual: the screen writes its cuts into its record, and a rebuild never plans them again

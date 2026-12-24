@@ -10832,5 +10832,76 @@ Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date un
 ## Handoff 2993
 `in_3430`: the Split and key part panel was squashed to one line (it was styled as the fixed height message pill). Rebuilt on `panelkit.ts`, the left panel of the gear box and fastener tool. **Run: typecheck, layers, check_i18n, check_words, check_docs; not seen in a browser** (`in_1773`). **Next:** the owner tries it again.
 
-## Handoff 2994
-`in_3431`: the splitter is a mode of its own (`dec_split_screen`): Back to modeling, splits kept in `Scene.splits` apart from the model's steps, own Undo, Update split when the model changes, Export writes the pieces. The History pencil no longer opens it; a split step made before today's change stays in the model until deleted. **Run: typecheck, layers, unused (nothing of it listed), check_i18n, check_words, check_docs; not run in a browser** (`in_1773`). The main risk: a second model (the screen's) on the one kernel thread (`splitAnswered`), orbit and Export there. **Next:** the owner tries it.
+## Handoff 2994 — 2026-12-24
+
+`in_3431`, `in_3432`: **the file doctor's offer and preview had been dead for every mesh** since Apply was built: its thread sent back the recognised faces, whose surfaces carry functions, and `postMessage` failed with no message on the page. The worker now leaves `faces` out (`doctor-mesh.ts` `DoctorResult`). **One page check, authorized:** the coarse sphere imports, offers Restore, previews and applies. Nothing else tried in a page. Typecheck and docs pass.
+
+
+
+## Handoff 2995 — 2026-12-24
+
+`in_3433`: at rest the model is drawn (and picked) with clearances in it (`interaction/fitview.ts`); Reference and Clearance bubbles (`ui/fitbubbles.ts`, `tag` on a chip field); ring item under Fabricate. **Shared wiring changed:** `frame.ts` (scene and mesh at rest), `pointer.ts` (doClick, doHover ask the picked scene). Display only: export and measure are of the true model. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
+
+
+## Handoff 2996 — 2026-12-24
+
+`in_3434`: Equal radius works on arcs in `app/` (`dec_equal_radius_arcs`: solver, offers, the mark; of two arcs, Equal length is no longer offered). New `app/test/equalradiusarcs.test.ts`, **not run**; not tried in a page. Checked: typecheck, docs, i18n, words, snaps, layers.
+
+
+## Handoff 2997
+`in_3435`: **market position asked** (no code, no tests run). Searched; added an update to `docs/business/market_research.md` and source rows. News: Fusion moves to four plans on 2027-01-28 (Starter stays free, non-commercial). The AI's view, not decided: aim first at people who sell a little (over the free tiers' terms, far under professional prices); Alibre Atom3D was missing from the competitor list; test with about ten such people. All figures are search results, not read on vendor pages. `q_first_customer_and_route` stays open.
+
+## Handoff 2998
+`in_3436`: **product attributes and positioning asked** (no code, no tests run). Answer noted in `docs/business/market_research.md`. Found by reading `next/`: export covers STEP and STL of the first body only; no STEP or STL import found. Nothing decided.
+
+## Handoff 2999
+`in_3437`: the human said the current app is not `next/`; taken to be `app/` (no code, no tests run). The feature reading in `docs/business/market_research.md` is corrected: `app/` has far more than `next/`, which changes the advice (mechanism designers are a strong target). **Note for later sessions:** `CLAUDE.md` says the rebuild is in `next/`; for what the product can do today, read `app/`.
+
+## Handoff 3000
+`in_3438`: **differentiators asked** (no code, no tests run). Five ideas noted in `docs/business/market_research.md` (fits, mechanism check, gear doctor, drive designer, seats); none approved. Text exists, logos do not.
+
+## Handoff 3001
+`in_3439`: the human found the list not creative and gave an idea (**clearance families that refit per printer or machine**). Second pain-point search and new ideas in `docs/business/market_research.md` (no code, no tests run; nothing approved). New rival seen: OwlCAD.
+
+## Handoff 3002
+`in_3440`: the human proposed **a part splitter** and asked if it is new and useful. Searched: splitters with connectors already exist; noted in `docs/business/market_research.md`. No code, no tests run; nothing decided.
+
+## Handoff 3003
+`in_3441`: asked for tools nobody else has or does well; ideas (rules that stay true, assembly check, design around an object, live print cost) noted in `docs/business/market_research.md`. No code, no tests run; nothing decided.
+
+## Handoff 3004
+`in_3442`: the human proposed that design rules are mostly **a constraint against a ghost shape of the motion**. Checked `app/` by reading; noted what exists and what is missing in `docs/business/market_research.md`. No code, no tests run; nothing decided.
+
+## Handoff 3005
+`in_3443`: the human is **collecting ideas for a marketing plan**, not designing or building. New `docs/business/idea_list.md` holds the collection; add ideas there. No code, no tests run.
+
+## Handoff 3006
+`in_3444`: the human **plans** the flat picture-to-sketch and raster tools and **maybe** the 3D ones (marketing plan only, nothing to build yet). Niche pain points searched; added to `docs/business/idea_list.md`. No code, no tests run.
+
+## Handoff 3007
+`in_3445`: the human liked the niche list and asked to record it and search more. Nine more groups in `docs/business/idea_list.md`. No code, no tests run; nothing decided.
+
+## Handoff 3008
+`in_3446`: more niche research recorded in `docs/business/idea_list.md` (third table and the shared-forms theme). No code, no tests run; nothing decided.
+
+## Handoff 3009
+`in_3447`: the human added **a mail-in scanning and making service** (impression kit for fragile parts); recorded in `docs/business/idea_list.md` with the AI's notes, and a fourth niche table. No code, no tests run; nothing decided.
+
+## Handoff 3010
+`in_3448`: a fifth niche search recorded in `docs/business/idea_list.md`. The AI's view: the finds now repeat earlier needs. No code, no tests run; nothing decided.
+
+## Handoff 3011
+`in_3449`: a sixth search, trades this time, recorded in `docs/business/idea_list.md` (new attribute: unfold to flat patterns). No code, no tests run; nothing decided.
+
+## Handoff 3012
+`in_3450`: niche search widened with five parallel agents: 72 more groups in `docs/business/niches.md` (about 114 with `idea_list.md`). Search summaries only. No code, no tests run; nothing decided.
+
+## Handoff 3013
+`in_3451`: niche search widened to other countries and languages: 117 groups in `docs/business/niches_global.md`. Search summaries only, much of it weak or assumed. The 21 languages are on the default branch `claude/inspiring-pascal-l342k7` (`app/src/locales/`), which is far ahead of this one (its handoff 2967, 2026-12-24). **This session branch is stale:** its readings of what the app can do (`in_3436` to `in_3442`) are out of date, and its input and handoff numbers will clash with the default branch's; renumber when bringing these records over. No code, no tests run; nothing decided.
+
+## Handoff 3014 — 2026-12-24
+
+`in_3452`: the market and niche research now lives on the main line (`docs/business/`), and the 229 niche rows are tagged by the tools they need and valued in `niche_scores.md` (written by `niche_value.py`). Sizes and pay rates are guesses; nothing is decided. No app code, no tests or page checks; `check_docs` run.
+
+## Handoff 3015
+`in_3453`: the splitter is a mode of its own (`dec_split_screen`): Back to modeling, splits kept in `Scene.splits` apart from the model's steps, own Undo, Update split when the model changes, Export writes the pieces. The History pencil no longer opens it; a split step made before today's change stays in the model until deleted. **Run: typecheck, layers, unused (nothing of it listed), check_i18n, check_words, check_docs; not run in a browser** (`in_1773`). The main risk: a second model (the screen's) on the one kernel thread (`splitAnswered`), orbit and Export there. **Next:** the owner tries it.

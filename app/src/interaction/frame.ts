@@ -1,5 +1,6 @@
 // What to draw for the current state: one plain description the view, the chip, the badges and the controls draw from. All the decisions about what is shown
 // (the big axes or the compass, which plane's grid, whether badges give way to a tool or operation) are made here, so the UI only draws.
+import { atRest, faceWithClearance, meshWithClearances, sceneWithClearances } from "./fitview.ts";
 import { fitGhosts, fitPreview, type FitGhost } from "./fits.ts";
 import { plainError, brokenError, canRepick } from "./stepwords.ts";
 import { repickOf, offerRepick, BARE, type Repick } from "./repick.ts";
@@ -272,6 +273,8 @@ export interface Frame {
   wireframe: boolean;
   /** the ghosts of the surface clearances (`dec_clearance_tool`) */
   fitGhosts: FitGhost[] | null;
+  /** the marks on a selected face that has a clearance */
+  fitMarks: { reference: Vec3; clearance: Vec3; value: string } | null;
   /** an operation is open: the cut-away space shows the bodies as thin pale edges, not nothing (`in_2250`) */
   cutWire: boolean;
   /** the cross section plane (`in_392`) and, while it is being chosen, the three planes offered */
@@ -578,6 +581,8 @@ function operationResult(s: AppState): { scene: Scene; outcome: CompileOutcome }
 }
 
 /** A typed size that cannot be made is not held: its padlock is drawn open (`sketch-4`: a closed padlock over a number not kept is a false statement). */
+/** The face pull's number, on a face with a clearance, says it is the reference's. */
+const asReference = (e: Entry | null, is: boolean): Entry | null => (e && is ? { ...e, fields: e.fields.map((f, i) => (i ? f : { ...f, tag: "Reference" })) } : e);
 function unheld<T extends Entry | null>(s: AppState, e: T): T {
   if (!e || !s.op || s.tool || !(previewProblem !== null || refusedSize(s, s.op))) return e;
   return { ...e, fields: e.fields.map((f) => (f.typed ? { ...f, refused: true as const } : f)) };
@@ -698,7 +703,7 @@ export function frameOf(s: AppState, size: { w: number; h: number }, now = 0, to
 function repickFrame(s: AppState, r: Repick, size: { w: number; h: number }, now: number, touch: boolean): Frame {
   const edges = sceneOf(s.session).steps.find((x) => x.id === r.step)?.type === "edgeMod";
   const f = frameBase({ ...s, ...BARE, session: r.view }, size, now, touch);
-  const shown = { ...f, suggest: null, bar: null, done: null, isolated: false, annotations: [], similar: null, selectedName: null, fitGhosts: null /* (the ghosts of the clearances would stand over what is to be picked) */, confirm: { kind: edges ? "edge" : "pushpull", label: "Pick again", text: needText(edges ? "Click the edges, then press Enter or the pulsing button" : "Click the face, then press Enter or the pulsing button", r.view.message) } };
+  const shown = { ...f, suggest: null, bar: null, done: null, isolated: false, annotations: [], similar: null, selectedName: null, fitMarks: null, fitGhosts: null /* (the ghosts of the clearances would stand over what is to be picked) */, confirm: { kind: edges ? "edge" : "pushpull", label: "Pick again", text: needText(edges ? "Click the edges, then press Enter or the pulsing button" : "Click the face, then press Enter or the pulsing button", r.view.message) } };
   return { ...shown, canIsolate: false, notices: noticesOf(shown, null) };
 }
 function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch = false): Omit<Frame, "notices" | "canIsolate"> {
@@ -739,7 +744,8 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
   const typing = !!shownOp && (shownOp.typed !== "" || shownOp.rot.some((t) => t !== "") || (scalesBody(shownOp) && (!!shownOp.sizeField || sizeTypedNow(shownOp)))); // (a scale's size box being typed in is typing too, `in_2705` point 8)
   // (the one arrow of a pull, an extrude or a round has its number on it as soon as it is there, `in_2016`: nothing else is on the body to keep clean)
   const oneArrow = false; // (`in_2138`: back to `in_238`: an arrow carries its number only when it is clicked, taken or typed for; `in_2016` showed it at once)
-  const numberShown = armed || typing || shownOp?.kind === "revolve" || !!(s.drag && "handle" in s.drag) || !!(s.drag && "body" in s.drag && s.lockAxes.length > 0); // (a body dragged free along the axes chosen shows their numbers as it goes, `in_1207`) // (a body dragged free shows no position bubbles while it is dragged: it is the picture that is moved, `in_489`)
+  const fitted = !s.fitting && !s.tool ? faceWithClearance(sc, sel, shownOp, gizmo) : null; // (a face with a clearance: its number is up at once, as the reference, `dec_clearance_tool`)
+  const numberShown = !!fitted || armed || typing || shownOp?.kind === "revolve" || !!(s.drag && "handle" in s.drag) || !!(s.drag && "body" in s.drag && s.lockAxes.length > 0); // (a body dragged free along the axes chosen shows their numbers as it goes, `in_1207`) // (a body dragged free shows no position bubbles while it is dragged: it is the picture that is moved, `in_489`)
   // a body dragged against its mates: they are red while it is held back, as a refused change shows what it would have broken (`in_338`)
   const noteOp = s.op ?? (s.repeat ? liveRepeat(sceneOf(s.session), s.repeat) : null);
   const hardWhy = noteOp && !gpu && sceneOf(s.session).hard?.length ? hardNote(sceneOf(s.session), noteOp) : null; // (what a repeat, a mirror or a pull that is open runs into, `in_475`)
@@ -832,9 +838,11 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
   const ghosts = s.motion || (s.drag && !("camera" in s.drag)) /* (turning or moving the view leaves them up) */ || s.op || s.repeat || s.exploded !== null ? null : fitGhosts(fitPreview(sc, s.fitting), sel, s.fitting);
   /* in the clearance tool a face that wears its ghost lets go of the teal: the two on one surface made a muddy colour (`dec_clearance_tool`) */
   const ghosted = new Set<Ref>(s.fitting ? ghosts?.map((g) => g.ref) : []);
+  const rest = atRest(s) && !outcome.kernel?.stale; // (nothing in hand: the model is drawn with its clearances)
+  const whole = ghostOnly ? null : toolNow ? toolNow.mesh : shown && s.op?.kind === "hollow" && outcome.kernel?.stale && previewNow?.ghost?.look === "body" ? null : drawnNow; // (the hollow ghost stands in for the body while the answer is awaited: the last answer drawn under it too made the see-through faces twice as dark, and light again when the answer came, `in_2767`)
   return {
-    scene: sc,
-    mesh: ghostOnly ? null : toolNow ? toolNow.mesh : shown && s.op?.kind === "hollow" && outcome.kernel?.stale && previewNow?.ghost?.look === "body" ? null : drawnNow, // (the hollow ghost stands in for the body while the answer is awaited: the last answer drawn under it too made the see-through faces twice as dark, and light again when the answer came, `in_2767`)
+    scene: rest ? sceneWithClearances(sc) : sc,
+    mesh: rest && whole ? meshWithClearances(sc, whole) : whole,
     ...(s.op && shown && outcome.kernel ? { answer: outcome.kernel } : {}),
     pending: toolNow ? toolNow.tool : unlined(litFace(s, drawnNow) ?? noSheet(s), !!s.drag && "handle" in s.drag),
     bodyMatrix: apart ? apart.matrix : bodyMatrix,
@@ -857,7 +865,8 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     held: [...new Set([...focusParts(sc, s.focus), ...focusParts(sc, s.hoverMark)])], // (what a made constraint ties, its bubble open or pointed at: green, the colour of what is applied; amber is for what is on offer, `in_1916`)
     amber: [...new Set([...s.bodySnap.map((b) => b.target).filter((r) => r in sc.parts), ...(s.op?.kind === "loft" ? loftStarts(sceneOf(s.session), s.op) : []), ...(s.op?.kind === "sweep" ? sweepStart(sceneOf(s.session), s.op) : []), ...(pointed ? (pointedBodies ? pointedBodies.to : (pointed.kind ?? pointed.id).startsWith("align:") ? (pointed.parts ?? []).slice(1) : pointed.parts ?? []).filter((r) => r in sc.parts) : []), /* (an offer pointed at: what it would tie, `in_1908`; an alignment of bodies: only what the body is aligned to, the body that moves is the ghost, `dec_body_alignment` section 4 rule 5) */ ...variableStart(sceneOf(s.op?.made ? undone(s.session) : s.session), s.op), ...[...(s.tool?.hints ?? []), ...(s.dragHint?.hints ?? []), ...(s.tool && s.tool.points.length === 2 ? (s.tool.ends ?? []).flat() : [])].flatMap((h) => h.ref ? [h.ref] : [])])], red: { refs: flash?.parts ?? [], alpha: flash ? 1 - flash.t : 0 }, green: { refs: flash?.greenParts ?? [], alpha: flash ? 1 - flash.t : 0 }, temp: s.repeat && !s.op ? temporaryParts(sceneOf(s.session), sc) : [], spread: s.spread },
     preview: faint ? { ...(previewNow ?? { segments: [], circle: null, cursor: null }), faint } : previewNow, // (the line and its two spots show only while the arrow is taken or its number is being typed, `in_2064`)  (the picture itself moves now: the thin rings that stood in for it are not needed)
-    entry: unheld(s, inUnits(movingOp || (shownOp && !s.tool && hasGizmo(shownOp.kind) && !numberShown && !oneArrow) ? null : entryWhere(entryOf(sc, s.tool, shownOp, sceneOf(s.session)), s, gizmo, shownOp))),
+    entry: asReference(unheld(s, inUnits(movingOp || (shownOp && !s.tool && hasGizmo(shownOp.kind) && !numberShown && !oneArrow) ? null : entryWhere(entryOf(sc, s.tool, shownOp, sceneOf(s.session)), s, gizmo, shownOp))), !!fitted),
+    fitMarks: fitted ? { reference: fitted.reference, clearance: fitted.clearance, value: inUnits({ fields: [{ label: "Clearance", value: String(Math.round(fitted.size * 100) / 100), active: false, typed: false }], unit: "mm" })!.fields[0]!.value } : null,
     entries: (s.moverSphere && moverOp(s) && !s.tool && gizmo ? moverPlaceEntries(gizmo, moverOp(s)!.frame, orbShow(s, now), s.lockAxes, s.orbRef, moverOp(s)!.kind === "scale") : shownOp?.kind === "edge" && !s.tool && numberShown && stationEntries(shownOp, gizmo).length ? stationEntries(shownOp, gizmo) : shownOp?.kind === "revolve" && !s.tool ? withAngle(revolveEntries(shownOp, gizmo, s.drag && "handle" in s.drag ? s.drag.handle.id : s.handleSel, s.orbRef), s.drag && "handle" in s.drag ? s.drag.handle.id : s.handleSel, entryWhere(entryOf(sc, s.tool, shownOp, sceneOf(s.session)), s, gizmo, shownOp)) : shownOp?.kind === "loft" && !s.tool ? loftEntries(sceneOf(s.session), shownOp) : shownOp?.kind === "mirror" ? mirrorEntries(shownOp, gizmo)  : shownOp?.kind === "scale" && shownOp.axes ? scaleEntries(shownOp, gizmo) : s.repeat && !s.op ? repeatEntries(liveRepeat(sceneOf(s.session), s.repeat), gizmo, s.cam, s.repeat.chosen ?? null) : movingOp && (numberShown || s.lockAxes.length > 0) ? moveEntries(s.handleSel?.startsWith("move:") ? { ...movingOp, axis: "xyz".indexOf(s.handleSel[5]!) as 0 | 1 | 2 } : movingOp, gizmo, moveOffset(sceneOf(s.session), movingOp), s.lockAxes) : []).map((e) => unheld(s, inUnits(e))!),
     helper: null, // (the words of the repeat arrow are the bar's, `in_2814`)
     fadeHold: (!!s.drag && "handle" in s.drag) || !!s.op, /* (an operation still open keeps its sketch as it was: it is put away when the operation is closed, not when the step first shows, `in_2196`) */

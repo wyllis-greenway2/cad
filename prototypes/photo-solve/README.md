@@ -19,3 +19,5 @@ Stage 0 of `docs/photo_to_sketch_plan.md`, first half. It decides nothing by its
 - Not looked at: equal inset (no relation), more edits than the one, dimensions on radii, dragging.
 
 **Still to do:** 3 to 5 real flat parts with caliper sizes, from the owner.
+
+Since then `app/` takes Equal radius between arcs (`dec_equal_radius_arcs`); the trial has not been run again.
