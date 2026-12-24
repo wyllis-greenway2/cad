@@ -6614,4 +6614,11 @@ export const FR: Record<string, string> = {
   "That moved the whole block. Try again: click one corner first.": "Cela a déplacé tout le bloc. Réessayez : cliquez d’abord sur un coin.",
   "Change the arc's angle": "Changer l’angle de l’arc",
   "Click the angle, type 90, then press Enter.": "Cliquez sur l’angle, tapez 90, puis appuyez sur Enter.",
+  "a cut added earlier in the history divided this face again, so only one piece was changed: check which one": "une découpe ajoutée plus tôt dans l'historique a de nouveau divisé cette face, donc un seul morceau a été modifié : vérifiez lequel",
+  "the pieces of this face were not level with each other: each was moved by the same distance from where it was": "les morceaux de cette face n'étaient pas au même niveau : chacun a été déplacé de la même distance depuis sa place",
+  "this round wall is now in pieces on two bodies: only one piece of it was changed, so check which one": "cette paroi ronde est maintenant en morceaux sur deux corps : un seul morceau a été modifié, vérifiez lequel",
+  "a piece of this face is on a hidden body and was left as it is": "un morceau de cette face est sur un corps masqué et a été laissé tel quel",
+  "the pieces of this face cannot be moved together: pull each one by itself": "les morceaux de cette face ne peuvent pas être déplacés ensemble : tirez chacun séparément",
+  "the face it was drawn on is in pieces that are not level: it stays where it was drawn": "la face sur laquelle il a été dessiné est en morceaux qui ne sont pas au même niveau : il reste où il a été dessiné",
+  "{0} was drawn on a face of the body that is now in pieces that are not level: it stays where it was drawn and no longer follows the body": "{0} a été dessiné sur une face du corps qui est maintenant en morceaux de niveaux différents : il reste où il a été dessiné et ne suit plus le corps",
 };

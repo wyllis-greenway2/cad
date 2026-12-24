@@ -6614,4 +6614,11 @@ export const ID: Record<string, string> = {
   "That moved the whole block. Try again: click one corner first.": "Itu memindahkan seluruh balok. Coba lagi: klik satu sudut dulu.",
   "Change the arc's angle": "Ubah sudut busur",
   "Click the angle, type 90, then press Enter.": "Klik sudutnya, ketik 90, lalu tekan Enter.",
+  "a cut added earlier in the history divided this face again, so only one piece was changed: check which one": "potongan yang ditambahkan lebih awal dalam riwayat membagi muka ini lagi, jadi hanya satu bagian yang diubah: periksa yang mana",
+  "the pieces of this face were not level with each other: each was moved by the same distance from where it was": "bagian-bagian muka ini tidak sama tinggi: masing-masing dipindahkan sejauh jarak yang sama dari tempatnya",
+  "this round wall is now in pieces on two bodies: only one piece of it was changed, so check which one": "dinding bulat ini kini terbagi pada dua benda: hanya satu bagian yang diubah, jadi periksa yang mana",
+  "a piece of this face is on a hidden body and was left as it is": "satu bagian muka ini ada pada benda tersembunyi dan dibiarkan seperti semula",
+  "the pieces of this face cannot be moved together: pull each one by itself": "bagian-bagian muka ini tidak dapat dipindahkan bersama: tarik satu per satu",
+  "the face it was drawn on is in pieces that are not level: it stays where it was drawn": "muka tempat ia digambar terbagi menjadi bagian yang tidak sama tinggi: ia tetap di tempat digambar",
+  "{0} was drawn on a face of the body that is now in pieces that are not level: it stays where it was drawn and no longer follows the body": "{0} digambar pada muka benda yang kini terbagi menjadi bagian yang tidak sama tinggi: ia tetap di tempat digambar dan tidak lagi mengikuti benda",
 };

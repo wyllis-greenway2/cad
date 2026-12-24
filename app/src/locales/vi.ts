@@ -6614,4 +6614,11 @@ export const VI: Record<string, string> = {
   "That moved the whole block. Try again: click one corner first.": "Cả khối đã bị dời. Thử lại: nhấn một góc trước.",
   "Change the arc's angle": "Đổi góc của cung",
   "Click the angle, type 90, then press Enter.": "Nhấn góc, gõ 90, rồi nhấn Enter.",
+  "a cut added earlier in the history divided this face again, so only one piece was changed: check which one": "một đường cắt thêm vào phần trước của lịch sử đã chia mặt này lần nữa, nên chỉ một mảnh được thay đổi: hãy kiểm tra mảnh nào",
+  "the pieces of this face were not level with each other: each was moved by the same distance from where it was": "các mảnh của mặt này không cùng độ cao: mỗi mảnh được dời cùng một khoảng từ vị trí của nó",
+  "this round wall is now in pieces on two bodies: only one piece of it was changed, so check which one": "thành tròn này giờ nằm thành từng mảnh trên hai khối: chỉ một mảnh được thay đổi, hãy kiểm tra mảnh nào",
+  "a piece of this face is on a hidden body and was left as it is": "một mảnh của mặt này nằm trên khối đang ẩn và được giữ nguyên",
+  "the pieces of this face cannot be moved together: pull each one by itself": "không thể dời các mảnh của mặt này cùng nhau: hãy kéo từng mảnh",
+  "the face it was drawn on is in pieces that are not level: it stays where it was drawn": "mặt được vẽ lên nay gồm các mảnh không cùng độ cao: hình ở lại nơi đã vẽ",
+  "{0} was drawn on a face of the body that is now in pieces that are not level: it stays where it was drawn and no longer follows the body": "{0} được vẽ trên một mặt của khối nay gồm các mảnh không cùng độ cao: nó ở lại nơi đã vẽ và không còn đi theo khối",
 };

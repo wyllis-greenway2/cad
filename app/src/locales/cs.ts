@@ -6614,4 +6614,11 @@ export const CS: Record<string, string> = {
   "That moved the whole block. Try again: click one corner first.": "Tím se posunul celý kvádr. Zkuste to znovu: nejprve klikněte na jeden roh.",
   "Change the arc's angle": "Změňte úhel oblouku",
   "Click the angle, type 90, then press Enter.": "Klikněte na úhel, zadejte 90 a stiskněte Enter.",
+  "a cut added earlier in the history divided this face again, so only one piece was changed: check which one": "řez přidaný dříve v historii tuto plochu znovu rozdělil, proto se změnil jen jeden kus: zkontrolujte který",
+  "the pieces of this face were not level with each other: each was moved by the same distance from where it was": "kusy této plochy nebyly ve stejné úrovni: každý se posunul o stejnou vzdálenost od svého místa",
+  "this round wall is now in pieces on two bodies: only one piece of it was changed, so check which one": "tato kulatá stěna je teď v kusech na dvou tělesech: změnil se jen jeden kus, zkontrolujte tedy který",
+  "a piece of this face is on a hidden body and was left as it is": "kus této plochy je na skrytém tělese a zůstal, jak byl",
+  "the pieces of this face cannot be moved together: pull each one by itself": "kusy této plochy nelze posunout společně: táhněte každý zvlášť",
+  "the face it was drawn on is in pieces that are not level: it stays where it was drawn": "plocha, na které byl nakreslen, je v kusech v různých úrovních: zůstává, kde byl nakreslen",
+  "{0} was drawn on a face of the body that is now in pieces that are not level: it stays where it was drawn and no longer follows the body": "{0} byl nakreslen na ploše tělesa, která je teď v kusech v různých úrovních: zůstává, kde byl nakreslen, a už nesleduje těleso",
 };

@@ -6614,4 +6614,11 @@ export const NL: Record<string, string> = {
   "That moved the whole block. Try again: click one corner first.": "Daarmee bewoog het hele blok. Probeer opnieuw: klik eerst op één hoek.",
   "Change the arc's angle": "De hoek van de boog wijzigen",
   "Click the angle, type 90, then press Enter.": "Klik op de hoek, typ 90 en druk op Enter.",
+  "a cut added earlier in the history divided this face again, so only one piece was changed: check which one": "een eerder in de geschiedenis toegevoegde snede heeft dit vlak opnieuw gedeeld, dus is maar één stuk gewijzigd: controleer welk",
+  "the pieces of this face were not level with each other: each was moved by the same distance from where it was": "de stukken van dit vlak lagen niet op gelijke hoogte: elk is over dezelfde afstand verplaatst vanaf waar het was",
+  "this round wall is now in pieces on two bodies: only one piece of it was changed, so check which one": "deze ronde wand ligt nu in stukken op twee lichamen: maar één stuk is gewijzigd, dus controleer welk",
+  "a piece of this face is on a hidden body and was left as it is": "een stuk van dit vlak zit op een verborgen lichaam en is gelaten zoals het was",
+  "the pieces of this face cannot be moved together: pull each one by itself": "de stukken van dit vlak kunnen niet samen worden verplaatst: trek elk stuk apart",
+  "the face it was drawn on is in pieces that are not level: it stays where it was drawn": "het vlak waarop het is getekend ligt in stukken die niet op gelijke hoogte zijn: het blijft waar het is getekend",
+  "{0} was drawn on a face of the body that is now in pieces that are not level: it stays where it was drawn and no longer follows the body": "{0} is getekend op een vlak van het lichaam dat nu in stukken op verschillende hoogte ligt: het blijft waar het is getekend en volgt het lichaam niet meer",
 };

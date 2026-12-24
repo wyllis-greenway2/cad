@@ -6614,4 +6614,11 @@ export const PL: Record<string, string> = {
   "That moved the whole block. Try again: click one corner first.": "Przesunął się cały klocek. Spróbuj jeszcze raz: najpierw kliknij jeden narożnik.",
   "Change the arc's angle": "Zmień kąt łuku",
   "Click the angle, type 90, then press Enter.": "Kliknij kąt, wpisz 90, potem naciśnij Enter.",
+  "a cut added earlier in the history divided this face again, so only one piece was changed: check which one": "cięcie dodane wcześniej w historii ponownie podzieliło tę ścianę, więc zmieniono tylko jeden kawałek: sprawdź który",
+  "the pieces of this face were not level with each other: each was moved by the same distance from where it was": "kawałki tej ściany nie były na tym samym poziomie: każdy przesunięto o tę samą odległość od jego miejsca",
+  "this round wall is now in pieces on two bodies: only one piece of it was changed, so check which one": "ta okrągła ścianka jest teraz w kawałkach na dwóch bryłach: zmieniono tylko jeden kawałek, więc sprawdź który",
+  "a piece of this face is on a hidden body and was left as it is": "kawałek tej ściany jest na ukrytej bryle i został bez zmian",
+  "the pieces of this face cannot be moved together: pull each one by itself": "kawałków tej ściany nie da się przesunąć razem: ciągnij każdy osobno",
+  "the face it was drawn on is in pieces that are not level: it stays where it was drawn": "ściana, na której to narysowano, jest w kawałkach na różnych poziomach: zostaje tam, gdzie narysowano",
+  "{0} was drawn on a face of the body that is now in pieces that are not level: it stays where it was drawn and no longer follows the body": "{0} narysowano na ścianie bryły, która jest teraz w kawałkach na różnych poziomach: zostaje tam, gdzie narysowano, i nie podąża już za bryłą",
 };
