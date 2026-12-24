@@ -14441,3 +14441,6 @@ Adding a product idea (a mail-in scanning and making service) and asking for mor
 
 ## in_3451 — 2026-12-24 — directive
 > Hang on before we call it done, should we look in other languages and countries and cultures? surely they have very different and unique problems? There might even be gold mines there since most software is written in the united states by English speakers for the western culture, the app already supports 21 languages, so why don't we expand our niche to look globally for problems? maybe we consider it exhausted at another 100 new niches?
+
+## in_3452 — 2026-12-24 — directive
+> yes we are supposed to be working on claude/exciting-ptolemy-rdfums /app, can you move our work over there? okay now how should we sort and rank these niches? I guess the first think I would want to do is map them out based off the foundational product attributes that would solve all their problems together. So what attribute tools would be reusable to solve which groups etc. Then once we have attribute solution based groups which tell us the true size reachable by making a solution, then I think group size and how willing they might be to pay $5 monthly for a solution. So try to estimate the market value of each group.

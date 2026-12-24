@@ -10898,3 +10898,7 @@ Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date un
 
 ## Handoff 3013
 `in_3451`: niche search widened to other countries and languages: 117 groups in `docs/business/niches_global.md`. Search summaries only, much of it weak or assumed. The 21 languages are on the default branch `claude/inspiring-pascal-l342k7` (`app/src/locales/`), which is far ahead of this one (its handoff 2967, 2026-12-24). **This session branch is stale:** its readings of what the app can do (`in_3436` to `in_3442`) are out of date, and its input and handoff numbers will clash with the default branch's; renumber when bringing these records over. No code, no tests run; nothing decided.
+
+## Handoff 3014 — 2026-12-24
+
+`in_3452`: the market and niche research now lives on the main line (`docs/business/`), and the 229 niche rows are tagged by the tools they need and valued in `niche_scores.md` (written by `niche_value.py`). Sizes and pay rates are guesses; nothing is decided. No app code, no tests or page checks; `check_docs` run.
