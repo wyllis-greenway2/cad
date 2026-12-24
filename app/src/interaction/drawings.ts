@@ -15,7 +15,8 @@ import type { Op } from "../operation/sheetops.ts";
 import { opsOfSheet } from "../operation/sheetops.ts";
 import { uncovered } from "../operation/hiddenlines.ts";
 import { pdfCanWrite, pdfOf } from "../operation/sheetpdf.ts";
-import { english, t, type Say } from "../shared/i18n.ts";
+import { english, language, t, type Say } from "../shared/i18n.ts";
+import { prepareShaper, type FontBytes, type Shaper } from "../operation/pdfscripts.ts";
 import { dxfOf } from "../operation/sheetdxf.ts";
 import { dimensionItems, dimensionOverlay, dimensionOps, withDimension, withDimensionAt, withNote, withNoteText, withBend, withNoteTip, withoutDimension, withTolerance } from "../operation/drawingdim.ts";
 import type { Kernel } from "./engine.ts";
@@ -289,14 +290,21 @@ export function drawingExportDialog(scene: Scene, d: Drawing | null, v: Record<s
 const fileBase = (name: string): string => name.replace(/[^A-Za-z0-9._ -]+/g, "_").trim() || "drawing";
 /** The operations of one sheet with everything on it: its lines, its title block and its dimensions. */
 const sheetOpsOf = (d: Drawing, lines: Record<string, ViewPieces>, no: [number, number], say: Say = t): Op[] => opsOfSheet(d, lines, no, dimensionOps(d, lines), say);
-/** A sheet for a PDF: in the app's language, or wholly in English when the PDF cannot write one of the app's words in it (`in_3324`). */
-function pdfOpsOf(d: Drawing, lines: Record<string, ViewPieces>, no: [number, number]): Op[] {
+/** A sheet for a PDF: in the app's language, or wholly in English when the PDF cannot write one of the app's words in it (`in_3324`), as when its font could not be fetched. */
+function pdfOpsOf(d: Drawing, lines: Record<string, ViewPieces>, no: [number, number], shaper?: Shaper): { ops: Op[]; short: boolean } {
   let short = false;
-  const ops = sheetOpsOf(d, lines, no, (text, ...args) => { const said = t(text, ...args); if (!pdfCanWrite(said)) short = true; return said; });
-  return short ? sheetOpsOf(d, lines, no, english) : ops;
+  const ops = sheetOpsOf(d, lines, no, (text, ...args) => { const said = t(text, ...args); if (!pdfCanWrite(said, shaper)) short = true; return said; });
+  return { ops: short ? sheetOpsOf(d, lines, no, english) : ops, short };
+}
+/** The PDF of the sheets. The fonts its words need beyond the ones at hand are fetched first (`in_3331`); where that fails the file is still made, and `short` says so. */
+export async function drawingPdf(pages: readonly { d: Drawing; lines: Record<string, ViewPieces>; no: [number, number] }[], title: string, fonts?: FontBytes): Promise<{ bytes: Uint8Array; short: boolean }> {
+  const words = new Set(pages.flatMap((q) => sheetOpsOf(q.d, q.lines, q.no)).flatMap((o) => (o.k === "text" && !pdfCanWrite(o.text) ? [o.text] : [])));
+  let shaper: Shaper | undefined, failed = false;
+  if (words.size && fonts) try { shaper = await prepareShaper([...words], language.code, fonts); } catch { failed = true; }
+  return { bytes: pdfOf(pages.map((q) => ({ size: sheetMm(q.d), ops: pdfOpsOf(q.d, q.lines, q.no, shaper).ops })), title, shaper), short: failed };
 }
 /** The file of a drawing (or of all of them, as a PDF): the kernel is asked for the lines of each (what it answered before is kept). */
-export async function exportDrawings(kernel: Kernel, scene: Scene, open: Drawing, format: "pdf" | "svg" | "dxf", all: boolean, kept: Map<string, ViewPieces>, stamp: { graph: string }): Promise<Result<{ name: string; bytes: Uint8Array; mime: string; message: string }>> {
+export async function exportDrawings(kernel: Kernel, scene: Scene, open: Drawing, format: "pdf" | "svg" | "dxf", all: boolean, kept: Map<string, ViewPieces>, stamp: { graph: string }, fonts?: FontBytes): Promise<Result<{ name: string; bytes: Uint8Array; mime: string; message: string }>> {
   const list = format === "pdf" && all ? [...drawingsOf(scene)] : [open];
   const pages: { d: Drawing; lines: Record<string, ViewPieces>; no: [number, number] }[] = [];
   for (const d of list) {
@@ -305,7 +313,11 @@ export async function exportDrawings(kernel: Kernel, scene: Scene, open: Drawing
     pages.push({ d, lines: lines.value, no: [Math.max(1, drawingsOf(scene).findIndex((x) => x.id === d.id) + 1), Math.max(1, drawingsOf(scene).length)] });
   }
   const enc = new TextEncoder();
-  if (format === "pdf") return ok({ name: `${fileBase(list.length > 1 ? "drawings" : open.name)}.pdf`, bytes: pdfOf(pages.map((q) => ({ size: sheetMm(q.d), ops: pdfOpsOf(q.d, q.lines, q.no) })), open.name), mime: "application/pdf", message: list.length > 1 ? `saved the ${list.length} drawings as a PDF` : "saved the drawing as a PDF" });
+  if (format === "pdf") {
+    const pdf = await drawingPdf(pages, open.name, fonts);
+    const message = pdf.short ? "saved the PDF, but its font was not fetched: some words are English or ?" : list.length > 1 ? `saved the ${list.length} drawings as a PDF` : "saved the drawing as a PDF";
+    return ok({ name: `${fileBase(list.length > 1 ? "drawings" : open.name)}.pdf`, bytes: pdf.bytes, mime: "application/pdf", message });
+  }
   const q = pages[0]!;
   if (format === "dxf") return ok({ name: `${fileBase(open.name)}.dxf`, bytes: enc.encode(dxfOf(sheetOpsOf(q.d, q.lines, q.no))), mime: "application/dxf", message: "saved the sheet as a DXF, in millimetres" });
   return ok({ name: `${fileBase(open.name)}.svg`, bytes: enc.encode(drawingFile(q.d, q.lines, q.no).text), mime: "image/svg+xml", message: "saved the sheet as an SVG, in millimetres" });

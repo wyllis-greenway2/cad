@@ -4267,6 +4267,7 @@ export const EN: readonly string[] = [
   "{0} later steps could not be made (marked in History): Undo, or change them to fit",
   "saved the {0} drawings as a PDF",
   "saved the drawing as a PDF",
+  "saved the PDF, but its font was not fetched: some words are English or ?",
   "Size {0}",
   "Lit face",
   "Other face",

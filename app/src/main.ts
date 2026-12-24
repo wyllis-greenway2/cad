@@ -44,6 +44,7 @@ import type { ImportOptions } from "./interaction/importfile.ts";
 import type { ImportContext } from "./interaction/transfer.ts";
 import { createDialog } from "./ui/dialog.ts";
 import { createDrawingBox } from "./ui/drawingbox.ts";
+import { fontBytes } from "./platform/fonts.ts";
 import { createScroll } from "./interaction/input/scroll.ts";
 import { createDrawingStage } from "./ui/drawingstage.ts";
 import { apartChanged, apartNow, linesNow, viewPictures, retaken, settled, cellValueCommand, gridAct, linkCommand, sheetsWithField, sheetFrom, applyAction, askViews, modelStamp, emptyDrawingCommand, drawingFile, drawingNamed, drawingPicture, drawingsOf, bodiesOf, whyNoExplode, drawingExportDialog, exportDrawings, sheetSize, viewGroup } from "./interaction/drawings.ts";
@@ -1152,7 +1153,7 @@ async function exportDialogFlow(first?: "backup") {
     if (a.format === "backup") return backupAllFlow();
     if (a.format === "project") { const name = `${suggestedName(state.session, { ...EXPORT_DEFAULTS, format: "project" }, projectFileName()) || FILE_NAME.replace(/\.cad\.json$/, "")}.cad.json`; webFiles.save(name, projectText()); autosave.saved(); return say(`saved ${name}: the model and its drawings`); }
     if (!d) return say("there is no drawing to export");
-    const r = await spinner.wrap("Making the drawing file", exportDrawings(engine, dscene(), d, a.format === "pdf" || a.format === "svg" || a.format === "dxf" ? a.format : "pdf", a.what === "all", new Map(viewKept), { ...viewStamp })/* (its own copy of the views kept: a project opened while the file is made empties them) */);
+    const r = await spinner.wrap("Making the drawing file", exportDrawings(engine, dscene(), d, a.format === "pdf" || a.format === "svg" || a.format === "dxf" ? a.format : "pdf", a.what === "all", new Map(viewKept), { ...viewStamp }, fontBytes)/* (its own copy of the views kept: a project opened while the file is made empties them) */);
     if (!r.ok) return say(r.error);
     webFiles.saveBytes(r.value.name, r.value.bytes, r.value.mime);
     return say(r.value.message);
