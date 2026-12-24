@@ -10707,3 +10707,7 @@ The Boolean fault mended (`in_3364`, `in_3365`): merging faces in a boolean rewr
 ## Handoff 2959 — 2026-12-24
 
 `in_3372`: the file doctor is to go into `app/`, the screws after; the UI plan was asked for first. Proposed, not approved, nothing built: offered at import and from the import's pencil, preview with each surface switchable, the fine result saved as STL or 3MF first (the app cannot hold it as a body of triangles), an editable solid after. Checked: check_docs.
+
+## Handoff 2960 — 2026-12-24
+
+`in_3373`: the file doctor's first stage is in `app/` (`dec_file_doctor_preview`): offered after a mesh import and from the import's History row, a preview with Before/After and surfaces tapped off, Save STL / 3MF. The restore code moved from the prototype to `app/src/compiler/meshrestore/`. **Not tried in a page**, no test run; translations are machine made. Checked: typecheck, layers, i18n, words, docs. Next: screws, then the editable solid.

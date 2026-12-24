@@ -1,8 +1,9 @@
-// Find the surfaces a coarse mesh was cut from, and cut it again, finely. Prototype.
+// The file doctor (`dec_mesh_restore`): find the surfaces a coarse mesh was cut from, and cut it again, finely. The corners of a tessellated mesh lie on the true surface, so the surface is fitted to them.
 import { add, sub, mul, dot, cross, len, unit, plane, curved, ringOnly, type V, type Surface } from "./fit.ts";
 
 export interface Mesh { vertices: ArrayLike<number>; triangles: ArrayLike<number> }
-export interface Result { vertices: number[]; triangles: number[]; surfaces: { text: string; triangles: number }[]; moved: number; fitTol: number; /** triangles of a shape not recognised, left as they came */ left: number }
+export interface Result { vertices: number[]; triangles: number[]; surfaces: { text: string; triangles: number }[]; moved: number; fitTol: number; /** triangles of a shape not recognised, left as they came */ left: number; /** for each triangle: the number of its curved surface, or FLAT, UNSURE (left as it came) or KEPT (turned off by the person) */ tags: number[]; /** how many curved surfaces were made finer */ curves: number }
+const FLAT = -1, UNSURE = -2, KEPT = -3;
 
 const SHARP = Math.cos((40 * Math.PI) / 180); // (two facets that meet at more than this are on different surfaces)
 const ekey = (a: number, b: number): string => (a < b ? `${a},${b}` : `${b},${a}`);
@@ -14,7 +15,8 @@ export function volume(m: Mesh): number {
   return s;
 }
 
-export function restore(mesh: Mesh, chord = 0.01): Result {
+/** `off`: curved surfaces (their numbers in `tags`) the person wants left as they came. The numbers are the same from one run to the next on the same mesh. */
+export function restore(mesh: Mesh, off: ReadonlySet<number> = new Set(), chord = 0.01): Result {
   const P: V[] = [];
   for (let i = 0; i < mesh.vertices.length; i += 3) P.push([mesh.vertices[i]!, mesh.vertices[i + 1]!, mesh.vertices[i + 2]!]);
   let T: [number, number, number][] = [];
@@ -101,6 +103,10 @@ export function restore(mesh: Mesh, chord = 0.01): Result {
   }
   const kept = new Set<number>(); // (triangles left as they came: none of their edges is split)
   owner.forEach((s, i) => { if (s && doubted.has(s)) { owner[i] = null; for (const t of groups[i]!) kept.add(t); } });
+  const curvedNow = [...new Set(owner.filter((s): s is Surface => !!s && s.type !== "plane"))];
+  const turnedOff = new Set<number>();
+  owner.forEach((s, i) => { if (s && off.has(curvedNow.indexOf(s))) { owner[i] = null; for (const t of groups[i]!) turnedOff.add(t); } });
+  const tag = T.map((_, i) => (turnedOff.has(i) ? KEPT : kept.has(i) ? UNSURE : owner[group[i]!] ? curvedNow.indexOf(owner[group[i]!]!) : FLAT));
   const surface: Surface[] = new Array(T.length);
   groups.forEach((g, i) => { const s = owner[i] ?? plane(points([i])); for (const t of g) surface[t] = s; });
   const counts = new Map<Surface, number>();
@@ -108,7 +114,8 @@ export function restore(mesh: Mesh, chord = 0.01): Result {
 
   // cut finer: an edge whose middle is off its surfaces by more than `chord` is split there, and both its triangles with it, so the mesh stays closed
   let moved = 0;
-  let S = surface, K = T.map((_, i) => kept.has(i));
+  let S = surface, K = T.map((_, i) => kept.has(i) || turnedOff.has(i)), G = tag;
+  const finer = new Set<Surface>();
   for (let pass = 0; pass < 12 && T.length < 400000; pass++) {
     const on = new Map<string, Set<Surface>>();
     T.forEach((t, i) => { for (let k = 0; k < 3; k++) { const e = ekey(t[k]!, t[(k + 1) % 3]!); (on.get(e) ?? on.set(e, new Set()).get(e)!).add(S[i]!); } });
@@ -121,15 +128,15 @@ export function restore(mesh: Mesh, chord = 0.01): Result {
       const m = mul(add(P[a]!, P[b]!), 0.5);
       let q = m;
       for (let k = 0; k < (set.size > 1 ? 40 : 1); k++) for (const s of set) q = s.project(q); // (on two surfaces at once: onto one, then the other, until it settles)
-      const off = len(sub(q, m)), long = len(sub(P[a]!, P[b]!));
-      if (off > chord && off < long / 2) { mid.set(e, P.length); P.push(q); moved = Math.max(moved, off); }
+      const dist = len(sub(q, m)), long = len(sub(P[a]!, P[b]!));
+      if (dist > chord && dist < long / 2) { mid.set(e, P.length); P.push(q); moved = Math.max(moved, dist); for (const s of set) if (s.type !== "plane") finer.add(s); }
     }
     if (!mid.size) break;
-    const nt: typeof T = [], ns: Surface[] = [], nk: boolean[] = [];
+    const nt: typeof T = [], ns: Surface[] = [], nk: boolean[] = [], ng: number[] = [];
     T.forEach(([a, b, c], i) => {
       let v = [a, b, c], m = [mid.get(ekey(a, b)), mid.get(ekey(b, c)), mid.get(ekey(c, a))];
       const n = m.filter((x) => x !== undefined).length;
-      const put = (...t: number[]) => { nt.push(t as [number, number, number]); ns.push(S[i]!); nk.push(K[i]!); };
+      const put = (...t: number[]) => { nt.push(t as [number, number, number]); ns.push(S[i]!); nk.push(K[i]!); ng.push(G[i]!); };
       if (n === 0) return put(a, b, c);
       // turned round so that the split edges come first
       while ((n === 1 && m[0] === undefined) || (n === 2 && m[2] !== undefined)) { v = [v[1]!, v[2]!, v[0]!]; m = [m[1], m[2], m[0]]; }
@@ -138,7 +145,7 @@ export function restore(mesh: Mesh, chord = 0.01): Result {
       else if (n === 2) { put(x!, q, y!); put(p, x!, y!); put(p, y!, r); }
       else { put(p, x!, z!); put(x!, q, y!); put(z!, y!, r); put(x!, y!, z!); }
     });
-    T = nt; S = ns; K = nk;
+    T = nt; S = ns; K = nk; G = ng;
   }
-  return { left: kept.size, vertices: P.flat(), triangles: T.flat(), surfaces: [...counts].map(([s, n]) => ({ text: s.text, triangles: n })), moved, fitTol: tol };
+  return { left: kept.size, tags: G, curves: finer.size, vertices: P.flat(), triangles: T.flat(), surfaces: [...counts].map(([s, n]) => ({ text: s.text, triangles: n })), moved, fitTol: tol };
 }

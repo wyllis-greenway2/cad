@@ -7,7 +7,7 @@ import { loadOC } from "../../app/src/compiler/kernel/occt/oc.mjs";
 import * as R from "../../app/node_modules/replicad/dist/replicad.js";
 import { parseStl, weld } from "../../app/src/compiler/meshfile.ts";
 import { stlBytes, openEdges } from "../../app/src/compiler/stl.ts";
-import { volume } from "./doctor.ts";
+import { volume } from "../../app/src/compiler/meshrestore/restore.ts";
 
 const [lib, out, many = "20"] = process.argv.slice(2);
 if (!lib || !out) throw new Error("usage: node bench.ts <library> <out folder> [how many]");
