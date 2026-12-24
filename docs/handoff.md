@@ -10700,3 +10700,6 @@ The Boolean fault mended (`in_3364`, `in_3365`): merging faces in a boolean rewr
 ## Handoff 2957 — 2026-12-24
 
 `in_3370`: the file doctor prototype fits ring-shaped rounds and searches much faster; `bench.ts` runs it on real parts of the FreeCAD library; results and weak spots are in its README. A zip of coarse and restored samples was sent to the owner. Nothing in `app/` changed. No tests run; the prototype was run on its samples. Checked: check_docs.
+
+## Handoff 2958 — 2026-12-24
+`in_3371`: the owner wants the app's honesty about unsure references planned next. Status check of the known naming faults by reading (no code changed, no tests run): a lost name is normally a loud error; silent cases remain where something is found by place or likeness; there is no way to pick a lost face or edge again. Four small mends need no decision (the broken-round message, the unsure note for a sketch on a divided face, grid repeat copy numbering, gear step ids): **asked, not yet answered.** A testing session is still owed for the naming mends.

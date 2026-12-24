@@ -14059,3 +14059,9 @@ Said on the list of app faults being mended: item 4 was "a typed or locked face 
 ## in_3370 — 2026-12-24 — directive
 
 > Add ring fillets first, I don't actually have coarse stl exports, do you think you can find some real ones online or make a few of your own for you to test on and for me to test with too?
+
+## in_3371 — 2026-12-24 — directive
+
+> Okay lets plan on working on honesty, but before we do so, where are we? are we in the realm of usable? are we comparable to other mainstream cad programs? Do we have any fixes left for known problems that we should apply? I know you had agents working on something earlier.
+
+("honesty" is the word of the AI's last answer: when the app is not sure it found the same face or edge, it says so and lets the person pick again. Planning it is wanted; nothing about how is decided. No tests authorised.)
