@@ -100,6 +100,6 @@ Every body taken into the tool is marked **+** (adds) or **−** (cuts), and thr
 | Intersect | all − | off | on | off |
 | Parts | all − | off | off | on |
 
-The usual settings are saved as the plain `combine` steps (`add`, `subtract`, `intersect`); the rest as `mode: marks`. Older files, `regions` steps included, build as before. A step opened by its pencil shows its marks and switches (an old Subtract with only some cutters kept shows Delete negative off, and a change then keeps all of them).
+The usual settings are saved as the plain `combine` steps (`add`, `subtract`, `intersect`); the rest as `mode: marks`. Older files, `regions` steps included, build as before. A step opened by its pencil shows its marks and switches (an old Subtract with only some cutters kept shows Delete negative off, and a change then keeps all of them). An Add step opens too, every body at + with Fuse positive on (added with the fault fixes of `in_3353`; the menu's Add is still made at once).
 
 The AI's own choices, for the owner to confirm or change: in a mixed operation without Cut at intersections a kept − body stays whole; with it, on and Delete negative off, every piece stays; Cut at intersections takes eight bodies at most; Add keeps taking every body when fewer than two are selected.

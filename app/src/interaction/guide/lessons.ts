@@ -43,7 +43,7 @@ export type Target = ScreenTarget | ModelTarget;
 export const isScreen = (t: Target): t is ScreenTarget => "dom" in t || "ringItem" in t || "tab" in t;
 
 /** the gesture shown in the world itself (`ui/guideworld.ts`): a ghost pointer, arrows and the picture of the input drawn over the real model, by what the lesson is about; no words (the words are the tag's) */
-export interface WorldAnim { kind: "orbit" | "pan" | "zoom" | "click" | "dblclick" | "pick2" | "rightclick" | "ring" | "circle" | "pull" | "keys"; /** a pull: the pointer goes back along the arrow, in past the edge (a chamfer), not out along it (a round) */ way?: "in" | "through"; keys?: readonly string[]; /** how the keys are pressed (`KeyPress`) */ press?: KeyPress; /** a tool put away (the right button on free space): the icon of the tool, which rides on the pointer and is gone after the press */ drop?: string; /** the click is in free space: the pointer goes to the part of the screen farthest from the model */ free?: true; /** a circle drawn in the real model: the circle of the gesture is on the middle of the one that is there, smaller (a circle on the same centre) */ on?: "drawn"; /** the Space key of the keys picture flashes red (game mode was let go, or Space tapped too soon) */ warn?: true }
+export interface WorldAnim { kind: "orbit" | "pan" | "zoom" | "click" | "dblclick" | "pick2" | "rightclick" | "ring" | "circle" | "pull" | "keys"; /** a pull: the pointer goes back along the arrow, in past the edge (a chamfer), not out along it (a round) */ way?: "in" | "through"; keys?: readonly string[]; /** how the keys are pressed (`KeyPress`) */ press?: KeyPress; /** a tool put away (the right button on free space): the icon of the tool, which rides on the pointer and is gone after the press */ drop?: string; /** the click is in free space: the pointer goes to the part of the screen farthest from the model */ free?: true; /** a circle drawn in the real model: the circle of the gesture is on the middle of the one that is there, smaller (a circle on the same centre) */ on?: "drawn"; /** the Space key of the keys picture flashes red (game mode was let go, or Space tapped too soon) */ warn?: true; /** the circle menu: the items picked in it, one for each ring opened (left out: the one the next step asks for, `learn.ts`) */ picks?: readonly string[] }
 /**
  * How the keys of a picture are pressed (left out: all together and let go, a chord such as Ctrl + Z). `held`: the first key is held down all through, drawn as a long bar under the others (Space under W A S D), and
  * the others are pressed one after another; `turns`: every key is pressed in its turn, none held; `released`: the first key, a bar, is down and then let go (`dec_game_mode_lesson`).
@@ -62,7 +62,7 @@ export interface Demo {
 export type Scene =
   | { kind: "cube"; move: "orbit" | "pan" | "zoom" }
   | { kind: "panes" }
-  | { kind: "ring"; level: string; pick?: string; open: number }
+  | { kind: "ring"; level: string; pick?: string; open: number; /** an item of the ring that `pick` opens, picked next */ then?: string; /** what is in the hand, where it is not a mouse */ hand?: "trackpad" | "touch" | "pen" }
   | { kind: "circle"; fill?: true; /** a circle there already (the top of the cylinder): the new one is drawn from its middle, concentric (`in_3086`) */ around?: true }
   | { kind: "pull"; what: "extrude" | /** a face pushed in: the arrow and the face go down */ "push" | "diameter" | "through" | "side" | "top" }
   | { kind: "rim"; /** the edge is rounded or chamfered already: the picture stands still, for the apply */ done?: true; /** which of the steps of the round the picture is of: the click on the edge, the pull in, the pull out; none: both ways one after the other (`in_2906`) */ way?: "pick" | "in" | "out" }
@@ -104,6 +104,8 @@ export interface Lesson {
 const idle = (f: Facts): boolean => f.tool === null && !f.ring.open && !f.arrow && !f.region;
 const steps = (f: Facts, kind: string) => f.steps.filter((s) => s.kind === kind).length;
 const still = (x: number, y: number): Demo["track"] => [[0, x, y], [1, x, y]];
+/** the little stage's picture of opening the circle menu: the right button, the ring comes out, the pointer goes to the item wanted and clicks it */
+export const ringDemo = (picks: readonly string[] = [], env: Env = "mouse"): Demo => ({ track: [[0, 120, 66], [0.12, 120, 66], [1, 120, 66]], hold: [{ from: 0.1, to: env === "touch" ? 0.28 : 0.2, button: "right" }, { from: 0.64, to: 0.71, button: "left" }, ...(picks[1] ? [{ from: 0.84, to: 0.91, button: "left" as const }] : [])], scene: { kind: "ring", level: "root", open: env === "touch" ? 0.28 : 0.2, ...(picks[0] ? { pick: picks[0] } : {}), ...(picks[1] ? { then: picks[1] } : {}), ...(env !== "mouse" ? { hand: env } : {}) } });
 
 // ---- game mode (`dec_game_mode_lesson`, `in_2707`: "a section in the beginning of the tutorial about how to use game mode ... early after the world view manipulation lessons of drag, pan, zoom etc.") ----
 // The four steps come right after Zoom. Their words and pictures are made from the person's own settings (`gameAsSet`): Space held or switched (`settings.input.spaceFly`), the flying keys as they are set, and
@@ -792,7 +794,7 @@ const MOUSE: readonly Lesson[] = [
     say: "Right-click, then the pencil, then Circle.",
     done: ["ring.open", "face.circle"],
     when: (f) => (f.facePlanes >= 1 || f.faceSketching) && f.faceCircles === 0 && f.sketching && !f.ring.open && f.tool === null,
-    world: { kind: "ring" },
+    world: { kind: "ring", picks: ["sketch", "tool:circle"] },
     demo: { track: still(120, 66), hold: [{ from: 0.15, to: 0.3, button: "right" }], scene: { kind: "ring", level: "root", open: 0.3 } },
   },
   {

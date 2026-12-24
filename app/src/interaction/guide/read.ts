@@ -1,4 +1,5 @@
 // What the guide reads of the app each picture (`dec_learn_guide`): the state in, the plain record of `facts.ts` out. This is the one place that knows how the app's state says "a circle is drawn" or "a figure is picked", so when the app changes this is where the guide is brought along.
+import { hiddenRefsOf } from "../../operation/commands.ts";
 import type { AppState } from "../control/state.ts";
 import { optionsOf } from "../options.ts";
 import { scaleAboutMiddle } from "../scalepoint.ts";
@@ -126,7 +127,7 @@ export function factsOf(s: AppState, ring: Facts["ring"], game: Facts["game"], r
     redoable: canRedoOn(s.session.history),
     pulled: !!s.tool && s.tool.points.length === 1 && !!s.tool.cursor && Math.hypot(s.tool.cursor[0] - s.tool.points[0]![0], s.tool.cursor[1] - s.tool.points[0]![1], s.tool.cursor[2] - s.tool.points[0]![2]) > 1, // (a figure's size is being pulled out from its first point, a finger's pull tab: the circle is made by the tap or the pulsing button after)
     eyes: 0,
-    hiddenBodies: (sc.hiddenBodies ?? []).filter((r) => sc.parts[r]?.kind === "body").length,
+    hiddenBodies: hiddenRefsOf(sc).length,
     bodyEyes: 0, // (the page counts them: `learn.ts`)
     pass: PASS_NONE, // (the page remembers it: `learn.ts`)
     offers: 0,

@@ -112,7 +112,7 @@ function path(icon: string, item: string, sub?: Sub): Step[] {
   return [
     { id: "item", title: PICK[item]!.title, say: PICK[item]!.say, how: "ring", when: (f) => away(f) && onRing(f, last), target: [{ ringItem: item }] },
     { id: "group", title: OPEN[last].title, say: OPEN[last].say, how: "ring", when: (f) => away(f) && (onRing(f, "root") || onRing(f, "mechanisms") || (!!sub && onRing(f, "gears"))), target: [...(sub ? [{ ringItem: sub }] : []), { ringItem: "gears" }, { ringItem: "mechanisms" }] },
-    { id: "ring", title: "Open the circle menu", say: "Right-click an empty spot.", how: "rightclick", when: (f) => away(f) && !f.ring.open },
+    { id: "ring", title: "Open the circle menu", say: "Right-click an empty spot.", how: "menu", when: (f) => away(f) && !f.ring.open },
   ];
 }
 
@@ -250,7 +250,7 @@ function edit(e: Edit): Chapter {
   };
 }
 
-/** a spur gear's middle put a partner's distance from a gear that is there: the pointer offers the meshing gear, a click takes it (the way to a bevel, crown or face pair: their bodies have no gear icon) */
+/** a spur gear's middle put a partner's distance from a gear that is there: the pointer offers the meshing gear, a click takes it (the way to a bevel, crown or face pair here) */
 function placed(id: string, name: string, build: Chapter["build"], x: number, r: number): Chapter {
   return {
     id,
@@ -304,7 +304,7 @@ function keyedBore(id: string, name: string, flat: boolean): Chapter {
       { id: "body", title: "Pick the gear", say: "Click the top of the gear to cut into its bore.", how: "click", when: (f) => inBar(f, "keyhole") && f.toolPoints === 0, target: [{ spot: [[0, -12, 8]] }] },
       { id: "item", title: "Pick Keyed hole", say: "Click Keyed hole in the menu.", how: "ring", when: (f) => !inBar(f, "keyhole") && onRing(f, "wheels"), target: [{ ringItem: "model:keyhole" }] },
       { id: "group", title: "Open Wheels, shafts", say: "Click Models, then Wheels, shafts.", how: "ring", when: (f) => !inBar(f, "keyhole") && (onRing(f, "root") || onRing(f, "mechanisms")), target: [{ ringItem: "wheels" }, { ringItem: "mechanisms" }] },
-      { id: "open", title: "Open the circle menu", say: "Right-click an empty spot.", how: "rightclick", when: (f) => !inBar(f, "keyhole") && !f.ring.open },
+      { id: "open", title: "Open the circle menu", say: "Right-click an empty spot.", how: "menu", when: (f) => !inBar(f, "keyhole") && !f.ring.open },
     ],
   };
 }

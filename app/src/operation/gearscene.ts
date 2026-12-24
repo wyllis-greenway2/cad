@@ -363,7 +363,10 @@ export function gearOfSelection(s: Scene, ref: Ref): GearRecord | undefined {
   if (!p || p.origin === "drawn" || p.origin === "world" || !s.gears?.length) return undefined;
   const owner = p.kind === "body" ? p : p.of ? s.parts[p.of] : undefined; // (`of`: the body it is a face or an edge of, when there are several)
   const bodyId = owner ? (owner as { id?: string }).id : onlyBody(s);
-  const step = bodyId?.startsWith("x_") ? s.steps.find((st) => st.id === bodyId.slice(2) && (st.type === "extrude" || st.type === "chamferBody") && st.parts.length > 0) : undefined;
+  const made = bodyId?.startsWith("x_") ? s.steps.find((st) => st.id === bodyId.slice(2)) : undefined;
+  const own2 = typeof made?.params.gear === "string" ? s.gears.find((g) => g.id === made.params.gear) : undefined; // (a face of a bevel gear's, a worm's or a wheel's body: the step that began the body is the gear's own, whatever its kind)
+  if (own2) return own2;
+  const step = made && (made.type === "extrude" || made.type === "chamferBody") && made.parts.length > 0 ? made : undefined;
   if (!step) return undefined;
   return s.gears.find((g) => step.parts.every((r) => isMade(g.id, r)));
 }

@@ -3,7 +3,7 @@ import { modelCutsBody } from "../operation/modelkinds.ts";
 import { localOf } from "../operation/part.ts";
 import { typedNumber, roundedText, angleText } from "../shared/numbers.ts";
 import { typedLength, lengthText, lengthWithUnit, unitAfter, units } from "../shared/units.ts";
-import { GEAR_HINTS, CAM_HINTS, PLANETARY_HINTS, gearTitle, camTitle, boreHint } from "./gearhelp.ts";
+import { GEAR_HINTS, CAM_HINTS, PLANETARY_HINTS, gearTitle, camTitle, boreHint, PULLEY_HINTS } from "./gearhelp.ts";
 import { genevaCentres } from "../operation/geneva.ts";
 import type { Vec3 } from "../math/vec.ts";
 import type { Scene } from "../operation/scene.ts";
@@ -147,7 +147,9 @@ export function entryOf(scene: Scene, tool: Tool | null, op: Op | null, /** the 
     const guard = gearGuard(scene, tool);
     const sug = meshSuggestion(scene, tool);
     const shown = gearLive(scene, tool) ?? (guard ? gearLive(scene, guard.tool) : null);
-    return { panel: gearTitle(g), ...(g.focus ? { focus: true as const } : {}), gearButtons: { edit: g.editing !== undefined, changed: gearChanged(made, tool) || (g.editing !== undefined && gearProblem(made, tool) !== null) /* (a number that makes no gear is not applied either, `advanced-6`) */ }, fields: gearFields(g).map((f, i) => ({ ...(g.bad?.field === i || guard?.field === i ? { bad: true } : {}), hint: [g.worm && f.key === "teeth" ? GEAR_HINTS.starts : g.planetary ? PLANETARY_HINTS[f.key] ?? GEAR_HINTS[f.key] : GEAR_HINTS[f.key], boreHint(f.key, boreNow(g, shown))].filter(Boolean).join(" "), label: f.label, value: (g.typed[i] ?? "") !== "" ? g.typed[i]! : shown ? roundedText(shown[i]!) : "", active: g.field === i, typed: (g.typed[i] ?? "") !== "", ...(f.key === "pressure" || f.key === "angle" ? { unit: "°" } : {}) })), unit: "mm", ...(guard ? { warn: guard.why } : {}), ...(g.planetary && planetaryInfo(scene, tool) ? { info: planetaryInfo(scene, tool)! } : {}), ...(sug ? { suggest: `Shown in amber: a ${sug.teeth} tooth gear that meshes with ${sug.src.id}, turned to fit. Click to make it (Shift+click to leave it a plain gear)` } : {}) };
+    const off = gearFields(g).findIndex((f) => f.key === "hypoid"); // (a spiral pair with an offset is a hypoid one, and the box is titled so)
+    const hypoid = off >= 0 && Number((g.typed[off] ?? "") !== "" ? g.typed[off] : tool.gear?.base?.bevel?.offset ?? 0) > 0;
+    return { panel: gearTitle({ ...g, hypoid }), ...(g.focus ? { focus: true as const } : {}), gearButtons: { edit: g.editing !== undefined, changed: gearChanged(made, tool) || (g.editing !== undefined && gearProblem(made, tool) !== null) /* (a number that makes no gear is not applied either, `advanced-6`) */ }, fields: gearFields(g).map((f, i) => ({ ...(g.bad?.field === i || guard?.field === i ? { bad: true } : {}), hint: [g.worm && f.key === "teeth" ? GEAR_HINTS.starts : g.planetary ? PLANETARY_HINTS[f.key] ?? GEAR_HINTS[f.key] : (tool.gear?.pulley ? PULLEY_HINTS[f.key] : undefined) ?? GEAR_HINTS[f.key], boreHint(f.key, boreNow(g, shown))].filter(Boolean).join(" "), label: f.label, value: (g.typed[i] ?? "") !== "" ? g.typed[i]! : shown ? roundedText(shown[i]!) : "", active: g.field === i, typed: (g.typed[i] ?? "") !== "", ...(f.key === "pressure" || f.key === "angle" ? { unit: "°" } : {}) })), unit: "mm", ...(guard ? { warn: guard.why } : {}), ...(g.planetary && planetaryInfo(scene, tool) ? { info: planetaryInfo(scene, tool)! } : {}), ...(sug ? { suggest: `Shown in amber: a ${sug.teeth} tooth gear that meshes with ${sug.src.id}, turned to fit. Click to make it (Shift+click to leave it a plain gear)` } : {}) };
   }
   else if (tool.kind === "arc") {
     if (tool.points.length < 2) return null; // nothing to size until the arc has its two ends

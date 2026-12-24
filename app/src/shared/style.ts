@@ -313,7 +313,8 @@ export const LAYER = {
   guideBar: "1003", // the guide's bar
   guideTip: "1004", // the tip of its slider
   record: "1005", // the guide's own record (for a developer)
-  ringScrim: "1009", // the page behind the ring of tools
+  ringScrim: "1008", // the page behind the ring of tools
+  guideSharp: "1009", // the guide's words while the ring is open: over the blur, under the ring
   ring: "1010", // the ring of tools
   guidePulse: "1011", // what the guide points with
   tip: "1012", // the name a held finger reads on a button: above the ring and the blur behind it (`in_2808`), or the blur washes it out

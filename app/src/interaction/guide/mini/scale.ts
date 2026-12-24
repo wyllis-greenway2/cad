@@ -39,7 +39,7 @@ const open = (f: Facts): boolean => inBar(f, "scale");
 const tool = (ready: (f: Facts) => boolean): Step[] => [
   { id: "item", title: "Pick Scale", say: "Click Scale in the menu.", how: "ring", when: (f) => !open(f) && onRing(f, "shape"), target: [{ ringItem: "op:scale" }] },
   { id: "group", title: "Open Shape", say: "Click Shape in the menu.", how: "ring", when: (f) => !open(f) && onRing(f, "root"), target: [{ ringItem: "shape" }] },
-  { id: "ring", title: "Open the circle menu", say: "Right-click an empty spot.", how: "rightclick", when: (f) => !open(f) && !f.ring.open && ready(f) },
+  { id: "ring", title: "Open the circle menu", say: "Right-click an empty spot.", how: "menu", when: (f) => !open(f) && !f.ring.open && ready(f) },
 ];
 const body = (spot: readonly Vec3[], say = "Double-click the block."): Step => ({ id: "body", title: "Pick the body", say, how: "dblclick", when: (f) => !open(f) && !f.pick.whole && !f.ring.open, target: [{ spot }] });
 const whole = tool((f) => f.pick.whole);

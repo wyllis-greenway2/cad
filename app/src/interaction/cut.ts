@@ -8,7 +8,7 @@ import type { Scene, Step } from "../operation/scene.ts";
 import { nextId } from "../operation/scene.ts";
 import type { Command } from "../operation/commands.ts";
 
-export type BooleanPreset = "subtract" | "intersect" | "parts";
+export type BooleanPreset = "add" | "subtract" | "intersect" | "parts"; // ("add": only an Add step opened again; the menu's Add is made at once)
 export type BooleanSwitch = "fuse" | "discard" | "split";
 type Box = { min: readonly number[]; max: readonly number[] };
 
@@ -35,7 +35,7 @@ export interface CutState {
 export interface CutPart { mask: number; at: Vec3; label: string; tip: string; /** marked + */ kept: boolean; title?: string }
 
 /** What the tool is called on the screen, by what it was opened as. */
-export const BOOLEAN_LABEL: Record<BooleanPreset, string> = { subtract: "Subtract", intersect: "Intersect", parts: "Parts" };
+export const BOOLEAN_LABEL: Record<BooleanPreset, string> = { add: "Add", subtract: "Subtract", intersect: "Intersect", parts: "Parts" };
 /** The words of a body's mark (`dec_standard_terms`). */
 export const MARK_WORDS = {
   adds: "Adds (click to make it cut)",
@@ -50,7 +50,7 @@ export const SWITCH_WORDS: Record<BooleanSwitch, { label: string; title: string 
 };
 
 /** The tool as each item of the menu opens it. Subtract: the first body adds and the others cut it. Intersect and Parts: all of them cut. */
-export const startBoolean = (preset: BooleanPreset, bodies: Ref[]): CutState => ({ preset, bodies, minus: preset === "subtract" ? bodies.slice(1) : [...bodies], fuse: false, discard: preset !== "parts", split: preset === "parts" });
+export const startBoolean = (preset: BooleanPreset, bodies: Ref[]): CutState => ({ preset, bodies, minus: preset === "add" ? [] : preset === "subtract" ? bodies.slice(1) : [...bodies], fuse: preset === "add", discard: preset !== "parts", split: preset === "parts" });
 
 /** A body clicked while the tool is up: taken in, or taken out again. In a Subtract the first is the one that adds. */
 export function toggleCutBody(cut: CutState, body: Ref): CutState {
@@ -134,20 +134,21 @@ export function resultBody(st: Pick<Step, "parts" | "params">): string | null {
   return st.params.mode === "intersect" && listed.length ? names.find((n) => !!n && !listed.includes(n)) ?? null : names[0] || null;
 }
 
-/** A boolean step opened again: its marks and switches as they were, to be changed in place. `before`: the model just before the step, where the bodies it used up still stand. An Add has nothing to open. */
+/** A boolean step opened again: its marks and switches as they were, to be changed in place. `before`: the model just before the step, where the bodies it used up still stand. An Add opens with every body at plus and Fuse positive on. */
 export function reopenBooleanStep(before: Scene, st: Step): CutState | null {
   const mode = st.params.mode;
-  if (st.type !== "combine" || (mode !== "subtract" && mode !== "intersect" && mode !== "marks")) return null;
+  if (st.type !== "combine" || (mode !== "add" && mode !== "subtract" && mode !== "intersect" && mode !== "marks")) return null;
   const bodies = [...st.parts];
+  if (mode === "add" && bodies.length < 2) return null;
   const targets = Math.max(1, Math.min(Number(st.params.targets) || 1, bodies.length - 1));
   const listed = new Set(listOf(st.params.minus));
-  const minus = mode === "intersect" ? bodies : mode === "subtract" ? bodies.slice(targets) : bodies.filter((r) => listed.has(nameOf(r)));
+  const minus = mode === "add" ? [] : mode === "intersect" ? bodies : mode === "subtract" ? bodies.slice(targets) : bodies.filter((r) => listed.has(nameOf(r)));
   const marks = mode === "marks";
   const split = marks && Number(st.params.split) === 1;
   const keptAny = listOf(st.params.kept).length > 0 || Number(st.params.keep) === 1;
   // (a body is named `b/<name>/o` by the step whatever it is called in the model shown: found before the step by that name)
   const boxes = bodies.map((r) => { const n = nameOf(r); const b = Object.values(before.parts).find((p) => p.kind === "body" && (p.ref === r || p.id === n)); return b?.kind === "body" && b.bbox ? b.bbox : null; });
   const carry = Object.fromEntries(["drop", "skip"].filter((k) => st.params[k] !== undefined).map((k) => [k, String(st.params[k])]));
-  const state: CutState = { preset: split ? "parts" : mode === "intersect" ? "intersect" : "subtract", bodies, minus, fuse: marks && Number(st.params.fuse) === 1, discard: marks ? Number(st.params.discard) === 1 : !keptAny, split, edit: st.id, boxes, carry };
+  const state: CutState = { preset: split ? "parts" : mode === "add" ? "add" : mode === "intersect" ? "intersect" : "subtract", bodies, minus, fuse: mode === "add" || (marks && Number(st.params.fuse) === 1), discard: marks ? Number(st.params.discard) === 1 : !keptAny, split, edit: st.id, boxes, carry };
   return { ...state, was: cutKey(state) };
 }

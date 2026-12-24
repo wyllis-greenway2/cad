@@ -49,7 +49,7 @@ import { hintRelations, isPlace } from "../hints.ts";
 import { SNAP_OF, madeItself } from "../snapmap.ts";
 import type { Ref } from "../../shared/ref.ts";
 import { worldRef } from "../../shared/ref.ts";
-import { cutFillOf } from "../../operation/roundbody.ts";
+import { cutFillOf, discOf } from "../../operation/roundbody.ts";
 import { planeOf, objectOf } from "../objects.ts";
 import { planeAcrossCurve, planeTouchingFace } from "../curveplane.ts";
 import { sketchOfEdge } from "../../operation/edgesource.ts";
@@ -124,11 +124,12 @@ function facePlane(s: AppState, over: Ref | null, now: number): AppState {
 /** The round object the selection is, for a model that fills it (`dec_hub_spoke`): a drawn circle, a round face of a body or a circular edge of one: its centre, the direction of its axis and its radius */
 function fillOf(s: AppState): { center: Vec3; normal: Vec3; radius: number } | null {
   const sc = sceneOf(s.session), sel = selectionOf(s.session);
-  if (sel.length !== 1) return null;
+  const own = sel.filter((r, i) => { const p = sc.parts[r]; return !(p?.kind === "line" && p.twin && sel.indexOf(p.twin) >= 0 && sel.indexOf(p.twin) < i); }); // (the two halves of a rim are one edge)
+  if (own.length !== 1) return null;
   const get = (r: Ref) => sc.parts[r];
-  const r = roundOf(get, sel[0]!);
+  const r = roundOf(get, own[0]!) ?? discOf(sc, own[0]!); // (or the flat round end of a block)
   if (!r) return null;
-  const part = get(sel[0]!);
+  const part = get(own[0]!);
   let normal = r.normal ?? null;
   if (!normal && part && part.plane) { const pl = get(part.plane); if (pl?.kind === "plane") normal = normalOfPlane(pl); }
   return normal ? { center: r.center, normal, radius: r.radius } : null;
@@ -1051,6 +1052,12 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     const sc = sceneOf(s.session), step = lockStepOf(sc, s.op);
     const own = wallRelationLock(sc, s.op); // (a round wall of a body that is not linked: its lock is a diameter relation like any other, `in_2936`)
     if (own && (wallRelation(sc, s.op, true) || !step)) return withSession(s, run(s.session, own, { watchAll: true }));
+    if (s.op.made && !s.op.edit && (s.op.kind === "edge" || s.op.kind === "hollow" || s.op.kind === "pushpull" || s.op.kind === "extrude")) { // (a step a drag has just made, its operation still open: it is made again with the lock, so the history keeps one command for the next drag or number to replace)
+      const locked = { ...s.op, locked: !isLocked(sc, s.op) };
+      const back = takeBackLast(s.session);
+      const made = runOp(back, locked);
+      return made && made.session.history !== back.history ? { ...withSession(s, made.session), op: locked } : s;
+    }
     if (!step) return { ...s, session: { ...s.session, message: "make the step first, then its number can be locked" } };
     return withSession(s, run(s.session, { type: "setStepParams", id: step, params: { locked: isLocked(sc, s.op) ? 0 : 1 } }));
   }

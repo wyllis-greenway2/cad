@@ -95,11 +95,17 @@ export const PLANETARY_HINTS: Partial<Record<GearKey, string>> = {
   clearance: "Gap between a tooth tip and the bottom of its partner's gap, in modules. 0.25 is standard.",
 };
 /** The name the box shows for the kind of gear being made. */
-export function gearTitle(g: { planetary?: true; face?: "gear" | "pinion"; spiral?: true; crown?: true; bevel?: true; internal?: boolean; rack?: boolean; pulley?: string; sprocket?: true; iso?: true; cycloidal?: true; mesh?: unknown }): string {
-  const what = g.face === "gear" ? "Face gear" : g.face === "pinion" ? "Spur pinion (for a face gear)" : g.spiral ? "Spiral bevel gear" : g.crown ? "Crown gear" : g.bevel ? "Bevel gear (approximation)" : g.pulley ? `${g.pulley === "2GT" ? "GT2" : g.pulley === "3GT" ? "GT3" : g.pulley === "HTD5M" ? "HTD 5M" : "HTD 8M"} pulley` : g.sprocket ? (g.iso ? "ISO sprocket" : "Sprocket") : g.cycloidal ? (g.internal ? "Clock ring" : g.rack ? "Clock rack" : "Clock gear") : g.rack ? "Rack" : g.internal ? "Ring gear" : "Gear";
+export function gearTitle(g: { planetary?: true; face?: "gear" | "pinion"; spiral?: true; crown?: true; bevel?: true; internal?: boolean; rack?: boolean; pulley?: string; sprocket?: true; iso?: true; cycloidal?: true; worm?: true; wheel?: true; hypoid?: boolean; mesh?: { src: { spec: { worm?: unknown; wheel?: unknown } } } }): string {
+  const worm = !!g.worm || !!g.mesh?.src.spec.wheel, wheel = !!g.wheel || !!g.mesh?.src.spec.worm; // (a partner made by Mesh gear: a worm's is its wheel, a wheel's its worm)
+  const what = worm ? "Worm" : wheel ? "Worm wheel" : g.hypoid ? "Hypoid bevel gear" : g.face === "gear" ? "Face gear" : g.face === "pinion" ? "Spur pinion (for a face gear)" : g.spiral ? "Spiral bevel gear" : g.crown ? "Crown gear" : g.bevel ? "Bevel gear (approximation)" : g.pulley ? `${g.pulley === "2GT" ? "GT2" : g.pulley === "3GT" ? "GT3" : g.pulley === "HTD5M" ? "HTD 5M" : "HTD 8M"} pulley` : g.sprocket ? (g.iso ? "ISO sprocket" : "Sprocket") : g.cycloidal ? (g.internal ? "Clock ring" : g.rack ? "Clock rack" : "Clock gear") : g.rack ? "Rack" : g.internal ? "Ring gear" : "Gear";
   if (g.planetary) return "Planetary gear set";
   return g.mesh ? `${what} (meshing)` : what;
 }
+
+/** What a pulley's numbers mean where it differs from a gear's: its clearance is in mm, not in modules. */
+export const PULLEY_HINTS: Partial<Record<GearKey, string>> = {
+  clearance: "Extra groove size in mm, all round the belt tooth. Left empty, the belt's usual value.",
+};
 
 /** A line for the bore fields that says what the standard gives for the bore as it is now (`in_690`); null for the other fields or a bore the DIN 6885 table does not cover (6 to 38 mm). */
 export function boreHint(key: GearKey, bore: number): string | null {

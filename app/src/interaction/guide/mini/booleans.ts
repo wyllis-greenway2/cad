@@ -1,6 +1,6 @@
-// The Boolean tools mini lesson (`dec_mini_lessons`, `in_3251`): Add, Subtract (things picked first; marks turned over, a cutter kept, several cutters, several bodies cut, picking after the tool, the step changed later), Intersect and Parts, each on bodies made to show it.
+// The Boolean tools mini lesson (`dec_mini_lessons`, `in_3251`): Add, Subtract (things picked first; marks turned over, a cutter kept, several cutters, several bodies cut, the switches Fuse positive and Cut at intersections, a body taken out again, picking after the tool, the step changed later), Intersect and Parts, each on bodies made to show it.
 // What is worked on is picked first (double-click a body, Shift for more), then the tool is pressed. A chapter ends when its result is taken back, so it stays to be looked at.
-import { block, inBar, lastStep, onRing, type Chapter, type Course, type Step } from "./kit.ts";
+import { block, lastStep, onRing, type Chapter, type Course, type Step } from "./kit.ts";
 import type { Facts } from "../facts.ts";
 import { drawCircle, drawRectangle } from "../../../operation/build.ts";
 import { nextId } from "../../../operation/scene.ts";
@@ -31,6 +31,8 @@ const three = (s: Session): Session => bar(two(s), "lesson-b3", [-12, -40, 0], 2
 const pins = (s: Session): Session => pin(pin(block(s, 60, 40, 12), "lesson-p1", [-16, 0, 4], 7, 18), "lesson-p2", [16, 0, 4], 7, 18);
 /** two blocks side by side, and one bar across both */
 const across = (s: Session): Session => bar(bar(bar(s, "lesson-a1", [-18, 0, 0], 22, 34, 20), "lesson-a2", [18, 0, 0], 22, 34, 20), "lesson-a3", [0, 0, 10], 70, 10, 16);
+/** `two` with a pin standing through the low block */
+const pinned = (s: Session): Session => pin(two(s), "lesson-p1", [-22, 0, 4], 6, 30);
 /** `two` with the tall block already taken out of the low one, to be changed */
 function cut(s: Session): Session {
   const out = two(s);
@@ -48,6 +50,9 @@ const PIN2: readonly Vec3[] = [[16, 0, 22]];
 const BLOCK1: readonly Vec3[] = [[-18, 12, 20]];
 const BLOCK2: readonly Vec3[] = [[18, 12, 20]];
 const BAR: readonly Vec3[] = [[0, 0, 26]];
+const FAR: readonly Vec3[] = [[-12, -40, 20]];
+const LOW: readonly Vec3[] = [[-10, 14, 20]]; // (the low block clear of the pin)
+const PINTOP: readonly Vec3[] = [[-22, 0, 34]];
 
 // ---- the steps ----
 type Test = (f: Facts) => boolean;
@@ -62,7 +67,7 @@ function menu(item: string, itemName: string, ready: Test): Step[] {
     { id: "item", title: `Pick ${itemName}`, say: `Click ${itemName} in the menu.`, how: "ring", when: (f) => away(f) && onRing(f, "boolean"), target: [{ ringItem: item }] },
     { id: "boolean", title: "Open Boolean", say: "Click Boolean in the menu.", how: "ring", when: (f) => away(f) && onRing(f, "shape"), target: [{ ringItem: "boolean" }] },
     { id: "shape", title: "Open Shape", say: "Click Shape in the menu.", how: "ring", when: (f) => away(f) && onRing(f, "root"), target: [{ ringItem: "shape" }] },
-    { id: "ring", title: "Open the circle menu", say: "Right-click an empty spot.", how: "rightclick", when: (f) => away(f) && !f.ring.open },
+    { id: "ring", title: "Open the circle menu", say: "Right-click an empty spot.", how: "menu", when: (f) => away(f) && !f.ring.open },
   ];
 }
 /** picking whole bodies, in this order, before the tool */
@@ -77,7 +82,9 @@ const minus = (f: Facts): string => (f.cutMinus ?? []).join("");
 const kept = (f: Facts): boolean => !f.options?.includes("cut:discard");
 const make = (when: Test = () => true): Step => confirm("Make the cut", "Right-click an empty spot to make the cut.", (f) => cutting(f) && when(f));
 const flip = (id: string, title: string, say: string, mask: number, when: Test): Step => ({ id, title, say, how: "click", when: (f) => cutting(f) && when(f), target: [{ dom: [`[data-guide-part="cut${mask}"]`] }] }); // i18n:ok a selector
-const keepTool = (group: string, when: Test): Step => ({ id: "keep", title: "Keep the cutter", say: "Turn off Delete negative so the cutter stays.", how: "click", when: (f) => when(f) && !kept(f), target: [{ dom: [`[data-guide-choice="${group}:cut:discard"]`] }] }); // i18n:ok a selector
+const keepTool = (group: string, when: Test, title = "Keep the cutter", say = "Turn off Delete negative so the cutter stays."): Step => ({ id: "keep", title, say, how: "click", when: (f) => when(f) && !kept(f), target: [{ dom: [`[data-guide-choice="${group}:cut:discard"]`] }] }); // i18n:ok a selector
+/** one of the tool's switches is turned on, on its bar */
+const turnOn = (id: "fuse" | "split", title: string, say: string, when: Test): Step => ({ id, title, say, how: "click", when: (f) => cutting(f) && !f.options?.includes(`cut:${id}`) && when(f), target: [{ dom: [`[data-guide-choice="Subtract:cut:${id}"]`] }] }); // i18n:ok a selector
 /** the body to cut, then the cutter, on the two blocks */
 const lowThenTall = (): Step[] => [
   ...menu("combine:subtract", "Subtract", (f) => f.bodiesPicked === 2),
@@ -99,6 +106,8 @@ const asked = (c: Chapter): Chapter => {
   const [mode, say] = ASKED[c.ops[0] as keyof typeof ASKED];
   return { ...c, astray: { when: (f) => f.steps.some((s) => s.kind === "combine" && s.params?.mode !== mode), say } };
 };
+/** a Subtract whose switches are part of what is asked: it is written as a step of its own kind (`cut.ts`, `marks`) */
+const marked = (c: Chapter, key: "fuse" | "split", say: string): Chapter => ({ ...c, astray: { when: (f) => { const s = lastStep(f, "combine"); return !!s && (s.params?.mode !== "marks" || Number(s.params?.[key]) !== 1); }, say } });
 /** "Cut one body with another": the low block is the one cut, not the tall one */
 const lowCut = (c: Chapter): Chapter => ({ ...c, astray: { when: (f) => { const s = lastStep(f, "combine"); return !!s && (s.params?.mode !== "subtract" || !s.made?.[0]?.includes(f.steps[0]!.id)); }, say: "That was not it. Try again: cut the low block with the tall one." } });
 
@@ -148,6 +157,32 @@ const CHAPTERS: readonly Chapter[] = [
     more("two", "Add a block", "Hold Shift and double-click the other block.", BLOCK2, 1),
     first("Pick the bodies", "Double-click this block: it will be cut.", BLOCK1),
   ]),
+  chapter("fuse", "Join while cutting", ["subtract", "union"], pinned, ["undone:combine"], [
+    look("Both blocks are one, with the hole. Press Ctrl+Z."),
+    make((f) => minus(f) === "3" && !!f.options?.includes("cut:fuse")),
+    turnOn("fuse", "Join the + bodies", "Turn on Fuse positive to join the + bodies.", (f) => minus(f) === "3"),
+    flip("flip2", "Turn a mark over", "Click the minus on the tall block so it adds.", 2, (f) => minus(f) === "23"),
+    ...menu("combine:subtract", "Subtract", (f) => f.bodiesPicked === 3),
+    more("three", "Add the pin", "Hold Shift and double-click the pin.", PINTOP, 2),
+    more("two", "Add the tall block", "Hold Shift and double-click the tall block.", RIGHT, 1),
+    first("Pick the bodies", "Double-click the low block to pick it.", LOW),
+  ]),
+  chapter("split", "Split where bodies cross", ["subtract", "parts"], two, ["undone:combine"], [
+    look("Every piece is its own body. Press Ctrl+Z."),
+    confirm("Make it", "Right-click an empty spot to make it.", (f) => cutting(f) && kept(f) && !!f.options?.includes("cut:split")),
+    keepTool("Subtract", (f) => cutting(f) && !!f.options?.includes("cut:split"), "Keep every piece", "Turn off Delete negative to keep every piece."),
+    turnOn("split", "Split the bodies", "Turn on Cut at intersections.", () => true),
+    ...lowThenTall(),
+  ]),
+  chapter("takeout", "Take a body out again", ["subtract"], three, ["undone:combine"], [
+    look("The far block was left alone. Press Ctrl+Z."),
+    make((f) => f.bodiesPicked === 2),
+    { id: "out", title: "Take one out", say: "Click the far block to leave it out.", how: "click", when: (f) => cutting(f) && f.bodiesPicked === 3, target: [{ spot: FAR }] },
+    ...menu("combine:subtract", "Subtract", (f) => f.bodiesPicked === 3),
+    more("three", "Add the far block", "Hold Shift and double-click the far block.", FAR, 2),
+    more("two", "Add the tall block", "Hold Shift and double-click the tall block.", RIGHT, 1),
+    first("Pick the body to cut", "Double-click the low block: the one to cut.", LEFT),
+  ]),
   chapter("askafter", "Pick after the tool", ["subtract"], three, ["undone:combine"], [
     look("Cut without picking first. Press Ctrl+Z."),
     make((f) => f.bodiesPicked === 2),
@@ -164,13 +199,15 @@ const CHAPTERS: readonly Chapter[] = [
   ]),
   chapter("intersect", "Keep the overlap", ["intersect"], two, ["undone:combine"], [
     look("Only the shared part is left. Press Ctrl+Z."),
-    confirm("Make it", "Right-click an empty spot to make it.", (f) => inBar(f, "intersect")),
-    ...menu("combine:intersect", "Intersect", (f) => f.bodiesPicked === 0),
+    confirm("Make it", "Right-click an empty spot to make it.", (f) => f.cutting === "intersect" && f.bodiesPicked === 2),
+    ...menu("combine:intersect", "Intersect", (f) => f.bodiesPicked === 2),
+    more("two", "Add the tall block", "Hold Shift and double-click the tall block.", RIGHT, 1),
+    first("Pick the bodies", "Double-click the low block to pick it.", LEFT),
   ]),
-  chapter("overlapkeep", "Overlap, and keep a body", ["intersect"], two, ["undone:combine"], [
-    look("The overlap, and the tall block too. Press Ctrl+Z."),
+  chapter("overlapkeep", "Overlap, and keep the bodies", ["intersect"], two, ["undone:combine"], [
+    look("The overlap, and both blocks too. Press Ctrl+Z."),
     confirm("Make it", "Right-click an empty spot to make it.", (f) => f.cutting === "intersect" && kept(f)),
-    keepTool("Intersect", (f) => f.cutting === "intersect"),
+    keepTool("Intersect", (f) => f.cutting === "intersect", "Keep the blocks", "Turn off Delete negative so the blocks stay."),
     ...menu("combine:intersect", "Intersect", (f) => f.bodiesPicked === 2),
     more("two", "Add the tall block", "Hold Shift and double-click the tall block.", RIGHT, 1),
     first("Pick the bodies", "Double-click the low block to pick it.", LEFT),
@@ -184,4 +221,4 @@ const CHAPTERS: readonly Chapter[] = [
   ]),
 ];
 
-export const BOOLEANS: Course = { id: "boolean", name: "Boolean tools", group: "Shape", chapters: CHAPTERS.map((c) => (c.id === "subtract" ? lowCut(c) : asked(c))) };
+export const BOOLEANS: Course = { id: "boolean", name: "Boolean tools", group: "Shape", chapters: CHAPTERS.map((c) => (c.id === "subtract" ? lowCut(c) : c.id === "fuse" ? marked(c, "fuse", "That was not it. Try again: turn on Fuse positive.") : c.id === "split" ? marked(c, "split", "That was not it. Try again: turn on Cut at intersections.") : asked(c))) };

@@ -173,7 +173,7 @@ test("[in_2705] a step opened again by its pencil has its marks as they were; un
   assert.equal(back.session.history.commands.length, made.session.history.commands.length);
 });
 
-test("[in_2705] the History row of a Subtract or an Intersect has a pencil, though the step has no number; an Add, which asks nothing, has none (seen missing in a page, `in_2740`)", () => {
+test("[in_2705] the History row of a Subtract or an Intersect has a pencil, though the step has no number; so has an Add of two bodies or more (seen missing in a page, `in_2740`)", () => {
   const rowOf = (st: AppState) => { const id = lastStep(st.session).id; return panelOf("history", scene(st.session), [], {}, null, st.session.history)!.rows.find((r) => r.id === id)!; };
   const sub = rowOf(enter(subtracting()));
   assert.equal(sub.reopen, BOOLEAN_PENCIL, "the pencil that opens the tool again");
@@ -181,7 +181,7 @@ test("[in_2705] the History row of a Subtract or an Intersect has a pencil, thou
   const both = rowOf(enter(reduce(start(three(), [A, BAR]), { type: "runAction", id: "combine:intersect" }, env)));
   assert.equal(both.reopen, BOOLEAN_PENCIL);
   const add = rowOf(reduce(start(three()), { type: "runAction", id: "combine:add" }, env));
-  assert.equal(add.reopen, undefined, "nothing to open again");
+  assert.equal(add.reopen, BOOLEAN_PENCIL, "an Add opens again too, every body at plus");
 });
 
 test("[in_2705] a step of an older file opens with what it kept: `keep: 1` shows a Delete negative off, and a change writes it the new way", () => {

@@ -222,6 +222,16 @@ function applyProject(s: AppState): AppState {
 export function advanceSubtract(s: AppState): AppState {
   return s.awaiting?.project ? applyProject(s) : s;
 }
+/**
+ * A boolean step opened again by its pencil takes where its bodies stood from the model before it. The first time the kernel has not made that model yet, so a body the step used up had no box, and so no mark and
+ * no button, until the step was closed and opened again: the boxes still missing are filled in when the kernel answers.
+ */
+export function fillBooleanBoxes(s: AppState): AppState {
+  const boxes = s.cut?.edit ? s.cut.boxes : undefined;
+  if (!s.cut?.edit || !boxes?.some((b) => !b)) return s;
+  const again = reopenBooleanCut(s.session, s.cut.edit)?.boxes;
+  return again?.some((b, i) => !!b && !boxes[i]) ? { ...s, cut: { ...s.cut, boxes: boxes.map((b, i) => again[i] ?? b) } } : s;
+}
 /** The pencil of a boolean step: the tool again, as the step has it, on the bodies as they stood before it. `at`: the state gone to the step. Null when it is no such step. */
 export function reopenBoolean(at: AppState, id: string): AppState | null {
   const cut = reopenBooleanCut(at.session, id);

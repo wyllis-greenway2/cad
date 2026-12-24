@@ -114,6 +114,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
         status.style.color = "";
         f.shown.forEach((n, i) => {
           const line = document.createElement("div");
+          if (n.lesson) line.dataset.lesson = ""; // (the guide's words: kept sharp while the circle menu is open)
           const words = tr(n.text); // (in the language chosen, `dec_languages`; a refusal is told by its English words)
           if (words) { const hint = i === 0 ? statusHint : createLongHint(); hint.set(words.charAt(0).toUpperCase() + words.slice(1), (ctx.touch || COARSE) && !n.whole); line.append(hint.el); } // (a capital first letter: `in_2671`)
           if (words && ERROR_WORDS.test(n.text)) line.prepend(warnMark()); // (a refusal has the red icon before its words, a success is as it is)

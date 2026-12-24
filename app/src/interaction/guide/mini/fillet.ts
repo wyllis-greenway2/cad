@@ -67,7 +67,7 @@ const pickFront = pick("edge", "Pick an edge", "Click the front edge of the top.
 const tool = (ready: (f: Facts) => boolean): Step[] => [
   { id: "item", title: "Pick Fillet chamfer", say: "Click Fillet chamfer in the menu.", how: "ring", when: (f) => !opened(f) && onRing(f, "shape"), target: [{ ringItem: "op:edge" }] },
   { id: "group", title: "Open Shape", say: "Click Shape in the menu.", how: "ring", when: (f) => !opened(f) && onRing(f, "root"), target: [{ ringItem: "shape" }] },
-  { id: "ring", title: "Open the circle menu", say: "Right-click an empty spot.", how: "rightclick", when: (f) => !opened(f) && !f.ring.open && ready(f) },
+  { id: "ring", title: "Open the circle menu", say: "Right-click an empty spot.", how: "menu", when: (f) => !opened(f) && !f.ring.open && ready(f) },
 ];
 const oneEdge = tool((f) => f.pick.edges >= 1);
 /** a step inside the open operation */

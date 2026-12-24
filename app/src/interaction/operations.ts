@@ -79,6 +79,8 @@ export interface Op {
   ranks?: string;
   /** fillet / chamfer: the two flat faces each straight edge lies between (`edgeSignatures`) */
   sigs?: string;
+  /** the lock by the number, pressed while the step a drag made is still open: the step is made with it (`op:lock`) */
+  locked?: boolean;
   /** extrude: the step's params for the figures drawn inside the one extruded (holes in it) and for sibling figures extruded with it */
   figs?: Record<string, string>;
   /** extrude and push / pull: the figure's or face's middle and the direction along which the distance is measured */
@@ -893,10 +895,12 @@ export const valueOf = (op: Op): number | null => {
  * with the file, and while it is on the arrow and the typed number leave it as it is until the lock is let go (the lock by the number).
  */
 export function lockStepOf(scene: Scene, op: Op | null): string | null {
+  const open = op?.roundStep ?? (op?.kind === "hollow" ? op.stepOpen : undefined); // (a fillet, chamfer or hollow step opened again: its size is that step's)
+  if (open && scene.steps.some((x) => x.id === open)) return open;
   const e = op?.edit as { kind?: string; step?: string } | undefined;
   return e && (e.kind === "depth" || e.kind === "stepDepth" || e.kind === "edgeSize") && e.step && scene.steps.some((x) => x.id === e.step) ? e.step : null;
 }
-export const isLocked = (scene: Scene, op: Op | null): boolean => { const w = op?.edit?.kind === "radius" && !op.edit.arc ? op.edit : null; if (w) return !!wallDiameter(scene, w); if (wallRelation(scene, op)) return true; const id = lockStepOf(scene, op); return !!id && Number(scene.steps.find((x) => x.id === id)?.params.locked) === 1; }; // (a wall's lock is looked for by its circle each time: the relation a lock click made after the operation opened is the lock too)
+export const isLocked = (scene: Scene, op: Op | null): boolean => { if (op?.made && op.locked !== undefined) return op.locked; const w = op?.edit?.kind === "radius" && !op.edit.arc ? op.edit : null; if (w) return !!wallDiameter(scene, w); if (wallRelation(scene, op)) return true; const id = lockStepOf(scene, op); return !!id && Number(scene.steps.find((x) => x.id === id)?.params.locked) === 1; }; // (a wall's lock is looked for by its circle each time: the relation a lock click made after the operation opened is the lock too)
 /**
  * How far (mm) a face's own plane, as the kernel has it, may stand from the triangles drawn of that face and still be taken for it: the triangles are single precision, and a lasting name is given to the face found
  * on its plane to this much (`compiler/body.ts`, `stableOf`). A distance worked out from two named planes that differs from the one the triangles give by more is not of those two faces, and the triangles' is kept.
@@ -1297,11 +1301,14 @@ function markedPreview(c: Command | null): Command | null {
   if (c?.type !== "addStep" || c.step.type !== "extrude") return c;
   return { ...c, step: { ...c.step, params: { ...c.step.params, preview: 1 } } };
 }
+/** The lock on every step a command adds: several figures, several faces or a figure copied from the body's edges make a batch of them */
+const lockedSteps = (c: Command, locked: number): Command => (c.type === "addStep" ? { ...c, step: { ...c.step, params: { ...c.step.params, locked } } } : c.type === "batch" ? { ...c, commands: c.commands.map((x) => lockedSteps(x, locked)) } : c);
 export function opCommand(scene: Scene, op: Op, opts: { preview?: boolean; /** the step as the operation has it, with the pieces of its figure as they are (the picture while a size is set) */ raw?: boolean } = {}): Command | null {
   // one place for every step made from drawn figures (extrude, revolve, loft, sweep): a figure that has sides cut from the body's edges is drawn again as sketch lines before the step is made, so no operation has to remember it (`in_2217`)
   const c = opCommandCore(scene, op, opts);
   const made = c && !opts.raw ? materializedSteps(scene, c) : c;
-  return made && !opts.raw && !opts.preview ? withWallLock(scene, op, made) : made;
+  const kept: Command | null = op.locked === undefined || !made ? made : made.type === "setStepParams" ? { ...made, params: { ...made.params, locked: op.locked ? 1 : 0 } } : lockedSteps(made, op.locked ? 1 : 0);
+  return kept && !opts.raw && !opts.preview ? withWallLock(scene, op, kept) : kept;
 }
 /**
  * A round wall of a body that keeps its diameter by a lock (a diameter relation on the wall, `wallRelation`; `dec_sketch_body_link` rules 6 and 14) and is given a new size: the lock takes the new number in the same

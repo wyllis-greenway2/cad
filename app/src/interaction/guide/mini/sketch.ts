@@ -260,7 +260,7 @@ const OFFSET_FACE: Chapter = {
     step("type", "Type the distance", "Type -4, then press Enter. A minus goes inwards.", "type", (f) => inBar(f, "offset") && f.arrow, [{ arrow: true }]),
     { id: "item", title: "Pick Offset", say: "Click Offset in the menu.", how: "ring", when: (f) => f.ring.open && f.ring.level === "sketch", target: [{ ringItem: "op:offset" }] },
     { id: "group", title: "Open Sketch", say: "Click Sketch in the menu.", how: "ring", when: (f) => f.ring.open && f.ring.level === "root", target: [{ ringItem: "sketch" }] },
-    step("menu", "Open the circle menu", "Right-click an empty spot.", "rightclick", (f) => !f.ring.open && !inBar(f, "offset") && (f.picked > 0 || f.sketching)),
+    step("menu", "Open the circle menu", "Right-click an empty spot.", "menu", (f) => !f.ring.open && !inBar(f, "offset") && (f.picked > 0 || f.sketching)),
     step("face", "Pick a face first", "Click the top of the block.", "click", (f) => !f.ring.open && !f.sketching && !inBar(f, "offset") && f.picked === 0, spot(FACE_TOP)),
   ],
 };
@@ -283,7 +283,7 @@ function fromFace(id: string, name: string, kind: "construction" | "reference" |
       { id: "kind", title: `${label} lines`, say, how: "click", when: (f) => inBar(f, "project") && f.picked > 0, target: dom(choose(`kind:${kind}`)) },
       step("body", "Pick the face", "Click the top of the block.", "click", (f) => inBar(f, "project") && f.picked === 0, spot(TOP)),
       ...projectRing,
-      step("sketching", "Open the circle menu", "Right-click an empty spot.", "rightclick", (f) => !f.ring.open && !inBar(f, "project") && (f.picked > 0 || f.sketching)),
+      step("sketching", "Open the circle menu", "Right-click an empty spot.", "menu", (f) => !f.ring.open && !inBar(f, "project") && (f.picked > 0 || f.sketching)),
       step("face", "Pick a face first", "Click the top of the block.", "click", (f) => noSketch(f) && f.picked === 0 && !f.ring.open, spot(TOP)),
     ],
   };
@@ -303,7 +303,7 @@ function ontoFloor(id: string, name: string, picked: boolean, say: string, title
       step("body", title, say, "click", (f) => inBar(f, "project") && f.picked === 0 && what(f), spot(p)),
       ...(picked ? [step("what", "Faces and edges", "Click Faces and edges: only what you click is copied.", "click", (f) => inBar(f, "project") && !what(f), dom(choose("what:picked")))] : []),
       ...projectRing,
-      step("menu", "Open the circle menu", "Right-click an empty spot.", "rightclick", (f) => !f.ring.open && !inBar(f, "project")),
+      step("menu", "Open the circle menu", "Right-click an empty spot.", "menu", (f) => !f.ring.open && !inBar(f, "project")),
     ],
   };
 }
@@ -383,7 +383,7 @@ const planeTop = at(9, -5, 10);
 const planeRing: Step[] = [
   { id: "item", title: "Pick Offset plane", say: "Click Offset plane in the menu.", how: "ring", when: (f) => f.ring.open && f.ring.level === "sketch", target: [{ ringItem: "op:offsetplane" }] },
   { id: "group", title: "Open Sketch", say: "Click Sketch in the menu.", how: "ring", when: (f) => f.ring.open && f.ring.level === "root", target: [{ ringItem: "sketch" }] },
-  step("menu", "Open the circle menu", "Right-click an empty spot.", "rightclick", (f) => !inBar(f, "offsetplane") && !f.ring.open && f.picked > 0),
+  step("menu", "Open the circle menu", "Right-click an empty spot.", "menu", (f) => !inBar(f, "offsetplane") && !f.ring.open && f.picked > 0),
   step("face", "Pick the top face", "Click the top of the block.", "click", (f) => !inBar(f, "offsetplane") && !f.ring.open && f.picked === 0, spot(planeTop)),
 ];
 const plane = (id: string, name: string, steps: Step[]): Chapter => ({ id, name, ops: ["offsetplane"], build: (s) => block(s, 40, 30, 10), done: ["plane.offset"], steps });
@@ -404,7 +404,7 @@ const PLANE_SKETCH = plane("offsetplane-sketch", "From inside a sketch", [
   step("type", "Distance", "Type 10, then press Enter.", "type", (f) => inBar(f, "offsetplane"), [{ arrow: true }]),
   step("button", "Offset plane button", "Click the Offset plane button at the bottom.", "click", (f) => f.sketching && !f.ring.open && !inBar(f, "offsetplane"), dom('[data-guide-part="offsetPlane"]')),
   { id: "group", title: "Start a sketch", say: "Click Sketch in the menu.", how: "ring", when: (f) => f.ring.open && !f.sketching, target: [{ ringItem: "sketch" }] },
-  step("menu", "Open the circle menu", "Right-click an empty spot.", "rightclick", (f) => !f.ring.open && !f.sketching && f.picked > 0),
+  step("menu", "Open the circle menu", "Right-click an empty spot.", "menu", (f) => !f.ring.open && !f.sketching && f.picked > 0),
   step("face", "Pick the top face", "Click the top of the block.", "click", (f) => !f.ring.open && !f.sketching && f.picked === 0, spot(planeTop)),
   step("esc", "Close the menu", "Press Esc.", "type", (f) => f.ring.open && f.sketching),
 ]);
