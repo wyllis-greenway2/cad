@@ -15,6 +15,13 @@ const fonts: FontBytes = async (id) => { asked.push(id); return gunzipSync(readF
 const text = (b: Uint8Array): string => Buffer.from(b).toString("latin1");
 const page = (words: string) => [{ size: [210, 297] as [number, number], ops: [{ k: "text" as const, at: [20, 20] as [number, number], text: words, size: 5, anchor: "start" as const, layer: "text" as const }] }];
 
+test("a sign no font has fetches one of the big fonts at most, not all four", async () => {
+  const got: FontId[] = [];
+  const shaper = await prepareShaper(["⌀5"], "de", async (id) => { got.push(id); return fonts(id); });
+  assert.equal(shaper.can("⌀5"), false);
+  assert.ok(got.every((id) => id === "latin" || id === "sc"), got.join());
+});
+
 test("the sheet says its words in Japanese, and in English with a note when the font cannot be fetched", async () => {
   await loadLanguage("ja");
   language.code = "ja";

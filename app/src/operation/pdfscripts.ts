@@ -29,7 +29,8 @@ function scriptOf(c: number, han: FontId): FontId | null {
 function wanted(c: number, word: string, lang: string, before: FontId | null): FontId[] {
   const han = hanFont(word, lang), own = scriptOf(c, han);
   const first: FontId[] = own ? [own] : before ? [before, "latin"] : ["latin", han];
-  return CJK.includes(first[0]!) || (c >= 0x2000 && !own) ? [...new Set<FontId>([...first, han, ...CJK])] : first;
+  if (!own && c >= 0x2000) return [...new Set<FontId>([...first, han])]; // (a sign no font may have, "⌀": one of the big fonts is tried for it, not all four)
+  return CJK.includes(first[0]!) ? [...new Set<FontId>([...first, han, ...CJK])] : first;
 }
 
 type Hb = typeof import("harfbuzzjs");
