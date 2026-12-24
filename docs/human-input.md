@@ -14065,3 +14065,7 @@ Said on the list of app faults being mended: item 4 was "a typed or locked face 
 > Okay lets plan on working on honesty, but before we do so, where are we? are we in the realm of usable? are we comparable to other mainstream cad programs? Do we have any fixes left for known problems that we should apply? I know you had agents working on something earlier.
 
 ("honesty" is the word of the AI's last answer: when the app is not sure it found the same face or edge, it says so and lets the person pick again. Planning it is wanted; nothing about how is decided. No tests authorised.)
+
+## in_3372 — 2026-12-24 — directive
+
+> okay can we build this into the actual app and then we can go back to improving the screws etc, but first can you tell me what is the plan for the UI? when and how does the part doctor show up and what does it look like?

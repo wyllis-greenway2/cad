@@ -10703,3 +10703,7 @@ The Boolean fault mended (`in_3364`, `in_3365`): merging faces in a boolean rewr
 
 ## Handoff 2958 — 2026-12-24
 `in_3371`: the owner wants the app's honesty about unsure references planned next. Status check of the known naming faults by reading (no code changed, no tests run): a lost name is normally a loud error; silent cases remain where something is found by place or likeness; there is no way to pick a lost face or edge again. Four small mends need no decision (the broken-round message, the unsure note for a sketch on a divided face, grid repeat copy numbering, gear step ids): **asked, not yet answered.** A testing session is still owed for the naming mends.
+
+## Handoff 2959 — 2026-12-24
+
+`in_3372`: the file doctor is to go into `app/`, the screws after; the UI plan was asked for first. Proposed, not approved, nothing built: offered at import and from the import's pencil, preview with each surface switchable, the fine result saved as STL or 3MF first (the app cannot hold it as a body of triangles), an editable solid after. Checked: check_docs.
