@@ -13877,3 +13877,10 @@ The answer to the AI's recommendation not to show the winning order of rounds fi
 ## in_3330 — 2026-12-23 — directive
 
 > The boolean subtract tool doesn't work at all, it is terrible. Boolean subtract should go into wire-frame like the parts boolean operation, and just let swap who cuts who, and let you  keep or toss the cutter with the plus minus toggle thing that the parts boolean operation uses
+
+
+## in_3340 — 2026-12-24 — directive
+
+(to "Should I start with the safe batch of deletions and small fixes?", after the survey of what else to clean up in the code)
+
+> Do the safe batch
