@@ -14304,3 +14304,8 @@ Asks for the plan to build photo to sketch into the app (`q_photo_to_cad`).
 Surface clearance, with two screenshots of a bored pipe (adding 0.58, removing 4.72 per side): the ghost's ring on the pipe end shows only for the first.
 
 > I can see it when it moves inward but not outward into the part itself, then I cannot see the pipe end of the yellow body
+
+## in_3424 — 2026-12-24 — directive
+Surface clearance: drop downs that close, not lists that are always open.
+
+> I think the clearance menu needs real drop downs, not always open lists, that makes it more clear who belongs to what

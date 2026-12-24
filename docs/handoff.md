@@ -10814,3 +10814,7 @@ Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date un
 ## Handoff 2988 — 2026-12-24
 
 `in_3423`: a clearance that takes material off draws its whole ghost, so its ends show on the neighbouring faces; smaller polygon offset on the ghost (the thin streaks in the screenshots are likely from the old one; not tried). No tests. Checked: typecheck, i18n, words, layers, docs.
+
+## Handoff 2989 — 2026-12-24
+
+`in_3424`: the clearance panel's two lists are drop downs (`ui/fitlist.ts`). Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
