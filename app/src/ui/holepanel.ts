@@ -8,7 +8,7 @@ import { C, LEADING, PAD, SPACE, TEXT_SIZE } from "../shared/style.ts";
 import { forDevice } from "../shared/words.ts";
 import { roughLength, roughLengthText, unitName } from "../shared/units.ts";
 
-export interface HolePanelValues { kind: string; size: string; by: string; value: string; ends: string; corners: string; offset: string; shift: string; depth: string; far: string; drill: string; insert: string; length: string; rows: string; rowCount: string; rowGap: string; washer: string; /** the clearance: close, normal or loose */ fit: string; /** the hole's own numbers, each typed over the standard's; empty is the standard's (`in_2704`) */ holeDia: string; tapDia: string; threadDia: string; pitch: string; boreDia: string; boreDepth: string; sinkDia: string; sinkAngle: string; /** "yes": one fastener where the face is clicked, in place of rows */ one: string }
+export interface HolePanelValues { kind: string; size: string; by: string; value: string; ends: string; corners: string; offset: string; shift: string; depth: string; far: string; drill: string; insert: string; length: string; rows: string; rowCount: string; rowGap: string; washer: string; /** the clearance: close, normal or loose */ fit: string; /** the hole's own numbers, each typed over the standard's; empty is the standard's (`in_2704`) */ holeDia: string; tapDia: string; threadDia: string; pitch: string; boreDia: string; boreDepth: string; sinkDia: string; sinkAngle: string; /** the thread engagement in percent; empty is the chart's tap drill */ engagement: string; /** "yes": one fastener where the face is clicked, in place of rows */ one: string }
 /** What the panel shows: the choices of the receiver and the size, the values, which surface is selected (a face, a line, or none yet), and a line of words (how many holes, or why none). */
 export interface HolePanelView { kinds: { id: string; label: string }[]; sizes: string[]; values: HolePanelValues; mode: "face" | "line" | "picked" | "one" | "none"; /** the clearances to choose from, each with its diameter for the size */ fits: { id: string; label: string }[]; /** what each box of the hole's own numbers holds while it is empty: the standard's number for the type and the size */ standard: Record<"holeDia" | "tapDia" | "threadDia" | "pitch" | "boreDia" | "boreDepth" | "sinkDia" | "sinkAngle", string>; /** the numbers typed over the standard's, in words ("" when none is) */ ownNote: string; /** a box of the hole's own numbers holds something: the standard can be asked for again */ hasOwn: boolean; /** the one fastener placed by a click: its two distances, each with its name, its number as text, its unit and a line saying what it is measured from */ one?: { label: string; value: string; unit: string; hint: string }[]; /** the hole picked up in the view: its number, and how far it is moved from where the rules put it (`in_1051`) */ picked?: { number: number; along: string; across: string; moved: boolean }; /** the surface is a round face (`in_946`) */ round?: boolean; /** how thick the body of the face is, and how far everything in the way reaches (`in_949`) */ reach?: { body: number; stack: number }; note: string; problem: string | null }
 export interface HolePanelHandlers { change(values: HolePanelValues): void; commit(): void; close(): void; /** the hole picked is moved `along` the line and `across` it from where the rules put it, mm (`in_1051`) */ moveBy(along: string, across: string): void; /** the hole picked goes back to where the rules put it */ putBack(): void; /** the standard's numbers again, in every box of the hole's own numbers (`in_2704`: a typed number is kept until this is asked for) */ standard(): void; /** the one fastener stands `text` from the line its distance `i` is measured from */ oneBy(i: number, text: string): void; /** make points of the holes, to move with the move tools (`in_980`) */ points(): void }
@@ -23,7 +23,7 @@ export function createHolePanel(host: HTMLElement, h: HolePanelHandlers) {
   const change = (): void => h.change(read());
   const num = (placeholder = ""): HTMLInputElement => numberInput({ placeholder, onInput: change, onEnter: () => h.commit(), onEscape: () => h.close() });
   const rowsFrom = choiceSelect(change), washer = choiceSelect(change), kind = choiceSelect(change), size = choiceSelect(change), far = choiceSelect(change), insert = choiceSelect(change), by = choiceSelect(change), ends = choiceSelect(change), corners = choiceSelect(change);
-  const rowCount = num(), rowGap = num(), depth = num("through"), drill = num("auto"), value = num(), offset = num(), shift = num(), length = num("auto");
+  const rowCount = num(), rowGap = num(), depth = num("through"), drill = num("auto"), value = num(), offset = num(), shift = num(), length = num("auto"), engagement = num("auto");
   const fit = choiceSelect(change), one = choiceSelect(change);
   const own = { holeDia: num(), tapDia: num(), threadDia: num(), pitch: num(), boreDia: num(), boreDepth: num(), sinkDia: num(), sinkAngle: num() }; // (each shows the standard's number while it is empty, and keeps what is typed)
   const ownRows = {
@@ -49,14 +49,16 @@ export function createHolePanel(host: HTMLElement, h: HolePanelHandlers) {
     kind: panelRow("Type", kind), size: panelRow("Size", size), drill: panelRow("Drill to", drill, "mm"), depth: panelRow("Depth", depth, "mm"), far: panelRow("Nut", far),
     rowsFrom: panelRow("Line", rowsFrom), rowCount: panelRow("Rows", rowCount), rowGap: panelRow("Row spacing", rowGap, "mm"), by: panelRow("Spacing", by), value: panelRow("Every", value, "mm"), offset: panelRow("Inset", offset, "mm"), shift: panelRow("Shift along", shift, "mm"), corners: panelRow("Corners", corners), ends: panelRow("Ends", ends),
     insert: panelRow("Insert", insert), washer: panelRow("Washer", washer), length: panelRow("Length", length, "mm"),
+    engagement: panelRow("Thread engagement", engagement, "%"),
   } satisfies Record<string, Row>;
     rows.drill.hint.textContent = "clearance to here, tapped past it (empty: 1.5 diameters tapped)";
   rows.depth.hint.textContent = "empty goes right through";
+  rows.engagement.hint.textContent = "40 to 100: less is a bigger tap hole, easier to tap and weaker. Empty: the chart's tap drill";
   rows.far.hint.textContent = "a nut socket on the far side";
   rows.washer.hint.textContent = "a flat washer under the head (the counterbore is made wide and deep enough for it)";
   rows.insert.hint.textContent = "yes: put the screw and nuts into the holes";
   rows.length.hint.textContent = "empty: longest standard that fits";
-  el.append(sectionTitle("The hole"), rows.kind.el, rows.size.el, fitRow.el, ownRows.holeDia.el, ownRows.threadDia.el, ownRows.pitch.el, ownRows.tapDia.el, ownRows.boreDia.el, ownRows.boreDepth.el, ownRows.sinkDia.el, ownRows.sinkAngle.el, standardRow.el, rows.drill.el, rows.depth.el, rows.far.el);
+  el.append(sectionTitle("The hole"), rows.kind.el, rows.size.el, fitRow.el, ownRows.holeDia.el, ownRows.threadDia.el, ownRows.pitch.el, ownRows.tapDia.el, ownRows.boreDia.el, ownRows.boreDepth.el, ownRows.sinkDia.el, ownRows.sinkAngle.el, standardRow.el, rows.engagement.el, rows.drill.el, rows.depth.el, rows.far.el);
   // the one fastener placed by a click (`in_2704`): its two distances, typed
   const oneBoxes = [0, 1].map((i) => { const box = numberInput({ onInput: (t) => h.oneBy(i, t), onEnter: () => h.commit(), onEscape: () => h.close() }); return { box, row: panelRow("", box, "mm") }; });
   el.append(sectionTitle("Where"), where, oneRow.el, ...oneBoxes.map((o) => o.row.el), rows.rowsFrom.el, rows.by.el, rows.value.el, rows.offset.el, rows.shift.el, rows.rowCount.el, rows.rowGap.el, rows.corners.el, rows.ends.el);
@@ -89,8 +91,8 @@ export function createHolePanel(host: HTMLElement, h: HolePanelHandlers) {
   (buttons.firstElementChild as HTMLElement).dataset.guidePart = "holesClose"; (buttons.lastElementChild as HTMLElement).dataset.guidePart = "holesCut";
   el.append(buttons);
   putBackBtn.dataset.guidePart = "holesPutBack";
-  for (const [name, field] of Object.entries({ kind, size, fit, one, rows: rowsFrom, by, value, offset, shift, rowCount, rowGap, corners, ends, depth, drill, far, insert, washer, length, ...own, one0: oneBoxes[0]!.box, one1: oneBoxes[1]!.box })) field.dataset.holeField = name;
-  read = (): HolePanelValues => ({ kind: kind.value, size: size.value, by: by.value, value: value.value, ends: ends.value, corners: corners.value, offset: offset.value, shift: shift.value, depth: depth.value, far: far.value, rows: rowsFrom.value, rowCount: rowCount.value, rowGap: rowGap.value, washer: washer.value, drill: drill.value, insert: insert.value, length: length.value, fit: fit.value, one: one.value, holeDia: own.holeDia.value, tapDia: own.tapDia.value, threadDia: own.threadDia.value, pitch: own.pitch.value, boreDia: own.boreDia.value, boreDepth: own.boreDepth.value, sinkDia: own.sinkDia.value, sinkAngle: own.sinkAngle.value });
+  for (const [name, field] of Object.entries({ kind, size, fit, one, rows: rowsFrom, by, value, offset, shift, rowCount, rowGap, corners, ends, depth, drill, far, insert, washer, length, engagement, ...own, one0: oneBoxes[0]!.box, one1: oneBoxes[1]!.box })) field.dataset.holeField = name;
+  read = (): HolePanelValues => ({ kind: kind.value, size: size.value, by: by.value, value: value.value, ends: ends.value, corners: corners.value, offset: offset.value, shift: shift.value, depth: depth.value, far: far.value, rows: rowsFrom.value, rowCount: rowCount.value, rowGap: rowGap.value, washer: washer.value, drill: drill.value, insert: insert.value, length: length.value, fit: fit.value, one: one.value, holeDia: own.holeDia.value, tapDia: own.tapDia.value, threadDia: own.threadDia.value, pitch: own.pitch.value, boreDia: own.boreDia.value, boreDepth: own.boreDepth.value, sinkDia: own.sinkDia.value, sinkAngle: own.sinkAngle.value, engagement: engagement.value });
   const setText = (i: HTMLInputElement, v: string): void => { if (document.activeElement !== i && i.value !== v) i.value = v; };
   const show = (r: Row, on: boolean): void => { r.el.style.display = on ? "" : "none"; };
   return {
@@ -116,6 +118,7 @@ export function createHolePanel(host: HTMLElement, h: HolePanelHandlers) {
       setText(depth, v.values.depth);
       setText(drill, v.values.drill);
       setText(length, v.values.length);
+      setText(engagement, v.values.engagement);
       fillSelect(fit, v.fits, v.values.fit);
       fillSelect(one, [{ id: "no", label: "in rows" }, { id: "yes", label: "one, by a click" }], v.values.one === "yes" ? "yes" : "no");
       // the boxes read a length in the number system in use, so their unit is that system's (they said "mm" in inches too, `dec_feature_tolerances_decimals`)
@@ -165,6 +168,7 @@ export function createHolePanel(host: HTMLElement, h: HolePanelHandlers) {
       show(rows.corners, v.mode === "face" && from === "outline"); // (automatic chooses the corners itself)
       show(rows.ends, (v.mode === "line" || (v.mode === "face" && (from === "edge" || from === "midline"))) && distance);
       show(rows.drill, v.values.kind === "drillTap");
+      show(rows.engagement, threaded);
       show(rows.far, !(v.values.kind === "tapped" || v.values.kind === "nutPocket" || v.values.kind === "drillTap")); // (a nut on the far side goes with a hole right through)
       show(rows.washer, v.values.insert === "screw" && ["clearance", "tapped", "drillTap", "counterbore"].includes(v.values.kind)); // (a countersunk head sits in its cone and a nut pocket has no head)
       show(rows.length, v.values.insert === "screw" && v.values.kind !== "nutPocket");

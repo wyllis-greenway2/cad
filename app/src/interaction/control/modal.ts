@@ -47,7 +47,7 @@ import { hintRelations, isPlace } from "../hints.ts";
 import { SNAP_OF, madeItself } from "../snapmap.ts";
 import type { Ref } from "../../shared/ref.ts";
 import { worldRef } from "../../shared/ref.ts";
-import { cutFillOf } from "../../operation/roundbody.ts";
+import { cutFillOf, discOf } from "../../operation/roundbody.ts";
 import { planeOf, objectOf } from "../objects.ts";
 import { planeAcrossCurve, planeTouchingFace } from "../curveplane.ts";
 import { sketchOfEdge } from "../../operation/edgesource.ts";
@@ -95,7 +95,7 @@ import { isTouch } from "../../shared/words.ts";
 
 /** The sketch group (`in_229`): the tools that draw on a plane, and the operations that work in one. Every member follows the group's rules below, so a new tool is added here (the records name every kind, so the compiler asks which group it is in) and gets them all. */
 const IS_SKETCH_TOOL: Record<ToolKind, true> = { rect: true, circle: true, polygon: true, line: true, arc: true, spline: true, cam: true, trim: true, construction: true, gear: true, model: true, text: true };
-const IS_SKETCH_OP: Record<OpKind, boolean> = { offset: true, extrude: false, pushpull: false, edge: false, move: false, rotate: false, scale: false, dimension: false, linear: false, circular: false, copy: false, hollow: false, revolve: false, loft: false, sweep: false, mirror: false, offsetplane: false };
+const IS_SKETCH_OP: Record<OpKind, boolean> = { offset: true, extrude: false, pushpull: false, edge: false, move: false, rotate: false, scale: false, dimension: false, linear: false, circular: false, copy: false, hollow: false, split: false, revolve: false, loft: false, sweep: false, mirror: false, offsetplane: false };
 const isSketchTool = (name: string): name is ToolKind => name in IS_SKETCH_TOOL;
 
 /** A selected world plane (the floor, or the one a view key turned on) is not the choice when the right click was on a flat face of a body or on a drawn plane: that surface is (`in_2689`, `change-z-view-key-leaves-ground-plane-selected-sketch-lands-on-it`). */
@@ -122,11 +122,12 @@ function facePlane(s: AppState, over: Ref | null, now: number): AppState {
 /** The round object the selection is, for a model that fills it (`dec_hub_spoke`): a drawn circle, a round face of a body or a circular edge of one: its centre, the direction of its axis and its radius */
 function fillOf(s: AppState): { center: Vec3; normal: Vec3; radius: number } | null {
   const sc = sceneOf(s.session), sel = selectionOf(s.session);
-  if (sel.length !== 1) return null;
+  const own = sel.filter((r, i) => { const p = sc.parts[r]; return !(p?.kind === "line" && p.twin && sel.indexOf(p.twin) >= 0 && sel.indexOf(p.twin) < i); }); // (the two halves of a rim are one edge)
+  if (own.length !== 1) return null;
   const get = (r: Ref) => sc.parts[r];
-  const r = roundOf(get, sel[0]!);
+  const r = roundOf(get, own[0]!) ?? discOf(sc, own[0]!); // (or the flat round end of a block)
   if (!r) return null;
-  const part = get(sel[0]!);
+  const part = get(own[0]!);
   let normal = r.normal ?? null;
   if (!normal && part && part.plane) { const pl = get(part.plane); if (pl?.kind === "plane") normal = normalOfPlane(pl); }
   return normal ? { center: r.center, normal, radius: r.radius } : null;
@@ -1038,6 +1039,12 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     const sc = sceneOf(s.session), step = lockStepOf(sc, s.op);
     const own = wallRelationLock(sc, s.op); // (a round wall of a body that is not linked: its lock is a diameter relation like any other, `in_2936`)
     if (own && (wallRelation(sc, s.op, true) || !step)) return withSession(s, run(s.session, own, { watchAll: true }));
+    if (s.op.made && !s.op.edit && (s.op.kind === "edge" || s.op.kind === "hollow" || s.op.kind === "pushpull" || s.op.kind === "extrude")) { // (a step a drag has just made, its operation still open: it is made again with the lock, so the history keeps one command for the next drag or number to replace)
+      const locked = { ...s.op, locked: !isLocked(sc, s.op) };
+      const back = takeBackLast(s.session);
+      const made = runOp(back, locked);
+      return made && made.session.history !== back.history ? { ...withSession(s, made.session), op: locked } : s;
+    }
     if (!step) return { ...s, session: { ...s.session, message: "make the step first, then its number can be locked" } };
     return withSession(s, run(s.session, { type: "setStepParams", id: step, params: { locked: isLocked(sc, s.op) ? 0 : 1 } }));
   }
@@ -1566,7 +1573,7 @@ function doSketchPick(s: AppState, id: string): AppState {
   // (a sketch that is hidden is shown while its row is chosen; its eye is not changed: only the eye keeps it shown, `in_2007`)
   return withSession({ ...s, peekSketch: show && show !== s.showSketch ? show : null, stepSel: null, menu: null }, { ...s.session, click: { ...s.session.click, selection: parts }, message: null });
 }
-export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick" | "suppress" | "link" | "unisolate", now = 0, add = false): AppState {
+export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick" | "suppress" | "link" | "unisolate" | "doctor", now = 0, add = false): AppState {
   if (act === "unisolate") return isolatedNow(s).length ? doIsolate(s) : s; // (the row's Exit Isolation, `in_3093`)
   if (act === "pick") return doSketchPick(s, id);
   if (act === "select" && add) { // (Shift or Ctrl on a body's row of the Bodies list: the body is added to the bodies selected, or taken out, as Shift + click does in the view, `in_2689`, `multi-bodies-list-no-multi-select`)
@@ -1732,7 +1739,7 @@ function usersOfStep(sc: ReturnType<typeof sceneOf>, id: string, at: number, own
 const STEP_EDITOR: Record<ReturnType<typeof sceneOf>["steps"][number]["type"], "arrow" | "repeat" | "numbers"> = {
   extrude: "arrow", pushPull: "arrow", edgeMod: "arrow",
   pattern: "repeat",
-  move: "numbers", rotate: "numbers", scale: "numbers", revolve: "numbers", loft: "numbers", sweep: "numbers", hollow: "numbers", combine: "numbers", reshape: "numbers",
+  move: "numbers", rotate: "numbers", scale: "numbers", revolve: "numbers", loft: "numbers", sweep: "numbers", hollow: "numbers", split: "numbers", combine: "numbers", reshape: "numbers",
   toothChamfer: "numbers", chamferBody: "numbers", chamferEnds: "numbers", sewBodies: "numbers", delete: "numbers", import: "numbers", importMesh: "numbers",
 };
 /** What a step is about, to be lit when its row is chosen (`in_2007`): the faces it made when it has faces of its own (a round's, a chamfer's), else the bodies it made, else what it worked on. */

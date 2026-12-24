@@ -20,7 +20,8 @@ export interface WorldFrame {
   /** the guide lines the app draws when a circle's centre comes onto another's (the two axes of its plane through that centre, as they look from here); null: none */ snap?: readonly (readonly [P2, P2])[] | null;
   /** the items of the page's ring at a level (the ring that opens in the world is drawn from them) */ ringItems(level: string): readonly RingItem[];
   /** the real parts the lesson points at, when it has found them */ shapes: readonly Shape[];
-  /** where the world's origin dot (the orb) stands on the screen: a press drawn on it would be a press on the dot, so the pictures keep clear of it */ avoid?: P2 | null;
+  /** a place on the screen to draw a press that is not aimed at anything: `at`, or the nearest place with nothing of the model or the page under it, nor under `at` moved by each of `also`, kept `inset` px inside the view */ clear(at: P2, also?: readonly P2[], inset?: number): P2;
+  /** the circle drawn in the gesture is where the lesson wants it (the middle of a face): it is not moved off what is under it */ aimed?: boolean;
 }
 const TEAL = settings.learn.teal,
   clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x)),
@@ -87,7 +88,7 @@ const SK = settings.theme.sketch;
 const bubble = (x: number, y: number, text: string): string =>
   `<g transform="translate(${f1(x)} ${f1(y)})"><rect x="0" y="-13" width="${f1(text.length * 7.4 + 16)}" height="26" rx="13" fill="${C.paper}" stroke="${SK.bubbleBorder}"/><text x="8" y="5" font-size="12.5" font-weight="600" fill="${SK.bubbleInk}" font-family="${FONT}">${text}</text></g>`;
 
-type Hand = { at: P2; /** the button or finger is down */ down: boolean; /** how long it has been down: 0 at the press to 1 a moment later (the press pops, then settles, as a ring fades) */ press?: number; /** how far a drag or slide has gone (0 to 1) */ k: number };
+type Hand = { at: P2; /** the button or finger is down */ down: boolean; /** how long it has been down: 0 at the press to 1 a moment later (the press pops, then settles, as a ring fades) */ press?: number; /** how far a drag or slide has gone (0 to 1) */ k: number; /** the circle menu: the press is the click on an item, not the right click that opened it */ left?: boolean };
 /** the little picture of what is in the hand, drawn in the world beside the gesture: a mouse with the button that is down lit, or a trackpad with the fingers on it */
 function device(env: Env, a: WorldAnim, h: Hand, t: number): string {
   const [x, y] = [h.at[0] + 22, h.at[1] + 6],
@@ -102,11 +103,11 @@ function device(env: Env, a: WorldAnim, h: Hand, t: number): string {
       return fingertip(px - gap * 0.8, py - gap * 0.6, true) + fingertip(px + gap * 0.8, py + gap * 0.6, true);
     }
     // a press and hold is the right click of a finger: a ring fills round the finger while it stays down
-    if (env === "touch" && h.down && (a.kind === "rightclick" || a.kind === "ring")) return `<circle cx="${f1(px)}" cy="${f1(py)}" r="24" fill="none" stroke="${TEAL}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${f1(2 * Math.PI * 24 * ease(h.press ?? 1))} 999" transform="rotate(-90 ${f1(px)} ${f1(py)})"/>`;
+    if (env === "touch" && h.down && !h.left && (a.kind === "rightclick" || a.kind === "ring")) return `<circle cx="${f1(px)}" cy="${f1(py)}" r="24" fill="none" stroke="${TEAL}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${f1(2 * Math.PI * 24 * ease(h.press ?? 1))} 999" transform="rotate(-90 ${f1(px)} ${f1(py)})"/>`;
     return "";
   }
   if (env === "trackpad") {
-    const two = a.kind === "zoom" || a.kind === "rightclick" || a.kind === "ring",
+    const two = a.kind === "zoom" || a.kind === "rightclick" || (a.kind === "ring" && !h.left),
       pinch = a.kind === "zoom",
       slide = a.kind === "pan" ? h.k : a.kind === "orbit" || a.kind === "pull" ? h.k : 0,
       gap = pinch ? lerp(30, 14, 0.5 + 0.5 * Math.cos(t * Math.PI * 2)) : 20,
@@ -121,7 +122,7 @@ function device(env: Env, a: WorldAnim, h: Hand, t: number): string {
     return `<g transform="translate(${f1(x)} ${f1(y)}) scale(.8)"><rect x="0" y="0" width="72" height="52" rx="9" fill="${C.paper}" ${ink}/><path d="M0 42H72M36 42V52" fill="none" ${ink}/>${dots.map(([dx, dy]) => finger(dx!, dy!)).join("")}${h.down && (a.kind === "click" || a.kind === "circle" || a.kind === "rightclick" || a.kind === "ring") ? `<circle cx="${f1(dots[0]![0]!)}" cy="${f1(dots[0]![1]!)}" r="13" fill="none" stroke="${TEAL}" stroke-width="2"/>` : ""}${space}</g>`;
   }
   // a mouse
-  const btn = a.kind === "pan" ? "middle" : a.kind === "rightclick" || a.kind === "ring" ? "right" : "left",
+  const btn = a.kind === "pan" ? "middle" : a.kind === "rightclick" || (a.kind === "ring" && !h.left) ? "right" : "left",
     lit = (b: string) => (h.down && btn === b ? TEAL : C.paper),
     wheel = a.kind === "zoom";
   // the button that is pressed jumps (a size over the usual that settles back) with a teal ring that grows and fades (`in_2631`)
@@ -144,15 +145,6 @@ function fingerOn(x: number, y: number, down: boolean): string {
   const dy = down ? 0 : 24;
   return `<g transform="translate(${f1(x)} ${f1(y)})">${down ? `<ellipse rx="34" ry="12" fill="${TEAL}" fill-opacity=".18" stroke="${TEAL}" stroke-width="2"/>` : ""}<g transform="translate(0 ${f1(dy - 3)}) rotate(-20)">${pointingHand(1.6)}</g></g>`;
 }
-/** A point for the picture's press that is not on the origin dot: where it is, or a little way off if it is within 48 px of the dot. */
-function clearOfOrb(p: P2, fr: WorldFrame): P2 {
-  const o = fr.avoid;
-  if (!o) return p;
-  const dx = p[0] - o[0], dy = p[1] - o[1], d = Math.hypot(dx, dy), need = 48;
-  if (d >= need) return p;
-  const [ux, uy] = d < 1 ? [0.7071, -0.7071] : [dx / d, dy / d];
-  return [Math.max(40, Math.min(fr.w - 40, o[0] + ux * need)), Math.max(40, Math.min(fr.h - 40, o[1] + uy * need))];
-}
 export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
   inHand = fr.env === "pen" && (a.kind === "pan" || a.kind === "zoom") ? "touch" : fr.env; // (a pen pans and pinches with the fingers of the other hand)
   sideButton = fr.env === "pen" && (a.kind === "rightclick" || a.kind === "ring");
@@ -165,7 +157,10 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
     case "orbit": {
       const k = ease(prog(t, 0.15, 0.8)),
         ang = (k: number) => lerp(Math.PI * 1.2, Math.PI * 1.8, k),
-        at = (k: number): P2 => [cx + Math.cos(ang(k)) * R, cy + Math.sin(ang(k)) * R * 0.45],
+        arc = (k: number): P2 => [cx + Math.cos(ang(k)) * R, cy + Math.sin(ang(k)) * R * 0.45],
+        a0 = arc(0),
+        s0 = fr.clear(a0), // (the drag begins on an empty place: the whole arc is moved there)
+        at = (k: number): P2 => [arc(k)[0] + s0[0] - a0[0], arc(k)[1] + s0[1] - a0[1]],
         n = Math.max(2, Math.round(k * 24)),
         pts = Array.from({ length: n }, (_, i) => at((i / Math.max(1, n - 1)) * k)),
         p = at(k);
@@ -175,8 +170,8 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
     }
     case "pan": {
       const k = ease(prog(t, 0.15, 0.8)),
-        from: P2 = [cx - R * 0.6, cy + R * 0.2],
-        to: P2 = [cx + R * 0.6, cy - R * 0.2],
+        from: P2 = fr.clear([cx - R * 0.6, cy + R * 0.2]),
+        to: P2 = [from[0] + R * 1.2, from[1] - R * 0.4],
         p: P2 = [lerp(from[0], to[0], k), lerp(from[1], to[1], k)];
       svg = `${trail([from, p])}${k > 0.05 ? head(from, p) : ""}${ripple(from[0], from[1], prog(t, 0.05, 0.15))}${cursor(p[0], p[1], t > 0.1 && t < 0.85)}`;
       hand = { at: p, down: t > 0.1 && t < 0.85, k };
@@ -184,6 +179,7 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
     }
     case "zoom": {
       const k = 0.5 - 0.5 * Math.cos(t * Math.PI * 2),
+        rest = fr.clear([cx + 4, cy + 4]),
         r1 = R * 0.75,
         r = lerp(r1, R * 0.35, k),
         arrows = [0, 1, 2, 3].map((i) => {
@@ -192,8 +188,8 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
             inn: P2 = [cx + Math.cos(d) * r, cy + Math.sin(d) * r];
           return `<path d="M${f1(out[0])} ${f1(out[1])}L${f1(inn[0])} ${f1(inn[1])}" stroke="${TEAL}" stroke-width="5" stroke-linecap="round" stroke-opacity=".7"/>${head(out, inn)}`;
         });
-      svg = `${arrows.join("")}${inHand === "touch" || inHand === "pen" ? "" : cursor(cx + 4, cy + 4, false)}`; // (a finger and a pen pinch with two fingers, drawn with the picture of the hand)
-      hand = { at: [cx + 4, cy + 4], down: false, k };
+      svg = `${arrows.join("")}${inHand === "touch" || inHand === "pen" ? "" : cursor(rest[0], rest[1], false)}`; // (a finger and a pen pinch with two fingers, drawn with the picture of the hand)
+      hand = { at: rest, down: false, k };
       break;
     }
     case "click":
@@ -201,7 +197,7 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
     case "rightclick": {
       // putting a tool away: the pointer goes from the model out to free space with the tool's icon on it, the right button is pressed there, and the icon is gone
       const free: P2 = ([[fr.w - 110, fr.h - 110], [110, fr.h - 110], [fr.w - 110, 140], [110, 140]] as P2[]).reduce((best, q) => (Math.hypot(q[0] - cx, q[1] - cy) > Math.hypot(best[0] - cx, best[1] - cy) ? q : best)), // (the corner of the screen farthest from the model: free space)
-        to = a.drop || a.free ? free : aim(fr.shapes) ?? clearOfOrb([cx, cy], fr),
+        to = a.drop || a.free ? fr.clear(free) : aim(fr.shapes) ?? fr.clear([cx, cy]),
         from: P2 = a.drop || a.free ? [cx, cy] : startOf(to, 90, 70, fr.w, fr.h),
         k = ease(prog(t, 0.1, 0.5)),
         p: P2 = [lerp(from[0], to[0], k), lerp(from[1], to[1], k)],
@@ -240,14 +236,15 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
         break;
       }
       // two clicks, as the tool is used: the first sets the middle, the pointer then moves straight out and the circle follows it, the second click sets the edge
-      const mid = aim([{ kind: "poly", pts: [c as P2[]] }])!,
-        out: P2 = [c[0]![0] - mid[0], c[0]![1] - mid[1]],
+      const centre = aim([{ kind: "poly", pts: [c as P2[]] }])!,
+        out: P2 = [c[0]![0] - centre[0], c[0]![1] - centre[1]],
+        mid = a.on === "drawn" || fr.aimed ? centre : fr.clear(centre, [out]), // (a circle anywhere: not begun on the origin or on anything else that is there)
         into = ease(prog(t, 0.05, 0.25)),
         k = ease(prog(t, 0.38, 0.7)),
         p: P2 = t < 0.25 ? [lerp(mid[0] - 80, mid[0], into), lerp(mid[1] + 60, mid[1], into)] : [mid[0] + out[0] * k, mid[1] + out[1] * k],
         placed = t >= 0.28,
         done = t >= 0.74,
-        pts = c.map((q) => [mid[0] + (q[0] - mid[0]) * k, mid[1] + (q[1] - mid[1]) * k] as P2),
+        pts = c.map((q) => [mid[0] + (q[0] - centre[0]) * k, mid[1] + (q[1] - centre[1]) * k] as P2),
         down = (t > 0.25 && t < 0.33) || (t > 0.72 && t < 0.8);
       // on a circle that is there: the guide lines the app shows as the pointer comes onto its centre (a cross through it, and a ring), amber, since they only suggest
       const lines = fr.snap && fr.snap.length ? fr.snap.map(([a1, b1]) => `<line x1="${f1(a1[0])}" y1="${f1(a1[1])}" x2="${f1(b1[0])}" y2="${f1(b1[1])}"/>`).join("") : `<line x1="${f1(mid[0] - fr.size * 0.55)}" y1="${f1(mid[1])}" x2="${f1(mid[0] + fr.size * 0.55)}" y2="${f1(mid[1])}"/><line x1="${f1(mid[0])}" y1="${f1(mid[1] - fr.size * 0.55)}" x2="${f1(mid[0])}" y2="${f1(mid[1] + fr.size * 0.55)}"/>`,
@@ -257,25 +254,43 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
       break;
     }
     case "ring": {
-      // the right click opens the ring, as the app opens it: the bubbles of the real ring come out from the middle, and the pencil is lit
+      // the right click opens the ring, as the app opens it: the bubbles of the real ring come out from the click, the item wanted is lit, and the pointer goes to it and clicks it (a second one where the step names two: the ring it opens)
       const long = fr.env === "touch", // (a finger holds longer: the ring round it fills slowly, so it is clear that it is a long press)
-        at: P2 = clearOfOrb([cx, cy], fr),
-        items = fr.ringItems("root"),
-        bloom = ease(prog(t, long ? 0.47 : 0.22, long ? 0.7 : 0.45)),
-        most = (function depthN(list: readonly RingItem[]): number { return Math.max(list.length + 1, ...list.map((i) => (i.children ? depthN(i.children) : 0))); })(items),
+        picks = a.picks ?? [],
+        root = fr.ringItems("root"),
+        most = (function depthN(list: readonly RingItem[]): number { return Math.max(list.length + 1, ...list.map((i) => (i.children ? depthN(i.children) : 0))); })(root),
         R2 = Math.max(36 + 14, ((36 + 8) * most) / (2 * Math.PI)), // (the page's own ring: bubbles of 36 px, 8 apart, on a circle as wide as the deepest ring needs, `ui/ring.ts`)
+        at: P2 = fr.clear([cx, cy], [], R2 + 24),
+        opens = long ? 0.3 : 0.2,
+        bloom = ease(prog(t, opens + 0.02, opens + 0.18)),
+        two = picks.length > 1 && !!root.find((i) => i.id === picks[0])?.children,
+        click1 = two ? 0.6 : 0.74,
+        place = (ang: number, r: number): P2 => [at[0] + Math.cos(ang) * r, at[1] + Math.sin(ang) * r],
+        angleOf = (start: number, i: number, n: number): number => start + (i / n) * Math.PI * 2,
+        level = (items: readonly RingItem[], start: number, grow: number, lit: string | undefined, litFrom: number): string => items.map((it, i) => {
+          const [x, y] = place(angleOf(start, i, items.length), R2 * grow),
+            on = it.id === lit && t > litFrom;
+          return `<g opacity="${f1(grow)}"><circle cx="${f1(x)}" cy="${f1(y)}" r="17.5" fill="${on ? C.tealSelected : C.paper}" stroke="${on ? TEAL : C.line}" stroke-width="${on ? 2.6 : 1}"${on ? ` style="filter:drop-shadow(0 0 ${f1(4 + 5 * (0.5 + 0.5 * Math.sin(ms / 300)))}px ${TEAL})"` : ""}/><g transform="translate(${f1(x - 7.5)} ${f1(y - 7.5)})" style="color:${C.ink}">${iconSvg(iconKey(it.icon))}</g></g>`;
+        }).join(""),
+        n1 = root.findIndex((i) => i.id === picks[0]),
+        a1 = angleOf(-Math.PI / 2, Math.max(0, n1), root.length),
+        item1: P2 = n1 < 0 ? at : place(a1, R2),
+        sub2 = two ? [{ id: "back", label: "Back", icon: "cross", enabled: true, why: null } as RingItem, ...root[n1]!.children!] : [],
+        n2 = sub2.findIndex((i) => i.id === picks[1]),
+        item2: P2 = n2 < 0 ? item1 : place(angleOf(a1, n2, sub2.length), R2),
         from: P2 = startOf(at, 90, 70, fr.w, fr.h),
-        k = ease(prog(t, 0.05, 0.2)),
-        p: P2 = [lerp(from[0], at[0], k), lerp(from[1], at[1], k)],
-        down = t > 0.2 && t < (long ? 0.45 : 0.3);
-      svg = `${ripple(at[0], at[1], prog(t, long ? 0.45 : 0.2, long ? 0.65 : 0.4), true)}${items.map((it, i) => {
-        const ang = -Math.PI / 2 + (i / items.length) * Math.PI * 2,
-          x = at[0] + Math.cos(ang) * R2 * bloom,
-          y = at[1] + Math.sin(ang) * R2 * bloom,
-          lit = it.id === "sketch" && t > (long ? 0.75 : 0.55);
-        return `<g opacity="${f1(bloom)}"><circle cx="${f1(x)}" cy="${f1(y)}" r="17.5" fill="${C.paper}" stroke="${lit ? TEAL : C.line}" stroke-width="${lit ? 2.6 : 1}"${lit ? ` style="filter:drop-shadow(0 0 ${f1(4 + 5 * (0.5 + 0.5 * Math.sin(ms / 300)))}px ${TEAL})"` : ""}/><g transform="translate(${f1(x - 7.5)} ${f1(y - 7.5)})" style="color:${C.ink}">${iconSvg(iconKey(it.icon))}</g></g>`;
-      }).join("")}${cursor(p[0], p[1], down)}`;
-      hand = { at: p, down, k };
+        into = ease(prog(t, 0.05, opens - 0.02)),
+        go1 = ease(prog(t, opens + 0.22, click1 - 0.03)),
+        go2 = two ? ease(prog(t, click1 + 0.12, 0.82)) : 0,
+        mix = (u: P2, v: P2, k: number): P2 => [lerp(u[0], v[0], k), lerp(u[1], v[1], k)],
+        p: P2 = go2 > 0 ? mix(item1, item2, go2) : go1 > 0 ? mix(at, item1, go1) : mix(from, at, into),
+        first = t > opens && t < opens + (long ? 0.18 : 0.1),
+        press = (from_: number) => t > from_ && t < from_ + 0.08,
+        second = n1 >= 0 && (press(click1) || (two && press(0.84)));
+      // (after the first pick of two, the ring it opens stands in the first one's place)
+      const shown = two && t > click1 + 0.06 ? level(sub2, a1, ease(prog(t, click1 + 0.06, click1 + 0.16)), picks[1], 0.78) : level(root, -Math.PI / 2, bloom, picks[0], opens + 0.22);
+      svg = `${ripple(at[0], at[1], prog(t, opens, opens + 0.2), true)}${shown}${n1 >= 0 ? ripple(item1[0], item1[1], prog(t, click1, click1 + 0.18)) : ""}${two ? ripple(item2[0], item2[1], prog(t, 0.84, 0.98)) : ""}${cursor(p[0], p[1], first || second)}`;
+      hand = { at: p, down: first || second, k: go1, left: second };
       break;
     }
     case "pull": {
@@ -325,6 +340,7 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
   }
   if (hand.down && !wasDown) downAt = ms;
   wasDown = hand.down;
+  if (hand.left) sideButton = false; // (the item is clicked with the pen's tip)
   hand.press = hand.down ? clamp((ms - downAt) / (fr.env === "touch" && (a.kind === "rightclick" || a.kind === "ring") ? 800 : 380)) : 1; // (the ring round a finger fills in 0.8 s: a long press)
   return svg + device(fr.env, a, hand, t);
 }

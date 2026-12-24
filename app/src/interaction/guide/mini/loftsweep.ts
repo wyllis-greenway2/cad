@@ -34,7 +34,7 @@ function take(op: "loft" | "sweep", name: string, ready: (f: Facts) => boolean):
   return [
     { id: "item", title: `Pick ${name}`, say: `Click ${name} in the menu.`, how: "ring", when: (f) => away(f) && onRing(f, "shape") && ready(f), target: [{ ringItem: `op:${op}` }] },
     { id: "group", title: "Open Shape", say: "Click Shape in the menu.", how: "ring", when: (f) => away(f) && onRing(f, "root") && ready(f), target: [{ ringItem: "shape" }] },
-    { id: "ring", title: "Open the circle menu", say: "Right-click an empty spot.", how: "rightclick", when: (f) => away(f) && !f.ring.open && ready(f) },
+    { id: "ring", title: "Open the circle menu", say: "Right-click an empty spot.", how: "menu", when: (f) => away(f) && !f.ring.open && ready(f) },
   ];
 }
 const finish = (op: "loft" | "sweep", when: (f: Facts) => boolean = () => true): Step => ({ id: "apply", title: "Make it", say: "Click an empty spot.", how: "space", when: (f) => inBar(f, op) && !!f.options?.length && when(f) && !f.dragging });

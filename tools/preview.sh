@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Pull the latest changes and start a prototype in your browser (http://localhost:5173).
-# Usage:  bash ~/Documents/cad/tools/preview.sh [app|prototype]   (app = the real app, `app/`; `next` is a frozen reference)     default: app
+# Usage:  bash ~/Documents/cad/tools/preview.sh [app|prototype]   (app = the app, `app/`)     default: app
 #         LAN=1 bash ~/Documents/cad/tools/preview.sh          also reachable from a phone on the same Wi-Fi
 #         BUILD=1 LAN=1 bash ~/Documents/cad/tools/preview.sh  a built copy: loads much faster on the phone
 #         app (default), or a prototype: cad-ui (frozen), sketch-extrude, kernel-slice
@@ -39,9 +39,7 @@ fi
 proto="$arg"
 open_path="/"
 dir="prototypes/$proto"
-if [ "$arg" = "next" ]; then
-  dir="next"
-elif [ "$arg" = "app" ]; then
+if [ "$arg" = "app" ]; then
   dir="app"
   if [ "${DEMO:-0}" = "1" ]; then open_path="/?demo=box"; fi
 fi

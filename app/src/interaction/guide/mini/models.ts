@@ -19,7 +19,7 @@ function pick(kind: string, item: string, name: string, path: readonly (readonly
   const names = ["Models", ...path.map(([, n]) => n), name];
   return [
     { id: "item", title: `Pick ${name}`, say: `Click ${names.slice(0, -1).join(", ")}, then ${name}.`, how: "ring", when: (f) => !inBar(f, kind) && f.ring.open, target: [{ ringItem: item }, ...[...path].reverse().map(([id]) => ({ ringItem: id })), { ringItem: "mechanisms" }] },
-    { id: "ring", title: "Open the circle menu", say: "Right-click an empty spot.", how: "rightclick", when: (f) => free(f) && f.picked === 0 },
+    { id: "ring", title: "Open the circle menu", say: "Right-click an empty spot.", how: "menu", when: (f) => free(f) && f.picked === 0 },
   ];
 }
 /** while a model of many parts goes in */

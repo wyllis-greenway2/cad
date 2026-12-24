@@ -10684,4 +10684,59 @@ The Boolean fault mended (`in_3364`, `in_3365`): merging faces in a boolean rewr
 
 ## Handoff 2954 — 2026-12-24
 
+`in_3366`, the file doctor's scope: discussion only, nothing built. The direction is `dec_import_doctor` and `dec_mesh_restore`. The AI proposed, not approved: first restore coarse STL/3MF (planes, cylinders, cones, spheres, then fillets) to a fine mesh, tried first as a prototype; editable solid second; wider repair after. Checked: check_docs.
+
+## Handoff 2955 — 2026-12-24
+
+`in_3367`: `prototypes/file-doctor` restores flat faces, cylinders, cones and spheres of a coarse STL; its README has what was measured on samples from our own kernel. Not tried on another program's export. Nothing in `app/` changed. No tests run; the prototype was run on its samples. Checked: check_docs.
+
+## Handoff 2956 — 2026-12-24
+- **Mended (`in_3368`, `in_3369`), app faults the mini lessons found:** a reopened Boolean step gets its marks when the model is answered; an Add step can be reopened from History (`test/booleankeep.test.ts` edited to match, not run); the padlock locks a fillet, chamfer or hollow size; loft Start and Reverse take effect (outlines are lined up first, then the choice counted); a spline sweep path is followed; bevel, worm and wheel bodies show the gear icon; worm, wheel and hypoid boxes are titled so; the pulley hint says mm; Wheel fills from a round block's edge or end; a box for thread engagement.
+- **Tutorial (`in_3368`):** a step that opens the circle menu shows it, in the card and on the view; the ghost cursor moves off things it does not mean; the card stays sharp with the menu open; the lesson drop-down arrow sits inside its button; new Boolean chapters; in the beginner course "Hide the body" advances again.
+- **Checked:** typecheck, check_i18n, check_words, check_docs; Boolean, push-pull, scale and fillet chapters played with a mouse. **The app mends were not tried in a page**, and no test was run. Translations are machine-made. Saved lofts with a start point or reverse now build as chosen, so they can differ or fail.
+- **Open:** in `docs/roadmap.md`, "## Now".
+
+
+## Handoff 2957 — 2026-12-24
+
+`in_3370`: the file doctor prototype fits ring-shaped rounds and searches much faster; `bench.ts` runs it on real parts of the FreeCAD library; results and weak spots are in its README. A zip of coarse and restored samples was sent to the owner. Nothing in `app/` changed. No tests run; the prototype was run on its samples. Checked: check_docs.
+
+## Handoff 2958 — 2026-12-24
+`in_3371`: the owner wants the app's honesty about unsure references planned next. Status check of the known naming faults by reading (no code changed, no tests run): a lost name is normally a loud error; silent cases remain where something is found by place or likeness; there is no way to pick a lost face or edge again. Four small mends need no decision (the broken-round message, the unsure note for a sketch on a divided face, grid repeat copy numbering, gear step ids): **asked, not yet answered.** A testing session is still owed for the naming mends.
+
+## Handoff 2959 — 2026-12-24
+
+`in_3372`: the file doctor is to go into `app/`, the screws after; the UI plan was asked for first. Proposed, not approved, nothing built: offered at import and from the import's pencil, preview with each surface switchable, the fine result saved as STL or 3MF first (the app cannot hold it as a body of triangles), an editable solid after. Checked: check_docs.
+
+## Handoff 2960
+`in_3373`: **brainstorm of a part splitter** (no code, no tests run). Recorded as the open `q_part_splitter` (the AI's proposal, nothing approved): cuts, joints and pieces; machine limits as plain data; joints as data with the ways they come apart; an assembly-order check; manual first. It bears on `dec_manufacturing_prep` point 2 (the split in a manufacturing version) and `in_1796` (the human then called the print splitter the less valuable route). **Next:** the human answers what "puzzle" means, where the parts come from, and whether it is a modeling tool or part of a print route.
+
+## Handoff 2961
+`in_3374`: **the splitter's first version is for 3D printing** (`dec_splitter_print_first`), and a look at other tools (no code, no tests run). Findings are in `q_part_splitter`, sources indexed. Most user evidence is GitHub issues; Reddit and the maker forums were not read (forum and help pages were blocked by the environment's network). **Next:** ask whether the parts to split are mostly modelled here or downloaded meshes, then propose the first slice.
+
+## Handoff 2962
+`in_3375`: **auto and manual splitting, interchangeable** (`dec_splitter_auto_and_manual`; no code, no tests run). The AI's proposal for how is in `q_part_splitter`: one list of cuts and joints in a split step, automatic only writes into it. **Next:** the human says whether automatic choices update on their own when the part changes, and whether to start building.
+
+## Handoff 2963
+`in_3376`: automatic cuts and joints **wait until asked** before redoing themselves (added to `dec_splitter_auto_and_manual`; no code, no tests run). The rest of the design in `q_part_splitter` is still a proposal. **Next:** the human's go-ahead to build step 1 (one flat cut by hand, two pieces).
+
+## Handoff 2964
+`in_3377`: **step 1 of the part splitter built in `next/`** (`dec_split_step`): a `split` engine step, `slice` in the kernel wrapper, the **Split body** tool. **Only `npm run typecheck` and `check_docs` were run: nothing has been run in the kernel or the browser** (`in_1773`). It touches what everything shares (`engine.ts`, `kernel.ts`, `main.ts`), so a testing session is worth asking for. **Next:** the human tries it; then dowel joints by hand (step 2).
+
+## Handoff 2965
+`in_3378`: **the part splitter's step 1 merged into `claude/exciting-ptolemy-rdfums`** from `claude/bold-heisenberg-a1bz9b`, for the human to try. Renumbered: its inputs `in_1850` to `in_1854` are now `in_3373` to `in_3377`, its handoffs 1565 to 1569 are now 2960 to 2964 (commit messages keep the old numbers). Code conflicts joined; `splitOp` rewritten to this branch's `Operation` (named numbers, a pull handle). **Only `npm run typecheck` and `check_docs` were run: the split has never run in the kernel or the browser.**
+
+## Handoff 2966 — 2026-12-24
+
+`in_3379`: the file doctor's first stage is in `app/` (`dec_file_doctor_preview`): offered after a mesh import and from the import's History row, a preview with Before/After and surfaces tapped off, Save STL / 3MF. The restore code moved from the prototype to `app/src/compiler/meshrestore/`. **Not tried in a page**, no test run; translations are machine made. Checked: typecheck, layers, i18n, words, docs. Next: screws, then the editable solid.
+
+## Handoff 2967 — 2026-12-24
+
+`in_3380`: the file doctor's Restore offer never showed: it was dropped when the kernel's answer made the scene anew. `doctor-page.ts` now keys on what the steps say. Found by reading; not tried in a page. Checked: typecheck, i18n, layers, docs.
+
+## Handoff 2968
+`in_3381`, `in_3382`: **`next/` removed, and the splitter's step 1 rebuilt in `app/`** (`dec_split_step`). The earlier sessions' branch had been cut from a three-week-old default branch whose instructions still named `next/`. `next/` is out of the tree with `tools/check_spec.py` and `tools/spec_lib.py`; a copy is on `archive/next-rebuild`. `CLAUDE.md` now names `app/` as the only tree and `claude/exciting-ptolemy-rdfums` as the main line. **Setting that branch as the repository's default was refused by this session's GitHub proxy: the human has to do it in the repository's settings.** New: kernel op and step `split`, the **Split body** tool, its texts in 22 languages, the ring list in `test/tools.test.ts`. **Run: typecheck, the unused and layers reads, check_docs, check_i18n, check_words. No tests and no page: the split has never run in the kernel.** `test/preferences.test.ts` and the ring test are the ones to watch in a testing session.
+
+## Handoff 2969 — 2026-12-24
+
 Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date unit tests were brought up to date, obsolete ones removed and 13 test files added for newer behaviour. **Mended:** a saved project with a command kept as failed opens again (the file lists the failed commands, `operation/file.ts`); a number left unchanged when a step is reopened keeps its formula (`interaction/session.ts` `keepingLinks`, the `keep` field of `setStepParams`); inch mode filled a reopened round's and loft's further sizes with millimetres. **Results:** the full unit run, on the code before the two mends, stopped at its 2 h limit with the last files unreported; those were run afterwards on the mended code with the tests of the mends: 130 of 133 pass, the 3 failures the known `withoutstep` ones. A gear-contact test and a timing test failed in the full run and pass alone (load). `pistonhonda.test.ts` was killed in the full run and was not rerun. Other faults are pinned in `docs/roadmap.md`. Not tried in a page; the browser tests and dev checks were not run.

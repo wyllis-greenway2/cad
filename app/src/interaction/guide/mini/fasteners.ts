@@ -80,7 +80,7 @@ function menu(ready: Test): Step[] {
     { id: "item", title: "Pick Fastener tool", say: "Click Fastener tool in the menu.", how: "ring", when: (f) => away(f) && onRing(f, "fabricate"), target: [{ ringItem: "tool:fasteners" }] },
     { id: "fabricate", title: "Open Fabricate", say: "Click Fabricate in the menu.", how: "ring", when: (f) => away(f) && onRing(f, "shape"), target: [{ ringItem: "fabricate" }] },
     { id: "shape", title: "Open Shape", say: "Click Shape in the menu.", how: "ring", when: (f) => away(f) && onRing(f, "root"), target: [{ ringItem: "shape" }] },
-    { id: "ring", title: "Open the circle menu", say: "Right-click an empty spot.", how: "rightclick", when: (f) => away(f) && !f.ring.open },
+    { id: "ring", title: "Open the circle menu", say: "Right-click an empty spot.", how: "menu", when: (f) => away(f) && !f.ring.open },
   ];
 }
 const pickFace = (say = "Click the top of the block.", spot: readonly Vec3[] = TOP): Step => ({ id: "face", title: "Pick a face", say, how: "click", when: (f) => before(f) && !f.ring.open && f.pick.faces === 0, target: [{ spot }] });
@@ -189,7 +189,7 @@ const CHAPTERS: readonly Chapter[] = [
     steps: [
       { id: "item", title: "Pick Screw in", say: "Click Screw in in the menu.", how: "ring", when: (f) => !inBar(f, "screwin") && onRing(f, "place"), target: [{ ringItem: "assembly:screw" }] },
       { id: "place", title: "Open Move", say: "Click Move in the menu.", how: "ring", when: (f) => onRing(f, "root") && f.pick.whole && f.pick.faces >= 1, target: [{ ringItem: "place" }] },
-      { id: "ring", title: "Open the circle menu", say: "Right-click an empty spot.", how: "rightclick", when: (f) => !f.ring.open && f.pick.whole && f.pick.faces >= 1 },
+      { id: "ring", title: "Open the circle menu", say: "Right-click an empty spot.", how: "menu", when: (f) => !f.ring.open && f.pick.whole && f.pick.faces >= 1 },
       { id: "wall", title: "Pick the hole", say: "Hold Shift and click inside the hole.", how: "click", when: (f) => !f.ring.open && f.pick.whole && f.pick.faces === 0, target: [{ spot: [[-33.4, -3.4, H - 2]] }] },
       { id: "screw", title: "Pick the screw", say: "Double-click the screw.", how: "dblclick", when: (f) => !f.ring.open && !f.pick.whole, target: [{ spot: [[0, 0, -2]] }] },
     ],

@@ -106,13 +106,15 @@ function panes(t: number, ms: number): string {
     <polygon points="${q(X, Y, 0.3, 1)}" fill="${TEAL}" fill-opacity="${click ? 0.8 : glow(ms)}" stroke="${TEAL}" stroke-width="1.6"/>`;
 }
 const BACK: RingItem = { id: "back", label: "Back", icon: "cross", enabled: true, why: null };
-function ring(host: DemoHost, s: { level: string; pick?: string; open: number }, t: number, ms: number): { svg: string; tip: [number, number] | null } {
+function ring(host: DemoHost, s: { level: string; pick?: string; open: number; then?: string }, t: number, ms: number): { svg: string; tip: [number, number] | null; /** where the first of two picks is */ first?: [number, number] } {
   const cx = 120,
     cy = 66,
     k = s.open > 0 ? ease(prog(t, s.open, s.open + 0.14)) : 1;
   if (k <= 0) return { svg: "", tip: null };
-  const items = host.ring(s.level),
-    slots = s.level === "root" ? items : [BACK, ...items],
+  const inner = s.then && t > 0.74 ? host.ring(s.level).find((i) => i.id === s.pick)?.children : undefined; // (the second pick of two: the ring the first one opened)
+  const items = inner ?? host.ring(s.level),
+    wanted = inner ? s.then : s.pick,
+    slots = s.level === "root" && !inner ? items : [BACK, ...items],
     R = 44,
     pos = (i: number): [number, number] => {
       const a = -Math.PI / 2 + (i / slots.length) * Math.PI * 2;
@@ -122,11 +124,13 @@ function ring(host: DemoHost, s: { level: string; pick?: string; open: number },
     out = "";
   slots.forEach((it, i) => {
     const [x, y] = pos(i),
-      lit = it.id === s.pick && t > Math.max(0.25, s.open + 0.1);
-    if (it.id === s.pick) tip = pos(i);
+      lit = it.id === wanted && t > (inner ? 0.8 : Math.max(0.25, s.open + 0.1));
+    if (it.id === wanted) tip = pos(i);
     out += `<g opacity="${k}"><circle cx="${f1(x)}" cy="${f1(y)}" r="13" fill="${lit ? C.tealSelected : C.paper}" stroke="${lit ? TEAL : C.line}" stroke-width="${lit ? 2.2 : 1}" ${lit ? `style="filter:drop-shadow(0 0 ${f1(3 + 6 * pulse(ms))}px ${TEAL})"` : ""}/>${icon(iconKey(it.icon), x, y, C.ink)}</g>`;
   });
-  return { svg: out, tip };
+  if (!inner) return { svg: out, tip };
+  const outer = host.ring(s.level), a = -Math.PI / 2 + (outer.findIndex((i) => i.id === s.pick) / outer.length) * Math.PI * 2;
+  return { svg: out, tip, first: [cx + R * Math.cos(a), cy + R * Math.sin(a)] };
 }
 function circleScene(fill: boolean, d: Demo, t: number, ms: number, around = false): string {
   const grid = Array.from({ length: 6 }, (_, i) => Array.from({ length: 11 }, (_, j) => `<circle cx="${20 + j * 20}" cy="${16 + i * 20}" r="1" fill="${DIM}"/>`).join("")).join("");
@@ -459,6 +463,21 @@ function moverScene(what: "one" | "several" | "turn", d: Demo, t: number, ms: nu
   return { svg, tip };
 }
 
+/** the hand that opens the circle menu without a mouse: a finger pressed and held (a ring fills round it), a pen with its side button pressed, or a trackpad clicked with two fingers */
+function handScene(hand: "trackpad" | "touch" | "pen", [x, y]: [number, number], b: Button | null, d: Demo, t: number): string {
+  if (hand === "touch") {
+    const h = d.hold?.[0],
+      held = b === "right" && h ? prog(t, h.from, h.to) : 0;
+    return `<circle cx="${f1(x)}" cy="${f1(y)}" r="${b ? 9 : 7}" fill="${TEAL}" fill-opacity="${b ? 0.6 : 0.3}" stroke="${TEAL}" stroke-width="2"/>${held ? `<circle cx="${f1(x)}" cy="${f1(y)}" r="15" fill="none" stroke="${TEAL}" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="${f1(2 * Math.PI * 15 * held)} 999" transform="rotate(-90 ${f1(x)} ${f1(y)})"/>` : ""}`;
+  }
+  if (hand === "pen") {
+    const side = b === "right";
+    return `<g transform="translate(${f1(x)} ${f1(y)})"><path d="M0 0 L16 -46" stroke="${INK}" stroke-width="8" stroke-linecap="round"/><path d="M0 0 L16 -46" stroke="${C.paper}" stroke-width="5" stroke-linecap="round"/><rect x="7.6" y="-28" width="5" height="12" rx="2.5" transform="rotate(19 10 -22)" fill="${side ? TEAL : C.paper}" stroke="${side ? TEAL : INK}" stroke-width="1.2"/>${b ? `<circle r="6" fill="none" stroke="${TEAL}" stroke-width="2"/>` : ""}</g>`;
+  }
+  const spot = (dx: number): string => `<circle cx="${dx}" cy="14" r="${b ? 5 : 4}" fill="${TEAL}" fill-opacity="${b ? 0.9 : 0.35}" stroke="${TEAL}"/>`;
+  return `${cursor(x, y)}<g transform="translate(${W - 58} ${H - 40})"><rect width="50" height="32" rx="7" fill="none" stroke="${INK}" stroke-opacity=".7" stroke-width="1.4"/><path d="M0 25H50M25 25V32" stroke="${INK}" stroke-opacity=".5"/>${b === "left" ? spot(25) : spot(18) + spot(32)}</g>`;
+}
+
 /** a chapter's own picture and the hand on it: it comes to the place and presses (or drags), and what the lesson makes is shown; a press on an empty spot goes to the lower left */
 function lessonScene(s: { pic: string; act: "click" | "dblclick" | "drag" | "menu" | "apply" }, d: Demo, t: number): { svg: string; tip: [number, number] } {
   const pic = PICTURES[s.pic],
@@ -481,7 +500,8 @@ export function drawDemo(host: DemoHost, d: Demo, ms: number, warn = false): str
     s = d.scene;
   let body = "",
     tip: [number, number] | null = null,
-    ringTip: [number, number] | null = null;
+    ringTip: [number, number] | null = null,
+    ringFirst: [number, number] | undefined;
   switch (s.kind) {
     case "lesson": {
       const r = lessonScene(s, d, t);
@@ -499,6 +519,7 @@ export function drawDemo(host: DemoHost, d: Demo, ms: number, warn = false): str
       const r = ring(host, s, t, ms);
       body = r.svg;
       ringTip = r.tip;
+      ringFirst = r.first;
       break;
     }
     case "circle":
@@ -572,14 +593,19 @@ export function drawDemo(host: DemoHost, d: Demo, ms: number, warn = false): str
     wheel = d.wheel?.find((w) => t >= w.from && t <= w.to)?.dir ?? 0;
   let pos = at(d.track, t);
   if (tip) pos = tip;
-  if (ringTip) {
-    const k = ease(prog(t, 0.3, 0.6)); // (the pointer goes to the item that is to be pressed)
+  if (ringTip && ringFirst) { // (the second pick of two: from the item just clicked to the next one)
+    const k = ease(prog(t, 0.74, 0.83));
+    pos = [lerp(ringFirst[0], ringTip[0], k), lerp(ringFirst[1], ringTip[1], k)];
+  } else if (ringTip) {
+    const k = ease(prog(t, 0.36, 0.6)); // (the pointer goes to the item that is to be pressed)
     pos = [lerp(pos[0], ringTip[0], k), lerp(pos[1], ringTip[1], k)];
   }
   // a press shows a ripple where the pointer is (the first moments of it)
   const press = d.hold?.find((h) => t >= h.from && t < h.from + 0.1),
     k = press ? (t - press.from) / 0.1 : 0,
     ripple = press ? `<circle cx="${f1(pos[0])}" cy="${f1(pos[1])}" r="${f1(3 + 16 * k)}" fill="none" stroke="${TEAL}" stroke-width="2" opacity="${f1(1 - k)}"/>` : "";
-  const showMouse = d.hold !== undefined || d.wheel !== undefined;
+  const showMouse = d.hold !== undefined || d.wheel !== undefined,
+    hand = s.kind === "ring" ? s.hand : undefined;
+  if (hand) return `${body}${ripple}${handScene(hand, pos, b, d, t)}`;
   return `${body}${ripple}${showMouse ? mouse(b, wheel as 0 | 1 | -1) : ""}${s.kind === "keys" ? "" : cursor(pos[0], pos[1])}`;
 }

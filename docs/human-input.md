@@ -14034,6 +14034,94 @@ The answers to two questions during that fix: may the related test files be run 
 
 > Yes, merge it (Recommended)
 
+## in_3366 — 2026-12-24 — directive
+
+> Okay can you help me work on the file doctor? The idea is that it would be able to help repair or improve the quality of bad files. What scope do you think it should have? I think it should at least be able to improve the quality of STL files, specifically because other cad programs deliberetly coarse them in order to try to make users pay more money, I want to help these users by reparing the quality of files that have been deliberetly damaged to try to hold their parts hostage, I think this is a key product attribute that will make customers happy
+
+## in_3367 — 2026-12-24 — approval
+
+(to "Should I build that prototype?": a throwaway prototype of the file doctor's first stage, restoring a coarse STL)
+
+> okay lets do it. Do we already have any of that built? or do we need to build from scratch?
+
+## in_3368 — 2026-12-24 — directive
+
+Said after the deeper mini lessons were pushed, on the app faults listed with them and on the tutorial.
+
+> Yes please fix those faults, also there are a few other issues with the tutorial, in many lessons the animation box says right click to open circle menu but that box animation doesn't actually show that, can we have the box animation and the real world animation actually show opening the circle menu when that is what is wanted? also there are lots of situations where the real world clicker animates clicking on real world geometry just by accident because it is under the animation cursor, for example clicking directly on origin, or the world plane, or on the center of a mover orb, or arrow pull handles or bubbles. When these are just accidentally under the cursor animation but not actually intended to be clicked on for the lesson step it can be confusing because it appears as though the animation is asking you to click on this specific thing. Also the boolean tool changed, I think another Claude updated the tutorial for it but you may want to double check the boolean tool tutorial as well. Also the animation instruction box blurs when the circle menu is open, perhaps we should make that (and or the instruction text on small screens when the animation box goes away) stay unblurred even with the circle menu open. Also the drop down arrow on the lesson drop down is so far right that it is partially hanging off the button, we should position that more left
+
+## in_3369 — 2026-12-24 — directive
+
+Said on the list of app faults being mended: item 4 was "a typed or locked face shows no number or lock until you try to drag it", item 5 "scale has no number boxes until you pull or type, and stretching in only one or two directions leaves no History step".
+
+> 4 is correct, it isn't supposed to show you anything till you try to pull it, 5 is sorta correct, it is supposed to show the value when you click the pull arrow,
+
+## in_3370 — 2026-12-24 — directive
+
+> Add ring fillets first, I don't actually have coarse stl exports, do you think you can find some real ones online or make a few of your own for you to test on and for me to test with too?
+
+## in_3371 — 2026-12-24 — directive
+
+> Okay lets plan on working on honesty, but before we do so, where are we? are we in the realm of usable? are we comparable to other mainstream cad programs? Do we have any fixes left for known problems that we should apply? I know you had agents working on something earlier.
+
+("honesty" is the word of the AI's last answer: when the app is not sure it found the same face or edge, it says so and lets the person pick again. Planning it is wanted; nothing about how is decided. No tests authorised.)
+
+## in_3372 — 2026-12-24 — directive
+
+> okay can we build this into the actual app and then we can go back to improving the screws etc, but first can you tell me what is the plan for the UI? when and how does the part doctor show up and what does it look like?
+
+## in_3373 — 2026-12-24 — directive
+Asks to brainstorm a part splitter: a part broken into puzzle pieces that fit back together, mainly for parts too big for a printer but generic; cut and joint placement are key; the machine imposes the limits.
+
+> Can you help me work on this app? I want to build a part splitter to take a part and break it into smaller puzzle pieces that can fit back together. I think this would primarily be used for 3d printers where the part is too big to fit in the print area. But I dont think it should be built exclusively for this because it could be generic. I think the key attributes to make this a useful too would be the specific orientation and break point of pieces, and then the specific shape and orientation of joint sockets, this can also be complicated by the fact that different machines have different requirements like for example overhang limits on 3d printers. So I think we should try to make this generic as much as possible, and then the specific machine will impose orientation and joint type and orientation limits. Can you help me brainstorm how this tool might work?
+
+## in_3374 — 2026-12-24 — directive
+Build the 3D printer version of the part splitter first; first look up existing tools and what people love, hate and complain about.
+
+> Lets build the 3d printer version first because I think it will be the most useful. First can you lookup online about other tools that already do this. What to people love and hate about those tools? What are some of the compliants and pain points?
+
+## in_3375 — 2026-12-24 — directive
+Parts are mostly the app's own models (imports come into the app first); wants auto and manual splitting that are interchangeable: cuts and joints each by hand or automatic, and whatever is automatic editable by hand. Asks how.
+
+> Mostly our own models, even if it is downloaded meshes they will be imported into our cad and always in our context. So here is what I am thinking, we should probably have an auto and a manual method, they should probably be interchangable. So you can manually select where to cut a part manually select what joint types and where to position them, but you could also have it auto do either or both those things, and then you could manually edit whatever it auto did. How can we do that?
+
+## in_3376 — 2026-12-24 — preference
+Answers the AI's question: when the part changes, automatic cuts and joints wait until asked before redoing themselves.
+
+> Wait until I ask
+
+## in_3377 — 2026-12-24 — approval
+Approves building step 1 of the splitter: one flat cut by hand, giving two pieces.
+
+> Build step 1
+
+## in_3378 — 2026-12-24 — directive
+Asks to merge the splitter's branch into `claude/exciting-ptolemy-rdfums` to test it.
+
+> can you merge into claude/exciting-ptolemy-rdfums branch please so I can test it?
+
+## in_3379 — 2026-12-24 — approval
+
+(to "Should I build preview and save first, or wait until the result is an editable solid?")
+
+> Preview and save first
+
+## in_3380 — 2026-12-24 — directive
+
+(with a screenshot: an imported coarse bearing, the import's message, no Restore button)
+
+> Okay I imported this part, should I see a button to fix it? how do I doctor it?
+
+## in_3381 — 2026-12-24 — directive
+Corrects the AI: the splitter belongs in `app/` on `claude/exciting-ptolemy-rdfums`, not in `next/`.
+
+> woah 2000 commits difference doesn't sound right, which branch did you originally make your branch from? it should have been claude/exciting-ptolemy-rdfums in /app not /next
+
+## in_3382 — 2026-12-24 — directive
+Approves the AI's three steps (remove its `next/` code, rebuild step 1 in `app/` from the latest branch, type-check and push), asks for `claude/exciting-ptolemy-rdfums` to be the default branch, and for `next/` to be removed with a copy kept.
+
+> yes can you do what you propose 1 2 and 3 and set claude/exciting-ptolemy-rdfums as the default branch, and remove next/ so that this doesn't happen again, we should keep an old copy of /next somewhere in case we need to reference it later but all claudes always mistakenly fall into that trap
+
 ## in_3390 — 2026-12-24 — directive
 
 > okay lets get the tests green, also before we run them all maybe we should just check if they are even applicable anymore? some unit tests were written a long time ago and a lot changed, and also maybe we should review if we need more unit tests to lock in new behavior that we have now? So maybe review the unit test system overall, then run the tests?

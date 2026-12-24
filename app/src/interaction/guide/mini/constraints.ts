@@ -38,7 +38,7 @@ const pick = (k: number, title: string, say: string, spot: Target, when: Test = 
 const ring = (item: string, name: string, ready: Test): Step[] => [
   { id: `${item}.item`, title: `Pick ${name}`, say: `Click ${name} in the menu.`, how: "ring", when: (f) => ready(f) && onRing(f, "constraints"), target: [{ ringItem: item }] },
   { id: `${item}.group`, title: "Open Constraints", say: "Click Constraints in the menu.", how: "ring", when: (f) => ready(f) && onRing(f, "root"), target: [{ ringItem: "constraints" }] },
-  { id: `${item}.ring`, title: "Open the circle menu", say: "Right-click an empty spot.", how: "rightclick", when: (f) => ready(f) && !f.ring.open },
+  { id: `${item}.ring`, title: "Open the circle menu", say: "Right-click an empty spot.", how: "menu", when: (f) => ready(f) && !f.ring.open },
 ];
 /** too much or the wrong kind is picked: back to an empty page */
 const clear = (wrong: Test): Step => ({ id: "clear", title: "Start again", say: "Click an empty spot.", how: "space", when: wrong });
@@ -268,10 +268,10 @@ const restore = chapter("restore", "Restore a let-go one", "horizontal", letGo, 
 const all = chapter("all", "See every constraint", "fixed", made({ chains: [[[-32, -14], [8, -14]], [[14, -10], [14, 22]]], circles: [[[-18, 8], 8]], held: ([a, b]) => [["horizontal", [a!]], ["length", [a!], 40], ["vertical", [b!]]] }), "removed:allcons", [
   { id: "hide", title: "Hide them", say: "Click Hide constraints in the View menu.", how: "ring", when: (f) => !!f.things?.includes("allcons") && onRing(f, "view"), target: [{ ringItem: "view:constraints" }] },
   { id: "hideview", title: "Open View", say: "Click View in the menu.", how: "ring", when: (f) => !!f.things?.includes("allcons") && onRing(f, "root"), target: [{ ringItem: "view" }] },
-  { id: "hidering", title: "Now hide them", say: "All of them show. Right-click an empty spot.", how: "rightclick", when: (f) => !!f.things?.includes("allcons") && !f.ring.open },
+  { id: "hidering", title: "Now hide them", say: "All of them show. Right-click an empty spot.", how: "menu", when: (f) => !!f.things?.includes("allcons") && !f.ring.open },
   { id: "show", title: "Show them all", say: "Click All constraints in the menu.", how: "ring", when: (f) => !f.things?.includes("allcons") && onRing(f, "view"), target: [{ ringItem: "view:constraints" }] },
   { id: "showview", title: "Open View", say: "Click View in the menu.", how: "ring", when: (f) => !f.things?.includes("allcons") && onRing(f, "root"), target: [{ ringItem: "view" }] },
-  { id: "showring", title: "Open the circle menu", say: "Right-click an empty spot.", how: "rightclick", when: (f) => !f.things?.includes("allcons") && !f.ring.open },
+  { id: "showring", title: "Open the circle menu", say: "Right-click an empty spot.", how: "menu", when: (f) => !f.things?.includes("allcons") && !f.ring.open },
 ]);
 
 // ---- bodies: collide and fix ----

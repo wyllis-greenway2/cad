@@ -1810,7 +1810,7 @@ const OPS = {
       // a worm wheel (`op.matched`): only its two end faces are named by their roles; its thousand flank faces get the names of new faces (the gear is one feature, `dec_gear_feature`, and the roles of a thousand sides cost 1 s of a 100 tooth wheel: a box for each side, every face looked against every box)
       if (ctx.roleFigs) { try { ctx.roleFigs.set(key, op.matched ? loftRoles([0, ids.length - 1].map((k) => ({ ends: edgeEnds(sk[k]), sides: [] })), key === "main", false, true) : loftRoles(ids.map((id, k) => ({ ends: edgeEnds(sk[k]), sides: ctx.get(id, "sketch").sides })), key === "main", !!op.smooth)); } catch { ctx.roleFigs.set(key, []); } } // (the roles of its faces by the sketches' own edges, read before they are used up: `dec_stable_reference_mechanism`)
       // sections that are known to match edge for edge (a worm wheel's: one gap turned, `op.matched`) need not be checked for it: that check is the larger half of the loft's time (100 teeth: 7.3 s to 3.7 s, the same solid to every digit)
-      const made = as.matched && as.smooth ? matchedLoft(sk) : as.maxDegree && as.smooth ? limitedLoft(sk, as.maxDegree) : sk[0].loftWith(sk.slice(1), { ruled: !as.smooth });
+      const made = as.given?.includes(key) ? givenLoft(sk, !as.smooth, as.maxDegree) : as.matched && as.smooth ? matchedLoft(sk) : as.maxDegree && as.smooth ? limitedLoft(sk, as.maxDegree) : sk[0].loftWith(sk.slice(1), { ruled: !as.smooth });
       // a smooth loft through many sections can leave an edge whose 3D curve and whose curves on its two faces do not run at the same pace; the validity check refuses the whole solid for that (a wheel of 24 teeth was refused, one of 40 was not), though the
       // solid is whole and has the same volume to every digit. Making the edges run at the same pace again (`BRepLib.SameParameter`) is what the check asks for.
       if (op.smooth) getOC().BRepLib.SameParameter(made.wrapped, 1e-5, false);
@@ -2252,7 +2252,7 @@ const OPS = {
       const level = levels[0];
       const P = [c.x + n[0] * level, c.y + n[1] * level, c.z + n[2] * level];
       const lumps = lumpsOf(t);
-      const mineAt = lumps.length > 1 ? lumps.findIndex((l) => facesOf(l).some((f) => f.hashCode === best.hashCode)) : -1;
+      const mineAt = lumps.length > 1 ? lumps.findIndex((l) => facesOf(l).some((f) => f.hashCode === bestHash)) : -1; // (`best` itself was given up with its inner wires above: asking it again said "This object has been deleted")
       const base = mineAt >= 0 ? lumps[mineAt] : t;
       let d = dist;
       if (d < 0) { // (a push cannot take more than lies below the walls' level: it stops with a sliver of body left, so nothing fails)
@@ -2376,6 +2376,40 @@ const OPS = {
       shape = shape.fuse(add).cut(remove);
     }
     return { kind: "solid", shape };
+  },
+
+  /**
+   * A copy of a body cut in two by a flat plane, the pieces set beside it (`dec_split_step`, step 1 of the part splitter); the body itself and the others stay. The plane is `depth` into the body from the flat face `ref`.
+   * The pieces stand `gap` apart, past the body along X or Y, whichever the cut looks along least.
+   */
+  split(op, ctx) {
+    const target = ctx.get(op.target, "solid");
+    const one = op.body && (target.markers?.length ?? 0) > 1 ? lumpOf(target.shape, target.markers, op.body) : null;
+    if (op.body && (target.markers?.length ?? 0) > 1 && !one) throw new Error("that body is not there any more");
+    bodyGone(op, target.markers ?? []);
+    const t = one ? one.lump : target.shape;
+    const { n, d } = refPlane(namedRef(op, ctx)); // (the face's way out and how far along it the face stands)
+    const depth = resolve(op.depth, ctx.params), gap = resolve(op.gap, ctx.params);
+    const b = bounds(t);
+    const size = [0, 1, 2].map((i) => b.max[i] - b.min[i]);
+    const mid = [0, 1, 2].map((i) => (b.min[i] + b.max[i]) / 2);
+    const past = d - depth - (n[0] * mid[0] + n[1] * mid[1] + n[2] * mid[2]);
+    const at = mid.map((v, i) => v + n[i] * past); // (the point of the cut nearest the middle of the body)
+    const M = 2 * Math.hypot(...size) + Math.abs(past) + 10;
+    const side = (dir) => { // a big box with one face on the cut, on the face's side of it (1) or the other (-1)
+      let box = dir > 0 ? makeBox([-M, -M, 0], [M, M, M]) : makeBox([-M, -M, -M], [M, M, 0]);
+      const ax = [-n[1], n[0], 0]; // z x n
+      if (Math.hypot(...ax) > 1e-9) box = box.rotate((Math.acos(Math.max(-1, Math.min(1, n[2]))) * 180) / Math.PI, [0, 0, 0], ax);
+      else if (n[2] < 0) box = box.rotate(180, [0, 0, 0], [1, 0, 0]);
+      return box.translate(at);
+    };
+    const halves = [1, -1].map((dir) => t.clone().intersect(side(dir)));
+    if (halves.some((h) => !solidsOf(h).length || !(measureVolume(h) > 1e-6))) throw new Error("the cut does not cross the body");
+    const along = Math.abs(n[0]) <= Math.abs(n[1]) ? 0 : 1;
+    const moves = [1, -1].map((dir) => [0, 1, 2].map((i) => (i === along ? size[i] + gap : 0) + (dir * gap * n[i]) / 2));
+    const pieces = halves.flatMap((h, k) => lumpsOf(h).map((lump) => lump.translate(moves[k])));
+    const copies = moves.map((v, k) => ({ k: k + 1, point: (p) => [p[0] + v[0], p[1] + v[1], p[2] + v[2]], dir: (q) => q }));
+    return { kind: "solid", shape: makeCompound([...lumpsOf(target.shape), ...pieces]), copies };
   },
 
   /** Keep only the part of the target inside an axis-aligned box (min, max). Used to measure a shape piece by piece. */
@@ -5699,6 +5733,19 @@ export function volume(shape) {
 }
 
 export { makeBox };
+
+/** A loft that joins the outlines from the start and the way round each is given in: left to itself the kernel moves the starts and turns the outlines to twist least, which undid a start point or a direction that was chosen. */
+function givenLoft(sk, ruled, maxDegree) {
+  const oc = getOC();
+  const b = new oc.BRepOffsetAPI_ThruSections(true, ruled, 1e-6);
+  try {
+    b.CheckCompatibility(false);
+    if (maxDegree && !ruled) b.SetMaxDegree(maxDegree);
+    for (const s of sk) b.AddWire(s.wire.wrapped);
+    b.Build();
+    return cast(b.Shape());
+  } finally { b.delete(); }
+}
 
 /** A smooth loft through sections whose edges match one to one (the same number, the same start, the same way round), without the kernel's check of that, which it does with every section's edges against every other's. */
 function matchedLoft(sk) {
