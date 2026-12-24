@@ -14329,3 +14329,8 @@ Reports that Split body does not work (a face turns into a push pull), and says 
 Work on `claude/exciting-ptolemy-rdfums` itself, so the owner tests with the normal preview.
 
 > Can you write this into the real app and we work on claude/exciting-ptolemy-rdfums, so i can just test normal and I dont need to do DEMO=1 etc.
+
+## in_3429 — 2026-12-24 — approval
+Answering "Should I start with stage 0, the trial of the constraint solver and real parts?" (`docs/photo_to_sketch_plan.md`).
+
+> Start stage 0

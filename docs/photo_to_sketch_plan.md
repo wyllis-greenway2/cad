@@ -29,6 +29,10 @@ Each stage is usable or answers a question on its own. The next one starts when 
 
 *Done when:* we know the solver copes, and have an honest error figure from real photos.
 
+*First half done (`prototypes/photo-solve`):* the solver copes (no conflicts, at most 24 ms). But equal radius works only between
+full circles; between arcs it silently does nothing. **Added to stage 3:** equal radius for arcs, in the solver mapping and where the
+constraint is offered. *Second half waits for the owner's parts and caliper sizes.*
+
 **1. A photo behind a sketch.** Place, show, hide, fade, delete. Useful by itself for tracing by hand. Nothing in `app/` does this
 today (a quick search; confirm when starting).
 
@@ -68,7 +72,7 @@ a testing session.
   touches the future server.
 - **Equal inset** has no relation today. Options: dimensions that share a value, a construction line, or a new relation. Until one is
   chosen, the dial places the holes and adds no constraint for the inset.
-- **Arcs** are lines with a centre in a sketch. That `equalRadius` and `tangent` behave on a traced outline is what stage 0 checks.
+- **Arcs** are lines with a centre in a sketch. `tangent` holds on a traced outline; `equalRadius` does not apply to them yet (stage 0).
 - **Over-constraining.** The dial must not add a relation that follows from others, or later edits will be refused.
 - **Auto constraints are off by default** (`dec_auto_constraint_toggles`), for snaps while drawing. The dial is something the person
   turns, so I propose it makes constraints regardless.
