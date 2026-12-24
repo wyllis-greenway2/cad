@@ -855,6 +855,19 @@ const SAME_PLACE = 1e-3;
 const apart = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
 /** Whether an edge stands exactly where a reference last saw its line: the same middle and the same ends, either way round. */
 const standsAt = (x, r) => !!(r.a && r.b && r.mid) && apart(x.mid, r.mid) < SAME_PLACE && ((apart(x.a, r.a) < SAME_PLACE && apart(x.b, r.b) < SAME_PLACE) || (apart(x.a, r.b) < SAME_PLACE && apart(x.b, r.a) < SAME_PLACE));
+/** Whether an edge is the reference's line or a part of it: where it stood (`standsAt`), or, both straight, with its ends and middle on the stretch from the line's one end to its other. */
+function liesWithin(x, r) {
+  if (standsAt(x, r)) return true;
+  if (!r.a || !r.b) return false;
+  const ab = [0, 1, 2].map((k) => r.b[k] - r.a[k]), len = dot(ab, ab);
+  if (len < SAME_PLACE * SAME_PLACE) return false;
+  const on = (q) => {
+    const t = [0, 1, 2].reduce((s, k) => s + (q[k] - r.a[k]) * ab[k], 0) / len;
+    const slack = SAME_PLACE / Math.sqrt(len);
+    return t >= -slack && t <= 1 + slack && apart(q, [0, 1, 2].map((k) => r.a[k] + ab[k] * t)) < SAME_PLACE;
+  };
+  return (!r.mid || on(r.mid)) && on(x.a) && on(x.mid) && on(x.b);
+}
 /**
  * Whether an edge runs abreast of a reference's stored line: a straight edge has its stored middle between its ends, along itself, or runs along part of the stretch the line had (the edge may have moved across, with a
  * wall that was pulled, and have grown shorter, with a body made less deep); an arc has the middle within the angle it spans (its radius may have changed). A sibling piece of a split line or circle does neither.
@@ -930,7 +943,7 @@ export function namedEdgeRefs(names, refs, faces, order, said) {
   return refs.flatMap((r) => {
     if (!r?.name) return [r];
     const { rank: _rank, sig: _sig, cuts, ...rest } = r;
-    const split = cuts && faces ? edgesOfPieces(names, r.name, cuts, faces, order, said) : null;
+    const split = cuts && faces ? edgesOfPieces(names, r, cuts, faces, order, said) : null;
     if (split) return split.map((x) => ({ ...rest, name: x.name, a: x.a, b: x.b, mid: x.mid }));
     const m = edgeByName(names, r);
     if (m) return [{ ...rest, a: m.a, b: m.b, mid: m.mid }];
@@ -950,14 +963,25 @@ export function namedEdgeRefs(names, refs, faces, order, said) {
 /**
  * The edges of the line `A|B` of a step picked before a later step divided `A` or `B` (`dec_split_face_both_pieces`): the edges between every piece of the one and every piece of the other. Null when neither
  * face has pieces the step was not made with, and for a line picked as one `#k` piece of several: the name is then found as it always is.
+ * Not sure which piece was meant (`piecesOf`, `unsure`), the name is not trusted: only edges between faces cut from `A` and from `B` that lie within the stretch the line had are it; none is an error.
  */
-function edgesOfPieces(names, name, cuts, faces, order, said) {
-  const sides = name.split("|");
-  if (sides.length !== 2 || /#\d+$/.test(name)) return null;
+function edgesOfPieces(names, r, cuts, faces, order, said) {
+  const { name } = r;
+  const sides = name.replace(/#\d+$/, "").split("|");
+  if (sides.length !== 2) return null;
+  const pieces = sides.map((side) => piecesOf(faces, side, cuts, order));
+  if (pieces.some((got) => got.unsure)) {
+    if (said) said.unsure = true;
+    const [a, b] = sides.map((side, i) => [side, ...pieces[i].kin.map((m) => m.name)]);
+    const pairs = new Set(a.flatMap((x) => b.map((y) => [x, y].sort().join("|"))));
+    const within = names.filter((x) => x.pairs?.some((p) => pairs.has(p)) && liesWithin(x, r));
+    if (!within.length) throw new Error(`line not found (${name} was divided again by a cut added earlier)`); // i18n:ok never shown: `plainError` says it in plain words
+    return within;
+  }
+  if (/#\d+$/.test(name)) return null;
   let more = false;
-  const [a, b] = sides.map((side) => {
-    const got = piecesOf(faces, side, cuts, order);
-    if (got.unsure && said) said.unsure = true;
+  const [a, b] = sides.map((side, i) => {
+    const got = pieces[i];
     if (got.faces.length > 1 || (got.faces.length === 1 && got.faces[0].name !== side && !got.faces[0].also?.includes(side))) more = true;
     return [...new Set([side, ...got.faces.map((m) => m.name)])];
   });

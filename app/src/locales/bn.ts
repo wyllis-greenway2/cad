@@ -6609,6 +6609,7 @@ export const BN: Record<string, string> = {
   "a cut added earlier in the history divided this face again, so only one piece was changed: check which one": "ইতিহাসে আগে যোগ করা একটি কাট এই তলটিকে আবার ভাগ করেছে, তাই শুধু একটি টুকরা বদলানো হয়েছে: কোনটি তা দেখে নিন",
   "a cut added earlier in the history divided this face again: check which piece the sketch is on": "ইতিহাসে আগে যোগ করা একটি কাট এই তলটিকে আবার ভাগ করেছে: স্কেচটি কোন টুকরোয় আছে দেখে নিন",
   "a cut added earlier in the history divided this face again: check which piece {0} is on": "ইতিহাসে আগে যোগ করা একটি কাট এই তলটিকে আবার ভাগ করেছে: {0} কোন টুকরোয় আছে দেখে নিন",
+  "a cut added earlier in the history divided this face again: choose the face again": "ইতিহাসের আগের দিকে যোগ করা একটি কাট এই তলটিকে আবার ভাগ করেছে: তলটি আবার বেছে নিন",
   "the pieces of this face were not level with each other: each was moved by the same distance from where it was": "এই তলের টুকরাগুলো একই উচ্চতায় ছিল না: প্রতিটিকে তার জায়গা থেকে সমান দূরত্বে সরানো হয়েছে",
   "this round wall is now in pieces on two bodies: only one piece of it was changed, so check which one": "এই গোল দেয়ালটি এখন দুটি বডিতে টুকরা হয়ে আছে: শুধু একটি টুকরা বদলানো হয়েছে, তাই কোনটি তা দেখে নিন",
   "a piece of this face is on a hidden body and was left as it is": "এই তলের একটি টুকরা লুকানো বডিতে আছে এবং যেমন ছিল তেমনই রাখা হয়েছে",
@@ -6744,4 +6745,8 @@ export const BN: Record<string, string> = {
   "Make this mesh smoother or a solid part": "এই মেশকে আরও মসৃণ করুন বা সলিড পার্ট বানান",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "এই মেশকে সলিড পার্ট বানানো যায়নি, তাই এটি মেশই থাকছে, যেখানে সম্ভব আরও মসৃণ করা হয়েছে",
   "Original": "মূল",
+  "a face this step works on cannot be found on the body any more": "এই ধাপ যে তলে কাজ করে তা আর বডিতে পাওয়া যাচ্ছে না",
+  "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "এই ধাপ যে তলে কাজ করে তা আর বডিতে পাওয়া যাচ্ছে না (আগের একটি ধাপ বদলেছে): আবার বাছুন চাপুন, বা আগের ধাপটি আগের মতো করে দিন",
+  "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "এই ধাপ যে তলে কাজ করে তা আর বডিতে পাওয়া যাচ্ছে না (আগের একটি ধাপ বদলেছে): এই ধাপটি মুছে আবার বানান, বা আগের ধাপটি আগের মতো করে দিন",
+  "a cut added earlier in the history divided this face again: press Pick again to choose the face": "ইতিহাসের আগের দিকে যোগ করা একটি কাট এই তলটিকে আবার ভাগ করেছে: তলটি বেছে নিতে আবার বাছুন চাপুন",
 };

@@ -10963,3 +10963,7 @@ The owner's computer overheats on one busy core, and more fan does not help: `do
 ## Handoff 3029 — 2026-12-24
 
 `in_3469`: Original and Clearance bubbles on two facing arrows (`ui/fitbubbles.ts`). **Shared wiring changed:** `main.ts` places the first number bubble at the Original arrow's tail on a face with a clearance. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
+
+## Handoff 3030 — 2026-12-24
+
+`in_3471`: mended the three naming faults found by the targeted testing (unsure step on a piece never picked; sketch cut left behind after Pick again; raw message of a lost face). Reviewed by reading; typecheck, layers, docs, i18n, words. **No test, script or page was run.** New `app/test/splitpick.test.ts` and `lostface.test.ts`, never run. Limits in the roadmap. Next: a targeted check, if the owner asks.

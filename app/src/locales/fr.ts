@@ -6609,6 +6609,7 @@ export const FR: Record<string, string> = {
   "a cut added earlier in the history divided this face again, so only one piece was changed: check which one": "une découpe ajoutée plus tôt dans l'historique a de nouveau divisé cette face, donc un seul morceau a été modifié : vérifiez lequel",
   "a cut added earlier in the history divided this face again: check which piece the sketch is on": "une découpe ajoutée plus tôt dans l'historique a de nouveau divisé cette face : vérifiez sur quel morceau est l'esquisse",
   "a cut added earlier in the history divided this face again: check which piece {0} is on": "une découpe ajoutée plus tôt dans l'historique a de nouveau divisé cette face : vérifiez sur quel morceau est {0}",
+  "a cut added earlier in the history divided this face again: choose the face again": "une coupe ajoutée plus tôt dans l'historique a de nouveau divisé cette face : choisissez la face à nouveau",
   "the pieces of this face were not level with each other: each was moved by the same distance from where it was": "les morceaux de cette face n'étaient pas au même niveau : chacun a été déplacé de la même distance depuis sa place",
   "this round wall is now in pieces on two bodies: only one piece of it was changed, so check which one": "cette paroi ronde est maintenant en morceaux sur deux corps : un seul morceau a été modifié, vérifiez lequel",
   "a piece of this face is on a hidden body and was left as it is": "un morceau de cette face est sur un corps masqué et a été laissé tel quel",
@@ -6744,4 +6745,8 @@ export const FR: Record<string, string> = {
   "Make this mesh smoother or a solid part": "Lisser ce maillage ou en faire une pièce solide",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "ce maillage n’a pas pu devenir une pièce solide, il reste donc un maillage, lissé là où c’était possible",
   "Original": "Original",
+  "a face this step works on cannot be found on the body any more": "une face sur laquelle cette étape agit est introuvable sur le corps",
+  "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "une face sur laquelle cette étape agit est introuvable sur le corps (une étape antérieure l'a changée) : appuyez sur Rechoisir, ou rétablissez l'étape antérieure",
+  "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "une face sur laquelle cette étape agit est introuvable sur le corps (une étape antérieure l'a changée) : supprimez cette étape et recréez-la, ou rétablissez l'étape antérieure",
+  "a cut added earlier in the history divided this face again: press Pick again to choose the face": "une coupe ajoutée plus tôt dans l'historique a de nouveau divisé cette face : appuyez sur Rechoisir pour choisir la face",
 };

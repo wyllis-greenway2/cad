@@ -6609,6 +6609,7 @@ export const VI: Record<string, string> = {
   "a cut added earlier in the history divided this face again, so only one piece was changed: check which one": "một đường cắt thêm vào phần trước của lịch sử đã chia mặt này lần nữa, nên chỉ một mảnh được thay đổi: hãy kiểm tra mảnh nào",
   "a cut added earlier in the history divided this face again: check which piece the sketch is on": "một đường cắt thêm vào phần trước của lịch sử đã chia mặt này lần nữa: hãy kiểm tra bản phác đang ở mảnh nào",
   "a cut added earlier in the history divided this face again: check which piece {0} is on": "một nhát cắt được thêm trước đó trong lịch sử đã chia mặt này lần nữa: hãy kiểm tra {0} nằm trên mảnh nào",
+  "a cut added earlier in the history divided this face again: choose the face again": "một đường cắt thêm vào phần trước của lịch sử đã chia mặt này lần nữa: hãy chọn lại mặt",
   "the pieces of this face were not level with each other: each was moved by the same distance from where it was": "các mảnh của mặt này không cùng độ cao: mỗi mảnh được dời cùng một khoảng từ vị trí của nó",
   "this round wall is now in pieces on two bodies: only one piece of it was changed, so check which one": "thành tròn này giờ nằm thành từng mảnh trên hai khối: chỉ một mảnh được thay đổi, hãy kiểm tra mảnh nào",
   "a piece of this face is on a hidden body and was left as it is": "một mảnh của mặt này nằm trên khối đang ẩn và được giữ nguyên",
@@ -6744,4 +6745,8 @@ export const VI: Record<string, string> = {
   "Make this mesh smoother or a solid part": "Làm mịn lưới này hoặc chuyển thành chi tiết khối đặc",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "không thể chuyển lưới này thành khối đặc nên nó vẫn là lưới, đã làm mịn ở những chỗ có thể",
   "Original": "Gốc",
+  "a face this step works on cannot be found on the body any more": "không còn tìm thấy trên khối một mặt mà bước này tác động",
+  "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "không còn tìm thấy trên khối một mặt mà bước này tác động (một bước trước đã đổi nó): hãy nhấn Chọn lại, hoặc đổi bước trước trở lại như cũ",
+  "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "không còn tìm thấy trên khối một mặt mà bước này tác động (một bước trước đã đổi nó): hãy xóa bước này và tạo lại, hoặc đổi bước trước trở lại như cũ",
+  "a cut added earlier in the history divided this face again: press Pick again to choose the face": "một đường cắt thêm vào phần trước của lịch sử đã chia mặt này lần nữa: hãy nhấn Chọn lại để chọn mặt",
 };

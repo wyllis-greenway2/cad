@@ -39,6 +39,27 @@ const to2d = (pl: Plane, p: Vec3, k = 1, exact = false): [number, number] => {
   return [round(k * (d[0] * pl.u[0] + d[1] * pl.u[1] + d[2] * pl.u[2])), round(k * (d[0] * pl.v[0] + d[1] * pl.v[1] + d[2] * pl.v[2]))];
 };
 
+/**
+ * Points of what is drawn on a plane, for `pieceUnder` (`dec_split_face_both_pieces`): the ends and middles of its lines and four points of each circle's rim; construction geometry only when nothing else is
+ * drawn there, and then the lone corners too. One list for the plane: its figures and their holes move together, on the page and in the kernel.
+ */
+export function drawnPoints(scene: Scene, pl: Plane): Vec3[] {
+  const at = (ref: Ref): Vec3 | null => { const q = scene.parts[ref]; return q?.kind === "corner" ? q.at : null; };
+  const real: Vec3[] = [], helping: Vec3[] = [];
+  for (const p of Object.values(scene.parts)) {
+    if (p.origin !== "drawn" || p.plane !== pl.ref) continue;
+    if (p.kind === "corner") helping.push(p.at);
+    else if (p.kind === "line") {
+      const a = at(p.a), b = at(p.b), out = p.construction ? helping : real;
+      if (a && b) out.push(a, b, p.mid ?? [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]);
+    } else if (p.kind === "circle") {
+      const c = at(p.center), out = p.construction ? helping : real;
+      if (c) for (const d of [pl.u, pl.v]) for (const s of [-p.radius, p.radius]) out.push([c[0] + d[0] * s, c[1] + d[1] * s, c[2] + d[2] * s]);
+    }
+  }
+  return real.length ? real : helping;
+}
+
 /** How close a point must lie to a circle of a body to be taken as on it (mm): a snap places it there, a rounded copy or an older file has it up to a few hundred-thousandths off. */
 const ON_RIM = 1e-4;
 /** The circles of a body that a sketch can lie on: its circular edges and its round faces along a world axis, at the kernel's own numbers (`dec_exact_rim_numbers`). */
@@ -277,7 +298,8 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
     const back = gearMade || plane.onBody !== true ? NONE : inverse(laterMotion(scene.steps, scene.steps.indexOf(st), (body) => plane.body === body, false, plane.body));
     const id = sid;
     // (a sketch on a face of the body: the face's lasting name and the body before this step, so the kernel puts the sketch where its face is now, `dec_normal_cad_sketches` stage 6, `in_1975`)
-    const on = plane.face && prev && back.k === 1 ? { on: { body: prev, name: plane.face, plane: plane.ref, step: st.id, ...(plane.faceCuts ? { cuts: plane.faceCuts } : {}) } } : {};
+    // (`points`: where everything on the plane is drawn, read back as the frame is, for telling which piece of a divided face the sketch is on: the same for every figure and hole of the plane)
+    const on = plane.face && prev && back.k === 1 ? { on: { body: prev, name: plane.face, plane: plane.ref, step: st.id, ...(plane.faceCuts ? { cuts: plane.faceCuts, points: drawnPoints(scene, plane).map((p) => [...applyPoint(back, p)].map(r9)) } : {}) } } : {};
     if (first.kind === "circle") {
       const c = pointOf(get, first.center);
       if (!c) return "the circle's centre is gone";

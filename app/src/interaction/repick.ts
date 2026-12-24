@@ -2,7 +2,8 @@
 // autosaves: the real one is not touched until Apply, which is one command (`setStepParams`) that replaces what the step works on and keeps its size and its place.
 import type { Ref } from "../shared/ref.ts";
 import type { Intent } from "../shared/input.ts";
-import { dot } from "../math/vec.ts";
+import { dot, sub, type Vec3 } from "../math/vec.ts";
+import { decodeEdge } from "../operation/edgeref.ts";
 import type { Scene, Step } from "../operation/scene.ts";
 import { hollowGoesFirst } from "../operation/scene.ts";
 import { normalOfPlane } from "../operation/part.ts";
@@ -10,6 +11,7 @@ import { newHistory } from "../operation/history.ts";
 import { canStayThrough, askAll } from "../operation/throughcut.ts";
 import type { Command } from "../operation/commands.ts";
 import { run, type Session } from "./session.ts";
+import { graphOf } from "./engine.ts";
 import { initialClick } from "./selection.ts";
 import { startOp, opCommand, type Op } from "./operations.ts";
 import { markPulls } from "./holecarry.ts";
@@ -77,6 +79,48 @@ function pullOf(view: Scene, st: Step, face: Ref): Op | string {
   return got.op.face?.kind === "flat" ? got.op : "select a flat face of the body first";
 }
 
+/**
+ * Whether the name of a face or edge found by it can no longer be trusted: a cut the step did not know of when it was picked has divided it, and that cut is made before one it did know of (`listed`: its
+ * `fcuts`, or its entry of `ecuts`; a step saved before says nothing). The same rule as the kernel's (`piecesOf`, `unsure`): a cut put after those it knew leaves the name where it was.
+ */
+function nameInDoubt(sc: Scene, found: readonly Ref[], listed: string | number | undefined): boolean {
+  if (listed === undefined || listed === "") return false;
+  const had = String(listed).split(" ");
+  const news = found.flatMap((r) => { const q = sc.parts[r]; return (q?.kind === "plane" || q?.kind === "line") ? (q.cuts ?? []).filter((op) => !had.includes(op)) : []; });
+  if (!news.length) return false;
+  const order = new Map(graphOf(sc).ops.map((o, i) => [o.id, i]));
+  const last = Math.max(-1, ...had.map((op) => order.get(op) ?? -1));
+  return news.some((op) => (order.get(op) ?? Infinity) < last);
+}
+
+/** Whether the point is on the triangles of a face (flat xyz, three corners each), to the precision of the picture. */
+function onMesh(mesh: readonly number[], p: readonly [number, number, number]): boolean {
+  for (let i = 0; i + 8 < mesh.length; i += 9) {
+    const a: Vec3 = [mesh[i]!, mesh[i + 1]!, mesh[i + 2]!];
+    const u = sub([mesh[i + 3]!, mesh[i + 4]!, mesh[i + 5]!], a), v = sub([mesh[i + 6]!, mesh[i + 7]!, mesh[i + 8]!], a), w = sub(p, a);
+    const [uu, uv, vv, wu, wv] = [dot(u, u), dot(u, v), dot(v, v), dot(w, u), dot(w, v)];
+    const den = uu * vv - uv * uv;
+    if (den <= 0) continue;
+    const s = (vv * wu - uv * wv) / den, t = (uu * wv - uv * wu) / den;
+    if (s >= -1e-3 && t >= -1e-3 && s + t <= 1 + 1e-3 && Math.hypot(w[0] - u[0] * s - v[0] * t, w[1] - u[1] * s - v[1] * t, w[2] - u[2] * s - v[2] * t) < 1e-3) return true;
+  }
+  return false;
+}
+
+/** The straight lines of the body that lie within the stretch a lost line of the step had, from its one end to its other (its name in the step says both). */
+function linesWithin(sc: Scene, was: Ref): Ref[] {
+  const e = decodeEdge(was);
+  if (!e) return [];
+  const ab = sub(e.b, e.a), len = dot(ab, ab);
+  const on = (q: Vec3): boolean => { const w = sub(q, e.a), t = dot(w, ab) / len; return t >= -1e-6 && t <= 1 + 1e-6 && Math.hypot(w[0] - ab[0] * t, w[1] - ab[1] * t, w[2] - ab[2] * t) < 1e-3; };
+  if (len < 1e-6 || !on(e.mid)) return [];
+  return Object.values(sc.parts).flatMap((q) => {
+    if (q.kind !== "line" || q.origin !== "body" || q.mid) return [];
+    const a = sc.parts[q.a], b = sc.parts[q.b];
+    return a?.kind === "corner" && b?.kind === "corner" && on(a.at) && on(b.at) ? [q.ref] : [];
+  });
+}
+
 /** What of the step's own is still on the model: found by its lasting name, else by where it was. */
 function stillThere(sc: Scene, st: Step): Ref[] {
   const p = st.params;
@@ -84,16 +128,26 @@ function stillThere(sc: Scene, st: Step): Ref[] {
   const named = (kind: "line" | "plane", name: string): Ref[] => (name ? inBody(Object.values(sc.parts).filter((q) => q.kind === kind && q.origin === "body" && (q.stable === name || q.stableOthers?.includes(name))).map((q) => q.ref)) : []);
   const here = (r: Ref | undefined, kind: "line" | "plane"): Ref[] => (r && sc.parts[r]?.kind === kind && sc.parts[r]?.origin === "body" ? [r] : []);
   if (st.type === "edgeMod") {
-    const names = String(p.enames ?? "").split(";");
-    return [...new Set(st.parts.flatMap((r, i) => { const by = named("line", names[i] ?? ""); return (by.length ? by : here(r, "line")).flatMap((x) => withTwin(sc, x)); }))];
+    const names = String(p.enames ?? "").split(";"), ecuts = String(p.ecuts ?? "").split(";");
+    return [...new Set(st.parts.flatMap((r, i) => {
+      const found = named("line", names[i] ?? "");
+      const divided = nameInDoubt(sc, found, p.ecuts === undefined ? undefined : ecuts[i]);
+      const by = divided ? [] : found;
+      const exact = by.length ? by : here(r, "line");
+      return (exact.length || !divided ? exact : linesWithin(sc, r)).flatMap((x) => withTwin(sc, x));
+    }))];
   }
-  const by = named("plane", String(p.fname ?? ""));
+  const found = named("plane", String(p.fname ?? ""));
+  // (a cut put earlier in the history has divided the face: the name may be on a piece that was never picked, so it is not taken by name, `dec_split_face_both_pieces`)
+  const divided = nameInDoubt(sc, found, p.fcuts);
+  const by = divided ? [] : found;
   let face = by.length ? by : here(st.parts[0], "plane");
+  const was = p.px === undefined ? null : ([Number(p.px), Number(p.py), Number(p.pz)] as const);
   if (!face.length) face = Object.values(sc.parts).filter((q) => {
     if (q.kind !== "plane" || q.origin !== "body") return false;
-    if (p.cax !== undefined) return !!q.curved && Math.abs(q.curved.radius - Number(p.cr)) < 1e-3 && Math.hypot(q.curved.center[0] - Number(p.ccx), q.curved.center[1] - Number(p.ccy), q.curved.center[2] - Number(p.ccz)) < 1e-3;
-    const n = normalOfPlane(q), was = [Number(p.nx), Number(p.ny), Number(p.nz)] as const;
-    return !q.curved && !q.rounded && dot(n, was) > 1 - 1e-6 && Math.abs(dot(n, q.at) - Number(p.fd)) < 1e-3;
+    if (p.cax !== undefined) return !!q.curved && Math.abs(q.curved.radius - Number(p.cr)) < 1e-3 && Math.hypot(q.curved.center[0] - Number(p.ccx), q.curved.center[1] - Number(p.ccy), q.curved.center[2] - Number(p.ccz)) < 1e-3 && (!divided || (Math.abs(q.curved.lo - Number(p.clo)) < 1e-3 && Math.abs(q.curved.hi - Number(p.chi)) < 1e-3));
+    const n = normalOfPlane(q), faced = [Number(p.nx), Number(p.ny), Number(p.nz)] as const;
+    return !q.curved && !q.rounded && dot(n, faced) > 1 - 1e-6 && Math.abs(dot(n, q.at) - Number(p.fd)) < 1e-3 && (!divided || (!!was && !!q.mesh && onMesh(q.mesh, was)));
   }).map((q) => q.ref);
   return face.length === 1 && typeof pullOf(sc, st, face[0]!) !== "string" ? face : [];
 }

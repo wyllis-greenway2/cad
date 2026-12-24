@@ -17,6 +17,14 @@ A step that picked one face, and whose face an earlier step later divides, appli
 
 What the AI proposed beside the question and the answer did not take up: asking when the pieces are no longer level with each other. Where a step cannot act on both (a sketch on a face needs one plane), it says so; it does not choose one silently. That detail is the AI's and not reviewed.
 
+## When which piece is meant cannot be told
+
+A cut put earlier in the history than one that had already divided the face can leave the face's name on a piece that was never picked. The owner approved mending the two faults this made (`in_3471`); how it is mended is the AI's and not reviewed:
+
+- A pull, a change of a round wall and a hollow take the piece by where the picked face was (its stored point; for a round wall, its two ends), and keep the "?". When that does not single out one piece, the step is not made and says to choose the face again. Pick again then selects nothing by name.
+- A round or chamfer takes only edges that lie within the stretch the picked edge had.
+- A sketch on a face goes with the piece what is drawn on its plane lies over, one answer for all its figures and holes; a figure drawn exactly to a piece's rim is over that piece. Over pieces at different heights, or over none while not sure, it stays as drawn and says so. Pieces that are level and not in doubt are one plane, as before.
+
 ## Rationale
 
 Before this the app gave the name to the piece nearest to where the face was, so a later step could move to the other piece after a small change of size, with no message (audit findings 6, 27, 51).
