@@ -1,5 +1,5 @@
 // The Hollow mini lesson (`dec_mini_lessons`, `in_3251`): every way Hollow can be used, on a thick-walled pipe (a column with a hole through it) whose bottom inner edge is rounded.
-import { applyStep, block, inBar, INWARD, onRing, XY, type Chapter, type Course, type Must, type Step } from "./kit.ts";
+import { applyStep, block, inBar, INWARD, onRing, XY, type Chapter, type Course, type Must, type Step, mm } from "./kit.ts";
 import type { Demo, WorldAnim } from "../lessons.ts";
 import type { Facts } from "../facts.ts";
 import { drawCircle } from "../../../operation/build.ts";
@@ -62,7 +62,7 @@ const clear = (ready: Test, part: Test = () => false): Step => ({ id: "clear", t
 const keys = (...k: string[]): { demo: Demo; world: WorldAnim } => ({ demo: { track: [[0, 120, 66], [1, 120, 66]], scene: { kind: "keys", keys: k } }, world: { kind: "keys", keys: k } });
 /** Hollow is open on something this chapter does not ask for */
 const escape = (when: Test): Step => ({ id: "escape", title: "Start again", say: "Press Esc.", how: "type", ...keys("Esc"), stay: true, when: (f) => inBar(f, "hollow") && !!f.hollowMode && when(f) });
-const type = (mm: string, say = `Type ${mm}, then press Enter.`, when: Test = () => true): Step => ({ id: "type", title: "Type the wall", say, how: "type", stay: true, when: (f) => inBar(f, "hollow") && !!f.hollowMode && when(f) });
+const type = (mm: string, say = `Type ${mm}, then press Enter.`, when: Test = () => true): Step => ({ id: "type", title: "Type the wall", say, how: "type", stay: true, mm: [mm], when: (f) => inBar(f, "hollow") && !!f.hollowMode && when(f) });
 // a result stays on screen until the person takes it back (the next chapter's model would replace it at once)
 const look = (say: string, when: Test = hasHollow): Step => ({ id: "undo", title: "Take it back", say, how: "type", ...keys("Ctrl", "Z"), stay: true, when: (f) => when(f) && notHollow(f), target: [{ dom: ['[data-guide-part="undo"]'] }] });
 /** the flat ring clicked: from an empty pick, or with Hollow pressed first (it then waits for a face) */
@@ -120,7 +120,7 @@ const CHAPTERS: readonly Chapter[] = [
       look("The wall grew outward. Press Ctrl+Z."),
       escape((f) => !oneRing(f)),
       applyStep(["hollow"]),
-      drag("Drag the arrow up, out of the pipe. Or type -3.", false),
+      mm(drag("Drag the arrow up, out of the pipe. Or type -3.", false), [-3]),
       ...hollowMenu(oneRing),
       clear(oneRing),
       ringStep,
@@ -151,8 +151,8 @@ const CHAPTERS: readonly Chapter[] = [
     build: bucket,
     done: ["undone:hollowedit"],
     steps: [
-      look("The wall is 5 mm now. Press Ctrl+Z.", (f) => f.steps.some((s) => s.kind === "hollow" && s.wall === 5)),
-      type("10/2", "Type 10/2, then press Enter. A sum works too."),
+      mm(look("The wall is 5 mm now. Press Ctrl+Z.", (f) => f.steps.some((s) => s.kind === "hollow" && s.wall === 5)), undefined, [5]),
+      mm(type("10/2", "Type 10/2, then press Enter. A sum works too."), ["10/2"]),
       { id: "redo", title: "Bring it back", say: "Press Ctrl+Y to bring the hollow back.", how: "type", ...keys("Ctrl", "Y"), stay: true, when: (f) => notHollow(f) && !hasHollow(f) && !!f.redoable, target: [{ dom: ['[data-guide-part="redo"]'] }] },
       { id: "pencil", title: "Open the hollow again", say: "Click the pencil next to Hollow.", how: "click", when: (f) => notHollow(f) && hasHollow(f) && f.history, target: [{ dom: ['[data-step-kind="hollow"] [data-guide-part="numbers"]'] }] },
       { id: "history", title: "Open the History", say: "Click the History button.", how: "click", when: (f) => notHollow(f) && hasHollow(f) && !f.history, target: [{ dom: ['[data-guide-part="history"]'] }] },

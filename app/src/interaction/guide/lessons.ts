@@ -7,8 +7,10 @@ import { settings } from "../../shared/settings.ts";
 import { FLY_ACTIONS } from "../keymap.ts";
 import { KEY_ACTIONS, specText } from "../preferences.ts";
 import { touchWords } from "../../shared/words.ts";
+import { gestureAsSet, saidCaps, saidText } from "./said.ts";
+import type { ActionName, ControlSettings, Env } from "../bindings.ts";
 
-export type Env = "mouse" | "trackpad" | "touch" | "pen";
+export type { Env };
 export const ENVS: readonly { id: Env; label: string; blurb: string; built: boolean }[] = [
   { id: "mouse", label: "Mouse", blurb: "a mouse with a wheel", built: true },
   { id: "trackpad", label: "Trackpad", blurb: "a laptop's trackpad", built: true },
@@ -43,7 +45,7 @@ export type Target = ScreenTarget | ModelTarget;
 export const isScreen = (t: Target): t is ScreenTarget => "dom" in t || "ringItem" in t || "tab" in t;
 
 /** the gesture shown in the world itself (`ui/guideworld.ts`): a ghost pointer, arrows and the picture of the input drawn over the real model, by what the lesson is about; no words (the words are the tag's) */
-export interface WorldAnim { kind: "orbit" | "pan" | "zoom" | "click" | "dblclick" | "pick2" | "rightclick" | "ring" | "circle" | "pull" | "keys"; /** a pull: the pointer goes back along the arrow, in past the edge (a chamfer), not out along it (a round) */ way?: "in" | "through"; keys?: readonly string[]; /** how the keys are pressed (`KeyPress`) */ press?: KeyPress; /** a tool put away (the right button on free space): the icon of the tool, which rides on the pointer and is gone after the press */ drop?: string; /** the click is in free space: the pointer goes to the part of the screen farthest from the model */ free?: true; /** a circle drawn in the real model: the circle of the gesture is on the middle of the one that is there, smaller (a circle on the same centre) */ on?: "drawn"; /** the Space key of the keys picture flashes red (game mode was let go, or Space tapped too soon) */ warn?: true; /** the circle menu: the items picked in it, one for each ring opened (left out: the one the next step asks for, `learn.ts`) */ picks?: readonly string[] }
+export interface WorldAnim { kind: "orbit" | "pan" | "zoom" | "click" | "dblclick" | "pick2" | "rightclick" | "ring" | "circle" | "pull" | "keys"; /** a pull: the pointer goes back along the arrow, in past the edge (a chamfer), not out along it (a round) */ way?: "in" | "through"; keys?: readonly string[]; /** a view gesture: the button that is down, where it is not the kind's usual one */ button?: Button; /** keys held all through */ mods?: readonly string[]; /** how the keys are pressed (`KeyPress`) */ press?: KeyPress; /** a tool put away (the right button on free space): the icon of the tool, which rides on the pointer and is gone after the press */ drop?: string; /** the click is in free space: the pointer goes to the part of the screen farthest from the model */ free?: true; /** a circle drawn in the real model: the circle of the gesture is on the middle of the one that is there, smaller (a circle on the same centre) */ on?: "drawn"; /** the Space key of the keys picture flashes red (game mode was let go, or Space tapped too soon) */ warn?: true; /** the circle menu: the items picked in it, one for each ring opened (left out: the one the next step asks for, `learn.ts`) */ picks?: readonly string[] }
 /**
  * How the keys of a picture are pressed (left out: all together and let go, a chord such as Ctrl + Z). `held`: the first key is held down all through, drawn as a long bar under the others (Space under W A S D), and
  * the others are pressed one after another; `turns`: every key is pressed in its turn, none held; `released`: the first key, a bar, is down and then let go (`dec_game_mode_lesson`).
@@ -57,6 +59,8 @@ export interface Demo {
   wheel?: readonly { from: number; to: number; dir: 1 | -1 }[];
   /** the wheel is turned round in Settings (`settings.input.wheelReversed`): a notch forward goes away, so the picture zooms the other way for the same turn of the wheel */
   wheelReversed?: boolean;
+  /** keys held all through, as their caps ("Ctrl") */ mods?: readonly string[];
+  /** a hand with no mouse: none is drawn */ noMouse?: true;
   scene: Scene;
 }
 export type Scene =
@@ -87,6 +91,9 @@ export interface Lesson {
   /** the tag's headline and its one sentence */ title: string;
   say: string;
   /** any of these finishes it */ done: readonly ActionId[];
+  /** a view gesture: its sentence and both pictures are made from the list of controls (`said.ts`) */ act?: ActionName;
+  /** the numbers of `say` that are lengths, in mm: those to be typed, and those read off the page or told (`said.ts`) */ mm?: readonly (number | string)[];
+  shows?: readonly number[];
   when: (f: Facts) => boolean;
   /** a lesson on its own: the lessons (sequences) that come before it */ after?: readonly string[];
   target?: readonly Target[];
@@ -188,6 +195,7 @@ const gameStep = (id: string, name: string, title: string, done: readonly Action
 const MOUSE: readonly Lesson[] = [
   {
     id: "orbit",
+    act: "orbit",
     world: { kind: "orbit" },
     name: "Rotate the view",
     title: "Rotate the view",
@@ -198,6 +206,7 @@ const MOUSE: readonly Lesson[] = [
   },
   {
     id: "pan",
+    act: "pan",
     world: { kind: "pan" },
     name: "Pan the view",
     title: "Pan the view",
@@ -208,6 +217,7 @@ const MOUSE: readonly Lesson[] = [
   },
   {
     id: "zoom",
+    act: "zoom",
     world: { kind: "zoom" },
     name: "Zoom the view",
     title: "Zoom",
@@ -293,6 +303,7 @@ const MOUSE: readonly Lesson[] = [
   },
   {
     id: "view3d",
+    act: "orbit",
     seq: "solid",
     name: "Look at it in 3D",
     title: "Turn the view into 3D",
@@ -472,6 +483,7 @@ const MOUSE: readonly Lesson[] = [
   },
   {
     id: "view3dEdit",
+    act: "orbit",
     seq: "history",
     name: "Look at it in 3D",
     title: "Turn the view into 3D",
@@ -545,6 +557,7 @@ const MOUSE: readonly Lesson[] = [
   },
   {
     id: "view3dAgain",
+    act: "orbit",
     seq: "history",
     once: true,
     name: "Look at it in 3D again",
@@ -1039,26 +1052,30 @@ const PEN: readonly Lesson[] = forHand("pen", {
   view3dAgain: { say: "Drag the pen on the view." },
   faceRing: { say: "Side-button tap an empty spot." },
   faceReopen: { say: "Side-button tap, then the pencil, then Circle." },
-  undo: { say: "Tap Undo.", stay: true, target: UNDO_BUTTON, world: { kind: "click" } },
+  undo: { say: "Tap Undo.", stay: true, target: UNDO_BUTTON, world: { kind: "click" }, demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Undo"] } } },
   throughBack: { say: "Tap Undo, then drag the arrow down.", target: UNDO_BUTTON, world: { kind: "click" } },
-  redo: { say: "Tap Redo.", stay: true, target: REDO_BUTTON, world: { kind: "click" } },
+  redo: { say: "Tap Redo.", stay: true, target: REDO_BUTTON, world: { kind: "click" }, demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Redo"] } } },
   view3d: { say: "Drag the pen on the view." },
   view3dEdit: { say: "Drag the pen on the view." },
   view3dBack: { say: "Drag the pen on the view." },
 });
 
-/** the lessons for a way of working */
 /**
- * A mouse lesson as the person's own settings have the mouse (`in_2691` question 26, `dec_first_setup_presets`): the middle button set to rotate (Ctrl or Shift with it pans, `input/mouse.ts`) and the
- * wheel turned round (`input/scroll.ts`) change what the hands do for Pan and Zoom, so the sentence and the little picture say that, not the app's usual way. The steps of game mode are said by how Space
- * is set (held or switched) and by the flying keys as they are set (`gameAsSet`). Every other lesson is given back as it is.
+ * A step as the person has the app (`dec_controls_one_list`, `said.ts`): the settings (the middle button, the wheel, the scrolling, the keys, the length units) and the hand. A view gesture is made whole from the
+ * list of controls; in every other step the keys, the right click and the lengths it writes are said and drawn as they are now. The steps of game mode are said by how Space is set (held or switched) and by the
+ * flying keys as they are set (`gameAsSet`). Ask again each picture.
  */
-export function lessonAsSet<T extends Pick<Lesson, "id" | "say" | "demo"> & { world?: WorldAnim }>(l: T, env: Env, input: { middleButton: "pan" | "orbit"; wheelReversed: boolean } & Partial<GameInput>): T {
+export function lessonAsSet<T extends Pick<Lesson, "id" | "say" | "demo" | "act" | "mm" | "shows"> & { world?: WorldAnim }>(l: T, env: Env, input: { middleButton: "pan" | "orbit"; wheelReversed: boolean; scrollMode?: ControlSettings["scrollMode"] } & Partial<GameInput>): T {
   if (GAME_STEPS.includes(l.id) && input.spaceFly && input.keys) return gameAsSet(l, env, { spaceFly: input.spaceFly, keys: input.keys, ...(input.flown ? { flown: input.flown } : {}), ...(input.arrowed ? { arrowed: input.arrowed } : {}) }); // (game mode's steps, for a mouse and a trackpad alike: Space held or switched, and the keys as they are set, `dec_game_mode_lesson`)
-  if (env !== "mouse") return l;
-  if (l.id === "pan" && input.middleButton === "orbit") return { ...l, say: "Hold Ctrl and drag the scroll wheel. Or hold Alt/Option and press the arrow keys." };
-  if (l.id === "zoom" && input.wheelReversed) return { ...l, say: "Roll the mouse wheel: back to come closer, forward to go away.", demo: { ...l.demo, wheelReversed: true, ...(l.demo.wheel ? { wheel: l.demo.wheel.map((w) => ({ ...w, dir: -w.dir as 1 | -1 })) } : {}) } };
-  return l;
+  const s: ControlSettings = { middleButton: input.middleButton, wheelReversed: input.wheelReversed, scrollMode: input.scrollMode ?? "auto", keys: input.keys ?? settings.input.keys };
+  if (l.act) return gestureAsSet(l, l.act, env, s);
+  const caps = l.demo.scene.kind === "keys" ? l.demo.scene.keys : null;
+  return {
+    ...l,
+    say: saidText(l.say, env, s, l),
+    demo: { ...l.demo, ...(caps ? { scene: { ...l.demo.scene, keys: saidCaps(caps, s, l) } as Scene } : {}), ...(env === "mouse" ? {} : { noMouse: true as const }) },
+    ...(l.world?.keys ? { world: { ...l.world, keys: saidCaps(l.world.keys, s, l) } } : {}),
+  };
 }
 export const lessonsFor = (env: Env): readonly Lesson[] => (env === "mouse" ? MOUSE : env === "trackpad" ? TRACKPAD : env === "touch" ? TOUCH : PEN);
 

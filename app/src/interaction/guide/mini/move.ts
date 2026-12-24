@@ -1,5 +1,5 @@
 // The mini lessons of the Move and repeat group (`dec_mini_lessons`): each chapter has a practice model of blocks and columns built from fixed numbers.
-import { XY, applyStep, block, free, fromRing, inBar, lastStep, type Chapter, type Course, type Step } from "./kit.ts";
+import { XY, applyStep, block, free, fromRing, inBar, lastStep, type Chapter, type Course, type Step, mm } from "./kit.ts";
 import type { Facts } from "../facts.ts";
 import type { Target } from "../lessons.ts";
 import type { Vec3 } from "../../../math/vec.ts";
@@ -62,7 +62,7 @@ const typedMove: Chapter = {
   build: one,
   done: ["added:move"],
   steps: [
-    keys("typed", "Type X and Y", "Type 10, press Tab, type 5, then press Enter.", ["1", "0", "Tab", "5", "Enter"], moving),
+    mm(keys("typed", "Type X and Y", "Type 10, press Tab, type 5, then press Enter.", ["1", "0", "Tab", "5", "Enter"], moving), [10, 5]),
     takeBody("Double-click the block.", top(0, 20)),
   ],
 };
@@ -198,7 +198,7 @@ const clicks: Chapter = {
   build: two,
   done: ["added:move"],
   steps: [
-    step("bubble", "Choose how", "Click one of the bubbles.", "click", (f) => f.picked >= 2 && !f.ring.open, [dom('[data-guide-part="offer"]')]),
+    step("bubble", "Choose how", "Click one of the bubbles.", "click", (f) => f.picked >= 2 && !f.ring.open, [dom('[data-guide-offer^="align:"]')]),
     step("to", "Where it goes", "Click the top of the tall block.", "click", (f) => inBar(f, "align") && f.picked === 1, [TALL]),
     step("from", "What moves", "Click the top of the low block.", "click", (f) => inBar(f, "align") && f.picked === 0, [LOW]),
     ...fromRing(() => true, "place", "Move", "motion:align", "Align", ["align"]),
@@ -212,7 +212,7 @@ const gap: Chapter = {
   done: ["removed:gap"],
   steps: [
     keys("enter", "Keep the gap", "Press Enter.", ["Enter"], (f) => !!f.xf?.gap),
-    keys("type", "Type the gap", "Type 5.", ["5"], (f) => moved(f) && !f.xf?.gap),
+    mm(keys("type", "Type the gap", "Type 5.", ["5"], (f) => moved(f) && !f.xf?.gap), [5]),
     offer("bubble", "Touching first", "Click Touching.", "align:touching", (f) => !moved(f) && f.picked >= 2 && !f.ring.open),
     ...tops.map((x) => ({ ...x, when: (f: Facts) => !moved(f) && x.when(f) })),
   ],
@@ -585,7 +585,7 @@ const mirrorPlane: Chapter = {
   done: ["used:mirror"],
   steps: [
     { ...applyStep(["mirror"], (f) => f.mir?.axis === 1 && f.mir.at === 25), say: "Click an empty spot." },
-    keys("type", "Place the plane", "Type 25, then press Enter.", ["2", "5"], (f) => inBar(f, "mirror") && f.mir?.axis === 1),
+    mm(keys("type", "Place the plane", "Type 25, then press Enter.", ["2", "5"], (f) => inBar(f, "mirror") && f.mir?.axis === 1), [25]),
     step("axis", "Across Y", "Click the arrow along Y. The plane turns across it.", "click", (f) => inBar(f, "mirror") && f.mir?.axis !== 1, [{ handle: "mir:y" }]),
     ...mirrorMenu,
     takeBody("Double-click the block.", top(0, 20)),
@@ -655,7 +655,7 @@ const line: Chapter = { ...repeat("line", "Line repeat", "linear", [
 ]), build: wide };
 const spacing = repeat("spacing", "Set count and distance", "linear", [
   keys("apply", "Make the copies", "Press Enter.", ["Enter"], (f) => lineOpen(f) && f.rep!.count === 4 && f.rep!.apart === 30),
-  step("apart", "The distance", "Click the Apart box and type 30.", "type", (f) => lineOpen(f) && f.rep!.count === 4, [chipBox(1)]),
+  mm(step("apart", "The distance", "Click the Apart box and type 30.", "type", (f) => lineOpen(f) && f.rep!.count === 4, [chipBox(1)]), [30]),
   step("count", "How many", "Click the Copies box and type 4.", "type", lineOpen, [chipBox(0)]),
   ...linear,
 ]);
@@ -722,7 +722,7 @@ const oneFeature: Chapter = {
   steps: [
     keys("apply", "Make the copies", "Press Enter.", ["Enter"], (f) => lineOpen(f) && f.rep!.count === 3 && f.rep!.apart === 18 && thisFeature(f)),
     step("feature", "The boss only", "Click This feature: only the boss is repeated.", "click", (f) => lineOpen(f) && !thisFeature(f), [dom('[data-guide-choice="Repeat:repeat:feature"]')]),
-    step("apart", "The distance", "Click the Apart box and type 18.", "type", (f) => lineOpen(f) && f.rep!.count === 3, [chipBox(1)]),
+    mm(step("apart", "The distance", "Click the Apart box and type 18.", "type", (f) => lineOpen(f) && f.rep!.count === 3, [chipBox(1)]), [18]),
     step("count", "How many", "Click the Copies box and type 3.", "type", lineOpen, [chipBox(0)]),
     ...fromRing((f) => !!f.pick.faces, "repeat", "Repeat", "op:linear", "Line repeat", ["linear"]),
     pickBoss,

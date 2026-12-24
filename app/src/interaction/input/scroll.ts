@@ -2,12 +2,13 @@
 import type { Intent, RawInput } from "../../shared/input.ts";
 import { settings } from "../../shared/settings.ts";
 
+import { scrollPans, wheelSign } from "../bindings.ts"; // (the rules the lessons read too)
+
 type Wheel = Extract<RawInput, { kind: "wheel" }>;
 type Gesture = Extract<RawInput, { kind: "gesture" }>;
 type Mode = typeof settings.input.scrollMode;
 
 export function createScroll(I: typeof settings.input) {
-  let mode: Mode = I.scrollMode;
   let lastScroll = { t: -1e9, pans: false };
   let lastWheel = -1e9;
   let gestureScale = 1;
@@ -16,11 +17,8 @@ export function createScroll(I: typeof settings.input) {
   const isNotch = (e: Wheel): boolean => e.unit === 1 || (e.dx === 0 && Number.isInteger(e.dy) && Math.abs(e.dy) >= 50 && (e.wheelDeltaY === null || e.wheelDeltaY % 120 === 0));
   /** Does this scroll pan (a trackpad's two-finger scroll, Shift + scroll) or zoom (a wheel notch, a pinch)? */
   function pans(e: Wheel, key: boolean): boolean {
-    if (e.mods.ctrl) return false; // a pinch
-    if (key) return true; // (the pan key, Alt, is held: whatever the fingers do pans)
-    if (e.mods.shift) return true;
-    if (mode === "pan") return true;
-    if (mode === "zoom") return false;
+    const set = scrollPans(I.scrollMode, e.mods, key); // (Ctrl is a pinch; the pan key, Alt, or Shift pans; the scrolling setting)
+    if (set !== null) return set;
     // auto: a wheel notch is a big whole number (a multiple of 120 in wheelDeltaY) or counted in lines; a trackpad sends small, fine steps, often with a sideways part.
     // A gesture keeps its kind while its events (and their inertia) keep arriving.
     if (e.t - lastScroll.t < I.scrollNotchMs) return (lastScroll = { t: e.t, pans: lastScroll.pans }).pans;
@@ -44,7 +42,7 @@ export function createScroll(I: typeof settings.input) {
       // zoom, with a speed limit: a single gesture can never fling the view to the limits
       const dt = Math.min(0.12, Math.max(0.008, (e.t - lastWheel) / 1000));
       lastWheel = e.t;
-      const wanted = e.dy * unit * (e.mods.ctrl ? I.pinchZoomPerWheel : settings.view.zoomPerWheel) * (I.wheelReversed && !e.mods.ctrl && isNotch(e) ? -1 : 1); // (the wheel's direction is a choice in Settings, `in_2691` question 26: a wheel's notch only, a pinch and a trackpad's scroll are not turned round)
+      const wanted = e.dy * unit * (e.mods.ctrl ? I.pinchZoomPerWheel : settings.view.zoomPerWheel) * wheelSign(I, e.mods, isNotch(e)); // (the wheel's direction is a choice in Settings, `in_2691` question 26: a wheel's notch only, a pinch and a trackpad's scroll are not turned round)
       const limit = Math.log(I.maxZoomFactorPerSecond) * dt;
       return [{ type: "zoom", factor: Math.exp(Math.min(limit, Math.max(-limit, wanted))), x: e.x, y: e.y }];
     },
@@ -55,7 +53,8 @@ export function createScroll(I: typeof settings.input) {
       gestureScale = e.scale || 1;
       return [{ type: "zoom", factor: k, x: e.x, y: e.y }];
     },
-    setMode: (m: Mode) => { mode = m; },
-    get mode() { return mode; },
+    // the one value of the scrolling setting is `I.scrollMode`: the Settings page, the drawing sheet and the lessons read what is set here
+    setMode: (m: Mode) => { I.scrollMode = m; },
+    get mode() { return I.scrollMode; },
   };
 }

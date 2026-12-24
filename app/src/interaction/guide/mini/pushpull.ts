@@ -1,6 +1,6 @@
 // The Push pull mini lesson (`dec_mini_lessons`, `in_3251`: "an exhaustive set of things that operation can do"): one chapter for each, each on a model made to show it. What is pulled is picked first (a click,
 // or Shift-clicks for several), then Push pull is pressed in the menu. A pull makes its step as soon as the arrow is let go, so a chapter is finished when the operation is applied and kept (`kept:pull`).
-import { applyStep, block, column, inBar, INWARD, onRing, XY, type Chapter, type Course, type Step } from "./kit.ts";
+import { applyStep, block, column, inBar, INWARD, onRing, XY, type Chapter, type Course, type Step, mm } from "./kit.ts";
 import type { Demo, Target, WorldAnim } from "../lessons.ts";
 import type { Facts } from "../facts.ts";
 import { drawCircle, drawRectangle } from "../../../operation/build.ts";
@@ -78,7 +78,7 @@ const type = (title: string, say: string, k: string, when: (f: Facts) => boolean
 const apply = (when: (f: Facts) => boolean = (f) => f.pending): Step => applyStep(["pushpull", "extrude"], when);
 
 const chapter = (id: string, name: string, ops: readonly string[], build: Chapter["build"], steps: readonly Step[], wrong?: Chapter["wrong"], done: Chapter["done"] = ["kept:pull"]): Chapter => ({ id, name, ops, build, done, ...(wrong ? { wrong } : {}), steps });
-const pushedIn = (say: string): Chapter["wrong"] => ({ action: "added:pushin", say });
+const pushedIn = (say: string, typed?: readonly number[]): Chapter["wrong"] => ({ action: "added:pushin", say, ...(typed ? { mm: typed } : {}) });
 const pushedOut = (say: string): Chapter["wrong"] => ({ action: "added:pushout", say });
 
 export const PUSH_PULL: Course = {
@@ -115,13 +115,13 @@ export const PUSH_PULL: Course = {
     ], pushedOut("That pulled it out. Try again: drag the arrow down, past the bottom.")),
 
     chapter("type", "Type the thickness", ["pushpull"], box, [
-      type("Type the height", "Type 30, then press Enter.", "3"),
+      mm(type("Type the height", "Type 30, then press Enter.", "3"), [30]),
       ...faceTool,
       pickTop,
-    ], pushedIn("That made it thinner. Try again: type 30.")),
+    ], pushedIn("That made it thinner. Try again: type 30.", [30])),
 
     chapter("minus", "A minus cuts inward", ["pushpull"], box, [
-      type("Type a cut", "Type -5, then press Enter.", "-"),
+      mm(type("Type a cut", "Type -5, then press Enter.", "-"), [-5]),
       ...faceTool,
       pickTop,
     ], pushedOut("That made it thicker. Try again: type the minus first.")),
@@ -173,7 +173,7 @@ export const PUSH_PULL: Course = {
     ]),
 
     chapter("hole", "Resize a hole", ["pushpull"], holed, [
-      type("Type the diameter", "Type 30, then press Enter.", "3"),
+      mm(type("Type the diameter", "Type 30, then press Enter.", "3"), [30]),
       ...faceTool,
       pick("wall", "Pick the hole", "Click the wall inside the hole.", HOLE, (f) => f.pick.faces === 0),
     ]),
@@ -195,7 +195,7 @@ export const PUSH_PULL: Course = {
     ], pushedIn("That made it thinner. Try again: drag the arrow away from the block.")),
 
     chapter("later", "Change it from the History", ["extrude"], box, [
-      type("Type the new height", "Type 20+15, then press Enter. A sum works.", "2", (f) => f.arrow),
+      mm(type("Type the new height", "Type 20+15, then press Enter. A sum works.", "2", (f) => f.arrow), ["20+15"]),
       { id: "pencil", title: "Open the step again", say: "Click the pencil next to the extrusion.", how: "click", when: (f) => !open(f) && f.panel === "history", target: [{ dom: ['[data-step-kind="body"] [data-guide-part="numbers"]'] }] },
       { id: "history", title: "Open the History", say: "Click the History button.", how: "click", when: (f) => !open(f) && f.panel !== "history", target: [{ dom: ['[data-guide-part="history"]'] }] },
     ]),

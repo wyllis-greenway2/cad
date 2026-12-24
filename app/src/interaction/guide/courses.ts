@@ -48,8 +48,8 @@ export function mustOf(id: string, seq: string, action: string): Must | undefine
   const c = courseById(id)?.chapters.find((ch) => seqId(courseById(id)!, ch) === seq);
   return c?.done.includes(action as never) ? c.must : undefined;
 }
-/** what a chapter says when a finished part is not the one asked for */
-export const mustSay = (id: string, seq: string): string | undefined => courseById(id)?.chapters.find((ch) => seqId(courseById(id)!, ch) === seq)?.must?.say;
+/** what a chapter says when a finished part is not the one asked for, as written, with the lengths it writes */
+export const mustSay = (id: string, seq: string): Must | undefined => courseById(id)?.chapters.find((ch) => seqId(courseById(id)!, ch) === seq)?.must;
 /** where the operation with this icon is taught: the lesson, and the place of its chapter in it; null when no lesson teaches it */
 export function teaches(kind: string): { course: string; at: number } | null {
   for (const c of MINI) {

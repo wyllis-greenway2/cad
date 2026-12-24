@@ -133,6 +133,7 @@ test("scroll: the mode can be forced, and zoom speed is limited", () => {
   assert.equal(r.feed(wheel(5, 5))[0]!.type, "zoom");
   const z = r.feed({ ...(wheel(0, 100000, { wheelDeltaY: -120, t: 50000 }) as Extract<RawInput, { kind: "wheel" }>) })[0] as { factor: number };
   assert.ok(z.factor <= Math.exp(Math.log(settings.input.maxZoomFactorPerSecond) * 0.12) + 1e-9, "a flick cannot fling the view");
+  r.setScrollMode("auto"); // (the setting is one value for the whole app: it is put back)
 });
 
 test("Safari pinch gestures zoom by the change of scale", () => {

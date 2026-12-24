@@ -1,5 +1,6 @@
 // The Fastener holes and screws mini lesson (`dec_mini_lessons`, `in_3251`): every kind of hole the Fastener tool cuts, its sizes (the standard's and typed ones), where the holes go (rows, a line, picked places, one by
 // a click, moved by hand, points, a round face), the hardware put in, and Screw in. The face is picked first, then the tool. A chapter ends when its cut is taken back, so the holes stay to be looked at.
+import { typedLength } from "../../../shared/units.ts";
 import { block, column, inBar, lastStep, onRing, XY, type Chapter, type Course, type Step } from "./kit.ts";
 import type { Facts } from "../facts.ts";
 import { drawChain, drawCircle } from "../../../operation/build.ts";
@@ -65,12 +66,17 @@ const keys = (...k: string[]): Pick<Step, "demo" | "world"> => ({ demo: { track:
 
 /** a list or a switch of the panel set to the choice `value` */
 const set = (name: string, value: string, title: string, say: string, when: Test = () => true): Step => ({ id: `set-${name}`, title, say, how: "click", stay: true, when: (f) => open(f) && when(f) && val(f, name) !== value, target: [{ dom: [field(name)] }] });
-/** a number typed in a box of the panel */
-const type = (name: string, value: number, title: string, say: string, when: Test = () => true): Step => ({ id: `type-${name}`, title, say, how: "type", ...keys(...String(value)), stay: true, when: (f) => open(f) && when(f) && (val(f, name).trim() === "" || Number(val(f, name)) !== value), target: [{ dom: [field(name)] }] });
+/** a number typed in a box of the panel; a box of a length holds it in the number system in use (and the lesson has it typed with its unit, `said.ts`) */
+const LENGTHS: ReadonlySet<string> = new Set(["length", "depth", "drill", "pitch", "boreDepth", "holeDia", "threadDia", "boreDia", "sinkDia", "offset", "rowGap", "shift", "one0", "one1"]);
+const type = (name: string, value: number, title: string, say: string, when: Test = () => true): Step => {
+  const length = LENGTHS.has(name) || (name === "value" && say.includes("Every")),
+    done = (text: string): boolean => (length ? Math.abs((typedLength(text) ?? Infinity) - value) < 0.02 : Number(text) === value);
+  return { id: `type-${name}`, title, say, how: "type", ...keys(...String(value)), ...(length ? { mm: [value] } : {}), stay: true, when: (f) => open(f) && when(f) && (val(f, name).trim() === "" || !done(val(f, name))), target: [{ dom: [field(name)] }] };
+};
 const press = (id: string, title: string, say: string, button: string, when: Test): Step => ({ id, title, say, how: "click", stay: true, when, target: [{ dom: [part(button)] }] });
 const cutIt = (): Step => press("cut", "Cut the holes", "Click Cut in the panel.", "holesCut", open);
 const close = press("close", "Close the panel", "Click Close in the panel.", "holesClose", (f) => !!f.holesOpen && cut(f));
-const look = (say: string): Step => ({ id: "undo", title: "Take it back", say, how: "type", ...keys("Ctrl", "Z"), stay: true, when: (f) => cut(f) && !f.holesOpen, target: [{ dom: ['[data-guide-part="undo"]'] }] });
+const look = (say: string): Step => ({ id: "undo", title: "Take it back", say, shows: [...say.matchAll(/(\d+) mm\b/g)].map((m) => Number(m[1])), how: "type", ...keys("Ctrl", "Z"), stay: true, when: (f) => cut(f) && !f.holesOpen, target: [{ dom: ['[data-guide-part="undo"]'] }] });
 /** the panel is open with no face picked */
 const again = (say: string, spot: readonly Vec3[]): Step => ({ id: "again", title: "Pick a face", say, how: "click", when: (f) => open(f) && f.pick.faces === 0, target: [{ spot }] });
 /** the menu: Shape, Fabricate and the tool, once what it works on is picked */

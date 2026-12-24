@@ -1493,7 +1493,7 @@ const drawingStage = createDrawingStage(document.body, {
   insertSheet: (at) => drawingNew(at),
   moveSheet: (id, to) => drawingMoveSheet(id, to),
   renameSheet: (name) => { const d = dnow(); if (d && name.trim()) drawingKeep(panelChange(dscene(), d, dctx.selected, "name", name, dctx.lines)); else drawingRender(); },
-  scroll: (e) => { sheetScroll.setMode(recognizer.scrollMode); const i = sheetScroll.wheel(e, e.mods.alt)[0]; return i?.type === "pan" ? { pan: [i.dx, i.dy] } : i?.type === "zoom" ? { zoom: i.factor } : {}; },
+  scroll: (e) => { const i = sheetScroll.wheel(e, e.mods.alt)[0]; return i?.type === "pan" ? { pan: [i.dx, i.dy] } : i?.type === "zoom" ? { zoom: i.factor } : {}; },
   select: (id) => { dctx.selected = id; if (id) dctx.dim = null; drawingRender(); },
   slide: (id, by) => drawingAct({ kind: "slide", view: id, by }),
   move: (id, dx, dy) => { const d = dnow(); const v = d?.views.find((x) => x.id === id); if (d && v) drawingAct({ kind: "move", view: id, at: [v.at[0] + dx, v.at[1] + dy] }); else drawingRender(); },

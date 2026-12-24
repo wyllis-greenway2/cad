@@ -20,7 +20,7 @@ export interface Chapter {
   /** any of these finishes the chapter */
   done: readonly ActionId[];
   /** done the wrong way: the model is made again and this is said */
-  wrong?: { action: ActionId; say: string };
+  wrong?: { action: ActionId; say: string; mm?: readonly (number | string)[] };
   /**
    * What the finished part must be for one of `done` to count: the thing asked for, not any use of the tool. Looked at once the operation is applied and no drag is going on. A part that does not fit is made again
    * and `say` is said; without `say` it is only not counted, where the model can still be finished from where it stands.
@@ -31,7 +31,7 @@ export interface Chapter {
   /** in the order they are asked for: the first whose `when` holds is shown */
   steps: readonly Step[];
 }
-export interface Must { ok: (f: Facts) => boolean; say?: string }
+export interface Must { ok: (f: Facts) => boolean; say?: string; /** the lengths `say` writes, in mm (`said.ts`) */ mm?: readonly (number | string)[] }
 
 export interface Course {
   id: string;
@@ -49,6 +49,8 @@ export interface Step {
   say: string;
   when: (f: Facts) => boolean;
   how: How;
+  /** the numbers of `say` that are lengths, in mm: to be typed, and read off the page or told (`said.ts`) */ mm?: readonly (number | string)[];
+  shows?: readonly number[];
   /** what it points at: a selector of the page (`dom`), an item of the open ring (`ringItem`), a place in the practice model (`spot`), the pull arrow (`arrow`) and so on (`lessons.ts`, `Target`) */
   target?: readonly Target[];
   /** what finishes this step when it is not the chapter's own `done` */
@@ -84,8 +86,11 @@ export function lessonOf(c: Chapter, seq: string, s: Step): Lesson {
   const act = OWN_PICTURE.includes(p.demo.scene.kind) ? (s.how === "rightclick" ? "menu" : s.how === "space" ? "apply" : s.how === "pull" || s.how === "drag" ? "drag" : s.how === "dblclick" ? "dblclick" : "click") : null;
   if (act) p.demo = { ...p.demo, scene: { kind: "lesson", pic: seq, act } };
   if (s.how === "click" && !s.target) delete p.world; // (nothing to click: "Wait a moment" showed a click in the middle of the model)
-  return { id: `${seq}.${s.id}`, seq, name: c.name, title: s.title, say: s.say, done: s.done ?? c.done, when: s.when, demo: p.demo, ...(p.world ? { world: p.world } : {}), ...(s.target ? { target: s.target } : {}), ...(s.stay ? { stay: true as const } : {}) };
+  return { id: `${seq}.${s.id}`, seq, name: c.name, title: s.title, say: s.say, done: s.done ?? c.done, when: s.when, demo: p.demo, ...(p.world ? { world: p.world } : {}), ...(s.target ? { target: s.target } : {}), ...(s.stay ? { stay: true as const } : {}), ...(s.mm ? { mm: s.mm } : {}), ...(s.shows ? { shows: s.shows } : {}) };
 }
+
+/** a step, a `must` or a `wrong` with the numbers of its sentence that are lengths: `typed` in mm (a sum written whole), `shows` those read off the page or told (`said.ts`) */
+export const mm = <T extends object>(x: T, typed?: readonly (number | string)[], shows?: readonly number[]): T & { mm?: readonly (number | string)[]; shows?: readonly number[] } => ({ ...x, ...(typed ? { mm: typed } : {}), ...(shows ? { shows } : {}) });
 
 // ---- what a finished part is ----
 /** the newest step of a kind (`facts.ts` `StepFact.kind`) */

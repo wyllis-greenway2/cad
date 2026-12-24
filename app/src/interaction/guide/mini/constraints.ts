@@ -1,6 +1,6 @@
 // The mini lessons of the Constraints group (`dec_mini_lessons`, `in_3251`): every constraint and dimension there is, offered or chosen from the menu, typed, locked, removed and mended.
 // What is needed is picked first (a click, then Shift-clicks), then the constraint is pressed.
-import { block, inBar, onRing, XY, type Chapter, type Course, type Step } from "./kit.ts";
+import { block, inBar, onRing, XY, type Chapter, type Course, type Step, mm } from "./kit.ts";
 import type { ActionId, Facts } from "../facts.ts";
 import type { Target } from "../lessons.ts";
 import { drawArc, drawChain, drawCircle, drawRectangle } from "../../../operation/build.ts";
@@ -160,30 +160,30 @@ const { view: _axesTop, ...axes } = chapter("axes", "Round faces of two bodies",
 
 // ---- dimensions ----
 const length = chapter("length", "Length", "distance", made({ chains: [[[-28, -8], [28, 6]]] }), "kept:dim:length=40L", [
-  type("type", "Type the length", "Type 40, then press Enter.", picked(1, 1)),
+  mm(type("type", "Type the length", "Type 40, then press Enter.", picked(1, 1)), [40]),
   clear((f) => f.picked > 1),
   pick(0, "Pick the line", "Click the line.", on([-14, -4.5])),
 ]);
 const diameter = chapter("diameter", "Diameter", "distance", made({ circles: [[[0, 0], 18]] }), "kept:dim:diameter=24L", [
-  type("type", "Type the size", "Type 24, then press Enter.", (f) => f.picked === 1 && f.curvesPicked === 1),
+  mm(type("type", "Type the size", "Type 24, then press Enter.", (f) => f.picked === 1 && f.curvesPicked === 1), [24]),
   clear((f) => f.picked > 1),
   pick(0, "Pick the circle", "Click the edge of the circle.", on([-12.7, -12.7])),
 ]);
 const radius = chapter("radius", "Radius of an arc", "distance", made({ arcs: [[[20, -12], [0, 8], [-20, -12]]] }), "kept:dim:radius=24L", [
-  type("type", "Type the radius", "Type 24, then press Enter.", picked(1, 1)),
+  mm(type("type", "Type the radius", "Type 24, then press Enter.", picked(1, 1)), [24]),
   clear((f) => f.picked > 1),
   pick(0, "Pick the arc", "Click the arc.", on([14.1, 2.1])),
 ]);
 const between = chapter("between", "Between two points", "distance", made({ chains: [[[-36, -12], [-14, -12]], [[12, 10], [36, 10]]] }), "rel:vdistance", [
   { id: "up", title: "Measure up", say: "Click the arrow icon again to measure up.", how: "click", when: (f) => f.relations.includes("hdistance"), target: [bubble("hdistance", ' [data-guide-part="dimAxis"]')] }, // i18n:ok
   { id: "across", title: "Measure across", say: "Click the icon on the bubble to measure across.", how: "click", when: (f) => f.relations.includes("distance"), target: [bubble("distance", ' [data-guide-part="dimAxis"]')] }, // i18n:ok
-  type("type", "Type the distance", "Type 40, then press Enter.", picked(2, 0)),
+  mm(type("type", "Type the distance", "Type 40, then press Enter.", picked(2, 0)), [40]),
   clear((f) => f.picked > 2 || (f.picked === 2 && f.curvesPicked > 0)),
   pick(0, "Pick a point", "Click the right end of the left line.", on([-14, -12])),
   pick(1, "Add a point", "Hold Shift and click the left end of the right line.", on([12, 10])),
 ]);
 const toLine = chapter("toline", "Point to a line", "distance", made({ chains: [[[-32, -14], [32, -14]], [[-4, 8], [20, 22]]] }), "kept:dim:distance=30L", [
-  type("type", "Type the distance", "Type 30, then press Enter.", picked(2, 1)),
+  mm(type("type", "Type the distance", "Type 30, then press Enter.", picked(2, 1)), [30]),
   clear((f) => f.picked > 2 || (f.picked === 2 && f.curvesPicked !== 1)),
   pick(0, "Pick a point", "Click the lower end of the short line.", on([-4, 8])),
   pick(1, "Add the line", "Hold Shift and click the long line.", on([-20, -14])),
@@ -208,7 +208,7 @@ const lock = chapter("lock", "Lock and unlock", "distance", made({ chains: [[[-2
 ]);
 const retype = chapter("retype", "Sums and units", "distance", made({ chains: [[[-28, -6], [28, -6]]], held: ([a]) => [["length", [a!], 56]] }), "kept:dim:length=50.8L", [
   type("unit", "Type a unit", "Click the number, type 2in, then press Enter.", (f) => has(f, "length=40L"), bubble("length", NUMBER)),
-  type("sum", "Type a sum", "Click the number, type 80/2, then press Enter.", (f) => has(f, "length=56L") && f.picked === 1, bubble("length", NUMBER)),
+  mm(type("sum", "Type a sum", "Click the number, type 80/2, then press Enter.", (f) => has(f, "length=56L") && f.picked === 1, bubble("length", NUMBER)), ["80/2"]),
   clear((f) => f.picked > 1),
   pick(0, "Pick the line", "Click the line.", on([-14, -6])),
 ]);

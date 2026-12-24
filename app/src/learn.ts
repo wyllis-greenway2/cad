@@ -15,6 +15,7 @@ import { passSet, PASS_NONE, type Pass } from "./interaction/guide/pass.ts";
 import { NONE as RIM_NONE, rimSet, type RimSeen } from "./interaction/guide/rim.ts";
 import { GROUNDED, flightDid, flightSet, type Flight } from "./interaction/guide/flight.ts";
 import { exact, NEEDS, needOf, type Fixture } from "./interaction/guide/fixtures.ts";
+import { saidText } from "./interaction/guide/said.ts";
 import { gizmoOf } from "./interaction/control/handles.ts";
 import { explodeHandles } from "./interaction/control/assembly.ts";
 import { valueOf } from "./interaction/operations.ts";
@@ -150,7 +151,11 @@ export function createLearn(p: LearnParts) {
   let setFor: string | null = null; // (a mini lesson's chapter whose practice model was made: the next chapter needs its own)
   const unfinished = (): Sequence | undefined => list().find((q) => !progress.learned.includes(q.id) && !progress.skipped.includes(q.id));
   /** a lesson's words and picture as the person's settings have the mouse (the middle button, the wheel's direction: Settings or a preset, `dec_first_setup_presets`) */
-  const asSet = <T extends Pick<Lesson, "id" | "say" | "demo" | "world">>(l: T): T => lessonAsSet(l, progress.env ?? "mouse", { ...settings.input, flown: flight.keys, arrowed: flight.arrows });
+  const asSet = <T extends Pick<Lesson, "id" | "say" | "demo" | "world" | "act" | "mm" | "shows">>(l: T): T => lessonAsSet(l, progress.env ?? "mouse", { ...settings.input, flown: flight.keys, arrowed: flight.arrows });
+  /** a line of a lesson that is not on the tag (a part to be made again) as it is to be said: the keys, the hand and the units as they are now (`said.ts`) */
+  const said = (w: { say?: string; mm?: readonly (number | string)[] } | undefined): string | undefined => (w?.say === undefined ? undefined : saidText(w.say, progress.env ?? "mouse", settings.input, w));
+  /** `text` is one of the lines that say a part of this course was made wrong */
+  const saysWrong = (text: string | null | undefined): boolean => list().some((q) => said(q.wrong) === text || said(q.astray) === text || said(mustSay(progress.course, q.id)) === text);
   for (const ev of ["pointerdown", "keydown", "wheel"] as const) addEventListener(ev, (e) => { if (!(e instanceof KeyboardEvent && e.repeat)) lastActivity = performance.now(); }, { capture: true, passive: true }); // (a key held down repeats: that is one press, not the hands busy, or no tag could come while Space is held to fly, `dec_game_mode_lesson`)
   addEventListener("pointerdown", () => (down = true), { capture: true, passive: true });
   addEventListener("pointerup", () => (orbit = pan = 0), { capture: true, passive: true }); // (a drag counts as one: twitches over an afternoon do not add up)
@@ -511,7 +516,7 @@ export function createLearn(p: LearnParts) {
     if (!must || !q || progress.learned.includes(q.id)) return true;
     if (f.pending || f.dragging) { held = { action: a, at: f.cursor }; return false; } // (not applied yet: looked at when it is)
     if (must.ok(f)) return true;
-    if (must.say) remake = { q, say: must.say };
+    if (must.say) remake = { q, say: said(must)! };
     return false;
   };
   const did = (a: ActionId): void => {
@@ -888,9 +893,9 @@ export function createLearn(p: LearnParts) {
     teaches: (kind: string): boolean => { const t = teaches(kind); return !!t && !(progress.on && !progress.paused && p.inPractice() && progress.course === t.course); },
     teach: (kind: string): void => { const t = teaches(kind); if (t) choose(t.course, true, t.at); },
     /** the bottom line is saying that a part was done the wrong way: it stands over the lesson's line and the hidden-model note, or the block was made again with nothing to say why */
-    correcting: (text: string): boolean => progress.on && list().some((q) => q.wrong?.say === text || q.astray?.say === text || mustSay(progress.course, q.id) === text),
+    correcting: (text: string): boolean => progress.on && saysWrong(text),
     /** while the person's own model is put away: the words of the bottom bar, with the way back (`in_3149`) */
-    hiddenNote: (): Notice | null => progress.on && !progress.paused && p.inPractice() && p.hidden() && !list().some((q) => q.wrong?.say === p.state().session.message || q.astray?.say === p.state().session.message || mustSay(progress.course, q.id) === p.state().session.message) ? { kind: "status", text: "Your model is hidden while in tutorial. Close tutorial to", keep: true, whole: true, action: { label: "Return to model", title: "Close the tutorial and show your model", run: () => shut() } } : null,
+    hiddenNote: (): Notice | null => progress.on && !progress.paused && p.inPractice() && p.hidden() && !saysWrong(p.state().session.message) ? { kind: "status", text: "Your model is hidden while in tutorial. Close tutorial to", keep: true, whole: true, action: { label: "Return to model", title: "Close the tutorial and show your model", run: () => shut() } } : null,
     /** a phone: the words of the step, said in the page's bottom line (null: none) */
     line: (): { text: string; thanks: boolean } | null => draw.line(),
     /** the page is in a context the lessons do not cover (a drawing's sheet, `dec_drawings`): the guide is held, shows nothing and counts nothing, and goes on where it was when this is lifted */
@@ -992,9 +997,9 @@ export function createLearn(p: LearnParts) {
       const seen = observe(prev, facts);
       for (const a of seen) did(a);
       const wrong = mini() && progress.on && !progress.paused && p.inPractice() ? list().find((q) => q.id === setFor && !progress.learned.includes(q.id) && q.wrong && seen.includes(q.wrong.action)) : undefined;
-      if (wrong) { doSetup(wrong, true); p.notify(wrong.wrong!.say); return; } // (a mini lesson's part finished the wrong way, a chamfer where a round was asked: the model is made again and the part asked for once more)
+      if (wrong) { doSetup(wrong, true); p.notify(said(wrong.wrong)!); return; } // (a mini lesson's part finished the wrong way, a chamfer where a round was asked: the model is made again and the part asked for once more)
       const off = mini() && progress.on && !progress.paused && p.inPractice() && !facts.dragging ? list().find((q) => q.id === setFor && !progress.learned.includes(q.id) && q.astray?.when(facts)) : undefined;
-      if (off) { doSetup(off, true); p.notify(off.astray!.say); return; }
+      if (off) { doSetup(off, true); p.notify(said(off.astray)!); return; }
       if (facts.dragging) dragFrom ??= (prev ?? facts).draw?.at ?? null; // (a drawn point, circle or spline point dragged: told from where it was before the drag, once the drag ends, `mini/sketch.ts`)
       else if (dragFrom !== null) { if (facts.draw && facts.draw.at !== dragFrom) did("draw:moved"); dragFrom = null; }
       if (facts.wallPull && wallFrom === null) { wallFrom = facts.cursor; wallDragged = false; } // (a round wall's pull opens: the cursor now; when it ends, a pull kept leaves the history further on)

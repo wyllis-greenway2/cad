@@ -272,7 +272,7 @@ test("[in_2707] a step of the section is given as the settings have game mode, f
     const fly = lessonAsSet(lessonsFor(env).find((l) => l.id === "gameFly")!, env, { ...input, spaceFly: "hold" });
     assert.deepEqual(fly.demo.scene, { kind: "keys", keys: ["Space", "W", "A", "S", "D"], press: "held" });
     const orbit = lessonsFor(env).find((l) => l.id === "orbit")!;
-    assert.equal(lessonAsSet(orbit, env, input), orbit);
+    assert.equal(lessonAsSet(orbit, env, input).say, orbit.say); // (a view gesture is made again from the list of controls, `dec_controls_one_list`: its words are the same)
   }
 });
 

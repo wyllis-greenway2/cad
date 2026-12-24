@@ -7,6 +7,7 @@ import { settings } from "../interaction/api.ts";
 import { FONT, C } from "../shared/style.ts";
 import { forDevice } from "../shared/words.ts";
 import { PICTURES } from "./lessonpics.ts";
+import { keyDid } from "../interaction/guide/said.ts";
 
 const W = settings.learn.stagePx[0],
   H = settings.learn.stagePx[1],
@@ -426,7 +427,7 @@ function keysScene(keys: readonly string[], t: number, ms: number, press?: KeyPr
       return `<g transform="translate(${f1(x)} ${f1(y + (down && !red ? 4 : 0))})"><rect width="${f1(w)}" height="${h}" rx="8" fill="${red ? C.redSelected : ok ? C.greenSelected : down ? TEAL : C.paper}" stroke="${red ? C.red : ok ? C.green : down ? TEAL : C.line}" stroke-width="2"/><text x="${f1(w / 2)}" y="${h / 2 + 6}" text-anchor="middle" font-size="14" font-weight="700" fill="${C.ink}" font-family="${FONT}">${label}</text>${ok ? tickMark(w, 8) : ""}</g>`;
     },
     anyDown = keys.some((_, i) => keyDown(i, keys.length, t, press)),
-    did = chord && n > 1 && keys[0] === "Ctrl" ? (keys[n - 1] === "Y" ? "redo" : "undo") : null; // (the icon of what the chord does: Ctrl + Z, Ctrl + Y; a key on its own, Esc or Space, has none)
+    did = chord ? keyDid(keys, settings.input) : null; // (the icon of what the keys do, undo or redo, as they are set; any other key has none)
   return `${row.map((k, i) => `${cap(k, x0 + i * (kw + gap), y0, kw, 40, keyDown(bar ? i + 1 : i, keys.length, t, press))}${chord && i < n - 1 ? `<text x="${f1(x0 + i * (kw + gap) + kw + gap / 2)}" y="68" text-anchor="middle" font-size="13" fill="${INK}">+</text>` : ""}`).join("")}
     ${bar && keys[0] !== undefined ? (flash ? spaceBar(false, true, n ? y0 + 54 : y0, 34) : `${cap(keys[0], W / 2 - 75, n ? y0 + 54 : y0, 150, 34, fingerDown(t, press))}${finger(W / 2 + 56, (n ? y0 + 54 : y0) + (fingerDown(t, press) ? 10 : 8), fingerDown(t, press))}`) : ""}
     ${did && anyDown ? icon(did, 120, 106, INK) : ""}`;
@@ -604,8 +605,9 @@ export function drawDemo(host: DemoHost, d: Demo, ms: number, warn = false): str
   const press = d.hold?.find((h) => t >= h.from && t < h.from + 0.1),
     k = press ? (t - press.from) / 0.1 : 0,
     ripple = press ? `<circle cx="${f1(pos[0])}" cy="${f1(pos[1])}" r="${f1(3 + 16 * k)}" fill="none" stroke="${TEAL}" stroke-width="2" opacity="${f1(1 - k)}"/>` : "";
-  const showMouse = d.hold !== undefined || d.wheel !== undefined,
+  const showMouse = !d.noMouse && (d.hold !== undefined || d.wheel !== undefined),
     hand = s.kind === "ring" ? s.hand : undefined;
   if (hand) return `${body}${ripple}${handScene(hand, pos, b, d, t)}`;
-  return `${body}${ripple}${showMouse ? mouse(b, wheel as 0 | 1 | -1) : ""}${s.kind === "keys" ? "" : cursor(pos[0], pos[1])}`;
+  const caps = (d.mods ?? []).map((m, i) => `<g transform="translate(${8 + i * 46} ${H - 32})"><rect width="42" height="24" rx="6" fill="${TEAL}"/><text x="21" y="17" text-anchor="middle" font-size="12" font-weight="700" fill="${C.ink}" font-family="${FONT}">${m}</text></g>`).join("");
+  return `${body}${ripple}${caps}${showMouse ? mouse(b, wheel as 0 | 1 | -1) : ""}${s.kind === "keys" ? "" : cursor(pos[0], pos[1])}`;
 }

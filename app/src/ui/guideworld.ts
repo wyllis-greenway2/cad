@@ -118,11 +118,11 @@ function device(env: Env, a: WorldAnim, h: Hand, t: number): string {
     const swell = h.down ? 1 + 0.45 * (1 - ease(h.press ?? 1)) : 1,
       lit = h.down || pinch || a.kind === "pan",
       finger = (dx: number, dy: number): string => `<circle cx="${f1(dx)}" cy="${f1(dy)}" r="${f1(6 * swell)}" fill="${TEAL}" fill-opacity="${lit ? 0.9 : 0.4}" stroke="${TEAL}"/>`,
-      space = a.kind === "pan" ? `<g transform="translate(6 60)"><rect width="60" height="20" rx="6" fill="${TEAL}" stroke="${TEAL}"/><text x="30" y="14" text-anchor="middle" font-size="11.5" font-weight="700" fill="${C.ink}" font-family="${FONT}">Alt</text></g>` : "";
+      space = heldCaps(a.mods, 6, 60);
     return `<g transform="translate(${f1(x)} ${f1(y)}) scale(.8)"><rect x="0" y="0" width="72" height="52" rx="9" fill="${C.paper}" ${ink}/><path d="M0 42H72M36 42V52" fill="none" ${ink}/>${dots.map(([dx, dy]) => finger(dx!, dy!)).join("")}${h.down && (a.kind === "click" || a.kind === "circle" || a.kind === "rightclick" || a.kind === "ring") ? `<circle cx="${f1(dots[0]![0]!)}" cy="${f1(dots[0]![1]!)}" r="13" fill="none" stroke="${TEAL}" stroke-width="2"/>` : ""}${space}</g>`;
   }
   // a mouse
-  const btn = a.kind === "pan" ? "middle" : a.kind === "rightclick" || (a.kind === "ring" && !h.left) ? "right" : "left",
+  const btn = a.button ?? (a.kind === "pan" ? "middle" : a.kind === "rightclick" || (a.kind === "ring" && !h.left) ? "right" : "left"),
     lit = (b: string) => (h.down && btn === b ? TEAL : C.paper),
     wheel = a.kind === "zoom";
   // the button that is pressed jumps (a size over the usual that settles back) with a teal ring that grows and fades (`in_2631`)
@@ -133,9 +133,13 @@ function device(env: Env, a: WorldAnim, h: Hand, t: number): string {
   return `<g transform="translate(${f1(x)} ${f1(y)}) scale(.8)"><rect x="0" y="0" width="38" height="58" rx="19" fill="${C.paper}" ${ink}/>
     ${jump("left", 10, 11, `<path d="M18.4 1V22H1V19A18 18 0 0 1 18.4 1Z" fill="${lit("left")}" stroke="${INK}" stroke-width="1.2"/>`)}${jump("right", 28, 11, `<path d="M19.6 1V22H37V19A18 18 0 0 0 19.6 1Z" fill="${lit("right")}" stroke="${INK}" stroke-width="1.2"/>`)}
     ${jump("middle", 19, 12.5, `<rect x="15.5" y="6" width="7" height="13" rx="3.5" fill="${wheel || (h.down && btn === "middle") ? TEAL : C.paper}" stroke="${INK}" stroke-width="1.2"/>`)}
-    ${wheel ? `<path d="M19 -6 l-5 6 M19 -6 l5 6 M19 64 l-5 -6 M19 64 l5 -6" stroke="${TEAL}" stroke-width="2.4" stroke-linecap="round" opacity="${f1(0.5 + 0.5 * Math.sin(t * Math.PI * 4))}"/>` : ""}</g>`;
+    ${wheel ? `<path d="M19 -6 l-5 6 M19 -6 l5 6 M19 64 l-5 -6 M19 64 l5 -6" stroke="${TEAL}" stroke-width="2.4" stroke-linecap="round" opacity="${f1(0.5 + 0.5 * Math.sin(t * Math.PI * 4))}"/>` : ""}${heldCaps(a.mods, -6, 74)}</g>`;
 }
 
+/** the keys held all through a gesture, as caps under the picture of the hand */
+function heldCaps(mods: readonly string[] | undefined, x: number, y: number): string {
+  return (mods ?? []).map((m, i) => `<g transform="translate(${x + i * 56} ${y})"><rect width="50" height="22" rx="6" fill="${TEAL}" stroke="${TEAL}"/><text x="25" y="15" text-anchor="middle" font-size="12" font-weight="700" fill="${C.ink}" font-family="${FONT}">${m}</text></g>`).join("");
+}
 let wasDown = false,
   downAt = 0; // (when the pointer of the picture last went down: the press pops from there)
 /** the picture at `ms` of its loop (the same length as the stage's) */

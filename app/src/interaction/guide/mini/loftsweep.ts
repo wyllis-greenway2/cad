@@ -113,7 +113,7 @@ const LOFTS: readonly Chapter[] = [
   ]),
   loftChapter("gap", "Set the distance", apart, APART, [
     finish("loft", (f) => on(f, "straight") && on(f, "gap")),
-    { id: "type", title: "Type the distance", say: "Click the number between them, type 60, press Enter.", how: "type", stay: true, when: (f) => inBar(f, "loft") && on(f, "straight") && !on(f, "gap"), target: [{ dom: ['input[data-chip-index="10"]'] }] },
+    { mm: [60], id: "type", title: "Type the distance", say: "Click the number between them, type 60, press Enter.", how: "type", stay: true, when: (f) => inBar(f, "loft") && on(f, "straight") && !on(f, "gap"), target: [{ dom: ['input[data-chip-index="10"]'] }] },
     press("straight", "Measure straight", "Click Straight line.", (f) => inBar(f, "loft") && on(f, "normal") && !on(f, "gap"), "Loft", "straight"),
   ]),
   loftChapter("tube", "Loft a hollow shape", tube, TUBE),
@@ -221,7 +221,7 @@ const SWEEPS: readonly Chapter[] = [
 const sweptFrom: Must = { ok: (f) => lastStep(f, "sweep")?.params?.place === "sketch", say: "The shape is on the line. Try again: click From the sketch." };
 const MUST: Readonly<Record<string, Must>> = {
   three: { ok: (f) => stepNum(f, "loft", "ruled") === 1, say: "That loft is smooth. Try again: click Ruled." },
-  gap: { ok: (f) => points(f).some((a) => points(f).some((b) => Math.abs(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) - 60) < 0.5)) || points(f).some(([, , z]) => Math.abs(z - 60) < 0.5), say: "The distance was not changed. Try again: type 60." },
+  gap: { mm: [60], ok: (f) => points(f).some((a) => points(f).some((b) => Math.abs(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) - 60) < 0.5)) || points(f).some(([, , z]) => Math.abs(z - 60) < 0.5), say: "The distance was not changed. Try again: type 60." },
   again: { ok: (f) => stepNum(f, "loft", "ruled") !== 1 },
   stay: sweptFrom,
   "again-sweep": sweptFrom,

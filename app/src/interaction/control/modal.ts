@@ -617,7 +617,7 @@ function typedGap(s: AppState, key: string): AppState | null {
     return { ...withSession(s, done.message ? done : { ...done, message: `${label}: ${lengthWithUnit(n)} apart` }), alignGap: undefined, menu: null, ...(held ? { aligned: held } : {}) };
   }
   if (had === "" && !/^[0-9.,\-(]$/.test(key)) return null;
-  const t = appendTyped(had, key);
+  const t = appendLength(had, key); // (a gap is a length: it may carry its unit, `5mm` while inches are in use)
   if (t === null) return had !== "" ? s : null; // (a key that is no part of a number, with a gap being typed: nothing happens, the number stays)
   return { ...s, alignGap: t === "" ? undefined : t, session: { ...s.session, message: t === "" ? null : `Gap for "${label}": ${t} ${unitName("mm")}. Enter sets it, Esc gives it up` } };
 }
@@ -736,6 +736,22 @@ function typedKey(s: AppState, key: string): AppState {
     const made = doEntry(s, f, t);
     return made.repeat ? { ...made, repeat: { ...made.repeat, typing: f } } : made;
   }
+  if (s.op?.kind === "mirror" && !s.moverSphere && s.op.mirrorAt) {
+    // the keys type where the mirror plane stands along the chosen axis, as its arrow's box does (`in_437`): a length, which may carry its unit
+    const op = s.op, k = op.mirrorAxis ?? 0;
+    if (key === "Enter") {
+      if (op.typed !== "" && typedLength(op.typed) === null) return { ...s, session: { ...s.session, message: notYet(op.typed) } };
+      return doApply({ ...s, op: { ...op, typed: "" } });
+    }
+    const n0 = typedLength(op.typed),
+      had = n0 === null || n0 === op.mirrorAt![k] ? op.typed : ""; // (the plane was moved since, by its arrow or a click: the number begins anew)
+    const t = appendLength(had, key);
+    if (t === null || t === had) return s;
+    const at = [...op.mirrorAt!] as unknown as [number, number, number],
+      n = typedLength(t);
+    if (n !== null) at[k] = n;
+    return { ...s, op: { ...op, auto: false, typed: t, mirrorAt: at, mirrorAxis: k } };
+  }
   if (s.op && s.op.kind === "rotate" && (s.op.target === "body" || s.op.target === "plane") && key !== "Enter") {
     // typing turns the body to that angle about the axis in use (the one whose ring was dragged, X to begin with)
     const i = s.op.axis;
@@ -747,7 +763,7 @@ function typedKey(s: AppState, key: string): AppState {
   if (s.op && s.op.kind === "revolve" && key !== "Enter") {
     // a revolve has two numbers, the angle and the advance along the axis: Tab goes between them (`dec_spiral_extrude`)
     if (key === "Tab") return { ...s, op: { ...s.op, revField: s.op.revField === 1 ? 0 : 1 } };
-    if (s.op.revField === 1) { const t = typeOp({ ...s.op, typed: s.op.advTyped ?? "" }, key); return { ...s, op: { ...s.op, advTyped: t.typed } }; }
+    if (s.op.revField === 1) { const t = typeOp({ ...s.op, unit: "mm", typed: s.op.advTyped ?? "" }, key); return { ...s, op: { ...s.op, advTyped: t.typed } }; } // (the advance is a length, though the revolve's own number is an angle: it may carry its unit)
   }
   if (s.op && s.op.kind === "edge" && (s.op.variable || s.op.twoDist) && s.op.round?.vary && key !== "Enter") {
     // a fillet whose size changes along the edge: Tab goes between the size at its start and the size at its end (`in_406`)

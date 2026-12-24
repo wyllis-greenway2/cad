@@ -1,10 +1,11 @@
 // The Revolve lesson (`dec_mini_lessons`, `in_3251`): short chapters, each on a practice model made to show one thing the operation can do: full and part turns, the axis (a line picked first or clicked after,
 // a corner, a world axis, the orb moved and held), a spiral, a twist, holes, several sketches at once, a cut, and changing it later.
-import { fromRing, inBar, block, column, stepNum, type Chapter, type Course, type Must, type Step } from "./kit.ts";
+import { fromRing, inBar, block, column, stepNum, type Chapter, type Course, type Must, type Step, mm } from "./kit.ts";
 import type { Facts } from "../facts.ts";
 import { drawArc, drawChain, drawCircle, drawRectangle } from "../../../operation/build.ts";
 import { nextId, type Scene } from "../../../operation/scene.ts";
 import type { Command } from "../../../operation/commands.ts";
+import { withoutUnit } from "../../../shared/units.ts";
 import { worldRef } from "../../../shared/ref.ts";
 import { run, scene, type Session } from "../../session.ts";
 
@@ -64,7 +65,7 @@ const typed = (id: string, title: string, say: string, when: (f: Facts) => boole
 const enter = (when: (f: Facts) => boolean, say = "Press Enter to make it."): Step => typed("enter", "Make it", say, when);
 /** digits were typed that are not on the way to `goal`: how to rub them out (and, when Tab has taken the keys to the other number, how to get back) */
 const slip = (goal: string, key: "typed" | "advTyped" = "typed"): Step[] => {
-  const bad = (f: Facts) => { const t = rev(f)?.[key]; return !!t && !goal.startsWith(t); };
+  const bad = (f: Facts) => { const t = rev(f)?.[key]; return !!t && !goal.startsWith(withoutUnit(t)); };
   const on = (f: Facts) => rev(f)?.field === (key === "typed" ? 0 : 1);
   return [
     { id: `slip.${key}`, title: "Rub it out", say: "Press Backspace to rub out the number.", how: "type", stay: true, when: (f) => bad(f) && on(f), ...keys("⌫") },
@@ -104,16 +105,16 @@ const MUST: Readonly<Record<string, Must>> = {
   first: must((f) => sweptBy(f, 360) && Math.abs(n(f, "dx")) > 0.99, "That was another axis. Try again: pick the bottom edge."),
   orb: must((f) => sweptBy(f, 360) && Math.hypot(n(f, "ax"), n(f, "ay")) > 0.5, "The orb was not moved. Try again: drag it away."),
   away: must((f) => sweptBy(f, 360) && zAxis(f), "That was another axis. Try again: click the upright line."),
-  spiral: must((f) => zAxis(f) && is(n(f, "angle"), 1440) && is(perTurn(f), 12), "That was not the spring asked. Try again: 12, then 1440."),
+  spiral: mm(must((f) => zAxis(f) && is(n(f, "angle"), 1440) && is(perTurn(f), 12), "That was not the spring asked. Try again: 12, then 1440."), [12]),
   pull: must((f) => zAxis(f) && sweptBy(f, 1080) && Math.abs(n(f, "advance")) > 8, "That was not the spiral asked. Try again: 1080, turns apart."),
-  twist: must((f) => Math.abs(n(f, "dy")) > 0.99 && is(perTurn(f), 45), "That was not the twist asked. Try again: click Y, type 45."),
+  twist: mm(must((f) => Math.abs(n(f, "dy")) > 0.99 && is(perTurn(f), 45), "That was not the twist asked. Try again: click Y, type 45."), [45]),
   holes: must((f) => zAxis(f) && sweptBy(f, 270), "That was not asked. Try again: type 270."),
   several: must((f) => zAxis(f) && sweptBy(f, 360), "That was not asked. Try again: click the upright line."),
   groove: must((f) => zAxis(f) && sweptBy(f, 360), "That was not all the way round the column. Try again."),
   face: must((f) => sweptBy(f, 90), "That was not asked. Try again: type 90."),
   zero: must((f) => sweptBy(f, 360) && Math.hypot(n(f, "ax"), n(f, "ay")) > 0.5, "The orb was not moved. Try again: drag it away."),
   onface: must((f) => sweptBy(f, 360) && up(f) && n(f, "ax") < -10, "That was another axis. Try again: click the top of the block."),
-  down: must((f) => zAxis(f) && is(n(f, "angle"), 720) && is(perTurn(f), -12), "That was not asked. Try again: -12, then 720."),
+  down: mm(must((f) => zAxis(f) && is(n(f, "angle"), 720) && is(perTurn(f), -12), "That was not asked. Try again: -12, then 720."), [-12]),
   join: must((f) => zAxis(f) && sweptBy(f, 360), "That was not all the way round the column. Try again."),
   change: must((f) => sweptBy(f, 180), "That was another number. Try again: type 180."),
 };
@@ -152,7 +153,7 @@ export const REVOLVE: Course = {
     chapter("orb", "Move and hold the orb", peg, [
       full((f) => !!rev(f)!.relative && Math.abs(rev(f)!.at[0]) > 0.5),
       { id: "relative", title: "Count from here", say: "Click Absolute. Numbers count from here.", how: "click", stay: true, when: (f) => !!rev(f) && Math.abs(Math.abs(rev(f)!.at[0]) - 10) < 0.01, target: [{ dom: ['[data-guide-choice="Orb:orb:ref"]'] }] },
-      { ...typed("place", "Type the place", "Click the Y box, type -10, press Tab.", (f) => Math.abs(rev(f)!.at[0]) > 0.5 && rev(f)!.sel === "piv:y"), target: [{ dom: ['input[data-chip-label^="The orb"]'] }] }, // i18n:ok a CSS selector
+      { ...mm(typed("place", "Type the place", "Click the Y box, type -10, press Tab.", (f) => Math.abs(rev(f)!.at[0]) > 0.5 && rev(f)!.sel === "piv:y"), [-10]), target: [{ dom: ['input[data-chip-label^="The orb"]'] }] }, // i18n:ok a CSS selector
       { id: "again", title: "Take the arrow", say: "Click the arrow to see its number.", how: "click", stay: true, when: (f) => !!rev(f) && Math.abs(rev(f)!.at[0]) > 0.5, target: [{ handle: "piv:y" }] },
       { id: "hold", title: "Hold the orb", say: "Click the orb. Your clicks will not move it.", how: "click", stay: true, when: (f) => !!rev(f) && !rev(f)!.pinned, target: [{ handle: "pivot" }] },
       { id: "arrow", title: "Drag the orb", say: "Drag this arrow to move the orb.", how: "drag", stay: true, when: (f) => !!rev(f), target: [{ handle: "piv:y" }] },
@@ -163,7 +164,7 @@ export const REVOLVE: Course = {
       ...slip("12", "advTyped"),
       ...slip("1440"),
       enter((f) => upright(f) && angleIs(f, 1440) && Math.abs(rev(f)!.advance - 12) < 0.01),
-      ...second("pitch", "Set the pitch", "Type 12: the rise per turn.", "Press Tab, then type 12: the rise per turn.", (f) => upright(f) && angleIs(f, 1440)),
+      ...second("pitch", "Set the pitch", "Type 12: the rise per turn.", "Press Tab, then type 12: the rise per turn.", (f) => upright(f) && angleIs(f, 1440)).map((x) => mm(x, [12])),
       typed("turns", "Four turns", "Type 1440, which is four turns.", upright),
       axisClick(15, POST),
       ...open(WIRE, "Click inside the circle."),
@@ -179,7 +180,7 @@ export const REVOLVE: Course = {
     chapter("twist", "Twist a shape", square, [
       ...slip("45", "advTyped"),
       enter((f) => through(f) && Math.abs(rev(f)!.advance - 45) < 0.01),
-      ...second("lift", "Set the length", "Type 45: the length.", "Press Tab, then type 45: the length.", through),
+      ...second("lift", "Set the length", "Type 45: the length.", "Press Tab, then type 45: the length.", through).map((x) => mm(x, [45])),
       { id: "yaxis", title: "Turn round the middle", say: "Click the Y axis, through the square.", how: "click", stay: true, when: (f) => !!rev(f) && !through(f), target: [{ spot: [[0, 22, 0]] }] },
       ...open([-8, 0, 8], "Click inside the square."),
     ]),
@@ -225,7 +226,7 @@ export const REVOLVE: Course = {
       enter((f) => upright(f) && angleIs(f, 720) && Math.abs(rev(f)!.advance + 12) < 0.01),
       ...slip("-12", "advTyped"),
       ...slip("720"),
-      ...second("pitch", "Go down", "Type -12: a minus goes down.", "Press Tab, then type -12: a minus goes down.", (f) => upright(f) && angleIs(f, 720)),
+      ...second("pitch", "Go down", "Type -12: a minus goes down.", "Press Tab, then type -12: a minus goes down.", (f) => upright(f) && angleIs(f, 720)).map((x) => mm(x, [-12])),
       typed("turns", "Two turns", "Type 720, which is two turns.", upright),
       axisClick(15, POST),
       ...open(WIRE, "Click inside the circle."),

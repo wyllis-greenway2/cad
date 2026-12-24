@@ -1,7 +1,7 @@
 // The mini lessons of the Sketch group (`dec_mini_lessons`): shapes, lines and curves, trim and friends, project, text, offset plane.
 // Each shows all its tool can do (`in_3251`): drawn by clicks and by typed sizes, the locked numbers changed and unlocked, points dragged, and every choice of Project and Text.
 // The drawing lessons start on an empty floor seen from above; the others on a small model built from fixed numbers.
-import { applyStep, block, column, fromRing, inBar, points, radii, XY, type Chapter, type Course, type How, type Must, type Step } from "./kit.ts";
+import { applyStep, block, column, fromRing, inBar, points, radii, XY, type Chapter, type Course, type How, type Must, type Step, mm } from "./kit.ts";
 import type { ActionId, Facts } from "../facts.ts";
 import { drawArc, drawChain, drawCircle, drawSpline, drawSquaredRectangle } from "../../../operation/build.ts";
 import { nextId } from "../../../operation/scene.ts";
@@ -75,14 +75,14 @@ const RECT = drawing("rectangle", "Rectangle: two corners", "rect", "Rectangle",
 ]);
 const RECT_TYPED = drawing("rectangle-size", "Rectangle: type the size", "rect", "Rectangle", [
   rectFirst,
-  keys(step("width", "Width", "Type 40, then press Tab.", "type", (f) => inBar(f, "rect") && f.toolPoints === 1 && typed(f, 0) === "", BOX), "Tab"),
+  keys(mm(step("width", "Width", "Type 40, then press Tab.", "type", (f) => inBar(f, "rect") && f.toolPoints === 1 && typed(f, 0) === "", BOX), [40]), "Tab"),
   keys(step("tab", "Next box", "Press Tab to go to the height.", "type", (f) => inBar(f, "rect") && f.toolPoints === 1 && typed(f, 0) !== "" && box(f) === 0, SECOND), "Tab"),
-  step("height", "Height", "Type 24, then press Enter. Typed sizes are locked.", "type", (f) => inBar(f, "rect") && f.toolPoints === 1 && typed(f, 0) !== "" && box(f) === 1, SECOND),
+  mm(step("height", "Height", "Type 24, then press Enter. Typed sizes are locked.", "type", (f) => inBar(f, "rect") && f.toolPoints === 1 && typed(f, 0) !== "" && box(f) === 1, SECOND), [24]),
 ], { done: "draw:held" });
 /** `again`: another side may be picked (it has no number, or the wrong one): the right one is still asked for */
 const pickSide = (say: string, p: P, when: When = anytime, again = false): Step => step("side", "Pick it", say, "click", (f) => !f.tool && (again || f.curvesPicked === 0) && when(f), spot(p));
 const RECT_EDIT = chapter("rectangle-edit", "Change a locked size", ["rect"], [
-  step("number", "Retype it", "Click the number 40, type 56, then press Enter.", "type", (f) => onPicked(f, 40), NUMBER),
+  mm(step("number", "Retype it", "Click the number 40, type 56, then press Enter.", "type", (f) => onPicked(f, 40), NUMBER), [56], [40]),
   pickSide("Click the bottom side.", at(6, -12), (f) => !onPicked(f, 40), true),
 ], ["draw:changed", "draw:held"], sized);
 const RECT_FREE = chapter("rectangle-free", "Unlock a side", ["rect"], [
@@ -96,10 +96,10 @@ const CIRCLE = drawing("circle", "Circle: centre and size", "circle", "Circle", 
   circleCentre,
   click("edge", "circle", 1, "Size", "Click here to set the size.", at(18, 0)),
 ]);
-const diameter = step("diameter", "Diameter", "Type 30, then press Enter. It stays locked.", "type", (f) => inBar(f, "circle") && f.toolPoints === 1, BOX);
+const diameter = mm(step("diameter", "Diameter", "Type 30, then press Enter. It stays locked.", "type", (f) => inBar(f, "circle") && f.toolPoints === 1, BOX), [30]);
 const CIRCLE_TYPED = drawing("circle-size", "Circle: type the diameter", "circle", "Circle", [circleCentre, diameter], { done: "draw:held" });
 const CIRCLE_EDIT = chapter("circle-edit", "Change a diameter", ["circle"], [
-  step("number", "Retype it", "Click the number 30, type 44, then press Enter.", "type", (f) => onPicked(f, 30), NUMBER),
+  mm(step("number", "Retype it", "Click the number 30, type 44, then press Enter.", "type", (f) => onPicked(f, 30), NUMBER), [44], [30]),
   pickSide("Click the circle's line.", at(-15, 0)),
 ], ["draw:changed", "draw:held"], (s) => ring(s, 15, true));
 const CIRCLE_FREE = chapter("circle-free", "Unlock a circle", ["circle"], [
@@ -109,7 +109,7 @@ const CIRCLE_FREE = chapter("circle-free", "Unlock a circle", ["circle"], [
 ], "draw:moved", (s) => ring(s, 15, true));
 const CIRCLE_SAME = drawing("circle-same", "Circles on one centre", "circle", "Circle", [
   click("centre", "circle", 0, "Same centre", "Click the middle of the circle. The centre snaps on.", at(0, 0)),
-  step("diameter", "Diameter", "Type 16, then press Enter.", "type", (f) => inBar(f, "circle") && f.toolPoints === 1, BOX),
+  mm(step("diameter", "Diameter", "Type 16, then press Enter.", "type", (f) => inBar(f, "circle") && f.toolPoints === 1, BOX), [16]),
 ], { done: "draw:held", build: (s) => ring(s, 18, false) });
 
 const PUT_AWAY = drawing("put-away", "Put the tool away", "circle", "Circle", [
@@ -126,7 +126,7 @@ const POLYGON = drawing("polygon", "Polygon: six sides", "polygon", "Polygon", [
   click("corner", "polygon", 1, "Corner", "Click here to set one corner.", at(18, 0)),
 ]);
 const POLYGON_SIDES = drawing("polygon-sides", "Polygon: sides and size", "polygon", "Polygon", [
-  step("size", "Size", "Type 40, then press Enter. It is measured corner to corner.", "type", (f) => inBar(f, "polygon") && f.toolPoints === 1 && typed(f, 1) === "8" && box(f) === 0, BOX),
+  mm(step("size", "Size", "Type 40, then press Enter. It is measured corner to corner.", "type", (f) => inBar(f, "polygon") && f.toolPoints === 1 && typed(f, 1) === "8" && box(f) === 0, BOX), [40]),
   keys(step("back", "Back to the size", "Press Tab to go back to the size.", "type", (f) => inBar(f, "polygon") && f.toolPoints === 1 && typed(f, 1) === "8" && box(f) === 1, BOX), "Tab"),
   keys(step("to-sides", "Sides first", "Press Tab to go to Edges.", "type", (f) => inBar(f, "polygon") && f.toolPoints === 1 && typed(f, 1) !== "8" && box(f) === 0, BOX), "Tab"),
   keys(step("then-sides", "Sides", "Type 8, for eight sides.", "type", (f) => inBar(f, "polygon") && f.toolPoints === 1 && typed(f, 1) !== "8" && box(f) === 1, SECOND), "8"),
@@ -150,7 +150,7 @@ const lineStart = click("start", "line", 0, "Start", "Click here to start the li
 const LINE = drawing("line", "Line", "line", "Line", [lineStart, click("end", "line", 1, "End", "Click here to end the line.", at(20, 8))]);
 const LINE_TYPED = drawing("line-size", "Line: length and angle", "line", "Line", [
   lineStart,
-  keys(step("length", "Length", "Type 30, then press Tab.", "type", (f) => inBar(f, "line") && f.toolPoints === 1 && typed(f, 0) === "", BOX), "Tab"),
+  keys(mm(step("length", "Length", "Type 30, then press Tab.", "type", (f) => inBar(f, "line") && f.toolPoints === 1 && typed(f, 0) === "", BOX), [30]), "Tab"),
   keys(step("tab", "Next box", "Press Tab to go to the angle.", "type", (f) => inBar(f, "line") && f.toolPoints === 1 && typed(f, 0) !== "" && box(f) === 0, SECOND), "Tab"),
   step("angle", "Angle", "Type 45, then press Enter.", "type", (f) => inBar(f, "line") && f.toolPoints === 1 && typed(f, 0) !== "" && box(f) === 1, SECOND),
 ], { done: "draw:held" });
@@ -169,7 +169,7 @@ const LINE_CHAIN: Chapter = { ...drawing("line-chain", "Lines that close a shape
   step("close", "Close it", "Click the first point. The shape closes and fills.", "click", (f) => inBar(f, "line") && (f.draw?.curves ?? 0) >= 2 && f.toolPoints === 1, spot(CORNERS[0]!)),
 ], { done: "draw:closed" }), astray: { when: astray, say: "That side was off, so this part starts again." } };
 const LINE_EDIT = chapter("line-edit", "Change a line's length", ["line"], [
-  step("number", "Retype it", "Click the number 40, type 26, then press Enter.", "type", (f) => onPicked(f, 40), NUMBER),
+  mm(step("number", "Retype it", "Click the number 40, type 26, then press Enter.", "type", (f) => onPicked(f, 40), NUMBER), [26], [40]),
   pickSide("Click the line.", at(8, 0)),
 ], ["draw:changed", "draw:held"], lockedLine);
 const LINE_FREE = chapter("line-free", "Unlock a line", ["line"], [
@@ -185,13 +185,13 @@ const arcEnds = [
 const ARC = drawing("arc", "Curve: three clicks", "arc", "Curve", [...arcEnds, click("bow", "arc", 2, "Bow", "Click here to set how far it bows.", at(0, 14))]);
 const ARC_TYPED = drawing("arc-radius", "Curve: type the radius", "arc", "Curve", [
   ...arcEnds,
-  step("radius", "Radius", "Move above the ends, type 25, then press Enter.", "type", (f) => inBar(f, "arc") && f.toolPoints === 2, spot(at(0, 10))),
+  mm(step("radius", "Radius", "Move above the ends, type 25, then press Enter.", "type", (f) => inBar(f, "arc") && f.toolPoints === 2, spot(at(0, 10))), [25]),
 ]);
 
 const bow = (s: Session): Session => { const fig = drawArc(scene(s), XY, [-20, 0, 0], [0, 10, 0], [20, 0, 0], [0, 0, 1]); return fig ? add(s, fig.command) : s; };
 const pickArc = step("arc", "Pick the curve", "Click the curve.", "click", (f) => !f.tool && f.curvesPicked === 0, spot(at(0, 10)));
 const ARC_EDIT = chapter("arc-edit", "Change the radius", ["arc"], [
-  step("number", "Type it", "Click the number 25, type 30, then press Enter.", "type", (f) => f.curvesPicked > 0, NUMBER),
+  mm(step("number", "Type it", "Click the number 25, type 30, then press Enter.", "type", (f) => f.curvesPicked > 0, NUMBER), [30], [25]),
   pickArc,
 ], "draw:held", bow);
 
@@ -248,16 +248,16 @@ const pullOffset = step("pull", "Set the distance", "Drag the arrow away from th
 const offset = (id: string, name: string, build: (s: Session) => Session, say: string, p: P, how: Step): Chapter => chapter(id, name, ["offset"], [...(how.how === "type" ? [] : [applyStep(["offset"])]), how, offsetPick(say, p), ...offsetRing], "used:offset", build);
 const offsetType = (say: string): Step => step("type", "Type the distance", say, "type", (f) => inBar(f, "offset") && f.arrow, [{ arrow: true }]);
 const OFFSET = offset("offset", "Offset outwards", outline, "Click inside the shape.", at(5, 3), pullOffset);
-const OFFSET_IN = offset("offset-in", "Offset inwards", outline, "Click inside the shape.", at(5, 3), offsetType("Type -4, then press Enter. A minus goes inwards."));
-const OFFSET_CIRCLE = offset("offset-circle", "Offset a circle", (s) => ring(s, 14, false), "Click inside the circle.", at(5, 3), offsetType("Type 8, then press Enter."));
-const OFFSET_LINE = offset("offset-line", "Offset one line", (s) => lines(s, [[[-20, -4, 0], [20, -4, 0]]]), "Click the line.", at(8, -4), offsetType("Type 10, then press Enter."));
+const OFFSET_IN = offset("offset-in", "Offset inwards", outline, "Click inside the shape.", at(5, 3), mm(offsetType("Type -4, then press Enter. A minus goes inwards."), [-4]));
+const OFFSET_CIRCLE = offset("offset-circle", "Offset a circle", (s) => ring(s, 14, false), "Click inside the circle.", at(5, 3), mm(offsetType("Type 8, then press Enter."), [8]));
+const OFFSET_LINE = offset("offset-line", "Offset one line", (s) => lines(s, [[[-20, -4, 0], [20, -4, 0]]]), "Click the line.", at(8, -4), mm(offsetType("Type 10, then press Enter."), [10]));
 
 const FACE_TOP = at(9, -5, 10);
 /** a flat face of a body is picked first, then Offset: its outline is copied, moved in */
 const OFFSET_FACE: Chapter = {
   id: "offset-face", name: "Offset a face", ops: ["offset"], build: (s) => block(s, 40, 30, 10), done: ["used:offset"],
   steps: [
-    step("type", "Type the distance", "Type -4, then press Enter. A minus goes inwards.", "type", (f) => inBar(f, "offset") && f.arrow, [{ arrow: true }]),
+    mm(step("type", "Type the distance", "Type -4, then press Enter. A minus goes inwards.", "type", (f) => inBar(f, "offset") && f.arrow, [{ arrow: true }]), [-4]),
     { id: "item", title: "Pick Offset", say: "Click Offset in the menu.", how: "ring", when: (f) => f.ring.open && f.ring.level === "sketch", target: [{ ringItem: "op:offset" }] },
     { id: "group", title: "Open Sketch", say: "Click Sketch in the menu.", how: "ring", when: (f) => f.ring.open && f.ring.level === "root", target: [{ ringItem: "sketch" }] },
     step("menu", "Open the circle menu", "Right-click an empty spot.", "menu", (f) => !f.ring.open && !inBar(f, "offset") && (f.picked > 0 || f.sketching)),
@@ -373,7 +373,7 @@ const inLetter = (i: number): P => {
 };
 const faces = (f: Facts): number => f.draw?.facesPicked ?? 0;
 const TEXT_SOLID = chapter("text-solid", "Letters into solids", ["text"], [
-  step("type", "Make them solid", "Type 6, then press Enter.", "type", (f) => faces(f) >= 2 || f.pending),
+  mm(step("type", "Make them solid", "Type 6, then press Enter.", "type", (f) => faces(f) >= 2 || f.pending), [6]),
   step("second", "Add the I", "Shift-click inside the letter I.", "click", (f) => faces(f) === 1 && !f.pending, spot(inLetter(1))),
   step("first", "Pick a letter", "Click inside the letter H.", "click", (f) => faces(f) === 0 && !f.pending, spot(inLetter(0))),
 ], "extrude.made", written);
@@ -393,15 +393,15 @@ const OFFSET_PLANE = plane("offsetplane", "Drag a plane off a face", [
   ...planeRing,
 ]);
 const PLANE_TYPED = plane("offsetplane-typed", "Type the distance", [
-  step("type", "Distance", "Type 15, then press Enter.", "type", (f) => inBar(f, "offsetplane"), [{ arrow: true }]),
+  mm(step("type", "Distance", "Type 15, then press Enter.", "type", (f) => inBar(f, "offsetplane"), [{ arrow: true }]), [15]),
   ...planeRing,
 ]);
 const PLANE_IN = plane("offsetplane-in", "A plane inside the body", [
-  step("type", "Distance", "Type -5, then press Enter. A minus goes into the block.", "type", (f) => inBar(f, "offsetplane"), [{ arrow: true }]),
+  mm(step("type", "Distance", "Type -5, then press Enter. A minus goes into the block.", "type", (f) => inBar(f, "offsetplane"), [{ arrow: true }]), [-5]),
   ...planeRing,
 ]);
 const PLANE_SKETCH = plane("offsetplane-sketch", "From inside a sketch", [
-  step("type", "Distance", "Type 10, then press Enter.", "type", (f) => inBar(f, "offsetplane"), [{ arrow: true }]),
+  mm(step("type", "Distance", "Type 10, then press Enter.", "type", (f) => inBar(f, "offsetplane"), [{ arrow: true }]), [10]),
   step("button", "Offset plane button", "Click the Offset plane button at the bottom.", "click", (f) => f.sketching && !f.ring.open && !inBar(f, "offsetplane"), dom('[data-guide-part="offsetPlane"]')),
   { id: "group", title: "Start a sketch", say: "Click Sketch in the menu.", how: "ring", when: (f) => f.ring.open && !f.sketching, target: [{ ringItem: "sketch" }] },
   step("menu", "Open the circle menu", "Right-click an empty spot.", "menu", (f) => !f.ring.open && !f.sketching && f.picked > 0),
@@ -434,7 +434,7 @@ const MUST: Readonly<Record<string, Must>> = {
   "trim-circle": { ok: (f) => !radii(f).includes(14), say: "That cut the line. Try again: click the circle." },
   offset: { ok: outside, say: "That went inwards. Try again: drag the arrow away from the shape." },
   "offset-in": { ok: (f) => !outside(f) && inside(f, 20, 12), say: "That went outwards. Try again: type a minus first." },
-  "offset-circle": { ok: (f) => radii(f).some((r) => r > 14.1), say: "That went inwards. Try again: type 8." },
+  "offset-circle": { mm: [8], ok: (f) => radii(f).some((r) => r > 14.1), say: "That went inwards. Try again: type 8." },
   "offset-face": { ok: (f) => points(f).length > 0 && points(f).every(([x, y]) => Math.abs(x) <= 20.01 && Math.abs(y) <= 15.01) && inside(f, 20, 15), say: "That went outwards. Try again: type a minus first." },
   project: { ok: (f) => (f.draw?.construction ?? 0) > 0, say: "Those were another kind. Try again: click Construction." },
   "project-reference": { ok: (f) => (f.projected ?? 0) > 0, say: "Those were another kind. Try again: click Reference." },
@@ -446,7 +446,7 @@ const MUST: Readonly<Record<string, Must>> = {
   "text-move": { ok: (f) => { const t = textOf(f); return !!t && (t.at[0] !== HI_AT[0] || t.at[1] !== HI_AT[1]); } },
   "text-face": { ok: (f) => { const t = textOf(f); return !!t && t.plane !== XY; }, say: "That went on the floor. Try again: click the top of the block." },
   offsetplane: { ok: (f) => !!f.heights?.some((z) => z > 10.01), say: "That plane is inside the block. Try again: drag the arrow up." },
-  "offsetplane-typed": { ok: (f) => !!f.heights?.some((z) => z > 10.01), say: "That plane is inside the block. Try again: type 15." },
+  "offsetplane-typed": { mm: [15], ok: (f) => !!f.heights?.some((z) => z > 10.01), say: "That plane is inside the block. Try again: type 15." },
   "offsetplane-in": { ok: (f) => !!f.heights?.some((z) => z < 9.99), say: "That plane is outside the block. Try again: type a minus first." },
 };
 const course = (id: string, name: string, chapters: readonly Chapter[]): Course => ({ id, name, group: "Sketch", chapters: chapters.map((c) => (MUST[c.id] ? { ...c, must: MUST[c.id]! } : c)) });

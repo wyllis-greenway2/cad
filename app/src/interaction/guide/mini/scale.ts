@@ -1,6 +1,6 @@
 // The Scale mini lesson (`dec_mini_lessons`, `in_3251`: "an exhaustive set of things that operation can do"): one chapter for each, each on a model made to show it. What is scaled is picked first, then Scale
 // is pressed in the menu. Scale stays open and makes its step when the arrow is let go or Enter is pressed (`used:scale`).
-import { block, inBar, onRing, stepNum, XY, type Chapter, type Course, type Step } from "./kit.ts";
+import { block, inBar, onRing, stepNum, XY, type Chapter, type Course, type Step, mm } from "./kit.ts";
 import type { Demo, Target, WorldAnim } from "../lessons.ts";
 import type { Facts } from "../facts.ts";
 import { drawCircle } from "../../../operation/build.ts";
@@ -71,7 +71,7 @@ export const SCALE: Course = {
     ]),
 
     chapter("size", "Type the size you want", box, [
-      { id: "size", title: "Type the new width", say: "Press Tab, then type 45 and press Enter.", how: "type", ...keys("Tab", "4", "5", "Enter"), stay: true, when: (f) => open(f) },
+      { mm: [45], id: "size", title: "Type the new width", say: "Press Tab, then type 45 and press Enter.", how: "type", ...keys("Tab", "4", "5", "Enter"), stay: true, when: (f) => open(f) },
       ...whole,
       body(TOP),
     ]),
@@ -91,7 +91,7 @@ export const SCALE: Course = {
     ]),
 
     chapter("axissize", "Set one width", box, [
-      number("size", "Type the width", "Click the Size box, type 50, press Enter.", "5", 3, stretched),
+      mm(number("size", "Type the width", "Click the Size box, type 50, press Enter.", "5", 3, stretched), [50]),
       drag("drag", "Stretch it a little", "Drag the arrow along X away from the block.", "scale:x"),
       ...whole,
       body(TOP),

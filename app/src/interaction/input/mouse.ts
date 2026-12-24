@@ -1,11 +1,12 @@
 // A mouse or a pen: click, right click = menu, right-drag or Alt + left-drag orbit, middle-drag or Shift + right-drag or Space + drag pan, left-drag on empty space orbits.
 // The left button held down on one spot for a while (`in_235`) makes the intent `hold`: the cursor changes and the drag that follows, without letting up, draws a selection rectangle.
-import type { Intent, RawInput, Mods } from "../../shared/input.ts";
+import type { Intent, RawInput } from "../../shared/input.ts";
 import { settings } from "../../shared/settings.ts";
+import { pressAction, type PressAction } from "../bindings.ts"; // (what each button does: the one list of controls, which the lessons read too)
 import type { ClickCounter } from "./clicks.ts";
 
 type Pointer = Extract<RawInput, { kind: "down" | "move" | "up" | "cancel" }>;
-type Action = "orbit" | "pan" | "click" | "menu" | "chord";
+type Action = PressAction | "chord";
 interface Drag { button: number; x0: number; y0: number; x: number; y: number; t0: number; moved: boolean; held: boolean; action: Action; shift: boolean; /** Ctrl or Cmd held (without Shift): a click adds like Shift, a rectangle takes out (`in_257`) */ ctrl: boolean }
 
 export function createMouse(countClick: ClickCounter, spaceHeld: () => boolean, slopPx: () => number = () => settings.view.clickMovePx, holdMs: () => number = () => settings.input.boxHoldMs) {
@@ -16,13 +17,6 @@ export function createMouse(countClick: ClickCounter, spaceHeld: () => boolean, 
   let bounced: { g: Drag; t: number } | null = null;
   let middle = { t: -1e9, x: 0, y: 0 }; // (the last click of the middle button)
   const flush = (): Intent[] => { if (!bounced) return []; bounced = null; return [{ type: "dragEnd" }]; };
-  const actionOf = (button: number, m: Mods): Action => {
-    if (button === 1) return settings.input.middleButton === "orbit" && !m.ctrl && !m.shift ? "orbit" : "pan"; // (pan, unless Settings say the middle button turns the view: then Ctrl or Shift with it pans, `in_2691` question 26)
-    if (button === 2) return m.shift ? "pan" : "menu"; // a right click without moving is the menu; dragging orbits (decided on move)
-    if (spaceHeld() || (m.alt && m.shift)) return "pan";
-    if (m.alt) return "orbit";
-    return "click"; // a plain left press: a click if it does not move, else orbit; held, a selection rectangle
-  };
   const feed = (e: Pointer): Intent[] => {
     if (bounced && e.kind === "down" && e.button === bounced.g.button && e.t - bounced.t < settings.input.bounceMs) { g = bounced.g; bounced = null; return []; } // (the same drag goes on)
     if (bounced && e.kind === "move" && e.t - bounced.t < settings.input.bounceMs) return []; // (not yet known whether it let go: the pointer's moves are neither the drag's nor a hover's)
@@ -35,7 +29,7 @@ export function createMouse(countClick: ClickCounter, spaceHeld: () => boolean, 
         return [{ type: "hold", x: e.x, y: e.y, shift: e.mods.shift, ...(e.mods.ctrl && !e.mods.shift ? { remove: true } : {}) }];
       }
       const lost = g?.moved && g.action !== "pan" ? [{ type: "dragEnd" } as Intent] : []; // a press while one is still down: the release of the first never came
-      g = { button: e.button, x0: e.x, y0: e.y, x: e.x, y: e.y, t0: e.t, moved: false, held: false, action: actionOf(e.button, e.mods), shift: e.mods.shift, ctrl: e.mods.ctrl && !e.mods.shift };
+      g = { button: e.button, x0: e.x, y0: e.y, x: e.x, y: e.y, t0: e.t, moved: false, held: false, action: pressAction(e.button, e.mods, spaceHeld(), settings.input), shift: e.mods.shift, ctrl: e.mods.ctrl && !e.mods.shift };
       return lost;
     }
     if (e.kind === "move") {

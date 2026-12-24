@@ -1,6 +1,6 @@
 // Fillet and chamfer (`dec_mini_lessons`, `in_3251`: "an exhaustive set of things that operation can do"): one chapter for each, each on a model made to show it. What is rounded is picked first (click, or
 // Shift-click for several), then the tool is pressed in the menu. A pull makes its step at once, so a chapter is finished only when the operation is closed and kept (`kept:...`, `facts.ts`).
-import { applyStep, block, column, free, lastStep, onRing, stepNum, XY, type Chapter, type Course, type Must, type Step } from "./kit.ts";
+import { applyStep, block, column, free, lastStep, onRing, stepNum, XY, type Chapter, type Course, type Must, type Step, mm } from "./kit.ts";
 import type { Demo, Target } from "../lessons.ts";
 import type { Facts } from "../facts.ts";
 import { drawChain, drawCircle, drawRectangle } from "../../../operation/build.ts";
@@ -94,8 +94,8 @@ const made = (f: Facts): readonly string[] => lastStep(f, "round")?.made ?? [];
 const size = (f: Facts): number => stepNum(f, "round", "value");
 const MUST: Readonly<Record<string, Must>> = {
   chamfer: { ok: (f) => f.rim.chamfer, say: "That was not dragged back. Try again: drag past the edge." },
-  type: { ok: (f) => Math.abs(size(f) - 8) < 1.5, say: "That was another size. Try again: type 8." },
-  minus: { ok: (f) => Math.abs(size(f) - 6) < 0.01, say: "That was another size. Try again: type -6." },
+  type: { mm: [8], ok: (f) => Math.abs(size(f) - 8) < 1.5, say: "That was another size. Try again: type 8." },
+  minus: { mm: [-6], ok: (f) => Math.abs(size(f) - 6) < 0.01, say: "That was another size. Try again: type -6." },
   edges: { ok: (f) => made(f).length >= 3, say: "Not all three edges were rounded. Try again with Shift." },
   face: { ok: (f) => made(f).length >= 4, say: "That was one edge. Try again: click the top face." },
   inside: { ok: (f) => made(f).some((r) => /e@0,0,/.test(r)), say: "That was another edge. Try again: the one in the corner." },
@@ -135,13 +135,13 @@ export const FILLET: Course = {
     chapter("type", "Type the size", box, ["kept:fillet"], [
       number("enter", "Keep it", "Press Enter.", e((x) => x.size > 8.05)),
       number("nudge", "Nudge the size", "Press the Up arrow key.", e((x) => x.typed && Math.abs(x.size - 8) < 0.01)),
-      number("size", "Type a size", "Type 8.", opened),
+      mm(number("size", "Type a size", "Type 8.", opened), [8]),
       ...oneEdge,
       pickFront,
-    ], { action: "kept:chamfer", say: "That made a chamfer. Try again: type 8." }),
+    ], { mm: [8], action: "kept:chamfer", say: "That made a chamfer. Try again: type 8." }),
 
     chapter("minus", "A minus is a chamfer", box, ["kept:chamfer"], [
-      number("size", "Type a chamfer", "Type -6, then press Enter.", opened),
+      mm(number("size", "Type a chamfer", "Type -6, then press Enter.", opened), [-6]),
       ...oneEdge,
       pickFront,
     ], { action: "kept:fillet", say: "That made a round. Try again: type the minus first." }),
@@ -191,7 +191,7 @@ export const FILLET: Course = {
     ], { action: "kept:fillet", say: "That made a round. Try again, and drag back past the edge." }),
 
     chapter("variable", "A size that changes", box, ["kept:variable"], [
-      number("start", "Type one of them", "Click this number, type 3, press Enter.", e((x, f) => on(f, "variable") && x.sections >= 3 && x.stops)),
+      mm(number("start", "Type one of them", "Click this number, type 3, press Enter.", e((x, f) => on(f, "variable") && x.sections >= 3 && x.stops)), [3]),
       handle("middle", "Set the middle", "Drag this middle arrow a little.", "edge:cut:0", e((x, f) => on(f, "variable") && x.end && x.sections >= 3)),
       choice("sections", "Add a section", "Click Sections at the bottom.", "sections", e((x, f) => on(f, "variable") && x.end)),
       handle("end", "Set the far end", "Drag the far arrow a little further out.", "edge:end", e((x, f) => on(f, "variable") && x.size > 0)),
@@ -213,7 +213,7 @@ export const FILLET: Course = {
     ], { action: "kept:plain", say: "That was one size all along. Try again, and click Variable." }),
 
     chapter("varrim", "A rim that changes", holed, ["kept:variable"], [
-      number("half", "Type the half way size", "Click this number, type 6, press Enter.", e((_, f) => on(f, "variable")), 2),
+      mm(number("half", "Type the half way size", "Click this number, type 6, press Enter.", e((_, f) => on(f, "variable")), 2), [6]),
       choice("variable", "Let it change", "Click Variable at the bottom.", "variable", e((x, f) => x.size > 0 && !on(f, "variable"))),
       drag("Drag the arrow a little away from the hole.", opened, "out", "Round the mouth"),
       ...oneEdge,
@@ -231,7 +231,7 @@ export const FILLET: Course = {
     ], { action: "kept:plain", say: "That had one distance. Try again, and click Two distances." }),
 
     chapter("size", "Change a round later", rounded, ["kept:resized"], [
-      step("type", "Type the new size", "Type 10, then press Enter.", "type", roundPicked, []),
+      mm(step("type", "Type the new size", "Type 10, then press Enter.", "type", roundPicked, []), [10]),
       pick("round", "Pick the round", "Click the round face.", ROUND, (f) => !roundPicked(f)),
     ]),
 
@@ -248,10 +248,10 @@ export const FILLET: Course = {
     ]),
 
     chapter("history", "Change it from the History", rounded, ["kept:fillet"], [
-      step("type", "Type the new size", "Type 3, then press Enter.", "type", e((x) => x.again), [{ dom: ["input[data-chip-index=\"0\"]"] }]),
+      mm(step("type", "Type the new size", "Type 3, then press Enter.", "type", e((x) => x.again), [{ dom: ["input[data-chip-index=\"0\"]"] }]), [3]),
       step("pencil", "Open the round again", "Click the pencil of the round.", "click", (f) => f.panel === "history" && !opened(f), [{ dom: ['[data-step-kind="fillet"] [data-guide-part="numbers"]'] }]),
       step("open", "Open the History", "Click the History button.", "click", (f) => f.panel !== "history" && !opened(f), [{ dom: ['[data-guide-part="history"]'] }]),
-    ], { action: "kept:chamfer", say: "That made a chamfer. Try again: type 3." }),
+    ], { mm: [3], action: "kept:chamfer", say: "That made a chamfer. Try again: type 3." }),
 
     chapter("remove", "Take a round away", rounded, ["removed:round"], [
       step("zero", "Make it nothing", "Type 0, then press Enter.", "type", roundPicked, []),
