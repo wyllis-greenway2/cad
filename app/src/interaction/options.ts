@@ -5,12 +5,9 @@ import type { Intent } from "../shared/input.ts";
 import { moverOp } from "./control/pose.ts";
 import { SCALE_POINT_WORDS, scalesBody, scaleAboutMiddle } from "./scalepoint.ts";
 import { scene as sceneOf, selection as selectionOf } from "./session.ts";
-import { cutParts, BOOLEAN_LABEL, MARK_WORDS, SWITCH_WORDS } from "./cut.ts";
-import { bodyLabel } from "./panels.ts";
+import { BOOLEAN_LABEL, SWITCH_WORDS } from "./cut.ts";
 import type { Scene } from "../operation/scene.ts";
-import type { Ref } from "../shared/ref.ts";
 /** A body of a Subtract or an Intersect as the Bodies list names it; one the step used up, which is not in the model shown (the step opened again), by the name it was given, else plainly "Body". */
-const wholeName = (sc: Scene, r: Ref): string => (sc.parts[r] ? bodyLabel(sc, r) : sc.names?.[r.split("/")[1] ?? ""] ?? "Body");
 import { SIMILAR_RULES } from "./similar.ts";
 import type { SimilarRule } from "./similar.ts";
 import { edgeIsChamfer, sectionsOf } from "./operations.ts";
@@ -136,7 +133,6 @@ export function optionsOf(s: AppState): Option[] {
     const c = s.cut, group = BOOLEAN_LABEL[c.preset];
     list = [
       ...(["fuse", "discard", "split"] as const).map((k) => ({ group, id: `cut:${k}`, label: SWITCH_WORDS[k].label, title: SWITCH_WORDS[k].title, on: c[k], radio: false, intent: { type: "cut", act: k } as Intent })),
-      ...cutParts(sceneOf(s.session), c).map((p) => ({ group, id: `cut:${p.mask}`, label: `${wholeName(sceneOf(s.session), c.bodies[Math.round(Math.log2(p.mask))]!)} ${p.kept ? MARK_WORDS.plus : MARK_WORDS.minus}`, title: p.title ?? "", on: p.kept, radio: false, intent: { type: "cut", act: "toggle", mask: p.mask } as Intent })),
     ];
   } else if (!s.tool && !s.repeat && !s.picking) {
     const sim = similarOf(s);

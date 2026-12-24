@@ -123,7 +123,7 @@ export interface Facts {
   /** the choices of the open operation that are on (`Option.id` of the bottom bar), and `gap` while a loft has a distance typed */
   options?: readonly string[];
   /** the boolean tool while it is up: what it was opened as, and which of its bodies (1 the first taken) are marked − */
-  cutting?: "subtract" | "intersect" | "parts";
+  cutting?: "add" | "subtract" | "intersect" | "parts";
   cutMinus?: number[];
   /** what the drawing lessons read of the sketch (`mini/sketch.ts`): the numbers that are locked, the places of the drawn points (with radii and spline points), how many curves, construction curves, spline points and closed figures, the texts, and what is typed in an armed tool's boxes */
   draw?: { held: readonly number[]; at: string; curves: number; construction: number; splinePts: number; faces: number; texts: string; typed: readonly [string, string]; /** the armed tool's box that takes the keys */ field: number; /** the locked numbers of what is picked */ pickedHeld: readonly number[]; /** drawn closed figures picked */ facesPicked: number };

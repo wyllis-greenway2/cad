@@ -8,7 +8,7 @@ import type { Scene, Step } from "../operation/scene.ts";
 import { nextId } from "../operation/scene.ts";
 import type { Command } from "../operation/commands.ts";
 
-export type BooleanPreset = "subtract" | "intersect" | "parts";
+export type BooleanPreset = "add" | "subtract" | "intersect" | "parts";
 export type BooleanSwitch = "fuse" | "discard" | "split";
 type Box = { min: readonly number[]; max: readonly number[] };
 
@@ -35,13 +35,11 @@ export interface CutState {
 export interface CutPart { mask: number; at: Vec3; label: string; tip: string; /** marked + */ kept: boolean; title?: string }
 
 /** What the tool is called on the screen, by what it was opened as. */
-export const BOOLEAN_LABEL: Record<BooleanPreset, string> = { subtract: "Subtract", intersect: "Intersect", parts: "Parts" };
+export const BOOLEAN_LABEL: Record<BooleanPreset, string> = { add: "Add", subtract: "Subtract", intersect: "Intersect", parts: "Parts" };
 /** The words of a body's mark (`dec_standard_terms`). */
 export const MARK_WORDS = {
   adds: "Adds (click to make it cut)",
   cuts: "Cuts (click to make it add)",
-  plus: "adds",
-  minus: "cuts",
 };
 export const SWITCH_WORDS: Record<BooleanSwitch, { label: string; title: string }> = {
   fuse: { label: "Fuse positive", title: "Join the + bodies into one" },
@@ -49,13 +47,13 @@ export const SWITCH_WORDS: Record<BooleanSwitch, { label: string; title: string 
   split: { label: "Cut at intersections", title: "Split bodies where they cross" },
 };
 
-/** The tool as each item of the menu opens it. Subtract: the first body adds and the others cut it. Intersect and Parts: all of them cut. */
-export const startBoolean = (preset: BooleanPreset, bodies: Ref[]): CutState => ({ preset, bodies, minus: preset === "subtract" ? bodies.slice(1) : [...bodies], fuse: false, discard: preset !== "parts", split: preset === "parts" });
+/** The tool as each item of the menu opens it. Add: all add and are fused. Subtract: the first body adds and the others cut it. Intersect and Parts: all of them cut. */
+export const startBoolean = (preset: BooleanPreset, bodies: Ref[]): CutState => ({ preset, bodies, minus: preset === "add" ? [] : preset === "subtract" ? bodies.slice(1) : [...bodies], fuse: preset === "add", discard: preset !== "parts", split: preset === "parts" });
 
 /** A body clicked while the tool is up: taken in, or taken out again. In a Subtract the first is the one that adds. */
 export function toggleCutBody(cut: CutState, body: Ref): CutState {
   if (cut.bodies.includes(body)) return { ...cut, bodies: cut.bodies.filter((r) => r !== body), minus: cut.minus.filter((r) => r !== body) };
-  const adds = cut.preset === "subtract" && cut.bodies.every((r) => cut.minus.includes(r));
+  const adds = cut.preset === "add" || (cut.preset === "subtract" && cut.bodies.every((r) => cut.minus.includes(r)));
   return { ...cut, bodies: [...cut.bodies, body], minus: adds ? cut.minus : [...cut.minus, body] };
 }
 /** A body's mark turned over. */

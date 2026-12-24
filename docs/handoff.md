@@ -10622,3 +10622,52 @@ Mend: commit `04156c34` was pushed with merge conflict markers in four files (th
 ## Handoff 2941 — 2026-12-24
 
 `in_3348`, `in_3352`: built the one boolean tool (`dec_boolean_cut`, last section): + / − per body, Fuse positive / Delete negative / Cut at intersections, four menu items as starting states. **Shared code changed:** the engine's `combine` has a `marks` mode (`interpreter.mjs`, `graph.ts`); `setStepParams` carries `parts`. Lessons and boolean tests rewritten; no tests run, not seen in a page. Checked: typecheck, layers, check_i18n, check_words, check_spec, check_docs.
+
+## Handoff 2942 — 2026-12-24
+
+`in_3353`: Add now opens the boolean screen too; a body taken away shows a faint outline under the pointer (`frame.ts` `takenAway`, `Preview.faint`); the per-body mark buttons are off the bar. No tests run, not seen in a page. Checked: typecheck, layers, check_i18n, check_words, check_spec, check_docs.
+
+## Handoff 2943 — 2026-12-24
+
+`in_3354`, in `app/`: gear icon in place of the Settings page's title; darker page background (`style.ts`, and `style.test.ts` brought to the new values, not run); title bars over the Keyboard groups; no Full screen row in the ⋯ list (the lower-left button and the key action stay). The Cache button was read, not changed: it does work in a built app. No tests run, not seen in a page. Checked: typecheck, layers, check_i18n, check_words, check_docs.
+
+## Handoff 2944 — 2026-12-24
+
+`in_3355`, in `app/`: the full screen button flashes after full screen is entered (`ui/controls.ts`); the browser's notice cannot be suppressed by a page. No tests run, not seen on a phone (the flash's delay is a guess at how long the notice stays). Checked: typecheck, layers, check_docs.
+
+## Handoff 2945 — 2026-12-24
+
+**Draft and move faults (`in_3356`): built, not merged.** Commits `9a6d3695`, `7e73504f`, `8c71ff71`, `29c3defe` on `claude/confident-edison-2fyqe4`. Do not merge that branch into the owner branch with these commits until the owner decides.
+
+- **Passed at `29c3defe`:** `draftmove` 23/23; the seven test files that name `cylMove`, `cylDraft` or `cylRadius`, 105/105; no result differences in the speed bench over the fixtures and private files. No full suite, no page check.
+- **Blocks the merge:** on parts turned off the world axes, about 5 in 600 random moves that were refused before now succeed with a wrong body (a membrane, a crack or a detached post). The other ways tried for the move run before the retry in the body's own frame, which gives the right answer; this is the likely mend, not built.
+- **Also:** full moves and tapers are 3 to 8 times slower (64 holes: 0.25 s to 1 s); the drag preview is unchanged. A standoff with a bore as wide as the plate's hole is still refused when moved.
+- **Older, not from this work:** a post moved on a tilted plate can come out as two solids, when the direction is rounded as the app rounds it.
+
+The merge of the narrower mend was approved after this (`in_3357`).
+
+## Handoff 2946 — 2026-12-24
+
+**The narrower draft and move mend (`in_3357`) is merged into `claude/exciting-ptolemy-rdfums`.** It replaces the "not merged" of handoff 2945. A move or taper of a round wall gets the new checks and other ways of building only on a part square to the world axes (`squareToAxes` in `interpreter.mjs`); every other part runs the old code, old faults included.
+
+- **Not covered by the new checks:** turned or tilted parts, and also unturned parts that have a flat chamfer, a slanted flat face or a spline or swept surface, or any one tilted face or body in the model.
+- **Behaviour changes on square parts:** a move or taper that would leave a wrong shape now fails. So does moving a post out from under a separate pin, capping a hole with a moved counterbore, moving a post whose bore runs on through the plate, and two tangent-contact cases that used to work.
+- **Slower:** releasing a move or taper on a square part takes 3 to 8 times as long (64 holes: 0.25 s to 1 s). The drag preview is unchanged.
+- **Checked:** a second agent compared old and new on about 11,700 random moves and tapers: the 4,190 classed not square were identical; no new wrong success found on the square ones. After merging the newer owner branch: the 7 wall, hole, bore and move test files (107 pass), typecheck, layers, check_i18n, check_words, check_docs; `speed_bench` over the fixtures and the owner's three files, owner branch against merged (only the two hollow files differ, as they do between two folders of the same code). No full suite, not tried in a page. IGES or STEP bodies were not put through the gate.
+
+## Handoff 2947 — 2026-12-24
+
+`in_3358`: a push / pull dragged until the kernel says nothing is left deletes the body (`runop.ts` `takesWholeBody`; the preview shows it). Reproduced with the owner's file and checked by a script against the engine (not a test, not in a page): both curved walls and both flat ends delete. Typed numbers and a step's own number are still refused: asked of the owner. A test is written (`pushwhole.test.ts`), not run.
+
+
+## Handoff 2948 — 2026-12-24
+
+`in_3360`, in `app/`: the Settings page's background is white in the light theme (`shared/style.ts`; `style.test.ts` brought to it, not run); dark unchanged. No tests run, not seen in a page. Checked: typecheck, check_docs.
+
+## Handoff 2949 — 2026-12-24
+
+`in_3361`: a typed number that takes the whole body away deletes it too (face, pencil, History list); two refusal messages removed. `pencilnumber.test.ts` changed to match, not run; the typed cases checked by script against the engine. This overrides the earlier refusals of `in_2692` and the answer 1b of `in_3017`.
+
+## Handoff 2950 — 2026-12-24
+
+`in_3362`, `in_3363`, in `app/`: the size limit of a round edge (`operation/roundcaps.ts` `edgeLimit`) is halved where two selected rims about one axis share a face. Read and compiled only: not run against the owner's file, no test written, not seen in a page; whether the kernel builds cleanly at a hair short of half is not known. Checked: typecheck, layers, check_docs.
