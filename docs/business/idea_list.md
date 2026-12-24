@@ -90,3 +90,15 @@ Users send a part; it is scanned on expensive equipment and they get the made pa
 | Quilters and router users | custom curve templates | trace to a true-size template | template generators |
 
 New attribute from this round: **a strength warning** (where a part is likely to break, before printing).
+
+## Trades, sixth search (`in_1864`; AI's reading of short searches)
+
+| Group | Pain | Tool idea | Others |
+|---|---|---|---|
+| Sheet metal and duct shops | flat patterns for transitions | unfold a 3D part to a cut file | several: free calculators to about $979 |
+| Welders and frame builders | wrap templates for tube joints | notch templates from the modeled frame | free generators (crowded) |
+| Canvas, upholstery and cover makers | flattening curved surfaces to fabric | flatten with stretch shown; also serves cosplay | pro tools (ExactFlat, Wrapstyler) |
+| Stair builders and joinery hobbyists | layout and cut lists | stair and joint forms | calculators, pro tools by quote |
+| Small product sellers | boxes and inserts to fit a product | packaging dieline and insert from the model | dieline generators; none seen starting from a model |
+
+New attribute from this round: **unfold anything** (a solid or surface to flat cut patterns: metal, fabric, foam, card).

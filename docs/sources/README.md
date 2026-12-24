@@ -342,3 +342,12 @@ All `searched`; copyright pages, not kept. Recorded in `docs/business/idea_list.
 |---|---|---|---|
 | Blind parts (https://fixmyblinds.com/collections/hard-to-find-obsolete), repair demand (https://www.find3dprinting.com/blog/3d-printing-replacement-parts), glasses (https://github.com/Giraut/3D-printed_eyeglasses) | searched | household repair | `idea_list.md` |
 | Homebrew (https://www.homebrewtalk.com/threads/3d-printed-keg-line-cleaner.598377), camera rigs (https://www.dvxuser.com/threads/3d-printing-your-own-custom-rigging-support-gear.374791/), templates (https://cuttle.xyz/) | searched | fittings, rigs, templates | `idea_list.md` |
+
+## Trades, sixth search (`in_1864`, 2026-12-24)
+
+All `searched`; copyright pages, not kept. Recorded in `docs/business/idea_list.md`.
+
+| Source | Status | Used for | Recorded in |
+|---|---|---|---|
+| Unfolding (https://cadavenue.com/unfolding-sheet-metal-software, https://planichapa.com/en), flattening (https://www.wrapstyler.com/, https://www.exactflat.com/gallery), tube coping (https://fabtoolkit.com/tools/pipe-coping-template-generator/) | searched | trade tools and prices | `idea_list.md` |
+| Stairs (https://plan7architect.com/best-free-timber-frame-design-software-cla1/), packaging (https://packeri.com/) | searched | joinery and packaging | `idea_list.md` |
