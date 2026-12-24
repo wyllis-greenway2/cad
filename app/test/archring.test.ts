@@ -8,9 +8,9 @@ import { startOp } from "../src/interaction/operations.ts";
 import { runOp } from "../src/interaction/runop.ts";
 
 await kernel.init();
-const FILE = "test/fixtures/gear-teeth.cad.json";
+const FILE = new URL("./fixtures/gear-teeth.cad.json", import.meta.url); // (from this file, so that it is found from any folder; a missing one fails)
 
-test("pulling the wall of an arc of the gear by sizes the chamfer cannot follow makes no ring round all the teeth", { skip: !fs.existsSync(FILE) }, () => {
+test("pulling the wall of an arc of the gear by sizes the chamfer cannot follow makes no ring round all the teeth", () => {
   const o = openSession(kernel, fs.readFileSync(FILE, "utf8"));
   assert.ok(o.ok);
   if (!o.ok) return;

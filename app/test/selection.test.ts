@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ref } from "../src/shared/ref.ts";
-import { select, extend, toggle, clear, cycle, click, initialClick, ordered, mover, reference } from "../src/interaction/selection.ts";
+import { select, toggle, clear, cycle, click, initialClick, ordered } from "../src/interaction/selection.ts";
 import { newHistory, exec } from "../src/operation/history.ts";
 import { drawRectangle } from "../src/operation/build.ts";
 import { lookup } from "../src/operation/scene.ts";
@@ -11,10 +11,8 @@ const a = ref("d/e_001.p0");
 const b = ref("d/e_001.p1");
 const c = ref("d/e_001.s0");
 
-test("select, extend, toggle, clear", () => {
+test("select, toggle, clear", () => {
   assert.deepEqual(select([a, b], c), [c]);
-  assert.deepEqual(extend([a], b), [a, b]);
-  assert.deepEqual(extend([a, b], a), [a, b], "adding what is there changes nothing, and the order stays");
   assert.deepEqual(toggle([a, b], a), [b]);
   assert.deepEqual(toggle([a], b), [a, b]);
   assert.deepEqual(clear(), []);
@@ -93,10 +91,9 @@ test("the first selected moves to the one selected after it (`in_229`), and a pa
   const get = lookup(h.value.scene);
   const world = worldRef("O");
   const [p0, p1] = d.corners as [typeof a, typeof a];
-  assert.equal(mover([p0, p1], get), p0);
-  assert.equal(reference([p0, p1], get), p1);
+  assert.deepEqual(ordered([p0, p1], get), [p0, p1], "the first selected is the one that moves");
+  assert.deepEqual(ordered([p1, p0], get), [p1, p0]);
   assert.deepEqual(ordered([world, p1], get), [p1, world], "the world origin goes second although selected first");
-  assert.equal(mover([world], get), undefined);
 });
 
 test("repeated clicks at a spot keep cycling even when a pixel of movement changes which candidate is nearest (the same set, another order)", () => {

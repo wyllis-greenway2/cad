@@ -16,13 +16,13 @@ import { decodeEdge, decodeFace, cornerName } from "./body.ts";
 import { loopOf } from "../operation/loops.ts";
 import { throughAsk, throughWalls } from "../operation/throughcut.ts";
 import type { WallsByWay } from "../operation/throughcut.ts";
-import { matchSections } from "./loftmatch.ts";
+import { matchSections, partsOf } from "./loftmatch.ts";
 import { walkPath, pathStart, squareXDir } from "../operation/path.ts";
 import { bodyPlaces } from "../operation/pathmaps.ts";
 import { PATH_NUMBERS } from "../operation/pathrepeat.ts";
 import { NONE, applyPoint, applyDir, inverse, laterMotion, addedLater } from "../operation/frames.ts";
 import type { Rigid } from "../operation/frames.ts";
-import { featureOf, whyNotFeature, placesOf, tooManyCopies, placeOfPath, placePoint, placeDir, afterMotion, motionBetween } from "../operation/featurerepeat.ts";
+import { featureOf, whyNotFeature, placesOf, gridPlaces, tooManyCopies, placeOfPath, placePoint, placeDir, afterMotion, motionBetween } from "../operation/featurerepeat.ts";
 import type { Place } from "../operation/featurerepeat.ts";
 export { loopOf };
 
@@ -688,11 +688,22 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         if (bad) { errors[st.id] = bad; break; }
         if (sections.some((s) => s.holes.length !== sections[0]!.holes.length)) { errors[st.id] = "the sketches have different numbers of holes: each hole must have one in every sketch to join to"; break; }
         const nums = (v: unknown) => String(v ?? "").split(",").map(Number);
-        const matched = matchSections(sections.map((s) => s.sk), { shift: nums(st.params.shift), rev: String(st.params.rev ?? "").split(",").map((x) => x === "1"), splitToMatch: !!st.params.split });
+        const chosen = { shift: nums(st.params.shift), rev: String(st.params.rev ?? "").split(",").map((x) => x === "1"), splitToMatch: !!st.params.split };
+        const matched = matchSections(sections.map((s) => s.sk), chosen);
         if (!matched.ok) { errors[st.id] = matched.why; break; }
         matched.sketches.forEach((s) => ops.push(s));
-        sections.forEach((s) => s.holes.forEach((h) => ops.push(h)));
-        ops.push({ id: xid, type: "loft", sections: sections.map((s, i) => ({ profile: matched.sketches[i]!.id, holes: s.holes.map((h) => h.id) })), smooth: st.params.ruled ? false : true, ...(Number(st.params.maxDegree) > 0 ? { maxDegree: Number(st.params.maxDegree) } : {}), ...(typeof st.params.gear === "string" && scene.gears?.some((g) => g.id === st.params.gear && g.spec.wheel) ? { matched: true } : {}), ...(typeof st.params.gear === "string" ? { trusted: true } : {}), ...(prev ? { target: prev } : {}), mode: !prev ? "add" : st.params.mode === "add" || st.params.mode === "cut" || st.params.mode === "new" ? String(st.params.mode) : "cutOrAdd" });
+        const given: string[] = matched.asGiven ? ["main"] : [];
+        // a hole with as many parts as its outline starts and turns with it, or the wall between them would twist one way outside and another inside
+        const holes = sections.map((s) => [...s.holes]);
+        if (matched.asGiven) holes[0]!.forEach((_, i) => {
+          if (!holes.every((h, n) => h[i]!.shape === "polygon" && partsOf(h[i]!) === partsOf(matched.sketches[n]!))) return;
+          const with_ = matchSections(holes.map((h) => h[i]!), chosen);
+          if (!with_.ok || !with_.asGiven) return;
+          with_.sketches.forEach((s, n) => { holes[n]![i] = s; });
+          given.push(`hole${i}`);
+        });
+        holes.forEach((hs) => hs.forEach((h) => ops.push(h)));
+        ops.push({ id: xid, type: "loft", sections: sections.map((s, i) => ({ profile: matched.sketches[i]!.id, holes: s.holes.map((h) => h.id) })), smooth: st.params.ruled ? false : true, ...(given.length ? { given } : {}) /* (a start point or a direction was chosen: the kernel is not to line these outlines up its own way over it) */, ...(Number(st.params.maxDegree) > 0 ? { maxDegree: Number(st.params.maxDegree) } : {}), ...(typeof st.params.gear === "string" && scene.gears?.some((g) => g.id === st.params.gear && g.spec.wheel) ? { matched: true } : {}), ...(typeof st.params.gear === "string" ? { trusted: true } : {}), ...(prev ? { target: prev } : {}), mode: !prev ? "add" : st.params.mode === "add" || st.params.mode === "cut" || st.params.mode === "new" ? String(st.params.mode) : "cutOrAdd" });
         prev = xid;
         break;
       }
@@ -853,6 +864,21 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         prev = xid;
         break;
       }
+      case "split": {
+        // a copy of a body cut in two, `depth` in from a flat face (`dec_split_step`); the face by its lasting name, else by where it was
+        if (!prev) { errors[st.id] = "there is no body yet"; break; }
+        const p = st.params;
+        { const gone = bodyOff(st); if (gone) { errors[st.id] = gone; break; } }
+        if (p.xs !== undefined) { // (a grid of cuts with dowels, `dec_split_screen`)
+          const list = (v: number | string | undefined): number[] => String(v ?? "").split(";").filter(Boolean).map(Number).filter(Number.isFinite);
+          ops.push({ id: xid, type: "split", target: prev, grid: { x: list(p.xs), y: list(p.ys), z: list(p.zs) }, spread: Number(p.spread ?? 0), ...(Number(p.keys) === 1 ? { dowel: { dia: Number(p.dia), depth: Number(p.len), clearance: Number(p.clearance), wall: 1.5 } } : {}), ...(p.fbody ? { body: String(p.fbody), ...ofBody(st) } : {}) });
+          prev = xid;
+          break;
+        }
+        ops.push({ id: xid, type: "split", target: prev, ref: { n: [Number(p.nx), Number(p.ny), Number(p.nz)], d: Number(p.fd), point: [Number(p.px), Number(p.py), Number(p.pz)], ...(p.fname ? { name: String(p.fname) } : {}) }, depth: Number(p.depth ?? 0), gap: Number(p.gap ?? 0), ...(p.fbody ? { body: String(p.fbody) } : {}), ...ofBody(st) });
+        prev = xid;
+        break;
+      }
       case "pattern": {
         if (!prev) { errors[st.id] = "there is no body yet"; break; }
         const p = st.params;
@@ -861,7 +887,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         if (fid) {
           // A repeat of one feature (`dec_feature_feature_repeat`, `in_2704` F8): the feature's extrusion is asked for again at each place the repeat's numbers give, onto the model as it stands, each copy after
           // the one before. Its sketches are the feature's own, carried to the place; its depths, its figures and whether it adds or cuts are the feature's. A cut that is kept through is kept through at each
-          // place (a way that is still being judged is made at its depth until the answer is in the step). The last copy carries the step's own name, so what follows it is made onto it.
+          // place (a way that is still being judged is made at its depth until the answer is in the step). The copy made last carries the step's own name, so what follows it is made onto it.
           const at = scene.steps.indexOf(st), from = scene.steps.findIndex((x) => x.id === fid);
           const why = whyNotFeature(scene, fid, at);
           if (why) { errors[st.id] = why; break; }
@@ -887,12 +913,17 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
           // judged on the body under the feature, and under a copy the body can be another, so such a copy is made by its depth, as before `in_2801`)
           const own = thr ? throughWalls(source) : null;
           const walls = own && (own.fwd?.far || own.back?.far) ? { ...(own.fwd?.far ? { fwd: own.fwd } : {}), ...(own.back?.far ? { back: own.back } : {}) } : null;
-          places.forEach((place0, k) => {
-            const place = afterMotion(carried, place0);
+          // Since `byPlace` each copy is named by its place (in a grid) or its number in the row, and the one that carries the step's own name is the same whatever the count: the place the step was made with
+          // (`byPlace`), else the first. It is made last, so what follows is made onto it. A step saved before gives that name to the last copy, as the references of its file say.
+          const byPlace = Number(p.byPlace ?? 0);
+          const tags = byPlace && p.mode === "linear" ? gridPlaces(p) : places.map((_, k) => k + 1);
+          const head = !byPlace ? tags[tags.length - 1]! : tags.includes(byPlace) ? byPlace : Math.min(...tags);
+          [...places.keys()].sort((a, b) => Number(tags[a] === head) - Number(tags[b] === head)).forEach((k) => {
+            const place = afterMotion(carried, places[k]!), tag = tags[k]!;
             const names = new Map<string, string>();
-            src.sketches.forEach((sk, n) => { const id = `s_${st.id}_r${k + 1}_${n}`; names.set(sk.id, id); ops.push(placedSketch(sk, id, place)); });
+            src.sketches.forEach((sk, n) => { const id = `s_${st.id}_r${tag}_${n}`; names.set(sk.id, id); ops.push(placedSketch(sk, id, place)); });
             const made = src.made.map((m) => ({ profile: names.get(m.profile)!, holes: m.holes.map((h) => names.get(h)!) }));
-            const id = k === places.length - 1 ? xid : `${xid}_r${k + 1}`;
+            const id = tag === head ? xid : `${xid}_r${tag}`;
             ops.push(extrudeOp(id, made, place.flip ? src.depths.map((d) => -d) : src.depths, src.both, thr, prev, src.mode, {}, walls));
             prev = id;
           });
@@ -913,7 +944,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
           ? { id: xid, type: "pattern", target: prev, mode: "mirror", point: [Number(p.px), Number(p.py), Number(p.pz)], normal: [Number(p.nx), Number(p.ny), Number(p.nz)], ...one }
           : p.mode === "circular"
           ? { id: xid, type: "pattern", target: prev, mode: "circular", count: Number(p.count), angle: Number(p.angle), axis: Number(p.axis), pivot: [Number(p.px), Number(p.py), Number(p.pz)], ...turned, ...one }
-          : { id: xid, type: "pattern", target: prev, mode: "linear", nx: Number(p.nx), ny: Number(p.ny), nz: Number(p.nz), dx: Number(p.dx), dy: Number(p.dy), dz: Number(p.dz), ...turned, ...one });
+          : { id: xid, type: "pattern", target: prev, mode: "linear", nx: Number(p.nx), ny: Number(p.ny), nz: Number(p.nz), dx: Number(p.dx), dy: Number(p.dy), dz: Number(p.dz), ...(Number(p.byPlace) ? { byPlace: 1 } : {}), ...turned, ...one });
         prev = xid;
         break;
       }
@@ -992,7 +1023,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         // closed triangle meshes (STL, 3MF), each a body made of faces that are its triangles (`dec_import_mesh`); the cleaned mesh is kept in the step as text
         const data = String(st.params.data ?? "");
         if (!data) { errors[st.id] = "the file this step imported is gone"; break; }
-        ops.push({ id: xid, type: "importMesh", data, name: String(st.params.name ?? ""), ...(prev ? { target: prev, mode: "new" } : {}) });
+        ops.push({ id: xid, type: "importMesh", data, name: String(st.params.name ?? ""), ...(st.params.restore ? { restore: true, off: String(st.params.off ?? "") } : {}), ...(prev ? { target: prev, mode: "new" } : {}) });
         prev = xid;
         break;
       }

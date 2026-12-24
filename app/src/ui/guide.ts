@@ -248,7 +248,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   lessonSel.addEventListener("change", () => { const id = lessonSel.value; lessonSel.blur(); on.lesson(id); }); // (blurred: the app's keys are not typed into the list)
   lessonSel.addEventListener("keydown", (e) => e.stopPropagation());
   // the browser's own arrow stands against the round end: the list's box draws one, clear of it
-  lessonSel.style.cssText += `;appearance:none;-webkit-appearance:none;width:100%;padding:0 38px 0 ${SPACE.wide}`;
+  lessonSel.style.cssText += `;appearance:none;-webkit-appearance:none;flex:1 1 0;width:100%;min-width:0;padding:0 38px 0 ${SPACE.wide}`; // (the list fills its box: at a width of its own it ended short of the box, and the arrow hung off it)
   const lessonBox = document.createElement("div");
   lessonBox.style.cssText = "position:relative;display:flex;flex:0 1 210px;min-width:92px";
   const lessonArrow = document.createElement("span");
@@ -634,6 +634,11 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
       card.append(head("Choose your language"), tongues, later);
       };
       if (on.languageAsked()) programs(); else languages();
+    },
+    /** the circle menu is open while the guide runs: its words (the card, or on a phone the bottom line) stand over the menu's blur */
+    sharp(on: boolean): void {
+      tag.style.zIndex = on ? LAYER.guideSharp : LAYER.guideTag;
+      document.documentElement.toggleAttribute("data-guide-sharp", on && phoneWide() && lineNow !== null);
     },
     /** where the tag stands on the screen (the guide keeps its pulse off it) */
     tagRect: (): DOMRect => tag.getBoundingClientRect(),

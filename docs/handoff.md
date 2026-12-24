@@ -10684,4 +10684,238 @@ The Boolean fault mended (`in_3364`, `in_3365`): merging faces in a boolean rewr
 
 ## Handoff 2954 — 2026-12-24
 
+`in_3366`, the file doctor's scope: discussion only, nothing built. The direction is `dec_import_doctor` and `dec_mesh_restore`. The AI proposed, not approved: first restore coarse STL/3MF (planes, cylinders, cones, spheres, then fillets) to a fine mesh, tried first as a prototype; editable solid second; wider repair after. Checked: check_docs.
+
+## Handoff 2955 — 2026-12-24
+
+`in_3367`: `prototypes/file-doctor` restores flat faces, cylinders, cones and spheres of a coarse STL; its README has what was measured on samples from our own kernel. Not tried on another program's export. Nothing in `app/` changed. No tests run; the prototype was run on its samples. Checked: check_docs.
+
+## Handoff 2956 — 2026-12-24
+- **Mended (`in_3368`, `in_3369`), app faults the mini lessons found:** a reopened Boolean step gets its marks when the model is answered; an Add step can be reopened from History (`test/booleankeep.test.ts` edited to match, not run); the padlock locks a fillet, chamfer or hollow size; loft Start and Reverse take effect (outlines are lined up first, then the choice counted); a spline sweep path is followed; bevel, worm and wheel bodies show the gear icon; worm, wheel and hypoid boxes are titled so; the pulley hint says mm; Wheel fills from a round block's edge or end; a box for thread engagement.
+- **Tutorial (`in_3368`):** a step that opens the circle menu shows it, in the card and on the view; the ghost cursor moves off things it does not mean; the card stays sharp with the menu open; the lesson drop-down arrow sits inside its button; new Boolean chapters; in the beginner course "Hide the body" advances again.
+- **Checked:** typecheck, check_i18n, check_words, check_docs; Boolean, push-pull, scale and fillet chapters played with a mouse. **The app mends were not tried in a page**, and no test was run. Translations are machine-made. Saved lofts with a start point or reverse now build as chosen, so they can differ or fail.
+- **Open:** in `docs/roadmap.md`, "## Now".
+
+
+## Handoff 2957 — 2026-12-24
+
+`in_3370`: the file doctor prototype fits ring-shaped rounds and searches much faster; `bench.ts` runs it on real parts of the FreeCAD library; results and weak spots are in its README. A zip of coarse and restored samples was sent to the owner. Nothing in `app/` changed. No tests run; the prototype was run on its samples. Checked: check_docs.
+
+## Handoff 2958 — 2026-12-24
+`in_3371`: the owner wants the app's honesty about unsure references planned next. Status check of the known naming faults by reading (no code changed, no tests run): a lost name is normally a loud error; silent cases remain where something is found by place or likeness; there is no way to pick a lost face or edge again. Four small mends need no decision (the broken-round message, the unsure note for a sketch on a divided face, grid repeat copy numbering, gear step ids): **asked, not yet answered.** A testing session is still owed for the naming mends.
+
+## Handoff 2959 — 2026-12-24
+
+`in_3372`: the file doctor is to go into `app/`, the screws after; the UI plan was asked for first. Proposed, not approved, nothing built: offered at import and from the import's pencil, preview with each surface switchable, the fine result saved as STL or 3MF first (the app cannot hold it as a body of triangles), an editable solid after. Checked: check_docs.
+
+## Handoff 2960
+`in_3373`: **brainstorm of a part splitter** (no code, no tests run). Recorded as the open `q_part_splitter` (the AI's proposal, nothing approved): cuts, joints and pieces; machine limits as plain data; joints as data with the ways they come apart; an assembly-order check; manual first. It bears on `dec_manufacturing_prep` point 2 (the split in a manufacturing version) and `in_1796` (the human then called the print splitter the less valuable route). **Next:** the human answers what "puzzle" means, where the parts come from, and whether it is a modeling tool or part of a print route.
+
+## Handoff 2961
+`in_3374`: **the splitter's first version is for 3D printing** (`dec_splitter_print_first`), and a look at other tools (no code, no tests run). Findings are in `q_part_splitter`, sources indexed. Most user evidence is GitHub issues; Reddit and the maker forums were not read (forum and help pages were blocked by the environment's network). **Next:** ask whether the parts to split are mostly modelled here or downloaded meshes, then propose the first slice.
+
+## Handoff 2962
+`in_3375`: **auto and manual splitting, interchangeable** (`dec_splitter_auto_and_manual`; no code, no tests run). The AI's proposal for how is in `q_part_splitter`: one list of cuts and joints in a split step, automatic only writes into it. **Next:** the human says whether automatic choices update on their own when the part changes, and whether to start building.
+
+## Handoff 2963
+`in_3376`: automatic cuts and joints **wait until asked** before redoing themselves (added to `dec_splitter_auto_and_manual`; no code, no tests run). The rest of the design in `q_part_splitter` is still a proposal. **Next:** the human's go-ahead to build step 1 (one flat cut by hand, two pieces).
+
+## Handoff 2964
+`in_3377`: **step 1 of the part splitter built in `next/`** (`dec_split_step`): a `split` engine step, `slice` in the kernel wrapper, the **Split body** tool. **Only `npm run typecheck` and `check_docs` were run: nothing has been run in the kernel or the browser** (`in_1773`). It touches what everything shares (`engine.ts`, `kernel.ts`, `main.ts`), so a testing session is worth asking for. **Next:** the human tries it; then dowel joints by hand (step 2).
+
+## Handoff 2965
+`in_3378`: **the part splitter's step 1 merged into `claude/exciting-ptolemy-rdfums`** from `claude/bold-heisenberg-a1bz9b`, for the human to try. Renumbered: its inputs `in_1850` to `in_1854` are now `in_3373` to `in_3377`, its handoffs 1565 to 1569 are now 2960 to 2964 (commit messages keep the old numbers). Code conflicts joined; `splitOp` rewritten to this branch's `Operation` (named numbers, a pull handle). **Only `npm run typecheck` and `check_docs` were run: the split has never run in the kernel or the browser.**
+
+## Handoff 2966 — 2026-12-24
+
+`in_3379`: the file doctor's first stage is in `app/` (`dec_file_doctor_preview`): offered after a mesh import and from the import's History row, a preview with Before/After and surfaces tapped off, Save STL / 3MF. The restore code moved from the prototype to `app/src/compiler/meshrestore/`. **Not tried in a page**, no test run; translations are machine made. Checked: typecheck, layers, i18n, words, docs. Next: screws, then the editable solid.
+
+## Handoff 2967 — 2026-12-24
+
+`in_3380`: the file doctor's Restore offer never showed: it was dropped when the kernel's answer made the scene anew. `doctor-page.ts` now keys on what the steps say. Found by reading; not tried in a page. Checked: typecheck, i18n, layers, docs.
+
+## Handoff 2968
+`in_3381`, `in_3382`: **`next/` removed, and the splitter's step 1 rebuilt in `app/`** (`dec_split_step`). The earlier sessions' branch had been cut from a three-week-old default branch whose instructions still named `next/`. `next/` is out of the tree with `tools/check_spec.py` and `tools/spec_lib.py`; a copy is on `archive/next-rebuild`. `CLAUDE.md` now names `app/` as the only tree and `claude/exciting-ptolemy-rdfums` as the main line. **Setting that branch as the repository's default was refused by this session's GitHub proxy: the human has to do it in the repository's settings.** New: kernel op and step `split`, the **Split body** tool, its texts in 22 languages, the ring list in `test/tools.test.ts`. **Run: typecheck, the unused and layers reads, check_docs, check_i18n, check_words. No tests and no page: the split has never run in the kernel.** `test/preferences.test.ts` and the ring test are the ones to watch in a testing session.
+
+## Handoff 2969 — 2026-12-24
+`in_3383`: the four small naming mends are in (see the roadmap bullet), reviewed by agents twice and mended. Typecheck, layers, check_i18n, check_words, check_docs pass; **no tests run, not tried in a page**; translations are the AI's own. **Next:** the honesty work in the approved order: an amber "unsure" mark in the History, then picking a lost face or edge again, then warnings on the silent guesses.
+
+## Handoff 2970 — 2026-12-24
+
+Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date unit tests were brought up to date, obsolete ones removed and 13 test files added for newer behaviour. **Mended:** a saved project with a command kept as failed opens again (the file lists the failed commands, `operation/file.ts`); a number left unchanged when a step is reopened keeps its formula (`interaction/session.ts` `keepingLinks`, the `keep` field of `setStepParams`); inch mode filled a reopened round's and loft's further sizes with millimetres. **Results:** the full unit run, on the code before the two mends, stopped at its 2 h limit with the last files unreported; those were run afterwards on the mended code with the tests of the mends: 130 of 133 pass, the 3 failures the known `withoutstep` ones. A gear-contact test and a timing test failed in the full run and pass alone (load). `pistonhonda.test.ts` was killed in the full run and was not rerun. Other faults are pinned in `docs/roadmap.md`. Not tried in a page; the browser tests and dev checks were not run.
+
+## Handoff 2971 — 2026-12-24
+
+`in_3403`: **surface clearance (`dec_clearance_tool`) is in `app/`.** `claude/exciting-ptolemy-rdfums` was merged into `claude/gracious-goldberg-fdz2rd` taking its tree, and the tool built again on it (the `next/` build of `in_3401` is left in the history only). New: `operation/fits.ts` (scene field `fits`, command `setFits`), `interaction/fits.ts`, `fitmesh.ts`, `fitmeasure.ts`, `ui/fitpanel.ts`. **Shared wiring changed:** `picking.ts` (`through`), the click handler, `controller.ts`, `modal.ts` (Escape), `frame.ts`, `view.ts`, `main.ts`. Ghosts are made from the faces' triangles, not the exact body; export does not apply them. **Not tried in a page, no test run and none written.** Checked: typecheck, i18n (translations machine made), words, layers, unused, docs. The face-move faults found in `next/` were not looked for in `app/`.
+
+## Handoff 2972 — 2026-12-24
+
+`in_3404`: the clearance tool is on `claude/exciting-ptolemy-rdfums`, and this session works on that branch directly. It is still untried in a page.
+
+## Handoff 2973 — 2026-12-24
+
+`in_3405`: the file doctor's Apply makes the import an exact solid in the project; a restored mesh is no longer offered again; the slowness was thousands of tiny faces (read from the file, not profiled). The owner's bearing and block convert in node (14 and 26 faces, true volume), 27 of 31 test meshes. **Not tried in a page.** Checked: typecheck, i18n, layers, words, docs; kernel scripts on samples.
+
+## Handoff 2974 — 2026-12-24
+`in_3383`: honesty, piece 1: the amber "unsure" mark in the History and Sketches (`dec_broken_and_rolled_back_say_so` point 3). Reviewed and mended by agents; checked by reading and compile only, **no tests run, not seen in a page**. Five assertions in `app/test/pullpastcut.test.ts` and `throughkernel.test.ts` moved from notes to doubts, not run. **Next:** picking a lost face or edge again (rounds and chamfers first, then push/pull, then sketch planes), then warnings on the silent guesses.
+
+## Handoff 2975 — 2026-12-24
+
+`in_3406`: a prototype of CAD from a photo, `prototypes/photo-outline` (one HTML file, a flat part to a DXF sketch; `q_photo_to_cad`). Measured on synthetic photos only (within 0.04 mm); **no real photo tried, the page not opened in a browser.** `app/` not touched. Checked: the scripts parse, `run.ts`, docs.
+
+## Handoff 2976 — 2026-12-24
+
+`in_3408`: `prototypes/photo-outline` tried on the owner's gasket picture in node; transparent background mended (not run in a page), results and what is still wrong in its README. Checked: the scripts parse, `run.ts`, docs.
+
+
+## Handoff 2977 — 2026-12-24
+
+`in_3410`: surface clearance, second version (`dec_clearance_tool`): a list under the History "…", clearances are parameters (new command `renameParameter`), its own groups, a pull arrow. `ui/fitpanel.ts` is gone. Projects from the first trial open without its clearances. **Shared wiring changed:** `controller.ts` (orbit, dragEnd, rename, the panel kept with the tool), `frame.ts` (gizmo, panel), `ui/panel.ts`, `paramscene.ts`. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
+
+## Handoff 2978 — 2026-12-24
+
+`in_3411`: `prototypes/photo-outline` now traces as measured and lays the chosen changes over it (picked pieces or "Perfect all"). Run in node on the synthetic plate and the gasket; **not tried in a browser**. `app/` not touched. Checked: the scripts parse, `run.ts`, docs.
+
+## Handoff 2979 — 2026-12-24
+`in_3383`: honesty, piece 2: **Pick again** for round, chamfer and push/pull steps (`interaction/repick.ts`, `dec_broken_and_rolled_back_say_so` point 4). Reviewed and mended by agents; checked by reading and compile only, **no tests run, never tried in a page**: the temporary view, preselection and holes carried with a pushed face are the riskiest. **Next:** warnings on the silent guesses; a testing session is owed for all of today's work.
+
+## Handoff 2980 — 2026-12-24
+
+`in_3412`: socket head screws in the file doctor. Small rounds on wide circles are now found (`fit.ts` torus guesses and `facing`), a big surface is no longer doubted for a scrap beside it, very wide balls and cylinders are refused, and no new point lands on top of another (cracks). 29 of 31 test meshes make a solid (27 before); the M64 screw and the shaft coupler do not. Finer meshes of big screws take longer (M30 6 s, M64 13 s). **Not tried in a page.** Checked: typecheck, docs, layers; node scripts on samples.
+
+## Handoff 2981 — 2026-12-24
+
+`in_3413`: the owner ran the page; a "one circle" suggestion joined two small corners into one huge circle. Mended in `prototypes/photo-outline` (checked in node, not in a browser). Large-shapes-first perfecting is under discussion, not built. Checked: the scripts parse, `run.ts`, docs.
+
+## Handoff 2982 — 2026-12-24
+
+`in_3414`: clearance pull asks before changing a whole group; the arrow uses the face pull's drag (`withScreen` in `control/handles.ts` is now exported); the clearance drop down filters, with "Show all parameters"; thick ghosts off by default. Parameter types in general: asked of the human, not built. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
+
+## Handoff 2983 — 2026-12-24
+
+`in_3416`: the M64 screw now makes a solid (a cylinder no longer takes in the first band of a small round; a round is also looked for about a found cylinder's axis). The shaft coupler is **only half done**: all its triangles are recognised, but no solid is made, because two equal holes cross on curves that are neither lines nor circles; spline edges were tried and not kept (the bore's face came out wrong). 30 of 31. **Not tried in a page.** Checked: typecheck, docs, layers; node scripts on samples.
+
+## Handoff 2984 — 2026-12-24
+
+`in_3417`: the simplicity slider (shapes, sizes, positions) is in `prototypes/photo-outline`, run in node, **not tried in a browser**; rectangle and symmetry recognition not built. Checked: the scripts parse, `run.ts`, docs.
+
+## Handoff 2985 — 2026-12-24
+
+`in_3418`: clearance tool is two lists (`ui/fitlist.ts`), no wireframe or thick ghosts, face-pull arrow through `gizmoOf`, ghosts stay while the view moves; `picking.ts` option `through` removed. `ui/controls.ts` `listLook` fixes the History button keeping the drawings' page icon (by reading; not tried). Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
+
+## Handoff 2986 — 2026-12-24
+
+`in_3421`: clearance ghost is the body material in amber (`ghostMaterial` in `ui/looks.ts`), drawn over coincident faces; no teal or hover tint on a ghosted face while the tool is open. The end-of-pipe cause (teal over the ghost) is by reading, not tried. No tests. Checked: typecheck, i18n, words, layers, docs.
+
+## Handoff 2987 — 2026-12-24
+
+`in_3422`: wrote `docs/photo_to_sketch_plan.md` (unreviewed; four questions for the owner at its end). Nothing built in `app/`. Checked: docs.
+
+## Handoff 2988 — 2026-12-24
+
+`in_3423`: a clearance that takes material off draws its whole ghost, so its ends show on the neighbouring faces; smaller polygon offset on the ghost (the thin streaks in the screenshots are likely from the old one; not tried). No tests. Checked: typecheck, i18n, words, layers, docs.
+
+## Handoff 2989 — 2026-12-24
+
+`in_3424`: the clearance panel's two lists are drop downs (`ui/fitlist.ts`). Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
+
+## Handoff 2990
+`in_3426`: **page check of Split body** (the one check asked for; a script of real clicks against `npm run dev`, demo box). The cut works: an arrowhead dragged into the box, or 8 typed and Enter, gives two pieces of the right volume. The reported turn into a face pull **was not reproduced**. Found: the arrow and number look like a push / pull; dragging the face, or the arrow outward, does nothing and says nothing; the pieces land mostly off screen. Not fixed: the owner's wanted screen (`q_part_splitter`, recorded with the research on other tools) replaces this interaction. **Next:** the owner says whether to build that screen.
+
+## Handoff 2991
+`in_3427`: **the Split and key part screen built** (`dec_split_screen`): ⋯, Fabricate, Split and key part. Grid cuts to a printer size, loose dowels, pieces alone in view. **Run: typecheck, the layers and unused reads (nothing of it listed), check_i18n, check_words, check_docs. Nothing of the screen has run**: the page check the owner allowed was of the old Split body only (`in_1773`). It touches `controller.ts`, `frame.ts` and the state, which everything shares. The History pencil and Export pieces are the least certain. **Next:** a page check of the screen if the owner allows it, then the owner tries it.
+
+## Handoff 2992 — 2026-12-24
+
+`in_3429`: stage 0 of `docs/photo_to_sketch_plan.md`, first half, in `prototypes/photo-solve`: the solver copes; **equal radius does nothing between arcs** (`compiler/solve.ts`, circles only), not changed in `app/`. Second half waits for the owner's real parts and caliper sizes. Ran `npm ci` in `app/`. Checked: the trial in node, docs.
+
+## Handoff 2993
+`in_3430`: the Split and key part panel was squashed to one line (it was styled as the fixed height message pill). Rebuilt on `panelkit.ts`, the left panel of the gear box and fastener tool. **Run: typecheck, layers, check_i18n, check_words, check_docs; not seen in a browser** (`in_1773`). **Next:** the owner tries it again.
+
+## Handoff 2994 — 2026-12-24
+
+`in_3431`, `in_3432`: **the file doctor's offer and preview had been dead for every mesh** since Apply was built: its thread sent back the recognised faces, whose surfaces carry functions, and `postMessage` failed with no message on the page. The worker now leaves `faces` out (`doctor-mesh.ts` `DoctorResult`). **One page check, authorized:** the coarse sphere imports, offers Restore, previews and applies. Nothing else tried in a page. Typecheck and docs pass.
+
+
+
+## Handoff 2995 — 2026-12-24
+
+`in_3433`: at rest the model is drawn (and picked) with clearances in it (`interaction/fitview.ts`); Reference and Clearance bubbles (`ui/fitbubbles.ts`, `tag` on a chip field); ring item under Fabricate. **Shared wiring changed:** `frame.ts` (scene and mesh at rest), `pointer.ts` (doClick, doHover ask the picked scene). Display only: export and measure are of the true model. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
+
+
+## Handoff 2996 — 2026-12-24
+
+`in_3434`: Equal radius works on arcs in `app/` (`dec_equal_radius_arcs`: solver, offers, the mark; of two arcs, Equal length is no longer offered). New `app/test/equalradiusarcs.test.ts`, **not run**; not tried in a page. Checked: typecheck, docs, i18n, words, snaps, layers.
+
+
+## Handoff 2997
+`in_3435`: **market position asked** (no code, no tests run). Searched; added an update to `docs/business/market_research.md` and source rows. News: Fusion moves to four plans on 2027-01-28 (Starter stays free, non-commercial). The AI's view, not decided: aim first at people who sell a little (over the free tiers' terms, far under professional prices); Alibre Atom3D was missing from the competitor list; test with about ten such people. All figures are search results, not read on vendor pages. `q_first_customer_and_route` stays open.
+
+## Handoff 2998
+`in_3436`: **product attributes and positioning asked** (no code, no tests run). Answer noted in `docs/business/market_research.md`. Found by reading `next/`: export covers STEP and STL of the first body only; no STEP or STL import found. Nothing decided.
+
+## Handoff 2999
+`in_3437`: the human said the current app is not `next/`; taken to be `app/` (no code, no tests run). The feature reading in `docs/business/market_research.md` is corrected: `app/` has far more than `next/`, which changes the advice (mechanism designers are a strong target). **Note for later sessions:** `CLAUDE.md` says the rebuild is in `next/`; for what the product can do today, read `app/`.
+
+## Handoff 3000
+`in_3438`: **differentiators asked** (no code, no tests run). Five ideas noted in `docs/business/market_research.md` (fits, mechanism check, gear doctor, drive designer, seats); none approved. Text exists, logos do not.
+
+## Handoff 3001
+`in_3439`: the human found the list not creative and gave an idea (**clearance families that refit per printer or machine**). Second pain-point search and new ideas in `docs/business/market_research.md` (no code, no tests run; nothing approved). New rival seen: OwlCAD.
+
+## Handoff 3002
+`in_3440`: the human proposed **a part splitter** and asked if it is new and useful. Searched: splitters with connectors already exist; noted in `docs/business/market_research.md`. No code, no tests run; nothing decided.
+
+## Handoff 3003
+`in_3441`: asked for tools nobody else has or does well; ideas (rules that stay true, assembly check, design around an object, live print cost) noted in `docs/business/market_research.md`. No code, no tests run; nothing decided.
+
+## Handoff 3004
+`in_3442`: the human proposed that design rules are mostly **a constraint against a ghost shape of the motion**. Checked `app/` by reading; noted what exists and what is missing in `docs/business/market_research.md`. No code, no tests run; nothing decided.
+
+## Handoff 3005
+`in_3443`: the human is **collecting ideas for a marketing plan**, not designing or building. New `docs/business/idea_list.md` holds the collection; add ideas there. No code, no tests run.
+
+## Handoff 3006
+`in_3444`: the human **plans** the flat picture-to-sketch and raster tools and **maybe** the 3D ones (marketing plan only, nothing to build yet). Niche pain points searched; added to `docs/business/idea_list.md`. No code, no tests run.
+
+## Handoff 3007
+`in_3445`: the human liked the niche list and asked to record it and search more. Nine more groups in `docs/business/idea_list.md`. No code, no tests run; nothing decided.
+
+## Handoff 3008
+`in_3446`: more niche research recorded in `docs/business/idea_list.md` (third table and the shared-forms theme). No code, no tests run; nothing decided.
+
+## Handoff 3009
+`in_3447`: the human added **a mail-in scanning and making service** (impression kit for fragile parts); recorded in `docs/business/idea_list.md` with the AI's notes, and a fourth niche table. No code, no tests run; nothing decided.
+
+## Handoff 3010
+`in_3448`: a fifth niche search recorded in `docs/business/idea_list.md`. The AI's view: the finds now repeat earlier needs. No code, no tests run; nothing decided.
+
+## Handoff 3011
+`in_3449`: a sixth search, trades this time, recorded in `docs/business/idea_list.md` (new attribute: unfold to flat patterns). No code, no tests run; nothing decided.
+
+## Handoff 3012
+`in_3450`: niche search widened with five parallel agents: 72 more groups in `docs/business/niches.md` (about 114 with `idea_list.md`). Search summaries only. No code, no tests run; nothing decided.
+
+## Handoff 3013
+`in_3451`: niche search widened to other countries and languages: 117 groups in `docs/business/niches_global.md`. Search summaries only, much of it weak or assumed. The 21 languages are on the default branch `claude/inspiring-pascal-l342k7` (`app/src/locales/`), which is far ahead of this one (its handoff 2967, 2026-12-24). **This session branch is stale:** its readings of what the app can do (`in_3436` to `in_3442`) are out of date, and its input and handoff numbers will clash with the default branch's; renumber when bringing these records over. No code, no tests run; nothing decided.
+
+## Handoff 3014 — 2026-12-24
+
+`in_3452`: the market and niche research now lives on the main line (`docs/business/`), and the 229 niche rows are tagged by the tools they need and valued in `niche_scores.md` (written by `niche_value.py`). Sizes and pay rates are guesses; nothing is decided. No app code, no tests or page checks; `check_docs` run.
+
+## Handoff 3015
+`in_3453`: the splitter is a mode of its own (`dec_split_screen`): Back to modeling, splits kept in `Scene.splits` apart from the model's steps, own Undo, Update split when the model changes, Export writes the pieces. The History pencil no longer opens it; a split step made before today's change stays in the model until deleted. **Run: typecheck, layers, unused (nothing of it listed), check_i18n, check_words, check_docs; not run in a browser** (`in_1773`). The main risk: a second model (the screen's) on the one kernel thread (`splitAnswered`), orbit and Export there. **Next:** the owner tries it.
+
+## Handoff 3016 — 2026-12-24
+
+`in_3454`: STL, 3MF and OBJ exports carry the clearances (`interaction/fitexport.ts`); STEP, IGES and BREP say they do not. **Shared wiring changed:** the kernel's `exportMesh` answer has `faces` (`evaluate.mjs`, `adapter.ts`), `exportfile.ts`, three export messages in `shared/i18n.ts`. No file was exported to check it, no tests. Checked: typecheck, i18n, words, layers, docs.
+
+## Handoff 3017 — 2026-12-24
+
+`in_3455`: **Scan part** in the ⋯ list (`dec_scan_part`): `ui/scanpanel.ts`, `interaction/scan.ts`, `platform/photo.ts`, `compiler/phototrace.mjs` (from the prototype, camera tilt left out). **Never run in a page**; no tests written. Checked: typecheck, i18n, words, layers, snaps, docs. One node load of the tracer was run unasked while porting (it found a missing function, mended); not run again.
+
+## Handoff 3018 — 2026-12-24
+
+`in_3456`: a restored part's round wall could not be resized: the fitted numbers were off by about 1e-7 mm, so faces only nearly met. `surfacesolid.mjs` rounds them to 1e-5 mm; on the owner's post +1, -1 and +7.64 mm now work in node, +1 and +7.64 giving the same volumes as a STEP of the same shape. Not tried in a page. Pinned in the roadmap: an STL already finely cut gets no offer and so cannot become a solid; a mesh that cannot become a solid cannot keep the smoother shape; a re-imported restored mesh can be offered a damaging restore.
+
 The owner's computer overheats on one busy core, and more fan does not help: `docs/reviews/slow_machine_2026-12-24.md`. No app code changed. **Next:** the owner says whether to build the on-device speed check and look at the second build after a drag.

@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clearance ghost prototype</title>
+<meta name="claude:search" content="A throwaway prototype of a clearance tool for a CAD program. Click faces of a sample part to see translucent ghost surfaces, group faces, pair groups with positive or negative modifiers, and switch machine sets.">
+<style>
+  /* light only, the app's colours; layout: the 3D view fills the page, one side panel (below the view on a phone) */
+  :root { color-scheme: light; --bg:#ffffff; --ink:#2b2b2d; --soft:#6b6e76; --line:#cfd0d4; --pick:#1ab8b3; --adds:#e8862e; --removes:#3b78e0; --font:system-ui,sans-serif; }
+  html,body { height:100%; margin:0; background:var(--bg); color:var(--ink); font:14px/1.4 var(--font); }
+  body { display:flex; }
+  #view { flex:1; min-width:0; min-height:0; position:relative; touch-action:none; }
+  #view canvas { display:block; }
+  #hint { position:absolute; left:16px; bottom:12px; right:16px; color:var(--soft); pointer-events:none; }
+  #panel { width:300px; border-left:1px solid var(--line); overflow:auto; padding:16px; box-sizing:border-box; display:flex; flex-direction:column; gap:16px; }
+  h2 { margin:0 0 8px; font-size:13px; }
+  button,select,input { font:inherit; color:inherit; background:#fff; border:1px solid var(--line); border-radius:6px; padding:5px 8px; }
+  button { cursor:pointer; }
+  button[aria-pressed="true"] { border-color:var(--pick); box-shadow:inset 0 0 0 1px var(--pick); }
+  :focus-visible { outline:2px solid var(--pick); outline-offset:1px; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .grow { flex:1; min-width:0; text-align:left; }
+  .num { width:76px; font-variant-numeric:tabular-nums; }
+  .soft { color:var(--soft); }
+  .adds { color:var(--adds); font-weight:600; }
+  .removes { color:var(--removes); font-weight:600; }
+  dl { display:grid; grid-template-columns:auto 1fr; gap:4px 12px; margin:8px 0; font-variant-numeric:tabular-nums; }
+  dd { margin:0; }
+  @media (max-width:700px) { body { flex-direction:column; } #panel { width:100%; height:45%; border-left:0; border-top:1px solid var(--line); } }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<main id="view"><div id="hint">Loading the 3D view…</div></main>
+<aside id="panel">
+  <div class="row">
+    <button id="mModel" class="grow" aria-pressed="true">Modeling</button>
+    <button id="mTool" class="grow" aria-pressed="false">Clearance tool</button>
+  </div>
+  <section id="info"></section>
+  <section id="tool" hidden></section>
+  <label class="row"><input type="checkbox" id="thick" checked> Draw ghosts 5× thicker than true</label>
+  <div class="soft"><span class="adds">Orange adds material.</span> <span class="removes">Blue removes it.</span> Sizes are per side. The modifier values are made-up examples.</div>
+</aside>
+
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+/* ---------- the sample part: every face is built from the offsets (mm of material ADDED on that face) ---------- */
+const W = 80, D = 40, H = 20, N = 72;
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const circle = (cx, cy, r, z) => Array.from({ length: N }, (_, i) => V(cx + r * Math.cos(i / N * 2 * Math.PI), cy + r * Math.sin(i / N * 2 * Math.PI), z));
+const at = (o, id) => o[id] || 0;
+
+function geo(points, tris) {
+  const g = new THREE.BufferGeometry().setFromPoints(points);
+  g.setIndex(tris); g.computeVertexNormals(); return g;
+}
+/** a band between two loops of the same length */
+function band(a, b) {
+  const n = a.length, t = [];
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; t.push(i, j, n + j, i, n + j, n + i); }
+  return { g: geo([...a, ...b], t), loops: [a, b] };
+}
+const quad = (p) => ({ g: geo(p, [0, 1, 2, 0, 2, 3]), loops: [p] });
+function plate(outline, holes, z) {
+  const flat = (l) => l.map((p) => new THREE.Vector2(p.x, p.y));
+  const o = flat(outline), h = holes.map(flat);
+  const tris = THREE.ShapeUtils.triangulateShape(o, h).flat();
+  return { g: geo([outline, ...holes].flat(), tris), loops: [outline, ...holes] };
+}
+
+function dims(o) {
+  return {
+    top: H + at(o, "top"), bot: -at(o, "bottom"),
+    x0: -W / 2 - at(o, "left"), x1: W / 2 + at(o, "right"), y0: -D / 2 - at(o, "front"), y1: D / 2 + at(o, "back"),
+    hole: 5 - at(o, "hole"), seat: 11 - at(o, "seatWall"), seatZ: H - 7 + at(o, "seatFloor"), bore: 6 - at(o, "seatBore"),
+    px0: 21 + at(o, "pkLeft"), px1: 35 - at(o, "pkRight"), py0: -9 + at(o, "pkFront"), py1: 9 - at(o, "pkBack"), pz: H - 8 + at(o, "pkFloor"),
+    rod: 5 + at(o, "rodWall"), rodTop: 30 + at(o, "rodTop"), rodBot: -at(o, "rodBottom"),
+  };
+}
+const rect = (x0, x1, y0, y1, z) => [V(x0, y0, z), V(x1, y0, z), V(x1, y1, z), V(x0, y1, z)];
+const HX = -24, SX = 2, RY = -36;
+const FACES = {
+  top: ["Top", (d) => plate(rect(d.x0, d.x1, d.y0, d.y1, d.top), [circle(HX, 0, d.hole, d.top), circle(SX, 0, d.seat, d.top), rect(d.px0, d.px1, d.py0, d.py1, d.top)], d.top)],
+  bottom: ["Bottom", (d) => plate(rect(d.x0, d.x1, d.y0, d.y1, d.bot), [circle(HX, 0, d.hole, d.bot), circle(SX, 0, d.bore, d.bot)], d.bot)],
+  left: ["Left side", (d) => quad([V(d.x0, d.y0, d.bot), V(d.x0, d.y1, d.bot), V(d.x0, d.y1, d.top), V(d.x0, d.y0, d.top)])],
+  right: ["Right side", (d) => quad([V(d.x1, d.y0, d.bot), V(d.x1, d.y1, d.bot), V(d.x1, d.y1, d.top), V(d.x1, d.y0, d.top)])],
+  front: ["Front side", (d) => quad([V(d.x0, d.y0, d.bot), V(d.x1, d.y0, d.bot), V(d.x1, d.y0, d.top), V(d.x0, d.y0, d.top)])],
+  back: ["Back side", (d) => quad([V(d.x0, d.y1, d.bot), V(d.x1, d.y1, d.bot), V(d.x1, d.y1, d.top), V(d.x0, d.y1, d.top)])],
+  hole: ["Pin hole", (d) => band(circle(HX, 0, d.hole, d.bot), circle(HX, 0, d.hole, d.top))],
+  seatWall: ["Bearing seat wall", (d) => band(circle(SX, 0, d.seat, d.seatZ), circle(SX, 0, d.seat, d.top))],
+  seatFloor: ["Bearing seat floor", (d) => band(circle(SX, 0, d.bore, d.seatZ), circle(SX, 0, d.seat, d.seatZ))],
+  seatBore: ["Shaft hole under the seat", (d) => band(circle(SX, 0, d.bore, d.bot), circle(SX, 0, d.bore, d.seatZ))],
+  pkLeft: ["Pocket left wall", (d) => quad([V(d.px0, d.py0, d.pz), V(d.px0, d.py1, d.pz), V(d.px0, d.py1, d.top), V(d.px0, d.py0, d.top)])],
+  pkRight: ["Pocket right wall", (d) => quad([V(d.px1, d.py0, d.pz), V(d.px1, d.py1, d.pz), V(d.px1, d.py1, d.top), V(d.px1, d.py0, d.top)])],
+  pkFront: ["Pocket front wall", (d) => quad([V(d.px0, d.py0, d.pz), V(d.px1, d.py0, d.pz), V(d.px1, d.py0, d.top), V(d.px0, d.py0, d.top)])],
+  pkBack: ["Pocket back wall", (d) => quad([V(d.px0, d.py1, d.pz), V(d.px1, d.py1, d.pz), V(d.px1, d.py1, d.top), V(d.px0, d.py1, d.top)])],
+  pkFloor: ["Pocket floor", (d) => quad(rect(d.px0, d.px1, d.py0, d.py1, d.pz))],
+  rodWall: ["Rod wall", (d) => band(circle(HX, RY, d.rod, d.rodBot), circle(HX, RY, d.rod, d.rodTop))],
+  rodTop: ["Rod top", (d) => plate(circle(HX, RY, d.rod, d.rodTop), [], d.rodTop)],
+  rodBottom: ["Rod bottom", (d) => plate(circle(HX, RY, d.rod, d.rodBot), [], d.rodBot)],
+};
+
+/* ---------- groups, modifiers, machine sets ---------- */
+const state = window.claude?.hot?.data?.state || {
+  sets: { "Prusa · PETG": { slip: -0.2, press: 0.05, "build up": 0.3 }, "CNC · aluminium": { slip: -0.03, press: 0.01, "build up": 0.1 } },
+  set: "Prusa · PETG",
+  groups: [
+    { name: "Pin holes", mod: "slip", faces: ["hole"] },
+    { name: "Bearing seats", mod: "press", faces: ["seatWall", "seatFloor"] },
+    { name: "Pocket", mod: "slip", faces: ["pkLeft", "pkRight", "pkFront", "pkBack"] },
+    { name: "Rod sleeve", mod: "build up", faces: ["rodWall"] },
+  ],
+  active: -1, // -1 shows all groups in the tool
+};
+window.claude?.hot?.snapshot(() => ({ state }));
+let tool = false, selected = null;
+
+const groupOf = (id) => state.groups.find((g) => g.faces.includes(id));
+const valueOf = (g) => state.sets[state.set][g.mod] || 0;
+const offsets = (k = 1) => Object.fromEntries(state.groups.flatMap((g) => g.faces.map((f) => [f, valueOf(g) * k])));
+
+/* ---------- the view ---------- */
+const view = document.getElementById("view"), hint = document.getElementById("hint");
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(devicePixelRatio);
+view.prepend(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xffffff);
+const camera = new THREE.PerspectiveCamera(35, 1, 1, 2000);
+camera.up.set(0, 0, 1); camera.position.set(75, -140, 115);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, -8, 8); controls.update();
+scene.add(new THREE.HemisphereLight(0xffffff, 0x777788, 2.2));
+const key = new THREE.DirectionalLight(0xffffff, 1.2); camera.add(key); key.position.set(40, 40, 0); scene.add(camera);
+
+const body = new THREE.Group(), ghosts = new THREE.Group(); scene.add(body, ghosts);
+const draw = () => renderer.render(scene, camera);
+controls.addEventListener("change", draw);
+
+const clear = (group) => { for (const c of [...group.children]) { c.geometry.dispose(); c.material.dispose(); group.remove(c); } };
+const loopLine = (loop, color, opacity) => new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(loop), new THREE.LineBasicMaterial({ color, transparent: true, opacity }));
+
+function rebuild() {
+  clear(body); clear(ghosts);
+  const zero = dims({});
+  for (const [id, [, make]] of Object.entries(FACES)) {
+    const f = make(zero), picked = id === selected;
+    const material = tool
+      ? new THREE.MeshBasicMaterial({ color: picked ? 0x1ab8b3 : 0x14161a, transparent: true, opacity: picked ? 0.45 : 0.07, depthWrite: false, side: THREE.DoubleSide })
+      : new THREE.MeshLambertMaterial({ color: picked ? 0x6fc0c2 : 0xc9c9cd, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+    const mesh = new THREE.Mesh(f.g, material); mesh.userData.id = id; body.add(mesh);
+    for (const l of f.loops) body.add(loopLine(l, picked ? 0x0d8a86 : 0x7f828a, tool ? 0.5 : 1));
+  }
+  /* which groups show: in modeling only the clicked face's group; in the tool the chosen group, or all */
+  const shown = tool ? (state.active < 0 ? state.groups : [state.groups[state.active]]) : [groupOf(selected)].filter(Boolean);
+  const moved = dims(offsets(document.getElementById("thick").checked ? 5 : 1));
+  for (const g of shown) {
+    const v = valueOf(g); if (!v) continue;
+    const color = v > 0 ? 0xe8862e : 0x3b78e0;
+    for (const id of g.faces) {
+      const a = FACES[id][1](zero), b = FACES[id][1](moved);
+      const parts = [a.g, b.g, ...a.loops.map((l, i) => band(l, b.loops[i]).g)]; // the ghost is a little body: both skins and its rim
+      for (const geometry of parts) {
+        const m = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: id === selected ? 0.6 : 0.36, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+        ghosts.add(m); // never raycast: a ghost cannot be picked
+      }
+      for (const l of b.loops) ghosts.add(loopLine(l, color, 0.9));
+    }
+  }
+  draw();
+}
+
+/* ---------- picking: in the see-through view, clicking the same spot again goes to the face behind ---------- */
+const ray = new THREE.Raycaster();
+let down = null, last = null;
+renderer.domElement.addEventListener("pointerdown", (e) => { down = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener("pointerup", (e) => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), camera);
+  const ids = [...new Set(ray.intersectObjects(body.children.filter((c) => c.isMesh)).map((h) => h.object.userData.id))];
+  const again = tool && last && Math.hypot(e.clientX - last[0], e.clientY - last[1]) < 8 && ids.includes(selected);
+  selected = ids.length ? ids[again ? (ids.indexOf(selected) + 1) % ids.length : 0] : null;
+  last = [e.clientX, e.clientY];
+  refresh();
+});
+
+/* ---------- the panel ---------- */
+const $ = (id) => document.getElementById(id);
+function el(tag, props = {}, ...kids) {
+  const n = Object.assign(document.createElement(tag), props);
+  n.append(...kids.filter((k) => k !== null)); return n;
+}
+const mm = (x) => x.toFixed(2);
+const words = (v) => v > 0 ? el("span", { className: "adds", textContent: `adds ${mm(v)}` }) : v < 0 ? el("span", { className: "removes", textContent: `removes ${mm(-v)}` }) : el("span", { textContent: "none" });
+
+/** what the face measures, true and with every clearance applied */
+function measure(id) {
+  const t = dims({}), r = dims(offsets()), dia = (k) => [`Ø${mm(2 * t[k])}`, `Ø${mm(2 * r[k])}`];
+  if (id === "hole") return ["Diameter", ...dia("hole")];
+  if (id === "seatWall") return ["Diameter", ...dia("seat")];
+  if (id === "seatBore") return ["Diameter", ...dia("bore")];
+  if (id === "rodWall") return ["Diameter", ...dia("rod")];
+  const pair = (name, f) => [name, mm(f(t)), mm(f(r))];
+  if (id === "pkLeft" || id === "pkRight") return pair("Width", (d) => d.px1 - d.px0);
+  if (id === "pkFront" || id === "pkBack") return pair("Width", (d) => d.py1 - d.py0);
+  if (id === "pkFloor") return pair("Depth", (d) => d.top - d.pz);
+  if (id === "seatFloor") return pair("Depth", (d) => d.top - d.seatZ);
+  if (id === "left" || id === "right") return pair("Part length", (d) => d.x1 - d.x0);
+  if (id === "front" || id === "back") return pair("Part width", (d) => d.y1 - d.y0);
+  if (id === "top" || id === "bottom") return pair("Part height", (d) => d.top - d.bot);
+  return pair("Rod length", (d) => d.rodTop - d.rodBot);
+}
+
+function move(id, to) { // one group per face
+  for (const g of state.groups) g.faces = g.faces.filter((f) => f !== id);
+  if (to) to.faces.push(id);
+  refresh();
+}
+
+function infoPanel() {
+  const box = $("info"); box.textContent = "";
+  if (!selected) { box.append(el("div", { className: "soft", textContent: tool ? "Click a face to add it to a group." : "Click a face. Its clearance shows only while it is selected." })); return; }
+  const g = groupOf(selected), [name, before, after] = measure(selected);
+  box.append(el("h2", { textContent: FACES[selected][0] }),
+    el("dl", {}, el("dt", { textContent: "Group" }), el("dd", { textContent: g ? `${g.name} (${g.mod})` : "none" }),
+      el("dt", { textContent: "Clearance" }), el("dd", {}, words(g ? valueOf(g) : 0)),
+      el("dt", { textContent: `True ${name.toLowerCase()}` }), el("dd", { textContent: before }),
+      el("dt", { textContent: "After clearance" }), el("dd", { textContent: after })));
+  if (!tool) { box.append(el("button", { textContent: "Modify clearance", onclick: () => { if (g) state.active = state.groups.indexOf(g); setTool(true); } })); return; }
+  const row = el("div", { className: "row" });
+  const target = state.groups[state.active];
+  if (target && target !== g) row.append(el("button", { textContent: `Add to ${target.name}`, onclick: () => move(selected, target) }));
+  if (!target && !g) row.append(el("span", { className: "soft", textContent: "Choose a group below to add this face." }));
+  if (g) row.append(el("button", { textContent: `Remove from ${g.name}`, onclick: () => move(selected, null) }));
+  box.append(row);
+}
+
+function toolPanel() {
+  const box = $("tool"); box.hidden = !tool; box.textContent = "";
+  if (!tool) return;
+  const mods = Object.keys(state.sets[state.set]);
+  const pick = (i, label) => el("button", { className: "grow", textContent: label, ariaPressed: String(state.active === i), onclick: () => { state.active = i; refresh(); } });
+  box.append(el("h2", { textContent: "Groups" }), el("div", { className: "row" }, pick(-1, "Show all")));
+  state.groups.forEach((g, i) => {
+    const sel = el("select", { id: `gm${i}`, ariaLabel: `Modifier for ${g.name}`, onchange: (e) => { g.mod = e.target.value; refresh(); } }, ...mods.map((m) => new Option(m, m, false, m === g.mod)));
+    box.append(el("div", { className: "row" }, pick(i, `${g.name} · ${g.faces.length}`), sel));
+  });
+  const name = el("input", { id: "newGroup", placeholder: "New group name", className: "grow" });
+  box.append(el("div", { className: "row" }, name, el("button", { textContent: "Add group", onclick: () => {
+    if (!name.value.trim()) return name.focus();
+    state.groups.push({ name: name.value.trim(), mod: mods[0], faces: [] }); state.active = state.groups.length - 1; refresh();
+  } })));
+  box.append(el("h2", { textContent: "Modifiers", style: "margin-top:16px" }),
+    el("select", { id: "set", ariaLabel: "Machine and material", onchange: (e) => { state.set = e.target.value; refresh(); } }, ...Object.keys(state.sets).map((s) => new Option(s, s, false, s === state.set))));
+  for (const m of mods) {
+    box.append(el("label", { className: "row" }, el("span", { className: "grow", textContent: m }),
+      el("input", { id: `v-${m}`, className: "num", type: "number", step: "0.05", min: "-2", max: "2", value: state.sets[state.set][m],
+        onchange: (e) => { state.sets[state.set][m] = Math.max(-2, Math.min(2, Number(e.target.value) || 0)); refresh(); } })));
+  }
+  const mod = el("input", { id: "newMod", placeholder: "New modifier name", className: "grow" });
+  box.append(el("div", { className: "row" }, mod, el("button", { textContent: "Add modifier", onclick: () => {
+    const n = mod.value.trim(); if (!n || mods.includes(n)) return mod.focus();
+    for (const s of Object.values(state.sets)) s[n] = 0; // every machine set carries the same names
+    refresh();
+  } })));
+}
+
+function refresh() {
+  infoPanel(); toolPanel();
+  hint.textContent = tool ? "Drag to turn. Click the same spot again to reach the face behind." : "Drag to turn, scroll or pinch to zoom.";
+  rebuild();
+}
+function setTool(on) {
+  tool = on; last = null;
+  $("mModel").ariaPressed = String(!on); $("mTool").ariaPressed = String(on);
+  refresh();
+}
+$("mModel").onclick = () => setTool(false);
+$("mTool").onclick = () => setTool(true);
+$("thick").onchange = rebuild;
+new ResizeObserver(() => {
+  const w = view.clientWidth, h = view.clientHeight;
+  renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); draw();
+}).observe(view);
+refresh();
+</script>
+</body>
+</html>

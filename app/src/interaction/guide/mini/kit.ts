@@ -1,7 +1,7 @@
 // The kit a mini lesson is written with (`dec_mini_lessons`): a lesson is a few chapters, each with a practice model of its own, built from fixed numbers, and steps in the form the beginner course has (`lessons.ts`).
 // The helpers make a step's two pictures from how it is done, so a chapter says only what to do, when, and where. Pure: no page.
 import type { ActionId, Facts } from "../facts.ts";
-import type { Demo, Lesson, Target, WorldAnim } from "../lessons.ts";
+import { ringDemo, type Demo, type Lesson, type Target, type WorldAnim } from "../lessons.ts";
 import { drawCircle, drawRectangle } from "../../../operation/build.ts";
 import { nextId } from "../../../operation/scene.ts";
 import { run, scene, type Session } from "../../session.ts";
@@ -42,7 +42,7 @@ export interface Course {
 }
 
 /** how a step is done: it decides the pictures */
-export type How = "click" | "rightclick" | "ring" | "pull" | "drag" | "orbit" | "dblclick" | "space" | "type";
+export type How = "click" | "rightclick" | /** a right click that opens the circle menu: the pictures open it and pick the item the next step asks for */ "menu" | "ring" | "pull" | "drag" | "orbit" | "dblclick" | "space" | "type";
 export interface Step {
   id: string;
   title: string;
@@ -65,6 +65,7 @@ const PICTURE: Record<How, { demo: Demo; world?: WorldAnim }> = {
   click: { demo: press(120, 66), world: { kind: "click" } },
   space: { demo: press(40, 100), world: { kind: "click", free: true } },
   rightclick: { demo: press(120, 66, "right"), world: { kind: "rightclick" } },
+  menu: { demo: ringDemo(), world: { kind: "ring" } },
   ring: { demo: { track: [[0, 120, 100], [0.45, 150, 44], [1, 150, 44]], hold: [{ from: 0.5, to: 0.6, button: "left" }], scene: { kind: "ring", level: "root", open: 0 } }, world: { kind: "click" } },
   pull: { demo: { track: [[0, 120, 100], [0.2, 120, 100], [0.7, 120, 50], [1, 120, 50]], hold: [{ from: 0.2, to: 0.7, button: "left" }], scene: { kind: "pull", what: "extrude" } }, world: { kind: "pull" } },
   drag: { demo: { track: [[0, 80, 80], [0.15, 80, 80], [0.75, 150, 50], [1, 150, 50]], hold: [{ from: 0.15, to: 0.75, button: "left" }], scene: { kind: "circle" } } },
@@ -82,6 +83,7 @@ export function lessonOf(c: Chapter, seq: string, s: Step): Lesson {
   // a card shows the chapter's own picture (`ui/lessonpics.ts`) wherever a gesture's usual one says nothing of the lesson; the ring, the keys to press and the turning of the view say what to do, and stay
   const act = OWN_PICTURE.includes(p.demo.scene.kind) ? (s.how === "rightclick" ? "menu" : s.how === "space" ? "apply" : s.how === "pull" || s.how === "drag" ? "drag" : s.how === "dblclick" ? "dblclick" : "click") : null;
   if (act) p.demo = { ...p.demo, scene: { kind: "lesson", pic: seq, act } };
+  if (s.how === "click" && !s.target) delete p.world; // (nothing to click: "Wait a moment" showed a click in the middle of the model)
   return { id: `${seq}.${s.id}`, seq, name: c.name, title: s.title, say: s.say, done: s.done ?? c.done, when: s.when, demo: p.demo, ...(p.world ? { world: p.world } : {}), ...(s.target ? { target: s.target } : {}), ...(s.stay ? { stay: true as const } : {}) };
 }
 
@@ -108,7 +110,7 @@ export function fromRing(ready: (f: Facts) => boolean, group: string, groupName:
   return [
     { id: `${item}.item`, title: `Pick ${itemName}`, say: `Click ${itemName} in the menu.`, how: "ring", when: (f) => away(f) && onRing(f, group), target: [{ ringItem: item }] },
     { id: `${item}.group`, title: `Open ${groupName}`, say: `Click ${groupName} in the menu.`, how: "ring", when: (f) => away(f) && onRing(f, "root"), target: [{ ringItem: group }] },
-    { id: `${item}.ring`, title: "Open the circle menu", say: "Right-click an empty spot.", how: "rightclick", when: (f) => away(f) && !f.ring.open && ready(f) },
+    { id: `${item}.ring`, title: "Open the circle menu", say: "Right-click an empty spot.", how: "menu", when: (f) => away(f) && !f.ring.open && ready(f) },
   ];
 }
 /** the step that applies an open operation */

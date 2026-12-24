@@ -1,11 +1,13 @@
 // The controller: applies one intent to the app state. All behaviour of the pointer, the click grammar, the camera and the menu is decided here, in plain
 // functions (`inv_no_logic_in_ui`): the UI only draws the state and the platform only reports devices. The work is in `control/`, one file per concern:
 // `viewing` (camera), `pointer` (hover, click, menu), `modal` (tools, operations, typing, edits).
+import { openFit } from "./fits.ts";
 import type { BodySnap } from "./bodysnap.ts";
 import { settleSnaps } from "./bodysnap.ts";
 import { snapAligned, settleAligned } from "./align.ts";
 import { planeCutOf, planeOfTool } from "./control/section.ts";
 import { droppedBy } from "./dropped.ts";
+import { repickOf, repickReduce } from "./repick.ts";
 import type { Intent } from "../shared/input.ts";
 import { figureRefs, isLinked } from "../operation/scene.ts";
 import { LINK_WORDS } from "./linkstate.ts";
@@ -16,7 +18,7 @@ import { refusedNow, isLive, setSections, sectionsOf, planeMadeBy } from "./oper
 import type { Ref } from "../shared/ref.ts";
 import type { AppState, Env } from "./control/state.ts";
 import { animateTo, foreignSelection } from "./control/state.ts";
-import { doHover, doClick, doMenu, doHold, doTapAim, doMovePoint, settleAwaiting } from "./control/pointer.ts";
+import { doFitDrag, doHover, doClick, doMenu, doHold, doTapAim, doMovePoint, settleAwaiting } from "./control/pointer.ts";
 import { doCut } from "./control/select.ts";
 import { roundReach } from "./pattern.ts";
 import { bringIntoView, zoomOutToShow, doPan, doWalk, doSwivel, doTurn, arrowsTurnView, doZoom, doLook, doStandardView, doHome, doFitAll, doResetView } from "./control/viewing.ts";
@@ -29,10 +31,11 @@ import { solveContact } from "./contact.ts";
 import { doStepGo, doStepInsert, doStepSet, doStepLink, doParamSet, doParamRemove } from "./control/history.ts";
 import { sketchLabel } from "./panels.ts";
 import { turnToPlane } from "./control/section.ts";
-import { formulaTyping, formulaValue, numberTyping, doStepPencil, doStepNumber, doApply, doBegin, doTyped, doEntry, doPanel, doPanelRow, doStepMove, doRepeatApply, doRepeatCancel, doEscape, doBuildNext, doRunAction, doDelete, doUndo, doRedo, doRelation } from "./control/modal.ts";
+import { doFit, doFitPull, formulaTyping, formulaValue, numberTyping, doStepPencil, doStepNumber, doApply, doBegin, doTyped, doEntry, doPanel, doPanelRow, doStepMove, doRepeatApply, doRepeatCancel, doEscape, doBuildNext, doRunAction, doDelete, doUndo, doRedo, doRelation } from "./control/modal.ts";
 import { bodiesOfSelection } from "./objects.ts";
 import { dropRedo, goToCursor, hoverOn, run, scene as sceneOf, selection as selectionOf } from "./session.ts";
 import { whileExploded, doExplodeAt, doExplodeReset } from "./control/assembly.ts";
+import { doSplitScreen, whileSplitting } from "./splitscreen.ts";
 import { repeatWhat, featureSaid } from "./featurerepeat.ts";
 import { stepOption, activateOption, similarOf } from "./options.ts";
 import { loftChoice } from "./loft.ts";
@@ -109,7 +112,7 @@ export { pivotOf, planeOf, objectOf } from "./objects.ts";
 
 /** The operations that make a body: beginning one ends the sketch (`in_1938`). */
 /** operations that leave sketch mode when they work on a body or a plane (`in_2398`) */
-const LEAVES_ON_BODY = new Set<string>(["move", "rotate", "scale", "hollow", "edge", "mirror", "linear", "circular", "copy"]);
+const LEAVES_ON_BODY = new Set<string>(["move", "rotate", "scale", "hollow", "split", "edge", "mirror", "linear", "circular", "copy"]);
 const ENDS_SKETCH = new Set<string>(["extrude", "pushpull", "revolve", "loft", "sweep"]);
 const RESUMING = new Set<Intent["type"]>(["hover", "hoverEnd", "click", "orbit", "pan", "zoom", "dragEnd", "look", "standardView", "typed", "entry"]);
 
@@ -160,6 +163,11 @@ function middleOfSketch(sc: ReturnType<typeof sceneOf>, k: string): Vec3 | null 
 }
 
 export function reduce(s: AppState, i: Intent, env: Env): AppState {
+  if (!s.repick) return reduceOpen(s, i, env);
+  const picking = repickOf(s); // (Pick again takes every intent, `repick.ts`; one left over from another project is let go)
+  return picking ? repickReduce(s, picking, i, env, reduceOpen) : reduceOpen({ ...s, repick: null }, i, env);
+}
+function reduceOpen(s: AppState, i: Intent, env: Env): AppState {
   if ((s.keys.shift || s.keys.ctrl) && i.type === "click" && !i.shift && !s.tool && !s.op && !s.repeat && !s.cut && !s.picking) i = { ...i, shift: true }; // (a latched Shift or Ctrl key on a phone: a tap is a Shift click, as Ctrl click is with the mouse, `in_2815`)
   if (i.type === "click" && refusedNow(s.op)) s = { ...s, op: null, drag: null, flash: null, session: { ...s.session, message: null } }; // (a click after a refused number lets it go: it is not tried again)
   // a press outside an operation that is open ends it, as a click in the view does: what the operation made is kept (applied, as the check does), and then the press does what it does.
@@ -173,6 +181,10 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
     if (kept.length !== next.bodyConstraints.length) next = { ...next, bodyConstraints: kept };
   }
   if (next.consFor && !selectionOf(next.session).includes(next.consFor)) next = { ...next, consFor: null }; // (the constraints icon of a double clicked body goes when it is no longer selected, `in_1160`)
+  // the clearance tool is open while its list is: another tool taken up puts both away, for its clicks would be caught (`dec_clearance_tool`)
+  if (next.panel === "fits" && (next.tool || next.op || next.repeat || next.cut || next.sketchOn || next.picking || next.awaiting)) next = { ...next, panel: null, fitting: null, ...(s.panel === "fits" ? {} : { session: { ...next.session, message: "finish or cancel what is open first" } }) };
+  else if (next.panel === "fits" && !next.fitting) next = { ...next, fitting: openFit(sceneOf(next.session), selectionOf(next.session)), session: { ...next.session, click: { ...next.session.click, selection: [] } } };
+  else if (next.panel !== "fits" && next.fitting) next = { ...next, fitting: null };
   if (next.motion && sceneOf(next.session) !== sceneOf(s.session)) { const held = motionHolds(sceneOf(next.session), next.motion); next = held === next.motion ? next : { ...next, motion: held }; } // (what a motion moves is deleted or undone: it stops, `in_1129`)
   if (i.type === "sizeKind" || i.type === "loftKind" || i.type === "similarRule" || i.type === "cut") next = { ...next, optionAt: null }; // (an option chosen by the pointer: the keyboard's place in the bar starts from there again, `in_664`)
   if (next.cam !== s.cam || next.session.history.scene !== s.session.history.scene || next.lastSeen === null) next = noteSeen(next, env.w, env.h, projector(next.cam, env.w, env.h).project as (p: Vec3) => [number, number]); // (what was last in view, for Reset camera, `in_303`)
@@ -438,6 +450,9 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
   // going to the other tool with the orient mode up applies what was oriented, as the check does
   if (s.moverSphere && (i.type === "begin" || (i.type === "runAction" && i.id.startsWith("op:")))) s = storePose(s);
   // the exploded view is for looking (`dec_feature_assembly_aids`): the bodies are not where they are drawn, so nothing is picked or changed until it is closed
+  // the Split and key part screen is a mode of its own: what comes in is its own (`splitscreen.ts`)
+  if (i.type === "splitScreen") return doSplitScreen(s, i, env.now);
+  if (s.splitScreen) return whileSplitting(s, i, env, reduceOpen);
   const looking = whileExploded(s, i, env);
   if (looking && "state" in looking) return looking.state;
   if (looking) i = looking.intent;
@@ -451,8 +466,8 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
     case "menu": return doMenu(s, i, env);
     case "latch": { const on = i.on ?? !s.keys[i.key]; return { ...s, keys: { shift: i.key === "shift" ? on : false, ctrl: i.key === "ctrl" ? on : false } }; } // (the phone's Shift and Ctrl keys beside Undo and Redo: a tap latches one, a second tap lets it go, they are not on together, `in_2815`)
     case "hold": return doHold(s, i, env);
-    case "orbit": return doDragMove(s, i, env);
-    case "dragEnd": return doDragEnd(s, env);
+    case "orbit": return doFitDrag(s, i, env) ?? doDragMove(s, i, env);
+    case "dragEnd": return s.fitting?.pull ? doFitPull(s) : doDragEnd(s, env);
     case "pan": return doPan(s, i, env);
     case "resetView": return doResetView(s, env);
     case "walk": return doWalk(s, i);
@@ -550,6 +565,7 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
     case "motionKeep": return doMotionKeep(s);
     case "motionFix": return doMotionFix(s, i.act, env.now);
     case "motionClose": return { ...s, motion: null };
+    case "splitScreen": return s; // (taken above, before anything else)
     case "explodeAt": return doExplodeAt(s, i.amount);
     case "explodeReset": return doExplodeReset(s);
     case "panel": return doPanel(s, i.name);
@@ -562,8 +578,9 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
     case "stepSet": return doStepNumber(s, doStepSet(s, i.id, i.key, i.value), i.id, !!i.entered);
     case "stepLink": return doStepNumber(s, doStepLink(s, i.id, i.key, i.expr), i.id, !!i.entered);
     case "paramSet": return doParamSet(s, i.name, i.expr);
+    case "fit": return doFit(s, i.op, i.name);
     case "sketchNamePending": return s.sketchOn ? { ...s, sketchOn: { ...s.sketchOn, pending: i.name.trim().slice(0, 60) || undefined } } : s; // (the bar's name for a new sketch with no figure yet, `in_2816`)
-    case "rename": return (sceneOf(s.session).names?.[i.id] ?? "") === i.name.trim() ? s : bodyNameTaken(sceneOf(s.session), i.id, i.name.trim()) ? { ...s, session: { ...s.session, message: `that name is taken: another body is called "${i.name.trim()}"` } } : { ...s, session: run(s.session, { type: "rename", id: i.id, name: i.name }) }; // (a body or a sketch named in the list, `in_1994`; a body is not given a name in use, `in_3176` question 8)
+    case "rename": return i.id.startsWith("fitg:") || i.id.startsWith("fitc:") ? doFit(s, i.id.startsWith("fitg:") ? "renameGroup" : "renameClearance", `${i.id.slice(5)}\n${i.name}`) : (sceneOf(s.session).names?.[i.id] ?? "") === i.name.trim() ? s : bodyNameTaken(sceneOf(s.session), i.id, i.name.trim()) ? { ...s, session: { ...s.session, message: `that name is taken: another body is called "${i.name.trim()}"` } } : { ...s, session: run(s.session, { type: "rename", id: i.id, name: i.name }) }; // (a body or a sketch named in the list, `in_1994`; a body is not given a name in use, `in_3176` question 8)
     case "paramRemove": return doParamRemove(s, i.name);
     case "relation": return doRelation(s, i);
     case "save":

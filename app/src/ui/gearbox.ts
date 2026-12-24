@@ -10,6 +10,7 @@ export interface GearBoxHandlers { entry(field: number, text: string): void; ent
 export function createGearBox(host: HTMLElement, h: GearBoxHandlers) {
   const el = panelShell(host, "gear", () => h.cancel());
   let sig = "";
+  let titled = ""; // (the title as last set: it may change while a number is typed, the Hypoid offset's)
   let inputs: HTMLInputElement[] = [];
   let toggles: (HTMLButtonElement[] | null)[] = [];
   let smallToggles: (HTMLButtonElement[] | undefined)[] = [];
@@ -35,11 +36,13 @@ export function createGearBox(host: HTMLElement, h: GearBoxHandlers) {
     /** `entry`: the panel to show (null hides it). */
     update(entry: Entry | null) {
       if (!entry || !entry.panel) { el.style.display = "none"; sig = ""; focusedFor = ""; inputs = []; return; }
-      const now = JSON.stringify([entry.panel, entry.fields.map((f) => [f.label, f.unit ?? entry.unit, f.choices ?? null, f.toggle?.choices ?? null])]);
+      const kind = entry.panel.replace("Hypoid bevel gear", "Spiral bevel gear"); // (one box for both: made again, it would take the keyboard from the offset being typed)
+      const now = JSON.stringify([kind, entry.fields.map((f) => [f.label, f.unit ?? entry.unit, f.choices ?? null, f.toggle?.choices ?? null])]);
       if (now !== sig) {
         sig = now;
         el.replaceChildren();
         hints = [];
+        titled = entry.panel;
         el.appendChild(panelTitle(entry.panel)); // (the header first: a banner above it stood under the close cross, `advanced-11`)
         warn = noteBox("warn");
         el.appendChild(warn);
@@ -108,6 +111,7 @@ export function createGearBox(host: HTMLElement, h: GearBoxHandlers) {
         primaryButton.dataset.guidePart = "boxCreate"; // (the guide points at it, `dec_mini_lessons`)
         el.appendChild(bar);
       }
+      if (titled !== entry.panel) { titled = entry.panel; const name = el.querySelector("[data-slot-title] > span"); if (name) name.textContent = entry.panel; } // i18n:ok a selector
       if (suggest) setNote(suggest, entry.suggest); // (a click that makes it mesh with the gear beside it, `in_709`)
       if (info) setNote(info, entry.info); // (a planetary set: the ratio for each part held)
       if (warn) setNote(warn, entry.warn); // (numbers that make no gear: why, in red)

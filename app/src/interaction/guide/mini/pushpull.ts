@@ -63,7 +63,7 @@ const open = (f: Facts): boolean => inBar(f, "pushpull", "extrude");
 const tool = (ready: (f: Facts) => boolean): Step[] => [
   { id: "item", title: "Pick Push pull", say: "Click Push pull in the menu.", how: "ring", when: (f) => !open(f) && onRing(f, "shape"), target: [{ ringItem: "op:pushpull" }] },
   { id: "group", title: "Open Shape", say: "Click Shape in the menu.", how: "ring", when: (f) => !open(f) && onRing(f, "root"), target: [{ ringItem: "shape" }] },
-  { id: "ring", title: "Open the circle menu", say: "Right-click an empty spot.", how: "rightclick", when: (f) => !open(f) && !f.ring.open && ready(f) },
+  { id: "ring", title: "Open the circle menu", say: "Right-click an empty spot.", how: "menu", when: (f) => !open(f) && !f.ring.open && ready(f) },
 ];
 const pick = (id: string, title: string, say: string, spot: readonly Vec3[], when: (f: Facts) => boolean): Step => ({ id, title, say, how: "click", when: (f) => !open(f) && !f.ring.open && when(f), target: [{ spot }] });
 const pickTop = pick("face", "Pick a face", "Click the top of the block.", TOP, (f) => f.pick.faces === 0);

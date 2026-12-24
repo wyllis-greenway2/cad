@@ -1,0 +1,210 @@
+// Pick again: the edges of a round or chamfer, or the face of a push / pull, chosen anew. The model is shown as the step finds it, from a session of its own that nothing saves or
+// autosaves: the real one is not touched until Apply, which is one command (`setStepParams`) that replaces what the step works on and keeps its size and its place.
+import type { Ref } from "../shared/ref.ts";
+import type { Intent } from "../shared/input.ts";
+import { dot } from "../math/vec.ts";
+import type { Scene, Step } from "../operation/scene.ts";
+import { hollowGoesFirst } from "../operation/scene.ts";
+import { normalOfPlane } from "../operation/part.ts";
+import { newHistory } from "../operation/history.ts";
+import { canStayThrough, askAll } from "../operation/throughcut.ts";
+import type { Command } from "../operation/commands.ts";
+import { run, type Session } from "./session.ts";
+import { initialClick } from "./selection.ts";
+import { startOp, opCommand, type Op } from "./operations.ts";
+import { markPulls } from "./holecarry.ts";
+import { adoptHoles } from "./holeadopt.ts";
+import { candidatesAt } from "./picking.ts";
+import { projector } from "./camera.ts";
+import { objectOf } from "./objects.ts";
+import { bodyIdOf } from "./reshape.ts";
+import { canRepick, brokenError } from "./stepwords.ts";
+import { pickOpts, type AppState, type Env } from "./control/state.ts";
+import type { Panel, PanelRow } from "./panels.ts";
+
+export interface Repick {
+  step: string;
+  /** the model without the step and what comes after it; its selection is what is picked */
+  view: Session;
+  /** what is still found of the step's own has been selected (not before the kernel has answered for the view) */
+  found: boolean;
+  /** the real history when it began: another project, or a command from elsewhere, ends the pick */
+  derive: Session["history"]["derive"];
+  commands: number;
+}
+
+/** The pick that is on; none when the project or its history is no longer the one it began on. */
+export const repickOf = (s: AppState): Repick | null => (s.repick && s.repick.derive === s.session.history.derive && s.repick.commands === s.session.history.commands.length ? s.repick : null);
+
+/** What is put away while the pick is on, so that nothing else takes its clicks or stands in the view. It is all there again afterwards. */
+export const BARE = { op: null, tool: null, repeat: null, picking: null, awaiting: null, cut: null, menu: null, box: null, stepEdit: null, stepSel: null, panel: null, sketchOn: null, motion: null, moverSphere: false, fitting: null, gizmoHover: null, handleSel: null, opBase: null, preview: null, flash: null, exploded: null, tape: false, dragSelect: false, alignBodies: false, showAllConstraints: false, bodyConstraints: [] as Ref[], showSketch: null, peekSketch: null, linkNote: null, consFor: null, moverPose: null, orbRef: null, orbPinned: false } satisfies Partial<AppState>;
+
+/** The rows of the History that are broken, left out or unsure, and whose step can be picked again, get the button. */
+export function offerRepick(p: Panel | null, s: Session): Panel | null {
+  if (!p || p.kind !== "history") return p;
+  return { ...p, rows: p.rows.map((r): PanelRow => {
+    if (r.child || r.future || r.suppressed || !(r.error || r.unsure) || !canRepick(s.history, r.id) || s.outcome.errors[r.id]?.startsWith("upstream ")) return r; // (a step that only waits for one before it has nothing to pick)
+    return { ...r, repick: s.history.scene.steps.find((x) => x.id === r.id)!.type === "edgeMod" ? "Choose its edges again" : "Choose its face again" };
+  }) };
+}
+
+/** The steps the model has when the step is made: those before it, and for a round also the pulls and hollows after it that are made before the rounds (`early`, `compiler/graph.ts`). */
+function stepsBefore(steps: readonly Step[], id: string): Step[] {
+  const at = steps.findIndex((x) => x.id === id);
+  const early: Step[] = [];
+  if (steps[at]!.type === "edgeMod") for (const x of steps.slice(at + 1)) {
+    if ((x.type === "pushPull" && Number(x.params.early) === 1) || hollowGoesFirst(x)) early.push(x);
+    else if (x.type !== "edgeMod" && x.type !== "move" && x.type !== "rotate" && x.type !== "scale") break;
+  }
+  return [...steps.slice(0, at), ...early];
+}
+
+function viewFor(s: Session, id: string): Session {
+  const history = newHistory({ ...s.history.scene, steps: stepsBefore(s.history.scene.steps, id) }, s.history.derive);
+  return { history, click: initialClick(), hover: undefined, outcome: s.outcomeOf(history), message: null, outcomeOf: s.outcomeOf, lagging: s.lagging, conflict: null };
+}
+
+const select = (view: Session, refs: readonly Ref[], message: string | null = null): Session => ({ ...view, click: { selection: [...refs], spot: "" }, message });
+
+/** A rim of two half circles is one edge to the person. */
+const withTwin = (sc: Scene, ref: Ref): Ref[] => { const p = sc.parts[ref]; return p?.kind === "line" && p.twin && p.twin in sc.parts ? [ref, p.twin] : [ref]; };
+
+/** Why this face cannot be the step's, or the operation a new push / pull of it would be. A step of a round wall takes a whole round wall, any other a flat face: its number means the same. */
+function pullOf(view: Scene, st: Step, face: Ref): Op | string {
+  const got = startOp(view, [face], "pushpull");
+  if (!got.ok) return got.why;
+  if (st.params.cax !== undefined) return got.op.curved && got.op.curved.hi > got.op.curved.lo ? got.op : "select a whole round wall of the body first";
+  return got.op.face?.kind === "flat" ? got.op : "select a flat face of the body first";
+}
+
+/** What of the step's own is still on the model: found by its lasting name, else by where it was. */
+function stillThere(sc: Scene, st: Step): Ref[] {
+  const p = st.params;
+  const inBody = (refs: Ref[]): Ref[] => { const own = refs.filter((r) => bodyIdOf(sc, objectOf(sc, r)) === p.fbody); return own.length ? own : refs; };
+  const named = (kind: "line" | "plane", name: string): Ref[] => (name ? inBody(Object.values(sc.parts).filter((q) => q.kind === kind && q.origin === "body" && (q.stable === name || q.stableOthers?.includes(name))).map((q) => q.ref)) : []);
+  const here = (r: Ref | undefined, kind: "line" | "plane"): Ref[] => (r && sc.parts[r]?.kind === kind && sc.parts[r]?.origin === "body" ? [r] : []);
+  if (st.type === "edgeMod") {
+    const names = String(p.enames ?? "").split(";");
+    return [...new Set(st.parts.flatMap((r, i) => { const by = named("line", names[i] ?? ""); return (by.length ? by : here(r, "line")).flatMap((x) => withTwin(sc, x)); }))];
+  }
+  const by = named("plane", String(p.fname ?? ""));
+  let face = by.length ? by : here(st.parts[0], "plane");
+  if (!face.length) face = Object.values(sc.parts).filter((q) => {
+    if (q.kind !== "plane" || q.origin !== "body") return false;
+    if (p.cax !== undefined) return !!q.curved && Math.abs(q.curved.radius - Number(p.cr)) < 1e-3 && Math.hypot(q.curved.center[0] - Number(p.ccx), q.curved.center[1] - Number(p.ccy), q.curved.center[2] - Number(p.ccz)) < 1e-3;
+    const n = normalOfPlane(q), was = [Number(p.nx), Number(p.ny), Number(p.nz)] as const;
+    return !q.curved && !q.rounded && dot(n, was) > 1 - 1e-6 && Math.abs(dot(n, q.at) - Number(p.fd)) < 1e-3;
+  }).map((q) => q.ref);
+  return face.length === 1 && typeof pullOf(sc, st, face[0]!) !== "string" ? face : [];
+}
+
+/** Select what is still found, once the view's model is the kernel's answer for it. */
+function preselected(r: Repick, real: Scene): Repick {
+  const st = real.steps.find((x) => x.id === r.step);
+  if (r.found || !st || r.view.outcome.kernel?.stale) return r;
+  return { ...r, found: true, view: select(r.view, stillThere(r.view.history.scene, st)) };
+}
+
+export function startRepick(s: AppState, id: string): AppState {
+  if (!canRepick(s.session.history, id)) return s;
+  const r: Repick = { step: id, view: viewFor(s.session, id), found: false, derive: s.session.history.derive, commands: s.session.history.commands.length };
+  return { ...s, menu: null, drag: null, hoverPoint: null, repick: preselected(r, s.session.history.scene) };
+}
+
+/** The kernel has an answer: the view is made again from it (`main.ts`). */
+export function repickAnswered(s: AppState): AppState {
+  const r = repickOf(s);
+  if (!r) return s;
+  const scene = r.view.history.derive(r.view.history.scene);
+  const history = { ...r.view.history, scene, snapshots: [scene] };
+  return { ...s, repick: preselected({ ...r, view: { ...r.view, history, outcome: r.view.outcomeOf(history) } }, s.session.history.scene) };
+}
+
+/** The numbers of a step that say which edges or which face it works on. */
+const EDGE_REFS = ["ranks", "sigs", "enames", "ecuts", "eothers", "fbody", "face", "dface"];
+const FACE_REFS = ["nx", "ny", "nz", "fd", "px", "py", "pz", "cax", "cdx", "cdy", "cdz", "ccx", "ccy", "ccz", "cr", "clo", "chi", "cconvex", "fname", "fothers", "fcuts", "fbody", "early", "carry", "through"];
+
+/** The step's numbers with what says where it works taken from `made`; all else (its size) stays. */
+const replaced = (st: Step, made: Step["params"], keys: readonly string[]): Record<string, string | number> => ({
+  ...Object.fromEntries(Object.entries(st.params).filter(([k]) => !keys.includes(k))),
+  ...Object.fromEntries(Object.entries(made).filter(([k]) => keys.includes(k))),
+});
+
+/** The command that gives the step what was picked, or why it cannot. It is read off the step a new operation on the same pick would make. */
+function repickCommand(real: Scene, view: Scene, st: Step, picked: readonly Ref[]): Command | string {
+  const p = st.params;
+  if (st.type === "edgeMod") {
+    const got = picked.length ? startOp(view, picked, "edge") : null;
+    if (!got?.ok) return got?.why ?? "select lines or flat faces of the body first";
+    const round = got.op.round;
+    if (["end", "sizes", "mid", "q1", "q3"].some((k) => p[k] !== undefined) && !round?.vary) return "these edges cannot take a size that changes along them";
+    const two = p.d2 !== undefined && p.face !== undefined;
+    let dfaceIx = 0;
+    if (two) {
+      if (!round?.faces.length) return "these edges cannot take two distances";
+      // (the first distance stays on the side it was: the face that looks most the way the old one did)
+      const was = String(p.face).split(",").map(Number) as [number, number, number];
+      const like = round.faces.map((f) => dot(f.spec.split(",").map(Number) as [number, number, number], was));
+      dfaceIx = like.indexOf(Math.max(...like));
+    }
+    const made = opCommand(view, { ...got.op, value: (p.mode === "chamfer" ? -1 : 1) * Number(p.value), typed: "", ...(two ? { twoDist: true, dfaceIx } : {}) }, { raw: true });
+    if (made?.type !== "addStep") return made?.type === "refuse" ? made.why : "select lines or flat faces of the body first";
+    return { type: "setStepParams", id: st.id, parts: made.step.parts, params: replaced(st, made.step.params, EDGE_REFS), replace: true };
+  }
+  const op = picked.length === 1 ? pullOf(view, st, picked[0]!) : st.params.cax !== undefined ? "select a whole round wall of the body first" : "select a flat face of the body first";
+  if (typeof op === "string") return op;
+  const made = opCommand(view, { ...op, noEdit: true, value: Number(p.depth), typed: "" }, { raw: true });
+  if (made?.type !== "addStep") return made?.type === "refuse" ? made.why : "select a flat face of the body first";
+  const params = replaced(st, made.step.params, FACE_REFS);
+  if (canStayThrough({ type: "pushPull", params })) params.through = askAll(params, "pushPull"); // (the new face: whether the push comes out of the far side is asked afresh)
+  const carried = markPulls(view, { type: "addStep", step: { id: st.id, type: "pushPull", parts: [...picked], params } }, adoptHoles(real)); // (holes on the face go with it, as with a new pull)
+  return { type: "setStepParams", id: st.id, parts: [...picked], params: carried.type === "addStep" ? carried.step.params : params, replace: true };
+}
+
+function apply(s: AppState, r: Repick, env: Env): AppState {
+  const real = s.session.history.scene, st = real.steps.find((x) => x.id === r.step);
+  if (!st) return { ...s, repick: null };
+  const say = (message: string): AppState => ({ ...s, repick: { ...r, view: { ...r.view, message } } });
+  if (r.view.outcome.kernel?.stale) return say("the model is still being worked out: try again in a moment");
+  const made = repickCommand(real, r.view.history.scene, st, r.view.click.selection);
+  if (typeof made === "string") return say(made);
+  const done = run(s.session, made);
+  if (done.history === s.session.history) return say(done.message ?? "that could not be made"); // (refused: the pick stays, to choose others)
+  const why = done.outcome.kernel?.stale ? undefined : done.outcome.errors[st.id] ?? done.outcome.skipped?.[st.id];
+  return { ...s, repick: null, stepEdit: null, hoverPoint: null, session: why ? { ...done, message: brokenError(why, true)! } : done, ...(done.conflict ? { flash: { ...done.conflict, at: env.now } } : {}) };
+}
+
+/** A click takes an edge in or out (a face: all its edges); for a push / pull it picks the face. */
+function click(s: AppState, r: Repick, i: Extract<Intent, { type: "click" }>, env: Env): AppState {
+  const sc = r.view.history.scene, st = s.session.history.scene.steps.find((x) => x.id === r.step);
+  if (!st) return { ...s, repick: null };
+  if (i.count > 1) return s; // (the second click of a double click would take it straight out again)
+  const put = (view: Session): AppState => ({ ...s, repick: { ...r, found: true, view } });
+  if (r.view.outcome.kernel?.stale) return { ...s, repick: { ...r, view: { ...r.view, message: "the model is still being worked out: try again in a moment" } } };
+  const under = candidatesAt(sc, projector(s.cam, env.w, env.h).view(i.x, i.y), pickOpts({ ...s, ...BARE, session: r.view }));
+  const hit = under.map((c) => sc.parts[c.ref]).find((q) => q?.origin === "body" && (q.kind === "plane" || (st.type === "edgeMod" && q.kind === "line")));
+  if (!hit) return s;
+  const now = r.view.click.selection;
+  if (st.type !== "edgeMod") {
+    const op = pullOf(sc, st, hit.ref);
+    return put(typeof op === "string" ? { ...r.view, message: op } : select(r.view, [hit.ref]));
+  }
+  const got = startOp(sc, [hit.ref], "edge");
+  const edges = hit.kind === "line" ? withTwin(sc, hit.ref) : got.ok ? got.op.parts : []; // (a face: those of its edges that can be rounded)
+  if (edges.length && edges.every((e) => now.includes(e))) return put(select(r.view, now.filter((x) => !edges.includes(x))));
+  return put(got.ok ? select(r.view, [...new Set([...now, ...edges])]) : { ...r.view, message: got.why });
+}
+
+/** What still works while the pick is on: looking at the model, and pointing at it. */
+const LOOKING = new Set<Intent["type"]>(["hover", "hoverEnd", "orbit", "pan", "zoom", "turn", "swivel", "walk", "look", "standardView", "home", "fitAll", "resetView", "dragEnd"]);
+
+/** Every intent while the pick is on: a click picks, Enter or a right click applies, Esc leaves all as it was, looking goes on; nothing else does anything. */
+export function repickReduce(s: AppState, r: Repick, i: Intent, env: Env, open: (s: AppState, i: Intent, env: Env) => AppState): AppState {
+  if (i.type === "escape" || i.type === "cancelWork") return { ...s, repick: null, hoverPoint: null };
+  if ((i.type === "typed" && i.key === "Enter") || (i.type === "menu" && !i.button && !i.touch)) return apply(s, r, env);
+  if (i.type === "click") return click(s, r, i, env);
+  if (!LOOKING.has(i.type)) return s;
+  const n = open({ ...s, ...BARE, session: r.view }, i.type === "orbit" ? { ...i, view: true } : i, env); // (a drag only turns the view: it moves no part of it)
+  const back = Object.fromEntries(Object.keys(BARE).map((k) => [k, s[k as keyof AppState]])) as Partial<AppState>;
+  return { ...n, ...back, session: s.session, repick: { ...r, view: n.session } };
+}

@@ -9,6 +9,7 @@ import type { Scene } from "../operation/scene.ts";
 import { normalOfPlane } from "../operation/part.ts";
 import type { Op } from "./operations.ts";
 import { sectionsOf, valueOf } from "./operations.ts";
+import { typedLength } from "../shared/units.ts";
 import { patternValues, patternCentre } from "./pattern.ts";
 import type { Camera } from "./camera.ts";
 import { basis } from "./camera.ts";
@@ -188,7 +189,7 @@ export function moveOffset(scene: Scene, op: Op): Vec3 {
 /** The handles for the operation that is being set up (or whose handle shows up by itself), sized to the view (about a sixth of the view distance). */
 export function gizmoFor(scene: Scene, op: Op, cam: Camera, sphere = false): Gizmo | null {
   const L = cam.distance * settings.gizmo.sizeOfView;
-  if ((op.kind === "extrude" || op.kind === "pushpull" || op.kind === "offset" || op.kind === "hollow" || op.kind === "offsetplane") && op.origin && op.normal) {
+  if ((op.kind === "extrude" || op.kind === "pushpull" || op.kind === "offset" || op.kind === "hollow" || op.kind === "split" || op.kind === "offsetplane") && op.origin && op.normal) {
     // the arrow normal to the figure or the face, pointing both ways: drag it out to pull, in to push
     // (a pulled face whose number is measured back through the body, `in_2045`: one tip, out of the material; the dashed line the other way is what the number measures)
     // (a face of the body: a head at each end, the inward one ON the face and not inside the body, `in_2064`)
@@ -240,8 +241,8 @@ export function gizmoFor(scene: Scene, op: Op, cam: Camera, sphere = false): Giz
         return dot(u, sub(p, last.mid)) >= 0 ? u : scale(u, -1);
       };
       // the tip of each arrow stands at its distance along its face, so it follows the pointer as it is pulled; before there is a distance it has its own length
-      const first = op.typed !== "" ? Math.abs(Number(op.typed) || 0) : Math.abs(valueOf(op) ?? 0);
-      const second = (op.endTyped ?? "") !== "" ? Math.abs(Number(op.endTyped) || 0) : first;
+      const first = op.typed !== "" ? Math.abs(typedLength(op.typed) ?? 0) : Math.abs(valueOf(op) ?? 0);
+      const second = (op.endTyped ?? "") !== "" ? Math.abs(typedLength(op.endTyped!) ?? 0) : first;
       const reach = (d: number): number => (d > 1e-6 ? Math.max(d, 0.15 * HALF * L) : 1.6 * HALF * L); // (a very small distance still leaves an arrow that can be taken)
       return { centre: last.mid, handles: [arrowAlong("edge:d0", null, last.mid, into(faces[ix]!.spec), reach(first)), arrowAlong("edge:d1", null, last.mid, into(faces[(ix + 1) % n]!.spec), reach(second))] };
     }

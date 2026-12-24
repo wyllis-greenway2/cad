@@ -211,11 +211,18 @@ function resolveOwnRefs(steps: readonly Step[]): Step[] {
 /** A step made from a gear's record may name the steps before it of the same gear as `$0`, `$1`...: the names they were given, put in. */
 const named = (st: Step, before: readonly Step[]): Step => (st.parts.some((p) => p.includes("$")) ? { ...st, parts: st.parts.map((p) => p.replace(/\$(\d+)/g, (_, k: string) => before[Number(k)]?.id ?? "")) as Ref[] } : st);
 const ownedBy = (id: string) => (st: Step): boolean => st.params.gear === id;
-/** The steps that make the body of a gear, named (the scene's next names), with the scene they are added to: its counter is moved on past them. */
-export function ownedSteps(s: Scene, rec: GearRecord): { scene: Scene; steps: Step[] } {
+/** The ids a gear or planetary command gave the steps it made, by the gear or set and which step of it (`g_001/0`, `q_001/capStep`). Kept in the command (`keptStepIds`), so that made again after a change put in before it, its steps have the ids they had and what names them still finds them. */
+export type StepIds = Readonly<Record<string, string>>;
+/** The id for a step about to be made: the one the command kept for it, when no step has it; else the scene's next. */
+export const stepIdFor = (s: Scene, ids: StepIds | undefined, key: string): string => {
+  const kept = ids?.[key];
+  return kept && /^s_\d+$/.test(kept) && !s.steps.some((x) => x.id === kept) ? kept : nextId(s, "s");
+};
+/** The steps that make the body of a gear, named, with the scene they are added to: its counter is moved on past them. */
+export function ownedSteps(s: Scene, rec: GearRecord, ids?: StepIds): { scene: Scene; steps: Step[] } {
   let cur = s;
   const steps: Step[] = [];
-  for (const spec of ownedSpecs(s, rec)) { const st: Step = named({ ...spec, id: nextId(cur, "s") }, steps); steps.push(st); cur = bumpCounter({ ...cur, steps: [...cur.steps, st] }, st.id); }
+  for (const spec of ownedSpecs(s, rec)) { const st: Step = named({ ...spec, id: stepIdFor(cur, ids, `${rec.id}/${steps.length}`) }, steps); steps.push(st); cur = bumpCounter({ ...cur, steps: [...cur.steps, st] }, st.id); }
   const resolved = resolveOwnRefs(steps);
   if (resolved.some((st, i) => st !== steps[i])) { cur = { ...cur, steps: cur.steps.map((st) => resolved.find((n) => n.id === st.id) ?? st) }; resolved.forEach((st, i) => { steps[i] = st; }); }
   // a worm made for a wheel that is there already: its threads and cuts act on every piece that stands before them (a step that adds or cuts works on all the bodies made so far, and a thread touching the wheel's teeth would join it),
@@ -261,7 +268,7 @@ function swapBore(st: Step, lines: readonly Ref[], was: string | undefined, now:
   return { ...st, params: groups.length ? { ...rest, holes: groups.join(";") } : rest };
 }
 /** New numbers (and, if given, a new centre) for a gear. Refused if the numbers make no gear, or a constraint stands on a corner or side that would be gone. */
-function setGearCore(s: Scene, id: string, spec: GearSpec, at?: Vec3, turn?: number, follower?: GearRecord["follower"] | null): Result<Scene> {
+function setGearCore(s: Scene, id: string, spec: GearSpec, at?: Vec3, turn?: number, follower?: GearRecord["follower"] | null, ids?: StepIds): Result<Scene> {
   const rec = gearsOf(s).find((g) => g.id === id);
   if (!rec) return err(`gear ${id} does not exist`);
   const o = spec.cam ? camShapes(spec.cam) : outlineOf(spec);
@@ -283,7 +290,7 @@ function setGearCore(s: Scene, id: string, spec: GearSpec, at?: Vec3, turn?: num
   const at0 = steps.findIndex(own);
   let counter: Scene = { ...s, steps };
   const made: Step[] = [];
-  fresh.forEach((spec, i) => { const name = old[i]?.id ?? nextId(counter, "s"); const st: Step = named({ ...spec, id: name }, made); if (!old[i]) counter = bumpCounter({ ...counter, steps: [...counter.steps, st] }, name); made.push(st); });
+  fresh.forEach((spec, i) => { const name = old[i]?.id ?? stepIdFor(counter, ids, `${id}/${i}`); const st: Step = named({ ...spec, id: name }, made); if (!old[i]) counter = bumpCounter({ ...counter, steps: [...counter.steps, st] }, name); made.push(st); });
   const place = at0 < 0 ? kept.length : steps.slice(0, at0).filter((st) => !own(st)).length;
   const resolved = resolveOwnRefs(made);
   const turned = [...kept.slice(0, place), ...resolved, ...kept.slice(place)];
@@ -307,7 +314,7 @@ function withChamfer(chamfer: number | undefined, spec: GearSpec): GearSpec {
   const { chamfer: _c, ...rest } = spec;
   return rest;
 }
-export function setGear(s: Scene, id: string, spec0: GearSpec, at?: Vec3, turn?: number, link?: GearRecord["follower"] | null): Result<Scene> {
+export function setGear(s: Scene, id: string, spec0: GearSpec, at?: Vec3, turn?: number, link?: GearRecord["follower"] | null, ids?: StepIds): Result<Scene> {
   const rec = gearsOf(s).find((g) => g.id === id);
   let spec = spec0;
   const mateRec = rec && spec.bevel?.with ? gearsOf(s).find((g) => g.id === spec.bevel!.with) : undefined;
@@ -317,20 +324,20 @@ export function setGear(s: Scene, id: string, spec0: GearSpec, at?: Vec3, turn?:
   }
   const bv = spec.bevel;
   const other = rec && bv?.with ? gearsOf(s).find((g) => g.id === bv.with) : undefined;
-  if (!rec || !bv || !other || !other.spec.bevel || other.spec.bevel.with !== id) return setGearCore(s, id, spec, at, turn, link);
+  if (!rec || !bv || !other || !other.spec.bevel || other.spec.bevel.with !== id) return setGearCore(s, id, spec, at, turn, link, ids);
   const edited: GearRecord = { ...rec, spec, ...(at ? { at } : {}), ...(turn !== undefined ? { turn } : {}) };
   const follower = bv.dir !== undefined ? edited : other, anchor = bv.dir !== undefined ? other : edited;
   const fresh = (g: GearRecord): GearSpec => withChamfer(spec.chamfer, noOffset(bv.offset, { ...g.spec, teeth: g === edited ? spec.teeth : bv.mate, module: spec.module, ...(spec.pressure !== undefined ? { pressure: spec.pressure } : {}), bevel: { ...g.spec.bevel!, mate: g === edited ? bv.mate : spec.teeth, ...(bv.shaft !== undefined ? { shaft: bv.shaft } : {}), ...(bv.face !== undefined ? { face: bv.face } : {}), ...(bv.spiral !== undefined ? { spiral: bv.spiral } : {}), ...(bv.offset ? { offset: bv.offset } : {}) }, ...((bv.spiral !== undefined || bv.facegear !== undefined) && spec.backlash !== undefined ? { backlash: spec.backlash } : {}), ...(bv.facegear !== undefined && spec.crown ? { crown: spec.crown } : {}) }));
   const a2: GearRecord = { ...anchor, spec: fresh(anchor) };
   const pl = s.parts[a2.plane];
-  if (!pl || pl.kind !== "plane") return setGearCore(s, id, spec, at, turn);
+  if (!pl || pl.kind !== "plane") return setGearCore(s, id, spec, at, turn, undefined, ids);
   const f0 = fresh(follower);
   const placed = (a2.spec.bevel!.facegear !== undefined ? meshFace : meshBevel)(a2, pl.u, pl.v, { teeth: f0.teeth }, follower.spec.bevel!.dir ?? 0);
   if (!placed.ok) return err(placed.error);
   const f2: GearRecord = { ...follower, at: placed.value.at, turn: placed.value.turn, spec: { ...f0, bevel: { ...f0.bevel!, ...(placed.value.spec.bevel!.frame ? { frame: placed.value.spec.bevel!.frame } : {}) } } };
-  const first = setGearCore(s, a2.id, a2.spec, anchor === edited ? at : undefined, anchor === edited ? turn : undefined);
+  const first = setGearCore(s, a2.id, a2.spec, anchor === edited ? at : undefined, anchor === edited ? turn : undefined, undefined, ids);
   if (!first.ok) return first;
-  return setGearCore(first.value, f2.id, f2.spec, f2.at, f2.turn);
+  return setGearCore(first.value, f2.id, f2.spec, f2.at, f2.turn, undefined, ids);
 }
 /** A gear taken away: its record and its parts, and the constraints on them. A step made from it stays and is reported broken, as one made from a deleted figure is. */
 export function deleteGear(s: Scene, id: string): Result<Scene> {
@@ -363,7 +370,10 @@ export function gearOfSelection(s: Scene, ref: Ref): GearRecord | undefined {
   if (!p || p.origin === "drawn" || p.origin === "world" || !s.gears?.length) return undefined;
   const owner = p.kind === "body" ? p : p.of ? s.parts[p.of] : undefined; // (`of`: the body it is a face or an edge of, when there are several)
   const bodyId = owner ? (owner as { id?: string }).id : onlyBody(s);
-  const step = bodyId?.startsWith("x_") ? s.steps.find((st) => st.id === bodyId.slice(2) && (st.type === "extrude" || st.type === "chamferBody") && st.parts.length > 0) : undefined;
+  const made = bodyId?.startsWith("x_") ? s.steps.find((st) => st.id === bodyId.slice(2)) : undefined;
+  const own2 = typeof made?.params.gear === "string" ? s.gears.find((g) => g.id === made.params.gear) : undefined; // (a face of a bevel gear's, a worm's or a wheel's body: the step that began the body is the gear's own, whatever its kind)
+  if (own2) return own2;
+  const step = made && (made.type === "extrude" || made.type === "chamferBody") && made.parts.length > 0 ? made : undefined;
   if (!step) return undefined;
   return s.gears.find((g) => step.parts.every((r) => isMade(g.id, r)));
 }

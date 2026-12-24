@@ -53,7 +53,7 @@ function path(ready: Test, groups: readonly (readonly [string, string])[], item:
     const [id, name] = groups[i]!;
     out.push({ id: `${item}.${id}`, title: `Open ${name}`, say: `Click ${name} in the menu.`, how: "ring", when: (f) => away(f) && ready(f) && onRing(f, i ? groups[i - 1]![0] : "root"), target: [{ ringItem: id }] });
   }
-  out.push({ id: `${item}.ring`, title: "Open the circle menu", say: "Right-click an empty spot.", how: "rightclick", when: (f) => away(f) && !f.ring.open && ready(f) });
+  out.push({ id: `${item}.ring`, title: "Open the circle menu", say: "Right-click an empty spot.", how: "menu", when: (f) => away(f) && !f.ring.open && ready(f) });
   return out;
 }
 const hollowMenu = (ready: Test): Step[] => path(ready, menu, "op:hollow", "Hollow", notHollow);

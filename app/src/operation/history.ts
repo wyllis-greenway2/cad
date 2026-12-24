@@ -4,9 +4,10 @@ import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
 import type { Scene } from "./scene.ts";
 import type { Part } from "./part.ts";
+import { parseExpr, usesOf, evaluate } from "./parameters.ts";
 import { emptyScene } from "./scene.ts";
 import type { Command } from "./commands.ts";
-import { apply } from "./commands.ts";
+import { apply, UNKNOWN_COMMAND } from "./commands.ts";
 
 export interface History {
   readonly base: Scene;
@@ -183,10 +184,11 @@ function remake(h: History, scene: Scene, tail: readonly Command[], failed: Map<
  * A command done at an earlier cursor, put in at the cursor with the commands after it made again on top of it (`dec_insert_step`). A later command that cannot be made again does not refuse the change
  * (`in_2006`; it did): it is kept, marked as failed with its reason, and tried again the next time. The one refusal is about a move of steps among those later commands (`movedOver`).
  */
-function insertExec(h: History, c: Command, back?: Old): Result<History> {
+function insertExec(h: History, asked: Command, back?: Old): Result<History> {
   const tail = h.commands.slice(h.cursor);
-  const first = apply(h.scene, c);
+  const first = apply(h.scene, asked);
   if (!first.ok) return first;
+  const c = keptStepIds(asked, h.scene, first.value);
   const at = h.derive(first.value);
   const failed = new Map<Command, string>();
   const made = remake(h, at, tail, failed);
@@ -284,12 +286,38 @@ export function amend(h: History, index: number, c: Command, patch: (s: Scene) =
   return { ...h, commands, snapshots, scene, ...(undone ? { undone } : {}), ...(replaced ? { replaced } : {}), ...(failed ? { failed } : {}) };
 }
 
+/**
+ * `c` with the ids of the steps it made written into it, when it is a gear or planetary command (alone or in a batch): these take their step ids from the scene's counter as they are applied, so made again
+ * after a change put in before them (`remake`) their steps were renamed, and what named them lost them. A file saved before has none written: it is read as it was, and the ids that reading
+ * gives are written in the same way.
+ */
+export function keptStepIds(c: Command, before: Scene, after: Scene): Command {
+  const had = new Set(before.steps.map((x) => x.id));
+  const made: Record<string, string> = {};
+  const count = new Map<string, number>();
+  for (const st of after.steps) {
+    const gear = st.params.gear;
+    if (typeof gear !== "string") continue;
+    const i = count.get(gear) ?? 0;
+    count.set(gear, i + 1);
+    if (!had.has(st.id)) made[`${gear}/${i}`] = st.id;
+  }
+  for (const set of after.planetaries ?? []) for (const kind of ["carrierStep", "shellStep", "capStep"] as const) { const id = set[kind]; if (id && !had.has(id)) made[`${set.id}/${kind}`] = id; }
+  if (!Object.keys(made).length) return c;
+  const mark = (x: Command): Command => {
+    if (x.type === "batch") { const list = x.commands.map(mark); return list.some((y, i) => y !== x.commands[i]) ? { ...x, commands: list } : x; }
+    if (x.type !== "gear" && x.type !== "setGear" && x.type !== "planetary" && x.type !== "setPlanetary") return x;
+    return Object.entries(made).every(([k, v]) => x.stepIds?.[k] === v) ? x : { ...x, stepIds: { ...x.stepIds, ...made } }; // (the very command when nothing is new: the history's maps are kept by it)
+  };
+  return mark(c);
+}
 export function exec(h: History, c: Command): Result<History> { return place(h, c); }
 /** `exec`; with `back`, the command is a step that was taken out, put back as it was (`putBack`). */
-function place(h: History, c: Command, back?: Old): Result<History> {
-  if (h.inserting && h.cursor < h.commands.length) return insertExec(h, c, back);
-  const r = apply(h.scene, c);
+function place(h: History, asked: Command, back?: Old): Result<History> {
+  if (h.inserting && h.cursor < h.commands.length) return insertExec(h, asked, back);
+  const r = apply(h.scene, asked);
   if (!r.ok) return r;
+  const c = keptStepIds(asked, h.scene, r.value);
   const scene = h.derive(r.value);
   const order = doneOrder(h); // (the number of the new command is after every one of the list, those dropped here too: a step taken out to be made again keeps its own, `Old.done`)
   const old = back ? back.old : takenHere(h); // (the step taken out to be made again: remembered with the command that takes its place)
@@ -401,8 +429,8 @@ export function replay(base: Scene, commands: readonly Command[], cursor = comma
 /** Run a stepped piece of work to its end in one go. */
 export function drain<T>(g: Generator<void, T>): T { for (;;) { const r = g.next(); if (r.done) return r.value; } }
 /** `replay` a command at a time: it pauses (`yield`) between commands, never after the last, so the page can draw and answer the person while a big project is read (`in_3097`). */
-export function* replaySteps(base: Scene, commands: readonly Command[], cursor = commands.length, derive?: (s: Scene) => Scene, every = REPLAY_STEP): Generator<void, Result<History>> {
-  if (!derive || commands.length <= every || !commands.every(adding)) return yield* replayEachSteps(base, commands, cursor, derive);
+export function* replaySteps(base: Scene, commands: readonly Command[], cursor = commands.length, derive?: (s: Scene) => Scene, every = REPLAY_STEP, saved?: ReadonlySet<number>): Generator<void, Result<History>> {
+  if (!derive || commands.length <= every || !commands.every(adding)) return yield* replayEachSteps(base, commands, cursor, derive, saved);
   const d = derive;
   const first = newHistory(base, d);
   let scene = first.scene;
@@ -410,7 +438,7 @@ export function* replaySteps(base: Scene, commands: readonly Command[], cursor =
   const snapshots: Scene[] = [scene];
   for (let i = 0; i < n; i++) {
     const r = apply(scene, commands[i]!);
-    if (!r.ok) return yield* replayEachSteps(base, commands, cursor, derive);
+    if (!r.ok) return yield* replayEachSteps(base, commands, cursor, derive, saved);
     const whole = i >= n - KEEP_WHOLE - 1, derived = whole || (i + 1) % every === 0;
     scene = derived ? d(r.value) : r.value;
     snapshots.push(whole ? scene : derived ? lean(scene) : { ...scene, lean: true }); // (a scene not derived has no body parts to take out)
@@ -424,21 +452,77 @@ export function* replaySteps(base: Scene, commands: readonly Command[], cursor =
 export function replayEachStep(base: Scene, commands: readonly Command[], cursor = commands.length, derive?: (s: Scene) => Scene): Result<History> {
   return drain(replayEachSteps(base, commands, cursor, derive));
 }
-/**
- * Whether a command that does not apply names something the history made and no longer has (`id does not exist`, with a number the counter has passed): a change put in at an earlier step leaves such a command in the list,
- * marked as failed (`remake`), and the file that was saved then holds it. A name whose number was never reached is not that: the file is damaged.
+/*
+ * A command of a saved list that does not apply is one of two things: a command a change at an earlier step left in the list, marked as failed (`remake`, `in_2006`), or the mark of a damaged file. The file says
+ * which failed (`saved`, their places in the list: `ProjectFile.failed`), and those are kept whatever they are refused with. A file saved before it said so is judged by the words of the refusal (`keptByWords`).
+ * Either way a command whose step is not a whole one is no command a session made (`wholeSteps`).
  */
-function namesGone(why: string, s: Scene): boolean {
-  const m = /_(\d+)[^\s,]*(?:, which)? does not exist/.exec(why);
-  return !!m && Number(m[1]) <= s.counter;
+/** The refusals, other than for a name that is gone, that come of what the history holds and not of what the command says: a change put in at an earlier step can bring any of them about. */
+const KEPT_WORDS: readonly RegExp[] = [
+  /^there is nothing to repeat$/,
+  /is already repeated by another repeat or is a copy/,
+  / is already in a group$/,
+  / is a reference and cannot /,
+  / is not a (?:cross section plane|spline|circle|plane|drawn part|drawn line, arc or circle)$/,
+  /^a step in History is made from this figure/,
+  /^that would take away /,
+  /^there is no drawing/,
+  /^these two joints are linked already|^both ends of a link must be /,
+  /^body \S+ (?:has no pivot|is not glued|does not exist)$/,
+  /^the plane to project onto does not exist$/,
+  /^a constraint or a dimension is to this projection|^a line of the drawing starts from a corner of this projection/,
+  /^Text: (?:the step |\d+ steps |a constraint |a line |a letter's |the plane )/,
+];
+/** Commands refused for many reasons, all of them of what the history holds but those in `GIVEN_WRONG`: a parameter and what follows it, and a stretch. */
+const OF_THE_HISTORY: ReadonlySet<Command["type"]> = new Set<Command["type"]>(["setParameter", "removeParameter", "linkParam", "linkRelation", "stretch"]);
+/**
+ * A formula that could not be made whatever the history holds: a mistake in it, one that uses no name and has no value (or is no size for a dimension), or a parameter that uses itself. No session kept such a
+ * command, though the commands it is in can be refused for what the history holds too.
+ */
+const wrongFormula = (c: Command): boolean => {
+  if (c.type === "batch") return c.commands.some(wrongFormula);
+  if ((c.type !== "setParameter" && c.type !== "linkParam" && c.type !== "linkRelation") || c.expr === null) return false;
+  const uses = usesOf(c.expr);
+  if (typeof parseExpr(c.expr) === "string" || (c.type === "setParameter" && uses.includes(c.name))) return true;
+  if (uses.length) return false; // (what a name stands for is the history's)
+  const v = evaluate(c.expr, {});
+  return typeof v === "string" || (c.type === "linkRelation" && v <= 0);
+};
+/** Whether every step a command puts in has all of a step: the History names the row of a failed one from it. */
+const wholeSteps = (c: Command): boolean => {
+  if (c.type === "batch") return c.commands.every(wholeSteps);
+  if (c.type !== "addStep") return true;
+  const st = c.step as Partial<Scene["steps"][number]> | undefined;
+  return typeof st?.id === "string" && typeof st.type === "string" && Array.isArray(st.parts) && st.parts.every((r) => typeof r === "string") && typeof st.params === "object" && st.params !== null;
+};
+/** Refusals that are never read as a failed command in a file that does not say so: what is given is wrong in itself, or a thing is made twice. */
+const GIVEN_WRONG = /cannot be a parameter's name|^a scale must be more than nothing$| already exists$|is made already$/;
+const typesOf = (c: Command): Command["type"][] => (c.type === "batch" ? c.commands.flatMap(typesOf) : [c.type]);
+/** The highest number in the names a text holds (`d/e_001.p0`, `s_002`), or 0. */
+const highest = (text: string): number => [...text.matchAll(/_(\d+)/g)].reduce((n, m) => Math.max(n, Number(m[1])), 0);
+/** The names of what a command works on, where its refusal may not say them ("there is nothing to repeat"). */
+const worksOn = (c: Command): string => JSON.stringify(["parts" in c ? c.parts : null, "plane" in c ? c.plane : null]);
+/**
+ * Whether the words a command is refused with are those of one left failed by a change at an earlier step. `made` is the highest number the history has given a name (those of the commands that failed
+ * before this one too): a name beyond it was never made, and the file is damaged.
+ */
+function keptByWords(why: string, c: Command, made: number): boolean {
+  if (/^parameter \S+ does not exist$/.test(why)) return true; // (a parameter's name has no number to check)
+  const gone = /_(\d+)[^\s,]*(?:, which)? does not exist/.exec(why);
+  if (gone) return Number(gone[1]) <= made;
+  if (GIVEN_WRONG.test(why) || wrongFormula(c) || !(KEPT_WORDS.some((w) => w.test(why)) || typesOf(c).some((t) => OF_THE_HISTORY.has(t)))) return false;
+  return highest(`${why} ${worksOn(c)}`) <= made;
 }
-function* replayEachSteps(base: Scene, commands: readonly Command[], cursor: number, derive?: (s: Scene) => Scene): Generator<void, Result<History>> {
+function* replayEachSteps(base: Scene, commands: readonly Command[], cursor: number, derive?: (s: Scene) => Scene, saved?: ReadonlySet<number>): Generator<void, Result<History>> {
   let h = newHistory(base, derive);
+  let failedMade = 0; // (the highest number named by a command that failed: it did not move the scene's counter, and a later one may name what it would have made)
   for (const [i, c] of commands.entries()) {
     const r = exec(h, c);
     if (r.ok) h = r.value;
-    else if (namesGone(r.error, h.scene)) h = { ...h, commands: [...h.commands, c], cursor: h.cursor + 1, snapshots: thin([...h.snapshots, h.scene]), failed: new Map([...(h.failed ?? []), [c, r.error]]) }; // (it does nothing, as in the session that saved it)
-    else return r;
+    else if (r.error !== UNKNOWN_COMMAND && wholeSteps(c) && (saved?.has(i) || keptByWords(r.error, c, Math.max(h.scene.counter, failedMade)))) {
+      h = { ...h, commands: [...h.commands, c], cursor: h.cursor + 1, snapshots: thin([...h.snapshots, h.scene]), failed: new Map([...(h.failed ?? []), [c, r.error]]) }; // (it does nothing, as in the session that saved it)
+      failedMade = Math.max(failedMade, highest(JSON.stringify(c)));
+    } else return r;
     if (i + 1 < commands.length) yield;
   }
   let cur = h;

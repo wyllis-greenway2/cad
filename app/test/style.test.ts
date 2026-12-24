@@ -43,7 +43,10 @@ test("[in_2704] index.html and the type face: the page's own styles refer to the
   const known = new Set(styleProperties().map(([name]) => name));
   const used = [...html.matchAll(/var\((--[a-z0-9-]+)\)/g)].map((m) => m[1]!);
   assert.ok(used.length >= 5);
-  for (const name of used) assert.ok(known.has(name), name);
+  // (a measure of the layout is not of the table: the code sets it on the page as it lays it out, `in_3250`, the room the XYZ button's column takes on a small window)
+  const measured: Record<string, string> = { "--xyz-col": "ui/controls.ts" };
+  for (const [name, rel] of Object.entries(measured)) assert.ok(readFileSync(new URL(rel, SRC), "utf8").includes(`setProperty("${name}"`), `${name} is set by ${rel}`);
+  for (const name of used) assert.ok(known.has(name) || name in measured, name);
   assert.ok(!/system-ui/.test(html), "the type face is named, not typed");
   assert.ok(known.has("--font") && cssVariables().includes(`;--font:${FONT};`));
 });
@@ -190,7 +193,7 @@ test("[in_2704] the sizes the tables hold", () => {
   assert.deepEqual(SPACE_PX, { hair: 2, tight: 4, close: 6, row: 8, loose: 12, wide: 16, section: 24 });
   assert.deepEqual(PAD, { label: "2px 6px", field: "6px 8px", row: "8px 0", dense: "6px 0", card: "12px 16px" });
   assert.deepEqual(LAYER, { drawings: "4", stickyHead: "1", bubbleHover: "2", bubbleOpen: "3", onModel: "5", hint: "6", control: "7", bubble: "8", window: "9", menu: "10", doneNotice: "17", guideTag: "15", guideCard: "16", pointer: "30", drop: "50",
-    dialog: "1000", dialogCard: "1001", topButton: "1002", guideBar: "1003", guideTip: "1004", record: "1005", ringScrim: "1009", ring: "1010", guidePulse: "1011", tip: "1012", page: "1100", pageQuestion: "1101" });
+    dialog: "1000", dialogCard: "1001", topButton: "1002", guideBar: "1003", guideTip: "1004", record: "1005", ringScrim: "1008", guideSharp: "1009", ring: "1010", guidePulse: "1011", tip: "1012", page: "1100", pageQuestion: "1101" });
 });
 
 test("[in_2704] the words, an edge and a round corner are written out as the files wrote them", () => {

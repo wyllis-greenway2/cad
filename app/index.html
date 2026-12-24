@@ -19,6 +19,11 @@
   #status > div, #bottombar > [data-msgbox] { box-sizing: border-box; flex: none; max-width: min(100%, 620px); padding: var(--space-close) var(--space-wide); background: var(--c-paper); border: var(--line-hair) solid var(--c-line); border-radius: var(--radius-window); box-shadow: var(--shadow-control); }
   #bottombar > [data-msgbox]:not(#status):not(.savesign) { order: 0; align-self: center; }
   #status:empty { display: none; }
+  /* the circle menu blurs what is behind it, but not the guide's words on a phone: the bar is raised over the blur and everything else in it is blurred by itself */
+  html[data-guide-sharp] #bottombar { z-index: var(--layer-guide-sharp); }
+  html[data-guide-sharp] #bottombar > :not(#status), html[data-guide-sharp] #status > :not([data-lesson]) { filter: blur(6px); }
+  /* (and a press on what is blurred goes through to the menu's own backdrop, as it did) */
+  html[data-guide-sharp] #bottombar > :not(#status), html[data-guide-sharp] #bottombar > :not(#status) *, html[data-guide-sharp] #status > :not([data-lesson]), html[data-guide-sharp] #status > :not([data-lesson]) * { pointer-events: none !important; }
   html[data-keypad] #bottombar:not(:has(#status:not(:empty), [data-exit-isolate][data-on])) { display: none !important; } html[data-keypad] #bottombar > :not(#status):not([data-exit-isolate][data-on]):not(:has([data-exit-isolate][data-on])) { display: none !important; } /* (a line of the guide or a message still shows above the keypad, `in_3082`) */ /* (the keypad covers the white bar: the view has the room, `in_2961`) */
   #bottombar > :not(#status):not(.savesign) { order: 1; align-self: stretch; }
   html[data-xyz] #status { padding-right: var(--xyz-col); }

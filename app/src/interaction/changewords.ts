@@ -4,7 +4,7 @@ import type { Command } from "../operation/commands.ts";
 import type { Ref } from "../shared/ref.ts";
 import { bodyLabel } from "./panels.ts";
 
-const STEP: Record<string, string> = { extrude: "that extrusion", pushPull: "that push / pull of a face", hollow: "that hollowing", combine: "that combining of bodies", delete: "that delete", move: "that move of a body", rotate: "that turn of a body", scale: "that scaling", edgeMod: "that fillet or chamfer", pattern: "that repeat" };
+const STEP: Record<string, string> = { extrude: "that extrusion", pushPull: "that push / pull of a face", hollow: "that hollowing", split: "that split", combine: "that combining of bodies", delete: "that delete", move: "that move of a body", rotate: "that turn of a body", scale: "that scaling", edgeMod: "that fillet or chamfer", pattern: "that repeat" };
 
 /** " of Body 2" for a face or body that a step works on, else nothing. */
 const ofBody = (scene: Scene, parts: readonly Ref[]): string => {
@@ -30,6 +30,8 @@ export function changeWords(scene: Scene, c: Command): string {
     case "hideBodies": return "that hiding of a body";
     case "colorBodies": return "that colouring of a body";
     case "glassBodies": return "that glass of a body";
+    case "addSplit": return "that new split";
+    case "setSplit": case "updateSplit": return "that change to a split";
     case "addDrawing": return "that new drawing";
     case "setDrawing": return "that change to a drawing";
     case "shareBlock": return "that change of a linked field of the title block";
@@ -38,6 +40,8 @@ export function changeWords(scene: Scene, c: Command): string {
     case "moveDrawing": return "that change of the order of the sheets";
     case "sketchEyes": return "that showing or hiding of a sketch";
     case "movePart": return "that move of a point of a drawing";
+    case "setFits": return "that change of the surface clearances";
+    case "renameParameter": return "that renaming of a parameter";
     case "setRadius": return "that change of a radius";
     case "setSpline": return "that change of a curve";
     case "setConstruction": return c.on ? "that change to construction lines" : "that change back from construction lines";

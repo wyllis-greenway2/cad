@@ -1,6 +1,8 @@
 // Every change to the scene is a command: plain data that can be saved, replayed and undone (`dec_clean_engine_design` section 6).
 // `apply` is pure: it returns a new scene or says why the command cannot apply. Deleting a part removes the relations that used it in the same command,
 // so undo restores both.
+import type { SplitRecord } from "./scene.ts";
+import { fromData as fitsFrom, isUnused, type Fits } from "./fits.ts";
 import { sketchesOfStep } from "./ownership.ts";
 import { withAnchors } from "./anchors.ts";
 import { about } from "../math/rotation.ts";
@@ -19,7 +21,7 @@ import { gridOf } from "./drawing.ts";
 import { fieldKey, gridProblem } from "./titlegrid.ts";
 import { isSheetSize, isViewDir } from "./drawing.ts";
 import { bumpCounter, figureRefs, usesFigures, isSuppressed } from "./scene.ts";
-import { setParameter, removeParameter, linkParam, unlinked, linkRelation, relationUnlinked } from "./paramscene.ts";
+import { renameParameter, setParameter, removeParameter, linkParam, unlinked, linkRelation, relationUnlinked } from "./paramscene.ts";
 import { addGroup, removeGroup, withoutParts } from "./groups.ts";
 import { stretchScene } from "./stretch.ts";
 import { regionsOf } from "./regions.ts";
@@ -29,6 +31,7 @@ import { addProjection, deleteProjection, projectionsWithout, projectionsOf, pro
 import type { TextRecord, TextChange } from "./text.ts";
 import { addText, setText, deleteText, textsOf, textOfPart, withoutTexts, textsWithout, textsMoved, partsOfText } from "./text.ts";
 import { addGear, setGear, deleteGear, ownedSteps } from "./gearscene.ts";
+import type { StepIds } from "./gearscene.ts";
 import { addCoupling, setCoupling, deleteCoupling } from "./coupling.ts";
 import { setPivot, deletePivot } from "./pivot.ts";
 import { addPlanetary, setPlanetary, deletePlanetary } from "./planetary.ts";
@@ -67,11 +70,14 @@ export type Command =
   /** steps put at another place in the list of steps (`dec_feature_history_rows`, `in_2705`: a History row dragged): the steps named, in the order they have, come to stand before the step `before`, or at the end when it is null. One step, or the steps a gear, a cam or a planetary set is made of */
   | { type: "moveSteps"; ids: string[]; before: string | null }
   /** change numbers of a step that is already in the history (pulling a face the body has changes the step that made it: `in_173`) */
-  | { type: "setStepParams"; id: string; params: Record<string, number | string>; /** the step's parts too: a Subtract opened again with its sides swapped */ parts?: readonly Ref[]; /** the numbers given are all of the step's (a step opened again as it was made: what it no longer has is gone, `in_2139`) */ replace?: true }
+  | { type: "setStepParams"; id: string; params: Record<string, number | string>; /** the step's parts too: a Subtract opened again with its sides swapped */ parts?: readonly Ref[]; /** the numbers given are all of the step's (a step opened again as it was made: what it no longer has is gone, `in_2139`) */ replace?: true; /** of the numbers given, those tied to a formula that stay tied: the person did not set them, so each stays as the step has it when the command is made, also made again after a change before it that moved the number (`interaction/session.ts`, `keepingLinks`). Where it is said, also as none, a number `replace` takes away loses its tie */ keep?: readonly string[] }
   /** Move or turn a drawn figure in space like an object (`in_135`): its corners (and circles, lines) with the plane they lie on. `turns` are about the world axes through `pivot`, in order, then `translate`.
    *  If the plane is shared with other drawings (a world plane, a face of the body) the figure gets a new drawn plane, named `newPlane`. */
   | { type: "transformFigure"; parts: Ref[]; plane: Ref; newPlane: Ref; turns: { axis: 0 | 1 | 2; angle: number }[]; pivot: Vec3; translate: Vec3; /** made this many times bigger about `pivot`, after the turns (the same all ways; circles too) */ scale?: number; /** other planes that go with the same move or turn, whole (planes made from the plane, `in_2212`) */ planes?: Ref[]; }
   /** a drawing is made (`dec_drawings`): a sheet with its views; its id and its views' ids are new */
+  | { type: "addSplit"; split: SplitRecord }
+  | { type: "setSplit"; id: string; params: Record<string, number | string> }
+  | { type: "updateSplit"; id: string; from: string; stamp: string }
   | { type: "addDrawing"; drawing: Drawing; /** its place among the sheets; absent: last */ at?: number }
   /** a drawing changed: it is replaced by this one of the same id (a view added, moved or rescaled, the sheet or the title block changed) */
   | { type: "setDrawing"; drawing: Drawing }
@@ -125,6 +131,10 @@ export type Command =
   /** a manufacturing plan, one for a part, route and machine: put in the project's manufacturing section, replacing the one with the same `id` (`in_571`, `in_546`) */
   | { type: "setPlan"; plan: { id: string } }
   /** the clearance of the whole model, mm (`dec_hard_bodies`) */
+  /** the surface clearances (`dec_clearance_tool`), the whole of them, so a change is one step of undo */
+  | { type: "setFits"; fits: Fits }
+  /** a parameter gets another name, everywhere it is used (`dec_clearance_tool`) */
+  | { type: "renameParameter"; from: string; to: string }
   | { type: "setClearance"; value: number }
   /** break one group: what was in it stays, and a group inside it stays a group */
   | { type: "ungroup"; id: string }
@@ -140,8 +150,8 @@ export type Command =
   | ({ type: "setText"; id: string } & TextChange)
   | { type: "deleteText"; id: string }
   /** a gear that keeps its numbers (`gearscene.ts`, `dec_gear_tool`): its parts are made from this record; `setGear` gives it new numbers (and a new centre), `deleteGear` takes it away */
-  | { type: "gear"; id: string; plane: Ref; at: Vec3; spec: GearSpec; /** radians */ turn?: number; /** the gear it was meshed with (`GearRecord.meshWith`) */ meshWith?: string }
-  | { type: "setGear"; id: string; spec: GearSpec; at?: Vec3; /** the gear turned about its centre in its plane, radians (0 puts it back) */ turn?: number; /** a cam's follower (null takes it away) */ follower?: { mate: string; side: 1 | -1 } | null }
+  | { type: "gear"; id: string; plane: Ref; at: Vec3; spec: GearSpec; /** radians */ turn?: number; /** the gear it was meshed with (`GearRecord.meshWith`) */ meshWith?: string; /** the ids of the steps it made (`keptStepIds`), for this one and the three below */ stepIds?: StepIds }
+  | { type: "setGear"; id: string; spec: GearSpec; at?: Vec3; /** the gear turned about its centre in its plane, radians (0 puts it back) */ turn?: number; /** a cam's follower (null takes it away) */ follower?: { mate: string; side: 1 | -1 } | null; stepIds?: StepIds }
   | { type: "deleteGear"; id: string }
   /** a link between two joints (`coupling.ts`): the second moves by the ratio times what the first does */
   | { type: "couple"; a: string; b: string; ka: "turn" | "slide"; kb: "turn" | "slide"; ratio: number; id?: string }
@@ -151,8 +161,8 @@ export type Command =
   | { type: "pivot"; body: string; point: Vec3; dir: Vec3; /** where it goes back to (degrees from where it is drawn); null: none; not given: as it was */ rest?: number | null }
   | { type: "deletePivot"; body: string }
   /** a planetary set that keeps its numbers (`planetary.ts`, `dec_planetary_gears`): a sun, planets and a ring (gear records of their own) and an optional carrier; `setPlanetary` gives it new numbers (and a new centre or turn), `deletePlanetary` takes it all away */
-  | { type: "planetary"; id: string; plane: Ref; at: Vec3; spec: PlanetarySpec; /** radians */ turn?: number }
-  | { type: "setPlanetary"; id: string; spec: PlanetarySpec; at?: Vec3; turn?: number }
+  | { type: "planetary"; id: string; plane: Ref; at: Vec3; spec: PlanetarySpec; /** radians */ turn?: number; stepIds?: StepIds }
+  | { type: "setPlanetary"; id: string; spec: PlanetarySpec; at?: Vec3; turn?: number; stepIds?: StepIds }
   | { type: "deletePlanetary"; id: string }
   /** the whole model stretched by a factor along each world axis about a point (`dec_scale_axes`): the drawing and the distances of the steps, so the extrusions stay exact */
   | { type: "stretch"; factors: Vec3; pivot: Vec3; /** only this body of several (its name), or only these drawn parts (`in_390`) */ body?: string; parts?: Ref[] }
@@ -496,7 +506,10 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
     case "setStepParams": {
       const st = s.steps.find((x) => x.id === c.id);
       if (!st) return err(`step ${c.id} does not exist`);
-      return ok({ ...s, steps: s.steps.map((x) => (x.id === c.id ? unlinked({ ...x, ...(c.parts ? { parts: [...c.parts] } : {}), params: c.replace ? { ...(x.params.spare !== undefined ? { spare: x.params.spare } : {}), ...c.params } : { ...x.params, ...c.params } }, Object.keys(c.params)) : x)) }); // (a number typed over a tied one lets it go)
+      const untie = [...Object.keys(c.params).filter((k) => !c.keep?.includes(k)), ...(c.replace && c.keep ? Object.keys(st.links ?? {}).filter((k) => !(k in c.params)) : [])];
+      // (a kept number is the step's as it stands here, not the one written in the command: after a change at an earlier step the formula gives another, and the command made again left the number it had then beside it)
+      const kept = Object.fromEntries((c.keep ?? []).flatMap((k) => (st.params[k] === undefined ? [] : [[k, st.params[k]!]])));
+      return ok({ ...s, steps: s.steps.map((x) => (x.id === c.id ? unlinked({ ...x, ...(c.parts ? { parts: [...c.parts] } : {}), params: c.replace ? { ...(x.params.spare !== undefined ? { spare: x.params.spare } : {}), ...c.params, ...kept } : { ...x.params, ...c.params, ...kept } }, untie) : x)) }); // (a number typed over a tied one lets it go)
     }
     case "removeStep":
       if (!s.steps.some((x) => x.id === c.id)) return err(`step ${c.id} does not exist`);
@@ -524,6 +537,12 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
     case "removeParameter": return removeParameter(s, c.name);
     case "linkParam": return linkParam(s, c.id, c.key, c.expr);
     case "linkRelation": return linkRelation(s, c.id, c.expr);
+    case "addSplit":
+      if ((s.splits ?? []).some((r) => r.id === c.split.id)) return err(`${c.split.id} already exists`);
+      return ok({ ...s, splits: [...(s.splits ?? []), c.split] });
+    case "setSplit": case "updateSplit":
+      if (!(s.splits ?? []).some((r) => r.id === c.id)) return err("that split is not there any more");
+      return ok({ ...s, splits: s.splits!.map((r) => (r.id !== c.id ? r : c.type === "setSplit" ? { ...r, params: { ...r.params, ...c.params } } : { ...r, from: c.from, stamp: c.stamp })) });
     case "addDrawing": {
       if ((s.drawings ?? []).some((d) => d.id === c.drawing.id)) return err(`${c.drawing.id} already exists`);
       const bad = drawingProblem(c.drawing);
@@ -641,6 +660,11 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
       const materials = m ? { ...rest, [c.body]: m } : rest;
       return ok({ ...s, materials: Object.keys(materials).length ? materials : undefined });
     }
+    case "renameParameter": return renameParameter(s, c.from, c.to);
+    case "setFits": { // (the surface clearances, whole: `dec_clearance_tool`)
+      if (!fitsFrom(c.fits)) return ok(s); // (a project from the first trial of the tool has another shape: it opens, without those clearances)
+      return ok({ ...s, fits: isUnused(c.fits) ? undefined : c.fits });
+    }
     case "setClearance": return Number.isFinite(c.value) && c.value >= 0 ? ok({ ...s, clearance: c.value || undefined }) : err("the clearance is a distance of nothing or more");
     case "pattern": { const r = addPattern(s, { id: c.id, kind: c.kind, parts: c.parts, plane: c.plane, params: c.params, ...(c.path ? { path: c.path } : {}) }); return r.ok ? ok(bumpCounter(r.value, c.id)) : r; }
     case "setPattern": return setPattern(s, c.id, c.params);
@@ -655,17 +679,17 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
       const r = addGear(s, rec);
       if (!r.ok) return r;
       const made = bumpCounter(r.value, c.id);
-      return ok(ownedSteps(made, rec).scene); // (a gear that has a body made with it comes with the steps that make it, `in_598`, `in_608`)
+      return ok(ownedSteps(made, rec, c.stepIds).scene); // (a gear that has a body made with it comes with the steps that make it, `in_598`, `in_608`)
     }
-    case "setGear": return setGear(s, c.id, c.spec, c.at, c.turn, c.follower);
+    case "setGear": return setGear(s, c.id, c.spec, c.at, c.turn, c.follower, c.stepIds);
     case "deleteGear": return deleteGear(s, c.id);
     case "couple": return addCoupling(s, c);
     case "setCoupling": return setCoupling(s, c.id, { ...(c.ratio !== undefined ? { ratio: c.ratio } : {}), ...(c.ka ? { ka: c.ka } : {}), ...(c.kb ? { kb: c.kb } : {}) });
     case "deleteCoupling": return deleteCoupling(s, c.id);
     case "pivot": return setPivot(s, c.body, c.point, c.dir, c.rest);
     case "deletePivot": return deletePivot(s, c.body);
-    case "planetary": return addPlanetary(s, { id: c.id, plane: c.plane, at: c.at, spec: c.spec, ...(c.turn ? { turn: c.turn } : {}) });
-    case "setPlanetary": return setPlanetary(s, c.id, c.spec, c.at, c.turn);
+    case "planetary": return addPlanetary(s, { id: c.id, plane: c.plane, at: c.at, spec: c.spec, ...(c.turn ? { turn: c.turn } : {}) }, c.stepIds);
+    case "setPlanetary": return setPlanetary(s, c.id, c.spec, c.at, c.turn, c.stepIds);
     case "deletePlanetary": return deletePlanetary(s, c.id);
     case "batch": {
       let cur = s;

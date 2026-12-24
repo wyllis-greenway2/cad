@@ -41,11 +41,11 @@ const click = (st: AppState, p: Vec3) => { const [x, y] = projector(st.cam, env.
 const enter = (st: AppState) => reduce(st, { type: "typed", key: "Enter", shift: false }, env);
 const toggle = (st: AppState, mask: number) => reduce(st, { type: "cut", act: "toggle", mask }, env);
 const lastStep = (s: Session) => scene(s).steps.at(-1)!;
-/** Subtract with both blocks cut by the bar: the bodies are clicked (a block first, so it adds; then the bar and the other block, marked −), then those two marks are turned over. */
+/** Subtract with both blocks cut by the bar: the bodies are clicked (a block first, so it adds; then the other block and the bar, marked −), then the other block's mark is turned over to +. */
 function subtracting(): AppState {
   let st = reduce(start(three()), { type: "runAction", id: "combine:subtract" }, env);
   st = click(st, [5, 10, 10]); st = click(st, [45, 10, 10]); st = click(st, [25, 10, 6]);
-  return toggle(toggle(st, 2), 4);
+  return toggle(st, 2);
 }
 const flip = (st: AppState, act: "fuse" | "discard" | "split") => reduce(st, { type: "cut", act }, env);
 
@@ -175,7 +175,7 @@ test("[in_2705] a step opened again by its pencil has its marks as they were; un
   assert.equal(back.session.history.commands.length, made.session.history.commands.length);
 });
 
-test("[in_2705] the History row of a Subtract or an Intersect has a pencil, though the step has no number; an Add has none (seen missing in a page, `in_2740`)", () => {
+test("[in_2705] the History row of a Subtract or an Intersect has a pencil, though the step has no number; so has an Add of two bodies or more (seen missing in a page, `in_2740`)", () => {
   const rowOf = (st: AppState) => { const id = lastStep(st.session).id; return panelOf("history", scene(st.session), [], {}, null, st.session.history)!.rows.find((r) => r.id === id)!; };
   const sub = rowOf(enter(subtracting()));
   assert.equal(sub.reopen, BOOLEAN_PENCIL, "the pencil that opens the tool again");
@@ -183,7 +183,7 @@ test("[in_2705] the History row of a Subtract or an Intersect has a pencil, thou
   const both = rowOf(enter(reduce(start(three(), [A, BAR]), { type: "runAction", id: "combine:intersect" }, env)));
   assert.equal(both.reopen, BOOLEAN_PENCIL);
   const add = rowOf(enter(reduce(start(three(), [A, BAR]), { type: "runAction", id: "combine:add" }, env)));
-  assert.equal(add.reopen, undefined, "an Add is not opened again");
+  assert.equal(add.reopen, BOOLEAN_PENCIL, "an Add opens again too, every body at plus");
 });
 
 test("[in_2705] a step of an older file opens with what it kept: `keep: 1` shows a Delete negative off, and a change writes it the new way", () => {
@@ -202,7 +202,7 @@ test("[in_2705] a step of an older file opens with what it kept: `keep: 1` shows
 
 test("[in_2705] a body the tool takes away is drawn as a faint outline while the pointer is on it", () => {
   const asked = reduce(start(three(), [A, BAR]), { type: "runAction", id: "combine:subtract" }, env);
-  const [x, y] = projector(asked.cam, env.w, env.h).project([35, 10, 6]);
+  const [x, y] = projector(asked.cam, env.w, env.h).project([25, 10, 6]); // (over the gap, where the bar is seen: further along it is inside the second block)
   const over = reduce(asked, { type: "hover", x, y }, env);
   assert.ok((frameOf(over, env).preview?.faint?.length ?? 0) > 0);
   assert.equal(frameOf(asked, env).preview?.faint, undefined);

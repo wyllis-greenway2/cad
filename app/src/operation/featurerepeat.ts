@@ -17,7 +17,7 @@ export const featureOf = (st: Pick<Step, "type" | "params">): string | null => (
 
 /** The plain name of a kind of step, for the sentence that says it cannot be repeated on its own yet. */
 const KIND_WORDS: Partial<Record<Step["type"], string>> = {
-  pushPull: "a push / pull of a face", edgeMod: "a fillet or chamfer", revolve: "a revolve", loft: "a loft", sweep: "a sweep", hollow: "a hollow", move: "a move", rotate: "a turn", scale: "a scale",
+  pushPull: "a push / pull of a face", edgeMod: "a fillet or chamfer", revolve: "a revolve", loft: "a loft", sweep: "a sweep", hollow: "a hollow", split: "a split", move: "a move", rotate: "a turn", scale: "a scale",
   pattern: "a repeat", combine: "a Boolean", reshape: "a reshaped part of a body", import: "an imported body", importMesh: "an imported mesh", delete: "a delete",
 };
 /** What can be repeated on its own so far, said after every refusal. */
@@ -85,6 +85,14 @@ export function placesOf(p: Step["params"]): Place[] {
   const six = p.mode === "circular" ? ["count", "angle", "axis", "px", "py", "pz"].map(num) : ["nx", "dx", "ny", "dy", "nz", "dz"].map(num);
   const list = placements(p.mode === "circular" ? "circular" : "linear", [...six, ...frame]); // (`placements` reads the mover's axes after the six numbers)
   return list.map((c) => (c.turn ? turned(c.turn.dir ? aboutDir(unit(c.turn.dir) ?? [0, 0, 1], c.turn.angle) : about(c.turn.axis, c.turn.angle), c.turn.pivot) : { turn: IDENT, shift: c.move, flip: false }));
+}
+
+/** The number of each copy's place in a grid, in the order `placesOf` lists them: i + 1000 j + 1000000 k (no count passes 200), the number the kernel names a repeated body's faces by too. */
+export function gridPlaces(p: Step["params"]): number[] {
+  const [nx, ny, nz] = ["nx", "ny", "nz"].map((k) => Math.max(1, Math.round(Number(p[k] ?? 0))));
+  const out: number[] = [];
+  for (let i = 0; i < nx!; i++) for (let j = 0; j < ny!; j++) for (let k = 0; k < nz!; k++) if (i || j || k) out.push(i + 1000 * j + 1000000 * k);
+  return out;
 }
 
 /**

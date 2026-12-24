@@ -29,6 +29,7 @@ export const KEY_ACTIONS: KeyAction[] = [
   { id: "save", label: "Save", group: "File" }, { id: "open", label: "Browse files", group: "File" },
   { id: "projects", label: "Open (the projects kept here)", group: "File", run: "import" }, { id: "backupAll", label: "Back up all projects", group: "File", run: "backupall" },
   { id: "drawings", label: "Drawings / 3D modeling", group: "File", run: "drawings" }, // (into a drawing from the model, and back to the model from a drawing, `dec_drawings`, `in_2737`; which keys act on a sheet is `sheetkeys.ts`, `in_2739`)
+  { id: "scanPart", label: "Scan part", group: "File", run: "scan:part" }, // (no key at first, `dec_scan_part`)
   { id: "projectNew", label: "New project", group: "File", run: "projectnew" },
   { id: "parameters", label: "Parameters", group: "File", run: "parameters" }, { id: "settings", label: "Settings page", group: "File", run: "settingspage" }, { id: "tutorial", label: "Open or close the tutorial", group: "File", run: "learn" }, { id: "helpwindow", label: "Help and feedback", group: "File", run: "help" },
   { id: "clearCache", label: "Clear cache", group: "File", run: "clearAnswers" }, { id: "fullscreen", label: "Full screen", group: "File", run: "fullscreen" },
@@ -47,9 +48,10 @@ export const KEY_ACTIONS: KeyAction[] = [
   { id: "cEqual", label: "Equal", group: "Constraints", run: "c:equal" }, { id: "cMidpoint", label: "Midpoint", group: "Constraints", run: "c:midpoint" }, { id: "cSymmetric", label: "Symmetric", group: "Constraints", run: "c:symmetric" },
   { id: "cFixed", label: "Fix", group: "Constraints", run: "c:fixed" }, { id: "collide", label: "Collide", group: "Constraints", run: "body:hard" },
   { id: "extrude", label: "Push pull", group: "Shape" }, { id: "edge", label: "Fillet chamfer", group: "Shape" }, { id: "move", label: "Move", group: "Shape" }, { id: "rotate", label: "Rotate", group: "Shape" }, { id: "scale", label: "Scale", group: "Shape" }, { id: "align", label: "Align", group: "Shape" }, // (Align has no usual key yet: "a key for Align" is not decided, `dec_body_alignment`)
-  { id: "hollow", label: "Hollow", group: "Shape", run: "op:hollow" }, { id: "revolve", label: "Revolve", group: "Shape", run: "op:revolve" }, { id: "loft", label: "Loft", group: "Shape", run: "op:loft" }, { id: "sweep", label: "Sweep", group: "Shape", run: "op:sweep" },
+  { id: "hollow", label: "Hollow", group: "Shape", run: "op:hollow" }, { id: "split", label: "Split body", group: "Shape", run: "op:split" }, { id: "revolve", label: "Revolve", group: "Shape", run: "op:revolve" }, { id: "loft", label: "Loft", group: "Shape", run: "op:loft" }, { id: "sweep", label: "Sweep", group: "Shape", run: "op:sweep" },
   { id: "booleanAdd", label: "Boolean: Add", group: "Shape", run: "combine:add" }, { id: "booleanSubtract", label: "Boolean: Subtract", group: "Shape", run: "combine:subtract" }, { id: "booleanIntersect", label: "Boolean: Intersect", group: "Shape", run: "combine:intersect" }, { id: "booleanParts", label: "Boolean: Parts", group: "Shape", run: "combine:parts" },
   { id: "fasteners", label: "Fastener tool", group: "Shape", run: "tool:fasteners" },
+  { id: "clearances", label: "Clearances", group: "Shape", run: "fit:tool" },
   { id: "play", label: "Play", group: "Motion", run: "motion:play" }, { id: "linkJoints", label: "Link joints", group: "Motion", run: "motion:link" },
   { id: "pivot", label: "Pivot / stop turning", group: "Motion", run: "motion:pivot" }, { id: "glue", label: "Glue / unglue", group: "Motion", run: "motion:glue" }, // (one button for a thing and its undoing in the ring, `in_2110`: one key here)
   // the assembly aids of the ring's Move group (`dec_feature_assembly_aids`, `in_2704`): no key at first, as the rest of the ring (`in_2705`)

@@ -69,6 +69,8 @@ export const lengthBoxText = (mm: number): string => boxText(lengthOut(mm), usua
  * measurements to be read at a glance: with fewer places 0.1, 0.2 and 0.3 mm would all read "0 mm", and "under 0.05 mm" would read "under 0 mm". More places chosen are shown.
  */
 export const lengthSetText = (mm: number): string => lengthBoxText(mm);
+/** A length as the text a box is filled with when what it holds is to be read back unchanged (the further sizes of a step opened again): all its figures, in the system in use. */
+export const lengthExactText = (mm: number): string => toPlaces(lengthOut(mm), 9);
 /** `lengthSetText` with its unit after it. */
 export const lengthSetWithUnit = (mm: number): string => `${lengthSetText(mm)} ${unitName("mm")}`;
 /** A length said roughly in a note ("about 12.3 mm apart"): one place fewer than `lengthText` while the Decimals choice is Standard (one in mm, three in inches), and the places chosen otherwise. */

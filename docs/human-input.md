@@ -14034,29 +14034,459 @@ The answers to two questions during that fix: may the related test files be run 
 
 > Yes, merge it (Recommended)
 
+## in_3366 — 2026-12-24 — directive
+
+> Okay can you help me work on the file doctor? The idea is that it would be able to help repair or improve the quality of bad files. What scope do you think it should have? I think it should at least be able to improve the quality of STL files, specifically because other cad programs deliberetly coarse them in order to try to make users pay more money, I want to help these users by reparing the quality of files that have been deliberetly damaged to try to hold their parts hostage, I think this is a key product attribute that will make customers happy
+
+## in_3367 — 2026-12-24 — approval
+
+(to "Should I build that prototype?": a throwaway prototype of the file doctor's first stage, restoring a coarse STL)
+
+> okay lets do it. Do we already have any of that built? or do we need to build from scratch?
+
+## in_3368 — 2026-12-24 — directive
+
+Said after the deeper mini lessons were pushed, on the app faults listed with them and on the tutorial.
+
+> Yes please fix those faults, also there are a few other issues with the tutorial, in many lessons the animation box says right click to open circle menu but that box animation doesn't actually show that, can we have the box animation and the real world animation actually show opening the circle menu when that is what is wanted? also there are lots of situations where the real world clicker animates clicking on real world geometry just by accident because it is under the animation cursor, for example clicking directly on origin, or the world plane, or on the center of a mover orb, or arrow pull handles or bubbles. When these are just accidentally under the cursor animation but not actually intended to be clicked on for the lesson step it can be confusing because it appears as though the animation is asking you to click on this specific thing. Also the boolean tool changed, I think another Claude updated the tutorial for it but you may want to double check the boolean tool tutorial as well. Also the animation instruction box blurs when the circle menu is open, perhaps we should make that (and or the instruction text on small screens when the animation box goes away) stay unblurred even with the circle menu open. Also the drop down arrow on the lesson drop down is so far right that it is partially hanging off the button, we should position that more left
+
+## in_3369 — 2026-12-24 — directive
+
+Said on the list of app faults being mended: item 4 was "a typed or locked face shows no number or lock until you try to drag it", item 5 "scale has no number boxes until you pull or type, and stretching in only one or two directions leaves no History step".
+
+> 4 is correct, it isn't supposed to show you anything till you try to pull it, 5 is sorta correct, it is supposed to show the value when you click the pull arrow,
+
+## in_3370 — 2026-12-24 — directive
+
+> Add ring fillets first, I don't actually have coarse stl exports, do you think you can find some real ones online or make a few of your own for you to test on and for me to test with too?
+
+## in_3371 — 2026-12-24 — directive
+
+> Okay lets plan on working on honesty, but before we do so, where are we? are we in the realm of usable? are we comparable to other mainstream cad programs? Do we have any fixes left for known problems that we should apply? I know you had agents working on something earlier.
+
+("honesty" is the word of the AI's last answer: when the app is not sure it found the same face or edge, it says so and lets the person pick again. Planning it is wanted; nothing about how is decided. No tests authorised.)
+
+## in_3372 — 2026-12-24 — directive
+
+> okay can we build this into the actual app and then we can go back to improving the screws etc, but first can you tell me what is the plan for the UI? when and how does the part doctor show up and what does it look like?
+
+## in_3373 — 2026-12-24 — directive
+Asks to brainstorm a part splitter: a part broken into puzzle pieces that fit back together, mainly for parts too big for a printer but generic; cut and joint placement are key; the machine imposes the limits.
+
+> Can you help me work on this app? I want to build a part splitter to take a part and break it into smaller puzzle pieces that can fit back together. I think this would primarily be used for 3d printers where the part is too big to fit in the print area. But I dont think it should be built exclusively for this because it could be generic. I think the key attributes to make this a useful too would be the specific orientation and break point of pieces, and then the specific shape and orientation of joint sockets, this can also be complicated by the fact that different machines have different requirements like for example overhang limits on 3d printers. So I think we should try to make this generic as much as possible, and then the specific machine will impose orientation and joint type and orientation limits. Can you help me brainstorm how this tool might work?
+
+## in_3374 — 2026-12-24 — directive
+Build the 3D printer version of the part splitter first; first look up existing tools and what people love, hate and complain about.
+
+> Lets build the 3d printer version first because I think it will be the most useful. First can you lookup online about other tools that already do this. What to people love and hate about those tools? What are some of the compliants and pain points?
+
+## in_3375 — 2026-12-24 — directive
+Parts are mostly the app's own models (imports come into the app first); wants auto and manual splitting that are interchangeable: cuts and joints each by hand or automatic, and whatever is automatic editable by hand. Asks how.
+
+> Mostly our own models, even if it is downloaded meshes they will be imported into our cad and always in our context. So here is what I am thinking, we should probably have an auto and a manual method, they should probably be interchangable. So you can manually select where to cut a part manually select what joint types and where to position them, but you could also have it auto do either or both those things, and then you could manually edit whatever it auto did. How can we do that?
+
+## in_3376 — 2026-12-24 — preference
+Answers the AI's question: when the part changes, automatic cuts and joints wait until asked before redoing themselves.
+
+> Wait until I ask
+
+## in_3377 — 2026-12-24 — approval
+Approves building step 1 of the splitter: one flat cut by hand, giving two pieces.
+
+> Build step 1
+
+## in_3378 — 2026-12-24 — directive
+Asks to merge the splitter's branch into `claude/exciting-ptolemy-rdfums` to test it.
+
+> can you merge into claude/exciting-ptolemy-rdfums branch please so I can test it?
+
+## in_3379 — 2026-12-24 — approval
+
+(to "Should I build preview and save first, or wait until the result is an editable solid?")
+
+> Preview and save first
+
+## in_3380 — 2026-12-24 — directive
+
+(with a screenshot: an imported coarse bearing, the import's message, no Restore button)
+
+> Okay I imported this part, should I see a button to fix it? how do I doctor it?
+
+## in_3381 — 2026-12-24 — directive
+Corrects the AI: the splitter belongs in `app/` on `claude/exciting-ptolemy-rdfums`, not in `next/`.
+
+> woah 2000 commits difference doesn't sound right, which branch did you originally make your branch from? it should have been claude/exciting-ptolemy-rdfums in /app not /next
+
+## in_3382 — 2026-12-24 — directive
+Approves the AI's three steps (remove its `next/` code, rebuild step 1 in `app/` from the latest branch, type-check and push), asks for `claude/exciting-ptolemy-rdfums` to be the default branch, and for `next/` to be removed with a copy kept.
+
+> yes can you do what you propose 1 2 and 3 and set claude/exciting-ptolemy-rdfums as the default branch, and remove next/ so that this doesn't happen again, we should keep an old copy of /next somewhere in case we need to reference it later but all claudes always mistakenly fall into that trap
+
+## in_3383 — 2026-12-24 — directive
+
+> okay lets do the fixes worth doing now, then work on the honesty
+
+(the answer to "Should I apply the four small fixes and then run a full testing session?": the four fixes listed in the message (the broken-round message, the unsure note for a sketch on a divided face, grid repeat copy numbering, gear step ids), then the honesty work in the order listed: a visible mark in the History on an unsure step, a way to pick a lost face or edge again, warnings on the guesses that are silent. A testing session was not asked for.)
+
+## in_3390 — 2026-12-24 — directive
+
+> okay lets get the tests green, also before we run them all maybe we should just check if they are even applicable anymore? some unit tests were written a long time ago and a lot changed, and also maybe we should review if we need more unit tests to lock in new behavior that we have now? So maybe review the unit test system overall, then run the tests?
+
+
+## in_3391 — 2026-12-24 — directive
+
+(after the first testing run, to the list of real faults found: a saved project that can fail to reopen, a formula silently lost on a reopened step)
+
+> fix the save that won't reopen and the lost formula
+
+## in_3392 — 2026-12-24 — directive
+Opens a brainstorm on a clearance tool: faces assigned to named families, clearance profiles applied to a family, and the open questions of what the number does, threads, and when it is applied.
+
+> Can you help me work on this app? I am imagining a clearance tool. Here is how I think it would work, I think it would be something somewhat like a parameter, and belong to surfaces. We need to brainstorm how it could work because I am not to sure, but the core idea is that surface of a part need to interact with other parts and they need to have clearances. These clearances should probably be in families so that all groups can easily be updated together and kept track as a variable. The UI needs to be clear and obvious so you can see edit and assign surface areas to a family. It also probably needs to be tied into automatic things like for example the fastener or hardware tool which applies sockets into parts to receive hardware. There are other variables that in the real world change the need for clearances, these are material choices of either or both seating parts, temperature ranges with those materials, humidity ranges with those materials, manufacturing methods for the parts, specific machines, for example machining and 3d printing, casting, laser cutting, probably all need different clearances, and even within those families specific 3d printers all print differently and would have different clearances. So how can we build a simple tool to help resolve this complexity? I am thinking it is just very simple, you can select surfaces and assign them to clearance families. Once in a family group, it can have clearance profiles applied. For example a user could define a bearing socket group, and a slip1 profile. The bearing socket group is just all the surfaces they added to a family of that name. The slip 1 profile is a clearance modify number saying that this profile needs to add or subtract x amount to let the part seat correctly. There are a few things I am unsure about. What does the clearance profile actually do? For example does subtracting just pull faces inward to normal? how does this work for holes and curved surfaces? what about flat open surfaces? Does it always work in 3d? Also what about complex shapes like a threaded screw lid? should it apply a scale instead of face movement? Or maybe you have both? or maybe it is the same thing but depends if specific faces are selected to the group or bodies? bodies scale, faces shift? And when and how exactly does this modifier get applied? For example if you want to model to the true surface, because you don't know what clearance you are going to add, then should it always show the original surface and only show the modifier in the clearance tool? and how do you make sure it gets applied at times the user needs? like during export to print or manufacture? It seems like a tricky UI question.
+
+## in_3393 — 2026-12-24 — directive
+Proposes how the clearance tool works: true model, face groups paired with positive or negative modifiers kept in their own families, a translucent unpickable ghost of the modified surface, a button on selected faces, and measuring of original, clearance and result.
+
+> Okay how about this, parts are always modeled in their perfect size true form, clearances can be applied to any surface they can be grouped in any family you define. The modifiers that get applied can be positive or negative modifiers and the modifiers are also made in any families you want and then paired with a group. The way this works in the UI is it still shows and allows the user to interact and modify the bodies pure surfaces. The modified surface is shown in ghost surfaces. Rendering those might be tricky, I think to solve that the modifier should basically be its only little body that has a colored translucent surface that is dominant when exactly on the same surface as a body part but it is not s electable. So for example if a hole had a negative clearance, then you would see the original body hole, and they a pipe like thing inserted in it, the thickness of the pip wall would be seen, and the inside of the pipe hole would be seen as those surfaces overlay the surfaces of the real model. If it was a positive one like for example over the surface of a rod, then it would look as if the rod was wrapped with a translucent blanket pipe, the original body surface is still s electable right through the body blanket pipe. When you select those surfaces there should probably be a button to modify clearance. The measurement tool probably needs to understand that these surfaces need to measure part original, clearance, and the value after clearance would be applied.
+
+## in_3394 — 2026-12-24 — approval
+Approves that positive adds material; rejects ghosts showing through the model: clearances stay quiet unless a surface of theirs is clicked, and in the clearance tool a family's are shown with the body see-through.
+
+> sure positive adds material, also I would not actually default to have the clearences show through the model at all, that would get very cluttered and messy looking. How about we have them be entirely quiet, except when you click on one of their surface then it shows up, or in the clearence tool it can show all clearances in a family and maybe in those cases the model can be wireframe to help you select hidden body surfaces to apply them to and it would also allow you to see them all even if hidden in sockets and stuff. So rather than make the clearances show through the body, just make the body wirefram semi transparent.
+
+## in_3395 — 2026-12-24 — directive
+Asks for the throwaway prototype of the clearance ghost look.
+
+> Build the prototype
+
+## in_3396 — 2026-12-24 — approval
+After trying the clearance ghost prototype.
+
+> Ghost looks right
+
+## in_3397 — 2026-12-24 — approval
+Asked "Accept the clearance design and plan the real build?": accepts the design and asks for the plan.
+
+> Accept and plan it
+
+## in_3398 — 2026-12-24 — directive
+Asks for stage 0 of the clearance plan, the engine trial.
+
+> Start the engine trial
+
+## in_3399 — 2026-12-24 — directive
+Sent in place of an answer to the AI's question about testing the face-move fix: another Claude is on the problem; asks whether the clearance tool can go ahead without the fix.
+
+> Actually I have another claude working on this problem, can we proceed to finish the clearance tool or do we need these bugs fixed first?
+
+## in_3400 — 2026-12-24 — directive
+Asks for a prompt that tells the other Claude about the face-move faults; building follows.
+
+> Can you please give me a prompt I can give to the other claude to make sure he is aware of these specific issues you found? After that we can start building
+
+## in_3401 — 2026-12-24 — directive
+Starts the build of the clearance tool, export left out, as the AI's question said.
+
+> Start building now
+
+## in_3402 — 2026-12-24 — directive
+Asks how to try the tool in the app, and says the work should have started from `claude/exciting-ptolemy-rdfums`, whose app is `app/`, not `next/`.
+
+> How do I try it in the app? also before we go too far, what branch was your code originally from? it should have been claude/exciting-ptolemy-rdfums which has the latest stuff in /app not /next
+
+## in_3403 — 2026-12-24 — directive
+Asks for the clearance work to be checked against `app/` on `claude/exciting-ptolemy-rdfums`, merged if it applies, and worked from there.
+
+> Yes can you see if your work is applicable in claude/exciting-ptolemy-rdfums in /app and if so can you try to merge it and then we can work from there?
+
+## in_3404 — 2026-12-24 — directive
+(first asking, then answering "Push the clearance tool to claude/exciting-ptolemy-rdfums and work there from now on?") The clearance work goes onto the main line, and this session works there.
+
+> okay is it on claude/exciting-ptolemy-rdfums ? should we just start working directly on that branch?
+
+> Push and work there
+
+## in_3405 — 2026-12-24 — directive
+
+(with a project file: a coarse bearing and block, and the restored 3MF imported again)
+
+> Okay this is pretty good! A few points though, I am not sure it makes sense to make the user save the part to proceed because the whole point of the cad program is to autosave projects in the server as you go, and or prompt to local save if it cannot connect to server. So can we basically just treat it as a normal part and you can immediately keep working with it after it is repaired? Also I noticed that when I imported and repaired an stl then saved as 3mf then imported the restored 3mf it prompted to repair it again which didn't seem to repair it any better. Also it got extremely extremely slow after importing this 3mf and selecting one surface, can you see why?
+
+## in_3406 — 2026-12-24 — directive
+The idea of making CAD parts from photos or video, and, after the AI's brainstorm (feasibility, shiny and organic objects, one tool for one photo and for video), the go-ahead to prototype it on the main line.
+
+> I have an idea, how possible would it be to make a 3d part based off an image or video? If I dont care at all about the actual scale of the part, I only want to capture relative position of things? I know that current apps are really far off, with tons of ghost noise, and open meshes. I am thinking more of something can can take video of a real object to create a real cad model based off profiles of it or edge detection and angles to infer sketches etc, not a point cloud at all. how possible of feasible is that?
+
+> Okay great lets try to prototype it, but first, lets move to our latest branch which is claude/exciting-ptolemy-rdfums and we should be under /app not /next
+
+## in_3407 — 2026-12-24 — directive
+After trying the clearance tool: put it under the History list's "…" button; asks whether it should reuse Params and Groups and only bind them, with a surface's group not selecting its other members.
+
+> Okay it doesn't quite work like I would hope. So first off, lets put clearances under the little ... button that lives under the history menu. I think that the clearance menu should actually just reuse our params and groups we already have but be a place to bind them together. The groups are interesting because normally those group together actual surfaces or lines or dots etc. But in this case it is actually grouping the fact that a surface owns a clearance. So selecting one surface of the group shouldn't select all like groups normally do. Also if we offer to select a group in the clearence tool, and groups include other generic groups, maybe that would confusing? like if a group of verticies or edges was in the drop down list to apply a clearence to? that wouldn't make sense. So what do you think? should we try to reuse our current groups and perams so we don't make duplicate systems? or not?
+
+## in_3408 — 2026-12-24 — directive
+First try of the photo-to-sketch prototype (`in_3406`): a picture of a cork gasket (attached, not kept in the repository).
+
+> okay it got a little weird, try with this image
+
+## in_3409 — 2026-12-24 — preference
+On how much a photo trace may assume (`q_photo_to_cad`): capture what is there, and let the user say what to perfect.
+
+> Maybe what we should do is put this into the hands of the user somehow. So the goal of the app is to accurately capture the data in reality as it sees with no guessing, then there is some way for the user to specify how much guessing to apply and where. So for example, if the user knows that the gasket really has the same holes and corners, they could click and say perfect this part perfect that part etc. How does that sound? or maybe instead of portion specific it should perfect the whole file together? or maybe both systems?
+
+
+## in_3410 — 2026-12-24 — directive
+The design of the clearance tool's second version.
+
+> Okay so lets reuse param, but clearance groups will be their own thing. Lets have it so that the clearance tool has two main things, a drop down to select a group plus a create group button, and a drop down to select a clearance plus the ability to create clearance button. If you just select a surface and pull with its pull arrow, then that sets the clearance directly on that part and makes a group for it and a clearance value for it, that also makes an entry in clearance and groups for others to use. Groups and clearances need to be deletable from the menu, renamable. We should reuse the stuff we already have for this, trash can icon on row, click the name to rename etc.
+
+## in_3411 — 2026-12-24 — approval
+Answering "Should I build both into the prototype?" (perfecting picked pieces and perfecting the whole file, `q_photo_to_cad`).
+
+> Build both
+
+## in_3412 — 2026-12-24 — directive
+
+> okay now let's go back to improving the screws
+
+## in_3413 — 2026-12-24 — preference
+After trying "Perfect all" in the page (two screenshots attached, not kept: one suggestion joined two corners into a huge circle). Proposes perfecting from large shapes to small (`q_photo_to_cad`).
+
+> Okay its closer, the top checkmark really messed up in this example though, it seems like it should know its not perfecting anything if it is this far off. Also could there be a better simpler way to perfect it? maybe based off basic shapes going from largest to smallest so that large shapes establish themselves and smaller ones are details owned by them? For example the overall shape is close to a rectangle, and if it seems like a perfect rectangle then maybe just make one, then you know that the corners are rounded, but the rounds must belong to the rectangle so you know where to put them, you can decide if they are the same radius round or not, then you have the holes, which if they are close to offset from the rectangle you can just say they are, then you have the two joined circle things, which again if they seem to share edge distance relationships that are very close to the rectangle then they can be centered and positioned perfectly to it, and then you can check for other things like if the things are close to mirror, or if straight edges joint the two circles better then curves etc. What are some creative perspectives we can use to think about part assembly methods like this? Where we take literal information honestly without guessing, but then if you do guess it tries to fit based off holistic information it can see
+
+## in_3414 — 2026-12-24 — directive
+Surface clearance, after the second version: confirm before changing a whole group, parameter types, the arrow moves like a face pull.
+
+> Okay if you pull a face that is part of a group I think it should ask confirmation from the user, Change clearance for all [8] of group [x] ? Yes, or No, start as new group.  I think maybe we should have parameter types? and clearance parameters can filter on that or show all? Why step the arrow movement? why not just let move like any other face pull?
+
+## in_3415 — 2026-12-24 — preference
+Proposes a simplicity slider for the photo trace, in three layers: shapes, sizes, positions (`q_photo_to_cad`).
+
+> Maybe this would be like a simplicity slider? Basically how much similar stuff snaps to the same at what ranges? So there could be an object detection perfection snap, when is something probably just a regular circle, rectangle, square, straight line etc, when are those shapes probably the same size, and then there is position of those shapes into a composure with similar rules but for position such as inset closeness, symmetry closeness, alignment and parallel, basically similar rules to our sketching snapping guides actually.
+
+## in_3416 — 2026-12-24 — directive
+
+(answering "Should I fix the M64 screw and shaft coupler next?")
+
+> Fix those two parts
+
+## in_3417 — 2026-12-24 — approval
+Answering "Should I build that first version into the prototype?" (the three-layer simplicity slider: lines and circles, equal sizes, alignment with equal inset).
+
+> Build the slider
+
+## in_3418 — 2026-12-24 — directive
+Surface clearance, third round: no wireframe, the arrow as a face pull's, two lists with dashed "new" rows, default names, no thick ghosts, and the menu icon after drawings.
+
+> lets try not going wireframe at all. Also the pull arrow is not a normal double ended pull arrow, it should be similar to a face pull. Also the little ghost body it makes vanishes when you pan or rotate the world view. The default group names should be called "Clearance group 1" etc, the clearance value default name should be called "Clearance value [value]" if renamed it should rename the text "Clearance value" but not the value variable that is always appended. Actually lets prepend the clearance value. There shouldn't be a show all perams button, lets just default to have the clearance perams at the top of the list. The new group and new clearance should be an option in the drop down with its value directly being input into the drop down value. Lets have the drop down list have rows that use the same styling as rows in sketches etc, lets have little scrollable lists of rows like we have with sketches etc with the delete icons and ability to edit their names etc, The create new should be like a dashed socket row kind of like how we have for create new drawing in the drawings area. Also small bug, going from drawings back to 3d doesn't change the menu icon from the page icon to the history icon again and it should. Also what is thick ghost? lets get rid of that. Also we dont need the seperate clearance and group rows below because they are already incorporated into there two little list things.
+
+## in_3419 — 2026-12-24 — preference
+How a person's corrections should reach a photo trace, and that doing it needs the real app (`q_photo_to_cad`).
+
+> Okay that is getting pretty good, now I have one more idea, the user could directly set values and distances on parts, like for example make lines parallel equal etc. Here is my question, in order to do that I think we need to actually build this in the real app so the tool can actually deliver a sketch with regular sketching tools the user can use, but what if the value the user wants to set informs the way that the whole ideal sctructure unfolgs? for example, if the user wants to specify that something that appears to be a rectangle is actually a trapazoid by setting measurement values at two points, then isn't it already too late if you delivered a sketch to them? that information would be needed earlier before the sketch was produced? So should we maybe offer the ability to set information directly in the image before it is processed? or the ability to set the information in the real sketch later and offer to recalc what that would mean if it knew that all along? Or maybe something else where the user can use normal sketching tools to sketch directly on the image to set a few values, then it uses that to process? I think the ideal system would be where it first tries to figure it out on its own, then show to the user and let them only correct things it got wrong, and then either reclalc or not, just let the user clean up any mistakes maybe? I dunno, what do you think?
+
+## in_3420 — 2026-12-24 — preference
+The interface of photo to sketch: one dial, called cleanup, and the rest through sketching (`q_photo_to_cad`).
+
+> Okay, and how can we make the interface really simple? what knobs do we really want to surface to the user? I am thinking literally only the simplify dial which we should probably calll the cleanup dial, and then everything else is inferred later through the sketching interface, what do you think? do you think we need to surface other knobs to them?
+
+## in_3421 — 2026-12-24 — directive
+Surface clearance: the ghost as a shiny amber body, over the body's surface where they coincide, without the teal selection.
+
+> Okay the ghost is very hard to see, can we make it just like a regular body with shiny surfaces but just colored amber and mostly transparent? Also its faces are not dominant, if I do a clearence into a part the clearence ghost surface does not show through the default grey wall, Specifically the end of the pipe doesn't, the inner wally seems to but it seems to merge with the teal selection of the grey body and that looks weird, I think it should let go of the teal, do the translucent amber and make it dominant over the grey body surface when exactly on the same surface but not show through bodies.
+
+## in_3422 — 2026-12-24 — directive
+Asks for the plan to build photo to sketch into the app (`q_photo_to_cad`).
+
+> write up a plan for building this into the app
+
+## in_3423 — 2026-12-24 — directive
+Surface clearance, with two screenshots of a bored pipe (adding 0.58, removing 4.72 per side): the ghost's ring on the pipe end shows only for the first.
+
+> I can see it when it moves inward but not outward into the part itself, then I cannot see the pipe end of the yellow body
+
+## in_3424 — 2026-12-24 — directive
+Surface clearance: drop downs that close, not lists that are always open.
+
+> I think the clearance menu needs real drop downs, not always open lists, that makes it more clear who belongs to what
+
+## in_3425 — 2026-12-24 — directive
+Reports that Split body does not work (a face turns into a push pull), and says how the splitter should be: under Fabricate, its own view of a copy, a largest piece size, automatic cuts, an exploded view with keys. Asks whether to research existing interfaces first.
+
+> It doesn't seem to work? if I select the splitter it says select a flat face, when I do so, it seems to just turn into a regular face pull not split the part. Also this is not the context I was thinking of. I was thinking that it would be under ... fabricate, split & key part, then it would go into a world view just like the regular 3d modeling one, the original part is out of view and this copy of the part is in view, target piece dimension. Then when you put that it it auto cuts the part into sections no larger then that size, and show those parts in exploded view with the keys where they can join. This is my ideal UI, but before we do this maybe we should actually researching how exiting interfaces work?
+
+## in_3426 — 2026-12-24 — approval
+(answering "May I run a page check of Split body to find the fault?")
+
+> Run the split check
+
+## in_3427 — 2026-12-24 — approval
+(answering "Shall I start building your Split & key part screen?", after the AI proposed the separate view, printer size and automatic straight cuts exploded first, then keys)
+
+> Build the new screen
+
+## in_3428 — 2026-12-24 — directive
+Work on `claude/exciting-ptolemy-rdfums` itself, so the owner tests with the normal preview.
+
+> Can you write this into the real app and we work on claude/exciting-ptolemy-rdfums, so i can just test normal and I dont need to do DEMO=1 etc.
+
+## in_3429 — 2026-12-24 — approval
+Answering "Should I start with stage 0, the trial of the constraint solver and real parts?" (`docs/photo_to_sketch_plan.md`).
+
+> Start stage 0
+
+## in_3430 — 2026-12-24 — rejection
+The Split and key part panel showed as a one line strip; it should be the app's usual panel. (Sent with a screenshot.)
+
+> When I go to the part splitter I get the most compressed menu that doesn't look like it is reusing our normal menu code
+
+## in_3431 — 2026-12-24 — directive
+
+(with a screenshot of an imported coarse sphere and no Restore offer)
+
+> I import the sphere and it doesn't seem to think it can fix it?
+
+## in_3432 — 2026-12-24 — approval
+
+(answering "Can I run one page check: import the sphere in a browser and find why Restore is missing?")
+
+> Run the sphere check
+
+
+
+## in_3433 — 2026-12-24 — directive
+Surface clearance: in the circle menu under Fabricate; the model is drawn with its clearances and the true surface shows when selected, with a Reference and a Clearance bubble.
+
+> I think clearances need to be available under the circle menu under fabricate area. I think we need to change the role of the clearance surface actually, I think that the clearance surface should just be the real model surface, and the reference surface should be hidden. Then when a surface with a clearance is selected I think we need a little bubble pointing to the real surface that says reference, and then one pointing to the yellow surface (that is now the normally rendered surface when nothing is selected) that says clearance. Clicking and editing the surface should still edit the reference surface, the clearance surface is always an offset from that.  I think that the bubble that says reference should be the actual dimension bubble that is normally only shown when you click the arrow. The clearance has a similar one that shows the dimension of the clearance surface, clicking that one just opens the clearance menu. Clicking the reference surface works just as normal, with the pull arrow and typing in dimensions and locks etc.
+
+## in_3434 — 2026-12-24 — approval
+Answering "Should I add equal radius for arcs to the app now?" (`dec_equal_radius_arcs`).
+
+> Add equal radius
+
+
+## in_3435 — 2026-12-24 — directive
+Asking for the market position for selling the app.
+
+> Can you help me think of market position for selling my cad app. How many cad programs are there, what are their price points and pain points, what are the well served and under-served markets?
+
+## in_3436 — 2026-12-24 — directive
+After the AI's market reading (`in_3435`).
+
+> So what are the key product attributes I need to attract the target audiences and how can I position myself to capture them?
+
+## in_3437 — 2026-12-24 — directive
+Correcting the AI, which had checked `next/` for what the product can do.
+
+> the current app is not /next
+
+## in_3438 — 2026-12-24 — directive
+After the corrected feature reading: what exists, what is planned, and asking for differentiating attributes.
+
+> we have text, but not logos, we have perameters, formulas, and measuring, , accounts, payment, and cloud save are all planned once it gets a server. What are some specific key product attributes I should build specifically to differentiate myself and attract the key audience? I think the gears was a good one, I think that the part doctor (to upscale mashed up stl files etc) is another one, what are some others? Key attributes that would really solve their problems of my specific audience and other cad programs dont have?
+
+## in_3439 — 2026-12-24 — directive
+Judging the differentiator list (`in_3438`) as not creative enough, asking for more research on pain points, and giving an idea.
+
+> Are you sure this is it? This doesn't seem like a very creative list of attributes. Why don't you go research pain points more. For example I can imagine a special type of clearance parameter tool that allows you to re-adjust families of clearances automatically to work for different printers or machines that have different clearances
+
+## in_3440 — 2026-12-24 — directive
+An idea put to the AI: a part splitter.
+
+> okay these are not bad ideas. I have a few others, how about a part splitter to fit into a 3d printer bed (or maybe other machines too)? so for example you could tell it the max print area of a machine you have, and it auto splits the part into several chunks all of which can fit in the bed size, and auto keys them or creates some way for them to be attached together, is this a novel tool and would it be valuable?
+
+## in_3441 — 2026-12-24 — directive
+Asking for tools nobody else has, or nobody does well.
+
+> okay it seems like there are a lot of part splitters, so what else would be a very useful tool to have in the cad program that nobody else has or nobody else does well?
+
+## in_3442 — 2026-12-24 — directive
+On the AI's "rules that stay true" idea.
+
+> Aren't we pretty close to this already? We already have motion engine for moving parts, and we have hard body collision system, and we have a constraint system, so wouldn't this basically just be a constraint based off a ghost motion body shape?
+
+## in_3443 — 2026-12-24 — directive
+Ideas are only being collected for a marketing plan; asking about picture and video conversion.
+
+> okay that sounds like a good idea. I just want to get a collection of good ideas right now for a marketing plan, I dont want to actually detail or build any of them yet. So what else do we have? How about tools for converting images or videos into something useful? like for example maybe make a cut file based off an image? or build a model based off a video? How plausible is that?
+
+## in_3444 — 2026-12-24 — directive
+Planning the flat picture tools, maybe the 3D ones, and asking for niche pain points.
+
+> Okay so lets plan on doing the flat to sketch or raster easy ones. and maybe do the 3d ones, what else would be useful? Can you try to research more online for pain points? I want niche weird oddball issues and projects and things where small groups are not served well
+
+## in_3445 — 2026-12-24 — directive
+On the first table of niche groups (`in_3444`).
+
+> Wow these are all excellent! please record them, and then search more niches
+
+## in_3446 — 2026-12-24 — directive
+On the second niche list and the shared-forms idea (`in_3445`).
+
+> These are all great ideas, record them and keep researching please
+
+## in_3447 — 2026-12-24 — directive
+Adding a product idea (a mail-in scanning and making service) and asking for more niches.
+
+> Okay this all sounds good, but btw, can I add an additional product idea for you to record in our list of potential product attributes, I think it would be a good service if there was dedicated scanning service in the app, users can send in their parts to get scanned with expensive scanning equipment and then get manfuactured parts mailed back to them with the original part they wanted scanned. I think this would be really useful because not everyone can buy their own MRI machine. Also if the part is too valuable or fragile to ship directly, perhaps a clay or impression service could be offered, we mail them an impression kit, they mail the impression back, then we scan the impression. Okay can you keep searching for niches please
+
+## in_3448 — 2026-12-24 — directive
+> Keep searching
+
+## in_3449 — 2026-12-24 — directive
+> Keep searching
+
+## in_3450 — 2026-12-24 — directive
+> This is all excellent, can you keep searching till you feel like you have roughly exhuasted niches? maybe 100 or so?
+
+## in_3451 — 2026-12-24 — directive
+> Hang on before we call it done, should we look in other languages and countries and cultures? surely they have very different and unique problems? There might even be gold mines there since most software is written in the united states by English speakers for the western culture, the app already supports 21 languages, so why don't we expand our niche to look globally for problems? maybe we consider it exhausted at another 100 new niches?
+
+## in_3452 — 2026-12-24 — directive
+> yes we are supposed to be working on claude/exciting-ptolemy-rdfums /app, can you move our work over there? okay now how should we sort and rank these niches? I guess the first think I would want to do is map them out based off the foundational product attributes that would solve all their problems together. So what attribute tools would be reusable to solve which groups etc. Then once we have attribute solution based groups which tell us the true size reachable by making a solution, then I think group size and how willing they might be to pay $5 monthly for a solution. So try to estimate the market value of each group.
+
+## in_3453 — 2026-12-24 — directive
+The splitter is a mode of its own, like the drawings: a Back to modeling button, its work kept apart from the model's, and an offer to update when the model changes.
+
+> Also when you go into part splitter, i think it needs to be clear that you are in a different mode kind of like when you are in the drawing mode. It should ahve a button that says "Back to modeling" the work in the splitter and the work in the modeling should be separate although the splitter should offer to update when the model does, just exactly like how the drawing system works.
+
+## in_3454 — 2026-12-24 — directive
+Surface clearance: exports must carry the clearances; asked whether mesh exports already do, the drawn surface being the clearance surface.
+
+> yes the export file need the information so it isn't lost. But also we don't really need to change anything specific for generic stl exports etc because the final surface is already the clearance surface right?
+
+## in_3455 — 2026-12-24 — directive
+> Can we just make the regular app have a flow under the ... manu called "Scan part" and when clicked on it brings you to a context where you can upload an image or video (maybe just image for now) to do the real process in the actual app?
+
+## in_3456 — 2026-12-24 — directive
+
+(with a screenshot and a project file: a restored filleted post whose side wall could not be resized)
+
+> Okay after I restore this part I can't actually pull its faces or modify it. Also what if I want to restore a poor quality stl but keep it as stl? do I just export as stl again? and what if I have a high quality stl but I want to convert to a real file that I can modify faces on etc? and what if there is a file that cannot be turned into a regular model? can I still improve the stl quality and or use it as an stl in the cad app?
+
 (after the AI's account of the root causes of the slowness, which named the owner's computer running the same work several times slower, cause unknown)
 
 > Okay why dont we take a moment to figure out why my machine is so slow, and see if there is anything we can do to help users get their machines working as fast as possible
 
-## in_3366 — 2026-12-24 — directive
+## in_3457 — 2026-12-24 — directive
 
 (after the AI said the owner's computer has an Intel chip that may slow itself when warm, and asked for a timing test; put as a question)
 
 > Hang on, before I do this, wont we have this same kind of problem with any user? Wouldn't it make sense to build the ability to detect the hardware of the device and the performance abilities directly and or report and log so that we can help all users have the best experience?
 
-## in_3367 — 2026-12-24 — directive
+## in_3458 — 2026-12-24 — directive
 
 (to the AI's three-step plan for detecting a slow device; before anything is built)
 
 > okay this sounds good, but before we build it wouldn't it make sense to brainstorm all the possible reasons why it might be slow, which are detectable which are not, and which are the most likely etc? So what are all the causes and what can be done about each? Browser issues? extension issues? too many tabs? not enough ram? not enough cores? overheating, bad graphics card, bad browser settings, OS limitations on battery saver or performance saver settings etc?
 
-## in_3368 — 2026-12-24 — rejection
+## in_3459 — 2026-12-24 — rejection
 
 (after the AI gave the steps to add an outside, community-run software source in order to install a fan control tool on the owner's computer)
 
 > wow, no we dont give outsiders full control of our computers, what other options are there?
 
-## in_3369 — 2026-12-24 — approval
+## in_3460 — 2026-12-24 — approval
 
 The answer to "Should I start by confirming and removing the second rebuild?", the step the AI put first: confirm and remove the second rebuild after a drag when a section view is on, the final shape staying identical.
 

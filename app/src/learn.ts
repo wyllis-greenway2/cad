@@ -5,7 +5,7 @@ import type { AppState } from "./interaction/control/state.ts";
 import type { Session } from "./interaction/session.ts";
 import type { Intent } from "./shared/input.ts";
 import type { Notice } from "./interaction/notice.ts";
-import { ENVS, leaveFor, LEAVE_SEQ, gameAgain, flyLabels, ARROWS as ARROW_LABELS, letGo, lessonAsSet, type Env, type Lesson, type Sequence, isScreen, type Target } from "./interaction/guide/lessons.ts";
+import { ENVS, ringDemo, leaveFor, LEAVE_SEQ, gameAgain, flyLabels, ARROWS as ARROW_LABELS, letGo, lessonAsSet, type Env, type Lesson, type Sequence, isScreen, type Target } from "./interaction/guide/lessons.ts";
 import { observe, type ActionId, type Facts } from "./interaction/guide/facts.ts";
 import { did as didP, known, learnedCount, load, pick, save, setMark, skip, type PickCtx, type Progress } from "./interaction/guide/progress.ts";
 import { BEGINNER, isCourse, lessonList, modelOf, mustOf, mustSay, sequencesOfCourse, teaches } from "./interaction/guide/courses.ts";
@@ -20,6 +20,7 @@ import { explodeHandles } from "./interaction/control/assembly.ts";
 import { valueOf } from "./interaction/operations.ts";
 import { projector, gizmoScale } from "./interaction/camera.ts";
 import { paneCorners, type WorldName } from "./interaction/panes.ts";
+import { candidatesAt } from "./interaction/picking.ts";
 import { scene } from "./interaction/session.ts";
 import { normalOfPlane } from "./operation/part.ts";
 import type { Plane, Curved, Circle } from "./operation/part.ts";
@@ -128,6 +129,9 @@ export function createLearn(p: LearnParts) {
     questionUp = false,
     lostSince = null as number | null, // (since when no step fits the page, `notice.ts`)
     scrolledFor = "", // (the step whose box was last scrolled to its number)
+    scrollStep = "",
+    scrolls = 0,
+    scrolledAt = 0,
     quiet = false, // (the guide is acting itself: what it does is not counted as the person's)
     previewK: number | null = null, // (the dragger of the bar is being moved to this mark: the tag shows the lesson there)
     previewId = "",
@@ -761,6 +765,77 @@ export function createLearn(p: LearnParts) {
   };
   const resolve = (t: Target): Shape[] => (isScreen(t) ? resolveRaw(t) : aimed(resolveRaw(t).filter(inView)));
 
+  // ---- a place for a press that is not aimed at anything ----
+  // the ghost pointer must not be seen to click a thing the step does not ask for: the origin, a plane by it, a handle of the orb, a pull arrow, a number bubble, a body, a drawn point. A place is clear when the page
+  // has only the view there and the model has nothing within reach of a press (`candidatesAt`, as a press of the person's is answered; the endless world planes are the background and count as empty)
+  const spots = new Map<string, P2>(); // (the place found for each request: kept while it stays clear, so the pointer does not jump about)
+  const none = new Map<string, number>(); // (and when none was found: the whole search is not made again at every picture)
+  const taken = (s: AppState): ((q: P2) => boolean) => {
+    const { w, h } = p.viewSize(),
+      pg = p.host.getBoundingClientRect(),
+      pj = projector(s.cam, w, h),
+      sc = scene(s.session),
+      on = (q: Vec3): P2 => { const a = pj.project(q); return [a[0] + pg.left, a[1] + pg.top]; },
+      card = draw.tagRect(),
+      origin = on([0, 0, 0]),
+      g = explodeHandles(s) ?? gizmoOf(s),
+      lines: P2[][] = [...(g?.handles ?? []).map((x) => x.points.map(on)), ...resolveRaw({ arrow: true }).flatMap((x) => (x.kind === "line" ? x.pts.map((l) => l.map(([a, b]): P2 => [a, b])) : []))],
+      middles: P2[] = [origin, ...(g ? [on(g.centre)] : [])],
+      panes: P2[][] = s.sketchOn ? [] : ([0, 1, 2] as const).flatMap((n) => resolveRaw({ pane: n }).flatMap((x) => (x.kind === "poly" ? x.pts.map((l) => l.map(([a, b]): P2 => [a, b])) : []))),
+      toLine = ([x, y]: P2, a: P2, b: P2): number => {
+        const dx = b[0] - a[0], dy = b[1] - a[1], k = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+        return Math.hypot(x - a[0] - dx * k, y - a[1] - dy * k);
+      },
+      inside = ([x, y]: P2, poly: readonly P2[]): boolean => poly.reduce((c, a, i) => { const b = poly[(i + 1) % poly.length]!; return (a[1] > y) !== (b[1] > y) && x < a[0] + ((y - a[1]) / (b[1] - a[1])) * (b[0] - a[0]) ? !c : c; }, false),
+      page = ([x, y]: P2): boolean => {
+        const el = document.elementFromPoint(x, y);
+        return !(el instanceof HTMLCanvasElement) || (card.width > 0 && x > card.left && x < card.right && y > card.top && y < card.bottom);
+      },
+      model = ([x, y]: P2, reach: number): boolean => candidatesAt(sc, pj.view(x - pg.left, y - pg.top), { pointTol: reach, lineTol: reach, axes: true }).some((c) => {
+        const q = sc.parts[c.ref];
+        return !(q?.kind === "plane" && ((q.origin === "world" && q.infinite) || c.ref === s.sketchOn?.ref));
+      });
+    return (q: P2): boolean => {
+      const round: P2[] = [q, [q[0] + 22, q[1]], [q[0] - 22, q[1]], [q[0], q[1] + 22], [q[0], q[1] - 22]];
+      return middles.some((m) => Math.hypot(q[0] - m[0], q[1] - m[1]) < 44) || lines.some((l) => l.some((a, i) => i > 0 && toLine(q, l[i - 1]!, a) < 26)) || panes.some((poly) => round.some((r) => inside(r, poly))) || round.some(page) || model(q, 20) || round.slice(1).some((r) => model(r, 2));
+    };
+  };
+  const clearSpot = (s: AppState) => {
+    const { w, h } = p.viewSize(),
+      pg = p.host.getBoundingClientRect();
+    let is: ((q: P2) => boolean) | null = null; // (made when first asked: a picture with no press asks nothing)
+    return (at: P2, also: readonly P2[] = [], inset = 28): P2 => {
+      is ??= taken(s);
+      const test = is,
+        free = (q: P2): boolean =>
+          q[0] >= pg.left + inset && q[0] <= pg.left + w - inset && q[1] >= pg.top + Math.max(inset, 70) && q[1] <= pg.top + h - inset && !test(q) && also.every((d) => !test([q[0] + d[0], q[1] + d[1]])),
+        key = `${current?.id}|${Math.round(at[0] / 8)},${Math.round(at[1] / 8)}|${also.length}|${Math.round(inset)}`,
+        was = spots.get(key);
+      if (was && free(was)) return was;
+      if (!free(at) && performance.now() - (none.get(key) ?? -Infinity) < 700) return at;
+      let found: P2 | null = free(at) ? at : null;
+      for (let r = 24; !found && r < Math.max(w, h); r += 24)
+        for (let i = 0, n = Math.min(32, Math.round(r / 8) + 6); !found && i < n; i++) {
+          const a = (i / n) * Math.PI * 2 - Math.PI / 6,
+            q: P2 = [at[0] + Math.cos(a) * r, at[1] + Math.sin(a) * r];
+          if (free(q)) found = q;
+        }
+      if (spots.size > 40) spots.clear();
+      if (none.size > 40) none.clear();
+      if (found) { spots.set(key, found); none.delete(key); } else { spots.delete(key); none.set(key, performance.now()); }
+      return found ?? at;
+    };
+  };
+
+  /** the item the next steps of a sequence ask for in the circle menu: what the right click's pictures pick (`ui/guideworld.ts`, `ui/guidedemo.ts`) */
+  const ringPicks = (q: Sequence | null, step: Lesson, f: Facts): string[] => {
+    const root = new Set(p.ringItems("root").map((i) => i.id)),
+      asked = (q?.steps ?? []).flatMap((x) => (x === step ? [] : (x.target ?? []).flatMap((t) => ("ringItem" in t && root.has(t.ringItem) ? [{ x, id: t.ringItem }] : []))));
+    const at: Facts = { ...f, ring: { open: true, level: "root" } }; // (a sequence that takes two items from the menu: the one of the step that would come once it is open)
+    const pick = new Set(asked.map((a) => a.id)).size > 1 ? asked.find((a) => a.x.when(at)) ?? asked[0] : asked[0];
+    return pick ? [pick.id] : [];
+  };
+
   /** where the model is and where a drawing would go, for the gesture drawn in the world */
   const worldFrame = (shapes: readonly Shape[], onDrawn = false): WorldFrame => {
     const s = p.state(),
@@ -802,7 +877,7 @@ export function createLearn(p: LearnParts) {
     const l = ring.map(at);
     // the guide lines the app draws for a concentric snap (`concentricGuides`): the two axes of the plane through the centre, 1.25 radii each way
     const snapLines: [P2, P2][] = about ? [about.u, about.v].map((d) => [at([about.at[0] - d[0] * about.radius * 1.25, about.at[1] - d[1] * about.radius * 1.25, about.at[2] - d[2] * about.radius * 1.25]), at([about.at[0] + d[0] * about.radius * 1.25, about.at[1] + d[1] * about.radius * 1.25, about.at[2] + d[2] * about.radius * 1.25])]) : [];
-    return { ringItems: p.ringItems, env: progress.env ?? guess(), circleMm: about && dRing ? about.radius : 2 * r, w, h, center: at(tg), avoid: at([0, 0, 0]), size: Math.min(w, h) * 0.4, snap: about ? snapLines : null, circle: l.every((q) => Number.isFinite(q[0]) && Number.isFinite(q[1])) ? l : null, shapes };
+    return { ringItems: p.ringItems, env: progress.env ?? guess(), circleMm: about && dRing ? about.radius : 2 * r, w, h, center: at(tg), clear: clearSpot(s), aimed: onFace, size: Math.min(w, h) * 0.4, snap: about ? snapLines : null, circle: l.every((q) => Number.isFinite(q[0]) && Number.isFinite(q[1])) ? l : null, shapes };
   };
 
   let finaleSince: number | null = null; // (the last lesson is learned: "Tutorial complete" is written over the middle of the view before the tutorial goes, `in_3147`)
@@ -905,6 +980,7 @@ export function createLearn(p: LearnParts) {
         if (g.on) { if (gameSince === null) gameSince = now; if (!g.held && (settings.input.spaceFly !== "hold" || now - gameSince >= L.holdMs)) flight = { ...g, held: true }; } else gameSince = null;
       }
       if (remake) { const { q, say } = remake; doSetup(q, true); p.notify(say); return; }
+      draw.sharp(progress.on && !progress.paused && p.ring().open);
       const facts = fnow();
       if (debug)
         debug.textContent = `${JSON.stringify(facts)}\nenv ${progress.env} on ${progress.on} paused ${progress.paused} awake ${awake} quiet ${Math.round(now - lastActivity)} down ${down}\ncurrent ${current?.id ?? "-"}  next ${pick(progress, list(), facts, ctx())?.step.id ?? "-"}\n` + list().map((l) => `${progress.learned.includes(l.id) ? "L" : "."}${progress.skipped.includes(l.id) ? "S" : "."}${l.steps.filter((x) => x.when(facts)).map((x) => x.id).join(",") || "."} ${l.id}`).join("\n");
@@ -1056,18 +1132,23 @@ export function createLearn(p: LearnParts) {
         onStage = !phone && !bare && (progress.view !== "world" || !shown?.world);
       const regame = !!shown && !thanks && shown.id === "gameOn" && letGo(facts), // (game mode was let go midway: the first step is shown again, the Space bar flashing red, `dec_game_mode_lesson`)
         warnGame = regame || (shown?.id === "gameOn" && now < nudgeUntil);
-      draw.tag(shown ? { id: shown.id, title: shown.title, say: (regame ? gameAgain(settings.input) : shown.id === "gameOn" && now < nudgeUntil ? "Hold Down: keep the Space bar pressed. " : (shown.id === "gameFly" || shown.id === "gameLook") && now < tapUntil ? "Keep the key held down a moment: a tap is not enough. " : "") + asSet(shown).say, ...(warnGame ? { warn: true } : {}), demo: asSet(shown).demo, step: shownSeq && shownSeq.steps.indexOf(shown!) >= 0 ? stepOf(shownSeq, shown!) : { n: 1, total: 1 }, stage: onStage, thanks: !!thanks, at: progress.tag } : null, !!shown);
+      // (the right click that opens the circle menu: both pictures open it and click the item the step after asks for)
+      const opening = shown && !thanks && shown.world?.kind === "ring" ? shown.world.picks ?? ringPicks(shownSeq ?? null, shown, facts) : null,
+        way = progress.env ?? "mouse",
+        demo = shown ? (opening ? ringDemo(opening, way) : asSet(shown).demo) : null;
+      draw.tag(shown ? { id: shown.id, title: shown.title, say: (regame ? gameAgain(settings.input) : shown.id === "gameOn" && now < nudgeUntil ? "Hold Down: keep the Space bar pressed. " : (shown.id === "gameFly" || shown.id === "gameLook") && now < tapUntil ? "Keep the key held down a moment: a tap is not enough. " : "") + asSet(shown).say, ...(warnGame ? { warn: true } : {}), demo: demo!, step: shownSeq && shownSeq.steps.indexOf(shown!) >= 0 ? stepOf(shownSeq, shown!) : { n: 1, total: 1 }, stage: onStage, thanks: !!thanks, at: progress.tag } : null, !!shown);
       setKeyTicks(thanks ? [] : shown?.id === "gameFly" ? ticks(false) : shown?.id === "gameLook" ? ticks(true) : []);
       draw.stage(now - shownAt);
       let shapes: Shape[] = [];
-      if (current && !thanks && scrolledFor !== current.id) // (a number of a long box that is scrolled out of sight is brought into it, once for each step)
+      if (current && scrollStep !== current.id) { scrollStep = current.id; scrolls = 0; scrolledFor = ""; }
+      if (current && !thanks && scrolledFor !== current.id) // (a number of a long box that is scrolled out of sight is brought into it, as a step begins)
         for (const q of (current.target ?? []).flatMap((t) => ("dom" in t ? t.dom : []))) {
           const el = document.querySelector<HTMLElement>(q), box = el?.closest(".cad-window");
           if (!el || !box) continue;
           const a = el.getBoundingClientRect(), b = box.getBoundingClientRect();
           if (a.height === 0) continue; // (a row not shown yet: looked at again next picture)
-          if (a.top < b.top + 40 || a.bottom > b.bottom - 60) el.scrollIntoView({ block: "center" });
-          scrolledFor = current.id;
+          const out = (r: DOMRect): boolean => r.top < b.top + 40 || r.bottom > b.bottom - 60;
+          if (out(a) && now - scrolledAt > 700) { el.scrollIntoView({ block: "center" }); scrolledAt = now; if (++scrolls >= 3) scrolledFor = current.id; } // (up to three times: the box is redrawn as the step begins and can put its old place back)
           break;
         }
       if (current && !thanks) // (found at once: the pointer in the world starts at the part it goes to, not at the middle of the screen until the pulse comes)
@@ -1081,7 +1162,7 @@ export function createLearn(p: LearnParts) {
         }
       const lost = !!current?.target?.length && !shapes.length; // (what it points at is not there at the moment: nothing is shown, rather than a click in free space)
       draw.pulse(now - shownAt > 350 ? shapes : [], strength(now));
-      draw.world(current && !thanks && inWorld && current.world && !lost ? drawWorld({ ...(asSet(current).world ?? current.world), ...(warnGame && current.id === "gameOn" ? { warn: true as const } : {}) }, worldFrame(shapes, current.world.on === "drawn"), now - shownAt) : null);
+      draw.world(current && !thanks && inWorld && current.world && !lost ? drawWorld({ ...(asSet(current).world ?? current.world), ...(opening && current === shown ? { picks: opening } : {}), ...(warnGame && current.id === "gameOn" ? { warn: true as const } : {}) }, worldFrame(shapes, current.world.on === "drawn"), now - shownAt) : null);
     },
   };
 }

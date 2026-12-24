@@ -7,7 +7,7 @@ import { paintLock, lockTitle } from "./lockmark.ts";
 // The value bubble (`in_124`, `in_127`): while an operation or a tool runs, a small bubble like a constraint's number sits by what it sets (the tip of the push / pull arrow, the edge, the
 // middle of the handles) and takes a typed number: the amount to push or pull, the fillet or chamfer size, the angle, the distance. It shows the live value while an arrow is dragged; Enter
 // applies a typed one, Esc cancels. The words are in its tooltip. It displays what the interaction layer says.
-export interface ChipField { /** a count: a whole number, with no sign button and the number pad of a phone without a point (`in_2808`) */ whole?: true; /** the lock by the number can be pressed (`in_2066`) */ pullLock?: true; refused?: true; label: string; value: string; active: boolean; typed: boolean; short?: string; /** which numbered field of its operation it is, when the operation has several bubbles (a repeat has one per axis) */ index?: number; /** this field's own unit, when it differs from the bubble's */ unit?: string }
+export interface ChipField { /** a word before the number that says what it is the number of */ tag?: string; /** a count: a whole number, with no sign button and the number pad of a phone without a point (`in_2808`) */ whole?: true; /** the lock by the number can be pressed (`in_2066`) */ pullLock?: true; refused?: true; label: string; value: string; active: boolean; typed: boolean; short?: string; /** which numbered field of its operation it is, when the operation has several bubbles (a repeat has one per axis) */ index?: number; /** this field's own unit, when it differs from the bubble's */ unit?: string }
 const isDegrees = (u: string): boolean => u === "deg" || u === "°";
 export interface ChipHandlers {
   /** a field's text changed by typing in the bubble */
@@ -66,7 +66,7 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
       if (!fields || !fields.length) { hideWin(); el.style.display = "none"; sig = ""; inputs = []; return; }
       if (fields.length > TOO_MANY && !constraint) { el.style.display = "none"; sig = ""; inputs = []; showWin(fields, unit); return; }
       hideWin();
-      const now = JSON.stringify([fields.map((f) => [f.label, f.index, f.unit, !!f.whole]), unit, touch, constraint, fields.map((f) => !!f.pullLock), swap]);
+      const now = JSON.stringify([fields.map((f) => [f.label, f.index, f.unit, !!f.whole, f.tag]), unit, touch, constraint, fields.map((f) => !!f.pullLock), swap]);
       if (now !== sig) {
         sig = now;
         el.replaceChildren();
@@ -103,6 +103,7 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
             }
           });
           input.dataset.chipField = "1"; input.dataset.chipIndex = String(f.index ?? i); // (the guide points at one of several numbers)
+          if (f.tag) { const word = document.createElement("span"); word.textContent = f.tag; word.style.cssText = "opacity:.6"; el.appendChild(word); }
           if (f.short) { const tag = document.createElement("span"); tag.textContent = f.short; tag.title = f.label; tag.style.cssText = `font-weight:${WEIGHT.heavy};opacity:.6`; el.appendChild(tag); }
           el.appendChild(input);
           if (isDegrees(f.unit ?? unit)) { const mark = document.createElement("span"); mark.textContent = "°"; mark.style.cssText = `font:${fontOf("body", "strong")};opacity:.65;margin-left:-3px`; el.appendChild(mark); } // (a degree value always has its mark, `in_434`)

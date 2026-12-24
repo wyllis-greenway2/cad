@@ -91,7 +91,7 @@ test("the first picked moves to the one picked after it (listed mover first); a 
   assert.ok(refsOnly.every((x) => !x.enabled || x.group !== "relation"));
 });
 
-test("running a relation adds it; the number chip changes it; deleting a part takes its relations and undo brings both back", () => {
+test("running a relation adds it; deleting a part takes its relations and undo brings both back", () => {
   const { h: h0, a, b } = world();
   const dist = dimensionalFor(h0.scene, [a.corners[0]!, b.corners[0]!])!;
   let h = must(exec(h0, dist.run()));

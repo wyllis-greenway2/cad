@@ -173,8 +173,9 @@ function place(get: Lookup, kind: string, parts: readonly Ref[]): Placed | null 
       return c ? { at: c.center, lines: [] } : null;
     }
     case "equalRadius": {
-      const [a, b] = circles.map((r) => roundOf(get, r));
-      return a && b ? { at: mid(a.center, b.center), lines: [] } : null;
+      // between the two centres: a circle's, or an arc's own (`dec_equal_radius_arcs`)
+      const [a, b] = parts.map((r) => { const p = get(r); return p?.kind === "line" && p.center ? pt(p.center) : roundOf(get, r)?.center ?? null; });
+      return a && b ? { at: mid(a, b), lines: [] } : null;
     }
     case "equalLength": case "parallel":
       return s1 && s2 ? { at: mid(mid(s1[0], s1[1]), mid(s2[0], s2[1])), lines: [], link: [mid(s1[0], s1[1]), mid(s2[0], s2[1])] } : null; // in the space between them

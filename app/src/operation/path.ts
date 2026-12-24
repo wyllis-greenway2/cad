@@ -1,7 +1,8 @@
-// The path of a sweep (`dec_sweep`): the lines and arcs selected, walked from one end to the other. Read from the parts every time (a path follows an edit of the sketch it is drawn in, `in_445`).
+// The path of a sweep (`dec_sweep`): the lines, arcs and splines selected, walked from one end to the other. Read from the parts every time (a path follows an edit of the sketch it is drawn in, `in_445`).
 import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
-import { pointOf, curveMid } from "./part.ts";
+import { pointOf, curveMid, splineWorld, splineEnds, curveOf } from "./part.ts";
+import { splinePieces, reversedEnds } from "./spline.ts";
 import type { Lookup, Line } from "./part.ts";
 
 export interface PathSide { from: Ref; to: Ref; a: Vec3; b: Vec3; m: Vec3 | null }
@@ -26,7 +27,12 @@ export function walkPath(get: Lookup, lines: readonly Ref[]): { ok: true; sides:
     const next = s.a === cur ? s.b : s.a;
     const [a, b] = [pointOf(get, cur), pointOf(get, next)];
     if (!a || !b) return { ok: false, why: "a corner of the path is gone" };
-    sides.push({ from: cur, to: next, a, b, m: curveMid(get, s) });
+    const curve = s.spline ? splineWorld(get, s) : s.exact ? curveOf(get, s) : null;
+    if (curve) { // a spline (or an exact side): the arcs that stand for it, the way the path goes, as for a side of a shape (it was walked as its straight chord); each says the corners of the whole side
+      const ends = s.exact ? undefined : splineEnds(get, s);
+      const pieces = s.a === cur ? splinePieces(curve, undefined, ends) : splinePieces([...curve].reverse(), undefined, reversedEnds(ends));
+      pieces.forEach((pc, k) => sides.push({ from: cur, to: next, a: k ? pc.a : a, b: k === pieces.length - 1 ? b : pc.b, m: pc.mid }));
+    } else sides.push({ from: cur, to: next, a, b, m: curveMid(get, s) });
     cur = next;
   }
   return { ok: true, sides };
