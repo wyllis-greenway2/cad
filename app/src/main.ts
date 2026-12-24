@@ -1,5 +1,6 @@
 // The composition root: wires the layers together and nothing else. Device events (platform) become intents (interaction), the controller changes the state,
 // and the view and the menu (ui) draw it. No behaviour decisions live here (`inv_no_logic_in_ui`).
+import { hasClearances } from "./interaction/fitexport.ts";
 import { splitAnswered, splitCanStep, splitExport } from "./interaction/splitscreen.ts";
 import { createFitBubbles } from "./ui/fitbubbles.ts";
 import { allBounds } from "./interaction/lastseen.ts";
@@ -2869,7 +2870,7 @@ function frame(now: number) {
     // while a size is dragged, what is drawn is the kernel's own result for every size, newest request winning: rough and with no faces or edges, the fine and whole one comes when the pointer is let go (`in_358`, `in_362`)
     const dragging = !!state.drag && !!state.op;
     engine.draft = dragging;
-    engine.lite = dragging;
+    engine.lite = dragging && !hasClearances(state.session.history.scene); // (with surface clearances the preview needs its faces, or the body would be drawn without them while dragged)
     { const k = (repickOf(state)?.view ?? state.session).outcome.kernel; if (k && !k.stale && !state.op && !state.drag) engine.showing?.(k); } // (what the kernel stands in with while it works is what is drawn now, not what it worked out last, `in_2028`; not while an operation is open: what is drawn then is its preview, which is not the session's result, and the stand-in for the next size must stay the last size drawn, not the model before the pull)
     const f = frameOf(state, size, now, lastDevice === "touch");
     lastFrame = f;
