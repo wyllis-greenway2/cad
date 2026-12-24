@@ -5871,3 +5871,6 @@ The human asked (`in_1632`) for the arrow to be generic for anything that moves 
 
 ## Handoff 1574
 `in_1859`: **built the clearance tool in `next/`, without export**. New: `interaction/clearance.ts`, `offsetmesh.ts`, `clearmeasure.ts`, `controllers/clearancecontrol.ts`, `draw/ghostdraw.ts`, `ui/clearancedraw.ts`; rows `docs/rebuild/clearance_requirements.md`, tests `next/test/clearance.test.ts`. **Shared wiring changed** (`main.ts`, `intents.ts`, `keys.ts`, `world.ts`, `files.ts`, `filemenu.ts`, `moremenu.ts`, the undo state): a testing session is worth asking for. `npm run typecheck` passes; **no test, check or page was run**. `pull.ts` and the kernel were not touched (the other Claude's).
+
+## Handoff 1575
+`in_1860`: **this branch started from the wrong place.** It was cut from the default branch, `claude/inspiring-pascal-l342k7` (last commit 2026-12-03), not from `claude/exciting-ptolemy-rdfums`, where `app/` is the app and `next/` is a frozen reference. The clearance tool here is built in `next/` and is not in the app. Nothing was ported yet. To port: the three pure modules in `next/src/interaction/` carry over (`app/src/interaction/clearance.ts` already exists under that name), the page wiring is redone, and this branch's `in_`, handoff and decision numbers are renumbered against that branch's.

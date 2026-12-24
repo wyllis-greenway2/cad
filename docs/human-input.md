@@ -7388,3 +7388,8 @@ Asks for a prompt that tells the other Claude about the face-move faults; buildi
 Starts the build of the clearance tool, export left out, as the AI's question said.
 
 > Start building now
+
+## in_1860 — 2026-12-24 — directive
+Asks how to try the tool in the app, and says the work should have started from `claude/exciting-ptolemy-rdfums`, whose app is `app/`, not `next/`.
+
+> How do I try it in the app? also before we go too far, what branch was your code originally from? it should have been claude/exciting-ptolemy-rdfums which has the latest stuff in /app not /next
