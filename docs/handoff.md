@@ -10659,3 +10659,7 @@ The merge of the narrower mend was approved after this (`in_3357`).
 
 `in_3358`: a push / pull dragged until the kernel says nothing is left deletes the body (`runop.ts` `takesWholeBody`; the preview shows it). Reproduced with the owner's file and checked by a script against the engine (not a test, not in a page): both curved walls and both flat ends delete. Typed numbers and a step's own number are still refused: asked of the owner. A test is written (`pushwhole.test.ts`), not run.
 
+
+## Handoff 2948 — 2026-12-24
+
+`in_3360`, in `app/`: the Settings page's background is white in the light theme (`shared/style.ts`; `style.test.ts` brought to it, not run); dark unchanged. No tests run, not seen in a page. Checked: typecheck, check_docs.

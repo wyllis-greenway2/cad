@@ -13997,3 +13997,7 @@ The answer to "Should I merge a narrower fix for straight parts only, or leave m
 > It was this shape
 
 (with the file `model.cad_93.json`: two imported parts, one subtracted from the other, and two curved walls pushed in)
+
+## in_3360 — 2026-12-24 — directive
+
+> The background of settings in dark mode is good, but in light mode it is a grey, can we have the background in light mode be white?
