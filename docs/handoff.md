@@ -10630,3 +10630,7 @@ Mend: commit `04156c34` was pushed with merge conflict markers in four files (th
 ## Handoff 2943 — 2026-12-24
 
 `in_3354`, in `app/`: gear icon in place of the Settings page's title; darker page background (`style.ts`, and `style.test.ts` brought to the new values, not run); title bars over the Keyboard groups; no Full screen row in the ⋯ list (the lower-left button and the key action stay). The Cache button was read, not changed: it does work in a built app. No tests run, not seen in a page. Checked: typecheck, layers, check_i18n, check_words, check_docs.
+
+## Handoff 2944 — 2026-12-24
+
+`in_3355`, in `app/`: the full screen button flashes after full screen is entered (`ui/controls.ts`); the browser's notice cannot be suppressed by a page. No tests run, not seen on a phone (the flash's delay is a guess at how long the notice stays). Checked: typecheck, layers, check_docs.

@@ -13969,3 +13969,9 @@ The answers to three questions before that work: may checks be run (headless bro
 ## in_3354 — 2026-12-24 — directive
 
 > Can you help me work on claude/exciting-ptolemy-rdfums please. I want a few small fixes, can you please get rid of the word settings at the top of the settings area and instead just have a gear icon. Can we make the background of the settings page darker. Does the cache in settings actually do anything? Can we make the sections of settings in the keyboard binding area split into more distinct sections? like sketch, fabricate etc, the headers of those sections are little words hidden in with the rest and it isn't clear they are sections, I think if they were just full width bold title bar things then that would split it up better. Can we get rid of the full screen option from the ... menu
+
+## in_3355 — 2026-12-24 — directive
+
+(with a phone screenshot in full screen: the browser's notice "To exit full screen, drag from the top and touch the back button" over the bottom row)
+
+> Also when you go full screen, at least in brave on mobile, it has instructrions to exit that cover the full screen exit button and dont actually work. Maybe we should suppress that and just flash the full screen button a few times?

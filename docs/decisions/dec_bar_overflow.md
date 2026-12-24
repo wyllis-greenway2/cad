@@ -3,7 +3,7 @@ id: dec_bar_overflow
 kind: decision
 status: provisional
 origin: ai-proposed-human-approved
-human_input: in_3326, in_3318, in_3250, in_3249, in_3247, in_3243, in_3190, in_2970, in_2969, in_2968, in_2967, in_2949, in_2950, in_2952, in_3146
+human_input: in_3326, in_3318, in_3250, in_3249, in_3247, in_3243, in_3190, in_2970, in_2969, in_2968, in_2967, in_2949, in_2950, in_2952, in_3146, in_3355
 date: 2026-12-16
 depends_on:
   - dec_touch_targets: the buttons keep their 44 px on a finger; what does not fit goes behind a button, it is not made smaller
@@ -24,6 +24,8 @@ The bar at the bottom of the page (`ui/toolchip.ts`) never runs off the page and
 **Every message folds (`in_3146`).** Errors, messages with a button and tutorial lines fold as the others do. The AI's reading: after one of those is folded, or when one arrives, other words open the bar again, so a fold never silences the guide or an error.
 
 **Messages fold by themselves (`in_3190`, replaces the rules of `in_2952` and `in_3146` for when a message is open).** The newest message of the bottom line stands open for a while (6 s, longer for long words), then folds into the message button, which opens every message that holds for the state the app is in; the ✕ folds at once. The AI's reading, not yet the owner's: a tutorial line never folds (`in_3020`); the pointer on a message keeps it open; the same refusal said again opens again; the bar's own buttons (Link, pencil, eye) stay in the row, a message's other buttons (Save) fold with it and the message button breathes yellow for unsaved work. `interaction/noticestack.ts`.
+
+**Full screen's way out is pointed at (`in_3355`; built 2026-12-24, compiled, not seen in a page).** On entering full screen the lower-left button flashes, from 2.5 s to about 9 s, so it is still flashing when the browser's own notice has gone. A page cannot hide or move that notice.
 
 ## Rationale
 
