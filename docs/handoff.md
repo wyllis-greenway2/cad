@@ -10834,4 +10834,15 @@ Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date un
 
 ## Handoff 2994 — 2026-12-24
 
-`in_3431`: Equal radius works on arcs in `app/` (`dec_equal_radius_arcs`: solver, offers, the mark; of two arcs, Equal length is no longer offered). New `app/test/equalradiusarcs.test.ts`, **not run**; not tried in a page. Checked: typecheck, docs, i18n, words, snaps, layers.
+`in_3431`, `in_3432`: **the file doctor's offer and preview had been dead for every mesh** since Apply was built: its thread sent back the recognised faces, whose surfaces carry functions, and `postMessage` failed with no message on the page. The worker now leaves `faces` out (`doctor-mesh.ts` `DoctorResult`). **One page check, authorized:** the coarse sphere imports, offers Restore, previews and applies. Nothing else tried in a page. Typecheck and docs pass.
+
+
+
+## Handoff 2995 — 2026-12-24
+
+`in_3433`: at rest the model is drawn (and picked) with clearances in it (`interaction/fitview.ts`); Reference and Clearance bubbles (`ui/fitbubbles.ts`, `tag` on a chip field); ring item under Fabricate. **Shared wiring changed:** `frame.ts` (scene and mesh at rest), `pointer.ts` (doClick, doHover ask the picked scene). Display only: export and measure are of the true model. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
+
+
+## Handoff 2996 — 2026-12-24
+
+`in_3434`: Equal radius works on arcs in `app/` (`dec_equal_radius_arcs`: solver, offers, the mark; of two arcs, Equal length is no longer offered). New `app/test/equalradiusarcs.test.ts`, **not run**; not tried in a page. Checked: typecheck, docs, i18n, words, snaps, layers.

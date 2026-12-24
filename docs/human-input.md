@@ -14340,7 +14340,26 @@ The Split and key part panel showed as a one line strip; it should be the app's 
 
 > When I go to the part splitter I get the most compressed menu that doesn't look like it is reusing our normal menu code
 
-## in_3431 — 2026-12-24 — approval
+## in_3431 — 2026-12-24 — directive
+
+(with a screenshot of an imported coarse sphere and no Restore offer)
+
+> I import the sphere and it doesn't seem to think it can fix it?
+
+## in_3432 — 2026-12-24 — approval
+
+(answering "Can I run one page check: import the sphere in a browser and find why Restore is missing?")
+
+> Run the sphere check
+
+
+
+## in_3433 — 2026-12-24 — directive
+Surface clearance: in the circle menu under Fabricate; the model is drawn with its clearances and the true surface shows when selected, with a Reference and a Clearance bubble.
+
+> I think clearances need to be available under the circle menu under fabricate area. I think we need to change the role of the clearance surface actually, I think that the clearance surface should just be the real model surface, and the reference surface should be hidden. Then when a surface with a clearance is selected I think we need a little bubble pointing to the real surface that says reference, and then one pointing to the yellow surface (that is now the normally rendered surface when nothing is selected) that says clearance. Clicking and editing the surface should still edit the reference surface, the clearance surface is always an offset from that.  I think that the bubble that says reference should be the actual dimension bubble that is normally only shown when you click the arrow. The clearance has a similar one that shows the dimension of the clearance surface, clicking that one just opens the clearance menu. Clicking the reference surface works just as normal, with the pull arrow and typing in dimensions and locks etc.
+
+## in_3434 — 2026-12-24 — approval
 Answering "Should I add equal radius for arcs to the app now?" (`dec_equal_radius_arcs`).
 
 > Add equal radius

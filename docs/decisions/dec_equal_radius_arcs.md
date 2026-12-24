@@ -3,7 +3,7 @@ id: dec_equal_radius_arcs
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3431
+human_input: in_3434
 date: 2026-12-24
 ---
 # Equal radius works on arcs

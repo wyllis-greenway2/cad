@@ -6,7 +6,7 @@ import { restore } from "./compiler/meshrestore/restore.ts";
 addEventListener("message", (e: MessageEvent<DoctorAsk>) => {
   const { id, data, off } = e.data;
   let answer: DoctorAnswer;
-  try { answer = { id, result: restore(mergedShells(data), new Set(off)) }; }
+  try { const { faces: _, ...result } = restore(mergedShells(data), new Set(off)); answer = { id, result }; }
   catch (x) { answer = { id, error: x instanceof Error ? x.message : String(x) }; }
   postMessage(answer);
 });
