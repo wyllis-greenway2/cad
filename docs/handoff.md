@@ -5889,3 +5889,6 @@ The human asked (`in_1632`) for the arrow to be generic for anything that moves 
 
 ## Handoff 1580
 `in_1865`: niche search widened with five parallel agents: 72 more groups in `docs/business/niches.md` (about 114 with `idea_list.md`). Search summaries only. No code, no tests run; nothing decided.
+
+## Handoff 1581
+`in_1866`: niche search widened to other countries and languages: 117 groups in `docs/business/niches_global.md`. Search summaries only, much of it weak or assumed. The human said the app supports 21 languages; a search of `app/src` and `next/src` in this session found no translation system (check which build or branch holds it). No code, no tests run; nothing decided.

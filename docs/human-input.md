@@ -7412,3 +7412,6 @@ Adding a product idea (a mail-in scanning and making service) and asking for mor
 
 ## in_1865 — 2026-12-24 — directive
 > This is all excellent, can you keep searching till you feel like you have roughly exhuasted niches? maybe 100 or so?
+
+## in_1866 — 2026-12-24 — directive
+> Hang on before we call it done, should we look in other languages and countries and cultures? surely they have very different and unique problems? There might even be gold mines there since most software is written in the united states by English speakers for the western culture, the app already supports 21 languages, so why don't we expand our niche to look globally for problems? maybe we consider it exhausted at another 100 new niches?

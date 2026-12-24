@@ -104,3 +104,5 @@ New attribute from this round: **a strength warning** (where a part is likely to
 New attribute from this round: **unfold anything** (a solid or surface to flat cut patterns: metal, fabric, foam, card).
 
 The wide search (`in_1865`) is in `niches.md`.
+
+The search around the world (`in_1866`) is in `niches_global.md`.
