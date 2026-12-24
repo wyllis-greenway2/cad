@@ -10807,8 +10807,16 @@ Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date un
 
 `in_3421`: clearance ghost is the body material in amber (`ghostMaterial` in `ui/looks.ts`), drawn over coincident faces; no teal or hover tint on a ghosted face while the tool is open. The end-of-pipe cause (teal over the ghost) is by reading, not tried. No tests. Checked: typecheck, i18n, words, layers, docs.
 
-## Handoff 2987
-`in_3423`: **page check of Split body** (the one check asked for; a script of real clicks against `npm run dev`, demo box). The cut works: an arrowhead dragged into the box, or 8 typed and Enter, gives two pieces of the right volume. The reported turn into a face pull **was not reproduced**. Found: the arrow and number look like a push / pull; dragging the face, or the arrow outward, does nothing and says nothing; the pieces land mostly off screen. Not fixed: the owner's wanted screen (`q_part_splitter`, recorded with the research on other tools) replaces this interaction. **Next:** the owner says whether to build that screen.
+## Handoff 2987 — 2026-12-24
 
-## Handoff 2988
-`in_3424`: **the Split and key part screen built** (`dec_split_screen`): ⋯, Fabricate, Split and key part. Grid cuts to a printer size, loose dowels, pieces alone in view. **Run: typecheck, the layers and unused reads (nothing of it listed), check_i18n, check_words, check_docs. Nothing of the screen has run**: the page check the owner allowed was of the old Split body only (`in_1773`). It touches `controller.ts`, `frame.ts` and the state, which everything shares. The History pencil and Export pieces are the least certain. **Next:** a page check of the screen if the owner allows it, then the owner tries it.
+`in_3422`: wrote `docs/photo_to_sketch_plan.md` (unreviewed; four questions for the owner at its end). Nothing built in `app/`. Checked: docs.
+
+## Handoff 2988 — 2026-12-24
+
+`in_3423`: a clearance that takes material off draws its whole ghost, so its ends show on the neighbouring faces; smaller polygon offset on the ghost (the thin streaks in the screenshots are likely from the old one; not tried). No tests. Checked: typecheck, i18n, words, layers, docs.
+
+## Handoff 2989
+`in_3425`: **page check of Split body** (the one check asked for; a script of real clicks against `npm run dev`, demo box). The cut works: an arrowhead dragged into the box, or 8 typed and Enter, gives two pieces of the right volume. The reported turn into a face pull **was not reproduced**. Found: the arrow and number look like a push / pull; dragging the face, or the arrow outward, does nothing and says nothing; the pieces land mostly off screen. Not fixed: the owner's wanted screen (`q_part_splitter`, recorded with the research on other tools) replaces this interaction. **Next:** the owner says whether to build that screen.
+
+## Handoff 2990
+`in_3426`: **the Split and key part screen built** (`dec_split_screen`): ⋯, Fabricate, Split and key part. Grid cuts to a printer size, loose dowels, pieces alone in view. **Run: typecheck, the layers and unused reads (nothing of it listed), check_i18n, check_words, check_docs. Nothing of the screen has run**: the page check the owner allowed was of the old Split body only (`in_1773`). It touches `controller.ts`, `frame.ts` and the state, which everything shares. The History pencil and Export pieces are the least certain. **Next:** a page check of the screen if the owner allows it, then the owner tries it.

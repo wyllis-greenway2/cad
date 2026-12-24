@@ -14296,16 +14296,26 @@ Surface clearance: the ghost as a shiny amber body, over the body's surface wher
 > Okay the ghost is very hard to see, can we make it just like a regular body with shiny surfaces but just colored amber and mostly transparent? Also its faces are not dominant, if I do a clearence into a part the clearence ghost surface does not show through the default grey wall, Specifically the end of the pipe doesn't, the inner wally seems to but it seems to merge with the teal selection of the grey body and that looks weird, I think it should let go of the teal, do the translucent amber and make it dominant over the grey body surface when exactly on the same surface but not show through bodies.
 
 ## in_3422 — 2026-12-24 — directive
+Asks for the plan to build photo to sketch into the app (`q_photo_to_cad`).
+
+> write up a plan for building this into the app
+
+## in_3423 — 2026-12-24 — directive
+Surface clearance, with two screenshots of a bored pipe (adding 0.58, removing 4.72 per side): the ghost's ring on the pipe end shows only for the first.
+
+> I can see it when it moves inward but not outward into the part itself, then I cannot see the pipe end of the yellow body
+
+## in_3424 — 2026-12-24 — directive
 Reports that Split body does not work (a face turns into a push pull), and says how the splitter should be: under Fabricate, its own view of a copy, a largest piece size, automatic cuts, an exploded view with keys. Asks whether to research existing interfaces first.
 
 > It doesn't seem to work? if I select the splitter it says select a flat face, when I do so, it seems to just turn into a regular face pull not split the part. Also this is not the context I was thinking of. I was thinking that it would be under ... fabricate, split & key part, then it would go into a world view just like the regular 3d modeling one, the original part is out of view and this copy of the part is in view, target piece dimension. Then when you put that it it auto cuts the part into sections no larger then that size, and show those parts in exploded view with the keys where they can join. This is my ideal UI, but before we do this maybe we should actually researching how exiting interfaces work?
 
-## in_3423 — 2026-12-24 — approval
+## in_3425 — 2026-12-24 — approval
 (answering "May I run a page check of Split body to find the fault?")
 
 > Run the split check
 
-## in_3424 — 2026-12-24 — approval
+## in_3426 — 2026-12-24 — approval
 (answering "Shall I start building your Split & key part screen?", after the AI proposed the separate view, printer size and automatic straight cuts exploded first, then keys)
 
 > Build the new screen

@@ -31,3 +31,5 @@ Leaning (`in_3419`), not settled: in the real app; the tool tries first, the per
 AI's proposal: the sketch keeps the photo and the trace, so a later value or constraint can refit from them, with a preview.
 
 Preference (`in_3420`): one dial, called **cleanup**; everything else through the sketch tools.
+
+The plan for `app/` (`in_3422`, the AI's, unreviewed): `docs/photo_to_sketch_plan.md`.
