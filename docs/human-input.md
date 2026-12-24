@@ -7358,3 +7358,8 @@ Approves that positive adds material; rejects ghosts showing through the model: 
 Asks for the throwaway prototype of the clearance ghost look.
 
 > Build the prototype
+
+## in_1854 — 2026-12-24 — approval
+After trying the clearance ghost prototype.
+
+> Ghost looks right

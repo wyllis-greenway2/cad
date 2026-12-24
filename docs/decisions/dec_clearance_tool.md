@@ -3,7 +3,7 @@ id: dec_clearance_tool
 kind: decision
 status: provisional
 origin: human
-human_input: in_1850, in_1851, in_1852
+human_input: in_1850, in_1851, in_1852, in_1854
 date: 2026-12-24
 depends_on:
   - dec_manufacturing_version: applying the clearances to output must agree with how a made-for-machine shape is derived from the design part
@@ -20,6 +20,8 @@ The human's proposal (`in_1851`), still being brainstormed. Nothing built.
 4. The modified surface is a translucent coloured ghost, a little body of its own thickness, drawn over the true surface where they coincide, never selectable. **It is quiet by default** (`in_1852`): it shows when one of its surfaces is clicked, and in the clearance tool, which shows a family's clearances with the body see-through (semi-transparent wireframe) so hidden surfaces (in sockets) can be seen and picked. Ghosts never show through a solid body.
 5. Selected faces offer a button to change their clearance.
 6. Measuring gives the original value, the clearance and the value after it.
+
+The human tried the look in `prototypes/clearance-ghost` and said it looks right (`in_1854`).
 
 Open points are in `q_clearance_families`.
 

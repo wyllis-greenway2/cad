@@ -5853,3 +5853,6 @@ The human asked (`in_1632`) for the arrow to be generic for anything that moves 
 
 ## Handoff 1568
 `in_1853`: built `prototypes/clearance-ghost/` (one page; see its README). Not run in a browser and no tests run. Waiting for the human to try it.
+
+## Handoff 1569
+`in_1854`: the human tried the clearance ghost prototype: the ghost looks right. `dec_clearance_tool` stays provisional until the human accepts the design as a whole. No code, no tests run.

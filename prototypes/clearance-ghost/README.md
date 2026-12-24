@@ -6,4 +6,4 @@
 
 **Choices of the AI's to judge:** clicking selects and a button adds or removes (a click cannot both toggle and step to the face behind); clicking the same spot again steps to the face behind; one group per face; ghosts are drawn 5 times thicker than true unless switched off; a ghost that removes material sits inside the solid, so in Modeling only its coloured skin on the face and its rims show.
 
-**What it learned:** not yet judged. Written without being run in a browser (`CLAUDE.md`, testing).
+**What it learned:** the human tried it: "Ghost looks right" (`in_1854`). Nothing was said about the other choices above, so they are not judged. Written without being run in a browser (`CLAUDE.md`, testing).
