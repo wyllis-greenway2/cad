@@ -14211,3 +14211,10 @@ Asks for the clearance work to be checked against `app/` on `claude/exciting-pto
 (with a project file: a coarse bearing and block, and the restored 3MF imported again)
 
 > Okay this is pretty good! A few points though, I am not sure it makes sense to make the user save the part to proceed because the whole point of the cad program is to autosave projects in the server as you go, and or prompt to local save if it cannot connect to server. So can we basically just treat it as a normal part and you can immediately keep working with it after it is repaired? Also I noticed that when I imported and repaired an stl then saved as 3mf then imported the restored 3mf it prompted to repair it again which didn't seem to repair it any better. Also it got extremely extremely slow after importing this 3mf and selecting one surface, can you see why?
+
+## in_3406 — 2026-12-24 — directive
+The idea of making CAD parts from photos or video, and, after the AI's brainstorm (feasibility, shiny and organic objects, one tool for one photo and for video), the go-ahead to prototype it on the main line.
+
+> I have an idea, how possible would it be to make a 3d part based off an image or video? If I dont care at all about the actual scale of the part, I only want to capture relative position of things? I know that current apps are really far off, with tons of ghost noise, and open meshes. I am thinking more of something can can take video of a real object to create a real cad model based off profiles of it or edge detection and angles to infer sketches etc, not a point cloud at all. how possible of feasible is that?
+
+> Okay great lets try to prototype it, but first, lets move to our latest branch which is claude/exciting-ptolemy-rdfums and we should be under /app not /next
