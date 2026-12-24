@@ -37,9 +37,13 @@ export function solidCopy(mat: Surface): Surface {
 }
 /** The see-through material for a stand-in of a part (not a body of the model). */
 export const seeThroughMaterial = (): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ color: SEE_THROUGH.color, transparent: true, opacity: SEE_THROUGH.opacity, side: THREE.DoubleSide, depthWrite: false });
-/** The ghost of a surface clearance (`dec_clearance_tool`): amber where material is added, green where it is removed; `strong` for a picked face. */
-export const ghostMaterial = (adds: boolean, strong: boolean): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ color: adds ? HEX.amber : HEX.green, transparent: true, opacity: strong ? 0.6 : 0.36, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-export const ghostLine = (adds: boolean): THREE.LineBasicMaterial => new THREE.LineBasicMaterial({ color: adds ? HEX.amber : HEX.green });
+/** The ghost of a surface clearance (`dec_clearance_tool`): the body's own material made amber and mostly clear. Drawn over a face it lies exactly on, hidden by any body in front of it. `strong`: of a picked face. */
+export function ghostMaterial<M extends THREE.MeshPhysicalMaterial>(body: M, strong: boolean): M {
+  body.color.set(HEX.amber);
+  body.emissive.set(HEX.amber);
+  return Object.assign(body, { emissiveIntensity: 0.15, transparent: true, opacity: strong ? 0.5 : 0.35, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 });
+}
+export const ghostLine = (): THREE.LineBasicMaterial => new THREE.LineBasicMaterial({ color: HEX.amber });
 /** The line that goes with a see-through part (its outline). */
 export const seeThroughLine = (): THREE.LineBasicMaterial => new THREE.LineBasicMaterial({ color: SEE_THROUGH.color, transparent: true, opacity: 0.55 });
 /** A red marking laid over parts. `lit`: shaded by the light, so a curve reads as one. */
