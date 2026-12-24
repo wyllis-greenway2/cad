@@ -4722,6 +4722,8 @@ export const JA: Record<string, string> = {
   ": a part it used is gone": ": 使っていた部分が失われています",
   " (1 row is marked red in the list: something could not be made; open the list to see what and why)": " (リストの 1 行が赤く表示されています: 作成できなかったものがあります。リストを開いて内容と理由を確認してください)",
   " ({0} rows are marked red in the list: something could not be made; open the list to see what and why)": " (リストの {0} 行が赤く表示されています: 作成できなかったものがあります。リストを開いて内容と理由を確認してください)",
+  " (1 row is unsure: open the list to see why)": " (1 行が不確かです：理由はリストを開いて確認してください)",
+  " ({0} rows are unsure: open the list to see why)": " ({0} 行が不確かです：理由はリストを開いて確認してください)",
   "{0} is not offered: {1}": "{0} は提供されません: {1}",
   "{0} and {1} are not offered: {2}": "{0} と {1} は提供されません: {2}",
   "Start over": "最初から",

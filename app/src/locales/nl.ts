@@ -4722,6 +4722,8 @@ export const NL: Record<string, string> = {
   ": a part it used is gone": ": een deel dat het gebruikte is weg",
   " (1 row is marked red in the list: something could not be made; open the list to see what and why)": " (1 rij is rood gemarkeerd in de lijst: iets kon niet worden gemaakt; open de lijst om te zien wat en waarom)",
   " ({0} rows are marked red in the list: something could not be made; open the list to see what and why)": " ({0} rijen zijn rood gemarkeerd in de lijst: iets kon niet worden gemaakt; open de lijst om te zien wat en waarom)",
+  " (1 row is unsure: open the list to see why)": " (1 rij is onzeker: open de lijst om te zien waarom)",
+  " ({0} rows are unsure: open the list to see why)": " ({0} rijen zijn onzeker: open de lijst om te zien waarom)",
   "{0} is not offered: {1}": "{0} wordt niet aangeboden: {1}",
   "{0} and {1} are not offered: {2}": "{0} en {1} worden niet aangeboden: {2}",
   "Start over": "Opnieuw beginnen",

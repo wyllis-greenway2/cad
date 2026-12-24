@@ -4722,6 +4722,8 @@ export const BN: Record<string, string> = {
   ": a part it used is gone": ": এটি যে অংশ ব্যবহার করত তা নেই",
   " (1 row is marked red in the list: something could not be made; open the list to see what and why)": " (তালিকায় 1টি সারি লাল চিহ্নিত: কিছু তৈরি করা যায়নি; কী এবং কেন দেখতে তালিকা খুলুন)",
   " ({0} rows are marked red in the list: something could not be made; open the list to see what and why)": " (তালিকায় {0}টি সারি লাল চিহ্নিত: কিছু তৈরি করা যায়নি; কী এবং কেন দেখতে তালিকা খুলুন)",
+  " (1 row is unsure: open the list to see why)": " (১টি সারি অনিশ্চিত: কারণ দেখতে তালিকা খুলুন)",
+  " ({0} rows are unsure: open the list to see why)": " ({0}টি সারি অনিশ্চিত: কারণ দেখতে তালিকা খুলুন)",
   "{0} is not offered: {1}": "{0} প্রস্তাবিত নয়: {1}",
   "{0} and {1} are not offered: {2}": "{0} ও {1} প্রস্তাবিত নয়: {2}",
   "Start over": "নতুন করে শুরু",

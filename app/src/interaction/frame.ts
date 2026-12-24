@@ -10,7 +10,7 @@ import { pieceMiddle } from "../operation/trim.ts";
 import type { Ref } from "../shared/ref.ts";
 import { worldRef } from "../shared/ref.ts";
 import type { Gizmo } from "./gizmo.ts";
-import { cutHead, panelOf, markIsolated, sketchLabel, bodyLabel, regionSketches, stepLabel, clipName } from "./panels.ts";
+import { cutHead, panelOf, markUnsure, markIsolated, sketchLabel, bodyLabel, regionSketches, stepLabel, clipName } from "./panels.ts";
 import { patternCentre, liveRepeat } from "./pattern.ts";
 import type { Panel } from "./panels.ts";
 import { stepOfSelection } from "./facestep.ts";
@@ -90,6 +90,7 @@ import { actionsFor } from "./actions.ts";
 import { matrixOf, applyPoint, NONE } from "../operation/frames.ts";
 import type { Rigid } from "../operation/frames.ts";
 import type { Command } from "../operation/commands.ts";
+import { saidOf } from "./engine.ts";
 import type { CompileOutcome } from "./engine.ts";
 import type { AppState } from "./control/state.ts";
 import { pickPlaneOf, foreignSelection } from "./control/state.ts";
@@ -553,7 +554,7 @@ function operationResult(s: AppState): { scene: Scene; outcome: CompileOutcome }
   if (bad && s.op?.kind === "edge") {
     const corner = withCorner(cmd);
     const again = corner ? previewCommand(base, corner) : null;
-    if (again && !failedNew(again)) { value = again; cornered = stepNote(again.outcome.notes) ?? WITH_CORNER_SAID; }
+    if (again && !failedNew(again)) { value = again; cornered = stepNote(saidOf(again.outcome)) ?? WITH_CORNER_SAID; }
   }
   const stillBad = failedNew(value);
   const putBack = !stillBad && value && s.op?.kind === "pushpull" && s.op.edit?.kind === "side" ? sideHeldBack(sceneOf(base), value.scene, cmd) : null; // (a side the constraints put back: refused as when it is let go, `in_208`, `in_1173`)
@@ -561,7 +562,8 @@ function operationResult(s: AppState): { scene: Scene; outcome: CompileOutcome }
   previewHeld = refused?.ids ?? [];
   previewOf = opKey(s.op);
   if (stillBad) { previewProblem = stillBad[1]; value = null; } else if (refused) { previewProblem = refused.why; value = null; } else previewProblem = null;
-  previewNote = value && !stillBad ? (Object.entries(value.outcome.notes ?? {}).filter(([id]) => !(id in (base.outcome.notes ?? {}))).at(-1)?.[1] ?? cornered) || null : null; // (what the kernel says it did to make the round, as the commit says it: the edges that meet it were rounded with it, `in_379`)
+  const saidBefore = saidOf(base.outcome);
+  previewNote = value && !stillBad ? (Object.entries(saidOf(value.outcome)).filter(([id, n]) => saidBefore[id] !== n).at(-1)?.[1] ?? cornered) || null : null; // (what the kernel says it did to make the round, as the commit says it: the edges that meet it were rounded with it, `in_379`)
   memo = { history: s.session.history, outcome: s.session.outcome, key, value };
   return value;
 }
@@ -845,7 +847,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     box: s.box ? { ...s.box, touching: crossing(s.box) } : null,
     avoid: busy || !annotationsPresent ? { segs: [], pts: [] } : avoidOf(sc),
     hint: s.tool?.hints?.length && s.tool.cursor ? { kinds: s.tool.hints.map((h) => h.kind), at: s.tool.cursor } : s.dragHint?.hints.some((h) => settings.sketch.autoConstraints[h.kind]) || s.dragHint?.made?.length ? { kinds: [...s.dragHint.hints.filter((h) => settings.sketch.autoConstraints[h.kind]).map((h) => h.kind), ...(s.dragHint.made ?? [])], at: s.dragHint.at } : null, // (the guides' constraints a move made, Same height and Same position across, are marked with them, `in_2706`) (a drag's snaps are the amber offers on the parts, above; the mark by the pointer is only for a line that is not there yet, and for the kinds set in Settings to make their constraints themselves, `dec_auto_constraint_toggles`)
-    panel: markIsolated(madeStep(litStep(panelOf(s.panel, sceneOf(s.session), sel, { ...panelErrors(s) /* (in plain words whatever else is marked, `in_2689`, `change-broken-step-gives-no-reason-and-no-repair`: with no round left out the rows had the kernel's own words) */, ...Object.fromEntries(Object.entries(s.session.outcome.skipped ?? {}).map(([k, why]) => [k, `left out, the model goes on without it: ${plainError(why)}. Select its edge and make it again, or delete this row`])) } /* (a round a pull left with no edge to be made on, `in_2050`) */, s.showSketch, s.session.history, s.stepEdit, s.sketchOn ? s.session.sketchNow?.id ?? null : null), s.stepSel && cutHead(sceneOf(s.session), s.stepSel), s.rowFlash?.ids.map((id) => cutHead(sceneOf(s.session), id))), s.panel === "history" && !s.stepSel ? ((id) => id && cutHead(sceneOf(s.session), id))(madeNow(s)?.step ?? null) : null), sceneOf(s.session), isolatedNow(s).length > 0),
+    panel: markIsolated(madeStep(litStep(markUnsure(panelOf(s.panel, sceneOf(s.session), sel, { ...panelErrors(s) /* (in plain words whatever else is marked, `in_2689`, `change-broken-step-gives-no-reason-and-no-repair`: with no round left out the rows had the kernel's own words) */, ...Object.fromEntries(Object.entries(s.session.outcome.skipped ?? {}).map(([k, why]) => [k, `left out, the model goes on without it: ${plainError(why)}. Select its edge and make it again, or delete this row`])) } /* (a round a pull left with no edge to be made on, `in_2050`) */, s.showSketch, s.session.history, s.stepEdit, s.sketchOn ? s.session.sketchNow?.id ?? null : null), sceneOf(s.session), s.session.outcome.doubts), s.stepSel && cutHead(sceneOf(s.session), s.stepSel), s.rowFlash?.ids.map((id) => cutHead(sceneOf(s.session), id))), s.panel === "history" && !s.stepSel ? ((id) => id && cutHead(sceneOf(s.session), id))(madeNow(s)?.step ?? null) : null), sceneOf(s.session), isolatedNow(s).length > 0),
     isolated: isolatedNow(s).length > 0,
     annotations: busy ? [...withFlashed([], sc, refusedNow(s.op) || (flash?.t === 0 && (gpu?.blocked?.length || (s.op && previewHeld.length))) ? flash : null), ...(recentOne.length ? offerAnnotations(sc, [], recentOne, null, recentAlpha) : []), ...(locks.length ? offerAnnotations(sc, [], locks, null) : [])] : withDimArrows([...withFlashed(shownConstraints(s, sc, sel), sc, flash), ...(s.tape ? tapeAnnotations(sc, sel) : []), ...(offerSpot && offeredShown.length ? offerAnnotations(sc, sel, offeredShown, offerSpot) : []), ...(locks.length ? offerAnnotations(sc, [], locks, null) : []), ...(recentOne.length ? offerAnnotations(sc, [], recentOne, null, recentAlpha) : []), ...(heldOne.length ? offerAnnotations(sc, [], heldOne, null) : [])], (a) => a.open || a.id === s.hoverMark || !!a.always /* (the detailed display: every locked dimension of the open sketch has its line and its witness lines, `dec_detailed_display`) */ || !!s.bubbleShift[a.id] /* (a bubble taken away from its line keeps its dimension line, `constraints-12`) */ || (touch && a.relationId === null) /* (a finger: the measurement of what is selected shows its arrow as it stands, for it has nothing to tap open; a locked number shows it once tapped) */, nearTolMm(s.cam) / settings.sketch.snapPx, basis(s.cam).forward, (id) => { const by = s.bubbleShift[id]; if (!by) return null; const { right, up } = basis(s.cam), k = nearTolMm(s.cam) / settings.sketch.snapPx; return [(right[0] * by[0] - up[0] * by[1]) * k, (right[1] * by[0] - up[1] * by[1]) * k, (right[2] * by[0] - up[2] * by[1]) * k]; }),
     flash,
@@ -899,7 +901,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     sizeKinds: sizeKinds(s),
     cursor: s.tool || s.box ? "crosshair" : s.gizmoHover ? "grab" : isSectionPlane(sc, s.session.hover) ? "pointer" : "", // (the edge of a cross section plane is clickable: the hand, `in_2368`)
     // (held for a drag select: the cursor changes, `in_235`)
-    message: (s.op?.kind === "revolve" ? turnRefused(sceneOf(s.op.made ? undone(s.session) : s.session), s.op) : null) ?? s.session.message ?? (s.tookBack ? `That was not made: ${s.tookBack.why}` : null) ?? hardWhy?.why ?? hardOverlapMessage(sc) ?? (s.op && previewProblem ? `that size cannot be made: ${previewProblem}${madeByWords(sc, s.op)}` : null) ?? (s.op && previewNote ? previewNote : null) ?? Object.values(outcome.errors)[0] ?? (s.op ? stepNote(outcome.notes) : undefined) ?? (touch && s.tool?.held && s.tool.cursor ? "Drag the icon to move the point, or tap to set it where the icon is" : undefined) ?? (settings.display.detailed || foreignSelection(s) ? undefined /* (it stands beside the sketch's name on the bar all the time, `sketchState`: not said twice) */ : sketchStateWords(s, sc, outcome)) ?? "",
+    message: (s.op?.kind === "revolve" ? turnRefused(sceneOf(s.op.made ? undone(s.session) : s.session), s.op) : null) ?? s.session.message ?? (s.tookBack ? `That was not made: ${s.tookBack.why}` : null) ?? hardWhy?.why ?? hardOverlapMessage(sc) ?? (s.op && previewProblem ? `that size cannot be made: ${previewProblem}${madeByWords(sc, s.op)}` : null) ?? (s.op && previewNote ? previewNote : null) ?? Object.values(outcome.errors)[0] ?? (s.op ? stepNote(saidOf(outcome)) : undefined) ?? (touch && s.tool?.held && s.tool.cursor ? "Drag the icon to move the point, or tap to set it where the icon is" : undefined) ?? (settings.display.detailed || foreignSelection(s) ? undefined /* (it stands beside the sketch's name on the bar all the time, `sketchState`: not said twice) */ : sketchStateWords(s, sc, outcome)) ?? "",
   };
 }
 
@@ -1328,7 +1330,7 @@ function flatFace(s: AppState): { tris: number[]; rim: [Vec3, Vec3][] } | null {
 const madeByWords = (sc: Scene, op: Op): string => { const st = op.madeBy ? sc.steps.find((x) => x.id === op.madeBy) : undefined; return st ? `. The step that made this face can still be changed: in History, the pencil on "${stepLabel(st)}"` : ""; };
 /** The errors the History shows: the steps', and the sketches a face left behind. */
 /** The last thing said of a step while an operation is open (a note under `sk:` is of a sketch no step is made from: said by the change that brought it, not over another operation). */
-const stepNote = (notes: CompileOutcome["notes"]): string | undefined => Object.entries(notes ?? {}).filter(([id]) => !id.startsWith("sk:")).at(-1)?.[1];
+const stepNote = (notes: Record<string, string>): string | undefined => Object.entries(notes).filter(([id]) => !id.startsWith("sk:")).at(-1)?.[1];
 const panelErrors = (s: AppState): Record<string, string> => ({ ...Object.fromEntries(Object.entries(s.session.outcome.errors).map(([k, v]) => [k, brokenError(v) ?? v])), ...Object.fromEntries(Object.entries(s.session.outcome.adrift ?? {}).map(([k, how]) => [`sk:${k}`, how === "gone" ? "the face it was drawn on is gone: it stays where it was drawn" : how === "split" ? "the face it was drawn on is in pieces that are not level: it stays where it was drawn" : "the face it was drawn on faces another way now: it stays where it was drawn"])) });
 function measureLine(op: Op | null, grab: AppState["grab"]): { line: [Vec3, Vec3]; cyl?: { center: Vec3; dir: Vec3; radius: number } } | null {
   if (!op || op.kind !== "pushpull") return null;

@@ -4722,6 +4722,8 @@ export const ZH: Record<string, string> = {
   ": a part it used is gone": "：它使用的某个部分已不存在",
   " (1 row is marked red in the list: something could not be made; open the list to see what and why)": "（列表中有 1 行标红：有内容无法生成；打开列表查看是什么及原因）",
   " ({0} rows are marked red in the list: something could not be made; open the list to see what and why)": "（列表中有 {0} 行标红：有内容无法生成；打开列表查看是什么及原因）",
+  " (1 row is unsure: open the list to see why)": "（有 1 行不确定：打开列表查看原因）",
+  " ({0} rows are unsure: open the list to see why)": "（有 {0} 行不确定：打开列表查看原因）",
   "{0} is not offered: {1}": "{0} 不可用：{1}",
   "{0} and {1} are not offered: {2}": "{0} 和 {1} 不可用：{2}",
   "Start over": "重新开始",

@@ -4722,6 +4722,8 @@ export const TR: Record<string, string> = {
   ": a part it used is gone": ": kullandığı bir parça gitmiş",
   " (1 row is marked red in the list: something could not be made; open the list to see what and why)": " (listede 1 satır kırmızı: bir şey yapılamadı; ne ve neden için listeyi açın)",
   " ({0} rows are marked red in the list: something could not be made; open the list to see what and why)": " (listede {0} satır kırmızı: bir şey yapılamadı; ne ve neden için listeyi açın)",
+  " (1 row is unsure: open the list to see why)": " (1 satır kesin değil: nedenini görmek için listeyi açın)",
+  " ({0} rows are unsure: open the list to see why)": " ({0} satır kesin değil: nedenini görmek için listeyi açın)",
   "{0} is not offered: {1}": "{0} sunulmuyor: {1}",
   "{0} and {1} are not offered: {2}": "{0} ve {1} sunulmuyor: {2}",
   "Start over": "Baştan başla",

@@ -4722,6 +4722,8 @@ export const FI: Record<string, string> = {
   ": a part it used is gone": ": sen käyttämä osa puuttuu",
   " (1 row is marked red in the list: something could not be made; open the list to see what and why)": " (1 rivi on merkitty luettelossa punaisella: jotain ei voitu tehdä; avaa luettelo nähdäksesi mitä ja miksi)",
   " ({0} rows are marked red in the list: something could not be made; open the list to see what and why)": " ({0} riviä on merkitty luettelossa punaisella: jotain ei voitu tehdä; avaa luettelo nähdäksesi mitä ja miksi)",
+  " (1 row is unsure: open the list to see why)": " (1 rivi on epävarma: avaa luettelo nähdäksesi miksi)",
+  " ({0} rows are unsure: open the list to see why)": " ({0} riviä on epävarmoja: avaa luettelo nähdäksesi miksi)",
   "{0} is not offered: {1}": "{0} ei ole tarjolla: {1}",
   "{0} and {1} are not offered: {2}": "{0} ja {1} eivät ole tarjolla: {2}",
   "Start over": "Aloita alusta",

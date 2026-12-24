@@ -4722,6 +4722,8 @@ export const CS: Record<string, string> = {
   ": a part it used is gone": ": díl, který používalo, už neexistuje",
   " (1 row is marked red in the list: something could not be made; open the list to see what and why)": " (1 řádek je v seznamu označen červeně: něco se nepodařilo vytvořit; otevřete seznam a uvidíte co a proč)",
   " ({0} rows are marked red in the list: something could not be made; open the list to see what and why)": " ({0} řádků je v seznamu označeno červeně: něco se nepodařilo vytvořit; otevřete seznam a uvidíte co a proč)",
+  " (1 row is unsure: open the list to see why)": " (1 řádek je nejistý: otevřete seznam a zjistíte proč)",
+  " ({0} rows are unsure: open the list to see why)": " ({0} řádků je nejistých: otevřete seznam a zjistíte proč)",
   "{0} is not offered: {1}": "{0} se nenabízí: {1}",
   "{0} and {1} are not offered: {2}": "{0} a {1} se nenabízejí: {2}",
   "Start over": "Začít znovu",

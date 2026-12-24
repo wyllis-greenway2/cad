@@ -4722,6 +4722,8 @@ export const FR: Record<string, string> = {
   ": a part it used is gone": " : une partie utilisée a disparu",
   " (1 row is marked red in the list: something could not be made; open the list to see what and why)": " (1 ligne est marquée en rouge dans la liste : quelque chose n'a pas pu être créé ; ouvrez la liste pour voir quoi et pourquoi)",
   " ({0} rows are marked red in the list: something could not be made; open the list to see what and why)": " ({0} lignes sont marquées en rouge dans la liste : quelque chose n'a pas pu être créé ; ouvrez la liste pour voir quoi et pourquoi)",
+  " (1 row is unsure: open the list to see why)": " (1 ligne est incertaine : ouvrez la liste pour voir pourquoi)",
+  " ({0} rows are unsure: open the list to see why)": " ({0} lignes sont incertaines : ouvrez la liste pour voir pourquoi)",
   "{0} is not offered: {1}": "{0} n'est pas proposé : {1}",
   "{0} and {1} are not offered: {2}": "{0} et {1} ne sont pas proposés : {2}",
   "Start over": "Recommencer",

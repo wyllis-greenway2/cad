@@ -4722,6 +4722,8 @@ export const SV: Record<string, string> = {
   ": a part it used is gone": ": en del den använde är borta",
   " (1 row is marked red in the list: something could not be made; open the list to see what and why)": " (1 rad är rödmarkerad i listan: något kunde inte göras; öppna listan för att se vad och varför)",
   " ({0} rows are marked red in the list: something could not be made; open the list to see what and why)": " ({0} rader är rödmarkerade i listan: något kunde inte göras; öppna listan för att se vad och varför)",
+  " (1 row is unsure: open the list to see why)": " (1 rad är osäker: öppna listan för att se varför)",
+  " ({0} rows are unsure: open the list to see why)": " ({0} rader är osäkra: öppna listan för att se varför)",
   "{0} is not offered: {1}": "{0} erbjuds inte: {1}",
   "{0} and {1} are not offered: {2}": "{0} och {1} erbjuds inte: {2}",
   "Start over": "Börja om",

@@ -4722,6 +4722,8 @@ export const ZHTW: Record<string, string> = {
   ": a part it used is gone": "：它使用的某個部分已不存在",
   " (1 row is marked red in the list: something could not be made; open the list to see what and why)": "（清單中有 1 列標紅：有內容無法產生；開啟清單查看是什麼及原因）",
   " ({0} rows are marked red in the list: something could not be made; open the list to see what and why)": "（清單中有 {0} 列標紅：有內容無法產生；開啟清單查看是什麼及原因）",
+  " (1 row is unsure: open the list to see why)": "（有 1 列不確定：開啟清單查看原因）",
+  " ({0} rows are unsure: open the list to see why)": "（有 {0} 列不確定：開啟清單查看原因）",
   "{0} is not offered: {1}": "{0} 不可用：{1}",
   "{0} and {1} are not offered: {2}": "{0} 和 {1} 不可用：{2}",
   "Start over": "重新開始",
