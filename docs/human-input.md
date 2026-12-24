@@ -14537,3 +14537,8 @@ Surface clearance: the body drawn stays at its clearance shape when the referenc
 Surface clearance: the reference is called Original; two facing arrows, one to each surface, the clearance gap between their tips.
 
 > Also can we make it so that when there is clearance, the reference is renamed to Original, and it has its arrow tip pointing at its surface and coming from its direction, and then the Clearance surface has a different arrow with its tip on its surface it it coming to it at its direction such that there is always the clearance gap between the two arrow tips.
+
+## in_3470 — 2026-12-24 — question
+The splitter simpler: give the largest size, cut, then move the cut planes within that limit. Asks whether flat planes are enough or there should be radial cuts round a shaft or out from a centre.
+
+> Can we make it simpler? why not just specify the max cut size, let it cut, and then let the user move around the cut planes and keep the planes from not separating more than the max cut size. Also should we just have cut planes? or maby radial shaft based cuts or central radiating out based cuts?
