@@ -13965,3 +13965,7 @@ The answers to three questions before that work: may checks be run (headless bro
 ## in_3353 — 2026-12-24 — directive
 
 > Okay I still think that boolean add needs to ask, because you can have a lot of bodies touching a body but maybe you only want to fuse it to one of them. Also when a body is subtracted it renders entirely gone, which can be hard to select and de-select anymore because you cant see it. Maybe we have just a much fainter wireframe for those ones? Or maybe its entirely invisible but has a much fainter wireframe show up on hover so you can still see the ghost of the part? I think that would be nice. Aside from that I think it is pretty good, except we dont need buttons that flip bodies from positive to negative, that should only be done in the world view because it clutters the buttons too much
+
+## in_3354 — 2026-12-24 — directive
+
+> Can you help me work on claude/exciting-ptolemy-rdfums please. I want a few small fixes, can you please get rid of the word settings at the top of the settings area and instead just have a gear icon. Can we make the background of the settings page darker. Does the cache in settings actually do anything? Can we make the sections of settings in the keyboard binding area split into more distinct sections? like sketch, fabricate etc, the headers of those sections are little words hidden in with the rest and it isn't clear they are sections, I think if they were just full width bold title bar things then that would split it up better. Can we get rid of the full screen option from the ... menu
