@@ -7,7 +7,7 @@
 /**
  * The faces a step on the face `name` acts on. `names`: the face names of the body; `cuts`: the ops that had divided the face when it was picked; `order`: op id -> its place in the graph. The face the body has
  * by that name, and every piece an op not in `cuts` has divided from it since. `unsure`: such an op runs before one of `cuts` (a cut put earlier in the history of an already divided face), so which picked
- * piece it divided cannot be told: only the named face is given.
+ * piece it divided cannot be told: only the named face is given. The same when the named face itself was divided by such an op: its name may now be on another part of the face than the one picked.
  */
 export function piecesOf(names, name, cuts, order) {
   const all = names ?? [];
@@ -16,7 +16,7 @@ export function piecesOf(names, name, cuts, order) {
   const at = (op) => order?.get(op);
   const last = Math.max(-1, ...cuts.map((c) => at(c) ?? -1));
   const heads = new Set([name, ...(own ? [own.name] : [])]);
-  let unsure = false;
+  let unsure = (own?.split ?? []).some(([, op]) => !picked.has(op) && (at(op) ?? Infinity) < last);
   const more = all.filter((m) => {
     if (m === own || m.kind === "surf" || (own && (m.kind ?? "plane") !== (own.kind ?? "plane"))) return false;
     const by = (m.split ?? []).filter(([face, op]) => heads.has(face) && !picked.has(op));

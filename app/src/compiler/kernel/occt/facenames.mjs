@@ -619,7 +619,7 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies, copies, 
     const left = (alsoOf.get(given[i]) ?? []).filter((x) => !gone.has(x));
     if (left.length) alsoOf.set(given[i], left); else alsoOf.delete(given[i]);
   });
-  const split = splitRecord(old, faces, given, splitFrom ?? prev?.byHash, carries, opId, tol);
+  const split = splitRecord(old, faces, given, splitFrom ?? prev?.byHash, carries, opId, tol, copies);
   const names = faces.map((f, i) => ({ ...bodySaid(f), ...(split.has(given[i]) ? { split: split.get(given[i]) } : {}), ...(cutFrom.has(given[i]) ? { cutFrom: cutFrom.get(given[i]) } : {}), ...(spotsOf.has(given[i]) ? { spots: spotsOf.get(given[i]) } : {}), ...(f.kind === "cyl" ? { name: given[i], kind: "cyl", n: f.n, c: f.c, o: f.o, r: f.r, lo: f.lo, hi: f.hi } : f.kind === "surf" ? { name: given[i], kind: "surf", type: f.type, n: f.n, c: f.c, lo: f.lo, hi: f.hi, ...(f.quick ? { quick: true } : {}) } : { name: given[i], n: f.n, c: f.c, ...(f.lo && f.hi ? { lo: f.lo, hi: f.hi } : {}), ...(f.over ? { over: true } : {}) }), ...(alsoOf.has(given[i]) ? { also: alsoOf.get(given[i]) } : {}) }));
   // the edge names are worked out when somebody asks (the next step that names an edge, or the answer): most steps are followed by one that does not, and each takes a look at every face's edges
   let edges = null;
@@ -633,9 +633,10 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies, copies, 
 /**
  * Which step divided which face (`dec_split_face_both_pieces`, `splitfaces.mjs`): for each name, `[the face that was divided, the op]`, kept from before and handed down to what a face became. `byHash`: the
  * names of the faces of before by their identity numbers (of a join or a combine, of every body put together); a face that is in no record inherits nothing. A face was divided when the record of this op traces
- * two or more faces in its own surface back to it (the piece that keeps the name is one of them), and so for the pieces a reshape cut (`carries`).
+ * two or more faces in its own surface back to it (the piece that keeps the name is one of them), and so for the pieces a reshape cut (`carries`). A face of a repeat's or a mirror's copy (`<op>:<name>@<k>`,
+ * `nameCopies`) was divided as the face it copies was, told in the copy's own names, so a cut put before the copy divides the copy's face too.
  */
-function splitRecord(old, faces, given, byHash, carries, opId, tol) {
+function splitRecord(old, faces, given, byHash, carries, opId, tol, copies) {
   const split = new Map(old.filter((m) => m.split).map((m) => [m.name, m.split]));
   const at = opId.split("~was~")[0];
   const add = (map, name, entry) => { const had = map.get(name) ?? []; if (!had.some((e) => e[0] === entry[0] && e[1] === entry[1])) map.set(name, [...had, entry]); };
@@ -666,6 +667,12 @@ function splitRecord(old, faces, given, byHash, carries, opId, tol) {
         if (kids.get(p) > 1) add(split, given[i], [p, at]);
       }
     });
+  }
+  if (copies?.length) {
+    for (const n of given) {
+      const copy = n?.startsWith(`${opId}:`) ? /^(.*)@(\d+)$/.exec(n.slice(opId.length + 1)) : null;
+      if (copy) for (const [face, op] of split.get(copy[1]) ?? []) add(split, n, [`${opId}:${face}@${copy[2]}`, op]);
+    }
   }
   for (const name of new Set((carries ?? []).map((c) => c.name))) {
     const pieces = given.filter((n) => n === name || (n.startsWith(`${name}#`) && /^\d+$/.test(n.slice(name.length + 1))));
