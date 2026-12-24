@@ -1,5 +1,6 @@
 import type { ExplodeKept, Moves } from "../explode.ts";
 // The state the controller works on, and the small helpers every handler uses.
+import type { FitState } from "../fits.ts";
 import type { Placement } from "../../operation/repeat.ts";
 import type { BodySnap } from "../bodysnap.ts";
 import type { Aligned } from "../align.ts";
@@ -96,6 +97,8 @@ export interface AppState {
   /** drag select is on (a finger's menu): the next drag draws a rectangle and selects what is in it, once (`in_1281`) */
   dragSelect?: boolean;
   box: { x0: number; y0: number; x: number; y: number; shift: boolean; remove?: boolean } | null;
+  /** the surface clearance tool is open (`dec_clearance_tool`) */
+  fitting: FitState | null;
   /** the list open from the ⋯ menu (`in_132`) */
   panel: "bodies" | "history" | "sketches" | "groups" | "parameters" | "constraints" | "measure" | null;
   /** a repeat being set up: it goes on until Apply or Cancel, and you can work in the world meanwhile (`in_141`) */
@@ -227,7 +230,7 @@ export interface AppState {
 }
 export interface Env { w: number; h: number; now: number }
 
-export const createState = (session: Session): AppState => ({ justHid: null, exploded: null, explodeKept: null, explodePicks: [], explodeSteps: { back: [], forth: [] }, explodeDrag: null, isolated: [], fieldFocus: false, through: null, bodySnap: [], snapsDue: null, aligned: [], alignBodies: false, sketchHid: null, linkNote: null, rowFlash: null, peekSketch: null, stepSel: null, panelHover: null, nameHover: null, stepBack: false, deleteAsk: null, hoverMark: null, grab: null, recent: null, snapped: [], offersAll: false, sketchBack: null, bubbleShift: {}, sketchOn: null, awaiting: null, building: null, motion: null, stepEdit: null, similar: null, optionAt: null, opBase: null, session, cam: homeCamera(), anim: null, spread: null, hoverPoint: null, menu: null, box: null, showAllConstraints: false, showCuts: settings.display.cuts, bodyConstraints: [], consFor: null, keys: { shift: false, ctrl: false }, preview: null, handleSel: null, tape: false, wireframe: false, moverSphere: false, orbPinned: false, orbRef: null, moverWas: null, moverPose: null, orbMovedAt: null, clipboard: null, worldHidden: !settings.display.axes, picking: null, lastSeen: null, lockAxes: [], cut: null, dragHint: null, panel: null, repeat: null, freezeRepeat: null, resume: null, tool: null, op: null, focus: null, showSketch: null, drag: null, world: "XY", orthoDebt: 0, mixT0: null, mixBase: 0.03, paneHover: null, gizmoHover: null, flash: null });
+export const createState = (session: Session): AppState => ({ justHid: null, exploded: null, explodeKept: null, explodePicks: [], explodeSteps: { back: [], forth: [] }, explodeDrag: null, isolated: [], fieldFocus: false, through: null, bodySnap: [], snapsDue: null, aligned: [], alignBodies: false, sketchHid: null, linkNote: null, rowFlash: null, peekSketch: null, stepSel: null, panelHover: null, nameHover: null, stepBack: false, deleteAsk: null, hoverMark: null, grab: null, recent: null, snapped: [], offersAll: false, sketchBack: null, bubbleShift: {}, sketchOn: null, awaiting: null, building: null, motion: null, stepEdit: null, similar: null, optionAt: null, opBase: null, session, cam: homeCamera(), anim: null, spread: null, hoverPoint: null, menu: null, box: null, showAllConstraints: false, showCuts: settings.display.cuts, bodyConstraints: [], consFor: null, keys: { shift: false, ctrl: false }, preview: null, handleSel: null, tape: false, wireframe: false, moverSphere: false, orbPinned: false, orbRef: null, moverWas: null, moverPose: null, orbMovedAt: null, clipboard: null, worldHidden: !settings.display.axes, picking: null, lastSeen: null, lockAxes: [], cut: null, dragHint: null, panel: null, fitting: null, repeat: null, freezeRepeat: null, resume: null, tool: null, op: null, focus: null, showSketch: null, drag: null, world: "XY", orthoDebt: 0, mixT0: null, mixBase: 0.03, paneHover: null, gizmoHover: null, flash: null });
 
 /**
  * The plane a figure is being drawn on while the view is straight at it (`in_194`): the tool's plane, else (a tool armed, nothing placed yet) the one plane selected that faces the camera.
@@ -271,7 +274,7 @@ export const pickOpts = (s?: AppState) => {
   const behind = s ? pickPlaneOf(s) : null;
   // the middle point drawn on a selected curved edge of the body can be picked: it is the middle point of the sketch behind the edge (`in_214`)
   const centres = s && (s.tool || s.sketchOn) ? selectionOf(s.session).flatMap((r) => { const e = sketchOfEdge(sceneOf(s.session), r); return e?.centre && e.centreRef ? [{ at: e.centre, ref: e.centreRef }] : []; }) : [];
-  return { ...(s && (s.tool || s.sketchOn) ? { prefer: "drawn" as const } : {}), ...(centres.length ? { centres } : {}), pointTol: settings.pick.pointPx, lineTol: settings.pick.linePx, ...(s && !s.tool && !s.awaiting ? { discFirst: true } : {}) /* (a click that selects: inside a small circle its disc is first, `in_2691`, question 7 b; not while a tool places points or a constraint waits for a middle point) */, ...(s ? { world: worldRef(s.world) } : {}), ...(s?.op?.kind === "revolve" ? { axes: true } : {}), ...(s && cutsNow(s).length ? { clips: cutsNow(s).map((c) => ({ at: c.centre, n: c.n, ...(c.bodies ? { bodies: c.bodies } : {}) })) } : {}), ...(s && newFaces(s).length ? { unclipped: new Set(newFaces(s)) } : {}), ...(behind && s ? { inFront: { at: behind.at, n: normalOfPlane(behind), side: eyeSide(s.cam, normalOfPlane(behind)) } } : {}) };
+  return { ...(s && (s.tool || s.sketchOn) ? { prefer: "drawn" as const } : {}), ...(centres.length ? { centres } : {}), pointTol: settings.pick.pointPx, lineTol: settings.pick.linePx, ...(s && !s.tool && !s.awaiting ? { discFirst: true } : {}) /* (a click that selects: inside a small circle its disc is first, `in_2691`, question 7 b; not while a tool places points or a constraint waits for a middle point) */, ...(s ? { world: worldRef(s.world) } : {}), ...(s?.op?.kind === "revolve" ? { axes: true } : {}), ...(s?.fitting ? { through: true } : {}), ...(s && cutsNow(s).length ? { clips: cutsNow(s).map((c) => ({ at: c.centre, n: c.n, ...(c.bodies ? { bodies: c.bodies } : {}) })) } : {}), ...(s && newFaces(s).length ? { unclipped: new Set(newFaces(s)) } : {}), ...(behind && s ? { inFront: { at: behind.at, n: normalOfPlane(behind), side: eyeSide(s.cam, normalOfPlane(behind)) } } : {}) };
 };
 export const withSession = (s: AppState, session: Session): AppState => ({ ...s, session });
 /**

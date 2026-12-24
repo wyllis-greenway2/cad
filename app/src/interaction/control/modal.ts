@@ -1,4 +1,7 @@
 // Tools and operations that take typing: starting them, typed keys, finishing, cancelling; and the edits that do not depend on the pointer (delete, undo, relations).
+import { openFit, fitAct } from "../fits.ts";
+import { isUnused } from "../../operation/fits.ts";
+import { initialClick } from "../selection.ts";
 import { t } from "../../shared/i18n.ts";
 import { sketchesOfStep, sketchOfSelection, planeOfSketch, sketchShown, toolSketchIds } from "../../operation/ownership.ts";
 import { settings } from "../../shared/settings.ts";
@@ -908,6 +911,7 @@ export function doEntry(s: AppState, field: number, text: string): AppState {
 export function doEscape(s: AppState): AppState {
   if (s.building) return { ...s, building: null, tool: madeTo(s.tool, s.session), session: { ...s.session, message: "stopped: the parts made so far stay (Undo takes them back, one at a time)" } }; // (a model made a part at a time)
   if (s.menu) return { ...s, menu: null };
+  if (s.fitting) return s.fitting.click.selection.length ? { ...s, fitting: { ...s.fitting, click: initialClick() } } : { ...s, fitting: null }; // (first the picked faces are let go, then the tool)
   if (s.dragSelect) return { ...s, dragSelect: false, session: { ...s.session, message: null } };
   if (s.alignGap !== undefined) return { ...s, alignGap: undefined, session: { ...s.session, message: null } }; // (the gap being typed for an alignment is given up, `multi-typed-number-after-align-pushes-faces`)
   if (s.motion) return { ...s, motion: null }; // (a joint that is being played goes back to rest)
@@ -1196,6 +1200,11 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     const refs = selectedBodies(sc, selectionOf(s.session));
     if (refs.length) return { ...doHideBodies(closed, refs, true), justHid: { bodies: refs } };
     return Object.values(sc.parts).some((p) => p.kind === "body") ? waitFor(closed, "view:hide", "Hide body", "eyeOff", "select a body to hide") : { ...closed, session: { ...s.session, message: "no bodies yet" } };
+  }
+  if (id === "fit:tool") {
+    if (s.fitting) return { ...closed, fitting: null };
+    if (s.tool || s.op || s.repeat || s.cut) return { ...closed, session: { ...s.session, message: "finish or cancel what is open first" } };
+    return { ...closed, panel: null, tape: false, fitting: openFit(sceneOf(s.session), selectionOf(s.session)), session: { ...s.session, click: { ...s.session.click, selection: [] }, message: null } };
   }
   if (id === "view:wireframe") return { ...closed, wireframe: !s.wireframe, session: { ...closed.session, message: s.wireframe ? "solid view" : "wireframe view: the faces of bodies are not drawn, to see what is inside" } };
   if (id === "tape:measure") return { ...closed, tape: !s.tape, panel: s.tape ? (s.panel === "measure" ? null : s.panel) : "measure", session: { ...closed.session, message: s.tape ? "tape measure off" : "tape measure on: select a face, or two (Shift adds the second), to see what they are to each other" } };
@@ -1522,6 +1531,15 @@ export function doRelation(s: AppState, i: Extract<Intent, { type: "relation" }>
 
 /** The ⋯ menu's lists: choosing one opens it, choosing it again closes it. */
 export const doPanel = (s: AppState, name: "bodies" | "history" | "sketches" | "groups" | "parameters" | "constraints" | "measure"): AppState => ({ ...s, panel: s.panel === name ? null : name, tape: s.panel === "measure" ? false : s.tape, menu: null }); // (the Measure panel left takes the tape with it, `in_3176`)
+/** A press in the clearance tool's window: a change of the clearances is a step of undo like any other. */
+export function doFit(s: AppState, op: string, name?: string, value?: number): AppState {
+  if (!s.fitting) return s;
+  const sc = sceneOf(s.session);
+  const r = fitAct(sc, s.fitting, op, name, value);
+  const next = { ...s, fitting: r.state };
+  if (r.note) return { ...next, session: { ...s.session, message: r.note } };
+  return r.fits === (sc.fits ?? r.fits) || (!sc.fits && isUnused(r.fits)) ? next : { ...next, session: run(s.session, { type: "setFits", fits: r.fits }) };
+}
 /** A row of the open list: a body is selected, a step is taken out of the history. */
 /** Choose a sketch (`in_621`): its drawn parts (the outer lines or the circle, and the figures inside it) are selected and it is shown in the picture, so it can be looked at, measured and held by constraints as any drawn figure. `id` is `fig:<step>:<which figure of the step>`, or the face of a figure no step has taken. */
 /** The first step made from the sketch `kid`, by its id (what shows a sketch is a step's id, `showSketch`). */

@@ -10746,4 +10746,12 @@ Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date un
 
 ## Handoff 2971 — 2026-12-24
 
-`in_3392`: the file doctor's Apply makes the import an exact solid in the project; a restored mesh is no longer offered again; the slowness was thousands of tiny faces (read from the file, not profiled). The owner's bearing and block convert in node (14 and 26 faces, true volume), 27 of 31 test meshes. **Not tried in a page.** Checked: typecheck, i18n, layers, words, docs; kernel scripts on samples.
+`in_3403`: **surface clearance (`dec_clearance_tool`) is in `app/`.** `claude/exciting-ptolemy-rdfums` was merged into `claude/gracious-goldberg-fdz2rd` taking its tree, and the tool built again on it (the `next/` build of `in_3401` is left in the history only). New: `operation/fits.ts` (scene field `fits`, command `setFits`), `interaction/fits.ts`, `fitmesh.ts`, `fitmeasure.ts`, `ui/fitpanel.ts`. **Shared wiring changed:** `picking.ts` (`through`), the click handler, `controller.ts`, `modal.ts` (Escape), `frame.ts`, `view.ts`, `main.ts`. Ghosts are made from the faces' triangles, not the exact body; export does not apply them. **Not tried in a page, no test run and none written.** Checked: typecheck, i18n (translations machine made), words, layers, unused, docs. The face-move faults found in `next/` were not looked for in `app/`.
+
+## Handoff 2972 — 2026-12-24
+
+`in_3404`: the clearance tool is on `claude/exciting-ptolemy-rdfums`, and this session works on that branch directly. It is still untried in a page.
+
+## Handoff 2973 — 2026-12-24
+
+`in_3405`: the file doctor's Apply makes the import an exact solid in the project; a restored mesh is no longer offered again; the slowness was thousands of tiny faces (read from the file, not profiled). The owner's bearing and block convert in node (14 and 26 faces, true volume), 27 of 31 test meshes. **Not tried in a page.** Checked: typecheck, i18n, layers, words, docs; kernel scripts on samples.
