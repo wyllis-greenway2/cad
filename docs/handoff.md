@@ -5865,3 +5865,6 @@ The human asked (`in_1632`) for the arrow to be generic for anything that moves 
 
 ## Handoff 1572
 `in_1857`: the human proposed that design rules are mostly **a constraint against a ghost shape of the motion**. Checked `app/` by reading; noted what exists and what is missing in `docs/business/market_research.md`. No code, no tests run; nothing decided.
+
+## Handoff 1573
+`in_1858`: the human is **collecting ideas for a marketing plan**, not designing or building. New `docs/business/idea_list.md` holds the collection; add ideas there. No code, no tests run.

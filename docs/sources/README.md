@@ -287,3 +287,9 @@ All `searched`; copyright pages and forum posts, not kept. Recorded in `docs/bus
 | Source | Status | Used for | Recorded in |
 |---|---|---|---|
 | Assembly Order Check (https://github.com/azg-dev/assembly-order-check), CADTests (https://arxiv.org/abs/2605.07807) | searched | what exists for assembly checks and tests on CAD models | `market_research.md` |
+
+## Picture and video conversion (`in_1858`, 2026-12-24)
+
+| Source | Status | Used for | Recorded in |
+|---|---|---|---|
+| Photo-to-cut-file tools (https://polygonlogix.com/blog-photo-to-dxf, https://stencilcut.com/laser-cut-outline-maker), phone scanning (https://3dprinting.com/scanners/3d-scanning-with-your-phone/) | searched | what exists; phone scan accuracy | `idea_list.md` |

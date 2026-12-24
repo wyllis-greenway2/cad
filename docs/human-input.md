@@ -7378,3 +7378,8 @@ Asking for tools nobody else has, or nobody does well.
 On the AI's "rules that stay true" idea.
 
 > Aren't we pretty close to this already? We already have motion engine for moving parts, and we have hard body collision system, and we have a constraint system, so wouldn't this basically just be a constraint based off a ghost motion body shape?
+
+## in_1858 — 2026-12-24 — directive
+Ideas are only being collected for a marketing plan; asking about picture and video conversion.
+
+> okay that sounds like a good idea. I just want to get a collection of good ideas right now for a marketing plan, I dont want to actually detail or build any of them yet. So what else do we have? How about tools for converting images or videos into something useful? like for example maybe make a cut file based off an image? or build a model based off a video? How plausible is that?
