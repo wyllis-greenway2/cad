@@ -4722,6 +4722,8 @@ export const VI: Record<string, string> = {
   ": a part it used is gone": ": một phần nó dùng đã mất",
   " (1 row is marked red in the list: something could not be made; open the list to see what and why)": " (1 hàng bị đánh dấu đỏ trong danh sách: có thứ không tạo được; mở danh sách để xem gì và vì sao)",
   " ({0} rows are marked red in the list: something could not be made; open the list to see what and why)": " ({0} hàng bị đánh dấu đỏ trong danh sách: có thứ không tạo được; mở danh sách để xem gì và vì sao)",
+  " (1 row is unsure: open the list to see why)": " (1 hàng chưa chắc chắn: mở danh sách để xem lý do)",
+  " ({0} rows are unsure: open the list to see why)": " ({0} hàng chưa chắc chắn: mở danh sách để xem lý do)",
   "{0} is not offered: {1}": "{0} không được cung cấp: {1}",
   "{0} and {1} are not offered: {2}": "{0} và {1} không được cung cấp: {2}",
   "Start over": "Làm lại từ đầu",

@@ -10757,5 +10757,8 @@ Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date un
 `in_3405`: the file doctor's Apply makes the import an exact solid in the project; a restored mesh is no longer offered again; the slowness was thousands of tiny faces (read from the file, not profiled). The owner's bearing and block convert in node (14 and 26 faces, true volume), 27 of 31 test meshes. **Not tried in a page.** Checked: typecheck, i18n, layers, words, docs; kernel scripts on samples.
 
 ## Handoff 2974 — 2026-12-24
+`in_3383`: honesty, piece 1: the amber "unsure" mark in the History and Sketches (`dec_broken_and_rolled_back_say_so` point 3). Reviewed and mended by agents; checked by reading and compile only, **no tests run, not seen in a page**. Five assertions in `app/test/pullpastcut.test.ts` and `throughkernel.test.ts` moved from notes to doubts, not run. **Next:** picking a lost face or edge again (rounds and chamfers first, then push/pull, then sketch planes), then warnings on the silent guesses.
+
+## Handoff 2975 — 2026-12-24
 
 `in_3406`: a prototype of CAD from a photo, `prototypes/photo-outline` (one HTML file, a flat part to a DXF sketch; `q_photo_to_cad`). Measured on synthetic photos only (within 0.04 mm); **no real photo tried, the page not opened in a browser.** `app/` not touched. Checked: the scripts parse, `run.ts`, docs.

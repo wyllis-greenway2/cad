@@ -66,7 +66,7 @@ import { doBodyEye, doDeleteBody, doDeleteSketch, doHideBodies, doBodiesAction, 
 import { faceEdit, linkedSideHeld, sharedSideOf } from "../faceedit.ts";
 import { doParamRemove, doStepGo, stepChangedLater, doStepEnd, againstWay } from "./history.ts";
 import { bodiesOfSelection } from "../objects.ts";
-import { bodyLabel, constraintOwners, sketchLabel, stepOfBody, cutMates, cutHead, cutLabel, toolSketches } from "../panels.ts";
+import { bodyLabel, constraintOwners, sketchLabel, stepOfBody, cutMates, cutHead, cutLabel, doubtOf, toolSketches } from "../panels.ts";
 import { plainError, brokenError } from "../stepwords.ts";
 import type { AppState } from "./state.ts";
 import { activeOp, movePivot, movePivotTo, gizmoOf, heldWhy } from "./handles.ts";
@@ -1589,7 +1589,7 @@ function doSketchPick(s: AppState, id: string): AppState {
   }
   parts = parts.filter((q) => q in sc.parts);
   // (a sketch that is hidden is shown while its row is chosen; its eye is not changed: only the eye keeps it shown, `in_2007`)
-  return withSession({ ...s, peekSketch: show && show !== s.showSketch ? show : null, stepSel: null, menu: null }, { ...s.session, click: { ...s.session.click, selection: parts }, message: null });
+  return withSession({ ...s, peekSketch: show && show !== s.showSketch ? show : null, stepSel: null, menu: null }, { ...s.session, click: { ...s.session.click, selection: parts }, message: s.session.outcome.doubts?.[id] ?? null }); // (an unsure sketch says why when its row is chosen: touch has no hover)
 }
 export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick" | "suppress" | "link" | "unisolate" | "doctor", now = 0, add = false): AppState {
   if (act === "unisolate") return isolatedNow(s).length ? doIsolate(s) : s; // (the row's Exit Isolation, `in_3093`)
@@ -1621,7 +1621,7 @@ export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "
     // a step that could not be made says why when its row is chosen, in the same words as its row (`in_2689`, `change-broken-step-gives-no-reason-and-no-repair`; `dec_broken_and_rolled_back_say_so` point 2)
     const name = sc.names?.[cutHead(sc, id)] ?? cutLabel(sc, sc.steps.find((x) => x.id === id)!), bad = brokenError(s.session.outcome.errors[id]), out = plainError(s.session.outcome.skipped?.[id]);
     if (isSuppressed(sc.steps.find((x) => x.id === id))) return withSession({ ...s, stepSel: id, peekSketch: null }, { ...s.session, click: { ...s.session.click, selection: [] }, message: `${name} is suppressed: the model is made without it. Its row's icon restores it` }); // (a suppressed step made nothing that could be lit, `dec_feature_history_rows`)
-    return withSession({ ...s, stepSel: id, peekSketch: null }, { ...s.session, click: { ...s.session.click, selection: [...new Set(cutMates(sc, id).flatMap((m) => partsOfStep(sc, m)))] }, message: bad ? `${name} could not be made: ${bad}` : out ? `${name} was left out, the model goes on without it: ${out}` : null });
+    return withSession({ ...s, stepSel: id, peekSketch: null }, { ...s.session, click: { ...s.session.click, selection: [...new Set(cutMates(sc, id).flatMap((m) => partsOfStep(sc, m)))] }, message: bad ? `${name} could not be made: ${bad}` : out ? `${name} was left out, the model goes on without it: ${out}` : doubtOf(sc, s.session.outcome.doubts, id) ?? null }); // (and an unsure one why it is unsure)
   }
   if (act === "link") return doLinkStep(s, id);
   if (act === "suppress") return doSuppress(s, id); // (the suppress icon of a step's row, `dec_feature_history_rows`, `in_2704`)

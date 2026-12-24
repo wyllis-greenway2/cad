@@ -4722,6 +4722,8 @@ export const KO: Record<string, string> = {
   ": a part it used is gone": ": 사용한 부분이 없어짐",
   " (1 row is marked red in the list: something could not be made; open the list to see what and why)": " (목록에 빨갛게 표시된 행 1개: 만들지 못한 것이 있습니다. 목록을 열어 무엇이 왜인지 확인하세요)",
   " ({0} rows are marked red in the list: something could not be made; open the list to see what and why)": " (목록에 빨갛게 표시된 행 {0}개: 만들지 못한 것이 있습니다. 목록을 열어 무엇이 왜인지 확인하세요)",
+  " (1 row is unsure: open the list to see why)": " (1개 행이 불확실합니다: 이유를 보려면 목록을 여세요)",
+  " ({0} rows are unsure: open the list to see why)": " ({0}개 행이 불확실합니다: 이유를 보려면 목록을 여세요)",
   "{0} is not offered: {1}": "{0}은(는) 제공되지 않음: {1}",
   "{0} and {1} are not offered: {2}": "{0}과(와) {1}은(는) 제공되지 않음: {2}",
   "Start over": "처음부터",

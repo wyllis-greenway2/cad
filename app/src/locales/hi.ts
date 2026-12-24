@@ -4722,6 +4722,8 @@ export const HI: Record<string, string> = {
   ": a part it used is gone": ": इसका उपयोग किया हिस्सा गायब है",
   " (1 row is marked red in the list: something could not be made; open the list to see what and why)": " (सूची में 1 पंक्ति लाल है: कुछ नहीं बन सका; क्या और क्यों देखने के लिए सूची खोलें)",
   " ({0} rows are marked red in the list: something could not be made; open the list to see what and why)": " (सूची में {0} पंक्तियाँ लाल हैं: कुछ नहीं बन सका; क्या और क्यों देखने के लिए सूची खोलें)",
+  " (1 row is unsure: open the list to see why)": " (1 पंक्ति अनिश्चित है: कारण देखने के लिए सूची खोलें)",
+  " ({0} rows are unsure: open the list to see why)": " ({0} पंक्तियाँ अनिश्चित हैं: कारण देखने के लिए सूची खोलें)",
   "{0} is not offered: {1}": "{0} पेश नहीं किया गया: {1}",
   "{0} and {1} are not offered: {2}": "{0} और {1} पेश नहीं किए गए: {2}",
   "Start over": "फिर शुरू करें",

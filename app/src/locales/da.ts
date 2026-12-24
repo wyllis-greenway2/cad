@@ -4722,6 +4722,8 @@ export const DA: Record<string, string> = {
   ": a part it used is gone": ": en del, den brugte, er væk",
   " (1 row is marked red in the list: something could not be made; open the list to see what and why)": " (1 række er markeret rødt i listen: noget kunne ikke laves; åbn listen for at se hvad og hvorfor)",
   " ({0} rows are marked red in the list: something could not be made; open the list to see what and why)": " ({0} rækker er markeret rødt i listen: noget kunne ikke laves; åbn listen for at se hvad og hvorfor)",
+  " (1 row is unsure: open the list to see why)": " (1 række er usikker: åbn listen for at se hvorfor)",
+  " ({0} rows are unsure: open the list to see why)": " ({0} rækker er usikre: åbn listen for at se hvorfor)",
   "{0} is not offered: {1}": "{0} tilbydes ikke: {1}",
   "{0} and {1} are not offered: {2}": "{0} og {1} tilbydes ikke: {2}",
   "Start over": "Start forfra",

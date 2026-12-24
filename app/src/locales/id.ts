@@ -4722,6 +4722,8 @@ export const ID: Record<string, string> = {
   ": a part it used is gone": ": bagian yang dipakainya hilang",
   " (1 row is marked red in the list: something could not be made; open the list to see what and why)": " (1 baris ditandai merah di daftar: ada yang tidak bisa dibuat; buka daftar untuk melihat apa dan mengapa)",
   " ({0} rows are marked red in the list: something could not be made; open the list to see what and why)": " ({0} baris ditandai merah di daftar: ada yang tidak bisa dibuat; buka daftar untuk melihat apa dan mengapa)",
+  " (1 row is unsure: open the list to see why)": " (1 baris belum pasti: buka daftar untuk melihat alasannya)",
+  " ({0} rows are unsure: open the list to see why)": " ({0} baris belum pasti: buka daftar untuk melihat alasannya)",
   "{0} is not offered: {1}": "{0} tidak ditawarkan: {1}",
   "{0} and {1} are not offered: {2}": "{0} dan {1} tidak ditawarkan: {2}",
   "Start over": "Mulai ulang",

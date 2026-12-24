@@ -166,7 +166,7 @@ test("a hole in the side whose mouth reaches the top edge: on a rounded body the
   assert.deepEqual(asked(now), front, "asked with the pull in front");
   assert.deepEqual(used(now), front, "and used so");
   assert.ok(Math.abs(vol(now) - 54850.409273) < SAME_AS_BEFORE, `${vol(now)}`);
-  assert.ok(now.outcome.notes?.s_120, "the pull says the cut goes through what it added");
+  assert.ok(now.outcome.doubts?.s_120, "the pull says the cut goes through what it added");
 });
 
 test("the top pushed in past the bottom of a hole in it: the cut has nothing left, so it is not made and the pull is in front (`in_3059`, piece 6; before, the pull stayed behind the cut on the rounded body: 47 170.13 for 33 524.89)", () => {

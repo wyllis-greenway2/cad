@@ -4722,6 +4722,8 @@ export const TH: Record<string, string> = {
   ": a part it used is gone": ": ส่วนที่มันใช้หายไป",
   " (1 row is marked red in the list: something could not be made; open the list to see what and why)": " (1 แถวในรายการเป็นสีแดง: สร้างบางอย่างไม่ได้ เปิดรายการเพื่อดูว่าอะไรและทำไม)",
   " ({0} rows are marked red in the list: something could not be made; open the list to see what and why)": " ({0} แถวในรายการเป็นสีแดง: สร้างบางอย่างไม่ได้ เปิดรายการเพื่อดูว่าอะไรและทำไม)",
+  " (1 row is unsure: open the list to see why)": " (มี 1 แถวที่ไม่แน่ชัด: เปิดรายการเพื่อดูเหตุผล)",
+  " ({0} rows are unsure: open the list to see why)": " (มี {0} แถวที่ไม่แน่ชัด: เปิดรายการเพื่อดูเหตุผล)",
   "{0} is not offered: {1}": "ไม่เสนอ {0}: {1}",
   "{0} and {1} are not offered: {2}": "ไม่เสนอ {0} และ {1}: {2}",
   "Start over": "เริ่มใหม่",
