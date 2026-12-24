@@ -14,11 +14,15 @@ Open `index.html` in a browser (one file, no install, the photo does not leave t
 2. Open the photo. Either type the part's width, or choose the sheet or card and click its 4 corners (this also corrects the tilt).
 3. Click the part if the wrong thing was picked. "Edge threshold" moves the cut between part and background; "Tolerance" is how
    far a line or arc may stray from the traced edge (higher: fewer, simpler pieces).
-4. Download the DXF and open it in the app with Import.
+4. The drawing is **as measured**: nothing is squared or made equal. To perfect it, click pieces (click again to unpick) and press
+   **Equal radius**, **One circle**, **Square**, **Same centre** or **Smooth join** (one circle: one bore at a time). Or press
+   **Perfect all**, which applies what falls within the allowance. Every change is listed with how far it moves the drawing;
+   untick to take it back. A short straight cut picked with round corners under Equal radius becomes a corner like them.
+5. Download the DXF and open it in the app with Import. (A DXF carries the shape, not the constraints.)
 
 ## How it works
 Colour distance from the background, an automatic threshold, marching squares (every loop closes), then the fewest lines and arcs
-that stay within the tolerance, breaks slid to the best fit, near-square lines made square, near-equal holes made equal.
+that stay within the tolerance, breaks slid to the best fit. That is the measured drawing; the chosen changes are laid over a copy of it.
 
 ## Learned (`node prototypes/photo-outline/run.ts`, 2026-12-24)
 **Synthetic photos only; no real photograph has been tried, and the page has not been opened in a browser.** A drawn 120 x 80 mm
@@ -40,3 +44,9 @@ contrasts (not run). On white: the 4 holes as equal circles, the bores as arcs, 
 (radii up to 7 % apart), the grey side edge and shadow are inside the outline, and the four corners are not alike (one is a tiny chamfer).
 A tighter threshold eats the speckled cork; a tighter tolerance breaks the slightly bowed sides into pieces. Also changed: neighbouring arcs
 on one circle merge (did not trigger here), near-equal radii are shared, and squaring no longer tilts a line by more than 0.75 of the tolerance.
+
+## Measured first, perfected on request (`in_3411`)
+Run in node, **not in a browser**, so the clicking and the buttons are untried. Synthetic plate: "Perfect all" moves it 0.02 mm at most.
+Gasket at 100 mm wide: picking each bore (One circle), then both bores and the four corners (Equal radius) and the outline (Smooth join)
+gives four like corners and one arc a bore, moving 1.6 mm at most (the two bores measure 17.9 and 19.5 mm, so making them equal is the
+large part). "Perfect all" makes each bore one circle and the holes equal but leaves the corners, which measure too unlike (4.7 to 10 mm).

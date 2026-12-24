@@ -10771,3 +10771,7 @@ Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date un
 ## Handoff 2977 — 2026-12-24
 
 `in_3410`: surface clearance, second version (`dec_clearance_tool`): a list under the History "…", clearances are parameters (new command `renameParameter`), its own groups, a pull arrow. `ui/fitpanel.ts` is gone. Projects from the first trial open without its clearances. **Shared wiring changed:** `controller.ts` (orbit, dragEnd, rename, the panel kept with the tool), `frame.ts` (gizmo, panel), `ui/panel.ts`, `paramscene.ts`. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
+
+## Handoff 2978 — 2026-12-24
+
+`in_3411`: `prototypes/photo-outline` now traces as measured and lays the chosen changes over it (picked pieces or "Perfect all"). Run in node on the synthetic plate and the gasket; **not tried in a browser**. `app/` not touched. Checked: the scripts parse, `run.ts`, docs.

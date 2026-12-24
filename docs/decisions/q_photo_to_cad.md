@@ -19,4 +19,4 @@ Open: whether it goes into `app/`, and what a real photograph shows.
 
 The human's direction (`in_3409`, put as a proposal, not yet settled): capture what the picture shows with no guessing; the user says how much
 to perfect and where. The AI's answer: both, by one mechanism (pick pieces, or perfect all), as a layer over the measured shape that
-can be taken off. The prototype does not do this yet: it still squares lines and shares radii by itself.
+can be taken off. Built in the prototype (`in_3411`, "Build both"): the trace is as measured, changes are picked or "Perfect all", each can be taken back.

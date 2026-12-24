@@ -55,6 +55,9 @@ for (const [name, sheet, turn, noise] of cases) {
   const t0 = performance.now();
   const used = Core.run({ planes, w, h, click: [800, 450], corners: sheet, sheet: [210, 297] });
   const ms = performance.now() - t0;
+  const found = Core.suggest(used.shapes, used.tol, 1.5 * used.tol);
+  const done = Core.build(used.shapes, found, used.tol);
+  console.log(`${name}, all suggestions: ${found.map((op: any) => `${op.label} (${op.moves.toFixed(2)})`).join("; ") || "none"} -> ${done.length} pieces, moved ${Core.deviation(used.pieces, done).toFixed(2)} mm`);
   const back = parseDxf(Core.dxf(used.pieces));
   const n = (k: string) => used.pieces.filter((e: any) => e.k === k).length;
   const segs = used.pieces.filter((e: any) => e.k === "seg").map((e: any) => Math.hypot(e.q[0] - e.p[0], e.q[1] - e.p[1]).toFixed(2));

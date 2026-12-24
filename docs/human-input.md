@@ -14239,3 +14239,8 @@ On how much a photo trace may assume (`q_photo_to_cad`): capture what is there, 
 The design of the clearance tool's second version.
 
 > Okay so lets reuse param, but clearance groups will be their own thing. Lets have it so that the clearance tool has two main things, a drop down to select a group plus a create group button, and a drop down to select a clearance plus the ability to create clearance button. If you just select a surface and pull with its pull arrow, then that sets the clearance directly on that part and makes a group for it and a clearance value for it, that also makes an entry in clearance and groups for others to use. Groups and clearances need to be deletable from the menu, renamable. We should reuse the stuff we already have for this, trash can icon on row, click the name to rename etc.
+
+## in_3411 — 2026-12-24 — approval
+Answering "Should I build both into the prototype?" (perfecting picked pieces and perfecting the whole file, `q_photo_to_cad`).
+
+> Build both

@@ -9,6 +9,9 @@
   button, select, input[type=number] { font: inherit; }
   input[type=number] { width: 6em; }
   #status { padding: 0 10px 8px; color: #9fd; }
+  #tools { border-top: 1px solid #333; }
+  #changes { padding: 10px; }
+  #changes label { display: block; padding: 2px 0; }
 </style>
 <header>
   <input type="file" id="file" accept="image/*">
@@ -23,11 +26,24 @@
   <button id="corners" hidden>Mark corners</button>
   <label>Edge threshold <input type="range" id="thr" min="0.3" max="2" step="0.05" value="1"></label>
   <label>Tolerance px <input type="range" id="tol" min="0.8" max="6" step="0.2" value="2"></label>
-  <label><input type="checkbox" id="square" checked> Square up</label>
   <button id="save" disabled>Download DXF</button>
+</header>
+<header id="tools">
+  <span>Picked <b id="count">0</b>:</span>
+  <button data-op="equal">Equal radius</button>
+  <button data-op="circle">One circle</button>
+  <button data-op="square">Square</button>
+  <button data-op="concentric">Same centre</button>
+  <button data-op="tangent">Smooth join</button>
+  <button id="none">Unpick</button>
+  <span style="flex:1"></span>
+  <button id="all" disabled>Perfect all</button>
+  <label>allow <input type="range" id="allow" min="1" max="10" step="0.5" value="6"> <span id="allowMm"></span></label>
+  <label><input type="checkbox" id="raw"> Show raw trace</label>
 </header>
 <div id="status">Open a photo of a flat part, taken from above, on a plain background of a different colour.</div>
 <canvas id="view"></canvas>
+<div id="changes"></div>
 
 <script id="core">
 // Pure functions: no DOM, so run.mjs can pull this block out and run it in node.
@@ -242,7 +258,17 @@ const Core = (() => {
       if (both && both.max <= 1.6 * tol && Math.abs(both.sweep) < 5.8) { cuts.splice(next, 1); kinds.splice(next, 1); k = 0; } else k++;
     }
     const count = cuts.length;
-    return { prims: cuts.map((c, k) => fitOf(k, c, cuts[(k + 1) % count])), breaks: cuts.map((c) => p[c]) }; // breaks[k] is where prims[k] starts
+    const prims = cuts.map((c, k) => {
+      const next = cuts[(k + 1) % count], len = (next - c + n) % n || n;
+      const pr = fitOf(k, c, next);
+      pr.pts = Array.from({ length: len + 1 }, (_, i) => p[(c + i) % n]); // the traced points it stands for
+      if (pr.k === "line") { // pointing the way the loop runs
+        const a = pr.pts[0], b = pr.pts[len];
+        if ((b[0] - a[0]) * pr.dir[0] + (b[1] - a[1]) * pr.dir[1] < 0) pr.dir = [-pr.dir[0], -pr.dir[1]];
+      }
+      return pr;
+    });
+    return { prims, breaks: cuts.map((c) => p[c]) }; // breaks[k] is where prims[k] starts
   }
 
   const rot = ([x, y], a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
@@ -258,6 +284,7 @@ const Core = (() => {
       const t = (c.c[0] - l.at[0]) * l.dir[0] + (c.c[1] - l.at[1]) * l.dir[1], foot = [l.at[0] + t * l.dir[0], l.at[1] + t * l.dir[1]];
       const h2 = c.r ** 2 - hyp(c.c[0] - foot[0], c.c[1] - foot[1]) ** 2, h = Math.sqrt(Math.max(0, h2));
       const touching = Math.abs(hyp(c.c[0] - foot[0], c.c[1] - foot[1]) - c.r) < tol; // a fillet: one point, not two that straddle it
+      if (touching && c.set) return foot; // a join that was asked to be smooth, wherever it falls
       found = touching || h2 <= 0 ? [foot] : [[foot[0] + h * l.dir[0], foot[1] + h * l.dir[1]], [foot[0] - h * l.dir[0], foot[1] - h * l.dir[1]]];
     }
     const off = (v) => hyp(v[0] - near[0], v[1] - near[1]);
@@ -269,60 +296,228 @@ const Core = (() => {
     return [l.at[0] + t * l.dir[0], l.at[1] + t * l.dir[1]];
   }
 
-  /** Loops in millimetres (y up) to lines, arcs and circles. */
-  function vectorize(loops, tol, square) {
-    let fits = loops.map((loop) => {
+  const TURN = 2 * Math.PI;
+  const deep = (v) => Array.isArray(v) ? v.map(deep) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === "pts" ? x : deep(x)])) : v;
+  const normal = (dir) => [-dir[1], dir[0]];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1];
+  const offSquare = (dir) => { const t = Math.atan2(dir[1], dir[0]); return Math.round(t / (Math.PI / 2)) * (Math.PI / 2) - t; };
+  const isRound = (pr) => pr && pr.k !== "line";
+
+  /** Loops in millimetres to what was measured: lines, arcs and circles with their traced points, nothing made to agree. */
+  function measure(loops, tol) {
+    const shapes = loops.map((loop) => {
       const p = resample(loop, tol * 0.75);
       const whole = fitCircle(p, 0, p.length - 1);
-      if (whole && whole.max <= 1.5 * tol && Math.abs(whole.sweep) > 5.8) return { circle: whole };
+      if (whole && whole.max <= 1.5 * tol && Math.abs(whole.sweep) > 5.8) return { circle: { ...whole, k: "circle", sweep: TURN, pts: p } };
       return segment(p, tol);
     });
-    let angle = 0;
-    if (square) {
-      let s = 0, c = 0;
-      for (const f of fits) if (!f.circle) f.prims.forEach((pr, k) => {
-        if (pr.k !== "line") return;
-        const a = f.breaks[k], b = f.breaks[(k + 1) % f.breaks.length], len = hyp(b[0] - a[0], b[1] - a[1]) ** 2, t = Math.atan2(pr.dir[1], pr.dir[0]);
-        s += len * Math.sin(4 * t); c += len * Math.cos(4 * t);
-      });
-      angle = Math.atan2(s, c) / 4;
-      for (const f of fits) {
-        if (f.circle) { f.circle.c = rot(f.circle.c, -angle); continue; }
-        f.breaks = f.breaks.map((b) => rot(b, -angle));
-        for (const [k, pr] of f.prims.entries()) {
-          if (pr.k === "arc") { pr.c = rot(pr.c, -angle); continue; }
-          pr.at = rot(pr.at, -angle); pr.dir = rot(pr.dir, -angle);
-          const t = Math.atan2(pr.dir[1], pr.dir[0]), near = Math.round(t / (Math.PI / 2)) * (Math.PI / 2);
-          const from = f.breaks[k], to = f.breaks[(k + 1) % f.breaks.length], half = hyp(to[0] - from[0], to[1] - from[1]) / 2;
-          if (Math.abs(t - near) < 0.06 && Math.abs(t - near) * half <= 0.75 * tol) pr.dir = [Math.round(Math.cos(near)), Math.round(Math.sin(near))]; // never drag an end off the traced edge
+    // Turn the whole drawing so its long sides lie level: a rigid turn, no shape changes.
+    let sn = 0, cs = 0;
+    for (const f of shapes) if (!f.circle) for (const pr of f.prims) if (pr.k === "line") {
+      const a = pr.pts[0], b = pr.pts[pr.pts.length - 1], len = hyp(b[0] - a[0], b[1] - a[1]) ** 2, t = Math.atan2(pr.dir[1], pr.dir[0]);
+      sn += len * Math.sin(4 * t); cs += len * Math.cos(4 * t);
+    }
+    return { shapes, angle: Math.atan2(sn, cs) / 4 };
+  }
+
+  /** Turn every point by -angle and scale by k. */
+  function place(shapes, angle, k) {
+    const at = (v) => { const [x, y] = rot(v, -angle); return [x * k, y * k]; };
+    const one = (pr) => {
+      pr.pts = pr.pts.map(at);
+      if (pr.k === "line") { pr.at = at(pr.at); pr.dir = rot(pr.dir, -angle); } else { pr.c = at(pr.c); pr.r *= k; }
+    };
+    for (const f of shapes) if (f.circle) one(f.circle); else { f.prims.forEach(one); f.breaks = f.breaks.map(at); }
+  }
+
+  const byId = (shapes) => new Map(shapes.flatMap((f, l) => (f.circle ? [f.circle] : f.prims).map((pr, k) => [`${l}:${k}`, pr])));
+
+  /** The centre of radius `r` touching two lines, on the given side of each; null when they are parallel. */
+  function between(a, sa, b, sb, r) {
+    const na = normal(a.dir), nb = normal(b.dir), det = na[0] * nb[1] - na[1] * nb[0];
+    if (Math.abs(det) < 0.2) return null;
+    const u = dot(na, a.at) + sa * r, v = dot(nb, b.at) + sb * r;
+    return [(u * nb[1] - v * na[1]) / det, (na[0] * v - nb[0] * u) / det];
+  }
+
+  const ORDER = ["square", "circle", "equal", "concentric", "tangent"];
+  /** The changes the person asked for, laid over a copy of what was measured. */
+  function apply(shapes, ops) {
+    const S = deep(shapes), at = byId(S);
+    for (const type of ORDER) ops.forEach((op, n) => {
+      if (op.type !== type) return;
+      const picked = (op.ids || []).map((id) => at.get(id)).filter(Boolean), round = picked.filter(isRound);
+      if (type === "square") for (const pr of picked) {
+        if (pr.k !== "line") continue;
+        const t = Math.atan2(pr.dir[1], pr.dir[0]) + offSquare(pr.dir);
+        pr.dir = [Math.round(Math.cos(t)), Math.round(Math.sin(t))];
+      }
+      if (type === "circle" && round.length > 1) {
+        const pts = round.flatMap((pr) => pr.pts), fit = fitCircle(pts, 0, pts.length - 1);
+        if (fit) for (const pr of round) { pr.c = [...fit.c]; pr.r = fit.r; pr.set = true; }
+      }
+      if (type === "equal" && round.length) {
+        const weight = round.map((pr) => Math.abs(pr.sweep)), r = round.reduce((t, pr, k) => t + pr.r * weight[k], 0) / weight.reduce((t, v) => t + v, 0);
+        for (const pr of round) { pr.r = r; pr.set = true; }
+        // a short straight cut picked along with round corners becomes a corner like them
+        for (const id of op.ids) {
+          const pr = at.get(id);
+          if (!pr || pr.k !== "line") continue;
+          const [l, k] = id.split(":").map(Number), list = S[l].prims, a = list[(k - 1 + list.length) % list.length], b = list[(k + 1) % list.length];
+          if (a.k !== "line" || b.k !== "line") continue;
+          const turn = Math.atan2(a.dir[0] * b.dir[1] - a.dir[1] * b.dir[0], dot(a.dir, b.dir));
+          const c = between(a, Math.sign(turn), b, Math.sign(turn), r);
+          if (c) Object.assign(pr, { k: "arc", c, r, sweep: turn, set: true });
         }
       }
-      // near-equal radii (holes, fillets, bores) within 6 per cent of the smallest share a weighted mean
-      const round = fits.flatMap((f) => f.circle ? [f.circle] : f.prims.filter((pr) => pr.k === "arc")).sort((a, b) => a.r - b.r);
-      for (let i = 0, j; i < round.length; i = j) {
-        for (j = i + 1; j < round.length && round[j].r < round[i].r * 1.06; j++);
-        const group = round.slice(i, j), weight = group.map((c) => Math.abs(c.sweep));
-        const r = group.reduce((t, c, k) => t + c.r * weight[k], 0) / weight.reduce((t, v) => t + v, 0);
-        for (const c of group) c.shared = r;
+      if (type === "concentric" && round.length > 1) {
+        const c = [0, 1].map((i) => round.reduce((t, pr) => t + pr.c[i], 0) / round.length);
+        for (const pr of round) { pr.c = [...c]; pr.set = true; }
       }
-    }
+      if (type === "tangent") {
+        const lines = new Map();
+        for (const [ia, ib] of op.pairs) {
+          const a = at.get(ia), b = at.get(ib);
+          if (!a || !b) continue;
+          if (a.k === "arc" && b.k === "line") (lines.get(a) || lines.set(a, []).get(a)).push(b);
+          else if (b.k === "arc" && a.k === "line") (lines.get(b) || lines.set(b, []).get(b)).push(a);
+          else if (a.k === "arc" && b.k === "arc") {
+            const d = hyp(b.c[0] - a.c[0], b.c[1] - a.c[1]), sum = a.r + b.r, diff = Math.abs(a.r - b.r), want = Math.abs(d - sum) < Math.abs(d - diff) ? sum : diff;
+            if (d > 1e-9) { b.c = [a.c[0] + (b.c[0] - a.c[0]) * want / d, a.c[1] + (b.c[1] - a.c[1]) * want / d]; a.set = b.set = true; }
+          }
+        }
+        for (const [arc, ls] of lines) {
+          const side = (l) => Math.sign(dot(normal(l.dir), [arc.c[0] - l.at[0], arc.c[1] - l.at[1]])) || 1;
+          const c = ls.length > 1 && between(ls[0], side(ls[0]), ls[1], side(ls[1]), arc.r);
+          if (c) arc.c = c;
+          else { const l = ls[0], m = normal(l.dir), move = side(l) * arc.r - dot(m, [arc.c[0] - l.at[0], arc.c[1] - l.at[1]]); arc.c = [arc.c[0] + m[0] * move, arc.c[1] + m[1] * move]; }
+          arc.set = true;
+        }
+      }
+    });
+    return S;
+  }
+
+  /** Measured shapes plus the chosen changes, as closed lines, arcs and circles. Each piece says which measured ids it is. */
+  function build(shapes, ops, tol) {
     const pieces = [];
-    for (const f of fits) {
-      if (f.circle) { pieces.push({ k: "circle", c: f.circle.c, r: f.circle.shared ?? f.circle.r }); continue; }
-      const n = f.prims.length;
-      const v = f.prims.map((pr, k) => join(f.prims[(k - 1 + n) % n], pr, f.breaks[k], tol));
-      f.prims.forEach((pr, k) => {
+    apply(shapes, ops).forEach((f, l) => {
+      if (f.circle) { pieces.push({ k: "circle", c: f.circle.c, r: f.circle.r, ids: [`${l}:0`] }); return; }
+      const list = f.prims.map((pr, k) => ({ pr, ids: [`${l}:${k}`], from: f.breaks[k] }));
+      const same = (a, b) => a.k === "arc" && b.k === "arc" && a.set && b.set && Math.abs(a.r - b.r) < 1e-9 && hyp(a.c[0] - b.c[0], a.c[1] - b.c[1]) < 1e-9;
+      for (let k = 0; k < list.length && list.length > 1;) { // neighbours now on one circle are one arc
+        const a = list[k], b = list[(k + 1) % list.length];
+        if (same(a.pr, b.pr)) { a.pr.sweep += b.pr.sweep; a.ids.push(...b.ids); list.splice((k + 1) % list.length, 1); k = 0; } else k++;
+      }
+      if (list.length === 1) { pieces.push({ k: "circle", c: list[0].pr.c, r: list[0].pr.r, ids: list[0].ids }); return; }
+      const n = list.length;
+      const v = list.map((e, k) => {
+        const before = list[(k - 1 + n) % n].pr;
+        let q = join(before, e.pr, e.from, tol);
+        const arc = e.pr.set ? e.pr : before.set && before.k === "arc" ? before : null;
+        if (arc && arc.k === "arc") { const d = hyp(q[0] - arc.c[0], q[1] - arc.c[1]); if (d > 1e-9 && Math.abs(d - arc.r) > 1e-9) q = [arc.c[0] + (q[0] - arc.c[0]) * arc.r / d, arc.c[1] + (q[1] - arc.c[1]) * arc.r / d]; }
+        return q;
+      });
+      list.forEach(({ pr, ids }, k) => {
         const p = v[k], q = v[(k + 1) % n], chord = hyp(q[0] - p[0], q[1] - p[1]);
         if (chord < 1e-6) return;
-        if (pr.k === "line") { pieces.push({ k: "seg", p, q }); return; }
+        if (pr.k === "line") { pieces.push({ k: "seg", p, q, ids }); return; }
         const m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], u = [-(q[1] - p[1]) / chord, (q[0] - p[0]) / chord];
         let t = (pr.c[0] - m[0]) * u[0] + (pr.c[1] - m[1]) * u[1]; // the centre's place on the bisector: through both ends exactly
-        if (pr.shared >= chord / 2) t = (Math.sign(t) || 1) * Math.sqrt(pr.shared ** 2 - chord ** 2 / 4);
+        if (pr.set && pr.r >= chord / 2) t = (Math.sign(t) || 1) * Math.sqrt(pr.r ** 2 - chord ** 2 / 4);
         const c = [m[0] + t * u[0], m[1] + t * u[1]];
-        pieces.push({ k: "arc", c, r: hyp(p[0] - c[0], p[1] - c[1]), p, q, ccw: pr.sweep > 0 });
+        pieces.push({ k: "arc", c, r: hyp(p[0] - c[0], p[1] - c[1]), p, q, ccw: pr.sweep > 0, ids });
       });
+    });
+    return pieces;
+  }
+
+  /** Points along a piece. */
+  function sample(e, count = 64) {
+    if (e.k === "seg") return Array.from({ length: count + 1 }, (_, i) => [e.p[0] + (e.q[0] - e.p[0]) * i / count, e.p[1] + (e.q[1] - e.p[1]) * i / count]);
+    let a = 0, sweep = TURN;
+    if (e.k === "arc") {
+      a = Math.atan2(e.p[1] - e.c[1], e.p[0] - e.c[0]);
+      sweep = Math.atan2(e.q[1] - e.c[1], e.q[0] - e.c[0]) - a;
+      if (e.ccw && sweep <= 0) sweep += TURN;
+      if (!e.ccw && sweep >= 0) sweep -= TURN;
     }
-    return { pieces, angle };
+    return Array.from({ length: count + 1 }, (_, i) => [e.c[0] + e.r * Math.cos(a + sweep * i / count), e.c[1] + e.r * Math.sin(a + sweep * i / count)]);
+  }
+
+  const toPolyline = (pt, line) => {
+    let best = Infinity;
+    for (let i = 1; i < line.length; i++) {
+      const a = line[i - 1], dx = line[i][0] - a[0], dy = line[i][1] - a[1];
+      const t = Math.max(0, Math.min(1, ((pt[0] - a[0]) * dx + (pt[1] - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+      best = Math.min(best, hyp(pt[0] - a[0] - t * dx, pt[1] - a[1] - t * dy));
+    }
+    return best;
+  };
+
+  /** The furthest either drawing strays from the other. */
+  function deviation(a, b) {
+    const one = (from, to) => { const lines = to.map((e) => sample(e)); return Math.max(0, ...from.flatMap((e) => sample(e, 32)).map((pt) => Math.min(...lines.map((l) => toPolyline(pt, l))))); };
+    return Math.max(one(a, b), one(b, a));
+  }
+
+  /** Neighbouring ids in the same loop, both among `ids`. */
+  function joints(shapes, ids) {
+    const want = new Set(ids);
+    return shapes.flatMap((f, l) => f.circle ? [] : f.prims.map((_, k) => [`${l}:${k}`, `${l}:${(k + 1) % f.prims.length}`])).filter(([a, b]) => want.has(a) && want.has(b));
+  }
+
+  /** What could be made to agree if differences up to `allow` mm are put down to the picture. Nothing is applied. */
+  function suggest(shapes, tol, allow) {
+    const all = [...byId(shapes)], out = [];
+    const circled = new Map();
+    const arcs = all.filter(([, pr]) => pr.k === "arc");
+    for (const [id, pr] of arcs) {
+      if (circled.has(id)) continue;
+      const group = [id]; let pts = pr.pts;
+      for (const [other, o] of arcs) {
+        if (other === id || circled.has(other) || o.sweep * pr.sweep < 0 || Math.abs(o.r - pr.r) > 0.25 * pr.r) continue;
+        const both = [...pts, ...o.pts], fit = fitCircle(both, 0, both.length - 1);
+        if (fit && fit.max <= allow) { group.push(other); pts = both; }
+      }
+      if (group.length > 1) { for (const g of group) circled.set(g, out.length); out.push({ type: "circle", ids: group, label: `${group.length} arcs are one circle` }); }
+    }
+    const round = all.filter(([, pr]) => isRound(pr)).sort((a, b) => a[1].r - b[1].r);
+    const after = byId(apply(shapes, out)); // radii as they stand once the whole circles are in
+    for (const inward of [false, true]) {
+      // holes and bores run one way round their loop, outward corners the other; full circles join the holes
+      const side = round.filter(([id, pr]) => (pr.k === "circle" ? Number(id.split(":")[0]) > 0 : pr.sweep < 0) === inward).map(([id]) => [id, after.get(id).r]).sort((a, b) => a[1] - b[1]);
+      for (let i = 0, j; i < side.length; i = j) {
+        for (j = i + 1; j < side.length && side[j][1] - side[i][1] <= Math.min(allow, 0.1 * side[i][1]); j++);
+        const group = side.slice(i, j), homes = new Set(group.map(([id]) => circled.has(id) ? circled.get(id) : id));
+        if (homes.size > 1) out.push({ type: "equal", ids: group.map(([id]) => id), label: `${group.length} radii equal (${group[0][1].toFixed(2)} to ${group[group.length - 1][1].toFixed(2)} mm)` });
+      }
+    }
+    const square = all.filter(([, pr]) => {
+      if (pr.k !== "line") return false;
+      const a = pr.pts[0], b = pr.pts[pr.pts.length - 1], d = Math.abs(offSquare(pr.dir));
+      return d > 1e-9 && d < 0.12 && d * hyp(b[0] - a[0], b[1] - a[1]) / 2 <= allow;
+    });
+    if (square.length) out.push({ type: "square", ids: square.map(([id]) => id), label: `${square.length} straight sides square` });
+    const used = new Set();
+    for (const [id, pr] of round) {
+      if (used.has(id)) continue;
+      const group = round.filter(([o, q]) => !used.has(o) && hyp(q.c[0] - pr.c[0], q.c[1] - pr.c[1]) <= allow);
+      group.forEach(([o]) => used.add(o));
+      if (new Set(group.map(([o]) => circled.has(o) ? circled.get(o) : o)).size > 1) out.push({ type: "concentric", ids: group.map(([o]) => o), label: `${group.length} share a centre` });
+    }
+    const at = new Map(all);
+    const pairs = joints(shapes, all.map(([id]) => id)).filter(([ia, ib]) => {
+      const a = at.get(ia), b = at.get(ib);
+      if ((a.k === "arc") === (b.k === "arc")) return false;
+      const arc = a.k === "arc" ? a : b, line = a.k === "arc" ? b : a, meet = a.pts[a.pts.length - 1];
+      const gap = Math.abs(Math.abs(dot(normal(line.dir), [arc.c[0] - line.at[0], arc.c[1] - line.at[1]])) - arc.r);
+      const radial = [meet[0] - arc.c[0], meet[1] - arc.c[1]];
+      return gap <= allow && Math.abs(dot(radial, line.dir)) / (hyp(...radial) || 1) < 0.35;
+    });
+    if (pairs.length) out.push({ type: "tangent", pairs, ids: [...new Set(pairs.flat())], label: `${pairs.length} joins smooth` });
+    const plain = build(shapes, [], tol);
+    return out.map((op) => ({ ...op, moves: deviation(plain, build(shapes, [op], tol)) })).filter((op) => op.moves > 1e-6);
   }
 
   function dxf(pieces) {
@@ -338,8 +533,8 @@ const Core = (() => {
     return out.join("\n") + "\n";
   }
 
-  /** The whole run: photo pixels in, millimetre pieces out, with the map used so they can be drawn back on the photo. */
-  function run({ planes, w, h, click, corners, sheet, widthMm, thrFactor = 1, tolPx = 2, square = true }) {
+  /** The whole run: photo pixels in, measured shapes and millimetre pieces out, with the map used so they can be drawn on the photo. */
+  function run({ planes, w, h, click, corners, sheet, widthMm, thrFactor = 1, tolPx = 2 }) {
     const ref = corners && corners.length === 4 ? sheetMap(corners, sheet[0], sheet[1]) : null;
     const loops = pickPart(contours(field(planes, w, h, ref && ref.quad, thrFactor), w, h), w * h * 0.0002, click);
     if (!loops) return null;
@@ -351,16 +546,16 @@ const Core = (() => {
     const mm = loops.map((l) => l.map(toMm));
     const mid = [(x0 + x1) / 2, (y0 + y1) / 2], m0 = toMm(mid), m1 = toMm([mid[0] + 1, mid[1]]);
     const tol = tolPx * hyp(m1[0] - m0[0], m1[1] - m0[1]);
-    const out = vectorize(mm, tol, square);
-    if (ref) return { ...out, loops, toMm, tol, ref };
-    // The typed width is the part's width as it comes out squared, not as it lay in the photo.
-    const across = mm[0].map(([x, y]) => x * Math.cos(out.angle) + y * Math.sin(out.angle));
-    const k = widthMm / (Math.max(...across) - Math.min(...across)), by = (v) => [v[0] * k, v[1] * k];
-    const pieces = out.pieces.map((e) => e.k === "seg" ? { ...e, p: by(e.p), q: by(e.q) } : e.k === "circle" ? { ...e, c: by(e.c), r: e.r * k } : { ...e, c: by(e.c), r: e.r * k, p: by(e.p), q: by(e.q) });
-    return { pieces, angle: out.angle, loops, toMm: (p) => by(toMm(p)), tol: tol * k, ref };
+    const { shapes, angle } = measure(mm, tol);
+    // Without a sheet, the typed width is the part's width once level, not as it lay in the photo.
+    const across = mm[0].map((v) => rot(v, -angle)[0]);
+    const k = ref ? 1 : widthMm / (Math.max(...across) - Math.min(...across));
+    place(shapes, angle, k);
+    const toSketch = (p) => { const [x, y] = rot(toMm(p), -angle); return [x * k, y * k]; };
+    return { shapes, pieces: build(shapes, [], tol * k), loops, toSketch, tol: tol * k };
   }
 
-  return { blur, run, dxf, homography };
+  return { blur, run, build, suggest, joints, deviation, sample, inPoly, toPolyline, dxf, homography };
 })();
 if (typeof module !== "undefined") module.exports = Core;
 </script>
@@ -370,6 +565,7 @@ if (typeof module !== "undefined") module.exports = Core;
   const $ = (id) => document.getElementById(id);
   const view = $("view"), ctx = view.getContext("2d");
   let photo = null, planes = null, click = null, corners = [], marking = false, result = null;
+  let ops = [], picked = new Set(), pieces = [], back = null; // what the person asked for, over what was measured
 
   const sheet = () => $("ref").value === "width" ? null : $("ref").value.split(",").map(Number);
   const say = (t) => { $("status").textContent = t; };
@@ -398,44 +594,71 @@ if (typeof module !== "undefined") module.exports = Core;
     update();
   };
 
-  // Map a fitted point (mm, maybe rotated) back to the photo: undo the squaring turn, then invert the photo-to-mm map.
+  // Sketch millimetres back to photo pixels: invert the photo-to-sketch map through four of its points.
   function backMap() {
-    const { toMm, angle } = result, w = photo.width, h = photo.height;
+    const w = photo.width, h = photo.height;
     const src = [[w * 0.2, h * 0.2], [w * 0.8, h * 0.2], [w * 0.8, h * 0.8], [w * 0.2, h * 0.8]];
-    const inv = Core.homography(src.map(toMm), src);
-    return ([x, y]) => inv([x * Math.cos(angle) - y * Math.sin(angle), x * Math.sin(angle) + y * Math.cos(angle)]);
+    return Core.homography(src.map(result.toSketch), src);
   }
+
+  const onPhoto = (e) => Core.sample(e).map(back);
+  const active = () => ops.filter((op) => op.on);
 
   function draw() {
     if (!photo) return;
     ctx.drawImage(photo, 0, 0);
-    const dot = (p, color) => { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(p[0], p[1], 5, 0, 7); ctx.fill(); };
-    corners.forEach((c) => dot(c, "#f0f"));
+    const spot = (p, color) => { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(p[0], p[1], 4, 0, 7); ctx.fill(); };
+    const path = (pts, color, width) => { ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke(); };
+    corners.forEach((c) => spot(c, "#f0f"));
     if (!result) return;
-    const back = backMap();
-    ctx.lineWidth = Math.max(2, photo.width / 600);
-    for (const e of result.pieces) {
-      let pts;
-      if (e.k === "seg") pts = Array.from({ length: 9 }, (_, i) => [e.p[0] + (e.q[0] - e.p[0]) * i / 8, e.p[1] + (e.q[1] - e.p[1]) * i / 8]);
-      else {
-        let a = 0, sweep = 2 * Math.PI;
-        if (e.k === "arc") {
-          a = Math.atan2(e.p[1] - e.c[1], e.p[0] - e.c[0]);
-          sweep = Math.atan2(e.q[1] - e.c[1], e.q[0] - e.c[0]) - a;
-          if (e.ccw && sweep <= 0) sweep += 2 * Math.PI;
-          if (!e.ccw && sweep >= 0) sweep -= 2 * Math.PI;
-        }
-        pts = Array.from({ length: 65 }, (_, i) => [e.c[0] + e.r * Math.cos(a + sweep * i / 64), e.c[1] + e.r * Math.sin(a + sweep * i / 64)]);
-      }
-      ctx.strokeStyle = { seg: "#2af", arc: "#fa0", circle: "#2e6" }[e.k];
-      ctx.beginPath(); pts.map(back).forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke();
-      if (e.k !== "circle") dot(back(e.p), "#fff");
+    const wide = Math.max(2, photo.width / 600);
+    if ($("raw").checked) for (const l of result.loops) path([...l, l[0]], "#f0f", 1);
+    for (const e of pieces) {
+      const pts = onPhoto(e), on = e.ids.some((id) => picked.has(id));
+      if (on) path(pts, "#fff", wide * 3);
+      path(pts, { seg: "#2af", arc: "#fa0", circle: "#2e6" }[e.k], wide);
+      if (e.k !== "circle") spot(pts[0], "#fff");
     }
+  }
+
+  // The drawing again from the measured shapes and the changes that are switched on.
+  function redraw() {
+    pieces = result ? Core.build(result.shapes, active(), result.tol) : [];
+    $("count").textContent = picked.size;
+    $("save").disabled = $("all").disabled = !result;
+    $("allowMm").textContent = result ? `${(Number($("allow").value) * result.tol / Number($("tol").value)).toFixed(2)} mm` : "";
+    const list = $("changes");
+    list.textContent = "";
+    if (result && ops.length) {
+      const head = document.createElement("p");
+      head.textContent = `Changes (untick to take one back). Furthest from the measured drawing: ${Core.deviation(result.pieces, pieces).toFixed(2)} mm.`;
+      list.append(head);
+      for (const op of ops) {
+        const label = document.createElement("label"), box = document.createElement("input");
+        box.type = "checkbox"; box.checked = op.on; box.onchange = () => { op.on = box.checked; redraw(); };
+        // what this one change does, with all the others in place
+        const without = Core.build(result.shapes, active().filter((o) => o !== op), result.tol);
+        const moves = Core.deviation(without, op.on ? pieces : Core.build(result.shapes, [...active(), op], result.tol));
+        label.append(box, ` ${op.label}: ${op.on ? "moves" : "would move"} up to ${moves.toFixed(2)} mm`);
+        list.append(label);
+      }
+    }
+    draw();
+  }
+
+  function add(type) {
+    if (!result) return;
+    const ids = [...picked], op = { type, ids, on: true };
+    if (type === "tangent") op.pairs = Core.joints(result.shapes, ids);
+    op.moves = Core.deviation(result.pieces, Core.build(result.shapes, [op], result.tol));
+    if (op.moves <= 1e-6) { say("That changes nothing. Equal radius and same centre need arcs or circles; one circle needs two arcs; smooth join needs neighbouring pieces."); return; }
+    op.label = `${{ equal: "Equal radius", circle: "One circle", square: "Square", concentric: "Same centre", tangent: "Smooth join" }[type]} (picked)`;
+    ops.push(op); picked.clear(); say("Done."); redraw();
   }
 
   function update() { // the run takes a few seconds and holds the page, so say so first
     if (!photo) return;
-    result = null; $("save").disabled = true; say("Working..."); draw();
+    result = null; ops = []; picked.clear(); say("Working..."); redraw(); // a new trace: the old changes no longer apply
     setTimeout(work, 30);
   }
 
@@ -445,30 +668,51 @@ if (typeof module !== "undefined") module.exports = Core;
     if (s && corners.length < 4) { marking = true; say(`Click the 4 corners of the sheet or card (${corners.length} of 4).`); }
     else {
       result = Core.run({ planes, w: photo.width, h: photo.height, click, corners: s ? corners : null, sheet: s,
-        widthMm: Number($("width").value) || 100, thrFactor: Number($("thr").value), tolPx: Number($("tol").value), square: $("square").checked });
+        widthMm: Number($("width").value) || 100, thrFactor: Number($("thr").value), tolPx: Number($("tol").value) });
       if (!result) say("Nothing found. Try the edge threshold, or a background that contrasts more.");
       else {
         const n = (k) => result.pieces.filter((e) => e.k === k).length;
-        say(`${n("seg")} lines, ${n("arc")} arcs, ${n("circle")} circles. Click another object to pick it instead.`);
+        back = backMap();
+        say(`As measured: ${n("seg")} lines, ${n("arc")} arcs, ${n("circle")} circles. Click pieces to pick them, or press Perfect all.`);
       }
     }
-    $("save").disabled = !result;
-    draw();
+    redraw();
   }
 
   view.onclick = (e) => {
     if (!photo) return;
     const r = view.getBoundingClientRect();
     const p = [(e.clientX - r.left) * view.width / r.width, (e.clientY - r.top) * view.height / r.height];
-    if (marking) { corners.push(p); marking = corners.length < 4; } else click = p;
-    update();
+    if (marking) { corners.push(p); marking = corners.length < 4; update(); return; }
+    if (result) {
+      let near = null, best = 9 * view.width / r.width;
+      for (const piece of pieces) { const d = Core.toPolyline(p, onPhoto(piece)); if (d < best) { best = d; near = piece; } }
+      if (near) {
+        const on = near.ids.some((id) => picked.has(id));
+        for (const id of near.ids) on ? picked.delete(id) : picked.add(id);
+        redraw(); return;
+      }
+      if (Core.inPoly(p, result.loops[0])) { picked.clear(); redraw(); return; }
+    }
+    click = p; update(); // outside the part: pick another object
   };
+  for (const button of document.querySelectorAll("[data-op]")) button.onclick = () => add(button.dataset.op);
+  $("none").onclick = () => { picked.clear(); redraw(); };
+  $("all").onclick = () => {
+    if (!result) return;
+    const found = Core.suggest(result.shapes, result.tol, Number($("allow").value) * result.tol / Number($("tol").value));
+    ops = [...ops.filter((op) => !op.all), ...found.map((op) => ({ ...op, on: true, all: true }))];
+    say(found.length ? `${found.length} suggestions applied. Untick any that are wrong.` : "Nothing is within the allowance.");
+    redraw();
+  };
+  $("allow").oninput = redraw;
+  $("raw").onchange = draw;
   $("ref").onchange = () => { $("widthBox").hidden = !!sheet(); $("corners").hidden = !sheet(); corners = []; click = null; marking = !!sheet(); update(); };
   $("corners").onclick = () => { corners = []; click = null; marking = true; update(); };
-  for (const id of ["thr", "tol", "square", "width"]) $(id).onchange = update;
+  for (const id of ["thr", "tol", "width"]) $(id).onchange = update;
   $("save").onclick = () => {
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([Core.dxf(result.pieces)], { type: "application/dxf" }));
+    a.href = URL.createObjectURL(new Blob([Core.dxf(pieces)], { type: "application/dxf" }));
     a.download = "outline.dxf"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
 })();
