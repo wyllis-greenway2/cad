@@ -684,6 +684,11 @@ function halfSpace(p: RV3, n: RV3, ref: RV3): Raw {
 }
 const add3 = (a: RV3, b: RV3, s = 1): RV3 => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s];
 const dot3 = (a: RV3, b: RV3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+/** the two sides of a body cut by a plane (a point on it and its normal): `plus` is what lies the way the normal points. A side with nothing on it has no solids. */
+export function slice(a: Solid, point: RV3, normal: RV3): { plus: Made; minus: Made } {
+  const without = (ref: RV3): Made => cut(a, new Solid(halfSpace(point, normal, ref)));
+  return { plus: without(add3(point, normal, -1)), minus: without(add3(point, normal, 1)) };
+}
 /** a finite box around a body and far beyond it: the start of every region, so that nothing infinite is intersected with anything infinite */
 function bigBox(a: Solid, pad: number): Raw {
   const all = a.faces().map(facts),

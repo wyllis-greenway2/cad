@@ -3,7 +3,7 @@ id: dec_file_doctor_preview
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3373
+human_input: in_3379
 date: 2026-12-24
 depends_on:
   - dec_mesh_restore: it is the first of that entry's two results (a smoother mesh), put into the app
@@ -11,7 +11,7 @@ alternative_to:
 ---
 # The file doctor in the app, first stage: a preview of the restored mesh, saved as a file
 
-Approved as proposed (`in_3373`): **preview and save first**, an editable body later.
+Approved as proposed (`in_3379`): **preview and save first**, an editable body later.
 
 - After a mesh is imported it is looked at in a thread of its own; only when curves can be restored the bottom line offers **Restore**. The import's row in History has the same button.
 - The preview is drawn over the model: grey as it was, teal restored, amber not made out and left. Before / After; a tap on a teal surface keeps it as it came (a 12-sided shape meant to be so).

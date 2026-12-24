@@ -286,6 +286,18 @@ export function hollowSteps(
     { id: `h${n}`, kind: "shell", params: closed ? { faces: [], closed: true, in: closed.in, t } : { faces, t }, inputs: [body] },
   ];
 }
+/** a copy of a body cut by one flat plane into pieces that stand beside it (`dec_split_step`) */
+export function splitSteps(
+  recipe: readonly Step[],
+  body: string,
+  params: { body?: Id; point: V3; normal: V3; gap: number },
+): Step[] {
+  let n = 1;
+  while (recipe.some((s) => s.id === `sp${n}`)) n++;
+  const { point, normal, gap } = params,
+    cuts = [{ id: "c1", point, normal }];
+  return [{ id: `sp${n}`, kind: "split", params: { ...(params.body ? { body: params.body } : {}), cuts, gap }, inputs: [body] }];
+}
 export function extrudeSteps(
   recipe: readonly Step[],
   /** the step that made the model as it is now (the engine says: `Engine.current`); null: there is no body */

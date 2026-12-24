@@ -14070,7 +14070,37 @@ Said on the list of app faults being mended: item 4 was "a typed or locked face 
 
 > okay can we build this into the actual app and then we can go back to improving the screws etc, but first can you tell me what is the plan for the UI? when and how does the part doctor show up and what does it look like?
 
-## in_3373 — 2026-12-24 — approval
+## in_3373 — 2026-12-24 — directive
+Asks to brainstorm a part splitter: a part broken into puzzle pieces that fit back together, mainly for parts too big for a printer but generic; cut and joint placement are key; the machine imposes the limits.
+
+> Can you help me work on this app? I want to build a part splitter to take a part and break it into smaller puzzle pieces that can fit back together. I think this would primarily be used for 3d printers where the part is too big to fit in the print area. But I dont think it should be built exclusively for this because it could be generic. I think the key attributes to make this a useful too would be the specific orientation and break point of pieces, and then the specific shape and orientation of joint sockets, this can also be complicated by the fact that different machines have different requirements like for example overhang limits on 3d printers. So I think we should try to make this generic as much as possible, and then the specific machine will impose orientation and joint type and orientation limits. Can you help me brainstorm how this tool might work?
+
+## in_3374 — 2026-12-24 — directive
+Build the 3D printer version of the part splitter first; first look up existing tools and what people love, hate and complain about.
+
+> Lets build the 3d printer version first because I think it will be the most useful. First can you lookup online about other tools that already do this. What to people love and hate about those tools? What are some of the compliants and pain points?
+
+## in_3375 — 2026-12-24 — directive
+Parts are mostly the app's own models (imports come into the app first); wants auto and manual splitting that are interchangeable: cuts and joints each by hand or automatic, and whatever is automatic editable by hand. Asks how.
+
+> Mostly our own models, even if it is downloaded meshes they will be imported into our cad and always in our context. So here is what I am thinking, we should probably have an auto and a manual method, they should probably be interchangable. So you can manually select where to cut a part manually select what joint types and where to position them, but you could also have it auto do either or both those things, and then you could manually edit whatever it auto did. How can we do that?
+
+## in_3376 — 2026-12-24 — preference
+Answers the AI's question: when the part changes, automatic cuts and joints wait until asked before redoing themselves.
+
+> Wait until I ask
+
+## in_3377 — 2026-12-24 — approval
+Approves building step 1 of the splitter: one flat cut by hand, giving two pieces.
+
+> Build step 1
+
+## in_3378 — 2026-12-24 — directive
+Asks to merge the splitter's branch into `claude/exciting-ptolemy-rdfums` to test it.
+
+> can you merge into claude/exciting-ptolemy-rdfums branch please so I can test it?
+
+## in_3379 — 2026-12-24 — approval
 
 (to "Should I build preview and save first, or wait until the result is an editable solid?")
 

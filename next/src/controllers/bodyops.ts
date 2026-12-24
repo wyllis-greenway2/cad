@@ -8,7 +8,8 @@ import { edgeAnchor, faceAnchor, nearOnFace, nearestOnEdges, normalAt } from "..
 import { asideMm, spotBeside, wayAcross } from "../interaction/arrowspot.ts";
 import { edgesAround } from "../interaction/pick.ts";
 import type { Operation } from "../interaction/operation.ts";
-import { hollowOp, copyOp, mirrorOp, repeatOp, scaleOp, pushOp, roundOp, type PullInfo } from "../interaction/operations.ts";
+import { hollowOp, copyOp, mirrorOp, repeatOp, scaleOp, pushOp, roundOp, splitOp, type PullInfo } from "../interaction/operations.ts";
+import { settings } from "../settings.ts";
 import type { createStudio } from "../app/studio.ts";
 import { add, unit, type V3 } from "../geometry/vec.ts";
 import type { Frame } from "../view/planes.ts";
@@ -19,7 +20,7 @@ export interface BodyOpsHost {
   studio: Pick<ReturnType<typeof createStudio>, "state" | "ask">;
   /** the camera, to put an arrow a little way from the click in pixels */
   view(): Viewport;
-  faceFacts(body: string, id: string): { ne: readonly number[]; ce: readonly number[] } | null;
+  faceFacts(body: string, id: string): { ne: readonly number[]; ce: readonly number[]; type?: string } | null;
   /** a sentence for the person (why a face cannot be pulled) */
   say(text: string): void;
 }
@@ -154,6 +155,42 @@ export function createBodyOps(host: BodyOpsHost) {
         const click = faceAnchor(mesh, f, sel.at),
           at = spotBeside(click, wayAcross(host.view().cam, normalAt(mesh, f, click)), mmNear(click), (p) => nearOnFace(mesh, f, p));
         return hollowOp({ body: sel.body, faces: sel.faces.map((g) => g.ref), all, at, normal: normalAt(mesh, f, at) }, t);
+      }
+      if (id === "body:split" && mesh && f) {
+        const ff = faceFacts(sel.body, f.id);
+        if (!ff) return null;
+        if (ff.type !== "PLANE") {
+          host.say("A body is split parallel to a flat face: pick a flat one");
+          return null;
+        }
+        const normal = ff.ne as unknown as V3,
+          at = faceAnchor(mesh, f, sel.at);
+        // how far the picked face's body reaches in from the face (the cut must be inside it)
+        const mine = mesh.faces.filter((x) => x.body === f.body);
+        let extent = 0;
+        for (const g of mine)
+          for (let k = g.start; k < g.start + g.count; k++) {
+            const i = 3 * mesh.indices[k]!;
+            extent = Math.max(
+              extent,
+              (at[0] - mesh.positions[i]!) * normal[0] +
+                (at[1] - mesh.positions[i + 1]!) * normal[1] +
+                (at[2] - mesh.positions[i + 2]!) * normal[2],
+            );
+          }
+        const name = mesh.bodies.length > 1 ? mesh.bodies.find((b) => b.key === f.body)?.id : undefined;
+        return splitOp(
+          {
+            step: sel.body,
+            ...(name ? { body: name } : {}),
+            at,
+            normal,
+            positions: facePositions(mesh, f),
+            extent,
+            gap: settings.split.gapMm,
+          },
+          Math.round(extent * 50) / 100, // (half way, to a hundredth of a mm)
+        );
       }
       if (id === "body:pull" && mesh && f) {
         const ff = faceFacts(sel.body, f.id);
