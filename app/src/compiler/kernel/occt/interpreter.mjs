@@ -2378,6 +2378,40 @@ const OPS = {
     return { kind: "solid", shape };
   },
 
+  /**
+   * A copy of a body cut in two by a flat plane, the pieces set beside it (`dec_split_step`, step 1 of the part splitter); the body itself and the others stay. The plane is `depth` into the body from the flat face `ref`.
+   * The pieces stand `gap` apart, past the body along X or Y, whichever the cut looks along least.
+   */
+  split(op, ctx) {
+    const target = ctx.get(op.target, "solid");
+    const one = op.body && (target.markers?.length ?? 0) > 1 ? lumpOf(target.shape, target.markers, op.body) : null;
+    if (op.body && (target.markers?.length ?? 0) > 1 && !one) throw new Error("that body is not there any more");
+    bodyGone(op, target.markers ?? []);
+    const t = one ? one.lump : target.shape;
+    const { n, d } = refPlane(namedRef(op, ctx)); // (the face's way out and how far along it the face stands)
+    const depth = resolve(op.depth, ctx.params), gap = resolve(op.gap, ctx.params);
+    const b = bounds(t);
+    const size = [0, 1, 2].map((i) => b.max[i] - b.min[i]);
+    const mid = [0, 1, 2].map((i) => (b.min[i] + b.max[i]) / 2);
+    const past = d - depth - (n[0] * mid[0] + n[1] * mid[1] + n[2] * mid[2]);
+    const at = mid.map((v, i) => v + n[i] * past); // (the point of the cut nearest the middle of the body)
+    const M = 2 * Math.hypot(...size) + Math.abs(past) + 10;
+    const side = (dir) => { // a big box with one face on the cut, on the face's side of it (1) or the other (-1)
+      let box = dir > 0 ? makeBox([-M, -M, 0], [M, M, M]) : makeBox([-M, -M, -M], [M, M, 0]);
+      const ax = [-n[1], n[0], 0]; // z x n
+      if (Math.hypot(...ax) > 1e-9) box = box.rotate((Math.acos(Math.max(-1, Math.min(1, n[2]))) * 180) / Math.PI, [0, 0, 0], ax);
+      else if (n[2] < 0) box = box.rotate(180, [0, 0, 0], [1, 0, 0]);
+      return box.translate(at);
+    };
+    const halves = [1, -1].map((dir) => t.clone().intersect(side(dir)));
+    if (halves.some((h) => !solidsOf(h).length || !(measureVolume(h) > 1e-6))) throw new Error("the cut does not cross the body");
+    const along = Math.abs(n[0]) <= Math.abs(n[1]) ? 0 : 1;
+    const moves = [1, -1].map((dir) => [0, 1, 2].map((i) => (i === along ? size[i] + gap : 0) + (dir * gap * n[i]) / 2));
+    const pieces = halves.flatMap((h, k) => lumpsOf(h).map((lump) => lump.translate(moves[k])));
+    const copies = moves.map((v, k) => ({ k: k + 1, point: (p) => [p[0] + v[0], p[1] + v[1], p[2] + v[2]], dir: (q) => q }));
+    return { kind: "solid", shape: makeCompound([...lumpsOf(target.shape), ...pieces]), copies };
+  },
+
   /** Keep only the part of the target inside an axis-aligned box (min, max). Used to measure a shape piece by piece. */
   cropBox(op, ctx) {
     const t = ctx.get(op.target, "solid").shape;
