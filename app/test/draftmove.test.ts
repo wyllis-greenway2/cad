@@ -18,7 +18,7 @@ const frustum = (r0: number, r1: number, z0: number, z1: number) => draw([0, z0]
 const cone = (r: number, h: number, angle: number) => (Math.PI * h * (r * r + r * (r + h * Math.tan((angle * Math.PI) / 180)) + (r + h * Math.tan((angle * Math.PI) / 180)) ** 2)) / 3;
 
 const run = (body: Shape, op: Op, quick = false) =>
-  kernel.evaluate({ params: {}, ops: [{ id: "i", type: "import", format: "brep", data: body.serialize() }, { id: "x", target: "i", ...op }] } as unknown as KernelGraph, quick ? ({ quick: true } as never) : undefined);
+  kernel.evaluate({ params: {}, ops: [{ id: "i", type: "import", format: "brep", data: body.serialize() }, { id: "x", target: "i", ...op }] } as unknown as KernelGraph, quick ? { tolerance: 0.05, angular: 0.3, draft: true } : undefined);
 const wall = (r: number, h: number, convex: boolean, lo = 0) => ({ axis: 2, center: [0, 0, lo], radius: r, lo, hi: lo + h, convex });
 const taper = (body: Shape, r: number, h: number, convex: boolean, angle: number) => run(body, { type: "cylDraft", ref: wall(r, h, convex), angle });
 const move = (body: Shape, r: number, h: number, convex: boolean, delta: P, lo = 0) => run(body, { type: "cylMove", ref: wall(r, h, convex, lo), delta });
@@ -135,6 +135,50 @@ test("a move leaves another body alone", () => {
   const both = makeCompound([holed(), pin]) as unknown as Shape;
   const r = move(both, 5, 8, false, [12, 0, 0]);
   assert.equal(!r.ops[1]!.error ? Math.round(r.volume!) : "failed", !r.ops[1]!.error ? Math.round(BLOCK - Math.PI * 25 * 8 + Math.PI * 4 * 8) : "failed");
+});
+
+test("a move fails where something that does not touch the wall would be sheared or left hanging", () => {
+  const plate = () => box([-20, -20, -4], [20, 20, 0]);
+  const cases: [() => Shape, number, number, boolean, number, P][] = [
+    [() => box([-20, -20, 0], [20, 20, 5]).cut(cyl(8, 3, 2)).fuse(cyl(3, 8, 2)), 8, 3, false, 2, [2, 0, 0]], // a pin that stands out of a pocket
+    [() => box([-20, -20, 0], [20, 20, 2]).fuse(cyl(8, 6)).cut(cyl(5, 4, 2)).fuse(cyl(2, 8, 2)), 8, 4, true, 2, [8, 0, 0]], // the same in a post
+    [() => plate().fuse(cyl(6, 8)).cut(cyl(2, 12, -4)), 6, 8, true, 0, [10, 0, 0]], // a screw hole through a standoff and its plate
+    [() => plate().fuse(cyl(6, 8)).fuse(cyl(2, 4, 8)), 6, 8, true, 0, [12, 0, 0]], // a pin on top of a post
+    [() => plate().fuse(cyl(3, 8)).fuse(cyl(8, 2, 8)), 3, 8, true, 0, [12, 0, 0]], // a button head wider than its post
+  ];
+  for (const [body, r, h, convex, lo, d] of cases) {
+    const was = move(body(), r, h, convex, [0, 0, 0], lo).volume!;
+    failed(move(body(), r, h, convex, d, lo), was, MOVE);
+  }
+});
+
+test("a counterbore is moved while it still covers the hole under it, and not where it would cap it", () => {
+  const through = () => box([-20, -20, 0], [20, 20, 10]).cut(cyl(3, 10));
+  const body = () => through().cut(cyl(6, 4, 6));
+  right(move(body(), 6, 4, false, [1, 0, 0], 6), makeVolume(through().cut(cyl(6, 4, 6, 1, 0))));
+  failed(move(body(), 6, 4, false, [12, 0, 0], 6), makeVolume(body()), MOVE);
+});
+
+test("a taper of an arc wall that would cut another part of the body fails", () => {
+  const body = () => draw([-35, -10]).lineTo([0, -10]).threePointsArcTo([0, 10], [3, 0]).lineTo([-35, 10]).close().sketchOnPlane("XY").extrude(10) as unknown as Shape;
+  const r = 109 / 6;
+  const ref = { axis: 2, center: [3 - r, 0, 0], radius: r, lo: 0, hi: 10, convex: true };
+  failed(run(body(), { type: "cylDraft", ref, angle: -10 }), makeVolume(body()), TAPER);
+});
+
+test("pairs of like faces that the part already had do not stop a move", () => {
+  const ring = (ro: number, ri: number) => cyl(ro, 2, 6, 25, 0).cut(cyl(ri, 2, 6, 25, 0));
+  // (the disc inside the small ring and the flat ring between the two are of one area and one centre)
+  const rings = () => box([-20, -20, 0], [40, 20, 8]).cut(ring(4, 3)).cut(ring(8, 5));
+  right(move(rings().cut(cyl(3, 8)), 3, 8, false, [5, 2, 0]), makeVolume(rings().cut(cyl(3, 8, 0, 5, 2))));
+});
+
+test("a post beside a spline side is moved, although the kernel calls some points in the air there inside", () => {
+  const blob = () => draw([-10, -6]).smoothSplineTo([10, -5]).smoothSplineTo([8, 7]).smoothSplineTo([-3, 9]).smoothSplineTo([-10, -6]).close().sketchOnPlane("XY").extrude(10).translate([-16, 0, 0]) as unknown as Shape;
+  const part = () => box([-30, -30, -4], [30, 30, 0]).fuse(blob());
+  const ref = { axis: 2, center: [-15, 15, 0], radius: 3, lo: 0, hi: 10, convex: true };
+  const want = makeVolume(part().fuse(cyl(3, 10, 0, -11, 13)));
+  for (const quick of [false, true]) right(run(part().fuse(cyl(3, 10, 0, -15, 15)), { type: "cylMove", ref, delta: [4, -2, 0] }, quick), want);
 });
 
 function makeVolume(s: Shape): number {
