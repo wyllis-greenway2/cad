@@ -102,3 +102,5 @@ New attribute from this round: **a strength warning** (where a part is likely to
 | Small product sellers | boxes and inserts to fit a product | packaging dieline and insert from the model | dieline generators; none seen starting from a model |
 
 New attribute from this round: **unfold anything** (a solid or surface to flat cut patterns: metal, fabric, foam, card).
+
+The wide search (`in_1865`) is in `niches.md`.

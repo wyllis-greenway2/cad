@@ -7409,3 +7409,6 @@ Adding a product idea (a mail-in scanning and making service) and asking for mor
 
 ## in_1864 — 2026-12-24 — directive
 > Keep searching
+
+## in_1865 — 2026-12-24 — directive
+> This is all excellent, can you keep searching till you feel like you have roughly exhuasted niches? maybe 100 or so?

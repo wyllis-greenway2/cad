@@ -5886,3 +5886,6 @@ The human asked (`in_1632`) for the arrow to be generic for anything that moves 
 
 ## Handoff 1579
 `in_1864`: a sixth search, trades this time, recorded in `docs/business/idea_list.md` (new attribute: unfold to flat patterns). No code, no tests run; nothing decided.
+
+## Handoff 1580
+`in_1865`: niche search widened with five parallel agents: 72 more groups in `docs/business/niches.md` (about 114 with `idea_list.md`). Search summaries only. No code, no tests run; nothing decided.
