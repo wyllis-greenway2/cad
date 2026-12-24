@@ -10696,3 +10696,7 @@ The Boolean fault mended (`in_3364`, `in_3365`): merging faces in a boolean rewr
 - **Checked:** typecheck, check_i18n, check_words, check_docs; Boolean, push-pull, scale and fillet chapters played with a mouse. **The app mends were not tried in a page**, and no test was run. Translations are machine-made. Saved lofts with a start point or reverse now build as chosen, so they can differ or fail.
 - **Open:** in `docs/roadmap.md`, "## Now".
 
+
+## Handoff 2957 — 2026-12-24
+
+`in_3370`: the file doctor prototype fits ring-shaped rounds and searches much faster; `bench.ts` runs it on real parts of the FreeCAD library; results and weak spots are in its README. A zip of coarse and restored samples was sent to the owner. Nothing in `app/` changed. No tests run; the prototype was run on its samples. Checked: check_docs.

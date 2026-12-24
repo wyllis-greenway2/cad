@@ -14055,3 +14055,7 @@ Said after the deeper mini lessons were pushed, on the app faults listed with th
 Said on the list of app faults being mended: item 4 was "a typed or locked face shows no number or lock until you try to drag it", item 5 "scale has no number boxes until you pull or type, and stretching in only one or two directions leaves no History step".
 
 > 4 is correct, it isn't supposed to show you anything till you try to pull it, 5 is sorta correct, it is supposed to show the value when you click the pull arrow,
+
+## in_3370 — 2026-12-24 — directive
+
+> Add ring fillets first, I don't actually have coarse stl exports, do you think you can find some real ones online or make a few of your own for you to test on and for me to test with too?

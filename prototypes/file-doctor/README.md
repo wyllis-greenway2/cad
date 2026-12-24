@@ -1,10 +1,11 @@
 # File doctor, stage 1 (throwaway, `in_3366`, `in_3367`)
 
-A coarse STL in, a fine one out: find the flat faces, cylinders, cones and spheres its corners lie on, then split the triangles and put the new corners on those surfaces. Direction: `dec_mesh_restore`.
+A coarse STL in, a fine one out: find the flat faces, cylinders, cones, spheres and ring-shaped rounds its corners lie on, then split the triangles and put the new corners on those surfaces. Direction: `dec_mesh_restore`.
 
 ```
 node samples.ts <folder>          # coarse STLs made by the app's kernel, and each shape's true volume
 node run.ts coarse.stl fine.stl
+node bench.ts <FreeCAD-library> <folder> 24   # real parts: github.com/FreeCAD/FreeCAD-library, parts CC BY 3.0, not kept here
 ```
 
 ## Meant to learn
@@ -25,10 +26,17 @@ Volume, mm3 (true / coarse / restored):
 
 - Flat, cylinder, cone, sphere work, and with them the fillets of straight edges and their corners (cylinders and spheres).
 - A cone cannot be found from where the facets' planes meet (the facets of a triangle strip do not pass through the apex): it is fitted to the corners.
-- A fillet round a circular edge (a torus) is not known. It was first read as a stack of cones and the mesh came out open; now two curved surfaces that meet at a slant are not believed and their triangles stay as they came.
+- A fillet round a circular edge (a torus) is fitted too, when at least four rings of corners show it (the post above is now 4480.77). Two curved surfaces that meet at a slant are still not believed and their triangles stay as they came.
 - A closed result is required, else the input is given back.
 
+## Real parts (24 pairs from the FreeCAD parts library, 2026-12-24)
+- Each part twice: a coarse STL cut here from its STEP, and the library's own STL beside it (another export). All 48 outputs closed; none took over 1 s (over a minute before the search kept what it had found).
+- Bearings, washers, rings, bars and sections: within 0.1% of the true volume after, most within 0.03%.
+- Socket head screws are weak: large areas are left as they were (the head's chamfers, socket and thread run-out, not examined one by one), and the volume stays 0.2% to 1.5% off in several.
+- One got further from the truth in volume (the shaft coupler's library STL, 0.203% to 0.236%); not examined.
+- Volume is a rough measure: it does not show a surface in the wrong place that another makes up for. A distance to the true surface is the measure to add.
+
 ## Not learned yet
-- Another program's coarse export (Shapr3D's above all): only our own tessellator has been tried.
+- Shapr3D's coarse export above all: only our own tessellator and the library's exports have been tried.
 - A prism of 12 or more sides that was meant to be flat will be rounded: facets under 40 degrees are read as one curve.
-- Freeform surfaces, holes in the mesh, 3MF, large files (the search tries every seed again after each surface).
+- Freeform surfaces, holes in the mesh, 3MF, large files.

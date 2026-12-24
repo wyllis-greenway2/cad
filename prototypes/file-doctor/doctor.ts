@@ -1,5 +1,5 @@
 // Find the surfaces a coarse mesh was cut from, and cut it again, finely. Prototype.
-import { add, sub, mul, dot, cross, len, unit, plane, curved, type V, type Surface } from "./fit.ts";
+import { add, sub, mul, dot, cross, len, unit, plane, curved, ringOnly, type V, type Surface } from "./fit.ts";
 
 export interface Mesh { vertices: ArrayLike<number>; triangles: ArrayLike<number> }
 export interface Result { vertices: number[]; triangles: number[]; surfaces: { text: string; triangles: number }[]; moved: number; fitTol: number; /** triangles of a shape not recognised, left as they came */ left: number }
@@ -40,38 +40,55 @@ export function restore(mesh: Mesh, chord = 0.01): Result {
   T.forEach((_, i) => { for (const j of near[i]!) if (group[i] !== group[j] && dot(facets[i]!.n, facets[j]!.n) > SHARP) next[group[i]!]!.add(group[j]!); });
 
   const points = (gs: Iterable<number>): V[] => { const s = new Set<number>(); for (const g of gs) for (const t of groups[g]!) for (const v of T[t]!) s.add(v); return [...s].map((v) => P[v]!); };
-  const fit = (gs: Set<number>) => curved(points(gs), [...gs].flatMap((g) => groups[g]!.map((t) => facets[t]!)), tol);
+  const fit = (gs: Set<number>, makers?: typeof ringOnly) => curved(points(gs), [...gs].flatMap((g) => groups[g]!.map((t) => facets[t]!)), tol, makers);
 
   // curved surfaces, the one that explains most triangles first. Three facets in a row at least: two always lie on some circle
   const owner = new Array<Surface | null>(groups.length).fill(null);
-  for (;;) {
-    let best: { gs: Set<number>; s: Surface; size: number } | null = null;
-    const seen = new Set<number>(); // (facets already inside a candidate of this round need not seed another)
-    for (let g = 0; g < groups.length; g++) {
-      if (owner[g] || seen.has(g)) continue;
-      const around = [...next[g]!].filter((x) => !owner[x]);
-      for (let a = 0; a < around.length; a++) for (let b = a + 1; b < around.length; b++) {
-        const gs = new Set([around[a]!, g, around[b]!]);
-        let s = fit(gs);
-        if (!s) continue;
-        const queue = [...gs];
-        for (let h = 0; h < queue.length; h++) for (const x of next[queue[h]!]!) {
-          if (owner[x] || gs.has(x) || !points([x]).every((p) => s!.dist(p) <= tol)) continue;
-          gs.add(x);
-          const again = fit(gs);
-          if (again) { s = again; queue.push(x); } else gs.delete(x);
-        }
-        const size = [...gs].reduce((n, x) => n + groups[x]!.length, 0);
-        if (!best || size > best.size) best = { gs, s, size };
-        for (const x of gs) seen.add(x);
-      }
+  type Found = { gs: Set<number>; s: Surface };
+  const size = (gs: Set<number>) => [...gs].reduce((n, x) => n + groups[x]!.length, 0);
+  // the facets next to it that lie on the surface and face along it (the corners are exact, so no new fit is needed to take one in)
+  const grow = (from: Set<number>, s: Surface): Found => {
+    const gs = new Set(from), queue = [...gs];
+    for (let h = 0; h < queue.length; h++) for (const x of next[queue[h]!]!) {
+      if (owner[x] || gs.has(x) || !points([x]).every((p) => s.dist(p) <= tol) || !groups[x]!.every((t) => Math.abs(dot(s.normal(facets[t]!.c), facets[t]!.n)) > 0.75)) continue;
+      gs.add(x); queue.push(x);
     }
-    if (!best) break;
-    for (const g of best.gs) owner[g] = best.s;
+    return { gs, s };
+  };
+  // the biggest surface that can be started from this facet: three facets in a row at least (two always lie on some circle), or for a ring-shaped round a patch two steps round it
+  const from = (g: number): Found | null => {
+    let best: Found | null = null;
+    const taken = new Set<number>(); // (a neighbour already inside what was found from here need not start it again)
+    const offer = (gs: Set<number>, s: Surface) => { const f = grow(gs, s); if (!best || size(f.gs) > size(best.gs)) best = f; for (const x of f.gs) taken.add(x); };
+    const around = [...next[g]!].filter((x) => !owner[x]);
+    for (let a = 0; a < around.length; a++) for (let b = a + 1; b < around.length; b++) {
+      if (taken.has(around[a]!) && taken.has(around[b]!)) continue;
+      const gs = new Set([around[a]!, g, around[b]!]), s = fit(gs);
+      if (s) offer(gs, s);
+    }
+    const patch = new Set([g, ...around]);
+    for (const x of around) for (const y of next[x]!) if (!owner[y]) patch.add(y);
+    if (patch.size >= 6 && (best as Found | null)?.s.type !== "torus") { const s = fit(patch, ringOnly); if (s) offer(patch, s); }
+    return best;
+  };
+  // the one that explains most triangles first. What was found is kept; it is looked for again only when some of it has been taken by another, and then it can only be smaller
+  const open: { seed: number; f: Found }[] = [], covered = new Set<number>();
+  for (let g = 0; g < groups.length; g++) {
+    if (covered.has(g)) continue;
+    const f = from(g);
+    if (!f) continue;
+    open.push({ seed: g, f });
+    for (const x of f.gs) covered.add(x);
+  }
+  while (open.length) {
+    open.sort((a, b) => size(a.f.gs) - size(b.f.gs));
+    const top = open.pop()!;
+    if (![...top.f.gs].some((x) => owner[x])) { const s = fit(top.f.gs, top.f.s.type === "torus" ? ringOnly : undefined) ?? top.f.s; for (const g of top.f.gs) owner[g] = s; continue; }
+    for (const g of top.f.gs) { if (owner[g]) continue; const f = from(g); if (f) { open.push({ seed: g, f }); break; } }
   }
   // a doubt: two curved surfaces that run into each other at a slant. A CAD part's blends are tangent and its corners sharp, so a slant says a surface was taken for another (a ring-shaped fillet read as a stack
   // of cones). The less simple of the two is not believed, both when they are of one kind, and its triangles stay as they came
-  const rank = { plane: 0, cylinder: 1, cone: 2, sphere: 2 } as const;
+  const rank = { plane: 0, cylinder: 1, cone: 2, sphere: 2, torus: 2 } as const;
   const doubted = new Set<Surface>();
   for (const [e, l] of byEdge) {
     if (l.length !== 2 || dot(facets[l[0]!]!.n, facets[l[1]!]!.n) <= SHARP) continue;

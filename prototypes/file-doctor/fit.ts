@@ -8,19 +8,36 @@ export const cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] 
 export const len = (a: V): number => Math.hypot(a[0], a[1], a[2]);
 export const unit = (a: V): V => mul(a, 1 / (len(a) || 1));
 
-export interface Surface { type: "plane" | "cylinder" | "cone" | "sphere"; text: string; dist(p: V): number; project(p: V): V; normal(p: V): V }
+export interface Surface { type: "plane" | "cylinder" | "cone" | "sphere" | "torus"; text: string; dist(p: V): number; project(p: V): V; normal(p: V): V }
 export interface Facet { n: V; c: V }
 
-/** Eigenvalues (rising) and eigenvectors of a symmetric 3x3 matrix (Jacobi turns). */
-function eigen(m: number[][]): { val: number; vec: V }[] {
-  const a = m.map((r) => [...r]), v = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
-  for (let s = 0; s < 50; s++) for (const [p, q] of [[0, 1], [0, 2], [1, 2]] as const) {
+/** Eigenvalues (rising) and eigenvectors of a symmetric matrix (Jacobi turns). */
+function eigen(m: number[][]): { val: number; vec: number[] }[] {
+  const n = m.length, a = m.map((r) => [...r]), v = m.map((_, i) => m.map((_, j) => (i === j ? 1 : 0)));
+  for (let s = 0; s < 60; s++) for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) {
     if (Math.abs(a[p]![q]!) < 1e-15) continue;
     const th = 0.5 * Math.atan2(2 * a[p]![q]!, a[q]![q]! - a[p]![p]!), c = Math.cos(th), sn = Math.sin(th);
-    for (const x of [a, v]) for (let k = 0; k < 3; k++) { const i = x[k]![p]!, j = x[k]![q]!; x[k]![p] = c * i - sn * j; x[k]![q] = sn * i + c * j; }
-    for (let k = 0; k < 3; k++) { const i = a[p]![k]!, j = a[q]![k]!; a[p]![k] = c * i - sn * j; a[q]![k] = sn * i + c * j; }
+    for (const x of [a, v]) for (let k = 0; k < n; k++) { const i = x[k]![p]!, j = x[k]![q]!; x[k]![p] = c * i - sn * j; x[k]![q] = sn * i + c * j; }
+    for (let k = 0; k < n; k++) { const i = a[p]![k]!, j = a[q]![k]!; a[p]![k] = c * i - sn * j; a[q]![k] = sn * i + c * j; }
   }
-  return [0, 1, 2].map((i) => ({ val: a[i]![i]!, vec: [v[0]![i]!, v[1]![i]!, v[2]![i]!] as V })).sort((x, y) => x.val - y.val);
+  return m.map((_, i) => ({ val: a[i]![i]!, vec: v.map((r) => r[i]!) })).sort((x, y) => x.val - y.val);
+}
+const eigen3 = (m: number[][]): { val: number; vec: V }[] => eigen(m) as { val: number; vec: V }[];
+
+/** The numbers that make every value of `miss` nothing, from a first guess `k` (Gauss and Newton, slopes by small differences, the step shortened until it helps); null when the slopes do not fix them. */
+function settle(miss: (k: number[]) => number[], k: number[]): number[] | null {
+  const size = (e: number[]) => e.reduce((s, v) => s + v * v, 0);
+  let e = miss(k);
+  for (let n = 0; n < 30 && Math.max(...e.map(Math.abs)) > 1e-9; n++) {
+    const cols = k.map((_, i) => { const m = [...k]; m[i]! += 1e-6; return miss(m).map((v, j) => (v - e[j]!) / 1e-6); });
+    const step = solve(e.map((_, j) => cols.map((c) => c[j]!)), e.map((v) => -v));
+    if (!step) return n ? k : null;
+    let f = 1, next = k, got = e;
+    for (; f > 1e-3; f /= 2) { next = k.map((v, i) => v + f * step[i]!); got = miss(next); if (size(got) < size(e)) break; }
+    if (f <= 1e-3) break;
+    k = next; e = got;
+  }
+  return k;
 }
 
 /** Least squares of rows · x = rhs; null when the rows do not fix x. */
@@ -42,13 +59,13 @@ const scatter = (vs: V[]): number[][] => [0, 1, 2].map((i) => [0, 1, 2].map((j) 
 const round = (x: number): number => Math.round(x * 1000) / 1000;
 
 export function plane(pts: V[]): Surface {
-  const o = centre(pts), n = eigen(scatter(pts.map((p) => sub(p, o))))[0]!.vec;
+  const o = centre(pts), n = eigen3(scatter(pts.map((p) => sub(p, o))))[0]!.vec;
   const off = (p: V) => dot(sub(p, o), n);
   return { type: "plane", text: "plane", dist: (p) => Math.abs(off(p)), project: (p) => sub(p, mul(n, off(p))), normal: () => n };
 }
 
 function cylinder(pts: V[], facets: Facet[]): Surface | null {
-  const e = eigen(scatter(facets.map((f) => f.n)));
+  const e = eigen3(scatter(facets.map((f) => f.n)));
   if (e[1]!.val < 1e-4 * e[2]!.val) return null;
   const a = e[0]!.vec, x = e[2]!.vec, y = cross(a, x), o = centre(pts);
   const q = pts.map((p) => [dot(sub(p, o), x), dot(sub(p, o), y)] as const);
@@ -62,7 +79,7 @@ function cylinder(pts: V[], facets: Facet[]): Surface | null {
 function cone(pts: V[], facets: Facet[]): Surface | null {
   // a first guess from the facets' normals (they lean alike from the axis), then settled on the corners: the facets of a strip of triangles do not pass through the apex, the corners are on the surface
   const mean = centre(facets.map((f) => f.n));
-  let a = eigen(scatter(facets.map((f) => sub(f.n, mean))))[0]!.vec;
+  let a = eigen3(scatter(facets.map((f) => sub(f.n, mean))))[0]!.vec;
   const o = centre(pts);
   const g = solve(facets.map((f) => f.n), facets.map((f) => dot(f.n, sub(f.c, o))));
   if (!g) return null;
@@ -74,15 +91,8 @@ function cone(pts: V[], facets: Facet[]): Surface | null {
   const x0 = unit(cross(a, Math.abs(a[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0])), y0 = cross(a, x0), a0 = a, ap0 = apex;
   const at = (k: number[]) => ({ ap: add(ap0, [k[0]!, k[1]!, k[2]!]), ax: unit(add(a0, add(mul(x0, k[3]!), mul(y0, k[4]!)))), t: t + k[5]! });
   const miss = (k: number[]) => { const q = at(k), f = partsOf(q.ap, q.ax); return pts.map((p) => { const w = f(p); return w.r * Math.cos(q.t) - w.h * Math.sin(q.t); }); };
-  let k = [0, 0, 0, 0, 0, 0];
-  for (let n = 0; n < 15; n++) { // (Gauss and Newton, slopes by small differences)
-    const e = miss(k);
-    if (Math.max(...e.map(Math.abs)) < 1e-9) break;
-    const cols = k.map((_, i) => { const m = [...k]; m[i]! += 1e-6; return miss(m).map((v, j) => (v - e[j]!) / 1e-6); });
-    const step = solve(e.map((_, j) => cols.map((c) => c[j]!)), e.map((v) => -v));
-    if (!step) return null;
-    k = k.map((v, i) => v + step[i]!);
-  }
+  const k = settle(miss, [0, 0, 0, 0, 0, 0]);
+  if (!k) return null;
   const found = at(k);
   apex = found.ap; a = found.ax; t = found.t;
   if (!(t > 0.02 && t < Math.PI / 2 - 0.02)) return null;
@@ -99,11 +109,44 @@ function sphere(pts: V[]): Surface | null {
   return { type: "sphere", text: `sphere radius ${round(r)}`, dist: (p) => Math.abs(len(sub(p, c)) - r), project: (p) => add(c, mul(unit(sub(p, c)), r)), normal: (p) => unit(sub(p, c)) };
 }
 
+// A ring-shaped round: a circle swept round an axis
+function torus(pts: V[], facets: Facet[]): Surface | null {
+  // the line each facet faces along passes through the axis (near enough): the line that all of them cross best
+  const o = centre(pts);
+  const rows = facets.map((f) => [...cross(sub(f.c, o), f.n), ...f.n]);
+  const m = Array.from({ length: 6 }, (_, i) => Array.from({ length: 6 }, (_, j) => rows.reduce((s, r) => s + r[i]! * r[j]!, 0)));
+  for (const { vec } of eigen(m).slice(0, 2)) { // (two tries: a shallow patch leaves more than one line near)
+    const d = vec.slice(0, 3) as V, mom = vec.slice(3) as V, l = len(d);
+    if (l < 1e-6) continue;
+    const a0 = unit(d), x0 = unit(cross(a0, Math.abs(a0[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0])), y0 = cross(a0, x0);
+    const p0 = add(o, mul(cross(a0, mul(mom, 1 / l)), 1));
+    const frame = (k: number[]) => ({ p: add(p0, add(mul(x0, k[0]!), mul(y0, k[1]!))), a: unit(add(a0, add(mul(x0, k[2]!), mul(y0, k[3]!)))) });
+    const profile = (f: { p: V; a: V }, q: V): [number, number] => { const v = sub(q, f.p), h = dot(v, f.a); return [len(sub(v, mul(f.a, h))), h]; };
+    const flat = pts.map((q) => profile(frame([0, 0, 0, 0]), q));
+    const c = solve(flat.map(([r, h]) => [2 * r, 2 * h, 1]), flat.map(([r, h]) => r * r + h * h));
+    if (!c || !(c[2]! + c[0]! ** 2 + c[1]! ** 2 > 0)) continue;
+    const miss = (k: number[]) => { const f = frame(k); return pts.map((q) => { const [r, h] = profile(f, q); return Math.hypot(r - k[4]!, h - k[5]!) - k[6]!; }); };
+    const k = settle(miss, [0, 0, 0, 0, c[0]!, c[1]!, Math.sqrt(c[2]! + c[0]! ** 2 + c[1]! ** 2)]);
+    if (!k) continue;
+    const f = frame(k), R = k[4]!, z = k[5]!, r = Math.abs(k[6]!);
+    if (!(R > 1e-3 && r > 1e-3 && Math.max(...miss(k).map(Math.abs)) < 0.05 * r)) continue;
+    // three rings of corners lie on some circle whatever they were cut from: four at least are evidence
+    const levels: [number, number][] = [];
+    for (const q of pts) { const w = profile(f, q); if (!levels.some((u) => Math.hypot(u[0] - w[0], u[1] - w[1]) < 0.02 * r)) levels.push(w); }
+    if (levels.length < 4) continue;
+    const spine = (q: V): V => { const v = sub(q, f.p), h = dot(v, f.a), side = sub(v, mul(f.a, h)); return add(f.p, add(mul(f.a, z), mul(unit(side), R))); };
+    const found: Surface = { type: "torus", text: `ring round radius ${round(r)} at radius ${round(R)}`, dist: (q) => Math.abs(len(sub(q, spine(q))) - r), project: (q) => add(spine(q), mul(unit(sub(q, spine(q))), r)), normal: (q) => unit(sub(q, spine(q))) };
+    return found;
+  }
+  return null;
+}
+
 /** The first curved surface, simplest first, that every corner lies on and every facet faces along; null when none does. */
-export function curved(pts: V[], facets: Facet[], tol: number): Surface | null {
-  for (const make of [cylinder, cone, sphere]) {
+export function curved(pts: V[], facets: Facet[], tol: number, makers = [cylinder, cone, sphere, torus]): Surface | null {
+  for (const make of makers) {
     const s = make(pts, facets);
     if (s && pts.every((p) => s.dist(p) <= tol) && facets.every((f) => Math.abs(dot(s.normal(f.c), f.n)) > 0.75)) return s;
   }
   return null;
 }
+export const ringOnly = [torus];
