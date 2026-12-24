@@ -10798,3 +10798,7 @@ Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date un
 ## Handoff 2984 — 2026-12-24
 
 `in_3417`: the simplicity slider (shapes, sizes, positions) is in `prototypes/photo-outline`, run in node, **not tried in a browser**; rectangle and symmetry recognition not built. Checked: the scripts parse, `run.ts`, docs.
+
+## Handoff 2985 — 2026-12-24
+
+`in_3418`: clearance tool is two lists (`ui/fitlist.ts`), no wireframe or thick ghosts, face-pull arrow through `gizmoOf`, ghosts stay while the view moves; `picking.ts` option `through` removed. `ui/controls.ts` `listLook` fixes the History button keeping the drawings' page icon (by reading; not tried). Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.

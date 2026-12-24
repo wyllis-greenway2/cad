@@ -1602,7 +1602,7 @@ export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "
   if (s.panel === "fits") { // (the rows of the clearance list: a group or a clearance, `dec_clearance_tool`)
     const [kind, name] = [id.slice(0, 5), id.slice(5)];
     if (act === "remove") return doFit(s, kind === "fitg:" ? "removeGroup" : "removeClearance", name);
-    return act === "select" && kind === "fitg:" ? doFit(s, "selectGroup", name) : s;
+    return act === "select" ? doFit(s, kind === "fitg:" ? "group" : "clearance", name) : s;
   }
   if (act === "select" && add) { // (Shift or Ctrl on a body's row of the Bodies list: the body is added to the bodies selected, or taken out, as Shift + click does in the view, `in_2689`, `multi-bodies-list-no-multi-select`)
     const sc = sceneOf(s.session);

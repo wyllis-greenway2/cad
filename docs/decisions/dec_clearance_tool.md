@@ -39,7 +39,14 @@ Then (`in_3414`):
 - Pulling a face of a group that has other faces asks first: change all of them, or start a new group.
 - The arrow moves as any face's arrow does.
 
-The AI's choices there, not yet seen by the human: the clearance drop down offers the parameters used as clearances, with "Show all parameters" (parameter types in general are not decided); "Thick ghosts" is off unless asked for, and never on during a pull.
+Then (`in_3418`), which replaces what differs above:
+
+- The body is never drawn as wireframe for the tool, and there is no thickening of ghosts.
+- The arrow is a face pull's, a head at each end.
+- The tool is two little lists with rows as the History list's (groups, clearances), each ending in a dashed row that makes a new one. No other rows.
+- Groups are named "Clearance group 1". A clearance is listed as its value then its words ("Clearance value"); renaming changes the words only. Clearance parameters come first in the list.
+
+The AI's choices, not yet seen by the human: a negative clearance tints the face itself (its ghost would lie inside the body); "No group" and "No clearance" rows show only when there is something to take away; hidden faces can no longer be picked through the body.
 
 ## Rationale
 
