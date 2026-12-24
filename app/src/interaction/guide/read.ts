@@ -160,7 +160,6 @@ export function factsOf(s: AppState, ring: Facts["ring"], game: Facts["game"], r
     ...(s.op?.kind === "hollow" && s.op.hollowMode ? { hollowMode: s.op.hollowMode } : {}),
     linesChosen: !!s.awaiting?.project?.kind,
     ...(s.cut?.whole?.mode === "subtract" ? { cutting: true, cutTargets: s.cut.whole.targets ?? 1, cutSwapped: s.cut.bodies[0] !== sel.find((p) => p!.kind === "body")?.ref } : {}),
-    asksBodies: s.awaiting?.id === "combine:subtract",
     partsKept: s.cut?.keep.length ?? 0,
     asking: false, // (the page says it: `learn.ts`)
     toolPoints: s.tool?.points.length ?? 0,

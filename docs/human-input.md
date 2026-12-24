@@ -13927,3 +13927,13 @@ The answers to three questions before that work: may checks be run (headless bro
 (an idea put to the AI for its view; not yet built)
 
 > sorry to interrupt but I have an idea. Wouldn't it be simpler to basically just have one boolean tool? all it asks is if a body is a cutter or not. - symbol means cutter and + means adder. This no longer means if bodies or tossed or not, its just cutting or not. So then you have one tool that covers everything. Cutters cut into adders, adders add to adders, cutters intersect into other cutters, there is no question of weather parts are kept or not, you can always delete the pieces after the operation.
+
+## in_3345 — 2026-12-24 — directive
+
+(on the one + / − boolean tool; still brainstorming)
+
+> why can it not do parts? parts is just where everything is a cutter
+
+## in_3346 — 2026-12-24 — directive
+
+> hang on dont build it yet, we are still brainstorming

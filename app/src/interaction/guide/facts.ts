@@ -156,7 +156,6 @@ export interface Facts {
   holesOpen?: boolean;
   /** a question (a dialog) is open (the page says it: `learn.ts`) */
   asking: boolean;
-  /** Subtract: its bubbles are up (`cutting`), or it is asking which bodies (`asksBodies`); how many bodies are cut, and whether the two sides were swapped */
   cutting?: boolean;
   asksBodies?: boolean;
   cutTargets?: number;

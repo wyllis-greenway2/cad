@@ -10596,3 +10596,7 @@ Second round of speed work (`in_3245`, `dec_speed_audit_fixes`): the ops made be
 ## Handoff 2933 — 2026-12-24
 
 `in_3343`: the move orb and arrows are hidden while boolean controls are up; Subtract opens with nothing chosen for the person, a click takes a body in or out (first is cut), nothing is shown cut until Enter, and on touch a tap no longer counts as apply there. Lesson and tests brought along; tests not run; not seen in a page (the 3+ bodies cause is read from the code, not reproduced). `in_3344`: one + / − boolean tool was proposed by the person and discussed, not built; open: whether a − cutter stays after the operation.
+
+## Handoff 2934 — 2026-12-24
+
+Mend: commit `04156c34` was pushed with merge conflict markers in four files (the commit ran on after the merge failed). Resolved: the newer lesson files are kept, the Subtract lesson chapters follow the click-to-choose flow ("Two bodies need no picking" is gone with what it taught). Checked: typecheck, layers, check_i18n, check_words, check_docs; no tests, not seen in a page. The one + / − boolean tool (`in_3345`, `in_3346`) is **not to be built yet**: the person is still brainstorming. Open: whether a − body stays whole or is split in a mixed operation.

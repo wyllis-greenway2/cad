@@ -3654,14 +3654,7 @@ export const ZHTW: Record<string, string> = {
   "Pick a wheel": "選取輪子",
   "Pick an end": "選取端點",
   "Pick the block": "選取該方塊",
-<<<<<<< Updated upstream
   "Pick the body to cut": "選取要切割的本體",
-=======
-  "Pick the body to cut": "選取要切割的實體",
-  "Click the tall block.": "點擊高方塊。",
-  "Pick the cutting body": "選取用來切割的實體",
-  "Click the low block.": "點擊矮方塊。",
->>>>>>> Stashed changes
   "Pick the copy": "選取複本",
   "Pick the hole": "選取孔",
   "Pick the line": "選取線",
@@ -6600,11 +6593,8 @@ export const ZHTW: Record<string, string> = {
   "Hold Shift and double-click this block.": "按住 Shift 雙擊這個方塊。",
   "Pick the cutter first": "先選刀具體",
   "Double-click the long bar. It will do the cutting.": "雙擊長條。由它來切。",
-  "Two bodies need no picking": "兩個實體不必選取",
-  "The first body was cut. Press Ctrl+Z.": "第一個實體被切了。按 Ctrl+Z。",
   "Pick after the tool": "先選工具再選體",
   "Cut without picking first. Press Ctrl+Z.": "未事先選取即已切除。按 Ctrl+Z。",
-  "Right-click an empty spot to go on.": "右鍵點擊空白處繼續。",
   "Click the low block: the one to cut.": "點擊矮方塊：要被切的那個。",
   "Swap the two sides": "交換兩方",
   "Click the cutter's button at the bottom to keep it.": "點擊底部刀具體的按鈕以保留它。",

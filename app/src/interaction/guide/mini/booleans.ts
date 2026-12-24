@@ -79,7 +79,7 @@ const lowThenTall = (): Step[] => [
   more("two", "Add the cutter", "Hold Shift and double-click the tall block.", RIGHT, 1),
   first("Pick the body to cut", "Double-click the low block: the one to cut.", LEFT),
 ];
-const ask = (id: string, say: string, spot: readonly Vec3[], count: number): Step => ({ id, title: "Pick a body", say, how: "click", when: (f) => !!f.asksBodies && f.bodiesPicked === count, target: [{ spot }] });
+const ask = (id: string, say: string, spot: readonly Vec3[], count: number): Step => ({ id, title: "Pick a body", say, how: "click", when: (f) => cutting(f) && f.bodiesPicked === count, target: [{ spot }] });
 
 const chapter = (id: string, name: string, ops: readonly string[], build: Chapter["build"], done: Chapter["done"], steps: readonly Step[]): Chapter => ({ id, name, ops, build, done, steps });
 
@@ -142,15 +142,9 @@ const CHAPTERS: readonly Chapter[] = [
     more("two", "Add a block", "Hold Shift and double-click this block.", BLOCK1, 1),
     first("Pick the cutter first", "Double-click the long bar. It will do the cutting.", BAR),
   ]),
-  chapter("twoonly", "Two bodies need no picking", ["subtract"], two, ["undone:combine"], [
-    look("The first body was cut. Press Ctrl+Z."),
-    make(),
-    ...menu("combine:subtract", "Subtract", (f) => f.bodiesPicked === 0),
-  ]),
   chapter("askafter", "Pick after the tool", ["subtract"], three, ["undone:combine"], [
     look("Cut without picking first. Press Ctrl+Z."),
-    make(),
-    confirm("Go on", "Right-click an empty spot to go on.", (f) => !!f.asksBodies && f.bodiesPicked === 2),
+    make((f) => f.bodiesPicked === 2),
     ask("cutter", "Click the tall block: it does the cutting.", RIGHT, 1),
     ask("cut", "Click the low block: the one to cut.", LEFT, 0),
     ...menu("combine:subtract", "Subtract", (f) => f.bodiesPicked === 0),
