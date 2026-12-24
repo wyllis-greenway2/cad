@@ -30,6 +30,10 @@ The printing version comes first (`dec_splitter_print_first`). Read on GitHub: u
 
 One split step holds a plain list of cuts (plane, the piece it cuts) and joints (cut face, place on it, type, size). Automatic splitting only **writes entries into that list**; the step only builds what the list says, so a rebuild never re-chooses. Each entry is marked automatic or the person's; editing one makes it the person's, and running automatic again replaces only the automatic ones. When the part changes, entries stay and broken ones are flagged (`prin_history_additive`). Pieces are a linked copy, the original kept (`dec_manufacturing_version`). Suggested order: one cut by hand; dowel joints by hand; limits and warnings; automatic joints; automatic cuts.
 
+## Interfaces of other tools (2026-12-24, in the human's words "how exiting interfaces work"; sources in `docs/sources/README.md`)
+
+Read on GitHub: PrusaSlicer's cut tool is manual, one plane or dovetail at a time, connectors placed in a sub-mode, and they cannot be edited after the cut without undoing later work (issue 10865). splitSTL (browser) is nearest to the wanted flow: printer preset or custom volume, "Plan cuts", draggable planes, pins added and moved on a cross-section with a fit colour, exploded view, a fit mark per piece, export of pieces and dowels. EasySlice keeps an editable cut list and leaves the original. BedSplit Lite splits to a printer size with a part list, without connectors. Seen only in search results: Bambu Studio and Orca follow Prusa's pattern; LuBan cuts to a typed machine size; PrintPal and others split to the bed with connectors. No CAD program with a separate splitting view of a copy was found (not proof there is none). Nothing was tried by hand.
+
 ## Rationale
 
 Keeping limits as data lets one splitter serve printing, machining and sheet work (`in_3373`) without the modeler knowing the route (`in_576`).
