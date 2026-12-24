@@ -43,7 +43,10 @@ test("[in_2704] index.html and the type face: the page's own styles refer to the
   const known = new Set(styleProperties().map(([name]) => name));
   const used = [...html.matchAll(/var\((--[a-z0-9-]+)\)/g)].map((m) => m[1]!);
   assert.ok(used.length >= 5);
-  for (const name of used) assert.ok(known.has(name), name);
+  // (a measure of the layout is not of the table: the code sets it on the page as it lays it out, `in_3250`, the room the XYZ button's column takes on a small window)
+  const measured: Record<string, string> = { "--xyz-col": "ui/controls.ts" };
+  for (const [name, rel] of Object.entries(measured)) assert.ok(readFileSync(new URL(rel, SRC), "utf8").includes(`setProperty("${name}"`), `${name} is set by ${rel}`);
+  for (const name of used) assert.ok(known.has(name) || name in measured, name);
   assert.ok(!/system-ui/.test(html), "the type face is named, not typed");
   assert.ok(known.has("--font") && cssVariables().includes(`;--font:${FONT};`));
 });

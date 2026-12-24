@@ -12,7 +12,7 @@ import type { AppState } from "../src/interaction/controller.ts";
 import { homeCamera } from "../src/interaction/camera.ts";
 
 await kernel.init();
-const FILE = "test/fixtures/gear-chamfer.cad.json";
+const FILE = new URL("./fixtures/gear-chamfer.cad.json", import.meta.url); // (from this file, so that it is found from any folder; a missing one fails)
 const env = { w: 800, h: 600, now: 0 };
 
 function lagging(onChange: () => void) {
@@ -26,7 +26,7 @@ function lagging(onChange: () => void) {
   };
 }
 
-test("chamfer all edges of a face of the gear, the kernel answering later: steps made, changed and refused leave the model before them alone", { skip: !fs.existsSync(FILE) }, () => {
+test("chamfer all edges of a face of the gear, the kernel answering later: steps made, changed and refused leave the model before them alone", () => {
   let st!: AppState;
   const answer = () => { const before = st.session.history.cursor; const session = refresh(st.session); st = { ...st, session, ...(session.history.cursor < before ? { op: null, drag: null } : {}) }; };
   const lag = lagging(answer);

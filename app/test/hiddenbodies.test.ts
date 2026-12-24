@@ -73,7 +73,7 @@ test("the Bodies list shows an eye for each body, and is a plain list", () => {
   assert.deepEqual(p.rows.map((r) => r.hidden), [false, true]);
 });
 
-test("the eye of a row hides and shows a body; hide all and show all do the whole list; hiding takes a body out of the selection", () => {
+test("the eye of a row hides and shows a body; hiding takes it out of the selection; Show hidden brings every hidden body back", () => {
   let st = state();
   st = reduce(st, { type: "panelRow", id: A, act: "select" }, env);
   assert.deepEqual([...st.session.click.selection], [A]);
@@ -82,16 +82,11 @@ test("the eye of a row hides and shows a body; hide all and show all do the whol
   assert.deepEqual([...st.session.click.selection], [], "a hidden body is not selected");
   st = reduce(st, { type: "panelRow", id: A, act: "hide" }, env);
   assert.equal(hiddenOf(st), undefined, "shown again");
-  st = reduce(st, { type: "panelAction", id: "bodies:hide" }, env);
-  assert.deepEqual(hiddenOf(st), [A, B], "hide all");
-  st = reduce(st, { type: "panelAction", id: "bodies:all" }, env);
-  assert.deepEqual([...st.session.click.selection], [], "select all takes the bodies that are shown: none");
-  st = reduce(st, { type: "panelAction", id: "bodies:show" }, env);
+  st = reduce(st, { type: "panelRow", id: A, act: "hide" }, env);
+  st = reduce(st, { type: "panelRow", id: B, act: "hide" }, env);
+  assert.deepEqual(hiddenOf(st), [A, B], "both hidden");
+  st = reduce(st, { type: "runAction", id: "view:showhidden" }, env); // (the ring's Show hidden and its key)
   assert.equal(hiddenOf(st), undefined, "show all");
-  st = reduce(st, { type: "panelAction", id: "bodies:all" }, env);
-  assert.deepEqual([...st.session.click.selection].sort(), [A, B], "select all");
-  st = reduce(st, { type: "panelAction", id: "bodies:none" }, env);
-  assert.deepEqual([...st.session.click.selection], [], "select none");
 });
 
 test("the cross of a row deletes the body (with its steps); the other body stays", () => {

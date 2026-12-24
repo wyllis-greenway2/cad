@@ -111,7 +111,7 @@ test("nothing to export is said, for every format; the file names follow the for
   assert.equal(fileName("step", ["x_s_1"]), "model-x_s_1.step");
 });
 
-test("the menu has one Export… (greyed out with the reason when there is nothing to export) and one Import…", () => {
+test("the menu has one Save… row (greyed out with the reason when there is nothing to save) and one Open… row (`in_1083`, `in_2728`)", () => {
   const rows = (can: Parameters<typeof appRows>[1]) => appRows("", can);
   const ids = rows({ export: true }).map((r) => r.id);
   assert.ok(["import", "export"].every((i) => ids.includes(i)) && !["save", "open", "restore", "share"].some((i) => ids.includes(i)), "Import and Export take every file in and out: no Save, Open, Restore session or Share state (`in_1083`)");

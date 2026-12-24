@@ -7,9 +7,9 @@ import { openSession, run, scene } from "../src/interaction/session.ts";
 import { startOp, opCommand } from "../src/interaction/operations.ts";
 
 await kernel.init();
-const FILE = "test/fixtures/gear-corner.cad.json";
+const FILE = new URL("./fixtures/gear-corner.cad.json", import.meta.url); // (from this file, so that it is found from any folder; a missing one fails)
 
-test("a chamfer too big for a tooth's edge, next to the chamfer of the top, says the most that works and flashes the edge", { skip: !fs.existsSync(FILE) }, () => {
+test("a chamfer too big for a tooth's edge, next to the chamfer of the top, says the most that works and flashes the edge", () => {
   const o = openSession(kernel, fs.readFileSync(FILE, "utf8"));
   assert.ok(o.ok);
   if (!o.ok) return;
@@ -31,7 +31,7 @@ test("a chamfer too big for a tooth's edge, next to the chamfer of the top, says
   assert.equal(scene(run(base, opCommand(sc, { ...st.op, value: -0.4 })!)).steps.length, scene(base).steps.length + 1);
 });
 
-test("the arrow of a chamfer on the edge between a flat face and a curved one points out of the corner, not at a made-up angle", { skip: !fs.existsSync(FILE) }, () => {
+test("the arrow of a chamfer on the edge between a flat face and a curved one points out of the corner, not at a made-up angle", () => {
   const o = openSession(kernel, fs.readFileSync(FILE, "utf8"));
   if (!o.ok) return assert.fail("cannot open");
   const sc = scene(o.value);

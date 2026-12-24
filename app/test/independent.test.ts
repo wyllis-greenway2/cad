@@ -73,7 +73,8 @@ test("Add, Subtract and Intersect are three plain operations; the first body cho
     s = run(s, opCommand(scene(s), { ...mv.op, axis: 0, value: -35 })!);
     const [a2, b2] = bodies(s);
     let st = reduce(pick({ ...createState(s), cam: homeCamera() }, [a2!.ref, b2!.ref]), { type: "runAction", id: `combine:${mode}` }, env);
-    if (mode !== "add") st = reduce(st, { type: "typed", key: "Enter", shift: false }, env); // (the tool opens on the two selected; Enter makes it, `dec_boolean_cut`)
+    assert.equal(scene(st.session).steps.length, scene(s).steps.length, `${mode} asks first: nothing is made yet`);
+    st = reduce(st, { type: "typed", key: "Enter", shift: false }, env); // (the tool opens on the two selected; Enter makes it, `dec_boolean_cut`, Add too, `in_3353`)
     const made = scene(st.session).steps.at(-1)!;
     assert.equal(made.params.mode, mode);
     assert.equal(bodies(st.session).length, 1, `${mode} leaves one body`);
@@ -81,7 +82,7 @@ test("Add, Subtract and Intersect are three plain operations; the first body cho
   }
 });
 
-test("Add joins overlapping bodies into the first; Cut (kept: only the first) takes the second out of the first; neither works with one body selected", () => {
+test("Parts is offered whenever the model has two bodies, whatever is selected; it makes nothing of one body; of two that overlap every piece is kept", () => {
   let s = box(box(createSession(kernel), 0, 0), 40, 0);
   const b = bodies(s)[1]!;
   const mv = startOp(scene(s), [b.ref], "move");
@@ -90,8 +91,13 @@ test("Add joins overlapping bodies into the first; Cut (kept: only the first) ta
   const [a2, b2] = bodies(s);
   let st: AppState = { ...createState(s), cam: homeCamera() };
   const menu = (x: AppState) => reduce(x, { type: "menu", x: 5, y: 5, button: true }, env).menu!.items.flatMap((i) => leaves(i as never));
-  assert.equal(menu(pick(st, [a2!.ref])).find((i) => i.id === "combine:parts")!.enabled, false);
+  // (every boolean opens the one tool, where the bodies are chosen: what is selected does not grey it out, `dec_boolean_cut`, `in_3349`)
+  assert.equal(menu(pick(st, [a2!.ref])).find((i) => i.id === "combine:parts")!.enabled, true);
   assert.equal(menu(pick(st, [a2!.ref, b2!.ref])).find((i) => i.id === "combine:parts")!.enabled, true);
+  const alone = box(createSession(kernel), 0, 0);
+  assert.equal(menu(pick({ ...createState(alone), cam: homeCamera() }, [bodies(alone)[0]!.ref])).find((i) => i.id === "combine:parts")!.enabled, false, "a model of one body has nothing to work on");
+  const one = reduce(reduce(pick(st, [a2!.ref]), { type: "runAction", id: "combine:parts" }, env), { type: "typed", key: "Enter", shift: false }, env);
+  assert.deepEqual([one.cut?.bodies, scene(one.session).steps.length], [[a2!.ref], scene(s).steps.length], "with one body taken Enter makes nothing and the tool stays");
   const cutting = reduce(pick(st, [a2!.ref, b2!.ref]), { type: "runAction", id: "combine:parts" }, env);
   assert.equal(cutting.cut?.split, true, "Parts: every body cuts, every piece is kept");
   const all = reduce(cutting, { type: "typed", key: "Enter", shift: false }, env);

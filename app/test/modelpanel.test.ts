@@ -24,14 +24,14 @@ function three() {
 }
 const panel = (st: ReturnType<typeof three>) => panelOf(st.panel, scene(st.session), [], st.session.outcome.errors, st.showSketch, st.session.history, st.stepEdit)!;
 
-test("the History list has four buttons, History, Sketches, Bodies and Params, the one shown lit (`in_1986`, `in_1988`)", () => {
+test("the History list has three buttons, History, Sketches and Bodies, with Params and Groups under the \"…\", the one shown lit (`in_1986`, `in_1988`, `in_3131`)", () => {
   let st = three();
   st = reduce(st, { type: "panel", name: "history" }, env);
   assert.equal(panel(st).title, "History");
-  assert.deepEqual(panel(st).tabs!.map((t) => [t.label, t.on]), [["History", true], ["Sketches", false], ["Bodies", false], ["Params", false]]);
+  assert.deepEqual(panel(st).tabs!.map((t) => [t.label, t.on, !!t.more]), [["History", true, false], ["Sketches", false, false], ["Bodies", false, false], ["Params", false, true], ["Groups", false, true]]); // (the last two are `more`: not buttons of their own, under the "…", `in_3131`)
   st = reduce(st, { type: "panel", name: "bodies" }, env);
   assert.equal(st.panel, "bodies");
-  assert.deepEqual(panel(st).tabs!.map((t) => t.on), [false, false, true, false]);
+  assert.deepEqual(panel(st).tabs!.map((t) => t.on), [false, false, true, false, false]);
 });
 
 test("each sketch is a row of its own before the first step made from it, with its eye (`in_1972`)", () => {
@@ -57,7 +57,8 @@ test("the eye of a sketch's row shows the sketch, and again puts it away", () =>
 test("the Parameters tab: make, change, tie a step's number by typing a formula, take away", () => {
   let st = three();
   st = reduce(st, { type: "panel", name: "parameters" }, env);
-  assert.equal(panel(st).title, "Parameters");
+  assert.equal(panel(st).title, "History"); // (Parameters is a tab of the History list, `in_3024`)
+  assert.deepEqual(panel(st).tabs!.filter((t) => t.on).map((t) => t.label), ["Params"]);
   assert.deepEqual(panel(st).rows, []);
   st = reduce(st, { type: "paramSet", name: "wall", expr: "4" }, env);
   st = reduce(st, { type: "paramSet", name: "twice", expr: "wall * 2" }, env);
@@ -78,7 +79,7 @@ test("the Parameters tab: make, change, tie a step's number by typing a formula,
   // a parameter of a refused number is not taken from an earlier step
   st = reduce(st, { type: "panel", name: "parameters" }, env);
   st = reduce(st, { type: "panelRow", id: "twice", act: "remove" }, env);
-  assert.match(st.session.message ?? "", /step s_100 uses twice/);
+  assert.match(st.session.message ?? "", /^step Body 1 · Extrude 11 mm uses twice$/, "the step is named as its History row names it, never by its id");
 });
 
 test("the History list: a step's sketch is the row before it, and the one body it made is in the step's own row, with the body's eye; choosing the row selects the body (`in_2005`, `in_2029`: the body was a row of its own after it)", () => {
