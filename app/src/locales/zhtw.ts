@@ -6743,4 +6743,5 @@ export const ZHTW: Record<string, string> = {
   "It is now a solid part": "現在是實體零件",
   "Make this mesh smoother or a solid part": "將此網格變得更平滑或轉成實體零件",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "此網格無法轉成實體零件，因此仍是網格，已盡可能變得更平滑",
+  "Original": "原始",
 };

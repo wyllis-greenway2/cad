@@ -195,13 +195,13 @@ export function builtBodies(scene: Scene): Built[] {
 export interface FitGhost { ref: Ref; triangles: Float32Array; lines: Float32Array; strong: boolean }
 let ghostsKept: { scene: Scene; key: string; ghosts: FitGhost[] | null } | null = null;
 /** The ghosts to draw. Tool closed: the groups of the selected faces, whole. Open: all groups. Null when none. */
-export function fitGhosts(scene: Scene, selection: readonly Ref[], state: FitState | null): FitGhost[] | null {
+export function fitGhosts(scene: Scene, selection: readonly Ref[], state: FitState | null, /** the model as it is, where `scene` is the picture of an operation under way: what is selected is read in either */ from: Scene = scene): FitGhost[] | null {
   const fits = scene.fits;
   if (!fits) return null;
   const chosen = state ? state.click.selection : selection;
   const key = `${chosen.join("|")}#${state ? "open" : "closed"}`;
   if (ghostsKept && ghostsKept.scene === scene && ghostsKept.key === key) return ghostsKept.ghosts;
-  const shown = new Set(state ? fits.groups.map((g) => g.name) : bodyFaces(scene, chosen).flatMap((f) => groupOf(fits, ...namesOf(f))?.name ?? []));
+  const shown = new Set(state ? fits.groups.map((g) => g.name) : [...bodyFaces(scene, chosen), ...bodyFaces(from, chosen)].flatMap((f) => groupOf(fits, ...namesOf(f))?.name ?? []));
   const lit = new Set(chosen);
   const ghosts: FitGhost[] = [];
   if (shown.size) {

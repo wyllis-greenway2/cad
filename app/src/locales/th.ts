@@ -6743,4 +6743,5 @@ export const TH: Record<string, string> = {
   "It is now a solid part": "ตอนนี้เป็นชิ้นส่วนตันแล้ว",
   "Make this mesh smoother or a solid part": "ทำเมชนี้ให้เรียบขึ้นหรือเป็นชิ้นส่วนตัน",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "ทำเมชนี้เป็นชิ้นส่วนตันไม่ได้ จึงยังเป็นเมช โดยทำให้เรียบขึ้นในส่วนที่ทำได้",
+  "Original": "ต้นฉบับ",
 };

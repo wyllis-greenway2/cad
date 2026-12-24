@@ -7,7 +7,7 @@ import { paintLock, lockTitle } from "./lockmark.ts";
 import { dragByHand } from "./bubbledrag.ts";
 // The value bubble (`in_124`, `in_127`): while an operation or a tool runs, a small bubble like a constraint's number sits by what it sets (the tip of the push / pull arrow, the edge, the
 // middle of the handles) and takes a typed number: the amount to push or pull, the fillet or chamfer size, the angle, the distance. It shows the live value while an arrow is dragged; Enter
-// applies a typed one, Esc cancels. The words are in its tooltip. It displays what the interaction layer says. It can be dragged off its place (`in_3468`).
+// applies a typed one, Esc cancels. The words are in its tooltip. It displays what the interaction layer says. It can be dragged off its place (`in_3471`).
 export interface ChipField { /** a word before the number that says what it is the number of */ tag?: string; /** a count: a whole number, with no sign button and the number pad of a phone without a point (`in_2808`) */ whole?: true; /** the lock by the number can be pressed (`in_2066`) */ pullLock?: true; refused?: true; label: string; value: string; active: boolean; typed: boolean; short?: string; /** which numbered field of its operation it is, when the operation has several bubbles (a repeat has one per axis) */ index?: number; /** this field's own unit, when it differs from the bubble's */ unit?: string }
 const isDegrees = (u: string): boolean => u === "deg" || u === "°";
 export interface ChipHandlers {

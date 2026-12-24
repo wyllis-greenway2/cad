@@ -1,4 +1,4 @@
-// A bubble drawn apart from the constraint bubbles (a value bubble, `chip.ts`; a clearance's size, `fitbubbles.ts`) can be dragged off to where it reads better, as those can (`in_1900`, `in_3468`): a press that
+// A bubble drawn apart from the constraint bubbles (a value bubble, `chip.ts`; a clearance's size, `fitbubbles.ts`) can be dragged off to where it reads better, as those can (`in_1900`, `in_3471`): a press that
 // moves further than a click does carries it, and the click that would follow does nothing. The caller keeps where it was put, relative to its spot, and puts it there.
 import { settings } from "../shared/settings.ts";
 

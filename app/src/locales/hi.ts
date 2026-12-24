@@ -6743,4 +6743,5 @@ export const HI: Record<string, string> = {
   "It is now a solid part": "अब यह एक ठोस पार्ट है",
   "Make this mesh smoother or a solid part": "इस मेश को और चिकना करें या ठोस पार्ट बनाएँ",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "इस मेश को ठोस पार्ट नहीं बनाया जा सका, इसलिए यह मेश ही रहेगा, जहाँ हो सका वहाँ चिकना किया गया",
+  "Original": "मूल",
 };

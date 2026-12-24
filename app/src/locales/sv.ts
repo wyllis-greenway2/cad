@@ -6743,4 +6743,5 @@ export const SV: Record<string, string> = {
   "It is now a solid part": "Det är nu en solid del",
   "Make this mesh smoother or a solid part": "Gör nätet slätare eller till en solid del",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "det här nätet kunde inte göras till en solid del, så det förblir ett nät, slätare där det gick",
+  "Original": "Original",
 };

@@ -6743,4 +6743,5 @@ export const ZH: Record<string, string> = {
   "It is now a solid part": "现在是实体零件",
   "Make this mesh smoother or a solid part": "将此网格变得更光滑或转成实体零件",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "此网格无法转成实体零件，因此仍是网格，已尽可能变得更光滑",
+  "Original": "原始",
 };

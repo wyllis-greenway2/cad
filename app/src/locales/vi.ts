@@ -6743,4 +6743,5 @@ export const VI: Record<string, string> = {
   "It is now a solid part": "Giờ đây là chi tiết khối đặc",
   "Make this mesh smoother or a solid part": "Làm mịn lưới này hoặc chuyển thành chi tiết khối đặc",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "không thể chuyển lưới này thành khối đặc nên nó vẫn là lưới, đã làm mịn ở những chỗ có thể",
+  "Original": "Gốc",
 };

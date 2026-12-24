@@ -6743,4 +6743,5 @@ export const DE: Record<string, string> = {
   "It is now a solid part": "Jetzt ist es ein Volumenkörper",
   "Make this mesh smoother or a solid part": "Dieses Netz glätten oder zum Volumenkörper machen",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "dieses Netz ließ sich nicht zu einem Volumenkörper machen, daher bleibt es ein Netz, geglättet, wo es ging",
+  "Original": "Original",
 };

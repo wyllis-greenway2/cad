@@ -14529,5 +14529,20 @@ The answer to "Should I start by confirming and removing the second rebuild?", t
 > Okay do you want to look at what happened to this part? I took the coarse filleted post, then I refined it, then I tried pulling its top but that failed, then I pulled its side which worked, but then it split its top into two surfaces, then when tried to pull the top it failed a few more times untill it instantly transformed into a giant square sheet.
 
 ## in_3468 — 2026-12-24 — directive
+Surface clearance: the body drawn stays at its clearance shape when the reference is clicked; the amber ghost shows the difference.
+
+> It seems that when you click on a reference it puts the grey body back to where it was before, lets have it always keep the gray body stable and the yellow ghost body is used to show the difference between where it is now and the reference.
+
+## in_3469 — 2026-12-24 — directive
+Surface clearance: the reference is called Original; two facing arrows, one to each surface, the clearance gap between their tips.
+
+> Also can we make it so that when there is clearance, the reference is renamed to Original, and it has its arrow tip pointing at its surface and coming from its direction, and then the Clearance surface has a different arrow with its tip on its surface it it coming to it at its direction such that there is always the clearance gap between the two arrow tips.
+
+## in_3470 — 2026-12-24 — question
+The splitter simpler: give the largest size, cut, then move the cut planes within that limit. Asks whether flat planes are enough or there should be radial cuts round a shaft or out from a centre.
+
+> Can we make it simpler? why not just specify the max cut size, let it cut, and then let the user move around the cut planes and keep the planes from not separating more than the max cut size. Also should we just have cut planes? or maby radial shaft based cuts or central radiating out based cuts?
+
+## in_3471 — 2026-12-24 — directive
 
 > All bubbles are supposed to be draggable to reposition in the world view, but it seems like dimension bubbles and maybe some others arent? I know at least dimension bubbles on circles are not. Can you check if bubbles are all repositionable like this and fix them if not.

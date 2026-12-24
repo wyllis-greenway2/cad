@@ -6743,4 +6743,5 @@ export const KO: Record<string, string> = {
   "It is now a solid part": "이제 솔리드 부품입니다",
   "Make this mesh smoother or a solid part": "이 메시를 더 매끄럽게 하거나 솔리드 부품으로 만들기",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "이 메시는 솔리드 부품으로 만들 수 없어 메시로 남으며, 가능한 곳은 더 매끄럽게 했습니다",
+  "Original": "원본",
 };

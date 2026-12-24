@@ -1,7 +1,8 @@
 // The composition root: wires the layers together and nothing else. Device events (platform) become intents (interaction), the controller changes the state,
 // and the view and the menu (ui) draw it. No behaviour decisions live here (`inv_no_logic_in_ui`).
+import { hasClearances } from "./interaction/fitexport.ts";
 import { splitAnswered, splitCanStep, splitExport } from "./interaction/splitscreen.ts";
-import { createFitBubbles } from "./ui/fitbubbles.ts";
+import { createFitBubbles, fitArrows } from "./ui/fitbubbles.ts";
 import { allBounds } from "./interaction/lastseen.ts";
 import { useRegions } from "./interaction/regions.ts";
 import { typedLength, lengthSetText } from "./shared/units.ts";
@@ -2869,7 +2870,7 @@ function frame(now: number) {
     // while a size is dragged, what is drawn is the kernel's own result for every size, newest request winning: rough and with no faces or edges, the fine and whole one comes when the pointer is let go (`in_358`, `in_362`)
     const dragging = !!state.drag && !!state.op;
     engine.draft = dragging;
-    engine.lite = dragging;
+    engine.lite = dragging && !hasClearances(state.session.history.scene); // (with surface clearances the preview needs its faces, or the body would be drawn without them while dragged)
     { const k = (repickOf(state)?.view ?? state.session).outcome.kernel; if (k && !k.stale && !state.op && !state.drag) engine.showing?.(k); } // (what the kernel stands in with while it works is what is drawn now, not what it worked out last, `in_2028`; not while an operation is open: what is drawn then is its preview, which is not the session's result, and the stand-in for the next size must stay the last size drawn, not the model before the pull)
     const f = frameOf(state, size, now, lastDevice === "touch");
     lastFrame = f;
@@ -3066,9 +3067,17 @@ function frame(now: number) {
       return boxes;
     });
     const barBoxes = [bottomBarRect(), controls.rect()].flatMap((r) => (r ? [[r.left, r.top, r.right, r.bottom] as [number, number, number, number]] : [])); // (a size bubble keeps off the bar, its words and the row above it, `in_2819`: the one with nothing to stand by too)
-    valueBubbles.forEach((e, i) => chipAt(i).update(e.fields, e.unit || "mm", onPage(e.at), onPage(e.from), !!state.tool && lastDevice !== "touch", lastDevice === "touch", !!e.constraint, (e.opacity ?? 1) * (ring.open ? 0.22 : 1), e.swap ?? null, [...barBoxes, ...(!e.at ? [] : [...tipBoxes, ...cornerBoxes, ...(keypad.rect() ? [[keypad.rect()!.left, keypad.rect()!.top, keypad.rect()!.right, keypad.rect()!.bottom] as [number, number, number, number]] : []), ...touchRects.map((r) => [r.left, r.top, r.right, r.bottom] as [number, number, number, number]), ...chips.slice(0, i).flatMap((c) => { const r = c.rect(); return r ? [[r.left, r.top, r.right, r.bottom] as [number, number, number, number]] : []; })])])); // (a mouse draws through the bubble: a finger can tap into it to type a size, `in_289`)
+    // on a face with a clearance the number stands at the tail of the arrow to the original surface
+    const fitted = (() => {
+      const mk = dctx.open || ring.open ? null : f.fitMarks;
+      if (!mk) return null;
+      const out = [0, 1, 2].map((i) => mk.reference[i]! - mk.clearance[i]!), l = Math.hypot(...out) || 1;
+      const a = onPage(mk.reference), b = onPage(mk.clearance), c = onPage(mk.reference.map((x, i) => x + out[i]! / l) as unknown as Vec3);
+      return a && b && c ? fitArrows(a, b, c) : null;
+    })();
+    valueBubbles.forEach((e, i) => chipAt(i).update(e.fields, e.unit || "mm", fitted && !i ? fitted.original.tail : onPage(e.at), fitted && !i ? fitted.original.tip : onPage(e.from), !!state.tool && lastDevice !== "touch", lastDevice === "touch", !!e.constraint, (e.opacity ?? 1) * (ring.open ? 0.22 : 1), e.swap ?? null, [...barBoxes, ...(!e.at ? [] : [...tipBoxes, ...cornerBoxes, ...(keypad.rect() ? [[keypad.rect()!.left, keypad.rect()!.top, keypad.rect()!.right, keypad.rect()!.bottom] as [number, number, number, number]] : []), ...touchRects.map((r) => [r.left, r.top, r.right, r.bottom] as [number, number, number, number]), ...chips.slice(0, i).flatMap((c) => { const r = c.rect(); return r ? [[r.left, r.top, r.right, r.bottom] as [number, number, number, number]] : []; })])])); // (a mouse draws through the bubble: a finger can tap into it to type a size, `in_289`)
     for (let i = valueBubbles.length; i < chips.length; i++) chips[i]!.update(null, "mm", null);
-    { const mk = dctx.open || ring.open ? null : f.fitMarks, a = mk && onPage(mk.reference), b = mk && onPage(mk.clearance); fitBubbles.update(a && b ? { reference: a, clearance: b, value: mk!.value } : null, chips[0]?.rect() ?? null); }
+    fitBubbles.update(fitted ? { ...fitted, value: f.fitMarks!.value } : null, chips[0]?.rect() ?? null);
     modeSwitch.update(f.modeSwitch, corner && Number.isFinite(corner[0]) ? corner : null, chips.flatMap((c) => c.rect() ?? [])); // (after the bubbles: it keeps off them, `in_231`)
     const learnNote = learn.notice(), hiddenNote = learn.hiddenNote();
     const working = kernelSign(f.notices.find((n) => n.kind === "busy"), !!(engine as { pending?: boolean }).pending, now); // (the kernel's wait is the one ring in the bottom line, `in_2817`)

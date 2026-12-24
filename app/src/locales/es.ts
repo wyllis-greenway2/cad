@@ -6743,4 +6743,5 @@ export const ES: Record<string, string> = {
   "It is now a solid part": "Ahora es una pieza sólida",
   "Make this mesh smoother or a solid part": "Suavizar esta malla o convertirla en una pieza sólida",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "no se pudo convertir esta malla en una pieza sólida, así que sigue siendo una malla, suavizada donde fue posible",
+  "Original": "Original",
 };

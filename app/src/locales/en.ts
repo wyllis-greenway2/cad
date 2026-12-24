@@ -6743,4 +6743,5 @@ export const EN: readonly string[] = [
   "It is now a solid part",
   "Make this mesh smoother or a solid part",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be",
+  "Original",
 ];

@@ -6743,4 +6743,5 @@ export const JA: Record<string, string> = {
   "It is now a solid part": "ソリッド部品になりました",
   "Make this mesh smoother or a solid part": "このメッシュを滑らかにするかソリッド部品にする",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "このメッシュはソリッド部品にできなかったため、メッシュのままです（可能な部分は滑らかにしました）",
+  "Original": "元の形",
 };

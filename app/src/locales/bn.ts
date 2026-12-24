@@ -6743,4 +6743,5 @@ export const BN: Record<string, string> = {
   "It is now a solid part": "এটি এখন একটি সলিড পার্ট",
   "Make this mesh smoother or a solid part": "এই মেশকে আরও মসৃণ করুন বা সলিড পার্ট বানান",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "এই মেশকে সলিড পার্ট বানানো যায়নি, তাই এটি মেশই থাকছে, যেখানে সম্ভব আরও মসৃণ করা হয়েছে",
+  "Original": "মূল",
 };

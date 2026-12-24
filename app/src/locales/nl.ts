@@ -6743,4 +6743,5 @@ export const NL: Record<string, string> = {
   "It is now a solid part": "Het is nu een massief onderdeel",
   "Make this mesh smoother or a solid part": "Dit mesh gladder maken of er een massief onderdeel van maken",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "van dit mesh kon geen massief onderdeel worden gemaakt, dus het blijft een mesh, gladder gemaakt waar dat kon",
+  "Original": "Origineel",
 };

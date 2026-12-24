@@ -6743,4 +6743,5 @@ export const CS: Record<string, string> = {
   "It is now a solid part": "Teď je to plný díl",
   "Make this mesh smoother or a solid part": "Vyhladit tuto síť nebo z ní udělat plný díl",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "z této sítě nešlo udělat plný díl, takže zůstává sítí, vyhlazenou tam, kde to šlo",
+  "Original": "Původní",
 };
