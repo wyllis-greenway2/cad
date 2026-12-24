@@ -7,7 +7,7 @@ import { createState } from "../src/interaction/controller.ts";
 import { doEntry, commitOp } from "../src/interaction/control/modal.ts";
 import { startOp, WHOLE_BODY_CUT } from "../src/interaction/operations.ts";
 import { homeCamera, viewAxes } from "../src/interaction/camera.ts";
-import { drawSquaredRectangle } from "../src/operation/build.ts";
+import { drawCircle, drawSquaredRectangle } from "../src/operation/build.ts";
 import { nextId } from "../src/operation/scene.ts";
 import type { Op } from "../src/interaction/operations.ts";
 import type { AppState } from "../src/interaction/controller.ts";
@@ -43,3 +43,16 @@ for (const turn of [false, true]) {
     assert.equal(bodies(now), 0, "no body is left");
   });
 }
+
+test("[in_3356] a round wall pulled in by its arrow past its axis takes the body away, and is not refused", () => {
+  let ses = createSession(kernel);
+  const c = drawCircle(scene(ses), "w/XY" as never, [0, 0, 0], 10);
+  ses = run(ses, c.command);
+  ses = run(ses, { type: "addStep", step: { id: nextId(scene(ses), "s"), type: "extrude", parts: [c.circle], params: { depth: HIGH, linked: 0 } } });
+  const s = { ...createState(ses), cam: homeCamera() };
+  const wall = Object.values(scene(ses).parts).find((p) => p.kind === "plane" && p.origin === "body" && !!p.curved)!;
+  const opened = startOp(scene(ses), [wall.ref], "pushpull", viewAxes(s.cam)) as { ok: true; op: Op };
+  const now = commitOp({ ...s, op: { ...opened.op, value: -25, typed: "" } });
+  assert.equal(now.session.message, WHOLE_BODY_CUT);
+  assert.equal(bodies(now), 0);
+});

@@ -10634,3 +10634,8 @@ Mend: commit `04156c34` was pushed with merge conflict markers in four files (th
 ## Handoff 2944 — 2026-12-24
 
 `in_3355`, in `app/`: the full screen button flashes after full screen is entered (`ui/controls.ts`); the browser's notice cannot be suppressed by a page. No tests run, not seen on a phone (the flash's delay is a guess at how long the notice stays). Checked: typecheck, layers, check_docs.
+
+## Handoff 2945 — 2026-12-24
+
+`in_3356`: a push / pull dragged until the kernel says nothing is left deletes the body (`runop.ts` `takesWholeBody`; the preview shows it). Reproduced with the owner's file and checked by a script against the engine (not a test, not in a page): both curved walls and both flat ends delete. Typed numbers and a step's own number are still refused: asked of the owner. A test is written (`pushwhole.test.ts`), not run.
+

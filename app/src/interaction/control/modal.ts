@@ -7,8 +7,6 @@ import type { Command } from "../../operation/commands.ts";
 import type { Intent } from "../../shared/input.ts";
 import { takeBackLast, putBackLast, dropTakenBack, scene as sceneOf, selection as selectionOf, run, suppressTold, standingOf, undoUser, redoUser, clearSelection, goToCursor } from "../session.ts";
 import type { Session } from "../session.ts";
-import { bodyOfPart } from "../../operation/roundbody.ts";
-import { LEAVES_NO_BODY } from "../engine.ts";
 import { nearCommand, recentCommand, snapCommand, lockCommand, lockAllCommand, lockId, lockMate, LOCK_ALL, OFFER_ALL } from "../suggest.ts";
 import { actionsFor, measureAction, refusal } from "../actions.ts";
 import { alignCommand, alignBodiesCommand, alignPair, alignedAfter } from "../align.ts";
@@ -422,21 +420,8 @@ function foldMove(op: NonNullable<AppState["op"]>): NonNullable<AppState["op"]> 
   free[op.axis] = v;
   return { ...op, free, typed: "", value: null, typedBase: undefined };
 }
-/**
- * The session after a push that takes the whole body away (`in_3059`), or null. Either the push is the last step and the kernel makes no body of it (the session is returned as it is: the step stays, Undo takes it
- * back), or the kernel says it takes the body away from the steps behind it (`LEAVES_NO_BODY`): that step is not kept, the body goes by the same delete a body's own Delete makes (one step, Undo brings it back).
- */
-function bodyGoneBy(before: Session, made: Session, op: Op): Session | null {
-  if (op.kind !== "pushpull" || op.stepNumber || !op.parts[0]) return null;
-  const count = (x: Session): number => Object.values(sceneOf(x).parts).filter((p) => p.kind === "body").length;
-  if (count(before) > 0 && count(made) === 0 && Object.keys(made.outcome.errors).length === 0) return made; // (the step itself left no body and nothing failed: it stays as a step, Undo takes it back)
-  const had = new Set(sceneOf(before).steps.map((x) => x.id));
-  const added = sceneOf(made).steps.filter((x) => !had.has(x.id));
-  if (!added.length || !added.every((x) => made.outcome.errors[x.id] === LEAVES_NO_BODY)) return null;
-  const body = bodyOfPart(sceneOf(before), op.parts[0]);
-  const del = body ? actionsFor(sceneOf(before), [body]).find((x) => x.id === "delete") : null;
-  return body && del?.enabled ? run({ ...before, click: { ...before.click, selection: [body] } }, del.run()) : null;
-}
+/** The state after a push that took the whole body away: the tool is put away and the bar says so (`in_3059`). */
+export const wholeCut = (s: AppState, session: Session): AppState => ({ ...s, spread: null, hoverPoint: null, op: null, session: { ...session, click: { ...session.click, selection: [] }, message: WHOLE_BODY_CUT } });
 export function commitOp(s0: AppState): AppState {
   if (!s0.op) return s0;
   const s = s0.op.free && s0.op.typed !== "" ? { ...s0, op: foldMove(s0.op) } : s0; // (a number typed after Tab: folded into the move's vector)
@@ -455,8 +440,10 @@ export function commitOp(s0: AppState): AppState {
   const old = takesOld(s.op); // (a move, turn or scale opened again: its old step is taken out and made again, `in_2140`)
   const sess = s.op.made || old ? takeBackLast(s.session, old) : s.session; // a step made by dragging is replaced by the typed number
   const made = runOp(sess, s.op);
-  const goneWhole = made && !old ? bodyGoneBy(sess, made.session, s.op) : null; // (a push the kernel says takes the whole body away, of a rounded or a turned body: the body is deleted as a plain one is, `in_3059`)
-  if (goneWhole) return { ...s, spread: null, hoverPoint: null, op: null, session: { ...goneWhole, click: { ...goneWhole.click, selection: [] }, message: WHOLE_BODY_CUT } }; // (the bar says so)
+  const bodiesIn = (x: Session): number => Object.values(sceneOf(x).parts).filter((p) => p.kind === "body").length;
+  // (the step itself left no body and nothing failed: it stays as a step, Undo takes it back; said all the same)
+  const goneWhole = made?.gone || (made && s.op.kind === "pushpull" && !s.op.stepNumber && bodiesIn(sess) > 0 && bodiesIn(made.session) === 0 && !Object.keys(made.session.outcome.errors).length) ? made!.session : null; // (a push the kernel says takes the whole body away, of a rounded or a turned body: the body is deleted as a plain one is, `in_3059`)
+  if (goneWhole) return wholeCut(s, goneWhole);
   if (!made && s.op.kind === "offset") return { ...s, session: { ...sess, message: "that offset leaves nothing: it passes the middle. Type a smaller number" } }; // (the figure was not made, and it is said why, `in_2584`)
   if (!made && !old && s.op.typed !== "") { // (a number that makes nothing is said, not dropped, `solids-invalid-numbers-ignored-silently`)
     const k = s.op.kind;

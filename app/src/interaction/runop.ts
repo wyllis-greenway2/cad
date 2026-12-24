@@ -11,12 +11,18 @@ import { heldCommand, constrainedMotion } from "./mate.ts";
 import { mateStatus, canonBody, bodyPart } from "../operation/mates.ts";
 import { isTangentArc } from "./faceedit.ts";
 import { turnRefused } from "./revolve.ts";
+import { actionsFor } from "./actions.ts";
+import { bodyOfPart } from "../operation/roundbody.ts";
+import { LEAVES_NO_BODY } from "./engine.ts";
+import type { Scene } from "../operation/scene.ts";
 import { limitedOp, hardCollision, hardNames } from "./hard.ts";
 
 /** Run the step of `op` on `sess`. Returns the new session and whether it fell back to a prism; null when the operation has no step yet. */
-export function runOp(sess: Session, op0: Op): { session: Session; cmd: Command } | null {
+export function runOp(sess: Session, op0: Op): { session: Session; cmd: Command; /** the push took the whole body away, so the body was deleted */ gone?: true } | null {
   const r = runOpCore(sess, op0);
   const sc = sceneOf(sess);
+  const cut = r && takesWholeBody(sess, r.session, op0) ? deleteBodyOf(sc, op0) : null;
+  if (cut) return { session: run({ ...sess, click: { ...sess.click, selection: [cut.body] } }, cut.cmd), cmd: cut.cmd, gone: true };
   if (!r || !(sc.hard?.length || sc.fixed?.length)) return r;
   // a change that hard bodies stopped (refused when typed, or a drag taken only as far as it could go) is a violated constraint like any other: the bodies flash, it says so, and the button deletes their hardness and makes the change as asked (`inv_constraint_uniformity`, `in_1087`)
   const limit = limitedOp(sc, op0);
@@ -29,6 +35,26 @@ export function runOp(sess: Session, op0: Op): { session: Session; cmd: Command 
   if (!conflict) return r;
   const named = hardNames(sc, limit.hit);
   return { ...r, session: { ...r.session, conflict, message: "why" in limit ? r.session.message : `it went as far as it could: it ran into ${named || "another hard body"} (hard bodies cannot overlap)` } };
+}
+
+/**
+ * The kernel answers that a push leaves nothing of the body, whatever the face (a flat one, a curved wall, the end of an earlier push / pull): the person asked for exactly that, so the body goes and it is not
+ * refused. The same when the step it would make takes the body away from the steps behind it (`LEAVES_NO_BODY`). A step opened by its own number (`stepNumber`) is still refused in words.
+ */
+const NOTHING_LEFT = "nothing would be left of the body (the cut takes all of it away)";
+/** a wall pushed in past its own axis: the kernel's words for it (`cylRadiusOn`) */
+const PAST_AXIS = "the radius must be positive";
+export function takesWholeBody(before: Session, made: { message?: string | null; outcome: Session["outcome"] }, op: Op): boolean {
+  if (op.kind !== "pushpull" || op.stepNumber || !((valueOf(op) ?? 0) < 0)) return false;
+  if (made.message?.includes(NOTHING_LEFT) || made.message === PAST_AXIS) return true;
+  const errors = Object.entries(made.outcome.errors).filter(([id]) => !(id in before.outcome.errors));
+  return errors.some(([, why]) => why === NOTHING_LEFT || why === PAST_AXIS) || (errors.length > 0 && errors.every(([, why]) => why === LEAVES_NO_BODY));
+}
+/** The delete of the body the pushed face is on: the same one the body's own Delete makes (one step, Undo brings it back). */
+export function deleteBodyOf(sc: Scene, op: Op): { body: Ref; cmd: Command } | null {
+  const body = op.parts[0] ? bodyOfPart(sc, op.parts[0]) : null;
+  const del = body ? actionsFor(sc, [body]).find((x) => x.id === "delete" && x.enabled) : null;
+  return body && del ? { body, cmd: del.run() } : null;
 }
 
 /** The conflict of a change that hard bodies stopped: the hardness of the bodies it ran into is the constraint (of the bodies that moved when none of those is hard), and it can be deleted to make the change as asked. Null when no body is hard. */

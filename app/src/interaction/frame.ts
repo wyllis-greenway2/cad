@@ -59,7 +59,7 @@ function gearTeach(g: GearState): string {
 import { hasBody } from "../operation/gear.ts";
 import { hardMotion, hardNote, limitedOp, hardCollision, hardOverlaps, hardNames } from "./hard.ts";
 import type { KernelResult } from "./engine.ts";
-import { withCorner, sideHeldBack } from "./runop.ts";
+import { withCorner, sideHeldBack, takesWholeBody, deleteBodyOf } from "./runop.ts";
 import { scene as sceneOf, selection as selectionOf, previewCommand, previewRefusal, undoLast } from "./session.ts";
 import type { Session } from "./session.ts";
 import { graphOf, sketchFreedom } from "./engine.ts";
@@ -545,6 +545,9 @@ function operationResult(s: AppState): { scene: Scene; outcome: CompileOutcome }
   // a size that breaks a step is not shown as the broken body (it collapses into a weird shape): what is there stays, and why it cannot be made is said (`in_229`)
   const failedNew = (v: { outcome: CompileOutcome } | null): [string, string] | undefined => v && !v.outcome.kernel?.stale ? Object.entries(v.outcome.errors).find(([id]) => !(id in base.outcome.errors)) ?? Object.entries(v.outcome.skipped ?? {}).find(([id]) => !(id in (base.outcome.skipped ?? {}))) : undefined; // (a round that cannot be made on a body is left out and said, not an error, `in_2050`: the picture says so too)
   const bad = failedNew(value);
+  // (a push the kernel says leaves nothing of the body shows just that, as letting it go does: `takesWholeBody`)
+  const emptied = value && bad && takesWholeBody(base, { outcome: value.outcome }, op) ? deleteBodyOf(sceneOf(base), op) : null;
+  if (emptied) { previewProblem = null; const gone = previewCommand(base, emptied.cmd); memo = { history: s.session.history, outcome: s.session.outcome, key, value: gone }; return gone; }
   // a fillet or chamfer the kernel cannot make on the edge alone shows what it would be made with the edges that meet it at a corner, as the commit does (`in_379`)
   let cornered: string | false = false;
   if (bad && s.op?.kind === "edge") {

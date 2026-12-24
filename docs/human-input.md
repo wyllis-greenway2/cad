@@ -13975,3 +13975,13 @@ The answers to three questions before that work: may checks be run (headless bro
 (with a phone screenshot in full screen: the browser's notice "To exit full screen, drag from the top and touch the back button" over the bottom row)
 
 > Also when you go full screen, at least in brave on mobile, it has instructrions to exit that cover the full screen exit button and dont actually work. Maybe we should suppress that and just flash the full screen button a few times?
+
+## in_3356 — 2026-12-24 — directive
+
+> we have a thing where if you pull a face all the way till the body is gone it denies it, and says the body was cut away, can we have it allow it?
+
+## in_3357 — 2026-12-24 — directive
+
+> It was this shape
+
+(with the file `model.cad_93.json`: two imported parts, one subtracted from the other, and two curved walls pushed in)
