@@ -4136,8 +4136,6 @@ export const CS: Record<string, string> = {
   "the plane": "rovina",
   "the orb": "koule",
   "group broken": "skupina zrušena",
-  "every body joined into one: Ctrl+Z undoes it": "všechna tělesa spojena v jedno: Ctrl+Z to vrátí",
-  "the {0} bodies joined into one: Ctrl+Z undoes it": "{0} těles spojeno v jedno: Ctrl+Z to vrátí",
   "{0}: click a bubble to keep that body (+) or have it removed (−), then Enter or the pulsing button (Esc to leave)": "{0}: kliknutím na bublinu těleso ponecháte (+) nebo odstraníte (−), pak Enter nebo pulzující tlačítko (Esc ukončí)",
   "Align: choose from the bubbles how the bodies line up; all but the last selected move to the last (Esc to leave)": "Zarovnat: z bublin vyberte, jak se tělesa srovnají; všechna kromě posledního vybraného se posunou k poslednímu (Esc ukončí)",
   "Align: choose from the bubbles how the bodies line up; the first selected moves (Esc to leave)": "Zarovnat: z bublin vyberte, jak se tělesa srovnají; posune se první vybrané (Esc ukončí)",
@@ -6597,6 +6595,7 @@ export const CS: Record<string, string> = {
   "Turn off Delete negative so the cutter stays.": "Vypněte Smazat záporné, nástroj zůstane.",
   "Turn the other mark": "Otočit druhou značku",
   "cut at intersections takes eight bodies at most": "rozdělení v průnicích bere nejvýše osm těles",
-  "adds": "přidává",
   "cuts": "řeže",
+  "Click the tall block.": "Klikněte na vysoký blok.",
+  "Click the low block.": "Klikněte na nízký blok.",
 };

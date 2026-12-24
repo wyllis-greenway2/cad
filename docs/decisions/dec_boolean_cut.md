@@ -3,7 +3,7 @@ id: dec_boolean_cut
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3352, in_3348, in_3343, in_3330, in_294, in_2703, in_2704, in_2705
+human_input: in_3352, in_3348, in_3343, in_3330, in_294, in_2703, in_2704, in_2705, in_3353
 date: 2026-11-14
 depends_on:
   - dec_independent_bodies: the bodies that are combined are the independent bodies, named by the steps that made them
@@ -95,11 +95,16 @@ Every body taken into the tool is marked **+** (adds) or **−** (cuts), and thr
 
 | Menu item | Marks | Fuse positive | Delete negative | Cut at intersections |
 |---|---|---|---|---|
-| Add (made at once, no screen) | all + | on | – | off |
+| Add | all + | on | – | off |
 | Subtract | first picked +, rest − | off | on | off |
 | Intersect | all − | off | on | off |
 | Parts | all − | off | off | on |
 
 The usual settings are saved as the plain `combine` steps (`add`, `subtract`, `intersect`); the rest as `mode: marks`. Older files, `regions` steps included, build as before. A step opened by its pencil shows its marks and switches (an old Subtract with only some cutters kept shows Delete negative off, and a change then keeps all of them).
 
-The AI's own choices, for the owner to confirm or change: in a mixed operation without Cut at intersections a kept − body stays whole; with it, on and Delete negative off, every piece stays; Cut at intersections takes eight bodies at most; Add keeps taking every body when fewer than two are selected.
+The AI's own choices, for the owner to confirm or change: in a mixed operation without Cut at intersections a kept − body stays whole; with it, on and Delete negative off, every piece stays; Cut at intersections takes eight bodies at most;
+
+### Changed after the owner tried it (`in_3353`)
+- **Add asks too.** It opens the same screen (all +, Fuse positive on) with what is selected, and nothing is made until it is confirmed; it no longer takes every body by itself.
+- **A body taken away** (marked −, Delete negative on) is not drawn, and shows as a very faint outline while the pointer is on it.
+- **Marks are turned in the view only** (the + / − on each body); the bottom row has the three switches and no per-body buttons.

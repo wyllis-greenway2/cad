@@ -4136,8 +4136,6 @@ export const TH: Record<string, string> = {
   "the plane": "ระนาบ",
   "the orb": "ออร์บ",
   "group broken": "ยกเลิกกลุ่มแล้ว",
-  "every body joined into one: Ctrl+Z undoes it": "รวมชิ้นงานทั้งหมดเป็นชิ้นเดียว: Ctrl+Z เลิกทำ",
-  "the {0} bodies joined into one: Ctrl+Z undoes it": "รวมชิ้นงาน {0} ชิ้นเป็นชิ้นเดียว: Ctrl+Z เลิกทำ",
   "{0}: click a bubble to keep that body (+) or have it removed (−), then Enter or the pulsing button (Esc to leave)": "{0}: คลิกบับเบิลเพื่อเก็บชิ้นงาน (+) หรือเอาออก (−) แล้วกด Enter หรือปุ่มที่กะพริบ (Esc เพื่อออก)",
   "Align: choose from the bubbles how the bodies line up; all but the last selected move to the last (Esc to leave)": "จัดแนว: เลือกจากบับเบิลว่าจะเรียงชิ้นงานอย่างไร ทุกชิ้นยกเว้นชิ้นที่เลือกสุดท้ายจะย้ายไปหาชิ้นสุดท้าย (Esc เพื่อออก)",
   "Align: choose from the bubbles how the bodies line up; the first selected moves (Esc to leave)": "จัดแนว: เลือกจากบับเบิลว่าจะเรียงชิ้นงานอย่างไร ชิ้นที่เลือกแรกจะย้าย (Esc เพื่อออก)",
@@ -6597,6 +6595,7 @@ export const TH: Record<string, string> = {
   "Turn off Delete negative so the cutter stays.": "ปิดลบส่วนลบเพื่อให้ตัวตัดยังอยู่",
   "Turn the other mark": "สลับเครื่องหมายอีกอัน",
   "cut at intersections takes eight bodies at most": "การตัดที่จุดตัดกันรับได้ไม่เกินแปดบอดี",
-  "adds": "บวกเข้า",
   "cuts": "ตัด",
+  "Click the tall block.": "คลิกบล็อกสูง",
+  "Click the low block.": "คลิกบล็อกเตี้ย",
 };

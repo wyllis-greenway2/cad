@@ -4136,8 +4136,6 @@ export const NL: Record<string, string> = {
   "the plane": "het vlak",
   "the orb": "de bol",
   "group broken": "groep verbroken",
-  "every body joined into one: Ctrl+Z undoes it": "alle lichamen samengevoegd tot één: Ctrl+Z maakt het ongedaan",
-  "the {0} bodies joined into one: Ctrl+Z undoes it": "de {0} lichamen samengevoegd tot één: Ctrl+Z maakt het ongedaan",
   "{0}: click a bubble to keep that body (+) or have it removed (−), then Enter or the pulsing button (Esc to leave)": "{0}: klik op een ballon om dat lichaam te houden (+) of te verwijderen (−), dan Enter of de pulserende knop (Esc om te verlaten)",
   "Align: choose from the bubbles how the bodies line up; all but the last selected move to the last (Esc to leave)": "Uitlijnen: kies in de ballonnen hoe de lichamen op één lijn komen; alle behalve het laatst geselecteerde gaan naar het laatste (Esc om te verlaten)",
   "Align: choose from the bubbles how the bodies line up; the first selected moves (Esc to leave)": "Uitlijnen: kies in de ballonnen hoe de lichamen op één lijn komen; het eerst geselecteerde beweegt (Esc om te verlaten)",
@@ -6597,6 +6595,7 @@ export const NL: Record<string, string> = {
   "Turn off Delete negative so the cutter stays.": "Zet Negatieve verwijderen uit; de snijder blijft.",
   "Turn the other mark": "Het andere teken omdraaien",
   "cut at intersections takes eight bodies at most": "delen bij snijpunten neemt hoogstens acht lichamen",
-  "adds": "voegt toe",
   "cuts": "snijdt",
+  "Click the tall block.": "Klik op het hoge blok.",
+  "Click the low block.": "Klik op het lage blok.",
 };

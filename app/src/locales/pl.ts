@@ -4136,8 +4136,6 @@ export const PL: Record<string, string> = {
   "the plane": "płaszczyzna",
   "the orb": "kula",
   "group broken": "grupa rozbita",
-  "every body joined into one: Ctrl+Z undoes it": "wszystkie bryły połączone w jedną: Ctrl+Z to cofa",
-  "the {0} bodies joined into one: Ctrl+Z undoes it": "bryły połączone w jedną ({0}): Ctrl+Z to cofa",
   "{0}: click a bubble to keep that body (+) or have it removed (−), then Enter or the pulsing button (Esc to leave)": "{0}: kliknij dymek, aby zachować tę bryłę (+) lub ją usunąć (−), potem Enter lub pulsujący przycisk (Esc, aby wyjść)",
   "Align: choose from the bubbles how the bodies line up; all but the last selected move to the last (Esc to leave)": "Wyrównaj: wybierz w dymkach, jak bryły mają się ustawić; wszystkie oprócz ostatnio zaznaczonej przesuwają się do niej (Esc, aby wyjść)",
   "Align: choose from the bubbles how the bodies line up; the first selected moves (Esc to leave)": "Wyrównaj: wybierz w dymkach, jak bryły mają się ustawić; przesuwa się pierwsza zaznaczona (Esc, aby wyjść)",
@@ -6597,6 +6595,7 @@ export const PL: Record<string, string> = {
   "Turn off Delete negative so the cutter stays.": "Wyłącz Usuń ujemne, a narzędzie zostanie.",
   "Turn the other mark": "Odwróć drugi znak",
   "cut at intersections takes eight bodies at most": "cięcie na przecięciach przyjmuje najwyżej osiem ciał",
-  "adds": "dodaje",
   "cuts": "tnie",
+  "Click the tall block.": "Kliknij wysoki klocek.",
+  "Click the low block.": "Kliknij niski klocek.",
 };

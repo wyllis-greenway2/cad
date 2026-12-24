@@ -4136,8 +4136,6 @@ export const TR: Record<string, string> = {
   "the plane": "düzlem",
   "the orb": "küre",
   "group broken": "grup dağıtıldı",
-  "every body joined into one: Ctrl+Z undoes it": "tüm gövdeler tek gövde olarak birleştirildi: Ctrl+Z geri alır",
-  "the {0} bodies joined into one: Ctrl+Z undoes it": "{0} gövde tek gövde olarak birleştirildi: Ctrl+Z geri alır",
   "{0}: click a bubble to keep that body (+) or have it removed (−), then Enter or the pulsing button (Esc to leave)": "{0}: gövdeyi tutmak (+) veya kaldırmak (−) için balona tıklayın, sonra Enter veya yanıp sönen düğme (çıkmak için Esc)",
   "Align: choose from the bubbles how the bodies line up; all but the last selected move to the last (Esc to leave)": "Hizala: gövdelerin nasıl hizalanacağını balonlardan seçin; son seçilen hariç hepsi ona taşınır (çıkmak için Esc)",
   "Align: choose from the bubbles how the bodies line up; the first selected moves (Esc to leave)": "Hizala: gövdelerin nasıl hizalanacağını balonlardan seçin; ilk seçilen taşınır (çıkmak için Esc)",
@@ -6597,6 +6595,7 @@ export const TR: Record<string, string> = {
   "Turn off Delete negative so the cutter stays.": "Negatifleri sil kapatın, kesici kalsın.",
   "Turn the other mark": "Diğer işareti çevir",
   "cut at intersections takes eight bodies at most": "kesişimlerden bölme en çok sekiz gövde alır",
-  "adds": "ekler",
   "cuts": "keser",
+  "Click the tall block.": "Uzun bloğa tıklayın.",
+  "Click the low block.": "Alçak bloğa tıklayın.",
 };

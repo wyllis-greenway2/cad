@@ -4136,8 +4136,6 @@ export const BN: Record<string, string> = {
   "the plane": "প্লেন",
   "the orb": "অর্ব",
   "group broken": "গ্রুপ ভাঙা হয়েছে",
-  "every body joined into one: Ctrl+Z undoes it": "সব বডি এক বডিতে জোড়া হয়েছে: Ctrl+Z আনডু করে",
-  "the {0} bodies joined into one: Ctrl+Z undoes it": "{0}টি বডি এক বডিতে জোড়া হয়েছে: Ctrl+Z আনডু করে",
   "{0}: click a bubble to keep that body (+) or have it removed (−), then Enter or the pulsing button (Esc to leave)": "{0}: বডিটি রাখতে (+) বা সরাতে (−) বাবলে ক্লিক করুন, তারপর Enter বা স্পন্দিত বোতাম (বের হতে Esc)",
   "Align: choose from the bubbles how the bodies line up; all but the last selected move to the last (Esc to leave)": "অ্যালাইন: বডিগুলো কীভাবে সাজবে তা বাবল থেকে বেছে নিন; শেষ নির্বাচিতটি ছাড়া সবগুলো শেষেরটিতে সরে (বের হতে Esc)",
   "Align: choose from the bubbles how the bodies line up; the first selected moves (Esc to leave)": "অ্যালাইন: বডিগুলো কীভাবে সাজবে তা বাবল থেকে বেছে নিন; প্রথম নির্বাচিতটি সরে (বের হতে Esc)",
@@ -6597,6 +6595,7 @@ export const BN: Record<string, string> = {
   "Turn off Delete negative so the cutter stays.": "নেগেটিভ মুছুন বন্ধ করুন, কাটার থাকবে।",
   "Turn the other mark": "অন্য চিহ্নটি উল্টান",
   "cut at intersections takes eight bodies at most": "ছেদস্থলে কাটা সর্বাধিক আটটি বডি নেয়",
-  "adds": "যোগ করে",
   "cuts": "কাটে",
+  "Click the tall block.": "উঁচু ব্লকে ক্লিক করুন।",
+  "Click the low block.": "নিচু ব্লকে ক্লিক করুন।",
 };

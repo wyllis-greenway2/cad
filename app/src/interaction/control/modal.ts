@@ -88,7 +88,7 @@ import { setLineLength } from "../lengths.ts";
 import { withSession, animateTo, planeView } from "./state.ts";
 import { turnToPlane, onSectionSketchPlane, sectionToSketchOn } from "./section.ts";
 import { BOOLEAN_LABEL } from "../cut.ts";
-import { doSimilar, doSameSurface, doSelectAll, doSelectBodies, doGroup, doUngroup, doCutBegin, doCombine, openBoolean, advanceSubtract, startAlign, applyCut, reopenBoolean, startProject, projectChoice, whyNotGroup } from "./select.ts";
+import { doSimilar, doSameSurface, doSelectAll, doSelectBodies, doGroup, doUngroup, doCutBegin, openBoolean, advanceSubtract, startAlign, applyCut, reopenBoolean, startProject, projectChoice, whyNotGroup } from "./select.ts";
 import { PROJECT_ID } from "../project.ts";
 import { TEXT_ID, TEXT_EDIT_ID, TEXT_WORDS } from "../texttool.ts";
 import type { TextState } from "../tools.ts";
@@ -1145,7 +1145,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   }
   if (id === "combine:parts") return doCutBegin(closed);
   if (id === "combine:subtract" || id === "combine:intersect") return openBoolean(closed, id.slice(8) as "subtract" | "intersect");
-  if (id === "combine:add") return doCombine(closed);
+  if (id === "combine:add") return openBoolean(closed, "add");
   if (id === "select:ungroup") return doUngroup(closed);
   if (id === "mover:orient") { // the icon on the orb, from turning: the mover itself is oriented, as a click on the orb began it (`in_2020`)
     const mover = s.op ?? activeOp(s);

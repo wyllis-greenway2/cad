@@ -4136,8 +4136,6 @@ export const SV: Record<string, string> = {
   "the plane": "planet",
   "the orb": "klotet",
   "group broken": "grupp upplöst",
-  "every body joined into one: Ctrl+Z undoes it": "alla kroppar sammanslagna till en: Ctrl+Z ångrar",
-  "the {0} bodies joined into one: Ctrl+Z undoes it": "de {0} kropparna sammanslagna till en: Ctrl+Z ångrar",
   "{0}: click a bubble to keep that body (+) or have it removed (−), then Enter or the pulsing button (Esc to leave)": "{0}: klicka på en bubbla för att behålla kroppen (+) eller ta bort den (−), sedan Enter eller den pulserande knappen (Esc för att lämna)",
   "Align: choose from the bubbles how the bodies line up; all but the last selected move to the last (Esc to leave)": "Justera: välj i bubblorna hur kropparna ligger; alla utom den senast markerade flyttas till den (Esc för att lämna)",
   "Align: choose from the bubbles how the bodies line up; the first selected moves (Esc to leave)": "Justera: välj i bubblorna hur kropparna ligger; den först markerade flyttas (Esc för att lämna)",
@@ -6597,6 +6595,7 @@ export const SV: Record<string, string> = {
   "Turn off Delete negative so the cutter stays.": "Stäng av Ta bort negativa så blir skäraren kvar.",
   "Turn the other mark": "Vänd det andra tecknet",
   "cut at intersections takes eight bodies at most": "delning vid korsningar tar högst åtta kroppar",
-  "adds": "lägger till",
   "cuts": "skär",
+  "Click the tall block.": "Klicka på det höga blocket.",
+  "Click the low block.": "Klicka på det låga blocket.",
 };

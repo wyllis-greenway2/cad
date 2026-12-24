@@ -4136,8 +4136,6 @@ export const VI: Record<string, string> = {
   "the plane": "mặt phẳng",
   "the orb": "quả cầu",
   "group broken": "đã rã nhóm",
-  "every body joined into one: Ctrl+Z undoes it": "đã gộp mọi khối thành một: Ctrl+Z để hoàn tác",
-  "the {0} bodies joined into one: Ctrl+Z undoes it": "đã gộp {0} khối thành một: Ctrl+Z để hoàn tác",
   "{0}: click a bubble to keep that body (+) or have it removed (−), then Enter or the pulsing button (Esc to leave)": "{0}: nhấn bong bóng để giữ khối (+) hoặc bỏ nó (−), rồi Enter hoặc nút đang nhấp nháy (Esc để thoát)",
   "Align: choose from the bubbles how the bodies line up; all but the last selected move to the last (Esc to leave)": "Căn chỉnh: chọn trong các bong bóng cách các khối thẳng hàng; mọi khối trừ khối chọn cuối sẽ dời tới khối cuối (Esc để thoát)",
   "Align: choose from the bubbles how the bodies line up; the first selected moves (Esc to leave)": "Căn chỉnh: chọn trong các bong bóng cách các khối thẳng hàng; khối chọn đầu tiên sẽ di chuyển (Esc để thoát)",
@@ -6597,6 +6595,7 @@ export const VI: Record<string, string> = {
   "Turn off Delete negative so the cutter stays.": "Tắt Xóa phần âm để giữ vật cắt.",
   "Turn the other mark": "Đổi dấu còn lại",
   "cut at intersections takes eight bodies at most": "chia tại giao tuyến nhận tối đa tám vật thể",
-  "adds": "cộng",
   "cuts": "cắt",
+  "Click the tall block.": "Bấm khối cao.",
+  "Click the low block.": "Bấm khối thấp.",
 };

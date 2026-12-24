@@ -4136,8 +4136,6 @@ export const JA: Record<string, string> = {
   "the plane": "平面",
   "the orb": "オーブ",
   "group broken": "グループを解除しました",
-  "every body joined into one: Ctrl+Z undoes it": "すべてのボディを 1 つに結合しました: Ctrl+Z で元に戻せます",
-  "the {0} bodies joined into one: Ctrl+Z undoes it": "{0} 個のボディを 1 つに結合しました: Ctrl+Z で元に戻せます",
   "{0}: click a bubble to keep that body (+) or have it removed (−), then Enter or the pulsing button (Esc to leave)": "{0}: 吹き出しをクリックしてそのボディを残す (+) か削除する (−) を選び、Enter か点滅ボタン (Esc で終了)",
   "Align: choose from the bubbles how the bodies line up; all but the last selected move to the last (Esc to leave)": "整列: 吹き出しで並べ方を選びます。最後に選んだボディ以外が最後のボディへ移動します (Esc で終了)",
   "Align: choose from the bubbles how the bodies line up; the first selected moves (Esc to leave)": "整列: 吹き出しで並べ方を選びます。最初に選んだボディが移動します (Esc で終了)",
@@ -6597,6 +6595,7 @@ export const JA: Record<string, string> = {
   "Turn off Delete negative so the cutter stays.": "ネガティブを削除をオフにすると、カッターが残ります。",
   "Turn the other mark": "もう一方の印を反転",
   "cut at intersections takes eight bodies at most": "交差での分割はボディ8個までです",
-  "adds": "足す",
   "cuts": "切る",
+  "Click the tall block.": "高いブロックをクリックします。",
+  "Click the low block.": "低いブロックをクリックします。",
 };

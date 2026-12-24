@@ -4136,8 +4136,6 @@ export const ID: Record<string, string> = {
   "the plane": "bidang",
   "the orb": "orb",
   "group broken": "grup dibubarkan",
-  "every body joined into one: Ctrl+Z undoes it": "semua bodi digabung jadi satu: Ctrl+Z mengurungkannya",
-  "the {0} bodies joined into one: Ctrl+Z undoes it": "{0} bodi digabung jadi satu: Ctrl+Z mengurungkannya",
   "{0}: click a bubble to keep that body (+) or have it removed (−), then Enter or the pulsing button (Esc to leave)": "{0}: klik gelembung untuk menyimpan bodi itu (+) atau menghapusnya (−), lalu Enter atau tombol berdenyut (Esc untuk keluar)",
   "Align: choose from the bubbles how the bodies line up; all but the last selected move to the last (Esc to leave)": "Sejajarkan: pilih di gelembung cara bodi berbaris; semua kecuali yang terakhir dipilih bergerak ke yang terakhir (Esc untuk keluar)",
   "Align: choose from the bubbles how the bodies line up; the first selected moves (Esc to leave)": "Sejajarkan: pilih di gelembung cara bodi berbaris; yang pertama dipilih bergerak (Esc untuk keluar)",
@@ -6597,6 +6595,7 @@ export const ID: Record<string, string> = {
   "Turn off Delete negative so the cutter stays.": "Matikan Hapus negatif agar pemotong tetap ada.",
   "Turn the other mark": "Balik tanda lainnya",
   "cut at intersections takes eight bodies at most": "potong di perpotongan menerima paling banyak delapan bodi",
-  "adds": "menambah",
   "cuts": "memotong",
+  "Click the tall block.": "Klik balok tinggi.",
+  "Click the low block.": "Klik balok rendah.",
 };

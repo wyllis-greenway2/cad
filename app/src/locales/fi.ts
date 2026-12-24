@@ -4136,8 +4136,6 @@ export const FI: Record<string, string> = {
   "the plane": "taso",
   "the orb": "pallo",
   "group broken": "ryhmä purettu",
-  "every body joined into one: Ctrl+Z undoes it": "kaikki kappaleet yhdistetty yhdeksi: Ctrl+Z kumoaa",
-  "the {0} bodies joined into one: Ctrl+Z undoes it": "{0} kappaletta yhdistetty yhdeksi: Ctrl+Z kumoaa",
   "{0}: click a bubble to keep that body (+) or have it removed (−), then Enter or the pulsing button (Esc to leave)": "{0}: napsauta kuplaa säilyttääksesi kappaleen (+) tai poistaaksesi sen (−), sitten Enter tai sykkivä painike (Esc poistuu)",
   "Align: choose from the bubbles how the bodies line up; all but the last selected move to the last (Esc to leave)": "Kohdista: valitse kuplista, miten kappaleet asettuvat; kaikki paitsi viimeksi valittu siirtyvät viimeisen luo (Esc poistuu)",
   "Align: choose from the bubbles how the bodies line up; the first selected moves (Esc to leave)": "Kohdista: valitse kuplista, miten kappaleet asettuvat; ensimmäisenä valittu siirtyy (Esc poistuu)",
@@ -6597,6 +6595,7 @@ export const FI: Record<string, string> = {
   "Turn off Delete negative so the cutter stays.": "Poista Poista negatiiviset käytöstä, niin leikkuri jää.",
   "Turn the other mark": "Käännä toinen merkki",
   "cut at intersections takes eight bodies at most": "jako leikkauskohdista ottaa enintään kahdeksan kappaletta",
-  "adds": "lisää",
   "cuts": "leikkaa",
+  "Click the tall block.": "Napsauta korkeaa palikkaa.",
+  "Click the low block.": "Napsauta matalaa palikkaa.",
 };

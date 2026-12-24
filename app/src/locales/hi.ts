@@ -4136,8 +4136,6 @@ export const HI: Record<string, string> = {
   "the plane": "प्लेन",
   "the orb": "ऑर्ब",
   "group broken": "समूह टूटा",
-  "every body joined into one: Ctrl+Z undoes it": "सभी बॉडी एक में जुड़ीं: Ctrl+Z पूर्ववत करता है",
-  "the {0} bodies joined into one: Ctrl+Z undoes it": "{0} बॉडी एक में जुड़ीं: Ctrl+Z पूर्ववत करता है",
   "{0}: click a bubble to keep that body (+) or have it removed (−), then Enter or the pulsing button (Esc to leave)": "{0}: बॉडी रखने (+) या हटाने (−) के लिए बबल पर क्लिक करें, फिर Enter या चमकता बटन (Esc)",
   "Align: choose from the bubbles how the bodies line up; all but the last selected move to the last (Esc to leave)": "अलाइन: बबल से चुनें कि बॉडी कैसे पंक्तिबद्ध हों; आख़िरी चुनी के सिवा बाकी आख़िरी की ओर जाती हैं (Esc)",
   "Align: choose from the bubbles how the bodies line up; the first selected moves (Esc to leave)": "अलाइन: बबल से चुनें कि बॉडी कैसे पंक्तिबद्ध हों; पहली चुनी हिलती है (Esc)",
@@ -6597,6 +6595,7 @@ export const HI: Record<string, string> = {
   "Turn off Delete negative so the cutter stays.": "ऋणात्मक हटाएँ बंद करें ताकि कटर रहे।",
   "Turn the other mark": "दूसरा चिह्न पलटें",
   "cut at intersections takes eight bodies at most": "प्रतिच्छेद पर काटना अधिकतम आठ बॉडी लेता है",
-  "adds": "जोड़ता है",
   "cuts": "काटता है",
+  "Click the tall block.": "ऊँचे ब्लॉक पर क्लिक करें।",
+  "Click the low block.": "नीचे ब्लॉक पर क्लिक करें।",
 };

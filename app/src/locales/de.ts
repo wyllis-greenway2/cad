@@ -4136,8 +4136,6 @@ export const DE: Record<string, string> = {
   "the plane": "die Ebene",
   "the orb": "die Kugel",
   "group broken": "Gruppe aufgelöst",
-  "every body joined into one: Ctrl+Z undoes it": "alle Körper zu einem verbunden: Strg+Z macht es rückgängig",
-  "the {0} bodies joined into one: Ctrl+Z undoes it": "die {0} Körper zu einem verbunden: Strg+Z macht es rückgängig",
   "{0}: click a bubble to keep that body (+) or have it removed (−), then Enter or the pulsing button (Esc to leave)": "{0}: klicke auf eine Blase, um den Körper zu behalten (+) oder entfernen zu lassen (−), dann Enter oder die pulsierende Taste (Esc zum Verlassen)",
   "Align: choose from the bubbles how the bodies line up; all but the last selected move to the last (Esc to leave)": "Ausrichten: wähle aus den Blasen, wie sich die Körper ausrichten; alle außer dem zuletzt gewählten wandern zum letzten (Esc zum Verlassen)",
   "Align: choose from the bubbles how the bodies line up; the first selected moves (Esc to leave)": "Ausrichten: wähle aus den Blasen, wie sich die Körper ausrichten; der zuerst gewählte bewegt sich (Esc zum Verlassen)",
@@ -6597,6 +6595,7 @@ export const DE: Record<string, string> = {
   "Turn off Delete negative so the cutter stays.": "Negative löschen ausschalten, damit der Schneider bleibt.",
   "Turn the other mark": "Das andere Zeichen umkehren",
   "cut at intersections takes eight bodies at most": "Teilen an Schnittstellen nimmt höchstens acht Körper",
-  "adds": "fügt hinzu",
   "cuts": "schneidet",
+  "Click the tall block.": "Auf den hohen Block klicken.",
+  "Click the low block.": "Auf den niedrigen Block klicken.",
 };

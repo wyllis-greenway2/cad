@@ -4136,8 +4136,6 @@ export const DA: Record<string, string> = {
   "the plane": "planet",
   "the orb": "kuglen",
   "group broken": "gruppen opløst",
-  "every body joined into one: Ctrl+Z undoes it": "alle legemer samlet til ét: Ctrl+Z fortryder",
-  "the {0} bodies joined into one: Ctrl+Z undoes it": "de {0} legemer samlet til ét: Ctrl+Z fortryder",
   "{0}: click a bubble to keep that body (+) or have it removed (−), then Enter or the pulsing button (Esc to leave)": "{0}: klik på en boble for at beholde legemet (+) eller få det fjernet (−), og så Enter eller den pulserende knap (Esc for at forlade)",
   "Align: choose from the bubbles how the bodies line up; all but the last selected move to the last (Esc to leave)": "Juster: vælg i boblerne, hvordan legemerne skal stå; alle undtagen det sidst valgte flytter til det sidste (Esc for at forlade)",
   "Align: choose from the bubbles how the bodies line up; the first selected moves (Esc to leave)": "Juster: vælg i boblerne, hvordan legemerne skal stå; det først valgte flytter (Esc for at forlade)",
@@ -6597,6 +6595,7 @@ export const DA: Record<string, string> = {
   "Turn off Delete negative so the cutter stays.": "Slå Slet negative fra, så skæreren bliver.",
   "Turn the other mark": "Vend det andet mærke",
   "cut at intersections takes eight bodies at most": "deling ved skæringer tager højst otte legemer",
-  "adds": "lægger til",
   "cuts": "skærer",
+  "Click the tall block.": "Klik på den høje klods.",
+  "Click the low block.": "Klik på den lave klods.",
 };

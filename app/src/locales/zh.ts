@@ -4136,8 +4136,6 @@ export const ZH: Record<string, string> = {
   "the plane": "平面",
   "the orb": "控制球",
   "group broken": "编组已解散",
-  "every body joined into one: Ctrl+Z undoes it": "所有实体已合为一个：按 Ctrl+Z 撤销",
-  "the {0} bodies joined into one: Ctrl+Z undoes it": "{0} 个实体已合为一个：按 Ctrl+Z 撤销",
   "{0}: click a bubble to keep that body (+) or have it removed (−), then Enter or the pulsing button (Esc to leave)": "{0}：点击气泡以保留该实体（+）或移除（−），再按 Enter 或闪烁的按钮（按 Esc 退出）",
   "Align: choose from the bubbles how the bodies line up; all but the last selected move to the last (Esc to leave)": "对齐：从气泡中选择实体的对齐方式；除最后选中者外都移向最后那个（按 Esc 退出）",
   "Align: choose from the bubbles how the bodies line up; the first selected moves (Esc to leave)": "对齐：从气泡中选择实体的对齐方式；移动最先选中的那个（按 Esc 退出）",
@@ -6597,6 +6595,7 @@ export const ZH: Record<string, string> = {
   "Turn off Delete negative so the cutter stays.": "关闭删除负体，刀具体会保留。",
   "Turn the other mark": "翻转另一个标记",
   "cut at intersections takes eight bodies at most": "相交分割最多支持八个实体",
-  "adds": "相加",
   "cuts": "切割",
+  "Click the tall block.": "点击高方块。",
+  "Click the low block.": "点击矮方块。",
 };

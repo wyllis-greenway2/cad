@@ -10622,3 +10622,7 @@ Mend: commit `04156c34` was pushed with merge conflict markers in four files (th
 ## Handoff 2941 — 2026-12-24
 
 `in_3348`, `in_3352`: built the one boolean tool (`dec_boolean_cut`, last section): + / − per body, Fuse positive / Delete negative / Cut at intersections, four menu items as starting states. **Shared code changed:** the engine's `combine` has a `marks` mode (`interpreter.mjs`, `graph.ts`); `setStepParams` carries `parts`. Lessons and boolean tests rewritten; no tests run, not seen in a page. Checked: typecheck, layers, check_i18n, check_words, check_spec, check_docs.
+
+## Handoff 2942 — 2026-12-24
+
+`in_3353`: Add now opens the boolean screen too; a body taken away shows a faint outline under the pointer (`frame.ts` `takenAway`, `Preview.faint`); the per-body mark buttons are off the bar. No tests run, not seen in a page. Checked: typecheck, layers, check_i18n, check_words, check_spec, check_docs.

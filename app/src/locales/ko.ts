@@ -4136,8 +4136,6 @@ export const KO: Record<string, string> = {
   "the plane": "평면",
   "the orb": "오브",
   "group broken": "그룹이 해제됨",
-  "every body joined into one: Ctrl+Z undoes it": "모든 바디를 하나로 합쳤습니다: Ctrl+Z로 실행 취소",
-  "the {0} bodies joined into one: Ctrl+Z undoes it": "바디 {0}개를 하나로 합쳤습니다: Ctrl+Z로 실행 취소",
   "{0}: click a bubble to keep that body (+) or have it removed (−), then Enter or the pulsing button (Esc to leave)": "{0}: 말풍선을 클릭해 그 바디를 남기거나(+) 제거(−)한 뒤 Enter나 깜박이는 버튼 (Esc로 종료)",
   "Align: choose from the bubbles how the bodies line up; all but the last selected move to the last (Esc to leave)": "정렬: 말풍선에서 바디 정렬 방식을 고르세요; 마지막 선택 외에는 모두 마지막 바디 쪽으로 이동 (Esc로 종료)",
   "Align: choose from the bubbles how the bodies line up; the first selected moves (Esc to leave)": "정렬: 말풍선에서 바디 정렬 방식을 고르세요; 처음 선택한 바디가 이동 (Esc로 종료)",
@@ -6597,6 +6595,7 @@ export const KO: Record<string, string> = {
   "Turn off Delete negative so the cutter stays.": "네거티브 삭제를 끄면 커터가 남습니다.",
   "Turn the other mark": "다른 표시 뒤집기",
   "cut at intersections takes eight bodies at most": "교차 분할은 바디를 최대 8개까지 받습니다",
-  "adds": "더함",
   "cuts": "자름",
+  "Click the tall block.": "높은 블록을 클릭하세요.",
+  "Click the low block.": "낮은 블록을 클릭하세요.",
 };

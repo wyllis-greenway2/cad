@@ -4136,8 +4136,6 @@ export const ZHTW: Record<string, string> = {
   "the plane": "平面",
   "the orb": "控制球",
   "group broken": "群組已解散",
-  "every body joined into one: Ctrl+Z undoes it": "所有本體已合為一個：按 Ctrl+Z 復原",
-  "the {0} bodies joined into one: Ctrl+Z undoes it": "{0} 個本體已合為一個：按 Ctrl+Z 復原",
   "{0}: click a bubble to keep that body (+) or have it removed (−), then Enter or the pulsing button (Esc to leave)": "{0}：點擊氣泡以保留該本體（+）或移除（−），再按 Enter 或閃爍的按鈕（按 Esc 結束）",
   "Align: choose from the bubbles how the bodies line up; all but the last selected move to the last (Esc to leave)": "對齊：從氣泡中選擇本體的對齊方式；除最後選取者外都移向最後那個（按 Esc 結束）",
   "Align: choose from the bubbles how the bodies line up; the first selected moves (Esc to leave)": "對齊：從氣泡中選擇本體的對齊方式；移動最先選取的那個（按 Esc 結束）",
@@ -6597,6 +6595,7 @@ export const ZHTW: Record<string, string> = {
   "Turn off Delete negative so the cutter stays.": "關閉刪除負體，刀具體會保留。",
   "Turn the other mark": "翻轉另一個標記",
   "cut at intersections takes eight bodies at most": "相交分割最多支援八個實體",
-  "adds": "相加",
   "cuts": "切割",
+  "Click the tall block.": "點擊高方塊。",
+  "Click the low block.": "點擊矮方塊。",
 };

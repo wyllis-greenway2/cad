@@ -25,7 +25,7 @@ import type { ToolFrame } from "../interaction/toolpreview.ts";
 import { HEX } from "../shared/style.ts";
 
 export type { Highlight };
-type Preview = { segments: [Vec3, Vec3][]; construction?: true; guides?: [Vec3, Vec3][]; dots?: Vec3[]; dotNormal?: Vec3; dotCyl?: { center: Vec3; dir: Vec3; radius: number }; circle: { center: Vec3; radius: number; normal: Vec3 } | null; cursor: Vec3 | null; red?: true; orange?: true; marks?: [Vec3, Vec3][]; ghost?: { tris: number[]; rim: [Vec3, Vec3][]; look?: "body"; /** the surface that stays while `tris` moves (a hollow, `in_2816`): drawn in the same look, so the stable and the moving surface show together */ stable?: ArrayLike<number> } };
+type Preview = { segments: [Vec3, Vec3][]; faint?: number[]; construction?: true; guides?: [Vec3, Vec3][]; dots?: Vec3[]; dotNormal?: Vec3; dotCyl?: { center: Vec3; dir: Vec3; radius: number }; circle: { center: Vec3; radius: number; normal: Vec3 } | null; cursor: Vec3 | null; red?: true; orange?: true; marks?: [Vec3, Vec3][]; ghost?: { tris: number[]; rim: [Vec3, Vec3][]; look?: "body"; /** the surface that stays while `tris` moves (a hollow, `in_2816`): drawn in the same look, so the stable and the moving surface show together */ stable?: ArrayLike<number> } };
 
 export function createView(host: HTMLElement) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true });
@@ -561,6 +561,13 @@ export function createView(host: HTMLElement) {
         preview.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: TEAL, transparent: true, opacity: settings.ghost.faceOpacity, side: THREE.DoubleSide, depthTest: false, depthWrite: false })));
         for (const [a, b] of p.ghost.rim) preview.add(pen.line([...a, ...b], TEAL, settings.ghost.rimPx, false));
         }
+      }
+      if (p.faint) { // (the ghost of a body the boolean tool takes away, under the pointer)
+        const g = new THREE.BufferGeometry();
+        g.setAttribute("position", new THREE.Float32BufferAttribute(p.faint, 3));
+        const lines = new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), new THREE.LineBasicMaterial({ color: settings.theme.bodyEdge, transparent: true, opacity: 0.3, depthTest: false }));
+        lines.renderOrder = 2; lines.frustumCulled = false;
+        preview.add(lines);
       }
       for (const [a, b] of p.guides ?? []) preview.add(pen.dashed([...a, ...b], settings.theme.sketch.guideLine, 1.5, cam.distance * 0.012)); // (alignment guides are dashed so they read differently from the figure, `in_381`)
       for (const d of p.dots ?? []) { // (the ends of the line a pull measures along, in the amber of what is on offer: a circle lying on the surface it measures from, as the pointer's ring does, and wrapped round it when that is round, `in_2063`, `in_2129`)

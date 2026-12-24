@@ -4136,8 +4136,6 @@ export const PT: Record<string, string> = {
   "the plane": "o plano",
   "the orb": "a esfera",
   "group broken": "grupo desfeito",
-  "every body joined into one: Ctrl+Z undoes it": "todos os corpos unidos em um: Ctrl+Z desfaz",
-  "the {0} bodies joined into one: Ctrl+Z undoes it": "os {0} corpos unidos em um: Ctrl+Z desfaz",
   "{0}: click a bubble to keep that body (+) or have it removed (−), then Enter or the pulsing button (Esc to leave)": "{0}: clique em um balão para manter esse corpo (+) ou removê-lo (−), depois Enter ou o botão pulsante (Esc para sair)",
   "Align: choose from the bubbles how the bodies line up; all but the last selected move to the last (Esc to leave)": "Alinhar: escolha nos balões como os corpos se alinham; todos menos o último selecionado vão até o último (Esc para sair)",
   "Align: choose from the bubbles how the bodies line up; the first selected moves (Esc to leave)": "Alinhar: escolha nos balões como os corpos se alinham; o primeiro selecionado se move (Esc para sair)",
@@ -6597,6 +6595,7 @@ export const PT: Record<string, string> = {
   "Turn off Delete negative so the cutter stays.": "Desative Apagar negativos para o cortador ficar.",
   "Turn the other mark": "Inverter o outro sinal",
   "cut at intersections takes eight bodies at most": "cortar nas interseções aceita no máximo oito corpos",
-  "adds": "soma",
   "cuts": "corta",
+  "Click the tall block.": "Clique no bloco alto.",
+  "Click the low block.": "Clique no bloco baixo.",
 };

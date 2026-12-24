@@ -4144,8 +4144,6 @@ export const EN: readonly string[] = [
   "the plane",
   "the orb",
   "group broken",
-  "every body joined into one: Ctrl+Z undoes it",
-  "the {0} bodies joined into one: Ctrl+Z undoes it",
   "{0}: click a bubble to keep that body (+) or have it removed (−), then Enter or the pulsing button (Esc to leave)",
   "Align: choose from the bubbles how the bodies line up; all but the last selected move to the last (Esc to leave)",
   "Align: choose from the bubbles how the bodies line up; the first selected moves (Esc to leave)",
@@ -6597,6 +6595,7 @@ export const EN: readonly string[] = [
   "Turn off Delete negative so the cutter stays.",
   "Turn the other mark",
   "cut at intersections takes eight bodies at most",
-  "adds",
   "cuts",
+  "Click the tall block.",
+  "Click the low block.",
 ];

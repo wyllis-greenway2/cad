@@ -86,6 +86,10 @@ const lowThenTall = (): Step[] => [
 ];
 const ask = (id: string, say: string, spot: readonly Vec3[], count: number): Step => ({ id, title: "Pick a body", say, how: "click", when: (f) => cutting(f) && f.bodiesPicked === count, target: [{ spot }] });
 
+/** Add asks too: its screen is made with a right click, and with nothing picked beforehand each body is clicked in it */
+const join: Step = confirm("Make it", "Right-click an empty spot to make it.", (f) => f.cutting === "add" && (f.bodiesPicked ?? 0) >= 2);
+const adding = (id: string, say: string, spot: readonly Vec3[], count: number): Step => ({ id, title: "Pick a body", say, how: "click", when: (f) => f.cutting === "add" && f.bodiesPicked === count, target: [{ spot }] });
+
 const chapter = (id: string, name: string, ops: readonly string[], build: Chapter["build"], done: Chapter["done"], steps: readonly Step[]): Chapter => ({ id, name, ops, build, done, steps });
 
 /** what each chapter's boolean is (`interaction/cut.ts`: the mode of the step), and the words for another one made: the chapters end when the result is taken back, so it is looked at while it stands */
@@ -105,10 +109,14 @@ const lowCut = (c: Chapter): Chapter => ({ ...c, astray: { when: (f) => { const 
 const CHAPTERS: readonly Chapter[] = [
   chapter("add", "Join all bodies", ["union"], two, ["undone:combine"], [
     look("One body now. Press Ctrl+Z to undo it."),
+    join,
+    adding("two", "Click the tall block.", RIGHT, 1),
+    adding("one", "Click the low block.", LEFT, 0),
     ...menu("combine:add", "Add", (f) => f.bodiesPicked === 0),
   ]),
   chapter("some", "Join only some", ["union"], three, ["undone:combine"], [
     look("Only the picked bodies joined. Press Ctrl+Z."),
+    join,
     ...menu("combine:add", "Add", (f) => f.bodiesPicked === 2),
     more("two", "Add the tall block", "Hold Shift and double-click the tall block.", RIGHT, 1),
     first("Pick a body", "Double-click the low block to pick it.", LEFT),
