@@ -42,7 +42,7 @@ import type { OpKind, Op } from "../operations.ts";
 import { mirrorAcross } from "../mirror.ts";
 import { startOp, surfaceAxes, canPickFor } from "../operations.ts";
 import { similarTo } from "../similar.ts";
-import { whyNotGroup, whyNotUngroup, whyNotCombine, whyNoBoolean, applyCut, pickAlign, pickProject } from "./select.ts";
+import { whyNotGroup, whyNotUngroup, whyNotCombine, whyNoBoolean, applyCut, pickAlign, pickProject, pickSubtract } from "./select.ts";
 import { projector, nearTolMm } from "../camera.ts";
 import { settings } from "../../shared/settings.ts";
 import { cutGhosts, ghostHit } from "../cutghost.ts";
@@ -762,6 +762,14 @@ export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env:
   if (s.awaiting?.align && !s.tool && !s.op && !s.repeat) return pickAlign(s.box ? { ...s, box: null } : s, candidatesAt(sceneOf(s.session), projector(s.cam, env.w, env.h).view(i.x, i.y), pickOpts(s)).map((c) => c.ref));
   // Project waits for what to project (`dec_feature_project_edges`): each click adds a body, or a face or an edge, or takes it out again
   if (s.awaiting?.project && !s.tool && !s.op && !s.repeat) return pickProject(s.box ? { ...s, box: null } : s, candidatesAt(sceneOf(s.session), projector(s.cam, env.w, env.h).view(i.x, i.y), pickOpts(s)).map((c) => c.ref));
+  // Subtract is up: a click on a body takes it in or out; a click elsewhere leaves things as they are (the selection is the bodies, and a change of it would give the tool up)
+  if (s.cut?.whole?.mode === "subtract" && !s.cut.whole.edit && !s.tool && !s.op && !s.repeat) {
+    const sc0 = sceneOf(s.session);
+    const top = candidatesAt(sc0, projector(s.cam, env.w, env.h).view(i.x, i.y), pickOpts(s)).find((c) => sc0.parts[c.ref]?.origin !== "world");
+    const body = top ? objectOf(sc0, top.ref) : null;
+    const next = s.box ? { ...s, box: null } : s;
+    return body && sc0.parts[body]?.kind === "body" && i.count < 2 ? pickSubtract(next, body) : next; // (the second click of a double click would take it straight out again)
+  }
   if (s.awaiting?.many && !s.tool && !s.op && !s.repeat) { // (an item that needs several bodies: each click on a body, or any part of one, adds that body, or takes it out again, `in_1333`)
     const sc0 = sceneOf(s.session);
     const top = candidatesAt(sc0, projector(s.cam, env.w, env.h).view(i.x, i.y), pickOpts(s)).find((c) => sc0.parts[c.ref]?.origin !== "world");

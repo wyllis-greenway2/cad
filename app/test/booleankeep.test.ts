@@ -41,11 +41,11 @@ const click = (st: AppState, p: Vec3) => { const [x, y] = projector(st.cam, env.
 const enter = (st: AppState) => reduce(st, { type: "typed", key: "Enter", shift: false }, env);
 const toggle = (st: AppState, mask: number) => reduce(st, { type: "cut", act: "toggle", mask }, env);
 const lastStep = (s: Session) => scene(s).steps.at(-1)!;
-/** Subtract with both blocks cut by the bar: three bodies, so they are clicked (the first is the one cut: the bar), then the two sides are swapped. */
+/** Subtract with both blocks cut by the bar: the bodies are clicked (the first is the one cut: the bar), then the two sides are swapped. */
 function subtracting(): AppState {
   let st = reduce(start(three()), { type: "runAction", id: "combine:subtract" }, env);
   st = click(st, [25, 10, 6]); st = click(st, [5, 10, 10]); st = click(st, [45, 10, 10]);
-  return reduce(enter(st), { type: "cut", act: "swap" }, env);
+  return reduce(st, { type: "cut", act: "swap" }, env);
 }
 /** The controls that keep or remove a body (not the ones that swap the sides). */
 const signs = (st: AppState) => frameOf(st, env).cut?.parts.filter((p) => !p.swap);
@@ -319,4 +319,16 @@ test("[in_2705] the check and cross chip carries the tool's own icon and name wh
   const made = enter(toggle(subtracting(), 4));
   const open = reduce(made, { type: "stepEdit", id: lastStep(made.session).id }, env);
   assert.deepEqual(frameOf(open, env).confirm, { kind: "subtract", label: "Subtract" });
+});
+
+test("[in_2705] Subtract chooses nothing for the person: it opens with what is selected, a click takes a body in or out, and no result is shown before Enter", () => {
+  let st = reduce(start(three()), { type: "runAction", id: "combine:subtract" }, env);
+  assert.deepEqual(st.cut?.bodies, []);
+  st = click(st, [5, 10, 10]);
+  assert.deepEqual(st.cut?.bodies, [A]);
+  assert.equal(enter(st).cut?.bodies.length, 1, "one body is not enough: Enter says so and the tool stays");
+  st = click(st, [25, 10, 6]);
+  assert.deepEqual(st.cut?.bodies, [A, BAR]);
+  assert.equal(Object.keys(st.session.outcome.errors).length, 0);
+  assert.deepEqual(click(st, [25, 10, 6]).cut?.bodies, [A], "a second click takes it out");
 });

@@ -13917,3 +13917,13 @@ The answers to three questions before that work: may checks be run (headless bro
 > Add all, load on demand (Recommended)
 
 > Yes, merge when done (Recommended)
+
+## in_3343 — 2026-12-24 — directive
+
+> okay a few things, it seems to leave the mover xyz or rotate orb thing in the view when you go into boolean mode, I think we need to hide that in boolean mode. Also the subtract tool doesn't work when more than two bodies exist, and also it instantly subtracts touching bodies, it should just let you choose bodies to subtract.
+
+## in_3344 — 2026-12-24 — directive
+
+(an idea put to the AI for its view; not yet built)
+
+> sorry to interrupt but I have an idea. Wouldn't it be simpler to basically just have one boolean tool? all it asks is if a body is a cutter or not. - symbol means cutter and + means adder. This no longer means if bodies or tossed or not, its just cutting or not. So then you have one tool that covers everything. Cutters cut into adders, adders add to adders, cutters intersect into other cutters, there is no question of weather parts are kept or not, you can always delete the pieces after the operation.

@@ -4,7 +4,12 @@ import type { Ref } from "../../shared/ref.ts";
 import { objectOf } from "../objects.ts";
 import { faceEdges } from "../offsetbody.ts";
 import type { Part } from "../../operation/part.ts";
+<<<<<<< Updated upstream
 import { startCut, cutStep, cutParts, startBoolean, keptBodies, swapSides, askedBodies, BOOLEAN_LABEL } from "../cut.ts";
+=======
+import { startCut, cutStep, cutParts, startBoolean, keptBodies, swapSides, toggleCutBody, askedBodies, BOOLEAN_LABEL } from "../cut.ts";
+import type { CutState } from "../cut.ts";
+>>>>>>> Stashed changes
 import { PROJECT_ID, PROJECT_WORDS, projectCommand } from "../project.ts";
 import type { ProjectState } from "../project.ts";
 import { reopenBooleanCut } from "../roundedit.ts";
@@ -170,21 +175,18 @@ const BOOLEAN_ASKS = {
   subtract: "Subtract: ⇄ swaps sides, − or + tosses or keeps the cutter, then Enter",
   edit: (tool: string) => `${tool}: click a bubble to keep that body (+) or have it removed (\u2212), then Enter or the pulsing button (Esc to leave)`,
 };
-/**
- * Subtract opens as the Parts tool does (bodies see-through, the result shown): the first body chosen is cut by the others, and a model of two bodies needs no choosing. With more bodies and fewer than two
- * chosen it asks for them first.
- */
+/** Subtract: the bodies go see-through and are clicked, the first the one cut, the rest the cutters; nothing is chosen for the person, and nothing is cut until Enter. Bodies selected already are taken. */
 export function startSubtract(s: AppState): AppState {
   const why = whyNoBoolean(s.session);
   if (why) return say({ ...s, menu: null }, why);
   const sc = sceneOf(s.session);
   const sel = selectionOf(s.session).filter((r) => sc.parts[r]?.kind === "body");
-  const all = Object.values(sc.parts).filter((p) => p.kind === "body").map((p) => p.ref);
-  if (sel.length >= 2) return openSubtract(s, sel);
-  if (all.length === 2) return openSubtract(s, [...sel, ...all.filter((r) => !sel.includes(r))]);
-  return { ...s, menu: null, picking: null, awaiting: { id: "combine:subtract", label: "Subtract", icon: "subtract", why: "click the body to cut, then cutters, then Enter", many: true, manual: true }, session: { ...s.session, click: { ...s.session.click, selection: sel }, message: "Subtract: click the body to cut, then cutters, then Enter" } };
+  return subtractWith({ ...s, menu: null, op: null, tool: null, picking: null, awaiting: null, moverSphere: false }, startBoolean("subtract", sel));
 }
-const openSubtract = (s: AppState, bodies: Ref[]): AppState => ({ ...s, menu: null, op: null, tool: null, picking: null, awaiting: null, cut: startBoolean("subtract", bodies), session: { ...s.session, click: { ...s.session.click, selection: bodies }, message: BOOLEAN_ASKS.subtract } });
+const SUBTRACT_PICK = "Subtract: click the body to cut, then cutters, then Enter";
+const subtractWith = (s: AppState, cut: CutState): AppState => ({ ...s, cut, session: { ...s.session, click: { ...s.session.click, selection: cut.bodies }, message: cut.bodies.length < 2 ? SUBTRACT_PICK : BOOLEAN_ASKS.subtract } });
+/** A click on a body while Subtract is up. */
+export const pickSubtract = (s: AppState, body: Ref): AppState => subtractWith({ ...s, menu: null }, toggleCutBody(s.cut!, body));
 // ---------- the Project tool of an open sketch (`dec_feature_project_edges`, `in_2703`, `in_2704`): it waits as Subtract does, each click adding to what is projected, with its choices on the bar, and is
 // finished with Enter, the check or a right click. Nothing is drawn until then, and not before the person has chosen what the lines are to be.
 const projectWait = (state: ProjectState): NonNullable<AppState["awaiting"]> => ({ id: PROJECT_ID, label: PROJECT_WORDS.label, icon: "project", why: state.what === "outline" ? PROJECT_WORDS.whyOutline : PROJECT_WORDS.whyPicked, manual: true, project: state });
@@ -234,14 +236,9 @@ function applyProject(s: AppState): AppState {
   if (next.history === s.session.history) return say({ ...s, session: next }, next.message ?? "Project: that could not be made"); // (refused: the reason is said and the tool waits on)
   return withSession({ ...s, awaiting: null, menu: null }, { ...next, click: { ...next.click, selection: [] }, message: next.message ?? made.said });
 }
-/** Enter while a tool that waits for picks is up: Project is applied; Subtract opens on the bodies clicked, the first of them the one cut. */
+/** Enter while a tool that waits for picks is up (Project's). */
 export function advanceSubtract(s: AppState): AppState {
-  const a = s.awaiting;
-  if (!a?.manual) return s;
-  if (a.project) return applyProject(s);
-  const sc = sceneOf(s.session);
-  const sel = selectionOf(s.session).filter((r) => sc.parts[r]?.kind === "body");
-  return sel.length >= 2 ? openSubtract(s, sel) : say(s, "click the body to cut, then cutters, then Enter");
+  return s.awaiting?.project ? applyProject(s) : s;
 }
 /** The pencil of a Subtract or Intersect step (`in_2705`): its bubbles again, as the step has them, on the bodies as they stood before it. `at`: the state gone to the step. Null when it is no such step. */
 export function reopenBoolean(at: AppState, id: string): AppState | null {
@@ -310,6 +307,7 @@ export function applyCut(s: AppState): AppState {
   if (!s.cut) return s;
   const sc = sceneOf(s.session);
   const cmd = cutStep(sc, s.cut);
+  if (!cmd && s.cut.whole?.mode === "subtract") return say(s, "click the body to cut, then cutters, then Enter");
   if (!cmd) return say({ ...s, cut: null }, "nothing was kept: the bodies would all be gone (Delete takes a body away)");
   const w = s.cut.whole;
   if (w?.edit) { // a step opened again (`in_2705`): changed in place, one undo; with nothing changed nothing is recorded

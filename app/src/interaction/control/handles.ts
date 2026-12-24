@@ -75,6 +75,7 @@ function beforeStep(session: Parameters<typeof undoLast>[0]): ReturnType<typeof 
 }
 /** The handles to show and work, or null. */
 export function gizmoOf(s: AppState): Gizmo | null {
+  if (s.cut) return null; // (bodies are being chosen for a boolean: the move orb and arrows are not in the way)
   if (s.tool && !s.op) return null; // (a sketch tool is on: what is selected does not offer its handles under it)
   const op = activeOp(s);
   // looking straight at a plane (orthographic) the push / pull arrow points at you: it goes away (`in_137`)

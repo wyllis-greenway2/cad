@@ -3654,7 +3654,14 @@ export const ZHTW: Record<string, string> = {
   "Pick a wheel": "選取輪子",
   "Pick an end": "選取端點",
   "Pick the block": "選取該方塊",
+<<<<<<< Updated upstream
   "Pick the body to cut": "選取要切割的本體",
+=======
+  "Pick the body to cut": "選取要切割的實體",
+  "Click the tall block.": "點擊高方塊。",
+  "Pick the cutting body": "選取用來切割的實體",
+  "Click the low block.": "點擊矮方塊。",
+>>>>>>> Stashed changes
   "Pick the copy": "選取複本",
   "Pick the hole": "選取孔",
   "Pick the line": "選取線",

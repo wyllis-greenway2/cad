@@ -10592,3 +10592,7 @@ Second round of speed work (`in_3245`, `dec_speed_audit_fixes`): the ops made be
 - **Checked:** all 355 mini lesson chapters played in a headless browser (mouse, 1280x800), all ended learned; typecheck, check_i18n, check_words, check_docs. **Not** played: the beginner course, touch, wrong-way paths. No tests run; `app/test/guideaccept.test.ts` was edited for the new chapters and not run.
 - **Open:** what was seen and not mended is in `docs/roadmap.md`, "## Now".
 
+
+## Handoff 2933 — 2026-12-24
+
+`in_3343`: the move orb and arrows are hidden while boolean controls are up; Subtract opens with nothing chosen for the person, a click takes a body in or out (first is cut), nothing is shown cut until Enter, and on touch a tap no longer counts as apply there. Lesson and tests brought along; tests not run; not seen in a page (the 3+ bodies cause is read from the code, not reproduced). `in_3344`: one + / − boolean tool was proposed by the person and discussed, not built; open: whether a − cutter stays after the operation.
