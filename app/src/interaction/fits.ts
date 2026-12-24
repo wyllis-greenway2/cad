@@ -187,7 +187,7 @@ function built(scene: Scene): Built[] {
   return out;
 }
 
-export interface FitGhost { triangles: Float32Array; lines: Float32Array; adds: boolean; strong: boolean }
+export interface FitGhost { ref: Ref; triangles: Float32Array; lines: Float32Array; strong: boolean }
 let ghostsKept: { scene: Scene; key: string; ghosts: FitGhost[] | null } | null = null;
 /** The ghosts to draw. Tool closed: the groups of the selected faces, whole. Open: all groups. Null when none. */
 export function fitGhosts(scene: Scene, selection: readonly Ref[], state: FitState | null): FitGhost[] | null {
@@ -206,10 +206,9 @@ export function fitGhosts(scene: Scene, selection: readonly Ref[], state: FitSta
       const amounts = groups.map((g) => (g?.clearance ? values[g.clearance] ?? 0 : 0));
       if (!groups.some((g, i) => g && shown.has(g.name) && amounts[i] !== 0)) continue;
       const moved = adjusted(surface, amounts);
-      const still = adjusted(surface, amounts.map(() => 0));
       faces.forEach((f, i) => {
         const g = groups[i];
-        if (g && shown.has(g.name) && amounts[i] !== 0) ghosts.push({ ...ghostOf(surface, amounts[i]! > 0 ? moved : still /* (what is taken off lies inside the body and would not be seen: the face itself is tinted) */, surface.faces[i]!), adds: amounts[i]! > 0, strong: lit.has(f.ref) });
+        if (g && shown.has(g.name) && amounts[i] !== 0) ghosts.push({ ref: f.ref, ...ghostOf(surface, amounts[i]! > 0 ? moved : surface.positions /* (what is taken off lies inside the body and would not be seen: the face itself is the ghost) */, surface.faces[i]!), strong: lit.has(f.ref) });
       });
     }
   }

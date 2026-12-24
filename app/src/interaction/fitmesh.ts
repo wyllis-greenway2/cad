@@ -106,7 +106,7 @@ export function ghostOf(m: Surface, moved: Float32Array, face: { start: number; 
     edges = new Map<string, { a: number; b: number; used: number }>();
   for (let k = face.start; k < face.start + face.count; k += 3) {
     const t = [m.indices[k]!, m.indices[k + 1]!, m.indices[k + 2]!] as const;
-    for (const from of [m.positions, moved]) for (const i of t) tris.push(...at(from, i));
+    for (const from of moved === m.positions ? [moved] : [m.positions, moved]) for (const i of t) tris.push(...at(from, i));
     for (let j = 0; j < 3; j++) {
       const a = t[j]!,
         b = t[(j + 1) % 3]!,

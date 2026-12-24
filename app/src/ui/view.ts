@@ -1,5 +1,6 @@
 // The three.js view (`dec_clean_engine_design` section 8): it reads the scene, the selection and the camera, and draws. It never changes them.
 // The pieces are in `view/`: `content` (the scene), `highlight` (ring, teal, amber), `pen` (thick lines and shapes); the world dressing is `world.ts`.
+import { toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
 import { putAway, inView } from "./view/sketchfade.ts";
 import { ghostMaterial, ghostLine, setLook, solidCopy, seeThroughMaterial, seeThroughLine, markMaterial, MARK, RED } from "./looks.ts";
 import * as THREE from "three";
@@ -714,7 +715,7 @@ export function createView(host: HTMLElement) {
     clashGroup.add(mesh);
   }
   /** The ghosts of the surface clearances (`dec_clearance_tool`): depth tested, so none shows through a solid body, and never pointed at. */
-  let fitShown: readonly { triangles: Float32Array; lines: Float32Array; adds: boolean; strong: boolean }[] | null = null;
+  let fitShown: readonly { triangles: Float32Array; lines: Float32Array; strong: boolean }[] | null = null;
   const fitGroup = new THREE.Group();
   scene3.add(fitGroup);
   function setFitGhosts(list: typeof fitShown): void {
@@ -722,11 +723,12 @@ export function createView(host: HTMLElement) {
     fitShown = list;
     clearGroup(fitGroup);
     for (const g of list ?? []) {
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute("position", new THREE.BufferAttribute(g.triangles, 3));
+      const soup = new THREE.BufferGeometry();
+      soup.setAttribute("position", new THREE.BufferAttribute(g.triangles, 3));
+      const geo = toCreasedNormals(soup, Math.PI / 6); // (round walls shine smoothly, edges stay sharp)
       const edge = new THREE.BufferGeometry();
       edge.setAttribute("position", new THREE.BufferAttribute(g.lines, 3));
-      for (const o of [new THREE.Mesh(geo, ghostMaterial(g.adds, g.strong)), new THREE.LineSegments(edge, ghostLine(g.adds))]) { o.renderOrder = 3; o.raycast = () => {}; fitGroup.add(o); }
+      for (const o of [new THREE.Mesh(geo, ghostMaterial(bodyMaterial(envMap), g.strong)), new THREE.LineSegments(edge, ghostLine())]) { o.renderOrder = 4; /* (after the faces and their tints) */ o.raycast = () => {}; fitGroup.add(o); }
     }
   }
   /** The tools of the cuts as translucent ghosts (`dec_cut_tools`, `in_1348`): one triangle soup, drawn over the model, not written to the depth buffer. */

@@ -14289,3 +14289,8 @@ How a person's corrections should reach a photo trace, and that doing it needs t
 The interface of photo to sketch: one dial, called cleanup, and the rest through sketching (`q_photo_to_cad`).
 
 > Okay, and how can we make the interface really simple? what knobs do we really want to surface to the user? I am thinking literally only the simplify dial which we should probably calll the cleanup dial, and then everything else is inferred later through the sketching interface, what do you think? do you think we need to surface other knobs to them?
+
+## in_3421 — 2026-12-24 — directive
+Surface clearance: the ghost as a shiny amber body, over the body's surface where they coincide, without the teal selection.
+
+> Okay the ghost is very hard to see, can we make it just like a regular body with shiny surfaces but just colored amber and mostly transparent? Also its faces are not dominant, if I do a clearence into a part the clearence ghost surface does not show through the default grey wall, Specifically the end of the pipe doesn't, the inner wally seems to but it seems to merge with the teal selection of the grey body and that looks weird, I think it should let go of the teal, do the translucent amber and make it dominant over the grey body surface when exactly on the same surface but not show through bodies.

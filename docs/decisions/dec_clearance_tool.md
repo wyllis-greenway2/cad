@@ -46,7 +46,9 @@ Then (`in_3418`), which replaces what differs above:
 - The tool is two little lists with rows as the History list's (groups, clearances), each ending in a dashed row that makes a new one. No other rows.
 - Groups are named "Clearance group 1". A clearance is listed as its value then its words ("Clearance value"); renaming changes the words only. Clearance parameters come first in the list.
 
-The AI's choices, not yet seen by the human: a negative clearance tints the face itself (its ghost would lie inside the body); "No group" and "No clearance" rows show only when there is something to take away; hidden faces can no longer be picked through the body.
+The AI's choices, not yet seen by the human: a negative clearance is shown on the face itself (inside the body it could not be seen); "No group" and "No clearance" rows show only when there is something to take away; hidden faces can no longer be picked through the body.
+
+Then (`in_3421`): the ghost is drawn as a body is (shiny), amber and mostly clear, for material added and taken off alike. It lies over a body's surface where the two coincide and never shows through a body. A face that wears its ghost is not also tinted teal.
 
 ## Rationale
 
