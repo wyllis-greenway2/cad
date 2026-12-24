@@ -10905,3 +10905,7 @@ Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date un
 
 ## Handoff 3015
 `in_3453`: the splitter is a mode of its own (`dec_split_screen`): Back to modeling, splits kept in `Scene.splits` apart from the model's steps, own Undo, Update split when the model changes, Export writes the pieces. The History pencil no longer opens it; a split step made before today's change stays in the model until deleted. **Run: typecheck, layers, unused (nothing of it listed), check_i18n, check_words, check_docs; not run in a browser** (`in_1773`). The main risk: a second model (the screen's) on the one kernel thread (`splitAnswered`), orbit and Export there. **Next:** the owner tries it.
+
+## Handoff 3016 — 2026-12-24
+
+`in_3454`: STL, 3MF and OBJ exports carry the clearances (`interaction/fitexport.ts`); STEP, IGES and BREP say they do not. **Shared wiring changed:** the kernel's `exportMesh` answer has `faces` (`evaluate.mjs`, `adapter.ts`), `exportfile.ts`, three export messages in `shared/i18n.ts`. No file was exported to check it, no tests. Checked: typecheck, i18n, words, layers, docs.

@@ -515,7 +515,7 @@ export function exportMesh(graph, quality) {
     for (let i = 0; i < vertices.length; i += 3) for (let k = 0; k < 3; k++) { const v = vertices[i + k]; if (v < lo[k]) lo[k] = v; if (v > hi[k]) hi[k] = v; }
     bbox = { min: lo, max: hi };
   }
-  return { ok: true, vertices, triangles: new Uint32Array(m.triangles), volume: volume(shape), bbox };
+  return { ok: true, vertices, triangles: new Uint32Array(m.triangles), faces: m.faceGroups.map((g) => ({ start: g.start, count: g.count })), volume: volume(shape), bbox }; // (`faces`: index ranges, a face each, so a surface clearance can be put on its own)
 }
 
 /** The final body of a graph (or only the bodies named) as a STEP file (`dec_export_formats`): the exact solid, as bytes; in millimetres or, with `unit` "in", inches. `names` (a body's id to what the lists call it): the products are named so, a single body too; without it they carry the ids, and a single body "model" (`in_2689`, `f360-export-names`). */

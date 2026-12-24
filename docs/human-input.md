@@ -14449,3 +14449,8 @@ Adding a product idea (a mail-in scanning and making service) and asking for mor
 The splitter is a mode of its own, like the drawings: a Back to modeling button, its work kept apart from the model's, and an offer to update when the model changes.
 
 > Also when you go into part splitter, i think it needs to be clear that you are in a different mode kind of like when you are in the drawing mode. It should ahve a button that says "Back to modeling" the work in the splitter and the work in the modeling should be separate although the splitter should offer to update when the model does, just exactly like how the drawing system works.
+
+## in_3454 — 2026-12-24 — directive
+Surface clearance: exports must carry the clearances; asked whether mesh exports already do, the drawn surface being the clearance surface.
+
+> yes the export file need the information so it isn't lost. But also we don't really need to change anything specific for generic stl exports etc because the final surface is already the clearance surface right?

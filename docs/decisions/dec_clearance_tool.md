@@ -58,7 +58,9 @@ Then (`in_3433`):
 - A selected face with a clearance shows the face pull's own number, tagged Reference, and a bubble with the clearance surface's size, tagged Clearance, which opens the list.
 - Clearances are in the circle menu under Fabricate.
 
-The AI's reading, not yet seen by the human: this is a change of what is drawn only. Bodies, measures and exports are of the true model (open: whether export should apply clearances). The true model is drawn whenever anything at all is selected or a tool is open.
+The AI's reading, not yet seen by the human: this is a change of what is drawn. Bodies and measures are of the true model. The true model is drawn whenever anything at all is selected or a tool is open.
+
+Then (`in_3454`): an export carries the clearances. STL, 3MF and OBJ have each face moved by its clearance (`interaction/fitexport.ts`). STEP, IGES and BREP do not yet, and the export message says so: they need the exact faces moved by the kernel (see `prototypes/clearance-offset`).
 
 ## Rationale
 
