@@ -10824,3 +10824,7 @@ Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date un
 
 ## Handoff 2991
 `in_3427`: **the Split and key part screen built** (`dec_split_screen`): ⋯, Fabricate, Split and key part. Grid cuts to a printer size, loose dowels, pieces alone in view. **Run: typecheck, the layers and unused reads (nothing of it listed), check_i18n, check_words, check_docs. Nothing of the screen has run**: the page check the owner allowed was of the old Split body only (`in_1773`). It touches `controller.ts`, `frame.ts` and the state, which everything shares. The History pencil and Export pieces are the least certain. **Next:** a page check of the screen if the owner allows it, then the owner tries it.
+
+## Handoff 2992 — 2026-12-24
+
+`in_3428`: at rest the model is drawn (and picked) with clearances in it (`interaction/fitview.ts`); Reference and Clearance bubbles (`ui/fitbubbles.ts`, `tag` on a chip field); ring item under Fabricate. **Shared wiring changed:** `frame.ts` (scene and mesh at rest), `pointer.ts` (doClick, doHover ask the picked scene). Display only: export and measure are of the true model. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.

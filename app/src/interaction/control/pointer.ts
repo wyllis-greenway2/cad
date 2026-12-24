@@ -1,4 +1,5 @@
 // The pointer intents: hover, click (selecting, or drawing when a tool is armed, or finishing an operation) and the menu.
+import { pickedScene } from "../fitview.ts";
 import { withScreen } from "./handles.ts";
 import { dragTo } from "../gizmo.ts";
 import { startDrag } from "../gizmo.ts";
@@ -143,6 +144,7 @@ const LEAVES: { id: string; label: string; icon: string; op?: OpKind; tool?: Too
   { id: "op:edge", label: "Fillet chamfer", icon: "edge", op: "edge" },
   { id: "op:hollow", label: "Hollow", icon: "hollow", op: "hollow" },
   { id: "op:split", label: "Split body", icon: "split", op: "split" },
+  { id: "fit:tool", label: "Clearances", icon: "clearance" }, // (the surface clearances' list, `dec_clearance_tool`)
   { id: "op:revolve", label: "Revolve", icon: "revolve", op: "revolve" },
   { id: "op:loft", label: "Loft", icon: "loft", op: "loft" },
   { id: "op:sweep", label: "Sweep", icon: "sweep", op: "sweep" },
@@ -209,7 +211,7 @@ const DRIVES: Group = { id: "drives", label: "Drives", icon: "gearbox", items: [
 const WHEELS: Group = { id: "wheels", label: "Wheels, shafts", icon: "wheel", items: ["model:wheel", "model:wheelcut", "model:keyhole", "model:keyshaft"] };
 const CATEGORIES: { id: string; label: string; icon: string; items: (string | Group)[] }[] = [
   { id: "sketch", label: "Sketch", icon: "sketch", items: ["tool:rect", "tool:circle", "tool:polygon", "tool:line", "tool:arc", "tool:spline", "tool:trim", "tool:construction", "op:offset", "tool:project", TEXT_ID, "op:offsetplane"] },
-  { id: "shape", label: "Shape", icon: "body", items: ["op:pushpull", "op:edge", "op:hollow", "op:revolve", "op:loft", "op:sweep", "op:scale", { id: "boolean", label: "Boolean", icon: "union", items: ["combine:add", "combine:subtract", "combine:intersect", "combine:parts"] }, { id: "fabricate", label: "Fabricate", icon: "hammer", items: ["tool:fasteners", "op:split"] }] },
+  { id: "shape", label: "Shape", icon: "body", items: ["op:pushpull", "op:edge", "op:hollow", "op:revolve", "op:loft", "op:sweep", "op:scale", { id: "boolean", label: "Boolean", icon: "union", items: ["combine:add", "combine:subtract", "combine:intersect", "combine:parts"] }, { id: "fabricate", label: "Fabricate", icon: "hammer", items: ["tool:fasteners", "op:split", "fit:tool"] }] },
   { id: "mechanisms", label: "Models", icon: "statue", items: [GEARS, BEARINGS_MENU, DRIVES, WHEELS] }, // (grouped by what they are for, `in_2120`: gears, bearings, drives (an engine is one kind), wheels with their hubs, spokes, bores and shafts; a keyed bore or shaft is meshed from the icon on the part, not from here) // (the gears, and the devices made of them, `in_1145`; the gears were in Sketch and the devices in Shape, Fabricate, Models)
   { id: "place", label: "Move", icon: "move", items: ["op:move", "op:rotate", "motion:align", "motion:play", "motion:link", "motion:pivot", "motion:unpivot", "motion:glue", "motion:unglue", MATES_ID, INSERT_ID, SCREW_ID] },
   { id: "repeat", label: "Repeat", icon: "copy", items: ["op:copy", "clipboard:paste", "op:mirror", "op:linear", "op:circular", "repeat:path", "repeat:independent"] },
@@ -288,6 +290,7 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
     if (r.id.startsWith("model:")) return [r.id, { ...base, enabled: true, why: null }]; // (a dialog for the numbers, `dec_gear_models`)
     if (r.id === "tool:project") return [r.id, { ...base, enabled: true, why: null }]; // (it says itself that it needs an open sketch, and then what to click, `dec_feature_project_edges`)
     if (r.id === TEXT_ID) return [r.id, { ...base, enabled: true, why: null }]; // (it asks for the words itself, and then for the click, `dec_feature_text`)
+    if (r.id === "fit:tool") return [r.id, { ...base, enabled: true, why: null }]; // (a list: it says itself to select a face)
     if (r.id === "tool:fasteners") return [r.id, { ...base, enabled: true, why: null }]; // (it opens a panel that says what to select, `dec_parts_tool`)
     if (r.tool) return [r.id, { ...base, enabled: true, why: null }];
     if (r.select === "similar") { const q = similarTo(sc, sel); return [r.id, { ...base, enabled: q.ok, why: q.ok ? null : q.why }]; }
@@ -441,7 +444,7 @@ const PANE_BUTTON: Record<WorldName, "X" | "Y" | "Z"> = { YZ: "X", XZ: "Y", XY: 
 const isWorldPlane = (sc: Scene, r: Ref): boolean => { const p = sc.parts[r]; return !!p && p.origin === "world" && p.kind === "plane"; };
 
 export function doHover(s: AppState, i: Extract<Intent, { type: "hover" }>, env: Env): AppState {
-  const sc = sceneOf(s.session);
+  const sc = pickedScene(s); // (what is seen: with nothing in hand, the model with its clearances)
   const pv = projector(s.cam, env.w, env.h).view(i.x, i.y);
   // a little pane of another world plane under the pointer lights up and takes the pointer: nothing else is hovered through it (`in_190`)
   const pane = !s.tool && !s.op && !s.drag ? paneUnder(s, i.x, i.y, env) : null;
@@ -877,7 +880,7 @@ export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env:
     s = { ...s, awaiting: null, session: { ...s.session, message: null } };
   }
   if (s.box) s = { ...s, box: null }; // (held, but never moved: an ordinary click)
-  const sc = sceneOf(s.session);
+  const sc = pickedScene(s); // (what is seen: with nothing in hand, the model with its clearances)
   // an operation chosen from the menu is waiting for what it needs (`in_464`): what is clicked is given to it; on nothing, what there is starts it (or it is let go)
   if (s.picking && !s.tool && !s.op && !s.repeat) {
     const under = candidatesAt(sc, projector(s.cam, env.w, env.h).view(i.x, i.y), pickOpts(s)).filter((c) => sc.parts[c.ref]?.origin !== "world"); // (a world plane under the pointer is the background, not a thing)

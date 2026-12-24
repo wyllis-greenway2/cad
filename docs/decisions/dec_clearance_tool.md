@@ -52,6 +52,14 @@ Then (`in_3421`): the ghost is drawn as a body is (shiny), amber and mostly clea
 
 Then (`in_3424`): the two lists are drop downs, closed until pressed; closed, each says the group and the clearance of what is at hand.
 
+Then (`in_3428`):
+
+- With nothing in hand the model is drawn with its clearances; the true surfaces are not seen. A click on what is seen picks the true face, and editing is always of the true face.
+- A selected face with a clearance shows the face pull's own number, tagged Reference, and a bubble with the clearance surface's size, tagged Clearance, which opens the list.
+- Clearances are in the circle menu under Fabricate.
+
+The AI's reading, not yet seen by the human: this is a change of what is drawn only. Bodies, measures and exports are of the true model (open: whether export should apply clearances). The true model is drawn whenever anything at all is selected or a tool is open.
+
 ## Rationale
 
 The human's words: the model stays in its "perfect size true form", and the modified surface is shown without getting in the way of working on the true one.

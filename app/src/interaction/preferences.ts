@@ -50,6 +50,7 @@ export const KEY_ACTIONS: KeyAction[] = [
   { id: "hollow", label: "Hollow", group: "Shape", run: "op:hollow" }, { id: "split", label: "Split body", group: "Shape", run: "op:split" }, { id: "revolve", label: "Revolve", group: "Shape", run: "op:revolve" }, { id: "loft", label: "Loft", group: "Shape", run: "op:loft" }, { id: "sweep", label: "Sweep", group: "Shape", run: "op:sweep" },
   { id: "booleanAdd", label: "Boolean: Add", group: "Shape", run: "combine:add" }, { id: "booleanSubtract", label: "Boolean: Subtract", group: "Shape", run: "combine:subtract" }, { id: "booleanIntersect", label: "Boolean: Intersect", group: "Shape", run: "combine:intersect" }, { id: "booleanParts", label: "Boolean: Parts", group: "Shape", run: "combine:parts" },
   { id: "fasteners", label: "Fastener tool", group: "Shape", run: "tool:fasteners" },
+  { id: "clearances", label: "Clearances", group: "Shape", run: "fit:tool" },
   { id: "play", label: "Play", group: "Motion", run: "motion:play" }, { id: "linkJoints", label: "Link joints", group: "Motion", run: "motion:link" },
   { id: "pivot", label: "Pivot / stop turning", group: "Motion", run: "motion:pivot" }, { id: "glue", label: "Glue / unglue", group: "Motion", run: "motion:glue" }, // (one button for a thing and its undoing in the ring, `in_2110`: one key here)
   // the assembly aids of the ring's Move group (`dec_feature_assembly_aids`, `in_2704`): no key at first, as the rest of the ring (`in_2705`)
