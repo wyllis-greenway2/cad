@@ -6685,4 +6685,7 @@ export const DE: Record<string, string> = {
   "Thick ghosts": "Dicke Geisterflächen",
   "Click to rename": "Zum Umbenennen klicken",
   "{0}, faces: {1}": "{0}, Flächen: {1}",
+  "Change clearance for all {0} of group {1}?": "Spiel für alle {0} der Gruppe {1} ändern?",
+  "No, start as new group": "Nein, neue Gruppe beginnen",
+  "Show all parameters": "Alle Parameter zeigen",
 };

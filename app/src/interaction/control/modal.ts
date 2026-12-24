@@ -1,5 +1,5 @@
 // Tools and operations that take typing: starting them, typed keys, finishing, cancelling; and the edits that do not depend on the pointer (delete, undo, relations).
-import { fitAct, pullCommand, type FitChange } from "../fits.ts";
+import { fitAct, pullDone, type FitChange } from "../fits.ts";
 import { initialClick } from "../selection.ts";
 import { t } from "../../shared/i18n.ts";
 import { sketchesOfStep, sketchOfSelection, planeOfSketch, sketchShown, toolSketchIds } from "../../operation/ownership.ts";
@@ -912,6 +912,7 @@ export function doEscape(s: AppState): AppState {
   if (s.building) return { ...s, building: null, tool: madeTo(s.tool, s.session), session: { ...s.session, message: "stopped: the parts made so far stay (Undo takes them back, one at a time)" } }; // (a model made a part at a time)
   if (s.menu) return { ...s, menu: null };
   if (s.fitting?.pull) return { ...s, fitting: { ...s.fitting, pull: null } }; // (the arrow being pulled is let go of, nothing changes)
+  if (s.fitting?.ask) return { ...s, fitting: { ...s.fitting, ask: null } };
   if (s.fitting) return s.fitting.click.selection.length ? { ...s, fitting: { ...s.fitting, click: initialClick() } } : { ...s, fitting: null, panel: null }; // (first the picked faces are let go, then the tool)
   if (s.dragSelect) return { ...s, dragSelect: false, session: { ...s.session, message: null } };
   if (s.alignGap !== undefined) return { ...s, alignGap: undefined, session: { ...s.session, message: null } }; // (the gap being typed for an alignment is given up, `multi-typed-number-after-align-pushes-faces`)
@@ -1541,7 +1542,7 @@ export function doFitPull(s: AppState): AppState {
   const pull = s.fitting?.pull;
   if (!pull) return s;
   const state = { ...s.fitting!, pull: null };
-  return fitDone({ ...s, fitting: state }, pullCommand(sceneOf(s.session), state, pull.value));
+  return fitDone({ ...s, fitting: state }, pullDone(sceneOf(s.session), state, pull.value));
 }
 /** A row of the open list: a body is selected, a step is taken out of the history. */
 /** Choose a sketch (`in_621`): its drawn parts (the outer lines or the circle, and the figures inside it) are selected and it is shown in the picture, so it can be looked at, measured and held by constraints as any drawn figure. `id` is `fig:<step>:<which figure of the step>`, or the face of a figure no step has taken. */

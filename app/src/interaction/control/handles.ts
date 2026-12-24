@@ -471,7 +471,7 @@ export function doDragMove(s: AppState, i: Extract<Intent, { type: "orbit" }>, e
 }
 
 /** An arrow seen nearly end-on moves its value a lot for a little pointer movement (the pointer's ray meets its line a long way along it): such a drag follows the pointer across the screen at a steady rate instead. */
-function withScreen(d: Drag, h: Handle, pr: ReturnType<typeof projector>, x0: number, y0: number, heightPx: number): Drag {
+export function withScreen(d: Drag, h: Handle, pr: ReturnType<typeof projector>, x0: number, y0: number, heightPx: number): Drag {
   if (h.kind !== "arrow" || h.ratio) return d;
   const [a, b] = [pr.project(h.points[0]!), pr.project(h.points[1]!)];
   const world = Math.hypot(h.points[1]![0] - h.points[0]![0], h.points[1]![1] - h.points[0]![1], h.points[1]![2] - h.points[0]![2]);

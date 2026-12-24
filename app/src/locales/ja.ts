@@ -6685,4 +6685,7 @@ export const JA: Record<string, string> = {
   "Thick ghosts": "厚いゴースト",
   "Click to rename": "クリックで名前を変更",
   "{0}, faces: {1}": "{0}、面: {1}",
+  "Change clearance for all {0} of group {1}?": "グループ {1} の {0} 面すべてのクリアランスを変えますか？",
+  "No, start as new group": "いいえ、新しいグループにする",
+  "Show all parameters": "すべてのパラメーターを表示",
 };

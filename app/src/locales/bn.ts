@@ -6685,4 +6685,7 @@ export const BN: Record<string, string> = {
   "Thick ghosts": "মোটা ভূত-আকার",
   "Click to rename": "নাম বদলাতে ক্লিক করুন",
   "{0}, faces: {1}": "{0}, তল: {1}",
+  "Change clearance for all {0} of group {1}?": "গ্রুপ {1}-এর সব {0}টির ফাঁক বদলাবেন?",
+  "No, start as new group": "না, নতুন গ্রুপ শুরু করুন",
+  "Show all parameters": "সব প্যারামিটার দেখান",
 };

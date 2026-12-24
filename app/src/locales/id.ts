@@ -6685,4 +6685,7 @@ export const ID: Record<string, string> = {
   "Thick ghosts": "Bayangan tebal",
   "Click to rename": "Klik untuk ganti nama",
   "{0}, faces: {1}": "{0}, muka: {1}",
+  "Change clearance for all {0} of group {1}?": "Ubah celah semua {0} di grup {1}?",
+  "No, start as new group": "Tidak, mulai grup baru",
+  "Show all parameters": "Tampilkan semua parameter",
 };

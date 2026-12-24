@@ -6685,4 +6685,7 @@ export const DA: Record<string, string> = {
   "Thick ghosts": "Tykke skygger",
   "Click to rename": "Klik for at omdøbe",
   "{0}, faces: {1}": "{0}, flader: {1}",
+  "Change clearance for all {0} of group {1}?": "Skift frigang for alle {0} i gruppen {1}?",
+  "No, start as new group": "Nej, start en ny gruppe",
+  "Show all parameters": "Vis alle parametre",
 };

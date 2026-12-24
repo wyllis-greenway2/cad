@@ -6685,4 +6685,7 @@ export const TH: Record<string, string> = {
   "Thick ghosts": "เงาผิวหนา",
   "Click to rename": "คลิกเพื่อเปลี่ยนชื่อ",
   "{0}, faces: {1}": "{0}, ผิว: {1}",
+  "Change clearance for all {0} of group {1}?": "เปลี่ยนระยะเผื่อของทั้ง {0} ในกลุ่ม {1} หรือไม่",
+  "No, start as new group": "ไม่ เริ่มกลุ่มใหม่",
+  "Show all parameters": "แสดงพารามิเตอร์ทั้งหมด",
 };

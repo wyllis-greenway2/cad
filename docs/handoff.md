@@ -10785,4 +10785,12 @@ Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date un
 
 ## Handoff 2981 — 2026-12-24
 
-`in_3413`: the M64 screw now makes a solid (a cylinder no longer takes in the first band of a small round; a round is also looked for about a found cylinder's axis). The shaft coupler is **only half done**: all its triangles are recognised, but no solid is made, because two equal holes cross on curves that are neither lines nor circles; spline edges were tried and not kept (the bore's face came out wrong). 30 of 31. **Not tried in a page.** Checked: typecheck, docs, layers; node scripts on samples.
+`in_3413`: the owner ran the page; a "one circle" suggestion joined two small corners into one huge circle. Mended in `prototypes/photo-outline` (checked in node, not in a browser). Large-shapes-first perfecting is under discussion, not built. Checked: the scripts parse, `run.ts`, docs.
+
+## Handoff 2982 — 2026-12-24
+
+`in_3414`: clearance pull asks before changing a whole group; the arrow uses the face pull's drag (`withScreen` in `control/handles.ts` is now exported); the clearance drop down filters, with "Show all parameters"; thick ghosts off by default. Parameter types in general: asked of the human, not built. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
+
+## Handoff 2983 — 2026-12-24
+
+`in_3416`: the M64 screw now makes a solid (a cylinder no longer takes in the first band of a small round; a round is also looked for about a found cylinder's axis). The shaft coupler is **only half done**: all its triangles are recognised, but no solid is made, because two equal holes cross on curves that are neither lines nor circles; spline edges were tried and not kept (the bore's face came out wrong). 30 of 31. **Not tried in a page.** Checked: typecheck, docs, layers; node scripts on samples.

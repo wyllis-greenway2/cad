@@ -6685,4 +6685,7 @@ export const ZH: Record<string, string> = {
   "Thick ghosts": "加厚虚影",
   "Click to rename": "单击重命名",
   "{0}, faces: {1}": "{0}，面：{1}",
+  "Change clearance for all {0} of group {1}?": "更改组 {1} 中全部 {0} 个面的间隙？",
+  "No, start as new group": "否，另起新组",
+  "Show all parameters": "显示所有参数",
 };

@@ -6685,4 +6685,7 @@ export const TR: Record<string, string> = {
   "Thick ghosts": "Kalın hayaletler",
   "Click to rename": "Yeniden adlandırmak için tıklayın",
   "{0}, faces: {1}": "{0}, yüz: {1}",
+  "Change clearance for all {0} of group {1}?": "{1} grubundaki {0} yüzün tümünün boşluğu değişsin mi?",
+  "No, start as new group": "Hayır, yeni grup başlat",
+  "Show all parameters": "Tüm parametreleri göster",
 };

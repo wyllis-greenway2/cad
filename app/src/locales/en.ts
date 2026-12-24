@@ -6685,4 +6685,7 @@ export const EN: readonly string[] = [
   "Thick ghosts",
   "Click to rename",
   "{0}, faces: {1}",
+  "Change clearance for all {0} of group {1}?",
+  "No, start as new group",
+  "Show all parameters",
 ];

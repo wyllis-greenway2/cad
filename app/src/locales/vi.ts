@@ -6685,4 +6685,7 @@ export const VI: Record<string, string> = {
   "Thick ghosts": "Bóng mờ dày",
   "Click to rename": "Bấm để đổi tên",
   "{0}, faces: {1}": "{0}, mặt: {1}",
+  "Change clearance for all {0} of group {1}?": "Đổi khe hở cho cả {0} mặt của nhóm {1}?",
+  "No, start as new group": "Không, tạo nhóm mới",
+  "Show all parameters": "Hiện mọi tham số",
 };

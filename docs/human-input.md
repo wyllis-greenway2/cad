@@ -14249,7 +14249,22 @@ Answering "Should I build both into the prototype?" (perfecting picked pieces an
 
 > okay now let's go back to improving the screws
 
-## in_3413 — 2026-12-24 — directive
+## in_3413 — 2026-12-24 — preference
+After trying "Perfect all" in the page (two screenshots attached, not kept: one suggestion joined two corners into a huge circle). Proposes perfecting from large shapes to small (`q_photo_to_cad`).
+
+> Okay its closer, the top checkmark really messed up in this example though, it seems like it should know its not perfecting anything if it is this far off. Also could there be a better simpler way to perfect it? maybe based off basic shapes going from largest to smallest so that large shapes establish themselves and smaller ones are details owned by them? For example the overall shape is close to a rectangle, and if it seems like a perfect rectangle then maybe just make one, then you know that the corners are rounded, but the rounds must belong to the rectangle so you know where to put them, you can decide if they are the same radius round or not, then you have the holes, which if they are close to offset from the rectangle you can just say they are, then you have the two joined circle things, which again if they seem to share edge distance relationships that are very close to the rectangle then they can be centered and positioned perfectly to it, and then you can check for other things like if the things are close to mirror, or if straight edges joint the two circles better then curves etc. What are some creative perspectives we can use to think about part assembly methods like this? Where we take literal information honestly without guessing, but then if you do guess it tries to fit based off holistic information it can see
+
+## in_3414 — 2026-12-24 — directive
+Surface clearance, after the second version: confirm before changing a whole group, parameter types, the arrow moves like a face pull.
+
+> Okay if you pull a face that is part of a group I think it should ask confirmation from the user, Change clearance for all [8] of group [x] ? Yes, or No, start as new group.  I think maybe we should have parameter types? and clearance parameters can filter on that or show all? Why step the arrow movement? why not just let move like any other face pull?
+
+## in_3415 — 2026-12-24 — preference
+Proposes a simplicity slider for the photo trace, in three layers: shapes, sizes, positions (`q_photo_to_cad`).
+
+> Maybe this would be like a simplicity slider? Basically how much similar stuff snaps to the same at what ranges? So there could be an object detection perfection snap, when is something probably just a regular circle, rectangle, square, straight line etc, when are those shapes probably the same size, and then there is position of those shapes into a composure with similar rules but for position such as inset closeness, symmetry closeness, alignment and parallel, basically similar rules to our sketching snapping guides actually.
+
+## in_3416 — 2026-12-24 — directive
 
 (answering "Should I fix the M64 screw and shaft coupler next?")
 
