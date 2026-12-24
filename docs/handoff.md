@@ -10707,3 +10707,21 @@ The Boolean fault mended (`in_3364`, `in_3365`): merging faces in a boolean rewr
 ## Handoff 2959 — 2026-12-24
 
 `in_3372`: the file doctor is to go into `app/`, the screws after; the UI plan was asked for first. Proposed, not approved, nothing built: offered at import and from the import's pencil, preview with each surface switchable, the fine result saved as STL or 3MF first (the app cannot hold it as a body of triangles), an editable solid after. Checked: check_docs.
+
+## Handoff 2960
+`in_3373`: **brainstorm of a part splitter** (no code, no tests run). Recorded as the open `q_part_splitter` (the AI's proposal, nothing approved): cuts, joints and pieces; machine limits as plain data; joints as data with the ways they come apart; an assembly-order check; manual first. It bears on `dec_manufacturing_prep` point 2 (the split in a manufacturing version) and `in_1796` (the human then called the print splitter the less valuable route). **Next:** the human answers what "puzzle" means, where the parts come from, and whether it is a modeling tool or part of a print route.
+
+## Handoff 2961
+`in_3374`: **the splitter's first version is for 3D printing** (`dec_splitter_print_first`), and a look at other tools (no code, no tests run). Findings are in `q_part_splitter`, sources indexed. Most user evidence is GitHub issues; Reddit and the maker forums were not read (forum and help pages were blocked by the environment's network). **Next:** ask whether the parts to split are mostly modelled here or downloaded meshes, then propose the first slice.
+
+## Handoff 2962
+`in_3375`: **auto and manual splitting, interchangeable** (`dec_splitter_auto_and_manual`; no code, no tests run). The AI's proposal for how is in `q_part_splitter`: one list of cuts and joints in a split step, automatic only writes into it. **Next:** the human says whether automatic choices update on their own when the part changes, and whether to start building.
+
+## Handoff 2963
+`in_3376`: automatic cuts and joints **wait until asked** before redoing themselves (added to `dec_splitter_auto_and_manual`; no code, no tests run). The rest of the design in `q_part_splitter` is still a proposal. **Next:** the human's go-ahead to build step 1 (one flat cut by hand, two pieces).
+
+## Handoff 2964
+`in_3377`: **step 1 of the part splitter built in `next/`** (`dec_split_step`): a `split` engine step, `slice` in the kernel wrapper, the **Split body** tool. **Only `npm run typecheck` and `check_docs` were run: nothing has been run in the kernel or the browser** (`in_1773`). It touches what everything shares (`engine.ts`, `kernel.ts`, `main.ts`), so a testing session is worth asking for. **Next:** the human tries it; then dowel joints by hand (step 2).
+
+## Handoff 2965
+`in_3378`: **the part splitter's step 1 merged into `claude/exciting-ptolemy-rdfums`** from `claude/bold-heisenberg-a1bz9b`, for the human to try. Renumbered: its inputs `in_1850` to `in_1854` are now `in_3373` to `in_3377`, its handoffs 1565 to 1569 are now 2960 to 2964 (commit messages keep the old numbers). Code conflicts joined; `splitOp` rewritten to this branch's `Operation` (named numbers, a pull handle). **Only `npm run typecheck` and `check_docs` were run: the split has never run in the kernel or the browser.**

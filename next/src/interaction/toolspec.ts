@@ -195,6 +195,15 @@ const FIXED: ToolSpec[] = [
     needs: [{ pick: "body", ask: "Select the body to move or turn" }],
   },
   {
+    id: "split",
+    icon: "scissors",
+    label: "Split body",
+    group: "model",
+    kind: "face",
+    arg: "body:split",
+    needs: [{ pick: "face", ask: "Select a flat face to cut parallel to" }],
+  },
+  {
     id: "sketch-face",
     icon: "sketch",
     label: "Sketch on a face",

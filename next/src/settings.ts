@@ -135,6 +135,7 @@ export const settings = {
   }, // (a bubble stands clear of an arrow shorter than `arrowClearPx`, `arrowSidePx` to the side of its middle)
   // a pull arrow is dragged by the pointer's movement along the arrow as it looks on the screen; an arrow pointing nearly at the camera looks short, so a movement is counted as no more than this share of the screen's mm to the pixel (else a small movement is a huge pull)
   pull: { minGain: 0.5 },
+  split: { gapMm: 10 }, // (the room between the pieces of a split body, and between them and the body they copy)
   /** the render ladder (`dec_render_ladder`): what is drawn of each body, and how much of it */
   ladder: {
     /** what all the bodies drawn may cost together, in triangles (a fat line's segment counts `segmentCost` of them, as measured in `docs/rebuild/render_measurements.md`); fixed here until the adaptive ceiling is built */

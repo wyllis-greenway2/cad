@@ -37,9 +37,10 @@ const TITLE: Record<string, string> = {
   sweep: "Sweep",
   move: "Move",
   turn: "Turn",
+  split: "Split",
 };
 /** what a step's number is called on its row (a key not here is its own name) */
-const NUMBER_LABEL: Record<string, string> = { d: "Distance", size: "Size", size2: "Second distance", t: "Wall", n: "Bodies", k: "Scale", deg: "Whole turn" };
+const NUMBER_LABEL: Record<string, string> = { d: "Distance", size: "Size", size2: "Second distance", t: "Wall", n: "Bodies", k: "Scale", deg: "Whole turn", gap: "Gap between pieces" };
 const ICON: Record<string, string> = {
   sketch: "sketch",
   sketchPolygon: "sketch",
@@ -55,6 +56,7 @@ const ICON: Record<string, string> = {
   revolve: "revolve",
   loft: "loft",
   sweep: "sweep",
+  split: "scissors",
 };
 
 export function rowsOf(steps: readonly Step[], snap: readonly StepSnap[]): Row[] {
