@@ -25,6 +25,15 @@ The human tried the look in `prototypes/clearance-ghost` and said it looks right
 
 Open points are in `q_clearance_families`.
 
+## The second version (`in_3408`), after the first was tried
+
+- The tool is a list, **Clearances**, under the History list's "…" button.
+- **A clearance is a parameter** (`dec_named_parameters`). Clearance groups are the tool's own, not the selection groups: picking one face picks only it.
+- A drop down and a button for the group, the same for the clearance. Pulling a picked face's arrow sets its clearance, making the group and the clearance if there are none.
+- Groups and clearances are renamed by a click on the name and taken away by the trash can.
+
+The AI's choices, not yet seen by the human: a pull on a face already in a group changes that group's clearance, so all its faces follow; the separate sets of values of the first version are gone; a face is in one group at most.
+
 ## Rationale
 
 The human's words: the model stays in its "perfect size true form", and the modified surface is shown without getting in the way of working on the true one.

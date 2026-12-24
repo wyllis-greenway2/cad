@@ -2,6 +2,7 @@
 import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
 import type { Scene, Step, Relation } from "./scene.ts";
+import { removeClearance, renameClearance } from "./fits.ts";
 import { evaluate, evaluateAll, nameOk, usesOf } from "./parameters.ts";
 
 /** The values of the scene's parameters. */
@@ -78,8 +79,28 @@ export function removeParameter(s: Scene, name: string): Result<Scene> {
   if (step) return err(`step ${step.id} uses ${name}`);
   const rel = s.relations.find((r) => r.link !== undefined && usesOf(r.link).includes(name));
   if (rel) return err(`a dimension of a sketch (${rel.kind}, ${rel.link}) uses ${name}`);
+  const fit = s.fits?.groups.find((g) => g.clearance === name);
+  if (fit) return err(`the clearance group ${fit.name} uses ${name}`);
   const { [name]: _gone, ...rest } = s.parameters!;
-  return ok(withParameters(s, rest));
+  return ok(withParameters(s.fits ? { ...s, fits: removeClearance(s.fits, name) } : s, rest));
+}
+
+/** The name changes wherever it stands: its own entry, the formulas of parameters, steps and dimensions, and the clearances. */
+export function renameParameter(s: Scene, from: string, to0: string): Result<Scene> {
+  const to = to0.trim(), defs = s.parameters ?? {};
+  if (!(from in defs)) return err(`parameter ${from} does not exist`);
+  if (to === from) return ok(s);
+  if (!nameOk(to)) return err(`"${to}" cannot be a parameter's name: use a word of letters, digits and _ that does not start with a digit, and is not a function or pi`);
+  if (to in defs) return err(`parameter ${to} already exists`);
+  const word = new RegExp(`(?<![A-Za-z0-9_])${from}(?![A-Za-z0-9_(])`, "g"); // (a parameter's name is letters, digits and _ only)
+  const re = (f: string): string => f.replace(word, to);
+  return ok({
+    ...s,
+    parameters: Object.fromEntries(Object.entries(defs).map(([n, f]) => [n === from ? to : n, re(f)])),
+    steps: s.steps.map((st) => (st.links ? { ...st, links: Object.fromEntries(Object.entries(st.links).map(([k, f]) => [k, re(f)])) } : st)),
+    relations: s.relations.map((r) => (r.link === undefined ? r : { ...r, link: re(r.link) })),
+    ...(s.fits ? { fits: renameClearance(s.fits, from, to) } : {}),
+  });
 }
 
 export function linkParam(s: Scene, id: string, key: string, expr: string | null): Result<Scene> {

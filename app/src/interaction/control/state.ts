@@ -100,7 +100,7 @@ export interface AppState {
   /** the surface clearance tool is open (`dec_clearance_tool`) */
   fitting: FitState | null;
   /** the list open from the ⋯ menu (`in_132`) */
-  panel: "bodies" | "history" | "sketches" | "groups" | "parameters" | "constraints" | "measure" | null;
+  panel: "bodies" | "history" | "sketches" | "groups" | "parameters" | "constraints" | "measure" | "fits" | null;
   /** a repeat being set up: it goes on until Apply or Cancel, and you can work in the world meanwhile (`in_141`) */
   repeat: Repeat | null;
   /** independent copies of a repeat just applied: made in the kernel, where the body is exported (`in_2685`) */

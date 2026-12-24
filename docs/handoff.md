@@ -10762,3 +10762,7 @@ Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date un
 ## Handoff 2975 — 2026-12-24
 
 `in_3406`: a prototype of CAD from a photo, `prototypes/photo-outline` (one HTML file, a flat part to a DXF sketch; `q_photo_to_cad`). Measured on synthetic photos only (within 0.04 mm); **no real photo tried, the page not opened in a browser.** `app/` not touched. Checked: the scripts parse, `run.ts`, docs.
+
+## Handoff 2976 — 2026-12-24
+
+`in_3408`: surface clearance, second version (`dec_clearance_tool`): a list under the History "…", clearances are parameters (new command `renameParameter`), its own groups, a pull arrow. `ui/fitpanel.ts` is gone. Projects from the first trial open without its clearances. **Shared wiring changed:** `controller.ts` (orbit, dragEnd, rename, the panel kept with the tool), `frame.ts` (gizmo, panel), `ui/panel.ts`, `paramscene.ts`. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
