@@ -4,7 +4,7 @@ import { splitAnswered, splitCanStep, splitExport } from "./interaction/splitscr
 import { createFitBubbles } from "./ui/fitbubbles.ts";
 import { allBounds } from "./interaction/lastseen.ts";
 import { useRegions } from "./interaction/regions.ts";
-import { typedLength } from "./shared/units.ts";
+import { typedLength, lengthSetText } from "./shared/units.ts";
 import { createBus } from "./shared/events.ts";
 import type { RawInput } from "./shared/input.ts";
 import type { Intent } from "./shared/input.ts";
@@ -114,6 +114,9 @@ import { createPreviewBar } from "./ui/previewbar.ts";
 import { createMotionBar } from "./ui/motionbar.ts";
 import { createExplodeBar } from "./ui/explodebar.ts";
 import { createSplitPanel } from "./ui/splitpanel.ts";
+import { createScanPanel, type ScanShown } from "./ui/scanpanel.ts";
+import { readPhoto, type Photo } from "./platform/photo.ts";
+import { CLEANUPS, cleanUp, makeScanSketch, tracePhoto, type ScanResult } from "./interaction/scan.ts";
 import { createDoctor } from "./doctor-page.ts";
 import { deflateSync, inflateSync } from "fflate";
 import { setZip } from "./shared/zip.ts";
@@ -552,6 +555,7 @@ function menuPick(id: string): void {
   if (id === "settings" || id === "settingspage") settingsPage.open(); // (straight to the Settings page, which has Parameters and Cache as sections, `in_2779`)
   else if (id === "constraints") dispatch({ type: "runAction", id: "constraints" });
   else if (id === "export") void exportDialogFlow();
+  else if (id === "scan:part") scanOpen(); // (`dec_scan_part`)
   else if (id === "import" || id === "projects") menu.again([], openRows()); // (Open: New project, Browse files and Recents, `in_2751`)
   else if (id === "recents") void projectsList(); // (the projects kept here, to open one)
   else if (id === "browse") void importDialogFlow();
@@ -595,7 +599,7 @@ function ringPick(id: string): void {
   dispatch({ type: "runAction", id });
 }
 /** the rows of the ⋯ list and of the lists under it that a key can be given (`KEY_ACTIONS`, `run`) */
-const MENU_KEYS = new Set(["import", "backupall", "drawings", "projectnew", "parameters", "settingspage", "learn", "fullscreen", "clearAnswers", "laser", "laserLayers", "laserTable", "hard:clearance"]);
+const MENU_KEYS = new Set(["scan:part", "import", "backupall", "drawings", "projectnew", "parameters", "settingspage", "learn", "fullscreen", "clearAnswers", "laser", "laserLayers", "laserTable", "hard:clearance"]);
 /** one button for a thing and its undoing in the ring (`in_2110`), so one key: the one of the pair that the ring shows now is run */
 const KEY_PAIRS: Record<string, string> = { "motion:pivot": "motion:unpivot", "motion:glue": "motion:unglue" };
 /**
@@ -835,6 +839,48 @@ const backButton = createBackTo3dButton(document.getElementById("bottombar")!, (
 const groupButtons = createGroupButtons(document.getElementById("bottombar")!, (id) => dispatch({ type: "runAction", id }));
 const isolateButtons = createIsolateButtons(document.getElementById("bottombar")!, () => dispatch({ type: "runAction", id: ISOLATE_ID }));
 const splitPanel = createSplitPanel(document.body, (i) => dispatch(i), () => void exportDialogFlow()); // (`dec_split_screen`)
+// Scan part (`dec_scan_part`): the photo and its trace are kept while the page is, so the screen comes back as it was left
+const scan: { photo: Photo | null; traced: ReturnType<typeof tracePhoto>; result: ScanResult | null; level: number; width: string; note: string | null } = { photo: null, traced: null, result: null, level: 1, width: "", note: null };
+const SCAN_HELP = "A flat part on a plain background, shot from above.";
+const scanShown = (): ScanShown => ({ picture: scan.photo?.picture ?? null, lines: scan.result?.lines ?? [], note: scan.note ? t(scan.note) : null });
+const scanPanel = createScanPanel(document.body, CLEANUPS, {
+  choose: () => void scanChoose(),
+  cleanup: (level) => { scan.level = level; if (scan.traced) scan.result = cleanUp(scan.traced, level); scanPanel.show(scanShown()); },
+  make: (width) => scanMake(width),
+  close: () => scanPanel.close(),
+});
+function scanOpen(): void {
+  closeMenus();
+  if (state.splitScreen) dispatch({ type: "splitScreen", do: "back" });
+  if (state.exploded !== null) return say(EXPLODED_SAYS);
+  scan.note = scan.result ? null : SCAN_HELP;
+  scanPanel.open(scan.level, scan.width || lengthSetText(100));
+  scanPanel.show(scanShown());
+}
+async function scanChoose(): Promise<void> {
+  const file = await webFiles.pick("image/*");
+  if (!file) return;
+  const photo = await readPhoto(file.bytes);
+  if (!photo) { scan.note = "This picture cannot be read."; return scanPanel.show(scanShown()); }
+  Object.assign(scan, { photo, traced: null, result: null, note: "Tracing the photo…" });
+  scanPanel.show(scanShown());
+  await new Promise((done) => requestAnimationFrame(() => setTimeout(done))); // (the words are on the page before the trace holds it)
+  scan.traced = tracePhoto(photo);
+  scan.result = scan.traced && cleanUp(scan.traced, scan.level);
+  scan.note = scan.result ? null : "No part was found. Try a plainer background.";
+  scanPanel.show(scanShown());
+}
+function scanMake(width: string): void {
+  if (!scan.result) return;
+  const mm = typedLength(width);
+  if (mm === null || !(mm > 0)) { scan.note = "Type the width of the part."; return scanPanel.show(scanShown()); }
+  scan.width = width;
+  const done = makeScanSketch(state.session, scan.result, mm);
+  if (!done.made) { scan.note = "The sketch could not be made."; return scanPanel.show(scanShown()); }
+  state = { ...state, session: { ...done.session, message: "Sketch made from the photo" } };
+  dirty = true;
+  scanPanel.close();
+}
 const backToModeling = createBackToModelingButton(document.getElementById("bottombar")!, () => dispatch({ type: "splitScreen", do: "back" }));
 const explodeBar = createExplodeBar(document.body, (amount) => dispatch({ type: "explodeAt", amount }), () => dispatch({ type: "runAction", id: EXPLODE_ID }), () => dispatch({ type: "explodeReset" })); // (the exploded view: Reset, one slider and the way back, `dec_feature_assembly_aids`)
 const exitExploded = createExitExplodedButton(document.getElementById("bottombar")!, () => dispatch({ type: "runAction", id: EXPLODE_ID }));

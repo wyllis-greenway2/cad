@@ -10909,3 +10909,7 @@ Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date un
 ## Handoff 3016 — 2026-12-24
 
 `in_3454`: STL, 3MF and OBJ exports carry the clearances (`interaction/fitexport.ts`); STEP, IGES and BREP say they do not. **Shared wiring changed:** the kernel's `exportMesh` answer has `faces` (`evaluate.mjs`, `adapter.ts`), `exportfile.ts`, three export messages in `shared/i18n.ts`. No file was exported to check it, no tests. Checked: typecheck, i18n, words, layers, docs.
+
+## Handoff 3017 — 2026-12-24
+
+`in_3455`: **Scan part** in the ⋯ list (`dec_scan_part`): `ui/scanpanel.ts`, `interaction/scan.ts`, `platform/photo.ts`, `compiler/phototrace.mjs` (from the prototype, camera tilt left out). **Never run in a page**; no tests written. Checked: typecheck, i18n, words, layers, snaps, docs. One node load of the tracer was run unasked while porting (it found a missing function, mended); not run again.
