@@ -1539,14 +1539,16 @@ const OPS = {
         prisms.delete(ownKey); prisms.set(ownKey, kept);
         if (ctx.roleFigs) for (const [k, v] of kept.roles) if (!ctx.roleFigs.has(k)) ctx.roleFigs.set(k, v);
         kernelStats.prismsReused++;
-        return deepCopy(kept.solid); // (the kernel's booleans change the shapes they are given: a kept solid is handed out as a copy of its own)
+        ctx.keptTool = true;
+        return deepCopy(ctx.asUsed ? kept.used : kept.solid); // (the kernel's booleans change the shapes they are given: a kept solid is handed out as a copy of its own)
       }
       kernelStats.prismsBuilt++;
       const had = new Set(ctx.roleFigs ? ctx.roleFigs.keys() : []);
       let sld = prism(op.profile, op.holes, dist, back);
       for (const f of op.also ?? []) sld = sld.fuse(prism(f.profile, f.holes, f.distance === undefined ? dist : resolve(f.distance, ctx.params), back)); // siblings extruded together (each may have a depth of its own, `in_351`)
       if (ownKey) {
-        prisms.set(ownKey, { solid: sld, roles: ctx.roleFigs ? [...ctx.roleFigs.entries()].filter(([k]) => !had.has(k)) : null });
+        // kept as it was built, by a copy made before any boolean has had it (`used`, the one this step's booleans are given, is what they have changed: a cut that reused that lost a body)
+        prisms.set(ownKey, { solid: deepCopy(sld), used: sld, roles: ctx.roleFigs ? [...ctx.roleFigs.entries()].filter(([k]) => !had.has(k)) : null });
         keepWithin(prisms, ownKey, sld);
       }
       return sld;
@@ -4874,10 +4876,25 @@ export function compile(graph, quick = false, enough = null) {
       if (!OPS[op.type]) throw new Error(`unknown op type ${op.type}`);
       beginStages();
       watchRounds();
-      ctx.roleFigs = graph.names && (op.type === "extrude" || op.type === "revolve" || op.type === "loft" || op.type === "sweep") ? new Map() : null;
+      const freshRoles = () => (graph.names && (op.type === "extrude" || op.type === "revolve" || op.type === "loft" || op.type === "sweep") ? new Map() : null);
+      ctx.roleFigs = freshRoles();
       if (!quick && failed.has(key)) { kernelStats.failuresKept++; throw failed.get(key); } // (found out before, from the same body and the same numbers)
       const said = namedOnBody(op, ctx, results); // (the step as it reads on the body it says it is on: `op` itself for every step but one made on two faces in the same place, `in_2803`)
-      const value = run(said, ctx, results);
+      ctx.keptTool = ctx.asUsed = false;
+      let value;
+      // A kept prism is tried as it was built. A few cuts come out broken with it and whole with the one an earlier boolean has had (`ring-through`, depth 3.5): when a step that took a kept prism fails or comes
+      // out invalid, it is run once more with that one. (In a rough answer nothing is checked, so only a failure sends it round.)
+      const once = () => {
+        const v = run(said, ctx, results);
+        if (ctx.keptTool && !ctx.asUsed && !quick && v.kind === "solid" && !v.checked && !isValidSolid(v.shape)) throw new Error("kernel returned an invalid solid");
+        return v;
+      };
+      try { value = once(); } catch (e) {
+        if (!ctx.keptTool) throw e;
+        ctx.asUsed = true;
+        ctx.roleFigs = freshRoles();
+        value = run(said, ctx, results);
+      }
       const stagesOf = endStages();
       if (value.kind === "solid") {
         // which bodies the result has, by the markers of the body it was made from (moved with it if this was a move)
