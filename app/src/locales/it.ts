@@ -6743,4 +6743,5 @@ export const IT: Record<string, string> = {
   "It is now a solid part": "Ora è una parte solida",
   "Make this mesh smoother or a solid part": "Leviga questa mesh o rendila una parte solida",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "non è stato possibile rendere questa mesh una parte solida, quindi resta una mesh, levigata dove possibile",
+  "Original": "Originale",
 };

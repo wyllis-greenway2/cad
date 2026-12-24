@@ -14532,3 +14532,8 @@ The answer to "Should I start by confirming and removing the second rebuild?", t
 Surface clearance: the body drawn stays at its clearance shape when the reference is clicked; the amber ghost shows the difference.
 
 > It seems that when you click on a reference it puts the grey body back to where it was before, lets have it always keep the gray body stable and the yellow ghost body is used to show the difference between where it is now and the reference.
+
+## in_3469 — 2026-12-24 — directive
+Surface clearance: the reference is called Original; two facing arrows, one to each surface, the clearance gap between their tips.
+
+> Also can we make it so that when there is clearance, the reference is renamed to Original, and it has its arrow tip pointing at its surface and coming from its direction, and then the Clearance surface has a different arrow with its tip on its surface it it coming to it at its direction such that there is always the clearance gap between the two arrow tips.

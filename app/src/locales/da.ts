@@ -6743,4 +6743,5 @@ export const DA: Record<string, string> = {
   "It is now a solid part": "Det er nu en massiv del",
   "Make this mesh smoother or a solid part": "Gør dette net glattere eller til en massiv del",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "dette net kunne ikke gøres til en massiv del, så det forbliver et net, gjort glattere hvor det var muligt",
+  "Original": "Original",
 };

@@ -64,6 +64,8 @@ Then (`in_3454`): an export carries the clearances. STL, 3MF and OBJ have each f
 
 Then (`in_3468`): the body is always drawn with its clearances, whatever is in hand. With a face selected or being pulled, the amber ghost is the difference between that body and the reference. (This replaces drawing the true model while something is selected.)
 
+Then (`in_3469`): the face's own number is tagged Original, not Reference. It and the Clearance bubble each stand at the tail of an arrow along the surface's direction, from opposite sides, tips on their own surfaces: the gap between the tips is the clearance.
+
 ## Rationale
 
 The human's words: the model stays in its "perfect size true form", and the modified surface is shown without getting in the way of working on the true one.

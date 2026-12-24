@@ -1,16 +1,40 @@
-// The two marks on a face that has a clearance (`dec_clearance_tool`): a dashed line from the face pull's number (tagged Reference) to the true surface, and a bubble of the clearance surface's size with its own
-// dashed line. A press on that one opens the clearance list. It only draws.
+// The two marks on a face that has a clearance (`dec_clearance_tool`): an arrow to the true surface, whose tail holds the face pull's number (tagged Original), and a facing arrow to the clearance surface with a
+// bubble of that surface's size. Each comes from its own side along the surface's direction, so the gap between the two tips is the clearance. A press on the second bubble opens the clearance list. It only draws.
 import { bubbleCss } from "./look.ts";
 import { C, LAYER, SPACE, WEIGHT } from "../shared/style.ts";
 
-export interface FitMarks { reference: [number, number]; clearance: [number, number]; value: string }
+type At = [number, number];
+/** An arrow's length on the screen, px. */
+const LENGTH = 44;
+const HEAD = 9;
+
+export interface FitArrows { original: { tip: At; tail: At }; clearance: { tip: At; tail: At } }
+/** The two arrows, from the two surface points on the screen and `toward`, a point a little further from the original surface away from the clearance one (it gives the direction, however small the gap). */
+export function fitArrows(original: At, clearance: At, toward: At): FitArrows {
+  const l = Math.hypot(toward[0] - original[0], toward[1] - original[1]);
+  const d: At = l > 1e-6 ? [(toward[0] - original[0]) / l, (toward[1] - original[1]) / l] : [0, -1]; // (seen head on: from above)
+  const back = (p: At, k: number): At => [p[0] + d[0] * k, p[1] + d[1] * k];
+  return { original: { tip: original, tail: back(original, LENGTH) }, clearance: { tip: clearance, tail: back(clearance, -LENGTH) } };
+}
 
 export function createFitBubbles(host: HTMLElement, open: () => void) {
   const NS = "http://www.w3.org/2000/svg";
   const lines = document.createElementNS(NS, "svg");
   lines.style.cssText = `position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:${LAYER.window};display:none`;
-  const leader = (): SVGLineElement => { const l = document.createElementNS(NS, "line"); l.style.stroke = C.faded; l.setAttribute("stroke-width", "1.2"); l.setAttribute("stroke-dasharray", "4 3"); lines.appendChild(l); return l; };
-  const toReference = leader(), toClearance = leader();
+  const arrow = () => {
+    const shaft = document.createElementNS(NS, "polyline"), head = document.createElementNS(NS, "polygon");
+    shaft.style.stroke = C.faded; shaft.setAttribute("fill", "none"); shaft.setAttribute("stroke-width", "1.5");
+    head.style.fill = C.faded;
+    lines.append(shaft, head);
+    /** from the bubble's middle, by the tail, into the tip: the last run is along the surface's direction */
+    return (from: At, tail: At, tip: At): void => {
+      const l = Math.hypot(tip[0] - tail[0], tip[1] - tail[1]) || 1, u: At = [(tip[0] - tail[0]) / l, (tip[1] - tail[1]) / l];
+      const base: At = [tip[0] - u[0] * HEAD, tip[1] - u[1] * HEAD];
+      shaft.setAttribute("points", [from, tail, base].map((p) => p.join(",")).join(" "));
+      head.setAttribute("points", [tip, [base[0] - u[1] * HEAD / 2.5, base[1] + u[0] * HEAD / 2.5], [base[0] + u[1] * HEAD / 2.5, base[1] - u[0] * HEAD / 2.5]].map((p) => p.join(",")).join(" "));
+    };
+  };
+  const toOriginal = arrow(), toClearance = arrow();
   const el = document.createElement("div");
   el.style.cssText = bubbleCss(C.line, `position:fixed;left:0;top:0;display:none;z-index:${LAYER.window};cursor:pointer;gap:${SPACE.close}`);
   const tag = document.createElement("span");
@@ -22,25 +46,23 @@ export function createFitBubbles(host: HTMLElement, open: () => void) {
   el.addEventListener("click", (e) => { e.stopPropagation(); open(); });
   el.addEventListener("pointerdown", (e) => e.stopPropagation());
   host.append(lines, el);
-  const join = (l: SVGLineElement, box: DOMRect, to: readonly [number, number]): void => {
-    for (const [k, v] of [["x1", box.left + box.width / 2], ["y1", box.top + box.height / 2], ["x2", to[0]], ["y2", to[1]]] as const) l.setAttribute(k, String(v));
-  };
+  const middle = (box: DOMRect): At => [box.left + box.width / 2, box.top + box.height / 2];
   return {
     /** `number`: where the face pull's own bubble stands. */
-    update(marks: FitMarks | null, number: DOMRect | null): void {
+    update(marks: (FitArrows & { value: string }) | null, number: DOMRect | null): void {
       lines.style.display = el.style.display = "none";
       if (!marks) return;
       lines.style.display = "block";
       el.style.display = "flex";
       value.textContent = marks.value;
-      const [x, y] = marks.clearance;
-      // up and to the left of its spot; where the number's bubble stands there, down and to the right
-      const place = (dx: number, dy: number): DOMRect => { el.style.left = `${Math.max(4, x + dx)}px`; el.style.top = `${Math.max(4, y + dy)}px`; return el.getBoundingClientRect(); };
-      let box = place(-el.offsetWidth - 40, -el.offsetHeight - 40);
-      if (number && box.left < number.right && box.right > number.left && box.top < number.bottom && box.bottom > number.top) box = place(40, 40);
-      join(toClearance, box, marks.clearance);
-      toReference.style.display = number ? "" : "none";
-      if (number) join(toReference, number, marks.reference);
+      // past its arrow's tail, clear of it
+      const { tip, tail } = marks.clearance;
+      const u: At = [(tail[0] - tip[0]) / LENGTH, (tail[1] - tip[1]) / LENGTH];
+      const reach = (Math.abs(u[0]) * el.offsetWidth + Math.abs(u[1]) * el.offsetHeight) / 2 + 2;
+      el.style.left = `${Math.max(4, tail[0] + u[0] * reach - el.offsetWidth / 2)}px`;
+      el.style.top = `${Math.max(4, tail[1] + u[1] * reach - el.offsetHeight / 2)}px`;
+      toClearance(middle(el.getBoundingClientRect()), tail, tip);
+      toOriginal(number ? middle(number) : marks.original.tail, marks.original.tail, marks.original.tip);
     },
   };
 }

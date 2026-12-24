@@ -10959,3 +10959,7 @@ The owner's computer overheats on one busy core, and more fan does not help: `do
 ## Handoff 3028 — 2026-12-24
 
 `in_3468`: the body is always drawn with its clearances; ghosts and bubbles stay through a face pull. **Shared wiring changed:** `frame.ts` (scene, mesh, carried preview, selection tint of ghosted faces), `main.ts` (a model with clearances keeps faces in the drag preview, so drags of it may be slower). Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
+
+## Handoff 3029 — 2026-12-24
+
+`in_3469`: Original and Clearance bubbles on two facing arrows (`ui/fitbubbles.ts`). **Shared wiring changed:** `main.ts` places the first number bubble at the Original arrow's tail on a face with a clearance. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.

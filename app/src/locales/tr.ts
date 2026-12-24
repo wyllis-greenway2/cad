@@ -6743,4 +6743,5 @@ export const TR: Record<string, string> = {
   "It is now a solid part": "Artık katı bir parça",
   "Make this mesh smoother or a solid part": "Bu ağı pürüzsüzleştir veya katı parça yap",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "bu ağ katı parçaya dönüştürülemedi, bu yüzden ağ olarak kalıyor, mümkün olan yerlerde pürüzsüzleştirildi",
+  "Original": "Orijinal",
 };

@@ -6743,4 +6743,5 @@ export const ID: Record<string, string> = {
   "It is now a solid part": "Sekarang menjadi part padat",
   "Make this mesh smoother or a solid part": "Haluskan mesh ini atau jadikan part padat",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "mesh ini tidak dapat dijadikan part padat, jadi tetap berupa mesh, dihaluskan di tempat yang bisa",
+  "Original": "Asli",
 };

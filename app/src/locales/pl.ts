@@ -6743,4 +6743,5 @@ export const PL: Record<string, string> = {
   "It is now a solid part": "To teraz część bryłowa",
   "Make this mesh smoother or a solid part": "Wygładź tę siatkę lub zrób z niej część bryłową",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "nie udało się zrobić z tej siatki części bryłowej, więc pozostaje siatką, wygładzoną tam, gdzie się dało",
+  "Original": "Oryginał",
 };

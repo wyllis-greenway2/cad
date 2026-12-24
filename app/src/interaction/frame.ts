@@ -582,7 +582,7 @@ function operationResult(s: AppState): { scene: Scene; outcome: CompileOutcome }
 
 /** A typed size that cannot be made is not held: its padlock is drawn open (`sketch-4`: a closed padlock over a number not kept is a false statement). */
 /** The face pull's number, on a face with a clearance, says it is the reference's. */
-const asReference = (e: Entry | null, is: boolean): Entry | null => (e && is ? { ...e, fields: e.fields.map((f, i) => (i ? f : { ...f, tag: "Reference" })) } : e);
+const asReference = (e: Entry | null, is: boolean): Entry | null => (e && is ? { ...e, fields: e.fields.map((f, i) => (i ? f : { ...f, tag: "Original" })) } : e);
 function unheld<T extends Entry | null>(s: AppState, e: T): T {
   if (!e || !s.op || s.tool || !(previewProblem !== null || refusedSize(s, s.op))) return e;
   return { ...e, fields: e.fields.map((f) => (f.typed ? { ...f, refused: true as const } : f)) };
