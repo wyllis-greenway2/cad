@@ -10762,3 +10762,7 @@ Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date un
 ## Handoff 2975 — 2026-12-24
 
 `in_3406`: a prototype of CAD from a photo, `prototypes/photo-outline` (one HTML file, a flat part to a DXF sketch; `q_photo_to_cad`). Measured on synthetic photos only (within 0.04 mm); **no real photo tried, the page not opened in a browser.** `app/` not touched. Checked: the scripts parse, `run.ts`, docs.
+
+## Handoff 2976 — 2026-12-24
+
+`in_3408`: `prototypes/photo-outline` tried on the owner's gasket picture in node; transparent background mended (not run in a page), results and what is still wrong in its README. Checked: the scripts parse, `run.ts`, docs.

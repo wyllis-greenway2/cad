@@ -14223,3 +14223,8 @@ The idea of making CAD parts from photos or video, and, after the AI's brainstor
 After trying the clearance tool: put it under the History list's "…" button; asks whether it should reuse Params and Groups and only bind them, with a surface's group not selecting its other members.
 
 > Okay it doesn't quite work like I would hope. So first off, lets put clearances under the little ... button that lives under the history menu. I think that the clearance menu should actually just reuse our params and groups we already have but be a place to bind them together. The groups are interesting because normally those group together actual surfaces or lines or dots etc. But in this case it is actually grouping the fact that a surface owns a clearance. So selecting one surface of the group shouldn't select all like groups normally do. Also if we offer to select a group in the clearence tool, and groups include other generic groups, maybe that would confusing? like if a group of verticies or edges was in the drop down list to apply a clearence to? that wouldn't make sense. So what do you think? should we try to reuse our current groups and perams so we don't make duplicate systems? or not?
+
+## in_3408 — 2026-12-24 — directive
+First try of the photo-to-sketch prototype (`in_3406`): a picture of a cork gasket (attached, not kept in the repository).
+
+> okay it got a little weird, try with this image

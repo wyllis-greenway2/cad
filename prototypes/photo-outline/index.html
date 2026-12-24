@@ -236,7 +236,13 @@ const Core = (() => {
       }
       cuts[k] = best;
     }
-    return { prims: cuts.map((c, k) => fitOf(k, c, cuts[(k + 1) % m])), breaks: cuts.map((c) => p[c]) }; // breaks[k] is where prims[k] starts
+    for (let k = 0; k < cuts.length && cuts.length > 2;) { // neighbouring arcs on one circle are one arc
+      const next = (k + 1) % cuts.length, end = cuts[(k + 2) % cuts.length];
+      const both = kinds[k] === "arc" && kinds[next] === "arc" && fitCircle(p, cuts[k], end <= cuts[k] ? end + n : end);
+      if (both && both.max <= 1.6 * tol && Math.abs(both.sweep) < 5.8) { cuts.splice(next, 1); kinds.splice(next, 1); k = 0; } else k++;
+    }
+    const count = cuts.length;
+    return { prims: cuts.map((c, k) => fitOf(k, c, cuts[(k + 1) % count])), breaks: cuts.map((c) => p[c]) }; // breaks[k] is where prims[k] starts
   }
 
   const rot = ([x, y], a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
@@ -283,24 +289,26 @@ const Core = (() => {
       for (const f of fits) {
         if (f.circle) { f.circle.c = rot(f.circle.c, -angle); continue; }
         f.breaks = f.breaks.map((b) => rot(b, -angle));
-        for (const pr of f.prims) {
+        for (const [k, pr] of f.prims.entries()) {
           if (pr.k === "arc") { pr.c = rot(pr.c, -angle); continue; }
           pr.at = rot(pr.at, -angle); pr.dir = rot(pr.dir, -angle);
           const t = Math.atan2(pr.dir[1], pr.dir[0]), near = Math.round(t / (Math.PI / 2)) * (Math.PI / 2);
-          if (Math.abs(t - near) < 0.06) pr.dir = [Math.round(Math.cos(near)), Math.round(Math.sin(near))];
+          const from = f.breaks[k], to = f.breaks[(k + 1) % f.breaks.length], half = hyp(to[0] - from[0], to[1] - from[1]) / 2;
+          if (Math.abs(t - near) < 0.06 && Math.abs(t - near) * half <= 0.75 * tol) pr.dir = [Math.round(Math.cos(near)), Math.round(Math.sin(near))]; // never drag an end off the traced edge
         }
       }
-      // equal holes: radii within 3 per cent of each other share their mean
-      const circles = fits.filter((f) => f.circle).map((f) => f.circle).sort((a, b) => a.r - b.r);
-      for (let i = 0, j; i < circles.length; i = j) {
-        for (j = i + 1; j < circles.length && circles[j].r < circles[i].r * 1.03; j++);
-        const r = circles.slice(i, j).reduce((s, c) => s + c.r, 0) / (j - i);
-        for (let k = i; k < j; k++) circles[k].r = r;
+      // near-equal radii (holes, fillets, bores) within 6 per cent of the smallest share a weighted mean
+      const round = fits.flatMap((f) => f.circle ? [f.circle] : f.prims.filter((pr) => pr.k === "arc")).sort((a, b) => a.r - b.r);
+      for (let i = 0, j; i < round.length; i = j) {
+        for (j = i + 1; j < round.length && round[j].r < round[i].r * 1.06; j++);
+        const group = round.slice(i, j), weight = group.map((c) => Math.abs(c.sweep));
+        const r = group.reduce((t, c, k) => t + c.r * weight[k], 0) / weight.reduce((t, v) => t + v, 0);
+        for (const c of group) c.shared = r;
       }
     }
     const pieces = [];
     for (const f of fits) {
-      if (f.circle) { pieces.push({ k: "circle", c: f.circle.c, r: f.circle.r }); continue; }
+      if (f.circle) { pieces.push({ k: "circle", c: f.circle.c, r: f.circle.shared ?? f.circle.r }); continue; }
       const n = f.prims.length;
       const v = f.prims.map((pr, k) => join(f.prims[(k - 1 + n) % n], pr, f.breaks[k], tol));
       f.prims.forEach((pr, k) => {
@@ -308,7 +316,9 @@ const Core = (() => {
         if (chord < 1e-6) return;
         if (pr.k === "line") { pieces.push({ k: "seg", p, q }); return; }
         const m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], u = [-(q[1] - p[1]) / chord, (q[0] - p[0]) / chord];
-        const t = (pr.c[0] - m[0]) * u[0] + (pr.c[1] - m[1]) * u[1], c = [m[0] + t * u[0], m[1] + t * u[1]]; // through both ends exactly
+        let t = (pr.c[0] - m[0]) * u[0] + (pr.c[1] - m[1]) * u[1]; // the centre's place on the bisector: through both ends exactly
+        if (pr.shared >= chord / 2) t = (Math.sign(t) || 1) * Math.sqrt(pr.shared ** 2 - chord ** 2 / 4);
+        const c = [m[0] + t * u[0], m[1] + t * u[1]];
         pieces.push({ k: "arc", c, r: hyp(p[0] - c[0], p[1] - c[1]), p, q, ccw: pr.sweep > 0 });
       });
     }
@@ -375,6 +385,13 @@ if (typeof module !== "undefined") module.exports = Core;
     photo.width = Math.round(bmp.width * k); photo.height = Math.round(bmp.height * k);
     const g = photo.getContext("2d", { willReadFrequently: true });
     g.drawImage(bmp, 0, 0, photo.width, photo.height);
+    const raw = g.getImageData(0, 0, photo.width, photo.height).data;
+    let clear = 0, solid = 0, light = 0;
+    for (let i = 0; i < raw.length; i += 4) { if (raw[i + 3] < 128) clear++; else { solid++; light += (raw[i] + raw[i + 1] + raw[i + 2]) / 3; } }
+    if (clear) { // transparent pixels read as black, which would hide a dark part
+      g.globalCompositeOperation = "destination-over";
+      g.fillStyle = light / (solid || 1) > 160 ? "#000" : "#fff"; g.fillRect(0, 0, photo.width, photo.height);
+    }
     planes = Core.blur(g.getImageData(0, 0, photo.width, photo.height).data, photo.width, photo.height);
     view.width = photo.width; view.height = photo.height;
     click = null; corners = []; marking = !!sheet();
