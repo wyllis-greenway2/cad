@@ -3,7 +3,7 @@ id: dec_settings_page
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_677, in_661, in_2704, in_2705, in_2707, in_2739
+human_input: in_677, in_661, in_2704, in_2705, in_2707, in_2739, in_3354, in_3360
 date: 2026-11-16
 depends_on:
   - dec_menu_picking: the ⋯ list is where the page is opened from, and its rows are the short ones that decision set
@@ -33,6 +33,10 @@ alternative_to:
 **At the merge with the drawings branch (`in_2737`; read and compiled, nothing run).** That branch renamed the ⋯ list's Import… and Export… to **Open…** and **Save…**, removed the row Projects… (Open… is the list of projects now, with Browse files… and Back up all projects first, `in_2728`) and added the row Drawings / 3D modeling (`dec_drawings`), none of which the Keyboard list knew. Now: the File actions carry the menu's words (**Save**, **Browse files**, **Open (the projects kept here)**; no row says Import, Export or Projects); the action that was Projects keeps its id (a person's own key for it is kept) and runs the row Open…; **Drawings / 3D modeling** and **Back up all projects** are new actions with no key at first; the rows Browse files… and Back up all projects are rows of `interaction/appmenu.ts` (`openRows`) so the check that every command has an action or a stated reason reads them; the ring of a drawing's sheet is read by it too. **For the owner to say:** Ctrl+O still goes straight to the file picker (Browse files…), as it did on both branches, and not to the list the row Open… shows; if Ctrl+O should be the row Open…, the usual key `mod+o` moves from the action `open` to the action `projects` in `shared/settings.ts`, and nothing else changes.
 
 **The sheet's tools on the Keyboard list, and Ctrl+O (`in_2739`: "yes build those two and leave Ctrl+O on the file picker"; read and compiled, nothing run).** Ctrl+O stays the file picker (Browse files…): the question above is answered, nothing moved. The Keyboard list has a group **Drawing** (after View): Note, Add views, Scale: fit all the views to the sheet, Scale of the view: next value, Show or hide the hidden lines, New drawing, none with a key at first; a line under the group's name says that they act on a sheet and that a key is one action's in both places. Which actions act on a drawing's sheet and which say that they are for the 3D model is `interaction/sheetkeys.ts`, recorded in `dec_drawings`. **The clash rule is unchanged (the AI's choice):** a key set on a Drawing action is taken from the model action that had it, and the other way; only Game mode is a side of its own (`in_2702`). The other choice would have been to let a sheet action and a model action share a key since each acts in its own place; it was not taken because several actions (Dimension, Delete, Undo, Zoom to fit, Save) act in both, so "which side" has no clean answer for them.
+
+**The light page is white (`in_3360`):** this replaces the light theme's darker background of the paragraph below (and of `in_3321`); the dark theme's stays.
+
+**Look of the page and the full screen row (`in_3354`; built 2026-12-24, compiled, not seen in a page).** A gear icon stands at the top in place of the word "Settings". The background is darker in both themes: the ink at 34 percent on the paper in the light one, black at 45 percent on the dark paper in the dark one (the dark page had been lighter than its cards). Each group of Keyboard has a title bar the width of its card. The ⋯ list has no Full screen row; the button at the lower left of the view and the keyboard action stay.
 
 ## Rationale
 

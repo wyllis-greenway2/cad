@@ -73,14 +73,7 @@ test("Add, Subtract and Intersect are three plain operations; the first body cho
     s = run(s, opCommand(scene(s), { ...mv.op, axis: 0, value: -35 })!);
     const [a2, b2] = bodies(s);
     let st = reduce(pick({ ...createState(s), cam: homeCamera() }, [a2!.ref, b2!.ref]), { type: "runAction", id: `combine:${mode}` }, env);
-    if (mode === "subtract") { // (Subtract asks first for the bodies to cut, Enter, then for the bodies that cut them, Enter)
-      st = reduce(pick(st, [a2!.ref]), { type: "typed", key: "Enter", shift: false }, env);
-      st = reduce(pick(st, [b2!.ref]), { type: "typed", key: "Enter", shift: false }, env);
-    }
-    if (mode === "intersect") { // (Intersect asks what to keep, a minus on each body to begin with, and is made by Enter, `in_2705`)
-      assert.deepEqual(st.cut?.keep, [], "every body starts at minus: used up, as before");
-      st = reduce(st, { type: "typed", key: "Enter", shift: false }, env);
-    }
+    if (mode !== "add") st = reduce(st, { type: "typed", key: "Enter", shift: false }, env); // (the tool opens on the two selected; Enter makes it, `dec_boolean_cut`)
     const made = scene(st.session).steps.at(-1)!;
     assert.equal(made.params.mode, mode);
     assert.equal(bodies(st.session).length, 1, `${mode} leaves one body`);
@@ -100,21 +93,10 @@ test("Add joins overlapping bodies into the first; Cut (kept: only the first) ta
   assert.equal(menu(pick(st, [a2!.ref])).find((i) => i.id === "combine:parts")!.enabled, false);
   assert.equal(menu(pick(st, [a2!.ref, b2!.ref])).find((i) => i.id === "combine:parts")!.enabled, true);
   const cutting = reduce(pick(st, [a2!.ref, b2!.ref]), { type: "runAction", id: "combine:parts" }, env);
-  assert.deepEqual(cutting.cut?.keep.slice().sort(), [1, 2, 3], "it starts as an add: every part is kept");
-  const added = reduce(cutting, { type: "typed", key: "Enter", shift: false }, env);
-  assert.equal(bodies(added.session).length, 1);
-  assert.ok(added.session.outcome.kernel!.volume! < 2000 && added.session.outcome.kernel!.volume! > 1000);
-  // a subtract: toss b's part and the overlap
-  const sub = reduce(reduce(reduce(cutting, { type: "cut", act: "toggle", mask: 2 }, env), { type: "cut", act: "toggle", mask: 3 }, env), { type: "typed", key: "Enter", shift: false }, env);
-  assert.equal(sub.cut, null);
-  assert.equal(bodies(sub.session).length, 1);
-  assert.ok(sub.session.outcome.kernel!.volume! < 2000 - 1, "b was taken out of a");
-  // two that do not touch cannot be added: refused with the reason, nothing changes
-  const apart = box(box(createSession(kernel), 0, 0), 40, 0);
-  const [p, q] = bodies(apart);
-  const none = reduce(pick({ ...createState(apart), cam: homeCamera() }, [p!.ref, q!.ref]), { type: "runAction", id: "combine:parts" }, env);
-  assert.deepEqual(none.cut?.keep.slice().sort(), [1, 2], "two that do not touch make no overlap: their parts are kept as they are");
-  assert.equal(bodies(reduce(none, { type: "typed", key: "Enter", shift: false }, env).session).length, 2);
+  assert.equal(cutting.cut?.split, true, "Parts: every body cuts, every piece is kept");
+  const all = reduce(cutting, { type: "typed", key: "Enter", shift: false }, env);
+  assert.equal(all.cut, null);
+  assert.equal(bodies(all.session).length, 3, "a without the overlap, b without it, and the overlap");
 });
 
 import { selectedBodies } from "../src/interaction/exportstl.ts";
@@ -472,29 +454,14 @@ test("Cut shows the parts the bodies make and keeps the ones chosen: the overlap
   s = run(s, opCommand(scene(s), { ...mv.op, axis: 0, value: -35 })!); // two boxes 10 wide: the second at 5..15, the first at 0..10: they overlap by 5
   const [a, b] = bodies(s);
   const begun = reduce(pick({ ...createState(s), cam: homeCamera() }, [a!.ref, b!.ref]), { type: "runAction", id: "combine:parts" }, env);
-  const start = { ...begun, cut: { ...begun.cut!, keep: [1] } }; // (as a subtract: only the first body's part kept)
-  const f = frameOf(start, env);
-  assert.deepEqual(f.cut!.parts.map((p) => p.mask).sort(), [1, 2, 3], "only A, only B, where they meet");
-  assert.deepEqual(f.cut!.parts.map((p) => p.label).sort(), ["A", "A∩B", "B"].sort());
+  assert.deepEqual(begun.cut?.minus, [a!.ref, b!.ref]);
   const vol = (st: AppState) => bodies(st.session).map((x) => Math.round(x.volume ?? 0)).sort((p, q) => p - q);
   const make = (st: AppState) => reduce(st, { type: "typed", key: "Enter", shift: false }, env);
-  const tog = (st: AppState, mask: number) => reduce(st, { type: "cut", act: "toggle", mask }, env);
-  // intersect: keep only the overlap
-  assert.deepEqual(vol(make(tog(tog(start, 3), 1))), [500], "the overlap alone");
-  // the two outer parts: they touch only along the overlap's faces, so they are two bodies
-  const outer = make(tog(tog(start, 2), 1).cut ? tog(start, 2) : start);
-  assert.deepEqual(vol(outer), [500, 500].map((x) => x), "only A and only B, as separate bodies (the join has nothing to join)");
-  // everything kept and joined is an add; kept and separate stays as the parts
-  const all = tog(tog(start, 2), 3);
-  assert.deepEqual(vol(make(all)), [1500], "all three parts joined: one body");
-  assert.deepEqual(vol(make(reduce(all, { type: "cut", act: "join" }, env))), [500, 500, 500], "all three parts kept separate: three bodies");
-  // Esc gives it up, and nothing is made
-  const gone = reduce(start, { type: "escape" }, env);
+  assert.deepEqual(vol(make(begun)), [500, 500, 500], "all three pieces, each a body");
+  assert.deepEqual(vol(make(reduce(begun, { type: "cut", act: "discard" }, env))), [500], "the overlap alone");
+  const gone = reduce(begun, { type: "escape" }, env);
   assert.equal(gone.cut, null);
-  assert.equal(scene(gone.session).steps.length, scene(start.session).steps.length);
-  // nothing kept: refused with the reason
-  const none = make(tog(start, 1));
-  assert.match(none.session.message ?? "", /nothing was kept/);
+  assert.equal(scene(gone.session).steps.length, scene(begun.session).steps.length);
 });
 
 test("Shift on move arrows chooses them for a free drag: the body then moves only along those axes; a free drag lights no single arrow (`in_299`)", () => {

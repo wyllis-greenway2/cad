@@ -830,7 +830,7 @@ const explodeBar = createExplodeBar(document.body, (amount) => dispatch({ type: 
 const exitExploded = createExitExplodedButton(document.getElementById("bottombar")!, () => dispatch({ type: "runAction", id: EXPLODE_ID }));
 const modeSwitch = createModeSwitch(document.body, (to) => dispatch(to === "invert" ? { type: "runAction", id: "hollow:invert" } : to === "linear" || to === "circular" ? { type: "runAction", id: `op:${to}` } : to === "orient" || (to === "move" && state.moverSphere) ? { type: "runAction", id: `mover:${to}` } : { type: "begin", name: to }));
 const toolCursor = createToolCursor(document.body);
-const cutParts = createCutParts(document.body, (mask) => dispatch({ type: "cut", act: "toggle", mask }), () => dispatch({ type: "cut", act: "swap" }));
+const cutParts = createCutParts(document.body, (mask) => dispatch({ type: "cut", act: "toggle", mask }));
 // each sketch's name on its plane; pressed, it is typed over in the bar (`in_3240`)
 let namedOf: unknown = null, named: SketchNamed[] = [];
 const sketchNames = createSketchNames(host, {
@@ -2476,7 +2476,7 @@ function dispatch(i: Intent, again = false) {
   if (i.type === "menu") {
     // the ⋯ button opens the settings and options; a right click or a long press opens the ring of operations round the pointer (`in_133`)
     // (the ⋯ list holds only what the ring does not: the app's own things; the operations are the ring's, a right click or a long press, `in_291`)
-    if (i.button) { ring.hide(); menu.show("icon", 0, [], appRows(typeof __BUILD__ === "string" ? __BUILD__ : "", { fullscreen: !!document.fullscreenEnabled, full: !!document.fullscreenElement, learn: learn.running(), drawing: dctx.open, save: saveRow(), helpNew: unreadAll(parseCases(webStore.get(CASES_KEY))) })); }
+    if (i.button) { ring.hide(); menu.show("icon", 0, [], appRows(typeof __BUILD__ === "string" ? __BUILD__ : "", { learn: learn.running(), drawing: dctx.open, save: saveRow(), helpNew: unreadAll(parseCases(webStore.get(CASES_KEY))) })); }
     else {
       menu.hide();
       if (state.menu && inGame()) { // game mode: the ring stands in the world, ahead of the eye, where it was opened (`in_463`, `in_471`)

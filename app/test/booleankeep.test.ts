@@ -14,7 +14,7 @@ import type { AppState } from "../src/interaction/controller.ts";
 import { homeCamera, lookStraight, projector } from "../src/interaction/camera.ts";
 import { frameOf } from "../src/interaction/frame.ts";
 import { optionsOf } from "../src/interaction/options.ts";
-import { askedBodies, cutParts, cutStep, keptBodies, reopenBooleanStep, resultBody, startBoolean, startCut } from "../src/interaction/cut.ts";
+import { cutStep, keptBodies, reopenBooleanStep, resultBody, startBoolean } from "../src/interaction/cut.ts";
 import { panelOf, BOOLEAN_PENCIL } from "../src/interaction/panels.ts";
 import type { Vec3 } from "../src/math/vec.ts";
 
@@ -41,45 +41,30 @@ const click = (st: AppState, p: Vec3) => { const [x, y] = projector(st.cam, env.
 const enter = (st: AppState) => reduce(st, { type: "typed", key: "Enter", shift: false }, env);
 const toggle = (st: AppState, mask: number) => reduce(st, { type: "cut", act: "toggle", mask }, env);
 const lastStep = (s: Session) => scene(s).steps.at(-1)!;
-/** Subtract with both blocks cut by the bar: the bodies are clicked (the first is the one cut: the bar), then the two sides are swapped. */
+/** Subtract with both blocks cut by the bar: the bodies are clicked (a block first, so it adds; then the bar and the other block, marked −), then those two marks are turned over. */
 function subtracting(): AppState {
   let st = reduce(start(three()), { type: "runAction", id: "combine:subtract" }, env);
-  st = click(st, [25, 10, 6]); st = click(st, [5, 10, 10]); st = click(st, [45, 10, 10]);
-  return reduce(st, { type: "cut", act: "swap" }, env);
+  st = click(st, [5, 10, 10]); st = click(st, [45, 10, 10]); st = click(st, [25, 10, 6]);
+  return toggle(toggle(st, 2), 4);
 }
-/** The controls that keep or remove a body (not the ones that swap the sides). */
-const signs = (st: AppState) => frameOf(st, env).cut?.parts.filter((p) => !p.swap);
+const flip = (st: AppState, act: "fuse" | "discard" | "split") => reduce(st, { type: "cut", act }, env);
 
-test("[in_2705] which bodies a Boolean asks about: Subtract's cutters, every body of an Intersect; the bubbles are the Parts tool's, one on each such body, a minus to begin with", () => {
-  assert.deepEqual(askedBodies("subtract", 3, 2), [2]);
-  assert.deepEqual(askedBodies("subtract", 3), [1, 2]);
-  assert.deepEqual(askedBodies("intersect", 3), [0, 1, 2]);
-  const sc = scene(three());
-  const cut = startBoolean("intersect", [A, BAR]);
-  const parts = cutParts(sc, cut);
-  assert.deepEqual(parts.map((p) => [p.mask, p.kept, p.label]), [[1, false, ""], [2, false, ""]], "a bubble on each body, none for where they overlap, a sign and no letter");
-  assert.ok(parts.every((p) => /Removed by Intersect/.test(p.title ?? "")), "the minus says the body is removed, in the tool's name");
-  assert.match(cutParts(sc, { ...cut, keep: [2] })[1]!.title ?? "", /Kept as a body of its own after Intersect/);
-  // each stands where the Parts tool puts "only this body": the same place for the same bodies
-  const asParts = cutParts(sc, startCut([A, BAR]));
-  assert.deepEqual(parts.map((p) => p.at), [asParts.find((p) => p.mask === 1)!.at, asParts.find((p) => p.mask === 2)!.at]);
-  // Subtract: only the cutter has one
-  assert.deepEqual(cutParts(sc, startBoolean("subtract", [A, B, BAR], 2)).map((p) => [p.mask, !!p.swap]), [[1, true], [2, true], [4, false]]);
+test("[in_2705] each menu item only sets how the one tool starts: the marks and the three switches", () => {
+  assert.deepEqual(startBoolean("subtract", [A, B, BAR]), { preset: "subtract", bodies: [A, B, BAR], minus: [B, BAR], fuse: false, discard: true, split: false });
+  assert.deepEqual(startBoolean("intersect", [A, BAR]), { preset: "intersect", bodies: [A, BAR], minus: [A, BAR], fuse: false, discard: true, split: false });
+  assert.deepEqual(startBoolean("parts", [A, BAR]), { preset: "parts", bodies: [A, BAR], minus: [A, BAR], fuse: false, discard: false, split: true });
 });
 
-test("[in_2705] the step says which bodies are kept by their names; with none kept it is the step the tool always made", () => {
+test("[in_2705] the usual settings are written as the plain steps; only the rest needs the marks mode", () => {
   const sc = scene(three());
-  const plain = cutStep(sc, startBoolean("intersect", [A, BAR]));
-  assert.ok(plain?.type === "addStep");
-  assert.deepEqual(plain.step.params, { mode: "intersect" }, "nothing kept: nothing more is written than before");
-  const kept = cutStep(sc, startBoolean("subtract", [A, B, BAR], 2, [BAR]));
-  assert.ok(kept?.type === "addStep");
-  assert.deepEqual(kept.step.params, { mode: "subtract", targets: 2, kept: "x_s_102" });
-  assert.deepEqual(kept.step.parts, [A, B, BAR]);
-  // a body to cut is not a body that can be "kept": it stays anyway, and is not written
-  const target = cutStep(sc, { ...startBoolean("subtract", [A, B, BAR], 2), keep: [1, 4] });
-  assert.ok(target?.type === "addStep");
-  assert.equal(target.step.params.kept, "x_s_102");
+  const of = (c: Parameters<typeof cutStep>[1]) => (cutStep(sc, c) as { step: { parts: Ref[]; params: unknown } } | null)?.step;
+  assert.deepEqual(of(startBoolean("subtract", [A, BAR]))?.params, { mode: "subtract" });
+  assert.deepEqual(of({ ...startBoolean("subtract", [A, BAR]), discard: false })?.params, { mode: "subtract", kept: "x_s_102" });
+  assert.deepEqual(of(startBoolean("intersect", [A, BAR]))?.params, { mode: "intersect" });
+  assert.deepEqual(of({ ...startBoolean("intersect", [A, BAR]), minus: [], fuse: true })?.params, { mode: "add" });
+  assert.equal(of({ ...startBoolean("intersect", [A, BAR]), minus: [] }), undefined, "all adding and not fused: nothing to do");
+  assert.deepEqual(of(startBoolean("parts", [A, BAR]))?.params, { mode: "marks", minus: "x_s_100,x_s_102", fuse: 0, discard: 0, split: 1 });
+  assert.equal(of(startBoolean("parts", [A])), undefined, "one body is not enough");
 });
 
 test("[in_2705] an older file reads as before: `keep: 1` keeps every cutter, no word of it keeps none; a body deleted since is not kept", () => {
@@ -126,123 +111,102 @@ test("[in_2705] a kept body that shares its middle with the result keeps its nam
   assert.deepEqual(volumes(s), { x_s_100: 4000, x_s_101: 160 }, "the block is the block still, not the piece the two share");
 });
 
-test("[in_2705] Intersect asks before it is made: a minus on each body, Enter makes what it always made; a bubble turned to plus keeps that body; one undo takes it back", () => {
-  const s = three();
-  const asked = reduce(start(s, [A, BAR]), { type: "runAction", id: "combine:intersect" }, env);
+test("[in_2705] Intersect asks before it is made: a minus on each body; Delete negative off keeps them; one undo takes it back", () => {
+  const asked = reduce(start(three(), [A, BAR]), { type: "runAction", id: "combine:intersect" }, env);
   assert.equal(scene(asked.session).steps.length, 3, "nothing is made yet");
-  assert.deepEqual(asked.cut?.whole, { mode: "intersect" });
-  assert.deepEqual(asked.cut?.bodies, [A, BAR]);
-  assert.deepEqual(asked.cut?.keep, [], "each body starts at minus");
-  assert.deepEqual(frameOf(asked, env).cut?.parts.map((p) => [p.mask, p.kept]), [[1, false], [2, false]], "the frame gives the page the same bubbles as the Parts tool's");
-  assert.match(asked.session.message ?? "", /^Intersect: /);
-
+  assert.deepEqual(asked.cut?.minus, [A, BAR]);
+  assert.deepEqual(frameOf(asked, env).cut?.parts.map((p) => [p.mask, p.kept]), [[1, false], [2, false]]);
   const plain = enter(asked);
-  assert.equal(plain.cut, null);
   assert.deepEqual(lastStep(plain.session).params, { mode: "intersect" });
   assert.deepEqual(volumes(plain.session), { x_s_100: 600, x_s_101: 4000 });
-
-  const kept = enter(toggle(asked, 2));
-  assert.deepEqual(lastStep(kept.session).params, { mode: "intersect", kept: "x_s_102" });
-  assert.deepEqual(volumes(kept.session), { x_s_100: 600, x_s_101: 4000, x_s_102: 1800 }, "the bar is kept beside what it shares with the block");
-  const undone = reduce(kept, { type: "undo" }, env);
-  assert.equal(scene(undone.session).steps.length, 3, "one undo: the step is gone");
-  assert.deepEqual(volumes(undone.session), { x_s_100: 4000, x_s_101: 4000, x_s_102: 1800 });
-
-  // a click on the bubble again puts it back to minus; Esc gives the whole thing up
-  assert.deepEqual(toggle(toggle(asked, 2), 2).cut?.keep, []);
-  const left = reduce(toggle(asked, 1), { type: "escape" }, env);
-  assert.equal(left.cut, null);
-  assert.equal(scene(left.session).steps.length, 3);
+  const kept = enter(flip(asked, "discard"));
+  assert.deepEqual(lastStep(kept.session).params, { mode: "intersect", kept: "x_s_100,x_s_102" });
+  assert.equal(scene(reduce(kept, { type: "undo" }, env).session).steps.length, 3);
 });
 
-test("[in_2705] the switches of the bar say the same as the bubbles, by the bodies' names, and nothing is joined", () => {
-  const asked = reduce(start(three(), [A, BAR]), { type: "runAction", id: "combine:intersect" }, env);
-  const bar = optionsOf(toggle(asked, 2))!;
-  assert.deepEqual(bar.map((o) => [o.group, o.label, o.on]), [["Intersect", "Body 1 removed", false], ["Intersect", "Body 3 kept", true]]);
-  assert.deepEqual(reduce(asked, { type: "cut", act: "join" }, env).cut, asked.cut, "Joined / Separate is the Parts tool's alone");
+test("[in_2705] the bar has the three switches alone: the marks are turned in the view", () => {
+  const bar = optionsOf(reduce(start(three(), [A, BAR]), { type: "runAction", id: "combine:subtract" }, env))!;
+  assert.deepEqual(bar.map((o) => [o.group, o.label, o.on]), [["Subtract", "Fuse positive", false], ["Subtract", "Delete negative", true], ["Subtract", "Cut at intersections", false]]);
 });
 
-test("[in_2705] Add asks nothing: it is made at once", () => {
-  const st = reduce(start(three()), { type: "runAction", id: "combine:add" }, env);
-  assert.equal(st.cut, null);
-  assert.equal(bodies(st.session).length, 1);
+test("[in_2705] Parts keeps every piece as a body of its own; with Delete negative only what all share is left", () => {
+  const asked = reduce(start(three(), [A, BAR]), { type: "runAction", id: "combine:parts" }, env);
+  const all = enter(asked);
+  assert.deepEqual(all.session.outcome.errors, {});
+  assert.equal(bodies(all.session).length, 4, "the block without the overlap, the bar without it, the overlap, and the block that was not taken");
+  assert.equal(bodies(enter(flip(asked, "discard")).session).length, 2);
 });
 
-test("[in_2705] Subtract opens with a minus on each cutter and a swap on each body cut: Enter makes it; turned to plus, the cutter stays", () => {
-  const st = subtracting();
-  assert.equal(st.awaiting, null);
-  assert.equal(st.cut?.whole?.mode, "subtract");
-  assert.deepEqual(signs(st)?.map((p) => [p.mask, p.kept, p.label]), [[4, false, ""]], "one sign, on the bar; none on the bodies to cut");
-
-  const plain = enter(st);
-  assert.deepEqual(lastStep(plain.session).params, { mode: "subtract", targets: 2 });
-  assert.deepEqual(volumes(plain.session), { x_s_100: 3400, x_s_101: 3400 });
-
-  const plus = toggle(st, 4);
-  assert.deepEqual(plus.cut?.keep, [4]);
-  assert.deepEqual(signs(plus)?.map((p) => p.kept), [true]);
-  assert.deepEqual(toggle(plus, 4).cut?.keep, [], "a second click: minus again");
-  assert.deepEqual(toggle(st, 1).cut?.keep, [], "a body to cut has no sign and is not switched");
-  const kept = enter(plus);
-  assert.equal(kept.awaiting, null);
-  assert.deepEqual(kept.session.outcome.errors, {});
-  assert.deepEqual(lastStep(kept.session).params, { mode: "subtract", targets: 2, kept: "x_s_102" });
-  assert.deepEqual(volumes(kept.session), { x_s_100: 3400, x_s_101: 3400, x_s_102: 1800 }, "both blocks are cut and the bar is still there, whole");
-  const undone = reduce(kept, { type: "undo" }, env);
-  assert.deepEqual(volumes(undone.session), { x_s_100: 4000, x_s_101: 4000, x_s_102: 1800 });
+test("[in_2705] Fuse positive joins the bodies that add, after the others have cut them", () => {
+  let st = reduce(start(three(), [A, B, BAR]), { type: "runAction", id: "combine:subtract" }, env);
+  st = toggle(st, 2); // (the second block adds too; the bar cuts both)
+  assert.equal(bodies(enter(st).session).length, 2, "not fused: two bodies, each cut");
+  assert.deepEqual(lastStep(enter(st).session).params, { mode: "subtract", targets: 2 });
+  assert.equal((cutStep(scene(st.session), flip(st, "fuse").cut!) as unknown as { step: { params: { mode: string } } }).step.params.mode, "marks");
 });
 
-test("[in_2705] the step opened again by its pencil shows its bubbles as they were left, on the bodies as they stood before it; a change is made in the step and undone in one", () => {
-  const made = enter(toggle(subtracting(), 4));
+test("[in_2705] Add asks too: what is selected is taken, each marked to add, and Enter joins them", () => {
+  const asked = reduce(start(three(), [A, BAR]), { type: "runAction", id: "combine:add" }, env);
+  assert.deepEqual([asked.cut?.minus, asked.cut?.fuse, scene(asked.session).steps.length], [[], true, 3]);
+  const made = enter(asked);
+  assert.deepEqual(lastStep(made.session).params, { mode: "add" });
+  assert.equal(bodies(made.session).length, 2);
+});
+
+test("[in_2705] the tool chooses nothing for the person: it opens with what is selected and a click takes a body in or out", () => {
+  let st = reduce(start(three()), { type: "runAction", id: "combine:subtract" }, env);
+  assert.deepEqual(st.cut?.bodies, []);
+  st = click(st, [5, 10, 10]);
+  assert.deepEqual([st.cut?.bodies, st.cut?.minus], [[A], []], "the first adds");
+  assert.equal(enter(st).cut?.bodies.length, 1, "one body is not enough: Enter says so and the tool stays");
+  st = click(st, [25, 10, 6]);
+  assert.deepEqual([st.cut?.bodies, st.cut?.minus], [[A, BAR], [BAR]]);
+  assert.deepEqual(click(st, [25, 10, 6]).cut?.bodies, [A], "a second click takes it out");
+});
+
+test("[in_2705] a step opened again by its pencil has its marks as they were; undo there leaves it as it was", () => {
+  const made = enter(subtracting());
   const id = lastStep(made.session).id;
   const open = reduce(made, { type: "stepEdit", id }, env);
-  assert.deepEqual(open.cut?.whole?.mode, "subtract");
-  assert.equal(open.cut?.whole?.edit, id);
-  assert.deepEqual(open.cut?.bodies, [A, B, BAR]);
-  assert.deepEqual(open.cut?.keep, [4], "the bar is at plus, as it was made");
-  assert.equal(open.stepEdit, null, "the bubbles, not a row of numbers");
-  assert.deepEqual(signs(open)?.map((p) => [p.mask, p.kept]), [[4, true]]);
-
-  const same = enter(open);
-  assert.equal(same.cut, null);
-  assert.equal(same.session.history.commands.length, made.session.history.commands.length, "nothing changed: nothing is recorded");
-
-  const changed = enter(toggle(open, 4));
-  assert.equal(changed.cut, null);
-  assert.equal(scene(changed.session).steps.find((x) => x.id === id)!.params.kept, "");
-  assert.deepEqual(volumes(changed.session), { x_s_100: 3400, x_s_101: 3400 }, "the bar is used up now");
-  const undone = reduce(changed, { type: "undo" }, env);
-  assert.equal(scene(undone.session).steps.find((x) => x.id === id)!.params.kept, "x_s_102");
-  assert.deepEqual(volumes(undone.session), { x_s_100: 3400, x_s_101: 3400, x_s_102: 1800 });
-
-  const left = reduce(toggle(open, 4), { type: "escape" }, env);
-  assert.equal(left.cut, null);
-  assert.equal(scene(left.session).steps.find((x) => x.id === id)!.params.kept, "x_s_102", "Esc leaves the step as it was");
+  assert.equal(open.cut?.edit, id);
+  assert.deepEqual(open.cut?.minus, [BAR]);
+  const back = reduce(flip(open, "discard"), { type: "undo" }, env);
+  assert.equal(back.cut, null);
+  assert.equal(back.session.history.commands.length, made.session.history.commands.length);
 });
 
-test("[in_2705] the History row of a Subtract or an Intersect has a pencil, though the step has no number; an Add, which asks nothing, has none (seen missing in a page, `in_2740`)", () => {
+test("[in_2705] the History row of a Subtract or an Intersect has a pencil, though the step has no number; an Add has none (seen missing in a page, `in_2740`)", () => {
   const rowOf = (st: AppState) => { const id = lastStep(st.session).id; return panelOf("history", scene(st.session), [], {}, null, st.session.history)!.rows.find((r) => r.id === id)!; };
-  const sub = rowOf(enter(toggle(subtracting(), 4)));
-  assert.equal(sub.reopen, BOOLEAN_PENCIL, "the pencil that opens the bubbles again");
+  const sub = rowOf(enter(subtracting()));
+  assert.equal(sub.reopen, BOOLEAN_PENCIL, "the pencil that opens the tool again");
   assert.equal(sub.fields, undefined, "no row of numbers");
   const both = rowOf(enter(reduce(start(three(), [A, BAR]), { type: "runAction", id: "combine:intersect" }, env)));
   assert.equal(both.reopen, BOOLEAN_PENCIL);
-  const add = rowOf(reduce(start(three()), { type: "runAction", id: "combine:add" }, env));
-  assert.equal(add.reopen, undefined, "nothing to open again");
+  const add = rowOf(enter(reduce(start(three(), [A, BAR]), { type: "runAction", id: "combine:add" }, env)));
+  assert.equal(add.reopen, undefined, "an Add is not opened again");
 });
 
-test("[in_2705] a step of an older file opens with what it kept: `keep: 1` shows a plus on each cutter, and a change writes it the new way", () => {
+test("[in_2705] a step of an older file opens with what it kept: `keep: 1` shows a Delete negative off, and a change writes it the new way", () => {
   let s = three();
   s = run(s, { type: "addStep", step: { id: "s_200", type: "combine", parts: [A, BAR], params: { mode: "subtract", keep: 1 } } } as never);
   assert.deepEqual(volumes(s), { x_s_100: 3400, x_s_101: 4000, x_s_102: 1800 }, "read as before: the cutter kept");
   const st = scene(s).steps.find((x) => x.id === "s_200")!;
   const again = reopenBooleanStep(scene(three()), st)!;
-  assert.deepEqual(again.keep, [2]);
-  assert.equal(again.whole?.boxes?.every((b) => !!b), true, "each body's place is taken from the model before the step");
-  const cmd = cutStep(scene(s), { ...again, keep: [] });
-  assert.deepEqual(cmd, { type: "setStepParams", id: "s_200", params: { kept: "", keep: 0 } });
+  assert.equal(again.discard, false, "the cutter was kept: Delete negative is off");
+  assert.equal(again.boxes?.every((b) => !!b), true, "each body's place is taken from the model before the step");
+  const cmd = cutStep(scene(s), { ...again, discard: true });
+  assert.deepEqual(cmd, { type: "setStepParams", id: "s_200", parts: [A, BAR], params: { mode: "subtract" }, replace: true });
   const after = run(s, cmd!);
   assert.deepEqual(volumes(after), { x_s_100: 3400, x_s_101: 4000 });
+});
+
+test("[in_2705] a body the tool takes away is drawn as a faint outline while the pointer is on it", () => {
+  const asked = reduce(start(three(), [A, BAR]), { type: "runAction", id: "combine:subtract" }, env);
+  const [x, y] = projector(asked.cam, env.w, env.h).project([35, 10, 6]);
+  const over = reduce(asked, { type: "hover", x, y }, env);
+  assert.ok((frameOf(over, env).preview?.faint?.length ?? 0) > 0);
+  assert.equal(frameOf(asked, env).preview?.faint, undefined);
+  assert.equal(frameOf(flip(over, "discard"), env).preview?.faint, undefined, "a kept cutter is seen already");
 });
 
 test("[in_2705] deleting a body that was kept leaves what the step made of it, for the first body of an intersection too", () => {
@@ -275,60 +239,3 @@ test("[in_2705] deleting what an Intersect made, when its first body was kept: t
   assert.deepEqual(volumes(after), { x_s_100: 4000, x_s_101: 4000 });
 });
 
-test("[in_2705] undo while the bubbles are up puts them away and undoes nothing; on a step opened again it is Esc and the model is back at the end; Redo there is asked to wait", () => {
-  const asked = reduce(start(three(), [A, BAR]), { type: "runAction", id: "combine:intersect" }, env);
-  const put = reduce(asked, { type: "undo" }, env);
-  assert.equal(put.cut, null);
-  assert.equal(scene(put.session).steps.length, 3, "the step before is not undone");
-  assert.equal(put.session.history.cursor, asked.session.history.cursor);
-
-  const made = enter(toggle(subtracting(), 4));
-  const id = lastStep(made.session).id;
-  const open = reduce(made, { type: "stepEdit", id }, env);
-  assert.equal(open.cut?.whole?.edit, id);
-  const redo = reduce(open, { type: "redo" }, env);
-  assert.equal(redo.cut, open.cut, "Redo does not move the model on under the bubbles");
-  assert.match(redo.session.message ?? "", /^Subtract: apply it \(Enter\) or leave it \(Esc\) before Redo/);
-  const back = reduce(toggle(open, 4), { type: "undo" }, env);
-  assert.equal(back.cut, null);
-  assert.equal(back.stepBack, false);
-  assert.equal(back.session.history.commands.length, made.session.history.commands.length, "nothing is undone");
-  assert.equal(back.session.history.cursor, back.session.history.commands.length, "the model is at the end of the history again");
-  assert.equal(scene(back.session).steps.find((x) => x.id === id)!.params.kept, "x_s_102", "the step is as it was");
-  assert.deepEqual(volumes(back.session), { x_s_100: 3400, x_s_101: 3400, x_s_102: 1800 });
-});
-
-test("[in_2705] Intersect begun on every body (nothing selected) is given up when a step is gone to in History: Enter then makes nothing there", () => {
-  const asked = reduce(start(three()), { type: "runAction", id: "combine:intersect" }, env);
-  assert.deepEqual(asked.cut?.bodies, [A, B, BAR]);
-  const gone = reduce(asked, { type: "stepGo", id: "s_100" }, env);
-  assert.ok(gone.session.history.cursor < asked.session.history.cursor, "the model is shown as it was after the first block");
-  assert.equal(gone.cut, null, "the bubbles were about the model as it stood");
-  assert.equal(frameOf(gone, env).cut, null);
-  const after = enter(gone);
-  assert.equal(after.session.history.commands.length, asked.session.history.commands.length, "nothing is added");
-  // the Parts tool's bubbles go the same way
-  const parts = reduce(start(three(), [A, BAR]), { type: "runAction", id: "combine:parts" }, env);
-  assert.ok(parts.cut && !parts.cut.whole);
-  assert.equal(reduce(parts, { type: "stepGo", id: "s_100" }, env).cut, null);
-});
-
-test("[in_2705] the check and cross chip carries the tool's own icon and name while its bubbles are up, not the Parts tool's", () => {
-  const asked = reduce(start(three(), [A, BAR]), { type: "runAction", id: "combine:intersect" }, env);
-  assert.deepEqual(frameOf(asked, env).confirm, { kind: "intersect", label: "Intersect" });
-  const made = enter(toggle(subtracting(), 4));
-  const open = reduce(made, { type: "stepEdit", id: lastStep(made.session).id }, env);
-  assert.deepEqual(frameOf(open, env).confirm, { kind: "subtract", label: "Subtract" });
-});
-
-test("[in_2705] Subtract chooses nothing for the person: it opens with what is selected, a click takes a body in or out, and no result is shown before Enter", () => {
-  let st = reduce(start(three()), { type: "runAction", id: "combine:subtract" }, env);
-  assert.deepEqual(st.cut?.bodies, []);
-  st = click(st, [5, 10, 10]);
-  assert.deepEqual(st.cut?.bodies, [A]);
-  assert.equal(enter(st).cut?.bodies.length, 1, "one body is not enough: Enter says so and the tool stays");
-  st = click(st, [25, 10, 6]);
-  assert.deepEqual(st.cut?.bodies, [A, BAR]);
-  assert.equal(Object.keys(st.session.outcome.errors).length, 0);
-  assert.deepEqual(click(st, [25, 10, 6]).cut?.bodies, [A], "a second click takes it out");
-});

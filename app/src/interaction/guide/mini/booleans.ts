@@ -1,4 +1,4 @@
-// The Boolean tools mini lesson (`dec_mini_lessons`, `in_3251`): Add, Subtract (things picked first; the sides swapped, a cutter kept, several cutters, several bodies cut, picking after the tool, the step changed later), Intersect and Parts, each on bodies made to show it.
+// The Boolean tools mini lesson (`dec_mini_lessons`, `in_3251`): Add, Subtract (things picked first; marks turned over, a cutter kept, several cutters, several bodies cut, picking after the tool, the step changed later), Intersect and Parts, each on bodies made to show it.
 // What is worked on is picked first (double-click a body, Shift for more), then the tool is pressed. A chapter ends when its result is taken back, so it stays to be looked at.
 import { block, inBar, lastStep, onRing, type Chapter, type Course, type Step } from "./kit.ts";
 import type { Facts } from "../facts.ts";
@@ -69,10 +69,15 @@ function menu(item: string, itemName: string, ready: Test): Step[] {
 const first = (title: string, say: string, spot: readonly Vec3[]): Step => ({ id: "one", title, say, how: "dblclick", when: (f) => f.bar === null && !made(f) && !f.ring.open && f.bodiesPicked === 0, target: [{ spot }] });
 const more = (id: string, title: string, say: string, spot: readonly Vec3[], count: number): Step => ({ id, title, say, how: "dblclick", when: (f) => f.bar === null && !made(f) && !f.ring.open && f.bodiesPicked === count, target: [{ spot }] });
 const confirm = (title: string, say: string, when: Test): Step => ({ id: "apply", title, say, how: "rightclick", when });
-// Subtract: the first body picked is the one cut; the others cut it. The bubbles on the bodies (and the bar) swap the two sides and keep or remove each cutter.
-const cutting = (f: Facts): boolean => inBar(f, "subtract") && !!f.cutting;
+// The boolean tool (`dec_boolean_cut`): each body taken in is + or −; in a Subtract the first picked is + and the others −. The bubbles on the bodies (and the bar) turn a mark over; the bar has the switches.
+const cutting = (f: Facts): boolean => f.cutting === "subtract";
+/** which of the bodies taken in are −, as one word ("2", "13") */
+const minus = (f: Facts): string => (f.cutMinus ?? []).join("");
+/** Delete negative is turned off */
+const kept = (f: Facts): boolean => !f.options?.includes("cut:discard");
 const make = (when: Test = () => true): Step => confirm("Make the cut", "Right-click an empty spot to make the cut.", (f) => cutting(f) && when(f));
-const swap = (say: string, when: Test): Step => ({ id: "swap", title: "Swap the two sides", say, how: "click", when: (f) => cutting(f) && when(f), target: [{ dom: ['[data-guide-part="cut1"]'] }] }); // i18n:ok a selector
+const flip = (id: string, title: string, say: string, mask: number, when: Test): Step => ({ id, title, say, how: "click", when: (f) => cutting(f) && when(f), target: [{ dom: [`[data-guide-part="cut${mask}"]`] }] }); // i18n:ok a selector
+const keepTool = (group: string, when: Test): Step => ({ id: "keep", title: "Keep the cutter", say: "Turn off Delete negative so the cutter stays.", how: "click", when: (f) => when(f) && !kept(f), target: [{ dom: [`[data-guide-choice="${group}:cut:discard"]`] }] }); // i18n:ok a selector
 /** the body to cut, then the cutter, on the two blocks */
 const lowThenTall = (): Step[] => [
   ...menu("combine:subtract", "Subtract", (f) => f.bodiesPicked === 2),
@@ -81,6 +86,10 @@ const lowThenTall = (): Step[] => [
 ];
 const ask = (id: string, say: string, spot: readonly Vec3[], count: number): Step => ({ id, title: "Pick a body", say, how: "click", when: (f) => cutting(f) && f.bodiesPicked === count, target: [{ spot }] });
 
+/** Add asks too: its screen is made with a right click, and with nothing picked beforehand each body is clicked in it */
+const join: Step = confirm("Make it", "Right-click an empty spot to make it.", (f) => f.cutting === "add" && (f.bodiesPicked ?? 0) >= 2);
+const adding = (id: string, say: string, spot: readonly Vec3[], count: number): Step => ({ id, title: "Pick a body", say, how: "click", when: (f) => f.cutting === "add" && f.bodiesPicked === count, target: [{ spot }] });
+
 const chapter = (id: string, name: string, ops: readonly string[], build: Chapter["build"], done: Chapter["done"], steps: readonly Step[]): Chapter => ({ id, name, ops, build, done, steps });
 
 /** what each chapter's boolean is (`interaction/cut.ts`: the mode of the step), and the words for another one made: the chapters end when the result is taken back, so it is looked at while it stands */
@@ -88,7 +97,7 @@ const ASKED = {
   union: ["add", "That was another boolean. Try again: click Add."],
   subtract: ["subtract", "That was another boolean. Try again: click Subtract."],
   intersect: ["intersect", "That was another boolean. Try again: click Intersect."],
-  parts: ["regions", "That was another boolean. Try again: click Parts."],
+  parts: ["marks", "That was another boolean. Try again: click Parts."],
 } as const;
 const asked = (c: Chapter): Chapter => {
   const [mode, say] = ASKED[c.ops[0] as keyof typeof ASKED];
@@ -100,10 +109,14 @@ const lowCut = (c: Chapter): Chapter => ({ ...c, astray: { when: (f) => { const 
 const CHAPTERS: readonly Chapter[] = [
   chapter("add", "Join all bodies", ["union"], two, ["undone:combine"], [
     look("One body now. Press Ctrl+Z to undo it."),
+    join,
+    adding("two", "Click the tall block.", RIGHT, 1),
+    adding("one", "Click the low block.", LEFT, 0),
     ...menu("combine:add", "Add", (f) => f.bodiesPicked === 0),
   ]),
   chapter("some", "Join only some", ["union"], three, ["undone:combine"], [
     look("Only the picked bodies joined. Press Ctrl+Z."),
+    join,
     ...menu("combine:add", "Add", (f) => f.bodiesPicked === 2),
     more("two", "Add the tall block", "Hold Shift and double-click the tall block.", RIGHT, 1),
     first("Pick a body", "Double-click the low block to pick it.", LEFT),
@@ -115,14 +128,15 @@ const CHAPTERS: readonly Chapter[] = [
   ]),
   chapter("swap", "Swap which body is cut", ["subtract"], two, ["undone:combine"], [
     look("Now the tall block was cut. Press Ctrl+Z."),
-    make((f) => !!f.cutSwapped),
-    swap("Click the arrows on the low block to cut the tall one instead.", (f) => !f.cutSwapped),
+    make((f) => minus(f) === "1"),
+    flip("flip2", "Turn the other mark", "Click the minus on the tall block so it adds.", 2, (f) => minus(f) === "12"),
+    flip("flip1", "Turn a mark over", "Click the plus on the low block so it cuts.", 1, (f) => minus(f) === "2"),
     ...lowThenTall(),
   ]),
   chapter("keeptool", "Keep the cutter", ["subtract"], two, ["undone:combine"], [
     look("The tall block stayed too. Press Ctrl+Z."),
-    make((f) => f.partsKept === 1),
-    { id: "keep", title: "Keep the cutter", say: "Click the minus on the tall block so it stays.", how: "click", when: (f) => cutting(f) && !f.partsKept, target: [{ dom: ['[data-guide-part="cut2"]'] }] }, // i18n:ok a selector
+    make(kept),
+    keepTool("Subtract", cutting),
     ...lowThenTall(),
   ]),
   chapter("cutters", "Several cutters at once", ["subtract"], pins, ["undone:combine"], [
@@ -135,12 +149,12 @@ const CHAPTERS: readonly Chapter[] = [
   ]),
   chapter("targets", "Cut several bodies", ["subtract"], across, ["undone:combine"], [
     look("One bar cut both blocks. Press Ctrl+Z."),
-    make((f) => f.cutTargets === 2),
-    swap("The bar is being cut. Click its arrows to swap sides.", (f) => f.cutTargets !== 2),
+    make((f) => minus(f) === "3"),
+    flip("flip2", "Turn a mark over", "Click the minus on the second block so it is cut too.", 2, (f) => minus(f) === "23"),
     ...menu("combine:subtract", "Subtract", (f) => f.bodiesPicked === 3),
-    more("three", "Add the other block", "Hold Shift and double-click the other block.", BLOCK2, 2),
-    more("two", "Add a block", "Hold Shift and double-click this block.", BLOCK1, 1),
-    first("Pick the cutter first", "Double-click the long bar. It will do the cutting.", BAR),
+    more("three", "Add the bar", "Hold Shift and double-click the long bar.", BAR, 2),
+    more("two", "Add a block", "Hold Shift and double-click the other block.", BLOCK2, 1),
+    first("Pick the bodies", "Double-click this block: it will be cut.", BLOCK1),
   ]),
   chapter("askafter", "Pick after the tool", ["subtract"], three, ["undone:combine"], [
     look("Cut without picking first. Press Ctrl+Z."),
@@ -151,8 +165,8 @@ const CHAPTERS: readonly Chapter[] = [
   ]),
   chapter("edit", "Change a cut later", ["subtract"], cut, ["undone:keep"], [
     { id: "undo", title: "Take it back", say: "The cutter is back. Press Ctrl+Z to remove it again.", how: "type", ...keys("Ctrl", "Z"), stay: true, when: (f) => f.bar === null && !!f.things?.includes("keptbody"), target: [{ dom: ['[data-guide-part="undo"]'] }] },
-    confirm("Save the change", "Right-click an empty spot to save the change.", (f) => cutting(f) && f.partsKept === 1),
-    { id: "keep", title: "Keep the cutter", say: "Click the cutter's button at the bottom to keep it.", how: "click", when: (f) => cutting(f) && !f.partsKept, target: [{ dom: ['[data-guide-choice="Subtract:cut:2"]'] }] }, // i18n:ok a selector
+    confirm("Save the change", "Right-click an empty spot to save the change.", (f) => cutting(f) && kept(f)),
+    keepTool("Subtract", cutting),
     { id: "pencil", title: "Open the cut again", say: "Click the pencil next to Subtract bodies.", how: "click", when: (f) => f.bar === null && f.history, target: [{ dom: ['[data-step-kind="subtract"] [data-guide-part="numbers"]'] }] }, // i18n:ok a selector
     { id: "history", title: "Open the History", say: "Click the History button.", how: "click", when: (f) => f.bar === null && !f.history, target: [{ dom: ['[data-guide-part="history"]'] }] },
   ]),
@@ -163,25 +177,15 @@ const CHAPTERS: readonly Chapter[] = [
   ]),
   chapter("overlapkeep", "Overlap, and keep a body", ["intersect"], two, ["undone:combine"], [
     look("The overlap, and the tall block too. Press Ctrl+Z."),
-    confirm("Make it", "Right-click an empty spot to make it.", (f) => inBar(f, "intersect") && f.partsKept === 1),
-    { id: "keep", title: "Keep the tall block", say: "Click the minus on the tall block so it stays.", how: "click", when: (f) => inBar(f, "intersect") && !f.partsKept, target: [{ dom: ['[data-guide-part="cut2"]'] }] }, // i18n:ok a selector
+    confirm("Make it", "Right-click an empty spot to make it.", (f) => f.cutting === "intersect" && kept(f)),
+    keepTool("Intersect", (f) => f.cutting === "intersect"),
     ...menu("combine:intersect", "Intersect", (f) => f.bodiesPicked === 2),
     more("two", "Add the tall block", "Hold Shift and double-click the tall block.", RIGHT, 1),
     first("Pick the bodies", "Double-click the low block to pick it.", LEFT),
   ]),
-  chapter("parts", "Keep chosen parts", ["parts"], two, ["undone:combine"], [
-    look("The tall block's own part is gone. Press Ctrl+Z."),
-    confirm("Make it", "Right-click an empty spot to make it.", (f) => inBar(f, "subtract") && f.partsKept === 2),
-    { id: "drop", title: "Drop a part", say: "Each round button is a part. Click B to drop it.", how: "click", when: (f) => inBar(f, "subtract") && f.partsKept === 3, target: [{ dom: ['[data-guide-part="cut2"]'] }] }, // i18n:ok a selector
-    ...menu("combine:parts", "Parts", (f) => f.bodiesPicked === 2),
-    more("two", "Add the tall block", "Hold Shift and double-click the tall block.", RIGHT, 1),
-    first("Pick the bodies", "Double-click the low block to pick it.", LEFT),
-  ]),
-  chapter("separate", "Parts as separate bodies", ["parts"], two, ["undone:combine"], [
-    look("The two parts are separate bodies. Press Ctrl+Z."),
-    confirm("Make it", "Right-click an empty spot to make it.", (f) => inBar(f, "subtract") && f.partsKept === 2 && !f.options?.includes("cut:join")),
-    { id: "join", title: "Keep them apart", say: "Click Joined to make the parts separate bodies.", how: "click", when: (f) => inBar(f, "subtract") && f.partsKept === 2 && !!f.options?.includes("cut:join"), target: [{ dom: ['[data-guide-choice="Cut:cut:join"]'] }] }, // i18n:ok a selector
-    { id: "drop", title: "Drop the overlap", say: "Click the button where the bodies overlap, to drop it.", how: "click", when: (f) => inBar(f, "subtract") && f.partsKept === 3, target: [{ dom: ['[data-guide-part="cut3"]'] }] }, // i18n:ok a selector
+  chapter("parts", "Parts as separate bodies", ["parts"], two, ["undone:combine"], [
+    look("Every piece is its own body. Press Ctrl+Z."),
+    confirm("Make it", "Right-click an empty spot to make it.", (f) => f.cutting === "parts" && f.bodiesPicked === 2),
     ...menu("combine:parts", "Parts", (f) => f.bodiesPicked === 2),
     more("two", "Add the tall block", "Hold Shift and double-click the tall block.", RIGHT, 1),
     first("Pick the bodies", "Double-click the low block to pick it.", LEFT),

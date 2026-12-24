@@ -726,6 +726,8 @@ function ringAbout(out: [Vec3, Vec3][], pl: Plane, c: Vec3, r: number, to = 48):
 /** What to draw while a figure is being made (the view draws it; it is not part of the scene). */
 export interface Preview {
   segments: [Vec3, Vec3][];
+  /** the triangles (nine numbers each) of a body the boolean tool takes away, under the pointer: drawn as a very faint outline (`dec_boolean_cut`) */
+  faint?: number[];
   /** the figure being drawn will be construction geometry (the tool's Construction switch is on): it is drawn dashed, as it will be (`dec_feature_construction_geometry`, `in_2704`) */
   construction?: true;
   /** dashed lines from the cursor to what it lines up with (not part of the figure, `in_381`) */

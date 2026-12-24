@@ -159,8 +159,7 @@ export function factsOf(s: AppState, ring: Facts["ring"], game: Facts["game"], r
     picked: sel.length,
     ...(s.op?.kind === "hollow" && s.op.hollowMode ? { hollowMode: s.op.hollowMode } : {}),
     linesChosen: !!s.awaiting?.project?.kind,
-    ...(s.cut?.whole?.mode === "subtract" ? { cutting: true, cutTargets: s.cut.whole.targets ?? 1, cutSwapped: s.cut.bodies[0] !== sel.find((p) => p!.kind === "body")?.ref } : {}),
-    partsKept: s.cut?.keep.length ?? 0,
+    ...(s.cut ? { cutting: s.cut.preset, cutMinus: s.cut.bodies.flatMap((r, i) => (s.cut!.minus.includes(r) ? [i + 1] : [])) } : {}),
     asking: false, // (the page says it: `learn.ts`)
     toolPoints: s.tool?.points.length ?? 0,
     toolSized: !!s.tool?.sized,

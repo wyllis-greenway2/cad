@@ -7,8 +7,6 @@ import type { Command } from "../../operation/commands.ts";
 import type { Intent } from "../../shared/input.ts";
 import { takeBackLast, putBackLast, dropTakenBack, scene as sceneOf, selection as selectionOf, run, suppressTold, standingOf, undoUser, redoUser, clearSelection, goToCursor } from "../session.ts";
 import type { Session } from "../session.ts";
-import { bodyOfPart } from "../../operation/roundbody.ts";
-import { LEAVES_NO_BODY } from "../engine.ts";
 import { nearCommand, recentCommand, snapCommand, lockCommand, lockAllCommand, lockId, lockMate, LOCK_ALL, OFFER_ALL } from "../suggest.ts";
 import { actionsFor, measureAction, refusal } from "../actions.ts";
 import { alignCommand, alignBodiesCommand, alignPair, alignedAfter } from "../align.ts";
@@ -88,7 +86,7 @@ import { setLineLength } from "../lengths.ts";
 import { withSession, animateTo, planeView } from "./state.ts";
 import { turnToPlane, onSectionSketchPlane, sectionToSketchOn } from "./section.ts";
 import { BOOLEAN_LABEL } from "../cut.ts";
-import { doSimilar, doSameSurface, doSelectAll, doSelectBodies, doGroup, doUngroup, doCutBegin, doCombine, startSubtract, advanceSubtract, startAlign, applyCut, reopenBoolean, startProject, projectChoice, whyNotGroup } from "./select.ts";
+import { doSimilar, doSameSurface, doSelectAll, doSelectBodies, doGroup, doUngroup, doCutBegin, openBoolean, advanceSubtract, startAlign, applyCut, reopenBoolean, startProject, projectChoice, whyNotGroup } from "./select.ts";
 import { PROJECT_ID } from "../project.ts";
 import { TEXT_ID, TEXT_EDIT_ID, TEXT_WORDS } from "../texttool.ts";
 import type { TextState } from "../tools.ts";
@@ -422,41 +420,30 @@ function foldMove(op: NonNullable<AppState["op"]>): NonNullable<AppState["op"]> 
   free[op.axis] = v;
   return { ...op, free, typed: "", value: null, typedBase: undefined };
 }
-/**
- * The session after a push that takes the whole body away (`in_3059`), or null. Either the push is the last step and the kernel makes no body of it (the session is returned as it is: the step stays, Undo takes it
- * back), or the kernel says it takes the body away from the steps behind it (`LEAVES_NO_BODY`): that step is not kept, the body goes by the same delete a body's own Delete makes (one step, Undo brings it back).
- */
-function bodyGoneBy(before: Session, made: Session, op: Op): Session | null {
-  if (op.kind !== "pushpull" || op.stepNumber || !op.parts[0]) return null;
-  const count = (x: Session): number => Object.values(sceneOf(x).parts).filter((p) => p.kind === "body").length;
-  if (count(before) > 0 && count(made) === 0 && Object.keys(made.outcome.errors).length === 0) return made; // (the step itself left no body and nothing failed: it stays as a step, Undo takes it back)
-  const had = new Set(sceneOf(before).steps.map((x) => x.id));
-  const added = sceneOf(made).steps.filter((x) => !had.has(x.id));
-  if (!added.length || !added.every((x) => made.outcome.errors[x.id] === LEAVES_NO_BODY)) return null;
-  const body = bodyOfPart(sceneOf(before), op.parts[0]);
-  const del = body ? actionsFor(sceneOf(before), [body]).find((x) => x.id === "delete") : null;
-  return body && del?.enabled ? run({ ...before, click: { ...before.click, selection: [body] } }, del.run()) : null;
-}
+/** The state after a push that took the whole body away: the tool is put away and the bar says so (`in_3059`). */
+export const wholeCut = (s: AppState, session: Session): AppState => ({ ...s, spread: null, hoverPoint: null, op: null, session: { ...session, click: { ...session.click, selection: [] }, message: WHOLE_BODY_CUT } });
 export function commitOp(s0: AppState): AppState {
   if (!s0.op) return s0;
   const s = s0.op.free && s0.op.typed !== "" ? { ...s0, op: foldMove(s0.op) } : s0; // (a number typed after Tab: folded into the move's vector)
   if (!s.op) return s;
-  // (pushed all the way through a block: the whole body goes, `in_2661`; only a push made by dragging: a typed 0, or a typed negative that would go right through, is refused in words below, `in_2692`, `precise-negative-or-zero-push-erases-body`)
+  // (pushed all the way through a block: the whole body goes, typed or dragged, `in_2661`)
   const before = s.op.made && !s.op.stepNumber ? takeBackLast(s.session) : s.session; // (a number typed after a drag is judged against the body as it was before the drag, as one typed without a drag is, `in_3057`, `solid-6`: after a drag it was refused, "there is 20 mm of the body behind this face")
-  const through = !s.op.stepNumber ? pushedThrough(sceneOf(before), s.op) : null; // (typed or dragged: the same, `in_3059`; a step's own number is refused in words below)
+  const through = !s.op.stepNumber ? pushedThrough(sceneOf(before), s.op) : null; // (typed or dragged: the same, `in_3059`; a step's own number goes by what the kernel makes of it, below)
   if (through) {
     const del = actionsFor(sceneOf(before), [through]).find((x) => x.id === "delete");
     if (del?.enabled) { const session = run({ ...before, click: { ...before.click, selection: [through] } }, del.run()); return { ...s, spread: null, hoverPoint: null, op: null, session: { ...session, click: { ...session.click, selection: [] }, message: WHOLE_BODY_CUT } }; }
   }
   const nothing = nothingLeft(s.op);
-  if (nothing) return { ...s, session: { ...s.session, message: nothing } }; // (the operation stays open with the reason: nothing is taken away without being asked)
+  if (nothing) return { ...s, session: { ...s.session, message: nothing } }; // (the operation stays open with the reason)
   const heldBy = heldWhy(s, s.op); // (a number typed for a move or a turn that would undo an alignment held while the body stays selected: not made, and it says which, `dec_body_alignment` section 4 rule 1)
   if (heldBy) return { ...s, session: { ...s.session, message: heldBy } };
   const old = takesOld(s.op); // (a move, turn or scale opened again: its old step is taken out and made again, `in_2140`)
   const sess = s.op.made || old ? takeBackLast(s.session, old) : s.session; // a step made by dragging is replaced by the typed number
   const made = runOp(sess, s.op);
-  const goneWhole = made && !old ? bodyGoneBy(sess, made.session, s.op) : null; // (a push the kernel says takes the whole body away, of a rounded or a turned body: the body is deleted as a plain one is, `in_3059`)
-  if (goneWhole) return { ...s, spread: null, hoverPoint: null, op: null, session: { ...goneWhole, click: { ...goneWhole.click, selection: [] }, message: WHOLE_BODY_CUT } }; // (the bar says so)
+  const bodiesIn = (x: Session): number => Object.values(sceneOf(x).parts).filter((p) => p.kind === "body").length;
+  // (the step itself left no body and nothing failed: it stays as a step, Undo takes it back; said all the same)
+  const goneWhole = made?.gone || (made && s.op.kind === "pushpull" && bodiesIn(sess) > 0 && bodiesIn(made.session) === 0 && !Object.keys(made.session.outcome.errors).length) ? made!.session : null; // (a push the kernel says takes the whole body away, of a rounded or a turned body: the body is deleted as a plain one is, `in_3059`)
+  if (goneWhole) return wholeCut(s, goneWhole);
   if (!made && s.op.kind === "offset") return { ...s, session: { ...sess, message: "that offset leaves nothing: it passes the middle. Type a smaller number" } }; // (the figure was not made, and it is said why, `in_2584`)
   if (!made && !old && s.op.typed !== "") { // (a number that makes nothing is said, not dropped, `solids-invalid-numbers-ignored-silently`)
     const k = s.op.kind;
@@ -1144,8 +1131,8 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     return { ...closed, session: { ...ran, message: `clearance ${shown}: the gap kept between fitted parts (press again to step it)` } };
   }
   if (id === "combine:parts") return doCutBegin(closed);
-  if (id === "combine:subtract") return startSubtract(closed);
-  if (id === "combine:add" || id === "combine:intersect") return doCombine(closed, id.slice(8) as "add" | "intersect");
+  if (id === "combine:subtract" || id === "combine:intersect") return openBoolean(closed, id.slice(8) as "subtract" | "intersect");
+  if (id === "combine:add") return openBoolean(closed, "add");
   if (id === "select:ungroup") return doUngroup(closed);
   if (id === "mover:orient") { // the icon on the orb, from turning: the mover itself is oriented, as a click on the orb began it (`in_2020`)
     const mover = s.op ?? activeOp(s);
@@ -1438,7 +1425,7 @@ export const doUndo = (s: AppState): AppState => {
   if ((s.awaiting || s.picking) && !s.op && !s.tool) return doEscape(s);
   // Subtract or Intersect asking which bodies to keep (`in_2705`, after review): its bubbles are an open edit as well. On a new Intersect nothing is made yet, so the first undo puts it away, as it does Subtract's
   // prompt; on a step opened again by its pencil it is Esc, and the model goes back to the end of the history. It undid the step before with the bubbles still up, and left the model rolled back.
-  if (s.cut?.whole && !s.op && !s.tool) { const left: AppState = { ...s, menu: null, cut: null, session: { ...s.session, message: null } }; return s.cut.whole.edit ? doStepEnd(left) : left; }
+  if (s.cut && !s.op && !s.tool) { const left: AppState = { ...s, menu: null, cut: null, session: { ...s.session, message: null } }; return s.cut.edit ? doStepEnd(left) : left; }
   // an operation that is open and has made nothing yet (an arrow was dragged, nothing was applied, or it was refused) is not on the history: the first undo puts it away, it does not undo the step before (`in_229`)
   if (s.op && !s.op.made && !s.op.stepped && !s.op.auto) return { ...s, menu: null, op: null, drag: null, gizmoHover: null, session: { ...s.session, message: null, conflict: null } };
   // a figure half drawn (its first point is placed): the first undo takes that point back, not the figure that was finished before it, `sketch-undo-mid-figure`
@@ -1448,7 +1435,7 @@ export const doUndo = (s: AppState): AppState => {
   return settle({ ...withSession(s, undoUser(s.session)), menu: null, op: s.op?.made || s.op?.stepped ? null : s.op }, undoUser);
 };
 // (a Subtract or Intersect step opened again by its pencil stands at the step it changes: Redo would move the model on under its bubbles, so it is asked to be applied or left first, as a repeat is, `in_2705` after review)
-export const doRedo = (s: AppState): AppState => s.cut?.whole?.edit ? { ...s, menu: null, session: { ...s.session, message: `${BOOLEAN_LABEL[s.cut.whole.mode]}: apply it (Enter) or leave it (Esc) before Redo` } } : s.repeat ? { ...s, menu: null, session: { ...s.session, message: "apply or cancel the repeat that is open first" } } : settle({ ...withSession(s, redoUser(s.session)), menu: null, op: s.op?.made ? null : s.op }, redoUser);
+export const doRedo = (s: AppState): AppState => s.cut?.edit ? { ...s, menu: null, session: { ...s.session, message: `${BOOLEAN_LABEL[s.cut.preset]}: apply it (Enter) or leave it (Esc) before Redo` } } : s.repeat ? { ...s, menu: null, session: { ...s.session, message: "apply or cancel the repeat that is open first" } } : settle({ ...withSession(s, redoUser(s.session)), menu: null, op: s.op?.made ? null : s.op }, redoUser);
 
 /** A constraint shown on a selected part: open or close it, delete it, lock or unlock its number, give it a new number, or lock the measure of the selection. */
 /** The value of a name or a formula of named parameters as the model has them now, or why it has none (a name nobody gave, a mistake): for the box of a dimension's bubble, which says it where it is typed (`in_2691` question 12 a). */
