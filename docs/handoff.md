@@ -10831,3 +10831,7 @@ Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date un
 
 ## Handoff 2993
 `in_3430`: the Split and key part panel was squashed to one line (it was styled as the fixed height message pill). Rebuilt on `panelkit.ts`, the left panel of the gear box and fastener tool. **Run: typecheck, layers, check_i18n, check_words, check_docs; not seen in a browser** (`in_1773`). **Next:** the owner tries it again.
+
+## Handoff 2994 — 2026-12-24
+
+`in_3431`: Equal radius works on arcs in `app/` (`dec_equal_radius_arcs`: solver, offers, the mark; of two arcs, Equal length is no longer offered). New `app/test/equalradiusarcs.test.ts`, **not run**; not tried in a page. Checked: typecheck, docs, i18n, words, snaps, layers.

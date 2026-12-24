@@ -162,7 +162,7 @@ export const ROWS: Row[] = [
     hidden: (c, r) => !r.some((x) => !!arcOf(c, x)),
     unavailable: (c, r) => { const arcs = r.filter((x) => !!arcOf(c, x)).length; return arcs === 1 ? null : arcs === 0 ? "one of the lines must be an arc" : "one line must be straight, the other an arc"; },
   },
-  { id: "equalLength", label: "Equal length", pair: ["line", "line"] },
+  { id: "equalLength", label: "Equal length", pair: ["line", "line"], hidden: (c, r) => r.every((x) => !!arcOf(c, x)) }, // (of two arcs "equal" means the radius, `dec_equal_radius_arcs`)
   { id: "parallel", label: "Parallel", pair: ["line", "line"] },
   { id: "perpendicular", label: "Perpendicular", pair: ["line", "line"] },
   {
@@ -207,6 +207,9 @@ export const ROWS: Row[] = [
   },
 
   { id: "equalRadius", label: "Equal radius", pair: ["circle", "circle"] },
+  // an arc has a radius too (`dec_equal_radius_arcs`): equal to a circle's, or to another arc's
+  { id: "equalRadius", label: "Equal radius", pair: ["line", "circle"], anyOrder: true, hidden: (c, r) => !r.some((x) => !!arcOf(c, x)), unavailable: (c, r) => (r.some((x) => !!arcOf(c, x)) ? null : "the line must be an arc") },
+  { id: "equalRadius", label: "Equal radius", pair: ["line", "line"], hidden: (c, r) => !r.every((x) => !!arcOf(c, x)), unavailable: (c, r) => (r.every((x) => !!arcOf(c, x)) ? null : "both must be arcs") },
   { id: "concentric", label: "Concentric", pair: ["circle", "circle"] }, // the two centres are one point
   // an arc has a centre of its own: concentric with a circle, or with another arc
   { id: "concentric", label: "Concentric", pair: ["line", "circle"], anyOrder: true, hidden: (c, r) => !r.some((x) => !!arcOf(c, x)), unavailable: (c, r) => (r.some((x) => !!arcOf(c, x)) ? null : "the line must be an arc") },
