@@ -7353,3 +7353,8 @@ Proposes how the clearance tool works: true model, face groups paired with posit
 Approves that positive adds material; rejects ghosts showing through the model: clearances stay quiet unless a surface of theirs is clicked, and in the clearance tool a family's are shown with the body see-through.
 
 > sure positive adds material, also I would not actually default to have the clearences show through the model at all, that would get very cluttered and messy looking. How about we have them be entirely quiet, except when you click on one of their surface then it shows up, or in the clearence tool it can show all clearances in a family and maybe in those cases the model can be wireframe to help you select hidden body surfaces to apply them to and it would also allow you to see them all even if hidden in sockets and stuff. So rather than make the clearances show through the body, just make the body wirefram semi transparent.
+
+## in_1853 — 2026-12-24 — directive
+Asks for the throwaway prototype of the clearance ghost look.
+
+> Build the prototype

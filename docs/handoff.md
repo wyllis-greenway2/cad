@@ -5850,3 +5850,6 @@ The human asked (`in_1632`) for the arrow to be generic for anything that moves 
 
 ## Handoff 1567
 `in_1852`: positive adds material; clearances are quiet until clicked, and the clearance tool shows them with the body see-through (the `seeThrough` look of `next/src/draw/looks.ts` exists). Written into `dec_clearance_tool`. No code, no tests run.
+
+## Handoff 1568
+`in_1853`: built `prototypes/clearance-ghost/` (one page; see its README). Not run in a browser and no tests run. Waiting for the human to try it.
