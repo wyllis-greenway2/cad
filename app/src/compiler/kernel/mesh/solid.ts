@@ -4,7 +4,7 @@ import type { KernelFace, KernelResult, Vec } from "../adapter.ts";
 import { meshLibrary } from "./lib.ts";
 
 /** Which surface a triangle belongs to, kept through every boolean by Manifold's original ids: an imported skin, or a face of a tool (`op`: the step that made it). */
-export interface Surface { kind: "mesh" | "tool"; op: string }
+export interface Surface { kind: "mesh" | "tool"; op: string; /** the exact kernel's own record of each face (by the number its triangles carry), where the triangles are an exact body's */ records?: readonly KernelFace[] }
 export type Surfaces = Map<number, Surface>;
 
 export interface Plain { vertices: ArrayLike<number>; triangles: ArrayLike<number> }
@@ -140,14 +140,14 @@ export function describe(solid: Manifold, surfaces: Surfaces): Described {
   if (had) return had;
   const m = solid.getMesh();
   const stride = m.numProp, count = m.triVerts.length / 3;
-  const groups = new Map<string, { surface: Surface; tris: number[] }>();
+  const groups = new Map<string, { surface: Surface; record?: KernelFace; tris: number[] }>();
   for (let r = 0; r < m.runOriginalID.length; r++) {
     const surface = surfaces.get(m.runOriginalID[r]!) ?? { kind: "tool" as const, op: "" }; // (a face a plane cut made has no record: it is flat, a face of its own)
     for (let t = m.runIndex[r]! / 3; t < m.runIndex[r + 1]! / 3; t++) {
       // an imported skin is one face; a tool's faces are told apart by the number each was given
       const key = surface.kind === "mesh" ? "mesh" : `${m.runOriginalID[r]}:${m.faceID[t]}`;
       let g = groups.get(key);
-      if (!g) groups.set(key, (g = { surface, tris: [] }));
+      if (!g) groups.set(key, (g = { surface, record: surface.records?.[m.faceID[t]!], tris: [] }));
       g.tris.push(t);
     }
   }
@@ -192,7 +192,8 @@ export function describe(solid: Manifold, surfaces: Surfaces): Described {
         else if (other !== gi) sharp.push(pos[3 * a]!, pos[3 * a + 1]!, pos[3 * a + 2]!, pos[3 * b]!, pos[3 * b + 1]!, pos[3 * b + 2]!);
       }
     }
-    if (g.surface.kind === "tool" && isFlat && flat) faces.push({ start, count: at - start, n: flat as unknown as Vec, d });
+    if (g.record) faces.push({ ...g.record, start, count: at - start, ranges: undefined });
+    else if (g.surface.kind === "tool" && isFlat && flat) faces.push({ start, count: at - start, n: flat as unknown as Vec, d });
     else faces.push({ start, count: at - start, type: "surf", surface: g.surface.kind === "mesh" ? "mesh" : "cut", lo, hi });
   });
   const normals = new Float32Array(outNormal.length);

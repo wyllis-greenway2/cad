@@ -6,6 +6,7 @@ import type { ExportQuality, ExportResult, KernelGraph, KernelOp, KernelResult, 
 import { mergeAnswers } from "../merge.ts";
 import { unpackShells } from "../../meshkeep.ts";
 import { splitMesh } from "./split.ts";
+import { carved, carvedBody, offCarving } from "./carve.ts";
 import { answerOf, boxOf, decrumbed, sealedAir, smoothed, solidFrom, stoodOff, welded, type Plain, type Surfaces } from "./solid.ts";
 import { meshLibrary } from "./lib.ts";
 
@@ -13,12 +14,13 @@ export interface ExactKernel {
   evaluate(graph: KernelGraph, tess?: { tolerance: number; angular: number; draft?: boolean; lite?: boolean }): KernelResult;
 }
 
-export const hasMeshBodies = (graph: KernelGraph): boolean => graph.ops.some((o) => o.type === "importMesh" && !!o.asMesh);
+/** Whether a graph has anything made on triangles: a mesh body, or a carving. */
+export const hasMeshBodies = (graph: KernelGraph): boolean => graph.ops.some((o) => (o.type === "importMesh" && !!o.asMesh) || o.type === "carve");
 
 interface Body { id: string; solid: Manifold; /** loose pieces smaller than this are taken off after each step (mm3) */ crumbs?: number }
 type Report = KernelResult["ops"][number] & { note?: string };
 /** Where the model stands after an op: the mesh bodies, the ids of exact bodies that have gone into mesh bodies, the last exact op, and what this op is to say. */
-interface State { bodies: Body[]; consumed: string[]; prev: string | null; exact: KernelOp[]; report: Partial<Report> & { passed_?: boolean } }
+interface State { bodies: Body[]; /** carvings waiting: they are made on the body as all the exact steps leave it */ carves: KernelOp[]; consumed: string[]; prev: string | null; exact: KernelOp[]; report: Partial<Report> & { passed_?: boolean } }
 
 const surfaces: Surfaces = new Map();
 const kept = new Map<string, State>(); // (by everything the state was made from: a change late in the history makes only the steps after it again)
@@ -149,7 +151,7 @@ const MAKES = new Set(["extrude", "revolve", "loft", "sweep"]);
 
 /** One op made: what the mesh side does, and what goes on to the exact kernel. */
 function step(exact: ExactKernel, graph: KernelGraph, state: State, op: KernelOp, atOp: (id: string) => State | undefined): State {
-  let { bodies, consumed, prev, exact: given } = state;
+  let { bodies, carves, consumed, prev, exact: given } = state;
   const report: State["report"] = {};
   const target = typeof op.target === "string" ? op.target : undefined;
   const pass = (o: KernelOp = op): void => {
@@ -163,9 +165,25 @@ function step(exact: ExactKernel, graph: KernelGraph, state: State, op: KernelOp
   const worked = bodies.filter((b) => !spared.has(b.id));
   const replace = (from: Body[], made: Body[]): void => { bodies = [...bodies.filter((b) => !from.includes(b)), ...made]; };
 
-  if (op.type === "sketch") pass(prev ? op : { ...op, on: undefined }); // (with no exact body a face it was drawn on is a mesh body's: its own plane is used)
+  // a step that works on the triangles of a carved body (a split, a Boolean) turns it into a mesh body first: the carving is made now, on the body as it is
+  if (carves.length && prev && (op.type === "split" || op.type === "combine")) {
+    const r = exactAt(exact, graph, given);
+    for (const [index, b] of (r.bodies ?? []).entries()) {
+      const mine = carves.filter((c) => carvedBody(r, c) === b.id);
+      const named = op.type === "combine" ? (op.bodies as string[]).includes(b.id) : !op.body || op.body === b.id;
+      if (!mine.length || !named) continue;
+      bodies = [...bodies, { id: b.id, solid: carved(r, index, mine, surfaces, () => {}) }];
+      consumed = [...consumed, b.id];
+      carves = carves.filter((c) => !mine.includes(c));
+    }
+  }
+
+  if (op.type === "carve") {
+    if (!prev) throw new Error("a carving goes on a face of an exact body");
+    carves = [...carves, op];
+  } else if (op.type === "sketch") pass(prev ? op : { ...op, on: undefined }); // (with no exact body a face it was drawn on is a mesh body's: its own plane is used)
   else if (op.type === "importMesh" && op.asMesh) bodies = [...bodies, ...importedBodies(op)];
-  else if (op.type === "clear") { bodies = []; consumed = []; if (prev) pass(); }
+  else if (op.type === "clear") { bodies = []; carves = []; consumed = []; if (prev) pass(); }
   else if (MAKES.has(op.type)) {
     const mode = String(op.mode ?? "add");
     const box = boxOf(worked.map((b) => b.solid));
@@ -255,7 +273,7 @@ function step(exact: ExactKernel, graph: KernelGraph, state: State, op: KernelOp
     consumed = [...consumed, ...used.filter((f) => f.exact).map((f) => f.body.id)];
     replace(used.filter((f) => !f.exact).map((f) => f.body), [{ id: names[0]!, solid: made }]);
     found.filter((f) => f.exact).forEach((f) => f.body.solid.delete());
-  } else if (op.type === "split" && (meshNamed(op.body) || (!op.body && !prev && bodies.length === 1))) {
+  } else if (op.type === "split" && (meshNamed(op.body) || (!op.body && bodies.length === 1 && (!prev || consumed.length > 0)))) {
     const made = splitMesh((meshNamed(op.body) ?? bodies[0]!).solid, op, surfaces);
     bodies = [...bodies, ...made.pieces.map((solid, i) => ({ id: i ? `${op.id}.${i}` : op.id, solid }))];
     if (made.note) report.note = made.note;
@@ -283,12 +301,12 @@ function step(exact: ExactKernel, graph: KernelGraph, state: State, op: KernelOp
     const notes = [report.note, taken ? `crumbs removed: ${taken} (${dust.toFixed(1)} mm³)` : undefined, air > 1 ? `air is sealed inside, ${(air / 1000).toFixed(1)} cm³: a resin print needs a drain hole (drill one)` : undefined].filter((x): x is string => !!x);
     if (notes.length) report.note = notes.join("; ");
   }
-  return { bodies, consumed, prev, exact: given, report };
+  return { bodies, carves, consumed, prev, exact: given, report };
 }
 
 /** The history walked: the state after each op, the mesh side's failures, and the last state. */
 function walk(exact: ExactKernel, graph: KernelGraph): { last: State; reports: Map<string, Partial<Report> & { ms: number; passed_?: boolean }> } {
-  let state: State = { bodies: [], consumed: [], prev: null, exact: [], report: {} };
+  let state: State = { bodies: [], carves: [], consumed: [], prev: null, exact: [], report: {} };
   let key = "";
   const states = new Map<string, State>();
   const reports = new Map<string, Partial<Report> & { ms: number; passed_?: boolean }>();
@@ -309,6 +327,19 @@ function walk(exact: ExactKernel, graph: KernelGraph): { last: State; reports: M
     reports.set(op.id, { ...state.report, ms: performance.now() - t0 });
   }
   return { last: state, reports };
+}
+
+/** The carvings made on an exact answer: the carved bodies as solids, and the exact edges and corners they keep. */
+function carveAll(r: KernelResult, carves: readonly KernelOp[], consumed: readonly string[], failed: (op: string, why: string) => void): { id: string; solid: Manifold; kept: ReturnType<typeof offCarving> }[] {
+  const placed = new Set<string>();
+  const out = (r.bodies ?? []).flatMap((b, index) => {
+    if (consumed.includes(b.id)) return [];
+    const mine = carves.filter((c) => carvedBody(r, c) === b.id);
+    mine.forEach((c) => placed.add(c.id));
+    return mine.length ? [{ id: b.id, solid: carved(r, index, mine, surfaces, failed), kept: offCarving(r, index, mine) }] : [];
+  });
+  for (const c of carves) if (!placed.has(c.id)) failed(c.id, "the face this carving is on is gone");
+  return out;
 }
 
 /** An answer without the bodies of the given ids. */
@@ -334,9 +365,17 @@ function without(r: KernelResult, gone: readonly string[]): KernelResult {
 export function evaluateWithMesh(exact: ExactKernel, graph: KernelGraph, tess?: Parameters<ExactKernel["evaluate"]>[1]): KernelResult {
   const t0 = performance.now();
   const { last, reports } = walk(exact, graph);
-  const answer = without(exact.evaluate({ ...graph, ops: last.exact }, tess), last.consumed);
-  const mesh = answerOf(last.bodies, surfaces);
-  const both = mergeAnswers([answer, mesh]);
+  const whole = exact.evaluate({ ...graph, ops: last.exact }, tess);
+  const made = last.carves.length ? carveAll(whole, last.carves, last.consumed, (id, why) => reports.set(id, { ...reports.get(id)!, error: why })) : [];
+  const answer = without(whole, [...last.consumed, ...made.map((m) => m.id)]);
+  const carvedAnswer = answerOf(made, surfaces);
+  // (a carved body keeps the exact edges and corners that are not on a carved face)
+  if (carvedAnswer.bodies) {
+    carvedAnswer.edges = made.flatMap((m, body) => m.kept.edges.map((e) => ({ ...e, pts: e.pts.slice(), body })));
+    carvedAnswer.vertices = made.flatMap((m) => m.kept.vertices);
+    carvedAnswer.vertexBodies = made.flatMap((m, body) => m.kept.vertices.map(() => body));
+  }
+  const both = mergeAnswers([answer, carvedAnswer, answerOf(last.bodies, surfaces)]);
   const fromExact = new Map(answer.ops.map((o) => [o.id, o]));
   const ops = graph.ops.map((o): Report => {
     const mine = reports.get(o.id)!;
@@ -345,13 +384,15 @@ export function evaluateWithMesh(exact: ExactKernel, graph: KernelGraph, tess?: 
     const cutInto = [...(theirs?.cutInto ?? []), ...(said.cutInto ?? [])];
     return { id: o.id, type: o.type, error: null, ...theirs, ...said, ...(said.error ? {} : { error: theirs?.error ?? null }), ...(cutInto.length ? { cutInto } : {}), ms: said.ms + (theirs?.ms ?? 0) };
   });
-  return { ...answer, ...both, ops, finalId: graph.ops.at(-1)?.id ?? null, ...(answer.sections ? { sections: answer.sections, sectionSheets: answer.sectionSheets } : {}), totalMs: performance.now() - t0 };
+  return { ...answer, ...both, ...(whole.faceNames ? { faceNames: whole.faceNames, edgeNames: whole.edgeNames } : {}), ops, finalId: graph.ops.at(-1)?.id ?? null, ...(answer.sections ? { sections: answer.sections, sectionSheets: answer.sectionSheets } : {}), totalMs: performance.now() - t0 };
 }
 
 export function exportWithMesh(exact: ExactKernel, exportExact: (graph: KernelGraph, quality: ExportQuality) => ExportResult, graph: KernelGraph, quality: ExportQuality): ExportResult {
   const state = walk(exact, graph).last;
   const wanted = quality.bodies?.length ? new Set(quality.bodies) : null;
-  const mesh = state.bodies.filter((b) => !wanted || wanted.has(b.id));
+  const exactAnswer = state.prev ? exactAt(exact, graph, state.exact) : null;
+  const made = exactAnswer && state.carves.length ? carveAll(exactAnswer, state.carves, state.consumed, () => {}) : [];
+  const mesh = [...state.bodies, ...made].filter((b) => !wanted || wanted.has(b.id));
   const vertices: number[] = [], triangles: number[] = [], faces: { start: number; count: number }[] = [];
   let volume = 0;
   const add = (v: ArrayLike<number>, t: ArrayLike<number>, f: readonly { start: number; count: number }[]): void => {
@@ -360,7 +401,7 @@ export function exportWithMesh(exact: ExactKernel, exportExact: (graph: KernelGr
     for (let i = 0; i < t.length; i++) triangles.push(t[i]! + base);
     for (const g of f) faces.push({ start: g.start + at, count: g.count });
   };
-  const exactIds = state.prev ? (exactAt(exact, graph, state.exact).bodies ?? []).map((b) => b.id).filter((id) => !state.consumed.includes(id) && (!wanted || wanted.has(id))) : [];
+  const exactIds = (exactAnswer?.bodies ?? []).map((b) => b.id).filter((id) => !state.consumed.includes(id) && !made.some((m) => m.id === id) && (!wanted || wanted.has(id)));
   if (exactIds.length) {
     const r = exportExact({ ...graph, ops: state.exact }, { ...quality, bodies: exactIds });
     if (!r.ok) return r;
@@ -381,7 +422,10 @@ const NO_STEP = "a mesh body has no exact surfaces to write as STEP, IGES or BRE
 export function stepGraph(exact: ExactKernel, graph: KernelGraph, bodies: string[] | undefined): { graph: KernelGraph; bodies: string[] | undefined } | StepResult {
   const state = walk(exact, graph).last;
   const have = state.prev ? (exactAt(exact, graph, state.exact).bodies ?? []).map((b) => b.id).filter((id) => !state.consumed.includes(id)) : [];
-  const wanted = bodies?.length ? have.filter((id) => bodies.includes(id)) : have;
+  // (a carved body's carving is triangles: it is not written as if it were not there)
+  const whole = state.carves.length ? exactAt(exact, graph, state.exact) : null;
+  const carvedIds = new Set(whole ? state.carves.map((c) => carvedBody(whole, c)) : []);
+  const wanted = (bodies?.length ? have.filter((id) => bodies.includes(id)) : have).filter((id) => !carvedIds.has(id));
   if (!wanted.length) return { ok: false, error: NO_STEP };
   return { graph: { ...graph, ops: state.exact }, bodies: wanted };
 }

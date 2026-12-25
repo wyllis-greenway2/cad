@@ -129,6 +129,7 @@ import { setZip } from "./shared/zip.ts";
 import { registerOutcome, type CompileOutcome } from "./interaction/engine.ts";
 import { keyOf, readOutcome, sayToConsole, sealOutcome, differenceFrom, sessionToDraw, settledOutcome, gaveUp } from "./interaction/kept.ts";
 import { openOpenedStore, type OpenedStore } from "./platform/opened-store.ts";
+import { CARVE_DEFAULTS, CARVE_ID, carveCommand, carveDialog, carveFaces, greyPicture, type CarveOptions } from "./interaction/carving.ts";
 import { pictureOf, savedPicture } from "./interaction/picture.ts";
 setZip({ deflate: (bytes, level) => deflateSync(bytes, { level: level as 4 }), inflate: (bytes) => inflateSync(bytes) });
 import type { Picture } from "./interaction/picture.ts";
@@ -607,6 +608,7 @@ function ringPick(id: string): void {
     if (typeof input.showPicker === "function") input.showPicker(); else input.click();
     return;
   }
+  if (id === CARVE_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); void carveFlow(); return; }
   if (state.exploded !== null && (id === "repeat:independent" || id === "repeat:path" || id === "tool:fasteners" || id === INSERT_ID)) return say(EXPLODED_SAYS); // (the tools the page itself opens: not while the bodies are drawn where they are not, `dec_feature_assembly_aids`)
   if (id === "repeat:independent" || id === "repeat:path" || id === "tool:fasteners") dropInsert("another tool was opened"); // (a file that waited for its click does not wait through another tool)
   if (id === "repeat:independent") { void independentFlow(); return; }
@@ -2104,6 +2106,25 @@ let lastText: Partial<TextAnswers> | null = null;
  * The Text tool (`dec_feature_text`, `in_2703`, `in_2704`): a question for the words, the font, the height and the angle; then a new text waits for the click that says where it starts. With a text selected the
  * question is about that text: it is changed where it stands, or its next click says where it starts now.
  */
+/** Carve face (`dec_mesh_bodies`): the two faces are taken from what is selected, the pattern is asked, and the step is made. */
+async function carveFlow() {
+  const faces = carveFaces(scene(state.session), selection(state.session));
+  if (!faces.ok) return say(`Carve face: ${faces.why}`);
+  const answers = await dialog.open((v) => carveDialog(v as unknown as CarveOptions), { ...CARVE_DEFAULTS } as unknown as Values) as unknown as CarveOptions | null;
+  if (!answers) return;
+  let picture: string | null = null;
+  if (answers.pattern === "picture") {
+    const file = await webFiles.pick("image/*");
+    if (!file) return;
+    const photo = await readPhoto(file.bytes);
+    if (!photo) return say("This picture cannot be read.");
+    picture = greyPicture(photo.data, photo.w, photo.h);
+  }
+  const next = run(state.session, carveCommand(scene(state.session), faces, { ...CARVE_DEFAULTS, ...answers }, picture), { watchAll: true });
+  state = { ...state, session: next };
+  saidAgain();
+  dirty = true;
+}
 async function textFlow() {
   const editing = textOfSelection(scene(state.session), selection(state.session));
   let start = textStart(editing, lastText) as unknown as Values, faults: Record<string, string> = {}, a: ReturnType<typeof textAnswered>, said = "";

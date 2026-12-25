@@ -1830,7 +1830,7 @@ const STEP_EDITOR: Record<ReturnType<typeof sceneOf>["steps"][number]["type"], "
   extrude: "arrow", pushPull: "arrow", edgeMod: "arrow",
   pattern: "repeat",
   move: "numbers", rotate: "numbers", scale: "numbers", revolve: "numbers", loft: "numbers", sweep: "numbers", hollow: "numbers", split: "numbers", combine: "numbers", reshape: "numbers",
-  toothChamfer: "numbers", chamferBody: "numbers", chamferEnds: "numbers", sewBodies: "numbers", delete: "numbers", import: "numbers", importMesh: "numbers",
+  toothChamfer: "numbers", chamferBody: "numbers", chamferEnds: "numbers", sewBodies: "numbers", delete: "numbers", import: "numbers", importMesh: "numbers", carve: "numbers",
 };
 /** What a step is about, to be lit when its row is chosen (`in_2007`): the faces it made when it has faces of its own (a round's, a chamfer's), else the bodies it made, else what it worked on. */
 /** What a row of the History, Bodies or Sketches list is about (`in_3179`), by the row's key: a sketch (`sk:`), one figure of a step (`fig:`), a body or a figure, or a step (with the other steps of its Cut). */

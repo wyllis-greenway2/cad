@@ -804,6 +804,14 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         prev = xid;
         break;
       }
+      case "carve": {
+        // a pattern cut into a flat face (`dec_mesh_bodies`, stage 5): made on triangles from the body as all the exact steps leave it, so it takes no place in the chain of bodies
+        if (!prev) { errors[st.id] = "there is no body yet"; break; }
+        const p = st.params;
+        const face = (t: string | number | undefined) => { const [nx, ny, nz, d, name] = String(t ?? "").split(","); return { n: [Number(nx), Number(ny), Number(nz)], d: Number(d), ...(name ? { name } : {}) }; };
+        ops.push({ id: xid, type: "carve", ref: face(p.face), from: face(p.from), pattern: String(p.pattern ?? "flutes"), pitch: Number(p.pitch), width: Number(p.width), depth: Number(p.depth), follow: String(p.follow ?? "edge"), ...(p.picture ? { picture: String(p.picture) } : {}) } as unknown as (typeof ops)[number]);
+        break;
+      }
       case "hollow": {
         // the body made hollow (`in_391`, `in_393`): `faces` named by where they were; `mode` "open" leaves those open, "keep" keeps them as walls and opens every other, "closed" leaves no face open; the wall is `thickness`, inward when positive, outward when negative
         if (!prev) { errors[st.id] = "there is no body yet"; break; }
