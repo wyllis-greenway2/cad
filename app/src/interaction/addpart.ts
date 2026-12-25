@@ -357,6 +357,17 @@ function threadsUnder(sc: Scene, face: Extract<Part, { kind: "plane" }>): Thread
   }
   return out;
 }
+/** A depth under the face as a flat face there has it: the triangles and the boxes are only near (a little short would leave a skin in the hole), so the plane of a face within 0.001 mm is taken, else the number to a millionth. */
+function faceDepth(sc: Scene, face: Extract<Part, { kind: "plane" }>, near: number): number {
+  const n = normalOfPlane(face);
+  let best = near, gap = 1e-3;
+  for (const f of Object.values(sc.parts)) {
+    if (!isFlatFace(f) || Math.abs(dot(normalOfPlane(f), n)) < 1 - 1e-9) continue;
+    const d = dot(n, [face.at[0] - f.at[0], face.at[1] - f.at[1], face.at[2] - f.at[2]]);
+    if (Math.abs(d - near) < gap) { gap = Math.abs(d - near); best = d; }
+  }
+  return Math.round(best * 1e6) / 1e6;
+}
 /**
  * Which holes of an empty depth stop at the bottom of the picked body (`in_3488`, answer 1): a clearance hole (plain, countersunk or counterbored) that would go on into a narrower threaded hole of a body under it, so that the
  * thread is not drilled out. Every other hole goes as before (`in_949`). One whose head's recess does not fit above the thread is left as it was.
@@ -376,8 +387,9 @@ function stopsOverThreads(sc: Scene, v: ReceiverValues, face: Extract<Part, { ki
       return t.r < wide - 1e-3 && Math.hypot(d[0] - n[0] * h, d[1] - n[1] * h, d[2] - n[2] * h) < wide + t.r - 1e-3;
     });
     const first = under.sort((a, b) => a.top - b.top)[0];
-    const depth = first ? Math.round(Math.min(reach, first.top) * 1000) / 1000 : Infinity;
-    if (!first || depth >= hw.depth - 1e-6 || receiverProblem(hw.kind, size, fitOf(v.fit), depth, hw.engagement, undefined, hw.washer, hw.own)) { out.push(null); continue; }
+    if (!first || first.top >= hw.depth - 1e-6) { out.push(null); continue; } // (the hole would not get as far as the thread: nothing to keep)
+    const depth = faceDepth(sc, face, Math.min(reach, first.top));
+    if (depth >= hw.depth - 1e-6 || receiverProblem(hw.kind, size, fitOf(v.fit), depth, hw.engagement, undefined, hw.washer, hw.own)) { out.push(null); continue; }
     let screw: ScrewFit | null = null;
     if (hw.insert?.screw) { // (the screw goes on into the thread below when that is of its size)
       const { family, seat } = hw.insert.screw;

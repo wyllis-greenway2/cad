@@ -669,3 +669,36 @@ test("a hole stopped over a thread stays through its plate when the plate is mad
     near(before - after, cyl(4.5, depth), 0.01);
   }
 });
+test("a thread farther down than the hole goes leaves the hole as it was, and a stopped hole leaves no skin in a plate of an inch thickness", () => {
+  const over = (thick: number, gap: number): Session => {
+    let s = createSession(kernel);
+    const block = (height: number, mode?: string): void => {
+      const r = drawSquaredRectangle(scene(s), XY, [0, 0, 0], [100, 60, 0], [1, 0, 0], [0, 1, 0]);
+      s = run(s, r.command);
+      s = run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type: "extrude", parts: r.lines, params: { depth: height, ...(mode ? { mode } : {}) } } });
+    };
+    const face = (z: number): string => Object.values(scene(s).parts).find((p) => p.kind === "plane" && p.origin === "body" && p.ref.endsWith(`0,0,1,${z}`))!.ref;
+    block(20);
+    const t = cutReceiver(select(s, [face(20)]), vals({ kind: "tapped", place: "centre", depth: "15" }));
+    assert.ok(t.ok, t.ok ? "" : t.error);
+    if (t.ok) s = t.value;
+    block(thick, "new");
+    const plate = bodies(s).at(-1) as unknown as { ref: string; id: string };
+    s = run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type: "move", parts: [plate.ref], params: { axis: 2, value: 20 + gap, follow: 1, body: plate.id } } } as never);
+    const top = Object.values(scene(s).parts).filter((p) => p.kind === "plane" && p.origin === "body" && !!p.mesh)
+      .map((p) => ({ ref: p.ref, z: Math.min(...Array.from((p as unknown as { mesh: ArrayLike<number> }).mesh).filter((_, i) => i % 3 === 2)) }))
+      .sort((a, b) => b.z - a.z)[0]!.ref;
+    return select(s, [top]);
+  };
+  const far = receiverPlan(over(5, 100), vals({ place: "centre" })); // (the automatic hole is 24 deep and the thread starts 105 down)
+  assert.ok(far.ok, far.ok ? "" : far.error);
+  if (far.ok) { assert.equal(far.value.stops, undefined); assert.ok(far.value.depth > 5); }
+  const near5 = receiverPlan(over(5, 7), vals({ place: "centre" })); // (a gap the hole does cross: it stops at the plate)
+  assert.ok(near5.ok, near5.ok ? "" : near5.error);
+  if (near5.ok) near(near5.value.stops![0]!.depth, 5, 1e-6);
+  for (const thick of [1.984375, 0.79375]) { // (5/64 and 1/32 of an inch)
+    const p = receiverPlan(over(thick, 0), vals({ place: "centre" }));
+    assert.ok(p.ok, p.ok ? "" : p.error);
+    if (p.ok) assert.equal(p.value.stops![0]!.depth, thick);
+  }
+});
