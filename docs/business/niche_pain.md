@@ -260,3 +260,20 @@ Restoration molding (54) scores highest on paper but the AI does not put it forw
 | 227 | 129 | Taiwan metal-roof installers | Turn a flashing profile into strip width, bend order and cut list. | Size on site and send to the bending shop; no complaint or app found. | 1 | 3 | 1 | 3 | none | 4 | Skip until an installer shows the pain. | - |
 | 228 | 226 | Australian ember-guard DIYers | Turn a roof profile into notched mesh and closure flat patterns. | Buy profile-specific kits with saddles and screws from Bunnings or suppliers. | 1 | 1 | 1 | 3 | partial | 2 | Skip; kits already solve it. | https://www.bunnings.com.au/diy-advice/building-construction/roofing/how-to-choose-fire-resistant-gutter-guards |
 | 229 | 150 | Gujranwala fan and die makers (PK) | Turn a fan blade design into a flat blank and die drawing. | Use local die shops and tool centres that offer ProE/NX/CATIA design and training. | 1 | 2 | 1 | 1 | partial | 1 | Skip; established die-design services and pro CAD; needs flattening. | https://www.psdf.org.pk/wp-content/uploads/2020/05/PSDF-Developing-Skilled-Workforce-for-Pakistans-Export-Sector-1.pdf |
+
+## Shared pain points, by size of the underserved group (`in_3485`)
+
+The AI's grouping of all 229 jobs. "Underserved" here means pain 3 or more and unserved 3 or more: it can be done, but with real effort. People are the **whole-group size guesses** from `niche_value.py`, not a count of those who have the pain, and groups overlap. Most rows were not challenged.
+
+| Pain point | Niches | Underserved niches | People in those | Niche numbers |
+|---|---|---|---|---|
+| Replace a broken or discontinued part | 45 | 21 | 4,261,000 | 1 3 10 11 26 28 30 31 45 46 47 48 53 61 65 66 67 69 70 71 72 73 74 75 82 103 106 107 108 109 122 125 146 148 173 174 178 187 188 189 193 195 217 222 225 |
+| Size a whole build and get the cut list | 33 | 4 | 2,305,000 | 15 16 18 38 68 86 96 114 119 120 130 131 141 145 152 153 154 156 157 160 162 171 175 180 182 184 185 206 210 212 214 215 227 |
+| Turn a picture or old sample into accurate cut lines | 17 | 4 | 2,210,000 | 24 34 54 55 58 59 81 84 93 126 151 166 183 190 196 205 208 |
+| Get a flat pattern that folds or wraps to fit | 26 | 8 | 1,801,000 | 4 6 35 36 37 39 57 83 89 116 123 124 129 140 144 149 159 161 165 177 186 199 204 207 226 228 |
+| Make a part that fits my object, space or body | 40 | 7 | 550,000 | 0 7 9 13 17 19 21 22 25 29 32 33 40 41 43 44 49 50 51 52 62 63 64 76 77 78 94 95 101 102 104 105 110 117 118 133 155 170 197 198 |
+| Cannot use CAD at all | 5 | 2 | 200,000 | 8 23 42 97 98 |
+| Make moving or load-bearing things work | 17 | 5 | 120,500 | 12 79 80 92 99 100 136 137 138 139 158 164 172 202 203 218 223 |
+| Make a mould, stamp or die | 20 | 6 | 80,000 | 2 14 20 27 56 60 112 113 128 132 134 135 143 150 163 167 168 169 201 213 |
+| Keep a master's shapes or record an old object | 15 | 2 | 7,000 | 5 115 121 127 179 181 191 192 209 211 216 219 220 221 224 |
+| Tuned instruments and calculated shapes | 11 | 1 | 3,000 | 87 88 91 142 147 176 194 200 85 90 111 |

@@ -14613,3 +14613,6 @@ Surface clearance: the original surface keeps its usual pull arrow and number; o
 (to the AI's "what do you need from me" for an overnight run without more input. Its four asks and defaults: 1 run unit tests, full runs and browser checks without asking, tonight only; 2 merge into `claude/exciting-ptolemy-rdfums` as it goes, one fix per commit, related tests passing, no force-push; 3 a fix needing a behaviour choice: skip and write the question down; 4 leave what other sessions are on)
 
 > 1 yes, 2 yes, 3 if the behavior is an obvious choice I will go with your recommendation, if it is UI UX heavy and you are uncertain then store and ask, either way record the choices so I can review later. 4 They are mostly done, there is a claude working on face name stability, and a Claude working on performance related work. Okay can you ask me the 46 questions, can you try things in a browser yourself untill I can try them in a real browser and phone? not for all things but for occasional things you think need to be poked at or tested.
+
+## in_3485 — 2026-12-25 — directive
+> Did you find a specific pain point we could solve for all of them? what are the top biggest most undeserved pain points? Can you also rank them by the size of the group that is underserved with this pain point? that is important too
