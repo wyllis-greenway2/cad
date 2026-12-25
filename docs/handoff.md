@@ -11349,3 +11349,7 @@ Prusa files (`in_3545`). Triangles with their three corners in a line made a clo
 ## Handoff 3127 — 2026-12-25
 
 `in_3565`: built sculpting in `app/` (`dec_sculpt`, `q_organic_shapes`): Shape, Sculpt; `math/sculptmesh.ts`, `interaction/sculpt.ts`, `ui/sculptscreen.ts`, step `sculpt`. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests (`test/sculpt.test.ts` never run), no page check. **Next:** try it; then sculpting one exact face.
+
+## Handoff 3128 — 2026-12-25
+
+`in_3566`: merged sculpting (`dec_sculpt`, `q_organic_shapes`) into `claude/exciting-ptolemy-rdfums`. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.

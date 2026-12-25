@@ -15037,3 +15037,8 @@ After trying `prototypes/sculpt-brush`, answering an explanation of sculpting in
 Answering the AI's four rules for how fine a sculpt brush makes the triangles (edge follows the brush size; a floor of about 0.2 mm; only curves get fine; a cap of 500,000 with a meter) (`q_organic_shapes`, `dec_sculpt`).
 
 > yes, build sculpting into the app with those rules
+
+## in_3566 — 2026-12-25 — approval
+Answering "Should I merge it into `claude/exciting-ptolemy-rdfums`?" (sculpting, `dec_sculpt`, `q_organic_shapes`; it had not been run).
+
+> Excellent thank you. Can you please merge into claude/exciting-ptolemy-rdfums
