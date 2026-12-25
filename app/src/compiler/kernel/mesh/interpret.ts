@@ -5,6 +5,7 @@ import type { Manifold } from "../../../../vendor/manifold/manifold.js";
 import type { ExportQuality, ExportResult, KernelGraph, KernelOp, KernelResult, StepResult, Vec } from "../adapter.ts";
 import { mergeAnswers } from "../merge.ts";
 import { unpackShells } from "../../meshkeep.ts";
+import { splitMesh } from "./split.ts";
 import { answerOf, boxOf, solidFrom, stoodOff, welded, type Plain, type Surfaces } from "./solid.ts";
 import { meshLibrary } from "./lib.ts";
 
@@ -253,6 +254,10 @@ function step(exact: ExactKernel, graph: KernelGraph, state: State, op: KernelOp
     consumed = [...consumed, ...used.filter((f) => f.exact).map((f) => f.body.id)];
     replace(used.filter((f) => !f.exact).map((f) => f.body), [{ id: names[0]!, solid: made }]);
     found.filter((f) => f.exact).forEach((f) => f.body.solid.delete());
+  } else if (op.type === "split" && (meshNamed(op.body) || (!op.body && !prev && bodies.length === 1))) {
+    const made = splitMesh((meshNamed(op.body) ?? bodies[0]!).solid, op, surfaces);
+    bodies = [...bodies, ...made.pieces.map((solid, i) => ({ id: i ? `${op.id}.${i}` : op.id, solid }))];
+    if (made.note) report.note = made.note;
   } else {
     // every other step works on exact faces and edges: on a mesh body it says so, never something else in its place
     if (meshNamed(op.body) || meshNamed(op.ofBody) || !prev) throw new Error(op.type === "pattern" ? "copies of a mesh body are not made yet" : NOT_ON_MESH);

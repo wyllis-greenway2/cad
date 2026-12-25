@@ -85,7 +85,7 @@ export function describe(solid: Manifold, surfaces: Surfaces): Described {
   const stride = m.numProp, count = m.triVerts.length / 3;
   const groups = new Map<string, { surface: Surface; tris: number[] }>();
   for (let r = 0; r < m.runOriginalID.length; r++) {
-    const surface = surfaces.get(m.runOriginalID[r]!) ?? { kind: "mesh" as const, op: "" };
+    const surface = surfaces.get(m.runOriginalID[r]!) ?? { kind: "tool" as const, op: "" }; // (a face a plane cut made has no record: it is flat, a face of its own)
     for (let t = m.runIndex[r]! / 3; t < m.runIndex[r + 1]! / 3; t++) {
       // an imported skin is one face; a tool's faces are told apart by the number each was given
       const key = surface.kind === "mesh" ? "mesh" : `${m.runOriginalID[r]}:${m.faceID[t]}`;
