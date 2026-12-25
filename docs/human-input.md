@@ -14579,3 +14579,6 @@ Said on the proposal: one list of controls read by the app and the lessons; less
 (answering "Shall I build the draggable-planes version and run it in a browser to check it works?")
 
 > Build and run it
+
+## in_3478 — 2026-12-25 — directive
+> Okay can we go more into specifics? Like I have a hard time knowing what the specific thing is that these users would even need, trim moldings and boxes are very simple profiles and shapes, how are they underserved? what is the specific needs they have or tools / pain points?

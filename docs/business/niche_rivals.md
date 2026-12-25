@@ -19,3 +19,7 @@ A quick search by two agents, 2026-12-24. **The AI's judgment, not a decision.**
 | Sign makers | Flexi and others, $9-88/mo | subscription cost, bugs; need cutter drivers | 2 | 2 |
 | Sheep and cattle yards | free government and seller plans | none found | 2 | 1 |
 | Welders, tube notching | free calculators | none found | 1 | 1 |
+
+## A closer look at trim and boxes (`in_3478`)
+
+**Both were rated too hopefully above.** Knife grinders take a wood sample, sketch or scan and make the drawing themselves (Williams & Hussey, Whitehill, Leitz), so a millwork shop has little need to draw it. Plain boxes are served by free generators that already allow for board thickness. The open part for boxes may be the insert that holds an odd-shaped product and the box sized round it; that is the AI's inference and was not checked.
