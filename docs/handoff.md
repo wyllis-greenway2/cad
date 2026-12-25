@@ -11174,3 +11174,7 @@ The skip fix merged into the main line on the owner's word (`in_3514`).
 ## Handoff 3083 — 2026-12-25
 
 `in_3518`: line art in the Scan screen (`dec_scan_line_art`). Typecheck, check_docs, check_i18n, check_words and check_layers only; **never run in the app**. No subject cut-out.
+
+## Handoff 3084 — 2026-12-25
+
+Naming gaps, stage 2: the other silent guesses. Two review rounds (the first found two wrong switches, the second two more; all mended). Seven new test files pass. New stored fields `eranked`, `pbox`. No page check (no new control or text). `gizmo`, `orient` and `scalepoint` tests fail on the main line since `in_3499`; pinned in the roadmap. Next: the missing Pick again cases.
