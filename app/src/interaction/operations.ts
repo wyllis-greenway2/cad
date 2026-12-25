@@ -1107,7 +1107,7 @@ export function wallRelation(scene: Scene, op: Op | null, anyLock = false): Rela
 export function wallRelationLock(scene: Scene, op: Op | null): Command | null {
   if (op?.kind !== "pushpull" || !op.curved || op.edit?.kind === "radius" || !op.parts[0]) return null;
   const rel = wallRelation(scene, op, true);
-  if (rel) return { type: "setRelationValue", id: rel.id, value: rel.value ?? 2 * op.curved.radius, locked: rel.locked === false };
+  if (rel) return { type: "setRelationValue", id: rel.id, value: (rel.driven ? undefined : rel.value) /* (a read-only one locks at the size now) */ ?? 2 * op.curved.radius, locked: rel.locked === false };
   return { type: "addRelation", relation: { id: nextId(scene, "r"), kind: "diameter", parts: [op.parts[0]], value: Math.round(2 * op.curved.radius * 1e6) / 1e6, locked: true } };
 }
 /** The locked diameter of the circle a linked wall belongs to, if there is one: the same relation the sketch shows (`dec_sketch_body_link`). */
@@ -1118,7 +1118,7 @@ export function wallLockCommand(scene: Scene, op: Op | null): Command | null {
   const e = op?.edit;
   if (e?.kind !== "radius" || e.arc) return null;
   const rel = scene.relations.find((r) => r.id === e.diameter) ?? scene.relations.find((r) => r.kind === "diameter" && r.parts.length === 1 && r.parts[0] === e.circle);
-  if (rel) return { type: "setRelationValue", id: rel.id, value: rel.value ?? 2 * e.radius, locked: rel.locked === false };
+  if (rel) return { type: "setRelationValue", id: rel.id, value: (rel.driven ? undefined : rel.value) ?? 2 * e.radius, locked: rel.locked === false };
   return { type: "addRelation", relation: { id: nextId(scene, "r"), kind: "diameter", parts: [e.circle], value: 2 * e.radius, locked: true } };
 }
 /** The pull that last changed this round wall's radius (a `pushPull` step of a round face about the same axis that left it at this radius), as the edit of its distance: pulling the wall again changes that step, so the list does not grow with every pull (`in_2036`). */
@@ -1209,7 +1209,7 @@ const faceParams = (op: Op): Record<string, number> => {
   const n = op.normal;
   const p = op.origin;
   const c = op.curved;
-  if (c && n && p) return { cax: c.axis, ...(c.dir ? { cdx: c.dir[0], cdy: c.dir[1], cdz: c.dir[2] } : {}), ccx: c.center[0], ccy: c.center[1], ccz: c.center[2], cr: c.radius, clo: c.lo, chi: c.hi, cconvex: c.convex ? 1 : 0 };
+  if (c && n && p) return { past: 1, cax: c.axis, ...(c.dir ? { cdx: c.dir[0], cdy: c.dir[1], cdz: c.dir[2] } : {}), ccx: c.center[0], ccy: c.center[1], ccz: c.center[2], cr: c.radius, clo: c.lo, chi: c.hi, cconvex: c.convex ? 1 : 0 };
   return n && p ? { nx: n[0], ny: n[1], nz: n[2], fd: n[0] * p[0] + n[1] * p[1] + n[2] * p[2], px: p[0], py: p[1], pz: p[2] } : {};
 };
 

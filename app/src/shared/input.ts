@@ -75,6 +75,8 @@ export type Intent =
   | { type: "runAction"; id: string; /** from a key (`in_2705`): the page runs it as the ring's or the ⋯ list's item of this id is run when it is chosen there, and says what it needs when it cannot be used now */ key?: true; /** the part an item of a gear's icon was clicked for: it is selected first when what is selected is not that gear (`in_864`) */ part?: string }
   /** the button on a refused change: delete the constraints that stopped it and do it (`in_366`) */
   | { type: "overrideRefusal" }
+  /** "Add as read-only" beside a clashing dimension (`dec_feature_driven_dimensions`) */
+  | { type: "addReadOnly" }
   /** "Move the mated bodies with it" on a move the mates refused (`in_2691` question 18 b, `dec_body_mates`) */
   | { type: "moveMated" }
   | { type: "cancelWork" } // (the Cancel of the working notice: what Esc does, and the page stops the kernel's job, `dec_work_limits_hold`)
@@ -141,7 +143,7 @@ export type Intent =
   | { type: "stepMove"; id: string; before: string | null }
   | { type: "stepSet"; id: string; key: string; value: number; /** given with Enter, not by leaving the box: when it is made the step's numbers are closed, and a model shown at that step goes back to the end (`in_3017`) */ entered?: true }
   | { type: "stepLink"; id: string; key: string; expr: string; entered?: true }
-  | { type: "paramSet"; name: string; expr: string }
+  | { type: "paramSet"; name: string; expr: string; as?: "in" | "length" }
   /** a press in the surface clearance tool's window (`dec_clearance_tool`) */
   | { type: "fit"; op: string; name?: string }
   | { type: "rename"; id: string; name: string }

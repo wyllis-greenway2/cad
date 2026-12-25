@@ -14581,6 +14581,7 @@ Said on the proposal: one list of controls read by the app and the lessons; less
 > Build and run it
 
 ## in_3478 — 2026-12-25 — directive
+
 > Okay can we go more into specifics? Like I have a hard time knowing what the specific thing is that these users would even need, trim moldings and boxes are very simple profiles and shapes, how are they underserved? what is the specific needs they have or tools / pain points?
 
 ## in_3479 — 2026-12-25 — directive
@@ -14636,3 +14637,9 @@ Surface clearance: the original surface keeps its usual pull arrow and number; o
 
 ## in_3489 — 2026-12-25 — directive
 > okay now can you try a bunch of different images you get offline for different parts and see how they turn out?
+
+## in_3490 — 2026-12-25 — directive
+
+The answer to "Should I check and fix the through-cut slowdown next?". The user pasted with it another AI session's write-up of the problem (cause, measurements and a likely fix: write every through-cut answer in first, then recalculate once); the pasted text is that session's, not the user's, and is not quoted here.
+
+> Fix through-cut slowdown, but first can you take a look at this? another claude found this problem and gave this prompt...

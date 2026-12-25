@@ -143,14 +143,15 @@ export function doStepLink(s: AppState, id: string, key: string, expr: string): 
   return withSession({ ...s, menu: null }, end.message ? made : { ...end, click: s.session.click });
 }
 /** Give a parameter a formula (or make it), or take it away (`dec_named_parameters`). */
-export function doParamSet(s: AppState, name: string, expr: string): AppState {
+export function doParamSet(s: AppState, name: string, expr: string, as?: "in" | "length"): AppState {
   const h = s.session.history;
   if (h.cursor < h.commands.length) return { ...s, session: { ...s.session, message: "go to the last step to change parameters" } };
-  if (sceneOf(s.session).parameters?.[name] === expr.trim().replace(/^=/, "")) return s;
+  const was = sceneOf(s.session);
+  if (was.parameters?.[name] === expr.trim().replace(/^=/, "") && (as === undefined || (as === "in") === !!was.paramInches?.includes(name))) return s;
   // (a dimension of a sketch that follows a parameter: the steps made from that sketch are watched, and a size they cannot take is refused, as the same number typed into the dimension's bubble is, `dec_named_parameters`
   // Built point 3; review: the change was kept and the step after left in error. A step's own tied number is as its pencil: the change stays and the step that cannot be made says so.)
   const sketchFollows = sceneOf(s.session).relations.some((r) => r.link !== undefined);
-  return withSession({ ...s, menu: null }, run(s.session, { type: "setParameter", name, expr }, sketchFollows ? { watchAll: true } : {}));
+  return withSession({ ...s, menu: null }, run(s.session, { type: "setParameter", name, expr, ...(as ? { as } : {}) }, sketchFollows ? { watchAll: true } : {}));
 }
 export function doParamRemove(s: AppState, name: string): AppState {
   const h = s.session.history;

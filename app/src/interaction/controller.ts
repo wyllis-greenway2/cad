@@ -406,7 +406,7 @@ function reduceOpen(s: AppState, i: Intent, env: Env): AppState {
   else if (!next.op && next.opBase !== null) next = { ...next, opBase: null };
   // a refusal's offer ("Delete constraint to proceed") and the constraint it flashes go with the next click in the view, and when the sketch is left: they stayed for their whole time through a click on empty space, where one
   // more click would delete a dimension the person had moved on from (`in_2689`, `sw-stale-delete-constraint-offer`). Untouched, the offer stays its time as before (`in_366`); its own button is no click in the view.
-  if ((i.type === "click" || i.type === "exitSketch") && next.flash && next.flash === s.flash && (next.flash.victims.length || next.flash.soften?.length)) next = { ...next, flash: null };
+  if ((i.type === "click" || i.type === "exitSketch") && next.flash && next.flash === s.flash && (next.flash.victims.length || next.flash.soften?.length || next.flash.readOnly)) next = { ...next, flash: null };
   if ((next.keys.shift || next.keys.ctrl) && (next.op || next.tool || next.repeat || next.cut)) next = { ...next, keys: { shift: false, ctrl: false } }; // (an operation or a tool opened: a latched key would turn a tap on its arrow into a Shift click, `in_2815`)
   const c = next.session.conflict;
   const al = next.session.already; // (a constraint that already held: it flashes green, `in_1103`)
@@ -486,6 +486,10 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
     case "buildNext": return doBuildNext(s);
     case "runAction": return doRunAction(i.part && i.id.startsWith("gear:") && !s.session.click.selection.includes(i.part as never) ? { ...s, session: { ...s.session, click: { ...s.session.click, selection: [i.part as never] } } } : s, i.id, env.now); // (the icon of a gear that is only pointed at: its Edit, Helix and Mesh are for that gear, `in_864`)
     case "overrideRefusal": return overrideRefusal(s);
+    case "addReadOnly": { // (the refused dimension is added as a read-only one, `in_3488` question 19)
+      const f = s.flash;
+      return f?.readOnly ? { ...s, session: run(s.session, f.readOnly), flash: null, op: null, drag: null } : s;
+    }
     case "moveMated": { // ("Move the mated bodies with it", `in_2691` question 18 b, `dec_body_mates`: the move the mates refused is made of the body and every body mated to it, the mates kept; `in_2689`, `multi-base-part-cannot-move-with-mates`)
       const f = s.flash;
       if (!f?.together) return s;
@@ -582,7 +586,7 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
     case "stepMove": return doStepMove(s, i.id, i.before);
     case "stepSet": return doStepNumber(s, doStepSet(s, i.id, i.key, i.value), i.id, !!i.entered);
     case "stepLink": return doStepNumber(s, doStepLink(s, i.id, i.key, i.expr), i.id, !!i.entered);
-    case "paramSet": return doParamSet(s, i.name, i.expr);
+    case "paramSet": return doParamSet(s, i.name, i.expr, i.as);
     case "fit": return doFit(s, i.op, i.name);
     case "sketchNamePending": return s.sketchOn ? { ...s, sketchOn: { ...s.sketchOn, pending: i.name.trim().slice(0, 60) || undefined } } : s; // (the bar's name for a new sketch with no figure yet, `in_2816`)
     case "rename": return i.id.startsWith("fitg:") || i.id.startsWith("fitc:") ? doFit(s, i.id.startsWith("fitg:") ? "renameGroup" : "renameClearance", `${i.id.slice(5)}\n${i.name}`) : (sceneOf(s.session).names?.[i.id] ?? "") === i.name.trim() ? s : bodyNameTaken(sceneOf(s.session), i.id, i.name.trim()) ? { ...s, session: { ...s.session, message: `that name is taken: another body is called "${i.name.trim()}"` } } : { ...s, session: run(s.session, { type: "rename", id: i.id, name: i.name }) }; // (a body or a sketch named in the list, `in_1994`; a body is not given a name in use, `in_3176` question 8)
@@ -594,7 +598,7 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
   }
 }
 /** The value of a name or a formula of the model's parameters, or why it has none: the box of a dimension's bubble asks before it ties the dimension to it (`in_2691` question 12 a). */
-export const formulaOf = (s: AppState, text: string): number | string => formulaValue(s, text);
+export const formulaOf = (s: AppState, text: string, kind: "length" | "angle" = "length"): number | string => formulaValue(s, text, kind);
 /** An operation is open, new or of a step opened again, whose number a parameter or a formula can drive: letters are for it (`history-parameters-cannot-drive-steps`; `in_2691` question 12 a). */
 export const typingFormula = (s: AppState): boolean => formulaTyping(s);
 /** A number is being typed by the keys (an operation's, a figure's sizes, a gap, a repeat's), or an operation is open with its number box: letters are typed into it, where a unit is read and any other letter refused in words (`in_2689`, `precise-hotkeys-fire-inside-typed-number`; `in_2696`). */

@@ -34,6 +34,10 @@ export interface Annotation {
   value: number | null;
   unit: "mm" | "deg" | "mm²" | null;
   locked: boolean;
+  /** a read-only (driven) dimension: its number is in brackets and is not typed over (`in_3488` question 19) */
+  driven?: true;
+  /** its sketch cannot hold it with the others: red (`in_3488` question 19) */
+  clash?: true;
   /** a number you can type over */
   editable: boolean;
   /** a measurement of references only (a line of the body): it cannot be locked */
@@ -281,7 +285,7 @@ function annotationOf(scene: Scene, rel: Scene["relations"][number], sel: readon
     id: rel.id, relationId: rel.id, kind: rel.kind, label: labelOf(rel.kind), ...(["distance", "hdistance", "vdistance"].includes(rel.kind) && rel.parts.length === 2 && rel.parts.every((p) => lookup(scene)(p)?.kind === "corner") ? { axis: rel.kind as "distance" | "hdistance" | "vdistance" } : {}), at: placed.at, ...(rel.kind === "diameter" ? { symbol: "Ø" } : rel.kind === "radius" ? { symbol: "R" } : {}),
     value: rel.value === undefined ? null : locked ? rel.value : measured ?? rel.value,
     unit: rel.value === undefined ? null : action?.unit ?? (rel.kind === "angle" ? "deg" : "mm"),
-    locked, editable: rel.value !== undefined, readOnly: false,
+    locked, editable: rel.value !== undefined && !rel.driven, ...(rel.driven ? { driven: true as const } : {}), readOnly: false,
     broken: (map.items.get(rel.id)?.broken ?? false) || rel.lapsed === true, open: focus === rel.id,
     others: rel.parts.filter((p) => !sel.includes(p)), lines: placed.lines, ...(placed.dashed ? { dashed: placed.dashed } : {}), ...(placed.span ? { span: outward(scene, placed.span, rel.parts) } : {}), ...(placed.corner ? { corner: placed.corner } : {}), ...(placed.link ? { link: placed.link } : {}), ...(rel.link !== undefined ? { formula: rel.link } : {}),
   };
@@ -409,7 +413,7 @@ export function annotationsOfSketch(scene: Scene, sketch: string, focus: string 
   return scene.relations
     .filter((rel) => rel.kind !== "arcEnds" && rel.kind !== "mate" && !hidden.has(rel.id) && rel.parts.some(mine))
     .map((rel) => annotationOf(scene, rel, [], focus, map))
-    .flatMap((a): Annotation[] => (a ? [a.value !== null && a.locked ? { ...a, always: true } : a] : []));
+    .flatMap((a): Annotation[] => (a ? [a.value !== null && (a.locked || a.driven) ? { ...a, always: true } : a] : []));
 }
 
 /**

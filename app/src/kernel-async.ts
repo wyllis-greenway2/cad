@@ -4,6 +4,7 @@
 import type { ExportQuality, ExportResult, Kernel, KernelJob, KernelGraph, KernelResult, ReplayAnswer, StepResult, ExactFormat, Vec, ViewsResult } from "./compiler/kernel/adapter.ts";
 import type { ViewRequest } from "./operation/drawing.ts";
 import type { ResultStore as Store } from "./platform/result-store.ts";
+import { TOO_BIG_SAID, isMemoryError, isKernelStop } from "./shared/toobig.mjs";
 type ResultStore = Store<KernelResult>; // (the store is made for the kernel's answer without knowing it: the platform layer does not import the compiler)
 
 /** The size (MB) of its memory above which the kernel makes no more steps (`memoryStopMb` in `interpreter.mjs`): a thread this big is restarted before the next job, whatever it was at its first answer (`in_997`). */
@@ -11,6 +12,7 @@ const KERNEL_MEMORY_STOP_MB = 3300;
 const EMPTY: KernelResult = { ops: [], finalId: null, volume: null, bbox: null, mesh: null, faces: null, edges: null, vertices: null, totalMs: 0 };
 const KEEP = 24; // results kept, newest last
 const KEEP_JOBS = 30; // jobs noted for the shared state file, newest last
+const HIGH_MB = 2000; // (a thread that stops without a word of why with a memory at least this big is taken to have run out of it)
 const BACKSTOP_MS = 900000; // (a job still going after a quarter of an hour is taken for broken; the person stops one sooner with Cancel, `in_2471`: no shorter wait is a limit, since some work takes minutes)
 const CANCEL_QUIET_MS = 3000; // (a question that was cancelled is not asked again for this long: the page is taking the step back meanwhile)
 
@@ -24,7 +26,7 @@ export interface AsyncKernel extends Kernel {
 }
 
 /** The part of a worker this needs (so a test can stand in for it). */
-export interface WorkerLike { postMessage(m: unknown): void; addEventListener(type: "message" | "error", f: (e: any) => void): void; /** stop it at once (a real worker can; a stand-in need not) */ terminate?(): void } // eslint-disable-line @typescript-eslint/no-explicit-any
+export interface WorkerLike { postMessage(m: unknown): void; addEventListener(type: "message" | "error" | "messageerror", f: (e: any) => void): void; /** stop it at once (a real worker can; a stand-in need not) */ terminate?(): void } // eslint-disable-line @typescript-eslint/no-explicit-any
 /** The thread `early.ts` started while the app was still loading, once (a restart makes its own). */
 const takeEarlyKernel = (): WorkerLike | null => { const w = (globalThis as unknown as { __earlyKernel?: WorkerLike }).__earlyKernel ?? null; (globalThis as unknown as { __earlyKernel?: WorkerLike }).__earlyKernel = undefined; return w; };
 const spawn = (): WorkerLike => takeEarlyKernel() ?? new Worker(new URL("./kernel-worker.ts", import.meta.url), { type: "module" });
@@ -58,6 +60,9 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
   let timer: ReturnType<typeof setTimeout> | null = null;
   const cache = new Map<string, KernelResult>();
   let last: KernelResult = EMPTY;
+  let good: KernelResult = EMPTY; // (the last whole answer that was made, or the one the page says it draws: what stays on the screen when a model is too big to work out, `in_3488` answer 9)
+  /** the answer for a model that is too big: the last good picture under the errors of this graph */
+  const kept = (graph: KernelGraph, error: string, ms = 0): KernelResult => { const shown = good.mesh ? good : last; return { ...failedResult(graph, error, ms, shown), tooBig: shown.mesh ? "kept" : "part" }; };
   // when the page last said that another answer than `last` is the one drawn (`showing`): an answer to a question asked before that is for a model the person has since left (a step being made when it was undone),
   // so it is kept for when it is asked for again but does not become what stands in (the audit of `in_2029`: the undone model came back for a moment when its late answer arrived)
   let shownAt = -1;
@@ -75,7 +80,7 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
     // (no faces, edges or corners: their places in the mesh are no longer these; the lines of the corners go with them, as they do not say whose they are)
     return { ...r, mesh: { vertices: r.mesh.vertices, normals: r.mesh.normals, triangles: Uint32Array.from(keep) }, bodies: r.bodies.filter((_, i) => !gone.has(i)), faces: null, edges: null, vertices: null, vertexBodies: undefined, sections: undefined };
   };
-  let busy: { id: number; key: string; graph: KernelGraph; /** the whole answer to ask for when this rough one is in (`in_2200`) */ after?: { key: string; graph: KernelGraph }; asked?: { resolve: (r: ExportResult | StepResult | ReplayAnswer) => void }; /** the job is a project being made again, not a model */ replay?: true; at?: number; posted?: number; /** the answers so far of a model made in pieces have begun to come (`dec_progressive_open`) */ pieces?: boolean; /** and the thread has been asked to stop (a newer question is waiting) */ stopping?: boolean } | null = null;
+  let busy: { id: number; key: string; graph: KernelGraph; /** the whole answer to ask for when this rough one is in (`in_2200`) */ after?: { key: string; graph: KernelGraph }; asked?: { resolve: (r: ExportResult | StepResult | ReplayAnswer) => void }; /** the job is a project being made again, not a model */ replay?: true; at?: number; posted?: number; /** the answers so far of a model made in pieces have begun to come (`dec_progressive_open`) */ pieces?: boolean; /** and the thread has been asked to stop (a newer question is waiting) */ stopping?: boolean; /** asked for a project that has since been left (`clear`): its answer is not what stands in */ old?: boolean } | null = null;
   const replays: { text: string; resolve: (r: ReplayAnswer) => void }[] = []; // (the projects waiting to be made again against the kernel's answers, `in_2100`: each is answered, none is dropped for a newer one)
   const exports: { graph: KernelGraph; quality: ExportQuality; resolve: (r: ExportResult | StepResult) => void }[] = []; // (the exports waiting: each is answered, none is dropped for a newer one)
   let queued: { key: string; graph: KernelGraph; draft: boolean; lite: boolean; at: number; eye?: Vec; /** the whole answer asked for after this rough one (`in_2200`) */ after?: { key: string; graph: KernelGraph } } | null = null;
@@ -97,7 +102,7 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
   };
   /** A thread whose memory has grown big is stopped and a new one started (the memory of a kernel only grows: a heavy model leaves it big for the rest of the session, and the next edits add to it until the browser stops it). What it kept is lost: the next answer is worked out from nothing, and the answers the page has kept (the last few) are still shown. */
   const restart = (why: string) => {
-    console.warn(`the kernel's thread is restarted: its memory has grown to ${heapMb} MB (${why})`);
+    console.warn(`the kernel's thread is restarted: its memory was ${heapMb} MB (${why})`);
     warm = lastDone && baseMb > 0 && baseMb < KERNEL_MEMORY_STOP_MB * 0.8 ? lastDone : null; // (not for a model that is over the limit from its start: that would be made again for ever)
     heapMb = 0;
     baseMb = 0;
@@ -143,7 +148,7 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
   /** how long a job may go on: only the backstop (`BACKSTOP_MS`); a stuck one is stopped by the person with Cancel (`in_2471`) */
   const jobLimit = () => limit;
   /** the step lists that stopped a thread: a graph that begins with one of them is answered at once with the error on the step that was last, not sent to the thread to hang it again */
-  const stoppedLists: { params: string; ops: string[] }[] = [];
+  const stoppedLists: { params: string; ops: string[]; /** stopped for its time or its memory, not a crash of another kind */ big: boolean }[] = [];
   const cancelled = new Map<string, number>(); // (the questions the person cancelled, and until when they are not asked again)
   const stuck = (id: number, byHand = false, died?: string) => {
     if (!busy || busy.id !== id) return;
@@ -152,14 +157,16 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
     up = false;
     if (timer) clearTimeout(timer);
     note(job, undefined, byHand ? "cancelled" : "failed");
-    const why = (timed: string): string => (byHand ? "cancelled" : died ? `the kernel's thread failed: ${died}` : timed);
+    const full = !!died && isMemoryError(died);
+    const why = (timed: string): string => (byHand ? "cancelled" : full ? TOO_BIG_SAID : died ? `the kernel's thread failed: ${died}` : timed);
     try { worker.terminate?.(); } catch { /* (already gone) */ }
     if (!byHand && !died) console.error(`the kernel's thread was stopped after ${Math.round(jobLimit() / 1000)} seconds on a job`);
     if (job.asked && job.replay) { job.asked.resolve({ ok: false, error: why(`the kernel was still making the project again after ${Math.round(limit / 1000)} seconds and was stopped`) }); worker = respawn(); attach(worker); pump(); return; }
     if (job.asked) { job.asked.resolve({ ok: false, error: why(`the kernel was still working on the export after ${Math.round(limit / 1000)} seconds and was stopped`) }); worker = respawn(); attach(worker); pump(); return; }
     if (byHand) cancelled.set(job.key, performance.now() + CANCEL_QUIET_MS);
-    else if (!job.key.startsWith("draft:") && !job.key.startsWith("lite:")) { stoppedLists.push({ params: JSON.stringify(job.graph.params), ops: job.graph.ops.map((o) => JSON.stringify(o)) }); if (stoppedLists.length > 5) stoppedLists.shift(); }
-    cache.set(job.key, failedResult(job.graph, why(`the kernel was still working on that after ${Math.round(jobLimit() / 1000)} seconds and was stopped: it cannot be made (try something smaller)`), jobLimit(), last));
+    else if (!job.key.startsWith("draft:") && !job.key.startsWith("lite:")) { stoppedLists.push({ params: JSON.stringify(job.graph.params), ops: job.graph.ops.map((o) => JSON.stringify(o)), big: !died || full }); if (stoppedLists.length > 5) stoppedLists.shift(); }
+    const said = why(`the kernel was still working on that after ${Math.round(jobLimit() / 1000)} seconds and was stopped: it cannot be made (try something smaller)`);
+    cache.set(job.key, byHand || (died && !full) ? failedResult(job.graph, said, jobLimit(), last) : kept(job.graph, said, jobLimit()));
     worker = respawn();
     attach(worker);
     onChange();
@@ -185,7 +192,7 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => stuck(job.id), jobLimit());
       (timer as { unref?: () => void }).unref?.();
-      if (!left(job)) last = { ...m.result, stale: true };
+      if (!left(job) && !job.old) last = { ...m.result, stale: true };
       onChange();
       return;
     }
@@ -194,30 +201,52 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
     if (m.cancelled) { if (timer) clearTimeout(timer); if (typeof m.heapMB === "number") heapMb = m.heapMB; pump(); return; } // (stopped for a newer question: what was made stays on the screen)
     if (timer) clearTimeout(timer);
     if (typeof m.heapMB === "number") { if (jobStartMb > 0) maxGrow = Math.max(maxGrow * 0.9, m.heapMB - jobStartMb); heapMb = m.heapMB; if (!baseMb) baseMb = heapMb; }
+    // the thread ran out of memory, or its WebAssembly stopped: it is not used again (`dec_work_limits_hold` section 4)
+    const full = !!m.failed && (isMemoryError(m.failed) || (isKernelStop(m.failed) && (m.memMB ?? heapMb) >= HIGH_MB));
+    const broken = !!m.failed && (full || isKernelStop(m.failed));
     if (job.asked) {
-      job.asked.resolve(m.replayed ?? m.exported ?? { ok: false, error: m.failed ?? (job.replay ? "the kernel could not make the project again" : "the kernel could not make the mesh") });
+      job.asked.resolve(m.replayed ?? m.exported ?? { ok: false, error: full ? TOO_BIG_SAID : m.failed ?? (job.replay ? "the kernel could not make the project again" : "the kernel could not make the mesh") });
+      if (broken) restart("an export or a replay stopped it"); // i18n:ok the console
       pump();
       return;
     }
     if (m.failed) {
       console.error("the kernel's thread failed on a job:", m.failed);
-      cache.set(job.key, failedResult(job.graph, m.failed, 0, last)); // (an answer, so what waits for it is not held up for ever, and the step that asked is reported)
+      if (full && !retried.has(job.key)) { // (once more on a new thread, whose memory is empty)
+        retried.add(job.key);
+        if (!queued) queued = { key: job.key, graph: job.graph, draft: job.key.startsWith("draft:"), lite: job.key.startsWith("lite:"), at: performance.now() };
+        restart("out of memory"); // i18n:ok the console
+        return;
+      }
+      retried.delete(job.key);
+      cache.set(job.key, full ? kept(job.graph, TOO_BIG_SAID) : failedResult(job.graph, m.failed, 0, last)); // (an answer, so what waits for it is not held up for ever, and the step that asked is reported)
+      if (broken) restart(full ? "out of memory" : "it stopped"); // i18n:ok the console
       onChange();
+      if (broken) return; // (the new thread says when it is ready)
     }
-    if (m.result && !job.asked && !retried.has(job.key) && m.result.ops.some((o) => /too big for the kernel's memory/.test(o.error ?? ""))) { // a step was refused for want of memory: not shown; the thread is restarted and the job made again once (`in_1275`)
+    const refused = !!m.result?.ops.some((o) => /too big for the kernel's memory/.test(o.error ?? ""));
+    if (refused && !retried.has(job.key)) { // a step was refused for want of memory: not shown; the thread is restarted and the job made again once (`in_1275`)
       retried.add(job.key);
       if (!queued) queued = { key: job.key, graph: job.graph, draft: job.key.startsWith("draft:"), lite: job.key.startsWith("lite:"), at: performance.now() };
       restart("a step was refused for want of memory");
       return;
     }
-    if (m.result) {
+    if (m.result && refused) { // (refused again on a new thread: the last good picture stays, under this graph's errors; with none, what could be made is shown. Nothing of it is kept for later)
       retried.delete(job.key);
-      if (!job.key.startsWith("draft:") && !job.key.startsWith("lite:") && !m.result.stale) { if (!m.result.lost) lastDone = { key: job.key, graph: job.graph }; madeSteps.push(JSON.stringify(job.graph.ops)); if (madeSteps.length > 4) madeSteps.shift(); } // (a lost order's steps were made too: no rough answer of them is asked for again)
+      const answer: KernelResult = good.mesh ? { ...good, stale: undefined, gaveUp: true, tooBig: "kept", ops: m.result.ops } : { ...m.result, gaveUp: true, tooBig: "part" };
+      cache.set(job.key, answer);
+      if (cache.size > KEEP) cache.delete(cache.keys().next().value as string);
+      if (!left(job) && !job.old) last = answer;
+      onChange();
+    } else if (m.result) {
+      retried.delete(job.key);
+      if (!job.key.startsWith("draft:") && !job.key.startsWith("lite:") && !m.result.stale && !m.result.lost && !m.result.ops.some((o) => o.error) && !left(job) && !job.old) good = m.result;
+      if (!job.key.startsWith("draft:") && !job.key.startsWith("lite:") && !m.result.stale) { if (!m.result.lost && !job.old) lastDone = { key: job.key, graph: job.graph }; madeSteps.push(JSON.stringify(job.graph.ops)); if (madeSteps.length > 4) madeSteps.shift(); } // (a lost order's steps were made too: no rough answer of them is asked for again)
       if (job.at !== undefined && job.posted !== undefined) { const now = performance.now(); const tripMs = now - job.posted; m.result.trip = { waitMs: job.posted - job.at, tripMs, messageMs: tripMs - (m.result.totalMs ?? 0), ...(m.at ? { toThreadMs: m.at.started - (performance.timeOrigin + job.posted), threadMs: m.at.sent - m.at.started, backMs: received - m.at.sent } : {}) }; }
       cache.set(job.key, m.result);
       if (store && !job.key.startsWith("draft:") && !job.key.startsWith("lite:") && !m.result.stale && !m.result.lost) store.put(job.key, m.result); // (the whole answers only: a rough one made while a size is dragged is not kept, nor one with no body in it, which would be written over the winner's: the store writes the last one asked)
       if (cache.size > KEEP) cache.delete(cache.keys().next().value as string);
-      if (!left(job) && !m.result.lost) last = m.result; // (a lost order has no body: it is never what stands in while the next answer is made)
+      if (!left(job) && !job.old && !m.result.lost) last = m.result; // (a lost order has no body: it is never what stands in while the next answer is made)
       onChange();
     }
     if (job.after && m.result && !queued && (busy as { key: string } | null)?.key !== job.after.key && !cache.has(job.after.key)) queued = /* (what was told of the rough answer may already have asked for the whole one: it is not made a second time) */ { key: job.after.key, graph: job.after.graph, draft: false, lite: false, at: performance.now() }; // (the rough answer is in and drawn: the whole one is made now, `in_2200`)
@@ -233,6 +262,7 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
       const job = busy;
       if (job) stuck(job.id, false, e.message || "the kernel's thread failed");
     });
+    w.addEventListener("messageerror", () => { if (w === worker && busy) stuck(busy.id, false, "out of memory"); }); // (an answer the page had no room to take in) i18n:ok told apart by `isMemoryError`, not shown
   };
   attach(worker);
   // the thread started ahead of the app may have spoken before anyone listened (`vite.config.ts` keeps what it said): without this, its "ready" was lost and the page waited for it forever
@@ -254,12 +284,16 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
       else if (!up) { try { worker.terminate?.(); } catch { /* (already gone) */ } worker = respawn(); attach(worker); onChange(); } // (a thread that never became ready is replaced: Cancel is the way out of a start that hangs)
       else onChange();
     },
-    clear() { last = EMPTY; }, // (`shownAt` is left alone: a project being opened has asked its question before the page clears the model before it, and its parts must still show as they come)
+    clear() {
+      last = good = EMPTY; // (`shownAt` is left alone: a project being opened has asked its question before the page clears the model before it, and its parts must still show as they come)
+      lastDone = warm = null; // (nor does a new thread make the model before again)
+      if (busy && queued) busy.old = true; // (a job still going while a newer question waits is for the model before)
+    },
     /**
      * The answer that is drawn now. `last` was only what the thread finished last, and an answer taken from the cache (the model after Ctrl+Z, or at an earlier step) is not that: the next change then showed, until
      * its own answer came, the model as it was before the undo (`in_2028`: a body moved, the move undone, its diameter changed: it stood where it had been moved to for a moment).
      */
-    showing(r: KernelResult) { if (r.stale || r === last) return; last = r; shownAt = performance.now(); },
+    showing(r: KernelResult) { if (r.stale) return; if (!r.gaveUp && r.mesh && r.faces) good = r; if (r === last) return; last = r; shownAt = performance.now(); },
     jobs: () => log.slice(),
     noteJob(job) { log.push(job); if (log.length > KEEP_JOBS) log.shift(); },
     get pending() { return busy !== null || queued !== null || exports.length > 0 || replays.length > 0; },
@@ -304,7 +338,8 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
         const at = stoppedLists.find((st) => st.params === params && mine.length >= st.ops.length && st.ops.every((o, i) => o === mine[i]));
         if (at) {
           const culprit = at.ops.length - 1;
-          const failed = failedResult(graph, "the kernel was stopped on this step before and could not finish it: change it or take it away", 0, last);
+          const why = "the kernel was stopped on this step before and could not finish it: change it or take it away";
+          const failed = at.big ? kept(graph, why) : failedResult(graph, why, 0, last); // (said as too big again: a Redo or a later step has nothing to take back)
           failed.ops = failed.ops.map((o, i) => ({ ...o, error: i === culprit ? "stopped before: this step (with the ones before it) never finished; change it or take it away" : null }));
           cache.set(key, failed);
           return failed;
