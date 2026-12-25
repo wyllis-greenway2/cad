@@ -14869,37 +14869,43 @@ Surface clearance: the chosen group lists its members, with a delete icon on eac
 ## in_3532 — 2026-12-25 — directive
 > okay lets just write it up in our marketing plan for now, not actually mock it up\
 
-## in_3533 — 2026-12-25 — question
+## in_3533 — 2026-12-25 — directive
+
+Answering "Should I build the random-edit stress test for face naming?", after a list of three next steps whose second was saving extra naming details into older files, noted as needing approval.
+
+> Build the stress test, also I am not worried about compatibility with older files
+
+## in_3534 — 2026-12-25 — question
 Asked while working on `claude/exciting-ptolemy-rdfums` (`q_organic_shapes`).
 
 > Can you please help me work on claude/exciting-ptolemy-rdfums? I am thinking about the ability to model new things. For example how to model complex organic shapes. Like what if a user wants to import an stl of a statue an then work on it? or what if the scanner tool wants to scan a statue and then create a model from it? Or what if a user has a poor quality stl statue model and they want to import it and improve quality with our stl quality improve tool? Or what if someone wants to create a geometric object, like a block, but then have one face or two that they put an organic shape into? like what if they want to airbrush into the surface a carving or flute pattern etc? somewhat like you can do in blender? it seems like we need a robust system foundation for all of these use cases. What would that be like? a cage thing that is still a pure cad surface? or a genuine mesh that stays a mesh? Or maybe a hybrid? how can we do this?
 
-## in_3534 — 2026-12-25 — question
+## in_3535 — 2026-12-25 — question
 Answering "Which should we design first: statues and scans, or carved faces?" (`q_organic_shapes`).
 
 > Well lets talk about it though a bit more. So it really seems like there needs to either be some way to smoothly merge the two systems, or just go fully with a cage. Because what if you want to boolean cut a statue? and then add a revovled based to the bottom? and then slice it in the part splitter and add pins and keys to put blocks together etc? What if you want to set exact dimensions on a block, and then have decorative fluted carved surfaces on it? What if you What to have these faces stick together as a valid solid, rotate, scale, move, basically do any and all of the regular cad operations? How would that work? Would a mesh work for that? what would be the downsides if any to a mesh? Would users still be able to generate gcode, cnc cut things, send files for casting or any other manufacturing routes? would a mesh system basically just be a modeling system outside the kernel? What are the key differences between a mesh and a cage and what are the upsides and downsides of each?
 
-## in_3535 — 2026-12-25 — question
+## in_3536 — 2026-12-25 — question
 On how the exact kernel and a mesh side would work together (`q_organic_shapes`).
 
 > Okay and how would things interface with the two kernels? for example what if you ectruded a negative extrude into a mesh or pulled a face wall from the kernel through a meshed portion? for example imagine a box with a mesh decoration on one side, then you take its flat neighbor side and pull in, would it trim the mesh side too? what if you pull the mesh side in? how can we keep things synced in the systems and agreeing with each other?
 
-## in_3536 — 2026-12-25 — directive
+## in_3537 — 2026-12-25 — directive
 Answering "Should I prototype the box with a carved side, testing those pulls and cuts?" (`q_organic_shapes`).
 
 > Prototype the carved box
 
-## in_3537 — 2026-12-25 — directive
+## in_3538 — 2026-12-25 — directive
 Answering "Should the next test be keeping the carved face identified as the model changes, or a real statue STL?" (`q_organic_shapes`).
 
 > Test face naming
 
-## in_3538 — 2026-12-25 — directive
+## in_3539 — 2026-12-25 — directive
 Answering "Should I try to close the splitter and raised-wall gaps next?" (`q_organic_shapes`).
 
 > Fix the two gaps
 
-## in_3539 — 2026-12-25 — directive
+## in_3540 — 2026-12-25 — directive
 Answering "Should I try a real statue STL next?" (`q_organic_shapes`).
 
 > Test a statue STL

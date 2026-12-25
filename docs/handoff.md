@@ -11237,24 +11237,28 @@ Naming gaps, stage 3 and end of the run ("close the gaps, start with mates"): Pi
 
 ## Handoff 3099 — 2026-12-25
 
-`in_3533`: asked how to build a foundation for organic shapes; the AI proposed a hybrid (`q_organic_shapes`, open). `claude/gifted-bohr-8sxhqq` was fast-forwarded to `claude/exciting-ptolemy-rdfums` and the record is on it. No app code, no tests; `check_docs` run.
+The business and marketing files are indexed in `docs/business/README.md`, linked from the roadmap. Nothing decided; no app code, no tests; `check_docs` run.
 
 ## Handoff 3100 — 2026-12-25
 
-`in_3533, in_3534, in_3535`: discussion of mesh, cage and how a mesh side would meet the kernel (`q_organic_shapes`, open). No app code, no tests; `check_docs` run.
+`in_3534`: asked how to build a foundation for organic shapes; the AI proposed a hybrid (`q_organic_shapes`, open). `claude/gifted-bohr-8sxhqq` was fast-forwarded to `claude/exciting-ptolemy-rdfums` and the record is on it. No app code, no tests; `check_docs` run.
 
 ## Handoff 3101 — 2026-12-25
 
-`in_3536`: built `prototypes/carved-box` (`q_organic_shapes`): kernel box, mesh carving, pulls and a hole; what it showed is in its README. **Run:** the prototype's own script, check_docs. **Not run:** no app tests or checks; `app/` not touched.
+`in_3534, in_3535, in_3536`: discussion of mesh, cage and how a mesh side would meet the kernel (`q_organic_shapes`, open). No app code, no tests; `check_docs` run.
 
 ## Handoff 3102 — 2026-12-25
 
-`in_3537`: `prototypes/carved-box/naming.mjs` (`q_organic_shapes`): a carving keeping its face by the app's lasting names; results and three gaps in the prototype's README. **Run:** the prototype's script, check_docs. **Not run:** no app tests or checks; `app/` not touched.
+`in_3537`: built `prototypes/carved-box` (`q_organic_shapes`): kernel box, mesh carving, pulls and a hole; what it showed is in its README. **Run:** the prototype's own script, check_docs. **Not run:** no app tests or checks; `app/` not touched.
 
 ## Handoff 3103 — 2026-12-25
 
-`in_3538`: `prototypes/carved-box/gaps.mjs` (`q_organic_shapes`): the carving stops at raised walls; a carved body is split on the mesh with dowels. Results and what is still open in the prototype's README. **Run:** the prototype's scripts, check_docs. **Not run:** no app tests or checks; `app/` not touched.
+`in_3538`: `prototypes/carved-box/naming.mjs` (`q_organic_shapes`): a carving keeping its face by the app's lasting names; results and three gaps in the prototype's README. **Run:** the prototype's script, check_docs. **Not run:** no app tests or checks; `app/` not touched.
 
 ## Handoff 3104 — 2026-12-25
 
-`in_3539`: `prototypes/carved-box/statue.mjs` (`q_organic_shapes`): a mesh-body statue cut, based, split and keyed, timed; on a generated stand-in, a real scan still to be tried (its host is not allowed yet). **Run:** the prototype's script, check_docs. **Not run:** no app tests or checks; `app/` not touched.
+`in_3539`: `prototypes/carved-box/gaps.mjs` (`q_organic_shapes`): the carving stops at raised walls; a carved body is split on the mesh with dowels. Results and what is still open in the prototype's README. **Run:** the prototype's scripts, check_docs. **Not run:** no app tests or checks; `app/` not touched.
+
+## Handoff 3105 — 2026-12-25
+
+`in_3540`: `prototypes/carved-box/statue.mjs` (`q_organic_shapes`): a mesh-body statue cut, based, split and keyed, timed; on a generated stand-in, a real scan still to be tried (its host is not allowed yet). **Run:** the prototype's script, check_docs. **Not run:** no app tests or checks; `app/` not touched.
