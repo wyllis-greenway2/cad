@@ -11178,3 +11178,7 @@ The skip fix merged into the main line on the owner's word (`in_3514`).
 ## Handoff 3084 — 2026-12-25
 
 Naming gaps, stage 2: the other silent guesses. Two review rounds (the first found two wrong switches, the second two more; all mended). Seven new test files pass. New stored fields `eranked`, `pbox`. No page check (no new control or text). `gizmo`, `orient` and `scalepoint` tests fail on the main line since `in_3499`; pinned in the roadmap. Next: the missing Pick again cases.
+
+## Handoff 3085 — 2026-12-25
+
+`in_3520`: removed the face-name way of placing a sketch (`dec_one_way_on_face`), which mends the live-against-reopen difference. Two independent checks found no blocking fault. Related test files run as the owner allowed; `gizmo`, `scalepoint`, `suggestmates` and one `revolve` test fail as they did without the change. Not tried in a browser. **Next:** the owner tries drawing on faces and hole Points in the app.
