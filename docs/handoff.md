@@ -11080,3 +11080,7 @@ Overnight naming run (`in_3487`) finished. Final check after the merge: 330 test
 ## Handoff 3059 — 2026-12-25
 
 End of the overnight run (`in_3484`, `in_3488`). Since the last entries: the test failures of the full run mended or explained (one left, `draftmove`); a zero-thickness wall said and gear steps left out by a restore; a browser walk on desktop and phone size; the missing faces of a ring with a tangent line mended (the reviewer found and mended a regression in the first mend). Merged with the naming run through its final check. On the merged code: typecheck, layers, check_i18n, check_words, check_docs and 131 targeted tests pass. The last full unit run was before the fourth and later rounds. Questions for the owner and choices made: `docs/reviews/overnight_choices_2026-12-25.md`.
+
+## Handoff 3060 — 2026-12-25
+
+Full unit run on the final overnight code (`1db1dbee1`, without `pistonhonda*`): 3274 of 3275 pass. The one failure is `draftmove` (a post beside a spline side), pinned in the roadmap.
