@@ -14604,3 +14604,6 @@ Surface clearance: the original surface keeps its usual pull arrow and number; o
 (to: add a safety net that refuses a restore or a pull whose result is not whole, and refuse the push of a rounded edge past its radius)
 
 > yes, add the safety net and refuse that push, then can you please explore and stress test the part doctor with many more parts and operations and situations
+
+## in_3483 — 2026-12-25 — directive
+> Okay lets rank these in a new order with a ranking and also a specific angle for what to do. Can we look into each niche and see what the specific need is, how badly it is needed, and if it is poorly served. We already have niche map grouped by how we can satisfy it with a software solution, but now I want to map out niches based off very specific pain points or needs and how poorly they are served. The specific ones that are poorly served with enthusiastic customers are probably are best entry point even if they aren't the largest or highest paying. So my goal is now to map out specific pain points that are not served.
