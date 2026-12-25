@@ -14853,3 +14853,9 @@ Surface clearance: the tool's pull arrow has a bubble to type the value; the gho
 (answering "Should the line go all the way round the part, with the inside filled to match?")
 
 > I think straight through, because then you could make pie shaped wedges and things
+
+## in_3530 — 2026-12-25 — directive
+
+(answering "Is Cancel enough, or do you still want a shorter automatic limit?": no new time limit; the Cancel and the 15 minute backstop of `dec_work_limits_hold` stay)
+
+> Cancel is enough
