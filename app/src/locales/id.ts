@@ -445,6 +445,7 @@ export const ID: Record<string, string> = {
   "A question": "Sebuah pertanyaan",
   "A row of your table replaces the kerf, power, speed and passes above.": "Satu baris tabel Anda menggantikan kerf, daya, kecepatan, dan jumlah lintasan di atas.",
   "A screw and a fastener hole are selected, and {0}": "Sekrup dan lubang pengencang dipilih, dan {0}",
+  "A sketch straight on a body face is not supported: draw on the face with a drawing tool": "Sketsa langsung pada muka benda tidak didukung: gambarlah pada muka itu dengan alat gambar",
   "A wall of {0} mm between two cut lines is thinner than the {1} mm kerf": "Dinding {0} mm di antara dua garis potong lebih tipis dari kerf {1} mm",
   "AP203: the oldest, for old CAM and CAD": "AP203: yang tertua, untuk CAM dan CAD lama",
   "AP214: the one nearly every program reads": "AP214: yang dibaca hampir semua program",

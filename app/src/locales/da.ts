@@ -445,6 +445,7 @@ export const DA: Record<string, string> = {
   "A question": "Et spørgsmål",
   "A row of your table replaces the kerf, power, speed and passes above.": "Din tabelrække erstatter snit, effekt, hastighed og antal gennemløb ovenfor.",
   "A screw and a fastener hole are selected, and {0}": "En skrue og et fastgørelseshul er valgt, og {0}",
+  "A sketch straight on a body face is not supported: draw on the face with a drawing tool": "En skitse direkte på en legemsflade understøttes ikke: tegn på fladen med et tegneværktøj",
   "A wall of {0} mm between two cut lines is thinner than the {1} mm kerf": "En væg på {0} mm mellem to skærelinjer er tyndere end snittet på {1} mm",
   "AP203: the oldest, for old CAM and CAD": "AP203: den ældste, til gammel CAM og CAD",
   "AP214: the one nearly every program reads": "AP214: den, næsten alle programmer læser",

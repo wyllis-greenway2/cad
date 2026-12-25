@@ -7,6 +7,7 @@ import { kernel } from "../src/compiler/kernel/index.ts";
 import { createSession, run, scene } from "../src/interaction/session.ts";
 import { drawExact, drawChain } from "../src/operation/build.ts";
 import { materializeFigures } from "../src/operation/materialize.ts";
+import { planeForDrawing } from "../src/interaction/tools.ts";
 import { curvePoints, curveMid, loopPoints } from "../src/operation/part.ts";
 import { regionsOf } from "../src/operation/regions.ts";
 import type { ExactCurve, Line } from "../src/operation/part.ts";
@@ -104,7 +105,7 @@ test("stage 2 and 6: a curve of the body is one exact side, and its copy into th
   let sc = scene(createSession(kernel)); // (applied straight to the scene: a session derives its body parts from the kernel and would drop these)
   for (const c of cmds) { const r = apply(sc, c as never); assert.ok(r.ok, String(!r.ok && r.error)); if (r.ok) sc = r.value; }
   for (const outer of [["body/curve", "body/close"], ["body/close", "body/curve"]].map((l) => l.map(ref))) {
-    const whole = materializeFigures(sc, [{ outer, holes: [] }]);
+    const whole = materializeFigures(sc, [{ outer, holes: [] }], planeForDrawing);
     assert.ok(whole, "copied");
     const lines = whole.figs[0]!.outer;
     assert.equal(lines.length, 2, "the curve is one side and the closing line the other");

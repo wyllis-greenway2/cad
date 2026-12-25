@@ -445,6 +445,7 @@ export const ZHTW: Record<string, string> = {
   "A question": "一個問題",
   "A row of your table replaces the kerf, power, speed and passes above.": "表格中的一列會取代上方的切口寬度、功率、速度和次數。",
   "A screw and a fastener hole are selected, and {0}": "已選取螺絲和扣件孔，並且 {0}",
+  "A sketch straight on a body face is not supported: draw on the face with a drawing tool": "不支援直接畫在實體面上的草圖：請用繪圖工具在該面上繪製",
   "A wall of {0} mm between two cut lines is thinner than the {1} mm kerf": "兩條切割線之間 {0} mm 的壁比 {1} mm 切口寬度更薄",
   "AP203: the oldest, for old CAM and CAD": "AP203：最舊的，適用於舊的 CAM 和 CAD",
   "AP214: the one nearly every program reads": "AP214：幾乎所有程式都能讀取",

@@ -445,6 +445,7 @@ export const TR: Record<string, string> = {
   "A question": "Bir soru",
   "A row of your table replaces the kerf, power, speed and passes above.": "Tablonuzdaki bir satır yukarıdaki kesim genişliği, güç, hız ve geçişlerin yerini alır.",
   "A screw and a fastener hole are selected, and {0}": "Bir vida ve bir bağlantı deliği seçili, ve {0}",
+  "A sketch straight on a body face is not supported: draw on the face with a drawing tool": "Doğrudan gövde yüzeyine çizilen eskiz desteklenmiyor: yüzeye bir çizim aracıyla çizin",
   "A wall of {0} mm between two cut lines is thinner than the {1} mm kerf": "İki kesim çizgisi arasındaki {0} mm'lik duvar {1} mm kesim genişliğinden ince",
   "AP203: the oldest, for old CAM and CAD": "AP203: en eskisi, eski CAM ve CAD için",
   "AP214: the one nearly every program reads": "AP214: hemen her programın okuduğu",

@@ -445,6 +445,7 @@ export const SV: Record<string, string> = {
   "A question": "En fråga",
   "A row of your table replaces the kerf, power, speed and passes above.": "En rad i din tabell ersätter skärbredd, effekt, hastighet och antal pass ovan.",
   "A screw and a fastener hole are selected, and {0}": "En skruv och ett skruvhål är markerade, och {0}",
+  "A sketch straight on a body face is not supported: draw on the face with a drawing tool": "En skiss direkt på en kroppsyta stöds inte: rita på ytan med ett ritverktyg",
   "A wall of {0} mm between two cut lines is thinner than the {1} mm kerf": "En vägg på {0} mm mellan två skärspår är tunnare än skärbredden på {1} mm",
   "AP203: the oldest, for old CAM and CAD": "AP203: den äldsta, för gamla CAM och CAD",
   "AP214: the one nearly every program reads": "AP214: den som nästan alla program läser",

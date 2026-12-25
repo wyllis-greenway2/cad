@@ -445,6 +445,7 @@ export const ZH: Record<string, string> = {
   "A question": "一个问题",
   "A row of your table replaces the kerf, power, speed and passes above.": "你的表格中的一行将替换上面的切缝、功率、速度和道次。",
   "A screw and a fastener hole are selected, and {0}": "已选择一个螺钉和一个紧固孔,且 {0}",
+  "A sketch straight on a body face is not supported: draw on the face with a drawing tool": "不支持直接画在实体面上的草图：请用绘图工具在该面上绘制",
   "A wall of {0} mm between two cut lines is thinner than the {1} mm kerf": "两条切割线之间 {0} mm 的壁薄于 {1} mm 的切缝",
   "AP203: the oldest, for old CAM and CAD": "AP203:最旧的,用于旧的 CAM 和 CAD",
   "AP214: the one nearly every program reads": "AP214:几乎所有程序都能读取",

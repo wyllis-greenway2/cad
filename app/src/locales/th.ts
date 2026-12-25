@@ -445,6 +445,7 @@ export const TH: Record<string, string> = {
   "A question": "คำถาม",
   "A row of your table replaces the kerf, power, speed and passes above.": "แถวหนึ่งของตารางของคุณจะแทนที่รอยตัด กำลัง ความเร็ว และจำนวนรอบด้านบน",
   "A screw and a fastener hole are selected, and {0}": "เลือกสกรูและรูยึดแล้ว และ {0}",
+  "A sketch straight on a body face is not supported: draw on the face with a drawing tool": "ไม่รองรับสเก็ตช์ที่อยู่บนหน้าของบอดีโดยตรง: ให้วาดบนหน้านั้นด้วยเครื่องมือวาด",
   "A wall of {0} mm between two cut lines is thinner than the {1} mm kerf": "ผนังหนา {0} mm ระหว่างเส้นตัดสองเส้นบางกว่ารอยตัด {1} mm",
   "AP203: the oldest, for old CAM and CAD": "AP203: เก่าที่สุด สำหรับ CAM และ CAD รุ่นเก่า",
   "AP214: the one nearly every program reads": "AP214: แบบที่เกือบทุกโปรแกรมอ่านได้",

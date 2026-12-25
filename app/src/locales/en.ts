@@ -445,6 +445,7 @@ export const EN: readonly string[] = [
   "A question",
   "A row of your table replaces the kerf, power, speed and passes above.",
   "A screw and a fastener hole are selected, and {0}",
+  "A sketch straight on a body face is not supported: draw on the face with a drawing tool",
   "A wall of {0} mm between two cut lines is thinner than the {1} mm kerf",
   "AP203: the oldest, for old CAM and CAD",
   "AP214: the one nearly every program reads",

@@ -445,6 +445,7 @@ export const FI: Record<string, string> = {
   "A question": "Kysymys",
   "A row of your table replaces the kerf, power, speed and passes above.": "Taulukkosi rivi korvaa yllä olevan leikkausuran, tehon, nopeuden ja ajokerrat.",
   "A screw and a fastener hole are selected, and {0}": "Ruuvi ja kiinnitinreikä on valittu, ja {0}",
+  "A sketch straight on a body face is not supported: draw on the face with a drawing tool": "Suoraan kappaleen pinnalle tehtyä luonnosta ei tueta: piirrä pinnalle piirtotyökalulla",
   "A wall of {0} mm between two cut lines is thinner than the {1} mm kerf": "{0} mm:n seinämä kahden leikkausviivan välissä on ohuempi kuin {1} mm:n leikkausura",
   "AP203: the oldest, for old CAM and CAD": "AP203: vanhin, vanhoille CAM- ja CAD-ohjelmille",
   "AP214: the one nearly every program reads": "AP214: lähes jokaisen ohjelman lukema",

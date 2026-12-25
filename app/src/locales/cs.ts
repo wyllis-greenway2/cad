@@ -445,6 +445,7 @@ export const CS: Record<string, string> = {
   "A question": "Otázka",
   "A row of your table replaces the kerf, power, speed and passes above.": "Řádek vaší tabulky nahradí výše uvedenou šířku řezu, výkon, rychlost a průchody.",
   "A screw and a fastener hole are selected, and {0}": "Je vybrán šroub a otvor pro spojovací prvek a {0}",
+  "A sketch straight on a body face is not supported: draw on the face with a drawing tool": "Skica přímo na stěně tělesa není podporována: kreslete na stěnu kreslicím nástrojem",
   "A wall of {0} mm between two cut lines is thinner than the {1} mm kerf": "Stěna {0} mm mezi dvěma řeznými čarami je tenčí než šířka řezu {1} mm",
   "AP203: the oldest, for old CAM and CAD": "AP203: nejstarší, pro staré CAM a CAD",
   "AP214: the one nearly every program reads": "AP214: ten, který čte téměř každý program",

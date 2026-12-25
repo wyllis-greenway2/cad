@@ -445,6 +445,7 @@ export const NL: Record<string, string> = {
   "A question": "Een vraag",
   "A row of your table replaces the kerf, power, speed and passes above.": "Een rij van je tabel vervangt de snijbreedte, het vermogen, de snelheid en de passes hierboven.",
   "A screw and a fastener hole are selected, and {0}": "Een schroef en een bevestigingsgat zijn geselecteerd, en {0}",
+  "A sketch straight on a body face is not supported: draw on the face with a drawing tool": "Een schets rechtstreeks op een vlak van een lichaam wordt niet ondersteund: teken op het vlak met een tekengereedschap",
   "A wall of {0} mm between two cut lines is thinner than the {1} mm kerf": "Een wand van {0} mm tussen twee snijlijnen is dunner dan de snijbreedte van {1} mm",
   "AP203: the oldest, for old CAM and CAD": "AP203: de oudste, voor oude CAM en CAD",
   "AP214: the one nearly every program reads": "AP214: die bijna elk programma leest",

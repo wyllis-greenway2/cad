@@ -445,6 +445,7 @@ export const JA: Record<string, string> = {
   "A question": "質問",
   "A row of your table replaces the kerf, power, speed and passes above.": "上の切断幅、出力、速度、パスの代わりに、テーブルの行が使われます。",
   "A screw and a fastener hole are selected, and {0}": "ねじとファスナー穴が選択されており、{0}",
+  "A sketch straight on a body face is not supported: draw on the face with a drawing tool": "ボディの面に直接置いたスケッチには対応していません。作図ツールで面の上に描いてください",
   "A wall of {0} mm between two cut lines is thinner than the {1} mm kerf": "カット線間の{0} mmの壁は、{1} mmのカーフより薄すぎます",
   "AP203: the oldest, for old CAM and CAD": "AP203: 最も古い形式、古いCAMやCAD向け",
   "AP214: the one nearly every program reads": "AP214: ほぼすべてのプログラムが読み込める形式",

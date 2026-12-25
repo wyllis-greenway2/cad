@@ -445,6 +445,7 @@ export const VI: Record<string, string> = {
   "A question": "Một câu hỏi",
   "A row of your table replaces the kerf, power, speed and passes above.": "Một hàng trong bảng của bạn thay thế rãnh cắt, công suất, tốc độ và số lượt ở trên.",
   "A screw and a fastener hole are selected, and {0}": "Đã chọn một vít và một lỗ ốc vít, và {0}",
+  "A sketch straight on a body face is not supported: draw on the face with a drawing tool": "Không hỗ trợ phác thảo đặt thẳng trên mặt của khối: hãy vẽ lên mặt đó bằng công cụ vẽ",
   "A wall of {0} mm between two cut lines is thinner than the {1} mm kerf": "Thành dày {0} mm giữa hai đường cắt mỏng hơn rãnh cắt {1} mm",
   "AP203: the oldest, for old CAM and CAD": "AP203: cũ nhất, cho CAM và CAD cũ",
   "AP214: the one nearly every program reads": "AP214: loại gần như mọi phần mềm đều đọc được",

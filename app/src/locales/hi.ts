@@ -445,6 +445,7 @@ export const HI: Record<string, string> = {
   "A question": "एक सवाल",
   "A row of your table replaces the kerf, power, speed and passes above.": "आपकी तालिका की एक पंक्ति ऊपर के कर्फ़, पावर, स्पीड और पास की जगह लेती है।",
   "A screw and a fastener hole are selected, and {0}": "एक स्क्रू और एक फ़ास्टनर छेद चुने गए हैं, और {0}",
+  "A sketch straight on a body face is not supported: draw on the face with a drawing tool": "बॉडी के फलक पर सीधे स्केच समर्थित नहीं है: किसी ड्रॉइंग टूल से फलक पर बनाएँ",
   "A wall of {0} mm between two cut lines is thinner than the {1} mm kerf": "दो कट लाइनों के बीच {0} मिमी की दीवार {1} मिमी कर्फ़ से पतली है",
   "AP203: the oldest, for old CAM and CAD": "AP203: सबसे पुराना, पुराने CAM और CAD के लिए",
   "AP214: the one nearly every program reads": "AP214: जिसे लगभग हर प्रोग्राम पढ़ता है",

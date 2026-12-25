@@ -445,6 +445,7 @@ export const ES: Record<string, string> = {
   "A question": "Una pregunta",
   "A row of your table replaces the kerf, power, speed and passes above.": "Una fila de tu tabla sustituye el corte, la potencia, la velocidad y las pasadas de arriba.",
   "A screw and a fastener hole are selected, and {0}": "Hay un tornillo y un agujero de fijación seleccionados, y {0}",
+  "A sketch straight on a body face is not supported: draw on the face with a drawing tool": "No se admite un boceto directamente sobre una cara del cuerpo: dibuja sobre la cara con una herramienta de dibujo",
   "A wall of {0} mm between two cut lines is thinner than the {1} mm kerf": "Una pared de {0} mm entre dos líneas de corte es más fina que el corte de {1} mm",
   "AP203: the oldest, for old CAM and CAD": "AP203: el más antiguo, para CAM y CAD antiguos",
   "AP214: the one nearly every program reads": "AP214: el que casi todos los programas leen",

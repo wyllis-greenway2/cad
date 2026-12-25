@@ -15,6 +15,7 @@ import { click, initialClick } from "../src/interaction/selection.ts";
 import { kernel } from "../src/compiler/kernel/index.ts";
 import { compile } from "../src/compiler/compile.ts";
 import { projector, homeCamera } from "../src/interaction/camera.ts";
+import { planeForDrawing } from "../src/interaction/tools.ts";
 
 await kernel.init();
 const XY = worldRef("XY");
@@ -67,8 +68,9 @@ test("order: corners, then lines, then faces and planes; nearest first within ea
 test("exactly overlapping corners are all candidates (those hidden behind the body are not), and repeated clicks cycle through them with 'i of n'", () => {
   let { h, scene } = box();
   const topFace = Object.values(scene.parts).find((p) => p.kind === "plane" && p.origin === "body" && p.at[2] === 20)!;
-  h = must(exec(h, { type: "addPart", part: topFace }));
-  const r = drawRectangle(h.scene, topFace.ref, [20, 10, 20], [10, 0, 20], [1, 0, 0], [0, 1, 0]);
+  const on = planeForDrawing(scene, topFace.ref);
+  h = must(exec(h, on.command!));
+  const r = drawRectangle(h.scene, on.plane, [20, 10, 20], [10, 0, 20], [1, 0, 0], [0, 1, 0]);
   h = must(exec(h, r.command));
   scene = compile(h.scene, kernel).scene;
   const pr = projector(homeCamera(), 800, 600);
@@ -103,8 +105,9 @@ test("a body face is hit through its triangles: the nearer face wins, and the ho
 test("drawn parts on a body face are picked as easily as the body's own", () => {
   let { h, scene } = box(80, 60);
   const topFace = Object.values(scene.parts).find((p) => p.kind === "plane" && p.origin === "body" && p.at[2] === 20)!;
-  h = must(exec(h, { type: "addPart", part: topFace })); // a drawn part names the plane it lies on
-  const r = drawRectangle(h.scene, topFace.ref, [-30, -20, 20], [30, 20, 20], [1, 0, 0], [0, 1, 0]);
+  const on = planeForDrawing(scene, topFace.ref); // the plane made on the face, as the drawing tools make it
+  h = must(exec(h, on.command!));
+  const r = drawRectangle(h.scene, on.plane, [-30, -20, 20], [30, 20, 20], [1, 0, 0], [0, 1, 0]);
   h = must(exec(h, r.command));
   scene = compile(h.scene, kernel).scene;
   assert.equal(hoverAt(scene, top(-30, -20)), r.corners[0], "the small corner, not the face or the body under it");

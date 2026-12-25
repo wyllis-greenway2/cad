@@ -12,6 +12,7 @@ import { loopOf } from "../src/compiler/graph.ts";
 import { lookup, nextId } from "../src/operation/scene.ts";
 import { cornerName } from "../src/compiler/body.ts";
 import { actionsFor } from "../src/interaction/actions.ts";
+import { planeForDrawing } from "../src/interaction/tools.ts";
 
 await kernel.init();
 const XY = worldRef("XY");
@@ -53,8 +54,9 @@ test("a circle extruded and a negative extrude cuts a hole", () => {
   let { h } = box();
   // draw the circle on the top face of the body (a plane of the body, found by its name)
   const top = Object.values(compile(h.scene, kernel).scene.parts).find((p) => p.kind === "plane" && p.at[2] === 20)!;
-  h = must(exec(h, { type: "addPart", part: top })); // body parts are derived; the plane is added so a drawn part can name it
-  const onTop = drawCircle(h.scene, top.ref, [0, 0, 20], 5);
+  const on = planeForDrawing(compile(h.scene, kernel).scene, top.ref); // the plane made on the face, as the drawing tools make it
+  h = must(exec(h, on.command!));
+  const onTop = drawCircle(h.scene, on.plane, [0, 0, 20], 5);
   h = must(exec(h, onTop.command));
   h = must(exec(h, { type: "addStep", step: { id: nextId(h.scene, "s"), type: "extrude", parts: [onTop.circle], params: { depth: -20 } } }));
   const out = compile(h.scene, kernel);

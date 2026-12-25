@@ -445,6 +445,7 @@ export const PL: Record<string, string> = {
   "A question": "Pytanie",
   "A row of your table replaces the kerf, power, speed and passes above.": "Wiersz Twojej tabeli zastępuje powyższe wartości: szczelinę cięcia, moc, prędkość i przejścia.",
   "A screw and a fastener hole are selected, and {0}": "Zaznaczono śrubę i otwór na złącze, a {0}",
+  "A sketch straight on a body face is not supported: draw on the face with a drawing tool": "Szkic bezpośrednio na ścianie bryły nie jest obsługiwany: rysuj na ścianie narzędziem do rysowania",
   "A wall of {0} mm between two cut lines is thinner than the {1} mm kerf": "Ścianka {0} mm między dwiema liniami cięcia jest cieńsza niż szczelina cięcia {1} mm",
   "AP203: the oldest, for old CAM and CAD": "AP203: najstarszy, dla starych programów CAM i CAD",
   "AP214: the one nearly every program reads": "AP214: czytany niemal przez każdy program",

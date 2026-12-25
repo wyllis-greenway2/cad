@@ -445,6 +445,7 @@ export const BN: Record<string, string> = {
   "A question": "একটি প্রশ্ন",
   "A row of your table replaces the kerf, power, speed and passes above.": "আপনার টেবিলের একটি সারি উপরের কার্ফ, পাওয়ার, গতি ও পাসের জায়গা নেয়।",
   "A screw and a fastener hole are selected, and {0}": "একটি স্ক্রু ও একটি ফাস্টেনার ছিদ্র নির্বাচিত, এবং {0}",
+  "A sketch straight on a body face is not supported: draw on the face with a drawing tool": "বডির তলে সরাসরি স্কেচ সমর্থিত নয়: কোনো ড্রইং টুল দিয়ে তলটির উপর আঁকুন",
   "A wall of {0} mm between two cut lines is thinner than the {1} mm kerf": "দুই কাটার রেখার মাঝে {0} mm দেয়াল {1} mm কার্ফের চেয়ে পাতলা",
   "AP203: the oldest, for old CAM and CAD": "AP203: সবচেয়ে পুরোনো, পুরোনো CAM ও CAD-এর জন্য",
   "AP214: the one nearly every program reads": "AP214: প্রায় সব প্রোগ্রাম যা পড়তে পারে",

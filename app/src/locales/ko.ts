@@ -445,6 +445,7 @@ export const KO: Record<string, string> = {
   "A question": "질문",
   "A row of your table replaces the kerf, power, speed and passes above.": "위의 커프, 출력, 속도, 패스를 표의 행으로 대체합니다",
   "A screw and a fastener hole are selected, and {0}": "나사와 체결 구멍이 선택되었고, {0}",
+  "A sketch straight on a body face is not supported: draw on the face with a drawing tool": "바디 면에 직접 만든 스케치는 지원하지 않습니다: 그리기 도구로 면 위에 그리세요",
   "A wall of {0} mm between two cut lines is thinner than the {1} mm kerf": "두 절단선 사이의 {0} mm 벽이 {1} mm 커프보다 얇습니다",
   "AP203: the oldest, for old CAM and CAD": "AP203: 가장 오래된 형식, 오래된 CAM과 CAD용",
   "AP214: the one nearly every program reads": "AP214: 거의 모든 프로그램이 읽는 형식",
