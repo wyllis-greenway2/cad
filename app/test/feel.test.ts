@@ -13,6 +13,7 @@ import { startOp, opCommand } from "../src/interaction/operations.ts";
 import { settings } from "../src/shared/settings.ts";
 import type { Plane } from "../src/operation/part.ts";
 import type { Vec3 } from "../src/math/vec.ts";
+import { onFace } from "./onface.ts";
 
 await kernel.init();
 const XY = worldRef("XY");
@@ -60,7 +61,9 @@ test("a second extrusion stays a new piece while it only touches or stands apart
     return run(s, { type: "addStep", step: { id: "s_100", type: "extrude", parts: r.lines, params: { depth: 10 } } });
   };
   const extrudeSquare = (s: ReturnType<typeof first>, a: Vec3, c: Vec3, plane: string, depth: number) => {
-    const r = drawRectangle(scene(s), plane as never, a, c, [1, 0, 0], [0, 1, 0]);
+    const on = onFace(s, plane as never);
+    s = on.s;
+    const r = drawRectangle(scene(s), on.plane, a, c, [1, 0, 0], [0, 1, 0]);
     s = run(s, r.command);
     const face = Object.values(scene(s).parts).find((p) => p.kind === "face" && p.loop.length === 4 && p.loop.every((l) => r.lines.includes(l)))!;
     const st = startOp(scene(s), [face.ref], "extrude") as { ok: true; op: Parameters<typeof opCommand>[1] };

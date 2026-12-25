@@ -11,6 +11,7 @@ import { projector } from "../src/interaction/camera.ts";
 import { drawRectangle, drawCircle } from "../src/operation/build.ts";
 import { candidatesAt } from "../src/interaction/picking.ts";
 import { pickOpts } from "../src/interaction/control/state.ts";
+import { onFace } from "./onface.ts";
 
 await kernel.init();
 const XY = worldRef("XY");
@@ -22,7 +23,8 @@ test("a circle drawn on the open sketch's plane behind a block is picked before 
   s = run(s, r.command);
   s = run(s, { type: "addStep", step: { id: "s_100", type: "extrude", parts: r.lines, params: { depth: 10 } } });
   const face = Object.values(scene(s).parts).find((p) => p.kind === "plane" && p.origin === "body" && Math.abs(p.at[1]) < 1e-6 && Math.abs(p.u[1]) + Math.abs(p.v[1]) < 1e-6 && Math.abs(p.at[2]) < 1e-6 && Math.abs(p.u[0]) + Math.abs(p.v[0]) > 0.9)!;
-  s = run(s, drawCircle(scene(s), face.ref, [15, 0, 5], 3).command);
+  const on = onFace(s, face.ref);
+  s = run(on.s, drawCircle(scene(on.s), on.plane, [15, 0, 5], 3).command);
   let st = createState(s);
   st = { ...st, session: { ...st.session, click: { ...st.session.click, selection: [face.ref] as never } } };
   st = reduce(st, { type: "begin", name: "circle" }, env);

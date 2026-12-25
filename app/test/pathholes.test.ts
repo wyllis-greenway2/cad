@@ -70,8 +70,9 @@ test("a number equally divided round the outline: six holes, none touching the e
 });
 test("holes along a line drawn on the face: five, from one end to the other, equally divided", () => {
   const { s, top, V } = block();
-  const l = drawChain(scene(s), top as never, [[10, 30, 8], [90, 30, 8]]);
-  const withLine = select(run(s, l.command), [top, l.lines[0]!]);
+  const on = onFace(s, top as never);
+  const l = drawChain(scene(on.s), on.plane, [[10, 30, 8], [90, 30, 8]]);
+  const withLine = select(run(on.s, l.command), [top, l.lines[0]!]);
   assert.equal(receiverContext(withLine)!.lines, 1);
   const r = cutReceiver(withLine, vals({ place: "lines", by: "count", value: "5", corners: "ignore", startInset: "0", endInset: "0" }));
   assert.ok(r.ok, r.ok ? "" : r.error);
@@ -79,8 +80,9 @@ test("holes along a line drawn on the face: five, from one end to the other, equ
 });
 test("a hole to tap in a row: every place gets the same receiver and the depth asked", () => {
   const { s, top, V } = block();
-  const l = drawChain(scene(s), top as never, [[10, 30, 8], [90, 30, 8]]);
-  const r = cutReceiver(select(run(s, l.command), [top, l.lines[0]!]), vals({ kind: "tapped", size: "M5", place: "lines", by: "distance", value: "20", ends: "fit", depth: "6" }));
+  const on = onFace(s, top as never);
+  const l = drawChain(scene(on.s), on.plane, [[10, 30, 8], [90, 30, 8]]);
+  const r = cutReceiver(select(run(on.s, l.command), [top, l.lines[0]!]), vals({ kind: "tapped", size: "M5", place: "lines", by: "distance", value: "20", ends: "fit", depth: "6" }));
   assert.ok(r.ok, r.ok ? "" : r.error);
   near(total(r.value), V - 5 * cyl(4.2, 6)); // (80 / 20: five places)
 });
@@ -308,7 +310,9 @@ const lidOn = (): { s: Session; lid: string } => {
   s = run(s, a.command);
   s = run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type: "extrude", parts: a.lines, params: { depth: 20 } } });
   const top = Object.values(scene(s).parts).find((p) => p.kind === "plane" && p.origin === "body" && p.ref.endsWith("0,0,1,20"))!.ref;
-  const b = drawSquaredRectangle(scene(s), top as never, [0, 0, 20], [100, 60, 20], [1, 0, 0], [0, 1, 0]);
+  const on = onFace(s, top as never);
+  s = on.s;
+  const b = drawSquaredRectangle(scene(s), on.plane, [0, 0, 20], [100, 60, 20], [1, 0, 0], [0, 1, 0]);
   s = run(s, b.command);
   s = run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type: "extrude", parts: b.lines, params: { depth: 5, mode: "new" } } });
   const lid = Object.values(scene(s).parts).find((p) => p.kind === "plane" && p.origin === "body" && p.ref.endsWith("0,0,1,25"))!.ref;
@@ -589,6 +593,7 @@ test("automatic: a wall too short for a loop of heads is not a loop with one hol
 
 // ---- a sweep of faces and hardware: whatever the automatic choice gives, no two heads touch and none hangs over an edge (`in_1027`) ----
 import { countersink as csOf, counterbore as cbOf, clearanceHole as clOf } from "../src/operation/fasteners.ts";
+import { onFace } from "./onface.ts";
 test("automatic, over many faces and sizes: no two heads closer than a head and a gap, none nearer an edge than its radius and a margin, or the face is said to be too small", () => {
   let checked = 0, refused = 0;
   for (const [w, h] of [[10, 6], [16, 10], [24, 16], [40, 10], [40, 24], [100, 60], [300, 20], [8, 8]] as const) for (const size of ["M3", "M4", "M6"] as const) for (const kind of ["countersunk", "counterbore", "clearance"] as const) for (const by of ["distance", "count"] as const) {

@@ -14797,3 +14797,15 @@ Answering "Should I try automatic subject cut-out next?" (the line art prototype
 Answering "Should I put line art into the app's Scan flow next?" (`dec_scan_line_art`).
 
 > Add line art to app
+
+## in_3519 — 2026-12-25 — directive
+
+A question, after a report that offered a guard or a deeper fix for the reopen fault (it comes from sketches placed by a face's temporary name).
+
+> does it matter if we dont want to keep compatability with old models at all?
+
+## in_3520 — 2026-12-25 — approval
+
+The answer to "Should I make sketches always use the drawing tools' placement and remove the face-name way?", after being told that a saved file using face names would no longer open. In the same exchange, asked whether the related tests and saved examples may be run (not the full suite), the user chose "Yes, related tests (Recommended)".
+
+> Remove face-name way

@@ -162,9 +162,10 @@ export function textFollowed(s: Scene, was: TextRecord, now: TextRecord): Result
 }
 
 /** Why a plane cannot take a text, or null: a text lies flat. */
+export const isRoundFace = (pl: Part | undefined): boolean => pl?.kind === "plane" && !!(pl.curved || pl.round || pl.rounded || pl.sphere || pl.cone);
 const whyNotOn = (pl: Part | undefined): string | null => {
   if (pl?.kind !== "plane") return "Text: the plane to put it on does not exist";
-  if (pl.curved || pl.round || pl.rounded || pl.sphere || pl.cone) return ROUND_FACE;
+  if (isRoundFace(pl)) return ROUND_FACE;
   return null;
 };
 /** What is said of a text asked for on a round face. */

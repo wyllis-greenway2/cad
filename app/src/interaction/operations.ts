@@ -52,6 +52,7 @@ import { bodySizes } from "./scalepoint.ts";
 import { featureAsked, roundNotFeature, mirrorFor, featureParam } from "./featurerepeat.ts";
 import type { FeatureAsk } from "./featurerepeat.ts";
 import { outlineText } from "./engine.ts";
+import { planeForDrawing } from "./tools.ts";
 
 /** The smallest fillet, chamfer or hollow wall a step is made with (a hollow of 0.001 mm came back as the body unchanged, with no word, in the sweep of `in_2472`): a drag that lets go at a thousandth of a millimetre made two steps that the kernel could not finish (`model_88`, `in_2457`-range). */
 export const MIN_ROUND_MM = 0.01;
@@ -1332,7 +1333,7 @@ const lockedSteps = (c: Command, locked: number): Command => (c.type === "addSte
 export function opCommand(scene: Scene, op: Op, opts: { preview?: boolean; /** the step as the operation has it, with the pieces of its figure as they are (the picture while a size is set) */ raw?: boolean } = {}): Command | null {
   // one place for every step made from drawn figures (extrude, revolve, loft, sweep): a figure that has sides cut from the body's edges is drawn again as sketch lines before the step is made, so no operation has to remember it (`in_2217`)
   const c = opCommandCore(scene, op, opts);
-  const made = c && !opts.raw ? materializedSteps(scene, c) : c;
+  const made = c && !opts.raw ? materializedSteps(scene, c, planeForDrawing) : c;
   const kept: Command | null = op.locked === undefined || !made ? made : made.type === "setStepParams" ? { ...made, params: { ...made.params, locked: op.locked ? 1 : 0 } } : lockedSteps(made, op.locked ? 1 : 0);
   return kept && !opts.raw && !opts.preview ? withWallLock(scene, op, kept) : kept;
 }
@@ -1462,7 +1463,7 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
     // separate figures selected together are extruded in one go but each is a step, and so a body, of its own, with its own height (`in_353`); a hole inside a figure stays with it
     const figs0 = figuresOf({ id, type: "extrude", parts: op.parts, params: op.figs ?? {} });
     // a figure made partly of the body's edges is drawn again as lines and arcs of its own when the step is made, so the step does not depend on the body's edges (`dec_body_edge_pieces`, `in_1365`); a preview keeps the pieces
-    const copy = opts.raw ? null : materializeFigures(scene, figs0);
+    const copy = opts.raw ? null : materializeFigures(scene, figs0, planeForDrawing);
     const figs = copy ? copy.figs : figs0;
     const drawnFirst = (c: Command): Command => (copy ? { type: "batch", commands: [...copy.commands, c] } : c);
     const { holes: _h, also: _a, cut: _c, rim: _r, ...rest00 } = op.figs ?? {};

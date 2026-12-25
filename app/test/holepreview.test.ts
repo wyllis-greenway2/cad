@@ -97,8 +97,9 @@ test("a dashed line: dashes and gaps by turns along the polyline, a dash a fifth
 test("a line drawn on a face is enough: it stands for the face, and the holes follow it", () => {
   const s0 = block();
   const top = (s0.click.selection as readonly string[])[0]!;
-  const l = drawChain(scene(s0), top as never, [[10, 30, 8], [90, 30, 8]]);
-  const s = select(run(s0, l.command), [l.lines[0]!]); // the line alone, no face selected
+  const on = onFace(s0, top as never);
+  const l = drawChain(scene(on.s), on.plane, [[10, 30, 8], [90, 30, 8]]);
+  const s = select(run(on.s, l.command), [l.lines[0]!]); // the line alone, no face selected
   const f = selectedFace(s);
   assert.ok(f.ok, f.ok ? "" : f.error);
   assert.equal(f.value.lines.length, 1);
@@ -164,6 +165,7 @@ test("a hole moved by hand snaps to the line it is meant to be on when the point
 });
 
 import { movedBy, movedTarget } from "../src/interaction/holemove.ts";
+import { onFace } from "./onface.ts";
 test("how far a hole is moved by hand is shown along and across its line, and typed distances move it (`in_1051`)", () => {
   const s = block();
   const v = vals({ place: "outline", by: "count", value: "6", corners: "ignore", offset: "10" });
