@@ -2087,6 +2087,8 @@ const OPS = {
       const had = new Set(ctx.roleFigs ? ctx.roleFigs.keys() : []);
       let sld = prism(op.profile, op.holes, dist, back);
       for (const f of op.also ?? []) sld = sld.fuse(prism(f.profile, f.holes, f.distance === undefined ? dist : resolve(f.distance, ctx.params), back)); // siblings extruded together (each may have a depth of its own, `in_351`)
+      // a holed figure whose face cannot be meshed would be drawn and exported with that face missing: the step is refused (`easeTouching` puts right what rounding does to a touching hole)
+      if (ids.length > 1 + (op.also?.length ?? 0) && !allFacesMesh(sld)) throw new Error("kernel returned an invalid solid");
       if (ownKey) {
         // kept as it was built, by a copy made before any boolean has had it (`used`, the one this step's booleans are given, is what they have changed: a cut that reused that lost a body)
         prisms.set(ownKey, { solid: deepCopy(sld), used: sld, roles: ctx.roleFigs ? [...ctx.roleFigs.entries()].filter(([k]) => !had.has(k)) : null });

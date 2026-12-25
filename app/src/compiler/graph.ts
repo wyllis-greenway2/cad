@@ -24,6 +24,7 @@ import { NONE, applyPoint, applyDir, inverse, laterMotion, addedLater } from "..
 import type { Rigid } from "../operation/frames.ts";
 import { featureOf, whyNotFeature, placesOf, gridPlaces, tooManyCopies, placeOfPath, placePoint, placeDir, afterMotion, motionBetween } from "../operation/featurerepeat.ts";
 import type { Place } from "../operation/featurerepeat.ts";
+import { easeTouching } from "./touching.ts";
 export { loopOf };
 
 export interface GraphResult { graph: KernelGraph; errors: Record<string, string>; /** some step was made before rounds that the list has before it (`floatRounds`): `plain` asks for the graph with the rounds where they stood */ floated?: true; /** the steps that were put in front of rounds (and of the moves and turns after them) and that the graph with the rounds where they stood (`plain`) puts there too: what the kernel cannot make of one takes the rounds and the turns with it in both, so `compile` asks again with that step left out (`in_2992`, after review) */ ahead?: string[]; /** for each of those steps, the ops that were put behind it (the rounds, and the moves and turns it was stepped over): when the step leaves no body for them, the failure they then report is the step's (`compile`) */ behind?: Record<string, string[]> }
@@ -1082,7 +1083,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
   // a step made while bodies were hidden leaves them alone (`dec_hidden_bodies`): every op of it that works on the model is told their names, for the kernel
   const spares = new Map<string, string[]>(scene.steps.flatMap((st) => (st.params.spare ? [[`x_${st.id}`, String(st.params.spare).split(" ")] as [string, string[]]] : [])));
   for (const [k, o] of ops.entries()) { const spare = o.target ? spares.get(o.id) : undefined; if (spare) ops[k] = { ...o, spare } as KernelOp; }
-  return { graph: { params: {}, ops, names: true }, errors, ...(floated ? { floated: true as const } : {}), ...(ahead.length ? { ahead, behind } : {}) };
+  return { graph: { params: {}, ops: easeTouching(ops), names: true }, errors, ...(floated ? { floated: true as const } : {}), ...(ahead.length ? { ahead, behind } : {}) };
 }
 
 /**
