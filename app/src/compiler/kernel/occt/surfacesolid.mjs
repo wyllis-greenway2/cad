@@ -105,7 +105,9 @@ function solidOfSurfaces(vertices, triangles, faces) {
         // (an arc of the circle with the seam every round on this axis has, run from `a` through `mid` to `b`: made from the three points alone it was measured from `a`, and a pulled corner round did not join up)
         const way = dot(cross(sub(mid, a), sub(b, a)), circle.a) < 0 ? mul(circle.a, -1) : circle.a;
         const full = new oc.gp_Circ(new oc.gp_Ax2(pnt(circle.c), dir(way), dir(seamOf(way))), circle.r);
-        e = new oc.BRepBuilderAPI_MakeEdge(new oc.GC_MakeArcOfCircle(full, pnt(a), pnt(b), true).Value()).Edge();
+        // (only where both ends are on the circle to the last figures: an arc made this way ends on the circle, not at the corner, and the outline would not close)
+        const on = (p) => { const d = sub(p, circle.c), h = dot(d, unit(circle.a)); return Math.hypot(h, len(sub(d, mul(unit(circle.a), h))) - circle.r) < 1e-8; };
+        e = new oc.BRepBuilderAPI_MakeEdge((on(a) && on(b) ? new oc.GC_MakeArcOfCircle(full, pnt(a), pnt(b), true) : new oc.GC_MakeArcOfCircle(pnt(a), pnt(mid), pnt(b))).Value()).Edge();
       } else if (pts.every((p) => len(cross(sub(p, a), along)) <= tol)) {
         e = new oc.BRepBuilderAPI_MakeEdge(pnt(a), pnt(b)).Edge();
       } else throw new Error("a boundary between two faces is neither a line nor a circle"); // i18n:ok not shown
