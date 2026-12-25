@@ -439,6 +439,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         if (r.keep) { const b = wordPill("Keep it", "This is the right one: the ? goes away", () => h.row(r.id, "keep")); b.style.flex = "none"; b.dataset.rowButton = "1"; row.appendChild(b); }
         if (r.unisolate) { const b = exitIsolationButton(() => h.row(r.body ?? r.id, "unisolate"), "row"); row.appendChild(b); } // (before the row's icons, `in_3093`)
         flush();
+        if (r.repick && r.keep) { row.style.flexWrap = "wrap"; label.style.flex = "1 1 100%"; } // (two word pills and the icons left the name a column a word wide: it takes its own line)
         if (p.kind === "bodies" || p.kind === "groups" || isBody) row.addEventListener("click", (ev) => h.row(r.id, "select", ev.shiftKey || ev.ctrlKey || ev.metaKey)); // (Shift or Ctrl on a body's row adds it to the selection, as in the view: each click replaced it, `in_2689`, `multi-bodies-list-no-multi-select`)
         if (p.kind === "parameters") row.style.cursor = "default";
         if (p.kind === "constraints") row.addEventListener("click", () => h.row(r.id, "select"));

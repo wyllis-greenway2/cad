@@ -11072,3 +11072,7 @@ Overnight naming run (`in_3487`), stage 5. Pick again for sketches, hollows and 
 ## Handoff 3057 — 2026-12-25
 
 Overnight naming run (`in_3487`), stage 5b: mended the faults the Pick again review left open; one review pass and a mend. New tests `repickview`, `sketchids`, `turnedpivot`, `splitrepick`, `gearlost`. A hollow that opens both pieces of a face whole when picked stays without "?" (`dec_split_face_both_pieces`). Left items are in the roadmap.
+
+## Handoff 3058 — 2026-12-25
+
+Overnight naming run (`in_3487`) finished. Final check after the merge: 330 test files one at a time, 2763 of 2764 pass (`draftmove.test.ts` spline post, already pinned); five page checks pass at desktop and phone size. A History row with "Pick again" and "Keep it" now gives the name its own line (`ui/panel.ts`), seen in the page. Left items are in the roadmap.
