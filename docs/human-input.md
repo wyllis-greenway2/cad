@@ -14646,6 +14646,18 @@ The answer to "Should I check and fix the through-cut slowdown next?". The user 
 
 ## in_3491 — 2026-12-25 — approval
 
+Answering "Do you want to keep the \"Keep it\" button?" (the button that clears a "?" on a step or drawing dimension), by choosing the offered answer.
+
+> Keep that button
+
+## in_3492 — 2026-12-25 — approval
+
 After the AI went over the overnight choices it thought the owner should see (`docs/reviews/overnight_choices_2026-12-25.md`). The open questions there, question 3 among them, are not answered by this.
 
 > okay thank you for your work! All the choices look good I think, what next?
+
+## in_3493 — 2026-12-25 — directive
+
+The answer to "Should I build the skip-the-broken-step fix while you try the app?" (question 3 of `in_3488`). The AI had described it: today one step that cannot be done takes down everything that depends on it; first build the rest anyway and mark the broken step, then add a way to see why and pick the object again.
+
+> Build the skip fix

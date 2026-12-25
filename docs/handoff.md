@@ -11084,3 +11084,7 @@ End of the overnight run (`in_3484`, `in_3488`). Since the last entries: the tes
 ## Handoff 3060 — 2026-12-25
 
 Full unit run on the final overnight code (`1db1dbee1`, without `pistonhonda*`): 3274 of 3275 pass. The one failure is `draftmove` (a post beside a spline side), pinned in the roadmap.
+
+## Handoff 3061 — 2026-12-25
+
+The owner approved keeping the "Keep it" button (`in_3491`); `dec_keep_unsure_choice` is now accepted. Record change only.
