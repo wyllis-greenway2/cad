@@ -15,6 +15,7 @@ import { canStayThrough, askAll } from "../operation/throughcut.ts";
 import { carried, sketchMembers, type Frame, type PlanePart, type ToFace } from "../operation/toface.ts";
 import type { Command } from "../operation/commands.ts";
 import { TURNED_BACK, GEAR_ADRIFT } from "./engine.ts";
+import { astray } from "../operation/pivotgap.ts";
 import { facePlaneFields } from "./tools.ts";
 import type { Session } from "./session.ts";
 
@@ -22,6 +23,17 @@ import type { Session } from "./session.ts";
 const aboutFace = (words: string | undefined): boolean => !!words && (words.includes("divided this face again: check which piece") /* i18n:ok matched, not shown */ || words.includes(TURNED_BACK) || words.includes(GEAR_ADRIFT));
 
 const gearOfStep = (sc: Scene, st: Step | undefined): string | null => (st && typeof st.params.gear === "string" && sc.gears?.some((g) => g.id === st.params.gear) ? st.params.gear : null);
+/** The gear a target is about: a gear's step, or the row of one that has no step. */
+const gearOf = (sc: Scene, target: string): string | null => (target.startsWith("gear:") ? (sc.gears?.some((g) => g.id === target.slice(5)) ? target.slice(5) : null) : gearOfStep(sc, sc.steps.find((x) => x.id === target)));
+
+/** The History row of a gear that has no step (a flat outline) and whose face is lost. */
+export const GEAR_ROW = "gear:";
+const flatLost = (s: Session, gear: string): boolean => {
+  const g = s.history.scene.gears?.find((x) => x.id === gear), pl = g ? s.history.scene.parts[g.plane] : undefined;
+  return s.outcome.adrift?.[gear] !== undefined && pl?.kind === "plane" && !!(pl.onBody || pl.face);
+};
+/** The flat gears whose face is lost: each is a row of the History (they have no step to show it on). */
+export const lostGears = (s: Session): string[] => (s.history.scene.gears ?? []).map((g) => g.id).filter((id) => s.outcome.adrift?.[id] !== undefined);
 
 /** What a row's Pick again is about: the sketch (`sk:`) or gear step whose face is lost or in doubt; null when the row has nothing of the kind. */
 export function placeTarget(s: Session, row: string): string | null {
@@ -33,6 +45,7 @@ export function placeTarget(s: Session, row: string): string | null {
     return pl?.kind === "plane" && (pl.onBody || pl.face) ? `sk:${k}` : null;
   };
   if (row.startsWith("sk:")) return sketch(row.slice(3));
+  if (row.startsWith(GEAR_ROW)) return flatLost(s, row.slice(GEAR_ROW.length)) ? row : null;
   const st = sc.steps.find((x) => x.id === row);
   if (!st || st.suppressed) return null;
   const gear = gearOfStep(sc, st);
@@ -49,9 +62,17 @@ const firstOf = (sc: Scene, target: string): number => sc.steps.findIndex((st) =
  * them): without them the model shown is not the one drawn on, and its faces are in other numbers than the figure.
  */
 export function stepsBeforePlace(sc: Scene, target: string): Step[] {
-  const at = firstOf(sc, target);
+  // (a flat gear's view ends before the first step made from its outline: that body would stand on the face)
+  const at = target.startsWith("gear:") ? sc.steps.findIndex((st) => st.parts.some((r) => r.startsWith(`d/${target.slice(5)}.`))) : firstOf(sc, target);
   if (at < 0) return [...sc.steps];
-  return [...sc.steps.slice(0, at), ...sc.steps.slice(at).filter((st) => Number(st.params.follow) === 1 && !!motionOf(st)).map(({ suppressed: _off, ...st }) => st)];
+  return [...sc.steps.slice(0, at), ...sc.steps.slice(at).filter((st) => Number(st.params.follow) === 1 && !!motionOf(st)).map(({ suppressed: _off, ...st }) => asMade(st))];
+}
+
+/** A turn kept from the middle of the body (`rx`) is made in the view about the very point the model's was (`ux`, when it is the recorded one): the view lacks later steps, and its middle would be another. */
+function asMade(st: Step): Step {
+  if (st.params.ux === undefined || st.params.rx === undefined || astray(st)) return st; // (astray: the drawing was not carried by that point)
+  const { rx: _x, ry: _y, rz: _z, rr: _r, ...params } = st.params;
+  return { ...st, params: { ...params, px: st.params.ux, py: st.params.uy!, pz: st.params.uz! } };
 }
 
 /** What the moves after the sketch's or gear's first step do to a thing on that body. */
@@ -79,8 +100,7 @@ function faceIn(real: Scene, view: Scene, target: string, face: BodyFace) {
 
 /** What goes: the plane it is on, the drawn parts, and points of the figure as it lies there. */
 function placed(real: Scene, target: string): { sketch?: string; gear?: string; plane: PlanePart; points: Vec3[]; centre: Vec3 } | null {
-  const st = real.steps.find((x) => x.id === target);
-  const gear = gearOfStep(real, st);
+  const gear = gearOf(real, target);
   const sketch = target.startsWith("sk:") ? target.slice(3) : undefined;
   const planeRef = sketch !== undefined ? planeOfSketch(real, sketch) : gear ? real.gears!.find((g) => g.id === gear)!.plane : null;
   const plane = planeRef ? real.parts[planeRef] : undefined;
@@ -192,5 +212,7 @@ export function placeRefused(after: Session, move: PlaceMove): string | null {
   const held = [...move.expect].some(([ref, at]) => { const p = sc.parts[ref]; return p?.kind !== "corner" || Math.hypot(...sub(p.at, at)) > 1e-4; });
   // (without a constraint it is not one that holds them: the model put them elsewhere, as it can after a turn whose middle has moved since)
   if (held) return sc.relations.length ? "constraints hold the figures where they are: delete them, then pick the face again" : "this face cannot take the sketch: choose another face";
-  return !after.outcome.kernel?.stale && move.sketch !== undefined && after.outcome.adrift?.[move.sketch] !== undefined ? "this face cannot take the sketch: choose another face" : null;
+  if (after.outcome.kernel?.stale) return null;
+  if (move.gear !== undefined && after.outcome.adrift?.[move.gear] !== undefined) return "this face cannot take the gear: choose another face";
+  return move.sketch !== undefined && after.outcome.adrift?.[move.sketch] !== undefined ? "this face cannot take the sketch: choose another face" : null;
 }

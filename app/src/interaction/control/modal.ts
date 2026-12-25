@@ -90,7 +90,7 @@ import { featureSaid, featOfStep, repeatWhat } from "../featurerepeat.ts";
 import { pivotCommands, patternCommand, patternValues, liveRepeat, repeatApply, repeatCancel, repeatTyped, advanceHelp } from "../pattern.ts";
 import type { Repeat } from "../pattern.ts";
 import type { Op } from "../operations.ts";
-import { BODY_OBJECT } from "../engine.ts";
+import { GEAR_ADRIFT, BODY_OBJECT } from "../engine.ts";
 import { setLineLength } from "../lengths.ts";
 import { withSession, animateTo, planeView } from "./state.ts";
 import { turnToPlane, onSectionSketchPlane, sectionToSketchOn } from "./section.ts";
@@ -1652,6 +1652,10 @@ export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "
   const mate = sceneOf(s.session).relations.some((r) => r.id === id && r.kind === "mate"); // (a mate's row has its own "Pick again" and "Keep it", `matepick.ts`)
   if (act === "repick") return mate ? startMatePick(s, id) : startRepick(s, id);
   if (act === "keep") return mate ? doMateKeep(s, id) : doKeep(s, id);
+  if (id.startsWith("gear:") && act === "select") { // (the row of a flat gear whose face is lost: its outline is selected and the row says why)
+    const parts = Object.values(sceneOf(s.session).parts).filter((p) => p.origin === "drawn" && p.ref.startsWith(`d/${id.slice(5)}.`) && (p.kind === "line" || p.kind === "circle")).map((p) => p.ref);
+    return withSession({ ...s, stepSel: null, menu: null }, { ...s.session, click: { ...s.session.click, selection: parts }, message: GEAR_ADRIFT });
+  }
   if (s.panel === "fits") { // (the rows of the clearance list: a group or a clearance, `dec_clearance_tool`)
     const [kind, name] = [id.slice(0, 5), id.slice(5)];
     if (act === "remove") return doFit(s, kind === "fitg:" ? "removeGroup" : "removeClearance", name);

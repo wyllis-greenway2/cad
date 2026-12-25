@@ -6,7 +6,8 @@ import { createSession, scene, run } from "../src/interaction/session.ts";
 import type { Session } from "../src/interaction/session.ts";
 import { planeForDrawing } from "../src/interaction/tools.ts";
 import { panelOf, markUnsure, rowsBroken } from "../src/interaction/panels.ts";
-import { offerRepick } from "../src/interaction/repick.ts";
+import { offerRepick, startRepick } from "../src/interaction/repick.ts";
+import { createState, reduce } from "../src/interaction/controller.ts";
 import { worldRef, type Ref } from "../src/shared/ref.ts";
 import { drawRectangle } from "../src/operation/build.ts";
 
@@ -34,7 +35,18 @@ test("a gear with no step whose face is gone is told", () => {
   s = run(s, { type: "suppressStep", id: "s_101", on: true });
   assert.equal(s.outcome.adrift?.g_200, "gone");
   assert.match(s.message ?? "", /a gear was placed on a face/);
-  assert.equal(rowsBroken(s.history, s.outcome), 0, "the badge counts only what a row shows");
+  assert.equal(rowsBroken(s.history, s.outcome), 1, "the badge counts the gear's row");
+  const row = offerRepick(panelOf("history", scene(s), [], {}, null, s.history), s)!.rows.find((x) => x.id === "gear:g_200");
+  assert.ok(row?.error && row.repick, "the History has a row for it, with Pick again");
+  const picking = startRepick(createState(s), "gear:g_200");
+  assert.ok(picking.repick);
+  const view = picking.repick.view;
+  const face = level(view, 10); // (the block's top: what is under the gear now that the boss is left out)
+  const done = reduce({ ...picking, repick: { ...picking.repick, view: { ...view, click: { ...view.click, selection: [face] } } } }, { type: "typed", key: "Enter" } as never, { w: 800, h: 600, now: 0 });
+  assert.equal(done.repick, null, done.repick?.view.message ?? "");
+  assert.equal(done.session.outcome.adrift?.g_200, undefined);
+  assert.equal(rowsBroken(done.session.history, done.session.outcome), 0);
+  assert.equal(scene(done.session).gears![0]!.at[2], 10);
 });
 
 test("the Figure row under a gear step has no '?' of its own: the step's row has it, with Pick again", () => {

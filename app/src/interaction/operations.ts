@@ -1187,6 +1187,16 @@ function wholeWall(p: Part, scene?: Scene): Curved | null {
   if (!(hi > lo) || Math.abs(area - 2 * Math.PI * p.radius * (hi - lo)) > 0.03 * area) return null;
   return { axis: p.round.axis, ...(p.round.dir ? { dir: p.round.dir } : {}), center: p.round.center, radius: p.radius, lo, hi, convex: p.round.convex };
 }
+/**
+ * A picked face as the whole round wall a step of the Mover carries (Pick again, `repick.ts`): the numbers that say which wall, or null when it is no whole round wall. The step keeps its move.
+ */
+export function wallSaid(scene: Scene, ref: Ref): Record<string, string | number> | null {
+  const p = scene.parts[ref];
+  const c = p ? wholeWall(p, scene) : null;
+  if (!c) return null;
+  const name = p?.kind === "plane" ? p.stable : undefined;
+  return { cax: c.axis, ...(c.dir ? { cdx: c.dir[0], cdy: c.dir[1], cdz: c.dir[2] } : {}), ccx: c.center[0], ccy: c.center[1], ccz: c.center[2], cr: c.radius, clo: c.lo, chi: c.hi, cconvex: c.convex ? 1 : 0, ...(name ? { fname: name, fcuts: cutsSaid(p) } : {}), ...bodyOfParts(scene, [ref]) };
+}
 /** The steps that end the list: rounds and chamfers, the pulls and hollows made before them (`early`) and, between them, a whole-body move, turn or scale, which is no change to the body's shape (`dec_rounds_belong_to_edges` stage 1: "and moves"; `compiler/graph.ts`, `floatRounds`, makes the pull before the rounds: a pull of a round wall that has a lasting name also before the moves and turns that stand after the rounds, which stay where they are, `in_2977`; so is a pull of a flat face that has one, `in_2992`). */
 export function roundsTail(steps: readonly Step[]): Step[] {
   let i = steps.length;

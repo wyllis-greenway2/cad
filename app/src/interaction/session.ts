@@ -399,10 +399,10 @@ function inSketch(s: Session, c: Command, tool = false): { c: Command; now: Sess
 
 /** What is said when a change takes away the edge of the body a constraint was to (`in_309`); the change stays. */
 const lostSaid = (lost: readonly string[]): string => `a constraint to an edge of the body has lost it (${lost.join(", ")}): no edge looks like it now; it holds nothing until the body is as it was`;
-const GEAR_LOST = "a gear was placed on a face that is gone or faces another way: it stays where it was";
+const GEAR_LOST = "a gear was placed on a face that is gone or faces another way: it stays where it was. Press Pick again on Gear outline in the History";
 /** What is said of the sketches on a face that a change took away or turned (`in_1978`): one sentence for several (`in_2689`). */
 function adriftSaid(all: readonly (readonly [string, string])[]): string {
-  const gear = (k: string): boolean => k.startsWith("g_"); // (a flat gear has no row of its own, `compiler/compile.ts`)
+  const gear = (k: string): boolean => k.startsWith("g_"); // (a flat gear is listed by its id, `compiler/compile.ts`: its row is `repick.ts`'s)
   if (all.some(([k]) => gear(k))) { const rest = all.filter(([k]) => !gear(k)); return [GEAR_LOST, ...(rest.length ? [adriftSaid(rest)] : [])].join("; "); }
   const name = (k: string): string => `Sketch ${Number(k.replace(/^\D+/, "")) || k}`;
   // (a face cut into pieces that are not level has its own words, `dec_split_face_both_pieces`)

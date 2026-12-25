@@ -8,7 +8,8 @@ import { withBody, withDerived, isSuppressed } from "../operation/scene.ts";
 import { withSketchNames } from "../operation/sketchnames.ts";
 import type { Kernel, KernelGraph, KernelResult } from "./kernel/adapter.ts";
 import { solveScene } from "./solve.ts";
-import { followHosts, motionUsed } from "../operation/holehost.ts";
+import { followHosts } from "../operation/holehost.ts";
+import { offPivot } from "../operation/pivotgap.ts";
 import { wantsFacts, probesOf, factsKept, factsRead } from "./hostfacts.ts";
 import type { SolveOutcome } from "./solve.ts";
 import { buildGraph, drawnPoints, isAside, ASIDE } from "./graph.ts";
@@ -22,7 +23,7 @@ import { gearShapes } from "../operation/gearshape.ts";
 import { bodyParts } from "./body.ts";
 import { rebindAnchors } from "../operation/anchors.ts";
 import { usedBySteps } from "../operation/ownership.ts";
-import { NONE, laterMotion, motionOf, inverse, applyPoint, applyDir } from "../operation/frames.ts";
+import { NONE, laterMotion, applyDir } from "../operation/frames.ts";
 import { normalOfPlane } from "../operation/part.ts";
 import { projectionRequests, withProjected, withProjections, projectionsOf, projectionOfPart } from "../operation/projection.ts";
 import type { Vec3 } from "../math/vec.ts";
@@ -89,30 +90,7 @@ export const GEAR_ADRIFT = "the face this gear was placed on is gone or faces an
 const ANCHOR_GUESS = "A constraint now holds another edge or face: check it";
 const PROJECTION_GUESS = "A projected line may now follow another edge: check it";
 const PROJECTION_DIVIDED = "A projected face was divided again: check the projected lines";
-const OFF_TURNED = "the body's middle changed since it was turned: the drawing may show off its face";
-/**
- * The sketches on a face that are shown off it: a turn or a scale about a point kept from the middle of the body (`rx`) has the kernel turn about another point than the recorded one (`ux`, `motionUsed`) once the
- * middle has changed. The body is right (it is built before the turn); the drawing was carried by the recorded point, and moving it would move what the kernel reads back, so it is only said.
- */
-function offTheirFace(scene: Scene): string[] {
-  const moved = (a: number | string | undefined, b: number | string | undefined): boolean => a !== undefined && Math.abs(Number(a) - Number(b)) > 1e-4;
-  if (!scene.steps.some((st) => moved(st.params.ux, st.params.px) || moved(st.params.uy, st.params.py) || moved(st.params.uz, st.params.pz))) return [];
-  const used = scene.steps.map((st) => { const m = st.params.ux === undefined ? null : motionUsed(st); return m && motionOf(st) ? { ...st, params: { ...st.params, px: st.params.ux!, py: st.params.uy!, pz: st.params.uz! } } : st; });
-  const out = new Set<string>();
-  for (const p of Object.values(scene.parts)) {
-    if (p.kind !== "corner" || p.origin !== "drawn" || !p.sketch || !p.plane || out.has(p.sketch)) continue;
-    const plane = scene.parts[p.plane];
-    if (plane?.kind !== "plane" || plane.onBody !== true) continue;
-    const at = scene.steps.findIndex((st) => sketchesOfStep(scene, st).includes(p.sketch!));
-    if (at < 0) continue;
-    const mine = (body: string): boolean => plane.body === body;
-    const recorded = laterMotion(scene.steps, at, mine, false, plane.body), real = laterMotion(used, at, mine, false, plane.body);
-    const gap = applyPoint(real, applyPoint(inverse(recorded), p.at)).map((v, i) => v - p.at[i]!) as unknown as Vec3;
-    const n = applyDir(real, applyDir(inverse(recorded), normalOfPlane(plane))), along = gap[0] * n[0] + gap[1] * n[1] + gap[2] * n[2];
-    if (Math.hypot(gap[0] - n[0] * along, gap[1] - n[1] * along, gap[2] - n[2] * along) > 1e-3) out.add(p.sketch); // (along the face's normal the drawing is brought back, `onFaces`)
-  }
-  return [...out];
-}
+const OFF_TURNED = "the body's middle moved, so the drawing may show off its face. The body is right: press Keep it";
 const TURNED_PULL_NOTE = "A cut made before this pull reaches what the pull adds, so the cut goes through the new part too. Look at it, or undo";
 
 /** The pulls that were made where the list has them, after a cut they cross, in the graph a scene's model was made of (`standing` of `buildGraph`, `crossedPulls`), so `graphOf` gives the same graph. */
@@ -407,7 +385,7 @@ export function compile(scene: Scene, kernel: Kernel, second = false, /** how of
   // (while the answer is awaited the sketches stay where they are, and what is said of them stays too: gone and back again, it would be said again at every change)
   const faced = keep ? { scene: placed, adrift: {}, doubts: onFaces(placed, graph, result).doubts } : onFaces(placed, graph, result);
   Object.assign(doubts, faced.doubts); // (by sketch, for one no step is made from)
-  for (const k of offTheirFace(faced.scene)) for (const key of [`sk:${k}`, ...faced.scene.steps.filter((st) => !isSuppressed(st) && sketchesOfStep(faced.scene, st).includes(k)).map((st) => st.id)]) doubts[key] = also(doubts[key], OFF_TURNED);
+  for (const k of offPivot(faced.scene)) for (const key of [`sk:${k}`, ...faced.scene.steps.filter((st) => !isSuppressed(st) && sketchesOfStep(faced.scene, st).includes(k)).map((st) => st.id)]) doubts[key] = also(doubts[key], OFF_TURNED);
   const bound = rebindAnchors(faced.scene); // (a relation to an edge of the body that the change took away is moved to the edge that looks most like it, `in_309`)
   // the drawn parts held to such an edge are solved again against the edge as it is now (the first solve was made before the body was)
   // a projection whose curves changed and that a constraint or a dimension of the drawing is to: its lines are put where the body now has them before the drawing is solved again (`dec_feature_project_edges`).
