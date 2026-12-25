@@ -1,9 +1,9 @@
 ---
 id: dec_keep_unsure_choice
 kind: decision
-status: provisional
-origin: ai-unreviewed
-human_input: in_3487
+status: accepted
+origin: ai-proposed-human-approved
+human_input: in_3491
 date: 2026-12-25
 depends_on:
   - dec_stable_references: the "?" this clears is that decision's way of saying a reference may not be the one meant
@@ -18,4 +18,4 @@ choice was made from changes and the app is unsure again.
 ## Rationale
 
 The owner asked for a way to ask the person or fail gracefully where naming cannot be resolved (in_3487). Marks that
-can never be cleared stop being read. The button and its wording are the AI's and have not been reviewed.
+can never be cleared stop being read. The button was proposed by the AI; the owner approved keeping it (in_3491). The details above and the wording are the AI's and were not reviewed one by one.
