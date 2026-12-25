@@ -14894,6 +14894,13 @@ Answering "Should I hide the end-point dots on large sketches?" (`dec_scan_line_
 
 > Hide the dots
 
+
+
 ## in_3538 — 2026-12-25 — directive
+Surface clearance: the clearance belongs to the group; choosing a group shows its own members and clearance and changes nothing.
+
+> It is still not right, it seems to have the clearance value independent of the group, the clearance is supposed to be a property of the group and belong to it. Right now the clearance stays selected and when I change groups it changes the clearance for the group selected. Instead I should just be able to change groups, it shows only the members of that group highlighted, and it loads in the clearance for that group
+
+## in_3539 — 2026-12-25 — directive
 
 > buttons on the bottom of the and screen seem to shift over to the right? like the select similar and other buttons you just made, they are always supposed to be centered

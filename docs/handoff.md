@@ -11254,6 +11254,12 @@ The business and marketing files are indexed in `docs/business/README.md`, linke
 
 `in_3537`: dots of a large selection hidden. Typecheck and check_docs only; not run in the app.
 
+
+
 ## Handoff 3104 — 2026-12-25
 
-`in_3538`: Select similar, Group, Ungroup, Isolate, Exit Isolation and the leave buttons sat at the right end of the bottom bar: their `order:3` (`ui/isolatebutton.ts`) placed them after XYZ. Removed, so they stand in the centred middle of the row. **Run:** typecheck, check_i18n, check_docs. **Not run:** no page check.
+`in_3538`: choosing a group no longer moves the picked faces into it (`fitAct`, `interaction/fits.ts`); it picks and ghosts that group's faces only. Tests of the old behaviour of `fitAct` "group" and "noGroup", if any, are out of date. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
+
+## Handoff 3105 — 2026-12-25
+
+`in_3539`: Select similar, Group, Ungroup, Isolate, Exit Isolation and the leave buttons sat at the right end of the bottom bar: their `order:3` (`ui/isolatebutton.ts`) placed them after XYZ. Removed, so they stand in the centred middle of the row. **Run:** typecheck, check_i18n, check_docs. **Not run:** no page check.

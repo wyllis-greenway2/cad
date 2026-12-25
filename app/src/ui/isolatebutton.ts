@@ -3,7 +3,7 @@ import { onPress, pillCss, pulsePill } from "./look.ts";
 import { CONTROL, TEXT_SIZE, SPACE } from "../shared/style.ts";
 
 /** where a button of the bottom bar stands: after the operation's controls, hidden until there is something for it to do */
-const IN_BAR = ";align-self:center;display:none"; // (no `order`: it put them after XYZ at the right end of the row, out of the centred middle, `in_3538`)
+const IN_BAR = ";align-self:center;display:none"; // (no `order`: it put them after XYZ at the right end of the row, out of the centred middle, `in_3539`)
 /** Every button of this file: the round pill with its words (`dec_control_styles`); `css` is what one has of its own. */
 function wordButton(words: string, title: string, press: () => void, css = ""): HTMLButtonElement {
   const b = document.createElement("button");
