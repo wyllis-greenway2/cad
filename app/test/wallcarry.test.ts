@@ -281,3 +281,39 @@ test("a wall with a rounded end and a slanted one: the slanted end is not carrie
   const upright: Op[] = [...post, { id: "f", type: "edgeMod", target: "x_p", ref: rimOf(post, 0, 0, 30), mode: "fillet", value: 1 }];
   for (const delta of [2, -1]) assert.equal(noteOf(pull(upright, 5, delta)), undefined, `${delta}: a rounded post on a flat block: nothing is said`);
 });
+
+// ---- widened until it reaches a taller part (`in_3488`, 5): a slope from 10 at x = 0 to 20 at x = 30, then a block 40 high ----
+const stepped: Op[] = [outline("s_w", [[0, 0], [50, 0], [50, 40], [30, 40], [30, 20], [0, 10]]), { id: "x_w", type: "extrude", profile: "s_w", distance: DEEP, mode: "add" }];
+const drilled = (ops: Op[], radius: number, from: number, deep: number): Op[] => [...ops, circle("s_h", 20, middleY, radius, from), { id: "x_h", type: "extrude", profile: "s_h", distance: deep, mode: "cut", target: "x_w" }];
+const widen = (ops: Op[], radius: number, delta: number, past: boolean): Answer => evaluate([...ops, { id: "p", type: "cylRadius", ...(past ? { past: true } : {}), target: ops.at(-1)!.id, ref: wallOf(evaluate(ops), radius), delta }]);
+
+test("a hole on a slope widened into a taller block beside it cuts through the block, as a hole drawn that size does (`in_3488`)", () => {
+  for (const from of [0, 5]) {
+    const same = evaluate(drilled(stepped, 12, from, 100)), now = widen(drilled(stepped, 6, from, 100), 6, -6, true);
+    assert.equal(failed(now), "", `from ${from}: made`);
+    assert.equal(noteOf(now), undefined, `from ${from}: nothing is said`);
+    assert.ok(Math.abs(now.volume - same.volume) < RECUT_NOISE, `from ${from}: ${now.volume} against ${same.volume}`);
+    const before = widen(drilled(stepped, 6, from, 100), 6, -6, false); // (a step saved without the mark is made as it was: the block is left over the hole)
+    assert.ok(before.volume - same.volume > 1, `from ${from}: ${before.volume} against ${same.volume}`);
+  }
+});
+
+test("a widened hole that does not reach the taller block is the same with and without the mark, and a part across air is not drilled (`in_3488`)", () => {
+  const ops = drilled(stepped, 6, 0, 100);
+  assert.equal(widen(ops, 6, -2, true).volume, widen(ops, 6, -2, false).volume);
+  // a second arm above the slope, joined to the block at the side; the hole stops short of it
+  const arms: Op[] = [outline("s_w", [[0, 0], [50, 0], [50, 50], [0, 50], [0, 40], [30, 40], [30, 20], [0, 10]]), { id: "x_w", type: "extrude", profile: "s_w", distance: DEEP, mode: "add" }];
+  const short = drilled(arms, 6, 0, 25);
+  const now = widen(short, 6, -3, true);
+  assert.equal(failed(now), "", "made");
+  assert.ok(Math.abs(now.volume - evaluate(drilled(arms, 9, 0, 25)).volume) < RECUT_NOISE, "the upper arm is whole");
+});
+
+test("the owner's file with the mark: a saved step that carries it is built from the graph, and where no taller part is reached the body is the same (`in_3488`)", () => {
+  const last = fixture.commands.at(-1) as Extract<Command, { type: "addStep" }>;
+  for (const depth of [3.04, -3]) {
+    const marked = open([...before(), { ...last, step: { ...last.step, params: { ...last.step.params, depth, past: 1 } } }]);
+    assert.deepEqual(marked.outcome.errors, {}, `${depth}: made`);
+    assert.ok(Math.abs(vol(marked) - vol(open(pulled(depth)))) < RECUT_NOISE, `${depth}: ${vol(marked)}`);
+  }
+});

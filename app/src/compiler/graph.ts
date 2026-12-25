@@ -851,7 +851,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         }
         if (p.cax !== undefined) {
           // a round face: its radius changes by the distance (the kernel knows whether it is a post or a hole)
-          ops.push({ id: xid, type: "cylRadius", target: prev, ref: { axis: Number(p.cax), center: [Number(p.ccx), Number(p.ccy), Number(p.ccz)], radius: Number(p.cr), lo: Number(p.clo), hi: Number(p.chi), ...(p.cdx !== undefined ? { dir: [Number(p.cdx), Number(p.cdy), Number(p.cdz)] } : {}), ...(p.cconvex !== undefined ? { convex: Number(p.cconvex) === 1 } : {}), ...(p.fname ? { name: String(p.fname), ...cutsOfParam(p.fcuts) } : {}) }, delta: Number(p.depth ?? 0), ...ofBody(st) });
+          ops.push({ id: xid, type: "cylRadius", ...(Number(p.past) === 1 ? { past: true } : {}), target: prev, ref: { axis: Number(p.cax), center: [Number(p.ccx), Number(p.ccy), Number(p.ccz)], radius: Number(p.cr), lo: Number(p.clo), hi: Number(p.chi), ...(p.cdx !== undefined ? { dir: [Number(p.cdx), Number(p.cdy), Number(p.cdz)] } : {}), ...(p.cconvex !== undefined ? { convex: Number(p.cconvex) === 1 } : {}), ...(p.fname ? { name: String(p.fname), ...cutsOfParam(p.fcuts) } : {}) }, delta: Number(p.depth ?? 0), ...ofBody(st) });
           early();
           break;
         }

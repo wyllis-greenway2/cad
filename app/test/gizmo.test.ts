@@ -1332,6 +1332,7 @@ test("a hole's wall: pulling it changes the hole in the body with a push / pull 
   assert.deepEqual(st.session.outcome.errors, {});
   assert.deepEqual(scene(st.session).steps.map((x) => x.type), ["extrude", "extrude", "pushPull"]);
   const p = scene(st.session).steps[2]!.params;
+  assert.equal(p.past, 1, "a new pull of a round wall is marked to cut past a sloped mouth (`in_3488`)");
   assert.deepEqual({ depth: p.depth, cax: p.cax, ccx: p.ccx, ccy: p.ccy, ccz: p.ccz, cr: p.cr, clo: p.clo, chi: p.chi, cconvex: p.cconvex }, { depth: -2, cax: 2, ccx: 0, ccy: 0, ccz: 0, cr: 5, clo: 0, chi: 10, cconvex: 0 }, "the wall is pushed 2 into the block");
   assert.equal(circleRadius(st.session), 5, "the sketch's circle is as drawn");
   near(st.session.outcome.kernel!.volume!, 40 * 40 * 10 - Math.PI * 49 * 10, 0.5);
