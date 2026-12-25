@@ -76,3 +76,34 @@ test("[in_2801] a restore keeps when each thing was done: Ctrl+Z still takes bac
   assert.deepEqual(added(o.value.commands), ["s_001", "s_003", "s_002"]);
   assert.equal(lastDoneAt(o.value), 1, "s_003, made after s_002, is the thing last done");
 });
+
+test("[in_2491] a batch with nothing left in it goes, and the cursor, the order and the failed places go with the commands", () => {
+  const text = JSON.stringify({ format: "cad-project", version: 1, linkMark: 1, base: {}, commands: [add("s_001"), { type: "batch", commands: [add("s_002f0"), set("s_002f0")] }, add("s_003"), add("s_004")], cursor: 3, order: [0, 3, 1, 2], failed: [1, 3] });
+  const r = JSON.parse(withoutStep(text, "x_s_002f0.1").text) as { commands: Command[]; cursor: number; order: number[]; failed: number[] };
+  assert.deepEqual(r.commands, [add("s_001"), add("s_003"), add("s_004")]);
+  assert.equal(r.cursor, 2);
+  assert.deepEqual(r.order, [0, 1, 2]);
+  assert.deepEqual(r.failed, [2]);
+});
+
+// (one thing done is one command: half of it left in would be a state the person never made)
+test("[in_2491] the batch that put the step in goes whole: what was done with it does not stay behind", () => {
+  const record: Command = { type: "addStep", step: { id: "s_003", type: "move", parts: [], params: { axis: 1, value: 4 } } };
+  const carried = { type: "transformFigure", parts: [], plane: "d/p", newPlane: "d/p.k0", turns: [], pivot: [0, 0, 0], translate: [30, 0, 0] } as unknown as Command;
+  const r = withoutStep(file([add("s_001"), { type: "batch", commands: [add("s_002"), carried] }, record]), "x_s_002");
+  assert.deepEqual(commandsOf(r.text), [add("s_001"), record]);
+  assert.equal((JSON.parse(r.text) as { cursor: number }).cursor, 2);
+});
+
+test("[in_2491] a move of steps in History that names the step left out does not stop the restore from opening", () => {
+  let h = did(did(did(newHistory(), add("s_001")), add("s_002")), add("s_003"));
+  h = did(h, { type: "moveSteps", ids: ["s_003"], before: "s_001" });
+  for (const op of ["x_s_003", "x_s_001"]) {
+    const o = fromText(withoutStep(toText(h), op).text, same);
+    assert.ok(o.ok, o.ok ? "" : o.error);
+  }
+  h = did(h, { type: "moveSteps", ids: ["s_002", "s_003"], before: null });
+  const o = fromText(withoutStep(toText(h), "x_s_003").text, same);
+  assert.ok(o.ok, o.ok ? "" : o.error);
+  if (o.ok) assert.deepEqual(o.value.scene.steps.map((x) => x.id), ["s_001", "s_002"]);
+});
