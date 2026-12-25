@@ -3435,6 +3435,8 @@ export const CS: Record<string, string> = {
   "not found ({0})": "nenalezeno ({0})",
   "read as {0}": "přečteno jako {0}",
   "right through, {0}": "skrz naskrz, {0}",
+  "{0} deep: stops under this part to keep the thread below": "hloubka {0}: končí pod tímto dílem, aby zůstal závit pod ním",
+  "stopped under this part to keep a thread: {0} of {1} holes, {2} deep; the others: {3}": "kvůli závitu končí pod tímto dílem: {0} z {1} děr, hloubka {2}; ostatní: {3}",
   "scaled by {0}": "změněno měřítko o {0}",
   "score {0} % at {1}": "rýhování {0} % při {1}",
   "select {0} first": "nejdřív vyberte {0}",

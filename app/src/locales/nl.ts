@@ -3435,6 +3435,8 @@ export const NL: Record<string, string> = {
   "not found ({0})": "niet gevonden ({0})",
   "read as {0}": "gelezen als {0}",
   "right through, {0}": "helemaal door, {0}",
+  "{0} deep: stops under this part to keep the thread below": "{0} diep: stopt onder dit onderdeel om de schroefdraad eronder te sparen",
+  "stopped under this part to keep a thread: {0} of {1} holes, {2} deep; the others: {3}": "stopt onder dit onderdeel om schroefdraad te sparen: {0} van {1} gaten, {2} diep; de overige: {3}",
   "scaled by {0}": "geschaald met {0}",
   "score {0} % at {1}": "kras {0} % bij {1}",
   "select {0} first": "selecteer eerst {0}",

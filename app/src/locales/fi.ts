@@ -3435,6 +3435,8 @@ export const FI: Record<string, string> = {
   "not found ({0})": "ei löytynyt ({0})",
   "read as {0}": "luettu muodossa {0}",
   "right through, {0}": "läpi asti, {0}",
+  "{0} deep: stops under this part to keep the thread below": "{0} syvä: pysähtyy tämän osan alapintaan, jotta alla oleva kierre säilyy",
+  "stopped under this part to keep a thread: {0} of {1} holes, {2} deep; the others: {3}": "pysähtyy tämän osan alapintaan kierteen säästämiseksi: {0}/{1} reikää, syvyys {2}; muut: {3}",
   "scaled by {0}": "skaalattu {0}",
   "score {0} % at {1}": "piirto {0} % nopeudella {1}",
   "select {0} first": "valitse ensin {0}",

@@ -3435,6 +3435,8 @@ export const JA: Record<string, string> = {
   "not found ({0})": "見つかりません ({0})",
   "read as {0}": "{0} として読み取り",
   "right through, {0}": "貫通、{0}",
+  "{0} deep: stops under this part to keep the thread below": "深さ {0}: 下のねじを残すため、この部品の下面で止まります",
+  "stopped under this part to keep a thread: {0} of {1} holes, {2} deep; the others: {3}": "ねじを残すためこの部品の下面で止まる穴: {1} 個中 {0} 個、深さ {2}。その他: {3}",
   "scaled by {0}": "{0} 倍に拡大縮小",
   "score {0} % at {1}": "ケガキ {0} %({1})",
   "select {0} first": "先に {0} を選択",

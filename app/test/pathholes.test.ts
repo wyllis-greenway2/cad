@@ -609,3 +609,63 @@ test("a face with room for one hole only gets it in the middle, not a hole at ea
   assert.ok(p.ok, p.ok ? "" : p.error);
   if (p.ok) { assert.equal(p.value.places.length, 1); near(p.value.places[0]![0], 5, 1e-6); near(p.value.places[0]![1], 3, 1e-6); }
 });
+
+// ---- a threaded hole under the picked plate (`in_3488`, answer 1): a clearance hole of an empty depth stops at the bottom of the plate, in that case only ----
+const tappedThenLid = (lower: "tapped" | "clearance" | "none", size = "M4"): { s: Session; lid: string } => {
+  const { s: s0, lid } = lidOn();
+  if (lower === "none") return { s: s0, lid };
+  // the hole below is cut first, into the lower body's top face, with the lid suppressed out of the way of it by drilling from underneath
+  const under = Object.values(scene(s0).parts).find((p) => p.kind === "plane" && p.origin === "body" && p.ref.endsWith("0,0,-1,0"))!.ref;
+  const cut = cutReceiver(select(s0, [under]), vals({ kind: lower === "tapped" ? "tapped" : "clearance", size, place: "centre", depth: "20" }));
+  assert.ok(cut.ok, cut.ok ? "" : cut.error);
+  if (!cut.ok) return { s: s0, lid };
+  const face = Object.values(scene(cut.value).parts).find((p) => p.kind === "plane" && p.origin === "body" && p.ref.endsWith("0,0,1,25"))!.ref;
+  return { s: select(cut.value, [face]), lid: face };
+};
+test("a clearance hole over a smaller threaded hole stops at the bottom of the picked plate; the screw goes on into the thread", () => {
+  for (const kind of ["clearance", "countersunk", "counterbore"] as const) {
+    const { s } = tappedThenLid("tapped");
+    const p = receiverPlan(s, vals({ kind, size: "M4", place: "centre", insert: "screw" }));
+    assert.ok(p.ok, p.ok ? "" : p.error);
+    if (!p.ok) return;
+    near(p.value.stops![0]!.depth, 5, 1e-6);
+    assert.ok(p.value.stops![0]!.screw!.length > 5, "the screw reaches into the thread");
+    assert.ok(p.value.depthNote!.includes("thread"), p.value.depthNote ?? "");
+  }
+  const { s } = tappedThenLid("tapped");
+  const before = total(s);
+  const r = cutReceiver(s, vals({ kind: "clearance", size: "M4", fit: "medium", place: "centre" }));
+  assert.ok(r.ok, r.ok ? "" : r.error);
+  if (r.ok) near(before - total(r.value), cyl(4.5, 5), 0.01); // (the lid only: the thread below keeps its metal)
+});
+test("elsewhere the cut still goes through: no thread below, a clearance hole below, a depth typed, a hole beside the thread", () => {
+  const through = (s: Session, over: Partial<ReceiverValues> = {}): void => {
+    const p = receiverPlan(s, vals({ kind: "clearance", size: "M4", place: "centre", ...over }));
+    assert.ok(p.ok, p.ok ? "" : p.error);
+    if (p.ok) { assert.equal(p.value.stops, undefined); assert.ok(p.value.depth > 5); }
+  };
+  through(tappedThenLid("none").s);
+  through(tappedThenLid("clearance").s);
+  through(tappedThenLid("tapped").s, { depth: "25" });
+  through(tappedThenLid("tapped").s, { dx: "20" });
+  through(tappedThenLid("tapped", "M8").s); // (a threaded hole wider than the new hole: nothing of it is drilled out)
+});
+test("a hole stopped over a thread stays through its plate when the plate is made thicker or thinner, and in a row only the holes over a thread stop", () => {
+  const { s } = tappedThenLid("tapped");
+  const row = receiverPlan(select(s, [...s.click.selection]), vals({ kind: "clearance", size: "M4", place: "midline", by: "count", value: "3", corners: "ignore", rowCount: "1" }));
+  assert.ok(row.ok, row.ok ? "" : row.error);
+  if (row.ok) {
+    const stopped = row.value.places.map((c, i) => [Math.hypot(c[0] - 50, c[1] - 30) < 1, !!row.value.stops?.[i]]);
+    assert.ok(stopped.some(([over]) => over), "the middle hole of the row is over the thread");
+    for (const [over, stop] of stopped) assert.equal(stop, over);
+  }
+  const r = cutReceiver(s, vals({ kind: "clearance", size: "M4", place: "centre" }));
+  assert.ok(r.ok, r.ok ? "" : r.error);
+  if (!r.ok) return;
+  const lidStep = scene(r.value).steps.filter((st) => st.type === "extrude" && st.params.depth === 5)[0]!;
+  for (const depth of [8, 3]) {
+    const before = total(run(s, { type: "setStepParams", id: lidStep.id, params: { depth } }));
+    const after = total(run(r.value, { type: "setStepParams", id: lidStep.id, params: { depth } }));
+    near(before - after, cyl(4.5, depth), 0.01);
+  }
+});

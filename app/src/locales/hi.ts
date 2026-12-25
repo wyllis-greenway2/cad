@@ -3435,6 +3435,8 @@ export const HI: Record<string, string> = {
   "not found ({0})": "नहीं मिला ({0})",
   "read as {0}": "{0} के रूप में पढ़ा गया",
   "right through, {0}": "आर-पार, {0}",
+  "{0} deep: stops under this part to keep the thread below": "{0} गहरा: नीचे की चूड़ी बचाने के लिए इस भाग के तल पर रुकता है",
+  "stopped under this part to keep a thread: {0} of {1} holes, {2} deep; the others: {3}": "चूड़ी बचाने के लिए इस भाग के तल पर रुके: {1} में से {0} छेद, {2} गहरे; बाकी: {3}",
   "scaled by {0}": "{0} से स्केल किया गया",
   "score {0} % at {1}": "स्कोर {0} % ({1} पर)",
   "select {0} first": "पहले {0} चुनें",

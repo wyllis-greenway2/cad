@@ -3435,6 +3435,8 @@ export const BN: Record<string, string> = {
   "not found ({0})": "পাওয়া যায়নি ({0})",
   "read as {0}": "{0} হিসেবে পড়া হয়েছে",
   "right through, {0}": "এফোঁড়-ওফোঁড়, {0}",
+  "{0} deep: stops under this part to keep the thread below": "{0} গভীর: নিচের থ্রেড রক্ষা করতে এই অংশের তলায় থামে",
+  "stopped under this part to keep a thread: {0} of {1} holes, {2} deep; the others: {3}": "থ্রেড রক্ষা করতে এই অংশের তলায় থেমেছে: {1}টির মধ্যে {0}টি ছিদ্র, {2} গভীর; বাকিগুলো: {3}",
   "scaled by {0}": "{0} দ্বারা স্কেল করা",
   "score {0} % at {1}": "স্কোর {0} % ({1}-এ)",
   "select {0} first": "আগে {0} নির্বাচন করুন",

@@ -3435,6 +3435,8 @@ export const KO: Record<string, string> = {
   "not found ({0})": "찾을 수 없음 ({0})",
   "read as {0}": "{0}(으)로 읽음",
   "right through, {0}": "관통, {0}",
+  "{0} deep: stops under this part to keep the thread below": "깊이 {0}: 아래 나사산을 남기려고 이 부품 밑면에서 멈춤",
+  "stopped under this part to keep a thread: {0} of {1} holes, {2} deep; the others: {3}": "나사산을 남기려고 이 부품 밑면에서 멈춘 구멍: {1}개 중 {0}개, 깊이 {2}. 나머지: {3}",
   "scaled by {0}": "{0}배 크기 조정",
   "score {0} % at {1}": "스코어링 {0} %, 속도 {1}",
   "select {0} first": "먼저 {0}을(를) 선택하세요",

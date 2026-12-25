@@ -3435,6 +3435,8 @@ export const ZH: Record<string, string> = {
   "not found ({0})": "未找到 ({0})",
   "read as {0}": "读取为 {0}",
   "right through, {0}": "贯穿，{0}",
+  "{0} deep: stops under this part to keep the thread below": "深 {0}：在本零件底面停止，保留下方螺纹",
+  "stopped under this part to keep a thread: {0} of {1} holes, {2} deep; the others: {3}": "为保留螺纹而在本零件底面停止：{1} 个孔中的 {0} 个，深 {2}；其余：{3}",
   "scaled by {0}": "缩放了 {0}",
   "score {0} % at {1}": "刻线 {0} %，速度 {1}",
   "select {0} first": "请先选择 {0}",

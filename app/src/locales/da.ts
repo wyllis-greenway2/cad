@@ -3435,6 +3435,8 @@ export const DA: Record<string, string> = {
   "not found ({0})": "ikke fundet ({0})",
   "read as {0}": "læst som {0}",
   "right through, {0}": "hele vejen igennem, {0}",
+  "{0} deep: stops under this part to keep the thread below": "{0} dyb: stopper under denne del for at bevare gevindet nedenunder",
+  "stopped under this part to keep a thread: {0} of {1} holes, {2} deep; the others: {3}": "stopper under denne del for at bevare et gevind: {0} af {1} huller, {2} dybe; de øvrige: {3}",
   "scaled by {0}": "skaleret med {0}",
   "score {0} % at {1}": "ridsning {0} % ved {1}",
   "select {0} first": "vælg {0} først",
