@@ -14787,3 +14787,8 @@ An idea: a network of designers, makers and sellers, with costs and inventory.
 Answering "Should I try automatic subject cut-out next?" (the line art prototype).
 
 > Try subject cut-out
+
+## in_3517 — 2026-12-25 — directive
+(answering "Shall I test the slices on the plate, disc, L and U shapes?")
+
+> Test the slices

@@ -11167,3 +11167,6 @@ The skip fix merged into the main line on the owner's word (`in_3514`).
 ## Handoff 3081 — 2026-12-25
 
 `in_3516`: subject cut-out in `prototypes/line-art` (U2-Netp with onnxruntime-web, `build.py`); good on the four photos, wrong on the drawing. Licences recorded; the training pictures' terms are not looked at. `app/` not touched.
+
+## Handoff 3082
+`in_3517`: targeted test of pie slices. **Run:** node scripts on plate, disc with a hole, L, U, cylinder, tube, mesh sphere (no piece over 220 mm in any cut; refused where none fits), turning, − and +, a part grown under a split; one browser run on a solid disc (turn, cut, no errors). Found and fixed: the fit search's 1 degree steps asked for one slice more than needed. **Open:** mesh cutting speed; the refusal does not say what core would do.
