@@ -3267,6 +3267,7 @@ export const ZH: Record<string, string> = {
   "this mesh could not be reduced without breaking its surface: reduce it first in a mesh program (Decimate in Blender, Simplify in MeshLab or PrusaSlicer)": "无法在不破坏表面的情况下简化此网格：请先在网格程序中简化（Blender 中的 Decimate，MeshLab 或 PrusaSlicer 中的 Simplify）",
   "this mesh has {0} triangles: the app builds up to {1} as they are. Turn on \"Reduce big meshes\" in the import options (the shape changes a little), or reduce it first in a mesh program (Decimate in Blender, Simplify in MeshLab or PrusaSlicer)": "此网格有 {0} 个三角形：应用最多按原样构建 {1} 个。请在导入选项中打开“简化大网格”（形状会略有变化），或先在网格程序中简化（Blender 中的 Decimate，MeshLab 或 PrusaSlicer 中的 Simplify）",
   "this mesh is {0} faces even with its flat areas joined: over the {1} the app handles comfortably (every change would take seconds). Reduce it first in a mesh program (Decimate in Blender, Simplify in MeshLab or PrusaSlicer) and import that": "此网格即使合并了平面区域仍有 {0} 个面：超过应用可顺畅处理的 {1} 个（每次更改都要几秒）。请先在网格程序中简化（Blender 中的 Decimate，MeshLab 或 PrusaSlicer 中的 Simplify）再导入",
+  "this project cannot be opened: it has a sketch straight on a body face": "无法打开此项目：其中有直接画在实体面上的草图",
   "this project could not be kept in the browser: {0}": "无法在浏览器中保存此项目：{0}",
   "this project file does not replay: the replay and the file do not agree": "此项目文件无法重放：重放与文件不一致",
   "this project file does not replay: {0}": "此项目文件无法重放：{0}",

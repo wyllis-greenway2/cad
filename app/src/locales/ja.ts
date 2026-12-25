@@ -3267,6 +3267,7 @@ export const JA: Record<string, string> = {
   "this mesh could not be reduced without breaking its surface: reduce it first in a mesh program (Decimate in Blender, Simplify in MeshLab or PrusaSlicer)": "このメッシュは表面を壊さずに削減できませんでした: 先にメッシュプログラムで削減してください(Blender の Decimate、MeshLab や PrusaSlicer の Simplify)",
   "this mesh has {0} triangles: the app builds up to {1} as they are. Turn on \"Reduce big meshes\" in the import options (the shape changes a little), or reduce it first in a mesh program (Decimate in Blender, Simplify in MeshLab or PrusaSlicer)": "このメッシュは三角形が {0} 個です: アプリはそのままで {1} 個まで構築できます。インポートオプションの「大きなメッシュを削減」をオンにするか(形状が少し変わります)、先にメッシュプログラムで削減してください(Blender の Decimate、MeshLab や PrusaSlicer の Simplify)",
   "this mesh is {0} faces even with its flat areas joined: over the {1} the app handles comfortably (every change would take seconds). Reduce it first in a mesh program (Decimate in Blender, Simplify in MeshLab or PrusaSlicer) and import that": "このメッシュは平らな領域を結合しても {0} 面あり、アプリが快適に扱える {1} を超えています(変更のたびに数秒かかります)。先にメッシュプログラムで削減してからインポートしてください(Blender の Decimate、MeshLab や PrusaSlicer の Simplify)",
+  "this project cannot be opened: it has a sketch straight on a body face": "このプロジェクトは開けません。ボディの面に直接置いたスケッチがあります",
   "this project could not be kept in the browser: {0}": "このプロジェクトをブラウザに保存できませんでした: {0}",
   "this project file does not replay: the replay and the file do not agree": "このプロジェクトファイルは再生できません: 再生とファイルが一致しません",
   "this project file does not replay: {0}": "このプロジェクトファイルは再生できません: {0}",

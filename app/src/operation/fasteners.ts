@@ -293,8 +293,7 @@ export const RECEIVER_KINDS: readonly { id: ReceiverKind; label: string; /** a s
   { id: "nutPocket", label: "Nut pocket with its clearance hole", short: "Nut pocket" },
   { id: "drillTap", label: "Clearance hole to a depth, tapped past it (the tap drill)", short: "Drill + tap" }, // (`in_910`, `in_911`)
 ];
-/** Where a receiver goes: a flat face of a body, as the plane the face lies on (`at` a point on it, `u` and `v` across it, the normal `u` x `v` pointing out of the body), and the point on it the hole is centred on. */
-/** A place of a hole: `plane` is the face it is picked on; what is drawn there goes on a plane made at `centre` (`u`, `v` across it, the normal `u` x `v` out of the body), never on the face's name. */
+/** Where a receiver goes: `plane` is the face it is picked on and `centre` the point of it the hole is centred on. What is drawn there goes on a plane made at `centre` (`u`, `v` across it, the normal `u` x `v` out of the body), never on the face's name. */
 export interface FaceSpot { plane: Ref; centre: Vec3; u: Vec3; v: Vec3 }
 const cross3 = (a: readonly number[], b: readonly number[]): [number, number, number] => [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!];
 const along = (p: readonly number[], d: readonly number[], t: number): [number, number, number] => [p[0]! + d[0]! * t, p[1]! + d[1]! * t, p[2]! + d[2]! * t];

@@ -13,6 +13,9 @@ import { planeForDrawing } from "../src/interaction/tools.ts";
 import { makeHolePoints, receiverStart } from "../src/interaction/addpart.ts";
 import { onFace } from "./onface.ts";
 
+/** What opening a file says: the command's own words tell how to draw, which cannot be done in a file that does not open. */
+const NOT_OPENED = "this project cannot be opened: it has a sketch straight on a body face";
+
 await kernel.init();
 const XY = worldRef("XY");
 const TOP = "b/body/f@0,0,1,10" as Ref;
@@ -61,11 +64,11 @@ test("a saved file that draws on a face's name does not open, also when the comm
   const s = run(on.s, c.command);
   const file = raw(s, on.plane, TOP);
   const r = openSession(kernel, JSON.stringify(file));
-  assert.ok(!r.ok && r.error.includes(ON_RAW_FACE), r.ok ? "opened" : r.error);
+  assert.ok(!r.ok && r.error === NOT_OPENED, r.ok ? "opened" : r.error);
   const i = file.commands.length - 1;
   file.commands[i] = { type: "batch", commands: [file.commands[i]!, { type: "linkRelation", id: "c_999", expr: "1" } as never] };
   const linked = openSession(kernel, JSON.stringify(file));
-  assert.ok(!linked.ok && linked.error.includes(ON_RAW_FACE), linked.ok ? "kept as a failed command" : linked.error);
+  assert.ok(!linked.ok && linked.error === NOT_OPENED, linked.ok ? "kept as a failed command" : linked.error);
 });
 
 test("bosses that cover the faces drawn on: the model reopens the same, and the old form of the file is refused", () => {
@@ -89,7 +92,7 @@ test("bosses that cover the faces drawn on: the model reopens the same, and the 
   let text = saveText(s);
   for (const [plane, face] of faced) text = text.replaceAll(`"plane":"${plane}"`, `"plane":"${face}"`);
   const r = openSession(kernel, text);
-  assert.ok(!r.ok && r.error.includes(ON_RAW_FACE), r.ok ? "opened" : r.error);
+  assert.ok(!r.ok && r.error === NOT_OPENED, r.ok ? "opened" : r.error);
 });
 
 test("points at the holes go on a plane made on the face, in one step of the history, and reopen", () => {

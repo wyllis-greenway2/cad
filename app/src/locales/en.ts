@@ -3267,6 +3267,7 @@ export const EN: readonly string[] = [
   "this mesh could not be reduced without breaking its surface: reduce it first in a mesh program (Decimate in Blender, Simplify in MeshLab or PrusaSlicer)",
   "this mesh has {0} triangles: the app builds up to {1} as they are. Turn on \"Reduce big meshes\" in the import options (the shape changes a little), or reduce it first in a mesh program (Decimate in Blender, Simplify in MeshLab or PrusaSlicer)",
   "this mesh is {0} faces even with its flat areas joined: over the {1} the app handles comfortably (every change would take seconds). Reduce it first in a mesh program (Decimate in Blender, Simplify in MeshLab or PrusaSlicer) and import that",
+  "this project cannot be opened: it has a sketch straight on a body face",
   "this project could not be kept in the browser: {0}",
   "this project file does not replay: the replay and the file do not agree",
   "this project file does not replay: {0}",

@@ -3267,6 +3267,7 @@ export const KO: Record<string, string> = {
   "this mesh could not be reduced without breaking its surface: reduce it first in a mesh program (Decimate in Blender, Simplify in MeshLab or PrusaSlicer)": "이 메시를 표면을 깨지 않고는 줄일 수 없었습니다: 먼저 메시 프로그램에서 줄이세요 (Blender의 Decimate, MeshLab이나 PrusaSlicer의 Simplify)",
   "this mesh has {0} triangles: the app builds up to {1} as they are. Turn on \"Reduce big meshes\" in the import options (the shape changes a little), or reduce it first in a mesh program (Decimate in Blender, Simplify in MeshLab or PrusaSlicer)": "이 메시는 삼각형이 {0}개입니다: 앱은 최대 {1}개까지 그대로 만듭니다. 가져오기 옵션에서 \"큰 메시 줄이기\"를 켜거나 (형상이 조금 바뀝니다) 먼저 메시 프로그램에서 줄이세요 (Blender의 Decimate, MeshLab이나 PrusaSlicer의 Simplify)",
   "this mesh is {0} faces even with its flat areas joined: over the {1} the app handles comfortably (every change would take seconds). Reduce it first in a mesh program (Decimate in Blender, Simplify in MeshLab or PrusaSlicer) and import that": "이 메시는 평평한 영역을 합쳐도 면이 {0}개입니다: 앱이 무리 없이 다루는 {1}개를 넘습니다 (변경마다 몇 초가 걸립니다). 먼저 메시 프로그램에서 줄인 뒤 가져오세요 (Blender의 Decimate, MeshLab이나 PrusaSlicer의 Simplify)",
+  "this project cannot be opened: it has a sketch straight on a body face": "이 프로젝트는 열 수 없습니다: 바디 면에 직접 만든 스케치가 있습니다",
   "this project could not be kept in the browser: {0}": "이 프로젝트를 브라우저에 보관할 수 없었습니다: {0}",
   "this project file does not replay: the replay and the file do not agree": "이 프로젝트 파일은 재생되지 않습니다: 재생과 파일이 일치하지 않습니다",
   "this project file does not replay: {0}": "이 프로젝트 파일은 재생되지 않습니다: {0}",

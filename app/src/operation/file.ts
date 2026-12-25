@@ -4,7 +4,7 @@ import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
 import type { Scene, SceneJson } from "./scene.ts";
 import { toJSON, fromJSON } from "./scene.ts";
-import { UNKNOWN_COMMAND, type Command } from "./commands.ts";
+import { UNKNOWN_COMMAND, ON_RAW_FACE, type Command } from "./commands.ts";
 import type { History } from "./history.ts";
 import { replaySteps, drain, shown, doneOrder, keptStepIds } from "./history.ts";
 
@@ -86,7 +86,9 @@ export function* fromTextSteps(text: string, derive: (s: Scene) => Scene): Gener
   if (!f.ok) return f;
   let r: Result<History>;
   try { r = yield* replaySteps(f.value.base, f.value.commands, f.value.cursor, derive, undefined, f.value.failed); } catch (e) { return err(`this project file is damaged: ${String((e as Error).message)}`); }
-  return r.ok ? ok(openedInserting(f.value.order ? { ...r.value, order: f.value.order } : r.value)) : err(r.error === UNKNOWN_COMMAND ? "this project file is damaged" : `this project file does not replay: ${r.error}`);
+  if (r.ok) return ok(openedInserting(f.value.order ? { ...r.value, order: f.value.order } : r.value));
+  if (r.error === ON_RAW_FACE) return err("this project cannot be opened: it has a sketch straight on a body face"); // (what is said of the command tells how to draw, which cannot be done in a file that does not open)
+  return err(r.error === UNKNOWN_COMMAND ? "this project file is damaged" : `this project file does not replay: ${r.error}`);
 }
 /** A project opened with its cursor before the last step is worked on there as the session that saved it did (inserting on, `dec_insert_step`): the flag is not in the file, and with it off the first new step would drop every later one. */
 const openedInserting = (h: History): History => { if (h.cursor >= h.commands.length) return h; const n = { ...h, inserting: true }; return { ...n, scene: shown(n, h.scene) }; }; // (with the counter of the whole history, as `goTo` gives it)
