@@ -1531,7 +1531,8 @@ function reachesPast(shape, n, p) {
  * A kept piece that still runs to the ring's own far end has no face to end it there (a wall ended by a crossing hole of its own size, which touches it at two points only): it is cut off square at the
  * wall's own end, as the plain ring was, and `open` says so.
  * `past` (a hole made larger by a step that says so, `in_3488`): the sloped face the hole comes out of does not end the cut. Where the body goes on beyond it (a taller part beside a hole on a slope), the new
- * circle is cut through that too, as a hole drawn at that size would be; only material joined to the wall is taken, so another part farther along the axis, across air, is left alone.
+ * circle is cut through that too, as a hole drawn at that size would be; only material joined to the wall is taken, and only past a face the hole comes out of into open air (nothing on the hole's own line
+ * beyond it), so another part farther along the axis, across air, is left alone.
  * Returns { pieces, open }, or { why } when the wall cannot be carried on: a kind of surface with no side to make (a ball, a ring, a free-form face), a face that meets the wall in no plain corner.
  */
 function carriedWallRing(t, points, next, exact, axis, inner, outer, past = false) {
@@ -1625,10 +1626,19 @@ function carriedWallRing(t, points, next, exact, axis, inner, outer, past = fals
       return !!n && Math.abs(n[axis]) > WALL_CARRY.aligned && Math.abs(n[axis]) < 1 - WALL_CARRY.aligned;
     };
     // does a shape go past any of the mouths' planes? (first of the body as it is, which costs no boolean and ends it for a hole in a body's outer face)
-    const mouths = past ? order.filter(mouth).map((g) => sides.find((_, i) => find(i) === g).f) : [];
-    const beyond = (shape) => mouths.some((f) => reachesPast(shape, unit3(xyz(f.normalAt())), xyz(f.center)));
+    const faceOf = (g) => sides.find((_, i) => find(i) === g);
+    const reaches = (shape, list) => list.some((g) => { const { f } = faceOf(g); return reachesPast(shape, unit3(xyz(f.normalAt())), xyz(f.center)); });
+    // (only a mouth that comes out into open air: the hole as it is, run on past that face's plane, meets nothing. With something on that line, a part above the hole that it stops short of or the floor under
+    // a hollow's lid, the face goes on ending the cut: run on, it would be drilled, which a hole of that depth drawn larger would not do)
+    const clearAhead = (g) => {
+      const column = kept(revolved([[0, 0], [inner, 0], [inner, to - from], [0, to - from]], axis, at), { keep: false, solid: faceOf(g).solid });
+      return empty(column) || empty(deepCopy(t).intersect(column));
+    };
+    const sloped = past ? order.filter(mouth) : [];
+    const mouths = reaches(t, sloped) ? sloped.filter(clearAhead) : [];
+    const beyond = (shape) => reaches(shape, mouths);
     if (mouths.length && beyond(t)) {
-      const on = trim(order.filter((g) => !mouth(g)));
+      const on = trim(order.filter((g) => !mouths.includes(g)));
       const found = on ? solidsOf(deepCopy(t).intersect(deepCopy(on))).filter((lump) => !empty(lump)) : [];
       const joined = found.filter((lump) => level(lump) && against(lump, points));
       // (only when there is material past the mouth joined to the wall: else the answer is the one above, to the last digit)

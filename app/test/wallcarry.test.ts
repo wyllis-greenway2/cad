@@ -309,6 +309,15 @@ test("a widened hole that does not reach the taller block is the same with and w
   assert.ok(Math.abs(now.volume - evaluate(drilled(arms, 9, 0, 25)).volume) < RECUT_NOISE, "the upper arm is whole");
 });
 
+test("a hole that stops short of a part above it is not run on into that part when it is widened to the side (`in_3488`)", () => {
+  // the two arms again, the hole just through the lower one (no floor), widened until it clips the web that joins them
+  const arms: Op[] = [outline("s_w", [[0, 0], [50, 0], [50, 50], [0, 50], [0, 40], [30, 40], [30, 20], [0, 10]]), { id: "x_w", type: "extrude", profile: "s_w", distance: DEEP, mode: "add" }];
+  const low = drilled(arms, 6, 0, 22);
+  const now = widen(low, 6, -6, true);
+  assert.equal(failed(now), "", "made");
+  assert.equal(now.volume, widen(low, 6, -6, false).volume, "the upper arm is not drilled (it was, 3700 mm3 of it)");
+});
+
 test("the owner's file with the mark: a saved step that carries it is built from the graph, and where no taller part is reached the body is the same (`in_3488`)", () => {
   const last = fixture.commands.at(-1) as Extract<Command, { type: "addStep" }>;
   for (const depth of [3.04, -3]) {
