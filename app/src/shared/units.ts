@@ -129,6 +129,8 @@ export const typedLength = (s: string): number | null => {
   const v = typedNumber(s);
   return v === null ? null : lengthIn(v);
 };
+/** `typedLength` with the noise of the conversion cleaned off (to a millionth of a millimetre): a size the app itself put in a box in inches reads back as the same millimetres, so 8 mm stays on 8 mm's side of a table's limit. */
+export const typedLengthClean = (s: string): number | null => { const mm = typedLength(s); return mm === null ? null : Math.round(mm * 1e6) / 1e6 + 0; };
 /** The text of a length box without the unit after it, whole or half typed (`m`, `mm`, `c`, `cm`, `i`, `in`, `"`): what is left is a number's text. */
 export const withoutUnit = (s: string): string => s.replace(/\s*(mm|cm|m|c|in|i|")$/i, "");
 /** What a length box says after a key: as `appendTyped`, and the letters of a unit after the number; once a unit stands there only Backspace is taken. Null when the key is not taken. */

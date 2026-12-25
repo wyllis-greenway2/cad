@@ -6,6 +6,7 @@ import { entryOf, inUnits } from "../src/interaction/entry.ts";
 import { armTool, armModel, gearTyped, gearLive, gearGuard, type Tool } from "../src/interaction/tools.ts";
 import { modelTyped, modelTarget } from "../src/interaction/modeltool.ts";
 import { emptyScene } from "../src/operation/scene.ts";
+import { decimalMark } from "../src/shared/numbers.ts";
 import { worldRef } from "../src/shared/ref.ts";
 import { saidText } from "../src/interaction/guide/said.ts";
 import type { ControlSettings } from "../src/interaction/bindings.ts";
@@ -83,4 +84,33 @@ test("a lesson in inches has a gear's length typed with its unit, once", () => {
   const s = { keys: {} } as unknown as ControlSettings;
   assert.equal(saidText("Click Thickness and type 10.", "mouse", s, { mm: ["10"] }), "Click Thickness and type 10mm.");
   assert.equal(saidText("Click Edge chamfer and type 0.5 mm.", "mouse", s, { mm: ["0.5"] }), "Click Edge chamfer and type 0.5mm.");
+});
+
+test("in inches the engine's and the piston's oil ring groove and drain holes are counts, not lengths", () => {
+  units.system = "in";
+  for (const kind of ["engine", "piston"] as const) {
+    const fields = box(placed(armModel(kind))).fields;
+    for (const label of ["Oil ring groove", "Oil drain holes"]) assert.equal(fields.find((f) => f.label === label)!.unit, "", `${kind} ${label}`);
+    const at = fields.find((f) => f.label === "Oil drain holes")!.index!;
+    const t = placed(armModel(kind));
+    assert.equal(modelTarget(scene, { ...t, model: modelTyped(t.model!, at, "2") })!.nums.drain, 2);
+  }
+});
+
+test("a length the app puts into a model or gear box in inches reads back as the same millimetres", () => {
+  units.system = "in";
+  const t = placed(armModel("keyshaft"));
+  const at = box(t).fields.find((f) => f.label === "Shaft diameter")!.index!;
+  for (const mm of [6, 8, 10, 12, 17, 22, 30, 38]) assert.equal(modelTarget(scene, { ...t, model: modelTyped(t.model!, at, lengthTypedText(mm)) })!.nums.bore, mm, `${mm}`);
+});
+
+test("a hypoid offset the app fills in still titles the box as hypoid, with a comma for the decimal mark too", () => {
+  units.system = "in";
+  decimalMark.choice = "comma";
+  try {
+    const t = placed(armTool("gear", "spiral"));
+    const i = box(t).fields.findIndex((f) => f.label === "Hypoid offset");
+    assert.ok(i >= 0);
+    assert.equal(box(gearTyped(t, i, lengthTypedText(3))).panel, "Hypoid bevel gear");
+  } finally { decimalMark.choice = "auto"; }
 });

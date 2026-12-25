@@ -8,7 +8,7 @@ import type { Vec3 } from "../math/vec.ts";
 import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
 import { modelFields, modelSizeKey, modelSizeLabel, modelFixedSize, modelNumbers, modelStart, modelCentre, modelExtent, modelProblem, modelOutline, modelOutline3, modelMarks3, modelBuild, modelTitle, modelAbout, modelLength } from "../operation/modelkinds.ts";
-import { typedLength, liveLength, lengthOut, units } from "../shared/units.ts";
+import { typedLengthClean, liveLength, lengthOut, units } from "../shared/units.ts";
 import type { ModelKind, Nums } from "../operation/modelkinds.ts";
 import { asCommand } from "../operation/modelparts.ts";
 import { keywayMeta } from "../operation/modelkeyway.ts";
@@ -39,7 +39,7 @@ export const modelHeld = (t: Tool): string => JSON.stringify([t.model?.typed, t.
 /** a model that is made and has numbers changed since (the box's Update) */
 export const modelChanged = (t: Tool): boolean => !!t.model?.made && t.model.made.held !== modelHeld(t);
 
-const numOf = (s: string | undefined, length = false): number | undefined => { if (s === undefined || s === "" || s === "-" || s === "0.") return undefined; const n = length ? typedLength(s) : Number(s); return n !== null && Number.isFinite(n) ? n : undefined; };
+const numOf = (s: string | undefined, length = false): number | undefined => { if (s === undefined || s === "" || s === "-" || s === "0.") return undefined; const n = length ? typedLengthClean(s) : Number(s); return n !== null && Number.isFinite(n) ? n : undefined; };
 /** what is typed in field `i` of the box (0 the Size, then the model's numbers) as the model has it: a length is read in the units setting, or with its unit */
 const typedAt = (m: ModelState, i: number): number | undefined => numOf(m.typed[i], i === 0 || modelLength(m.kind, modelFields(m.kind)[i - 1]!));
 /** the least size the pointer sets, as a share of the usual size of the model (a model much smaller than that is a point on the screen, and its teeth and rooms do not fit) */

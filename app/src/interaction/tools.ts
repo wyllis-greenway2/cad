@@ -2,7 +2,7 @@
 // sets the plane and the first point, and the figure is finished by a second click or by typing sizes (Enter). A tool draws ONE figure, selects it, and hands back
 // to normal selection. Pure: the controller feeds it points and keys; it returns the new tool state and, when a figure is done, the command and what to select.
 import { withMark, typedNumber, appendTyped } from "../shared/numbers.ts";
-import { typedLength, lengthBoxText, appendLength, units, lengthOut } from "../shared/units.ts";
+import { typedLength, typedLengthClean, lengthBoxText, appendLength, units, lengthOut } from "../shared/units.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { add, scale, sub, dot, dist, cross } from "../math/vec.ts";
@@ -163,7 +163,7 @@ const GEAR_LENGTHS: ReadonlySet<GearKey> = new Set(["backlash", "bore", "flat", 
 /** A pulley's clearance is in millimetres, a gear's in modules. */
 export const isGearLength = (g: { pulley?: unknown }, key: GearKey): boolean => (key === "clearance" ? !!g.pulley : GEAR_LENGTHS.has(key));
 /** A number typed in a gear's box, as the model has it; null while it is not one. */
-const gearNumber = (g: { pulley?: unknown }, key: GearKey, text: string): number | null => (isGearLength(g, key) ? typedLength(text) : typedNumber(text));
+const gearNumber = (g: { pulley?: unknown }, key: GearKey, text: string): number | null => (isGearLength(g, key) ? typedLengthClean(text) : typedNumber(text));
 /** The numbers of a gear in the order the number box shows them (a ring has a wall where a gear has a shift; a rack has the bar under its teeth; a partner has its tooth count, ratio and the direction it stands in). */
 export const gearFields = (g: { planetary?: true; internal: boolean; worm?: true; wheel?: true; bevel?: true; crown?: true; spiral?: true; face?: "gear" | "pinion"; rack?: boolean; pulley?: PulleyKind; sprocket?: true; iso?: true; cycloidal?: true; mesh?: { src: GearRecord; rack: boolean; ring?: boolean } }): { key: GearKey; label: string }[] => {
   const f = (key: GearKey, label: string) => ({ key, label });
