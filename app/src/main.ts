@@ -2924,6 +2924,7 @@ function drawFrame(now: number) {
   // written once more when the kernel has answered for it, so the boxes kept are the model's
   if (state.session.history === keptHistory && keptHistory !== boxedHistory && !demoHistory && !reading && !state.session.outcome.kernel?.stale) { boxedHistory = keptHistory; if (boxesOf(scene(state.session), state.session.outcome.kernel)) projects.edit(() => keptText(), state.session.history.commands.length); }
   settleOpening();
+  if (state.moverSphere && !state.drag && !state.fieldFocus && !state.menu && state.orbUsedAt !== null && performance.now() - state.orbUsedAt > settings.orb.idleMs) dispatch({ type: "runAction", id: "mover:idle" }); // (the pulsing orb left unused, `in_3499`)
   if (drawnAt !== null) { timing.add("browser: from a drawn frame to the next one (commit, the graphics card, the screen's refresh)", tStart - drawnAt); drawnAt = null; }
   if (state.anim || state.flash || state.mixT0 !== null || state.recent || state.sketchHid || state.rowFlash || state.through !== null || state.tookBack) { state = advance(state, now); dirty = true; }
   if (state.motion && !state.motion.playing && state.motion.contact?.target != null) { state = { ...state, motion: solveContact(scene(state.session), { ...state.motion, amount: state.motion.contact.target }, state.session.outcome) }; dirty = true; } // (a scrub the time ran out on goes on to where it was asked, a part each frame)
@@ -3118,7 +3119,7 @@ function drawFrame(now: number) {
     if (bubbles.update([...f.annotations, ...holeNotes(), ...(actRow ? acts : [])], (p, a) => { if (a?.act && actRow) return [actRow[0] + 13 + a.act.row * 30, actRow[1] + 13]; const q = project(p); return [q[0] + page.left, q[1] + page.top]; }, f.flash, f.avoid, inFront)) sliding = true; // (a bubble still sliding to its place: another frame)
     { const sc = scene(state.session); if (namedOf !== sc) { namedOf = sc; named = namedSketches(sc); }
       const pj = projector(state.cam, size.w, size.h).project;
-      sketchNames.update(dctx.open ? [] : placeSketchNames(named, basis(state.cam), (p) => pj(p) as [number, number] | null, f.sketchFocus).map((n) => ({ ...n, open: n.id === f.sketchId, picked: n.id === f.sketchFocus })), [...bubbles.shownRects(), ...chips.flatMap((c) => c.rect() ?? [])].map((r) => [r.left, r.top, r.right, r.bottom] as const)); } // (after the numbers: a name does not lie on one)
+      sketchNames.update(dctx.open || f.operating ? [] : placeSketchNames(named, basis(state.cam), (p) => pj(p) as [number, number] | null, f.sketchFocus).map((n) => ({ ...n, open: n.id === f.sketchId, picked: n.id === f.sketchFocus })), [...bubbles.shownRects(), ...chips.flatMap((c) => c.rect() ?? [])].map((r) => [r.left, r.top, r.right, r.bottom] as const)); } // (after the numbers: a name does not lie on one)
     view.setNotes(f.annotations.flatMap((a) => a.lines), f.annotations.flatMap((a) => a.dashed ?? []), state.cam.distance * 0.012);
     { // the Measure tab with two overlapping bodies selected asks the kernel for the volume they share, once; the answer is drawn when it comes (`dec_measure_report`, `in_622`)
       const sc = scene(state.session);

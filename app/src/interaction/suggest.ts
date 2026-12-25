@@ -181,7 +181,7 @@ function offerRows(near: Suggestions["items"], fits: { item: Suggestions["items"
     for (const x of rest) { const k = x.kind ?? x.id.split(/[|:]/)[0]!; const have = kinds.get(k); if (have) have.n++; else kinds.set(k, { item: x, n: 1 }); }
     return [...kinds.values()].slice(0, 8).map(({ item, n }) => (n > 1 ? { ...item, label: `${item.label} (the nearest of ${n}: select the other part to choose)` } : item));
   })();
-  return rest.length < 1 ? [...first] : all ? [...first, ...grouped, { id: OFFER_ALL, label: "Fewer: only what is nearly so" }] : [...first, { id: OFFER_ALL, label: `${rest.length} more that fit` }];
+  return grouped.length < 2 ? [...first, ...grouped] /* (one alone is shown: behind a "⋯" it saved no room, `in_1928`, `in_3499`) */ : all ? [...first, ...grouped, { id: OFFER_ALL, label: "Fewer: only what is nearly so" }] : [...first, { id: OFFER_ALL, label: `${rest.length} more that fit` }];
 }
 
 const UP: Vec3 = [0, 0, 1];
@@ -557,7 +557,7 @@ function alignOffersOf(scene: Scene, selection: readonly Ref[], all: boolean): S
   if (!rows.length) return null;
   const item = (r: AlignRow): Suggestions["items"][number] => ({ id: `align:${r.id}`, kind: alignKind(r, a, b), label: rowName(r, a, b).label, parts: [...pair] });
   const [first, rest] = [rows.slice(0, settings.align.offerMax), rows.slice(settings.align.offerMax)];
-  return { at: b.at, items: rest.length < 1 ? first.map(item) : all ? [...rows.map(item), { id: OFFER_ALL, label: "Fewer: only the first" }] : [...first.map(item), { id: OFFER_ALL, label: `${rest.length} more that fit` }] };
+  return { at: b.at, items: rest.length < 2 ? rows.map(item) : all ? [...rows.map(item), { id: OFFER_ALL, label: "Fewer: only the first" }] : [...first.map(item), { id: OFFER_ALL, label: `${rest.length} more that fit` }] };
 }
 /**
  * The rows of the Align tool for whole bodies, no part chosen (`dec_body_alignment` section 4, "by the tool": "the rows with no pair of parts ... are here", `in_2662`), as bubbles by the LAST body selected, which
@@ -585,7 +585,7 @@ function bodyAlignOffersOf(scene: Scene, bodies: readonly Ref[], all: boolean): 
   if (!rows.length) return null;
   const item = (r: (typeof rows)[number]): Suggestions["items"][number] => ({ id: `align:${r.id}`, kind: `align:${r.id}`, label: rowName(r).label, parts: [...bodies] });
   const [first, rest] = [rows.filter((r) => !behind(r.id)), rows.filter((r) => behind(r.id))];
-  return { at: [last.mid[0], last.mid[1], last.high[2]] /* (on top of the body the others are moved to, not inside it) */, items: rest.length < 1 ? first.map(item) : all ? [...rows.map(item), { id: OFFER_ALL, label: "Fewer: only the first" }] : [...first.map(item), { id: OFFER_ALL, label: `${rest.length} more that fit` }] };
+  return { at: [last.mid[0], last.mid[1], last.high[2]] /* (on top of the body the others are moved to, not inside it) */, items: rest.length < 2 ? rows.map(item) : all ? [...rows.map(item), { id: OFFER_ALL, label: "Fewer: only the first" }] : [...first.map(item), { id: OFFER_ALL, label: `${rest.length} more that fit` }] };
 }
 /** The icon of a row for this pair (`ui/icons.ts`): its own, but between two axes "In one line" is "Same axis" and has that picture (one name and one icon for a relation, rule 4 of the decision). */
 const alignKind = (r: AlignRow, a: AlignPart, b: AlignPart): string => (!!r.axisLabel && rowName(r, a, b).label === r.axisLabel ? "align:sameAxis" : `align:${r.id}`);

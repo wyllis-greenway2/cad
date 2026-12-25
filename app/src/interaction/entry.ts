@@ -258,6 +258,8 @@ export function scaleEntries(op: Op, g: Gizmo | null): Entry[] {
 }
 /** The mover's own place as three numbers (world x, y, z), one on each of the sphere's arrows, while the sphere is selected (`in_418`). */
 /** With `placeOnly` the turns are left out: the orb of a scale is the point that stays still, which is placed and never turned (`in_2705` point 8). */
+/** The orb's numbers are numbered from here, apart from the operation's own, which stay up and are typed into beside them (`in_3499`). */
+export const ORB_FIELD = 1000;
 export function moverPlaceEntries(g: Gizmo | null, frame: readonly [Vec3, Vec3, Vec3] | undefined, show: { all: false; handle: string | null } | { all: true; opacity: number }, held: readonly number[] = [], ref: Vec3 | null = null, placeOnly = false): Entry[] {
   if (!g) return [];
   const place = (k: number): number => g.centre[k]! - (ref ? ref[k]! : 0); // (from the world's origin, or from the point the person set as 0, `in_2247`)
@@ -269,17 +271,17 @@ export function moverPlaceEntries(g: Gizmo | null, frame: readonly [Vec3, Vec3, 
     if (k < 0) return [];
     const handle = g.handles.find((x) => x.id === h);
     if (!handle) return [];
-    if (h!.startsWith("piv:")) return [{ fields: [{ label: `Mover's position along ${"XYZ"[k]}`, short: "XYZ"[k]!, value: mmText(place(k)), active: false, typed: false, index: k, unit: "mm" }], unit: "mm", at: handle.points.at(-1)!, from: g.centre }];
+    if (h!.startsWith("piv:")) return [{ fields: [{ label: `Mover's position along ${"XYZ"[k]}`, short: "XYZ"[k]!, value: mmText(place(k)), active: false, typed: false, index: ORB_FIELD + k, unit: "mm" }], unit: "mm", at: handle.points.at(-1)!, from: g.centre }];
     const head = handle.points[Math.floor(handle.points.length / 8)]!;
-    return [{ fields: [{ label: `Mover's turn about ${"XYZ"[k]}`, short: "↻", value: degText(turned[k]!), active: false, typed: false, index: 3 + k, unit: "°" }], unit: "°", at: add(g.centre, scale(sub(head, g.centre), 1.25)), from: g.centre }];
+    return [{ fields: [{ label: `Mover's turn about ${"XYZ"[k]}`, short: "↻", value: degText(turned[k]!), active: false, typed: false, index: ORB_FIELD + 3 + k, unit: "°" }], unit: "°", at: add(g.centre, scale(sub(head, g.centre), 1.25)), from: g.centre }];
   }
   // each of the three bubbles has the mover's position along its axis and, beside it, the turn of its axes about that axis (`in_434`)
   return ([0, 1, 2] as const).flatMap((k) => {
     if (!held.includes(k)) return []; // (only the axes chosen show their numbers, `in_1181`: nothing chosen, nothing shown)
     const arrow = g.handles.find((h) => h.id === `piv:${"xyz"[k]}`);
     return arrow ? [{ opacity: show.opacity, fields: [
-      { label: `Mover's position along ${"XYZ"[k]}`, short: "XYZ"[k]!, value: mmText(place(k)), active: false, typed: false, index: k, unit: "mm" },
-      ...(placeOnly ? [] : [{ label: `Mover's turn about ${"XYZ"[k]}`, short: "↻", value: degText(turned[k]!), active: false, typed: false, index: 3 + k, unit: "°" }]),
+      { label: `Mover's position along ${"XYZ"[k]}`, short: "XYZ"[k]!, value: mmText(place(k)), active: false, typed: false, index: ORB_FIELD + k, unit: "mm" },
+      ...(placeOnly ? [] : [{ label: `Mover's turn about ${"XYZ"[k]}`, short: "↻", value: degText(turned[k]!), active: false, typed: false, index: ORB_FIELD + 3 + k, unit: "°" }]),
     ], unit: "mm", at: arrow.points.at(-1)!, from: g.centre }] : [];
   });
 }

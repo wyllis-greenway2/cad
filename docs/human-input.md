@@ -14685,3 +14685,16 @@ Answering "Should I fix the Cleanup freeze first?" (`dec_scan_part`).
 (to: fix the import of a hollow part with a sealed cavity, and extend the safety net to fillets and chamfers)
 
 > Fix both
+
+## in_3499 — 2026-12-25 — directive
+With a screenshot of a circular repeat over a sketch, crowded with constraint bubbles, dimensions and the sketch's name.
+
+> Can we have a few rules to help simplify things?
+> In the screen shot you can see some operations can get really cluttered. So I am thinking we should have a few system wide rules to make everything cleaner all the time
+> So first. So when a user makes it so that all constraints show all the time, it can get very cluttered especially when you are trying to do other things. So can we make it so that when there are more than one applied constraint showing then there is a green ... bubble that is used to hide or show all.
+> Also can you check the rules for when suggested constraints go into ... bubble. I thought it was supposed to be if there was more than one as well, but I feel like I have noticed situations where I click the ... suggested yellow bubble and only one suggestion comes out. it should be more than one otherwise packing into the ... ins't really saving space. 
+> Also can we have it so that when you go into an operation, all bubbles not related to the operation are hidden until the operation completes. This would apply for the sketch name and its icon thingies too which are not really bubbles but regardless they should hide when an operation is going on.
+> The bubble offer an X to undo the lock, lets get rid of that, just clicking the lock should undo it.
+> Can we make it so when the mover orb goes into orient mode, (the pulsing center orb) then it stops after a click that positions it somewhere. So for example if I put it into pulsing mode, then click on the verticy of a body, it should go there and go out of pulsing mode too.
+> Lets also have pulsing mode timeout so if you don't use it in 5 seconds then it stops.
+> Also when you go into orient mode it removes the operation inputs. For example if you are in pattern repeat, and you go into orient mode, it removes the pattern repeat inputs until orient mode is done, would it be possible to have it not shut down the operations inputs?

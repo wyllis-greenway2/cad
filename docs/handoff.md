@@ -11105,3 +11105,7 @@ The owner approved keeping the "Keep it" button (`in_3491`); `dec_keep_unsure_ch
 `in_3497`: the Scan part freeze: trace and cleanup in `scan-worker.ts` (`scan-async.ts`, `compiler/scantrace.ts`); `offTrace` and `deviation` skip runs that cannot matter and stop early. Meant to give the same drawing as before; **not run**, speed not measured. Checked: typecheck, i18n, words, layers, snaps, docs.
 
 
+
+## Handoff 3066 — 2026-12-25
+
+`in_3499` (`dec_less_clutter`): the six clutter and orient-mode rules in `app/`. Green "⋯" (`withAppliedToggle`, `hideApplied`); a yellow "⋯" holds two or more; an open operation, repeat, Boolean or picking hides other bubbles, the gear and body eyes and the sketch names (`operating`); the X is gone, the lock undoes (lesson step and locales updated); orient mode ends on placing or after `settings.orb.idleMs`, and keeps the operation's entries (orb fields numbered from `ORB_FIELD`). **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** no tests or page checks, so none of this has been tried in the browser. **Likely out of date:** tests that expect the orient mode to stay on after placing, the "Orient the mover" bar over an operation, orb field numbers 0 to 5, or a "⋯" holding one.
