@@ -11146,12 +11146,16 @@ Naming gaps, stage 1: mates (`operation/mates.ts`, `test/materef.test.ts`, `dec_
 
 ## Handoff 3076 — 2026-12-25
 
-Stage 1 of the skip fix (`in_3511`, `dec_skip_broken_step`, provisional): a move, turn or scale whose body is gone is skipped and marked, the rest builds, exports say so. Reviewed by reading; **no test was run**. Typecheck, check_docs, check_i18n and check_words pass. On the working branch only: not merged into the main line until the owner allows the targeted tests. Stage 2 (choose the object again) is not built.
+`in_3510`: the human's shop and customization idea recorded in `idea_list.md`; nothing decided. No app code, no tests; `check_docs` run.
 
 ## Handoff 3077 — 2026-12-25
 
-The skip fix was tested on the owner's word (`in_3512`): 411 of 412 related tests (the one failure is the pinned `draftmove`), and a headless page check on desktop and phone size that found one fault (the export warning folded away on a phone), mended. On the working branch; not yet merged into the main line.
+Stage 1 of the skip fix (`in_3512`, `dec_skip_broken_step`, provisional): a move, turn or scale whose body is gone is skipped and marked, the rest builds, exports say so. Reviewed by reading; **no test was run**. Typecheck, check_docs, check_i18n and check_words pass. On the working branch only: not merged into the main line until the owner allows the targeted tests. Stage 2 (choose the object again) is not built.
 
 ## Handoff 3078 — 2026-12-25
 
-The skip fix merged into the main line on the owner's word (`in_3513`).
+The skip fix was tested on the owner's word (`in_3513`): 411 of 412 related tests (the one failure is the pinned `draftmove`), and a headless page check on desktop and phone size that found one fault (the export warning folded away on a phone), mended. On the working branch; not yet merged into the main line.
+
+## Handoff 3079 — 2026-12-25
+
+The skip fix merged into the main line on the owner's word (`in_3514`).

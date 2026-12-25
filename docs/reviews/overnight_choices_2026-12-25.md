@@ -4,7 +4,7 @@ The owner's rule (`in_3484`): where the behaviour is an obvious choice, the AI's
 
 ## Taken (review when you like)
 
-The owner on these (`in_3510`): "All the choices look good I think". The questions further down are still open.
+The owner on these (`in_3511`): "All the choices look good I think". The questions further down are still open.
 
 - Restore without a stopped step takes out the whole action that added it (as one Ctrl+Z would), and a later reorder naming it is dropped.
 - A saved view belongs to the project opened from that file and is applied once.

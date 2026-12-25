@@ -3,7 +3,7 @@ id: dec_skip_broken_step
 kind: decision
 status: provisional
 origin: ai-proposed-human-approved
-human_input: in_3511
+human_input: in_3512
 date: 2026-12-25
 depends_on:
   - dec_failed_round_leaves_the_rest: it left out rounds and chamfers only, "until the human says"; this adds moves, turns and scales by the same way of handing the body on
@@ -11,7 +11,7 @@ depends_on:
 ---
 # A move whose body is gone is skipped, and the rest is built
 
-**What the human said:** question 3 of `in_3488` ("shouldn't anything be allowed to move and not break things? is there a deeper problem here?"), and `in_3511` ("Build the skip fix") to the AI's proposal: build the rest anyway and mark the broken step, then later add a way to see why and pick the object again.
+**What the human said:** question 3 of `in_3488` ("shouldn't anything be allowed to move and not break things? is there a deeper problem here?"), and `in_3512` ("Build the skip fix") to the AI's proposal: build the rest anyway and mark the broken step, then later add a way to see why and pick the object again.
 
 **The deeper cause:** the history is one chain. Each step is made on the body the step before it gave, so a step that gives none takes down every step after it, whether or not they need it.
 
