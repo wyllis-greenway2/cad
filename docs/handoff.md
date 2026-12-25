@@ -11249,3 +11249,7 @@ The business and marketing files are indexed in `docs/business/README.md`, linke
 ## Handoff 3102 — 2026-12-25
 
 `in_3536`: polygon edge snapping (`polygonHint`, `polygonInline`, `polygonRelations` in `interaction/hints.ts`). While drawn, an edge is taken level or upright, else along or square to a line; with no size typed the size then takes an edge in line with a point (dashed guide), or the first corner level or upright with one; the snapped edge's constraint is offered, or made where its switch is on. The old corner-with-middle snap is the fallback. **Run:** typecheck, check_i18n, check_docs (`npm run layers` was also started by mistake, its output discarded: no result). **Not run:** no tests or page checks; nothing seen in the browser.
+
+## Handoff 3103 — 2026-12-25
+
+`in_3537`: Select similar, Group, Ungroup, Isolate, Exit Isolation and the leave buttons sat at the right end of the bottom bar: their `order:3` (`ui/isolatebutton.ts`) placed them after XYZ. Removed, so they stand in the centred middle of the row. **Run:** typecheck, check_i18n, check_docs. **Not run:** no page check.

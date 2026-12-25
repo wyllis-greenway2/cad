@@ -14888,3 +14888,7 @@ Answering "Should I speed up editing large sketches next?" (`dec_scan_line_art`)
 ## in_3536 — 2026-12-25 — directive
 
 > When I draw polygons, it doesn't help me snap edges to virtical horizontal or inline with other stuff
+
+## in_3537 — 2026-12-25 — directive
+
+> buttons on the bottom of the and screen seem to shift over to the right? like the select similar and other buttons you just made, they are always supposed to be centered
