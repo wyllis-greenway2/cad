@@ -365,7 +365,7 @@ export function applyAction(scene: Scene, d: Drawing, a: DrawingAction, lines: R
     case "addView": { const r = withView(scene, d, a.dir, a.from); return r.ok ? ok({ drawing: r.value.drawing, select: r.value.added }) : r; }
     case "deleteView": return ok({ drawing: withoutView(d, a.view), select: null });
     case "hidden": return ok({ drawing: withHidden(d, a.on), select: null });
-    case "addDim": return ok({ drawing: withDimension(d, a.view, a.a, a.b, a.at), select: null });
+    case "addDim": return ok({ drawing: withDimension(d, a.view, a.a, a.b, a.at, lines), select: null });
     case "moveDim": return ok({ drawing: withDimensionAt(d, a.id, a.at), select: null });
     case "moveBend": return ok({ drawing: withBend(d, a.id, a.bend), select: null });
     case "addTip": return ok({ drawing: withNoteTip(d, a.id, a.tip), select: null });

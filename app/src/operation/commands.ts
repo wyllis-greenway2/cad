@@ -32,7 +32,7 @@ import { addPattern, setPattern, breakPattern, patternsWithout, repeatsOfCopies 
 import type { ProjectionRecord } from "./projection.ts";
 import { addProjection, deleteProjection, projectionsWithout, projectionsOf, projectionOfPart, withoutProjections } from "./projection.ts";
 import type { TextRecord, TextChange } from "./text.ts";
-import { addText, setText, deleteText, textsOf, textOfPart, withoutTexts, textsWithout, textsMoved, partsOfText } from "./text.ts";
+import { addText, setText, deleteText, textsOf, textOfPart, withoutTexts, textsWithout, textsMoved, partsOfText, isRoundFace } from "./text.ts";
 import { addGear, setGear, deleteGear, ownedSteps } from "./gearscene.ts";
 import type { StepIds } from "./gearscene.ts";
 import { addCoupling, setCoupling, deleteCoupling } from "./coupling.ts";
@@ -327,6 +327,22 @@ function sparing(s: Scene, step: Step): Step {
   const names = (s.hiddenBodies ?? []).flatMap((r) => /^b\/(.+)\/o$/.exec(r)?.[1] ?? []);
   return !names.length || step.type === "import" || step.type === "importMesh" ? step : { ...step, params: { ...step.params, spare: names.join(" ") } };
 }
+/** What is said of a command that draws straight on a face of the body (its name, `b/...`). */
+export const ON_RAW_FACE = "A sketch straight on a body face is not supported: draw on the face with a drawing tool";
+/**
+ * Whether a command puts a sketch straight on a face of the body. A face's name is looked for in the last compile's body, so the shape depended on how often the model had compiled and a saved file could open
+ * differently: what is drawn goes on a plane of its own, made on the face (`planeForDrawing`).
+ */
+function onRawFace(c: Command): boolean {
+  const raw = (plane: Ref | null | undefined): boolean => !!plane?.startsWith("b/");
+  switch (c.type) {
+    case "addPart": return c.part.origin === "drawn" && raw(c.part.plane);
+    case "gear": case "planetary": case "pattern": return raw(c.plane);
+    case "addText": case "addProjection": return raw(c.record.plane);
+    case "batch": return c.commands.some(onRawFace);
+    default: return false;
+  }
+}
 /** What `apply` answers a command of a kind it does not have. */
 export const UNKNOWN_COMMAND = "unknown command";
 /** The refs of the bodies that are hidden now. */
@@ -344,6 +360,8 @@ export function apply(s: Scene, c: Command): Result<Scene> {
 const withMateNames = (s: Scene, named: readonly Relation[]): Scene => ({ ...s, relations: s.relations.map((r) => (r.faces ? r : named.find((n) => n.id === r.id && r.kind === n.kind) ?? r)) });
 function applyCore(asked: Scene, c: Command): Result<Scene> {
   const s = c.mateNames ? withMateNames(asked, c.mateNames) : asked;
+  // (a round face is refused by the text itself, in words of its own, `ROUND_FACE`)
+  if (onRawFace(c) && !(c.type === "addText" && isRoundFace(s.parts[c.record.plane]))) return err(ON_RAW_FACE);
   switch (c.type) {
     case "addPart": {
       if (c.part.ref in s.parts) return err(`${c.part.ref} already exists`);

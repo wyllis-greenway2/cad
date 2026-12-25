@@ -496,7 +496,7 @@ const wholeSteps = (c: Command): boolean => {
   return typeof st?.id === "string" && typeof st.type === "string" && Array.isArray(st.parts) && st.parts.every((r) => typeof r === "string") && typeof st.params === "object" && st.params !== null;
 };
 /** Refusals that are never read as a failed command in a file that does not say so: what is given is wrong in itself, or a thing is made twice. */
-const GIVEN_WRONG = /cannot be a parameter's name|^a scale must be more than nothing$| already exists$|is made already$/;
+const GIVEN_WRONG = /cannot be a parameter's name|^a scale must be more than nothing$| already exists$|is made already$|^A sketch straight on a body face/;
 const typesOf = (c: Command): Command["type"][] => (c.type === "batch" ? c.commands.flatMap(typesOf) : [c.type]);
 /** The highest number in the names a text holds (`d/e_001.p0`, `s_002`), or 0. */
 const highest = (text: string): number => [...text.matchAll(/_(\d+)/g)].reduce((n, m) => Math.max(n, Number(m[1])), 0);

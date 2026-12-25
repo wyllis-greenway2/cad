@@ -54,7 +54,7 @@ import { piecesOf, pieceUnder, turnedBack, TURNED_BACK, UNSURE_SKETCH } from "..
 import { piecesWithin } from "../faceoutline.mjs";
 import { pieceSides } from "./piecesides.mjs";
 import { clearNameCaches, turnedAbout, nameFaces, surfacesOf, refOfName, namedEdgeRefs, turnedBackEdge, figureRoles, edgeEnds, edgeRoles, shellRoles, combineRoles, revolveRoles, loftRoles, sweepRoles, sweptRoles, endTangent, creaseOf } from "./facenames.mjs";
-import { lumpsOf, lumpAt, lumpOf, lumpsByName, trackBodies, moveMarkers, cameFrom, box as boxOf, quickBox, solidKey, BOX_SLACK, bodyTie } from "./bodies.mjs";
+import { lumpsOf, lumpAt, lumpOf, lumpsByName, pickedBody, trackBodies, moveMarkers, cameFrom, box as boxOf, quickBox, solidKey, BOX_SLACK, bodyTie } from "./bodies.mjs";
 
 /** The imported solids scaled about the origin by `op.scale` and then placed: `op.place` "center" brings the middle of their box to the origin, "floor" brings the middle of the box to the z axis and the bottom to z = 0 (a part that sits on the build plate). */
 function placedSolids(solids, op) {
@@ -2539,11 +2539,16 @@ const OPS = {
     const left = measureVolume(region);
     if (!(left > 1e-6)) {
       if (dist > 0) return { kind: "solid", shape: t }; // the neighbours have met: nothing more to add, and nothing is wrong
-      return { kind: "empty", cutAway: true }; // (the body cut away, `in_2073`)
+      return cutAwayWhole(t, region); // (the body cut away, `in_2073`: only where the region does cover it; a region that came out empty cuts nothing, and the part vanished)
     }
     let made = dist > 0 ? t.fuse(region) : t.cut(region);
     if (dist > 0) for (const tool of scoops) made = made.cut(tool);
-    if (!(measureVolume(made) > 1e-6)) return dist > 0 ? { kind: "empty", cutAway: true } : cutAwayWhole(t, region); // (the body cut away, `in_2073`)
+    if (dist > 0) {
+      // (an outward pull only adds: a join that comes back with less than the body had has failed, and was once taken for the whole body cut away, so the part vanished with no word said)
+      const had = measureVolume(t), lost = (x) => !(measureVolume(x) > had * (1 - 1e-6));
+      if (lost(made)) { try { made = t.fuse(region, { fuzzy: 1e-4 }); for (const tool of scoops) made = made.cut(tool); } catch { /* refused below */ } }
+      if (lost(made)) throw new Error("kernel returned an invalid solid");
+    } else if (!(measureVolume(made) > 1e-6)) return cutAwayWhole(t, region); // (the body cut away, `in_2073`)
     return { kind: "solid", shape: made, pulled };
   },
 
@@ -3206,10 +3211,13 @@ const OPS = {
   /** Move, rotate or scale the whole target. mode "move" (mm along axis), "rotate" (degrees about the axis through `pivot`, default the box centre), "scale" (factor about the box centre). */
   transform(op, ctx) {
     const target = ctx.get(op.target, "solid");
-    const markers = target.markers ?? [];
+    // (the name may have gone to another piece since the step was made: the body where the picked one was is taken, and it is said, `pickedBody`)
+    const renamed = op.body && op.picked && target.markers?.length > 1 ? pickedBody(target.shape, target.markers, op.body, op.picked) : null;
+    if (renamed) ctx.note(BODY_GUESS);
+    const markers = renamed ?? target.markers ?? [];
     // one body of several: only that solid is moved, turned or scaled (`op.body`: the body's name); a step with no body does the whole shape, as before (`in_270`)
     const one = op.body && markers.length > 1 ? lumpOf(target.shape, markers, op.body) : null;
-    if (op.body && markers.length > 1 && !one) throw new Error("that body is not there any more");
+    if (op.body && markers.length > 1 && !one) throw new Error(BODY_NOT_THERE);
     bodyGone(op, markers);
     const part = one ? null : withoutLater(target, op); // (a step of the whole model leaves the bodies made later than itself as they are, `in_3017`)
     const t = one ? one.lump : part ? part.lump : target.shape;
@@ -3223,7 +3231,7 @@ const OPS = {
     const only = one ? op.body : part ? part.ids : null;
     const was = one ? quickBox(t) : part ? part.boxes : undefined; // (where the body stood: the names of its faces move with it and no other body's do, `in_999`)
     // (a move by a vector, from dragging the body free, `in_291`: `op.vec`; else along one axis)
-    if (op.mode === "move") { const by = op.vec ?? axis.map((a) => a * v); return { kind: "solid", shape: again(t.translate(by)), tf: { mode: "move", axis: op.axis, v, vec: op.vec, only, box: was } }; }
+    if (op.mode === "move") { const by = op.vec ?? axis.map((a) => a * v); return { kind: "solid", shape: again(t.translate(by)), tf: { mode: "move", axis: op.axis, v, vec: op.vec, only, box: was }, ...(renamed ? { renamed } : {}) }; }
     // a pivot kept relative (`dec_sketch_body_link`, `in_2862`): the middle of the body's box as it stood before the step (or before the first of the turns made together: `op.pivotFrom.op`) and the offset kept from it, so
     // a body moved by its sketch is turned or scaled about the same place of itself, not about the place where it used to be
     const relative = () => {
@@ -3245,14 +3253,14 @@ const OPS = {
       const after = facesOf(moved).map((f) => f.hashCode);
       // (which face became which: a turn lists the faces in the order they were, for the names of the faces, `nameFaces`)
       const faces = before.length === after.length ? before.map((h, i) => [h, after[i]]) : undefined;
-      return { kind: "solid", shape: again(moved), tf: { mode: "rotate", axis: op.axis, dir: op.dir, v, pivot, only, box: was, faces } };
+      return { kind: "solid", shape: again(moved), tf: { mode: "rotate", axis: op.axis, dir: op.dir, v, pivot, only, box: was, faces }, ...(renamed ? { renamed } : {}) };
     }
     if (op.mode === "scale") {
       if (!(v > 1e-6)) throw new Error("scale must be positive");
       // (a body made a hundred metres long or more is a slip of the keys, and the kernel does not come back from meshing it: `in_255`)
       if (v > 100) { const b = bounds(t); if (Math.max(...[0, 1, 2].map((i) => b.max[i] - b.min[i])) * v > 1e5) throw new Error("that scale would make the body more than 100 metres long"); }
       const pivot = relative() ?? op.pivot ?? middle();
-      return { kind: "solid", shape: again(t.scale(v, pivot)), tf: { mode: "scale", axis: 0, v, pivot, only, box: was } };
+      return { kind: "solid", shape: again(t.scale(v, pivot)), tf: { mode: "scale", axis: 0, v, pivot, only, box: was }, ...(renamed ? { renamed } : {}) };
     }
     throw new Error(`unknown transform ${op.mode}`);
   },
@@ -3747,7 +3755,7 @@ function cutAwayWhole(before, tool) {
   const had = measureVolume(before);
   let covered = 0;
   try { covered = measureVolume(before.clone().intersect(tool.clone())); } catch { covered = 0; }
-  if (covered >= had * 0.999 - 1e-6) return { kind: "empty", cutAway: true };
+  if (covered >= had * 0.999 - 1e-6 && measureVolume(tool) >= had * 0.999 - 1e-6) return { kind: "empty", cutAway: true }; // (a tool smaller than the body cannot cover it, whatever their common is said to be)
   throw new Error("the kernel could not make that cut: it left nothing, but the shape cutting does not cover the whole body (a smaller or different cut, or a hair of change to its size, usually works)");
 }
 /** `target` with `tool` cut out of it, on the bodies the tool meets only (one that meets none cuts nothing). */
@@ -5212,10 +5220,24 @@ function withoutLater(target, op) {
   const skip = markers.filter(later);
   if (!skip.length) return null;
   const keep = markers.filter((m) => !later(m));
-  if (!keep.length) throw new Error("that body is not there any more");
+  if (!keep.length) throw new Error(BODY_NOT_THERE);
   const found = lumpsByName(target.shape, markers, skip.map((m) => m.id));
   if (!found || !found.rest.length) return null;
   return { lump: found.rest.length === 1 ? found.rest[0] : makeCompound(found.rest), rest: found.picked, ids: keep.map((m) => m.id), boxes: found.rest.map((l) => quickBox(l)) };
+}
+/** What is said of a step whose body is not in the model: a move, a turn or a scale that says it is left out and the model is built on without it (`dec_skip_broken_step`, `nothingToMove`). */
+const BODY_NOT_THERE = "that body is not there any more";
+/**
+ * Whether a failed op is one the model is built on without (`dec_skip_broken_step`): a move, a turn or a scale whose body is not there, so that there was nothing it could have done. Not one made beside the model,
+ * and not one a later step counts on (`op.holds`, set by the graph: a drawing or a push / pull on that body, a repeat of a feature carried by it). Every other failure takes the steps after it with it, as before.
+ */
+function nothingToMove(op, e, from) {
+  if (op.type !== "transform" || op.holds || !op.target || op.id.includes(ASIDE) || e?.message !== BODY_NOT_THERE) return false;
+  if (from?.kind !== "solid") return false;
+  const markers = from.markers ?? [];
+  // (the same words are thrown for the body a turn's point is kept from: a body that is there now is not skipped for that)
+  // (with several bodies, one that is listed but whose solid was not found is not gone: it could have been moved)
+  return !op.body || (markers.length > 1 ? !markers.some((m) => m.id === op.body) : namesAnother(op.body, markers));
 }
 /** OCCT in WASM can throw opaque WebAssembly.Exception objects with no message; say so plainly. */
 function describeError(e, op) {
@@ -5618,7 +5640,7 @@ function splitSlices({ axis: a, n, turn, core }, { t, b, size, edges, spread, ce
 /** Whether the model has one body left and it is another than the one named (the one body left carries the first body's name; where it is plainly another of them it says which, `is`, `oneLeft` in `bodies.mjs`: a step that names that one names the body that is there). */
 const namesAnother = (body, markers) => !!body && markers?.length === 1 && markers[0].id !== body && markers[0].is !== body;
 function bodyGone(op, markers) {
-  if (namesAnother(op.body, markers)) throw new Error("that body is not there any more");
+  if (namesAnother(op.body, markers)) throw new Error(BODY_NOT_THERE);
 }
 
 /** The steps of `LOCAL` that name a flat face ({ n, d, point } or a name): their body is told by that face when the point is in the boxes of several (`faceOfStep`). */
@@ -6071,20 +6093,30 @@ function lonePiece(op, from, ctx) {
   const own = from.faceNames.find((m) => m.name === ref.name) ?? from.faceNames.find((m) => m.also?.includes(ref.name));
   if (!own || ![...all.faces, ...all.kin].some((m) => m !== own)) return null;
   // (a point on the rim of the piece, as the middle of the face before a cut at its middle can be, says nothing for it)
-  return pickedPiece(ref, from.shape, [own]) && !onRim(ref, from.shape, own) ? null : { op, doubt: UNSURE_PIECES };
+  // (steps are numbered as they are made: a cut numbered after this step that divides the face before it was put into the history after the face was picked)
+  const later = [own, ...all.kin].some((m) => (m.split ?? []).some(([face, by]) => (face === ref.name || face === own.name) && madeAt(by) > madeAt(op.id)));
+  return !later && pickedPiece(ref, from.shape, [own]) && !onRim(ref, from.shape, own) ? null : { op, doubt: UNSURE_PIECES };
 }
+/** The number in an op's id that says when its step was made (NaN, which is never more or less than another, for an id with none). */
+const madeAt = (id) => Number(/_(\d+)(?!.*_\d)/.exec(id)?.[1] ?? NaN);
 /** Whether walls of the step's size on its axis stand along the stretch the step's wall had with a gap between them: the wall it was made on is in two. */
 function wallInTwo(shape, ref) {
   const tol = 1e-3, ax = ref.axis;
-  if (ref.dir || !ref.center || !(ref.hi - ref.lo > tol)) return false;
+  if (!ref.center || !(ref.hi - ref.lo > tol)) return false;
+  // (`n`: the way the wall's axis runs, a world axis or, on a turned body, `ref.dir`; the heights are measured along it)
+  const size = ref.dir ? Math.hypot(...ref.dir.map(Number)) : 1;
+  const n = ref.dir ? ref.dir.map((v) => Number(v) / size) : [0, 1, 2].map((i) => (i === ax ? 1 : 0));
+  const along = (p) => p[0] * n[0] + p[1] * n[1] + p[2] * n[2];
   const spans = [];
   for (const f of facesOf(shape)) {
     if (f.geomType !== "CYLINDRE") continue;
     const cyl = f._geomAdaptor().Cylinder(), loc = cyl.Axis().Location(), dir = cyl.Axis().Direction();
     const d = [dir.X(), dir.Y(), dir.Z()], l = [loc.X(), loc.Y(), loc.Z()];
-    if (Math.abs(Math.abs(d[ax]) - 1) > 1e-6 || Math.abs(cyl.Radius() - ref.radius) > tol || [0, 1, 2].some((i) => i !== ax && Math.abs(l[i] - ref.center[i]) > tol)) continue;
-    const [lo, hi] = f.boundingBox.bounds;
-    if (Math.min(hi[ax], ref.hi) - Math.max(lo[ax], ref.lo) > tol) spans.push([lo[ax], hi[ax]]);
+    const from = l.map((v, i) => v - ref.center[i]), k = along(from);
+    if (Math.abs(Math.abs(along(d)) - 1) > 1e-6 || Math.abs(cyl.Radius() - ref.radius) > tol || from.some((v, i) => Math.abs(v - k * n[i]) > tol)) continue;
+    // (a face's own length along its axis: its box does not say it for a tilted one, `axisEnds`)
+    const uv = f.UVBounds, ends = [uv.vMin, uv.vMax].map((v) => along(l) + Math.sign(along(d)) * v).sort((a, b) => a - b);
+    if (Math.min(ends[1], ref.hi) - Math.max(ends[0], ref.lo) > tol) spans.push(ends);
   }
   spans.sort((a, b) => a[0] - b[0]);
   let end = -Infinity, parts = 0;
@@ -6212,7 +6244,7 @@ function unmarked(op, ops) {
 const outlines = new WeakMap(); // kept shape -> where its faces ended on their surfaces when it was made
 /** Each face's ends on its surface, read from the edges' curves on it: what the merge rewrites, and a fifteenth of the time of measuring the area. */
 const outlineOf = (shape) => { try { return facesOf(shape).flatMap((f) => { const b = f.UVBounds; return [b.uMin, b.uMax, b.vMin, b.vMax]; }); } catch { return null; } };
-const solidOfResult = (r) => (r && !r.error && r.value.kind === "solid" ? r.value.shape : null);
+const solidOfResult = (r) => (r && (!r.error || r.passed) && r.value.kind === "solid" ? r.value.shape : null);
 function measureInputs(ids, results) {
   return ids.map((id) => solidOfResult(results.get(id))).filter(Boolean);
 }
@@ -6250,7 +6282,7 @@ export function compile(graph, quick = false, enough = null) {
     get(id, kind) {
       const r = results.get(id);
       if (!r) throw new Error(`${id} not found (ops must be ordered after their dependencies)`);
-      if (r.error) throw new Error(`upstream ${id} failed`);
+      if (r.error && !r.passed) throw new Error(`upstream ${id} failed`);
       if (kind === "solid" && r.value.kind === "empty") throw new Error("an earlier step cut the whole body away"); // (`in_2073`; `compile.ts` reads these words, `BODY_CUT_AWAY`, and the `upstream` ones above, `upstreamOf`: change them there too)
       if (kind && r.value.kind !== kind) throw new Error(`${id} is a ${r.value.kind}, expected ${kind}`);
       return r.value.kind === "solid" ? { ...r.value, shape: r.value.shape.clone() } : r.value; // a copy: what an op does to it must not touch the kept one
@@ -6259,7 +6291,7 @@ export function compile(graph, quick = false, enough = null) {
     peek(id, kind) {
       const r = results.get(id);
       if (!r) throw new Error(`${id} not found (ops must be ordered after their dependencies)`);
-      if (r.error) throw new Error(`upstream ${id} failed`);
+      if (r.error && !r.passed) throw new Error(`upstream ${id} failed`);
       if (kind && r.value.kind !== kind) throw new Error(`${id} is a ${r.value.kind}, expected ${kind}`);
       return r.value;
     },
@@ -6348,8 +6380,9 @@ export function compile(graph, quick = false, enough = null) {
       if (value.kind === "solid") {
         // which bodies the result has, by the markers of the body it was made from (moved with it if this was a move)
         const from = op.target ? results.get(op.target)?.value : null;
-        let prev = value.tf ? moveMarkers(from?.markers ?? [], value.tf) : from?.markers ?? [];
-        const extras = (op.others ?? []).map((id) => results.get(id)).filter((r) => r && !r.error && r.value.kind === "solid").map((r) => r.value); // (a join: the bodies of the other chains keep their names and their faces' names)
+        const had = value.renamed ?? from?.markers ?? [];
+        let prev = value.tf ? moveMarkers(had, value.tf) : had;
+        const extras = (op.others ?? []).map((id) => results.get(id)).filter((r) => r && (!r.error || r.passed) && r.value.kind === "solid").map((r) => r.value); // (a join: the bodies of the other chains keep their names and their faces' names)
         if (extras.length) prev = [...prev, ...extras.flatMap((v) => v.markers ?? [])];
         const before = prev.map((m) => m.id); // (the bodies there were before this step, for the names of their faces: `nameFaces`)
         if (value.alone !== undefined) prev = prev.filter((m) => m.id === value.alone); // (a pull's region, handed back without the other bodies: it is of this body)
@@ -6383,6 +6416,16 @@ export function compile(graph, quick = false, enough = null) {
       // pulled it is left out, and the body it was to be made on goes on to the steps after it. Losing a round is said and can be made again; losing the pull, or the model after it, was the worse failure (`in_2050`).
       const onto = op.type === "edgeMod" && op.target ? results.get(op.target) : null; // (every round and chamfer is left out when it cannot be made, not only the ones a pull moved: the steps after it that do not need it still build, `in_2617`)
       if (onto?.value?.kind === "solid") { const { note: _note, doubt: _doubt, ...body } = onto.value; results.set(op.id, { value: body, skipped: describeError(e, op), ms: performance.now() - t0, faces: onto.faces, ...(onto.rough ? { rough: true } : {}) }); continue; }
+      // A step with nothing to work on is in error and hands on the body it was given, so the steps after it are still made (`dec_skip_broken_step`). Only the body: nothing the step before said is said again of this one.
+      const before = op.target ? results.get(op.target) : null;
+      if (nothingToMove(op, e, before?.value)) {
+        const from = before.value;
+        const body = { kind: "solid", shape: from.shape, markers: from.markers, ...(from.faceNames ? { faceNames: from.faceNames } : {}) };
+        if (from.faceNames) Object.defineProperty(body, "edgeNames", { get: () => from.edgeNames, enumerable: true, configurable: true });
+        keys.set(op.id, keys.get(op.target)); // (the body is the one before: what comes after is kept by what it was worked out from)
+        results.set(op.id, { value: body, error: describeError(e, op), passed: true, ms: performance.now() - t0, key: before.key, faces: before.faces, ...(before.rough ? { rough: true } : {}) });
+        continue;
+      }
       results.set(op.id, { error: describeError(e, op), ms: performance.now() - t0, ...(e?.detail?.culprits?.length ? { culprits: e.detail.culprits } : {}) });
     } finally {
       mendSpoiled(given, graph, results, quick);
@@ -6391,12 +6434,12 @@ export function compile(graph, quick = false, enough = null) {
   return results;
 }
 
-/** Last op that produced a solid without error. */
+/** Last op that produced a solid without error, or that was left out and handed one on (`dec_skip_broken_step`). */
 export function finalSolid(graph, results) {
   for (let i = graph.ops.length - 1; i >= 0; i--) {
     const r = results.get(graph.ops[i].id);
     if (r && !r.error && r.value.kind === "empty") return null; // the body was deleted
-    if (r && !r.error && r.value.kind === "solid") return { id: graph.ops[i].id, shape: r.value.shape, key: r.key, markers: r.value.markers ?? [], ...(r.value.faceNames ? { faceNames: r.value.faceNames, edgeNames: r.value.edgeNames } : {}) };
+    if (r && (!r.error || r.passed) && r.value.kind === "solid") return { id: graph.ops[i].id, shape: r.value.shape, key: r.key, markers: r.value.markers ?? [], ...(r.value.faceNames ? { faceNames: r.value.faceNames, edgeNames: r.value.edgeNames } : {}) };
   }
   return null;
 }

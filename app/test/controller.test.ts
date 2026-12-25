@@ -13,6 +13,7 @@ import { drawRectangle, drawCircle } from "../src/operation/build.ts";
 import { nextId } from "../src/operation/scene.ts";
 import { projector, basis, position, lookStraight, homeCamera } from "../src/interaction/camera.ts";
 import { BODY_OBJECT, faceName } from "../src/compiler/body.ts";
+import { onFace } from "./onface.ts";
 
 await kernel.init();
 const XY = worldRef("XY");
@@ -93,8 +94,9 @@ test("where things overlap, repeated clicks cycle with 'i of n' instead of looki
   let st = boxState();
   // a shape drawn on the top face with a corner exactly on the body's top corner: two corners at one spot
   const top = Object.values(scene(st.session).parts).find((p) => p.kind === "plane" && p.origin === "body" && p.at[2] === 20)!;
-  let s = run(st.session, { type: "addPart", part: top });
-  const r = drawRectangle(scene(s), top.ref, [20, 10, 20], [10, 0, 20], [1, 0, 0], [0, 1, 0]);
+  const on = onFace(st.session, top.ref);
+  let s = on.s;
+  const r = drawRectangle(scene(s), on.plane, [20, 10, 20], [10, 0, 20], [1, 0, 0], [0, 1, 0]);
   s = run(s, r.command);
   st = createState(s);
   const corner: Vec3 = [20, 10, 20];

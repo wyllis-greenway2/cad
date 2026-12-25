@@ -6,7 +6,7 @@ import { seatedHoles, bodyGoneWith, holeState } from "../operation/holehost.ts";
 import { holeOfStep } from "../operation/fasteners.ts";
 import { adoptHoles, hardwareIn } from "./holeadopt.ts";
 import { markPulls } from "./holecarry.ts";
-import { plainError, canRepick } from "./stepwords.ts";
+import { plainError, canRepick, skippedNamed } from "./stepwords.ts";
 import { suppressSaid } from "./suppress.ts";
 import { ROWS } from "./rows.ts";
 import { actionsFor } from "./actions.ts";
@@ -399,10 +399,10 @@ function inSketch(s: Session, c: Command, tool = false): { c: Command; now: Sess
 
 /** What is said when a change takes away the edge of the body a constraint was to (`in_309`); the change stays. */
 const lostSaid = (lost: readonly string[]): string => `a constraint to an edge of the body has lost it (${lost.join(", ")}): no edge looks like it now; it holds nothing until the body is as it was`;
-const GEAR_LOST = "a gear was placed on a face that is gone or faces another way: it stays where it was";
+const GEAR_LOST = "a gear was placed on a face that is gone or faces another way: it stays where it was. Press Pick again on Gear outline in the History";
 /** What is said of the sketches on a face that a change took away or turned (`in_1978`): one sentence for several (`in_2689`). */
 function adriftSaid(all: readonly (readonly [string, string])[]): string {
-  const gear = (k: string): boolean => k.startsWith("g_"); // (a flat gear has no row of its own, `compiler/compile.ts`)
+  const gear = (k: string): boolean => k.startsWith("g_"); // (a flat gear is listed by its id, `compiler/compile.ts`: its row is `repick.ts`'s)
   if (all.some(([k]) => gear(k))) { const rest = all.filter(([k]) => !gear(k)); return [GEAR_LOST, ...(rest.length ? [adriftSaid(rest)] : [])].join("; "); }
   const name = (k: string): string => `Sketch ${Number(k.replace(/^\D+/, "")) || k}`;
   // (a face cut into pieces that are not level has its own words, `dec_split_face_both_pieces`)
@@ -428,7 +428,9 @@ const matesOffSaid = (off: ReturnType<typeof mateStatus>): string => {
   return off.length === 1 ? `a mate is no longer true (${why}): "Put the mates back" in the ⋯ menu makes them again` : `${off.length} mates are no longer true (${why}): "Put the mates back" in the ⋯ menu makes them again`;
 };
 /** What is said of the steps made before that a change leaves unable to be made (`in_1365`). */
-const cannotBeMadeSaid = (scene: Scene, broke: readonly string[], errors: Record<string, string>): string => `${broke.map((id) => stepRowName(scene, id)).join(", ")} cannot be made any more: ${plainError(errors[broke[0]!], scene)}; undo takes the change back`;
+const cannotBeMadeSaid = (scene: Scene, broke: readonly string[], outcome: Session["outcome"]): string => broke.length && broke.every((id) => outcome.passed?.includes(id)) ? skippedNamed(scene, broke, outcome.errors[broke[0]!]!, true) : `${broke.map((id) => stepRowName(scene, id)).join(", ")} cannot be made any more: ${plainError(outcome.errors[broke[0]!], scene)}; undo takes the change back`;
+/** A step that was there before the command and is now only left out, the rest built (`dec_skip_broken_step`): such a change is not refused or taken back, it is made and the step is said. A step the command makes (`own`) is not: it is refused as any that cannot be made. */
+const onlySkipped = (o: Session["outcome"], id: string, own: readonly string[]): boolean => !!o.passed?.includes(id) && !own.includes(id);
 
 /** What stood before a step was suppressed or unsuppressed, to tell what the change newly left unable to be made or hanging (`suppressTold`). */
 export interface Standing { errors: string[]; skipped: Record<string, string>; lost: string[]; adrift: string[]; matesOff: string[] }
@@ -446,7 +448,7 @@ export function suppressTold(before: Standing, out: Session, what: { id: string;
   const failed = [...Object.keys(out.outcome.errors), ...Object.keys(out.outcome.skipped ?? {})];
   const broke = what.on ? new Set(failed.filter((k) => !before.errors.includes(k) && !(k in before.skipped))).size : 0;
   // what the change itself said, other than the count of steps said here in the suppress's own words
-  const own = [late?.prior ?? null, cannotBeMadeSaid(out.history.scene, Object.keys(out.outcome.errors).filter((k) => !before.errors.includes(k)), out.outcome.errors), leftOutSaid(before.skipped, out.outcome.skipped, out.history)];
+  const own = [late?.prior ?? null, cannotBeMadeSaid(out.history.scene, Object.keys(out.outcome.errors).filter((k) => !before.errors.includes(k)), out.outcome), leftOutSaid(before.skipped, out.outcome.skipped, out.history)];
   let extra = out.message && !own.includes(out.message) ? out.message : null;
   let conflict = out.conflict;
   if (out.outcome.kernel?.stale) return { ...out, ...(late ? {} : { message: extra ? `${suppressSaid(what.name, what.on, 0)}. Also: ${extra}` : suppressSaid(what.name, what.on, 0) }), awaitSuppress: { id: what.id, name: what.name, on: what.on, before } }; // (the answer is still to come: the rest is said when it is here)
@@ -578,7 +580,7 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
   if (!r.ok) return { ...s, message: stepsNamed(s.history.scene, r.error) };
   const next = withHistory({ ...s, sketchNow: stepsOf(c).length && !opts.watchAll ? null : drawn.now }, r.value); // (a step that was made ends the sketch: what is drawn next is a new one)
   // a step the kernel cannot make is refused, not kept to break the steps after it
-  const failed = next.outcome.kernel?.stale ? undefined : steps.find((id) => next.outcome.errors[id] || next.outcome.skipped?.[id]);
+  const failed = next.outcome.kernel?.stale ? undefined : steps.find((id) => (next.outcome.errors[id] && !onlySkipped(next.outcome, id, stepsOf(c))) || next.outcome.skipped?.[id]);
   if (!next.outcome.kernel?.stale && (c.type === "gear" || c.type === "setGear" || c.type === "batch")) { // a spiral bevel gear's own steps that the kernel could not make: the next place of its cones is tried (`spiralretry.ts`)
     const bad = next.history.scene.steps.find((st) => typeof st.params.gear === "string" && next.outcome.errors[st.id]);
     const again = bad ? coneRetry(next.history.scene, c, bad.id, next.outcome.errors[bad.id]!) : null;
@@ -653,8 +655,8 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
   if (doubt) return { ...next, conflict: { culprits: [], victims: doubt.ids }, message: doubt.message };
   if (nowOff.length) return { ...next, conflict: { culprits: [], victims: nowOff.map((m) => m.id) }, message: matesOffSaid(nowOff) };
   // a step made before that this change leaves unable to be made (its figure is gone, a size it needs): said, never silent (`in_1365`); the change stays, and one undo takes it back
-  const broke = next.outcome.kernel?.stale ? [] : Object.keys(next.outcome.errors).filter((id) => !(id in s.outcome.errors) && !steps.includes(id));
-  if (broke.length) return { ...next, conflict: null, message: cannotBeMadeSaid(next.history.scene, broke, next.outcome.errors) };
+  const broke = next.outcome.kernel?.stale ? [] : Object.keys(next.outcome.errors).filter((id) => !(id in s.outcome.errors) && (onlySkipped(next.outcome, id, stepsOf(c)) || !steps.includes(id)));
+  if (broke.length) return { ...next, conflict: null, message: cannotBeMadeSaid(next.history.scene, broke, next.outcome) };
   // a round or a chamfer this change left with nothing to be made on: left out and said; the change stays (`in_2050`)
   const leftOut = next.outcome.kernel?.stale ? null : leftOutSaid(s.outcome.skipped, next.outcome.skipped, next.history);
   if (leftOut) return { ...next, conflict: null, message: leftOut };
@@ -669,7 +671,7 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
   const said = steps.map((id) => now[id]).find((n) => !!n) ?? (next.outcome.kernel?.stale ? undefined : Object.entries(now).find(([id, n]) => !!n && was[id] !== n)?.[1]); // (a step made in a way that is worth saying: a fillet with the edges at its corner, `in_379`; or one that is unsure)
   if (said && !late) return { ...next, conflict: null, checkSeats: undefined, message: said };
   // (a second change made while the first is still awaited: the part answer already knows what the first left out, so what the whole answer is compared with stays as it was before both, and it is still said)
-  const awaited = late && s.checkSteps ? { outcome: { ...next.outcome, skipped: s.outcome.skipped, notes: s.outcome.notes, doubts: s.outcome.doubts, marks: s.outcome.marks } } : {};
+  const awaited = late && s.checkSteps ? { outcome: { ...next.outcome, passed: s.outcome.passed, skipped: s.outcome.skipped, notes: s.outcome.notes, doubts: s.outcome.doubts, marks: s.outcome.marks } } : {};
   return { ...next, ...awaited, conflict: null, checkSteps: late ? steps : undefined, fallback: late ? opts.fallback : undefined, checkSeats: next.outcome.kernel?.stale && seats.length ? seats : undefined };
 }
 /**
@@ -697,14 +699,14 @@ function refreshed(s: Session): Session {
   snapshots[h.cursor] = scene;
   const derived = withHistory(s, { ...h, scene, snapshots }, s.message);
   // a part answer (the shape before its section cut, or some of the parts) already knows what was left out and made another way: what the whole answer is compared with stays as it was before the change, so it is still said
-  const now = derived.outcome.kernel?.stale && s.checkSteps ? { ...derived, outcome: { ...derived.outcome, skipped: s.outcome.skipped, notes: s.outcome.notes, doubts: s.outcome.doubts, marks: s.outcome.marks } } : derived;
-  // the answer for the last step has come and it could not be made: it is taken back (it was shown before the answer came), and the reason says why
-  const failed = !now.outcome.kernel?.stale ? (s.checkSteps ?? []).find((id) => now.outcome.errors[id] || now.outcome.skipped?.[id]) : undefined;
+  const now = derived.outcome.kernel?.stale && s.checkSteps ? { ...derived, outcome: { ...derived.outcome, passed: s.outcome.passed, skipped: s.outcome.skipped, notes: s.outcome.notes, doubts: s.outcome.doubts, marks: s.outcome.marks } } : derived;
   // the change the answer is about is the thing last done. At the end of the history that is the last command of the list, or, after a number of an earlier step was changed by its pencil (the model is back at the
   // end when the answer comes), a command in the middle of it (`History.order`, `in_2801` after review): `mid`. What is taken back or made again below is that command, not the last of the list.
   const done = h.cursor === h.commands.length && !h.inserting ? lastDoneAt(h) : h.cursor - 1;
   const mid = done >= 0 && done < h.cursor - 1;
   const last = h.commands[mid ? done : h.cursor - 1];
+  // the answer for the last step has come and it could not be made: it is taken back (it was shown before the answer came), and the reason says why. A step made before that is only left out is kept (`onlySkipped`)
+  const failed = !now.outcome.kernel?.stale ? (s.checkSteps ?? []).find((id) => (now.outcome.errors[id] && !onlySkipped(now.outcome, id, last ? stepsOf(last) : [])) || now.outcome.skipped?.[id]) : undefined;
   const badGear = !now.outcome.kernel?.stale && last && (last.type === "gear" || last.type === "setGear" || last.type === "batch") ? now.history.scene.steps.find((st) => typeof st.params.gear === "string" && now.outcome.errors[st.id])?.id : undefined;
   const spiralAgain = badGear && last ? coneRetry(now.history.scene, last, badGear, now.outcome.errors[badGear] ?? "") : null; // (a spiral bevel gear the kernel could not cut: the next place of its cones is tried, `spiralretry.ts`)
   if (spiralAgain && !mid) return run(refresh({ ...withHistory(s, undo(h)), checkSteps: undefined, fallback: undefined }), spiralAgain);
@@ -774,8 +776,11 @@ function refreshed(s: Session): Session {
   const said = doubt ? doubt.message : off.length ? (off.length === 1 ? "a mate is not true and could not be put back with the change (it may be at odds with another mate, or a face is gone)" : `${off.length} mates are not true and could not be put back with the change (it may be at odds with another mate, or a face is gone)`) : now.message;
   const leftOut = !now.outcome.kernel?.stale && s.checkSteps ? leftOutSaid(s.outcome.skipped, now.outcome.skipped, now.history) : null; // (the answer came after the change was shown)
   const noted = !now.outcome.kernel?.stale && s.checkSteps ? Object.entries(saidOf(now.outcome)).find(([id, n]) => !!n && saidOf(s.outcome)[id] !== n)?.[1] : undefined; // (a step that is now made in a way worth saying: a round that became a region, `in_379`)
+  // (a step the change newly left out, seen only now that the answer is here)
+  const passedNow = !now.outcome.kernel?.stale && s.checkSteps ? (now.outcome.passed ?? []).filter((id) => !s.outcome.passed?.includes(id)) : [];
+  const skippedNow = passedNow.length ? cannotBeMadeSaid(now.history.scene, passedNow, now.outcome) : null;
   const unseated = fresh && s.checkSeats ? unseatedSaid(s.checkSeats, now.history.scene) : null;
-  return { ...now, checkPlace: fresh ? undefined : s.checkPlace, message: unseated ?? leftOut ?? noted ?? said, checkSeats: fresh ? undefined : s.checkSeats, checkSteps: now.outcome.kernel?.stale ? s.checkSteps : undefined, fallback: now.outcome.kernel?.stale ? s.fallback : undefined, modeFrom: now.outcome.kernel?.stale ? s.modeFrom : undefined };
+  return { ...now, checkPlace: fresh ? undefined : s.checkPlace, message: unseated ?? skippedNow ?? leftOut ?? noted ?? said, checkSeats: fresh ? undefined : s.checkSeats, checkSteps: now.outcome.kernel?.stale ? s.checkSteps : undefined, fallback: now.outcome.kernel?.stale ? s.fallback : undefined, modeFrom: now.outcome.kernel?.stale ? s.modeFrom : undefined };
 }
 /** Ctrl+Z and Ctrl+Y (`in_2023`): at the end, the step is taken off the list and put back on it; `undoLast` and `redoLast` only move the cursor, for what looks at the model one step back. */
 // (with nothing to take back or put back the session is left as it is and that is said, `in_2689`, `print-redo-nothing-says-redid`, `change-undo-words-and-empty-undos`: the scene was derived again all the same, a new object, which the page took for a change and called "Undid: a change" / "Redid: a change")

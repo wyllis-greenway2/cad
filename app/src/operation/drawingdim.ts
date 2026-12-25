@@ -77,6 +77,35 @@ export function pickAt(d: Drawing, lines: Record<string, ViewPieces>, p: readonl
   return best;
 }
 // ---- finding a thing again ----
+/** How far apart two things of one kind are, as a thing is looked for again. */
+function apartRefs(q: DimRef, r: DimRef): number {
+  if (q.k === "point" && r.k === "point") return len(sub(q.p, r.p));
+  if (q.k === "line" && r.k === "line") return Math.min(Math.max(len(sub(q.a, r.a)), len(sub(q.b, r.b))), Math.max(len(sub(q.a, r.b)), len(sub(q.b, r.a))));
+  if (q.k === "curve" && r.k === "curve") return q.full === r.full ? len(sub(q.c, r.c)) + Math.abs(q.r - r.r) : Infinity;
+  return Infinity;
+}
+/** Every thing of a view of the kind of `r`. */
+const ofKind = (r: DimRef, g: Geo): DimRef[] => r.k === "point" ? g.points.map((p) => ({ k: "point", p })) : r.k === "line" ? g.lines.map((l) => ({ k: "line", a: l.a, b: l.b })) : g.curves.map((c) => ({ k: "curve", c: c.c, r: c.r, full: c.full }));
+/** How near a thing is looked for again: a tenth of the view's size. */
+const reachIn = (pieces: ViewPieces, hidden: boolean): number => { const e = extentOf(pieces, hidden); return Math.max(0.5, e ? 0.1 * Math.hypot(e.max[0] - e.min[0], e.max[1] - e.min[1]) : 1); };
+/** The most of the other things near one that a dimension keeps. */
+const OTHERS_MOST = 8;
+/**
+ * The other things that stand within reach of each end of a dimension (`Dimension.others`): the views' lines have no names, so this is what says later that the thing taken is not the one measured but one that was
+ * already there beside it. Nothing while the view is not made.
+ */
+function withOthers(m: Dimension, pieces: ViewPieces | undefined, hidden: boolean): Dimension {
+  const { others: _was, ...rest } = m;
+  if (!pieces || pieces.pending) return rest;
+  const g = geoOf(pieces, hidden), tol = reachIn(pieces, hidden);
+  const near = (r: DimRef): DimRef[] => {
+    const out: DimRef[] = [];
+    for (const q of ofKind(r, g).filter((q) => apartRefs(q, r) > 1e-3 && apartRefs(q, r) <= tol).sort((x, y) => apartRefs(x, r) - apartRefs(y, r))) if (out.length < OTHERS_MOST && !out.some((o) => apartRefs(o, q) <= 1e-3)) out.push(q);
+    return out;
+  };
+  const a = near(m.a), b = m.b ? near(m.b) : [];
+  return a.length || b.length ? { ...rest, others: { ...(a.length ? { a } : {}), ...(b.length ? { b } : {}) } } : rest;
+}
 /** `tie`: another thing fits about as well; `near`: another is comparably close, though the one taken fits better. */
 interface Found { ref: DimRef; tie: boolean; near: boolean }
 function resolveRef(r: DimRef, g: Geo, tol: number): Found | null {
@@ -98,12 +127,15 @@ function resolveDim(m: Dimension, lines: Record<string, ViewPieces>, d: Drawing)
   const view = d.views.find((v) => v.id === m.view);
   const pieces = lines[m.view];
   if (!view || !pieces || pieces.pending) return { dim: m, lost: false, unsure: false }; // (the views are not made yet: as it was)
-  const e = extentOf(pieces, view.hidden), tol = Math.max(0.5, e ? 0.1 * Math.hypot(e.max[0] - e.min[0], e.max[1] - e.min[1]) : 1);
+  const tol = reachIn(pieces, view.hidden);
   const g = geoOf(pieces, view.hidden);
   const a = resolveRef(m.a, g, tol), b = m.b ? resolveRef(m.b, g, tol) : null;
   // (two ends that were apart and are now found as one thing: one of them is gone and the other stood in for it)
   if (!a || (m.b && !b) || a.tie || b?.tie || (b && m.b && JSON.stringify(a.ref) === JSON.stringify(b.ref) && JSON.stringify(m.a) !== JSON.stringify(m.b))) return { dim: m, lost: true, unsure: false };
-  return { dim: { ...m, a: a.ref, ...(b ? { b: b.ref } : {}) }, lost: false, unsure: a.near || !!b?.near };
+  // (not where it was, and where one of the others stood when the dimension was made)
+  const stoodIn = (found: DimRef, was: DimRef, others: DimRef[] | undefined): boolean => apartRefs(found, was) > 1e-3 && !!others?.some((o) => apartRefs(found, o) <= 1e-3);
+  const unsure = a.near || !!b?.near || stoodIn(a.ref, m.a, m.others?.a) || (!!b && stoodIn(b.ref, m.b!, m.others?.b));
+  return { dim: { ...m, a: a.ref, ...(b ? { b: b.ref } : {}) }, lost: false, unsure };
 }
 
 // ---- what a dimension measures ----
@@ -275,7 +307,7 @@ const unsureDims = new WeakMap<Drawing, Set<string>>();
 export const dimensionUnsure = (d: Drawing, id: string): boolean => unsureDims.get(d)?.has(id) ?? false;
 /** "Keep it" on a dimension with a "?": the things it took are recorded as what it measures, so it is sure until another comes as near. A dimension that is lost or sure is left as it is. */
 export function withKept(d: Drawing, id: string, lines: Record<string, ViewPieces>): Drawing {
-  return { ...d, dims: (d.dims ?? []).map((m) => { if (m.id !== id) return m; const r = resolveDim(m, lines, d); return r.unsure && !r.lost ? r.dim : m; }) };
+  return { ...d, dims: (d.dims ?? []).map((m) => { if (m.id !== id) return m; const r = resolveDim(m, lines, d); return r.unsure && !r.lost ? withOthers(r.dim, lines[m.view], !!d.views.find((v) => v.id === m.view)?.hidden) : m; }) };
 }
 export function dimensionItems(d: Drawing, lines: Record<string, ViewPieces>, o: { selected?: string | null; draft?: { view: string; a: DimRef; b?: DimRef; at: P } | null; noteDraft?: { view: string; tip: [number, number]; more?: [number, number][]; at: P; text?: string } | null; /** the note whose words are in the box */ editing?: string | null; drag?: { id: string; at: P; elbow?: boolean } | null } = {}): DimItem[] {
   const placed = new Map(layout(d, lines).map((p) => [p.view.id, p]));
@@ -348,8 +380,8 @@ const arcD = (o: Extract<Op, { k: "arc" }>, H: number): string => {
 /** A dimension's id in a drawing that is not used yet. */
 const nextDimId = (d: Drawing): string => { let n = 1; const ids = new Set((d.dims ?? []).map((m) => m.id)); while (ids.has(`dim${n}`)) n++; return `dim${n}`; };
 /** A dimension put on the drawing, its place given in the view's frame. */
-export function withDimension(d: Drawing, view: string, a: DimRef, b: DimRef | undefined, at: P): Drawing {
-  return { ...d, dims: [...(d.dims ?? []), { id: nextDimId(d), view, a, ...(b ? { b } : {}), at }] };
+export function withDimension(d: Drawing, view: string, a: DimRef, b: DimRef | undefined, at: P, lines?: Record<string, ViewPieces>): Drawing {
+  return { ...d, dims: [...(d.dims ?? []), withOthers({ id: nextDimId(d), view, a, ...(b ? { b } : {}), at }, lines?.[view], !!d.views.find((v) => v.id === view)?.hidden)] };
 }
 /** A dimension or a note taken off the sheet. */
 export const withoutDimension = (d: Drawing, id: string): Drawing => {

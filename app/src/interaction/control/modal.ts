@@ -71,7 +71,7 @@ import { faceEdit, linkedSideHeld, sharedSideOf } from "../faceedit.ts";
 import { doParamRemove, doStepGo, stepChangedLater, doStepEnd, againstWay } from "./history.ts";
 import { bodiesOfSelection } from "../objects.ts";
 import { bodyLabel, constraintOwners, sketchLabel, stepOfBody, cutMates, cutHead, cutLabel, doubtOf, toolSketches } from "../panels.ts";
-import { plainError, brokenError, canRepick } from "../stepwords.ts";
+import { plainError, brokenError, canRepick, skippedNamed } from "../stepwords.ts";
 import { keepCommand } from "../keep.ts";
 import { startRepick } from "../repick.ts";
 import type { AppState } from "./state.ts";
@@ -90,7 +90,7 @@ import { featureSaid, featOfStep, repeatWhat } from "../featurerepeat.ts";
 import { pivotCommands, patternCommand, patternValues, liveRepeat, repeatApply, repeatCancel, repeatTyped, advanceHelp } from "../pattern.ts";
 import type { Repeat } from "../pattern.ts";
 import type { Op } from "../operations.ts";
-import { BODY_OBJECT } from "../engine.ts";
+import { GEAR_ADRIFT, BODY_OBJECT } from "../engine.ts";
 import { setLineLength } from "../lengths.ts";
 import { withSession, animateTo, planeView } from "./state.ts";
 import { turnToPlane, onSectionSketchPlane, sectionToSketchOn } from "./section.ts";
@@ -1652,6 +1652,10 @@ export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "
   const mate = sceneOf(s.session).relations.some((r) => r.id === id && r.kind === "mate"); // (a mate's row has its own "Pick again" and "Keep it", `matepick.ts`)
   if (act === "repick") return mate ? startMatePick(s, id) : startRepick(s, id);
   if (act === "keep") return mate ? doMateKeep(s, id) : doKeep(s, id);
+  if (id.startsWith("gear:") && act === "select") { // (the row of a flat gear whose face is lost: its outline is selected and the row says why)
+    const parts = Object.values(sceneOf(s.session).parts).filter((p) => p.origin === "drawn" && p.ref.startsWith(`d/${id.slice(5)}.`) && (p.kind === "line" || p.kind === "circle")).map((p) => p.ref);
+    return withSession({ ...s, stepSel: null, menu: null }, { ...s.session, click: { ...s.session.click, selection: parts }, message: GEAR_ADRIFT });
+  }
   if (s.panel === "fits") { // (the rows of the clearance list: a group or a clearance, `dec_clearance_tool`)
     const [kind, name] = [id.slice(0, 5), id.slice(5)];
     if (act === "remove") return doFit(s, kind === "fitg:" ? "removeGroup" : "removeClearance", name);
@@ -1684,7 +1688,7 @@ export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "
     // a step that could not be made says why when its row is chosen, in the same words as its row (`in_2689`, `change-broken-step-gives-no-reason-and-no-repair`; `dec_broken_and_rolled_back_say_so` point 2)
     const name = sc.names?.[cutHead(sc, id)] ?? cutLabel(sc, sc.steps.find((x) => x.id === id)!), bad = brokenError(s.session.outcome.errors[id], canRepick(s.session.history, id), sc), out = plainError(s.session.outcome.skipped?.[id], sc);
     if (isSuppressed(sc.steps.find((x) => x.id === id))) return withSession({ ...s, stepSel: id, peekSketch: null }, { ...s.session, click: { ...s.session.click, selection: [] }, message: `${name} is suppressed: the model is made without it. Its row's icon restores it` }); // (a suppressed step made nothing that could be lit, `dec_feature_history_rows`)
-    return withSession({ ...s, stepSel: id, peekSketch: null }, { ...s.session, click: { ...s.session.click, selection: [...new Set(cutMates(sc, id).flatMap((m) => partsOfStep(sc, m)))] }, message: bad ? `${name} could not be made: ${bad}` : out ? `${name} was left out, the model goes on without it: ${out}` : doubtOf(sc, s.session.outcome.doubts, id) ?? null }); // (and an unsure one why it is unsure)
+    return withSession({ ...s, stepSel: id, peekSketch: null }, { ...s.session, click: { ...s.session.click, selection: [...new Set(cutMates(sc, id).flatMap((m) => partsOfStep(sc, m)))] }, message: bad && s.session.outcome.passed?.includes(id) ? skippedNamed(sc, [id], s.session.outcome.errors[id]!) : bad ? `${name} could not be made: ${bad}` : out ? `${name} was left out, the model goes on without it: ${out}` : doubtOf(sc, s.session.outcome.doubts, id) ?? null }); // (and an unsure one why it is unsure)
   }
   if (act === "link") return doLinkStep(s, id);
   if (act === "suppress") return doSuppress(s, id); // (the suppress icon of a step's row, `dec_feature_history_rows`, `in_2704`)

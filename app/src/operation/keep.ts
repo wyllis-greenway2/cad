@@ -2,6 +2,7 @@
 import type { Scene } from "./scene.ts";
 import type { Command } from "./commands.ts";
 import { curveNames } from "./projection.ts";
+import { redescribed } from "./anchors.ts";
 
 /** A curve, or an anchor without its flag, as text (its numbers to a hundred-thousandth: a replay may differ in the last places). */
 export const asKept = (x: unknown): string => JSON.stringify(x, (k, v) => (k === "guessed" ? undefined : typeof v === "number" ? Math.round(v * 1e5) / 1e5 + 0 : v));
@@ -25,7 +26,7 @@ export function keepChoice(s: Scene, c: Extract<Command, { type: "keepChoice" }>
         const a = anchors?.[q.ref];
         if (q.id !== rel.id || !a?.guessed || q.was !== asKept(a)) continue;
         const { guessed: _was, ...rest } = a;
-        anchors = { ...anchors, [q.ref]: rest };
+        anchors = { ...anchors, [q.ref]: redescribed(s, q.ref, rest) };
       }
       return anchors === rel.anchors ? rel : { ...rel, anchors: anchors! };
     }) };

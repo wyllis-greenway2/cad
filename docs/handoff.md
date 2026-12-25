@@ -11148,6 +11148,53 @@ Naming gaps, stage 1: mates (`operation/mates.ts`, `test/materef.test.ts`, `dec_
 
 `in_3510`: the human's shop and customization idea recorded in `idea_list.md`; nothing decided. No app code, no tests; `check_docs` run.
 
-## Handoff 3076 — 2026-12-25
+## Handoff 3077 — 2026-12-25
 
-`in_3511`: asked how to build a foundation for organic shapes; the AI proposed a hybrid (`q_organic_shapes`, open). `claude/gifted-bohr-8sxhqq` was fast-forwarded to `claude/exciting-ptolemy-rdfums` and the record is on it. No app code, no tests; `check_docs` run.
+Stage 1 of the skip fix (`in_3512`, `dec_skip_broken_step`, provisional): a move, turn or scale whose body is gone is skipped and marked, the rest builds, exports say so. Reviewed by reading; **no test was run**. Typecheck, check_docs, check_i18n and check_words pass. On the working branch only: not merged into the main line until the owner allows the targeted tests. Stage 2 (choose the object again) is not built.
+
+## Handoff 3078 — 2026-12-25
+
+The skip fix was tested on the owner's word (`in_3513`): 411 of 412 related tests (the one failure is the pinned `draftmove`), and a headless page check on desktop and phone size that found one fault (the export warning folded away on a phone), mended. On the working branch; not yet merged into the main line.
+
+## Handoff 3079 — 2026-12-25
+
+The skip fix merged into the main line on the owner's word (`in_3514`).
+
+## Handoff 3080 — 2026-12-25
+
+`in_3515`: the human's network, costing and live quote idea recorded in `idea_list.md`; nothing decided. No app code, no tests; `check_docs` run.
+
+## Handoff 3081 — 2026-12-25
+
+`in_3516`: subject cut-out in `prototypes/line-art` (U2-Netp with onnxruntime-web, `build.py`); good on the four photos, wrong on the drawing. Licences recorded; the training pictures' terms are not looked at. `app/` not touched.
+
+## Handoff 3082
+`in_3517`: targeted test of pie slices. **Run:** node scripts on plate, disc with a hole, L, U, cylinder, tube, mesh sphere (no piece over 220 mm in any cut; refused where none fits), turning, − and +, a part grown under a split; one browser run on a solid disc (turn, cut, no errors). Found and fixed: the fit search's 1 degree steps asked for one slice more than needed. **Open:** mesh cutting speed; the refusal does not say what core would do.
+
+## Handoff 3083 — 2026-12-25
+
+`in_3518`: line art in the Scan screen (`dec_scan_line_art`). Typecheck, check_docs, check_i18n, check_words and check_layers only; **never run in the app**. No subject cut-out.
+
+## Handoff 3084 — 2026-12-25
+
+Naming gaps, stage 2: the other silent guesses. Two review rounds (the first found two wrong switches, the second two more; all mended). Seven new test files pass. New stored fields `eranked`, `pbox`. No page check (no new control or text). `gizmo`, `orient` and `scalepoint` tests fail on the main line since `in_3499`; pinned in the roadmap. Next: the missing Pick again cases.
+
+## Handoff 3085 — 2026-12-25
+
+`in_3520`: removed the face-name way of placing a sketch (`dec_one_way_on_face`), which mends the live-against-reopen difference. Two independent checks found no blocking fault. Related test files run as the owner allowed; `gizmo`, `scalepoint`, `suggestmates` and one `revolve` test fail as they did without the change. Not tried in a browser. **Next:** the owner tries drawing on faces and hole Points in the app.
+
+## Handoff 3086 — 2026-12-25
+
+Naming gaps, stage 3 and end of the run ("close the gaps, start with mates"): Pick again for a carried wall and a flat gear; the turned-drawing message; an automatic drawing mend built, found unsafe by review and removed. Related test files pass after the merge with `dec_one_way_on_face`. Page check of the wall and gear picks at desktop and phone size. Left items are in the roadmap.
+
+## Handoff 3087 — 2026-12-25
+
+"Do all five" on the file doctor (`in_3507`). Curved boundaries (a smooth curve through points on both surfaces), flat faces made on their known plane, a crashing face repair no longer ends the restore, and a restored solid is held to what it draws: the library goes from 290 to 307 of 331. Fixed a part vanishing on a push or pull, with no message: a failed join on an outward pull, and an empty cutting region, were both read as "the body cut away" (`dec_push_safety_net`). Tried in the browser (import, Restore, preview, apply, pull a face; a part that cannot be converted keeps its mesh and says so). Outside files: 45 Prusa MK3S STLs, and coordinates rounded to 0.001 mm with the triangles reordered (138 of 140). Open points are in the roadmap bullet. Checks run: typecheck, check_docs, check_layers and node scripts; no `npm test`.
+
+## Handoff 3088 — 2026-12-25
+
+`in_3522`: asked how to build a foundation for organic shapes; the AI proposed a hybrid (`q_organic_shapes`, open). `claude/gifted-bohr-8sxhqq` was fast-forwarded to `claude/exciting-ptolemy-rdfums` and the record is on it. No app code, no tests; `check_docs` run.
+
+## Handoff 3089 — 2026-12-25
+
+`in_3522, in_3523, in_3524`: discussion of mesh, cage and how a mesh side would meet the kernel (`q_organic_shapes`, open). No app code, no tests; `check_docs` run.
