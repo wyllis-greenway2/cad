@@ -14720,3 +14720,8 @@ The answer to "Should I look into the older fault where a saved file can reopen 
 Surface clearance: edges are picked where the grey body shows them; renaming in the clearance lists as in the History rows (with a screenshot of an edge lit inside a hole).
 
 > Okay a few more problems, I noticed that the edge doesn't select the edge of the grey body, it selects an edge floating in space back where the grey body used to be. Also it is really hard to select a group or clearance from the drop down because it instantly just goes to changing the name on most areas you can click on. Lets have it reuse the same rename code that history rows use where you need to double click or long press in order to get into the rename area.
+
+## in_3505 — 2026-12-25 — approval
+Answering "Which should come next, checking the freeze fix or starting the video prototype?" (`dec_scan_part`).
+
+> Check the freeze fix

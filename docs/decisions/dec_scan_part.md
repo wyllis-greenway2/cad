@@ -21,8 +21,10 @@ square gasket fair; a thin glossy ring poor (glare); a pale-middled ring wrong (
 takes up to 20 s on a part with many pieces and holds the page (the trace itself 2 to 5 s); a photo of several gaskets or a large head
 gasket can hold it past 30 s; only the largest object of a photo is taken; the view does not move to the new sketch.
 
-**Freeze mended (same day, not yet run):** the trace and the cleanup run in a thread of their own (`scan-worker.ts`), and the cleanup's
-distance checks skip what cannot change the answer (`compiler/phototrace.mjs`).
+**Freeze mended and checked (same day):** the trace and the cleanup run in a thread of their own (`scan-worker.ts`), and the cleanup's
+distance checks skip what cannot change the answer (`compiler/phototrace.mjs`). The drawings are the same as before; the page no longer stalls while
+tracing (at most 53 ms). The cleanup went from 2 to 58 s down to 0.1 to 1.5 s on the parts tried. Still slow, in the background: a whole
+head gasket photo (19 s, a dial change 13 s) and a busy line drawing (54 s, 57 s); Make sketch holds the page about 1 s on those two.
 
 ## Rationale
 
