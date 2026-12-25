@@ -11040,3 +11040,7 @@ Safety net and refused push (`dec_push_safety_net`). Stress test with node scrip
 ## Handoff 3049 — 2026-12-25
 
 `in_3487`, overnight naming run, stage 2: silent guesses are now flagged, reported lost or left out. 141 related test files run one at a time, 140 pass (`draftmove` 17 failed before too); typecheck, words, docs pass. No page check. Limits in the roadmap. Next: leftovers, then divided faces and repeat copies, then Pick again in more places.
+
+## Handoff 3050 — 2026-12-25
+
+Overnight run, wave 2 (`in_3488`): dismissible messages and Restore waiting on a file read; clearance holes stopping above a thread; kept originals of reduced meshes; units followed everywhere but the leftovers in the roadmap. Each reviewed by a second agent. Merged with the naming work (`b4090bda8`); one conflict in `main.ts`. On the merged code: typecheck, layers, check_i18n, check_words, check_docs and the 10 changed test files (145 tests) pass; the full suite was not run.
