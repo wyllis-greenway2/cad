@@ -14986,3 +14986,9 @@ Answering "Do you accept the plan's four recommended answers so stage 0 can star
 Answering "Should I merge it into `claude/exciting-ptolemy-rdfums`?" (the mesh bodies and Carve face, `dec_mesh_bodies`, `q_organic_shapes`; none of it had been run).
 
 > Merge into main line
+
+## in_3556 — 2026-12-25 — directive
+
+> Fix all four
+
+Asked whether the naming stress test and the test files of the changed areas may be run (not the full suite), the owner chose: "Yes, run them (Recommended)".
