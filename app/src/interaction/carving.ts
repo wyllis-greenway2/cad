@@ -28,7 +28,7 @@ export function carveFaces(s: Scene, selection: readonly Ref[]): { ok: true; fac
   if (picked[1]) return angled(picked[1]) ? { ok: true, face: text(face), from: text(picked[1]) } : { ok: false, why: "the second face has to meet the first at an angle" };
   const near = Object.keys(s.parts).flatMap((r) => { const f = faceAt(s, r as Ref); return f && angled(f) ? [f] : []; })
     .sort((a, b) => Math.abs(a.n[2]!) - Math.abs(b.n[2]!) || a.n[0]! - b.n[0]! || a.n[1]! - b.n[1]!);
-  return near[0] ? { ok: true, face: text(face), from: text(near[0]) } : { ok: false, why: "this body has no flat side face to count the pattern from: select one as the second face" };
+  return near[0] ? { ok: true, face: text(face), from: text(near[0]) } : { ok: false, why: "no flat side face to count from: select one as the second face" };
 }
 
 export function carveDialog(v: CarveOptions): Dialog {

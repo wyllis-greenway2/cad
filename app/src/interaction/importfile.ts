@@ -180,7 +180,7 @@ function importMeshBody(s: Session, name: string, given: readonly Mesh[], notes:
   }
   const done = run(s, { type: "addStep", step: { id: nextId(scene, "s"), type: "importMesh", parts: [], params: { data: packShells(shells), mesh: 1, crumbs: 0, smooth: 0, name, ...(orig ? { orig } : {}) } } });
   if (sceneOf(done).steps.length === scene.steps.length) return { ok: false, error: done.message ?? "the mesh could not be imported" };
-  return { ok: true, session: done, message: `imported ${name} as a mesh body of ${triangles().toLocaleString("en-US")} triangles: it can be moved, cut, joined and split, but its surface has no faces to push or fillet${notes.length ? `; ${[...new Set(notes)].join("; ")}` : ""}` };
+  return { ok: true, session: done, message: `imported ${name} as a mesh body of ${triangles().toLocaleString("en-US")} triangles: no faces to push or fillet${notes.length ? `; ${[...new Set(notes)].join("; ")}` : ""}` }; // words:ok one import report: what came in, and what a mesh body does not have
 }
 
 /** Bring an STL or a 3MF in as bodies (`dec_import_mesh`): each closed shell is a body made of faces that are its triangles (the flat areas joined), with no history. The mesh is cleaned here and kept in the step. */
