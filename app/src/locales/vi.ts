@@ -6834,4 +6834,8 @@ export const VI: Record<string, string> = {
   "this face cannot take the sketch: choose another face": "mặt này không nhận được bản phác: hãy chọn mặt khác",
   "a cut added earlier in the history divided this face again: delete this step and make it again": "một nhát cắt thêm trước đó lại chia mặt này: xóa bước này và làm lại",
   "the face this gear was placed on is gone or faces another way: it stays where it was": "mặt đặt bánh răng này đã mất hoặc quay hướng khác: bánh răng ở nguyên chỗ cũ",
+  "the body's middle changed since it was turned: the drawing may show off its face": "tâm khối đã đổi từ sau khi xoay: hình vẽ có thể hiện lệch khỏi mặt",
+  "a gear was placed on a face that is gone or faces another way: it stays where it was": "mặt đặt bánh răng không còn hoặc quay hướng khác: bánh răng vẫn ở chỗ cũ",
+  "a cut added earlier in the history divided this face again": "một đường cắt thêm vào phần trước của lịch sử đã chia mặt này lần nữa",
+  "choosing a face": "việc chọn mặt",
 };

@@ -6834,4 +6834,8 @@ export const DA: Record<string, string> = {
   "this face cannot take the sketch: choose another face": "denne flade kan ikke tage skitsen: vælg en anden",
   "a cut added earlier in the history divided this face again: delete this step and make it again": "et tidligere indsat snit har delt fladen igen: slet dette trin, og lav det igen",
   "the face this gear was placed on is gone or faces another way: it stays where it was": "tandhjulets flade er væk eller vender anderledes: det bliver, hvor det var",
+  "the body's middle changed since it was turned: the drawing may show off its face": "kroppens midte er ændret siden drejningen: tegningen kan vises uden for sin flade",
+  "a gear was placed on a face that is gone or faces another way: it stays where it was": "fladen under et tandhjul er væk eller vender en anden vej: det bliver, hvor det var",
+  "a cut added earlier in the history divided this face again": "et snit tilføjet tidligere i historikken delte denne flade igen",
+  "choosing a face": "valg af en flade",
 };

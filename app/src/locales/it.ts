@@ -6834,4 +6834,8 @@ export const IT: Record<string, string> = {
   "this face cannot take the sketch: choose another face": "questa faccia non può ricevere lo schizzo: scegline un’altra",
   "a cut added earlier in the history divided this face again: delete this step and make it again": "un taglio aggiunto prima ha diviso di nuovo questa faccia: elimina questo passo e rifallo",
   "the face this gear was placed on is gone or faces another way: it stays where it was": "la faccia di questo ingranaggio non c’è più o è rivolta altrove: resta dov’era",
+  "the body's middle changed since it was turned: the drawing may show off its face": "il centro del corpo è cambiato dopo la rotazione: il disegno può apparire fuori dalla sua faccia",
+  "a gear was placed on a face that is gone or faces another way: it stays where it was": "la faccia di un ingranaggio è sparita o è rivolta altrove: resta dov'era",
+  "a cut added earlier in the history divided this face again": "un taglio aggiunto prima nella cronologia ha diviso di nuovo questa faccia",
+  "choosing a face": "scelta di una faccia",
 };

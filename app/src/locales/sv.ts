@@ -6834,4 +6834,8 @@ export const SV: Record<string, string> = {
   "this face cannot take the sketch: choose another face": "denna yta kan inte ta skissen: välj en annan",
   "a cut added earlier in the history divided this face again: delete this step and make it again": "ett tidigare tillagt snitt har delat ytan igen: ta bort steget och gör det igen",
   "the face this gear was placed on is gone or faces another way: it stays where it was": "kugghjulets yta är borta eller vänd åt annat håll: det står kvar där det var",
+  "the body's middle changed since it was turned: the drawing may show off its face": "kroppens mitt har ändrats sedan den vreds: ritningen kan visas utanför sin yta",
+  "a gear was placed on a face that is gone or faces another way: it stays where it was": "kugghjulets yta är borta eller vänd åt annat håll: hjulet ligger kvar",
+  "a cut added earlier in the history divided this face again": "ett snitt som lagts till tidigare i historiken delade den här ytan igen",
+  "choosing a face": "val av en yta",
 };

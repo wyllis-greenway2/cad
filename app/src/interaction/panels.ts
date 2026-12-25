@@ -387,13 +387,13 @@ export function stepsBehind(h: History): number {
   return end.steps.filter((x) => !here.has(x.id) && cutHead(end, x.id) === x.id /* (one Cut of the Fastener tool is one row) */).length || h.commands.length - h.cursor; // (no step among what comes after: the commands, as before, so the mark is still there)
 }
 /** How many rows of the History list are marked as not made (`in_2689`, `change-broken-step-gives-no-reason-and-no-repair`): steps that could not be made or were left out, sketches whose face is gone, steps that could not be made again after a change before them. */
-export const rowsBroken = (h: History, outcome: { errors: Record<string, string>; skipped?: Record<string, string>; adrift?: Record<string, string> }): number => new Set([...Object.keys(outcome.errors), ...Object.keys(outcome.skipped ?? {})]).size + Object.keys(outcome.adrift ?? {}).length + (h.failed?.size ?? 0);
+export const rowsBroken = (h: History, outcome: { errors: Record<string, string>; skipped?: Record<string, string>; adrift?: Record<string, string> }): number => new Set([...Object.keys(outcome.errors), ...Object.keys(outcome.skipped ?? {})]).size + Object.keys(outcome.adrift ?? {}).filter((k) => !h.scene.gears?.some((g) => g.id === k) /* (a gear with no step has no row to show: the message says it, `adriftSaid`) */).length + (h.failed?.size ?? 0);
 /** Why a row is unsure: its step's doubt (of any step of a Cut's one row), or its sketch's (`sk:`). */
 export const doubtOf = (scene: Scene, doubts: Readonly<Record<string, string>> | undefined, id: string): string | undefined => cutMates(scene, id).map((m) => doubts?.[m]).find((d) => !!d);
 /** The rows of the History and Sketches lists with the unsure ones marked. A step that is not made, or comes after the point shown, is not marked. */
 export function markUnsure(p: Panel | null, scene: Scene, doubts: Readonly<Record<string, string>> | undefined): Panel | null {
   if (!p || !doubts || (p.kind !== "history" && p.kind !== "sketches")) return p;
-  return { ...p, rows: p.rows.map((r): PanelRow => { const unsure = r.error || r.future || r.suppressed ? undefined : doubtOf(scene, doubts, r.id); return unsure ? { ...r, unsure } : r; }) };
+  return { ...p, rows: p.rows.map((r): PanelRow => { const unsure = r.error || r.future || r.suppressed || r.child === "pick" /* (a step's figure: the step's own row says it and has the buttons) */ ? undefined : doubtOf(scene, doubts, r.id); return unsure ? { ...r, unsure } : r; }) };
 }
 /** How many rows of the History list are unsure. */
 export const rowsUnsure = (h: History, doubts: Readonly<Record<string, string>> | undefined): number => new Set(Object.keys(doubts ?? {}).map((id) => cutHead(h.scene, id))).size;

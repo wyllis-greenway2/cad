@@ -6834,4 +6834,8 @@ export const ZHTW: Record<string, string> = {
   "this face cannot take the sketch: choose another face": "這個面放不下草圖：請選另一個面",
   "a cut added earlier in the history divided this face again: delete this step and make it again": "先前插入的切除再次分割了這個面：請刪除此步驟並重做",
   "the face this gear was placed on is gone or faces another way: it stays where it was": "放置此齒輪的面已消失或朝向改變：齒輪留在原處",
+  "the body's middle changed since it was turned: the drawing may show off its face": "旋轉之後實體的中心變了：圖形可能顯示在面外",
+  "a gear was placed on a face that is gone or faces another way: it stays where it was": "放置齒輪的面已消失或朝向改變：齒輪留在原處",
+  "a cut added earlier in the history divided this face again": "歷程中較前面新增的切割再次分開了這個面",
+  "choosing a face": "選擇面",
 };

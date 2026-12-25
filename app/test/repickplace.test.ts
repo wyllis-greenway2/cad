@@ -7,6 +7,7 @@ import { createSession, scene, run } from "../src/interaction/session.ts";
 import type { Session } from "../src/interaction/session.ts";
 import { createState, reduce } from "../src/interaction/controller.ts";
 import { startRepick, offerRepick } from "../src/interaction/repick.ts";
+import { changeWords } from "../src/interaction/undoghost.ts";
 import { startOp, opCommand } from "../src/interaction/operations.ts";
 import { planeForDrawing } from "../src/interaction/tools.ts";
 import { panelOf, markUnsure } from "../src/interaction/panels.ts";
@@ -83,6 +84,7 @@ test("a sketch whose face is gone: its row offers Pick again, and the figure and
   assert.ok(again.ok);
   // and undo puts it back where it was, the cross of the pick leaves all as it was
   const back = reduce(done, { type: "undo" } as never, env).session;
+  assert.equal(changeWords(scene(n), scene(back), () => "a step", true), "choosing a face");
   assert.deepEqual(heights(back, line), [15, 15]);
   const left = reduce(picking, { type: "escape" } as never, env);
   assert.equal(left.repick, null);

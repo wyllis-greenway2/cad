@@ -21,6 +21,7 @@ import { projector } from "./camera.ts";
 import { objectOf } from "./objects.ts";
 import { bodyIdOf } from "./reshape.ts";
 import { canRepick, brokenError } from "./stepwords.ts";
+import { applyPoint, applyDir, inverse, laterMotion, type Rigid } from "../operation/frames.ts";
 import { placeTarget, stepsBeforePlace, faceUnder, placeCommand, placeRefused } from "./repickplace.ts";
 import { pickOpts, type AppState, type Env } from "./control/state.ts";
 import type { Panel, PanelRow } from "./panels.ts";
@@ -76,9 +77,44 @@ function stepsBefore(steps: readonly Step[], id: string): Step[] {
   return [...steps.slice(0, at), ...early];
 }
 
+/**
+ * The model as the step finds it. A figure drawn on a face is stored where the later moves of its body left it (`follow`), and the steps of the view end before those moves: it is taken back through them, or the
+ * boss it made would stand beside the body and another face would be picked for the one meant. The dimensions a scale made bigger with it (`carrySketches`) go back too, or the solver would stretch it again.
+ */
+function sceneBefore(sc: Scene, id: string): Scene {
+  const steps = stepsBefore(sc.steps, id), at = sc.steps.findIndex((x) => x.id === id);
+  let cut = at; // (the steps before this one in the list are the view's)
+  while (cut > 0 && !steps.includes(sc.steps[cut - 1]!)) cut--;
+  const geared = new Set((sc.gears ?? []).map((g) => g.plane)); // (a gear's figure is made from its record and is not read back, `compiler/graph.ts`)
+  const backs = new Map<Ref, Rigid>();
+  for (const q of Object.values(sc.parts)) {
+    if (q.kind !== "plane" || q.onBody !== true || geared.has(q.ref)) continue;
+    const later = laterMotion(sc.steps, cut - 1, (b) => b === q.body, false, q.body);
+    if (later.k !== 1 || later.shift.some((v) => Math.abs(v) > 1e-12) || later.turn.some((v, k) => Math.abs(v - (k % 4 === 0 ? 1 : 0)) > 1e-12)) backs.set(q.ref, inverse(later));
+  }
+  if (!backs.size) return { ...sc, steps };
+  const parts = Object.fromEntries(Object.entries(sc.parts).map(([ref, q]) => {
+    const back = backs.get(q.kind === "plane" ? q.ref : q.plane ?? ref as Ref);
+    if (!back || q.origin !== "drawn") return [ref, q];
+    if (q.kind === "plane") return [ref, { ...q, at: applyPoint(back, q.at), u: applyDir(back, q.u), v: applyDir(back, q.v) }];
+    if (q.kind === "corner") return [ref, { ...q, at: applyPoint(back, q.at) }];
+    return [ref, q.kind === "circle" ? { ...q, radius: q.radius * back.k } : q];
+  }));
+  const shrunk = (ref: Ref): number | undefined => {
+    const q = sc.parts[ref];
+    const on = q?.kind === "line" ? sc.parts[q.a] : q;
+    return on && on.kind !== "plane" && on.origin === "drawn" && on.plane ? backs.get(on.plane)?.k : undefined;
+  };
+  const relations = sc.relations.map((r) => {
+    const k = r.value !== undefined && ["length", "distance", "diameter", "radius"].includes(r.kind) && r.parts.every((q) => shrunk(q) !== undefined) ? shrunk(r.parts[0]!)! : 1;
+    return k === 1 ? r : { ...r, value: r.value! * k };
+  });
+  return { ...sc, parts, steps, relations };
+}
+
 function viewFor(s: Session, id: string, kind: Repick["kind"]): Session {
   const sc = s.history.scene;
-  const history = newHistory({ ...sc, steps: kind === "place" ? stepsBeforePlace(sc, id) : stepsBefore(sc.steps, id) }, s.history.derive);
+  const history = newHistory(kind === "place" ? { ...sc, steps: stepsBeforePlace(sc, id) } : sceneBefore(sc, id), s.history.derive);
   return { history, click: initialClick(), hover: undefined, outcome: s.outcomeOf(history), message: null, outcomeOf: s.outcomeOf, lagging: s.lagging, conflict: null };
 }
 
@@ -141,7 +177,7 @@ function linesWithin(sc: Scene, was: Ref): Ref[] {
 function openStill(sc: Scene, st: Step): Ref[] {
   const p = st.params;
   const cuts = new Map(String(p.ocuts ?? "").split(";").flatMap((t) => { const at = t.lastIndexOf("="); return at > 0 ? [[t.slice(0, at), t.slice(at + 1)] as const] : []; }));
-  const body = Object.values(sc.parts).filter((q) => q.kind === "plane" && q.origin === "body" && (p.fbody === undefined || bodyIdOf(sc, objectOf(sc, q.ref)) === p.fbody));
+  const body = Object.values(sc.parts).filter((q) => q.kind === "plane" && q.origin === "body" && (p.fbody === undefined || (bodyIdOf(sc, objectOf(sc, q.ref)) ?? p.fbody) === p.fbody)); // (a model of one body does not name it)
   return [...new Set(String(p.faces ?? "").split(";").filter(Boolean).flatMap((entry): Ref[] => {
     const f = entry.split(","), name = f[7];
     const found = body.filter((q) => {
@@ -213,6 +249,7 @@ export function repickAnswered(s: AppState): AppState {
 /** The numbers of a step that say which edges or which face it works on. */
 const EDGE_REFS = ["ranks", "sigs", "enames", "ecuts", "eothers", "fbody", "face", "dface"];
 const HOLLOW_REFS = ["mode", "faces", "ocuts", "ooutline", "fbody"];
+const SPLIT_REFS = ["nx", "ny", "nz", "fd", "px", "py", "pz", "fname", "fothers", "fcuts", "fbody"];
 const FACE_REFS = ["nx", "ny", "nz", "fd", "px", "py", "pz", "cax", "cdx", "cdy", "cdz", "ccx", "ccy", "ccz", "cr", "clo", "chi", "cconvex", "fname", "fothers", "fcuts", "foutline", "fbody", "early", "carry", "through"];
 
 /** The step's numbers with what says where it works taken from `made`; all else (its size) stays. */
@@ -248,6 +285,13 @@ function repickCommand(real: Scene, view: Scene, st: Step, picked: readonly Ref[
     const made = opCommand(view, { ...got.op, value: (p.mode === "chamfer" ? -1 : 1) * Number(p.value), typed: "", ...(two ? { twoDist: true, dfaceIx } : {}) }, { raw: true });
     if (made?.type !== "addStep") return made?.type === "refuse" ? made.why : "select lines or flat faces of the body first";
     return { type: "setStepParams", id: st.id, parts: made.step.parts, params: replaced(st, made.step.params, EDGE_REFS), replace: true };
+  }
+  if (st.type === "split") {
+    const got = picked.length === 1 ? startOp(view, picked, "split") : null;
+    if (!got?.ok) return got?.why ?? "select one flat face of a body to split it";
+    const made = opCommand(view, { ...got.op, value: Number(p.depth), typed: "" }, { raw: true });
+    if (made?.type !== "addStep") return made?.type === "refuse" ? made.why : "select one flat face of a body to split it";
+    return { type: "setStepParams", id: st.id, params: replaced(st, made.step.params, SPLIT_REFS), replace: true };
   }
   const op = picked.length === 1 ? pullOf(view, st, picked[0]!) : st.params.cax !== undefined ? "select a whole round wall of the body first" : "select a flat face of the body first";
   if (typeof op === "string") return op;

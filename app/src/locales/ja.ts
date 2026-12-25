@@ -6834,4 +6834,8 @@ export const JA: Record<string, string> = {
   "this face cannot take the sketch: choose another face": "この面にはスケッチを置けません。別の面を選んでください",
   "a cut added earlier in the history divided this face again: delete this step and make it again": "前に追加されたカットがこの面を再び分割しました。この手順を削除して作り直してください",
   "the face this gear was placed on is gone or faces another way: it stays where it was": "この歯車を置いた面がなくなったか向きが変わりました。歯車は元の位置のままです",
+  "the body's middle changed since it was turned: the drawing may show off its face": "回転後にボディの中心が変わりました。図形が面からずれて表示されることがあります",
+  "a gear was placed on a face that is gone or faces another way: it stays where it was": "歯車を置いた面がなくなったか向きが変わりました。歯車は元の場所に残ります",
+  "a cut added earlier in the history divided this face again": "履歴の前の方に追加されたカットがこの面をさらに分割しました",
+  "choosing a face": "面の選択",
 };

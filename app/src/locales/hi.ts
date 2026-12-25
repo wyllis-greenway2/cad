@@ -6834,4 +6834,8 @@ export const HI: Record<string, string> = {
   "this face cannot take the sketch: choose another face": "यह फलक स्केच नहीं ले सकता: दूसरा फलक चुनें",
   "a cut added earlier in the history divided this face again: delete this step and make it again": "पहले जोड़े गए कट ने इस फलक को फिर बाँट दिया: यह चरण हटाकर दोबारा बनाएँ",
   "the face this gear was placed on is gone or faces another way: it stays where it was": "इस गियर वाला फलक अब नहीं है या दूसरी ओर है: गियर अपनी जगह पर रहता है",
+  "the body's middle changed since it was turned: the drawing may show off its face": "घुमाने के बाद बॉडी का मध्य बदल गया है: चित्र अपनी सतह से हटकर दिख सकता है",
+  "a gear was placed on a face that is gone or faces another way: it stays where it was": "जिस सतह पर गियर रखा था वह नहीं रही या दूसरी ओर है: गियर वहीं रहता है",
+  "a cut added earlier in the history divided this face again": "इतिहास में पहले जोड़ी गई कटाई ने इस सतह को फिर बाँट दिया",
+  "choosing a face": "सतह का चुनाव",
 };

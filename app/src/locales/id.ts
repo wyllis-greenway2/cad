@@ -6834,4 +6834,8 @@ export const ID: Record<string, string> = {
   "this face cannot take the sketch: choose another face": "sisi ini tidak bisa menerima sketsa: pilih sisi lain",
   "a cut added earlier in the history divided this face again: delete this step and make it again": "potongan yang ditambahkan lebih awal membagi sisi ini lagi: hapus langkah ini dan buat lagi",
   "the face this gear was placed on is gone or faces another way: it stays where it was": "sisi roda gigi ini hilang atau menghadap arah lain: ia tetap di tempatnya",
+  "the body's middle changed since it was turned: the drawing may show off its face": "tengah bodi berubah sejak diputar: gambar mungkin tampak di luar mukanya",
+  "a gear was placed on a face that is gone or faces another way: it stays where it was": "muka tempat roda gigi hilang atau menghadap arah lain: roda gigi tetap di tempatnya",
+  "a cut added earlier in the history divided this face again": "potongan yang ditambahkan lebih awal dalam riwayat membagi muka ini lagi",
+  "choosing a face": "pemilihan muka",
 };

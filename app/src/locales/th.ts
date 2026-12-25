@@ -6834,4 +6834,8 @@ export const TH: Record<string, string> = {
   "this face cannot take the sketch: choose another face": "ผิวนี้รับสเก็ตช์ไม่ได้: เลือกผิวอื่น",
   "a cut added earlier in the history divided this face again: delete this step and make it again": "การตัดที่เพิ่มไว้ก่อนหน้าแบ่งผิวนี้อีกครั้ง: ลบขั้นตอนนี้แล้วสร้างใหม่",
   "the face this gear was placed on is gone or faces another way: it stays where it was": "ผิวที่วางเฟืองนี้หายไปหรือหันไปทางอื่น: เฟืองยังอยู่ที่เดิม",
+  "the body's middle changed since it was turned: the drawing may show off its face": "จุดกลางของชิ้นงานเปลี่ยนไปหลังการหมุน: ภาพร่างอาจแสดงหลุดจากหน้า",
+  "a gear was placed on a face that is gone or faces another way: it stays where it was": "หน้าที่วางเฟืองไว้หายไปหรือหันทิศอื่น: เฟืองอยู่ที่เดิม",
+  "a cut added earlier in the history divided this face again": "การตัดที่เพิ่มไว้ก่อนหน้าในประวัติแบ่งหน้านี้อีกครั้ง",
+  "choosing a face": "การเลือกหน้า",
 };

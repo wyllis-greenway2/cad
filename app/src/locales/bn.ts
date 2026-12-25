@@ -6834,4 +6834,8 @@ export const BN: Record<string, string> = {
   "this face cannot take the sketch: choose another face": "এই তল স্কেচটি নিতে পারে না: অন্য তল বাছুন",
   "a cut added earlier in the history divided this face again: delete this step and make it again": "আগে যোগ করা একটি কাট এই তলকে আবার ভাগ করেছে: এই ধাপ মুছে আবার বানান",
   "the face this gear was placed on is gone or faces another way: it stays where it was": "এই গিয়ারের তলটি আর নেই বা অন্য দিকে মুখ করে আছে: গিয়ার আগের জায়গাতেই থাকে",
+  "the body's middle changed since it was turned: the drawing may show off its face": "ঘোরানোর পর বডির মাঝবিন্দু বদলেছে: আঁকাটি তার তল থেকে সরে দেখাতে পারে",
+  "a gear was placed on a face that is gone or faces another way: it stays where it was": "যে তলে গিয়ার বসানো ছিল তা নেই বা অন্য দিকে মুখ করা: এটি আগের জায়গাতেই থাকে",
+  "a cut added earlier in the history divided this face again": "ইতিহাসে আগে যোগ করা একটি কাট এই তলটিকে আবার ভাগ করেছে",
+  "choosing a face": "একটি তল বাছাই",
 };

@@ -6834,4 +6834,8 @@ export const EN: readonly string[] = [
   "this face cannot take the sketch: choose another face",
   "a cut added earlier in the history divided this face again: delete this step and make it again",
   "the face this gear was placed on is gone or faces another way: it stays where it was",
+  "the body's middle changed since it was turned: the drawing may show off its face",
+  "a gear was placed on a face that is gone or faces another way: it stays where it was",
+  "a cut added earlier in the history divided this face again",
+  "choosing a face",
 ];

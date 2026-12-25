@@ -6834,4 +6834,8 @@ export const FI: Record<string, string> = {
   "this face cannot take the sketch: choose another face": "tämä pinta ei voi ottaa luonnosta: valitse toinen",
   "a cut added earlier in the history divided this face again: delete this step and make it again": "aiemmin lisätty leikkaus jakoi pinnan uudelleen: poista vaihe ja tee se uudelleen",
   "the face this gear was placed on is gone or faces another way: it stays where it was": "hammaspyörän pinta on poissa tai osoittaa toisaalle: se pysyy paikallaan",
+  "the body's middle changed since it was turned: the drawing may show off its face": "kappaleen keskikohta on muuttunut kääntämisen jälkeen: piirros voi näkyä irti pinnaltaan",
+  "a gear was placed on a face that is gone or faces another way: it stays where it was": "hammaspyörän pinta on poissa tai osoittaa muualle: pyörä pysyy paikallaan",
+  "a cut added earlier in the history divided this face again": "historiaan aiemmin lisätty leikkaus jakoi tämän pinnan uudelleen",
+  "choosing a face": "pinnan valinta",
 };

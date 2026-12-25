@@ -6834,4 +6834,8 @@ export const NL: Record<string, string> = {
   "this face cannot take the sketch: choose another face": "dit vlak kan de schets niet dragen: kies een ander vlak",
   "a cut added earlier in the history divided this face again: delete this step and make it again": "een eerder toegevoegde snede heeft dit vlak opnieuw gedeeld: verwijder deze stap en maak hem opnieuw",
   "the face this gear was placed on is gone or faces another way: it stays where it was": "het vlak van dit tandwiel is weg of wijst anders: het blijft waar het was",
+  "the body's middle changed since it was turned: the drawing may show off its face": "het midden van het lichaam is sinds het draaien veranderd: de tekening kan naast haar vlak staan",
+  "a gear was placed on a face that is gone or faces another way: it stays where it was": "het vlak van een tandwiel is weg of wijst anders: het blijft waar het was",
+  "a cut added earlier in the history divided this face again": "een eerder in de geschiedenis toegevoegde snede heeft dit vlak opnieuw gedeeld",
+  "choosing a face": "een vlak kiezen",
 };

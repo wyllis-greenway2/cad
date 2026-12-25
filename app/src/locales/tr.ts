@@ -6834,4 +6834,8 @@ export const TR: Record<string, string> = {
   "this face cannot take the sketch: choose another face": "bu yüz eskizi alamaz: başka bir yüz seçin",
   "a cut added earlier in the history divided this face again: delete this step and make it again": "daha önce eklenen bir kesim bu yüzü yine böldü: bu adımı silip yeniden yapın",
   "the face this gear was placed on is gone or faces another way: it stays where it was": "bu dişlinin yüzü yok oldu veya başka yöne bakıyor: dişli olduğu yerde kalır",
+  "the body's middle changed since it was turned: the drawing may show off its face": "gövdenin ortası döndürmeden beri değişti: çizim yüzeyinin dışında görünebilir",
+  "a gear was placed on a face that is gone or faces another way: it stays where it was": "dişlinin yerleştiği yüzey yok veya başka yöne bakıyor: dişli olduğu yerde kalır",
+  "a cut added earlier in the history divided this face again": "geçmişe daha önceye eklenen bir kesim bu yüzeyi yeniden böldü",
+  "choosing a face": "yüzey seçimi",
 };

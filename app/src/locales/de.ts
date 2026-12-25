@@ -6834,4 +6834,8 @@ export const DE: Record<string, string> = {
   "this face cannot take the sketch: choose another face": "diese Fläche kann die Skizze nicht aufnehmen: wähle eine andere Fläche",
   "a cut added earlier in the history divided this face again: delete this step and make it again": "ein früher eingefügter Schnitt hat diese Fläche erneut geteilt: lösche diesen Schritt und erstelle ihn neu",
   "the face this gear was placed on is gone or faces another way: it stays where it was": "die Fläche dieses Zahnrads ist weg oder zeigt anders: es bleibt, wo es war",
+  "the body's middle changed since it was turned: the drawing may show off its face": "die Körpermitte hat sich seit dem Drehen geändert: die Zeichnung kann neben ihrer Fläche erscheinen",
+  "a gear was placed on a face that is gone or faces another way: it stays where it was": "die Fläche eines Zahnrads ist weg oder zeigt anders: es bleibt, wo es war",
+  "a cut added earlier in the history divided this face again": "ein früher eingefügter Schnitt hat diese Fläche erneut geteilt",
+  "choosing a face": "Wahl einer Fläche",
 };

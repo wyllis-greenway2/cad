@@ -370,7 +370,9 @@ function inSketch(s: Session, c: Command, tool = false): { c: Command; now: Sess
   const prefix = tool ? TOOL_SKETCH : "k_";
   let top = -1; // (the highest number a sketch has, found only if a new one is needed)
   const fresh = (): string => {
-    if (top < 0) { top = 0; for (const p of Object.values(s.history.scene.parts)) { if (p.sketch?.startsWith(prefix)) top = Math.max(top, Number(p.sketch.slice(prefix.length)) || 0); } }
+    // (gone back to an earlier step, the scene has no sketch of the steps after it: the scene at the end is looked through too, or two sketches got one id)
+    const end = s.history.cursor < s.history.commands.length ? s.history.snapshots[s.history.commands.length] : undefined;
+    if (top < 0) { top = 0; for (const p of [...Object.values(s.history.scene.parts), ...Object.values(end?.parts ?? {})]) { if (p.sketch?.startsWith(prefix)) top = Math.max(top, Number(p.sketch.slice(prefix.length)) || 0); } }
     return `${prefix}${String(++top).padStart(3, "0")}`;
   };
   const walk = (x: Command): Command => {
@@ -396,8 +398,11 @@ function inSketch(s: Session, c: Command, tool = false): { c: Command; now: Sess
 
 /** What is said when a change takes away the edge of the body a constraint was to (`in_309`); the change stays. */
 const lostSaid = (lost: readonly string[]): string => `a constraint to an edge of the body has lost it (${lost.join(", ")}): no edge looks like it now; it holds nothing until the body is as it was`;
+const GEAR_LOST = "a gear was placed on a face that is gone or faces another way: it stays where it was";
 /** What is said of the sketches on a face that a change took away or turned (`in_1978`): one sentence for several (`in_2689`). */
 function adriftSaid(all: readonly (readonly [string, string])[]): string {
+  const gear = (k: string): boolean => k.startsWith("g_"); // (a flat gear has no row of its own, `compiler/compile.ts`)
+  if (all.some(([k]) => gear(k))) { const rest = all.filter(([k]) => !gear(k)); return [GEAR_LOST, ...(rest.length ? [adriftSaid(rest)] : [])].join("; "); }
   const name = (k: string): string => `Sketch ${Number(k.replace(/^\D+/, "")) || k}`;
   // (a face cut into pieces that are not level has its own words, `dec_split_face_both_pieces`)
   const divided = all.filter(([, how]) => how === "split").map(([k]) => `${name(k)} was drawn on a face of the body that is now in pieces that are not level: it stays where it was drawn and no longer follows the body`);

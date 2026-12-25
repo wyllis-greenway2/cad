@@ -4,6 +4,7 @@ import { t } from "../shared/i18n.ts";
 import type { Scene, Step } from "../operation/scene.ts";
 import type { Part } from "../operation/part.ts";
 import type { Vec3 } from "../math/vec.ts";
+import type { Ref } from "../shared/ref.ts";
 import { add, scale, cross, normalize, sub } from "../math/vec.ts";
 
 const ring = (c: Vec3, r: number, n: Vec3): Vec3[] => {
@@ -70,6 +71,9 @@ export function changeWords(before: Scene, after: Scene, label: (st: Step) => st
   const gids = new Set(gone.steps.map((s) => s.id)),
     backSteps = came.steps.filter((s) => !gids.has(s.id));
   if (backSteps.length) return `deleting ${backSteps.length <= 3 ? [...new Set(backSteps.map(label))].join(", ") : plural(backSteps.length, "step")}`;
+  // a sketch or a gear put on another face (Pick again, `toFace`): it was said as "a move"
+  const faceOf = (sc: Scene, p: Part): string | undefined => { const pl = p.plane ? (sc.parts[p.plane] ?? sc.parts[sc.planeAlias?.[p.plane] ?? ("" as Ref)]) : undefined; return pl?.kind === "plane" && pl.face ? JSON.stringify([pl.face, pl.faceCuts ?? null]) : undefined; };
+  if ((Object.values(gone.parts) as Part[]).some((p) => { const q = came.parts[p.ref]; if (p.origin !== "drawn" || p.kind !== "corner" || !q || q.kind !== "corner") return false; const a = faceOf(gone, p), b = faceOf(came, q); return !!a && !!b && a !== b; })) return "choosing a face";
   const kinds = new Map<Thing, number>();
   for (const p of Object.values(gone.parts) as Part[]) {
     if (p.ref in came.parts || p.origin !== "drawn" || (p.kind === "plane" && carried(p.ref, gone, came)) || (p.kind !== "line" && p.kind !== "circle" && p.kind !== "plane" && p.kind !== "corner") || (p as { derived?: boolean }).derived) continue;

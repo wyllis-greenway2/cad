@@ -6834,4 +6834,8 @@ export const KO: Record<string, string> = {
   "this face cannot take the sketch: choose another face": "이 면에는 스케치를 놓을 수 없습니다: 다른 면을 선택하세요",
   "a cut added earlier in the history divided this face again: delete this step and make it again": "앞서 추가한 컷이 이 면을 다시 나눴습니다: 이 단계를 삭제하고 다시 만드세요",
   "the face this gear was placed on is gone or faces another way: it stays where it was": "이 기어를 놓은 면이 없어졌거나 방향이 바뀌었습니다: 기어는 그 자리에 남습니다",
+  "the body's middle changed since it was turned: the drawing may show off its face": "회전 후 바디 중심이 바뀌었습니다. 그림이 면에서 벗어나 보일 수 있습니다",
+  "a gear was placed on a face that is gone or faces another way: it stays where it was": "기어를 놓은 면이 없어졌거나 방향이 바뀌었습니다. 기어는 그 자리에 남습니다",
+  "a cut added earlier in the history divided this face again": "기록 앞쪽에 추가한 컷이 이 면을 다시 나누었습니다",
+  "choosing a face": "면 선택",
 };

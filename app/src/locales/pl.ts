@@ -6834,4 +6834,8 @@ export const PL: Record<string, string> = {
   "this face cannot take the sketch: choose another face": "ta ściana nie przyjmie szkicu: wybierz inną",
   "a cut added earlier in the history divided this face again: delete this step and make it again": "wcześniej dodane cięcie znów podzieliło tę ścianę: usuń ten krok i wykonaj go ponownie",
   "the face this gear was placed on is gone or faces another way: it stays where it was": "ściana tego koła zębatego zniknęła lub patrzy w inną stronę: koło zostaje, gdzie było",
+  "the body's middle changed since it was turned: the drawing may show off its face": "środek bryły zmienił się od obrotu: rysunek może być widoczny poza swoją ścianą",
+  "a gear was placed on a face that is gone or faces another way: it stays where it was": "ściana pod kołem zębatym zniknęła lub jest zwrócona inaczej: koło zostaje na miejscu",
+  "a cut added earlier in the history divided this face again": "cięcie dodane wcześniej w historii ponownie podzieliło tę ścianę",
+  "choosing a face": "wybór ściany",
 };
