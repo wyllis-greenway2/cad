@@ -14738,3 +14738,8 @@ Sent with five pictures (two kittens, a pencil drawing of a face, two wood carvi
 (to: go ahead with all five: try the file doctor on files from other programs, try it in the app in a browser, sort and fix the parts that do not convert, the hangs and long waits, and the smaller items; a round wall pushed in is to delete the body only when the wall is the whole body, else be refused)
 
 > Do all five
+
+## in_3508 — 2026-12-25 — question
+Asked while working on `claude/exciting-ptolemy-rdfums` (`q_organic_shapes`).
+
+> Can you please help me work on claude/exciting-ptolemy-rdfums? I am thinking about the ability to model new things. For example how to model complex organic shapes. Like what if a user wants to import an stl of a statue an then work on it? or what if the scanner tool wants to scan a statue and then create a model from it? Or what if a user has a poor quality stl statue model and they want to import it and improve quality with our stl quality improve tool? Or what if someone wants to create a geometric object, like a block, but then have one face or two that they put an organic shape into? like what if they want to airbrush into the surface a carving or flute pattern etc? somewhat like you can do in blender? it seems like we need a robust system foundation for all of these use cases. What would that be like? a cage thing that is still a pure cad surface? or a genuine mesh that stays a mesh? Or maybe a hybrid? how can we do this?
