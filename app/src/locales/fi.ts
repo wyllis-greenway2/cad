@@ -6800,4 +6800,9 @@ export const FI: Record<string, string> = {
   "Add as a number that follows the drawing": "Lisää lukuna, joka seuraa piirrosta",
   " (read-only: follows the drawing)": " (vain luku: seuraa piirrosta)",
   "read-only": "vain luku",
+  "the model is too big for the kernel's memory: use fewer or simpler parts": "malli on liian suuri ytimen muistille: käytä vähemmän tai yksinkertaisempia osia",
+  "too big to work out here: undo the last step": "liian suuri laskettavaksi täällä: kumoa viimeinen vaihe",
+  "Too big to work out. This is the last picture that worked.": "Liian suuri laskettavaksi. Tämä on viimeinen onnistunut kuva.",
+  "Too big to work out. Some of it is not shown.": "Liian suuri laskettavaksi. Osaa ei näytetä.",
+  "Take back the last step": "Peru viimeinen vaihe",
 };

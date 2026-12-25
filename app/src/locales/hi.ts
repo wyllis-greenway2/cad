@@ -6800,4 +6800,9 @@ export const HI: Record<string, string> = {
   "Add as a number that follows the drawing": "ड्रॉइंग के साथ चलने वाली संख्या जोड़ें",
   " (read-only: follows the drawing)": " (केवल पढ़ने के लिए: ड्रॉइंग के साथ चलता है)",
   "read-only": "केवल पढ़ने के लिए",
+  "the model is too big for the kernel's memory: use fewer or simpler parts": "मॉडल कर्नेल की मेमरी के लिए बहुत बड़ा है: कम या सरल भाग लें",
+  "too big to work out here: undo the last step": "यहाँ गणना के लिए बहुत बड़ा: पिछला चरण पूर्ववत करें",
+  "Too big to work out. This is the last picture that worked.": "गणना के लिए बहुत बड़ा। यह आखिरी सफल चित्र है।",
+  "Too big to work out. Some of it is not shown.": "गणना के लिए बहुत बड़ा। कुछ हिस्सा नहीं दिखाया गया।",
+  "Take back the last step": "पिछला चरण वापस लें",
 };

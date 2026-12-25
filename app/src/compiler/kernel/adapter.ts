@@ -50,6 +50,8 @@ export interface KernelResult {
   fromCache?: boolean;
   /** not an answer of the kernel: the job was cancelled or could not be done, and the error stands on its last step (`kernel-async.ts`) */
   gaveUp?: boolean;
+  /** the model is too big to work out (memory, or a job past its time): `kept` the picture shown is the last good one, `part` some of the model is not in it (`dec_work_limits_hold` section 4) */
+  tooBig?: "kept" | "part";
   /** a model made in pieces (`dec_progressive_open`): the parts made so far, nearest the eye first, and how many there are; the answer is of these parts only and `stale` is set until the last is made */
   partial?: { done: number; total: number };
   /** the kernel works on its own thread and has not answered this question yet: this is the last answer it gave, for an older model */

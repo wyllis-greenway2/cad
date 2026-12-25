@@ -6800,4 +6800,9 @@ export const SV: Record<string, string> = {
   "Add as a number that follows the drawing": "Lägg till som ett tal som följer ritningen",
   " (read-only: follows the drawing)": " (skrivskyddad: följer ritningen)",
   "read-only": "skrivskyddad",
+  "the model is too big for the kernel's memory: use fewer or simpler parts": "modellen är för stor för kärnans minne: använd färre eller enklare delar",
+  "too big to work out here: undo the last step": "för stort att beräkna här: ångra det senaste steget",
+  "Too big to work out. This is the last picture that worked.": "För stort att beräkna. Detta är den senaste bilden som fungerade.",
+  "Too big to work out. Some of it is not shown.": "För stort att beräkna. En del visas inte.",
+  "Take back the last step": "Ta tillbaka det senaste steget",
 };

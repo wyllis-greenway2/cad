@@ -6800,4 +6800,9 @@ export const TR: Record<string, string> = {
   "Add as a number that follows the drawing": "Çizimi izleyen bir sayı olarak ekle",
   " (read-only: follows the drawing)": " (salt okunur: çizimi izler)",
   "read-only": "salt okunur",
+  "the model is too big for the kernel's memory: use fewer or simpler parts": "model çekirdeğin belleği için çok büyük: daha az veya daha basit parça kullanın",
+  "too big to work out here: undo the last step": "burada hesaplamak için çok büyük: son adımı geri alın",
+  "Too big to work out. This is the last picture that worked.": "Hesaplamak için çok büyük. Bu, çalışan son görüntü.",
+  "Too big to work out. Some of it is not shown.": "Hesaplamak için çok büyük. Bir kısmı gösterilmiyor.",
+  "Take back the last step": "Son adımı geri al",
 };

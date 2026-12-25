@@ -6800,4 +6800,9 @@ export const TH: Record<string, string> = {
   "Add as a number that follows the drawing": "เพิ่มเป็นตัวเลขที่เปลี่ยนตามแบบวาด",
   " (read-only: follows the drawing)": " (อ่านอย่างเดียว: เปลี่ยนตามแบบวาด)",
   "read-only": "อ่านอย่างเดียว",
+  "the model is too big for the kernel's memory: use fewer or simpler parts": "โมเดลใหญ่เกินหน่วยความจำของเคอร์เนล: ใช้ชิ้นส่วนน้อยลงหรือง่ายขึ้น",
+  "too big to work out here: undo the last step": "ใหญ่เกินกว่าจะคำนวณที่นี่: เลิกทำขั้นตอนล่าสุด",
+  "Too big to work out. This is the last picture that worked.": "ใหญ่เกินกว่าจะคำนวณ นี่คือภาพล่าสุดที่สำเร็จ",
+  "Too big to work out. Some of it is not shown.": "ใหญ่เกินกว่าจะคำนวณ บางส่วนไม่แสดง",
+  "Take back the last step": "ย้อนขั้นตอนล่าสุด",
 };

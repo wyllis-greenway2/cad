@@ -6800,4 +6800,9 @@ export const DA: Record<string, string> = {
   "Add as a number that follows the drawing": "Tilføj som et tal, der følger tegningen",
   " (read-only: follows the drawing)": " (skrivebeskyttet: følger tegningen)",
   "read-only": "skrivebeskyttet",
+  "the model is too big for the kernel's memory: use fewer or simpler parts": "modellen er for stor til kernens hukommelse: brug færre eller enklere dele",
+  "too big to work out here: undo the last step": "for stort til at beregne her: fortryd det sidste trin",
+  "Too big to work out. This is the last picture that worked.": "For stort til at beregne. Dette er det sidste billede, der virkede.",
+  "Too big to work out. Some of it is not shown.": "For stort til at beregne. Noget vises ikke.",
+  "Take back the last step": "Fortryd det sidste trin",
 };

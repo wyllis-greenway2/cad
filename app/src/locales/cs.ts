@@ -6800,4 +6800,9 @@ export const CS: Record<string, string> = {
   "Add as a number that follows the drawing": "Přidat jako číslo, které sleduje výkres",
   " (read-only: follows the drawing)": " (jen ke čtení: sleduje výkres)",
   "read-only": "jen ke čtení",
+  "the model is too big for the kernel's memory: use fewer or simpler parts": "model je pro paměť jádra příliš velký: použijte méně nebo jednodušší díly",
+  "too big to work out here: undo the last step": "na výpočet zde příliš velké: vraťte poslední krok",
+  "Too big to work out. This is the last picture that worked.": "Na výpočet příliš velké. Toto je poslední zdařilý obraz.",
+  "Too big to work out. Some of it is not shown.": "Na výpočet příliš velké. Něco není zobrazeno.",
+  "Take back the last step": "Vrátit poslední krok",
 };

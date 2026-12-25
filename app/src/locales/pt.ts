@@ -6800,4 +6800,9 @@ export const PT: Record<string, string> = {
   "Add as a number that follows the drawing": "Adicionar como número que segue o desenho",
   " (read-only: follows the drawing)": " (só leitura: segue o desenho)",
   "read-only": "só leitura",
+  "the model is too big for the kernel's memory: use fewer or simpler parts": "o modelo é grande demais para a memória do núcleo: use menos peças ou mais simples",
+  "too big to work out here: undo the last step": "grande demais para calcular aqui: desfaça o último passo",
+  "Too big to work out. This is the last picture that worked.": "Grande demais para calcular. Esta é a última imagem que funcionou.",
+  "Too big to work out. Some of it is not shown.": "Grande demais para calcular. Parte não é mostrada.",
+  "Take back the last step": "Desfazer o último passo",
 };

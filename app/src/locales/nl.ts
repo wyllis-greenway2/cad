@@ -6800,4 +6800,9 @@ export const NL: Record<string, string> = {
   "Add as a number that follows the drawing": "Toevoegen als getal dat de tekening volgt",
   " (read-only: follows the drawing)": " (alleen-lezen: volgt de tekening)",
   "read-only": "alleen-lezen",
+  "the model is too big for the kernel's memory: use fewer or simpler parts": "het model is te groot voor het geheugen van de kernel: gebruik minder of eenvoudigere delen",
+  "too big to work out here: undo the last step": "te groot om hier te berekenen: maak de laatste stap ongedaan",
+  "Too big to work out. This is the last picture that worked.": "Te groot om te berekenen. Dit is het laatste beeld dat lukte.",
+  "Too big to work out. Some of it is not shown.": "Te groot om te berekenen. Een deel wordt niet getoond.",
+  "Take back the last step": "De laatste stap terugnemen",
 };

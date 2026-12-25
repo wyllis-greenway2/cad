@@ -6800,4 +6800,9 @@ export const BN: Record<string, string> = {
   "Add as a number that follows the drawing": "অঙ্কন অনুসরণকারী সংখ্যা হিসেবে যোগ করুন",
   " (read-only: follows the drawing)": " (শুধু-পড়ার: অঙ্কন অনুসরণ করে)",
   "read-only": "শুধু-পড়ার",
+  "the model is too big for the kernel's memory: use fewer or simpler parts": "মডেলটি কার্নেলের মেমরির জন্য খুব বড়: কম বা সরল অংশ ব্যবহার করুন",
+  "too big to work out here: undo the last step": "এখানে হিসাব করার জন্য খুব বড়: শেষ ধাপ পূর্বাবস্থায় ফেরান",
+  "Too big to work out. This is the last picture that worked.": "হিসাব করার জন্য খুব বড়। এটি শেষ সফল ছবি।",
+  "Too big to work out. Some of it is not shown.": "হিসাব করার জন্য খুব বড়। কিছু অংশ দেখানো হয়নি।",
+  "Take back the last step": "শেষ ধাপটি ফিরিয়ে নিন",
 };

@@ -6800,4 +6800,9 @@ export const ZH: Record<string, string> = {
   "Add as a number that follows the drawing": "添加为随图形变化的数值",
   " (read-only: follows the drawing)": " (只读: 随图形变化)",
   "read-only": "只读",
+  "the model is too big for the kernel's memory: use fewer or simpler parts": "模型太大，内核内存不够：请减少零件或简化",
+  "too big to work out here: undo the last step": "太大，无法在此计算：请撤销上一步",
+  "Too big to work out. This is the last picture that worked.": "太大无法计算。这是上次成功的画面。",
+  "Too big to work out. Some of it is not shown.": "太大无法计算。部分内容未显示。",
+  "Take back the last step": "撤回上一步",
 };

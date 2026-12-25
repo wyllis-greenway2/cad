@@ -6800,4 +6800,9 @@ export const VI: Record<string, string> = {
   "Add as a number that follows the drawing": "Thêm dưới dạng số bám theo bản vẽ",
   " (read-only: follows the drawing)": " (chỉ đọc: bám theo bản vẽ)",
   "read-only": "chỉ đọc",
+  "the model is too big for the kernel's memory: use fewer or simpler parts": "mô hình quá lớn so với bộ nhớ của lõi: hãy dùng ít chi tiết hơn hoặc đơn giản hơn",
+  "too big to work out here: undo the last step": "quá lớn để tính ở đây: hoàn tác bước cuối",
+  "Too big to work out. This is the last picture that worked.": "Quá lớn để tính. Đây là hình cuối cùng thành công.",
+  "Too big to work out. Some of it is not shown.": "Quá lớn để tính. Một phần không được hiển thị.",
+  "Take back the last step": "Lấy lại bước cuối",
 };

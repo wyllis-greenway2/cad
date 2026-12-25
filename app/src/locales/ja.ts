@@ -6800,4 +6800,9 @@ export const JA: Record<string, string> = {
   "Add as a number that follows the drawing": "図形に追従する数値として追加",
   " (read-only: follows the drawing)": " (参照用: 図形に追従)",
   "read-only": "参照用",
+  "the model is too big for the kernel's memory: use fewer or simpler parts": "モデルが大きすぎてカーネルのメモリに収まりません: 部品を減らすか簡単にしてください",
+  "too big to work out here: undo the last step": "大きすぎて計算できません: 直前の操作を元に戻してください",
+  "Too big to work out. This is the last picture that worked.": "大きすぎて計算できません。最後に成功した表示です。",
+  "Too big to work out. Some of it is not shown.": "大きすぎて計算できません。一部は表示されていません。",
+  "Take back the last step": "直前の操作を取り消す",
 };

@@ -6800,4 +6800,9 @@ export const EN: readonly string[] = [
   "Add as a number that follows the drawing",
   " (read-only: follows the drawing)",
   "read-only",
+  "the model is too big for the kernel's memory: use fewer or simpler parts",
+  "too big to work out here: undo the last step",
+  "Too big to work out. This is the last picture that worked.",
+  "Too big to work out. Some of it is not shown.",
+  "Take back the last step",
 ];

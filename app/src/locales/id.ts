@@ -6800,4 +6800,9 @@ export const ID: Record<string, string> = {
   "Add as a number that follows the drawing": "Tambahkan sebagai angka yang mengikuti gambar",
   " (read-only: follows the drawing)": " (baca-saja: mengikuti gambar)",
   "read-only": "baca-saja",
+  "the model is too big for the kernel's memory: use fewer or simpler parts": "model terlalu besar untuk memori kernel: pakai bagian yang lebih sedikit atau sederhana",
+  "too big to work out here: undo the last step": "terlalu besar untuk dihitung di sini: urungkan langkah terakhir",
+  "Too big to work out. This is the last picture that worked.": "Terlalu besar untuk dihitung. Ini gambar terakhir yang berhasil.",
+  "Too big to work out. Some of it is not shown.": "Terlalu besar untuk dihitung. Sebagian tidak ditampilkan.",
+  "Take back the last step": "Batalkan langkah terakhir",
 };

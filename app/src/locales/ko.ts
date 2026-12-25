@@ -6800,4 +6800,9 @@ export const KO: Record<string, string> = {
   "Add as a number that follows the drawing": "도면을 따라가는 숫자로 추가",
   " (read-only: follows the drawing)": " (읽기 전용: 도면을 따라감)",
   "read-only": "읽기 전용",
+  "the model is too big for the kernel's memory: use fewer or simpler parts": "모델이 커널 메모리에 비해 너무 큽니다: 부품을 줄이거나 단순하게 하세요",
+  "too big to work out here: undo the last step": "여기서 계산하기에는 너무 큽니다: 마지막 단계를 되돌리세요",
+  "Too big to work out. This is the last picture that worked.": "계산하기에 너무 큽니다. 마지막으로 성공한 화면입니다.",
+  "Too big to work out. Some of it is not shown.": "계산하기에 너무 큽니다. 일부는 표시되지 않습니다.",
+  "Take back the last step": "마지막 단계 되돌리기",
 };
