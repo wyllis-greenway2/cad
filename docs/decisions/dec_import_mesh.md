@@ -3,7 +3,7 @@ id: dec_import_mesh
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_522, in_526, in_527
+human_input: in_522, in_526, in_527, in_3488
 date: 2026-11-16
 depends_on:
   - dec_import: the same Import row and file picker; this adds STL and 3MF to what it reads
@@ -20,6 +20,14 @@ alternative_to:
 - **Kept in the project** as the cleaned mesh (`importMesh` step: the points as floats and the triangles as numbers, base64, `compiler/kernel/occt/meshdata.mjs`), not the file; the kernel makes the solid when it builds (`solidOfMesh` in `interpreter.mjs`: a face for each triangle, sewn, made a solid, unified, checked), cached with the model like any step.
 - **Limits, from measurement** (a file of up to 300,000 triangles is now read and reduced to fit, and small holes are filled: `dec_exchange_gaps`): a mesh may have up to **12,000 triangles** (the build takes about a millisecond a triangle: 1,280 triangles 1.7 s, 5,120 triangles 5.5 s) and, once built with its flat areas joined, up to **6,000 faces** (the app lists and draws every face on each change: a fully curved body of 5,120 faces made each later step take about 3.5 s); over either it is refused with the reason (reduce it first in a mesh program). A boxy part with many triangles joins into few faces and is cheap.
 - **Checked outside the tests:** `trimesh` (a separate library) wrote the STL and 3MF fixtures (`test/fixtures/trimesh-*`: a block, an icosphere, a 48-sided cylinder; the 3MF is deflated and uses name spaces); the import's volumes are 8000, 2072.087 and 1691.620 mm3, the same as `trimesh` reports for them.
+
+**A reduced mesh keeps its original (`in_3488`, question 2: "2 yes" to "Keep the original for export so nothing is lost; if that proves too big a job, ask before simplifying").** The app shows and works with the simplified copy; the import step also keeps the original (after joining, repair, units and placing), packed (`params.orig`, `compiler/meshkeep.ts`). The kernel never reads it.
+
+- **STL, 3MF and OBJ** write the original's triangles for every body that is still its simplified copy, however it was moved, turned, mirrored or scaled evenly (and for copies of it). This is read from the geometry, not from the history: every corner of the body is a corner of the copy, and volume and area agree. A body that a step changed (cut, joined, pushed, stretched, clearances that move faces) is written as it is now, and the message says it comes from the simplified mesh.
+- Where the copy is symmetrical and the original is not, so that which way round cannot be told, the simplified mesh is written and said. Where no step of the model turns a body, it is taken as it came.
+- **STEP, IGES and BREP** are solids: they are made of the simplified copy, and the message says so.
+- **Sizes measured** (a lumpy ball, no two points alike; binary STL file / whole project text / of which the original): 20,160 triangles 1.0 MB / 255 KB / 125 KB; 80,080: 4.0 MB / 617 KB / 487 KB; 299,000 (about the most read): 15.0 MB / 1.9 MB / 1.8 MB. The simplified copy is 130 KB in each. In Chromium the largest stays in the browser's autosave (2.1 million characters of it); two such projects (this session's copy and the one before) are near what that store holds (commonly about 5 million characters), and several such imports in one project go over it, which is said as before ("too big to keep a copy of in the browser"); the Projects store (IndexedDB) and Save take it.
+- Imports made before this have no original kept. The manufacturing routes, copies made as frozen bodies and the file doctor's restore work from the simplified copy.
 
 **Not built:** a hollow mesh (a shell inside a shell: the inner shell comes in as a separate overlapping body, not a cavity); open meshes (no hole filling or repair); joining the curved triangles into smooth faces or fitting cylinders and spheres to them; STL units (always mm); 3MF colours, materials, names, slices, beam lattices; more than 12,000 triangles.
 

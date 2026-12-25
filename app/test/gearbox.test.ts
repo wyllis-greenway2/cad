@@ -27,7 +27,7 @@ test("every number of every kind of gear has a hint, and each kind has a title",
   assert.equal(gearTitle(armTool("gear", "gt2").gear!), "GT2 pulley");
 });
 
-test("the gear tool's entry is a panel with each number's label and hint; in inches its lengths follow and its standards do not", () => {
+test("the gear tool's entry is a panel with each number's label and hint; in inches its lengths follow, the module among them (`in_3488`)", () => {
   const s = createSession(kernel);
   const sc = scene(s);
   const XY = worldRef("XY");
@@ -39,7 +39,7 @@ test("the gear tool's entry is a panel with each number's label and hint; in inc
   try {
     const shown = inUnits(entryOf(sc, t, null))!;
     const of = (x: typeof shown, label: string) => x.fields.find((f) => f.label === label)!;
-    assert.equal(of(shown, "Module").value, of(e!, "Module").value, "a module is a standard: still millimetres");
+    assert.equal(of(shown, "Module").unit, "in", "a module is a length");
     assert.equal(of(shown, "Teeth").value, of(e!, "Teeth").value);
     assert.equal(of(shown, "Bore").unit, "in", "a free length follows the setting");
   } finally { units.system = "mm"; }

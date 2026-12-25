@@ -3,7 +3,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { kernel } from "../src/compiler/kernel/index.ts";
-import { createSession, scene } from "../src/interaction/session.ts";
+import { createSession, scene, run, saveText, openSession } from "../src/interaction/session.ts";
+import { exportFile } from "../src/interaction/exportfile.ts";
+import { drawSquaredRectangle } from "../src/operation/build.ts";
+import { nextId } from "../src/operation/scene.ts";
+import { worldRef } from "../src/shared/ref.ts";
+import type { Ref } from "../src/shared/ref.ts";
 import type { Session } from "../src/interaction/session.ts";
 import { importAny, IMPORT_DEFAULTS } from "../src/interaction/importfile.ts";
 import { importDialog } from "../src/interaction/transfer.ts";
@@ -85,4 +90,48 @@ test("the import dialog offers Repair and Reduce for a mesh, and not for a drawi
   for (const f of ["a.stl", "a.3mf", "a.obj"]) assert.ok(importDialog(f, {}).fields.some((x) => x.id === "repair") && importDialog(f, {}).fields.some((x) => x.id === "reduce"), f);
   assert.ok(!importDialog("a.dxf", {}).fields.some((x) => x.id === "reduce"));
   assert.ok(!importDialog("a.step", {}).fields.some((x) => x.id === "repair"));
+});
+
+// (`in_3488`: the original of a reduced mesh is kept and written by a mesh export while the body is still the reduced copy)
+test("reduce: the export has the original triangles until a step changes the body, and says when it does not", async () => {
+  const src = fixture("trimesh-ico-20480.stl");
+  const r = await importAny(createSession(kernel), "ball.stl", src);
+  assert.ok(r.ok, r.ok ? "" : r.error);
+  if (!r.ok) return;
+  assert.match(r.message, /The original is kept/);
+  const count = async (s: Session) => {
+    const out = await exportFile(s, kernel, "stl");
+    assert.ok(out.ok, out.ok ? "" : out.error);
+    return out.ok ? { n: new DataView(out.bytes.buffer, out.bytes.byteOffset).getUint32(80, true), message: out.message, bytes: out.bytes } : null!;
+  };
+  const first = await count(r.session);
+  assert.equal(first.n, 20480);
+  assert.match(first.message, /with the original triangles of ball\.stl/);
+  // the same points, to the figure the file holds
+  const corners = (b: Uint8Array) => { const c = parseStl(b); assert.ok(c.ok); return c.ok ? [...new Set(Array.from({ length: c.value.length / 3 }, (_, i) => [0, 1, 2].map((k) => (Math.round(c.value[3 * i + k]! * 100) / 100 + 0)).join()))].sort() : []; };
+  assert.deepEqual(corners(first.bytes), corners(src));
+
+  const body = Object.values(scene(r.session).parts).find((p) => p.kind === "body")! as unknown as { id: string; ref: Ref };
+  const reopened = openSession(kernel, saveText(r.session));
+  assert.ok(reopened.ok);
+  if (reopened.ok) assert.equal((await count(reopened.value)).n, 20480);
+
+  const moved = run(r.session, { type: "addStep", step: { id: nextId(scene(r.session), "s"), type: "move", parts: [body.ref], params: { axis: 0, value: 30, body: body.id } } });
+  assert.equal(moved.message, null);
+  const after = await count(moved);
+  assert.equal(after.n, 20480, "a moved body is still the copy");
+  assert.ok(Math.abs(Math.min(...corners(after.bytes).map((c) => Number(c.split(",")[0]))) - Math.min(...corners(src).map((c) => Number(c.split(",")[0]))) - 30) < 0.02);
+
+  // a post joined to it changes the body
+  let cut = r.session;
+  const sq = drawSquaredRectangle(scene(cut), worldRef("XY"), [1.3, 1.7, 0], [9, 8, 0], [1, 0, 0], [0, 1, 0]);
+  cut = run(cut, sq.command);
+  cut = run(cut, { type: "addStep", step: { id: nextId(scene(cut), "s"), type: "extrude", parts: sq.lines, params: { depth: 40, mode: "add" } } });
+  assert.equal(cut.message, null);
+  const changed = await count(cut);
+  assert.notEqual(changed.n, 20480);
+  assert.match(changed.message, /ball\.stl was changed after import: what the file has of it comes from the simplified mesh/);
+
+  const step = await exportFile(r.session, kernel, "step");
+  assert.ok(step.ok && /comes from the simplified mesh/.test(step.message));
 });

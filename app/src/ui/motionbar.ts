@@ -1,5 +1,6 @@
 // The bar of a joint that is played or scrubbed (`dec_mechanism_motion`, stage 1): play and pause, a slider over the joint's range, what it is doing, a switch between turning and sliding, keep and close. It only shows what the
 // frame says and sends intents; nothing here knows about joints. Built on the toolpath preview's bar (`previewbar.ts`).
+import { units } from "../shared/units.ts";
 import { pillShape, numberBoxCss } from "./look.ts";
 import { floatingBarCss, smallPill, barSign } from "./previewbar.ts";
 import type { Frame } from "../interaction/frame.ts";
@@ -96,16 +97,18 @@ export function createMotionBar(host: HTMLElement, send: (i: { type: "motionAt";
       if (noteLast) note.textContent = noteLast;
       note.style.opacity = show ? "1" : "0";
       if (!show && noteLast && clock - noteSeen > 3500) noteLast = "";
-      const key = JSON.stringify(v.links);
+      const key = JSON.stringify([v.links, v.kind, units.system]);
       if (key !== linkKey && !links.contains(document.activeElement)) { // (the links of this joint, each with its ratio, what the other end does and a way to take it away; made again only when they change, so a number being typed is not lost)
         linkKey = key; links.replaceChildren();
         for (const l of v.links) {
           const box = document.createElement("span"); box.style.cssText = `display:flex;gap:${SPACE.tight};align-items:center`;
           const times = document.createElement("span"); times.textContent = "×"; times.title = "The linked joint moves this much for each degree or mm of this one";
-          const num = document.createElement("input"); num.dataset.guidePart = "linkRatio"; num.type = "number"; num.step = "any"; plainField(num, "signed", { keepType: true }); num.value = String(Math.round(l.ratio * 1e6) / 1e6); num.style.cssText = numberBoxCss({ width: 70 }, `height:${CONTROL.small}px;padding-block:0`);
+          const num = document.createElement("input"); num.dataset.guidePart = "linkRatio"; num.type = "number"; num.step = "any"; plainField(num, "signed", { keepType: true }); // (a ratio between a turn and a slide has a length in it, mm for a degree or the other way round: shown and typed in the units setting)
+          const per = v.kind === l.kind || units.system !== "in" ? 1 : l.kind === "slide" ? 1 / 25.4 : 25.4;
+          num.value = String(Math.round(l.ratio * per * 1e6) / 1e6); num.style.cssText = numberBoxCss({ width: 70 }, `height:${CONTROL.small}px;padding-block:0`);
           num.addEventListener("focus", () => { num.style.borderColor = C.teal; });
           num.addEventListener("blur", () => { num.style.borderColor = C.line; });
-          num.addEventListener("change", () => { const x = Number(num.value); if (Number.isFinite(x) && x !== 0) send({ type: "motionLink", id: l.id, ratio: x }); });
+          num.addEventListener("change", () => { const x = Number(num.value); if (Number.isFinite(x) && x !== 0) send({ type: "motionLink", id: l.id, ratio: x / per }); });
           for (const ev of ["keydown", "keyup", "keypress"]) num.addEventListener(ev, (e) => e.stopPropagation()); // (typing a number is not a command)
           const k = btn(l.kind === "turn" ? "turns" : "slides", "What the linked joint does: turn or slide", smallPill()); k.addEventListener("pointerup", (e) => { e.stopPropagation(); send({ type: "motionLink", id: l.id, kind: l.kind === "turn" ? "slide" : "turn" }); });
           const x = btn("✕", "Take this link away"); x.addEventListener("pointerup", (e) => { e.stopPropagation(); send({ type: "motionLink", id: l.id, remove: true }); });

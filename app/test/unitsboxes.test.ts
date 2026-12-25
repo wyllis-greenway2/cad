@@ -19,15 +19,15 @@ const box = (t: Tool) => inUnits(entryOf(scene, t, null))!;
 const field = (t: Tool, label: string) => box(t).fields.find((f) => f.label === label)!;
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-3, `${a} is not ${b}`);
 
-test("a gear box in inches shows lengths in inches; the module, counts and angles are as they were", () => {
+test("a gear box in inches shows lengths and the module in inches; counts and angles are as they were", () => {
   const mm = box(gear()).fields.map((f) => [f.label, f.value]);
   const width = Number(field(gear(), "Thickness").value), bore = Number(field(gear(), "Bore").value);
   units.system = "in";
   near(Number(field(gear(), "Thickness").value), width / 25.4);
   near(Number(field(gear(), "Bore").value), bore / 25.4);
   assert.equal(field(gear(), "Thickness").unit, "in");
-  assert.equal(field(gear(), "Module").standard, "mm");
-  for (const label of ["Teeth", "Module", "Pressure", "Fillet", "Clearance", "Helix"]) assert.equal(field(gear(), label).value, mm.find((x) => x[0] === label)![1], label);
+  assert.equal(field(gear(), "Module").unit, "in");
+  for (const label of ["Teeth", "Pressure", "Fillet", "Clearance", "Helix"]) assert.equal(field(gear(), label).value, mm.find((x) => x[0] === label)![1], label);
 });
 
 test("a length typed in a gear box in inches is kept in millimetres", () => {
@@ -60,7 +60,7 @@ test("a model box in inches: lengths follow, counts and choices do not, and type
     else assert.equal(b.value, a.value, b.label);
   }
   assert.equal(inches.find((f) => f.label === "Stages")!.unit, "");
-  assert.equal(inches.find((f) => f.label === "Module")!.standard, "mm");
+  assert.equal(inches.find((f) => f.label === "Module")!.unit, "in");
   const at = inches.find((f) => f.label === "Rod diameter")!.index!;
   const t = model();
   near(modelTarget(scene, { ...t, model: modelTyped(t.model!, at, "0.25") })!.nums.rod!, 6.35);

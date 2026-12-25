@@ -1,0 +1,21 @@
+---
+id: dec_keep_unsure_choice
+kind: decision
+status: provisional
+origin: ai-unreviewed
+human_input: in_3487
+date: 2026-12-25
+depends_on:
+  - dec_stable_references: the "?" this clears is that decision's way of saying a reference may not be the one meant
+alternative_to:
+---
+# A "?" can be answered with "Keep it"
+
+A row or drawing dimension marked "?" has a "Keep it" button: the person says the choice shown is right. It is one
+undoable step, saved with the project. It never clears a step that was left out. The mark comes back if what the
+choice was made from changes and the app is unsure again.
+
+## Rationale
+
+The owner asked for a way to ask the person or fail gracefully where naming cannot be resolved (in_3487). Marks that
+can never be cleared stop being read. The button and its wording are the AI's and have not been reviewed.

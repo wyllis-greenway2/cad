@@ -5,7 +5,7 @@ import { splitAnswered, splitCanStep, splitExport } from "./interaction/splitscr
 import { createFitBubbles, fitArrow } from "./ui/fitbubbles.ts";
 import { allBounds } from "./interaction/lastseen.ts";
 import { useRegions } from "./interaction/regions.ts";
-import { typedLength, lengthSetText } from "./shared/units.ts";
+import { typedLength } from "./shared/units.ts";
 import { createBus } from "./shared/events.ts";
 import type { RawInput } from "./shared/input.ts";
 import type { Intent } from "./shared/input.ts";
@@ -85,7 +85,7 @@ import type { Change } from "./ui/settings.ts";
 import { keysFromText, keysToText, flyingGivenBack, autoFromText, autoToText, AUTO_KINDS, KEY_ACTIONS, chordOf } from "./interaction/preferences.ts";
 import { PRESETS, type PresetId } from "./interaction/presets.ts";
 import { restFromJSON, familyOfPreset, familyKeys, familySettings, familiesFromText, familiesToText, familyNameProblem, saveFamily, renameFamily, deleteFamily } from "./interaction/families.ts";
-import { units, lengthFormat, formatFromText, formatToText, lengthWithUnit, lengthBoxText, lengthSetWithUnit, roughLength, unitName } from "./shared/units.ts";
+import { units, lengthFormat, formatFromText, formatToText, lengthWithUnit, lengthBoxText, lengthSetWithUnit, roughLength, unitName, lengthTypedText, asTyped } from "./shared/units.ts";
 import { targetOf, patchOf, restOf, type SettingsValues } from "./interaction/profiles.ts";
 import { pickOpts, surfacePoint } from "./interaction/control/state.ts";
 import { decimalMark, markFromText, angleFormat, angleFormatFromText, decimals, decimalsFromText, decimalsToText, typedNumber } from "./shared/numbers.ts";
@@ -129,7 +129,7 @@ import { pictureOf, savedPicture } from "./interaction/picture.ts";
 setZip({ deflate: (bytes, level) => deflateSync(bytes, { level: level as 4 }), inflate: (bytes) => inflateSync(bytes) });
 import type { Picture } from "./interaction/picture.ts";
 import { convertNext, withBrep } from "./interaction/brepkeep.ts";
-import { boxesOf, savedBoxes, aroundBoxes, WHILE_READING, READ_SLICE_MS } from "./interaction/loading.ts";
+import { boxesOf, savedBoxes, aroundBoxes, createReadGate, WHILE_READING, READ_SLICE_MS } from "./interaction/loading.ts";
 import { savedExplodes } from "./interaction/explode.ts";
 import type { ExplodeKept } from "./interaction/explode.ts";
 import { createBackTo3dButton, createBackToModelingButton, createExitExplodedButton, createGroupButtons, createIsolateButtons } from "./ui/isolatebutton.ts";
@@ -162,7 +162,7 @@ import { createSpinner, type Wait } from "./ui/spinner.ts";
 import { onLongHintToggle } from "./ui/longhint.ts";
 import { setDevice, verb } from "./shared/words.ts";
 import type { Notice } from "./interaction/notice.ts";
-import { openFor } from "./interaction/noticestack.ts";
+import { openFor, saysAgain } from "./interaction/noticestack.ts";
 import { createBackup } from "./platform/backup.ts";
 import { zipOf } from "./operation/zip.ts";
 import { createResetView } from "./ui/resetview.ts";
@@ -424,6 +424,7 @@ const applyPreset = (id: PresetId): void => {
 const setNumberSystem = (v: typeof units.system): void => {
   units.system = v; webStore.set(UNITS_KEY, v);
   if (v !== "in" && lengthFormat.kind !== "decimal") { lengthFormat.kind = "decimal"; webStore.set(FORMAT_KEY, formatToText(lengthFormat)); }
+  refreshTranslation(); // (the sentences on the page follow the units, `in_3488`)
 };
 /** The length format, kept. Fractional inches and feet and inches are inch formats: choosing one puts the number system in inches, so that a plain number typed means what the box shows. */
 /** The theme shown: light or dark, with System following the computer's own (`dec_settings_more`). The page's colours are one table (`installStyle`), the 3D view's background, axes and grid are set and the view drawn again; a drawing's paper stays white. */
@@ -455,6 +456,7 @@ const setLightGraphics = (on: boolean): void => { settings.view.lightGraphics = 
 const setLengthFormat = (kind: typeof lengthFormat.kind, denom: typeof lengthFormat.denom): void => {
   lengthFormat.kind = kind; lengthFormat.denom = denom; webStore.set(FORMAT_KEY, formatToText(lengthFormat));
   if (kind !== "decimal" && units.system !== "in") { units.system = "in"; webStore.set(UNITS_KEY, "in"); }
+  refreshTranslation();
 };
 /** Every setting of the page that a profile can hold, as it is now (`dec_settings_profiles`). */
 const valuesNow = (): SettingsValues => ({ units: units.system, decimals: decimals.places, kind: lengthFormat.kind, denom: lengthFormat.denom, outlines: settings.theme.outlines, detailed: settings.display.detailed, snapSketch: settings.sketch.snapOn, autoConstraints: { ...settings.sketch.autoConstraints }, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, angle: angleFormat.kind, mark: decimalMark.choice, theme: themeChoice, light: settings.view.lightGraphics, plain: settings.view.plainSurfaces, zoomToCursor: settings.input.zoomToCursor, gridStep: settings.grid.stepMm, step: settings.op.stepMm, drawing: { ...drawingDefaults }, keys: settings.input.keys });
@@ -654,6 +656,7 @@ const learn = createLearn({
   ringItems: (level) => { const all = ringItemsNow(state.session); return level === "root" ? all : all.find((i) => i.id === level)?.children ?? []; },
   viewSize: () => view.size(),
   notify: (m) => say(m),
+  reading: () => (reads.busy() ? reads.done() : null),
   dispatch: (i) => dispatch(i),
   inPractice: () => projects.id === PRACTICE_ID,
   practice: (kind) => {
@@ -855,7 +858,7 @@ function scanOpen(): void {
   if (state.splitScreen) dispatch({ type: "splitScreen", do: "back" });
   if (state.exploded !== null) return say(EXPLODED_SAYS);
   scan.note = scan.result ? null : SCAN_HELP;
-  scanPanel.open(scan.level, scan.width || lengthSetText(100));
+  scanPanel.open(scan.level, scan.width || lengthTypedText(100));
   scanPanel.show(scanShown());
 }
 async function scanChoose(): Promise<void> {
@@ -949,8 +952,10 @@ let openingPicture: Picture | null = null; // (the saved picture of the model be
 const nextPaint = () => new Promise<void>((resolve) => { requestAnimationFrame(() => setTimeout(resolve, 0)); setTimeout(resolve, 100); }); // (a tab that is not shown draws no frames: the work goes on all the same)
 /** A file is being read (`in_3097`): the person may look about but change nothing, and `looked` says they have, so the view is then left where they put it. */
 let reading = 0, looked = false;
+/** What waits for a file to be read (Restore, the guide bar): begun during a read, it would be overwritten by that read (`in_3488`). */
+const reads = createReadGate();
 /** A wait whose sign is on the screen before the work begins: the work holds the page's thread, so a sign asked for later would never be drawn (`in_3097`). */
-const loading = <T>(label: string, work: () => Promise<T>): Promise<T> => spinner.wrap(label, async () => { await nextPaint(); return work(); }, { delayMs: 0 });
+const loading = <T>(label: string, work: () => Promise<T>): Promise<T> => { const release = reads.hold(); return spinner.wrap(label, async () => { await nextPaint(); return work(); }, { delayMs: 0 }).finally(release); };
 /** Open a project's text: a box for each of its parts at once (from the commands alone, in a few milliseconds), the picture drawn, and then the commands are replayed, which takes seconds for a big project and freezes the page while it does. */
 /** The view a project was saved with (`state.camera` in its file): put back when it is opened, not the home view (`in_2673`); a file with none, and every import, is framed whole. */
 type SavedView = { target: Vec3; distance: number; azimuth: number; elevation: number; straight: boolean; mix?: number };
@@ -1052,6 +1057,7 @@ const keptContext = (): string => JSON.stringify([__ENGINE__, navigator.userAgen
 async function openProjectText(text: string, show = true) {
   const end = spinner.begin("Opening the project", { delayMs: 0 }); // (the one wait sign, `in_2817`: ended whatever way this goes)
   reading++; looked = false;
+  const release = reads.hold();
   opening = null; // (what was kept of a file read before is not drawn over this one)
   const mine: { look: Look; info: Opening | null } = { look: { view: null, explode: null }, info: null }; // (this file's own: another may be opened before this one is read)
   try {
@@ -1061,7 +1067,7 @@ async function openProjectText(text: string, show = true) {
     if (r.ok && info) { info.commands = r.value.history.commands; info.cursor = r.value.history.cursor; openedBy.set(r.value, info); }
     else if (!r.ok && info?.kept && r.error !== "cancelled") void info.key.then((key) => { if (key) keptDiffers(key, `refused: ${r.error}`); });
     return r;
-  } finally { reading--; end(); }
+  } finally { reading--; end(); release(); }
 }
 async function openProjectTextOf(text: string, show: boolean, mine: { look: Look; info: Opening | null }) {
   if (show) {
@@ -1233,8 +1239,10 @@ const fileBox = createDialog(document.body, "right"); // (the files going out an
 /** A question is open, on either side. */
 const asking = (): boolean => dialog.isOpen || fileBox.isOpen;
 let saidAt = 0; // (when the last line was said: what waits to be said does not cover it before it has been read)
-const say = (message: string): void => { if (!pageReady) { setTimeout(() => say(message), 500); return; } /* (the usage notice can come before the state: it waits for it) */ state = { ...state, session: { ...state.session, message } }; saidAt = performance.now(); dirty = true; };
+const say = (message: string): void => { if (!pageReady) { setTimeout(() => say(message), 500); return; } /* (the usage notice can come before the state: it waits for it) */ notices.again(message); /* (said again: shown again, though dismissed) */ state = { ...state, session: { ...state.session, message } }; saidAt = performance.now(); dirty = true; };
 /** Takes a line off the bar if it is still the one showing: a refusal that has been answered. */
+/** A message put on the line without `say` (an import's answer): it is said again, so a cross pressed on the same words before does not hide it (`in_3488`). */
+const saidAgain = (): void => { if (state.session.message) notices.again(state.session.message); };
 const unsay = (message: string) => { if (message && state.session.message === message) say(""); };
 /** Export (`dec_export_stl`, `dec_export_formats`, `dec_export_flat`, `dec_import_export_menu`): a dialog asks the format and its options (the last choices are remembered), then the file is made (the kernel on its own thread for a mesh or an exact solid) and offered as a download; the result line says what was made. */
 /** Every project kept here as one file, said when done. */
@@ -2028,10 +2036,10 @@ function holesOptions(): { bar: HolePanelView; view: ToolpathView | null } {
   if (plan?.ok && holesPicked !== null) { // the hole picked up: how far it is moved from where the rules put it
     const pos = plan.value.index.indexOf(holesPicked);
     const mv = pos >= 0 ? movedBy(plan.value, pos) : null;
-    if (mv) { const r2 = (x: number): string => lengthBoxText(x); /* (the two boxes are read back as lengths, `moveBy`: never coarser than Standard, `boxText`) */ pickedInfo = { number: holesPicked, along: r2(mv.along), across: r2(mv.across), moved: Math.hypot(mv.along, mv.across) > 1e-6 }; }
+    if (mv) { const r2 = (x: number): string => lengthTypedText(x); /* (the two boxes are read back as lengths, `moveBy`: all their figures, so an untouched one is not rounded) */ pickedInfo = { number: holesPicked, along: r2(mv.along), across: r2(mv.across), moved: Math.hypot(mv.along, mv.across) > 1e-6 }; }
   }
   holesNow = {
-    bar: { ...(pickedInfo ? { picked: pickedInfo } : {}), kinds: receiverKinds(), sizes: receiverSizes(), values: { kind: v.kind, size: v.size, by: v.by ?? "distance", value: v.value ?? "30", ends: v.ends ?? "fit", corners: v.corners ?? "each", offset: v.offset ?? "10", shift: v.shift ?? "0", depth: v.depth, far: v.far ?? "none", rows: v.rows ?? "auto", rowCount: v.rowCount ?? "1", rowGap: v.rowGap ?? "8", washer: v.washer ?? "none", drill: v.drill ?? "", insert: v.insert ?? "none", length: v.length ?? "", fit: v.fit, one: v.one === "yes" ? "yes" : "no", holeDia: v.holeDia ?? "", tapDia: v.tapDia ?? "", threadDia: v.threadDia ?? "", pitch: v.pitch ?? "", boreDia: v.boreDia ?? "", boreDepth: v.boreDepth ?? "", sinkDia: v.sinkDia ?? "", sinkAngle: v.sinkAngle ?? "", engagement: v.engagement ?? "" }, fits: fitChoices(v.size), standard: standardHoleText(v), ownNote: ownNote(v), hasOwn: hasOwn(v), ...(plan?.ok && plan.value.one ? { one: plan.value.one.dims.map((d) => ({ label: d.label, hint: d.hint, value: d.unit === "deg" ? String(Math.round(d.value * 100) / 100) : lengthBoxText(d.value), unit: d.unit === "deg" ? "°" : unitName("mm") })) } : {}), mode, round: !!receiverContext(session)?.curved, ...(plan?.ok ? { reach: { body: plan.value.reach, stack: plan.value.stack } } : {}), note, problem },
+    bar: { ...(pickedInfo ? { picked: pickedInfo } : {}), kinds: receiverKinds(), sizes: receiverSizes(), values: { kind: v.kind, size: v.size, by: v.by ?? "distance", value: v.value ?? lengthTypedText(30), ends: v.ends ?? "fit", corners: v.corners ?? "each", offset: v.offset ?? lengthTypedText(10), shift: v.shift ?? "0", depth: v.depth, far: v.far ?? "none", rows: v.rows ?? "auto", rowCount: v.rowCount ?? "1", rowGap: v.rowGap ?? lengthTypedText(8), washer: v.washer ?? "none", drill: v.drill ?? "", insert: v.insert ?? "none", length: v.length ?? "", fit: v.fit, one: v.one === "yes" ? "yes" : "no", holeDia: v.holeDia ?? "", tapDia: v.tapDia ?? "", threadDia: v.threadDia ?? "", pitch: v.pitch ?? "", boreDia: v.boreDia ?? "", boreDepth: v.boreDepth ?? "", sinkDia: v.sinkDia ?? "", sinkAngle: v.sinkAngle ?? "", engagement: v.engagement ?? "" }, fits: fitChoices(v.size), standard: standardHoleText(v), ownNote: ownNote(v), hasOwn: hasOwn(v), ...(plan?.ok && plan.value.one ? { one: plan.value.one.dims.map((d) => ({ label: d.label, hint: d.hint, value: d.unit === "deg" ? String(Math.round(d.value * 100) / 100) : lengthBoxText(d.value), unit: d.unit === "deg" ? "°" : unitName("mm") })) } : {}), mode, round: !!receiverContext(session)?.curved, ...(plan?.ok ? { reach: { body: plan.value.reach, stack: plan.value.stops?.every((x) => x) ? plan.value.reach : plan.value.stack } } : {}), note, problem },
     view: plan?.ok ? holesView(plan.value, holesPicked !== null ? plan.value.index.indexOf(holesPicked) : -1) : null,
   };
   holesKey = key;
@@ -2075,6 +2083,7 @@ async function textFlow() {
     // (refused, told by the history being the one it was: what `run` says is shown, with what it offers; kept: the letters are selected, and a message `run` gave with the change is the one shown, `textKept`)
     const refused = textRefused(state.session, next);
     state = { ...state, session: refused ? (next.message ? next : { ...next, message: TEXT_WORDS.refused }) : textKept(next, change.select, change.said) };
+    if (refused) saidAgain();
     dirty = true;
     lastText = { font: a.value.font, height: a.value.height, angle: a.value.angle };
     if (!refused) return;
@@ -2228,15 +2237,18 @@ async function projectDelete(pid: string) {
 }
 async function projectOpen(pid: string, quiet = false) {
   if (reading) return; // (one file at a time, `in_3097`)
-  const end = spinner.begin("Opening the project", { delayMs: 0 }); // (the read of the store and the opening are one wait, `in_2817`)
-  let kept: Awaited<ReturnType<typeof projects.load>>, r: Awaited<ReturnType<typeof openProjectText>> | null = null;
+  const release = reads.hold(); // (from the read of the store until the project is taken up)
   try {
-    await projects.flush();
-    kept = await projects.load(pid);
-    if (!kept) return say("that project is not in this browser any more");
-    r = await openProjectText(kept.text);
-  } finally { end(); }
-  if (r.ok) { adopt(r.value, { id: pid, name: kept.meta.name }); if (!quiet) say(`opened ${kept.meta.name}`); } else { openingGhosts = null; say(r.error); }
+    const end = spinner.begin("Opening the project", { delayMs: 0 }); // (the read of the store and the opening are one wait, `in_2817`)
+    let kept: Awaited<ReturnType<typeof projects.load>>, r: Awaited<ReturnType<typeof openProjectText>> | null = null;
+    try {
+      await projects.flush();
+      kept = await projects.load(pid);
+      if (!kept) return say("that project is not in this browser any more");
+      r = await openProjectText(kept.text);
+    } finally { end(); }
+    if (r.ok) { adopt(r.value, { id: pid, name: kept.meta.name }); if (!quiet) say(`opened ${kept.meta.name}`); } else { openingGhosts = null; say(r.error); }
+  } finally { release(); }
 }
 /** The project the person is in is kept, to put back when the tutorial is closed or finished (`in_3086`). The blank page a reload starts on does not take the place of one already kept: closing would then bring back nothing. */
 function learnKeepFrom(): void {
@@ -2314,6 +2326,7 @@ async function insertAt(at: Vec3): Promise<void> {
   const r = await loading(`Importing ${p.name}`, () => importWith(state.session, p.name, p.bytes, { ...p.answers, place: "click", at }));
   if (movedOn(from, gen)) return say("the model changed meanwhile: try again");
   state = { ...state, session: r.ok ? { ...r.session, message: r.message } : { ...state.session, message: r.error } };
+  saidAgain();
   dirty = true;
   if (r.ok) offerDoctor();
 }
@@ -2403,7 +2416,7 @@ async function importDialogFlow(given?: { name: string; bytes: Uint8Array }, /**
   }
   if (existing === "replace" && there) { // into a new project: the one left is written first and stays in Projects, nothing is lost (`dec_save_on_every_edit`); if the file cannot be read the project stays as it is
     const r = await loading(`Importing ${name}`, () => importWith(createSession(engine), name, picked.bytes, answers as unknown as ImportOptions));
-    if (!r.ok) { state = { ...state, session: { ...state.session, message: r.error } }; dirty = true; return; }
+    if (!r.ok) return say(r.error);
     adopt({ ...r.session, message: r.message }, { name: name.replace(/\.[^.]+$/, "") || "Imported file" });
     offerDoctor();
     return;
@@ -2412,6 +2425,7 @@ async function importDialogFlow(given?: { name: string; bytes: Uint8Array }, /**
   const r = await loading(`Importing ${name}`, () => importWith(state.session, name, picked.bytes, answers as unknown as ImportOptions));
   if (movedOn(from, gen)) return say("the model changed meanwhile: try again");
   state = { ...state, session: r.ok ? { ...r.session, message: r.message } : { ...state.session, message: r.error } };
+  saidAgain();
   dirty = true;
   if (r.ok) offerDoctor();
 }
@@ -2446,6 +2460,7 @@ async function independentFlow(): Promise<void> {
   if (movedOn(from, gen)) return say("the model changed meanwhile: try again");
   if (!r.ok) return say(r.error);
   state = { ...state, session: { ...r.session, message: r.count === 1 ? "Made 1 independent copy: it no longer follows the original" : `Made ${r.count} independent copies: they no longer follow the original`, click: { ...r.session.click, selection: [] } } };
+  saidAgain();
   dirty = true;
 }
 async function freezeRepeatFlow(f: NonNullable<AppState["freezeRepeat"]>): Promise<void> {
@@ -2455,6 +2470,7 @@ async function freezeRepeatFlow(f: NonNullable<AppState["freezeRepeat"]>): Promi
   if (movedOn(from, gen)) return say("the model changed meanwhile: repeat again");
   if (!r.ok) return say(r.error);
   state = { ...state, session: { ...r.session, message: r.count === 1 ? "Made 1 independent copy: it does not follow the original" : `Made ${r.count} independent copies: they do not follow the original`, click: { ...r.session.click, selection: [] } } };
+  saidAgain();
   dirty = true;
 }
 /**
@@ -2550,7 +2566,8 @@ function dispatch(i: Intent, again = false) {
   state = tried.value;
   if (hardware && state.repick) holesClose(); // (Pick again began: the Fastener panel would take its Enter, Esc and clicks, and cut into the real model)
   if (doctor.open && state.repick) doctor.close(); // (the file doctor's preview would take its clicks and Esc, likewise)
-  if ((i.type === "click" || i.type === "runAction") && state.session.message && state.session !== before.session) notices.again(state.session.message); // (said again: it opens again, `in_3190`)
+  if (saysAgain(i.type) && state.session.message && state.session !== before.session) notices.again(state.session.message); // (said again: it opens again, `in_3190`)
+  if (i.type !== "holdFlash" && state.flash && state.flash !== before.flash) notices.refusedAgain();
   // a double or triple click that changed nothing (no selection, tool, operation, menu, sketch or view): what people do in other programs and find nothing here (`gesture_unhandled`, `dec_feedback_and_friction` point 3)
   if (i.type === "click" && i.count >= 2 && usage.on && stateUnchanged(before, state)) usage.record({ kind: "gesture_unhandled", gesture: i.count >= 3 ? "tripleclick" : "doubleclick", context: state.tool?.kind ?? (state.sketchOn ? "sketch" : "model") });
   if (pendingInsert && busyNow(state)) dropInsert("another tool was begun", true); // (a file that waited for its click does not wait through a tool or an operation: the next click is that one's)
@@ -2721,10 +2738,12 @@ async function offerKept(kept: NonNullable<ReturnType<typeof autosave.previous>>
   });
   offer = null; dirty = true;
   if (!yes) return;
+  await reads.done(); // (a file is being read: it is taken up first, then this, so that the read does not put itself over what was asked for, `in_3488`)
   // (read again now: the offer waited for a press, and the project may have been opened and worked on meanwhile; the copy must not put an old state over what the store holds now)
   const fresh = kept.project ? (await projects.load(kept.project.id)) ?? stored : stored;
   const movedOn = !!fresh && !!stored && fresh.meta.changedAt !== stored.meta.changedAt; // (worked on while the offer waited: whatever the copy holds, that work is not put back)
   const newer = fresh && (movedOn || (!stopped?.step && fresh.meta.changedAt > kept.savedAt)) ? fresh.text : null; // (the project was worked on after this copy was made: what the store holds is opened, so the copy does not put it back)
+  await reads.done(); // (one may have begun while the store was read)
   const r = await openProjectText(newer ?? (stopped?.step ? stopped.text : kept.text));
   if (r.ok) { adopt(r.value, fresh ? { id: kept.project!.id, name: called } : { name: called || "Restored session" }); autosave.forgetPrevious(); say(stopped?.step ? `restored without step ${stopped.step}, which the page stopped on` : called ? `restored ${called}` : "restored"); } else say(`the kept copy could not be opened: ${r.error}`);
   if (r.ok) void learn.settle(); // (a page opened with the tutorial paused on its practice project shows the person's own, `in_3130`)
@@ -2848,6 +2867,7 @@ function frame(now: number) {
   const tStart = performance.now();
   engine.eye = [...position(state.cam)] as [number, number, number]; // (the kernel makes a model of many parts apart nearest the eye first, `dec_progressive_open`)
   if (state.session.history !== keptHistory && state.session.history === demoHistory) { keptHistory = demoHistory; projects.edit(() => keptText(), demoHistory.commands.length); } // (the demo's box as it was made: no copy is kept of it, so the person's own copy is still the one offered at the next start, `print-restore-prompt-contradicts-saved`)
+  if (state.session.history !== keptHistory) { const sc = scene(state.session); asTyped.clear(); for (const w of [...Object.values(sc.names ?? {}), ...Object.values(sc.materials ?? {}), projects.name]) if (/mm|module/i.test(w)) asTyped.add(w); } // (the person's own words are not turned to inches, `unitsSaid`)
   if (state.session.history !== keptHistory) { if (demoHistory) { demoHistory = null; if (demoTake) autosave.takeOver(); } keptHistory = state.session.history; const h = state.session.history; autosave.remember(() => keptText(), h.commands.length, (why) => say(why), { id: projects.id, name: projects.name }); projects.edit(() => keptText(), h.commands.length); } // (a moment after the last change, `in_997`)
   // how the exploded view is left is beside the model, no step of it: a change of it is kept like a change of the model
   if (state.explodeKept !== keptExplode && !demoHistory && !reading && !state.explodeDrag) { keptExplode = state.explodeKept; const h = state.session.history; autosave.remember(() => keptText(), h.commands.length, (why) => say(why), { id: projects.id, name: projects.name }); projects.edit(() => keptText(), h.commands.length); }
@@ -3094,8 +3114,8 @@ function frame(now: number) {
         else if (refusedText !== st!.text) { refusedText = st!.text; refusedAt = now; setTimeout(() => { dirty = true; }, 4100); } // (a message that refuses stands over the lesson's line for a few seconds, then the line comes back: it did not clear of itself and the lesson was out of sight, `in_3033`)
         return lessonLine && !(refused && now - refusedAt < 4000) ? [{ kind: "status", text: lessonLine.text, whole: true, lesson: true }, ...l] : l; // (the others stay behind the line: the message button opens them and the bar keeps their buttons, `in_3190`)
       };
-    toolChip.note(notices.folded().on, notices.folded().dot, () => notices.unfold(), notices.folded().warn);
     notices.update(withStaleSplit(!dctx.open && !!f.splitting?.stale, withStaleDrawing(withWaitingFile(withLesson([...(toolChip.instruction() ? [{ kind: "status" as const, text: toolChip.instruction() }] : []), ...(offer ? [offer] : []), ...((n) => (n ? [n] : []))(doctor.notice()), ...(hiddenNote ? [hiddenNote] : []), ...(learnNote && !shownNotices.some((n) => n.kind === "done") ? [...shownNotices, learnNote] : shownNotices), ...(!offer && backupNote ? [backupNote] : [])]), lastDevice === "touch"))), { onPage, bubble: (id) => bubbles.rectOf(id), touch: lastDevice === "touch", now });
+    toolChip.note(notices.folded().on, notices.folded().dot, () => notices.unfold(), notices.folded().warn); // (read after the messages are drawn, so the button is there at once when one is folded or dismissed, `in_3488`)
     toolChip.inline(notices.inline()); // (a sketch's pencil and eye stand in the bar's row, not in the words' line, `in_2970`)
     { const shown = f.done ?? (learnNote && !f.notices.some((n) => n.kind === "done") ? learnNote : null), d = shown?.text ?? ""; if (d && d !== doneWas) { if (shown?.side === "menu") controls.flashMenu(); else if (shown?.side !== "env") controls.flashList(); } doneWas = d; }
     controls.hint(f.lookHint);

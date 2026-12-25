@@ -29,6 +29,7 @@ export function createSplitPanel(host: HTMLElement, say: (i: Extract<Intent, { t
   const core = numberInput({ onInput: () => {}, onEnter: cored, onEscape: () => {} });
   core.addEventListener("change", cored);
   const coreRow = panelRow("Middle core", core, unitName("mm"));
+  const maxRow = panelRow("Largest piece", max, unitName("mm"));
   const keys = document.createElement("input");
   keys.type = "checkbox";
   keys.addEventListener("change", () => { say({ type: "splitScreen", do: "keys", on: keys.checked }); keys.blur(); });
@@ -37,13 +38,14 @@ export function createSplitPanel(host: HTMLElement, say: (i: Extract<Intent, { t
   const [exported, cutButton] = Array.from(buttons.children) as HTMLButtonElement[];
   const back = textButton("Move cuts", { click: () => say({ type: "splitScreen", do: "cut", on: false }) });
   buttons.appendChild(back);
-  el.append(panelTitle("Split and key part"), warn, panelRow("Cut as", shape).el, panelRow("Largest piece", max, unitName("mm")).el, aroundRow.el, counts[3]!.row.el, coreRow.el, ...counts.slice(0, 3).map((c) => c.row.el), panelRow("Dowel keys", keys).el, info, buttons);
+  el.append(panelTitle("Split and key part"), warn, panelRow("Cut as", shape).el, maxRow.el, aroundRow.el, counts[3]!.row.el, coreRow.el, ...counts.slice(0, 3).map((c) => c.row.el), panelRow("Dowel keys", keys).el, info, buttons);
 
   let shown = false;
   return {
     update(v: SplitPanel | null): void {
       if (!v) { if (shown) { el.style.display = "none"; shown = false; delete max.dataset.shown; delete core.dataset.shown; } return; }
       if (!shown) { el.style.display = "block"; shown = true; }
+      for (const row of [maxRow, coreRow]) if (row.unit.textContent !== unitName("mm")) row.unit.textContent = unitName("mm"); // (the setting may have changed since the panel was built)
       if (max.dataset.shown !== v.max) max.value = max.dataset.shown = v.max;
       shape.value = v.slices ? "slices" : "grid";
       around.value = String(v.axis);

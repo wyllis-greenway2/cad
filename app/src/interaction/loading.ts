@@ -10,6 +10,35 @@ export const READ_SLICE_MS = 30;
 /** What the person may do while a file is being read: look about. The model on the page is still the one being left, so nothing may change it. */
 export const WHILE_READING: ReadonlySet<string> = new Set(["hover", "hoverEnd", "orbit", "pan", "zoom", "walk", "swivel", "turn", "look", "standardView", "home", "fitAll", "resetView", "dragEnd"]);
 
+/** Counts the reads of files that are going on, so that what would be put over by one of them can wait for the last to end (`in_3488`). */
+export function createReadGate() {
+  let count = 0;
+  let waiting: (() => void)[] = [];
+  const busy = (): boolean => count > 0;
+  return {
+    busy,
+    /** A read begins; call what is returned when it is over (once or more: it counts once). */
+    hold(): () => void {
+      let open = true;
+      count++;
+      return () => {
+        if (!open) return;
+        open = false;
+        if (--count) return;
+        const w = waiting; waiting = [];
+        for (const f of w) f();
+      };
+    },
+    /** Resolves when no read is going on, after whoever asked for the last one has taken its answer up (that is done in the promise's own turn, so this waits a task). */
+    async done(): Promise<void> {
+      while (count) {
+        await new Promise<void>((resolve) => waiting.push(resolve));
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      }
+    },
+  };
+}
+
 /** The boxes to save with a project: one for each body shown. Null when the kernel has not answered for the model as it stands, or there is no body. */
 export function boxesOf(sc: Scene, kernel: Answer | null | undefined): SavedBox[] | null {
   if (!kernel || kernel.stale) return null;

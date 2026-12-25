@@ -3,7 +3,7 @@ id: dec_bar_overflow
 kind: decision
 status: provisional
 origin: ai-proposed-human-approved
-human_input: in_3326, in_3318, in_3250, in_3249, in_3247, in_3243, in_3190, in_2970, in_2969, in_2968, in_2967, in_2949, in_2950, in_2952, in_3146, in_3355
+human_input: in_3326, in_3318, in_3250, in_3249, in_3247, in_3243, in_3190, in_2970, in_2969, in_2968, in_2967, in_2949, in_2950, in_2952, in_3146, in_3355, in_3488
 date: 2026-12-16
 depends_on:
   - dec_touch_targets: the buttons keep their 44 px on a finger; what does not fit goes behind a button, it is not made smaller
@@ -23,7 +23,9 @@ The bar at the bottom of the page (`ui/toolchip.ts`) never runs off the page and
 
 **Every message folds (`in_3146`).** Errors, messages with a button and tutorial lines fold as the others do. The AI's reading: after one of those is folded, or when one arrives, other words open the bar again, so a fold never silences the guide or an error.
 
-**Messages fold by themselves (`in_3190`, replaces the rules of `in_2952` and `in_3146` for when a message is open).** The newest message of the bottom line stands open for a while (6 s, longer for long words), then folds into the message button, which opens every message that holds for the state the app is in; the ✕ folds at once. The AI's reading, not yet the owner's: a tutorial line never folds (`in_3020`); the pointer on a message keeps it open; the same refusal said again opens again; the bar's own buttons (Link, pencil, eye) stay in the row, a message's other buttons (Save) fold with it and the message button breathes yellow for unsaved work. `interaction/noticestack.ts`.
+**Messages fold by themselves (`in_3190`, replaces the rules of `in_2952` and `in_3146` for when a message is open).** The newest message of the bottom line stands open for a while (6 s, longer for long words), then folds into the message button, which opens every message that holds for the state the app is in; the ✕ dismisses (next paragraph). The AI's reading, not yet the owner's: a tutorial line never folds by itself (`in_3020`); the pointer on a message keeps it open; the same refusal said again opens again; the bar's own buttons (Link, pencil, eye) stay in the row, a message's other buttons (Save) fold with it and the message button breathes yellow for unsaved work. `interaction/noticestack.ts`.
+
+**Every message has an ✕ that dismisses it (`in_3488`, question 26; the owner: "all explanations are suppposed to already be dismissible with a tap on the ? icon in settings or the x if a message in the world view").** The messages of the bottom line (each of them when several are open), the refused change's pill, the pill of what the app did by itself, and a title block field's message on a sheet. How it is built is the AI's choice: a message that only informs is gone until it is said again; one the person still needs (a tutorial line, a message with a button after its words such as Save or Return to model, a `keep` message) is put away behind the message button, which brings it back, and a tutorial line shows again by itself when its words change. The buttons of the bar's row (Link, pencil, eye, Update) stay whatever happens to the words. The hover help on an arrow and the wait sign are not messages and have no ✕. The message button appears as soon as a message folds.
 
 **Full screen's way out is pointed at (`in_3355`; built 2026-12-24, compiled, not seen in a page).** On entering full screen the lower-left button flashes, from 2.5 s to about 9 s, so it is still flashing when the browser's own notice has gone. A page cannot hide or move that notice.
 
