@@ -27,14 +27,15 @@ depends_on:
 ## The AI's own choices, not approved by the human
 1. **Only move, turn and scale are skipped** (rounds and chamfers already were). Other steps still take down what follows: a step that adds or cuts material, makes a body or a face (extrude, revolve, loft, sweep, import, push/pull, hollow, reshape, repeat, split, combine) would, left out, give a part of another shape that can look finished.
 2. **Only when the body is gone.** A move that fails for another reason (a bad number, a scale the kernel cannot make) stops the chain as before: it could have moved the body, and later steps may count on where it would be.
-3. **Not when a later step is drawn on a face of the body it moves.** The drawing stands where the move put the body, so building on could cut or add elsewhere.
+3. **Not when a later step counts on where the move put the body:** a drawing on a face of it, a push / pull, split or hollow that says it is on it, or a repeat of a feature made before the move (its copies are carried by the move). Building on could cut or add elsewhere, or by another size.
 4. The file note also covers steps that failed in other ways and rounds left out, which files did not mention before.
 
 ## Known limits
 - A later step placed by numbers and not on a face (a sketch on an origin plane, a mirror plane, a point a turn is about) is made where it says, not where it would have been against the moved body.
 - A later step other than a move that names the gone body (split, hollow) still fails, and takes what follows it.
 - A step the graph cannot build at all (a missing drawing, a suppressed source) was already skipped before this; unchanged.
-- A cutting file from the manufacturing routes does not carry the note.
+- A cutting file from the manufacturing routes does not carry the note; nor is it said when another project's bodies are added to this one, or a frozen copy of a body is made.
+- A step that does not say which body it is on (made when there was one body) is not seen as counting on the move.
 
 ## Rationale
 

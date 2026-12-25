@@ -371,13 +371,16 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
   const off = scene.steps.filter(isSuppressed).map((x) => `x_${x.id}`);
   /** For a move, turn, scale, mirror or repeat of the whole model: the ops of the steps whose bodies it leaves as they are, made later than it and standing before it (`addedLater`, `in_3017`), for the kernel (`withoutLater`). Nothing for every model made without rolling History back. */
   const exceptOf = (st: Step): { except?: string[] } => { const later = addedLater(scene.steps, st).filter((x) => !isSuppressed(x)).map((x) => `x_${x.id}`); return later.length ? { except: later } : {}; };
-  // Whether a step after a move, turn or scale of one body is made from a drawing on a face of that body: the drawing stands where the step put the body, so the model is not built on without the step
-  // (`holds` on the op, `dec_skip_broken_step`), or the later step would cut or add in another place.
+  // Whether a later step counts on where a move, turn or scale put the body: a drawing on a face of it, a push / pull, split or hollow that says it is on it (`fbody`: its face may be found by its place, and its
+  // distance is carried back over a scale it is put in front of), or a repeat of a feature made before it (the copies are carried by the moves between, `motionBetween`). Then the model is not built on without the
+  // step (`holds` on the op, `dec_skip_broken_step`), or the later step would cut or add in another place or by another size. A round is not among them: it is found by its edge's name, or left out and said.
   const drawnOnLater = (st: Step): boolean => {
-    const body = st.params.body;
+    const body = st.params.body, at = scene.steps.indexOf(st), after = scene.steps.slice(at + 1).filter((x) => !isSuppressed(x));
+    if (after.some((x) => { const f = featureOf(x); return !!f && scene.steps.findIndex((y) => y.id === f) < at; })) return true;
     if (!body) return false;
+    if (after.some((x) => x.type !== "edgeMod" && x.params.fbody === body)) return true;
     const onIt = (ref: Ref | null | undefined): boolean => { const pl = ref ? getScene(ref) : undefined; return pl?.kind === "plane" && pl.onBody === true && pl.body === body; };
-    return scene.steps.slice(scene.steps.indexOf(st) + 1).some((x) => !isSuppressed(x) && (x.parts.some((r) => onIt(getScene(r)?.plane)) || ((frozenOf(x)?.ops ?? []) as { on?: { plane?: Ref } }[]).some((o) => onIt(o.on?.plane))));
+    return after.some((x) => (x.parts.some((r) => onIt(getScene(r)?.plane)) || ((frozenOf(x)?.ops ?? []) as { on?: { plane?: Ref } }[]).some((o) => onIt(o.on?.plane))));
   };
   const bodyOff = (st: { params: Record<string, number | string> }): string | null => {
     const name = st.params.body ? String(st.params.body) : "";

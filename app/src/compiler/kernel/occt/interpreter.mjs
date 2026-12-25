@@ -5214,14 +5214,15 @@ function withoutLater(target, op) {
 const BODY_NOT_THERE = "that body is not there any more";
 /**
  * Whether a failed op is one the model is built on without (`dec_skip_broken_step`): a move, a turn or a scale whose body is not there, so that there was nothing it could have done. Not one made beside the model,
- * and not one whose body a later step draws on (`op.holds`, set by the graph): that drawing stands where the step put the body. Every other failure takes the steps after it with it, as before.
+ * and not one a later step counts on (`op.holds`, set by the graph: a drawing or a push / pull on that body, a repeat of a feature carried by it). Every other failure takes the steps after it with it, as before.
  */
 function nothingToMove(op, e, from) {
   if (op.type !== "transform" || op.holds || !op.target || op.id.includes(ASIDE) || e?.message !== BODY_NOT_THERE) return false;
   if (from?.kind !== "solid") return false;
   const markers = from.markers ?? [];
   // (the same words are thrown for the body a turn's point is kept from: a body that is there now is not skipped for that)
-  return !op.body || (markers.length > 1 ? !lumpOf(from.shape, markers, op.body) : namesAnother(op.body, markers));
+  // (with several bodies, one that is listed but whose solid was not found is not gone: it could have been moved)
+  return !op.body || (markers.length > 1 ? !markers.some((m) => m.id === op.body) : namesAnother(op.body, markers));
 }
 /** OCCT in WASM can throw opaque WebAssembly.Exception objects with no message; say so plainly. */
 function describeError(e, op) {

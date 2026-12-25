@@ -73,3 +73,14 @@ test("[dec_skip_broken_step] a move is not to be left out when a later step draw
   assert.equal(moveOp(buildGraph(later).graph).holds, true);
   assert.equal(moveOp(buildGraph(drawn.value).graph).holds, undefined);
 });
+
+test("[dec_skip_broken_step] a move is not to be left out when a later push / pull is on the body it moves, or a feature made before it is repeated after it", () => {
+  const s = scene(moved());
+  const moveOp = (g: KernelGraph) => g.ops.find((o) => o.id === "x_s_102") as { holds?: true };
+  const withStep = (step: unknown) => moveOp(buildGraph({ ...s, steps: [...s.steps, step as (typeof s.steps)[number]] }).graph).holds;
+  assert.equal(moveOp(buildGraph(s).graph).holds, undefined);
+  const pull = (fbody: string) => ({ id: "s_104", type: "pushPull", parts: [], params: { depth: -2, nx: 0, ny: 0, nz: 1, fd: 10, px: 40, py: 5, pz: 10, extend: 1, fbody } });
+  assert.equal(withStep(pull("x_s_101")), true);
+  assert.equal(withStep(pull("x_s_100")), undefined);
+  assert.equal(withStep({ id: "s_104", type: "pattern", parts: [], params: { feature: "s_101", mode: "linear", nx: 2, ny: 1, nz: 1, dx: 20, dy: 0, dz: 0 } }), true);
+});
