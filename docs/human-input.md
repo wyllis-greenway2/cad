@@ -14874,3 +14874,65 @@ Surface clearance: the chosen group lists its members, with a delete icon on eac
 Answering "Should I build the random-edit stress test for face naming?", after a list of three next steps whose second was saving extra naming details into older files, noted as needing approval.
 
 > Build the stress test, also I am not worried about compatibility with older files
+
+## in_3534 — 2026-12-25 — approval
+(answering "Shall I build drawn cuts now?")
+
+> Build drawn cuts
+
+## in_3535 — 2026-12-25 — directive
+Answering "Should I speed up editing large sketches next?" (`dec_scan_line_art`).
+
+> Speed up editing
+
+## in_3536 — 2026-12-25 — directive
+
+> When I draw polygons, it doesn't help me snap edges to virtical horizontal or inline with other stuff
+
+## in_3537 — 2026-12-25 — directive
+Answering "Should I hide the end-point dots on large sketches?" (`dec_scan_line_art`).
+
+> Hide the dots
+
+
+
+## in_3538 — 2026-12-25 — directive
+Surface clearance: the clearance belongs to the group; choosing a group shows its own members and clearance and changes nothing.
+
+> It is still not right, it seems to have the clearance value independent of the group, the clearance is supposed to be a property of the group and belong to it. Right now the clearance stays selected and when I change groups it changes the clearance for the group selected. Instead I should just be able to change groups, it shows only the members of that group highlighted, and it loads in the clearance for that group
+
+## in_3539 — 2026-12-25 — directive
+
+> buttons on the bottom of the and screen seem to shift over to the right? like the select similar and other buttons you just made, they are always supposed to be centered
+
+## in_3540 — 2026-12-25 — preference
+Sent with two pictures (a page of hand-drawn border patterns, a pierced wood carving).
+
+> Okay now I am wondering, there are different kind of organics, basically organics in general are just shapes that cannot be made with pure polygons or curves, but they still have have perfect elements, for example perfect pattern repeat, or perfect symmetry. There is also the desire sometimes to describe closed sketches so the sketch is more useful and extrudable. So how can we capture these needs? for example here is a good example of something organic, but maybe you would want a dial to perfect it so that the sketch you get is tile able as a perfect repeating pattern. here is an example of something that is organic but you may want to give it symmetry (the wooden carving) symmetry is slightly less imortant because you can always use the mirror tool in the app. Also what if you only want to work on specific sections of the drawing? Should we have like a highlighter or eraser tool to select the areas you do and dont care about before or after it runs the trace?
+
+## in_3541 — 2026-12-25 — approval
+Answering "Should I start with area select and filled shapes?" (`dec_scan_area_filled`).
+
+> Build those two
+
+## in_3542 — 2026-12-25 — directive
+Surface clearance: the panel is two levels: the groups at the root; inside a group, its members and its clearance.
+
+> Can we make the menu navigation slightly more higherarchical, so I think that the root should show only groups, let you select or change or add groups, then once you go into a group, it shows the members of the group and the clearance
+
+## in_3543 — 2026-12-25 — directive
+(after drawn cuts in the splitter)
+
+> Okay that is close but not quite what I was talking about, I think it just needs to be a single line you are sketching on the surface, I think it needs to be like a regular tool, in fact we could make it a fully regular tool and just reuse it for our splitter tool, so lets introduce a part cutter and it could live under body operations with a scisscor symbol, it should be let go able like any tool and s electable like any tool it needs to have good sketch snapping to help you align it with edges, horizontal, vertical, and align with itself so it is easy to draw a flat plane if that is what you want. It should be on segment at a time from dot to dot. You should be able to drag dots to new locations.
+
+
+## in_3544 — 2026-12-25 — directive
+Surface clearance: with a positive clearance the two arrows and bubbles lie on each other (with a screenshot).
+
+> When it is is a positive clearance the arrows overlap and bubbles overlap and things get weird.
+
+## in_3545 — 2026-12-25 — directive
+
+(to: go on with why real Prusa files do not convert)
+
+> Work on Prusa files

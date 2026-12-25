@@ -23,7 +23,7 @@ export type Intent =
   /** the dowels: how wide, how far into each side, and how much wider the hole is */
   | { type: "splitScreen"; do: "dowel"; which: "dia" | "len" | "clearance"; text: string }
   /** flat planes or pie slices, the axis the slices go round, and the round core left in their middle */
-  | { type: "splitScreen"; do: "shape"; slices: boolean } | { type: "splitScreen"; do: "axis"; axis: number } | { type: "splitScreen"; do: "core"; text: string }
+  | { type: "splitScreen"; do: "shape"; to: "grid" | "slices" | "draw" } | { type: "splitScreen"; do: "finish" } | { type: "splitScreen"; do: "removeLast" } | { type: "splitScreen"; do: "axis"; axis: number } | { type: "splitScreen"; do: "core"; text: string }
   /** a cut plane dragged on the screen, by pixels since the last one, and let go */
   | { type: "splitScreen"; do: "move"; grip: string; dx: number; dy: number }
   | { type: "splitScreen"; do: "drop" | "update" | "back" | "panel" | "hide" }

@@ -2,10 +2,10 @@
 // worked out. It keeps the last picture and what was traced from it, so a dial or an eraser only chooses again.
 import { tracePhoto, cleanUp } from "./compiler/scantrace.ts";
 import type { ScanResult } from "./compiler/scantrace.ts";
-import { traceLines, chooseLines } from "./compiler/linetrace.ts";
+import { traceLines, chooseLines, traceFilled } from "./compiler/linetrace.ts";
 import type { LineResult, LineSource, LinesTraced, Dab } from "./compiler/linetrace.ts";
 
-export type ScanSettings = { as: "part"; level: number } | { as: LineSource; detail: number; erased: Dab[] };
+export type ScanSettings = { as: "part"; level: number } | { as: LineSource; detail: number; erased: Dab[] } | { as: "filled"; dark: number; erased: Dab[] };
 export interface ScanAsk { id: number; settings: ScanSettings; /** a new picture; without one, the last is used */ photo?: { data: Uint8ClampedArray; w: number; h: number } }
 export interface ScanAnswer { id: number; result: ScanResult | LineResult | null }
 
@@ -20,7 +20,10 @@ self.addEventListener("message", (e: MessageEvent<ScanAsk>) => {
     if (kept && settings.as === "part") {
       part ??= tracePhoto(kept);
       if (part) result = cleanUp(part, settings.level);
-    } else if (kept && settings.as !== "part") {
+    } else if (kept && settings.as === "filled") {
+      const filled = traceFilled(kept, settings.dark, settings.erased);
+      if (filled.curves.length || settings.erased.length) result = filled;
+    } else if (kept && settings.as !== "part" && settings.as !== "filled") {
       const traced = (lines[settings.as] ??= traceLines(kept, settings.as));
       const chosen = chooseLines(traced, settings.detail, settings.erased);
       if (traced.strokes.length) result = chosen;

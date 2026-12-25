@@ -1,11 +1,13 @@
 // The Split and key part screen (`dec_split_screen`): a mode of its own, as a drawing is (`dec_drawings`). The part is shown whole with flat cut planes that are dragged, none letting a piece grow past the largest size
 // given; Cut shows the pieces. The work is kept beside the model (`Scene.splits`), never as a step of it, and is cut from the model as it was when last updated, shown from a session of its own that nothing saves.
+import { strokesOf, snapAt, runsAway, oversize, penClick, penEnd, penBack, dotAt, strokeOf, lineOf, inkOf } from "./drawcut.ts";
+import type { Picture, Snap, Stroke, Pen, Penned } from "./drawcut.ts";
 import { outlineOf, slicesFit, fittingTurn, planSlices } from "./slicefit.ts";
 import type { Outline } from "./slicefit.ts";
 import { plainError } from "./stepwords.ts";
 import type { AppState, Env } from "./control/state.ts";
 import { animateTo } from "./control/state.ts";
-import { frame, projector } from "./camera.ts";
+import { basis, frame, projector } from "./camera.ts";
 import { run, scene as sceneOf, type Session } from "./session.ts";
 import { initialClick } from "./selection.ts";
 import { graphOf } from "./engine.ts";
@@ -21,6 +23,7 @@ export interface SplitScreen {
   id: string; panel: boolean;
   /** the model the pieces are cut from, with the split made on it while the pieces are shown */ view: Session;
   /** the id of that step in the view; null while the planes are shown on the whole part */ step: string | null;
+  /** the line being drawn on the part, and the way the cut goes once its second point is down */ pen?: Pen; /** a dot being dragged: of which line (-1 the one being drawn) */ dot?: { line: number; k: number; pts: Vec3[] }; /** where a click would put the next point */ hover?: Snap | null;
   /** what is being dragged (`c:axis:index` a flat plane, `t:index` the slices turned), and where it stands now */ drag?: { grip: string; at: number };
 }
 
@@ -42,6 +45,68 @@ function fitted(cuts: number[], size: number, max: number): number[] {
 }
 /** How far apart the pieces stand: a tenth of the part, and room for a dowel. */
 const spreadOf = (size: Vec3): number => Math.max(20, Math.round(Math.max(...size) / 10));
+const drawn = (r: SplitRecord): boolean => r.params.shape === "draw";
+function pictureOf(sp: SplitScreen, r: SplitRecord): Picture | null {
+  const k = sp.view.outcome.kernel, box = boxOf(sp, r);
+  return k?.mesh && box ? { mesh: k.mesh, edges: (k.edges ?? []).map((e) => e.pts), box } : null;
+}
+const kept = (s: AppState, r: SplitRecord, lines: readonly Stroke[]): Session => run(s.session, { type: "setSplit", id: r.id, params: { cuts: JSON.stringify(lines) } });
+/** A line the pen ended or a point it took: an ended one is kept with the split's others. */
+function penned(s: AppState, sp: SplitScreen, r: SplitRecord, got: Penned): AppState {
+  const next: AppState = { ...s, splitScreen: { ...sp, pen: got.pen ?? undefined, ...(got.done ? { hover: null } : {}) } };
+  const pic = got.done && pictureOf(sp, r);
+  if (pic) return { ...next, session: kept(s, r, [...strokesOf(r.params.cuts), strokeOf(pic, got.done!)]) };
+  return got.refused ? { ...next, session: { ...next.session, message: got.refused } } : next;
+}
+const finish = (s: AppState, sp: SplitScreen, r: SplitRecord): AppState => penned(s, sp, r, penEnd(sp.pen ?? null));
+
+/** A click, a move or a drag of the pointer while lines are drawn on the part; null where it is not one of those (a drag that began on no dot turns the view). */
+function drawing(s: AppState, sp: SplitScreen, r: SplitRecord, i: Intent, env: Env): AppState | null {
+  const keep = (part: Partial<SplitScreen>): AppState => ({ ...s, splitScreen: { ...sp, ...part } });
+  if (i.type === "hoverEnd") return keep({ hover: null });
+  if (i.type === "escape") return keep({ pen: undefined, hover: null });
+  if (i.type === "typed") return i.key === "Enter" ? finish(s, sp, r) : i.key === "Backspace" ? doSplitScreen(s, { type: "splitScreen", do: "removeLast" }, env) : s;
+  if (i.type === "dragEnd") {
+    const held = sp.dot, pic = held && pictureOf(sp, r);
+    if (!held) return null;
+    if (held.line < 0 || !pic) return keep({ dot: undefined });
+    const lines = strokesOf(r.params.cuts).map((k, n) => (n === held.line ? strokeOf(pic, { ...lineOf(k, pic.box.min), pts: held.pts }) : k));
+    return { ...keep({ dot: undefined }), session: kept(s, r, lines) };
+  }
+  if (i.type !== "hover" && i.type !== "click" && i.type !== "orbit") return null;
+  const pic = pictureOf(sp, r);
+  if (!pic) return i.type === "orbit" ? null : s;
+  const view = projector(s.cam, env.w, env.h), pts = sp.pen?.pts ?? [], lines = strokesOf(r.params.cuts).map((k) => lineOf(k, pic.box.min));
+  if (i.type === "orbit") {
+    let held = sp.dot;
+    if (!held) {
+      if (i.cont || i.view) return null;
+      const all = [...lines.flatMap((l, n) => l.pts.map((_, k) => ({ line: n, k }))), ...pts.map((_, k) => ({ line: -1, k }))];
+      const at = dotAt(view, [...lines.flatMap((l) => l.pts), ...pts], i.x - i.dx, i.y - i.dy);
+      if (at < 0) return null;
+      const { line, k } = all[at]!;
+      held = { line, k, pts: line < 0 ? pts : lines[line]!.pts };
+    }
+    const own = held.pts, by = own[held.k - 1] ?? own[held.k + 1] ?? null, d = held.line < 0 ? sp.pen!.d : lines[held.line]!.d;
+    const others = [...lines.flatMap((l, n) => (n === held!.line ? [] : l.pts)), ...own.filter((_, j) => j !== held!.k)];
+    const snap = snapAt(pic, view, i.x, i.y, others, by);
+    const moved = snap && !(d && by && runsAway(by, snap.at, d)) ? own.map((p, j) => (j === held!.k ? snap.at : p)) : own;
+    return keep({ dot: { ...held, pts: moved }, hover: null, ...(held.line < 0 ? { pen: { ...sp.pen!, pts: moved } } : {}) });
+  }
+  const snap = snapAt(pic, view, i.x, i.y, [...lines.flatMap((l) => l.pts), ...pts], pts.at(-1) ?? null, pts.at(-2) ?? null);
+  if (i.type === "hover") return keep({ hover: snap });
+  return penned(s, { ...sp, hover: snap }, r, penClick(sp.pen ?? null, snap, basis(s.cam).forward, i.count));
+}
+
+/** What is drawn over the whole part while lines are drawn. */
+function drawnOn(s: AppState, sp: SplitScreen, r: SplitRecord): SplitShape[] {
+  const pic = pictureOf(sp, r);
+  if (!pic) return [];
+  const lines = strokesOf(r.params.cuts).map((k) => lineOf(k, pic.box.min));
+  if (sp.dot && sp.dot.line >= 0 && lines[sp.dot.line]) lines[sp.dot.line] = { ...lines[sp.dot.line]!, pts: sp.dot.pts };
+  return [{ key: "ink", colour: 3, points: [], grip: null, ...inkOf(pic, lines, sp.pen ?? null, sp.hover ?? null, basis(s.cam).forward) }];
+}
+
 const sliced = (r: SplitRecord): boolean => r.params.shape === "slices";
 const axisOf = (r: SplitRecord): Axis => Number(r.params.axis ?? 2) as Axis;
 
@@ -119,6 +184,7 @@ function lookAt(s: AppState, now: number): AppState {
   const r = sp && recordOf(s, sp.id), b = sp && r && boxOf(sp, r);
   if (!sp || !r || !b) return s;
   const size = sizeOf(b);
+  if (sp.step && drawn(r)) return animateTo(s, frame(s.cam, [(b.min[0]! + b.max[0]!) / 2 + size[0] * 1.3 + 20, (b.min[1]! + b.max[1]!) / 2, (b.min[2]! + b.max[2]!) / 2], Math.hypot(...size) * 0.7), now);
   if (sp.step && sliced(r)) {
     const out = spreadOf(size) / (2 * Math.sin(Math.PI / Number(r.params.n)));
     return animateTo(s, frame(s.cam, [(b.min[0]! + b.max[0]!) / 2 + size[0] + 20 + out, (b.min[1]! + b.max[1]!) / 2, (b.min[2]! + b.max[2]!) / 2], Math.hypot(...size) / 2 + out), now);
@@ -161,7 +227,7 @@ export function openSplitScreen(s: AppState, now: number): AppState {
 /** Undo and Redo on the screen: the split's own steps only, the model's are undone in 3D modeling. */
 export function splitCanStep(s: AppState): { undo: boolean; redo: boolean } {
   const h = s.session.history, own = (type: string | undefined): boolean => type === "addSplit" || type === "setSplit" || type === "updateSplit";
-  return { undo: h.cursor > 0 && own(h.commands[h.cursor - 1]!.type), redo: own((h.cursor < h.commands.length ? h.commands[h.cursor] : h.undone?.at(-1)?.c)?.type) };
+  return { undo: !!s.splitScreen?.pen || (h.cursor > 0 && own(h.commands[h.cursor - 1]!.type)), redo: own((h.cursor < h.commands.length ? h.commands[h.cursor] : h.undone?.at(-1)?.c)?.type) };
 }
 
 /** The kernel has answered: the screen's own model is made from the answer too (as for Pick again, `repickAnswered`). */
@@ -181,6 +247,9 @@ export function whileSplitting(s: AppState, i: Intent, env: Env, reduce: (s: App
   const sp = s.splitScreen!;
   if (CAMERA.has(i.type)) { const next = reduce({ ...s, splitScreen: null, session: sp.view }, i, env); return { ...next, session: s.session, splitScreen: { ...sp, view: next.session } }; }
   if (i.type === "fitAll" || i.type === "home" || i.type === "resetView") return lookAt(s, env.now);
+  const r = recordOf(s, sp.id);
+  if (sp.pen && (i.type === "undo" || (i.type === "runAction" && i.id === "undo"))) return r ? doSplitScreen(s, { type: "splitScreen", do: "removeLast" }, env) : s;
+  if (r && drawn(r) && !sp.step) { const next = drawing(s, sp, r, i, env); if (next) return next; }
   if (i.type === "undo" || i.type === "redo" || (i.type === "runAction" && (i.id === "undo" || i.id === "redo"))) {
     const which = i.type === "runAction" ? (i.id as "undo" | "redo") : i.type;
     if (!splitCanStep(s)[which]) return s;
@@ -274,6 +343,12 @@ export function doSplitScreen(s: AppState, i: Extract<Intent, { type: "splitScre
   if (!r) return { ...s, splitScreen: null };
   const say = (message: string): AppState => ({ ...s, session: { ...s.session, message } });
   if (i.do === "move") return dragged(s, sp, r, i, env);
+  if (i.do === "finish") return finish(s, sp, r);
+  if (i.do === "removeLast") {
+    if (sp.pen) return { ...s, splitScreen: { ...sp, pen: penBack(sp.pen) ?? undefined } };
+    const lines = strokesOf(r.params.cuts);
+    return lines.length ? { ...s, session: run(s.session, { type: "setSplit", id: r.id, params: { cuts: JSON.stringify(lines.slice(0, -1)) } }) } : s;
+  }
   const write = (session: Session, cut: boolean): AppState => show({ ...s, session }, sp.id, cut, sp.panel);
   const change = (params: Record<string, number | string>, cut = !!sp.step): AppState => write(run(s.session, { type: "setSplit", id: r.id, params }), cut);
   if (i.do === "drop") {
@@ -283,6 +358,11 @@ export function doSplitScreen(s: AppState, i: Extract<Intent, { type: "splitScre
     const key = KEYS[Number(one) as Axis], cuts = list(r.params[key]);
     cuts[Number(two)] = sp.drag.at;
     return change({ [key]: written(cuts) });
+  }
+  if (i.do === "cut" && i.on && drawn(r)) {
+    const done = finish(s, sp, r), now = recordOf(done, sp.id)!;
+    if (!strokesOf(now.params.cuts).length) return { ...done, session: { ...done.session, message: "draw a line on the part first" } };
+    return lookAt(show(done, sp.id, true, sp.panel), env.now);
   }
   if (i.do === "cut") {
     const whole = boxOf(sp, r);
@@ -315,7 +395,8 @@ export function doSplitScreen(s: AppState, i: Extract<Intent, { type: "splitScre
   const replanned = (a: Axis, limit: number): Record<string, string> => ({ [KEYS[a]]: written(planned(size[a], limit)) });
   const plan = (params: Record<string, number | string>): AppState => lookAt(change(params, false), env.now);
   if (i.do === "shape") {
-    if (!i.slices) return plan({ shape: "grid" });
+    if (i.to === "draw") return plan({ shape: "draw" });
+    if (i.to === "grid") return plan({ shape: "grid" });
     const axis = axisOf(r), o = outline(sp, b, axis), n = Number(r.params.n ?? 0);
     const kept = n && slicesFit(o, n, Number(r.params.turn), core, max) ? { n, turn: Number(r.params.turn) } : startSlices(o, core, max);
     return plan({ shape: "slices", axis, core: core * 2, ...kept });
@@ -353,8 +434,18 @@ export function doSplitScreen(s: AppState, i: Extract<Intent, { type: "splitScre
   return plan({ [KEYS[axis]]: written(even(size[axis], n)) });
 }
 
-export interface SplitPanel { max: string; slices: boolean; axis: number; n: number; core: string; counts: [number, number, number]; keys: boolean; dia: string; depth: string; clearance: string; cut: boolean; pieces: number; dowels: number; error: string | null }
-export interface SplitShape { key: string; colour: number; points: Vec3[]; grip: Vec3 | null }
+export interface SplitPanel { max: string; slices: boolean; draw: boolean; lines: number; pen: number; axis: number; n: number; core: string; counts: [number, number, number]; keys: boolean; dia: string; depth: string; clearance: string; cut: boolean; pieces: number; dowels: number; error: string | null }
+export interface SplitShape { key: string; colour: number; points: Vec3[]; grip: Vec3 | null; /** drawn cuts: lines on the surface (pairs of points), the points put down, and where the next would go */ segments?: Vec3[]; dots?: Vec3[]; mark?: { at: Vec3; snapped: boolean } | null; guides?: Vec3[] }
+const overs = new WeakMap<object, number>();
+/** Said of drawn pieces too big to go in the largest size; the planes and slices are never let get there. */
+function tooBig(sp: SplitScreen, r: SplitRecord, pieces: readonly { bbox?: { min: readonly number[]; max: readonly number[] } }[]): string | null {
+  const mesh = sp.view.outcome.kernel?.mesh;
+  if (!sp.step || !drawn(r) || !mesh) return null;
+  let n = overs.get(mesh);
+  if (n === undefined) overs.set(mesh, (n = oversize(mesh, pieces.flatMap((p) => (p.bbox ? [p.bbox] : [])), maxOf(r))));
+  return n ? `pieces over the largest size: ${n}` : null;
+}
+
 /** What the screen shows: the panel, the faces over the part (while it is whole), the bodies out of view, and whether the model has changed since. */
 export function splitView(s: AppState): { panel: SplitPanel; planes: SplitShape[] | null; hidden: Ref[]; stale: boolean } | null {
   const sp = s.splitScreen;
@@ -367,8 +458,9 @@ export function splitView(s: AppState): { panel: SplitPanel; planes: SplitShape[
   const made = sp.step ? bodiesNamed(sc).filter((x) => madeBy(x.id!, sp.step!)) : [];
   const b = boxOf(sp, r);
   const long = !sp.step && sliced(r) && b && !fitsNow(sp, r, b) ? TOO_LONG : null;
-  const none = sp.step ? /^joints with no dowel: (\d+)$/.exec(sp.view.outcome.notes?.[sp.step] ?? "") : null;
-  const unkeyed = none ? `joints with no dowel: ${none[1]}` : null;
+  const said = sp.step ? sp.view.outcome.notes?.[sp.step] ?? "" : "";
+  const none = /joints with no dowel: (\d+)/.exec(said), loose = /lines that cut nothing: (\d+)/.exec(said);
+  const unkeyed = loose ? `lines that cut nothing: ${loose[1]}` : none ? `joints with no dowel: ${none[1]}` : null;
   const len = Number(p.len), dia = Number(p.dia);
   // (a dowel is told by the room it takes: one of the two sizes)
   const dowelled = [Math.PI * (dia / 2) ** 2 * 2 * len, Math.PI * (dia * 0.3) ** 2 * 2 * len * 0.67];
@@ -377,10 +469,10 @@ export function splitView(s: AppState): { panel: SplitPanel; planes: SplitShape[
   const whole = sliced(r) ? (Number(p.n) + (core > 0 ? 1 : 0)) * levels : cuts.reduce((n, c) => n * (c.length + 1), 1);
   return {
     panel: {
-      max: lengthSetText(maxOf(r)), slices: sliced(r), axis: axisOf(r), n: Number(p.n ?? 4), core: lengthSetText(core), counts: cuts.map((c) => c.length) as SplitPanel["counts"], keys: Number(p.keys) === 1, dia: lengthSetText(dia), depth: lengthSetText(len), clearance: lengthSetText(Number(p.clearance)), cut: !!sp.step,
-      pieces: sp.step ? pieces : whole, dowels: made.length - pieces, error: (sp.step ? plainError(sp.view.outcome.errors[sp.step], sp.view.history.scene) : null) ?? unkeyed ?? long,
+      max: lengthSetText(maxOf(r)), slices: sliced(r), draw: drawn(r), lines: strokesOf(p.cuts).length, pen: sp.pen?.pts.length ?? 0, axis: axisOf(r), n: Number(p.n ?? 4), core: lengthSetText(core), counts: cuts.map((c) => c.length) as SplitPanel["counts"], keys: Number(p.keys) === 1, dia: lengthSetText(dia), depth: lengthSetText(len), clearance: lengthSetText(Number(p.clearance)), cut: !!sp.step,
+      pieces: sp.step ? pieces : drawn(r) ? 0 : whole, dowels: made.length - pieces, error: (sp.step ? plainError(sp.view.outcome.errors[sp.step], sp.view.history.scene) : null) ?? unkeyed ?? tooBig(sp, r, made.filter((x) => !dowelled.some((v) => Math.abs((x.volume ?? 0) - v) < v * 0.01))) ?? long,
     },
-    planes: !sp.step && b ? shapesOf(sp, r, b, cuts) : null,
+    planes: !sp.step && b ? (drawn(r) ? drawnOn(s, sp, r) : shapesOf(sp, r, b, cuts)) : null,
     hidden: bodiesNamed(sc).filter((x) => (sp.step ? !madeBy(x.id!, sp.step) : x.id !== r.body)).map((x) => x.ref),
     stale: stampOf(sceneOf(s.session)) !== r.stamp,
   };

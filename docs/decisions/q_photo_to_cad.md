@@ -39,3 +39,7 @@ cutting out: a part (lines and arcs with constraints, as Scan part), line art (s
 itself, no sketch), and relief for carving (a height field or mesh; depth guessed from one picture, measured from several).
 
 **Line art tried (`prototypes/line-art`):** a separate path works; subject cut-out and curves in the app are the gaps.
+
+**Perfect arrangement, free shapes (`in_3540`; the AI's answer, not decided):** keep the organic lines and perfect only how they are
+arranged (a repeat averaged into one unit that is patterned; a half that is mirrored); a filled-shapes output whose outlines are closed
+by construction, for extruding and cutting; an area chosen before tracing, the eraser after.

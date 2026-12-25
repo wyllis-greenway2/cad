@@ -5434,6 +5434,7 @@ function splitGrid(op, ctx) {
   const piece = (key, shape, move) => { if (solidsOf(shape).length && measureVolume(shape) > 1e-6) cells.set(key, { shape, move, holes: [], boxes: [] }); };
   const join = (from, to, joint, face = "from") => { if (cells.has(from) && cells.has(to)) joins.push({ from: cells.get(from), to: cells.get(to), joint, face }); };
   const tooMany = (n) => { if (n > 512) throw new Error("that is more than 512 pieces: use a bigger piece size"); }; // (a guard against a slip in typing, not a limit of the method)
+  if (op.draw) return splitDrawn(op, { target, t, b, size, spread });
   if (op.slices) splitSlices(op.slices, { t, b, size, edges, spread, cells, piece, join, tooMany });
   else {
     const count = cuts.map((c) => c.length + 1);
@@ -5450,6 +5451,14 @@ function splitGrid(op, ctx) {
       join(at.join(), at.map((x, q) => (q === a ? x + 1 : x)).join(), flatJoint(o, [0, 1, 2].map((q) => (q === a ? 1 : 0))));
     }
   }
+  return keyed(op, target, t, cells, joins, []);
+}
+
+/**
+ * Dowels for the joints of a split, the holes cut, and the pieces stood apart beside the body (`splitGrid`, `splitDrawn`). A joint names two pieces and the face they share; with `strokes` it is a joint of a drawn cut,
+ * whose face may be only partly shared, and a drawn line with no joint of its own has cut nothing.
+ */
+function keyed(op, target, t, cells, joins, strokes) {
   const pins = [];
   const dowel = op.dowel;
   // the holes are chosen first and cut all at once, one boolean a piece: a trial costs one boolean, and holes are kept apart by their boxes
@@ -5457,9 +5466,15 @@ function splitGrid(op, ctx) {
   const meshes = new Map(); // (a piece is meshed once, before any hole is cut in it)
   const meshOf = (c) => { if (!meshes.has(c)) meshes.set(c, c.shape.mesh({ tolerance: 0.05, angularTolerance: 0.3 })); return meshes.get(c); };
   let unkeyed = 0;
-  if (dowel) for (const { from, to, joint, face } of joins) {
-    const area = jointArea(meshOf(face === "to" ? to : from), joint);
+  const used = new Set();
+  for (const { from, to, joint, face, pair, lines } of joins) {
+    if (!dowel && !pair) break;
+    const area = jointArea(meshOf(face === "to" ? to : from), joint, pair ? 1 : 0);
     if (!area) continue; // (the two do not touch)
+    const other = pair ? jointArea(meshOf(to), joint, -1) : null;
+    if (pair && (!other || !area.spots(0.01, other).length)) continue;
+    for (const line of lines ?? []) used.add(line);
+    if (!dowel) continue;
     let placed = 0;
     // two sizes are tried, the second for a thin part
     for (const [dia, depth] of [[dowel.dia, dowel.depth], [dowel.dia * 0.6, dowel.depth * 0.67]]) {
@@ -5478,7 +5493,7 @@ function splitGrid(op, ctx) {
         from.boxes.push(box); to.boxes.push(box);
         return true;
       };
-      const open = area.spots(room);
+      const open = area.spots(room, other);
       if (open.length) {
         // the first well out from the middle of the joint, the second as far from the first as there is room for
         const centre = [0, 1].map((k) => open.reduce((s, q) => s + q.at[k], 0) / open.length);
@@ -5501,7 +5516,94 @@ function splitGrid(op, ctx) {
   }
   for (const c of cells.values()) if (c.holes.length) c.shape = c.shape.cut(makeCompound(c.holes));
   const pieces = [...cells.values()].flatMap((c) => lumpsOf(c.shape).map((lump) => lump.translate(c.move)));
-  return { kind: "solid", shape: makeCompound([...lumpsOf(target.shape), ...pieces, ...pins]), ...(unkeyed ? { note: `joints with no dowel: ${unkeyed}` } : {}) };
+  const loose = strokes.filter((_, i) => !used.has(i)).length;
+  const notes = [...(unkeyed ? [`joints with no dowel: ${unkeyed}`] : []), ...(loose ? [`lines that cut nothing: ${loose}`] : [])];
+  return { kind: "solid", shape: makeCompound([...lumpsOf(target.shape), ...pieces, ...pins]), ...(notes.length ? { note: notes.join("; ") } : {}) };
+}
+
+/** A solid without the loose faces a splitter leaves inside it (a drawn line that stopped part way through). */
+function withoutInner(shape) {
+  const oc = getOC(), shells = shellsOf(shape);
+  const outer = shells.filter((s) => s.wrapped.Orientation() !== oc.TopAbs_Orientation.TopAbs_INTERNAL);
+  if (outer.length === shells.length) return shape;
+  const make = new oc.BRepBuilderAPI_MakeSolid();
+  try {
+    for (const s of outer) make.Add(oc.TopoDS.Shell(s.wrapped));
+    return cast(make.Solid());
+  } finally { make.delete(); }
+}
+
+/**
+ * Cuts drawn on the part (`dec_split_screen`): each line's points, and the way the person was looking; each side of a line is a flat face run that way right through the body, and the body is split by all of them
+ * together, so lines that only separate a piece between them do. The pieces stand beside the body, moved out from its middle.
+ */
+function splitDrawn(op, { target, t, b, size, spread }) {
+  const long = 2 * Math.hypot(...size) + 10;
+  const faces = [], planes = new Map();
+  const dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2], less = (p, q) => p.map((x, i) => x - q[i]), on = (p, d, k) => p.map((x, i) => x + d[i] * k);
+  const unit = (p) => { const l = Math.hypot(...p); return l ? p.map((x) => x / l) : p; };
+  const square = (run, d) => less(run, d.map((x) => x * dot(run, d))); // (what of `run` is square to the way looked)
+  op.draw.forEach((stroke, line) => {
+    const d = unit(stroke.d), pts = stroke.p.map((p) => p.map((x, i) => b.min[i] + x));
+    if (pts.length < 2) return;
+    if (!stroke.c) {
+      const [e0, e1] = stroke.e ?? [1, 1], n = pts.length;
+      pts[0] = on(pts[0], unit(square(less(pts[0], pts[1]), d)), e0);
+      pts[n - 1] = on(pts[n - 1], unit(square(less(pts[n - 1], pts[n - 2]), d)), e1);
+    }
+    for (let k = 0; k < (stroke.c ? pts.length : pts.length - 1); k++) {
+      const p = pts[k], q = pts[(k + 1) % pts.length], flat = square(less(q, p), d), length = Math.hypot(...flat);
+      if (length < 0.5) continue;
+      const u = flat.map((x) => x / length);
+      faces.push(makePolygon([on(p, d, -long), on(q, d, -long), on(q, d, long), on(p, d, long)]));
+      let n = unit([u[1] * d[2] - u[2] * d[1], u[2] * d[0] - u[0] * d[2], u[0] * d[1] - u[1] * d[0]]);
+      const lead = n.find((x) => Math.abs(x) > 1e-6) ?? 1;
+      if (lead < 0) n = n.map((x) => -x);
+      const key = [...n, dot(p, n)].map((x) => (Math.round(x * 1000) / 1000 + 0).toFixed(3)).join();
+      let plane = planes.get(key);
+      if (!plane) planes.set(key, (plane = { o: p, n, runs: [], lines: new Set() }));
+      plane.runs.push({ p, u, length });
+      plane.lines.add(line);
+    }
+  });
+  if (!faces.length) throw new Error("draw a line on the part first");
+  const oc = getOC();
+  const splitter = new oc.BRepAlgoAPI_Splitter(), args = new oc.NCollection_List_TopoDS_Shape(), tools = new oc.NCollection_List_TopoDS_Shape();
+  let made;
+  try {
+    args.Append(t.wrapped);
+    for (const f of faces) tools.Append(f.wrapped);
+    splitter.SetArguments(args);
+    splitter.SetTools(tools);
+    splitter.Build();
+    if (!splitter.IsDone() || splitter.HasErrors()) throw new Error("the part could not be cut along those lines");
+    made = cast(splitter.Shape());
+  } finally { args.delete(); tools.delete(); splitter.delete(); }
+  const solids = solidsOf(made).filter((s) => measureVolume(s) > 1e-6).map(withoutInner);
+  if (solids.length > 512) throw new Error("that is more than 512 pieces: use a bigger piece size");
+  if (op.inplace) { // (the Part cutter, `dec_part_cutter`: the pieces stay where they are, in the place of the body)
+    if (solids.length < 2) throw new Error("that line does not cut through the part");
+    const others = lumpsOf(target.shape).filter((lump) => !(op.body && t !== target.shape ? lump.wrapped.IsSame(t.wrapped) : true));
+    return { kind: "solid", shape: makeCompound([...others, ...solids]) };
+  }
+  const middle = [0, 1, 2].map((i) => (b.min[i] + b.max[i]) / 2), back = unit(op.draw[0].d).map((x) => -x);
+  const at = [];
+  const cells = new Map(solids.map((shape, i) => {
+    const box = bounds(shape), c = [0, 1, 2].map((k) => (box.min[k] + box.max[k]) / 2);
+    const under = at.filter((q) => Math.hypot(...less(q, c)) < spread / 2).length; // (a plug and its ring share a middle: the later one is drawn out toward the person)
+    at.push(c);
+    const move = c.map((x, k) => (x - middle[k]) * 0.35 + back[k] * under * (spread + size.reduce((s, v, j) => s + v * Math.abs(back[j]), 0)));
+    move[0] += size[0] * 1.3 + 20;
+    return [i, { shape, move, holes: [], boxes: [] }];
+  }));
+  const joins = [];
+  for (const { o, n, runs, lines } of planes.values()) {
+    // only as far along the plane as the lines on it go
+    const within = (p) => runs.some((r) => { const s = dot(less(p, r.p), r.u); return s > -1 && s < r.length + 1; });
+    const joint = flatJoint(o, n, within);
+    for (const [i, from] of cells) for (const [j, to] of cells) if (i !== j) joins.push({ from, to, joint, face: "from", pair: true, lines });
+  }
+  return keyed(op, target, t, cells, joins, op.draw);
 }
 
 /** A flat joint through `o` with normal `n`, pointing from the first piece into the second; `within` keeps one part of the plane. A point of it is told by two numbers. */
@@ -5535,12 +5637,17 @@ function roundJoint(a, centre, radius, mid, half) {
  * The area where two pieces touch, from the triangles of one of them that lie on the joint; null where none does. `spots(room)` are the places on it at least `room` in from its edge: a grid over it, and the middles
  * of the triangles and of the edges inside it, which find a wall too narrow for the grid.
  */
-function jointArea(mesh, joint) {
+function jointArea(mesh, joint, facing = 0) {
   const at = (i) => [mesh.vertices[3 * i], mesh.vertices[3 * i + 1], mesh.vertices[3 * i + 2]];
   const tris = [], edges = new Map();
   for (let i = 0; i < mesh.triangles.length; i += 3) {
     const p = [0, 1, 2].map((k) => at(mesh.triangles[i + k]));
     if (!p.every(joint.on)) continue;
+    if (facing) { // (of the faces on this plane, those of a piece on one side of it: a triangle's corners run round its outward side)
+      const e = [0, 1, 2].map((k) => p[1][k] - p[0][k]), f = [0, 1, 2].map((k) => p[2][k] - p[0][k]), n = joint.way(p[0]);
+      const side = (e[1] * f[2] - e[2] * f[1]) * n[0] + (e[2] * f[0] - e[0] * f[2]) * n[1] + (e[0] * f[1] - e[1] * f[0]) * n[2];
+      if (side * facing <= 0) continue;
+    }
     const q = p.map(joint.to2d);
     tris.push(q);
     for (let k = 0; k < 3; k++) {
@@ -5563,11 +5670,13 @@ function jointArea(mesh, joint) {
     return s.every((v) => v >= -1e-9) || s.every((v) => v <= 1e-9);
   });
   return {
-    spots(room) {
+    /** how far in from the edge a point is, or -1 off the area */
+    clear: (p) => (inside(p) ? inward(p) : -1),
+    spots(room, other = null) {
       const lo = [Infinity, Infinity], hi = [-Infinity, -Infinity];
       for (const t of tris) for (const q of t) for (let k = 0; k < 2; k++) { lo[k] = Math.min(lo[k], q[k]); hi[k] = Math.max(hi[k], q[k]); }
       const out = [];
-      const take = (p) => { const clear = inward(p); if (clear >= room - 1e-6) out.push({ at: p, clear }); };
+      const take = (p) => { const clear = Math.min(inward(p), other ? other.clear(p) : Infinity); if (clear >= room - 1e-6) out.push({ at: p, clear }); };
       const step = [0, 1].map((k) => (hi[k] - lo[k]) / 48);
       for (let i = 0; i < 48; i++) for (let j = 0; j < 48; j++) { const p = [lo[0] + (i + 0.5) * step[0], lo[1] + (j + 0.5) * step[1]]; if (inside(p)) take(p); }
       for (const [a, b, c] of tris) take([(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3]);

@@ -1,5 +1,6 @@
 // The composition root: wires the layers together and nothing else. Device events (platform) become intents (interaction), the controller changes the state,
 // and the view and the menu (ui) draw it. No behaviour decisions live here (`inv_no_logic_in_ui`).
+import { asideOf } from "./interaction/fitview.ts";
 import { hasClearances } from "./interaction/fitexport.ts";
 import { splitAnswered, splitCanStep, splitExport } from "./interaction/splitscreen.ts";
 import { createFitBubbles, fitArrow } from "./ui/fitbubbles.ts";
@@ -119,8 +120,8 @@ import { createMotionBar } from "./ui/motionbar.ts";
 import { createExplodeBar } from "./ui/explodebar.ts";
 import { createSplitPanel } from "./ui/splitpanel.ts";
 import { createSplitPlanes } from "./ui/splitplanes.ts";
-import { createScanPanel, type ScanShown, type ScanAs } from "./ui/scanpanel.ts";
-import { readPhoto, type Photo } from "./platform/photo.ts";
+import { createScanPanel, type ScanShown, type ScanAs, type ScanBox } from "./ui/scanpanel.ts";
+import { cropPhoto, readPhoto, type Photo } from "./platform/photo.ts";
 import { CLEANUPS, makeScanSketch, makeLineSketch, type ScanResult, type LineResult } from "./interaction/scan.ts";
 import { createScanTracer } from "./scan-async.ts";
 import { createDoctor } from "./doctor-page.ts";
@@ -858,18 +859,24 @@ const groupButtons = createGroupButtons(document.getElementById("bottombar")!, (
 const isolateButtons = createIsolateButtons(document.getElementById("bottombar")!, () => dispatch({ type: "runAction", id: ISOLATE_ID }));
 const splitPanel = createSplitPanel(document.body, (i) => dispatch(i), () => void exportDialogFlow()); // (`dec_split_screen`)
 // Scan part (`dec_scan_part`, `dec_scan_line_art`): the picture and what was made of it are kept while the page is, so the screen comes back as it was left
-const scan: { photo: Photo | null; result: ScanResult | LineResult | null; as: ScanAs; level: number; detail: number; erased: { x: number; y: number; r: number }[]; width: string; note: string | null; /** the trace is being worked out */ busy: boolean } = { photo: null, result: null, as: "part", level: 1, detail: 30, erased: [], width: "", note: null, busy: false };
+const scan: { photo: Photo | null; result: ScanResult | LineResult | null; as: ScanAs; level: number; detail: number; dark: number; /** only this box of the picture is traced */ area: ScanBox | null; erased: { x: number; y: number; r: number }[]; width: string; note: string | null; /** the trace is being worked out */ busy: boolean } = { photo: null, result: null, as: "part", level: 1, detail: 30, dark: 50, area: null, erased: [], width: "", note: null, busy: false };
 const scanTracer = createScanTracer(); // (in a thread of its own: the page is never held)
 const SCAN_HELP = "A flat part on a plain background, shot from above.";
 const ERASE_HELP = "Paint over the picture to erase lines.";
 const scanHelp = (): string | null => (scan.as === "part" ? (scan.result ? null : SCAN_HELP) : scan.result ? ERASE_HELP : null);
-const scanSettings = () => (scan.as === "part" ? { as: scan.as, level: scan.level } : { as: scan.as, detail: scan.detail, erased: scan.erased });
-const scanShown = (): ScanShown => ({ picture: scan.photo?.picture ?? null, lines: scan.result?.lines ?? [], note: scan.note ? t(scan.note) : null, as: scan.as, erased: scan.erased.length > 0 });
+/** The dabs are kept on the whole picture; the tracer works on the area. */
+const scanErased = () => scan.erased.map((d) => ({ x: d.x - (scan.area?.[0] ?? 0), y: d.y - (scan.area?.[1] ?? 0), r: d.r }));
+const scanSettings = () => (scan.as === "part" ? { as: scan.as, level: scan.level } : scan.as === "filled" ? { as: scan.as, dark: scan.dark, erased: scanErased() } : { as: scan.as, detail: scan.detail, erased: scanErased() });
+/** What was traced, set back where its area lies on the picture. */
+const scanLines = (): [number, number][][] => { const [x, y] = scan.area ?? [0, 0]; return (scan.result?.lines ?? []).map((l) => l.map(([px, py]): [number, number] => [px + x, py + y])); };
+const scanShown = (): ScanShown => ({ picture: scan.photo?.picture ?? null, lines: scanLines(), area: scan.area, note: scan.note ? t(scan.note) : null, as: scan.as, erased: scan.erased.length > 0 });
 const scanPanel = createScanPanel(document.body, CLEANUPS, {
   choose: () => void scanChoose(),
   as: (what) => { Object.assign(scan, { as: what, result: null }); if (scan.photo) void scanAwait(scanTracer.again(scanSettings())); },
   cleanup: (level) => { scan.level = level; scanAgain(); },
   detail: (value) => { scan.detail = value; scanAgain(); },
+  dark: (value) => { scan.dark = value; scanAgain(); },
+  area: (box) => { if (!scan.photo) return; Object.assign(scan, { area: box, result: null }); void scanAwait(scanTracer.trace(box ? cropPhoto(scan.photo, box) : scan.photo, scanSettings())); },
   erase: (x, y, r) => { scan.erased.push({ x, y, r }); },
   unerase: () => { scan.erased = []; scanAgain(); },
   make: (width) => scanMake(width),
@@ -880,7 +887,7 @@ function scanOpen(): void {
   if (state.splitScreen) dispatch({ type: "splitScreen", do: "back" });
   if (state.exploded !== null) return say(EXPLODED_SAYS);
   scan.note = scan.busy ? "Tracing the photo…" : scanHelp();
-  scanPanel.open(scan.level, scan.detail, scan.width || lengthTypedText(100));
+  scanPanel.open(scan.level, scan.detail, scan.dark, scan.width || lengthTypedText(100));
   scanPanel.show(scanShown());
 }
 async function scanChoose(): Promise<void> {
@@ -888,7 +895,7 @@ async function scanChoose(): Promise<void> {
   if (!file) return;
   const photo = await readPhoto(file.bytes);
   if (!photo) { scan.note = "This picture cannot be read."; return scanPanel.show(scanShown()); }
-  Object.assign(scan, { photo, result: null, erased: [] });
+  Object.assign(scan, { photo, result: null, erased: [], area: null });
   await scanAwait(scanTracer.trace(photo, scanSettings()));
 }
 /** A dial or the eraser moved: choose again (the drawing shown stays until the new one is ready). */
@@ -902,7 +909,7 @@ async function scanAwait(answer: Promise<ScanResult | LineResult | null | undefi
   const result = await answer;
   if (result === undefined) return;
   Object.assign(scan, { busy: false, result });
-  scan.note = result ? scanHelp() : scan.as === "part" ? "No part was found. Try a plainer background." : "No lines were found. Try another picture.";
+  scan.note = result ? scanHelp() : scan.as === "part" ? "No part was found. Try a plainer background." : scan.as === "filled" ? "No shapes were found. Try another darkness." : "No lines were found. Try another picture.";
   scanPanel.show(scanShown());
 }
 function scanMake(width: string): void {
@@ -3161,8 +3168,11 @@ function drawFrame(now: number) {
     { // a face with a clearance: the clearance surface has its own arrow and bubble
       const mk = dctx.open || ring.open ? null : f.fitMarks;
       const out = mk ? [0, 1, 2].map((i) => mk.reference[i]! - mk.clearance[i]!) : [], l = Math.hypot(...out) || 1;
-      const a = mk && onPage(mk.reference), b = mk && onPage(mk.clearance), c = mk && onPage(mk.reference.map((x, i) => x + out[i]! / l) as unknown as Vec3);
-      fitBubbles.update(a && b && c ? { ...fitArrow(a, b, c), value: mk!.value } : null);
+      // to the side of the pull arrow, on the same surfaces
+      const spot = mk ? asideOf(mk.clearance, out as unknown as Vec3, mk.face, onPage) : null;
+      const moved = mk && spot ? spot.map((x, i) => x - mk.clearance[i]!) : [];
+      const a = mk && onPage(mk.reference.map((x, i) => x + moved[i]!) as unknown as Vec3), b = spot && onPage(spot), c = mk && onPage(mk.reference.map((x, i) => x + moved[i]! + out[i]! / l) as unknown as Vec3);
+      fitBubbles.update(a && b && c ? { ...fitArrow(a, b, c), value: mk!.value } : null, chips[0]?.rect() ?? null);
     }
     modeSwitch.update(f.modeSwitch, corner && Number.isFinite(corner[0]) ? corner : null, chips.flatMap((c) => c.rect() ?? [])); // (after the bubbles: it keeps off them, `in_231`)
     const learnNote = learn.notice(), hiddenNote = learn.hiddenNote();
