@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createDismissal, createStack, openFor } from "../src/interaction/noticestack.ts";
+import { createDismissal, createStack, saysAgain, openFor } from "../src/interaction/noticestack.ts";
 import type { Notice } from "../src/interaction/notice.ts";
 
 const said = (text: string, more: Partial<Notice> = {}): Notice => ({ kind: "status", text, ...more });
@@ -96,4 +96,15 @@ test("a dismissed pill stays away while the same holds, and another, or the same
   d.dismiss();
   d.again();
   assert.equal(d.hidden("b"), false);
+});
+
+test("a press that does something says the line again, so a cross pressed before does not hide it (`in_3488`)", () => {
+  for (const t of ["click", "runAction", "undo", "redo", "delete", "dragEnd", "panelRow"]) assert.equal(saysAgain(t), true, t);
+  for (const t of ["hover", "hoverEnd", "orbit", "pan", "zoom", "holdFlash"]) assert.equal(saysAgain(t), false, t);
+  const st = createStack(), list: Notice[] = [{ kind: "status", text: "nothing more to undo" }];
+  st.fold(list, 0);
+  st.dismiss(list[0]!, list);
+  assert.equal(st.fold(list, 10).shown.length, 0);
+  st.again(list[0]!.text); // (what `main.ts` does after a second Ctrl+Z, `saysAgain`)
+  assert.equal(st.fold(list, 20).shown.length, 1);
 });

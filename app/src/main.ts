@@ -162,7 +162,7 @@ import { createSpinner, type Wait } from "./ui/spinner.ts";
 import { onLongHintToggle } from "./ui/longhint.ts";
 import { setDevice, verb } from "./shared/words.ts";
 import type { Notice } from "./interaction/notice.ts";
-import { openFor } from "./interaction/noticestack.ts";
+import { openFor, saysAgain } from "./interaction/noticestack.ts";
 import { createBackup } from "./platform/backup.ts";
 import { zipOf } from "./operation/zip.ts";
 import { createResetView } from "./ui/resetview.ts";
@@ -1239,6 +1239,8 @@ const asking = (): boolean => dialog.isOpen || fileBox.isOpen;
 let saidAt = 0; // (when the last line was said: what waits to be said does not cover it before it has been read)
 const say = (message: string): void => { if (!pageReady) { setTimeout(() => say(message), 500); return; } /* (the usage notice can come before the state: it waits for it) */ notices.again(message); /* (said again: shown again, though dismissed) */ state = { ...state, session: { ...state.session, message } }; saidAt = performance.now(); dirty = true; };
 /** Takes a line off the bar if it is still the one showing: a refusal that has been answered. */
+/** A message put on the line without `say` (an import's answer): it is said again, so a cross pressed on the same words before does not hide it (`in_3488`). */
+const saidAgain = (): void => { if (state.session.message) notices.again(state.session.message); };
 const unsay = (message: string) => { if (message && state.session.message === message) say(""); };
 /** Export (`dec_export_stl`, `dec_export_formats`, `dec_export_flat`, `dec_import_export_menu`): a dialog asks the format and its options (the last choices are remembered), then the file is made (the kernel on its own thread for a mesh or an exact solid) and offered as a download; the result line says what was made. */
 /** Every project kept here as one file, said when done. */
@@ -2079,6 +2081,7 @@ async function textFlow() {
     // (refused, told by the history being the one it was: what `run` says is shown, with what it offers; kept: the letters are selected, and a message `run` gave with the change is the one shown, `textKept`)
     const refused = textRefused(state.session, next);
     state = { ...state, session: refused ? (next.message ? next : { ...next, message: TEXT_WORDS.refused }) : textKept(next, change.select, change.said) };
+    if (refused) saidAgain();
     dirty = true;
     lastText = { font: a.value.font, height: a.value.height, angle: a.value.angle };
     if (!refused) return;
@@ -2321,6 +2324,7 @@ async function insertAt(at: Vec3): Promise<void> {
   const r = await loading(`Importing ${p.name}`, () => importWith(state.session, p.name, p.bytes, { ...p.answers, place: "click", at }));
   if (movedOn(from, gen)) return say("the model changed meanwhile: try again");
   state = { ...state, session: r.ok ? { ...r.session, message: r.message } : { ...state.session, message: r.error } };
+  saidAgain();
   dirty = true;
   if (r.ok) offerDoctor();
 }
@@ -2410,7 +2414,7 @@ async function importDialogFlow(given?: { name: string; bytes: Uint8Array }, /**
   }
   if (existing === "replace" && there) { // into a new project: the one left is written first and stays in Projects, nothing is lost (`dec_save_on_every_edit`); if the file cannot be read the project stays as it is
     const r = await loading(`Importing ${name}`, () => importWith(createSession(engine), name, picked.bytes, answers as unknown as ImportOptions));
-    if (!r.ok) { state = { ...state, session: { ...state.session, message: r.error } }; dirty = true; return; }
+    if (!r.ok) return say(r.error);
     adopt({ ...r.session, message: r.message }, { name: name.replace(/\.[^.]+$/, "") || "Imported file" });
     offerDoctor();
     return;
@@ -2419,6 +2423,7 @@ async function importDialogFlow(given?: { name: string; bytes: Uint8Array }, /**
   const r = await loading(`Importing ${name}`, () => importWith(state.session, name, picked.bytes, answers as unknown as ImportOptions));
   if (movedOn(from, gen)) return say("the model changed meanwhile: try again");
   state = { ...state, session: r.ok ? { ...r.session, message: r.message } : { ...state.session, message: r.error } };
+  saidAgain();
   dirty = true;
   if (r.ok) offerDoctor();
 }
@@ -2453,6 +2458,7 @@ async function independentFlow(): Promise<void> {
   if (movedOn(from, gen)) return say("the model changed meanwhile: try again");
   if (!r.ok) return say(r.error);
   state = { ...state, session: { ...r.session, message: r.count === 1 ? "Made 1 independent copy: it no longer follows the original" : `Made ${r.count} independent copies: they no longer follow the original`, click: { ...r.session.click, selection: [] } } };
+  saidAgain();
   dirty = true;
 }
 async function freezeRepeatFlow(f: NonNullable<AppState["freezeRepeat"]>): Promise<void> {
@@ -2462,6 +2468,7 @@ async function freezeRepeatFlow(f: NonNullable<AppState["freezeRepeat"]>): Promi
   if (movedOn(from, gen)) return say("the model changed meanwhile: repeat again");
   if (!r.ok) return say(r.error);
   state = { ...state, session: { ...r.session, message: r.count === 1 ? "Made 1 independent copy: it does not follow the original" : `Made ${r.count} independent copies: they do not follow the original`, click: { ...r.session.click, selection: [] } } };
+  saidAgain();
   dirty = true;
 }
 /**
@@ -2557,7 +2564,7 @@ function dispatch(i: Intent, again = false) {
   state = tried.value;
   if (hardware && state.repick) holesClose(); // (Pick again began: the Fastener panel would take its Enter, Esc and clicks, and cut into the real model)
   if (doctor.open && state.repick) doctor.close(); // (the file doctor's preview would take its clicks and Esc, likewise)
-  if ((i.type === "click" || i.type === "runAction") && state.session.message && state.session !== before.session) notices.again(state.session.message); // (said again: it opens again, `in_3190`)
+  if (saysAgain(i.type) && state.session.message && state.session !== before.session) notices.again(state.session.message); // (said again: it opens again, `in_3190`)
   if (i.type !== "holdFlash" && state.flash && state.flash !== before.flash) notices.refusedAgain();
   // a double or triple click that changed nothing (no selection, tool, operation, menu, sketch or view): what people do in other programs and find nothing here (`gesture_unhandled`, `dec_feedback_and_friction` point 3)
   if (i.type === "click" && i.count >= 2 && usage.on && stateUnchanged(before, state)) usage.record({ kind: "gesture_unhandled", gesture: i.count >= 3 ? "tripleclick" : "doubleclick", context: state.tool?.kind ?? (state.sketchOn ? "sketch" : "model") });

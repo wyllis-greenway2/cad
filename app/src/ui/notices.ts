@@ -84,8 +84,8 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
     inline(): { icon?: string; label?: string; title: string; pulse?: "warn"; run: () => void }[] { return inlineNow.map((a) => ({ ...(a.icon ? { icon: a.icon } : { label: a.label }), title: a.title, ...(a.pulse ? { pulse: a.pulse } : {}), run: () => fire(a) })); },
     /** The message button was pressed: every message is opened, or shut again. */
     unfold(): void { stack.toggle(stackList); statusShown = ""; onChange(); },
-    /** The same words were said again: they are open again, a dismissed refusal or `done` notice too. */
-    again(text: string): void { stack.again(text); refusalAway.again(); doneAway.again(); },
+    /** The same words were said again: they are open again. (The pills have their own: anything said would bring a dismissed one back.) */
+    again(text: string): void { stack.again(text); },
     /** A change was refused anew: its pill is shown again, though its cross was pressed for the one before. */
     refusedAgain(): void { refusalAway.again(); },
     say(text: string): void { const line = document.createElement("div"); line.textContent = forDevice(text); status.replaceChildren(line); }, // (a box, as every message is)
