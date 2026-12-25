@@ -19,9 +19,10 @@ export type LookPlane = "X" | "Y" | "Z" | "N";
 export type StandardView = "front" | "back" | "left" | "right" | "top" | "bottom" | "isometric";
 export type Intent =
   /** the Split and key part screen (`dec_split_screen`): opening it, what is typed in it and how it is left */
-  /** what is typed is held on the screen until Apply; null where a box was left as it was */
-  | { type: "splitScreen"; do: "apply"; size: (string | null)[]; cuts: (string | null)[]; spread: string | null; keys: boolean }
-  | { type: "splitScreen"; do: "replan" | "update" | "back" | "panel" | "hide" }
+  | { type: "splitScreen"; do: "max"; text: string } | { type: "splitScreen"; do: "count"; axis: number; by: number } | { type: "splitScreen"; do: "keys"; on: boolean } | { type: "splitScreen"; do: "cut"; on: boolean }
+  /** a cut plane dragged on the screen, by pixels since the last one, and let go */
+  | { type: "splitScreen"; do: "move"; axis: number; index: number; dx: number; dy: number }
+  | { type: "splitScreen"; do: "drop" | "update" | "back" | "panel" | "hide" }
   | { type: "hover"; x: number; y: number }
   | { type: "hoverEnd" }
   /**

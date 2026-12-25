@@ -14568,3 +14568,8 @@ Said after trying the tutorial with the SolidWorks controls.
 Said on the proposal: one list of controls read by the app and the lessons; lessons name actions, and the words, card animation and cursor are made from the list; numbers follow the units; a test for drift.
 
 > Build it
+
+## in_3476 — 2026-12-25 — approval
+(answering "Shall I build the draggable-planes version and run it in a browser to check it works?")
+
+> Build and run it

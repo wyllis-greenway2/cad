@@ -115,6 +115,7 @@ import { createPreviewBar } from "./ui/previewbar.ts";
 import { createMotionBar } from "./ui/motionbar.ts";
 import { createExplodeBar } from "./ui/explodebar.ts";
 import { createSplitPanel } from "./ui/splitpanel.ts";
+import { createSplitPlanes } from "./ui/splitplanes.ts";
 import { createScanPanel, type ScanShown } from "./ui/scanpanel.ts";
 import { readPhoto, type Photo } from "./platform/photo.ts";
 import { CLEANUPS, cleanUp, makeScanSketch, tracePhoto, type ScanResult } from "./interaction/scan.ts";
@@ -881,6 +882,7 @@ function scanMake(width: string): void {
   dirty = true;
   scanPanel.close();
 }
+const splitPlanes = createSplitPlanes(document.body, (i) => dispatch(i));
 const backToModeling = createBackToModelingButton(document.getElementById("bottombar")!, () => dispatch({ type: "splitScreen", do: "back" }));
 const explodeBar = createExplodeBar(document.body, (amount) => dispatch({ type: "explodeAt", amount }), () => dispatch({ type: "runAction", id: EXPLODE_ID }), () => dispatch({ type: "explodeReset" })); // (the exploded view: Reset, one slider and the way back, `dec_feature_assembly_aids`)
 const exitExploded = createExitExplodedButton(document.getElementById("bottombar")!, () => dispatch({ type: "runAction", id: EXPLODE_ID }));
@@ -1250,7 +1252,7 @@ async function exportDialogFlow(first?: "backup") {
   let saved = EXPORT_DEFAULTS;
   try { saved = { ...EXPORT_DEFAULTS, ...JSON.parse(webStore.get(EXPORT_KEY) ?? "{}") }; } catch { /* not kept, or not readable: the usual */ }
   const made = state.splitScreen ? splitExport(state.splitScreen) : state.session; // (on the splitter's screen Export writes its pieces)
-  saved = { ...saved, units: units.system, format: first === "backup" && canBackup ? "backup" : "project" }; // (the units start from the number system of the settings page; a different choice here is for this file only, `in_677`; the first format is the project: what is saved most, `in_1083`)
+  saved = { ...saved, units: units.system, format: first === "backup" && canBackup ? "backup" : state.splitScreen ? "stl" : "project", ...(state.splitScreen ? { what: "selected" as const } : {}) }; // (the units start from the number system of the settings page; a different choice here is for this file only, `in_677`; the first format is the project: what is saved most, `in_1083`)
   // (the file name is not an answer until it is typed: the dialog offers its own, the project's name or the one selected body's, and the name it offered last is taken out of the answers before each drawing, so the offer follows
   // the format and what is exported and the box shows it, `in_2689`, `f360-export-names`, `onshape-step-product-names-internal-ids`)
   let offered: string | null = null;
@@ -2936,6 +2938,7 @@ function frame(now: number) {
     motionBar.update(f.motionBar);
     explodeBar.update(f.explodeBar);
     splitPanel.update(!dctx.open && f.splitPanel ? f.splitPanel : null);
+    { const pg = host.getBoundingClientRect(), pr = projector(state.cam, size.w, size.h).project; splitPlanes.update(!dctx.open && f.splitPlanes ? f.splitPlanes : null, (p) => { const q = pr(p); return q ? [q[0] + pg.left, q[1] + pg.top] : null; }); }
     exitExploded.update(!dctx.open && !!f.explodeBar);
     groupButtons.update(dctx.open ? [] : f.suggest?.items.map((o) => o.id) ?? []); // (the same offers as the bubbles beside the parts)
     backButton.update(dctx.open);
