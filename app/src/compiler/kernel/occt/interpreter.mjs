@@ -2539,11 +2539,16 @@ const OPS = {
     const left = measureVolume(region);
     if (!(left > 1e-6)) {
       if (dist > 0) return { kind: "solid", shape: t }; // the neighbours have met: nothing more to add, and nothing is wrong
-      return { kind: "empty", cutAway: true }; // (the body cut away, `in_2073`)
+      return cutAwayWhole(t, region); // (the body cut away, `in_2073`: only where the region does cover it; a region that came out empty cuts nothing, and the part vanished)
     }
     let made = dist > 0 ? t.fuse(region) : t.cut(region);
     if (dist > 0) for (const tool of scoops) made = made.cut(tool);
-    if (!(measureVolume(made) > 1e-6)) return dist > 0 ? { kind: "empty", cutAway: true } : cutAwayWhole(t, region); // (the body cut away, `in_2073`)
+    if (dist > 0) {
+      // (an outward pull only adds: a join that comes back with less than the body had has failed, and was once taken for the whole body cut away, so the part vanished with no word said)
+      const had = measureVolume(t), lost = (x) => !(measureVolume(x) > had * (1 - 1e-6));
+      if (lost(made)) { try { made = t.fuse(region, { fuzzy: 1e-4 }); for (const tool of scoops) made = made.cut(tool); } catch { /* refused below */ } }
+      if (lost(made)) throw new Error("kernel returned an invalid solid");
+    } else if (!(measureVolume(made) > 1e-6)) return cutAwayWhole(t, region); // (the body cut away, `in_2073`)
     return { kind: "solid", shape: made, pulled };
   },
 
@@ -3747,7 +3752,7 @@ function cutAwayWhole(before, tool) {
   const had = measureVolume(before);
   let covered = 0;
   try { covered = measureVolume(before.clone().intersect(tool.clone())); } catch { covered = 0; }
-  if (covered >= had * 0.999 - 1e-6) return { kind: "empty", cutAway: true };
+  if (covered >= had * 0.999 - 1e-6 && measureVolume(tool) >= had * 0.999 - 1e-6) return { kind: "empty", cutAway: true }; // (a tool smaller than the body cannot cover it, whatever their common is said to be)
   throw new Error("the kernel could not make that cut: it left nothing, but the shape cutting does not cover the whole body (a smaller or different cut, or a hair of change to its size, usually works)");
 }
 /** `target` with `tool` cut out of it, on the bodies the tool meets only (one that meets none cuts nothing). */

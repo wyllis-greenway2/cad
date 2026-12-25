@@ -556,3 +556,4 @@ All `searched`; pages not opened. 245 addresses, one per row of `niche_pain.md`,
 | npm `@flatsolid/bg-remove` 0.1.0: README, THIRD_PARTY_NOTICES, pinned model list, 2026-12-25 | read | MIT | which small models, their licences, the checksum and input scaling of U2-Netp | `docs/licenses.md` |
 | npm `@rmbg/model-u2netp` 0.0.1 (the file `u2netp.onnx`), 2026-12-25 | downloaded, not kept | none stated; weights Apache-2.0 by the authors as reported above | the model tried | `docs/licenses.md` |
 
+| Prusa Research, Original-Prusa-i3 (https://github.com/prusa3d/original-prusa-i3, branch MK3S), the printed parts' STL files, 2026-12-25 | read (shallow clone), not kept in the repository | GPL-2.0 | 45 STL meshes made by other programs, to try the file doctor on; nothing copied | `docs/handoff.md` |
