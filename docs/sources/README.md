@@ -542,3 +542,9 @@ All `searched`; pages not opened. 245 addresses, one per row of `niche_pain.md`,
 | Source | Status | Used for | Recorded in |
 |---|---|---|---|
 | apps.shopify.com/shapediver-3d-configurators; capterra.com (ShapeDiver); eyedex.co; amaspace.co; 3dlook.ai/pricing; saaspartout.com; zedaq.ai; dev.to (arkadiuss); makerworld.com/en/faq; printport3d.com; sellthatprint.com; windowsforum.com | searched | existing configurators, marketplaces, body measuring | `idea_list.md` |
+
+## Cost calculators and quoting (`in_3515`, 2026-12-25)
+
+| Source | Status | Used for | Recorded in |
+|---|---|---|---|
+| sanix3d.com; layermath.com; uscalculators.com; 3dprintcostcalc.com; tools.creative3dp.com; 3dprintforce.com; resincalc.com; print-calc.com; printcents.com | searched | existing cost and quote tools | `idea_list.md` |
