@@ -14669,3 +14669,8 @@ An idea and a question about which jobs need CAD.
 
 ## in_3495 — 2026-12-25 — directive
 > Check the recipe idea
+
+## in_3496 — 2026-12-25 — approval
+(answering "Shall I mend the keys and add dowel size and clearance settings?")
+
+> Mend the keys
