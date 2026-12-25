@@ -3,7 +3,7 @@
 import { liveLength } from "../shared/units.ts";
 import { faceWithClearance, meshWithClearances, sceneWithClearances } from "./fitview.ts";
 import { fitGhosts, fitPreview, type FitGhost } from "./fits.ts";
-import { plainError, brokenError, canRepick } from "./stepwords.ts";
+import { plainError, brokenError, canRepick, skippedNamed, skippedRow } from "./stepwords.ts";
 import { offerKeep } from "./keep.ts";
 import { repickOf, offerRepick, BARE, type Repick } from "./repick.ts";
 import { canRedoOn } from "../operation/history.ts";
@@ -562,7 +562,7 @@ function operationResult(s: AppState): { scene: Scene; outcome: CompileOutcome }
   if (memo && memo.history === s.session.history && memo.outcome === s.session.outcome && memo.key === key) return memo.value;
   let value = previewCommand(base, cmd);
   // a size that breaks a step is not shown as the broken body (it collapses into a weird shape): what is there stays, and why it cannot be made is said (`in_229`)
-  const failedNew = (v: { outcome: CompileOutcome } | null): [string, string] | undefined => v && !v.outcome.kernel?.stale ? Object.entries(v.outcome.errors).find(([id]) => !(id in base.outcome.errors)) ?? Object.entries(v.outcome.skipped ?? {}).find(([id]) => !(id in (base.outcome.skipped ?? {}))) : undefined; // (a round that cannot be made on a body is left out and said, not an error, `in_2050`: the picture says so too)
+  const failedNew = (v: { outcome: CompileOutcome } | null): [string, string] | undefined => v && !v.outcome.kernel?.stale ? Object.entries(v.outcome.errors).find(([id]) => !(id in base.outcome.errors) && !(v.outcome.passed?.includes(id) && base.history.scene.steps.some((st) => st.id === id))) ?? Object.entries(v.outcome.skipped ?? {}).find(([id]) => !(id in (base.outcome.skipped ?? {}))) : undefined; // (a round that cannot be made on a body is left out and said, not an error, `in_2050`: the picture says so too)
   const bad = failedNew(value);
   // (a push the kernel says leaves nothing of the body shows just that, as letting it go does: `takesWholeBody`)
   const emptied = value && bad && takesWholeBody(base, { outcome: value.outcome }, op) ? deleteBodyOf(sceneOf(base), op) : null;
@@ -1405,11 +1405,11 @@ function flatFace(s: AppState): { tris: number[]; rim: [Vec3, Vec3][] } | null {
 /** The way out when a pull of a face is refused and the face was made by an extrusion whose number can still be changed (`in_2689`, `change-boss-height-by-its-face-refused-after-chamfer`: the refusal did not point to the History pencil, which does the same change). */
 const madeByWords = (sc: Scene, op: Op): string => { const st = op.madeBy ? sc.steps.find((x) => x.id === op.madeBy) : undefined; return st ? `. The step that made this face can still be changed: in History, the pencil on "${stepLabel(st)}"` : ""; };
 /** What the bottom bar says of a step that stands broken, in the words of its row (`brokenError`); nothing when none does. */
-const firstBroken = (s: AppState, errors: Record<string, string>): string | undefined => { const bad = Object.entries(errors)[0]; return bad && brokenError(bad[1], canRepick(s.session.history, bad[0]), s.session.history.scene); };
+const firstBroken = (s: AppState, errors: Record<string, string>): string | undefined => { const bad = Object.entries(errors)[0]; return bad && (s.session.outcome.passed?.includes(bad[0]) ? skippedNamed(s.session.history.scene, [bad[0]], bad[1]) : brokenError(bad[1], canRepick(s.session.history, bad[0]), s.session.history.scene)); };
 /** The errors the History shows: the steps', and the sketches a face left behind. */
 /** The last thing said of a step while an operation is open (a note under `sk:` is of a sketch no step is made from: said by the change that brought it, not over another operation). */
 const stepNote = (notes: Record<string, string>): string | undefined => Object.entries(notes).filter(([id]) => !id.startsWith("sk:")).at(-1)?.[1];
-const panelErrors = (s: AppState): Record<string, string> => ({ ...Object.fromEntries(Object.entries(s.session.outcome.errors).map(([k, v]) => [k, brokenError(v, canRepick(s.session.history, k), s.session.history.scene) ?? v])), ...Object.fromEntries(Object.entries(s.session.outcome.adrift ?? {}).map(([k, how]) => [`sk:${k}`, how === "gone" ? "the face it was drawn on is gone: it stays where it was drawn" : how === "split" ? "the face it was drawn on is in pieces that are not level: it stays where it was drawn" : "the face it was drawn on faces another way now: it stays where it was drawn"])) });
+const panelErrors = (s: AppState): Record<string, string> => ({ ...Object.fromEntries(Object.entries(s.session.outcome.errors).map(([k, v]) => [k, s.session.outcome.passed?.includes(k) ? skippedRow(v, s.session.history.scene) : brokenError(v, canRepick(s.session.history, k), s.session.history.scene) ?? v])), ...Object.fromEntries(Object.entries(s.session.outcome.adrift ?? {}).map(([k, how]) => [`sk:${k}`, how === "gone" ? "the face it was drawn on is gone: it stays where it was drawn" : how === "split" ? "the face it was drawn on is in pieces that are not level: it stays where it was drawn" : "the face it was drawn on faces another way now: it stays where it was drawn"])) });
 function measureLine(op: Op | null, grab: AppState["grab"]): { line: [Vec3, Vec3]; cyl?: { center: Vec3; dir: Vec3; radius: number } } | null {
   if (!op || op.kind !== "pushpull") return null;
   if (op.measured && op.normal) return { line: [add(op.measured.from, scale(op.normal, valueOf(op) ?? 0)), op.measured.to] };

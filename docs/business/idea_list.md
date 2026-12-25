@@ -122,3 +122,16 @@ The AI's reading of search summaries, not a decision.
 - The hand method is established: offsets from a baseline or two distances, then a bent batten (boat lofting, garden set-out).
 - Demand: **not shown**. No one was found asking for it.
 - It needs a drawing first; for van panels and other fit-to-what-is-there jobs, capturing the shape is the harder part.
+
+## Shop and customer customization around the CAD (the human's idea, `in_3510`)
+
+- Private or public models; a model shop; ordering made parts; a locked-down customization page whose options are parameters the maker sets; scan to fit a body from photos; embeddable pages with webhooks for Shopify and other sites.
+- AI's suggested order, not approved: customization page first, then order hooks, then a shop, then fabrication by a partner, body scanning last.
+- AI's notes from search summaries: parametric configurators for shops exist at a high price (ShapeDiver, reported near 199 euros a month plus an app fee; Zakeke from about 70 dollars); MakerWorld lets visitors customize shared models; body measuring from photos is sold by firms such as 3DLOOK, which claim about 1.5 to 2 cm error.
+
+## Designers, makers and sellers network; costs, inventory and live quotes (the human's idea, `in_3515`)
+
+- Connect people who design, people who manufacture and people who only sell; shops list services and models.
+- Each part knows its material and supplier; screws and washers used are counted; a full cost list gives the customer a live quote on the customization page.
+- AI's view, not approved: build the cost list and live quote first; it needs no network. The marketplace later, once there are users to connect.
+- One search: many free print cost calculators, some with hardware and packaging lines; none seen tied to a model's own parts or to a customization page.

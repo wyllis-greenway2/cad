@@ -247,7 +247,7 @@ export function repickAnswered(s: AppState): AppState {
 }
 
 /** The numbers of a step that say which edges or which face it works on. */
-const EDGE_REFS = ["ranks", "sigs", "enames", "ecuts", "eothers", "fbody", "face", "dface"];
+const EDGE_REFS = ["ranks", "sigs", "enames", "ecuts", "eothers", "eranked", "fbody", "face", "dface"];
 const HOLLOW_REFS = ["mode", "faces", "ocuts", "ooutline", "fbody"];
 const SPLIT_REFS = ["nx", "ny", "nz", "fd", "px", "py", "pz", "fname", "fothers", "fcuts", "fbody"];
 const FACE_REFS = ["nx", "ny", "nz", "fd", "px", "py", "pz", "cax", "cdx", "cdy", "cdz", "ccx", "ccy", "ccz", "cr", "clo", "chi", "cconvex", "fname", "fothers", "fcuts", "foutline", "fbody", "early", "carry", "through"];

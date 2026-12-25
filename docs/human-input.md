@@ -14715,3 +14715,85 @@ The answer to "Should I look into the older fault where a saved file can reopen 
 
 ## in_3503 — 2026-12-25 — directive
 > hmm this seems pretty sparse, so let me ask you, if you were to launch this cad app, how would you do it? Take some time and think about it and see if you can figure out a specific position, market niche to first launch, something with good grip because it is really needed.
+
+## in_3504 — 2026-12-25 — directive
+Surface clearance: edges are picked where the grey body shows them; renaming in the clearance lists as in the History rows (with a screenshot of an edge lit inside a hole).
+
+> Okay a few more problems, I noticed that the edge doesn't select the edge of the grey body, it selects an edge floating in space back where the grey body used to be. Also it is really hard to select a group or clearance from the drop down because it instantly just goes to changing the name on most areas you can click on. Lets have it reuse the same rename code that history rows use where you need to double click or long press in order to get into the rename area.
+
+## in_3505 — 2026-12-25 — approval
+Answering "Which should come next, checking the freeze fix or starting the video prototype?" (`dec_scan_part`).
+
+> Check the freeze fix
+
+## in_3506 — 2026-12-25 — preference
+Sent with five pictures (two kittens, a pencil drawing of a face, two wood carvings).
+
+> I am wondering about the versatility of this too. So here are all the things I think users would want to do. I think you would want to get actuall profiles of 3d objects, some flat in single pictures, some 3d with video. However there are basically two types that I can think of. There are geometric types, and then organic types. For example a gasket is a geometric type of flat 2d sketch, but a drawing of someones face, or a photo of kittens is organic. There is something similar for 3d, a coffee mug is geometric but a statue bust is organic.
+>
+> So for the image side, I think people would either want to capture the profile of a part to extrude and make a real gasket or profile etc? Then another would be to I think basically edge detect an image, this one is probably much harder I guess? and it would probably want to be a parallel pathway to the geometric one because it would be harmful to try to apply perfection filters and guess where a perfect circle is on a cat and which parts are symmetric etc. So how do we capture this? should it be a seperate system? or is it really just the beginning stage of the same system before any cleanup filters are applied at all? In either case, what would a good cat photo to sketch tool need? it still needs some kind of knob to adjust what it wants for edge detection and not, cleanup shadows and noise etc? Only capture continuous lines etc? I dunno? What do you think a person would want? and what about raster or things for laser where you dont really want a sketch at all, you want to engrave the entire image? Or Maybe something similar for 3d for example you want a photograph of a carving, and then exted that into 3d shape so a cnc mill can carve the carving? That is another example of an organic shape and that is kind of inbetween the 2d flat system and the 3d video system? or maybe anyththing 3d including a carving should go full video or multiple images? What if a user wants to 3d something they only have one image of? like for example an image of a egg and dart carving pattern or panel carving etc?
+
+## in_3507 — 2026-12-25 — approval
+
+(to: go ahead with all five: try the file doctor on files from other programs, try it in the app in a browser, sort and fix the parts that do not convert, the hangs and long waits, and the smaller items; a round wall pushed in is to delete the body only when the wall is the whole body, else be refused)
+
+> Do all five
+
+## in_3508 — 2026-12-25 — approval
+Answering "Should I prototype line art on your pictures next?" (`q_photo_to_cad`).
+
+> Prototype line art
+
+## in_3509 — 2026-12-25 — directive
+(answering "Fix the oversize pie slices on non-round parts next?")
+
+> Fix pie slices
+
+## in_3510 — 2026-12-25 — directive
+An idea: a shop and customization ecosystem around the CAD.
+
+> Okay so for this niche, what if we made an ecosystem behind and inside of the cad program? So it basically you could have an account, and your models could be made private or public. Your public files could be offered for you to sell in your online model shop. If these models can also be fabricated then the real models in different materials and things can be ordered as actual parts not just model downloads. We could have a public facing model customization page which is a rail guarded page for customers to input customization directly on the model before order, putting their name on a surface, changing the color, changing the size for wearables or other things, changing patterns styles etc. These attributes are actually perams that the builder can setup and the 3d world view renders the output in real time for the customer. Regular cad modeling is turned off in that view so the customer cant get lost or break something. We already have the scan to sketch tool, so we could offer a variation of that of scan to fit, where users can take a picture of their body size from several different profiles. They just need to input a singular dimension and the tool can scale the rest of their photo profiles to get a good general idea of their size which can be used to order custom fitting things. These features are housed in the cad system mechanics but offered as surfaces that have inbound and return webhook systems kind of like payment processing pages so that any website owner can hook them up so that any shopify site or online platform can offer 3d model view of their products with customization and body measuring tools for customers.
+
+## in_3511 — 2026-12-25 — approval
+
+After the AI went over the overnight choices it thought the owner should see (`docs/reviews/overnight_choices_2026-12-25.md`). The open questions there, question 3 among them, are not answered by this.
+
+> okay thank you for your work! All the choices look good I think, what next?
+
+## in_3512 — 2026-12-25 — directive
+
+The answer to "Should I build the skip-the-broken-step fix while you try the app?" (question 3 of `in_3488`). The AI had described it: today one step that cannot be done takes down everything that depends on it; first build the rest anyway and mark the broken step, then add a way to see why and pick the object again.
+
+> Build the skip fix
+
+## in_3513 — 2026-12-25 — approval
+
+Answering "May I run the related tests and a browser check for the skip fix?", by choosing the offered answer.
+
+> Run the skip tests
+
+## in_3514 — 2026-12-25 — approval
+
+Answering "Should I merge the skip fix into the main branch?", by choosing the offered answer.
+
+> Merge the skip fix
+
+## in_3515 — 2026-12-25 — directive
+An idea: a network of designers, makers and sellers, with costs and inventory.
+
+> It seems like the ecosystem could have another angle too, basically it could be something like manufacturing.com or alibaba, because you could have an ecosystem of modelers you dont have the tools to make their own models, and they could be connected with manufacturers who can make items in bulk, and also sellers who can neither make their own models or manufacture anything but have a shop and audience can be connected with designers artists, and builders. So people could register their shop services online, sell their models online, use it just for private modeling, or have it connected to their online shop. It could also be connected potentially with cost and inventory systems because each part can know the material, the supplier, if its being ordered how many parts of screws washers etc are being consumed. It could have detailed cost list of everything involed in making the part, which would actually be really useful too for customized parts because customers can get a live quote of the cost before they decide to buy without needing to email the shop owner.
+
+## in_3516 — 2026-12-25 — approval
+Answering "Should I try automatic subject cut-out next?" (the line art prototype).
+
+> Try subject cut-out
+
+## in_3517 — 2026-12-25 — directive
+(answering "Shall I test the slices on the plate, disc, L and U shapes?")
+
+> Test the slices
+
+## in_3518 — 2026-12-25 — approval
+Answering "Should I put line art into the app's Scan flow next?" (`dec_scan_line_art`).
+
+> Add line art to app

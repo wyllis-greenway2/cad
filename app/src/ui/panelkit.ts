@@ -111,3 +111,20 @@ export function panelButtons(left: { label: string; click(): void }, right: { la
   bar.append(textButton(left.label, { click: left.click }), textButton(right.label, { tone: "primary", click: right.click }));
   return bar;
 }
+
+/** A box in a row's name to type another (a double click on the name opens it): Enter or leaving it keeps what is typed, Escape the name as it was. */
+export function renameBox(label: HTMLElement, began: string, keep: (to: string) => void): void {
+  if (label.querySelector("input")) return;
+  const input = document.createElement("input");
+  input.type = "text"; input.value = began; plainField(input, "name");
+  input.style.cssText = fieldCss({ edge: C.teal }, `width:100%;padding:${PAD.label};border-radius:${RADIUS.small};font:${fontOf("body")}`);
+  let done = false;
+  const was = Array.from(label.childNodes); // (put back as it stood, a badge with it)
+  const end = (): void => { if (done) return; done = true; label.replaceChildren(...was); if (input.value.trim() !== began.trim()) keep(input.value); }; // (left as it was, nothing is renamed)
+  input.addEventListener("keydown", (ev) => { ev.stopPropagation(); if (ev.key === "Enter") end(); else if (ev.key === "Escape") { done = true; label.replaceChildren(...was); } });
+  input.addEventListener("blur", end);
+  input.addEventListener("click", (ev) => ev.stopPropagation());
+  input.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+  label.replaceChildren(input);
+  input.focus(); input.select();
+}

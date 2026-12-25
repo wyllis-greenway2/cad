@@ -35,6 +35,8 @@ planned licensing review).
 | typescript | 5.x (dev only) | Apache-2.0 | `app/` | Type checking only (`tsc --noEmit`); nothing of it ships. Tests run TypeScript directly with Node's built-in type stripping, so no other tool is needed. Added 2026-11-05 (`in_099`). |
 | @types/node | 22.x (dev only) | MIT | `app/` | Type declarations for `node:test` in the tests; nothing ships. Added 2026-11-05 (`in_099`). |
 | @types/three | 0.187.x (dev only) | MIT | `app/` | Type declarations for three.js; nothing ships. Added 2026-11-05. |
+| onnxruntime-web | 1.31.1 | MIT | `prototypes/line-art` (prototype only; not committed, not in `app/`) | Runs a trained model in the browser (WebAssembly, 15 MB). |
+| U²-Netp weights (`u2netp.onnx`, npm `@rmbg/model-u2netp` 0.0.1; sha256 `309c8469…f4ddd8`) | u2netp | Apache-2.0 (the authors, github.com/xuebinqin/U-2-Net, as stated by `@flatsolid/bg-remove`'s notices; the npm wrapper states none) | `prototypes/line-art` (not committed) | Finds the subject of a picture, 4.6 MB. **Before any product use:** read the upstream licence itself, and what the licences of its training pictures (DUTS) allow. |
 
 Transitive dependencies (scan on 2026-11-04: 22 packages in the two OCCT prototypes and 22 in `cad-ui` (which now uses OCCT too, behind `src/kernel/occt/`); same license mix, no GPL/AGPL/unknown): MIT 14, ISC 3, Apache-2.0 1,
 BSD-3-Clause 1, LGPL-2.1-only 1 (the OCCT build above), MPL-2.0 2. The two MPL-2.0 packages are

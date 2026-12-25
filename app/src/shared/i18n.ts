@@ -34,6 +34,10 @@ const NAMED = new Set(["Choose {0}", "Open {0}", "Pick {0}", "Pick the {0}", "Pi
 /** keys whose pieces are themselves texts of the app (a reason inside a sentence, a step's name, a list of notes): each piece is looked up too, and left as it is when it has no entry. A piece of any other key may be a name the person typed and is never looked up. */
 const WRAPS = new Set<string>([
   "{0}. Also: {1}",
+  "skipped, the model is built without this step: {0}. Delete this row, or change the earlier step back",
+  "skipped, the model is built without {0}: {1}",
+  "skipped, the model is built without {0}: {1}; undo takes the change back",
+  "this file is made without the steps that could not be built: {0}",
   "\"{0}\" cannot drive this number: {1}. Type a number, or change the formula",
   "\"{0}\" is for {1} moved to {2}{3}{4}",
   "A screw and a fastener hole are selected, and {0}",

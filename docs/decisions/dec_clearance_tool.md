@@ -68,6 +68,8 @@ Then (`in_3469`): the face's own number is tagged Original, not Reference. It an
 
 Then (`in_3479`): the original surface has its usual pull arrow and number (still tagged Original) and no arrow of its own; only the Clearance bubble has one. (This replaces the two facing arrows.)
 
+Then (`in_3504`): the body's edges and corners move with its faces, so what is pointed at is what is seen. In the lists a click on a name chooses the row; a double click, or a finger held, renames it.
+
 ## Rationale
 
 The human's words: the model stays in its "perfect size true form", and the modified surface is shown without getting in the way of working on the true one.

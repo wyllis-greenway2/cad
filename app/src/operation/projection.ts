@@ -20,7 +20,7 @@ export type ProjectedCurve = { kind: "line"; a: Vec3; b: Vec3 } | { kind: "arc";
 /** A face to project: the name that lasts through the steps where it has one, and where it was when it was picked (a point of it and, for a flat face, its normal). */
 export interface ProjectedFace { name?: string; point: Vec3; n?: Vec3; /** what had divided it when it was picked (`dec_split_face_both_pieces`); absent in a file made before */ cuts?: string[]; /** the face's outline when it was picked (`compiler/kernel/faceoutline.mjs`) */ outline?: string }
 /** An edge to project, likewise: its two ends and a point halfway along it. */
-export interface ProjectedEdge { name?: string; a: Vec3; b: Vec3; mid: Vec3; /** as a face's */ cuts?: string[]; /** where the pieces of its faces cannot be told by name, what lies within its own stretch is taken (absent in a file made before: it is then lost) */ stretch?: true }
+export interface ProjectedEdge { name?: string; a: Vec3; b: Vec3; mid: Vec3; /** as a face's */ cuts?: string[]; /** where the pieces of its faces cannot be told by name, what lies within its own stretch is taken (absent in a file made before: it is then lost) */ stretch?: true; /** how many pieces the line of a ranked name was in when it was picked */ ranked?: number }
 /** What is projected: the outline of a body (by the name it keeps through the history; none: the only body there is), or faces and edges. */
 export interface ProjectionSource { body?: string; whole?: true; faces?: ProjectedFace[]; edges?: ProjectedEdge[] }
 /** One question to the kernel (`KernelGraph.projections`): the plane's frame and the source. */
@@ -289,6 +289,8 @@ export function withProjected(s: Scene, answers: readonly ProjectionAnswer[] | u
       if (j >= 0) {
         curves.push(match.curves[j]!); names.push(was[i]!);
         if (match.unsure.has(i) && (used ??= curvesInUse(s, r.id)).has(was[i]!)) unsure.add(was[i]!);
+        // (it was gone from the body, and what comes back under its name is not as it was: another one, made since, would read the same)
+        if (r.gone?.includes(was[i]!) && (unlike(c, match.curves[j]!)?.cost ?? 1) > 1e-3) unsure.add(was[i]!);
         return;
       }
       used ??= curvesInUse(s, r.id);
