@@ -11193,8 +11193,16 @@ Naming gaps, stage 3 and end of the run ("close the gaps, start with mates"): Pi
 
 ## Handoff 3088 — 2026-12-25
 
-`in_3522`: asked how to build a foundation for organic shapes; the AI proposed a hybrid (`q_organic_shapes`, open). `claude/gifted-bohr-8sxhqq` was fast-forwarded to `claude/exciting-ptolemy-rdfums` and the record is on it. No app code, no tests; `check_docs` run.
+`in_3522`: diagnosed the tests failing since `in_3499`; updated `gizmo`, `orient`, `scalepoint` tests (105/105, 7/7, 16/16). One code fault and two questions for the owner, pinned in the roadmap with three further failing tests. No app code changed.
 
 ## Handoff 3089 — 2026-12-25
 
-`in_3522, in_3523, in_3524`: discussion of mesh, cage and how a mesh side would meet the kernel (`q_organic_shapes`, open). No app code, no tests; `check_docs` run.
+`in_3523`: line art page check (results in `dec_scan_line_art`). Mended a crash it found in `interaction/sketchnames.ts` (very large sketches). Editing large line art sketches is slow: pinned.
+
+## Handoff 3090 — 2026-12-25
+
+`in_3524`: asked how to build a foundation for organic shapes; the AI proposed a hybrid (`q_organic_shapes`, open). `claude/gifted-bohr-8sxhqq` was fast-forwarded to `claude/exciting-ptolemy-rdfums` and the record is on it. No app code, no tests; `check_docs` run.
+
+## Handoff 3091 — 2026-12-25
+
+`in_3524, in_3525, in_3526`: discussion of mesh, cage and how a mesh side would meet the kernel (`q_organic_shapes`, open). No app code, no tests; `check_docs` run.

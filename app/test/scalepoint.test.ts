@@ -22,6 +22,7 @@ import { reopenMotion } from "../src/interaction/roundedit.ts";
 import { faceMiddle } from "../src/operation/mates.ts";
 import { normalOfPlane } from "../src/operation/part.ts";
 import { SCALE_POINT_WORDS, SCALE_ONE_SIZE_FIELD, SCALE_SIZE_FIELD, sizeAxis, factorForSize, sizeAtFactor, withSizeTyped, withAxisSize, sizeTypedNow, scaleAboutMiddle, aboutMiddle, bodySizes, sizesAfterStep } from "../src/interaction/scalepoint.ts";
+import { ORB_FIELD } from "../src/interaction/entry.ts";
 
 await kernel.init();
 const XY = worldRef("XY");
@@ -157,8 +158,12 @@ test("[in_2705] the orb marks the point that stays still: it starts at the middl
   nearV(gizmoOf(st)!.centre, corner, 1e-6);
   assert.equal(st.op!.frame, undefined, "the orb of a scale is placed, never turned");
   assert.equal(scaleAboutMiddle(scene(st.session), st.op!), false);
-  st = clickAt(st, gizmoOf(st)!.centre); // the orb again: the point stays as placed
+  assert.equal(st.moverSphere, false, "the click that places the orb ends the picking (`in_3499`)");
+  st = clickAt(st, gizmoOf(st)!.centre); // the orb clicked picks again
+  assert.equal(st.moverSphere, true);
+  st = clickAt(st, gizmoOf(st)!.centre); // and once more: the point stays as placed
   assert.equal(st.moverSphere, false);
+  nearV(gizmoOf(st)!.centre, corner, 1e-6);
   assert.deepEqual(ids(st), ["scale:x", "scale:y", "scale:z", "scale", "pivot"]);
   for (const h of gizmoOf(st)!.handles.filter((q) => q.kind !== "pane")) nearV(h.points[0]!, corner, 1e-6); // (the arrows stand at the point that stays still)
   st = typeText(st, "2");
@@ -180,6 +185,9 @@ test("[in_2705] the bar offers Middle and Picked point: the second begins the pi
   assert.equal(st.session.message, SCALE_POINT_WORDS.picking);
   assert.deepEqual(options(st).map((o) => o.on), [false, true]);
   st = clickAt(st, [40, 20, 20]);
+  assert.equal(st.moverSphere, false, "the click that places the point ends the picking (`in_3499`)");
+  st = reduce(st, options(st)[1]!.intent, env); // pressed: picking again
+  assert.equal(st.moverSphere, true);
   st = reduce(st, options(st)[1]!.intent, env); // pressed again: the point stays as placed
   assert.equal(st.moverSphere, false);
   nearV(st.op!.pivot!, [40, 20, 20], 1e-6);
@@ -194,7 +202,10 @@ test("[in_2705] the bar offers Middle and Picked point: the second begins the pi
 test("[in_2705] Esc while a point is being picked puts the point back where it was", () => {
   let st = scaling();
   st = clickAt(st, gizmoOf(st)!.centre);
-  st = clickAt(st, [40, 20, 20]);
+  // (a click that places the point ends the picking, `in_3499`: while picking, the point is moved by its number)
+  st = reduce(st, { type: "entry", field: ORB_FIELD, text: "40" }, env);
+  near(st.op!.pivot![0], 40, 1e-6);
+  assert.equal(st.moverSphere, true, "still picking");
   st = reduce(st, { type: "escape" }, env);
   assert.equal(st.moverSphere, false);
   assert.equal(st.op?.kind, "scale", "the scale is still open");
@@ -214,7 +225,7 @@ test("[in_2705] a face clicked for the point gives the middle of the face, not t
   for (let x = 6; x <= 34; x += 4) for (let y = 5; y <= 15; y += 2) if (Math.hypot(x - mid[0], y - mid[1]) > 4) spots.push([x, y, 20]);
   const spot = spots.reduce((b, q) => (clear(q) > clear(b) ? q : b));
   st = clickAt(st, spot);
-  assert.equal(st.moverSphere, true);
+  assert.equal(st.moverSphere, false, "the click placed the point, and the picking ended (`in_3499`)");
   nearV(st.op!.pivot!, mid, 1e-6);
 });
 

@@ -27,6 +27,7 @@ import { annotationsFor } from "../src/interaction/annotations.ts";
 import { candidatesAt } from "../src/interaction/picking.ts";
 import { BODY_OBJECT, cornerName } from "../src/compiler/body.ts";
 import { entryOf } from "../src/interaction/entry.ts";
+import { ORB_FIELD } from "../src/interaction/entry.ts";
 
 await kernel.init();
 const XY = worldRef("XY");
@@ -2103,12 +2104,14 @@ test("the mover has a sphere at its junction: a click selects it, its own arrows
   st = drag(st, tip!, add(tip!, [10, 0, 0]), 6);
   near(gizmoOf(st)!.centre[0] - c![0], 10, 0.6);
   assert.equal(scene(st.session).steps.length, stepsBefore, "the body did not move");
+  assert.equal(st.moverSphere, true, "a drag of its own arrow is not a placing click: the mode stays");
   // a vertex clicked puts the mover on it
   const corner = Object.values(scene(st.session).parts).find((p) => p.kind === "corner" && p.origin === "body" && (p as { at: Vec3 }).at[0] === 40 && (p as { at: Vec3 }).at[1] === 20 && (p as { at: Vec3 }).at[2] === 20) as unknown as { at: Vec3 };
   const [qx, qy] = px(st, corner.at);
   st = reduce(st, { type: "click", x: qx, y: qy, count: 1, shift: false }, env);
   near(gizmoOf(st)!.centre[0], 40, 1e-6); near(gizmoOf(st)!.centre[1], 20, 1e-6); near(gizmoOf(st)!.centre[2], 20, 1e-6);
-  assert.equal(st.moverSphere, true, "the sphere stays selected for another place");
+  assert.equal(st.moverSphere, false, "a click that places the sphere ends the orient mode (`in_3499`)");
+  assert.deepEqual(ids(), ["move:x", "move:y", "move:z", "pivot"], "the tool's own arrows are back");
   // the turn tool has the sphere too, and its own arrows when the sphere is selected
   const turn = reduce(select(box(), [BODY_OBJECT]), { type: "begin", name: "rotate" }, env);
   assert.deepEqual(gizmoOf(turn)!.handles.filter((h) => h.kind !== "pane").map((h) => h.id), ["rot:x", "rot:y", "rot:z", "pivot"]);
@@ -2187,7 +2190,8 @@ test("move and turn are two tools, each with only its own handles and acting on 
   const f = frame(st);
   assert.equal(f.wireframe, true, "the object goes wireframe");
   assert.equal(f.gizmo!.pulse, "pivot", "the sphere pulses");
-  assert.equal(f.confirm?.text, "Orient the mover", "a bubble says what this is");
+  assert.equal(f.confirm?.label, frame(reduce(select(box(), [BODY_OBJECT]), { type: "begin", name: "move" }, env)).confirm?.label, "the move keeps its own bar (`in_3499`)");
+  assert.equal(f.confirm?.kind, "move");
   // turn the mover by a ring, then cancel: it is as it was
   const g = gizmoOf(st)!;
   const ring = g.handles.find((h) => h.id === "rot:z")!;
@@ -2222,8 +2226,8 @@ test("the mover's place can be typed: with the sphere selected its x, y and z ar
   const moved = { ...st, orbMovedAt: 0 };
   assert.equal(frameOf(moved, { w: 800, h: 600 }, 100).entries.length, 0, "the whole orb moved with no axis chosen: no number (`in_1181`)");
   assert.equal(frameOf({ ...moved, lockAxes: [0, 1, 2] }, { w: 800, h: 600 }, 100).entries.length, 3, "the axes chosen: one on each arrow of the sphere");
-  st = reduce(st, { type: "entry", field: 0, text: "40" }, env);
-  st = reduce(st, { type: "entry", field: 1, text: "20" }, env);
+  st = reduce(st, { type: "entry", field: ORB_FIELD + 0, text: "40" }, env);
+  st = reduce(st, { type: "entry", field: ORB_FIELD + 1, text: "20" }, env);
   nearV(gizmoOf(st)!.centre.map((c) => Math.round(c * 1e6) / 1e6) as unknown as Vec3, [40, 20, 10], 1e-6);
   assert.equal(scene(st.session).steps.length, 1, "no step: only the mover moved");
   // a turned mover: the free drag follows its own axes
@@ -2310,21 +2314,23 @@ test("in the orient mode each of the three bubbles has the mover's position alon
   const [bx, by] = px(st, gizmoOf(st)!.centre);
   st = reduce(st, { type: "click", x: bx, y: by, count: 1, shift: false }, env);
   assert.equal(frameOf({ ...st, orbMovedAt: 0 }, { w: 800, h: 600 }, 100).entries.length, 0, "the whole orb just moved with no axis chosen: no number (`in_1181`)");
-  const es = frameOf({ ...st, lockAxes: [0, 1, 2], orbMovedAt: 0 }, { w: 800, h: 600 }, 100).entries; // (the axes chosen: theirs show)
+  // (the move's own numbers stay up beside them, `in_3499`: the orb's are numbered from ORB_FIELD)
+  const orbOnly = (es: ReturnType<typeof frame>["entries"]) => es.filter((e) => e.fields.every((f) => f.index! >= ORB_FIELD));
+  const es = orbOnly(frameOf({ ...st, lockAxes: [0, 1, 2], orbMovedAt: 0 }, { w: 800, h: 600 }, 100).entries); // (the axes chosen: theirs show)
   assert.equal(es.length, 3);
-  assert.equal(frameOf({ ...st, lockAxes: [2], orbMovedAt: 0 }, { w: 800, h: 600 }, 100).entries.length, 1, "one axis chosen: its number alone");
+  assert.equal(orbOnly(frameOf({ ...st, lockAxes: [2], orbMovedAt: 0 }, { w: 800, h: 600 }, 100).entries).length, 1, "one axis chosen: its number alone");
   for (const e of es) {
     assert.deepEqual(e.fields.map((f) => f.unit), ["mm", "°"], "a position and a turn");
-    assert.deepEqual(e.fields.map((f) => f.index).map((i) => i! >= 3), [false, true]);
+    assert.deepEqual(e.fields.map((f) => f.index).map((i) => i! - ORB_FIELD >= 3), [false, true]);
   }
   assert.equal(es[2]!.fields[1]!.value, "0");
-  st = reduce(st, { type: "entry", field: 5, text: "90" }, env); // a quarter about Z
+  st = reduce(st, { type: "entry", field: ORB_FIELD + 5, text: "90" }, env); // a quarter about Z
   const f = st.op!.frame!;
   near(f[0][1], 1, 1e-9); // (its X is the world Y now)
-  assert.equal(frameOf({ ...st, lockAxes: [0, 1, 2], orbMovedAt: 0 }, { w: 800, h: 600 }, 100).entries[2]!.fields[1]!.value, "90");
-  assert.equal(frame({ ...st, handleSel: "rot:z" }).entries[0]!.fields[0]!.value, "90", "a ring chosen: its turn alone");
-  assert.equal(frameOf({ ...st, lockAxes: [0, 1, 2], orbMovedAt: 0 }, { w: 800, h: 600 }, 1700).entries[0]!.opacity! < 1, true, "and they fade");
-  st = reduce(st, { type: "entry", field: 5, text: "0" }, env);
+  assert.equal(orbOnly(frameOf({ ...st, lockAxes: [0, 1, 2], orbMovedAt: 0 }, { w: 800, h: 600 }, 100).entries)[2]!.fields[1]!.value, "90");
+  assert.equal(orbOnly(frame({ ...st, handleSel: "rot:z" }).entries)[0]!.fields[0]!.value, "90", "a ring chosen: its turn alone");
+  assert.equal(orbOnly(frameOf({ ...st, lockAxes: [0, 1, 2], orbMovedAt: 0 }, { w: 800, h: 600 }, 1700).entries)[0]!.opacity! < 1, true, "and they fade");
+  st = reduce(st, { type: "entry", field: ORB_FIELD + 5, text: "0" }, env);
   assert.equal(st.op!.frame, undefined, "no turn: true x, y, z again");
 });
 
@@ -2374,8 +2380,8 @@ test("an oriented mover stays while its part is selected, also across the move a
   st = reduce(st, { type: "click", x: bx, y: by, count: 1, shift: false }, env);
   assert.equal(st.moverSphere, true);
   assert.equal(frame(st).gizmo!.pulse, "pivot", "the orient mode pulses");
-  st = reduce(st, { type: "entry", field: 5, text: "90" }, env); // a quarter about Z
-  st = reduce(st, { type: "entry", field: 0, text: "30" }, env); // and a place along X
+  st = reduce(st, { type: "entry", field: ORB_FIELD + 5, text: "90" }, env); // a quarter about Z
+  st = reduce(st, { type: "entry", field: ORB_FIELD + 0, text: "30" }, env); // and a place along X
   const placed = st.op!.pivot!;
   // a right click on empty space applies it: no menu, the selection kept, the tool as it was
   const right = reduce(st, { type: "menu", x: 40, y: 560 }, env);
@@ -2408,7 +2414,7 @@ test("the mover's arrow, with its axes turned, moves the mover along the arrow a
   const centre0 = gizmoOf(st)!.centre;
   const [bx, by] = px(st, centre0);
   st = reduce(st, { type: "click", x: bx, y: by, count: 1, shift: false }, env);
-  st = reduce(st, { type: "entry", field: 5, text: "90" }, env); // turned a quarter about Z: its X is the world Y
+  st = reduce(st, { type: "entry", field: ORB_FIELD + 5, text: "90" }, env); // turned a quarter about Z: its X is the world Y
   const [c, tip] = gizmoOf(st)!.handles.find((h) => h.id === "piv:x")!.points;
   const u = sub(tip!, c!);
   assert.ok(Math.abs(u[1]!) > 5 * Math.abs(u[0]!), "the arrow points along world Y");
@@ -2462,7 +2468,7 @@ test("[in_2148] a body dragged free on two arrows after the mover was oriented k
   st = reduce(st, { type: "begin", name: "move" }, env);
   const [bx, by] = px(st, gizmoOf(st)!.centre);
   st = reduce(st, { type: "click", x: bx, y: by, count: 1, shift: false }, env); // the orb: orient mode
-  st = reduce(st, { type: "entry", field: 5, text: "90" }, env); // turned a quarter about Z
+  st = reduce(st, { type: "entry", field: ORB_FIELD + 5, text: "90" }, env); // turned a quarter about Z
   st = reduce(st, { type: "typed", key: "Enter", shift: false }, env); // back to xyz mode; the pose is kept
   assert.ok(st.moverPose, "the pose is kept");
   st = { ...st, lockAxes: [0, 1] };

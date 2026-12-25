@@ -3,7 +3,7 @@ id: q_organic_shapes
 kind: question
 status: open
 origin: ai-unreviewed
-human_input: in_3522, in_3523, in_3524
+human_input: in_3524, in_3525, in_3526
 date: 2026-12-25
 depends_on:
   - q_mesh_body: every proposal here starts from a body that stays a mesh
@@ -12,7 +12,7 @@ alternative_to:
 ---
 # Organic shapes: statues, scans, carved and painted surfaces
 
-Asked (`in_3522`): what foundation serves an imported or scanned statue, a poor STL to improve, and a block with a carved, fluted
+Asked (`in_3524`): what foundation serves an imported or scanned statue, a poor STL to improve, and a block with a carved, fluted
 or airbrushed face.
 
 **The AI's proposal, not decided:** a hybrid, one history, in which nothing turns from exact into mesh, or back, unasked.
@@ -30,13 +30,13 @@ planes and round surfaces. It cannot bring back lost detail.
 
 **Order proposed:** mesh body; cuts and joins; organic repair; face detail from patterns and pictures; brush; cage.
 
-**Asked next (`in_3523`): merge the two smoothly, or all cage?** The AI's answer, not decided: all cage does not work (a scan is
+**Asked next (`in_3525`): merge the two smoothly, or all cage?** The AI's answer, not decided: all cage does not work (a scan is
 not a cage; exact sizes, holes and fillets are not held by one). Merge them by body instead: the history stays exact, a body becomes
 a mesh only when a step needs it (mesh input or face detail), and its triangles remember the exact face they came from
 (`prototypes/mesh-fillet` saw face ids survive mesh booleans), so sizes, picking, cuts, splitting and keys still work. Lost on such
 a body: exact STEP, and fillets and offsets on the organic parts.
 
-**How the two sides would meet (`in_3524`; the AI's answer, not decided):** no syncing of two models. The history is the one truth; the
+**How the two sides would meet (`in_3526`; the AI's answer, not decided):** no syncing of two models. The history is the one truth; the
 kernel computes the exact body, and any mesh is made from it and thrown away when a step changes. Exact tools go into mesh cuts, never
 the other way. Pulling a plain neighbour face trims the carving (or, per step, refits or stretches it); pulling the carved face carries the
 carving with it; a cut removes it. A step that no longer fits says so. An imported statue has no exact body under it: its mesh is the truth.
