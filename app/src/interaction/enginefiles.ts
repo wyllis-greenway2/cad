@@ -12,7 +12,7 @@ export { MAX_MESH_TRIANGLES, parse3mf, parseObj, parseStl, shellsOf, unzip, weld
 export type { Mesh } from "../compiler/meshfile.ts";
 export { decimate, fillHoles, meshVolume } from "../compiler/meshrepair.ts";
 export { objBytes } from "../compiler/obj.ts";
-export { openEdges, stlBytes } from "../compiler/stl.ts";
+export { openEdges, pinchedEdges, stlBytes } from "../compiler/stl.ts";
 export { threeMfBytes, threeMfObjects, zipStored } from "../compiler/threemf.ts";
 export * as photoTrace from "../compiler/phototrace.mjs";
 export type { ScanPiece, Traced } from "../compiler/phototrace.mjs";
