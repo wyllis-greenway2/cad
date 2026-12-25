@@ -14838,3 +14838,7 @@ Answering "Should I run a targeted page check on line art?" (`dec_scan_line_art`
 (on the part splitter: a new way of saying where it is cut; asks whether it can be done)
 
 > No no, lets do it different, lets try where you just draw where you want it cut. We can basically use regular sketching tools for this, I think it should have snapping like regular sketching to help you snap your lines relative to the object or in horizontal vertical etc. Also before we do I think we need to make something slightly different because this isn't actually like regular sketching, because the point must always land on the actual part not on a plane, you need to be able to add points on all kinds of random surfaces and it should draw a line across the surface, curved or flat or across corners etc to the points. Is that something we can do? a cutting tool that can draw on the surface?
+
+## in_3527 — 2026-12-25 — directive
+
+> Can we have little buttons at the bottom of the screen for when you can Select Similar, or Group and Ungroup?

@@ -11213,3 +11213,7 @@ Naming gaps, stage 3 and end of the run ("close the gaps, start with mates"): Pi
 
 ## Handoff 3093
 `in_3526`: the owner asks for cuts drawn on the part's surface, with snapping. Answered in chat (feasible; the line says only where the seam shows, so the inside of the cut needs a rule); nothing built, waiting for the owner on that rule.
+
+## Handoff 3094 — 2026-12-25
+
+`in_3527`: **Select similar** joins the Group and Ungroup buttons of the bottom bar (`createGroupButtons`, `ui/isolatebutton.ts`), shown while the selection offers it. Group and Ungroup were there since `in_3131`; read in the code, `toolChip.update` laid the row out before these buttons were switched on, so one could stay out of the row until another frame was drawn: the updates now come first (`main.ts`). **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** no page check, so neither the cause nor the fix has been seen in the browser.
