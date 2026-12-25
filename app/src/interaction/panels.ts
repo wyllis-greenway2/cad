@@ -16,6 +16,7 @@ import { alignWords } from "../operation/aligntable.ts";
 import { keptThrough } from "../operation/throughcut.ts";
 import { featureOf } from "../operation/featurerepeat.ts";
 import { ROWS } from "./rows.ts";
+import { actionsFor } from "./actions.ts";
 import { CONSTRAINT_ENTRIES } from "./constraintlist.ts";
 import type { MateMode } from "../operation/mates.ts";
 import { bodyPart, mateModeOf } from "../operation/mates.ts";
@@ -229,7 +230,9 @@ export function constraintOwners(scene: Scene): Map<string, string> {
   return out;
 }
 const WORDS: Record<string, string> = { arcEnds: "Arc meets its ends" };
-const relationWord = (rel: Scene["relations"][number]): string => `${WORDS[rel.kind] ?? ROWS.find((r) => r.id === rel.kind)?.label ?? rel.kind}${rel.value !== undefined ? ` ${rel.kind === "angle" || rel.kind === "arcAngle" ? angleText(rel.value) : rel.kind.startsWith("mate") ? n(rel.value) : lengthText(rel.value)}` : ""}`; // (a dimension's number as its bubble shows it: an angle in degrees, a length in the number system in use, both at the places of the Decimals choice; a mate's number may be either, so it is left as it is kept)
+const relationWord = (rel: Scene["relations"][number], v = rel.value): string => { const said = v === undefined ? "" : rel.kind === "angle" || rel.kind === "arcAngle" ? angleText(v) : rel.kind.startsWith("mate") ? n(v) : lengthText(v); return `${WORDS[rel.kind] ?? ROWS.find((r) => r.id === rel.kind)?.label ?? rel.kind}${said && ` ${rel.driven ? `(${said})` : said}`}`; }; // (a dimension's number as its bubble shows it: an angle in degrees, a length in the number system in use, both at the places of the Decimals choice; a mate's number may be either, so it is left as it is kept; a read-only one is in brackets)
+/** What a read-only dimension measures now (the number it was made at when its parts cannot be measured). */
+const measuredNow = (scene: Scene, rel: Scene["relations"][number]): number | undefined => (rel.driven ? actionsFor(scene, rel.parts).find((a) => a.id === rel.kind && a.dimensional)?.measure() ?? rel.value : rel.value);
 /** A side of a mate as the list names it: a body by its name in the Bodies list, a part of the world by what it is. */
 const mateSide = (scene: Scene, ref: Ref | undefined): string => {
   const b = ref ? bodyPart(scene, ref) : undefined;
@@ -260,7 +263,7 @@ function constraintsPanel(scene: Scene, selection: readonly Ref[]): Panel {
   return {
     kind: "constraints", title: "Constraints",
     // (the mates first: they are few, and under the constraints of a busy sketch they were not found)
-    rows: [...mates.map(mateRow), ...scene.relations.filter((rel) => !isMate(rel)).map((rel) => ({ id: rel.id, label: relationWord(rel), active: rel.parts.length > 0 && rel.parts.every((q) => selection.includes(q)), removable: true, detail: [...(rel.locked === false ? ["not locked"] : []), owner.has(rel.id) ? `on the sketch of ${stepLabel(stepOf(owner.get(rel.id))!)}` : "on a sketch not used by a step yet"].join(" · ") }))],
+    rows: [...mates.map(mateRow), ...scene.relations.filter((rel) => !isMate(rel)).map((rel) => ({ id: rel.id, label: relationWord(rel, measuredNow(scene, rel)), active: rel.parts.length > 0 && rel.parts.every((q) => selection.includes(q)), removable: true, detail: [...(rel.driven ? ["read-only"] : rel.locked === false ? ["not locked"] : []), owner.has(rel.id) ? `on the sketch of ${stepLabel(stepOf(owner.get(rel.id))!)}` : "on a sketch not used by a step yet"].join(" · ") }))],
     note: mates.length ? "Choosing one selects the parts it ties together; the cross takes it away. A mate is named by its kind and its two bodies: double click the name to give it another." : "Choosing one selects the parts it ties together; the cross takes it away.",
   };
 }

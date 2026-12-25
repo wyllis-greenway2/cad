@@ -75,6 +75,8 @@ export type Intent =
   | { type: "runAction"; id: string; /** from a key (`in_2705`): the page runs it as the ring's or the ⋯ list's item of this id is run when it is chosen there, and says what it needs when it cannot be used now */ key?: true; /** the part an item of a gear's icon was clicked for: it is selected first when what is selected is not that gear (`in_864`) */ part?: string }
   /** the button on a refused change: delete the constraints that stopped it and do it (`in_366`) */
   | { type: "overrideRefusal" }
+  /** "Add as read-only" beside a clashing dimension (`dec_feature_driven_dimensions`) */
+  | { type: "addReadOnly" }
   /** "Move the mated bodies with it" on a move the mates refused (`in_2691` question 18 b, `dec_body_mates`) */
   | { type: "moveMated" }
   | { type: "cancelWork" } // (the Cancel of the working notice: what Esc does, and the page stops the kernel's job, `dec_work_limits_hold`)

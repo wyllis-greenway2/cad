@@ -1093,6 +1093,7 @@ export const EN: readonly string[] = [
   "across, at the surface. Empty: the head's",
   "along the axis, from the end of the round face the line runs to",
   "already true of this sketch (other constraints make it so), so it was not added",
+  "other constraints already set it, so it stays read-only",
   "an edge of this surface cannot be trimmed off",
   "an edge of this surface cannot be trimmed off (nothing crosses it)",
   "an edge of this surface could not be found",
@@ -6792,4 +6793,8 @@ export const EN: readonly string[] = [
   "Keep it: this dimension is right",
   "that keeping of a choice",
   "keeping a choice",
+  "Add as read-only",
+  "Add as a number that follows the drawing",
+  " (read-only: follows the drawing)",
+  "read-only",
 ];

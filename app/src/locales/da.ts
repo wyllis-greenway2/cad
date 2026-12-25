@@ -1093,6 +1093,7 @@ export const DA: Record<string, string> = {
   "across, at the surface. Empty: the head's": "på tværs, ved overfladen. Tomt: hovedets",
   "along the axis, from the end of the round face the line runs to": "langs aksen, fra enden af den runde flade, som linjen løber til",
   "already true of this sketch (other constraints make it so), so it was not added": "allerede sandt for denne skitse (andre relationer sørger for det), så den blev ikke tilføjet",
+  "other constraints already set it, so it stays read-only": "andre relationer fastlægger den allerede, så den forbliver skrivebeskyttet",
   "an edge of this surface cannot be trimmed off": "en kant på denne overflade kan ikke beskæres",
   "an edge of this surface cannot be trimmed off (nothing crosses it)": "en kant på denne overflade kan ikke beskæres (intet krydser den)",
   "an edge of this surface could not be found": "en kant på denne overflade blev ikke fundet",
@@ -6792,4 +6793,8 @@ export const DA: Record<string, string> = {
   "Keep it: this dimension is right": "Behold: dette mål er rigtigt",
   "that keeping of a choice": "den bevarelse af et valg",
   "keeping a choice": "bevare et valg",
+  "Add as read-only": "Tilføj skrivebeskyttet",
+  "Add as a number that follows the drawing": "Tilføj som et tal, der følger tegningen",
+  " (read-only: follows the drawing)": " (skrivebeskyttet: følger tegningen)",
+  "read-only": "skrivebeskyttet",
 };

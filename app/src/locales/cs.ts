@@ -1093,6 +1093,7 @@ export const CS: Record<string, string> = {
   "across, at the surface. Empty: the head's": "napříč, na povrchu. Prázdné: podle hlavy",
   "along the axis, from the end of the round face the line runs to": "podél osy, od konce zaoblené plochy, ke které čára vede",
   "already true of this sketch (other constraints make it so), so it was not added": "už platí pro tuto skicu (jiné vazby to zajišťují), proto nebylo přidáno",
+  "other constraints already set it, so it stays read-only": "už je dáno jinými vazbami, proto zůstává jen pro čtení",
   "an edge of this surface cannot be trimmed off": "hranu tohoto povrchu nelze oříznout",
   "an edge of this surface cannot be trimmed off (nothing crosses it)": "hranu tohoto povrchu nelze oříznout (nic ji neprotíná)",
   "an edge of this surface could not be found": "hranu tohoto povrchu se nepodařilo najít",
@@ -6792,4 +6793,8 @@ export const CS: Record<string, string> = {
   "Keep it: this dimension is right": "Ponechat: tato kóta je správná",
   "that keeping of a choice": "to ponechání volby",
   "keeping a choice": "ponechání volby",
+  "Add as read-only": "Přidat jen ke čtení",
+  "Add as a number that follows the drawing": "Přidat jako číslo, které sleduje výkres",
+  " (read-only: follows the drawing)": " (jen ke čtení: sleduje výkres)",
+  "read-only": "jen ke čtení",
 };

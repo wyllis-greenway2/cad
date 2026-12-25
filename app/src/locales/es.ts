@@ -1093,6 +1093,7 @@ export const ES: Record<string, string> = {
   "across, at the surface. Empty: the head's": "a lo ancho, en la superficie. Vacío: el de la cabeza",
   "along the axis, from the end of the round face the line runs to": "a lo largo del eje, desde el extremo de la cara redonda hasta donde llega la línea",
   "already true of this sketch (other constraints make it so), so it was not added": "ya se cumple en este croquis (otras restricciones lo logran), así que no se añadió",
+  "other constraints already set it, so it stays read-only": "otras restricciones ya lo fijan, así que sigue como solo lectura",
   "an edge of this surface cannot be trimmed off": "una arista de esta superficie no se puede recortar",
   "an edge of this surface cannot be trimmed off (nothing crosses it)": "una arista de esta superficie no se puede recortar (nada la cruza)",
   "an edge of this surface could not be found": "no se encontró una arista de esta superficie",
@@ -6792,4 +6793,8 @@ export const ES: Record<string, string> = {
   "Keep it: this dimension is right": "Conservar: esta cota es correcta",
   "that keeping of a choice": "esa confirmación de una elección",
   "keeping a choice": "conservar una elección",
+  "Add as read-only": "Añadir como solo lectura",
+  "Add as a number that follows the drawing": "Añadir como número que sigue al dibujo",
+  " (read-only: follows the drawing)": " (solo lectura: sigue al dibujo)",
+  "read-only": "solo lectura",
 };

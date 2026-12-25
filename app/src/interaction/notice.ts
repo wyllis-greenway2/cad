@@ -16,9 +16,13 @@ export interface Notice { kind: NoticeKind; text: string; /** a lesson's line on
 /** The notices of a frame, in the order they are drawn. At most one of each kind. */
 /** A kernel answer that took longer than this (ms) makes the next one of the same drag be announced sooner (`dec_arrow_ghost`). */
 export const SLOW_ANSWER_MS = 400;
-export function noticesOf(f: { message: string; refusal: { text: string; button: string; beside: string; second?: string } | null; helper: { at: Vec3; text: string } | null; busy: boolean; refining?: boolean; slow?: boolean; /** what the app did by itself, and the button that takes it back */ done?: Notice | null; /** what the working sign says (a model made in pieces says how far it is) */ busyText?: string }, cont: Notice | null = null): Notice[] {
+export function noticesOf(f: { message: string; refusal: { text: string; button: string; beside: string; second?: string; readOnly?: "button" | "second" } | null; helper: { at: Vec3; text: string } | null; busy: boolean; refining?: boolean; slow?: boolean; /** what the app did by itself, and the button that takes it back */ done?: Notice | null; /** what the working sign says (a model made in pieces says how far it is) */ busyText?: string }, cont: Notice | null = null): Notice[] {
   const out: Notice[] = [];
-  if (f.refusal) out.push({ kind: "refusal", text: f.refusal.text, beside: f.refusal.beside, action: { label: f.refusal.button, title: "Delete the blocking constraints and make the change", intent: { type: "overrideRefusal" }, hold: { type: "holdFlash" } }, ...(f.refusal.second ? { also: { label: f.refusal.second, title: "Move mated bodies together; the mates stay", intent: { type: "moveMated" }, hold: { type: "holdFlash" } } } : {}) });
+  if (f.refusal) {
+    const r = f.refusal, hold = { type: "holdFlash" } as const, readOnly = { title: "Add as a number that follows the drawing", intent: { type: "addReadOnly" }, hold } as const;
+    const also = r.second ? (r.readOnly === "second" ? { label: r.second, ...readOnly } : { label: r.second, title: "Move mated bodies together; the mates stay", intent: { type: "moveMated" } as const, hold }) : null;
+    out.push({ kind: "refusal", text: r.text, beside: r.beside, action: r.readOnly === "button" ? { label: r.button, ...readOnly } : { label: r.button, title: "Delete the blocking constraints and make the change", intent: { type: "overrideRefusal" }, hold }, ...(also ? { also } : {}) });
+  }
   else if (f.message) { out.push({ kind: "status", text: f.message }); if (cont) out.push(cont); } // (the message has the line; what is selected keeps its buttons in the bar's row, the pencil and the eye of a sketch, `in_3185`)
   else if (cont) out.push(cont); // (a sketch is selected: the bottom line says which and offers to go on in it, `in_2143`)
   if (f.done) out.push(f.done);

@@ -137,8 +137,11 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
         const bubble = r.beside ? ctx.bubble(r.beside) : null;
         if (bubble) { // beside the constraint that stopped it: to its right (to its left at the edge of the page)
           const w = refusal.offsetWidth || 260;
-          const left = bubble.right + 8 + w > window.innerWidth ? Math.max(4, bubble.left - 8 - w) : bubble.right + 8;
-          Object.assign(refusal.style, { top: `${Math.max(4, Math.round(bubble.top + bubble.height / 2 - 18))}px`, left: `${Math.round(left)}px`, transform: "none" });
+          const right = bubble.right + 8 + w <= window.innerWidth, fits = right || bubble.left - 8 - w >= 4;
+          const left = right ? bubble.right + 8 : Math.max(4, bubble.left - 8 - w);
+          // (neither side has room, a phone: over it, else under it, so the two never cover each other's buttons)
+          const h = refusal.offsetHeight || BAR_BTN, top = fits ? bubble.top + bubble.height / 2 - 18 : bubble.top - 8 - h >= 4 ? bubble.top - 8 - h : bubble.bottom + 8;
+          Object.assign(refusal.style, { top: `${Math.max(4, Math.round(top))}px`, left: `${Math.round(left)}px`, transform: "none" });
         } else Object.assign(refusal.style, { top: "64px", left: "50%", transform: "translateX(-50%)" });
         const act: NoticeAction | undefined = r.action;
         hold = act?.hold ? () => send(act.hold!) : null;

@@ -1093,6 +1093,7 @@ export const ID: Record<string, string> = {
   "across, at the surface. Empty: the head's": "melintang, pada permukaan. Kosong: milik kepala",
   "along the axis, from the end of the round face the line runs to": "sepanjang sumbu, dari ujung permukaan bulat tempat garis berjalan",
   "already true of this sketch (other constraints make it so), so it was not added": "sudah benar untuk sketsa ini (batasan lain membuatnya demikian), jadi tidak ditambahkan",
+  "other constraints already set it, so it stays read-only": "batasan lain sudah menentukannya, jadi tetap hanya-baca",
   "an edge of this surface cannot be trimmed off": "tepi permukaan ini tidak dapat dipangkas",
   "an edge of this surface cannot be trimmed off (nothing crosses it)": "tepi permukaan ini tidak dapat dipangkas (tidak ada yang memotongnya)",
   "an edge of this surface could not be found": "tepi permukaan ini tidak ditemukan",
@@ -6792,4 +6793,8 @@ export const ID: Record<string, string> = {
   "Keep it: this dimension is right": "Pertahankan: dimensi ini benar",
   "that keeping of a choice": "mempertahankan pilihan itu",
   "keeping a choice": "mempertahankan pilihan",
+  "Add as read-only": "Tambahkan sebagai baca-saja",
+  "Add as a number that follows the drawing": "Tambahkan sebagai angka yang mengikuti gambar",
+  " (read-only: follows the drawing)": " (baca-saja: mengikuti gambar)",
+  "read-only": "baca-saja",
 };

@@ -27,7 +27,7 @@ export interface Folding {
 export const stillNeeded = (n: Notice): boolean => !!(n.lesson || n.keep || [n.action, n.also].some((a) => !!a && !a.icon && !a.bar));
 
 /** The presses that do something: a message still on the line after one was said by it, so it is shown again though folded or dismissed. Looking about, hovering and holding say nothing. */
-const SAYS: ReadonlySet<string> = new Set(["click", "runAction", "undo", "redo", "delete", "dragEnd", "relation", "panelRow", "panelAction", "stepSet", "stepMove", "stepInsert", "stepLink", "paramSet", "paramRemove", "rename", "overrideRefusal", "moveMated"]);
+const SAYS: ReadonlySet<string> = new Set(["click", "runAction", "undo", "redo", "delete", "dragEnd", "relation", "panelRow", "panelAction", "stepSet", "stepMove", "stepInsert", "stepLink", "paramSet", "paramRemove", "rename", "overrideRefusal", "addReadOnly", "moveMated"]);
 export const saysAgain = (intent: string): boolean => SAYS.has(intent);
 
 export function createStack() {

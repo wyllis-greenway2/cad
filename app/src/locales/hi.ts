@@ -1093,6 +1093,7 @@ export const HI: Record<string, string> = {
   "across, at the surface. Empty: the head's": "आर-पार, सतह पर। खाली: सिर वाला",
   "along the axis, from the end of the round face the line runs to": "अक्ष के साथ, गोल फ़ेस के सिरे से जहाँ तक रेखा जाती है",
   "already true of this sketch (other constraints make it so), so it was not added": "इस स्केच पर पहले से सच है (दूसरे कंस्ट्रेंट इसे सच बनाते हैं), इसलिए जोड़ा नहीं गया",
+  "other constraints already set it, so it stays read-only": "दूसरे कंस्ट्रेंट इसे पहले से तय करते हैं, इसलिए यह केवल-पढ़ने योग्य रहेगा",
   "an edge of this surface cannot be trimmed off": "इस सतह की एज ट्रिम नहीं की जा सकती",
   "an edge of this surface cannot be trimmed off (nothing crosses it)": "इस सतह की एज ट्रिम नहीं की जा सकती (कुछ इसे नहीं काटता)",
   "an edge of this surface could not be found": "इस सतह की एज नहीं मिली",
@@ -6792,4 +6793,8 @@ export const HI: Record<string, string> = {
   "Keep it: this dimension is right": "रखें: यह माप सही है",
   "that keeping of a choice": "वह चुनाव रखना",
   "keeping a choice": "चुनाव रखना",
+  "Add as read-only": "केवल-पढ़ने के रूप में जोड़ें",
+  "Add as a number that follows the drawing": "ड्रॉइंग के साथ चलने वाली संख्या जोड़ें",
+  " (read-only: follows the drawing)": " (केवल पढ़ने के लिए: ड्रॉइंग के साथ चलता है)",
+  "read-only": "केवल पढ़ने के लिए",
 };

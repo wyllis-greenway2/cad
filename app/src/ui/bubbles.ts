@@ -147,7 +147,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
 
   /** One lock, three states (`in_1916`, the rebuild's marks): made and holding is green with a closed lock; on offer is amber with an open lock; one that held a change back flashes red. A number that is only measured is neither: grey, its lock open. */
   const applied = (a: Annotation): boolean => !!a.relationId && (a.value === null || a.locked);
-  const borderOf = (a: Annotation): string => (a.broken ? ink.bubbleBroken : a.offer ? ink.bubbleOffer : applied(a) ? ink.bubbleHeld : ink.bubbleBorder);
+  const borderOf = (a: Annotation): string => (a.clash ? C.red : a.broken ? ink.bubbleBroken : a.offer ? ink.bubbleOffer : applied(a) ? ink.bubbleHeld : ink.bubbleBorder);
   /** The little lock on the corner of a bubble that is only an icon: the one badge, filled, closed on green when the constraint holds, open on amber when it is on offer. */
   const cornerLock = (closed: boolean): HTMLElement => badge(closed ? "green" : "amber", { icon: closed ? "lock" : "unlock", css: "position:absolute;right:-6px;top:-6px" });
   // the short list of a button that has one (the gear's): under its bubble, closed by a click anywhere else, by a row of it, or when the bubble is dragged or drawn again
@@ -189,7 +189,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
     const el = e.el;
     e.a = a;
     el.replaceChildren();
-    el.title = `${a.label}${a.value !== null ? ` ${shownNumber(a)}${a.unit === "deg" ? angleMark() : ` ${unitAfter(a.unit ?? "")}`}${a.locked ? " (locked)" : a.readOnly ? " (measured: it belongs to the body)" : " (measured: click the number to type one and lock it)"}${a.formula !== undefined ? `, follows ${a.formula}` : ""}` : ""}${a.broken ? ": a part it used is gone" : ""}`;
+    el.title = `${a.label}${a.value !== null ? ` ${shownNumber(a)}${a.unit === "deg" ? angleMark() : ` ${unitAfter(a.unit ?? "")}`}${a.locked ? " (locked)" : a.driven ? " (read-only: follows the drawing)" : a.readOnly ? " (measured: it belongs to the body)" : " (measured: click the number to type one and lock it)"}${a.formula !== undefined ? `, follows ${a.formula}` : ""}` : ""}${a.broken ? ": a part it used is gone" : ""}`;
     const relation = a.relationId;
     const isMate = a.kind.startsWith("mate:");
     const cursor = `cursor:${relation ? "pointer" : "default"}`;
@@ -237,7 +237,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       if (a.tag) { const tag = document.createElement("span"); tag.textContent = a.tag; tag.style.cssText = `font-size:${TEXT_SIZE.small};opacity:.65;margin-right:${SPACE.hair}`; el.appendChild(tag); } // (gap, distance, offset, angle: which number of a mate this is, `in_320`)
       const num = document.createElement("span");
       if (a.kind === "diameter" && a.value !== null) num.dataset.guidePart = "dimNumber"; // (the guide points at the box of a diameter)
-      num.textContent = shownNumber(a);
+      num.textContent = a.driven ? `(${shownNumber(a)})` : shownNumber(a);
       num.dataset.guideNumber = a.label; // (the guide finds a number by its English name: titles are translated)
       num.style.cssText = `font-weight:${WEIGHT.strong};${a.editable ? "cursor:text;" : ""}`;
       if (a.editable) {
@@ -258,10 +258,11 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       if ((a.tag && !isMate) || a.unit === "deg") { const unit = document.createElement("span"); unit.textContent = a.unit === "deg" ? angleMark() : unitAfter(a.unit ?? ""); /* (every degree value has its mark, the angle of a constraint too, `in_434`) */ unit.style.cssText = `font-size:${TEXT_SIZE.small};opacity:.65`; el.appendChild(unit); }
       const lock = document.createElement("span");
       if (a.kind === "tape" || a.kind.startsWith("mate:")) { lock.innerHTML = iconSvg(a.kind === "tape" ? "tape" : iconKey(a.kind)); lock.style.cssText = `display:inline-flex;padding:${SPACE.hair};cursor:${a.editable ? "pointer" : "default"};opacity:${a.locked ? 1 : 0.8};color:${a.locked ? ink.bubbleHeld : "inherit"}`; } // (the tape measure shows the measuring stick: it is the one place it belongs, `in_338`; a mate shows what it is, not a padlock, `in_338`)
-      else paintLock(lock, !!a.locked, !!a.editable); // (a closed padlock when locked, an open one when it is only a measurement, `in_290`; drawn by the one piece of code the value bubble of an operation uses too, `in_2913`)
+      else paintLock(lock, !!a.locked, !!a.editable || !!a.driven); // (a read-only one's padlock locks it, so it drives)
+      // (a closed padlock when locked, an open one when it is only a measurement, `in_290`; drawn by the one piece of code the value bubble of an operation uses too, `in_2913`)
       if (a.value !== null) lock.dataset.guidePart = "dimLock";
       lock.title = a.measureId ? "Make the mate at this number (type another to change it)" : a.readOnly ? (a.locked ? lockTitle(true) : "A measurement of the body: it cannot be locked") : lockTitle(!!a.locked);
-      if (a.editable && !a.kind.startsWith("mate:")) lock.addEventListener("click", (ev) => { ev.stopPropagation(); relation ? h.lock(relation) : h.measure(a.value!, measureOf(a)); });
+      if ((a.editable || a.driven) && !a.kind.startsWith("mate:")) lock.addEventListener("click", (ev) => { ev.stopPropagation(); relation ? h.lock(relation) : h.measure(a.value!, measureOf(a)); });
       el.appendChild(lock);
     } else {
       const ic = document.createElement("span");
@@ -338,7 +339,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       for (const a of list) {
         seen.add(a.id);
         let e = entries.get(a.id);
-        const sig = JSON.stringify([units.system, decimals.places, a.kind, a.value, a.unit, a.locked, a.editable, a.readOnly, a.broken, a.open, a.symbol, a.tag, a.offer, a.act, a.axis, a.stage, a.stage ? a.label : null, a.formula]);
+        const sig = JSON.stringify([units.system, decimals.places, a.kind, a.value, a.unit, a.locked, a.driven, a.clash, a.editable, a.readOnly, a.broken, a.open, a.symbol, a.tag, a.offer, a.act, a.axis, a.stage, a.stage ? a.label : null, a.formula]);
         if (!e) {
           const entry: Entry = { el: document.createElement("div"), sig: "", editing: false, a, tinted: false };
           // listeners on the bubble itself are added once (the contents are rebuilt when it changes, the bubble is not), and read the current annotation
@@ -388,6 +389,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
         if (flash && flash.victims.includes(q.a.id)) { const k = 1 - flash.t; e.el.style.background = mix("paper", "redRing", k); e.el.style.borderColor = alpha("red", k); e.tinted = true; }
         else if (flash?.popped?.includes(q.a.id)) { const k = 1 - flash.t; e.el.style.background = mix("paper", "redRing", k); e.el.style.borderColor = alpha("red", k); e.tinted = true; }
         else if (flash?.green?.includes(q.a.id)) { const k = 1 - flash.t; e.el.style.background = mix("paper", "greenRing", k); e.el.style.borderColor = alpha("green", k); e.tinted = true; }
+        else if (q.a.clash) { e.el.style.background = mix("paper", "redRing", 1); e.el.style.borderColor = alpha("red", 1); e.tinted = true; }
         else if (e.tinted) { e.el.style.background = C.paper; e.el.style.borderColor = borderOf(q.a); e.tinted = false; }
         if (flash && flash.culprits.includes(q.a.id)) { const phase = (flash.t * settings.flash.ms) / settings.flash.shakeMs; if (phase < 1) dx = Math.sin(phase * Math.PI * 6) * 7 * (1 - phase); }
         const pop = flash?.popped?.includes(q.a.id) ? flash.t : -1; // (the pop: it swells as it fades, and is gone with the flash)

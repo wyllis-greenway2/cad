@@ -1093,6 +1093,7 @@ export const BN: Record<string, string> = {
   "across, at the surface. Empty: the head's": "আড়াআড়ি, পৃষ্ঠে। ফাঁকা: মাথার",
   "along the axis, from the end of the round face the line runs to": "অক্ষ বরাবর, যে গোল ফেসের দিকে রেখা যায় তার শেষ থেকে",
   "already true of this sketch (other constraints make it so), so it was not added": "এই স্কেচে আগে থেকেই সত্য (অন্য কনস্ট্রেইন্টে তা হয়), তাই যোগ করা হয়নি",
+  "other constraints already set it, so it stays read-only": "অন্য কনস্ট্রেইন্টে এটি আগে থেকেই ঠিক করা, তাই শুধু-পঠনযোগ্য থাকছে",
   "an edge of this surface cannot be trimmed off": "এই সারফেসের একটি এজ ট্রিম করে বাদ দেওয়া যায় না",
   "an edge of this surface cannot be trimmed off (nothing crosses it)": "এই সারফেসের একটি এজ ট্রিম করে বাদ দেওয়া যায় না (কিছুই এটি পার হয় না)",
   "an edge of this surface could not be found": "এই সারফেসের একটি এজ পাওয়া যায়নি",
@@ -6792,4 +6793,8 @@ export const BN: Record<string, string> = {
   "Keep it: this dimension is right": "রাখুন: এই মাপটি ঠিক",
   "that keeping of a choice": "সেই পছন্দ রাখা",
   "keeping a choice": "পছন্দ রাখা",
+  "Add as read-only": "শুধু-পড়ার হিসেবে যোগ করুন",
+  "Add as a number that follows the drawing": "অঙ্কন অনুসরণকারী সংখ্যা হিসেবে যোগ করুন",
+  " (read-only: follows the drawing)": " (শুধু-পড়ার: অঙ্কন অনুসরণ করে)",
+  "read-only": "শুধু-পড়ার",
 };

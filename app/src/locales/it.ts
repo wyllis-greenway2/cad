@@ -1093,6 +1093,7 @@ export const IT: Record<string, string> = {
   "across, at the surface. Empty: the head's": "in larghezza, in superficie. Vuoto: quella della testa",
   "along the axis, from the end of the round face the line runs to": "lungo l'asse, dalla fine della faccia tonda a cui arriva la linea",
   "already true of this sketch (other constraints make it so), so it was not added": "già vero per questo schizzo (altri vincoli lo rendono tale), quindi non è stato aggiunto",
+  "other constraints already set it, so it stays read-only": "altri vincoli lo fissano già, quindi resta in sola lettura",
   "an edge of this surface cannot be trimmed off": "uno spigolo di questa superficie non si può rifilare",
   "an edge of this surface cannot be trimmed off (nothing crosses it)": "uno spigolo di questa superficie non si può rifilare (nulla lo attraversa)",
   "an edge of this surface could not be found": "non è stato trovato uno spigolo di questa superficie",
@@ -6792,4 +6793,8 @@ export const IT: Record<string, string> = {
   "Keep it: this dimension is right": "Tieni: questa quota è giusta",
   "that keeping of a choice": "quella conferma di una scelta",
   "keeping a choice": "conferma di una scelta",
+  "Add as read-only": "Aggiungi in sola lettura",
+  "Add as a number that follows the drawing": "Aggiungi come numero che segue il disegno",
+  " (read-only: follows the drawing)": " (sola lettura: segue il disegno)",
+  "read-only": "sola lettura",
 };

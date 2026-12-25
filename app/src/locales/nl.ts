@@ -1093,6 +1093,7 @@ export const NL: Record<string, string> = {
   "across, at the surface. Empty: the head's": "dwars, aan het oppervlak. Leeg: die van de kop",
   "along the axis, from the end of the round face the line runs to": "langs de as, vanaf het uiteinde van het ronde zijvlak waar de lijn naartoe loopt",
   "already true of this sketch (other constraints make it so), so it was not added": "geldt al voor deze schets (andere constraints zorgen daarvoor), dus is niet toegevoegd",
+  "other constraints already set it, so it stays read-only": "andere constraints leggen dit al vast, dus het blijft alleen-lezen",
   "an edge of this surface cannot be trimmed off": "een rand van dit oppervlak kan niet worden afgesneden",
   "an edge of this surface cannot be trimmed off (nothing crosses it)": "een rand van dit oppervlak kan niet worden afgesneden (niets kruist hem)",
   "an edge of this surface could not be found": "een rand van dit oppervlak kon niet worden gevonden",
@@ -6792,4 +6793,8 @@ export const NL: Record<string, string> = {
   "Keep it: this dimension is right": "Behouden: deze maat klopt",
   "that keeping of a choice": "dat behouden van een keuze",
   "keeping a choice": "een keuze behouden",
+  "Add as read-only": "Toevoegen als alleen-lezen",
+  "Add as a number that follows the drawing": "Toevoegen als getal dat de tekening volgt",
+  " (read-only: follows the drawing)": " (alleen-lezen: volgt de tekening)",
+  "read-only": "alleen-lezen",
 };

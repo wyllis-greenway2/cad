@@ -1093,6 +1093,7 @@ export const SV: Record<string, string> = {
   "across, at the surface. Empty: the head's": "över, vid ytan. Tomt: skallens",
   "along the axis, from the end of the round face the line runs to": "längs axeln, från änden av den runda ytan som linjen går till",
   "already true of this sketch (other constraints make it so), so it was not added": "redan sant för den här skissen (andra begränsningar gör det så), så det lades inte till",
+  "other constraints already set it, so it stays read-only": "andra begränsningar bestämmer det redan, så det förblir skrivskyddat",
   "an edge of this surface cannot be trimmed off": "en kant på den här ytan kan inte trimmas bort",
   "an edge of this surface cannot be trimmed off (nothing crosses it)": "en kant på den här ytan kan inte trimmas bort (inget korsar den)",
   "an edge of this surface could not be found": "en kant på den här ytan hittades inte",
@@ -6792,4 +6793,8 @@ export const SV: Record<string, string> = {
   "Keep it: this dimension is right": "Behåll: måttet stämmer",
   "that keeping of a choice": "det bevarandet av ett val",
   "keeping a choice": "bevara ett val",
+  "Add as read-only": "Lägg till skrivskyddat",
+  "Add as a number that follows the drawing": "Lägg till som ett tal som följer ritningen",
+  " (read-only: follows the drawing)": " (skrivskyddad: följer ritningen)",
+  "read-only": "skrivskyddad",
 };

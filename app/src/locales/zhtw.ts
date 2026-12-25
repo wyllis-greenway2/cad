@@ -1093,6 +1093,7 @@ export const ZHTW: Record<string, string> = {
   "across, at the surface. Empty: the head's": "表面上的寬度。空白：頭部的寬度",
   "along the axis, from the end of the round face the line runs to": "沿軸向，從圓面的末端到線所延伸之處",
   "already true of this sketch (other constraints make it so), so it was not added": "此草圖已為真（其他限制條件使其成立），因此未新增",
+  "other constraints already set it, so it stays read-only": "其他限制條件已決定此值，因此仍為唯讀",
   "an edge of this surface cannot be trimmed off": "此曲面的一條邊無法修剪",
   "an edge of this surface cannot be trimmed off (nothing crosses it)": "此曲面的一條邊無法修剪（沒有東西與它相交）",
   "an edge of this surface could not be found": "找不到此曲面的一條邊",
@@ -6792,4 +6793,8 @@ export const ZHTW: Record<string, string> = {
   "Keep it: this dimension is right": "保留:此尺寸正確",
   "that keeping of a choice": "那次保留選擇",
   "keeping a choice": "保留選擇",
+  "Add as read-only": "新增為唯讀",
+  "Add as a number that follows the drawing": "新增為隨圖形變化的數值",
+  " (read-only: follows the drawing)": " (唯讀: 隨圖形變化)",
+  "read-only": "唯讀",
 };

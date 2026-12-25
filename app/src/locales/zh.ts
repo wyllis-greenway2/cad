@@ -1093,6 +1093,7 @@ export const ZH: Record<string, string> = {
   "across, at the surface. Empty: the head's": "在表面上的宽度。留空：采用头部的",
   "along the axis, from the end of the round face the line runs to": "沿轴线，从直线所指向的圆面的末端算起",
   "already true of this sketch (other constraints make it so), so it was not added": "这已对此草图成立（其他约束使其如此），因此未添加",
+  "other constraints already set it, so it stays read-only": "其他约束已确定该值，因此仍为只读",
   "an edge of this surface cannot be trimmed off": "无法裁掉此曲面的一条边",
   "an edge of this surface cannot be trimmed off (nothing crosses it)": "无法裁掉此曲面的一条边（没有任何东西与它相交）",
   "an edge of this surface could not be found": "找不到此曲面的一条边",
@@ -6792,4 +6793,8 @@ export const ZH: Record<string, string> = {
   "Keep it: this dimension is right": "保留:此尺寸正确",
   "that keeping of a choice": "那次保留选择",
   "keeping a choice": "保留选择",
+  "Add as read-only": "添加为只读",
+  "Add as a number that follows the drawing": "添加为随图形变化的数值",
+  " (read-only: follows the drawing)": " (只读: 随图形变化)",
+  "read-only": "只读",
 };

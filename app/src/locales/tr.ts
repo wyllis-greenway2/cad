@@ -1093,6 +1093,7 @@ export const TR: Record<string, string> = {
   "across, at the surface. Empty: the head's": "karşısı, yüzeyde. Boşsa: başınki",
   "along the axis, from the end of the round face the line runs to": "eksen boyunca, çizginin gittiği yuvarlak yüzün ucundan",
   "already true of this sketch (other constraints make it so), so it was not added": "bu eskiz için zaten doğru (diğer kısıtlar bunu sağlıyor), bu yüzden eklenmedi",
+  "other constraints already set it, so it stays read-only": "diğer kısıtlar bunu zaten belirliyor, bu yüzden salt okunur kalıyor",
   "an edge of this surface cannot be trimmed off": "bu yüzeyin bir kenarı kırpılamaz",
   "an edge of this surface cannot be trimmed off (nothing crosses it)": "bu yüzeyin bir kenarı kırpılamaz (hiçbir şey onu kesmiyor)",
   "an edge of this surface could not be found": "bu yüzeyin bir kenarı bulunamadı",
@@ -6792,4 +6793,8 @@ export const TR: Record<string, string> = {
   "Keep it: this dimension is right": "Koru: bu ölçü doğru",
   "that keeping of a choice": "o seçimi koruma",
   "keeping a choice": "seçimi koruma",
+  "Add as read-only": "Salt okunur olarak ekle",
+  "Add as a number that follows the drawing": "Çizimi izleyen bir sayı olarak ekle",
+  " (read-only: follows the drawing)": " (salt okunur: çizimi izler)",
+  "read-only": "salt okunur",
 };

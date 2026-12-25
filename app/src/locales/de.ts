@@ -1093,6 +1093,7 @@ export const DE: Record<string, string> = {
   "across, at the surface. Empty: the head's": "quer, an der Oberfläche. Leer: der des Kopfes",
   "along the axis, from the end of the round face the line runs to": "entlang der Achse, vom Ende der runden Fläche bis dorthin, wohin die Linie reicht",
   "already true of this sketch (other constraints make it so), so it was not added": "trifft in dieser Skizze bereits zu (andere Abhängigkeiten sorgen dafür), daher nicht hinzugefügt",
+  "other constraints already set it, so it stays read-only": "andere Abhängigkeiten legen es schon fest, daher bleibt es schreibgeschützt",
   "an edge of this surface cannot be trimmed off": "eine Kante dieser Fläche kann nicht abgeschnitten werden",
   "an edge of this surface cannot be trimmed off (nothing crosses it)": "eine Kante dieser Fläche kann nicht abgeschnitten werden (nichts kreuzt sie)",
   "an edge of this surface could not be found": "eine Kante dieser Fläche wurde nicht gefunden",
@@ -6792,4 +6793,8 @@ export const DE: Record<string, string> = {
   "Keep it: this dimension is right": "Behalten: dieses Maß stimmt",
   "that keeping of a choice": "dieses Behalten einer Wahl",
   "keeping a choice": "Behalten einer Wahl",
+  "Add as read-only": "Als Referenzmaß hinzufügen",
+  "Add as a number that follows the drawing": "Als Zahl hinzufügen, die der Zeichnung folgt",
+  " (read-only: follows the drawing)": " (nur lesbar: folgt der Zeichnung)",
+  "read-only": "nur lesbar",
 };
