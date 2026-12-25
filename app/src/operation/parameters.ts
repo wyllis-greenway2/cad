@@ -1,11 +1,11 @@
 // Named parameters and formulas (`dec_named_parameters`): a parameter is a name with a formula (`width`, `2*width + 1`); a step's number can be tied to a formula. Pure: no scene here, only text and numbers.
 
-type Node =
+export type ExprNode =
   | { k: "num"; v: number }
   | { k: "name"; n: string }
-  | { k: "neg"; a: Node }
-  | { k: "bin"; op: "+" | "-" | "*" | "/" | "^"; a: Node; b: Node }
-  | { k: "call"; f: string; args: Node[] };
+  | { k: "neg"; a: ExprNode }
+  | { k: "bin"; op: "+" | "-" | "*" | "/" | "^"; a: ExprNode; b: ExprNode }
+  | { k: "call"; f: string; args: ExprNode[] };
 
 const DEG = Math.PI / 180;
 const FUNCTIONS: Record<string, (...a: number[]) => number> = {
@@ -18,13 +18,13 @@ const NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 export const nameOk = (n: string): boolean => NAME.test(n) && !(n in FUNCTIONS) && !(n in CONSTANTS);
 
 /** Parse a formula; a string means it is wrong, and says how. */
-export function parseExpr(text: string): Node | string {
+export function parseExpr(text: string): ExprNode | string {
   const src = text.trim().replace(/^=/, "");
   if (!src) return "the formula is empty";
   let i = 0;
   const ws = () => { while (src[i] === " ") i++; };
   const fail = (m: string): never => { throw new Error(m); };
-  const primary = (): Node => {
+  const primary = (): ExprNode => {
     ws();
     const c = src[i];
     if (c === "(") { i++; const e = sum(); ws(); if (src[i] !== ")") fail("a ) is missing"); i++; return e; }
@@ -35,7 +35,7 @@ export function parseExpr(text: string): Node | string {
       i += id[0].length; ws();
       if (src[i] === "(") {
         if (!(id[0] in FUNCTIONS)) fail(`${id[0]} is not a function`);
-        i++; const args: Node[] = []; ws();
+        i++; const args: ExprNode[] = []; ws();
         if (src[i] !== ")") { for (;;) { args.push(sum()); ws(); if (src[i] === ",") { i++; continue; } break; } }
         if (src[i] !== ")") fail("a ) is missing"); i++;
         return { k: "call", f: id[0], args };
@@ -44,10 +44,10 @@ export function parseExpr(text: string): Node | string {
     }
     return fail(c === undefined ? "the formula stops too soon" : `unexpected "${c}"`);
   };
-  const unary = (): Node => { ws(); if (src[i] === "-") { i++; return { k: "neg", a: unary() }; } if (src[i] === "+") { i++; return unary(); } return power(); };
-  const power = (): Node => { const a = primary(); ws(); if (src[i] === "^") { i++; return { k: "bin", op: "^", a, b: unary() }; } return a; };
-  const product = (): Node => { let a = unary(); for (;;) { ws(); const o = src[i]; if (o !== "*" && o !== "/") return a; i++; a = { k: "bin", op: o, a, b: unary() }; } };
-  const sum = (): Node => { let a = product(); for (;;) { ws(); const o = src[i]; if (o !== "+" && o !== "-") return a; i++; a = { k: "bin", op: o, a, b: product() }; } };
+  const unary = (): ExprNode => { ws(); if (src[i] === "-") { i++; return { k: "neg", a: unary() }; } if (src[i] === "+") { i++; return unary(); } return power(); };
+  const power = (): ExprNode => { const a = primary(); ws(); if (src[i] === "^") { i++; return { k: "bin", op: "^", a, b: unary() }; } return a; };
+  const product = (): ExprNode => { let a = unary(); for (;;) { ws(); const o = src[i]; if (o !== "*" && o !== "/") return a; i++; a = { k: "bin", op: o, a, b: unary() }; } };
+  const sum = (): ExprNode => { let a = product(); for (;;) { ws(); const o = src[i]; if (o !== "+" && o !== "-") return a; i++; a = { k: "bin", op: o, a, b: product() }; } };
   try { const e = sum(); ws(); if (i < src.length) fail(`unexpected "${src[i]}"`); return e; } catch (e) { return (e as Error).message; }
 }
 
@@ -56,7 +56,7 @@ export function usesOf(text: string): string[] {
   const n = parseExpr(text);
   if (typeof n === "string") return [];
   const out = new Set<string>();
-  const walk = (x: Node): void => { if (x.k === "name") { if (!(x.n in CONSTANTS)) out.add(x.n); } else if (x.k === "neg") walk(x.a); else if (x.k === "bin") { walk(x.a); walk(x.b); } else if (x.k === "call") x.args.forEach(walk); };
+  const walk = (x: ExprNode): void => { if (x.k === "name") { if (!(x.n in CONSTANTS)) out.add(x.n); } else if (x.k === "neg") walk(x.a); else if (x.k === "bin") { walk(x.a); walk(x.b); } else if (x.k === "call") x.args.forEach(walk); };
   walk(n);
   return [...out];
 }
@@ -65,7 +65,7 @@ export function usesOf(text: string): string[] {
 export function evaluate(text: string, values: Readonly<Record<string, number>>): number | string {
   const n = parseExpr(text);
   if (typeof n === "string") return n;
-  const go = (x: Node): number => {
+  const go = (x: ExprNode): number => {
     switch (x.k) {
       case "num": return x.v;
       case "name": { if (x.n in CONSTANTS) return CONSTANTS[x.n]!; const v = values[x.n]; if (v === undefined) throw new Error(`${x.n} is not a parameter, or has no value`); return v; }

@@ -212,7 +212,7 @@ const bubbles = createBubbles(document.body, {
   lock: (id) => dispatch({ type: "relation", act: "lock", id }),
   axis: (id) => dispatch({ type: "relation", act: "axis", id }),
   set: (id, value) => dispatch({ type: "relation", act: "set", id, value }),
-  formula: (text) => formulaOf(state, text), // (a parameter's name or a formula in a dimension's box, `dec_named_parameters`, `in_2691` question 12 a)
+  formula: (text, angle) => formulaOf(state, text, angle ? "angle" : "length"), // (a parameter's name or a formula in a dimension's box, `dec_named_parameters`, `in_2691` question 12 a)
   link: (id, text) => dispatch({ type: "relation", act: "link", id, text }),
   measure: (value, id) => (id === "hole:moved" ? holesSetDistance(value) : id?.startsWith("hole:one") ? holesSetOne(Number(id.slice("hole:one".length)), value) : dispatch({ type: "relation", act: "measure", id: id ?? null, value })),
   moved: () => { dirty = true; },
@@ -241,7 +241,7 @@ const panel = createPanel(document.body, {
   edit: (id) => dispatch({ type: "stepEdit", id }),
   set: (id, key, value, entered) => dispatch({ type: "stepSet", id, key, value, ...(entered ? { entered: true } : {}) }),
   link: (id, key, expr, entered) => dispatch({ type: "stepLink", id, key, expr, ...(entered ? { entered: true } : {}) }),
-  param: (name, expr) => dispatch({ type: "paramSet", name, expr }),
+  param: (name, expr, as) => dispatch({ type: "paramSet", name, expr, ...(as ? { as } : {}) }),
   fit: (op, name) => dispatch({ type: "fit", op, ...(name !== undefined ? { name } : {}) }),
   rename: (id, name) => dispatch({ type: "rename", id, name }),
   unparam: (name) => dispatch({ type: "paramRemove", name }),

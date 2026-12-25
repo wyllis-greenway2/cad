@@ -10,6 +10,7 @@ import type { Command } from "../operation/commands.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { apply } from "../operation/commands.ts";
 import { evaluateAll } from "../operation/parameters.ts";
+import { kindsOf } from "../operation/paramtypes.ts";
 import { addClearance, addGroup, assign, freeName, groupOf, labelled, noFits, removeClearance, removeGroup, renameGroup, setClearanceOf, type Fits } from "../operation/fits.ts";
 import { adjusted, ghostOf, surfaceOf, type Surface } from "./fitmesh.ts";
 import { readout, shapeOf, type Line } from "./fitmeasure.ts";
@@ -299,7 +300,10 @@ export function fitList(scene: Scene, state: FitState): FitList {
   const fits = fitsOf(scene), values = valuesOf(scene), params = scene.parameters ?? {};
   const group = fits.groups.find((g) => g.name === state.group);
   const own = fits.clearances.filter((c) => c in params);
-  const others = Object.keys(params).filter((c) => !own.includes(c)).sort();
+  // (only what fits a clearance: not an angle, not a count or a factor, `in_3488` answer 22)
+  const kinds = kindsOf(scene);
+  const others = Object.keys(params).filter((c) => !own.includes(c) && kinds[c] !== "angle" && kinds[c] !== "number").sort();
+  const asLength = (c: string): boolean => own.includes(c) || !scene.paramInches?.includes(c);
   return {
     lines: fitLines(scene, state.click.selection),
     ask: state.ask,
@@ -307,6 +311,6 @@ export function fitList(scene: Scene, state: FitState): FitList {
     grouped: bodyFaces(scene, state.click.selection).some((p) => groupOf(fits, ...namesOf(p))),
     cleared: !!group?.clearance && state.click.selection.length > 0,
     groupRows: fits.groups.map((g) => ({ name: g.name, faces: g.faces.length, active: g.name === group?.name })),
-    clearanceRows: [...own, ...others].map((c) => ({ name: c, label: own.includes(c) ? fits.labels?.[c] ?? t("Clearance value") : c, expr: params[c]!, shown: own.includes(c) ? exprShown(params[c]!) : params[c]!, unit: own.includes(c) && units.system === "in" ? unitAfter("mm") : "", value: values[c] ?? null, own: own.includes(c), active: c === group?.clearance })),
+    clearanceRows: [...own, ...others].map((c) => ({ name: c, label: own.includes(c) ? fits.labels?.[c] ?? t("Clearance value") : c, expr: params[c]!, shown: asLength(c) ? exprShown(params[c]!) : params[c]!, unit: asLength(c) && units.system === "in" ? unitAfter("mm") : "", value: values[c] ?? null, own: own.includes(c), active: c === group?.clearance })),
   };
 }

@@ -582,7 +582,7 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
     case "stepMove": return doStepMove(s, i.id, i.before);
     case "stepSet": return doStepNumber(s, doStepSet(s, i.id, i.key, i.value), i.id, !!i.entered);
     case "stepLink": return doStepNumber(s, doStepLink(s, i.id, i.key, i.expr), i.id, !!i.entered);
-    case "paramSet": return doParamSet(s, i.name, i.expr);
+    case "paramSet": return doParamSet(s, i.name, i.expr, i.as);
     case "fit": return doFit(s, i.op, i.name);
     case "sketchNamePending": return s.sketchOn ? { ...s, sketchOn: { ...s.sketchOn, pending: i.name.trim().slice(0, 60) || undefined } } : s; // (the bar's name for a new sketch with no figure yet, `in_2816`)
     case "rename": return i.id.startsWith("fitg:") || i.id.startsWith("fitc:") ? doFit(s, i.id.startsWith("fitg:") ? "renameGroup" : "renameClearance", `${i.id.slice(5)}\n${i.name}`) : (sceneOf(s.session).names?.[i.id] ?? "") === i.name.trim() ? s : bodyNameTaken(sceneOf(s.session), i.id, i.name.trim()) ? { ...s, session: { ...s.session, message: `that name is taken: another body is called "${i.name.trim()}"` } } : { ...s, session: run(s.session, { type: "rename", id: i.id, name: i.name }) }; // (a body or a sketch named in the list, `in_1994`; a body is not given a name in use, `in_3176` question 8)
@@ -594,7 +594,7 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
   }
 }
 /** The value of a name or a formula of the model's parameters, or why it has none: the box of a dimension's bubble asks before it ties the dimension to it (`in_2691` question 12 a). */
-export const formulaOf = (s: AppState, text: string): number | string => formulaValue(s, text);
+export const formulaOf = (s: AppState, text: string, kind: "length" | "angle" = "length"): number | string => formulaValue(s, text, kind);
 /** An operation is open, new or of a step opened again, whose number a parameter or a formula can drive: letters are for it (`history-parameters-cannot-drive-steps`; `in_2691` question 12 a). */
 export const typingFormula = (s: AppState): boolean => formulaTyping(s);
 /** A number is being typed by the keys (an operation's, a figure's sizes, a gap, a repeat's), or an operation is open with its number box: letters are typed into it, where a unit is read and any other letter refused in words (`in_2689`, `precise-hotkeys-fire-inside-typed-number`; `in_2696`). */
