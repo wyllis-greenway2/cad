@@ -1521,7 +1521,7 @@ export const KO: Record<string, string> = {
   "Flat ramp angle": "평면 경사 각도",
   "Flat with ramp": "경사가 있는 평면",
   "Fold or open this window": "이 창 접기 또는 열기",
-  "Fold this message away": "이 메시지 접기",
+  "Dismiss this message": "이 메시지 닫기",
   "Fold this window away, without closing it": "이 창을 닫지 않고 접기",
   "Follows the fingers": "손가락을 따라감",
   "Follows {0}: type another formula, or a number to let it go": "{0}을(를) 따릅니다: 다른 수식을 입력하거나, 숫자를 입력해 연결을 해제하세요",

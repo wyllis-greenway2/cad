@@ -1521,7 +1521,7 @@ export const ES: Record<string, string> = {
   "Flat ramp angle": "Ángulo de rampa plana",
   "Flat with ramp": "Plano con rampa",
   "Fold or open this window": "Plegar o abrir esta ventana",
-  "Fold this message away": "Plegar este mensaje",
+  "Dismiss this message": "Descartar este mensaje",
   "Fold this window away, without closing it": "Plegar esta ventana, sin cerrarla",
   "Follows the fingers": "Sigue a los dedos",
   "Follows {0}: type another formula, or a number to let it go": "Sigue a {0}: escribe otra fórmula, o un número para soltarlo",

@@ -1521,7 +1521,7 @@ export const FI: Record<string, string> = {
   "Flat ramp angle": "Tasaisen rampin kulma",
   "Flat with ramp": "Tasainen ja ramppi",
   "Fold or open this window": "Taita tai avaa tämä ikkuna",
-  "Fold this message away": "Taita tämä viesti pois",
+  "Dismiss this message": "Sulje tämä viesti",
   "Fold this window away, without closing it": "Taita tämä ikkuna pois sulkematta sitä",
   "Follows the fingers": "Seuraa sormia",
   "Follows {0}: type another formula, or a number to let it go": "Seuraa {0}: kirjoita toinen kaava tai luku päästääksesi irti",

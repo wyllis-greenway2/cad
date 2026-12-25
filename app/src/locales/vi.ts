@@ -1521,7 +1521,7 @@ export const VI: Record<string, string> = {
   "Flat ramp angle": "Góc dốc phẳng",
   "Flat with ramp": "Phẳng có dốc",
   "Fold or open this window": "Thu gọn hoặc mở cửa sổ này",
-  "Fold this message away": "Thu gọn thông báo này",
+  "Dismiss this message": "Đóng thông báo này",
   "Fold this window away, without closing it": "Thu gọn cửa sổ này, không đóng nó",
   "Follows the fingers": "Theo ngón tay",
   "Follows {0}: type another formula, or a number to let it go": "Theo {0}: nhập công thức khác, hoặc một số để thả nó ra",

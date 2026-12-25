@@ -1521,7 +1521,7 @@ export const ZHTW: Record<string, string> = {
   "Flat ramp angle": "平坦斜坡角",
   "Flat with ramp": "平面加斜坡",
   "Fold or open this window": "收合或展開此視窗",
-  "Fold this message away": "收起此訊息",
+  "Dismiss this message": "關閉此訊息",
   "Fold this window away, without closing it": "收起此視窗，但不關閉",
   "Follows the fingers": "跟隨手指",
   "Follows {0}: type another formula, or a number to let it go": "跟隨 {0}：輸入其他公式，或輸入數字以放開它",

@@ -1521,7 +1521,7 @@ export const TH: Record<string, string> = {
   "Flat ramp angle": "มุมทางลาดแบน",
   "Flat with ramp": "แบนพร้อมทางลาด",
   "Fold or open this window": "พับหรือเปิดหน้าต่างนี้",
-  "Fold this message away": "พับข้อความนี้ออก",
+  "Dismiss this message": "ปิดข้อความนี้",
   "Fold this window away, without closing it": "พับหน้าต่างนี้ออก โดยไม่ปิด",
   "Follows the fingers": "ตามนิ้ว",
   "Follows {0}: type another formula, or a number to let it go": "ตาม {0}: พิมพ์สูตรอื่น หรือตัวเลขเพื่อปล่อย",

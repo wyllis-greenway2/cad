@@ -1521,7 +1521,7 @@ export const BN: Record<string, string> = {
   "Flat ramp angle": "সমতল র‍্যাম্প কোণ",
   "Flat with ramp": "র‍্যাম্পসহ সমতল",
   "Fold or open this window": "এই উইন্ডো ভাঁজ করুন বা খুলুন",
-  "Fold this message away": "এই বার্তা ভাঁজ করে সরান",
+  "Dismiss this message": "এই বার্তা বন্ধ করুন",
   "Fold this window away, without closing it": "এই উইন্ডো বন্ধ না করে ভাঁজ করে সরান",
   "Follows the fingers": "আঙুল অনুসরণ করে",
   "Follows {0}: type another formula, or a number to let it go": "{0} অনুসরণ করছে: অন্য সূত্র লিখুন, বা ছেড়ে দিতে একটি সংখ্যা",

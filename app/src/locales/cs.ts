@@ -1521,7 +1521,7 @@ export const CS: Record<string, string> = {
   "Flat ramp angle": "Úhel ploché rampy",
   "Flat with ramp": "Plochá s rampou",
   "Fold or open this window": "Sbalit nebo otevřít toto okno",
-  "Fold this message away": "Sbalit tuto zprávu",
+  "Dismiss this message": "Zavřít tuto zprávu",
   "Fold this window away, without closing it": "Sbalit toto okno bez zavření",
   "Follows the fingers": "Sleduje prsty",
   "Follows {0}: type another formula, or a number to let it go": "Sleduje {0}: zadejte jiný vzorec, nebo číslo pro uvolnění",

@@ -1521,7 +1521,7 @@ export const ZH: Record<string, string> = {
   "Flat ramp angle": "平坡角",
   "Flat with ramp": "平面带斜坡",
   "Fold or open this window": "折叠或展开此窗口",
-  "Fold this message away": "折叠此消息",
+  "Dismiss this message": "关闭此消息",
   "Fold this window away, without closing it": "折叠此窗口，不关闭",
   "Follows the fingers": "跟随手指",
   "Follows {0}: type another formula, or a number to let it go": "跟随 {0}：输入另一个公式，或输入数字以解除",

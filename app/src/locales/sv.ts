@@ -1521,7 +1521,7 @@ export const SV: Record<string, string> = {
   "Flat ramp angle": "Platt rampvinkel",
   "Flat with ramp": "Platt med ramp",
   "Fold or open this window": "Fäll ihop eller öppna det här fönstret",
-  "Fold this message away": "Fäll bort det här meddelandet",
+  "Dismiss this message": "Stäng det här meddelandet",
   "Fold this window away, without closing it": "Fäll bort det här fönstret, utan att stänga det",
   "Follows the fingers": "Följer fingrarna",
   "Follows {0}: type another formula, or a number to let it go": "Följer {0}: skriv en annan formel, eller ett tal för att släppa det",

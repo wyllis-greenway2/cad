@@ -1521,7 +1521,7 @@ export const HI: Record<string, string> = {
   "Flat ramp angle": "फ़्लैट रैंप का कोण",
   "Flat with ramp": "रैंप के साथ फ़्लैट",
   "Fold or open this window": "इस विंडो को मोड़ें या खोलें",
-  "Fold this message away": "इस संदेश को समेटें",
+  "Dismiss this message": "इस संदेश को बंद करें",
   "Fold this window away, without closing it": "इस विंडो को बंद किए बिना समेटें",
   "Follows the fingers": "उँगलियों के साथ चलता है",
   "Follows {0}: type another formula, or a number to let it go": "{0} का अनुसरण: कोई और फ़ॉर्मूला लिखें, या छोड़ने के लिए संख्या",
