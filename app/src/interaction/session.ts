@@ -39,6 +39,7 @@ import { click as clickGrammar, initialClick } from "./selection.ts";
 import type { ClickState } from "./selection.ts";
 import { askThrough, askAll, canStayThrough, askingSteps, setsThrough, answerThrough, answeredScene, addsStep } from "../operation/throughcut.ts";
 import { amend, movesSteps } from "../operation/history.ts";
+import type { Amendment } from "../operation/history.ts";
 
 export interface Session {
   readonly history: History;
@@ -150,26 +151,25 @@ function withHistory(s: Session, h0: History, message: string | null = null): Se
 }
 /**
  * The history with the kernel's answers about its cuts written in (`dec_feature_through_cut`, `in_2703`, `in_2704`): a cut that was made, or whose depth was changed, asks whether it comes out of the far side of
- * what it cuts (`askThrough`); when the kernel's answer for the model shown is here, the last command that asked for each such step is the same command with the answer in it (`amend`: not a step, nothing for
+ * what it cuts (`askThrough`); when the kernel's answer for the model shown is here, the last command that asked for each such step is the same command with the answer in it (`amend`, all the answers at once: not a step, nothing for
  * Ctrl+Z to see), so the file says which cuts stay through and replays to the same model. Null when there is nothing to write: no step is asking, the answer is still awaited, or it says nothing of them.
  */
 export function throughAnswered(h: History, o: CompileOutcome | undefined): History | null {
   if (!o?.through || o.kernel?.stale) return null;
-  let out: History | null = null;
+  const answers: Amendment[] = [];
   for (const id of askingSteps(h.scene)) {
     const answer = o.through[id];
     if (answer === undefined) continue;
-    const now: History = out ?? h;
+    // (read from the list as it is: what is written for one step changes nothing that is read for another)
     let index = -1;
-    for (let i = now.cursor - 1; i >= 0; i--) if (setsThrough(now.commands[i]!, id)) { index = i; break; }
-    if (index < 0 || !setsThrough(now.commands[index]!, id, true)) continue; // (asked by nothing that is in the list: left as it is)
-    let upto = now.commands.length;
-    for (let i = index + 1; i < now.commands.length; i++) if (setsThrough(now.commands[i]!, id)) { upto = i; break; }
-    const drop = addsStep(now.commands[index]!, id);
-    const next = amend(now, index, answerThrough(now.commands[index]!, id, answer), (sc) => answeredScene(sc, id, answer, drop), upto, (c) => setsThrough(c, id));
-    if (next !== now) out = next;
+    for (let i = h.cursor - 1; i >= 0; i--) if (setsThrough(h.commands[i]!, id)) { index = i; break; }
+    if (index < 0 || !setsThrough(h.commands[index]!, id, true)) continue; // (asked by nothing that is in the list: left as it is)
+    let upto = h.commands.length;
+    for (let i = index + 1; i < h.commands.length; i++) if (setsThrough(h.commands[i]!, id)) { upto = i; break; }
+    const drop = addsStep(h.commands[index]!, id);
+    answers.push({ index, command: (c) => answerThrough(c, id, answer), patch: (sc) => answeredScene(sc, id, answer, drop), upto, stops: (c) => setsThrough(c, id) });
   }
-  return out;
+  return answers.length ? amend(h, answers) : null;
 }
 
 /** The relations a command adds or changes (the ones that "tried" if it cannot be done). */

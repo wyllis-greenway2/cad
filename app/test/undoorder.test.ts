@@ -363,7 +363,7 @@ test("[in_2801] the kernel's answer written into an earlier command while a move
   st = pencil(st, "s_102", 9);
   // what `throughAnswered` does when an answer comes: an earlier command is the same command with something written in, and the scenes after it are patched
   const h = st.session.history;
-  st = { ...st, session: { ...st.session, history: amend(h, 0, { ...h.commands[0]! }, (sc) => ({ ...sc })) } };
+  st = { ...st, session: { ...st.session, history: amend(h, [{ index: 0, command: (c) => ({ ...c }), patch: (sc) => ({ ...sc }) }]) } };
   assert.deepEqual(read(st), [12, 9]);
   st = undo(st);
   assert.deepEqual(read(st), [12, 5], "the move as it was");
