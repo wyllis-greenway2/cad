@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { apply, type Command } from "../src/operation/commands.ts";
 import { emptyScene, toJSON, fromJSON, type Scene } from "../src/operation/scene.ts";
-import { kindsOf, paramType } from "../src/operation/paramtypes.ts";
+import { kindsOf, paramType, pendingNames } from "../src/operation/paramtypes.ts";
 import { units, paramEntry } from "../src/shared/units.ts";
 import { openFit, fitList } from "../src/interaction/fits.ts";
 
@@ -68,4 +68,32 @@ test("the records are saved and read back, and a file without them is as it was"
   assert.deepEqual(fromJSON(toJSON(s)).paramInches, ["a"]);
   const old = run(emptyScene(), { type: "setParameter", name: "a", expr: "4" });
   assert.equal("paramTypes" in toJSON(old) || "paramInches" in toJSON(old), false);
+});
+
+test("a product of a name with itself, or with a sine, is still a length", () => {
+  for (const [expr, want] of [["sqrt(w*w + h*h)", 127], ["cos(t) * w", 76.2 * Math.cos(Math.PI / 6)]] as const) {
+    let s = withStep(run(emptyScene(), typed("w", "3"), typed("h", "4"), typed("t", "30")), "extrude", { depth: 1 });
+    s = run(s, { type: "linkParam", id: "s0", key: "depth", expr });
+    assert.ok(Math.abs((s.steps[0]!.params.depth as number) - want) < 1e-6, expr);
+  }
+});
+
+test("a depth of its own outweighs being a divisor elsewhere", () => {
+  let s = withStep(withStep(run(emptyScene(), { type: "setParameter", name: "w", expr: "100" }, { type: "setParameter", name: "p", expr: "10" }), "extrude", { depth: 1 }), "extrude", { depth: 1 });
+  s = run(s, { type: "linkParam", id: "s0", key: "depth", expr: "p" }, { type: "linkParam", id: "s1", key: "depth", expr: "w / p" });
+  assert.equal(kindsOf(s).p, "length");
+});
+
+test("in inches a mixed number is inches, a sum waits, and a name with m in it is only a name", () => {
+  inches(() => {
+    assert.deepEqual(paramEntry("1 1/2"), { expr: "38.1", as: "length" });
+    assert.deepEqual(paramEntry("360/8"), { expr: "45", as: "in" });
+    assert.deepEqual(paramEntry("=45"), { expr: "45", as: "in" });
+    assert.deepEqual(paramEntry("a2m"), { expr: "a2m" });
+  });
+});
+
+test("what is made from a number still as typed is shown as typed too", () => {
+  const s = run(emptyScene(), typed("a", "2"), typed("b", "a * 2"), typed("c", "b + 1"));
+  assert.deepEqual([...pendingNames(s)].sort(), ["a", "b", "c"]);
 });

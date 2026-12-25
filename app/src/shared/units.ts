@@ -111,17 +111,19 @@ export function exprTyped(text: string): string {
  * multiplied by 25.4; one with a unit is a length. `type` is what the parameter is known to be (null: not known yet); `pending`: it still holds a number as it was typed in inches.
  */
 export function paramEntry(text: string, type: string | null = null, pending = false): { expr: string; as?: "in" | "length" } {
-  const t = text.trim();
+  const t = text.trim().replace(/^=\s*/, "");
   if (type === "angle" || type === "number") return { expr: t };
-  if (typedNumber(t) !== null) {
+  if (typedNumber(t) !== null && !MIXED.test(t)) { // (`1 1/2` is one and a half inches, as in every length box; as a sum of digits it read 11/2)
     if (pending || (units.system === "in" && type === null)) return { expr: String(typedNumber(t)), as: "in" };
     return { expr: exprTyped(t) };
   }
   const expr = exprTyped(t);
-  return expr !== t || /\d\s*(mm|cm|m|in|"|')$/i.test(t) ? { expr, as: "length" } : { expr };
+  return expr !== t ? { expr, as: "length" } : { expr };
 }
 /** The units a length may carry after its number, as the model's millimetres (`in_2578`; read in every length box, not only a dimension's, `in_2691` question 11 a). */
 const UNIT_MM: Record<string, number> = { mm: 1, cm: 10, m: 1000, in: MM_PER_INCH, '"': MM_PER_INCH };
+/** A mixed number (`1 3/8`, with or without the inch mark). */
+const MIXED = /^-?\s*\d+\s+\d+\s*\/\s*\d+\s*"?$/;
 /** Feet and inches typed (`5'-3 1/2"`, `5'3`, `5'`, `-2'`) or a mixed number (`1 3/8"`) as inches; null when it is not one yet. The inches part may be a number, a fraction, a mixed number or a sum. */
 function feetInches(raw: string): number | null {
   let s = raw.trim().replace(/"$/, "").trim(), neg = false;
@@ -142,7 +144,7 @@ function feetInches(raw: string): number | null {
  * yet (see `typedNumber`). `1in` typed for a push, a chamfer or a drawn side was 1 mm without a word (`in_2689`, `precise-units-dropped-in-tool-fields`).
  */
 export const typedLength = (s: string): number | null => {
-  if (/'/.test(s) || /^-?\s*\d+\s+\d+\s*\/\s*\d+\s*"?$/.test(s.trim())) { const inch = feetInches(s); return inch === null ? null : fromInch(inch); } // (`5'-3 1/2"`, `5'`, `1 3/8`: always inches, whatever the system, `dec_length_formats`)
+  if (/'/.test(s) || MIXED.test(s.trim())) { const inch = feetInches(s); return inch === null ? null : fromInch(inch); } // (`5'-3 1/2"`, `5'`, `1 3/8`: always inches, whatever the system, `dec_length_formats`)
   const m = /^(.*?)\s*(mm|cm|m|in|")$/i.exec(s.trim());
   if (m) { const n = typedNumber(m[1]!), u = UNIT_MM[m[2]!.toLowerCase()]!; return n === null ? null : u === MM_PER_INCH ? fromInch(n) : n * u; }
   const v = typedNumber(s);

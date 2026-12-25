@@ -11,7 +11,7 @@ import { sketchesOfStep, sketchOfSelection, sketchShown, sketchIdOf, toolSketchI
 import { figuresOf, usesFigures, figureRefs, isSuppressed, isLinked, stepWay, formulaShown } from "../operation/scene.ts";
 import { afterSuppressed, suppressRefusal } from "./suppress.ts";
 import { evaluateAll } from "../operation/parameters.ts";
-import { kindsOf, paramType, type ParamType } from "../operation/paramtypes.ts";
+import { kindsOf, paramType, pendingNames, type ParamType } from "../operation/paramtypes.ts";
 import { alignWords } from "../operation/aligntable.ts";
 import { keptThrough } from "../operation/throughcut.ts";
 import { featureOf } from "../operation/featurerepeat.ts";
@@ -265,7 +265,7 @@ function parametersPanel(scene: Scene): Panel {
   const uses = (n: string, f: string): boolean => new RegExp(`(^|[^A-Za-z0-9_])${n}([^A-Za-z0-9_(]|$)`).test(f);
   const ties = (n: string): number => scene.steps.reduce((a, st) => a + Object.values(st.links ?? {}).filter((f) => uses(n, f)).length, 0) + scene.relations.filter((r) => r.link !== undefined && uses(n, r.link)).length; // (the dimensions of sketches that follow it are counted with the steps' numbers, `in_2691` question 12 a)
   // (what each is, is read from what follows it, `paramtypes.ts`; one nothing says anything of is a length, unless its number is still as typed in inches)
-  const kinds = kindsOf(scene), pending = new Set(scene.paramInches ?? []);
+  const kinds = kindsOf(scene), pending = pendingNames(scene);
   const about = (n: string) => { const type = paramType(scene, n, kinds); return { type, ...(pending.has(n) ? { pending: true as const } : type === null || type === "length" || type === "clearance" ? { length: true as const } : {}) }; };
   return {
     kind: "parameters", title: "Parameters",
