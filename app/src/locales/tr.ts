@@ -6737,7 +6737,6 @@ export const TR: Record<string, string> = {
   "Close the preview (Esc)": "Önizlemeyi kapat (Esc)",
   "Looking for curves": "Eğriler aranıyor",
   "No curves to restore in this mesh": "Bu ağda geri getirilecek eğri yok",
-  "No group": "Grup yok",
   "differs between these faces": "bu yüzler arasında farklı",
   "that change of the surface clearances": "yüzey boşluklarındaki o değişiklik",
   "that face has no lasting name, so it cannot be kept in a group": "o yüzün kalıcı adı yok, bu yüzden gruba konamaz",
@@ -6899,4 +6898,5 @@ export const TR: Record<string, string> = {
   "Whole picture": "Tüm resim",
   "Drag a box on the picture.": "Resmin üzerinde bir kutu sürükleyin.",
   "No shapes were found. Try another darkness.": "Şekil bulunamadı. Başka bir koyuluk deneyin.",
+  "‹ Groups": "‹ Gruplar",
 };

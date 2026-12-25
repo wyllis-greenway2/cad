@@ -14914,3 +14914,8 @@ Sent with two pictures (a page of hand-drawn border patterns, a pierced wood car
 Answering "Should I start with area select and filled shapes?" (`dec_scan_area_filled`).
 
 > Build those two
+
+## in_3542 — 2026-12-25 — directive
+Surface clearance: the panel is two levels: the groups at the root; inside a group, its members and its clearance.
+
+> Can we make the menu navigation slightly more higherarchical, so I think that the root should show only groups, let you select or change or add groups, then once you go into a group, it shows the members of the group and the clearance

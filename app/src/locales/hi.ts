@@ -6737,7 +6737,6 @@ export const HI: Record<string, string> = {
   "Close the preview (Esc)": "झलक बंद करें (Esc)",
   "Looking for curves": "घुमाव खोजे जा रहे हैं",
   "No curves to restore in this mesh": "इस मेश में वापस लाने के लिए कोई घुमाव नहीं",
-  "No group": "कोई समूह नहीं",
   "differs between these faces": "इन फलकों में अलग-अलग",
   "that change of the surface clearances": "सतह क्लीयरेंस का वह बदलाव",
   "that face has no lasting name, so it cannot be kept in a group": "उस फलक का स्थायी नाम नहीं, इसलिए समूह में नहीं रख सकते",
@@ -6899,4 +6898,5 @@ export const HI: Record<string, string> = {
   "Whole picture": "पूरा चित्र",
   "Drag a box on the picture.": "चित्र पर खींचकर एक बॉक्स बनाएँ।",
   "No shapes were found. Try another darkness.": "कोई आकृति नहीं मिली। दूसरा गहरापन आज़माएँ।",
+  "‹ Groups": "‹ समूह",
 };

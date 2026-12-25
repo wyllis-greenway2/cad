@@ -76,6 +76,8 @@ Then (`in_3531`): under the chosen group its surfaces are listed. A row's trash 
 
 Then (`in_3538`): the clearance is the group's. Choosing a group changes nothing: it picks that group's surfaces, shows only their ghosts and its clearance. Surfaces join or leave by the member list (or by pulling an ungrouped one), never by choosing a group; the "No group" row is gone.
 
+Then (`in_3542`): the panel's root is the list of groups. A group entered shows its name, a way back, its surfaces and its clearance. (This replaces the group drop-down.) Picking a surface of a group in the view enters that group.
+
 ## Rationale
 
 The human's words: the model stays in its "perfect size true form", and the modified surface is shown without getting in the way of working on the true one.

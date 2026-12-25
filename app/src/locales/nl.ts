@@ -6737,7 +6737,6 @@ export const NL: Record<string, string> = {
   "Close the preview (Esc)": "Voorbeeld sluiten (Esc)",
   "Looking for curves": "Rondingen zoeken",
   "No curves to restore in this mesh": "Geen rondingen te herstellen in dit mesh",
-  "No group": "Geen groep",
   "differs between these faces": "verschilt tussen deze vlakken",
   "that change of the surface clearances": "die wijziging van de oppervlaktespeling",
   "that face has no lasting name, so it cannot be kept in a group": "dat vlak heeft geen blijvende naam en kan niet in een groep",
@@ -6899,4 +6898,5 @@ export const NL: Record<string, string> = {
   "Whole picture": "Hele afbeelding",
   "Drag a box on the picture.": "Sleep een kader op de afbeelding.",
   "No shapes were found. Try another darkness.": "Geen vormen gevonden. Probeer een andere donkerte.",
+  "‹ Groups": "‹ Groepen",
 };

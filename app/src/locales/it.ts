@@ -6737,7 +6737,6 @@ export const IT: Record<string, string> = {
   "Close the preview (Esc)": "Chiudi l'anteprima (Esc)",
   "Looking for curves": "Ricerca delle curve",
   "No curves to restore in this mesh": "Nessuna curva da ripristinare in questa mesh",
-  "No group": "Nessun gruppo",
   "differs between these faces": "diverso tra queste facce",
   "that change of the surface clearances": "quella modifica del gioco delle superfici",
   "that face has no lasting name, so it cannot be kept in a group": "quella faccia non ha un nome stabile e non si può raggruppare",
@@ -6899,4 +6898,5 @@ export const IT: Record<string, string> = {
   "Whole picture": "Immagine intera",
   "Drag a box on the picture.": "Trascina un riquadro sull'immagine.",
   "No shapes were found. Try another darkness.": "Nessuna forma trovata. Prova un'altra scurezza.",
+  "‹ Groups": "‹ Gruppi",
 };

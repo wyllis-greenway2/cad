@@ -6737,7 +6737,6 @@ export const ZH: Record<string, string> = {
   "Close the preview (Esc)": "关闭预览 (Esc)",
   "Looking for curves": "正在查找曲面",
   "No curves to restore in this mesh": "此网格没有可恢复的曲面",
-  "No group": "无组",
   "differs between these faces": "这些面各不相同",
   "that change of the surface clearances": "对表面间隙的那次更改",
   "that face has no lasting name, so it cannot be kept in a group": "该面没有持久名称，无法放入组",
@@ -6899,4 +6898,5 @@ export const ZH: Record<string, string> = {
   "Whole picture": "整张图片",
   "Drag a box on the picture.": "在图片上拖出一个方框。",
   "No shapes were found. Try another darkness.": "未找到形状。请换一个深浅值。",
+  "‹ Groups": "‹ 分组",
 };

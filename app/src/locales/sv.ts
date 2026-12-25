@@ -6737,7 +6737,6 @@ export const SV: Record<string, string> = {
   "Close the preview (Esc)": "Stäng förhandsvisningen (Esc)",
   "Looking for curves": "Söker efter kurvor",
   "No curves to restore in this mesh": "Inga kurvor att återställa i detta nät",
-  "No group": "Ingen grupp",
   "differs between these faces": "skiljer mellan dessa ytor",
   "that change of the surface clearances": "den ändringen av ytspelen",
   "that face has no lasting name, so it cannot be kept in a group": "ytan har inget bestående namn och kan inte grupperas",
@@ -6899,4 +6898,5 @@ export const SV: Record<string, string> = {
   "Whole picture": "Hela bilden",
   "Drag a box on the picture.": "Dra en ruta på bilden.",
   "No shapes were found. Try another darkness.": "Inga former hittades. Prova en annan mörkhet.",
+  "‹ Groups": "‹ Grupper",
 };

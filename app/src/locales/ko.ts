@@ -6737,7 +6737,6 @@ export const KO: Record<string, string> = {
   "Close the preview (Esc)": "미리보기 닫기 (Esc)",
   "Looking for curves": "곡면을 찾는 중",
   "No curves to restore in this mesh": "이 메시에는 복원할 곡면이 없습니다",
-  "No group": "그룹 없음",
   "differs between these faces": "면마다 다름",
   "that change of the surface clearances": "그 표면 간극 변경",
   "that face has no lasting name, so it cannot be kept in a group": "그 면은 지속되는 이름이 없어 그룹에 넣을 수 없습니다",
@@ -6899,4 +6898,5 @@ export const KO: Record<string, string> = {
   "Whole picture": "전체 그림",
   "Drag a box on the picture.": "그림 위를 끌어 상자를 그리세요.",
   "No shapes were found. Try another darkness.": "도형을 찾지 못했습니다. 어둡기를 바꿔 보세요.",
+  "‹ Groups": "‹ 그룹",
 };

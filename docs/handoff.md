@@ -11267,3 +11267,7 @@ The business and marketing files are indexed in `docs/business/README.md`, linke
 ## Handoff 3106 — 2026-12-25
 
 `in_3541`: area box and Filled shapes on the Scan screen (`dec_scan_area_filled`). Typecheck, check_docs, check_i18n, check_words, check_layers only; never run in the app. Next talked of: repeat, then mirror.
+
+## Handoff 3107 — 2026-12-25
+
+`in_3542`: the clearance panel is a list of groups and a page per group (`ui/fitlist.ts`; `fitAct` "back"). The group drop-down and "No group" text are gone. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
