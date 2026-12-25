@@ -11283,3 +11283,7 @@ The business and marketing files are indexed in `docs/business/README.md`, linke
 ## Handoff 3110 — 2026-12-25
 
 Prusa files (`in_3545`). Triangles with their three corners in a line made a closed mesh be refused at import ("could not be made into a valid solid"): they are now taken out and the neighbour split (`weld` in `compiler/meshfile.ts`), left as they came if that would leave more edges not shared by two. 39 of 45 files are read (was 35), 17 restore (was 14); the library stays at 305 to 307 of 331, none wrong. No restore change was kept; why the rest fail is in the roadmap bullet. Checks: typecheck, check_docs, check_layers, node scripts; no `npm test` (`test/importmesh.test.ts`, `test/meshrepair.test.ts` use `weld` and were not run).
+
+## Handoff 3111 — 2026-12-25
+
+`in_3533`: built the naming stress test (`tools/naming_stress.ts`, `tools/naming_stress/`); it checks itself against older and deliberately broken naming (more silent wrongs there). Findings and seeds are in `docs/roadmap.md`; no app code changed, nothing mended, the owner is to choose. Older-file upgrading is not done (the owner is not worried about older files). Run: the stress test only, `check_docs`; no unit tests or page checks.
