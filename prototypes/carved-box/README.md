@@ -31,3 +31,23 @@ body and nothing going back: what pulling a neighbour side, pulling the carved s
 **Not tried.** The app's own face names (here a side is known by where it lies, which is the hard part left out); a carving on a curved
 face; a picture or brush strokes; a carved face that a later step splits or removes; cutting with the part splitter; the screen and
 picking; STEP (it would hold the plain box only); printing a result.
+
+## Face naming (`node naming.mjs`, 2026-12-25)
+**Meant to learn:** can a carving step keep hold of its face, with the app's own kernel and lasting names, while the model changes?
+
+**Held.** The face was found by name after: a taller body, sides moved in the sketch, the face itself pushed in, a new sketch line,
+a move, turns about three axes, a rounded neighbouring edge and a notch. A redrawn front line gives "not found", not another face.
+
+**What a carving step has to store: two faces.** The carved one, and a neighbour the pattern is counted from. That stayed put in every
+case where the pattern was checked. Taking the direction from the world (as a sketch plane does) went wrong on a turn about the face's
+own direction and after the neighbouring edge was rounded. Taking it from the shared edge was lost when that edge was rounded.
+
+**Gaps.**
+- **A face cut in two:** the second piece has a new name (`x_cut:0`). The app's record of which face was divided finds both.
+- **The part splitter** (grid cut): the faces of the pieces are `g:2`, `g:3` with no record back to the carved face, so the carving would
+  be lost on them. Either the splitter records it, or a cut after a carving is made on the mesh.
+- **A face that ends against a raised wall:** the carving shape reaches 3 mm past the face and took 481 mm3 from the wall's part. It has
+  to stop at edges where the body goes on outward, and run past only where it falls away.
+
+**Not tried.** The same through the app's history and screen (the kernel was called with a graph); deleting the neighbour face; a face
+that is merged into another; a carved face made by a loft, sweep or import; a curved face.

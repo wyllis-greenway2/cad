@@ -3,7 +3,7 @@ id: q_organic_shapes
 kind: question
 status: open
 origin: ai-unreviewed
-human_input: in_3525, in_3526, in_3527, in_3528
+human_input: in_3525, in_3526, in_3527, in_3528, in_3529
 date: 2026-12-25
 depends_on:
   - q_mesh_body: every proposal here starts from a body that stays a mesh
@@ -44,6 +44,10 @@ carving with it; a cut removes it. A step that no longer fits says so. An import
 **Tried (`prototypes/carved-box`, asked by the human):** a fluted, rippled face on an exact box. Pulls and a hole behaved as above, the
 result closed each time. It needs a per-step choice of what the pattern is held to. Not tried: the app's face names, curved faces, the
 splitter.
+
+**Face naming tried (asked by the human):** the app's lasting names kept the carved face through the changes tried, if the step also
+names a neighbour face to count the pattern from. Gaps: the pieces of a part-splitter cut lose it, and the carving must not reach into
+a raised wall.
 
 **Open for the human:** whether to go this way, which use comes first, and whether sculpting is now wanted (the blueprint lists
 mesh sculpting as not the product and deferred).

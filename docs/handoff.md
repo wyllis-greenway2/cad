@@ -11218,3 +11218,7 @@ Naming gaps, stage 3 and end of the run ("close the gaps, start with mates"): Pi
 ## Handoff 3094 — 2026-12-25
 
 `in_3528`: built `prototypes/carved-box` (`q_organic_shapes`): kernel box, mesh carving, pulls and a hole; what it showed is in its README. **Run:** the prototype's own script, check_docs. **Not run:** no app tests or checks; `app/` not touched.
+
+## Handoff 3095 — 2026-12-25
+
+`in_3529`: `prototypes/carved-box/naming.mjs` (`q_organic_shapes`): a carving keeping its face by the app's lasting names; results and three gaps in the prototype's README. **Run:** the prototype's script, check_docs. **Not run:** no app tests or checks; `app/` not touched.

@@ -7,7 +7,7 @@ await loadOC();
 const { makeBox, makeCylinder } = await import("../../app/node_modules/replicad/dist/replicad.js");
 const wasm = await Module();
 wasm.setup();
-const { Manifold, Mesh } = wasm;
+export const { Manifold, Mesh } = wasm;
 
 export const NAMES = ["front", "back", "left", "right", "top", "bottom", "fillet", "carving", "hole"];
 const id = (name) => NAMES.indexOf(name);
@@ -64,7 +64,7 @@ export function depthAt(carve, lay, x, z) {
 }
 
 /** The carving as a closed solid to take away: from outside the face down to the depth, running past every edge of the face. */
-function carvingTool(carve, b, lay, step, lift) {
+export function carvingTool(carve, b, lay, step, lift) {
   const over = 3;
   const nx = Math.ceil((b.x1 - b.x0 + 2 * over) / step), nz = Math.ceil((b.z1 - b.z0 + 2 * over) / step);
   const X = (i) => b.x0 - over + ((b.x1 - b.x0 + 2 * over) * i) / nx;

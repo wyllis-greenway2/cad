@@ -14850,3 +14850,8 @@ On how the exact kernel and a mesh side would work together (`q_organic_shapes`)
 Answering "Should I prototype the box with a carved side, testing those pulls and cuts?" (`q_organic_shapes`).
 
 > Prototype the carved box
+
+## in_3529 — 2026-12-25 — directive
+Answering "Should the next test be keeping the carved face identified as the model changes, or a real statue STL?" (`q_organic_shapes`).
+
+> Test face naming
