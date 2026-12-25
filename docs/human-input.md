@@ -14849,7 +14849,19 @@ Surface clearance: the tool's pull arrow has a bubble to type the value; the gho
 
 > When I pull the initial arrow for the clearance thing it should give me a bubble to input the clearance value. Also can we try using teal for the clearance not amber?
 
-## in_3529 — 2026-12-25 — directive
+## in_3529 — 2026-12-25 — preference
+(answering "Should the line go all the way round the part, with the inside filled to match?")
+
+> I think straight through, because then you could make pie shaped wedges and things
+
+## in_3530 — 2026-12-25 — directive
+
+(answering "Is Cancel enough, or do you still want a shorter automatic limit?": no new time limit; the Cancel and the 15 minute backstop of `dec_work_limits_hold` stay)
+
+> Cancel is enough
+
+
+## in_3531 — 2026-12-25 — directive
 Surface clearance: the chosen group lists its members, with a delete icon on each and an add button followed by a click on a surface.
 
 > Also I think when a group is selected it should list all the members of the group below it, and let you add or remove members, remove with a delete icon which just deletes the clearance, or add by clicking add followed by clicking a surface.

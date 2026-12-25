@@ -11223,6 +11223,10 @@ Naming gaps, stage 3 and end of the run ("close the gaps, start with mates"): Pi
 
 `in_3528`: a number bubble on the clearance tool's arrow (`fitNumber`, `typedDone` in `interaction/fits.ts`); teal ghost (`ui/looks.ts`). **Shared wiring changed:** `doEntry`, `doTyped` and Escape in `modal.ts` answer the clearance tool first; `frame.ts` entry. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
 
-## Handoff 3096 — 2026-12-25
+## Handoff 3096
+`in_3529`: drawn cuts go straight through (`dec_split_screen`). Nothing built; the owner is asked for the go-ahead.
 
-`in_3529`: the group's members in the clearance list (`interaction/fits.ts` `membersOf`, `ui/fitlist.ts`), add by click (`pointer.ts`), Escape leaves the waiting. Rows are named by number and kind of surface. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
+
+## Handoff 3097 — 2026-12-25
+
+`in_3531`: the group's members in the clearance list (`interaction/fits.ts` `membersOf`, `ui/fitlist.ts`), add by click (`pointer.ts`), Escape leaves the waiting. Rows are named by number and kind of surface. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
