@@ -7,7 +7,7 @@ await loadOC();
 const { makeBox, makeCylinder } = await import("../../app/node_modules/replicad/dist/replicad.js");
 const wasm = await Module();
 wasm.setup();
-export const { Manifold, Mesh } = wasm;
+export const { Manifold, Mesh, CrossSection } = wasm;
 
 export const NAMES = ["front", "back", "left", "right", "top", "bottom", "fillet", "carving", "hole"];
 const id = (name) => NAMES.indexOf(name);

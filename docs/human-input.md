@@ -14884,3 +14884,8 @@ Answering "Should I prototype the box with a carved side, testing those pulls an
 Answering "Should the next test be keeping the carved face identified as the model changes, or a real statue STL?" (`q_organic_shapes`).
 
 > Test face naming
+
+## in_3536 — 2026-12-25 — directive
+Answering "Should I try to close the splitter and raised-wall gaps next?" (`q_organic_shapes`).
+
+> Fix the two gaps

@@ -42,12 +42,18 @@ a move, turns about three axes, a rounded neighbouring edge and a notch. A redra
 case where the pattern was checked. Taking the direction from the world (as a sketch plane does) went wrong on a turn about the face's
 own direction and after the neighbouring edge was rounded. Taking it from the shared edge was lost when that edge was rounded.
 
-**Gaps.**
-- **A face cut in two:** the second piece has a new name (`x_cut:0`). The app's record of which face was divided finds both.
-- **The part splitter** (grid cut): the faces of the pieces are `g:2`, `g:3` with no record back to the carved face, so the carving would
-  be lost on them. Either the splitter records it, or a cut after a carving is made on the mesh.
-- **A face that ends against a raised wall:** the carving shape reaches 3 mm past the face and took 481 mm3 from the wall's part. It has
-  to stop at edges where the body goes on outward, and run past only where it falls away.
+**A face cut in two:** the second piece has a new name (`x_cut:0`). The app's record of which face was divided finds both.
+
+## The two gaps that showed, closed here (`node gaps.mjs`; `faces.mjs` holds what both scripts share)
+- **Raised wall.** The carving shape now runs past an edge only where the body falls away, and stops where it rises. With a full wall
+  and with a part half as tall, nothing is taken from beyond; a plain block comes out as before. (Before: 481 mm3 taken from a wall.)
+- **Part splitter.** Linking the splitter's pieces back to the carved face would **not** be enough: on a 12 mm plate the app's dowel holes,
+  placed without knowing of the carving, ran 50 mm3 into it. Cutting the carved mesh and placing the dowels in what is left gives two
+  closed pieces with no hole in the carved region. The price: the splitter's rules exist a second time, for meshes. Here only one
+  straight cut, with a simpler search for dowel places than the app's; no pie slices, spread, pins or notes.
+
+**Still open.** The 3 mm the carving runs past an open edge could reach another part of the body standing closer than that. A dowel
+is checked against the carved body with the app's own wall (1.5 mm), not tried in a print.
 
 **Not tried.** The same through the app's history and screen (the kernel was called with a graph); deleting the neighbour face; a face
 that is merged into another; a carved face made by a loft, sweep or import; a curved face.

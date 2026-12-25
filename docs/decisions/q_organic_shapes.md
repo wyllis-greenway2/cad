@@ -3,7 +3,7 @@ id: q_organic_shapes
 kind: question
 status: open
 origin: ai-unreviewed
-human_input: in_3531, in_3532, in_3533, in_3534, in_3535
+human_input: in_3531, in_3532, in_3533, in_3534, in_3535, in_3536
 date: 2026-12-25
 depends_on:
   - q_mesh_body: every proposal here starts from a body that stays a mesh
@@ -46,8 +46,8 @@ result closed each time. It needs a per-step choice of what the pattern is held 
 splitter.
 
 **Face naming tried (asked by the human):** the app's lasting names kept the carved face through the changes tried, if the step also
-names a neighbour face to count the pattern from. Gaps: the pieces of a part-splitter cut lose it, and the carving must not reach into
-a raised wall.
+names a neighbour face to count the pattern from. The carving must stop at raised walls, and a splitter cut of a carved
+body must be made on the carved mesh, dowels included: both done in the prototype.
 
 **Open for the human:** whether to go this way, which use comes first, and whether sculpting is now wanted (the blueprint lists
 mesh sculpting as not the product and deferred).
