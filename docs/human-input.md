@@ -14698,3 +14698,9 @@ With a screenshot of a circular repeat over a sketch, crowded with constraint bu
 > Can we make it so when the mover orb goes into orient mode, (the pulsing center orb) then it stops after a click that positions it somewhere. So for example if I put it into pulsing mode, then click on the verticy of a body, it should go there and go out of pulsing mode too.
 > Lets also have pulsing mode timeout so if you don't use it in 5 seconds then it stops.
 > Also when you go into orient mode it removes the operation inputs. For example if you are in pattern repeat, and you go into orient mode, it removes the pattern repeat inputs until orient mode is done, would it be possible to have it not shut down the operations inputs?
+
+## in_3500 — 2026-12-25 — directive
+
+The answer to "Should I look into the older fault where a saved file can reopen as a different shape?"
+
+> Look into reopen fault
