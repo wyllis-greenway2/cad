@@ -14579,3 +14579,9 @@ Said on the proposal: one list of controls read by the app and the lessons; less
 (answering "Shall I build the draggable-planes version and run it in a browser to check it works?")
 
 > Build and run it
+
+## in_3478 — 2026-12-25 — directive
+
+The answer to "Should I check and fix the through-cut slowdown next?". The user pasted with it another AI session's write-up of the problem (cause, measurements and a likely fix: write every through-cut answer in first, then recalculate once); the pasted text is that session's, not the user's, and is not quoted here.
+
+> Fix through-cut slowdown, but first can you take a look at this? another claude found this problem and gave this prompt...
