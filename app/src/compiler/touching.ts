@@ -121,26 +121,41 @@ function straightened(op: KernelOp): KernelOp {
 /**
  * A hole drawn to touch the line round it, or another hole, comes with numbers a few millionths of a mm out (crossings are rounded, a corner on a rim is moved onto it), and the kernel could not take that:
  * a round hole that ran past a side made a face whose boundaries cross, drawn and exported with no top and bottom; a side split at the touch and left a hair bent made the holed figure no solid.
- * The point is put back on its straight side (or, where arcs meet, onto the circle), and such a circle is made that hair smaller, so that it only touches. Only figures with holes are changed.
+ * The point is put back on its straight side (or, where arcs meet, onto the circle), and such a circle is made that hair smaller, so that it only touches. What is worked out is found in figures with holes,
+ * and then given to every sketch of the graph that has that point or that circle on that plane: the disc that fills the hole stays the size of the hole (a disc left larger than it was taken as cutting the ring away).
  */
 export function easeTouching(ops: KernelOp[]): KernelOp[] {
   const at = new Map(ops.map((o, i) => [o.id, i]));
-  const out = ops.slice();
+  const points = new Map<string, P>(), radii = new Map<string, number>();
+  const plane = (op: KernelOp): string => JSON.stringify((op as unknown as { frame?: unknown }).frame ?? null);
+  const pointKey = (op: KernelOp, p: P): string => `${plane(op)}${p[0]},${p[1]}`;
+  const circleKey = (op: KernelOp): string => { const c = op as unknown as Sketch; return `${plane(op)}${c.at},${c.radius}`; };
   const ease = (f: { profile?: string; holes?: string[] }): void => {
     if (!f.holes?.length || !f.profile) return;
-    const loops = [f.profile, ...f.holes].flatMap((id) => { const i = at.get(id); return i === undefined ? [] : [i]; });
-    for (const i of loops) out[i] = straightened(out[i]!);
-    for (const i of loops.slice(1)) {
-      const c = out[i] as unknown as Sketch;
+    const ids = [f.profile, ...f.holes].flatMap((id) => { const i = at.get(id); return i === undefined ? [] : [i]; });
+    const loops = ids.map((i) => straightened(ops[i]!));
+    for (let h = 1; h < loops.length; h++) {
+      const c = loops[h] as unknown as Sketch;
       if (c.shape !== "circle" || !c.at || typeof c.radius !== "number") continue;
-      for (const k of loops) if (k !== i) out[k] = onCircle(out[k]!, c.at, c.radius);
+      for (let k = 0; k < loops.length; k++) if (k !== h) loops[k] = onCircle(loops[k]!, c.at, c.radius);
       let r = c.radius;
-      for (const k of loops) if (k !== i) for (const q of outline(out[k]!)) r -= past(c.at, r, q);
-      if (r < c.radius) out[i] = { ...out[i]!, radius: r } as KernelOp;
+      for (let k = 0; k < loops.length; k++) if (k !== h) for (const q of outline(loops[k]!)) r -= past(c.at, r, q);
+      if (r < c.radius) { loops[h] = { ...loops[h]!, radius: r } as KernelOp; const key = circleKey(ops[ids[h]!]!); radii.set(key, Math.min(r, radii.get(key) ?? r)); }
     }
+    ids.forEach((i, k) => {
+      const was = (ops[i] as unknown as Sketch).points, now = (loops[k] as unknown as Sketch).points;
+      was?.forEach((p, n) => { const q = now![n]!; if (q !== p) points.set(pointKey(ops[i]!, p), q); });
+    });
   };
   for (const o of ops) { const f = o as unknown as { profile?: string; holes?: string[]; also?: { profile?: string; holes?: string[] }[] }; ease(f); f.also?.forEach(ease); }
-  return out;
+  if (!points.size && !radii.size) return ops;
+  return ops.map((op) => {
+    if (op.type !== "sketch") return op;
+    const o = op as unknown as Sketch;
+    if (o.shape === "circle") { const r = radii.get(circleKey(op)); return r === undefined ? op : ({ ...op, radius: r } as KernelOp); }
+    if (!o.points?.some((p) => points.has(pointKey(op, p)))) return op;
+    return { ...op, points: o.points.map((p) => points.get(pointKey(op, p)) ?? p) } as KernelOp;
+  });
 }
 
 /** The ids of the operations made from a figure that has a hole touching its outline or another of its holes. */

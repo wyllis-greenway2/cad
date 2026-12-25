@@ -76,3 +76,23 @@ test("a circle a hair past a side is made that hair smaller; one clear of it, or
   assert.equal(radius(7.9), 2);
   assert.equal(radius(9), 2);
 });
+
+test("the disc that fills an eased hole stays the size of the hole: extruding both gives the whole plate, not the disc alone", async () => {
+  for (const over of [3e-6, 1e-5, 5e-5]) {
+    const s = open([lines(1, [[0, 0], [40, 0], [40, 20], [0, 20]], true), circle(2, [20, 5 - over], 5)]);
+    const faces = Object.values(scene(s).parts).filter((p) => p.kind === "face" && /^d\/(loop|disk)/.test(p.ref));
+    const st = startOp(scene(s), faces.map((f) => f.ref), "extrude");
+    assert.ok(st.ok);
+    const out = runOp(s, { ...st.op, value: 6 });
+    assert.ok(out);
+    await whole(out.session, `past by ${over}`);
+    const m = await kernel.exportMesh(graphOf(out.session.history.scene), { tolerance: 0.01, angular: 0.2 });
+    assert.ok(m.ok);
+    let v = 0;
+    for (let t = 0; t < m.triangles.length; t += 3) {
+      const [a, b, c] = [0, 1, 2].map((k) => [0, 1, 2].map((i) => m.vertices[3 * m.triangles[t + k]! + i]!)) as [number[], number[], number[]];
+      v += (a[0]! * (b[1]! * c[2]! - b[2]! * c[1]!) - a[1]! * (b[0]! * c[2]! - b[2]! * c[0]!) + a[2]! * (b[0]! * c[1]! - b[1]! * c[0]!)) / 6;
+    }
+    assert.ok(Math.abs(v - 40 * 20 * 6) < 0.1, `past by ${over}: volume ${v}`);
+  }
+});
