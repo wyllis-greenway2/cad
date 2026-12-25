@@ -41,7 +41,7 @@ export interface BubbleHandlers {
   /** a new number for a constraint */
   set(id: string, value: number): void;
   /** the value of a name or a formula of the model's parameters (millimetres, degrees), or why it has none (`dec_named_parameters`, `in_2691` question 12 a) */
-  formula?(text: string): number | string;
+  formula?(text: string, angle?: boolean): number | string;
   /** a dimension's number is tied to the name or formula typed into its box; with no id, the measure of the selection is locked at it and tied */
   link?(id: string | null, text: string): void;
   /** lock the measure of the selection at a number */
@@ -300,7 +300,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
     // A parameter's name or a formula of names in place of the number (`dec_named_parameters`, `in_2691` question 12 a): the dimension is tied to it and follows when the parameter changes. For a dimension of a sketch
     // and for the measure that would become one; not a mate's number nor the tape's. Its value (millimetres or degrees, as the parameters are), why it has none, or null when the box holds no name.
     const ties = !!h.formula && !!h.link && (a.relationId ? !a.kind.startsWith("mate:") : a.id === "measure" && !a.measureId);
-    const named = (text: string): number | string | null => (ties && typedSize(text, a.unit === "mm") === null && /[A-Za-z_]|^\s*=/.test(text) ? h.formula!(text) : null);
+    const named = (text: string): number | string | null => (ties && typedSize(text, a.unit === "mm") === null && /[A-Za-z_]|^\s*=/.test(text) ? h.formula!(text, a.unit === "deg") : null);
     const finish = (keep: boolean) => {
       if (done) return;
       done = true;

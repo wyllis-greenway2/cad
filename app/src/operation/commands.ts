@@ -21,7 +21,8 @@ import { gridOf } from "./drawing.ts";
 import { fieldKey, gridProblem } from "./titlegrid.ts";
 import { isSheetSize, isViewDir } from "./drawing.ts";
 import { bumpCounter, figureRefs, usesFigures, isSuppressed } from "./scene.ts";
-import { renameParameter, setParameter, removeParameter, linkParam, unlinked, linkRelation, relationUnlinked } from "./paramscene.ts";
+import { renameParameter, setParameter, removeParameter, linkParam, unlinked, linkRelation, relationUnlinked, refreshParameters } from "./paramscene.ts";
+import { learn } from "./paramtypes.ts";
 import { addGroup, removeGroup, withoutParts } from "./groups.ts";
 import { stretchScene } from "./stretch.ts";
 import { regionsOf } from "./regions.ts";
@@ -96,7 +97,7 @@ export type Command =
   /** the eyes of sketches turned on or off (`in_2079`): by sketch id; how the model is looked at, not a step */
   | { type: "sketchEyes"; set: Record<string, boolean | null> } // (null: the person's eye is forgotten, the usual rule again)
   /** a named parameter is given a formula, or made (`dec_named_parameters`); the numbers tied to it are made again */
-  | { type: "setParameter"; name: string; expr: string }
+  | { type: "setParameter"; name: string; expr: string; as?: "in" | "length" }
   /** a parameter is taken away (refused while a formula or a step uses it) */
   | { type: "removeParameter"; name: string }
   /** a number of a step is tied to a formula (`expr`), or let go (`null`: it keeps the value it has) */
@@ -533,7 +534,7 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
       return r.ok ? ok(bumpCounter(r.value, c.id)) : r;
     }
     case "ungroup": return removeGroup(s, c.id);
-    case "setParameter": return setParameter(s, c.name, c.expr);
+    case "setParameter": return setParameter(s, c.name, c.expr, c.as);
     case "removeParameter": return removeParameter(s, c.name);
     case "linkParam": return linkParam(s, c.id, c.key, c.expr);
     case "linkRelation": return linkRelation(s, c.id, c.expr);
@@ -663,7 +664,10 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
     case "renameParameter": return renameParameter(s, c.from, c.to);
     case "setFits": { // (the surface clearances, whole: `dec_clearance_tool`)
       if (!fitsFrom(c.fits)) return ok(s); // (a project from the first trial of the tool has another shape: it opens, without those clearances)
-      return ok({ ...s, fits: isUnused(c.fits) ? undefined : c.fits });
+      // (a parameter taken as a clearance is a length from here on, `paramtypes.ts`)
+      const learned = c.fits.clearances.reduce((x, n) => learn(x, n, "length"), s);
+      const set = { ...learned, fits: isUnused(c.fits) ? undefined : c.fits };
+      return ok(learned.parameters === s.parameters ? set : refreshParameters(set));
     }
     case "setClearance": return Number.isFinite(c.value) && c.value >= 0 ? ok({ ...s, clearance: c.value || undefined }) : err("the clearance is a distance of nothing or more");
     case "pattern": { const r = addPattern(s, { id: c.id, kind: c.kind, parts: c.parts, plane: c.plane, params: c.params, ...(c.path ? { path: c.path } : {}) }); return r.ok ? ok(bumpCounter(r.value, c.id)) : r; }

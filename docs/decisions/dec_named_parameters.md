@@ -3,7 +3,7 @@ id: dec_named_parameters
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3024, in_612, in_613, in_623, in_2691, in_2696, in_2698
+human_input: in_3024, in_612, in_613, in_623, in_2691, in_2696, in_2698, in_3488
 date: 2026-11-16
 depends_on:
   - dec_model_panel: the parameters are a tab of that panel
@@ -46,6 +46,12 @@ depends_on:
 - No test was written and nothing was run; a page check of each of the five points is the owner's to ask for.
 
 **Since (`in_3017`; the AI's own, not reviewed by the owner; no test run): a formula in a pocket's depth.** A name or formula typed for the depth of a step that goes inward, at its pencil or in its box in the History list, is tied the way the step goes: kept as `-(wall)`, shown in the box as `wall` (`formulaGoesWithStep`, `formulaShown` in `operation/scene.ts`), so the pocket stays a pocket when the parameter changes, and a second name typed there is tied the same way. A minus typed is the other way. A formula an old file keeps with its own sign is shown and taken as it is. See `dec_step_reopen`, "The pencil's number is the step's own".
+
+**Types, found automatically (`in_3488`, answer 22).** The owner: yes to named values being sorted into types, "so each drop-down shows only the ones that fit". The types are length, angle, plain number (a count or a factor) and clearance. How it is done is the AI's choice (`operation/paramtypes.ts`):
+- Nothing is chosen. A parameter is what follows it: a step's number or a sketch's dimension (an angle, a scale's factor, else a length), the clearance list, or a formula that names it (names in a sum are what the sum is; in a product or a quotient of lengths one side is the length and the other a plain number; what a sine is taken of is an angle). What was found is kept in the file (`Scene.paramTypes`), so a tie taken away does not change it.
+- The one drop-down that lists parameters, Clearance, leaves out angles and plain numbers. A length, and one that nothing has used yet, stays in it.
+- In inches, a new parameter typed as a plain number is kept as typed (`Scene.paramInches`) until something uses it: used as a length it is turned into millimetres, used as an angle or a number it stays. Until then the list shows it with no unit. With a unit typed (`2in`, `10mm`) it is a length at once.
+- A file from before has neither record and opens as it did; a parameter there that nothing uses is taken as a length, as before. A build from before reads a file with a parameter still as typed as millimetres.
 
 ## Rationale
 

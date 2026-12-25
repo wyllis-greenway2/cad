@@ -141,7 +141,7 @@ export type Intent =
   | { type: "stepMove"; id: string; before: string | null }
   | { type: "stepSet"; id: string; key: string; value: number; /** given with Enter, not by leaving the box: when it is made the step's numbers are closed, and a model shown at that step goes back to the end (`in_3017`) */ entered?: true }
   | { type: "stepLink"; id: string; key: string; expr: string; entered?: true }
-  | { type: "paramSet"; name: string; expr: string }
+  | { type: "paramSet"; name: string; expr: string; as?: "in" | "length" }
   /** a press in the surface clearance tool's window (`dec_clearance_tool`) */
   | { type: "fit"; op: string; name?: string }
   | { type: "rename"; id: string; name: string }

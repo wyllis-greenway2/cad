@@ -106,6 +106,20 @@ export function exprTyped(text: string): string {
   const mm = typedLength(text);
   return mm === null ? text : String(Math.round(mm * 1e9) / 1e9 + 0);
 }
+/**
+ * What is typed for a named parameter, as the command takes it. A plain number typed in inches is kept as typed until a use says whether it is a length or an angle (`as: "in"`, `paramtypes.ts`), so an angle is never
+ * multiplied by 25.4; one with a unit is a length. `type` is what the parameter is known to be (null: not known yet); `pending`: it still holds a number as it was typed in inches.
+ */
+export function paramEntry(text: string, type: string | null = null, pending = false): { expr: string; as?: "in" | "length" } {
+  const t = text.trim();
+  if (type === "angle" || type === "number") return { expr: t };
+  if (typedNumber(t) !== null) {
+    if (pending || (units.system === "in" && type === null)) return { expr: String(typedNumber(t)), as: "in" };
+    return { expr: exprTyped(t) };
+  }
+  const expr = exprTyped(t);
+  return expr !== t || /\d\s*(mm|cm|m|in|"|')$/i.test(t) ? { expr, as: "length" } : { expr };
+}
 /** The units a length may carry after its number, as the model's millimetres (`in_2578`; read in every length box, not only a dimension's, `in_2691` question 11 a). */
 const UNIT_MM: Record<string, number> = { mm: 1, cm: 10, m: 1000, in: MM_PER_INCH, '"': MM_PER_INCH };
 /** Feet and inches typed (`5'-3 1/2"`, `5'3`, `5'`, `-2'`) or a mixed number (`1 3/8"`) as inches; null when it is not one yet. The inches part may be a number, a fraction, a mixed number or a sum. */
