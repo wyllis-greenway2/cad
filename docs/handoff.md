@@ -10993,3 +10993,7 @@ The comparison of restored parts with their originals, finished (7 shapes, 23 li
 ## Handoff 3037 — 2026-12-25
 
 `in_3478`: checked what trim and box users actually need; both rated too hopefully before (note in `niche_rivals.md`). No app code, no tests; `check_docs` run.
+
+## Handoff 3038 — 2026-12-25
+
+`in_3479`: the Original arrow is gone; the number bubble stands as usual and only Clearance has an arrow (`ui/fitbubbles.ts`, `main.ts`). Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
