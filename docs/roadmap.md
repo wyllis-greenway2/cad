@@ -4,6 +4,8 @@ Phases come from the human's blueprint (section 17). This file only tracks what 
 Update it at the end of each session.
 
 ## Now
+
+- **Speed, what is still open:** start at `docs/reviews/speed_open_2026-12-25.md`.
 - **Skip fix checked in a headless page (`in_3513`, 2026-12-25):** worked on desktop and phone size. **Seen, not mended:** with a push/pull on the moved body, changing an earlier cut so the body is gone leaves three rows red while the bar says only "That body is not there any more" (no step named, no undo offered; looks older than the skip fix, not compared with the main line).
 - **Skip fix, stage 1 (`in_3512`, `dec_skip_broken_step`):** a move, turn or scale whose body is gone is skipped, marked and said, and the rest is built; files say what is not in them. **Not run:** typecheck and the file checks only; `app/test/skipbroken.test.ts` waits for a testing session, and nothing was seen in a page. **Left:** other kinds of step still stop the chain (owner to be asked); stage 2, choose the object again.
 - **Overnight run, last fixes (2026-12-25):** a ring or other holed figure with a line touching a hole meshes all its faces again; a zero-thickness wall is said; a restore leaves out a gear step; four faults seen in a browser walk. **Left:** touching holes in revolve, sweep and loft not tried; one approximate chamfer on two touching holes leaves edges shared by more than two triangles (not looked into).

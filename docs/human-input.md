@@ -14826,3 +14826,7 @@ Answering "Should I look into the three test files another session's change left
 Answering "Should I run a targeted page check on line art?" (`dec_scan_line_art`).
 
 > Run page check
+
+## in_3524 — 2026-12-25 — directive
+
+> and are your findings of what is slow left recorded so if we want to work on this again in the future we can remember?
