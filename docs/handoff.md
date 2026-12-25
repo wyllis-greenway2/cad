@@ -11112,4 +11112,4 @@ The owner approved keeping the "Keep it" button (`in_3491`); `dec_keep_unsure_ch
 
 ## Handoff 3067 — 2026-12-25
 
-`in_3491`: looked into the live-against-reopen difference (roadmap, "## Now", item (d)). It comes from sketch planes written as raw face names; the drawing tools do not write them, so an ordinary user is very unlikely to meet it (checked in part, not proven). No app code changed. **Next:** the owner chooses a fix or leaves it noted.
+`in_3500`: looked into the live-against-reopen difference (roadmap, "## Now", item (d)). It comes from sketch planes written as raw face names; the drawing tools do not write them, so an ordinary user is very unlikely to meet it (checked in part, not proven). No app code changed. **Next:** the owner chooses a fix or leaves it noted.
