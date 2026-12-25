@@ -1873,7 +1873,10 @@ const OPS = {
     if (op.restore) {
       const off = String(op.off ?? "").split(",").filter(Boolean).map(Number);
       let solids;
-      try { solids = restoredSolids(String(op.data), off); }
+      try {
+        solids = restoredSolids(String(op.data), off);
+        if (!solids.every((sd) => drawable(sd))) throw new Error("a face of the restored part cannot be drawn"); // (the safety net: it stays a mesh, `dec_push_safety_net`)
+      }
       catch (e) {
         const meshes = smoothedShells(String(op.data), off);
         if (!meshes) throw e;
@@ -3575,6 +3578,18 @@ function allFacesMesh(shape, before) {
     return ok;
   } catch { return true; }
 }
+/** Whether every face of a body can be drawn. A body of very many faces has only the ones that are new since `before` tried (all of them, when there is no `before`). */
+function drawable(shape, before) {
+  try {
+    if (!before || facesOf(shape).length <= 400) return allFacesMesh(shape, before);
+    const known = new Set(facesOf(before).map((f) => f.hashCode));
+    const ok = facesOf(shape).filter((f) => !known.has(f.hashCode)).every((f) => f.mesh({ tolerance: 0.5, angularTolerance: 0.5 }).triangles.length > 0);
+    try { getOC().BRepTools.Clean(shape.wrapped, true); } catch { /* nothing to free */ }
+    return ok;
+  } catch { return true; }
+}
+/** The operations that move a face of a body that is there. */
+const PULLS = new Set(["faceExtend", "faceExtrude", "faceTilt", "cylRadius", "cylMove"]);
 /** A body of fewer faces than this is meshed whole to see every face comes out (cheap); a body of more has only the faces a boolean made tried (`allFacesMesh`). */
 const ALL_MESHED_BELOW = 40;
 /** A plain cut of a shape by a tool, checked as `cutChecked` is: made again with the fuzzy boolean when a face of the result cannot be meshed (`in_1371`). */
@@ -5964,6 +5979,8 @@ export function compile(graph, quick = false, enough = null) {
       const skipChecks = quick && value.kind === "solid" && !rigid;
       if (value.kind === "solid" && !rigid && !skipChecks && !value.checked && !isValidSolid(value.shape)) throw new Error("kernel returned an invalid solid");
       if (value.kind === "solid" && !rigid && !skipChecks && !value.noCross && crossesItself(value.shape, op.target && results.get(op.target)?.value?.kind === "solid" ? results.get(op.target).value.shape : null)) throw new Error("that would make the body pass through itself (one part of it goes through another)");
+      // the safety net of a push / pull: a body the check above passes can still have a face that cannot be drawn, and shows as a hole in the part; the pull is refused and the part stays as it was (`dec_push_safety_net`)
+      if (value.kind === "solid" && !skipChecks && PULLS.has(op.type) && !drawable(value.shape, op.target && results.get(op.target)?.value?.kind === "solid" ? results.get(op.target).value.shape : null)) throw new Error("kernel returned an invalid solid");
       checkMs = performance.now() - tC;
       const fromRough = rough || (quick && !!value.unproven);
       const unchecked = fromRough || (skipChecks && !value.checked);

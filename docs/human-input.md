@@ -14598,3 +14598,9 @@ Surface clearance: the original surface keeps its usual pull arrow and number; o
 > okay run a targeted test please
 
 (authorizes a targeted check of the three naming fixes: their new tests, the naming tests that bear on them, and the three cases in the app; not the full suite.)
+
+## in_3482 — 2026-12-25 — approval
+
+(to: add a safety net that refuses a restore or a pull whose result is not whole, and refuse the push of a rounded edge past its radius)
+
+> yes, add the safety net and refuse that push, then can you please explore and stress test the part doctor with many more parts and operations and situations
