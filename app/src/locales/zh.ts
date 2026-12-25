@@ -6758,7 +6758,6 @@ export const ZH: Record<string, string> = {
   "Select a face, then pull its arrow. Plus adds material.": "选择一个面，然后拖动箭头。正值增加材料。",
   "the clearance group {0} uses {1}": "间隙组 {0} 使用 {1}",
   "parameter {0} already exists": "参数 {0} 已存在",
-  "Click to rename": "单击重命名",
   "Change clearance for all {0} of group {1}?": "更改组 {1} 中全部 {0} 个面的间隙？",
   "No, start as new group": "否，另起新组",
   "+ New clearance": "+ 新间隙",

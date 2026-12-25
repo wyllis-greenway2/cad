@@ -6758,7 +6758,6 @@ export const JA: Record<string, string> = {
   "Select a face, then pull its arrow. Plus adds material.": "面を選び、矢印を引いてください。プラスは肉を足します。",
   "the clearance group {0} uses {1}": "クリアランスグループ {0} が {1} を使っています",
   "parameter {0} already exists": "パラメーター {0} は既にあります",
-  "Click to rename": "クリックで名前を変更",
   "Change clearance for all {0} of group {1}?": "グループ {1} の {0} 面すべてのクリアランスを変えますか？",
   "No, start as new group": "いいえ、新しいグループにする",
   "+ New clearance": "+ 新しいクリアランス",

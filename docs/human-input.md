@@ -14705,20 +14705,70 @@ The answer to "Should I look into the older fault where a saved file can reopen 
 
 > Look into reopen fault
 
-## in_3501 — 2026-12-25 — approval
+## in_3501 — 2026-12-25 — directive
+> okay so then what do we have available, that would need cad, and is very underserved?
+
+## in_3502 — 2026-12-25 — directive
+(answering "Shall I run a targeted test of the new keys?")
+
+> Test the keys
+
+## in_3503 — 2026-12-25 — directive
+> hmm this seems pretty sparse, so let me ask you, if you were to launch this cad app, how would you do it? Take some time and think about it and see if you can figure out a specific position, market niche to first launch, something with good grip because it is really needed.
+
+## in_3504 — 2026-12-25 — directive
+Surface clearance: edges are picked where the grey body shows them; renaming in the clearance lists as in the History rows (with a screenshot of an edge lit inside a hole).
+
+> Okay a few more problems, I noticed that the edge doesn't select the edge of the grey body, it selects an edge floating in space back where the grey body used to be. Also it is really hard to select a group or clearance from the drop down because it instantly just goes to changing the name on most areas you can click on. Lets have it reuse the same rename code that history rows use where you need to double click or long press in order to get into the rename area.
+
+## in_3505 — 2026-12-25 — approval
+Answering "Which should come next, checking the freeze fix or starting the video prototype?" (`dec_scan_part`).
+
+> Check the freeze fix
+
+## in_3506 — 2026-12-25 — preference
+Sent with five pictures (two kittens, a pencil drawing of a face, two wood carvings).
+
+> I am wondering about the versatility of this too. So here are all the things I think users would want to do. I think you would want to get actuall profiles of 3d objects, some flat in single pictures, some 3d with video. However there are basically two types that I can think of. There are geometric types, and then organic types. For example a gasket is a geometric type of flat 2d sketch, but a drawing of someones face, or a photo of kittens is organic. There is something similar for 3d, a coffee mug is geometric but a statue bust is organic.
+>
+> So for the image side, I think people would either want to capture the profile of a part to extrude and make a real gasket or profile etc? Then another would be to I think basically edge detect an image, this one is probably much harder I guess? and it would probably want to be a parallel pathway to the geometric one because it would be harmful to try to apply perfection filters and guess where a perfect circle is on a cat and which parts are symmetric etc. So how do we capture this? should it be a seperate system? or is it really just the beginning stage of the same system before any cleanup filters are applied at all? In either case, what would a good cat photo to sketch tool need? it still needs some kind of knob to adjust what it wants for edge detection and not, cleanup shadows and noise etc? Only capture continuous lines etc? I dunno? What do you think a person would want? and what about raster or things for laser where you dont really want a sketch at all, you want to engrave the entire image? Or Maybe something similar for 3d for example you want a photograph of a carving, and then exted that into 3d shape so a cnc mill can carve the carving? That is another example of an organic shape and that is kind of inbetween the 2d flat system and the 3d video system? or maybe anyththing 3d including a carving should go full video or multiple images? What if a user wants to 3d something they only have one image of? like for example an image of a egg and dart carving pattern or panel carving etc?
+
+## in_3507 — 2026-12-25 — approval
+
+(to: go ahead with all five: try the file doctor on files from other programs, try it in the app in a browser, sort and fix the parts that do not convert, the hangs and long waits, and the smaller items; a round wall pushed in is to delete the body only when the wall is the whole body, else be refused)
+
+> Do all five
+
+## in_3508 — 2026-12-25 — approval
+Answering "Should I prototype line art on your pictures next?" (`q_photo_to_cad`).
+
+> Prototype line art
+
+## in_3509 — 2026-12-25 — directive
+(answering "Fix the oversize pie slices on non-round parts next?")
+
+> Fix pie slices
+
+## in_3510 — 2026-12-25 — approval
 
 After the AI went over the overnight choices it thought the owner should see (`docs/reviews/overnight_choices_2026-12-25.md`). The open questions there, question 3 among them, are not answered by this.
 
 > okay thank you for your work! All the choices look good I think, what next?
 
-## in_3502 — 2026-12-25 — directive
+## in_3511 — 2026-12-25 — directive
 
 The answer to "Should I build the skip-the-broken-step fix while you try the app?" (question 3 of `in_3488`). The AI had described it: today one step that cannot be done takes down everything that depends on it; first build the rest anyway and mark the broken step, then add a way to see why and pick the object again.
 
 > Build the skip fix
 
-## in_3503 — 2026-12-25 — approval
+## in_3512 — 2026-12-25 — approval
 
 Answering "May I run the related tests and a browser check for the skip fix?", by choosing the offered answer.
 
 > Run the skip tests
+
+## in_3513 — 2026-12-25 — approval
+
+Answering "Should I merge the skip fix into the main branch?", by choosing the offered answer.
+
+> Merge the skip fix

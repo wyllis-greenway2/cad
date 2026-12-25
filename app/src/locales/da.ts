@@ -6758,7 +6758,6 @@ export const DA: Record<string, string> = {
   "Select a face, then pull its arrow. Plus adds material.": "Vælg en flade, træk så dens pil. Plus tilføjer materiale.",
   "the clearance group {0} uses {1}": "frigangsgruppen {0} bruger {1}",
   "parameter {0} already exists": "parameteren {0} findes allerede",
-  "Click to rename": "Klik for at omdøbe",
   "Change clearance for all {0} of group {1}?": "Skift frigang for alle {0} i gruppen {1}?",
   "No, start as new group": "Nej, start en ny gruppe",
   "+ New clearance": "+ Ny frigang",

@@ -6758,7 +6758,6 @@ export const ES: Record<string, string> = {
   "Select a face, then pull its arrow. Plus adds material.": "Elija una cara y tire de su flecha. Positivo añade material.",
   "the clearance group {0} uses {1}": "el grupo de holgura {0} usa {1}",
   "parameter {0} already exists": "el parámetro {0} ya existe",
-  "Click to rename": "Clic para renombrar",
   "Change clearance for all {0} of group {1}?": "¿Cambiar la holgura de las {0} del grupo {1}?",
   "No, start as new group": "No, empezar un grupo nuevo",
   "+ New clearance": "+ Nueva holgura",

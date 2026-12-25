@@ -6758,7 +6758,6 @@ export const FI: Record<string, string> = {
   "Select a face, then pull its arrow. Plus adds material.": "Valitse pinta ja vedä sen nuolta. Plus lisää ainetta.",
   "the clearance group {0} uses {1}": "välysryhmä {0} käyttää: {1}",
   "parameter {0} already exists": "parametri {0} on jo olemassa",
-  "Click to rename": "Nimeä uudelleen napsauttamalla",
   "Change clearance for all {0} of group {1}?": "Muutetaanko ryhmän {1} kaikkien {0} välys?",
   "No, start as new group": "Ei, aloita uusi ryhmä",
   "+ New clearance": "+ Uusi välys",

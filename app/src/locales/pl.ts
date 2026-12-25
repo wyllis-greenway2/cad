@@ -6758,7 +6758,6 @@ export const PL: Record<string, string> = {
   "Select a face, then pull its arrow. Plus adds material.": "Wybierz ścianę i pociągnij strzałkę. Plus dodaje materiał.",
   "the clearance group {0} uses {1}": "grupa luzu {0} używa {1}",
   "parameter {0} already exists": "parametr {0} już istnieje",
-  "Click to rename": "Kliknij, by zmienić nazwę",
   "Change clearance for all {0} of group {1}?": "Zmienić luz wszystkich {0} z grupy {1}?",
   "No, start as new group": "Nie, zacznij nową grupę",
   "+ New clearance": "+ Nowy luz",

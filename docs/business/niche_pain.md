@@ -277,3 +277,15 @@ The AI's grouping of all 229 jobs. "Underserved" here means pain 3 or more and u
 | Make a mould, stamp or die | 20 | 6 | 80,000 | 2 14 20 27 56 60 112 113 128 132 134 135 143 150 163 167 168 169 201 213 |
 | Keep a master's shapes or record an old object | 15 | 2 | 7,000 | 5 115 121 127 179 181 191 192 209 211 216 219 220 221 224 |
 | Tuned instruments and calculated shapes | 11 | 1 | 3,000 | 87 88 91 142 147 176 194 200 85 90 111 |
+
+## Jobs that need a 3D model and were rated very underserved, challenged (`in_3501`)
+
+One search each; the AI's reading. None stayed "very underserved" and within reach.
+
+| # | Niche | Found | Still open | Unserved now | What the app lacks |
+|---|---|---|---|---|---|
+| 76 | Fountain pen threads | open OpenSCAD pen projects with thread generators | working out an unknown thread (starts, pitch) and a test piece | 3 | threads |
+| 112 | Wagashi moulds | carvers from about 7,200 yen; NC cutting services | a shop making its own from a drawing | 3 | relief and mould tools |
+| 134 | Batik stamps | university research, one Android app (D-Batik) | little shown; demand unproven | 3 | pattern repeat, relief |
+| 45 | Ski boot buckles | many free and paid files | models with no file | 2 | nothing essential |
+| 179 | Saddle trees | research only, no finished program | real, but needs horse-back scanning; a bad fit could hurt the animal | 4 | scanning, surfaces |

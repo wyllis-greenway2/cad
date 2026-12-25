@@ -5457,12 +5457,14 @@ function splitGrid(op, ctx) {
     for (const [dia, depth] of [[dowel.dia, dowel.depth], [dowel.dia * 0.6, dowel.depth * 0.67]]) {
       const wall = Math.min(dowel.wall, Math.max(0.6, dia * 0.3)), room = dia / 2 + wall;
       const spots = [];
+      let trials = 0; // (of material checks alone: a place another hole has taken costs next to nothing to pass over)
       // the hole for a dowel at `p`, when it has material all round it on both sides and no other hole is there
       const fits = (p) => {
         const d = joint.way(p);
         const half = d.map((x) => Math.abs(x) * depth + room * Math.sqrt(Math.max(0, 1 - x * x)));
         const box = [p.map((x, k) => x - half[k]), p.map((x, k) => x + half[k])];
         if ([...from.boxes, ...to.boxes].some((q) => overlaps(box, q))) return false;
+        trials++;
         if (measureVolume(t.clone().intersect(makeCylinder(room, 2 * depth, p.map((x, k) => x - d[k] * depth), d))) < 0.98 * 2 * Math.PI * room * room * depth) return false;
         spots.push({ p, d });
         from.boxes.push(box); to.boxes.push(box);
@@ -5473,9 +5475,9 @@ function splitGrid(op, ctx) {
         // the first well out from the middle of the joint, the second as far from the first as there is room for
         const centre = [0, 1].map((k) => open.reduce((s, q) => s + q.at[k], 0) / open.length);
         const farthest = (from2) => open.map((q) => ({ q, far: Math.hypot(q.at[0] - from2[0], q.at[1] - from2[1]) })).sort((x, y) => y.far - x.far).map((x) => x.q);
-        let first = null, trials = 0;
-        for (const q of farthest(centre)) { if (trials++ >= 10) break; if (fits(joint.from2d(q.at))) { first = q; break; } }
-        if (first) for (const q of farthest(first.at)) { if (trials++ >= 20) break; if (fits(joint.from2d(q.at))) break; }
+        let first = null;
+        for (const q of farthest(centre)) { if (trials >= 10) break; if (fits(joint.from2d(q.at))) { first = q; break; } }
+        if (first) for (const q of farthest(first.at)) { if (trials >= 20) break; if (fits(joint.from2d(q.at))) break; }
       }
       for (const { p, d } of spots) {
         const reach = depth + dowel.clearance;

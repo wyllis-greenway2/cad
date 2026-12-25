@@ -6758,7 +6758,6 @@ export const HI: Record<string, string> = {
   "Select a face, then pull its arrow. Plus adds material.": "एक फलक चुनें, फिर उसका तीर खींचें। धन से पदार्थ बढ़ता है।",
   "the clearance group {0} uses {1}": "क्लीयरेंस समूह {0}, {1} इस्तेमाल करता है",
   "parameter {0} already exists": "पैरामीटर {0} पहले से है",
-  "Click to rename": "नाम बदलने के लिए क्लिक करें",
   "Change clearance for all {0} of group {1}?": "समूह {1} के सभी {0} का क्लीयरेंस बदलें?",
   "No, start as new group": "नहीं, नया समूह शुरू करें",
   "+ New clearance": "+ नया क्लीयरेंस",

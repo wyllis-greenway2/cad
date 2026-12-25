@@ -6758,7 +6758,6 @@ export const EN: readonly string[] = [
   "Select a face, then pull its arrow. Plus adds material.",
   "the clearance group {0} uses {1}",
   "parameter {0} already exists",
-  "Click to rename",
   "Change clearance for all {0} of group {1}?",
   "No, start as new group",
   "+ New clearance",

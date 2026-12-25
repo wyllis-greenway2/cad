@@ -6758,7 +6758,6 @@ export const TH: Record<string, string> = {
   "Select a face, then pull its arrow. Plus adds material.": "เลือกผิว แล้วดึงลูกศร ค่าบวกคือเพิ่มเนื้อวัสดุ",
   "the clearance group {0} uses {1}": "กลุ่มระยะเผื่อ {0} ใช้ {1}",
   "parameter {0} already exists": "มีพารามิเตอร์ {0} อยู่แล้ว",
-  "Click to rename": "คลิกเพื่อเปลี่ยนชื่อ",
   "Change clearance for all {0} of group {1}?": "เปลี่ยนระยะเผื่อของทั้ง {0} ในกลุ่ม {1} หรือไม่",
   "No, start as new group": "ไม่ เริ่มกลุ่มใหม่",
   "+ New clearance": "+ ระยะเผื่อใหม่",

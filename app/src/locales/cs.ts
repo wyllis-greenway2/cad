@@ -6758,7 +6758,6 @@ export const CS: Record<string, string> = {
   "Select a face, then pull its arrow. Plus adds material.": "Vyberte plochu a táhněte šipku. Plus přidává materiál.",
   "the clearance group {0} uses {1}": "skupina vůle {0} používá {1}",
   "parameter {0} already exists": "parametr {0} už existuje",
-  "Click to rename": "Kliknutím přejmenujete",
   "Change clearance for all {0} of group {1}?": "Změnit vůli všech {0} ve skupině {1}?",
   "No, start as new group": "Ne, začít novou skupinu",
   "+ New clearance": "+ Nová vůle",

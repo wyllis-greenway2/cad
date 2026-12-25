@@ -2,7 +2,8 @@
 // It only draws and says what was pressed; what a press does is `interaction/fits.ts`.
 import { COARSE, WINDOW_ROW, ROW_HOVER, ROW_LIT, ROW_ICONS, squareButton, pillShape, squareHover, fieldCss } from "./look.ts";
 import { textButton } from "./look.ts";
-import { sectionTitle } from "./panelkit.ts";
+import { sectionTitle, renameBox } from "./panelkit.ts";
+import { settings } from "../shared/settings.ts";
 import { plainField } from "./plainfield.ts";
 import { iconSvg } from "./icons.ts";
 import { C, CONTROL, PAD, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, lineOf } from "../shared/style.ts";
@@ -78,6 +79,9 @@ function unitOf(c: FitData["clearanceRows"][number]): HTMLElement[] {
   return [u];
 }
 
+/** how long a click on a name waits for the second click of a double click, ms */
+const DOUBLE_CLICK_MS = 300;
+
 /** how far each list was scrolled, kept over the panel being drawn again */
 const scrolled: Record<string, number> = {};
 
@@ -95,28 +99,27 @@ function rowOf(active: boolean, press: () => void): HTMLDivElement {
   row.addEventListener("click", press);
   return row;
 }
-/** a row's name: a click on it puts a box there to type another (Enter keeps it, Escape leaves it) */
-function nameOf(text: string, rename: ((to: string) => void) | null): HTMLSpanElement {
+/** a row's name: a click on it is a click on the row; a double click, or a finger held on it, opens the box that renames it, as in the History list */
+function nameOf(text: string, rename: ((to: string) => void) | null, press: (() => void) | null = null): HTMLSpanElement {
   const label = document.createElement("span");
   label.textContent = text;
   label.style.cssText = "flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
-  if (!rename) return label;
-  label.style.cursor = "text";
-  label.title = "Click to rename";
+  if (!rename || !press) return label;
+  label.title = COARSE ? "Double tap to rename" : "Double click to rename";
+  let wait: ReturnType<typeof setTimeout> | null = null, hold: ReturnType<typeof setTimeout> | null = null, held = false;
+  const open = (): void => { if (wait !== null) clearTimeout(wait); wait = null; renameBox(label, text, rename); };
+  const letGo = (): void => { if (hold !== null) clearTimeout(hold); hold = null; };
+  // (choosing shuts the list, so it waits to see whether a second click follows)
   label.addEventListener("click", (e) => {
     e.stopPropagation();
-    if (label.querySelector("input")) return;
-    const input = document.createElement("input");
-    input.type = "text"; input.value = text; plainField(input, "name");
-    input.style.cssText = fieldCss({ edge: C.teal }, `width:100%;padding:${PAD.label};border-radius:${RADIUS.small};font:${fontOf("body")}`);
-    let done = false;
-    const keep = (): void => { if (done) return; done = true; label.textContent = text; if (input.value.trim() !== text) rename(input.value); };
-    input.addEventListener("keydown", (ev) => { ev.stopPropagation(); if (ev.key === "Enter") keep(); else if (ev.key === "Escape") { done = true; label.textContent = text; } });
-    input.addEventListener("blur", keep);
-    for (const kind of ["click", "pointerdown"] as const) input.addEventListener(kind, (ev) => ev.stopPropagation());
-    label.replaceChildren(input);
-    input.focus(); input.select();
+    if (held) { held = false; return; }
+    if (wait !== null) clearTimeout(wait);
+    wait = e.detail > 1 ? null : setTimeout(press, DOUBLE_CLICK_MS);
   });
+  label.addEventListener("dblclick", (e) => { e.stopPropagation(); open(); });
+  label.addEventListener("pointerdown", (e) => { held = false; if (e.pointerType === "touch") hold = setTimeout(() => { held = true; open(); }, settings.input.longPressMs); });
+  for (const kind of ["pointerup", "pointercancel", "pointerleave"] as const) label.addEventListener(kind, letGo);
+  label.addEventListener("contextmenu", (e) => e.preventDefault());
   return label;
 }
 function trash(press: () => void): HTMLElement {
@@ -153,9 +156,10 @@ export function fitLists(fit: FitData, h: FitListHandlers): HTMLDivElement {
   if (fit.grouped) { const none = rowOf(false, choose(() => h.fit("noGroup"))); none.append(nameOf("No group", null)); groups.appendChild(none); }
   for (const g of fit.groupRows) {
     const id = `fitg:${g.name}`;
-    const row = rowOf(g.active, choose(() => h.row(id, "select")));
+    const press = choose(() => h.row(id, "select"));
+    const row = rowOf(g.active, press);
     row.title = t("Faces: {0}", g.faces);
-    row.append(nameOf(g.name, (to) => h.rename(id, to)), trash(() => h.row(id, "remove")));
+    row.append(nameOf(g.name, (to) => h.rename(id, to), press), trash(() => h.row(id, "remove")));
     groups.appendChild(row);
   }
   groups.appendChild(socket("+ New group", choose(() => h.fit("newGroup"))));
@@ -164,8 +168,9 @@ export function fitLists(fit: FitData, h: FitListHandlers): HTMLDivElement {
   if (fit.cleared) { const none = rowOf(false, choose(() => h.fit("noClearance"))); none.append(nameOf("No clearance", null)); clearances.appendChild(none); }
   for (const c of fit.clearanceRows) {
     const id = `fitc:${c.name}`;
-    const row = rowOf(c.active, choose(() => h.row(id, "select")));
-    row.append(valueBox(c, h), ...unitOf(c), nameOf(c.label, c.own ? (to) => h.rename(id, to) : null));
+    const press = choose(() => h.row(id, "select"));
+    const row = rowOf(c.active, press);
+    row.append(valueBox(c, h), ...unitOf(c), nameOf(c.label, c.own ? (to) => h.rename(id, to) : null, press));
     if (c.own) row.appendChild(trash(() => h.row(id, "remove")));
     clearances.appendChild(row);
   }

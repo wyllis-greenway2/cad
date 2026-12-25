@@ -6758,7 +6758,6 @@ export const PT: Record<string, string> = {
   "Select a face, then pull its arrow. Plus adds material.": "Escolha uma face e puxe a seta. Mais acrescenta material.",
   "the clearance group {0} uses {1}": "o grupo de folga {0} usa {1}",
   "parameter {0} already exists": "o parâmetro {0} já existe",
-  "Click to rename": "Clique para renomear",
   "Change clearance for all {0} of group {1}?": "Mudar a folga das {0} do grupo {1}?",
   "No, start as new group": "Não, iniciar um novo grupo",
   "+ New clearance": "+ Nova folga",
