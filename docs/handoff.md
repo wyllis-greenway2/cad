@@ -11234,3 +11234,7 @@ Naming gaps, stage 3 and end of the run ("close the gaps, start with mates"): Pi
 ## Handoff 3098 — 2026-12-25
 
 `in_3532`: wrote the draft `docs/business/marketing_plan.md` (position, first audience, launch steps, later ideas); no decisions. No app code, no tests; `check_docs` run.
+
+## Handoff 3099 — 2026-12-25
+
+The business and marketing files are indexed in `docs/business/README.md`, linked from the roadmap. Nothing decided; no app code, no tests; `check_docs` run.
