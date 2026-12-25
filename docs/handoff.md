@@ -11238,3 +11238,6 @@ Naming gaps, stage 3 and end of the run ("close the gaps, start with mates"): Pi
 ## Handoff 3099 — 2026-12-25
 
 The business and marketing files are indexed in `docs/business/README.md`, linked from the roadmap. Nothing decided; no app code, no tests; `check_docs` run.
+
+## Handoff 3100
+`in_3534`: drawn cuts built in the splitter (`dec_split_screen`). **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** none of it has run, in particular the kernel's `BRepAlgoAPI_Splitter` call, the removal of inner faces and the triangle winding that tells the two sides of a joint. **Next:** when allowed, a browser test: two spokes into a wedge, a line edge to edge, a closed shape, a loose line, dowels, export.

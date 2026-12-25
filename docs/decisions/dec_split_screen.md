@@ -3,7 +3,7 @@ id: dec_split_screen
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3425, in_3427, in_3453, in_3457, in_3477, in_3480, in_3496, in_3509, in_3529
+human_input: in_3425, in_3427, in_3453, in_3457, in_3477, in_3480, in_3496, in_3509, in_3529, in_3534
 date: 2026-12-24
 depends_on:
   - dec_splitter_auto_and_manual: the screen writes its cuts into its record, and a rebuild never plans them again
@@ -19,7 +19,7 @@ The human's design: under Fabricate, a view of its own with a copy of the part; 
 
 **Keys** (`in_3496`): a dowel's place is found on the area where the two pieces really touch, so a thin wall gets one; where no dowel fits, the panel says how many joints have none. The panel has **Dowel width**, **Dowel depth** (into each side) and **Hole clearance** (the hole is that much wider). The AI's own, unreviewed: two dowels a joint at most, a smaller size (0.6) tried second, the wall kept round a hole (1.5 mm, less for a small dowel, 0.6 at least).
 
-**Drawn cuts, not built** (`in_3529`): the person draws the cut on the part's surface, with snapping as in a sketch, and it goes **straight through** the part along the way they were looking.
+**Drawn cuts** (`in_3529`), built (`in_3534`; `interaction/drawcut.ts`, `splitDrawn` in the interpreter), never run: **Cut as, Draw cuts**. Each click puts a point on the part, snapped (a drawn point, a corner or the middle of an edge, the middle of the part, a straight direction every 15 degrees or along an axis, an edge); the line to it is shown where it meets the surface; a double click, Enter or **Finish line** ends it, a click on its first point closes it. The person designed it: the cut goes **straight through** along the way they were looking. The AI's own, unreviewed: the way is taken when the second point is put down; an open end is run on 1 mm (more where the outline is just past it); dowels on the faces two pieces share; pieces over the largest size are said, not stopped.
 
 **A mode of its own, as a drawing is** (the last input): a **Back to modeling** button in the bottom bar; no ground, origin or model; the corner icon and the panel's cross show and put away the panel; Esc does not leave. **Its work is apart from the model:** a split is kept in `Scene.splits` (`addSplit`, `setSplit`, `updateSplit`), never a step of the model; Undo and Redo on the screen reach only these. A split keeps **the model as it was** when made or last updated, so the pieces stay until asked: when the model has changed, the bottom line says so with **Update split**, which keeps the typed cuts. (A drawing remakes its views by itself on entry and offers only for a change made while it is open; the split offers in both cases, as the input asks.)
 

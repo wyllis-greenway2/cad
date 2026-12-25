@@ -14874,3 +14874,8 @@ Surface clearance: the chosen group lists its members, with a delete icon on eac
 Answering "Should I build the random-edit stress test for face naming?", after a list of three next steps whose second was saving extra naming details into older files, noted as needing approval.
 
 > Build the stress test, also I am not worried about compatibility with older files
+
+## in_3534 — 2026-12-25 — approval
+(answering "Shall I build drawn cuts now?")
+
+> Build drawn cuts
