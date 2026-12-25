@@ -11182,3 +11182,7 @@ Naming gaps, stage 2: the other silent guesses. Two review rounds (the first fou
 ## Handoff 3085 — 2026-12-25
 
 `in_3520`: removed the face-name way of placing a sketch (`dec_one_way_on_face`), which mends the live-against-reopen difference. Two independent checks found no blocking fault. Related test files run as the owner allowed; `gizmo`, `scalepoint`, `suggestmates` and one `revolve` test fail as they did without the change. Not tried in a browser. **Next:** the owner tries drawing on faces and hole Points in the app.
+
+## Handoff 3086 — 2026-12-25
+
+Naming gaps, stage 3 and end of the run ("close the gaps, start with mates"): Pick again for a carried wall and a flat gear; the turned-drawing message; an automatic drawing mend built, found unsafe by review and removed. Related test files pass after the merge with `dec_one_way_on_face`. Page check of the wall and gear picks at desktop and phone size. Left items are in the roadmap.
