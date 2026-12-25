@@ -14996,3 +14996,8 @@ After trying mesh bodies and Carve face on `claude/exciting-ptolemy-rdfums` (`q_
 Answering "Should I build that brush prototype?" (a throwaway ball with add, subtract, smooth and refine; `q_organic_shapes`).
 
 > Build brush prototype
+
+## in_3558 — 2026-12-25 — approval
+After trying `prototypes/sculpt-brush`, answering an explanation of sculpting in the app: a brush touching a face turns it into fine triangles with no separate step; the whole-body version first, the single-face version after (`q_organic_shapes`).
+
+> oh wow yes that is perfect! Amazing

@@ -11335,3 +11335,7 @@ Prusa files (`in_3545`). Triangles with their three corners in a line made a clo
 ## Handoff 3123 — 2026-12-25
 
 `in_3557`: built `prototypes/sculpt-brush` (`q_organic_shapes`): brushes with refining triangles on a ball and a block. **Run:** the prototype own `check.mjs` in Node, check_docs. **Not run:** not opened in a browser; `app/` not touched.
+
+## Handoff 3124 — 2026-12-25
+
+`in_3558`: the owner likes the brush prototype and the described app design (`q_organic_shapes`). **Next:** their go-ahead to plan and build sculpting in `app/`, whole body first. **Run:** check_docs.
