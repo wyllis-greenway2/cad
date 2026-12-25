@@ -67,16 +67,18 @@ test("the blue orb is dragged on its own, as a body's is: the view stays, the pl
   assert.deepEqual(after.lockAxes, [0, 1], "and the axes stay held");
 });
 
-test("a click on the blue orb selects it; then a corner clicked puts the plane there (the orb stays selected for another place), and a second click on it lets it go", () => {
+test("a click on the blue orb selects it; then a corner clicked puts the plane there and ends the mode (`in_3499`); a second click on the orb lets a selection go", () => {
   let st = free();
   st = click(st, orbAt(st));
   assert.equal(st.moverSphere, true);
   assert.match(st.session.message ?? "", /click a corner, an edge or a face to put the plane there/);
   const corner: Vec3 = [0, 0, 20]; // (a corner on the half that is drawn: the half nearer the eye is not, and cannot be pointed at)
   st = click(st, corner);
-  assert.equal(st.moverSphere, true, "it stays selected for another place, as on a body");
+  assert.equal(st.moverSphere, false, "a click that places the orb ends the mode, as on a body (`in_3499`)");
   const c = sectionNow(st)!.centre;
   assert.ok(Math.hypot(c[0] - corner[0], c[1] - corner[1], c[2] - corner[2]) < 1e-3, `at the corner: ${c}`);
+  st = click(st, orbAt(st));
+  assert.equal(st.moverSphere, true, "a click selects it again, for another place");
   st = click(st, orbAt(st));
   assert.equal(st.moverSphere, false, "a second click on it lets it go");
 });
