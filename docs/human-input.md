@@ -14834,27 +14834,53 @@ Answering "Should I run a targeted page check on line art?" (`dec_scan_line_art`
 ## in_3525 — 2026-12-25 — directive
 > Sketch them together
 
-## in_3526 — 2026-12-25 — question
+## in_3526 — 2026-12-25 — directive
+(on the part splitter: a new way of saying where it is cut; asks whether it can be done)
+
+> No no, lets do it different, lets try where you just draw where you want it cut. We can basically use regular sketching tools for this, I think it should have snapping like regular sketching to help you snap your lines relative to the object or in horizontal vertical etc. Also before we do I think we need to make something slightly different because this isn't actually like regular sketching, because the point must always land on the actual part not on a plane, you need to be able to add points on all kinds of random surfaces and it should draw a line across the surface, curved or flat or across corners etc to the points. Is that something we can do? a cutting tool that can draw on the surface?
+
+## in_3527 — 2026-12-25 — directive
+
+> Can we have little buttons at the bottom of the screen for when you can Select Similar, or Group and Ungroup?
+
+
+## in_3528 — 2026-12-25 — directive
+Surface clearance: the tool's pull arrow has a bubble to type the value; the ghost in teal, not amber.
+
+> When I pull the initial arrow for the clearance thing it should give me a bubble to input the clearance value. Also can we try using teal for the clearance not amber?
+
+## in_3529 — 2026-12-25 — preference
+(answering "Should the line go all the way round the part, with the inside filled to match?")
+
+> I think straight through, because then you could make pie shaped wedges and things
+
+## in_3530 — 2026-12-25 — directive
+
+(answering "Is Cancel enough, or do you still want a shorter automatic limit?": no new time limit; the Cancel and the 15 minute backstop of `dec_work_limits_hold` stay)
+
+> Cancel is enough
+
+## in_3531 — 2026-12-25 — question
 Asked while working on `claude/exciting-ptolemy-rdfums` (`q_organic_shapes`).
 
 > Can you please help me work on claude/exciting-ptolemy-rdfums? I am thinking about the ability to model new things. For example how to model complex organic shapes. Like what if a user wants to import an stl of a statue an then work on it? or what if the scanner tool wants to scan a statue and then create a model from it? Or what if a user has a poor quality stl statue model and they want to import it and improve quality with our stl quality improve tool? Or what if someone wants to create a geometric object, like a block, but then have one face or two that they put an organic shape into? like what if they want to airbrush into the surface a carving or flute pattern etc? somewhat like you can do in blender? it seems like we need a robust system foundation for all of these use cases. What would that be like? a cage thing that is still a pure cad surface? or a genuine mesh that stays a mesh? Or maybe a hybrid? how can we do this?
 
-## in_3527 — 2026-12-25 — question
+## in_3532 — 2026-12-25 — question
 Answering "Which should we design first: statues and scans, or carved faces?" (`q_organic_shapes`).
 
 > Well lets talk about it though a bit more. So it really seems like there needs to either be some way to smoothly merge the two systems, or just go fully with a cage. Because what if you want to boolean cut a statue? and then add a revovled based to the bottom? and then slice it in the part splitter and add pins and keys to put blocks together etc? What if you want to set exact dimensions on a block, and then have decorative fluted carved surfaces on it? What if you What to have these faces stick together as a valid solid, rotate, scale, move, basically do any and all of the regular cad operations? How would that work? Would a mesh work for that? what would be the downsides if any to a mesh? Would users still be able to generate gcode, cnc cut things, send files for casting or any other manufacturing routes? would a mesh system basically just be a modeling system outside the kernel? What are the key differences between a mesh and a cage and what are the upsides and downsides of each?
 
-## in_3528 — 2026-12-25 — question
+## in_3533 — 2026-12-25 — question
 On how the exact kernel and a mesh side would work together (`q_organic_shapes`).
 
 > Okay and how would things interface with the two kernels? for example what if you ectruded a negative extrude into a mesh or pulled a face wall from the kernel through a meshed portion? for example imagine a box with a mesh decoration on one side, then you take its flat neighbor side and pull in, would it trim the mesh side too? what if you pull the mesh side in? how can we keep things synced in the systems and agreeing with each other?
 
-## in_3529 — 2026-12-25 — directive
+## in_3534 — 2026-12-25 — directive
 Answering "Should I prototype the box with a carved side, testing those pulls and cuts?" (`q_organic_shapes`).
 
 > Prototype the carved box
 
-## in_3530 — 2026-12-25 — directive
+## in_3535 — 2026-12-25 — directive
 Answering "Should the next test be keeping the carved face identified as the model changes, or a real statue STL?" (`q_organic_shapes`).
 
 > Test face naming

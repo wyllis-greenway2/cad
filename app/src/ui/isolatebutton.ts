@@ -62,9 +62,9 @@ export function createIsolateButtons(host: HTMLElement, press: () => void) {
   };
 }
 
-/** Group and Ungroup in the bar, while the bubbles beside the selection offer them (`shown`: the ids on offer). */
+/** Select similar, Group and Ungroup in the bar, while the bubbles beside the selection offer them (`shown`: the ids on offer). */
 export function createGroupButtons(host: HTMLElement, press: (id: string) => void) {
-  const made = ([["select:group", "Group"], ["select:ungroup", "Ungroup"]] as const).map(([id, words]) => {
+  const made = ([["select:similar", "Select similar"], ["select:group", "Group"], ["select:ungroup", "Ungroup"]] as const).map(([id, words]) => {
     const b = wordButton(words, words, () => press(id), IN_BAR);
     host.appendChild(b);
     return { id, b };

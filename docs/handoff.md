@@ -11211,18 +11211,33 @@ Naming gaps, stage 3 and end of the run ("close the gaps, start with mates"): Pi
 
 `in_3525`: sketched the customize and quote page (`docs/business/customize_and_quote.md`); the AI's, nothing decided. No app code, no tests; `check_docs` run.
 
-## Handoff 3093 — 2026-12-25
-
-`in_3526`: asked how to build a foundation for organic shapes; the AI proposed a hybrid (`q_organic_shapes`, open). `claude/gifted-bohr-8sxhqq` was fast-forwarded to `claude/exciting-ptolemy-rdfums` and the record is on it. No app code, no tests; `check_docs` run.
+## Handoff 3093
+`in_3526`: the owner asks for cuts drawn on the part's surface, with snapping. Answered in chat (feasible; the line says only where the seam shows, so the inside of the cut needs a rule); nothing built, waiting for the owner on that rule.
 
 ## Handoff 3094 — 2026-12-25
 
-`in_3526, in_3527, in_3528`: discussion of mesh, cage and how a mesh side would meet the kernel (`q_organic_shapes`, open). No app code, no tests; `check_docs` run.
+`in_3527`: **Select similar** joins the Group and Ungroup buttons of the bottom bar (`createGroupButtons`, `ui/isolatebutton.ts`), shown while the selection offers it. Group and Ungroup were there since `in_3131`; read in the code, `toolChip.update` laid the row out before these buttons were switched on, so one could stay out of the row until another frame was drawn: the updates now come first (`main.ts`). **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** no page check, so neither the cause nor the fix has been seen in the browser.
+
 
 ## Handoff 3095 — 2026-12-25
 
-`in_3529`: built `prototypes/carved-box` (`q_organic_shapes`): kernel box, mesh carving, pulls and a hole; what it showed is in its README. **Run:** the prototype's own script, check_docs. **Not run:** no app tests or checks; `app/` not touched.
+`in_3528`: a number bubble on the clearance tool's arrow (`fitNumber`, `typedDone` in `interaction/fits.ts`); teal ghost (`ui/looks.ts`). **Shared wiring changed:** `doEntry`, `doTyped` and Escape in `modal.ts` answer the clearance tool first; `frame.ts` entry. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
 
-## Handoff 3096 — 2026-12-25
+## Handoff 3096
+`in_3529`: drawn cuts go straight through (`dec_split_screen`). Nothing built; the owner is asked for the go-ahead.
 
-`in_3530`: `prototypes/carved-box/naming.mjs` (`q_organic_shapes`): a carving keeping its face by the app's lasting names; results and three gaps in the prototype's README. **Run:** the prototype's script, check_docs. **Not run:** no app tests or checks; `app/` not touched.
+## Handoff 3097 — 2026-12-25
+
+`in_3531`: asked how to build a foundation for organic shapes; the AI proposed a hybrid (`q_organic_shapes`, open). `claude/gifted-bohr-8sxhqq` was fast-forwarded to `claude/exciting-ptolemy-rdfums` and the record is on it. No app code, no tests; `check_docs` run.
+
+## Handoff 3098 — 2026-12-25
+
+`in_3531, in_3532, in_3533`: discussion of mesh, cage and how a mesh side would meet the kernel (`q_organic_shapes`, open). No app code, no tests; `check_docs` run.
+
+## Handoff 3099 — 2026-12-25
+
+`in_3534`: built `prototypes/carved-box` (`q_organic_shapes`): kernel box, mesh carving, pulls and a hole; what it showed is in its README. **Run:** the prototype's own script, check_docs. **Not run:** no app tests or checks; `app/` not touched.
+
+## Handoff 3100 — 2026-12-25
+
+`in_3535`: `prototypes/carved-box/naming.mjs` (`q_organic_shapes`): a carving keeping its face by the app's lasting names; results and three gaps in the prototype's README. **Run:** the prototype's script, check_docs. **Not run:** no app tests or checks; `app/` not touched.

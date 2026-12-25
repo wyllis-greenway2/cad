@@ -3014,6 +3014,12 @@ function drawFrame(now: number) {
     worldOrb.latched(f.keys.shift || f.keys.ctrl); // (a latched key on a phone lets a tap on the origin through to be added, as a held Shift does, `in_2815`)
     worldOrb.passive(!!state.tool || !!state.op || !!state.picking || !!state.awaiting || !!state.sketchOn); // (in an open sketch the origin is a point to click; outside one a plain left click on the dot hides the axes whatever is selected, `in_463`, `in_2698` 30a, and only a Shift or Ctrl click goes through to add the origin to the selection, `worldorb.ts`; `in_2689`, `onshape-dimension-two-things-typed-value-ignored`)
     { const pg = host.getBoundingClientRect(); const c = projector(state.cam, size.w, size.h).project([0, 0, 0]); worldOrb.update(!dctx.open && !f.splitting && c && c[0] > -20 && c[1] > -20 && c[0] < size.w + 20 && c[1] < size.h + 20 ? [c[0] + pg.left, c[1] + pg.top] : null, f.worldHidden, view.originHidden(state.cam)); }
+    // (the bar's own buttons first: `toolChip.update` lays the row out, and one switched on after it was not in the row until something else drew the screen again, `in_3527`)
+    exitExploded.update(!dctx.open && !!f.explodeBar);
+    groupButtons.update(dctx.open ? [] : f.suggest?.items.map((o) => o.id) ?? []); // (the same offers as the bubbles beside the parts: Select similar, Group, Ungroup)
+    backButton.update(dctx.open);
+    backToModeling.update(!dctx.open && !!f.splitting);
+    isolateButtons.update(!dctx.open && f.isolated, !dctx.open && f.canIsolate); // (a sheet of drawings has no bodies to hide or show)
     toolChip.name(dctx.open ? null : f.selectedName);
       barSketchId = f.sketchId;
       toolChip.update(dctx.open ? drawingToolFrame() : f.tool, dctx.open ? null : pendingInsert && !f.confirm && !f.tool && !f.sketching ? { kind: "insertfile", label: "Insert file", cancelOnly: true, leaveAction: INSERT_LEAVE_ID } /* (a file that waits for its click has the cross in the bar: nothing to apply, the click places it, `in_2755`) */ : f.confirm, lastDevice === "touch", dctx.open ? [] : f.options, dctx.open ? sheetCanStep() : f.undoRedo, !dctx.open && f.sketching, !dctx.open && f.sketchCut, dctx.open ? "" : f.sketchName, dctx.open ? null : f.sketchState /* (the detailed display: the sketch's state beside its name, all the time it is open, `dec_detailed_display`; apart from the name, which is typed in, `in_2756`) */); if (!dctx.open) toolChip.offerTeach(); toolChip.publish(); // (a sheet is a world of its own: none of the model's sketch, options or steps show in the bar, `in_2747`)
@@ -3024,11 +3030,6 @@ function drawFrame(now: number) {
     explodeBar.update(f.explodeBar);
     splitPanel.update(!dctx.open && f.splitPanel ? f.splitPanel : null);
     { const pg = host.getBoundingClientRect(), pr = projector(state.cam, size.w, size.h).project; splitPlanes.update(!dctx.open && f.splitPlanes ? f.splitPlanes : null, (p) => { const q = pr(p); return q ? [q[0] + pg.left, q[1] + pg.top] : null; }); }
-    exitExploded.update(!dctx.open && !!f.explodeBar);
-    groupButtons.update(dctx.open ? [] : f.suggest?.items.map((o) => o.id) ?? []); // (the same offers as the bubbles beside the parts)
-    backButton.update(dctx.open);
-    backToModeling.update(!dctx.open && !!f.splitting);
-    isolateButtons.update(!dctx.open && f.isolated, !dctx.open && f.canIsolate); // (a sheet of drawings has no bodies to hide or show)
     resetView.update(!dctx.open && f.resetView); // (a sheet has no 3D view to bring back)
     // game mode and the straight (orthographic) view, in and out, cleanly (`in_467`, `in_469`, `in_471`): going in while a straight view is on or on its way puts it away smoothly (the animation is given up
     // properly, so no half-made view is left); a view that becomes straight or goes on its way to it while in game mode ends the game mode

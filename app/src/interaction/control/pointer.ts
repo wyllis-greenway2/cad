@@ -790,7 +790,7 @@ export function doFitDrag(s: AppState, i: Extract<Intent, { type: "orbit" }>, en
   const drag = fitCurved(sceneOf(s.session), state) ? { ...d, step: (settings.op.stepMm ?? settings.op.distanceStep) / 5 } : d;
   const r = dragTo(drag, ray, [i.x, i.y]);
   const value = r && "value" in r ? Math.round((from + r.value) * 1e6) / 1e6 : from;
-  return { ...s, menu: null, fitting: { ...state, ask: null, pull: { drag, from, value } } };
+  return { ...s, menu: null, fitting: { ...state, ask: null, typed: undefined, pull: { drag, from, value } } };
 }
 
 export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env: Env): AppState {
