@@ -11201,12 +11201,16 @@ Naming gaps, stage 3 and end of the run ("close the gaps, start with mates"): Pi
 
 ## Handoff 3090 — 2026-12-25
 
-`in_3524`: asked how to build a foundation for organic shapes; the AI proposed a hybrid (`q_organic_shapes`, open). `claude/gifted-bohr-8sxhqq` was fast-forwarded to `claude/exciting-ptolemy-rdfums` and the record is on it. No app code, no tests; `check_docs` run.
+`in_3524`: added `docs/reviews/speed_open_2026-12-25.md`, an index of what is still slow, linked from the top of the roadmap. No code, no tests.
 
 ## Handoff 3091 — 2026-12-25
 
-`in_3524, in_3525, in_3526`: discussion of mesh, cage and how a mesh side would meet the kernel (`q_organic_shapes`, open). No app code, no tests; `check_docs` run.
+`in_3525`: asked how to build a foundation for organic shapes; the AI proposed a hybrid (`q_organic_shapes`, open). `claude/gifted-bohr-8sxhqq` was fast-forwarded to `claude/exciting-ptolemy-rdfums` and the record is on it. No app code, no tests; `check_docs` run.
 
 ## Handoff 3092 — 2026-12-25
 
-`in_3527`: built `prototypes/carved-box` (`q_organic_shapes`): kernel box, mesh carving, pulls and a hole; what it showed is in its README. **Run:** the prototype's own script, check_docs. **Not run:** no app tests or checks; `app/` not touched.
+`in_3525, in_3526, in_3527`: discussion of mesh, cage and how a mesh side would meet the kernel (`q_organic_shapes`, open). No app code, no tests; `check_docs` run.
+
+## Handoff 3093 — 2026-12-25
+
+`in_3528`: built `prototypes/carved-box` (`q_organic_shapes`): kernel box, mesh carving, pulls and a hole; what it showed is in its README. **Run:** the prototype's own script, check_docs. **Not run:** no app tests or checks; `app/` not touched.
