@@ -46,6 +46,9 @@ const NOTHING_LEFT = "nothing would be left of the body (the cut takes all of it
 const PAST_AXIS = "the radius must be positive";
 export function takesWholeBody(before: Session, made: { message?: string | null; outcome: Session["outcome"] }, op: Op): boolean {
   if (op.kind !== "pushpull" || !((valueOf(op) ?? 0) < 0)) return false;
+  // (a rounded edge pushed in past its own radius is refused: nobody means to delete a whole part by pushing one of its round edges, `dec_push_safety_net`)
+  const face = op.parts[0] ? sceneOf(before).parts[op.parts[0]] : undefined;
+  if (face?.kind === "plane" && face.rounded) return false;
   if (made.message?.includes(NOTHING_LEFT) || made.message === PAST_AXIS) return true;
   const errors = Object.entries(made.outcome.errors).filter(([id]) => !(id in before.outcome.errors));
   return errors.some(([, why]) => why === NOTHING_LEFT || why === PAST_AXIS) || (errors.length > 0 && errors.every(([, why]) => why === LEAVES_NO_BODY));

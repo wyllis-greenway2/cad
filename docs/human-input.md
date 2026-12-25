@@ -14598,3 +14598,26 @@ Surface clearance: the original surface keeps its usual pull arrow and number; o
 > okay run a targeted test please
 
 (authorizes a targeted check of the three naming fixes: their new tests, the naming tests that bear on them, and the three cases in the app; not the full suite.)
+
+## in_3482 — 2026-12-25 — approval
+
+(to: add a safety net that refuses a restore or a pull whose result is not whole, and refuse the push of a rounded edge past its radius)
+
+> yes, add the safety net and refuse that push, then can you please explore and stress test the part doctor with many more parts and operations and situations
+
+## in_3483 — 2026-12-25 — directive
+> Okay lets rank these in a new order with a ranking and also a specific angle for what to do. Can we look into each niche and see what the specific need is, how badly it is needed, and if it is poorly served. We already have niche map grouped by how we can satisfy it with a software solution, but now I want to map out niches based off very specific pain points or needs and how poorly they are served. The specific ones that are poorly served with enthusiastic customers are probably are best entry point even if they aren't the largest or highest paying. So my goal is now to map out specific pain points that are not served.
+
+## in_3484 — 2026-12-25 — directive
+
+(to the AI's "what do you need from me" for an overnight run without more input. Its four asks and defaults: 1 run unit tests, full runs and browser checks without asking, tonight only; 2 merge into `claude/exciting-ptolemy-rdfums` as it goes, one fix per commit, related tests passing, no force-push; 3 a fix needing a behaviour choice: skip and write the question down; 4 leave what other sessions are on)
+
+> 1 yes, 2 yes, 3 if the behavior is an obvious choice I will go with your recommendation, if it is UI UX heavy and you are uncertain then store and ask, either way record the choices so I can review later. 4 They are mostly done, there is a claude working on face name stability, and a Claude working on performance related work. Okay can you ask me the 46 questions, can you try things in a browser yourself untill I can try them in a real browser and phone? not for all things but for occasional things you think need to be poked at or tested.
+
+## in_3485 — 2026-12-25 — directive
+> Did you find a specific pain point we could solve for all of them? what are the top biggest most undeserved pain points? Can you also rank them by the size of the group that is underserved with this pain point? that is important too
+
+## in_3486 — 2026-12-25 — directive
+(asking for a testing session on the part splitter and a comparison with other tools)
+
+> Okay can you please test our splitter and compare with the other best loved splitter tools to make sure it works well and or solves pain points that people have with splitters?

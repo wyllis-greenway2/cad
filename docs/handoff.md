@@ -11008,3 +11008,14 @@ The corner step of the last fix broke pulls on the restored tab washer; a corner
 ## Handoff 3041 — 2026-12-25
 
 `in_3481`: targeted check of the three naming mends at `376b38c2`: unit tests and typecheck, then the three cases in a page. The mends pass. One wrong assertion in the new `test/splitpick.test.ts` corrected. `anchorfollow` (1) and `booleanmarks` (2) still fail, older than the mends; another session is on them. Details at the top of the roadmap. No app code changed; commits after `376b38c2` not tested.
+
+## Handoff 3042 — 2026-12-25
+
+`in_3483`: all 229 niches given a specific job, scores and an angle in `docs/business/niche_pain.md`; the leading 22 challenged and mostly marked down. Search summaries only; nothing decided; no app code, no tests; `check_docs` run.
+
+## Handoff 3043 — 2026-12-25
+
+`in_3485`: the 229 jobs grouped into shared pain points, ordered by the size of the underserved groups (end of `niche_pain.md`). Guesses; nothing decided; no app code, no tests; `check_docs` run.
+
+## Handoff 3044
+`in_3486`: the splitter tested and compared with other tools; no code changed. **Run:** node scripts driving the screen's own intents and the kernel (not kept in the repository) on a box plate, a thin plate, L and U shapes, tubes, a disc with a hole, a cylinder, a mesh sphere: grid and slices, piece sizes, volume against dowel holes, STL edges (4 exports, none open), reopen from project text, Update after a model change. No unit tests exist for the split screen. **Not run:** the other tools themselves (compared from their docs and users' reports), a touch screen, a printed fit. Faults pinned in `docs/roadmap.md`; the owner is asked which to mend.
