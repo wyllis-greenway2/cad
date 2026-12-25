@@ -327,6 +327,7 @@ export const DE: Record<string, string> = {
   "this point is fixed in place: remove the lock to move it": "dieser Punkt ist fixiert: Sperre entfernen, um ihn zu verschieben",
   "apply or cancel the repeat that is open first": "übernimm oder verwirf zuerst die offene Wiederholung",
   "steps are undone: redo, or go to a step, to change numbers": "Schritte sind rückgängig gemacht: wiederholen oder zu einem Schritt gehen, um Zahlen zu ändern",
+  "steps are undone: redo, or go to a step, first": "Schritte sind rückgängig gemacht: erst wiederholen oder zu einem Schritt gehen",
   "go to the last step to change parameters": "geh zum letzten Schritt, um Parameter zu ändern",
   "finish what is open first": "schließe zuerst ab, was offen ist",
   "nothing to change": "nichts zu ändern",
@@ -6781,4 +6782,9 @@ export const DE: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "eine Fläche, an der dieser Schritt arbeitet, ist am Körper nicht mehr zu finden (ein früherer Schritt hat sie geändert): lösche diesen Schritt und erstelle ihn neu, oder ändere den früheren Schritt wieder zurück",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "ein früher im Verlauf eingefügter Schnitt hat diese Fläche erneut geteilt: drücke „Neu wählen“, um die Fläche zu wählen",
   "a face of the restored part cannot be drawn": "eine Fläche des wiederhergestellten Teils kann nicht gezeichnet werden",
+  "waits for the step before it that could not be made: put that one right and this one is made again": "wartet auf den Schritt davor, der nicht erstellt werden konnte: diesen in Ordnung bringen, dann wird dieser wieder erstellt",
+  "This is the right one: the ? goes away": "Das ist richtig: das ? verschwindet",
+  "Keep it: this dimension is right": "Behalten: dieses Maß stimmt",
+  "that keeping of a choice": "dieses Behalten einer Wahl",
+  "keeping a choice": "Behalten einer Wahl",
 };

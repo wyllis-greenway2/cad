@@ -327,6 +327,7 @@ export const JA: Record<string, string> = {
   "this point is fixed in place: remove the lock to move it": "この点は固定されています: 移動するにはロックを外してください",
   "apply or cancel the repeat that is open first": "先に開いているリピートを適用またはキャンセルしてください",
   "steps are undone: redo, or go to a step, to change numbers": "ステップを元に戻しました: 数値を変更するには、やり直すか、ステップへ移動してください",
+  "steps are undone: redo, or go to a step, first": "手順が元に戻されています。先にやり直すか、手順に移動してください",
   "go to the last step to change parameters": "パラメーターを変更するには最後のステップへ移動してください",
   "finish what is open first": "先に開いているものを完了してください",
   "nothing to change": "変更するものがありません",
@@ -6781,4 +6782,9 @@ export const JA: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "このステップが使う面が、ボディ上に見つかりません (前のステップが変更しました): このステップを削除して作り直すか、前のステップを元に戻してください",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "履歴の前のほうに追加したカットがこの面をさらに分割しました: 「選び直す」を押して面を選んでください",
   "a face of the restored part cannot be drawn": "復元した部品の面の一つを描けません",
+  "waits for the step before it that could not be made: put that one right and this one is made again": "その前の作成できなかったステップを待っています: それを直すとこれも再作成されます",
+  "This is the right one: the ? goes away": "これで正しい:? が消えます",
+  "Keep it: this dimension is right": "そのまま残す:この寸法は正しい",
+  "that keeping of a choice": "その選択の確定",
+  "keeping a choice": "選択の確定",
 };

@@ -27,6 +27,7 @@ import type { Vec3 } from "../math/vec.ts";
 import { piecesOf, pieceUnder, turnedBack, TURNED_BACK } from "./kernel/splitfaces.mjs";
 import { sketchLabel } from "../operation/sketchnames.ts";
 import { sketchesOfStep } from "../operation/ownership.ts";
+import { stepMark, sketchMark } from "./keptchoice.ts";
 
 export interface CompileOutcome {
   /** The scene with solved positions and the current body parts. */
@@ -44,6 +45,8 @@ export interface CompileOutcome {
   notes?: Record<string, string>;
   /** Step id, or `sk:` and a sketch's id -> the step was made (the sketch drawn), but which face or edge it means is not sure; there for as long as that is so */
   doubts?: Record<string, string>;
+  /** For each key of `doubts` that "Keep it" can answer by its mark (`keptchoice.ts`, `Scene.kept`): the mark it has now */
+  marks?: Record<string, string>;
   /** Step id -> why a round or chamfer was left out: it could not be made on the body as a later pull, built before it, left it (`dec_rounds_belong_to_edges`, `in_2050`); the model goes on without it */
   skipped?: Record<string, string>;
   /** Step id -> what an extrusion or revolve that did not say whether it cuts, joins or stands apart came to (a cut, a piece joined on, a piece of its own): the session makes the step say it (`in_436`) */
@@ -376,6 +379,13 @@ export function compile(scene: Scene, kernel: Kernel, second = false, /** how of
   // a part a step was built from moved to follow its edge: the kernel was asked with it where it was, so the model is made again with it where it is now (once: the relations point at edges that are there)
   if (again && !second && (bound.moved.size || follows) && again.moves.some((m) => m.type === "movePart" && usedBySteps(again.scene).has(m.ref))) return compile(again.scene, kernel, true, rounds);
   const derived = withSketchNames(withDerived(again ? again.scene : bound.scene));
+  // a doubt the person has answered ("Keep it") is not said while what it was answered about is as it was (`keptchoice.ts`); what is guessed by likeness below has a flag of its own, taken off by the same answer
+  const marks: Record<string, string> = {};
+  for (const key of Object.keys(doubts)) {
+    const mark = key.startsWith("sk:") ? sketchMark(key.slice(3), doubts[key]!, derived, result, graph) : stepMark(key, doubts[key]!, graph);
+    if (derived.kept?.[key] === mark) delete doubts[key];
+    else marks[key] = mark;
+  }
   // what the drawing took to another edge by likeness is said on its sketch and on the steps made from it (`in_3487`)
   const sketchDoubt = (sketch: string, words: string): void => {
     doubts[`sk:${sketch}`] = also(doubts[`sk:${sketch}`], words);
@@ -386,7 +396,7 @@ export function compile(scene: Scene, kernel: Kernel, second = false, /** how of
     for (const q of r.parts) { const p = derived.parts[q]; if (p?.origin === "drawn" && "sketch" in p && p.sketch) sketchDoubt(p.sketch, ANCHOR_GUESS); }
   }
   for (const r of projectionsOf(derived)) if (r.unsure?.length && r.sketch) sketchDoubt(r.sketch, PROJECTION_GUESS);
-  return logged([T0, T1, T2, T3, performance.now()], graph.ops.length, remembered({ scene: Object.keys(cuts).length || Object.keys(reach).length ? { ...derived, ...(Object.keys(cuts).length ? { cutOf: cuts } : {}), ...(Object.keys(reach).length ? { cutReach: reach } : {}) } : derived, solve: again ? { ...again, moves: [...solved.moves, ...again.moves] } : solved, kernel: result, errors, ...(bound.lost.length ? { lost: bound.lost } : {}), ...(Object.keys(lostProjections).length ? { projections: lostProjections } : {}), ...(Object.keys(faced.adrift).length ? { adrift: faced.adrift } : {}), ...(Object.keys(notes).length ? { notes } : {}), ...(Object.keys(doubts).length ? { doubts } : {}), ...(Object.keys(skipped).length ? { skipped } : {}), ...(Object.keys(modes).length ? { modes } : {}), ...(Object.keys(through).length ? { through } : {}), ...(Object.keys(problems).length ? { problems } : {}) }, plain, without, held, standing));
+  return logged([T0, T1, T2, T3, performance.now()], graph.ops.length, remembered({ scene: Object.keys(cuts).length || Object.keys(reach).length ? { ...derived, ...(Object.keys(cuts).length ? { cutOf: cuts } : {}), ...(Object.keys(reach).length ? { cutReach: reach } : {}) } : derived, solve: again ? { ...again, moves: [...solved.moves, ...again.moves] } : solved, kernel: result, errors, ...(bound.lost.length ? { lost: bound.lost } : {}), ...(Object.keys(lostProjections).length ? { projections: lostProjections } : {}), ...(Object.keys(faced.adrift).length ? { adrift: faced.adrift } : {}), ...(Object.keys(notes).length ? { notes } : {}), ...(Object.keys(doubts).length ? { doubts } : {}), ...(Object.keys(marks).length ? { marks } : {}), ...(Object.keys(skipped).length ? { skipped } : {}), ...(Object.keys(modes).length ? { modes } : {}), ...(Object.keys(through).length ? { through } : {}), ...(Object.keys(problems).length ? { problems } : {}) }, plain, without, held, standing));
 }
 /**
  * The sketches drawn on a face that the kernel placed again where the face is now (`dec_normal_cad_sketches` stage 6, `in_1975`): their plane and what is drawn on it are put there in the scene too, so the drawing is

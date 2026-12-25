@@ -327,6 +327,7 @@ export const FI: Record<string, string> = {
   "this point is fixed in place: remove the lock to move it": "tämä piste on lukittu paikalleen: poista lukitus siirtääksesi sitä",
   "apply or cancel the repeat that is open first": "käytä tai peruuta ensin avoin toisto",
   "steps are undone: redo, or go to a step, to change numbers": "vaiheet on kumottu: tee uudelleen tai siirry vaiheeseen muuttaaksesi lukuja",
+  "steps are undone: redo, or go to a step, first": "vaiheet on kumottu: tee ensin uudelleen tai siirry vaiheeseen",
   "go to the last step to change parameters": "siirry viimeiseen vaiheeseen muuttaaksesi parametreja",
   "finish what is open first": "viimeistele ensin avoinna oleva",
   "nothing to change": "ei muutettavaa",
@@ -6781,4 +6782,9 @@ export const FI: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "pintaa, jolla tämä vaihe työskentelee, ei enää löydy kappaleesta (aiempi vaihe muutti sitä): poista tämä vaihe ja tee se uudelleen tai muuta aiempi vaihe takaisin ennalleen",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "historiaan aiemmaksi lisätty leikkaus jakoi tämän pinnan uudelleen: valitse pinta painamalla Valitse uudelleen",
   "a face of the restored part cannot be drawn": "palautetun osan yhtä pintaa ei voida piirtää",
+  "waits for the step before it that could not be made: put that one right and this one is made again": "odottaa edellistä vaihetta, jota ei voitu tehdä: korjaa se, niin tämä tehdään uudelleen",
+  "This is the right one: the ? goes away": "Tämä on oikea: ? poistuu",
+  "Keep it: this dimension is right": "Pidä: tämä mitta on oikein",
+  "that keeping of a choice": "se valinnan pitäminen",
+  "keeping a choice": "valinnan pitäminen",
 };

@@ -327,6 +327,7 @@ export const EN: readonly string[] = [
   "this point is fixed in place: remove the lock to move it",
   "apply or cancel the repeat that is open first",
   "steps are undone: redo, or go to a step, to change numbers",
+  "steps are undone: redo, or go to a step, first",
   "go to the last step to change parameters",
   "finish what is open first",
   "nothing to change",
@@ -6781,4 +6782,9 @@ export const EN: readonly string[] = [
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face",
   "a face of the restored part cannot be drawn",
+  "waits for the step before it that could not be made: put that one right and this one is made again",
+  "This is the right one: the ? goes away",
+  "Keep it: this dimension is right",
+  "that keeping of a choice",
+  "keeping a choice",
 ];

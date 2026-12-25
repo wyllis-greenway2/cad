@@ -327,6 +327,7 @@ export const ZHTW: Record<string, string> = {
   "this point is fixed in place: remove the lock to move it": "此點已固定：請移除鎖定後再移動",
   "apply or cancel the repeat that is open first": "請先套用或取消開啟中的陣列",
   "steps are undone: redo, or go to a step, to change numbers": "步驟已復原：請重做或前往某個步驟，才能更改數字",
+  "steps are undone: redo, or go to a step, first": "步驟已復原：請先重做或前往某個步驟",
   "go to the last step to change parameters": "請前往最後一個步驟再更改參數",
   "finish what is open first": "請先完成開啟中的操作",
   "nothing to change": "沒有可更改的內容",
@@ -6781,4 +6782,9 @@ export const ZHTW: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "在本體上已找不到此步驟作用的面 (先前的步驟改變了它):請刪除此步驟再建立一次,或將先前的步驟改回原樣",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "在歷程記錄前面加入的切割再次分割了這個面：請按「重新選取」來選擇該面",
   "a face of the restored part cannot be drawn": "修復後的零件有一個面無法繪製",
+  "waits for the step before it that could not be made: put that one right and this one is made again": "等待在它之前無法製作的步驟：修正那個步驟後，這個會重新製作",
+  "This is the right one: the ? goes away": "就是這個:?會消失",
+  "Keep it: this dimension is right": "保留:此尺寸正確",
+  "that keeping of a choice": "那次保留選擇",
+  "keeping a choice": "保留選擇",
 };

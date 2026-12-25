@@ -327,6 +327,7 @@ export const ID: Record<string, string> = {
   "this point is fixed in place: remove the lock to move it": "titik ini terkunci di tempatnya: lepas kunci untuk memindahkan",
   "apply or cancel the repeat that is open first": "terapkan atau batalkan pengulangan yang terbuka dulu",
   "steps are undone: redo, or go to a step, to change numbers": "langkah dibatalkan: ulangi, atau pergi ke suatu langkah, untuk mengubah angka",
+  "steps are undone: redo, or go to a step, first": "ada langkah yang diurungkan: ulangi, atau buka sebuah langkah, dulu",
   "go to the last step to change parameters": "pergi ke langkah terakhir untuk mengubah parameter",
   "finish what is open first": "selesaikan dulu yang sedang terbuka",
   "nothing to change": "tidak ada yang diubah",
@@ -6781,4 +6782,9 @@ export const ID: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "permukaan yang dikerjakan langkah ini tidak lagi ditemukan di bodi (langkah sebelumnya mengubahnya): hapus langkah ini dan buat lagi, atau kembalikan langkah sebelumnya seperti semula",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "potongan yang ditambahkan lebih awal dalam riwayat telah membagi bidang ini lagi: tekan Pilih ulang untuk memilih bidangnya",
   "a face of the restored part cannot be drawn": "sebuah muka pada bagian yang dipulihkan tidak bisa digambar",
+  "waits for the step before it that could not be made: put that one right and this one is made again": "menunggu langkah sebelumnya yang tidak bisa dibuat: perbaiki yang itu dan ini dibuat lagi",
+  "This is the right one: the ? goes away": "Ini yang benar: ? hilang",
+  "Keep it: this dimension is right": "Pertahankan: dimensi ini benar",
+  "that keeping of a choice": "mempertahankan pilihan itu",
+  "keeping a choice": "mempertahankan pilihan",
 };

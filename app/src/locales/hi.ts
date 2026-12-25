@@ -327,6 +327,7 @@ export const HI: Record<string, string> = {
   "this point is fixed in place: remove the lock to move it": "यह पॉइंट अपनी जगह फ़िक्स है: हिलाने के लिए लॉक हटाएँ",
   "apply or cancel the repeat that is open first": "पहले खुला हुआ रिपीट लागू करें या रद्द करें",
   "steps are undone: redo, or go to a step, to change numbers": "स्टेप पूर्ववत हैं: संख्याएँ बदलने के लिए फिर से करें, या किसी स्टेप पर जाएँ",
+  "steps are undone: redo, or go to a step, first": "चरण पूर्ववत हैं: पहले फिर करें, या किसी चरण पर जाएँ",
   "go to the last step to change parameters": "पैरामीटर बदलने के लिए आख़िरी स्टेप पर जाएँ",
   "finish what is open first": "पहले जो खुला है उसे पूरा करें",
   "nothing to change": "बदलने को कुछ नहीं",
@@ -6781,4 +6782,9 @@ export const HI: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "इस चरण का एक फ़ेस अब बॉडी पर नहीं मिलता (पहले के चरण ने उसे बदला): इस चरण को हटाकर फिर बनाएँ, या पहले के चरण को वापस पहले जैसा कर दें",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "इतिहास में पहले जोड़े गए एक कट ने इस फलक को फिर से बाँट दिया है: फलक चुनने के लिए फिर चुनें दबाएँ",
   "a face of the restored part cannot be drawn": "बहाल किए गए पुर्ज़े का एक फलक खींचा नहीं जा सकता",
+  "waits for the step before it that could not be made: put that one right and this one is made again": "उससे पहले का स्टेप जो नहीं बन सका उसकी प्रतीक्षा करता है: उसे ठीक करें तो यह फिर बनेगा",
+  "This is the right one: the ? goes away": "यही सही है: ? हट जाता है",
+  "Keep it: this dimension is right": "रखें: यह माप सही है",
+  "that keeping of a choice": "वह चुनाव रखना",
+  "keeping a choice": "चुनाव रखना",
 };

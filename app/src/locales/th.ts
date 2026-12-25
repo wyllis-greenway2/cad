@@ -327,6 +327,7 @@ export const TH: Record<string, string> = {
   "this point is fixed in place: remove the lock to move it": "จุดนี้ถูกตรึงไว้: เอาตัวล็อกออกก่อนจึงจะย้ายได้",
   "apply or cancel the repeat that is open first": "ใช้หรือยกเลิกการทำซ้ำที่เปิดอยู่ก่อน",
   "steps are undone: redo, or go to a step, to change numbers": "มีขั้นตอนที่เลิกทำไว้: ทำซ้ำ หรือไปยังขั้นตอนหนึ่ง เพื่อเปลี่ยนตัวเลข",
+  "steps are undone: redo, or go to a step, first": "มีขั้นตอนที่เลิกทำอยู่: ทำซ้ำ หรือไปที่ขั้นตอนก่อน",
   "go to the last step to change parameters": "ไปที่ขั้นตอนสุดท้ายเพื่อเปลี่ยนพารามิเตอร์",
   "finish what is open first": "ทำสิ่งที่เปิดอยู่ให้เสร็จก่อน",
   "nothing to change": "ไม่มีอะไรให้เปลี่ยน",
@@ -6781,4 +6782,9 @@ export const TH: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "ไม่พบหน้าที่ขั้นนี้ทำงานด้วยบนชิ้นงานอีกแล้ว (ขั้นก่อนหน้าเปลี่ยนมัน): ลบขั้นนี้แล้วสร้างใหม่ หรือเปลี่ยนขั้นก่อนหน้ากลับเป็นอย่างเดิม",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "รอยตัดที่เพิ่มไว้ก่อนหน้าในประวัติได้แบ่งผิวหน้านี้อีกครั้ง: กดเลือกใหม่เพื่อเลือกผิวหน้า",
   "a face of the restored part cannot be drawn": "ไม่สามารถวาดหน้าหนึ่งของชิ้นส่วนที่กู้คืนได้",
+  "waits for the step before it that could not be made: put that one right and this one is made again": "รอขั้นตอนก่อนหน้าที่สร้างไม่ได้: แก้อันนั้นให้ถูกแล้วอันนี้จะสร้างใหม่",
+  "This is the right one: the ? goes away": "อันนี้ถูกแล้ว: เครื่องหมาย ? จะหายไป",
+  "Keep it: this dimension is right": "คงไว้: ขนาดนี้ถูกต้อง",
+  "that keeping of a choice": "การคงตัวเลือกนั้น",
+  "keeping a choice": "การคงตัวเลือก",
 };

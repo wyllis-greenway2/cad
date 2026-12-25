@@ -327,6 +327,7 @@ export const VI: Record<string, string> = {
   "this point is fixed in place: remove the lock to move it": "điểm này đã cố định: bỏ khóa để di chuyển",
   "apply or cancel the repeat that is open first": "hãy áp dụng hoặc hủy phép lặp đang mở trước",
   "steps are undone: redo, or go to a step, to change numbers": "các bước đã hoàn tác: làm lại, hoặc đến một bước, để đổi số",
+  "steps are undone: redo, or go to a step, first": "các bước đã hoàn tác: hãy làm lại hoặc đến một bước trước",
   "go to the last step to change parameters": "hãy đến bước cuối để đổi tham số",
   "finish what is open first": "hãy hoàn tất việc đang mở trước",
   "nothing to change": "không có gì để đổi",
@@ -6781,4 +6782,9 @@ export const VI: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "không còn tìm thấy trên khối một mặt mà bước này tác động (một bước trước đã đổi nó): hãy xóa bước này và tạo lại, hoặc đổi bước trước trở lại như cũ",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "một đường cắt thêm vào phần trước của lịch sử đã chia mặt này lần nữa: hãy nhấn Chọn lại để chọn mặt",
   "a face of the restored part cannot be drawn": "không thể vẽ một mặt của chi tiết đã khôi phục",
+  "waits for the step before it that could not be made: put that one right and this one is made again": "chờ bước trước nó không tạo được: hãy sửa bước đó và bước này sẽ được tạo lại",
+  "This is the right one: the ? goes away": "Đúng là cái này: dấu ? sẽ mất",
+  "Keep it: this dimension is right": "Giữ: kích thước này đúng",
+  "that keeping of a choice": "lần giữ lựa chọn đó",
+  "keeping a choice": "giữ lựa chọn",
 };

@@ -327,6 +327,7 @@ export const NL: Record<string, string> = {
   "this point is fixed in place: remove the lock to move it": "dit punt staat vast: verwijder de vergrendeling om het te verplaatsen",
   "apply or cancel the repeat that is open first": "pas eerst de open herhaling toe of annuleer die",
   "steps are undone: redo, or go to a step, to change numbers": "stappen zijn ongedaan gemaakt: maak opnieuw, of ga naar een stap, om getallen te wijzigen",
+  "steps are undone: redo, or go to a step, first": "stappen zijn ongedaan gemaakt: maak eerst opnieuw of ga naar een stap",
   "go to the last step to change parameters": "ga naar de laatste stap om parameters te wijzigen",
   "finish what is open first": "rond eerst af wat open staat",
   "nothing to change": "niets te wijzigen",
@@ -6781,4 +6782,9 @@ export const NL: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "een vlak waarop deze stap werkt is niet meer op het lichaam te vinden (een eerdere stap heeft het gewijzigd): verwijder deze stap en maak hem opnieuw, of zet de eerdere stap weer terug zoals hij was",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "een snede die eerder in de geschiedenis is toegevoegd, heeft dit vlak opnieuw verdeeld: druk op Opnieuw kiezen om het vlak te kiezen",
   "a face of the restored part cannot be drawn": "een vlak van het herstelde onderdeel kan niet worden getekend",
+  "waits for the step before it that could not be made: put that one right and this one is made again": "wacht op de stap ervoor die niet kon worden gemaakt: zet die recht en deze wordt opnieuw gemaakt",
+  "This is the right one: the ? goes away": "Dit is de juiste: het ? verdwijnt",
+  "Keep it: this dimension is right": "Behouden: deze maat klopt",
+  "that keeping of a choice": "dat behouden van een keuze",
+  "keeping a choice": "een keuze behouden",
 };

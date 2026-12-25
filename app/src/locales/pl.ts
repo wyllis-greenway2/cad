@@ -327,6 +327,7 @@ export const PL: Record<string, string> = {
   "this point is fixed in place: remove the lock to move it": "ten punkt jest unieruchomiony: usuń blokadę, aby go przesunąć",
   "apply or cancel the repeat that is open first": "najpierw zastosuj lub anuluj otwarte powtórzenie",
   "steps are undone: redo, or go to a step, to change numbers": "kroki są cofnięte: ponów lub przejdź do kroku, aby zmienić liczby",
+  "steps are undone: redo, or go to a step, first": "kroki są cofnięte: najpierw ponów lub przejdź do kroku",
   "go to the last step to change parameters": "przejdź do ostatniego kroku, aby zmienić parametry",
   "finish what is open first": "najpierw zakończ to, co jest otwarte",
   "nothing to change": "nie ma czego zmieniać",
@@ -6781,4 +6782,9 @@ export const PL: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "ściany, na której działa ten krok, nie można już znaleźć na bryle (wcześniejszy krok ją zmienił): usuń ten krok i utwórz go ponownie albo przywróć wcześniejszy krok do poprzedniej postaci",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "cięcie dodane wcześniej w historii ponownie podzieliło tę ścianę: naciśnij Wybierz ponownie, aby wybrać ścianę",
   "a face of the restored part cannot be drawn": "nie można narysować jednej ze ścian odtworzonej części",
+  "waits for the step before it that could not be made: put that one right and this one is made again": "czeka na krok przed nim, którego nie dało się wykonać: popraw tamten, a ten zostanie wykonany ponownie",
+  "This is the right one: the ? goes away": "To właściwe: znak ? zniknie",
+  "Keep it: this dimension is right": "Zachowaj: ten wymiar jest dobry",
+  "that keeping of a choice": "to zachowanie wyboru",
+  "keeping a choice": "zachowanie wyboru",
 };

@@ -327,6 +327,7 @@ export const FR: Record<string, string> = {
   "this point is fixed in place: remove the lock to move it": "ce point est fixé : retirez le verrou pour le déplacer",
   "apply or cancel the repeat that is open first": "appliquez ou annulez d’abord la répétition ouverte",
   "steps are undone: redo, or go to a step, to change numbers": "des étapes sont annulées : rétablissez ou allez à une étape pour changer les nombres",
+  "steps are undone: redo, or go to a step, first": "des étapes sont annulées : rétablissez ou allez à une étape d’abord",
   "go to the last step to change parameters": "allez à la dernière étape pour changer les paramètres",
   "finish what is open first": "terminez d’abord ce qui est ouvert",
   "nothing to change": "rien à changer",
@@ -6781,4 +6782,9 @@ export const FR: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "une face sur laquelle cette étape agit est introuvable sur le corps (une étape antérieure l'a changée) : supprimez cette étape et recréez-la, ou rétablissez l'étape antérieure",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "une coupe ajoutée plus tôt dans l'historique a de nouveau divisé cette face : appuyez sur Rechoisir pour choisir la face",
   "a face of the restored part cannot be drawn": "une face de la pièce restaurée ne peut pas être dessinée",
+  "waits for the step before it that could not be made: put that one right and this one is made again": "attend l'étape précédente qui n'a pas pu être faite : corrigez-la et celle-ci sera refaite",
+  "This is the right one: the ? goes away": "C'est le bon : le ? disparaît",
+  "Keep it: this dimension is right": "La garder : cette cote est juste",
+  "that keeping of a choice": "ce maintien d'un choix",
+  "keeping a choice": "maintien d'un choix",
 };

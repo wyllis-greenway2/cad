@@ -270,14 +270,24 @@ export interface DimItem { /** the view it is on (it moves with it) */ view: str
  * The marks of every dimension and note of the drawing, `selected` in the teal; a dimension or a note being set down (`draft`, `noteDraft`: its place in sheet millimetres) faded. Under the third angle
  * (ANSI) the words of a dimension stay level; under the first (ISO) they lie along the dimension line.
  */
+/** The dimensions of a drawing whose numbers last stood with a "?" (for the ring's "Keep it", which has no views at hand). */
+const unsureDims = new WeakMap<Drawing, Set<string>>();
+export const dimensionUnsure = (d: Drawing, id: string): boolean => unsureDims.get(d)?.has(id) ?? false;
+/** "Keep it" on a dimension with a "?": the things it took are recorded as what it measures, so it is sure until another comes as near. A dimension that is lost or sure is left as it is. */
+export function withKept(d: Drawing, id: string, lines: Record<string, ViewPieces>): Drawing {
+  return { ...d, dims: (d.dims ?? []).map((m) => { if (m.id !== id) return m; const r = resolveDim(m, lines, d); return r.unsure && !r.lost ? r.dim : m; }) };
+}
 export function dimensionItems(d: Drawing, lines: Record<string, ViewPieces>, o: { selected?: string | null; draft?: { view: string; a: DimRef; b?: DimRef; at: P } | null; noteDraft?: { view: string; tip: [number, number]; more?: [number, number][]; at: P; text?: string } | null; /** the note whose words are in the box */ editing?: string | null; drag?: { id: string; at: P; elbow?: boolean } | null } = {}): DimItem[] {
   const placed = new Map(layout(d, lines).map((p) => [p.view.id, p]));
   const items: DimItem[] = [];
   const level = d.angle === "third", ink = inkOf(d), ik = { k: ink.text, w: ink.line, fmt: styleOf(d) }, sheet = sheetMm(d);
+  const doubted = new Set<string>();
+  unsureDims.set(d, doubted);
   for (const m0 of d.dims ?? []) {
     const p = placed.get(m0.view);
     if (!p) continue;
     const { dim, lost, unsure } = resolveDim(m0, lines, d);
+    if (unsure) doubted.add(m0.id);
     const m = o.drag?.id === m0.id && !o.drag.elbow ? { ...dim, at: toView(p, o.drag.at) } : dim;
     const r = marksOf(m, p.view.scale, toSheet(p), { color: lost ? LOST : m0.id === o.selected ? TEAL : NOTE, level, ...ik }, o.drag?.id === m0.id && o.drag.elbow ? o.drag.at : undefined);
     const ops = unsure ? r.ops.map((q): Op => (q.k === "text" ? { ...q, text: `${q.text} ?` } : q)) : r.ops;

@@ -85,7 +85,7 @@ async function exportObjects3mf(s: Session, kernel: Kernel, ids: string[], q: { 
   let missed = 0, fittedAny = false;
   for (const id of ids) {
     const whole = await kernel.exportMesh(graphOf(s.history.scene), { ...q, bodies: [id] });
-    if (!whole.ok) return { ok: false, error: `${id}: ${whole.error}` };
+    if (!whole.ok) return { ok: false, error: `${bodyName(s, id)}: ${whole.error}` };
     // (only this body's faces: those of the others would be counted as not found)
     const fitted = fileWithClearances(onlyBody(s.history.scene, id), whole);
     const m = fitted ? { ...whole, vertices: fitted.vertices, bbox: boxOfPoints(fitted.vertices) } : whole;

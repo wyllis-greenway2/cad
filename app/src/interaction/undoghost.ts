@@ -93,6 +93,7 @@ export function changeWords(before: Scene, after: Scene, label: (st: Step) => st
   const text = (x: unknown): string => { const t = JSON.stringify(x ?? null); return t === "{}" || t === "[]" ? "null" : t; }; // (none and empty are the same)
   const differ = (a: unknown, b: unknown): boolean => a !== b && text(a) !== text(b);
   if (differ(gone.names, came.names)) return "a rename";
+  if (differ(gone.kept, came.kept)) return "keeping a choice";
   if (differ(gone.parameters, came.parameters)) return "a change to a parameter";
   if (differ(gone.hiddenBodies, came.hiddenBodies) || differ(gone.sketchEyes, came.sketchEyes)) return "showing or hiding";
   if ((Object.values(gone.parts) as Part[]).some((p) => { const q = came.parts[p.ref]; return !!q && q !== p && p.origin === "drawn" && p.kind === "corner" && q.kind === "corner" && differ(p.at, q.at); })) return "a move";

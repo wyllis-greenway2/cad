@@ -1,6 +1,7 @@
 // Every change to the scene is a command: plain data that can be saved, replayed and undone (`dec_clean_engine_design` section 6).
 // `apply` is pure: it returns a new scene or says why the command cannot apply. Deleting a part removes the relations that used it in the same command,
 // so undo restores both.
+import { keepChoice } from "./keep.ts";
 import type { SplitRecord } from "./scene.ts";
 import { fromData as fitsFrom, isUnused, type Fits } from "./fits.ts";
 import { sketchesOfStep } from "./ownership.ts";
@@ -94,6 +95,8 @@ export type Command =
   | { type: "colorBodies"; refs: Ref[]; color: string | null }
   | { type: "glassBodies"; refs: Ref[]; glass: "tint" | "clear" | null }
   /** the eyes of sketches turned on or off (`in_2079`): by sketch id; how the model is looked at, not a step */
+  /** "Keep it" on a row with a "?": the marks of what was answered (`compiler/keptchoice.ts`), and the flags of a guess by likeness taken off, each only while the curve or the anchor is still the one answered about */
+  | { type: "keepChoice"; marks: Record<string, string>; curves?: { id: string; name: number; was: string }[]; anchors?: { id: string; ref: Ref; was: string }[] }
   | { type: "sketchEyes"; set: Record<string, boolean | null> } // (null: the person's eye is forgotten, the usual rule again)
   /** a named parameter is given a formula, or made (`dec_named_parameters`); the numbers tied to it are made again */
   | { type: "setParameter"; name: string; expr: string }
@@ -607,6 +610,7 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
       const { bodyGlass: _old, ...rest } = s;
       return ok(Object.keys(now).length ? { ...rest, bodyGlass: now } : rest);
     }
+    case "keepChoice": return ok(keepChoice(s, c));
     case "sketchEyes": {
       const eyes = { ...(s.sketchEyes ?? {}) };
       for (const [k, on] of Object.entries(c.set)) if (on === null) delete eyes[k]; else eyes[k] = on;

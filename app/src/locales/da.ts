@@ -327,6 +327,7 @@ export const DA: Record<string, string> = {
   "this point is fixed in place: remove the lock to move it": "dette punkt er låst: fjern låsen for at flytte det",
   "apply or cancel the repeat that is open first": "anvend eller annuller først den åbne gentagelse",
   "steps are undone: redo, or go to a step, to change numbers": "trin er fortrudt: gentag, eller gå til et trin, for at ændre tal",
+  "steps are undone: redo, or go to a step, first": "trin er fortrudt: gentag, eller gå til et trin, først",
   "go to the last step to change parameters": "gå til det sidste trin for at ændre parametre",
   "finish what is open first": "afslut først det, der er åbent",
   "nothing to change": "intet at ændre",
@@ -6781,4 +6782,9 @@ export const DA: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "en flade, dette trin arbejder på, kan ikke findes på legemet mere (et tidligere trin ændrede den): slet dette trin og lav det igen, eller lav det tidligere trin om til, som det var",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "et snit, der blev tilføjet tidligere i historikken, har delt denne flade igen: tryk på Vælg igen for at vælge fladen",
   "a face of the restored part cannot be drawn": "en flade på den gendannede del kan ikke tegnes",
+  "waits for the step before it that could not be made: put that one right and this one is made again": "venter på trinnet før det, som ikke kunne laves: ret det, så laves dette igen",
+  "This is the right one: the ? goes away": "Det er den rigtige: ? forsvinder",
+  "Keep it: this dimension is right": "Behold: dette mål er rigtigt",
+  "that keeping of a choice": "den bevarelse af et valg",
+  "keeping a choice": "bevare et valg",
 };

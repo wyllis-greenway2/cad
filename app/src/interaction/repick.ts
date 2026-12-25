@@ -225,7 +225,7 @@ function apply(s: AppState, r: Repick, env: Env): AppState {
   const done = run(s.session, made);
   if (done.history === s.session.history) return say(done.message ?? "that could not be made"); // (refused: the pick stays, to choose others)
   const why = done.outcome.kernel?.stale ? undefined : done.outcome.errors[st.id] ?? done.outcome.skipped?.[st.id];
-  return { ...s, repick: null, stepEdit: null, hoverPoint: null, session: why ? { ...done, message: brokenError(why, true)! } : done, ...(done.conflict ? { flash: { ...done.conflict, at: env.now } } : {}) };
+  return { ...s, repick: null, stepEdit: null, hoverPoint: null, session: why ? { ...done, message: brokenError(why, true, done.history.scene)! } : done, ...(done.conflict ? { flash: { ...done.conflict, at: env.now } } : {}) };
 }
 
 /** A click takes an edge in or out (a face: all its edges); for a push / pull it picks the face. */

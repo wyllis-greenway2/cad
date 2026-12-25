@@ -327,6 +327,7 @@ export const ES: Record<string, string> = {
   "this point is fixed in place: remove the lock to move it": "este punto está fijo: quita el bloqueo para moverlo",
   "apply or cancel the repeat that is open first": "aplica o cancela antes la repetición abierta",
   "steps are undone: redo, or go to a step, to change numbers": "hay pasos deshechos: rehaz o ve a un paso para cambiar números",
+  "steps are undone: redo, or go to a step, first": "hay pasos deshechos: primero rehaz o ve a un paso",
   "go to the last step to change parameters": "ve al último paso para cambiar parámetros",
   "finish what is open first": "termina antes lo que está abierto",
   "nothing to change": "nada que cambiar",
@@ -6781,4 +6782,9 @@ export const ES: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "una cara en la que trabaja este paso ya no se encuentra en el cuerpo (un paso anterior la cambió): elimina este paso y créalo de nuevo, o devuelve el paso anterior a como estaba",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "un corte añadido antes en el historial ha vuelto a dividir esta cara: pulsa Elegir de nuevo para elegir la cara",
   "a face of the restored part cannot be drawn": "no se puede dibujar una cara de la pieza restaurada",
+  "waits for the step before it that could not be made: put that one right and this one is made again": "espera al paso anterior que no se pudo hacer: corrígelo y este se hará de nuevo",
+  "This is the right one: the ? goes away": "Es el correcto: el ? desaparece",
+  "Keep it: this dimension is right": "Conservar: esta cota es correcta",
+  "that keeping of a choice": "esa confirmación de una elección",
+  "keeping a choice": "conservar una elección",
 };

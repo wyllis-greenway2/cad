@@ -327,6 +327,7 @@ export const CS: Record<string, string> = {
   "this point is fixed in place: remove the lock to move it": "tento bod je pevný: pro přesun odstraňte zámek",
   "apply or cancel the repeat that is open first": "nejprve použijte nebo zrušte otevřené pole",
   "steps are undone: redo, or go to a step, to change numbers": "kroky jsou vráceny: použijte Znovu nebo přejděte na krok, abyste změnili čísla",
+  "steps are undone: redo, or go to a step, first": "kroky jsou vrácené: nejdřív je zopakujte, nebo přejděte na krok",
   "go to the last step to change parameters": "pro změnu parametrů přejděte na poslední krok",
   "finish what is open first": "nejprve dokončete, co je otevřeno",
   "nothing to change": "není co měnit",
@@ -6781,4 +6782,9 @@ export const CS: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "plochu, na které tento krok pracuje, už na tělese nelze najít (dřívější krok ji změnil): smažte tento krok a vytvořte jej znovu, nebo vraťte dřívější krok do původní podoby",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "řez přidaný dříve v historii tuto plochu znovu rozdělil: stiskněte Vybrat znovu a vyberte plochu",
   "a face of the restored part cannot be drawn": "jednu plochu obnoveného dílu nelze vykreslit",
+  "waits for the step before it that could not be made: put that one right and this one is made again": "čeká na krok před ním, který nešlo vytvořit: opravte ten a tento se vytvoří znovu",
+  "This is the right one: the ? goes away": "Toto je správně: ? zmizí",
+  "Keep it: this dimension is right": "Ponechat: tato kóta je správná",
+  "that keeping of a choice": "to ponechání volby",
+  "keeping a choice": "ponechání volby",
 };

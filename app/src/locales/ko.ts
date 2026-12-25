@@ -327,6 +327,7 @@ export const KO: Record<string, string> = {
   "this point is fixed in place: remove the lock to move it": "이 점은 고정되어 있습니다: 이동하려면 잠금을 해제하세요",
   "apply or cancel the repeat that is open first": "열려 있는 반복을 먼저 적용하거나 취소하세요",
   "steps are undone: redo, or go to a step, to change numbers": "단계가 취소되었습니다: 숫자를 바꾸려면 다시 실행하거나 해당 단계로 이동하세요",
+  "steps are undone: redo, or go to a step, first": "단계가 실행 취소되어 있습니다: 먼저 다시 실행하거나 단계로 이동하세요",
   "go to the last step to change parameters": "매개변수를 바꾸려면 마지막 단계로 이동하세요",
   "finish what is open first": "열려 있는 것을 먼저 마치세요",
   "nothing to change": "바꿀 것이 없습니다",
@@ -6781,4 +6782,9 @@ export const KO: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "이 단계가 작업하는 면을 더 이상 바디에서 찾을 수 없습니다 (앞 단계가 바꿈): 이 단계를 삭제하고 다시 만들거나, 앞 단계를 원래대로 되돌리세요",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "기록의 앞쪽에 추가한 컷이 이 면을 다시 나눴습니다: 다시 고르기를 눌러 면을 선택하세요",
   "a face of the restored part cannot be drawn": "복원한 부품의 면 하나를 그릴 수 없습니다",
+  "waits for the step before it that could not be made: put that one right and this one is made again": "만들 수 없었던 앞 스텝을 기다립니다: 그것을 바로잡으면 이것이 다시 만들어집니다",
+  "This is the right one: the ? goes away": "이것이 맞음: ? 표시가 사라짐",
+  "Keep it: this dimension is right": "유지: 이 치수가 맞음",
+  "that keeping of a choice": "그 선택 유지",
+  "keeping a choice": "선택 유지",
 };

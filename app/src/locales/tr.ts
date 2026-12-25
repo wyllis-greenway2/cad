@@ -327,6 +327,7 @@ export const TR: Record<string, string> = {
   "this point is fixed in place: remove the lock to move it": "bu nokta yerinde sabit: taşımak için kilidi kaldırın",
   "apply or cancel the repeat that is open first": "önce açık olan tekrarı uygulayın veya iptal edin",
   "steps are undone: redo, or go to a step, to change numbers": "adımlar geri alındı: sayıları değiştirmek için yineleyin veya bir adıma gidin",
+  "steps are undone: redo, or go to a step, first": "adımlar geri alınmış: önce yineleyin veya bir adıma gidin",
   "go to the last step to change parameters": "parametreleri değiştirmek için son adıma gidin",
   "finish what is open first": "önce açık olanı bitirin",
   "nothing to change": "değiştirilecek bir şey yok",
@@ -6781,4 +6782,9 @@ export const TR: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "bu adımın çalıştığı bir yüz artık gövdede bulunamıyor (önceki bir adım onu değiştirdi): bu adımı silip yeniden yapın ya da önceki adımı eski haline getirin",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "geçmişte daha öncesine eklenen bir kesim bu yüzü yeniden böldü: yüzü seçmek için Yeniden seç'e basın",
   "a face of the restored part cannot be drawn": "geri yüklenen parçanın bir yüzü çizilemiyor",
+  "waits for the step before it that could not be made: put that one right and this one is made again": "yapılamayan önceki adımı bekliyor: onu düzeltin, bu yeniden yapılır",
+  "This is the right one: the ? goes away": "Doğrusu bu: ? kaybolur",
+  "Keep it: this dimension is right": "Koru: bu ölçü doğru",
+  "that keeping of a choice": "o seçimi koruma",
+  "keeping a choice": "seçimi koruma",
 };

@@ -1,5 +1,6 @@
 // The Split and key part screen (`dec_split_screen`): a mode of its own, as a drawing is (`dec_drawings`). The part is shown whole with flat cut planes that are dragged, none letting a piece grow past the largest size
 // given; Cut shows the pieces. The work is kept beside the model (`Scene.splits`), never as a step of it, and is cut from the model as it was when last updated, shown from a session of its own that nothing saves.
+import { plainError } from "./stepwords.ts";
 import type { AppState, Env } from "./control/state.ts";
 import { animateTo } from "./control/state.ts";
 import { frame, projector } from "./camera.ts";
@@ -341,7 +342,7 @@ export function splitView(s: AppState): { panel: SplitPanel; planes: SplitShape[
   return {
     panel: {
       max: lengthSetText(maxOf(r)), slices: sliced(r), axis: axisOf(r), n: Number(p.n ?? 4), core: lengthSetText(core), counts: cuts.map((c) => c.length) as SplitPanel["counts"], keys: Number(p.keys) === 1, cut: !!sp.step,
-      pieces: sp.step ? pieces : whole, dowels: made.length - pieces, error: (sp.step ? sp.view.outcome.errors[sp.step] : null) ?? long,
+      pieces: sp.step ? pieces : whole, dowels: made.length - pieces, error: (sp.step ? plainError(sp.view.outcome.errors[sp.step], sp.view.history.scene) : null) ?? long,
     },
     planes: !sp.step && b ? shapesOf(sp, r, b, cuts) : null,
     hidden: bodiesNamed(sc).filter((x) => (sp.step ? !madeBy(x.id!, sp.step) : x.id !== r.body)).map((x) => x.ref),

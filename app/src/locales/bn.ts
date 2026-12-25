@@ -327,6 +327,7 @@ export const BN: Record<string, string> = {
   "this point is fixed in place: remove the lock to move it": "এই বিন্দু জায়গায় আটকানো: সরাতে হলে লক সরান",
   "apply or cancel the repeat that is open first": "আগে খোলা পুনরাবৃত্তিটি প্রয়োগ বা বাতিল করুন",
   "steps are undone: redo, or go to a step, to change numbers": "ধাপগুলি আনডু করা আছে: সংখ্যা বদলাতে রিডু করুন, বা একটি ধাপে যান",
+  "steps are undone: redo, or go to a step, first": "ধাপ আনডু করা আছে: রিডু করুন, বা কোনো ধাপে যান, আগে",
   "go to the last step to change parameters": "প্যারামিটার বদলাতে শেষ ধাপে যান",
   "finish what is open first": "আগে যা খোলা আছে তা শেষ করুন",
   "nothing to change": "বদলানোর মতো কিছু নেই",
@@ -6781,4 +6782,9 @@ export const BN: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "এই ধাপ যে তলে কাজ করে তা আর বডিতে পাওয়া যাচ্ছে না (আগের একটি ধাপ বদলেছে): এই ধাপটি মুছে আবার বানান, বা আগের ধাপটি আগের মতো করে দিন",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "ইতিহাসের আগের দিকে যোগ করা একটি কাট এই তলটিকে আবার ভাগ করেছে: তলটি বেছে নিতে আবার বাছুন চাপুন",
   "a face of the restored part cannot be drawn": "পুনরুদ্ধার করা অংশের একটি তল আঁকা যাচ্ছে না",
+  "waits for the step before it that could not be made: put that one right and this one is made again": "আগের যে ধাপ তৈরি হয়নি তার জন্য অপেক্ষা করছে: সেটি ঠিক করুন, তখন এটি আবার তৈরি হবে",
+  "This is the right one: the ? goes away": "এটাই ঠিক: ? চলে যাবে",
+  "Keep it: this dimension is right": "রাখুন: এই মাপটি ঠিক",
+  "that keeping of a choice": "সেই পছন্দ রাখা",
+  "keeping a choice": "পছন্দ রাখা",
 };

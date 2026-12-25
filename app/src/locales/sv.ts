@@ -327,6 +327,7 @@ export const SV: Record<string, string> = {
   "this point is fixed in place: remove the lock to move it": "den här punkten är låst: ta bort låset för att flytta den",
   "apply or cancel the repeat that is open first": "verkställ eller avbryt det öppna mönstret först",
   "steps are undone: redo, or go to a step, to change numbers": "steg är ångrade: gör om, eller gå till ett steg, för att ändra tal",
+  "steps are undone: redo, or go to a step, first": "steg är ångrade: gör om eller gå till ett steg först",
   "go to the last step to change parameters": "gå till sista steget för att ändra parametrar",
   "finish what is open first": "avsluta det som är öppet först",
   "nothing to change": "inget att ändra",
@@ -6781,4 +6782,9 @@ export const SV: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "en yta som det här steget verkar på går inte att hitta på kroppen längre (ett tidigare steg ändrade den): ta bort det här steget och gör det igen, eller ändra tillbaka det tidigare steget",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "ett snitt som lagts till tidigare i historiken har delat den här ytan igen: tryck på Välj igen för att välja ytan",
   "a face of the restored part cannot be drawn": "en yta på den återställda delen kan inte ritas",
+  "waits for the step before it that could not be made: put that one right and this one is made again": "väntar på steget före det som inte kunde göras: rätta det så görs detta om",
+  "This is the right one: the ? goes away": "Detta är rätt: ? försvinner",
+  "Keep it: this dimension is right": "Behåll: måttet stämmer",
+  "that keeping of a choice": "det bevarandet av ett val",
+  "keeping a choice": "bevara ett val",
 };
