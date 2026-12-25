@@ -6758,7 +6758,6 @@ export const NL: Record<string, string> = {
   "Select a face, then pull its arrow. Plus adds material.": "Kies een vlak en trek aan de pijl. Plus voegt materiaal toe.",
   "the clearance group {0} uses {1}": "spelinggroep {0} gebruikt {1}",
   "parameter {0} already exists": "parameter {0} bestaat al",
-  "Click to rename": "Klik om te hernoemen",
   "Change clearance for all {0} of group {1}?": "Speling van alle {0} in groep {1} wijzigen?",
   "No, start as new group": "Nee, begin een nieuwe groep",
   "+ New clearance": "+ Nieuwe speling",

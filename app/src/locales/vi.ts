@@ -6758,7 +6758,6 @@ export const VI: Record<string, string> = {
   "Select a face, then pull its arrow. Plus adds material.": "Chọn một mặt rồi kéo mũi tên. Số dương thêm vật liệu.",
   "the clearance group {0} uses {1}": "nhóm khe hở {0} đang dùng {1}",
   "parameter {0} already exists": "tham số {0} đã tồn tại",
-  "Click to rename": "Bấm để đổi tên",
   "Change clearance for all {0} of group {1}?": "Đổi khe hở cho cả {0} mặt của nhóm {1}?",
   "No, start as new group": "Không, tạo nhóm mới",
   "+ New clearance": "+ Khe hở mới",

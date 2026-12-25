@@ -11128,3 +11128,7 @@ Naming gaps, stage 1: mates (`operation/mates.ts`, `test/materef.test.ts`, `dec_
 ## Handoff 3071 — 2026-12-25
 
 `in_3503`: asked how to launch; the AI proposed print sellers first (`q_first_customer_and_route`, still open). No app code, no tests; `check_docs` run.
+
+## Handoff 3072 — 2026-12-25
+
+`in_3504`: edges and corners move with the clearances (`interaction/fitview.ts`); clearance lists rename on double click or hold. **Shared wiring changed:** the History rows' rename box is now `renameBox` in `ui/panelkit.ts`, used by `panel.ts` and `fitlist.ts`. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.

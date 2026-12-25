@@ -6758,7 +6758,6 @@ export const SV: Record<string, string> = {
   "Select a face, then pull its arrow. Plus adds material.": "Välj en yta och dra i pilen. Plus lägger till material.",
   "the clearance group {0} uses {1}": "spelgruppen {0} använder {1}",
   "parameter {0} already exists": "parametern {0} finns redan",
-  "Click to rename": "Klicka för att byta namn",
   "Change clearance for all {0} of group {1}?": "Ändra spelet för alla {0} i gruppen {1}?",
   "No, start as new group": "Nej, starta en ny grupp",
   "+ New clearance": "+ Nytt spel",

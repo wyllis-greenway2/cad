@@ -6758,7 +6758,6 @@ export const ID: Record<string, string> = {
   "Select a face, then pull its arrow. Plus adds material.": "Pilih muka, lalu tarik panahnya. Plus menambah material.",
   "the clearance group {0} uses {1}": "grup celah {0} memakai {1}",
   "parameter {0} already exists": "parameter {0} sudah ada",
-  "Click to rename": "Klik untuk ganti nama",
   "Change clearance for all {0} of group {1}?": "Ubah celah semua {0} di grup {1}?",
   "No, start as new group": "Tidak, mulai grup baru",
   "+ New clearance": "+ Celah baru",

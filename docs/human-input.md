@@ -14715,3 +14715,8 @@ The answer to "Should I look into the older fault where a saved file can reopen 
 
 ## in_3503 — 2026-12-25 — directive
 > hmm this seems pretty sparse, so let me ask you, if you were to launch this cad app, how would you do it? Take some time and think about it and see if you can figure out a specific position, market niche to first launch, something with good grip because it is really needed.
+
+## in_3504 — 2026-12-25 — directive
+Surface clearance: edges are picked where the grey body shows them; renaming in the clearance lists as in the History rows (with a screenshot of an edge lit inside a hole).
+
+> Okay a few more problems, I noticed that the edge doesn't select the edge of the grey body, it selects an edge floating in space back where the grey body used to be. Also it is really hard to select a group or clearance from the drop down because it instantly just goes to changing the name on most areas you can click on. Lets have it reuse the same rename code that history rows use where you need to double click or long press in order to get into the rename area.

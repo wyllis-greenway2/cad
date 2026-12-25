@@ -6758,7 +6758,6 @@ export const DE: Record<string, string> = {
   "Select a face, then pull its arrow. Plus adds material.": "Fläche wählen, dann am Pfeil ziehen. Plus trägt Material auf.",
   "the clearance group {0} uses {1}": "die Spielgruppe {0} nutzt {1}",
   "parameter {0} already exists": "Parameter {0} gibt es schon",
-  "Click to rename": "Zum Umbenennen klicken",
   "Change clearance for all {0} of group {1}?": "Spiel für alle {0} der Gruppe {1} ändern?",
   "No, start as new group": "Nein, neue Gruppe beginnen",
   "+ New clearance": "+ Neues Spiel",

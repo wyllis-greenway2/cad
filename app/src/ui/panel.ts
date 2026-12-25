@@ -9,7 +9,7 @@ import { REORDER_WORDS } from "../interaction/reorder.ts";
 import { settings } from "../shared/settings.ts";
 import { forDevice } from "../shared/words.ts";
 import { C, CONTROL, LAYER, PAD, RADIUS, SHADOW, SPACE, SPACE_PX, TEXT_SIZE, WEIGHT, fontOf, halfOf, lineOf } from "../shared/style.ts";
-import { dressBox } from "./panelkit.ts";
+import { dressBox, renameBox } from "./panelkit.ts";
 import { plainField } from "./plainfield.ts";
 import { units, exprShown, paramEntry, lengthExactText, typedLength } from "../shared/units.ts";
 
@@ -377,21 +377,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         row.appendChild(label);
         if (r.rename) { // (a body or a sketch: a double click on its name puts a box there to type another; Enter keeps it, Escape leaves it, an empty name gives the number back, `in_1994`)
           label.title = COARSE ? "Double tap to rename" : "Double click to rename";
-          label.addEventListener("dblclick", (e) => {
-            e.stopPropagation();
-            const input = document.createElement("input");
-            input.type = "text"; input.value = r.label.split(" · ")[0]!; plainField(input, "name");
-            input.style.cssText = fieldCss({ edge: C.teal }, `width:100%;padding:${PAD.label};border-radius:${RADIUS.small};font:${fontOf("body")}`);
-            let done = false;
-            const began = input.value, was = Array.from(label.childNodes); // (put back as it stood, the "?" badge with it)
-            const keep = () => { if (done) return; done = true; label.replaceChildren(...was); if (input.value.trim() !== began.trim()) h.rename(r.rename!, input.value); /* (left as it was, nothing is renamed: Enter on the untouched name put a rename of the thing to its own name in the undo list, `in_2689`, `change-no-reorder-suppress-or-row-menu`. The row says its old name until the list is built again with the new one: a name that is refused is not shown, `history-8`) */ };
-            input.addEventListener("keydown", (ev) => { ev.stopPropagation(); if (ev.key === "Enter") keep(); else if (ev.key === "Escape") { done = true; label.replaceChildren(...was); } });
-            input.addEventListener("blur", keep);
-            input.addEventListener("click", (ev) => ev.stopPropagation());
-            input.addEventListener("pointerdown", (ev) => ev.stopPropagation());
-            label.replaceChildren(input);
-            input.focus(); input.select();
-          });
+          label.addEventListener("dblclick", (e) => { e.stopPropagation(); renameBox(label, r.label.split(" · ")[0]!, (to) => h.rename(r.rename!, to)); });
         }
         if (r.param) {
           label.textContent = "";

@@ -6758,7 +6758,6 @@ export const TR: Record<string, string> = {
   "Select a face, then pull its arrow. Plus adds material.": "Bir yüz seçin, okunu çekin. Artı malzeme ekler.",
   "the clearance group {0} uses {1}": "{0} boşluk grubu {1} kullanıyor",
   "parameter {0} already exists": "{0} parametresi zaten var",
-  "Click to rename": "Yeniden adlandırmak için tıklayın",
   "Change clearance for all {0} of group {1}?": "{1} grubundaki {0} yüzün tümünün boşluğu değişsin mi?",
   "No, start as new group": "Hayır, yeni grup başlat",
   "+ New clearance": "+ Yeni boşluk",

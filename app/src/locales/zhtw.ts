@@ -6758,7 +6758,6 @@ export const ZHTW: Record<string, string> = {
   "Select a face, then pull its arrow. Plus adds material.": "選擇一個面，再拖曳箭頭。正值增加材料。",
   "the clearance group {0} uses {1}": "間隙群組 {0} 使用 {1}",
   "parameter {0} already exists": "參數 {0} 已存在",
-  "Click to rename": "按一下重新命名",
   "Change clearance for all {0} of group {1}?": "變更群組 {1} 中全部 {0} 個面的間隙？",
   "No, start as new group": "否，另起新群組",
   "+ New clearance": "+ 新間隙",
