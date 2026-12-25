@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { kernel } from "../src/compiler/kernel/index.ts";
 import { worldRef, type Ref } from "../src/shared/ref.ts";
 import { createSession, openSession, run, saveText, scene, type Session } from "../src/interaction/session.ts";
-import { drawRectangle } from "../src/operation/build.ts";
+import { drawCircle, drawRectangle } from "../src/operation/build.ts";
 import { planeForDrawing } from "../src/interaction/tools.ts";
 import type { Part } from "../src/operation/part.ts";
 
@@ -50,3 +50,27 @@ for (const [name, made] of [["no step yet", 0], ["a boss made from it", 2], ["a 
     }
   });
 }
+
+test("a circle on a pulled side face stays on it when the project is made again after the pull's depth changed (`in_3459`)", () => {
+  let s = createSession(kernel);
+  const a = drawRectangle(scene(s), worldRef("XY"), [0, 0, 0], [20, 20, 0], [1, 0, 0], [0, 1, 0]); s = run(s, a.command);
+  s = run(s, { type: "addStep", step: { id: "s_100", type: "extrude", parts: a.lines, params: { depth: 10 } } } as never);
+  s = run(s, { type: "addStep", step: { id: "s_101", type: "pushPull", parts: [], params: { depth: 5, nx: 1, ny: 0, nz: 0, fd: 20, px: 20, py: 10, pz: 5, fname: `x_s_100:side:${a.lines[1]}`, extend: 1, early: 1 } } } as never);
+  const side = Object.values(scene(s).parts).find((p) => p.kind === "plane" && p.origin === "body" && Math.abs(p.at[0] - 25) < 1e-6 && p.ref.includes("1,0,0"))!;
+  const pd = planeForDrawing(scene(s), side.ref); s = run(s, pd.command!);
+  const c = drawCircle(scene(s), pd.plane as never, [25, 8, 5], 2); s = run(s, c.command);
+  for (const depth of [8, -3]) {
+    let text = deeper(s, depth);
+    for (let again = 0; again < 2; again++) {
+      const o = openSession(kernel, text);
+      assert.ok(o.ok);
+      if (!o.ok) return;
+      const parts = scene(o.value).parts;
+      for (const r of [pd.plane as Ref, c.centre]) {
+        const x = (parts[r] as Extract<Part, { kind: "corner" }>).at[0];
+        assert.ok(Math.abs(x - (20 + depth)) < 1e-6, `${x} where the face is at ${20 + depth}`);
+      }
+      text = saveText(o.value);
+    }
+  }
+});
