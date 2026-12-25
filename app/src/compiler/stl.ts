@@ -29,6 +29,20 @@ export function stlBytes(vertices: ArrayLike<number>, triangles: ArrayLike<numbe
 
 /** How many edges of the mesh belong to other than two triangles (corners that are the same point count as one): 0 for a closed solid. */
 export function openEdges(vertices: ArrayLike<number>, triangles: ArrayLike<number>): number {
+  let open = 0;
+  for (const n of edgeUses(vertices, triangles)) if (n !== 2) open++;
+  return open;
+}
+
+/** How many edges belong to more than two triangles: where two walls meet along a line with no thickness. */
+export function pinchedEdges(vertices: ArrayLike<number>, triangles: ArrayLike<number>): number {
+  let pinched = 0;
+  for (const n of edgeUses(vertices, triangles)) if (n > 2) pinched++;
+  return pinched;
+}
+
+/** For each edge of the mesh, how many triangles it belongs to. */
+function edgeUses(vertices: ArrayLike<number>, triangles: ArrayLike<number>): Iterable<number> {
   // corners that are the same point: found in the cells round their own (two of them can fall either side of the edge of a cell, `in_267`)
   const cells = new Map<string, { p: [number, number, number]; id: number }[]>();
   let count = 0;
@@ -60,7 +74,5 @@ export function openEdges(vertices: ArrayLike<number>, triangles: ArrayLike<numb
       uses.set(key, (uses.get(key) ?? 0) + 1);
     }
   }
-  let open = 0;
-  for (const n of uses.values()) if (n !== 2) open++;
-  return open;
+  return uses.values();
 }

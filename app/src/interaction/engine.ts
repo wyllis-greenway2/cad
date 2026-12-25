@@ -3,6 +3,7 @@
 // Nothing is added or changed on the way through: the names are the compiler's own.
 export { BODY_OBJECT, decodeEdge } from "../compiler/body.ts";
 export { compile, compileTimings, LEAVES_NO_BODY, graphOf, outcomeOfScene, registerOutcome, frozenFigures, saidOf, GEAR_ADRIFT } from "../compiler/compile.ts";
+export { ZERO_WALL } from "../compiler/touching.ts";
 export type { CompileOutcome } from "../compiler/compile.ts";
 export type { ExportQuality, Kernel, KernelGraph, KernelResult, StepSchema } from "../compiler/kernel/adapter.ts";
 export { ghostsOf } from "../compiler/kernel/pieces.ts";

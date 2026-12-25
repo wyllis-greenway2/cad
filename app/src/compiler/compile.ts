@@ -1,5 +1,7 @@
 // The compiler pipeline (`dec_clean_engine_design` section 7): solve the relations, build the kernel graph from the steps, run the kernel, and put the
 // body back into the scene as parts. The result is a derived view; the saved thing stays the drawn parts, relations and steps.
+import { touchingHoles, ZERO_WALL } from "./touching.ts";
+import { pinchedEdges } from "./stl.ts";
 import type { Scene } from "../operation/scene.ts";
 import type { Ref } from "../shared/ref.ts";
 import { withBody, withDerived } from "../operation/scene.ts";
@@ -356,6 +358,11 @@ export function compile(scene: Scene, kernel: Kernel, second = false, /** how of
     if (!op.error) continue;
     const step = solved.scene.steps.find((s) => `x_${s.id}` === op.id || `s_${s.id}` === op.id || op.id.startsWith(`x_${s.id}_r`) || op.id.startsWith(`s_${s.id}_r`)); // (`_r<n>`: a copy a repeat of a feature made, `dec_feature_feature_repeat`: its failure is the repeat's)
     if (step) { errors[step.id] ??= op.error; if (op.culprits?.length) problems[step.id] = op.culprits.flatMap((i) => (step.parts[i] ? [step.parts[i]!] : [])); }
+  }
+  // a hole that touches the line round it is made, and said (`touching.ts`), while the model still has the wall with no thickness it leaves
+  const touching = result.stale || !result.mesh ? [] : touchingHoles(graph.ops);
+  if (touching.length && pinchedEdges(result.mesh!.vertices, result.mesh!.triangles)) {
+    for (const st of solved.scene.steps) if (touching.includes(`x_${st.id}`)) notes[st.id] = also(notes[st.id], ZERO_WALL);
   }
   // an answer that is not the answer for this graph (the browser: the last one shown while the new one is made) would give the body parts of another model: the figure of a step just made, taken from the face it was drawn on, loses its
   // pieces named after the body's edges and the step is "gone" (`in_1354`: an arrow pulled, then a number typed). While the answer is awaited the parts the scene has are kept; the answer's parts come with it.

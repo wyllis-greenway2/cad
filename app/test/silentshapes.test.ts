@@ -10,6 +10,7 @@ import type { Op } from "../src/interaction/operations.ts";
 import { runOp } from "../src/interaction/runop.ts";
 import { createState } from "../src/interaction/controller.ts";
 import { commitOp } from "../src/interaction/control/modal.ts";
+import { ZERO_WALL } from "../src/compiler/touching.ts";
 
 await kernel.init();
 
@@ -37,7 +38,7 @@ test("a line tangent to a ring's hole: the side with the hole leaves the hole op
   const s = open(cmds);
   const before = total(s);
   const big = Math.PI * (R * R - r * r) - cap(R, r), small = cap(R, r);
-  const got = regions(s).map((f) => { const out = extrude(s, f.ref, 6); assert.ok(!out.session.message, String(out.session.message)); return (total(out.session) - before) / 6; }).sort((a, b) => a - b);
+  const got = regions(s).map((f) => { const out = extrude(s, f.ref, 6); assert.ok(!out.session.message || out.session.message === ZERO_WALL, String(out.session.message)); return (total(out.session) - before) / 6; }).sort((a, b) => a - b);
   assert.equal(got.length, 2);
   assert.ok(Math.abs(got[0]! - small) < 0.01, `small side ${got[0]} of ${small}`);
   assert.ok(Math.abs(got[1]! - big) < 0.01, `big side ${got[1]} of ${big}`);
@@ -50,7 +51,7 @@ test("a line tangent to a drawn inner circle: the ring side keeps its hole, and 
   const face = regions(s).find((f) => f.holes?.length);
   assert.ok(face, "the side with the circle in it has it as a hole");
   const out = extrude(s, face.ref, 6);
-  assert.ok(!out.session.message, String(out.session.message));
+  assert.ok(!out.session.message || out.session.message === ZERO_WALL, String(out.session.message));
   assert.ok(Math.abs(total(out.session) - big * 6) < 0.05);
   const again = open([...cmds, out.cmd]);
   assert.deepEqual(scene(again).steps.filter((x) => (x as { error?: string }).error), []);
@@ -63,7 +64,7 @@ test("a circle touching a rectangle's side from inside: the frame round it can b
   const s = open([rect, circle(7, 5, [10, 5])]);
   const face = regions(s)[0]!;
   const out = extrude(s, face.ref, 6);
-  assert.ok(!out.session.message, String(out.session.message));
+  assert.ok(!out.session.message || out.session.message === ZERO_WALL, String(out.session.message));
   assert.ok(Math.abs(total(out.session) - (800 - Math.PI * 25) * 6) < 0.05);
 });
 
@@ -72,7 +73,7 @@ test("a block built across a ring by a slanted line leaves no face of no area", 
   const s = open(d.commands.slice(0, 5));
   for (const f of regions(s)) {
     const out = extrude(s, f.ref, 16.3);
-    assert.ok(!out.session.message, String(out.session.message));
+    assert.ok(!out.session.message || out.session.message === ZERO_WALL, String(out.session.message));
     const faces = Object.values(scene(out.session).parts).filter((p) => p.kind === "plane" && p.ref.startsWith("b/"));
     assert.equal(faces.length, 8, "no ninth face under the block");
   }
@@ -95,7 +96,7 @@ test("a circle touching a round side from inside is a hole of the piece beside i
     const face = regions(s).find((f) => f.holes?.length);
     assert.ok(face, `a hole at ${angle}`);
     const out = extrude(s, face.ref, 6);
-    assert.ok(!out.session.message, String(out.session.message));
+    assert.ok(!out.session.message || out.session.message === ZERO_WALL, String(out.session.message));
     const beyond = (R - small) * Math.cos(angle) > 8; // (which side of the chord the circle is on)
     const want = ((beyond ? cap(R, 8) : Math.PI * R * R - cap(R, 8)) - Math.PI * small * small) * 6;
     assert.ok(Math.abs(total(out.session) - want) < 0.05, `${total(out.session)} of ${want}`);
@@ -109,7 +110,7 @@ test("a side beside a tangent circle stays when the disc is extruded after it", 
   const first = extrude(s, side.ref, 6);
   const disc = Object.values(scene(first.session).parts).find((p) => p.kind === "face" && !!p.disk)!;
   const second = extrude(first.session, disc.ref, 9);
-  assert.ok(!second.session.message, String(second.session.message));
+  assert.ok(!second.session.message || second.session.message === ZERO_WALL, String(second.session.message));
   const again = open([...cmds, first.cmd, second.cmd]);
   assert.deepEqual(scene(again).steps.filter((x) => (x as { error?: string }).error), []);
   assert.ok(Math.abs(total(again) - (cap(R, r) * 6 + Math.PI * r * r * 9)) < 0.05, `${total(again)}`);
