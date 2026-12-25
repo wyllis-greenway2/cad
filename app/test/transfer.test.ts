@@ -210,7 +210,7 @@ test("an STL read as inches and scaled, and put on the XY plane or at the origin
   const base = { ...IMPORT_DEFAULTS };
   const inches = await importWith(createSession(kernel), "c.stl", cubeStl(10), { ...base, units: "in" });
   assert.ok(inches.ok, inches.ok ? "" : inches.error);
-  if (inches.ok) { assert.ok(Math.abs(volume(inches.session) - 254 ** 3) / 254 ** 3 < 1e-6, `${volume(inches.session)}`); assert.match(inches.message, /read as in/); }
+  if (inches.ok) { assert.ok(Math.abs(volume(inches.session) - 254 ** 3) / 254 ** 3 < 1e-6, `${volume(inches.session)}`); assert.match(inches.message, /read as inches(;|$)/); }
   const twice = await importWith(createSession(kernel), "c.stl", cubeStl(10), { ...base, scale: 2 });
   assert.ok(twice.ok);
   if (twice.ok) { assert.ok(Math.abs(volume(twice.session) - 8000) < 1e-6); assert.match(twice.message, /scaled by 2/); }
@@ -248,5 +248,5 @@ test("a drawing read in inches, scaled, centred, and put on the XZ plane", async
   if (asFile.ok) { assert.ok(corners(asFile.session).every((c) => c[1] === 0), "on the XZ plane: y is 0"); assert.ok(corners(asFile.session).some((c) => Math.abs(c[0]! - 25.4 * 10) < 1e-6 && Math.abs(c[2]! + 25.4 * 20) < 1e-6), "the file's inches: 1 unit is 25.4 mm"); }
   const centred = await importWith(createSession(kernel), "r.svg", bytes, { ...IMPORT_DEFAULTS, units: "mm", scale: 2, place: "center" });
   assert.ok(centred.ok);
-  if (centred.ok) { const xs = corners(centred.session).map((c) => c[0]!); assert.ok(Math.abs(Math.min(...xs) + Math.max(...xs)) < 1e-6 && Math.abs(Math.max(...xs) - Math.min(...xs) - 4) < 1e-6, `${xs}`); assert.match(centred.message, /read as mm; scaled by 2; its middle put at the origin/); }
+  if (centred.ok) { const xs = corners(centred.session).map((c) => c[0]!); assert.ok(Math.abs(Math.min(...xs) + Math.max(...xs)) < 1e-6 && Math.abs(Math.max(...xs) - Math.min(...xs) - 4) < 1e-6, `${xs}`); assert.match(centred.message, /read as millimetres; scaled by 2; its middle put at the origin/); }
 });
