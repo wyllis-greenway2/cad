@@ -49,3 +49,9 @@ example finds most copies, with some false ones. Combining all of them gave mush
 differently). Nine copies of one row, lined up to a quarter pixel and combined by their middle value, gave a flower clearly cleaner than any
 one. Averaging the four quarters of the hand-carved scrolls ghosted: they are not exact mirrors (no perspective correction was made). One
 photo gives no depth.
+
+**When to infer at all (`in_3561`; a throwaway measurement on the one panel; the rule is the AI's proposal, not decided).** Compare edges,
+at the best position and tilt, against chance. Scrolls: mirror left-right 0.16, top-bottom 0.11, turns 0.05 to 0.07, chance about 0.02: too
+weak to use. Flowers: a left-out copy is predicted by 1 other 0.37, 2 0.44, 4 0.50, 8 0.55: combining helps. Forcing symmetry on the
+combined flower never helped, even with the centre searched (both mirrors 0.44, eight-fold 0.35, against 0.55). Proposed: apply a repeat or
+symmetry by itself only if it predicts data it did not use better than without it; otherwise offer it, at most, as a design choice.
