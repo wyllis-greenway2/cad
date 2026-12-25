@@ -217,6 +217,7 @@ export function importDialog(name: string, o0: Partial<ImportOptions> & { existi
     fields.push({ id: "place", label: "Where", type: "choice", value: o.place, choices: [{ value: "file", label: "As in the file" }, { value: "center", label: "Its middle at the origin" }, { value: "floor", label: "Standing on the XY plane, centred" }, { value: "click", label: "Where I click next (standing on that point)" }] });
   }
   if (kind === "stl" || kind === "3mf" || kind === "obj") {
+    fields.push({ id: "as", label: "Bring in as", type: "choice", value: o.as, choices: [{ value: "auto", label: "Chosen for the file" }, { value: "solid", label: "Solid (faces to push and fillet)" }, { value: "mesh", label: "Mesh (every triangle kept)" }] });
     fields.push({ id: "repair", label: "Repair", type: "check", value: o.repair, note: "fill small holes in the surface (64 edges or fewer)" });
     fields.push({ id: "reduce", label: "Reduce big meshes", type: "check", value: o.reduce, note: "over 12,000 triangles: edited as about 5,400; the original is kept for export; off: refused" });
   }

@@ -12,9 +12,10 @@ export function originalsOf(scene: Scene): Original[] {
   const turnable = scene.steps.some((st) => !isSuppressed(st) && TURNS.has(st.type));
   return scene.steps.flatMap((st) => {
     if (st.type !== "importMesh" || isSuppressed(st) || !st.params.orig) return [];
-    const full = unpackShells(String(st.params.orig)), copies = String(st.params.data ?? "").split("|").filter(Boolean);
+    const full = unpackShells(String(st.params.orig));
+    const copies = st.params.mesh ? unpackShells(String(st.params.data ?? "")) ?? [] : String(st.params.data ?? "").split("|").filter(Boolean).map(decodeMesh);
     if (!full || full.length !== copies.length) return [];
-    return full.map((original, i) => ({ name: String(st.params.name ?? "mesh"), original, copy: decodeMesh(copies[i]!), turnable }));
+    return full.map((original, i) => ({ name: String(st.params.name ?? "mesh"), original, copy: copies[i]!, turnable }));
   });
 }
 

@@ -145,7 +145,7 @@ test("two shells in one file are two bodies; a mesh over the size limit is refus
   const big = new Uint8Array(84 + 50 * (MAX_READ_TRIANGLES + 1));
   new DataView(big.buffer).setUint32(80, MAX_READ_TRIANGLES + 1, true);
   const r = await importAny(createSession(kernel), "big.stl", big);
-  assert.ok(!r.ok && /300,001 triangles: the app reads up to 300,000/.test(r.error) && /Decimate|Simplify/.test(r.error), r.ok ? "" : r.error);
+  assert.ok(!r.ok && /1,000,001 triangles: the app reads up to 1,000,000/.test(r.error) && /Decimate|Simplify/.test(r.error), r.ok ? "" : r.error);
 });
 
 test("an STL from another program (trimesh): a block, and three shells in one file as three bodies of the right volumes", async () => {
@@ -246,7 +246,7 @@ test("a mesh that is still more than six thousand faces with its flat areas join
     if (i < rings - 1) corners.push(...b, ...d, ...c);
   }
   const s = createSession(kernel);
-  const r = await importAny(s, "ball.stl", binaryStl(corners));
+  const r = await importAny(s, "ball.stl", binaryStl(corners), { ...IMPORT_DEFAULTS, as: "solid" }); // (left to choose, this many planes is a mesh body, `dec_mesh_bodies`)
   assert.ok(!r.ok && /faces even with its flat areas joined: over the 6,000/.test(r.error) && /Decimate|Simplify/.test(r.error), r.ok ? `${bodyFaces(r.session)} faces` : r.error);
   assert.equal(scene(s).steps.length, 0);
 });

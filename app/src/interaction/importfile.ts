@@ -25,11 +25,15 @@ import { fx } from "../shared/numbers.ts";
 const MAX_STEP_BYTES = 100e6;
 /** The most faces a mesh body may have once its flat areas are joined: the app lists and draws every face of a body on each change (about 0.7 ms a face). */
 const MAX_MESH_FACES = 6000;
+/** The most triangles a mesh body keeps (`dec_mesh_bodies`): above it the mesh is reduced to this, the original kept for export. */
+export const MAX_BODY_TRIANGLES = 500_000;
+/** Above this many planes a mesh is taken for an organic shape, which is better as a mesh body than as thousands of small flat faces. */
+const ORGANIC_PLANES = 1500;
 export const IMPORT_KINDS = ".json,.step,.stp,.igs,.iges,.svg,.dxf,.stl,.3mf,.obj,.brep,.brp,.fcstd"; // (.json: a project, `in_1083`)
 
 /** The choices an import has (`dec_import_export_menu`): the units the numbers in the file are in (`file`: what it says itself; an STL says nothing and is millimetres), a further scale, where it is put, and for a drawing the plane. */
-export interface ImportOptions { units: "file" | "mm" | "cm" | "in" | "m"; scale: number; /** "click": a body is put where the person clicks next (`at`), standing on that point with its middle over it (`dec_feature_assembly_aids`, `in_2704`); a drawing has no such choice */ place: "file" | "center" | "floor" | "click"; /** the point clicked, for `place` "click" (none: the origin) */ at?: readonly [number, number, number]; plane: "selected" | "XY" | "XZ" | "YZ"; /** a mesh: fill small holes in its surface (`dec_exchange_gaps`) */ repair: boolean; /** a mesh of more triangles than the app builds: reduce it to fit, the shape changing a little */ reduce: boolean }
-export const IMPORT_DEFAULTS: ImportOptions = { units: "file", scale: 1, place: "file", plane: "selected", repair: true, reduce: true };
+export interface ImportOptions { units: "file" | "mm" | "cm" | "in" | "m"; scale: number; /** "click": a body is put where the person clicks next (`at`), standing on that point with its middle over it (`dec_feature_assembly_aids`, `in_2704`); a drawing has no such choice */ place: "file" | "center" | "floor" | "click"; /** the point clicked, for `place` "click" (none: the origin) */ at?: readonly [number, number, number]; plane: "selected" | "XY" | "XZ" | "YZ"; /** a mesh: fill small holes in its surface (`dec_exchange_gaps`) */ repair: boolean; /** a mesh of more triangles than the app builds: reduce it to fit, the shape changing a little */ reduce: boolean; /** a mesh: brought in as an exact solid with a face for each triangle, or as a mesh body that keeps its triangles (`dec_mesh_bodies`); `auto`: chosen for the file */ as: "auto" | "solid" | "mesh" }
+export const IMPORT_DEFAULTS: ImportOptions = { units: "file", scale: 1, place: "file", plane: "selected", repair: true, reduce: true, as: "auto" };
 const UNIT_MM = { mm: 1, cm: 10, in: 25.4, m: 1000 } as const;
 const unitMmOf = (o: ImportOptions): number | undefined => (o.units === "file" ? undefined : UNIT_MM[o.units]);
 /** What the units chosen are said to be: the whole word, never the code (`in` read as the English word, and was not translated). */
@@ -140,6 +144,40 @@ function shellsFrom(corners: ArrayLike<number>, label: string, repair = false): 
   return { ok: true, shells: r.value.shells, notes };
 }
 
+/** Whether a mesh is better kept as a mesh: too many triangles to build a face for each, or too many planes to be a part with flat and simple faces. */
+export function looksOrganic(shells: readonly Mesh[]): boolean {
+  if (shells.reduce((a, m) => a + m.triangles.length / 3, 0) > MAX_MESH_TRIANGLES) return true;
+  const planes = new Set<string>();
+  for (const { vertices: v, triangles: t } of shells) for (let i = 0; i < t.length; i += 3) {
+    const a = 3 * t[i]!, b = 3 * t[i + 1]!, c = 3 * t[i + 2]!;
+    const u = [0, 1, 2].map((k) => v[b + k]! - v[a + k]!), w = [0, 1, 2].map((k) => v[c + k]! - v[a + k]!);
+    const n = [u[1]! * w[2]! - u[2]! * w[1]!, u[2]! * w[0]! - u[0]! * w[2]!, u[0]! * w[1]! - u[1]! * w[0]!];
+    const l = Math.hypot(n[0]!, n[1]!, n[2]!);
+    if (!l) continue;
+    planes.add(`${n.map((x) => Math.round((x / l) * 200)).join(",")}|${Math.round(((n[0]! * v[a]! + n[1]! * v[a + 1]! + n[2]! * v[a + 2]!) / l) * 20)}`);
+    if (planes.size > ORGANIC_PLANES) return true;
+  }
+  return false;
+}
+
+/** A mesh body (`dec_mesh_bodies`): every triangle kept, packed in the step. */
+function importMeshBody(s: Session, name: string, given: readonly Mesh[], notes: string[], reduce: boolean): ImportOutcome {
+  const scene = sceneOf(s);
+  let shells = [...given], orig = "";
+  const triangles = (): number => shells.reduce((a, m) => a + m.triangles.length / 3, 0);
+  const before = triangles();
+  if (before > MAX_BODY_TRIANGLES) {
+    if (!reduce) return { ok: false, error: `this mesh has ${before.toLocaleString("en-US")} triangles: a mesh body keeps up to ${MAX_BODY_TRIANGLES.toLocaleString("en-US")}. Turn on "Reduce big meshes" in the import options, or reduce it first in a mesh program` };
+    orig = packShells(shells);
+    shells = shells.map((m) => decimate(m, Math.max(4, Math.floor((MAX_BODY_TRIANGLES * 0.98 * m.triangles.length) / 3 / before))));
+    if (shells.some((m) => !shellsOf(m).ok)) return { ok: false, error: "this mesh could not be reduced without breaking its surface: reduce it first in a mesh program (Decimate in Blender, Simplify in MeshLab or PrusaSlicer)" };
+    notes.push(`reduced from ${before.toLocaleString("en-US")} to ${triangles().toLocaleString("en-US")} triangles; the original is kept for export`);
+  }
+  const done = run(s, { type: "addStep", step: { id: nextId(scene, "s"), type: "importMesh", parts: [], params: { data: packShells(shells), mesh: 1, name, ...(orig ? { orig } : {}) } } });
+  if (sceneOf(done).steps.length === scene.steps.length) return { ok: false, error: done.message ?? "the mesh could not be imported" };
+  return { ok: true, session: done, message: `imported ${name} as a mesh body of ${triangles().toLocaleString("en-US")} triangles: it can be moved, cut, joined and split, but its surface has no faces to push or fillet${notes.length ? `; ${[...new Set(notes)].join("; ")}` : ""}` };
+}
+
 /** Bring an STL or a 3MF in as bodies (`dec_import_mesh`): each closed shell is a body made of faces that are its triangles (the flat areas joined), with no history. The mesh is cleaned here and kept in the step. */
 async function importMeshFile(s: Session, name: string, bytes: Uint8Array, o: ImportOptions): Promise<ImportOutcome> {
   const ext = extOf(name);
@@ -180,6 +218,7 @@ async function importMeshFile(s: Session, name: string, bytes: Uint8Array, o: Im
     shells.push(...r.shells); notes.push(...r.notes);
   }
   notes.push(...optionNote({ ...o, units: ext === "stl" || ext === "obj" ? o.units : "file" }));
+  if (o.as === "mesh" || (o.as === "auto" && looksOrganic(shells))) return importMeshBody(s, name, shells, notes, o.reduce);
   let triangles = shells.reduce((a, m) => a + m.triangles.length / 3, 0);
   let orig = ""; // (a reduced mesh keeps its original in the step, for the export: `in_3488`)
   if (triangles > MAX_MESH_TRIANGLES) {

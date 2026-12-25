@@ -7,7 +7,7 @@ export type Parsed<T> = { ok: true; value: T; notes: string[] } | { ok: false; e
 /** The most triangles an imported mesh may have to be built as it is: each becomes a face of an exact solid for a while, at about a millisecond each. More are reduced to fit (`meshrepair.ts`) when the person lets it. */
 export const MAX_MESH_TRIANGLES = 12000;
 /** The most triangles a file may have to be read at all (the reduction of more takes too long, and the page's memory too much). */
-export const MAX_READ_TRIANGLES = 300000;
+export const MAX_READ_TRIANGLES = 1000000;
 const tooMany = (n: number): string => `this mesh has ${n.toLocaleString("en-US")} triangles: the app reads up to ${MAX_READ_TRIANGLES.toLocaleString("en-US")}. Reduce it first in a mesh program (Decimate in Blender, Simplify in MeshLab or PrusaSlicer) and import that`;
 
 // ---------- STL ----------

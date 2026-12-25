@@ -1,7 +1,9 @@
 // The kernel's own thread (`in_132`): the geometry kernel runs here so that a heavy model does not freeze the page while it is being worked out. It takes an operation graph,
 // answers with the result, and keeps nothing between jobs. `kernel-async.ts` is the other end.
 import { kernel } from "./compiler/kernel/index.ts";
-import { initWeb, heapBytes, seedWays, takeNewWays } from "./compiler/kernel/occt/web.mjs";
+import { initKernelWeb } from "./compiler/kernel/web.ts";
+import { hasMeshBodies } from "./compiler/kernel/mesh/interpret.ts";
+import { heapBytes, seedWays, takeNewWays } from "./compiler/kernel/occt/web.mjs";
 import { loadWays, addWays } from "./platform/way-store.ts";
 import type { ExportQuality, KernelGraph, KernelResult, Vec } from "./compiler/kernel/adapter.ts";
 import { evaluateInPieces, evaluateByBody, marksOf, type PieceHooks } from "./kernel-pieces.ts";
@@ -28,7 +30,7 @@ const buffers = (r: KernelResult): Transferable[] => {
 
 // (what was learned in earlier sessions is read first; a browser that is slow to give it is not waited for more than half a second)
 const kept = Promise.race([loadWays(), new Promise<[string, string][]>((resolve) => setTimeout(() => resolve([]), 500))]);
-Promise.all([initWeb(), kept]).then(
+Promise.all([initKernelWeb(), kept]).then(
   ([, ways]) => { seedWays(ways); post({ ready: true }); },
   (e: unknown) => post({ failed: String(e) }),
 );
@@ -69,7 +71,7 @@ self.onmessage = (e: MessageEvent<{ id: number; graph: KernelGraph; draft?: bool
       delete e.data.graph.onlyIfFewer;
     }
     // a model of many parts apart is made in pieces, nearest the eye first, and what is made so far is sent as it goes (the page draws it, and ghosts for the rest); anything else is made whole, as it always was
-    if (!e.data.draft && !e.data.lite) {
+    if (!e.data.draft && !e.data.lite && !hasMeshBodies(e.data.graph)) { // (mesh bodies are made whole: they are not parts apart of the exact shape)
       const hooks: PieceHooks = {
         partial: (r) => post({ id, partial: true, result: r }, buffers(r)),
         stopped: () => stopId === id,
