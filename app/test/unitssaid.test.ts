@@ -92,3 +92,45 @@ test("a repeat along a path opened again in inches shows inches and reads the sa
   const n = pathRepeatNumbers({ ...before, value: lengthTypedText(20), offset: lengthTypedText(2) });
   assert.ok(n.ok && n.value.rules.spacing.by === "distance" && n.value.rules.spacing.distance === 20 && n.value.rules.offset === 2);
 });
+
+test("numbers that are millimetres with no unit of their own are turned with the rest of the sentence", () => {
+  units.system = "in";
+  for (const [mm, inch] of [
+    ["For a 25.4 mm bore the standard key is 2.54 wide and the keyway 2.54 deep.", "For a 1 in bore the standard key is 0.1 wide and the keyway 0.1 deep."],
+    ["keys (DIN 6885): 6 to 8 mm bore 2.54 wide, to 25.4 mm 2.54.", "keys (DIN 6885): 0.2362 to 0.315 in bore 0.1 wide, to 1 in 0.1."],
+    ["Tooth size in mm. Common: 2.54, 25.4.", "Tooth size in inches. Common: 0.1, 1."],
+    ["every edge, in mm (2.54 to 25.4 is usual; 0 is sharp)", "every edge, in inches (0.1 to 1 is usual; 0 is sharp)"],
+    ["a ring's room is 25.4 to 50.8 mm (Honda 2.54 to 25.4)", "a ring's room is 1 to 2 in (Honda 0.1 to 1)"],
+    ["mm: a dome's rise; 0: 0.04, 0.03 or 0.04 of the bore (assumed)", "in: a dome's rise; 0: 0.04, 0.03 or 0.04 of the bore (assumed)"],
+    ["(the pitch radius is 25.4), at most 50.8 mm", "(the pitch radius is 1), at most 2 in"],
+    ["25.4 mm, near 25.4, -50.8, 0", "1 in, near 1, -2, 0"],
+  ]) assert.equal(unitsSaid(mm!), inch!, mm!);
+});
+
+test("the module's lower limit is a length: an inch module over it is kept", async () => {
+  const { kernel } = await import("../src/compiler/kernel/index.ts");
+  const { createSession } = await import("../src/interaction/session.ts");
+  const { createState, reduce } = await import("../src/interaction/controller.ts");
+  await kernel.init();
+  const env = { w: 800, h: 600, now: 0 };
+  const tool = { ...armTool("gear"), plane: worldRef("XY"), points: [[0, 0, 0] as [number, number, number]], cursor: [20, 0, 0] as [number, number, number], sized: true as const };
+  const at = entryOf(emptyScene(), tool, null)!.fields.findIndex((f) => f.label === "Module");
+  units.system = "in";
+  const start = { ...createState(createSession(kernel)), tool };
+  const kept = reduce(start, { type: "entry", field: at, text: "0.05" }, env);
+  assert.equal(kept.tool!.gear!.typed[at], "0.05");
+  const under = reduce(start, { type: "entry", field: at, text: "-1" }, env);
+  assert.equal(typedLength(under.tool!.gear!.typed[at]!), 0.1);
+});
+
+test("a parameter that is a factor or an angle is not said in inches", async () => {
+  const { panelOf } = await import("../src/interaction/panels.ts");
+  const sc = {
+    ...emptyScene(),
+    parameters: { wall: "3", half: "0.5", n: "4", gap: "wall / n", tilt: "45", c: "wall * half" },
+    steps: [{ id: "s_1", type: "extrude", parts: [], params: { depth: 3 }, links: { depth: "wall" } }, { id: "s_2", type: "hollow", parts: [], params: { thickness: 1.5 }, links: { thickness: "c" } }],
+    relations: [{ id: "r_1", kind: "arcAngle", parts: [], value: 45, link: "tilt" }],
+  } as never;
+  const lengths = panelOf("parameters", sc, [])!.rows.filter((r) => r.param?.length).map((r) => r.label);
+  assert.deepEqual(lengths, ["c", "gap", "wall"]);
+});

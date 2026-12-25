@@ -488,7 +488,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         add.style.cssText = `display:flex;gap:${SPACE.tight};padding:${SPACE.close} ${SPACE.row} ${SPACE.tight};align-items:center`;
         const mk = (ph: string, extra: string, kind: "name" | "text" = "text") => { const i = document.createElement("input"); i.type = "text"; i.placeholder = ph; plainField(i, kind); /* (a parameter's name: the phone's keyboard; its value or formula: the keypad with abc, `in_2817`) */ dressBox(i, CONTROL.numberBox, extra); i.addEventListener("keydown", (e) => { e.stopPropagation(); }); return i; };
         const nm = mk("name", "flex:none;text-align:left", "name"), ex = mk("value or formula", "flex:1;min-width:0"); // (the value takes what the row has left, so its words are read)
-        const go = () => { const n = nm.value.trim(), x = ex.value.trim(); if (n && x) { h.param(n, exprTyped(x)); } }; // (a new name is taken as a length, typed in the units setting)
+        const go = () => { const n = nm.value.trim(), x = ex.value.trim(); if (n && x) { const there = p.rows.find((r) => r.param?.name === n)?.param; h.param(n, there && !there.length ? x : exprTyped(x)); } }; // (a new name is taken as a length, typed in the units setting; one that is there keeps what it is)
         ex.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
         add.append(nm, ex, btn("+", "Add this parameter", go));
         body.appendChild(add);

@@ -159,8 +159,20 @@ const MODULE = new RegExp(`\\b([Mm]odule )(${NUM})(?![\\d]| ?mm| ?in\\b| ?°)`, 
 /** "mm" said with no number before it: "mm across the shaft", "(mm)", "the diameter, mm.", "in mm". */
 const BARE_MM = /(?:^mm(?=[:;,]| [a-z])|(?<=\()mm|(?<=, )mm(?!, (?:cm|in)\b| cm)|(?<= or )mm(?= )|(?<=\bdiameter )mm)(?![A-Za-z²³])/g;
 const bare = (text: string): boolean => text.search(BARE_MM) >= 0 || /\bin mm\b/.test(text);
-/** The usual sizes such a hint gives with no unit of their own: "(6 if left)", "0: 0.45", "Honda 0.015 to 0.045", "at least 3"; not a share ("0.3 of the bore") or a count of times. */
-const BARE_SIZE = new RegExp(`(?:(?<=\\b0: |\\bHonda |\\bHonda's |\\bat least |\\bat most |\\bless |\\bbore over |\\(|\\bHonda ${NUM} to )${NUM}(?![\\d]|[.,]\\d| of\\b| times| ?°| ?%| ?mm| ?in\\b)|${NUM}(?= if left| is a loose fit))`, "g");
+/** The usual sizes such a hint gives with no unit of their own: "(6 if left)", "0: 0.45", "at least 3"; not a share ("0.3 of the bore", "0.04, 0.03 or 0.04 of the bore") or a count of times. */
+const END = "(?![\\d]|[.,]\\d| of\\b| times| ?°| ?%| ?mm| ?in\\b)";
+const BARE_SIZE = new RegExp(`(?:(?<=\\b0: |\\bat least |\\bat most |\\bless |\\bbore over |\\()${NUM}(?! *(?:(?:,|or|and|to) *${NUM} *)+of\\b)${END}|${NUM}(?= if left| is a loose fit))`, "g");
+/** Numbers that are millimetres with no unit after them, in a sentence that says millimetres elsewhere: Honda's figures, a usual range, a DIN 6885 key's width and depth, a list of modules, and what a message leaves bare. */
+const UNSAID_SIZE = new RegExp(`(?<![\\d.,])(?:${[
+  `(?<=\\bHonda |\\bHonda's |\\bHonda ${NUM} to )${NUM}${END}`, // i18n:ok a pattern
+  `(?<=\\(${NUM} to )${NUM}(?= is usual)`,
+  `(?<=\\bkey is )${NUM}(?= wide)`, `(?<=\\bkeyway )${NUM}(?= deep\\b)`,
+  `(?<=\\bbore )${NUM}(?= wide)`, `(?<=\\bto ${NUM} mm )${NUM}(?=[,.](?!\\d))`,
+  `(?<=\\bCommon: (?:${NUM}, )*)${NUM}(?![\\d]|[.,]\\d)`,
+  `(?<=\\bmm, near (?:${NUM}, )*)${NUM}(?![\\d]|[.,]\\d)`,
+  `(?<=\\(the pitch radius is )${NUM}(?=\\))`, `(?<=\\bmm across, the cage )${NUM}(?![\\d]|[.,]\\d)`,
+  `${NUM}(?= outside the outer\\b| across corners\\b)`, // i18n:ok a pattern
+].join("|")})`, "g");
 /** The words for millimetres that the translations write after a number. */
 const MM_WORD = "(?:mm³|mm²|mm/min|mm(?![A-Za-z²³])|मिमी|মিমি|มม\\.|毫米|公厘|ミリ|밀리)";
 const INCH_UNIT: Record<string, [number, string]> = { "mm³": [MM_PER_INCH ** 3, "in³"], "mm²": [MM_PER_INCH ** 2, "in²"], "mm/min": [MM_PER_INCH, "in/min"], mm: [MM_PER_INCH, "in"] };
@@ -175,15 +187,29 @@ const inchLength = (text: string): string => {
   return marked() && Math.abs(mm) >= MM_PER_INCH / lengthFormat.denom ? fractionText(mm / MM_PER_INCH, lengthFormat.denom, lengthFormat.kind === "feet") : inchNumber(text, MM_PER_INCH);
 };
 const numbersIn = new RegExp(NUM, "g");
+/** The sizes of an English sentence that have no unit after them (none in a sentence that says no millimetres). */
+function unsaidSizes(english: string): RegExpMatchArray[] {
+  const said = bare(english);
+  if (!said && english.search(RANGE) < 0) return [];
+  return [...english.matchAll(UNSAID_SIZE), ...(said ? [...english.matchAll(BARE_SIZE)] : [])];
+}
 function turnEnglish(text: string): string {
-  let t = text.replace(/ \(-?[\d.]+ cm³\)/g, "").replace(RANGE, (_m, list: string, unit: string) => {
-    const [per, name] = INCH_UNIT[unit]!;
-    const said = list.replace(numbersIn, (n) => (unit === "mm" ? inchLength(n) : inchNumber(n, per)));
-    return unit === "mm" && said.endsWith('"') ? said : `${said} ${name}`;
-  });
-  t = t.replace(MODULE, (_m, word: string, n: string) => { const said = inchLength(n); return `${word}${said}${said.endsWith('"') ? "" : " in"}`; });
-  if (bare(text)) t = t.replace(BARE_SIZE, (n) => inchLength(n)).replace(/\bin mm\b/g, "in inches").replace(BARE_MM, "in"); // i18n:ok the English page only: a translation keeps its own words and has its unit word replaced
-  return t;
+  const t = text.replace(/ \(-?[\d.]+ cm³\)/g, "");
+  // (every change is found in the sentence as written and made at once, so no number is turned twice)
+  const edits: [number, number, string][] = [];
+  const edit = (at: number, length: number, said: string): void => { if (!edits.some(([a, b]) => at < b && at + length > a)) edits.push([at, at + length, said]); };
+  for (const m of t.matchAll(RANGE)) {
+    const unit = m[2]!, [per, name] = INCH_UNIT[unit]!;
+    const said = m[1]!.replace(numbersIn, (n) => (unit === "mm" ? inchLength(n) : inchNumber(n, per)));
+    edit(m.index, m[0].length, unit === "mm" && said.endsWith('"') ? said : `${said} ${name}`);
+  }
+  for (const m of t.matchAll(MODULE)) { const said = inchLength(m[2]!); edit(m.index, m[0].length, `${m[1]}${said}${said.endsWith('"') ? "" : " in"}`); }
+  for (const m of unsaidSizes(t)) edit(m.index!, m[0].length, inchLength(m[0]));
+  if (bare(t)) {
+    for (const m of t.matchAll(/\bin mm\b/g)) edit(m.index, m[0].length, "in inches"); // i18n:ok the English page only: a translation keeps its own words and has its unit word replaced
+    for (const m of t.matchAll(BARE_MM)) edit(m.index, m[0].length, "in");
+  }
+  return edits.sort((a, b) => b[0] - a[0]).reduce((out, [a, b, said]) => out.slice(0, a) + said + out.slice(b), t);
 }
 /** The translation of a sentence, turned by what the English says: a translation joins a range with its own words, so the numbers that are lengths are read off the English. */
 function turnTranslated(english: string, shown: string): string {
@@ -193,7 +219,7 @@ function turnTranslated(english: string, shown: string): string {
   for (const m of english.matchAll(RANGE)) { any = true; const unit = m[2]!; for (const n of m[1]!.match(numbersIn)!) note(n, unit === "mm" ? inchLength(n) : inchNumber(n, INCH_UNIT[unit]![0])); }
   for (const m of english.matchAll(MODULE)) { any = true; note(m[2]!, inchLength(m[2]!)); }
   const unsaid = bare(english);
-  if (unsaid) for (const m of english.matchAll(BARE_SIZE)) note(m[0], inchLength(m[0]));
+  for (const m of unsaidSizes(english)) note(m[0], inchLength(m[0]));
   if (!any && !unsaid) return shown;
   const total = new Map<string, number>();
   for (const n of english.match(numbersIn) ?? []) total.set(n.replace(",", "."), (total.get(n.replace(",", ".")) ?? 0) + 1);
