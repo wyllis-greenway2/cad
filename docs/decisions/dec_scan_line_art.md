@@ -30,7 +30,8 @@ with software drawing:
 | 508 | 1.3 → 0.5 s | 0.8 → 0.4 s | 1.2 → 0.6 s |
 | 1291 | 2.8 → 0.8 s | 2.4 → 0.6 s | 4.0 → 0.9 s |
 
-Still to do: an open sketch shows every curve's end points, which bury the drawing; the pointer still stutters.
+**Dots (`in_3537`):** when more than 300 end and through points are selected, their dots are not drawn (`ui/view/highlight.ts`); a point
+pointed at, and a small selection, show them as before. The limit is the AI's choice. Not looked at on screen. The pointer still stutters.
 
 ## Rationale
 

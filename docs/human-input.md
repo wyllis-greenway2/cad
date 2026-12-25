@@ -14889,8 +14889,14 @@ Answering "Should I speed up editing large sketches next?" (`dec_scan_line_art`)
 
 > When I draw polygons, it doesn't help me snap edges to virtical horizontal or inline with other stuff
 
-
 ## in_3537 — 2026-12-25 — directive
+Answering "Should I hide the end-point dots on large sketches?" (`dec_scan_line_art`).
+
+> Hide the dots
+
+
+
+## in_3538 — 2026-12-25 — directive
 Surface clearance: the clearance belongs to the group; choosing a group shows its own members and clearance and changes nothing.
 
 > It is still not right, it seems to have the clearance value independent of the group, the clearance is supposed to be a property of the group and belong to it. Right now the clearance stays selected and when I change groups it changes the clearance for the group selected. Instead I should just be able to change groups, it shows only the members of that group highlighted, and it loads in the clearance for that group

@@ -11250,7 +11250,12 @@ The business and marketing files are indexed in `docs/business/README.md`, linke
 
 `in_3536`: polygon edge snapping (`polygonHint`, `polygonInline`, `polygonRelations` in `interaction/hints.ts`). While drawn, an edge is taken level or upright, else along or square to a line; with no size typed the size then takes an edge in line with a point (dashed guide), or the first corner level or upright with one; the snapped edge's constraint is offered, or made where its switch is on. The old corner-with-middle snap is the fallback. **Run:** typecheck, check_i18n, check_docs (`npm run layers` was also started by mistake, its output discarded: no result). **Not run:** no tests or page checks; nothing seen in the browser.
 
-
 ## Handoff 3103 — 2026-12-25
 
-`in_3537`: choosing a group no longer moves the picked faces into it (`fitAct`, `interaction/fits.ts`); it picks and ghosts that group's faces only. Tests of the old behaviour of `fitAct` "group" and "noGroup", if any, are out of date. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
+`in_3537`: dots of a large selection hidden. Typecheck and check_docs only; not run in the app.
+
+
+
+## Handoff 3104 — 2026-12-25
+
+`in_3538`: choosing a group no longer moves the picked faces into it (`fitAct`, `interaction/fits.ts`); it picks and ghosts that group's faces only. Tests of the old behaviour of `fitAct` "group" and "noGroup", if any, are out of date. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
