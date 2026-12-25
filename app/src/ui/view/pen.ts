@@ -31,7 +31,8 @@ export const ringOf = (center: Vec3, radius: number, normal: Vec3): number[] => 
 /** Many balls as one object (an instanced mesh: one draw call, one buffer): `points` each with its own radius. The same look as `sphereAt`. */
 export const spheresAt = (points: readonly { at: Vec3; radius: number }[], color: number, depthTest = false): THREE.InstancedMesh => {
   const mat = new THREE.MeshBasicMaterial({ color, depthTest, side: THREE.DoubleSide, transparent: true, opacity: 0.95, ...(depthTest ? { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 } : {}) });
-  const balls = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 10), mat, points.length);
+  const many = points.length > 400; // (a large sketch has thousands of dots, each a few pixels wide: fewer sides to each, and no one sees it)
+  const balls = new THREE.InstancedMesh(new THREE.SphereGeometry(1, many ? 8 : 14, many ? 5 : 10), mat, points.length);
   const m = new THREE.Matrix4();
   points.forEach((p, i) => { m.makeScale(p.radius, p.radius, p.radius).setPosition(p.at[0], p.at[1], p.at[2]); balls.setMatrixAt(i, m); });
   balls.instanceMatrix.needsUpdate = true;

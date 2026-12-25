@@ -11241,3 +11241,7 @@ The business and marketing files are indexed in `docs/business/README.md`, linke
 
 ## Handoff 3100
 `in_3534`: drawn cuts built in the splitter (`dec_split_screen`). **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** none of it has run, in particular the kernel's `BRepAlgoAPI_Splitter` call, the removal of inner faces and the triangle winding that tells the two sides of a joint. **Next:** when allowed, a browser test: two spokes into a wedge, a line edge to edge, a closed shape, a loose line, dowels, export.
+
+## Handoff 3101 — 2026-12-25
+
+`in_3535`: faster selecting, opening and hovering of large sketches (table in `dec_scan_line_art`). Profiled and timed with page scripts; no unit tests run.

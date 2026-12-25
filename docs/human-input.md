@@ -14879,3 +14879,8 @@ Answering "Should I build the random-edit stress test for face naming?", after a
 (answering "Shall I build drawn cuts now?")
 
 > Build drawn cuts
+
+## in_3535 — 2026-12-25 — directive
+Answering "Should I speed up editing large sketches next?" (`dec_scan_line_art`).
+
+> Speed up editing
