@@ -11064,3 +11064,7 @@ Overnight run, wave 4 (`in_3488`): the speed check, and a sloped hole widened pa
 ## Handoff 3055 — 2026-12-25
 
 Overnight naming run (`in_3487`), stage 4. Face steps store the picked outline (`compiler/kernel/faceoutline.mjs`) and use it on divided faces; repeat copies and projections follow; two review passes and a mend. `test/faceoutline.test.ts` 27/27 and related test files pass except the three pinned in the roadmap. No page check. Next: Pick again for sketches, hollows and gears.
+
+## Handoff 3056 — 2026-12-25
+
+Overnight naming run (`in_3487`), stage 5. Pick again for sketches, hollows and gears on a face (`interaction/repickplace.ts`, `operation/toface.ts`, new command `toFace`); two review passes and a mend. `test/repickplace.test.ts` 10/10. Left items are in the roadmap.
