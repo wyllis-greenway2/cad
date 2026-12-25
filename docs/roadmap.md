@@ -423,3 +423,5 @@ Seven tests fail the same way **before** the round limit of `in_2513`/`in_2520` 
 - **Audit done (`in_3219`):** `docs/reviews/css_audit_2026-12-23.md` (merges that change nothing on screen, choices that are the owner's, traps, and four faults found by reading, not fixed: a lit History button, the fold button's hover, the motion bar's ratio box edge, two lines the size guard in `style.test.ts` would catch). **Built (`dec_control_styles`, `in_3315`), not yet seen in a page or tested.**
 
 - **Pinned 2026-12-23 (not looked into):** after extruding the ring from the inner sketch to the body edge on the cad_90 model, two overlapping areas made of body-edge pieces are listed on that plane (the piece walking in `operation/regions.ts`).
+
+- **Pinned 2026-12-25, Scan part on real photos (`dec_scan_part`, not mended):** the Cleanup step (`snap` in `compiler/phototrace.mjs`) takes up to 20 s and holds the page; no way to pick which object in a photo; the view does not move to the new sketch; glare and pale areas are taken for background.

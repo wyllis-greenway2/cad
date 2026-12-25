@@ -11023,3 +11023,8 @@ The corner step of the last fix broke pulls on the restored tab washer; a corner
 ## Handoff 3045 — 2026-12-25
 
 `in_3487`, overnight naming run, stage 1: mended the two pinned naming faults and the fillet that rounded a kept cutter. Related unit tests pass (one file at a time), typecheck, i18n, words, docs. No page check. Next: warnings for silent guesses.
+
+## Handoff 3046 — 2026-12-25
+
+The owner asked to try Scan part on pictures from online. Allowed `commons.wikimedia.org` and `upload.wikimedia.org` in environment `cad` (approved on the card). Ran it in a browser: it works end to end, no page errors; results and faults in `dec_scan_part` and `docs/roadmap.md`. Nothing mended yet. Wikimedia refused further downloads under its robot policy.
+
