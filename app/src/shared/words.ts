@@ -95,6 +95,3 @@ export function touchWords(text: string): string {
 
 /** The words as the device in use says them: the text as it came for a mouse (identical, byte for byte), rewritten for a finger. Every place that shows a line of instruction goes through this. */
 export function forDevice(text: string): string { return isTouch() && text ? touchWords(text) : text; }
-
-/** A message starts with a capital (`in_2671`), but not when it starts with a file's name: "dk-model.stl importiert" keeps the name as the person has it. */
-export function capitalFirst(text: string): string { return /^\S+\.[a-z][a-z0-9]{1,7}(?=[\s:,;]|$)/i.test(text) ? text : text.charAt(0).toUpperCase() + text.slice(1); }

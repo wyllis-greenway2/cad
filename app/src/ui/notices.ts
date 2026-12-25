@@ -1,13 +1,13 @@
 // THE ONE RENDERER OF NOTICES (`in_665`, `dec_ui_unification`): draws the list `interaction/notice.ts` describes. Each kind has its place and look, but they are made here, by one code, and a notice with a button
 // reports it the same way whichever kind it is. Nothing else in the page puts words on the screen for the person (a dialog and the settings page are pages, not notices).
 import { WHITE_PILL, ICON_AT, COARSE, BAR_BTN, choiceRow, pillShape, pulseWarn, warnMark, messageCross } from "./look.ts";
-import { t as tr, language } from "../shared/i18n.ts";
+import { t as tr, language, capitalFirst } from "../shared/i18n.ts";
 import { createLongHint } from "./longhint.ts";
 import type { Notice, NoticeAction } from "../interaction/notice.ts";
 import { createStack, createDismissal } from "../interaction/noticestack.ts";
 import type { Intent } from "../shared/input.ts";
 import { C, CONTROL, LAYER, PULSE_ROOM, SPACE } from "../shared/style.ts";
-import { capitalFirst, forDevice } from "../shared/words.ts";
+import { forDevice } from "../shared/words.ts";
 
 export interface NoticeContext {
   /** a point of the scene as a place on the page */
