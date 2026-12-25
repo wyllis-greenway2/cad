@@ -11331,3 +11331,7 @@ Prusa files (`in_3545`). Triangles with their three corners in a line made a clo
 ## Handoff 3122 — 2026-12-25
 
 `in_3556`: the owner asks about sculpting brushes and refining surfaces (`q_organic_shapes`; brush sculpting was deferred in `dec_mesh_bodies`). Answered in chat, nothing built. **Run:** check_docs.
+
+## Handoff 3123 — 2026-12-25
+
+`in_3557`: built `prototypes/sculpt-brush` (`q_organic_shapes`): brushes with refining triangles on a ball and a block. **Run:** the prototype own `check.mjs` in Node, check_docs. **Not run:** not opened in a browser; `app/` not touched.
