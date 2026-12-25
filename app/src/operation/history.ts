@@ -251,47 +251,84 @@ export function settled(h: History, snapshots: readonly Scene[]): History | null
   return { ...next, scene: shown(next, h.derive(whole as Scene)) };
 }
 
-/** One thing the kernel found, to be written into the command at `index` (`amend`): `command` gives that command with it written in, `patch` makes the same change in a scene (and gives the very scene back when it has nothing to change), in the scenes up to the one before the command at `upto` (the next that sets the same thing again) and in the scenes kept for redo up to one that sets it itself (`stops`). */
+/**
+ * A command of the list replaced by the same command with something the kernel found written into it (the answer to whether a cut came out of the far side, `dec_feature_through_cut`): the list keeps its length,
+ * its cursor and what was undone, so it is not a step of its own and Ctrl+Z does not see it. `patch` makes the same change in a scene (and gives the very scene back when it has nothing to change); it is made in
+ * the scenes after the command, up to the one before the command at `upto` (the next that sets the same thing again), in the scene shown, and in the scenes kept for redo that do not set it themselves
+ * (`stops`). The scene shown is derived again, so its outcome is the one for the amended step; the others are left lean and are derived when they are gone to.
+ */
+export function amend(h: History, index: number, c: Command, patch: (s: Scene) => Scene, upto: number = h.commands.length, stops: (c: Command) => boolean = () => false): History {
+  if (index < 0 || index >= h.commands.length || index >= h.cursor) return h;
+  const old = h.commands[index]!;
+  const commands = h.commands.map((x, i) => (i === index ? c : x));
+  const whole = (s: Scene): Scene => { if (!s.lean) return s; const { lean: _l, ...rest } = s as Scene & { lean?: boolean }; return rest as Scene; };
+  const snapshots = h.snapshots.map((s, i) => { if (i <= index || i > upto || i === h.cursor) return s; const p = patch(s); return p === s ? s : lean(p); });
+  // what Ctrl+Z took off the end is put back last first: the scenes kept for it are amended until one of its commands sets the thing itself
+  let undone = h.undone;
+  if (undone?.length && h.cursor === h.commands.length && upto >= h.commands.length) {
+    const out = [...undone];
+    for (let i = out.length - 1; i >= 0; i--) {
+      if (stops(out[i]!.c)) break;
+      const p = patch(out[i]!.scene);
+      if (p !== out[i]!.scene) out[i] = { ...out[i]!, scene: h.derive(whole(p)) };
+    }
+    undone = out;
+  }
+  // (the step the command took the place of stays remembered for the command as it is now; it keeps no scene of its own to be amended: put back, it is made again on the scene before it, which is amended above)
+  let replaced = h.replaced;
+  if (replaced?.has(old)) { const m = new Map(replaced); m.set(c, m.get(old)!); m.delete(old); replaced = m; }
+  // (the scene shown is derived last, so the newest thing asked of the kernel is the model shown, `in_1995`)
+  const here = patch(h.scene);
+  const scene = here === h.scene ? h.scene : h.derive(whole(here));
+  if (scene !== h.scene && h.cursor < snapshots.length) snapshots[h.cursor] = scene;
+  let failed = h.failed;
+  if (failed?.has(old)) { const m = new Map(failed); m.set(c, m.get(old)!); m.delete(old); failed = m; }
+  return { ...h, commands, snapshots, scene, ...(undone ? { undone } : {}), ...(replaced ? { replaced } : {}), ...(failed ? { failed } : {}) };
+}
+
+/** One thing the kernel found, to be written into the command at `index`: the arguments of one `amend`. */
 export interface Amendment { readonly index: number; readonly command: (old: Command) => Command; readonly patch: (s: Scene) => Scene; readonly upto?: number; readonly stops?: (c: Command) => boolean }
 /**
- * Commands of the list replaced by the same commands with what the kernel found written into them (the answers to whether cuts came out of the far side, `dec_feature_through_cut`): the list keeps its length,
- * its cursor and what was undone, so it is not a step of its own and Ctrl+Z does not see it. All of one answer of the kernel is written at once: each scene is patched with everything that applies to it and then
- * derived once. (One at a time, each was derived with only some written in: 23 cuts of the engine were 23 compiles of half-answered models, 105 s and 1.6 GB.) The scene shown is derived again, so its outcome is
- * the one for the amended steps; the other snapshots are left lean and are derived when they are gone to.
+ * Several answers written in with one or two derives, only where that is known to give what `amend`, one answer at a time, gives; null where it is not, and the caller does it one at a time. One at a time, each derive takes
+ * what the one before it made: the body parts, and whatever follows them (a sketch on a face, a hole on a face, a projection, a constraint to the body, the sketches' numbers), so a model with anything of that
+ * kind can settle only over several derives. So: `alone` says the scene shown has nothing of that kind (`standsAlone`), and the derive must give back exactly the parts it began from, or, made a second time, the parts of the first. A scene kept for redo
+ * that would have to be derived is not tried.
  */
-export function amend(h: History, amendments: readonly Amendment[]): History {
-  const list = amendments.filter((a) => a.index >= 0 && a.index < h.commands.length && a.index < h.cursor);
-  if (!list.length) return h;
+export function amendAtOnce(h: History, list: readonly Amendment[], alone: (s: Scene) => boolean): History | null {
+  if (list.some((a) => a.index < 0 || a.index >= h.commands.length || a.index >= h.cursor) || !alone(h.scene)) return null;
+  const patched = (s: Scene, by: readonly Amendment[]): Scene => by.reduce((sc, a) => a.patch(sc), s);
+  const end = (a: Amendment): number => a.upto ?? h.commands.length;
+  if (h.undone?.length && h.cursor === h.commands.length) {
+    let live = list.filter((a) => end(a) >= h.commands.length);
+    for (let i = h.undone.length - 1; i >= 0 && live.length; i--) {
+      live = live.filter((a) => !a.stops?.(h.undone![i]!.c));
+      if (patched(h.undone[i]!.scene, live) !== h.undone[i]!.scene) return null;
+    }
+  }
+  // (a second derive where the first moved something: the engine's body, made the first time with no rims of a body to put its corners on, moves by 1e-7 mm with them; then it stands, or one at a time it is)
+  let scene = h.derive(patched(h.scene, list));
+  if (!sameParts(h.scene, scene)) {
+    const first = scene;
+    scene = h.derive({ ...first });
+    if (!sameParts(first, scene)) return null;
+  }
   const commands = [...h.commands];
   let replaced = h.replaced, failed = h.failed;
   for (const a of list) {
     const old = commands[a.index]!, c = a.command(old);
     commands[a.index] = c;
-    // (the step the command took the place of stays remembered for the command as it is now; it keeps no scene of its own to be amended: put back, it is made again on the scene before it, which is amended below)
     if (replaced?.has(old)) { const m = new Map(replaced); m.set(c, m.get(old)!); m.delete(old); replaced = m; }
     if (failed?.has(old)) { const m = new Map(failed); m.set(c, m.get(old)!); m.delete(old); failed = m; }
   }
-  const whole = (s: Scene): Scene => { if (!s.lean) return s; const { lean: _l, ...rest } = s as Scene & { lean?: boolean }; return rest as Scene; };
-  const patched = (s: Scene, by: readonly Amendment[]): Scene => by.reduce((sc, a) => a.patch(sc), s);
-  const end = (a: Amendment): number => a.upto ?? h.commands.length;
-  const snapshots = h.snapshots.map((s, i) => { if (i === h.cursor) return s; const p = patched(s, list.filter((a) => i > a.index && i <= end(a))); return p === s ? s : lean(p); });
-  // what Ctrl+Z took off the end is put back last first: the scenes kept for it are amended until one of its commands sets the thing itself
-  let undone = h.undone;
-  if (undone?.length && h.cursor === h.commands.length) {
-    const out = [...undone];
-    let live = list.filter((a) => end(a) >= h.commands.length);
-    for (let i = out.length - 1; i >= 0 && live.length; i--) {
-      live = live.filter((a) => !a.stops?.(out[i]!.c));
-      const p = patched(out[i]!.scene, live);
-      if (p !== out[i]!.scene) out[i] = { ...out[i]!, scene: h.derive(whole(p)) };
-    }
-    undone = out;
-  }
-  // (the scene shown is derived last, so the newest thing asked of the kernel is the model shown, `in_1995`)
-  const here = patched(h.scene, list);
-  const scene = here === h.scene ? h.scene : h.derive(whole(here));
-  if (scene !== h.scene && h.cursor < snapshots.length) snapshots[h.cursor] = scene;
-  return { ...h, commands, snapshots, scene, ...(undone ? { undone } : {}), ...(replaced ? { replaced } : {}), ...(failed ? { failed } : {}) };
+  const snapshots = h.snapshots.map((s, i) => { if (i === h.cursor) return scene; const p = patched(s, list.filter((a) => i > a.index && i <= end(a))); return p === s ? s : lean(p); });
+  return { ...h, commands, snapshots, scene, ...(replaced ? { replaced } : {}), ...(failed ? { failed } : {}) };
+}
+/** Whether a derive left what the next one reads as it was: every part (the body's too), the sketches' numbers, and what each cut was found to take and reach. */
+function sameParts(a: Scene, b: Scene): boolean {
+  const refs = Object.keys(a.parts);
+  if (refs.length !== Object.keys(b.parts).length || a.sketchCount !== b.sketchCount) return false;
+  if (!refs.every((r) => { const p = a.parts[r as keyof Scene["parts"]], q = b.parts[r as keyof Scene["parts"]]; return p === q || (!!q && JSON.stringify(p) === JSON.stringify(q)); })) return false;
+  return JSON.stringify([a.sketchNames, a.cutOf, a.cutReach]) === JSON.stringify([b.sketchNames, b.cutOf, b.cutReach]);
 }
 
 /**

@@ -1,7 +1,8 @@
-// The kernel's answers about several cuts are written in all at once (`dec_feature_through_cut`, `throughAnswered`, `amend`): the model is compiled once with the questions and once with the answers, not once
-// for each cut (the default engine asks of 23, and was compiled 24 times).
+// The kernel's answers about several cuts are written in all at once (`dec_feature_through_cut`, `throughAnswered`, `amendAtOnce`) where the model has nothing that follows the body (`standsAlone`): it is compiled
+// once with the questions and once with the answers, not once for each cut (the default engine asks of 23, and was compiled 24 times). Any other model has them written one at a time.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { kernel } from "../src/compiler/kernel/index.ts";
 import { worldRef } from "../src/shared/ref.ts";
 import { createSession, openSession, run, scene, saveText, undoUser, redoUser } from "../src/interaction/session.ts";
@@ -10,6 +11,11 @@ import { drawRectangle, drawCircle } from "../src/operation/build.ts";
 import type { Command } from "../src/operation/commands.ts";
 import type { Ref } from "../src/shared/ref.ts";
 import { throughBits, askingSteps } from "../src/operation/throughcut.ts";
+import { standsAlone } from "../src/operation/standsalone.ts";
+import { apply } from "../src/operation/commands.ts";
+import { emptyScene } from "../src/operation/scene.ts";
+import { asCommand } from "../src/operation/modelparts.ts";
+import { engineSteps, ENGINE_START } from "../src/operation/modelengine.ts";
 
 await kernel.init();
 let asked = 0;
@@ -29,6 +35,7 @@ test("[in_2704] one command with several cuts: the kernel is asked once with the
   const cut = run(s, { type: "batch", commands: cuts });
   assert.ok(!cut.message, cut.message ?? "");
   assert.equal(asked, 2, "not once for each cut");
+  assert.ok(standsAlone(scene(cut)));
   assert.deepEqual(askingSteps(scene(cut)), []);
   assert.deepEqual(marks(cut), [1, undefined, 1, undefined]);
   assert.equal(cut.history.commands.length, s.history.commands.length + 1);
@@ -39,4 +46,23 @@ test("[in_2704] one command with several cuts: the kernel is asked once with the
   if (!opened.ok) return;
   assert.deepEqual(marks(opened.value), marks(cut));
   assert.ok(Math.abs(volume(opened.value) - volume(cut)) < 1e-6);
+});
+
+test("[in_2704] the default engine is a model that has nothing following its body, so its answers are written at once", () => {
+  const made = apply(emptyScene(), (asCommand(emptyScene(), (engineSteps(ENGINE_START) as { value: { steps: Parameters<typeof asCommand>[1] } }).value.steps) as { value: Command }).value);
+  assert.ok(made.ok);
+  if (made.ok) assert.ok(standsAlone(made.value));
+});
+
+test("[in_2704] sketches on the faces of the body: several cuts answered are as when the file is opened again (written one at a time)", () => {
+  const commands = JSON.parse(readFileSync(new URL("./fixtures/through-facesketch.json", import.meta.url), "utf8")) as Command[];
+  let s = createSession(kernel);
+  for (const c of commands) { const next = run(s, c); assert.equal(next.history.commands.length, s.history.commands.length + 1, next.message ?? ""); s = next; }
+  assert.ok(!standsAlone(scene(s)));
+  const opened = openSession(kernel, saveText(s));
+  assert.ok(opened.ok);
+  if (!opened.ok) return;
+  const of = (x: Session) => ({ volume: Math.round(x.outcome.kernel!.volume! * 10) / 10, errors: Object.keys(x.outcome.errors).sort() });
+  assert.deepEqual(of(s), { volume: 30870.6, errors: ["s_f12", "s_f13"] });
+  assert.deepEqual(of(opened.value), of(s));
 });

@@ -38,8 +38,9 @@ import { goIn, afterClick } from "./groupsel.ts";
 import { click as clickGrammar, initialClick } from "./selection.ts";
 import type { ClickState } from "./selection.ts";
 import { askThrough, askAll, canStayThrough, askingSteps, setsThrough, answerThrough, answeredScene, addsStep } from "../operation/throughcut.ts";
-import { amend, movesSteps } from "../operation/history.ts";
+import { amend, amendAtOnce, movesSteps } from "../operation/history.ts";
 import type { Amendment } from "../operation/history.ts";
+import { standsAlone } from "../operation/standsalone.ts";
 
 export interface Session {
   readonly history: History;
@@ -151,25 +152,35 @@ function withHistory(s: Session, h0: History, message: string | null = null): Se
 }
 /**
  * The history with the kernel's answers about its cuts written in (`dec_feature_through_cut`, `in_2703`, `in_2704`): a cut that was made, or whose depth was changed, asks whether it comes out of the far side of
- * what it cuts (`askThrough`); when the kernel's answer for the model shown is here, the last command that asked for each such step is the same command with the answer in it (`amend`, all the answers at once: not a step, nothing for
+ * what it cuts (`askThrough`); when the kernel's answer for the model shown is here, the last command that asked for each such step is the same command with the answer in it (`amend`: not a step, nothing for
  * Ctrl+Z to see), so the file says which cuts stay through and replays to the same model. Null when there is nothing to write: no step is asking, the answer is still awaited, or it says nothing of them.
  */
 export function throughAnswered(h: History, o: CompileOutcome | undefined): History | null {
   if (!o?.through || o.kernel?.stale) return null;
+  // (a model with nothing that follows the body has all the answers written at once: the model is compiled once with them, not once for each cut; the default engine asks of 23)
   const answers: Amendment[] = [];
+  for (const id of askingSteps(h.scene)) { const a = throughAmendment(h, id, o.through[id]); if (a) answers.push(a); }
+  if (answers.length > 1) { const once = amendAtOnce(h, answers, standsAlone); if (once) return once; }
+  let out: History | null = null;
   for (const id of askingSteps(h.scene)) {
-    const answer = o.through[id];
-    if (answer === undefined) continue;
-    // (read from the list as it is: what is written for one step changes nothing that is read for another)
-    let index = -1;
-    for (let i = h.cursor - 1; i >= 0; i--) if (setsThrough(h.commands[i]!, id)) { index = i; break; }
-    if (index < 0 || !setsThrough(h.commands[index]!, id, true)) continue; // (asked by nothing that is in the list: left as it is)
-    let upto = h.commands.length;
-    for (let i = index + 1; i < h.commands.length; i++) if (setsThrough(h.commands[i]!, id)) { upto = i; break; }
-    const drop = addsStep(h.commands[index]!, id);
-    answers.push({ index, command: (c) => answerThrough(c, id, answer), patch: (sc) => answeredScene(sc, id, answer, drop), upto, stops: (c) => setsThrough(c, id) });
+    const now: History = out ?? h;
+    const a = throughAmendment(now, id, o.through[id]);
+    if (!a) continue;
+    const next = amend(now, a.index, a.command(now.commands[a.index]!), a.patch, a.upto, a.stops);
+    if (next !== now) out = next;
   }
-  return answers.length ? amend(h, answers) : null;
+  return out;
+}
+/** What is to be written for one step's answer, as the list stands; null when there is no answer or nothing in the list asks for it (it is left as it is). */
+function throughAmendment(h: History, id: string, answer: number | undefined): Amendment | null {
+  if (answer === undefined) return null;
+  let index = -1;
+  for (let i = h.cursor - 1; i >= 0; i--) if (setsThrough(h.commands[i]!, id)) { index = i; break; }
+  if (index < 0 || !setsThrough(h.commands[index]!, id, true)) return null;
+  let upto = h.commands.length;
+  for (let i = index + 1; i < h.commands.length; i++) if (setsThrough(h.commands[i]!, id)) { upto = i; break; }
+  const drop = addsStep(h.commands[index]!, id);
+  return { index, command: (c) => answerThrough(c, id, answer), patch: (sc) => answeredScene(sc, id, answer, drop), upto, stops: (c) => setsThrough(c, id) };
 }
 
 /** The relations a command adds or changes (the ones that "tried" if it cannot be done). */

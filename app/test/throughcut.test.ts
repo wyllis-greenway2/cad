@@ -100,7 +100,7 @@ test("[in_2704] amending the command keeps the list, the cursor and undo as they
   const asked = askThrough(h.scene, add(cut()));
   h = (exec(h, asked) as { ok: true; value: typeof h }).value;
   h = (exec(h, { type: "setStepParams", id: "s_1", params: { locked: 1 } }) as { ok: true; value: typeof h }).value;
-  const done = amend(h, [{ index: 0, command: (c) => answerThrough(c, "s_1", 1), patch: (sc) => answeredScene(sc, "s_1", 1, true) }]);
+  const done = amend(h, 0, answerThrough(asked, "s_1", 1), (sc) => answeredScene(sc, "s_1", 1, true));
   assert.equal(done.commands.length, 2);
   assert.equal(done.cursor, 2);
   assert.equal(done.scene.steps[0]!.params.through, 1, "the scene shown has the answer");
@@ -113,7 +113,7 @@ test("[in_2704] amending the command keeps the list, the cursor and undo as they
   let again = newHistory(emptyScene());
   for (const c of done.commands) again = (exec(again, c) as { ok: true; value: typeof again }).value;
   assert.deepEqual(again.scene.steps, done.scene.steps);
-  assert.equal(amend(h, [{ index: 5, command: () => asked, patch: (sc) => sc }]), h, "a command that is not in the list: nothing");
+  assert.equal(amend(h, 5, asked, (sc) => sc), h, "a command that is not in the list: nothing");
 });
 
 test("[in_2704] the History row of a cut kept through reads \"Cut through\" in the detailed display, and the button of a selected cut says it stays through", () => {
