@@ -14986,3 +14986,8 @@ Answering "Do you accept the plan's four recommended answers so stage 0 can star
 Answering "Should I merge it into `claude/exciting-ptolemy-rdfums`?" (the mesh bodies and Carve face, `dec_mesh_bodies`, `q_organic_shapes`; none of it had been run).
 
 > Merge into main line
+
+## in_3556 — 2026-12-25 — directive
+After trying mesh bodies and Carve face on `claude/exciting-ptolemy-rdfums` (`q_organic_shapes`, `dec_mesh_bodies`).
+
+> wow it looks fantastic! thank you. Okay can we make some sculpting tools, like blender tools like airbrush add and subtract? like would it be possible to add sculpting tools? But before we do, maybe we need the ability to break surfaces into mesh sheets and subdivide into finer or coarser parts?
