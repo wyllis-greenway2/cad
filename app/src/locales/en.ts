@@ -724,7 +724,8 @@ export const EN: readonly string[] = [
   "Level along {0}",
   "Level with it",
   "Limit of {0} before invalid geometry ({1})",
-  "Limit {0} {1}: the {2} asked for ({3} {4}) is made at the most these faces can take",
+  "Limit {0} {1}: the {2} of {3} {4} is cut down; a sliver is left",
+  "Limit {0} {1}: the largest {2} here; a sliver is left",
   "Link matching field names",
   "Linked",
   "Lock all",
@@ -6779,4 +6780,5 @@ export const EN: readonly string[] = [
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face",
+  "a face of the restored part cannot be drawn",
 ];

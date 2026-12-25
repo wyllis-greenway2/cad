@@ -7,7 +7,8 @@ import { normalOfPlane, localOf } from "../operation/part.ts";
 import type { Vec3 } from "../math/vec.ts";
 import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
-import { modelFields, modelSizeKey, modelSizeLabel, modelFixedSize, modelNumbers, modelStart, modelCentre, modelExtent, modelProblem, modelOutline, modelOutline3, modelMarks3, modelBuild, modelTitle, modelAbout } from "../operation/modelkinds.ts";
+import { modelFields, modelSizeKey, modelSizeLabel, modelFixedSize, modelNumbers, modelStart, modelCentre, modelExtent, modelProblem, modelOutline, modelOutline3, modelMarks3, modelBuild, modelTitle, modelAbout, modelLength } from "../operation/modelkinds.ts";
+import { typedLengthClean, liveLength, lengthOut, units } from "../shared/units.ts";
 import type { ModelKind, Nums } from "../operation/modelkinds.ts";
 import { asCommand } from "../operation/modelparts.ts";
 import { keywayMeta } from "../operation/modelkeyway.ts";
@@ -38,7 +39,9 @@ export const modelHeld = (t: Tool): string => JSON.stringify([t.model?.typed, t.
 /** a model that is made and has numbers changed since (the box's Update) */
 export const modelChanged = (t: Tool): boolean => !!t.model?.made && t.model.made.held !== modelHeld(t);
 
-const numOf = (s: string | undefined): number | undefined => { if (s === undefined || s === "" || s === "-" || s === "0.") return undefined; const n = Number(s); return Number.isFinite(n) ? n : undefined; };
+const numOf = (s: string | undefined, length = false): number | undefined => { if (s === undefined || s === "" || s === "-" || s === "0.") return undefined; const n = length ? typedLengthClean(s) : Number(s); return n !== null && Number.isFinite(n) ? n : undefined; };
+/** what is typed in field `i` of the box (0 the Size, then the model's numbers) as the model has it: a length is read in the units setting, or with its unit */
+const typedAt = (m: ModelState, i: number): number | undefined => numOf(m.typed[i], i === 0 || modelLength(m.kind, modelFields(m.kind)[i - 1]!));
 /** the least size the pointer sets, as a share of the usual size of the model (a model much smaller than that is a point on the screen, and its teeth and rooms do not fit) */
 const MIN_SHARE = 0.25;
 
@@ -52,14 +55,14 @@ export function modelTarget(scene: Scene, t: Tool): ModelTarget | null {
   if (!m || !pl || pl.kind !== "plane" || !t.points.length) return null;
   const middle = t.points[0]!, fields = modelFields(m.kind);
   const typed: Nums = {};
-  fields.forEach((f, i) => { const v = numOf(m.typed[i + 1]); if (v !== undefined) typed[f.key] = v; });
+  fields.forEach((f, i) => { const v = typedAt(m, i + 1); if (v !== undefined) typed[f.key] = v; });
   const [mx, my] = localOf(pl, middle), cursor = t.cursor ? localOf(pl, t.cursor) : null;
   const reach = cursor ? 2 * Math.hypot(cursor[0] - mx, cursor[1] - my) : 0; // (the pointer's distance from the middle, both ways)
   const cutFrom = t.fill?.cut; // (Cut spokes: the outside, the bore and the thickness are the body's, and are not moved)
   if (cutFrom && m.kind === "keyhole") Object.assign(typed, cutFrom.bore > 0 ? { bore: 2 * cutFrom.bore, boreOwned: 1 } : { boreOwned: 0 }, { thick: cutFrom.thickness, bodyR: cutFrom.root > 0 ? cutFrom.root : cutFrom.outer }); // (a keyed hole: the body's thickness and how far from the axis the hole may reach, `dec_keyway_maker`)
   else if (cutFrom && m.kind === "keyfit") Object.assign(typed, { bore: 2 * cutFrom.outer, thick: cutFrom.thickness, bodyR: cutFrom.outer }); // (a keyway cut into a shaft that is there: its diameter and length, `dec_keyway_maker`)
   else if (cutFrom) Object.assign(typed, cutFrom.bore > 0 ? { bore: 2 * cutFrom.bore, boreOwned: 1 } : { boreOwned: 0, bore: typed.bore ?? 0 }, { rimT: cutFrom.thickness, hubT: cutFrom.thickness, draft: 0, rimMax: cutFrom.root > 0 ? Math.max(0, 2 * (cutFrom.root - 1.2)) : 0 });
-  const size = cutFrom ? 2 * cutFrom.outer : numOf(m.typed[0]) ?? (reach > 1e-6 ? Math.max(MIN_SHARE * modelExtent(m.kind, modelStart(m.kind)), reach) : undefined);
+  const size = cutFrom ? 2 * cutFrom.outer : typedAt(m, 0) ?? (reach > 1e-6 ? Math.max(MIN_SHARE * modelExtent(m.kind, modelStart(m.kind)), reach) : undefined);
   const sk = modelSizeKey(m.kind); // (a model whose Size is one of its numbers, the wheel's outside diameter: the Size is that number)
   if (sk && size !== undefined) typed[sk] = size;
   const nums = modelNumbers(m.kind, typed, sk && size !== undefined ? undefined : size);
@@ -119,7 +122,7 @@ export const buildingText = (b: Building): string => `${b.title}: ${b.build.part
 /** Which of the box's fields (the size and the turn, then the model's) are shown: a field with a condition is shown while the number it names has that value, the model's numbers being the live ones or, before the first click, those typed */
 function visibleFields(m: ModelState, nums?: Nums): boolean[] {
   const fields = modelFields(m.kind);
-  const n = { ...modelNumbers(m.kind, Object.fromEntries(fields.flatMap((f, k) => (numOf(m.typed[k + 1]) !== undefined ? [[f.key, numOf(m.typed[k + 1])!]] : [])))), ...nums };
+  const n = { ...modelNumbers(m.kind, Object.fromEntries(fields.flatMap((f, k) => (typedAt(m, k + 1) !== undefined ? [[f.key, typedAt(m, k + 1)!]] : [])))), ...nums };
   return [true, ...fields.map((f) => !f.hidden && (!f.when || (n[f.when.key] === f.when.is) !== !!f.when.not))];
 }
 /** The field the Tab key goes to: the next one that is shown */
@@ -131,10 +134,11 @@ export function nextField(m: ModelState, nums?: Nums): number {
 }
 
 /** The title of the box and the fields it shows: each number as typed, else the number it has now */
-export function modelEntry(scene: Scene, t: Tool): { panel: string; fields: { bad?: true; /** the number comes from the body the model is cut into: shown, not set */ locked?: true; label: string; value: string; active: boolean; typed: boolean; hint: string; /** the group the number is listed under */ section?: string; short?: string; choices?: string[]; index: number; /** a radius's little fillet-or-chamfer toggle: the field that holds the kind, the kind it has, and the names */ toggle?: { index: number; value: number; choices: string[] } }[]; unit: string; note: string } | null {
+export function modelEntry(scene: Scene, t: Tool): { panel: string; fields: { bad?: true; /** the number comes from the body the model is cut into: shown, not set */ locked?: true; label: string; value: string; active: boolean; typed: boolean; hint: string; /** the group the number is listed under */ section?: string; short?: string; choices?: string[]; index: number; unit: string; standard?: string; /** a radius's little fillet-or-chamfer toggle: the field that holds the kind, the kind it has, and the names */ toggle?: { index: number; value: number; choices: string[] } }[]; unit: string; note: string } | null {
   const m = t.model;
   if (!m) return null;
   const g = modelTarget(scene, t), fields = modelFields(m.kind), round = (v: number): string => String(Math.round(v * 100) / 100);
+  const isLength = (i: number): boolean => i === 0 || modelLength(m.kind, fields[i - 1]!);
   const live = g ? [g.size, ...fields.map((f) => g.nums[f.key]!)] : [];
   const hints = [modelSizeKey(m.kind) ? "the way across (mm): the outside diameter; the pointer sets it until you click; what is not typed follows it, and follows the numbers that are typed" : "the way across the longest side (mm); the pointer sets it until you click; what is not typed grows to fit", ...fields.map((f) => f.hint)];
   const labels = modelLabels(m.kind);
@@ -149,13 +153,12 @@ export function modelEntry(scene: Scene, t: Tool): { panel: string; fields: { ba
   const hintSize = m.kind === "ballbearing" && g?.nums.own === 0 ? "the outside diameter (mm): picks the listed bearing nearest to it (a number typed wins); the pointer sets it until you click" : hints[0]!;
   return {
     panel: modelTitle(m.kind),
-    fields: order.map((i) => ({ ...(m.bad?.field === i || guard?.field === i ? { bad: true as const } : {}), ...((i === 0 ? modelFixedSize(m.kind) : lockedNum(fields[i - 1]!, g?.nums)) ? { locked: true as const } : {}), index: i, ...(i >= 1 && fields[i - 1]!.section ? { section: fields[i - 1]!.section } : {}), label: labels[i]!, value: m.typed[i] !== "" ? m.typed[i]! : live[i] !== undefined ? round(live[i]!) : "", active: m.field === i, typed: m.typed[i] !== "", hint: i === 0 ? hintSize : hints[i]!, ...(i >= 1 && fields[i - 1]!.choices ? { choices: fields[i - 1]!.choices } : {}), ...(i >= 1 && fields[i - 1]!.toggle ? toggleOf(i) : {}) })),
+    fields: order.map((i) => ({ ...(m.bad?.field === i || guard?.field === i ? { bad: true as const } : {}), ...((i === 0 ? modelFixedSize(m.kind) : lockedNum(fields[i - 1]!, g?.nums)) ? { locked: true as const } : {}), index: i, ...(i >= 1 && fields[i - 1]!.section ? { section: fields[i - 1]!.section } : {}), label: labels[i]!, unit: isLength(i) ? "mm" : "", ...(i >= 1 && /^(module|driveModule)$/.test(fields[i - 1]!.key) ? { standard: "mm" } : {}), value: m.typed[i] !== "" ? m.typed[i]! : live[i] !== undefined ? (isLength(i) ? liveLength(live[i]!) : round(live[i]!)) : "", active: m.field === i, typed: m.typed[i] !== "", hint: i === 0 ? hintSize : hints[i]!, ...(i >= 1 && fields[i - 1]!.choices ? { choices: fields[i - 1]!.choices } : {}), ...(i >= 1 && fields[i - 1]!.toggle ? toggleOf(i) : {}) })),
     unit: "mm",
     note: g ? (g.problem ?? modelAbout(m.kind, g.nums)) : m.kind === "wheelcut" ? "click the round body to cut spokes into" : m.kind === "keyhole" ? "click the round body to key the hole of: a gear, a disc, a cylinder or a ring" : m.kind === "keyfit" ? "click the round shaft to cut the keyway into" : "click where the middle of it goes",
   };
 }
 
-const typedNum = (s: string | undefined): number | undefined => numOf(s);
 const withTyped = (t: Tool, i: number, text: string): Tool => ({ ...t, model: { ...t.model!, typed: t.model!.typed.map((x, k) => (k === i ? text : x)) } });
 /**
  * A model that cannot be made while its numbers are typed (`in_1240`, as a gear's, `gearFix`): the number that spoils it is taken back to the nearest value that works (found by halving between the value the model has without it and the one
@@ -165,16 +168,17 @@ export function modelFix(scene: Scene, t0: Tool): { tool: Tool; field: number; m
   const first = modelTarget(scene, t0);
   if (!t0.model || !first || !first.problem) return null;
   const fields = modelFields(t0.model.kind), labels = modelLabels(t0.model.kind), valid = (x: Tool): boolean => { const r = modelTarget(scene, x); return !!r && !r.problem; };
-  const text = (v: number): string => String(Number(v.toFixed(3)));
   /** the one typed number that, taken back alone, makes the model: its field, the tool and what it was taken back to */
   const alone = (t: Tool): { tool: Tool; field: number; to: string } | null => {
     const m = t.model!;
     const order = labels.map((_, i) => i).filter((i) => (m.typed[i] ?? "") !== "" && !(i >= 1 && (fields[i - 1]!.choices || lockedNum(fields[i - 1]!, t.fill?.cut ? { boreOwned: t.fill.cut.bore > 0 ? 1 : 0 } : undefined))) && !(i === 0 && modelFixedSize(t.model!.kind))).sort((a, b) => (a === m.field ? -2 : a === 0 ? 1 : 0) - (b === m.field ? -2 : b === 0 ? 1 : 0)); // (the one being typed first, the Size last: it is what the rest is made to fit)
     for (const i of order) {
-      const typedV = typedNum(m.typed[i]);
+      const typedV = typedAt(m, i);
       if (typedV === undefined) continue;
       const home = modelTarget(scene, withTyped(t, i, ""));
       if (!home || home.problem) continue; // (this number is not alone to blame)
+      const length = i === 0 || modelLength(m.kind, fields[i - 1]!);
+      const text = (v: number): string => (units.system === "in" && length ? String(Number(lengthOut(v).toFixed(4))) : String(Number(v.toFixed(3)))); // (a length is written back in the system in use)
       const key = i >= 1 ? fields[i - 1]!.key : "", whole = !!(i >= 1 && fields[i - 1]!.whole);
       let [good, bad] = [i === 0 ? home.size : home.nums[key]!, typedV];
       if (whole) { good = Math.round(good); bad = Math.round(bad); while (Math.abs(bad - good) > 1) { const mid = Math.round((good + bad) / 2); if (valid(withTyped(t, i, String(mid)))) good = mid; else bad = mid; } }
@@ -205,7 +209,7 @@ const guardMemo = new WeakMap<Scene, Map<string, ReturnType<typeof modelFix>>>()
 /** The number a model's box marks red while the model cannot be made (what Enter would do about it): worked out once for each set of numbers. Null while the model can be made. */
 function modelGuard(scene: Scene, t: Tool): { field: number; why: string; tool: Tool } | null {
   if (t.kind !== "model" || !t.model) return null;
-  const key = JSON.stringify([t.model.typed, t.cursor, t.points, t.fill, t.plane]);
+  const key = JSON.stringify([t.model.typed, t.cursor, t.points, t.fill, t.plane, units.system]);
   const memo = guardMemo.get(scene) ?? new Map<string, ReturnType<typeof modelFix>>();
   guardMemo.set(scene, memo);
   if (!memo.has(key)) memo.set(key, modelFix(scene, t));

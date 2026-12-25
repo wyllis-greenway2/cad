@@ -724,7 +724,8 @@ export const PL: Record<string, string> = {
   "Level along {0}": "Poziom wzdłuż {0}",
   "Level with it": "Równo z nim",
   "Limit of {0} before invalid geometry ({1})": "Granica {0} przed nieprawidłową geometrią ({1})",
-  "Limit {0} {1}: the {2} asked for ({3} {4}) is made at the most these faces can take": "Granica {0} {1}: żądane {2} ({3} {4}) jest wykonane w maksymalnym stopniu, jaki te ściany mogą przyjąć",
+  "Limit {0} {1}: the {2} of {3} {4} is cut down; a sliver is left": "Limit {0} {1}: {2} {3} {4} zmniejszono; zostaje wąski pasek",
+  "Limit {0} {1}: the largest {2} here; a sliver is left": "Limit {0} {1}: największy możliwy tu {2}; zostaje wąski pasek",
   "Link matching field names": "Połącz pasujące nazwy pól",
   "Linked": "Powiązane",
   "Lock all": "Zablokuj wszystko",
@@ -6779,4 +6780,5 @@ export const PL: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "ściany, na której działa ten krok, nie można już znaleźć na bryle (wcześniejszy krok ją zmienił): naciśnij Wybierz ponownie albo przywróć wcześniejszy krok do poprzedniej postaci",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "ściany, na której działa ten krok, nie można już znaleźć na bryle (wcześniejszy krok ją zmienił): usuń ten krok i utwórz go ponownie albo przywróć wcześniejszy krok do poprzedniej postaci",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "cięcie dodane wcześniej w historii ponownie podzieliło tę ścianę: naciśnij Wybierz ponownie, aby wybrać ścianę",
+  "a face of the restored part cannot be drawn": "nie można narysować jednej ze ścian odtworzonej części",
 };

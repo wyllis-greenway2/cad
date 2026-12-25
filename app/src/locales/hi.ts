@@ -724,7 +724,8 @@ export const HI: Record<string, string> = {
   "Level along {0}": "{0} के अनुदिश लेवल",
   "Level with it": "उसके समतल",
   "Limit of {0} before invalid geometry ({1})": "अमान्य ज्यामिति से पहले {0} की सीमा ({1})",
-  "Limit {0} {1}: the {2} asked for ({3} {4}) is made at the most these faces can take": "सीमा {0} {1}: माँगा गया {2} ({3} {4}) इन फेस के सहन करने की अधिकतम सीमा तक बनाया गया है",
+  "Limit {0} {1}: the {2} of {3} {4} is cut down; a sliver is left": "सीमा {0} {1}: {3} {4} का {2} घटाया गया; एक पतली पट्टी बचती है",
+  "Limit {0} {1}: the largest {2} here; a sliver is left": "सीमा {0} {1}: यहाँ का सबसे बड़ा {2}; एक पतली पट्टी बचती है",
   "Link matching field names": "मेल खाते फ़ील्ड नाम जोड़ें",
   "Linked": "लिंक किया हुआ",
   "Lock all": "सभी लॉक करें",
@@ -6779,4 +6780,5 @@ export const HI: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "इस चरण का एक फ़ेस अब बॉडी पर नहीं मिलता (पहले के चरण ने उसे बदला): फिर चुनें दबाएँ, या पहले के चरण को वापस पहले जैसा कर दें",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "इस चरण का एक फ़ेस अब बॉडी पर नहीं मिलता (पहले के चरण ने उसे बदला): इस चरण को हटाकर फिर बनाएँ, या पहले के चरण को वापस पहले जैसा कर दें",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "इतिहास में पहले जोड़े गए एक कट ने इस फलक को फिर से बाँट दिया है: फलक चुनने के लिए फिर चुनें दबाएँ",
+  "a face of the restored part cannot be drawn": "बहाल किए गए पुर्ज़े का एक फलक खींचा नहीं जा सकता",
 };

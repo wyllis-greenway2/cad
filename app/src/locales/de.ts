@@ -724,7 +724,8 @@ export const DE: Record<string, string> = {
   "Level along {0}": "Ebene entlang {0}",
   "Level with it": "Bündig damit",
   "Limit of {0} before invalid geometry ({1})": "Grenze von {0} vor ungültiger Geometrie ({1})",
-  "Limit {0} {1}: the {2} asked for ({3} {4}) is made at the most these faces can take": "Grenze {0} {1}: der geforderte {2} ({3} {4}) wird höchstens so groß, wie diese Flächen zulassen",
+  "Limit {0} {1}: the {2} of {3} {4} is cut down; a sliver is left": "Grenze {0} {1}: {2} von {3} {4} wird gekürzt; ein schmaler Streifen bleibt",
+  "Limit {0} {1}: the largest {2} here; a sliver is left": "Grenze {0} {1}: größtmöglicher {2} hier; ein schmaler Streifen bleibt",
   "Link matching field names": "Übereinstimmende Feldnamen verknüpfen",
   "Linked": "Verknüpft",
   "Lock all": "Alle sperren",
@@ -6779,4 +6780,5 @@ export const DE: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "eine Fläche, an der dieser Schritt arbeitet, ist am Körper nicht mehr zu finden (ein früherer Schritt hat sie geändert): drücke „Neu wählen“, oder ändere den früheren Schritt wieder zurück",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "eine Fläche, an der dieser Schritt arbeitet, ist am Körper nicht mehr zu finden (ein früherer Schritt hat sie geändert): lösche diesen Schritt und erstelle ihn neu, oder ändere den früheren Schritt wieder zurück",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "ein früher im Verlauf eingefügter Schnitt hat diese Fläche erneut geteilt: drücke „Neu wählen“, um die Fläche zu wählen",
+  "a face of the restored part cannot be drawn": "eine Fläche des wiederhergestellten Teils kann nicht gezeichnet werden",
 };

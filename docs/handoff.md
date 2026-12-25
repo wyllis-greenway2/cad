@@ -11023,3 +11023,16 @@ The corner step of the last fix broke pulls on the restored tab washer; a corner
 ## Handoff 3045 — 2026-12-25
 
 `in_3487`, overnight naming run, stage 1: mended the two pinned naming faults and the fillet that rounded a kept cutter. Related unit tests pass (one file at a time), typecheck, i18n, words, docs. No page check. Next: warnings for silent guesses.
+
+## Handoff 3046 — 2026-12-25
+
+The owner asked to try Scan part on pictures from online. Allowed `commons.wikimedia.org` and `upload.wikimedia.org` in environment `cad` (approved on the card). Ran it in a browser: it works end to end, no page errors; results and faults in `dec_scan_part` and `docs/roadmap.md`. Nothing mended yet. Wikimedia refused further downloads under its robot policy.
+
+
+## Handoff 3047 — 2026-12-25
+
+Overnight run (`in_3484`), wave 1, and the owner's answers to 30 questions (`in_3488`). Four faults mended, each reviewed by a second agent, merged into `claude/exciting-ptolemy-rdfums`: restore after a stopped step and a file's saved view; inch units in gear, cam, model and clearance boxes; a sketch drifting off a pushed face on reopen; silent wrong shapes beside a tangent line. A missing translation from the file doctor work added. On the merged code: typecheck, layers, check_i18n, check_words, check_docs pass and 103 related unit tests pass; the full suite was not run. Left and choices: `docs/roadmap.md` "Now" and `docs/reviews/overnight_choices_2026-12-25.md`. Next: wave 2 builds the approved answers.
+
+## Handoff 3048 — 2026-12-25
+
+Safety net and refused push (`dec_push_safety_net`). Stress test with node scripts (not the app) on FreeCAD library parts: 290 of 331 single-solid parts restore; 2,235 of 2,416 random changes applied on 282 restored parts, and each project checked reopened the same. Variants of 140 restored parts: far from origin, tiny, huge, very coarse, text STL, finely cut 134 to 140 restore; turned at an angle only 110, now 132 (`surfacesolid.mjs` `frameOf`: built square, turned back), 136 when spun about the upright only. Earlier comparisons unchanged. What was found and not fixed is in the roadmap.

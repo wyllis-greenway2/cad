@@ -724,7 +724,8 @@ export const SV: Record<string, string> = {
   "Level along {0}": "Nivå längs {0}",
   "Level with it": "I nivå med den",
   "Limit of {0} before invalid geometry ({1})": "Gräns för {0} före ogiltig geometri ({1})",
-  "Limit {0} {1}: the {2} asked for ({3} {4}) is made at the most these faces can take": "Gräns {0} {1}: den {2} du bad om ({3} {4}) görs så stor som dessa ytor tillåter",
+  "Limit {0} {1}: the {2} of {3} {4} is cut down; a sliver is left": "Gräns {0} {1}: {2} på {3} {4} skärs ned; en tunn remsa blir kvar",
+  "Limit {0} {1}: the largest {2} here; a sliver is left": "Gräns {0} {1}: största möjliga {2} här; en tunn remsa blir kvar",
   "Link matching field names": "Länka matchande fältnamn",
   "Linked": "Länkad",
   "Lock all": "Lås alla",
@@ -6779,4 +6780,5 @@ export const SV: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "en yta som det här steget verkar på går inte att hitta på kroppen längre (ett tidigare steg ändrade den): tryck på Välj igen, eller ändra tillbaka det tidigare steget",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "en yta som det här steget verkar på går inte att hitta på kroppen längre (ett tidigare steg ändrade den): ta bort det här steget och gör det igen, eller ändra tillbaka det tidigare steget",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "ett snitt som lagts till tidigare i historiken har delat den här ytan igen: tryck på Välj igen för att välja ytan",
+  "a face of the restored part cannot be drawn": "en yta på den återställda delen kan inte ritas",
 };

@@ -724,7 +724,8 @@ export const VI: Record<string, string> = {
   "Level along {0}": "Ngang mức dọc theo {0}",
   "Level with it": "Ngang mức với nó",
   "Limit of {0} before invalid geometry ({1})": "Giới hạn của {0} trước khi hình học không hợp lệ ({1})",
-  "Limit {0} {1}: the {2} asked for ({3} {4}) is made at the most these faces can take": "Giới hạn {0} {1}: {2} yêu cầu ({3} {4}) được tạo ở mức tối đa mà các mặt này chịu được",
+  "Limit {0} {1}: the {2} of {3} {4} is cut down; a sliver is left": "Giới hạn {0} {1}: {2} {3} {4} bị giảm; còn lại một dải mỏng",
+  "Limit {0} {1}: the largest {2} here; a sliver is left": "Giới hạn {0} {1}: {2} lớn nhất ở đây; còn lại một dải mỏng",
   "Link matching field names": "Liên kết các tên trường trùng khớp",
   "Linked": "Đã liên kết",
   "Lock all": "Khóa tất cả",
@@ -6779,4 +6780,5 @@ export const VI: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "không còn tìm thấy trên khối một mặt mà bước này tác động (một bước trước đã đổi nó): hãy nhấn Chọn lại, hoặc đổi bước trước trở lại như cũ",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "không còn tìm thấy trên khối một mặt mà bước này tác động (một bước trước đã đổi nó): hãy xóa bước này và tạo lại, hoặc đổi bước trước trở lại như cũ",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "một đường cắt thêm vào phần trước của lịch sử đã chia mặt này lần nữa: hãy nhấn Chọn lại để chọn mặt",
+  "a face of the restored part cannot be drawn": "không thể vẽ một mặt của chi tiết đã khôi phục",
 };

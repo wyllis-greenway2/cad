@@ -724,7 +724,8 @@ export const BN: Record<string, string> = {
   "Level along {0}": "{0} বরাবর স্তর",
   "Level with it": "এর সাথে সমস্তর",
   "Limit of {0} before invalid geometry ({1})": "অবৈধ জ্যামিতির আগে {0}-এর সীমা ({1})",
-  "Limit {0} {1}: the {2} asked for ({3} {4}) is made at the most these faces can take": "সীমা {0} {1}: চাওয়া {2} ({3} {4}) এই ফেসগুলো যা সইতে পারে তার সর্বোচ্চে তৈরি হয়",
+  "Limit {0} {1}: the {2} of {3} {4} is cut down; a sliver is left": "সীমা {0} {1}: {3} {4}-এর {2} কমানো হয়েছে; একটি সরু ফালি থেকে যায়",
+  "Limit {0} {1}: the largest {2} here; a sliver is left": "সীমা {0} {1}: এখানে সবচেয়ে বড় {2}; একটি সরু ফালি থেকে যায়",
   "Link matching field names": "মিলে যাওয়া ক্ষেত্রের নাম লিংক করুন",
   "Linked": "লিংক করা",
   "Lock all": "সব লক করুন",
@@ -6779,4 +6780,5 @@ export const BN: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "এই ধাপ যে তলে কাজ করে তা আর বডিতে পাওয়া যাচ্ছে না (আগের একটি ধাপ বদলেছে): আবার বাছুন চাপুন, বা আগের ধাপটি আগের মতো করে দিন",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "এই ধাপ যে তলে কাজ করে তা আর বডিতে পাওয়া যাচ্ছে না (আগের একটি ধাপ বদলেছে): এই ধাপটি মুছে আবার বানান, বা আগের ধাপটি আগের মতো করে দিন",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "ইতিহাসের আগের দিকে যোগ করা একটি কাট এই তলটিকে আবার ভাগ করেছে: তলটি বেছে নিতে আবার বাছুন চাপুন",
+  "a face of the restored part cannot be drawn": "পুনরুদ্ধার করা অংশের একটি তল আঁকা যাচ্ছে না",
 };

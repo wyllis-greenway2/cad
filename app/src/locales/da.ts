@@ -724,7 +724,8 @@ export const DA: Record<string, string> = {
   "Level along {0}": "Niveau langs {0}",
   "Level with it": "I niveau med den",
   "Limit of {0} before invalid geometry ({1})": "Grænse på {0} før ugyldig geometri ({1})",
-  "Limit {0} {1}: the {2} asked for ({3} {4}) is made at the most these faces can take": "Grænse {0} {1}: den ønskede {2} ({3} {4}) laves så stor, som disse flader kan klare",
+  "Limit {0} {1}: the {2} of {3} {4} is cut down; a sliver is left": "Grænse {0} {1}: {2} på {3} {4} skæres ned; der bliver en tynd stribe",
+  "Limit {0} {1}: the largest {2} here; a sliver is left": "Grænse {0} {1}: den største {2} her; der bliver en tynd stribe",
   "Link matching field names": "Sammenkæd felter med samme navn",
   "Linked": "Sammenkædet",
   "Lock all": "Lås alle",
@@ -6779,4 +6780,5 @@ export const DA: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "en flade, dette trin arbejder på, kan ikke findes på legemet mere (et tidligere trin ændrede den): tryk på Vælg igen, eller lav det tidligere trin om til, som det var",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "en flade, dette trin arbejder på, kan ikke findes på legemet mere (et tidligere trin ændrede den): slet dette trin og lav det igen, eller lav det tidligere trin om til, som det var",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "et snit, der blev tilføjet tidligere i historikken, har delt denne flade igen: tryk på Vælg igen for at vælge fladen",
+  "a face of the restored part cannot be drawn": "en flade på den gendannede del kan ikke tegnes",
 };

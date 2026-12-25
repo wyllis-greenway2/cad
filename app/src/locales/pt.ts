@@ -724,7 +724,8 @@ export const PT: Record<string, string> = {
   "Level along {0}": "Nível ao longo de {0}",
   "Level with it": "Nivelado com ele",
   "Limit of {0} before invalid geometry ({1})": "Limite de {0} antes de geometria inválida ({1})",
-  "Limit {0} {1}: the {2} asked for ({3} {4}) is made at the most these faces can take": "Limite {0} {1}: o {2} pedido ({3} {4}) é feito no máximo o que estas faces suportam",
+  "Limit {0} {1}: the {2} of {3} {4} is cut down; a sliver is left": "Limite {0} {1}: o {2} de {3} {4} é reduzido; fica uma faixa fina",
+  "Limit {0} {1}: the largest {2} here; a sliver is left": "Limite {0} {1}: o maior {2} possível aqui; fica uma faixa fina",
   "Link matching field names": "Vincular nomes de campo correspondentes",
   "Linked": "Vinculado",
   "Lock all": "Bloquear tudo",
@@ -6779,4 +6780,5 @@ export const PT: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "uma face em que esta etapa age não é mais encontrada no corpo (uma etapa anterior a mudou): pressione Escolher de novo, ou volte a etapa anterior ao que era",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "uma face em que esta etapa age não é mais encontrada no corpo (uma etapa anterior a mudou): exclua esta etapa e crie-a de novo, ou volte a etapa anterior ao que era",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "um corte adicionado antes no histórico voltou a dividir esta face: pressione Escolher de novo para escolher a face",
+  "a face of the restored part cannot be drawn": "não é possível desenhar uma face da peça restaurada",
 };

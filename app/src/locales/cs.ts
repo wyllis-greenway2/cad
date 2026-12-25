@@ -724,7 +724,8 @@ export const CS: Record<string, string> = {
   "Level along {0}": "Vyrovnat podél {0}",
   "Level with it": "Zarovnat s ním",
   "Limit of {0} before invalid geometry ({1})": "Mez {0} před neplatnou geometrií ({1})",
-  "Limit {0} {1}: the {2} asked for ({3} {4}) is made at the most these faces can take": "Mez {0} {1}: požadované {2} ({3} {4}) se vytvoří nanejvýš tak, jak tyto plochy snesou",
+  "Limit {0} {1}: the {2} of {3} {4} is cut down; a sliver is left": "Mez {0} {1}: {2} {3} {4} se zmenší; zůstane úzký proužek",
+  "Limit {0} {1}: the largest {2} here; a sliver is left": "Mez {0} {1}: největší {2}, který tu jde; zůstane úzký proužek",
   "Link matching field names": "Propojit shodné názvy polí",
   "Linked": "Propojeno",
   "Lock all": "Zamknout vše",
@@ -6779,4 +6780,5 @@ export const CS: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "plochu, na které tento krok pracuje, už na tělese nelze najít (dřívější krok ji změnil): stiskněte Vybrat znovu, nebo vraťte dřívější krok do původní podoby",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "plochu, na které tento krok pracuje, už na tělese nelze najít (dřívější krok ji změnil): smažte tento krok a vytvořte jej znovu, nebo vraťte dřívější krok do původní podoby",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "řez přidaný dříve v historii tuto plochu znovu rozdělil: stiskněte Vybrat znovu a vyberte plochu",
+  "a face of the restored part cannot be drawn": "jednu plochu obnoveného dílu nelze vykreslit",
 };

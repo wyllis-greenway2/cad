@@ -724,7 +724,8 @@ export const ZH: Record<string, string> = {
   "Level along {0}": "沿 {0} 的水平位置",
   "Level with it": "与其齐平",
   "Limit of {0} before invalid geometry ({1})": "{0} 的极限，超出则几何无效（{1}）",
-  "Limit {0} {1}: the {2} asked for ({3} {4}) is made at the most these faces can take": "极限 {0} {1}：所要求的{2}（{3} {4}）以这些面所能承受的最大值生成",
+  "Limit {0} {1}: the {2} of {3} {4} is cut down; a sliver is left": "上限 {0} {1}：{3} {4} 的{2}已减小；会留下一条细边",
+  "Limit {0} {1}: the largest {2} here; a sliver is left": "上限 {0} {1}：这里最大的{2}；会留下一条细边",
   "Link matching field names": "链接匹配的字段名",
   "Linked": "已链接",
   "Lock all": "全部锁定",
@@ -6779,4 +6780,5 @@ export const ZH: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "在实体上已找不到此步骤作用的一个面 (之前的步骤改变了它):请按“重新选取”,或将之前的步骤改回原样",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "在实体上已找不到此步骤作用的一个面 (之前的步骤改变了它):请删除此步骤并重新创建,或将之前的步骤改回原样",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "在历史记录前面添加的切割再次分割了这个面：请按“重新选取”来选择该面",
+  "a face of the restored part cannot be drawn": "修复后的零件有一个面无法绘制",
 };

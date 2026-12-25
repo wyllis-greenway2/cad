@@ -724,7 +724,8 @@ export const TR: Record<string, string> = {
   "Level along {0}": "{0} boyunca seviye",
   "Level with it": "Onunla aynı seviyede",
   "Limit of {0} before invalid geometry ({1})": "{0} sınırı, geçersiz geometriden önce ({1})",
-  "Limit {0} {1}: the {2} asked for ({3} {4}) is made at the most these faces can take": "Sınır {0} {1}: istenen {2} ({3} {4}) bu yüzlerin kaldırabileceği en fazla değerde yapılır",
+  "Limit {0} {1}: the {2} of {3} {4} is cut down; a sliver is left": "Sınır {0} {1}: {3} {4} {2} küçültüldü; ince bir şerit kalır",
+  "Limit {0} {1}: the largest {2} here; a sliver is left": "Sınır {0} {1}: burada olabilecek en büyük {2}; ince bir şerit kalır",
   "Link matching field names": "Eşleşen alan adlarını bağla",
   "Linked": "Bağlı",
   "Lock all": "Tümünü kilitle",
@@ -6779,4 +6780,5 @@ export const TR: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "bu adımın çalıştığı bir yüz artık gövdede bulunamıyor (önceki bir adım onu değiştirdi): Yeniden seç'e basın ya da önceki adımı eski haline getirin",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "bu adımın çalıştığı bir yüz artık gövdede bulunamıyor (önceki bir adım onu değiştirdi): bu adımı silip yeniden yapın ya da önceki adımı eski haline getirin",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "geçmişte daha öncesine eklenen bir kesim bu yüzü yeniden böldü: yüzü seçmek için Yeniden seç'e basın",
+  "a face of the restored part cannot be drawn": "geri yüklenen parçanın bir yüzü çizilemiyor",
 };

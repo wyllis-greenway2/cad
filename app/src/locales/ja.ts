@@ -724,7 +724,8 @@ export const JA: Record<string, string> = {
   "Level along {0}": "{0}に沿ったレベル",
   "Level with it": "同じレベル",
   "Limit of {0} before invalid geometry ({1})": "無効なジオメトリになる前の{0}の限界({1})",
-  "Limit {0} {1}: the {2} asked for ({3} {4}) is made at the most these faces can take": "{0} {1}の限界: 要求された{2}({3} {4})は、これらの面が許す最大で作成されます",
+  "Limit {0} {1}: the {2} of {3} {4} is cut down; a sliver is left": "上限 {0} {1}: {3} {4} の{2}は小さくされます。細い帯が残ります",
+  "Limit {0} {1}: the largest {2} here; a sliver is left": "上限 {0} {1}: ここで可能な最大の{2}です。細い帯が残ります",
   "Link matching field names": "一致するフィールド名をリンク",
   "Linked": "リンク済み",
   "Lock all": "すべてロック",
@@ -6779,4 +6780,5 @@ export const JA: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "このステップが使う面が、ボディ上に見つかりません (前のステップが変更しました): 「選び直す」を押すか、前のステップを元に戻してください",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "このステップが使う面が、ボディ上に見つかりません (前のステップが変更しました): このステップを削除して作り直すか、前のステップを元に戻してください",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "履歴の前のほうに追加したカットがこの面をさらに分割しました: 「選び直す」を押して面を選んでください",
+  "a face of the restored part cannot be drawn": "復元した部品の面の一つを描けません",
 };

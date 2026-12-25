@@ -3,6 +3,7 @@
 import type { Entry } from "../interaction/entry.ts";
 import { panelShell, noteBox, setNote, panelTitle, panelRow, numberInput, sectionTitle, panelButtons } from "./panelkit.ts";
 import { textButton, squareButton, setSquare, BAR_BTN } from "./look.ts";
+import { units } from "../shared/units.ts";
 import { C, LEADING, SPACE, SPACE_PX, TEXT_SIZE, lineOf } from "../shared/style.ts";
 
 export interface GearBoxHandlers { entry(field: number, text: string): void; enter(): void; cancel(): void }
@@ -86,7 +87,8 @@ export function createGearBox(host: HTMLElement, h: GearBoxHandlers) {
           input.dataset.guideField = String(f.index ?? i); // (the guide points at a number's box, `dec_mini_lessons`)
           if (f.locked) { input.disabled = true; input.style.opacity = ".55"; input.style.background = C.pale; } // (a number that comes from the body, `in_1251`)
           const u = f.unit ?? entry.unit;
-          const row = panelRow(f.label, input, u === "°" || u === "deg" ? "°" : "");
+          // (in inches a length says so, and a module says it is still millimetres; in millimetres nothing is said, as before)
+          const row = panelRow(f.label, input, u === "°" || u === "deg" ? "°" : u === "in" ? "in" : units.system === "in" ? f.standard ?? "" : "");
           if (f.toggle) { // (a radius has a little toggle beside it to make it a chamfer, `in_1245`)
             const tg = f.toggle, group = document.createElement("div");
             group.style.cssText = `display:flex;gap:${SPACE.tight};flex:none`;

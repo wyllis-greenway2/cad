@@ -80,7 +80,7 @@ import { sub, add, scale, dot, normalize } from "../../math/vec.ts";
 import { loftStartTyped } from "../loft.ts";
 import { frameAngles, frameOfAngles } from "../entry.ts";
 import { typedNumber, typingText, appendTyped, roundedText } from "../../shared/numbers.ts";
-import { typedLength, appendLength, withoutUnit, lengthIn, units, lengthWithUnit, lengthSetText, lengthSetWithUnit, unitName } from "../../shared/units.ts";
+import { typedLength, appendLength, withoutUnit, lengthIn, units, lengthWithUnit, lengthSetText, lengthSetWithUnit, unitName, lengthTypedText } from "../../shared/units.ts";
 import { featureSaid, featOfStep, repeatWhat } from "../featurerepeat.ts";
 import { pivotCommands, patternCommand, patternValues, liveRepeat, repeatApply, repeatCancel, repeatTyped, advanceHelp } from "../pattern.ts";
 import type { Repeat } from "../pattern.ts";
@@ -166,7 +166,7 @@ function beginTool(s0: AppState, kind: ToolKind, now: number, over: Ref | null =
     if (typeof got !== "string" && got.cut.bore === 0) return { ...s, tool: { ...armModel("keyfit"), plane: worldRef("XY"), points: [got.center], cursor: got.center, sized: true, fill: { center: got.center, normal: got.normal, cut: got.cut } }, op: null, menu: null };
   }
   const fill = model === "wheel" ? fillOf(s) : null;
-  if (fill) return { ...s, tool: { ...make(), plane: worldRef("XY"), points: [fill.center], cursor: fill.center, sized: true, fill, model: { ...armModel("wheel").model!, typed: [String(Math.round(2 * fill.radius * 100) / 100), ...armModel("wheel").model!.typed.slice(1)], focus: true } }, op: null, menu: null }; // (a round object is selected: the wheel fills it, `dec_hub_spoke`)
+  if (fill) return { ...s, tool: { ...make(), plane: worldRef("XY"), points: [fill.center], cursor: fill.center, sized: true, fill, model: { ...armModel("wheel").model!, typed: [lengthTypedText(Math.round(2 * fill.radius * 100) / 100), ...armModel("wheel").model!.typed.slice(1)], focus: true } }, op: null, menu: null }; // (a round object is selected: the wheel fills it, `dec_hub_spoke`)
   // a drawing tool begun with something of one sketch selected enters that sketch and goes on in it (`in_2021`, `in_2022`): the sketch is opened as its pencil opens it, and the tool is on its plane
   const into = !model && !cam && kind !== "gear" && !s.op && !s.repeat ? otherSketch(s) : null;
   if (into) { const opened = doSketchEdit({ ...s, tool: null }, into.id, now); if (opened.sketchOn?.edit) return { ...opened, tool: { ...make(), plane: opened.sketchOn.ref }, op: null, menu: null }; }
@@ -463,10 +463,12 @@ export function commitOp(s0: AppState): AppState {
   // a fillet or chamfer typed above the most its edges can take is made at that limit (`in_2015`), and it is said (`dec_history_inspect_2026_12_12` item 4: limits are said; `in_2689`,
   // `change-typed-number-on-edge-silently-becomes-another-size`: -10 typed on a rim made "Chamfer 1.413 mm" with nothing said). A message of the step's own stays.
   const lim = made0.message ? null : limitedBy(s.op);
-  const shared = lim || made0.message ? null : sharedCircleNote(sceneOf(made0), s.op.edit); // (a wall of a circle that other linked bodies are made from: said, nothing asked, `in_2913`)
+  // the same where the arrow was dragged to the most (nothing typed). Either way the limit stops a hair short of the whole face, and that is said: it was left there with no word
+  const atMost = !made0.message && !lim && s.op.kind === "edge" && s.op.typed === "" && s.op.round?.limit !== undefined && Math.abs(valueOf(s.op) ?? 0) >= s.op.round.limit - 1e-9 ? s.op.round.limit : null;
+  const shared = lim || atMost !== null || made0.message ? null : sharedCircleNote(sceneOf(made0), s.op.edit); // (a wall of a circle that other linked bodies are made from: said, nothing asked, `in_2913`)
   const sharedSide = shared || s.op.kind !== "pushpull" ? null : sharedSideOf(sceneOf(sess), s.op.edit, s.op.stable); // (a side of a linked body whose sketch line other linked bodies share: said with Unlink beside it, `in_3035`)
   const slides = shared || sharedSide || s.op.kind !== "pushpull" ? null : farEndSlides(sceneOf(sess), s.op.edit); // (a body turned about its middle whose end pull edits the step's depth: the other end moves, said, `in_3049`)
-  const next = shared ? { ...made0, message: shared } : slides === "copied" ? { ...made0, message: FAR_END_MOVES } : lim ? { ...made0, message: `Limit ${lengthSetText(lim.limit)} ${unitName("mm")}: the ${(valueOf(s.op) ?? 0) < 0 ? "chamfer" : "fillet"} asked for (${lengthSetText(lim.asked)} ${unitName("mm")}) is made at the most these faces can take` } : made0;
+  const next = shared ? { ...made0, message: shared } : slides === "copied" ? { ...made0, message: FAR_END_MOVES } : lim ? { ...made0, message: `Limit ${lengthSetText(lim.limit)} ${unitName("mm")}: the ${(valueOf(s.op) ?? 0) < 0 ? "chamfer" : "fillet"} of ${lengthSetText(lim.asked)} ${unitName("mm")} is cut down; a sliver is left` } : atMost !== null ? { ...made0, message: `Limit ${lengthSetText(atMost)} ${unitName("mm")}: the largest ${(valueOf(s.op) ?? 0) < 0 ? "chamfer" : "fillet"} here; a sliver is left` } : made0;
   if (s.op.kind === "dimension") return { ...s, session: next, op: null }; // a number on a relation: the selection stays, so its badge shows
   const settled = { spread: null, hoverPoint: null }; // what was under the pointer before the step is not what is under it now
   const pastModel = s.op.kind === "move" && s.op.target === "sheet" && s.op.typed !== "" && sectionPastModel(sceneOf(next), s.op.parts[0]!); // (a section typed far out goes there, and it is said, `in_3176`)
@@ -1270,7 +1272,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     if (!r.tool || !g) return r;
     const i = gearFields(g).findIndex((f) => f.key === "hypoid");
     const typed = [...g.typed]; while (typed.length <= i) typed.push("");
-    if (i >= 0) typed[i] = "3";
+    if (i >= 0) typed[i] = lengthTypedText(3);
     return { ...r, tool: { ...r.tool, gear: { ...g, typed } } };
   }
   if (id === "tool:face") return beginTool(closed, "gear", now, s.menu?.plane ?? null, "face"); // (a face gear, `dec_crown_gear_set`)

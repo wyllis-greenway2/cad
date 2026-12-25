@@ -724,7 +724,8 @@ export const NL: Record<string, string> = {
   "Level along {0}": "Niveau langs {0}",
   "Level with it": "Gelijk daarmee",
   "Limit of {0} before invalid geometry ({1})": "Limiet van {0} vóór ongeldige geometrie ({1})",
-  "Limit {0} {1}: the {2} asked for ({3} {4}) is made at the most these faces can take": "Limiet {0} {1}: de gevraagde {2} ({3} {4}) wordt gemaakt tot het maximum dat deze vlakken aankunnen",
+  "Limit {0} {1}: the {2} of {3} {4} is cut down; a sliver is left": "Grens {0} {1}: de {2} van {3} {4} wordt ingekort; er blijft een smal strookje",
+  "Limit {0} {1}: the largest {2} here; a sliver is left": "Grens {0} {1}: de grootste {2} die hier kan; er blijft een smal strookje",
   "Link matching field names": "Overeenkomende veldnamen koppelen",
   "Linked": "Gekoppeld",
   "Lock all": "Alles vergrendelen",
@@ -6779,4 +6780,5 @@ export const NL: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "een vlak waarop deze stap werkt is niet meer op het lichaam te vinden (een eerdere stap heeft het gewijzigd): druk op Opnieuw kiezen, of zet de eerdere stap weer terug zoals hij was",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "een vlak waarop deze stap werkt is niet meer op het lichaam te vinden (een eerdere stap heeft het gewijzigd): verwijder deze stap en maak hem opnieuw, of zet de eerdere stap weer terug zoals hij was",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "een snede die eerder in de geschiedenis is toegevoegd, heeft dit vlak opnieuw verdeeld: druk op Opnieuw kiezen om het vlak te kiezen",
+  "a face of the restored part cannot be drawn": "een vlak van het herstelde onderdeel kan niet worden getekend",
 };

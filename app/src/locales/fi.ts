@@ -724,7 +724,8 @@ export const FI: Record<string, string> = {
   "Level along {0}": "Tasaa suunnassa {0}",
   "Level with it": "Samalle tasolle sen kanssa",
   "Limit of {0} before invalid geometry ({1})": "Suurin {0} ennen virheellistä geometriaa ({1})",
-  "Limit {0} {1}: the {2} asked for ({3} {4}) is made at the most these faces can take": "Raja {0} {1}: pyydetty {2} ({3} {4}) tehdään enintään niin suurena kuin nämä tahkot sallivat",
+  "Limit {0} {1}: the {2} of {3} {4} is cut down; a sliver is left": "Raja {0} {1}: {2} {3} {4} pienennetään; jää ohut kaistale",
+  "Limit {0} {1}: the largest {2} here; a sliver is left": "Raja {0} {1}: tässä suurin mahdollinen {2}; jää ohut kaistale",
   "Link matching field names": "Linkitä samannimiset kentät",
   "Linked": "Linkitetty",
   "Lock all": "Lukitse kaikki",
@@ -6779,4 +6780,5 @@ export const FI: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "pintaa, jolla tämä vaihe työskentelee, ei enää löydy kappaleesta (aiempi vaihe muutti sitä): paina Valitse uudelleen tai muuta aiempi vaihe takaisin ennalleen",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "pintaa, jolla tämä vaihe työskentelee, ei enää löydy kappaleesta (aiempi vaihe muutti sitä): poista tämä vaihe ja tee se uudelleen tai muuta aiempi vaihe takaisin ennalleen",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "historiaan aiemmaksi lisätty leikkaus jakoi tämän pinnan uudelleen: valitse pinta painamalla Valitse uudelleen",
+  "a face of the restored part cannot be drawn": "palautetun osan yhtä pintaa ei voida piirtää",
 };

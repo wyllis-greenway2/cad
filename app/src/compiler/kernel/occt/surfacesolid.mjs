@@ -225,9 +225,55 @@ function solidOfSurfaces(vertices, triangles, faces) {
   return solid;
 }
 
+/** The directions a part is squared to, when they are not the world's: its widest flat side, and the widest one square to that. Null for a part that is square to the world already. */
+function frameOf(m) {
+  const at = (v) => [m.vertices[3 * v], m.vertices[3 * v + 1], m.vertices[3 * v + 2]];
+  const faces = [];
+  for (let i = 0; i < m.triangles.length; i += 3) {
+    const [a, b, c] = [at(m.triangles[i]), at(m.triangles[i + 1]), at(m.triangles[i + 2])], n = cross(sub(b, a), sub(c, a));
+    if (len(n) > 0) faces.push({ n: unit(n), area: len(n) });
+  }
+  const ways = []; // triangles that face the same way, or the opposite one, together
+  for (const f of faces.sort((a, b) => b.area - a.area)) {
+    const w = ways.find((x) => Math.abs(dot(x.first, f.n)) > 1 - 2e-6);
+    if (w) { w.area += f.area; w.sum = add(w.sum, mul(f.n, dot(w.first, f.n) < 0 ? -f.area : f.area)); }
+    else if (ways.length < 500) ways.push({ first: f.n, area: f.area, sum: mul(f.n, f.area) });
+  }
+  ways.sort((a, b) => b.area - a.area);
+  if (!ways.length) return null;
+  // a side that is already square to the world is kept square, when it is of any size: a part spun only about the upright axis is turned about that and no other, and a square part with a wide slope is left as it is
+  const along = (d) => d.some((v) => Math.abs(v) > 1 - 1e-9);
+  const first = ways.find((w) => w.area > 0.25 * ways[0].area && along(unit(w.sum))) ?? ways[0];
+  const z = unit(first.sum);
+  const side = ways.find((w) => Math.abs(dot(unit(w.sum), z)) < 2e-3);
+  const lean = side ? unit(side.sum) : unit(cross(z, Math.abs(z[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0]));
+  const x = unit(sub(lean, mul(z, dot(lean, z))));
+  return along(z) && along(x) ? null : [x, cross(z, x), z];
+}
+
+/** The solid, built square to the world, put back the way the mesh lies. */
+function turnedBack(solid, [x, y, z]) {
+  const oc = getOC(), t = new oc.gp_Trsf();
+  t.SetValues(x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0);
+  return cast(new oc.BRepBuilderAPI_Transform(solid.wrapped, t, true).Shape());
+}
+
 /** The solids of an import step the file doctor was applied to: one for each shell. `off`: the curved surfaces the person kept flat, by their numbers. */
 export function restoredSolids(data, off) {
-  const m = mergedShells(data), r = restore(m, new Set(off), Infinity); // (nothing is cut finer: the faces are the true surfaces)
+  const m = mergedShells(data);
+  // a part that lies at an angle is built squared up and then turned back: the fit and the faces come out exact only square to the world (1 part in 5 failed at an angle that restored when square)
+  const frame = frameOf(m);
+  if (frame) {
+    const vertices = new Float64Array(m.vertices.length);
+    for (let i = 0; i < vertices.length; i += 3) frame.forEach((d, k) => { vertices[i + k] = d[0] * m.vertices[i] + d[1] * m.vertices[i + 1] + d[2] * m.vertices[i + 2]; });
+    // (the surfaces kept flat are numbered as the mesh was looked at where it lies, so with any of those the part is left where it is)
+    if (!off.length) { try { return squareSolids({ ...m, vertices }, off).map((s) => turnedBack(s, frame)); } catch { /* as it lies */ } }
+  }
+  return squareSolids(m, off);
+}
+
+function squareSolids(m, off) {
+  const r = restore(m, new Set(off), Infinity); // (nothing is cut finer: the faces are the true surfaces)
   try {
     const fine = restore(m, new Set(off), 0.003); // (what the volume must come to: the same surfaces, cut fine enough for a part a few mm across too)
     const solids = [...new Set(m.shell)].map((n) => solidOfSurfaces(m.vertices, m.triangles, r.faces.filter((f) => m.shell[f.triangles[0]] === n)));

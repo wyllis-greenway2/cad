@@ -236,6 +236,12 @@ export function regionsOf(s: Scene): Regions {
     return cut ? refs.filter((r) => s.parts[r]?.kind === "circle") : refs;
   }));
   res.spent = spent;
+  // a circle that only touches a side (a line tangent to it) still marks the touching point once it is used up (a hole of the piece beside that side, or extruded itself in a later step): a step that names the side's
+  // pieces by that point must find them when it is made again
+  const stillMarks = new Set<Ref>();
+  const marked = s.steps.flatMap((st) => (usesFigures(st) ? figureRefs(st).filter((r) => r.includes("@x@")) : []));
+  if (marked.length) for (const c of spent) if (s.parts[c]?.kind === "circle" && marked.some((r) => r.includes(`@${c.slice(2)}@`))) stillMarks.add(c);
+  const cutting = stillMarks.size ? new Set([...spent].filter((r) => !stillMarks.has(r))) : spent;
   // a plane where an extrude of pieces was made before the body's edges cut the drawing (no `rim` in its step) keeps its pieces as they were named: the edges are left out there, or the step would lose its parts (`in_1338`)
   const oldPieces = new Set<Ref>();
   for (const st of s.steps) {
@@ -252,7 +258,7 @@ export function regionsOf(s: Scene): Regions {
   const planes = new Set<Ref>();
   for (const p of Object.values(s.parts)) if ((p.kind === "line" || p.kind === "circle") && p.origin === "drawn" && p.plane && !(p.kind === "line" && p.derived) && !p.construction) planes.add(p.plane);
   for (const plRef of planes) {
-    const built = curvesOn(s, plRef, spent, !oldPieces.has(plRef), true);
+    const built = curvesOn(s, plRef, cutting, !oldPieces.has(plRef), true);
     if (!built) continue;
     const { curves, flat, pl, extra } = built;
     if (curves.length < 2) continue;

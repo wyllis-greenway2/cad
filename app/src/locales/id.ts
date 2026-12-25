@@ -724,7 +724,8 @@ export const ID: Record<string, string> = {
   "Level along {0}": "Sejajar sepanjang {0}",
   "Level with it": "Sejajar dengannya",
   "Limit of {0} before invalid geometry ({1})": "Batas {0} sebelum geometri tidak valid ({1})",
-  "Limit {0} {1}: the {2} asked for ({3} {4}) is made at the most these faces can take": "Batas {0} {1}: {2} yang diminta ({3} {4}) dibuat sebesar yang dapat ditahan muka-muka ini",
+  "Limit {0} {1}: the {2} of {3} {4} is cut down; a sliver is left": "Batas {0} {1}: {2} {3} {4} dikurangi; tersisa jalur tipis",
+  "Limit {0} {1}: the largest {2} here; a sliver is left": "Batas {0} {1}: {2} terbesar di sini; tersisa jalur tipis",
   "Link matching field names": "Tautkan nama bidang yang sama",
   "Linked": "Tertaut",
   "Lock all": "Kunci semua",
@@ -6779,4 +6780,5 @@ export const ID: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "permukaan yang dikerjakan langkah ini tidak lagi ditemukan di bodi (langkah sebelumnya mengubahnya): tekan Pilih ulang, atau kembalikan langkah sebelumnya seperti semula",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "permukaan yang dikerjakan langkah ini tidak lagi ditemukan di bodi (langkah sebelumnya mengubahnya): hapus langkah ini dan buat lagi, atau kembalikan langkah sebelumnya seperti semula",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "potongan yang ditambahkan lebih awal dalam riwayat telah membagi bidang ini lagi: tekan Pilih ulang untuk memilih bidangnya",
+  "a face of the restored part cannot be drawn": "sebuah muka pada bagian yang dipulihkan tidak bisa digambar",
 };

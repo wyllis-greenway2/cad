@@ -724,7 +724,8 @@ export const IT: Record<string, string> = {
   "Level along {0}": "Livello lungo {0}",
   "Level with it": "A livello con esso",
   "Limit of {0} before invalid geometry ({1})": "Limite di {0} prima di una geometria non valida ({1})",
-  "Limit {0} {1}: the {2} asked for ({3} {4}) is made at the most these faces can take": "Limite {0} {1}: il {2} richiesto ({3} {4}) viene eseguito al massimo che queste facce possono sopportare",
+  "Limit {0} {1}: the {2} of {3} {4} is cut down; a sliver is left": "Limite {0} {1}: il {2} di {3} {4} è ridotto; resta una striscia sottile",
+  "Limit {0} {1}: the largest {2} here; a sliver is left": "Limite {0} {1}: il {2} più grande possibile qui; resta una striscia sottile",
   "Link matching field names": "Collega i nomi di campo corrispondenti",
   "Linked": "Collegato",
   "Lock all": "Blocca tutto",
@@ -6779,4 +6780,5 @@ export const IT: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "una faccia su cui lavora questo passo non si trova più sul corpo (un passo precedente lo ha cambiato): premi Scegli di nuovo, oppure riporta il passo precedente com'era",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "una faccia su cui lavora questo passo non si trova più sul corpo (un passo precedente lo ha cambiato): elimina questo passo e rifallo, oppure riporta il passo precedente com'era",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "un taglio aggiunto prima nella cronologia ha diviso di nuovo questa faccia: premi Scegli di nuovo per scegliere la faccia",
+  "a face of the restored part cannot be drawn": "una faccia della parte ripristinata non può essere disegnata",
 };

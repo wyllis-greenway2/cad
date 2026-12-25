@@ -724,7 +724,8 @@ export const FR: Record<string, string> = {
   "Level along {0}": "Niveau le long de {0}",
   "Level with it": "À niveau avec lui",
   "Limit of {0} before invalid geometry ({1})": "Limite de {0} avant une géométrie invalide ({1})",
-  "Limit {0} {1}: the {2} asked for ({3} {4}) is made at the most these faces can take": "Limite {0} {1} : le {2} demandé ({3} {4}) est fait au maximum que ces faces supportent",
+  "Limit {0} {1}: the {2} of {3} {4} is cut down; a sliver is left": "Limite {0} {1} : le {2} de {3} {4} est réduit ; il reste une bande fine",
+  "Limit {0} {1}: the largest {2} here; a sliver is left": "Limite {0} {1} : le plus grand {2} possible ici ; il reste une bande fine",
   "Link matching field names": "Lier les noms de champ identiques",
   "Linked": "Lié",
   "Lock all": "Tout verrouiller",
@@ -6779,4 +6780,5 @@ export const FR: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "une face sur laquelle cette étape agit est introuvable sur le corps (une étape antérieure l'a changée) : appuyez sur Rechoisir, ou rétablissez l'étape antérieure",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "une face sur laquelle cette étape agit est introuvable sur le corps (une étape antérieure l'a changée) : supprimez cette étape et recréez-la, ou rétablissez l'étape antérieure",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "une coupe ajoutée plus tôt dans l'historique a de nouveau divisé cette face : appuyez sur Rechoisir pour choisir la face",
+  "a face of the restored part cannot be drawn": "une face de la pièce restaurée ne peut pas être dessinée",
 };
