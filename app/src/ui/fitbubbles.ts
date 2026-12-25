@@ -1,5 +1,5 @@
 // The mark on a face that has a clearance (`dec_clearance_tool`): a bubble of the clearance surface's size, with an arrow to that surface from the side away from the original one, along the surface's direction.
-// The original surface has its usual pull arrow and number (tagged Original) and nothing more. A press on this bubble opens the clearance list. It only draws.
+// The original surface has its usual pull arrow and number (tagged Original) and nothing more. A press on this bubble opens the clearance list, and it can be dragged off (`in_3471`). It only draws.
 import { bubbleCss } from "./look.ts";
 import { C, LAYER, SPACE, WEIGHT } from "../shared/style.ts";
 import { dragByHand } from "./bubbledrag.ts";
