@@ -81,7 +81,7 @@ import { doPlaneNew, sectionNow, sectionPastModel } from "./section.ts";
 import type { Vec3 } from "../../math/vec.ts";
 import { sub, add, scale, dot, normalize } from "../../math/vec.ts";
 import { loftStartTyped } from "../loft.ts";
-import { frameAngles, frameOfAngles } from "../entry.ts";
+import { frameAngles, frameOfAngles, ORB_FIELD } from "../entry.ts";
 import { typedNumber, typingText, appendTyped, roundedText } from "../../shared/numbers.ts";
 import { typedLength, appendLength, withoutUnit, lengthIn, units, lengthWithUnit, lengthSetText, lengthSetWithUnit, unitName, lengthTypedText } from "../../shared/units.ts";
 import { featureSaid, featOfStep, repeatWhat } from "../featurerepeat.ts";
@@ -836,7 +836,12 @@ export function doEntry(s: AppState, field: number, text: string): AppState {
     return { ...s, op: { ...s.op, ...(s.op.kind === "move" ? { axis: field as 0 | 1 | 2, typedBase: undefined } : {}), ...(s.op.kind === "edge" && s.op.varField !== undefined ? { varField: 0 } : {}), typed: text, value: null } };
   if (!typingText(withoutUnit(text))) return { ...s, session: { ...s.session, message: "that key is not allowed in a number box (digits, + - * /, brackets)" } };
   // (a number typed in the box of a pull whose number is locked is taken as the typed keys are: the lock stays on the step and goes with the new number, `in_3059`; before, the box refused it, `in_2066`; the arrow still refuses, `handles.ts`)
+  if (s.moverSphere && field < ORB_FIELD) { // one of the operation's own numbers, which stay up in the orient mode (`in_3499`): taken as with the mode off, and the mode stays
+    const typed = doEntry({ ...s, moverSphere: false }, field, text);
+    return { ...typed, moverSphere: true };
+  }
   const mo = s.moverSphere ? moverOp(s) : null;
+  if (s.moverSphere) field -= ORB_FIELD;
   if (mo && mo.kind === "scale" && field >= 3) return s; // (the orb of a scale is placed, never turned: it has no angles to type)
   if (mo && field >= 3 && field < 6) { // a number typed for the turn of the mover's axes about X, Y or Z (`in_434`, `in_440`)
     const n = typedNumber(text);
@@ -1179,6 +1184,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   if (id === "combine:subtract" || id === "combine:intersect") return openBoolean(closed, id.slice(8) as "subtract" | "intersect");
   if (id === "combine:add") return openBoolean(closed, "add");
   if (id === "select:ungroup") return doUngroup(closed);
+  if (id === "mover:idle") return { ...orientApply(s), handleSel: null, session: { ...s.session, message: null } }; // (the orient mode left unused ends, and the orb stays where it is, `in_3499`)
   if (id === "mover:orient") { // the icon on the orb, from turning: the mover itself is oriented, as a click on the orb began it (`in_2020`)
     const mover = s.op ?? activeOp(s);
     if (!mover || !hasOrb(mover.kind) || (mover.kind === "scale" && !scalesBody(mover))) return s; // (a drawn figure's scale has no orb: it is about the figure's middle)
@@ -1271,6 +1277,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     const st = sceneOf(s.session).steps.find((x) => x.id === id.slice(9));
     return st ? withSession(closed, run(s.session, { type: "setStepParams", id: st.id, params: { both: Number(st.params.both ?? 0) === 1 ? 0 : 1 } })) : closed;
   }
+  if (id === "view:applied") return { ...closed, hideApplied: !s.hideApplied }; // (the green "⋯" among the bubbles, `in_3499`)
   if (id === "view:constraints") return { ...closed, showAllConstraints: !s.showAllConstraints }; // (View: every constraint of the whole world, `in_1157`)
   if (id.startsWith("body:constraints:")) { const r = id.slice(17) as Ref; return { ...closed, bodyConstraints: s.bodyConstraints.includes(r) ? s.bodyConstraints.filter((x) => x !== r) : [...s.bodyConstraints, r] }; } // (the half eye, half lock icon on a body: all the constraints that have to do with it, `in_1157`)
   if (id.startsWith("tool:disc:")) return beginTool(closed, "cam", now, s.menu?.plane ?? null, "gear", "disc", id.slice(10) as CamLaw); // (a disc cam of this law, `dec_spline_and_cams`)

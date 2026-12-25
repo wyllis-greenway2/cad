@@ -106,3 +106,19 @@ New attribute from this round: **unfold anything** (a solid or surface to flat c
 The wide search (`in_3450`) is in `niches.md`.
 
 The search around the world (`in_3451`) is in `niches_global.md`.
+
+## Full-size patterns for hand cutting (the human's idea, `in_3494`)
+
+- Print a large pattern on a home printer, sheets aligned by marks, scale corrected from measured reference points.
+- Or a layout recipe: a starting point, then measurements to each other point, joined by hand.
+- AI's notes, unchecked with users: free tilers with alignment marks already exist (patterntiler.com, artisttools.org, gridprint.app) and so does projector calibration for sewing (Pattern Projector); no hand layout recipe tool turned up in one search.
+
+### Layout recipe, checked (`in_3495`)
+
+The AI's reading of search summaries, not a decision.
+
+- Circle and ellipse arches: free calculators already give the offsets (archcalculator.com, fieldcalc.net).
+- A free-form shape from one's own drawing: no tool found that writes the measuring steps. DXF viewers give coordinates one click at a time.
+- The hand method is established: offsets from a baseline or two distances, then a bent batten (boat lofting, garden set-out).
+- Demand: **not shown**. No one was found asking for it.
+- It needs a drawing first; for van panels and other fit-to-what-is-there jobs, capturing the shape is the harder part.

@@ -971,7 +971,7 @@ export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env:
       const sec = sectionNow(s)!;
       const top = cands.find((c) => { const q = sc.parts[c.ref]; return !!q && !(q.kind === "plane" && q.section) && q.origin !== "world"; });
       const placed = top ? sheetPlaceAt(sc, top.ref, top.rank === 2 ? surfacePoint(pv, top.score) : null, sec.centre, sec.n) : null;
-      if (placed) return { ...placeSection(base, placed.centre, placed.n), moverSphere: true, handleSel: null };
+      if (placed) return { ...placeSection(base, placed.centre, placed.n), moverSphere: false, handleSel: null }; // (placed: the mode is done, `in_3499`)
     }
   }
   // the sphere at the junction of the mover (`in_416`): a click selects it, a second click lets it go; selected, a vertex, an edge or a face clicked puts the mover there
@@ -1004,7 +1004,8 @@ export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env:
     if (at) {
       const placed: Op = { ...(s.op ?? mover!), auto: false, pivot: at, ...(turned ? { frame: turned } : {}), ...(mover!.kind === "revolve" && turned ? { axis: (sc.parts[cands[0]!.ref]?.kind === "plane" ? 2 : 0) as 0 | 2 } : {}) };
       const moved = mover!.kind === "circular" ? movePivotTo(base, at) : base; // (a circular repeat's pivot is a point of the drawing: it is moved there)
-      return { ...putMover(moved, placed), handleSel: null, session: { ...moved.session, message: null } };
+      const put: AppState = { ...putMover(moved, placed), handleSel: null, session: { ...moved.session, message: null } };
+      return s.moverSphere ? orientApply(put) : put; // (a click that places the orb ends the orient mode, `in_3499`; a revolve's orb that only follows the clicks goes on following)
     }
   }
   // a click on a ring of a repeat, or of the turn being set up, makes that the axis, with no drag needed (`in_206`)

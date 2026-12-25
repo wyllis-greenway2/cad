@@ -1,6 +1,7 @@
 // THROWAWAY prototype: compiles a JSON operation graph into OCCT solids via replicad.
 // Every op runs in a try/catch so one failure is local: independent ops still build,
 // dependents report "upstream failed" (blueprint: failures are non-fatal).
+import { surfacesOfMesh } from "./meshdata.mjs";
 import { TOO_BIG_SAID, isMemoryError } from "../../../shared/toobig.mjs";
 import { restoredSolids, smoothedShells } from "./surfacesolid.mjs";
 import { unpack } from "./pack.mjs";
@@ -44,7 +45,7 @@ import {
   DistanceTool,
 } from "replicad";
 import { decodeMesh } from "./meshdata.mjs";
-import { facesOf, edgesOf, shellsOf, solidsOf } from "./topo.mjs";
+import { facesOf, edgesOf, shellsOf, solidsOf, withCavity } from "./topo.mjs";
 import { reshape } from "./reshape.mjs";
 import { findCrossing } from "./selfcross.mjs";
 import { stage, beginStages, endStages } from "./stages.mjs";
@@ -81,12 +82,18 @@ function importedSolids(op, ctx, solids) {
   return { kind: "solid", shape: all.length === 1 ? all[0] : makeCompound(all), checked: true };
 }
 
+/** A body with a sealed cavity in it. */
+const hollowedBy = (body, cavity) => { const out = withCavity(body, cavity); if (!isValidSolid(out)) throw new Error("this mesh could not be made into a valid solid (its triangles do not close up cleanly)"); return out; };
+
 /**
  * A solid from a closed triangle mesh whose triangles all run the same way (counter-clockwise seen from outside): a face for each triangle, sewn into a shell and made a solid, then the neighbouring faces that lie in
  * one plane (and edges that run on in one line) are joined, so a flat face of the part is one face again. Throws with the reason when it does not make a valid solid.
  */
 function solidOfMesh(mesh) {
-  const { vertices: v, triangles: t } = mesh;
+  const [outer, ...cavities] = surfacesOfMesh(mesh);
+  return cavities.reduce((body, c) => hollowedBy(body, solidOfSurface(c)), solidOfSurface(outer));
+}
+function solidOfSurface({ vertices: v, triangles: t }) {
   const at = (i) => [v[3 * i], v[3 * i + 1], v[3 * i + 2]];
   const faces = [];
   for (let i = 0; i < t.length; i += 3) faces.push(makePolygon([at(t[i]), at(t[i + 1]), at(t[i + 2])]));
@@ -3771,8 +3778,8 @@ function drawable(shape, before) {
     return ok;
   } catch { return true; }
 }
-/** The operations that move a face of a body that is there. */
-const PULLS = new Set(["faceExtend", "faceExtrude", "faceTilt", "cylRadius", "cylMove"]);
+/** The operations the safety net looks at: the ones that move a face of a body that is there, and the rounds and bevels. */
+const NETTED = new Set(["faceExtend", "faceExtrude", "faceTilt", "cylRadius", "cylMove", "edgeMod", "fillet", "chamfer"]);
 /** A body of fewer faces than this is meshed whole to see every face comes out (cheap); a body of more has only the faces a boolean made tried (`allFacesMesh`). */
 const ALL_MESHED_BELOW = 40;
 /** A plain cut of a shape by a tool, checked as `cutChecked` is: made again with the fuzzy boolean when a face of the result cannot be meshed (`in_1371`). */
@@ -5403,11 +5410,9 @@ function splitGrid(op, ctx) {
   const spread = Math.max(0, op.spread);
   const cells = new Map(), joins = [];
   const piece = (key, shape, move) => { if (solidsOf(shape).length && measureVolume(shape) > 1e-6) cells.set(key, { shape, move, holes: [], boxes: [] }); };
-  const join = (from, to, spot) => { if (cells.has(from) && cells.has(to)) joins.push({ from: cells.get(from), to: cells.get(to), spot }); };
+  const join = (from, to, joint, face = "from") => { if (cells.has(from) && cells.has(to)) joins.push({ from: cells.get(from), to: cells.get(to), joint, face }); };
   const tooMany = (n) => { if (n > 512) throw new Error("that is more than 512 pieces: use a bigger piece size"); }; // (a guard against a slip in typing, not a limit of the method)
-  // how far along a side a dowel stands: `f` of the way, but the wall round it kept inside; null where the side is too short
-  const along = (lo, hi, f, room) => (hi - lo < 2 * room - 1e-9 ? null : Math.min(hi - room, Math.max(lo + room, lo + (hi - lo) * f)));
-  if (op.slices) splitSlices(op.slices, { t, b, size, edges, spread, cells, piece, join, along, tooMany });
+  if (op.slices) splitSlices(op.slices, { t, b, size, edges, spread, cells, piece, join, tooMany });
   else {
     const count = cuts.map((c) => c.length + 1);
     tooMany(count[0] * count[1] * count[2]);
@@ -5418,36 +5423,45 @@ function splitGrid(op, ctx) {
       piece(at.join(), shape, at.map((v, a) => (a === 0 ? size[0] + 20 + v * spread : (v - (count[a] - 1) / 2) * spread)));
     }
     for (let i = 0; i < count[0]; i++) for (let j = 0; j < count[1]; j++) for (let k = 0; k < count[2]; k++) for (let a = 0; a < 3; a++) {
-      const at = [i, j, k], [u, v] = [(a + 1) % 3, (a + 2) % 3];
-      const range = (q) => [Math.max(edges[q][at[q]], b.min[q]), Math.min(edges[q][at[q] + 1], b.max[q])];
-      const [ru, rv] = [range(u), range(v)], plane = edges[a][at[a] + 1];
-      join(at.join(), at.map((x, q) => (q === a ? x + 1 : x)).join(), (fu, fv, room) => {
-        const p = [0, 0, 0];
-        p[a] = plane; p[u] = along(ru[0], ru[1], fu, room); p[v] = along(rv[0], rv[1], fv, room);
-        return p[u] === null || p[v] === null ? null : { p, d: [0, 1, 2].map((q) => (q === a ? 1 : 0)) };
-      });
+      const at = [i, j, k], o = [0, 0, 0];
+      o[a] = edges[a][at[a] + 1];
+      join(at.join(), at.map((x, q) => (q === a ? x + 1 : x)).join(), flatJoint(o, [0, 1, 2].map((q) => (q === a ? 1 : 0))));
     }
   }
   const pins = [];
   const dowel = op.dowel;
   // the holes are chosen first and cut all at once, one boolean a piece: a trial costs one boolean, and holes are kept apart by their boxes
   const overlaps = (p, q) => [0, 1, 2].every((k) => p[0][k] < q[1][k] && q[0][k] < p[1][k]);
-  if (dowel) for (const { from, to, spot } of joins) {
+  const meshes = new Map(); // (a piece is meshed once, before any hole is cut in it)
+  const meshOf = (c) => { if (!meshes.has(c)) meshes.set(c, c.shape.mesh({ tolerance: 0.05, angularTolerance: 0.3 })); return meshes.get(c); };
+  let unkeyed = 0;
+  if (dowel) for (const { from, to, joint, face } of joins) {
+    const area = jointArea(meshOf(face === "to" ? to : from), joint);
+    if (!area) continue; // (the two do not touch)
+    let placed = 0;
     // two sizes are tried, the second for a thin part
     for (const [dia, depth] of [[dowel.dia, dowel.depth], [dowel.dia * 0.6, dowel.depth * 0.67]]) {
-      const room = dia / 2 + dowel.wall;
+      const wall = Math.min(dowel.wall, Math.max(0.6, dia * 0.3)), room = dia / 2 + wall;
       const spots = [];
-      for (const [fu, fv] of [[0.2, 0.2], [0.8, 0.8], [0.2, 0.8], [0.8, 0.2], [0.5, 0.5], [0.5, 0.2], [0.5, 0.8], [0.2, 0.5], [0.8, 0.5]]) {
-        const s = spot(fu, fv, room, depth);
-        if (!s) continue;
-        const { p, d } = s;
+      // the hole for a dowel at `p`, when it has material all round it on both sides and no other hole is there
+      const fits = (p) => {
+        const d = joint.way(p);
         const half = d.map((x) => Math.abs(x) * depth + room * Math.sqrt(Math.max(0, 1 - x * x)));
         const box = [p.map((x, k) => x - half[k]), p.map((x, k) => x + half[k])];
-        if ([...from.boxes, ...to.boxes].some((q) => overlaps(box, q))) continue;
-        if (measureVolume(t.clone().intersect(makeCylinder(room, 2 * depth, p.map((x, k) => x - d[k] * depth), d))) < 0.98 * 2 * Math.PI * room * room * depth) continue;
-        spots.push(s);
+        if ([...from.boxes, ...to.boxes].some((q) => overlaps(box, q))) return false;
+        if (measureVolume(t.clone().intersect(makeCylinder(room, 2 * depth, p.map((x, k) => x - d[k] * depth), d))) < 0.98 * 2 * Math.PI * room * room * depth) return false;
+        spots.push({ p, d });
         from.boxes.push(box); to.boxes.push(box);
-        if (spots.length === 2) break;
+        return true;
+      };
+      const open = area.spots(room);
+      if (open.length) {
+        // the first well out from the middle of the joint, the second as far from the first as there is room for
+        const centre = [0, 1].map((k) => open.reduce((s, q) => s + q.at[k], 0) / open.length);
+        const farthest = (from2) => open.map((q) => ({ q, far: Math.hypot(q.at[0] - from2[0], q.at[1] - from2[1]) })).sort((x, y) => y.far - x.far).map((x) => x.q);
+        let first = null, trials = 0;
+        for (const q of farthest(centre)) { if (trials++ >= 10) break; if (fits(joint.from2d(q.at))) { first = q; break; } }
+        if (first) for (const q of farthest(first.at)) { if (trials++ >= 20) break; if (fits(joint.from2d(q.at))) break; }
       }
       for (const { p, d } of spots) {
         const reach = depth + dowel.clearance;
@@ -5456,24 +5470,100 @@ function splitGrid(op, ctx) {
         to.holes.push(hole);
         pins.push(makeCylinder(dia / 2, 2 * depth, p.map((x, k) => x - d[k] * depth + (from.move[k] + to.move[k]) / 2), d));
       }
-      if (spots.length) break;
+      placed = spots.length;
+      if (placed) break;
     }
+    if (!placed) unkeyed++;
   }
   for (const c of cells.values()) if (c.holes.length) c.shape = c.shape.cut(makeCompound(c.holes));
   const pieces = [...cells.values()].flatMap((c) => lumpsOf(c.shape).map((lump) => lump.translate(c.move)));
-  return { kind: "solid", shape: makeCompound([...lumpsOf(target.shape), ...pieces, ...pins]) };
+  return { kind: "solid", shape: makeCompound([...lumpsOf(target.shape), ...pieces, ...pins]), ...(unkeyed ? { note: `joints with no dowel: ${unkeyed}` } : {}) };
+}
+
+/** A flat joint through `o` with normal `n`, pointing from the first piece into the second; `within` keeps one part of the plane. A point of it is told by two numbers. */
+function flatJoint(o, n, within = () => true) {
+  const k = [0, 1, 2].reduce((best, i) => (Math.abs(n[i]) < Math.abs(n[best]) ? i : best), 0);
+  const e = [0, 1, 2].map((i) => (i === k ? 1 : 0) - n[k] * n[i]), len = Math.hypot(...e);
+  const u = e.map((x) => x / len);
+  const v = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]];
+  const dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2], from = (p) => p.map((x, i) => x - o[i]);
+  return {
+    on: (p) => Math.abs(dot(from(p), n)) < 1e-3 && within(p),
+    to2d: (p) => [dot(from(p), u), dot(from(p), v)],
+    from2d: ([x, y]) => o.map((c, i) => c + u[i] * x + v[i] * y),
+    way: () => n,
+  };
+}
+
+/** The joint between a slice and the core: the part of the core's round face within `half` of the angle `mid`. It is told unrolled: round the face, and along the axis. */
+function roundJoint(a, centre, radius, mid, half) {
+  const [u, v] = [(a + 1) % 3, (a + 2) % 3];
+  const turned = (p) => { const d = Math.atan2(p[v] - centre[v], p[u] - centre[u]) - mid; return Math.atan2(Math.sin(d), Math.cos(d)); };
+  return {
+    on: (p) => Math.abs(Math.hypot(p[u] - centre[u], p[v] - centre[v]) - radius) < 1e-3 && Math.abs(turned(p)) <= half + 1e-4,
+    to2d: (p) => [turned(p) * radius, p[a]],
+    from2d: ([x, y]) => { const p = [0, 0, 0], q = mid + x / radius; p[a] = y; p[u] = centre[u] + radius * Math.cos(q); p[v] = centre[v] + radius * Math.sin(q); return p; },
+    way: (p) => { const d = [0, 0, 0], r = Math.hypot(p[u] - centre[u], p[v] - centre[v]); d[u] = (p[u] - centre[u]) / r; d[v] = (p[v] - centre[v]) / r; return d; },
+  };
+}
+
+/**
+ * The area where two pieces touch, from the triangles of one of them that lie on the joint; null where none does. `spots(room)` are the places on it at least `room` in from its edge: a grid over it, and the middles
+ * of the triangles and of the edges inside it, which find a wall too narrow for the grid.
+ */
+function jointArea(mesh, joint) {
+  const at = (i) => [mesh.vertices[3 * i], mesh.vertices[3 * i + 1], mesh.vertices[3 * i + 2]];
+  const tris = [], edges = new Map();
+  for (let i = 0; i < mesh.triangles.length; i += 3) {
+    const p = [0, 1, 2].map((k) => at(mesh.triangles[i + k]));
+    if (!p.every(joint.on)) continue;
+    const q = p.map(joint.to2d);
+    tris.push(q);
+    for (let k = 0; k < 3; k++) {
+      const [s, e] = [q[k], q[(k + 1) % 3]];
+      const key = [s, e].map((c) => `${c[0].toFixed(3)},${c[1].toFixed(3)}`).sort().join("|"); // (two faces have their own points along a shared side)
+      const had = edges.get(key);
+      if (had) had.n++;
+      else edges.set(key, { s, e, n: 1 });
+    }
+  }
+  if (!tris.length) return null;
+  const rim = [...edges.values()].filter((x) => x.n === 1);
+  const inward = ([x, y]) => Math.min(...rim.map(({ s, e }) => {
+    const dx = e[0] - s[0], dy = e[1] - s[1], f = Math.max(0, Math.min(1, ((x - s[0]) * dx + (y - s[1]) * dy) / (dx * dx + dy * dy || 1)));
+    return Math.hypot(x - s[0] - f * dx, y - s[1] - f * dy);
+  }));
+  const inside = ([x, y]) => tris.some(([a, b, c]) => {
+    const side = (p, q) => (q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (x - p[0]);
+    const s = [side(a, b), side(b, c), side(c, a)];
+    return s.every((v) => v >= -1e-9) || s.every((v) => v <= 1e-9);
+  });
+  return {
+    spots(room) {
+      const lo = [Infinity, Infinity], hi = [-Infinity, -Infinity];
+      for (const t of tris) for (const q of t) for (let k = 0; k < 2; k++) { lo[k] = Math.min(lo[k], q[k]); hi[k] = Math.max(hi[k], q[k]); }
+      const out = [];
+      const take = (p) => { const clear = inward(p); if (clear >= room - 1e-6) out.push({ at: p, clear }); };
+      const step = [0, 1].map((k) => (hi[k] - lo[k]) / 48);
+      for (let i = 0; i < 48; i++) for (let j = 0; j < 48; j++) { const p = [lo[0] + (i + 0.5) * step[0], lo[1] + (j + 0.5) * step[1]]; if (inside(p)) take(p); }
+      for (const [a, b, c] of tris) take([(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3]);
+      for (const { s, e, n } of edges.values()) if (n > 1) take([(s[0] + e[0]) / 2, (s[1] + e[1]) / 2]);
+      // away from the very edge, where the joint is wide enough for that
+      const most = out.reduce((m, q) => Math.max(m, q.clear), 0), keep = Math.max(room, Math.min(most * 0.6, 3 * room));
+      return out.filter((q) => q.clear >= keep - 1e-6);
+    },
+  };
 }
 
 /** The pieces of a pie-sliced body and where they join (`splitGrid`). */
-function splitSlices({ axis: a, n, turn, core }, { t, b, size, edges, spread, cells, piece, join, along, tooMany }) {
+function splitSlices({ axis: a, n, turn, core }, { t, b, size, edges, spread, cells, piece, join, tooMany }) {
   const [u, v] = [(a + 1) % 3, (a + 2) % 3];
   const levels = edges[a].length - 1, theta = (2 * Math.PI) / n, start = (turn * Math.PI) / 180;
   tooMany((n + (core > 0 ? 1 : 0)) * levels);
-  const reach = 2 * Math.hypot(size[0], size[1], size[2]) + 10, outer = Math.max(size[u], size[v]) / 2;
+  const reach = 2 * Math.hypot(size[0], size[1], size[2]) + 10;
   const at = (du, dv, h) => { const p = [0, 0, 0]; p[a] = h; p[u] = (b.min[u] + b.max[u]) / 2 + du; p[v] = (b.min[v] + b.max[v]) / 2 + dv; return p; };
   const way = [0, 1, 2].map((k) => (k === a ? 1 : 0));
   const dir = (angle, q = 0) => { const d = [0, 0, 0]; d[u] = Math.cos(angle + q); d[v] = Math.sin(angle + q); return d; };
-  const round = (angle, r, h) => at(r * Math.cos(angle), r * Math.sin(angle), h);
   // the half of space on one side of a plane through the axis
   const side = (angle, lo, hi, ahead) => makeBox(at(-reach, ahead ? 0 : -reach, lo), at(reach, ahead ? reach : 0, hi)).rotate((angle * 180) / Math.PI, at(0, 0, 0), way);
   const out = n > 1 ? Math.max(spread / (2 * Math.sin(Math.PI / n)), core > 0 ? spread : 0) : 0;
@@ -5490,30 +5580,19 @@ function splitSlices({ axis: a, n, turn, core }, { t, b, size, edges, spread, ce
     }
     if (core > 0) piece(`c,${k}`, t.clone().intersect(rod(lo, hi)), base(k, null));
   }
-  // where an angle is `f` of the way across a slice, a dowel `r` out stands this far from the nearer side
-  const clear = (r, f) => r * Math.sin(Math.min(Math.PI / 2, Math.min(f, 1 - f) * theta));
+  const middle = [0, 1, 2].map((k) => (b.min[k] + b.max[k]) / 2);
   for (let k = 0; k < levels; k++) {
-    const [z0, z1] = [Math.max(edges[a][k], b.min[a]), Math.min(edges[a][k + 1], b.max[a])];
     for (let i = 0; i < n; i++) {
       const a0 = start + i * theta, a1 = a0 + theta, here = `${i},${k}`;
       // across the flat face between this slice and the next
-      join(here, `${(i + 1) % n},${k}`, (fu, fv, room, depth) => {
-        const inner = Math.max(core + room, n > 2 ? (room + depth * Math.cos(theta)) / Math.sin(theta) : room);
-        const r = along(inner - room, outer, fu, room), h = along(z0, z1, fv, room);
-        return r === null || h === null ? null : { p: round(a1, r, h), d: dir(a1, Math.PI / 2) };
-      });
+      const ahead = dir(a1);
+      join(here, `${(i + 1) % n},${k}`, flatJoint(at(0, 0, 0), dir(a1, Math.PI / 2), (p) => [0, 1, 2].reduce((s, q) => s + (p[q] - (q === a ? 0 : middle[q])) * ahead[q], 0) > -1e-3));
       // to the slice above
-      if (k + 1 < levels) join(here, `${i},${k + 1}`, (fu, fv, room) => {
-        const r = along(core, outer, fu, room);
-        return r === null || clear(r, fv) < room ? null : { p: round(a0 + theta * fv, r, edges[a][k + 1]), d: way };
-      });
+      if (k + 1 < levels) join(here, `${i},${k + 1}`, flatJoint(at(0, 0, edges[a][k + 1]), way));
       // out from the core
-      if (core > 0) join(`c,${k}`, here, (fu, fv, room, depth) => {
-        const h = along(z0, z1, fv, room);
-        return h === null || core < depth || clear(core, fu) < room ? null : { p: round(a0 + theta * fu, core, h), d: dir(a0 + theta * fu) };
-      });
+      if (core > 0) join(`c,${k}`, here, roundJoint(a, middle, core, a0 + theta / 2, theta / 2), "to");
     }
-    if (core > 0 && k + 1 < levels) join(`c,${k}`, `c,${k + 1}`, (fu, fv, room) => (core < room ? null : { p: round(start + 2 * Math.PI * fv, (core - room) * fu, edges[a][k + 1]), d: way }));
+    if (core > 0 && k + 1 < levels) join(`c,${k}`, `c,${k + 1}`, flatJoint(at(0, 0, edges[a][k + 1]), way));
   }
 }
 
@@ -6285,8 +6364,8 @@ export function compile(graph, quick = false, enough = null) {
       const skipChecks = quick && value.kind === "solid" && !rigid;
       if (value.kind === "solid" && !rigid && !skipChecks && !value.checked && !isValidSolid(value.shape)) throw new Error("kernel returned an invalid solid");
       if (value.kind === "solid" && !rigid && !skipChecks && !value.noCross && crossesItself(value.shape, op.target && results.get(op.target)?.value?.kind === "solid" ? results.get(op.target).value.shape : null)) throw new Error("that would make the body pass through itself (one part of it goes through another)");
-      // the safety net of a push / pull: a body the check above passes can still have a face that cannot be drawn, and shows as a hole in the part; the pull is refused and the part stays as it was (`dec_push_safety_net`)
-      if (value.kind === "solid" && !skipChecks && PULLS.has(op.type) && !drawable(value.shape, op.target && results.get(op.target)?.value?.kind === "solid" ? results.get(op.target).value.shape : null)) throw new Error("kernel returned an invalid solid");
+      // the safety net of a push / pull, fillet or chamfer: a body the check above passes can still have a face that cannot be drawn, and shows as a hole in the part; it is refused and the part stays as it was (`dec_push_safety_net`)
+      if (value.kind === "solid" && !skipChecks && NETTED.has(op.type) && !drawable(value.shape, op.target && results.get(op.target)?.value?.kind === "solid" ? results.get(op.target).value.shape : null)) throw new Error("kernel returned an invalid solid");
       checkMs = performance.now() - tC;
       const fromRough = rough || (quick && !!value.unproven);
       const unchecked = fromRough || (skipChecks && !value.checked);

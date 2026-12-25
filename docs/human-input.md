@@ -14644,8 +14644,65 @@ The answer to "Should I check and fix the through-cut slowdown next?". The user 
 
 > Fix through-cut slowdown, but first can you take a look at this? another claude found this problem and gave this prompt...
 
+<<<<<<< HEAD
 ## in_3491 — 2026-12-25 — directive
 
 The answer to "Should I look into the older fault where a saved file can reopen as a different shape?"
 
 > Look into reopen fault
+=======
+## in_3491 — 2026-12-25 — approval
+
+Answering "Do you want to keep the \"Keep it\" button?" (the button that clears a "?" on a step or drawing dimension), by choosing the offered answer.
+
+> Keep that button
+
+## in_3492 — 2026-12-25 — directive
+
+After a status report on face naming that listed what can still go wrong and suggested starting with mates, which store no face names.
+
+> close the gaps, start with mates
+
+## in_3493 — 2026-12-25 — approval
+
+Answering "May I run the related tests and browser checks (not the full suite) for this work too?", by choosing the offered answer.
+
+> Yes, related tests
+
+## in_3494 — 2026-12-25 — directive
+An idea and a question about which jobs need CAD.
+
+> I think there is another thread to pull here, because some of this stuff you would use cad for and some you wouldn't. How do we define that line? Wouldn't you mostly use cad for anything that would need to be manufactured on a machine? Basically anything you would either need gcode from or an stl file for 3d printing, or a 3d model to request a factory to build for you, some of this stuff doesn't really seem like that. Which actually brings me to a new idea, it seems like there might be an under served area in lots of niches for people who need traced templates for hand cutting, either plywood panels with jigsaw, or cloth with scissors, etc, but what they need is large accurate patterns not for machines at all. So Maybe we could offer some way to use a home office printer to print out patterns that can be stitched together? like for example a large curve line that could be stitched together via little alignment dots on each sheet to align with the next and once all the sheets are taped together you get large patterns? You would probably need some ability to set reference points too in order to get the scale just right because printers probably all have little unique quirks about margins and changing scale on you. Or maybe it could help do all the math for you to plane out whole patterns with a simple recipe you could follow yourself by just giving you a central dot, and then angles and distances to all the other dots that you can then trace together to get your pattern etc? What do you think?
+
+## in_3495 — 2026-12-25 — directive
+> Check the recipe idea
+
+## in_3496 — 2026-12-25 — approval
+(answering "Shall I mend the keys and add dowel size and clearance settings?")
+
+> Mend the keys
+
+## in_3497 — 2026-12-25 — approval
+Answering "Should I fix the Cleanup freeze first?" (`dec_scan_part`).
+
+> Fix the Cleanup freeze
+
+## in_3498 — 2026-12-25 — approval
+
+(to: fix the import of a hollow part with a sealed cavity, and extend the safety net to fillets and chamfers)
+
+> Fix both
+
+## in_3499 — 2026-12-25 — directive
+With a screenshot of a circular repeat over a sketch, crowded with constraint bubbles, dimensions and the sketch's name.
+
+> Can we have a few rules to help simplify things?
+> In the screen shot you can see some operations can get really cluttered. So I am thinking we should have a few system wide rules to make everything cleaner all the time
+> So first. So when a user makes it so that all constraints show all the time, it can get very cluttered especially when you are trying to do other things. So can we make it so that when there are more than one applied constraint showing then there is a green ... bubble that is used to hide or show all.
+> Also can you check the rules for when suggested constraints go into ... bubble. I thought it was supposed to be if there was more than one as well, but I feel like I have noticed situations where I click the ... suggested yellow bubble and only one suggestion comes out. it should be more than one otherwise packing into the ... ins't really saving space. 
+> Also can we have it so that when you go into an operation, all bubbles not related to the operation are hidden until the operation completes. This would apply for the sketch name and its icon thingies too which are not really bubbles but regardless they should hide when an operation is going on.
+> The bubble offer an X to undo the lock, lets get rid of that, just clicking the lock should undo it.
+> Can we make it so when the mover orb goes into orient mode, (the pulsing center orb) then it stops after a click that positions it somewhere. So for example if I put it into pulsing mode, then click on the verticy of a body, it should go there and go out of pulsing mode too.
+> Lets also have pulsing mode timeout so if you don't use it in 5 seconds then it stops.
+> Also when you go into orient mode it removes the operation inputs. For example if you are in pattern repeat, and you go into orient mode, it removes the pattern repeat inputs until orient mode is done, would it be possible to have it not shut down the operations inputs?
+>>>>>>> 9cbec546778fdfb3894b154ebe08fea5022cf4a0
