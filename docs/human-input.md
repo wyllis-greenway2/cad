@@ -14898,3 +14898,8 @@ Answering "Should the next test be keeping the carved face identified as the mod
 Answering "Should I try to close the splitter and raised-wall gaps next?" (`q_organic_shapes`).
 
 > Fix the two gaps
+
+## in_3539 — 2026-12-25 — directive
+Answering "Should I try a real statue STL next?" (`q_organic_shapes`).
+
+> Test a statue STL

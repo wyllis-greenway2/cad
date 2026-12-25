@@ -57,3 +57,25 @@ is checked against the carved body with the app's own wall (1.5 mm), not tried i
 
 **Not tried.** The same through the app's history and screen (the kernel was called with a graph); deleting the neighbour face; a face
 that is merged into another; a carved face made by a loft, sweep or import; a curved face.
+
+## A statue as a mesh body (`node statue.mjs [file.stl|.obj]`, 2026-12-25; `statue.png`)
+**Meant to learn:** how long a mesh body takes to read, cut, join to a kernel-made base, split and key, and whether it stays closed.
+**Run so far on a generated stand-in, not a scan** (a bust from a distance field: smooth, evenly meshed, closed; a real scan is none of
+these for certain). One run in the cloud container, in Node, not in the page.
+
+| | 84,000 triangles | 286,000 | 838,000 |
+|---|---|---|---|
+| read, weld and make the body | 0.3 s | 0.9 s | not run |
+| drill a hole | 0.1 s | 0.3 s | 0.9 s |
+| join a turned base | 0.1 s | 0.3 s | not run |
+| split (one side) | 0.1 s | 0.2 s | 0.6 s |
+| cut dowel holes (one piece) | 0.1 s | 0.3 s | not run |
+| the app's reduction to 5,400 (what import does today) | 1.7 s | 7.2 s | not run |
+
+- Every result was a valid closed mesh, and the dowels found places. The triangles were all kept.
+- **Specks:** after the app's own weld (to 0.1 micron, 8 flat triangles dropped) the 286,000 file came apart into the statue and 7
+  crumbs under 0.1 mm3. A mesh body needs a clean-up that says what it removed.
+- The app reads at most 300,000 triangles; the mesh side itself handled 838,000.
+
+**Not tried.** A real scan (holes, self-crossings, uneven triangles); drawing and picking such a body in the page; memory on a phone or
+tablet; undo and saving at this size.

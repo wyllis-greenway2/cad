@@ -4,7 +4,7 @@ import { NAMES } from "./model.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 
-export async function picture(shots, path) {
+export async function picture(shots, path, { centre = [30, 15, 20], scale = 8.4 } = {}) {
   const data = shots.map(([name, mesh]) => {
     const m = mesh.getMesh(), np = m.numProp, tris = [];
     for (let t = 0; t < m.triVerts.length / 3; t++) {
@@ -17,8 +17,8 @@ export async function picture(shots, path) {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1200, height: 400 }, deviceScaleFactor: 2 });
   await page.setContent(`<style>body{margin:0;display:grid;grid-template-columns:repeat(3,400px);font:14px sans-serif;background:#fff}figure{margin:0}figcaption{text-align:center;height:20px}</style><body></body>`);
-  await page.evaluate((data) => {
-    const W = 800, H = 620, S = 8.4;
+  await page.evaluate(({ data, centre, scale }) => {
+    const W = 800, H = 620, S = scale;
     const colour = { carving: [40, 150, 140], hole: [220, 150, 40], fillet: [120, 140, 200] };
     // the view: from the front, a little right of it and above
     const norm = (v) => v.map((x) => x / Math.hypot(...v));
@@ -32,7 +32,7 @@ export async function picture(shots, path) {
       c.width = W; c.height = H; c.style.width = "400px"; c.style.height = "310px";
       const ctx = c.getContext("2d"), img = ctx.createImageData(W, H), depth = new Float64Array(W * H).fill(-Infinity);
       for (const [face, ...p] of tris) {
-        const v = [0, 3, 6].map((i) => [p[i] - 30, p[i + 1] - 15, p[i + 2] - 20]);
+        const v = [0, 3, 6].map((i) => [p[i] - centre[0], p[i + 1] - centre[1], p[i + 2] - centre[2]]);
         const n = norm(cross(v[1].map((x, i) => x - v[0][i]), v[2].map((x, i) => x - v[0][i])));
         if (!(dot(n, eye) > 0)) continue;
         const s = v.map((q) => [W / 2 + S * dot(q, right), H / 2 - S * dot(q, up), dot(q, eye)]);
@@ -52,7 +52,7 @@ export async function picture(shots, path) {
       }
       ctx.putImageData(img, 0, 0);
     }
-  }, data);
+  }, { data, centre, scale });
   await page.screenshot({ path, fullPage: true });
   await browser.close();
 }

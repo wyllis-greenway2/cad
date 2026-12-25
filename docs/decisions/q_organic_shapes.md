@@ -3,7 +3,7 @@ id: q_organic_shapes
 kind: question
 status: open
 origin: ai-unreviewed
-human_input: in_3533, in_3534, in_3535, in_3536, in_3537, in_3538
+human_input: in_3533, in_3534, in_3535, in_3536, in_3537, in_3538, in_3539
 date: 2026-12-25
 depends_on:
   - q_mesh_body: every proposal here starts from a body that stays a mesh
@@ -48,6 +48,9 @@ splitter.
 **Face naming tried (asked by the human):** the app's lasting names kept the carved face through the changes tried, if the step also
 names a neighbour face to count the pattern from. The carving must stop at raised walls, and a splitter cut of a carved
 body must be made on the carved mesh, dowels included: both done in the prototype.
+
+**A statue tried (asked by the human), so far a generated stand-in only:** at 286,000 triangles, cuts, a kernel-made base, a split and
+dowels each took under half a second and stayed closed, with every triangle kept.
 
 **Open for the human:** whether to go this way, which use comes first, and whether sculpting is now wanted (the blueprint lists
 mesh sculpting as not the product and deferred).

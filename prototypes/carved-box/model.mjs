@@ -13,7 +13,7 @@ export const NAMES = ["front", "back", "left", "right", "top", "bottom", "fillet
 const id = (name) => NAMES.indexOf(name);
 
 /** A kernel shape as a Manifold: its corners welded, every triangle carrying the id of the face it came from. */
-function toMesh(shape, nameOf, tolerance) {
+export function toMesh(shape, nameOf, tolerance) {
   const m = shape.mesh({ tolerance, angularTolerance: 0.1 });
   const index = new Map(), verts = [], weld = [];
   for (let i = 0; i < m.vertices.length; i += 3) {

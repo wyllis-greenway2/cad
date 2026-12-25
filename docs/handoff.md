@@ -11254,3 +11254,7 @@ Naming gaps, stage 3 and end of the run ("close the gaps, start with mates"): Pi
 ## Handoff 3103 — 2026-12-25
 
 `in_3538`: `prototypes/carved-box/gaps.mjs` (`q_organic_shapes`): the carving stops at raised walls; a carved body is split on the mesh with dowels. Results and what is still open in the prototype's README. **Run:** the prototype's scripts, check_docs. **Not run:** no app tests or checks; `app/` not touched.
+
+## Handoff 3104 — 2026-12-25
+
+`in_3539`: `prototypes/carved-box/statue.mjs` (`q_organic_shapes`): a mesh-body statue cut, based, split and keyed, timed; on a generated stand-in, a real scan still to be tried (its host is not allowed yet). **Run:** the prototype's script, check_docs. **Not run:** no app tests or checks; `app/` not touched.
