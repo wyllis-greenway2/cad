@@ -49,10 +49,22 @@ export function takesWholeBody(before: Session, made: { message?: string | null;
   // (a rounded edge pushed in past its own radius is refused: nobody means to delete a whole part by pushing one of its round edges, `dec_push_safety_net`)
   const face = op.parts[0] ? sceneOf(before).parts[op.parts[0]] : undefined;
   if (face?.kind === "plane" && face.rounded) return false;
+  // (a round wall takes the body with it only when the wall is the whole body: pushed in on a boss or a hole of a larger part it is refused, `dec_push_safety_net`)
+  if (face?.kind === "plane" && face.curved && !wallIsBody(before, op.parts[0]!, face.curved)) return false;
   if (made.message?.includes(NOTHING_LEFT) || made.message === PAST_AXIS) return true;
   const errors = Object.entries(made.outcome.errors).filter(([id]) => !(id in before.outcome.errors));
   return errors.some(([, why]) => why === NOTHING_LEFT || why === PAST_AXIS) || (errors.length > 0 && errors.every(([, why]) => why === LEAVES_NO_BODY));
 }
+/** Whether nothing of the body stands outside this round wall: a post, not a boss on a plate or the wall of a hole. */
+function wallIsBody(s: Session, part: Ref, wall: { axis: number; center: readonly number[]; radius: number; convex: boolean }): boolean {
+  const sc = sceneOf(s), ref = bodyOfPart(sc, part), body = ref ? sc.parts[ref] : undefined;
+  const all = s.outcome.kernel?.bodies ?? [];
+  const box = all.find((b) => b.id === (body?.kind === "body" ? body.id : undefined)) ?? (all.length === 1 ? all[0] : undefined);
+  if (!wall.convex || !box) return false;
+  const near = wall.radius * 1e-3 + 1e-3;
+  return [0, 1, 2].every((k) => k === wall.axis || (box.min[k]! >= wall.center[k]! - wall.radius - near && box.max[k]! <= wall.center[k]! + wall.radius + near));
+}
+
 /** The delete of the body the pushed face is on: the same one the body's own Delete makes (one step, Undo brings it back). */
 export function deleteBodyOf(sc: Scene, op: Op): { body: Ref; cmd: Command } | null {
   const body = op.parts[0] ? bodyOfPart(sc, op.parts[0]) : null;
