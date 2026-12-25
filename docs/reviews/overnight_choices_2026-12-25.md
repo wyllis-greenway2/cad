@@ -17,6 +17,11 @@ The owner's rule (`in_3484`): where the behaviour is an obvious choice, the AI's
 - The clearance hole stops only where the automatic depth would reach a thread.
 - Each identical imported mesh body takes its own kept original.
 
+- A named value's type comes from how it is used, never chosen by hand. The Clearance list hides only angles and plain numbers.
+- The padlock on a read-only number that others already set only flashes them red. Typing a new number on it makes it drive, or is refused.
+- A block mated flat spins about the middle of the mated face; a number typed after a slide arrow goes that arrow's way.
+- A step stopped for time or memory is taken back with a message; the last good picture stays.
+
 ## Stored for you to answer
 
 - A fillet or chamfer typed at exactly a wall's width stops 0.1% short and leaves a strip (now said). Should it take the whole face instead?
@@ -27,3 +32,7 @@ The owner's rule (`in_3484`): where the behaviour is an obvious choice, the AI's
 - A counterbore deeper than the plate above a thread goes on into the thread. Warn or refuse?
 - When only some holes in a row stop at the plate, the panel gives one screw length. Show both?
 - An imported mesh that offers "Restore curves" hides the "reduced, original kept" line. Show both?
+- Flat mates: hide the two Move arrows that point the same way as the slide arrows? Should a number typed after tapping the spin ring turn the block? Add end stops, as a pin in a hole has?
+- When a typed number is refused, should everything in the clash be red, or only what Delete would remove (now)?
+- A project too big to draw at all shows only the grid with "Some of it is not shown." Is that wording enough?
+- Should the Clearance list hide ordinary lengths too?

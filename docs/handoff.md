@@ -11048,3 +11048,7 @@ Overnight run, wave 2 (`in_3488`): dismissible messages and Restore waiting on a
 ## Handoff 3051 — 2026-12-25
 
 `in_3487`, overnight naming run, stage 3: internal ids out of the messages, "Keep it" on "?" rows. Merged with the other session's work (word-level merge of four files); typecheck, layers and the related tests pass after it. Page checked at desktop and phone size before the merge. Next: divided faces, repeat copies, projected lines.
+
+## Handoff 3052 — 2026-12-25
+
+Overnight run, wave 3 (`in_3488`): parameter types, read-only dimensions with the clash in red, flat-mate handles, the too-big message. Each reviewed by a second agent; merged with naming stage 3, conflicts in `panels.ts`, `scene.ts`, `panel.ts` and the locale tables resolved by keeping both sides. On the merged code: typecheck, layers, check_i18n, check_words, check_docs and the changed test files (105 tests) pass. A full unit run follows.
