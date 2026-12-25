@@ -16,6 +16,8 @@ export interface FitData {
   focus: string | null;
   grouped: boolean;
   cleared: boolean;
+  members: { key: string; label: string; active: boolean }[] | null;
+  adding: boolean;
   groupRows: { name: string; faces: number; active: boolean }[];
   clearanceRows: { name: string; label: string; expr: string; shown: string; unit: string; own: boolean; active: boolean }[];
 }
@@ -139,6 +141,20 @@ function socket(text: string, press: () => void): HTMLDivElement {
   return el;
 }
 
+/** the surfaces of the group chosen, under its drop down: one row each, and the socket that adds the next one clicked */
+function memberRows(fit: FitData, h: FitListHandlers): HTMLElement[] {
+  if (!fit.members) return [];
+  const el = list("members");
+  for (const m of fit.members) {
+    const row = rowOf(m.active, () => h.fit("member", m.key));
+    row.append(nameOf(m.label, null), trash(() => h.fit("removeMember", m.key)));
+    el.appendChild(row);
+  }
+  const add = socket(fit.adding ? "Click a surface to add" : "+ Add surface", () => h.fit("addMember"));
+  el.appendChild(add);
+  return [el];
+}
+
 export function fitLists(fit: FitData, h: FitListHandlers): HTMLDivElement {
   const box = document.createElement("div");
   box.style.cssText = `display:flex;flex-direction:column;gap:${SPACE.close};padding:${SPACE.close} ${SPACE.row}`;
@@ -179,7 +195,7 @@ export function fitLists(fit: FitData, h: FitListHandlers): HTMLDivElement {
   const group = fit.groupRows.find((g) => g.active), clearance = fit.clearanceRows.find((c) => c.active);
   const chosen = clearance ? [valueBox(clearance, h), ...unitOf(clearance), nameOf(clearance.label, null)] : [nameOf("No clearance", null)];
   if (clearance?.own && fit.focus === clearance.name) { const value = chosen[0] as HTMLInputElement; queueMicrotask(() => { value.focus(); value.select(); }); } // (a new one: its number is typed at once)
-  box.append(sectionTitle("Group"), dropdown("groups", [nameOf(group?.name ?? "No group", null)], groups), sectionTitle("Clearance"), dropdown("clearances", chosen, clearances));
+  box.append(sectionTitle("Group"), dropdown("groups", [nameOf(group?.name ?? "No group", null)], groups), ...memberRows(fit, h), sectionTitle("Clearance"), dropdown("clearances", chosen, clearances));
   for (const l of fit.lines) {
     const line = document.createElement("div");
     line.style.cssText = `display:flex;gap:${SPACE.row};font-size:${TEXT_SIZE.note}`;

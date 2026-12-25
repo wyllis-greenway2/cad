@@ -6876,4 +6876,10 @@ export const DA: Record<string, string> = {
   "Undo erasing": "Fortryd sletning",
   "Paint over the picture to erase lines.": "Mal hen over billedet for at slette streger.",
   "No lines were found. Try another picture.": "Ingen streger fundet. Prøv et andet billede.",
+  "Surface {0}, no longer there": "Flade {0}, findes ikke længere",
+  "Round surface {0}": "Rund flade {0}",
+  "Curved surface {0}": "Buet flade {0}",
+  "Flat surface {0}": "Plan flade {0}",
+  "+ Add surface": "+ Tilføj flade",
+  "Click a surface to add": "Klik på en flade for at tilføje",
 };

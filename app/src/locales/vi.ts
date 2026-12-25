@@ -6876,4 +6876,10 @@ export const VI: Record<string, string> = {
   "Undo erasing": "Hoàn tác xóa",
   "Paint over the picture to erase lines.": "Tô lên ảnh để xóa nét.",
   "No lines were found. Try another picture.": "Không tìm thấy nét nào. Hãy thử ảnh khác.",
+  "Surface {0}, no longer there": "Mặt {0}, không còn nữa",
+  "Round surface {0}": "Mặt tròn {0}",
+  "Curved surface {0}": "Mặt cong {0}",
+  "Flat surface {0}": "Mặt phẳng {0}",
+  "+ Add surface": "+ Thêm mặt",
+  "Click a surface to add": "Bấm vào một mặt để thêm",
 };

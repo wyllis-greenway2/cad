@@ -11226,22 +11226,31 @@ Naming gaps, stage 3 and end of the run ("close the gaps, start with mates"): Pi
 ## Handoff 3096
 `in_3529`: drawn cuts go straight through (`dec_split_screen`). Nothing built; the owner is asked for the go-ahead.
 
+
 ## Handoff 3097 — 2026-12-25
 
-`in_3531`: asked how to build a foundation for organic shapes; the AI proposed a hybrid (`q_organic_shapes`, open). `claude/gifted-bohr-8sxhqq` was fast-forwarded to `claude/exciting-ptolemy-rdfums` and the record is on it. No app code, no tests; `check_docs` run.
+`in_3531`: the group's members in the clearance list (`interaction/fits.ts` `membersOf`, `ui/fitlist.ts`), add by click (`pointer.ts`), Escape leaves the waiting. Rows are named by number and kind of surface. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
 
 ## Handoff 3098 — 2026-12-25
 
-`in_3531, in_3532, in_3533`: discussion of mesh, cage and how a mesh side would meet the kernel (`q_organic_shapes`, open). No app code, no tests; `check_docs` run.
+`in_3532`: wrote the draft `docs/business/marketing_plan.md` (position, first audience, launch steps, later ideas); no decisions. No app code, no tests; `check_docs` run.
 
 ## Handoff 3099 — 2026-12-25
 
-`in_3534`: built `prototypes/carved-box` (`q_organic_shapes`): kernel box, mesh carving, pulls and a hole; what it showed is in its README. **Run:** the prototype's own script, check_docs. **Not run:** no app tests or checks; `app/` not touched.
+`in_3533`: asked how to build a foundation for organic shapes; the AI proposed a hybrid (`q_organic_shapes`, open). `claude/gifted-bohr-8sxhqq` was fast-forwarded to `claude/exciting-ptolemy-rdfums` and the record is on it. No app code, no tests; `check_docs` run.
 
 ## Handoff 3100 — 2026-12-25
 
-`in_3535`: `prototypes/carved-box/naming.mjs` (`q_organic_shapes`): a carving keeping its face by the app's lasting names; results and three gaps in the prototype's README. **Run:** the prototype's script, check_docs. **Not run:** no app tests or checks; `app/` not touched.
+`in_3533, in_3534, in_3535`: discussion of mesh, cage and how a mesh side would meet the kernel (`q_organic_shapes`, open). No app code, no tests; `check_docs` run.
 
 ## Handoff 3101 — 2026-12-25
 
-`in_3536`: `prototypes/carved-box/gaps.mjs` (`q_organic_shapes`): the carving stops at raised walls; a carved body is split on the mesh with dowels. Results and what is still open in the prototype's README. **Run:** the prototype's scripts, check_docs. **Not run:** no app tests or checks; `app/` not touched.
+`in_3536`: built `prototypes/carved-box` (`q_organic_shapes`): kernel box, mesh carving, pulls and a hole; what it showed is in its README. **Run:** the prototype's own script, check_docs. **Not run:** no app tests or checks; `app/` not touched.
+
+## Handoff 3102 — 2026-12-25
+
+`in_3537`: `prototypes/carved-box/naming.mjs` (`q_organic_shapes`): a carving keeping its face by the app's lasting names; results and three gaps in the prototype's README. **Run:** the prototype's script, check_docs. **Not run:** no app tests or checks; `app/` not touched.
+
+## Handoff 3103 — 2026-12-25
+
+`in_3538`: `prototypes/carved-box/gaps.mjs` (`q_organic_shapes`): the carving stops at raised walls; a carved body is split on the mesh with dowels. Results and what is still open in the prototype's README. **Run:** the prototype's scripts, check_docs. **Not run:** no app tests or checks; `app/` not touched.

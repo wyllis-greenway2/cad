@@ -6876,4 +6876,10 @@ export const FR: Record<string, string> = {
   "Undo erasing": "Annuler l'effacement",
   "Paint over the picture to erase lines.": "Passez sur l'image pour effacer des lignes.",
   "No lines were found. Try another picture.": "Aucune ligne trouvée. Essayez une autre image.",
+  "Surface {0}, no longer there": "Surface {0}, n'existe plus",
+  "Round surface {0}": "Surface ronde {0}",
+  "Curved surface {0}": "Surface courbe {0}",
+  "Flat surface {0}": "Surface plane {0}",
+  "+ Add surface": "+ Ajouter une surface",
+  "Click a surface to add": "Cliquez sur une surface à ajouter",
 };

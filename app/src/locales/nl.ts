@@ -6876,4 +6876,10 @@ export const NL: Record<string, string> = {
   "Undo erasing": "Wissen ongedaan maken",
   "Paint over the picture to erase lines.": "Veeg over de afbeelding om lijnen te wissen.",
   "No lines were found. Try another picture.": "Geen lijnen gevonden. Probeer een andere afbeelding.",
+  "Surface {0}, no longer there": "Vlak {0}, bestaat niet meer",
+  "Round surface {0}": "Rond vlak {0}",
+  "Curved surface {0}": "Gebogen vlak {0}",
+  "Flat surface {0}": "Plat vlak {0}",
+  "+ Add surface": "+ Vlak toevoegen",
+  "Click a surface to add": "Klik op een vlak om toe te voegen",
 };

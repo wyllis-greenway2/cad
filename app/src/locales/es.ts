@@ -6876,4 +6876,10 @@ export const ES: Record<string, string> = {
   "Undo erasing": "Deshacer borrado",
   "Paint over the picture to erase lines.": "Pinta sobre la imagen para borrar líneas.",
   "No lines were found. Try another picture.": "No se encontraron líneas. Prueba otra imagen.",
+  "Surface {0}, no longer there": "Superficie {0}, ya no existe",
+  "Round surface {0}": "Superficie redonda {0}",
+  "Curved surface {0}": "Superficie curva {0}",
+  "Flat surface {0}": "Superficie plana {0}",
+  "+ Add surface": "+ Añadir superficie",
+  "Click a surface to add": "Haga clic en una superficie para añadirla",
 };

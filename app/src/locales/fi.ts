@@ -6876,4 +6876,10 @@ export const FI: Record<string, string> = {
   "Undo erasing": "Kumoa pyyhintä",
   "Paint over the picture to erase lines.": "Poista viivoja maalaamalla kuvan päälle.",
   "No lines were found. Try another picture.": "Viivoja ei löytynyt. Kokeile toista kuvaa.",
+  "Surface {0}, no longer there": "Pinta {0}, ei enää olemassa",
+  "Round surface {0}": "Pyöreä pinta {0}",
+  "Curved surface {0}": "Kaareva pinta {0}",
+  "Flat surface {0}": "Tasopinta {0}",
+  "+ Add surface": "+ Lisää pinta",
+  "Click a surface to add": "Lisää napsauttamalla pintaa",
 };

@@ -6876,4 +6876,10 @@ export const BN: Record<string, string> = {
   "Undo erasing": "মোছা ফিরিয়ে আনুন",
   "Paint over the picture to erase lines.": "রেখা মুছতে ছবির ওপর ঘষুন।",
   "No lines were found. Try another picture.": "কোনো রেখা পাওয়া যায়নি। অন্য ছবি দিয়ে চেষ্টা করুন।",
+  "Surface {0}, no longer there": "পৃষ্ঠ {0}, আর নেই",
+  "Round surface {0}": "গোল পৃষ্ঠ {0}",
+  "Curved surface {0}": "বাঁকা পৃষ্ঠ {0}",
+  "Flat surface {0}": "সমতল পৃষ্ঠ {0}",
+  "+ Add surface": "+ পৃষ্ঠ যোগ করুন",
+  "Click a surface to add": "যোগ করতে একটি পৃষ্ঠে ক্লিক করুন",
 };

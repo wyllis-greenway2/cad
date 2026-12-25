@@ -72,6 +72,8 @@ Then (`in_3504`): the body's edges and corners move with its faces, so what is p
 
 Then (`in_3528`): the clearance tool's arrow has a number bubble, up with the arrow and taking a typed value (Enter). The ghost is teal, to try (it was amber).
 
+Then (`in_3531`): under the chosen group its surfaces are listed. A row's trash takes the surface out of the group, and with that its clearance; "+ Add surface" takes the next surface clicked.
+
 ## Rationale
 
 The human's words: the model stays in its "perfect size true form", and the modified surface is shown without getting in the way of working on the true one.

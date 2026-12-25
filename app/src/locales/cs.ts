@@ -6876,4 +6876,10 @@ export const CS: Record<string, string> = {
   "Undo erasing": "Vrátit mazání",
   "Paint over the picture to erase lines.": "Přetřením obrázku smažete čáry.",
   "No lines were found. Try another picture.": "Nebyly nalezeny žádné čáry. Zkuste jiný obrázek.",
+  "Surface {0}, no longer there": "Plocha {0}, už neexistuje",
+  "Round surface {0}": "Kulatá plocha {0}",
+  "Curved surface {0}": "Zakřivená plocha {0}",
+  "Flat surface {0}": "Rovinná plocha {0}",
+  "+ Add surface": "+ Přidat plochu",
+  "Click a surface to add": "Klikněte na plochu k přidání",
 };
