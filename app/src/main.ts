@@ -121,7 +121,8 @@ import { createSplitPanel } from "./ui/splitpanel.ts";
 import { createSplitPlanes } from "./ui/splitplanes.ts";
 import { createScanPanel, type ScanShown } from "./ui/scanpanel.ts";
 import { readPhoto, type Photo } from "./platform/photo.ts";
-import { CLEANUPS, cleanUp, makeScanSketch, tracePhoto, type ScanResult } from "./interaction/scan.ts";
+import { CLEANUPS, makeScanSketch, type ScanResult } from "./interaction/scan.ts";
+import { createScanTracer } from "./scan-async.ts";
 import { createDoctor } from "./doctor-page.ts";
 import { deflateSync, inflateSync } from "fflate";
 import { setZip } from "./shared/zip.ts";
@@ -857,12 +858,13 @@ const groupButtons = createGroupButtons(document.getElementById("bottombar")!, (
 const isolateButtons = createIsolateButtons(document.getElementById("bottombar")!, () => dispatch({ type: "runAction", id: ISOLATE_ID }));
 const splitPanel = createSplitPanel(document.body, (i) => dispatch(i), () => void exportDialogFlow()); // (`dec_split_screen`)
 // Scan part (`dec_scan_part`): the photo and its trace are kept while the page is, so the screen comes back as it was left
-const scan: { photo: Photo | null; traced: ReturnType<typeof tracePhoto>; result: ScanResult | null; level: number; width: string; note: string | null } = { photo: null, traced: null, result: null, level: 1, width: "", note: null };
+const scan: { photo: Photo | null; result: ScanResult | null; level: number; width: string; note: string | null; /** the trace is being worked out */ busy: boolean } = { photo: null, result: null, level: 1, width: "", note: null, busy: false };
+const scanTracer = createScanTracer(); // (in a thread of its own: the page is never held)
 const SCAN_HELP = "A flat part on a plain background, shot from above.";
 const scanShown = (): ScanShown => ({ picture: scan.photo?.picture ?? null, lines: scan.result?.lines ?? [], note: scan.note ? t(scan.note) : null });
 const scanPanel = createScanPanel(document.body, CLEANUPS, {
   choose: () => void scanChoose(),
-  cleanup: (level) => { scan.level = level; if (scan.traced) scan.result = cleanUp(scan.traced, level); scanPanel.show(scanShown()); },
+  cleanup: (level) => void scanCleanup(level),
   make: (width) => scanMake(width),
   close: () => scanPanel.close(),
 });
@@ -870,7 +872,7 @@ function scanOpen(): void {
   closeMenus();
   if (state.splitScreen) dispatch({ type: "splitScreen", do: "back" });
   if (state.exploded !== null) return say(EXPLODED_SAYS);
-  scan.note = scan.result ? null : SCAN_HELP;
+  scan.note = scan.busy ? "Tracing the photo…" : scan.result ? null : SCAN_HELP;
   scanPanel.open(scan.level, scan.width || lengthTypedText(100));
   scanPanel.show(scanShown());
 }
@@ -879,16 +881,24 @@ async function scanChoose(): Promise<void> {
   if (!file) return;
   const photo = await readPhoto(file.bytes);
   if (!photo) { scan.note = "This picture cannot be read."; return scanPanel.show(scanShown()); }
-  Object.assign(scan, { photo, traced: null, result: null, note: "Tracing the photo…" });
+  Object.assign(scan, { photo, result: null });
+  await scanAwait(scanTracer.trace(photo, scan.level));
+}
+async function scanCleanup(level: number): Promise<void> {
+  scan.level = level;
+  if (scan.result || scan.busy) await scanAwait(scanTracer.clean(level)); // (the drawing shown stays until the new one is ready)
+}
+/** Say the work is going on, then show what came of it, unless a later question has taken its place. */
+async function scanAwait(answer: Promise<ScanResult | null | undefined>): Promise<void> {
+  Object.assign(scan, { busy: true, note: "Tracing the photo…" });
   scanPanel.show(scanShown());
-  await new Promise((done) => requestAnimationFrame(() => setTimeout(done))); // (the words are on the page before the trace holds it)
-  scan.traced = tracePhoto(photo);
-  scan.result = scan.traced && cleanUp(scan.traced, scan.level);
-  scan.note = scan.result ? null : "No part was found. Try a plainer background.";
+  const result = await answer;
+  if (result === undefined) return;
+  Object.assign(scan, { busy: false, result, note: result ? null : "No part was found. Try a plainer background." });
   scanPanel.show(scanShown());
 }
 function scanMake(width: string): void {
-  if (!scan.result) return;
+  if (!scan.result || scan.busy) return;
   const mm = typedLength(width);
   if (mm === null || !(mm > 0)) { scan.note = "Type the width of the part."; return scanPanel.show(scanShown()); }
   scan.width = width;
@@ -2916,6 +2926,7 @@ function drawFrame(now: number) {
   // written once more when the kernel has answered for it, so the boxes kept are the model's
   if (state.session.history === keptHistory && keptHistory !== boxedHistory && !demoHistory && !reading && !state.session.outcome.kernel?.stale) { boxedHistory = keptHistory; if (boxesOf(scene(state.session), state.session.outcome.kernel)) projects.edit(() => keptText(), state.session.history.commands.length); }
   settleOpening();
+  if (state.moverSphere && !state.drag && !state.fieldFocus && !state.menu && state.orbUsedAt !== null && performance.now() - state.orbUsedAt > settings.orb.idleMs) dispatch({ type: "runAction", id: "mover:idle" }); // (the pulsing orb left unused, `in_3499`)
   if (drawnAt !== null) { timing.add("browser: from a drawn frame to the next one (commit, the graphics card, the screen's refresh)", tStart - drawnAt); drawnAt = null; }
   if (state.anim || state.flash || state.mixT0 !== null || state.recent || state.sketchHid || state.rowFlash || state.through !== null || state.tookBack) { state = advance(state, now); dirty = true; }
   if (state.motion && !state.motion.playing && state.motion.contact?.target != null) { state = { ...state, motion: solveContact(scene(state.session), { ...state.motion, amount: state.motion.contact.target }, state.session.outcome) }; dirty = true; } // (a scrub the time ran out on goes on to where it was asked, a part each frame)
@@ -3110,7 +3121,7 @@ function drawFrame(now: number) {
     if (bubbles.update([...f.annotations, ...holeNotes(), ...(actRow ? acts : [])], (p, a) => { if (a?.act && actRow) return [actRow[0] + 13 + a.act.row * 30, actRow[1] + 13]; const q = project(p); return [q[0] + page.left, q[1] + page.top]; }, f.flash, f.avoid, inFront)) sliding = true; // (a bubble still sliding to its place: another frame)
     { const sc = scene(state.session); if (namedOf !== sc) { namedOf = sc; named = namedSketches(sc); }
       const pj = projector(state.cam, size.w, size.h).project;
-      sketchNames.update(dctx.open ? [] : placeSketchNames(named, basis(state.cam), (p) => pj(p) as [number, number] | null, f.sketchFocus).map((n) => ({ ...n, open: n.id === f.sketchId, picked: n.id === f.sketchFocus })), [...bubbles.shownRects(), ...chips.flatMap((c) => c.rect() ?? [])].map((r) => [r.left, r.top, r.right, r.bottom] as const)); } // (after the numbers: a name does not lie on one)
+      sketchNames.update(dctx.open || f.operating ? [] : placeSketchNames(named, basis(state.cam), (p) => pj(p) as [number, number] | null, f.sketchFocus).map((n) => ({ ...n, open: n.id === f.sketchId, picked: n.id === f.sketchFocus })), [...bubbles.shownRects(), ...chips.flatMap((c) => c.rect() ?? [])].map((r) => [r.left, r.top, r.right, r.bottom] as const)); } // (after the numbers: a name does not lie on one)
     view.setNotes(f.annotations.flatMap((a) => a.lines), f.annotations.flatMap((a) => a.dashed ?? []), state.cam.distance * 0.012);
     { // the Measure tab with two overlapping bodies selected asks the kernel for the volume they share, once; the answer is drawn when it comes (`dec_measure_report`, `in_622`)
       const sc = scene(state.session);

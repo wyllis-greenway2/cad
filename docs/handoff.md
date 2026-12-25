@@ -11095,4 +11095,29 @@ The owner approved keeping the "Keep it" button (`in_3491`); `dec_keep_unsure_ch
 
 ## Handoff 3063 — 2026-12-25
 
-Stage 1 of the skip fix (`in_3496`, `dec_skip_broken_step`, provisional): a move, turn or scale whose body is gone is skipped and marked, the rest builds, exports say so. Reviewed by reading; **no test was run**. Typecheck, check_docs, check_i18n and check_words pass. On the working branch only: not merged into the main line until the owner allows the targeted tests. Stage 2 (choose the object again) is not built.
+`in_3495`: the hand layout recipe idea checked; a gap for free-form shapes, demand not shown (`idea_list.md`). No app code, no tests; `check_docs` run.
+
+## Handoff 3064
+`in_3496`: mended the splitter's keys (`splitGrid`, `jointArea`, `flatJoint`, `roundJoint` in the interpreter): places from the real joint area, a count of joints with no dowel in the panel, fields for dowel width, depth and hole clearance. **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** nothing of the new key code has run; no tests or page checks (not asked for). **Next:** when allowed, rerun the parts of the last testing session (tubes, 3 mm plate, core with slices, a large count for speed).
+
+## Handoff 3065 — 2026-12-25
+
+`in_3497`: the Scan part freeze: trace and cleanup in `scan-worker.ts` (`scan-async.ts`, `compiler/scantrace.ts`); `offTrace` and `deviation` skip runs that cannot matter and stop early. Meant to give the same drawing as before; **not run**, speed not measured. Checked: typecheck, i18n, words, layers, snaps, docs.
+
+
+
+## Handoff 3066 — 2026-12-25
+
+`in_3499` (`dec_less_clutter`): the six clutter and orient-mode rules in `app/`. Green "⋯" (`withAppliedToggle`, `hideApplied`); a yellow "⋯" holds two or more; an open operation, repeat, Boolean or picking hides other bubbles, the gear and body eyes and the sketch names (`operating`); the X is gone, the lock undoes (lesson step and locales updated); orient mode ends on placing or after `settings.orb.idleMs`, and keeps the operation's entries (orb fields numbered from `ORB_FIELD`). **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** no tests or page checks, so none of this has been tried in the browser. **Likely out of date:** tests that expect the orient mode to stay on after placing, the "Orient the mover" bar over an operation, orb field numbers 0 to 5, or a "⋯" holding one.
+
+## Handoff 3067 — 2026-12-25
+
+`in_3500`: looked into the live-against-reopen difference (roadmap, "## Now", item (d)). It comes from sketch planes written as raw face names; the drawing tools do not write them, so an ordinary user is very unlikely to meet it (checked in part, not proven). No app code changed. **Next:** the owner chooses a fix or leaves it noted.
+
+## Handoff 3068 — 2026-12-25
+
+Naming gaps, stage 1: mates (`operation/mates.ts`, `test/materef.test.ts`, `dec_body_mates`). Two review passes and a mend; 58 related test files pass; page check at desktop and phone size. Left items and two owner questions are in the roadmap. Next: the other silent guesses, then the missing Pick again cases.
+
+## Handoff 3069 — 2026-12-25
+
+Stage 1 of the skip fix (`in_3502`, `dec_skip_broken_step`, provisional): a move, turn or scale whose body is gone is skipped and marked, the rest builds, exports say so. Reviewed by reading; **no test was run**. Typecheck, check_docs, check_i18n and check_words pass. On the working branch only: not merged into the main line until the owner allows the targeted tests. Stage 2 (choose the object again) is not built.

@@ -39,6 +39,8 @@ export interface EdgeAnchor {
   /** the relation was taken to this edge by likeness, or another part stands where the named one was: it is said (`in_3487`). Worked out at each compile, cleared when the name is found again */
   guessed?: 1;
 }
+/** What a mate keeps of one of its two sides: the lasting name (none where the model has none) and the ops that had divided it then. */
+export interface MateName { name?: string; cuts?: string[] }
 export interface Relation {
   id: string;
   kind: string;
@@ -53,6 +55,10 @@ export interface Relation {
   anchors?: Record<string, EdgeAnchor>;
   /** let go when the sketch it is in went with its face and what it ties the sketch to stayed (`in_1969`): it is not enforced (`locked` is false) and is shown broken, until it is deleted or locked again */
   lapsed?: true;
+  /** of a mate: the lasting names of the two faces, edges or corners it is on (the mover's, the other's), by which they are found again (`mates.ts`); absent in a mate made before, which is found by its likeness */
+  faces?: [MateName, MateName];
+  /** of a mate: the last step when it was recorded: the body's moves and turns after it carry the recorded places */
+  after?: string;
   /** the number is tied to a formula of named parameters (`dec_named_parameters`, `in_2691` question 12 a), as a step's is by `Step.links`: `value` holds its value now, so all that reads relations is unchanged. A file made before has none */
   link?: string;
 }

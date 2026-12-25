@@ -144,6 +144,8 @@ export function bodyParts(result: KernelResult, sheets: Sheet[] = [], gears: Gea
     const bn: Vec3 = [best.n[0]!, best.n[1]!, best.n[2]!];
     return { stable, ...also(stable), ...cutsOf(stable), ...(rest.length ? { stableOthers: rest } : {}), kernelPlane: { n: bn, d: bn[0] * best.c[0]! + bn[1] * best.c[1]! + bn[2] * best.c[2]! } };
   };
+  // (a pin that fills a hole of its own size has its wall where the hole's is: each takes the name of its own body's face, or neither would have one)
+  const ofOwnBody = <T extends { body?: string }>(body: number | undefined, named: T[]): T[] => { const id = body === undefined ? undefined : result.bodies?.[body]?.id, own = named.filter((q) => q.body === id); return id !== undefined && own.length ? own : named; };
   const teeth = new Map<number, { gear: GearShape; mesh: number[] }>();
   for (const f of result.faces ?? []) {
     const gear = reduced.get((f.body as number | undefined) ?? 0);
@@ -164,7 +166,7 @@ export function bodyParts(result: KernelResult, sheets: Sheet[] = [], gears: Gea
       const ex = f.exact as { center: Vec3; radius: number } | undefined;
       const curved = { axis, center, radius: f.radius as number, lo: f.lo as number, hi: f.hi as number, convex: f.convex !== false, ...(ex ? { exact: { center: ex.center.map((v, i) => (i === axis ? (f.lo as number) : v)) as unknown as Vec3, radius: ex.radius } } : {}) };
       // its lasting name (`dec_stable_reference_mechanism`, `in_1978`): the round face the kernel named on this axis with this radius, a point of which lies between the wall's two ends
-      const named = (result.faceNames ?? []).filter((q) => q.kind === "cyl" && q.o && Math.abs(Math.abs(q.n[axis]!) - 1) < 1e-6 && Math.abs((q.r ?? -1) - curved.radius) < 1e-4 && e.every((i) => Math.abs(q.o![i]! - center[i]!) < 1e-4) && q.c[axis]! > curved.lo - 1e-4 && q.c[axis]! < curved.hi + 1e-4);
+      const named = ofOwnBody(f.body as number | undefined, (result.faceNames ?? []).filter((q) => q.kind === "cyl" && q.o && Math.abs(Math.abs(q.n[axis]!) - 1) < 1e-6 && Math.abs((q.r ?? -1) - curved.radius) < 1e-4 && e.every((i) => Math.abs(q.o![i]! - center[i]!) < 1e-4) && q.c[axis]! > curved.lo - 1e-4 && q.c[axis]! < curved.hi + 1e-4));
       const noRank = (n: string): string => n.replace(/#\d+$/, "");
       // (one round face; or the halves a kernel makes of a whole round wall, `side:<id>` and `side:<id>#1`, which are one wall and stand where the same numbers say: the first is its name. Two of another kind that fit, the pieces of a wall split by a step: neither is taken)
       const stable = named.length === 1 ? named[0]!.name : named.length > 1 && named.every((q) => noRank(q.name) === noRank(named[0]!.name)) ? named.map((q) => q.name).sort()[0] : undefined;
@@ -194,7 +196,7 @@ export function bodyParts(result: KernelResult, sheets: Sheet[] = [], gears: Gea
         let [from, to] = [Infinity, -Infinity];
         for (let i = 0; i + 2 < mesh.length; i += 3) { const t = mesh[i]! * d[0] + mesh[i + 1]! * d[1] + mesh[i + 2]! * d[2]; if (t < from) from = t; if (t > to) to = t; }
         const between = (q: readonly number[]): boolean => { if (!(from <= to)) return true; const t = q[0]! * d[0] + q[1]! * d[1] + q[2]! * d[2]; return t > from - TILTED_WALL.place && t < to + TILTED_WALL.place; }; // (no triangles to read the ends from: the box alone, as before)
-        const named = (result.faceNames ?? []).filter((q) => q.kind === "cyl" && q.o && Math.abs(Math.abs(q.n[0]! * d[0] + q.n[1]! * d[1] + q.n[2]! * d[2]) - 1) < TILTED_WALL.along && Math.abs((q.r ?? -1) - r) < TILTED_WALL.radius && offLine(q.o) < TILTED_WALL.place && [0, 1, 2].every((i) => q.c[i]! > lo[i]! - TILTED_WALL.place && q.c[i]! < hi[i]! + TILTED_WALL.place) && between(q.c));
+        const named = ofOwnBody(f.body, (result.faceNames ?? []).filter((q) => q.kind === "cyl" && q.o && Math.abs(Math.abs(q.n[0]! * d[0] + q.n[1]! * d[1] + q.n[2]! * d[2]) - 1) < TILTED_WALL.along && Math.abs((q.r ?? -1) - r) < TILTED_WALL.radius && offLine(q.o) < TILTED_WALL.place && [0, 1, 2].every((i) => q.c[i]! > lo[i]! - TILTED_WALL.place && q.c[i]! < hi[i]! + TILTED_WALL.place) && between(q.c)));
         const noRank = (n: string): string => n.replace(/#\d+$/, "");
         stable = named.length === 1 ? named[0]!.name : named.length > 1 && named.every((q) => noRank(q.name) === noRank(named[0]!.name)) ? named.map((q) => q.name).sort()[0] : undefined;
         if (axisWorld && stable && !/^x_s_\d+:round:/.test(stable)) stable = undefined; // (a plain wall along a world axis is a post or a hole of a sketch, found by its circle as before)

@@ -28,3 +28,26 @@ export function decodeMesh(text) {
   for (let i = 0; i < triangles.length; i++) triangles[i] = view.getUint32(8 + 4 * vertices.length + 4 * i, true);
   return { vertices, triangles };
 }
+
+/** The closed surfaces a body's mesh is made of, the outer one first: after it, its sealed cavities (which face inward in the mesh and are given facing outward, to be built as solids and taken out). */
+export function surfacesOfMesh({ vertices, triangles }) {
+  const up = new Map(), top = (v) => { while (up.has(v)) v = up.get(v); return v; };
+  for (let i = 0; i < triangles.length; i += 3) for (const k of [1, 2]) { const a = top(triangles[i]), b = top(triangles[i + k]); if (a !== b) up.set(a, b); }
+  const pieces = new Map();
+  for (let i = 0; i < triangles.length; i += 3) {
+    const key = top(triangles[i]);
+    const piece = pieces.get(key) ?? pieces.set(key, { vertices: [], triangles: [], at: new Map(), volume: 0 }).get(key);
+    const c = [0, 1, 2].map((k) => triangles[i + k]);
+    const [p, q, r] = c.map((v) => [vertices[3 * v], vertices[3 * v + 1], vertices[3 * v + 2]]);
+    piece.volume += p[0] * (q[1] * r[2] - q[2] * r[1]) - p[1] * (q[0] * r[2] - q[2] * r[0]) + p[2] * (q[0] * r[1] - q[1] * r[0]);
+    for (const v of c) {
+      let n = piece.at.get(v);
+      if (n === undefined) { piece.at.set(v, (n = piece.at.size)); piece.vertices.push(vertices[3 * v], vertices[3 * v + 1], vertices[3 * v + 2]); }
+      piece.triangles.push(n);
+    }
+  }
+  return [...pieces.values()].sort((a, b) => b.volume - a.volume).map(({ vertices: v, triangles: t, volume }) => {
+    if (volume < 0) for (let i = 0; i < t.length; i += 3) [t[i + 1], t[i + 2]] = [t[i + 2], t[i + 1]];
+    return { vertices: v, triangles: t, cavity: volume < 0 };
+  });
+}

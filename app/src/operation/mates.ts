@@ -3,11 +3,11 @@
 import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { sub, dot, normalize, dist } from "../math/vec.ts";
-import type { Scene, Relation } from "./scene.ts";
+import type { Scene, Relation, MateName } from "./scene.ts";
 import { lookup } from "./scene.ts";
 import type { Part } from "./part.ts";
 import { normalOfPlane, roundOf } from "./part.ts";
-import { laterMotion, applyPoint, applyDir } from "./frames.ts";
+import { laterMotion, applyPoint, applyDir, madeAt } from "./frames.ts";
 import type { Shape } from "./tangent.ts";
 import { shapeOf, tangentResiduals } from "./tangent.ts";
 import type { AlignPart } from "./alignparts.ts";
@@ -102,23 +102,30 @@ const put = (o: Record<string, number>, prefix: string, f: { point: Vec3; dir: V
 const get = (p: Record<string, number>, prefix: string): { point: Vec3; dir: Vec3; radius: number; len?: number; shape?: Shape; semi?: number } => ({ dir: KEYS.map((k) => p[`${prefix}d${k}`] ?? 0) as unknown as Vec3, point: KEYS.map((k) => p[`${prefix}p${k}`] ?? 0) as unknown as Vec3, radius: p[`${prefix}r`] ?? 0, ...(p[`${prefix}l`] !== undefined ? { len: p[`${prefix}l`]! } : {}), ...(p[`${prefix}k`] === 2 ? { shape: "sphere" as const } : p[`${prefix}k`] === 3 ? { shape: "cone" as const, semi: p[`${prefix}s`] ?? 0 } : {}) });
 
 /** The relation that records a mate, with the faces as they stand when it is true. */
-export function mateRelation(id: string, mode: MateMode, gap: number, mover: MateFeature, other: MateFeature, whenTrue: { mover: { point: Vec3; dir: Vec3 }; other: { point: Vec3; dir: Vec3 } }, counts = true, standing = false, steps?: number): Relation {
+export function mateRelation(id: string, mode: MateMode, gap: number, mover: MateFeature, other: MateFeature, whenTrue: { mover: { point: Vec3; dir: Vec3 }; other: { point: Vec3; dir: Vec3 } }, counts = true, standing = false, /** how the two are found again: their names and the last step made (absent: by likeness, as a mate made before) */ by?: { faces: [MateName, MateName]; after: string }): Relation {
   // `fix`: the number counts (a parallel mate that was given a distance; for the others it always does, `in_319`)
-  // `steps`: how many steps the scene had when the mate was true: the faces are kept as they stood then, and the body's own moves and turns since are followed exactly (`in_343`), not looked for
-  const params: Record<string, number> = { mode: numberOfMode(mode), gap, fix: counts ? 1 : 0, stand: standing ? 1 : 0, ...(steps !== undefined ? { steps } : {}) };
+  // `after`: the last step when the mate was true: the faces are kept as they stood then, and the body's own moves and turns since are followed exactly (`in_343`), not looked for
+  const params: Record<string, number> = { mode: numberOfMode(mode), gap, fix: counts ? 1 : 0, stand: standing ? 1 : 0 };
   put(params, "m", { ...whenTrue.mover, radius: mover.radius, ...(mover.len !== undefined ? { len: mover.len } : {}), ...(mover.shape ? { shape: mover.shape } : {}), ...(mover.semi !== undefined ? { semi: mover.semi } : {}) });
   put(params, "o", { ...whenTrue.other, radius: other.radius, ...(other.len !== undefined ? { len: other.len } : {}), ...(other.shape ? { shape: other.shape } : {}), ...(other.semi !== undefined ? { semi: other.semi } : {}) });
-  return { id, kind: MATE_KIND, parts: [mover.body, other.body], params, locked: true };
+  return { id, kind: MATE_KIND, parts: [mover.body, other.body], params, locked: true, ...(by ? { faces: by.faces, after: by.after } : {}) };
 }
 
 /**
- * Where a face the mate remembers is now (`in_343`): the faces were kept as they stood when the mate was true, and the body has been moved and turned since only by the steps recorded for it, so they are where those steps put them.
- * A mate made before this was kept (no `steps`) is looked for where it was.
+ * Where a face the mate remembers is now (`in_343`): the faces were kept as they stood when the mate was true, and the body has been moved and turned since only by the steps made after it (`after`; a mate
+ * made before kept how many steps there were, `steps`), so they are where those steps put them. The step named is used, not a count: taking away an earlier step must not skip a later move.
+ * A mate that kept neither is looked for where it was.
  */
-function predicted<W extends { point: Vec3; dir: Vec3; radius: number }>(scene: Scene, body: Ref, want: W, from: number | undefined): W {
+function predicted<W extends { point: Vec3; dir: Vec3; radius: number }>(scene: Scene, body: Ref, want: W, rel: Relation): W {
   const b = bodyPart(scene, body);
-  if (from === undefined || !b?.id) return want;
-  const rigid = laterMotion(scene.steps.slice(from), -1, (id) => id === b.id, true, b.id);
+  const from = rel.params?.steps;
+  if (!b?.id || (rel.after === undefined && from === undefined)) return want;
+  let later = scene.steps.slice(from ?? 0);
+  if (rel.after !== undefined) {
+    const i = scene.steps.findIndex((st) => st.id === rel.after), made = madeAt(rel.after);
+    later = rel.after === "" ? [...scene.steps] : i >= 0 ? scene.steps.slice(i + 1) : scene.steps.filter((st) => made !== null && (madeAt(st.id) ?? -1) > made); // (the step named was taken away: those made after it)
+  }
+  const rigid = laterMotion(later, -1, (id) => id === b.id, true, b.id);
   return { ...want, point: applyPoint(rigid, want.point), dir: applyDir(rigid, want.dir) };
 }
 const angle = (a: Vec3, b: Vec3) => Math.acos(Math.max(-1, Math.min(1, dot(normalize(a), normalize(b)))));
@@ -202,6 +209,124 @@ function findFeature(scene: Scene, body: Ref, kind: PartKind, want: { point: Vec
   return featureFrom(scene, best.p);
 }
 
+type Want = { point: Vec3; dir: Vec3; radius: number; len?: number; shape?: Shape; semi?: number };
+/** Does the part stand exactly where the mate has it: the same plane, the same axis and radius; for a mate of points, lines and planes the same place (and way, and length)? */
+function standsAt(f: MateFeature, want: Want, mode: MateMode, kind?: PartKind): boolean {
+  const d = sub(f.point, want.point);
+  if (kind) return Math.hypot(...d) <= CLEAR && (kind === "point" || (kind === "plane" ? angle(f.dir, want.dir) : Math.min(angle(f.dir, want.dir), Math.PI - angle(f.dir, want.dir))) <= 1e-4) && Math.abs((f.len ?? 0) - (want.len ?? 0)) <= CLEAR;
+  if (mode === "tangent" && want.shape && shapeOf(f) !== shapeOf(want)) return false;
+  if (want.shape === "sphere") return Math.hypot(...d) <= CLEAR && Math.abs(f.radius - want.radius) <= CLEAR;
+  if (want.shape === "cone") return Math.hypot(...d) <= CLEAR && angle(f.dir, want.dir) <= 1e-4 && Math.abs((f.semi ?? 0) - (want.semi ?? 0)) <= 1e-4;
+  if ((f.radius === 0) !== (want.radius === 0)) return false;
+  const along = dot(d, want.dir);
+  if (want.radius === 0) return angle(f.dir, want.dir) <= 1e-4 && Math.abs(along) <= CLEAR;
+  return Math.min(angle(f.dir, want.dir), Math.PI - angle(f.dir, want.dir)) <= 1e-4 && Math.hypot(d[0] - want.dir[0] * along, d[1] - want.dir[1] * along, d[2] - want.dir[2] * along) <= CLEAR && Math.abs(f.radius - want.radius) <= CLEAR;
+}
+
+const rankless = (n: string): string => n.replace(/#\d+$/, "");
+/** The names of the faces of each body and of the corners' names, worked out once for a scene. */
+const bodyNames = new WeakMap<Scene, { faces: Map<string, Set<string>>; corners: Map<string, string | undefined> }>();
+function namesKept(scene: Scene) {
+  let kept = bodyNames.get(scene);
+  if (kept) return kept;
+  const faces = new Map<string, Set<string>>();
+  for (const p of Object.values(scene.parts) as Part[]) {
+    if (p.kind !== "plane" || !p.stable) continue;
+    const own = ownerOf(scene, p);
+    if (!own) continue;
+    const k = canonBody(scene, own.ref), set = faces.get(k) ?? new Set<string>();
+    set.add(rankless(p.stable));
+    faces.set(k, set);
+  }
+  kept = { faces, corners: new Map() };
+  bodyNames.set(scene, kept);
+  return kept;
+}
+/** The faces of this body that an edge's name is made of. Where two bodies meet, one edge of the scene carries the names of both: this tells them apart. */
+const facesIn = (scene: Scene, body: Ref, edge: string): string[] => rankless(edge).split("|").filter((n) => namesKept(scene).faces.get(body)?.has(rankless(n)));
+/** A corner's name: the lasting names of the faces of the body whose edges meet there (a corner has none of its own). The same while another body touches it there. */
+function cornerName(scene: Scene, body: Ref, corner: Ref): string | undefined {
+  const kept = namesKept(scene).corners, key = `${body} ${corner}`;
+  if (kept.has(key)) return kept.get(key);
+  const set = new Set<string>();
+  for (const p of Object.values(scene.parts) as Part[]) {
+    if (p.kind !== "line" || p.origin !== "body" || (p.a !== corner && p.b !== corner)) continue;
+    for (const name of [p.stable, ...(p.stableOthers ?? [])]) if (name) for (const n of facesIn(scene, body, name)) set.add(n);
+  }
+  const name = set.size > 1 ? [...set].sort().join("&") : undefined;
+  kept.set(key, name);
+  return name;
+}
+type Named = { stable?: string; stableOthers?: string[]; stableAlso?: string[]; cuts?: string[] };
+/** The names a side of a body answers to. */
+function namesOf(scene: Scene, f: MateFeature): string[] {
+  const p = scene.parts[f.ref];
+  if (p?.kind === "corner") { const n = cornerName(scene, f.body, f.ref); return n ? [n] : []; }
+  const q = p as Named | undefined;
+  return [q?.stable, ...(q?.stableOthers ?? []), ...(q?.stableAlso ?? [])].filter((n): n is string => !!n);
+}
+/** What a mate keeps of a side now: nothing for a part of the world or one that has no name. An edge where two bodies meet has a name of each: the one made of this body's faces. */
+export function mateName(scene: Scene, f: MateFeature): MateName {
+  if (!f.bodyId) return {};
+  const p = scene.parts[f.ref] as (Named & { kind: string }) | undefined;
+  if (p?.kind === "corner") { const name = cornerName(scene, f.body, f.ref); return name ? { name } : {}; }
+  let name = p?.stable;
+  if (name && p!.stableOthers?.length) {
+    const own = p!.kind === "line" ? [name, ...p!.stableOthers].filter((n) => facesIn(scene, f.body, n).length === rankless(n).split("|").length) : [];
+    name = own.length === 1 ? own[0] : undefined;
+  }
+  return name ? { name, ...(p!.cuts?.length ? { cuts: [...p!.cuts] } : {}) } : {};
+}
+
+/** Every side of a body of the kind this side of the mate joins. */
+function sidesOf(scene: Scene, body: Ref, mode: MateMode, side: 0 | 1, want: Want): MateFeature[] {
+  const kind = PART_KINDS[mode]?.[side];
+  if (kind) { const own = bodyPart(scene, body); return !own ? [] : partsOfBody(scene, own.ref, true).filter((p) => p.kind === kind && !(p.kind === "line" && p.axis)).map((p) => featureFrom(scene, p)).filter((f): f is MateFeature => !!f).map((f) => ({ ...f, body })); }
+  const out: MateFeature[] = [];
+  for (const p of Object.values(scene.parts) as Part[]) {
+    if (p.kind !== "plane" || p.origin !== "body") continue;
+    const own = ownerOf(scene, p);
+    if (!own || canonBody(scene, own.ref) !== body) continue;
+    const f = featureOf(scene, p.ref, mode);
+    if (!f || (mode === "axisToFace" && (f.radius > 0) !== (want.radius > 0)) || (mode === "tangent" && shapeOf(f) !== shapeOf(want))) continue; // (the kind of face it was)
+    out.push(f);
+  }
+  return out;
+}
+interface Found { f: MateFeature | null; /** shown with "?" */ unsure?: boolean; /** the side is not where the mate had it and was taken by its likeness only */ likeness?: boolean; why?: "gone" | "body" }
+/**
+ * A side of a mate that kept names (`dec_stable_references`): the part of its body with that name, wherever it went. No likeness. A name now on another body is not followed. A name that is nowhere: the
+ * part that stands exactly where the mate has it, shown with "?"; else it is lost, and the person picks again.
+ */
+function byName(scene: Scene, body: Ref, mode: MateMode, side: 0 | 1, want: Want, was: MateName): Found {
+  const kind = PART_KINDS[mode]?.[side];
+  const all = sidesOf(scene, body, mode, side, want);
+  const at = (f: MateFeature) => standsAt(f, want, mode, kind);
+  const there = all.filter(at);
+  if (!was.name) return there[0] ? { f: there[0] } : { f: null, why: "gone" };
+  const own = all.filter((f) => mateName(scene, f).name === was.name);
+  const hit = own.length ? own : all.filter((f) => namesOf(scene, f).includes(was.name!));
+  if (!hit.length) {
+    const elsewhere = bodies(scene).some((b) => { const ref = canonBody(scene, b.ref); return ref !== body && sidesOf(scene, ref, mode, side, want).some((f) => namesOf(scene, f).includes(was.name!)); });
+    if (elsewhere) return { f: null, why: "body" };
+    return there[0] ? { f: there[0], unsure: true } : { f: null, why: "gone" };
+  }
+  const best = hit.find(at) ?? hit[0]!;
+  if (!hit.every((f) => standsAt(f, best, mode, kind))) return hit.some(at) ? { f: best, unsure: true } : { f: null, why: "gone" }; // (several of the name, not one place: only the one that has not moved, and said)
+  if (at(best)) return { f: best };
+  // the name is kept by one piece of a face that was divided, or is a rank among like ones: when that one is not where it was, which piece was meant is not sure
+  const divided = ((scene.parts[best.ref] as Named | undefined)?.cuts ?? []).some((c) => !was.cuts?.includes(c));
+  const base = was.name.replace(/#\d+$/, "");
+  const ranked = base !== was.name && all.some((f) => f.ref !== best.ref && namesOf(scene, f).some((n) => n.replace(/#\d+$/, "") === base));
+  return { f: best, ...(divided || ranked ? { unsure: true } : {}) };
+}
+/** A side of a mate made before names were kept: by likeness, as it was. Where that takes a part that is not where the mate had it, it is told (`likeness`). */
+function byLikeness(scene: Scene, body: Ref, mode: MateMode, side: 0 | 1, want: Want): Found {
+  const kind = PART_KINDS[mode]?.[side];
+  const f = (kind ? findFeature(scene, body, kind, want) : findFace(scene, body, mode, want)) ?? sidesOf(scene, body, mode, side, want).find((g) => standsAt(g, want, mode, kind)) ?? null;
+  return !f ? { f: null, why: "gone" } : { f, ...(standsAt(f, want, mode, kind) ? {} : { likeness: true }) };
+}
+
 export interface MateState {
   id: string;
   mode: MateMode;
@@ -212,6 +337,14 @@ export interface MateState {
   standing?: boolean;
   /** ok: still true; off: the faces are there but no longer as mated; lost: a body or a face is gone */
   state: "ok" | "off" | "lost";
+  /** which face it is on is not sure: shown with "?", and "Keep it" says it is right */
+  unsure?: true;
+  /** not moved until the person keeps it: the faces were taken by likeness only (a mate made before names were kept) */
+  guess?: true;
+  /** of a lost mate: the face is gone, or it is on another body now */
+  why?: "gone" | "body";
+  /** the sides (0: the body that moves, 1: the other) to be picked again: lost or unsure */
+  pick?: (0 | 1)[];
   /** the faces now (when found) */
   mover?: MateFeature;
   other?: MateFeature;
@@ -232,10 +365,18 @@ export function mateStatus(scene: Scene): MateState[] {
     const kinds = PART_KINDS[mode]; // (a mate of points, lines and planes: the kinds of its two parts)
     const world = !!ob && (kinds ? scene.parts[ob]?.origin === "world" : isWorldPlane(scene, ob)); // (a mate with the world: the other side is a world plane that stands still, `in_976`; for a mate of points, lines and planes the world's origin or an axis too)
     if (!mb || !ob || !bodyPart(scene, mb) || (!bodyPart(scene, ob) && !world)) { out.push({ ...base, state: "lost" }); continue; }
-    const [mover, other] = kinds
-      ? [findFeature(scene, mb, kinds[0], predicted(scene, mb, get(rel.params, "m"), rel.params.steps)), world ? featureOf(scene, ob, mode, 1) : findFeature(scene, ob, kinds[1], predicted(scene, ob, get(rel.params, "o"), rel.params.steps))]
-      : [findFace(scene, mb, mode, predicted(scene, mb, get(rel.params, "m"), rel.params.steps)), world ? featureOf(scene, ob, mode) : findFace(scene, ob, mode, predicted(scene, ob, get(rel.params, "o"), rel.params.steps))];
-    if (!mover || !other) { out.push({ ...base, state: "lost", ...(mover ? { mover } : {}), ...(other ? { other } : {}) }); continue; }
+    const find = (body: Ref, side: 0 | 1): Found => {
+      if (side === 1 && world) return { f: featureOf(scene, body, mode, 1) };
+      const want = predicted(scene, body, get(rel.params!, side ? "o" : "m"), rel);
+      return rel.faces ? byName(scene, body, mode, side, want, rel.faces[side]) : byLikeness(scene, body, mode, side, want);
+    };
+    const sides = [find(mb, 0), find(ob, 1)] as const;
+    const [mover, other] = [sides[0].f, sides[1].f];
+    if (!mover || !other) {
+      const pick = ([0, 1] as const).filter((i) => !sides[i].f || sides[i].unsure);
+      out.push({ ...base, state: "lost", why: sides[0].why ?? sides[1].why ?? "gone", pick, ...(mover ? { mover } : {}), ...(other ? { other } : {}) });
+      continue;
+    }
     let residual: number;
     let ok: boolean;
     let unit: "mm" | "deg" = "mm";
@@ -266,7 +407,38 @@ export function mateStatus(scene: Scene): MateState[] {
       unit = "deg";
       ok = residual <= 0.006;
     }
-    out.push({ ...base, counts: mode !== "parallel" || (rel.params.fix ?? 1) === 1, standing: (rel.params.stand ?? 0) === 1, state: ok ? "ok" : "off", mover, other, residual, unit });
+    const guess = !ok && sides.some((x) => x.likeness);
+    const pick = ([0, 1] as const).filter((i) => sides[i].unsure || (guess && sides[i].likeness));
+    out.push({ ...base, counts: mode !== "parallel" || (rel.params.fix ?? 1) === 1, standing: (rel.params.stand ?? 0) === 1, state: ok ? "ok" : "off", mover, other, residual, unit, ...(pick.length ? { unsure: true as const, pick } : {}), ...(guess ? { guess: true as const } : {}) });
+  }
+  return out;
+}
+
+const JOINT_PARAMS = ["turn", "slide", "turnMin", "turnMax", "slideMin", "slideMax", "turnRest", "slideRest"];
+/** The record of a mate made again from the faces it shows now: their names, where they stand and the last step. Null when a face is not found. */
+export function recordedAgain(scene: Scene, id: string, state?: MateState): Relation | null {
+  const rel = scene.relations.find((r) => r.id === id);
+  const m = state ?? mateStatus(scene).find((x) => x.id === id);
+  if (!rel?.params || !m?.mover || !m.other) return null;
+  const named = (f: MateFeature, side: 0 | 1): MateName => { const now = mateName(scene, f), was = rel.faces?.[side]; return now.name || !was?.name || !namesOf(scene, f).includes(was.name) ? now : was; }; // (a name the part still answers to is not dropped)
+  const made = mateRelation(id, m.mode, m.gap, m.mover, m.other, { mover: m.mover, other: m.other }, (rel.params.fix ?? 1) === 1, !!m.standing, { faces: [named(m.mover, 0), named(m.other, 1)], after: scene.steps[scene.steps.length - 1]?.id ?? "" });
+  for (const k of JOINT_PARAMS) if (k in rel.params) made.params![k] = rel.params[k]!;
+  return { ...made, parts: [...rel.parts] };
+}
+/**
+ * The names a mate made before is to keep, taken before a change (`dec_stable_references`): only of a mate that is true with both faces exactly where it has them, so what is named is what was meant.
+ * It then follows them through the change as before. The records to put in place of the old ones.
+ */
+export function mateNamesDue(scene: Scene): Relation[] {
+  if (!scene.relations.some((r) => r.kind === MATE_KIND && !r.faces)) return [];
+  const out: Relation[] = [];
+  for (const m of mateStatus(scene)) {
+    const rel = scene.relations.find((r) => r.id === m.id);
+    if (!rel?.params || rel.faces || m.state !== "ok" || !m.mover || !m.other) continue;
+    const sides = [m.mover, m.other];
+    if (!sides.every((f, i) => !f.bodyId || (standsAt(f, predicted(scene, rel.parts[i]!, get(rel.params!, i ? "o" : "m"), rel), m.mode, PART_KINDS[m.mode]?.[i as 0 | 1]) && !!mateName(scene, f).name))) continue;
+    const made = recordedAgain(scene, m.id, m);
+    if (made) out.push(made);
   }
   return out;
 }
@@ -282,26 +454,26 @@ export function faceMiddle(scene: Scene, ref: Ref): Vec3 | null {
   return [x / n, y / n, z / n];
 }
 
-/**
- * Whether two faces of one body are one face to a mate of this kind, which finds its face again by likeness (`findFace`): the same way within what it allows (eight degrees; forty-five for a mate that only
- * turns), and no further apart than its reach (10 mm: along the normal for flat faces, across the axis and in radius for round ones).
- */
-function oneFace(mode: MateMode, f: MateFeature, g: MateFeature): boolean {
+/** Whether two sides of one body are one to a mate: the same part, the same name, or (without names) the same exact place. */
+function sameSide(scene: Scene, mode: MateMode, side: 0 | 1, f: MateFeature, g: MateFeature): boolean {
   if (f.ref === g.ref) return true;
-  if (isPartMode(mode)) return dist(f.point, g.point) <= CLEAR && Math.abs((f.len ?? 0) - (g.len ?? 0)) <= CLEAR; // (a corner, an edge, a face of a mate of points, lines and planes: the one that stands at the same place, the same length)
-  const turn = mode === "flush" ? angle(f.dir, g.dir) : Math.min(angle(f.dir, g.dir), Math.PI - angle(f.dir, g.dir));
-  if (turn > (turnOnly(mode) ? 0.8 : 0.14)) return false;
-  const d = sub(f.point, g.point), along = dot(d, g.dir);
-  return (f.radius === 0 && g.radius === 0 ? Math.abs(along) : Math.hypot(d[0] - g.dir[0] * along, d[1] - g.dir[1] * along, d[2] - g.dir[2] * along) + Math.abs(f.radius - g.radius)) <= 10;
+  const [a, b] = [mateName(scene, f).name, mateName(scene, g).name];
+  return a && b ? a === b : standsAt(f, g, mode, PART_KINDS[mode]?.[side]);
 }
+/** The mates of which one side can be on two faces at once, when those are not parallel: a second one is another mate. */
+const HOLDS_BOTH: readonly MateMode[] = ["tangent", "perpendicular", "perpendicularAxes", "angle", "angleAxes", "pointOnLine", "pointOnPlane", "lineInPlane"];
 /**
  * The mate already recorded between these two bodies of this kind, if any: making it again with another gap replaces it. `faces`: the two faces it is asked for (the mover's, the other's): then only a mate
- * between those faces counts, as it finds them now; one between other faces of the same two bodies (a box touching both the floor and the wall of one body) is another mate and is left alone
- * (`dec_body_alignment` section 4, rule 2: several alignments kept at once). A mate whose faces are not found, and a tangent mate (a ball has no direction to tell by), count as before: one for a pair.
+ * between those very faces counts; one between other faces of the same two bodies (a second pin in its hole, a box touching both the floor and the wall of one body) is another mate
+ * (`dec_body_alignment` section 4, rule 2: several alignments kept at once). `replacing`: asked in order to make it: a mate of the same face of the body that moves is replaced too, wherever on the other
+ * body it goes now, unless both can hold. A lost mate is not replaced: it is picked again or taken away by the person.
  */
-export function existingMate(scene: Scene, mode: MateMode, mover: Ref, other: Ref, faces?: readonly [MateFeature, MateFeature]): string | null {
+export function existingMate(scene: Scene, mode: MateMode, mover: Ref, other: Ref, faces?: readonly [MateFeature, MateFeature], replacing = false): string | null {
   const all = scene.relations.filter((r) => r.kind === MATE_KIND && r.parts[0] === mover && r.parts[1] === other && modeOf(r.params?.mode) === mode);
-  if (!faces || !all.length || mode === "tangent") return all[0]?.id ?? null;
+  if (!faces || !all.length) return all[0]?.id ?? null;
   const states = mateStatus(scene);
-  return all.find((r) => { const m = states.find((x) => x.id === r.id); return !m?.mover || !m.other || (oneFace(mode, m.mover, faces[0]) && oneFace(mode, m.other, faces[1])); })?.id ?? null;
+  const found = all.flatMap((r) => { const m = states.find((x) => x.id === r.id); return m?.mover && m.other && sameSide(scene, mode, 0, m.mover, faces[0]) ? [{ id: r.id, other: m.other }] : []; });
+  const same = found.find((m) => sameSide(scene, mode, 1, m.other, faces[1]));
+  if (same || !replacing) return same?.id ?? null;
+  return found.find((m) => !HOLDS_BOTH.includes(mode) || Math.min(angle(m.other.dir, faces[1].dir), Math.PI - angle(m.other.dir, faces[1].dir)) <= 1e-4)?.id ?? null;
 }

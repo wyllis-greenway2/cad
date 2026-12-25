@@ -15,4 +15,5 @@ export { objBytes } from "../compiler/obj.ts";
 export { openEdges, pinchedEdges, stlBytes } from "../compiler/stl.ts";
 export { threeMfBytes, threeMfObjects, zipStored } from "../compiler/threemf.ts";
 export * as photoTrace from "../compiler/phototrace.mjs";
-export type { ScanPiece, Traced } from "../compiler/phototrace.mjs";
+export type { ScanPiece } from "../compiler/phototrace.mjs";
+export type { ScanResult } from "../compiler/scantrace.ts";

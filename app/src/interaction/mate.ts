@@ -11,7 +11,7 @@ import type { Scene } from "../operation/scene.ts";
 import { nextId } from "../operation/scene.ts";
 import type { MateMode } from "../operation/mates.ts";
 import type { MateState } from "../operation/mates.ts";
-import { featureOf, mateRelation, mateStatus, isFlatMode, isPartMode, turnOnly, angleOfMode, canonBody, bodyPart } from "../operation/mates.ts";
+import { featureOf, mateRelation, mateName, recordedAgain, mateStatus, isFlatMode, isPartMode, turnOnly, angleOfMode, canonBody, bodyPart } from "../operation/mates.ts";
 import { alignPartOf } from "../operation/alignparts.ts";
 import { rowOfMate } from "../operation/aligntable.ts";
 import { shapeOf, tangentMotion, whyNotTangent } from "../operation/tangent.ts";
@@ -96,7 +96,6 @@ export function mateCommand(scene: Scene, mode: MateMode, mover: Ref, other: Ref
   const r6 = (v: Vec3): Vec3 => v.map((x) => Math.round(x * 1e6) / 1e6) as unknown as Vec3;
   const turns = eulerXYZ(R);
   const translate = r6(move);
-  const own = turns.length + (length(translate) > 1e-9 ? 1 : 0); // (the steps the mate makes before it is recorded: it is true after them)
   // a mate that would put a hard body into another (or, with a clearance, closer to it than that) is not made (`in_477`)
   if (!ignoreHard && scene.hard?.length && (turns.length || length(translate) > 1e-9)) {
     const R9 = [R[0][0], R[0][1], R[0][2], R[1][0], R[1][1], R[1][2], R[2][0], R[2][1], R[2][2]] as unknown as Rigid["turn"];
@@ -105,9 +104,11 @@ export function mateCommand(scene: Scene, mode: MateMode, mover: Ref, other: Ref
     const into = hardCollision(scene, [a.body], () => rigid);
     if (into.length) return { why: `the mate would put this body into ${hardNames(scene, into)}: hard bodies cannot overlap${(scene.clearance ?? 0) > 0 ? ` (or nearer than the clearance, ${scene.clearance} mm: give the mate a gap of at least that)` : ""}`, into };
   }
-  const made = mateRelation(again ?? nextId(scene, "r"), mode, mode === "tangent" ? tangentSide : gap, a, b, { mover: { point: moverWhenTrue, dir: turnOnly(mode) || mode === "tangent" ? rotate(R, a.dir) : want }, other: { point: b.point, dir: b.dir } }, counts, standing, scene.steps.length + own);
+  const made = mateRelation(again ?? nextId(scene, "r"), mode, mode === "tangent" ? tangentSide : gap, a, b, { mover: { point: moverWhenTrue, dir: turnOnly(mode) || mode === "tangent" ? rotate(R, a.dir) : want }, other: { point: b.point, dir: b.dir } }, counts, standing);
   const kept = again ? scene.relations.find((r) => r.id === again)?.params : undefined; // (the drive values and limits of a joint stay when the mate is put back)
   if (kept) for (const k of JOINT_KEYS) if (k in kept) made.params![k] = kept[k]!;
+  made.faces = [mateName(scene, a), mateName(scene, b)];
+  made.after = scene.steps[scene.steps.length - 1]?.id ?? "";
   const record: Command = { type: "addRelation", relation: made };
   const forget: Command[] = again ? [{ type: "removeRelation", id: again }] : [];
   if (!turns.length && length(translate) < 1e-9) return { command: { type: "batch", commands: [...forget, record] } }; // (they meet already: only the mate is recorded)
@@ -115,6 +116,7 @@ export function mateCommand(scene: Scene, mode: MateMode, mover: Ref, other: Ref
   while (scene.steps.some((st) => st.id.startsWith(id))) id = `${id}_`; // (the steps of an earlier mate are named from its id: s_028m, s_028x0, so the id alone does not show that it is taken)
   const steps: Command[] = turns.map((t, k): Command => ({ type: "addStep", step: { id: `${id}${"xyz"[t.axis]}${k}`, type: "rotate", parts: [a.body], params: { axis: t.axis, value: t.angle, px: pivot[0], py: pivot[1], pz: pivot[2], follow: 1, body: a.bodyId } } }));
   if (length(translate) > 1e-9) steps.push({ type: "addStep", step: { id: `${id}m`, type: "move", parts: [a.body], params: { axis: 0, value: 0, vx: translate[0], vy: translate[1], vz: translate[2], follow: 1, body: a.bodyId } } });
+  made.after = lastStep(steps) ?? made.after;
   const carry = carrySketches(scene, turns, translate, pivot, 1, a.bodyId);
   return { command: { type: "batch", commands: [...forget, ...steps, ...carry, record] } };
 }
@@ -138,8 +140,9 @@ function partMateCommand(scene: Scene, mode: MateMode, mover: Ref, other: Ref, a
     const into = hardCollision(scene, [a.body], () => rigid);
     if (into.length) return { why: `the mate would put this body into ${hardNames(scene, into)}: hard bodies cannot overlap${(scene.clearance ?? 0) > 0 ? ` (or nearer than the clearance, ${scene.clearance} mm)` : ""}`, into };
   }
-  const own = turns.length + (length(translate) > 1e-9 ? 1 : 0);
-  const made = mateRelation(again ?? nextId(scene, "r"), mode, 0, a, b, { mover: { point: [pivot[0] + translate[0], pivot[1] + translate[1], pivot[2] + translate[2]], dir: applyDir(rigid, a.dir) }, other: { point: b.point, dir: b.dir } }, true, standing, scene.steps.length + own);
+  const made = mateRelation(again ?? nextId(scene, "r"), mode, 0, a, b, { mover: { point: [pivot[0] + translate[0], pivot[1] + translate[1], pivot[2] + translate[2]], dir: applyDir(rigid, a.dir) }, other: { point: b.point, dir: b.dir } }, true, standing);
+  made.faces = [mateName(scene, a), mateName(scene, b)];
+  made.after = scene.steps[scene.steps.length - 1]?.id ?? "";
   const record: Command = { type: "addRelation", relation: made };
   const forget: Command[] = again ? [{ type: "removeRelation", id: again }] : [];
   if (!moves) return { command: { type: "batch", commands: [...forget, record] } }; // (it is so already: only the mate is recorded)
@@ -147,14 +150,41 @@ function partMateCommand(scene: Scene, mode: MateMode, mover: Ref, other: Ref, a
   while (scene.steps.some((st) => st.id.startsWith(id))) id = `${id}_`;
   const steps: Command[] = turns.map((t, k): Command => ({ type: "addStep", step: { id: `${id}${"xyz"[t.axis]}${k}`, type: "rotate", parts: [a.body], params: { axis: t.axis, value: t.angle, px: pivot[0], py: pivot[1], pz: pivot[2], follow: 1, body: a.bodyId } } }));
   if (length(translate) > 1e-9) steps.push({ type: "addStep", step: { id: `${id}m`, type: "move", parts: [a.body], params: { axis: 0, value: 0, vx: translate[0], vy: translate[1], vz: translate[2], follow: 1, body: a.bodyId } } });
+  made.after = lastStep(steps) ?? made.after;
   return { command: { type: "batch", commands: [...forget, ...steps, ...carrySketches(scene, turns, translate, pivot, 1, a.bodyId), record] } };
+}
+
+const lastStep = (steps: readonly Command[]): string | undefined => { const c = steps[steps.length - 1]; return c?.type === "addStep" ? c.step.id : undefined; };
+/**
+ * A mate made again from the faces it shows now (put back, or its number typed over). One that is unsure keeps its record as it is (with the new number), so its "?" stays: only the person says which face
+ * it is ("Keep it", "Pick again").
+ */
+export function remade(scene: Scene, m: MateState, value = m.gap): { command: Command } | { why: string } {
+  const r = mateCommand(scene, m.mode, m.mover!.ref, m.other!.ref, value, m.id, m.counts !== false, !!m.standing, false, [m.mover!.body, m.other!.body]); // (the bodies as the mate found them: a corner where the body meets a third one names only one of the two)
+  const rel = m.unsure ? scene.relations.find((x) => x.id === m.id) : undefined;
+  if (!("command" in r) || !rel) return r;
+  const same = (c: Command): Command[] => (c.type === "batch" ? [{ type: "batch", commands: c.commands.flatMap(same) }] : c.type === "removeRelation" && c.id === m.id ? (value === m.gap ? [] : [c]) : c.type === "addRelation" && c.relation.id === m.id ? (value === m.gap ? [] : [{ type: "addRelation", relation: { ...rel, params: { ...rel.params, gap: value } } }]) : [c]);
+  return { command: same(r.command)[0]! };
+}
+/** "Pick again": the mate made anew with the face picked on a side that is lost or unsure (`picks`), the other side, the number and the standing kept. */
+export function repickedMate(scene: Scene, id: string, picks: Partial<Record<0 | 1, Ref>>): { command: Command } | { why: string } {
+  const m = mateStatus(scene).find((x) => x.id === id);
+  const mover = picks[0] ?? m?.mover?.ref, other = picks[1] ?? m?.other?.ref;
+  if (!m || !mover || !other) return { why: "pick the other face too" };
+  return mateCommand(scene, m.mode, mover, other, m.gap, id, m.counts !== false, !!m.standing, false, [picks[0] ? undefined : m.mover?.body, picks[1] ? undefined : m.other?.body]);
+}
+/** "Keep it" on a mate with a "?" (`dec_keep_unsure_choice`): the faces shown are recorded as the ones meant. */
+export function keptMate(scene: Scene, id: string): Command | null {
+  const m = mateStatus(scene).find((x) => x.id === id);
+  const made = m?.unsure && m.state !== "lost" ? recordedAgain(scene, id, m) : null;
+  return made ? { type: "batch", commands: [{ type: "removeRelation", id }, { type: "addRelation", relation: made }] } : null;
 }
 
 /** The mates that are no longer true (or just `only` this one), and the command that puts the first of them back (the one after it is looked at again once this one is made, for it may have moved what it rests on); null when all are true. */
 export function putMatesBack(scene: Scene, only?: string, standingOnly = false): { command: Command; id: string } | null {
   for (const m of mateStatus(scene)) {
-    if (m.state !== "off" || !m.mover || !m.other || (only && m.id !== only) || (standingOnly && !m.standing)) continue;
-    const r = mateCommand(scene, m.mode, m.mover.ref, m.other.ref, m.gap, m.id, m.counts !== false, !!m.standing, false, [m.mover.body, m.other.body]); // (the bodies as the mate found them: a corner where the body meets a third one names only one of the two)
+    if (m.state !== "off" || m.guess || !m.mover || !m.other || (only && m.id !== only) || (standingOnly && !m.standing)) continue;
+    const r = remade(scene, m);
     if ("command" in r) return { command: r.command, id: m.id };
   }
   return null;
@@ -404,7 +434,7 @@ export function constrainedMotion(scene: Scene, group0: readonly Ref[], asked: R
 }
 
 export function solveStanding(scene: Scene): { commands: Command[]; atOdds: string[]; /** the hard bodies the bodies would be in where the mates leave them (`in_480`) */ hard?: string } {
-  const states = mateStatus(scene).filter((m) => m.standing && m.state !== "lost" && m.mover && m.other);
+  const states = mateStatus(scene).filter((m) => m.standing && m.state !== "lost" && !m.guess && m.mover && m.other);
   if (!states.some((m) => m.state === "off")) return { commands: [], atOdds: [] };
   const { mates, bodies } = problemOf(scene, states);
   const solved = solvePoses(mates, bodies);
@@ -422,10 +452,10 @@ export function solveStanding(scene: Scene): { commands: Command[]; atOdds: stri
 /** A mate made again at another number (its gap, offset, distance or angle), typed over on its bubble (`in_338`); null when its faces are not found or the number is not one it can take. */
 export function setMateValue(scene: Scene, id: string, value: number): Command | null {
   const m = mateStatus(scene).find((x) => x.id === id);
-  if (!m || !m.mover || !m.other || !Number.isFinite(value)) return null;
+  if (!m || !m.mover || !m.other || m.guess || !Number.isFinite(value)) return null;
   const angle = m.mode === "angle" || m.mode === "angleAxes";
   const v = angle ? Math.min(180, Math.max(0, value)) : Math.max(0, value);
-  const r = mateCommand(scene, m.mode, m.mover.ref, m.other.ref, v, id, m.counts !== false, !!m.standing, false, [m.mover.body, m.other.body]);
+  const r = remade(scene, m, v);
   return "command" in r ? r.command : null;
 }
 

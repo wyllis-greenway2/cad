@@ -59,14 +59,14 @@ const PART_MATES: readonly (readonly [MateMode, string])[] = [["pointOnPoint", "
 /**
  * The row of one mate of points, lines and planes between two parts (the first of the body that moves), or null when the two are not of the kinds it is for, or are of one body. `of`: the bodies the two are
  * taken as parts of (`mate.ts` `PartBodies`): the padlock of an alignment knows them where the names do not say (two corners brought together are one part). Made as a standing mate, as the ring's others
- * are; made again between the same two parts it replaces the one there, between other parts of the two bodies it is another.
+ * are; made again for the same part of the body that moves it replaces the one there (`mates.ts` `existingMate`), for another part it is another.
  */
 export function partMateAction(scene: Scene, mode: MateMode, pair: readonly [Ref, Ref], of?: PartBodies): Action | null {
   const label = PART_MATES.find(([m]) => m === mode)?.[1];
   const [fa, fb] = [featureOf(scene, pair[0], mode, 0, of?.[0]), featureOf(scene, pair[1], mode, 1, of?.[1])];
   if (!label || !fa || !fb || fa.body === fb.body) return null; // (not these kinds, or of one body: no row for it)
   const why = whyNotMate(scene, mode, pair[0], pair[1], of);
-  const make = (ignoreHard: boolean) => mateCommand(scene, mode, pair[0], pair[1], 0, existingMate(scene, mode, fa.body, fb.body, [fa, fb]) ?? undefined, true, true, ignoreHard, of);
+  const make = (ignoreHard: boolean) => mateCommand(scene, mode, pair[0], pair[1], 0, existingMate(scene, mode, fa.body, fb.body, [fa, fb], true) ?? undefined, true, true, ignoreHard, of);
   return {
     id: `mate:${mode}`, label, group: "relation", dimensional: false, unit: null, parts: [...pair], enabled: why === null, why,
     measure: () => null, spot: () => fa.point,
@@ -213,7 +213,7 @@ export function actionsFor(scene: Scene, selection0: readonly Ref[]): Action[] {
         run: (value?: number): Command => {
           const implied = impliedMate(scene, mode, pair[0], pair[1]); // (a sketch constraint that already makes it true: said, not made twice, `in_1111`)
           if (implied.length) return { type: "held", ids: implied };
-          const again = fa && fb ? existingMate(scene, mode, fa.body, fb.body, [fa, fb]) ?? undefined : undefined; // (a mate made again between the same faces of the same bodies replaces the one there; between other faces of them it is another, `dec_body_alignment`)
+          const again = fa && fb ? existingMate(scene, mode, fa.body, fb.body, [fa, fb], true) ?? undefined : undefined; // (a mate made again of the same face of the body that moves replaces the one there; of another face it is another, `dec_body_alignment`)
           const amount = unit === null ? 0 : degrees ? Math.min(180, Math.max(0, value ?? measureNow() ?? 0)) : Math.max(0, value ?? 0);
           const r = mateCommand(scene, mode, pair[0], pair[1], amount, again, mode !== "parallel" || value !== undefined, true); // (parallel faces are only turned unless a distance is typed)
           return "command" in r ? r.command : refusal(scene, r, () => mateCommand(scene, mode, pair[0], pair[1], amount, again, mode !== "parallel" || value !== undefined, true, true));

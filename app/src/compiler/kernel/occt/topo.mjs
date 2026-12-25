@@ -29,3 +29,12 @@ export const facesOf = (shape) => unique(shape, "TopAbs_FACE", (f) => new Face(f
 export const edgesOf = (shape) => unique(shape, "TopAbs_EDGE", (e) => new Edge(e));
 export const shellsOf = (shape) => unique(shape, "TopAbs_SHELL", (s) => cast(s));
 export const solidsOf = (shape) => unique(shape, "TopAbs_SOLID", (s) => cast(s));
+
+/** A solid with the surface of another, which lies wholly inside it, as a sealed cavity: nothing is cut, the two surfaces are the one solid's outer and inner wall. */
+export function withCavity(body, cavity) {
+  const oc = getOC();
+  const make = new oc.BRepBuilderAPI_MakeSolid();
+  for (const sh of shellsOf(body)) make.Add(oc.TopoDS.Shell(sh.wrapped));
+  make.Add(oc.TopoDS.Shell(shellsOf(cavity)[0].wrapped.Reversed()));
+  return cast(make.Solid());
+}

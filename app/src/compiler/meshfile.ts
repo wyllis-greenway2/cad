@@ -197,7 +197,7 @@ export function shellsOf(mesh: Mesh): Parsed<{ shells: Mesh[]; turned: number; i
   }
   const flip = new Int8Array(nt).fill(-1); // -1: not reached, 0: as it is, 1: turned
   const corners = (i: number): [number, number, number] => (flip[i] === 1 ? [t[3 * i]!, t[3 * i + 2]!, t[3 * i + 1]!] : [t[3 * i]!, t[3 * i + 1]!, t[3 * i + 2]!]);
-  const shells: Mesh[] = [];
+  const found: { mesh: Mesh; vol: number; inward: boolean }[] = [];
   let turned = 0, insideOut = 0;
   for (let seed = 0; seed < nt; seed++) {
     if (flip[seed] !== -1) continue;
@@ -222,14 +222,65 @@ export function shellsOf(mesh: Mesh): Parsed<{ shells: Mesh[]; turned: number; i
     // outwards: a positive volume
     let vol = 0;
     for (const i of comp) { const [a, b, c] = corners(i).map((n) => [v[3 * n]!, v[3 * n + 1]!, v[3 * n + 2]!]) as [number[], number[], number[]]; vol += (a[0]! * (b[1]! * c[2]! - b[2]! * c[1]!) - a[1]! * (b[0]! * c[2]! - b[2]! * c[0]!) + a[2]! * (b[0]! * c[1]! - b[1]! * c[0]!)) / 6; }
-    if (vol < 0) { for (const i of comp) flip[i] = flip[i] === 1 ? 0 : 1; insideOut++; vol = -vol; }
+    const inward = vol < 0;
+    if (inward) { for (const i of comp) flip[i] = flip[i] === 1 ? 0 : 1; vol = -vol; }
     if (comp.length < 4 || vol < 1e-9) continue; // (a loose sliver of a few triangles is not a part)
     const map = new Map<number, number>();
     const vs: number[] = [], ts: number[] = [];
     for (const i of comp) for (const n of corners(i)) { let m = map.get(n); if (m === undefined) { m = vs.length / 3; map.set(n, m); vs.push(v[3 * n]!, v[3 * n + 1]!, v[3 * n + 2]!); } ts.push(m); }
-    shells.push({ vertices: Float32Array.from(vs), triangles: Uint32Array.from(ts) });
+    found.push({ mesh: { vertices: Float32Array.from(vs), triangles: Uint32Array.from(ts) }, vol, inward });
   }
+  // A sealed cavity: a shell wholly inside another that faces the other way. It is part of that body, facing inward, not a second body (as one it filled the hollow twice over, and the volume came out more than double).
+  // A body that lies loose inside a cavity faces outward and stays a body of its own.
+  found.sort((a, b) => b.vol - a.vol);
+  const holders: typeof found = [], cavities = new Map<Mesh, Mesh[]>();
+  for (const f of found) {
+    const around = [...holders].reverse().find((h) => holds(h.mesh, f.mesh)); // (the smallest round it)
+    const own = around && !cavities.has(f.mesh) && f.inward !== around.inward && ![...cavities.values()].some((list) => list.some((c) => holds(c, f.mesh)));
+    if (own) cavities.set(around.mesh, [...(cavities.get(around.mesh) ?? []), turnedOver(f.mesh)]);
+    else { holders.push(f); if (f.inward) insideOut++; }
+  }
+  const shells = holders.map((h) => joined([h.mesh, ...(cavities.get(h.mesh) ?? [])]));
   return shells.length ? { ok: true, value: { shells, turned, insideOut }, notes: [] } : { ok: false, error: "this mesh has no closed body in it" };
+}
+
+/** The same surface facing the other way. */
+function turnedOver({ vertices, triangles }: Mesh): Mesh {
+  const t = Uint32Array.from(triangles);
+  for (let i = 0; i < t.length; i += 3) [t[i + 1], t[i + 2]] = [t[i + 2]!, t[i + 1]!];
+  return { vertices, triangles: t };
+}
+
+/** Several surfaces as one mesh. */
+function joined(parts: readonly Mesh[]): Mesh {
+  if (parts.length === 1) return parts[0]!;
+  const vs: number[] = [], ts: number[] = [];
+  for (const p of parts) { const at = vs.length / 3; for (const v of p.vertices) vs.push(v); for (const t of p.triangles) ts.push(t + at); }
+  return { vertices: Float32Array.from(vs), triangles: Uint32Array.from(ts) };
+}
+
+/** Whether `inner` lies wholly inside `outer` (two closed surfaces that do not cross): its box is inside, and a line from one of its corners crosses `outer` an odd number of times. */
+function holds(outer: Mesh, inner: Mesh): boolean {
+  const box = (v: Float32Array) => { const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity]; for (let i = 0; i < v.length; i++) { const k = i % 3; if (v[i]! < lo[k]!) lo[k] = v[i]!; if (v[i]! > hi[k]!) hi[k] = v[i]!; } return { lo, hi }; };
+  const a = box(outer.vertices), b = box(inner.vertices);
+  if (![0, 1, 2].every((k) => b.lo[k]! > a.lo[k]! && b.hi[k]! < a.hi[k]!)) return false;
+  const p = [inner.vertices[0]!, inner.vertices[1]!, inner.vertices[2]!], d = [0.5377, 0.6109, 0.5806]; // (at an odd angle, so it meets no edge of a squared part)
+  const { vertices: v, triangles: t } = outer;
+  let crossed = 0;
+  for (let i = 0; i < t.length; i += 3) {
+    const [q, r, s] = [3 * t[i]!, 3 * t[i + 1]!, 3 * t[i + 2]!];
+    const e = [v[r]! - v[q]!, v[r + 1]! - v[q + 1]!, v[r + 2]! - v[q + 2]!], f = [v[s]! - v[q]!, v[s + 1]! - v[q + 1]!, v[s + 2]! - v[q + 2]!];
+    const h = [d[1]! * f[2]! - d[2]! * f[1]!, d[2]! * f[0]! - d[0]! * f[2]!, d[0]! * f[1]! - d[1]! * f[0]!];
+    const det = e[0]! * h[0]! + e[1]! * h[1]! + e[2]! * h[2]!;
+    if (Math.abs(det) < 1e-12) continue;
+    const o = [p[0]! - v[q]!, p[1]! - v[q + 1]!, p[2]! - v[q + 2]!];
+    const x = (o[0]! * h[0]! + o[1]! * h[1]! + o[2]! * h[2]!) / det;
+    if (x < 0 || x > 1) continue;
+    const c = [o[1]! * e[2]! - o[2]! * e[1]!, o[2]! * e[0]! - o[0]! * e[2]!, o[0]! * e[1]! - o[1]! * e[0]!];
+    const y = (d[0]! * c[0]! + d[1]! * c[1]! + d[2]! * c[2]!) / det;
+    if (y >= 0 && x + y <= 1 && (f[0]! * c[0]! + f[1]! * c[1]! + f[2]! * c[2]!) / det > 0) crossed++;
+  }
+  return crossed % 2 === 1;
 }
 
 // ---------- OBJ ----------

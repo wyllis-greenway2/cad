@@ -518,3 +518,9 @@ All `searched`; pages not opened. 245 addresses, one per row of `niche_pain.md`,
 | Source | Status | Used for | Recorded in |
 |---|---|---|---|
 | artisttools.org; patterntiler.com; tools.puida.com; textground.com; abctool.info; gridprint.app; printtiler.app; en.wikipedia.org Tiled_printing; apps.apple.com (IntelliSew, Ditto); Pattern Projector; made-by-rae.com; docs.moasure.com; liutaiomottola.com; finehomebuilding.com; finewoodworking.com | searched | existing tiling, projector and layout tools | `idea_list.md` |
+
+## Hand layout recipe (`in_3495`, 2026-12-25)
+
+| Source | Status | Used for | Recorded in |
+|---|---|---|---|
+| archcalculator.com; fieldcalc.net; calcformula.com; thisiscarpentry.com; sawmillcreek.org; woodworkingadvisor.com; forum.woodenboat.com; github.com/greentheo/lofting; boatdesign.net; xenmark.app; github.com/Steven-Tibbs/dxf-viewer; woodweb.com (Consistent curves); play.google.com (com.sit.simplecurves); garden-design-courses.co.uk; muthlerlandscaping.com; github.com/ChaotX/plantape | searched | existing hand layout tools and methods | `idea_list.md` |

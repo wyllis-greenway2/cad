@@ -120,7 +120,7 @@ export function doBodyPlay(s: AppState, ref: import("../../shared/ref.ts").Ref):
 export function doMakeTurn(s: AppState): AppState {
   const sc = sceneOf(s.session);
   const say = (message: string): AppState => ({ ...s, menu: null, session: { ...s.session, message } });
-  let from: { body: import("../../shared/ref.ts").Ref; point: import("../../math/vec.ts").Vec3; dir: import("../../math/vec.ts").Vec3 } | null = null;
+  let from: { body: import("../../shared/ref.ts").Ref; point: import("../../math/vec.ts").Vec3; dir: import("../../math/vec.ts").Vec3; face?: string } | null = null;
   const op = s.op;
   if (op && op.kind === "rotate" && op.pivot) {
     const body = op.parts.find((r) => sc.parts[r]?.kind === "body") ?? (op.bodyId ? Object.values(sc.parts).find((p) => p.kind === "body" && p.id === op.bodyId)?.ref : undefined);
@@ -129,13 +129,13 @@ export function doMakeTurn(s: AppState): AppState {
   if (!from) {
     for (const r of selectionOf(s.session)) {
       const f = sc.parts[r]?.kind === "plane" ? featureOf(sc, r, "coaxial") : null;
-      if (f) { from = { body: f.body, point: f.point, dir: f.dir }; break; }
+      if (f) { const name = (sc.parts[r] as { stable?: string }).stable; from = { body: f.body, point: f.point, dir: f.dir, ...(name ? { face: name } : {}) }; break; }
     }
   }
   if (!from) return say("select a round face for its axis, or place the orb in Rotate and pick Pivot");
   const id = (sc.parts[from.body] as { id?: string } | undefined)?.id;
   if (!id) return say("this is not a body of the model");
-  const made = run(s.session, { type: "pivot", body: id, point: from.point, dir: from.dir });
+  const made = run(s.session, { type: "pivot", body: id, point: from.point, dir: from.dir, ...(from.face ? { face: from.face } : {}) });
   if (made.message) return say(made.message);
   const r = startMotion(sceneOf(made), from.body, "turn", made.outcome);
   const closed: AppState = { ...s, op: null, opBase: null, moverSphere: false, moverWas: null, menu: null, drag: null };

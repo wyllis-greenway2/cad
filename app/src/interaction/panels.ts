@@ -19,7 +19,8 @@ import { ROWS } from "./rows.ts";
 import { actionsFor } from "./actions.ts";
 import { CONSTRAINT_ENTRIES } from "./constraintlist.ts";
 import type { MateMode } from "../operation/mates.ts";
-import { bodyPart, mateModeOf } from "../operation/mates.ts";
+import { bodyPart, mateModeOf, mateStatus } from "../operation/mates.ts";
+import { mateDoubtWords } from "./matewords.ts";
 import { measureReport } from "./measure.ts";
 import { sketchNumberOf, sketchLabel } from "../operation/sketchnames.ts";
 export { sketchLabel };
@@ -258,7 +259,13 @@ function constraintsPanel(scene: Scene, selection: readonly Ref[]): Panel {
   const stepOf = (id: string | undefined) => scene.steps.find((s) => s.id === id);
   const isMate = (rel: Scene["relations"][number]): boolean => rel.kind === "mate";
   // a mate's row (`dec_feature_assembly_aids`): named by its kind and its two bodies, renamed by a double click as a body is; choosing it selects the two bodies, so they are lit in the view
-  const mateRow = (rel: Scene["relations"][number]): PanelRow => ({ id: rel.id, label: mateLabel(scene, rel), rename: rel.id, active: rel.parts.length > 0 && rel.parts.every((q) => selection.includes(q) || selection.includes(bodyPart(scene, q)?.ref ?? q)), removable: true, detail: `${rel.parts.some((q) => q.startsWith("w/")) ? "a mate between a body and the world" : "a mate between two bodies"}${(rel.params?.stand ?? 0) === 1 ? " · it puts itself back after a change" : ""}` });
+  const states = new Map(mateStatus(scene).map((m) => [m.id, m]));
+  const mateDoubt = (id: string): Partial<PanelRow> => { // (lost: red, with why; unsure: "?"; either way the face can be picked again, and an unsure one kept)
+    const m = states.get(id), why = m ? mateDoubtWords(m) : null;
+    if (!m || !why) return {};
+    return { ...(m.state === "lost" ? { error: why } : { unsure: why, keep: true }), ...(m.pick?.length ? { repick: m.pick.length > 1 ? "Choose its faces again" : "Choose its face again" } : {}) };
+  };
+  const mateRow = (rel: Scene["relations"][number]): PanelRow => ({ ...mateDoubt(rel.id), id: rel.id, label: mateLabel(scene, rel), rename: rel.id, active: rel.parts.length > 0 && rel.parts.every((q) => selection.includes(q) || selection.includes(bodyPart(scene, q)?.ref ?? q)), removable: true, detail: mateDoubt(rel.id).error ?? mateDoubt(rel.id).unsure /* (why is read on the row: a finger has no pointer to rest on it) */ ?? `${rel.parts.some((q) => q.startsWith("w/")) ? "a mate between a body and the world" : "a mate between two bodies"}${(rel.params?.stand ?? 0) === 1 ? " · it puts itself back after a change" : ""}` });
   const mates = scene.relations.filter(isMate);
   return {
     kind: "constraints", title: "Constraints",

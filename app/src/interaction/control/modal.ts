@@ -58,7 +58,9 @@ import { planeAcrossCurve, planeTouchingFace } from "../curveplane.ts";
 import { sketchOfEdge } from "../../operation/edgesource.ts";
 import { position, sideOf, viewAxes, nearTolMm, basis, homeCamera } from "../camera.ts";
 import { seenIn } from "../picking.ts";
-import { putMatesBack, setMateValue, mateCommand, jointOfBody } from "../mate.ts";
+import { putMatesBack, setMateValue, remade, jointOfBody } from "../mate.ts";
+import { startMatePick, doMateKeep } from "./matepick.ts";
+import { mateDoubtWords } from "../matewords.ts";
 import { mateStatus, canonBody, bodyPart } from "../../operation/mates.ts";
 import { moveOffset } from "../gizmo.ts";
 import { normalOfPlane, roundOf } from "../../operation/part.ts";
@@ -81,7 +83,7 @@ import { doPlaneNew, sectionNow, sectionPastModel } from "./section.ts";
 import type { Vec3 } from "../../math/vec.ts";
 import { sub, add, scale, dot, normalize } from "../../math/vec.ts";
 import { loftStartTyped } from "../loft.ts";
-import { frameAngles, frameOfAngles } from "../entry.ts";
+import { frameAngles, frameOfAngles, ORB_FIELD } from "../entry.ts";
 import { typedNumber, typingText, appendTyped, roundedText } from "../../shared/numbers.ts";
 import { typedLength, appendLength, withoutUnit, lengthIn, units, lengthWithUnit, lengthSetText, lengthSetWithUnit, unitName, lengthTypedText } from "../../shared/units.ts";
 import { featureSaid, featOfStep, repeatWhat } from "../featurerepeat.ts";
@@ -627,7 +629,7 @@ function typedGap(s: AppState, key: string): AppState | null {
     // refused with "Delete constraint to proceed", review of `in_2689`. A mate's gap is not below 0, as on its own bubble, `setMateValue`.)
     const lock = lockMate(sc, e), m = lock ? mateStatus(sc).find((x) => x.id === lock) : undefined;
     if (m?.mover && m.other && n < 0) return { ...s, session: { ...s.session, message: `"${label}" is locked to a gap of 0 or more; delete the lock to overlap` } };
-    const made = m?.mover && m.other ? mateCommand(sc, m.mode, m.mover.ref, m.other.ref, n, m.id, true, !!m.standing, false, [m.mover.body, m.other.body]) : alignCommand(sc, e.row, e.a.ref, e.b.ref, n, false, true);
+    const made = m?.mover && m.other && !m.guess ? remade(sc, m, n) : alignCommand(sc, e.row, e.a.ref, e.b.ref, n, false, true);
     if ("why" in made) return { ...s, alignGap: undefined, session: { ...s.session, message: made.why } };
     const held = m?.mover && canonBody(sc, m.mover.body) !== e.mover ? null : alignedAfter(sc, s.aligned, e.row, e.a.ref, e.b.ref, n, true); // (the mate may move the other body of the two: what is held is then found again where the bodies stand)
     const done = run(s.session, made.command);
@@ -836,7 +838,12 @@ export function doEntry(s: AppState, field: number, text: string): AppState {
     return { ...s, op: { ...s.op, ...(s.op.kind === "move" ? { axis: field as 0 | 1 | 2, typedBase: undefined } : {}), ...(s.op.kind === "edge" && s.op.varField !== undefined ? { varField: 0 } : {}), typed: text, value: null } };
   if (!typingText(withoutUnit(text))) return { ...s, session: { ...s.session, message: "that key is not allowed in a number box (digits, + - * /, brackets)" } };
   // (a number typed in the box of a pull whose number is locked is taken as the typed keys are: the lock stays on the step and goes with the new number, `in_3059`; before, the box refused it, `in_2066`; the arrow still refuses, `handles.ts`)
+  if (s.moverSphere && field < ORB_FIELD) { // one of the operation's own numbers, which stay up in the orient mode (`in_3499`): taken as with the mode off, and the mode stays
+    const typed = doEntry({ ...s, moverSphere: false }, field, text);
+    return { ...typed, moverSphere: true };
+  }
   const mo = s.moverSphere ? moverOp(s) : null;
+  if (s.moverSphere) field -= ORB_FIELD;
   if (mo && mo.kind === "scale" && field >= 3) return s; // (the orb of a scale is placed, never turned: it has no angles to type)
   if (mo && field >= 3 && field < 6) { // a number typed for the turn of the mover's axes about X, Y or Z (`in_434`, `in_440`)
     const n = typedNumber(text);
@@ -948,7 +955,7 @@ export function doEscape(s: AppState): AppState {
   if (s.dragSelect) return { ...s, dragSelect: false, session: { ...s.session, message: null } };
   if (s.alignGap !== undefined) return { ...s, alignGap: undefined, session: { ...s.session, message: null } }; // (the gap being typed for an alignment is given up, `multi-typed-number-after-align-pushes-faces`)
   if (s.motion) return { ...s, motion: null }; // (a joint that is being played goes back to rest)
-  if (s.awaiting) return { ...s, awaiting: null, alignBodies: false, session: { ...s.session, message: null } }; // (the item that waited for a selection is given up, `in_951`)
+  if (s.awaiting) return { ...s, ...(s.awaiting.mate ? { panel: s.awaiting.mate.panel } : {}), awaiting: null, alignBodies: false, session: { ...s.session, message: null } }; // (the item that waited for a selection is given up, `in_951`; "Pick again" puts its list back)
   if (s.alignBodies && !s.tool && !s.op && !s.repeat) return { ...s, alignBodies: false, offersAll: false, session: { ...s.session, message: null } }; // (the Align tool's rows for whole bodies are put away; the bodies stay selected)
   if (s.picking && !s.op) return { ...s, picking: null, session: { ...s.session, message: null } }; // (the operation that was waiting for what to click is given up, `in_464`)
   if (s.moverSphere) return cancelOrient(s); // (the mover is put back as it was, `in_421`)
@@ -1179,6 +1186,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   if (id === "combine:subtract" || id === "combine:intersect") return openBoolean(closed, id.slice(8) as "subtract" | "intersect");
   if (id === "combine:add") return openBoolean(closed, "add");
   if (id === "select:ungroup") return doUngroup(closed);
+  if (id === "mover:idle") return { ...orientApply(s), handleSel: null, session: { ...s.session, message: null } }; // (the orient mode left unused ends, and the orb stays where it is, `in_3499`)
   if (id === "mover:orient") { // the icon on the orb, from turning: the mover itself is oriented, as a click on the orb began it (`in_2020`)
     const mover = s.op ?? activeOp(s);
     if (!mover || !hasOrb(mover.kind) || (mover.kind === "scale" && !scalesBody(mover))) return s; // (a drawn figure's scale has no orb: it is about the figure's middle)
@@ -1271,6 +1279,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     const st = sceneOf(s.session).steps.find((x) => x.id === id.slice(9));
     return st ? withSession(closed, run(s.session, { type: "setStepParams", id: st.id, params: { both: Number(st.params.both ?? 0) === 1 ? 0 : 1 } })) : closed;
   }
+  if (id === "view:applied") return { ...closed, hideApplied: !s.hideApplied }; // (the green "⋯" among the bubbles, `in_3499`)
   if (id === "view:constraints") return { ...closed, showAllConstraints: !s.showAllConstraints }; // (View: every constraint of the whole world, `in_1157`)
   if (id.startsWith("body:constraints:")) { const r = id.slice(17) as Ref; return { ...closed, bodyConstraints: s.bodyConstraints.includes(r) ? s.bodyConstraints.filter((x) => x !== r) : [...s.bodyConstraints, r] }; } // (the half eye, half lock icon on a body: all the constraints that have to do with it, `in_1157`)
   if (id.startsWith("tool:disc:")) return beginTool(closed, "cam", now, s.menu?.plane ?? null, "gear", "disc", id.slice(10) as CamLaw); // (a disc cam of this law, `dec_spline_and_cams`)
@@ -1515,7 +1524,9 @@ export function doRelation(s: AppState, i: Extract<Intent, { type: "relation" }>
   if (i.act === "focus") {
     // a mate that is not true is put back by a click on its bubble (`in_338`); any other bubble opens, and a second click closes it
     const m = i.id ? mateStatus(sc).find((x) => x.id === i.id) : undefined;
-    if (m && m.state === "off") return doRunAction(s, `mate:reapply:${m.id}`);
+    if (m && m.state === "off" && !m.unsure) return doRunAction(s, `mate:reapply:${m.id}`);
+    const doubt = m ? mateDoubtWords(m) : null;
+    if (doubt) return { ...s, ...(i.id === s.focus ? {} : { panel: "constraints" as const }), focus: i.id === s.focus ? null : i.id, session: { ...s.session, message: i.id === s.focus ? null : doubt } }; // (nothing is put back by a click on a lost or unsure mate: the list opens, where the person picks or keeps)
     // a constraint that was let go when its body moved (`in_1969`) is put back the same way, by a click on its broken bubble (`in_1980`): it holds again and the sketch goes where it is true; when it cannot, that is said and it stays let go
     const let_go = i.id ? sc.relations.find((r) => r.id === i.id && r.lapsed) : undefined;
     if (let_go) {
@@ -1638,8 +1649,9 @@ function doKeep(s: AppState, id: string): AppState {
 export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick" | "suppress" | "link" | "unisolate" | "doctor" | "repick" | "keep", now = 0, add = false): AppState {
   if (act === "unisolate") return isolatedNow(s).length ? doIsolate(s) : s; // (the row's Exit Isolation, `in_3093`)
   if (act === "pick") return doSketchPick(s, id);
-  if (act === "repick") return startRepick(s, id);
-  if (act === "keep") return doKeep(s, id);
+  const mate = sceneOf(s.session).relations.some((r) => r.id === id && r.kind === "mate"); // (a mate's row has its own "Pick again" and "Keep it", `matepick.ts`)
+  if (act === "repick") return mate ? startMatePick(s, id) : startRepick(s, id);
+  if (act === "keep") return mate ? doMateKeep(s, id) : doKeep(s, id);
   if (s.panel === "fits") { // (the rows of the clearance list: a group or a clearance, `dec_clearance_tool`)
     const [kind, name] = [id.slice(0, 5), id.slice(5)];
     if (act === "remove") return doFit(s, kind === "fitg:" ? "removeGroup" : "removeClearance", name);

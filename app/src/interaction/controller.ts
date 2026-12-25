@@ -374,15 +374,17 @@ function reduceOpen(s: AppState, i: Intent, env: Env): AppState {
     if (now > was && !next.session.message) next = { ...next, session: { ...next.session, message: (now === 1 ? `1 later step could not be made (marked in History): Undo, or change it to fit` : `${now} later steps could not be made (marked in History): Undo, or change them to fit`) } }; }
   if (next.deleteAsk && next.deleteAsk === s.deleteAsk && i.type !== "hover" && i.type !== "hoverEnd" && i.type !== "orbit") next = { ...next, deleteAsk: null }; // (the question about a step's cross is for the next press only)
   if (next.cut && next.cut === s.cut && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) next = { ...next, cut: null }; // (one that was opened or changed by this very input stays: a step opened again by its pencil comes with its own selection, `in_2705`) // (a cut is about the bodies that were selected: choosing something else gives it up)
-  if (next.handleSel && (i.type === "begin" || (i.type === "runAction" && i.id !== "op:lock"))) next = { ...next, handleSel: null }; // (a new operation starts with its arrows alone; the lock click on the number is part of the pull, it must not close the bubble, `in_2856`)
+  if (next.handleSel && (i.type === "begin" || (i.type === "runAction" && i.id !== "op:lock" && i.id !== "mover:idle" && i.id !== "view:applied"))) next = { ...next, handleSel: null }; // (a new operation starts with its arrows alone; the lock click on the number is part of the pull, it must not close the bubble, `in_2856`)
   if (next.tookBack && (i.type === "escape" || next.session.history.cursor > s.session.history.cursor)) next = { ...next, tookBack: null }; // (read, or something was made: the reason a step was taken back goes)
   // the axes chosen for a free drag belong to the body selected and the move: choosing something else, or a new operation, drops them (`in_299`)
-  if (next.lockAxes.length && (next.session.click.selection.join("|") !== s.session.click.selection.join("|") || i.type === "begin" || (i.type === "runAction" && i.id !== "op:lock"))) next = { ...next, lockAxes: [] };
+  if (next.lockAxes.length && (next.session.click.selection.join("|") !== s.session.click.selection.join("|") || i.type === "begin" || (i.type === "runAction" && i.id !== "op:lock" && i.id !== "mover:idle" && i.id !== "view:applied"))) next = { ...next, lockAxes: [] };
   // the tape measure shows what it measured for the thing it was applied to, and goes when that is let go or another is chosen (`in_391`)
   // (with the Measure panel open the tape stays on, to measure the next thing; the two are closed together, by Esc or the panel's cross, `in_3176`)
   if (next.tape && s.tape && next.panel !== "measure" && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) next = { ...next, tape: false };
   // the mover's sphere is selected only while the mover is up for the same selection (`in_416`)
   if (next.moverSphere && (next.session.click.selection.join("|") !== s.session.click.selection.join("|") || i.type === "begin" || (i.type === "runAction" && !i.id.startsWith("op:") && !i.id.startsWith("mover:")))) next = { ...next, moverSphere: false, moverWas: null }; // (the icon on the orb is the mover's own: the orient mode it went to stayed up for no frame at all, `in_2027`)
+  // the orient mode counts from when it was last used; the pointer only passing over is no use of it (`in_3499`)
+  if (next.moverSphere && (!s.moverSphere || (i.type !== "hover" && i.type !== "hoverEnd"))) next = { ...next, orbUsedAt: env.now };
   // the orb's own point of reference and its pin last only as long as the orb is up (`in_2247`)
   if (next.orbPinned && next.op?.kind !== "revolve") next = { ...next, orbPinned: false };
   if (next.orbRef && !next.op && !next.moverSphere && !next.repeat) next = { ...next, orbRef: null };

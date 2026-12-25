@@ -7,7 +7,7 @@ import { kernel } from "../src/compiler/kernel/index.ts";
 import { createSession, scene, run, saveText, openSession } from "../src/interaction/session.ts";
 import type { Session } from "../src/interaction/session.ts";
 import { actionsFor } from "../src/interaction/actions.ts";
-import { driveCommand, limitCommand, jointOf, jointRoom, jointRigid, jointOfBody, flatMateOfBody, flatAxes } from "../src/interaction/mate.ts";
+import { driveCommand, limitCommand, jointOf, jointRoom, jointRigid, jointOfBody, flatMateOfBody, flatAxes, keptMate } from "../src/interaction/mate.ts";
 import { drawSquaredRectangle, drawCircle, drawChain } from "../src/operation/build.ts";
 import { nextId } from "../src/operation/scene.ts";
 import type { Part } from "../src/operation/part.ts";
@@ -716,12 +716,12 @@ test("a body pulled 16 mm off its flush mate (a file of the human's) is still he
   assert.equal(st.length, 1);
   assert.equal(st[0]!.state, "off", "found, but not true: it was pulled off");
   assert.ok(Math.abs(st[0]!.residual! - 16.685) < 0.01, `pulled off by ${st[0]!.residual}`);
-  const fix = solveStanding(scene(s));
-  assert.deepEqual(fix.atOdds, []);
-  assert.ok(fix.commands.length > 0, "there is a correction");
-  const back = run(s, { type: "batch", commands: fix.commands });
-  assert.ok(!back.message, `${back.message}`);
-  assert.equal(mateStatus(scene(back))[0]!.state, "ok", "back against the other body");
+  // the file kept no names and the face is not where the mate had it: it is a guess by likeness, shown with "?" and not moved onto until the person keeps it (`dec_stable_references`)
+  assert.ok(st[0]!.unsure && st[0]!.guess, "unsure");
+  assert.equal(solveStanding(scene(s)).commands.length, 0, "nothing moves by itself");
+  const back = run(s, keptMate(scene(s), st[0]!.id)!);
+  assert.equal(mateStatus(scene(back))[0]!.state, "ok", `back against the other body: ${back.message}`);
+  assert.ok(!mateStatus(scene(back))[0]!.unsure);
 });
 
 import { runOp } from "../src/interaction/runop.ts";
@@ -798,12 +798,10 @@ test("a cylinder turned 50 degrees off a coaxial mate is still held to it: its o
   assert.equal(st.length, 1);
   assert.equal(st[0]!.state, "off", "found, but the axes are not on one line");
   assert.ok(st[0]!.residual! > 5, `well off: ${st[0]!.residual}`);
-  const fix = solveStanding(scene(s));
-  assert.deepEqual(fix.atOdds, []);
-  assert.ok(fix.commands.length > 0);
-  const back = run(s, { type: "batch", commands: fix.commands });
-  assert.ok(!back.message, `${back.message}`);
-  assert.equal(mateStatus(scene(back))[0]!.state, "ok", "the axes are on one line again");
+  assert.ok(st[0]!.unsure && st[0]!.guess, "a face taken by likeness in a file that kept no names: unsure");
+  assert.equal(solveStanding(scene(s)).commands.length, 0, "nothing moves by itself");
+  const back = run(s, keptMate(scene(s), st[0]!.id)!);
+  assert.equal(mateStatus(scene(back))[0]!.state, "ok", `the axes are on one line again: ${back.message}`);
 });
 
 test("a standing correction of a coaxial mate does not spin the body about the axis it leaves free (`in_342`: the block in the human's file was turned by -15, -36, -177 degrees in turn, by corrections)", () => {
@@ -824,7 +822,7 @@ test("a mate follows its faces by the body's own recorded moves and turns: a bod
   s = once(run(s, actionsFor(scene(s), [roundOfBody(s, b!), roundOfBody(s, a!)]).find((x) => x.id === "mate:coaxial")!.run()));
   const pin = bodies(s).find((x) => x.id === b!.id)!;
   const status = (q: Session) => mateStatus(scene(q))[0]!;
-  assert.equal(scene(s).relations.find((r) => r.kind === "mate")!.params!.steps, scene(s).steps.length, "the mate keeps how many steps there were when it was true");
+  assert.equal(scene(s).relations.find((r) => r.kind === "mate")!.after, scene(s).steps.at(-1)!.id, "the mate keeps the last step there was when it was true");
   // moves and turns made the way the app makes them (the body's steps with its sketches carried)
   const move = (q: Session, free: [number, number, number]) => { const op = startOp(scene(q), [bodies(q).find((x) => x.id === b!.id)!.ref], "move"); assert.ok(op.ok); return runOp(q, { ...(op as unknown as { op: object }).op, free } as never)!.session; };
   const turn = (q: Session, deg: number) => { const bb = bodies(q).find((x) => x.id === b!.id)!; const op = startOp(scene(q), [bb.ref], "rotate"); assert.ok(op.ok); return runOp(q, { ...(op as unknown as { op: object }).op, axis: 0, value: deg, pivot: [(bb.bbox!.min[0] + bb.bbox!.max[0]) / 2, (bb.bbox!.min[1] + bb.bbox!.max[1]) / 2, (bb.bbox!.min[2] + bb.bbox!.max[2]) / 2] } as never)!.session; };

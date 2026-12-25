@@ -20,6 +20,8 @@ export type StandardView = "front" | "back" | "left" | "right" | "top" | "bottom
 export type Intent =
   /** the Split and key part screen (`dec_split_screen`): opening it, what is typed in it and how it is left */
   | { type: "splitScreen"; do: "max"; text: string } | { type: "splitScreen"; do: "count"; axis: number; by: number } | { type: "splitScreen"; do: "keys"; on: boolean } | { type: "splitScreen"; do: "cut"; on: boolean }
+  /** the dowels: how wide, how far into each side, and how much wider the hole is */
+  | { type: "splitScreen"; do: "dowel"; which: "dia" | "len" | "clearance"; text: string }
   /** flat planes or pie slices, the axis the slices go round, and the round core left in their middle */
   | { type: "splitScreen"; do: "shape"; slices: boolean } | { type: "splitScreen"; do: "axis"; axis: number } | { type: "splitScreen"; do: "core"; text: string }
   /** a cut plane dragged on the screen, by pixels since the last one, and let go */

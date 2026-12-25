@@ -1,6 +1,6 @@
 // The constraint bubbles (`in_058`..`in_061`, `in_118`): a small bubble sits ON the part it belongs to (the line, the vertex, between two lines, at the angle), not next to the
-// pointer. A dimension is just its number and a little lock; any other constraint is its icon. Click the number to type a new one, click the lock to lock or unlock it, click the
-// bubble to open it (an x to delete it appears; hovering also shows it) and click again to close it. Several constraints at one spot are laid side by side. The words are in tooltips.
+// pointer. A dimension is just its number and a little lock; any other constraint is its icon. Click the number to type a new one, click the lock to lock or unlock it (the lock on the
+// corner of an icon takes its constraint away, `in_3499`), click the bubble to open it and click again to close it. Several constraints at one spot are laid side by side. The words are in tooltips.
 import { roundedText, angleShown, angleMark, angleBoxText, typedNumber, decimals } from "../shared/numbers.ts";
 import { badge, bubbleCss, squareHover, COARSE, MENU, MENU_ROW } from "./look.ts";
 import { typedLength, lengthText, lengthBoxText, areaText, unitAfter, units } from "../shared/units.ts";
@@ -15,7 +15,7 @@ import { iconKey, iconSvg } from "./icons.ts";
 import { settings } from "../shared/settings.ts";
 import { placeBubbles, stackOffset } from "../interaction/bubbleplace.ts";
 import type { Memory } from "../interaction/bubbleplace.ts";
-import { C, CONTROL, alpha, mix, LAYER, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, SPACE_PX } from "../shared/style.ts";
+import { C, CONTROL, alpha, mix, LAYER, SPACE, TEXT_SIZE, WEIGHT, fontOf, SPACE_PX } from "../shared/style.ts";
 import { plainField } from "./plainfield.ts";
 import { paintLock, lockTitle } from "./lockmark.ts";
 
@@ -185,11 +185,20 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
     (e.el.firstElementChild as HTMLElement | null)?.animate?.([{ transform: "scale(1)" }, { transform: "scale(1.4)" }, { transform: "scale(1)" }], { duration: 260, easing: "ease-out" });
     h.act(act.id);
   };
+  /** A click on this lock takes the constraint away (`in_3499`). */
+  const undoes = (lock: HTMLElement, relation: string): HTMLElement => {
+    lock.title = "Delete this constraint";
+    lock.dataset.guidePart = "relLock"; // (the guide points at it)
+    lock.style.cursor = "pointer";
+    lock.style.pointerEvents = "auto"; // (a badge takes no click by itself)
+    lock.addEventListener("click", (ev) => { ev.stopPropagation(); h.remove(relation); });
+    return lock;
+  };
   const make = (a: Annotation, e: Entry) => {
     const el = e.el;
     e.a = a;
     el.replaceChildren();
-    el.title = `${a.label}${a.value !== null ? ` ${shownNumber(a)}${a.unit === "deg" ? angleMark() : ` ${unitAfter(a.unit ?? "")}`}${a.locked ? " (locked)" : a.driven ? " (read-only: follows the drawing)" : a.readOnly ? " (measured: it belongs to the body)" : " (measured: click the number to type one and lock it)"}${a.formula !== undefined ? `, follows ${a.formula}` : ""}` : ""}${a.broken ? ": a part it used is gone" : ""}`;
+    el.title = `${a.label}${a.value !== null ? ` ${shownNumber(a)}${a.unit === "deg" ? angleMark() : ` ${unitAfter(a.unit ?? "")}`}${a.locked ? (a.kind.startsWith("mate:") && a.broken ? "" : " (locked)") : a.driven ? " (read-only: follows the drawing)" : a.readOnly ? " (measured: it belongs to the body)" : " (measured: click the number to type one and lock it)"}${a.formula !== undefined ? `, follows ${a.formula}` : ""}` : ""}${a.broken && !a.kind.startsWith("mate:") ? ": a part it used is gone" : ""}`; // (a mate says why in its label)
     const relation = a.relationId;
     const isMate = a.kind.startsWith("mate:");
     const cursor = `cursor:${relation ? "pointer" : "default"}`;
@@ -197,6 +206,15 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
     const iconOnly = a.value === null || (isMate && !a.open);
     // (a constraint's icon keeps its finger's width, 37; a mouse: a circle)
     el.style.cssText = iconOnly ? iconPill(borderOf(a), isMate ? `${cursor};${LOW}` : cursor, COARSE && !isMate ? FINGER_SIDE : SPACE_PX.tight) : bubbleCss(borderOf(a), `position:absolute;left:0;top:0;${cursor}`);
+    if (a.toggle) { // the green "⋯" that puts the applied constraints away and brings them back (`in_3499`)
+      el.title = a.label;
+      el.style.cssText = iconPill(ink.bubbleHeld, `cursor:pointer;color:${ink.bubbleHeld}`);
+      const ic = document.createElement("span");
+      ic.innerHTML = iconSvg(iconKey(a.kind));
+      ic.style.cssText = "display:inline-flex";
+      el.appendChild(ic);
+      return;
+    }
     if (a.act) { // a button of what is selected (`in_1952`): only its icon; teal while what it switches is on, amber for a constraint on offer; a click runs it, or opens its short list
       const act = a.act;
       el.dataset.guideAct = act.id; // (the guide points at it, `dec_mini_lessons`)
@@ -262,24 +280,18 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       // (a closed padlock when locked, an open one when it is only a measurement, `in_290`; drawn by the one piece of code the value bubble of an operation uses too, `in_2913`)
       if (a.value !== null) lock.dataset.guidePart = "dimLock";
       lock.title = a.measureId ? "Make the mate at this number (type another to change it)" : a.readOnly ? (a.locked ? lockTitle(true) : "A measurement of the body: it cannot be locked") : lockTitle(!!a.locked);
-      if ((a.editable || a.driven) && !a.kind.startsWith("mate:")) lock.addEventListener("click", (ev) => { ev.stopPropagation(); relation ? h.lock(relation) : h.measure(a.value!, measureOf(a)); });
+      if (relation && !a.editable && !a.driven && !isMate) undoes(lock, relation); // (nothing to unlock: the lock takes the constraint away, `in_3499`)
+      else if ((a.editable || a.driven) && !a.kind.startsWith("mate:")) lock.addEventListener("click", (ev) => { ev.stopPropagation(); relation ? h.lock(relation) : h.measure(a.value!, measureOf(a)); });
       el.appendChild(lock);
+      if (isMate && relation) el.appendChild(undoes(cornerLock(true), relation)); // (a mate's number shows what it is, not a padlock: its lock is on the corner, `in_3499`)
     } else {
       const ic = document.createElement("span");
       ic.innerHTML = iconSvg(iconKey(a.kind));
       ic.style.cssText = "display:inline-flex";
       el.appendChild(ic);
-      if (applied(a) && !a.broken && !isMate) el.appendChild(cornerLock(true));
+      if (relation && (applied(a) || a.broken || isMate)) el.appendChild(undoes(cornerLock(true), relation)); // (a click on the lock undoes it, `in_3499`)
     }
-    if (relation) {
-      const x = document.createElement("span");
-      x.innerHTML = iconSvg("cross");
-      x.title = "Delete this constraint";
-      x.style.cssText = `display:${a.open ? "inline-flex" : "none"};padding:${SPACE.hair};border-radius:${RADIUS.box};cursor:pointer`;
-      x.dataset.x = "1";
-      x.addEventListener("click", (ev) => { ev.stopPropagation(); h.remove(relation); });
-      el.appendChild(x);
-    }
+    if (a.unsure) el.appendChild(badge("amber", { text: "?", css: "position:absolute;left:-6px;top:-6px" }));
   };
 
   /** The number becomes a box you type in; Enter or clicking away keeps it (when it is a good number), Escape puts it back. */
@@ -339,13 +351,13 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       for (const a of list) {
         seen.add(a.id);
         let e = entries.get(a.id);
-        const sig = JSON.stringify([units.system, decimals.places, a.kind, a.value, a.unit, a.locked, a.driven, a.clash, a.editable, a.readOnly, a.broken, a.open, a.symbol, a.tag, a.offer, a.act, a.axis, a.stage, a.stage ? a.label : null, a.formula]);
+        const sig = JSON.stringify([units.system, decimals.places, a.kind, a.value, a.unit, a.locked, a.driven, a.clash, a.editable, a.readOnly, a.broken, a.unsure, a.open, a.symbol, a.tag, a.toggle, a.offer, a.act, a.axis, a.stage, a.stage ? a.label : null, a.formula]);
         if (!e) {
           const entry: Entry = { el: document.createElement("div"), sig: "", editing: false, a, tinted: false };
           // listeners on the bubble itself are added once (the contents are rebuilt when it changes, the bubble is not), and read the current annotation
-          entry.el.addEventListener("click", () => { if (entry.a.relationId) h.focus(entry.a.relationId); else if (entry.a.offer) h.offer(entry.a.offer); else if (entry.a.act) pressAct(entry); }); // click the bubble: open it; click again: close it
-          entry.el.addEventListener("pointerenter", (ev) => { if (ev.pointerType === "mouse") { over = entry; h.hover(entry.a.id); } entry.el.style.zIndex = LAYER.bubbleHover; const x = entry.el.querySelector<HTMLElement>("[data-x]"); if (x) x.style.display = "inline-flex"; }); // (raised, so the ✕ it grows is not covered by a neighbouring bubble)
-          entry.el.addEventListener("pointerleave", () => { if (over === entry) { over = null; h.hover(null); } entry.el.style.zIndex = ""; const x = entry.el.querySelector<HTMLElement>("[data-x]"); if (x && !entry.a.open) x.style.display = "none"; });
+          entry.el.addEventListener("click", () => { if (entry.a.relationId) h.focus(entry.a.relationId); else if (entry.a.offer) h.offer(entry.a.offer); else if (entry.a.act) pressAct(entry); else if (entry.a.toggle) h.act("view:applied"); }); // click the bubble: open it; click again: close it
+          entry.el.addEventListener("pointerenter", (ev) => { if (ev.pointerType === "mouse") { over = entry; h.hover(entry.a.id); } entry.el.style.zIndex = LAYER.bubbleHover; }); // (raised, so its corner lock is not covered by a neighbouring bubble)
+          entry.el.addEventListener("pointerleave", () => { if (over === entry) { over = null; h.hover(null); } entry.el.style.zIndex = ""; });
           entry.el.addEventListener("pointerdown", (ev) => press(entry, ev));
           entry.el.addEventListener("click", (ev) => { if (swallow) { swallow = false; ev.stopPropagation(); ev.preventDefault(); } }, true); // (before the number, the lock and the cross hear it)
           // (a measurement that has just been locked is a constraint's bubble now, with another name: it stays where the measurement was put by hand, `in_3471`)
@@ -399,7 +411,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
         e.el.style.opacity = pop >= 0 ? String(Math.max(0, 1 - pop * pop).toFixed(3)) : faded ? "0.3" : over && over !== e && !pull && over.a.offer !== "offers:all" && !over.a.act ? String(settings.sketch.bubbleDimOpacity * (q.a.alpha ?? 1)) : q.a.alpha !== undefined && over !== e ? String(q.a.alpha.toFixed(3)) : ""; // (one pointed at: the others stand back, so it is clear which one the lit parts belong to, `in_1912`)
         e.el.style.pointerEvents = faded || (q.a.through && !e.editing) ? "none" : ""; // (one the detailed display alone shows is drawn only: the click goes to the sketch under it, `dec_detailed_display`)
         // every bubble that stands off its spot points in to it with a dashed arrow (a number on its own dashed arrow stands on its spot and needs none)
-        if (!q.a.span && !q.a.act && !faded && pop < 0) { const [l, t] = [q.x + next[0] + dx, q.y + next[1]]; if (pointTo(nArrows, [l, t, l + (e.el.offsetWidth || 40), t + (e.el.offsetHeight || 26)], [q.x, q.y], !!q.a.offer, over === e || !over)) nArrows++; }
+        if (!q.a.span && !q.a.act && !q.a.toggle && !faded && pop < 0) { const [l, t] = [q.x + next[0] + dx, q.y + next[1]]; if (pointTo(nArrows, [l, t, l + (e.el.offsetWidth || 40), t + (e.el.offsetHeight || 26)], [q.x, q.y], !!q.a.offer, over === e || !over)) nArrows++; }
       });
       hideArrowsFrom(nArrows);
       return moving;

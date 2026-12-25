@@ -19,7 +19,7 @@ From the walkthrough's history group (the human said to fix it, `in_2598`): `his
 
 4. **Pick again** (`in_3383`): a round, chamfer or push/pull row that is broken, left out or unsure offers to choose its edges or face anew; the step keeps its size and place, one Undo takes it back, Esc leaves it as it was (`interaction/repick.ts`). (The look and the flow are the AI's own, not yet seen by the human.)
 
-**Not done:** sketch planes cannot be picked again, and neither is done: stopping the cascade onto later steps that do not depend on the failed one (the steps are a chain by design, `dec_history_navigation`; since `in_3496` partly done, `dec_skip_broken_step`). `history-oversize-fillet-after-edit-is-silent` and `history-parameters-cannot-drive-steps` are not fixed either: the first needs the fillet's "made as a region" outcome to be said when it comes from a history edit, the second is the pencil's number field for named parameters (`dec_named_parameters` 4).
+**Not done:** sketch planes cannot be picked again, and neither is done: stopping the cascade onto later steps that do not depend on the failed one (the steps are a chain by design, `dec_history_navigation`; since `in_3502` partly done, `dec_skip_broken_step`). `history-oversize-fillet-after-edit-is-silent` and `history-parameters-cannot-drive-steps` are not fixed either: the first needs the fillet's "made as a region" outcome to be said when it comes from a history edit, the second is the pencil's number field for named parameters (`dec_named_parameters` 4).
 
 ## Rationale
 
