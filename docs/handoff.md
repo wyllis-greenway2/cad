@@ -11206,3 +11206,7 @@ Naming gaps, stage 3 and end of the run ("close the gaps, start with mates"): Pi
 ## Handoff 3091 — 2026-12-25
 
 `in_3522`, continued: the other three failures (`revolve`, `sectiongizmo`, `sectionorb`) are also out of date by `in_3499`'s own words; updated. No app code changed.
+
+## Handoff 3092 — 2026-12-25
+
+`in_3525`: sketched the customize and quote page (`docs/business/customize_and_quote.md`); the AI's, nothing decided. No app code, no tests; `check_docs` run.

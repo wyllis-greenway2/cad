@@ -14830,3 +14830,6 @@ Answering "Should I run a targeted page check on line art?" (`dec_scan_line_art`
 ## in_3524 — 2026-12-25 — directive
 
 > and are your findings of what is slow left recorded so if we want to work on this again in the future we can remember?
+
+## in_3525 — 2026-12-25 — directive
+> Sketch them together
