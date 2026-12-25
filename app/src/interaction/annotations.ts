@@ -83,11 +83,23 @@ export interface Annotation {
    * nothing (no padlock); `lock`, it was applied and a click on its padlock keeps it as a constraint
    */
   stage?: "move" | "lock";
+  /** the green "⋯" that puts the applied constraints away and brings them back (`in_3499`); `hidden`: they are away */
+  toggle?: { hidden: boolean };
   /**
    * a button of what is selected, not a constraint (`in_1952`: what the helpful bar held is bubbles too): the eye of a body, the lock that shows its constraints, a sheet's four, the gear and its short list, select similar.
    * `id`: the action a click runs; `on`: what it switches is on; `amber`: a constraint or a mate on offer; `menu`: a click opens this short list instead, each row an action on `part`; `row`: its place in the row of them.
    */
   act?: { id: string; icon: string; on?: true; amber?: true; row: number; of: number; menu?: { part: Ref; items: { id: string; label: string; icon: string; enabled: boolean; why: string | null }[] } };
+}
+/** A constraint that is made and holds: what the green "⋯" puts away. One that is broken, or a number only measured, is not one. */
+const holds = (a: Annotation): boolean => !!a.relationId && !a.broken && !a.unsure /* (a "?" is not put away: it is waiting to be answered) */ && !a.offer && (a.value === null || a.locked);
+/** With two or more applied constraints on show, a green "⋯" among them puts them all away and brings them back (`in_3499`); one whose bubble is open stays. A single one is shown as it is. Pure. */
+export function withAppliedToggle(list: Annotation[], hidden: boolean): Annotation[] {
+  const applied = list.filter(holds);
+  if (applied.length < 2) return list;
+  const at = [0, 1, 2].map((k) => applied.reduce((n, a) => n + a.at[k]!, 0) / applied.length) as unknown as Vec3;
+  const toggle: Annotation = { id: "applied:toggle", relationId: null, kind: "offers:all", label: hidden ? "Show the constraints" : "Hide the constraints", at, value: null, unit: null, locked: false, editable: false, readOnly: false, broken: false, open: false, others: [], lines: [], toggle: { hidden } };
+  return [...(hidden ? list.filter((a) => !holds(a) || a.open) : list), toggle];
 }
 /** The buttons of what is selected as bubbles (`in_1952`): one annotation each, in the order given. `at` is only where the row is anchored; the page puts the row beside the part. Pure. */
 export function actAnnotations(items: readonly { id: string; icon: string; title: string; on?: true; amber?: true; menu?: NonNullable<Annotation["act"]>["menu"] }[], at: Vec3): Annotation[] {

@@ -49,7 +49,7 @@ const bubble = (kind: string, part = ""): Target => ({ dom: [`[data-guide-rel="$
 const offer = (id: string): Target => ({ dom: [`[data-guide-offer="${id}"]`] }); // i18n:ok
 const NUMBER = " [data-guide-number]"; // i18n:ok
 const LOCK = ' [data-guide-part="dimLock"]'; // i18n:ok
-const CROSS = " [data-x]"; // i18n:ok
+const UNDO = ' [data-guide-part="relLock"]'; // i18n:ok
 
 const chapter = (id: string, name: string, icon: string, build: (s: Session) => Session, done: ActionId, steps: readonly Step[], view: "top" | undefined = "top"): Chapter => ({ id, name, ops: [icon], build, done: [done], steps, ...(view ? { view } : {}) });
 
@@ -239,8 +239,7 @@ const fix = chapter("fix", "Fix points", "fixed", made({ chains: [[[-30, -10], [
   ...ring("c:fixed", "Fix", picked(2, 0)),
 ]);
 const remove = chapter("remove", "Delete a constraint", "horizontal", made({ chains: [[[-28, -6], [28, -6]]], held: ([a]) => [["horizontal", [a!]]] }), "removed:rel:horizontal", [
-  { id: "cross", title: "Delete it", say: "Click the cross on the bubble.", how: "click", stay: true, when: (f) => picked(1, 1)(f) && !!f.focus, target: [bubble("horizontal", CROSS)] },
-  { id: "open", title: "Open the bubble", say: "Click the level bubble on the line.", how: "click", when: (f) => picked(1, 1)(f) && !f.focus, target: [bubble("horizontal")] },
+  { id: "cross", title: "Delete it", say: "Click the lock on the bubble.", how: "click", stay: true, when: (f) => picked(1, 1)(f), target: [bubble("horizontal", UNDO)] },
   clear((f) => f.picked > 1),
   pick(0, "Pick the line", "Click the line to see what holds it.", on([-14, -6])),
 ]);

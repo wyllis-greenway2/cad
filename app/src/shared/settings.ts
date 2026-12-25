@@ -121,6 +121,7 @@ export const settings = {
     ringPx: 1.6,
     hoverOpacity: 0.14, // the disc under the pointer: more see-through than the selection fill (`in_300`)
     selectOpacity: 0.25, // (the teal fill; a touch more see-through: `in_157`)
+    idleMs: 5000, // the orient mode, the pulsing orb, ends when it is not used for this long (`in_3499`)
     color: [...UNIT.teal] as [number, number, number], // THE teal: kept for use elsewhere (`in_075`)
     fillMs: 520,
     reachFactor: 1.04,
