@@ -16,6 +16,8 @@ import type { Unit } from "./importunits.ts";
 
 export type FieldValue = string | number | boolean;
 export interface Field {
+  /** a length (or a length a minute) whose answer is in millimetres: shown and typed in the units setting (`ui/fields.ts`) */
+  length?: true;
   id: string;
   label: string;
   type: "choice" | "text" | "number" | "check" | "picture";

@@ -1,5 +1,5 @@
 // The number system lengths are shown and typed in (`dec_settings_page`, `in_661`). The model is always millimetres, exactly: only what the person reads and types is converted, here and nowhere else.
-import { appendTyped, placesText, boxText, typedNumber, toPlaces } from "./numbers.ts";
+import { appendTyped, placesText, boxText, typedNumber, toPlaces, decimals } from "./numbers.ts";
 
 export type NumberSystem = "mm" | "in";
 const MM_PER_INCH = 25.4;
@@ -57,7 +57,12 @@ export function formatFromText(t: string | null): { kind: NumberKind; denom: Den
 /** A length of the model (mm) as the number to show. */
 export const lengthOut = (mm: number): number => (units.system === "in" ? mm / MM_PER_INCH : mm);
 /** A length the person typed, in the system in use, as the model's millimetres. */
-export const lengthIn = (v: number): number => (units.system === "in" ? v * MM_PER_INCH : v);
+export const lengthIn = (v: number): number => (units.system === "in" ? fromInch(v) : v);
+/** Inches as millimetres. A box in inches is filled with six decimals at most, which cannot tell sizes nearer than about 13 nanometres apart: a result that near a size of four decimals in millimetres is that size (so 10 mm shown as 0.393701 reads back as 10). */
+function fromInch(inch: number): number {
+  const mm = inch * MM_PER_INCH, round = Math.round(mm * 1e4) / 1e4;
+  return Math.abs(mm - round) <= 1.3e-5 ? round + 0 : mm;
+}
 /** The places a length has while the Decimals choice is Standard: two in mm, four in inches (a hundredth of an inch is a quarter of a millimetre). */
 const usualPlaces = (): number => (units.system === "in" ? 4 : 2);
 /** A length of the model as text, in the number system in use and at the places of the Decimals choice (`dec_feature_tolerances_decimals`); Standard is two places in mm, four in inches. */
@@ -70,7 +75,7 @@ export const lengthBoxText = (mm: number): string => boxText(lengthOut(mm), usua
  */
 export const lengthSetText = (mm: number): string => lengthBoxText(mm);
 /** A length as the text a box is filled with when what it holds is to be read back unchanged (the further sizes of a step opened again): all its figures, in the system in use. */
-export const lengthExactText = (mm: number): string => toPlaces(lengthOut(mm), 9);
+export const lengthExactText = (mm: number): string => toPlaces(lengthOut(mm), units.system === "in" ? 6 : 9);
 /** `lengthSetText` with its unit after it. */
 export const lengthSetWithUnit = (mm: number): string => `${lengthSetText(mm)} ${unitName("mm")}`;
 /** A length said roughly in a note ("about 12.3 mm apart"): one place fewer than `lengthText` while the Decimals choice is Standard (one in mm, three in inches), and the places chosen otherwise. */
@@ -123,9 +128,9 @@ function feetInches(raw: string): number | null {
  * yet (see `typedNumber`). `1in` typed for a push, a chamfer or a drawn side was 1 mm without a word (`in_2689`, `precise-units-dropped-in-tool-fields`).
  */
 export const typedLength = (s: string): number | null => {
-  if (/'/.test(s) || /^-?\s*\d+\s+\d+\s*\/\s*\d+\s*"?$/.test(s.trim())) { const inch = feetInches(s); return inch === null ? null : inch * MM_PER_INCH; } // (`5'-3 1/2"`, `5'`, `1 3/8`: always inches, whatever the system, `dec_length_formats`)
+  if (/'/.test(s) || /^-?\s*\d+\s+\d+\s*\/\s*\d+\s*"?$/.test(s.trim())) { const inch = feetInches(s); return inch === null ? null : fromInch(inch); } // (`5'-3 1/2"`, `5'`, `1 3/8`: always inches, whatever the system, `dec_length_formats`)
   const m = /^(.*?)\s*(mm|cm|m|in|")$/i.exec(s.trim());
-  if (m) { const n = typedNumber(m[1]!); return n === null ? null : n * UNIT_MM[m[2]!.toLowerCase()]!; }
+  if (m) { const n = typedNumber(m[1]!), u = UNIT_MM[m[2]!.toLowerCase()]!; return n === null ? null : u === MM_PER_INCH ? fromInch(n) : n * u; }
   const v = typedNumber(s);
   return v === null ? null : lengthIn(v);
 };
@@ -140,4 +145,71 @@ export function appendLength(cur: string, key: string): string | null {
   if (key === "'") return unit === "" && /[0-9.]$/.test(cur) && !cur.includes("'") ? cur + key : null; // (the foot mark: `5'`, then `-3` or `3`)
   if (/^[A-Za-z"]$/.test(key)) return /[0-9.)]$/.test(num) && ["m", "mm", "c", "cm", "i", "in", '"'].includes(unit + key.toLowerCase()) ? cur + key.toLowerCase() : null;
   return unit !== "" ? null : appendTyped(cur, key);
+}
+
+// ---- the sentences of the app, in inches (`dec_settings_page`, `in_3488` answer 8) ----
+// Messages, hints, tooltips and lines about a model are written by the app in millimetres ("2.5 mm"); in inches the page turns the lengths in them as it shows them (`ui/translate.ts`), so no sentence has two units.
+/** Words the person named (a body, a material): never turned, even where they hold "mm". */
+export const asTyped = new Set<string>();
+const NUM = "-?\\d+(?:[.,]\\d+)?";
+const JOIN = "(?:\\s?(?:,|×|x|to|and|or|±|–|à|bis|a|até|〜|~|至|到)\\s?)";
+/** "5 mm", "from 1 to 5 mm", "10 × 20 × 3 mm". A number glued to its unit ("40mm") is one to be typed as written, and is left. */
+const RANGE = new RegExp(`(?<![A-Za-z\\d_.,])((?:${NUM}${JOIN})*${NUM})\\s(mm³|mm²|mm/min|mm)(?![A-Za-z²³])`, "g");
+const MODULE = new RegExp(`\\b([Mm]odule )(${NUM})(?![\\d]| ?mm| ?in\\b| ?°)`, "g");
+/** "mm" said with no number before it: "mm across the shaft", "(mm)", "the diameter, mm.", "in mm". */
+const BARE_MM = /(?:^mm(?=[:;,]| [a-z])|(?<=\()mm|(?<=, )mm(?!, (?:cm|in)\b| cm)|(?<= or )mm(?= )|(?<=\bdiameter )mm)(?![A-Za-z²³])/g;
+const bare = (text: string): boolean => text.search(BARE_MM) >= 0 || /\bin mm\b/.test(text);
+/** The usual sizes such a hint gives with no unit of their own: "(6 if left)", "0: 0.45", "Honda 0.015 to 0.045", "at least 3"; not a share ("0.3 of the bore") or a count of times. */
+const BARE_SIZE = new RegExp(`(?:(?<=\\b0: |\\bHonda |\\bHonda's |\\bat least |\\bat most |\\bless |\\bbore over |\\(|\\bHonda ${NUM} to )${NUM}(?![\\d]|[.,]\\d| of\\b| times| ?°| ?%| ?mm| ?in\\b)|${NUM}(?= if left| is a loose fit))`, "g");
+/** The words for millimetres that the translations write after a number. */
+const MM_WORD = "(?:mm³|mm²|mm/min|mm(?![A-Za-z²³])|मिमी|মিমি|มม\\.|毫米|公厘|ミリ|밀리)";
+const INCH_UNIT: Record<string, [number, string]> = { "mm³": [MM_PER_INCH ** 3, "in³"], "mm²": [MM_PER_INCH ** 2, "in²"], "mm/min": [MM_PER_INCH, "in/min"], mm: [MM_PER_INCH, "in"] };
+/** A number of a sentence in inches: the Decimals choice (Standard: four), and never so few places that a small size reads 0; six at most. */
+function inchNumber(text: string, per: number): string {
+  const v = Number(text.replace(",", ".")) / per, places = decimals.places ?? 4;
+  return toPlaces(v, v === 0 ? places : Math.min(6, Math.max(places, 1 - Math.floor(Math.log10(Math.abs(v))))));
+}
+/** A length in a sentence in inches, without the unit; in a fraction format it carries its inch mark (a size under the smallest fraction stays a decimal). */
+const inchLength = (text: string): string => {
+  const mm = Number(text.replace(",", "."));
+  return marked() && Math.abs(mm) >= MM_PER_INCH / lengthFormat.denom ? fractionText(mm / MM_PER_INCH, lengthFormat.denom, lengthFormat.kind === "feet") : inchNumber(text, MM_PER_INCH);
+};
+const numbersIn = new RegExp(NUM, "g");
+function turnEnglish(text: string): string {
+  let t = text.replace(/ \(-?[\d.]+ cm³\)/g, "").replace(RANGE, (_m, list: string, unit: string) => {
+    const [per, name] = INCH_UNIT[unit]!;
+    const said = list.replace(numbersIn, (n) => (unit === "mm" ? inchLength(n) : inchNumber(n, per)));
+    return unit === "mm" && said.endsWith('"') ? said : `${said} ${name}`;
+  });
+  t = t.replace(MODULE, (_m, word: string, n: string) => { const said = inchLength(n); return `${word}${said}${said.endsWith('"') ? "" : " in"}`; });
+  if (bare(text)) t = t.replace(BARE_SIZE, (n) => inchLength(n)).replace(/\bin mm\b/g, "in inches").replace(BARE_MM, "in"); // i18n:ok the English page only: a translation keeps its own words and has its unit word replaced
+  return t;
+}
+/** The translation of a sentence, turned by what the English says: a translation joins a range with its own words, so the numbers that are lengths are read off the English. */
+function turnTranslated(english: string, shown: string): string {
+  const lengths = new Map<string, { said: string; count: number }>();
+  const note = (n: string, said: string): void => { const k = n.replace(",", "."); const had = lengths.get(k); if (had) had.count++; else lengths.set(k, { said, count: 1 }); };
+  let any = false;
+  for (const m of english.matchAll(RANGE)) { any = true; const unit = m[2]!; for (const n of m[1]!.match(numbersIn)!) note(n, unit === "mm" ? inchLength(n) : inchNumber(n, INCH_UNIT[unit]![0])); }
+  for (const m of english.matchAll(MODULE)) { any = true; note(m[2]!, inchLength(m[2]!)); }
+  const unsaid = bare(english);
+  if (unsaid) for (const m of english.matchAll(BARE_SIZE)) note(m[0], inchLength(m[0]));
+  if (!any && !unsaid) return shown;
+  const total = new Map<string, number>();
+  for (const n of english.match(numbersIn) ?? []) total.set(n.replace(",", "."), (total.get(n.replace(",", ".")) ?? 0) + 1);
+  let t = shown.replace(/ \(-?[\d.]+ cm³\)/g, "").replace(new RegExp(`(?<![A-Za-z\\d_.,])${NUM}(?![\\d]|[.,]\\d)`, "g"), (n: string, at: number, all: string) => {
+    const k = n.replace(",", "."), l = lengths.get(k);
+    // a number that is also a count in the sentence is a length only where its unit follows
+    return l && (l.count >= (total.get(k) ?? 0) || new RegExp(`^\\s?${MM_WORD}`).test(all.slice(at + n.length))) ? l.said : n;
+  });
+  t = t.replace(new RegExp(`(?<![A-Za-z])${MM_WORD}`, "g"), (u) => INCH_UNIT[u]?.[1] ?? "in");
+  return t.replace(/" in\b/g, '"');
+}
+/** A sentence as the page shows it while inches are in use: `english` as the app wrote it, `shown` as it is to be drawn (the same, or its translation). In millimetres it is `shown`. */
+export function unitsSaid(english: string, shown: string = english): string {
+  if (units.system !== "in" || !/mm|[Mm]odule/.test(english)) return shown;
+  const kept = [...asTyped].filter((w) => english.includes(w) || shown.includes(w)).sort((a, b) => b.length - a.length);
+  const hide = (s: string): string => kept.reduce((t, w, i) => t.split(w).join(`\u0001${String.fromCharCode(65 + i)}\u0001`), s);
+  const out = english === shown ? turnEnglish(hide(english)) : turnTranslated(hide(english), hide(shown));
+  return kept.reduce((t, w, i) => t.split(`\u0001${String.fromCharCode(65 + i)}\u0001`).join(w), out);
 }

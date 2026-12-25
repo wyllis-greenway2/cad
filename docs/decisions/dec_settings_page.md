@@ -3,7 +3,7 @@ id: dec_settings_page
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_677, in_661, in_2704, in_2705, in_2707, in_2739, in_3354, in_3360
+human_input: in_677, in_661, in_2704, in_2705, in_2707, in_2739, in_3354, in_3360, in_3488
 date: 2026-11-16
 depends_on:
   - dec_menu_picking: the ⋯ list is where the page is opened from, and its rows are the short ones that decision set
@@ -37,6 +37,12 @@ alternative_to:
 **The light page is white (`in_3360`):** this replaces the light theme's darker background of the paragraph below (and of `in_3321`); the dark theme's stays.
 
 **Look of the page and the full screen row (`in_3354`; built 2026-12-24, compiled, not seen in a page).** A gear icon stands at the top in place of the word "Settings". The background is darker in both themes: the ink at 34 percent on the paper in the light one, black at 45 percent on the dark paper in the dark one (the dark page had been lighter than its cards). Each group of Keyboard has a title bar the width of its card. The ⋯ list has no Full screen row; the button at the lower left of the view and the keyboard action stay.
+
+**One system everywhere (`in_3488`, answer 8).** The owner: "everything in the system should switch to whatever units the user sets in settings, inches converted to mm or mm converted to inches, no mixing." This replaces the line of `in_676` above that left the gear tool's numbers alone. Stored values and files stay in millimetres. Built:
+- *Sentences* (messages, the kernel's step errors, hints, tooltips, lines about a model, row names, dialog labels, drawn in any language): the app writes them in millimetres and the page turns the lengths in them as it draws them (`unitsSaid` in `shared/units.ts`, called by `ui/translate.ts`, which in inches watches the page in English too). A translation is turned by what the English says. A number glued to its unit ("40mm", a size a lesson asks to be typed) is left, as are words such as "millimetres" that name a file's unit or a choice, and the person's own names of bodies, materials and projects.
+- *Boxes*: the gear module (a gear's and a model's) is a converted length; the text height and the laser dialog's lengths and speeds (in/min), the History step numbers, the repeat-along-a-path boxes and the Parameters list are shown and typed in the system in use. A parameter is taken as a length unless an angle or a factor is tied to it; a formula of names is kept as written, so a plain number inside it is millimetres.
+- *Filled boxes* in inches show six decimals at most, and a box not typed in keeps its size (a cam opened again keeps each size exactly, in either system).
+- *Drawings* keep their own dimension format (`dec_drawings`).
 
 ## Rationale
 

@@ -263,9 +263,12 @@ function parametersPanel(scene: Scene): Panel {
   const { values, errors } = evaluateAll(defs);
   const uses = (n: string, f: string): boolean => new RegExp(`(^|[^A-Za-z0-9_])${n}([^A-Za-z0-9_(]|$)`).test(f);
   const ties = (n: string): number => scene.steps.reduce((a, st) => a + Object.values(st.links ?? {}).filter((f) => uses(n, f)).length, 0) + scene.relations.filter((r) => r.link !== undefined && uses(n, r.link)).length; // (the dimensions of sketches that follow it are counted with the steps' numbers, `in_2691` question 12 a)
+  // (a parameter is a bare number: it is taken as a length unless something tied to it is an angle or a factor, itself or through a parameter made from it; lengths follow the units, `in_3488`)
+  const turns = [...scene.steps.flatMap((st) => Object.entries(st.links ?? {}).filter(([k]) => k === "angle" || ((st.type === "rotate" || st.type === "scale") && k === "value")).map(([, f]) => f)), ...scene.relations.filter((r) => r.link !== undefined && r.kind === "angle").map((r) => r.link!)];
+  const isLength = (n: string, seen: Set<string> = new Set()): boolean => !seen.has(n) && !turns.some((f) => uses(n, f)) && (seen.add(n), Object.entries(defs).every(([m, f]) => m === n || !uses(n, f) || seen.has(m) || isLength(m, seen)));
   return {
     kind: "parameters", title: "Parameters",
-    rows: Object.keys(defs).sort().map((n) => ({ id: n, label: n, active: false, removable: true, param: { name: n, expr: defs[n]!, value: values[n] ?? null }, ...(errors[n] ? { error: errors[n] } : {}), detail: ties(n) ? ties(n) === 1 ? "1 number tied to it" : `${ties(n)} numbers tied to it` : "" })),
+    rows: Object.keys(defs).sort().map((n) => ({ id: n, label: n, active: false, removable: true, param: { name: n, expr: defs[n]!, value: values[n] ?? null, ...(isLength(n) ? { length: true as const } : {}) }, ...(errors[n] ? { error: errors[n] } : {}), detail: ties(n) ? ties(n) === 1 ? "1 number tied to it" : `${ties(n)} numbers tied to it` : "" })),
     note: "A name for a number, or a formula (wall * 2 + 1; sqrt, min, max, sin, cos, pi). Type it in place of any number.", // (`in_2691` question 12 a) // ("in Steps" was the list's old name, `in_2689`, `f360-parameters-hidden`)
   };
 }

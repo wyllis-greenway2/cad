@@ -66,7 +66,7 @@ export function textDialog(v: TextAnswers, editing: TextRecord | null, scene: Sc
     fields: [
       { id: "words", label: "Text", type: "text", value: v.words, note: laid && !laid.ok ? laid.error.replace(/^Text: /, "") : !used ? `One line, up to ${settings.text.maxLetters} characters.` : used === 1 ? `One line, up to ${settings.text.maxLetters} characters. A step in History is made from its letters: it follows the change, letter for letter.` : `One line, up to ${settings.text.maxLetters} characters. ${used} steps in History are made from its letters: they follow the change, letter for letter.` },
       { id: "font", label: "Font", type: "choice", value: v.font, choices: TEXT_FONTS.map((f) => ({ value: f.id, label: f.name })) },
-      { id: "height", label: "Height (mm)", type: "number", value: v.height, note: `The height of a capital letter, from ${settings.text.minHeight} to ${settings.text.maxHeight} mm.` },
+      { id: "height", label: "Height (mm)", type: "number", length: true, value: v.height, note: `The height of a capital letter, from ${settings.text.minHeight} to ${settings.text.maxHeight} mm.` },
       { id: "angle", label: "Angle (degrees)", type: "number", value: v.angle, note: "How far the line of text is turned, counter-clockwise, from the plane's own direction across." },
       ...(editing ? [{ id: "place", label: "Place", type: "choice" as const, value: v.place, choices: [{ value: "keep", label: "Where it is" }, { value: "click", label: "Where I click next" }] }] : []),
     ],

@@ -5,6 +5,7 @@ import { panelRow, choiceSelect, dressBox } from "./panelkit.ts";
 import { C, LEADING, RADIUS, SPACE, SPACE_PX, TEXT_SIZE, WEIGHT, fontOf, lineOf } from "../shared/style.ts";
 import { plainField } from "./plainfield.ts";
 import { t, translateText } from "../shared/i18n.ts";
+import { units, lengthExactText, lengthIn } from "../shared/units.ts";
 import { attachKeypad } from "./keypad.ts";
 import { squareButton, warnMark, fieldCss, ruledRowCss, BAR_BTN } from "./look.ts";
 
@@ -123,9 +124,11 @@ function panelFieldRowPlain(f: Field, values: Values, redraw: () => void, live =
   i.dataset.field = f.id; // (so a panel that draws again can put the cursor back)
   if (f.type === "number") i.step = "any";
   plainField(i, f.type === "number" ? "signed" : "name", f.type === "number" ? { keepType: true } : {}); // (`in_2811`)
-  i.value = String(values[f.id] ?? f.value);
+  // (a length is kept in millimetres whatever it is typed in; a box not typed in leaves the answer as it was)
+  const inches = !!f.length && units.system === "in";
+  i.value = inches ? lengthExactText(Number(values[f.id] ?? f.value)) : String(values[f.id] ?? f.value);
   if (f.type === "number") dressBox(i); else dressBox(i, 170, "text-align:left");
-  i.addEventListener("input", () => { values[f.id] = f.type === "number" ? Number(i.value) : i.value; });
+  i.addEventListener("input", () => { values[f.id] = f.type === "number" ? (inches ? lengthIn(Number(i.value)) : Number(i.value)) : i.value; });
   i.addEventListener("change", () => { if (live) redraw(); });
   const row = panelRow(f.label, i);
   row.hint.textContent = f.note ?? "";
