@@ -14848,3 +14848,8 @@ Answering "Should I run a targeted page check on line art?" (`dec_scan_line_art`
 Surface clearance: the tool's pull arrow has a bubble to type the value; the ghost in teal, not amber.
 
 > When I pull the initial arrow for the clearance thing it should give me a bubble to input the clearance value. Also can we try using teal for the clearance not amber?
+
+## in_3529 — 2026-12-25 — preference
+(answering "Should the line go all the way round the part, with the inside filled to match?")
+
+> I think straight through, because then you could make pie shaped wedges and things
