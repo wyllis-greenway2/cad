@@ -14,7 +14,6 @@ export interface FitData {
   lines: { label: string; value: string }[];
   ask: { group: string; count: number } | null;
   focus: string | null;
-  grouped: boolean;
   cleared: boolean;
   members: { key: string; label: string; active: boolean }[] | null;
   adding: boolean;
@@ -169,7 +168,6 @@ export function fitLists(fit: FitData, h: FitListHandlers): HTMLDivElement {
   // a press on a row chooses it and shuts the list
   const choose = (press: () => void) => (): void => { shut(); press(); };
   const groups = list("groups");
-  if (fit.grouped) { const none = rowOf(false, choose(() => h.fit("noGroup"))); none.append(nameOf("No group", null)); groups.appendChild(none); }
   for (const g of fit.groupRows) {
     const id = `fitg:${g.name}`;
     const press = choose(() => h.row(id, "select"));
