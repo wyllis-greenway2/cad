@@ -44,6 +44,7 @@ import type { ExportOptions } from "./interaction/transfer.ts";
 import type { ImportOptions } from "./interaction/importfile.ts";
 import type { ImportContext } from "./interaction/transfer.ts";
 import { createDialog } from "./ui/dialog.ts";
+import { createSpeedWatch, drawsInSoftware, speedDialog, speedHelpUseful, type SpeedState } from "./interaction/speedcheck.ts";
 import { createDrawingBox } from "./ui/drawingbox.ts";
 import { fontBytes } from "./platform/fonts.ts";
 import { createScroll } from "./interaction/input/scroll.ts";
@@ -325,6 +326,11 @@ settings.grid.stepMm = keptStep(GRID_KEY); settings.op.stepMm = keptStep(STEP_KE
 if (webStore.get(ZOOMTO_KEY) === "0") settings.input.zoomToCursor = false;
 if (webStore.get(LIGHT_KEY) === "1") settings.view.lightGraphics = true;
 if (webStore.get(PLAIN_KEY) === "1") settings.view.plainSurfaces = true;
+// the speed check (`dec_speed_check`, `in_3488` answer 10): on unless switched off ("Don't ask again" switches it off). A scripted browser is not asked: its drawing says nothing of a person's device.
+const SPEED_KEY = "cad.speedCheck";
+let speedCheck = webStore.get(SPEED_KEY) !== "0", speedAnswered = false; // (answered: the box was opened this visit)
+const speed = createSpeedWatch(settings.speed);
+let speedFrameAt: number | null = null, software = false; // (`speedFrameAt`: when the last frame that drew began, for the time to the next)
 try { const d = restFromJSON({ drawing: JSON.parse(webStore.get(DRAWDEF_KEY) ?? "null") })?.drawing; if (d) Object.assign(drawingDefaults, d); } catch { /* (nothing kept, or not readable: the usual) */ }
 const COLOURS_KEY = "cad.recentColours"; // (the colours made with the chooser, the latest first, `dec_body_colours`)
 try { const c = JSON.parse(webStore.get(COLOURS_KEY) ?? "[]"); if (Array.isArray(c)) settings.colours.recent = c.filter((x): x is string => typeof x === "string" && /^#[0-9a-f]{6}$/.test(x)).slice(0, settings.colours.max); } catch { /* (nothing kept, or not readable: none) */ }
@@ -499,7 +505,7 @@ const takeProfile = (id: string, skip: ReadonlySet<string>, keysOnly: boolean): 
 };
 
 /** The settings page (`dec_settings_page`, `in_661`): each change is made and kept as it is made. */
-const settingsPage = createSettings(document.body, () => ({ language: language.code, canClearCache: !!resultStore, format: { kind: lengthFormat.kind, denom: lengthFormat.denom }, units: units.system, decimals: decimals.places, outlines: settings.theme.outlines, cuts: settings.display.cuts, axes: settings.display.axes, detailed: settings.display.detailed, snapSketch: settings.sketch.snapOn, autoConstraints: settings.sketch.autoConstraints, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, angle: angleFormat.kind, mark: decimalMark.choice, theme: themeChoice, light: settings.view.lightGraphics, plain: settings.view.plainSurfaces, zoomToCursor: settings.input.zoomToCursor, gridStep: settings.grid.stepMm, step: settings.op.stepMm, drawing: { ...drawingDefaults }, keys: settings.input.keys, usualKeys: USUAL_KEYS, families: keyFamilies.saved, family: keyFamilies.preferred, keepHistory, usage: usage.on, usageLines: () => [`${outbox.size()} events kept in this browser for sending${settings.support.usageEndpoint ? "" : " (nothing is sent yet: no address is set)"}`, ...usage.lines()] }), (c: Change) => {
+const settingsPage = createSettings(document.body, () => ({ language: language.code, canClearCache: !!resultStore, format: { kind: lengthFormat.kind, denom: lengthFormat.denom }, units: units.system, decimals: decimals.places, outlines: settings.theme.outlines, cuts: settings.display.cuts, axes: settings.display.axes, detailed: settings.display.detailed, snapSketch: settings.sketch.snapOn, autoConstraints: settings.sketch.autoConstraints, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, angle: angleFormat.kind, mark: decimalMark.choice, theme: themeChoice, light: settings.view.lightGraphics, plain: settings.view.plainSurfaces, zoomToCursor: settings.input.zoomToCursor, gridStep: settings.grid.stepMm, step: settings.op.stepMm, drawing: { ...drawingDefaults }, keys: settings.input.keys, usualKeys: USUAL_KEYS, families: keyFamilies.saved, family: keyFamilies.preferred, keepHistory, usage: usage.on, speedCheck, usageLines: () => [`${outbox.size()} events kept in this browser for sending${settings.support.usageEndpoint ? "" : " (nothing is sent yet: no address is set)"}`, ...usage.lines()] }), (c: Change) => {
   if (c.what === "clearCache") { void resultStore?.clear(); void openedStore?.clear(); void clearWays(); say("the cache is cleared"); }
   else if (c.what === "units") setNumberSystem(c.value);
   else if (c.what === "format") setLengthFormat(c.kind, c.denom);
@@ -523,6 +529,7 @@ const settingsPage = createSettings(document.body, () => ({ language: language.c
   else if (c.what === "light") setLightGraphics(c.value);
   else if (c.what === "plain") setPlainSurfaces(c.value);
   else if (c.what === "performanceUsual") { setLightGraphics(false); setPlainSurfaces(false); }
+  else if (c.what === "speedCheck") setSpeedCheck(c.value);
   else if (c.what === "zoomToCursor") { settings.input.zoomToCursor = c.value; webStore.set(ZOOMTO_KEY, c.value ? "1" : "0"); }
   else if (c.what === "gridStep") { settings.grid.stepMm = c.value; setStep(GRID_KEY, c.value); }
   else if (c.what === "step") { settings.op.stepMm = c.value; setStep(STEP_KEY, c.value); }
@@ -2866,12 +2873,29 @@ function tooBigNote(): Notice[] {
   const text = k.tooBig === "kept" ? "Too big to work out. This is the last picture that worked." : "Too big to work out. Some of it is not shown.";
   return [{ kind: "status", text, ...(state.session.history.cursor > 0 ? { action: { label: "Undo", title: "Take back the last step", run: () => stepHistory("undo") } } : {}) }];
 }
+function setSpeedCheck(on: boolean): void { speedCheck = on; webStore.set(SPEED_KEY, on ? "1" : "0"); speed.reset(); speedAnswered = false; dirty = true; }
+const speedState = (): SpeedState => ({ sharp: !settings.view.lightGraphics, glossy: !settings.view.plainSurfaces, software });
+/** Drawing was found slow: help is offered in the bottom line until it is opened or turned off; its cross puts it away as any message's (`dec_speed_check`). */
+function speedNote(): Notice[] {
+  if (!speed.slow || !speedCheck || speedAnswered || learn.questionUp() || !speedHelpUseful(speedState())) return []; // (not beside the first visit's questions, which cover the line on a phone)
+  return [{ kind: "status", text: "The view is slow to draw here.", action: { label: "Speed help", title: "Speed options and browser advice", run: () => void openSpeedHelp() }, also: { label: "Don't ask again", title: "Stop offering; Settings can turn it on", run: () => setSpeedCheck(false) } }];
+}
+/** Nothing is changed unless the person says yes with the tick left on. */
+async function openSpeedHelp(): Promise<void> {
+  speedAnswered = true; dirty = true;
+  const answers = await dialog.open(() => speedDialog(speedState(), lastDevice === "touch"), {});
+  if (answers?.lower) { setLightGraphics(true); setPlainSurfaces(true); dirty = true; }
+}
 /** A frame that runs out of memory does not end the drawing: the next one is asked for, and the picture already drawn stays. Any other error goes on as before. */
 function frame(now: number) {
   try { drawFrame(now); } catch (e) { if (isMemoryError(e)) requestAnimationFrame(frame); throw e; }
 }
 function drawFrame(now: number) {
   settleHistory();
+  if (speedFrameAt !== null) { // (the frame before drew: how long until this one, `dec_speed_check`)
+    if (document.visibilityState === "visible" && speed.add(now - speedFrameAt, now)) { software = drawsInSoftware(view.graphicsName()); dirty = true; }
+    speedFrameAt = null;
+  }
   learn.frame(now);
   let sliding = false; // (a bubble on its way to its place: another frame is drawn)
   if (dctx.open && dscene() !== dctx.sceneSeen) drawingSceneChanged(); // (the model or the drawings changed under the sheet: an undo or a redo)
@@ -3130,7 +3154,7 @@ function drawFrame(now: number) {
         else if (refusedText !== st!.text) { refusedText = st!.text; refusedAt = now; setTimeout(() => { dirty = true; }, 4100); } // (a message that refuses stands over the lesson's line for a few seconds, then the line comes back: it did not clear of itself and the lesson was out of sight, `in_3033`)
         return lessonLine && !(refused && now - refusedAt < 4000) ? [{ kind: "status", text: lessonLine.text, whole: true, lesson: true }, ...l] : l; // (the others stay behind the line: the message button opens them and the bar keeps their buttons, `in_3190`)
       };
-    notices.update(withStaleSplit(!dctx.open && !!f.splitting?.stale, withStaleDrawing(withWaitingFile(withLesson([...(toolChip.instruction() ? [{ kind: "status" as const, text: toolChip.instruction() }] : []), ...(offer ? [offer] : []), ...tooBigNote(), ...((n) => (n ? [n] : []))(doctor.notice()), ...(hiddenNote ? [hiddenNote] : []), ...(learnNote && !shownNotices.some((n) => n.kind === "done") ? [...shownNotices, learnNote] : shownNotices), ...(!offer && backupNote ? [backupNote] : [])]), lastDevice === "touch"))), { onPage, bubble: (id) => bubbles.rectOf(id), touch: lastDevice === "touch", now });
+    notices.update(withStaleSplit(!dctx.open && !!f.splitting?.stale, withStaleDrawing(withWaitingFile(withLesson([...(toolChip.instruction() ? [{ kind: "status" as const, text: toolChip.instruction() }] : []), ...(offer ? [offer] : []), ...tooBigNote(), ...speedNote(), ...((n) => (n ? [n] : []))(doctor.notice()), ...(hiddenNote ? [hiddenNote] : []), ...(learnNote && !shownNotices.some((n) => n.kind === "done") ? [...shownNotices, learnNote] : shownNotices), ...(!offer && backupNote ? [backupNote] : [])]), lastDevice === "touch"))), { onPage, bubble: (id) => bubbles.rectOf(id), touch: lastDevice === "touch", now });
     toolChip.note(notices.folded().on, notices.folded().dot, () => notices.unfold(), notices.folded().warn); // (read after the messages are drawn, so the button is there at once when one is folded or dismissed, `in_3488`)
     toolChip.inline(notices.inline()); // (a sketch's pencil and eye stand in the bar's row, not in the words' line, `in_2970`)
     { const shown = f.done ?? (learnNote && !f.notices.some((n) => n.kind === "done") ? learnNote : null), d = shown?.text ?? ""; if (d && d !== doneWas) { if (shown?.side === "menu") controls.flashMenu(); else if (shown?.side !== "env") controls.flashList(); } doneWas = d; }
@@ -3223,6 +3247,7 @@ function drawFrame(now: number) {
     timing.add("frame: all", tEnd - tFrame);
     drawnAt = tEnd;
     const waiting = !!state.session.outcome.kernel?.stale;
+    if (speedCheck && !speedAnswered && !speed.slow && !waiting && !reading && !settingsPage.isOpen && !asking() && !navigator.webdriver) speedFrameAt = now; // (a frame while the kernel works says nothing of drawing)
     if (waiting && staleSince === null) staleSince = tFrame;
     else if (!waiting && staleSince !== null) { timing.add("edit: waiting for the kernel until its answer is drawn", tEnd - staleSince); staleSince = null; }
     if (state.building && !waiting) { dispatch({ type: "buildNext" }); dirty = true; } // (a model made a part at a time: the part that was made is drawn, now the next, `dec_gear_models`)
