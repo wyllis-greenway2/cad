@@ -14669,3 +14669,9 @@ An idea and a question about which jobs need CAD.
 
 ## in_3495 — 2026-12-25 — directive
 > Check the recipe idea
+
+## in_3496 — 2026-12-25 — approval
+
+(to: fix the import of a hollow part with a sealed cavity, and extend the safety net to fillets and chamfers)
+
+> Fix both

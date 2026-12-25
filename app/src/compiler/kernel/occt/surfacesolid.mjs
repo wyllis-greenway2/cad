@@ -3,6 +3,7 @@
 import { getOC, cast, measureVolume, measureArea } from "replicad";
 import { restore, volume } from "../../meshrestore/restore.ts";
 import { mergedShells } from "../../meshrestore/merge.ts";
+import { withCavity } from "./topo.mjs";
 
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = (a) => Math.hypot(a[0], a[1], a[2]), unit = (a) => mul(a, 1 / (len(a) || 1));
@@ -276,7 +277,13 @@ function squareSolids(m, off) {
   const r = restore(m, new Set(off), Infinity); // (nothing is cut finer: the faces are the true surfaces)
   try {
     const fine = restore(m, new Set(off), 0.003); // (what the volume must come to: the same surfaces, cut fine enough for a part a few mm across too)
-    const solids = [...new Set(m.shell)].map((n) => solidOfSurfaces(m.vertices, m.triangles, r.faces.filter((f) => m.shell[f.triangles[0]] === n)));
+    const built = m.body.map((_, n) => solidOfSurfaces(m.vertices, m.triangles, r.faces.filter((f) => m.shell[f.triangles[0]] === n)));
+    const solids = built.flatMap((solid, n) => {
+      if (m.cavity[n]) return [];
+      const holes = built.filter((_, k) => m.cavity[k] && m.body[k] === m.body[n]);
+      const hollow = holes.reduce(withCavity, solid);
+      return [hollow];
+    });
     const meant = Math.abs(volume(fine)), got = solids.reduce((sum, x) => sum + measureVolume(x), 0);
     if (!(Math.abs(got - meant) < 0.01 * meant)) throw new Error(`the solid's volume is ${got}, the mesh's ${meant}`); // i18n:ok not shown
     return solids;
@@ -303,5 +310,18 @@ export function smoothedShells(data, off) {
       piece.triangles.push(n);
     }
   }
-  return [...pieces.values()].map(({ vertices, triangles }) => ({ vertices, triangles }));
+  // a cavity goes with the piece round it, the smallest whose box holds it (its triangles face inward, so its volume is below nothing)
+  const all = [...pieces.values()].map(({ vertices, triangles }) => {
+    const lo = [0, 1, 2].map((k) => vertices.reduce((m, v, i) => (i % 3 === k && v < m ? v : m), Infinity)), hi = [0, 1, 2].map((k) => vertices.reduce((m, v, i) => (i % 3 === k && v > m ? v : m), -Infinity));
+    return { vertices, triangles, lo, hi, v: volume({ vertices, triangles }) };
+  });
+  const outer = all.filter((p) => p.v >= 0).sort((a, b) => a.v - b.v);
+  for (const c of all.filter((p) => p.v < 0)) {
+    const home = outer.find((p) => [0, 1, 2].every((k) => c.lo[k] > p.lo[k] && c.hi[k] < p.hi[k]));
+    if (!home) continue;
+    const at = home.vertices.length / 3;
+    home.vertices.push(...c.vertices);
+    home.triangles.push(...c.triangles.map((t) => t + at));
+  }
+  return outer.map(({ vertices, triangles }) => ({ vertices, triangles }));
 }

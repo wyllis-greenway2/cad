@@ -31,6 +31,8 @@ alternative_to:
 
 **Not built:** a hollow mesh (a shell inside a shell: the inner shell comes in as a separate overlapping body, not a cavity); open meshes (no hole filling or repair); joining the curved triangles into smooth faces or fitting cylinders and spheres to them; STL units (always mm); 3MF colours, materials, names, slices, beam lattices; more than 12,000 triangles.
 
+- (`in_3496`) A sealed cavity (a shell wholly inside another and facing the other way) belongs to the body round it: one hollow body, not a second one inside the first.
+
 ## Rationale
 
 A new body kind would have meant the picture, the picking, the mates, the booleans, the export and the hard bodies each learning a second kind of body; an exact solid made of triangle faces gets all of them at once, at the price of limits on size that are written down and measured. The alternative of a real mesh body (triangles kept as a mesh, moved by a matrix, no kernel solid) stays open as a separate decision if bigger meshes matter more than editing them.

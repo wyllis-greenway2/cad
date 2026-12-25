@@ -1,6 +1,7 @@
 // THROWAWAY prototype: compiles a JSON operation graph into OCCT solids via replicad.
 // Every op runs in a try/catch so one failure is local: independent ops still build,
 // dependents report "upstream failed" (blueprint: failures are non-fatal).
+import { surfacesOfMesh } from "./meshdata.mjs";
 import { TOO_BIG_SAID, isMemoryError } from "../../../shared/toobig.mjs";
 import { restoredSolids, smoothedShells } from "./surfacesolid.mjs";
 import { unpack } from "./pack.mjs";
@@ -44,7 +45,7 @@ import {
   DistanceTool,
 } from "replicad";
 import { decodeMesh } from "./meshdata.mjs";
-import { facesOf, edgesOf, shellsOf, solidsOf } from "./topo.mjs";
+import { facesOf, edgesOf, shellsOf, solidsOf, withCavity } from "./topo.mjs";
 import { reshape } from "./reshape.mjs";
 import { findCrossing } from "./selfcross.mjs";
 import { stage, beginStages, endStages } from "./stages.mjs";
@@ -81,12 +82,18 @@ function importedSolids(op, ctx, solids) {
   return { kind: "solid", shape: all.length === 1 ? all[0] : makeCompound(all), checked: true };
 }
 
+/** A body with a sealed cavity in it. */
+const hollowedBy = (body, cavity) => { const out = withCavity(body, cavity); if (!isValidSolid(out)) throw new Error("this mesh could not be made into a valid solid (its triangles do not close up cleanly)"); return out; };
+
 /**
  * A solid from a closed triangle mesh whose triangles all run the same way (counter-clockwise seen from outside): a face for each triangle, sewn into a shell and made a solid, then the neighbouring faces that lie in
  * one plane (and edges that run on in one line) are joined, so a flat face of the part is one face again. Throws with the reason when it does not make a valid solid.
  */
 function solidOfMesh(mesh) {
-  const { vertices: v, triangles: t } = mesh;
+  const [outer, ...cavities] = surfacesOfMesh(mesh);
+  return cavities.reduce((body, c) => hollowedBy(body, solidOfSurface(c)), solidOfSurface(outer));
+}
+function solidOfSurface({ vertices: v, triangles: t }) {
   const at = (i) => [v[3 * i], v[3 * i + 1], v[3 * i + 2]];
   const faces = [];
   for (let i = 0; i < t.length; i += 3) faces.push(makePolygon([at(t[i]), at(t[i + 1]), at(t[i + 2])]));
@@ -3771,8 +3778,8 @@ function drawable(shape, before) {
     return ok;
   } catch { return true; }
 }
-/** The operations that move a face of a body that is there. */
-const PULLS = new Set(["faceExtend", "faceExtrude", "faceTilt", "cylRadius", "cylMove"]);
+/** The operations the safety net looks at: the ones that move a face of a body that is there, and the rounds and bevels. */
+const NETTED = new Set(["faceExtend", "faceExtrude", "faceTilt", "cylRadius", "cylMove", "edgeMod", "fillet", "chamfer"]);
 /** A body of fewer faces than this is meshed whole to see every face comes out (cheap); a body of more has only the faces a boolean made tried (`allFacesMesh`). */
 const ALL_MESHED_BELOW = 40;
 /** A plain cut of a shape by a tool, checked as `cutChecked` is: made again with the fuzzy boolean when a face of the result cannot be meshed (`in_1371`). */
@@ -6285,8 +6292,8 @@ export function compile(graph, quick = false, enough = null) {
       const skipChecks = quick && value.kind === "solid" && !rigid;
       if (value.kind === "solid" && !rigid && !skipChecks && !value.checked && !isValidSolid(value.shape)) throw new Error("kernel returned an invalid solid");
       if (value.kind === "solid" && !rigid && !skipChecks && !value.noCross && crossesItself(value.shape, op.target && results.get(op.target)?.value?.kind === "solid" ? results.get(op.target).value.shape : null)) throw new Error("that would make the body pass through itself (one part of it goes through another)");
-      // the safety net of a push / pull: a body the check above passes can still have a face that cannot be drawn, and shows as a hole in the part; the pull is refused and the part stays as it was (`dec_push_safety_net`)
-      if (value.kind === "solid" && !skipChecks && PULLS.has(op.type) && !drawable(value.shape, op.target && results.get(op.target)?.value?.kind === "solid" ? results.get(op.target).value.shape : null)) throw new Error("kernel returned an invalid solid");
+      // the safety net of a push / pull, fillet or chamfer: a body the check above passes can still have a face that cannot be drawn, and shows as a hole in the part; it is refused and the part stays as it was (`dec_push_safety_net`)
+      if (value.kind === "solid" && !skipChecks && NETTED.has(op.type) && !drawable(value.shape, op.target && results.get(op.target)?.value?.kind === "solid" ? results.get(op.target).value.shape : null)) throw new Error("kernel returned an invalid solid");
       checkMs = performance.now() - tC;
       const fromRough = rough || (quick && !!value.unproven);
       const unchecked = fromRough || (skipChecks && !value.checked);
