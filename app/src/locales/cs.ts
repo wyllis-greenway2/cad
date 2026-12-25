@@ -6737,7 +6737,6 @@ export const CS: Record<string, string> = {
   "Close the preview (Esc)": "Zavřít náhled (Esc)",
   "Looking for curves": "Hledání křivek",
   "No curves to restore in this mesh": "V této síti nejsou žádné křivky k obnovení",
-  "No group": "Bez skupiny",
   "differs between these faces": "u těchto ploch se liší",
   "that change of the surface clearances": "tuto změnu vůlí ploch",
   "that face has no lasting name, so it cannot be kept in a group": "tato plocha nemá trvalý název, takže ji nelze dát do skupiny",
@@ -6899,4 +6898,5 @@ export const CS: Record<string, string> = {
   "Whole picture": "Celý obrázek",
   "Drag a box on the picture.": "Tažením vyznačte na obrázku rámeček.",
   "No shapes were found. Try another darkness.": "Nebyly nalezeny žádné tvary. Zkuste jinou tmavost.",
+  "‹ Groups": "‹ Skupiny",
 };

@@ -1,6 +1,6 @@
 # Build plan: mesh bodies and carved faces
 
-**The AI's plan (`q_organic_shapes`), written 2026-12-25. Not approved: nothing here is built in `app/`.** What it rests on was tried in
+**The AI's plan (`q_organic_shapes`), written 2026-12-25. **Approved with all four recommendations (`in_3551`, `dec_mesh_bodies`).**** What it rests on was tried in
 `prototypes/carved-box` (its README has the numbers), in Node, not in the page.
 
 ## What a person gets

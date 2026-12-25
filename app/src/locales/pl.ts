@@ -6737,7 +6737,6 @@ export const PL: Record<string, string> = {
   "Close the preview (Esc)": "Zamknij podgląd (Esc)",
   "Looking for curves": "Szukanie łuków",
   "No curves to restore in this mesh": "W tej siatce nie ma łuków do przywrócenia",
-  "No group": "Bez grupy",
   "differs between these faces": "różne dla tych ścian",
   "that change of the surface clearances": "tę zmianę luzów powierzchni",
   "that face has no lasting name, so it cannot be kept in a group": "ta ściana nie ma trwałej nazwy, więc nie można jej zgrupować",
@@ -6899,4 +6898,5 @@ export const PL: Record<string, string> = {
   "Whole picture": "Cały obraz",
   "Drag a box on the picture.": "Przeciągnij ramkę na obrazie.",
   "No shapes were found. Try another darkness.": "Nie znaleziono kształtów. Spróbuj innej ciemności.",
+  "‹ Groups": "‹ Grupy",
 };

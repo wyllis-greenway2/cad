@@ -6737,7 +6737,6 @@ export const ZHTW: Record<string, string> = {
   "Close the preview (Esc)": "關閉預覽 (Esc)",
   "Looking for curves": "正在尋找曲面",
   "No curves to restore in this mesh": "此網格沒有可復原的曲面",
-  "No group": "無群組",
   "differs between these faces": "這些面各不相同",
   "that change of the surface clearances": "對表面間隙的那次變更",
   "that face has no lasting name, so it cannot be kept in a group": "該面沒有持久名稱，無法放入群組",
@@ -6899,4 +6898,5 @@ export const ZHTW: Record<string, string> = {
   "Whole picture": "整張圖片",
   "Drag a box on the picture.": "在圖片上拖出一個方框。",
   "No shapes were found. Try another darkness.": "找不到形狀。請換一個深淺值。",
+  "‹ Groups": "‹ 群組",
 };
