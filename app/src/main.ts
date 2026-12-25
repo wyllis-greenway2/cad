@@ -2793,7 +2793,7 @@ async function boot() {
     // a step worked out on the page's own thread cannot be stopped, and a page that never comes back is closed by the person: what is kept is written before each one and the step is marked, so the next start offers the project without it (`dec_frozen_page_recovery`)
     const real = web.kernel, ask = real.evaluate.bind(real);
     real.evaluate = (graph, tess) => {
-      const last = graph.ops[graph.ops.length - 1]?.id;
+      const last = ([...graph.ops].reverse().find((o: { id: string }) => !o.id.startsWith("j_")) ?? graph.ops[graph.ops.length - 1])?.id; // (a join of gears names no step: the step before it is the newest one)
       if (last) autosave.busy(last);
       try { return ask(graph, tess); } finally { if (last) autosave.idle(); }
     };
