@@ -11210,3 +11210,6 @@ Naming gaps, stage 3 and end of the run ("close the gaps, start with mates"): Pi
 ## Handoff 3092 — 2026-12-25
 
 `in_3525`: sketched the customize and quote page (`docs/business/customize_and_quote.md`); the AI's, nothing decided. No app code, no tests; `check_docs` run.
+
+## Handoff 3093
+`in_3526`: the owner asks for cuts drawn on the part's surface, with snapping. Answered in chat (feasible; the line says only where the seam shows, so the inside of the cut needs a rule); nothing built, waiting for the owner on that rule.
