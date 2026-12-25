@@ -14868,3 +14868,9 @@ Surface clearance: the chosen group lists its members, with a delete icon on eac
 
 ## in_3532 — 2026-12-25 — directive
 > okay lets just write it up in our marketing plan for now, not actually mock it up\
+
+## in_3533 — 2026-12-25 — directive
+
+Answering "Should I build the random-edit stress test for face naming?", after a list of three next steps whose second was saving extra naming details into older files, noted as needing approval.
+
+> Build the stress test, also I am not worried about compatibility with older files
