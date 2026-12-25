@@ -73,3 +73,48 @@ test("the words for no more memory are told from the others", () => {
   for (const e of ["kernel returned an invalid solid", "room for the wall", new RangeError("Maximum call stack size exceeded")]) assert.equal(isMemoryError(e), false, String(e));
   assert.equal(isKernelStop("RuntimeError: Aborted()"), true);
 });
+
+const refusedTwice = (r: ReturnType<typeof rig>) => { const at = r.workers.length - 1; r.workers[at]!.reply({ failed: "RangeError: Out of memory" }); r.workers[at + 1]!.say({ ready: true }); r.workers[at + 1]!.reply({ failed: "RangeError: Out of memory" }); };
+
+test("another project is opened while the one before is still being worked out: its late answer is not the new one's last good picture", () => {
+  const r = twoSteps();
+  r.k.evaluate(graph(7));
+  r.k.clear!();
+  r.workers[0]!.reply({ result: GOOD, heapMB: 400 });
+  refusedTwice(r);
+  const out = r.k.evaluate(graph(7));
+  assert.equal(out.mesh, null);
+  assert.equal(out.tooBig, "part");
+});
+
+test("a new thread does not make the project before again after another was opened", () => {
+  const r = rig();
+  r.k.evaluate(graph(1));
+  r.workers[0]!.reply({ result: GOOD, heapMB: 400 });
+  r.k.clear!();
+  r.k.evaluate(graph(7));
+  r.workers[0]!.reply({ failed: "RuntimeError: unreachable", memMB: 400 });
+  r.workers[1]!.say({ ready: true });
+  assert.equal(r.workers[1]!.posted.length, 0);
+});
+
+test("a step that took too long keeps the picture and is still called too big when it is asked for again with more after it", () => {
+  const workers: { posted: { id: number }[]; say(m: object): void }[] = [];
+  let die: (e: { message: string }) => void = () => {};
+  const make = (): WorkerLike => {
+    const on: Record<string, (e: never) => void> = {};
+    const rec = { posted: [] as { id: number }[], say(m: object) { on.message!({ data: m } as never); } };
+    workers.push(rec);
+    die = (e) => on.error!(e as never);
+    return { postMessage: (m) => { rec.posted.push(m as { id: number }); }, addEventListener: (t, f) => { on[t] = f as never; } };
+  };
+  const k = createAsyncKernel(() => {}, make(), { respawn: make });
+  workers[0]!.say({ ready: true });
+  k.evaluate(graph(1));
+  workers[0]!.say({ id: workers[0]!.posted.shift()!.id, result: GOOD });
+  k.evaluate(graph(1, 2));
+  die({ message: "out of memory" });
+  const out = k.evaluate(graph(1, 2, 3));
+  assert.equal(out.tooBig, "kept");
+  assert.equal(out.volume, 8);
+});
