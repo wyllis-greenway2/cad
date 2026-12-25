@@ -6611,6 +6611,8 @@ export const BN: Record<string, string> = {
   "Click the angle, type 90, then press Enter.": "কোণে ক্লিক করুন, 90 টাইপ করুন, তারপর Enter চাপুন।",
   "a cut added earlier in the history divided this face again, so only one piece was changed: check which one": "ইতিহাসে আগে যোগ করা একটি কাট এই তলটিকে আবার ভাগ করেছে, তাই শুধু একটি টুকরা বদলানো হয়েছে: কোনটি তা দেখে নিন",
   "a cut added earlier in the history divided this face again: check which piece the sketch is on": "ইতিহাসে আগে যোগ করা একটি কাট এই তলটিকে আবার ভাগ করেছে: স্কেচটি কোন টুকরোয় আছে দেখে নিন",
+  "this face was saved under an older name: check it is the one you meant": "এই তলটি পুরোনো নামে সংরক্ষিত হয়েছিল: দেখে নিন এটিই আপনার বোঝানো তল কিনা",
+  "two bodies have this edge in the same place: check which one was changed": "এই প্রান্তটি দুটি বডির একই জায়গায় আছে: কোনটি বদলানো হয়েছে দেখে নিন",
   "a cut added earlier in the history divided this face again: check which piece {0} is on": "ইতিহাসে আগে যোগ করা একটি কাট এই তলটিকে আবার ভাগ করেছে: {0} কোন টুকরোয় আছে দেখে নিন",
   "a cut added earlier in the history divided this face again: choose the face again": "ইতিহাসের আগের দিকে যোগ করা একটি কাট এই তলটিকে আবার ভাগ করেছে: তলটি আবার বেছে নিন",
   "the pieces of this face were not level with each other: each was moved by the same distance from where it was": "এই তলের টুকরাগুলো একই উচ্চতায় ছিল না: প্রতিটিকে তার জায়গা থেকে সমান দূরত্বে সরানো হয়েছে",

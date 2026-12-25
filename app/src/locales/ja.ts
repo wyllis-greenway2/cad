@@ -6611,6 +6611,8 @@ export const JA: Record<string, string> = {
   "Click the angle, type 90, then press Enter.": "角度をクリックし、90 と入力して Enter を押します。",
   "a cut added earlier in the history divided this face again, so only one piece was changed: check which one": "履歴の前の方に追加されたカットがこの面をさらに分割したため、1 つの部分だけを変更しました。どれか確認してください",
   "a cut added earlier in the history divided this face again: check which piece the sketch is on": "履歴の前の方に追加されたカットがこの面をさらに分割しました。スケッチがどの部分にあるか確認してください",
+  "this face was saved under an older name: check it is the one you meant": "この面は古い名前で保存されています：意図した面か確認してください",
+  "two bodies have this edge in the same place: check which one was changed": "2つのボディがこのエッジを同じ位置に持っています。どちらが変更されたか確認してください",
   "a cut added earlier in the history divided this face again: check which piece {0} is on": "履歴の前のほうに追加したカットがこの面を再び分割しました: {0} がどの部分にあるか確認してください",
   "a cut added earlier in the history divided this face again: choose the face again": "履歴の前のほうに追加したカットがこの面をさらに分割しました: 面を選び直してください",
   "the pieces of this face were not level with each other: each was moved by the same distance from where it was": "この面の各部分は高さがそろっていなかったため、それぞれ元の位置から同じ距離だけ動かしました",

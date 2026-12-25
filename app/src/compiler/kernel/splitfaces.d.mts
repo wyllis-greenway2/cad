@@ -2,3 +2,5 @@
 export interface SplitName { name: string; kind?: string; n: number[]; c: number[]; also?: string[]; lo?: number[]; hi?: number[]; split?: [string, string][] }
 export function piecesOf<T extends SplitName>(names: readonly T[] | undefined, name: string, cuts: readonly string[], order: ReadonlyMap<string, number> | undefined): { faces: T[]; unsure: boolean; kin: T[] };
 export function pieceUnder<T extends SplitName>(got: { faces: T[]; unsure: boolean; kin: T[] }, n: readonly number[], points: readonly (readonly number[])[], level: number): { follow?: T; apart?: true; stay?: true } | null;
+export const TURNED_BACK: string;
+export function turnedBack<T extends SplitName>(names: readonly T[] | undefined, name: string, n: readonly number[] | undefined, at?: readonly number[], of?: string): string | null;

@@ -6611,6 +6611,8 @@ export const DE: Record<string, string> = {
   "Click the angle, type 90, then press Enter.": "Klicke auf den Winkel, tippe 90 und drücke Enter.",
   "a cut added earlier in the history divided this face again, so only one piece was changed: check which one": "ein früher im Verlauf eingefügter Schnitt hat diese Fläche erneut geteilt, deshalb wurde nur ein Teilstück geändert: prüfe, welches",
   "a cut added earlier in the history divided this face again: check which piece the sketch is on": "ein früher im Verlauf eingefügter Schnitt hat diese Fläche erneut geteilt: prüfe, auf welchem Teilstück die Skizze liegt",
+  "this face was saved under an older name: check it is the one you meant": "diese Fläche wurde unter einem älteren Namen gespeichert: prüfe, ob es die gemeinte ist",
+  "two bodies have this edge in the same place: check which one was changed": "zwei Körper haben diese Kante an derselben Stelle: prüfe, welcher geändert wurde",
   "a cut added earlier in the history divided this face again: check which piece {0} is on": "ein früher im Verlauf eingefügter Schnitt hat diese Fläche erneut geteilt: prüfe, auf welchem Teilstück {0} liegt",
   "a cut added earlier in the history divided this face again: choose the face again": "ein früher im Verlauf eingefügter Schnitt hat diese Fläche erneut geteilt: wähle die Fläche neu",
   "the pieces of this face were not level with each other: each was moved by the same distance from where it was": "die Teilstücke dieser Fläche lagen nicht auf gleicher Höhe: jedes wurde um dieselbe Strecke von seiner Lage aus verschoben",

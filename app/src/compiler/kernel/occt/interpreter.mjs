@@ -48,8 +48,8 @@ import { reshape } from "./reshape.mjs";
 import { findCrossing } from "./selfcross.mjs";
 import { stage, beginStages, endStages } from "./stages.mjs";
 import { fuseMany, deepCopy, watchRounds, recordLineage, clearLineage, lineageOf } from "./booleans.mjs"; // (the library's fuse, cut and intersect, made once instead of twice)
-import { piecesOf, pieceUnder, UNSURE_SKETCH } from "../splitfaces.mjs";
-import { clearNameCaches, turnedAbout, nameFaces, surfacesOf, refOfName, namedEdgeRefs, figureRoles, edgeEnds, edgeRoles, shellRoles, combineRoles, revolveRoles, loftRoles, sweepRoles, sweptRoles, endTangent, creaseOf } from "./facenames.mjs";
+import { piecesOf, pieceUnder, turnedBack, TURNED_BACK, UNSURE_SKETCH } from "../splitfaces.mjs";
+import { clearNameCaches, turnedAbout, nameFaces, surfacesOf, refOfName, namedEdgeRefs, turnedBackEdge, figureRoles, edgeEnds, edgeRoles, shellRoles, combineRoles, revolveRoles, loftRoles, sweepRoles, sweptRoles, endTangent, creaseOf } from "./facenames.mjs";
 import { lumpsOf, lumpAt, lumpOf, lumpsByName, trackBodies, moveMarkers, cameFrom, box as boxOf, quickBox, solidKey, BOX_SLACK } from "./bodies.mjs";
 
 /** The imported solids scaled about the origin by `op.scale` and then placed: `op.place` "center" brings the middle of their box to the origin, "floor" brings the middle of the box to the z axis and the bottom to z = 0 (a part that sits on the build plate). */
@@ -1727,8 +1727,9 @@ const OPS = {
         // (`op.on.via`, `dec_feature_feature_repeat`, `in_2704`: the sketch of a feature placed again by a repeat. Its face is the face of the feature it copies, so the face is looked for with that feature's own
         // plane (`via.origin`, `via.normal`), and what the face moved by is carried to this copy's place by the repeat's own turn or reflection (`via.turn`, row by row); what is said back is the feature's own move)
         const via = op.on.via ?? null;
-        let found = refOfName(names, op.on.name), apart = false, unsure = false, inferred = false, stay = false;
         const n = via ? via.normal : op.frame.normal, from = via ? via.origin : origin;
+        const renamed = turnedBack(names, op.on.name, n, from); // (a pocket floor saved under its old name)
+        let found = refOfName(names, renamed ?? op.on.name), apart = false, unsure = false, inferred = false, stay = false;
         // (the face in pieces, `dec_split_face_both_pieces`: level with each other they are one plane and the sketch goes with it; else it has no one plane to go with, stays, and says so)
         if (op.on.cuts && names) {
           const got = piecesOf(names, op.on.name, op.on.cuts, ctx.order), pieces = got.faces.map((m) => refOfName([m], m.name));
@@ -1758,6 +1759,7 @@ const OPS = {
             const xs = xDir.map((v, k) => v - along * fn[k]), xl = Math.hypot(...xs);
             if (xl > 0) { origin = origin.map((v, k) => v + off * fn[k]); xDir = xs.map((v) => v / xl); normal = fn; }
           }
+          if (renamed) doubt = TURNED_BACK;
           if (unsure || inferred) doubt = UNSURE_SKETCH;
         } else if (names) adrift = found ? "turned" : "gone";
       }
@@ -5383,6 +5385,17 @@ function sameOfStep(op, ctx) {
   } catch { /* (the step says why itself, as before) */ }
   return null;
 }
+/** The one body the faces named by the lines of a round or a chamfer are on (each line `A|B`, each face saying its body); null when they do not say, or say two. */
+function bodyOfLines(op, ctx, from) {
+  if (op.type !== "edgeMod") return null;
+  try {
+    const faces = from.faceNames ?? [], of = new Set();
+    for (const r of linesOfStep(op, ctx)) for (const side of (r.name ?? "").replace(/#\d+$/, "").split("|")) of.add((faces.find((m) => m.name === side) ?? faces.find((m) => m.also?.includes(side)))?.body);
+    return of.size === 1 ? [...of][0] ?? null : null;
+  } catch { return null; }
+}
+/** What is said of a round or a chamfer whose lines two bodies have in the same place, when the step does not say for certain which one. */
+const TWO_BODIES_LINE = "two bodies have this edge in the same place: check which one was changed";
 /** Which way the faces of `solid` that the line `ref` lies between face at the line's middle (outward, sorted, written as in an edge's signature); empty when the solid has no such line. */
 function sidesOfLine(solid, ref) {
   const edge = edgesOf(solid).find((e) => edgeMatches(e, ref));
@@ -5465,6 +5478,25 @@ function namedOnBody(op, ctx, results) {
     }
   } catch { /* (the step says why itself, as before) */ }
   return op;
+}
+/**
+ * A step saved while the floor of a pocket went by its kept cutter's face name (`turnedBack`): the step with its faces and lines named as the body names them now, and whether anything was renamed, which is said
+ * (`TURNED_BACK`). `op` itself when nothing was.
+ */
+function namedNow(op, results) {
+  const from = op.target ? results.get(op.target)?.value : null;
+  if (from?.kind !== "solid" || !from.faceNames) return { op, renamed: false };
+  let renamed = false;
+  const one = (r) => {
+    if (!r?.name) return r;
+    const name = r.mid ? turnedBackEdge(from.edgeNames, r) : turnedBack(from.faceNames, r.name, r.n, r.point, op.ofBody);
+    if (!name) return r;
+    renamed = true;
+    return { ...r, name };
+  };
+  const out = { ...op };
+  for (const k of ["ref", "refs", "keep", "face"]) if (op[k] && typeof op[k] === "object") out[k] = Array.isArray(op[k]) ? op[k].map(one) : one(op[k]);
+  return renamed ? { op: out, renamed } : { op, renamed };
 }
 /** Where the face or the lines a step names by lasting names are in the whole model now, for choosing its body (`run`; first for a step that says its body, `in_2803`, after review, and since `in_3037` for any step with names); null when it names none that way or they cannot be read. */
 function placesNow(op, ctx) {
@@ -5561,9 +5593,21 @@ function runOn(op0, ctx, results) {
     const same = own >= 0 && !face ? sameOfStep(op, ctx) : null;
     const alike = same ? alikeOfStep(op, ctx) : null;
     const fit = face ? faceFit(face) : wall ? wallFit(wall) : undefined;
-    const here = lumpAt(from.shape, probes[0], fit, own, same, alike);
+    let here = lumpAt(from.shape, probes[0], fit, own, same, alike);
+    // (a kept cutter and the pocket it cut have their edges in the same place, and the place alone took either: the lines' names say which body they are on. A step that says another body than its names keeps
+    // to what it says; where it does not say both ways alike, that is said)
+    let byName = false, twice = false;
+    const named = here ? bodyOfLines(op, ctx, from) : null, there = named !== null ? lumpOf(from.shape, from.markers, named) : null;
+    if (there) {
+      const has = sameOfStep(op, ctx);
+      if (has && has(there.lump) === 0 && from.markers.some((m) => { const other = m.id === named ? null : lumpOf(from.shape, from.markers, m.id); return other && other.index !== there.index && has(other.lump) === 0; })) {
+        if (here.index !== there.index && (!op.ofBody || op.ofBody === named)) { here = there; byName = true; }
+        twice = op.ofBody ? op.ofBody !== named : byName; // (not where the place and the names agree)
+      }
+    }
+    const said2 = (value) => (twice && value.kind === "solid" ? { ...value, doubt: allDoubts([TWO_BODIES_LINE, value.doubt]) } : value);
     // (only when everything the step names is in that one body: edges of two bodies are rounded together, on the whole shape)
-    if (here && (face || wall || probes.every((p) => lumpAt(from.shape, p, undefined, own, same, alike)?.lump.hashCode === here.lump.hashCode))) {
+    if (here && (byName || face || wall || probes.every((p) => lumpAt(from.shape, p, undefined, own, same, alike)?.lump.hashCode === here.lump.hashCode))) {
       const only = { ...ctx, get: (id, kind) => (id === op.target ? { kind: "solid", shape: here.lump.clone(), markers: [] } : ctx.get(id, kind)) };
       op = apartScale(op, from, here.index);
       const value = OPS[op.type](op.together ? { ...op, together: undefined } : op, only);
@@ -5577,9 +5621,9 @@ function runOn(op0, ctx, results) {
       // not always say: of two bodies in the same place both points are in both, and where a pull made the body so much lower that its old middle is outside it, that point is in the other body, which
       // took its name. A step that does not say its body, every one saved before, names the bodies by their points as it did, that fault included.)
       const lumps = lumpsOf(from.shape);
-      const pins = own >= 0 && here.index === own ? from.markers.flatMap((m) => {
-        if (!Number.isInteger(m.lump) || m.lump === own || !lumps[m.lump] || solidKey(lumps[m.lump]) !== m.key) return [];
-        return [{ id: m.id, key: solidKey(rest[m.lump - (m.lump > own ? 1 : 0)]) }];
+      const pins = byName || (own >= 0 && here.index === own) ? from.markers.flatMap((m) => {
+        if (!Number.isInteger(m.lump) || m.lump === here.index || !lumps[m.lump] || solidKey(lumps[m.lump]) !== m.key) return [];
+        return [{ id: m.id, key: solidKey(rest[m.lump - (m.lump > here.index ? 1 : 0)]) }];
       }) : [];
       const said = pins.length ? { pins } : {};
       // (the one body is cut away whole: the others stay; they went with it, `in_270`, `in_2689`. `gone` is the name of the body that went, so that its marker is not handed on: with it, the one body left took the name of
@@ -5587,7 +5631,7 @@ function runOn(op0, ctx, results) {
       if (value.kind === "empty" && rest.length) { const gone = from.markers.find((m) => m.lump === here.index)?.id; return doubted({ kind: "solid", shape: makeCompound(rest), ...(gone ? { gone } : {}), ...said, ...(value.through !== undefined ? { through: value.through } : {}), ...(value.walls ? { walls: value.walls } : {}), note: "this cut one body away whole; the other bodies stay", ...(value.doubt ? { doubt: value.doubt } : {}) }); }
       // (`worked`: the one body this step was made on, the others being as they were: for the names of the faces, `nameFaces`)
       const worked = from.markers.find((m) => m.lump === here.index)?.id;
-      return value.kind === "solid" ? doubted({ ...value, ...said, ...(worked !== undefined ? { worked } : {}), shape: makeCompound([...rest, ...lumpsOf(value.shape)]) }) : value;
+      return value.kind === "solid" ? said2(doubted({ ...value, ...said, ...(worked !== undefined ? { worked } : {}), shape: makeCompound([...rest, ...lumpsOf(value.shape)]) })) : value;
     }
   }
   return doubted(OPS[op.type](apartScale(op, from, null), ctx));
@@ -5912,7 +5956,8 @@ export function compile(graph, quick = false, enough = null) {
       const freshRoles = () => (graph.names && (op.type === "extrude" || op.type === "revolve" || op.type === "loft" || op.type === "sweep") ? new Map() : null);
       ctx.roleFigs = freshRoles();
       if (!quick && failed.has(key)) { kernelStats.failuresKept++; throw failed.get(key); } // (found out before, from the same body and the same numbers)
-      const said = namedOnBody(op, ctx, results); // (the step as it reads on the body it says it is on: `op` itself for every step but one made on two faces in the same place, `in_2803`)
+      const now = namedNow(op, results); // (a pocket floor saved under its old name is named as the body names it now)
+      const said = namedOnBody(now.op, ctx, results); // (the step as it reads on the body it says it is on: `op` itself for every step but one made on two faces in the same place, `in_2803`)
       ctx.keptTool = ctx.asUsed = false;
       let value;
       // A kept prism is tried as it was built. A few cuts come out broken with it and whole with the one an earlier boolean has had (`ring-through`, depth 3.5): when a step that took a kept prism fails or comes
@@ -5942,6 +5987,7 @@ export function compile(graph, quick = false, enough = null) {
       }
       draftMade = { calls: 0, left: null };
       if (!quick) drafts.delete(key);
+      if (now.renamed && value.kind === "solid") value = { ...value, doubt: allDoubts([TURNED_BACK, value.doubt]) };
       const stagesOf = endStages();
       if (value.kind === "solid") {
         // which bodies the result has, by the markers of the body it was made from (moved with it if this was a move)

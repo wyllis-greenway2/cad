@@ -6611,6 +6611,8 @@ export const SV: Record<string, string> = {
   "Click the angle, type 90, then press Enter.": "Klicka på vinkeln, skriv 90 och tryck sedan på Enter.",
   "a cut added earlier in the history divided this face again, so only one piece was changed: check which one": "ett snitt som lagts till tidigare i historiken delade den här ytan igen, så bara en del ändrades: kontrollera vilken",
   "a cut added earlier in the history divided this face again: check which piece the sketch is on": "ett snitt som lagts till tidigare i historiken delade den här ytan igen: kontrollera vilken del skissen ligger på",
+  "this face was saved under an older name: check it is the one you meant": "den här ytan sparades under ett äldre namn: kontrollera att det är den du menade",
+  "two bodies have this edge in the same place: check which one was changed": "två kroppar har den här kanten på samma plats: kontrollera vilken som ändrades",
   "a cut added earlier in the history divided this face again: check which piece {0} is on": "ett snitt som lagts till tidigare i historiken delade den här ytan igen: kontrollera vilken bit {0} ligger på",
   "a cut added earlier in the history divided this face again: choose the face again": "ett snitt som lagts till tidigare i historiken har delat den här ytan igen: välj ytan igen",
   "the pieces of this face were not level with each other: each was moved by the same distance from where it was": "delarna av den här ytan låg inte i samma nivå: var och en flyttades lika långt från där den var",

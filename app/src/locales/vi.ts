@@ -6611,6 +6611,8 @@ export const VI: Record<string, string> = {
   "Click the angle, type 90, then press Enter.": "Nhấn góc, gõ 90, rồi nhấn Enter.",
   "a cut added earlier in the history divided this face again, so only one piece was changed: check which one": "một đường cắt thêm vào phần trước của lịch sử đã chia mặt này lần nữa, nên chỉ một mảnh được thay đổi: hãy kiểm tra mảnh nào",
   "a cut added earlier in the history divided this face again: check which piece the sketch is on": "một đường cắt thêm vào phần trước của lịch sử đã chia mặt này lần nữa: hãy kiểm tra bản phác đang ở mảnh nào",
+  "this face was saved under an older name: check it is the one you meant": "mặt này được lưu với tên cũ: hãy kiểm tra đúng là mặt bạn muốn",
+  "two bodies have this edge in the same place: check which one was changed": "hai khối có cạnh này ở cùng một chỗ: hãy kiểm tra khối nào đã được sửa",
   "a cut added earlier in the history divided this face again: check which piece {0} is on": "một nhát cắt được thêm trước đó trong lịch sử đã chia mặt này lần nữa: hãy kiểm tra {0} nằm trên mảnh nào",
   "a cut added earlier in the history divided this face again: choose the face again": "một đường cắt thêm vào phần trước của lịch sử đã chia mặt này lần nữa: hãy chọn lại mặt",
   "the pieces of this face were not level with each other: each was moved by the same distance from where it was": "các mảnh của mặt này không cùng độ cao: mỗi mảnh được dời cùng một khoảng từ vị trí của nó",

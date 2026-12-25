@@ -6611,6 +6611,8 @@ export const EN: readonly string[] = [
   "Click the angle, type 90, then press Enter.",
   "a cut added earlier in the history divided this face again, so only one piece was changed: check which one",
   "a cut added earlier in the history divided this face again: check which piece the sketch is on",
+  "this face was saved under an older name: check it is the one you meant",
+  "two bodies have this edge in the same place: check which one was changed",
   "a cut added earlier in the history divided this face again: check which piece {0} is on",
   "a cut added earlier in the history divided this face again: choose the face again",
   "the pieces of this face were not level with each other: each was moved by the same distance from where it was",

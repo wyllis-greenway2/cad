@@ -6611,6 +6611,8 @@ export const TR: Record<string, string> = {
   "Click the angle, type 90, then press Enter.": "Açıya tıkla, 90 yaz, sonra Enter'a bas.",
   "a cut added earlier in the history divided this face again, so only one piece was changed: check which one": "geçmişe daha önceye eklenen bir kesim bu yüzeyi yeniden böldü, bu yüzden yalnızca bir parça değiştirildi: hangisi olduğunu kontrol edin",
   "a cut added earlier in the history divided this face again: check which piece the sketch is on": "geçmişe daha önceye eklenen bir kesim bu yüzeyi yeniden böldü: eskizin hangi parçada olduğunu kontrol edin",
+  "this face was saved under an older name: check it is the one you meant": "bu yüz eski bir adla kaydedilmiş: kastettiğiniz yüz olduğunu kontrol edin",
+  "two bodies have this edge in the same place: check which one was changed": "iki gövdede bu kenar aynı yerde: hangisinin değiştiğini kontrol et",
   "a cut added earlier in the history divided this face again: check which piece {0} is on": "geçmişte daha önceye eklenen bir kesim bu yüzeyi yeniden böldü: {0} hangi parçada, kontrol edin",
   "a cut added earlier in the history divided this face again: choose the face again": "geçmişte daha öncesine eklenen bir kesim bu yüzü yeniden böldü: yüzü yeniden seçin",
   "the pieces of this face were not level with each other: each was moved by the same distance from where it was": "bu yüzeyin parçaları aynı seviyede değildi: her biri bulunduğu yerden aynı mesafe kadar taşındı",

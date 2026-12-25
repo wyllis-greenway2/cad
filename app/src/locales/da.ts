@@ -6611,6 +6611,8 @@ export const DA: Record<string, string> = {
   "Click the angle, type 90, then press Enter.": "Klik på vinklen, skriv 90, og tryk derefter på Enter.",
   "a cut added earlier in the history divided this face again, so only one piece was changed: check which one": "et snit tilføjet tidligere i historikken delte denne flade igen, så kun ét stykke blev ændret: tjek hvilket",
   "a cut added earlier in the history divided this face again: check which piece the sketch is on": "et snit tilføjet tidligere i historikken delte denne flade igen: tjek hvilket stykke skitsen ligger på",
+  "this face was saved under an older name: check it is the one you meant": "denne flade blev gemt under et ældre navn: kontrollér, at det er den, du mente",
+  "two bodies have this edge in the same place: check which one was changed": "to legemer har denne kant på samme sted: tjek hvilket der blev ændret",
   "a cut added earlier in the history divided this face again: check which piece {0} is on": "et snit tilføjet tidligere i historikken delte denne flade igen: tjek hvilket stykke {0} ligger på",
   "a cut added earlier in the history divided this face again: choose the face again": "et snit, der blev tilføjet tidligere i historikken, har delt denne flade igen: vælg fladen igen",
   "the pieces of this face were not level with each other: each was moved by the same distance from where it was": "stykkerne af denne flade lå ikke i samme niveau: hvert blev flyttet lige langt fra hvor det var",

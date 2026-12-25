@@ -6611,6 +6611,8 @@ export const ZHTW: Record<string, string> = {
   "Click the angle, type 90, then press Enter.": "點擊角度，輸入 90，然後按 Enter。",
   "a cut added earlier in the history divided this face again, so only one piece was changed: check which one": "歷程中較前面新增的切割再次分開了這個面，因此只變更了其中一塊：請檢查是哪一塊",
   "a cut added earlier in the history divided this face again: check which piece the sketch is on": "歷程中較前面新增的切割再次分開了這個面：請檢查草圖在哪一塊上",
+  "this face was saved under an older name: check it is the one you meant": "此面是用舊名稱儲存的：請檢查它是否是你要的面",
+  "two bodies have this edge in the same place: check which one was changed": "兩個實體在同一位置都有這條邊：請檢查變更的是哪一個",
   "a cut added earlier in the history divided this face again: check which piece {0} is on": "在歷史中較早處加入的切割再次分割了此面：請檢查{0}在哪一塊上",
   "a cut added earlier in the history divided this face again: choose the face again": "在歷程記錄前面加入的切割再次分割了這個面：請重新選擇該面",
   "the pieces of this face were not level with each other: each was moved by the same distance from where it was": "這個面的各塊高度不一致：每一塊都從原位置移動了相同的距離",

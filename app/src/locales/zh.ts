@@ -6611,6 +6611,8 @@ export const ZH: Record<string, string> = {
   "Click the angle, type 90, then press Enter.": "点击角度，输入 90，然后按 Enter。",
   "a cut added earlier in the history divided this face again, so only one piece was changed: check which one": "历史中靠前位置新增的切割再次分开了这个面，因此只更改了其中一块：请检查是哪一块",
   "a cut added earlier in the history divided this face again: check which piece the sketch is on": "历史中靠前位置新增的切割再次分开了这个面：请检查草图在哪一块上",
+  "this face was saved under an older name: check it is the one you meant": "此面是用旧名称保存的：请检查它是否是你要的面",
+  "two bodies have this edge in the same place: check which one was changed": "两个实体在同一位置都有这条边：请检查改动的是哪一个",
   "a cut added earlier in the history divided this face again: check which piece {0} is on": "在历史中较早处添加的切割再次分割了此面：请检查{0}在哪一块上",
   "a cut added earlier in the history divided this face again: choose the face again": "在历史记录前面添加的切割再次分割了这个面：请重新选择该面",
   "the pieces of this face were not level with each other: each was moved by the same distance from where it was": "这个面的各块高度不一致：每一块都从原位置移动了相同的距离",

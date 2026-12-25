@@ -6611,6 +6611,8 @@ export const FI: Record<string, string> = {
   "Click the angle, type 90, then press Enter.": "Napsauta kulmaa, kirjoita 90 ja paina Enter.",
   "a cut added earlier in the history divided this face again, so only one piece was changed: check which one": "historiaan aiemmin lisätty leikkaus jakoi tämän pinnan uudelleen, joten vain yhtä palaa muutettiin: tarkista mitä",
   "a cut added earlier in the history divided this face again: check which piece the sketch is on": "historiaan aiemmin lisätty leikkaus jakoi tämän pinnan uudelleen: tarkista, millä palalla luonnos on",
+  "this face was saved under an older name: check it is the one you meant": "tämä pinta tallennettiin vanhalla nimellä: tarkista, että se on tarkoittamasi",
+  "two bodies have this edge in the same place: check which one was changed": "kahdella kappaleella on tämä reuna samassa kohdassa: tarkista, kumpaa muutettiin",
   "a cut added earlier in the history divided this face again: check which piece {0} is on": "historiaan aiemmin lisätty leikkaus jakoi tämän pinnan uudelleen: tarkista, millä palalla {0} on",
   "a cut added earlier in the history divided this face again: choose the face again": "historiaan aiemmaksi lisätty leikkaus jakoi tämän pinnan uudelleen: valitse pinta uudelleen",
   "the pieces of this face were not level with each other: each was moved by the same distance from where it was": "tämän pinnan palat eivät olleet samassa tasossa: kutakin siirrettiin saman verran omalta paikaltaan",

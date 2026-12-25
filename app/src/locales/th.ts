@@ -6611,6 +6611,8 @@ export const TH: Record<string, string> = {
   "Click the angle, type 90, then press Enter.": "คลิกมุม พิมพ์ 90 แล้วกด Enter",
   "a cut added earlier in the history divided this face again, so only one piece was changed: check which one": "การตัดที่เพิ่มไว้ก่อนหน้าในประวัติแบ่งหน้านี้อีกครั้ง จึงเปลี่ยนเพียงชิ้นเดียว: ตรวจดูว่าเป็นชิ้นใด",
   "a cut added earlier in the history divided this face again: check which piece the sketch is on": "การตัดที่เพิ่มไว้ก่อนหน้าในประวัติแบ่งหน้านี้อีกครั้ง: ตรวจว่าสเกตช์อยู่บนชิ้นไหน",
+  "this face was saved under an older name: check it is the one you meant": "ผิวหน้านี้บันทึกไว้ด้วยชื่อเก่า: ตรวจสอบว่าเป็นผิวหน้าที่คุณต้องการ",
+  "two bodies have this edge in the same place: check which one was changed": "มีสองบอดีที่มีขอบนี้อยู่ตำแหน่งเดียวกัน: ตรวจว่าบอดีใดถูกเปลี่ยน",
   "a cut added earlier in the history divided this face again: check which piece {0} is on": "การตัดที่เพิ่มไว้ก่อนหน้าในประวัติแบ่งผิวนี้อีกครั้ง: ตรวจว่า {0} อยู่บนชิ้นไหน",
   "a cut added earlier in the history divided this face again: choose the face again": "รอยตัดที่เพิ่มไว้ก่อนหน้าในประวัติได้แบ่งผิวหน้านี้อีกครั้ง: เลือกผิวหน้าใหม่",
   "the pieces of this face were not level with each other: each was moved by the same distance from where it was": "ชิ้นส่วนของหน้านี้ไม่ได้อยู่ระดับเดียวกัน: แต่ละชิ้นถูกย้ายเป็นระยะเท่ากันจากตำแหน่งเดิม",

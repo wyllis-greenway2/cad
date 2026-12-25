@@ -6611,6 +6611,8 @@ export const NL: Record<string, string> = {
   "Click the angle, type 90, then press Enter.": "Klik op de hoek, typ 90 en druk op Enter.",
   "a cut added earlier in the history divided this face again, so only one piece was changed: check which one": "een eerder in de geschiedenis toegevoegde snede heeft dit vlak opnieuw gedeeld, dus is maar één stuk gewijzigd: controleer welk",
   "a cut added earlier in the history divided this face again: check which piece the sketch is on": "een eerder in de geschiedenis toegevoegde snede heeft dit vlak opnieuw gedeeld: controleer op welk stuk de schets ligt",
+  "this face was saved under an older name: check it is the one you meant": "dit vlak is onder een oudere naam opgeslagen: controleer of het het bedoelde vlak is",
+  "two bodies have this edge in the same place: check which one was changed": "twee lichamen hebben deze rand op dezelfde plek: controleer welk is gewijzigd",
   "a cut added earlier in the history divided this face again: check which piece {0} is on": "een eerder in de geschiedenis toegevoegde snede heeft dit vlak opnieuw verdeeld: controleer op welk stuk {0} ligt",
   "a cut added earlier in the history divided this face again: choose the face again": "een snede die eerder in de geschiedenis is toegevoegd, heeft dit vlak opnieuw verdeeld: kies het vlak opnieuw",
   "the pieces of this face were not level with each other: each was moved by the same distance from where it was": "de stukken van dit vlak lagen niet op gelijke hoogte: elk is over dezelfde afstand verplaatst vanaf waar het was",

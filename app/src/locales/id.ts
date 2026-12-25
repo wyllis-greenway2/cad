@@ -6611,6 +6611,8 @@ export const ID: Record<string, string> = {
   "Click the angle, type 90, then press Enter.": "Klik sudutnya, ketik 90, lalu tekan Enter.",
   "a cut added earlier in the history divided this face again, so only one piece was changed: check which one": "potongan yang ditambahkan lebih awal dalam riwayat membagi muka ini lagi, jadi hanya satu bagian yang diubah: periksa yang mana",
   "a cut added earlier in the history divided this face again: check which piece the sketch is on": "potongan yang ditambahkan lebih awal dalam riwayat membagi muka ini lagi: periksa di bagian mana sketsa berada",
+  "this face was saved under an older name: check it is the one you meant": "muka ini disimpan dengan nama lama: periksa apakah ini yang Anda maksud",
+  "two bodies have this edge in the same place: check which one was changed": "dua badan memiliki tepi ini di tempat yang sama: periksa mana yang diubah",
   "a cut added earlier in the history divided this face again: check which piece {0} is on": "potongan yang ditambahkan lebih awal dalam riwayat membagi muka ini lagi: periksa di bagian mana {0} berada",
   "a cut added earlier in the history divided this face again: choose the face again": "potongan yang ditambahkan lebih awal dalam riwayat telah membagi bidang ini lagi: pilih bidangnya lagi",
   "the pieces of this face were not level with each other: each was moved by the same distance from where it was": "bagian-bagian muka ini tidak sama tinggi: masing-masing dipindahkan sejauh jarak yang sama dari tempatnya",

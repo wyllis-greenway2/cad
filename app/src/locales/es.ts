@@ -6611,6 +6611,8 @@ export const ES: Record<string, string> = {
   "Click the angle, type 90, then press Enter.": "Haz clic en el ángulo, escribe 90 y pulsa Enter.",
   "a cut added earlier in the history divided this face again, so only one piece was changed: check which one": "un corte añadido antes en el historial volvió a dividir esta cara, así que solo se cambió un trozo: comprueba cuál",
   "a cut added earlier in the history divided this face again: check which piece the sketch is on": "un corte añadido antes en el historial volvió a dividir esta cara: comprueba en qué trozo está el boceto",
+  "this face was saved under an older name: check it is the one you meant": "esta cara se guardó con un nombre anterior: comprueba que es la que querías",
+  "two bodies have this edge in the same place: check which one was changed": "dos cuerpos tienen esta arista en el mismo sitio: comprueba cuál se cambió",
   "a cut added earlier in the history divided this face again: check which piece {0} is on": "un corte añadido antes en el historial volvió a dividir esta cara: comprueba en qué trozo está {0}",
   "a cut added earlier in the history divided this face again: choose the face again": "un corte añadido antes en el historial ha vuelto a dividir esta cara: elige la cara de nuevo",
   "the pieces of this face were not level with each other: each was moved by the same distance from where it was": "los trozos de esta cara no estaban al mismo nivel: cada uno se movió la misma distancia desde donde estaba",

@@ -6611,6 +6611,8 @@ export const CS: Record<string, string> = {
   "Click the angle, type 90, then press Enter.": "Klikněte na úhel, zadejte 90 a stiskněte Enter.",
   "a cut added earlier in the history divided this face again, so only one piece was changed: check which one": "řez přidaný dříve v historii tuto plochu znovu rozdělil, proto se změnil jen jeden kus: zkontrolujte který",
   "a cut added earlier in the history divided this face again: check which piece the sketch is on": "řez přidaný dříve v historii tuto plochu znovu rozdělil: zkontrolujte, na kterém kusu je náčrt",
+  "this face was saved under an older name: check it is the one you meant": "tato plocha byla uložena pod starším názvem: zkontrolujte, zda je to ta, kterou jste měli na mysli",
+  "two bodies have this edge in the same place: check which one was changed": "tuto hranu mají na stejném místě dvě tělesa: zkontroluj, které se změnilo",
   "a cut added earlier in the history divided this face again: check which piece {0} is on": "řez přidaný dříve v historii tuto plochu znovu rozdělil: zkontrolujte, na kterém kusu je {0}",
   "a cut added earlier in the history divided this face again: choose the face again": "řez přidaný dříve v historii tuto plochu znovu rozdělil: vyberte plochu znovu",
   "the pieces of this face were not level with each other: each was moved by the same distance from where it was": "kusy této plochy nebyly ve stejné úrovni: každý se posunul o stejnou vzdálenost od svého místa",

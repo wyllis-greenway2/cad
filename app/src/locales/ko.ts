@@ -6611,6 +6611,8 @@ export const KO: Record<string, string> = {
   "Click the angle, type 90, then press Enter.": "각도를 클릭하고 90을 입력한 뒤 Enter를 누르세요.",
   "a cut added earlier in the history divided this face again, so only one piece was changed: check which one": "기록 앞쪽에 추가한 컷이 이 면을 다시 나누어 한 조각만 바뀌었습니다. 어느 조각인지 확인하세요",
   "a cut added earlier in the history divided this face again: check which piece the sketch is on": "기록 앞쪽에 추가한 컷이 이 면을 다시 나누었습니다. 스케치가 어느 조각에 있는지 확인하세요",
+  "this face was saved under an older name: check it is the one you meant": "이 면은 이전 이름으로 저장되었습니다: 의도한 면이 맞는지 확인하세요",
+  "two bodies have this edge in the same place: check which one was changed": "두 바디의 이 모서리가 같은 위치에 있습니다: 어느 것이 변경되었는지 확인하세요",
   "a cut added earlier in the history divided this face again: check which piece {0} is on": "기록 앞쪽에 추가한 컷이 이 면을 다시 나눴습니다: {0}이(가) 어느 조각에 있는지 확인하세요",
   "a cut added earlier in the history divided this face again: choose the face again": "기록의 앞쪽에 추가한 컷이 이 면을 다시 나눴습니다: 면을 다시 선택하세요",
   "the pieces of this face were not level with each other: each was moved by the same distance from where it was": "이 면의 조각들은 높이가 같지 않아 각각 있던 자리에서 같은 거리만큼 옮겼습니다",

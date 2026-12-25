@@ -6611,6 +6611,8 @@ export const HI: Record<string, string> = {
   "Click the angle, type 90, then press Enter.": "कोण पर क्लिक करें, 90 टाइप करें, फिर Enter दबाएँ।",
   "a cut added earlier in the history divided this face again, so only one piece was changed: check which one": "इतिहास में पहले जोड़ी गई कटाई ने इस सतह को फिर बाँट दिया, इसलिए केवल एक टुकड़ा बदला गया: जाँचें कि कौन सा",
   "a cut added earlier in the history divided this face again: check which piece the sketch is on": "इतिहास में पहले जोड़ी गई कटाई ने इस सतह को फिर बाँट दिया: जाँचें कि स्केच किस टुकड़े पर है",
+  "this face was saved under an older name: check it is the one you meant": "यह फलक पुराने नाम से सहेजा गया था: जाँचें कि यह वही है जो आप चाहते थे",
+  "two bodies have this edge in the same place: check which one was changed": "दो बॉडी का यह किनारा एक ही जगह पर है: जाँच लें कि कौन सी बदली गई",
   "a cut added earlier in the history divided this face again: check which piece {0} is on": "इतिहास में पहले जोड़ी गई कटाई ने इस सतह को फिर बाँट दिया: जाँचें कि {0} किस टुकड़े पर है",
   "a cut added earlier in the history divided this face again: choose the face again": "इतिहास में पहले जोड़े गए एक कट ने इस फलक को फिर से बाँट दिया है: फलक दोबारा चुनें",
   "the pieces of this face were not level with each other: each was moved by the same distance from where it was": "इस सतह के टुकड़े एक स्तर पर नहीं थे: हर टुकड़ा अपनी जगह से समान दूरी तक खिसकाया गया",
