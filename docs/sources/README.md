@@ -530,3 +530,9 @@ All `searched`; pages not opened. 245 addresses, one per row of `niche_pain.md`,
 | Source | Status | Used for | Recorded in |
 |---|---|---|---|
 | github.com (DylanRothko/3d-Pen-One, brianjo/modpen); printables.com 160063; fountainpennetwork.com 317250; buildcad.ai; kashikigata.com; otaru-kigata.com; b-mall.ne.jp; astoetik.com; beritajatim.com; journal.itk.ac.id; etd.repository.ugm.ac.id; cgtrader.com (ski buckle); yeggi.com; stlfinder.com; jeccomposites.com; kah.design; precisionsaddletree.com; researchgate.net (saddle tree) | searched | existing solutions | `niche_pain.md` |
+
+## Launch position (`in_3503`, 2026-12-25)
+
+| Source | Status | Used for | Recorded in |
+|---|---|---|---|
+| autodesk.com Fusion personal; bnb3d.eu; tomshardware.com, 3dprint.com, 3dprintingindustry.com (Etsy creativity standards); appbreakup.com and findmy3dprinter.com (Onshape); saaspicks.org (Shapr3D, Plasticity prices); 3dcentral.ca; sovol3d.com and uavmodel.com (printer clearances) | searched | sellers' licence limits and fit pain | `q_first_customer_and_route` |

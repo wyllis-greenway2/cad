@@ -14712,3 +14712,6 @@ The answer to "Should I look into the older fault where a saved file can reopen 
 (answering "Shall I run a targeted test of the new keys?")
 
 > Test the keys
+
+## in_3503 — 2026-12-25 — directive
+> hmm this seems pretty sparse, so let me ask you, if you were to launch this cad app, how would you do it? Take some time and think about it and see if you can figure out a specific position, market niche to first launch, something with good grip because it is really needed.
