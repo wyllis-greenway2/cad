@@ -6,12 +6,15 @@ import { t } from "../shared/i18n.ts";
 export interface DoctorBarView { curves: number; moved: number; after: boolean; /** nothing to smooth: the mesh is only to be made a solid part */ fine: boolean }
 export interface DoctorBarHandlers { show(after: boolean): void; apply(): void; close(): void }
 
+/** The words for what was found: one surface is said as one. */
+export const restoredSaid = (curves: number, moved: number): string => (curves === 1 ? t("1 curved surface restored, edges move up to {0} mm", Number(moved.toPrecision(2))) : t("{0} curved surfaces restored, edges move up to {1} mm", curves, Number(moved.toPrecision(2))));
+
 export function createDoctorBar(host: HTMLElement, h: DoctorBarHandlers) {
   const bar = document.createElement("div");
   bar.style.cssText = floatingBarCss(settings.assembly.barLiftPx) + ";flex-wrap:wrap;justify-content:center;max-width:94vw";
   bar.setAttribute("data-doctor-bar", "");
   const words = document.createElement("div");
-  words.style.cssText = "flex:0 0 100%;text-align:center";
+  words.style.cssText = "flex:0 0 100%;min-width:0;text-align:center;white-space:normal"; // (the sentence wraps: the pill itself does not, so on a phone it ran off both sides)
   const said = document.createElement("div"), how = document.createElement("div");
   how.textContent = "Tap a teal surface to keep it as it was. Amber is left as it was";
   how.style.opacity = ".7";
@@ -36,7 +39,7 @@ export function createDoctorBar(host: HTMLElement, h: DoctorBarHandlers) {
     update(v: DoctorBarView | null) {
       if (!v) { bar.style.display = "none"; return; }
       bar.style.display = "flex";
-      said.textContent = v.fine ? t("This mesh is already fine: it can be made a solid part you can edit") : t("{0} curved surfaces restored, edges move up to {1} mm", v.curves, Number(v.moved.toPrecision(2)));
+      said.textContent = v.fine ? t("This mesh is already fine: it can be made a solid part you can edit") : restoredSaid(v.curves, v.moved);
       for (const e of [how, before, after]) e.style.display = v.fine ? "none" : "";
       apply.textContent = v.fine ? "Make solid" : "Apply";
       apply.title = v.fine ? "Make this part a solid" : "Make this part the restored solid";
