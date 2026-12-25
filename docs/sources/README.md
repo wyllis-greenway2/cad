@@ -536,3 +536,9 @@ All `searched`; pages not opened. 245 addresses, one per row of `niche_pain.md`,
 | Source | Status | Used for | Recorded in |
 |---|---|---|---|
 | autodesk.com Fusion personal; bnb3d.eu; tomshardware.com, 3dprint.com, 3dprintingindustry.com (Etsy creativity standards); appbreakup.com and findmy3dprinter.com (Onshape); saaspicks.org (Shapr3D, Plasticity prices); 3dcentral.ca; sovol3d.com and uavmodel.com (printer clearances) | searched | sellers' licence limits and fit pain | `q_first_customer_and_route` |
+
+## Shop, configurator and body measuring (`in_3510`, 2026-12-25)
+
+| Source | Status | Used for | Recorded in |
+|---|---|---|---|
+| apps.shopify.com/shapediver-3d-configurators; capterra.com (ShapeDiver); eyedex.co; amaspace.co; 3dlook.ai/pricing; saaspartout.com; zedaq.ai; dev.to (arkadiuss); makerworld.com/en/faq; printport3d.com; sellthatprint.com; windowsforum.com | searched | existing configurators, marketplaces, body measuring | `idea_list.md` |
