@@ -10989,3 +10989,7 @@ The comparison of restored parts with their originals, finished (7 shapes, 23 li
 
 ## Handoff 3036
 `in_3477`: the splitter rebuilt round draggable cut planes (`dec_split_screen`): one largest size, − / + per direction, grips, Cut and Move cuts. **Run, as the owner asked:** typecheck, layers, check_i18n, check_words, check_docs, and browser scripts on `npm run dev` with cylinders: open, drag to the limit, Cut, add and remove planes, model changed then Update split, Export pieces (STL read back: pieces and dowels only), the split kept through the project text. Fixed from them: a saved split could lose its cut if opened before the model was worked out; export included the part. **Not checked:** restoring after a page reload, a touch screen, a mesh or imported part, many pieces. Dowels stay 5 mm and look tiny on a large part. **Next:** the owner tries it.
+
+## Handoff 3037 — 2026-12-25
+
+`in_3478`: checked what trim and box users actually need; both rated too hopefully before (note in `niche_rivals.md`). No app code, no tests; `check_docs` run.

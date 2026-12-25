@@ -486,3 +486,9 @@ All `searched`; pages not opened, not kept. Loose stand-ins only, none counts th
 | Source | Status | Used for | Recorded in |
 |---|---|---|---|
 | tooltrace.ai; a.wholelottanothing.org; tracetoforge.com; garagejournal.com; slabwise.com; stoneworld.com; eng-tips.com; williamsnhussey.com; woodweb.com; radioworld.com; community.element14.com; electricquilt.com; quiltingboard.com; forum.vectric.com; ponoko.com; delphiglass.com; dfly.com; leatherworker.net; github.com/crnlsp/leathercad; cookiecad.com; g2.com (Pacdora); trustpilot.com/review/pacdora.com; boxshot.com; packhelp.com; therpf.com; 405th.com; gumroad.com (Armorsmith); blocklayer.com; bikecad.ca; hypertherm.com; capterra.com (Design2Fab, VinylMaster); apps.apple.com; indiehackers.com (CaldereriaOnline); theupholsteryforum.com; discourse.mcneel.com; dpi.nsw.gov.au; tepari.com; swingdesign.com; signs101.com | searched | current tools, prices, complaints | `niche_rivals.md` |
+
+## Trim and box workflows (`in_3478`)
+
+| Source | Status | Used for | Recorded in |
+|---|---|---|---|
+| authenticmoulding.com; wooduchoose.com; makebespoke.com; mouldingsone.com; williamsnhussey.com; whitehill-tools.com; shop.leitz.org; woodshopnews.com; gentlever.com; boxdielines.com; easyboxpackaging.com; onocustomboxes.com; print247.us | searched | how a trim profile is copied and a box dieline made | `niche_rivals.md` |
