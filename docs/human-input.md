@@ -14674,3 +14674,8 @@ An idea and a question about which jobs need CAD.
 (answering "Shall I mend the keys and add dowel size and clearance settings?")
 
 > Mend the keys
+
+## in_3497 — 2026-12-25 — approval
+Answering "Should I fix the Cleanup freeze first?" (`dec_scan_part`).
+
+> Fix the Cleanup freeze

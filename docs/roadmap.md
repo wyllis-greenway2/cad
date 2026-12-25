@@ -436,4 +436,4 @@ Seven tests fail the same way **before** the round limit of `in_2513`/`in_2520` 
 
 - **Pinned 2026-12-23 (not looked into):** after extruding the ring from the inner sketch to the body edge on the cad_90 model, two overlapping areas made of body-edge pieces are listed on that plane (the piece walking in `operation/regions.ts`).
 
-- **Pinned 2026-12-25, Scan part on real photos (`dec_scan_part`, not mended):** the Cleanup step (`snap` in `compiler/phototrace.mjs`) takes up to 20 s and holds the page; no way to pick which object in a photo; the view does not move to the new sketch; glare and pale areas are taken for background.
+- **Pinned 2026-12-25, Scan part on real photos (`dec_scan_part`, not mended):** the Cleanup step took up to 20 s and held the page (mended since, not yet run); no way to pick which object in a photo; the view does not move to the new sketch; glare and pale areas are taken for background.

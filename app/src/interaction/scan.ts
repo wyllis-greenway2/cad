@@ -1,7 +1,7 @@
 // Scan part (`dec_scan_part`): a photo of a flat part becomes an ordinary sketch. The photo is traced once; the Cleanup dial lays changes
 // over the trace, and what they made true is written as the sketch's own constraints. Nothing here touches the page.
 import { photoTrace } from "./enginefiles.ts";
-import type { ScanPiece, Traced } from "./enginefiles.ts";
+import type { ScanPiece, ScanResult } from "./enginefiles.ts";
 import { sketchCommand, importPlane } from "./importfile.ts";
 import { run, scene as sceneOf, selection, type Session } from "./session.ts";
 import type { Command } from "../operation/commands.ts";
@@ -9,27 +9,9 @@ import type { Relation } from "../operation/scene.ts";
 import { formatId, type Ref } from "../shared/ref.ts";
 
 type V = [number, number];
-/** The width the trace is worked in; the sketch is scaled to the width typed. */
-const TRACE_MM = 100;
 /** The dial's steps: 0 is as measured. */
 export const CLEANUPS = ["As measured", "Tidy", "Designed", "Idealized"] as const;
-
-export interface ScanResult { pieces: ScanPiece[]; /** each piece as points on the photo, to draw over it */ lines: V[][]; level: number }
-
-export function tracePhoto(photo: { data: Uint8ClampedArray; w: number; h: number }): Traced | null {
-  return photoTrace.run({ planes: photoTrace.blur(photo.data, photo.w, photo.h), w: photo.w, h: photo.h, widthMm: TRACE_MM });
-}
-
-export function cleanUp(traced: Traced, level: number): ScanResult {
-  const reach = photoTrace.reach(level, traced.tol);
-  const ops = level ? photoTrace.snap(traced.shapes, traced.tol, { shape: reach, size: reach, position: reach }) : [];
-  const pieces = photoTrace.build(traced.shapes, ops, traced.tol);
-  // the way back from the drawing to the photo: a turn, a flip and a scale, found from three points
-  const o = traced.toSketch([0, 0]), x = traced.toSketch([1, 0]), y = traced.toSketch([0, 1]);
-  const a = x[0] - o[0], b = y[0] - o[0], c = x[1] - o[1], d = y[1] - o[1], det = a * d - b * c;
-  const onPhoto = ([px, py]: V): V => [(d * (px - o[0]) - b * (py - o[1])) / det, (a * (py - o[1]) - c * (px - o[0])) / det];
-  return { pieces, lines: pieces.map((p) => photoTrace.sample(p).map(onPhoto)), level };
-}
+export type { ScanResult };
 
 const near = (a: number, b: number): boolean => Math.abs(a - b) < 1e-6;
 const dist = (a: V, b: V): number => Math.hypot(a[0] - b[0], a[1] - b[1]);

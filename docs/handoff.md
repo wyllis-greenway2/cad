@@ -11099,3 +11099,7 @@ The owner approved keeping the "Keep it" button (`in_3491`); `dec_keep_unsure_ch
 
 ## Handoff 3064
 `in_3496`: mended the splitter's keys (`splitGrid`, `jointArea`, `flatJoint`, `roundJoint` in the interpreter): places from the real joint area, a count of joints with no dowel in the panel, fields for dowel width, depth and hole clearance. **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** nothing of the new key code has run; no tests or page checks (not asked for). **Next:** when allowed, rerun the parts of the last testing session (tubes, 3 mm plate, core with slices, a large count for speed).
+
+## Handoff 3065 — 2026-12-25
+
+`in_3497`: the Scan part freeze: trace and cleanup in `scan-worker.ts` (`scan-async.ts`, `compiler/scantrace.ts`); `offTrace` and `deviation` skip runs that cannot matter and stop early. Meant to give the same drawing as before; **not run**, speed not measured. Checked: typecheck, i18n, words, layers, snaps, docs.
