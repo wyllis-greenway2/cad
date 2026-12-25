@@ -1521,7 +1521,7 @@ export const EN: readonly string[] = [
   "Flat ramp angle",
   "Flat with ramp",
   "Fold or open this window",
-  "Fold this message away",
+  "Dismiss this message",
   "Fold this window away, without closing it",
   "Follows the fingers",
   "Follows {0}: type another formula, or a number to let it go",

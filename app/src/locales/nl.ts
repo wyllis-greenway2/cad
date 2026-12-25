@@ -1521,7 +1521,7 @@ export const NL: Record<string, string> = {
   "Flat ramp angle": "Hoek van de vlakke helling",
   "Flat with ramp": "Vlak met helling",
   "Fold or open this window": "Dit venster inklappen of openen",
-  "Fold this message away": "Dit bericht wegklappen",
+  "Dismiss this message": "Dit bericht sluiten",
   "Fold this window away, without closing it": "Dit venster wegklappen, zonder het te sluiten",
   "Follows the fingers": "Volgt de vingers",
   "Follows {0}: type another formula, or a number to let it go": "Volgt {0}: typ een andere formule, of een getal om het los te laten",

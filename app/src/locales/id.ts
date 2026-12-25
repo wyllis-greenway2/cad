@@ -1521,7 +1521,7 @@ export const ID: Record<string, string> = {
   "Flat ramp angle": "Sudut tanjakan datar",
   "Flat with ramp": "Datar dengan tanjakan",
   "Fold or open this window": "Lipat atau buka jendela ini",
-  "Fold this message away": "Lipat pesan ini",
+  "Dismiss this message": "Tutup pesan ini",
   "Fold this window away, without closing it": "Lipat jendela ini, tanpa menutupnya",
   "Follows the fingers": "Mengikuti jari",
   "Follows {0}: type another formula, or a number to let it go": "Mengikuti {0}: ketik rumus lain, atau angka untuk melepaskannya",

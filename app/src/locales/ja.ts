@@ -1521,7 +1521,7 @@ export const JA: Record<string, string> = {
   "Flat ramp angle": "平らなランプの角度",
   "Flat with ramp": "ランプ付きフラット",
   "Fold or open this window": "このウィンドウを折りたたむ/開く",
-  "Fold this message away": "このメッセージを折りたたむ",
+  "Dismiss this message": "このメッセージを閉じる",
   "Fold this window away, without closing it": "このウィンドウを閉じずに折りたたむ",
   "Follows the fingers": "指に追従",
   "Follows {0}: type another formula, or a number to let it go": "{0}に追従:別の式を入力するか、数値を入力して解除します",

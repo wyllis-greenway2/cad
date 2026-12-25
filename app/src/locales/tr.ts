@@ -1521,7 +1521,7 @@ export const TR: Record<string, string> = {
   "Flat ramp angle": "Düz rampa açısı",
   "Flat with ramp": "Rampalı düz",
   "Fold or open this window": "Bu pencereyi katla ya da aç",
-  "Fold this message away": "Bu iletiyi katla",
+  "Dismiss this message": "Bu iletiyi kapat",
   "Fold this window away, without closing it": "Bu pencereyi kapatmadan katla",
   "Follows the fingers": "Parmakları izler",
   "Follows {0}: type another formula, or a number to let it go": "{0} öğesini izler: başka bir formül yazın ya da bırakmak için bir sayı",

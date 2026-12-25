@@ -1521,7 +1521,7 @@ export const DA: Record<string, string> = {
   "Flat ramp angle": "Vinkel på flad rampe",
   "Flat with ramp": "Flad med rampe",
   "Fold or open this window": "Fold eller åbn dette vindue",
-  "Fold this message away": "Fold denne besked væk",
+  "Dismiss this message": "Luk denne besked",
   "Fold this window away, without closing it": "Fold dette vindue væk uden at lukke det",
   "Follows the fingers": "Følger fingrene",
   "Follows {0}: type another formula, or a number to let it go": "Følger {0}: skriv en anden formel, eller et tal for at slippe den",

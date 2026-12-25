@@ -262,6 +262,17 @@ export function textButton(label: string, o: { tone?: "plain" | "primary"; on?: 
   if (o.click) b.addEventListener("click", o.click);
   return b;
 }
+/** The cross that dismisses one message (`in_3488`): a small mark after its words, as large as a finger needs. */
+export function messageCross(dismiss: () => void): HTMLElement {
+  const x = document.createElement("span");
+  x.title = "Dismiss this message"; x.setAttribute("role", "button"); x.setAttribute("aria-label", "Dismiss this message");
+  x.innerHTML = iconSvg("cross");
+  x.style.cssText = `display:inline-flex;flex:none;align-items:center;justify-content:center;vertical-align:middle;width:${COARSE ? TOUCH_MIN : 30}px;height:${COARSE ? 36 : 26}px;margin:-6px -6px -6px ${SPACE.tight};cursor:pointer;color:${C.faded};opacity:.8`;
+  x.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); });
+  x.addEventListener("click", (e) => { e.stopPropagation(); dismiss(); });
+  return x;
+}
+
 /** The red icon beside the words of an error: the words themselves are the ink (`dec_control_styles`). A warning that is not an error carries the amber `badge` with the same icon. */
 export function warnMark(): HTMLSpanElement {
   const mark = document.createElement("span");
