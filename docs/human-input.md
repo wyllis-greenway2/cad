@@ -14650,13 +14650,30 @@ Answering "Do you want to keep the \"Keep it\" button?" (the button that clears 
 
 > Keep that button
 
-## in_3492 — 2026-12-25 — approval
+## in_3492 — 2026-12-25 — directive
+
+After a status report on face naming that listed what can still go wrong and suggested starting with mates, which store no face names.
+
+> close the gaps, start with mates
+
+## in_3493 — 2026-12-25 — approval
+
+Answering "May I run the related tests and browser checks (not the full suite) for this work too?", by choosing the offered answer.
+
+> Yes, related tests
+
+## in_3494 — 2026-12-25 — directive
+An idea and a question about which jobs need CAD.
+
+> I think there is another thread to pull here, because some of this stuff you would use cad for and some you wouldn't. How do we define that line? Wouldn't you mostly use cad for anything that would need to be manufactured on a machine? Basically anything you would either need gcode from or an stl file for 3d printing, or a 3d model to request a factory to build for you, some of this stuff doesn't really seem like that. Which actually brings me to a new idea, it seems like there might be an under served area in lots of niches for people who need traced templates for hand cutting, either plywood panels with jigsaw, or cloth with scissors, etc, but what they need is large accurate patterns not for machines at all. So Maybe we could offer some way to use a home office printer to print out patterns that can be stitched together? like for example a large curve line that could be stitched together via little alignment dots on each sheet to align with the next and once all the sheets are taped together you get large patterns? You would probably need some ability to set reference points too in order to get the scale just right because printers probably all have little unique quirks about margins and changing scale on you. Or maybe it could help do all the math for you to plane out whole patterns with a simple recipe you could follow yourself by just giving you a central dot, and then angles and distances to all the other dots that you can then trace together to get your pattern etc? What do you think?
+
+## in_3495 — 2026-12-25 — approval
 
 After the AI went over the overnight choices it thought the owner should see (`docs/reviews/overnight_choices_2026-12-25.md`). The open questions there, question 3 among them, are not answered by this.
 
 > okay thank you for your work! All the choices look good I think, what next?
 
-## in_3493 — 2026-12-25 — directive
+## in_3496 — 2026-12-25 — directive
 
 The answer to "Should I build the skip-the-broken-step fix while you try the app?" (question 3 of `in_3488`). The AI had described it: today one step that cannot be done takes down everything that depends on it; first build the rest anyway and mark the broken step, then add a way to see why and pick the object again.
 
