@@ -11000,3 +11000,7 @@ The comparison of restored parts with their originals, finished (7 shapes, 23 li
 
 ## Handoff 3039
 `in_3480`: pie-slice cuts in the splitter (`dec_split_screen`; `splitSlices` in the interpreter, `splitscreen.ts`). **Run:** typecheck, layers, check_i18n, check_words, check_docs, and a browser script on two cylinders: slices, turn, core, 6 and 8 slices, axis X, back to flat planes, each cut with dowels, no errors. Found and fixed: axis across a tall cylinder gave 48 slices. **Not checked:** a part with a shaft hole or not round, export and Update split with slices, a touch screen. **Next:** the owner tries it.
+
+## Handoff 3040 — 2026-12-25
+
+The corner step of the last fix broke pulls on the restored tab washer; a corner is now moved only where it lands on all its surfaces. Rerun on the final code (node scripts, not the app): 36 of 37 meshes convert (the shaft coupler does not, as before; M64 not tried). Tab washer 0 differences. Remaining differences from the originals: screws, bearing and the filleted block and post, where mostly the restored part accepts a change the original refuses. Open, asked: an inward push of a fillet face past its radius removes the whole body, on drawn parts too.
