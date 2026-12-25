@@ -162,7 +162,7 @@ export function meshWithClearances<M extends Mesh>(scenes: readonly Scene[], mes
 }
 
 /** The face selected with a clearance, whose pull arrow is up: where its true surface and its clearance are pointed at, and the size the clearance surface has (in mm). Null otherwise. */
-export function faceWithClearance(scene: Scene, selection: readonly Ref[], op: Op | null, gizmo: Gizmo | null): { reference: Vec3; clearance: Vec3; size: number } | null {
+export function faceWithClearance(scene: Scene, selection: readonly Ref[], op: Op | null, gizmo: Gizmo | null): { reference: Vec3; clearance: Vec3; size: number; face: readonly number[] } | null {
   if (op?.kind !== "pushpull" || op.parts.length !== 1 || selection.length !== 1 || selection[0] !== op.parts[0]) return null;
   const face = scene.parts[selection[0]!];
   const amount = face && face.kind === "plane" ? clearanceOf(scene, face) : 0;
@@ -170,5 +170,43 @@ export function faceWithClearance(scene: Scene, selection: readonly Ref[], op: O
   if (!amount || !from || !to) return null;
   const length = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]) || 1;
   const out = [0, 1, 2].map((i) => from[i]! + ((to[i]! - from[i]!) / length) * amount) as unknown as Vec3;
-  return { reference: from, clearance: out, size: sizeShown({ ...op, value: (valueOf(op) ?? 0) + amount, typed: "" }) ?? amount };
+  const drawn = sceneWithClearances(scene).parts[selection[0]!];
+  return { face: drawn?.kind === "plane" ? drawn.mesh ?? [] : [], reference: from, clearance: out, size: sizeShown({ ...op, value: (valueOf(op) ?? 0) + amount, typed: "" }) ?? amount };
+}
+
+/** how far to the side of the pull arrow the clearance's arrow stands, and the least that is worth moving, px */
+const ASIDE = 90, ASIDE_LEAST = 30;
+/**
+ * The point of the clearance surface its own arrow touches: to the side of the pull arrow (which lies along `n` through `at`), so the two do not lie on each other when the clearance surface is on the
+ * arrow's side. `face`: that surface's triangles; `page`: where a point is on the screen. `at` itself when the surface has no room to either side.
+ */
+export function asideOf(at: Vec3, n: Vec3, face: readonly number[], page: (p: Vec3) => [number, number] | null): Vec3 {
+  const side = crossOf(n, Math.abs(n[2]) < 0.9 * Math.hypot(...n) ? [0, 0, 1] : [1, 0, 0]);
+  const u = side.map((x) => x / (Math.hypot(...side) || 1)) as unknown as Vec3;
+  const w = crossOf(n, u), v = w.map((x) => x / (Math.hypot(...w) || 1)) as unknown as Vec3; // (u, v: along the surface at the point)
+  const plus = (a: Vec3, b: Vec3, k: number): Vec3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+  const o = page(at), a = page(plus(at, u, 1)), b = page(plus(at, v, 1)), m = page(plus(at, n, 1 / (Math.hypot(...n) || 1)));
+  if (!o || !a || !b || !m) return at;
+  const ax = a[0] - o[0], ay = a[1] - o[1], bx = b[0] - o[0], by = b[1] - o[1];
+  const l = Math.hypot(m[0] - o[0], m[1] - o[1]);
+  const across: [number, number] = l > 1e-6 ? [-(m[1] - o[1]) / l, (m[0] - o[0]) / l] : [1, 0]; // (on the screen, square to the arrow)
+  const det = ax * by - ay * bx;
+  if (Math.abs(det) < 1e-6) return at; // (the surface seen edge on)
+  const ku = (across[0] * by - across[1] * bx) / det, kv = (ax * across[1] - ay * across[0]) / det; // (the way along the surface that goes one pixel across)
+  let best = at, far = ASIDE_LEAST;
+  for (const sign of [1, -1]) {
+    const want = plus(plus(at, u, sign * ASIDE * ku), v, sign * ASIDE * kv);
+    let near = Infinity, on: Vec3 | null = null; // (the point of the surface nearest to the one wanted)
+    for (let i = 0; i + 8 < face.length; i += 9) {
+      const t = [0, 3, 6].map((k) => [face[i + k]!, face[i + k + 1]!, face[i + k + 2]!] as unknown as Vec3);
+      const s = shares(want, t);
+      const q = [0, 1, 2].map((j) => s[0] * t[0]![j]! + s[1] * t[1]![j]! + s[2] * t[2]![j]!) as unknown as Vec3;
+      const d = Math.hypot(...minus(want, q));
+      if (d < near) { near = d; on = q; }
+    }
+    const p = on && page(on);
+    const gone = p ? Math.abs((p[0] - o[0]) * across[0] + (p[1] - o[1]) * across[1]) : 0;
+    if (gone > far) { far = gone; best = on!; }
+  }
+  return best;
 }

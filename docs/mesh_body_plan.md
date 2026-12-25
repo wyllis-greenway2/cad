@@ -1,6 +1,6 @@
 # Build plan: mesh bodies and carved faces
 
-**The AI's plan (`q_organic_shapes`), written 2026-12-25. **Approved with all four recommendations (`in_3551`, `dec_mesh_bodies`).**** What it rests on was tried in
+**The AI's plan (`q_organic_shapes`), written 2026-12-25. **Approved with all four recommendations (`in_3553`, `dec_mesh_bodies`).**** What it rests on was tried in
 `prototypes/carved-box` (its README has the numbers), in Node, not in the page.
 
 ## What a person gets
@@ -14,6 +14,12 @@ base, split, keyed and printed. Later, a face of an exact part can carry a carvi
 3. **Nothing happens to triangles unasked**, and what a clean-up removes is said.
 4. **Saved files open as before.** An `importMesh` step already in a file builds the triangle-faced exact solid it does today.
 5. **An operation that cannot work on a mesh body says so**; it never quietly does something else.
+
+## Built (2026-12-25), none of it run
+Stages 1 to 5 are written in `app/`: typecheck, translation, word, layer and record checks pass; no test or page check has run and nobody has tried it.
+- Stage 0: no throwaway page; `prototypes/mesh-sizes` makes the two files to time in the app itself.
+- Stage 4: crumbs and smoothing are two numbers on the import's History step (0 until typed); large holes are filled at import; sealed air is said.
+- Stage 5: Carve face (flutes, bands, dimples, diamond grooves, a picture). Brush strokes are not made. Every part of the body lying in the carved face's plane is carved.
 
 ## For the owner to decide before stage 1
 | # | Question | Recommended |

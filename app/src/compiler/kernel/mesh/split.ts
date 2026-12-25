@@ -79,6 +79,10 @@ export function splitMesh(body: Manifold, op: KernelOp, surfaces: Surfaces): Mes
     for (const blade of blades) { const next = cut.subtract(blade); if (cut !== body) cut.delete(); cut = next; blade.delete(); }
     const solids = lumps(cut);
     tooMany(solids.length);
+    if (op.inplace) { // (the Part cutter, `dec_part_cutter`: the pieces stay where they are, in the place of the body)
+      if (solids.length < 2) throw new Error("that line does not cut through the part");
+      return { pieces: solids };
+    }
     const back = unit(draw[0]!.d).map((x) => -x);
     const at: number[][] = [];
     solids.forEach((shape, i) => {

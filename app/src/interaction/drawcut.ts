@@ -7,7 +7,7 @@ import { squareSide } from "./slicefit.ts";
 /** A line drawn: its points (measured from the body's low corner), the way the cut goes, whether it comes back to its start, and how far each open end is run on so that it leaves the part. */
 export interface Stroke { d: Vec3; p: Vec3[]; c?: boolean; e?: [number, number] }
 export type SnapKind = "point" | "corner" | "edge" | "angle" | "free";
-export interface Snap { at: Vec3; kind: SnapKind }
+export interface Snap { at: Vec3; kind: SnapKind; /** the drawn points it is lined up with */ from?: Vec3[] }
 
 export interface Picture {
   mesh: { vertices: ArrayLike<number>; triangles: ArrayLike<number> };
@@ -67,7 +67,7 @@ const size = (pic: Picture): number => Math.hypot(...[0, 1, 2].map((k) => pic.bo
  * The point of the part under the pointer, snapped as a sketch snaps: to a point already drawn, a corner or the middle of an edge, the middle of the part as seen, a straight direction from the last point (every
  * 15 degrees on the screen, and along the world's axes), with the edge it runs into, or an edge. Null where the pointer is not on the part and near nothing of it.
  */
-export function snapAt(pic: Picture, view: Looking, x: number, y: number, drawn: readonly Vec3[], last: Vec3 | null): Snap | null {
+export function snapAt(pic: Picture, view: Looking, x: number, y: number, drawn: readonly Vec3[], last: Vec3 | null, before: Vec3 | null = null): Snap | null {
   const onPart = (px: number, py: number): Vec3 | null => { const r = view.ray(px, py), far = hit(pic, r.o, r.d); return far === null ? null : add(r.o, scale(r.d, far)); };
   const seen = (p: Vec3): boolean => {
     const [px, py] = view.project(p), r = view.ray(px, py), far = hit(pic, r.o, r.d);
@@ -100,38 +100,61 @@ export function snapAt(pic: Picture, view: Looking, x: number, y: number, drawn:
   const [mx, my] = view.project(middle);
   if (Math.hypot(mx - x, my - y) <= 10) { const at = onPart(mx, my); if (at) return { at, kind: "corner" }; }
 
-  if (last) {
-    const [lx, ly] = view.project(last), long = Math.hypot(x - lx, y - ly);
-    if (long > 20) {
-      const ways: [number, number][] = Array.from({ length: 24 }, (_, i) => [Math.cos((i * Math.PI) / 12), Math.sin((i * Math.PI) / 12)]);
-      for (let a = 0; a < 3; a++) {
-        const to: [number, number, number] = [last[0], last[1], last[2]];
-        to[a] = to[a]! + size(pic) * 0.1;
-        const [tx, ty] = view.project(to), n = Math.hypot(tx - lx, ty - ly);
-        if (n > 4) ways.unshift([(tx - lx) / n, (ty - ly) / n], [-(tx - lx) / n, -(ty - ly) / n]); // (an axis wins over a round angle as near)
-      }
-      let best: { way: [number, number]; off: number; run: number } | null = null;
-      for (const way of ways) {
-        const run = (x - lx) * way[0] + (y - ly) * way[1], away = Math.abs((x - lx) * way[1] - (y - ly) * way[0]);
-        if (run > 0 && away <= 7 && (!best || away < best.off - 0.5)) best = { way, off: away, run };
-      }
-      if (best) {
-        // where that direction runs into an edge near the pointer, the point is on the edge
-        let cross2: { at: Vec3; far: number } | null = null;
-        for (const [a, b] of sides) {
-          const [ax, ay] = view.project(a), [bx, by] = view.project(b), ex = bx - ax, ey = by - ay, det = best.way[0] * -ey + best.way[1] * ex;
-          if (Math.abs(det) < 1e-9) continue;
-          const run = ((ax - lx) * -ey + (ay - ly) * ex) / det, f = (best.way[0] * (ay - ly) - best.way[1] * (ax - lx)) / det;
-          if (f < 0 || f > 1 || run <= 0) continue;
-          const far = Math.hypot(lx + best.way[0] * run - x, ly + best.way[1] * run - y);
-          const at = add(a, scale(sub(b, a), f));
-          if (far <= 12 && (!cross2 || far < cross2.far) && seen(at)) cross2 = { at, far };
-        }
-        if (cross2) return { at: cross2.at, kind: "edge" };
-        const at = onPart(lx + best.way[0] * best.run, ly + best.way[1] * best.run);
-        if (at) return { at, kind: "angle" };
-      }
+  // lined up: with the last point (level, upright, every 15 degrees, along a world axis, on from the line before or square to it, along or square to the edge it is on) and with every other point drawn (level,
+  // upright, along an axis), so that a line can be put flat against itself. Two at once meet where they cross.
+  interface Guide { from: Vec3; o: readonly [number, number]; u: readonly [number, number]; own: boolean }
+  const guides: Guide[] = [];
+  const lead = (from: Vec3, ux: number, uy: number, own: boolean): void => { const n = Math.hypot(ux, uy); if (n > 1e-6) guides.push({ from, o: view.project(from), u: [ux / n, uy / n], own }); };
+  const axes = (from: Vec3, own: boolean): void => {
+    const [fx, fy] = view.project(from);
+    for (let a = 0; a < 3; a++) {
+      const to: [number, number, number] = [from[0], from[1], from[2]];
+      to[a] = to[a]! + size(pic) * 0.1;
+      const [tx, ty] = view.project(to);
+      if (Math.hypot(tx - fx, ty - fy) > 4) lead(from, tx - fx, ty - fy, own);
     }
+  };
+  if (last) {
+    axes(last, true); // (first: an axis wins over a round angle as near)
+    const [lx, ly] = view.project(last);
+    for (const p of drawn) if (Math.hypot(...sub(p, before ?? last)) < 1e-6 && before) { const [bx, by] = view.project(before); lead(last, lx - bx, ly - by, true); lead(last, by - ly, lx - bx, true); break; }
+    for (const [a, b] of sides) {
+      const [ax, ay] = view.project(a), [bx, by] = view.project(b), ex = bx - ax, ey = by - ay, n = Math.hypot(ex, ey);
+      if (n < 8) continue;
+      const f = Math.max(0, Math.min(1, ((lx - ax) * ex + (ly - ay) * ey) / (n * n)));
+      if (Math.hypot(ax + ex * f - lx, ay + ey * f - ly) <= 4) { lead(last, ex, ey, true); lead(last, -ey, ex, true); }
+    }
+    for (let k = 0; k < 12; k++) lead(last, Math.cos((k * Math.PI) / 12), Math.sin((k * Math.PI) / 12), true);
+  }
+  for (const p of drawn) if (!last || Math.hypot(...sub(p, last)) > 1e-6) { axes(p, false); lead(p, 1, 0, false); lead(p, 0, 1, false); }
+
+  const off2 = (g: Guide): number => Math.abs((x - g.o[0]) * g.u[1] - (y - g.o[1]) * g.u[0]);
+  const near = guides.filter((g) => off2(g) <= 7 && Math.hypot(x - g.o[0], y - g.o[1]) > 14).sort((a, b) => Number(b.own) - Number(a.own) || (off2(a) - off2(b) > 0.5 ? 1 : off2(b) - off2(a) > 0.5 ? -1 : 0));
+  const main = near[0];
+  if (main) {
+    const run = (x - main.o[0]) * main.u[0] + (y - main.o[1]) * main.u[1];
+    let to: [number, number] = [main.o[0] + main.u[0] * run, main.o[1] + main.u[1] * run];
+    const from = [main.from];
+    for (const g of near.slice(1)) { // (and lined up with another point too, where the two cross near the pointer)
+      const det = main.u[0] * g.u[1] - main.u[1] * g.u[0];
+      if (Math.abs(det) < 0.2 || Math.hypot(...sub(g.from, main.from)) < 1e-6) continue;
+      const k = ((g.o[0] - main.o[0]) * g.u[1] - (g.o[1] - main.o[1]) * g.u[0]) / det, meet: [number, number] = [main.o[0] + main.u[0] * k, main.o[1] + main.u[1] * k];
+      if (Math.hypot(meet[0] - x, meet[1] - y) <= 10) { to = meet; from.push(g.from); break; }
+    }
+    if (from.length === 1) { // where that direction runs into an edge near the pointer, the point is on the edge
+      let met: { at: Vec3; far: number } | null = null;
+      for (const [a, b] of sides) {
+        const [ax, ay] = view.project(a), [bx, by] = view.project(b), ex = bx - ax, ey = by - ay, det = main.u[0] * -ey + main.u[1] * ex;
+        if (Math.abs(det) < 1e-9) continue;
+        const k = ((ax - main.o[0]) * -ey + (ay - main.o[1]) * ex) / det, f = (main.u[0] * (ay - main.o[1]) - main.u[1] * (ax - main.o[0])) / det;
+        if (f < 0 || f > 1) continue;
+        const far = Math.hypot(main.o[0] + main.u[0] * k - x, main.o[1] + main.u[1] * k - y), at = add(a, scale(sub(b, a), f));
+        if (far <= 12 && (!met || far < met.far) && seen(at)) met = { at, far };
+      }
+      if (met) return { at: met.at, kind: "edge", from };
+    }
+    const at = onPart(to[0], to[1]);
+    if (at) return { at, kind: "angle", from };
   }
 
   let edge: { at: Vec3; far: number } | null = null;
@@ -202,4 +225,65 @@ export function oversize(mesh: Picture["mesh"], boxes: readonly { min: readonly 
     const t = triangles({ mesh, edges: [], box: b });
     return ![0, 1, 2].some((a) => b.max[a]! - b.min[a]! <= max + 0.01 && squareSide(t.map((p) => [p[(a + 1) % 3]!, p[(a + 2) % 3]!] as const), max + 0.01) <= max + 0.01);
   }).length;
+}
+
+/** A line being drawn: its points, and the way the cut goes once the second is down. */
+export interface Pen { pts: Vec3[]; d: Vec3 | null }
+export interface Line { pts: Vec3[]; d: Vec3; closed: boolean }
+export interface Penned { pen: Pen | null; /** the line that was ended */ done?: Line; /** why the point was not taken */ refused?: string }
+
+/** The way looked: along an axis where the view is within two degrees of one. */
+export function wayOf(forward: Vec3): Vec3 {
+  const a = forward.findIndex((v) => Math.abs(v) > 0.9994);
+  return a < 0 ? forward : ([0, 1, 2].map((k) => (k === a ? Math.sign(forward[a]!) : 0)) as unknown as Vec3);
+}
+export const samePoint = (a: Vec3, b: Vec3): boolean => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 0.01;
+
+/** The line ended, where it has a side to it. */
+export const penEnd = (pen: Pen | null, closed = false): Penned => (pen && pen.d && pen.pts.length >= (closed ? 3 : 2) ? { pen: null, done: { pts: pen.pts, d: pen.d, closed } } : { pen: null });
+
+/** A click at `snap`: the next dot; on the last dot or a double click the line ends, on the first it closes. */
+export function penClick(pen: Pen | null, snap: Snap | null, forward: Vec3, count: number): Penned {
+  if (!snap) return count >= 2 ? penEnd(pen) : { pen };
+  const pts = pen?.pts ?? [], last = pts.at(-1);
+  if (!last) return { pen: { pts: [snap.at], d: null } };
+  if (count >= 2 || samePoint(snap.at, last)) return penEnd(pen);
+  if (pts.length >= 3 && samePoint(snap.at, pts[0]!)) return penEnd(pen, true);
+  const d = pen!.d ?? wayOf(forward);
+  if (runsAway(last, snap.at, d)) return { pen, refused: "turn the view: that line runs away from you" };
+  return { pen: { pts: [...pts, snap.at], d } };
+}
+export const penBack = (pen: Pen): Pen | null => (pen.pts.length > 1 ? { pts: pen.pts.slice(0, -1), d: pen.pts.length > 2 ? pen.d : null } : null);
+
+/** The dot under the pointer, by its place in the list, or -1. */
+export function dotAt(view: Looking, dots: readonly Vec3[], x: number, y: number): number {
+  let best = -1, far = 11;
+  dots.forEach((p, i) => { const [px, py] = view.project(p), d = Math.hypot(px - x, py - y); if (d < far) { far = d; best = i; } });
+  return best;
+}
+
+export const strokeOf = (pic: Picture, line: Line): Stroke => {
+  const low = pic.box.min;
+  return { d: line.d, p: line.pts.map((p): Vec3 => [p[0] - low[0]!, p[1] - low[1]!, p[2] - low[2]!]), ...(line.closed ? { c: true } : { e: endsOf(pic, line.pts, line.d) }) };
+};
+export const lineOf = (stroke: Stroke, low: readonly number[]): Line => ({ pts: stroke.p.map((p): Vec3 => [p[0] + low[0]!, p[1] + low[1]!, p[2] + low[2]!]), d: stroke.d, closed: !!stroke.c });
+
+const traces = new WeakMap<object, Map<string, Vec3[]>>();
+/** What is drawn over the part: each line where it meets the surface, its dots, the line being drawn and on to where the next dot would go, and what that is lined up with. */
+export function inkOf(pic: Picture, lines: readonly Line[], pen: Pen | null, snap: Snap | null, forward: Vec3): { segments: Vec3[]; dots: Vec3[]; guides: Vec3[]; mark: { at: Vec3; snapped: boolean } | null } {
+  let mine = traces.get(pic.mesh);
+  if (!mine) traces.set(pic.mesh, (mine = new Map()));
+  const segments: Vec3[] = [], dots: Vec3[] = [], put = (list: readonly Vec3[]): void => { for (const p of list) segments.push(p); };
+  for (const line of lines) {
+    const key = JSON.stringify([line, pic.box.min]);
+    let t = mine.get(key);
+    if (!t) { if (mine.size > 400) mine.clear(); mine.set(key, (t = traceOf(pic, line.pts, line.d, line.closed))); }
+    put(t);
+    dots.push(...line.pts);
+  }
+  const pts = pen?.pts ?? [], last = pts.at(-1), d = pen?.d ?? wayOf(forward);
+  if (pts.length > 1) put(traceOf(pic, pts, d, false));
+  if (last && snap && !samePoint(last, snap.at)) put(traceOf(pic, [last, snap.at], d, false));
+  dots.push(...pts);
+  return { segments, dots, guides: (snap?.from ?? []).flatMap((p) => [p, snap!.at]), mark: snap ? { at: snap.at, snapped: snap.kind !== "free" } : null };
 }

@@ -20,5 +20,5 @@ function ball(rings, name) {
   writeFileSync(`${out}/${name}.stl`, buf);
   console.log(name, tris.length, "triangles");
 }
-ball(274, "ball-150k");
-ball(500, "ball-500k");
+ball(194, "ball-150k");
+ball(354, "ball-500k");

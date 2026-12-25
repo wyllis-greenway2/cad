@@ -931,7 +931,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         { const gone = bodyOff(st); if (gone) { errors[st.id] = gone; break; } }
         if (p.xs !== undefined) { // (a grid of cuts with dowels, `dec_split_screen`)
           const list = (v: number | string | undefined): number[] => String(v ?? "").split(";").filter(Boolean).map(Number).filter(Number.isFinite);
-          ops.push({ id: xid, type: "split", target: prev, grid: { x: list(p.xs), y: list(p.ys), z: list(p.zs) }, ...(p.shape === "draw" ? { draw: JSON.parse(String(p.cuts || "[]")) } : {}), ...(p.shape === "slices" ? { slices: { axis: Number(p.axis), n: Number(p.n), turn: Number(p.turn), core: Number(p.core) / 2 } } : {}), spread: Number(p.spread ?? 0), ...(Number(p.keys) === 1 ? { dowel: { dia: Number(p.dia), depth: Number(p.len), clearance: Number(p.clearance), wall: 1.5 } } : {}), ...(p.fbody ? { body: String(p.fbody), ...ofBody(st) } : {}) });
+          ops.push({ id: xid, type: "split", target: prev, grid: { x: list(p.xs), y: list(p.ys), z: list(p.zs) }, ...(p.shape === "draw" ? { draw: JSON.parse(String(p.cuts || "[]")), ...(Number(p.inplace) === 1 ? { inplace: true } : {}) } : {}), ...(p.shape === "slices" ? { slices: { axis: Number(p.axis), n: Number(p.n), turn: Number(p.turn), core: Number(p.core) / 2 } } : {}), spread: Number(p.spread ?? 0), ...(Number(p.keys) === 1 ? { dowel: { dia: Number(p.dia), depth: Number(p.len), clearance: Number(p.clearance), wall: 1.5 } } : {}), ...(p.fbody ? { body: String(p.fbody), ...ofBody(st) } : {}) });
           prev = xid;
           break;
         }

@@ -274,8 +274,9 @@ function step(exact: ExactKernel, graph: KernelGraph, state: State, op: KernelOp
     replace(used.filter((f) => !f.exact).map((f) => f.body), [{ id: names[0]!, solid: made }]);
     found.filter((f) => f.exact).forEach((f) => f.body.solid.delete());
   } else if (op.type === "split" && (meshNamed(op.body) || (!op.body && bodies.length === 1 && (!prev || consumed.length > 0)))) {
-    const made = splitMesh((meshNamed(op.body) ?? bodies[0]!).solid, op, surfaces);
-    bodies = [...bodies, ...made.pieces.map((solid, i) => ({ id: i ? `${op.id}.${i}` : op.id, solid }))];
+    const target = meshNamed(op.body) ?? bodies[0]!;
+    const made = splitMesh(target.solid, op, surfaces);
+    bodies = [...(op.inplace ? bodies.filter((b) => b !== target) : bodies), ...made.pieces.map((solid, i) => ({ id: i ? `${op.id}.${i}` : op.id, solid }))];
     if (made.note) report.note = made.note;
   } else {
     // every other step works on exact faces and edges: on a mesh body it says so, never something else in its place

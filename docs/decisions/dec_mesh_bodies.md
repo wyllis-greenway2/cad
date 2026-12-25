@@ -3,7 +3,7 @@ id: dec_mesh_bodies
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3550, in_3551
+human_input: in_3552, in_3553
 date: 2026-12-25
 depends_on:
   - dec_scope_real_cad: it says a body is exact and a mesh only a derived picture; this adds a second kind of body, so a change there changes this

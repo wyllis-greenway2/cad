@@ -47,11 +47,12 @@ export function createFitBubbles(host: HTMLElement, open: () => void) {
   el.addEventListener("pointerdown", (e) => e.stopPropagation());
   host.append(lines, el);
   let held: At | null = null, spot: At = [0, 0]; // (where the clearance bubble was dragged to, from the tip of its arrow)
-  let last: (FitArrow & { value: string }) | null = null;
+  let last: [(FitArrow & { value: string }) | null, DOMRect | null] = [null, null];
   const middle = (box: DOMRect): At => [box.left + box.width / 2, box.top + box.height / 2];
-  const draw = (marks: (FitArrow & { value: string }) | null): void => {
+  /** `number`: where the face pull's own bubble stands, which this one keeps off */
+  const draw = (marks: (FitArrow & { value: string }) | null, number: DOMRect | null): void => {
       lines.style.display = el.style.display = "none";
-      last = marks;
+      last = [marks, number];
       if (!marks) { held = null; return; }
       lines.style.display = "block";
       el.style.display = "flex";
@@ -63,9 +64,14 @@ export function createFitBubbles(host: HTMLElement, open: () => void) {
       spot = tip;
       el.style.left = `${Math.max(4, held ? tip[0] + held[0] : tail[0] + u[0] * reach - el.offsetWidth / 2)}px`;
       el.style.top = `${Math.max(4, held ? tip[1] + held[1] : tail[1] + u[1] * reach - el.offsetHeight / 2)}px`;
-      toClearance(middle(el.getBoundingClientRect()), tail, tip);
+      let box = el.getBoundingClientRect();
+      if (!held && number && box.left < number.right && box.right > number.left && box.top < number.bottom && box.bottom > number.top) { // (over the number's bubble: above or below it, whichever is nearer)
+        el.style.top = `${Math.max(4, box.top + box.height / 2 < number.top + number.height / 2 ? number.top - box.height - 6 : number.bottom + 6)}px`;
+        box = el.getBoundingClientRect();
+      }
+      toClearance(middle(box), tail, tip);
   };
-  dragByHand(el, (left, top) => { held = [left - spot[0], top - spot[1]]; draw(last); });
+  dragByHand(el, (left, top) => { held = [left - spot[0], top - spot[1]]; draw(...last); });
   return {
     update: draw,
   };

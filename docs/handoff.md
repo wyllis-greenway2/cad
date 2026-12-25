@@ -11272,34 +11272,46 @@ The business and marketing files are indexed in `docs/business/README.md`, linke
 
 `in_3542`: the clearance panel is a list of groups and a page per group (`ui/fitlist.ts`; `fitAct` "back"). The group drop-down and "No group" text are gone. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
 
-## Handoff 3108 — 2026-12-25
+## Handoff 3108
+`in_3543`: the Part cutter (`dec_part_cutter`): `interaction/control/cutter.ts`, the engine in `interaction/drawcut.ts` (used by the splitter too), an in-place mode of the kernel's drawn split. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** none of it has run. **Next:** when allowed, a browser test: one straight line across a box, a wedge, a closed shape, dragging dots, undo, then the splitter's Draw cuts.
 
-`in_3543`: asked how to build a foundation for organic shapes; the AI proposed a hybrid (`q_organic_shapes`, open). `claude/gifted-bohr-8sxhqq` was fast-forwarded to `claude/exciting-ptolemy-rdfums` and the record is on it. No app code, no tests; `check_docs` run.
 
 ## Handoff 3109 — 2026-12-25
 
-`in_3543, in_3544, in_3545`: discussion of mesh, cage and how a mesh side would meet the kernel (`q_organic_shapes`, open). No app code, no tests; `check_docs` run.
+`in_3544`: the clearance arrow is moved aside along its surface (`asideOf`, `interaction/fitview.ts`); its bubble keeps off the number's. A surface too narrow to either side keeps the old place, the bubbles still apart. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
 
 ## Handoff 3110 — 2026-12-25
 
-`in_3546`: built `prototypes/carved-box` (`q_organic_shapes`): kernel box, mesh carving, pulls and a hole; what it showed is in its README. **Run:** the prototype's own script, check_docs. **Not run:** no app tests or checks; `app/` not touched.
+`in_3545`: asked how to build a foundation for organic shapes; the AI proposed a hybrid (`q_organic_shapes`, open). `claude/gifted-bohr-8sxhqq` was fast-forwarded to `claude/exciting-ptolemy-rdfums` and the record is on it. No app code, no tests; `check_docs` run.
 
 ## Handoff 3111 — 2026-12-25
 
-`in_3547`: `prototypes/carved-box/naming.mjs` (`q_organic_shapes`): a carving keeping its face by the app's lasting names; results and three gaps in the prototype's README. **Run:** the prototype's script, check_docs. **Not run:** no app tests or checks; `app/` not touched.
+`in_3545, in_3546, in_3547`: discussion of mesh, cage and how a mesh side would meet the kernel (`q_organic_shapes`, open). No app code, no tests; `check_docs` run.
 
 ## Handoff 3112 — 2026-12-25
 
-`in_3548`: `prototypes/carved-box/gaps.mjs` (`q_organic_shapes`): the carving stops at raised walls; a carved body is split on the mesh with dowels. Results and what is still open in the prototype's README. **Run:** the prototype's scripts, check_docs. **Not run:** no app tests or checks; `app/` not touched.
+`in_3548`: built `prototypes/carved-box` (`q_organic_shapes`): kernel box, mesh carving, pulls and a hole; what it showed is in its README. **Run:** the prototype's own script, check_docs. **Not run:** no app tests or checks; `app/` not touched.
 
 ## Handoff 3113 — 2026-12-25
 
-`in_3549`: `prototypes/carved-box/statue.mjs` (`q_organic_shapes`): a mesh-body statue cut, based, split and keyed, timed; on a generated stand-in, a real scan still to be tried (its host is not allowed yet). **Run:** the prototype's script, check_docs. **Not run:** no app tests or checks; `app/` not touched.
+`in_3549`: `prototypes/carved-box/naming.mjs` (`q_organic_shapes`): a carving keeping its face by the app's lasting names; results and three gaps in the prototype's README. **Run:** the prototype's script, check_docs. **Not run:** no app tests or checks; `app/` not touched.
 
 ## Handoff 3114 — 2026-12-25
 
-`in_3549`: the statue test run on a real scan (`q_organic_shapes`; results in `prototypes/carved-box/README.md`). The owner allowed `3d-api.si.edu` on the `cad` environment. **Run:** the prototype's scripts, check_docs. **Not run:** no app tests or checks; `app/` not touched.
+`in_3550`: `prototypes/carved-box/gaps.mjs` (`q_organic_shapes`): the carving stops at raised walls; a carved body is split on the mesh with dowels. Results and what is still open in the prototype's README. **Run:** the prototype's scripts, check_docs. **Not run:** no app tests or checks; `app/` not touched.
 
 ## Handoff 3115 — 2026-12-25
 
-`in_3550`: wrote `docs/mesh_body_plan.md` (`q_organic_shapes`, not approved). **Next:** the owner's answers to its four questions, then stage 0. **Run:** check_docs. **Not run:** no tests or checks; `app/` not touched.
+`in_3551`: `prototypes/carved-box/statue.mjs` (`q_organic_shapes`): a mesh-body statue cut, based, split and keyed, timed; on a generated stand-in, a real scan still to be tried (its host is not allowed yet). **Run:** the prototype's script, check_docs. **Not run:** no app tests or checks; `app/` not touched.
+
+## Handoff 3116 — 2026-12-25
+
+`in_3551`: the statue test run on a real scan (`q_organic_shapes`; results in `prototypes/carved-box/README.md`). The owner allowed `3d-api.si.edu` on the `cad` environment. **Run:** the prototype's scripts, check_docs. **Not run:** no app tests or checks; `app/` not touched.
+
+## Handoff 3117 — 2026-12-25
+
+`in_3552`: wrote `docs/mesh_body_plan.md` (`q_organic_shapes`, not approved). **Next:** the owner's answers to its four questions, then stage 0. **Run:** check_docs. **Not run:** no tests or checks; `app/` not touched.
+
+## Handoff 3118 — 2026-12-25
+
+`in_3553`: built the stages of `docs/mesh_body_plan.md` (`q_organic_shapes`, `dec_mesh_bodies`) in `app/`: mesh bodies, cuts and joins with exact shapes, the splitter and Part cutter on them, clean-up settings, Carve face. Merged the main line. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests (the new `test/meshbody.test.ts` and `test/carve.test.ts` have never run), no page check; nobody has tried any of it. **Next:** a testing session; time the two files of `prototypes/mesh-sizes` (stage 0); try a broken real scan.

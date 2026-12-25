@@ -1,5 +1,6 @@
 // The composition root: wires the layers together and nothing else. Device events (platform) become intents (interaction), the controller changes the state,
 // and the view and the menu (ui) draw it. No behaviour decisions live here (`inv_no_logic_in_ui`).
+import { asideOf } from "./interaction/fitview.ts";
 import { hasClearances } from "./interaction/fitexport.ts";
 import { splitAnswered, splitCanStep, splitExport } from "./interaction/splitscreen.ts";
 import { createFitBubbles, fitArrow } from "./ui/fitbubbles.ts";
@@ -3188,8 +3189,11 @@ function drawFrame(now: number) {
     { // a face with a clearance: the clearance surface has its own arrow and bubble
       const mk = dctx.open || ring.open ? null : f.fitMarks;
       const out = mk ? [0, 1, 2].map((i) => mk.reference[i]! - mk.clearance[i]!) : [], l = Math.hypot(...out) || 1;
-      const a = mk && onPage(mk.reference), b = mk && onPage(mk.clearance), c = mk && onPage(mk.reference.map((x, i) => x + out[i]! / l) as unknown as Vec3);
-      fitBubbles.update(a && b && c ? { ...fitArrow(a, b, c), value: mk!.value } : null);
+      // to the side of the pull arrow, on the same surfaces
+      const spot = mk ? asideOf(mk.clearance, out as unknown as Vec3, mk.face, onPage) : null;
+      const moved = mk && spot ? spot.map((x, i) => x - mk.clearance[i]!) : [];
+      const a = mk && onPage(mk.reference.map((x, i) => x + moved[i]!) as unknown as Vec3), b = spot && onPage(spot), c = mk && onPage(mk.reference.map((x, i) => x + moved[i]! + out[i]! / l) as unknown as Vec3);
+      fitBubbles.update(a && b && c ? { ...fitArrow(a, b, c), value: mk!.value } : null, chips[0]?.rect() ?? null);
     }
     modeSwitch.update(f.modeSwitch, corner && Number.isFinite(corner[0]) ? corner : null, chips.flatMap((c) => c.rect() ?? [])); // (after the bubbles: it keeps off them, `in_231`)
     const learnNote = learn.notice(), hiddenNote = learn.hiddenNote();
