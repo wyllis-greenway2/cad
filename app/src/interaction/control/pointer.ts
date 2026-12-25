@@ -531,7 +531,7 @@ function hintFor(sc: Scene, t: Tool, pl: Plane, pv: ReturnType<ReturnType<typeof
   if (t.kind === "line") return lineHint(sc, pl, t.points[0]!, pv, raw);
   if (t.kind === "spline") return pointHint(sc, pl, pv, raw); // (each point of a spline can be on a corner or a line already drawn)
   if (t.kind === "rect") return pointHint(sc, pl, pv, raw); // (the opposite corner)
-  if (t.kind === "polygon") return polygonHint(sc, pl, t.points[0]!, pv, raw, polygonSides(t), t.typed[0] !== ""); // (an edge level, upright, along or square to a line, or in line with a point; else the corner as a line's end is, `in_1285`, `in_3535`)
+  if (t.kind === "polygon") return polygonHint(sc, pl, t.points[0]!, pv, raw, polygonSides(t), t.typed[0] !== ""); // (an edge level, upright, along or square to a line, or in line with a point; else the corner as a line's end is, `in_1285`, `in_3536`)
   if (t.kind === "gear" || t.kind === "cam" || t.kind === "model") return null; // (the size: the pointer's distance from the centre, or the numbers typed)
   if (t.kind === "circle") return t.typed[0] === "" ? circleRadiusHint(sc, pl, t.points[0]!, pv, raw) : null; // (the size: a number, or a point on the edge that touches another circle, `in_296`)
   if (t.points.length < 2) return arcEndHint(sc, pl, t.points[0]!, pv, raw); // (an arc's other end: level or upright with the first, `in_381`)
@@ -730,7 +730,7 @@ function clickWithTool(base: AppState, i: Extract<Intent, { type: "click" }>, en
       snapped.push(...took.filter((r) => !itself(r)).map((r) => ({ kind: SNAP_OF[r.kind], parts: r.parts })));
       if (!(done.tool && done.tool.points.length) && took.some(itself)) makeAll(took.filter(itself)); // (a snap or a hint only places the end: its constraint is made when it is asked for, `in_1329`)
     }
-    // a polygon's edge taken level, upright, along or square to a line: that constraint, on offer or made by itself as a line's is (`in_3535`)
+    // a polygon's edge taken level, upright, along or square to a line: that constraint, on offer or made by itself as a line's is (`in_3536`)
     if (t.kind === "polygon" && fin && done !== base && !done.session.message) {
       const took = polygonRelations(sc, sceneOf(done.session), plane, hint?.hints ?? []);
       snapped.push(...took.filter((r) => !itself(r)).map((r) => ({ kind: SNAP_OF[r.kind], parts: r.parts })));

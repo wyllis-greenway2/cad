@@ -507,7 +507,7 @@ function waysOn(scene: Scene, pl: Plane, pv: PointerView): { ref: Ref; way: V2 }
 const wrap = (d: number, period: number): number => d - period * Math.round(d / period);
 
 /**
- * THE POLYGON'S EDGES WHILE IT IS DRAWN (`in_3535`): `base` is where the pointer has the first corner. The polygon is turned so that an edge is level or upright, else along or square to a line, when it is nearly so;
+ * THE POLYGON'S EDGES WHILE IT IS DRAWN (`in_3536`): `base` is where the pointer has the first corner. The polygon is turned so that an edge is level or upright, else along or square to a line, when it is nearly so;
  * then, with no size typed, it is sized so that such an edge is in line with a point of the drawing, or the first corner level or upright with one. A corner on a line, a circle or another corner stays there; with no
  * edge to take, the corner level or upright with the middle is offered as before (`in_1285`).
  */
@@ -546,7 +546,7 @@ export function polygonHint(spent: Scene, pl: Plane, centre: Vec3, pv: PointerVi
   return { at: at(size), hints: [snap.hint] };
 }
 
-/** The dashed lines of a polygon being drawn (`in_3535`): from a point of the drawing that an edge is in line with to that edge's far end. `corners` are the polygon's. */
+/** The dashed lines of a polygon being drawn (`in_3536`): from a point of the drawing that an edge is in line with to that edge's far end. `corners` are the polygon's. */
 export function polygonInline(spent: Scene, pl: Plane, centre: Vec3, corners: readonly Vec3[]): [Vec3, Vec3][] {
   const scene = live(spent);
   const points = [...Object.values(scene.parts).flatMap((p) => (p.kind === "corner" && Math.abs(dot(sub(p.at, pl.at), normalOfPlane(pl))) <= 1e-3 ? [p.at] : [])), ...anchorCorners(scene, pl).map((x) => x.at)];
@@ -561,7 +561,7 @@ export function polygonInline(spent: Scene, pl: Plane, centre: Vec3, corners: re
   });
 }
 
-/** The constraint a polygon's snapped edge asks for, on the first of its new lines that runs that way (`in_3535`). */
+/** The constraint a polygon's snapped edge asks for, on the first of its new lines that runs that way (`in_3536`). */
 export function polygonRelations(before: Scene, after: Scene, pl: Plane, hints: readonly Hint[]): { kind: Hint["kind"]; parts: Ref[] }[] {
   const get = (r: Ref) => after.parts[r];
   const way = (ref: Ref): V2 | null => { const q = segmentOf(get, ref) ?? anchorLines(after, pl).filter((l) => l.ref === ref).map((l) => [l.a, l.b] as const)[0]; if (!q) return null; const [a, b] = [localOf(pl, q[0]), localOf(pl, q[1])]; return unit([b[0] - a[0], b[1] - a[1]]); };

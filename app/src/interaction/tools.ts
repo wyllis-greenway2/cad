@@ -833,7 +833,7 @@ export function previewOf(scene: Scene, t: Tool): Preview | null {
   const p0 = previewShape(scene, t, pl);
   const marks = p0 && t.kind === "gear" ? gearMarks(scene, t, pl) : [];
   const p = p0 && marks.length ? { ...p0, marks } : p0;
-  const inline = p && t.kind === "polygon" ? polygonInline(scene, pl, t.points[0]!, p.segments.map((q) => q[0])) : []; // (an edge in line with a point, `in_3535`)
+  const inline = p && t.kind === "polygon" ? polygonInline(scene, pl, t.points[0]!, p.segments.map((q) => q[0])) : []; // (an edge in line with a point, `in_3536`)
   return p ? { ...p, ...(t.construction ? { construction: true as const } : {}), guides: [...inline, ...withoutRepeats(t.gear?.editing || t.gear?.planetary ? [] : guidesOf(scene, pl, t.cursor), concentricGuides(scene, pl, t.hints))] } : p; // (a gear being changed, or a planetary set, has no pointer to line up: its cursor is its own centre, which lines up with its own corners)
 }
 /**
