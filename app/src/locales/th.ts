@@ -6876,4 +6876,10 @@ export const TH: Record<string, string> = {
   "Undo erasing": "เลิกทำการลบ",
   "Paint over the picture to erase lines.": "ระบายบนภาพเพื่อลบเส้น",
   "No lines were found. Try another picture.": "ไม่พบเส้น ลองใช้ภาพอื่น",
+  "Surface {0}, no longer there": "พื้นผิว {0} ไม่มีแล้ว",
+  "Round surface {0}": "พื้นผิวกลม {0}",
+  "Curved surface {0}": "พื้นผิวโค้ง {0}",
+  "Flat surface {0}": "พื้นผิวเรียบ {0}",
+  "+ Add surface": "+ เพิ่มพื้นผิว",
+  "Click a surface to add": "คลิกพื้นผิวที่จะเพิ่ม",
 };

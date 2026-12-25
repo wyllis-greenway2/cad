@@ -6876,4 +6876,10 @@ export const ID: Record<string, string> = {
   "Undo erasing": "Urungkan penghapusan",
   "Paint over the picture to erase lines.": "Sapukan di atas gambar untuk menghapus garis.",
   "No lines were found. Try another picture.": "Tidak ada garis ditemukan. Coba gambar lain.",
+  "Surface {0}, no longer there": "Permukaan {0}, sudah tidak ada",
+  "Round surface {0}": "Permukaan bulat {0}",
+  "Curved surface {0}": "Permukaan lengkung {0}",
+  "Flat surface {0}": "Permukaan datar {0}",
+  "+ Add surface": "+ Tambah permukaan",
+  "Click a surface to add": "Klik permukaan untuk menambahkan",
 };

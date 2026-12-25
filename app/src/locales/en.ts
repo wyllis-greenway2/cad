@@ -6876,4 +6876,10 @@ export const EN: readonly string[] = [
   "Undo erasing",
   "Paint over the picture to erase lines.",
   "No lines were found. Try another picture.",
+  "Surface {0}, no longer there",
+  "Round surface {0}",
+  "Curved surface {0}",
+  "Flat surface {0}",
+  "+ Add surface",
+  "Click a surface to add",
 ];

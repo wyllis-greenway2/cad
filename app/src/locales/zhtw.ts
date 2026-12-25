@@ -6876,4 +6876,10 @@ export const ZHTW: Record<string, string> = {
   "Undo erasing": "復原擦除",
   "Paint over the picture to erase lines.": "在圖片上塗抹即可擦除線條。",
   "No lines were found. Try another picture.": "找不到線條。請換一張圖片。",
+  "Surface {0}, no longer there": "面 {0}，已不存在",
+  "Round surface {0}": "圓面 {0}",
+  "Curved surface {0}": "曲面 {0}",
+  "Flat surface {0}": "平面 {0}",
+  "+ Add surface": "+ 新增面",
+  "Click a surface to add": "點一下要新增的面",
 };

@@ -6876,4 +6876,10 @@ export const JA: Record<string, string> = {
   "Undo erasing": "消去を元に戻す",
   "Paint over the picture to erase lines.": "画像をなぞると線が消えます。",
   "No lines were found. Try another picture.": "線が見つかりません。別の画像をお試しください。",
+  "Surface {0}, no longer there": "面 {0}（存在しません）",
+  "Round surface {0}": "丸い面 {0}",
+  "Curved surface {0}": "曲面 {0}",
+  "Flat surface {0}": "平面 {0}",
+  "+ Add surface": "+ 面を追加",
+  "Click a surface to add": "追加する面をクリック",
 };

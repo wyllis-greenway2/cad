@@ -6876,4 +6876,10 @@ export const ZH: Record<string, string> = {
   "Undo erasing": "撤销擦除",
   "Paint over the picture to erase lines.": "在图片上涂抹即可擦除线条。",
   "No lines were found. Try another picture.": "未找到线条。请换一张图片。",
+  "Surface {0}, no longer there": "面 {0}，已不存在",
+  "Round surface {0}": "圆面 {0}",
+  "Curved surface {0}": "曲面 {0}",
+  "Flat surface {0}": "平面 {0}",
+  "+ Add surface": "+ 添加面",
+  "Click a surface to add": "点击要添加的面",
 };

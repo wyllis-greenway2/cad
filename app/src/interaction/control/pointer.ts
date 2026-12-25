@@ -68,7 +68,7 @@ import { foreignPart, sketchPlaneOf, pickOpts, withSession, surfacePoint } from 
 import { MATES_ID, ISOLATE_ID, EXPLODE_ID, INSERT_ID, SCREW_ID, isolatedNow, whyNoIsolate } from "./assembly.ts";
 import { whyNoExplode } from "../explode.ts";
 import { screwAndHole } from "../screwin.ts";
-import { commitFigure, commitOp, setRepeatAxis, doApply, finishPicking, picksMany, doRunAction, addsSaid, GROUP_MORE, finishAwaiting, originSnap, eachAlone } from "./modal.ts";
+import { commitFigure, commitOp, setRepeatAxis, doApply, finishPicking, picksMany, doRunAction, addsSaid, GROUP_MORE, finishAwaiting, originSnap, eachAlone, doFit } from "./modal.ts";
 import { doGizmoHover, gizmoOf, chosenId, activeOp, movePivotTo, chooseHalf, isPull } from "./handles.ts";
 import { orientApply, hasOrb, putMover } from "./pose.ts";
 import { SCALE_POINT_WORDS } from "../scalepoint.ts";
@@ -799,6 +799,10 @@ export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env:
     const arrow = gizmoOf(s);
     if (arrow && hitHandle(arrow, projector(s.cam, env.w, env.h).project, i.x, i.y)) return s; // (the arrow is pulled, not clicked)
     const under = candidatesAt(sceneOf(s.session), projector(s.cam, env.w, env.h).view(i.x, i.y), pickOpts(s)).map((c) => c.ref);
+    if (s.fitting.adding) { // (a click on nothing that is a surface leaves it waiting)
+      const sc = sceneOf(s.session), face = under.find((r) => sc.parts[r]?.kind === "plane" && sc.parts[r]?.origin === "body");
+      return face ? doFit({ ...s, menu: null }, "addFace", face) : s;
+    }
     return { ...s, menu: null, fitting: picked(sceneOf(s.session), s.fitting, click(s.fitting.click, under, { shift: i.shift }).state) };
   }
   // Align waits for its two parts (`dec_body_alignment` section 4, "by the tool"): the click is its pick, a corner, an edge or a face, and the first stays picked while the second is clicked (a plain click would put the second in its place)

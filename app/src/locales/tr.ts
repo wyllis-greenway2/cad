@@ -6876,4 +6876,10 @@ export const TR: Record<string, string> = {
   "Undo erasing": "Silmeyi geri al",
   "Paint over the picture to erase lines.": "Çizgileri silmek için resmin üzerini boyayın.",
   "No lines were found. Try another picture.": "Çizgi bulunamadı. Başka bir resim deneyin.",
+  "Surface {0}, no longer there": "Yüzey {0}, artık yok",
+  "Round surface {0}": "Yuvarlak yüzey {0}",
+  "Curved surface {0}": "Eğri yüzey {0}",
+  "Flat surface {0}": "Düz yüzey {0}",
+  "+ Add surface": "+ Yüzey ekle",
+  "Click a surface to add": "Eklemek için bir yüzeye tıklayın",
 };

@@ -6876,4 +6876,10 @@ export const KO: Record<string, string> = {
   "Undo erasing": "지우기 취소",
   "Paint over the picture to erase lines.": "그림 위를 칠하면 선이 지워집니다.",
   "No lines were found. Try another picture.": "선을 찾지 못했습니다. 다른 그림을 사용해 보세요.",
+  "Surface {0}, no longer there": "면 {0}, 더 이상 없음",
+  "Round surface {0}": "둥근 면 {0}",
+  "Curved surface {0}": "곡면 {0}",
+  "Flat surface {0}": "평면 {0}",
+  "+ Add surface": "+ 면 추가",
+  "Click a surface to add": "추가할 면을 클릭하세요",
 };

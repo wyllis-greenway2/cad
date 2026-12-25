@@ -951,6 +951,7 @@ export function doEntry(s: AppState, field: number, text: string): AppState {
 export function doEscape(s: AppState): AppState {
   if (s.building) return { ...s, building: null, tool: madeTo(s.tool, s.session), session: { ...s.session, message: "stopped: the parts made so far stay (Undo takes them back, one at a time)" } }; // (a model made a part at a time)
   if (s.menu) return { ...s, menu: null };
+  if (s.fitting?.adding) { const { adding: _, ...rest } = s.fitting; return { ...s, fitting: rest }; }
   if (s.fitting?.typed !== undefined) return { ...s, fitting: { ...s.fitting, typed: undefined } };
   if (s.fitting?.pull) return { ...s, fitting: { ...s.fitting, pull: null } }; // (the arrow being pulled is let go of, nothing changes)
   if (s.fitting?.ask) return { ...s, fitting: { ...s.fitting, ask: null } };

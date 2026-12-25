@@ -6876,4 +6876,10 @@ export const SV: Record<string, string> = {
   "Undo erasing": "Ångra radering",
   "Paint over the picture to erase lines.": "Måla över bilden för att radera linjer.",
   "No lines were found. Try another picture.": "Inga linjer hittades. Prova en annan bild.",
+  "Surface {0}, no longer there": "Yta {0}, finns inte längre",
+  "Round surface {0}": "Rund yta {0}",
+  "Curved surface {0}": "Krökt yta {0}",
+  "Flat surface {0}": "Plan yta {0}",
+  "+ Add surface": "+ Lägg till yta",
+  "Click a surface to add": "Klicka på en yta för att lägga till",
 };

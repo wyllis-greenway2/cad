@@ -6876,4 +6876,10 @@ export const HI: Record<string, string> = {
   "Undo erasing": "मिटाना वापस लें",
   "Paint over the picture to erase lines.": "रेखाएँ मिटाने के लिए चित्र पर रंग फेरें।",
   "No lines were found. Try another picture.": "कोई रेखा नहीं मिली। दूसरा चित्र आज़माएँ।",
+  "Surface {0}, no longer there": "सतह {0}, अब मौजूद नहीं",
+  "Round surface {0}": "गोल सतह {0}",
+  "Curved surface {0}": "घुमावदार सतह {0}",
+  "Flat surface {0}": "समतल सतह {0}",
+  "+ Add surface": "+ सतह जोड़ें",
+  "Click a surface to add": "जोड़ने के लिए किसी सतह पर क्लिक करें",
 };
