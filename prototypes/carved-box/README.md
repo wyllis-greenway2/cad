@@ -77,5 +77,19 @@ these for certain). One run in the cloud container, in Node, not in the page.
   crumbs under 0.1 mm3. A mesh body needs a clean-up that says what it removed.
 - The app reads at most 300,000 triangles; the mesh side itself handled 838,000.
 
-**Not tried.** A real scan (holes, self-crossings, uneven triangles); drawing and picking such a body in the page; memory on a phone or
+**A real scan** (`node statue.mjs <file.obj> yup`; `statue.png` now shows it; the stand-in's table above stays): the Smithsonian's bust of
+Rutherford B. Hayes, plaster, CC0, 150,000 triangles, from 3d-api.si.edu (not kept in the repository; `docs/sources/README.md`).
+- It was a clean closed mesh. Read and made a body in 1.6 s; drill, trim, join a base, split: each 0.2 to 0.3 s, nothing lost.
+- **It is hollow** (walls 7 to 9 mm at 120 mm tall). Joining the base sealed 59 cm3 of air inside (shown as a second "shell"). A resin
+  print would need drain holes, and the person should be told.
+- **Dowels on a thin wall:** 5 mm did not fit; two of 3 mm did, found only when every place was tried (16 s), not the first 20 of each.
+  The holes seem to nick the surface (about 0.4 mm3, two more handles): the "98 % of the room is material" test lets a sliver through,
+  and the app's splitter uses the same share.
+- The split left two crumbs of 5 and 6 mm3 in the lower piece.
+
+**The full-resolution scan** (`big.mjs`; 7,682,204 triangles, 1 GB as OBJ): read in 10 s, a body made in 76 s with 3 GB of memory, then
+the first cut failed ("memory access out of bounds"). So there is a ceiling somewhere between 0.8 and 7.7 million triangles; a phone or a
+browser tab will reach it sooner.
+
+**Not tried.** A broken scan (holes, self-crossings, open edges); drawing and picking such a body in the page; memory on a phone or
 tablet; undo and saving at this size.

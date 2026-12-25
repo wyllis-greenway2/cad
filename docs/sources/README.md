@@ -557,3 +557,10 @@ All `searched`; pages not opened. 245 addresses, one per row of `niche_pain.md`,
 | npm `@rmbg/model-u2netp` 0.0.1 (the file `u2netp.onnx`), 2026-12-25 | downloaded, not kept | none stated; weights Apache-2.0 by the authors as reported above | the model tried | `docs/licenses.md` |
 
 | Prusa Research, Original-Prusa-i3 (https://github.com/prusa3d/original-prusa-i3, branch MK3S), the printed parts' STL files, 2026-12-25 | read (shallow clone), not kept in the repository | GPL-2.0 | 45 STL meshes made by other programs, to try the file doctor on; nothing copied | `docs/handoff.md` |
+
+## Organic shapes: statue scans (`q_organic_shapes`, `prototypes/carved-box`)
+
+| Source | Status | Rights | Used for | Recorded in |
+|---|---|---|---|---|
+| Smithsonian 3D API (https://3d-api.si.edu), "Rutherford B. Hayes" plaster bust, `...-150k-4096-obj.zip` and `...-full_resolution-obj.zip`, 2026-12-25 | downloaded, not kept | CC0 (as Wikimedia Commons labels its copy of the same Smithsonian bust) | the mesh-body test on a real scan | `prototypes/carved-box/README.md` |
+| Wikimedia Commons file search for bust scans (commons.wikimedia.org API), 2026-12-25 | searched | each file its own | finding scans; the downloads were refused (too many requests) | `prototypes/carved-box/README.md` |

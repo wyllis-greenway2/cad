@@ -1,6 +1,6 @@
 // A statue as a mesh body: read it, cut it, stand it on a base made by the kernel, split it and key it, and time each.
 //   node statue.mjs                 a generated stand-in (not a scan)
-//   node statue.mjs model.stl|.obj  a file, scaled to 120 mm tall
+//   node statue.mjs model.stl|.obj  a file, scaled to 120 mm tall (add `yup` if the file has Y upward)
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { parseStl, parseObj, weld, MAX_READ_TRIANGLES, MAX_MESH_TRIANGLES } from "../../app/src/compiler/meshfile.ts";
 import { fillHoles, decimate, meshVolume } from "../../app/src/compiler/meshrepair.ts";
@@ -47,6 +47,7 @@ function read(path) {
   if (!got.ok) throw new Error(got.error);
   let { mesh, dropped } = weld(got.value);
   say(`read and weld ${(bytes.length / 1e6).toFixed(1)} MB (${dropped} flat triangles dropped)`, t0);
+  if (process.argv[3] === "yup") { const v = mesh.vertices; for (let i = 0; i < v.length; i += 3) [v[i + 1], v[i + 2]] = [-v[i + 2], v[i + 1]]; }
   const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
   for (let i = 0; i < mesh.vertices.length; i++) { lo[i % 3] = Math.min(lo[i % 3], mesh.vertices[i]); hi[i % 3] = Math.max(hi[i % 3], mesh.vertices[i]); }
   const s = HEIGHT / (hi[2] - lo[2]);
@@ -83,18 +84,25 @@ function work(path, shots) {
   const AT = 58;
   const [top, bottom] = [timed("split: the part above 58 mm", () => stood.trimByPlane([0, 0, 1], AT)), timed("split: the part below", () => stood.trimByPlane([0, 0, -1], -AT))];
 
-  // two dowels in the cut: places with 1.5 mm of material all round, as far from each other as there is
+  // two dowels in the cut, placed by the app's rule: 5 mm with 1.5 mm of material round, else 3 mm with 0.9 (its second try for thin parts)
   let t0 = performance.now();
-  const dia = 5, depth = 8, room = dia / 2 + 1.5, cyl = (rr, half, x, y) => Manifold.cylinder(2 * half, rr, rr, 48, true).translate([x, y, AT]);
-  const open = [];
-  for (const section of [stood.slice(AT).offset(-room, "Round")]) for (const loop of section.toPolygons()) for (let i = 0; i < loop.length; i += Math.max(1, Math.floor(loop.length / 40))) open.push(loop[i]);
-  const fits = ([x, y]) => { const c = cyl(room, depth, x, y); return stood.intersect(c).volume() >= 0.98 * c.volume(); };
-  const spots = [];
-  for (const q of [...open].sort((a, b) => b[0] - a[0])) { if (fits(q)) { spots.push(q); break; } }
-  if (spots.length) for (const q of [...open].sort((a, b) => Math.hypot(b[0] - spots[0][0], b[1] - spots[0][1]) - Math.hypot(a[0] - spots[0][0], a[1] - spots[0][1]))) { if (Math.hypot(q[0] - spots[0][0], q[1] - spots[0][1]) > 2 * room && fits(q)) { spots.push(q); break; } }
-  say(`find places for ${spots.length} dowel(s)`, t0);
+  const cyl = (rr, half, x, y) => Manifold.cylinder(2 * half, rr, rr, 48, true).translate([x, y, AT]);
+  const search = ({ dia, depth, wall }) => {
+    const room = dia / 2 + wall, open = [];
+    for (const loop of stood.slice(AT).offset(-room, "Round").toPolygons()) for (let i = 0; i < loop.length; i += Math.max(1, Math.floor(loop.length / 200))) open.push(loop[i]);
+    const fits = ([x, y]) => { const c = cyl(room, depth, x, y); return stood.intersect(c).volume() >= 0.98 * c.volume(); };
+    const spots = [], apart = (q) => Math.hypot(q[0] - spots[0][0], q[1] - spots[0][1]);
+    for (const q of [...open].sort((a, b) => b[0] - a[0])) if (fits(q)) { spots.push(q); break; }
+    if (spots.length) for (const q of [...open].sort((a, b) => apart(b) - apart(a))) if (apart(q) > 2 * room && fits(q)) { spots.push(q); break; }
+    return { dia, depth, spots };
+  };
+  let found = search({ dia: 5, depth: 8, wall: 1.5 });
+  if (!found.spots.length) found = search({ dia: 3, depth: 5.4, wall: 0.9 });
+  const { dia, depth, spots } = found;
+  say(`find places for ${spots.length} dowel(s) of ${dia} mm`, t0);
   const pins = spots.map(([x, y]) => cyl((dia + 0.2) / 2, depth + 0.2, x, y));
   const keyed = [top, bottom].map((p, i) => timed(`cut the dowel holes, ${i ? "lower" : "upper"} piece`, () => pins.reduce((a, c) => a.subtract(c), p)));
+  for (const [label, m] of [["joined to the base", stood], ["upper piece", keyed[0]], ["lower piece", keyed[1]]]) console.log(`  shells of ${label}, mm3 (below zero: a closed hollow inside): ${m.decompose().map((q) => q.volume().toFixed(1)).join(", ")}`);
 
   t0 = performance.now();
   keyed.forEach((p, i) => writeStl(`out/statue-${i ? "lower" : "upper"}.stl`, p));

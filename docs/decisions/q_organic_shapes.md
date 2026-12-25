@@ -49,8 +49,9 @@ splitter.
 names a neighbour face to count the pattern from. The carving must stop at raised walls, and a splitter cut of a carved
 body must be made on the carved mesh, dowels included: both done in the prototype.
 
-**A statue tried (asked by the human), so far a generated stand-in only:** at 286,000 triangles, cuts, a kernel-made base, a split and
-dowels each took under half a second and stayed closed, with every triangle kept.
+**A statue tried (asked by the human):** a real 150,000-triangle scan (Smithsonian, CC0) was drilled, based and split in under half a
+second a step, every triangle kept; it is hollow, which dowels and printing have to handle. At 7.7 million the first cut ran out of
+memory.
 
 **Open for the human:** whether to go this way, which use comes first, and whether sculpting is now wanted (the blueprint lists
 mesh sculpting as not the product and deferred).
