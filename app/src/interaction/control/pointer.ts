@@ -73,6 +73,7 @@ import { doGizmoHover, gizmoOf, chosenId, activeOp, movePivotTo, chooseHalf, isP
 import { orientApply, hasOrb, putMover } from "./pose.ts";
 import { SCALE_POINT_WORDS } from "../scalepoint.ts";
 import { faceMiddle } from "../../operation/mates.ts";
+import { pickMate } from "./matepick.ts";
 import { patternValues } from "../pattern.ts";
 import { constructionCommand } from "../construction.ts";
 import { hasGizmo, hitHandle, moveOffset, handleMiddle } from "../gizmo.ts";
@@ -244,7 +245,7 @@ export const ringItemsNow = (session: Session, /** the states of the view that a
 /** The item that was waiting for a selection runs once it can, else says again what it needs (`in_951`). */
 export function settleAwaiting(s: AppState, now = 0): AppState {
   const a = s.awaiting;
-  if (!a || a.manual || a.align) return s; // (Subtract is finished by Enter, Align by its second click: not by what is selected)
+  if (!a || a.manual || a.align || a.mate) return s; // (Subtract is finished by Enter, Align by its second click: not by what is selected)
   const it = menuItemNow(s.session, a.id);
   if (!it) return { ...s, awaiting: null };
   // Dimension with one thing clicked that has a size of its own (a line's length, a circle's diameter) does not end there: that thing may be the first of two to measure between. It waits for the second click; Enter, or a click
@@ -803,6 +804,7 @@ export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env:
   // Align waits for its two parts (`dec_body_alignment` section 4, "by the tool"): the click is its pick, a corner, an edge or a face, and the first stays picked while the second is clicked (a plain click would put the second in its place)
   if (s.awaiting?.align && !s.tool && !s.op && !s.repeat) return pickAlign(s.box ? { ...s, box: null } : s, candidatesAt(sceneOf(s.session), projector(s.cam, env.w, env.h).view(i.x, i.y), pickOpts(s)).map((c) => c.ref));
   // Project waits for what to project (`dec_feature_project_edges`): each click adds a body, or a face or an edge, or takes it out again
+  if (s.awaiting?.mate && !s.tool && !s.op && !s.repeat) return pickMate(s.box ? { ...s, box: null } : s, candidatesAt(sceneOf(s.session), projector(s.cam, env.w, env.h).view(i.x, i.y), pickOpts(s)).map((c) => c.ref));
   if (s.awaiting?.project && !s.tool && !s.op && !s.repeat) return pickProject(s.box ? { ...s, box: null } : s, candidatesAt(sceneOf(s.session), projector(s.cam, env.w, env.h).view(i.x, i.y), pickOpts(s)).map((c) => c.ref));
   // the boolean tool is up: a click on a body takes it in or out; a click elsewhere leaves things as they are (the selection is the bodies, and a change of it would give the tool up). A step opened again keeps its bodies
   if (s.cut && !s.tool && !s.op && !s.repeat) {

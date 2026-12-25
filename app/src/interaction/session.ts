@@ -15,7 +15,8 @@ import { planeOfParts } from "../operation/part.ts";
 import { structuralRelations } from "../operation/ownership.ts";
 import type { Relation } from "../operation/scene.ts";
 import { usedBySteps, TOOL_SKETCH } from "../operation/ownership.ts";
-import { mateStatus, isPartMode } from "../operation/mates.ts";
+import { mateStatus, mateNamesDue } from "../operation/mates.ts";
+import { MATE_LOST, MATE_UNSURE } from "./matewords.ts";
 import { putMatesBack, solveStanding, projectOnMates, mateHolders } from "./mate.ts";
 import { changeWords } from "./changewords.ts";
 import { bodyLabel, stepLabel, stepRowName, stepsNamed } from "./panels.ts";
@@ -219,7 +220,7 @@ function standingFixes(h: History, stale: (h: History) => boolean): { fixes: Com
     const batch: Command = { type: "batch", commands: sol.commands };
     const r = exec(h, batch);
     // (checked against the faces after it, unless the kernel has not answered for them yet: the solver has already checked its own numbers, and the browser's answer for the new steps is a moment away)
-    if (r.ok && (stale(r.value) || !mateStatus(r.value.scene).some((m) => m.standing && m.state === "off"))) return { fixes: [batch], atOdds: [] };
+    if (r.ok && (stale(r.value) || !mateStatus(r.value.scene).some((m) => m.standing && m.state === "off" && !m.guess))) return { fixes: [batch], atOdds: [] };
   }
   const out: Command[] = [];
   let cur = h;
@@ -255,7 +256,7 @@ function alreadyApplied(scene: Scene, c: Command): string[] {
   const adds = list.flatMap((x) => (x.type === "addRelation" ? [x.relation] : []));
   if (!adds.length) return [];
   const key = (r: { parts: readonly string[] }) => JSON.stringify([...r.parts].sort());
-  const found = adds.map((a) => scene.relations.find((r) => r.kind === a.kind && key(r) === key(a) && JSON.stringify(r.params ?? null) === JSON.stringify(a.params ?? null) && ((r.value ?? null) === (a.value ?? null) || !!r.driven /* (a read-only dimension follows the drawing: the number it was made at says nothing) */)));
+  const found = adds.map((a) => scene.relations.find((r) => r.kind === a.kind && key(r) === key(a) && JSON.stringify(r.params ?? null) === JSON.stringify(a.params ?? null) && JSON.stringify(r.faces ?? null) === JSON.stringify(a.faces ?? null) /* (a mate kept or picked again records other names) */ && ((r.value ?? null) === (a.value ?? null) || !!r.driven /* (a read-only dimension follows the drawing: the number it was made at says nothing) */)));
   if (found.some((f) => !f)) return [];
   const mates = found.every((f) => f!.kind === "mate");
   if (mates) { const state = mateStatus(scene); if (!found.every((f) => state.find((m) => m.id === f!.id)?.state === "ok")) return []; } // (a mate that is made and true moves nothing: whatever else the command does is nothing)
@@ -411,9 +412,19 @@ function adriftSaid(all: readonly (readonly [string, string])[]): string {
   if (adrift.length > 1) { const names = adrift.map(([k]) => name(k)); return `${names.slice(0, -1).join(", ")} and ${names.at(-1)} were drawn on faces of the body that are gone or face another way now: they stay where they were drawn and no longer follow the body`; }
   return adrift.map(([k, how]) => (how === "gone" ? `${name(k)} was drawn on a face of the body that is gone: it stays where it was drawn and no longer follows the body` : `${name(k)} was drawn on a face of the body that faces another way now: it stays where it was drawn and no longer follows the body`)).join("; ");
 }
+/** The mates a change left without a face, or newly unsure which face they are on (`dec_stable_references`: never silently): what is said, and which flash. */
+function mateDoubts(before: Scene, after: Scene): { message: string; ids: string[] } | null {
+  const now = mateStatus(after);
+  if (!now.some((m) => m.state === "lost" || m.unsure)) return null;
+  const was = new Map(mateStatus(before).map((m) => [m.id, m]));
+  const lost = now.filter((m) => m.state === "lost" && was.has(m.id) && was.get(m.id)!.state !== "lost");
+  const unsure = now.filter((m) => m.state !== "lost" && m.unsure && was.has(m.id) && !was.get(m.id)!.unsure);
+  return lost.length || unsure.length ? { message: lost.length ? MATE_LOST : MATE_UNSURE, ids: [...lost, ...unsure].map((m) => m.id) } : null;
+}
 /** What is said of the mates that were true and are not after a change (`in_315`); the change stays. */
 const matesOffSaid = (off: ReturnType<typeof mateStatus>): string => {
-  const why = off.map((m) => m.state === "lost" ? (isPartMode(m.mode) ? "the corner, edge or face it was made on is gone, or cannot be told from another" : "a face is gone") : "the bodies have come apart").join(", ");
+  if (off.some((m) => m.state === "lost")) return MATE_LOST;
+  const why = off.map(() => "the bodies have come apart").join(", ");
   return off.length === 1 ? `a mate is no longer true (${why}): "Put the mates back" in the ⋯ menu makes them again` : `${off.length} mates are no longer true (${why}): "Put the mates back" in the ⋯ menu makes them again`;
 };
 /** What is said of the steps made before that a change leaves unable to be made (`in_1365`). */
@@ -561,6 +572,8 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
   const adopt = opts.watchAll || changesShapes(c) ? adoptHoles(s.history.scene) : [];
   c = markPulls(s.history.scene, c, adopt); // (a push / pull of a face with holes of the Cut takes them along, `holecarry.ts`)
   const withAdopted = (x: Command): Command => (adopt.length ? { type: "batch", commands: [...adopt, ...(x.type === "batch" ? x.commands : [x])] } : x);
+  const due = s.outcome.kernel?.stale ? [] : mateNamesDue(s.history.scene); // (a mate made before names were kept is given them as the model stands before the change, so it follows its own faces through it)
+  if (due.length) c = { ...c, mateNames: due };
   const r = exec(s.history, withAdopted(describedCommand(s.history.scene, c))); // (a relation to a part of the body is saved with its description, `in_316`)
   if (!r.ok) return { ...s, message: stepsNamed(s.history.scene, r.error) };
   const next = withHistory({ ...s, sketchNow: stepsOf(c).length && !opts.watchAll ? null : drawn.now }, r.value); // (a step that was made ends the sketch: what is drawn next is a new one)
@@ -627,7 +640,7 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
     }
     if (fixes.length) {
       const again = exec(s.history, withAdopted({ type: "batch", commands: [describedCommand(s.history.scene, c), ...fixes] }));
-      if (again.ok) return { ...withHistory(s, again.value), conflict: null, message: "the standing mates were put back with the change" };
+      if (again.ok) { const after = withHistory(s, again.value), doubt = mateDoubts(s.history.scene, after.history.scene); return { ...after, conflict: doubt ? { culprits: [], victims: doubt.ids } : null, message: doubt?.message ?? "the standing mates were put back with the change" }; }
     }
   }
   // a mate (`in_315`) that was true and is not any more after this change: said, so it can be put back from the menu; the change stays
@@ -635,6 +648,8 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
   // (while the kernel is still answering the faces are the older ones, and a mate just made would read as not true: said only when the answer is there)
   const nowOff = next.outcome.kernel?.stale ? [] : mateStatus(next.history.scene).filter((m) => m.state !== "ok" && !wasOff.has(m.id));
   if (odds.length) return { ...next, conflict: { culprits: [], victims: odds }, message: atOddsMessage(next.history.scene, odds, changeWords(s.history.scene, c)) }; // (mates that cannot all hold: they flash and can be deleted; the change stays)
+  const doubt = next.outcome.kernel?.stale ? null : mateDoubts(s.history.scene, next.history.scene);
+  if (doubt) return { ...next, conflict: { culprits: [], victims: doubt.ids }, message: doubt.message };
   if (nowOff.length) return { ...next, conflict: { culprits: [], victims: nowOff.map((m) => m.id) }, message: matesOffSaid(nowOff) };
   // a step made before that this change leaves unable to be made (its figure is gone, a size it needs): said, never silent (`in_1365`); the change stays, and one undo takes it back
   const broke = next.outcome.kernel?.stale ? [] : Object.keys(next.outcome.errors).filter((id) => !(id in s.outcome.errors) && !steps.includes(id));
@@ -742,7 +757,7 @@ function refreshed(s: Session): Session {
     const { fixes, atOdds, hard } = standingFixes(now.history, (q) => !!withHistory(s, q).outcome.kernel?.stale);
     if (fixes.length) {
       const again = exec(takeBack(now.history), { type: "batch", commands: [h.commands[h.cursor - 1]!, ...fixes] });
-      if (again.ok) return { ...withHistory(now, again.value), checkSteps: undefined, fallback: undefined, message: "the standing mates were put back with the change" };
+      if (again.ok) { const after = withHistory(now, again.value), doubt = mateDoubts(sceneAt(h, h.cursor - 1), after.history.scene); return { ...after, checkSteps: undefined, fallback: undefined, message: doubt?.message ?? "the standing mates were put back with the change" }; }
     }
     // the answer shows the change leaves mates that held with no placement where they all hold: it is taken back, as when it is made with the answer at hand (`in_331`)
     const held = new Set(mateStatus(sceneAt(h, h.cursor - 1)).filter((m) => m.state === "ok").map((m) => m.id));
@@ -754,7 +769,8 @@ function refreshed(s: Session): Session {
   }
   // and a mate that is not true now, with nothing said when the change was made (the answer was awaited): said once the answer is here
   const off = fresh && s.outcome.kernel?.stale && !now.message ? mateStatus(now.history.scene).filter((m) => m.state !== "ok" && m.standing) : []; // (a standing one the change broke and nothing could put back: the others were left off knowingly)
-  const said = off.length ? (off.length === 1 ? "a mate is not true and could not be put back with the change (it may be at odds with another mate, or a face is gone)" : `${off.length} mates are not true and could not be put back with the change (it may be at odds with another mate, or a face is gone)`) : now.message;
+  const doubt = fresh && s.outcome.kernel?.stale && !now.message && h.cursor > 0 ? mateDoubts(sceneAt(h, h.cursor - 1), now.history.scene) : null;
+  const said = doubt ? doubt.message : off.length ? (off.length === 1 ? "a mate is not true and could not be put back with the change (it may be at odds with another mate, or a face is gone)" : `${off.length} mates are not true and could not be put back with the change (it may be at odds with another mate, or a face is gone)`) : now.message;
   const leftOut = !now.outcome.kernel?.stale && s.checkSteps ? leftOutSaid(s.outcome.skipped, now.outcome.skipped, now.history) : null; // (the answer came after the change was shown)
   const noted = !now.outcome.kernel?.stale && s.checkSteps ? Object.entries(saidOf(now.outcome)).find(([id, n]) => !!n && saidOf(s.outcome)[id] !== n)?.[1] : undefined; // (a step that is now made in a way worth saying: a round that became a region, `in_379`)
   const unseated = fresh && s.checkSeats ? unseatedSaid(s.checkSeats, now.history.scene) : null;

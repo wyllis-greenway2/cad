@@ -189,7 +189,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
     const el = e.el;
     e.a = a;
     el.replaceChildren();
-    el.title = `${a.label}${a.value !== null ? ` ${shownNumber(a)}${a.unit === "deg" ? angleMark() : ` ${unitAfter(a.unit ?? "")}`}${a.locked ? " (locked)" : a.driven ? " (read-only: follows the drawing)" : a.readOnly ? " (measured: it belongs to the body)" : " (measured: click the number to type one and lock it)"}${a.formula !== undefined ? `, follows ${a.formula}` : ""}` : ""}${a.broken ? ": a part it used is gone" : ""}`;
+    el.title = `${a.label}${a.value !== null ? ` ${shownNumber(a)}${a.unit === "deg" ? angleMark() : ` ${unitAfter(a.unit ?? "")}`}${a.locked ? (a.kind.startsWith("mate:") && a.broken ? "" : " (locked)") : a.driven ? " (read-only: follows the drawing)" : a.readOnly ? " (measured: it belongs to the body)" : " (measured: click the number to type one and lock it)"}${a.formula !== undefined ? `, follows ${a.formula}` : ""}` : ""}${a.broken && !a.kind.startsWith("mate:") ? ": a part it used is gone" : ""}`; // (a mate says why in its label)
     const relation = a.relationId;
     const isMate = a.kind.startsWith("mate:");
     const cursor = `cursor:${relation ? "pointer" : "default"}`;
@@ -271,6 +271,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       el.appendChild(ic);
       if (applied(a) && !a.broken && !isMate) el.appendChild(cornerLock(true));
     }
+    if (a.unsure) el.appendChild(badge("amber", { text: "?", css: "position:absolute;left:-6px;top:-6px" }));
     if (relation) {
       const x = document.createElement("span");
       x.innerHTML = iconSvg("cross");
@@ -339,7 +340,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       for (const a of list) {
         seen.add(a.id);
         let e = entries.get(a.id);
-        const sig = JSON.stringify([units.system, decimals.places, a.kind, a.value, a.unit, a.locked, a.driven, a.clash, a.editable, a.readOnly, a.broken, a.open, a.symbol, a.tag, a.offer, a.act, a.axis, a.stage, a.stage ? a.label : null, a.formula]);
+        const sig = JSON.stringify([units.system, decimals.places, a.kind, a.value, a.unit, a.locked, a.driven, a.clash, a.editable, a.readOnly, a.broken, a.unsure, a.open, a.symbol, a.tag, a.offer, a.act, a.axis, a.stage, a.stage ? a.label : null, a.formula]);
         if (!e) {
           const entry: Entry = { el: document.createElement("div"), sig: "", editing: false, a, tinted: false };
           // listeners on the bubble itself are added once (the contents are rebuilt when it changes, the bubble is not), and read the current annotation

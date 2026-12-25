@@ -17,6 +17,7 @@ import { pointOf, segmentOf, roundOf, relationKind, curveMid, planeOfParts, norm
 import { actionsFor, measureAction } from "./actions.ts";
 import type { MateMode } from "../operation/mates.ts";
 import { mateStatus, faceMiddle, isPartMode } from "../operation/mates.ts";
+import { mateDoubtWords } from "./matewords.ts";
 import { alignPartOf } from "../operation/alignparts.ts";
 import { lengthEditable } from "./lengths.ts";
 import { ROWS, REFERENCES_ONLY } from "./rows.ts";
@@ -43,6 +44,8 @@ export interface Annotation {
   /** a measurement of references only (a line of the body): it cannot be locked */
   readOnly: boolean;
   broken: boolean;
+  /** which face it is on is not sure: its bubble carries a "?" */
+  unsure?: true;
   open: boolean;
   /** a distance between two points: the way it is taken now (the bubble has a button for the next, `in_2116`) */
   axis?: "distance" | "hdistance" | "vdistance";
@@ -524,8 +527,8 @@ function mateAnnotations(scene: Scene, selection: readonly Ref[], focus: string 
     const words = MATE_WORDS[m.mode];
     const hasNumber = m.mode === "flush" || m.mode === "coaxial" || m.mode === "angle" || m.mode === "angleAxes" || (m.mode === "parallel" && m.counts);
     out.push({
-      id: m.id, relationId: m.id, kind: `mate:${m.mode}`, label: `${words.label}${m.state === "off" ? ": no longer true (click to put it back)" : m.state === "lost" ? (isPartMode(m.mode) ? ": the corner, edge or face it was made on is gone, or cannot be told from another" : ": a body or a face is gone") : ""}`, at,
-      value: hasNumber ? m.gap : null, unit: hasNumber ? (m.mode === "angle" || m.mode === "angleAxes" ? "deg" : "mm") : null, locked: true, editable: !!hasNumber, readOnly: false, broken: m.state !== "ok", open: focus === m.id,
+      id: m.id, relationId: m.id, kind: `mate:${m.mode}`, label: `${words.label}${mateDoubtWords(m) ? `: ${mateDoubtWords(m)}` : m.state === "off" ? ": no longer true (click to put it back)" : ""}`, at, ...(m.unsure && m.state !== "lost" ? { unsure: true as const } : {}),
+      value: hasNumber ? m.gap : null, unit: hasNumber ? (m.mode === "angle" || m.mode === "angleAxes" ? "deg" : "mm") : null, locked: true, editable: !!hasNumber && m.state !== "lost" && !m.guess, readOnly: false, broken: m.state !== "ok", open: focus === m.id,
       ...(words.tag ? { tag: words.tag } : {}), others: rel.parts.filter((q) => !sel.has(q) && q in scene.parts), lines: [],
     });
   }

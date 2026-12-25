@@ -371,8 +371,8 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         label.style.flex = "1";
         if (r.detail && listKind && !r.child) row.title = r.detail; // (a row of the History list is its name and its icons, always the same height: what else there is to say is on the pointer, `in_2011`)
         else if (r.detail) { label.textContent = ""; const a = document.createElement("div"); a.textContent = r.label; const d = document.createElement("div"); d.textContent = r.detail; d.style.cssText = `font-size:${TEXT_SIZE.small};color:${C.faded};font-weight:${WEIGHT.plain}`; label.append(a, d); }
-        if (r.error) { label.style.color = C.red; row.title = r.error; label.textContent = `${r.label} ✕`; } // a step that could not be made: red, the reason on hover
-        else if (r.unsure) label.append(" ", badge("amber", { text: "?", css: "vertical-align:middle" })); // (made, but which face or edge it means is not sure: an amber badge, the name stays in ink to be read on the light theme; the reason is put on the pointer below)
+        if (r.error) { label.style.color = C.red; row.title = r.error; (label.firstElementChild ?? label).textContent = `${r.label} ✕`; } // (the name only: a second line under it stays) a step that could not be made: red, the reason on hover
+        else if (r.unsure) (label.firstElementChild ?? label).append(" ", badge("amber", { text: "?", css: "vertical-align:middle" })); // (made, but which face or edge it means is not sure: an amber badge, the name stays in ink to be read on the light theme; the reason is put on the pointer below)
         if (r.suppressed) { label.style.textDecoration = SUPPRESSED_LOOK.decoration; label.style.opacity = SUPPRESSED_LOOK.opacity; } // (`dec_feature_history_rows`: it stays in the list, drawn dimmed and struck)
         row.appendChild(label);
         if (r.rename) { // (a body or a sketch: a double click on its name puts a box there to type another; Enter keeps it, Escape leaves it, an empty name gives the number back, `in_1994`)

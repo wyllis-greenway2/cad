@@ -47,7 +47,9 @@ import type { GearSpec } from "./gear.ts";
 /** Why a line is not made construction geometry (`dec_feature_construction_geometry`): one sentence for every way a step can be made from it. */
 const STEP_USES_LINE = "a step in History is made from this figure, so its lines cannot be construction lines: a construction line is never part of a profile";
 
-export type Command =
+/** What a command may carry with it: the names of mates made before names were kept, taken as the model stood before it (`mates.ts` `mateNamesDue`). */
+export type Command = Change & { mateNames?: Relation[] };
+type Change =
   | { type: "addPart"; part: Part }
   | { type: "movePart"; ref: Ref; to: Vec3 }
   /** a plane put somewhere else (the cross section plane moved, turned or flipped, `in_396`) */
@@ -164,7 +166,7 @@ export type Command =
   | { type: "setCoupling"; id: string; ratio?: number; ka?: "turn" | "slide"; kb?: "turn" | "slide" }
   | { type: "deleteCoupling"; id: string }
   /** a body that turns about an axis of its own (`pivot.ts`): the body's id, a point of the axis and its direction; `deletePivot` makes it still again */
-  | { type: "pivot"; body: string; point: Vec3; dir: Vec3; /** where it goes back to (degrees from where it is drawn); null: none; not given: as it was */ rest?: number | null }
+  | { type: "pivot"; body: string; point: Vec3; dir: Vec3; /** where it goes back to (degrees from where it is drawn); null: none; not given: as it was */ rest?: number | null; /** the lasting name of the round face the axis was taken from */ face?: string }
   | { type: "deletePivot"; body: string }
   /** a planetary set that keeps its numbers (`planetary.ts`, `dec_planetary_gears`): a sun, planets and a ring (gear records of their own) and an optional carrier; `setPlanetary` gives it new numbers (and a new centre or turn), `deletePlanetary` takes it all away */
   | { type: "planetary"; id: string; plane: Ref; at: Vec3; spec: PlanetarySpec; /** radians */ turn?: number; stepIds?: StepIds }
@@ -338,7 +340,10 @@ export function apply(s: Scene, c: Command): Result<Scene> {
   }
   return applyCore(s, c);
 }
-function applyCore(s: Scene, c: Command): Result<Scene> {
+/** The records of mates made before names were kept, with their names, put in place before the change is made (`mates.ts` `mateNamesDue`); one that is not there, or has names, is left. */
+const withMateNames = (s: Scene, named: readonly Relation[]): Scene => ({ ...s, relations: s.relations.map((r) => (r.faces ? r : named.find((n) => n.id === r.id && r.kind === n.kind) ?? r)) });
+function applyCore(asked: Scene, c: Command): Result<Scene> {
+  const s = c.mateNames ? withMateNames(asked, c.mateNames) : asked;
   switch (c.type) {
     case "addPart": {
       if (c.part.ref in s.parts) return err(`${c.part.ref} already exists`);
@@ -697,7 +702,7 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
     case "couple": return addCoupling(s, c);
     case "setCoupling": return setCoupling(s, c.id, { ...(c.ratio !== undefined ? { ratio: c.ratio } : {}), ...(c.ka ? { ka: c.ka } : {}), ...(c.kb ? { kb: c.kb } : {}) });
     case "deleteCoupling": return deleteCoupling(s, c.id);
-    case "pivot": return setPivot(s, c.body, c.point, c.dir, c.rest);
+    case "pivot": return setPivot(s, c.body, c.point, c.dir, c.rest, c.face);
     case "deletePivot": return deletePivot(s, c.body);
     case "planetary": return addPlanetary(s, { id: c.id, plane: c.plane, at: c.at, spec: c.spec, ...(c.turn ? { turn: c.turn } : {}) }, c.stepIds);
     case "setPlanetary": return setPlanetary(s, c.id, c.spec, c.at, c.turn, c.stepIds);
