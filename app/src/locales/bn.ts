@@ -6956,6 +6956,7 @@ export const BN: Record<string, string> = {
   "this cannot be done to a mesh body: it keeps its triangles, with no exact faces or edges": "মেশ বডিতে এটি করা যায় না: এতে ত্রিভুজই থাকে, নিখুঁত পৃষ্ঠ বা প্রান্ত নেই",
   "this mesh does not close up into a solid: repair it first (the file doctor, or a mesh program)": "এই মেশ বন্ধ সলিড হয় না: আগে মেরামত করুন (ফাইল ডাক্তার বা মেশ প্রোগ্রাম)",
   "this mesh has {0} triangles: a mesh body keeps up to {1}. Turn on \"Reduce big meshes\" in the import options, or reduce it first in a mesh program": "এই মেশে {0} ত্রিভুজ: মেশ বডিতে সর্বোচ্চ {1}। আমদানি বিকল্পে \"বড় মেশ কমান\" চালু করুন, অথবা আগে মেশ প্রোগ্রামে কমান",
+<<<<<<< Updated upstream
   "Add material": "উপাদান যোগ",
   "Brush size": "ব্রাশের মাপ",
   "Leave sculpting and lose the strokes?": "ভাস্কর্য ছেড়ে টানগুলো বাদ দেবেন?",
@@ -6972,4 +6973,13 @@ export const BN: Record<string, string> = {
   "the sculpted mesh in this step is damaged": "এই ধাপের গড়া মেশ নষ্ট",
   "triangle limit reached: the brush shapes but adds no detail": "ত্রিভুজের সীমা পূর্ণ: ব্রাশ আকার দেয় কিন্তু খুঁটিনাটি যোগ করে না",
   "{0} of {1} triangles": "{1}টির মধ্যে {0}টি ত্রিভুজ",
+=======
+  "Repeated shape": "পুনরাবৃত্ত আকৃতি",
+  "One copy": "একটি অনুলিপি",
+  "{0} copies combined": "{0}টি অনুলিপি মেলানো",
+  "Choose area round one copy of the shape.": "আকৃতির একটি অনুলিপি ঘিরে এলাকা বাছুন।",
+  "Too few copies to combine: this is one copy alone.": "মেলানোর মতো যথেষ্ট অনুলিপি নেই: এটি একটি অনুলিপি মাত্র।",
+  "The copies do not agree well enough to combine: this is one copy alone.": "অনুলিপিগুলো মেলানোর মতো যথেষ্ট মেলে না: এটি একটি অনুলিপি মাত্র।",
+  "Press a box on the picture to leave that copy out or put it back.": "অনুলিপি বাদ দিতে বা ফেরাতে ছবির বাক্সে চাপুন।",
+>>>>>>> Stashed changes
 };

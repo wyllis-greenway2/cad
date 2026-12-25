@@ -453,3 +453,4 @@ Seven tests fail the same way **before** the round limit of `in_2513`/`in_2520` 
 
 - **Line art in Scan** (`dec_scan_line_art`): editing is much faster but still stutters on large sketches (0.5 to 0.9 s with software drawing); the dots of a large selection are now hidden (not yet seen on screen). No subject cut-out yet (model licence unread).
 - **Scan area and Filled shapes** (`dec_scan_area_filled`): never run in the app (regions and extrude of the outlines untried).
+- **Repeated shape in Scan** (`dec_scan_repeat`): never run; its limits come from one picture.

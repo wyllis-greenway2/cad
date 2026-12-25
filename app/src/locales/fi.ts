@@ -6956,6 +6956,7 @@ export const FI: Record<string, string> = {
   "this cannot be done to a mesh body: it keeps its triangles, with no exact faces or edges": "tätä ei voi tehdä verkkokappaleelle: se säilyttää kolmionsa ilman tarkkoja pintoja tai särmiä",
   "this mesh does not close up into a solid: repair it first (the file doctor, or a mesh program)": "verkko ei sulkeudu kiinteäksi: korjaa se ensin (tiedostotohtori tai verkko-ohjelma)",
   "this mesh has {0} triangles: a mesh body keeps up to {1}. Turn on \"Reduce big meshes\" in the import options, or reduce it first in a mesh program": "verkossa on {0} kolmiota: verkkokappaleeseen mahtuu enintään {1}. Ota \"Pienennä suuria verkkoja\" käyttöön tuontiasetuksissa tai vähennä ensin verkko-ohjelmassa",
+<<<<<<< Updated upstream
   "Add material": "Lisää materiaalia",
   "Brush size": "Siveltimen koko",
   "Leave sculpting and lose the strokes?": "Poistutaanko muovailusta ja menetetään vedot?",
@@ -6972,4 +6973,13 @@ export const FI: Record<string, string> = {
   "the sculpted mesh in this step is damaged": "tämän vaiheen muovattu verkko on vaurioitunut",
   "triangle limit reached: the brush shapes but adds no detail": "kolmioraja saavutettu: sivellin muotoilee mutta ei lisää yksityiskohtia",
   "{0} of {1} triangles": "{0}/{1} kolmiota",
+=======
+  "Repeated shape": "Toistuva muoto",
+  "One copy": "Yksi kopio",
+  "{0} copies combined": "{0} kopiota yhdistetty",
+  "Choose area round one copy of the shape.": "Valitse alue yhden kopion ympäriltä.",
+  "Too few copies to combine: this is one copy alone.": "Liian vähän kopioita yhdistettäväksi: tämä on vain yksi.",
+  "The copies do not agree well enough to combine: this is one copy alone.": "Kopiot eivät vastaa toisiaan riittävästi: tämä on vain yksi.",
+  "Press a box on the picture to leave that copy out or put it back.": "Paina kehystä jättääksesi kopion pois tai palauttaaksesi sen.",
+>>>>>>> Stashed changes
 };

@@ -15042,3 +15042,8 @@ Answering the AI's four rules for how fine a sculpt brush makes the triangles (e
 Answering "Should I merge it into `claude/exciting-ptolemy-rdfums`?" (sculpting, `dec_sculpt`, `q_organic_shapes`; it had not been run).
 
 > Excellent thank you. Can you please merge into claude/exciting-ptolemy-rdfums
+
+## in_3567 — 2026-12-25 — approval
+Answering "Should I build repeat combining with this check built in?" (`dec_scan_repeat`).
+
+> Build it

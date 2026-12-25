@@ -6956,6 +6956,7 @@ export const EN: readonly string[] = [
   "this cannot be done to a mesh body: it keeps its triangles, with no exact faces or edges",
   "this mesh does not close up into a solid: repair it first (the file doctor, or a mesh program)",
   "this mesh has {0} triangles: a mesh body keeps up to {1}. Turn on \"Reduce big meshes\" in the import options, or reduce it first in a mesh program",
+<<<<<<< Updated upstream
   "Add material",
   "Brush size",
   "Leave sculpting and lose the strokes?",
@@ -6972,4 +6973,13 @@ export const EN: readonly string[] = [
   "the sculpted mesh in this step is damaged",
   "triangle limit reached: the brush shapes but adds no detail",
   "{0} of {1} triangles",
+=======
+  "Repeated shape",
+  "One copy",
+  "{0} copies combined",
+  "Choose area round one copy of the shape.",
+  "Too few copies to combine: this is one copy alone.",
+  "The copies do not agree well enough to combine: this is one copy alone.",
+  "Press a box on the picture to leave that copy out or put it back.",
+>>>>>>> Stashed changes
 ];

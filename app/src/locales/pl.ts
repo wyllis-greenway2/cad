@@ -6956,6 +6956,7 @@ export const PL: Record<string, string> = {
   "this cannot be done to a mesh body: it keeps its triangles, with no exact faces or edges": "nie można tego zrobić z bryłą siatkową: zachowuje trójkąty, bez dokładnych ścian i krawędzi",
   "this mesh does not close up into a solid: repair it first (the file doctor, or a mesh program)": "siatka nie zamyka się w bryłę: najpierw ją napraw (doktor plików lub program do siatek)",
   "this mesh has {0} triangles: a mesh body keeps up to {1}. Turn on \"Reduce big meshes\" in the import options, or reduce it first in a mesh program": "siatka ma {0} trójkątów: bryła siatkowa mieści do {1}. Włącz „Zmniejsz duże siatki” w opcjach importu lub najpierw zredukuj ją w programie do siatek",
+<<<<<<< Updated upstream
   "Add material": "Dodaj materiał",
   "Brush size": "Rozmiar pędzla",
   "Leave sculpting and lose the strokes?": "Wyjść z rzeźbienia i stracić pociągnięcia?",
@@ -6972,4 +6973,13 @@ export const PL: Record<string, string> = {
   "the sculpted mesh in this step is damaged": "modelowana siatka w tym kroku jest uszkodzona",
   "triangle limit reached: the brush shapes but adds no detail": "osiągnięto limit trójkątów: pędzel kształtuje, ale nie dodaje szczegółów",
   "{0} of {1} triangles": "{0} z {1} trójkątów",
+=======
+  "Repeated shape": "Powtarzany kształt",
+  "One copy": "Jedna kopia",
+  "{0} copies combined": "Połączone kopie: {0}",
+  "Choose area round one copy of the shape.": "Wybierz obszar wokół jednej kopii kształtu.",
+  "Too few copies to combine: this is one copy alone.": "Za mało kopii do połączenia: to tylko jedna.",
+  "The copies do not agree well enough to combine: this is one copy alone.": "Kopie nie są dość zgodne: to tylko jedna.",
+  "Press a box on the picture to leave that copy out or put it back.": "Naciśnij ramkę, aby pominąć lub przywrócić kopię.",
+>>>>>>> Stashed changes
 };

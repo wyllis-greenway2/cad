@@ -6956,6 +6956,7 @@ export const TH: Record<string, string> = {
   "this cannot be done to a mesh body: it keeps its triangles, with no exact faces or edges": "ทำกับชิ้นงานเมชไม่ได้: ยังคงเป็นสามเหลี่ยม ไม่มีผิวหรือขอบแม่นตรง",
   "this mesh does not close up into a solid: repair it first (the file doctor, or a mesh program)": "เมชนี้ปิดเป็นของแข็งไม่ได้: ซ่อมก่อน (หมอไฟล์ หรือโปรแกรมเมช)",
   "this mesh has {0} triangles: a mesh body keeps up to {1}. Turn on \"Reduce big meshes\" in the import options, or reduce it first in a mesh program": "เมชนี้มี {0} สามเหลี่ยม: ชิ้นงานเมชเก็บได้ไม่เกิน {1} เปิด \"ลดเมชขนาดใหญ่\" ในตัวเลือกนำเข้า หรือลดในโปรแกรมเมชก่อน",
+<<<<<<< Updated upstream
   "Add material": "เพิ่มเนื้อวัสดุ",
   "Brush size": "ขนาดแปรง",
   "Leave sculpting and lose the strokes?": "ออกจากการปั้นและทิ้งรอยแปรงหรือไม่",
@@ -6972,4 +6973,13 @@ export const TH: Record<string, string> = {
   "the sculpted mesh in this step is damaged": "เมชที่ปั้นในขั้นนี้เสียหาย",
   "triangle limit reached: the brush shapes but adds no detail": "ถึงขีดจำกัดสามเหลี่ยม: แปรงยังปั้นได้แต่ไม่เพิ่มรายละเอียด",
   "{0} of {1} triangles": "{0} จาก {1} สามเหลี่ยม",
+=======
+  "Repeated shape": "รูปทรงซ้ำ",
+  "One copy": "หนึ่งชุด",
+  "{0} copies combined": "รวมแล้ว {0} ชุด",
+  "Choose area round one copy of the shape.": "เลือกพื้นที่รอบรูปทรงหนึ่งชุด",
+  "Too few copies to combine: this is one copy alone.": "มีชุดน้อยเกินไปที่จะรวม นี่คือชุดเดียว",
+  "The copies do not agree well enough to combine: this is one copy alone.": "แต่ละชุดไม่ตรงกันพอ นี่คือชุดเดียว",
+  "Press a box on the picture to leave that copy out or put it back.": "กดกรอบบนภาพเพื่อตัดออกหรือนำกลับ",
+>>>>>>> Stashed changes
 };

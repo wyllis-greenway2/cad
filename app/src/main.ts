@@ -122,7 +122,7 @@ import { createSplitPanel } from "./ui/splitpanel.ts";
 import { createSplitPlanes } from "./ui/splitplanes.ts";
 import { createScanPanel, type ScanShown, type ScanAs, type ScanBox } from "./ui/scanpanel.ts";
 import { cropPhoto, readPhoto, type Photo } from "./platform/photo.ts";
-import { CLEANUPS, makeScanSketch, makeLineSketch, type ScanResult, type LineResult } from "./interaction/scan.ts";
+import { CLEANUPS, makeScanSketch, makeLineSketch, type ScanResult, type LineResult, type RepeatResult } from "./interaction/scan.ts";
 import { createScanTracer } from "./scan-async.ts";
 import { createDoctor } from "./doctor-page.ts";
 import { deflateSync, inflateSync } from "fflate";
@@ -864,24 +864,48 @@ const groupButtons = createGroupButtons(document.getElementById("bottombar")!, (
 const isolateButtons = createIsolateButtons(document.getElementById("bottombar")!, () => dispatch({ type: "runAction", id: ISOLATE_ID }));
 const splitPanel = createSplitPanel(document.body, (i) => dispatch(i), () => void exportDialogFlow()); // (`dec_split_screen`)
 // Scan part (`dec_scan_part`, `dec_scan_line_art`): the picture and what was made of it are kept while the page is, so the screen comes back as it was left
-const scan: { photo: Photo | null; result: ScanResult | LineResult | null; as: ScanAs; level: number; detail: number; dark: number; /** only this box of the picture is traced */ area: ScanBox | null; erased: { x: number; y: number; r: number }[]; width: string; note: string | null; /** the trace is being worked out */ busy: boolean } = { photo: null, result: null, as: "part", level: 1, detail: 30, dark: 50, area: null, erased: [], width: "", note: null, busy: false };
+const scan: { photo: Photo | null; result: ScanResult | LineResult | RepeatResult | null; /** the copies of a repeated shape left out by hand */ removed: number[]; as: ScanAs; level: number; detail: number; dark: number; /** only this box of the picture is traced */ area: ScanBox | null; erased: { x: number; y: number; r: number }[]; width: string; note: string | null; /** the trace is being worked out */ busy: boolean } = { photo: null, result: null, removed: [], as: "part", level: 1, detail: 30, dark: 50, area: null, erased: [], width: "", note: null, busy: false };
 const scanTracer = createScanTracer(); // (in a thread of its own: the page is never held)
 const SCAN_HELP = "A flat part on a plain background, shot from above.";
 const ERASE_HELP = "Paint over the picture to erase lines.";
-const scanHelp = (): string | null => (scan.as === "part" ? (scan.result ? null : SCAN_HELP) : scan.result ? ERASE_HELP : null);
+const repeatOf = (): RepeatResult | null => (scan.result && "copies" in scan.result ? scan.result : null);
+function scanHelp(): string | null {
+  if (scan.as === "part") return scan.result ? null : SCAN_HELP;
+  if (scan.as !== "repeat") return scan.result ? ERASE_HELP : null;
+  if (!scan.area) return "Choose area round one copy of the shape.";
+  const r = repeatOf();
+  return !r ? null : r.why === "few" ? "Too few copies to combine: this is one copy alone." : r.why === "disagree" ? "The copies do not agree well enough to combine: this is one copy alone." : "Press a box on the picture to leave that copy out or put it back.";
+}
 /** The dabs are kept on the whole picture; the tracer works on the area. */
 const scanErased = () => scan.erased.map((d) => ({ x: d.x - (scan.area?.[0] ?? 0), y: d.y - (scan.area?.[1] ?? 0), r: d.r }));
-const scanSettings = () => (scan.as === "part" ? { as: scan.as, level: scan.level } : scan.as === "filled" ? { as: scan.as, dark: scan.dark, erased: scanErased() } : { as: scan.as, detail: scan.detail, erased: scanErased() });
+const scanSettings = () => (scan.as === "repeat" ? { as: scan.as, box: scan.area!, removed: scan.removed, dark: scan.dark } : scan.as === "part" ? { as: scan.as, level: scan.level } : scan.as === "filled" ? { as: scan.as, dark: scan.dark, erased: scanErased() } : { as: scan.as, detail: scan.detail, erased: scanErased() });
 /** What was traced, set back where its area lies on the picture. */
 const scanLines = (): [number, number][][] => { const [x, y] = scan.area ?? [0, 0]; return (scan.result?.lines ?? []).map((l) => l.map(([px, py]): [number, number] => [px + x, py + y])); };
-const scanShown = (): ScanShown => ({ picture: scan.photo?.picture ?? null, lines: scanLines(), area: scan.area, note: scan.note ? t(scan.note) : null, as: scan.as, erased: scan.erased.length > 0 });
+const scanShown = (): ScanShown => ({ picture: scan.photo?.picture ?? null, lines: scanLines(), area: scan.area, note: scan.note ? t(scan.note) : null, as: scan.as, erased: scan.erased.length > 0, repeat: scanRepeat() });
+function scanRepeat(): ScanShown["repeat"] {
+  const r = repeatOf();
+  return r && scan.area ? { copies: r.copies, combined: r.combined, count: r.count, one: r.one, unit: r.unit, lines: r.lines, size: [scan.area[2], scan.area[3]] } : null;
+}
+/** The picture, or its chosen area, handed to the tracer; a repeated shape looks for its copies in the whole picture, once one is boxed. */
+function scanTrace(): void {
+  scan.result = null;
+  if (scan.photo && !(scan.as === "repeat" && !scan.area)) return void scanAwait(scanTracer.trace(scan.as !== "repeat" && scan.area ? cropPhoto(scan.photo, scan.area) : scan.photo, scanSettings()));
+  Object.assign(scan, { busy: false, note: scan.photo ? scanHelp() : scan.note });
+  scanPanel.show(scanShown());
+}
 const scanPanel = createScanPanel(document.body, CLEANUPS, {
   choose: () => void scanChoose(),
-  as: (what) => { Object.assign(scan, { as: what, result: null }); if (scan.photo) void scanAwait(scanTracer.again(scanSettings())); },
+  as: (what) => { scan.as = what; scanTrace(); },
   cleanup: (level) => { scan.level = level; scanAgain(); },
   detail: (value) => { scan.detail = value; scanAgain(); },
   dark: (value) => { scan.dark = value; scanAgain(); },
-  area: (box) => { if (!scan.photo) return; Object.assign(scan, { area: box, result: null }); void scanAwait(scanTracer.trace(box ? cropPhoto(scan.photo, box) : scan.photo, scanSettings())); },
+  area: (box) => { if (!scan.photo) return; Object.assign(scan, { area: box, removed: [] }); scanTrace(); },
+  press: (x, y) => {
+    const i = repeatOf()?.copies.findIndex((c, k) => k > 0 && x >= c.box[0] && x < c.box[0] + c.box[2] && y >= c.box[1] && y < c.box[1] + c.box[3]) ?? -1;
+    if (i < 0) return;
+    scan.removed = scan.removed.includes(i) ? scan.removed.filter((k) => k !== i) : [...scan.removed, i];
+    scanAgain();
+  },
   erase: (x, y, r) => { scan.erased.push({ x, y, r }); },
   unerase: () => { scan.erased = []; scanAgain(); },
   make: (width) => scanMake(width),
@@ -900,15 +924,15 @@ async function scanChoose(): Promise<void> {
   if (!file) return;
   const photo = await readPhoto(file.bytes);
   if (!photo) { scan.note = "This picture cannot be read."; return scanPanel.show(scanShown()); }
-  Object.assign(scan, { photo, result: null, erased: [], area: null });
-  await scanAwait(scanTracer.trace(photo, scanSettings()));
+  Object.assign(scan, { photo, result: null, erased: [], removed: [], area: null });
+  scanTrace();
 }
 /** A dial or the eraser moved: choose again (the drawing shown stays until the new one is ready). */
 function scanAgain(): void {
   if (scan.result || scan.busy) void scanAwait(scanTracer.again(scanSettings()));
 }
 /** Say the work is going on, then show what came of it, unless a later question has taken its place. */
-async function scanAwait(answer: Promise<ScanResult | LineResult | null | undefined>): Promise<void> {
+async function scanAwait(answer: Promise<ScanResult | LineResult | RepeatResult | null | undefined>): Promise<void> {
   Object.assign(scan, { busy: true, note: "Tracing the photo…" });
   scanPanel.show(scanShown());
   const result = await answer;

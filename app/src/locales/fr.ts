@@ -6956,6 +6956,7 @@ export const FR: Record<string, string> = {
   "this cannot be done to a mesh body: it keeps its triangles, with no exact faces or edges": "impossible sur un corps maillé : il garde ses triangles, sans faces ni arêtes exactes",
   "this mesh does not close up into a solid: repair it first (the file doctor, or a mesh program)": "ce maillage ne se ferme pas en solide : réparez-le d'abord (docteur de fichiers ou logiciel de maillage)",
   "this mesh has {0} triangles: a mesh body keeps up to {1}. Turn on \"Reduce big meshes\" in the import options, or reduce it first in a mesh program": "ce maillage a {0} triangles : un corps maillé en garde jusqu'à {1}. Activez « Réduire les gros maillages » dans les options d'importation, ou réduisez-le d'abord dans un logiciel de maillage",
+<<<<<<< Updated upstream
   "Add material": "Ajouter de la matière",
   "Brush size": "Taille du pinceau",
   "Leave sculpting and lose the strokes?": "Quitter la sculpture et perdre les coups de pinceau ?",
@@ -6972,4 +6973,13 @@ export const FR: Record<string, string> = {
   "the sculpted mesh in this step is damaged": "le maillage sculpté de cette étape est abîmé",
   "triangle limit reached: the brush shapes but adds no detail": "limite de triangles atteinte : le pinceau modèle sans ajouter de détail",
   "{0} of {1} triangles": "{0} triangles sur {1}",
+=======
+  "Repeated shape": "Forme répétée",
+  "One copy": "Un exemplaire",
+  "{0} copies combined": "{0} exemplaires combinés",
+  "Choose area round one copy of the shape.": "Choisissez la zone autour d'un exemplaire de la forme.",
+  "Too few copies to combine: this is one copy alone.": "Trop peu d'exemplaires à combiner : ceci en est un seul.",
+  "The copies do not agree well enough to combine: this is one copy alone.": "Les exemplaires concordent trop peu : ceci en est un seul.",
+  "Press a box on the picture to leave that copy out or put it back.": "Touchez un cadre pour retirer ou remettre cet exemplaire.",
+>>>>>>> Stashed changes
 };

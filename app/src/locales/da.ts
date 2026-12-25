@@ -6956,6 +6956,7 @@ export const DA: Record<string, string> = {
   "this cannot be done to a mesh body: it keeps its triangles, with no exact faces or edges": "det kan ikke gøres med et mesh-legeme: det beholder sine trekanter uden eksakte flader eller kanter",
   "this mesh does not close up into a solid: repair it first (the file doctor, or a mesh program)": "dette mesh lukker ikke til en solid: reparér det først (fildoktoren eller et mesh-program)",
   "this mesh has {0} triangles: a mesh body keeps up to {1}. Turn on \"Reduce big meshes\" in the import options, or reduce it first in a mesh program": "dette mesh har {0} trekanter: et mesh-legeme rummer op til {1}. Slå \"Reducér store net\" til i importvalgene, eller reducér det først i et mesh-program",
+<<<<<<< Updated upstream
   "Add material": "Tilføj materiale",
   "Brush size": "Penselstørrelse",
   "Leave sculpting and lose the strokes?": "Forlad formningen og mist strøgene?",
@@ -6972,4 +6973,13 @@ export const DA: Record<string, string> = {
   "the sculpted mesh in this step is damaged": "det formede mesh i dette trin er beskadiget",
   "triangle limit reached: the brush shapes but adds no detail": "trekantgrænsen er nået: penslen former, men tilføjer ikke detaljer",
   "{0} of {1} triangles": "{0} af {1} trekanter",
+=======
+  "Repeated shape": "Gentaget form",
+  "One copy": "Én kopi",
+  "{0} copies combined": "{0} kopier samlet",
+  "Choose area round one copy of the shape.": "Vælg et område om én kopi af formen.",
+  "Too few copies to combine: this is one copy alone.": "For få kopier at samle: dette er kun én.",
+  "The copies do not agree well enough to combine: this is one copy alone.": "Kopierne ligner ikke hinanden nok: dette er kun én.",
+  "Press a box on the picture to leave that copy out or put it back.": "Tryk på en ramme for at udelade eller gendanne kopien.",
+>>>>>>> Stashed changes
 };

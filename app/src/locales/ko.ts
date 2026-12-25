@@ -6956,6 +6956,7 @@ export const KO: Record<string, string> = {
   "this cannot be done to a mesh body: it keeps its triangles, with no exact faces or edges": "메시 바디에는 할 수 없습니다: 삼각형 그대로이며 정밀한 면과 모서리가 없습니다",
   "this mesh does not close up into a solid: repair it first (the file doctor, or a mesh program)": "이 메시는 솔리드로 닫히지 않습니다: 먼저 수리하세요(파일 닥터 또는 메시 프로그램)",
   "this mesh has {0} triangles: a mesh body keeps up to {1}. Turn on \"Reduce big meshes\" in the import options, or reduce it first in a mesh program": "이 메시는 삼각형이 {0}개입니다: 메시 바디는 {1}개까지입니다. 가져오기 옵션에서 \"큰 메시 줄이기\"을 켜거나 먼저 메시 프로그램에서 줄이세요",
+<<<<<<< Updated upstream
   "Add material": "재료 더하기",
   "Brush size": "브러시 크기",
   "Leave sculpting and lose the strokes?": "스컬프트를 끝내고 획을 버릴까요?",
@@ -6972,4 +6973,13 @@ export const KO: Record<string, string> = {
   "the sculpted mesh in this step is damaged": "이 단계의 스컬프트 메시가 손상되었습니다",
   "triangle limit reached: the brush shapes but adds no detail": "삼각형 한도: 브러시는 모양을 바꾸지만 세부는 늘지 않습니다",
   "{0} of {1} triangles": "삼각형 {0} / {1}",
+=======
+  "Repeated shape": "반복 도형",
+  "One copy": "한 개",
+  "{0} copies combined": "{0}개 합침",
+  "Choose area round one copy of the shape.": "도형 한 개를 둘러 영역을 선택하세요.",
+  "Too few copies to combine: this is one copy alone.": "합치기에는 너무 적습니다. 한 개만 나타냅니다.",
+  "The copies do not agree well enough to combine: this is one copy alone.": "서로 충분히 일치하지 않습니다. 한 개만 나타냅니다.",
+  "Press a box on the picture to leave that copy out or put it back.": "상자를 누르면 그 사본을 빼거나 다시 넣습니다.",
+>>>>>>> Stashed changes
 };

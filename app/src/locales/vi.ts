@@ -6956,6 +6956,7 @@ export const VI: Record<string, string> = {
   "this cannot be done to a mesh body: it keeps its triangles, with no exact faces or edges": "không làm được với vật thể lưới: nó giữ các tam giác, không có mặt hay cạnh chính xác",
   "this mesh does not close up into a solid: repair it first (the file doctor, or a mesh program)": "lưới này không khép thành khối đặc: hãy sửa trước (bác sĩ tệp hoặc phần mềm lưới)",
   "this mesh has {0} triangles: a mesh body keeps up to {1}. Turn on \"Reduce big meshes\" in the import options, or reduce it first in a mesh program": "lưới này có {0} tam giác: vật thể lưới giữ tối đa {1}. Bật \"Giảm lưới lớn\" trong tùy chọn nhập, hoặc giảm trước bằng phần mềm lưới",
+<<<<<<< Updated upstream
   "Add material": "Thêm vật liệu",
   "Brush size": "Cỡ cọ",
   "Leave sculpting and lose the strokes?": "Thoát điêu khắc và bỏ các nét?",
@@ -6972,4 +6973,13 @@ export const VI: Record<string, string> = {
   "the sculpted mesh in this step is damaged": "lưới điêu khắc ở bước này bị hỏng",
   "triangle limit reached: the brush shapes but adds no detail": "đã đạt giới hạn tam giác: cọ vẫn nặn nhưng không thêm chi tiết",
   "{0} of {1} triangles": "{0} trên {1} tam giác",
+=======
+  "Repeated shape": "Hình lặp lại",
+  "One copy": "Một bản",
+  "{0} copies combined": "Đã gộp {0} bản",
+  "Choose area round one copy of the shape.": "Chọn vùng quanh một bản của hình.",
+  "Too few copies to combine: this is one copy alone.": "Quá ít bản để gộp: đây chỉ là một bản.",
+  "The copies do not agree well enough to combine: this is one copy alone.": "Các bản chưa đủ giống nhau: đây chỉ là một bản.",
+  "Press a box on the picture to leave that copy out or put it back.": "Nhấn vào khung để bỏ hoặc lấy lại bản đó.",
+>>>>>>> Stashed changes
 };

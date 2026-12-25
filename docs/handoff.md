@@ -11353,3 +11353,7 @@ Prusa files (`in_3545`). Triangles with their three corners in a line made a clo
 ## Handoff 3128 — 2026-12-25
 
 `in_3566`: merged sculpting (`dec_sculpt`, `q_organic_shapes`) into `claude/exciting-ptolemy-rdfums`. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.
+
+## Handoff 3129 — 2026-12-25
+
+`in_3567`: Repeated shape on the Scan screen (`dec_scan_repeat`). Typecheck, check_docs, check_i18n, check_words, check_layers only; never run.
