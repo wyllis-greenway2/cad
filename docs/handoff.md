@@ -11092,3 +11092,7 @@ The owner approved keeping the "Keep it" button (`in_3491`); `dec_keep_unsure_ch
 ## Handoff 3062 — 2026-12-25
 
 `in_3494`: the human's idea of full-size patterns for hand cutting recorded in `idea_list.md`; nothing decided. No app code, no tests; `check_docs` run.
+
+## Handoff 3063 — 2026-12-25
+
+`in_3495`: the hand layout recipe idea checked; a gap for free-form shapes, demand not shown (`idea_list.md`). No app code, no tests; `check_docs` run.
