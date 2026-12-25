@@ -73,7 +73,7 @@ function faceSource(p: Extract<Part, { kind: "plane" }>): ProjectedFace {
 function edgeSource(scene: Scene, p: Extract<Part, { kind: "line" }>): ProjectedEdge | null {
   const [a, b] = [corner(scene, p.a), corner(scene, p.b)];
   if (!a || !b) return null;
-  return { ...(p.stable ? { name: p.stable, cuts: p.cuts ?? [], stretch: true as const } : {}), a, b, mid: p.mid ?? mid(a, b) };
+  return { ...(p.stable ? { name: p.stable, cuts: p.cuts ?? [], stretch: true as const } : {}), ...(p.ranked ? { ranked: p.ranked } : {}), a, b, mid: p.mid ?? mid(a, b) };
 }
 
 /**

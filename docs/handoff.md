@@ -11170,3 +11170,19 @@ The skip fix merged into the main line on the owner's word (`in_3514`).
 
 ## Handoff 3082
 `in_3517`: targeted test of pie slices. **Run:** node scripts on plate, disc with a hole, L, U, cylinder, tube, mesh sphere (no piece over 220 mm in any cut; refused where none fits), turning, − and +, a part grown under a split; one browser run on a solid disc (turn, cut, no errors). Found and fixed: the fit search's 1 degree steps asked for one slice more than needed. **Open:** mesh cutting speed; the refusal does not say what core would do.
+
+## Handoff 3083 — 2026-12-25
+
+`in_3518`: line art in the Scan screen (`dec_scan_line_art`). Typecheck, check_docs, check_i18n, check_words and check_layers only; **never run in the app**. No subject cut-out.
+
+## Handoff 3084 — 2026-12-25
+
+Naming gaps, stage 2: the other silent guesses. Two review rounds (the first found two wrong switches, the second two more; all mended). Seven new test files pass. New stored fields `eranked`, `pbox`. No page check (no new control or text). `gizmo`, `orient` and `scalepoint` tests fail on the main line since `in_3499`; pinned in the roadmap. Next: the missing Pick again cases.
+
+## Handoff 3085 — 2026-12-25
+
+`in_3520`: removed the face-name way of placing a sketch (`dec_one_way_on_face`), which mends the live-against-reopen difference. Two independent checks found no blocking fault. Related test files run as the owner allowed; `gizmo`, `scalepoint`, `suggestmates` and one `revolve` test fail as they did without the change. Not tried in a browser. **Next:** the owner tries drawing on faces and hole Points in the app.
+
+## Handoff 3086 — 2026-12-25
+
+Naming gaps, stage 3 and end of the run ("close the gaps, start with mates"): Pick again for a carried wall and a flat gear; the turned-drawing message; an automatic drawing mend built, found unsafe by review and removed. Related test files pass after the merge with `dec_one_way_on_face`. Page check of the wall and gear picks at desktop and phone size. Left items are in the roadmap.

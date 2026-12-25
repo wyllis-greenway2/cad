@@ -54,5 +54,5 @@ export function plainError(why: string | undefined, /** names the step a waiting
 export function canRepick(h: History, id: string): boolean {
   const st = h.scene.steps.find((x) => x.id === id);
   if (!st || h.inserting || h.cursor < h.commands.length || st.suppressed || st.params.gear !== undefined) return false;
-  return st.type === "edgeMod" || (st.type === "split" && st.params.xs === undefined) || (st.type === "hollow" && st.params.mode !== "closed") || (st.type === "pushPull" && Number(st.params.cmove) !== 1); // (not a wall the Mover carried sideways: that is a move)
+  return st.type === "edgeMod" || (st.type === "split" && st.params.xs === undefined) || (st.type === "hollow" && st.params.mode !== "closed") || st.type === "pushPull";
 }

@@ -34,6 +34,7 @@ import type { HostRecord } from "../operation/holehost.ts";
 import { partDrawing } from "./partdrawing.ts";
 import { holeOfStep, receiverLabel, countersink, FASTENER_FAMILIES, FASTENER_SIZES, FASTENER_SOURCES, CLEARANCE_FIT_LIST as CLEARANCE_FITS, RECEIVER_KINDS, isFastenerSize, receiversText, makeNut, makeCountersunk, makeWasher, farNutSteps, makeSocketHead, lengthAdvice, STANDARD_LENGTHS, countersunkDims, socketHeadDims, clearanceHole, nutTrap, receiverProblem, receiverSteps, screwFor, seatDepth, washerable, washerTop, washerInPlace, washerDims, longestStandard, shortestStandard, screwInPlace, nutInPlace, farNutInPlace, holeNumbers, holeStandard, ownOfKind, OWN_FOR, sinkDepth } from "../operation/fasteners.ts";
 import type { FastenerFamily, FastenerSize, PartSteps, ReceiverKind, ClearanceFit, FaceSpot, HoleOwn, HoleOwnKey, HoleNumbers } from "../operation/fasteners.ts";
+import { planeForDrawing } from "./tools.ts";
 
 export interface AddPartValues { family: string; size: string; length: string; /** a socket head screw's head: "knurled" (the default) or "smooth" */ head?: string }
 /** The family's name in the words of a message: "hex nut", "flat washer". */
@@ -211,6 +212,19 @@ function bodyBoxOf(sc: Scene, face: Extract<Part, { kind: "plane" }>): { min: Ve
   if (!bodies.length) return undefined;
   return { min: [0, 1, 2].map((k) => Math.min(...bodies.map((b) => b.bbox!.min[k]!))) as unknown as Vec3, max: [0, 1, 2].map((k) => Math.max(...bodies.map((b) => b.bbox!.max[k]!))) as unknown as Vec3 };
 }
+/** The flat face of a body that a drawn plane was made on (`planeForDrawing`): the one with that face's name, or, where the face has none, the one that lies in the plane. Undefined when there is not exactly one. */
+function faceDrawnOn(sc: Scene, ref: Ref): Extract<Part, { kind: "plane" }> | undefined {
+  const p = sc.parts[ref];
+  if (p?.kind !== "plane" || !p.onBody) return undefined;
+  const n = normalOfPlane(p);
+  const found = Object.values(sc.parts).filter(isFlatFace).filter((f) => {
+    const owner = f.of ? (sc.parts[f.of] as { id?: string } | undefined)?.id : undefined;
+    return dot(normalOfPlane(f), n) > 1 - 1e-6 && Math.abs(dot([f.at[0] - p.at[0], f.at[1] - p.at[1], f.at[2] - p.at[2]], n)) < 1e-4 && (!owner || !p.body || owner === p.body) && (!p.face || !f.stable || f.stable === p.face || !!f.stableAlso?.includes(p.face));
+  });
+  return found.length === 1 ? found[0] : undefined;
+}
+/** The flat faces that the selected lines drawn on a face stand for (`in_882`). */
+const facesOfLines = (sc: Scene, sel: readonly Part[]) => [...new Set(sel.flatMap((p) => (p.kind === "line" && p.origin === "drawn" && p.plane ? faceDrawnOn(sc, p.plane) ?? [] : [])))];
 /**
  * The flat face selected, as a plane with the point the hole is centred on (the middle of the face's box across it), how far the body reaches through, and the places picked: the face with, if wanted, corners and circles
  * selected too (a corner, the centre of a drawn circle, of a round face or of a circular edge of the body, `in_707`), each taken onto the face along its normal. Or why there is none.
@@ -220,8 +234,7 @@ export function selectedFace(session: Session): Result<{ spot: FaceSpot; through
   const sel = selection(session).map((r) => sc.parts[r]).filter((p): p is NonNullable<typeof p> => !!p);
   let faces = sel.filter(isFlatFace);
   if (!faces.length) { // a line drawn on a flat face of a body stands for that face (`in_882`: select a line, and the holes follow it)
-    const own = sel.flatMap((p) => (p.kind === "line" && p.origin === "drawn" && p.plane ? [sc.parts[p.plane]] : []));
-    const found = [...new Set(own.filter(isFlatFace))];
+    const found = facesOfLines(sc, sel);
     if (found.length === 1) faces = found;
   }
   const face = faces.length === 1 ? faces[0]! : null;
@@ -594,7 +607,7 @@ function selectedRound(session: Session): Result<Round> | null {
   const sc = scene(session);
   const sel = selection(session).map((r) => sc.parts[r]).filter((p): p is NonNullable<typeof p> => !!p);
   const faces = sel.filter(isRoundFace);
-  if (!faces.length || sel.some(isFlatFace) || sel.some((p) => p.kind === "line" && p.origin === "drawn" && !!p.plane && isFlatFace(sc.parts[p.plane]))) return null; // (a flat face selected, or a line drawn on one: it stands for that face and the round face is only a place to put a hole, as before)
+  if (!faces.length || sel.some(isFlatFace) || facesOfLines(sc, sel).length) return null; // (a flat face selected, or a line drawn on one: it stands for that face and the round face is only a place to put a hole, as before)
   if (faces.length > 1) return err("select one round face of a body");
   const face = faces[0]!;
   const c = face.curved ?? { axis: face.round!.axis, dir: face.round!.dir, center: face.round!.center, radius: face.radius!, convex: face.round!.convex };
@@ -639,7 +652,7 @@ function spotOnRound(r: Round, q: Vec3): Result<FaceSpot> {
   const out: Vec3 = r.convex ? n : [-n[0], -n[1], -n[2]];
   const u = unit3(cross3v(r.axis, out)); // (across the surface, round the axis)
   const v = cross3v(out, u); // (along the axis; u x v = out)
-  return ok({ plane: r.face.ref, centre: surface, u, v, own: true });
+  return ok({ plane: r.face.ref, centre: surface, u, v });
 }
 const cross3v = (a: readonly number[], b: readonly number[]): Vec3 => [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!];
 /** A point of space as the round face's own two directions: the way round (the arc length from the middle of the face) and the way along the axis. */
@@ -884,7 +897,8 @@ export function makeHolePoints(session: Session, v: ReceiverValues): Result<Sess
     const f = selectedFace(session);
     if (!f.ok) return f;
     face = f.value.face.ref;
-    c = { type: "batch", commands: plan.value.places.map((at, i): Command => ({ type: "addPart", part: { origin: "drawn", plane: face, movable: true, ref: refs[i]!, kind: "corner", at } })) };
+    const on = planeForDrawing(sc, face); // (the points are drawn on a plane made on the face, in the same step of the History)
+    c = { type: "batch", commands: [...(on.command ? [on.command] : []), ...plan.value.places.map((at, i): Command => ({ type: "addPart", part: { origin: "drawn", plane: on.plane, movable: true, ref: refs[i]!, kind: "corner", at } }))] };
   }
   const next = run(session, c);
   if (next.message) return err(next.message);
@@ -919,8 +933,7 @@ export function cutReceiver(session: Session, v: ReceiverValues): Result<Session
   const behind = p.curved ? null : hostOfFace(scene(session), faceRef); // (the step behind a flat face; else the face's name)
   const outOf = (at: FaceSpot): Vec3 => unit3(cross3v(at.u, at.v));
   const nears = p.spots.map((at) => behind ?? namedHost(scene(session), faceRef, at.centre, outOf(at)));
-  // (a nut put in its pocket is its own body in the pocket's plane, so a name for that face is then two faces: each spot is drawn on its own plane, as on a curved surface; so is what is to follow the face)
-  const spots = nears.some((h) => !!h) || p.insert?.nut === "near" ? p.spots.map((x) => ({ ...x, own: true })) : p.spots;
+  const spots = p.spots;
   const through = v.depth.trim() === "" && p.depth >= p.stack - 1e-6; // (right through: the far end of the hole stays past the far face)
   const stop = (i: number): HoleStop | null => p.stops?.[i] ?? null; // (a hole over a thread, `in_3488`: it goes right through the picked body and no further)
   const fars = spots.map((at, i) => {
@@ -940,7 +953,7 @@ export function cutReceiver(session: Session, v: ReceiverValues): Result<Session
       if (ins.washer) steps.push(...hosted(nears[i] ?? null, washerInPlace(p.size, at, washerTop(p.kind, p.size, p.own.boreDepth))));
       const screw = stop(i)?.screw ?? ins.screw;
       if (screw) steps.push(...hosted(nears[i] ?? null, screwInPlace(screw.family, p.size, screw.length, at, screw.seat)));
-      if (ins.nut === "near") steps.push(...hosted(nears[i] ?? null, nutInPlace(p.size, at.plane, c, at.u, at.v, at.own)));
+      if (ins.nut === "near") steps.push(...hosted(nears[i] ?? null, nutInPlace(p.size, c, at.u, at.v)));
       if (ins.nut === "far") steps.push(...hosted(fars[i] ?? null, farNutInPlace(p.size, at, p.stack)));
     });
   }

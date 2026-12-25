@@ -11,9 +11,9 @@ import { newHistory } from "../operation/history.ts";
 import { canStayThrough, askAll } from "../operation/throughcut.ts";
 import type { Command } from "../operation/commands.ts";
 import { run, type Session } from "./session.ts";
-import { graphOf } from "./engine.ts";
+import { graphOf, GEAR_ADRIFT } from "./engine.ts";
 import { initialClick } from "./selection.ts";
-import { startOp, opCommand, type Op } from "./operations.ts";
+import { startOp, opCommand, wallSaid, type Op } from "./operations.ts";
 import { markPulls } from "./holecarry.ts";
 import { adoptHoles } from "./holeadopt.ts";
 import { candidatesAt } from "./picking.ts";
@@ -22,7 +22,7 @@ import { objectOf } from "./objects.ts";
 import { bodyIdOf } from "./reshape.ts";
 import { canRepick, brokenError } from "./stepwords.ts";
 import { applyPoint, applyDir, inverse, laterMotion, type Rigid } from "../operation/frames.ts";
-import { placeTarget, stepsBeforePlace, faceUnder, placeCommand, placeRefused } from "./repickplace.ts";
+import { placeTarget, stepsBeforePlace, faceUnder, placeCommand, placeRefused, lostGears, GEAR_ROW } from "./repickplace.ts";
 import { pickOpts, type AppState, type Env } from "./control/state.ts";
 import type { Panel, PanelRow } from "./panels.ts";
 
@@ -57,11 +57,12 @@ function kindOf(s: Session, row: string): { kind: Repick["kind"]; target: string
 /** The rows of the History that are broken, left out or unsure, and whose step can be picked again, get the button. */
 export function offerRepick(p: Panel | null, s: Session): Panel | null {
   if (!p || p.kind !== "history") return p;
-  return { ...p, rows: p.rows.map((r): PanelRow => {
+  const flat = lostGears(s).map((g): PanelRow => ({ id: `${GEAR_ROW}${g}`, label: "Gear outline", active: false, removable: false, error: GEAR_ADRIFT, ...(placeTarget(s, `${GEAR_ROW}${g}`) ? { repick: "Choose its face again" } : {}) }));
+  return { ...p, rows: [...p.rows.map((r): PanelRow => {
     if (r.child || r.future || r.suppressed || !(r.error || r.unsure)) return r;
     const kind = kindOf(s, r.id);
     return kind ? { ...r, repick: kind.kind === "edges" ? "Choose its edges again" : kind.kind === "faces" ? "Choose its faces again" : "Choose its face again" } : r;
-  }) };
+  }), ...flat] };
 }
 
 /** The steps the model has when the step is made: those before it, and for a round also the pulls and hollows after it that are made before the rounds (`early`, `compiler/graph.ts`). */
@@ -129,6 +130,18 @@ function pullOf(view: Scene, st: Step, face: Ref): Op | string {
   if (!got.ok) return got.why;
   if (st.params.cax !== undefined) return got.op.curved && got.op.curved.hi > got.op.curved.lo ? got.op : "select a whole round wall of the body first";
   return got.op.face?.kind === "flat" ? got.op : "select a flat face of the body first";
+}
+
+/** A wall the Mover carried sideways: the step is a move of a whole round wall, not a pull. */
+const isCarried = (st: Step): boolean => st.type === "pushPull" && Number(st.params.cmove) === 1;
+
+/** Why this face cannot be the wall the step carries: it must be a whole round wall that the step's move goes across (a move along its axis changes nothing). */
+function carryRefused(view: Scene, st: Step, face: Ref): string | null {
+  const said = wallSaid(view, face);
+  if (!said) return "select a whole round wall of the body first";
+  const axis: Vec3 = said.cdx !== undefined ? [Number(said.cdx), Number(said.cdy), Number(said.cdz)] : [Number(said.cax) === 0 ? 1 : 0, Number(said.cax) === 1 ? 1 : 0, Number(said.cax) === 2 ? 1 : 0];
+  const move: Vec3 = [Number(st.params.mx ?? 0), Number(st.params.my ?? 0), Number(st.params.mz ?? 0)];
+  return Math.abs(dot(axis, move)) > 1e-6 ? "this step moves along that wall: choose a wall it goes across" : null;
 }
 
 /**
@@ -219,7 +232,8 @@ function stillThere(sc: Scene, st: Step): Ref[] {
     const n = normalOfPlane(q), faced = [Number(p.nx), Number(p.ny), Number(p.nz)] as const;
     return !q.curved && !q.rounded && dot(n, faced) > 1 - 1e-6 && Math.abs(dot(n, q.at) - Number(p.fd)) < 1e-3 && (!divided || (!!was && !!q.mesh && onMesh(q.mesh, was)));
   }).map((q) => q.ref);
-  return face.length === 1 && typeof pullOf(sc, st, face[0]!) !== "string" ? face : [];
+  const fits = (f: Ref): boolean => (isCarried(st) ? !carryRefused(sc, st, f) : typeof pullOf(sc, st, f) !== "string");
+  return face.length === 1 && fits(face[0]!) ? face : [];
 }
 
 /** Select what is still found, once the view's model is the kernel's answer for it. */
@@ -247,7 +261,7 @@ export function repickAnswered(s: AppState): AppState {
 }
 
 /** The numbers of a step that say which edges or which face it works on. */
-const EDGE_REFS = ["ranks", "sigs", "enames", "ecuts", "eothers", "fbody", "face", "dface"];
+const EDGE_REFS = ["ranks", "sigs", "enames", "ecuts", "eothers", "eranked", "fbody", "face", "dface"];
 const HOLLOW_REFS = ["mode", "faces", "ocuts", "ooutline", "fbody"];
 const SPLIT_REFS = ["nx", "ny", "nz", "fd", "px", "py", "pz", "fname", "fothers", "fcuts", "fbody"];
 const FACE_REFS = ["nx", "ny", "nz", "fd", "px", "py", "pz", "cax", "cdx", "cdy", "cdz", "ccx", "ccy", "ccz", "cr", "clo", "chi", "cconvex", "fname", "fothers", "fcuts", "foutline", "fbody", "early", "carry", "through"];
@@ -292,6 +306,11 @@ function repickCommand(real: Scene, view: Scene, st: Step, picked: readonly Ref[
     const made = opCommand(view, { ...got.op, value: Number(p.depth), typed: "" }, { raw: true });
     if (made?.type !== "addStep") return made?.type === "refuse" ? made.why : "select one flat face of a body to split it";
     return { type: "setStepParams", id: st.id, params: replaced(st, made.step.params, SPLIT_REFS), replace: true };
+  }
+  if (isCarried(st)) {
+    if (picked.length !== 1) return "select a whole round wall of the body first";
+    const why = carryRefused(view, st, picked[0]!);
+    return why ?? { type: "setStepParams", id: st.id, params: replaced(st, wallSaid(view, picked[0]!)!, FACE_REFS.filter((k) => k !== "early" && k !== "carry" && k !== "through")), replace: true };
   }
   const op = picked.length === 1 ? pullOf(view, st, picked[0]!) : st.params.cax !== undefined ? "select a whole round wall of the body first" : "select a flat face of the body first";
   if (typeof op === "string") return op;
@@ -343,6 +362,10 @@ function click(s: AppState, r: Repick, i: Extract<Intent, { type: "click" }>, en
     if (now.includes(hit.ref)) return put(select(r.view, now.filter((x) => x !== hit.ref)));
     const got = startOp(sc, [hit.ref], "hollow");
     return put(got.ok ? select(r.view, [...now, hit.ref]) : { ...r.view, message: got.why });
+  }
+  if (st!.type !== "edgeMod" && isCarried(st!)) {
+    const why = carryRefused(sc, st!, hit.ref);
+    return put(why ? { ...r.view, message: why } : select(r.view, [hit.ref]));
   }
   if (st!.type !== "edgeMod") {
     const op = pullOf(sc, st!, hit.ref);

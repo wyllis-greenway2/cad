@@ -16,6 +16,7 @@ import { screwInCommand, screwOfBody, holeOfFace } from "../src/interaction/scre
 import { startOp } from "../src/interaction/operations.ts";
 import type { Op } from "../src/interaction/operations.ts";
 import { runOp } from "../src/interaction/runop.ts";
+import { onFace } from "./onface.ts";
 
 await kernel.init();
 const vals = (o: Partial<ReceiverValues> = {}): ReceiverValues => ({ ...receiverStart(), kind: "clearance", size: "M4", fit: "medium", ...o });
@@ -239,7 +240,9 @@ test("in_3234: a hole on a side of a linked body follows the sketch line, and on
 
   let t = block(20).s;
   // a pocket 5 deep drawn on the top face, and a hole in its floor
-  const r = drawSquaredRectangle(scene(t), face(t, 20) as never, [20, 20, 20], [60, 40, 20], [1, 0, 0], [0, 1, 0]);
+  const on = onFace(t, face(t, 20) as never);
+  t = on.s;
+  const r = drawSquaredRectangle(scene(t), on.plane, [20, 20, 20], [60, 40, 20], [1, 0, 0], [0, 1, 0]);
   t = run(t, r.command);
   const pocket = nextId(scene(t), "s");
   t = run(t, { type: "addStep", step: { id: pocket, type: "extrude", parts: r.lines, params: { depth: -5, mode: "cut" } } });
