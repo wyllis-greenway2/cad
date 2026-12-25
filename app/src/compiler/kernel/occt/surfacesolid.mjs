@@ -10,6 +10,18 @@ const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a
 
 const MOST_FACES = 6000; // (as an import allows, `importfile.ts`)
 
+/** The point of the surface nearest `p`. */
+function onto(s, p) {
+  const d = sub(p, s.o);
+  if (s.type === "plane") return sub(p, mul(s.a, dot(d, s.a) / dot(s.a, s.a)));
+  if (s.type === "sphere") return add(s.o, mul(unit(d), s.r));
+  const h = dot(d, s.a), side = sub(d, mul(s.a, h));
+  if (s.type === "cylinder") return add(add(s.o, mul(s.a, h)), mul(unit(side), s.r));
+  if (s.type === "torus") { const spine = add(s.o, mul(unit(side), s.r)); return add(spine, mul(unit(sub(p, spine)), s.small)); }
+  const along = Math.max(0, h * Math.cos(s.half) + len(side) * Math.sin(s.half)); // (a cone: along its slant from the apex)
+  return add(s.o, add(mul(s.a, along * Math.cos(s.half)), mul(unit(side), along * Math.sin(s.half))));
+}
+
 /** The circle all the points lie on, about an axis one of the two surfaces gives; null when there is none. */
 function circleOf(pts, one, two, tol) {
   const axes = [];
@@ -53,7 +65,6 @@ function solidOfSurfaces(vertices, triangles, faces) {
   const owner = new Map(); // a directed edge -> its face
   faceOf.forEach((f, t) => { for (let k = 0; k < 3; k++) owner.set(`${corner(t, k)},${corner(t, (k + 1) % 3)}`, f); });
   // a round that runs smoothly into a flat wall is made to do so exactly: fitted a few ten-thousandths of a millimetre wide, the two only nearly met, and a push / pull of the wall did nothing and said nothing
-  const fitted = new Set();
   faceOf.forEach((i, t) => {
     const c = faces[i].surface;
     if (c.type !== "cylinder") return;
@@ -61,16 +72,17 @@ function solidOfSurfaces(vertices, triangles, faces) {
       const j = owner.get(`${corner(t, (k + 1) % 3)},${corner(t, k)}`), w = j === undefined ? null : faces[j].surface;
       if (w?.type !== "plane" || Math.abs(dot(w.a, c.a)) > 1e-6) continue;
       const apart = round(Math.abs(dot(sub(c.o, w.o), w.a)));
-      if (apart !== c.r && Math.abs(apart - c.r) < Math.max(0.002, 5e-4 * c.r)) { c.r = apart; fitted.add(c); }
+      if (apart !== c.r && Math.abs(apart - c.r) < Math.max(0.002, 5e-4 * c.r)) c.r = apart;
     }
   });
-  faces.forEach((f) => { // (its corners go with it)
-    const c = f.surface;
-    if (!fitted.has(c)) return;
-    for (const t of f.triangles) for (let k = 0; k < 3; k++) {
-      const v = corner(t, k), d = sub(P[v], c.o), h = dot(d, c.a), out = sub(d, mul(c.a, h));
-      if (Math.abs(len(out) - c.r) < tol) P[v] = add(add(c.o, mul(c.a, h)), mul(unit(out), c.r)).map(round);
-    }
+  // every corner is put on the surfaces that meet there, to the last figure: the edges are drawn through the corners, and from corners rounded off a circle came out 0.00001 mm from its round (radius 3.99999 for 4),
+  // so a part pulled once had two rounds where there was one, and the next pull left faces that could not be drawn
+  const on = P.map(() => new Set());
+  faceOf.forEach((f, t) => { for (let k = 0; k < 3; k++) on[corner(t, k)].add(faces[f].surface); });
+  on.forEach((surfaces, v) => {
+    let q = P[v];
+    for (let n = 0; n < (surfaces.size > 1 ? 40 : 1); n++) for (const c of surfaces) q = onto(c, q);
+    if (len(sub(q, P[v])) < tol) P[v] = q;
   });
 
   const pnt = (p) => new oc.gp_Pnt(p[0], p[1], p[2]), dir = (d) => new oc.gp_Dir(d[0], d[1], d[2]);
@@ -90,7 +102,10 @@ function solidOfSurfaces(vertices, triangles, faces) {
       const a = pts[0], b = pts.at(-1), along = unit(sub(b, a));
       if (circle) {
         const mid = pts.length > 2 ? pts[pts.length >> 1] : add(circle.c, mul(unit(sub(mul(add(a, b), 0.5), circle.c)), circle.r));
-        e = new oc.BRepBuilderAPI_MakeEdge(new oc.GC_MakeArcOfCircle(pnt(a), pnt(mid), pnt(b)).Value()).Edge();
+        // (an arc of the circle with the seam every round on this axis has, run from `a` through `mid` to `b`: made from the three points alone it was measured from `a`, and a pulled corner round did not join up)
+        const way = dot(cross(sub(mid, a), sub(b, a)), circle.a) < 0 ? mul(circle.a, -1) : circle.a;
+        const full = new oc.gp_Circ(new oc.gp_Ax2(pnt(circle.c), dir(way), dir(seamOf(way))), circle.r);
+        e = new oc.BRepBuilderAPI_MakeEdge(new oc.GC_MakeArcOfCircle(full, pnt(a), pnt(b), true).Value()).Edge();
       } else if (pts.every((p) => len(cross(sub(p, a), along)) <= tol)) {
         e = new oc.BRepBuilderAPI_MakeEdge(pnt(a), pnt(b)).Edge();
       } else throw new Error("a boundary between two faces is neither a line nor a circle"); // i18n:ok not shown

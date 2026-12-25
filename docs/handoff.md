@@ -10982,3 +10982,7 @@ The comparison of restored parts with their originals, finished (7 shapes, 23 li
 - **App behaviour also changed:** the "scrolling" setting has one value now; the revolve rise, align gap and mirror plane boxes accept a typed unit; typed keys now move the mirror plane.
 - **Checked:** typecheck, layers, check_i18n, check_words, check_docs; all 356 mini lesson chapters played on default settings, and navigation and several courses under SolidWorks. Onshape and inches were played on some courses before the last merge. **Not** played: trackpad, touch, pen; the beginner course past the view steps. No tests run; `app/test/bindings.test.ts` and `lessonsaid.test.ts` are written and not run.
 - **Open:** in `docs/roadmap.md`, "## Now". Gear and ready-model boxes read millimetres whatever the units setting.
+
+## Handoff 3035 — 2026-12-24
+
+`in_3476`: after two pulls a restored filleted block lost its X faces (two outlines each, not drawable). Edges of restored solids were drawn through corners rounded to 0.00001 mm (radius 3.99999 for 4) and arcs were measured from their first end, so a pulled round did not join up. `surfacesolid.mjs` now puts every corner on its surfaces and makes arcs with the shared seam. The owner's two pulls now match a drawn block. The earlier comparison tried one change at a time and missed this; a several-pulls-in-a-row run on the 23 library parts **was still running when this was committed**. Seen, not changed: an inward push of a fillet face past its radius removes the whole body, on drawn parts too.
