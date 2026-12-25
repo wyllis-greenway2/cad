@@ -50,7 +50,7 @@ import { stage, beginStages, endStages } from "./stages.mjs";
 import { fuseMany, deepCopy, watchRounds, recordLineage, clearLineage, lineageOf } from "./booleans.mjs"; // (the library's fuse, cut and intersect, made once instead of twice)
 import { piecesOf, pieceUnder, turnedBack, TURNED_BACK, UNSURE_SKETCH } from "../splitfaces.mjs";
 import { clearNameCaches, turnedAbout, nameFaces, surfacesOf, refOfName, namedEdgeRefs, turnedBackEdge, figureRoles, edgeEnds, edgeRoles, shellRoles, combineRoles, revolveRoles, loftRoles, sweepRoles, sweptRoles, endTangent, creaseOf } from "./facenames.mjs";
-import { lumpsOf, lumpAt, lumpOf, lumpsByName, trackBodies, moveMarkers, cameFrom, box as boxOf, quickBox, solidKey, BOX_SLACK } from "./bodies.mjs";
+import { lumpsOf, lumpAt, lumpOf, lumpsByName, trackBodies, moveMarkers, cameFrom, box as boxOf, quickBox, solidKey, BOX_SLACK, bodyTie } from "./bodies.mjs";
 
 /** The imported solids scaled about the origin by `op.scale` and then placed: `op.place` "center" brings the middle of their box to the origin, "floor" brings the middle of the box to the z axis and the bottom to z = 0 (a part that sits on the build plate). */
 function placedSolids(solids, op) {
@@ -443,11 +443,21 @@ const flatFacing = (shape, n) => facesOf(shape).filter((f) => {
   return (fn.x * n[0] + fn.y * n[1] + fn.z * n[2]) / l >= 1 - 1e-5;
 });
 
+/**
+ * What a step says when the face, edge or body it works on was not told by good evidence but by nearness or likeness (`in_3487`: go ahead and say "?"). `note` in the searches below is `ctx.note` at the call
+ * that makes the step's own choice; other calls (choosing a body, trying sizes) pass none.
+ */
+const FACE_GUESS = "the model changed since this step was made: check it is on the face you meant";
+const EDGE_GUESS = "the model changed since this step was made: check the edges are the ones you meant";
+const BODY_GUESS = "more than one body could be meant here: check which one was changed";
+const CHAMFER_GUESS = "check which face each chamfer distance is measured along";
+const HIDDEN_GUESS = "a hidden body could not be told apart, so this step may have changed it: check";
+
 /** The flat face of `shape` described by ref: facing along n, on the plane n . p = d, its box containing the point. */
-function findFace(shape, ref) {
+function findFace(shape, ref, note) {
   const { n, d } = refPlane(ref);
   const tol = 1e-3;
-  let best = null;
+  let best = null, count = 0, next = Infinity; // (`count`: faces that hold the point; `next`: the size of the second best of them)
   for (const f of flatFacing(shape, n)) {
     const c = f.center;
     if (Math.abs(n[0] * c.x + n[1] * c.y + n[2] * c.z - d) > tol) continue;
@@ -455,12 +465,18 @@ function findFace(shape, ref) {
     if (ref.point.some((p, i) => p < lo[i] - tol || p > hi[i] + tol)) continue;
     // (the smallest box that holds the point; but a ring and the island in it, in one plane round one middle, both hold it, and the smallest is always the island: with the name's own box, the face whose box is most like it, `in_3041`)
     const area = ref.lo && ref.hi ? Math.max(...[0, 1, 2].flatMap((k) => [Math.abs(lo[k] - ref.lo[k]), Math.abs(hi[k] - ref.hi[k])])) : (hi[0] - lo[0] + 1e-6) * (hi[1] - lo[1] + 1e-6) * (hi[2] - lo[2] + 1e-6);
-    if (!best || area < best.area) best = { f, area };
+    count++;
+    if (!best || area < best.area) { next = best ? best.area : next; best = { f, area }; } else next = Math.min(next, area);
   }
-  if (best) return best.f;
+  // (of several that hold the point only the name's own box tells which; with none, or two as like it, the choice is a guess)
+  if (best) { if (count > 1 && (!(ref.lo && ref.hi) || next - best.area <= tol)) note?.(FACE_GUESS); return best.f; }
   // the plane is where it was but the point the face was found by is no longer on it (a pull shrank the face past the point): the one face of that plane is it
   const onPlane = flatFacing(shape, n).filter((f) => Math.abs(n[0] * f.center.x + n[1] * f.center.y + n[2] * f.center.z - d) <= tol);
-  if (onPlane.length === 1) return onPlane[0];
+  if (onPlane.length === 1) {
+    const [lo, hi] = onPlane[0].boundingBox.bounds;
+    if (!(ref.lo && ref.hi && [0, 1, 2].every((k) => Math.min(hi[k], ref.hi[k]) - Math.max(lo[k], ref.lo[k]) >= -tol))) note?.(FACE_GUESS); // (where the face's box was not kept, it may be another boss on the same plane)
+    return onPlane[0];
+  }
   // not where it was: an earlier step (a sketch resized, a face pulled) moved it. The face facing the same way that is nearest to where it was and under the point it was found by,
   // if clearly the nearest, is the same face (`in_175`)
   const bb = shape.boundingBox.bounds;
@@ -476,15 +492,18 @@ function findFace(shape, ref) {
   }
   cands.sort((x, y) => x.dist - y.dist);
   if (!cands.length || cands[0].dist > 0.35 * diag || (cands[1] && cands[1].dist < cands[0].dist * 1.5)) throw new Error("face not found (the model changed since this step was made)");
+  note?.(FACE_GUESS);
   return cands[0].f;
 }
 
+/** How far (mm) a point taken on the picture of a curved face may be from the face and still be on it. */
+const PICKED_ON = 0.05;
 /**
  * The curved faces of `shape` that a hollow's reference `ref` stands for (`in_3179`: a round face can be left open too). A round wall that has a lasting name among `names` is every cylinder face on that
  * wall's axis, of its radius, within its box, so a wall the kernel keeps in pieces is all of it. Any other curved face is found by the points the step took on it (`ref.points`, the middles of triangles of
  * the picture, so a hair off the surface): the nearest curved face to each.
  */
-function curvedFacesOf(shape, ref, names) {
+function curvedFacesOf(shape, ref, names, note) {
   const curved = facesOf(shape).filter((f) => f.geomType !== "PLANE");
   // (a name the body has lost is an error, as for a flat face, not the nearest curved face to where it was)
   if (ref.name && names?.length && !names.some((x) => x.name === ref.name || x.also?.includes(ref.name))) throw new Error(`face not found (${ref.name} is not a face of the body any more)`);
@@ -501,6 +520,7 @@ function curvedFacesOf(shape, ref, names) {
       return [0, 1, 2].every((i) => Math.min(hi[i], m.hi[i]) - Math.max(lo[i], m.lo[i]) > -1e-3);
     });
     if (same.length) return same;
+    note?.(FACE_GUESS); // (the name is there and no face matches it: the points alone say which)
   }
   const [lo, hi] = shape.boundingBox.bounds;
   const far = Math.max(0.5, 0.02 * Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]));
@@ -509,6 +529,7 @@ function curvedFacesOf(shape, ref, names) {
     let best = null;
     for (const f of curved) { const gap = measureDistanceBetween(f, makeVertex(q)); if (!best || gap < best.gap) best = { f, gap }; }
     if (best && best.gap <= far) found.set(best.f.hashCode, best.f);
+    if (!best || best.gap > PICKED_ON) note?.(FACE_GUESS); // (the points are on the picture of the face, a hair off it: farther than that is another face)
   }
   if (!found.size) throw new Error("face not found (the model changed since this step was made)");
   return [...found.values()];
@@ -1022,7 +1043,7 @@ function concaveWall(f) {
 }
 
 /** A full round (cylindrical) face described by ref = { axis, center (on the axis, at its low end), radius, lo, hi }; returns { face, convex }. */
-function findCylinder(shape, ref) {
+function findCylinder(shape, ref, note) {
   const tol = 1e-3;
   const found = [];
   for (const f of facesOf(shape)) {
@@ -1042,7 +1063,8 @@ function findCylinder(shape, ref) {
     found.push({ f, cyl, l, lo: lo[ref.axis], hi: hi[ref.axis], exactly, off: Math.abs(cyl.Radius() - ref.radius), convex: nn.x * rad[0] + nn.y * rad[1] + nn.z * rad[2] > 0 });
   }
   // a post stays a post and a hole a hole: a wall that grew past its neighbour's size is not taken for the neighbour (a ring's outer wall for its bore)
-  if (ref.convex !== undefined && found.some((c) => c.convex === ref.convex)) for (let i = found.length - 1; i >= 0; i--) if (found[i].convex !== ref.convex) found.splice(i, 1);
+  if (ref.convex !== undefined && found.length && !found.some((c) => c.convex === ref.convex)) throw new Error("round face not found (the model changed since this step was made)"); // (only a wall of the other kind is left: a hole step does not go to a post, `in_3487`)
+  if (ref.convex !== undefined) for (let i = found.length - 1; i >= 0; i--) if (found[i].convex !== ref.convex) found.splice(i, 1);
   // the one the step means; else a wall that is made of several faces one above another (a pull of the top of a post adds a new face of the same radius): all of them that lie within the step's
   // range, if they cover it; else the hole or post on the same axis whose size is not what the step remembers (an earlier step changed it), the nearest in size
   const whole = found.find((c) => c.exactly);
@@ -1065,6 +1087,9 @@ function findCylinder(shape, ref) {
   const best = whole ?? (covers ? stacked[0] : nearest);
   if (covers) best.lo = stacked[0].lo, best.hi = stacked.at(-1).hi;
   if (!best) throw new Error("round face not found (the model changed since this step was made)");
+  // (a wall of another size, or none of it where the step's was, is taken by its axis alone: said)
+  const shared = Math.min(best.hi, ref.hi) - Math.max(best.lo, ref.lo); // (a step that kept a ring of no height, `lo` = `hi`, shares it by touching it)
+  if (!whole && !covers && (Math.abs(best.cyl.Radius() - ref.radius) > tol || !(ref.hi - ref.lo > tol ? shared > tol : shared >= -tol))) note?.(FACE_GUESS);
   const pt = best.f.pointOnSurface(0.25, 0.5);
   const n = best.f.normalAt(pt);
   const radial = [pt.x - (ref.axis === 0 ? pt.x : ref.center[0]), pt.y - (ref.axis === 1 ? pt.y : ref.center[1]), pt.z - (ref.axis === 2 ? pt.z : ref.center[2])];
@@ -1131,7 +1156,7 @@ function circleOfEdge(e) {
  * A round rim that a step meant (ref.rank = "k/n": the k-th of n rims on one axis line, lowest first and, at one height, smallest first, when the step was made): after sizes changed it is the k-th of the
  * rims on that axis line now, if there are still n of them, whatever they have grown, shrunk or moved up to. Null if that cannot be told (then the nearest edge is looked for).
  */
-function edgeByRank(edges, ref) {
+function edgeByRank(edges, ref, note) {
   const [k, n] = ref.rank.split("/").map(Number);
   if (!(n >= 1)) return null;
   // the centre of the circle the ref lies on: a whole rim has one point for both ends, the middle is across from it; a half rim is found from three points
@@ -1153,13 +1178,14 @@ function edgeByRank(edges, ref) {
   const want = at.ci.c.map((v, i) => v + ((ref.mid[i] - centre[i]) * at.ci.r) / (rr || 1)); // where the middle of the edge is, carried along as the rim grew and moved
   const here = same.filter((x) => slot(x) === slot(at));
   here.sort((x, y) => { const m = (e) => { const p = e.pointAt(0.5); return Math.hypot(p.x - want[0], p.y - want[1], p.z - want[2]); }; return m(x.e) - m(y.e); });
+  if (here[0] && (Math.abs(at.ci.c[ax] - centre[ax]) > 1e-3 || Math.abs(at.ci.r - rr) > 1e-3)) note?.(EDGE_GUESS); // (the rim is not where or as large as it was: only its place among the rims says it is the one)
   return here[0]?.e ?? null;
 }
 /**
  * A round rim of a step made before ranks were kept, found again after the part was made taller or shorter: the rim of the same size on the same axis line, the nearest one along it if it is clearly the nearest.
  * Null if the rim is not a circle, or two are about as near.
  */
-function edgeSlid(edges, ref) {
+function edgeSlid(edges, ref, note) {
   const closed = Math.hypot(ref.a[0] - ref.b[0], ref.a[1] - ref.b[1], ref.a[2] - ref.b[2]) < 1e-6;
   const centre = closed ? ref.a.map((v, i) => (v + ref.mid[i]) / 2) : circumcentre3(ref.a, ref.mid, ref.b);
   if (!centre) return null;
@@ -1183,7 +1209,9 @@ function edgeSlid(edges, ref) {
   const best = found[0];
   if (best.off > 1e-3) return null; // (a half rim: the half that is where the ref's half was)
   const rival = found.find((x) => x !== best && x.off <= 1e-3);
-  return rival && rival.slide < best.slide * 1.5 ? null : best.e;
+  if (rival && rival.slide < best.slide * 1.5) return null;
+  if (best.slide > 1e-3) note?.(EDGE_GUESS);
+  return best.e;
 }
 function circumcentre3(a, b, c) {
   const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
@@ -1203,21 +1231,41 @@ function circumcentre3(a, b, c) {
  */
 /** The most (as a part of the body's diagonal) that the nearest edge may be off where the edge was, to be taken for it when no edge is exactly there and the other ways have found none. A named edge has the same reach: the search for the most a round can be meets the edge where the rounds before it have moved it (`in_3051`: a tighter reach for named edges, tried in `in_3037`, made a gear's "the most that works" say "at any size"). */
 const EDGE_NEAR = 0.35;
-function resolveEdges(t, refs) {
+function resolveEdges(t, refs, note, shifts) {
+  // (`shifts`: how far each pull put in front of this round moves what it pulls: the stored edge, moved over by exactly that, is that edge as the pull took it)
+  const guess = (e, r) => { if (!movedOver(e, r, shifts)) note?.(EDGE_GUESS); };
   const edges = edgesOf(t);
   let diag = null; // (the body's size, found only for the last way of looking: the exact box of a body with round or freeform faces takes long, and the edges are nearly always found by an earlier way, `dec_speed_audit_fixes`)
   const size = () => { if (diag === null) { const box = t.boundingBox.bounds; diag = Math.hypot(box[1][0] - box[0][0], box[1][1] - box[0][1], box[1][2] - box[0][2]); } return diag; };
   const out = new Set();
+  const by = new Map(); // edge -> the first reference that came to it, and whether it matched exactly
+  const add = (e, r, exact) => {
+    const was = by.get(e.hashCode);
+    // (two different references on one edge: fewer edges are changed than the step names)
+    // (two halves of a rim that is now one edge both lie on it: nothing is left out)
+    if (was && !(was.exact && exact) && !(liesOn(e, was.r) && liesOn(e, r)) && [was.r.a, was.r.b, was.r.mid].flat().join() !== [r.a, r.b, r.mid].flat().join()) note?.(EDGE_GUESS);
+    by.set(e.hashCode, { r, exact });
+    out.add(e.hashCode);
+  };
   for (const r of refs) {
     const exact = edges.filter((e) => edgeMatches(e, r));
-    if (exact.length) { exact.forEach((e) => out.add(e.hashCode)); continue; }
+    if (exact.length) { exact.forEach((e) => add(e, r, true)); continue; }
     const d = (p, q) => Math.hypot(p.x - q[0], p.y - q[1], p.z - q[2]);
-    const byRank = r.rank ? edgeByRank(edges, r) : null;
-    if (byRank) { out.add(byRank.hashCode); continue; }
-    const slid = r.rank ? null : edgeSlid(edges, r);
-    if (slid) { out.add(slid.hashCode); continue; }
+    let off = false; // (the rim taken is not where the step had it)
+    const moved = () => { off = true; };
+    const byRank = r.rank ? edgeByRank(edges, r, moved) : null;
+    if (byRank) { if (off) guess(byRank, r); add(byRank, r, false); continue; }
+    const slid = r.rank ? null : edgeSlid(edges, r, moved);
+    if (slid) { if (off) guess(slid, r); add(slid, r, false); continue; }
     const bySig = r.sig ? edgeBySignature(t, edges, r) : null;
-    if (bySig) { out.add(bySig.hashCode); continue; }
+    if (bySig) {
+      if (!alongStored(edges, bySig, r)) {
+        if (d(bySig.pointAt(0.5), r.mid) > EDGE_NEAR * size()) return null; // (another notch far off has faces that look the same way: not it)
+        guess(bySig, r);
+      }
+      add(bySig, r, false);
+      continue;
+    }
     const scored = edges.map((e) => {
       const [a, b, m] = [e.startPoint, e.endPoint, e.pointAt(0.5)];
       const ends = Math.min(d(a, r.a) + d(b, r.b), d(a, r.b) + d(b, r.a));
@@ -1225,9 +1273,40 @@ function resolveEdges(t, refs) {
     }).sort((x, y) => x.score - y.score);
     const [best, next] = scored;
     if (!best || best.score > EDGE_NEAR * size() || (next && next.score < best.score * 1.5)) return null;
-    out.add(best.e.hashCode);
+    if (!liesOn(best.e, r) && !alongStored(edges, best.e, r)) guess(best.e, r);
+    add(best.e, r, false);
   }
   return out;
+}
+
+/** Whether the edge is the stored one moved over by one of `shifts`, or several of them: the same way from end to end and from end to middle, either end first, and moved by that much. */
+function movedOver(e, r, shifts) {
+  if (!shifts?.length) return false;
+  const sums = shifts.slice(0, 8).reduce((all, s) => [...all, ...all.map((v) => v.map((x, i) => x + s[i]))], [[0, 0, 0]]).slice(1);
+  const [a, b, m] = [e.startPoint, e.endPoint, e.pointAt(0.5)].map((p) => [p.x, p.y, p.z]);
+  const way = (p, q) => q.map((v, i) => v - p[i]);
+  const same = (p, q) => p.every((v, i) => Math.abs(v - q[i]) <= 1e-3);
+  const by = way(r.mid, m);
+  return sums.some((s) => same(s, by)) && [[a, b], [b, a]].some(([p, q]) => same(way(p, q), way(r.a, r.b)) && same(way(p, m), way(r.a, r.mid)));
+}
+
+/** Whether the stored edge's ends and middle all lie on the edge: all of what the step had is part of it. */
+const liesOn = (e, r) => [r.a, r.b, r.mid].every((p) => { try { return measureDistanceBetween(makeVertex(p), e) <= 1e-3; } catch { return false; } });
+
+/** Whether `edge` is the one straight edge of the body that lies on the stored edge's own line and shares some of its length: the line made longer or shorter, which is that edge beyond doubt. */
+function alongStored(edges, edge, r) {
+  const u = [0, 1, 2].map((i) => r.b[i] - r.a[i]), len = Math.hypot(...u);
+  if (len < 1e-6) return false;
+  const on = (e) => {
+    if (e.geomType !== "LINE") return false;
+    const at = [e.startPoint, e.endPoint].map((p) => {
+      const q = [p.x - r.a[0], p.y - r.a[1], p.z - r.a[2]], t = (q[0] * u[0] + q[1] * u[1] + q[2] * u[2]) / len;
+      return { t, off: Math.hypot(...q.map((v, i) => v - (t * u[i]) / len)) };
+    });
+    return at.every((x) => x.off <= 1e-3) && Math.min(len, Math.max(at[0].t, at[1].t)) - Math.max(0, Math.min(at[0].t, at[1].t)) > 1e-3;
+  };
+  const found = edges.filter(on);
+  return found.length === 1 && found[0].hashCode === edge.hashCode;
 }
 
 /**
@@ -1529,7 +1608,9 @@ function carriedWallRing(t, points, next, exact, axis, inner, outer) {
  */
 function innerTwin(op, ctx, t, v) {
   const from = t; // (the outer edges are still on the body it is made on: the outside is made after the inside)
-  const outer = resolveEdges(from, linesNamed(ctx, op.target, op.inner.ref));
+  const said = {};
+  const outer = resolveEdges(from, linesNamed(ctx, op.target, op.inner.ref, said), ctx.note);
+  if (said.guess) ctx.note?.(EDGE_GUESS);
   if (!outer) throw Object.assign(new Error("the edge this hollow's inner round follows was not found"), { final: true });
   const th = op.inner.t;
   const byEdge = new Map();
@@ -2143,7 +2224,7 @@ const OPS = {
   faceExtrude(op, ctx) {
     const t = stage("copying the body it works on", () => ctx.get(op.target, "solid").shape);
     let dist = resolve(op.distance, ctx.params);
-    const best = stage("finding the face", () => findFace(t, namedRef(op, ctx)));
+    const best = stage("finding the face", () => findFace(t, namedRef(op, ctx), ctx.note));
     const fn = stage("the face's normal", () => best.normalAt()); // the face's own normal, exactly: a rounded one slants the prism and leaves slivers (an invalid solid)
     const fl = Math.hypot(fn.x, fn.y, fn.z);
     const n = [fn.x / fl, fn.y / fl, fn.z / fl];
@@ -2212,7 +2293,7 @@ const OPS = {
     const dist = resolve(op.distance, ctx.params);
     if (!Number.isFinite(dist)) throw new Error("bad distance");
     if (Math.abs(dist) < 1e-6) return { kind: "solid", shape: t };
-    const best = findFace(t, namedRef(op, ctx));
+    const best = findFace(t, namedRef(op, ctx), ctx.note);
     const fn = best.normalAt();
     const fl = Math.hypot(fn.x, fn.y, fn.z);
     const n = [fn.x / fl, fn.y / fl, fn.z / fl];
@@ -2376,10 +2457,11 @@ const OPS = {
    */
   faceTilt(op, ctx) {
     const t = ctx.get(op.target, "solid").shape;
-    const best = findFace(t, namedRef(op, ctx));
+    const named = namedRef(op, ctx); // (the face as the body has it now: after a turn made earlier its way out is not the stored one)
+    const best = findFace(t, named, ctx.note);
     const angle = resolve(op.angle, ctx.params);
     if (!Number.isFinite(angle)) throw new Error("bad angle");
-    const { n } = refPlane(op.ref);
+    const { n } = refPlane(named);
     const b = bounds(t);
     const size = Math.max(b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]);
     const L = size * 3 + 100; // long enough to reach past any part of the body
@@ -2507,7 +2589,8 @@ const OPS = {
       refs = twin.refs; v = twin.size; twinNote = twin.note;
       t = ownCopy(target);
     } else refs = linesNamed(ctx, op.target, op.ref, said);
-    const found = refs.length ? resolveEdges(t, refs) : null;
+    if (said.guess) ctx.note?.(EDGE_GUESS);
+    const found = refs.length ? resolveEdges(t, refs, ctx.note, op.shifts) : null;
     // a fillet or chamfer that changes along its edges (`in_406`, `in_410`): sizes at places along each edge (0 its start, 1 its other end); smaller sizes keep the proportions
     const rel = op.stations && op.stations.length >= 2 ? op.stations.map(([x, s]) => [x, s / v]) : null;
     const stationsFor = (sz) => (rel ? rel.map(([x, r]) => [x, sz * r]) : undefined);
@@ -2536,6 +2619,11 @@ const OPS = {
           if (!ranked.length || (!named && ranked[0].dot < 0.2)) throw Object.assign(new Error("the face the first distance is measured along is not beside this edge any more (the model changed since this step was made)"), { final: true });
           const face = ranked[0].f;
           const second = resolve(op.dist2, ctx.params);
+          // (with no name found and two faces beside, the direction recorded says which is first only while one of them still faces that way; two that face it alike cannot be told. Equal distances are the same either way)
+          if (!named && ranked.length > 1 && ranked[0].dot < 1 - 1e-6 && Math.abs(second - size) > 1e-9) {
+            if (ranked[0].dot - ranked[1].dot <= 1e-3) throw Object.assign(new Error("the face the first distance is measured along is not beside this edge any more (the model changed since this step was made)"), { final: true });
+            ctx.note?.(CHAMFER_GUESS);
+          }
           const two = t.chamfer({ distances: [size, second], selectedFace: (ff) => ff.when(({ element }) => element.hashCode === face.hashCode) }, pick);
           if (!isValidSolid(two) || Math.abs(measureVolume(two) - measureVolume(t)) < 1e-9 * measureVolume(t)) throw new Error("the kernel made nothing of it");
           if (!roundIsSane(t, two, Math.max(size, second), set)) throw new Error("kernel returned an invalid solid");
@@ -2616,7 +2704,7 @@ const OPS = {
     return value;
   },
   cylRadiusOn(t, op, ctx) {
-    const { convex, exact, face } = findCylinder(t, op.ref);
+    const { convex, exact, face } = findCylinder(t, op.ref, ctx.note);
     const R = exact.radius;
     // `delta`: how far the face moves along its own outward normal (a post grows, a hole shrinks): positive adds material either way
     const R2 = op.delta !== undefined ? (convex ? R + resolve(op.delta, ctx.params) : R - resolve(op.delta, ctx.params)) : resolve(op.radius, ctx.params);
@@ -2743,7 +2831,7 @@ const OPS = {
     return inAxisFrame(t, op.ref, (t2, ref, turn) => OPS.cylMoveOn(t2, { ...op, ref, delta: turn ? turn(op.delta.map((v) => Number(resolve(v, ctx.params)))) : op.delta }, ctx));
   },
   cylMoveOn(t, op, ctx) {
-    const { convex, exact } = findCylinder(t, op.ref);
+    const { convex, exact } = findCylinder(t, op.ref, ctx.note);
     const ax = op.ref.axis;
     const d = op.delta.map((v) => Number(resolve(v, ctx.params)));
     d[ax] = 0;
@@ -2763,7 +2851,7 @@ const OPS = {
 
   /** The move on a part that is square to the axes (`squareToAxes`): checked, and made in more than one way. */
   cylMoveSquare(t, op, ctx) {
-    const { convex, exact, face } = findCylinder(t, op.ref);
+    const { convex, exact, face } = findCylinder(t, op.ref, ctx.note);
     const ax = op.ref.axis;
     const d = op.delta.map((v) => Number(resolve(v, ctx.params)));
     d[ax] = 0;
@@ -2855,9 +2943,13 @@ const OPS = {
 
   /** Taper (draft) a full round face by an angle, keeping the low end where it is. */
   cylDraft(op, ctx) {
+    op = { ...op, ref: namedCyl(op, ctx) };
     const t = ctx.get(op.target, "solid").shape;
-    if (squareToAxes(t, op.ref)) return OPS.cylDraftSquare(t, op, ctx);
-    const { convex } = findCylinder(t, op.ref);
+    if (!op.ref.dir && squareToAxes(t, op.ref)) return OPS.cylDraftSquare(t, op, ctx);
+    return inAxisFrame(t, op.ref, (t2, ref) => OPS.cylDraftOn(t2, { ...op, ref }, ctx));
+  },
+  cylDraftOn(t, op, ctx) {
+    const { convex } = findCylinder(t, op.ref, ctx.note);
     const R = op.ref.radius;
     const angle = resolve(op.angle, ctx.params);
     if (!Number.isFinite(angle)) throw new Error("bad angle");
@@ -2874,7 +2966,7 @@ const OPS = {
 
   /** The taper on a part that is square to the axes (`squareToAxes`): checked, and made in more than one way. */
   cylDraftSquare(t, op, ctx) {
-    const { convex, exact, face } = findCylinder(t, op.ref);
+    const { convex, exact, face } = findCylinder(t, op.ref, ctx.note);
     const R = op.ref.radius;
     const angle = resolve(op.angle, ctx.params);
     if (!Number.isFinite(angle)) throw new Error("bad angle");
@@ -3345,7 +3437,7 @@ const OPS = {
     // the faces left open (`in_391`, `in_393`): named by where they were (`op.refs`, as a push / pull names a face); or the faces named are the walls and every other is open (`op.keep`); or none is open (`op.closed`)
     let open;
     const named = (list) => list.map((r) => { if (!r.name) return r; const names = ctx.peek(op.target, "solid").faceNames; const found = refOfName(names, r.name); if (found) return found; if (!names) return r; throw new Error(`face not found (${r.name} is not a face of the body any more)`); }); // (a face left open or kept that has a lasting name is found by it, and a name the body has lost is an error, not the nearest face, `in_3071`, item 7)
-    const facesFor = (list) => [...named(list.filter((r) => !r.curved)).map((r) => findFace(t, r)), ...list.filter((r) => r.curved).flatMap((r) => curvedFacesOf(t, r, ctx.peek(op.target, "solid").faceNames))];
+    const facesFor = (list) => [...named(list.filter((r) => !r.curved)).map((r) => findFace(t, r, ctx.note)), ...list.filter((r) => r.curved).flatMap((r) => curvedFacesOf(t, r, ctx.peek(op.target, "solid").faceNames, ctx.note))];
     if (op.keep) { const keepH = new Set(facesFor(op.keep).map((f) => f.hashCode)); open = facesOf(t).filter((f) => !keepH.has(f.hashCode)); }
     else if (op.closed) open = [];
     else open = [...new Map(facesFor(op.refs ?? []).map((f) => [f.hashCode, f])).values()];
@@ -5437,7 +5529,7 @@ function alikeOfStep(op, ctx) {
  * point the step wrote, and another body has one exactly there. It is then read by what it wrote, as a step with no name is. A face that only moved (the name's body made taller) has no other body's face
  * at its old point, and goes by its name as before; so does a pull made before the moves it was recorded after (`moved`: its numbers are of another place).
  */
-function swappedName(op, results) {
+function swappedName(op, results, note) {
   if (!FACE_LOCAL[op.type] || !op.ref?.name || op.ref.moved || !op.ref.point || !(op.ref.n || op.ref.axis !== undefined) || !op.target) return op;
   const from = results.get(op.target)?.value;
   if (from?.kind !== "solid" || (from.markers?.length ?? 0) < 2) return op;
@@ -5447,6 +5539,7 @@ function swappedName(op, results) {
     if (!own) return op;
     const fit = faceFit(op.ref), there = (solid) => { const v = fit(solid); return v !== null && v <= BOX_SLACK; };
     if (there(own.lump) || !own.rest.some(there)) return op;
+    note?.(TURNED_BACK); // (the name and the numbers say different bodies: the numbers are used, and that is said)
     const { name: _name, others: _others, ...ref } = op.ref;
     return { ...op, ref };
   } catch { return op; }
@@ -5458,12 +5551,13 @@ function swappedName(op, results) {
  * the step put before it) the name of the step's own body is the one that is on it. A step with no such names, or whose body has none of them, is as it was written.
  */
 function namedOnBody(op, ctx, results) {
-  if (op.ref?.cuts && op.target) { // (a face in pieces is found piece by piece, `splitStep`: nothing of the step's names or numbers is rewritten here)
+  const note = (m) => ctx.note?.(m);
+  if (op.ref?.cuts && op.target && op.type !== "split") { // (a face in pieces is found piece by piece, `splitStep`: nothing of the step's names or numbers is rewritten here)
     const names = results.get(op.target)?.value?.faceNames;
     const got = piecesOf(names, op.ref.name, op.ref.cuts, ctx.order);
     if (got.faces.length > 1 || got.unsure) return op; // (not sure which piece: `splitStep` chooses by where the face was)
   }
-  if (!op.ofBody) return swappedName(op, results);
+  if (!op.ofBody) return swappedName(op, results, ctx.note);
   const from = op.ofBody && LOCAL[op.type] && op.target ? results.get(op.target)?.value : null;
   if (from?.kind !== "solid" || (from.markers?.length ?? 0) < 2) return op;
   try {
@@ -5480,7 +5574,7 @@ function namedOnBody(op, ctx, results) {
       const at = (from.faceNames ?? []).find((x) => x.name === op.ref.name) ?? (from.faceNames ?? []).find((x) => x.also?.includes(op.ref.name));
       if (!op.ref.moved && at && at.body !== undefined && at.body !== op.ofBody && op.ref.point && (op.ref.n || op.ref.axis !== undefined)) {
         const v = faceFit(op.ref)(solid);
-        if (v !== null && v <= BOX_SLACK) { const { name: _name, others: _others, ...ref } = op.ref; return { ...op, ref }; }
+        if (v !== null && v <= BOX_SLACK) { note(TURNED_BACK); const { name: _name, others: _others, ...ref } = op.ref; return { ...op, ref }; }
       }
       return op;
     }
@@ -5556,7 +5650,7 @@ function run(op, ctx, results) {
   const named = new Set([op.body, op.ofBody, ...(op.bodies ?? [])]);
   const aside = (from.markers ?? []).filter((m) => op.spare.includes(m.id) && !named.has(m.id));
   const found = aside.length ? lumpsByName(from.shape, from.markers, aside.map((m) => m.id)) : null;
-  if (!found) return runOn(op, ctx, results);
+  if (!found) { if (aside.length) ctx.note?.(HIDDEN_GUESS); return runOn(op, ctx, results); }
   const lumps = lumpsOf(from.shape);
   const where = found.rest.map((l) => lumps.indexOf(l));
   const markers = from.markers.filter((m) => !aside.includes(m)).map((m) => (Number.isInteger(m.lump) ? { ...m, lump: where.indexOf(m.lump) } : m));
@@ -5623,6 +5717,8 @@ function runOn(op0, ctx, results) {
     const said2 = (value) => (twice && value.kind === "solid" ? { ...value, doubt: allDoubts([TWO_BODIES_LINE, value.doubt]) } : value);
     // (only when everything the step names is in that one body: edges of two bodies are rounded together, on the whole shape)
     if (here && (byName || face || wall || probes.every((p) => lumpAt(from.shape, p, undefined, own, same, alike)?.lump.hashCode === here.lump.hashCode))) {
+      // (several boxes hold the point and nothing singles one out; the body the step says is good evidence, and lines in two places are said by `TWO_BODIES_LINE`)
+      if (here.tie && !byName && op.type !== "edgeMod" && !(own >= 0 && here.index === own)) ctx.note?.(BODY_GUESS);
       const only = { ...ctx, get: (id, kind) => (id === op.target ? { kind: "solid", shape: here.lump.clone(), markers: [] } : ctx.get(id, kind)) };
       op = apartScale(op, from, here.index);
       const value = OPS[op.type](op.together ? { ...op, together: undefined } : op, only);
@@ -5673,6 +5769,15 @@ function pickedPiece(ref, shape, kin) {
     } catch { return false; }
   });
   return on.length === 1 ? on[0] : null;
+}
+
+/** Whether the point the face was picked by, carried onto the plane of the face `m`, lies on the face's own outline. */
+function onRim(ref, shape, m) {
+  try {
+    const at = refOfName([m], m.name), h = at.d - (at.n[0] * ref.point[0] + at.n[1] * ref.point[1] + at.n[2] * ref.point[2]);
+    const q = makeVertex(ref.point.map((v, k) => v + at.n[k] * h));
+    try { return edgesOf(findFace(shape, at)).some((e) => measureDistanceBetween(e, q) <= 1e-3); } finally { q.delete(); }
+  } catch { return false; }
 }
 
 /** Of the round walls `kin`, the one that runs along its axis between the two ends the step's wall had (`ref.lo`, `ref.hi`); null when none does, or walls of two bodies do. Arcs of one ring are one. */
@@ -5734,7 +5839,10 @@ function twoSidedPieces(op, ctx) {
 function splitStep(op, ctx, from) {
   if (from?.kind !== "solid" || !from.faceNames) return null;
   if (op.type === "shell") return splitHollow(op, ctx, from);
-  if ((op.type !== "faceExtend" && op.type !== "cylRadius" && op.type !== "cylMove") || !op.ref?.cuts || !op.ref.name) return null;
+  // (a cut body in two is made from one face's plane: which piece was meant is only said)
+  if (op.type === "split") return op.ref?.cuts && op.ref.name && piecesOf(from.faceNames, op.ref.name, op.ref.cuts, ctx.order).unsure ? { op, doubt: UNSURE_PIECES } : null;
+  if (!op.ref?.cuts) return lonePiece(op, from, ctx);
+  if ((op.type !== "faceExtend" && op.type !== "cylRadius" && op.type !== "cylMove") || !op.ref.name) return null;
   const got = piecesOf(from.faceNames, op.ref.name, op.ref.cuts, ctx.order);
   if (got.unsure) { // (the name may be on a piece that was never picked: the piece is found by where the face was, or the step is not made)
     const m = op.type === "faceExtend" ? pickedPiece(op.ref, from.shape, got.kin) : pickedWall(op, ctx, from, got.kin);
@@ -5755,6 +5863,40 @@ function splitStep(op, ctx, from) {
   if (pieces.length > 1) return { value: overPieces(op, ctx, from, pieces, doubt) };
   const named = from.faceNames.some((m) => m.name === op.ref.name || m.also?.includes(op.ref.name));
   return { op: !named && pieces.length === 1 ? { ...op, ref: { ...op.ref, name: pieces[0].name } } : op, doubt };
+}
+
+/**
+ * A step saved before steps kept what had divided their face (no `cuts`) keeps to the one face that has the name. Where that face is one piece of a divided face and what the step stored is not all on it (the
+ * point it was picked by, or for a round wall its length along the axis), only a piece may be changed: said (`in_3487`).
+ */
+function lonePiece(op, from, ctx) {
+  const ref = op.ref;
+  if (!ref || ref.moved) return null;
+  if (!FACE_LOCAL[op.type]) return (op.type === "cylRadius" || op.type === "cylMove") && wallInTwo(from.shape, ref) ? { op, doubt: UNSURE_PIECES } : null;
+  if (!ref.name || !ref.point) return null;
+  const all = piecesOf(from.faceNames, ref.name, [], ctx.order);
+  const own = from.faceNames.find((m) => m.name === ref.name) ?? from.faceNames.find((m) => m.also?.includes(ref.name));
+  if (!own || ![...all.faces, ...all.kin].some((m) => m !== own)) return null;
+  // (a point on the rim of the piece, as the middle of the face before a cut at its middle can be, says nothing for it)
+  return pickedPiece(ref, from.shape, [own]) && !onRim(ref, from.shape, own) ? null : { op, doubt: UNSURE_PIECES };
+}
+/** Whether walls of the step's size on its axis stand along the stretch the step's wall had with a gap between them: the wall it was made on is in two. */
+function wallInTwo(shape, ref) {
+  const tol = 1e-3, ax = ref.axis;
+  if (ref.dir || !ref.center || !(ref.hi - ref.lo > tol)) return false;
+  const spans = [];
+  for (const f of facesOf(shape)) {
+    if (f.geomType !== "CYLINDRE") continue;
+    const cyl = f._geomAdaptor().Cylinder(), loc = cyl.Axis().Location(), dir = cyl.Axis().Direction();
+    const d = [dir.X(), dir.Y(), dir.Z()], l = [loc.X(), loc.Y(), loc.Z()];
+    if (Math.abs(Math.abs(d[ax]) - 1) > 1e-6 || Math.abs(cyl.Radius() - ref.radius) > tol || [0, 1, 2].some((i) => i !== ax && Math.abs(l[i] - ref.center[i]) > tol)) continue;
+    const [lo, hi] = f.boundingBox.bounds;
+    if (Math.min(hi[ax], ref.hi) - Math.max(lo[ax], ref.lo) > tol) spans.push([lo[ax], hi[ax]]);
+  }
+  spans.sort((a, b) => a[0] - b[0]);
+  let end = -Infinity, parts = 0;
+  for (const [lo, hi] of spans) { if (lo > end + tol) parts++; end = Math.max(end, hi); }
+  return parts > 1;
 }
 
 /** A pull, or a change of a round wall, made on each of `pieces` in turn, each on the body it is on alone. */
@@ -5866,7 +6008,7 @@ function unmarked(op, ops) {
   if (set.some((o) => { const id = plain(o.id); return [`${id}:`, `${id}.`, `${id}_`, `"${id}"`].some((x) => said.includes(x)); })) return null;
   const as = { ...op, id: plain(op.id), target: plain(op.target), ...(op.pivotFrom ? { pivotFrom: { ...op.pivotFrom, op: plain(op.pivotFrom.op) } } : {}) };
   if (!as.lenient) return [as];
-  const { lenient: _lenient, ...strict } = as;
+  const { lenient: _lenient, shifts: _shifts, ...strict } = as;
   return [as, strict];
 }
 
@@ -5908,6 +6050,7 @@ export function compile(graph, quick = false, enough = null) {
   const results = new Map(); // id -> {value?, error?, ms}
   const keys = new Map(); // id -> what it was worked out from
   const ctx = {
+    note: (m) => ctx.doubts?.push(m),
     params,
     order: new Map(graph.ops.map((o, i) => [o.id, i])), // (where each op stands, for `piecesOf`)
     /** What a step was worked out from (its kept answer's key), for a step that keeps part of its own work under a key of its own. */
@@ -5971,6 +6114,12 @@ export function compile(graph, quick = false, enough = null) {
       const freshRoles = () => (graph.names && (op.type === "extrude" || op.type === "revolve" || op.type === "loft" || op.type === "sweep") ? new Map() : null);
       ctx.roleFigs = freshRoles();
       if (!quick && failed.has(key)) { kernelStats.failuresKept++; throw failed.get(key); } // (found out before, from the same body and the same numbers)
+      ctx.doubts = []; // (what a search of this step said it had to guess, `FACE_GUESS`)
+      bodyTie.hit = false;
+      const guessed = (v) => {
+        if (bodyTie.hit) ctx.note(BODY_GUESS);
+        return ctx.doubts.length && v ? { ...v, doubt: allDoubts([...ctx.doubts, ...(v.doubt?.split(". Also: ") ?? [])]) } : v;
+      };
       const now = namedNow(op, results); // (a pocket floor saved under its old name is named as the body names it now)
       const said = namedOnBody(now.op, ctx, results); // (the step as it reads on the body it says it is on: `op` itself for every step but one made on two faces in the same place, `in_2803`)
       ctx.keptTool = ctx.asUsed = false;
@@ -5979,7 +6128,7 @@ export function compile(graph, quick = false, enough = null) {
       // out invalid, it is run once more with that one. (In a rough answer nothing is checked, so only a failure sends it round.)
       const once = () => {
         draftMade = { calls: 0, left: null };
-        const v = run(said, ctx, results);
+        const v = guessed(run(said, ctx, results));
         if (ctx.keptTool && !ctx.asUsed && !quick && v.kind === "solid" && !v.checked && !isValidSolid(v.shape)) throw new Error("kernel returned an invalid solid");
         return v;
       };
@@ -5991,7 +6140,7 @@ export function compile(graph, quick = false, enough = null) {
           if (!ctx.keptTool) throw e;
           ctx.asUsed = true;
           ctx.roleFigs = freshRoles();
-          value = run(said, ctx, results);
+          value = guessed(run(said, ctx, results));
         }
         // (a rough answer's round or wall, kept for the whole one: as the op gave it, before the names and markers below are put on it)
         if (quick && !rough && draftMade.calls === 1 && draftMade.left && value.kind === "solid") {

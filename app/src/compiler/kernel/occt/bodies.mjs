@@ -227,26 +227,50 @@ export function lumpAt(shape, at, fits, own = -1, same = null, alike = null) {
     if (best) { i = best.k; fitted = true; }
   }
   if (i < 0) return null;
+  // (`tie`: several boxes hold the point and what the step names does not single one of them out: the nearest middle is a guess)
+  const holders = boxes.map((_, k) => k).filter((k) => inside(boxes[k], at));
+  let tie = false;
+  if (holders.length > 1) {
+    const ask = fits ?? same;
+    const got = ask ? holders.map((k) => ask(lumps[k])).filter((v) => v !== null) : [];
+    tie = got.filter((v) => v <= Math.min(...got) + BOX_SLACK).length !== 1;
+  }
   if (own >= 0 && own !== i && lumps[own] && inside(boxes[own], at)) {
     const ask = fitted ? fits : same;
     const score = (k) => (ask ? ask(lumps[k]) : gap(centre(boxes[k]), at));
     const [mine, found] = [score(own), score(i)];
     if (mine !== null && (found === null || (mine <= found + BOX_SLACK && (ask !== same || !alike || alike(lumps[own], lumps[i]))))) i = own;
   }
-  return { lump: lumps[i], index: i, rest: lumps.filter((_, k) => k !== i) }; // (`index`: its place in `lumpsOf(shape)`, as a marker's `lump` has it)
+  return { lump: lumps[i], index: i, rest: lumps.filter((_, k) => k !== i), ...(tie ? { tie } : {}) }; // (`index`: its place in `lumpsOf(shape)`, as a marker's `lump` has it)
 }
 /**
  * The place in `lumps` of the solid a marker was given when the bodies of this shape were told apart (`trackBodies`: `lump`, and `key`, the very solid), or -1 when the marker does not say or this is not that shape
  * any more. A body is its solid, not whatever solid holds its point: of two bodies in the same place the point found the first in the list for both names (`in_2801`).
  */
 const ownLump = (lumps, m) => (m && m.key && Number.isInteger(m.lump) && lumps[m.lump] && solidKey(lumps[m.lump]) === m.key ? m.lump : -1);
+/** Set when a body named by its marker alone was told only by the nearest box middle among several; the step being made says so (`interpreter.mjs`). */
+export const bodyTie = { hit: false };
+/**
+ * For a marker whose own solid is not in this shape, when several boxes hold its point: `i`, the one of them that has the box the body had (-1 unless exactly one has), and `unsure` when none singles it out.
+ */
+function byBox(boxes, m, claimed = new Set()) {
+  const held = boxes.map((_, k) => k).filter((k) => !claimed.has(k) && inside(boxes[k], m.at));
+  if (held.length < 2) return { i: -1, unsure: false };
+  const same = m.box ? held.filter((k) => ["min", "max"].every((e) => boxes[k][e].every((v, a) => Math.abs(v - m.box[e][a]) <= BOX_SLACK))) : [];
+  return same.length === 1 ? { i: same[0], unsure: false } : { i: -1, unsure: true };
+}
 /** The solid of a body by its name (its marker: the solid it was given, else the one that holds its point), with the others. */
 export function lumpOf(shape, markers, id) {
   const m = markers.find((x) => x.id === id);
   if (!m) return null;
   const lumps = lumpsOf(shape);
   if (lumps.length < 2) return null;
-  const i = ownLump(lumps, m);
+  let i = ownLump(lumps, m);
+  if (i < 0) {
+    const found = byBox(lumps.map(box), m); // (of bodies one inside another, the middle of the box is in both: the box itself tells them apart, `in_3487`)
+    i = found.i;
+    if (found.unsure) bodyTie.hit = true;
+  }
   return i < 0 ? lumpAt(shape, m.at) : { lump: lumps[i], index: i, rest: lumps.filter((_, k) => k !== i) };
 }
 
@@ -261,7 +285,9 @@ export function lumpsByName(shape, markers, ids) {
     const boxes = lumps.map(box);
     for (let n = 0; n < ids.length; n++) {
       if (at[n] >= 0) continue;
-      const i = found[n] ? boxHolding(boxes, found[n].at, claimed) : -1;
+      const sure = found[n] ? byBox(boxes, found[n], claimed) : null;
+      if (sure?.unsure) bodyTie.hit = true;
+      const i = !sure ? -1 : sure.i >= 0 ? sure.i : boxHolding(boxes, found[n].at, claimed);
       if (i < 0) return null;
       claimed.add(i);
       at[n] = i;

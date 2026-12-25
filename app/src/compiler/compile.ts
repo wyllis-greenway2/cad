@@ -77,6 +77,8 @@ const leftOut = new WeakMap<Scene, Readonly<Record<string, string>>>();
 /** The rounds that were kept in front of a later step in the graph a scene's model was made of (`held` of `buildGraph`, `heldRounds`), so `graphOf` gives the same graph. */
 const heldBack = new WeakMap<Scene, Readonly<Record<string, readonly string[]>>>();
 /** What a pull says when it is made after a cut it meets on a rounded, turned body, where the body may not be the right one (`in_3049`). */
+const ANCHOR_GUESS = "A constraint now holds another edge or face: check it";
+const PROJECTION_GUESS = "A projected line may now follow another edge: check it";
 const TURNED_PULL_NOTE = "A cut made before this pull reaches what the pull adds, so the cut goes through the new part too. Look at it, or undo";
 
 /** The pulls that were made where the list has them, after a cut they cross, in the graph a scene's model was made of (`standing` of `buildGraph`, `crossedPulls`), so `graphOf` gives the same graph. */
@@ -374,6 +376,16 @@ export function compile(scene: Scene, kernel: Kernel, second = false, /** how of
   // a part a step was built from moved to follow its edge: the kernel was asked with it where it was, so the model is made again with it where it is now (once: the relations point at edges that are there)
   if (again && !second && (bound.moved.size || follows) && again.moves.some((m) => m.type === "movePart" && usedBySteps(again.scene).has(m.ref))) return compile(again.scene, kernel, true, rounds);
   const derived = withSketchNames(withDerived(again ? again.scene : bound.scene));
+  // what the drawing took to another edge by likeness is said on its sketch and on the steps made from it (`in_3487`)
+  const sketchDoubt = (sketch: string, words: string): void => {
+    doubts[`sk:${sketch}`] = also(doubts[`sk:${sketch}`], words);
+    for (const st of derived.steps) if (sketchesOfStep(derived, st).includes(sketch)) doubts[st.id] = also(doubts[st.id], words);
+  };
+  for (const r of derived.relations) {
+    if (!r.anchors || !r.parts.some((q) => r.anchors![q]?.guessed)) continue;
+    for (const q of r.parts) { const p = derived.parts[q]; if (p?.origin === "drawn" && "sketch" in p && p.sketch) sketchDoubt(p.sketch, ANCHOR_GUESS); }
+  }
+  for (const r of projectionsOf(derived)) if (r.unsure?.length && r.sketch) sketchDoubt(r.sketch, PROJECTION_GUESS);
   return logged([T0, T1, T2, T3, performance.now()], graph.ops.length, remembered({ scene: Object.keys(cuts).length || Object.keys(reach).length ? { ...derived, ...(Object.keys(cuts).length ? { cutOf: cuts } : {}), ...(Object.keys(reach).length ? { cutReach: reach } : {}) } : derived, solve: again ? { ...again, moves: [...solved.moves, ...again.moves] } : solved, kernel: result, errors, ...(bound.lost.length ? { lost: bound.lost } : {}), ...(Object.keys(lostProjections).length ? { projections: lostProjections } : {}), ...(Object.keys(faced.adrift).length ? { adrift: faced.adrift } : {}), ...(Object.keys(notes).length ? { notes } : {}), ...(Object.keys(doubts).length ? { doubts } : {}), ...(Object.keys(skipped).length ? { skipped } : {}), ...(Object.keys(modes).length ? { modes } : {}), ...(Object.keys(through).length ? { through } : {}), ...(Object.keys(problems).length ? { problems } : {}) }, plain, without, held, standing));
 }
 /**

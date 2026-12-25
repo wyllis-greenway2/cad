@@ -956,7 +956,7 @@ export function turnedBackEdge(names, r) {
  * reference saw its line is that line, whatever its rank now, unless the edge with the name is that same line moved (`carriedLine`). Two edges can carry one written name (a rank and a face's own `#1` are written the
  * same): the one where the line stood, else the one clearly nearer to it; with neither, an error. A name only answered to (`also`) gives way to the edge standing at the very place (`standingBeside`).
  */
-export function edgeByName(names, r) {
+export function edgeByName(names, r, said) {
   let found = names.filter((x) => x.name === r.name);
   const own = found.length > 0;
   if (!found.length) found = names.filter((x) => x.also?.includes(r.name));
@@ -966,11 +966,11 @@ export function edgeByName(names, r) {
   if (!(found.length === 1 && carriedLine(found[0], r))) {
     const pairs = new Set(found.flatMap((x) => x.pairs ?? []));
     const moved = names.find((x) => x.pairs?.some((p) => pairs.has(p)) && standsAt(x, r)) ?? (own ? null : standingBeside(names, r));
-    if (moved) return moved;
+    if (moved) { if (own && said && moved.name !== r.name) said.guess = true; return moved; } // (another edge stands where this one's name has left)
   }
   if (found.length === 1 || !r.mid) return found[0];
   const [first, second] = found.map((x) => ({ x, d: apart(x.mid, r.mid) })).sort((p, q) => p.d - q.d);
-  if (first.d < second.d / 2) return first.x;
+  if (first.d < second.d / 2) { if (said) said.guess = true; return first.x; }
   throw new Error(`line not found (${r.name} names two edges of the body)`);
 }
 
@@ -986,7 +986,7 @@ export function namedEdgeRefs(names, refs, faces, order, said) {
     const { rank: _rank, sig: _sig, cuts, ...rest } = r;
     const split = cuts && faces ? edgesOfPieces(names, r, cuts, faces, order, said) : null;
     if (split) return split.map((x) => ({ ...rest, name: x.name, a: x.a, b: x.b, mid: x.mid }));
-    const m = edgeByName(names, r);
+    const m = edgeByName(names, r, said);
     if (m) return [{ ...rest, a: m.a, b: m.b, mid: m.mid }];
     const of = (pair) => names.filter((x) => x.pairs?.includes(pair));
     let same = of(r.name);
@@ -994,8 +994,9 @@ export function namedEdgeRefs(names, refs, faces, order, said) {
     if (!same.length && ranked) {
       const pieces = of(ranked[1]);
       same = pieces.length === 1 && abreast(pieces[0], r) ? pieces : pieces.filter((x) => standsAt(x, r)).slice(0, 1);
+      if (same.length && said) said.guess = true; // (one piece of a line stands in for the ranked piece that was picked)
     }
-    if (!same.length) { const stood = standingBeside(names, r); if (stood) same = [stood]; } // (a file saved when one of the two faces went by another face's name)
+    if (!same.length) { const stood = standingBeside(names, r); if (stood) { same = [stood]; if (said) said.guess = true; } } // (a file saved when one of the two faces went by another face's name)
     if (!same.length) throw new Error(`line not found (${r.name} is not an edge of the body any more)`);
     return same.map((x) => ({ ...rest, name: x.name, a: x.a, b: x.b, mid: x.mid }));
   });

@@ -36,6 +36,8 @@ export interface EdgeAnchor {
   /** the last step there was when this was written ("" for none), and the body the part was of (its name; none with one body): the description is taken through the moves, turns and scales that body has had since, so the relation follows the body (`dec_normal_cad_sketches` stage 4) */
   after?: string;
   body?: string;
+  /** the relation was taken to this edge by likeness, or another part stands where the named one was: it is said (`in_3487`). Worked out at each compile, cleared when the name is found again */
+  guessed?: 1;
 }
 export interface Relation {
   id: string;

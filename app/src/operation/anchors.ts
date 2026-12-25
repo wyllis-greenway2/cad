@@ -322,33 +322,44 @@ export function rebindAnchors(scene: Scene): { scene: Scene; lost: string[]; /**
     }
   };
   const lost: string[] = [];
+  const bodyOf = (ref: Ref): string | undefined => { const of = get(ref)?.of, owner = of ? get(of) : undefined; return owner?.kind === "body" ? owner.id : undefined; };
+  const bodies = new Set(Object.values(scene.parts).flatMap((p) => (p.kind === "body" && p.id ? [p.id] : [])));
   const relations = scene.relations.map((rel) => {
     if (!rel.anchors) return rel;
     let parts = rel.parts;
     let anchors = rel.anchors;
     let params = rel.params;
     const follow = (to: Ref, kept: EdgeAnchor): EdgeAnchor => { const t = turnedWith(scene, { ...rel, params }, kept, to); if (!t) return kept; params = t.params; return t.anchor; };
+    /** Sets or clears the mark of a guess on the anchor of `at`. */
+    const mark = (at: Ref, guessed: boolean): void => { const a = anchors[at]; if (!a || !!a.guessed === guessed) return; const { guessed: _was, ...rest } = a; anchors = { ...anchors, [at]: guessed ? { ...rest, guessed: 1 } : rest }; };
     for (const [i, ref] of rel.parts.entries()) {
       const kept = rel.anchors[ref];
       const there = get(ref) as { stable?: string } | undefined;
       // (not a named part of the body, or still there; a part standing at the old place that has another lasting name is not the one: an equal hole came to stand where the first was, `in_3037`, item 23)
-      if (!kept || (there && !(kept.name && there.stable && there.stable !== kept.name))) continue;
+      if (!kept) continue;
+      if (there && !(kept.name && there.stable && there.stable !== kept.name)) {
+        if (kept.guessed) { // (cleared when the name is there again, or with no name, the very place)
+          const now = kept.name ? null : describeEdge(scene, ref, (kept.axis ?? kept.normal) as Vec3), want = kept.name ? null : carried(scene, kept);
+          if (kept.name ? there.stable === kept.name : !!now && near3(now.center, want!.center) && Math.abs(now.radius - want!.radius) <= 1e-3) mark(ref, false);
+        }
+        continue;
+      }
       // (the same line in the same place under another rank: a line between the same two faces was cut again and the ranks, which go by place, passed along. It is kept, under the name it has now; following the old rank would jump to another piece)
       // (not when the edge that has the old name is the anchor's own line moved: then a sibling came to stand in its place, equal pieces a pitch apart moved by the pitch)
       const movedOn = (): boolean => Object.values(scene.parts).some((p) => p.origin === "body" && p.kind === "line" && p.ref !== ref && (p as { stable?: string }).stable === kept!.name && sameShape(scene, p.ref, kept!));
-      if (there?.stable && kept.name && samePieceName(there.stable, kept.name) && !movedOn()) { anchors = { ...anchors, [ref]: { ...kept, name: there.stable } }; continue; }
+      if (there?.stable && kept.name && samePieceName(there.stable, kept.name) && !movedOn()) { anchors = { ...anchors, [ref]: { ...kept, name: there.stable } }; mark(ref, false); continue; }
       // by its lasting name first: the edge or face the body has under that name now is the one, however the body changed underneath (`dec_normal_cad_sketches` stage 6, `in_1975`)
       const bearing = kept.name ? Object.values(scene.parts).filter((p) => p.origin === "body" && (p.kind === "line" || p.kind === "plane")) as { ref: Ref; stable?: string; stableAlso?: string[] }[] : [];
       const own = bearing.filter((p) => p.stable === kept.name);
       const same = own.length ? own : bearing.filter((p) => p.stableAlso?.includes(kept.name!)); // (a name it only answers to, as in a file saved before it had its own)
-      if (same.length === 1 && same[0]!.ref !== ref) { const to = same[0]!.ref; parts = parts.map((q, k) => (k === i ? to : q)); const { [ref]: _was, ...others } = anchors; anchors = { ...others, [to]: follow(to, kept) }; continue; }
-      if (there) continue; // (it is there under another name and the old name is nowhere or in two places: left as it was, as before)
+      if (same.length === 1 && same[0]!.ref !== ref) { const to = same[0]!.ref; parts = parts.map((q, k) => (k === i ? to : q)); const { [ref]: _was, ...others } = anchors; anchors = { ...others, [to]: follow(to, kept) }; mark(to, false); continue; }
+      if (there) { mark(ref, !(there as { stableAlso?: string[] }).stableAlso?.includes(kept.name!)); continue; } // (it is there under another name and the old name is nowhere or in two places: left as it was, and said, `in_3487`)
       const want = carried(scene, kept); // (where the body's moves since have taken it)
       const kind = kindOf(want) as "circle" | "line" | "point" | "face";
       lazy(kind);
       const axis = (want.axis ?? want.normal) as Vec3;
       const scored = now
-        .filter((e) => e.kind === kind)
+        .filter((e) => e.kind === kind && !(bodies.has(kept.body ?? "") && bodyOf(e.ref) !== undefined && bodyOf(e.ref) !== kept.body)) // (never to another body's edge while its own body is there)
         .flatMap((e) => {
           const cand = kind === "circle" || kind === "face" ? e.a : describeEdge(scene, e.ref, axis);
           if (!cand) return [];
@@ -370,6 +381,8 @@ export function rebindAnchors(scene: Scene): { scene: Scene; lost: string[]; /**
       parts = parts.map((q, k) => (k === i ? best.ref : q));
       const { [ref]: _old, ...rest } = anchors;
       anchors = { ...rest, [best.ref]: follow(best.ref, kept) }; // (the description stays the one it was made with, but for its direction: the next change is judged against it)
+      // (not where the body's moves took it, so told by likeness. Said when the name it had is gone, or with no name, when another was nearly as like: a corner moved by a change of size is the one there is, `in_3487`)
+      mark(best.ref, best.score >= 1e-3 && (!!kept.name || (!!next && next.score <= best.score * 2)));
     }
     return parts === rel.parts && anchors === rel.anchors ? rel : { ...rel, parts, anchors, ...(params ? { params } : {}) }; // (a new piece number alone is kept too: the next change of the body is followed by it)
   });
