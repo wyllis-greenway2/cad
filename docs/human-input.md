@@ -14930,3 +14930,9 @@ Surface clearance: the panel is two levels: the groups at the root; inside a gro
 Surface clearance: with a positive clearance the two arrows and bubbles lie on each other (with a screenshot).
 
 > When it is is a positive clearance the arrows overlap and bubbles overlap and things get weird.
+
+## in_3545 — 2026-12-25 — directive
+
+(to: go on with why real Prusa files do not convert)
+
+> Work on Prusa files

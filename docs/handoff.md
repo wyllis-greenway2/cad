@@ -11279,3 +11279,7 @@ The business and marketing files are indexed in `docs/business/README.md`, linke
 ## Handoff 3109 — 2026-12-25
 
 `in_3544`: the clearance arrow is moved aside along its surface (`asideOf`, `interaction/fitview.ts`); its bubble keeps off the number's. A surface too narrow to either side keeps the old place, the bubbles still apart. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
+
+## Handoff 3110 — 2026-12-25
+
+Prusa files (`in_3545`). Triangles with their three corners in a line made a closed mesh be refused at import ("could not be made into a valid solid"): they are now taken out and the neighbour split (`weld` in `compiler/meshfile.ts`), left as they came if that would leave more edges not shared by two. 39 of 45 files are read (was 35), 17 restore (was 14); the library stays at 305 to 307 of 331, none wrong. No restore change was kept; why the rest fail is in the roadmap bullet. Checks: typecheck, check_docs, check_layers, node scripts; no `npm test` (`test/importmesh.test.ts`, `test/meshrepair.test.ts` use `weld` and were not run).
