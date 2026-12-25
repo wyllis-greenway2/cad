@@ -941,6 +941,9 @@ function revolvedArcs(items, axis, at) {
 
 /** The area of a face, or NaN when the kernel cannot say. */
 function faceArea(f) { try { return measureArea(f); } catch { return NaN; } }
+/** A face of next to no area (under a thousandth of a mm2): a ring or a strip a millionth wide, left where two walls that should be one are a hair apart. */
+const NO_AREA = 1e-3;
+function hasNoAreaFace(shape) { try { return facesOf(shape).some((f) => faceArea(f) < NO_AREA); } catch { return false; } }
 
 /** How near a tilted wall's recorded axis must be to a round face's own for the face's to be taken (`ownAxis`): `along`, one less the cosine between them; `off`, the recorded centre's distance from the face's axis in mm. The same as `findCylinder` allows once the body is turned. */
 const WALL_AXIS = { along: 1e-6, off: 1e-3 };
@@ -1672,7 +1675,7 @@ function figurePoints(op, ctx) {
 const OPS = {
   sketch(op, ctx) {
     const p = (k) => resolve(op[k], ctx.params);
-    let drawing, drawingAlt = null;
+    let drawing, drawingAlt = null, drawingExact = null;
     if (op.shape === "rect") drawing = drawRectangle(p("w"), p("d"));
     else if (op.shape === "rounded_rect") drawing = drawRoundedRectangle(p("w"), p("d"), p("r"));
     else if (op.shape === "circle") drawing = drawCircle(p("radius"));
@@ -1707,14 +1710,22 @@ const OPS = {
         for (let i = 0; i < ap.length; i++) { const end = ap[(i + 1) % ap.length]; if (i === ap.length - 1) pa = am[i] ? pa.threePointsArcTo(end, am[i]).close() : pa.close(); else pa = am[i] ? pa.threePointsArcTo(end, am[i]) : pa.lineTo(end); }
         drawingAlt = pa;
       }
+      // the same figure with the middles of its arcs exactly on the body's rims: what it is made of when the plain one leaves a face of no area where it is joined
+      if (op.midsOnRim) {
+        const em = op.midsOnRim;
+        let pe = draw(pts[0]);
+        for (let i = 0; i < pts.length; i++) { const end = pts[(i + 1) % pts.length]; if (i === pts.length - 1) pe = em[i] ? pe.threePointsArcTo(end, em[i]).close() : pe.close(); else pe = em[i] ? pe.threePointsArcTo(end, em[i]) : pe.lineTo(end); }
+        drawingExact = pe;
+      }
     }
     else throw new Error(`unknown sketch shape ${op.shape}`);
     if (op.at) {
       const [x, y] = resolve(op.at, ctx.params);
       drawing = drawing.translate(x, y);
       if (drawingAlt) drawingAlt = drawingAlt.translate(x, y);
+      if (drawingExact) drawingExact = drawingExact.translate(x, y);
     }
-    const other = drawingAlt ? { drawingAlt, sidesAlt: op.alt.sides } : {};
+    const other = { ...(drawingAlt ? { drawingAlt, sidesAlt: op.alt.sides } : {}), ...(drawingExact ? { drawingExact } : {}) };
     // op.frame = { origin, xDir, normal }: an explicit plane (e.g. a face of the body); otherwise the named base plane
     if (op.frame) {
       // a sketch drawn on a face of the body goes where that face is now (`dec_normal_cad_sketches` stage 6, `in_1975`): the face is found by its lasting name on the body as it is before this step, and when it has
@@ -1896,7 +1907,7 @@ const OPS = {
       // the sketch's plane moved `back` against the way it is extruded (a named plane takes an offset along its normal; a plane of its own is moved along its normal)
       const sketch = (h) => {
         const q = ctx.get(h, "sketch");
-        const drawing = alt && h === profile && q.drawingAlt ? q.drawingAlt : q.drawing;
+        const drawing = alt === "exact" && q.drawingExact ? q.drawingExact : alt && h === profile && q.drawingAlt ? q.drawingAlt : q.drawing;
         if (typeof q.plane === "string") return drawing.sketchOnPlane(q.plane, (q.origin ?? 0) - dir * back);
         const z = q.plane.zDir;
         return drawing.sketchOnPlane(back ? q.plane.translate(-dir * back * z.x, -dir * back * z.y, -dir * back * z.z) : q.plane, q.origin);
@@ -1907,7 +1918,7 @@ const OPS = {
       const lean = op.slant && (op.slant[0] || op.slant[1]) ? { extrusionDirection: [op.slant[0], op.slant[1], 1] } : undefined;
       const reach = lean ? Math.hypot(op.slant[0], op.slant[1], 1) : 1;
       let solid = lean ? sk0.extrude((d + dir * back) * reach, lean) : sk0.extrude(d + dir * back);
-      if (ctx.roleFigs && (alt || !ctx.roleFigs.has(profile))) ctx.roleFigs.set(profile, safeRoles(ends0, d, alt ? ctx.get(profile, "sketch").sidesAlt : ctx.get(profile, "sketch").sides, profile === op.profile)); // (the roles of its faces by the sketch's own edges, worked out from the prism made here: `dec_stable_reference_mechanism`)
+      if (ctx.roleFigs && (alt || !ctx.roleFigs.has(profile))) ctx.roleFigs.set(profile, safeRoles(ends0, d, alt === true ? ctx.get(profile, "sketch").sidesAlt : ctx.get(profile, "sketch").sides, profile === op.profile)); // (the roles of its faces by the sketch's own edges, worked out from the prism made here: `dec_stable_reference_mechanism`)
       for (const h of holes ?? []) { const skh = sketch(h); const endsH = ctx.roleFigs && !ctx.roleFigs.has(h) ? edgeEnds(skh) : null; const sh = lean ? skh.extrude((d + dir * back) * reach, lean) : skh.extrude(d + dir * back); if (endsH) ctx.roleFigs.set(h, safeRoles(endsH, d, ctx.get(h, "sketch").sides, false)); solid = solid.cut(sh); } // figures drawn inside this one are holes in it
       return solid;
     };
@@ -1940,6 +1951,17 @@ const OPS = {
     // `in_2531`), the piece is made of that drawing and joined; the first answer stands if that is no better. The walls' names are then the other drawing's.
     const orWithCorner = (join) => {
       const first = join(solid);
+      // a face of no area was left under the piece (its arcs a millionth off the body's round wall): made again with the arcs exactly on the rim, and taken only if that is sound and has none
+      let exact = false;
+      try { exact = !!ctx.get(op.profile, "sketch").drawingExact && !(op.also ?? []).length && !op.slant; } catch { exact = false; }
+      if (exact && hasNoAreaFace(first.shape)) {
+        const before = ctx.roleFigs ? ctx.roleFigs.get(op.profile) : null;
+        try {
+          const better = join(prism(op.profile, op.holes, dist, 0, "exact"));
+          if (isValidSolid(better.shape) && !hasNoAreaFace(better.shape)) return better;
+        } catch { /* the first answer stands */ }
+        if (ctx.roleFigs && before) ctx.roleFigs.set(op.profile, before);
+      }
       let can = false;
       try { can = !!ctx.get(op.profile, "sketch").drawingAlt && !(op.also ?? []).length && !op.slant; } catch { can = false; }
       if (!can) return first;

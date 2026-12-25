@@ -312,6 +312,9 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
     const steps = loopSteps(get, refs, loop.corners); // (a side that is an arc has its middle point: the kernel draws a true arc through the two corners and it)
     const placed = keepStraight(steps.map((p) => p.at), steps.map((p) => ontoRim(rims!, plane, p.at))); // (the corners on a body's rim: put on it exactly and sent unrounded, `dec_exact_rim_numbers`)
     const all = steps.map((p, i) => to2d(plane, placed[i] ?? p.at, back.k, !!placed[i]));
+    // the middles of the arcs that lie on a body's rim, put on the rim and unrounded. The kernel takes them only when the join of the plain figure leaves a face of no area (rounded, the circle through the three points is
+    // a millionth off the rim): with them from the start, other joins came out broken
+    const onRim = steps.map((p) => (p.mid ? ontoRim(rims!, plane, p.mid) : null));
     // a side that is an exact curve of the sketch (`Line.exact`, `dec_sketch_exact_curve` stage 4) is given to the pen as the curve, not as the arcs that stand for it: the steps that are only its later arcs are left out
     const kept: number[] = [];
     const exacts: (SketchSide | null)[] = [];
@@ -342,7 +345,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
       const put = keepStraight(far.map((p) => p.at), far.map((p) => ontoRim(rims!, plane, p.at)));
       return { alt: { points: far.map((p, i) => to2d(plane, put[i] ?? p.at, back.k, !!put[i])), mids: far.map((p) => (p.mid ? to2d(plane, p.mid, back.k) : null)), sides: far.map((p) => (p.line ? (p.piece ? `${p.line}~${p.piece}` : p.line) : "")) } };
     })();
-    return { id, type: "sketch", shape: "polygon", ...alt, points: kept.map((i) => all[i]!), sides: kept.map((i) => { const p = steps[i]!; return p.line ? (p.piece ? `${p.line}~${p.piece}` : p.line) : ""; }), ...(kept.some((i) => steps[i]!.mid && !exacts[kept.indexOf(i)]) ? { mids: kept.map((i, k) => (steps[i]!.mid && !exacts[k] ? to2d(plane, steps[i]!.mid!, back.k) : null)) } : {}), ...(exacts.some((x) => x) ? { exacts } : {}), plane: "XY", origin: 0, frame: frameOf(plane, back), ...on };
+    return { id, type: "sketch", shape: "polygon", ...alt, points: kept.map((i) => all[i]!), sides: kept.map((i) => { const p = steps[i]!; return p.line ? (p.piece ? `${p.line}~${p.piece}` : p.line) : ""; }), ...(kept.some((i) => steps[i]!.mid && !exacts[kept.indexOf(i)]) ? { mids: kept.map((i, k) => (steps[i]!.mid && !exacts[k] ? to2d(plane, steps[i]!.mid!, back.k) : null)) } : {}), ...(exacts.some((x) => x) ? { exacts } : {}), ...(!exacts.some((x) => x) && onRim.some((q) => q) ? { midsOnRim: steps.map((p, i) => (p.mid ? to2d(plane, onRim[i] ?? p.mid, back.k, !!onRim[i]) : null)) } : {}), plane: "XY", origin: 0, frame: frameOf(plane, back), ...on };
   };
 
   // Each gear's steps are a chain of their own, joined where a step that is not a gear's comes and at the end (`dec_gear_islands`): a gear is made of its own numbers and stands beside the other bodies, so what is worked out for it must not
