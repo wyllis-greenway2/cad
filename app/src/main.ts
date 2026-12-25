@@ -119,9 +119,9 @@ import { createMotionBar } from "./ui/motionbar.ts";
 import { createExplodeBar } from "./ui/explodebar.ts";
 import { createSplitPanel } from "./ui/splitpanel.ts";
 import { createSplitPlanes } from "./ui/splitplanes.ts";
-import { createScanPanel, type ScanShown } from "./ui/scanpanel.ts";
+import { createScanPanel, type ScanShown, type ScanAs } from "./ui/scanpanel.ts";
 import { readPhoto, type Photo } from "./platform/photo.ts";
-import { CLEANUPS, makeScanSketch, type ScanResult } from "./interaction/scan.ts";
+import { CLEANUPS, makeScanSketch, makeLineSketch, type ScanResult, type LineResult } from "./interaction/scan.ts";
 import { createScanTracer } from "./scan-async.ts";
 import { createDoctor } from "./doctor-page.ts";
 import { deflateSync, inflateSync } from "fflate";
@@ -857,14 +857,21 @@ const backButton = createBackTo3dButton(document.getElementById("bottombar")!, (
 const groupButtons = createGroupButtons(document.getElementById("bottombar")!, (id) => dispatch({ type: "runAction", id }));
 const isolateButtons = createIsolateButtons(document.getElementById("bottombar")!, () => dispatch({ type: "runAction", id: ISOLATE_ID }));
 const splitPanel = createSplitPanel(document.body, (i) => dispatch(i), () => void exportDialogFlow()); // (`dec_split_screen`)
-// Scan part (`dec_scan_part`): the photo and its trace are kept while the page is, so the screen comes back as it was left
-const scan: { photo: Photo | null; result: ScanResult | null; level: number; width: string; note: string | null; /** the trace is being worked out */ busy: boolean } = { photo: null, result: null, level: 1, width: "", note: null, busy: false };
+// Scan part (`dec_scan_part`, `dec_scan_line_art`): the picture and what was made of it are kept while the page is, so the screen comes back as it was left
+const scan: { photo: Photo | null; result: ScanResult | LineResult | null; as: ScanAs; level: number; detail: number; erased: { x: number; y: number; r: number }[]; width: string; note: string | null; /** the trace is being worked out */ busy: boolean } = { photo: null, result: null, as: "part", level: 1, detail: 30, erased: [], width: "", note: null, busy: false };
 const scanTracer = createScanTracer(); // (in a thread of its own: the page is never held)
 const SCAN_HELP = "A flat part on a plain background, shot from above.";
-const scanShown = (): ScanShown => ({ picture: scan.photo?.picture ?? null, lines: scan.result?.lines ?? [], note: scan.note ? t(scan.note) : null });
+const ERASE_HELP = "Paint over the picture to erase lines.";
+const scanHelp = (): string | null => (scan.as === "part" ? (scan.result ? null : SCAN_HELP) : scan.result ? ERASE_HELP : null);
+const scanSettings = () => (scan.as === "part" ? { as: scan.as, level: scan.level } : { as: scan.as, detail: scan.detail, erased: scan.erased });
+const scanShown = (): ScanShown => ({ picture: scan.photo?.picture ?? null, lines: scan.result?.lines ?? [], note: scan.note ? t(scan.note) : null, as: scan.as, erased: scan.erased.length > 0 });
 const scanPanel = createScanPanel(document.body, CLEANUPS, {
   choose: () => void scanChoose(),
-  cleanup: (level) => void scanCleanup(level),
+  as: (what) => { Object.assign(scan, { as: what, result: null }); if (scan.photo) void scanAwait(scanTracer.again(scanSettings())); },
+  cleanup: (level) => { scan.level = level; scanAgain(); },
+  detail: (value) => { scan.detail = value; scanAgain(); },
+  erase: (x, y, r) => { scan.erased.push({ x, y, r }); },
+  unerase: () => { scan.erased = []; scanAgain(); },
   make: (width) => scanMake(width),
   close: () => scanPanel.close(),
 });
@@ -872,8 +879,8 @@ function scanOpen(): void {
   closeMenus();
   if (state.splitScreen) dispatch({ type: "splitScreen", do: "back" });
   if (state.exploded !== null) return say(EXPLODED_SAYS);
-  scan.note = scan.busy ? "Tracing the photo…" : scan.result ? null : SCAN_HELP;
-  scanPanel.open(scan.level, scan.width || lengthTypedText(100));
+  scan.note = scan.busy ? "Tracing the photo…" : scanHelp();
+  scanPanel.open(scan.level, scan.detail, scan.width || lengthTypedText(100));
   scanPanel.show(scanShown());
 }
 async function scanChoose(): Promise<void> {
@@ -881,20 +888,21 @@ async function scanChoose(): Promise<void> {
   if (!file) return;
   const photo = await readPhoto(file.bytes);
   if (!photo) { scan.note = "This picture cannot be read."; return scanPanel.show(scanShown()); }
-  Object.assign(scan, { photo, result: null });
-  await scanAwait(scanTracer.trace(photo, scan.level));
+  Object.assign(scan, { photo, result: null, erased: [] });
+  await scanAwait(scanTracer.trace(photo, scanSettings()));
 }
-async function scanCleanup(level: number): Promise<void> {
-  scan.level = level;
-  if (scan.result || scan.busy) await scanAwait(scanTracer.clean(level)); // (the drawing shown stays until the new one is ready)
+/** A dial or the eraser moved: choose again (the drawing shown stays until the new one is ready). */
+function scanAgain(): void {
+  if (scan.result || scan.busy) void scanAwait(scanTracer.again(scanSettings()));
 }
 /** Say the work is going on, then show what came of it, unless a later question has taken its place. */
-async function scanAwait(answer: Promise<ScanResult | null | undefined>): Promise<void> {
+async function scanAwait(answer: Promise<ScanResult | LineResult | null | undefined>): Promise<void> {
   Object.assign(scan, { busy: true, note: "Tracing the photo…" });
   scanPanel.show(scanShown());
   const result = await answer;
   if (result === undefined) return;
-  Object.assign(scan, { busy: false, result, note: result ? null : "No part was found. Try a plainer background." });
+  Object.assign(scan, { busy: false, result });
+  scan.note = result ? scanHelp() : scan.as === "part" ? "No part was found. Try a plainer background." : "No lines were found. Try another picture.";
   scanPanel.show(scanShown());
 }
 function scanMake(width: string): void {
@@ -902,7 +910,7 @@ function scanMake(width: string): void {
   const mm = typedLength(width);
   if (mm === null || !(mm > 0)) { scan.note = "Type the width of the part."; return scanPanel.show(scanShown()); }
   scan.width = width;
-  const done = makeScanSketch(state.session, scan.result, mm);
+  const done = "curves" in scan.result ? makeLineSketch(state.session, scan.result, mm) : makeScanSketch(state.session, scan.result, mm);
   if (!done.made) { scan.note = "The sketch could not be made."; return scanPanel.show(scanShown()); }
   state = { ...state, session: { ...done.session, message: "Sketch made from the photo" } };
   dirty = true;

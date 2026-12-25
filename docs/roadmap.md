@@ -440,3 +440,5 @@ Seven tests fail the same way **before** the round limit of `in_2513`/`in_2520` 
 - **Pinned 2026-12-23 (not looked into):** after extruding the ring from the inner sketch to the body edge on the cad_90 model, two overlapping areas made of body-edge pieces are listed on that plane (the piece walking in `operation/regions.ts`).
 
 - **Pinned 2026-12-25, Scan part on real photos (`dec_scan_part`, not mended):** the Cleanup freeze is mended and checked (very busy pictures still take 20 to 60 s, in the background); no way to pick which object in a photo; the view does not move to the new sketch; glare and pale areas are taken for background.
+
+- **Line art in Scan** (`dec_scan_line_art`): never run in the app; a sketch of hundreds of splines may be slow. No subject cut-out yet (model licence unread).

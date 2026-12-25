@@ -6863,4 +6863,11 @@ export const JA: Record<string, string> = {
   "skipped, the model is built without {0}: {1}": "スキップしました。{0} なしでモデルを作成しています: {1}",
   "skipped, the model is built without {0}: {1}; undo takes the change back": "スキップしました。{0} なしでモデルを作成しています: {1}; 元に戻すで変更を取り消せます",
   "this file is made without the steps that could not be built: {0}": "このファイルは作成できなかったステップを除いて作られています: {0}",
+  "Scan as": "スキャンの種類",
+  "Part outline": "部品の輪郭",
+  "Line art from a photo": "写真から線画",
+  "Line art from a drawing": "図から線画",
+  "Undo erasing": "消去を元に戻す",
+  "Paint over the picture to erase lines.": "画像をなぞると線が消えます。",
+  "No lines were found. Try another picture.": "線が見つかりません。別の画像をお試しください。",
 };

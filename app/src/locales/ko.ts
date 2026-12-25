@@ -6863,4 +6863,11 @@ export const KO: Record<string, string> = {
   "skipped, the model is built without {0}: {1}": "건너뜀, {0} 없이 모델을 만듭니다: {1}",
   "skipped, the model is built without {0}: {1}; undo takes the change back": "건너뜀, {0} 없이 모델을 만듭니다: {1}; 실행 취소하면 변경이 되돌려집니다",
   "this file is made without the steps that could not be built: {0}": "이 파일은 만들 수 없었던 단계 없이 만들어졌습니다: {0}",
+  "Scan as": "스캔 방식",
+  "Part outline": "부품 윤곽",
+  "Line art from a photo": "사진에서 선화",
+  "Line art from a drawing": "그림에서 선화",
+  "Undo erasing": "지우기 취소",
+  "Paint over the picture to erase lines.": "그림 위를 칠하면 선이 지워집니다.",
+  "No lines were found. Try another picture.": "선을 찾지 못했습니다. 다른 그림을 사용해 보세요.",
 };

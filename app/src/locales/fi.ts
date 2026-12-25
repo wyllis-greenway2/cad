@@ -6863,4 +6863,11 @@ export const FI: Record<string, string> = {
   "skipped, the model is built without {0}: {1}": "ohitettu, malli rakennetaan ilman {0}: {1}",
   "skipped, the model is built without {0}: {1}; undo takes the change back": "ohitettu, malli rakennetaan ilman {0}: {1}; Kumoa peruu muutoksen",
   "this file is made without the steps that could not be built: {0}": "tämä tiedosto on tehty ilman vaiheita, joita ei voitu rakentaa: {0}",
+  "Scan as": "Skannaa muodossa",
+  "Part outline": "Osan ääriviiva",
+  "Line art from a photo": "Viivapiirros valokuvasta",
+  "Line art from a drawing": "Viivapiirros piirroksesta",
+  "Undo erasing": "Kumoa pyyhintä",
+  "Paint over the picture to erase lines.": "Poista viivoja maalaamalla kuvan päälle.",
+  "No lines were found. Try another picture.": "Viivoja ei löytynyt. Kokeile toista kuvaa.",
 };

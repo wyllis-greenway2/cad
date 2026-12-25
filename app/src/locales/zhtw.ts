@@ -6863,4 +6863,11 @@ export const ZHTW: Record<string, string> = {
   "skipped, the model is built without {0}: {1}": "已略過，模型在沒有 {0} 的情況下產生：{1}",
   "skipped, the model is built without {0}: {1}; undo takes the change back": "已略過，模型在沒有 {0} 的情況下產生：{1}；復原可取消此變更",
   "this file is made without the steps that could not be built: {0}": "此檔案不包含無法產生的步驟：{0}",
+  "Scan as": "掃描方式",
+  "Part outline": "零件輪廓",
+  "Line art from a photo": "照片產生線稿",
+  "Line art from a drawing": "圖畫產生線稿",
+  "Undo erasing": "復原擦除",
+  "Paint over the picture to erase lines.": "在圖片上塗抹即可擦除線條。",
+  "No lines were found. Try another picture.": "找不到線條。請換一張圖片。",
 };

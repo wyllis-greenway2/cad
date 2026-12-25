@@ -6863,4 +6863,11 @@ export const HI: Record<string, string> = {
   "skipped, the model is built without {0}: {1}": "छोड़ा गया, मॉडल {0} के बिना बना है: {1}",
   "skipped, the model is built without {0}: {1}; undo takes the change back": "छोड़ा गया, मॉडल {0} के बिना बना है: {1}; अनडू बदलाव वापस लेता है",
   "this file is made without the steps that could not be built: {0}": "यह फ़ाइल उन स्टेप के बिना बनी है जो नहीं बन सके: {0}",
+  "Scan as": "इस रूप में स्कैन करें",
+  "Part outline": "पुर्जे की रूपरेखा",
+  "Line art from a photo": "फ़ोटो से रेखाचित्र",
+  "Line art from a drawing": "ड्रॉइंग से रेखाचित्र",
+  "Undo erasing": "मिटाना वापस लें",
+  "Paint over the picture to erase lines.": "रेखाएँ मिटाने के लिए चित्र पर रंग फेरें।",
+  "No lines were found. Try another picture.": "कोई रेखा नहीं मिली। दूसरा चित्र आज़माएँ।",
 };

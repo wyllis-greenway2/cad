@@ -6863,4 +6863,11 @@ export const BN: Record<string, string> = {
   "skipped, the model is built without {0}: {1}": "বাদ দেওয়া হয়েছে, {0} ছাড়াই মডেল তৈরি: {1}",
   "skipped, the model is built without {0}: {1}; undo takes the change back": "বাদ দেওয়া হয়েছে, {0} ছাড়াই মডেল তৈরি: {1}; আনডু পরিবর্তনটি ফিরিয়ে নেয়",
   "this file is made without the steps that could not be built: {0}": "যে স্টেপগুলো তৈরি করা যায়নি সেগুলো ছাড়াই এই ফাইল তৈরি: {0}",
+  "Scan as": "স্ক্যান করুন",
+  "Part outline": "অংশের রূপরেখা",
+  "Line art from a photo": "ফটো থেকে রেখাচিত্র",
+  "Line art from a drawing": "আঁকা ছবি থেকে রেখাচিত্র",
+  "Undo erasing": "মোছা ফিরিয়ে আনুন",
+  "Paint over the picture to erase lines.": "রেখা মুছতে ছবির ওপর ঘষুন।",
+  "No lines were found. Try another picture.": "কোনো রেখা পাওয়া যায়নি। অন্য ছবি দিয়ে চেষ্টা করুন।",
 };

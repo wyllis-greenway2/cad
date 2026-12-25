@@ -6863,4 +6863,11 @@ export const ID: Record<string, string> = {
   "skipped, the model is built without {0}: {1}": "dilewati, model dibangun tanpa {0}: {1}",
   "skipped, the model is built without {0}: {1}; undo takes the change back": "dilewati, model dibangun tanpa {0}: {1}; urungkan membatalkan perubahan",
   "this file is made without the steps that could not be built: {0}": "file ini dibuat tanpa langkah yang tidak bisa dibangun: {0}",
+  "Scan as": "Pindai sebagai",
+  "Part outline": "Garis luar komponen",
+  "Line art from a photo": "Gambar garis dari foto",
+  "Line art from a drawing": "Gambar garis dari gambar",
+  "Undo erasing": "Urungkan penghapusan",
+  "Paint over the picture to erase lines.": "Sapukan di atas gambar untuk menghapus garis.",
+  "No lines were found. Try another picture.": "Tidak ada garis ditemukan. Coba gambar lain.",
 };

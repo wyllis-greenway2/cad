@@ -6863,4 +6863,11 @@ export const SV: Record<string, string> = {
   "skipped, the model is built without {0}: {1}": "hoppades över, modellen byggs utan {0}: {1}",
   "skipped, the model is built without {0}: {1}; undo takes the change back": "hoppades över, modellen byggs utan {0}: {1}; Ångra tar tillbaka ändringen",
   "this file is made without the steps that could not be built: {0}": "den här filen är gjord utan de steg som inte kunde byggas: {0}",
+  "Scan as": "Skanna som",
+  "Part outline": "Delens kontur",
+  "Line art from a photo": "Linjeteckning från foto",
+  "Line art from a drawing": "Linjeteckning från teckning",
+  "Undo erasing": "Ångra radering",
+  "Paint over the picture to erase lines.": "Måla över bilden för att radera linjer.",
+  "No lines were found. Try another picture.": "Inga linjer hittades. Prova en annan bild.",
 };

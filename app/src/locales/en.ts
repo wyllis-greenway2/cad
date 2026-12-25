@@ -6863,4 +6863,11 @@ export const EN: readonly string[] = [
   "skipped, the model is built without {0}: {1}",
   "skipped, the model is built without {0}: {1}; undo takes the change back",
   "this file is made without the steps that could not be built: {0}",
+  "Scan as",
+  "Part outline",
+  "Line art from a photo",
+  "Line art from a drawing",
+  "Undo erasing",
+  "Paint over the picture to erase lines.",
+  "No lines were found. Try another picture.",
 ];

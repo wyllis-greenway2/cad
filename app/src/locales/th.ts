@@ -6863,4 +6863,11 @@ export const TH: Record<string, string> = {
   "skipped, the model is built without {0}: {1}": "ข้ามแล้ว โมเดลถูกสร้างโดยไม่มี {0}: {1}",
   "skipped, the model is built without {0}: {1}; undo takes the change back": "ข้ามแล้ว โมเดลถูกสร้างโดยไม่มี {0}: {1}; เลิกทำเพื่อย้อนการเปลี่ยนแปลง",
   "this file is made without the steps that could not be built: {0}": "ไฟล์นี้สร้างโดยไม่มีขั้นตอนที่สร้างไม่ได้: {0}",
+  "Scan as": "สแกนเป็น",
+  "Part outline": "เส้นรอบชิ้นส่วน",
+  "Line art from a photo": "ลายเส้นจากภาพถ่าย",
+  "Line art from a drawing": "ลายเส้นจากภาพวาด",
+  "Undo erasing": "เลิกทำการลบ",
+  "Paint over the picture to erase lines.": "ระบายบนภาพเพื่อลบเส้น",
+  "No lines were found. Try another picture.": "ไม่พบเส้น ลองใช้ภาพอื่น",
 };

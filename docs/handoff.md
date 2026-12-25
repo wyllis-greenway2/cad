@@ -11170,3 +11170,7 @@ The skip fix merged into the main line on the owner's word (`in_3514`).
 
 ## Handoff 3082
 `in_3517`: targeted test of pie slices. **Run:** node scripts on plate, disc with a hole, L, U, cylinder, tube, mesh sphere (no piece over 220 mm in any cut; refused where none fits), turning, − and +, a part grown under a split; one browser run on a solid disc (turn, cut, no errors). Found and fixed: the fit search's 1 degree steps asked for one slice more than needed. **Open:** mesh cutting speed; the refusal does not say what core would do.
+
+## Handoff 3083 — 2026-12-25
+
+`in_3518`: line art in the Scan screen (`dec_scan_line_art`). Typecheck, check_docs, check_i18n, check_words and check_layers only; **never run in the app**. No subject cut-out.

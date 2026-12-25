@@ -6863,4 +6863,11 @@ export const TR: Record<string, string> = {
   "skipped, the model is built without {0}: {1}": "atlandı, model {0} olmadan oluşturuluyor: {1}",
   "skipped, the model is built without {0}: {1}; undo takes the change back": "atlandı, model {0} olmadan oluşturuluyor: {1}; geri al değişikliği geri alır",
   "this file is made without the steps that could not be built: {0}": "bu dosya oluşturulamayan adımlar olmadan hazırlandı: {0}",
+  "Scan as": "Tarama türü",
+  "Part outline": "Parça dış hattı",
+  "Line art from a photo": "Fotoğraftan çizgi resim",
+  "Line art from a drawing": "Çizimden çizgi resim",
+  "Undo erasing": "Silmeyi geri al",
+  "Paint over the picture to erase lines.": "Çizgileri silmek için resmin üzerini boyayın.",
+  "No lines were found. Try another picture.": "Çizgi bulunamadı. Başka bir resim deneyin.",
 };

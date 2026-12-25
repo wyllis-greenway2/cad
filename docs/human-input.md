@@ -14792,3 +14792,8 @@ Answering "Should I try automatic subject cut-out next?" (the line art prototype
 (answering "Shall I test the slices on the plate, disc, L and U shapes?")
 
 > Test the slices
+
+## in_3518 — 2026-12-25 — approval
+Answering "Should I put line art into the app's Scan flow next?" (`dec_scan_line_art`).
+
+> Add line art to app

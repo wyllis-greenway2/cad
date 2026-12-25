@@ -6863,4 +6863,11 @@ export const VI: Record<string, string> = {
   "skipped, the model is built without {0}: {1}": "đã bỏ qua, mô hình được dựng không có {0}: {1}",
   "skipped, the model is built without {0}: {1}; undo takes the change back": "đã bỏ qua, mô hình được dựng không có {0}: {1}; hoàn tác sẽ lấy lại thay đổi",
   "this file is made without the steps that could not be built: {0}": "tệp này được tạo mà không có các bước không dựng được: {0}",
+  "Scan as": "Quét thành",
+  "Part outline": "Đường bao chi tiết",
+  "Line art from a photo": "Nét vẽ từ ảnh chụp",
+  "Line art from a drawing": "Nét vẽ từ bản vẽ",
+  "Undo erasing": "Hoàn tác xóa",
+  "Paint over the picture to erase lines.": "Tô lên ảnh để xóa nét.",
+  "No lines were found. Try another picture.": "Không tìm thấy nét nào. Hãy thử ảnh khác.",
 };

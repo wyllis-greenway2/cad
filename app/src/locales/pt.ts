@@ -6863,4 +6863,11 @@ export const PT: Record<string, string> = {
   "skipped, the model is built without {0}: {1}": "ignorado, o modelo é construído sem {0}: {1}",
   "skipped, the model is built without {0}: {1}; undo takes the change back": "ignorado, o modelo é construído sem {0}: {1}; desfazer reverte a alteração",
   "this file is made without the steps that could not be built: {0}": "este arquivo é criado sem as etapas que não puderam ser construídas: {0}",
+  "Scan as": "Digitalizar como",
+  "Part outline": "Contorno da peça",
+  "Line art from a photo": "Desenho de linhas de uma foto",
+  "Line art from a drawing": "Desenho de linhas de um desenho",
+  "Undo erasing": "Desfazer apagamento",
+  "Paint over the picture to erase lines.": "Passe sobre a imagem para apagar linhas.",
+  "No lines were found. Try another picture.": "Nenhuma linha encontrada. Tente outra imagem.",
 };

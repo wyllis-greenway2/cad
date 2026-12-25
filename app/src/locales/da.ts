@@ -6863,4 +6863,11 @@ export const DA: Record<string, string> = {
   "skipped, the model is built without {0}: {1}": "sprunget over, modellen bygges uden {0}: {1}",
   "skipped, the model is built without {0}: {1}; undo takes the change back": "sprunget over, modellen bygges uden {0}: {1}; Fortryd tager ændringen tilbage",
   "this file is made without the steps that could not be built: {0}": "denne fil er lavet uden de trin, der ikke kunne bygges: {0}",
+  "Scan as": "Scan som",
+  "Part outline": "Delens omrids",
+  "Line art from a photo": "Stregtegning fra foto",
+  "Line art from a drawing": "Stregtegning fra tegning",
+  "Undo erasing": "Fortryd sletning",
+  "Paint over the picture to erase lines.": "Mal hen over billedet for at slette streger.",
+  "No lines were found. Try another picture.": "Ingen streger fundet. Prøv et andet billede.",
 };

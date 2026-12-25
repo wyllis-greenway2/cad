@@ -6863,4 +6863,11 @@ export const ZH: Record<string, string> = {
   "skipped, the model is built without {0}: {1}": "已跳过，模型在没有 {0} 的情况下生成：{1}",
   "skipped, the model is built without {0}: {1}; undo takes the change back": "已跳过，模型在没有 {0} 的情况下生成：{1}；撤销可取消此更改",
   "this file is made without the steps that could not be built: {0}": "此文件不包含无法生成的步骤：{0}",
+  "Scan as": "扫描方式",
+  "Part outline": "零件轮廓",
+  "Line art from a photo": "照片生成线稿",
+  "Line art from a drawing": "图画生成线稿",
+  "Undo erasing": "撤销擦除",
+  "Paint over the picture to erase lines.": "在图片上涂抹即可擦除线条。",
+  "No lines were found. Try another picture.": "未找到线条。请换一张图片。",
 };

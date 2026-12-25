@@ -6863,4 +6863,11 @@ export const NL: Record<string, string> = {
   "skipped, the model is built without {0}: {1}": "overgeslagen, het model wordt zonder {0} gebouwd: {1}",
   "skipped, the model is built without {0}: {1}; undo takes the change back": "overgeslagen, het model wordt zonder {0} gebouwd: {1}; ongedaan maken draait de wijziging terug",
   "this file is made without the steps that could not be built: {0}": "dit bestand is gemaakt zonder de stappen die niet konden worden gebouwd: {0}",
+  "Scan as": "Scannen als",
+  "Part outline": "Omtrek van onderdeel",
+  "Line art from a photo": "Lijntekening uit foto",
+  "Line art from a drawing": "Lijntekening uit tekening",
+  "Undo erasing": "Wissen ongedaan maken",
+  "Paint over the picture to erase lines.": "Veeg over de afbeelding om lijnen te wissen.",
+  "No lines were found. Try another picture.": "Geen lijnen gevonden. Probeer een andere afbeelding.",
 };

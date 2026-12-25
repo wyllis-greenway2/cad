@@ -6863,4 +6863,11 @@ export const CS: Record<string, string> = {
   "skipped, the model is built without {0}: {1}": "přeskočeno, model je sestaven bez {0}: {1}",
   "skipped, the model is built without {0}: {1}; undo takes the change back": "přeskočeno, model je sestaven bez {0}: {1}; Zpět vrátí změnu",
   "this file is made without the steps that could not be built: {0}": "tento soubor je vytvořen bez kroků, které nešlo sestavit: {0}",
+  "Scan as": "Skenovat jako",
+  "Part outline": "Obrys dílu",
+  "Line art from a photo": "Kresba z fotografie",
+  "Line art from a drawing": "Kresba z výkresu",
+  "Undo erasing": "Vrátit mazání",
+  "Paint over the picture to erase lines.": "Přetřením obrázku smažete čáry.",
+  "No lines were found. Try another picture.": "Nebyly nalezeny žádné čáry. Zkuste jiný obrázek.",
 };
