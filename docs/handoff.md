@@ -11121,3 +11121,7 @@ Naming gaps, stage 1: mates (`operation/mates.ts`, `test/materef.test.ts`, `dec_
 ## Handoff 3069 — 2026-12-25
 
 Stage 1 of the skip fix (`in_3502`, `dec_skip_broken_step`, provisional): a move, turn or scale whose body is gone is skipped and marked, the rest builds, exports say so. Reviewed by reading; **no test was run**. Typecheck, check_docs, check_i18n and check_words pass. On the working branch only: not merged into the main line until the owner allows the targeted tests. Stage 2 (choose the object again) is not built.
+
+## Handoff 3070 — 2026-12-25
+
+The skip fix was tested on the owner's word (`in_3503`): 411 of 412 related tests (the one failure is the pinned `draftmove`), and a headless page check on desktop and phone size that found one fault (the export warning folded away on a phone), mended. On the working branch; not yet merged into the main line.
