@@ -202,6 +202,33 @@ function heightIn(scene: Scene, at: Vec3, normal: Vec3): number {
   return hi - lo < 1e-9 ? 0.5 : (dot3(at, normal) - lo) / (hi - lo);
 }
 
+const CORNERS = new WeakMap<Scene, Map<Ref, string>>();
+/**
+ * What a corner goes by: the faces of the edges that meet there, taken from their names. None where an edge there has no name, fewer than three faces are named, or a name has a rank (`#k` goes by place and passes to
+ * another corner), and none for a corner whose faces another corner of its body has too (they do not tell it apart).
+ */
+function cornerNames(scene: Scene): Map<Ref, string> {
+  let out = CORNERS.get(scene);
+  if (out) return out;
+  const faces = new Map<Ref, Set<string> | null>();
+  for (const p of Object.values(scene.parts)) {
+    if (p.origin !== "body" || p.kind !== "line" || p.cut || p.piece || p.mid) continue;
+    const stable = (p as { stable?: string }).stable;
+    for (const c of [p.a, p.b]) {
+      const had = faces.get(c);
+      if (had === null) continue;
+      faces.set(c, !stable || stable.includes("#") ? null : new Set([...(had ?? []), ...stable.split("|")]));
+    }
+  }
+  const named = [...faces].flatMap(([c, f]): [Ref, string][] => (f && f.size >= 3 ? [[c, `@${[...f].sort().join("+")}`]] : []));
+  const told = ([c, n]: [Ref, string]): string => `${(scene.parts[c] as { of?: string } | undefined)?.of ?? ""} ${n}`;
+  const often = new Map<string, number>();
+  for (const e of named) often.set(told(e), (often.get(told(e)) ?? 0) + 1);
+  out = new Map(named.filter((e) => often.get(told(e)) === 1));
+  CORNERS.set(scene, out);
+  return out;
+}
+
 /** How a circular edge, a straight edge or a corner of the body looks now, or null if the part is none of these. `axis`: the facing of the sketch's plane, for a straight edge and a corner. */
 function describeEdge(scene: Scene, ref: Ref, axis: Vec3 | null): EdgeAnchor | null {
   const get = lookup(scene);
@@ -232,6 +259,18 @@ function describeEdge(scene: Scene, ref: Ref, axis: Vec3 | null): EdgeAnchor | n
   return null;
 }
 
+const ranksAt = (scene: Scene, ref: Ref): number | undefined => (scene.parts[ref] as { ranked?: number } | undefined)?.ranked;
+
+/** A description answered with "Keep it" on a ranked line, written again from the piece it is on, so that the piece is not asked about again. */
+export function redescribed(scene: Scene, ref: Ref, a: EdgeAnchor): EdgeAnchor {
+  if (a.kind !== "line" || !a.name || !/\|.*#\d+$/.test(a.name)) return a;
+  const now = describeEdge(scene, ref, (a.axis ?? a.normal) as Vec3);
+  const name = (scene.parts[ref] as { stable?: string } | undefined)?.stable;
+  if (!now || !name) return a;
+  const same = dot3(now.normal, a.normal) >= 0; // (its direction stays the one the relation's side is counted from)
+  return { ...a, ...now, name, ...(ranksAt(scene, ref) ? { ranked: ranksAt(scene, ref)! } : {}), normal: same ? now.normal : [-now.normal[0], -now.normal[1], -now.normal[2]], after: scene.steps[scene.steps.length - 1]?.id ?? "" };
+}
+
 /** The relation with a description of each part of the body it names (a circular edge, a straight edge, a corner), so that the part can be found again (`in_309`, `in_310`). */
 export function withAnchors(scene: Scene, rel: Relation): Relation {
   const get = lookup(scene);
@@ -243,8 +282,8 @@ export function withAnchors(scene: Scene, rel: Relation): Relation {
   for (const r of rel.parts) if (!(r in anchors)) {
     const a = describeEdge(scene, r, axis);
     const of = get(r)?.of, owner = of ? get(of) : undefined, body = owner?.kind === "body" ? owner.id : undefined;
-    const named = (get(r) as { stable?: string } | undefined)?.stable;
-    if (a) anchors[r] = { ...a, after, ...(body ? { body } : {}), ...(named ? { name: named } : {}) };
+    const named = a?.kind === "point" ? cornerNames(scene).get(r) : (get(r) as { stable?: string } | undefined)?.stable;
+    if (a) anchors[r] = { ...a, after, ...(body ? { body } : {}), ...(named ? { name: named } : {}), ...(a.kind === "line" && ranksAt(scene, r) ? { ranked: ranksAt(scene, r)! } : {}) };
   }
   return Object.keys(anchors).length ? { ...rel, anchors } : rel;
 }
@@ -292,6 +331,32 @@ function turnedWith(scene: Scene, rel: Relation, was: EdgeAnchor, to: Ref): { pa
 /** Two names of edges that differ only by the rank `#k` at their end. */
 const samePieceName = (a: string, b: string): boolean => a.includes("|") && a !== b && a.replace(/#\d+$/, "") === b.replace(/#\d+$/, "");
 
+/**
+ * A straight edge found by a ranked name `A|B#k` whose line is in another number of pieces than when it was described, and that stands off the stretch the picked one had: ranks go by place, so the name passed to a sibling piece. The one sibling on the old stretch that has one of the picked piece's ends, else the piece
+ * found; either way not sure (`facenames.mjs`, `passedOn`). Null: as many pieces as then, or no record of how many; the piece is on its old stretch, has its old length (it was moved as it is) or has no sibling.
+ */
+function passedOn(scene: Scene, to: Ref, name: string, want: EdgeAnchor): Ref | null {
+  if (want.kind !== "line" || !want.ranked || !/\|.*#\d+$/.test(name) || ranksAt(scene, to) === want.ranked) return null;
+  const run = (ref: Ref): { radius: number; on: boolean } | null => {
+    const now = describeEdge(scene, ref, (want.axis ?? want.normal) as Vec3);
+    if (!now || now.kind !== "line" || Math.abs(dot3(now.normal, want.normal)) < 1 - 1e-6) return null;
+    const apartAlong = Math.abs(dot3(now.center, want.normal) - dot3(want.center, want.normal));
+    return { radius: now.radius, on: apartAlong < now.radius + want.radius - 1e-6 };
+  };
+  const found = run(to);
+  if (!found || found.on || Math.abs(found.radius - want.radius) < 1e-3) return null;
+  const base = name.replace(/#\d+$/, "");
+  const siblings = Object.values(scene.parts).filter((p) => { const s = (p as { stable?: string }).stable; return p.origin === "body" && p.kind === "line" && p.ref !== to && !!s && s.replace(/#\d+$/, "") === base; });
+  if (!siblings.length) return null;
+  // (and has one of the ends the picked piece had: a piece that merely covers the old stretch, after the cuts were moved, is another one)
+  const endsOf = (e: { center: Vec3; radius: number }): Vec3[] => [-1, 1].map((s) => [0, 1, 2].map((k) => e.center[k]! + s * e.radius * want.normal[k]!) as unknown as Vec3);
+  const sharesEnd = (ref: Ref): boolean => {
+    const now = describeEdge(scene, ref, (want.axis ?? want.normal) as Vec3);
+    return !!now && endsOf(now).some((p) => endsOf(want).some((q) => near3(p, q)));
+  };
+  const there = siblings.filter((p) => run(p.ref)?.on && sharesEnd(p.ref));
+  return there.length === 1 ? there[0]!.ref : to;
+}
 /** Whether the edge with this ref has the length and direction the anchor describes: the same line, wherever it is now. */
 function sameShape(scene: Scene, ref: Ref, kept: EdgeAnchor): boolean {
   const now = describeEdge(scene, ref, (kept.axis ?? kept.normal) as Vec3);
@@ -337,22 +402,37 @@ export function rebindAnchors(scene: Scene): { scene: Scene; lost: string[]; /**
       const there = get(ref) as { stable?: string } | undefined;
       // (not a named part of the body, or still there; a part standing at the old place that has another lasting name is not the one: an equal hole came to stand where the first was, `in_3037`, item 23)
       if (!kept) continue;
+      // a corner is told by the faces that meet at it (`cornerNames`): the one corner of its body with them is it. One still at the place stays unless its own is elsewhere.
+      if (kept.kind === "point" && kept.name?.startsWith("@")) {
+        const own = [...cornerNames(scene)].filter(([c, n]) => n === kept.name && !(bodies.has(kept.body ?? "") && bodyOf(c) !== undefined && bodyOf(c) !== kept.body)).map(([c]) => c);
+        if (there && cornerNames(scene).get(ref) === kept.name) { mark(ref, false); continue; }
+        if (own.length === 1) { const to = own[0]!; parts = parts.map((q, k) => (k === i ? to : q)); const { [ref]: _was, ...others } = anchors; anchors = { ...others, [to]: kept }; mark(to, false); continue; }
+        if (there) continue;
+      }
       if (there && !(kept.name && there.stable && there.stable !== kept.name)) {
-        if (kept.guessed) { // (cleared when the name is there again, or with no name, the very place)
+        if (kept.guessed) { // (cleared when the name is there again, on the stretch it had, or with no name, the very place)
           const now = kept.name ? null : describeEdge(scene, ref, (kept.axis ?? kept.normal) as Vec3), want = kept.name ? null : carried(scene, kept);
-          if (kept.name ? there.stable === kept.name : !!now && near3(now.center, want!.center) && Math.abs(now.radius - want!.radius) <= 1e-3) mark(ref, false);
+          if (kept.name ? there.stable === kept.name && !passedOn(scene, ref, kept.name, carried(scene, kept)) : !!now && near3(now.center, want!.center) && Math.abs(now.radius - want!.radius) <= 1e-3) mark(ref, false);
+        } else if (kept.name && there.stable === kept.name) { // (the number it had is there, but the rank may have passed to another piece)
+          const to = passedOn(scene, ref, kept.name, carried(scene, kept));
+          if (to && to !== ref) { parts = parts.map((q, k) => (k === i ? to : q)); const { [ref]: _was, ...others } = anchors; anchors = { ...others, [to]: follow(to, kept) }; }
+          if (to) mark(to, true);
         }
         continue;
       }
       // (the same line in the same place under another rank: a line between the same two faces was cut again and the ranks, which go by place, passed along. It is kept, under the name it has now; following the old rank would jump to another piece)
       // (not when the edge that has the old name is the anchor's own line moved: then a sibling came to stand in its place, equal pieces a pitch apart moved by the pitch)
       const movedOn = (): boolean => Object.values(scene.parts).some((p) => p.origin === "body" && p.kind === "line" && p.ref !== ref && (p as { stable?: string }).stable === kept!.name && sameShape(scene, p.ref, kept!));
-      if (there?.stable && kept.name && samePieceName(there.stable, kept.name) && !movedOn()) { anchors = { ...anchors, [ref]: { ...kept, name: there.stable } }; mark(ref, false); continue; }
+      if (kept.guessed && there?.stable && kept.name && samePieceName(there.stable, kept.name)) continue; // (not sure which piece: the description and its mark stay until it is answered)
+      if (there?.stable && kept.name && samePieceName(there.stable, kept.name) && !movedOn()) { anchors = { ...anchors, [ref]: { ...kept, name: there.stable, ...(ranksAt(scene, ref) ? { ranked: ranksAt(scene, ref)! } : {}) } }; mark(ref, false); continue; }
       // by its lasting name first: the edge or face the body has under that name now is the one, however the body changed underneath (`dec_normal_cad_sketches` stage 6, `in_1975`)
-      const bearing = kept.name ? Object.values(scene.parts).filter((p) => p.origin === "body" && (p.kind === "line" || p.kind === "plane")) as { ref: Ref; stable?: string; stableAlso?: string[] }[] : [];
+      const bearing = kept.name && !kept.name.startsWith("@") ? Object.values(scene.parts).filter((p) => p.origin === "body" && (p.kind === "line" || p.kind === "plane")) as { ref: Ref; stable?: string; stableAlso?: string[] }[] : [];
       const own = bearing.filter((p) => p.stable === kept.name);
       const same = own.length ? own : bearing.filter((p) => p.stableAlso?.includes(kept.name!)); // (a name it only answers to, as in a file saved before it had its own)
-      if (same.length === 1 && same[0]!.ref !== ref) { const to = same[0]!.ref; parts = parts.map((q, k) => (k === i ? to : q)); const { [ref]: _was, ...others } = anchors; anchors = { ...others, [to]: follow(to, kept) }; mark(to, false); continue; }
+      if (same.length === 1) {
+        const off = passedOn(scene, same[0]!.ref, kept.name!, carried(scene, kept)), to = off ?? same[0]!.ref;
+        if (to !== ref) { parts = parts.map((q, k) => (k === i ? to : q)); const { [ref]: _was, ...others } = anchors; anchors = { ...others, [to]: follow(to, kept) }; mark(to, !!off); continue; }
+      }
       if (there) { mark(ref, !(there as { stableAlso?: string[] }).stableAlso?.includes(kept.name!)); continue; } // (it is there under another name and the old name is nowhere or in two places: left as it was, and said, `in_3487`)
       const want = carried(scene, kept); // (where the body's moves since have taken it)
       const kind = kindOf(want) as "circle" | "line" | "point" | "face";

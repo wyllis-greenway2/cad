@@ -1140,7 +1140,9 @@ function roundPullOf(scene: Scene, c: NonNullable<Op["curved"]>, wall: Ref): Op[
 const stableEdges = (scene: Scene, refs: readonly Ref[]): Record<string, string> => {
   const lines = refs.map((r) => { const p = scene.parts[r]; return p?.kind === "line" && p.stable ? p : undefined; });
   const others = lines.map((p) => (p?.stableOthers ?? []).join(" "));
-  return lines.some(Boolean) ? { enames: lines.map((p) => p?.stable ?? "").join(";"), ecuts: lines.map((p) => (p ? cutsSaid(p) : "")).join(";"), ...(others.some(Boolean) ? { eothers: others.join(";") } : {}) } : {};
+  // (`eranked`: how many pieces the line of a ranked name was in, `passedOn`)
+  const ranked = lines.map((p) => p?.ranked ?? "");
+  return lines.some(Boolean) ? { enames: lines.map((p) => p?.stable ?? "").join(";"), ecuts: lines.map((p) => (p ? cutsSaid(p) : "")).join(";"), ...(ranked.some(Boolean) ? { eranked: ranked.join(";") } : {}), ...(others.some(Boolean) ? { eothers: others.join(";") } : {}) } : {};
 };
 /** The whole round wall (a post or a hole along a world axis) of a face of the body, or none (a piece of a wall, a fillet, a turned wall about a tilted axis): what the Mover can carry by its own surface. */
 /** How the body of a part of a body stands: `moved`, it has been moved or turned since it was made (its sketch is where it was drawn, not where the body is); `mated`, a standing mate holds it. Null for what is no part of a body. */
@@ -1284,12 +1286,14 @@ function figureCommand(scene: Scene, op: Op, turns: { axis: 0 | 1 | 2; angle: nu
 const rotTarget = (scene: Scene, op: Op): Angles => { const cur = turnAngles(scene, op); return cur.map((c, i) => (typedNumber(op.rot[i]!) ?? c)) as Angles; };
 
 /** A step of the move, turn or scale of one body of several: it names the body (`body`); the sketches of the step that made the body go with it (`carries`), the others stay. */
-function forBody(cmd: Command | null, id: string | null, carries: boolean, centre: Vec3 | null = null): Command | null {
+function forBody(cmd: Command | null, id: string | null, carries: boolean, centre: Vec3 | null = null, box: readonly Vec3[] | null = null): Command | null {
   if (!cmd) return cmd;
   if (cmd.type === "batch") {
     let first: string | undefined; // (the turns made together are all about the middle the body had before the first of them)
+    let placed = false; // (only the first of them says where the body was: the later ones find it turned)
     const kept = cmd.commands.filter((c) => carries || c.type === "addStep").map((c) => {
-      const one = forBody(c, id, carries, centre);
+      const one = forBody(c, id, carries, centre, placed ? null : box);
+      if (c.type === "addStep") placed = true;
       if (one?.type === "addStep" && one.step.params.rx !== undefined && (one.step.type === "rotate" || one.step.type === "scale")) {
         first ??= one.step.id;
         if (first !== one.step.id) return { ...one, step: { ...one.step, params: { ...one.step.params, rr: first } } };
@@ -1303,7 +1307,9 @@ function forBody(cmd: Command | null, id: string | null, carries: boolean, centr
   // a turn or a scale about a point: the point is kept as how far it is from the middle of the body's box (`rx`, `ry`, `rz`), so the step still turns about the same place of the body when the sketch that made it is moved (`dec_sketch_body_link`, `in_2862`)
   const rel: Record<string, number> = centre && (cmd.step.type === "rotate" || cmd.step.type === "scale") && rest.px !== undefined
     ? { rx: round6(Number(rest.px) - centre[0]), ry: round6(Number(rest.py) - centre[1]), rz: round6(Number(rest.pz) - centre[2]) } : {};
-  return { ...cmd, step: { ...cmd.step, params: { ...rest, ...(carries && _f !== undefined ? { follow: _f } : {}), ...rel, ...(id ? { body: id } : {}) } } };
+  // (the box the body has as the step is made, then the box of all the bodies (`box`: the four corners, min and max of each): should its name later go to another piece of a cut body, the step stays with this one, `pickedBody`)
+  const at: Record<string, string> = id && box && (cmd.step.type === "move" || cmd.step.type === "rotate" || cmd.step.type === "scale") ? { pbox: box.flat().map(round6).join(" ") } : {};
+  return { ...cmd, step: { ...cmd.step, params: { ...rest, ...(carries && _f !== undefined ? { follow: _f } : {}), ...rel, ...at, ...(id ? { body: id } : {}) } } };
 }
 const round6 = (v: number): number => Math.round(v * 1e6) / 1e6;
 /** A preview of an extrusion is marked so that the kernel may draw it without the boolean (`in_1064`): the picture of a figure beside a body is the picture of it fused; the step made for good is not marked. */
@@ -1352,7 +1358,14 @@ function opCommandCore(scene: Scene, op: Op, opts: { preview?: boolean; /** the 
   if (which?.kind === "body" && (which.ref === BODY_OBJECT || !which.id)) return forBody(opCommandOf(scene, op, opts), null, true, bodyCentre(scene, which.ref)); // (the one body: no name, but its pivot is kept relative too)
   if (which?.kind !== "body") return opCommandOf(scene, op, opts);
   // the sketches that made a body go with it, and what is drawn on its faces; the other bodies' stay
-  return forBody(opCommandOf(scene, { ...op, carryOnly: which.id }, opts), which.id ?? null, true, bodyCentre(scene, which.ref));
+  return forBody(opCommandOf(scene, { ...op, carryOnly: which.id }, opts), which.id ?? null, true, bodyCentre(scene, which.ref), pickedBoxes(scene, which.bbox));
+}
+/** The box of a body and the box of all the bodies, as a step keeps them (`pbox`). */
+function pickedBoxes(scene: Scene, own: { min: Vec3; max: Vec3 } | undefined): Vec3[] | null {
+  if (!own) return null;
+  const all = Object.values(scene.parts).flatMap((p) => (p.kind === "body" && p.bbox ? [p.bbox] : []));
+  const end = (side: "min" | "max"): Vec3 => [0, 1, 2].map((i) => Math[side](...all.map((b) => b[side][i]!))) as unknown as Vec3;
+  return [own.min, own.max, end("min"), end("max")];
 }
 function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: boolean } = {}): Command | null {
   // the body dragged free: one move by a vector, with the sketches of the body carried by the same (`in_291`)
