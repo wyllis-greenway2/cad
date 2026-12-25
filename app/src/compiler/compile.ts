@@ -378,7 +378,7 @@ export function compile(scene: Scene, kernel: Kernel, second = false, /** how of
 }
 /**
  * The sketches drawn on a face that the kernel placed again where the face is now (`dec_normal_cad_sketches` stage 6, `in_1975`): their plane and what is drawn on it are put there in the scene too, so the drawing is
- * seen, picked and compared with the body where the body was made from it. Each drawn point is brought onto the plane's new place along the plane's facing, so one drawn after the face moved, already there, stays.
+ * seen, picked and compared with the body where the body was made from it. Each drawn point of a sketch on a face is brought onto its plane along the plane's facing, so one drawn after the face moved, already there, stays.
  * Worked out each time, kept nowhere: the stored drawing is as it was drawn.
  */
 function onFaces(scene: Scene, graph: KernelGraph, result: KernelResult): { scene: Scene; adrift: Record<string, "gone" | "turned" | "split">; doubts: Record<string, string> } {
@@ -403,14 +403,8 @@ function onFaces(scene: Scene, graph: KernelGraph, result: KernelResult): { scen
     const n = normalOfPlane(pl), v = applyDir(fwd, r.shift as unknown as Vec3);
     const by = (v[0] * n[0] + v[1] * n[1] + v[2] * n[2]) * fwd.k;
     if (Math.abs(by) < 1e-7) continue;
-    const d = pl.at[0] * n[0] + pl.at[1] * n[1] + pl.at[2] * n[2] + by;
     parts ??= { ...scene.parts };
     parts[pl.ref] = { ...pl, at: [pl.at[0] + n[0] * by, pl.at[1] + n[1] * by, pl.at[2] + n[2] * by] };
-    for (const p of Object.values(scene.parts)) {
-      if (p.kind !== "corner" || p.origin !== "drawn" || p.plane !== pl.ref) continue;
-      const k = d - (p.at[0] * n[0] + p.at[1] * n[1] + p.at[2] * n[2]);
-      if (Math.abs(k) > 1e-9) parts[p.ref] = { ...p, at: [p.at[0] + n[0] * k, p.at[1] + n[1] * k, p.at[2] + n[2] * k] };
-    }
   }
   // a sketch on a face that no step is made from yet has no operation in the kernel: it goes where the body as it is now has the face of that name (one a step is made from was placed, or left, by the kernel above)
   const asked = new Set<string>(graph.ops.flatMap((o) => { const on = (o as { on?: { plane: Ref } }).on; return on ? [on.plane] : []; }));
@@ -439,11 +433,17 @@ function onFaces(scene: Scene, graph: KernelGraph, result: KernelResult): { scen
     if (Math.abs(by) < (face ? 1e-7 : 1e-4)) continue; // (the kernel's own numbers are not rounded as a part's are: a sketch already on the face is not moved by the difference)
     parts ??= { ...scene.parts };
     parts[pl.ref] = { ...pl, at: [pl.at[0] + n[0] * by, pl.at[1] + n[1] * by, pl.at[2] + n[2] * by] };
-    for (const p of Object.values(scene.parts)) {
-      if (p.kind !== "corner" || p.origin !== "drawn" || p.plane !== pl.ref) continue;
-      const k = d - (p.at[0] * n[0] + p.at[1] * n[1] + p.at[2] * n[2]);
-      if (Math.abs(k) > 1e-9) parts[p.ref] = { ...p, at: [p.at[0] + n[0] * k, p.at[1] + n[1] * k, p.at[2] + n[2] * k] };
-    }
+  }
+  // The drawn corners of a sketch on a face lie in its plane, whether or not the plane was moved just now. When the project is made again (opened, or a step before it changed by its pencil) the plane goes to the
+  // face as soon as it is made, and the commands that draw on it still put their corners where the face was when they were drawn: found on the plane already, the plane is not moved, and they stayed behind.
+  for (const c of Object.values(parts ?? scene.parts)) {
+    if (c.kind !== "corner" || c.origin !== "drawn" || !c.plane) continue;
+    const pl = (parts ?? scene.parts)[c.plane];
+    if (pl?.kind !== "plane" || pl.origin !== "drawn" || !pl.face) continue;
+    const n = normalOfPlane(pl), k = (pl.at[0] - c.at[0]) * n[0] + (pl.at[1] - c.at[1]) * n[1] + (pl.at[2] - c.at[2]) * n[2];
+    if (Math.abs(k) < 1e-6) continue; // (numbers rounded as they were drawn are not moved)
+    parts ??= { ...scene.parts };
+    parts[c.ref] = { ...c, at: [c.at[0] + n[0] * k, c.at[1] + n[1] * k, c.at[2] + n[2] * k] };
   }
   return { scene: parts ? { ...scene, parts } : scene, adrift, doubts };
 }
