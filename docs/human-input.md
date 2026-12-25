@@ -14815,3 +14815,9 @@ The answer to "Should I make sketches always use the drawing tools' placement an
 (answering "Should I add a time limit that stops a stuck operation and keeps your part?", asked after the AI wrongly said the app could not interrupt a stuck operation; not built yet: the AI came back with the facts of `dec_work_limits_hold` first)
 
 > Add the time limit
+
+## in_3522 — 2026-12-25 — directive
+
+Answering "Should I look into the three test files another session's change left failing?" (`gizmo`, `orient`, `scalepoint`), by choosing the offered answer.
+
+> Check the failing tests

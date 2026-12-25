@@ -11190,3 +11190,7 @@ Naming gaps, stage 3 and end of the run ("close the gaps, start with mates"): Pi
 ## Handoff 3087 — 2026-12-25
 
 "Do all five" on the file doctor (`in_3507`). Curved boundaries (a smooth curve through points on both surfaces), flat faces made on their known plane, a crashing face repair no longer ends the restore, and a restored solid is held to what it draws: the library goes from 290 to 307 of 331. Fixed a part vanishing on a push or pull, with no message: a failed join on an outward pull, and an empty cutting region, were both read as "the body cut away" (`dec_push_safety_net`). Tried in the browser (import, Restore, preview, apply, pull a face; a part that cannot be converted keeps its mesh and says so). Outside files: 45 Prusa MK3S STLs, and coordinates rounded to 0.001 mm with the triangles reordered (138 of 140). Open points are in the roadmap bullet. Checks run: typecheck, check_docs, check_layers and node scripts; no `npm test`.
+
+## Handoff 3088 — 2026-12-25
+
+`in_3522`: diagnosed the tests failing since `in_3499`; updated `gizmo`, `orient`, `scalepoint` tests (105/105, 7/7, 16/16). One code fault and two questions for the owner, pinned in the roadmap with three further failing tests. No app code changed.
