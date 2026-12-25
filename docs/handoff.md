@@ -11036,3 +11036,7 @@ Overnight run (`in_3484`), wave 1, and the owner's answers to 30 questions (`in_
 ## Handoff 3048 — 2026-12-25
 
 Safety net and refused push (`dec_push_safety_net`). Stress test with node scripts (not the app) on FreeCAD library parts: 290 of 331 single-solid parts restore; 2,235 of 2,416 random changes applied on 282 restored parts, and each project checked reopened the same. Variants of 140 restored parts: far from origin, tiny, huge, very coarse, text STL, finely cut 134 to 140 restore; turned at an angle only 110, now 132 (`surfacesolid.mjs` `frameOf`: built square, turned back), 136 when spun about the upright only. Earlier comparisons unchanged. What was found and not fixed is in the roadmap.
+
+## Handoff 3049 — 2026-12-25
+
+`in_3487`, overnight naming run, stage 2: silent guesses are now flagged, reported lost or left out. 141 related test files run one at a time, 140 pass (`draftmove` 17 failed before too); typecheck, words, docs pass. No page check. Limits in the roadmap. Next: leftovers, then divided faces and repeat copies, then Pick again in more places.
