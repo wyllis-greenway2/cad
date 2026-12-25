@@ -41,12 +41,17 @@ export function createSplitPlanes(host: HTMLElement, say: (i: Extract<Intent, { 
   ink.setAttribute("fill", "none"); ink.setAttribute("stroke", LOOK.cutSlice); ink.setAttribute("stroke-width", "2.5"); ink.setAttribute("stroke-linecap", "round");
   mark.setAttribute("stroke", LOOK.cutSlice); mark.setAttribute("stroke-width", "2");
   const dots: SVGCircleElement[] = [];
-  svg.append(ink, mark);
+  const lined = document.createElementNS(NS, "path"); // (what a dot is lined up with, dashed)
+  lined.setAttribute("fill", "none"); lined.setAttribute("stroke", LOOK.cutSlice); lined.setAttribute("stroke-width", "1"); lined.setAttribute("stroke-dasharray", "5 4");
+  svg.append(lined, ink, mark);
   const pen = (shape: SplitShape | undefined, project: (p: V) => [number, number] | null): void => {
-    const segments = shape?.segments ?? [];
-    let d = "";
-    for (let i = 0; i + 1 < segments.length; i += 2) { const a = project(segments[i] as V), b = project(segments[i + 1] as V); if (a && b) d += `M${a[0]} ${a[1]}L${b[0]} ${b[1]}`; }
-    ink.setAttribute("d", d);
+    const path = (list: readonly unknown[]): string => {
+      let d = "";
+      for (let i = 0; i + 1 < list.length; i += 2) { const a = project(list[i] as V), b = project(list[i + 1] as V); if (a && b) d += `M${a[0]} ${a[1]}L${b[0]} ${b[1]}`; }
+      return d;
+    };
+    ink.setAttribute("d", path(shape?.segments ?? []));
+    lined.setAttribute("d", path(shape?.guides ?? []));
     const points = (shape?.dots ?? []).map((p) => project(p as V));
     while (dots.length < points.length) { const c = document.createElementNS(NS, "circle"); c.setAttribute("r", "4"); c.setAttribute("fill", LOOK.cutSlice); c.setAttribute("stroke", LOOK.white); svg.appendChild(c); dots.push(c); }
     dots.forEach((c, i) => { const p = points[i]; c.style.display = p ? "" : "none"; if (p) { c.setAttribute("cx", String(p[0])); c.setAttribute("cy", String(p[1])); } });

@@ -54,7 +54,7 @@ import type { TextSpec } from "../operation/textfont.ts";
 import { textOutline, contourPoints } from "../operation/textfont.ts";
 import { outlineText } from "./engine.ts";
 
-export type ToolKind = "rect" | "circle" | "polygon" | "line" | "arc" | "spline" | "cam" | "trim" | "construction" | "gear" | "model" | "text";
+export type ToolKind = "rect" | "circle" | "polygon" | "line" | "arc" | "spline" | "cam" | "trim" | "construction" | "gear" | "model" | "text" | "cutter";
 /** The Text tool (`dec_feature_text`): what was typed in its question (the words, the font, the height of a capital letter in mm, the angle in degrees); the next click on a plane or a flat face puts the text there. `over`: before the first click, outside a sketch, the surface under the pointer (the picture of the text is shown on it). `editing`: a text that is there already is being put somewhere else on its plane. */
 export interface TextState extends TextSpec { angle: number; over?: Ref; editing?: string }
 export interface Tool {
@@ -88,6 +88,8 @@ export interface Tool {
   concentric?: Ref;
   /** before the first click (armed, or no point yet): the dashed lines to what the pointer lines up with, so the first corner can be aligned too (`in_381`) */
   guides?: [Vec3, Vec3][];
+  /** the Part cutter (`dec_part_cutter`): its dots are `points`; the body they are on, the way the cut goes, where the next would go, the dot being dragged */
+  cutter?: { body: string | null; d: Vec3 | null; snap: import("./drawcut.ts").Snap | null; drag: number | null };
   /** trim: the part of a line or circle under the pointer that a click would cut off (shown as it is) */
   trimming?: { ref: Ref; span: Vec3[] };
   /** a gear whose size has been set by a click: the pointer no longer changes it, the number box stays open, and the next click in space makes the gear (`in_688`) */
@@ -221,7 +223,7 @@ export function editCamTool(rec: { id: string; plane: Ref; at: Vec3; spec: GearS
 /** The tool opened on a gear that is already made, to change its numbers (`focus`: the number the box starts at, as the helix item does, `in_693`): its plane and centre, and its numbers as they are. */
 export const editGearTool = (rec: { id: string; plane: Ref; at: Vec3; spec: GearSpec; turn?: number }, focus?: GearKey): Tool => ({ ...armTool("gear", variantOf(rec.spec)), plane: rec.plane, points: [rec.at], cursor: rec.at, gear: { internal: !!rec.spec.internal, ...(rec.spec.bevel ? { bevel: true as const } : {}), ...(isCrown(rec.spec) ? { crown: true as const } : {}), ...(rec.spec.bevel?.spiral !== undefined ? { spiral: true as const } : {}), ...(rec.spec.bevel?.facegear !== undefined ? { face: rec.spec.bevel.facegear } : {}), ...(rec.spec.worm ? { worm: true as const } : {}), ...(rec.spec.wheel ? { wheel: true as const } : {}), ...(rec.spec.rack ? { rack: true } : {}), ...(rec.spec.pulley ? { pulley: rec.spec.pulley } : {}), ...(rec.spec.sprocket ? { sprocket: true as const } : {}), ...(rec.spec.sprocket?.iso ? { iso: true as const } : {}), ...(rec.spec.cycloidal ? { cycloidal: true as const } : {}), typed: ["", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], field: Math.max(0, gearFields({ internal: !!rec.spec.internal, ...(rec.spec.bevel ? { bevel: true as const } : {}), ...(isCrown(rec.spec) ? { crown: true as const } : {}), ...(rec.spec.bevel?.spiral !== undefined ? { spiral: true as const } : {}), ...(rec.spec.bevel?.facegear !== undefined ? { face: rec.spec.bevel.facegear } : {}), ...(rec.spec.worm ? { worm: true as const } : {}), ...(rec.spec.wheel ? { wheel: true as const } : {}), ...(rec.spec.rack ? { rack: true } : {}), ...(rec.spec.pulley ? { pulley: rec.spec.pulley } : {}), ...(rec.spec.sprocket ? { sprocket: true as const } : {}), ...(rec.spec.sprocket?.iso ? { iso: true as const } : {}), ...(rec.spec.cycloidal ? { cycloidal: true as const } : {}) }).findIndex((f) => f.key === focus)), editing: rec.id, base: rec.spec, ...(focus ? { focus: true as const } : {}), ...(rec.turn ? { turn: rec.turn } : {}) } });
 
-export const FIELDS: Record<ToolKind, string[]> = { rect: ["Width", "Height"], circle: ["Diameter"], polygon: ["Diameter", "Edges"], line: ["Length", "Angle"], arc: ["Radius"], spline: [], cam: [], trim: [], construction: [], gear: ["Teeth", "Module"], model: [], text: [] };
+export const FIELDS: Record<ToolKind, string[]> = { rect: ["Width", "Height"], circle: ["Diameter"], polygon: ["Diameter", "Edges"], line: ["Length", "Angle"], arc: ["Radius"], spline: [], cam: [], trim: [], construction: [], cutter: [], gear: ["Teeth", "Module"], model: [], text: [] };
 
 // ---- points on a plane ----
 export function pointOnPlane(pv: PointerView, pl: Plane): Vec3 | null {
@@ -823,7 +825,7 @@ function textPreview(scene: Scene, t: Tool): Preview | null {
 export function previewOf(scene: Scene, t: Tool): Preview | null {
   if (t.kind === "model") return modelPreview(scene, t);
   if (t.kind === "text") return textPreview(scene, t);
-  if (t.kind === "construction") return null; // (what is pointed at is lit as any pointed curve is; a click switches it)
+  if (t.kind === "construction" || t.kind === "cutter") return null; // (what is pointed at is lit as any pointed curve is; a click switches it)
   if (t.kind === "trim") return t.trimming ? { segments: t.trimming.span.slice(1).map((p, i): [Vec3, Vec3] => [t.trimming!.span[i]!, p]), circle: null, cursor: null } : null; // the part that would be cut off
   const pl = t.plane ? (scene.parts[t.plane] as Plane | undefined) : undefined;
   if (!pl || pl.kind !== "plane" || !t.points.length) {

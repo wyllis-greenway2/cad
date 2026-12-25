@@ -11267,3 +11267,6 @@ The business and marketing files are indexed in `docs/business/README.md`, linke
 ## Handoff 3106 — 2026-12-25
 
 `in_3541`: area box and Filled shapes on the Scan screen (`dec_scan_area_filled`). Typecheck, check_docs, check_i18n, check_words, check_layers only; never run in the app. Next talked of: repeat, then mirror.
+
+## Handoff 3107
+`in_3542`: the Part cutter (`dec_part_cutter`): `interaction/control/cutter.ts`, the engine in `interaction/drawcut.ts` (used by the splitter too), an in-place mode of the kernel's drawn split. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** none of it has run. **Next:** when allowed, a browser test: one straight line across a box, a wedge, a closed shape, dragging dots, undo, then the splitter's Draw cuts.

@@ -14914,3 +14914,8 @@ Sent with two pictures (a page of hand-drawn border patterns, a pierced wood car
 Answering "Should I start with area select and filled shapes?" (`dec_scan_area_filled`).
 
 > Build those two
+
+## in_3542 — 2026-12-25 — directive
+(after drawn cuts in the splitter)
+
+> Okay that is close but not quite what I was talking about, I think it just needs to be a single line you are sketching on the surface, I think it needs to be like a regular tool, in fact we could make it a fully regular tool and just reuse it for our splitter tool, so lets introduce a part cutter and it could live under body operations with a scisscor symbol, it should be let go able like any tool and s electable like any tool it needs to have good sketch snapping to help you align it with edges, horizontal, vertical, and align with itself so it is easy to draw a flat plane if that is what you want. It should be on segment at a time from dot to dot. You should be able to drag dots to new locations.
