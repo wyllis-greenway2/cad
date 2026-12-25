@@ -11121,3 +11121,6 @@ Naming gaps, stage 1: mates (`operation/mates.ts`, `test/materef.test.ts`, `dec_
 ## Handoff 3069 — 2026-12-25
 
 `in_3501`: the 3D-model niches rated very underserved were challenged; none held and was within reach (`niche_pain.md`). No app code, no tests; `check_docs` run.
+
+## Handoff 3070
+`in_3502`: targeted test of the new keys. Found and fixed: the trial limit was used up by places a neighbouring dowel had taken, so joints went without one (12 mm plate 1, sliced tube 4); only material checks count now. **Run:** node scripts on 14 cases (tubes, 3 and 12 mm plates, cylinders, sliced parts, 80 pieces, mesh sphere): material removed equals the dowel holes; STL of 4 exports has no open edges; a browser script on the three new fields, their limits and keys off. 3 mm wall and plate take no 5 mm dowel and say so; 1 mm dowels fit the wall. Times as before (80 pieces 12 s, mesh sphere 10 s). **Not run:** a printed fit, touch screen. **Open:** pie slices on non-round parts, mesh speed (roadmap).

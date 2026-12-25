@@ -14707,3 +14707,8 @@ The answer to "Should I look into the older fault where a saved file can reopen 
 
 ## in_3501 — 2026-12-25 — directive
 > okay so then what do we have available, that would need cad, and is very underserved?
+
+## in_3502 — 2026-12-25 — directive
+(answering "Shall I run a targeted test of the new keys?")
+
+> Test the keys
