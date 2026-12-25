@@ -3435,6 +3435,8 @@ export const SV: Record<string, string> = {
   "not found ({0})": "hittades inte ({0})",
   "read as {0}": "tolkat som {0}",
   "right through, {0}": "genomgående, {0}",
+  "{0} deep: stops under this part to keep the thread below": "{0} djupt: slutar under denna del för att spara gängan nedanför",
+  "stopped under this part to keep a thread: {0} of {1} holes, {2} deep; the others: {3}": "slutar under denna del för att spara en gänga: {0} av {1} hål, {2} djupa; övriga: {3}",
   "scaled by {0}": "skalad med {0}",
   "score {0} % at {1}": "ritsning {0} % vid {1}",
   "select {0} first": "välj {0} först",

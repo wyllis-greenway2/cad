@@ -3435,6 +3435,8 @@ export const TH: Record<string, string> = {
   "not found ({0})": "ไม่พบ ({0})",
   "read as {0}": "อ่านเป็น {0}",
   "right through, {0}": "ทะลุ, {0}",
+  "{0} deep: stops under this part to keep the thread below": "ลึก {0}: หยุดใต้ชิ้นนี้เพื่อรักษาเกลียวด้านล่าง",
+  "stopped under this part to keep a thread: {0} of {1} holes, {2} deep; the others: {3}": "หยุดใต้ชิ้นนี้เพื่อรักษาเกลียว: {0} จาก {1} รู ลึก {2}; รูที่เหลือ: {3}",
   "scaled by {0}": "ปรับขนาด {0}",
   "score {0} % at {1}": "ขีด {0} % ที่ {1}",
   "select {0} first": "เลือก {0} ก่อน",

@@ -3435,6 +3435,8 @@ export const ID: Record<string, string> = {
   "not found ({0})": "tidak ditemukan ({0})",
   "read as {0}": "dibaca sebagai {0}",
   "right through, {0}": "tembus, {0}",
+  "{0} deep: stops under this part to keep the thread below": "dalam {0}: berhenti di bawah bagian ini agar ulir di bawahnya tetap utuh",
+  "stopped under this part to keep a thread: {0} of {1} holes, {2} deep; the others: {3}": "berhenti di bawah bagian ini agar ulir tetap utuh: {0} dari {1} lubang, dalam {2}; sisanya: {3}",
   "scaled by {0}": "diskalakan {0}",
   "score {0} % at {1}": "goresan {0} % pada {1}",
   "select {0} first": "pilih {0} dulu",

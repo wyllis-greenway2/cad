@@ -3435,6 +3435,8 @@ export const ZHTW: Record<string, string> = {
   "not found ({0})": "找不到 ({0})",
   "read as {0}": "讀取為 {0}",
   "right through, {0}": "貫穿，{0}",
+  "{0} deep: stops under this part to keep the thread below": "深 {0}：在本零件底面停止，保留下方螺紋",
+  "stopped under this part to keep a thread: {0} of {1} holes, {2} deep; the others: {3}": "為保留螺紋而在本零件底面停止：{1} 個孔中的 {0} 個，深 {2}；其餘：{3}",
   "scaled by {0}": "縮放了 {0}",
   "score {0} % at {1}": "刻痕 {0} %，速度 {1}",
   "select {0} first": "請先選取 {0}",

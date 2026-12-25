@@ -3435,6 +3435,8 @@ export const VI: Record<string, string> = {
   "not found ({0})": "không tìm thấy ({0})",
   "read as {0}": "đọc là {0}",
   "right through, {0}": "xuyên suốt, {0}",
+  "{0} deep: stops under this part to keep the thread below": "sâu {0}: dừng ở đáy chi tiết này để giữ ren bên dưới",
+  "stopped under this part to keep a thread: {0} of {1} holes, {2} deep; the others: {3}": "dừng ở đáy chi tiết này để giữ ren: {0} trên {1} lỗ, sâu {2}; các lỗ còn lại: {3}",
   "scaled by {0}": "đã co giãn {0}",
   "score {0} % at {1}": "rạch {0} % ở {1}",
   "select {0} first": "hãy chọn {0} trước",

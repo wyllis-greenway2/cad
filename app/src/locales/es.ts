@@ -3435,6 +3435,8 @@ export const ES: Record<string, string> = {
   "not found ({0})": "no encontrado ({0})",
   "read as {0}": "leído como {0}",
   "right through, {0}": "de lado a lado, {0}",
+  "{0} deep: stops under this part to keep the thread below": "{0} de profundidad: para bajo esta pieza para conservar la rosca de abajo",
+  "stopped under this part to keep a thread: {0} of {1} holes, {2} deep; the others: {3}": "paran bajo esta pieza para conservar una rosca: {0} de {1} agujeros, {2} de profundidad; los demás: {3}",
   "scaled by {0}": "escalado por {0}",
   "score {0} % at {1}": "marcado {0} % a {1}",
   "select {0} first": "selecciona {0} primero",

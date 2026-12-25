@@ -3435,6 +3435,8 @@ export const TR: Record<string, string> = {
   "not found ({0})": "bulunamadı ({0})",
   "read as {0}": "{0} olarak okundu",
   "right through, {0}": "boydan boya, {0}",
+  "{0} deep: stops under this part to keep the thread below": "{0} derinlik: alttaki diş korunsun diye bu parçanın altında durur",
+  "stopped under this part to keep a thread: {0} of {1} holes, {2} deep; the others: {3}": "diş korunsun diye bu parçanın altında duranlar: {1} delikten {0} tanesi, {2} derinlik; diğerleri: {3}",
   "scaled by {0}": "{0} ile ölçeklendi",
   "score {0} % at {1}": "{1} ile %{0} çiz",
   "select {0} first": "önce {0} seçin",

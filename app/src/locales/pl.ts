@@ -3435,6 +3435,8 @@ export const PL: Record<string, string> = {
   "not found ({0})": "nie znaleziono ({0})",
   "read as {0}": "odczytano jako {0}",
   "right through, {0}": "na wylot, {0}",
+  "{0} deep: stops under this part to keep the thread below": "głębokość {0}: kończy się pod tą częścią, aby zachować gwint poniżej",
+  "stopped under this part to keep a thread: {0} of {1} holes, {2} deep; the others: {3}": "kończą się pod tą częścią, aby zachować gwint: {0} z {1} otworów, głębokość {2}; pozostałe: {3}",
   "scaled by {0}": "przeskalowano o {0}",
   "score {0} % at {1}": "rycie {0} % przy {1}",
   "select {0} first": "najpierw wybierz {0}",

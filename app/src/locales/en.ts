@@ -3435,6 +3435,8 @@ export const EN: readonly string[] = [
   "not found ({0})",
   "read as {0}",
   "right through, {0}",
+  "{0} deep: stops under this part to keep the thread below",
+  "stopped under this part to keep a thread: {0} of {1} holes, {2} deep; the others: {3}",
   "scaled by {0}",
   "score {0} % at {1}",
   "select {0} first",

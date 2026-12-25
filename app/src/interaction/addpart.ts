@@ -24,13 +24,15 @@ import { lengthOf, pointAt, pathOf } from "../operation/pathrepeat.ts";
 import { rowsFromEdges, rowsAlongLine, autoRows } from "./holerows.ts";
 import type { RowSurface, RowsMade } from "./holerows.ts";
 import { readFaceOutline, readLinesPath, planeBasis } from "../operation/pathmaps.ts";
+import { holeOfFace } from "./screwin.ts";
+import { bodyOfPart } from "../operation/roundbody.ts";
 import { pathRepeatNumbers, pathRepeatStart } from "./pathrepeat.ts";
 import type { PathRepeatValues } from "./pathrepeat.ts";
 import { faceEdges } from "./offsetbody.ts";
 import { hostOfFace, namedHost } from "./faceedit.ts";
 import type { HostRecord } from "../operation/holehost.ts";
 import { partDrawing } from "./partdrawing.ts";
-import { receiverLabel, countersink, FASTENER_FAMILIES, FASTENER_SIZES, FASTENER_SOURCES, CLEARANCE_FIT_LIST as CLEARANCE_FITS, RECEIVER_KINDS, isFastenerSize, receiversText, makeNut, makeCountersunk, makeWasher, farNutSteps, makeSocketHead, lengthAdvice, STANDARD_LENGTHS, countersunkDims, socketHeadDims, clearanceHole, nutTrap, receiverProblem, receiverSteps, screwFor, seatDepth, washerable, washerTop, washerInPlace, washerDims, longestStandard, shortestStandard, screwInPlace, nutInPlace, farNutInPlace, holeNumbers, holeStandard, ownOfKind, OWN_FOR, sinkDepth } from "../operation/fasteners.ts";
+import { holeOfStep, receiverLabel, countersink, FASTENER_FAMILIES, FASTENER_SIZES, FASTENER_SOURCES, CLEARANCE_FIT_LIST as CLEARANCE_FITS, RECEIVER_KINDS, isFastenerSize, receiversText, makeNut, makeCountersunk, makeWasher, farNutSteps, makeSocketHead, lengthAdvice, STANDARD_LENGTHS, countersunkDims, socketHeadDims, clearanceHole, nutTrap, receiverProblem, receiverSteps, screwFor, seatDepth, washerable, washerTop, washerInPlace, washerDims, longestStandard, shortestStandard, screwInPlace, nutInPlace, farNutInPlace, holeNumbers, holeStandard, ownOfKind, OWN_FOR, sinkDepth } from "../operation/fasteners.ts";
 import type { FastenerFamily, FastenerSize, PartSteps, ReceiverKind, ClearanceFit, FaceSpot, HoleOwn, HoleOwnKey, HoleNumbers } from "../operation/fasteners.ts";
 
 export interface AddPartValues { family: string; size: string; length: string; /** a socket head screw's head: "knurled" (the default) or "smooth" */ head?: string }
@@ -300,7 +302,7 @@ export const placesPicked = (session: Session): number => { const f = selectedFa
 
 /** Cut the receiver into the body whose flat face is selected: the steps, one after another from the scene each leaves. */
 /** What the answers would cut: the receiver, the size and fit, how deep, the thread engagement, the face's spot (for its two ways and its normal) and the centre of each hole. The cut and the preview are both made from it. */
-export interface ReceiverPlan { /** where the rules put each hole, before any was moved by hand (`in_1051`) */ base: Vec3[]; /** the number in the row of each hole left (a hole taken out leaves a gap in the numbers, `in_1013`) */ index: number[]; /** the counterbore is made for a washer under the head (`in_1013`) */ washer: boolean; /** how the depth was chosen when it was not typed (`in_1011`) */ depthNote?: string; kind: ReceiverKind; size: FastenerSize; fit: ClearanceFit; depth: number; engagement: number | undefined; spot: FaceSpot; places: Vec3[]; /** a nut pocket is cut on the far side of the body too */ far: boolean; /** the spacing the holes stand at when they follow a path (the adjusted one, for a fit), else null */ spacing: number | null; /** what the automatic rules chose, in words (`in_980`) */ auto?: string; /** the inset the rows were made with when it was cut down because the face is too small for what was asked (`in_965`) */ insetUsed?: number; /** the lines the holes follow, each as a polyline on the surface (none when they do not follow one) */ guide: Vec3[][]; /** how far the body reaches through, along the face's inward normal */ reach: number; /** how far everything in the way reaches from the face (the body and whatever is under it, `in_949`) */ stack: number; /** a drill then tap: how deep the clearance part goes */ drill: number | undefined; /** the spot of each place, with its own way in (the same on a flat face; each its own on a curved one, `in_929`) */ spots: FaceSpot[]; /** the surface is curved */ curved: boolean; /** the hardware put into the holes (`in_910`), or null */ insert: { screw: { family: "countersunk" | "socketHead"; length: number; seat: number; /** how much room the hole has for it, mm */ room: number } | null; nut: "near" | "far" | null; /** a washer under the head, `in_1013` */ washer: boolean } | null; /** the numbers typed over the standard's that this hole is cut with (`in_2704`) */ own: HoleOwn; /** one fastener placed by a click (`in_2704`): its two typed distances, the lines they are measured from, and whether it stands off the face */ one?: { dims: OneDim[]; from: number[]; outside: boolean; /** on a round face: it is held at the end or the side of the face, since the place asked for is past it (in words) */ held?: string } }
+export interface ReceiverPlan { /** by place, a hole that stops at the bottom of the picked body to keep a thread under it (`in_3488`): its depth and the screw that fits it; null for a hole that goes as `depth` says. Absent when none stops */ stops?: (HoleStop | null)[]; /** where the rules put each hole, before any was moved by hand (`in_1051`) */ base: Vec3[]; /** the number in the row of each hole left (a hole taken out leaves a gap in the numbers, `in_1013`) */ index: number[]; /** the counterbore is made for a washer under the head (`in_1013`) */ washer: boolean; /** how the depth was chosen when it was not typed (`in_1011`) */ depthNote?: string; kind: ReceiverKind; size: FastenerSize; fit: ClearanceFit; depth: number; engagement: number | undefined; spot: FaceSpot; places: Vec3[]; /** a nut pocket is cut on the far side of the body too */ far: boolean; /** the spacing the holes stand at when they follow a path (the adjusted one, for a fit), else null */ spacing: number | null; /** what the automatic rules chose, in words (`in_980`) */ auto?: string; /** the inset the rows were made with when it was cut down because the face is too small for what was asked (`in_965`) */ insetUsed?: number; /** the lines the holes follow, each as a polyline on the surface (none when they do not follow one) */ guide: Vec3[][]; /** how far the body reaches through, along the face's inward normal */ reach: number; /** how far everything in the way reaches from the face (the body and whatever is under it, `in_949`) */ stack: number; /** a drill then tap: how deep the clearance part goes */ drill: number | undefined; /** the spot of each place, with its own way in (the same on a flat face; each its own on a curved one, `in_929`) */ spots: FaceSpot[]; /** the surface is curved */ curved: boolean; /** the hardware put into the holes (`in_910`), or null */ insert: { screw: { family: "countersunk" | "socketHead"; length: number; seat: number; /** how much room the hole has for it, mm */ room: number } | null; nut: "near" | "far" | null; /** a washer under the head, `in_1013` */ washer: boolean } | null; /** the numbers typed over the standard's that this hole is cut with (`in_2704`) */ own: HoleOwn; /** one fastener placed by a click (`in_2704`): its two typed distances, the lines they are measured from, and whether it stands off the face */ one?: { dims: OneDim[]; from: number[]; outside: boolean; /** on a round face: it is held at the end or the side of the face, since the place asked for is past it (in words) */ held?: string } }
 /**
  * How far everything in the way reaches from the face, along the way the holes go (`in_949`): from each place a ray goes into the model, and the farthest a body's box lets it go is how far the cut can matter (a lid on an object: the lid and the object under it). Never less than
  * the body of the face itself (`reach`). The boxes are the bodies' boxes, so a body whose box is in the way but whose shape is not is counted: the far end of the preview may be long.
@@ -321,6 +323,83 @@ function stackReach(sc: Scene, spot: FaceSpot, places: readonly Vec3[], reach: n
     if (hit && t1 >= Math.max(t0, 0) && t1 > 1e-6) far = Math.max(far, t1);
   }
   return far;
+}
+type ScrewFit = NonNullable<NonNullable<ReceiverPlan["insert"]>["screw"]>;
+/** The screw for a hole with `room` mm under its seat: the typed length, else the shortest standard one that reaches the end of an open hole, or the longest that fits a blind one (`in_982`). */
+function screwFit(size: FastenerSize, typedText: string | undefined, family: ScrewFit["family"], seat: number, room: number, blind: boolean): Result<ScrewFit> {
+  const typed = (typedText ?? "").trim() === "" ? undefined : typedLength(typedText!);
+  if (typed === null) return err("type the screw length as a number");
+  const length = typed ?? (blind ? longestStandard(room) : (shortestStandard(room) ?? longestStandard(room)));
+  if (length === null || length === undefined) return err(`no standard ${size} screw is short enough for a hole ${roughLength(room)} deep`);
+  if (blind && length > room + 1e-9) return err(`a ${length} mm screw is longer than the ${roughLength(room)} the hole has`);
+  return ok({ family, length, seat, room: Math.round(room * 100) / 100 });
+}
+
+export interface HoleStop { depth: number; screw: ScrewFit | null }
+/** A threaded hole of the Fastener tool under the face, in another body than the face's: the radius of its wall, how deep under the face it starts and ends, and its size. */
+interface ThreadUnder { r: number; at: Vec3; top: number; bottom: number; size: FastenerSize }
+function threadsUnder(sc: Scene, face: Extract<Part, { kind: "plane" }>): ThreadUnder[] {
+  if (!sc.steps.some((st) => { const h = holeOfStep(st); return h?.kind === "tapped" || h?.kind === "drillTap"; })) return [];
+  const n = normalOfPlane(face), mine = bodyOfPart(sc, face.ref);
+  const out: ThreadUnder[] = [];
+  for (const p of Object.values(sc.parts)) {
+    if (p.kind !== "plane" || p.origin !== "body" || !p.mesh || bodyOfPart(sc, p.ref) === mine) continue;
+    const round = roundOf((r) => sc.parts[r], p.ref);
+    if (!round?.normal || Math.hypot(...crossV(round.normal, n)) > 1e-3) continue; // (the wall of a hole that goes the way the new one would)
+    const hole = holeOfFace(sc, p.ref);
+    if (!hole || (hole.record.kind !== "tapped" && hole.record.kind !== "drillTap")) continue;
+    let top = Infinity, bottom = -Infinity;
+    for (let i = 0; i + 2 < p.mesh.length; i += 3) {
+      const d = n[0] * (face.at[0] - p.mesh[i]!) + n[1] * (face.at[1] - p.mesh[i + 1]!) + n[2] * (face.at[2] - p.mesh[i + 2]!);
+      top = Math.min(top, d); bottom = Math.max(bottom, d);
+    }
+    if (top > 1e-3) out.push({ r: round.radius, at: round.center, top, bottom, size: hole.record.size });
+  }
+  return out;
+}
+/** A depth under the face as a flat face there has it: the triangles and the boxes are only near (a little short would leave a skin in the hole), so the plane of a face within 0.001 mm is taken, else the number to a millionth. */
+function faceDepth(sc: Scene, face: Extract<Part, { kind: "plane" }>, near: number): number {
+  const n = normalOfPlane(face);
+  let best = near, gap = 1e-3;
+  for (const f of Object.values(sc.parts)) {
+    if (!isFlatFace(f) || Math.abs(dot(normalOfPlane(f), n)) < 1 - 1e-9) continue;
+    const d = dot(n, [face.at[0] - f.at[0], face.at[1] - f.at[1], face.at[2] - f.at[2]]);
+    if (Math.abs(d - near) < gap) { gap = Math.abs(d - near); best = d; }
+  }
+  return Math.round(best * 1e6) / 1e6;
+}
+/**
+ * Which holes of an empty depth stop at the bottom of the picked body (`in_3488`, answer 1): a clearance hole (plain, countersunk or counterbored) that would go on into a narrower threaded hole of a body under it, so that the
+ * thread is not drilled out. Every other hole goes as before (`in_949`). One whose head's recess does not fit above the thread is left as it was.
+ */
+function stopsOverThreads(sc: Scene, v: ReceiverValues, face: Extract<Part, { kind: "plane" }>, places: readonly Vec3[], reach: number, hw: Hardware): Result<(HoleStop | null)[]> {
+  const none = places.map(() => null);
+  if (v.depth.trim() !== "" || hw.far || (hw.kind !== "clearance" && hw.kind !== "countersunk" && hw.kind !== "counterbore")) return ok(none);
+  const size = v.size as FastenerSize;
+  const threads = threadsUnder(sc, face);
+  if (!threads.length) return ok(none);
+  const n = normalOfPlane(face);
+  const wide = holeNumbers(size, fitOf(v.fit), undefined, hw.washer, hw.own).hole / 2;
+  const out: (HoleStop | null)[] = [];
+  for (const c of places) {
+    const under = threads.filter((t) => {
+      const d: Vec3 = [t.at[0] - c[0], t.at[1] - c[1], t.at[2] - c[2]], h = dot(d, n);
+      return t.r < wide - 1e-3 && Math.hypot(d[0] - n[0] * h, d[1] - n[1] * h, d[2] - n[2] * h) < wide + t.r - 1e-3;
+    });
+    const first = under.sort((a, b) => a.top - b.top)[0];
+    if (!first || first.top >= hw.depth - 1e-6) { out.push(null); continue; } // (the hole would not get as far as the thread: nothing to keep)
+    const depth = faceDepth(sc, face, Math.min(reach, first.top));
+    if (depth >= hw.depth - 1e-6 || receiverProblem(hw.kind, size, fitOf(v.fit), depth, hw.engagement, undefined, hw.washer, hw.own)) { out.push(null); continue; }
+    let screw: ScrewFit | null = null;
+    if (hw.insert?.screw) { // (the screw goes on into the thread below when that is of its size)
+      const { family, seat } = hw.insert.screw;
+      const fit = screwFit(size, v.length, family, seat, (first.size === size ? first.bottom : depth) - seat, true);
+      if (!fit.ok) return fit;
+      screw = fit.value;
+    }
+    out.push({ depth, screw });
+  }
+  return ok(out);
 }
 /** What the answers say about the receiver itself, whatever the surface: the kind, the depth, the thread, the drilled part, the nut on the far side and the hardware put in. `through` is the depth of a hole right through, `reach` how far the hole can go (the room the screw has). */
 interface Hardware { own: HoleOwn; washer: boolean; /** how the depth was chosen, when it was not typed (`in_1011`) */ depthNote?: string; kind: ReceiverKind; depth: number; engagement: number | undefined; drill: number | undefined; far: boolean; insert: ReceiverPlan["insert"] }
@@ -370,19 +449,14 @@ function hardwareOf(v: ReceiverValues, through: number, reach: number, stack: nu
   let insert: ReceiverPlan["insert"] = null;
   if (v.insert === "screw") {
     const family = screwFor(kind);
-    let screw: NonNullable<ReceiverPlan["insert"]>["screw"] = null;
+    let screw: ScrewFit | null = null;
     if (family) {
       if (curved && v.depth.trim() === "") return err("type the depth: how far the hole goes is not known on a curved surface, so the screw cannot be fitted to it");
       const seat = seatDepth(kind, v.size, washer, own.boreDepth);
-      const room = Math.min(depth, stack) - seat;
-      const typed = (v.length ?? "").trim() === "" ? undefined : typedLength(v.length!);
-      if (typed === null) return err("type the screw length as a number");
-      // a hole open at its far end (right through everything): a screw a little too long is better than one too short, so it is the shortest standard length that reaches; a blind hole has no room beyond its end: the longest that fits (`in_982`)
-      const blind = depth < stack - 1e-6 || kind === "drillTap";
-      const length = typed ?? (blind ? longestStandard(room) : (shortestStandard(room) ?? longestStandard(room)));
-      if (length === null || length === undefined) return err(`no standard ${v.size} screw is short enough for a hole ${roughLength(room)} deep`);
-      if (blind && length > room + 1e-9) return err(`a ${length} mm screw is longer than the ${roughLength(room)} the hole has`);
-      screw = { family, length, seat, room: Math.round(room * 100) / 100 };
+      // a hole open at its far end (right through everything): a screw a little too long is better than one too short; a blind hole has no room beyond its end (`in_982`)
+      const fit = screwFit(v.size, v.length, family, seat, Math.min(depth, stack) - seat, depth < stack - 1e-6 || kind === "drillTap");
+      if (!fit.ok) return fit;
+      screw = fit.value;
     }
     insert = { screw, nut: kind === "nutPocket" ? "near" : far ? "far" : null, washer };
   }
@@ -459,8 +533,19 @@ export function receiverPlan(session: Session, v: ReceiverValues): Result<Receiv
   const stack = stackReach(scene(session), face.value.spot, places, face.value.reach);
   const hw = hardwareOf(v, face.value.through, face.value.reach, stack, false);
   if (!hw.ok) return hw;
-  const { kind, depth, engagement, drill, far, insert, depthNote, washer } = hw.value;
-  return ok({ own: hw.value.own, ...(one ? { one } : {}), base, index: keep, washer, ...(depthNote ? { depthNote } : {}), kind, size: v.size as FastenerSize, fit: fitOf(v.fit), depth, engagement, spot: sp, places, far, spacing, guide, reach: face.value.reach, stack, drill, insert, spots: places.map((c, i) => ({ ...spots[i]!, centre: c })), curved: false, ...(insetUsed !== undefined ? { insetUsed } : {}), ...(autoNote ? { auto: autoNote } : {}) });
+  const { kind, depth, engagement, drill, far, washer } = hw.value;
+  let { insert, depthNote } = hw.value;
+  const under = stopsOverThreads(scene(session), v, face.value.face, places, face.value.reach, hw.value);
+  if (!under.ok) return under;
+  const stops = under.value.some((x) => !!x) ? under.value : undefined;
+  if (stops) {
+    const stopped = stops.filter((x): x is HoleStop => !!x);
+    const at = roughLength(stopped[0]!.depth);
+    depthNote = stopped.length === stops.length ? `${at} deep: stops under this part to keep the thread below`
+      : `stopped under this part to keep a thread: ${stopped.length} of ${stops.length} holes, ${at} deep; the others: ${depthNote}`;
+    if (insert?.screw && stopped[0]!.screw && stopped.length === stops.length) insert = { ...insert, screw: stopped[0]!.screw };
+  }
+  return ok({ ...(stops ? { stops } : {}), own: hw.value.own, ...(one ? { one } : {}), base, index: keep, washer, ...(depthNote ? { depthNote } : {}), kind, size: v.size as FastenerSize, fit: fitOf(v.fit), depth, engagement, spot: sp, places, far, spacing, guide, reach: face.value.reach, stack, drill, insert, spots: places.map((c, i) => ({ ...spots[i]!, centre: c })), curved: false, ...(insetUsed !== undefined ? { insetUsed } : {}), ...(autoNote ? { auto: autoNote } : {}) });
 }
 
 /** The radius the hardware takes at the surface: the head, the countersink, the counterbore or the nut pocket, whichever is widest (`in_980`). */
@@ -837,7 +922,9 @@ export function cutReceiver(session: Session, v: ReceiverValues): Result<Session
   // (a nut put in its pocket is its own body in the pocket's plane, so a name for that face is then two faces: each spot is drawn on its own plane, as on a curved surface; so is what is to follow the face)
   const spots = nears.some((h) => !!h) || p.insert?.nut === "near" ? p.spots.map((x) => ({ ...x, own: true })) : p.spots;
   const through = v.depth.trim() === "" && p.depth >= p.stack - 1e-6; // (right through: the far end of the hole stays past the far face)
+  const stop = (i: number): HoleStop | null => p.stops?.[i] ?? null; // (a hole over a thread, `in_3488`: it goes right through the picked body and no further)
   const fars = spots.map((at, i) => {
+    if (stop(i)) return farHost(scene(session), at, stop(i)!.depth); // (so that it stays through that body when its thickness changes)
     if (!(through || p.far)) return null;
     if (!p.curved) return farHost(scene(session), at, p.stack);
     const h = nears[i], out = outOf(at); // (straight through a round wall: it comes out of the same face, the other side of the axis)
@@ -845,13 +932,14 @@ export function cutReceiver(session: Session, v: ReceiverValues): Result<Session
     const far = add3(h.f.o, scale3(out, -h.f.r));
     return namedHost(scene(session), faceRef, far, [-out[0], -out[1], -out[2]]);
   });
-  const steps: PartSteps = spots.flatMap((at, i) => [...hosted(nears[i] ?? null, receiverSteps(p.kind, p.size, p.fit, p.depth, at, p.engagement, p.drill, p.washer, p.own), through ? fars[i] : null), ...(p.far ? hosted(fars[i] ?? null, farNutSteps(p.size, at, p.stack)) : [])]);
+  const steps: PartSteps = spots.flatMap((at, i) => [...hosted(nears[i] ?? null, receiverSteps(p.kind, p.size, p.fit, stop(i)?.depth ?? p.depth, at, p.engagement, p.drill, p.washer, p.own), through || stop(i) ? fars[i] : null), ...(p.far ? hosted(fars[i] ?? null, farNutSteps(p.size, at, p.stack)) : [])]);
   if (p.insert) { // (the hardware goes in after every hole is cut: a cut is made on the last body, which a screw must not be)
     const ins = p.insert;
     spots.forEach((at, i) => {
       const c = at.centre;
       if (ins.washer) steps.push(...hosted(nears[i] ?? null, washerInPlace(p.size, at, washerTop(p.kind, p.size, p.own.boreDepth))));
-      if (ins.screw) steps.push(...hosted(nears[i] ?? null, screwInPlace(ins.screw.family, p.size, ins.screw.length, at, ins.screw.seat)));
+      const screw = stop(i)?.screw ?? ins.screw;
+      if (screw) steps.push(...hosted(nears[i] ?? null, screwInPlace(screw.family, p.size, screw.length, at, screw.seat)));
       if (ins.nut === "near") steps.push(...hosted(nears[i] ?? null, nutInPlace(p.size, at.plane, c, at.u, at.v, at.own)));
       if (ins.nut === "far") steps.push(...hosted(fars[i] ?? null, farNutInPlace(p.size, at, p.stack)));
     });
