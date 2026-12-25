@@ -953,8 +953,8 @@ let reading = 0, looked = false;
 const loading = <T>(label: string, work: () => Promise<T>): Promise<T> => spinner.wrap(label, async () => { await nextPaint(); return work(); }, { delayMs: 0 });
 /** Open a project's text: a box for each of its parts at once (from the commands alone, in a few milliseconds), the picture drawn, and then the commands are replayed, which takes seconds for a big project and freezes the page while it does. */
 /** The view a project was saved with (`state.camera` in its file): put back when it is opened, not the home view (`in_2673`); a file with none, and every import, is framed whole. */
-let savedView: { target: Vec3; distance: number; azimuth: number; elevation: number; straight: boolean; mix?: number } | null = null;
-function viewOfFile(text: string): typeof savedView {
+type SavedView = { target: Vec3; distance: number; azimuth: number; elevation: number; straight: boolean; mix?: number };
+function viewOfFile(text: string): SavedView | null {
   try {
     const c = (JSON.parse(text) as { state?: { camera?: Record<string, unknown> } }).state?.camera;
     const t = c?.target;
@@ -963,12 +963,15 @@ function viewOfFile(text: string): typeof savedView {
   } catch { return null; }
 }
 const boxStandIns = (list: readonly { id: string; min: Vec3; max: Vec3 }[]): StandIn[] => list.map((b): StandIn => ({ step: b.id, centre: [0, 0, 0], normal: [0, 0, 1], depth: 0, radius: 0, hole: 0, box: { min: b.min, max: b.max } }));
-/** The exploded view of the project being opened (`in_3111`), put into its state when it is taken up. */
-let openingExplode: ExplodeKept | null = null, keptExplode: ExplodeKept | null = null;
+/** What a project's file says of how it is looked at, read with each opening and put into its state when that project is taken up (`adopt`): its view and its exploded view (`in_3111`). Held with the session it is of, not
+ *  once for the page: another project taken up while a file was still being read (Restore, the guide bar) took the file's view with it. */
+interface Look { view: SavedView | null; explode: ExplodeKept | null }
+const lookOf = new WeakMap<Session, Look>();
+let keptExplode: ExplodeKept | null = null;
 // The result of opening a project, kept in this browser and drawn at once when it is opened again (`interaction/kept.ts`; on where the description cache is). What is drawn is only drawn: the session is made by
 // the replay as it always was. While the file is read nothing may be changed; after that, anything but looking puts the kept model away and is done as if there had been none.
 let openedStore: OpenedStore | null = null;
-interface Opening { text: string; key: Promise<string | null>; kept: CompileOutcome | null; /** the kept model while it is what is drawn */ draw: AppState | null; gen: number; /** the commands as opened: a result is kept only of an unchanged project */ commands: unknown; cursor: number; /** the look for a kept one, done */ looked?: Promise<void>; /** the kept model was put away, or the person turned to the model: it is not drawn */ away?: boolean; /** the person moved the view: it is not framed again */ moved?: boolean; /** the sentence is on the bar; `before` is what it took the place of */ said?: boolean; before?: string }
+interface Opening { /** how its file says it is looked at */ look: Look; text: string; key: Promise<string | null>; kept: CompileOutcome | null; /** the kept model while it is what is drawn */ draw: AppState | null; gen: number; /** the commands as opened: a result is kept only of an unchanged project */ commands: unknown; cursor: number; /** the look for a kept one, done */ looked?: Promise<void>; /** the kept model was put away, or the person turned to the model: it is not drawn */ away?: boolean; /** the person moved the view: it is not framed again */ moved?: boolean; /** the sentence is on the bar; `before` is what it took the place of */ said?: boolean; before?: string }
 let opening: Opening | null = null; // (of the file being read)
 let checking: Opening | null = null; // (of the project on the page whose replayed model is still to be compared and kept)
 let keptSame = 0; // (for scripted checks: kept models that were compared with the replayed one and were the same)
@@ -1007,8 +1010,8 @@ async function lookForKept(info: Opening): Promise<void> {
   // (and never over something the person has done or has open: a change, an operation, a tool, a drag, a menu, a sheet)
   if (reading ? opening !== info : !(checking === info && info.gen === projectGen && asOpened(info) && state.session.outcome.kernel?.stale && !state.op && !state.drag && !state.tool && !state.menu && !menu.open && !ring.open && !dctx.open)) return; // (else the replay was quicker: it is only compared)
   registerOutcome(kept);
-  info.draw = { ...createState(sessionToDraw(kept)), explodeKept: openingExplode };
-  if (!openingGhosts && (reading ? !savedView && !looked : fitUntil && !info.moved)) { const fit = reduce({ ...info.draw, cam: state.cam }, { type: "fitAll" }, env()); state = { ...state, cam: fit.cam, anim: fit.anim }; } // (framed as the opened model will be: a file with no view of its own)
+  info.draw = { ...createState(sessionToDraw(kept)), explodeKept: info.look.explode };
+  if (!openingGhosts && (reading ? !info.look.view && !looked : fitUntil && !info.moved)) { const fit = reduce({ ...info.draw, cam: state.cam }, { type: "fitAll" }, env()); state = { ...state, cam: fit.cam, anim: fit.anim }; } // (framed as the opened model will be: a file with no view of its own)
   sayKept(info); // (after `adopt`, which takes the session and its bar, it is said again)
   dirty = true;
 }
@@ -1050,29 +1053,30 @@ async function openProjectText(text: string, show = true) {
   const end = spinner.begin("Opening the project", { delayMs: 0 }); // (the one wait sign, `in_2817`: ended whatever way this goes)
   reading++; looked = false;
   opening = null; // (what was kept of a file read before is not drawn over this one)
+  const mine: { look: Look; info: Opening | null } = { look: { view: null, explode: null }, info: null }; // (this file's own: another may be opened before this one is read)
   try {
-    const r = await openProjectTextOf(text, show);
-    if (!r.ok) openingExplode = null;
-    const info = opening as Opening | null;
+    const r = await openProjectTextOf(text, show, mine);
+    const { info } = mine;
+    if (r.ok) lookOf.set(r.value, mine.look);
     if (r.ok && info) { info.commands = r.value.history.commands; info.cursor = r.value.history.cursor; openedBy.set(r.value, info); }
     else if (!r.ok && info?.kept && r.error !== "cancelled") void info.key.then((key) => { if (key) keptDiffers(key, `refused: ${r.error}`); });
     return r;
   } finally { reading--; end(); }
 }
-async function openProjectTextOf(text: string, show: boolean) {
+async function openProjectTextOf(text: string, show: boolean, mine: { look: Look; info: Opening | null }) {
   if (show) {
     // a box for each body at once, from the file (`boxes`, saved with it) or, for an older file of plain parts, from its commands
     const boxes = savedBoxes(text) ?? ghostsFromProject(text)?.map((g) => ({ id: g.id, ...g.box })) ?? null;
-    savedView = viewOfFile(text);
-    openingExplode = savedExplodes(text, settings.assembly.explodeMax);
+    mine.look = { view: viewOfFile(text), explode: savedExplodes(text, settings.assembly.explodeMax) };
+    const saved = mine.look.view;
     openingGhosts = boxes ? boxStandIns(boxes) : null;
     openingPicture = boxes ? savedPicture(text) : null;
-    const { mix: _mix, ...view0 } = savedView ?? { mix: 1 };
-    if (savedView) state = { ...state, cam: { ...state.cam, ...view0 } };
+    const { mix: _mix, ...view0 } = saved ?? { mix: 1 };
+    if (saved) state = { ...state, cam: { ...state.cam, ...view0 } };
     else if (boxes) { const a = aroundBoxes(boxes); state = { ...state, cam: frameCamera(state.cam, a.centre, a.radius) }; }
     dirty = true;
   }
-  if (show && openedStore) { const info: Opening = { text, key: keyOf(text, keptContext()), kept: null, draw: null, gen: -1, commands: null, cursor: 0 }; opening = info; info.looked = lookForKept(info).catch((e) => sayToConsole("notKept", e)); }
+  if (show && openedStore) { const info: Opening = { look: mine.look, text, key: keyOf(text, keptContext()), kept: null, draw: null, gen: -1, commands: null, cursor: 0 }; opening = mine.info = info; info.looked = lookForKept(info).catch((e) => sayToConsole("notKept", e)); }
   await nextPaint();
   // a project whose steps read the body is made again by the kernel's own thread, where each step finds the body the steps before it made (`in_2100`): made here, with the thread's answers still to come, a step found no body and
   // was left unsolved, and the same file opened as another model
@@ -1097,7 +1101,7 @@ async function openProjectTextOf(text: string, show: boolean) {
 }
 let stepsSeen: readonly { type?: string }[] | null = null, undoSince = false; // (`stepWatch`, below)
 let fitUntil = 0, fitKey = "", fitSince = 0; // (a file was opened: until then the camera comes to the whole model as soon as there is one to frame, `in_2578`)
-function adopt(session: Session, as: { name: string; id?: string } = { name: "Opened project" }) { leaveProject(); stepsSeen = null; intentLog.length = 0; /* (what was done and typed in the project left does not go into another project's file, `in_3212`) */ /* (another project: its steps are not steps made or taken away, `stepWatch`) */ void projects.begin(as); /* (the project left is written first, from the state still held: opening never replaces work, `dec_save_on_every_edit`) */ pendingInsert = null; insertTap = null; /* (a file that waited for its click was for the project left: it is let go, `dec_feature_assembly_aids`) */ engine.clear?.(); /* (another project: the model before is not what stands in for it while the kernel works, `in_2030`) */ const view0 = looked ? null : savedView, keep = looked; savedView = null; looked = false; state = { ...createState(session), explodeKept: openingExplode, cam: view0 ? (({ mix: _mix, ...rest }) => ({ ...rest, ...view0 }))(state.cam) : state.cam }; openingExplode = null; keptExplode = state.explodeKept; menu.hide(); ring.hide(); fitUntil = view0 || keep ? 0 : performance.now() + 30000; fitKey = ""; dirty = true; if (dctx.open) drawingRefresh(); checking = openedBy.get(session) ?? null; if (checking) { checking.gen = projectGen; checking.said = false; } }
+function adopt(session: Session, as: { name: string; id?: string } = { name: "Opened project" }) { leaveProject(); stepsSeen = null; intentLog.length = 0; /* (what was done and typed in the project left does not go into another project's file, `in_3212`) */ /* (another project: its steps are not steps made or taken away, `stepWatch`) */ void projects.begin(as); /* (the project left is written first, from the state still held: opening never replaces work, `dec_save_on_every_edit`) */ pendingInsert = null; insertTap = null; /* (a file that waited for its click was for the project left: it is let go, `dec_feature_assembly_aids`) */ engine.clear?.(); /* (another project: the model before is not what stands in for it while the kernel works, `in_2030`) */ const look = lookOf.get(session), view0 = looked ? null : look?.view ?? null, keep = looked; looked = false; state = { ...createState(session), explodeKept: look?.explode ?? null, cam: view0 ? (({ mix: _mix, ...rest }) => ({ ...rest, ...view0 }))(state.cam) : state.cam }; keptExplode = state.explodeKept; menu.hide(); ring.hide(); fitUntil = view0 || keep ? 0 : performance.now() + 30000; fitKey = ""; dirty = true; if (dctx.open) drawingRefresh(); checking = openedBy.get(session) ?? null; if (checking) { checking.gen = projectGen; checking.said = false; } }
 // Which project is in the page, as a count of the times it was changed for another. What waits (a copy, an import, a wheel's sections) asks before it writes into the model: without this the model it began from was
 // put over the project opened meanwhile, and saved in its place (`in_3214`).
 let projectGen = 0;
