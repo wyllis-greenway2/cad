@@ -14809,3 +14809,9 @@ A question, after a report that offered a guard or a deeper fix for the reopen f
 The answer to "Should I make sketches always use the drawing tools' placement and remove the face-name way?", after being told that a saved file using face names would no longer open. In the same exchange, asked whether the related tests and saved examples may be run (not the full suite), the user chose "Yes, related tests (Recommended)".
 
 > Remove face-name way
+
+## in_3521 — 2026-12-25 — directive
+
+(answering "Should I add a time limit that stops a stuck operation and keeps your part?", asked after the AI wrongly said the app could not interrupt a stuck operation; not built yet: the AI came back with the facts of `dec_work_limits_hold` first)
+
+> Add the time limit
