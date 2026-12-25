@@ -15,7 +15,7 @@ export interface ExactKernel {
 }
 
 /** Whether a graph has anything made on triangles: a mesh body, or a carving. */
-export const hasMeshBodies = (graph: KernelGraph): boolean => graph.ops.some((o) => (o.type === "importMesh" && !!o.asMesh) || o.type === "carve");
+export const hasMeshBodies = (graph: KernelGraph): boolean => graph.ops.some((o) => (o.type === "importMesh" && !!o.asMesh) || o.type === "carve" || o.type === "sculpt");
 
 interface Body { id: string; solid: Manifold; /** loose pieces smaller than this are taken off after each step (mm3) */ crumbs?: number }
 type Report = KernelResult["ops"][number] & { note?: string };
@@ -166,7 +166,7 @@ function step(exact: ExactKernel, graph: KernelGraph, state: State, op: KernelOp
   const replace = (from: Body[], made: Body[]): void => { bodies = [...bodies.filter((b) => !from.includes(b)), ...made]; };
 
   // a step that works on the triangles of a carved body (a split, a Boolean) turns it into a mesh body first: the carving is made now, on the body as it is
-  if (carves.length && prev && (op.type === "split" || op.type === "combine")) {
+  if (carves.length && prev && (op.type === "split" || op.type === "combine" || op.type === "sculpt")) {
     const r = exactAt(exact, graph, given);
     for (const [index, b] of (r.bodies ?? []).entries()) {
       const mine = carves.filter((c) => carvedBody(r, c) === b.id);
@@ -178,7 +178,18 @@ function step(exact: ExactKernel, graph: KernelGraph, state: State, op: KernelOp
     }
   }
 
-  if (op.type === "carve") {
+  if (op.type === "sculpt") {
+    const shell = unpackShells(String(op.data))?.[0];
+    if (!shell) throw new Error("the sculpted mesh in this step is damaged");
+    const id = String(op.body);
+    const old = meshNamed(id);
+    if (!old) {
+      if (!prev || consumed.includes(id) || !(exactAt(exact, graph, given).bodies ?? []).some((b) => b.id === id)) throw new Error("the body this sculpting was made on is gone");
+      consumed = [...consumed, id];
+    }
+    const made = { id, solid: solidFrom(shell, { kind: "mesh", op: op.id }, surfaces) };
+    bodies = old ? bodies.map((b) => (b === old ? made : b)) : [...bodies, made];
+  } else if (op.type === "carve") {
     if (!prev) throw new Error("a carving goes on a face of an exact body");
     carves = [...carves, op];
   } else if (op.type === "sketch") pass(prev ? op : { ...op, on: undefined }); // (with no exact body a face it was drawn on is a mesh body's: its own plane is used)

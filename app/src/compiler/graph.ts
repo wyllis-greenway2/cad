@@ -804,6 +804,12 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         prev = xid;
         break;
       }
+      case "sculpt": {
+        // the body as it was sculpted (`dec_sculpt`): its triangles replace it, and from here on it is a mesh body; it takes no place in the chain of exact bodies
+        if (!prev) { errors[st.id] = "there is no body yet"; break; }
+        ops.push({ id: xid, type: "sculpt", body: String(st.params.body ?? ""), data: String(st.params.data ?? "") } as unknown as (typeof ops)[number]);
+        break;
+      }
       case "carve": {
         // a pattern cut into a flat face (`dec_mesh_bodies`, stage 5): made on triangles from the body as all the exact steps leave it, so it takes no place in the chain of bodies
         if (!prev) { errors[st.id] = "there is no body yet"; break; }

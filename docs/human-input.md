@@ -15001,3 +15001,8 @@ Answering "Should I build that brush prototype?" (a throwaway ball with add, sub
 After trying `prototypes/sculpt-brush`, answering an explanation of sculpting in the app: a brush touching a face turns it into fine triangles with no separate step; the whole-body version first, the single-face version after (`q_organic_shapes`).
 
 > oh wow yes that is perfect! Amazing
+
+## in_3559 — 2026-12-25 — approval
+Answering the AI's four rules for how fine a sculpt brush makes the triangles (edge follows the brush size; a floor of about 0.2 mm; only curves get fine; a cap of 500,000 with a meter) (`q_organic_shapes`, `dec_sculpt`).
+
+> yes, build sculpting into the app with those rules

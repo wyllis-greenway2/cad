@@ -11339,3 +11339,7 @@ Prusa files (`in_3545`). Triangles with their three corners in a line made a clo
 ## Handoff 3124 — 2026-12-25
 
 `in_3558`: the owner likes the brush prototype and the described app design (`q_organic_shapes`). **Next:** their go-ahead to plan and build sculpting in `app/`, whole body first. **Run:** check_docs.
+
+## Handoff 3125 — 2026-12-25
+
+`in_3559`: built sculpting in `app/` (`dec_sculpt`, `q_organic_shapes`): Shape, Sculpt; `math/sculptmesh.ts`, `interaction/sculpt.ts`, `ui/sculptscreen.ts`, step `sculpt`. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests (`test/sculpt.test.ts` never run), no page check. **Next:** try it; then sculpting one exact face.

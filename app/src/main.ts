@@ -131,6 +131,8 @@ import { registerOutcome, type CompileOutcome } from "./interaction/engine.ts";
 import { keyOf, readOutcome, sayToConsole, sealOutcome, differenceFrom, sessionToDraw, settledOutcome, gaveUp } from "./interaction/kept.ts";
 import { openOpenedStore, type OpenedStore } from "./platform/opened-store.ts";
 import { CARVE_DEFAULTS, CARVE_ID, carveCommand, carveDialog, carveFaces, greyPicture, type CarveOptions } from "./interaction/carving.ts";
+import { SCULPT_ID, sculpting, sculptTarget, type Sculpting } from "./interaction/sculpt.ts";
+import { createSculptScreen } from "./ui/sculptscreen.ts";
 import { pictureOf, savedPicture } from "./interaction/picture.ts";
 setZip({ deflate: (bytes, level) => deflateSync(bytes, { level: level as 4 }), inflate: (bytes) => inflateSync(bytes) });
 import type { Picture } from "./interaction/picture.ts";
@@ -609,6 +611,7 @@ function ringPick(id: string): void {
     if (typeof input.showPicker === "function") input.showPicker(); else input.click();
     return;
   }
+  if (id === SCULPT_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); sculptOpen(); return; }
   if (id === CARVE_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); void carveFlow(); return; }
   if (state.exploded !== null && (id === "repeat:independent" || id === "repeat:path" || id === "tool:fasteners" || id === INSERT_ID)) return say(EXPLODED_SAYS); // (the tools the page itself opens: not while the bodies are drawn where they are not, `dec_feature_assembly_aids`)
   if (id === "repeat:independent" || id === "repeat:path" || id === "tool:fasteners") dropInsert("another tool was opened"); // (a file that waited for its click does not wait through another tool)
@@ -2125,6 +2128,31 @@ async function carveFlow() {
   state = { ...state, session: next };
   saidAgain();
   dirty = true;
+}
+// Sculpting (`dec_sculpt`): a screen of its own; Done makes one History step.
+let sculptJob: Sculpting | null = null;
+const sculptScreen = createSculptScreen(document.body, {
+  done: () => {
+    const command = sculptJob?.command(scene(state.session));
+    sculptScreen.close(); sculptJob = null;
+    if (!command) return;
+    state = { ...state, session: run(state.session, command, { watchAll: true }) };
+    saidAgain();
+    dirty = true;
+  },
+  cancel: () => {
+    if (sculptJob?.changed() && !window.confirm(t("Leave sculpting and lose the strokes?"))) return;
+    sculptScreen.close(); sculptJob = null;
+    dirty = true;
+  },
+});
+function sculptOpen() {
+  const target = sculptTarget(scene(state.session), selection(state.session));
+  if (!target.ok) return say(`Sculpt: ${target.why}`);
+  if (busyNow(state)) return say("Sculpt: finish what is open first");
+  sculptJob = sculpting(state.session.outcome.kernel, target.body);
+  if (!sculptJob) return say("Sculpt: wait for the model to be worked out, then try again");
+  if (!sculptScreen.open(sculptJob)) { sculptJob = null; say("This browser cannot draw 3D (WebGL2 is off)."); }
 }
 async function textFlow() {
   const editing = textOfSelection(scene(state.session), selection(state.session));

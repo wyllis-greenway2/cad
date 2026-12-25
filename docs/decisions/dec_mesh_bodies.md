@@ -16,7 +16,7 @@ alternative_to:
 The human approved the AI's plan (`docs/mesh_body_plan.md`, `q_organic_shapes`) with all four recommended answers and asked for all its
 stages:
 
-1. **A body is exact or a mesh.** Brush sculpting stays deferred. This widens `dec_scope_real_cad` point 1 and the blueprint's "not a
+1. **A body is exact or a mesh.** Brush sculpting, first deferred, is now built (`dec_sculpt`). This widens `dec_scope_real_cad` point 1 and the blueprint's "not a
    mesh modeler".
 2. **An imported STL, 3MF or OBJ:** flat and simple files become solids as before; organic or large ones are proposed as mesh bodies,
    and the person can switch.
