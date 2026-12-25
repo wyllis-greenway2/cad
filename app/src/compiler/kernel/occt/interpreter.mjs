@@ -5581,6 +5581,11 @@ function splitDrawn(op, { target, t, b, size, spread }) {
   } finally { args.delete(); tools.delete(); splitter.delete(); }
   const solids = solidsOf(made).filter((s) => measureVolume(s) > 1e-6).map(withoutInner);
   if (solids.length > 512) throw new Error("that is more than 512 pieces: use a bigger piece size");
+  if (op.inplace) { // (the Part cutter, `dec_part_cutter`: the pieces stay where they are, in the place of the body)
+    if (solids.length < 2) throw new Error("that line does not cut through the part");
+    const others = lumpsOf(target.shape).filter((lump) => !(op.body && t !== target.shape ? lump.wrapped.IsSame(t.wrapped) : true));
+    return { kind: "solid", shape: makeCompound([...others, ...solids]) };
+  }
   const middle = [0, 1, 2].map((i) => (b.min[i] + b.max[i]) / 2), back = unit(op.draw[0].d).map((x) => -x);
   const at = [];
   const cells = new Map(solids.map((shape, i) => {

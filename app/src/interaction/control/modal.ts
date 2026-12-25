@@ -1,4 +1,5 @@
 // Tools and operations that take typing: starting them, typed keys, finishing, cancelling; and the edits that do not depend on the pointer (delete, undo, relations).
+import { cutting, cutterEnter, cutterBack } from "./cutter.ts";
 import { openSplitScreen } from "../splitscreen.ts";
 import { fitAct, pullDone, typedDone, type FitChange } from "../fits.ts";
 import { initialClick } from "../selection.ts";
@@ -103,7 +104,7 @@ import { groupsOf, membersOf } from "../../operation/groups.ts";
 import { isTouch } from "../../shared/words.ts";
 
 /** The sketch group (`in_229`): the tools that draw on a plane, and the operations that work in one. Every member follows the group's rules below, so a new tool is added here (the records name every kind, so the compiler asks which group it is in) and gets them all. */
-const IS_SKETCH_TOOL: Record<ToolKind, true> = { rect: true, circle: true, polygon: true, line: true, arc: true, spline: true, cam: true, trim: true, construction: true, gear: true, model: true, text: true };
+const IS_SKETCH_TOOL: Record<ToolKind, true> = { rect: true, circle: true, polygon: true, line: true, arc: true, spline: true, cam: true, trim: true, construction: true, gear: true, cutter: true, model: true, text: true };
 const IS_SKETCH_OP: Record<OpKind, boolean> = { offset: true, extrude: false, pushpull: false, edge: false, move: false, rotate: false, scale: false, dimension: false, linear: false, circular: false, copy: false, hollow: false, split: false, revolve: false, loft: false, sweep: false, mirror: false, offsetplane: false };
 const isSketchTool = (name: string): name is ToolKind => name in IS_SKETCH_TOOL;
 
@@ -173,6 +174,7 @@ function beginTool(s0: AppState, kind: ToolKind, now: number, over: Ref | null =
   const fill = model === "wheel" ? fillOf(s) : null;
   if (fill) return { ...s, tool: { ...make(), plane: worldRef("XY"), points: [fill.center], cursor: fill.center, sized: true, fill, model: { ...armModel("wheel").model!, typed: [lengthTypedText(Math.round(2 * fill.radius * 100) / 100), ...armModel("wheel").model!.typed.slice(1)], focus: true } }, op: null, menu: null }; // (a round object is selected: the wheel fills it, `dec_hub_spoke`)
   // a drawing tool begun with something of one sketch selected enters that sketch and goes on in it (`in_2021`, `in_2022`): the sketch is opened as its pencil opens it, and the tool is on its plane
+  if (String(kind) === "cutter") return { ...s, tool: make(), op: null, menu: null, sketchOn: null, sketchBack: null, session: { ...s.session, message: "click the part to draw the cut" } }; // (the Part cutter draws on the body itself, not on a plane)
   const into = !model && !cam && kind !== "gear" && !s.op && !s.repeat ? otherSketch(s) : null;
   if (into) { const opened = doSketchEdit({ ...s, tool: null }, into.id, now); if (opened.sketchOn?.edit) return { ...opened, tool: { ...make(), plane: opened.sketchOn.ref }, op: null, menu: null }; }
   // a sketch opened again stays open when a drawing tool is armed: the tool is on its plane, and what is drawn belongs to it (`in_2616`)
@@ -662,6 +664,7 @@ const opBoxOpen = (s: AppState): boolean => !!s.op && !s.op.auto && !arrowOnly(s
 export const numberTyping = (s: AppState): boolean =>
   (s.keying !== undefined && s.keying === typedTexts(s) && typedParts(s).flat().some((x) => typeof x === "string" && x !== "")) || (!!s.repeat && s.repeat.typing !== undefined) || opBoxOpen(s);
 export function doTyped(s: AppState, key: string): AppState {
+  if (cutting(s) && !s.op) return key === "Enter" ? cutterEnter(s) : key === "Backspace" ? cutterBack(s) : s;
   if (key === "Enter" && s.fitting?.typed !== undefined) return fitDone(s, typedDone(sceneOf(s.session), s.fitting));
   const out = typedOrRefused(s, key);
   const texts = typedTexts(out);
@@ -1049,6 +1052,7 @@ export function doApply(s: AppState): AppState {
     if (c !== s) return c;
     return { ...s, op: null, drag: null, gizmoHover: null, handleSel: null };
   }
+  if (cutting(s)) return cutterEnter(s);
   if (s.tool) return s.tool.plane && s.tool.points.length ? doTyped(s, "Enter") : { ...s, tool: null, resume: null, menu: null };
   return s;
 }
@@ -1488,6 +1492,7 @@ export const doUndo = (s: AppState): AppState => {
   if (s.cut && !s.op && !s.tool) { const left: AppState = { ...s, menu: null, cut: null, session: { ...s.session, message: null } }; return s.cut.edit ? doStepEnd(left) : left; }
   // an operation that is open and has made nothing yet (an arrow was dragged, nothing was applied, or it was refused) is not on the history: the first undo puts it away, it does not undo the step before (`in_229`)
   if (s.op && !s.op.made && !s.op.stepped && !s.op.auto) return { ...s, menu: null, op: null, drag: null, gizmoHover: null, session: { ...s.session, message: null, conflict: null } };
+  if (cutting(s) && s.tool!.points.length) return cutterBack(s);
   // a figure half drawn (its first point is placed): the first undo takes that point back, not the figure that was finished before it, `sketch-undo-mid-figure`
   if (s.tool && s.tool.points.length && ["rect", "circle", "line", "arc", "spline", "polygon"].includes(s.tool.kind)) { const points = s.tool.points.slice(0, -1); return { ...s, menu: null, tool: { ...s.tool, points, cursor: points.at(-1) ?? s.tool.cursor, typed: ["", ""], ends: s.tool.ends?.slice(0, points.length) }, session: { ...s.session, message: null, conflict: null } }; }
   // in sketch mode undo goes back through what was done in the sketch session only: the steps before it are undone after leaving it (`in_2670`)

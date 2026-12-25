@@ -11272,6 +11272,10 @@ The business and marketing files are indexed in `docs/business/README.md`, linke
 
 `in_3542`: the clearance panel is a list of groups and a page per group (`ui/fitlist.ts`; `fitAct` "back"). The group drop-down and "No group" text are gone. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
 
-## Handoff 3108 — 2026-12-25
+## Handoff 3108
+`in_3543`: the Part cutter (`dec_part_cutter`): `interaction/control/cutter.ts`, the engine in `interaction/drawcut.ts` (used by the splitter too), an in-place mode of the kernel's drawn split. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** none of it has run. **Next:** when allowed, a browser test: one straight line across a box, a wedge, a closed shape, dragging dots, undo, then the splitter's Draw cuts.
 
-`in_3543`: the clearance arrow is moved aside along its surface (`asideOf`, `interaction/fitview.ts`); its bubble keeps off the number's. A surface too narrow to either side keeps the old place, the bubbles still apart. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
+
+## Handoff 3109 — 2026-12-25
+
+`in_3544`: the clearance arrow is moved aside along its surface (`asideOf`, `interaction/fitview.ts`); its bubble keeps off the number's. A surface too narrow to either side keeps the old place, the bubbles still apart. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.

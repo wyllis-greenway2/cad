@@ -14921,6 +14921,12 @@ Surface clearance: the panel is two levels: the groups at the root; inside a gro
 > Can we make the menu navigation slightly more higherarchical, so I think that the root should show only groups, let you select or change or add groups, then once you go into a group, it shows the members of the group and the clearance
 
 ## in_3543 — 2026-12-25 — directive
+(after drawn cuts in the splitter)
+
+> Okay that is close but not quite what I was talking about, I think it just needs to be a single line you are sketching on the surface, I think it needs to be like a regular tool, in fact we could make it a fully regular tool and just reuse it for our splitter tool, so lets introduce a part cutter and it could live under body operations with a scisscor symbol, it should be let go able like any tool and s electable like any tool it needs to have good sketch snapping to help you align it with edges, horizontal, vertical, and align with itself so it is easy to draw a flat plane if that is what you want. It should be on segment at a time from dot to dot. You should be able to drag dots to new locations.
+
+
+## in_3544 — 2026-12-25 — directive
 Surface clearance: with a positive clearance the two arrows and bubbles lie on each other (with a screenshot).
 
 > When it is is a positive clearance the arrows overlap and bubbles overlap and things get weird.
