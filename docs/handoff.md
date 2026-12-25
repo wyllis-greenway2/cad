@@ -11092,3 +11092,7 @@ The owner approved keeping the "Keep it" button (`in_3491`); `dec_keep_unsure_ch
 ## Handoff 3062 — 2026-12-25
 
 `in_3494`: the human's idea of full-size patterns for hand cutting recorded in `idea_list.md`; nothing decided. No app code, no tests; `check_docs` run.
+
+## Handoff 3063 — 2026-12-25
+
+Stage 1 of the skip fix (`in_3496`, `dec_skip_broken_step`, provisional): a move, turn or scale whose body is gone is skipped and marked, the rest builds, exports say so. Reviewed by reading; **no test was run**. Typecheck, check_docs, check_i18n and check_words pass. On the working branch only: not merged into the main line until the owner allows the targeted tests. Stage 2 (choose the object again) is not built.
