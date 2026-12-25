@@ -31,7 +31,7 @@ alternative_to:
 
 **Not built:** a hollow mesh (a shell inside a shell: the inner shell comes in as a separate overlapping body, not a cavity); open meshes (no hole filling or repair); joining the curved triangles into smooth faces or fitting cylinders and spheres to them; STL units (always mm); 3MF colours, materials, names, slices, beam lattices; more than 12,000 triangles.
 
-- (`in_3496`) A sealed cavity (a shell wholly inside another and facing the other way) belongs to the body round it: one hollow body, not a second one inside the first.
+- (`in_3498`) A sealed cavity (a shell wholly inside another and facing the other way) belongs to the body round it: one hollow body, not a second one inside the first.
 
 ## Rationale
 

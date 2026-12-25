@@ -3,7 +3,7 @@ id: dec_push_safety_net
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3482, in_3496
+human_input: in_3482, in_3498
 date: 2026-12-25
 depends_on:
   - dec_file_doctor_preview: restored parts are where a result with a face missing was seen
