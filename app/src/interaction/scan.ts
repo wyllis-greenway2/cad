@@ -1,17 +1,21 @@
-// Scan part (`dec_scan_part`): a photo of a flat part becomes an ordinary sketch. The photo is traced once; the Cleanup dial lays changes
+// The Scan screen (`dec_scan_part`, `dec_scan_line_art`): a picture becomes an ordinary sketch. A flat part first: The photo is traced once; the Cleanup dial lays changes
 // over the trace, and what they made true is written as the sketch's own constraints. Nothing here touches the page.
 import { photoTrace } from "./enginefiles.ts";
-import type { ScanPiece, ScanResult } from "./enginefiles.ts";
+import type { ScanPiece, ScanResult, LineResult } from "./enginefiles.ts";
+import { planeForDrawing } from "./tools.ts";
+import { apply } from "../operation/commands.ts";
+import { liftOf, normalOfPlane, splineStored, type Plane } from "../operation/part.ts";
+import { nextId } from "../operation/scene.ts";
 import { sketchCommand, importPlane } from "./importfile.ts";
 import { run, scene as sceneOf, selection, type Session } from "./session.ts";
 import type { Command } from "../operation/commands.ts";
 import type { Relation } from "../operation/scene.ts";
-import { formatId, type Ref } from "../shared/ref.ts";
+import { drawnRef, formatId, type Ref } from "../shared/ref.ts";
 
 type V = [number, number];
 /** The dial's steps: 0 is as measured. */
 export const CLEANUPS = ["As measured", "Tidy", "Designed", "Idealized"] as const;
-export type { ScanResult };
+export type { ScanResult, LineResult };
 
 const near = (a: number, b: number): boolean => Math.abs(a - b) < 1e-6;
 const dist = (a: V, b: V): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -71,5 +75,47 @@ export function makeScanSketch(s: Session, result: ScanResult, widthMm: number):
   // the drawing with its constraints; if the model refuses one, the drawing alone
   let done = run(s, { type: "batch", commands });
   if (count(done) === count(s)) done = run(s, command);
+  return count(done) === count(s) ? { session: done, made: false } : { session: done, made: true };
+}
+
+/** Line art as a sketch, `widthMm` wide with its middle at the plane's origin: each curve is one spline through its points (two points, a
+ *  straight line). Nothing is constrained. */
+export function makeLineSketch(s: Session, result: LineResult, widthMm: number): { session: Session; made: boolean } {
+  const all = result.lines.flat();
+  if (!all.length) return { session: s, made: false };
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const [x, y] of all) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  const k = widthMm / (x1 - x0 || 1);
+  const scene = sceneOf(s);
+  const draw = planeForDrawing(scene, importPlane(scene, selection(s)));
+  const withPlane = draw.command ? apply(scene, draw.command) : null;
+  const sc = withPlane && withPlane.ok ? withPlane.value : scene;
+  const pl = sc.parts[draw.plane] as Plane | undefined;
+  if (!pl || pl.kind !== "plane") return { session: s, made: false };
+  const id = nextId(sc, "e");
+  const base = { origin: "drawn" as const, plane: draw.plane, movable: true };
+  const commands: Command[] = draw.command ? [draw.command] : [];
+  const at = new Map<string, Ref>();
+  // (the picture's y runs down, the sketch's up)
+  const lift = ([x, y]: V) => liftOf(pl, [(x - (x0 + x1) / 2) * k, ((y0 + y1) / 2 - y) * k]);
+  const corner = (p: V): Ref => {
+    const key = `${Math.round(p[0] * 100)},${Math.round(p[1] * 100)}`;
+    const known = at.get(key);
+    if (known) return known;
+    const ref = drawnRef(`${id}.p${at.size}`);
+    at.set(key, ref);
+    commands.push({ type: "addPart", part: { ...base, ref, kind: "corner", at: lift(p) } });
+    return ref;
+  };
+  let n = 0;
+  for (const curve of result.curves) {
+    const a = corner(curve[0]!), b = corner(curve[curve.length - 1]!);
+    if (a === b) continue;
+    const spline = curve.length > 2 ? splineStored(curve.map(lift), normalOfPlane(pl)) : null;
+    commands.push({ type: "addPart", part: { ...base, ref: drawnRef(`${id}.s${n++}`), kind: "line", a, b, ...(spline ? { spline } : {}) } });
+  }
+  if (!n) return { session: s, made: false };
+  const done = run(s, { type: "batch", commands });
+  const count = (x: Session): number => Object.keys(sceneOf(x).parts).length;
   return count(done) === count(s) ? { session: done, made: false } : { session: done, made: true };
 }

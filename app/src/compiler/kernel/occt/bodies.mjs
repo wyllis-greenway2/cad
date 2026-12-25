@@ -274,6 +274,29 @@ export function lumpOf(shape, markers, id) {
   return i < 0 ? lumpAt(shape, m.at) : { lump: lumps[i], index: i, rest: lumps.filter((_, k) => k !== i) };
 }
 
+/**
+ * A step that keeps the box its body had (`op.picked`, [min, max]): a piece's name goes to whichever piece holds the middle of the old box (`tracked`), so a cut moved past that middle gives it to the other piece.
+ * The markers with the two names exchanged, so that the name stays with the piece that was picked. A place alone says nothing once the body was moved or resized, so it is only taken where the other piece still
+ * has an outer side of the picked box that the named one has not, on the outside of the two together, and only while all the bodies together still take up the box they did (`was.whole`): with the bar
+ * moved or resized, a side can come to lie where the picked one's was by chance. Else null, and the name is followed.
+ */
+export function pickedBody(shape, markers, id, was) {
+  const at = centre(was);
+  const named = lumpOf(shape, markers, id);
+  if (!named || inside(box(named.lump), at)) return null;
+  const lumps = lumpsOf(shape);
+  const same = (a, b) => Math.abs(a - b) <= BOX_SLACK;
+  const all = lumps.map(box);
+  if (!was.whole || !["min", "max"].every((side) => [0, 1, 2].every((i) => same(Math[side](...all.map((b) => b[side][i])), was.whole[side][i])))) return null;
+  const held = lumps.map((l, k) => k).filter((k) => k !== named.index && inside(box(lumps[k]), at));
+  if (held.length !== 1) return null;
+  const [mine, theirs] = [box(named.lump), box(lumps[held[0]])];
+  const kept = ["min", "max"].some((side) => [0, 1, 2].some((i) => same(theirs[side][i], was[side][i]) && !same(mine[side][i], was[side][i]) && same(Math[side](mine[side][i], theirs[side][i]), was[side][i])));
+  if (!kept) return null;
+  const other = markers.find((m) => m.id !== id && ownLump(lumps, m) === held[0]);
+  return other ? markers.map((m) => (m.id === id ? { ...m, id: other.id } : m === other ? { ...m, id } : m)) : null;
+}
+
 /** The solids of the bodies named by `ids` (in that order), and the solids of the others; null for a name that is not a body of this shape. */
 export function lumpsByName(shape, markers, ids) {
   const lumps = lumpsOf(shape);

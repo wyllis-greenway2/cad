@@ -101,6 +101,9 @@ def main() -> int:
                     tparts = target.relative_to(ROOT).parts
                     tl = "root" if len(tparts) == 1 else ("shared" if tparts[0] == "locales" else tparts[0])  # a file directly in app/src belongs to the composition root (main.ts and the kernel's thread: kernel-async.ts, kernel-worker.ts)
                 except ValueError:
+                    # (the one library kept in app/vendor that code imports: the mesh library, by the mesh kernel only, `dec_mesh_bodies`)
+                    if target.parent == ROOT.parent / "vendor" / "manifold" and rel.parts[:3] == ("compiler", "kernel", "mesh"):
+                        continue
                     problems.append(f"{rel}: imports {spec} outside app/src")
                     continue
                 if tl != layer and tl not in ALLOWED[layer]:

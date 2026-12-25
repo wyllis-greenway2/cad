@@ -929,6 +929,32 @@ const carriedLine = (x, r) => {
   const from = (p, q) => [0, 1, 2].map((k) => q[k] - p[k]);
   return (same(from(x.a, x.b), from(r.a, r.b)) && same(from(x.a, x.mid), from(r.a, r.mid))) || (same(from(x.b, x.a), from(r.a, r.b)) && same(from(x.b, x.mid), from(r.a, r.mid)));
 };
+/** Whether an edge runs along the same line or circle as the reference's stored one, so that `abreast` says which of the two stretches it is: straight edges parallel, arcs about one centre. A turned body does not. */
+function alongside(x, r) {
+  const sub = (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
+  const bent = (e) => { const c = circleOf(e.a, e.mid, e.b); return c && apart(e.mid, e.a.map((v, k) => (v + e.b[k]) / 2)) > SAME_PLACE ? c : null; };
+  if (apart(x.a, x.b) < SAME_PLACE || apart(r.a, r.b) < SAME_PLACE) return false;
+  const [p, q] = [bent(x), bent(r)];
+  if (p || q) return !!p && !!q && apart(p.o, q.o) < SAME_PLACE;
+  const u = sub(x.b, x.a), v = sub(r.b, r.a);
+  return Math.abs(dot(u, v)) > (1 - 1e-6) * Math.hypot(...u) * Math.hypot(...v);
+}
+/**
+ * The edge a ranked name `A|B#k` means when the line now has another number of pieces than when it was picked (`r.ranked`) and the piece that has the name stands off the stretch the picked one had: ranks go by
+ * place, so cutting the line again, or taking a cut out, passes `#k` to a sibling. The one sibling (an edge of the same two faces) that stands on the old stretch and still has one of the picked piece's ends (the count
+ * and the place are those of the day it was picked: a sibling that merely covers the old stretch, after its cuts were moved, is another piece); with none or several, the named one. Either way it is said. Null: as many pieces as then (the line was only resized or moved), no record of how many (an older file), the named piece is where it was or was moved as it is, or has no sibling.
+ */
+function passedOn(names, x, r, said) {
+  if (!r.ranked || !/#\d+$/.test(r.name) || !(r.a && r.b && r.mid) || carriedLine(x, r) || !alongside(x, r) || abreast(x, r)) return null;
+  const base = (n) => n.replace(/#\d+$/, "");
+  if (names.filter((y) => base(y.name) === base(r.name)).length === r.ranked) return null;
+  const siblings = names.filter((y) => y !== x && y.name !== x.name && y.pairs?.some((p) => x.pairs?.includes(p)));
+  if (!siblings.length) return null;
+  const ends = (y) => [y.a, y.b].some((p) => apart(p, r.a) < SAME_PLACE || apart(p, r.b) < SAME_PLACE);
+  const there = siblings.filter((y) => alongside(y, r) && abreast(y, r) && ends(y));
+  if (said) said.guess = true;
+  return there.length === 1 ? there[0] : x;
+}
 /** The one edge that stands exactly where the reference saw its line and still lies on one of its two faces, or null: what a saved name means when one of its faces has gone by another face's name since. */
 const standingBeside = (names, r) => {
   const sides = r.name.replace(/#\d+$/, "").split("|");
@@ -968,7 +994,8 @@ export function edgeByName(names, r, said) {
     const moved = names.find((x) => x.pairs?.some((p) => pairs.has(p)) && standsAt(x, r)) ?? (own ? null : standingBeside(names, r));
     if (moved) { if (own && said && moved.name !== r.name) said.guess = true; return moved; } // (another edge stands where this one's name has left)
   }
-  if (found.length === 1 || !r.mid) return found[0];
+  if (found.length === 1) return passedOn(names, found[0], r, said) ?? found[0];
+  if (!r.mid) return found[0];
   const [first, second] = found.map((x) => ({ x, d: apart(x.mid, r.mid) })).sort((p, q) => p.d - q.d);
   if (first.d < second.d / 2) { if (said) said.guess = true; return first.x; }
   throw new Error(`line not found (${r.name} names two edges of the body)`);

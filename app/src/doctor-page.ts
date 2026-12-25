@@ -35,7 +35,7 @@ export function createDoctor(host: DoctorHost) {
   // what the steps say, not the scene's object: the scene is made again whenever the kernel answers (as `frame.ts` keys its own), and the offer was gone the moment the imported body was built
   const said = new WeakMap<Scene, string>();
   const model = (): string => { const s = host.scene(); let k = said.get(s); if (k === undefined) said.set(s, (k = JSON.stringify(s.steps))); return k; };
-  const stepOf = (stepId: string) => host.scene().steps.find((s) => s.id === stepId && s.type === "importMesh") ?? null;
+  const stepOf = (stepId: string) => host.scene().steps.find((s) => s.id === stepId && s.type === "importMesh" && !s.params.mesh) ?? null;
 
   let offered: { stepId: string; model: string; fine: boolean } | null = null;
   let open: { stepId: string; model: string; data: string; name: string; off: Set<number>; after: boolean; result: DoctorResult; fine: boolean; drawn: string } | null = null;

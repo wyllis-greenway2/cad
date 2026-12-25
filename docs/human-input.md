@@ -14778,7 +14778,222 @@ Answering "Should I merge the skip fix into the main branch?", by choosing the o
 
 > Merge the skip fix
 
-## in_3515 — 2026-12-25 — approval
+## in_3515 — 2026-12-25 — directive
+An idea: a network of designers, makers and sellers, with costs and inventory.
+
+> It seems like the ecosystem could have another angle too, basically it could be something like manufacturing.com or alibaba, because you could have an ecosystem of modelers you dont have the tools to make their own models, and they could be connected with manufacturers who can make items in bulk, and also sellers who can neither make their own models or manufacture anything but have a shop and audience can be connected with designers artists, and builders. So people could register their shop services online, sell their models online, use it just for private modeling, or have it connected to their online shop. It could also be connected potentially with cost and inventory systems because each part can know the material, the supplier, if its being ordered how many parts of screws washers etc are being consumed. It could have detailed cost list of everything involed in making the part, which would actually be really useful too for customized parts because customers can get a live quote of the cost before they decide to buy without needing to email the shop owner.
+
+## in_3516 — 2026-12-25 — approval
+Answering "Should I try automatic subject cut-out next?" (the line art prototype).
+
+> Try subject cut-out
+
+## in_3517 — 2026-12-25 — directive
+(answering "Shall I test the slices on the plate, disc, L and U shapes?")
+
+> Test the slices
+
+## in_3518 — 2026-12-25 — approval
+Answering "Should I put line art into the app's Scan flow next?" (`dec_scan_line_art`).
+
+> Add line art to app
+
+## in_3519 — 2026-12-25 — directive
+
+A question, after a report that offered a guard or a deeper fix for the reopen fault (it comes from sketches placed by a face's temporary name).
+
+> does it matter if we dont want to keep compatability with old models at all?
+
+## in_3520 — 2026-12-25 — approval
+
+The answer to "Should I make sketches always use the drawing tools' placement and remove the face-name way?", after being told that a saved file using face names would no longer open. In the same exchange, asked whether the related tests and saved examples may be run (not the full suite), the user chose "Yes, related tests (Recommended)".
+
+> Remove face-name way
+
+## in_3521 — 2026-12-25 — directive
+
+(answering "Should I add a time limit that stops a stuck operation and keeps your part?", asked after the AI wrongly said the app could not interrupt a stuck operation; not built yet: the AI came back with the facts of `dec_work_limits_hold` first)
+
+> Add the time limit
+
+## in_3522 — 2026-12-25 — directive
+
+Answering "Should I look into the three test files another session's change left failing?" (`gizmo`, `orient`, `scalepoint`), by choosing the offered answer.
+
+> Check the failing tests
+
+## in_3523 — 2026-12-25 — directive
+Answering "Should I run a targeted page check on line art?" (`dec_scan_line_art`).
+
+> Run page check
+
+## in_3524 — 2026-12-25 — directive
+
+> and are your findings of what is slow left recorded so if we want to work on this again in the future we can remember?
+
+## in_3525 — 2026-12-25 — directive
+> Sketch them together
+
+## in_3526 — 2026-12-25 — directive
+(on the part splitter: a new way of saying where it is cut; asks whether it can be done)
+
+> No no, lets do it different, lets try where you just draw where you want it cut. We can basically use regular sketching tools for this, I think it should have snapping like regular sketching to help you snap your lines relative to the object or in horizontal vertical etc. Also before we do I think we need to make something slightly different because this isn't actually like regular sketching, because the point must always land on the actual part not on a plane, you need to be able to add points on all kinds of random surfaces and it should draw a line across the surface, curved or flat or across corners etc to the points. Is that something we can do? a cutting tool that can draw on the surface?
+
+## in_3527 — 2026-12-25 — directive
+
+> Can we have little buttons at the bottom of the screen for when you can Select Similar, or Group and Ungroup?
+
+
+## in_3528 — 2026-12-25 — directive
+Surface clearance: the tool's pull arrow has a bubble to type the value; the ghost in teal, not amber.
+
+> When I pull the initial arrow for the clearance thing it should give me a bubble to input the clearance value. Also can we try using teal for the clearance not amber?
+
+## in_3529 — 2026-12-25 — preference
+(answering "Should the line go all the way round the part, with the inside filled to match?")
+
+> I think straight through, because then you could make pie shaped wedges and things
+
+## in_3530 — 2026-12-25 — directive
+
+(answering "Is Cancel enough, or do you still want a shorter automatic limit?": no new time limit; the Cancel and the 15 minute backstop of `dec_work_limits_hold` stay)
+
+> Cancel is enough
+
+
+## in_3531 — 2026-12-25 — directive
+Surface clearance: the chosen group lists its members, with a delete icon on each and an add button followed by a click on a surface.
+
+> Also I think when a group is selected it should list all the members of the group below it, and let you add or remove members, remove with a delete icon which just deletes the clearance, or add by clicking add followed by clicking a surface.
+
+## in_3532 — 2026-12-25 — directive
+> okay lets just write it up in our marketing plan for now, not actually mock it up\
+
+## in_3533 — 2026-12-25 — directive
+
+Answering "Should I build the random-edit stress test for face naming?", after a list of three next steps whose second was saving extra naming details into older files, noted as needing approval.
+
+> Build the stress test, also I am not worried about compatibility with older files
+
+## in_3534 — 2026-12-25 — approval
+(answering "Shall I build drawn cuts now?")
+
+> Build drawn cuts
+
+## in_3535 — 2026-12-25 — directive
+Answering "Should I speed up editing large sketches next?" (`dec_scan_line_art`).
+
+> Speed up editing
+
+## in_3536 — 2026-12-25 — directive
+
+> When I draw polygons, it doesn't help me snap edges to virtical horizontal or inline with other stuff
+
+## in_3537 — 2026-12-25 — directive
+Answering "Should I hide the end-point dots on large sketches?" (`dec_scan_line_art`).
+
+> Hide the dots
+
+
+
+## in_3538 — 2026-12-25 — directive
+Surface clearance: the clearance belongs to the group; choosing a group shows its own members and clearance and changes nothing.
+
+> It is still not right, it seems to have the clearance value independent of the group, the clearance is supposed to be a property of the group and belong to it. Right now the clearance stays selected and when I change groups it changes the clearance for the group selected. Instead I should just be able to change groups, it shows only the members of that group highlighted, and it loads in the clearance for that group
+
+## in_3539 — 2026-12-25 — directive
+
+> buttons on the bottom of the and screen seem to shift over to the right? like the select similar and other buttons you just made, they are always supposed to be centered
+
+## in_3540 — 2026-12-25 — preference
+Sent with two pictures (a page of hand-drawn border patterns, a pierced wood carving).
+
+> Okay now I am wondering, there are different kind of organics, basically organics in general are just shapes that cannot be made with pure polygons or curves, but they still have have perfect elements, for example perfect pattern repeat, or perfect symmetry. There is also the desire sometimes to describe closed sketches so the sketch is more useful and extrudable. So how can we capture these needs? for example here is a good example of something organic, but maybe you would want a dial to perfect it so that the sketch you get is tile able as a perfect repeating pattern. here is an example of something that is organic but you may want to give it symmetry (the wooden carving) symmetry is slightly less imortant because you can always use the mirror tool in the app. Also what if you only want to work on specific sections of the drawing? Should we have like a highlighter or eraser tool to select the areas you do and dont care about before or after it runs the trace?
+
+## in_3541 — 2026-12-25 — approval
+Answering "Should I start with area select and filled shapes?" (`dec_scan_area_filled`).
+
+> Build those two
+
+## in_3542 — 2026-12-25 — directive
+Surface clearance: the panel is two levels: the groups at the root; inside a group, its members and its clearance.
+
+> Can we make the menu navigation slightly more higherarchical, so I think that the root should show only groups, let you select or change or add groups, then once you go into a group, it shows the members of the group and the clearance
+
+## in_3543 — 2026-12-25 — directive
+(after drawn cuts in the splitter)
+
+> Okay that is close but not quite what I was talking about, I think it just needs to be a single line you are sketching on the surface, I think it needs to be like a regular tool, in fact we could make it a fully regular tool and just reuse it for our splitter tool, so lets introduce a part cutter and it could live under body operations with a scisscor symbol, it should be let go able like any tool and s electable like any tool it needs to have good sketch snapping to help you align it with edges, horizontal, vertical, and align with itself so it is easy to draw a flat plane if that is what you want. It should be on segment at a time from dot to dot. You should be able to drag dots to new locations.
+
+
+## in_3544 — 2026-12-25 — directive
+Surface clearance: with a positive clearance the two arrows and bubbles lie on each other (with a screenshot).
+
+> When it is is a positive clearance the arrows overlap and bubbles overlap and things get weird.
+
+## in_3545 — 2026-12-25 — directive
+
+(to: go on with why real Prusa files do not convert)
+
+> Work on Prusa files
+
+## in_3546 — 2026-12-25 — question
+Asked while working on `claude/exciting-ptolemy-rdfums` (`q_organic_shapes`).
+
+> Can you please help me work on claude/exciting-ptolemy-rdfums? I am thinking about the ability to model new things. For example how to model complex organic shapes. Like what if a user wants to import an stl of a statue an then work on it? or what if the scanner tool wants to scan a statue and then create a model from it? Or what if a user has a poor quality stl statue model and they want to import it and improve quality with our stl quality improve tool? Or what if someone wants to create a geometric object, like a block, but then have one face or two that they put an organic shape into? like what if they want to airbrush into the surface a carving or flute pattern etc? somewhat like you can do in blender? it seems like we need a robust system foundation for all of these use cases. What would that be like? a cage thing that is still a pure cad surface? or a genuine mesh that stays a mesh? Or maybe a hybrid? how can we do this?
+
+## in_3547 — 2026-12-25 — question
+Answering "Which should we design first: statues and scans, or carved faces?" (`q_organic_shapes`).
+
+> Well lets talk about it though a bit more. So it really seems like there needs to either be some way to smoothly merge the two systems, or just go fully with a cage. Because what if you want to boolean cut a statue? and then add a revovled based to the bottom? and then slice it in the part splitter and add pins and keys to put blocks together etc? What if you want to set exact dimensions on a block, and then have decorative fluted carved surfaces on it? What if you What to have these faces stick together as a valid solid, rotate, scale, move, basically do any and all of the regular cad operations? How would that work? Would a mesh work for that? what would be the downsides if any to a mesh? Would users still be able to generate gcode, cnc cut things, send files for casting or any other manufacturing routes? would a mesh system basically just be a modeling system outside the kernel? What are the key differences between a mesh and a cage and what are the upsides and downsides of each?
+
+## in_3548 — 2026-12-25 — question
+On how the exact kernel and a mesh side would work together (`q_organic_shapes`).
+
+> Okay and how would things interface with the two kernels? for example what if you ectruded a negative extrude into a mesh or pulled a face wall from the kernel through a meshed portion? for example imagine a box with a mesh decoration on one side, then you take its flat neighbor side and pull in, would it trim the mesh side too? what if you pull the mesh side in? how can we keep things synced in the systems and agreeing with each other?
+
+## in_3549 — 2026-12-25 — directive
+Answering "Should I prototype the box with a carved side, testing those pulls and cuts?" (`q_organic_shapes`).
+
+> Prototype the carved box
+
+## in_3550 — 2026-12-25 — directive
+Answering "Should the next test be keeping the carved face identified as the model changes, or a real statue STL?" (`q_organic_shapes`).
+
+> Test face naming
+
+## in_3551 — 2026-12-25 — directive
+Answering "Should I try to close the splitter and raised-wall gaps next?" (`q_organic_shapes`).
+
+> Fix the two gaps
+
+## in_3552 — 2026-12-25 — directive
+Answering "Should I try a real statue STL next?" (`q_organic_shapes`).
+
+> Test a statue STL
+
+## in_3553 — 2026-12-25 — directive
+Answering "Should I now write a build plan for adding mesh bodies to the app?" (`q_organic_shapes`).
+
+> Write the build plan
+
+## in_3554 — 2026-12-25 — directive
+Answering "Do you accept the plan's four recommended answers so stage 0 can start?" (the plan is `docs/mesh_body_plan.md`; `q_organic_shapes`, `dec_mesh_bodies`).
+
+> Can you build all the stages please? I will take your recommendations on all
+
+## in_3555 — 2026-12-25 — approval
+Answering "Should I merge it into `claude/exciting-ptolemy-rdfums`?" (the mesh bodies and Carve face, `dec_mesh_bodies`, `q_organic_shapes`; none of it had been run).
+
+> Merge into main line
+
+## in_3556 — 2026-12-25 — directive
+
+> Fix all four
+
+Asked whether the naming stress test and the test files of the changed areas may be run (not the full suite), the owner chose: "Yes, run them (Recommended)".
+
+## in_3557 — 2026-12-25 — approval
 
 Answering "Should I leave the size alone until you have tested it on a real phone?" (the app's download size), by choosing the offered answer.
 

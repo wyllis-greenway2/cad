@@ -54,7 +54,8 @@ import { piecesOf, pieceUnder, turnedBack, TURNED_BACK, UNSURE_SKETCH } from "..
 import { piecesWithin } from "../faceoutline.mjs";
 import { pieceSides } from "./piecesides.mjs";
 import { clearNameCaches, turnedAbout, nameFaces, surfacesOf, refOfName, namedEdgeRefs, turnedBackEdge, figureRoles, edgeEnds, edgeRoles, shellRoles, combineRoles, revolveRoles, loftRoles, sweepRoles, sweptRoles, endTangent, creaseOf } from "./facenames.mjs";
-import { lumpsOf, lumpAt, lumpOf, lumpsByName, trackBodies, moveMarkers, cameFrom, box as boxOf, quickBox, solidKey, BOX_SLACK, bodyTie } from "./bodies.mjs";
+import { flatJoint, roundJoint, placeDowels, strokeCuts } from "../joints.mjs";
+import { lumpsOf, lumpAt, lumpOf, lumpsByName, pickedBody, trackBodies, moveMarkers, cameFrom, box as boxOf, quickBox, solidKey, BOX_SLACK, bodyTie } from "./bodies.mjs";
 
 /** The imported solids scaled about the origin by `op.scale` and then placed: `op.place` "center" brings the middle of their box to the origin, "floor" brings the middle of the box to the z axis and the bottom to z = 0 (a part that sits on the build plate). */
 function placedSolids(solids, op) {
@@ -2539,11 +2540,16 @@ const OPS = {
     const left = measureVolume(region);
     if (!(left > 1e-6)) {
       if (dist > 0) return { kind: "solid", shape: t }; // the neighbours have met: nothing more to add, and nothing is wrong
-      return { kind: "empty", cutAway: true }; // (the body cut away, `in_2073`)
+      return cutAwayWhole(t, region); // (the body cut away, `in_2073`: only where the region does cover it; a region that came out empty cuts nothing, and the part vanished)
     }
     let made = dist > 0 ? t.fuse(region) : t.cut(region);
     if (dist > 0) for (const tool of scoops) made = made.cut(tool);
-    if (!(measureVolume(made) > 1e-6)) return dist > 0 ? { kind: "empty", cutAway: true } : cutAwayWhole(t, region); // (the body cut away, `in_2073`)
+    if (dist > 0) {
+      // (an outward pull only adds: a join that comes back with less than the body had has failed, and was once taken for the whole body cut away, so the part vanished with no word said)
+      const had = measureVolume(t), lost = (x) => !(measureVolume(x) > had * (1 - 1e-6));
+      if (lost(made)) { try { made = t.fuse(region, { fuzzy: 1e-4 }); for (const tool of scoops) made = made.cut(tool); } catch { /* refused below */ } }
+      if (lost(made)) throw new Error("kernel returned an invalid solid");
+    } else if (!(measureVolume(made) > 1e-6)) return cutAwayWhole(t, region); // (the body cut away, `in_2073`)
     return { kind: "solid", shape: made, pulled };
   },
 
@@ -3206,7 +3212,10 @@ const OPS = {
   /** Move, rotate or scale the whole target. mode "move" (mm along axis), "rotate" (degrees about the axis through `pivot`, default the box centre), "scale" (factor about the box centre). */
   transform(op, ctx) {
     const target = ctx.get(op.target, "solid");
-    const markers = target.markers ?? [];
+    // (the name may have gone to another piece since the step was made: the body where the picked one was is taken, and it is said, `pickedBody`)
+    const renamed = op.body && op.picked && target.markers?.length > 1 ? pickedBody(target.shape, target.markers, op.body, op.picked) : null;
+    if (renamed) ctx.note(BODY_GUESS);
+    const markers = renamed ?? target.markers ?? [];
     // one body of several: only that solid is moved, turned or scaled (`op.body`: the body's name); a step with no body does the whole shape, as before (`in_270`)
     const one = op.body && markers.length > 1 ? lumpOf(target.shape, markers, op.body) : null;
     if (op.body && markers.length > 1 && !one) throw new Error(BODY_NOT_THERE);
@@ -3223,7 +3232,7 @@ const OPS = {
     const only = one ? op.body : part ? part.ids : null;
     const was = one ? quickBox(t) : part ? part.boxes : undefined; // (where the body stood: the names of its faces move with it and no other body's do, `in_999`)
     // (a move by a vector, from dragging the body free, `in_291`: `op.vec`; else along one axis)
-    if (op.mode === "move") { const by = op.vec ?? axis.map((a) => a * v); return { kind: "solid", shape: again(t.translate(by)), tf: { mode: "move", axis: op.axis, v, vec: op.vec, only, box: was } }; }
+    if (op.mode === "move") { const by = op.vec ?? axis.map((a) => a * v); return { kind: "solid", shape: again(t.translate(by)), tf: { mode: "move", axis: op.axis, v, vec: op.vec, only, box: was }, ...(renamed ? { renamed } : {}) }; }
     // a pivot kept relative (`dec_sketch_body_link`, `in_2862`): the middle of the body's box as it stood before the step (or before the first of the turns made together: `op.pivotFrom.op`) and the offset kept from it, so
     // a body moved by its sketch is turned or scaled about the same place of itself, not about the place where it used to be
     const relative = () => {
@@ -3245,14 +3254,14 @@ const OPS = {
       const after = facesOf(moved).map((f) => f.hashCode);
       // (which face became which: a turn lists the faces in the order they were, for the names of the faces, `nameFaces`)
       const faces = before.length === after.length ? before.map((h, i) => [h, after[i]]) : undefined;
-      return { kind: "solid", shape: again(moved), tf: { mode: "rotate", axis: op.axis, dir: op.dir, v, pivot, only, box: was, faces } };
+      return { kind: "solid", shape: again(moved), tf: { mode: "rotate", axis: op.axis, dir: op.dir, v, pivot, only, box: was, faces }, ...(renamed ? { renamed } : {}) };
     }
     if (op.mode === "scale") {
       if (!(v > 1e-6)) throw new Error("scale must be positive");
       // (a body made a hundred metres long or more is a slip of the keys, and the kernel does not come back from meshing it: `in_255`)
       if (v > 100) { const b = bounds(t); if (Math.max(...[0, 1, 2].map((i) => b.max[i] - b.min[i])) * v > 1e5) throw new Error("that scale would make the body more than 100 metres long"); }
       const pivot = relative() ?? op.pivot ?? middle();
-      return { kind: "solid", shape: again(t.scale(v, pivot)), tf: { mode: "scale", axis: 0, v, pivot, only, box: was } };
+      return { kind: "solid", shape: again(t.scale(v, pivot)), tf: { mode: "scale", axis: 0, v, pivot, only, box: was }, ...(renamed ? { renamed } : {}) };
     }
     throw new Error(`unknown transform ${op.mode}`);
   },
@@ -3747,7 +3756,7 @@ function cutAwayWhole(before, tool) {
   const had = measureVolume(before);
   let covered = 0;
   try { covered = measureVolume(before.clone().intersect(tool.clone())); } catch { covered = 0; }
-  if (covered >= had * 0.999 - 1e-6) return { kind: "empty", cutAway: true };
+  if (covered >= had * 0.999 - 1e-6 && measureVolume(tool) >= had * 0.999 - 1e-6) return { kind: "empty", cutAway: true }; // (a tool smaller than the body cannot cover it, whatever their common is said to be)
   throw new Error("the kernel could not make that cut: it left nothing, but the shape cutting does not cover the whole body (a smaller or different cut, or a hair of change to its size, usually works)");
 }
 /** `target` with `tool` cut out of it, on the bodies the tool meets only (one that meets none cuts nothing). */
@@ -5426,6 +5435,7 @@ function splitGrid(op, ctx) {
   const piece = (key, shape, move) => { if (solidsOf(shape).length && measureVolume(shape) > 1e-6) cells.set(key, { shape, move, holes: [], boxes: [] }); };
   const join = (from, to, joint, face = "from") => { if (cells.has(from) && cells.has(to)) joins.push({ from: cells.get(from), to: cells.get(to), joint, face }); };
   const tooMany = (n) => { if (n > 512) throw new Error("that is more than 512 pieces: use a bigger piece size"); }; // (a guard against a slip in typing, not a limit of the method)
+  if (op.draw) return splitDrawn(op, { target, t, b, size, spread });
   if (op.slices) splitSlices(op.slices, { t, b, size, edges, spread, cells, piece, join, tooMany });
   else {
     const count = cuts.map((c) => c.length + 1);
@@ -5442,133 +5452,82 @@ function splitGrid(op, ctx) {
       join(at.join(), at.map((x, q) => (q === a ? x + 1 : x)).join(), flatJoint(o, [0, 1, 2].map((q) => (q === a ? 1 : 0))));
     }
   }
-  const pins = [];
-  const dowel = op.dowel;
-  // the holes are chosen first and cut all at once, one boolean a piece: a trial costs one boolean, and holes are kept apart by their boxes
-  const overlaps = (p, q) => [0, 1, 2].every((k) => p[0][k] < q[1][k] && q[0][k] < p[1][k]);
-  const meshes = new Map(); // (a piece is meshed once, before any hole is cut in it)
-  const meshOf = (c) => { if (!meshes.has(c)) meshes.set(c, c.shape.mesh({ tolerance: 0.05, angularTolerance: 0.3 })); return meshes.get(c); };
-  let unkeyed = 0;
-  if (dowel) for (const { from, to, joint, face } of joins) {
-    const area = jointArea(meshOf(face === "to" ? to : from), joint);
-    if (!area) continue; // (the two do not touch)
-    let placed = 0;
-    // two sizes are tried, the second for a thin part
-    for (const [dia, depth] of [[dowel.dia, dowel.depth], [dowel.dia * 0.6, dowel.depth * 0.67]]) {
-      const wall = Math.min(dowel.wall, Math.max(0.6, dia * 0.3)), room = dia / 2 + wall;
-      const spots = [];
-      let trials = 0; // (of material checks alone: a place another hole has taken costs next to nothing to pass over)
-      // the hole for a dowel at `p`, when it has material all round it on both sides and no other hole is there
-      const fits = (p) => {
-        const d = joint.way(p);
-        const half = d.map((x) => Math.abs(x) * depth + room * Math.sqrt(Math.max(0, 1 - x * x)));
-        const box = [p.map((x, k) => x - half[k]), p.map((x, k) => x + half[k])];
-        if ([...from.boxes, ...to.boxes].some((q) => overlaps(box, q))) return false;
-        trials++;
-        if (measureVolume(t.clone().intersect(makeCylinder(room, 2 * depth, p.map((x, k) => x - d[k] * depth), d))) < 0.98 * 2 * Math.PI * room * room * depth) return false;
-        spots.push({ p, d });
-        from.boxes.push(box); to.boxes.push(box);
-        return true;
-      };
-      const open = area.spots(room);
-      if (open.length) {
-        // the first well out from the middle of the joint, the second as far from the first as there is room for
-        const centre = [0, 1].map((k) => open.reduce((s, q) => s + q.at[k], 0) / open.length);
-        const farthest = (from2) => open.map((q) => ({ q, far: Math.hypot(q.at[0] - from2[0], q.at[1] - from2[1]) })).sort((x, y) => y.far - x.far).map((x) => x.q);
-        let first = null;
-        for (const q of farthest(centre)) { if (trials >= 10) break; if (fits(joint.from2d(q.at))) { first = q; break; } }
-        if (first) for (const q of farthest(first.at)) { if (trials >= 20) break; if (fits(joint.from2d(q.at))) break; }
-      }
-      for (const { p, d } of spots) {
-        const reach = depth + dowel.clearance;
-        const hole = makeCylinder((dia + dowel.clearance) / 2, 2 * reach, p.map((x, k) => x - d[k] * reach), d);
-        from.holes.push(hole.clone());
-        to.holes.push(hole);
-        pins.push(makeCylinder(dia / 2, 2 * depth, p.map((x, k) => x - d[k] * depth + (from.move[k] + to.move[k]) / 2), d));
-      }
-      placed = spots.length;
-      if (placed) break;
-    }
-    if (!placed) unkeyed++;
-  }
-  for (const c of cells.values()) if (c.holes.length) c.shape = c.shape.cut(makeCompound(c.holes));
-  const pieces = [...cells.values()].flatMap((c) => lumpsOf(c.shape).map((lump) => lump.translate(c.move)));
-  return { kind: "solid", shape: makeCompound([...lumpsOf(target.shape), ...pieces, ...pins]), ...(unkeyed ? { note: `joints with no dowel: ${unkeyed}` } : {}) };
-}
-
-/** A flat joint through `o` with normal `n`, pointing from the first piece into the second; `within` keeps one part of the plane. A point of it is told by two numbers. */
-function flatJoint(o, n, within = () => true) {
-  const k = [0, 1, 2].reduce((best, i) => (Math.abs(n[i]) < Math.abs(n[best]) ? i : best), 0);
-  const e = [0, 1, 2].map((i) => (i === k ? 1 : 0) - n[k] * n[i]), len = Math.hypot(...e);
-  const u = e.map((x) => x / len);
-  const v = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]];
-  const dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2], from = (p) => p.map((x, i) => x - o[i]);
-  return {
-    on: (p) => Math.abs(dot(from(p), n)) < 1e-3 && within(p),
-    to2d: (p) => [dot(from(p), u), dot(from(p), v)],
-    from2d: ([x, y]) => o.map((c, i) => c + u[i] * x + v[i] * y),
-    way: () => n,
-  };
-}
-
-/** The joint between a slice and the core: the part of the core's round face within `half` of the angle `mid`. It is told unrolled: round the face, and along the axis. */
-function roundJoint(a, centre, radius, mid, half) {
-  const [u, v] = [(a + 1) % 3, (a + 2) % 3];
-  const turned = (p) => { const d = Math.atan2(p[v] - centre[v], p[u] - centre[u]) - mid; return Math.atan2(Math.sin(d), Math.cos(d)); };
-  return {
-    on: (p) => Math.abs(Math.hypot(p[u] - centre[u], p[v] - centre[v]) - radius) < 1e-3 && Math.abs(turned(p)) <= half + 1e-4,
-    to2d: (p) => [turned(p) * radius, p[a]],
-    from2d: ([x, y]) => { const p = [0, 0, 0], q = mid + x / radius; p[a] = y; p[u] = centre[u] + radius * Math.cos(q); p[v] = centre[v] + radius * Math.sin(q); return p; },
-    way: (p) => { const d = [0, 0, 0], r = Math.hypot(p[u] - centre[u], p[v] - centre[v]); d[u] = (p[u] - centre[u]) / r; d[v] = (p[v] - centre[v]) / r; return d; },
-  };
+  return keyed(op, target, t, cells, joins, []);
 }
 
 /**
- * The area where two pieces touch, from the triangles of one of them that lie on the joint; null where none does. `spots(room)` are the places on it at least `room` in from its edge: a grid over it, and the middles
- * of the triangles and of the edges inside it, which find a wall too narrow for the grid.
+ * Dowels for the joints of a split, the holes cut, and the pieces stood apart beside the body (`splitGrid`, `splitDrawn`). A joint names two pieces and the face they share; with `strokes` it is a joint of a drawn cut,
+ * whose face may be only partly shared, and a drawn line with no joint of its own has cut nothing.
  */
-function jointArea(mesh, joint) {
-  const at = (i) => [mesh.vertices[3 * i], mesh.vertices[3 * i + 1], mesh.vertices[3 * i + 2]];
-  const tris = [], edges = new Map();
-  for (let i = 0; i < mesh.triangles.length; i += 3) {
-    const p = [0, 1, 2].map((k) => at(mesh.triangles[i + k]));
-    if (!p.every(joint.on)) continue;
-    const q = p.map(joint.to2d);
-    tris.push(q);
-    for (let k = 0; k < 3; k++) {
-      const [s, e] = [q[k], q[(k + 1) % 3]];
-      const key = [s, e].map((c) => `${c[0].toFixed(3)},${c[1].toFixed(3)}`).sort().join("|"); // (two faces have their own points along a shared side)
-      const had = edges.get(key);
-      if (had) had.n++;
-      else edges.set(key, { s, e, n: 1 });
-    }
+function keyed(op, target, t, cells, joins, strokes) {
+  const meshes = new Map(); // (a piece is meshed once, before any hole is cut in it)
+  const meshOf = (c) => { if (!meshes.has(c)) meshes.set(c, c.shape.mesh({ tolerance: 0.05, angularTolerance: 0.3 })); return meshes.get(c); };
+  // (is there material all round a hole of this size: `room` out from the line, `depth` each way from the joint)
+  const solidRound = (p, d, room, depth) => measureVolume(t.clone().intersect(makeCylinder(room, 2 * depth, p.map((x, k) => x - d[k] * depth), d))) >= 0.98 * 2 * Math.PI * room * room * depth;
+  const { placed, used, unkeyed } = placeDowels(joins, op.dowel, { meshOf, solidRound });
+  const cylinder = (h) => makeCylinder(h.r, h.len, h.from, h.d);
+  const pins = placed.map(cylinder);
+  for (const c of cells.values()) if (c.holes.length) c.holes = c.holes.map(cylinder);
+  for (const c of cells.values()) if (c.holes.length) c.shape = c.shape.cut(makeCompound(c.holes));
+  const pieces = [...cells.values()].flatMap((c) => lumpsOf(c.shape).map((lump) => lump.translate(c.move)));
+  const loose = strokes.filter((_, i) => !used.has(i)).length;
+  const notes = [...(unkeyed ? [`joints with no dowel: ${unkeyed}`] : []), ...(loose ? [`lines that cut nothing: ${loose}`] : [])];
+  return { kind: "solid", shape: makeCompound([...lumpsOf(target.shape), ...pieces, ...pins]), ...(notes.length ? { note: notes.join("; ") } : {}) };
+}
+
+/** A solid without the loose faces a splitter leaves inside it (a drawn line that stopped part way through). */
+function withoutInner(shape) {
+  const oc = getOC(), shells = shellsOf(shape);
+  const outer = shells.filter((s) => s.wrapped.Orientation() !== oc.TopAbs_Orientation.TopAbs_INTERNAL);
+  if (outer.length === shells.length) return shape;
+  const make = new oc.BRepBuilderAPI_MakeSolid();
+  try {
+    for (const s of outer) make.Add(oc.TopoDS.Shell(s.wrapped));
+    return cast(make.Solid());
+  } finally { make.delete(); }
+}
+
+/**
+ * Cuts drawn on the part (`dec_split_screen`): each line's points, and the way the person was looking; each side of a line is a flat face run that way right through the body, and the body is split by all of them
+ * together, so lines that only separate a piece between them do. The pieces stand beside the body, moved out from its middle.
+ */
+function splitDrawn(op, { target, t, b, size, spread }) {
+  const { quads, planes, unit } = strokeCuts(op.draw, b.min, 2 * Math.hypot(...size) + 10);
+  const dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2], less = (p, q) => p.map((x, i) => x - q[i]);
+  const faces = quads.map((q) => makePolygon(q));
+  if (!faces.length) throw new Error("draw a line on the part first");
+  const oc = getOC();
+  const splitter = new oc.BRepAlgoAPI_Splitter(), args = new oc.NCollection_List_TopoDS_Shape(), tools = new oc.NCollection_List_TopoDS_Shape();
+  let made;
+  try {
+    args.Append(t.wrapped);
+    for (const f of faces) tools.Append(f.wrapped);
+    splitter.SetArguments(args);
+    splitter.SetTools(tools);
+    splitter.Build();
+    if (!splitter.IsDone() || splitter.HasErrors()) throw new Error("the part could not be cut along those lines");
+    made = cast(splitter.Shape());
+  } finally { args.delete(); tools.delete(); splitter.delete(); }
+  const solids = solidsOf(made).filter((s) => measureVolume(s) > 1e-6).map(withoutInner);
+  if (solids.length > 512) throw new Error("that is more than 512 pieces: use a bigger piece size");
+  if (op.inplace) { // (the Part cutter, `dec_part_cutter`: the pieces stay where they are, in the place of the body)
+    if (solids.length < 2) throw new Error("that line does not cut through the part");
+    const others = lumpsOf(target.shape).filter((lump) => !(op.body && t !== target.shape ? lump.wrapped.IsSame(t.wrapped) : true));
+    return { kind: "solid", shape: makeCompound([...others, ...solids]) };
   }
-  if (!tris.length) return null;
-  const rim = [...edges.values()].filter((x) => x.n === 1);
-  const inward = ([x, y]) => Math.min(...rim.map(({ s, e }) => {
-    const dx = e[0] - s[0], dy = e[1] - s[1], f = Math.max(0, Math.min(1, ((x - s[0]) * dx + (y - s[1]) * dy) / (dx * dx + dy * dy || 1)));
-    return Math.hypot(x - s[0] - f * dx, y - s[1] - f * dy);
+  const middle = [0, 1, 2].map((i) => (b.min[i] + b.max[i]) / 2), back = unit(op.draw[0].d).map((x) => -x);
+  const at = [];
+  const cells = new Map(solids.map((shape, i) => {
+    const box = bounds(shape), c = [0, 1, 2].map((k) => (box.min[k] + box.max[k]) / 2);
+    const under = at.filter((q) => Math.hypot(...less(q, c)) < spread / 2).length; // (a plug and its ring share a middle: the later one is drawn out toward the person)
+    at.push(c);
+    const move = c.map((x, k) => (x - middle[k]) * 0.35 + back[k] * under * (spread + size.reduce((s, v, j) => s + v * Math.abs(back[j]), 0)));
+    move[0] += size[0] * 1.3 + 20;
+    return [i, { shape, move, holes: [], boxes: [] }];
   }));
-  const inside = ([x, y]) => tris.some(([a, b, c]) => {
-    const side = (p, q) => (q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (x - p[0]);
-    const s = [side(a, b), side(b, c), side(c, a)];
-    return s.every((v) => v >= -1e-9) || s.every((v) => v <= 1e-9);
-  });
-  return {
-    spots(room) {
-      const lo = [Infinity, Infinity], hi = [-Infinity, -Infinity];
-      for (const t of tris) for (const q of t) for (let k = 0; k < 2; k++) { lo[k] = Math.min(lo[k], q[k]); hi[k] = Math.max(hi[k], q[k]); }
-      const out = [];
-      const take = (p) => { const clear = inward(p); if (clear >= room - 1e-6) out.push({ at: p, clear }); };
-      const step = [0, 1].map((k) => (hi[k] - lo[k]) / 48);
-      for (let i = 0; i < 48; i++) for (let j = 0; j < 48; j++) { const p = [lo[0] + (i + 0.5) * step[0], lo[1] + (j + 0.5) * step[1]]; if (inside(p)) take(p); }
-      for (const [a, b, c] of tris) take([(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3]);
-      for (const { s, e, n } of edges.values()) if (n > 1) take([(s[0] + e[0]) / 2, (s[1] + e[1]) / 2]);
-      // away from the very edge, where the joint is wide enough for that
-      const most = out.reduce((m, q) => Math.max(m, q.clear), 0), keep = Math.max(room, Math.min(most * 0.6, 3 * room));
-      return out.filter((q) => q.clear >= keep - 1e-6);
-    },
-  };
+  const joins = [];
+  for (const { joint, lines } of planes) for (const [i, from] of cells) for (const [j, to] of cells) if (i !== j) joins.push({ from, to, joint, face: "from", pair: true, lines });
+  return keyed(op, target, t, cells, joins, op.draw);
 }
 
 /** The pieces of a pie-sliced body and where they join (`splitGrid`). */
@@ -6085,20 +6044,30 @@ function lonePiece(op, from, ctx) {
   const own = from.faceNames.find((m) => m.name === ref.name) ?? from.faceNames.find((m) => m.also?.includes(ref.name));
   if (!own || ![...all.faces, ...all.kin].some((m) => m !== own)) return null;
   // (a point on the rim of the piece, as the middle of the face before a cut at its middle can be, says nothing for it)
-  return pickedPiece(ref, from.shape, [own]) && !onRim(ref, from.shape, own) ? null : { op, doubt: UNSURE_PIECES };
+  // (steps are numbered as they are made: a cut numbered after this step that divides the face before it was put into the history after the face was picked)
+  const later = [own, ...all.kin].some((m) => (m.split ?? []).some(([face, by]) => (face === ref.name || face === own.name) && madeAt(by) > madeAt(op.id)));
+  return !later && pickedPiece(ref, from.shape, [own]) && !onRim(ref, from.shape, own) ? null : { op, doubt: UNSURE_PIECES };
 }
+/** The number in an op's id that says when its step was made (NaN, which is never more or less than another, for an id with none). */
+const madeAt = (id) => Number(/_(\d+)(?!.*_\d)/.exec(id)?.[1] ?? NaN);
 /** Whether walls of the step's size on its axis stand along the stretch the step's wall had with a gap between them: the wall it was made on is in two. */
 function wallInTwo(shape, ref) {
   const tol = 1e-3, ax = ref.axis;
-  if (ref.dir || !ref.center || !(ref.hi - ref.lo > tol)) return false;
+  if (!ref.center || !(ref.hi - ref.lo > tol)) return false;
+  // (`n`: the way the wall's axis runs, a world axis or, on a turned body, `ref.dir`; the heights are measured along it)
+  const size = ref.dir ? Math.hypot(...ref.dir.map(Number)) : 1;
+  const n = ref.dir ? ref.dir.map((v) => Number(v) / size) : [0, 1, 2].map((i) => (i === ax ? 1 : 0));
+  const along = (p) => p[0] * n[0] + p[1] * n[1] + p[2] * n[2];
   const spans = [];
   for (const f of facesOf(shape)) {
     if (f.geomType !== "CYLINDRE") continue;
     const cyl = f._geomAdaptor().Cylinder(), loc = cyl.Axis().Location(), dir = cyl.Axis().Direction();
     const d = [dir.X(), dir.Y(), dir.Z()], l = [loc.X(), loc.Y(), loc.Z()];
-    if (Math.abs(Math.abs(d[ax]) - 1) > 1e-6 || Math.abs(cyl.Radius() - ref.radius) > tol || [0, 1, 2].some((i) => i !== ax && Math.abs(l[i] - ref.center[i]) > tol)) continue;
-    const [lo, hi] = f.boundingBox.bounds;
-    if (Math.min(hi[ax], ref.hi) - Math.max(lo[ax], ref.lo) > tol) spans.push([lo[ax], hi[ax]]);
+    const from = l.map((v, i) => v - ref.center[i]), k = along(from);
+    if (Math.abs(Math.abs(along(d)) - 1) > 1e-6 || Math.abs(cyl.Radius() - ref.radius) > tol || from.some((v, i) => Math.abs(v - k * n[i]) > tol)) continue;
+    // (a face's own length along its axis: its box does not say it for a tilted one, `axisEnds`)
+    const uv = f.UVBounds, ends = [uv.vMin, uv.vMax].map((v) => along(l) + Math.sign(along(d)) * v).sort((a, b) => a - b);
+    if (Math.min(ends[1], ref.hi) - Math.max(ends[0], ref.lo) > tol) spans.push(ends);
   }
   spans.sort((a, b) => a[0] - b[0]);
   let end = -Infinity, parts = 0;
@@ -6362,7 +6331,8 @@ export function compile(graph, quick = false, enough = null) {
       if (value.kind === "solid") {
         // which bodies the result has, by the markers of the body it was made from (moved with it if this was a move)
         const from = op.target ? results.get(op.target)?.value : null;
-        let prev = value.tf ? moveMarkers(from?.markers ?? [], value.tf) : from?.markers ?? [];
+        const had = value.renamed ?? from?.markers ?? [];
+        let prev = value.tf ? moveMarkers(had, value.tf) : had;
         const extras = (op.others ?? []).map((id) => results.get(id)).filter((r) => r && (!r.error || r.passed) && r.value.kind === "solid").map((r) => r.value); // (a join: the bodies of the other chains keep their names and their faces' names)
         if (extras.length) prev = [...prev, ...extras.flatMap((v) => v.markers ?? [])];
         const before = prev.map((m) => m.id); // (the bodies there were before this step, for the names of their faces: `nameFaces`)

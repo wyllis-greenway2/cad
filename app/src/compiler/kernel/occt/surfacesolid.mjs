@@ -1,6 +1,6 @@
 // An exact solid from the faces the file doctor recognised in a mesh (`dec_mesh_restore`): each face is made on its true surface, bounded by the lines and circles where it meets the next, and the faces are sewn.
 // Throws when a boundary is neither a line nor a circle, or the result is not a valid solid near the mesh's volume: the caller says so, and the mesh stays as it was.
-import { getOC, cast, measureVolume, measureArea } from "replicad";
+import { getOC, cast, measureVolume, measureArea, makeBSplineApproximation } from "replicad";
 import { restore, volume } from "../../meshrestore/restore.ts";
 import { mergedShells } from "../../meshrestore/merge.ts";
 import { withCavity } from "./topo.mjs";
@@ -73,7 +73,7 @@ function solidOfSurfaces(vertices, triangles, faces) {
       const j = owner.get(`${corner(t, (k + 1) % 3)},${corner(t, k)}`), w = j === undefined ? null : faces[j].surface;
       if (w?.type !== "plane" || Math.abs(dot(w.a, c.a)) > 1e-6) continue;
       const apart = round(Math.abs(dot(sub(c.o, w.o), w.a)));
-      if (apart !== c.r && Math.abs(apart - c.r) < Math.max(0.002, 5e-4 * c.r)) c.r = apart;
+      if (apart !== c.r && Math.abs(apart - c.r) < Math.max(0.0002, 5e-4 * c.r)) c.r = apart; // (rounding noise only: a small round made with a slight kink, 0.001 mm off, was forced smooth, and a chamfer beside it then never finished)
     }
   });
   // every corner is put on the surfaces that meet there, to the last figure: the edges are drawn through the corners, and from corners rounded off a circle came out 0.00001 mm from its round (radius 3.99999 for 4),
@@ -97,11 +97,13 @@ function solidOfSurfaces(vertices, triangles, faces) {
     if (e) return e;
     const pts = chain.map((v) => P[v]);
     const circle = circleOf(pts, faces[i].surface, faces[j].surface, tol);
-    if (closed) {
-      if (!circle) throw new Error("a boundary between two faces is not a circle"); // i18n:ok not shown
+    const along = unit(sub(pts.at(-1), pts[0]));
+    if (!circle && (closed || !pts.every((p) => len(cross(sub(p, pts[0]), along)) <= tol))) {
+      e = curveEdge(pts, faces[i].surface, faces[j].surface);
+    } else if (closed) {
       e = new oc.BRepBuilderAPI_MakeEdge(new oc.gp_Circ(new oc.gp_Ax2(pnt(circle.c), dir(circle.a), dir(seamOf(circle.a))), circle.r)).Edge();
     } else {
-      const a = pts[0], b = pts.at(-1), along = unit(sub(b, a));
+      const a = pts[0], b = pts.at(-1);
       if (circle) {
         const mid = pts.length > 2 ? pts[pts.length >> 1] : add(circle.c, mul(unit(sub(mul(add(a, b), 0.5), circle.c)), circle.r));
         // (an arc of the circle with the seam every round on this axis has, run from `a` through `mid` to `b`: made from the three points alone it was measured from `a`, and a pulled corner round did not join up)
@@ -110,12 +112,22 @@ function solidOfSurfaces(vertices, triangles, faces) {
         // (only where both ends are on the circle to the last figures: an arc made this way ends on the circle, not at the corner, and the outline would not close)
         const on = (p) => { const d = sub(p, circle.c), h = dot(d, unit(circle.a)); return Math.hypot(h, len(sub(d, mul(unit(circle.a), h))) - circle.r) < 1e-8; };
         e = new oc.BRepBuilderAPI_MakeEdge((on(a) && on(b) ? new oc.GC_MakeArcOfCircle(full, pnt(a), pnt(b), true) : new oc.GC_MakeArcOfCircle(pnt(a), pnt(mid), pnt(b))).Value()).Edge();
-      } else if (pts.every((p) => len(cross(sub(p, a), along)) <= tol)) {
-        e = new oc.BRepBuilderAPI_MakeEdge(pnt(a), pnt(b)).Edge();
-      } else throw new Error("a boundary between two faces is neither a line nor a circle"); // i18n:ok not shown
+      } else e = new oc.BRepBuilderAPI_MakeEdge(pnt(a), pnt(b)).Edge();
     }
     made.set(key, e);
     return e;
+  }
+
+  /** A boundary that is neither straight nor round (a flat cutting a cone or a cylinder at a slant, as the flats of a nut cut its bevel): a smooth curve through many points that lie on both surfaces. */
+  function curveEdge(pts, one, two) {
+    // (two surfaces fitted a hair apart, or only touching, have no curve in common: the line midway between them is taken while they are within the tolerance of each other)
+    const both = (p) => { let q = p; for (let n = 0; n < 60; n++) q = onto(two, onto(one, q)); const other = onto(one, q); if (len(sub(other, q)) > tol || len(sub(q, p)) > 8 * tol + 0.3 * len(sub(pts[1], pts[0]))) throw new Error("a boundary between two faces could not be followed"); return mul(add(q, other), 0.5); }; // i18n:ok not shown
+    const through = [pts[0]];
+    for (let k = 1; k < pts.length; k++) {
+      for (let n = 1; n < 6; n++) through.push(both(add(pts[k - 1], mul(sub(pts[k], pts[k - 1]), n / 6))));
+      through.push(pts[k]);
+    }
+    return makeBSplineApproximation(through, { tolerance: 1e-6 }).wrapped;
   }
 
   /** The loops round a face, each a list of edges. */
@@ -200,14 +212,16 @@ function solidOfSurfaces(vertices, triangles, faces) {
   faces.forEach((f, i) => {
     const loops = loopsOf(i), s = f.surface;
     if (!loops.length && s.type === "sphere") { solids.push(cast(new oc.BRepPrimAPI_MakeSphere(pnt(s.o), s.r).Shape())); return; }
-    const mended = (face) => { const fix = new oc.ShapeFix_Face(face); fix.Perform(); fix.FixOrientation(); return fix.Face(); };
+    // (the kernel's repair of a face crashes on some outlines: the face then stands as made, and the solid is checked as every one is)
+    const mended = (face) => { try { const fix = new oc.ShapeFix_Face(face); fix.Perform(); fix.FixOrientation(); return fix.Face(); } catch { return face; } };
     // the face with its outlines walked as the mesh has them, or the other way: the wrong one is the rest of the surface (or has no area the right way), and the mesh's area says which
     const made = (turned) => {
       if (s.type === "torus") return mended(ringFace(f));
       const band = bandFace(f);
       if (band) return mended(band);
       const wire = (l) => (turned ? oc.TopoDS.Wire(wireOf(l).Reversed()) : wireOf(l));
-      const mk = s.type === "plane" ? new oc.BRepBuilderAPI_MakeFace(wire(loops[0]), true) : new oc.BRepBuilderAPI_MakeFace(surfaceOf(s, f), wire(loops[0]), true);
+      const mk = s.type === "plane" ? new oc.BRepBuilderAPI_MakeFace(new oc.gp_Pln(pnt(s.o), dir(s.a)), wire(loops[0]), true) : // (the plane is given: found from a curved outline it was not found, and no face was made)
+        new oc.BRepBuilderAPI_MakeFace(surfaceOf(s, f), wire(loops[0]), true);
       for (const l of loops.slice(1)) mk.Add(wire(l));
       return mended(mk.Face());
     };
@@ -259,6 +273,17 @@ function turnedBack(solid, [x, y, z]) {
   return cast(new oc.BRepBuilderAPI_Transform(solid.wrapped, t, true).Shape());
 }
 
+/** What the drawn surface of a solid holds: the volume of its triangles. */
+function drawnVolume(solid) {
+  const [lo, hi] = solid.boundingBox.bounds, size = len(sub(hi, lo));
+  const m = solid.mesh({ tolerance: size * 0.001, angularTolerance: 0.2 });
+  const at = (k) => { const v = 3 * m.triangles[k]; return [m.vertices[v] - lo[0], m.vertices[v + 1] - lo[1], m.vertices[v + 2] - lo[2]]; };
+  let six = 0;
+  for (let k = 0; k + 2 < m.triangles.length; k += 3) six += dot(at(k), cross(at(k + 1), at(k + 2)));
+  try { getOC().BRepTools.Clean(solid.wrapped, true); } catch { /* nothing to free */ }
+  return Math.abs(six / 6);
+}
+
 /** The solids of an import step the file doctor was applied to: one for each shell. `off`: the curved surfaces the person kept flat, by their numbers. */
 export function restoredSolids(data, off) {
   const m = mergedShells(data);
@@ -286,6 +311,9 @@ function squareSolids(m, off) {
     });
     const meant = Math.abs(volume(fine)), got = solids.reduce((sum, x) => sum + measureVolume(x), 0);
     if (!(Math.abs(got - meant) < 0.01 * meant)) throw new Error(`the solid's volume is ${got}, the mesh's ${meant}`); // i18n:ok not shown
+    // (the volume above is the kernel's own reckoning: a face that stands for more of its surface than it should has the right one and is drawn wrong, so what is drawn is held to it too)
+    const shown = solids.reduce((sum, x) => sum + drawnVolume(x), 0);
+    if (!(Math.abs(shown - meant) < 0.03 * meant)) throw new Error(`the solid draws as ${shown}, the mesh holds ${meant}`); // i18n:ok not shown
     return solids;
   } catch (x) {
     console.warn("the file doctor:", x);

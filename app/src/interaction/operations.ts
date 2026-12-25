@@ -52,6 +52,7 @@ import { bodySizes } from "./scalepoint.ts";
 import { featureAsked, roundNotFeature, mirrorFor, featureParam } from "./featurerepeat.ts";
 import type { FeatureAsk } from "./featurerepeat.ts";
 import { outlineText } from "./engine.ts";
+import { planeForDrawing } from "./tools.ts";
 
 /** The smallest fillet, chamfer or hollow wall a step is made with (a hollow of 0.001 mm came back as the body unchanged, with no word, in the sweep of `in_2472`): a drag that lets go at a thousandth of a millimetre made two steps that the kernel could not finish (`model_88`, `in_2457`-range). */
 export const MIN_ROUND_MM = 0.01;
@@ -1140,7 +1141,9 @@ function roundPullOf(scene: Scene, c: NonNullable<Op["curved"]>, wall: Ref): Op[
 const stableEdges = (scene: Scene, refs: readonly Ref[]): Record<string, string> => {
   const lines = refs.map((r) => { const p = scene.parts[r]; return p?.kind === "line" && p.stable ? p : undefined; });
   const others = lines.map((p) => (p?.stableOthers ?? []).join(" "));
-  return lines.some(Boolean) ? { enames: lines.map((p) => p?.stable ?? "").join(";"), ecuts: lines.map((p) => (p ? cutsSaid(p) : "")).join(";"), ...(others.some(Boolean) ? { eothers: others.join(";") } : {}) } : {};
+  // (`eranked`: how many pieces the line of a ranked name was in, `passedOn`)
+  const ranked = lines.map((p) => p?.ranked ?? "");
+  return lines.some(Boolean) ? { enames: lines.map((p) => p?.stable ?? "").join(";"), ecuts: lines.map((p) => (p ? cutsSaid(p) : "")).join(";"), ...(ranked.some(Boolean) ? { eranked: ranked.join(";") } : {}), ...(others.some(Boolean) ? { eothers: others.join(";") } : {}) } : {};
 };
 /** The whole round wall (a post or a hole along a world axis) of a face of the body, or none (a piece of a wall, a fillet, a turned wall about a tilted axis): what the Mover can carry by its own surface. */
 /** How the body of a part of a body stands: `moved`, it has been moved or turned since it was made (its sketch is where it was drawn, not where the body is); `mated`, a standing mate holds it. Null for what is no part of a body. */
@@ -1184,6 +1187,16 @@ function wholeWall(p: Part, scene?: Scene): Curved | null {
   for (let i = 0; i + 8 < p.mesh.length; i += 9) { const a: Vec3 = [p.mesh[i]!, p.mesh[i + 1]!, p.mesh[i + 2]!]; area += Math.hypot(...cross(sub([p.mesh[i + 3]!, p.mesh[i + 4]!, p.mesh[i + 5]!], a), sub([p.mesh[i + 6]!, p.mesh[i + 7]!, p.mesh[i + 8]!], a))) / 2; }
   if (!(hi > lo) || Math.abs(area - 2 * Math.PI * p.radius * (hi - lo)) > 0.03 * area) return null;
   return { axis: p.round.axis, ...(p.round.dir ? { dir: p.round.dir } : {}), center: p.round.center, radius: p.radius, lo, hi, convex: p.round.convex };
+}
+/**
+ * A picked face as the whole round wall a step of the Mover carries (Pick again, `repick.ts`): the numbers that say which wall, or null when it is no whole round wall. The step keeps its move.
+ */
+export function wallSaid(scene: Scene, ref: Ref): Record<string, string | number> | null {
+  const p = scene.parts[ref];
+  const c = p ? wholeWall(p, scene) : null;
+  if (!c) return null;
+  const name = p?.kind === "plane" ? p.stable : undefined;
+  return { cax: c.axis, ...(c.dir ? { cdx: c.dir[0], cdy: c.dir[1], cdz: c.dir[2] } : {}), ccx: c.center[0], ccy: c.center[1], ccz: c.center[2], cr: c.radius, clo: c.lo, chi: c.hi, cconvex: c.convex ? 1 : 0, ...(name ? { fname: name, fcuts: cutsSaid(p) } : {}), ...bodyOfParts(scene, [ref]) };
 }
 /** The steps that end the list: rounds and chamfers, the pulls and hollows made before them (`early`) and, between them, a whole-body move, turn or scale, which is no change to the body's shape (`dec_rounds_belong_to_edges` stage 1: "and moves"; `compiler/graph.ts`, `floatRounds`, makes the pull before the rounds: a pull of a round wall that has a lasting name also before the moves and turns that stand after the rounds, which stay where they are, `in_2977`; so is a pull of a flat face that has one, `in_2992`). */
 export function roundsTail(steps: readonly Step[]): Step[] {
@@ -1284,12 +1297,14 @@ function figureCommand(scene: Scene, op: Op, turns: { axis: 0 | 1 | 2; angle: nu
 const rotTarget = (scene: Scene, op: Op): Angles => { const cur = turnAngles(scene, op); return cur.map((c, i) => (typedNumber(op.rot[i]!) ?? c)) as Angles; };
 
 /** A step of the move, turn or scale of one body of several: it names the body (`body`); the sketches of the step that made the body go with it (`carries`), the others stay. */
-function forBody(cmd: Command | null, id: string | null, carries: boolean, centre: Vec3 | null = null): Command | null {
+function forBody(cmd: Command | null, id: string | null, carries: boolean, centre: Vec3 | null = null, box: readonly Vec3[] | null = null): Command | null {
   if (!cmd) return cmd;
   if (cmd.type === "batch") {
     let first: string | undefined; // (the turns made together are all about the middle the body had before the first of them)
+    let placed = false; // (only the first of them says where the body was: the later ones find it turned)
     const kept = cmd.commands.filter((c) => carries || c.type === "addStep").map((c) => {
-      const one = forBody(c, id, carries, centre);
+      const one = forBody(c, id, carries, centre, placed ? null : box);
+      if (c.type === "addStep") placed = true;
       if (one?.type === "addStep" && one.step.params.rx !== undefined && (one.step.type === "rotate" || one.step.type === "scale")) {
         first ??= one.step.id;
         if (first !== one.step.id) return { ...one, step: { ...one.step, params: { ...one.step.params, rr: first } } };
@@ -1303,7 +1318,9 @@ function forBody(cmd: Command | null, id: string | null, carries: boolean, centr
   // a turn or a scale about a point: the point is kept as how far it is from the middle of the body's box (`rx`, `ry`, `rz`), so the step still turns about the same place of the body when the sketch that made it is moved (`dec_sketch_body_link`, `in_2862`)
   const rel: Record<string, number> = centre && (cmd.step.type === "rotate" || cmd.step.type === "scale") && rest.px !== undefined
     ? { rx: round6(Number(rest.px) - centre[0]), ry: round6(Number(rest.py) - centre[1]), rz: round6(Number(rest.pz) - centre[2]) } : {};
-  return { ...cmd, step: { ...cmd.step, params: { ...rest, ...(carries && _f !== undefined ? { follow: _f } : {}), ...rel, ...(id ? { body: id } : {}) } } };
+  // (the box the body has as the step is made, then the box of all the bodies (`box`: the four corners, min and max of each): should its name later go to another piece of a cut body, the step stays with this one, `pickedBody`)
+  const at: Record<string, string> = id && box && (cmd.step.type === "move" || cmd.step.type === "rotate" || cmd.step.type === "scale") ? { pbox: box.flat().map(round6).join(" ") } : {};
+  return { ...cmd, step: { ...cmd.step, params: { ...rest, ...(carries && _f !== undefined ? { follow: _f } : {}), ...rel, ...at, ...(id ? { body: id } : {}) } } };
 }
 const round6 = (v: number): number => Math.round(v * 1e6) / 1e6;
 /** A preview of an extrusion is marked so that the kernel may draw it without the boolean (`in_1064`): the picture of a figure beside a body is the picture of it fused; the step made for good is not marked. */
@@ -1316,7 +1333,7 @@ const lockedSteps = (c: Command, locked: number): Command => (c.type === "addSte
 export function opCommand(scene: Scene, op: Op, opts: { preview?: boolean; /** the step as the operation has it, with the pieces of its figure as they are (the picture while a size is set) */ raw?: boolean } = {}): Command | null {
   // one place for every step made from drawn figures (extrude, revolve, loft, sweep): a figure that has sides cut from the body's edges is drawn again as sketch lines before the step is made, so no operation has to remember it (`in_2217`)
   const c = opCommandCore(scene, op, opts);
-  const made = c && !opts.raw ? materializedSteps(scene, c) : c;
+  const made = c && !opts.raw ? materializedSteps(scene, c, planeForDrawing) : c;
   const kept: Command | null = op.locked === undefined || !made ? made : made.type === "setStepParams" ? { ...made, params: { ...made.params, locked: op.locked ? 1 : 0 } } : lockedSteps(made, op.locked ? 1 : 0);
   return kept && !opts.raw && !opts.preview ? withWallLock(scene, op, kept) : kept;
 }
@@ -1352,7 +1369,14 @@ function opCommandCore(scene: Scene, op: Op, opts: { preview?: boolean; /** the 
   if (which?.kind === "body" && (which.ref === BODY_OBJECT || !which.id)) return forBody(opCommandOf(scene, op, opts), null, true, bodyCentre(scene, which.ref)); // (the one body: no name, but its pivot is kept relative too)
   if (which?.kind !== "body") return opCommandOf(scene, op, opts);
   // the sketches that made a body go with it, and what is drawn on its faces; the other bodies' stay
-  return forBody(opCommandOf(scene, { ...op, carryOnly: which.id }, opts), which.id ?? null, true, bodyCentre(scene, which.ref));
+  return forBody(opCommandOf(scene, { ...op, carryOnly: which.id }, opts), which.id ?? null, true, bodyCentre(scene, which.ref), pickedBoxes(scene, which.bbox));
+}
+/** The box of a body and the box of all the bodies, as a step keeps them (`pbox`). */
+function pickedBoxes(scene: Scene, own: { min: Vec3; max: Vec3 } | undefined): Vec3[] | null {
+  if (!own) return null;
+  const all = Object.values(scene.parts).flatMap((p) => (p.kind === "body" && p.bbox ? [p.bbox] : []));
+  const end = (side: "min" | "max"): Vec3 => [0, 1, 2].map((i) => Math[side](...all.map((b) => b[side][i]!))) as unknown as Vec3;
+  return [own.min, own.max, end("min"), end("max")];
 }
 function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: boolean } = {}): Command | null {
   // the body dragged free: one move by a vector, with the sketches of the body carried by the same (`in_291`)
@@ -1439,7 +1463,7 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
     // separate figures selected together are extruded in one go but each is a step, and so a body, of its own, with its own height (`in_353`); a hole inside a figure stays with it
     const figs0 = figuresOf({ id, type: "extrude", parts: op.parts, params: op.figs ?? {} });
     // a figure made partly of the body's edges is drawn again as lines and arcs of its own when the step is made, so the step does not depend on the body's edges (`dec_body_edge_pieces`, `in_1365`); a preview keeps the pieces
-    const copy = opts.raw ? null : materializeFigures(scene, figs0);
+    const copy = opts.raw ? null : materializeFigures(scene, figs0, planeForDrawing);
     const figs = copy ? copy.figs : figs0;
     const drawnFirst = (c: Command): Command => (copy ? { type: "batch", commands: [...copy.commands, c] } : c);
     const { holes: _h, also: _a, cut: _c, rim: _r, ...rest00 } = op.figs ?? {};

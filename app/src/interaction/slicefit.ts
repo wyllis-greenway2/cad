@@ -42,16 +42,20 @@ function hull(points: P[]): P[] {
 }
 
 /** The side of the smallest square the shape goes in; stops looking once it is within `enough`. */
-function square(points: P[], enough: number): number {
-  const h = hull(points);
-  let best = Infinity;
-  for (let d = 0; d < 90 && best > enough; d += 1) {
+export function squareSide(points: readonly P[], enough: number): number {
+  const h = hull([...points]);
+  if (!h.length) return 0;
+  const side = (d: number): number => {
     const c = Math.cos((d * Math.PI) / 180), s = Math.sin((d * Math.PI) / 180);
     let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
     for (const [x, y] of h) { const a = c * x + s * y, b = c * y - s * x; a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, b); b1 = Math.max(b1, b); }
-    best = Math.min(best, Math.max(a1 - a0, b1 - b0));
-  }
-  return h.length ? best : 0;
+    return Math.max(a1 - a0, b1 - b0);
+  };
+  let best = Infinity, at = 0;
+  for (let d = 0; d < 90 && best > enough; d++) { const v = side(d); if (v < best) { best = v; at = d; } }
+  // a degree is a few millimetres on a long slice: looked at more finely about the best one
+  for (let k = -19; k <= 19 && best > enough; k++) best = Math.min(best, side(at + k / 20));
+  return best;
 }
 
 const known = new WeakMap<Outline, Map<string, boolean>>();
@@ -74,7 +78,7 @@ export function slicesFit(outline: Outline, n: number, turn: number, core: numbe
       for (const p of part) if (core <= 0 || Math.hypot(p[0], p[1]) >= core - 1e-6) { points.push(p); beyond = true; }
     }
     if (core > 0 && beyond) for (let k = 0; k <= 8; k++) points.push([core * Math.cos(a0 + (theta * k) / 8), core * Math.sin(a0 + (theta * k) / 8)]); // (the round inner side)
-    fit = square(points, max + 0.01) <= max + 0.01;
+    fit = squareSide(points, max + 0.01) <= max + 0.01;
   }
   if (mine.size > 2000) mine.clear();
   mine.set(key, fit);

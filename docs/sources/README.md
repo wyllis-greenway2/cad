@@ -542,3 +542,25 @@ All `searched`; pages not opened. 245 addresses, one per row of `niche_pain.md`,
 | Source | Status | Used for | Recorded in |
 |---|---|---|---|
 | apps.shopify.com/shapediver-3d-configurators; capterra.com (ShapeDiver); eyedex.co; amaspace.co; 3dlook.ai/pricing; saaspartout.com; zedaq.ai; dev.to (arkadiuss); makerworld.com/en/faq; printport3d.com; sellthatprint.com; windowsforum.com | searched | existing configurators, marketplaces, body measuring | `idea_list.md` |
+
+## Cost calculators and quoting (`in_3515`, 2026-12-25)
+
+| Source | Status | Used for | Recorded in |
+|---|---|---|---|
+| sanix3d.com; layermath.com; uscalculators.com; 3dprintcostcalc.com; tools.creative3dp.com; 3dprintforce.com; resincalc.com; print-calc.com; printcents.com | searched | existing cost and quote tools | `idea_list.md` |
+
+## Cutting out a picture's subject (`q_photo_to_cad`, `prototypes/line-art`)
+
+| Source | Status | Rights | Used for | Recorded in |
+|---|---|---|---|---|
+| npm `@flatsolid/bg-remove` 0.1.0: README, THIRD_PARTY_NOTICES, pinned model list, 2026-12-25 | read | MIT | which small models, their licences, the checksum and input scaling of U2-Netp | `docs/licenses.md` |
+| npm `@rmbg/model-u2netp` 0.0.1 (the file `u2netp.onnx`), 2026-12-25 | downloaded, not kept | none stated; weights Apache-2.0 by the authors as reported above | the model tried | `docs/licenses.md` |
+
+| Prusa Research, Original-Prusa-i3 (https://github.com/prusa3d/original-prusa-i3, branch MK3S), the printed parts' STL files, 2026-12-25 | read (shallow clone), not kept in the repository | GPL-2.0 | 45 STL meshes made by other programs, to try the file doctor on; nothing copied | `docs/handoff.md` |
+
+## Organic shapes: statue scans (`q_organic_shapes`, `prototypes/carved-box`)
+
+| Source | Status | Rights | Used for | Recorded in |
+|---|---|---|---|---|
+| Smithsonian 3D API (https://3d-api.si.edu), "Rutherford B. Hayes" plaster bust, `...-150k-4096-obj.zip` and `...-full_resolution-obj.zip`, 2026-12-25 | downloaded, not kept | CC0 (as Wikimedia Commons labels its copy of the same Smithsonian bust) | the mesh-body test on a real scan | `prototypes/carved-box/README.md` |
+| Wikimedia Commons file search for bust scans (commons.wikimedia.org API), 2026-12-25 | searched | each file its own | finding scans; the downloads were refused (too many requests) | `prototypes/carved-box/README.md` |

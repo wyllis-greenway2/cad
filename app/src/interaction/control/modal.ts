@@ -1,6 +1,7 @@
 // Tools and operations that take typing: starting them, typed keys, finishing, cancelling; and the edits that do not depend on the pointer (delete, undo, relations).
+import { cutting, cutterEnter, cutterBack } from "./cutter.ts";
 import { openSplitScreen } from "../splitscreen.ts";
-import { fitAct, pullDone, type FitChange } from "../fits.ts";
+import { fitAct, pullDone, typedDone, type FitChange } from "../fits.ts";
 import { initialClick } from "../selection.ts";
 import { t } from "../../shared/i18n.ts";
 import { sketchesOfStep, sketchOfSelection, planeOfSketch, sketchShown, toolSketchIds } from "../../operation/ownership.ts";
@@ -48,7 +49,7 @@ import { evaluate } from "../../operation/parameters.ts";
 import { valuesOf } from "../../operation/paramscene.ts";
 import { learn, relationKind, type ParamKind } from "../../operation/paramtypes.ts";
 import type { Relation, Scene } from "../../operation/scene.ts";
-import { hintRelations, isPlace } from "../hints.ts";
+import { hintRelations, isPlace, polygonRelations } from "../hints.ts";
 import { SNAP_OF, madeItself } from "../snapmap.ts";
 import type { Ref } from "../../shared/ref.ts";
 import { worldRef } from "../../shared/ref.ts";
@@ -90,7 +91,7 @@ import { featureSaid, featOfStep, repeatWhat } from "../featurerepeat.ts";
 import { pivotCommands, patternCommand, patternValues, liveRepeat, repeatApply, repeatCancel, repeatTyped, advanceHelp } from "../pattern.ts";
 import type { Repeat } from "../pattern.ts";
 import type { Op } from "../operations.ts";
-import { BODY_OBJECT } from "../engine.ts";
+import { GEAR_ADRIFT, BODY_OBJECT } from "../engine.ts";
 import { setLineLength } from "../lengths.ts";
 import { withSession, animateTo, planeView } from "./state.ts";
 import { turnToPlane, onSectionSketchPlane, sectionToSketchOn } from "./section.ts";
@@ -103,7 +104,7 @@ import { groupsOf, membersOf } from "../../operation/groups.ts";
 import { isTouch } from "../../shared/words.ts";
 
 /** The sketch group (`in_229`): the tools that draw on a plane, and the operations that work in one. Every member follows the group's rules below, so a new tool is added here (the records name every kind, so the compiler asks which group it is in) and gets them all. */
-const IS_SKETCH_TOOL: Record<ToolKind, true> = { rect: true, circle: true, polygon: true, line: true, arc: true, spline: true, cam: true, trim: true, construction: true, gear: true, model: true, text: true };
+const IS_SKETCH_TOOL: Record<ToolKind, true> = { rect: true, circle: true, polygon: true, line: true, arc: true, spline: true, cam: true, trim: true, construction: true, gear: true, cutter: true, model: true, text: true };
 const IS_SKETCH_OP: Record<OpKind, boolean> = { offset: true, extrude: false, pushpull: false, edge: false, move: false, rotate: false, scale: false, dimension: false, linear: false, circular: false, copy: false, hollow: false, split: false, revolve: false, loft: false, sweep: false, mirror: false, offsetplane: false };
 const isSketchTool = (name: string): name is ToolKind => name in IS_SKETCH_TOOL;
 
@@ -173,6 +174,7 @@ function beginTool(s0: AppState, kind: ToolKind, now: number, over: Ref | null =
   const fill = model === "wheel" ? fillOf(s) : null;
   if (fill) return { ...s, tool: { ...make(), plane: worldRef("XY"), points: [fill.center], cursor: fill.center, sized: true, fill, model: { ...armModel("wheel").model!, typed: [lengthTypedText(Math.round(2 * fill.radius * 100) / 100), ...armModel("wheel").model!.typed.slice(1)], focus: true } }, op: null, menu: null }; // (a round object is selected: the wheel fills it, `dec_hub_spoke`)
   // a drawing tool begun with something of one sketch selected enters that sketch and goes on in it (`in_2021`, `in_2022`): the sketch is opened as its pencil opens it, and the tool is on its plane
+  if (String(kind) === "cutter") return { ...s, tool: make(), op: null, menu: null, sketchOn: null, sketchBack: null, session: { ...s.session, message: "click the part to draw the cut" } }; // (the Part cutter draws on the body itself, not on a plane)
   const into = !model && !cam && kind !== "gear" && !s.op && !s.repeat ? otherSketch(s) : null;
   if (into) { const opened = doSketchEdit({ ...s, tool: null }, into.id, now); if (opened.sketchOn?.edit) return { ...opened, tool: { ...make(), plane: opened.sketchOn.ref }, op: null, menu: null }; }
   // a sketch opened again stays open when a drawing tool is armed: the tool is on its plane, and what is drawn belongs to it (`in_2616`)
@@ -409,6 +411,7 @@ export function originSnap(scene: Scene, before: Scene, first: Vec3 | undefined)
  * a line whose length was typed the way it ran (level, upright, parallel, square: a typed length keeps the direction; a typed angle does not).
  */
 function typedSnaps(scene: Scene, before: Scene, t: Tool, made: Ref | undefined, circle: Ref | null): { kind: string; parts: Ref[] }[] {
+  if (t.kind === "polygon") { const pl = t.plane ? scene.parts[t.plane] : undefined; return pl?.kind === "plane" ? [...polygonRelations(before, scene, pl, t.hints ?? []).map((r) => ({ kind: SNAP_OF[r.kind], parts: r.parts })), ...originSnap(scene, before, t.points[0])] : []; } // (its snapped edge, when Enter finishes it, `in_3536`)
   if (t.kind !== "rect" && t.kind !== "circle" && t.kind !== "line") return [];
   const out: { kind: string; parts: Ref[] }[] = [];
   const first = t.points[0], placed = (t.ends?.[0] ?? []).filter(isPlace);
@@ -661,6 +664,8 @@ const opBoxOpen = (s: AppState): boolean => !!s.op && !s.op.auto && !arrowOnly(s
 export const numberTyping = (s: AppState): boolean =>
   (s.keying !== undefined && s.keying === typedTexts(s) && typedParts(s).flat().some((x) => typeof x === "string" && x !== "")) || (!!s.repeat && s.repeat.typing !== undefined) || opBoxOpen(s);
 export function doTyped(s: AppState, key: string): AppState {
+  if (cutting(s) && !s.op) return key === "Enter" ? cutterEnter(s) : key === "Backspace" ? cutterBack(s) : s;
+  if (key === "Enter" && s.fitting?.typed !== undefined) return fitDone(s, typedDone(sceneOf(s.session), s.fitting));
   const out = typedOrRefused(s, key);
   const texts = typedTexts(out);
   return texts !== typedTexts(s) && out.keying !== texts ? { ...out, keying: texts } : out; // (a key that changed a number: the keys are typing it)
@@ -833,6 +838,7 @@ function typedKey(s: AppState, key: string): AppState {
 
 /** The text of a field of the value box changed: the operation's number, or a size of the figure being drawn. */
 export function doEntry(s: AppState, field: number, text: string): AppState {
+  if (s.fitting) return { ...s, fitting: { ...s.fitting, typed: text } }; // (the clearance arrow's number)
   // a name or a formula typed straight into the box of an operation whose number a parameter can drive (`dec_named_parameters`, `in_2691` question 12 a): kept as text, and Enter reads it (`typedFormula`); a move's box is its arrow's
   if (s.op && !s.moverSphere && formulaKey(s.op) && /^\s*[A-Za-z_=]/.test(text) && !isLocked(sceneOf(s.session), s.op) && (s.op.kind === "move" ? field >= 0 && field < 3 : field === 0 || !(s.op.kind === "edge" && (s.op.variable || s.op.twoDist) && s.op.round?.vary)))
     return { ...s, op: { ...s.op, ...(s.op.kind === "move" ? { axis: field as 0 | 1 | 2, typedBase: undefined } : {}), ...(s.op.kind === "edge" && s.op.varField !== undefined ? { varField: 0 } : {}), typed: text, value: null } };
@@ -949,6 +955,8 @@ export function doEntry(s: AppState, field: number, text: string): AppState {
 export function doEscape(s: AppState): AppState {
   if (s.building) return { ...s, building: null, tool: madeTo(s.tool, s.session), session: { ...s.session, message: "stopped: the parts made so far stay (Undo takes them back, one at a time)" } }; // (a model made a part at a time)
   if (s.menu) return { ...s, menu: null };
+  if (s.fitting?.adding) { const { adding: _, ...rest } = s.fitting; return { ...s, fitting: rest }; }
+  if (s.fitting?.typed !== undefined) return { ...s, fitting: { ...s.fitting, typed: undefined } };
   if (s.fitting?.pull) return { ...s, fitting: { ...s.fitting, pull: null } }; // (the arrow being pulled is let go of, nothing changes)
   if (s.fitting?.ask) return { ...s, fitting: { ...s.fitting, ask: null } };
   if (s.fitting) return s.fitting.click.selection.length ? { ...s, fitting: { ...s.fitting, click: initialClick() } } : { ...s, fitting: null, panel: null }; // (first the picked faces are let go, then the tool)
@@ -1044,6 +1052,7 @@ export function doApply(s: AppState): AppState {
     if (c !== s) return c;
     return { ...s, op: null, drag: null, gizmoHover: null, handleSel: null };
   }
+  if (cutting(s)) return cutterEnter(s);
   if (s.tool) return s.tool.plane && s.tool.points.length ? doTyped(s, "Enter") : { ...s, tool: null, resume: null, menu: null };
   return s;
 }
@@ -1483,6 +1492,7 @@ export const doUndo = (s: AppState): AppState => {
   if (s.cut && !s.op && !s.tool) { const left: AppState = { ...s, menu: null, cut: null, session: { ...s.session, message: null } }; return s.cut.edit ? doStepEnd(left) : left; }
   // an operation that is open and has made nothing yet (an arrow was dragged, nothing was applied, or it was refused) is not on the history: the first undo puts it away, it does not undo the step before (`in_229`)
   if (s.op && !s.op.made && !s.op.stepped && !s.op.auto) return { ...s, menu: null, op: null, drag: null, gizmoHover: null, session: { ...s.session, message: null, conflict: null } };
+  if (cutting(s) && s.tool!.points.length) return cutterBack(s);
   // a figure half drawn (its first point is placed): the first undo takes that point back, not the figure that was finished before it, `sketch-undo-mid-figure`
   if (s.tool && s.tool.points.length && ["rect", "circle", "line", "arc", "spline", "polygon"].includes(s.tool.kind)) { const points = s.tool.points.slice(0, -1); return { ...s, menu: null, tool: { ...s.tool, points, cursor: points.at(-1) ?? s.tool.cursor, typed: ["", ""], ends: s.tool.ends?.slice(0, points.length) }, session: { ...s.session, message: null, conflict: null } }; }
   // in sketch mode undo goes back through what was done in the sketch session only: the steps before it are undone after leaving it (`in_2670`)
@@ -1652,6 +1662,10 @@ export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "
   const mate = sceneOf(s.session).relations.some((r) => r.id === id && r.kind === "mate"); // (a mate's row has its own "Pick again" and "Keep it", `matepick.ts`)
   if (act === "repick") return mate ? startMatePick(s, id) : startRepick(s, id);
   if (act === "keep") return mate ? doMateKeep(s, id) : doKeep(s, id);
+  if (id.startsWith("gear:") && act === "select") { // (the row of a flat gear whose face is lost: its outline is selected and the row says why)
+    const parts = Object.values(sceneOf(s.session).parts).filter((p) => p.origin === "drawn" && p.ref.startsWith(`d/${id.slice(5)}.`) && (p.kind === "line" || p.kind === "circle")).map((p) => p.ref);
+    return withSession({ ...s, stepSel: null, menu: null }, { ...s.session, click: { ...s.session.click, selection: parts }, message: GEAR_ADRIFT });
+  }
   if (s.panel === "fits") { // (the rows of the clearance list: a group or a clearance, `dec_clearance_tool`)
     const [kind, name] = [id.slice(0, 5), id.slice(5)];
     if (act === "remove") return doFit(s, kind === "fitg:" ? "removeGroup" : "removeClearance", name);
@@ -1821,7 +1835,7 @@ const STEP_EDITOR: Record<ReturnType<typeof sceneOf>["steps"][number]["type"], "
   extrude: "arrow", pushPull: "arrow", edgeMod: "arrow",
   pattern: "repeat",
   move: "numbers", rotate: "numbers", scale: "numbers", revolve: "numbers", loft: "numbers", sweep: "numbers", hollow: "numbers", split: "numbers", combine: "numbers", reshape: "numbers",
-  toothChamfer: "numbers", chamferBody: "numbers", chamferEnds: "numbers", sewBodies: "numbers", delete: "numbers", import: "numbers", importMesh: "numbers",
+  toothChamfer: "numbers", chamferBody: "numbers", chamferEnds: "numbers", sewBodies: "numbers", delete: "numbers", import: "numbers", importMesh: "numbers", carve: "numbers",
 };
 /** What a step is about, to be lit when its row is chosen (`in_2007`): the faces it made when it has faces of its own (a round's, a chamfer's), else the bodies it made, else what it worked on. */
 /** What a row of the History, Bodies or Sketches list is about (`in_3179`), by the row's key: a sketch (`sk:`), one figure of a step (`fig:`), a body or a figure, or a step (with the other steps of its Cut). */

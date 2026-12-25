@@ -243,6 +243,9 @@ export const distanceBack = (d: number, after: readonly PlacingOp[]): number => 
  * `standing` (`in_3017`): the pulls, by step id, that are not put in front of a cut (`floatRounds`, `cutsPassed`): the kernel said the cut's tool meets what such a pull adds or takes (`crossed`), so the
  * pull is made where the list has it, after the cut, as before `in_3017`.
  */
+/** The box a step's body had and the box of all the bodies then (`pbox`, twelve numbers), as the kernel takes them (`pickedBody`). */
+const pickedBox = (s: string): { min: number[]; max: number[]; whole: { min: number[]; max: number[] } } => { const v = s.split(" ").map(Number); return { min: v.slice(0, 3), max: v.slice(3, 6), whole: { min: v.slice(6, 9), max: v.slice(9, 12) } }; };
+
 export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = false, failed?: Readonly<Record<string, string>>, held?: Readonly<Record<string, readonly string[]>>, standing?: ReadonlySet<string>): GraphResult {
   const get = lookup(scene);
   const getScene = get;
@@ -801,6 +804,14 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         prev = xid;
         break;
       }
+      case "carve": {
+        // a pattern cut into a flat face (`dec_mesh_bodies`, stage 5): made on triangles from the body as all the exact steps leave it, so it takes no place in the chain of bodies
+        if (!prev) { errors[st.id] = "there is no body yet"; break; }
+        const p = st.params;
+        const face = (t: string | number | undefined) => { const [nx, ny, nz, d, name] = String(t ?? "").split(","); return { n: [Number(nx), Number(ny), Number(nz)], d: Number(d), ...(name ? { name } : {}) }; };
+        ops.push({ id: xid, type: "carve", ref: face(p.face), from: face(p.from), pattern: String(p.pattern ?? "flutes"), pitch: Number(p.pitch), width: Number(p.width), depth: Number(p.depth), follow: String(p.follow ?? "edge"), ...(p.picture ? { picture: String(p.picture) } : {}) } as unknown as (typeof ops)[number]);
+        break;
+      }
       case "hollow": {
         // the body made hollow (`in_391`, `in_393`): `faces` named by where they were; `mode` "open" leaves those open, "keep" keeps them as walls and opens every other, "closed" leaves no face open; the wall is `thickness`, inward when positive, outward when negative
         if (!prev) { errors[st.id] = "there is no body yet"; break; }
@@ -890,7 +901,8 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         const enames = String(st.params.enames ?? "").split(";"); // (the lasting names of the edges, `dec_stable_reference_mechanism`)
         const eothers = String(st.params.eothers ?? "").split(";"); // (and of the other edges that lay in exactly the same place, `othersOf`)
         const ecuts = String(st.params.ecuts ?? "").split(";"); // (and what had divided the faces beside each when it was picked, `cutsOfParam`)
-        const refs = st.parts.map((r, i) => { const e = decodeEdge(r); return e ? { ...e, ...(ranks[i] && ranks[i] !== "-" ? { rank: ranks[i] } : {}), ...(sigs[i] ? { sig: sigs[i] } : {}), ...(enames[i] ? { name: enames[i], ...othersOf(eothers[i]), ...cutsOfParam(ecuts[i] || undefined) } : {}) } : e; });
+        const eranked = String(st.params.eranked ?? "").split(";");
+        const refs = st.parts.map((r, i) => { const e = decodeEdge(r); return e ? { ...e, ...(ranks[i] && ranks[i] !== "-" ? { rank: ranks[i] } : {}), ...(sigs[i] ? { sig: sigs[i] } : {}), ...(enames[i] ? { name: enames[i], ...othersOf(eothers[i]), ...cutsOfParam(ecuts[i] || undefined), ...(eranked[i] ? { ranked: Number(eranked[i]) } : {}) } : {}) } : e; });
         if (refs.some((r) => !r)) { errors[st.id] = "select lines of the body"; break; }
         const mode = String(st.params.mode ?? "fillet");
         const value = Number(st.params.value ?? 0);
@@ -919,7 +931,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         { const gone = bodyOff(st); if (gone) { errors[st.id] = gone; break; } }
         if (p.xs !== undefined) { // (a grid of cuts with dowels, `dec_split_screen`)
           const list = (v: number | string | undefined): number[] => String(v ?? "").split(";").filter(Boolean).map(Number).filter(Number.isFinite);
-          ops.push({ id: xid, type: "split", target: prev, grid: { x: list(p.xs), y: list(p.ys), z: list(p.zs) }, ...(p.shape === "slices" ? { slices: { axis: Number(p.axis), n: Number(p.n), turn: Number(p.turn), core: Number(p.core) / 2 } } : {}), spread: Number(p.spread ?? 0), ...(Number(p.keys) === 1 ? { dowel: { dia: Number(p.dia), depth: Number(p.len), clearance: Number(p.clearance), wall: 1.5 } } : {}), ...(p.fbody ? { body: String(p.fbody), ...ofBody(st) } : {}) });
+          ops.push({ id: xid, type: "split", target: prev, grid: { x: list(p.xs), y: list(p.ys), z: list(p.zs) }, ...(p.shape === "draw" ? { draw: JSON.parse(String(p.cuts || "[]")), ...(Number(p.inplace) === 1 ? { inplace: true } : {}) } : {}), ...(p.shape === "slices" ? { slices: { axis: Number(p.axis), n: Number(p.n), turn: Number(p.turn), core: Number(p.core) / 2 } } : {}), spread: Number(p.spread ?? 0), ...(Number(p.keys) === 1 ? { dowel: { dia: Number(p.dia), depth: Number(p.len), clearance: Number(p.clearance), wall: 1.5 } } : {}), ...(p.fbody ? { body: String(p.fbody), ...ofBody(st) } : {}) });
           prev = xid;
           break;
         }
@@ -1002,7 +1014,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         const pivot = st.params.px !== undefined ? [Number(st.params.px), Number(st.params.py), Number(st.params.pz)] : undefined; // rotate about this point (default: the middle of the body)
         before.set(st.id, prev);
         const relFrom = st.type !== "move" && st.params.rx !== undefined ? before.get(String(st.params.rr ?? st.id)) ?? prev : null;
-        ops.push({ id: xid, type: "transform", target: prev, mode: st.type, axis: Number(st.params.axis ?? 0), value: Number(st.params.value ?? 0), ...(st.type === "rotate" && st.params.dx !== undefined ? { dir: [Number(st.params.dx), Number(st.params.dy), Number(st.params.dz)] } : {}), ...(st.type === "move" && st.params.vx !== undefined ? { vec: [Number(st.params.vx), Number(st.params.vy), Number(st.params.vz)] } : {}), ...(pivot ? { pivot } : {}), ...(relFrom ? { pivotFrom: { op: relFrom, offset: [Number(st.params.rx), Number(st.params.ry ?? 0), Number(st.params.rz ?? 0)] } } : {}), ...(st.params.body ? { body: String(st.params.body) } : exceptOf(st)), ...(drawnOnLater(st) ? { holds: true } : {}) });
+        ops.push({ id: xid, type: "transform", target: prev, mode: st.type, axis: Number(st.params.axis ?? 0), value: Number(st.params.value ?? 0), ...(st.type === "rotate" && st.params.dx !== undefined ? { dir: [Number(st.params.dx), Number(st.params.dy), Number(st.params.dz)] } : {}), ...(st.type === "move" && st.params.vx !== undefined ? { vec: [Number(st.params.vx), Number(st.params.vy), Number(st.params.vz)] } : {}), ...(pivot ? { pivot } : {}), ...(relFrom ? { pivotFrom: { op: relFrom, offset: [Number(st.params.rx), Number(st.params.ry ?? 0), Number(st.params.rz ?? 0)] } } : {}), ...(st.params.body ? { body: String(st.params.body), ...(st.params.pbox !== undefined ? { picked: pickedBox(String(st.params.pbox)) } : {}) } : exceptOf(st)), ...(drawnOnLater(st) ? { holds: true } : {}) });
         prev = xid;
         break;
       }
@@ -1071,7 +1083,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         // closed triangle meshes (STL, 3MF), each a body made of faces that are its triangles (`dec_import_mesh`); the cleaned mesh is kept in the step as text
         const data = String(st.params.data ?? "");
         if (!data) { errors[st.id] = "the file this step imported is gone"; break; }
-        ops.push({ id: xid, type: "importMesh", data, name: String(st.params.name ?? ""), ...(st.params.restore ? { restore: true, off: String(st.params.off ?? "") } : {}), ...(prev ? { target: prev, mode: "new" } : {}) });
+        ops.push({ id: xid, type: "importMesh", data, name: String(st.params.name ?? ""), ...(st.params.mesh ? { asMesh: true, crumbs: Number(st.params.crumbs ?? 0), smooth: Number(st.params.smooth ?? 0) } : {}), ...(st.params.restore ? { restore: true, off: String(st.params.off ?? "") } : {}), ...(prev ? { target: prev, mode: "new" } : {}) });
         prev = xid;
         break;
       }

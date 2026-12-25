@@ -51,6 +51,9 @@ export function clearOfNumbers(name: Box, avoid: readonly Box[], gap = 4): [numb
   return best;
 }
 
+/** The smallest and the largest, one at a time: a big sketch has more points than a call takes arguments. */
+const span = (ns: readonly number[]): [number, number] => ns.reduce<[number, number]>(([lo, hi], n) => [Math.min(lo, n), Math.max(hi, n)], [Infinity, -Infinity]);
+
 const GAP_PX = 16; // (room for the little arrow that points from the name to the sketch)
 /**
  * Each name set down for this view. The text runs along whichever way of the plane is nearest the screen's right, the right way round, and hangs under the sketch's lowest line (under the middle of what is lowest, which its arrow points to). `focus`: the open or picked
@@ -63,9 +66,9 @@ export function placeSketchNames(list: readonly SketchNamed[], view: { forward: 
     if (dot(normal, view.forward) > 0) normal = scale(normal, -1);
     const right = [k.u, k.v, scale(k.u, -1), scale(k.v, -1)].reduce((a, b) => (dot(b, view.right) > dot(a, view.right) ? b : a));
     const up = cross(normal, right);
-    const ups = k.pts.map((p) => dot(p, up)), low = Math.min(...ups), near = low + (Math.max(...ups) - low) * 0.005 + 1e-6;
+    const ups = k.pts.map((p) => dot(p, up)), [low, high] = span(ups), near = low + (high - low) * 0.005 + 1e-6;
     // (a line along the bottom: its middle; a circle or a point of a triangle: that point)
-    const along = k.pts.filter((_, i) => ups[i]! <= near).map((p) => dot(p, right)), lo = Math.min(...along), hi = Math.max(...along);
+    const along = k.pts.filter((_, i) => ups[i]! <= near).map((p) => dot(p, right)), [lo, hi] = span(along);
     const p0 = k.pts[0]!, middle = add(p0, add(scale(right, (lo + hi) / 2 - dot(p0, right)), scale(up, low - dot(p0, up))));
     // how long a pixel is there, in the model: from a step across the screen
     const a = project(middle), b = project(add(middle, view.right));

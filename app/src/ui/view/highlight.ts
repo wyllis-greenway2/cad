@@ -160,6 +160,9 @@ export function highlightKey(h: Highlight, nowMs: number, unit: number, stamp: s
   return JSON.stringify([stamp, unit, h.through ?? 0, h.seeThrough, h.hover ?? null, h.hoverPoint, !!h.sketching, h.selection, h.listed ?? [], h.shifts ?? null, h.amber ?? [], h.held ?? [], h.spread ? [h.spread.ref, h.spread.point] : null]);
 }
 
+/** More selected points than this and their dots are not drawn. */
+const CROWDED = 300;
+
 /** What a part is drawn as, kept to be drawn together: the lines of one look are one object, and so are the balls (a selected gear is 800 parts, and was 800 objects built again for every frame). */
 interface Batch { thru: boolean; kind: Kind; col: number; width: number; depth: boolean; alpha: number; segs: number[]; balls: { at: Vec3; radius: number }[] }
 
@@ -185,6 +188,10 @@ function buildParts(overlay: THREE.Group, marks: THREE.Group, s: Scene | null, b
   };
   const get = lookup(s);
   const unit = cam.distance;
+  // a large selection (a whole traced drawing) shows its lines only: thousands of end and through points bury them. Pointing at one, or selecting a few, shows them as ever.
+  let points = 0;
+  for (const r of h.selection) { const p = get(r); if (p?.kind === "corner") points++; else if (p?.kind === "line" && p.spline && p.movable) points += p.spline.length; }
+  const crowded = points > CROWDED;
   // the middle point of a selected curved edge of the body is drawn on the edge: pointed at, it lights there (`in_214`)
   const centreAt = new Map<Ref, Vec3>();
   if (h.sketching) for (const r of h.selection) { const e = sketchOfEdge(s, r); if (e?.centre && e.centreRef) centreAt.set(e.centreRef, e.centre); }
@@ -250,7 +257,7 @@ function buildParts(overlay: THREE.Group, marks: THREE.Group, s: Scene | null, b
       return;
     }
     const b = batchFor(kind, col, wide, true, alpha);
-    if (o.shape === "point") batchFor(kind, col, 0, true, alpha).balls.push({ at: o.at, radius: unit * settings.pick.vertexScale * (kind === "select" ? settings.pick.vertexSelectScale : 1) });
+    if (o.shape === "point") { if (kind === "select" && crowded) return; batchFor(kind, col, 0, true, alpha).balls.push({ at: o.at, radius: unit * settings.pick.vertexScale * (kind === "select" ? settings.pick.vertexSelectScale : 1) }); }
     else if (o.shape === "polyline") b.segs.push(...pairsOf(o.pts));
     else if (o.shape === "segment") b.segs.push(...o.a, ...o.b);
     else if (o.shape === "circle") b.segs.push(...pairsOf(chunk3(ringOf(o.center, o.radius, o.normal))));
@@ -277,7 +284,9 @@ function buildParts(overlay: THREE.Group, marks: THREE.Group, s: Scene | null, b
   // a selected curved edge of the body shows its middle too, as the curve of a sketch does (`in_209`)
   if (h.sketching) for (const r of h.selection) { const p = get(r); const c = p && p.kind === "line" && p.origin === "body" ? edgeCentre(s, p) : null; if (c) overlay.add(sphereAt(c, unit * settings.pick.vertexScale * 0.7, settings.theme.sketch.dot, false)); }
   // a selected spline shows the points it passes through, to take hold of and move (`dec_spline_and_cams`)
-  for (const r of h.selection) { const p = get(r); const w = p && p.kind === "line" && p.spline && p.movable ? splineWorld(get, p) : null; if (w) for (const q of w.slice(1, -1)) overlay.add(sphereAt(q, unit * settings.pick.vertexScale * 0.9, tealHex, false)); }
+  const through: { at: Vec3; radius: number }[] = []; // (one object for them all: a large sketch has thousands)
+  for (const r of crowded ? [] : h.selection) { const p = get(r); const w = p && p.kind === "line" && p.spline && p.movable ? splineWorld(get, p) : null; if (w) for (const q of w.slice(1, -1)) through.push({ at: q, radius: unit * settings.pick.vertexScale * 0.9 }); }
+  if (through.length) overlay.add(spheresAt(through, tealHex, false));
   // (a part a hint is about stays in the hint's amber: the hover teal would be drawn over it, and the circle or arc the line is tangent to would not look lit, `in_230`)
   if (h.hover && !h.selection.includes(h.hover) && !(h.amber ?? []).includes(h.hover) && !(h.held ?? []).includes(h.hover)) {
     mark(h.hover, "hover");

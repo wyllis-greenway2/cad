@@ -31,3 +31,10 @@ export async function readPhoto(bytes: Uint8Array): Promise<Photo | null> {
   }
   return { data: g.getImageData(0, 0, w, h).data, w, h, picture };
 }
+
+/** A box of a photo, as a photo of its own. */
+export function cropPhoto(photo: { data: Uint8ClampedArray; w: number }, [x, y, w, h]: readonly [number, number, number, number]): { data: Uint8ClampedArray; w: number; h: number } {
+  const data = new Uint8ClampedArray(w * h * 4);
+  for (let row = 0; row < h; row++) data.set(photo.data.subarray(((y + row) * photo.w + x) * 4, ((y + row) * photo.w + x + w) * 4), row * w * 4);
+  return { data, w, h };
+}

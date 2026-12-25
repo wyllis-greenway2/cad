@@ -104,7 +104,11 @@ export function bodyParts(result: KernelResult, sheets: Sheet[] = [], gears: Gea
   const dividedBy = new Map<string, string[]>();
   for (const q of result.faceNames ?? []) if (q.split?.length) dividedBy.set(q.name, [...new Set([...(dividedBy.get(q.name) ?? []), ...q.split.map((e) => e[1])])]);
   const cutsOf = (...names: string[]): { cuts?: string[] } => { const all = [...new Set(names.flatMap((n) => dividedBy.get(n) ?? []))]; return all.length ? { cuts: all } : {}; };
-  const stableEdge = (k: string): { stable?: string; stableOthers?: string[]; stableAlso?: string[]; cuts?: string[] } => { const all = namesAt.get(k); if (!all?.length) return {}; const stable = all[all.length - 1]!; const rest = [...new Set(all)].filter((x) => x !== stable); return { stable, ...also(stable), ...cutsOf(...stable.replace(/#\d+$/, "").split("|")), ...(rest.length ? { stableOthers: rest } : {}) }; };
+  // (how many pieces a ranked name's line is in: a step picked on one keeps it, so that a later change of the number is seen, `passedOn`)
+  const pieces = new Map<string, number>();
+  for (const q of result.edgeNames ?? []) if (/#\d+$/.test(q.name)) { const base = q.name.replace(/#\d+$/, ""); pieces.set(base, (pieces.get(base) ?? 0) + 1); }
+  const ranksOf = (name: string): { ranked?: number } => (/#\d+$/.test(name) ? { ranked: pieces.get(name.replace(/#\d+$/, ""))! } : {});
+  const stableEdge = (k: string): { ranked?: number; stable?: string; stableOthers?: string[]; stableAlso?: string[]; cuts?: string[] } => { const all = namesAt.get(k); if (!all?.length) return {}; const stable = all[all.length - 1]!; const rest = [...new Set(all)].filter((x) => x !== stable); return { stable, ...ranksOf(stable), ...also(stable), ...cutsOf(...stable.replace(/#\d+$/, "").split("|")), ...(rest.length ? { stableOthers: rest } : {}) }; };
   for (const e of result.edges ?? []) {
     const gear = reduced.get(e.body ?? 0);
     if (gear && !keepsGearEdge(e, gear)) continue;

@@ -1,5 +1,6 @@
 // The surface clearance tool (`dec_clearance_tool`): it is the "Clearances" list of the History panel. What the list says, what a press in it changes, the pull of its arrow and the ghosts that are drawn.
 // Pure; the data is `operation/fits.ts`, the list is drawn by `ui/panel.ts`. The faces the tool has picked are its own, not the selection: no handle, offer or drag of the model is on while clearances are given out.
+import { exprTyped } from "../shared/units.ts";
 import type { Drag, Handle } from "./gizmo.ts";
 import { t } from "../shared/i18n.ts";
 import { exprShown, unitAfter, units } from "../shared/units.ts";
@@ -9,7 +10,7 @@ import type { Plane } from "../operation/part.ts";
 import type { Command } from "../operation/commands.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { apply } from "../operation/commands.ts";
-import { evaluateAll } from "../operation/parameters.ts";
+import { evaluate, evaluateAll } from "../operation/parameters.ts";
 import { kindsOf } from "../operation/paramtypes.ts";
 import { addClearance, addGroup, assign, freeName, groupOf, labelled, noFits, removeClearance, removeGroup, renameGroup, setClearanceOf, type Fits } from "../operation/fits.ts";
 import { adjusted, ghostOf, surfaceOf, type Surface } from "./fitmesh.ts";
@@ -20,7 +21,7 @@ import { initialClick, type ClickState } from "./selection.ts";
 /** The arrow being pulled: the drag, as of any face's arrow, and the clearance it started at and has reached. */
 export interface FitPull { drag: Drag; from: number; value: number }
 /** The tool while it is open. `group`: the one the two drop downs are about. `ask`: a pull let go of on a group that has other faces too, waiting for its answer. */
-export interface FitState { click: ClickState; group: string | null; pull: FitPull | null; ask: { value: number; group: string; count: number } | null; /** the clearance just made: its number's box takes the typing */ focus: string | null }
+export interface FitState { click: ClickState; group: string | null; pull: FitPull | null; ask: { value: number; group: string; count: number } | null; /** the clearance just made: its number's box takes the typing */ focus: string | null; /** what is typed in the arrow's number bubble, until Enter */ typed?: string; /** the group the next surface clicked is added to */ adding?: string }
 
 const fitsOf = (scene: Scene): Fits => scene.fits ?? noFits();
 const valuesOf = (scene: Scene): Record<string, number> => evaluateAll(scene.parameters ?? {}).values;
@@ -47,7 +48,7 @@ export function openFit(scene: Scene, selection: readonly Ref[]): FitState {
 /** After a click in the view: the drop downs show the picked faces' group. */
 export function picked(scene: Scene, state: FitState, click: ClickState): FitState {
   const faces = bodyFaces(scene, click.selection);
-  return { ...state, click, ask: null, focus: null, group: faces.length ? commonGroup(fitsOf(scene), faces) || null : state.group };
+  return { ...state, click, ask: null, focus: null, typed: undefined, adding: undefined, group: faces.length ? commonGroup(fitsOf(scene), faces) || null : state.group };
 }
 
 /** The changes as one step of undo, applied to the scene (the pull's preview, and the check that each is allowed). */
@@ -75,25 +76,37 @@ export function fitAct(scene: Scene, state0: FitState, op: string, name = ""): F
   const faces = bodyFaces(scene, state.click.selection);
   const names = faces.filter((p) => !!p.stable).map((p) => p.stable!);
   const every = faces.flatMap(namesOf);
-  const nameless = faces.length > names.length ? { note: NAMELESS } : {};
   const set = (next: Fits, s: FitState = state, before: Command[] = []): FitChange => ({ command: oneStep([...before, ...(next === scene.fits ? [] : [{ type: "setFits", fits: next } as Command])]), state: s });
   /** the picked faces go into the group `group` of `next` */
   const into = (next: Fits, group: string): Fits => (names.length ? assign(assign(next, every, null), names, group) : next);
 
-  if (op === "group") { // a press on a group's row: the picked faces go in it; with none picked, or all of them in it already, its faces are lit
+  if (op === "addMember") { const { adding, ...rest } = state; return { command: null, state: adding || !state.group ? rest : { ...rest, adding: state.group } }; }
+  if (op === "addFace") { // the surface clicked goes into the group being added to (out of any other it was in)
+    const face = scene.parts[name];
+    const { adding, ...rest } = state;
+    if (!isFace(face) || !adding || !fits.groups.some((g) => g.name === adding)) return { command: null, state: rest };
+    if (!face.stable) return { command: null, state, note: NAMELESS };
+    return set(assign(assign(fits, namesOf(face), null), [face.stable], adding), { ...rest, group: adding, click: { ...initialClick(), selection: [face.ref] } });
+  }
+  if (op === "member") return { command: null, state: { ...state, adding: undefined, click: { ...initialClick(), selection: isFace(scene.parts[name]) ? [name as Ref] : [] } } };
+  if (op === "removeMember") { // the surface leaves the group, and with it its clearance; the group and its clearance stay
+    const face = scene.parts[name], names = isFace(face) ? namesOf(face) : [name];
+    return set(assign(fits, names, null), { ...state, click: { ...initialClick(), selection: state.click.selection.filter((r) => r !== name) } });
+  }
+  if (op === "group") { // a press on a group's row only looks at that group: its surfaces are the ones picked, and nothing moves in or out (membership changes by the list under it)
     const g = fits.groups.find((x) => x.name === name);
     if (!g) return { command: null, state };
-    if (!faces.length || faces.every((p) => namesOf(p).some((n) => g.faces.includes(n)))) {
-      const lit = Object.values(scene.parts).filter(isFace).filter((p) => namesOf(p).some((n) => g.faces.includes(n))).map((p) => p.ref);
-      return { command: null, state: { ...state, group: name, click: { ...initialClick(), selection: lit } } };
-    }
-    if (!names.length) return { command: null, state, note: NAMELESS };
-    return { ...set(into(fits, name), { ...state, group: name }), ...nameless };
+    const { adding: _, ...rest } = state;
+    const lit = Object.values(scene.parts).filter(isFace).filter((p) => namesOf(p).some((n) => g.faces.includes(n))).map((p) => p.ref);
+    return { command: null, state: { ...rest, typed: undefined, group: name, click: { ...initialClick(), selection: lit } } };
   }
-  if (op === "noGroup") return faces.length && scene.fits ? set(assign(fits, every, null), { ...state, group: null }) : { command: null, state };
-  if (op === "newGroup") {
+  if (op === "back") { const { adding: _, ...rest } = state; return { command: null, state: { ...rest, typed: undefined, group: null, click: initialClick() } }; } // (to the list of groups)
+  if (op === "newGroup") { // the picked surfaces that are in no group begin it; those of another group stay there
     const g = newGroup(fits);
-    return { ...set(into(addGroup(fits, g), g), { ...state, group: g }), ...nameless };
+    const free = faces.filter((p) => !groupOf(fits, ...namesOf(p)));
+    const added = free.filter((p) => !!p.stable);
+    const next = added.length ? assign(addGroup(fits, g), added.map((p) => p.stable!), g) : addGroup(fits, g);
+    return { ...set(next, { ...state, group: g, click: { ...initialClick(), selection: added.map((p) => p.ref) } }), ...(free.length > added.length ? { note: NAMELESS } : {}) };
   }
   if (op === "clearance" || op === "noClearance" || op === "newClearance") { // it goes on the group at hand, or on a new one for the picked faces
     const c = op === "clearance" ? name : op === "newClearance" ? newClearance(scene) : "";
@@ -203,7 +216,7 @@ export function fitGhosts(scene: Scene, selection: readonly Ref[], state: FitSta
   const chosen = state ? state.click.selection : selection;
   const key = `${chosen.join("|")}#${state ? "open" : "closed"}`;
   if (ghostsKept && ghostsKept.scene === scene && ghostsKept.key === key) return ghostsKept.ghosts;
-  const shown = new Set(state ? fits.groups.map((g) => g.name) : [...bodyFaces(scene, chosen), ...bodyFaces(from, chosen)].flatMap((f) => groupOf(fits, ...namesOf(f))?.name ?? []));
+  const shown = new Set(state ? (state.group ? [state.group] : fits.groups.map((g) => g.name)) /* (in the tool: the group at hand, or all of them with none chosen) */ : [...bodyFaces(scene, chosen), ...bodyFaces(from, chosen)].flatMap((f) => groupOf(fits, ...namesOf(f))?.name ?? []));
   const lit = new Set(chosen);
   const ghosts: FitGhost[] = [];
   if (shown.size) {
@@ -287,14 +300,28 @@ export function fitCurved(scene: Scene, state: FitState): boolean {
 
 /** What the list says: the two little lists (groups, clearances), the question of a pull and the numbers of the picked faces. */
 export interface FitList {
+  /** the surfaces of the group at hand: `key` is the surface in the model, or its recorded name when it is not there any more; null with no group */
+  members: { key: string; label: string; active: boolean }[] | null;
+  adding: boolean;
   lines: Line[];
   ask: FitState["ask"];
   focus: string | null;
-  /** the picked faces are in a group, and it has a clearance: the rows that take them away */ grouped: boolean;
+  /** the group at hand has a clearance: the row that takes it away */
   cleared: boolean;
   groupRows: { name: string; faces: number; active: boolean }[];
   /** the clearances first, then the other parameters (`own` false: picking one makes it a clearance) */
   clearanceRows: { name: string; label: string; expr: string; /** the text of its box: in the units setting */ shown: string; /** said after the box while inches are in use */ unit: string; value: number | null; own: boolean; active: boolean }[];
+}
+function membersOf(scene: Scene, names: readonly string[], selection: readonly Ref[]): { key: string; label: string; active: boolean }[] {
+  const faces = Object.values(scene.parts).filter(isFace);
+  const out = new Map<string, { key: string; label: string; active: boolean }>(); // (a surface may answer to several of the names: one row)
+  names.forEach((name) => {
+    const f = faces.find((p) => namesOf(p).includes(name)), key = f?.ref ?? name, n = out.size + 1;
+    if (out.has(key)) return;
+    const label = !f ? t("Surface {0}, no longer there", n) : f.round ? t("Round surface {0}", n) : f.curved || f.rounded ? t("Curved surface {0}", n) : t("Flat surface {0}", n);
+    out.set(key, { key, label, active: !!f && selection.includes(f.ref) });
+  });
+  return [...out.values()];
 }
 export function fitList(scene: Scene, state: FitState): FitList {
   const fits = fitsOf(scene), values = valuesOf(scene), params = scene.parameters ?? {};
@@ -305,12 +332,25 @@ export function fitList(scene: Scene, state: FitState): FitList {
   const others = Object.keys(params).filter((c) => !own.includes(c) && kinds[c] !== "angle" && kinds[c] !== "number").sort();
   const asLength = (c: string): boolean => own.includes(c) || !scene.paramInches?.includes(c);
   return {
+    members: group ? membersOf(scene, group.faces, state.click.selection) : null,
+    adding: !!state.adding,
     lines: fitLines(scene, state.click.selection),
     ask: state.ask,
     focus: state.focus,
-    grouped: bodyFaces(scene, state.click.selection).some((p) => groupOf(fits, ...namesOf(p))),
     cleared: !!group?.clearance && state.click.selection.length > 0,
     groupRows: fits.groups.map((g) => ({ name: g.name, faces: g.faces.length, active: g.name === group?.name })),
     clearanceRows: [...own, ...others].map((c) => ({ name: c, label: own.includes(c) ? fits.labels?.[c] ?? t("Clearance value") : c, expr: params[c]!, shown: asLength(c) ? exprShown(params[c]!) : params[c]!, unit: asLength(c) && units.system === "in" ? unitAfter("mm") : "", value: values[c] ?? null, own: own.includes(c), active: c === group?.clearance })),
   };
+}
+
+/** The arrow's number bubble: the clearance the picked faces have, or are being pulled to; null while the arrow is not up. In mm. */
+export function fitNumber(scene: Scene, state: FitState): { value: number; typed?: string } | null {
+  if (!bodyFaces(scene, state.click.selection).length) return null;
+  return { value: state.pull?.value ?? state.ask?.value ?? pullFrom(scene, state), ...(state.typed !== undefined ? { typed: state.typed } : {}) };
+}
+/** Enter in the number bubble: as if the arrow were let go at what was typed (a number, a unit, or a formula of the parameters). */
+export function typedDone(scene: Scene, state: FitState): FitChange {
+  const value = evaluate(exprTyped(state.typed ?? ""), valuesOf(scene));
+  const rest: FitState = { ...state, typed: undefined, ask: null };
+  return typeof value === "number" && Number.isFinite(value) ? pullDone(scene, rest, value) : { command: null, state: rest };
 }

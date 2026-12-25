@@ -1,5 +1,6 @@
 // The composition root: wires the layers together and nothing else. Device events (platform) become intents (interaction), the controller changes the state,
 // and the view and the menu (ui) draw it. No behaviour decisions live here (`inv_no_logic_in_ui`).
+import { asideOf } from "./interaction/fitview.ts";
 import { hasClearances } from "./interaction/fitexport.ts";
 import { splitAnswered, splitCanStep, splitExport } from "./interaction/splitscreen.ts";
 import { createFitBubbles, fitArrow } from "./ui/fitbubbles.ts";
@@ -119,9 +120,9 @@ import { createMotionBar } from "./ui/motionbar.ts";
 import { createExplodeBar } from "./ui/explodebar.ts";
 import { createSplitPanel } from "./ui/splitpanel.ts";
 import { createSplitPlanes } from "./ui/splitplanes.ts";
-import { createScanPanel, type ScanShown } from "./ui/scanpanel.ts";
-import { readPhoto, type Photo } from "./platform/photo.ts";
-import { CLEANUPS, makeScanSketch, type ScanResult } from "./interaction/scan.ts";
+import { createScanPanel, type ScanShown, type ScanAs, type ScanBox } from "./ui/scanpanel.ts";
+import { cropPhoto, readPhoto, type Photo } from "./platform/photo.ts";
+import { CLEANUPS, makeScanSketch, makeLineSketch, type ScanResult, type LineResult } from "./interaction/scan.ts";
 import { createScanTracer } from "./scan-async.ts";
 import { createDoctor } from "./doctor-page.ts";
 import { deflateSync, inflateSync } from "fflate";
@@ -129,6 +130,7 @@ import { setZip } from "./shared/zip.ts";
 import { registerOutcome, type CompileOutcome } from "./interaction/engine.ts";
 import { keyOf, readOutcome, sayToConsole, sealOutcome, differenceFrom, sessionToDraw, settledOutcome, gaveUp } from "./interaction/kept.ts";
 import { openOpenedStore, type OpenedStore } from "./platform/opened-store.ts";
+import { CARVE_DEFAULTS, CARVE_ID, carveCommand, carveDialog, carveFaces, greyPicture, type CarveOptions } from "./interaction/carving.ts";
 import { pictureOf, savedPicture } from "./interaction/picture.ts";
 setZip({ deflate: (bytes, level) => deflateSync(bytes, { level: level as 4 }), inflate: (bytes) => inflateSync(bytes) });
 import type { Picture } from "./interaction/picture.ts";
@@ -607,6 +609,7 @@ function ringPick(id: string): void {
     if (typeof input.showPicker === "function") input.showPicker(); else input.click();
     return;
   }
+  if (id === CARVE_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); void carveFlow(); return; }
   if (state.exploded !== null && (id === "repeat:independent" || id === "repeat:path" || id === "tool:fasteners" || id === INSERT_ID)) return say(EXPLODED_SAYS); // (the tools the page itself opens: not while the bodies are drawn where they are not, `dec_feature_assembly_aids`)
   if (id === "repeat:independent" || id === "repeat:path" || id === "tool:fasteners") dropInsert("another tool was opened"); // (a file that waited for its click does not wait through another tool)
   if (id === "repeat:independent") { void independentFlow(); return; }
@@ -857,14 +860,27 @@ const backButton = createBackTo3dButton(document.getElementById("bottombar")!, (
 const groupButtons = createGroupButtons(document.getElementById("bottombar")!, (id) => dispatch({ type: "runAction", id }));
 const isolateButtons = createIsolateButtons(document.getElementById("bottombar")!, () => dispatch({ type: "runAction", id: ISOLATE_ID }));
 const splitPanel = createSplitPanel(document.body, (i) => dispatch(i), () => void exportDialogFlow()); // (`dec_split_screen`)
-// Scan part (`dec_scan_part`): the photo and its trace are kept while the page is, so the screen comes back as it was left
-const scan: { photo: Photo | null; result: ScanResult | null; level: number; width: string; note: string | null; /** the trace is being worked out */ busy: boolean } = { photo: null, result: null, level: 1, width: "", note: null, busy: false };
+// Scan part (`dec_scan_part`, `dec_scan_line_art`): the picture and what was made of it are kept while the page is, so the screen comes back as it was left
+const scan: { photo: Photo | null; result: ScanResult | LineResult | null; as: ScanAs; level: number; detail: number; dark: number; /** only this box of the picture is traced */ area: ScanBox | null; erased: { x: number; y: number; r: number }[]; width: string; note: string | null; /** the trace is being worked out */ busy: boolean } = { photo: null, result: null, as: "part", level: 1, detail: 30, dark: 50, area: null, erased: [], width: "", note: null, busy: false };
 const scanTracer = createScanTracer(); // (in a thread of its own: the page is never held)
 const SCAN_HELP = "A flat part on a plain background, shot from above.";
-const scanShown = (): ScanShown => ({ picture: scan.photo?.picture ?? null, lines: scan.result?.lines ?? [], note: scan.note ? t(scan.note) : null });
+const ERASE_HELP = "Paint over the picture to erase lines.";
+const scanHelp = (): string | null => (scan.as === "part" ? (scan.result ? null : SCAN_HELP) : scan.result ? ERASE_HELP : null);
+/** The dabs are kept on the whole picture; the tracer works on the area. */
+const scanErased = () => scan.erased.map((d) => ({ x: d.x - (scan.area?.[0] ?? 0), y: d.y - (scan.area?.[1] ?? 0), r: d.r }));
+const scanSettings = () => (scan.as === "part" ? { as: scan.as, level: scan.level } : scan.as === "filled" ? { as: scan.as, dark: scan.dark, erased: scanErased() } : { as: scan.as, detail: scan.detail, erased: scanErased() });
+/** What was traced, set back where its area lies on the picture. */
+const scanLines = (): [number, number][][] => { const [x, y] = scan.area ?? [0, 0]; return (scan.result?.lines ?? []).map((l) => l.map(([px, py]): [number, number] => [px + x, py + y])); };
+const scanShown = (): ScanShown => ({ picture: scan.photo?.picture ?? null, lines: scanLines(), area: scan.area, note: scan.note ? t(scan.note) : null, as: scan.as, erased: scan.erased.length > 0 });
 const scanPanel = createScanPanel(document.body, CLEANUPS, {
   choose: () => void scanChoose(),
-  cleanup: (level) => void scanCleanup(level),
+  as: (what) => { Object.assign(scan, { as: what, result: null }); if (scan.photo) void scanAwait(scanTracer.again(scanSettings())); },
+  cleanup: (level) => { scan.level = level; scanAgain(); },
+  detail: (value) => { scan.detail = value; scanAgain(); },
+  dark: (value) => { scan.dark = value; scanAgain(); },
+  area: (box) => { if (!scan.photo) return; Object.assign(scan, { area: box, result: null }); void scanAwait(scanTracer.trace(box ? cropPhoto(scan.photo, box) : scan.photo, scanSettings())); },
+  erase: (x, y, r) => { scan.erased.push({ x, y, r }); },
+  unerase: () => { scan.erased = []; scanAgain(); },
   make: (width) => scanMake(width),
   close: () => scanPanel.close(),
 });
@@ -872,8 +888,8 @@ function scanOpen(): void {
   closeMenus();
   if (state.splitScreen) dispatch({ type: "splitScreen", do: "back" });
   if (state.exploded !== null) return say(EXPLODED_SAYS);
-  scan.note = scan.busy ? "Tracing the photo…" : scan.result ? null : SCAN_HELP;
-  scanPanel.open(scan.level, scan.width || lengthTypedText(100));
+  scan.note = scan.busy ? "Tracing the photo…" : scanHelp();
+  scanPanel.open(scan.level, scan.detail, scan.dark, scan.width || lengthTypedText(100));
   scanPanel.show(scanShown());
 }
 async function scanChoose(): Promise<void> {
@@ -881,20 +897,21 @@ async function scanChoose(): Promise<void> {
   if (!file) return;
   const photo = await readPhoto(file.bytes);
   if (!photo) { scan.note = "This picture cannot be read."; return scanPanel.show(scanShown()); }
-  Object.assign(scan, { photo, result: null });
-  await scanAwait(scanTracer.trace(photo, scan.level));
+  Object.assign(scan, { photo, result: null, erased: [], area: null });
+  await scanAwait(scanTracer.trace(photo, scanSettings()));
 }
-async function scanCleanup(level: number): Promise<void> {
-  scan.level = level;
-  if (scan.result || scan.busy) await scanAwait(scanTracer.clean(level)); // (the drawing shown stays until the new one is ready)
+/** A dial or the eraser moved: choose again (the drawing shown stays until the new one is ready). */
+function scanAgain(): void {
+  if (scan.result || scan.busy) void scanAwait(scanTracer.again(scanSettings()));
 }
 /** Say the work is going on, then show what came of it, unless a later question has taken its place. */
-async function scanAwait(answer: Promise<ScanResult | null | undefined>): Promise<void> {
+async function scanAwait(answer: Promise<ScanResult | LineResult | null | undefined>): Promise<void> {
   Object.assign(scan, { busy: true, note: "Tracing the photo…" });
   scanPanel.show(scanShown());
   const result = await answer;
   if (result === undefined) return;
-  Object.assign(scan, { busy: false, result, note: result ? null : "No part was found. Try a plainer background." });
+  Object.assign(scan, { busy: false, result });
+  scan.note = result ? scanHelp() : scan.as === "part" ? "No part was found. Try a plainer background." : scan.as === "filled" ? "No shapes were found. Try another darkness." : "No lines were found. Try another picture.";
   scanPanel.show(scanShown());
 }
 function scanMake(width: string): void {
@@ -902,7 +919,7 @@ function scanMake(width: string): void {
   const mm = typedLength(width);
   if (mm === null || !(mm > 0)) { scan.note = "Type the width of the part."; return scanPanel.show(scanShown()); }
   scan.width = width;
-  const done = makeScanSketch(state.session, scan.result, mm);
+  const done = "curves" in scan.result ? makeLineSketch(state.session, scan.result, mm) : makeScanSketch(state.session, scan.result, mm);
   if (!done.made) { scan.note = "The sketch could not be made."; return scanPanel.show(scanShown()); }
   state = { ...state, session: { ...done.session, message: "Sketch made from the photo" } };
   dirty = true;
@@ -2090,6 +2107,25 @@ let lastText: Partial<TextAnswers> | null = null;
  * The Text tool (`dec_feature_text`, `in_2703`, `in_2704`): a question for the words, the font, the height and the angle; then a new text waits for the click that says where it starts. With a text selected the
  * question is about that text: it is changed where it stands, or its next click says where it starts now.
  */
+/** Carve face (`dec_mesh_bodies`): the two faces are taken from what is selected, the pattern is asked, and the step is made. */
+async function carveFlow() {
+  const faces = carveFaces(scene(state.session), selection(state.session));
+  if (!faces.ok) return say(`Carve face: ${faces.why}`);
+  const answers = await dialog.open((v) => carveDialog(v as unknown as CarveOptions), { ...CARVE_DEFAULTS } as unknown as Values) as unknown as CarveOptions | null;
+  if (!answers) return;
+  let picture: string | null = null;
+  if (answers.pattern === "picture") {
+    const file = await webFiles.pick("image/*");
+    if (!file) return;
+    const photo = await readPhoto(file.bytes);
+    if (!photo) return say("This picture cannot be read.");
+    picture = greyPicture(photo.data, photo.w, photo.h);
+  }
+  const next = run(state.session, carveCommand(scene(state.session), faces, { ...CARVE_DEFAULTS, ...answers }, picture), { watchAll: true });
+  state = { ...state, session: next };
+  saidAgain();
+  dirty = true;
+}
 async function textFlow() {
   const editing = textOfSelection(scene(state.session), selection(state.session));
   let start = textStart(editing, lastText) as unknown as Values, faults: Record<string, string> = {}, a: ReturnType<typeof textAnswered>, said = "";
@@ -2454,7 +2490,7 @@ async function importDialogFlow(given?: { name: string; bytes: Uint8Array }, /**
   if (r.ok) offerDoctor();
 }
 /** The mesh just imported is looked at for curves to restore (`dec_mesh_restore`). */
-function offerDoctor(): void { const last = scene(state.session).steps.at(-1); if (last?.type === "importMesh") void doctor.offer(last.id); }
+function offerDoctor(): void { const last = scene(state.session).steps.at(-1); if (last?.type === "importMesh" && !last.params.mesh) void doctor.offer(last.id); }
 /** The strip at the bottom with its words and buttons (Exit sketch among them): the bubbles of constraints and numbers stand clear of it (`in_2682`). */
 const bottomBarRect = (): DOMRect | null => { const r = document.getElementById("bottombar")?.getBoundingClientRect(); return r && r.height > 0 ? r : null; };
 let pointerAt: [number, number] = [innerWidth / 2, innerHeight / 2]; // (where the pointer last was: the ring opened by a key stands there)
@@ -3006,6 +3042,12 @@ function drawFrame(now: number) {
     worldOrb.latched(f.keys.shift || f.keys.ctrl); // (a latched key on a phone lets a tap on the origin through to be added, as a held Shift does, `in_2815`)
     worldOrb.passive(!!state.tool || !!state.op || !!state.picking || !!state.awaiting || !!state.sketchOn); // (in an open sketch the origin is a point to click; outside one a plain left click on the dot hides the axes whatever is selected, `in_463`, `in_2698` 30a, and only a Shift or Ctrl click goes through to add the origin to the selection, `worldorb.ts`; `in_2689`, `onshape-dimension-two-things-typed-value-ignored`)
     { const pg = host.getBoundingClientRect(); const c = projector(state.cam, size.w, size.h).project([0, 0, 0]); worldOrb.update(!dctx.open && !f.splitting && c && c[0] > -20 && c[1] > -20 && c[0] < size.w + 20 && c[1] < size.h + 20 ? [c[0] + pg.left, c[1] + pg.top] : null, f.worldHidden, view.originHidden(state.cam)); }
+    // (the bar's own buttons first: `toolChip.update` lays the row out, and one switched on after it was not in the row until something else drew the screen again, `in_3527`)
+    exitExploded.update(!dctx.open && !!f.explodeBar);
+    groupButtons.update(dctx.open ? [] : f.suggest?.items.map((o) => o.id) ?? []); // (the same offers as the bubbles beside the parts: Select similar, Group, Ungroup)
+    backButton.update(dctx.open);
+    backToModeling.update(!dctx.open && !!f.splitting);
+    isolateButtons.update(!dctx.open && f.isolated, !dctx.open && f.canIsolate); // (a sheet of drawings has no bodies to hide or show)
     toolChip.name(dctx.open ? null : f.selectedName);
       barSketchId = f.sketchId;
       toolChip.update(dctx.open ? drawingToolFrame() : f.tool, dctx.open ? null : pendingInsert && !f.confirm && !f.tool && !f.sketching ? { kind: "insertfile", label: "Insert file", cancelOnly: true, leaveAction: INSERT_LEAVE_ID } /* (a file that waits for its click has the cross in the bar: nothing to apply, the click places it, `in_2755`) */ : f.confirm, lastDevice === "touch", dctx.open ? [] : f.options, dctx.open ? sheetCanStep() : f.undoRedo, !dctx.open && f.sketching, !dctx.open && f.sketchCut, dctx.open ? "" : f.sketchName, dctx.open ? null : f.sketchState /* (the detailed display: the sketch's state beside its name, all the time it is open, `dec_detailed_display`; apart from the name, which is typed in, `in_2756`) */); if (!dctx.open) toolChip.offerTeach(); toolChip.publish(); // (a sheet is a world of its own: none of the model's sketch, options or steps show in the bar, `in_2747`)
@@ -3016,11 +3058,6 @@ function drawFrame(now: number) {
     explodeBar.update(f.explodeBar);
     splitPanel.update(!dctx.open && f.splitPanel ? f.splitPanel : null);
     { const pg = host.getBoundingClientRect(), pr = projector(state.cam, size.w, size.h).project; splitPlanes.update(!dctx.open && f.splitPlanes ? f.splitPlanes : null, (p) => { const q = pr(p); return q ? [q[0] + pg.left, q[1] + pg.top] : null; }); }
-    exitExploded.update(!dctx.open && !!f.explodeBar);
-    groupButtons.update(dctx.open ? [] : f.suggest?.items.map((o) => o.id) ?? []); // (the same offers as the bubbles beside the parts)
-    backButton.update(dctx.open);
-    backToModeling.update(!dctx.open && !!f.splitting);
-    isolateButtons.update(!dctx.open && f.isolated, !dctx.open && f.canIsolate); // (a sheet of drawings has no bodies to hide or show)
     resetView.update(!dctx.open && f.resetView); // (a sheet has no 3D view to bring back)
     // game mode and the straight (orthographic) view, in and out, cleanly (`in_467`, `in_469`, `in_471`): going in while a straight view is on or on its way puts it away smoothly (the animation is given up
     // properly, so no half-made view is left); a view that becomes straight or goes on its way to it while in game mode ends the game mode
@@ -3152,8 +3189,11 @@ function drawFrame(now: number) {
     { // a face with a clearance: the clearance surface has its own arrow and bubble
       const mk = dctx.open || ring.open ? null : f.fitMarks;
       const out = mk ? [0, 1, 2].map((i) => mk.reference[i]! - mk.clearance[i]!) : [], l = Math.hypot(...out) || 1;
-      const a = mk && onPage(mk.reference), b = mk && onPage(mk.clearance), c = mk && onPage(mk.reference.map((x, i) => x + out[i]! / l) as unknown as Vec3);
-      fitBubbles.update(a && b && c ? { ...fitArrow(a, b, c), value: mk!.value } : null);
+      // to the side of the pull arrow, on the same surfaces
+      const spot = mk ? asideOf(mk.clearance, out as unknown as Vec3, mk.face, onPage) : null;
+      const moved = mk && spot ? spot.map((x, i) => x - mk.clearance[i]!) : [];
+      const a = mk && onPage(mk.reference.map((x, i) => x + moved[i]!) as unknown as Vec3), b = spot && onPage(spot), c = mk && onPage(mk.reference.map((x, i) => x + moved[i]! + out[i]! / l) as unknown as Vec3);
+      fitBubbles.update(a && b && c ? { ...fitArrow(a, b, c), value: mk!.value } : null, chips[0]?.rect() ?? null);
     }
     modeSwitch.update(f.modeSwitch, corner && Number.isFinite(corner[0]) ? corner : null, chips.flatMap((c) => c.rect() ?? [])); // (after the bubbles: it keeps off them, `in_231`)
     const learnNote = learn.notice(), hiddenNote = learn.hiddenNote();

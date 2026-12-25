@@ -18,6 +18,7 @@ import { runOp } from "../src/interaction/runop.ts";
 import { patternCommand } from "../src/interaction/pattern.ts";
 import { BODY_OBJECT } from "../src/compiler/body.ts";
 import type { Vec3 } from "../src/math/vec.ts";
+import { ORB_FIELD } from "../src/interaction/entry.ts";
 
 await kernel.init();
 const XY = worldRef("XY");
@@ -84,8 +85,8 @@ test("the orient mode on a mirror: the orb is clicked, the mover turned by a typ
   assert.equal(st.moverSphere, true, "the orient mode");
   assert.deepEqual(gizmoOf(st)!.handles.filter((h) => h.kind !== "pane").map((h) => h.id), ["piv:x", "piv:y", "piv:z", "rot:x", "rot:y", "rot:z", "pivot"]);
   const f = frameOf(st, { w: 800, h: 600 });
-  assert.equal(f.confirm?.text, "Orient the mover");
-  st = reduce(st, { type: "entry", field: 5, text: "45" }, env);
+  assert.equal(f.confirm?.kind, "mirror", "the mirror keeps its own bar (`in_3499`)");
+  st = reduce(st, { type: "entry", field: ORB_FIELD + 5, text: "45" }, env);
   assert.ok(st.op!.frame, "turned");
   st = reduce(st, { type: "typed", key: "Enter", shift: false }, env);
   assert.equal(st.moverSphere, false, "applied");
@@ -112,7 +113,7 @@ test("the orient mode on a linear repeat: the orb of its arrows is clicked, the 
   st = reduce(st, { type: "click", x, y, count: 1, shift: false }, env);
   assert.equal(st.moverSphere, true, "the orient mode on the repeat");
   assert.equal(st.op, null, "the repeat stays a repeat");
-  st = reduce(st, { type: "entry", field: 5, text: "90" }, env); // a quarter about Z
+  st = reduce(st, { type: "entry", field: ORB_FIELD + 5, text: "90" }, env); // a quarter about Z
   assert.ok(st.repeat!.op.frame, "the repeat's mover is turned");
   st = reduce(st, { type: "typed", key: "Enter", shift: false }, env); // the check: applies the orient mode
   assert.equal(st.moverSphere, false);
@@ -136,9 +137,9 @@ test("the orient mode on a circular repeat: its orb is the pivot point; a typed 
   const [x, y] = projector(st.cam, 800, 600).project(orb.points[0]!);
   st = reduce(st, { type: "click", x, y, count: 1, shift: false }, env);
   assert.equal(st.moverSphere, true);
-  st = reduce(st, { type: "entry", field: 0, text: "3" }, env);
+  st = reduce(st, { type: "entry", field: ORB_FIELD + 0, text: "3" }, env);
   assert.ok(Math.abs(at0()[0]! - 3) < 1e-6, `the pivot point moved: ${at0()}`);
-  st = reduce(st, { type: "entry", field: 3, text: "90" }, env); // the axes turned a quarter about X
+  st = reduce(st, { type: "entry", field: ORB_FIELD + 3, text: "90" }, env); // the axes turned a quarter about X
   assert.ok(st.repeat!.op.frame);
   st = reduce(st, { type: "escape" }, env); // cancel: back as it was
   assert.equal(st.moverSphere, false);

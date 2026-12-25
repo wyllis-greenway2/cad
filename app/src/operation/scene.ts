@@ -29,6 +29,8 @@ import { withGears, madeByAGear } from "./gearscene.ts";
 export interface EdgeAnchor {
   /** the lasting name of the edge or face (`dec_stable_reference_mechanism`), when it had one: it is looked for by this first, and by likeness when the body has no such name any more (`dec_normal_cad_sketches` stage 6, `in_1975`) */
   name?: string;
+  /** with a ranked name `A|B#k`: how many pieces that line was in */
+  ranked?: number;
   /** a circular edge (the default), a straight edge (`center` is its middle, `radius` half its length, `normal` its direction), a corner (`radius` 0) or a flat face (`center` its middle, `normal` which way it faces; `in_313`); the last two are judged across `axis`, the facing of the sketch's plane (`in_310`) */
   kind?: "line" | "point" | "face";
   center: [number, number, number]; radius: number; normal: [number, number, number]; t: number;
@@ -65,7 +67,7 @@ export interface Relation {
 /** A step of the history of building: extrude, round or bevel, move, rotate, scale, delete. It names the parts it uses by ref. */
 export interface Step {
   id: string;
-  type: "extrude" | "pushPull" | "edgeMod" | "move" | "rotate" | "scale" | "pattern" | "combine" | "hollow" | "split" | "reshape" | "revolve" | "loft" | "sweep" | "delete" | "import" | "importMesh" | "toothChamfer" | "chamferBody" | "sewBodies" | "chamferEnds";
+  type: "extrude" | "pushPull" | "edgeMod" | "move" | "rotate" | "scale" | "pattern" | "combine" | "hollow" | "split" | "reshape" | "revolve" | "loft" | "sweep" | "delete" | "import" | "importMesh" | "toothChamfer" | "chamferBody" | "sewBodies" | "chamferEnds" | "carve";
   parts: Ref[];
   params: Record<string, number | string>;
   /** numbers of this step that are tied to a formula of named parameters (`dec_named_parameters`): key → formula; `params[key]` holds its value now */

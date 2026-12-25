@@ -263,14 +263,15 @@ test("the orb is the mover's: a click on it selects it (the orient mode with its
   st = reduce(st, { type: "runAction", id: "mover:orient" } as never, env);
   assert.equal(st.moverSphere, true, "the orient mode");
   const f = frameOf(st, { w: 800, h: 600 });
-  assert.equal(f.confirm?.text, "Orient the mover");
+  assert.notEqual(f.confirm?.text, "Orient the mover"); // (the operation's own bar stays in the orient mode, `in_3499`)
+  assert.ok(f.confirm, "the bar is still up");
   assert.deepEqual(f.gizmo!.handles.filter((h) => h.kind !== "pane").map((h) => h.id), ["piv:x", "piv:y", "piv:z", "rot:x", "rot:y", "rot:z", "pivot"], "its arrows and rings, anywhere in space");
-  assert.equal(f.entries.length, 0, "the numbers show for the arrow or ring that is chosen, or for the whole orb moved (`in_439`)");
+  assert.equal(f.entries.filter((e) => e.fields.some((x) => x.index! >= ORB_FIELD)).length, 0, "the orb's numbers show for the arrow or ring that is chosen, or for the whole orb moved (`in_439`)");
   st = { ...st, orbMovedAt: 0 };
   // type a place off the figure's plane and a turn about Z
-  st = reduce(st, { type: "entry", field: 1, text: "5" }, env);
+  st = reduce(st, { type: "entry", field: ORB_FIELD + 1, text: "5" }, env);
   assert.equal(st.op!.pivot![1], 5, "off the plane: anywhere in space");
-  st = reduce(st, { type: "entry", field: 5, text: "30" }, env);
+  st = reduce(st, { type: "entry", field: ORB_FIELD + 5, text: "30" }, env);
   assert.ok(st.op!.frame, "turned");
   const cancelled = reduce(st, { type: "escape" }, env);
   assert.deepEqual(cancelled.op!.pivot, was.pivot, "cancel puts the place back");
@@ -534,6 +535,7 @@ test("a spiral whose turns lie 6 deep, or 5 deep over 15 turns, is refused in wo
 import { snapOrb, heldTo, orbSpots } from "../src/interaction/orbsnap.ts";
 import { candidatesAt } from "../src/interaction/picking.ts";
 import { pickOpts } from "../src/interaction/control/state.ts";
+import { ORB_FIELD } from "../src/interaction/entry.ts";
 test("the orb's places: a corner, an edge's middle, a circle's centre and a body's middle are found; held to axes, the way it moves is cut to them", () => {
   const { s } = figure();
   const names = orbSpots(scene(s)).map((p) => p.name);

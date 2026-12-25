@@ -43,15 +43,25 @@ function exactRuns(scene: Scene, steps: readonly Step[]): { steps: Step[]; exact
 /** The drawn curves the pieces of a figure were cut from (a piece's name says: `d/seg@e_005.s0@...` was cut from `d/e_005.s0`). */
 const sourcesOf = (scene: Scene, refs: readonly Ref[]): Ref[] => [...new Set(refs.flatMap((r) => r.split("@").filter((t) => /^e_\d+\.[a-z0-9]+$/.test(t)).map((t) => `d/${t}` as Ref)))].filter((r) => { const p = scene.parts[r]; return !!p && p.origin === "drawn"; });
 
+/** Where to draw on a plane (`planeForDrawing`, which the caller passes in): a face of the body is drawn on as a plane made on it, with the command that makes that plane when there is none yet. */
+export type PlaneFor = (scene: Scene, plane: Ref) => { plane: Ref; command: Command | null };
+
 /**
  * The figures with every derived loop drawn again as lines and arcs of the sketch. Null when there is nothing to copy (every figure is of sides that were drawn). Refused figures (a loop that does not close) are left as they are.
  */
-export function materializeFigures(scene: Scene, figs: readonly Figure[]): { commands: Command[]; figs: Figure[]; /** the drawn curves the pieces were cut from: still the drawing's, but used up by the step, as they were when it named them */ used: Ref[] } | null {
+export function materializeFigures(scene: Scene, figs: readonly Figure[], planeFor: PlaneFor): { commands: Command[]; figs: Figure[]; /** the drawn curves the pieces were cut from: still the drawing's, but used up by the step, as they were when it named them */ used: Ref[] } | null {
   const get = lookup(scene);
   let sc = scene;
   const commands: Command[] = [];
   let changed = false;
   const used = new Set<Ref>();
+  /** The plane to draw on for `at`, and the scene with it made. Null when it cannot be made. */
+  const drawOn = (at: Ref): { sc: Scene; plane: Ref; made: Command[] } | null => {
+    const on = planeFor(sc, at);
+    if (!on.command) return { sc, plane: on.plane, made: [] };
+    const next = apply(sc, on.command);
+    return next.ok ? { sc: next.value, plane: on.plane, made: [on.command] } : null;
+  };
   const copyOf = (refs: readonly Ref[], inside: readonly Ref[] = []): Ref[] => {
     if (!derivedSides(sc, refs)) return [...refs];
     const loop = loopOf(get, refs);
@@ -85,7 +95,9 @@ export function materializeFigures(scene: Scene, figs: readonly Figure[]): { com
       return dot(sub(st.mid, add(a, scale(chord, 0.5))), perp) / len;
     });
     for (const q of sourcesOf(scene, refs)) used.add(q);
-    const drawn0 = drawChain(sc, plane, kept.steps.map((st): Vec3 => st.at), true, { bulges, exacts: kept.exacts });
+    const on = drawOn(plane);
+    if (!on) return [...refs];
+    const drawn0 = drawChain(on.sc, on.plane, kept.steps.map((st): Vec3 => st.at), true, { bulges, exacts: kept.exacts });
     // The copy is of the sketch the pieces were cut from ("drawn again as lines and arcs of the sketch itself", `dec_body_edge_pieces`): when the drawn lines behind the figure are all of one sketch, the copy is
     // marked as that sketch's, so the step stands under the sketch the person drew. With no mark the session gave it the sketch that was open, and with none open a new one: a rectangle drawn over the edge of
     // a face and cut was listed as a "Sketch 3" nobody drew, and the person's Sketch 2 came last with no step (`in_2991` row 28, `in_3017`). A region of nothing but the body's edges has no sketch behind it
@@ -95,10 +107,10 @@ export function materializeFigures(scene: Scene, figs: readonly Figure[]): { com
     const own = behind.length === 1 ? behind[0] : undefined;
     const marked = (c: Command): Command => (c.type === "batch" ? { ...c, commands: c.commands.map(marked) } : own && c.type === "addPart" && (c.part.kind === "corner" || c.part.kind === "line" || c.part.kind === "circle") && !c.part.sketch ? { ...c, part: { ...c.part, sketch: own } } : c);
     const drawn = { ...drawn0, command: marked(drawn0.command) };
-    const next = apply(sc, drawn.command);
+    const next = apply(on.sc, drawn.command);
     if (!next.ok) return [...refs];
     sc = next.value;
-    commands.push(...(drawn.command.type === "batch" ? drawn.command.commands : [drawn.command]));
+    commands.push(...on.made, ...(drawn.command.type === "batch" ? drawn.command.commands : [drawn.command]));
     changed = true;
     return drawn.lines;
   };
@@ -108,11 +120,13 @@ export function materializeFigures(scene: Scene, figs: readonly Figure[]): { com
     if (!c || c.kind !== "circle" || !c.derived || !c.plane) return copyOf(h, round);
     const centre = get(c.center);
     if (!centre || centre.kind !== "corner") return [...h];
-    const drawn = drawCircle(sc, c.plane, centre.at, c.radius);
-    const next = apply(sc, drawn.command);
+    const on = drawOn(c.plane);
+    if (!on) return [...h];
+    const drawn = drawCircle(on.sc, on.plane, centre.at, c.radius);
+    const next = apply(on.sc, drawn.command);
     if (!next.ok) return [...h];
     sc = next.value;
-    commands.push(...(drawn.command.type === "batch" ? drawn.command.commands : [drawn.command]));
+    commands.push(...on.made, ...(drawn.command.type === "batch" ? drawn.command.commands : [drawn.command]));
     changed = true;
     return [drawn.circle];
   };
@@ -127,7 +141,7 @@ const FIGURE_STEPS = new Set(["extrude", "revolve", "loft", "sweep"]);
  * the same for each. The pieces exist only in the scene as it is shown, so a step that names them cannot be made when it is kept (`in_2217`: a turn of a region of a cut face said "select lines to extrude"). A figure of sides that were drawn
  * is left as it is, so doing it twice changes nothing. Several steps are done one after another, each on the scene the one before made, so the lines they add have names of their own.
  */
-export function materializedSteps(scene: Scene, c: Command): Command {
+export function materializedSteps(scene: Scene, c: Command, planeFor: PlaneFor): Command {
   const list = c.type === "batch" ? c.commands : [c];
   let sc = scene;
   const out: Command[] = [];
@@ -135,7 +149,7 @@ export function materializedSteps(scene: Scene, c: Command): Command {
   for (const x of list) {
     let made: Command[] = [x];
     if (x.type === "addStep" && FIGURE_STEPS.has(x.step.type)) {
-      const copy = materializeFigures(sc, figuresOf(x.step));
+      const copy = materializeFigures(sc, figuresOf(x.step), planeFor);
       if (copy) {
         const { holes: _h, also: _a, ...rest } = x.step.params as Record<string, string | number>;
         const used = [...new Set([...String(rest.used ?? "").split(",").filter(Boolean), ...copy.used])];

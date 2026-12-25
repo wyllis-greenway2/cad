@@ -11159,3 +11159,171 @@ The skip fix was tested on the owner's word (`in_3513`): 411 of 412 related test
 ## Handoff 3079 — 2026-12-25
 
 The skip fix merged into the main line on the owner's word (`in_3514`).
+
+## Handoff 3080 — 2026-12-25
+
+`in_3515`: the human's network, costing and live quote idea recorded in `idea_list.md`; nothing decided. No app code, no tests; `check_docs` run.
+
+## Handoff 3081 — 2026-12-25
+
+`in_3516`: subject cut-out in `prototypes/line-art` (U2-Netp with onnxruntime-web, `build.py`); good on the four photos, wrong on the drawing. Licences recorded; the training pictures' terms are not looked at. `app/` not touched.
+
+## Handoff 3082
+`in_3517`: targeted test of pie slices. **Run:** node scripts on plate, disc with a hole, L, U, cylinder, tube, mesh sphere (no piece over 220 mm in any cut; refused where none fits), turning, − and +, a part grown under a split; one browser run on a solid disc (turn, cut, no errors). Found and fixed: the fit search's 1 degree steps asked for one slice more than needed. **Open:** mesh cutting speed; the refusal does not say what core would do.
+
+## Handoff 3083 — 2026-12-25
+
+`in_3518`: line art in the Scan screen (`dec_scan_line_art`). Typecheck, check_docs, check_i18n, check_words and check_layers only; **never run in the app**. No subject cut-out.
+
+## Handoff 3084 — 2026-12-25
+
+Naming gaps, stage 2: the other silent guesses. Two review rounds (the first found two wrong switches, the second two more; all mended). Seven new test files pass. New stored fields `eranked`, `pbox`. No page check (no new control or text). `gizmo`, `orient` and `scalepoint` tests fail on the main line since `in_3499`; pinned in the roadmap. Next: the missing Pick again cases.
+
+## Handoff 3085 — 2026-12-25
+
+`in_3520`: removed the face-name way of placing a sketch (`dec_one_way_on_face`), which mends the live-against-reopen difference. Two independent checks found no blocking fault. Related test files run as the owner allowed; `gizmo`, `scalepoint`, `suggestmates` and one `revolve` test fail as they did without the change. Not tried in a browser. **Next:** the owner tries drawing on faces and hole Points in the app.
+
+## Handoff 3086 — 2026-12-25
+
+Naming gaps, stage 3 and end of the run ("close the gaps, start with mates"): Pick again for a carried wall and a flat gear; the turned-drawing message; an automatic drawing mend built, found unsafe by review and removed. Related test files pass after the merge with `dec_one_way_on_face`. Page check of the wall and gear picks at desktop and phone size. Left items are in the roadmap.
+
+## Handoff 3087 — 2026-12-25
+
+"Do all five" on the file doctor (`in_3507`). Curved boundaries (a smooth curve through points on both surfaces), flat faces made on their known plane, a crashing face repair no longer ends the restore, and a restored solid is held to what it draws: the library goes from 290 to 307 of 331. Fixed a part vanishing on a push or pull, with no message: a failed join on an outward pull, and an empty cutting region, were both read as "the body cut away" (`dec_push_safety_net`). Tried in the browser (import, Restore, preview, apply, pull a face; a part that cannot be converted keeps its mesh and says so). Outside files: 45 Prusa MK3S STLs, and coordinates rounded to 0.001 mm with the triangles reordered (138 of 140). Open points are in the roadmap bullet. Checks run: typecheck, check_docs, check_layers and node scripts; no `npm test`.
+
+## Handoff 3088 — 2026-12-25
+
+`in_3522`: diagnosed the tests failing since `in_3499`; updated `gizmo`, `orient`, `scalepoint` tests (105/105, 7/7, 16/16). One code fault and two questions for the owner, pinned in the roadmap with three further failing tests. No app code changed.
+
+## Handoff 3089 — 2026-12-25
+
+`in_3523`: line art page check (results in `dec_scan_line_art`). Mended a crash it found in `interaction/sketchnames.ts` (very large sketches). Editing large line art sketches is slow: pinned.
+
+## Handoff 3090 — 2026-12-25
+
+`in_3524`: added `docs/reviews/speed_open_2026-12-25.md`, an index of what is still slow, linked from the top of the roadmap. No code, no tests.
+
+## Handoff 3091 — 2026-12-25
+
+`in_3522`, continued: the other three failures (`revolve`, `sectiongizmo`, `sectionorb`) are also out of date by `in_3499`'s own words; updated. No app code changed.
+
+## Handoff 3092 — 2026-12-25
+
+`in_3525`: sketched the customize and quote page (`docs/business/customize_and_quote.md`); the AI's, nothing decided. No app code, no tests; `check_docs` run.
+
+## Handoff 3093
+`in_3526`: the owner asks for cuts drawn on the part's surface, with snapping. Answered in chat (feasible; the line says only where the seam shows, so the inside of the cut needs a rule); nothing built, waiting for the owner on that rule.
+
+## Handoff 3094 — 2026-12-25
+
+`in_3527`: **Select similar** joins the Group and Ungroup buttons of the bottom bar (`createGroupButtons`, `ui/isolatebutton.ts`), shown while the selection offers it. Group and Ungroup were there since `in_3131`; read in the code, `toolChip.update` laid the row out before these buttons were switched on, so one could stay out of the row until another frame was drawn: the updates now come first (`main.ts`). **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** no page check, so neither the cause nor the fix has been seen in the browser.
+
+
+## Handoff 3095 — 2026-12-25
+
+`in_3528`: a number bubble on the clearance tool's arrow (`fitNumber`, `typedDone` in `interaction/fits.ts`); teal ghost (`ui/looks.ts`). **Shared wiring changed:** `doEntry`, `doTyped` and Escape in `modal.ts` answer the clearance tool first; `frame.ts` entry. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
+
+## Handoff 3096
+`in_3529`: drawn cuts go straight through (`dec_split_screen`). Nothing built; the owner is asked for the go-ahead.
+
+
+## Handoff 3097 — 2026-12-25
+
+`in_3531`: the group's members in the clearance list (`interaction/fits.ts` `membersOf`, `ui/fitlist.ts`), add by click (`pointer.ts`), Escape leaves the waiting. Rows are named by number and kind of surface. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
+
+## Handoff 3098 — 2026-12-25
+
+`in_3532`: wrote the draft `docs/business/marketing_plan.md` (position, first audience, launch steps, later ideas); no decisions. No app code, no tests; `check_docs` run.
+
+## Handoff 3099 — 2026-12-25
+
+The business and marketing files are indexed in `docs/business/README.md`, linked from the roadmap. Nothing decided; no app code, no tests; `check_docs` run.
+
+## Handoff 3100
+`in_3534`: drawn cuts built in the splitter (`dec_split_screen`). **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** none of it has run, in particular the kernel's `BRepAlgoAPI_Splitter` call, the removal of inner faces and the triangle winding that tells the two sides of a joint. **Next:** when allowed, a browser test: two spokes into a wedge, a line edge to edge, a closed shape, a loose line, dowels, export.
+
+## Handoff 3101 — 2026-12-25
+
+`in_3535`: faster selecting, opening and hovering of large sketches (table in `dec_scan_line_art`). Profiled and timed with page scripts; no unit tests run.
+
+## Handoff 3102 — 2026-12-25
+
+`in_3536`: polygon edge snapping (`polygonHint`, `polygonInline`, `polygonRelations` in `interaction/hints.ts`). While drawn, an edge is taken level or upright, else along or square to a line; with no size typed the size then takes an edge in line with a point (dashed guide), or the first corner level or upright with one; the snapped edge's constraint is offered, or made where its switch is on. The old corner-with-middle snap is the fallback. **Run:** typecheck, check_i18n, check_docs (`npm run layers` was also started by mistake, its output discarded: no result). **Not run:** no tests or page checks; nothing seen in the browser.
+
+## Handoff 3103 — 2026-12-25
+
+`in_3537`: dots of a large selection hidden. Typecheck and check_docs only; not run in the app.
+
+
+
+## Handoff 3104 — 2026-12-25
+
+`in_3538`: choosing a group no longer moves the picked faces into it (`fitAct`, `interaction/fits.ts`); it picks and ghosts that group's faces only. Tests of the old behaviour of `fitAct` "group" and "noGroup", if any, are out of date. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
+
+## Handoff 3105 — 2026-12-25
+
+`in_3539`: Select similar, Group, Ungroup, Isolate, Exit Isolation and the leave buttons sat at the right end of the bottom bar: their `order:3` (`ui/isolatebutton.ts`) placed them after XYZ. Removed, so they stand in the centred middle of the row. **Run:** typecheck, check_i18n, check_docs. **Not run:** no page check.
+
+## Handoff 3106 — 2026-12-25
+
+`in_3541`: area box and Filled shapes on the Scan screen (`dec_scan_area_filled`). Typecheck, check_docs, check_i18n, check_words, check_layers only; never run in the app. Next talked of: repeat, then mirror.
+
+## Handoff 3107 — 2026-12-25
+
+`in_3542`: the clearance panel is a list of groups and a page per group (`ui/fitlist.ts`; `fitAct` "back"). The group drop-down and "No group" text are gone. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
+
+## Handoff 3108
+`in_3543`: the Part cutter (`dec_part_cutter`): `interaction/control/cutter.ts`, the engine in `interaction/drawcut.ts` (used by the splitter too), an in-place mode of the kernel's drawn split. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** none of it has run. **Next:** when allowed, a browser test: one straight line across a box, a wedge, a closed shape, dragging dots, undo, then the splitter's Draw cuts.
+
+
+## Handoff 3109 — 2026-12-25
+
+`in_3544`: the clearance arrow is moved aside along its surface (`asideOf`, `interaction/fitview.ts`); its bubble keeps off the number's. A surface too narrow to either side keeps the old place, the bubbles still apart. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
+
+## Handoff 3110 — 2026-12-25
+
+Prusa files (`in_3545`). Triangles with their three corners in a line made a closed mesh be refused at import ("could not be made into a valid solid"): they are now taken out and the neighbour split (`weld` in `compiler/meshfile.ts`), left as they came if that would leave more edges not shared by two. 39 of 45 files are read (was 35), 17 restore (was 14); the library stays at 305 to 307 of 331, none wrong. No restore change was kept; why the rest fail is in the roadmap bullet. Checks: typecheck, check_docs, check_layers, node scripts; no `npm test` (`test/importmesh.test.ts`, `test/meshrepair.test.ts` use `weld` and were not run).
+
+## Handoff 3111 — 2026-12-25
+
+`in_3533`: built the naming stress test (`tools/naming_stress.ts`, `tools/naming_stress/`); it checks itself against older and deliberately broken naming (more silent wrongs there). Findings and seeds are in `docs/roadmap.md`; no app code changed, nothing mended, the owner is to choose. Older-file upgrading is not done (the owner is not worried about older files). Run: the stress test only, `check_docs`; no unit tests or page checks.
+
+## Handoff 3112 — 2026-12-25
+
+`in_3546`: asked how to build a foundation for organic shapes; the AI proposed a hybrid (`q_organic_shapes`, open). `claude/gifted-bohr-8sxhqq` was fast-forwarded to `claude/exciting-ptolemy-rdfums` and the record is on it. No app code, no tests; `check_docs` run.
+
+## Handoff 3113 — 2026-12-25
+
+`in_3546, in_3547, in_3548`: discussion of mesh, cage and how a mesh side would meet the kernel (`q_organic_shapes`, open). No app code, no tests; `check_docs` run.
+
+## Handoff 3114 — 2026-12-25
+
+`in_3549`: built `prototypes/carved-box` (`q_organic_shapes`): kernel box, mesh carving, pulls and a hole; what it showed is in its README. **Run:** the prototype's own script, check_docs. **Not run:** no app tests or checks; `app/` not touched.
+
+## Handoff 3115 — 2026-12-25
+
+`in_3550`: `prototypes/carved-box/naming.mjs` (`q_organic_shapes`): a carving keeping its face by the app's lasting names; results and three gaps in the prototype's README. **Run:** the prototype's script, check_docs. **Not run:** no app tests or checks; `app/` not touched.
+
+## Handoff 3116 — 2026-12-25
+
+`in_3551`: `prototypes/carved-box/gaps.mjs` (`q_organic_shapes`): the carving stops at raised walls; a carved body is split on the mesh with dowels. Results and what is still open in the prototype's README. **Run:** the prototype's scripts, check_docs. **Not run:** no app tests or checks; `app/` not touched.
+
+## Handoff 3117 — 2026-12-25
+
+`in_3552`: `prototypes/carved-box/statue.mjs` (`q_organic_shapes`): a mesh-body statue cut, based, split and keyed, timed; on a generated stand-in, a real scan still to be tried (its host is not allowed yet). **Run:** the prototype's script, check_docs. **Not run:** no app tests or checks; `app/` not touched.
+
+## Handoff 3118 — 2026-12-25
+
+`in_3552`: the statue test run on a real scan (`q_organic_shapes`; results in `prototypes/carved-box/README.md`). The owner allowed `3d-api.si.edu` on the `cad` environment. **Run:** the prototype's scripts, check_docs. **Not run:** no app tests or checks; `app/` not touched.
+
+## Handoff 3119 — 2026-12-25
+
+`in_3553`: wrote `docs/mesh_body_plan.md` (`q_organic_shapes`, not approved). **Next:** the owner's answers to its four questions, then stage 0. **Run:** check_docs. **Not run:** no tests or checks; `app/` not touched.
+
+## Handoff 3120 — 2026-12-25
+
+`in_3554`: built the stages of `docs/mesh_body_plan.md` (`q_organic_shapes`, `dec_mesh_bodies`) in `app/`: mesh bodies, cuts and joins with exact shapes, the splitter and Part cutter on them, clean-up settings, Carve face. Merged the main line. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests (the new `test/meshbody.test.ts` and `test/carve.test.ts` have never run), no page check; nobody has tried any of it. **Next:** a testing session; time the two files of `prototypes/mesh-sizes` (stage 0); try a broken real scan.
+
+## Handoff 3121 — 2026-12-25
+
+`in_3555`: merged the mesh bodies and Carve face (`q_organic_shapes`, `dec_mesh_bodies`) into `claude/exciting-ptolemy-rdfums`. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.

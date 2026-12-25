@@ -21,8 +21,8 @@ export function createSplitPanel(host: HTMLElement, say: (i: Extract<Intent, { t
     box.append(step("−", -1), n, step("+", 1));
     return { n, row: panelRow(label, box) };
   });
-  const shape = choiceSelect(() => { say({ type: "splitScreen", do: "shape", slices: shape.value === "slices" }); shape.blur(); });
-  fillSelect(shape, [{ id: "grid", label: "Flat planes" }, { id: "slices", label: "Pie slices" }], "grid");
+  const shape = choiceSelect(() => { say({ type: "splitScreen", do: "shape", to: shape.value as "grid" | "slices" | "draw" }); shape.blur(); });
+  fillSelect(shape, [{ id: "grid", label: "Flat planes" }, { id: "slices", label: "Pie slices" }, { id: "draw", label: "Draw cuts" }], "grid");
   const around = choiceSelect(() => { say({ type: "splitScreen", do: "axis", axis: Number(around.value) }); around.blur(); });
   fillSelect(around, ["X", "Y", "Z"].map((label, i) => ({ id: String(i), label })), "2"); // i18n:ok the names of the axes
   const aroundRow = panelRow("Slice axis", around);
@@ -45,7 +45,9 @@ export function createSplitPanel(host: HTMLElement, say: (i: Extract<Intent, { t
   const [exported, cutButton] = Array.from(buttons.children) as HTMLButtonElement[];
   const back = textButton("Move cuts", { click: () => say({ type: "splitScreen", do: "cut", on: false }) });
   buttons.appendChild(back);
-  el.append(panelTitle("Split and key part"), warn, panelRow("Cut as", shape).el, maxRow.el, aroundRow.el, counts[3]!.row.el, coreRow.el, ...counts.slice(0, 3).map((c) => c.row.el), panelRow("Dowel keys", keys).el, ...dowels.map((d) => d.row.el), info, buttons);
+  const pen = panelButtons({ label: "Remove last", click: () => say({ type: "splitScreen", do: "removeLast" }) }, { label: "Finish line", click: () => say({ type: "splitScreen", do: "finish" }) });
+  const [removeButton, finishButton] = Array.from(pen.children) as HTMLButtonElement[];
+  el.append(panelTitle("Split and key part"), warn, panelRow("Cut as", shape).el, maxRow.el, aroundRow.el, counts[3]!.row.el, coreRow.el, ...counts.slice(0, 3).map((c) => c.row.el), panelRow("Dowel keys", keys).el, ...dowels.map((d) => d.row.el), info, pen, buttons);
 
   let shown = false;
   return {
@@ -54,10 +56,10 @@ export function createSplitPanel(host: HTMLElement, say: (i: Extract<Intent, { t
       if (!shown) { el.style.display = "block"; shown = true; }
       for (const row of [maxRow, coreRow, ...dowels.map((d) => d.row)]) if (row.unit.textContent !== unitName("mm")) row.unit.textContent = unitName("mm"); // (the setting may have changed since the panel was built)
       if (max.dataset.shown !== v.max) max.value = max.dataset.shown = v.max;
-      shape.value = v.slices ? "slices" : "grid";
+      shape.value = v.draw ? "draw" : v.slices ? "slices" : "grid";
       around.value = String(v.axis);
       if (core.dataset.shown !== v.core) core.value = core.dataset.shown = v.core;
-      counts.forEach((c, i) => { c.n.textContent = String(i === 3 ? v.n : v.counts[i]); c.row.el.style.display = (i === 3 ? v.slices : !v.slices || i === v.axis) ? "" : "none"; });
+      counts.forEach((c, i) => { c.n.textContent = String(i === 3 ? v.n : v.counts[i]); c.row.el.style.display = !v.draw && (i === 3 ? v.slices : !v.slices || i === v.axis) ? "" : "none"; });
       aroundRow.el.style.display = coreRow.el.style.display = v.slices ? "" : "none";
       keys.checked = v.keys;
       for (const d of dowels) {
@@ -68,7 +70,11 @@ export function createSplitPanel(host: HTMLElement, say: (i: Extract<Intent, { t
       cut = v.cut;
       exported!.style.display = back.style.display = cut ? "" : "none";
       cutButton!.style.display = cut ? "none" : "";
-      info.textContent = !cut ? `Pieces: ${v.pieces}` : v.pieces ? `Pieces: ${v.pieces}. Dowels: ${v.dowels}` : "Working…";
+      back.textContent = v.draw ? "Draw more" : "Move cuts";
+      pen.style.display = v.draw && !cut && (v.pen || v.lines) ? "" : "none";
+      removeButton!.disabled = !v.pen && !v.lines;
+      finishButton!.disabled = v.pen < 2;
+      info.textContent = !cut ? (!v.draw ? `Pieces: ${v.pieces}` : v.pen || v.lines ? `Lines: ${v.lines}` : "Click the part to draw a cut") : v.pieces ? `Pieces: ${v.pieces}. Dowels: ${v.dowels}` : "Working…";
       info.style.display = "block";
       setNote(warn, v.error);
     },

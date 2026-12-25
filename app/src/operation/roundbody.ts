@@ -27,12 +27,16 @@ const len = (a: Vec3): number => Math.hypot(a[0], a[1], a[2]);
 /** how far the point `p` is from the line through `c` along the unit `axis` */
 const distFromAxis = (p: Vec3, c: Vec3, axis: Vec3): number => { const d = sub(p, c), s = dot(d, axis); return len([d[0] - axis[0] * s, d[1] - axis[1] * s, d[2] - axis[2] * s]); };
 
+/** The bodies of a model, found once for each set of parts: a selection of thousands (a whole large sketch) asks for every one of them */
+const bodiesOf = new WeakMap<Scene["parts"], Part[]>();
+const bodiesIn = (parts: Scene["parts"]): Part[] => bodiesOf.get(parts) ?? bodiesOf.set(parts, Object.values(parts).filter((q) => q.kind === "body")).get(parts)!;
+
 /** The body a selected part belongs to: the body itself, the body a face or an edge is of, or the only body there is */
 export function bodyOfPart(scene: Scene, ref: Ref): Ref | null {
   const p = scene.parts[ref] as Part | undefined;
   if (p?.kind === "body") return p.ref;
   if (p && "of" in p && p.of) return p.of;
-  const bodies = Object.values(scene.parts).filter((q) => q.kind === "body");
+  const bodies = bodiesIn(scene.parts);
   return bodies.length === 1 ? bodies[0]!.ref : null;
 }
 
