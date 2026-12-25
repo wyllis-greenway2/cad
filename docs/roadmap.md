@@ -4,6 +4,8 @@ Phases come from the human's blueprint (section 17). This file only tracks what 
 Update it at the end of each session.
 
 ## Now
+
+- **Speed, what is still open:** start at `docs/reviews/speed_open_2026-12-25.md`.
 - **Skip fix checked in a headless page (`in_3513`, 2026-12-25):** worked on desktop and phone size. **Seen, not mended:** with a push/pull on the moved body, changing an earlier cut so the body is gone leaves three rows red while the bar says only "That body is not there any more" (no step named, no undo offered; looks older than the skip fix, not compared with the main line).
 - **Skip fix, stage 1 (`in_3512`, `dec_skip_broken_step`):** a move, turn or scale whose body is gone is skipped, marked and said, and the rest is built; files say what is not in them. **Not run:** typecheck and the file checks only; `app/test/skipbroken.test.ts` waits for a testing session, and nothing was seen in a page. **Left:** other kinds of step still stop the chain (owner to be asked); stage 2, choose the object again.
 - **Overnight run, last fixes (2026-12-25):** a ring or other holed figure with a line touching a hole meshes all its faces again; a zero-thickness wall is said; a restore leaves out a gear step; four faults seen in a browser walk. **Left:** touching holes in revolve, sweep and loft not tried; one approximate chamfer on two touching holes leaves edges shared by more than two triangles (not looked into).
@@ -444,4 +446,4 @@ Seven tests fail the same way **before** the round limit of `in_2513`/`in_2520` 
 
 - **Pinned 2026-12-25, Scan part on real photos (`dec_scan_part`, not mended):** the Cleanup freeze is mended and checked (very busy pictures still take 20 to 60 s, in the background); no way to pick which object in a photo; the view does not move to the new sketch; glare and pale areas are taken for background.
 
-- **Line art in Scan** (`dec_scan_line_art`): never run in the app; a sketch of hundreds of splines may be slow. No subject cut-out yet (model licence unread).
+- **Line art in Scan** (`dec_scan_line_art`): page checked; editing a line art sketch is slow (freezes of 1 s at 240 curves, 6 s at 1300) and its end points bury the drawing. Not mended. No subject cut-out yet (model licence unread).

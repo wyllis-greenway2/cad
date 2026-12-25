@@ -14821,3 +14821,12 @@ The answer to "Should I make sketches always use the drawing tools' placement an
 Answering "Should I look into the three test files another session's change left failing?" (`gizmo`, `orient`, `scalepoint`), by choosing the offered answer.
 
 > Check the failing tests
+
+## in_3523 — 2026-12-25 — directive
+Answering "Should I run a targeted page check on line art?" (`dec_scan_line_art`).
+
+> Run page check
+
+## in_3524 — 2026-12-25 — directive
+
+> and are your findings of what is slow left recorded so if we want to work on this again in the future we can remember?

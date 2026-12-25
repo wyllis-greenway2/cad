@@ -11197,4 +11197,12 @@ Naming gaps, stage 3 and end of the run ("close the gaps, start with mates"): Pi
 
 ## Handoff 3089 — 2026-12-25
 
+`in_3523`: line art page check (results in `dec_scan_line_art`). Mended a crash it found in `interaction/sketchnames.ts` (very large sketches). Editing large line art sketches is slow: pinned.
+
+## Handoff 3090 — 2026-12-25
+
+`in_3524`: added `docs/reviews/speed_open_2026-12-25.md`, an index of what is still slow, linked from the top of the roadmap. No code, no tests.
+
+## Handoff 3091 — 2026-12-25
+
 `in_3522`, continued: the other three failures (`revolve`, `sectiongizmo`, `sectionorb`) are also out of date by `in_3499`'s own words; updated. No app code changed.
