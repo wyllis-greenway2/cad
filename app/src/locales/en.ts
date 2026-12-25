@@ -6844,4 +6844,8 @@ export const EN: readonly string[] = [
   "a gear was placed on a face that is gone or faces another way: it stays where it was",
   "a cut added earlier in the history divided this face again",
   "choosing a face",
+  "skipped, the model is built without this step: {0}. Delete this row, or change the earlier step back",
+  "skipped, the model is built without {0}: {1}",
+  "skipped, the model is built without {0}: {1}; undo takes the change back",
+  "this file is made without the steps that could not be built: {0}",
 ];

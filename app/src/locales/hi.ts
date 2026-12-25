@@ -6844,4 +6844,8 @@ export const HI: Record<string, string> = {
   "a gear was placed on a face that is gone or faces another way: it stays where it was": "जिस सतह पर गियर रखा था वह नहीं रही या दूसरी ओर है: गियर वहीं रहता है",
   "a cut added earlier in the history divided this face again": "इतिहास में पहले जोड़ी गई कटाई ने इस सतह को फिर बाँट दिया",
   "choosing a face": "सतह का चुनाव",
+  "skipped, the model is built without this step: {0}. Delete this row, or change the earlier step back": "छोड़ा गया, मॉडल इस स्टेप के बिना बना है: {0}। यह पंक्ति हटाएँ, या पहले वाले स्टेप को पहले जैसा करें",
+  "skipped, the model is built without {0}: {1}": "छोड़ा गया, मॉडल {0} के बिना बना है: {1}",
+  "skipped, the model is built without {0}: {1}; undo takes the change back": "छोड़ा गया, मॉडल {0} के बिना बना है: {1}; अनडू बदलाव वापस लेता है",
+  "this file is made without the steps that could not be built: {0}": "यह फ़ाइल उन स्टेप के बिना बनी है जो नहीं बन सके: {0}",
 };

@@ -6844,4 +6844,8 @@ export const CS: Record<string, string> = {
   "a gear was placed on a face that is gone or faces another way: it stays where it was": "plocha, na které bylo ozubené kolo, zmizela nebo míří jinam: kolo zůstává, kde bylo",
   "a cut added earlier in the history divided this face again": "řez přidaný dříve v historii tuto plochu znovu rozdělil",
   "choosing a face": "výběr plochy",
+  "skipped, the model is built without this step: {0}. Delete this row, or change the earlier step back": "přeskočeno, model je sestaven bez tohoto kroku: {0}. Smažte tento řádek, nebo vraťte dřívější krok zpět",
+  "skipped, the model is built without {0}: {1}": "přeskočeno, model je sestaven bez {0}: {1}",
+  "skipped, the model is built without {0}: {1}; undo takes the change back": "přeskočeno, model je sestaven bez {0}: {1}; Zpět vrátí změnu",
+  "this file is made without the steps that could not be built: {0}": "tento soubor je vytvořen bez kroků, které nešlo sestavit: {0}",
 };

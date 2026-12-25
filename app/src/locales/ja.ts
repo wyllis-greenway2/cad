@@ -6844,4 +6844,8 @@ export const JA: Record<string, string> = {
   "a gear was placed on a face that is gone or faces another way: it stays where it was": "歯車を置いた面がなくなったか向きが変わりました。歯車は元の場所に残ります",
   "a cut added earlier in the history divided this face again": "履歴の前の方に追加されたカットがこの面をさらに分割しました",
   "choosing a face": "面の選択",
+  "skipped, the model is built without this step: {0}. Delete this row, or change the earlier step back": "スキップしました。このステップなしでモデルを作成しています: {0}。この行を削除するか、前のステップを元に戻してください",
+  "skipped, the model is built without {0}: {1}": "スキップしました。{0} なしでモデルを作成しています: {1}",
+  "skipped, the model is built without {0}: {1}; undo takes the change back": "スキップしました。{0} なしでモデルを作成しています: {1}; 元に戻すで変更を取り消せます",
+  "this file is made without the steps that could not be built: {0}": "このファイルは作成できなかったステップを除いて作られています: {0}",
 };

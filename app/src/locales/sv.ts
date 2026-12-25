@@ -6844,4 +6844,8 @@ export const SV: Record<string, string> = {
   "a gear was placed on a face that is gone or faces another way: it stays where it was": "kugghjulets yta är borta eller vänd åt annat håll: hjulet ligger kvar",
   "a cut added earlier in the history divided this face again": "ett snitt som lagts till tidigare i historiken delade den här ytan igen",
   "choosing a face": "val av en yta",
+  "skipped, the model is built without this step: {0}. Delete this row, or change the earlier step back": "hoppades över, modellen byggs utan detta steg: {0}. Ta bort den här raden eller ändra tillbaka det tidigare steget",
+  "skipped, the model is built without {0}: {1}": "hoppades över, modellen byggs utan {0}: {1}",
+  "skipped, the model is built without {0}: {1}; undo takes the change back": "hoppades över, modellen byggs utan {0}: {1}; Ångra tar tillbaka ändringen",
+  "this file is made without the steps that could not be built: {0}": "den här filen är gjord utan de steg som inte kunde byggas: {0}",
 };

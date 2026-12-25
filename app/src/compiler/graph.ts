@@ -371,6 +371,14 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
   const off = scene.steps.filter(isSuppressed).map((x) => `x_${x.id}`);
   /** For a move, turn, scale, mirror or repeat of the whole model: the ops of the steps whose bodies it leaves as they are, made later than it and standing before it (`addedLater`, `in_3017`), for the kernel (`withoutLater`). Nothing for every model made without rolling History back. */
   const exceptOf = (st: Step): { except?: string[] } => { const later = addedLater(scene.steps, st).filter((x) => !isSuppressed(x)).map((x) => `x_${x.id}`); return later.length ? { except: later } : {}; };
+  // Whether a step after a move, turn or scale of one body is made from a drawing on a face of that body: the drawing stands where the step put the body, so the model is not built on without the step
+  // (`holds` on the op, `dec_skip_broken_step`), or the later step would cut or add in another place.
+  const drawnOnLater = (st: Step): boolean => {
+    const body = st.params.body;
+    if (!body) return false;
+    const onIt = (ref: Ref | null | undefined): boolean => { const pl = ref ? getScene(ref) : undefined; return pl?.kind === "plane" && pl.onBody === true && pl.body === body; };
+    return scene.steps.slice(scene.steps.indexOf(st) + 1).some((x) => !isSuppressed(x) && (x.parts.some((r) => onIt(getScene(r)?.plane)) || ((frozenOf(x)?.ops ?? []) as { on?: { plane?: Ref } }[]).some((o) => onIt(o.on?.plane))));
+  };
   const bodyOff = (st: { params: Record<string, number | string> }): string | null => {
     const name = st.params.body ? String(st.params.body) : "";
     return name && off.some((x) => name === x || name.startsWith(`${x}.`)) ? BODY_SUPPRESSED : null;
@@ -991,7 +999,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         const pivot = st.params.px !== undefined ? [Number(st.params.px), Number(st.params.py), Number(st.params.pz)] : undefined; // rotate about this point (default: the middle of the body)
         before.set(st.id, prev);
         const relFrom = st.type !== "move" && st.params.rx !== undefined ? before.get(String(st.params.rr ?? st.id)) ?? prev : null;
-        ops.push({ id: xid, type: "transform", target: prev, mode: st.type, axis: Number(st.params.axis ?? 0), value: Number(st.params.value ?? 0), ...(st.type === "rotate" && st.params.dx !== undefined ? { dir: [Number(st.params.dx), Number(st.params.dy), Number(st.params.dz)] } : {}), ...(st.type === "move" && st.params.vx !== undefined ? { vec: [Number(st.params.vx), Number(st.params.vy), Number(st.params.vz)] } : {}), ...(pivot ? { pivot } : {}), ...(relFrom ? { pivotFrom: { op: relFrom, offset: [Number(st.params.rx), Number(st.params.ry ?? 0), Number(st.params.rz ?? 0)] } } : {}), ...(st.params.body ? { body: String(st.params.body) } : exceptOf(st)) });
+        ops.push({ id: xid, type: "transform", target: prev, mode: st.type, axis: Number(st.params.axis ?? 0), value: Number(st.params.value ?? 0), ...(st.type === "rotate" && st.params.dx !== undefined ? { dir: [Number(st.params.dx), Number(st.params.dy), Number(st.params.dz)] } : {}), ...(st.type === "move" && st.params.vx !== undefined ? { vec: [Number(st.params.vx), Number(st.params.vy), Number(st.params.vz)] } : {}), ...(pivot ? { pivot } : {}), ...(relFrom ? { pivotFrom: { op: relFrom, offset: [Number(st.params.rx), Number(st.params.ry ?? 0), Number(st.params.rz ?? 0)] } } : {}), ...(st.params.body ? { body: String(st.params.body) } : exceptOf(st)), ...(drawnOnLater(st) ? { holds: true } : {}) });
         prev = xid;
         break;
       }

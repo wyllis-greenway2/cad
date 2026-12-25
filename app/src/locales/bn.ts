@@ -6844,4 +6844,8 @@ export const BN: Record<string, string> = {
   "a gear was placed on a face that is gone or faces another way: it stays where it was": "যে তলে গিয়ার বসানো ছিল তা নেই বা অন্য দিকে মুখ করা: এটি আগের জায়গাতেই থাকে",
   "a cut added earlier in the history divided this face again": "ইতিহাসে আগে যোগ করা একটি কাট এই তলটিকে আবার ভাগ করেছে",
   "choosing a face": "একটি তল বাছাই",
+  "skipped, the model is built without this step: {0}. Delete this row, or change the earlier step back": "বাদ দেওয়া হয়েছে, এই স্টেপ ছাড়াই মডেল তৈরি: {0}। এই সারি মুছুন, বা আগের স্টেপটি আগের মতো করুন",
+  "skipped, the model is built without {0}: {1}": "বাদ দেওয়া হয়েছে, {0} ছাড়াই মডেল তৈরি: {1}",
+  "skipped, the model is built without {0}: {1}; undo takes the change back": "বাদ দেওয়া হয়েছে, {0} ছাড়াই মডেল তৈরি: {1}; আনডু পরিবর্তনটি ফিরিয়ে নেয়",
+  "this file is made without the steps that could not be built: {0}": "যে স্টেপগুলো তৈরি করা যায়নি সেগুলো ছাড়াই এই ফাইল তৈরি: {0}",
 };

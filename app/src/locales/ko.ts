@@ -6844,4 +6844,8 @@ export const KO: Record<string, string> = {
   "a gear was placed on a face that is gone or faces another way: it stays where it was": "기어를 놓은 면이 없어졌거나 방향이 바뀌었습니다. 기어는 그 자리에 남습니다",
   "a cut added earlier in the history divided this face again": "기록 앞쪽에 추가한 컷이 이 면을 다시 나누었습니다",
   "choosing a face": "면 선택",
+  "skipped, the model is built without this step: {0}. Delete this row, or change the earlier step back": "건너뜀, 이 단계 없이 모델을 만듭니다: {0}. 이 행을 삭제하거나 앞 단계를 되돌리세요",
+  "skipped, the model is built without {0}: {1}": "건너뜀, {0} 없이 모델을 만듭니다: {1}",
+  "skipped, the model is built without {0}: {1}; undo takes the change back": "건너뜀, {0} 없이 모델을 만듭니다: {1}; 실행 취소하면 변경이 되돌려집니다",
+  "this file is made without the steps that could not be built: {0}": "이 파일은 만들 수 없었던 단계 없이 만들어졌습니다: {0}",
 };
