@@ -2,7 +2,7 @@
 // and the view and the menu (ui) draw it. No behaviour decisions live here (`inv_no_logic_in_ui`).
 import { hasClearances } from "./interaction/fitexport.ts";
 import { splitAnswered, splitCanStep, splitExport } from "./interaction/splitscreen.ts";
-import { createFitBubbles, fitArrows } from "./ui/fitbubbles.ts";
+import { createFitBubbles, fitArrow } from "./ui/fitbubbles.ts";
 import { allBounds } from "./interaction/lastseen.ts";
 import { useRegions } from "./interaction/regions.ts";
 import { typedLength, lengthSetText } from "./shared/units.ts";
@@ -3070,17 +3070,14 @@ function frame(now: number) {
       return boxes;
     });
     const barBoxes = [bottomBarRect(), controls.rect()].flatMap((r) => (r ? [[r.left, r.top, r.right, r.bottom] as [number, number, number, number]] : [])); // (a size bubble keeps off the bar, its words and the row above it, `in_2819`: the one with nothing to stand by too)
-    // on a face with a clearance the number stands at the tail of the arrow to the original surface
-    const fitted = (() => {
-      const mk = dctx.open || ring.open ? null : f.fitMarks;
-      if (!mk) return null;
-      const out = [0, 1, 2].map((i) => mk.reference[i]! - mk.clearance[i]!), l = Math.hypot(...out) || 1;
-      const a = onPage(mk.reference), b = onPage(mk.clearance), c = onPage(mk.reference.map((x, i) => x + out[i]! / l) as unknown as Vec3);
-      return a && b && c ? fitArrows(a, b, c) : null;
-    })();
-    valueBubbles.forEach((e, i) => chipAt(i).update(e.fields, e.unit || "mm", fitted && !i ? fitted.original.tail : onPage(e.at), fitted && !i ? fitted.original.tip : onPage(e.from), !!state.tool && lastDevice !== "touch", lastDevice === "touch", !!e.constraint, (e.opacity ?? 1) * (ring.open ? 0.22 : 1), e.swap ?? null, [...barBoxes, ...(!e.at ? [] : [...tipBoxes, ...cornerBoxes, ...(keypad.rect() ? [[keypad.rect()!.left, keypad.rect()!.top, keypad.rect()!.right, keypad.rect()!.bottom] as [number, number, number, number]] : []), ...touchRects.map((r) => [r.left, r.top, r.right, r.bottom] as [number, number, number, number]), ...chips.slice(0, i).flatMap((c) => { const r = c.rect(); return r ? [[r.left, r.top, r.right, r.bottom] as [number, number, number, number]] : []; })])])); // (a mouse draws through the bubble: a finger can tap into it to type a size, `in_289`)
+    valueBubbles.forEach((e, i) => chipAt(i).update(e.fields, e.unit || "mm", onPage(e.at), onPage(e.from), !!state.tool && lastDevice !== "touch", lastDevice === "touch", !!e.constraint, (e.opacity ?? 1) * (ring.open ? 0.22 : 1), e.swap ?? null, [...barBoxes, ...(!e.at ? [] : [...tipBoxes, ...cornerBoxes, ...(keypad.rect() ? [[keypad.rect()!.left, keypad.rect()!.top, keypad.rect()!.right, keypad.rect()!.bottom] as [number, number, number, number]] : []), ...touchRects.map((r) => [r.left, r.top, r.right, r.bottom] as [number, number, number, number]), ...chips.slice(0, i).flatMap((c) => { const r = c.rect(); return r ? [[r.left, r.top, r.right, r.bottom] as [number, number, number, number]] : []; })])])); // (a mouse draws through the bubble: a finger can tap into it to type a size, `in_289`)
     for (let i = valueBubbles.length; i < chips.length; i++) chips[i]!.update(null, "mm", null);
-    fitBubbles.update(fitted ? { ...fitted, value: f.fitMarks!.value } : null, chips[0]?.rect() ?? null);
+    { // a face with a clearance: the clearance surface has its own arrow and bubble
+      const mk = dctx.open || ring.open ? null : f.fitMarks;
+      const out = mk ? [0, 1, 2].map((i) => mk.reference[i]! - mk.clearance[i]!) : [], l = Math.hypot(...out) || 1;
+      const a = mk && onPage(mk.reference), b = mk && onPage(mk.clearance), c = mk && onPage(mk.reference.map((x, i) => x + out[i]! / l) as unknown as Vec3);
+      fitBubbles.update(a && b && c ? { ...fitArrow(a, b, c), value: mk!.value } : null);
+    }
     modeSwitch.update(f.modeSwitch, corner && Number.isFinite(corner[0]) ? corner : null, chips.flatMap((c) => c.rect() ?? [])); // (after the bubbles: it keeps off them, `in_231`)
     const learnNote = learn.notice(), hiddenNote = learn.hiddenNote();
     const working = kernelSign(f.notices.find((n) => n.kind === "busy"), !!(engine as { pending?: boolean }).pending, now); // (the kernel's wait is the one ring in the bottom line, `in_2817`)

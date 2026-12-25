@@ -82,7 +82,8 @@ function solidOfSurfaces(vertices, triangles, faces) {
   on.forEach((surfaces, v) => {
     let q = P[v];
     for (let n = 0; n < (surfaces.size > 1 ? 40 : 1); n++) for (const c of surfaces) q = onto(c, q);
-    if (len(sub(q, P[v])) < tol) P[v] = q;
+    // (and only where they do meet in one point: surfaces that miss each other by a little would drag the corner off, and faces of a tab washer came out wrong)
+    if (len(sub(q, P[v])) < tol && [...surfaces].every((c) => len(sub(onto(c, q), q)) < 1e-8)) P[v] = q;
   });
 
   const pnt = (p) => new oc.gp_Pnt(p[0], p[1], p[2]), dir = (d) => new oc.gp_Dir(d[0], d[1], d[2]);

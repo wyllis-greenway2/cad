@@ -14584,6 +14584,11 @@ Said on the proposal: one list of controls read by the app and the lessons; less
 > Okay can we go more into specifics? Like I have a hard time knowing what the specific thing is that these users would even need, trim moldings and boxes are very simple profiles and shapes, how are they underserved? what is the specific needs they have or tools / pain points?
 
 ## in_3479 — 2026-12-25 — directive
+Surface clearance: the original surface keeps its usual pull arrow and number; only the clearance surface has an arrow of its own (with a screenshot of the doubled arrows).
+
+> The arrows look a little odd, it doubles up on one surface , can we try keeping the surface with the regular pull arrow and dimension bubble as usual and the clearence has its own arrow like it does now.
+
+## in_3480 — 2026-12-25 — directive
 (answering "Want pie-slice cuts round a shaft axis next?")
 
 > Add pie-slice cuts

@@ -66,6 +66,8 @@ Then (`in_3468`): the body is always drawn with its clearances, whatever is in h
 
 Then (`in_3469`): the face's own number is tagged Original, not Reference. It and the Clearance bubble each stand at the tail of an arrow along the surface's direction, from opposite sides, tips on their own surfaces: the gap between the tips is the clearance.
 
+Then (`in_3479`): the original surface has its usual pull arrow and number (still tagged Original) and no arrow of its own; only the Clearance bubble has one. (This replaces the two facing arrows.)
+
 ## Rationale
 
 The human's words: the model stays in its "perfect size true form", and the modified surface is shown without getting in the way of working on the true one.
