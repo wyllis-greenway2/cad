@@ -524,3 +524,9 @@ All `searched`; pages not opened. 245 addresses, one per row of `niche_pain.md`,
 | Source | Status | Used for | Recorded in |
 |---|---|---|---|
 | archcalculator.com; fieldcalc.net; calcformula.com; thisiscarpentry.com; sawmillcreek.org; woodworkingadvisor.com; forum.woodenboat.com; github.com/greentheo/lofting; boatdesign.net; xenmark.app; github.com/Steven-Tibbs/dxf-viewer; woodweb.com (Consistent curves); play.google.com (com.sit.simplecurves); garden-design-courses.co.uk; muthlerlandscaping.com; github.com/ChaotX/plantape | searched | existing hand layout tools and methods | `idea_list.md` |
+
+## Challenge of the underserved 3D jobs (`in_3501`, 2026-12-25)
+
+| Source | Status | Used for | Recorded in |
+|---|---|---|---|
+| github.com (DylanRothko/3d-Pen-One, brianjo/modpen); printables.com 160063; fountainpennetwork.com 317250; buildcad.ai; kashikigata.com; otaru-kigata.com; b-mall.ne.jp; astoetik.com; beritajatim.com; journal.itk.ac.id; etd.repository.ugm.ac.id; cgtrader.com (ski buckle); yeggi.com; stlfinder.com; jeccomposites.com; kah.design; precisionsaddletree.com; researchgate.net (saddle tree) | searched | existing solutions | `niche_pain.md` |

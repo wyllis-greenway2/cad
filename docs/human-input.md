@@ -14704,3 +14704,6 @@ With a screenshot of a circular repeat over a sketch, crowded with constraint bu
 The answer to "Should I look into the older fault where a saved file can reopen as a different shape?"
 
 > Look into reopen fault
+
+## in_3501 — 2026-12-25 — directive
+> okay so then what do we have available, that would need cad, and is very underserved?

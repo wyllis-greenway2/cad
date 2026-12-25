@@ -11117,3 +11117,7 @@ The owner approved keeping the "Keep it" button (`in_3491`); `dec_keep_unsure_ch
 ## Handoff 3068 — 2026-12-25
 
 Naming gaps, stage 1: mates (`operation/mates.ts`, `test/materef.test.ts`, `dec_body_mates`). Two review passes and a mend; 58 related test files pass; page check at desktop and phone size. Left items and two owner questions are in the roadmap. Next: the other silent guesses, then the missing Pick again cases.
+
+## Handoff 3069 — 2026-12-25
+
+`in_3501`: the 3D-model niches rated very underserved were challenged; none held and was within reach (`niche_pain.md`). No app code, no tests; `check_docs` run.
