@@ -55,7 +55,10 @@ const kept = (s: AppState, r: SplitRecord, lines: readonly Stroke[]): Session =>
 function penned(s: AppState, sp: SplitScreen, r: SplitRecord, got: Penned): AppState {
   const next: AppState = { ...s, splitScreen: { ...sp, pen: got.pen ?? undefined, ...(got.done ? { hover: null } : {}) } };
   const pic = got.done && pictureOf(sp, r);
-  if (pic) return { ...next, session: kept(s, r, [...strokesOf(r.params.cuts), strokeOf(pic, got.done!)]) };
+  if (pic) {
+    const stroke = strokeOf(pic, got.done!);
+    return stroke ? { ...next, session: kept(s, r, [...strokesOf(r.params.cuts), stroke]) } : { ...s, session: { ...s.session, message: "the line cannot follow the surface there" } };
+  }
   return got.refused ? { ...next, session: { ...next.session, message: got.refused } } : next;
 }
 const finish = (s: AppState, sp: SplitScreen, r: SplitRecord): AppState => penned(s, sp, r, penEnd(sp.pen ?? null));
@@ -70,7 +73,7 @@ function drawing(s: AppState, sp: SplitScreen, r: SplitRecord, i: Intent, env: E
     const held = sp.dot, pic = held && pictureOf(sp, r);
     if (!held) return null;
     if (held.line < 0 || !pic) return keep({ dot: undefined });
-    const lines = strokesOf(r.params.cuts).map((k, n) => (n === held.line ? strokeOf(pic, { ...lineOf(k, pic.box.min), pts: held.pts }) : k));
+    const lines = strokesOf(r.params.cuts).map((k, n) => (n === held.line ? strokeOf(pic, { ...lineOf(k, pic.box.min), pts: held.pts }) ?? k : k));
     return { ...keep({ dot: undefined }), session: kept(s, r, lines) };
   }
   if (i.type !== "hover" && i.type !== "click" && i.type !== "orbit") return null;
@@ -89,7 +92,7 @@ function drawing(s: AppState, sp: SplitScreen, r: SplitRecord, i: Intent, env: E
       const { line, k } = all[at]!;
       held = { line, k, pts: line < 0 ? pts : lines[line]!.pts };
     }
-    const own = held.pts, by = own[held.k - 1] ?? own[held.k + 1] ?? null, d = held.line < 0 ? sp.pen!.d : lines[held.line]!.d;
+    const own = held.pts, by = own[held.k - 1] ?? own[held.k + 1] ?? null, d = (held.line < 0 ? sp.pen!.ds : lines[held.line]!.ds)?.[Math.max(0, held.k - 1)] ?? (held.line < 0 ? sp.pen!.d : lines[held.line]!.d);
     const others = [...lines.flatMap((l, n) => (n === held!.line ? [] : l.pts)), ...own.filter((_, j) => j !== held!.k)];
     const snap = snapAt(pic, view, i.x, i.y, others, by);
     const moved = snap && !(d && by && runsAway(by, snap.at, d)) ? own.map((p, j) => (j === held!.k ? snap.at : p)) : own;
@@ -363,6 +366,7 @@ export function doSplitScreen(s: AppState, i: Extract<Intent, { type: "splitScre
   }
   if (i.do === "cut" && i.on && drawn(r)) {
     const done = finish(s, sp, r), now = recordOf(done, sp.id)!;
+    if (done.splitScreen?.pen) return done; // (a line round the part that is not closed yet)
     if (!strokesOf(now.params.cuts).length) return { ...done, session: { ...done.session, message: "draw a line on the part first" } };
     return lookAt(show(done, sp.id, true, sp.panel), env.now);
   }

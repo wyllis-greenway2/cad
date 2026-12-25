@@ -5470,7 +5470,7 @@ function keyed(op, target, t, cells, joins, strokes) {
   for (const c of cells.values()) if (c.holes.length) c.holes = c.holes.map(cylinder);
   for (const c of cells.values()) if (c.holes.length) c.shape = c.shape.cut(makeCompound(c.holes));
   const pieces = [...cells.values()].flatMap((c) => lumpsOf(c.shape).map((lump) => lump.translate(c.move)));
-  const loose = strokes.filter((_, i) => !used.has(i)).length;
+  const loose = strokes.filter((s, i) => !used.has(i) && !(s.loop && !s.n)).length; // (a curved cut takes no dowel, and is not looked for)
   const notes = [...(unkeyed ? [`joints with no dowel: ${unkeyed}`] : []), ...(loose ? [`lines that cut nothing: ${loose}`] : [])];
   return { kind: "solid", shape: makeCompound([...lumpsOf(target.shape), ...pieces, ...pins]), ...(notes.length ? { note: notes.join("; ") } : {}) };
 }
@@ -5494,7 +5494,8 @@ function withoutInner(shape) {
 function splitDrawn(op, { target, t, b, size, spread }) {
   const { quads, planes, unit } = strokeCuts(op.draw, b.min, 2 * Math.hypot(...size) + 10);
   const dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2], less = (p, q) => p.map((x, i) => x - q[i]);
-  const faces = quads.map((q) => makePolygon(q));
+  let faces;
+  try { faces = quads.map((q) => makePolygon(q)); } catch { throw new Error("the part could not be cut along those lines"); }
   if (!faces.length) throw new Error("draw a line on the part first");
   const oc = getOC();
   const splitter = new oc.BRepAlgoAPI_Splitter(), args = new oc.NCollection_List_TopoDS_Shape(), tools = new oc.NCollection_List_TopoDS_Shape();

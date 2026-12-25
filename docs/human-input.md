@@ -15003,3 +15003,8 @@ Answering "Should I leave the size alone until you have tested it on a real phon
 (about the Part cutter's line)
 
 > why is it still drawing through to the other side of the part?
+
+## in_3559 — 2026-12-25 — approval
+Answering "Should I build cutting along a line drawn all the way round the part?" (asked after "can we just have it cut to whatever profile you draw across the surface?").
+
+> Build the all-round cut

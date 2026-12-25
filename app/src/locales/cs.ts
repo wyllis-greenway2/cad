@@ -160,6 +160,8 @@ export const CS: Record<string, string> = {
   "Push pull": "Vtlačit a vytáhnout",
   "Fillet chamfer": "Zaoblení a sražení",
   "Hollow": "Vyduté",
+  "finish on the first dot to close the line": "čáru uzavřete ukončením na prvním bodu",
+  "the line cannot follow the surface there": "čára tam nemůže sledovat povrch",
   "Part cutter": "Řezač součásti",
   "that line does not cut through the part": "tato čára součást neprořízne",
   "there is no body to cut": "není žádné těleso k řezání",

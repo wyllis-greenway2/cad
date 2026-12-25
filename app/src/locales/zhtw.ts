@@ -160,6 +160,8 @@ export const ZHTW: Record<string, string> = {
   "Push pull": "推拉",
   "Fillet chamfer": "圓角倒角",
   "Hollow": "殼體",
+  "finish on the first dot to close the line": "請在第一個點結束以閉合線條",
+  "the line cannot follow the surface there": "線條無法沿該處表面延伸",
   "Part cutter": "零件切割器",
   "that line does not cut through the part": "這條線沒有切穿零件",
   "there is no body to cut": "沒有可切割的實體",

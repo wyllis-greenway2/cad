@@ -3,7 +3,7 @@ id: dec_part_cutter
 kind: decision
 status: accepted
 origin: human
-human_input: in_3543, in_3558
+human_input: in_3543, in_3558, in_3559
 date: 2026-12-25
 depends_on:
   - dec_split_screen: the splitter draws its cuts with the same tool, and the cut's going straight through was chosen there
@@ -18,6 +18,8 @@ As built, never run: **Shape, Part cutter** (and a key a person may give it in S
 The AI's own, not reviewed: the angle step of 15 degrees; an open end runs on 1 mm, or just past a near outline; a line that separates nothing is refused; the dots of a cut already made cannot be changed (undo, and draw again).
 
 The line is drawn only where the part is seen (`in_3558`); the far side shows when the view is turned to it. The cut itself still goes straight through.
+
+**Round the part** (`in_3559`): when the view is turned (more than 30 degrees) while the line is drawn, each side follows the surface as seen when its second dot was put down, the line is ended on its first dot, and the cut is stretched across the line: flat where the line lies flat (within 1 mm or 0.5% of the part), else in triangles from its middle. A line drawn from one view cuts straight through as before. The AI's own, not reviewed: the 30 degrees and the flatness; no dowels on a curved cut; a part with a hole through the cut would need a second loop, which is not there.
 
 ## Rationale
 

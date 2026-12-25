@@ -160,6 +160,8 @@ export const TH: Record<string, string> = {
   "Push pull": "ดันดึง",
   "Fillet chamfer": "ฟิลเลตและลบมุม",
   "Hollow": "เจาะโพรง",
+  "finish on the first dot to close the line": "จบที่จุดแรกเพื่อปิดเส้น",
+  "the line cannot follow the surface there": "เส้นไม่สามารถไปตามพื้นผิวตรงนั้นได้",
   "Part cutter": "ที่ตัดชิ้นงาน",
   "that line does not cut through the part": "เส้นนั้นตัดไม่ทะลุชิ้นงาน",
   "there is no body to cut": "ไม่มีบอดีให้ตัด",

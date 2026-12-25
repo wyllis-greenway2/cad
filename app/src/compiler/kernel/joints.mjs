@@ -83,18 +83,54 @@ export function jointArea(mesh, joint, facing = 0) {
   };
 }
 
+/** A flat outline with no holes, with normal `n`, as triangles: for a cut made of solid slivers, which take a shape that bulges out only. */
+export function fanOf(rim, n) {
+  const less = (p, q) => p.map((x, i) => x - q[i]);
+  const turn = (a, b, c) => { const e = less(b, a), f = less(c, a); return (e[1] * f[2] - e[2] * f[1]) * n[0] + (e[2] * f[0] - e[0] * f[2]) * n[1] + (e[0] * f[1] - e[1] * f[0]) * n[2]; };
+  const round = rim.reduce((s, p, i) => s + turn(rim[0], p, rim[(i + 1) % rim.length]), 0) < 0 ? -1 : 1;
+  const left = [...rim], out = [];
+  while (left.length > 3) {
+    const at = left.findIndex((b, i) => {
+      const a = left[(i + left.length - 1) % left.length], c = left[(i + 1) % left.length];
+      return round * turn(a, b, c) > 0 && !left.some((p) => p !== a && p !== b && p !== c && [turn(a, b, p), turn(b, c, p), turn(c, a, p)].every((v) => round * v >= 0));
+    });
+    const i = at < 0 ? 0 : at; // (an outline that crosses itself has no ear: any corner is taken off, and the cut says if it failed)
+    out.push([left[(i + left.length - 1) % left.length], left[i], left[(i + 1) % left.length]]);
+    left.splice(i, 1);
+  }
+  out.push(left);
+  return out;
+}
+
 /**
  * The planes the lines drawn on the part cut along (`op.draw`; points are from the box's low corner `min`): `quads`, a long flat strip for each straight piece of a line (`long` each way along the way it was looked),
  * and `planes`, one joint for each plane, only as far along it as its lines go, with the numbers of those lines.
  */
 export function strokeCuts(draw, min, long) {
-  const quads = [], runsOf = [], planes = new Map();
+  const quads = [], runsOf = [], planes = new Map(), filled = new Set();
   const dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2], less = (p, q) => p.map((x, i) => x - q[i]), on = (p, d, k) => p.map((x, i) => x + d[i] * k);
   const unit = (p) => { const l = Math.hypot(...p); return l ? p.map((x) => x / l) : p; };
   const square = (run, d) => less(run, d.map((x) => x * dot(run, d))); // (what of `run` is square to the way looked)
   draw.forEach((stroke, line) => {
     const d = unit(stroke.d), pts = stroke.p.map((p) => p.map((x, i) => min[i] + x));
     if (pts.length < 2) return;
+    if (stroke.loop) { // (drawn round the part: the cut is stretched across the line, flat where it lies flat, else from its middle to each side)
+      const rim = stroke.loop.map((p) => p.map((x, i) => min[i] + x)), mid = [0, 1, 2].map((i) => rim.reduce((s, p) => s + p[i], 0) / rim.length);
+      const cross = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
+      if (stroke.n) {
+        const n = unit(stroke.n);
+        filled.add(quads.length);
+        quads.push(rim);
+        runsOf.push(n);
+        planes.set(`loop${line}`, { o: mid, n, runs: null, lines: new Set([line]) });
+      } else rim.forEach((p, i) => {
+        const q = rim[(i + 1) % rim.length], n = cross(less(p, mid), less(q, mid));
+        if (Math.hypot(...n) < 1e-4) return;
+        quads.push([mid, p, q]);
+        runsOf.push(unit(n));
+      });
+      return;
+    }
     if (!stroke.c) {
       const [e0, e1] = stroke.e ?? [1, 1], n = pts.length;
       pts[0] = on(pts[0], unit(square(less(pts[0], pts[1]), d)), e0);
@@ -117,10 +153,10 @@ export function strokeCuts(draw, min, long) {
     }
   });
   const joints = [...planes.values()].map(({ o, n, runs, lines }) => {
-    const within = (p) => runs.some((r) => { const s = dot(less(p, r.p), r.u); return s > -1 && s < r.length + 1; });
+    const within = (p) => !runs || runs.some((r) => { const s = dot(less(p, r.p), r.u); return s > -1 && s < r.length + 1; });
     return { joint: flatJoint(o, n, within), lines };
   });
-  return { quads, normals: runsOf, planes: joints, unit };
+  return { quads, normals: runsOf, filled, planes: joints, unit };
 }
 
 /**

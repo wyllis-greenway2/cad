@@ -11330,3 +11330,6 @@ Prusa files (`in_3545`). Triangles with their three corners in a line made a clo
 
 ## Handoff 3122
 `in_3558`: the cutter line and dots are hidden where the part hides them (`seenFrom`, `interaction/drawcut.ts`). **Run:** typecheck, check_docs, check_layers. **Not run:** never seen in a browser.
+
+## Handoff 3123
+`in_3559`: cuts along a line drawn round the part (`pathOn`, `rimOf` in `interaction/drawcut.ts`; loops in `strokeCuts`, `compiler/kernel/joints.mjs`; `fanOf` for mesh bodies). **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** none of it has run, exact or mesh bodies. **Next:** when allowed, test round a box (flat and wavy), a cylinder, a tube, a mesh.

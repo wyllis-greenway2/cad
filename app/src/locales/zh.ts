@@ -160,6 +160,8 @@ export const ZH: Record<string, string> = {
   "Push pull": "推拉",
   "Fillet chamfer": "圆角倒角",
   "Hollow": "抽壳",
+  "finish on the first dot to close the line": "请在第一个点结束以闭合线条",
+  "the line cannot follow the surface there": "线条无法沿该处表面延伸",
   "Part cutter": "零件切割器",
   "that line does not cut through the part": "这条线没有切穿零件",
   "there is no body to cut": "没有可切割的实体",

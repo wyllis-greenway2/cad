@@ -1,7 +1,7 @@
 // The part splitter on a mesh body (`dec_mesh_bodies`, stage 3): the same cuts, joints and dowels as on an exact body (`joints.mjs`; `splitGrid`, `splitDrawn` and `split` in `occt/interpreter.mjs`), made on the triangles.
 import type { Manifold } from "../../../../vendor/manifold/manifold.js";
 import type { KernelOp, Vec } from "../adapter.ts";
-import { flatJoint, roundJoint, placeDowels, strokeCuts, type Cylinder, type Join, type Piece } from "../joints.mjs";
+import { flatJoint, roundJoint, placeDowels, strokeCuts, fanOf, type Cylinder, type Join, type Piece } from "../joints.mjs";
 import { meshLibrary } from "./lib.ts";
 import { solidFrom, type Surfaces } from "./solid.ts";
 
@@ -71,10 +71,10 @@ export function splitMesh(body: Manifold, op: KernelOp, surfaces: Surfaces): Mes
   let strokes = 0;
   const draw = op.draw as { d: number[] }[] | undefined;
   if (draw) {
-    const { quads, normals, planes } = strokeCuts(draw, b.min as unknown as number[], 2 * Math.hypot(...size) + 10);
+    const { quads, normals, filled, planes } = strokeCuts(draw, b.min as unknown as number[], 2 * Math.hypot(...size) + 10);
     if (!quads.length) throw new Error("draw a line on the part first");
     const { Manifold } = meshLibrary();
-    const blades = quads.map((q, i) => Manifold.hull(q.flatMap((p) => [-KERF / 2, KERF / 2].map((h) => p.map((x, k) => x + normals[i]![k]! * h) as Vec))));
+    const blades = quads.flatMap((q, i) => (filled.has(i) ? fanOf(q, normals[i]!) : [q]).map((face) => Manifold.hull(face.flatMap((p) => [-KERF / 2, KERF / 2].map((h) => p.map((x, k) => x + normals[i]![k]! * h) as Vec)))));
     let cut = body;
     for (const blade of blades) { const next = cut.subtract(blade); if (cut !== body) cut.delete(); cut = next; blade.delete(); }
     const solids = lumps(cut);
@@ -93,7 +93,7 @@ export function splitMesh(body: Manifold, op: KernelOp, surfaces: Surfaces): Mes
       move[0]! += size[0]! * 1.3 + 20;
       cells.set(String(i), { shape, move, holes: [], boxes: [] });
     });
-    strokes = draw.length;
+    strokes = (draw as { loop?: unknown; n?: unknown }[]).filter((s) => !(s.loop && !s.n)).length; // (a curved cut takes no dowel, and is not looked for)
     for (const { joint, lines } of planes) for (const from of cells.values()) for (const to of cells.values()) if (from !== to) joins.push({ from, to, joint, face: "from", pair: true, lines });
   } else if (op.slices) {
     const { axis: a, n, turn, core } = op.slices as { axis: number; n: number; turn: number; core: number };
@@ -174,7 +174,7 @@ export function splitMesh(body: Manifold, op: KernelOp, surfaces: Surfaces): Mes
     for (const h of c.holes) { const tool = cylinder(h, op.id, surfaces), next = shape.subtract(tool); tool.delete(); shape.delete(); shape = next; }
     return lumps(shape).map((p) => { const moved = p.translate(c.move as Vec); p.delete(); return moved; });
   });
-  const loose = strokes - used.size;
+  const loose = Math.max(0, strokes - used.size);
   const notes = [...(unkeyed ? [`joints with no dowel: ${unkeyed}`] : []), ...(loose > 0 ? [`lines that cut nothing: ${loose}`] : [])];
   return { pieces: [...pieces, ...placed.map((p) => cylinder(p, op.id, surfaces))], ...(notes.length ? { note: notes.join("; ") } : {}) };
 }

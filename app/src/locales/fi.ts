@@ -160,6 +160,8 @@ export const FI: Record<string, string> = {
   "Push pull": "Työnnä/vedä",
   "Fillet chamfer": "Pyöristys ja viiste",
   "Hollow": "Ontoksi",
+  "finish on the first dot to close the line": "sulje viiva päättämällä se ensimmäiseen pisteeseen",
+  "the line cannot follow the surface there": "viiva ei voi seurata pintaa siinä",
   "Part cutter": "Kappaleleikkuri",
   "that line does not cut through the part": "tuo viiva ei leikkaa kappaletta läpi",
   "there is no body to cut": "leikattavaa kappaletta ei ole",

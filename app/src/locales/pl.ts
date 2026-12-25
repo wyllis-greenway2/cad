@@ -160,6 +160,8 @@ export const PL: Record<string, string> = {
   "Push pull": "Wyciągnij/wciśnij",
   "Fillet chamfer": "Zaokrąglenie i fazowanie",
   "Hollow": "Wydrąż",
+  "finish on the first dot to close the line": "zakończ na pierwszym punkcie, aby zamknąć linię",
+  "the line cannot follow the surface there": "linia nie może tam biec po powierzchni",
   "Part cutter": "Przecinak części",
   "that line does not cut through the part": "ta linia nie przecina części na wylot",
   "there is no body to cut": "nie ma bryły do przecięcia",

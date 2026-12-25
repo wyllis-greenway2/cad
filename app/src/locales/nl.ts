@@ -160,6 +160,8 @@ export const NL: Record<string, string> = {
   "Push pull": "Duw/trek",
   "Fillet chamfer": "Afronding/afschuining",
   "Hollow": "Uithollen",
+  "finish on the first dot to close the line": "eindig op het eerste punt om de lijn te sluiten",
+  "the line cannot follow the surface there": "de lijn kan het oppervlak daar niet volgen",
   "Part cutter": "Onderdeelsnijder",
   "that line does not cut through the part": "die lijn snijdt niet door het onderdeel",
   "there is no body to cut": "er is geen lichaam om te snijden",
