@@ -3,7 +3,7 @@ id: dec_wall_pull_carries_ends
 kind: decision
 status: provisional
 origin: ai-unreviewed
-human_input: in_2942
+human_input: in_2942, in_3488
 date: 2026-12-16
 depends_on:
   - dec_surfaces_by_geometry: its point 4 (a pushed step works from the surface, "bounded by the neighbours") is what this builds for round walls; a change to that rule changes what is built here
@@ -26,7 +26,13 @@ alternative_to:
 9. **The wall** is every face of the same cylinder joined to the one found, or lying within the two ends the step names (a stack `findCylinder` found).
 10. **While dragging** the kernel's check of the carried body is left out (as every step's rough answer, `dec_speed_rules`); the whole answer is checked once, in the step, and not again by the compiler.
 
-**What it is not.** The ring is bounded by the faces the wall touches *now*, carried on as endless surfaces, not by the body. Where the wall at its new place would meet a face it does not touch now, the result is not what a hole or post of the new radius would have been. Two cases replayed (scratch, `in_2942`): a hole in a low slanted face grown by 6 into the riser of a higher part beside it leaves that part hanging over the hole (319 mm3 more than the same hole cut at the new radius, which cuts through it); a post on a slanted face grown by 4 past the face's edge overhangs with its underside on the carried-on plane (441 mm3 less than a post of that size, which reaches down to its sketch). Which is right is a question for the owner (roadmap).
+**Approved by the owner (`in_3488`, question 5: "5 yes"):** a hole or post on a slope widened until it reaches past a neighbouring part gives what drawing it that size from the start gives: cut into the taller block, run the post down the side. This paragraph is the owner's; the rest of the entry stays the AI's.
+
+**Built for holes (`in_3488`).** A hole made larger is not ended by the sloped flat face it comes out of: where material joined to its wall goes on past that face's plane (a taller block beside it), the new circle is cut through it. Material across air is left. This is only where the hole comes out into open air: with anything on the hole's own line past that face (a part above that it stops short of, the floor under a hollow's lid) the face ends the cut as before. The kernel does not know where the hole's sketch is, so a hole sketched part of the way up the taller block and cut downward is also cut to the top of the block. Square mouths, floors, chamfers, rounds, and a sloped face that forms a step or a slot with other faces end the cut as before. The step carries `past` (params), written on new pulls only, so a saved pull replays as it was. A body with nothing past the plane costs no extra boolean.
+
+**Not built: the post.** A post grown past the edge of its sloped face still overhangs. Drawn that size from the start it would reach down to the plane of its sketch, which the wall's faces do not say; running it to the body's lowest point, or to the first material below, is a guess that is wrong for a post sketched above that. It needs the post's own extrude to be known at the pull; put to the owner.
+
+**What it is not.** The ring is bounded by the faces the wall touches *now*, carried on as endless surfaces, not by the body. Where the wall at its new place would meet a face it does not touch now, the result is not what a hole or post of the new radius would have been. Two cases replayed (scratch, `in_2942`; the first is what `past` now cuts): a hole in a low slanted face grown by 6 into the riser of a higher part beside it leaves that part hanging over the hole (319 mm3 more than the same hole cut at the new radius, which cuts through it); a post on a slanted face grown by 4 past the face's edge overhangs with its underside on the carried-on plane (441 mm3 less than a post of that size, which reaches down to its sketch). Which is right is a question for the owner (roadmap).
 
 **Saved files replay differently.** Every saved wall pull (`pushPull` with `cax`) whose wall has a slanted, coned, stepped or cross-holed end is made differently on open: the pipe, the lip under a slanted top, the step under a chamfer, the skin over a cross hole are gone. A later step that pointed at a face or an edge of one of those (a round on the step's edge, a pull of the pipe's flat end) will not find it and will fail or be skipped with its own message. This includes the commonest wall of all, a bore with a chamfered mouth. No file was searched for such steps.
 
