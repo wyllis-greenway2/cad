@@ -6859,4 +6859,8 @@ export const ZH: Record<string, string> = {
   "the mate was picked again": "配合已重新选择",
   "the mate now joins another body": "配合现在连到另一个实体",
   "pick the other face too": "还要选择另一个面",
+  "skipped, the model is built without this step: {0}. Delete this row, or change the earlier step back": "已跳过，模型在没有此步骤的情况下生成：{0}。删除此行，或把之前的步骤改回去",
+  "skipped, the model is built without {0}: {1}": "已跳过，模型在没有 {0} 的情况下生成：{1}",
+  "skipped, the model is built without {0}: {1}; undo takes the change back": "已跳过，模型在没有 {0} 的情况下生成：{1}；撤销可取消此更改",
+  "this file is made without the steps that could not be built: {0}": "此文件不包含无法生成的步骤：{0}",
 };

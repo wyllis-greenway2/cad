@@ -6859,4 +6859,8 @@ export const KO: Record<string, string> = {
   "the mate was picked again": "메이트를 다시 골랐습니다",
   "the mate now joins another body": "메이트가 이제 다른 바디에 연결됩니다",
   "pick the other face too": "다른 면도 고르세요",
+  "skipped, the model is built without this step: {0}. Delete this row, or change the earlier step back": "건너뜀, 이 단계 없이 모델을 만듭니다: {0}. 이 행을 삭제하거나 앞 단계를 되돌리세요",
+  "skipped, the model is built without {0}: {1}": "건너뜀, {0} 없이 모델을 만듭니다: {1}",
+  "skipped, the model is built without {0}: {1}; undo takes the change back": "건너뜀, {0} 없이 모델을 만듭니다: {1}; 실행 취소하면 변경이 되돌려집니다",
+  "this file is made without the steps that could not be built: {0}": "이 파일은 만들 수 없었던 단계 없이 만들어졌습니다: {0}",
 };

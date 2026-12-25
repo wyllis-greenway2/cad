@@ -6859,4 +6859,8 @@ export const TH: Record<string, string> = {
   "the mate was picked again": "เลือกข้อจำกัดประกอบใหม่แล้ว",
   "the mate now joins another body": "ข้อจำกัดประกอบเชื่อมกับบอดีอื่นแล้ว",
   "pick the other face too": "เลือกผิวอีกด้านด้วย",
+  "skipped, the model is built without this step: {0}. Delete this row, or change the earlier step back": "ข้ามแล้ว โมเดลถูกสร้างโดยไม่มีขั้นตอนนี้: {0} ลบแถวนี้ หรือเปลี่ยนขั้นตอนก่อนหน้ากลับ",
+  "skipped, the model is built without {0}: {1}": "ข้ามแล้ว โมเดลถูกสร้างโดยไม่มี {0}: {1}",
+  "skipped, the model is built without {0}: {1}; undo takes the change back": "ข้ามแล้ว โมเดลถูกสร้างโดยไม่มี {0}: {1}; เลิกทำเพื่อย้อนการเปลี่ยนแปลง",
+  "this file is made without the steps that could not be built: {0}": "ไฟล์นี้สร้างโดยไม่มีขั้นตอนที่สร้างไม่ได้: {0}",
 };

@@ -4,13 +4,15 @@ The owner's rule (`in_3484`): where the behaviour is an obvious choice, the AI's
 
 ## Taken (review when you like)
 
+The owner on these (`in_3511`): "All the choices look good I think". The questions further down are still open.
+
 - Restore without a stopped step takes out the whole action that added it (as one Ctrl+Z would), and a later reorder naming it is dropped.
 - A saved view belongs to the project opened from that file and is applied once.
 - A drawn corner of a sketch on a face is always brought into the sketch's plane.
 - A circle touching a side from inside, cut by nothing, counts as a hole when its centre is inside.
-- A hole touched by a line is made, with a zero-thickness wall, rather than refused (to be given a warning, the AI's pick).
-- Restore while a file is still being read will be made to wait (the AI's pick, not yet built).
-- Lengths filled into inch boxes will be shown with at most 6 decimals (the AI's pick, not yet built).
+- A hole touched by a line is made, with a zero-thickness wall, rather than refused and a warning says so.
+- Restore while a file is still being read waits (built; the AI's pick).
+- Lengths filled into inch boxes are shown with at most 6 decimals (built; the AI's pick).
 
 - Sentences are turned into inches as the page draws them, so translations stay as written. A parameter is treated as a length unless something ties it to an angle or a factor.
 - Looking about or hovering does not bring back a dismissed message; an action does.
@@ -23,6 +25,7 @@ The owner's rule (`in_3484`): where the behaviour is an obvious choice, the AI's
 - A step stopped for time or memory is taken back with a message; the last good picture stays.
 
 - The speed check judges drawing only (20 frames a second or fewer), offers once a visit, and changes nothing without Apply.
+- A restore that leaves out a gear step takes the whole gear set, and any step made from a removed gear's outline.
 - A widened hole cuts past a sloped mouth only where it comes out into open air.
 
 ## Stored for you to answer

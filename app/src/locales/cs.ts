@@ -6859,4 +6859,8 @@ export const CS: Record<string, string> = {
   "the mate was picked again": "vazba byla vybrána znovu",
   "the mate now joins another body": "vazba nyní spojuje jiné těleso",
   "pick the other face too": "vyberte i druhou plochu",
+  "skipped, the model is built without this step: {0}. Delete this row, or change the earlier step back": "přeskočeno, model je sestaven bez tohoto kroku: {0}. Smažte tento řádek, nebo vraťte dřívější krok zpět",
+  "skipped, the model is built without {0}: {1}": "přeskočeno, model je sestaven bez {0}: {1}",
+  "skipped, the model is built without {0}: {1}; undo takes the change back": "přeskočeno, model je sestaven bez {0}: {1}; Zpět vrátí změnu",
+  "this file is made without the steps that could not be built: {0}": "tento soubor je vytvořen bez kroků, které nešlo sestavit: {0}",
 };

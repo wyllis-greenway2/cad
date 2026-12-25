@@ -6859,4 +6859,8 @@ export const EN: readonly string[] = [
   "the mate was picked again",
   "the mate now joins another body",
   "pick the other face too",
+  "skipped, the model is built without this step: {0}. Delete this row, or change the earlier step back",
+  "skipped, the model is built without {0}: {1}",
+  "skipped, the model is built without {0}: {1}; undo takes the change back",
+  "this file is made without the steps that could not be built: {0}",
 ];

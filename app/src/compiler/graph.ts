@@ -371,6 +371,17 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
   const off = scene.steps.filter(isSuppressed).map((x) => `x_${x.id}`);
   /** For a move, turn, scale, mirror or repeat of the whole model: the ops of the steps whose bodies it leaves as they are, made later than it and standing before it (`addedLater`, `in_3017`), for the kernel (`withoutLater`). Nothing for every model made without rolling History back. */
   const exceptOf = (st: Step): { except?: string[] } => { const later = addedLater(scene.steps, st).filter((x) => !isSuppressed(x)).map((x) => `x_${x.id}`); return later.length ? { except: later } : {}; };
+  // Whether a later step counts on where a move, turn or scale put the body: a drawing on a face of it, a push / pull, split or hollow that says it is on it (`fbody`: its face may be found by its place, and its
+  // distance is carried back over a scale it is put in front of), or a repeat of a feature made before it (the copies are carried by the moves between, `motionBetween`). Then the model is not built on without the
+  // step (`holds` on the op, `dec_skip_broken_step`), or the later step would cut or add in another place or by another size. A round is not among them: it is found by its edge's name, or left out and said.
+  const drawnOnLater = (st: Step): boolean => {
+    const body = st.params.body, at = scene.steps.indexOf(st), after = scene.steps.slice(at + 1).filter((x) => !isSuppressed(x));
+    if (after.some((x) => { const f = featureOf(x); return !!f && scene.steps.findIndex((y) => y.id === f) < at; })) return true;
+    if (!body) return false;
+    if (after.some((x) => x.type !== "edgeMod" && x.params.fbody === body)) return true;
+    const onIt = (ref: Ref | null | undefined): boolean => { const pl = ref ? getScene(ref) : undefined; return pl?.kind === "plane" && pl.onBody === true && pl.body === body; };
+    return after.some((x) => (x.parts.some((r) => onIt(getScene(r)?.plane)) || ((frozenOf(x)?.ops ?? []) as { on?: { plane?: Ref } }[]).some((o) => onIt(o.on?.plane))));
+  };
   const bodyOff = (st: { params: Record<string, number | string> }): string | null => {
     const name = st.params.body ? String(st.params.body) : "";
     return name && off.some((x) => name === x || name.startsWith(`${x}.`)) ? BODY_SUPPRESSED : null;
@@ -991,7 +1002,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         const pivot = st.params.px !== undefined ? [Number(st.params.px), Number(st.params.py), Number(st.params.pz)] : undefined; // rotate about this point (default: the middle of the body)
         before.set(st.id, prev);
         const relFrom = st.type !== "move" && st.params.rx !== undefined ? before.get(String(st.params.rr ?? st.id)) ?? prev : null;
-        ops.push({ id: xid, type: "transform", target: prev, mode: st.type, axis: Number(st.params.axis ?? 0), value: Number(st.params.value ?? 0), ...(st.type === "rotate" && st.params.dx !== undefined ? { dir: [Number(st.params.dx), Number(st.params.dy), Number(st.params.dz)] } : {}), ...(st.type === "move" && st.params.vx !== undefined ? { vec: [Number(st.params.vx), Number(st.params.vy), Number(st.params.vz)] } : {}), ...(pivot ? { pivot } : {}), ...(relFrom ? { pivotFrom: { op: relFrom, offset: [Number(st.params.rx), Number(st.params.ry ?? 0), Number(st.params.rz ?? 0)] } } : {}), ...(st.params.body ? { body: String(st.params.body) } : exceptOf(st)) });
+        ops.push({ id: xid, type: "transform", target: prev, mode: st.type, axis: Number(st.params.axis ?? 0), value: Number(st.params.value ?? 0), ...(st.type === "rotate" && st.params.dx !== undefined ? { dir: [Number(st.params.dx), Number(st.params.dy), Number(st.params.dz)] } : {}), ...(st.type === "move" && st.params.vx !== undefined ? { vec: [Number(st.params.vx), Number(st.params.vy), Number(st.params.vz)] } : {}), ...(pivot ? { pivot } : {}), ...(relFrom ? { pivotFrom: { op: relFrom, offset: [Number(st.params.rx), Number(st.params.ry ?? 0), Number(st.params.rz ?? 0)] } } : {}), ...(st.params.body ? { body: String(st.params.body) } : exceptOf(st)), ...(drawnOnLater(st) ? { holds: true } : {}) });
         prev = xid;
         break;
       }

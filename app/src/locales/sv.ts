@@ -6859,4 +6859,8 @@ export const SV: Record<string, string> = {
   "the mate was picked again": "förbandet valdes igen",
   "the mate now joins another body": "förbandet går nu till en annan kropp",
   "pick the other face too": "välj även den andra ytan",
+  "skipped, the model is built without this step: {0}. Delete this row, or change the earlier step back": "hoppades över, modellen byggs utan detta steg: {0}. Ta bort den här raden eller ändra tillbaka det tidigare steget",
+  "skipped, the model is built without {0}: {1}": "hoppades över, modellen byggs utan {0}: {1}",
+  "skipped, the model is built without {0}: {1}; undo takes the change back": "hoppades över, modellen byggs utan {0}: {1}; Ångra tar tillbaka ändringen",
+  "this file is made without the steps that could not be built: {0}": "den här filen är gjord utan de steg som inte kunde byggas: {0}",
 };

@@ -6859,4 +6859,8 @@ export const BN: Record<string, string> = {
   "the mate was picked again": "মেটটি আবার বাছা হয়েছে",
   "the mate now joins another body": "মেটটি এখন অন্য বডিতে যুক্ত",
   "pick the other face too": "অন্য তলটিও বাছুন",
+  "skipped, the model is built without this step: {0}. Delete this row, or change the earlier step back": "বাদ দেওয়া হয়েছে, এই স্টেপ ছাড়াই মডেল তৈরি: {0}। এই সারি মুছুন, বা আগের স্টেপটি আগের মতো করুন",
+  "skipped, the model is built without {0}: {1}": "বাদ দেওয়া হয়েছে, {0} ছাড়াই মডেল তৈরি: {1}",
+  "skipped, the model is built without {0}: {1}; undo takes the change back": "বাদ দেওয়া হয়েছে, {0} ছাড়াই মডেল তৈরি: {1}; আনডু পরিবর্তনটি ফিরিয়ে নেয়",
+  "this file is made without the steps that could not be built: {0}": "যে স্টেপগুলো তৈরি করা যায়নি সেগুলো ছাড়াই এই ফাইল তৈরি: {0}",
 };

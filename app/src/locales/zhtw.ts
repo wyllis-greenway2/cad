@@ -6859,4 +6859,8 @@ export const ZHTW: Record<string, string> = {
   "the mate was picked again": "結合已重新選擇",
   "the mate now joins another body": "結合現在連到另一個實體",
   "pick the other face too": "還要選擇另一個面",
+  "skipped, the model is built without this step: {0}. Delete this row, or change the earlier step back": "已略過，模型在沒有此步驟的情況下產生：{0}。刪除此列，或將先前的步驟改回",
+  "skipped, the model is built without {0}: {1}": "已略過，模型在沒有 {0} 的情況下產生：{1}",
+  "skipped, the model is built without {0}: {1}; undo takes the change back": "已略過，模型在沒有 {0} 的情況下產生：{1}；復原可取消此變更",
+  "this file is made without the steps that could not be built: {0}": "此檔案不包含無法產生的步驟：{0}",
 };

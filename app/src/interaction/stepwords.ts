@@ -17,6 +17,23 @@ export function brokenError(why: string | undefined, /** the step's row offers P
   return said;
 }
 
+/**
+ * The words of a step the model is built on without (`dec_skip_broken_step`, `outcome.passed`): on its row (`skippedRow`), and by its name in the bar and when its row is chosen (`skippedNamed`); `undo` when the
+ * change that did it has just been made. And what a file made from the model says of every step that is not in it (`leftOutOfFile`), so it is never silent.
+ */
+export const skippedRow = (why: string, scene?: Scene): string => `skipped, the model is built without this step: ${plainError(why, scene)}. Delete this row, or change the earlier step back`;
+export function skippedNamed(scene: Scene, ids: readonly string[], why: string, undo = false): string {
+  const names = ids.map((id) => stepRowName(scene, id)).join(", "), said = plainError(why, scene);
+  return undo ? `skipped, the model is built without ${names}: ${said}; undo takes the change back` : `skipped, the model is built without ${names}: ${said}`;
+}
+export function leftOutOfFile(scene: Scene, outcome: { errors: Record<string, string>; skipped?: Record<string, string> }): string | null {
+  const out = new Set([...Object.keys(outcome.errors), ...Object.keys(outcome.skipped ?? {})]);
+  const names = scene.steps.filter((st) => out.has(st.id)).map((st) => stepRowName(scene, st.id));
+  return names.length ? `this file is made without the steps that could not be built: ${[...new Set(names)].join(", ")}` : null;
+}
+/** The message of a file made, with what is not in it put first: on a finger a long line shows its first sentence only (`ui/longhint.ts`), and the warning is not to be the part behind "more". */
+export const withLeftOut = (made: string, without: string | null): string => (without ? `${without}. Also: ${made}` : made);
+
 /** The kernel's own words for why a step failed, put plainly; what it does not know is left as it is. */
 export function plainError(why: string | undefined, /** names the step a waiting one waits for: without it, or where it is not found, no name is said (never an id) */ scene?: Scene): string | undefined {
   if (why === undefined) return why;

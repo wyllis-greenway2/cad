@@ -6859,4 +6859,8 @@ export const FI: Record<string, string> = {
   "the mate was picked again": "liitos valittiin uudelleen",
   "the mate now joins another body": "liitos kohdistuu nyt toiseen kappaleeseen",
   "pick the other face too": "valitse myös toinen pinta",
+  "skipped, the model is built without this step: {0}. Delete this row, or change the earlier step back": "ohitettu, malli rakennetaan ilman tätä vaihetta: {0}. Poista tämä rivi tai muuta aiempi vaihe takaisin",
+  "skipped, the model is built without {0}: {1}": "ohitettu, malli rakennetaan ilman {0}: {1}",
+  "skipped, the model is built without {0}: {1}; undo takes the change back": "ohitettu, malli rakennetaan ilman {0}: {1}; Kumoa peruu muutoksen",
+  "this file is made without the steps that could not be built: {0}": "tämä tiedosto on tehty ilman vaiheita, joita ei voitu rakentaa: {0}",
 };

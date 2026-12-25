@@ -6859,4 +6859,8 @@ export const JA: Record<string, string> = {
   "the mate was picked again": "合致を選び直しました",
   "the mate now joins another body": "合致は別のボディにつながりました",
   "pick the other face too": "もう一方の面も選んでください",
+  "skipped, the model is built without this step: {0}. Delete this row, or change the earlier step back": "スキップしました。このステップなしでモデルを作成しています: {0}。この行を削除するか、前のステップを元に戻してください",
+  "skipped, the model is built without {0}: {1}": "スキップしました。{0} なしでモデルを作成しています: {1}",
+  "skipped, the model is built without {0}: {1}; undo takes the change back": "スキップしました。{0} なしでモデルを作成しています: {1}; 元に戻すで変更を取り消せます",
+  "this file is made without the steps that could not be built: {0}": "このファイルは作成できなかったステップを除いて作られています: {0}",
 };

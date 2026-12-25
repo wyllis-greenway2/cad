@@ -6859,4 +6859,8 @@ export const DA: Record<string, string> = {
   "the mate was picked again": "samlingen blev valgt igen",
   "the mate now joins another body": "samlingen går nu til et andet legeme",
   "pick the other face too": "vælg også den anden flade",
+  "skipped, the model is built without this step: {0}. Delete this row, or change the earlier step back": "sprunget over, modellen bygges uden dette trin: {0}. Slet denne række, eller skift det tidligere trin tilbage",
+  "skipped, the model is built without {0}: {1}": "sprunget over, modellen bygges uden {0}: {1}",
+  "skipped, the model is built without {0}: {1}; undo takes the change back": "sprunget over, modellen bygges uden {0}: {1}; Fortryd tager ændringen tilbage",
+  "this file is made without the steps that could not be built: {0}": "denne fil er lavet uden de trin, der ikke kunne bygges: {0}",
 };

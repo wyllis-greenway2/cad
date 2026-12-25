@@ -52,6 +52,8 @@ export interface CompileOutcome {
   marks?: Record<string, string>;
   /** Step id -> why a round or chamfer was left out: it could not be made on the body as a later pull, built before it, left it (`dec_rounds_belong_to_edges`, `in_2050`); the model goes on without it */
   skipped?: Record<string, string>;
+  /** Steps of `errors` that the model is built on without (`dec_skip_broken_step`): a move, turn or scale whose body is not there; the steps after it are made */
+  passed?: string[];
   /** Step id -> what an extrusion or revolve that did not say whether it cuts, joins or stands apart came to (a cut, a piece joined on, a piece of its own): the session makes the step say it (`in_436`) */
   modes?: Record<string, "cut" | "add" | "new">;
   /** Step id -> a cut that asked whether it comes out of the far side of what it cuts: the kernel's answer, the ways it does (bit 1 the way its depth points, bit 2 the other way, and above them what each such way came out of, `withWalls`; `dec_feature_through_cut`, `operation/throughcut.ts`) */
@@ -241,7 +243,7 @@ export function compile(scene: Scene, kernel: Kernel, second = false, /** how of
   const blamed = new Map<string, string[]>(); // (a step left out for what failed behind it -> those ops)
   const moreGone = (r: KernelResult): boolean => {
     let more = false;
-    const failedOps = new Set(r.ops.filter((o) => !!o.error).map((o) => o.id));
+    const failedOps = new Set(r.ops.filter((o) => !!o.error && !o.passed).map((o) => o.id)); // (a step that was only left out handed its body on: what is made on it is judged, `dec_skip_broken_step`)
     // (After the targeted tests of `in_3012`.) What failed for want of a body: an op the kernel says it of (`BODY_CUT_AWAY`), and each op that failed behind such a one. A step that failed for a reason of
     // its own (a pull whose wall's name is gone) also fails the rounds and the turns behind it, and those are behind every step put in front before it too: they are no sign that one of those took the
     // body away. As built, the last step made before it was left out for it (the owner's file with a pull by a lost name: `s_018`, "this would take the whole body away").
@@ -368,6 +370,7 @@ export function compile(scene: Scene, kernel: Kernel, second = false, /** how of
   // A pull that stands behind a cut it meets, on a body whose rounds were made last and that was turned (`in_3049`, the pinned case of `in_3017`): the body is made on the rounded one and may be wrong with no error to say so (the bottom pulled +5 under a through hole gave 47 280 for 58 609 mm3). The step says so, in words, and the person can look, undo or Unlink.
   for (const id of meetsCut) if (solved.scene.steps.some((x) => x.id === id)) doubts[id] = TURNED_PULL_NOTE;
   const skipped: Record<string, string> = {};
+  const passed: string[] = [];
   const modes: Record<string, "cut" | "add" | "new"> = {};
   const cuts: Record<string, string[]> = {};
   const through: Record<string, number> = {};
@@ -381,6 +384,7 @@ export function compile(scene: Scene, kernel: Kernel, second = false, /** how of
     if (op.doubt && !isAside(op.id)) { const made = solved.scene.steps.find((s) => `x_${s.id}` === op.id || `s_${s.id}` === op.id || op.id.startsWith(`s_${s.id}_f`) || op.id.startsWith(`x_${s.id}_r`) || op.id.startsWith(`s_${s.id}_r`)); if (made) doubts[made.id] = also(doubts[made.id], op.doubt); } // (`_r<n>`: a repeat's copy, as below)
     if (!op.error) continue;
     const step = solved.scene.steps.find((s) => `x_${s.id}` === op.id || `s_${s.id}` === op.id || op.id.startsWith(`x_${s.id}_r`) || op.id.startsWith(`s_${s.id}_r`)); // (`_r<n>`: a copy a repeat of a feature made, `dec_feature_feature_repeat`: its failure is the repeat's)
+    if (step && op.passed) passed.push(step.id);
     if (step) { errors[step.id] ??= op.error; if (op.culprits?.length) problems[step.id] = op.culprits.flatMap((i) => (step.parts[i] ? [step.parts[i]!] : [])); }
   }
   // a hole that touches the line round it is made, and said (`touching.ts`), while the model still has the wall with no thickness it leaves
@@ -432,7 +436,7 @@ export function compile(scene: Scene, kernel: Kernel, second = false, /** how of
   }
   for (const r of projectionsOf(derived)) if (r.unsure?.length && r.sketch) sketchDoubt(r.sketch, PROJECTION_GUESS);
   for (const r of projectionsOf(derived)) if (r.guess && r.guess !== r.agreed && r.sketch) sketchDoubt(r.sketch, PROJECTION_DIVIDED);
-  return logged([T0, T1, T2, T3, performance.now()], graph.ops.length, remembered({ scene: Object.keys(cuts).length || Object.keys(reach).length ? { ...derived, ...(Object.keys(cuts).length ? { cutOf: cuts } : {}), ...(Object.keys(reach).length ? { cutReach: reach } : {}) } : derived, solve: again ? { ...again, moves: [...solved.moves, ...again.moves] } : solved, kernel: result, errors, ...(bound.lost.length ? { lost: bound.lost } : {}), ...(Object.keys(lostProjections).length ? { projections: lostProjections } : {}), ...(Object.keys(faced.adrift).length ? { adrift: faced.adrift } : {}), ...(Object.keys(notes).length ? { notes } : {}), ...(Object.keys(doubts).length ? { doubts } : {}), ...(Object.keys(marks).length ? { marks } : {}), ...(Object.keys(skipped).length ? { skipped } : {}), ...(Object.keys(modes).length ? { modes } : {}), ...(Object.keys(through).length ? { through } : {}), ...(Object.keys(problems).length ? { problems } : {}) }, plain, without, held, standing));
+  return logged([T0, T1, T2, T3, performance.now()], graph.ops.length, remembered({ scene: Object.keys(cuts).length || Object.keys(reach).length ? { ...derived, ...(Object.keys(cuts).length ? { cutOf: cuts } : {}), ...(Object.keys(reach).length ? { cutReach: reach } : {}) } : derived, solve: again ? { ...again, moves: [...solved.moves, ...again.moves] } : solved, kernel: result, errors, ...(bound.lost.length ? { lost: bound.lost } : {}), ...(Object.keys(lostProjections).length ? { projections: lostProjections } : {}), ...(Object.keys(faced.adrift).length ? { adrift: faced.adrift } : {}), ...(Object.keys(notes).length ? { notes } : {}), ...(Object.keys(doubts).length ? { doubts } : {}), ...(Object.keys(marks).length ? { marks } : {}), ...(Object.keys(skipped).length ? { skipped } : {}), ...(passed.length ? { passed } : {}), ...(Object.keys(modes).length ? { modes } : {}), ...(Object.keys(through).length ? { through } : {}), ...(Object.keys(problems).length ? { problems } : {}) }, plain, without, held, standing));
 }
 /**
  * The sketches drawn on a face that the kernel placed again where the face is now (`dec_normal_cad_sketches` stage 6, `in_1975`): their plane and what is drawn on it are put there in the scene too, so the drawing is

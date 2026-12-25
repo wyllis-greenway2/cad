@@ -6859,4 +6859,8 @@ export const HI: Record<string, string> = {
   "the mate was picked again": "मेट फिर से चुना गया",
   "the mate now joins another body": "मेट अब दूसरे बॉडी से जुड़ा है",
   "pick the other face too": "दूसरा फलक भी चुनें",
+  "skipped, the model is built without this step: {0}. Delete this row, or change the earlier step back": "छोड़ा गया, मॉडल इस स्टेप के बिना बना है: {0}। यह पंक्ति हटाएँ, या पहले वाले स्टेप को पहले जैसा करें",
+  "skipped, the model is built without {0}: {1}": "छोड़ा गया, मॉडल {0} के बिना बना है: {1}",
+  "skipped, the model is built without {0}: {1}; undo takes the change back": "छोड़ा गया, मॉडल {0} के बिना बना है: {1}; अनडू बदलाव वापस लेता है",
+  "this file is made without the steps that could not be built: {0}": "यह फ़ाइल उन स्टेप के बिना बनी है जो नहीं बन सके: {0}",
 };

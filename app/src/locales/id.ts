@@ -6859,4 +6859,8 @@ export const ID: Record<string, string> = {
   "the mate was picked again": "mate sudah dipilih lagi",
   "the mate now joins another body": "mate sekarang menyambung benda lain",
   "pick the other face too": "pilih juga muka yang lain",
+  "skipped, the model is built without this step: {0}. Delete this row, or change the earlier step back": "dilewati, model dibangun tanpa langkah ini: {0}. Hapus baris ini, atau kembalikan langkah sebelumnya",
+  "skipped, the model is built without {0}: {1}": "dilewati, model dibangun tanpa {0}: {1}",
+  "skipped, the model is built without {0}: {1}; undo takes the change back": "dilewati, model dibangun tanpa {0}: {1}; urungkan membatalkan perubahan",
+  "this file is made without the steps that could not be built: {0}": "file ini dibuat tanpa langkah yang tidak bisa dibangun: {0}",
 };

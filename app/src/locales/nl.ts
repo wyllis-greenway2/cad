@@ -6859,4 +6859,8 @@ export const NL: Record<string, string> = {
   "the mate was picked again": "de verbinding is opnieuw gekozen",
   "the mate now joins another body": "de verbinding hoort nu bij een ander lichaam",
   "pick the other face too": "kies ook het andere vlak",
+  "skipped, the model is built without this step: {0}. Delete this row, or change the earlier step back": "overgeslagen, het model wordt zonder deze stap gebouwd: {0}. Verwijder deze rij of zet de eerdere stap terug",
+  "skipped, the model is built without {0}: {1}": "overgeslagen, het model wordt zonder {0} gebouwd: {1}",
+  "skipped, the model is built without {0}: {1}; undo takes the change back": "overgeslagen, het model wordt zonder {0} gebouwd: {1}; ongedaan maken draait de wijziging terug",
+  "this file is made without the steps that could not be built: {0}": "dit bestand is gemaakt zonder de stappen die niet konden worden gebouwd: {0}",
 };

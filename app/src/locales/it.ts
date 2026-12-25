@@ -6859,4 +6859,8 @@ export const IT: Record<string, string> = {
   "the mate was picked again": "l'accoppiamento è stato scelto di nuovo",
   "the mate now joins another body": "l'accoppiamento ora unisce un altro corpo",
   "pick the other face too": "scegli anche l'altra faccia",
+  "skipped, the model is built without this step: {0}. Delete this row, or change the earlier step back": "saltato, il modello è costruito senza questo passo: {0}. Elimina questa riga o riporta com'era il passo precedente",
+  "skipped, the model is built without {0}: {1}": "saltato, il modello è costruito senza {0}: {1}",
+  "skipped, the model is built without {0}: {1}; undo takes the change back": "saltato, il modello è costruito senza {0}: {1}; annulla ripristina la modifica",
+  "this file is made without the steps that could not be built: {0}": "questo file è creato senza i passi che non è stato possibile costruire: {0}",
 };

@@ -14738,3 +14738,57 @@ Sent with five pictures (two kittens, a pencil drawing of a face, two wood carvi
 (to: go ahead with all five: try the file doctor on files from other programs, try it in the app in a browser, sort and fix the parts that do not convert, the hangs and long waits, and the smaller items; a round wall pushed in is to delete the body only when the wall is the whole body, else be refused)
 
 > Do all five
+
+## in_3508 — 2026-12-25 — approval
+Answering "Should I prototype line art on your pictures next?" (`q_photo_to_cad`).
+
+> Prototype line art
+
+## in_3509 — 2026-12-25 — directive
+(answering "Fix the oversize pie slices on non-round parts next?")
+
+> Fix pie slices
+
+## in_3510 — 2026-12-25 — directive
+An idea: a shop and customization ecosystem around the CAD.
+
+> Okay so for this niche, what if we made an ecosystem behind and inside of the cad program? So it basically you could have an account, and your models could be made private or public. Your public files could be offered for you to sell in your online model shop. If these models can also be fabricated then the real models in different materials and things can be ordered as actual parts not just model downloads. We could have a public facing model customization page which is a rail guarded page for customers to input customization directly on the model before order, putting their name on a surface, changing the color, changing the size for wearables or other things, changing patterns styles etc. These attributes are actually perams that the builder can setup and the 3d world view renders the output in real time for the customer. Regular cad modeling is turned off in that view so the customer cant get lost or break something. We already have the scan to sketch tool, so we could offer a variation of that of scan to fit, where users can take a picture of their body size from several different profiles. They just need to input a singular dimension and the tool can scale the rest of their photo profiles to get a good general idea of their size which can be used to order custom fitting things. These features are housed in the cad system mechanics but offered as surfaces that have inbound and return webhook systems kind of like payment processing pages so that any website owner can hook them up so that any shopify site or online platform can offer 3d model view of their products with customization and body measuring tools for customers.
+
+## in_3511 — 2026-12-25 — approval
+
+After the AI went over the overnight choices it thought the owner should see (`docs/reviews/overnight_choices_2026-12-25.md`). The open questions there, question 3 among them, are not answered by this.
+
+> okay thank you for your work! All the choices look good I think, what next?
+
+## in_3512 — 2026-12-25 — directive
+
+The answer to "Should I build the skip-the-broken-step fix while you try the app?" (question 3 of `in_3488`). The AI had described it: today one step that cannot be done takes down everything that depends on it; first build the rest anyway and mark the broken step, then add a way to see why and pick the object again.
+
+> Build the skip fix
+
+## in_3513 — 2026-12-25 — approval
+
+Answering "May I run the related tests and a browser check for the skip fix?", by choosing the offered answer.
+
+> Run the skip tests
+
+## in_3514 — 2026-12-25 — approval
+
+Answering "Should I merge the skip fix into the main branch?", by choosing the offered answer.
+
+> Merge the skip fix
+
+## in_3515 — 2026-12-25 — directive
+An idea: a network of designers, makers and sellers, with costs and inventory.
+
+> It seems like the ecosystem could have another angle too, basically it could be something like manufacturing.com or alibaba, because you could have an ecosystem of modelers you dont have the tools to make their own models, and they could be connected with manufacturers who can make items in bulk, and also sellers who can neither make their own models or manufacture anything but have a shop and audience can be connected with designers artists, and builders. So people could register their shop services online, sell their models online, use it just for private modeling, or have it connected to their online shop. It could also be connected potentially with cost and inventory systems because each part can know the material, the supplier, if its being ordered how many parts of screws washers etc are being consumed. It could have detailed cost list of everything involed in making the part, which would actually be really useful too for customized parts because customers can get a live quote of the cost before they decide to buy without needing to email the shop owner.
+
+## in_3516 — 2026-12-25 — approval
+Answering "Should I try automatic subject cut-out next?" (the line art prototype).
+
+> Try subject cut-out
+
+## in_3517 — 2026-12-25 — directive
+(answering "Shall I test the slices on the plate, disc, L and U shapes?")
+
+> Test the slices

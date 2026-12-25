@@ -187,7 +187,7 @@ function runOpCore(sess: Session, op0: Op): { session: Session; cmd: Command } |
   // the wall of one arc of a circle (a tooth of a gear, the round wall of a turned body): a prism of its circle would be a ring round the whole circle, all the teeth, not that wall (`in_265`). The same rule for
   // its words: it said "that size cannot be made" of every change that came with a word, also one that was made and only carried a note of another step (a fillet beside the wall made as a region), so the
   // change stood in the History and the bar said it could not be (`in_3017`; the owner's file of `in_2978`)
-  if (op.rounded || ofCircle) return { session: edited.history === sess.history || Object.keys(edited.outcome.errors).some((id) => !(id in sess.outcome.errors)) ? { ...edited, message: `that size cannot be made: ${edited.message}` } : edited, cmd };
+  if (op.rounded || ofCircle) return { session: edited.history === sess.history || Object.keys(edited.outcome.errors).some((id) => !(id in sess.outcome.errors) && !edited.outcome.passed?.includes(id)) ? { ...edited, message: `that size cannot be made: ${edited.message}` } : edited, cmd };
   const prism = opCommand(sceneOf(sess), { ...op, noEdit: true });
   if (!prism) return { session: edited, cmd };
   const made = run(sess, prism);
