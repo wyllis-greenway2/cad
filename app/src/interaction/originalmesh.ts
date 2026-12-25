@@ -20,9 +20,14 @@ export function originalsOf(scene: Scene): Original[] {
 
 const still = (t: Placing): boolean => !t.mirrored && Math.abs(t.scale - 1) < 1e-6 && t.R.every((row, i) => Math.abs(row[i]! - 1) < 1e-6) && t.from.every((x, i) => Math.abs(x - t.to[i]!) < 1e-3);
 
-/** The original in the place of this body, when the body is still its simplified copy and which way round is certain; else null. */
-export function originalFor(originals: readonly Original[], body: { vertices: ArrayLike<number>; triangles: ArrayLike<number> }): { of: Original; mesh: Mesh } | null {
-  for (const o of originals) {
+const middle = (v: ArrayLike<number>): number[] => [0, 1, 2].map((k) => { let lo = Infinity, hi = -Infinity; for (let i = k; i < v.length; i += 3) { if (v[i]! < lo) lo = v[i]!; if (v[i]! > hi) hi = v[i]!; } return (lo + hi) / 2; });
+
+/** The original in the place of this body, when the body is still its simplified copy and which way round is certain; else null.
+ *  Of several copies that fit (the same part twice in a file, or a file brought in twice) one no body has had yet (`taken`) goes first, then the nearest: else one original is written twice and the other said to be changed. */
+export function originalFor(originals: readonly Original[], body: { vertices: ArrayLike<number>; triangles: ArrayLike<number> }, taken: ReadonlySet<Original> = new Set()): { of: Original; mesh: Mesh } | null {
+  const at = middle(body.vertices);
+  const far = new Map(originals.map((o) => [o, Math.hypot(...middle(o.copy.vertices).map((x, i) => x - at[i]!))]));
+  for (const o of [...originals].sort((a, b) => Number(taken.has(a)) - Number(taken.has(b)) || far.get(a)! - far.get(b)!)) {
     const ways = placings(o.copy, body);
     if (!ways.length) continue;
     const as = o.turnable ? undefined : ways.find(still); // (nothing in the model turns a body: it stands as it came)

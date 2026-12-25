@@ -3,6 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { packShells, unpackShells, placings, samePlace, placedMesh } from "../src/compiler/meshkeep.ts";
 import type { Mesh } from "../src/compiler/meshfile.ts";
+import { originalFor } from "../src/interaction/originalmesh.ts";
+import type { Original } from "../src/interaction/originalmesh.ts";
 
 // an uneven tetrahedron (no symmetry) and a cube
 const mesh = (v: number[], t: number[]): Mesh => ({ vertices: Float32Array.from(v), triangles: Uint32Array.from(t) });
@@ -47,4 +49,13 @@ test("a symmetrical copy lies several ways; they count as one only where the ori
   // an original with a bump on one face, which the copy (the plain cube) lost
   const bumped = mesh([...cube.vertices, 1.5, 0.5, 2.3], [...Array.from(cube.triangles).filter((_, i) => Math.floor(i / 3) !== 2 && Math.floor(i / 3) !== 3), 4, 5, 8, 5, 6, 8, 6, 7, 8, 7, 4, 8]);
   assert.ok(!ways.every((w) => samePlace(bumped, ways[0]!, w)));
+});
+
+test("two copies that are the same each get their own original, so none is said to be changed", () => {
+  const far = mapped(tet, (x, y, z) => [x + 100, y, z]);
+  const originals: Original[] = [tet, far].map((m) => ({ name: "a.stl", original: m, copy: m, turnable: false }));
+  assert.equal(originalFor(originals, far)!.of, originals[1], "the nearest goes first");
+  const taken = new Set<Original>();
+  for (const body of [tet, tet]) taken.add(originalFor(originals, body, taken)!.of); // (the same file brought in twice, to the same place)
+  assert.equal(taken.size, 2);
 });

@@ -124,15 +124,28 @@ function toTriangle(p: V, a: V, b: V, c: V): number {
   if (nn > 0 && [[a, b], [b, c], [c, a]].every(([u, v]) => dot(cross(sub(v!, u!), sub(p, u!)), n) >= 0)) return Math.abs(dot(sub(p, a), n)) / Math.sqrt(nn);
   return Math.min(...[[a, b], [b, c], [c, a]].map(([u, v]) => { const e = sub(v!, u!), w = sub(p, u!), s = Math.max(0, Math.min(1, dot(w, e) / (dot(e, e) || 1))); return len(sub(w, [e[0] * s, e[1] * s, e[2] * s])); }));
 }
+/** Whether a point lies on the mesh (within 0.01): its corners first, then the triangles of the cell the point is in, filed once for each mesh, so a mesh of 300,000 triangles is not looked through for every point. */
+const filed = new WeakMap<Mesh, (q: V) => boolean>();
+function onMesh(m: Mesh): (q: V) => boolean {
+  const made = filed.get(m);
+  if (made) return made;
+  const near = 0.01, corner = grid(m.vertices, near);
+  let span = 0;
+  for (let k = 0; k < 3; k++) { let lo = Infinity, hi = -Infinity; for (let i = k; i < m.vertices.length; i += 3) { if (m.vertices[i]! < lo) lo = m.vertices[i]!; if (m.vertices[i]! > hi) hi = m.vertices[i]!; } span = Math.max(span, hi - lo); }
+  const cell = Math.max(span / 40, 4 * near), cells = new Map<string, number[]>();
+  for (let t = 0; t + 2 < m.triangles.length; t += 3) {
+    const a = point(m.vertices, m.triangles[t]!), b = point(m.vertices, m.triangles[t + 1]!), c = point(m.vertices, m.triangles[t + 2]!);
+    const lo = [0, 1, 2].map((k) => Math.floor((Math.min(a[k]!, b[k]!, c[k]!) - near) / cell)), hi = [0, 1, 2].map((k) => Math.floor((Math.max(a[k]!, b[k]!, c[k]!) + near) / cell));
+    for (let x = lo[0]!; x <= hi[0]!; x++) for (let y = lo[1]!; y <= hi[1]!; y++) for (let z = lo[2]!; z <= hi[2]!; z++) { const key = `${x},${y},${z}`; (cells.get(key) ?? cells.set(key, []).get(key)!).push(t); }
+  }
+  const on = (q: V): boolean => corner(q) || (cells.get(q.map((x) => Math.floor(x / cell)).join(","))?.some((t) => toTriangle(q, point(m.vertices, m.triangles[t]!), point(m.vertices, m.triangles[t + 1]!), point(m.vertices, m.triangles[t + 2]!)) <= near) ?? false);
+  filed.set(m, on);
+  return on;
+}
 /** Whether two placings put the original in the same place (a symmetrical copy lies on the body several ways, which matters only where the original is not as symmetrical): a sample of its points, put one way and taken back the other, lies on it. */
 export function samePlace(original: Mesh, one: Placing, two: Placing): boolean {
-  const n = original.vertices.length / 3, step = Math.max(1, Math.floor(n / 200)), corner = grid(original.vertices, 0.01); // (a point put on a corner is on it, with no look through the triangles)
-  for (let i = 0; i < n; i += step) {
-    const q = unplaced(two, placed(one, point(original.vertices, i)));
-    let on = corner(q);
-    for (let t = 0; !on && t + 2 < original.triangles.length; t += 3) on = toTriangle(q, point(original.vertices, original.triangles[t]!), point(original.vertices, original.triangles[t + 1]!), point(original.vertices, original.triangles[t + 2]!)) <= 0.01;
-    if (!on) return false;
-  }
+  const n = original.vertices.length / 3, step = Math.max(1, Math.floor(n / 200)), on = onMesh(original);
+  for (let i = 0; i < n; i += step) if (!on(unplaced(two, placed(one, point(original.vertices, i))))) return false;
   return true;
 }
 

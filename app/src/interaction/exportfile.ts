@@ -51,13 +51,13 @@ const meshNoteOf = (used: ReadonlySet<Original>, lost: readonly Original[]): str
   `${used.size ? `; with the original triangles of ${names([...used])}, not the simplified ones` : ""}${lost.length ? `; ${names(lost)} was changed after import: what the file has of it comes from the simplified mesh, not the original` : ""}`;
 
 /** The mesh of one body for a file: the kernel's, with the clearances, or the original of a reduced import where the body is still its copy. */
-async function bodyMesh(s: Session, kernel: Kernel, id: string | undefined, q: { tolerance: number; angular: number }, originals: readonly Original[]): Promise<{ ok: false; error: string } | { ok: true; vertices: Float32Array; triangles: Uint32Array; bbox: { min: [number, number, number] | readonly number[]; max: [number, number, number] | readonly number[] }; missed: number; fitted: boolean; used: Original | null }> {
+async function bodyMesh(s: Session, kernel: Kernel, id: string | undefined, q: { tolerance: number; angular: number }, originals: readonly Original[], taken?: ReadonlySet<Original>): Promise<{ ok: false; error: string } | { ok: true; vertices: Float32Array; triangles: Uint32Array; bbox: { min: [number, number, number] | readonly number[]; max: [number, number, number] | readonly number[] }; missed: number; fitted: boolean; used: Original | null }> {
   const whole = await kernel.exportMesh(graphOf(s.history.scene), id ? { ...q, bodies: [id] } : q);
   if (!whole.ok) return { ok: false, error: whole.error };
   // (only this body's faces: those of the others would be counted as not found)
   const fitted = fileWithClearances(id ? onlyBody(s.history.scene, id) : s.history.scene, whole);
   const vertices = fitted ? fitted.vertices : whole.vertices;
-  const found = originals.length && whole.triangles.length ? originalFor(originals, { vertices, triangles: whole.triangles }) : null;
+  const found = originals.length && whole.triangles.length ? originalFor(originals, { vertices, triangles: whole.triangles }, taken) : null;
   if (found) return { ok: true, vertices: found.mesh.vertices, triangles: found.mesh.triangles, bbox: boxOfPoints(found.mesh.vertices), missed: 0, fitted: false, used: found.of };
   return { ok: true, vertices, triangles: whole.triangles, bbox: fitted ? boxOfPoints(fitted.vertices) : whole.bbox, missed: fitted?.missed ?? 0, fitted: !!fitted, used: null };
 }
@@ -100,7 +100,7 @@ export async function exportFile(s: Session, kernel: Kernel, format: ExportForma
   // (with originals to put in, each body is meshed on its own: it is the body that is or is not still the copy)
   const parts: Extract<Awaited<ReturnType<typeof bodyMesh>>, { ok: true }>[] = [];
   if (originals.length && ids.length) {
-    for (const id of ids) { const r = await bodyMesh(s, kernel, id, q, originals); if (!r.ok) return r; parts.push(r); }
+    for (const id of ids) { const r = await bodyMesh(s, kernel, id, q, originals, new Set(parts.flatMap((p) => (p.used ? [p.used] : [])))); if (!r.ok) return r; parts.push(r); }
   } else {
     const whole = await kernel.exportMesh(graphOf(s.history.scene), only ? { ...q, bodies: only } : q);
     if (!whole.ok) return { ok: false, error: whole.error };
@@ -137,7 +137,7 @@ async function exportObjects3mf(s: Session, kernel: Kernel, ids: string[], q: { 
   let missed = 0, fittedAny = false;
   const originals = originalsOf(s.history.scene), used = new Set<Original>();
   for (const id of ids) {
-    const m = await bodyMesh(s, kernel, id, q, originals);
+    const m = await bodyMesh(s, kernel, id, q, originals, used);
     if (!m.ok) return { ok: false, error: `${id}: ${m.error}` };
     if (m.fitted) { fittedAny = true; missed += m.missed; }
     if (m.used) used.add(m.used);
