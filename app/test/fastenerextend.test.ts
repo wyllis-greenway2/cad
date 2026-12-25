@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { kernel } from "../src/compiler/kernel/index.ts";
 import { worldRef } from "../src/shared/ref.ts";
-import { units } from "../src/shared/units.ts";
+import { typedLength, units } from "../src/shared/units.ts";
 import { settings } from "../src/shared/settings.ts";
 import { createSession, run, scene } from "../src/interaction/session.ts";
 import type { Session } from "../src/interaction/session.ts";
@@ -166,7 +166,8 @@ test("in_2704: the boxes of a row of holes start at the settings' numbers, in th
   assert.deepEqual([receiverStart().value, receiverStart().offset, receiverStart().rowGap], [String(settings.fastener.spacing), String(settings.fastener.inset), String(settings.fastener.rowGap)]);
   units.system = "in";
   try {
-    assert.equal(receiverStart().value, "1.1811", "30 mm, as inches: the box is read as inches");
+    assert.equal(receiverStart().value, "1.181102", "30 mm, as inches, to six places: the box is read as inches");
+    assert.equal(typedLength(receiverStart().value!), 30, "and reads back as the setting's millimetres");
     assert.equal(fitChoices("M3")[0]!.label, "close (0.126 in)");
   } finally { units.system = "mm"; }
 });

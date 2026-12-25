@@ -614,7 +614,7 @@ function ringPick(id: string): void {
   dispatch({ type: "runAction", id });
 }
 /** the rows of the ⋯ list and of the lists under it that a key can be given (`KEY_ACTIONS`, `run`) */
-const MENU_KEYS = new Set(["scan:part", "import", "backupall", "drawings", "projectnew", "parameters", "settingspage", "learn", "fullscreen", "clearAnswers", "laser", "laserLayers", "laserTable", "hard:clearance"]);
+const MENU_KEYS = new Set(["scan:part", "import", "backupall", "drawings", "projectnew", "parameters", "settingspage", "learn", "fullscreen", "clearAnswers", "laser", "laserLayers", "laserTable", "hard:clearance", "split:screen"]);
 /** one button for a thing and its undoing in the ring (`in_2110`), so one key: the one of the pair that the ring shows now is run */
 const KEY_PAIRS: Record<string, string> = { "motion:pivot": "motion:unpivot", "motion:glue": "motion:unglue" };
 /**

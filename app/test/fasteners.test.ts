@@ -434,14 +434,14 @@ type Item = { id: string; label: string; enabled: boolean; why: string | null; c
 const ringOf = (session: Session): Item[] => reduce({ ...createState(session) }, { type: "menu", x: 400, y: 300, button: true }, { w: 800, h: 600, now: 0 }).menu!.items as unknown as Item[];
 const find = (items: Item[], id: string): Item | undefined => { for (const i of items) { if (i.id === id) return i; const f = i.children ? find(i.children, id) : undefined; if (f) return f; } return undefined; };
 
-test("the right-click ring has the Fastener tool under Shape, Fabricate (the hammer), which holds nothing else (`in_1083`, `in_3184`)", () => {
+test("the right-click ring has the Fastener tool under Shape, Fabricate (the hammer), with Split body and Clearances (`in_1083`, `in_3184`, `dec_split_step`, `dec_clearance_tool`)", () => {
   const items = ringOf(createSession(kernel));
   const shape = items.find((i) => i.id === "shape")!;
   const fab = shape.children!.find((i) => i.id === "fabricate")!; // (Shape, Fabricate: the fastener tool, `in_1083`, `in_3184`)
   assert.equal(fab.label, "Fabricate");
   const tool = fab.children!.find((i) => i.id === "tool:fasteners")!;
   assert.equal(tool.label, "Fastener tool");
-  assert.deepEqual(fab.children!.map((c) => c.id), ["tool:fasteners"]);
+  assert.deepEqual(fab.children!.map((c) => c.id), ["tool:fasteners", "op:split", "fit:tool"]); // (Split body since `in_3380`, `dec_split_step`; Clearances "under the circle menu under fabricate area", `dec_clearance_tool`)
 });
 test("the Fastener tool is always enabled in the ring: it opens a panel that says what to select", () => {
   const none = find(ringOf(createSession(kernel)), "tool:fasteners")!;

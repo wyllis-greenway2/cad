@@ -2,10 +2,10 @@
 // how far a plane may go, is `interaction/splitscreen.ts`'s.
 import type { SplitShape } from "../interaction/api.ts";
 import type { Intent } from "../shared/input.ts";
-import { LAYER } from "../shared/style.ts";
+import { LAYER, V as LOOK } from "../shared/style.ts";
 
 type V = [number, number, number];
-const COLOURS = ["#e5484d", "#30a46c", "#3b82f6", "#d97706"];
+const COLOURS = [LOOK.cutX, LOOK.cutY, LOOK.cutZ, LOOK.cutSlice];
 const NS = "http://www.w3.org/2000/svg";
 
 export function createSplitPlanes(host: HTMLElement, say: (i: Extract<Intent, { type: "splitScreen" }>) => void) {
@@ -18,7 +18,7 @@ export function createSplitPlanes(host: HTMLElement, say: (i: Extract<Intent, { 
   const make = (key: string, colour: number) => {
     const plane = document.createElementNS(NS, "polygon"), grip = document.createElementNS(NS, "circle");
     plane.setAttribute("fill", COLOURS[colour]!); plane.setAttribute("fill-opacity", "0.16"); plane.setAttribute("stroke", COLOURS[colour]!); plane.setAttribute("stroke-width", "1.5");
-    grip.setAttribute("r", "11"); grip.setAttribute("fill", COLOURS[colour]!); grip.setAttribute("stroke", "#fff"); grip.setAttribute("stroke-width", "2");
+    grip.setAttribute("r", "11"); grip.setAttribute("fill", COLOURS[colour]!); grip.setAttribute("stroke", LOOK.white); grip.setAttribute("stroke-width", "2");
     grip.setAttribute("data-grip", key);
     grip.style.cssText = "pointer-events:auto;cursor:grab;touch-action:none";
     grip.addEventListener("pointerdown", (e) => { e.stopPropagation(); e.preventDefault(); grip.setPointerCapture(e.pointerId); held = { key, x: e.clientX, y: e.clientY }; });

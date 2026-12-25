@@ -1,5 +1,6 @@
 // The panel of the Split and key part screen (`dec_split_screen`): the largest piece, how many cuts go each way, the dowels, and Cut. The same panel, rows, boxes and buttons as the other tools (`panelkit.ts`). It only
 // shows what the frame says and says what the person did.
+import { SPACE } from "../shared/style.ts";
 import type { SplitPanel } from "../interaction/api.ts";
 import type { Intent } from "../shared/input.ts";
 import { textButton } from "./look.ts";
@@ -14,7 +15,7 @@ export function createSplitPanel(host: HTMLElement, say: (i: Extract<Intent, { t
   max.addEventListener("change", typed);
   const counts = ["Cuts across X", "Cuts across Y", "Cuts across Z", "Slices"].map((label, axis) => {
     const box = document.createElement("div"), n = document.createElement("span");
-    box.style.cssText = "display:flex;align-items:center;gap:8px";
+    box.style.cssText = `display:flex;align-items:center;gap:${SPACE.row}`;
     n.style.cssText = "min-width:2ch;text-align:center";
     const step = (sign: string, by: number) => textButton(sign, { click: () => say({ type: "splitScreen", do: "count", axis, by }) });
     box.append(step("−", -1), n, step("+", 1));

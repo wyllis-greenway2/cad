@@ -55,9 +55,11 @@ function perform(env: Env, g: Gesture, I: Input, opts: { forward?: boolean; clos
     case "glide":
       p("move", 100, 100); p("move", 140, 110);
       break;
-    case "slide":
-      p("down", 100, 100, 0, 1); p("down", 160, 100, 0, 2); p("move", 140, 130, 0, 1); p("move", 200, 130, 0, 2);
+    case "slide": { // (two fingers, with a pen held too: "Slide two fingers", so the input is a finger's and not the pen's)
+      const two = (kind: "down" | "move", x: number, y: number, id: number) => feed({ kind, id, device: env === "pen" ? "touch" : device, x, y, button: 0, mods, t: (clock += 20) });
+      two("down", 100, 100, 1); two("down", 160, 100, 2); two("move", 140, 130, 1); two("move", 200, 130, 2);
       break;
+    }
     case "pinch":
       if (env === "touch" || env === "pen") {
         const pinch = (kind: "down" | "move", x: number, id: number) => feed({ kind, id, device: "touch", x, y: 100, button: 0, mods, t: (clock += 20) });

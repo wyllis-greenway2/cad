@@ -9,7 +9,7 @@ type Pointer = Extract<RawInput, { kind: "down" | "move" | "up" | "cancel" }>;
 type Action = PressAction | "chord";
 interface Drag { button: number; x0: number; y0: number; x: number; y: number; t0: number; moved: boolean; held: boolean; action: Action; shift: boolean; /** Ctrl or Cmd held (without Shift): a click adds like Shift, a rectangle takes out (`in_257`) */ ctrl: boolean }
 
-export function createMouse(countClick: ClickCounter, spaceHeld: () => boolean, slopPx: () => number = () => settings.view.clickMovePx, holdMs: () => number = () => settings.input.boxHoldMs) {
+export function createMouse(countClick: ClickCounter, spaceHeld: () => boolean, slopPx: () => number = () => settings.view.clickMovePx, holdMs: () => number = () => settings.input.boxHoldMs, /** the recogniser's settings of the controls (what each button does) */ I: typeof settings.input = settings.input) {
   let g: Drag | null = null;
   // A release in the middle of a drag that is followed at once by a press of the same button is a bounce, not a release (`in_1933`: the human's file showed a drag ended, and 70 to 110 ms later a press,
   // while the button was held all along; the line in hand was dropped and the view or a circle taken instead). The end of a drag is held back for `settings.input.bounceMs`: a press within it goes on with
@@ -29,7 +29,7 @@ export function createMouse(countClick: ClickCounter, spaceHeld: () => boolean, 
         return [{ type: "hold", x: e.x, y: e.y, shift: e.mods.shift, ...(e.mods.ctrl && !e.mods.shift ? { remove: true } : {}) }];
       }
       const lost = g?.moved && g.action !== "pan" ? [{ type: "dragEnd" } as Intent] : []; // a press while one is still down: the release of the first never came
-      g = { button: e.button, x0: e.x, y0: e.y, x: e.x, y: e.y, t0: e.t, moved: false, held: false, action: pressAction(e.button, e.mods, spaceHeld(), settings.input), shift: e.mods.shift, ctrl: e.mods.ctrl && !e.mods.shift };
+      g = { button: e.button, x0: e.x, y0: e.y, x: e.x, y: e.y, t0: e.t, moved: false, held: false, action: pressAction(e.button, e.mods, spaceHeld(), I), shift: e.mods.shift, ctrl: e.mods.ctrl && !e.mods.shift };
       return lost;
     }
     if (e.kind === "move") {
