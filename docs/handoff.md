@@ -11186,3 +11186,7 @@ Naming gaps, stage 2: the other silent guesses. Two review rounds (the first fou
 ## Handoff 3086 — 2026-12-25
 
 Naming gaps, stage 3 and end of the run ("close the gaps, start with mates"): Pick again for a carried wall and a flat gear; the turned-drawing message; an automatic drawing mend built, found unsafe by review and removed. Related test files pass after the merge with `dec_one_way_on_face`. Page check of the wall and gear picks at desktop and phone size. Left items are in the roadmap.
+
+## Handoff 3087 — 2026-12-25
+
+"Do all five" on the file doctor (`in_3507`). Curved boundaries (a smooth curve through points on both surfaces), flat faces made on their known plane, a crashing face repair no longer ends the restore, and a restored solid is held to what it draws: the library goes from 290 to 307 of 331. Fixed a part vanishing on a push or pull, with no message: a failed join on an outward pull, and an empty cutting region, were both read as "the body cut away" (`dec_push_safety_net`). Tried in the browser (import, Restore, preview, apply, pull a face; a part that cannot be converted keeps its mesh and says so). Outside files: 45 Prusa MK3S STLs, and coordinates rounded to 0.001 mm with the triangles reordered (138 of 140). Open points are in the roadmap bullet. Checks run: typecheck, check_docs, check_layers and node scripts; no `npm test`.
