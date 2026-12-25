@@ -6844,4 +6844,8 @@ export const VI: Record<string, string> = {
   "a gear was placed on a face that is gone or faces another way: it stays where it was": "mặt đặt bánh răng không còn hoặc quay hướng khác: bánh răng vẫn ở chỗ cũ",
   "a cut added earlier in the history divided this face again": "một đường cắt thêm vào phần trước của lịch sử đã chia mặt này lần nữa",
   "choosing a face": "việc chọn mặt",
+  "skipped, the model is built without this step: {0}. Delete this row, or change the earlier step back": "đã bỏ qua, mô hình được dựng không có bước này: {0}. Xóa hàng này, hoặc đổi bước trước đó trở lại",
+  "skipped, the model is built without {0}: {1}": "đã bỏ qua, mô hình được dựng không có {0}: {1}",
+  "skipped, the model is built without {0}: {1}; undo takes the change back": "đã bỏ qua, mô hình được dựng không có {0}: {1}; hoàn tác sẽ lấy lại thay đổi",
+  "this file is made without the steps that could not be built: {0}": "tệp này được tạo mà không có các bước không dựng được: {0}",
 };

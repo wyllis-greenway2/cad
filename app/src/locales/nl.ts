@@ -6844,4 +6844,8 @@ export const NL: Record<string, string> = {
   "a gear was placed on a face that is gone or faces another way: it stays where it was": "het vlak van een tandwiel is weg of wijst anders: het blijft waar het was",
   "a cut added earlier in the history divided this face again": "een eerder in de geschiedenis toegevoegde snede heeft dit vlak opnieuw gedeeld",
   "choosing a face": "een vlak kiezen",
+  "skipped, the model is built without this step: {0}. Delete this row, or change the earlier step back": "overgeslagen, het model wordt zonder deze stap gebouwd: {0}. Verwijder deze rij of zet de eerdere stap terug",
+  "skipped, the model is built without {0}: {1}": "overgeslagen, het model wordt zonder {0} gebouwd: {1}",
+  "skipped, the model is built without {0}: {1}; undo takes the change back": "overgeslagen, het model wordt zonder {0} gebouwd: {1}; ongedaan maken draait de wijziging terug",
+  "this file is made without the steps that could not be built: {0}": "dit bestand is gemaakt zonder de stappen die niet konden worden gebouwd: {0}",
 };

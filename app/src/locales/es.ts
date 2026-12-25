@@ -6844,4 +6844,8 @@ export const ES: Record<string, string> = {
   "a gear was placed on a face that is gone or faces another way: it stays where it was": "la cara de un engranaje ya no está o mira a otro lado: se queda donde estaba",
   "a cut added earlier in the history divided this face again": "un corte añadido antes en el historial volvió a dividir esta cara",
   "choosing a face": "elegir una cara",
+  "skipped, the model is built without this step: {0}. Delete this row, or change the earlier step back": "omitido, el modelo se construye sin este paso: {0}. Elimina esta fila o devuelve el paso anterior a como estaba",
+  "skipped, the model is built without {0}: {1}": "omitido, el modelo se construye sin {0}: {1}",
+  "skipped, the model is built without {0}: {1}; undo takes the change back": "omitido, el modelo se construye sin {0}: {1}; deshacer revierte el cambio",
+  "this file is made without the steps that could not be built: {0}": "este archivo se hace sin los pasos que no se pudieron construir: {0}",
 };

@@ -6844,4 +6844,8 @@ export const ZHTW: Record<string, string> = {
   "a gear was placed on a face that is gone or faces another way: it stays where it was": "放置齒輪的面已消失或朝向改變：齒輪留在原處",
   "a cut added earlier in the history divided this face again": "歷程中較前面新增的切割再次分開了這個面",
   "choosing a face": "選擇面",
+  "skipped, the model is built without this step: {0}. Delete this row, or change the earlier step back": "已略過，模型在沒有此步驟的情況下產生：{0}。刪除此列，或將先前的步驟改回",
+  "skipped, the model is built without {0}: {1}": "已略過，模型在沒有 {0} 的情況下產生：{1}",
+  "skipped, the model is built without {0}: {1}; undo takes the change back": "已略過，模型在沒有 {0} 的情況下產生：{1}；復原可取消此變更",
+  "this file is made without the steps that could not be built: {0}": "此檔案不包含無法產生的步驟：{0}",
 };

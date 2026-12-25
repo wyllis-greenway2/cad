@@ -6844,4 +6844,8 @@ export const DA: Record<string, string> = {
   "a gear was placed on a face that is gone or faces another way: it stays where it was": "fladen under et tandhjul er væk eller vender en anden vej: det bliver, hvor det var",
   "a cut added earlier in the history divided this face again": "et snit tilføjet tidligere i historikken delte denne flade igen",
   "choosing a face": "valg af en flade",
+  "skipped, the model is built without this step: {0}. Delete this row, or change the earlier step back": "sprunget over, modellen bygges uden dette trin: {0}. Slet denne række, eller skift det tidligere trin tilbage",
+  "skipped, the model is built without {0}: {1}": "sprunget over, modellen bygges uden {0}: {1}",
+  "skipped, the model is built without {0}: {1}; undo takes the change back": "sprunget over, modellen bygges uden {0}: {1}; Fortryd tager ændringen tilbage",
+  "this file is made without the steps that could not be built: {0}": "denne fil er lavet uden de trin, der ikke kunne bygges: {0}",
 };

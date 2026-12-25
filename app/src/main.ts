@@ -67,6 +67,7 @@ import { dimensionItems, pickAt, sheetPoint, viewPoint } from "./operation/drawi
 import type { Result } from "./shared/result.ts";
 import type { Values } from "./ui/dialog.ts";
 import { exportFile } from "./interaction/exportfile.ts";
+import { leftOutOfFile } from "./interaction/stepwords.ts";
 import { aboutOf } from "./operation/file.ts";
 import { webFiles, webStore } from "./platform/web-files.ts";
 import { createAutosave, withoutStep, holdTab, tabOpen } from "./platform/autosave.ts";
@@ -1271,7 +1272,8 @@ async function exportDialogFlow(first?: "backup") {
     const r = await spinner.wrap("Making the drawing file", exportDrawings(engine, dscene(), d, a.format === "pdf" || a.format === "svg" || a.format === "dxf" ? a.format : "pdf", a.what === "all", new Map(viewKept), { ...viewStamp }, fontBytes)/* (its own copy of the views kept: a project opened while the file is made empties them) */);
     if (!r.ok) return say(r.error);
     webFiles.saveBytes(r.value.name, r.value.bytes, r.value.mime);
-    return say(r.value.message);
+    const without = leftOutOfFile(state.session.history.scene, state.session.outcome);
+    return say(without ? `${r.value.message}. Also: ${without}` : r.value.message);
   }
   let saved = EXPORT_DEFAULTS;
   try { saved = { ...EXPORT_DEFAULTS, ...JSON.parse(webStore.get(EXPORT_KEY) ?? "{}") }; } catch { /* not kept, or not readable: the usual */ }

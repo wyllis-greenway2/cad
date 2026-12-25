@@ -6844,4 +6844,8 @@ export const ID: Record<string, string> = {
   "a gear was placed on a face that is gone or faces another way: it stays where it was": "muka tempat roda gigi hilang atau menghadap arah lain: roda gigi tetap di tempatnya",
   "a cut added earlier in the history divided this face again": "potongan yang ditambahkan lebih awal dalam riwayat membagi muka ini lagi",
   "choosing a face": "pemilihan muka",
+  "skipped, the model is built without this step: {0}. Delete this row, or change the earlier step back": "dilewati, model dibangun tanpa langkah ini: {0}. Hapus baris ini, atau kembalikan langkah sebelumnya",
+  "skipped, the model is built without {0}: {1}": "dilewati, model dibangun tanpa {0}: {1}",
+  "skipped, the model is built without {0}: {1}; undo takes the change back": "dilewati, model dibangun tanpa {0}: {1}; urungkan membatalkan perubahan",
+  "this file is made without the steps that could not be built: {0}": "file ini dibuat tanpa langkah yang tidak bisa dibangun: {0}",
 };

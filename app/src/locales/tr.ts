@@ -6844,4 +6844,8 @@ export const TR: Record<string, string> = {
   "a gear was placed on a face that is gone or faces another way: it stays where it was": "dişlinin yerleştiği yüzey yok veya başka yöne bakıyor: dişli olduğu yerde kalır",
   "a cut added earlier in the history divided this face again": "geçmişe daha önceye eklenen bir kesim bu yüzeyi yeniden böldü",
   "choosing a face": "yüzey seçimi",
+  "skipped, the model is built without this step: {0}. Delete this row, or change the earlier step back": "atlandı, model bu adım olmadan oluşturuluyor: {0}. Bu satırı silin ya da önceki adımı eski haline getirin",
+  "skipped, the model is built without {0}: {1}": "atlandı, model {0} olmadan oluşturuluyor: {1}",
+  "skipped, the model is built without {0}: {1}; undo takes the change back": "atlandı, model {0} olmadan oluşturuluyor: {1}; geri al değişikliği geri alır",
+  "this file is made without the steps that could not be built: {0}": "bu dosya oluşturulamayan adımlar olmadan hazırlandı: {0}",
 };
