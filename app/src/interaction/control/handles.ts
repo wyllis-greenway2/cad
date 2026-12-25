@@ -314,7 +314,7 @@ export function doDragMove(s: AppState, i: Extract<Intent, { type: "orbit" }>, e
       const body = selectionOf(s.session)[0];
       const j = body ? jointOfBody(sceneOf(s.session), body) : null;
       if (!j) return orbitOrCorner(s, i, env);
-      return { ...s, handleSel: h!.id, drag: { handle: d, base: 0, joint: { mate: j.mate, kind: h!.id === "joint:turn" ? "turn" : "slide", amount: 0 } }, gizmoHover: h!.id };
+      return { ...s, handleSel: h!.id, drag: { handle: d, base: 0, joint: { mate: j.mate, kind: h!.id.slice("joint:".length) as "turn" | "slide" | "slide2", amount: 0 } }, gizmoHover: h!.id };
     }
     // an operation whose arrow showed up by itself stays up after the drag (like one you started): push / pull, extrude, fillet / chamfer go on until you click away; a body's move arrows end with the drag
     if (((s.moverSphere && (h!.id.startsWith("rot:") || h!.id.startsWith("piv:"))) || (s.op?.kind === "revolve" && h!.id.startsWith("piv:"))) && moverOp(s)) { // (the revolve's orb has its position arrows up all the time, `in_529`) // an arrow or ring of the selected sphere: it puts or turns the mover itself, not what it works on (`in_416`, `in_417`, `in_440`)

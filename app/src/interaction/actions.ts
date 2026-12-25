@@ -19,7 +19,7 @@ import { lookup, nextId } from "../operation/scene.ts";
 import type { Command } from "../operation/commands.ts";
 import { relationKind, planeOfParts, roundOf } from "../operation/part.ts";
 import type { PartBodies } from "./mate.ts";
-import { whyNotMate, mateCommand, driveCommand, hardDrive, limitCommand, unlimitCommand, jointOf } from "./mate.ts";
+import { whyNotMate, mateCommand, driveCommand, hardDrive, limitCommand, unlimitCommand, jointOf, flatMateOfBody, flatAxes } from "./mate.ts";
 import { worldRef, formatId } from "../shared/ref.ts";
 import type { MateMode } from "../operation/mates.ts";
 import { featureOf, existingMate, faceMiddle, isFlatMode, mateStatus, isWorldPlane } from "../operation/mates.ts";
@@ -264,6 +264,18 @@ export function actionsFor(scene: Scene, selection0: readonly Ref[]): Action[] {
           out.push({ id: `joint:${kind}${side}`, label: `${kind === "turn" ? (side === "Min" ? "Turn: lowest stop" : "Turn: highest stop") : side === "Min" ? "Slide: lowest stop" : "Slide: highest stop"} (${set !== undefined ? `now ${j.now}${unitText}, stop at ${set}${unitText}` : `now ${j.now}${unitText}, none`})`, group: "operation", dimensional: true, unit, parts: [...sel], enabled: true, why: null, measure: () => set ?? j.now, spot: () => faceMiddle(scene, mate.mover!.ref), run: (value?: number): Command => limitCommand(scene, mate.id, kind, side, value ?? 0) ?? { type: "batch", commands: [] } });
         }
         if (j.min !== undefined || j.max !== undefined) out.push({ id: `joint:${kind}Free`, label: kind === "turn" ? "Turn: take the stops away" : "Slide: take the stops away", group: "operation", dimensional: false, unit: null, parts: [...sel], enabled: true, why: null, measure: () => null, spot: () => null, run: (): Command => unlimitCommand(scene, mate.id, kind) ?? { type: "batch", commands: [] } });
+      }
+    }
+  }
+
+  // a body mated flat onto another, by that mate alone, spins about the face's normal and slides either way across it (`in_3488`)
+  if (sel.length === 1 && get(sel[0]!)?.kind === "body" && !mateStatus(scene).some((m) => m.state === "ok" && m.mode === "coaxial" && m.mover?.body === sel[0])) {
+    const mate = flatMateOfBody(scene, sel[0]!);
+    if (mate) {
+      const along = { X: "Slide on the mated face along X", Y: "Slide on the mated face along Y", Z: "Slide on the mated face along Z" } as const;
+      const { names } = flatAxes(mate.other!.dir);
+      for (const [kind, label, unit] of [["turn", "Turn about the mate's axis", "deg"], ["slide", along[names[0]], "mm"], ["slide2", along[names[1]], "mm"]] as const) {
+        out.push({ id: `joint:${kind}`, label, group: "operation", dimensional: true, unit, parts: [...sel], enabled: true, why: null, measure: () => 0, spot: () => faceMiddle(scene, mate.mover!.ref), run: (value?: number): Command => driveCommand(scene, mate.id, kind, hardDrive(scene, mate.id, kind, value ?? 0).amount) ?? { type: "batch", commands: [] } });
       }
     }
   }
