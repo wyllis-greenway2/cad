@@ -449,3 +449,4 @@ Seven tests fail the same way **before** the round limit of `in_2513`/`in_2520` 
 - **Pinned 2026-12-25, Scan part on real photos (`dec_scan_part`, not mended):** the Cleanup freeze is mended and checked (very busy pictures still take 20 to 60 s, in the background); no way to pick which object in a photo; the view does not move to the new sketch; glare and pale areas are taken for background.
 
 - **Line art in Scan** (`dec_scan_line_art`): editing is much faster but still stutters on large sketches (0.5 to 0.9 s with software drawing); the dots of a large selection are now hidden (not yet seen on screen). No subject cut-out yet (model licence unread).
+- **Scan area and Filled shapes** (`dec_scan_area_filled`): never run in the app (regions and extrude of the outlines untried).

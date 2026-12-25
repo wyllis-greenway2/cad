@@ -6893,4 +6893,10 @@ export const NL: Record<string, string> = {
   "Flat surface {0}": "Plat vlak {0}",
   "+ Add surface": "+ Vlak toevoegen",
   "Click a surface to add": "Klik op een vlak om toe te voegen",
+  "Filled shapes": "Gevulde vormen",
+  "Darkness": "Donkerte",
+  "Choose area": "Gebied kiezen",
+  "Whole picture": "Hele afbeelding",
+  "Drag a box on the picture.": "Sleep een kader op de afbeelding.",
+  "No shapes were found. Try another darkness.": "Geen vormen gevonden. Probeer een andere donkerte.",
 };

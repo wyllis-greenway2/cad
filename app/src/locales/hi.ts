@@ -6893,4 +6893,10 @@ export const HI: Record<string, string> = {
   "Flat surface {0}": "समतल सतह {0}",
   "+ Add surface": "+ सतह जोड़ें",
   "Click a surface to add": "जोड़ने के लिए किसी सतह पर क्लिक करें",
+  "Filled shapes": "भरी आकृतियाँ",
+  "Darkness": "गहरापन",
+  "Choose area": "क्षेत्र चुनें",
+  "Whole picture": "पूरा चित्र",
+  "Drag a box on the picture.": "चित्र पर खींचकर एक बॉक्स बनाएँ।",
+  "No shapes were found. Try another darkness.": "कोई आकृति नहीं मिली। दूसरा गहरापन आज़माएँ।",
 };

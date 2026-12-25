@@ -230,5 +230,85 @@ export function chooseLines(traced: LinesTraced, detail: number, erased: readonl
       else { if (run.length > 1) curves.push(...curvesOf(run)); run = []; }
     }
   }
-  return { curves, lines: curves.map((c) => splinePoints(c.map((p): [number, number, number] => [p[0], p[1], 0]), 8).map((p): V => [p[0], p[1]])) };
+  return drawn(curves);
+}
+
+/** The curves with each as points along it, to draw. */
+const drawn = (curves: V[][]): LineResult => ({ curves, lines: curves.map((c) => splinePoints(c.map((p): [number, number, number] => [p[0], p[1], 0]), 8).map((p): V => [p[0], p[1]])) });
+
+/** Each closed outline of the dark areas of a picture (of the light ones when the picture's edge is mostly dark). `dark` (0 to 100) is how
+ *  light a tone still counts: 50 splits the picture's tones where they fall into two groups. The outlines are closed by construction. */
+export function traceFilled(photo: { data: Uint8ClampedArray; w: number; h: number }, dark: number, erased: readonly Dab[]): LineResult {
+  const { g, w, h, k } = grey(photo.data, photo.w, photo.h);
+  const s = blur(g, w, h, 0.8);
+  // Otsu: the split that leaves each side most alike
+  const hist = new Float64Array(256);
+  for (const v of s) hist[Math.min(255, Math.max(0, Math.round(v)))]!++;
+  let all = 0;
+  for (let i = 0; i < 256; i++) all += i * hist[i]!;
+  let n = 0, sum = 0, best = -1, split = 128;
+  for (let i = 0; i < 256; i++) {
+    n += hist[i]!; sum += i * hist[i]!;
+    if (!n || n === s.length) continue;
+    const between = n * (s.length - n) * (sum / n - (all - sum) / (s.length - n)) ** 2;
+    if (between > best) { best = between; split = i + 0.5; }
+  }
+  let edgeDark = 0, edge = 0;
+  for (let x = 0; x < w; x++) for (const y of [0, h - 1]) { edge++; if (s[y * w + x]! < split) edgeDark++; }
+  for (let y = 0; y < h; y++) for (const x of [0, w - 1]) { edge++; if (s[y * w + x]! < split) edgeDark++; }
+  const turned = edgeDark > edge / 2; // (a light shape on a dark ground)
+  const level = split + (dark - 50) * (turned ? -1.6 : 1.6);
+  // how far inside a shape each place is (more than nothing: inside); beyond the picture's edge is outside, so every outline closes
+  const at = (x: number, y: number): number => (x < 0 || y < 0 || x >= w || y >= h ? -1 : (turned ? s[y * w + x]! - level : level - s[y * w + x]!));
+  return outlines(at, w, h, k, erased);
+}
+
+/** Marching squares: where the value crosses nothing, followed round into closed loops, each smoothed and cut into curves. */
+function outlines(at: (x: number, y: number) => number, w: number, h: number, k: number, erased: readonly Dab[]): LineResult {
+  const W = w + 2, points = new Map<number, V>(), next = new Map<number, number[]>();
+  const link = (a: number, b: number): void => { (next.get(a) ?? next.set(a, []).get(a)!).push(b); };
+  /** the crossing on the edge from (x, y) to the right (down = 0) or downwards (down = 1) */
+  const cross = (x: number, y: number, down: 0 | 1): number => {
+    const id = ((y + 1) * W + (x + 1)) * 2 + down;
+    if (!points.has(id)) { const a = at(x, y), b = at(x + 1 - down, y + down), f = a / (a - b); points.set(id, down ? [x, y + f] : [x + f, y]); }
+    return id;
+  };
+  for (let y = -1; y < h; y++) for (let x = -1; x < w; x++) {
+    const a = at(x, y) > 0, b = at(x + 1, y) > 0, c = at(x + 1, y + 1) > 0, d = at(x, y + 1) > 0;
+    const cuts: number[] = [];
+    if (a !== b) cuts.push(cross(x, y, 0));
+    if (b !== c) cuts.push(cross(x + 1, y, 1));
+    if (c !== d) cuts.push(cross(x, y + 1, 0));
+    if (d !== a) cuts.push(cross(x, y, 1));
+    if (cuts.length === 2) { link(cuts[0]!, cuts[1]!); link(cuts[1]!, cuts[0]!); }
+    else if (cuts.length === 4) { // (two opposite corners inside: the middle says whether they are one shape)
+      const joined = at(x, y) + at(x + 1, y) + at(x + 1, y + 1) + at(x, y + 1) > 0;
+      const pairs = joined === a ? [[0, 1], [2, 3]] : [[0, 3], [1, 2]];
+      for (const [i, j] of pairs) { link(cuts[i!]!, cuts[j!]!); link(cuts[j!]!, cuts[i!]!); }
+    }
+  }
+  const seen = new Set<number>(), curves: V[][] = [];
+  for (const start of next.keys()) {
+    if (seen.has(start)) continue;
+    const loop: V[] = [];
+    let from = -1, id = start;
+    while (!seen.has(id)) {
+      seen.add(id); loop.push(points.get(id)!);
+      const to = next.get(id)!.find((j) => j !== from);
+      if (to === undefined) break;
+      from = id; id = to;
+    }
+    let area = 0;
+    loop.forEach((p, i) => { const q = loop[(i + 1) % loop.length]!; area += p[0] * q[1] - q[0] * p[1]; });
+    if (loop.length < 8 || Math.abs(area) / 2 < 20) continue; // (a speck)
+    const n = loop.length, soft = loop.map((p, i): V => { const a = loop[(i + n - 1) % n]!, b = loop[(i + 1) % n]!; return [(a[0] + 2 * p[0] + b[0]) / 4, (a[1] + 2 * p[1] + b[1]) / 4]; });
+    // (simplified as two halves, from the first point to the one farthest from it, so that the ends stay put)
+    let far = 0;
+    for (let i = 1; i < n; i++) if (Math.hypot(soft[i]![0] - soft[0]![0], soft[i]![1] - soft[0]![1]) > Math.hypot(soft[far]![0] - soft[0]![0], soft[far]![1] - soft[0]![1])) far = i;
+    const parts = [simplify(soft.slice(0, far + 1), 0.9), simplify([...soft.slice(far), soft[0]!], 0.9)].flatMap((half) => curvesOf(half.map((p): V => [p[0] / k, p[1] / k])));
+    if (parts.every((c) => c.length === 2) && parts.length < 3) continue; // (nothing with an inside)
+    if (erased.some((d) => parts.some((c) => c.some((p) => Math.hypot(p[0] - d.x, p[1] - d.y) < d.r)))) continue; // (erased whole: part of an outline would not be closed)
+    curves.push(...parts);
+  }
+  return drawn(curves);
 }

@@ -6893,4 +6893,10 @@ export const EN: readonly string[] = [
   "Flat surface {0}",
   "+ Add surface",
   "Click a surface to add",
+  "Filled shapes",
+  "Darkness",
+  "Choose area",
+  "Whole picture",
+  "Drag a box on the picture.",
+  "No shapes were found. Try another darkness.",
 ];

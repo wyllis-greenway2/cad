@@ -6893,4 +6893,10 @@ export const ZH: Record<string, string> = {
   "Flat surface {0}": "平面 {0}",
   "+ Add surface": "+ 添加面",
   "Click a surface to add": "点击要添加的面",
+  "Filled shapes": "实心形状",
+  "Darkness": "深浅",
+  "Choose area": "选择区域",
+  "Whole picture": "整张图片",
+  "Drag a box on the picture.": "在图片上拖出一个方框。",
+  "No shapes were found. Try another darkness.": "未找到形状。请换一个深浅值。",
 };

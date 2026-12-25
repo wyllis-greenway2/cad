@@ -6893,4 +6893,10 @@ export const DA: Record<string, string> = {
   "Flat surface {0}": "Plan flade {0}",
   "+ Add surface": "+ Tilføj flade",
   "Click a surface to add": "Klik på en flade for at tilføje",
+  "Filled shapes": "Udfyldte former",
+  "Darkness": "Mørkhed",
+  "Choose area": "Vælg område",
+  "Whole picture": "Hele billedet",
+  "Drag a box on the picture.": "Træk en ramme på billedet.",
+  "No shapes were found. Try another darkness.": "Ingen former fundet. Prøv en anden mørkhed.",
 };

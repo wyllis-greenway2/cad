@@ -6893,4 +6893,10 @@ export const FI: Record<string, string> = {
   "Flat surface {0}": "Tasopinta {0}",
   "+ Add surface": "+ Lisää pinta",
   "Click a surface to add": "Lisää napsauttamalla pintaa",
+  "Filled shapes": "Täytetyt muodot",
+  "Darkness": "Tummuus",
+  "Choose area": "Valitse alue",
+  "Whole picture": "Koko kuva",
+  "Drag a box on the picture.": "Vedä kehys kuvan päälle.",
+  "No shapes were found. Try another darkness.": "Muotoja ei löytynyt. Kokeile toista tummuutta.",
 };

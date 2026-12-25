@@ -6893,4 +6893,10 @@ export const TR: Record<string, string> = {
   "Flat surface {0}": "Düz yüzey {0}",
   "+ Add surface": "+ Yüzey ekle",
   "Click a surface to add": "Eklemek için bir yüzeye tıklayın",
+  "Filled shapes": "Dolu şekiller",
+  "Darkness": "Koyuluk",
+  "Choose area": "Alan seç",
+  "Whole picture": "Tüm resim",
+  "Drag a box on the picture.": "Resmin üzerinde bir kutu sürükleyin.",
+  "No shapes were found. Try another darkness.": "Şekil bulunamadı. Başka bir koyuluk deneyin.",
 };
