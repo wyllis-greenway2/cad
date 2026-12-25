@@ -99,7 +99,7 @@ test("a click on an arrow of the plane's orb is that: the plane lies across the 
   assert.equal(scene(st.session).steps.length, steps, "a view: no step of the body was made");
 });
 
-test("the sphere selected, a click on a face of the body lays the plane on it, where it was clicked, and the sphere stays selected (`in_1129`, `in_2368`)", () => {
+test("the sphere selected, a click on a face of the body lays the plane on it, where it was clicked, and that ends the sphere's mode (`in_1129`, `in_2368`, `in_3499`)", () => {
   let st = reduce(box(), { type: "runAction", id: "view:section" }, env); // (the box is 40 x 20 x 20 from the origin)
   const before = sectionNow(st)!;
   const k = before.n.findIndex((v) => Math.abs(v) > 0.5);
@@ -118,10 +118,12 @@ test("the sphere selected, a click on a face of the body lays the plane on it, w
   st = click(st, projector(st.cam, 800, 600).project(c));
   const sec = sectionNow(st);
   assert.ok(sec, "still selected");
-  assert.equal(st.moverSphere, true, "and the sphere stays selected, to put it somewhere else");
+  assert.equal(st.moverSphere, false, "a click that places it ends the mode (`in_3499`)");
   assert.ok(Math.abs(Math.abs(sec!.n[j]!) - 1) < 1e-6, `lying on the face clicked, across ${"xyz"[j]} now (it was across ${"xyz"[k]}): ${sec!.n}`);
   assert.ok(Math.abs(sec!.centre[j]! - c[j]!) < 1e-3, `on that face: ${sec!.centre}`);
   assert.ok(Math.abs(sec!.centre[k]! - c[k]!) < 1 && Math.abs(sec!.centre[m]! - c[m]!) < 1, `its middle where the face was clicked: ${sec!.centre} for ${c}`);
+  st = click(st, middle(st, "pivot"));
+  assert.equal(st.moverSphere, true, "a click on the sphere selects it again, to put it somewhere else");
   st = click(st, middle(st, "pivot"));
   assert.equal(st.moverSphere, false, "the sphere again lets it go");
 });
