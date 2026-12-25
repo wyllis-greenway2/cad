@@ -14621,3 +14621,9 @@ Surface clearance: the original surface keeps its usual pull arrow and number; o
 (asking for a testing session on the part splitter and a comparison with other tools)
 
 > Okay can you please test our splitter and compare with the other best loved splitter tools to make sure it works well and or solves pain points that people have with splitters?
+
+## in_3487 — 2026-12-25 — approval
+
+> 1 yes, 2 the other claude is done, you should check because I don't know if he fixed it. 3 Yes, 4 yes, 5 yes, 6 yes, All approved, please do what you can to resolve the remaining face naming issues, and if you cannot resolve then have a UI fallback to ask the user or fail gracefully if possible.
+
+(answers the proposal for an overnight run on face naming: 1 related tests and page checks as often as needed, not the full suite; 2 the two faults given to another session: check whether they are mended; 3 where the app cannot tell which face was meant the step is left out and asks, with good evidence it goes ahead with a "?"; 4 new steps may store the picked face's outline, old files still open; 5 old files that relied on a wrong guess may open with a "?" or a step to pick again; 6 permanent ids stay out.)

@@ -1,4 +1,4 @@
-// A relation to a piece of an edge keeps the piece's number as it is now, in the model, at the next change and in a saved file (`dec_stable_references`, `in_3229`, `in_3482`).
+// A relation to a piece of an edge keeps the piece's number as it is now, in the model, at the next change and in a saved file (`dec_stable_references`, `in_3229`, `in_3487`).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { kernel } from "../src/compiler/kernel/index.ts";
@@ -18,7 +18,7 @@ const front = (s: Session, h: number) => (Object.values(scene(s).parts) as unkno
   .sort((a, b) => a.x[0]! - b.x[0]!);
 const nameOf = (s: Session) => Object.values(scene(s).relations.find((r) => r.anchors)!.anchors!)[0]!.name;
 
-test("[in_3482] the number a piece of an edge gets from a new cut is kept: in the model, after a change of the body and after saving and opening", () => {
+test("[in_3487] the number a piece of an edge gets from a new cut is kept: in the model, after a change of the body and after saving and opening", () => {
   let s = createSession(kernel);
   const block = drawRectangle(scene(s), XY, [0, 0, 0], [40, 20, 0], [1, 0, 0], [0, 1, 0]);
   s = run(s, block.command);

@@ -11,7 +11,7 @@ export const UNSURE_SKETCH = "a cut added earlier in the history divided this fa
 export const TURNED_BACK = "this face was saved under an older name: check it is the one you meant";
 
 /**
- * A step or a sketch made while the floor of a pocket went by the name of its kept cutter's end face (before `in_3482`): the name is now on the cutter's own face, which looks the other way from the face the step was
+ * A step or a sketch made while the floor of a pocket went by the name of its kept cutter's end face (before `in_3487`): the name is now on the cutter's own face, which looks the other way from the face the step was
  * made on (`n`), and the floor is `<step>:back:<name>`. That face's name, or null when the name still faces the step's way or there is not exactly one such face. The face must be on the body the step says (`of`),
  * or in the plane the step saw it (through `at`): a step really made on the cutter's face is not moved to a floor elsewhere. To be said as not sure (`TURNED_BACK`).
  */

@@ -111,7 +111,7 @@ test("[in_3229] a plain Subtract that keeps its cutter keeps the names of the cu
 });
 
 // A file saved while the pocket's floor went by the kept cutter's end name (`x_c:2`): its step is done on the floor, by what the floor is called now, and says it is not sure.
-test("[in_3482] a step saved with the pocket floor's old name acts on the floor and says so; never on the kept cutter", () => {
+test("[in_3487] a step saved with the pocket floor's old name acts on the floor and says so; never on the kept cutter", () => {
   const base = [rect("a", 10, 20, 20), body("a", 10), rect("c", 4, 4, 4, 6), body("c", 10, "x_a")];
   const cut = [...base, { id: "c", type: "combine", target: "x_c", mode: "subtract", bodies: ["x_a", "x_c"], kept: ["x_c"] }];
   const before = ev(cut) as R & { edgeNames: { name: string; a: number[]; b: number[]; mid: number[] }[] };
@@ -141,8 +141,8 @@ test("[in_3482] a step saved with the pocket floor's old name acts on the floor 
   assert.match(q.ops.at(-1)!.doubt ?? "", /older name/);
 });
 
-// The names saved while the cutter was kept, and by files from before `in_3482`, are still found: on the cutter's own face, and on the floor once the cutter is deleted or no longer kept.
-test("[in_3482] names saved earlier are still found: the kept cutter's face by the name it had, and the floor when the cutter is no longer kept", () => {
+// The names saved while the cutter was kept, and by files from before `in_3487`, are still found: on the cutter's own face, and on the floor once the cutter is deleted or no longer kept.
+test("[in_3487] names saved earlier are still found: the kept cutter's face by the name it had, and the floor when the cutter is no longer kept", () => {
   const base = [rect("a", 10, 20, 20), body("a", 10), rect("c", 4, 4, 4, 6), body("c", 10, "x_a")];
   const cut = (kept: boolean) => [...base, { id: "c", type: "combine", target: "x_c", mode: "subtract", bodies: ["x_a", "x_c"], kept: kept ? ["x_c"] : [] }];
   const push = (kept: boolean, n: number[], d: number, name: string) => {

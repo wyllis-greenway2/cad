@@ -11019,3 +11019,7 @@ The corner step of the last fix broke pulls on the restored tab washer; a corner
 
 ## Handoff 3044
 `in_3486`: the splitter tested and compared with other tools; no code changed. **Run:** node scripts driving the screen's own intents and the kernel (not kept in the repository) on a box plate, a thin plate, L and U shapes, tubes, a disc with a hole, a cylinder, a mesh sphere: grid and slices, piece sizes, volume against dowel holes, STL edges (4 exports, none open), reopen from project text, Update after a model change. No unit tests exist for the split screen. **Not run:** the other tools themselves (compared from their docs and users' reports), a touch screen, a printed fit. Faults pinned in `docs/roadmap.md`; the owner is asked which to mend.
+
+## Handoff 3045 — 2026-12-25
+
+`in_3487`, overnight naming run, stage 1: mended the two pinned naming faults and the fillet that rounded a kept cutter. Related unit tests pass (one file at a time), typecheck, i18n, words, docs. No page check. Next: warnings for silent guesses.
