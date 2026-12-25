@@ -42,6 +42,63 @@ export function solidFrom(mesh: Plain, surface: Surface, surfaces: Surfaces, fac
   return made;
 }
 
+/**
+ * A mesh with its corners evened out (Taubin: a step in and a step back, so the shape does not shrink), `passes` times. A corner on a crease (its faces more than 40 degrees apart) stays where it is.
+ */
+export function smoothed(mesh: Plain, passes: number): Plain {
+  const w = welded(mesh);
+  const n = w.vertices.length / 3;
+  const near = Array.from({ length: n }, () => new Set<number>());
+  const first: (number[] | undefined)[] = new Array(n), crease = new Uint8Array(n);
+  for (let t = 0; t < w.triangles.length; t += 3) {
+    const c = [w.triangles[t]!, w.triangles[t + 1]!, w.triangles[t + 2]!] as const;
+    const nor = normalOf(w.vertices, ...c), l = Math.hypot(...nor) || 1, unit = nor.map((x) => x / l);
+    for (let k = 0; k < 3; k++) {
+      const v = c[k]!;
+      near[v]!.add(c[(k + 1) % 3]!); near[v]!.add(c[(k + 2) % 3]!);
+      const f = first[v];
+      if (!f) first[v] = unit;
+      else if (f[0]! * unit[0]! + f[1]! * unit[1]! + f[2]! * unit[2]! < CREASE) crease[v] = 1;
+    }
+  }
+  let from: Float32Array = w.vertices, to: Float32Array = new Float32Array(from);
+  for (let pass = 0; pass < 2 * Math.min(Math.max(Math.round(passes), 0), 50); pass++) {
+    const share = pass % 2 ? -0.53 : 0.5;
+    for (let v = 0; v < n; v++) {
+      for (let k = 0; k < 3; k++) {
+        let sum = 0;
+        for (const u of near[v]!) sum += from[3 * u + k]!;
+        to[3 * v + k] = crease[v] || !near[v]!.size ? from[3 * v + k]! : from[3 * v + k]! + share * (sum / near[v]!.size - from[3 * v + k]!);
+      }
+    }
+    [from, to] = [to, from];
+  }
+  return { vertices: from, triangles: w.triangles };
+}
+
+/** A body without its loose pieces smaller than `under` mm3 (the solid itself when there are none), and how many were taken and their volume. A sealed cavity is never a crumb. */
+export function decrumbed(solid: Manifold, under: number): { solid: Manifold; taken: number; volume: number } {
+  if (!(under > 0)) return { solid, taken: 0, volume: 0 };
+  const parts = solid.decompose();
+  const crumbs = parts.filter((p) => { const v = p.volume(); return v > 0 && v < under; });
+  let made = solid, volume = 0;
+  if (crumbs.length && crumbs.length < parts.length) {
+    const { Manifold } = meshLibrary();
+    made = Manifold.compose(parts.filter((p) => !crumbs.includes(p)));
+    volume = crumbs.reduce((a, c) => a + c.volume(), 0);
+  }
+  parts.forEach((p) => p.delete());
+  return { solid: made, taken: made === solid ? 0 : crumbs.length, volume };
+}
+
+/** The volume of the air sealed inside a body (mm3): its shells that face inward. */
+export function sealedAir(solid: Manifold): number {
+  const parts = solid.decompose();
+  const air = parts.reduce((a, p) => { const v = p.volume(); return v < 0 ? a - v : a; }, 0);
+  parts.forEach((p) => p.delete());
+  return air;
+}
+
 /** The corners of a tool moved out by `by` mm from each face that meets there, so that a tool drawn flush with a face of the body does not leave a skin on it. */
 export function stoodOff(mesh: Plain, faces: ArrayLike<number>, by: number): Plain {
   const w = welded(mesh, faces);

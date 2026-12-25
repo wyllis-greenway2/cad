@@ -6,7 +6,7 @@ import type { ExportQuality, ExportResult, KernelGraph, KernelOp, KernelResult, 
 import { mergeAnswers } from "../merge.ts";
 import { unpackShells } from "../../meshkeep.ts";
 import { splitMesh } from "./split.ts";
-import { answerOf, boxOf, solidFrom, stoodOff, welded, type Plain, type Surfaces } from "./solid.ts";
+import { answerOf, boxOf, decrumbed, sealedAir, smoothed, solidFrom, stoodOff, welded, type Plain, type Surfaces } from "./solid.ts";
 import { meshLibrary } from "./lib.ts";
 
 export interface ExactKernel {
@@ -15,7 +15,7 @@ export interface ExactKernel {
 
 export const hasMeshBodies = (graph: KernelGraph): boolean => graph.ops.some((o) => o.type === "importMesh" && !!o.asMesh);
 
-interface Body { id: string; solid: Manifold }
+interface Body { id: string; solid: Manifold; /** loose pieces smaller than this are taken off after each step (mm3) */ crumbs?: number }
 type Report = KernelResult["ops"][number] & { note?: string };
 /** Where the model stands after an op: the mesh bodies, the ids of exact bodies that have gone into mesh bodies, the last exact op, and what this op is to say. */
 interface State { bodies: Body[]; consumed: string[]; prev: string | null; exact: KernelOp[]; report: Partial<Report> & { passed_?: boolean } }
@@ -112,7 +112,8 @@ function importedBodies(op: KernelOp): Body[] {
     return v / 6;
   };
   const outer = shells.filter((s) => volume(s) > 0), cavities = shells.filter((s) => volume(s) <= 0);
-  const out: Body[] = outer.map((s, i) => ({ id: i ? `${op.id}.${i}` : op.id, solid: solidFrom(s, { kind: "mesh", op: op.id }, surfaces) }));
+  const passes = Number(op.smooth ?? 0), even = (s: Plain): Plain => (passes > 0 ? smoothed(s, passes) : s);
+  const out: Body[] = outer.map((s, i) => ({ id: i ? `${op.id}.${i}` : op.id, solid: solidFrom(even(s), { kind: "mesh", op: op.id }, surfaces), crumbs: Number(op.crumbs ?? 0) }));
   for (const c of cavities) { // (a sealed cavity faces inward: it is taken out of the body round it)
     const flipped = { vertices: c.vertices, triangles: Uint32Array.from(c.triangles) };
     for (let i = 0; i < flipped.triangles.length; i += 3) [flipped.triangles[i + 1], flipped.triangles[i + 2]] = [flipped.triangles[i + 2]!, flipped.triangles[i + 1]!];
@@ -263,6 +264,24 @@ function step(exact: ExactKernel, graph: KernelGraph, state: State, op: KernelOp
     if (meshNamed(op.body) || meshNamed(op.ofBody) || !prev) throw new Error(op.type === "pattern" ? "copies of a mesh body are not made yet" : NOT_ON_MESH);
     pass();
     if (op.type === "pattern" && !op.body && bodies.length) report.note = "the mesh bodies were not repeated: copies are made of exact bodies only";
+  }
+  // what the step left behind on the bodies it changed: crumbs taken off (only where the import asks for it), and air sealed inside is said
+  const changed = bodies.filter((b) => !state.bodies.includes(b));
+  if (changed.length) {
+    let taken = 0, dust = 0, air = 0;
+    bodies = bodies.flatMap((b) => {
+      if (!changed.includes(b)) return [b];
+      // (a body made of an earlier one keeps its setting)
+      const under = b.crumbs ?? state.bodies.find((w) => w.id === b.id)?.crumbs ?? 0;
+      // (the whole body under the size is a crumb too: an import of several shells makes a body of each)
+      if (under > 0 && b.solid.volume() < under) { taken++; dust += b.solid.volume(); return []; }
+      const clean = decrumbed(b.solid, under);
+      taken += clean.taken; dust += clean.volume;
+      air += sealedAir(clean.solid);
+      return [{ ...b, solid: clean.solid, crumbs: under }];
+    });
+    const notes = [report.note, taken ? `crumbs removed: ${taken} (${dust.toFixed(1)} mm³)` : undefined, air > 1 ? `air is sealed inside, ${(air / 1000).toFixed(1)} cm³: a resin print needs a drain hole (drill one)` : undefined].filter((x): x is string => !!x);
+    if (notes.length) report.note = notes.join("; ");
   }
   return { bodies, consumed, prev, exact: given, report };
 }

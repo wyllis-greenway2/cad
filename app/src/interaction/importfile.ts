@@ -127,7 +127,7 @@ export function importFile(s: Session, name: string, text: string, o: ImportOpti
 /** The least a mesh is across to be read as a model, mm (`weld` joins points 0.0001 mm apart). */
 const MIN_MESH_ACROSS = 0.01;
 /** The cleaned shells of some triangle corners (nine numbers a triangle): joined, closed, turned the right way; or why not. */
-function shellsFrom(corners: ArrayLike<number>, label: string, repair = false): { ok: true; shells: Mesh[]; notes: string[] } | { ok: false; error: string } {
+function shellsFrom(corners: ArrayLike<number>, label: string, repair = false, /** a mesh that may stay a mesh body: larger holes are filled too when the small ones are not enough */ large = false): { ok: true; shells: Mesh[]; notes: string[] } | { ok: false; error: string } {
   const w = weld(corners);
   const notes: string[] = [];
   let mesh = w.mesh;
@@ -136,7 +136,12 @@ function shellsFrom(corners: ArrayLike<number>, label: string, repair = false): 
     mesh = f.mesh;
     if (f.filled) notes.push(f.filled === 1 ? "1 hole in the surface filled (each of 64 edges or fewer, flat as its edge is)" : `${f.filled} holes in the surface filled (each of 64 edges or fewer, flat as its edge is)`);
   }
-  const r = shellsOf(mesh);
+  let r = shellsOf(mesh);
+  if (!r.ok && repair && large) {
+    const f = fillHoles(mesh, 2000);
+    const again = shellsOf(f.mesh);
+    if (again.ok) { r = again; notes.push("large holes in the surface filled flat: look at those places"); }
+  }
   if (!r.ok) return { ok: false, error: `${label ? `${label}: ` : ""}${r.error}${repair ? "; holes of 64 edges or fewer are filled for you, the ones in this mesh are bigger or not simple" : ""}` };
   if (w.dropped) notes.push(w.dropped === 1 ? "1 triangle with no area left out" : `${w.dropped} triangles with no area left out`);
   if (r.value.turned) notes.push(r.value.turned === 1 ? "1 triangle turned to face the same way as their neighbours" : `${r.value.turned} triangles turned to face the same way as their neighbours`);
@@ -173,7 +178,7 @@ function importMeshBody(s: Session, name: string, given: readonly Mesh[], notes:
     if (shells.some((m) => !shellsOf(m).ok)) return { ok: false, error: "this mesh could not be reduced without breaking its surface: reduce it first in a mesh program (Decimate in Blender, Simplify in MeshLab or PrusaSlicer)" };
     notes.push(`reduced from ${before.toLocaleString("en-US")} to ${triangles().toLocaleString("en-US")} triangles; the original is kept for export`);
   }
-  const done = run(s, { type: "addStep", step: { id: nextId(scene, "s"), type: "importMesh", parts: [], params: { data: packShells(shells), mesh: 1, name, ...(orig ? { orig } : {}) } } });
+  const done = run(s, { type: "addStep", step: { id: nextId(scene, "s"), type: "importMesh", parts: [], params: { data: packShells(shells), mesh: 1, crumbs: 0, smooth: 0, name, ...(orig ? { orig } : {}) } } });
   if (sceneOf(done).steps.length === scene.steps.length) return { ok: false, error: done.message ?? "the mesh could not be imported" };
   return { ok: true, session: done, message: `imported ${name} as a mesh body of ${triangles().toLocaleString("en-US")} triangles: it can be moved, cut, joined and split, but its surface has no faces to push or fillet${notes.length ? `; ${[...new Set(notes)].join("; ")}` : ""}` };
 }
@@ -213,7 +218,7 @@ async function importMeshFile(s: Session, name: string, bytes: Uint8Array, o: Im
     for (const ob of objects) ob.corners = ob.corners.map((x, i) => x + by[i % 3]!);
   }
   for (const ob of objects) {
-    const r = shellsFrom(ob.corners, ob.name, o.repair);
+    const r = shellsFrom(ob.corners, ob.name, o.repair, o.as !== "solid" && (o.as === "mesh" || ob.corners.length / 9 > MAX_MESH_TRIANGLES));
     if (!r.ok) return r;
     shells.push(...r.shells); notes.push(...r.notes);
   }

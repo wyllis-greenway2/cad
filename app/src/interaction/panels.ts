@@ -323,6 +323,8 @@ function stepFields(st: Step): { key: string; label: string; value: number; expr
     case "rotate": return one("value", "Angle (°)");
     case "scale": return one("value", "Factor");
     case "revolve": return [...one("angle", "Angle (°)"), ...one("advance", "Spiral (mm)")];
+    // (clean-up of a mesh body, `dec_mesh_bodies`: nothing happens to its triangles until a number is put here)
+    case "importMesh": return [...one("crumbs", "Remove crumbs under (mm³)"), ...one("smooth", "Smooth (passes)")];
     default: return [];
   }
 }
