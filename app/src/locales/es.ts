@@ -6956,7 +6956,6 @@ export const ES: Record<string, string> = {
   "this cannot be done to a mesh body: it keeps its triangles, with no exact faces or edges": "esto no se puede hacer con un cuerpo de malla: conserva sus triángulos, sin caras ni aristas exactas",
   "this mesh does not close up into a solid: repair it first (the file doctor, or a mesh program)": "esta malla no cierra como sólido: repárala primero (el doctor de archivos o un programa de mallas)",
   "this mesh has {0} triangles: a mesh body keeps up to {1}. Turn on \"Reduce big meshes\" in the import options, or reduce it first in a mesh program": "esta malla tiene {0} triángulos: un cuerpo de malla admite hasta {1}. Activa «Reducir mallas grandes» en las opciones de importación o redúcela antes en un programa de mallas",
-<<<<<<< Updated upstream
   "Add material": "Añadir material",
   "Brush size": "Tamaño del pincel",
   "Leave sculpting and lose the strokes?": "¿Salir de esculpir y perder las pinceladas?",
@@ -6973,7 +6972,6 @@ export const ES: Record<string, string> = {
   "the sculpted mesh in this step is damaged": "la malla esculpida de este paso está dañada",
   "triangle limit reached: the brush shapes but adds no detail": "límite de triángulos alcanzado: el pincel da forma sin añadir detalle",
   "{0} of {1} triangles": "{0} de {1} triángulos",
-=======
   "Repeated shape": "Forma repetida",
   "One copy": "Una copia",
   "{0} copies combined": "{0} copias combinadas",
@@ -6981,5 +6979,4 @@ export const ES: Record<string, string> = {
   "Too few copies to combine: this is one copy alone.": "Muy pocas copias para combinar: esta es solo una.",
   "The copies do not agree well enough to combine: this is one copy alone.": "Las copias no coinciden lo suficiente: esta es solo una.",
   "Press a box on the picture to leave that copy out or put it back.": "Pulsa un recuadro para quitar o recuperar esa copia.",
->>>>>>> Stashed changes
 };

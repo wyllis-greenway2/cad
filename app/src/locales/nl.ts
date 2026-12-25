@@ -6956,7 +6956,6 @@ export const NL: Record<string, string> = {
   "this cannot be done to a mesh body: it keeps its triangles, with no exact faces or edges": "dit kan niet bij een meshlichaam: het houdt zijn driehoeken, zonder exacte vlakken of randen",
   "this mesh does not close up into a solid: repair it first (the file doctor, or a mesh program)": "deze mesh sluit niet tot een volume: repareer hem eerst (de bestandsdokter of een meshprogramma)",
   "this mesh has {0} triangles: a mesh body keeps up to {1}. Turn on \"Reduce big meshes\" in the import options, or reduce it first in a mesh program": "deze mesh heeft {0} driehoeken: een meshlichaam houdt er tot {1}. Zet \"Grote meshes reduceren\" aan bij de importopties, of verminder eerst in een meshprogramma",
-<<<<<<< Updated upstream
   "Add material": "Materiaal toevoegen",
   "Brush size": "Penseelgrootte",
   "Leave sculpting and lose the strokes?": "Boetseren verlaten en de streken kwijtraken?",
@@ -6973,7 +6972,6 @@ export const NL: Record<string, string> = {
   "the sculpted mesh in this step is damaged": "de geboetseerde mesh in deze stap is beschadigd",
   "triangle limit reached: the brush shapes but adds no detail": "driehoekslimiet bereikt: het penseel vormt maar voegt geen detail toe",
   "{0} of {1} triangles": "{0} van {1} driehoeken",
-=======
   "Repeated shape": "Herhaalde vorm",
   "One copy": "Eén kopie",
   "{0} copies combined": "{0} kopieën samengevoegd",
@@ -6981,5 +6979,4 @@ export const NL: Record<string, string> = {
   "Too few copies to combine: this is one copy alone.": "Te weinig kopieën om samen te voegen: dit is er maar één.",
   "The copies do not agree well enough to combine: this is one copy alone.": "De kopieën komen niet genoeg overeen: dit is er maar één.",
   "Press a box on the picture to leave that copy out or put it back.": "Druk op een kader om die kopie weg te laten of terug te zetten.",
->>>>>>> Stashed changes
 };

@@ -6956,7 +6956,6 @@ export const CS: Record<string, string> = {
   "this cannot be done to a mesh body: it keeps its triangles, with no exact faces or edges": "u síťového tělesa to nejde: ponechává trojúhelníky, bez přesných ploch a hran",
   "this mesh does not close up into a solid: repair it first (the file doctor, or a mesh program)": "tato síť se neuzavírá v těleso: nejdřív ji opravte (doktor souborů nebo síťový program)",
   "this mesh has {0} triangles: a mesh body keeps up to {1}. Turn on \"Reduce big meshes\" in the import options, or reduce it first in a mesh program": "síť má {0} trojúhelníků: síťové těleso pojme nejvýše {1}. Zapněte „Zmenšit velké sítě“ v možnostech importu, nebo ji nejdřív zredukujte v síťovém programu",
-<<<<<<< Updated upstream
   "Add material": "Přidat materiál",
   "Brush size": "Velikost štětce",
   "Leave sculpting and lose the strokes?": "Opustit tvarování a přijít o tahy?",
@@ -6973,7 +6972,6 @@ export const CS: Record<string, string> = {
   "the sculpted mesh in this step is damaged": "tvarovaná síť v tomto kroku je poškozená",
   "triangle limit reached: the brush shapes but adds no detail": "dosažen limit trojúhelníků: štětec tvaruje, ale nepřidává detail",
   "{0} of {1} triangles": "{0} z {1} trojúhelníků",
-=======
   "Repeated shape": "Opakovaný tvar",
   "One copy": "Jedna kopie",
   "{0} copies combined": "Spojeno kopií: {0}",
@@ -6981,5 +6979,4 @@ export const CS: Record<string, string> = {
   "Too few copies to combine: this is one copy alone.": "Málo kopií ke spojení: toto je jen jedna.",
   "The copies do not agree well enough to combine: this is one copy alone.": "Kopie se dost neshodují ke spojení: toto je jen jedna.",
   "Press a box on the picture to leave that copy out or put it back.": "Stisknutím rámečku kopii vynecháte nebo vrátíte.",
->>>>>>> Stashed changes
 };

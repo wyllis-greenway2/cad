@@ -6956,7 +6956,6 @@ export const SV: Record<string, string> = {
   "this cannot be done to a mesh body: it keeps its triangles, with no exact faces or edges": "det går inte med en nätkropp: den behåller sina trianglar, utan exakta ytor eller kanter",
   "this mesh does not close up into a solid: repair it first (the file doctor, or a mesh program)": "nätet sluter inte till en solid: reparera det först (fildoktorn eller ett nätprogram)",
   "this mesh has {0} triangles: a mesh body keeps up to {1}. Turn on \"Reduce big meshes\" in the import options, or reduce it first in a mesh program": "nätet har {0} trianglar: en nätkropp rymmer upp till {1}. Slå på ”Minska stora nät” i importvalen, eller minska det först i ett nätprogram",
-<<<<<<< Updated upstream
   "Add material": "Lägg till material",
   "Brush size": "Penselstorlek",
   "Leave sculpting and lose the strokes?": "Lämna skulpteringen och förlora dragen?",
@@ -6973,7 +6972,6 @@ export const SV: Record<string, string> = {
   "the sculpted mesh in this step is damaged": "det skulpterade nätet i detta steg är skadat",
   "triangle limit reached: the brush shapes but adds no detail": "triangelgränsen nådd: penseln formar men lägger inte till detaljer",
   "{0} of {1} triangles": "{0} av {1} trianglar",
-=======
   "Repeated shape": "Upprepad form",
   "One copy": "En kopia",
   "{0} copies combined": "{0} kopior sammanslagna",
@@ -6981,5 +6979,4 @@ export const SV: Record<string, string> = {
   "Too few copies to combine: this is one copy alone.": "För få kopior att slå ihop: detta är bara en.",
   "The copies do not agree well enough to combine: this is one copy alone.": "Kopiorna stämmer inte nog överens: detta är bara en.",
   "Press a box on the picture to leave that copy out or put it back.": "Tryck på en ruta för att ta bort eller återta kopian.",
->>>>>>> Stashed changes
 };

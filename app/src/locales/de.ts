@@ -6956,7 +6956,6 @@ export const DE: Record<string, string> = {
   "this cannot be done to a mesh body: it keeps its triangles, with no exact faces or edges": "das geht bei einem Netzkörper nicht: er behält seine Dreiecke, ohne exakte Flächen oder Kanten",
   "this mesh does not close up into a solid: repair it first (the file doctor, or a mesh program)": "dieses Netz schließt sich nicht zu einem Körper: zuerst reparieren (Datei-Doktor oder Netzprogramm)",
   "this mesh has {0} triangles: a mesh body keeps up to {1}. Turn on \"Reduce big meshes\" in the import options, or reduce it first in a mesh program": "dieses Netz hat {0} Dreiecke: ein Netzkörper fasst bis zu {1}. „Große Netze verkleinern“ in den Importoptionen einschalten oder zuerst in einem Netzprogramm reduzieren",
-<<<<<<< Updated upstream
   "Add material": "Material hinzufügen",
   "Brush size": "Pinselgröße",
   "Leave sculpting and lose the strokes?": "Modellieren verlassen und die Striche verwerfen?",
@@ -6973,7 +6972,6 @@ export const DE: Record<string, string> = {
   "the sculpted mesh in this step is damaged": "das modellierte Netz in diesem Schritt ist beschädigt",
   "triangle limit reached: the brush shapes but adds no detail": "Dreiecksgrenze erreicht: der Pinsel formt, fügt aber keine Details hinzu",
   "{0} of {1} triangles": "{0} von {1} Dreiecken",
-=======
   "Repeated shape": "Wiederholte Form",
   "One copy": "Eine Kopie",
   "{0} copies combined": "{0} Kopien vereint",
@@ -6981,5 +6979,4 @@ export const DE: Record<string, string> = {
   "Too few copies to combine: this is one copy alone.": "Zu wenige Kopien zum Vereinen: dies ist nur eine.",
   "The copies do not agree well enough to combine: this is one copy alone.": "Die Kopien stimmen nicht gut genug überein: dies ist nur eine.",
   "Press a box on the picture to leave that copy out or put it back.": "Auf einen Rahmen drücken, um die Kopie wegzulassen oder zurückzuholen.",
->>>>>>> Stashed changes
 };

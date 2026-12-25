@@ -6956,7 +6956,6 @@ export const ID: Record<string, string> = {
   "this cannot be done to a mesh body: it keeps its triangles, with no exact faces or edges": "ini tidak bisa dilakukan pada benda mesh: segitiganya tetap, tanpa muka atau tepi eksak",
   "this mesh does not close up into a solid: repair it first (the file doctor, or a mesh program)": "mesh ini tidak menutup menjadi benda padat: perbaiki dulu (dokter berkas atau program mesh)",
   "this mesh has {0} triangles: a mesh body keeps up to {1}. Turn on \"Reduce big meshes\" in the import options, or reduce it first in a mesh program": "mesh ini punya {0} segitiga: benda mesh menampung sampai {1}. Aktifkan \"Kurangi mesh besar\" di opsi impor, atau kurangi dulu di program mesh",
-<<<<<<< Updated upstream
   "Add material": "Tambah bahan",
   "Brush size": "Ukuran kuas",
   "Leave sculpting and lose the strokes?": "Keluar dari memahat dan buang goresannya?",
@@ -6973,7 +6972,6 @@ export const ID: Record<string, string> = {
   "the sculpted mesh in this step is damaged": "mesh pahatan di langkah ini rusak",
   "triangle limit reached: the brush shapes but adds no detail": "batas segitiga tercapai: kuas membentuk tetapi tidak menambah detail",
   "{0} of {1} triangles": "{0} dari {1} segitiga",
-=======
   "Repeated shape": "Bentuk berulang",
   "One copy": "Satu salinan",
   "{0} copies combined": "{0} salinan digabung",
@@ -6981,5 +6979,4 @@ export const ID: Record<string, string> = {
   "Too few copies to combine: this is one copy alone.": "Salinan terlalu sedikit: ini hanya satu salinan.",
   "The copies do not agree well enough to combine: this is one copy alone.": "Salinan kurang cocok untuk digabung: ini hanya satu salinan.",
   "Press a box on the picture to leave that copy out or put it back.": "Tekan kotak pada gambar untuk membuang atau mengembalikan salinan.",
->>>>>>> Stashed changes
 };

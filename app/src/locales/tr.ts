@@ -6956,7 +6956,6 @@ export const TR: Record<string, string> = {
   "this cannot be done to a mesh body: it keeps its triangles, with no exact faces or edges": "bu, ağ gövdesine yapılamaz: üçgenlerini korur, kesin yüzey ve kenarı yoktur",
   "this mesh does not close up into a solid: repair it first (the file doctor, or a mesh program)": "bu ağ katı olarak kapanmıyor: önce onarın (dosya doktoru veya bir ağ programı)",
   "this mesh has {0} triangles: a mesh body keeps up to {1}. Turn on \"Reduce big meshes\" in the import options, or reduce it first in a mesh program": "bu ağda {0} üçgen var: ağ gövdesi en çok {1} tutar. İçe aktarma seçeneklerinde \"Büyük ağları küçült\" seçeneğini açın veya önce bir ağ programında azaltın",
-<<<<<<< Updated upstream
   "Add material": "Malzeme ekle",
   "Brush size": "Fırça boyutu",
   "Leave sculpting and lose the strokes?": "Şekillendirmeden çıkıp darbeler kaybedilsin mi?",
@@ -6973,7 +6972,6 @@ export const TR: Record<string, string> = {
   "the sculpted mesh in this step is damaged": "bu adımdaki şekillendirilmiş ağ bozuk",
   "triangle limit reached: the brush shapes but adds no detail": "üçgen sınırına ulaşıldı: fırça biçim verir ama ayrıntı eklemez",
   "{0} of {1} triangles": "{1} üçgenden {0}",
-=======
   "Repeated shape": "Tekrarlanan şekil",
   "One copy": "Tek kopya",
   "{0} copies combined": "{0} kopya birleştirildi",
@@ -6981,5 +6979,4 @@ export const TR: Record<string, string> = {
   "Too few copies to combine: this is one copy alone.": "Birleştirmek için kopya az: bu yalnız bir kopya.",
   "The copies do not agree well enough to combine: this is one copy alone.": "Kopyalar yeterince uyuşmuyor: bu yalnız bir kopya.",
   "Press a box on the picture to leave that copy out or put it back.": "Kopyayı çıkarmak veya geri almak için kutusuna basın.",
->>>>>>> Stashed changes
 };

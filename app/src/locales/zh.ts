@@ -6956,7 +6956,6 @@ export const ZH: Record<string, string> = {
   "this cannot be done to a mesh body: it keeps its triangles, with no exact faces or edges": "网格实体不能这样操作：它保留三角形，没有精确的面和边",
   "this mesh does not close up into a solid: repair it first (the file doctor, or a mesh program)": "该网格无法封闭成实体：请先修复（文件医生或网格软件）",
   "this mesh has {0} triangles: a mesh body keeps up to {1}. Turn on \"Reduce big meshes\" in the import options, or reduce it first in a mesh program": "该网格有 {0} 个三角形：网格实体最多 {1} 个。请在导入选项中打开“简化大型网格”，或先用网格软件减面",
-<<<<<<< Updated upstream
   "Add material": "添加材料",
   "Brush size": "笔刷大小",
   "Leave sculpting and lose the strokes?": "退出雕塑并放弃笔画？",
@@ -6973,7 +6972,6 @@ export const ZH: Record<string, string> = {
   "the sculpted mesh in this step is damaged": "此步骤中的雕塑网格已损坏",
   "triangle limit reached: the brush shapes but adds no detail": "已达三角形上限：笔刷仍可塑形但不再增加细节",
   "{0} of {1} triangles": "{0} / {1} 个三角形",
-=======
   "Repeated shape": "重复图形",
   "One copy": "单个",
   "{0} copies combined": "已合并 {0} 个",
@@ -6981,5 +6979,4 @@ export const ZH: Record<string, string> = {
   "Too few copies to combine: this is one copy alone.": "副本太少，无法合并：这只是单个。",
   "The copies do not agree well enough to combine: this is one copy alone.": "副本之间不够一致：这只是单个。",
   "Press a box on the picture to leave that copy out or put it back.": "按图片上的框可剔除或恢复该副本。",
->>>>>>> Stashed changes
 };

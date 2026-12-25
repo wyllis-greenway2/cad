@@ -6956,7 +6956,6 @@ export const JA: Record<string, string> = {
   "this cannot be done to a mesh body: it keeps its triangles, with no exact faces or edges": "メッシュボディにはできない操作です。三角形のままで、厳密な面や辺はありません",
   "this mesh does not close up into a solid: repair it first (the file doctor, or a mesh program)": "このメッシュは閉じたソリッドになりません。先に修復してください（ファイルドクターかメッシュソフト）",
   "this mesh has {0} triangles: a mesh body keeps up to {1}. Turn on \"Reduce big meshes\" in the import options, or reduce it first in a mesh program": "このメッシュは三角形が {0} 個です。メッシュボディは {1} 個までです。取り込み設定で「大きなメッシュを軽量化」をオンにするか、先にメッシュソフトで削減してください",
-<<<<<<< Updated upstream
   "Add material": "肉を盛る",
   "Brush size": "ブラシの大きさ",
   "Leave sculpting and lose the strokes?": "スカルプトを終了してストロークを破棄しますか？",
@@ -6973,7 +6972,6 @@ export const JA: Record<string, string> = {
   "the sculpted mesh in this step is damaged": "この手順のスカルプトメッシュが壊れています",
   "triangle limit reached: the brush shapes but adds no detail": "三角形の上限です。ブラシは形を変えますが細部は増えません",
   "{0} of {1} triangles": "三角形 {0} / {1}",
-=======
   "Repeated shape": "繰り返し図形",
   "One copy": "1個分",
   "{0} copies combined": "{0}個を合成",
@@ -6981,5 +6979,4 @@ export const JA: Record<string, string> = {
   "Too few copies to combine: this is one copy alone.": "合成するには数が足りません。これは1個分だけです。",
   "The copies do not agree well enough to combine: this is one copy alone.": "コピーの一致が不十分です。これは1個分だけです。",
   "Press a box on the picture to leave that copy out or put it back.": "枠を押すと、そのコピーを外したり戻したりできます。",
->>>>>>> Stashed changes
 };

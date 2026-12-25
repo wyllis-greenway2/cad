@@ -6956,7 +6956,6 @@ export const HI: Record<string, string> = {
   "this cannot be done to a mesh body: it keeps its triangles, with no exact faces or edges": "यह मेश बॉडी पर नहीं हो सकता: उसमें त्रिभुज रहते हैं, सटीक सतहें या किनारे नहीं",
   "this mesh does not close up into a solid: repair it first (the file doctor, or a mesh program)": "यह मेश ठोस रूप में बंद नहीं होती: पहले ठीक करें (फ़ाइल डॉक्टर या मेश प्रोग्राम)",
   "this mesh has {0} triangles: a mesh body keeps up to {1}. Turn on \"Reduce big meshes\" in the import options, or reduce it first in a mesh program": "इस मेश में {0} त्रिभुज हैं: मेश बॉडी {1} तक रखती है। आयात विकल्पों में \"बड़े मेश घटाएँ\" चालू करें, या पहले मेश प्रोग्राम में घटाएँ",
-<<<<<<< Updated upstream
   "Add material": "सामग्री जोड़ें",
   "Brush size": "ब्रश का आकार",
   "Leave sculpting and lose the strokes?": "स्कल्प्ट छोड़कर स्ट्रोक खो दें?",
@@ -6973,7 +6972,6 @@ export const HI: Record<string, string> = {
   "the sculpted mesh in this step is damaged": "इस चरण की गढ़ी मेश खराब है",
   "triangle limit reached: the brush shapes but adds no detail": "त्रिभुज सीमा पूरी: ब्रश आकार देता है पर बारीकी नहीं जोड़ता",
   "{0} of {1} triangles": "{1} में से {0} त्रिभुज",
-=======
   "Repeated shape": "दोहराई आकृति",
   "One copy": "एक प्रति",
   "{0} copies combined": "{0} प्रतियाँ मिलाई गईं",
@@ -6981,5 +6979,4 @@ export const HI: Record<string, string> = {
   "Too few copies to combine: this is one copy alone.": "मिलाने के लिए प्रतियाँ कम हैं: यह अकेली एक प्रति है।",
   "The copies do not agree well enough to combine: this is one copy alone.": "प्रतियाँ ठीक से मेल नहीं खातीं: यह अकेली एक प्रति है।",
   "Press a box on the picture to leave that copy out or put it back.": "प्रति हटाने या वापस लाने के लिए उसके बॉक्स को दबाएँ।",
->>>>>>> Stashed changes
 };
