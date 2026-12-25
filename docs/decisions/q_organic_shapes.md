@@ -3,7 +3,7 @@ id: q_organic_shapes
 kind: question
 status: open
 origin: ai-unreviewed
-human_input: in_3542, in_3543, in_3544, in_3545, in_3546, in_3547, in_3548
+human_input: in_3542, in_3543, in_3544, in_3545, in_3546, in_3547, in_3548, in_3549
 date: 2026-12-25
 depends_on:
   - q_mesh_body: every proposal here starts from a body that stays a mesh
@@ -52,6 +52,8 @@ body must be made on the carved mesh, dowels included: both done in the prototyp
 **A statue tried (asked by the human):** a real 150,000-triangle scan (Smithsonian, CC0) was drilled, based and split in under half a
 second a step, every triangle kept; it is hollow, which dowels and printing have to handle. At 7.7 million the first cut ran out of
 memory.
+
+**The build plan (asked by the human; the AI's, not approved):** `docs/mesh_body_plan.md`, with four questions to decide before building.
 
 **Open for the human:** whether to go this way, which use comes first, and whether sculpting is now wanted (the blueprint lists
 mesh sculpting as not the product and deferred).

@@ -11295,3 +11295,7 @@ The business and marketing files are indexed in `docs/business/README.md`, linke
 ## Handoff 3113 — 2026-12-25
 
 `in_3548`: the statue test run on a real scan (`q_organic_shapes`; results in `prototypes/carved-box/README.md`). The owner allowed `3d-api.si.edu` on the `cad` environment. **Run:** the prototype's scripts, check_docs. **Not run:** no app tests or checks; `app/` not touched.
+
+## Handoff 3114 — 2026-12-25
+
+`in_3549`: wrote `docs/mesh_body_plan.md` (`q_organic_shapes`, not approved). **Next:** the owner's answers to its four questions, then stage 0. **Run:** check_docs. **Not run:** no tests or checks; `app/` not touched.

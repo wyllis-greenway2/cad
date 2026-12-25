@@ -14949,3 +14949,8 @@ Answering "Should I try to close the splitter and raised-wall gaps next?" (`q_or
 Answering "Should I try a real statue STL next?" (`q_organic_shapes`).
 
 > Test a statue STL
+
+## in_3549 — 2026-12-25 — directive
+Answering "Should I now write a build plan for adding mesh bodies to the app?" (`q_organic_shapes`).
+
+> Write the build plan
