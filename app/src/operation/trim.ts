@@ -55,7 +55,7 @@ function carried(s: Scene, old: Ref, now: Ref, rid: () => string, opts: { circle
   for (const r of s.relations) {
     if (!r.parts.includes(old)) continue;
     if ((r.kind === "tangent" || r.kind === "onCircle") && r.parts.length === 2) out.push({ ...r, id: rid(), parts: r.parts.map((p) => (p === old ? now : p)) } as Relation);
-    else if (opts.circleToArc && r.kind === "diameter" && r.parts.length === 1 && r.value !== undefined) out.push({ id: rid(), kind: "radius", parts: [now], value: r.value / 2, ...(r.locked === false ? { locked: false } : { locked: true }) } as Relation);
+    else if (opts.circleToArc && r.kind === "diameter" && r.parts.length === 1 && r.value !== undefined) out.push({ id: rid(), kind: "radius", parts: [now], value: r.value / 2, ...(r.locked === false ? { locked: false } : { locked: true }), ...(r.driven ? { driven: true } : {}) } as Relation);
   }
   return out;
 }

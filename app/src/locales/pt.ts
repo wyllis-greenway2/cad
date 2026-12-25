@@ -1092,6 +1092,7 @@ export const PT: Record<string, string> = {
   "across, at the surface. Empty: the head's": "na largura, na superfície. Vazio: o da cabeça",
   "along the axis, from the end of the round face the line runs to": "ao longo do eixo, a partir do fim da face redonda até onde a linha chega",
   "already true of this sketch (other constraints make it so), so it was not added": "já é verdadeiro neste esboço (outras restrições o garantem), então não foi adicionado",
+  "other constraints already set it, so it stays read-only": "outras restrições já o definem, então continua somente leitura",
   "an edge of this surface cannot be trimmed off": "uma aresta desta superfície não pode ser aparada",
   "an edge of this surface cannot be trimmed off (nothing crosses it)": "uma aresta desta superfície não pode ser aparada (nada a cruza)",
   "an edge of this surface could not be found": "uma aresta desta superfície não foi encontrada",

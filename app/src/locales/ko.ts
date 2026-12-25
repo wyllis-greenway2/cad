@@ -1092,6 +1092,7 @@ export const KO: Record<string, string> = {
   "across, at the surface. Empty: the head's": "표면에서의 가로 치수. 비우면 머리의 값",
   "along the axis, from the end of the round face the line runs to": "축을 따라, 선이 향하는 둥근 면의 끝에서",
   "already true of this sketch (other constraints make it so), so it was not added": "이 스케치에서 이미 참입니다 (다른 구속 조건 때문에). 그래서 추가되지 않았습니다",
+  "other constraints already set it, so it stays read-only": "다른 구속 조건이 이미 정하므로 읽기 전용으로 유지됩니다",
   "an edge of this surface cannot be trimmed off": "이 서피스의 모서리는 트림할 수 없습니다",
   "an edge of this surface cannot be trimmed off (nothing crosses it)": "이 서피스의 모서리는 트림할 수 없습니다 (교차하는 것이 없음)",
   "an edge of this surface could not be found": "이 서피스의 모서리를 찾을 수 없습니다",

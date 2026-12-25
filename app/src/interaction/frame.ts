@@ -994,7 +994,7 @@ function refusalOf(f: NonNullable<AppState["flash"]>): Frame["refusal"] {
   const n = f.victims.length + (f.soften?.length ?? 0);
   const beside = f.victims[0] ?? f.soften?.[0] ?? "";
   if (f.readOnly && !f.retry) return { text: "", beside, button: "Add as read-only", readOnly: "button" };
-  if (!n) return null;
+  if (!n || f.implied) return null;
   return { text: "", beside, button: n === 1 ? (f.retry ? "Delete constraint to proceed" : "Delete constraint") : f.retry ? "Delete constraints to proceed" : "Delete constraints", ...(f.readOnly ? { second: "Add as read-only", readOnly: "second" as const } : f.together ? { second: "Move the mated bodies with it" } : {}) };
 }
 /** The relations of a sketch that cannot all hold, as the solver says (`in_3488` question 19: they are red). */

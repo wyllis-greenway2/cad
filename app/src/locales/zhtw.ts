@@ -1092,6 +1092,7 @@ export const ZHTW: Record<string, string> = {
   "across, at the surface. Empty: the head's": "表面上的寬度。空白：頭部的寬度",
   "along the axis, from the end of the round face the line runs to": "沿軸向，從圓面的末端到線所延伸之處",
   "already true of this sketch (other constraints make it so), so it was not added": "此草圖已為真（其他限制條件使其成立），因此未新增",
+  "other constraints already set it, so it stays read-only": "其他限制條件已決定此值，因此仍為唯讀",
   "an edge of this surface cannot be trimmed off": "此曲面的一條邊無法修剪",
   "an edge of this surface cannot be trimmed off (nothing crosses it)": "此曲面的一條邊無法修剪（沒有東西與它相交）",
   "an edge of this surface could not be found": "找不到此曲面的一條邊",

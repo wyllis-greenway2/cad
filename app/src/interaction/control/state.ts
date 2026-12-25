@@ -232,7 +232,7 @@ export interface AppState {
   /** the helper handle under the pointer */
   gizmoHover: string | null;
   /** a command was refused because it could not be done without breaking constraints: they flash red and fade, and the one that tried shakes (`in_120`) */
-  flash: { culprits: string[]; victims: string[]; parts?: string[]; soften?: string[]; /** constraints that already held: they flash green */ green?: string[]; /** constraints that went with a deleted part: their bubbles pop and the parts that stayed flash red (`in_1168`) */ popped?: string[]; ghosts?: Annotation[]; retry?: Command; /** the refused move made of the body and all that is mated to it (`session.ts` `conflict.together`) */ together?: Command; /** the refused dimension as a read-only one (`session.ts` `conflict.readOnly`) */ readOnly?: Command; at: number } | null;
+  flash: { culprits: string[]; victims: string[]; parts?: string[]; soften?: string[]; /** constraints that already held: they flash green */ green?: string[]; /** constraints that went with a deleted part: their bubbles pop and the parts that stayed flash red (`in_1168`) */ popped?: string[]; ghosts?: Annotation[]; retry?: Command; /** the refused move made of the body and all that is mated to it (`session.ts` `conflict.together`) */ together?: Command; /** the refused dimension as a read-only one (`session.ts` `conflict.readOnly`) */ readOnly?: Command; /** red only, no button (`session.ts` `conflict.implied`) */ implied?: true; at: number } | null;
 }
 export interface Env { w: number; h: number; now: number }
 

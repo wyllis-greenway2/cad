@@ -18,7 +18,7 @@ Approved by the owner (`in_3488`, question 19: "yes, and also red if clashing hi
 
 Kept as `Relation.driven` with `locked: false`; a file saved before has none and opens unchanged.
 
-The AI's choices, not yet reviewed: the button's words; the padlock as the way back to a driving dimension; only the fewest numbers that must go are red when a number is refused (`constraints-02`), not every constraint of the conflict; a very large sketch (over 80 constraints on a plane) says an already-set number in words without marking what sets it; on a narrow screen the buttons stand over or under the red bubble instead of beside it.
+The AI's choices, not yet reviewed: the button's words; the padlock as the way back to a driving dimension, and, when other constraints already set it, it stays read-only and they flash red with no delete button (that button would delete all of them); only the fewest numbers that must go are red when a number is refused (`constraints-02`), not every constraint of the conflict; a very large sketch (over 80 constraints on a plane) says an already-set number in words without marking what sets it; on a narrow screen the buttons stand over or under the red bubble instead of beside it.
 
 ## Rationale
 

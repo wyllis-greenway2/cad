@@ -1092,6 +1092,7 @@ export const PL: Record<string, string> = {
   "across, at the surface. Empty: the head's": "w poprzek, na powierzchni. Puste: z łba",
   "along the axis, from the end of the round face the line runs to": "wzdłuż osi, od końca okrągłej ściany, do którego biegnie linia",
   "already true of this sketch (other constraints make it so), so it was not added": "już prawdziwe dla tego szkicu (czynią tak inne więzy), więc nie dodano",
+  "other constraints already set it, so it stays read-only": "inne więzy już to ustalają, więc pozostaje tylko do odczytu",
   "an edge of this surface cannot be trimmed off": "krawędzi tej powierzchni nie można przyciąć",
   "an edge of this surface cannot be trimmed off (nothing crosses it)": "krawędzi tej powierzchni nie można przyciąć (nic jej nie przecina)",
   "an edge of this surface could not be found": "nie znaleziono krawędzi tej powierzchni",

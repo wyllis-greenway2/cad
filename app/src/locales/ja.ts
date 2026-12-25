@@ -1092,6 +1092,7 @@ export const JA: Record<string, string> = {
   "across, at the surface. Empty: the head's": "表面で、幅。空欄: ヘッドの値",
   "along the axis, from the end of the round face the line runs to": "軸に沿って、線が向かう丸い面の端から",
   "already true of this sketch (other constraints make it so), so it was not added": "このスケッチではすでに成り立っているため (他の拘束で成立)、追加されませんでした",
+  "other constraints already set it, so it stays read-only": "他の拘束ですでに決まっているため、読み取り専用のままです",
   "an edge of this surface cannot be trimmed off": "このサーフェスのエッジはトリムできません",
   "an edge of this surface cannot be trimmed off (nothing crosses it)": "このサーフェスのエッジはトリムできません (交差するものがありません)",
   "an edge of this surface could not be found": "このサーフェスのエッジが見つかりませんでした",

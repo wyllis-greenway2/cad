@@ -1092,6 +1092,7 @@ export const VI: Record<string, string> = {
   "across, at the surface. Empty: the head's": "theo chiều ngang, ở bề mặt. Để trống: của đầu vít",
   "along the axis, from the end of the round face the line runs to": "dọc theo trục, từ đầu mặt tròn mà đường chạy tới",
   "already true of this sketch (other constraints make it so), so it was not added": "đã đúng với bản phác này (các ràng buộc khác làm cho nó đúng), nên không được thêm",
+  "other constraints already set it, so it stays read-only": "các ràng buộc khác đã xác định nó, nên vẫn chỉ đọc",
   "an edge of this surface cannot be trimmed off": "không thể cắt xén cạnh của bề mặt này",
   "an edge of this surface cannot be trimmed off (nothing crosses it)": "không thể cắt xén cạnh của bề mặt này (không có gì cắt qua nó)",
   "an edge of this surface could not be found": "không tìm thấy cạnh của bề mặt này",

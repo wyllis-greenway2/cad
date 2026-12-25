@@ -69,7 +69,7 @@ export interface Session {
   /** the last command that was refused because it could not be done without breaking constraints: who tried (`culprits`: relation ids) and what it would have broken (`victims`) */
   /** constraints that already held when the same one was asked for: they flash green (`inv_constraint_uniformity`, `in_1103`) */
   readonly already?: string[];
-  readonly conflict: { culprits: string[]; victims: string[]; /** what to do once the constraints in `victims` are deleted (the button "Delete constraint to proceed", `in_366`): the refused command itself */ retry?: Command; /** a move refused by the mates to bodies that were not selected: the same move of this body and every body mated to it, together (the button "Move the mated bodies with it", `in_2691` question 18 b, `dec_body_mates`; `in_2689`, `multi-base-part-cannot-move-with-mates`) */ together?: Command; /** a refused dimension, as a read-only one that follows the drawing (the button "Add as read-only", `in_3488` question 19) */ readOnly?: Command; /** parts of a refused step that are the problem (the edges that cannot take a fillet or chamfer of that size): they flash red (`in_266`) */ parts?: string[]; /** hard or fixed bodies whose hardness stopped the change: the constraint to delete is their hardness (`inv_constraint_uniformity`, `in_1087`): the body names */ soften?: string[] } | null;
+  readonly conflict: { culprits: string[]; victims: string[]; /** what to do once the constraints in `victims` are deleted (the button "Delete constraint to proceed", `in_366`): the refused command itself */ retry?: Command; /** a move refused by the mates to bodies that were not selected: the same move of this body and every body mated to it, together (the button "Move the mated bodies with it", `in_2691` question 18 b, `dec_body_mates`; `in_2689`, `multi-base-part-cannot-move-with-mates`) */ together?: Command; /** a refused dimension, as a read-only one that follows the drawing (the button "Add as read-only", `in_3488` question 19) */ readOnly?: Command; /** `victims` only make something already true (a read-only dimension's padlock): red, with no button, since deleting them all is more than is needed */ implied?: true; /** parts of a refused step that are the problem (the edges that cannot take a fillet or chamfer of that size): they flash red (`in_266`) */ parts?: string[]; /** hard or fixed bodies whose hardness stopped the change: the constraint to delete is their hardness (`inv_constraint_uniformity`, `in_1087`): the body names */ soften?: string[] } | null;
   /** the sketch plane whose hidden sketch is shown while a tool sketches in it (`in_211`) */
   readonly reveal?: Ref | null;
   /** with `reveal`: the one sketch of that plane that is shown, when it was asked for by its body or its row (`in_1960`) */
@@ -262,7 +262,7 @@ function alreadyApplied(scene: Scene, c: Command): string[] {
 function dimensionAdded(c: Command): Relation | null {
   const list = (x: Command): Command[] => (x.type === "batch" ? x.commands.flatMap(list) : [x]);
   const all = list(c);
-  if (all.some((x) => x.type === "removeRelation" || x.type === "addPart" || x.type === "addStep" || x.type === "linkRelation")) return null;
+  if (all.some((x) => x.type === "removeRelation" || x.type === "addPart" || x.type === "addStep" || x.type === "removeStep" || x.type === "setStepParams" /* (Link and Unlink make a lock of their own: not a dimension the person added) */ || x.type === "linkRelation")) return null;
   const adds = all.flatMap((x) => (x.type === "addRelation" ? [x.relation] : []));
   return adds.length === 1 && adds[0]!.value !== undefined && adds[0]!.locked !== false && adds[0]!.kind !== "mate" ? adds[0]! : null;
 }
@@ -582,7 +582,7 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
   if (added && !opts.trial) {
     const redundantNow = next.outcome.solve.planes.flatMap((p) => p.redundant);
     const redundantBefore = s.outcome.solve.planes.flatMap((p) => p.redundant);
-    if (redundantNow.includes(added) && !redundantBefore.includes(added) && !after.planes.length) return { ...s, message: `already true of this sketch (other constraints make it so), so it was not added`, already: undefined, conflict: readOnly || locking ? { culprits: locking ? [locking] : [], victims: impliedBy(next.history.scene, added), ...(readOnly ? { readOnly } : {}) } : null };
+    if (redundantNow.includes(added) && !redundantBefore.includes(added) && !after.planes.length) return { ...s, message: locking ? `other constraints already set it, so it stays read-only` : `already true of this sketch (other constraints make it so), so it was not added`, already: undefined, conflict: readOnly || locking ? { culprits: locking ? [locking] : [], victims: impliedBy(next.history.scene, added), ...(readOnly ? { readOnly } : { implied: true as const }) } : null };
   }
   const fresh = after.planes.filter((p) => !before.planes.includes(p));
   if (fresh.length) {

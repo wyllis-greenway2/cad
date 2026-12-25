@@ -3,7 +3,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { kernel } from "../src/compiler/kernel/index.ts";
 import { createSession, run, scene } from "../src/interaction/session.ts";
+import { solveScene } from "../src/interaction/engine.ts";
 import type { Session } from "../src/interaction/session.ts";
+import { createState, reduce } from "../src/interaction/controller.ts";
+import type { AppState } from "../src/interaction/controller.ts";
+import { frameOf } from "../src/interaction/frame.ts";
 import { drawSquaredRectangle } from "../src/operation/build.ts";
 import { actionsFor } from "../src/interaction/actions.ts";
 import { annotationsOf, annotationsFor } from "../src/interaction/annotations.ts";
@@ -74,6 +78,7 @@ test("locking a read-only dimension that others set is refused and it stays read
   const lock = { type: "setRelationValue", id: driven.id, value: 40, locked: true } as const;
   const refused = run(st, lock);
   assert.ok(refused.conflict?.victims.length);
+  assert.ok(refused.conflict!.implied && !refused.conflict!.retry, "red only: no button that would delete all of them at once");
   assert.ok(lengths(refused).find((r) => r.id === driven.id)!.driven);
   const freed = run(st, { type: "removeRelation", id: lengths(st).find((r) => !r.driven)!.id });
   const locked = run(freed, lock);
@@ -90,4 +95,28 @@ test("letting go and putting back constraints leaves a read-only dimension as it
   const let_go = apply(scene(st), { type: "lapseRelations", ids: [driven.id] });
   assert.ok(let_go.ok);
   assert.equal(let_go.value.relations.find((r) => r.id === driven.id)!.lapsed, undefined);
+});
+
+test("the padlock of a read-only number that others set flashes them red and offers no deleting", () => {
+  const { s, bottom, top, length } = rectangle();
+  let st = length(s, bottom, 40);
+  st = run(st, length(st, top).conflict!.readOnly!);
+  const driven = lengths(st).find((r) => r.driven)!;
+  let app: AppState = createState(st);
+  app = reduce(app, { type: "relation", act: "lock", id: driven.id }, { w: 800, h: 600, now: 0 } as never);
+  assert.ok(app.flash?.victims.length, "red");
+  assert.equal(frameOf(app, { w: 800, h: 600 }).refusal, null);
+});
+
+test("relations that cannot all hold stay red, and are shown while their sketch is open", () => {
+  const { s, bottom, top, length } = rectangle();
+  // (a file can hold such a pair: the two sides of a rectangle locked at different numbers)
+  const first = length(s, bottom, 40);
+  const made = apply(scene(first), { type: "addRelation", relation: { id: "r_900", kind: "length", parts: [top.ref as Ref], value: 25, locked: true } });
+  assert.ok(made.ok);
+  const bad: Session = { ...first, history: { ...first.history, scene: made.value }, outcome: { ...first.outcome, solve: solveScene(made.value) } };
+  const open = frameOf({ ...createState(bad), sketchOn: { ref: XY, centre: [0, 0, 0], n: [0, 0, 1] } }, { w: 800, h: 600 });
+  const red = open.annotations.filter((a) => a.clash).map((a) => a.relationId);
+  assert.ok(red.includes("r_900") && red.includes(lengths(first)[0]!.id), "both are red with nothing selected");
+  assert.equal(frameOf(createState(bad), { w: 800, h: 600 }).annotations.filter((a) => a.clash).length, 0, "no sketch open and nothing selected: nothing is shown");
 });

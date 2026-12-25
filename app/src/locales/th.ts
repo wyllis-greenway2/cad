@@ -1092,6 +1092,7 @@ export const TH: Record<string, string> = {
   "across, at the surface. Empty: the head's": "กว้างที่ผิว ถ้าว่างใช้ของหัว",
   "along the axis, from the end of the round face the line runs to": "ตามแนวแกน จากปลายของหน้าโค้งที่เส้นไปถึง",
   "already true of this sketch (other constraints make it so), so it was not added": "เงื่อนไขบังคับนี้เป็นจริงอยู่แล้วกับสเก็ตช์นี้ (เงื่อนไขบังคับอื่นทำให้เป็นเช่นนั้น) จึงไม่ได้เพิ่ม",
+  "other constraints already set it, so it stays read-only": "เงื่อนไขบังคับอื่นกำหนดค่านี้อยู่แล้ว จึงยังเป็นแบบอ่านอย่างเดียว",
   "an edge of this surface cannot be trimmed off": "ขอบของพื้นผิวนี้ตัดออกไม่ได้",
   "an edge of this surface cannot be trimmed off (nothing crosses it)": "ขอบของพื้นผิวนี้ตัดออกไม่ได้ (ไม่มีอะไรตัดผ่าน)",
   "an edge of this surface could not be found": "หาขอบของพื้นผิวนี้ไม่พบ",
