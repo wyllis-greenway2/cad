@@ -1,6 +1,10 @@
 // The page in the language chosen (`dec_languages`, `in_3047`): every text node and tooltip that the page draws, and draws again, is looked up in the tables as it stands (`translateText`), so a new text needs only to be in the tables.
-// In English nothing is watched. In another language a watcher translates what is drawn and what is changed; going back to English puts the originals back.
+// In English and millimetres nothing is watched. Otherwise a watcher translates what is drawn and what is changed (and turns its lengths to inches, `unitsSaid`); going back puts the originals back.
 import { language, translateText } from "../shared/i18n.ts";
+import { units, unitsSaid } from "../shared/units.ts";
+
+/** What the page shows for a text the app wrote: in the language chosen, and in inches where those are in use. */
+const shownText = (english: string): string => unitsSaid(english, translateText(english) ?? english);
 
 const ATTRS = ["title", "aria-label", "placeholder"] as const;
 const originals = new WeakMap<Node, string>(); // (a text node's English, or an element's attribute under "attr:name")
@@ -16,8 +20,8 @@ function text(node: Text): void {
   const core = cur.trim();
   if (!core) return;
   originals.set(node, cur);
-  const out = translateText(core);
-  if (out !== null && out !== core) { const next = cur.replace(core, out); shown.set(node, next); node.data = next; } else shown.delete(node);
+  const out = shownText(core);
+  if (out !== core) { const next = cur.replace(core, out); shown.set(node, next); node.data = next; } else shown.delete(node);
 }
 function attrs(el: Element): void {
   for (const a of ATTRS) {
@@ -25,9 +29,9 @@ function attrs(el: Element): void {
     if (cur === null || attrShown.get(el)?.get(a) === cur) continue;
     let o = attrOriginals.get(el); if (!o) attrOriginals.set(el, (o = new Map()));
     o.set(a, cur);
-    const out = translateText(cur.trim());
+    const out = shownText(cur.trim());
     let s = attrShown.get(el); if (!s) attrShown.set(el, (s = new Map()));
-    if (out !== null && out !== cur) { s.set(a, out); el.setAttribute(a, out); } else s.delete(a);
+    if (out !== cur.trim()) { s.set(a, out); el.setAttribute(a, out); } else s.delete(a);
   }
 }
 function walk(root: Node): void {
@@ -48,11 +52,11 @@ function restore(root: Node): void {
   attrShown.delete(el);
   for (const c of Array.from(el.childNodes)) restore(c);
 }
-/** Start, change or stop the watcher to match the language now chosen: call it at the start and whenever the language changes. */
+/** Start, change or stop the watcher to match the language and the units now chosen: call it at the start and whenever either changes. */
 export function refreshTranslation(root: HTMLElement = document.body): void {
   watcher?.disconnect(); watcher = null;
   restore(root);
-  if (language.code === "en") return;
+  if (language.code === "en" && units.system === "mm") return;
   walk(root);
   watcher = new MutationObserver((list) => {
     for (const m of list) {

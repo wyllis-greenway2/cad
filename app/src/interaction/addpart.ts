@@ -9,7 +9,7 @@ import type { Command } from "../operation/commands.ts";
 import { apply } from "../operation/commands.ts";
 import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
-import { typedLength, roughLength, lengthBoxText, lengthSetWithUnit, unitName } from "../shared/units.ts";
+import { typedLength, roughLength, lengthBoxText, lengthSetWithUnit, unitName, lengthTypedText } from "../shared/units.ts";
 import { typedNumber } from "../shared/numbers.ts";
 import { settings } from "../shared/settings.ts";
 import type { Vec3 } from "../math/vec.ts";
@@ -122,7 +122,7 @@ export interface ReceiverValues extends Partial<PathRepeatValues> { kind: string
   /** "yes": one fastener, where the face was clicked (`in_2704`), in place of rows */ one?: string; /** where that one stands, in space (taken onto the surface); none yet: the middle of the face */ at?: Vec3;
   /** the two lines its typed distances are measured from: the numbers of two sides of the face's outline, or -1 and -2 for the two lines through the middle of the face; chosen when it is placed and kept while it is moved */ from?: number[];
   /** the line of the snap the pointer has it on while it is dragged, drawn dashed */ snapLine?: Vec3[] }
-export const receiverStart = (): ReceiverValues => ({ kind: "countersunk", size: "M3", fit: "medium", depth: "", dx: "0", dy: "0", engagement: "", ...pathRepeatStart(), value: lengthBoxText(settings.fastener.spacing), corners: "each", offset: lengthBoxText(settings.fastener.inset), far: "none", drill: "", insert: "none", length: "", rows: "auto", rowCount: "1", rowGap: lengthBoxText(settings.fastener.rowGap), washer: "none", ...standardHole(), one: "no" });
+export const receiverStart = (): ReceiverValues => ({ kind: "countersunk", size: "M3", fit: "medium", depth: "", dx: "0", dy: "0", engagement: "", ...pathRepeatStart(), value: lengthTypedText(settings.fastener.spacing), corners: "each", offset: lengthTypedText(settings.fastener.inset), far: "none", drill: "", insert: "none", length: "", rows: "auto", rowCount: "1", rowGap: lengthTypedText(settings.fastener.rowGap), washer: "none", ...standardHole(), one: "no" });
 /** The boxes of the hole's own numbers, all empty: the standard's numbers are used. */
 export function standardHole(): Pick<ReceiverValues, OwnField> { return { holeDia: "", tapDia: "", threadDia: "", pitch: "", boreDia: "", boreDepth: "", sinkDia: "", sinkAngle: "" }; }
 type OwnField = "holeDia" | "tapDia" | "threadDia" | "pitch" | "boreDia" | "boreDepth" | "sinkDia" | "sinkAngle";

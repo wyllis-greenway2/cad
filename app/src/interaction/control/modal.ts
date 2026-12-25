@@ -21,7 +21,7 @@ import { suppressCommand, SUPPRESS_WORDS } from "../suppress.ts";
 import { linkCommand, LINK_WORDS, linkedWords, sharedCircleNote, sharedSideNote } from "../linkstate.ts";
 import { moveCommand, moveSaid, REORDER_WORDS } from "../reorder.ts";
 import type { ToolKind, Tool } from "../tools.ts";
-import { arcRadiusShort, gearFields, armTool, armText, armModel, typeKey, lengthField, MIN_FIGURE, finish, lineNext, gearTyped, editGearTool, editPlanetaryTool, meshGearTool, gearProblem, gearFix, variantOf, canHelix, armCam, camTyped, camProblemOf, editCamTool , gearChanged } from "../tools.ts";
+import { arcRadiusShort, gearFields, armTool, armText, armModel, typeKey, lengthField, MIN_FIGURE, finish, lineNext, gearTyped, editGearTool, editPlanetaryTool, meshGearTool, gearProblem, gearFix, variantOf, canHelix, armCam, camTyped, camProblemOf, editCamTool , gearChanged, isGearLength } from "../tools.ts";
 import type { GearVariant } from "../tools.ts";
 import { keywayCommand, modelHeld, modelChanged, modelTyped, modelCommand, modelFix, modelBuilding, nextPartCommand, partIds, finishCommand } from "../modeltool.ts";
 import type { ModelKind } from "../../operation/modelkinds.ts";
@@ -318,10 +318,11 @@ function capGearNumber(s: AppState, t: NonNullable<AppState["tool"]>, field: num
   if (!g) return null;
   const key = gearFields(g)[field]?.key;
   const min = key ? GEAR_MIN[key] : undefined;
-  const n = typedNumber(text);
+  const length = !!key && isGearLength(g, key); // (the limit is millimetres: a length is read in the units setting before it is compared, or every inch module under 0.1 in was taken for too small)
+  const n = length ? typedLength(text) : typedNumber(text);
   if (min === undefined || n === null || n >= min || (live && n >= 0 && !text.trim().startsWith("-"))) return null;
-  const fixed = gearTyped(t, field, String(min));
-  return { ...s, tool: { ...fixed, gear: { ...fixed.gear!, bad: { field, at: performance.now() } } }, session: { ...s.session, message: `Limit of ${min} before invalid geometry (${gearFields(g)[field]!.label})` } };
+  const fixed = gearTyped(t, field, length ? lengthTypedText(min) : String(min));
+  return { ...s, tool: { ...fixed, gear: { ...fixed.gear!, bad: { field, at: performance.now() } } }, session: { ...s.session, message: `Limit of ${length && units.system === "in" ? lengthSetWithUnit(min) : min} before invalid geometry (${gearFields(g)[field]!.label})` } };
 }
 /** What is said of a box whose text is not a number when Enter is pressed (`in_2578`): a sum not finished, or a unit not finished or not one that is read. */
 const notYet = (text: string): string => {

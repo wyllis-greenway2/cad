@@ -29,6 +29,7 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
   dial.addEventListener("change", () => say.cleanup(Number(dial.value)));
   const width = numberInput({ onInput: () => {}, onEnter: () => say.make(width.value), onEscape: () => say.close() });
   const widthRow = panelRow(t("Width"), width, unitName("mm"));
+  const setUnit = (): void => { widthRow.unit.textContent = unitName("mm"); }; // (the setting may have changed since the panel was built)
   const buttons = panelButtons({ label: "Cancel", click: () => say.close() }, { label: "Make sketch", click: () => say.make(width.value) });
   card.append(panelTitle(t("Scan part")), note, choose, dialRow.el, widthRow.el, buttons);
 
@@ -47,6 +48,7 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
       dial.value = String(level);
       dialRow.hint.textContent = t(steps[level]!);
       width.value = widthText;
+      setUnit();
       veil.style.display = card.style.display = "block";
       window.addEventListener("keydown", onKey, true);
       window.addEventListener("keyup", onKey, true);
