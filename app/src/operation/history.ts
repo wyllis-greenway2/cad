@@ -286,51 +286,6 @@ export function amend(h: History, index: number, c: Command, patch: (s: Scene) =
   return { ...h, commands, snapshots, scene, ...(undone ? { undone } : {}), ...(replaced ? { replaced } : {}), ...(failed ? { failed } : {}) };
 }
 
-/** One thing the kernel found, to be written into the command at `index`: the arguments of one `amend`. */
-export interface Amendment { readonly index: number; readonly command: (old: Command) => Command; readonly patch: (s: Scene) => Scene; readonly upto?: number; readonly stops?: (c: Command) => boolean }
-/**
- * Several answers written in with one or two derives, only where that is known to give what `amend`, one answer at a time, gives; null where it is not, and the caller does it one at a time. One at a time, each derive takes
- * what the one before it made: the body parts, and whatever follows them (a sketch on a face, a hole on a face, a projection, a constraint to the body, the sketches' numbers), so a model with anything of that
- * kind can settle only over several derives. So: `alone` says the scene shown has nothing of that kind (`standsAlone`), and the derive must give back exactly the parts it began from, or, made a second time, the parts of the first. A scene kept for redo
- * that would have to be derived is not tried.
- */
-export function amendAtOnce(h: History, list: readonly Amendment[], alone: (s: Scene) => boolean): History | null {
-  if (list.some((a) => a.index < 0 || a.index >= h.commands.length || a.index >= h.cursor) || !alone(h.scene)) return null;
-  const patched = (s: Scene, by: readonly Amendment[]): Scene => by.reduce((sc, a) => a.patch(sc), s);
-  const end = (a: Amendment): number => a.upto ?? h.commands.length;
-  if (h.undone?.length && h.cursor === h.commands.length) {
-    let live = list.filter((a) => end(a) >= h.commands.length);
-    for (let i = h.undone.length - 1; i >= 0 && live.length; i--) {
-      live = live.filter((a) => !a.stops?.(h.undone![i]!.c));
-      if (patched(h.undone[i]!.scene, live) !== h.undone[i]!.scene) return null;
-    }
-  }
-  // (a second derive where the first moved something: the engine's body, made the first time with no rims of a body to put its corners on, moves by 1e-7 mm with them; then it stands, or one at a time it is)
-  let scene = h.derive(patched(h.scene, list));
-  if (!sameParts(h.scene, scene)) {
-    const first = scene;
-    scene = h.derive({ ...first });
-    if (!sameParts(first, scene)) return null;
-  }
-  const commands = [...h.commands];
-  let replaced = h.replaced, failed = h.failed;
-  for (const a of list) {
-    const old = commands[a.index]!, c = a.command(old);
-    commands[a.index] = c;
-    if (replaced?.has(old)) { const m = new Map(replaced); m.set(c, m.get(old)!); m.delete(old); replaced = m; }
-    if (failed?.has(old)) { const m = new Map(failed); m.set(c, m.get(old)!); m.delete(old); failed = m; }
-  }
-  const snapshots = h.snapshots.map((s, i) => { if (i === h.cursor) return scene; const p = patched(s, list.filter((a) => i > a.index && i <= end(a))); return p === s ? s : lean(p); });
-  return { ...h, commands, snapshots, scene, ...(replaced ? { replaced } : {}), ...(failed ? { failed } : {}) };
-}
-/** Whether a derive left what the next one reads as it was: every part (the body's too), the sketches' numbers, and what each cut was found to take and reach. */
-function sameParts(a: Scene, b: Scene): boolean {
-  const refs = Object.keys(a.parts);
-  if (refs.length !== Object.keys(b.parts).length || a.sketchCount !== b.sketchCount) return false;
-  if (!refs.every((r) => { const p = a.parts[r as keyof Scene["parts"]], q = b.parts[r as keyof Scene["parts"]]; return p === q || (!!q && JSON.stringify(p) === JSON.stringify(q)); })) return false;
-  return JSON.stringify([a.sketchNames, a.cutOf, a.cutReach]) === JSON.stringify([b.sketchNames, b.cutOf, b.cutReach]);
-}
-
 /**
  * `c` with the ids of the steps it made written into it, when it is a gear or planetary command (alone or in a batch): these take their step ids from the scene's counter as they are applied, so made again
  * after a change put in before them (`remake`) their steps were renamed, and what named them lost them. A file saved before has none written: it is read as it was, and the ids that reading
