@@ -14782,3 +14782,8 @@ Answering "Should I merge the skip fix into the main branch?", by choosing the o
 An idea: a network of designers, makers and sellers, with costs and inventory.
 
 > It seems like the ecosystem could have another angle too, basically it could be something like manufacturing.com or alibaba, because you could have an ecosystem of modelers you dont have the tools to make their own models, and they could be connected with manufacturers who can make items in bulk, and also sellers who can neither make their own models or manufacture anything but have a shop and audience can be connected with designers artists, and builders. So people could register their shop services online, sell their models online, use it just for private modeling, or have it connected to their online shop. It could also be connected potentially with cost and inventory systems because each part can know the material, the supplier, if its being ordered how many parts of screws washers etc are being consumed. It could have detailed cost list of everything involed in making the part, which would actually be really useful too for customized parts because customers can get a live quote of the cost before they decide to buy without needing to email the shop owner.
+
+## in_3516 — 2026-12-25 — approval
+Answering "Should I try automatic subject cut-out next?" (the line art prototype).
+
+> Try subject cut-out

@@ -11163,3 +11163,7 @@ The skip fix merged into the main line on the owner's word (`in_3514`).
 ## Handoff 3080 — 2026-12-25
 
 `in_3515`: the human's network, costing and live quote idea recorded in `idea_list.md`; nothing decided. No app code, no tests; `check_docs` run.
+
+## Handoff 3081 — 2026-12-25
+
+`in_3516`: subject cut-out in `prototypes/line-art` (U2-Netp with onnxruntime-web, `build.py`); good on the four photos, wrong on the drawing. Licences recorded; the training pictures' terms are not looked at. `app/` not touched.

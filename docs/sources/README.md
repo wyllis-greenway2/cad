@@ -548,3 +548,11 @@ All `searched`; pages not opened. 245 addresses, one per row of `niche_pain.md`,
 | Source | Status | Used for | Recorded in |
 |---|---|---|---|
 | sanix3d.com; layermath.com; uscalculators.com; 3dprintcostcalc.com; tools.creative3dp.com; 3dprintforce.com; resincalc.com; print-calc.com; printcents.com | searched | existing cost and quote tools | `idea_list.md` |
+
+## Cutting out a picture's subject (`q_photo_to_cad`, `prototypes/line-art`)
+
+| Source | Status | Rights | Used for | Recorded in |
+|---|---|---|---|---|
+| npm `@flatsolid/bg-remove` 0.1.0: README, THIRD_PARTY_NOTICES, pinned model list, 2026-12-25 | read | MIT | which small models, their licences, the checksum and input scaling of U2-Netp | `docs/licenses.md` |
+| npm `@rmbg/model-u2netp` 0.0.1 (the file `u2netp.onnx`), 2026-12-25 | downloaded, not kept | none stated; weights Apache-2.0 by the authors as reported above | the model tried | `docs/licenses.md` |
+
