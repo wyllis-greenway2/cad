@@ -74,7 +74,7 @@ Then (`in_3528`): the clearance tool's arrow has a number bubble, up with the ar
 
 Then (`in_3531`): under the chosen group its surfaces are listed. A row's trash takes the surface out of the group, and with that its clearance; "+ Add surface" takes the next surface clicked.
 
-Then (`in_3535`): the clearance is the group's. Choosing a group changes nothing: it picks that group's surfaces, shows only their ghosts and its clearance. Surfaces join or leave by the member list (or by pulling an ungrouped one), never by choosing a group; the "No group" row is gone.
+Then (`in_3537`): the clearance is the group's. Choosing a group changes nothing: it picks that group's surfaces, shows only their ghosts and its clearance. Surfaces join or leave by the member list (or by pulling an ungrouped one), never by choosing a group; the "No group" row is gone.
 
 ## Rationale
 

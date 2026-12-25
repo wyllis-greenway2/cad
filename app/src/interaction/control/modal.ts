@@ -48,7 +48,7 @@ import { evaluate } from "../../operation/parameters.ts";
 import { valuesOf } from "../../operation/paramscene.ts";
 import { learn, relationKind, type ParamKind } from "../../operation/paramtypes.ts";
 import type { Relation, Scene } from "../../operation/scene.ts";
-import { hintRelations, isPlace } from "../hints.ts";
+import { hintRelations, isPlace, polygonRelations } from "../hints.ts";
 import { SNAP_OF, madeItself } from "../snapmap.ts";
 import type { Ref } from "../../shared/ref.ts";
 import { worldRef } from "../../shared/ref.ts";
@@ -409,6 +409,7 @@ export function originSnap(scene: Scene, before: Scene, first: Vec3 | undefined)
  * a line whose length was typed the way it ran (level, upright, parallel, square: a typed length keeps the direction; a typed angle does not).
  */
 function typedSnaps(scene: Scene, before: Scene, t: Tool, made: Ref | undefined, circle: Ref | null): { kind: string; parts: Ref[] }[] {
+  if (t.kind === "polygon") { const pl = t.plane ? scene.parts[t.plane] : undefined; return pl?.kind === "plane" ? [...polygonRelations(before, scene, pl, t.hints ?? []).map((r) => ({ kind: SNAP_OF[r.kind], parts: r.parts })), ...originSnap(scene, before, t.points[0])] : []; } // (its snapped edge, when Enter finishes it, `in_3536`)
   if (t.kind !== "rect" && t.kind !== "circle" && t.kind !== "line") return [];
   const out: { kind: string; parts: Ref[] }[] = [];
   const first = t.points[0], placed = (t.ends?.[0] ?? []).filter(isPlace);

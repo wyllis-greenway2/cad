@@ -14881,6 +14881,16 @@ Answering "Should I build the random-edit stress test for face naming?", after a
 > Build drawn cuts
 
 ## in_3535 — 2026-12-25 — directive
+Answering "Should I speed up editing large sketches next?" (`dec_scan_line_art`).
+
+> Speed up editing
+
+## in_3536 — 2026-12-25 — directive
+
+> When I draw polygons, it doesn't help me snap edges to virtical horizontal or inline with other stuff
+
+
+## in_3537 — 2026-12-25 — directive
 Surface clearance: the clearance belongs to the group; choosing a group shows its own members and clearance and changes nothing.
 
 > It is still not right, it seems to have the clearance value independent of the group, the clearance is supposed to be a property of the group and belong to it. Right now the clearance stays selected and when I change groups it changes the clearance for the group selected. Instead I should just be able to change groups, it shows only the members of that group highlighted, and it loads in the clearance for that group

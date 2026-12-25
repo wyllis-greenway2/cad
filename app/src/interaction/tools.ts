@@ -27,6 +27,7 @@ import { anchorRounds } from "../operation/anchors.ts";
 import { settings } from "../shared/settings.ts";
 import { drawnRef } from "../shared/ref.ts";
 import type { Hint } from "./hints.ts";
+import { polygonInline } from "./hints.ts";
 import { gearOutline, moduleForOutside, helixTwist, helixShear, hasBody } from "../operation/gear.ts";
 import { bevelOf, bevelFrame, bevelRaw, bevelLayout, isCrown } from "../operation/bevel.ts";
 import { crownOf, crownSection, crownShaft } from "../operation/crown.ts";
@@ -340,7 +341,7 @@ export function circleRadius(pl: Plane, t: Tool): number {
   return a && c ? dist(a, c) : 0;
 }
 /** The number of edges of the polygon being drawn: as typed, else six; whole, from three to sixty-four (`dec_polygon_tool`). */
-function polygonSides(t: Tool): number {
+export function polygonSides(t: Tool): number {
   const n = t.typed[1] !== "" ? Math.round(Number(t.typed[1])) : 6;
   return Number.isFinite(n) ? Math.max(3, Math.min(64, n)) : 6;
 }
@@ -832,7 +833,8 @@ export function previewOf(scene: Scene, t: Tool): Preview | null {
   const p0 = previewShape(scene, t, pl);
   const marks = p0 && t.kind === "gear" ? gearMarks(scene, t, pl) : [];
   const p = p0 && marks.length ? { ...p0, marks } : p0;
-  return p ? { ...p, ...(t.construction ? { construction: true as const } : {}), guides: withoutRepeats(t.gear?.editing || t.gear?.planetary ? [] : guidesOf(scene, pl, t.cursor), concentricGuides(scene, pl, t.hints)) } : p; // (a gear being changed, or a planetary set, has no pointer to line up: its cursor is its own centre, which lines up with its own corners)
+  const inline = p && t.kind === "polygon" ? polygonInline(scene, pl, t.points[0]!, p.segments.map((q) => q[0])) : []; // (an edge in line with a point, `in_3536`)
+  return p ? { ...p, ...(t.construction ? { construction: true as const } : {}), guides: [...inline, ...withoutRepeats(t.gear?.editing || t.gear?.planetary ? [] : guidesOf(scene, pl, t.cursor), concentricGuides(scene, pl, t.hints))] } : p; // (a gear being changed, or a planetary set, has no pointer to line up: its cursor is its own centre, which lines up with its own corners)
 }
 /**
  * The circle of a gear that the number being edited is, lit while it is typed (`in_1380`): the bore for the bore; the wall (a ring gear's outside) for the wall; the pitch circle for the teeth and the module;
