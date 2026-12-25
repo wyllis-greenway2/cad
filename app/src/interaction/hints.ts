@@ -489,3 +489,87 @@ export function anchorCentreAt(spent: Scene, pl: Plane, pv: PointerView): { at: 
   }
   return best ? { at: best.at, ref: best.ref } : null;
 }
+
+/** A part of the drawing or a straight edge of the body as a polygon's edge can be taken along it: its way on the plane. */
+function waysOn(scene: Scene, pl: Plane, pv: PointerView): { ref: Ref; way: V2 }[] {
+  const seen = seenFrom(scene, pv, pl);
+  const projected = new Map(anchorLines(scene, pl, { seen }).map((l) => [l.ref, [l.a, l.b] as [Vec3, Vec3]]));
+  return Object.values(scene.parts).flatMap((p) => {
+    if (!((p.kind === "line" && ((p.origin === "drawn" && !p.center && !p.derived && !p.exact) || projected.has(p.ref))) || (p.kind === "plane" && p.origin === "body" && projected.has(p.ref)))) return [];
+    const q = projected.get(p.ref) ?? segmentOf((r) => scene.parts[r], p.ref);
+    if (!q || Math.abs(dot(sub(q[0], pl.at), normalOfPlane(pl))) > 1e-3 || Math.abs(dot(sub(q[1], pl.at), normalOfPlane(pl))) > 1e-3) return [];
+    const [a, b] = [localOf(pl, q[0]), localOf(pl, q[1])];
+    return Math.hypot(b[0] - a[0], b[1] - a[1]) < 1e-6 ? [] : [{ ref: p.ref, way: unit([b[0] - a[0], b[1] - a[1]]) }];
+  });
+}
+
+/** `d` brought to within half of `period` of 0. */
+const wrap = (d: number, period: number): number => d - period * Math.round(d / period);
+
+/**
+ * THE POLYGON'S EDGES WHILE IT IS DRAWN (`in_3535`): `base` is where the pointer has the first corner. The polygon is turned so that an edge is level or upright, else along or square to a line, when it is nearly so;
+ * then, with no size typed, it is sized so that such an edge is in line with a point of the drawing, or the first corner level or upright with one. A corner on a line, a circle or another corner stays there; with no
+ * edge to take, the corner level or upright with the middle is offered as before (`in_1285`).
+ */
+export function polygonHint(spent: Scene, pl: Plane, centre: Vec3, pv: PointerView, base: Vec3, sides: number, sized: boolean): { at: Vec3; hints: Hint[] } {
+  const corner = lineHint(spent, pl, centre, pv, base);
+  if (!settings.sketch.snapOn || corner.hints.some(isPlace)) return corner;
+  const scene = live(spent);
+  const c = localOf(pl, centre), e = localOf(pl, base);
+  const r0 = Math.hypot(e[0] - c[0], e[1] - c[1]);
+  const points = alignPoints(scene, pv, pl).map((p) => localOf(pl, p)).filter((p) => Math.hypot(p[0] - c[0], p[1] - c[1]) > 1e-6);
+  if (r0 < 1e-6 || points.some((p) => Math.hypot(p[0] - e[0], p[1] - e[1]) < 1e-6)) return corner;
+  const first0 = Math.atan2(e[1] - c[1], e[0] - c[0]);
+  const step = (2 * Math.PI) / sides;
+  const period = sides % 2 ? step / 2 : step; // (the edges' normals, a line having no sense: of an odd polygon they lie half a step apart)
+  const tol = Math.min((settings.sketch.hintDeg * Math.PI) / 180, period / 4);
+  // the turn that would put the normal of some edge the way `normal` points
+  const turnTo = (normal: number): number => wrap(normal - first0 - step / 2, period);
+  const best = (list: { turn: number; hint: Hint }[]) => list.filter((x) => Math.abs(x.turn) <= tol).sort((a, b) => Math.abs(a.turn) - Math.abs(b.turn))[0];
+  const snap = best([{ turn: turnTo(Math.PI / 2), hint: { kind: "horizontal" } }, { turn: turnTo(0), hint: { kind: "vertical" } }])
+    ?? best(waysOn(scene, pl, pv).flatMap(({ ref, way }) => { const a = Math.atan2(way[1], way[0]); return [{ turn: turnTo(a + Math.PI / 2), hint: { kind: "parallel" as const, ref } }, { turn: turnTo(a), hint: { kind: "perpendicular" as const, ref } }]; }));
+  if (!snap) return corner;
+  const first = first0 + snap.turn;
+  const at = (r: number): Vec3 => liftOf(pl, [c[0] + r * Math.cos(first), c[1] + r * Math.sin(first)]);
+  let size = r0;
+  if (!sized) {
+    const apothem = Math.cos(step / 2);
+    const px = (r: number): number => { const [a, b] = [pv.project(at(r)), pv.project(at(r0))]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+    const sizes = points.flatMap((p) => {
+      const d: V2 = [p[0] - c[0], p[1] - c[1]];
+      const edges = Array.from({ length: sides }, (_, k) => { const n = first + step / 2 + step * k; return (d[0] * Math.cos(n) + d[1] * Math.sin(n)) / apothem; });
+      const own = [Math.abs(Math.cos(first)) > 0.1 ? d[0] / Math.cos(first) : 0, Math.abs(Math.sin(first)) > 0.1 ? d[1] / Math.sin(first) : 0];
+      return [...edges, ...own].filter((r) => r > 1e-6 && px(r) <= settings.sketch.alignPx);
+    });
+    size = sizes.sort((a, b) => px(a) - px(b))[0] ?? r0;
+  }
+  return { at: at(size), hints: [snap.hint] };
+}
+
+/** The dashed lines of a polygon being drawn (`in_3535`): from a point of the drawing that an edge is in line with to that edge's far end. `corners` are the polygon's. */
+export function polygonInline(spent: Scene, pl: Plane, centre: Vec3, corners: readonly Vec3[]): [Vec3, Vec3][] {
+  const scene = live(spent);
+  const points = [...Object.values(scene.parts).flatMap((p) => (p.kind === "corner" && Math.abs(dot(sub(p.at, pl.at), normalOfPlane(pl))) <= 1e-3 ? [p.at] : [])), ...anchorCorners(scene, pl).map((x) => x.at)];
+  return corners.flatMap((a, k): [Vec3, Vec3][] => {
+    const b = corners[(k + 1) % corners.length]!;
+    const [p, q] = [localOf(pl, a), localOf(pl, b)];
+    const way = unit([q[0] - p[0], q[1] - p[1]]);
+    // (the one farthest from the edge: one line an edge)
+    const on = points.filter((x) => dist(x, centre) > 1e-6 && dist(x, a) > 1e-6 && dist(x, b) > 1e-6 && Math.abs((localOf(pl, x)[0] - p[0]) * way[1] - (localOf(pl, x)[1] - p[1]) * way[0]) < 1e-6)
+      .sort((x, y) => dist(y, a) - dist(x, a))[0];
+    return on ? [[on, dist(on, a) > dist(on, b) ? a : b]] : [];
+  });
+}
+
+/** The constraint a polygon's snapped edge asks for, on the first of its new lines that runs that way (`in_3535`). */
+export function polygonRelations(before: Scene, after: Scene, pl: Plane, hints: readonly Hint[]): { kind: Hint["kind"]; parts: Ref[] }[] {
+  const get = (r: Ref) => after.parts[r];
+  const way = (ref: Ref): V2 | null => { const q = segmentOf(get, ref) ?? anchorLines(after, pl).filter((l) => l.ref === ref).map((l) => [l.a, l.b] as const)[0]; if (!q) return null; const [a, b] = [localOf(pl, q[0]), localOf(pl, q[1])]; return unit([b[0] - a[0], b[1] - a[1]]); };
+  const made = Object.values(after.parts).filter((p) => p.kind === "line" && !(p.ref in before.parts));
+  return hints.flatMap((h) => {
+    const to: V2 | null = h.kind === "horizontal" ? [1, 0] : h.kind === "vertical" ? [0, 1] : (h.kind === "parallel" || h.kind === "perpendicular") && h.ref ? way(h.ref) : null;
+    if (!to) return [];
+    const line = made.find((p) => { const d = way(p.ref); return !!d && Math.abs(h.kind === "perpendicular" ? d[0] * to[0] + d[1] * to[1] : d[0] * to[1] - d[1] * to[0]) < 1e-6; });
+    return line ? hintRelations(after, line.ref, [[], []], [h]) : [];
+  });
+}

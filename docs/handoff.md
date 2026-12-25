@@ -11241,3 +11241,7 @@ The business and marketing files are indexed in `docs/business/README.md`, linke
 
 ## Handoff 3100
 `in_3534`: drawn cuts built in the splitter (`dec_split_screen`). **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** none of it has run, in particular the kernel's `BRepAlgoAPI_Splitter` call, the removal of inner faces and the triangle winding that tells the two sides of a joint. **Next:** when allowed, a browser test: two spokes into a wedge, a line edge to edge, a closed shape, a loose line, dowels, export.
+
+## Handoff 3101 — 2026-12-25
+
+`in_3535`: polygon edge snapping (`polygonHint`, `polygonInline`, `polygonRelations` in `interaction/hints.ts`). While drawn, an edge is taken level or upright, else along or square to a line; with no size typed the size then takes an edge in line with a point (dashed guide), or the first corner level or upright with one; the snapped edge's constraint is offered, or made where its switch is on. The old corner-with-middle snap is the fallback. **Run:** typecheck, check_i18n, check_docs (`npm run layers` was also started by mistake, its output discarded: no result). **Not run:** no tests or page checks; nothing seen in the browser.

@@ -14879,3 +14879,7 @@ Answering "Should I build the random-edit stress test for face naming?", after a
 (answering "Shall I build drawn cuts now?")
 
 > Build drawn cuts
+
+## in_3535 — 2026-12-25 — directive
+
+> When I draw polygons, it doesn't help me snap edges to virtical horizontal or inline with other stuff
