@@ -6741,7 +6741,6 @@ export const VI: Record<string, string> = {
   "Close the preview (Esc)": "Đóng bản xem trước (Esc)",
   "Looking for curves": "Đang tìm đường cong",
   "No curves to restore in this mesh": "Lưới này không có đường cong để khôi phục",
-  "No group": "Không nhóm",
   "differs between these faces": "khác nhau giữa các mặt này",
   "that change of the surface clearances": "thay đổi khe hở bề mặt đó",
   "that face has no lasting name, so it cannot be kept in a group": "mặt đó không có tên bền nên không đưa vào nhóm được",
@@ -6903,4 +6902,5 @@ export const VI: Record<string, string> = {
   "Whole picture": "Cả ảnh",
   "Drag a box on the picture.": "Kéo một khung trên ảnh.",
   "No shapes were found. Try another darkness.": "Không tìm thấy hình nào. Hãy thử độ tối khác.",
+  "‹ Groups": "‹ Nhóm",
 };

@@ -6741,7 +6741,6 @@ export const JA: Record<string, string> = {
   "Close the preview (Esc)": "プレビューを閉じる (Esc)",
   "Looking for curves": "曲面を探しています",
   "No curves to restore in this mesh": "このメッシュに復元できる曲面はありません",
-  "No group": "グループなし",
   "differs between these faces": "面ごとに異なります",
   "that change of the surface clearances": "その面クリアランスの変更",
   "that face has no lasting name, so it cannot be kept in a group": "その面には固定の名前がないためグループに入れられません",
@@ -6903,4 +6902,5 @@ export const JA: Record<string, string> = {
   "Whole picture": "画像全体",
   "Drag a box on the picture.": "画像上をドラッグして枠を描いてください。",
   "No shapes were found. Try another darkness.": "図形が見つかりません。濃さを変えてお試しください。",
+  "‹ Groups": "‹ グループ",
 };

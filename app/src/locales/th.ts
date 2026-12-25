@@ -6741,7 +6741,6 @@ export const TH: Record<string, string> = {
   "Close the preview (Esc)": "ปิดตัวอย่าง (Esc)",
   "Looking for curves": "กำลังหาส่วนโค้ง",
   "No curves to restore in this mesh": "เมชนี้ไม่มีส่วนโค้งให้กู้คืน",
-  "No group": "ไม่มีกลุ่ม",
   "differs between these faces": "ต่างกันในผิวเหล่านี้",
   "that change of the surface clearances": "การเปลี่ยนระยะเผื่อของผิวนั้น",
   "that face has no lasting name, so it cannot be kept in a group": "ผิวนั้นไม่มีชื่อถาวร จึงใส่ในกลุ่มไม่ได้",
@@ -6903,4 +6902,5 @@ export const TH: Record<string, string> = {
   "Whole picture": "ทั้งภาพ",
   "Drag a box on the picture.": "ลากกรอบบนภาพ",
   "No shapes were found. Try another darkness.": "ไม่พบรูปทรง ลองความเข้มอื่น",
+  "‹ Groups": "‹ กลุ่ม",
 };

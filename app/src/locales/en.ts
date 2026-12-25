@@ -6741,7 +6741,6 @@ export const EN: readonly string[] = [
   "Close the preview (Esc)",
   "Looking for curves",
   "No curves to restore in this mesh",
-  "No group",
   "differs between these faces",
   "that change of the surface clearances",
   "that face has no lasting name, so it cannot be kept in a group",
@@ -6903,4 +6902,5 @@ export const EN: readonly string[] = [
   "Whole picture",
   "Drag a box on the picture.",
   "No shapes were found. Try another darkness.",
+  "‹ Groups",
 ];

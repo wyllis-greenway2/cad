@@ -3,7 +3,7 @@ id: dec_part_cutter
 kind: decision
 status: accepted
 origin: human
-human_input: in_3542
+human_input: in_3543
 date: 2026-12-25
 depends_on:
   - dec_split_screen: the splitter draws its cuts with the same tool, and the cut's going straight through was chosen there

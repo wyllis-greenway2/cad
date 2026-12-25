@@ -6741,7 +6741,6 @@ export const ID: Record<string, string> = {
   "Close the preview (Esc)": "Tutup pratinjau (Esc)",
   "Looking for curves": "Mencari lengkungan",
   "No curves to restore in this mesh": "Tidak ada lengkungan untuk dipulihkan pada jaring ini",
-  "No group": "Tanpa grup",
   "differs between these faces": "berbeda di antara muka ini",
   "that change of the surface clearances": "perubahan celah permukaan itu",
   "that face has no lasting name, so it cannot be kept in a group": "muka itu tak punya nama tetap, jadi tidak bisa digrupkan",
@@ -6903,4 +6902,5 @@ export const ID: Record<string, string> = {
   "Whole picture": "Seluruh gambar",
   "Drag a box on the picture.": "Seret kotak pada gambar.",
   "No shapes were found. Try another darkness.": "Tidak ada bentuk ditemukan. Coba kegelapan lain.",
+  "‹ Groups": "‹ Grup",
 };

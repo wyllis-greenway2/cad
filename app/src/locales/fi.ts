@@ -6741,7 +6741,6 @@ export const FI: Record<string, string> = {
   "Close the preview (Esc)": "Sulje esikatselu (Esc)",
   "Looking for curves": "Etsitään kaaria",
   "No curves to restore in this mesh": "Tässä verkossa ei ole palautettavia kaaria",
-  "No group": "Ei ryhmää",
   "differs between these faces": "vaihtelee näiden pintojen välillä",
   "that change of the surface clearances": "tuo pintavälysten muutos",
   "that face has no lasting name, so it cannot be kept in a group": "pinnalla ei ole pysyvää nimeä, joten sitä ei voi ryhmittää",
@@ -6903,4 +6902,5 @@ export const FI: Record<string, string> = {
   "Whole picture": "Koko kuva",
   "Drag a box on the picture.": "Vedä kehys kuvan päälle.",
   "No shapes were found. Try another darkness.": "Muotoja ei löytynyt. Kokeile toista tummuutta.",
+  "‹ Groups": "‹ Ryhmät",
 };

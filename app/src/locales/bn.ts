@@ -6741,7 +6741,6 @@ export const BN: Record<string, string> = {
   "Close the preview (Esc)": "প্রিভিউ বন্ধ করুন (Esc)",
   "Looking for curves": "বাঁক খোঁজা হচ্ছে",
   "No curves to restore in this mesh": "এই মেশে ফিরিয়ে আনার মতো কোনো বাঁক নেই",
-  "No group": "কোনো গ্রুপ নেই",
   "differs between these faces": "এই তলগুলিতে ভিন্ন",
   "that change of the surface clearances": "পৃষ্ঠের ফাঁকের সেই বদল",
   "that face has no lasting name, so it cannot be kept in a group": "ওই তলের স্থায়ী নাম নেই, তাই গ্রুপে রাখা যায় না",
@@ -6903,4 +6902,5 @@ export const BN: Record<string, string> = {
   "Whole picture": "পুরো ছবি",
   "Drag a box on the picture.": "ছবির ওপর টেনে একটি বাক্স আঁকুন।",
   "No shapes were found. Try another darkness.": "কোনো আকৃতি পাওয়া যায়নি। অন্য গাঢ়তা দিয়ে চেষ্টা করুন।",
+  "‹ Groups": "‹ গ্রুপ",
 };

@@ -6741,7 +6741,6 @@ export const DA: Record<string, string> = {
   "Close the preview (Esc)": "Luk forhåndsvisningen (Esc)",
   "Looking for curves": "Leder efter kurver",
   "No curves to restore in this mesh": "Ingen kurver at gendanne i dette net",
-  "No group": "Ingen gruppe",
   "differs between these faces": "forskellig mellem disse flader",
   "that change of the surface clearances": "den ændring af fladefrigang",
   "that face has no lasting name, so it cannot be kept in a group": "den flade har intet varigt navn og kan ikke gemmes i en gruppe",
@@ -6903,4 +6902,5 @@ export const DA: Record<string, string> = {
   "Whole picture": "Hele billedet",
   "Drag a box on the picture.": "Træk en ramme på billedet.",
   "No shapes were found. Try another darkness.": "Ingen former fundet. Prøv en anden mørkhed.",
+  "‹ Groups": "‹ Grupper",
 };
