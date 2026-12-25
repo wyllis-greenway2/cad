@@ -14649,3 +14649,15 @@ The answer to "Should I check and fix the through-cut slowdown next?". The user 
 Answering "Do you want to keep the \"Keep it\" button?" (the button that clears a "?" on a step or drawing dimension), by choosing the offered answer.
 
 > Keep that button
+
+## in_3492 — 2026-12-25 — directive
+
+After a status report on face naming that listed what can still go wrong and suggested starting with mates, which store no face names.
+
+> close the gaps, start with mates
+
+## in_3493 — 2026-12-25 — approval
+
+Answering "May I run the related tests and browser checks (not the full suite) for this work too?", by choosing the offered answer.
+
+> Yes, related tests
