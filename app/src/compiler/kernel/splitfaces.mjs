@@ -3,6 +3,7 @@
  * `[the name of the face that was divided, the op that divided it]`, handed down to the pieces of a piece), and a step says which ops had already divided its face when it was picked (`cuts`). Pure, so the
  * kernel and the page read the record the same way.
  */
+import { flatten, inside } from "./faceoutline.mjs";
 
 /** What is said of a sketch a step is made from when `unsure` (below): it goes with the piece that has the face's name, which may not be the one it was drawn on. */
 export const UNSURE_SKETCH = "a cut added earlier in the history divided this face again: check which piece the sketch is on";
@@ -60,8 +61,9 @@ export function piecesOf(names, name, cuts, order) {
 const along = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 /** mm a point must lie inside a face's box to be over it, and a box side shorter than twice this is the flat side of the box. */
 const OVER = 1e-3;
-/** Whether `p`, carried onto the plane of the flat face `m`, lies in the face's box: inside it and not on its rim, or with `rim`, on the rim too. */
-function holds(m, p, rim = false) {
+/** Whether `p`, carried onto the plane of the flat face `m`, lies on the face, told by its `sides` where they are known, else by its box: inside and not on the rim, or with `rim`, on the rim too. */
+function holds(m, sides, p, rim = false) {
+  if (sides) return inside(sides, flatten(m.n, p), rim);
   const h = along(m.n, m.c) - along(m.n, p);
   return [0, 1, 2].every((k) => {
     const q = p[k] + m.n[k] * h, t = !rim && m.hi[k] - m.lo[k] > 2 * OVER ? OVER : -OVER;
@@ -75,16 +77,21 @@ function holds(m, p, rim = false) {
  * `level`: how near two heights must be to be one plane. Looked among the pieces the face is known to be in (`faces`), or, when not sure, all that were cut from the same face (`kin`). A figure with no point
  * inside any piece (drawn exactly to a piece's rim) is over the piece that holds all of it. Null: the pieces are read as before (nothing has divided the face since, the pieces are level and nothing is in
  * doubt, or there is nothing to tell by). `{ follow }`: that piece, to be said as not sure. `{ apart }`: the figure is over pieces at different heights. `{ stay }`: not sure, and the figure is over none of
- * them, so it stays as drawn.
+ * them, so it stays as drawn. `sidesIn`: given for a sketch that kept its face's outline: the sides of a piece as it is now (`faceoutline.mjs`), so an L-shaped or tilted piece is judged by its own shape.
  */
-export function pieceUnder(got, n, points, level) {
+export function pieceUnder(got, n, points, level, sidesIn) {
   if (!got.unsure && got.faces.length < 2) return null;
   const same = (a, b) => Math.abs(along(a.n, a.c) - along(b.n, b.c)) <= level;
   if (!got.unsure && got.faces.every((q) => same(q, got.faces[0]))) return null; // (level: one plane, as ever)
   const family = (got.unsure ? got.kin : got.faces).filter((m) => !m.kind && m.lo && m.hi && along(m.n, n) > 1 - 1e-6);
   if (!family.length || !points.length) return null;
-  let under = family.filter((m) => points.some((p) => holds(m, p)));
-  if (!under.length) under = family.filter((m) => points.every((p) => holds(m, p, true)));
+  const sides = new Map(family.map((m) => [m, sidesIn?.(m) ?? null]));
+  const over = (of) => {
+    const some = family.filter((m) => points.some((p) => holds(m, of(m), p)));
+    return some.length ? some : family.filter((m) => points.every((p) => holds(m, of(m), p, true)));
+  };
+  let under = over((m) => sides.get(m));
+  if (!under.length && sidesIn) under = over(() => null); // (a figure in a hole of a piece is on no piece's own shape: by the boxes, as without an outline)
   if (!under.length) return got.unsure ? { stay: true } : null;
   return under.every((q) => same(q, under[0])) ? { follow: under[0] } : { apart: true };
 }

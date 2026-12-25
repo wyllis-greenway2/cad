@@ -11,6 +11,8 @@
 // right through is part of the outline, and an edge inside the shadow is not.
 import { edgeByName, namedEdgeRefs } from "./facenames.mjs";
 import { piecesOf } from "../splitfaces.mjs";
+import { piecesWithin } from "../faceoutline.mjs";
+import { pieceSides } from "./piecesides.mjs";
 import { makeProjectedEdges, ProjectionCamera, makeVertex, measureDistanceBetween, getOC } from "replicad";
 import { facesOf, edgesOf } from "./topo.mjs";
 import { lumpsOf, lumpsByName, solidKey, box as boxOf } from "./bodies.mjs";
@@ -304,14 +306,19 @@ function edgeOf(shape, present, q) {
   return near;
 }
 
-/** The request with every piece of a face (and the edges between the pieces of an edge's faces) that has been divided since it was picked (`dec_split_face_both_pieces`); a face or an edge that does not say what had divided it is as it was. Where which piece is meant cannot be told it is left out and counted as lost (`gone`). */
+/** The request with every piece of a face (and the edges between the pieces of an edge's faces) that has been divided since it was picked (`dec_split_face_both_pieces`); a face or an edge that does not say what had divided it is as it was. Where which piece is meant cannot be told, the pieces inside the outline the face kept, or the edges within the stretch a newly picked line had, are taken and named in `guessed`; with neither it is left out and counted as lost (`gone`). */
 function onPieces(present, q, order) {
   if (!q.faces?.some((f) => f.cuts) && !q.edges?.some((e) => e.cuts)) return q;
-  const gone = [];
+  const gone = [], guessed = [];
   const faces = q.faces?.flatMap((f) => {
     if (!f.cuts || !f.name) return [f];
-    const { faces: got, unsure } = piecesOf(present.faceNames, f.name, f.cuts, order);
-    if (unsure) { gone.push("face"); return []; }
+    const { faces: got, unsure, kin } = piecesOf(present.faceNames, f.name, f.cuts, order);
+    if (unsure) {
+      const within = f.outline && f.n ? piecesWithin(f.outline, f.n, f.point, kin, (m) => pieceSides(present.shape, m, f.n)) : null;
+      if (!within || within.partial || !within.inside.length) { gone.push("face"); return []; }
+      guessed.push(...within.inside.map((m) => m.name));
+      return within.inside.map((m) => ({ name: m.name, point: m.c, n: m.n }));
+    }
     const own = (present.faceNames ?? []).some((m) => m.name === f.name || m.also?.includes(f.name));
     return got.length === 0 || (got.length === 1 && own) ? [f] : got.map((m) => ({ name: m.name, point: m.c, ...(f.n ? { n: m.n } : {}) }));
   });
@@ -320,11 +327,12 @@ function onPieces(present, q, order) {
     const said = {};
     try {
       const got = namedEdgeRefs(present.edgeNames, [e], present.faceNames, order, said);
-      if (said.unsure || said.guess) { gone.push("edge"); return []; }
+      if (said.guess || (said.unsure && !e.stretch)) { gone.push("edge"); return []; }
+      if (said.unsure) guessed.push(...got.map((x) => x.name));
       return got;
     } catch { return [e]; }
   });
-  return { ...q, ...(faces ? { faces } : {}), ...(edges ? { edges } : {}), ...(gone.length ? { gone } : {}) };
+  return { ...q, ...(faces ? { faces } : {}), ...(edges ? { edges } : {}), ...(gone.length ? { gone } : {}), ...(guessed.length ? { guessed: [...guessed].sort().join(" ") } : {}) };
 }
 
 const kept = new Map(); // (the last answers, by the solids and the request: the same question of the same body is not worked out again)
@@ -366,7 +374,7 @@ export function projectionsOf(present, requests, order) {
       }
       const out = tidy(curves);
       if (!out.length) throw new Error("nothing of it shows on this plane: it is seen end-on");
-      answer = { id: q.id, curves: out, approx: counts.approx, ...(lost.length ? { lost: lost.length } : {}) };
+      answer = { id: q.id, curves: out, approx: counts.approx, ...(lost.length ? { lost: lost.length } : {}), ...(q.guessed ? { guessed: q.guessed } : {}) };
     } catch (e) {
       answer = { id: q.id, curves: [], approx: 0, error: e instanceof Error ? e.message : String(e) };
     }

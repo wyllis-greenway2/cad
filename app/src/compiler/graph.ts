@@ -299,7 +299,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
     const id = sid;
     // (a sketch on a face of the body: the face's lasting name and the body before this step, so the kernel puts the sketch where its face is now, `dec_normal_cad_sketches` stage 6, `in_1975`)
     // (`points`: where everything on the plane is drawn, read back as the frame is, for telling which piece of a divided face the sketch is on: the same for every figure and hole of the plane)
-    const on = plane.face && prev && back.k === 1 ? { on: { body: prev, name: plane.face, plane: plane.ref, step: st.id, ...(plane.faceCuts ? { cuts: plane.faceCuts, points: drawnPoints(scene, plane).map((p) => [...applyPoint(back, p)].map(r9)) } : {}) } } : {};
+    const on = plane.face && prev && back.k === 1 ? { on: { body: prev, name: plane.face, plane: plane.ref, step: st.id, ...(plane.faceCuts ? { cuts: plane.faceCuts, ...(plane.faceOutline ? { outline: plane.faceOutline } : {}), points: drawnPoints(scene, plane).map((p) => [...applyPoint(back, p)].map(r9)) } : {}) } } : {};
     if (first.kind === "circle") {
       const c = pointOf(get, first.center);
       if (!c) return "the circle's centre is gone";
@@ -796,7 +796,8 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         const refs = String(p.faces ?? "").split(";").filter(Boolean).map((f) => { const [nx, ny, nz, fd, px, py, pz, name, points] = f.split(","); if (points) return { curved: true, points: points.split("/").map((q) => q.split(" ").map(Number)), point: [Number(px), Number(py), Number(pz)], ...(name ? { name } : {}) }; return { n: [Number(nx), Number(ny), Number(nz)], d: Number(fd), point: [Number(px), Number(py), Number(pz)], ...(name ? { name } : {}) }; });
         const mode = String(p.mode ?? "open");
         const ocuts = new Map(String(p.ocuts ?? "").split(";").flatMap((t) => { const at = t.lastIndexOf("="); return at > 0 ? [[t.slice(0, at), t.slice(at + 1)] as const] : []; })); // (by the face's name: what had divided it when it was picked)
-        for (const r of refs) { const name = (r as { name?: string }).name; if (name && ocuts.has(name)) Object.assign(r, cutsOfParam(ocuts.get(name))); }
+        const outlines = new Map(String(p.ooutline ?? "").split(";").flatMap((t) => { const at = t.lastIndexOf("="); return at > 0 ? [[t.slice(0, at), t.slice(at + 1)] as const] : []; }));
+        for (const r of refs) { const name = (r as { name?: string }).name; if (name && ocuts.has(name)) Object.assign(r, cutsOfParam(ocuts.get(name)), outlines.get(name) ? { outline: outlines.get(name) } : {}); }
         if (mode === "closed") ops.push({ id: xid, type: "shell", target: prev, thickness: Number(p.thickness ?? 0), closed: true, ...(p.px !== undefined && p.py !== undefined && p.pz !== undefined ? { point: [Number(p.px), Number(p.py), Number(p.pz)] } : {}), ...ofBody(st) });
         else if (!refs.length) { errors[st.id] = "choose the faces"; break; }
         else ops.push({ id: xid, type: "shell", target: prev, thickness: Number(p.thickness ?? 0), ...(mode === "keep" ? { keep: refs } : { refs }), ...ofBody(st) });
@@ -857,7 +858,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         }
         if (p.nx !== undefined && p.px !== undefined) {
           // the face as it was when the step was made (later steps move the body's named faces, this one still means its own)
-          ops.push({ id: xid, type: p.extend ? "faceExtend" : "faceExtrude", target: prev, ref: { n: [Number(p.nx), Number(p.ny), Number(p.nz)], d: Number(p.fd), point: [Number(p.px), Number(p.py), Number(p.pz)], ...(p.fname ? { name: String(p.fname), ...othersOf(p.fothers), ...(p.extend ? cutsOfParam(p.fcuts) : {}) } : {}) }, distance: Number(p.depth ?? 0), ...(p.region && p.extend ? { region: true } : {}), ...(throughAsk(st)?.fwd ? { through: throughAsk(st)!.fwd } : {}), ...(throughWalls(st)?.fwd ? { walls: { fwd: throughWalls(st)!.fwd } } : {}), ...ofBody(st) }); // (a face pushed through the body stays through, `dec_feature_through_cut`: 1 kept, 2 to be judged)
+          ops.push({ id: xid, type: p.extend ? "faceExtend" : "faceExtrude", target: prev, ref: { n: [Number(p.nx), Number(p.ny), Number(p.nz)], d: Number(p.fd), point: [Number(p.px), Number(p.py), Number(p.pz)], ...(p.fname ? { name: String(p.fname), ...othersOf(p.fothers), ...(p.extend ? cutsOfParam(p.fcuts) : {}), ...(p.extend && p.foutline ? { outline: String(p.foutline) } : {}) } : {}) }, distance: Number(p.depth ?? 0), ...(p.region && p.extend ? { region: true } : {}), ...(throughAsk(st)?.fwd ? { through: throughAsk(st)!.fwd } : {}), ...(throughWalls(st)?.fwd ? { walls: { fwd: throughWalls(st)!.fwd } } : {}), ...ofBody(st) }); // (a face pushed through the body stays through, `dec_feature_through_cut`: 1 kept, 2 to be judged)
           early();
           break;
         }

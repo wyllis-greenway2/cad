@@ -26,8 +26,9 @@ export function keepCommand(s: Session, id: string): Extract<Command, { type: "k
     if (!rel.anchors || !rel.parts.some((q) => { const p = sc.parts[q]; return p?.origin === "drawn" && "sketch" in p && !!p.sketch && sketches.has(p.sketch); })) return [];
     return rel.parts.flatMap((q) => (rel.anchors![q]?.guessed ? [{ id: rel.id, ref: q as Ref, was: asKept(rel.anchors![q]) }] : []));
   });
-  if (!Object.keys(marks).length && !curves.length && !anchors.length) return null;
-  return { type: "keepChoice", marks, ...(curves.length ? { curves } : {}), ...(anchors.length ? { anchors } : {}) };
+  const picks = projectionsOf(sc).flatMap((r) => (r.sketch && sketches.has(r.sketch) && r.guess && r.guess !== r.agreed ? [{ id: r.id, guess: r.guess }] : []));
+  if (!Object.keys(marks).length && !curves.length && !anchors.length && !picks.length) return null;
+  return { type: "keepChoice", marks, ...(curves.length ? { curves } : {}), ...(anchors.length ? { anchors } : {}), ...(picks.length ? { picks } : {}) };
 }
 
 /** The rows with a "?" get the button. */

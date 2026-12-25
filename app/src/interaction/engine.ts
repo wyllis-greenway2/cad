@@ -6,5 +6,6 @@ export { compile, compileTimings, LEAVES_NO_BODY, graphOf, outcomeOfScene, regis
 export type { CompileOutcome } from "../compiler/compile.ts";
 export type { ExportQuality, Kernel, KernelGraph, KernelResult, StepSchema } from "../compiler/kernel/adapter.ts";
 export { ghostsOf } from "../compiler/kernel/pieces.ts";
+export { outlineText } from "../compiler/kernel/faceoutline.mjs";
 export type { Ghost } from "../compiler/kernel/pieces.ts";
 export { solveScene, sketchFreedom } from "../compiler/solve.ts";

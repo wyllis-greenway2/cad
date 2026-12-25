@@ -18,15 +18,15 @@ import { exactStored } from "./exactside.ts";
 /** A curve of a projection, lying on the plane, in the world's numbers: a straight piece; an arc of a circle through `m`; a whole circle; an exact curve (an ellipse or a B-spline, `m` a point of it between its ends); or, for a kind a drawing cannot hold, points it goes through (an approximation). */
 export type ProjectedCurve = { kind: "line"; a: Vec3; b: Vec3 } | { kind: "arc"; a: Vec3; m: Vec3; b: Vec3 } | { kind: "circle"; centre: Vec3; radius: number } | { kind: "exact"; a: Vec3; m: Vec3; b: Vec3; curve: ExactCurve } | { kind: "points"; pts: Vec3[] };
 /** A face to project: the name that lasts through the steps where it has one, and where it was when it was picked (a point of it and, for a flat face, its normal). */
-export interface ProjectedFace { name?: string; point: Vec3; n?: Vec3; /** what had divided it when it was picked (`dec_split_face_both_pieces`); absent in a file made before */ cuts?: string[] }
+export interface ProjectedFace { name?: string; point: Vec3; n?: Vec3; /** what had divided it when it was picked (`dec_split_face_both_pieces`); absent in a file made before */ cuts?: string[]; /** the face's outline when it was picked (`compiler/kernel/faceoutline.mjs`) */ outline?: string }
 /** An edge to project, likewise: its two ends and a point halfway along it. */
-export interface ProjectedEdge { name?: string; a: Vec3; b: Vec3; mid: Vec3; /** as a face's */ cuts?: string[] }
+export interface ProjectedEdge { name?: string; a: Vec3; b: Vec3; mid: Vec3; /** as a face's */ cuts?: string[]; /** where the pieces of its faces cannot be told by name, what lies within its own stretch is taken (absent in a file made before: it is then lost) */ stretch?: true }
 /** What is projected: the outline of a body (by the name it keeps through the history; none: the only body there is), or faces and edges. */
 export interface ProjectionSource { body?: string; whole?: true; faces?: ProjectedFace[]; edges?: ProjectedEdge[] }
 /** One question to the kernel (`KernelGraph.projections`): the plane's frame and the source. */
 export interface ProjectionRequest extends ProjectionSource { id: string; at: Vec3; u: Vec3; v: Vec3 }
 /** The kernel's answer: the curves, how many are approximations, how many of the faces and edges asked for were not found, or why there is nothing (plain words). */
-export interface ProjectionAnswer { id: string; curves: ProjectedCurve[]; approx: number; lost?: number; error?: string }
+export interface ProjectionAnswer { id: string; curves: ProjectedCurve[]; approx: number; lost?: number; error?: string; /** faces and edges taken without the name being able to say which (a divided face): their names */ guessed?: string }
 /**
  * A reference projection as the scene keeps it. `curves` is the kernel's last answer (empty until the first); `lost` says, in plain words, why the last question had no answer (what it was projected from is gone):
  * the lines then stay where they last were, and the record says so.
@@ -36,7 +36,7 @@ export interface ProjectionAnswer { id: string; curves: ProjectedCurve[]; approx
  * the body adds or takes away others; left out while the names are the curves' places (0, 1, 2 ...), as in a record written before there were names. `gone`: the names of the curves the body does not show any more
  * that are kept all the same, where they last were, because something is made from them; nothing made from a line of a projection is taken away without being asked for.
  */
-export interface ProjectionRecord extends ProjectionSource { id: string; plane: Ref; sketch?: string; curves: ProjectedCurve[]; names?: number[]; gone?: number[]; approx?: number; lost?: string; /** the names of curves in use that were told only by likeness, with no clear winner or far from where they were (`in_3487`) */ unsure?: number[] }
+export interface ProjectionRecord extends ProjectionSource { id: string; plane: Ref; sketch?: string; curves: ProjectedCurve[]; names?: number[]; gone?: number[]; approx?: number; lost?: string; /** the names of curves in use that were told only by likeness, with no clear winner or far from where they were (`in_3487`) */ unsure?: number[]; /** the last answer's `guessed`, and the one the person said to keep */ guess?: string; agreed?: string }
 
 export const projectionsOf = (s: Scene): readonly ProjectionRecord[] => s.projections ?? [];
 /** Whether this part is made by the projection `id`. */
@@ -299,10 +299,10 @@ export function withProjected(s: Scene, answers: readonly ProjectionAnswer[] | u
     match.curves.forEach((c, j) => { if (!kept.has(j)) { curves.push(c); names.push(fresh++); } });
     const said = [a.lost ? (a.lost === 1 ? "1 of the faces and edges it was projected from is not there any more" : `${a.lost} of the faces and edges it was projected from are not there any more`) : null, gone.length ? goneWords(gone.length) : null].filter((x): x is string => !!x);
     const lost = said.length ? said.join("; ") : undefined;
-    if (sameCurves(r.curves, curves) && sameNumbers(was, names) && sameNumbers(r.gone ?? [], gone) && sameNumbers(r.unsure ?? [], [...unsure]) && r.lost === lost && (r.approx ?? 0) === a.approx) return r;
+    if (sameCurves(r.curves, curves) && sameNumbers(was, names) && sameNumbers(r.gone ?? [], gone) && sameNumbers(r.unsure ?? [], [...unsure]) && r.lost === lost && (r.approx ?? 0) === a.approx && r.guess === a.guessed) return r;
     changed = true;
-    const { lost: _was, approx: _n, names: _names, gone: _gone, unsure: _unsure, ...rest } = r;
-    return { ...rest, curves, ...(names.every((n, i) => n === i) ? {} : { names }), ...(gone.length ? { gone } : {}), ...(unsure.size ? { unsure: [...unsure] } : {}), ...(a.approx ? { approx: a.approx } : {}), ...(lost ? { lost } : {}) };
+    const { lost: _was, approx: _n, names: _names, gone: _gone, unsure: _unsure, guess: _guess, ...rest } = r;
+    return { ...rest, ...(a.guessed ? { guess: a.guessed } : {}), curves, ...(names.every((n, i) => n === i) ? {} : { names }), ...(gone.length ? { gone } : {}), ...(unsure.size ? { unsure: [...unsure] } : {}), ...(a.approx ? { approx: a.approx } : {}), ...(lost ? { lost } : {}) };
   });
   return changed ? { ...s, projections: next } : s;
 }

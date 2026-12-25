@@ -49,6 +49,8 @@ import { findCrossing } from "./selfcross.mjs";
 import { stage, beginStages, endStages } from "./stages.mjs";
 import { fuseMany, deepCopy, watchRounds, recordLineage, clearLineage, lineageOf } from "./booleans.mjs"; // (the library's fuse, cut and intersect, made once instead of twice)
 import { piecesOf, pieceUnder, turnedBack, TURNED_BACK, UNSURE_SKETCH } from "../splitfaces.mjs";
+import { piecesWithin } from "../faceoutline.mjs";
+import { pieceSides } from "./piecesides.mjs";
 import { clearNameCaches, turnedAbout, nameFaces, surfacesOf, refOfName, namedEdgeRefs, turnedBackEdge, figureRoles, edgeEnds, edgeRoles, shellRoles, combineRoles, revolveRoles, loftRoles, sweepRoles, sweptRoles, endTangent, creaseOf } from "./facenames.mjs";
 import { lumpsOf, lumpAt, lumpOf, lumpsByName, trackBodies, moveMarkers, cameFrom, box as boxOf, quickBox, solidKey, BOX_SLACK, bodyTie } from "./bodies.mjs";
 
@@ -1826,12 +1828,27 @@ const OPS = {
         let found = refOfName(names, renamed ?? op.on.name), apart = false, unsure = false, inferred = false, stay = false;
         // (the face in pieces, `dec_split_face_both_pieces`: level with each other they are one plane and the sketch goes with it; else it has no one plane to go with, stays, and says so)
         if (op.on.cuts && names) {
-          const got = piecesOf(names, op.on.name, op.on.cuts, ctx.order), pieces = got.faces.map((m) => refOfName([m], m.name));
+          let got = piecesOf(names, op.on.name, op.on.cuts, ctx.order);
+          const pieces = got.faces.map((m) => refOfName([m], m.name));
           unsure = got.unsure;
           apart = pieces.some((q) => Math.abs(q.d - pieces[0].d) > 1e-6 || q.n.some((v, k) => Math.abs(v - pieces[0].n[k]) > 1e-6));
           found ??= pieces[0] ?? null;
           // (which piece the figure was drawn over, where the name cannot be trusted to say; a repeat's copy has its points in the copy's place, and goes by the name)
-          const pick = via ? null : pieceUnder(got, n, op.on.points ?? figurePoints(op, ctx), 1e-6); // (`points`: the whole plane's, so its figures and holes go together; a graph without them, the figure's own)
+          // (a repeat's copy is told as the figure it copies: `points`, `n` and the outline are of the original's place)
+          const points = op.on.points ?? (via ? null : figurePoints(op, ctx)); // (`points`: the whole plane's, so its figures and holes go together; a graph without them, the figure's own)
+          // (each piece judged by its own shape where the sketch kept its face's outline, `faceoutline.mjs`; the outline never rules out a piece the figure is drawn over: it may be older than the figure)
+          let sidesIn, within = null;
+          if (op.on.outline) {
+            const shape = ctx.peek(op.on.body, "solid").shape;
+            sidesIn = (m) => pieceSides(shape, m, n);
+            if (unsure) within = piecesWithin(op.on.outline, n, undefined, got.kin, sidesIn);
+          }
+          let pick = points ? pieceUnder(got, n, points, 1e-6, sidesIn) : null;
+          // (the figure is over none, but every picked piece is at one height: that is the plane, said as not sure)
+          if (pick?.stay && within && !within.partial && within.inside.length) {
+            const [first, ...rest] = within.inside.map((m) => refOfName([m], m.name));
+            if (rest.every((q) => Math.abs(q.d - first.d) <= 1e-6)) pick = { follow: within.inside[0] };
+          }
           if (pick?.follow) { found = refOfName([pick.follow], pick.follow.name); apart = false; inferred = true; }
           else if (pick?.apart) apart = true;
           else stay = !!pick?.stay;
@@ -5775,6 +5792,7 @@ function runOn(op0, ctx, results) {
 /** Every different thing not sure of one step, each said once, joined as `compile.ts` joins them (`{0}. Also: {1}` in the tables). */
 const allDoubts = (list) => [...new Set(list.filter(Boolean))].join(". Also: ");
 const UNSURE_PIECES = "a cut added earlier in the history divided this face again, so only one piece was changed: check which one";
+const UNSURE_EACH = "a cut added earlier in the history divided this face again: check which pieces were changed";
 const UNLEVEL_PIECES = "the pieces of this face were not level with each other: each was moved by the same distance from where it was";
 const TWO_BODY_WALL = "this round wall is now in pieces on two bodies: only one piece of it was changed, so check which one";
 const HIDDEN_PIECE = "a piece of this face is on a hidden body and was left as it is";
@@ -5793,6 +5811,21 @@ function pickedPiece(ref, shape, kin) {
     } catch { return false; }
   });
   return on.length === 1 ? on[0] : null;
+}
+
+/**
+ * The pieces a step on a flat face stands for when which were picked cannot be told by name: those inside the outline it kept, or, for a step saved without one, the one that holds the point it was picked by.
+ * Throws when neither tells (a piece only partly inside is no telling either).
+ */
+function pickedPieces(ref, shape, kin) {
+  const within = ref.outline && !ref.moved ? piecesWithin(ref.outline, ref.n, ref.point, kin, (m) => pieceSides(shape, m, ref.n)) : null;
+  if (within) {
+    if (within.partial || !within.inside.length) throw new Error(DIVIDED_AGAIN);
+    return within.inside;
+  }
+  const m = pickedPiece(ref, shape, kin);
+  if (!m) throw new Error(DIVIDED_AGAIN);
+  return [m];
 }
 
 /** Whether the point the face was picked by, carried onto the plane of the face `m`, lies on the face's own outline. */
@@ -5868,10 +5901,16 @@ function splitStep(op, ctx, from) {
   if (!op.ref?.cuts) return lonePiece(op, from, ctx);
   if ((op.type !== "faceExtend" && op.type !== "cylRadius" && op.type !== "cylMove") || !op.ref.name) return null;
   const got = piecesOf(from.faceNames, op.ref.name, op.ref.cuts, ctx.order);
-  if (got.unsure) { // (the name may be on a piece that was never picked: the piece is found by where the face was, or the step is not made)
-    const m = op.type === "faceExtend" ? pickedPiece(op.ref, from.shape, got.kin) : pickedWall(op, ctx, from, got.kin);
-    if (!m) throw new Error(DIVIDED_AGAIN);
-    return { op: { ...op, ref: { ...op.ref, name: m.name } }, doubt: UNSURE_PIECES };
+  if (got.unsure) { // (the name may be on a piece that was never picked: the pieces are found by where the face was, or the step is not made)
+    let found;
+    if (op.type === "faceExtend") found = pickedPieces(op.ref, from.shape, got.kin);
+    else {
+      const m = pickedWall(op, ctx, from, got.kin);
+      if (!m) throw new Error(DIVIDED_AGAIN);
+      found = [m];
+    }
+    if (found.length > 1) return { value: overPieces(op, ctx, from, found, UNSURE_EACH) };
+    return { op: { ...op, ref: { ...op.ref, name: found[0].name } }, doubt: UNSURE_PIECES };
   }
   const doubt = null;
   let pieces = got.faces;
@@ -5989,11 +6028,10 @@ function splitHollow(op, ctx, from) {
     if (!r.cuts || !r.name || r.curved) return [r];
     const got = piecesOf(from.faceNames, r.name, r.cuts, ctx.order);
     if (got.unsure) {
-      const m = pickedPiece(r, from.shape, got.kin);
-      if (!m) throw new Error(DIVIDED_AGAIN);
-      doubt = UNSURE_PIECES;
+      const found = pickedPieces(r, from.shape, got.kin);
+      doubt = found.length > 1 ? UNSURE_EACH : UNSURE_PIECES;
       more = true;
-      return [refOfName([m], m.name)];
+      return found.map((m) => refOfName([m], m.name));
     }
     const own = from.faceNames.some((m) => m.name === r.name || m.also?.includes(r.name));
     if (got.faces.length === 0 || (got.faces.length === 1 && own)) return [r];

@@ -51,6 +51,7 @@ import { settings } from "../shared/settings.ts";
 import { bodySizes } from "./scalepoint.ts";
 import { featureAsked, roundNotFeature, mirrorFor, featureParam } from "./featurerepeat.ts";
 import type { FeatureAsk } from "./featurerepeat.ts";
+import { outlineText } from "./engine.ts";
 
 /** The smallest fillet, chamfer or hollow wall a step is made with (a hollow of 0.001 mm came back as the body unchanged, with no word, in the sweep of `in_2472`): a drag that lets go at a thousandth of a millimetre made two steps that the kernel could not finish (`model_88`, `in_2457`-range). */
 export const MIN_ROUND_MM = 0.01;
@@ -1034,7 +1035,12 @@ const bodyOfParts = (scene: Scene, refs: readonly (Ref | undefined)[]): Record<s
  * Only of a flat face: a round wall has a lasting name too (along a world axis `curved`, about a tilted axis `rounded`, `in_2977`), which is a round face's and is given by the round wall's own builders; as a
  * flat face's name it would give the wall's axis for the way the face looks (after review).
  */
-const stableName = (scene: Scene, ref: Ref | undefined): Record<string, string> => { const p = ref ? scene.parts[ref] : undefined; return p?.kind === "plane" && p.stable && !p.curved && !p.rounded ? { fname: p.stable, ...(p.stableOthers?.length ? { fothers: p.stableOthers.join(" ") } : {}), fcuts: cutsSaid(p) } : {}; };
+const stableName = (scene: Scene, ref: Ref | undefined): Record<string, string> => { const p = ref ? scene.parts[ref] : undefined; return p?.kind === "plane" && p.stable && !p.curved && !p.rounded ? { fname: p.stable, ...(p.stableOthers?.length ? { fothers: p.stableOthers.join(" ") } : {}), fcuts: cutsSaid(p), ...outlineParam(p) } : {}; };
+/** The outline of the flat face a step picks, kept in it (`foutline`, `ooutline`; `dec_split_face_both_pieces`, `in_3487`): by it the pieces are told when a cut put earlier divides the face again. */
+function outlineParam(p: Part | undefined): { foutline?: string } {
+  const foutline = p?.kind === "plane" && !p.curved && !p.rounded ? outlineText(p.mesh, normalOfPlane(p)) : undefined;
+  return foutline ? { foutline } : {};
+}
 /**
  * What had divided a face (the faces beside an edge) when it was picked, as a step keeps it (`fcuts`, `ecuts`, `ocuts`; `dec_split_face_both_pieces`, `in_3347`): the ops joined by a space, `-` for none. A step
  * that says it acts on every piece a later-made or earlier-put cut divides the face into; a step saved before says nothing and keeps to one face, as it did.
@@ -1652,12 +1658,19 @@ export const takesOld = (op: Op): boolean => (motionOpen(op) || (op.kind === "lo
 /**
  * What had divided each named face of a hollow when it was picked (`ocuts`, by name; `cutsSaid`). A step opened again keeps what it says of the faces it had, and one saved before, which says nothing, stays so.
  */
-const hollowCuts = (scene: Scene, op: Op): { ocuts?: string } => {
+const hollowCuts = (scene: Scene, op: Op): { ocuts?: string; ooutline?: string } => {
   const step = op.stepOpen ? scene.steps.find((x) => x.id === op.stepOpen) : undefined;
   if (step && step.params.ocuts === undefined) return {};
   const had = new Map(String(step?.params.ocuts ?? "").split(";").flatMap((t) => { const at = t.lastIndexOf("="); return at > 0 ? [[t.slice(0, at), t.slice(at + 1)] as const] : []; }));
   const names = (op.openFaces ?? "").split(";").flatMap((t) => { const name = t.split(",")[7]; return name ? [name] : []; });
-  return { ocuts: names.map((name) => `${name}=${had.get(name) ?? cutsSaid(Object.values(scene.parts).find((p) => p.kind === "plane" && p.origin === "body" && p.stable === name))}`).join(";") };
+  const face = (name: string): Part | undefined => Object.values(scene.parts).find((p) => p.kind === "plane" && p.origin === "body" && p.stable === name);
+  // (a face the step had, and has not been picked again, keeps what it said: a new pick of it, by another point, says what the face is now)
+  const picks = (faces: unknown): Map<string, string> => new Map(String(faces ?? "").split(";").flatMap((t) => { const f = t.split(","); return f[7] ? [[f[7], f.slice(4, 7).join()] as const] : []; }));
+  const then = picks(step?.params.faces), now = picks(op.openFaces);
+  const same = (name: string): boolean => then.get(name) === now.get(name);
+  const drawn = new Map(String(step?.params.ooutline ?? "").split(";").flatMap((t) => { const at = t.lastIndexOf("="); return at > 0 ? [[t.slice(0, at), t.slice(at + 1)] as const] : []; }));
+  const outlines = names.flatMap((name) => { const text = had.has(name) && same(name) ? drawn.get(name) : outlineParam(face(name)).foutline; return text ? [`${name}=${text}`] : []; });
+  return { ocuts: names.map((name) => `${name}=${(same(name) ? had.get(name) : undefined) ?? cutsSaid(face(name))}`).join(";"), ...(outlines.length ? { ooutline: outlines.join(";") } : {}) };
 };
 const hollowPoint = (op: Op, scene?: Scene): Record<string, number> => {
   if (!(op.hollowMode === "closed" && op.origin)) return {};

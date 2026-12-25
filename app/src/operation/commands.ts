@@ -96,7 +96,7 @@ export type Command =
   | { type: "glassBodies"; refs: Ref[]; glass: "tint" | "clear" | null }
   /** the eyes of sketches turned on or off (`in_2079`): by sketch id; how the model is looked at, not a step */
   /** "Keep it" on a row with a "?": the marks of what was answered (`compiler/keptchoice.ts`), and the flags of a guess by likeness taken off, each only while the curve or the anchor is still the one answered about */
-  | { type: "keepChoice"; marks: Record<string, string>; curves?: { id: string; name: number; was: string }[]; anchors?: { id: string; ref: Ref; was: string }[] }
+  | { type: "keepChoice"; marks: Record<string, string>; curves?: { id: string; name: number; was: string }[]; anchors?: { id: string; ref: Ref; was: string }[]; picks?: { id: string; guess: string }[] }
   | { type: "sketchEyes"; set: Record<string, boolean | null> } // (null: the person's eye is forgotten, the usual rule again)
   /** a named parameter is given a formula, or made (`dec_named_parameters`); the numbers tied to it are made again */
   | { type: "setParameter"; name: string; expr: string }

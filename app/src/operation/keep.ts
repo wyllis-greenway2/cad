@@ -17,6 +17,7 @@ export function keepChoice(s: Scene, c: Extract<Command, { type: "keepChoice" }>
       return unsure.length ? { ...rest, unsure } : rest;
     }) };
   }
+  if (c.picks?.length && out.projections) out = { ...out, projections: out.projections.map((r) => (c.picks!.some((q) => q.id === r.id && q.guess === r.guess) ? { ...r, agreed: r.guess! } : r)) };
   if (c.anchors?.length) {
     out = { ...out, relations: out.relations.map((rel) => {
       let anchors = rel.anchors;

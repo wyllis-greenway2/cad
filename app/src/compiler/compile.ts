@@ -25,6 +25,7 @@ import { normalOfPlane } from "../operation/part.ts";
 import { projectionRequests, withProjected, withProjections, projectionsOf, projectionOfPart } from "../operation/projection.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { piecesOf, pieceUnder, turnedBack, TURNED_BACK } from "./kernel/splitfaces.mjs";
+import { outlineText, sidesOf } from "./kernel/faceoutline.mjs";
 import { sketchLabel } from "../operation/sketchnames.ts";
 import { sketchesOfStep } from "../operation/ownership.ts";
 import { stepMark, sketchMark } from "./keptchoice.ts";
@@ -82,6 +83,7 @@ const heldBack = new WeakMap<Scene, Readonly<Record<string, readonly string[]>>>
 /** What a pull says when it is made after a cut it meets on a rounded, turned body, where the body may not be the right one (`in_3049`). */
 const ANCHOR_GUESS = "A constraint now holds another edge or face: check it";
 const PROJECTION_GUESS = "A projected line may now follow another edge: check it";
+const PROJECTION_DIVIDED = "A projected face was divided again: check the projected lines";
 const TURNED_PULL_NOTE = "A cut made before this pull reaches what the pull adds, so the cut goes through the new part too. Look at it, or undo";
 
 /** The pulls that were made where the list has them, after a cut they cross, in the graph a scene's model was made of (`standing` of `buildGraph`, `crossedPulls`), so `graphOf` gives the same graph. */
@@ -396,6 +398,7 @@ export function compile(scene: Scene, kernel: Kernel, second = false, /** how of
     for (const q of r.parts) { const p = derived.parts[q]; if (p?.origin === "drawn" && "sketch" in p && p.sketch) sketchDoubt(p.sketch, ANCHOR_GUESS); }
   }
   for (const r of projectionsOf(derived)) if (r.unsure?.length && r.sketch) sketchDoubt(r.sketch, PROJECTION_GUESS);
+  for (const r of projectionsOf(derived)) if (r.guess && r.guess !== r.agreed && r.sketch) sketchDoubt(r.sketch, PROJECTION_DIVIDED);
   return logged([T0, T1, T2, T3, performance.now()], graph.ops.length, remembered({ scene: Object.keys(cuts).length || Object.keys(reach).length ? { ...derived, ...(Object.keys(cuts).length ? { cutOf: cuts } : {}), ...(Object.keys(reach).length ? { cutReach: reach } : {}) } : derived, solve: again ? { ...again, moves: [...solved.moves, ...again.moves] } : solved, kernel: result, errors, ...(bound.lost.length ? { lost: bound.lost } : {}), ...(Object.keys(lostProjections).length ? { projections: lostProjections } : {}), ...(Object.keys(faced.adrift).length ? { adrift: faced.adrift } : {}), ...(Object.keys(notes).length ? { notes } : {}), ...(Object.keys(doubts).length ? { doubts } : {}), ...(Object.keys(marks).length ? { marks } : {}), ...(Object.keys(skipped).length ? { skipped } : {}), ...(Object.keys(modes).length ? { modes } : {}), ...(Object.keys(through).length ? { through } : {}), ...(Object.keys(problems).length ? { problems } : {}) }, plain, without, held, standing));
 }
 /**
@@ -437,7 +440,9 @@ function onFaces(scene: Scene, graph: KernelGraph, result: KernelResult): { scen
     const got = pl.faceCuts ? piecesOf(result.faceNames, pl.face, pl.faceCuts, new Map(graph.ops.map((o, i) => [o.id, i]))) : null, pieces = got?.faces ?? [];
     const height = (q: (typeof pieces)[number]): number => q.n[0]! * q.c[0]! + q.n[1]! * q.c[1]! + q.n[2]! * q.c[2]!;
     const doubt = (): void => { for (const p of Object.values(scene.parts)) if (p.origin === "drawn" && p.plane === pl.ref && p.sketch) doubts[`sk:${p.sketch}`] = `a cut added earlier in the history divided this face again: check which piece ${sketchLabel(p.sketch, scene)} is on`; };
-    const pick = got ? pieceUnder(got, n, drawnPoints(scene, pl), 1e-4) : null;
+    // (each piece judged by the triangles shown of it, where the plane kept its face's outline; a piece with no part of its own is judged by its box)
+    const sidesIn = pl.faceOutline ? (m: (typeof pieces)[number]) => { const f = Object.values(scene.parts).find((q) => q.kind === "plane" && q.origin === "body" && q.stable === m.name); return sidesOf(f?.kind === "plane" ? outlineText(f.mesh, n) : undefined); } : undefined;
+    const pick = got ? pieceUnder(got, n, drawnPoints(scene, pl), 1e-4, sidesIn) : null;
     if (pick?.apart || (!pick?.follow && pieces.some((q) => Math.abs(height(q) - height(pieces[0]!)) > 1e-4 || q.n.some((v, k) => Math.abs(v - pieces[0]!.n[k]!) > 1e-6)))) { lose(pl.ref, "split"); continue; }
     if (pick?.stay) { doubt(); continue; }
     const renamed = turnedBack(result.faceNames, pl.face, n, pl.at); // (a pocket floor saved under its old name)

@@ -176,7 +176,7 @@ export function repickAnswered(s: AppState): AppState {
 
 /** The numbers of a step that say which edges or which face it works on. */
 const EDGE_REFS = ["ranks", "sigs", "enames", "ecuts", "eothers", "fbody", "face", "dface"];
-const FACE_REFS = ["nx", "ny", "nz", "fd", "px", "py", "pz", "cax", "cdx", "cdy", "cdz", "ccx", "ccy", "ccz", "cr", "clo", "chi", "cconvex", "fname", "fothers", "fcuts", "fbody", "early", "carry", "through"];
+const FACE_REFS = ["nx", "ny", "nz", "fd", "px", "py", "pz", "cax", "cdx", "cdy", "cdz", "ccx", "ccy", "ccz", "cr", "clo", "chi", "cconvex", "fname", "fothers", "fcuts", "foutline", "fbody", "early", "carry", "through"];
 
 /** The step's numbers with what says where it works taken from `made`; all else (its size) stays. */
 const replaced = (st: Step, made: Step["params"], keys: readonly string[]): Record<string, string | number> => ({

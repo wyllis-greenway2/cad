@@ -51,6 +51,7 @@ import type { ModelState } from "./modeltool.ts";
 import type { ModelKind } from "../operation/modelkinds.ts";
 import type { TextSpec } from "../operation/textfont.ts";
 import { textOutline, contourPoints } from "../operation/textfont.ts";
+import { outlineText } from "./engine.ts";
 
 export type ToolKind = "rect" | "circle" | "polygon" | "line" | "arc" | "spline" | "cam" | "trim" | "construction" | "gear" | "model" | "text";
 /** The Text tool (`dec_feature_text`): what was typed in its question (the words, the font, the height of a capital letter in mm, the angle in degrees); the next click on a plane or a flat face puts the text there. `over`: before the first click, outside a sketch, the surface under the pointer (the picture of the text is shown on it). `editing`: a text that is there already is being put somewhere else on its plane. */
@@ -1220,6 +1221,12 @@ export function finish(scene: Scene, t: Tool): Finished | null {
   return { command: d.command, select: d.lines }; // (a line that ends at a corner of the body is held to it, `in_310`)
 }
 
+/** The outline a flat face has now, kept with a sketch plane made on it (`dec_split_face_both_pieces`). */
+function outlineSaid(pl: Plane): { faceOutline?: string } {
+  const faceOutline = outlineText(pl.mesh, normalOfPlane(pl));
+  return faceOutline ? { faceOutline } : {};
+}
+
 /** A drawn copy of a plane that is a face of the body (or any plane that is not already drawn or world), so a sketch on it does not depend on the body's name staying the same. */
 export function planeForDrawing(scene: Scene, planeRef: Ref): { plane: Ref; command: Command | null } {
   const pl = scene.parts[planeRef];
@@ -1229,7 +1236,7 @@ export function planeForDrawing(scene: Scene, planeRef: Ref): { plane: Ref; comm
   const same = Object.values(scene.parts).find((p) => p.kind === "plane" && p.origin === "drawn" && dist(p.at, pl.at) < 1e-6 && dist(p.u, pl.u) < 1e-6 && dist(p.v, pl.v) < 1e-6 && p.body === (owner || undefined) && (!pl.stable || !p.face || p.face === pl.stable || (pl.kind === "plane" && !!pl.stableAlso?.includes(p.face))) && (!p.face || !p.faceCuts || (pl.cuts ?? []).every((c) => p.faceCuts!.includes(c)))); // (a plane made before the face was divided stands for the whole face: a sketch on one piece of it is on a plane of its own, `dec_split_face_both_pieces`) (a plane drawn for another face of the same body that lies in the same plane is not this face's: a second boss's sketch followed the first, `in_3037`, item 6c)
   if (same) return { plane: same.ref, command: null };
   const ref = drawnRef(nextId(scene, "p"));
-  return { plane: ref, command: { type: "addPart", part: { ref, kind: "plane", origin: "drawn", plane: null, movable: false, at: pl.at, u: pl.u, v: pl.v, onBody: true, ...(owner ? { body: owner } : {}), ...(pl.stable ? { face: pl.stable, faceCuts: pl.cuts ?? [] } : {}) } } };
+  return { plane: ref, command: { type: "addPart", part: { ref, kind: "plane", origin: "drawn", plane: null, movable: false, at: pl.at, u: pl.u, v: pl.v, onBody: true, ...(owner ? { body: owner } : {}), ...(pl.stable ? { face: pl.stable, faceCuts: pl.cuts ?? [], ...outlineSaid(pl) } : {}) } } };
 }
 
 /**
