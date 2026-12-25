@@ -792,6 +792,11 @@ export function createView(host: HTMLElement) {
     renderer.setSize(w, h);
     pen.setSize(w, h);
   }
+  /** The browser's own name for what draws the picture (empty when it gives none): read only when drawing is found slow (`dec_speed_check`). */
+  function graphicsName(): string {
+    const gl = renderer.getContext(), ext = gl.getExtension("WEBGL_debug_renderer_info");
+    return String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? "");
+  }
   /** The look that follows Settings (`in_3034`): the picture's sharpness (light graphics draw one pixel to a screen pixel) and the colour behind the model (the theme's). */
   function applyDisplay(): void {
     renderer.setPixelRatio(settings.view.lightGraphics ? 1 : Math.min(window.devicePixelRatio, 2));
@@ -889,5 +894,5 @@ export function createView(host: HTMLElement) {
     return ray.intersectObject(faces)[0]?.faceIndex ?? null;
   }
 
-  return { setDoctor, doctorPick, applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setBodyColors, setThin, setClash, setCutGhosts, setFitGhosts, setStandIns, setOpening, setSketchThrough, setSketchInk, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
+  return { setDoctor, doctorPick, graphicsName, applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setBodyColors, setThin, setClash, setCutGhosts, setFitGhosts, setStandIns, setOpening, setSketchThrough, setSketchInk, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
 }
