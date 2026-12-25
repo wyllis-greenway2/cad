@@ -15008,3 +15008,8 @@ Answering "Should I leave the size alone until you have tested it on a real phon
 Answering "Should I build cutting along a line drawn all the way round the part?" (asked after "can we just have it cut to whatever profile you draw across the surface?").
 
 > Build the all-round cut
+
+## in_3560 — 2026-12-25 — preference
+Sent with a picture of a carved square panel.
+
+> Okay how do I try the pattern and symmetry tools etc? See I would expect that it could pick up a repeating pattern of square flowers here, and that there is symmetry in the floral pattern etc. Ideally it could get real useful patterns out of here like a perfect square flower pattern I could use to cut replicas, or the real floral shape enclosed as a profile of a perfect floral shape. How can we solve problems like this? maybe it would have a knob similar to the clean knob on parts that tries to imagine what perfect things exist in the noise? for example here it has a pattern repeating many many times across the part, maybe it could sample different pieces of many of them to assemble a more complete whole? What are some realistic ways we could extract information out of an image like this such that a person might be able to actually replicate the part that is shown in the image?
