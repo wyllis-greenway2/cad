@@ -70,23 +70,41 @@ export function createAutosave(store: Store | null, opts: { delayMs?: number; no
   };
 }
 
-/** The kept project without the step that the page stopped on: its commands (and the ones that change it) are taken out of the file's list and of the project's, and the cursor is moved back by the ones taken out before it. The text as it was when the step cannot be found. */
+/** The kept project without the step that the page stopped on: the command that put the step in is taken out whole, a batch with everything done with it (the sketches a move carries, a mate's record, the faces pushed together: as one
+ *  Ctrl+Z takes it back), and so is every later command, or part of a batch, that changes the step; from the file's list and the project's, with the cursor, the `order` and the `failed` places of that list. The text as it was when the step
+ *  cannot be found. The mark is the kernel's operation, `x_<step>`, with `.<k>` or `_…` after it for a further body or a copy of the same step. */
 export function withoutStep(text: string, opId: string): { text: string; step: string | null } {
-  const step = /^x_([A-Za-z]+_\d+)/.exec(opId)?.[1] ?? null;
+  const step = /^x_([A-Za-z]+_\d+[A-Za-z0-9]*)/.exec(opId)?.[1] ?? null;
   if (!step) return { text, step: null };
+  interface Holder { commands?: unknown[]; cursor?: number; order?: unknown; failed?: unknown }
   try {
-    const j = JSON.parse(text) as { commands?: unknown[]; cursor?: number; project?: { commands?: unknown[]; cursor?: number } };
-    const mine = (c: unknown): boolean => { const o = c as { type?: string; id?: string; step?: { id?: string } }; return (o.type === "addStep" && o.step?.id === step) || o.id === step; };
-    const cut = (holder: { commands?: unknown[]; cursor?: number }): number => {
-      if (!Array.isArray(holder.commands)) return 0;
-      const cursor = typeof holder.cursor === "number" ? holder.cursor : holder.commands.length;
-      const gone = holder.commands.slice(0, cursor).filter(mine).length;
-      holder.commands = holder.commands.filter((c) => !mine(c));
-      if (typeof holder.cursor === "number") holder.cursor = cursor - gone;
-      return gone;
+    const j = JSON.parse(text) as Holder & { project?: Holder };
+    let found = false;
+    type Made = { type?: string; id?: string; step?: { id?: string }; commands?: unknown[]; ids?: unknown; before?: unknown };
+    const puts = (c: unknown): boolean => { const o = c as Made; return o.type === "batch" && Array.isArray(o.commands) ? o.commands.some(puts) : o.type === "addStep" && o.step?.id === step; };
+    /** The command without what changes the step, or null when nothing of it is left. */
+    const without = (c: unknown): unknown => {
+      const o = c as Made;
+      if (o.id === step) return null;
+      // (a move of steps in History that names it would be refused: the others are still moved, unless they were put before this one)
+      if (o.type === "moveSteps" && Array.isArray(o.ids) && (o.ids.includes(step) || o.before === step)) { const ids = o.ids.filter((x) => x !== step); return ids.length && o.before !== step ? { ...o, ids } : null; }
+      if (o.type !== "batch" || !Array.isArray(o.commands)) return c;
+      const left = o.commands.map(without).filter((x) => x !== null);
+      return left.length ? { ...o, commands: left } : null;
     };
-    const n = cut(j) + (j.project ? cut(j.project) : 0);
-    return n ? { text: JSON.stringify(j), step } : { text, step: null };
+    const cut = (holder: Holder): void => {
+      if (!Array.isArray(holder.commands)) return;
+      const made = holder.commands.map((c) => { if (!puts(c)) return without(c); found = true; return null; });
+      /** where each command that stays stood in the list */
+      const kept = made.flatMap((c, i) => (c === null ? [] : [i]));
+      holder.commands = kept.map((i) => made[i]);
+      if (typeof holder.cursor === "number") { const cursor = holder.cursor; holder.cursor = kept.filter((i) => i < cursor).length; }
+      if (Array.isArray(holder.order)) { const order = holder.order as unknown[]; holder.order = kept.map((i) => order[i]); }
+      if (Array.isArray(holder.failed)) { const failed = new Set(holder.failed as unknown[]); holder.failed = kept.flatMap((i, now) => (failed.has(i) ? [now] : [])); }
+    };
+    cut(j);
+    if (j.project) cut(j.project);
+    return found ? { text: JSON.stringify(j), step } : { text, step: null };
   } catch { return { text, step: null }; }
 }
 

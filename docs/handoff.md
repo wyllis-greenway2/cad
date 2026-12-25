@@ -11008,3 +11008,27 @@ The corner step of the last fix broke pulls on the restored tab washer; a corner
 ## Handoff 3041 — 2026-12-25
 
 `in_3481`: targeted check of the three naming mends at `376b38c2`: unit tests and typecheck, then the three cases in a page. The mends pass. One wrong assertion in the new `test/splitpick.test.ts` corrected. `anchorfollow` (1) and `booleanmarks` (2) still fail, older than the mends; another session is on them. Details at the top of the roadmap. No app code changed; commits after `376b38c2` not tested.
+
+## Handoff 3042 — 2026-12-25
+
+`in_3483`: all 229 niches given a specific job, scores and an angle in `docs/business/niche_pain.md`; the leading 22 challenged and mostly marked down. Search summaries only; nothing decided; no app code, no tests; `check_docs` run.
+
+## Handoff 3043 — 2026-12-25
+
+`in_3485`: the 229 jobs grouped into shared pain points, ordered by the size of the underserved groups (end of `niche_pain.md`). Guesses; nothing decided; no app code, no tests; `check_docs` run.
+
+## Handoff 3044
+`in_3486`: the splitter tested and compared with other tools; no code changed. **Run:** node scripts driving the screen's own intents and the kernel (not kept in the repository) on a box plate, a thin plate, L and U shapes, tubes, a disc with a hole, a cylinder, a mesh sphere: grid and slices, piece sizes, volume against dowel holes, STL edges (4 exports, none open), reopen from project text, Update after a model change. No unit tests exist for the split screen. **Not run:** the other tools themselves (compared from their docs and users' reports), a touch screen, a printed fit. Faults pinned in `docs/roadmap.md`; the owner is asked which to mend.
+
+## Handoff 3045 — 2026-12-25
+
+`in_3487`, overnight naming run, stage 1: mended the two pinned naming faults and the fillet that rounded a kept cutter. Related unit tests pass (one file at a time), typecheck, i18n, words, docs. No page check. Next: warnings for silent guesses.
+
+## Handoff 3046 — 2026-12-25
+
+The owner asked to try Scan part on pictures from online. Allowed `commons.wikimedia.org` and `upload.wikimedia.org` in environment `cad` (approved on the card). Ran it in a browser: it works end to end, no page errors; results and faults in `dec_scan_part` and `docs/roadmap.md`. Nothing mended yet. Wikimedia refused further downloads under its robot policy.
+
+
+## Handoff 3047 — 2026-12-25
+
+Overnight run (`in_3484`), wave 1, and the owner's answers to 30 questions (`in_3488`). Four faults mended, each reviewed by a second agent, merged into `claude/exciting-ptolemy-rdfums`: restore after a stopped step and a file's saved view; inch units in gear, cam, model and clearance boxes; a sketch drifting off a pushed face on reopen; silent wrong shapes beside a tangent line. A missing translation from the file doctor work added. On the merged code: typecheck, layers, check_i18n, check_words, check_docs pass and 103 related unit tests pass; the full suite was not run. Left and choices: `docs/roadmap.md` "Now" and `docs/reviews/overnight_choices_2026-12-25.md`. Next: wave 2 builds the approved answers.

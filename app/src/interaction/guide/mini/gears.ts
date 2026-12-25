@@ -8,7 +8,8 @@ import type { GearRecord } from "../../../operation/gearscene.ts";
 import { meshWith } from "../../../operation/mesh.ts";
 import { crownShaft } from "../../../operation/crown.ts";
 import { nextId } from "../../../operation/scene.ts";
-import { armTool, editGearTool, editPlanetaryTool, gearFields, meshGearTool, type GearVariant, type GearState, type GearKey } from "../../tools.ts";
+import { armTool, editGearTool, editPlanetaryTool, gearFields, isGearLength, meshGearTool, type GearVariant, type GearState, type GearKey } from "../../tools.ts";
+import { typedLength } from "../../../shared/units.ts";
 import { run, scene, type Session } from "../../session.ts";
 
 // ---- practice models ----
@@ -51,11 +52,14 @@ const changingSet = editPlanetaryTool({ id: "q_0", plane: XY, at: [0, 0, 0], spe
 /** one number to type: its key in the box, what is typed, the tag's title and words */
 type Num = readonly [key: GearKey, value: string, title: string, say: string];
 const boxOf = (g: GearState, key: GearKey): string => `input[data-guide-field="${gearFields(g).findIndex((f) => f.key === key)}"]`; // i18n:ok a selector
-const isTyped = (f: Facts, key: GearKey, value: string): boolean => Number(f.gearBox?.typed[key]) === Number(value);
+const isTyped = (f: Facts, g: GearState, key: GearKey, value: string): boolean => {
+  const typed = f.gearBox?.typed[key] ?? "";
+  return isGearLength(g, key) ? Math.abs((typedLength(typed) ?? Infinity) - Number(value)) < 0.001 : Number(typed) === Number(value);
+};
 /** the box is open on a gear that stands somewhere */
 const open = (icon: string) => (f: Facts): boolean => inBar(f, icon) && !!f.gearBox && f.toolPoints > 0;
 function typeSteps(g: GearState, nums: readonly Num[], ready: (f: Facts) => boolean): Step[] {
-  return nums.map(([key, value, title, say]) => ({ id: `type-${key}`, title, say, how: "click", when: (f: Facts) => ready(f) && !isTyped(f, key, value), target: [{ dom: [boxOf(g, key)] }] }));
+  return nums.map(([key, value, title, say]) => ({ id: `type-${key}`, title, say, how: "click", ...(isGearLength(g, key) && Number(value) !== 0 ? { mm: [value] } : {}), when: (f: Facts) => ready(f) && !isTyped(f, g, key, value), target: [{ dom: [boxOf(g, key)] }] }));
 }
 const CREATE = { dom: ['[data-guide-part="boxCreate"]'] } as const;
 const createStep = (when: (f: Facts) => boolean, say = "Click Create.", title = "Make it"): Step => ({ id: "create", title, say, how: "click", when, target: [CREATE] });

@@ -371,9 +371,9 @@ export function rebindAnchors(scene: Scene): { scene: Scene; lost: string[]; /**
       const { [ref]: _old, ...rest } = anchors;
       anchors = { ...rest, [best.ref]: follow(best.ref, kept) }; // (the description stays the one it was made with, but for its direction: the next change is judged against it)
     }
-    return parts === rel.parts ? rel : { ...rel, parts, anchors, ...(params ? { params } : {}) };
+    return parts === rel.parts && anchors === rel.anchors ? rel : { ...rel, parts, anchors, ...(params ? { params } : {}) }; // (a new piece number alone is kept too: the next change of the body is followed by it)
   });
-  return { scene: relations.some((r, i) => r !== scene.relations[i]) ? { ...scene, relations } : scene, lost, moved: new Set(relations.flatMap((r, i) => (r !== scene.relations[i] ? [r.id] : []))) };
+  return { scene: relations.some((r, i) => r !== scene.relations[i]) ? { ...scene, relations } : scene, lost, moved: new Set(relations.flatMap((r, i) => (r.parts !== scene.relations[i]!.parts ? [r.id] : []))) };
 }
 
 /**

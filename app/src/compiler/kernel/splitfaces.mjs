@@ -7,6 +7,24 @@
 /** What is said of a sketch a step is made from when `unsure` (below): it goes with the piece that has the face's name, which may not be the one it was drawn on. */
 export const UNSURE_SKETCH = "a cut added earlier in the history divided this face again: check which piece the sketch is on";
 
+/** What is said of a step or a sketch saved with the name a pocket's floor had when it took its kept cutter's face name (`turnedBack`). */
+export const TURNED_BACK = "this face was saved under an older name: check it is the one you meant";
+
+/**
+ * A step or a sketch made while the floor of a pocket went by the name of its kept cutter's end face (before `in_3487`): the name is now on the cutter's own face, which looks the other way from the face the step was
+ * made on (`n`), and the floor is `<step>:back:<name>`. That face's name, or null when the name still faces the step's way or there is not exactly one such face. The face must be on the body the step says (`of`),
+ * or in the plane the step saw it (through `at`): a step really made on the cutter's face is not moved to a floor elsewhere. To be said as not sure (`TURNED_BACK`).
+ */
+export function turnedBack(names, name, n, at, of) {
+  const all = names ?? [];
+  const own = all.find((m) => m.name === name) ?? all.find((m) => m.also?.includes(name));
+  if (!own || own.kind || !n || along(own.n, n) > -1 + 1e-6 || (of !== undefined && own.body === of)) return null;
+  const seen = (m) => (of !== undefined ? m.body === of : !!at && Math.abs(along(n, [m.c[0] - at[0], m.c[1] - at[1], m.c[2] - at[2]])) <= 1e-4);
+  const ends = [name, own.name].map((x) => `:back:${x.replaceAll("|", "+")}`);
+  const back = all.filter((m) => !m.kind && along(m.n, n) > 1 - 1e-6 && seen(m) && [m.name, ...(m.also ?? [])].some((x) => ends.some((e) => x.endsWith(e))));
+  return back.length === 1 ? back[0].name : null;
+}
+
 /**
  * The faces a step on the face `name` acts on. `names`: the face names of the body; `cuts`: the ops that had divided the face when it was picked; `order`: op id -> its place in the graph. The face the body has
  * by that name, and every piece an op not in `cuts` has divided from it since. `unsure`: such an op runs before one of `cuts` (a cut put earlier in the history of an already divided face), so which picked

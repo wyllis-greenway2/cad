@@ -48,8 +48,8 @@ import { reshape } from "./reshape.mjs";
 import { findCrossing } from "./selfcross.mjs";
 import { stage, beginStages, endStages } from "./stages.mjs";
 import { fuseMany, deepCopy, watchRounds, recordLineage, clearLineage, lineageOf } from "./booleans.mjs"; // (the library's fuse, cut and intersect, made once instead of twice)
-import { piecesOf, pieceUnder, UNSURE_SKETCH } from "../splitfaces.mjs";
-import { clearNameCaches, turnedAbout, nameFaces, surfacesOf, refOfName, namedEdgeRefs, figureRoles, edgeEnds, edgeRoles, shellRoles, combineRoles, revolveRoles, loftRoles, sweepRoles, sweptRoles, endTangent, creaseOf } from "./facenames.mjs";
+import { piecesOf, pieceUnder, turnedBack, TURNED_BACK, UNSURE_SKETCH } from "../splitfaces.mjs";
+import { clearNameCaches, turnedAbout, nameFaces, surfacesOf, refOfName, namedEdgeRefs, turnedBackEdge, figureRoles, edgeEnds, edgeRoles, shellRoles, combineRoles, revolveRoles, loftRoles, sweepRoles, sweptRoles, endTangent, creaseOf } from "./facenames.mjs";
 import { lumpsOf, lumpAt, lumpOf, lumpsByName, trackBodies, moveMarkers, cameFrom, box as boxOf, quickBox, solidKey, BOX_SLACK } from "./bodies.mjs";
 
 /** The imported solids scaled about the origin by `op.scale` and then placed: `op.place` "center" brings the middle of their box to the origin, "floor" brings the middle of the box to the z axis and the bottom to z = 0 (a part that sits on the build plate). */
@@ -941,6 +941,9 @@ function revolvedArcs(items, axis, at) {
 
 /** The area of a face, or NaN when the kernel cannot say. */
 function faceArea(f) { try { return measureArea(f); } catch { return NaN; } }
+/** A face of next to no area (under a thousandth of a mm2): a ring or a strip a millionth wide, left where two walls that should be one are a hair apart. */
+const NO_AREA = 1e-3;
+function hasNoAreaFace(shape) { try { return facesOf(shape).some((f) => faceArea(f) < NO_AREA); } catch { return false; } }
 
 /** How near a tilted wall's recorded axis must be to a round face's own for the face's to be taken (`ownAxis`): `along`, one less the cosine between them; `off`, the recorded centre's distance from the face's axis in mm. The same as `findCylinder` allows once the body is turned. */
 const WALL_AXIS = { along: 1e-6, off: 1e-3 };
@@ -1672,7 +1675,7 @@ function figurePoints(op, ctx) {
 const OPS = {
   sketch(op, ctx) {
     const p = (k) => resolve(op[k], ctx.params);
-    let drawing, drawingAlt = null;
+    let drawing, drawingAlt = null, drawingExact = null;
     if (op.shape === "rect") drawing = drawRectangle(p("w"), p("d"));
     else if (op.shape === "rounded_rect") drawing = drawRoundedRectangle(p("w"), p("d"), p("r"));
     else if (op.shape === "circle") drawing = drawCircle(p("radius"));
@@ -1707,14 +1710,24 @@ const OPS = {
         for (let i = 0; i < ap.length; i++) { const end = ap[(i + 1) % ap.length]; if (i === ap.length - 1) pa = am[i] ? pa.threePointsArcTo(end, am[i]).close() : pa.close(); else pa = am[i] ? pa.threePointsArcTo(end, am[i]) : pa.lineTo(end); }
         drawingAlt = pa;
       }
+      // the same figure with the middles of its arcs exactly on the body's rims: what it is made of when the plain one leaves a face of no area where it is joined
+      if (op.midsOnRim) {
+        const em = op.midsOnRim;
+        try { // (it is only a second choice: a figure the pen refuses this way is still made the plain way)
+          let pe = draw(pts[0]);
+          for (let i = 0; i < pts.length; i++) { const end = pts[(i + 1) % pts.length]; if (i === pts.length - 1) pe = em[i] ? pe.threePointsArcTo(end, em[i]).close() : pe.close(); else pe = em[i] ? pe.threePointsArcTo(end, em[i]) : pe.lineTo(end); }
+          drawingExact = pe;
+        } catch { drawingExact = null; }
+      }
     }
     else throw new Error(`unknown sketch shape ${op.shape}`);
     if (op.at) {
       const [x, y] = resolve(op.at, ctx.params);
       drawing = drawing.translate(x, y);
       if (drawingAlt) drawingAlt = drawingAlt.translate(x, y);
+      if (drawingExact) drawingExact = drawingExact.translate(x, y);
     }
-    const other = drawingAlt ? { drawingAlt, sidesAlt: op.alt.sides } : {};
+    const other = { ...(drawingAlt ? { drawingAlt, sidesAlt: op.alt.sides } : {}), ...(drawingExact ? { drawingExact } : {}) };
     // op.frame = { origin, xDir, normal }: an explicit plane (e.g. a face of the body); otherwise the named base plane
     if (op.frame) {
       // a sketch drawn on a face of the body goes where that face is now (`dec_normal_cad_sketches` stage 6, `in_1975`): the face is found by its lasting name on the body as it is before this step, and when it has
@@ -1727,8 +1740,9 @@ const OPS = {
         // (`op.on.via`, `dec_feature_feature_repeat`, `in_2704`: the sketch of a feature placed again by a repeat. Its face is the face of the feature it copies, so the face is looked for with that feature's own
         // plane (`via.origin`, `via.normal`), and what the face moved by is carried to this copy's place by the repeat's own turn or reflection (`via.turn`, row by row); what is said back is the feature's own move)
         const via = op.on.via ?? null;
-        let found = refOfName(names, op.on.name), apart = false, unsure = false, inferred = false, stay = false;
         const n = via ? via.normal : op.frame.normal, from = via ? via.origin : origin;
+        const renamed = turnedBack(names, op.on.name, n, from); // (a pocket floor saved under its old name)
+        let found = refOfName(names, renamed ?? op.on.name), apart = false, unsure = false, inferred = false, stay = false;
         // (the face in pieces, `dec_split_face_both_pieces`: level with each other they are one plane and the sketch goes with it; else it has no one plane to go with, stays, and says so)
         if (op.on.cuts && names) {
           const got = piecesOf(names, op.on.name, op.on.cuts, ctx.order), pieces = got.faces.map((m) => refOfName([m], m.name));
@@ -1758,6 +1772,7 @@ const OPS = {
             const xs = xDir.map((v, k) => v - along * fn[k]), xl = Math.hypot(...xs);
             if (xl > 0) { origin = origin.map((v, k) => v + off * fn[k]); xDir = xs.map((v) => v / xl); normal = fn; }
           }
+          if (renamed) doubt = TURNED_BACK;
           if (unsure || inferred) doubt = UNSURE_SKETCH;
         } else if (names) adrift = found ? "turned" : "gone";
       }
@@ -1896,7 +1911,7 @@ const OPS = {
       // the sketch's plane moved `back` against the way it is extruded (a named plane takes an offset along its normal; a plane of its own is moved along its normal)
       const sketch = (h) => {
         const q = ctx.get(h, "sketch");
-        const drawing = alt && h === profile && q.drawingAlt ? q.drawingAlt : q.drawing;
+        const drawing = alt === "exact" && q.drawingExact ? q.drawingExact : alt && h === profile && q.drawingAlt ? q.drawingAlt : q.drawing;
         if (typeof q.plane === "string") return drawing.sketchOnPlane(q.plane, (q.origin ?? 0) - dir * back);
         const z = q.plane.zDir;
         return drawing.sketchOnPlane(back ? q.plane.translate(-dir * back * z.x, -dir * back * z.y, -dir * back * z.z) : q.plane, q.origin);
@@ -1907,7 +1922,7 @@ const OPS = {
       const lean = op.slant && (op.slant[0] || op.slant[1]) ? { extrusionDirection: [op.slant[0], op.slant[1], 1] } : undefined;
       const reach = lean ? Math.hypot(op.slant[0], op.slant[1], 1) : 1;
       let solid = lean ? sk0.extrude((d + dir * back) * reach, lean) : sk0.extrude(d + dir * back);
-      if (ctx.roleFigs && (alt || !ctx.roleFigs.has(profile))) ctx.roleFigs.set(profile, safeRoles(ends0, d, alt ? ctx.get(profile, "sketch").sidesAlt : ctx.get(profile, "sketch").sides, profile === op.profile)); // (the roles of its faces by the sketch's own edges, worked out from the prism made here: `dec_stable_reference_mechanism`)
+      if (ctx.roleFigs && (alt || !ctx.roleFigs.has(profile))) ctx.roleFigs.set(profile, safeRoles(ends0, d, alt === true ? ctx.get(profile, "sketch").sidesAlt : ctx.get(profile, "sketch").sides, profile === op.profile)); // (the roles of its faces by the sketch's own edges, worked out from the prism made here: `dec_stable_reference_mechanism`)
       for (const h of holes ?? []) { const skh = sketch(h); const endsH = ctx.roleFigs && !ctx.roleFigs.has(h) ? edgeEnds(skh) : null; const sh = lean ? skh.extrude((d + dir * back) * reach, lean) : skh.extrude(d + dir * back); if (endsH) ctx.roleFigs.set(h, safeRoles(endsH, d, ctx.get(h, "sketch").sides, false)); solid = solid.cut(sh); } // figures drawn inside this one are holes in it
       return solid;
     };
@@ -1940,6 +1955,17 @@ const OPS = {
     // `in_2531`), the piece is made of that drawing and joined; the first answer stands if that is no better. The walls' names are then the other drawing's.
     const orWithCorner = (join) => {
       const first = join(solid);
+      // a face of no area was left under the piece (its arcs a millionth off the body's round wall): made again with the arcs exactly on the rim, and taken only if that is sound and has none
+      let exact = false;
+      try { exact = !!ctx.get(op.profile, "sketch").drawingExact && !(op.also ?? []).length && !op.slant; } catch { exact = false; }
+      if (exact && hasNoAreaFace(first.shape)) {
+        const before = ctx.roleFigs ? ctx.roleFigs.get(op.profile) : null;
+        try {
+          const better = join(prism(op.profile, op.holes, dist, 0, "exact"));
+          if (isValidSolid(better.shape) && !hasNoAreaFace(better.shape)) return better;
+        } catch { /* the first answer stands */ }
+        if (ctx.roleFigs && before) ctx.roleFigs.set(op.profile, before);
+      }
       let can = false;
       try { can = !!ctx.get(op.profile, "sketch").drawingAlt && !(op.also ?? []).length && !op.slant; } catch { can = false; }
       if (!can) return first;
@@ -5398,6 +5424,17 @@ function sameOfStep(op, ctx) {
   } catch { /* (the step says why itself, as before) */ }
   return null;
 }
+/** The one body the faces named by the lines of a round or a chamfer are on (each line `A|B`, each face saying its body); null when they do not say, or say two. */
+function bodyOfLines(op, ctx, from) {
+  if (op.type !== "edgeMod") return null;
+  try {
+    const faces = from.faceNames ?? [], of = new Set();
+    for (const r of linesOfStep(op, ctx)) for (const side of (r.name ?? "").replace(/#\d+$/, "").split("|")) of.add((faces.find((m) => m.name === side) ?? faces.find((m) => m.also?.includes(side)))?.body);
+    return of.size === 1 ? [...of][0] ?? null : null;
+  } catch { return null; }
+}
+/** What is said of a round or a chamfer whose lines two bodies have in the same place, when the step does not say for certain which one. */
+const TWO_BODIES_LINE = "two bodies have this edge in the same place: check which one was changed";
 /** Which way the faces of `solid` that the line `ref` lies between face at the line's middle (outward, sorted, written as in an edge's signature); empty when the solid has no such line. */
 function sidesOfLine(solid, ref) {
   const edge = edgesOf(solid).find((e) => edgeMatches(e, ref));
@@ -5480,6 +5517,25 @@ function namedOnBody(op, ctx, results) {
     }
   } catch { /* (the step says why itself, as before) */ }
   return op;
+}
+/**
+ * A step saved while the floor of a pocket went by its kept cutter's face name (`turnedBack`): the step with its faces and lines named as the body names them now, and whether anything was renamed, which is said
+ * (`TURNED_BACK`). `op` itself when nothing was.
+ */
+function namedNow(op, results) {
+  const from = op.target ? results.get(op.target)?.value : null;
+  if (from?.kind !== "solid" || !from.faceNames) return { op, renamed: false };
+  let renamed = false;
+  const one = (r) => {
+    if (!r?.name) return r;
+    const name = r.mid ? turnedBackEdge(from.edgeNames, r) : turnedBack(from.faceNames, r.name, r.n, r.point, op.ofBody);
+    if (!name) return r;
+    renamed = true;
+    return { ...r, name };
+  };
+  const out = { ...op };
+  for (const k of ["ref", "refs", "keep", "face"]) if (op[k] && typeof op[k] === "object") out[k] = Array.isArray(op[k]) ? op[k].map(one) : one(op[k]);
+  return renamed ? { op: out, renamed } : { op, renamed };
 }
 /** Where the face or the lines a step names by lasting names are in the whole model now, for choosing its body (`run`; first for a step that says its body, `in_2803`, after review, and since `in_3037` for any step with names); null when it names none that way or they cannot be read. */
 function placesNow(op, ctx) {
@@ -5576,9 +5632,21 @@ function runOn(op0, ctx, results) {
     const same = own >= 0 && !face ? sameOfStep(op, ctx) : null;
     const alike = same ? alikeOfStep(op, ctx) : null;
     const fit = face ? faceFit(face) : wall ? wallFit(wall) : undefined;
-    const here = lumpAt(from.shape, probes[0], fit, own, same, alike);
+    let here = lumpAt(from.shape, probes[0], fit, own, same, alike);
+    // (a kept cutter and the pocket it cut have their edges in the same place, and the place alone took either: the lines' names say which body they are on. A step that says another body than its names keeps
+    // to what it says; where it does not say both ways alike, that is said)
+    let byName = false, twice = false;
+    const named = here ? bodyOfLines(op, ctx, from) : null, there = named !== null ? lumpOf(from.shape, from.markers, named) : null;
+    if (there) {
+      const has = sameOfStep(op, ctx);
+      if (has && has(there.lump) === 0 && from.markers.some((m) => { const other = m.id === named ? null : lumpOf(from.shape, from.markers, m.id); return other && other.index !== there.index && has(other.lump) === 0; })) {
+        if (here.index !== there.index && (!op.ofBody || op.ofBody === named)) { here = there; byName = true; }
+        twice = op.ofBody ? op.ofBody !== named : byName; // (not where the place and the names agree)
+      }
+    }
+    const said2 = (value) => (twice && value.kind === "solid" ? { ...value, doubt: allDoubts([TWO_BODIES_LINE, value.doubt]) } : value);
     // (only when everything the step names is in that one body: edges of two bodies are rounded together, on the whole shape)
-    if (here && (face || wall || probes.every((p) => lumpAt(from.shape, p, undefined, own, same, alike)?.lump.hashCode === here.lump.hashCode))) {
+    if (here && (byName || face || wall || probes.every((p) => lumpAt(from.shape, p, undefined, own, same, alike)?.lump.hashCode === here.lump.hashCode))) {
       const only = { ...ctx, get: (id, kind) => (id === op.target ? { kind: "solid", shape: here.lump.clone(), markers: [] } : ctx.get(id, kind)) };
       op = apartScale(op, from, here.index);
       const value = OPS[op.type](op.together ? { ...op, together: undefined } : op, only);
@@ -5592,9 +5660,9 @@ function runOn(op0, ctx, results) {
       // not always say: of two bodies in the same place both points are in both, and where a pull made the body so much lower that its old middle is outside it, that point is in the other body, which
       // took its name. A step that does not say its body, every one saved before, names the bodies by their points as it did, that fault included.)
       const lumps = lumpsOf(from.shape);
-      const pins = own >= 0 && here.index === own ? from.markers.flatMap((m) => {
-        if (!Number.isInteger(m.lump) || m.lump === own || !lumps[m.lump] || solidKey(lumps[m.lump]) !== m.key) return [];
-        return [{ id: m.id, key: solidKey(rest[m.lump - (m.lump > own ? 1 : 0)]) }];
+      const pins = byName || (own >= 0 && here.index === own) ? from.markers.flatMap((m) => {
+        if (!Number.isInteger(m.lump) || m.lump === here.index || !lumps[m.lump] || solidKey(lumps[m.lump]) !== m.key) return [];
+        return [{ id: m.id, key: solidKey(rest[m.lump - (m.lump > here.index ? 1 : 0)]) }];
       }) : [];
       const said = pins.length ? { pins } : {};
       // (the one body is cut away whole: the others stay; they went with it, `in_270`, `in_2689`. `gone` is the name of the body that went, so that its marker is not handed on: with it, the one body left took the name of
@@ -5602,7 +5670,7 @@ function runOn(op0, ctx, results) {
       if (value.kind === "empty" && rest.length) { const gone = from.markers.find((m) => m.lump === here.index)?.id; return doubted({ kind: "solid", shape: makeCompound(rest), ...(gone ? { gone } : {}), ...said, ...(value.through !== undefined ? { through: value.through } : {}), ...(value.walls ? { walls: value.walls } : {}), note: "this cut one body away whole; the other bodies stay", ...(value.doubt ? { doubt: value.doubt } : {}) }); }
       // (`worked`: the one body this step was made on, the others being as they were: for the names of the faces, `nameFaces`)
       const worked = from.markers.find((m) => m.lump === here.index)?.id;
-      return value.kind === "solid" ? doubted({ ...value, ...said, ...(worked !== undefined ? { worked } : {}), shape: makeCompound([...rest, ...lumpsOf(value.shape)]) }) : value;
+      return value.kind === "solid" ? said2(doubted({ ...value, ...said, ...(worked !== undefined ? { worked } : {}), shape: makeCompound([...rest, ...lumpsOf(value.shape)]) })) : value;
     }
   }
   return doubted(OPS[op.type](apartScale(op, from, null), ctx));
@@ -5927,7 +5995,8 @@ export function compile(graph, quick = false, enough = null) {
       const freshRoles = () => (graph.names && (op.type === "extrude" || op.type === "revolve" || op.type === "loft" || op.type === "sweep") ? new Map() : null);
       ctx.roleFigs = freshRoles();
       if (!quick && failed.has(key)) { kernelStats.failuresKept++; throw failed.get(key); } // (found out before, from the same body and the same numbers)
-      const said = namedOnBody(op, ctx, results); // (the step as it reads on the body it says it is on: `op` itself for every step but one made on two faces in the same place, `in_2803`)
+      const now = namedNow(op, results); // (a pocket floor saved under its old name is named as the body names it now)
+      const said = namedOnBody(now.op, ctx, results); // (the step as it reads on the body it says it is on: `op` itself for every step but one made on two faces in the same place, `in_2803`)
       ctx.keptTool = ctx.asUsed = false;
       let value;
       // A kept prism is tried as it was built. A few cuts come out broken with it and whole with the one an earlier boolean has had (`ring-through`, depth 3.5): when a step that took a kept prism fails or comes
@@ -5957,6 +6026,7 @@ export function compile(graph, quick = false, enough = null) {
       }
       draftMade = { calls: 0, left: null };
       if (!quick) drafts.delete(key);
+      if (now.renamed && value.kind === "solid") value = { ...value, doubt: allDoubts([TURNED_BACK, value.doubt]) };
       const stagesOf = endStages();
       if (value.kind === "solid") {
         // which bodies the result has, by the markers of the body it was made from (moved with it if this was a move)

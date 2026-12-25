@@ -1,5 +1,6 @@
 // What a picked face measures, true and with its clearance (`dec_clearance_tool`, point 6): the diameter of a round face, the gap or thickness between two flat faces that face each other or back onto each other,
 // and for any other face how far it moves. Read from the triangles of the true body.
+import { lengthSetText, units } from "../shared/units.ts";
 import { t } from "../shared/i18n.ts";
 import { cross, dot, sub, normalize as unit, type Vec3 as V3 } from "../math/vec.ts";
 import type { Surface } from "./fitmesh.ts";
@@ -10,7 +11,7 @@ export interface Line {
 }
 export type Shape = { kind: "flat"; point: V3; normal: V3 } | { kind: "round"; diameter: number; hole: boolean } | { kind: "other" };
 
-const mm = (x: number): string => x.toFixed(2);
+const mm = (x: number): string => (units.system === "in" ? lengthSetText(x) : x.toFixed(2));
 /** "adds 0.20", "removes 0.20", "none" */
 const amountWords = (d: number): string => (d > 0 ? t("adds {0}", mm(d)) : d < 0 ? t("removes {0}", mm(-d)) : t("none"));
 

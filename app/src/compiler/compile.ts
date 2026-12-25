@@ -24,7 +24,7 @@ import { laterMotion, applyDir } from "../operation/frames.ts";
 import { normalOfPlane } from "../operation/part.ts";
 import { projectionRequests, withProjected, withProjections, projectionsOf, projectionOfPart } from "../operation/projection.ts";
 import type { Vec3 } from "../math/vec.ts";
-import { piecesOf, pieceUnder } from "./kernel/splitfaces.mjs";
+import { piecesOf, pieceUnder, turnedBack, TURNED_BACK } from "./kernel/splitfaces.mjs";
 import { sketchLabel } from "../operation/sketchnames.ts";
 import { sketchesOfStep } from "../operation/ownership.ts";
 
@@ -369,7 +369,7 @@ export function compile(scene: Scene, kernel: Kernel, second = false, /** how of
   // a projection whose curves changed and that a constraint or a dimension of the drawing is to: its lines are put where the body now has them before the drawing is solved again (`dec_feature_project_edges`).
   // Such a relation is a reference (`projectionReferences` in solve.ts): a sketch a step is built from is not held against it, so it moves with the line, and the model is then made again below, once.
   const follows = projected !== solved.scene && projected.relations.some((r) => r.parts.some((q) => !!projectionOfPart(projected, q)));
-  const again = bound.scene !== placed || follows ? solveScene(follows ? withProjections(bound.scene) : bound.scene, bound.moved) : null;
+  const again = bound.moved.size || follows ? solveScene(follows ? withProjections(bound.scene) : bound.scene, bound.moved) : null;
   const lostProjections = Object.fromEntries(projectionsOf(projected).flatMap((r) => (r.lost ? [[r.id, r.lost]] : [])));
   // a part a step was built from moved to follow its edge: the kernel was asked with it where it was, so the model is made again with it where it is now (once: the relations point at edges that are there)
   if (again && !second && (bound.moved.size || follows) && again.moves.some((m) => m.type === "movePart" && usedBySteps(again.scene).has(m.ref))) return compile(again.scene, kernel, true, rounds);
@@ -378,7 +378,7 @@ export function compile(scene: Scene, kernel: Kernel, second = false, /** how of
 }
 /**
  * The sketches drawn on a face that the kernel placed again where the face is now (`dec_normal_cad_sketches` stage 6, `in_1975`): their plane and what is drawn on it are put there in the scene too, so the drawing is
- * seen, picked and compared with the body where the body was made from it. Each drawn point is brought onto the plane's new place along the plane's facing, so one drawn after the face moved, already there, stays.
+ * seen, picked and compared with the body where the body was made from it. Each drawn point of a sketch on a face is brought onto its plane along the plane's facing, so one drawn after the face moved, already there, stays.
  * Worked out each time, kept nowhere: the stored drawing is as it was drawn.
  */
 function onFaces(scene: Scene, graph: KernelGraph, result: KernelResult): { scene: Scene; adrift: Record<string, "gone" | "turned" | "split">; doubts: Record<string, string> } {
@@ -403,14 +403,8 @@ function onFaces(scene: Scene, graph: KernelGraph, result: KernelResult): { scen
     const n = normalOfPlane(pl), v = applyDir(fwd, r.shift as unknown as Vec3);
     const by = (v[0] * n[0] + v[1] * n[1] + v[2] * n[2]) * fwd.k;
     if (Math.abs(by) < 1e-7) continue;
-    const d = pl.at[0] * n[0] + pl.at[1] * n[1] + pl.at[2] * n[2] + by;
     parts ??= { ...scene.parts };
     parts[pl.ref] = { ...pl, at: [pl.at[0] + n[0] * by, pl.at[1] + n[1] * by, pl.at[2] + n[2] * by] };
-    for (const p of Object.values(scene.parts)) {
-      if (p.kind !== "corner" || p.origin !== "drawn" || p.plane !== pl.ref) continue;
-      const k = d - (p.at[0] * n[0] + p.at[1] * n[1] + p.at[2] * n[2]);
-      if (Math.abs(k) > 1e-9) parts[p.ref] = { ...p, at: [p.at[0] + n[0] * k, p.at[1] + n[1] * k, p.at[2] + n[2] * k] };
-    }
   }
   // a sketch on a face that no step is made from yet has no operation in the kernel: it goes where the body as it is now has the face of that name (one a step is made from was placed, or left, by the kernel above)
   const asked = new Set<string>(graph.ops.flatMap((o) => { const on = (o as { on?: { plane: Ref } }).on; return on ? [on.plane] : []; }));
@@ -424,23 +418,32 @@ function onFaces(scene: Scene, graph: KernelGraph, result: KernelResult): { scen
     const pick = got ? pieceUnder(got, n, drawnPoints(scene, pl), 1e-4) : null;
     if (pick?.apart || (!pick?.follow && pieces.some((q) => Math.abs(height(q) - height(pieces[0]!)) > 1e-4 || q.n.some((v, k) => Math.abs(v - pieces[0]!.n[k]!) > 1e-6)))) { lose(pl.ref, "split"); continue; }
     if (pick?.stay) { doubt(); continue; }
-    const face = pick?.follow ? undefined : Object.values(scene.parts).find((f) => f.kind === "plane" && f.origin === "body" && f.stable === pl.face);
+    const renamed = turnedBack(result.faceNames, pl.face, n, pl.at); // (a pocket floor saved under its old name)
+    const want = renamed ?? pl.face;
+    const face = pick?.follow ? undefined : Object.values(scene.parts).find((f) => f.kind === "plane" && f.origin === "body" && f.stable === want);
     // (a face part shows one name, and this sketch's face may answer to it as another name only, or be a piece the part is not named after: then it is found among the kernel's names, the name itself first, as the kernel finds it)
-    const kept = face ? undefined : pick?.follow ?? result.faceNames?.find((q) => !q.kind && q.name === pl.face) ?? result.faceNames?.find((q) => !q.kind && q.also?.includes(pl.face!)) ?? pieces[0];
+    const kept = face ? undefined : pick?.follow ?? result.faceNames?.find((q) => !q.kind && q.name === want) ?? result.faceNames?.find((q) => !q.kind && q.also?.includes(want)) ?? pieces[0];
     const there = face?.kind === "plane" ? { n: normalOfPlane(face), at: face.at } : kept ? { n: kept.n as Vec3, at: kept.c as Vec3 } : null;
     if (!there) { if (Object.values(scene.parts).some((f) => f.kind === "plane" && f.origin === "body" && !!f.stable)) lose(pl.ref, "gone"); continue; } // (the bodies have names and none is this face's)
     const fn = there.n;
     if (fn[0] * n[0] + fn[1] * n[1] + fn[2] * n[2] < 1 - 1e-6) { lose(pl.ref, "turned"); continue; } // (a face that turned: the sketch stays where it was drawn)
     if (got?.unsure || pick?.follow) doubt();
+    else if (renamed) for (const p of Object.values(scene.parts)) if (p.origin === "drawn" && p.plane === pl.ref && p.sketch) doubts[`sk:${p.sketch}`] = TURNED_BACK;
     const d = there.at[0] * n[0] + there.at[1] * n[1] + there.at[2] * n[2], by = d - (pl.at[0] * n[0] + pl.at[1] * n[1] + pl.at[2] * n[2]);
     if (Math.abs(by) < (face ? 1e-7 : 1e-4)) continue; // (the kernel's own numbers are not rounded as a part's are: a sketch already on the face is not moved by the difference)
     parts ??= { ...scene.parts };
     parts[pl.ref] = { ...pl, at: [pl.at[0] + n[0] * by, pl.at[1] + n[1] * by, pl.at[2] + n[2] * by] };
-    for (const p of Object.values(scene.parts)) {
-      if (p.kind !== "corner" || p.origin !== "drawn" || p.plane !== pl.ref) continue;
-      const k = d - (p.at[0] * n[0] + p.at[1] * n[1] + p.at[2] * n[2]);
-      if (Math.abs(k) > 1e-9) parts[p.ref] = { ...p, at: [p.at[0] + n[0] * k, p.at[1] + n[1] * k, p.at[2] + n[2] * k] };
-    }
+  }
+  // The drawn corners of a sketch on a face lie in its plane, whether or not the plane was moved just now. When the project is made again (opened, or a step before it changed by its pencil) the plane goes to the
+  // face as soon as it is made, and the commands that draw on it still put their corners where the face was when they were drawn: found on the plane already, the plane is not moved, and they stayed behind.
+  for (const c of Object.values(parts ?? scene.parts)) {
+    if (c.kind !== "corner" || c.origin !== "drawn" || !c.plane) continue;
+    const pl = (parts ?? scene.parts)[c.plane];
+    if (pl?.kind !== "plane" || pl.origin !== "drawn" || !pl.face) continue;
+    const n = normalOfPlane(pl), k = (pl.at[0] - c.at[0]) * n[0] + (pl.at[1] - c.at[1]) * n[1] + (pl.at[2] - c.at[2]) * n[2];
+    if (Math.abs(k) < 1e-6) continue; // (numbers rounded as they were drawn are not moved)
+    parts ??= { ...scene.parts };
+    parts[c.ref] = { ...c, at: [c.at[0] + n[0] * k, c.at[1] + n[1] * k, c.at[2] + n[2] * k] };
   }
   return { scene: parts ? { ...scene, parts } : scene, adrift, doubts };
 }

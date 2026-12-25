@@ -85,6 +85,22 @@ export const unitName = (unit: string): string => (units.system === "in" ? (unit
 export const unitAfter = (unit: string): string => (unit === "mm" && marked() ? "" : unitName(unit));
 /** An area of the model (mm²) as text: square inches in inches, at the places of a length. */
 export const areaText = (mm2: number): string => placesText(units.system === "in" ? mm2 / (MM_PER_INCH * MM_PER_INCH) : mm2, usualPlaces());
+/**
+ * The live value of a length in a box of the gear, cam and model panels, as a text of millimetres: two places while millimetres are in use; all of it (noise cleaned) in inches, where it is turned and rounded
+ * afterwards (`inUnits`): rounded first, the inch would come out of a number already rounded.
+ */
+export const liveLength = (mm: number): string => String(units.system === "in" ? Math.round(mm * 1e6) / 1e6 + 0 : Math.round(mm * 100) / 100);
+/** A length the app puts into a box as typed (a model meshed with another, a usual offset): a text that reads back as `mm` in the system in use. */
+export const lengthTypedText = (mm: number): string => (units.system === "in" ? lengthExactText(mm) : String(Math.round(mm * 1e6) / 1e6));
+const PLAIN_NUMBER = /^-?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i;
+/** A kept number of millimetres that may be a formula (a clearance's parameter), as its box shows it: a plain number in the system in use, a formula as it is. */
+export const exprShown = (expr: string): string => (units.system === "in" && PLAIN_NUMBER.test(expr.trim()) ? lengthBoxText(Number(expr)) : expr);
+/** What is typed in such a box, as what is kept: a length (in the system in use, or with its unit) as a number of millimetres, anything else (a formula of names) as typed. */
+export function exprTyped(text: string): string {
+  if (units.system === "mm" && !/["']|\d\s*(mm|cm|m|in)$/i.test(text.trim())) return text;
+  const mm = typedLength(text);
+  return mm === null ? text : String(Math.round(mm * 1e9) / 1e9 + 0);
+}
 /** The units a length may carry after its number, as the model's millimetres (`in_2578`; read in every length box, not only a dimension's, `in_2691` question 11 a). */
 const UNIT_MM: Record<string, number> = { mm: 1, cm: 10, m: 1000, in: MM_PER_INCH, '"': MM_PER_INCH };
 /** Feet and inches typed (`5'-3 1/2"`, `5'3`, `5'`, `-2'`) or a mixed number (`1 3/8"`) as inches; null when it is not one yet. The inches part may be a number, a fraction, a mixed number or a sum. */
@@ -113,6 +129,8 @@ export const typedLength = (s: string): number | null => {
   const v = typedNumber(s);
   return v === null ? null : lengthIn(v);
 };
+/** `typedLength` with the noise of the conversion cleaned off (to a millionth of a millimetre): a size the app itself put in a box in inches reads back as the same millimetres, so 8 mm stays on 8 mm's side of a table's limit. */
+export const typedLengthClean = (s: string): number | null => { const mm = typedLength(s); return mm === null ? null : Math.round(mm * 1e6) / 1e6 + 0; };
 /** The text of a length box without the unit after it, whole or half typed (`m`, `mm`, `c`, `cm`, `i`, `in`, `"`): what is left is a number's text. */
 export const withoutUnit = (s: string): string => s.replace(/\s*(mm|cm|m|c|in|i|")$/i, "");
 /** What a length box says after a key: as `appendTyped`, and the letters of a unit after the number; once a unit stands there only Backspace is taken. Null when the key is not taken. */
