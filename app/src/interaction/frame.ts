@@ -705,9 +705,9 @@ export function frameOf(s: AppState, size: { w: number; h: number }, now = 0, to
 }
 /** While Pick again is on (`repick.ts`): the model as the step finds it, what is picked lit, the bar with Apply and Cancel, and nothing else that could be pressed. */
 function repickFrame(s: AppState, r: Repick, size: { w: number; h: number }, now: number, touch: boolean): Frame {
-  const edges = sceneOf(s.session).steps.find((x) => x.id === r.step)?.type === "edgeMod";
+  const [kind, words] = r.kind === "edges" ? ["edge", "Click the edges, then press Enter or the pulsing button"] : r.kind === "faces" ? ["hollow", "Click the faces, then press Enter or the pulsing button"] : ["pushpull", "Click the face, then press Enter or the pulsing button"];
   const f = frameBase({ ...s, ...BARE, session: r.view }, size, now, touch);
-  const shown = { ...f, suggest: null, bar: null, done: null, isolated: false, annotations: [], similar: null, selectedName: null, fitMarks: null, fitGhosts: null /* (the ghosts of the clearances would stand over what is to be picked) */, confirm: { kind: edges ? "edge" : "pushpull", label: "Pick again", text: needText(edges ? "Click the edges, then press Enter or the pulsing button" : "Click the face, then press Enter or the pulsing button", r.view.message) } };
+  const shown = { ...f, suggest: null, bar: null, done: null, isolated: false, annotations: [], similar: null, selectedName: null, fitMarks: null, fitGhosts: null /* (the ghosts of the clearances would stand over what is to be picked) */, confirm: { kind, label: "Pick again", text: needText(words, r.view.message) } };
   return { ...shown, canIsolate: false, notices: noticesOf(shown, null) };
 }
 function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch = false): Omit<Frame, "notices" | "canIsolate"> {

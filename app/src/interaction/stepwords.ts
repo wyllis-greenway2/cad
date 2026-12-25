@@ -12,7 +12,7 @@ export function brokenError(why: string | undefined, /** the step's row offers P
   const said = plainError(why, scene);
   if (said === LOST_EDGE) return again ? "an edge this step works on is not on the body any more (an earlier step changed it): press Pick again, or change the earlier step back" : "an edge this step works on is not on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back";
   if (said === LOST_FACE) return again ? "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back" : "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back";
-  if (said === DIVIDED_AGAIN && again) return "a cut added earlier in the history divided this face again: press Pick again to choose the face";
+  if (said === DIVIDED_AGAIN) return again ? "a cut added earlier in the history divided this face again: press Pick again to choose the face" : "a cut added earlier in the history divided this face again: delete this step and make it again";
   return said;
 }
 
@@ -31,9 +31,9 @@ export function plainError(why: string | undefined, /** names the step a waiting
   return why;
 }
 
-/** Whether the edges or the face of a step can be picked anew (`repick.ts`): a round, a chamfer or a push / pull, with the history at its end. The sentences that say so ask this. */
+/** Whether the edges or the faces of a step can be picked anew (`repick.ts`): a round, a chamfer, a push / pull or a hollow with faces, with the history at its end. The sentences that say so ask this. A sketch or a gear on a face is asked by `repickplace.ts`. */
 export function canRepick(h: History, id: string): boolean {
   const st = h.scene.steps.find((x) => x.id === id);
   if (!st || h.inserting || h.cursor < h.commands.length || st.suppressed || st.params.gear !== undefined) return false;
-  return st.type === "edgeMod" || (st.type === "pushPull" && Number(st.params.cmove) !== 1); // (not a wall the Mover carried sideways: that is a move)
+  return st.type === "edgeMod" || (st.type === "hollow" && st.params.mode !== "closed") || (st.type === "pushPull" && Number(st.params.cmove) !== 1); // (not a wall the Mover carried sideways: that is a move)
 }

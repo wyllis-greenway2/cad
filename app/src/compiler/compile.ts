@@ -20,7 +20,7 @@ import { gearShapes } from "../operation/gearshape.ts";
 import { bodyParts } from "./body.ts";
 import { rebindAnchors } from "../operation/anchors.ts";
 import { usedBySteps } from "../operation/ownership.ts";
-import { laterMotion, applyDir } from "../operation/frames.ts";
+import { NONE, laterMotion, applyDir } from "../operation/frames.ts";
 import { normalOfPlane } from "../operation/part.ts";
 import { projectionRequests, withProjected, withProjections, projectionsOf, projectionOfPart } from "../operation/projection.ts";
 import type { Vec3 } from "../math/vec.ts";
@@ -81,6 +81,7 @@ const leftOut = new WeakMap<Scene, Readonly<Record<string, string>>>();
 /** The rounds that were kept in front of a later step in the graph a scene's model was made of (`held` of `buildGraph`, `heldRounds`), so `graphOf` gives the same graph. */
 const heldBack = new WeakMap<Scene, Readonly<Record<string, readonly string[]>>>();
 /** What a pull says when it is made after a cut it meets on a rounded, turned body, where the body may not be the right one (`in_3049`). */
+export const GEAR_ADRIFT = "the face this gear was placed on is gone or faces another way: it stays where it was";
 const ANCHOR_GUESS = "A constraint now holds another edge or face: check it";
 const PROJECTION_GUESS = "A projected line may now follow another edge: check it";
 const PROJECTION_DIVIDED = "A projected face was divided again: check the projected lines";
@@ -412,6 +413,8 @@ function onFaces(scene: Scene, graph: KernelGraph, result: KernelResult): { scen
   const adrift: Record<string, "gone" | "turned" | "split"> = {};
   const doubts: Record<string, string> = {};
   const lose = (plane: Ref, how: "gone" | "turned" | "split"): void => { for (const p of Object.values(scene.parts)) if (p.origin === "drawn" && p.plane === plane && p.sketch) adrift[p.sketch] ??= how; };
+  // (a gear has no sketch of its own to say its face is lost: its first step does)
+  const loseGear = (plane: Ref): void => { for (const g of scene.gears ?? []) { const st = g.plane === plane ? scene.steps.find((x) => x.params.gear === g.id) : undefined; if (st) doubts[st.id] = GEAR_ADRIFT; } };
   for (const r of result.ops) {
     if (!r.shift && !r.adrift && !r.doubt) continue;
     const on = (graph.ops.find((o) => o.id === r.id) as { on?: { plane: Ref; step: string } } | undefined)?.on;
@@ -419,7 +422,7 @@ function onFaces(scene: Scene, graph: KernelGraph, result: KernelResult): { scen
       const st = scene.steps.find((s) => s.id === on.step), of = st ? sketchesOfStep(scene, st) : [];
       for (const p of Object.values(scene.parts)) if (p.origin === "drawn" && p.plane === on.plane && p.sketch && of.includes(p.sketch)) doubts[`sk:${p.sketch}`] = r.doubt;
     }
-    if (on && r.adrift) lose(on.plane, r.adrift);
+    if (on && r.adrift) { lose(on.plane, r.adrift); loseGear(on.plane); }
     if (!r.shift) continue;
     const pl = on ? scene.parts[on.plane] : undefined;
     if (!on || !pl || pl.kind !== "plane" || done.has(pl.ref)) continue;
@@ -436,6 +439,9 @@ function onFaces(scene: Scene, graph: KernelGraph, result: KernelResult): { scen
   for (const pl of Object.values(scene.parts)) {
     if (pl.kind !== "plane" || pl.origin !== "drawn" || !pl.face || asked.has(pl.ref)) continue;
     const n = normalOfPlane(pl);
+    // (a gear is not carried by the later moves of its body as a sketch on a face is: it is compared with the faces as those moves leave them, or a turn of the body read as a lost face)
+    const gear = scene.gears?.find((g) => g.plane === pl.ref), first = gear ? scene.steps.findIndex((x) => x.params.gear === gear.id) : -1;
+    const fwd = first < 0 ? NONE : laterMotion(scene.steps, first, (b) => pl.body === b, false, pl.body), facing = applyDir(fwd, n);
     // (the face in pieces, `dec_split_face_both_pieces`, as the kernel reads it: level, the sketch goes with them; else it has no one plane to go with and stays)
     const got = pl.faceCuts ? piecesOf(result.faceNames, pl.face, pl.faceCuts, new Map(graph.ops.map((o, i) => [o.id, i]))) : null, pieces = got?.faces ?? [];
     const height = (q: (typeof pieces)[number]): number => q.n[0]! * q.c[0]! + q.n[1]! * q.c[1]! + q.n[2]! * q.c[2]!;
@@ -443,7 +449,7 @@ function onFaces(scene: Scene, graph: KernelGraph, result: KernelResult): { scen
     // (each piece judged by the triangles shown of it, where the plane kept its face's outline; a piece with no part of its own is judged by its box)
     const sidesIn = pl.faceOutline ? (m: (typeof pieces)[number]) => { const f = Object.values(scene.parts).find((q) => q.kind === "plane" && q.origin === "body" && q.stable === m.name); return sidesOf(f?.kind === "plane" ? outlineText(f.mesh, n) : undefined); } : undefined;
     const pick = got ? pieceUnder(got, n, drawnPoints(scene, pl), 1e-4, sidesIn) : null;
-    if (pick?.apart || (!pick?.follow && pieces.some((q) => Math.abs(height(q) - height(pieces[0]!)) > 1e-4 || q.n.some((v, k) => Math.abs(v - pieces[0]!.n[k]!) > 1e-6)))) { lose(pl.ref, "split"); continue; }
+    if (pick?.apart || (!pick?.follow && pieces.some((q) => Math.abs(height(q) - height(pieces[0]!)) > 1e-4 || q.n.some((v, k) => Math.abs(v - pieces[0]!.n[k]!) > 1e-6)))) { lose(pl.ref, "split"); loseGear(pl.ref); continue; }
     if (pick?.stay) { doubt(); continue; }
     const renamed = turnedBack(result.faceNames, pl.face, n, pl.at); // (a pocket floor saved under its old name)
     const want = renamed ?? pl.face;
@@ -451,11 +457,12 @@ function onFaces(scene: Scene, graph: KernelGraph, result: KernelResult): { scen
     // (a face part shows one name, and this sketch's face may answer to it as another name only, or be a piece the part is not named after: then it is found among the kernel's names, the name itself first, as the kernel finds it)
     const kept = face ? undefined : pick?.follow ?? result.faceNames?.find((q) => !q.kind && q.name === want) ?? result.faceNames?.find((q) => !q.kind && q.also?.includes(want)) ?? pieces[0];
     const there = face?.kind === "plane" ? { n: normalOfPlane(face), at: face.at } : kept ? { n: kept.n as Vec3, at: kept.c as Vec3 } : null;
-    if (!there) { if (Object.values(scene.parts).some((f) => f.kind === "plane" && f.origin === "body" && !!f.stable)) lose(pl.ref, "gone"); continue; } // (the bodies have names and none is this face's)
+    if (!there) { if (Object.values(scene.parts).some((f) => f.kind === "plane" && f.origin === "body" && !!f.stable)) { lose(pl.ref, "gone"); loseGear(pl.ref); } continue; } // (the bodies have names and none is this face's)
     const fn = there.n;
-    if (fn[0] * n[0] + fn[1] * n[1] + fn[2] * n[2] < 1 - 1e-6) { lose(pl.ref, "turned"); continue; } // (a face that turned: the sketch stays where it was drawn)
+    if (fn[0] * facing[0] + fn[1] * facing[1] + fn[2] * facing[2] < 1 - 1e-6) { lose(pl.ref, "turned"); loseGear(pl.ref); continue; } // (a face that turned: the sketch stays where it was drawn)
     if (got?.unsure || pick?.follow) doubt();
     else if (renamed) for (const p of Object.values(scene.parts)) if (p.origin === "drawn" && p.plane === pl.ref && p.sketch) doubts[`sk:${p.sketch}`] = TURNED_BACK;
+    if (fwd !== NONE) continue; // (the gear stands where it was placed: the move takes it along)
     const d = there.at[0] * n[0] + there.at[1] * n[1] + there.at[2] * n[2], by = d - (pl.at[0] * n[0] + pl.at[1] * n[1] + pl.at[2] * n[2]);
     if (Math.abs(by) < (face ? 1e-7 : 1e-4)) continue; // (the kernel's own numbers are not rounded as a part's are: a sketch already on the face is not moved by the difference)
     parts ??= { ...scene.parts };

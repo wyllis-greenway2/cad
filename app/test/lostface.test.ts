@@ -30,5 +30,5 @@ test("a broken step says how to put it right: Pick again only where the row has 
 
 test("a face divided again names Pick again only where the row has it", () => {
   assert.equal(brokenError(DIVIDED, true), "a cut added earlier in the history divided this face again: press Pick again to choose the face");
-  assert.equal(brokenError(DIVIDED, false), DIVIDED);
+  assert.equal(brokenError(DIVIDED, false), "a cut added earlier in the history divided this face again: delete this step and make it again"); // (a row with no Pick again never says to choose)
 });

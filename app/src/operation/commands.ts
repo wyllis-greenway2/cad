@@ -9,6 +9,7 @@ import { withAnchors } from "./anchors.ts";
 import { about } from "../math/rotation.ts";
 import { add, sub, scale, dot, cross } from "../math/vec.ts";
 import { planeWithDerived } from "./tied.ts";
+import { toFace, type ToFace } from "./toface.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
@@ -77,6 +78,7 @@ export type Command =
    *  If the plane is shared with other drawings (a world plane, a face of the body) the figure gets a new drawn plane, named `newPlane`. */
   | { type: "transformFigure"; parts: Ref[]; plane: Ref; newPlane: Ref; turns: { axis: 0 | 1 | 2; angle: number }[]; pivot: Vec3; translate: Vec3; /** made this many times bigger about `pivot`, after the turns (the same all ways; circles too) */ scale?: number; /** other planes that go with the same move or turn, whole (planes made from the plane, `in_2212`) */ planes?: Ref[]; }
   /** a drawing is made (`dec_drawings`): a sheet with its views; its id and its views' ids are new */
+  | ToFace // a sketch or a gear onto a face picked anew (`toface.ts`)
   | { type: "addSplit"; split: SplitRecord }
   | { type: "setSplit"; id: string; params: Record<string, number | string> }
   | { type: "updateSplit"; id: string; from: string; stamp: string }
@@ -421,6 +423,7 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
       }
       return ok({ ...s, parts });
     }
+    case "toFace": return toFace(s, c);
     case "transformFigure": {
       const planeRef = s.parts[c.plane] ? c.plane : s.planeAlias?.[c.plane] ?? c.plane; // (a plane the history knew by the name a move gave it, `in_372`)
       const pl = s.parts[planeRef];

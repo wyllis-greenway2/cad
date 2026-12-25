@@ -58,6 +58,8 @@ export interface Session {
   readonly lagging: boolean;
   /** steps just made while the kernel's answer was still to come: when it comes and one of them could not be made, it is taken back */
   readonly checkSteps?: string[];
+  /** a sketch put on a face picked anew while the answer was awaited: taken back if the answer says the face did not take it (`interaction/repick.ts`) */
+  readonly checkPlace?: { sketch: string; made: Command };
   /** extrusions made while the kernel's answer was still to come: whether they add a piece, join or cut is decided when it comes, from the volume and the number of bodies before (`in_412`: decided from the older answer they all read as joined, and a hole was kept as an addition) */
   readonly modeFrom?: { volume: number; count: number; extrudes: number };
   /** a step suppressed or unsuppressed while the kernel's answer was still to come (`dec_feature_history_rows`, `in_2704`): what it left unable to be made or hanging is said when the answer comes (`suppressTold`) */
@@ -685,6 +687,11 @@ function refreshed(s: Session): Session {
   const badGear = !now.outcome.kernel?.stale && last && (last.type === "gear" || last.type === "setGear" || last.type === "batch") ? now.history.scene.steps.find((st) => typeof st.params.gear === "string" && now.outcome.errors[st.id])?.id : undefined;
   const spiralAgain = badGear && last ? coneRetry(now.history.scene, last, badGear, now.outcome.errors[badGear] ?? "") : null; // (a spiral bevel gear the kernel could not cut: the next place of its cones is tried, `spiralretry.ts`)
   if (spiralAgain && !mid) return run(refresh({ ...withHistory(s, undo(h)), checkSteps: undefined, fallback: undefined }), spiralAgain);
+  const unplaced = !now.outcome.kernel?.stale && !!s.checkPlace && s.checkPlace.made === last && now.outcome.adrift?.[s.checkPlace.sketch] !== undefined;
+  if (unplaced && !failed) {
+    const u = undo(h); // (taken back, not kept to be done again with redo)
+    return { ...refresh({ ...withHistory(s, { ...u, commands: u.commands.slice(0, u.cursor), snapshots: u.snapshots.slice(0, u.cursor + 1) }), checkPlace: undefined, checkSteps: undefined, fallback: undefined }), message: "this face cannot take the sketch: choose another face" };
+  }
   if (failed) {
     const back = refresh({ ...withHistory(s, ((u) => ({ ...u, undone: u.undone?.length ? u.undone.slice(0, -1) : undefined }))(mid ? undoOff(h) : undo(h))), checkSteps: undefined, fallback: undefined }); // (a step the kernel refused is taken back for good: Redo does not put it in again, `bodies-05`, `files-07`; a change in the middle is taken out where it stands and the commands after it are made again, as Ctrl+Z does)
     const again = last && !mid ? coneRetry(now.history.scene, last, failed, now.outcome.errors[failed] ?? now.outcome.skipped?.[failed] ?? "") : null;
@@ -746,7 +753,7 @@ function refreshed(s: Session): Session {
   const leftOut = !now.outcome.kernel?.stale && s.checkSteps ? leftOutSaid(s.outcome.skipped, now.outcome.skipped, now.history) : null; // (the answer came after the change was shown)
   const noted = !now.outcome.kernel?.stale && s.checkSteps ? Object.entries(saidOf(now.outcome)).find(([id, n]) => !!n && saidOf(s.outcome)[id] !== n)?.[1] : undefined; // (a step that is now made in a way worth saying: a round that became a region, `in_379`)
   const unseated = fresh && s.checkSeats ? unseatedSaid(s.checkSeats, now.history.scene) : null;
-  return { ...now, message: unseated ?? leftOut ?? noted ?? said, checkSeats: fresh ? undefined : s.checkSeats, checkSteps: now.outcome.kernel?.stale ? s.checkSteps : undefined, fallback: now.outcome.kernel?.stale ? s.fallback : undefined, modeFrom: now.outcome.kernel?.stale ? s.modeFrom : undefined };
+  return { ...now, checkPlace: fresh ? undefined : s.checkPlace, message: unseated ?? leftOut ?? noted ?? said, checkSeats: fresh ? undefined : s.checkSeats, checkSteps: now.outcome.kernel?.stale ? s.checkSteps : undefined, fallback: now.outcome.kernel?.stale ? s.fallback : undefined, modeFrom: now.outcome.kernel?.stale ? s.modeFrom : undefined };
 }
 /** Ctrl+Z and Ctrl+Y (`in_2023`): at the end, the step is taken off the list and put back on it; `undoLast` and `redoLast` only move the cursor, for what looks at the model one step back. */
 // (with nothing to take back or put back the session is left as it is and that is said, `in_2689`, `print-redo-nothing-says-redid`, `change-undo-words-and-empty-undos`: the scene was derived again all the same, a new object, which the page took for a change and called "Undid: a change" / "Redid: a change")
