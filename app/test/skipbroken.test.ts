@@ -47,7 +47,7 @@ test("[dec_skip_broken_step] a file made from such a model says which step is no
   const s = run(moved(), { type: "setStepParams", id: "s_101", params: { mode: "add" } }, { watchAll: true });
   const made = await exportFile(s, kernel, "stl");
   assert.ok(made.ok);
-  assert.match(made.ok ? made.message : "", /this file is made without the steps that could not be built: /);
+  assert.match(made.ok ? made.message : "", /^this file is made without the steps that could not be built: [^.]+\. Also: exported /); // (first: a phone shows the first sentence of a long message)
   const whole = await exportFile(moved(), kernel, "stl");
   assert.ok(whole.ok && !whole.message.includes("made without"));
 });

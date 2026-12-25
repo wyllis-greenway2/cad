@@ -6,7 +6,7 @@ import type { Session } from "./session.ts";
 import { scene as sceneOf } from "./session.ts";
 import { canExport, selectedBodies } from "./exportstl.ts";
 import { exportFile, FORMATS, bodyName } from "./exportfile.ts";
-import { leftOutOfFile } from "./stepwords.ts";
+import { leftOutOfFile, withLeftOut } from "./stepwords.ts";
 import type { ExportFormat, FileOutcome, Quality, Units } from "./exportfile.ts";
 import { exportFlat, canExportFlat, sketchPieces } from "./exportsketch.ts";
 import { importAny, IMPORT_DEFAULTS, IMPORT_KINDS } from "./importfile.ts";
@@ -161,7 +161,7 @@ async function exportMade(s: Session, kernel: Kernel, o0: Partial<ExportOptions>
   const bytes = zipStored(files);
   const without = leftOutOfFile(s.history.scene, s.outcome);
   const message = `exported ${files.length} files (${FORMATS[format].label}, ${o.units}) in ${base}.zip: ${files.map((f) => f.name).join(", ")}${[...notes].map((n) => `; ${n}`).join("")}`;
-  return { ok: true, name: `${base}.zip`, bytes, mime: "application/zip", message: without ? `${message}. Also: ${without}` : message };
+  return { ok: true, name: `${base}.zip`, bytes, mime: "application/zip", message: withLeftOut(message, without) };
 }
 
 // ---------- import ----------

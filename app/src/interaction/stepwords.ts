@@ -31,6 +31,8 @@ export function leftOutOfFile(scene: Scene, outcome: { errors: Record<string, st
   const names = scene.steps.filter((st) => out.has(st.id)).map((st) => stepRowName(scene, st.id));
   return names.length ? `this file is made without the steps that could not be built: ${[...new Set(names)].join(", ")}` : null;
 }
+/** The message of a file made, with what is not in it put first: on a finger a long line shows its first sentence only (`ui/longhint.ts`), and the warning is not to be the part behind "more". */
+export const withLeftOut = (made: string, without: string | null): string => (without ? `${without}. Also: ${made}` : made);
 
 /** The kernel's own words for why a step failed, put plainly; what it does not know is left as it is. */
 export function plainError(why: string | undefined, /** names the step a waiting one waits for: without it, or where it is not found, no name is said (never an id) */ scene?: Scene): string | undefined {

@@ -67,7 +67,7 @@ import { dimensionItems, pickAt, sheetPoint, viewPoint } from "./operation/drawi
 import type { Result } from "./shared/result.ts";
 import type { Values } from "./ui/dialog.ts";
 import { exportFile } from "./interaction/exportfile.ts";
-import { leftOutOfFile } from "./interaction/stepwords.ts";
+import { leftOutOfFile, withLeftOut } from "./interaction/stepwords.ts";
 import { aboutOf } from "./operation/file.ts";
 import { webFiles, webStore } from "./platform/web-files.ts";
 import { createAutosave, withoutStep, holdTab, tabOpen } from "./platform/autosave.ts";
@@ -1283,7 +1283,7 @@ async function exportDialogFlow(first?: "backup") {
     if (!r.ok) return say(r.error);
     webFiles.saveBytes(r.value.name, r.value.bytes, r.value.mime);
     const without = leftOutOfFile(state.session.history.scene, state.session.outcome);
-    return say(without ? `${r.value.message}. Also: ${without}` : r.value.message);
+    return say(withLeftOut(r.value.message, without));
   }
   let saved = EXPORT_DEFAULTS;
   try { saved = { ...EXPORT_DEFAULTS, ...JSON.parse(webStore.get(EXPORT_KEY) ?? "{}") }; } catch { /* not kept, or not readable: the usual */ }

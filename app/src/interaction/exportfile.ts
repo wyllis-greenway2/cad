@@ -4,7 +4,7 @@ import { fileWithClearances, hasClearances } from "./fitexport.ts";
 import type { Kernel, StepSchema } from "./engine.ts";
 import { withMark } from "../shared/numbers.ts";
 import { graphOf, ZERO_WALL } from "./engine.ts";
-import { leftOutOfFile } from "./stepwords.ts";
+import { leftOutOfFile, withLeftOut } from "./stepwords.ts";
 import { stlBytes, openEdges, pinchedEdges } from "./enginefiles.ts";
 import { objBytes } from "./enginefiles.ts";
 import { threeMfBytes, threeMfObjects } from "./enginefiles.ts";
@@ -85,7 +85,7 @@ export const fileName = (format: ExportFormat, only?: string[], base = "model"):
 export async function exportFile(s: Session, kernel: Kernel, format: ExportFormat, only?: string[], name = fileName(format, only), choices: ExportChoices = {}): Promise<FileOutcome> {
   const made = await fileOf(s, kernel, format, only, name, choices);
   const without = leftOutOfFile(s.history.scene, s.outcome);
-  return made.ok && without ? { ...made, message: `${made.message}. Also: ${without}` } : made;
+  return made.ok ? { ...made, message: withLeftOut(made.message, without) } : made;
 }
 async function fileOf(s: Session, kernel: Kernel, format: ExportFormat, only?: string[], name = fileName(format, only), choices: ExportChoices = {}): Promise<FileOutcome> {
   const units = choices.units ?? "mm";
