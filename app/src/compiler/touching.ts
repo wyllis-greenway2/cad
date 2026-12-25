@@ -65,6 +65,84 @@ function loopsTouch(l: Loop, m: Loop): boolean {
   return l.pieces.some((p) => near(p.box, m.box) && theirs.some((t) => near(p.box, t.box) && touch(p.q, t.q)));
 }
 
+/** How far a circle may run past what it touches and still be taken as only touching it (mm): the rounding of corners and crossings, far below what anyone draws. */
+const PAST = 1e-4;
+/** How far a corner between two straight sides may stand off the line of its neighbours and still be a point on that one side (mm): a side split where a hole touches it, the point rounded. */
+const KINK = 5e-6;
+/** The polygon with each end of a curved side that is a few millionths off a hole's circle put on it: the joint of two arcs where the hole touches them, rounded. A corner of two straight sides is left (it stays on its line). */
+function onCircle(op: KernelOp, c: P, r: number): KernelOp {
+  const o = op as unknown as Sketch;
+  if (o.shape !== "polygon" || !o.points) return op;
+  const pts = o.points.slice(), n = pts.length;
+  let moved = false;
+  for (let i = 0; i < n; i++) {
+    if (!o.mids?.[i] && !o.mids?.[(i + n - 1) % n]) continue;
+    const p = pts[i]!, d = dist(c, p);
+    if (Math.abs(d - r) > 1e-10 && Math.abs(d - r) <= KINK) { pts[i] = [c[0] + ((p[0] - c[0]) * r) / d, c[1] + ((p[1] - c[1]) * r) / d]; moved = true; }
+  }
+  return moved ? ({ ...op, points: pts } as KernelOp) : op;
+}
+
+/** How far the circle of middle `c` and radius `r` runs past the piece `q` (more than 0: it crosses it). Only a place on the piece counts. */
+function past(c: P, r: number, q: Piece): number {
+  if ("c" in q) {
+    const d = dist(c, q.c);
+    if (d <= EPS) return 0;
+    // (from outside it, the two radii past their distance apart; from inside it, the far side of the circle past its rim)
+    const at = angle(q.c, c), on = !q.ends.length || (((at - q.from) % TURN) + TURN) % TURN <= q.span;
+    const over = [on ? (d >= q.r ? r + q.r - d : d + r - q.r) : 0, ...q.ends.map((e) => r - dist(c, e))];
+    return Math.max(0, ...over.filter((x) => x <= PAST));
+  }
+  const dx = q.b[0] - q.a[0], dy = q.b[1] - q.a[1], len = dx * dx + dy * dy;
+  const t = len ? Math.max(0, Math.min(1, ((c[0] - q.a[0]) * dx + (c[1] - q.a[1]) * dy) / len)) : 0;
+  const over = r - dist(c, [q.a[0] + t * dx, q.a[1] + t * dy]);
+  return over <= PAST ? Math.max(0, over) : 0;
+}
+
+type Sketch = { shape?: string; at?: P; radius?: number; points?: P[]; mids?: (P | null)[]; exacts?: unknown[] };
+/** The polygon with each corner that stands a hair off the straight run of its two straight sides put on it; the same object when there is none. */
+function straightened(op: KernelOp): KernelOp {
+  const o = op as unknown as Sketch;
+  if (o.shape !== "polygon" || !o.points) return op;
+  const pts = o.points.slice(), n = pts.length;
+  const curved = (i: number): boolean => !!(o.mids?.[i] || o.exacts?.[i]);
+  let moved = false;
+  for (let i = 0; n > 2 && i < n; i++) {
+    if (curved(i) || curved((i + n - 1) % n)) continue;
+    const a = pts[(i + n - 1) % n]!, p = pts[i]!, b = pts[(i + 1) % n]!;
+    const dx = b[0] - a[0], dy = b[1] - a[1], len = dx * dx + dy * dy;
+    const t = len ? ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len : -1;
+    const foot: P = [a[0] + t * dx, a[1] + t * dy], off = dist(p, foot);
+    if (t > 0 && t < 1 && off > 1e-10 && off <= KINK) { pts[i] = foot; moved = true; }
+  }
+  return moved ? ({ ...op, points: pts } as KernelOp) : op;
+}
+
+/**
+ * A hole drawn to touch the line round it, or another hole, comes with numbers a few millionths of a mm out (crossings are rounded, a corner on a rim is moved onto it), and the kernel could not take that:
+ * a round hole that ran past a side made a face whose boundaries cross, drawn and exported with no top and bottom; a side split at the touch and left a hair bent made the holed figure no solid.
+ * The point is put back on its straight side (or, where arcs meet, onto the circle), and such a circle is made that hair smaller, so that it only touches. Only figures with holes are changed.
+ */
+export function easeTouching(ops: KernelOp[]): KernelOp[] {
+  const at = new Map(ops.map((o, i) => [o.id, i]));
+  const out = ops.slice();
+  const ease = (f: { profile?: string; holes?: string[] }): void => {
+    if (!f.holes?.length || !f.profile) return;
+    const loops = [f.profile, ...f.holes].flatMap((id) => { const i = at.get(id); return i === undefined ? [] : [i]; });
+    for (const i of loops) out[i] = straightened(out[i]!);
+    for (const i of loops.slice(1)) {
+      const c = out[i] as unknown as Sketch;
+      if (c.shape !== "circle" || !c.at || typeof c.radius !== "number") continue;
+      for (const k of loops) if (k !== i) out[k] = onCircle(out[k]!, c.at, c.radius);
+      let r = c.radius;
+      for (const k of loops) if (k !== i) for (const q of outline(out[k]!)) r -= past(c.at, r, q);
+      if (r < c.radius) out[i] = { ...out[i]!, radius: r } as KernelOp;
+    }
+  };
+  for (const o of ops) { const f = o as unknown as { profile?: string; holes?: string[]; also?: { profile?: string; holes?: string[] }[] }; ease(f); f.also?.forEach(ease); }
+  return out;
+}
+
 /** The ids of the operations made from a figure that has a hole touching its outline or another of its holes. */
 export function touchingHoles(ops: readonly KernelOp[]): string[] {
   const sketches = new Map(ops.filter((o) => o.type === "sketch").map((o) => [o.id, o]));
