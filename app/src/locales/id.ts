@@ -6893,4 +6893,10 @@ export const ID: Record<string, string> = {
   "Flat surface {0}": "Permukaan datar {0}",
   "+ Add surface": "+ Tambah permukaan",
   "Click a surface to add": "Klik permukaan untuk menambahkan",
+  "Filled shapes": "Bentuk terisi",
+  "Darkness": "Kegelapan",
+  "Choose area": "Pilih area",
+  "Whole picture": "Seluruh gambar",
+  "Drag a box on the picture.": "Seret kotak pada gambar.",
+  "No shapes were found. Try another darkness.": "Tidak ada bentuk ditemukan. Coba kegelapan lain.",
 };

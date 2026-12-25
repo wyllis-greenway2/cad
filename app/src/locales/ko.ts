@@ -6893,4 +6893,10 @@ export const KO: Record<string, string> = {
   "Flat surface {0}": "평면 {0}",
   "+ Add surface": "+ 면 추가",
   "Click a surface to add": "추가할 면을 클릭하세요",
+  "Filled shapes": "채운 도형",
+  "Darkness": "어둡기",
+  "Choose area": "영역 선택",
+  "Whole picture": "전체 그림",
+  "Drag a box on the picture.": "그림 위를 끌어 상자를 그리세요.",
+  "No shapes were found. Try another darkness.": "도형을 찾지 못했습니다. 어둡기를 바꿔 보세요.",
 };

@@ -6893,4 +6893,10 @@ export const VI: Record<string, string> = {
   "Flat surface {0}": "Mặt phẳng {0}",
   "+ Add surface": "+ Thêm mặt",
   "Click a surface to add": "Bấm vào một mặt để thêm",
+  "Filled shapes": "Hình đặc",
+  "Darkness": "Độ tối",
+  "Choose area": "Chọn vùng",
+  "Whole picture": "Cả ảnh",
+  "Drag a box on the picture.": "Kéo một khung trên ảnh.",
+  "No shapes were found. Try another darkness.": "Không tìm thấy hình nào. Hãy thử độ tối khác.",
 };

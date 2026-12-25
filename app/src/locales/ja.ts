@@ -6893,4 +6893,10 @@ export const JA: Record<string, string> = {
   "Flat surface {0}": "平面 {0}",
   "+ Add surface": "+ 面を追加",
   "Click a surface to add": "追加する面をクリック",
+  "Filled shapes": "塗りつぶし図形",
+  "Darkness": "濃さ",
+  "Choose area": "範囲を選択",
+  "Whole picture": "画像全体",
+  "Drag a box on the picture.": "画像上をドラッグして枠を描いてください。",
+  "No shapes were found. Try another darkness.": "図形が見つかりません。濃さを変えてお試しください。",
 };

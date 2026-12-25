@@ -6893,4 +6893,10 @@ export const ZHTW: Record<string, string> = {
   "Flat surface {0}": "平面 {0}",
   "+ Add surface": "+ 新增面",
   "Click a surface to add": "點一下要新增的面",
+  "Filled shapes": "實心形狀",
+  "Darkness": "深淺",
+  "Choose area": "選擇區域",
+  "Whole picture": "整張圖片",
+  "Drag a box on the picture.": "在圖片上拖出一個方框。",
+  "No shapes were found. Try another darkness.": "找不到形狀。請換一個深淺值。",
 };

@@ -6893,4 +6893,10 @@ export const DE: Record<string, string> = {
   "Flat surface {0}": "Ebene Fläche {0}",
   "+ Add surface": "+ Fläche hinzufügen",
   "Click a surface to add": "Fläche zum Hinzufügen anklicken",
+  "Filled shapes": "Gefüllte Formen",
+  "Darkness": "Dunkelheit",
+  "Choose area": "Bereich wählen",
+  "Whole picture": "Ganzes Bild",
+  "Drag a box on the picture.": "Einen Rahmen auf dem Bild ziehen.",
+  "No shapes were found. Try another darkness.": "Keine Formen gefunden. Andere Dunkelheit versuchen.",
 };

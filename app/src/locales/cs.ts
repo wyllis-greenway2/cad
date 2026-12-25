@@ -6893,4 +6893,10 @@ export const CS: Record<string, string> = {
   "Flat surface {0}": "Rovinná plocha {0}",
   "+ Add surface": "+ Přidat plochu",
   "Click a surface to add": "Klikněte na plochu k přidání",
+  "Filled shapes": "Vyplněné tvary",
+  "Darkness": "Tmavost",
+  "Choose area": "Vybrat oblast",
+  "Whole picture": "Celý obrázek",
+  "Drag a box on the picture.": "Tažením vyznačte na obrázku rámeček.",
+  "No shapes were found. Try another darkness.": "Nebyly nalezeny žádné tvary. Zkuste jinou tmavost.",
 };

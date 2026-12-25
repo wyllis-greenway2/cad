@@ -6893,4 +6893,10 @@ export const TH: Record<string, string> = {
   "Flat surface {0}": "พื้นผิวเรียบ {0}",
   "+ Add surface": "+ เพิ่มพื้นผิว",
   "Click a surface to add": "คลิกพื้นผิวที่จะเพิ่ม",
+  "Filled shapes": "รูปทรงทึบ",
+  "Darkness": "ความเข้ม",
+  "Choose area": "เลือกพื้นที่",
+  "Whole picture": "ทั้งภาพ",
+  "Drag a box on the picture.": "ลากกรอบบนภาพ",
+  "No shapes were found. Try another darkness.": "ไม่พบรูปทรง ลองความเข้มอื่น",
 };

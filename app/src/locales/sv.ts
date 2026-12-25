@@ -6893,4 +6893,10 @@ export const SV: Record<string, string> = {
   "Flat surface {0}": "Plan yta {0}",
   "+ Add surface": "+ Lägg till yta",
   "Click a surface to add": "Klicka på en yta för att lägga till",
+  "Filled shapes": "Fyllda former",
+  "Darkness": "Mörkhet",
+  "Choose area": "Välj område",
+  "Whole picture": "Hela bilden",
+  "Drag a box on the picture.": "Dra en ruta på bilden.",
+  "No shapes were found. Try another darkness.": "Inga former hittades. Prova en annan mörkhet.",
 };

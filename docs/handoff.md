@@ -11263,3 +11263,7 @@ The business and marketing files are indexed in `docs/business/README.md`, linke
 ## Handoff 3105 — 2026-12-25
 
 `in_3539`: Select similar, Group, Ungroup, Isolate, Exit Isolation and the leave buttons sat at the right end of the bottom bar: their `order:3` (`ui/isolatebutton.ts`) placed them after XYZ. Removed, so they stand in the centred middle of the row. **Run:** typecheck, check_i18n, check_docs. **Not run:** no page check.
+
+## Handoff 3106 — 2026-12-25
+
+`in_3541`: area box and Filled shapes on the Scan screen (`dec_scan_area_filled`). Typecheck, check_docs, check_i18n, check_words, check_layers only; never run in the app. Next talked of: repeat, then mirror.

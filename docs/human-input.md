@@ -14909,3 +14909,8 @@ Surface clearance: the clearance belongs to the group; choosing a group shows it
 Sent with two pictures (a page of hand-drawn border patterns, a pierced wood carving).
 
 > Okay now I am wondering, there are different kind of organics, basically organics in general are just shapes that cannot be made with pure polygons or curves, but they still have have perfect elements, for example perfect pattern repeat, or perfect symmetry. There is also the desire sometimes to describe closed sketches so the sketch is more useful and extrudable. So how can we capture these needs? for example here is a good example of something organic, but maybe you would want a dial to perfect it so that the sketch you get is tile able as a perfect repeating pattern. here is an example of something that is organic but you may want to give it symmetry (the wooden carving) symmetry is slightly less imortant because you can always use the mirror tool in the app. Also what if you only want to work on specific sections of the drawing? Should we have like a highlighter or eraser tool to select the areas you do and dont care about before or after it runs the trace?
+
+## in_3541 — 2026-12-25 — approval
+Answering "Should I start with area select and filled shapes?" (`dec_scan_area_filled`).
+
+> Build those two

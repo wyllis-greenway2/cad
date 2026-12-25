@@ -6893,4 +6893,10 @@ export const BN: Record<string, string> = {
   "Flat surface {0}": "সমতল পৃষ্ঠ {0}",
   "+ Add surface": "+ পৃষ্ঠ যোগ করুন",
   "Click a surface to add": "যোগ করতে একটি পৃষ্ঠে ক্লিক করুন",
+  "Filled shapes": "ভরাট আকৃতি",
+  "Darkness": "গাঢ়তা",
+  "Choose area": "এলাকা বাছুন",
+  "Whole picture": "পুরো ছবি",
+  "Drag a box on the picture.": "ছবির ওপর টেনে একটি বাক্স আঁকুন।",
+  "No shapes were found. Try another darkness.": "কোনো আকৃতি পাওয়া যায়নি। অন্য গাঢ়তা দিয়ে চেষ্টা করুন।",
 };
