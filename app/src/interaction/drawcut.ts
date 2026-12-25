@@ -239,6 +239,34 @@ export function wayOf(forward: Vec3): Vec3 {
 }
 export const samePoint = (a: Vec3, b: Vec3): boolean => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 0.01;
 
+/**
+ * Whether a point of the part is seen from here, and not hidden behind it. The triangles are sorted once into squares of the screen, so that each point is tried against those in front of it alone.
+ */
+export function seenFrom(pic: Picture, view: Looking): (p: Vec3) => boolean {
+  const t = triangles(pic), cell = 24, grid = new Map<string, number[]>(), wide: number[] = [], near = 0.5 + size(pic) * 0.004;
+  for (let i = 0; i < t.length; i += 3) {
+    const a = view.project(t[i]!), b = view.project(t[i + 1]!), c = view.project(t[i + 2]!);
+    const x0 = Math.floor(Math.min(a[0], b[0], c[0]) / cell), x1 = Math.floor(Math.max(a[0], b[0], c[0]) / cell);
+    const y0 = Math.floor(Math.min(a[1], b[1], c[1]) / cell), y1 = Math.floor(Math.max(a[1], b[1], c[1]) / cell);
+    if (!((x1 - x0 + 1) * (y1 - y0 + 1) <= 200)) { wide.push(i); continue; }
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) { const key = `${x},${y}`, list = grid.get(key); if (list) list.push(i); else grid.set(key, [i]); }
+  }
+  return (p) => {
+    const [px, py] = view.project(p), r = view.ray(px, py), far = dot(sub(p, r.o), r.d) - near;
+    const hides = (i: number): boolean => {
+      const a = t[i]!, e1 = sub(t[i + 1]!, a), e2 = sub(t[i + 2]!, a), q = cross(r.d, e2), det = dot(e1, q);
+      if (Math.abs(det) < 1e-12) return false;
+      const s = sub(r.o, a), u = dot(s, q) / det;
+      if (u < 0 || u > 1) return false;
+      const w = cross(s, e1), v = dot(r.d, w) / det;
+      if (v < 0 || u + v > 1) return false;
+      const at = dot(e2, w) / det;
+      return at > 0 && at < far;
+    };
+    return !wide.some(hides) && !(grid.get(`${Math.floor(px / cell)},${Math.floor(py / cell)}`) ?? []).some(hides);
+  };
+}
+
 /** The line ended, where it has a side to it. */
 export const penEnd = (pen: Pen | null, closed = false): Penned => (pen && pen.d && pen.pts.length >= (closed ? 3 : 2) ? { pen: null, done: { pts: pen.pts, d: pen.d, closed } } : { pen: null });
 
@@ -270,7 +298,7 @@ export const lineOf = (stroke: Stroke, low: readonly number[]): Line => ({ pts: 
 
 const traces = new WeakMap<object, Map<string, Vec3[]>>();
 /** What is drawn over the part: each line where it meets the surface, its dots, the line being drawn and on to where the next dot would go, and what that is lined up with. */
-export function inkOf(pic: Picture, lines: readonly Line[], pen: Pen | null, snap: Snap | null, forward: Vec3): { segments: Vec3[]; dots: Vec3[]; guides: Vec3[]; mark: { at: Vec3; snapped: boolean } | null } {
+export function inkOf(pic: Picture, lines: readonly Line[], pen: Pen | null, snap: Snap | null, forward: Vec3, view: Looking): { segments: Vec3[]; dots: Vec3[]; guides: Vec3[]; mark: { at: Vec3; snapped: boolean } | null } {
   let mine = traces.get(pic.mesh);
   if (!mine) traces.set(pic.mesh, (mine = new Map()));
   const segments: Vec3[] = [], dots: Vec3[] = [], put = (list: readonly Vec3[]): void => { for (const p of list) segments.push(p); };
@@ -285,5 +313,11 @@ export function inkOf(pic: Picture, lines: readonly Line[], pen: Pen | null, sna
   if (pts.length > 1) put(traceOf(pic, pts, d, false));
   if (last && snap && !samePoint(last, snap.at)) put(traceOf(pic, [last, snap.at], d, false));
   dots.push(...pts);
-  return { segments, dots, guides: (snap?.from ?? []).flatMap((p) => [p, snap!.at]), mark: snap ? { at: snap.at, snapped: snap.kind !== "free" } : null };
+  // only what is seen is drawn: the cut goes on through the part, its line on the far side is shown when the view is turned to it
+  const seen = seenFrom(pic, view), front: Vec3[] = [], step = size(pic) / 60;
+  for (let i = 0; i + 1 < segments.length; i += 2) {
+    const a = segments[i]!, run = sub(segments[i + 1]!, a), n = Math.max(1, Math.min(60, Math.ceil(Math.hypot(...run) / step)));
+    for (let k = 0; k < n; k++) if (seen(add(a, scale(run, (k + 0.5) / n)))) front.push(add(a, scale(run, k / n)), add(a, scale(run, (k + 1) / n)));
+  }
+  return { segments: front, dots: dots.filter(seen), guides: (snap?.from ?? []).flatMap((p) => [p, snap!.at]), mark: snap ? { at: snap.at, snapped: snap.kind !== "free" } : null };
 }

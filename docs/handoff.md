@@ -11327,3 +11327,6 @@ Prusa files (`in_3545`). Triangles with their three corners in a line made a clo
 ## Handoff 3121 — 2026-12-25
 
 `in_3555`: merged the mesh bodies and Carve face (`q_organic_shapes`, `dec_mesh_bodies`) into `claude/exciting-ptolemy-rdfums`. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.
+
+## Handoff 3122
+`in_3558`: the cutter line and dots are hidden where the part hides them (`seenFrom`, `interaction/drawcut.ts`). **Run:** typecheck, check_docs, check_layers. **Not run:** never seen in a browser.

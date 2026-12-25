@@ -14998,3 +14998,8 @@ Asked whether the naming stress test and the test files of the changed areas may
 Answering "Should I leave the size alone until you have tested it on a real phone?" (the app's download size), by choosing the offered answer.
 
 > Leave size alone
+
+## in_3558 — 2026-12-25 — question
+(about the Part cutter's line)
+
+> why is it still drawing through to the other side of the part?

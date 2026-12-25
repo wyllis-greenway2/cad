@@ -9,7 +9,7 @@ import { projector, basis } from "../camera.ts";
 import { scene as sceneOf, run } from "../session.ts";
 import { nextId } from "../../operation/scene.ts";
 import type { Scene } from "../../operation/scene.ts";
-import { snapAt, penClick, penEnd, penBack, dotAt, strokeOf, inkOf, runsAway, wayOf } from "../drawcut.ts";
+import { snapAt, penClick, penEnd, penBack, dotAt, strokeOf, inkOf, runsAway, wayOf, seenFrom } from "../drawcut.ts";
 import type { Picture, Line, Penned } from "../drawcut.ts";
 import type { SplitShape } from "../splitscreen.ts";
 
@@ -81,8 +81,12 @@ export function cutterDrag(s: AppState, i: Extract<Intent, { type: "orbit" }>, e
   let k = c.drag;
   if (k === null) {
     if (i.cont || i.view) return null;
-    k = dotAt(view, t.points, i.x - i.dx, i.y - i.dy);
-    if (k < 0) return null;
+    const pic0 = pictureOf(s, c.body);
+    if (!pic0) return null;
+    const shown = t.points.filter(seenFrom(pic0, view)); // (a dot round the back is not taken hold of)
+    const hit = dotAt(view, shown, i.x - i.dx, i.y - i.dy);
+    if (hit < 0) return null;
+    k = t.points.indexOf(shown[hit]!);
   }
   const pic = pictureOf(s, c.body);
   if (!pic) return s;
@@ -93,9 +97,9 @@ export function cutterDrag(s: AppState, i: Extract<Intent, { type: "orbit" }>, e
 }
 export const cutterDrop = (s: AppState): AppState => (s.tool && state(s.tool).drag !== null ? { ...s, tool: { ...s.tool, cutter: { ...state(s.tool), drag: null } } } : s);
 
-export function cutterInk(s: AppState): SplitShape[] {
+export function cutterInk(s: AppState, w: number, h: number): SplitShape[] {
   const t = s.tool!, c = state(t), pic = pictureOf(s, c.body);
   if (!pic) return [];
   const held = pen(t);
-  return [{ key: "ink", colour: 3, points: [], grip: null, ...inkOf(pic, [], held, c.snap, held?.d ?? wayOf(basis(s.cam).forward)) }];
+  return [{ key: "ink", colour: 3, points: [], grip: null, ...inkOf(pic, [], held, c.snap, held?.d ?? wayOf(basis(s.cam).forward), projector(s.cam, w, h)) }];
 }
