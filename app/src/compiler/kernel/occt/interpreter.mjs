@@ -1713,9 +1713,11 @@ const OPS = {
       // the same figure with the middles of its arcs exactly on the body's rims: what it is made of when the plain one leaves a face of no area where it is joined
       if (op.midsOnRim) {
         const em = op.midsOnRim;
-        let pe = draw(pts[0]);
-        for (let i = 0; i < pts.length; i++) { const end = pts[(i + 1) % pts.length]; if (i === pts.length - 1) pe = em[i] ? pe.threePointsArcTo(end, em[i]).close() : pe.close(); else pe = em[i] ? pe.threePointsArcTo(end, em[i]) : pe.lineTo(end); }
-        drawingExact = pe;
+        try { // (it is only a second choice: a figure the pen refuses this way is still made the plain way)
+          let pe = draw(pts[0]);
+          for (let i = 0; i < pts.length; i++) { const end = pts[(i + 1) % pts.length]; if (i === pts.length - 1) pe = em[i] ? pe.threePointsArcTo(end, em[i]).close() : pe.close(); else pe = em[i] ? pe.threePointsArcTo(end, em[i]) : pe.lineTo(end); }
+          drawingExact = pe;
+        } catch { drawingExact = null; }
       }
     }
     else throw new Error(`unknown sketch shape ${op.shape}`);

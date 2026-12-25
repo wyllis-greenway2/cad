@@ -119,7 +119,7 @@ export function derivedFaces(s: Scene): { faces: Face[]; parts: Part[] } {
       if (f.plane !== e.face.plane) continue;
       const other = outlineOf(get, f, flat);
       if (!other) continue;
-      if (wider.every((q) => inPolygon(q, other)) || (f.pieces && e.face.disk && area < outlineArea(other) && shrunk(poly).every((q) => inPolygon(q, other)))) taken.add(e.face);
+      if (wider.every((q) => inPolygon(q, other)) || (f.pieces && e.face.disk && area < outlineArea(other) && (touches(f, e.face.disk) ? inPolygon(c, other) : shrunk(poly).every((q) => inPolygon(q, other))))) taken.add(e.face);
       else if (live(f) && other.every((q) => inPolygon(q, narrower)) && area < (goesRound.get(f)?.area ?? Infinity)) goesRound.set(f, { ...e, area });
     }
   }
@@ -127,6 +127,8 @@ export function derivedFaces(s: Scene): { faces: Face[]; parts: Part[] } {
   for (const e of edges) if (taken.has(e.face)) { rimParts.push(...e.parts); all.push(e.face); }
   return { faces: withHoles(get, all), parts: [...cut.parts, ...rimParts] };
 }
+/** A side of this region ends where the circle touches it. A circle that is still whole is crossed by nothing, so it is in the region where its centre is: a round side, taken as straight chords, would seem to cut it. */
+const touches = (f: Face, circle: Ref): boolean => { const id = circle.slice(circle.startsWith("d/rim@") ? 6 : 2); return !!f.pieces && f.corners.some((r) => r.startsWith("d/x@") && r.includes(`@${id}@`)); };
 /** A circle's outline drawn in a hair: a circle that only touches a region's side from inside is inside it (a line tangent to a hole), where a point on the side itself reads as either. */
 function shrunk(poly: readonly [number, number][]): [number, number][] {
   const c = [poly.reduce((t, p) => t + p[0], 0) / poly.length, poly.reduce((t, p) => t + p[1], 0) / poly.length];
@@ -159,9 +161,9 @@ function withHoles(get: Lookup, faces: Face[]): Face[] {
     } else poly = loopPoints(get, f.loop, f.corners).map(flat);
     const area = Math.abs(poly.reduce((a, p, i) => a + (poly[(i + 1) % poly.length]![0] - p[0]) * (poly[(i + 1) % poly.length]![1] + p[1]), 0)) / 2;
     const xs = poly.map((p) => p[0]), ys = poly.map((p) => p[1]);
-    return { poly, area, plane: f.plane, near: f.disk ? shrunk(poly) : null, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] as [number, number, number, number] };
+    return { poly, area, plane: f.plane, near: f.disk ? shrunk(poly) : null, centre: f.disk ? [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2] as [number, number] : null, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] as [number, number, number, number] };
   });
-  const inside = (b: number, a: number) => shapes[a] && shapes[b] && shapes[a]!.plane === shapes[b]!.plane && shapes[b]!.area < shapes[a]!.area - 1e-9 && ((shapes[b]!.box[0] >= shapes[a]!.box[0] - 1e-9 && shapes[b]!.box[1] >= shapes[a]!.box[1] - 1e-9 && shapes[b]!.box[2] <= shapes[a]!.box[2] + 1e-9 && shapes[b]!.box[3] <= shapes[a]!.box[3] + 1e-9 && shapes[b]!.poly.every((p) => inPolygon(p, shapes[a]!.poly))) || (!!faces[a]!.pieces && !!shapes[b]!.near && shapes[b]!.near!.every((p) => inPolygon(p, shapes[a]!.poly))));
+  const inside = (b: number, a: number) => shapes[a] && shapes[b] && shapes[a]!.plane === shapes[b]!.plane && shapes[b]!.area < shapes[a]!.area - 1e-9 && ((shapes[b]!.box[0] >= shapes[a]!.box[0] - 1e-9 && shapes[b]!.box[1] >= shapes[a]!.box[1] - 1e-9 && shapes[b]!.box[2] <= shapes[a]!.box[2] + 1e-9 && shapes[b]!.box[3] <= shapes[a]!.box[3] + 1e-9 && shapes[b]!.poly.every((p) => inPolygon(p, shapes[a]!.poly))) || (!!faces[a]!.pieces && !!shapes[b]!.near && (touches(faces[a]!, faces[b]!.disk!) ? inPolygon(shapes[b]!.centre!, shapes[a]!.poly) : shapes[b]!.near!.every((p) => inPolygon(p, shapes[a]!.poly)))));
   return faces.map((f, a) => {
     const within = faces.map((_, b) => b).filter((b) => b !== a && inside(b, a));
     const direct = within.filter((b) => !within.some((c) => c !== b && inside(b, c)));

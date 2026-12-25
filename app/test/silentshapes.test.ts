@@ -88,3 +88,29 @@ test("a round typed or dragged to the wall's width says that a sliver is left", 
   assert.match(said({ ...st.op, value: 20 }), /the largest fillet here; a sliver is left/);
   assert.equal(said({ ...st.op, typed: "2" }), "");
 });
+
+test("a circle touching a round side from inside is a hole of the piece beside it", () => {
+  for (const [angle, small] of [[0.3, 4], [2, 4], [2.5, 1]] as const) {
+    const s = open([circle(1, R), circle(2, small, [C[0]! + (R - small) * Math.cos(angle), C[1]! + (R - small) * Math.sin(angle)]), line("w/XY", [C[0]! + 8, C[1]! - 30, 0], [C[0]! + 8, C[1]! + 30, 0])]);
+    const face = regions(s).find((f) => f.holes?.length);
+    assert.ok(face, `a hole at ${angle}`);
+    const out = extrude(s, face.ref, 6);
+    assert.ok(!out.session.message, String(out.session.message));
+    const beyond = (R - small) * Math.cos(angle) > 8; // (which side of the chord the circle is on)
+    const want = ((beyond ? cap(R, 8) : Math.PI * R * R - cap(R, 8)) - Math.PI * small * small) * 6;
+    assert.ok(Math.abs(total(out.session) - want) < 0.05, `${total(out.session)} of ${want}`);
+  }
+});
+
+test("a side beside a tangent circle stays when the disc is extruded after it", () => {
+  const cmds = [circle(1, R), circle(2, r), line("w/XY", [tangentAt, C[1]! - 30, 0], [tangentAt, C[1]! + 30, 0])];
+  const s = open(cmds);
+  const side = regions(s).find((f) => f.ref.startsWith("d/loop") && !f.holes?.length)!;
+  const first = extrude(s, side.ref, 6);
+  const disc = Object.values(scene(first.session).parts).find((p) => p.kind === "face" && !!p.disk)!;
+  const second = extrude(first.session, disc.ref, 9);
+  assert.ok(!second.session.message, String(second.session.message));
+  const again = open([...cmds, first.cmd, second.cmd]);
+  assert.deepEqual(scene(again).steps.filter((x) => (x as { error?: string }).error), []);
+  assert.ok(Math.abs(total(again) - (cap(R, r) * 6 + Math.PI * r * r * 9)) < 0.05, `${total(again)}`);
+});
