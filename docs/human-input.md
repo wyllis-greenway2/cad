@@ -14739,7 +14739,27 @@ Sent with five pictures (two kittens, a pencil drawing of a face, two wood carvi
 
 > Do all five
 
-## in_3508 — 2026-12-25 — question
+## in_3508 — 2026-12-25 — approval
+Answering "Should I prototype line art on your pictures next?" (`q_photo_to_cad`).
+
+> Prototype line art
+
+## in_3509 — 2026-12-25 — directive
+(answering "Fix the oversize pie slices on non-round parts next?")
+
+> Fix pie slices
+
+## in_3510 — 2026-12-25 — directive
+An idea: a shop and customization ecosystem around the CAD.
+
+> Okay so for this niche, what if we made an ecosystem behind and inside of the cad program? So it basically you could have an account, and your models could be made private or public. Your public files could be offered for you to sell in your online model shop. If these models can also be fabricated then the real models in different materials and things can be ordered as actual parts not just model downloads. We could have a public facing model customization page which is a rail guarded page for customers to input customization directly on the model before order, putting their name on a surface, changing the color, changing the size for wearables or other things, changing patterns styles etc. These attributes are actually perams that the builder can setup and the 3d world view renders the output in real time for the customer. Regular cad modeling is turned off in that view so the customer cant get lost or break something. We already have the scan to sketch tool, so we could offer a variation of that of scan to fit, where users can take a picture of their body size from several different profiles. They just need to input a singular dimension and the tool can scale the rest of their photo profiles to get a good general idea of their size which can be used to order custom fitting things. These features are housed in the cad system mechanics but offered as surfaces that have inbound and return webhook systems kind of like payment processing pages so that any website owner can hook them up so that any shopify site or online platform can offer 3d model view of their products with customization and body measuring tools for customers.
+
+## in_3511 — 2026-12-25 — question
 Asked while working on `claude/exciting-ptolemy-rdfums` (`q_organic_shapes`).
 
 > Can you please help me work on claude/exciting-ptolemy-rdfums? I am thinking about the ability to model new things. For example how to model complex organic shapes. Like what if a user wants to import an stl of a statue an then work on it? or what if the scanner tool wants to scan a statue and then create a model from it? Or what if a user has a poor quality stl statue model and they want to import it and improve quality with our stl quality improve tool? Or what if someone wants to create a geometric object, like a block, but then have one face or two that they put an organic shape into? like what if they want to airbrush into the surface a carving or flute pattern etc? somewhat like you can do in blender? it seems like we need a robust system foundation for all of these use cases. What would that be like? a cage thing that is still a pure cad surface? or a genuine mesh that stays a mesh? Or maybe a hybrid? how can we do this?
+
+## in_3512 — 2026-12-25 — question
+Answering "Which should we design first: statues and scans, or carved faces?" (`q_organic_shapes`).
+
+> Well lets talk about it though a bit more. So it really seems like there needs to either be some way to smoothly merge the two systems, or just go fully with a cage. Because what if you want to boolean cut a statue? and then add a revovled based to the bottom? and then slice it in the part splitter and add pins and keys to put blocks together etc? What if you want to set exact dimensions on a block, and then have decorative fluted carved surfaces on it? What if you What to have these faces stick together as a valid solid, rotate, scale, move, basically do any and all of the regular cad operations? How would that work? Would a mesh work for that? what would be the downsides if any to a mesh? Would users still be able to generate gcode, cnc cut things, send files for casting or any other manufacturing routes? would a mesh system basically just be a modeling system outside the kernel? What are the key differences between a mesh and a cage and what are the upsides and downsides of each?

@@ -11139,4 +11139,15 @@ Naming gaps, stage 1: mates (`operation/mates.ts`, `test/materef.test.ts`, `dec_
 
 ## Handoff 3074 — 2026-12-25
 
-`in_3508`: asked how to build a foundation for organic shapes; the AI proposed a hybrid (`q_organic_shapes`, open). `claude/gifted-bohr-8sxhqq` was fast-forwarded to `claude/exciting-ptolemy-rdfums` and the record is on it. No app code, no tests; `check_docs` run.
+`in_3508`: line art prototype, `prototypes/line-art` (Detail dial, erase and keep brush, SVG out), tried on the owner's five pictures; what it showed is in its README. `app/` not touched.
+
+## Handoff 3075
+`in_3509`: pie slices sized from the part's outline (`interaction/slicefit.ts`): count and turn are chosen so every slice fits, turning stops at the limit, Cut is refused when none fits. **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** the new code; no tests or page checks (not asked for). **Next:** when allowed, the plate, disc, L and U cases of the last testing session.
+
+## Handoff 3076 — 2026-12-25
+
+`in_3510`: the human's shop and customization idea recorded in `idea_list.md`; nothing decided. No app code, no tests; `check_docs` run.
+
+## Handoff 3076 — 2026-12-25
+
+`in_3511`: asked how to build a foundation for organic shapes; the AI proposed a hybrid (`q_organic_shapes`, open). `claude/gifted-bohr-8sxhqq` was fast-forwarded to `claude/exciting-ptolemy-rdfums` and the record is on it. No app code, no tests; `check_docs` run.

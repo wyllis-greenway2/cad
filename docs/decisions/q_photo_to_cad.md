@@ -37,3 +37,5 @@ The plan for `app/` (`in_3422`, the AI's, unreviewed): `docs/photo_to_sketch_pla
 **Kinds of use (`in_3506`; the AI's answer, not decided):** one door with different outputs, sharing only the photo's loading and
 cutting out: a part (lines and arcs with constraints, as Scan part), line art (splines, no perfecting), laser engraving (the picture
 itself, no sketch), and relief for carving (a height field or mesh; depth guessed from one picture, measured from several).
+
+**Line art tried (`prototypes/line-art`):** a separate path works; subject cut-out and curves in the app are the gaps.
