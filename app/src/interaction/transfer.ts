@@ -145,7 +145,7 @@ async function exportMade(s: Session, kernel: Kernel, o0: Partial<ExportOptions>
   if (!o.perBody) return exportFile(s, kernel, format, only, `${base}.${FORMATS[format].ext}`, choices);
   const ids = only ?? bodyIds(s);
   const files: { name: string; data: Uint8Array }[] = [];
-  const used = new Set<string>();
+  const used = new Set<string>(), notes = new Set<string>();
   for (const id of ids) {
     let label = bodyName(s, id).replace(/[\\/:*?"<>|\s]+/g, "-"), n = 1; // (named as the Bodies list names it, `files-08`; two of one name are told apart by a number)
     while (used.has(label)) label = `${bodyName(s, id).replace(/[\\/:*?"<>|\s]+/g, "-")}-${++n}`;
@@ -153,9 +153,10 @@ async function exportMade(s: Session, kernel: Kernel, o0: Partial<ExportOptions>
     const r = await exportFile(s, kernel, format, [id], `${base}-${label}.${FORMATS[format].ext}`, choices);
     if (!r.ok) return r;
     files.push({ name: r.name, data: r.bytes });
+    for (const n of (r.meshNote ?? "").split("; ")) if (n) notes.add(n);
   }
   const bytes = zipStored(files);
-  return { ok: true, name: `${base}.zip`, bytes, mime: "application/zip", message: `exported ${files.length} files (${FORMATS[format].label}, ${o.units}) in ${base}.zip: ${files.map((f) => f.name).join(", ")}` };
+  return { ok: true, name: `${base}.zip`, bytes, mime: "application/zip", message: `exported ${files.length} files (${FORMATS[format].label}, ${o.units}) in ${base}.zip: ${files.map((f) => f.name).join(", ")}${[...notes].map((n) => `; ${n}`).join("")}` };
 }
 
 // ---------- import ----------
@@ -212,7 +213,7 @@ export function importDialog(name: string, o0: Partial<ImportOptions> & { existi
   }
   if (kind === "stl" || kind === "3mf" || kind === "obj") {
     fields.push({ id: "repair", label: "Repair", type: "check", value: o.repair, note: "fill small holes in the surface (64 edges or fewer)" });
-    fields.push({ id: "reduce", label: "Reduce big meshes", type: "check", value: o.reduce, note: "a mesh over 12,000 triangles is reduced to about 5,400 to edit as a solid, so curves look faceted (keep the original file); off: refused" });
+    fields.push({ id: "reduce", label: "Reduce big meshes", type: "check", value: o.reduce, note: "over 12,000 triangles: edited as about 5,400; the original is kept for export; off: refused" });
   }
   return { title: `Import ${kind ? kind.toUpperCase() : ""}`.trim(), ok: "Import", stays: true, fields };
 }
