@@ -20,8 +20,10 @@ export type StandardView = "front" | "back" | "left" | "right" | "top" | "bottom
 export type Intent =
   /** the Split and key part screen (`dec_split_screen`): opening it, what is typed in it and how it is left */
   | { type: "splitScreen"; do: "max"; text: string } | { type: "splitScreen"; do: "count"; axis: number; by: number } | { type: "splitScreen"; do: "keys"; on: boolean } | { type: "splitScreen"; do: "cut"; on: boolean }
+  /** flat planes or pie slices, the axis the slices go round, and the round core left in their middle */
+  | { type: "splitScreen"; do: "shape"; slices: boolean } | { type: "splitScreen"; do: "axis"; axis: number } | { type: "splitScreen"; do: "core"; text: string }
   /** a cut plane dragged on the screen, by pixels since the last one, and let go */
-  | { type: "splitScreen"; do: "move"; axis: number; index: number; dx: number; dy: number }
+  | { type: "splitScreen"; do: "move"; grip: string; dx: number; dy: number }
   | { type: "splitScreen"; do: "drop" | "update" | "back" | "panel" | "hide" }
   | { type: "hover"; x: number; y: number }
   | { type: "hoverEnd" }

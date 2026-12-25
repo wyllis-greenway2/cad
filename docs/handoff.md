@@ -10993,3 +10993,6 @@ The comparison of restored parts with their originals, finished (7 shapes, 23 li
 ## Handoff 3037 — 2026-12-25
 
 `in_3478`: checked what trim and box users actually need; both rated too hopefully before (note in `niche_rivals.md`). No app code, no tests; `check_docs` run.
+
+## Handoff 3038
+`in_3479`: pie-slice cuts in the splitter (`dec_split_screen`; `splitSlices` in the interpreter, `splitscreen.ts`). **Run:** typecheck, layers, check_i18n, check_words, check_docs, and a browser script on two cylinders: slices, turn, core, 6 and 8 slices, axis X, back to flat planes, each cut with dowels, no errors. Found and fixed: axis across a tall cylinder gave 48 slices. **Not checked:** a part with a shaft hole or not round, export and Update split with slices, a touch screen. **Next:** the owner tries it.

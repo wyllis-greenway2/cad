@@ -1,11 +1,11 @@
 // The cut planes of the Split and key part screen (`dec_split_screen`), drawn over the view, each with a round grip that is dragged. It draws what the frame says and reports the drag in pixels; what a drag means, and
 // how far a plane may go, is `interaction/splitscreen.ts`'s.
-import type { SplitPlanes } from "../interaction/api.ts";
+import type { SplitShape } from "../interaction/api.ts";
 import type { Intent } from "../shared/input.ts";
 import { LAYER } from "../shared/style.ts";
 
 type V = [number, number, number];
-const COLOURS = ["#e5484d", "#30a46c", "#3b82f6"];
+const COLOURS = ["#e5484d", "#30a46c", "#3b82f6", "#d97706"];
 const NS = "http://www.w3.org/2000/svg";
 
 export function createSplitPlanes(host: HTMLElement, say: (i: Extract<Intent, { type: "splitScreen" }>) => void) {
@@ -15,10 +15,10 @@ export function createSplitPlanes(host: HTMLElement, say: (i: Extract<Intent, { 
   host.appendChild(svg);
   const made = new Map<string, { plane: SVGPolygonElement; grip: SVGCircleElement }>();
   let held: { key: string; x: number; y: number } | null = null;
-  const make = (axis: number, index: number) => {
-    const plane = document.createElementNS(NS, "polygon"), grip = document.createElementNS(NS, "circle"), key = `${axis}:${index}`;
-    plane.setAttribute("fill", COLOURS[axis]!); plane.setAttribute("fill-opacity", "0.16"); plane.setAttribute("stroke", COLOURS[axis]!); plane.setAttribute("stroke-width", "1.5");
-    grip.setAttribute("r", "11"); grip.setAttribute("fill", COLOURS[axis]!); grip.setAttribute("stroke", "#fff"); grip.setAttribute("stroke-width", "2");
+  const make = (key: string, colour: number) => {
+    const plane = document.createElementNS(NS, "polygon"), grip = document.createElementNS(NS, "circle");
+    plane.setAttribute("fill", COLOURS[colour]!); plane.setAttribute("fill-opacity", "0.16"); plane.setAttribute("stroke", COLOURS[colour]!); plane.setAttribute("stroke-width", "1.5");
+    grip.setAttribute("r", "11"); grip.setAttribute("fill", COLOURS[colour]!); grip.setAttribute("stroke", "#fff"); grip.setAttribute("stroke-width", "2");
     grip.setAttribute("data-grip", key);
     grip.style.cssText = "pointer-events:auto;cursor:grab;touch-action:none";
     grip.addEventListener("pointerdown", (e) => { e.stopPropagation(); e.preventDefault(); grip.setPointerCapture(e.pointerId); held = { key, x: e.clientX, y: e.clientY }; });
@@ -27,7 +27,7 @@ export function createSplitPlanes(host: HTMLElement, say: (i: Extract<Intent, { 
       if (held?.key !== key) return;
       const dx = e.clientX - held.x, dy = e.clientY - held.y;
       held = { key, x: e.clientX, y: e.clientY };
-      say({ type: "splitScreen", do: "move", axis, index, dx, dy });
+      say({ type: "splitScreen", do: "move", grip: key, dx, dy });
     });
     const drop = (e: Event): void => { e.stopPropagation(); if (held?.key !== key) return; held = null; say({ type: "splitScreen", do: "drop" }); };
     grip.addEventListener("pointerup", drop);
@@ -38,32 +38,20 @@ export function createSplitPlanes(host: HTMLElement, say: (i: Extract<Intent, { 
     return one;
   };
   return {
-    update(v: SplitPlanes | null, project: (p: V) => [number, number] | null): void {
+    update(v: SplitShape[] | null, project: (p: V) => [number, number] | null): void {
       if (!v) { svg.style.display = "none"; return; }
       svg.style.display = "block";
-      const margin = 0.08 * Math.max(...v.max.map((x, k) => x - v.min[k]!));
       const seen = new Set<string>();
-      v.cuts.forEach((cuts, a) => cuts.forEach((cut, index) => {
-        const key = `${a}:${index}`, u = (a + 1) % 3, w = (a + 2) % 3;
-        const at = (fu: number, fw: number): V => {
-          const p: V = [0, 0, 0];
-          p[a] = v.min[a]! + cut;
-          p[u] = fu ? v.max[u]! + margin : v.min[u]! - margin;
-          p[w] = fw ? v.max[w]! + margin : v.min[w]! - margin;
-          return p;
-        };
-        const corners = [at(0, 0), at(1, 0), at(1, 1), at(0, 1)].map(project);
-        // the grip stands on an edge from the box's low corner, a different one for each way of cutting
-        const grip: V = [v.min[0]! - margin, v.min[1]! - margin, v.min[2]! - margin];
-        grip[a] = v.min[a]! + cut;
-        const g = project(grip), one = made.get(key) ?? make(a, index);
-        seen.add(key);
-        const ok = !!g && corners.every((c) => c);
-        one.plane.style.display = one.grip.style.display = ok ? "" : "none";
-        if (!ok) return;
-        one.plane.setAttribute("points", corners.map((c) => `${c![0]},${c![1]}`).join(" "));
-        one.grip.setAttribute("cx", String(g![0])); one.grip.setAttribute("cy", String(g![1]));
-      }));
+      for (const shape of v) {
+        const corners = shape.points.map((p) => project(p as V)), g = shape.grip ? project(shape.grip as V) : null;
+        const one = made.get(shape.key) ?? make(shape.key, shape.colour);
+        seen.add(shape.key);
+        const ok = corners.every((c) => c);
+        one.plane.style.display = ok ? "" : "none";
+        one.grip.style.display = ok && g ? "" : "none";
+        if (ok) one.plane.setAttribute("points", corners.map((c) => `${c![0]},${c![1]}`).join(" "));
+        if (g) { one.grip.setAttribute("cx", String(g[0])); one.grip.setAttribute("cy", String(g[1])); }
+      }
       for (const [key, one] of made) if (!seen.has(key)) one.plane.style.display = one.grip.style.display = "none";
     },
   };

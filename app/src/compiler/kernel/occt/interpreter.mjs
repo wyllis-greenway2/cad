@@ -5187,8 +5187,9 @@ const LOCAL = {
   shell: (op) => [op.refs?.[0]?.point ?? op.keep?.[0]?.point ?? op.point], // (a hollow of one of several bodies: the body that has the first face named, or the point a closed one was made at)
 };
 /**
- * A copy of a body cut into a grid of pieces by straight cuts (`dec_split_screen`), with loose dowels: `grid` lists the cuts along x, y and z, each measured from the body's low side. The pieces stand beside the body,
- * `spread` apart; a dowel stands in the gap between the two pieces it joins, and each of them has a hole for half of it, `clearance` wider than the dowel. A dowel goes only where both pieces are solid round its hole.
+ * A copy of a body cut into pieces (`dec_split_screen`), with loose dowels. Flat planes: `grid` lists the cuts along x, y and z, each measured from the body's low side. Pie slices (`slices`): `n` of them round an axis
+ * through the middle of the body, the first starting `turn` degrees round from the next axis, with a round core of radius `core` left in the middle where that is not 0, and the grid's cuts along that axis alone.
+ * The pieces stand beside the body, `spread` apart; a dowel stands in the gap between the two pieces it joins, and each of them has a hole for half of it, `clearance` wider than the dowel.
  */
 function splitGrid(op, ctx) {
   const target = ctx.get(op.target, "solid");
@@ -5199,54 +5200,62 @@ function splitGrid(op, ctx) {
   const b = bounds(t);
   const size = [0, 1, 2].map((i) => b.max[i] - b.min[i]);
   const cuts = [op.grid.x, op.grid.y, op.grid.z].map((list, i) => [...new Set(list)].filter((v) => v > 1e-3 && v < size[i] - 1e-3).sort((p, q) => p - q));
-  const count = cuts.map((c) => c.length + 1);
-  if (count[0] * count[1] * count[2] > 512) throw new Error("that is more than 512 pieces: use a bigger piece size"); // (a guard against a slip in typing, not a limit of the method)
   const edges = cuts.map((c, i) => [b.min[i] - 1, ...c.map((v) => b.min[i] + v), b.max[i] + 1]);
   const spread = Math.max(0, op.spread);
-  const cells = new Map();
-  for (let i = 0; i < count[0]; i++) for (let j = 0; j < count[1]; j++) for (let k = 0; k < count[2]; k++) {
-    const at = [i, j, k];
-    const shape = t.clone().intersect(makeBox(at.map((v, a) => edges[a][v]), at.map((v, a) => edges[a][v + 1])));
-    if (!solidsOf(shape).length || !(measureVolume(shape) > 1e-6)) continue;
-    // beside the body along x, and spread about the body's own middle across it
-    const move = at.map((v, a) => (a === 0 ? size[0] + 20 + v * spread : (v - (count[a] - 1) / 2) * spread));
-    cells.set(at.join(), { at, shape, move, holes: [], boxes: [] });
+  const cells = new Map(), joins = [];
+  const piece = (key, shape, move) => { if (solidsOf(shape).length && measureVolume(shape) > 1e-6) cells.set(key, { shape, move, holes: [], boxes: [] }); };
+  const join = (from, to, spot) => { if (cells.has(from) && cells.has(to)) joins.push({ from: cells.get(from), to: cells.get(to), spot }); };
+  const tooMany = (n) => { if (n > 512) throw new Error("that is more than 512 pieces: use a bigger piece size"); }; // (a guard against a slip in typing, not a limit of the method)
+  // how far along a side a dowel stands: `f` of the way, but the wall round it kept inside; null where the side is too short
+  const along = (lo, hi, f, room) => (hi - lo < 2 * room - 1e-9 ? null : Math.min(hi - room, Math.max(lo + room, lo + (hi - lo) * f)));
+  if (op.slices) splitSlices(op.slices, { t, b, size, edges, spread, cells, piece, join, along, tooMany });
+  else {
+    const count = cuts.map((c) => c.length + 1);
+    tooMany(count[0] * count[1] * count[2]);
+    for (let i = 0; i < count[0]; i++) for (let j = 0; j < count[1]; j++) for (let k = 0; k < count[2]; k++) {
+      const at = [i, j, k];
+      const shape = t.clone().intersect(makeBox(at.map((v, a) => edges[a][v]), at.map((v, a) => edges[a][v + 1])));
+      // beside the body along x, and spread about the body's own middle across it
+      piece(at.join(), shape, at.map((v, a) => (a === 0 ? size[0] + 20 + v * spread : (v - (count[a] - 1) / 2) * spread)));
+    }
+    for (let i = 0; i < count[0]; i++) for (let j = 0; j < count[1]; j++) for (let k = 0; k < count[2]; k++) for (let a = 0; a < 3; a++) {
+      const at = [i, j, k], [u, v] = [(a + 1) % 3, (a + 2) % 3];
+      const range = (q) => [Math.max(edges[q][at[q]], b.min[q]), Math.min(edges[q][at[q] + 1], b.max[q])];
+      const [ru, rv] = [range(u), range(v)], plane = edges[a][at[a] + 1];
+      join(at.join(), at.map((x, q) => (q === a ? x + 1 : x)).join(), (fu, fv, room) => {
+        const p = [0, 0, 0];
+        p[a] = plane; p[u] = along(ru[0], ru[1], fu, room); p[v] = along(rv[0], rv[1], fv, room);
+        return p[u] === null || p[v] === null ? null : { p, d: [0, 1, 2].map((q) => (q === a ? 1 : 0)) };
+      });
+    }
   }
   const pins = [];
   const dowel = op.dowel;
   // the holes are chosen first and cut all at once, one boolean a piece: a trial costs one boolean, and holes are kept apart by their boxes
   const overlaps = (p, q) => [0, 1, 2].every((k) => p[0][k] < q[1][k] && q[0][k] < p[1][k]);
-  if (dowel) for (const cell of cells.values()) for (let a = 0; a < 3; a++) {
-    const other = cells.get(cell.at.map((v, k) => (k === a ? v + 1 : v)).join());
-    if (!other) continue;
-    const [u, v] = [(a + 1) % 3, (a + 2) % 3];
-    const range = (k) => [Math.max(edges[k][cell.at[k]], b.min[k]), Math.min(edges[k][cell.at[k] + 1], b.max[k])];
-    const [ru, rv] = [range(u), range(v)];
-    const plane = edges[a][cell.at[a] + 1];
-    const axis = [0, 1, 2].map((k) => (k === a ? 1 : 0));
+  if (dowel) for (const { from, to, spot } of joins) {
     // two sizes are tried, the second for a thin part
     for (const [dia, depth] of [[dowel.dia, dowel.depth], [dowel.dia * 0.6, dowel.depth * 0.67]]) {
       const room = dia / 2 + dowel.wall;
-      // (the dowel and the wall round it must lie within the two pieces' own cells, so one look at the whole part answers for both)
-      if (ru[1] - ru[0] < 2 * room || rv[1] - rv[0] < 2 * room) continue;
       const spots = [];
       for (const [fu, fv] of [[0.2, 0.2], [0.8, 0.8], [0.2, 0.8], [0.8, 0.2], [0.5, 0.5], [0.5, 0.2], [0.5, 0.8], [0.2, 0.5], [0.8, 0.5]]) {
-        const p = [0, 0, 0];
-        const inside = (r, f) => Math.min(r[1] - room, Math.max(r[0] + room, r[0] + (r[1] - r[0]) * f));
-        p[a] = plane; p[u] = inside(ru, fu); p[v] = inside(rv, fv);
-        const box = [p.map((x, k) => x - (k === a ? depth : room)), p.map((x, k) => x + (k === a ? depth : room))];
-        if ([...cell.boxes, ...other.boxes].some((q) => overlaps(box, q))) continue;
-        if (measureVolume(t.clone().intersect(makeCylinder(room, 2 * depth, p.map((x, k) => x - axis[k] * depth), axis))) < 0.98 * 2 * Math.PI * room * room * depth) continue;
-        spots.push(p);
-        cell.boxes.push(box); other.boxes.push(box);
+        const s = spot(fu, fv, room, depth);
+        if (!s) continue;
+        const { p, d } = s;
+        const half = d.map((x) => Math.abs(x) * depth + room * Math.sqrt(Math.max(0, 1 - x * x)));
+        const box = [p.map((x, k) => x - half[k]), p.map((x, k) => x + half[k])];
+        if ([...from.boxes, ...to.boxes].some((q) => overlaps(box, q))) continue;
+        if (measureVolume(t.clone().intersect(makeCylinder(room, 2 * depth, p.map((x, k) => x - d[k] * depth), d))) < 0.98 * 2 * Math.PI * room * room * depth) continue;
+        spots.push(s);
+        from.boxes.push(box); to.boxes.push(box);
         if (spots.length === 2) break;
       }
-      for (const p of spots) {
+      for (const { p, d } of spots) {
         const reach = depth + dowel.clearance;
-        const hole = makeCylinder((dia + dowel.clearance) / 2, 2 * reach, p.map((x, k) => x - axis[k] * reach), axis);
-        cell.holes.push(hole.clone());
-        other.holes.push(hole);
-        pins.push(makeCylinder(dia / 2, 2 * depth, p.map((x, k) => x - axis[k] * depth + (cell.move[k] + other.move[k]) / 2), axis));
+        const hole = makeCylinder((dia + dowel.clearance) / 2, 2 * reach, p.map((x, k) => x - d[k] * reach), d);
+        from.holes.push(hole.clone());
+        to.holes.push(hole);
+        pins.push(makeCylinder(dia / 2, 2 * depth, p.map((x, k) => x - d[k] * depth + (from.move[k] + to.move[k]) / 2), d));
       }
       if (spots.length) break;
     }
@@ -5254,6 +5263,59 @@ function splitGrid(op, ctx) {
   for (const c of cells.values()) if (c.holes.length) c.shape = c.shape.cut(makeCompound(c.holes));
   const pieces = [...cells.values()].flatMap((c) => lumpsOf(c.shape).map((lump) => lump.translate(c.move)));
   return { kind: "solid", shape: makeCompound([...lumpsOf(target.shape), ...pieces, ...pins]) };
+}
+
+/** The pieces of a pie-sliced body and where they join (`splitGrid`). */
+function splitSlices({ axis: a, n, turn, core }, { t, b, size, edges, spread, cells, piece, join, along, tooMany }) {
+  const [u, v] = [(a + 1) % 3, (a + 2) % 3];
+  const levels = edges[a].length - 1, theta = (2 * Math.PI) / n, start = (turn * Math.PI) / 180;
+  tooMany((n + (core > 0 ? 1 : 0)) * levels);
+  const reach = 2 * Math.hypot(size[0], size[1], size[2]) + 10, outer = Math.max(size[u], size[v]) / 2;
+  const at = (du, dv, h) => { const p = [0, 0, 0]; p[a] = h; p[u] = (b.min[u] + b.max[u]) / 2 + du; p[v] = (b.min[v] + b.max[v]) / 2 + dv; return p; };
+  const way = [0, 1, 2].map((k) => (k === a ? 1 : 0));
+  const dir = (angle, q = 0) => { const d = [0, 0, 0]; d[u] = Math.cos(angle + q); d[v] = Math.sin(angle + q); return d; };
+  const round = (angle, r, h) => at(r * Math.cos(angle), r * Math.sin(angle), h);
+  // the half of space on one side of a plane through the axis
+  const side = (angle, lo, hi, ahead) => makeBox(at(-reach, ahead ? 0 : -reach, lo), at(reach, ahead ? reach : 0, hi)).rotate((angle * 180) / Math.PI, at(0, 0, 0), way);
+  const out = n > 1 ? Math.max(spread / (2 * Math.sin(Math.PI / n)), core > 0 ? spread : 0) : 0;
+  const base = (k, radial) => { const m = [0, 0, 0]; m[a] = (k - (levels - 1) / 2) * spread; if (radial !== null) { m[u] = out * Math.cos(radial); m[v] = out * Math.sin(radial); } m[0] += size[0] + 20 + out; return m; };
+  const rod = (lo, hi) => makeCylinder(core, hi - lo, at(0, 0, lo), way);
+  for (let k = 0; k < levels; k++) {
+    const [lo, hi] = [edges[a][k], edges[a][k + 1]];
+    for (let i = 0; i < n; i++) {
+      const a0 = start + i * theta;
+      let shape = t.clone().intersect(side(a0, lo, hi, true));
+      if (n > 2) shape = shape.intersect(side(a0 + theta, lo, hi, false));
+      if (core > 0) shape = shape.cut(rod(lo, hi));
+      piece(`${i},${k}`, shape, base(k, a0 + theta / 2));
+    }
+    if (core > 0) piece(`c,${k}`, t.clone().intersect(rod(lo, hi)), base(k, null));
+  }
+  // where an angle is `f` of the way across a slice, a dowel `r` out stands this far from the nearer side
+  const clear = (r, f) => r * Math.sin(Math.min(Math.PI / 2, Math.min(f, 1 - f) * theta));
+  for (let k = 0; k < levels; k++) {
+    const [z0, z1] = [Math.max(edges[a][k], b.min[a]), Math.min(edges[a][k + 1], b.max[a])];
+    for (let i = 0; i < n; i++) {
+      const a0 = start + i * theta, a1 = a0 + theta, here = `${i},${k}`;
+      // across the flat face between this slice and the next
+      join(here, `${(i + 1) % n},${k}`, (fu, fv, room, depth) => {
+        const inner = Math.max(core + room, n > 2 ? (room + depth * Math.cos(theta)) / Math.sin(theta) : room);
+        const r = along(inner - room, outer, fu, room), h = along(z0, z1, fv, room);
+        return r === null || h === null ? null : { p: round(a1, r, h), d: dir(a1, Math.PI / 2) };
+      });
+      // to the slice above
+      if (k + 1 < levels) join(here, `${i},${k + 1}`, (fu, fv, room) => {
+        const r = along(core, outer, fu, room);
+        return r === null || clear(r, fv) < room ? null : { p: round(a0 + theta * fv, r, edges[a][k + 1]), d: way };
+      });
+      // out from the core
+      if (core > 0) join(`c,${k}`, here, (fu, fv, room, depth) => {
+        const h = along(z0, z1, fv, room);
+        return h === null || core < depth || clear(core, fu) < room ? null : { p: round(a0 + theta * fu, core, h), d: dir(a0 + theta * fu) };
+      });
+    }
+    if (core > 0 && k + 1 < levels) join(`c,${k}`, `c,${k + 1}`, (fu, fv, room) => (core < room ? null : { p: round(start + 2 * Math.PI * fv, (core - room) * fu, edges[a][k + 1]), d: way }));
+  }
 }
 
 // a preview of an extrusion (`in_1064`) may leave out the boolean for a figure that is apart from the bodies it is near

@@ -19,7 +19,7 @@ import type { Panel } from "./panels.ts";
 import { stepOfSelection } from "./facestep.ts";
 import { drawnApart, explodeMoves, splitOfBody } from "./explode.ts";
 import { screwAndHole } from "./screwin.ts";
-import { splitView, type SplitPanel, type SplitPlanes } from "./splitscreen.ts";
+import { splitView, type SplitPanel, type SplitShape } from "./splitscreen.ts";
 import { SCREW_ID, explodeHandles, isolatedNow, whyNoIsolate } from "./control/assembly.ts";
 import type { Vec3 } from "../math/vec.ts";
 import type { Scene } from "../operation/scene.ts";
@@ -263,7 +263,7 @@ export interface Frame {
   /** the screen is open (its panel may be put away), and whether the model has changed since its pieces were cut */
   splitting?: { stale: boolean };
   /** the cut planes over the whole part, to be dragged */
-  splitPlanes?: SplitPlanes | null;
+  splitPlanes?: SplitShape[] | null;
   /** whole bodies are selected and Isolate would hide others: the bar has its button (`in_3095`) */
   canIsolate: boolean;
   /** the constraints of the selected parts, each with the spot it is shown at (on the line, at the vertex, between the lines, at the angle) */
