@@ -80,7 +80,7 @@ import { sub, add, scale, dot, normalize } from "../../math/vec.ts";
 import { loftStartTyped } from "../loft.ts";
 import { frameAngles, frameOfAngles } from "../entry.ts";
 import { typedNumber, typingText, appendTyped, roundedText } from "../../shared/numbers.ts";
-import { typedLength, appendLength, withoutUnit, lengthIn, units, lengthWithUnit, lengthSetText, lengthSetWithUnit, unitName } from "../../shared/units.ts";
+import { typedLength, appendLength, withoutUnit, lengthIn, units, lengthWithUnit, lengthSetText, lengthSetWithUnit, unitName, lengthTypedText } from "../../shared/units.ts";
 import { featureSaid, featOfStep, repeatWhat } from "../featurerepeat.ts";
 import { pivotCommands, patternCommand, patternValues, liveRepeat, repeatApply, repeatCancel, repeatTyped, advanceHelp } from "../pattern.ts";
 import type { Repeat } from "../pattern.ts";
@@ -166,7 +166,7 @@ function beginTool(s0: AppState, kind: ToolKind, now: number, over: Ref | null =
     if (typeof got !== "string" && got.cut.bore === 0) return { ...s, tool: { ...armModel("keyfit"), plane: worldRef("XY"), points: [got.center], cursor: got.center, sized: true, fill: { center: got.center, normal: got.normal, cut: got.cut } }, op: null, menu: null };
   }
   const fill = model === "wheel" ? fillOf(s) : null;
-  if (fill) return { ...s, tool: { ...make(), plane: worldRef("XY"), points: [fill.center], cursor: fill.center, sized: true, fill, model: { ...armModel("wheel").model!, typed: [String(Math.round(2 * fill.radius * 100) / 100), ...armModel("wheel").model!.typed.slice(1)], focus: true } }, op: null, menu: null }; // (a round object is selected: the wheel fills it, `dec_hub_spoke`)
+  if (fill) return { ...s, tool: { ...make(), plane: worldRef("XY"), points: [fill.center], cursor: fill.center, sized: true, fill, model: { ...armModel("wheel").model!, typed: [lengthTypedText(Math.round(2 * fill.radius * 100) / 100), ...armModel("wheel").model!.typed.slice(1)], focus: true } }, op: null, menu: null }; // (a round object is selected: the wheel fills it, `dec_hub_spoke`)
   // a drawing tool begun with something of one sketch selected enters that sketch and goes on in it (`in_2021`, `in_2022`): the sketch is opened as its pencil opens it, and the tool is on its plane
   const into = !model && !cam && kind !== "gear" && !s.op && !s.repeat ? otherSketch(s) : null;
   if (into) { const opened = doSketchEdit({ ...s, tool: null }, into.id, now); if (opened.sketchOn?.edit) return { ...opened, tool: { ...make(), plane: opened.sketchOn.ref }, op: null, menu: null }; }
@@ -1270,7 +1270,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     if (!r.tool || !g) return r;
     const i = gearFields(g).findIndex((f) => f.key === "hypoid");
     const typed = [...g.typed]; while (typed.length <= i) typed.push("");
-    if (i >= 0) typed[i] = "3";
+    if (i >= 0) typed[i] = lengthTypedText(3);
     return { ...r, tool: { ...r.tool, gear: { ...g, typed } } };
   }
   if (id === "tool:face") return beginTool(closed, "gear", now, s.menu?.plane ?? null, "face"); // (a face gear, `dec_crown_gear_set`)
