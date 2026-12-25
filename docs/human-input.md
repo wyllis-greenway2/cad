@@ -14931,47 +14931,58 @@ Surface clearance: with a positive clearance the two arrows and bubbles lie on e
 
 > When it is is a positive clearance the arrows overlap and bubbles overlap and things get weird.
 
-## in_3545 — 2026-12-25 — question
+## in_3545 — 2026-12-25 — directive
+
+(to: go on with why real Prusa files do not convert)
+
+> Work on Prusa files
+
+## in_3546 — 2026-12-25 — question
 Asked while working on `claude/exciting-ptolemy-rdfums` (`q_organic_shapes`).
 
 > Can you please help me work on claude/exciting-ptolemy-rdfums? I am thinking about the ability to model new things. For example how to model complex organic shapes. Like what if a user wants to import an stl of a statue an then work on it? or what if the scanner tool wants to scan a statue and then create a model from it? Or what if a user has a poor quality stl statue model and they want to import it and improve quality with our stl quality improve tool? Or what if someone wants to create a geometric object, like a block, but then have one face or two that they put an organic shape into? like what if they want to airbrush into the surface a carving or flute pattern etc? somewhat like you can do in blender? it seems like we need a robust system foundation for all of these use cases. What would that be like? a cage thing that is still a pure cad surface? or a genuine mesh that stays a mesh? Or maybe a hybrid? how can we do this?
 
-## in_3546 — 2026-12-25 — question
+## in_3547 — 2026-12-25 — question
 Answering "Which should we design first: statues and scans, or carved faces?" (`q_organic_shapes`).
 
 > Well lets talk about it though a bit more. So it really seems like there needs to either be some way to smoothly merge the two systems, or just go fully with a cage. Because what if you want to boolean cut a statue? and then add a revovled based to the bottom? and then slice it in the part splitter and add pins and keys to put blocks together etc? What if you want to set exact dimensions on a block, and then have decorative fluted carved surfaces on it? What if you What to have these faces stick together as a valid solid, rotate, scale, move, basically do any and all of the regular cad operations? How would that work? Would a mesh work for that? what would be the downsides if any to a mesh? Would users still be able to generate gcode, cnc cut things, send files for casting or any other manufacturing routes? would a mesh system basically just be a modeling system outside the kernel? What are the key differences between a mesh and a cage and what are the upsides and downsides of each?
 
-## in_3547 — 2026-12-25 — question
+## in_3548 — 2026-12-25 — question
 On how the exact kernel and a mesh side would work together (`q_organic_shapes`).
 
 > Okay and how would things interface with the two kernels? for example what if you ectruded a negative extrude into a mesh or pulled a face wall from the kernel through a meshed portion? for example imagine a box with a mesh decoration on one side, then you take its flat neighbor side and pull in, would it trim the mesh side too? what if you pull the mesh side in? how can we keep things synced in the systems and agreeing with each other?
 
-## in_3548 — 2026-12-25 — directive
+## in_3549 — 2026-12-25 — directive
 Answering "Should I prototype the box with a carved side, testing those pulls and cuts?" (`q_organic_shapes`).
 
 > Prototype the carved box
 
-## in_3549 — 2026-12-25 — directive
+## in_3550 — 2026-12-25 — directive
 Answering "Should the next test be keeping the carved face identified as the model changes, or a real statue STL?" (`q_organic_shapes`).
 
 > Test face naming
 
-## in_3550 — 2026-12-25 — directive
+## in_3551 — 2026-12-25 — directive
 Answering "Should I try to close the splitter and raised-wall gaps next?" (`q_organic_shapes`).
 
 > Fix the two gaps
 
-## in_3551 — 2026-12-25 — directive
+## in_3552 — 2026-12-25 — directive
 Answering "Should I try a real statue STL next?" (`q_organic_shapes`).
 
 > Test a statue STL
 
-## in_3552 — 2026-12-25 — directive
+## in_3553 — 2026-12-25 — directive
 Answering "Should I now write a build plan for adding mesh bodies to the app?" (`q_organic_shapes`).
 
 > Write the build plan
 
-## in_3553 — 2026-12-25 — directive
+## in_3554 — 2026-12-25 — directive
 Answering "Do you accept the plan's four recommended answers so stage 0 can start?" (the plan is `docs/mesh_body_plan.md`; `q_organic_shapes`, `dec_mesh_bodies`).
 
 > Can you build all the stages please? I will take your recommendations on all
+
+## in_3555 — 2026-12-25 — approval
+Answering "Should I merge it into `claude/exciting-ptolemy-rdfums`?" (the mesh bodies and Carve face, `dec_mesh_bodies`, `q_organic_shapes`; none of it had been run).
+
+> Merge into main line

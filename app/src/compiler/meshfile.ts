@@ -172,7 +172,61 @@ export function weld(corners: ArrayLike<number>): { mesh: Mesh; dropped: number 
     if (a === b || b === c || a === c) { dropped++; continue; }
     tris.push(a, b, c);
   }
-  return { mesh: { vertices: Float32Array.from(verts), triangles: Uint32Array.from(tris) }, dropped };
+  const whole = unflatten(verts, tris);
+  return { mesh: { vertices: Float32Array.from(verts), triangles: Uint32Array.from(whole) }, dropped: dropped + (tris.length - whole.length) / 3 };
+}
+
+/**
+ * The triangles whose three corners stand in a line taken out without opening the surface: the triangle beside such a one, on its long side, is cut in two at the corner between. Left in, no face can be made of them and
+ * the whole mesh was refused as not closing up (closed meshes, as other programs write them); left out alone they leave a slit. One whose long side is not shared by exactly one other is left as it is.
+ */
+function unflatten(v: readonly number[], tris: readonly number[]): number[] {
+  const t: ([number, number, number] | null)[] = [];
+  for (let i = 0; i < tris.length; i += 3) t.push([tris[i]!, tris[i + 1]!, tris[i + 2]!]);
+  const key = (a: number, b: number) => (a < b ? `${a},${b}` : `${b},${a}`);
+  const edges = new Map<string, Set<number>>();
+  const file = (i: number, on: boolean) => { const c = t[i]!; for (let k = 0; k < 3; k++) { const e = key(c[k]!, c[(k + 1) % 3]!); const set = edges.get(e) ?? edges.set(e, new Set()).get(e)!; if (on) set.add(i); else set.delete(i); } };
+  const far = (a: number, b: number) => Math.hypot(v[3 * a]! - v[3 * b]!, v[3 * a + 1]! - v[3 * b + 1]!, v[3 * a + 2]! - v[3 * b + 2]!);
+  /** the long side and the corner between its ends, when the three stand in a line (within a tenth of a micron) */
+  const flat = (c: readonly number[]): [number, number, number] | null => {
+    const sides = [0, 1, 2].map((k) => [c[k]!, c[(k + 1) % 3]!, c[(k + 2) % 3]!] as [number, number, number]);
+    const long = sides.reduce((m, s) => (far(s[0], s[1]) > far(m[0], m[1]) ? s : m));
+    const [p, q, r] = c.map((n) => [v[3 * n]!, v[3 * n + 1]!, v[3 * n + 2]!]) as [number[], number[], number[]];
+    const x = [q[0]! - p[0]!, q[1]! - p[1]!, q[2]! - p[2]!], y = [r[0]! - p[0]!, r[1]! - p[1]!, r[2]! - p[2]!];
+    return Math.hypot(x[1]! * y[2]! - x[2]! * y[1]!, x[2]! * y[0]! - x[0]! * y[2]!, x[0]! * y[1]! - x[1]! * y[0]!) <= 1e-4 * far(long[0], long[1]) ? long : null;
+  };
+  t.forEach((_, i) => file(i, true));
+  // (a few rounds: a flat one beside another flat one waits for that one to be taken out. Only a triangle with area is ever cut, so the cutting comes to an end)
+  for (let round = 0, changed = true; changed && round < 8; round++) {
+    changed = false;
+    for (let i = 0, n = t.length; i < n; i++) {
+      const c = t[i];
+      const side = c && flat(c);
+      if (!side) continue;
+      const [a, b, mid] = side;
+      const beside = [...(edges.get(key(a, b)) ?? [])].filter((j) => j !== i);
+      if (beside.length !== 1) continue;
+      const j = beside[0]!, other = t[j]!, apex = other.find((x) => x !== a && x !== b)!;
+      if (apex !== mid && flat(other)) continue;
+      file(i, false); file(j, false);
+      t[i] = null;
+      changed = true;
+      if (apex === mid) { t[j] = null; continue; } // (two such, back to back: both go)
+      t[j] = other.map((x) => (x === b ? mid : x)) as [number, number, number];
+      const k = t.push(other.map((x) => (x === a ? mid : x)) as [number, number, number]) - 1;
+      file(j, true); file(k, true);
+    }
+  }
+  const out = t.flatMap((c) => c ?? []);
+  // (a cut can put a third triangle on an edge that had its two: then the triangles are left as they came)
+  return uneven(out) > uneven(tris) ? [...tris] : out;
+}
+
+/** How many edges of the triangles are not shared by exactly two of them. */
+function uneven(tris: readonly number[]): number {
+  const uses = new Map<string, number>();
+  for (let i = 0; i < tris.length; i += 3) for (let k = 0; k < 3; k++) { const [a, b] = [tris[i + k]!, tris[i + ((k + 1) % 3)]!]; const e = a < b ? `${a},${b}` : `${b},${a}`; uses.set(e, (uses.get(e) ?? 0) + 1); }
+  return [...uses.values()].filter((n) => n !== 2).length;
 }
 
 /**

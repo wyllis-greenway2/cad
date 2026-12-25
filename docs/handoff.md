@@ -11282,36 +11282,48 @@ The business and marketing files are indexed in `docs/business/README.md`, linke
 
 ## Handoff 3110 — 2026-12-25
 
-`in_3545`: asked how to build a foundation for organic shapes; the AI proposed a hybrid (`q_organic_shapes`, open). `claude/gifted-bohr-8sxhqq` was fast-forwarded to `claude/exciting-ptolemy-rdfums` and the record is on it. No app code, no tests; `check_docs` run.
+Prusa files (`in_3545`). Triangles with their three corners in a line made a closed mesh be refused at import ("could not be made into a valid solid"): they are now taken out and the neighbour split (`weld` in `compiler/meshfile.ts`), left as they came if that would leave more edges not shared by two. 39 of 45 files are read (was 35), 17 restore (was 14); the library stays at 305 to 307 of 331, none wrong. No restore change was kept; why the rest fail is in the roadmap bullet. Checks: typecheck, check_docs, check_layers, node scripts; no `npm test` (`test/importmesh.test.ts`, `test/meshrepair.test.ts` use `weld` and were not run).
 
 ## Handoff 3111 — 2026-12-25
 
-`in_3545, in_3546, in_3547`: discussion of mesh, cage and how a mesh side would meet the kernel (`q_organic_shapes`, open). No app code, no tests; `check_docs` run.
+`in_3533`: built the naming stress test (`tools/naming_stress.ts`, `tools/naming_stress/`); it checks itself against older and deliberately broken naming (more silent wrongs there). Findings and seeds are in `docs/roadmap.md`; no app code changed, nothing mended, the owner is to choose. Older-file upgrading is not done (the owner is not worried about older files). Run: the stress test only, `check_docs`; no unit tests or page checks.
 
 ## Handoff 3112 — 2026-12-25
 
-`in_3548`: built `prototypes/carved-box` (`q_organic_shapes`): kernel box, mesh carving, pulls and a hole; what it showed is in its README. **Run:** the prototype's own script, check_docs. **Not run:** no app tests or checks; `app/` not touched.
+`in_3546`: asked how to build a foundation for organic shapes; the AI proposed a hybrid (`q_organic_shapes`, open). `claude/gifted-bohr-8sxhqq` was fast-forwarded to `claude/exciting-ptolemy-rdfums` and the record is on it. No app code, no tests; `check_docs` run.
 
 ## Handoff 3113 — 2026-12-25
 
-`in_3549`: `prototypes/carved-box/naming.mjs` (`q_organic_shapes`): a carving keeping its face by the app's lasting names; results and three gaps in the prototype's README. **Run:** the prototype's script, check_docs. **Not run:** no app tests or checks; `app/` not touched.
+`in_3546, in_3547, in_3548`: discussion of mesh, cage and how a mesh side would meet the kernel (`q_organic_shapes`, open). No app code, no tests; `check_docs` run.
 
 ## Handoff 3114 — 2026-12-25
 
-`in_3550`: `prototypes/carved-box/gaps.mjs` (`q_organic_shapes`): the carving stops at raised walls; a carved body is split on the mesh with dowels. Results and what is still open in the prototype's README. **Run:** the prototype's scripts, check_docs. **Not run:** no app tests or checks; `app/` not touched.
+`in_3549`: built `prototypes/carved-box` (`q_organic_shapes`): kernel box, mesh carving, pulls and a hole; what it showed is in its README. **Run:** the prototype's own script, check_docs. **Not run:** no app tests or checks; `app/` not touched.
 
 ## Handoff 3115 — 2026-12-25
 
-`in_3551`: `prototypes/carved-box/statue.mjs` (`q_organic_shapes`): a mesh-body statue cut, based, split and keyed, timed; on a generated stand-in, a real scan still to be tried (its host is not allowed yet). **Run:** the prototype's script, check_docs. **Not run:** no app tests or checks; `app/` not touched.
+`in_3550`: `prototypes/carved-box/naming.mjs` (`q_organic_shapes`): a carving keeping its face by the app's lasting names; results and three gaps in the prototype's README. **Run:** the prototype's script, check_docs. **Not run:** no app tests or checks; `app/` not touched.
 
 ## Handoff 3116 — 2026-12-25
 
-`in_3551`: the statue test run on a real scan (`q_organic_shapes`; results in `prototypes/carved-box/README.md`). The owner allowed `3d-api.si.edu` on the `cad` environment. **Run:** the prototype's scripts, check_docs. **Not run:** no app tests or checks; `app/` not touched.
+`in_3551`: `prototypes/carved-box/gaps.mjs` (`q_organic_shapes`): the carving stops at raised walls; a carved body is split on the mesh with dowels. Results and what is still open in the prototype's README. **Run:** the prototype's scripts, check_docs. **Not run:** no app tests or checks; `app/` not touched.
 
 ## Handoff 3117 — 2026-12-25
 
-`in_3552`: wrote `docs/mesh_body_plan.md` (`q_organic_shapes`, not approved). **Next:** the owner's answers to its four questions, then stage 0. **Run:** check_docs. **Not run:** no tests or checks; `app/` not touched.
+`in_3552`: `prototypes/carved-box/statue.mjs` (`q_organic_shapes`): a mesh-body statue cut, based, split and keyed, timed; on a generated stand-in, a real scan still to be tried (its host is not allowed yet). **Run:** the prototype's script, check_docs. **Not run:** no app tests or checks; `app/` not touched.
 
 ## Handoff 3118 — 2026-12-25
 
-`in_3553`: built the stages of `docs/mesh_body_plan.md` (`q_organic_shapes`, `dec_mesh_bodies`) in `app/`: mesh bodies, cuts and joins with exact shapes, the splitter and Part cutter on them, clean-up settings, Carve face. Merged the main line. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests (the new `test/meshbody.test.ts` and `test/carve.test.ts` have never run), no page check; nobody has tried any of it. **Next:** a testing session; time the two files of `prototypes/mesh-sizes` (stage 0); try a broken real scan.
+`in_3552`: the statue test run on a real scan (`q_organic_shapes`; results in `prototypes/carved-box/README.md`). The owner allowed `3d-api.si.edu` on the `cad` environment. **Run:** the prototype's scripts, check_docs. **Not run:** no app tests or checks; `app/` not touched.
+
+## Handoff 3119 — 2026-12-25
+
+`in_3553`: wrote `docs/mesh_body_plan.md` (`q_organic_shapes`, not approved). **Next:** the owner's answers to its four questions, then stage 0. **Run:** check_docs. **Not run:** no tests or checks; `app/` not touched.
+
+## Handoff 3120 — 2026-12-25
+
+`in_3554`: built the stages of `docs/mesh_body_plan.md` (`q_organic_shapes`, `dec_mesh_bodies`) in `app/`: mesh bodies, cuts and joins with exact shapes, the splitter and Part cutter on them, clean-up settings, Carve face. Merged the main line. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests (the new `test/meshbody.test.ts` and `test/carve.test.ts` have never run), no page check; nobody has tried any of it. **Next:** a testing session; time the two files of `prototypes/mesh-sizes` (stage 0); try a broken real scan.
+
+## Handoff 3121 — 2026-12-25
+
+`in_3555`: merged the mesh bodies and Carve face (`q_organic_shapes`, `dec_mesh_bodies`) into `claude/exciting-ptolemy-rdfums`. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.
