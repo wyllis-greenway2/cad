@@ -11136,3 +11136,7 @@ Naming gaps, stage 1: mates (`operation/mates.ts`, `test/materef.test.ts`, `dec_
 ## Handoff 3073 — 2026-12-25
 
 `in_3505`: the freeze fix checked: old and new tracer give identical pieces (9 pictures, 3 dial settings; head gasket full photo and the line drawing not compared, the old code too slow); page run: no stall over 53 ms while tracing, cancel and photo change work, no page errors. Numbers in `dec_scan_part`.
+
+## Handoff 3074 — 2026-12-25
+
+`in_3508`: line art prototype, `prototypes/line-art` (Detail dial, erase and keep brush, SVG out), tried on the owner's five pictures; what it showed is in its README. `app/` not touched.

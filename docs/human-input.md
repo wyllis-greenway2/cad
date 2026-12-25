@@ -14738,3 +14738,8 @@ Sent with five pictures (two kittens, a pencil drawing of a face, two wood carvi
 (to: go ahead with all five: try the file doctor on files from other programs, try it in the app in a browser, sort and fix the parts that do not convert, the hangs and long waits, and the smaller items; a round wall pushed in is to delete the body only when the wall is the whole body, else be refused)
 
 > Do all five
+
+## in_3508 — 2026-12-25 — approval
+Answering "Should I prototype line art on your pictures next?" (`q_photo_to_cad`).
+
+> Prototype line art
