@@ -1,6 +1,7 @@
 // THROWAWAY prototype: compiles a JSON operation graph into OCCT solids via replicad.
 // Every op runs in a try/catch so one failure is local: independent ops still build,
 // dependents report "upstream failed" (blueprint: failures are non-fatal).
+import { TOO_BIG_SAID, isMemoryError } from "../../../shared/toobig.mjs";
 import { restoredSolids, smoothedShells } from "./surfacesolid.mjs";
 import { unpack } from "./pack.mjs";
 import { readIgesSolids } from "./igesio.mjs";
@@ -5147,6 +5148,7 @@ function withoutLater(target, op) {
 }
 /** OCCT in WASM can throw opaque WebAssembly.Exception objects with no message; say so plainly. */
 function describeError(e, op) {
+  if (isMemoryError(e)) return TOO_BIG_SAID; // (out of memory in the middle of a step: said so, and the thread is restarted and tries once more, `dec_work_limits_hold` section 4)
   if (e?.detail && op?.type === "edgeMod") {
     const d = e.detail;
     const chamfer = op.mode === "chamfer", size = Math.round(d.size * 100) / 100;

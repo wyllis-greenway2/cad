@@ -6786,4 +6786,9 @@ export const ID: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "permukaan yang dikerjakan langkah ini tidak lagi ditemukan di bodi (langkah sebelumnya mengubahnya): hapus langkah ini dan buat lagi, atau kembalikan langkah sebelumnya seperti semula",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "potongan yang ditambahkan lebih awal dalam riwayat telah membagi bidang ini lagi: tekan Pilih ulang untuk memilih bidangnya",
   "a face of the restored part cannot be drawn": "sebuah muka pada bagian yang dipulihkan tidak bisa digambar",
+  "the model is too big for the kernel's memory: use fewer or simpler parts": "model terlalu besar untuk memori kernel: pakai bagian yang lebih sedikit atau sederhana",
+  "too big to work out here: undo the last step": "terlalu besar untuk dihitung di sini: urungkan langkah terakhir",
+  "Too big to work out. This is the last picture that worked.": "Terlalu besar untuk dihitung. Ini gambar terakhir yang berhasil.",
+  "Too big to work out. Some of it is not shown.": "Terlalu besar untuk dihitung. Sebagian tidak ditampilkan.",
+  "Take back the last step": "Batalkan langkah terakhir",
 };

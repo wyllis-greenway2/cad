@@ -6786,4 +6786,9 @@ export const DA: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "en flade, dette trin arbejder på, kan ikke findes på legemet mere (et tidligere trin ændrede den): slet dette trin og lav det igen, eller lav det tidligere trin om til, som det var",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "et snit, der blev tilføjet tidligere i historikken, har delt denne flade igen: tryk på Vælg igen for at vælge fladen",
   "a face of the restored part cannot be drawn": "en flade på den gendannede del kan ikke tegnes",
+  "the model is too big for the kernel's memory: use fewer or simpler parts": "modellen er for stor til kernens hukommelse: brug færre eller enklere dele",
+  "too big to work out here: undo the last step": "for stort til at beregne her: fortryd det sidste trin",
+  "Too big to work out. This is the last picture that worked.": "For stort til at beregne. Dette er det sidste billede, der virkede.",
+  "Too big to work out. Some of it is not shown.": "For stort til at beregne. Noget vises ikke.",
+  "Take back the last step": "Fortryd det sidste trin",
 };

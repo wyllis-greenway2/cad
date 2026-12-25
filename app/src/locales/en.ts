@@ -6786,4 +6786,9 @@ export const EN: readonly string[] = [
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face",
   "a face of the restored part cannot be drawn",
+  "the model is too big for the kernel's memory: use fewer or simpler parts",
+  "too big to work out here: undo the last step",
+  "Too big to work out. This is the last picture that worked.",
+  "Too big to work out. Some of it is not shown.",
+  "Take back the last step",
 ];

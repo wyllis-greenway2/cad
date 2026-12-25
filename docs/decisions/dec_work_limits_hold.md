@@ -3,7 +3,7 @@ id: dec_work_limits_hold
 kind: decision
 status: provisional
 origin: ai-proposed-human-approved
-human_input: in_2467, in_2468, in_2471, in_2473, in_2474
+human_input: in_2467, in_2468, in_2471, in_2473, in_2474, in_3488
 date: 2026-12-10
 depends_on:
   - dec_arrow_ghost: the working notice is the one it describes; this adds a Cancel button to it
@@ -28,6 +28,17 @@ One table, `isHeld` in `interaction/operations.ts`:
 - **Held** (the heavy ones: **hollow, a fillet or chamfer (edge), a revolve**): letting go of the arrow only sets the value. The picture of that value stays (the kernel's answer for it, as when typed), and the step is made when the operation is applied: Enter, the check on the tool chip, a press outside it, or another tool (`commitOp`, as for a typed number). Esc gives it up with nothing made.
 - **Applied on release** (the fast ones: a push or pull of a face, an extrude, a move, turn and scale, an offset plane, an offset): as before, the step is made when the arrow is let go and the operation stays open for another pull.
 - An operation is moved between the two groups by editing the table; the answer's time on the human's models is what decides (`in_2467`).
+
+## 4. Too big to work out: the last good picture stays (`in_3488` answer 9)
+**Decided (`in_3488`, answer 9: yes).** When a model is too big, a step takes too long or memory runs out, the last good picture stays, it is said plainly, and there is a way back. Warnings before the limit come later.
+
+How it is built (the AI's details, not yet reviewed):
+- A step refused for memory, or a kernel thread that runs out, is tried once more on a new thread. Refused again, the last whole picture stays. With no earlier picture (a project just opened) what could be made is shown.
+- The kernel's thread is replaced after it runs out or stops, so the next edit works.
+- A step just added is taken back and its message gives the reason. Where nothing is taken back (opening, Redo, a changed earlier step) the bottom bar says it is too big, with Undo.
+- A job past the 15 minute backstop keeps the picture and says the same.
+- A memory error on the page itself is said and drawing goes on. A tab the browser closes cannot be caught (`dec_frozen_page_recovery`).
+- How results are worked out and cached is unchanged, except that a refused answer is not kept between visits.
 
 ## Rationale
 A person looks at the result of a heavy operation before accepting it, and letting go of the arrow to look is not accepting. Applying at once started the slow step (hollow took seconds, the fillet of `model_88` did not come back) while the person was still adjusting, and a refusal then undid what they were looking at. Held operations spend kernel time only on the picture of a value, and the step once. Nothing is held for ever: a wait that cannot end is the one thing the person cannot do anything about, so it has a way to end, and a Cancel. (`in_2469`: no arbitrary time limit is added for it.)

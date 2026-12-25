@@ -99,6 +99,7 @@ import { frozenCopy, frozenRepeat, independentOfLast, whyNoIndependent } from ".
 import { projector, position, basis, frame as frameCamera, standardView } from "./interaction/camera.ts";
 import { candidatesAt } from "./interaction/picking.ts";
 import { createAsyncKernel } from "./kernel-async.ts";
+import { isMemoryError } from "./shared/toobig.mjs";
 import { createWarmer } from "./sections-warm.ts";
 import { openResultStore } from "./platform/result-store.ts";
 import { clearWays } from "./platform/way-store.ts";
@@ -354,6 +355,10 @@ watchFriction(usage, () => { try { return state.tool?.kind ?? (state.sketchOn ? 
 const lastErrors: string[] = []; // (the words of the last page errors: only for a help request the person sends, never in the usage stream)
 window.addEventListener("error", (e) => { lastErrors.push(clean(e.message ?? "", 160)); if (lastErrors.length > 10) lastErrors.shift(); });
 window.addEventListener("error", (e) => usage.record({ kind: "error", where: "window", foreign: foreign(e.error?.stack) || foreign(e.filename) }));
+// the page's own memory can run out on a very big model: what is drawn stays, and it is said (`in_3488` answer 9; a tab the browser itself closes cannot be caught, `dec_frozen_page_recovery` covers that)
+const PAGE_FULL = "too big to work out here: undo the last step";
+window.addEventListener("error", (e) => { if (isMemoryError(e.error ?? e.message)) say(PAGE_FULL); });
+window.addEventListener("unhandledrejection", (e) => { if (isMemoryError(e.reason)) say(PAGE_FULL); });
 window.addEventListener("unhandledrejection", (e) => usage.record({ kind: "error", where: "promise", foreign: foreign((e.reason as { stack?: unknown } | null)?.stack) }));
 // said once, the first time: it is on, and where it is switched off (the words are open for the human's say, `dec_feedback_and_friction`)
 if (usage.on && webStore.get(USAGE_NOTICE_KEY) !== "1") { webStore.set(USAGE_NOTICE_KEY, "1"); setTimeout(() => say("Usage statistics are on: tools, keys and computer type only, no names or models. Switch off in Settings"), 4000); }
@@ -2854,7 +2859,18 @@ function settleHistory() {
     state = { ...state, session: { ...state.session, history: { ...state.session.history, unsettled: undefined } } }; // (it cannot be made again, or not by the thread: left as it is)
   });
 }
+/** While the model is too big to work out it is said, with the way back (`in_3488` answer 9). A step just made is taken back by itself (`session.ts` `refresh`); this is for what has no step to take back: a project opened, Redo. */
+function tooBigNote(): Notice[] {
+  const k = state.session.outcome.kernel;
+  if (!k?.tooBig || k.stale) return [];
+  const text = k.tooBig === "kept" ? "Too big to work out. This is the last picture that worked." : "Too big to work out. Some of it is not shown.";
+  return [{ kind: "status", text, ...(state.session.history.cursor > 0 ? { action: { label: "Undo", title: "Take back the last step", run: () => stepHistory("undo") } } : {}) }];
+}
+/** A frame that runs out of memory does not end the drawing: the next one is asked for, and the picture already drawn stays. Any other error goes on as before. */
 function frame(now: number) {
+  try { drawFrame(now); } catch (e) { if (isMemoryError(e)) requestAnimationFrame(frame); throw e; }
+}
+function drawFrame(now: number) {
   settleHistory();
   learn.frame(now);
   let sliding = false; // (a bubble on its way to its place: another frame is drawn)
@@ -3114,7 +3130,7 @@ function frame(now: number) {
         else if (refusedText !== st!.text) { refusedText = st!.text; refusedAt = now; setTimeout(() => { dirty = true; }, 4100); } // (a message that refuses stands over the lesson's line for a few seconds, then the line comes back: it did not clear of itself and the lesson was out of sight, `in_3033`)
         return lessonLine && !(refused && now - refusedAt < 4000) ? [{ kind: "status", text: lessonLine.text, whole: true, lesson: true }, ...l] : l; // (the others stay behind the line: the message button opens them and the bar keeps their buttons, `in_3190`)
       };
-    notices.update(withStaleSplit(!dctx.open && !!f.splitting?.stale, withStaleDrawing(withWaitingFile(withLesson([...(toolChip.instruction() ? [{ kind: "status" as const, text: toolChip.instruction() }] : []), ...(offer ? [offer] : []), ...((n) => (n ? [n] : []))(doctor.notice()), ...(hiddenNote ? [hiddenNote] : []), ...(learnNote && !shownNotices.some((n) => n.kind === "done") ? [...shownNotices, learnNote] : shownNotices), ...(!offer && backupNote ? [backupNote] : [])]), lastDevice === "touch"))), { onPage, bubble: (id) => bubbles.rectOf(id), touch: lastDevice === "touch", now });
+    notices.update(withStaleSplit(!dctx.open && !!f.splitting?.stale, withStaleDrawing(withWaitingFile(withLesson([...(toolChip.instruction() ? [{ kind: "status" as const, text: toolChip.instruction() }] : []), ...(offer ? [offer] : []), ...tooBigNote(), ...((n) => (n ? [n] : []))(doctor.notice()), ...(hiddenNote ? [hiddenNote] : []), ...(learnNote && !shownNotices.some((n) => n.kind === "done") ? [...shownNotices, learnNote] : shownNotices), ...(!offer && backupNote ? [backupNote] : [])]), lastDevice === "touch"))), { onPage, bubble: (id) => bubbles.rectOf(id), touch: lastDevice === "touch", now });
     toolChip.note(notices.folded().on, notices.folded().dot, () => notices.unfold(), notices.folded().warn); // (read after the messages are drawn, so the button is there at once when one is folded or dismissed, `in_3488`)
     toolChip.inline(notices.inline()); // (a sketch's pencil and eye stand in the bar's row, not in the words' line, `in_2970`)
     { const shown = f.done ?? (learnNote && !f.notices.some((n) => n.kind === "done") ? learnNote : null), d = shown?.text ?? ""; if (d && d !== doneWas) { if (shown?.side === "menu") controls.flashMenu(); else if (shown?.side !== "env") controls.flashList(); } doneWas = d; }

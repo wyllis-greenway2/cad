@@ -6786,4 +6786,9 @@ export const TR: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "bu adımın çalıştığı bir yüz artık gövdede bulunamıyor (önceki bir adım onu değiştirdi): bu adımı silip yeniden yapın ya da önceki adımı eski haline getirin",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "geçmişte daha öncesine eklenen bir kesim bu yüzü yeniden böldü: yüzü seçmek için Yeniden seç'e basın",
   "a face of the restored part cannot be drawn": "geri yüklenen parçanın bir yüzü çizilemiyor",
+  "the model is too big for the kernel's memory: use fewer or simpler parts": "model çekirdeğin belleği için çok büyük: daha az veya daha basit parça kullanın",
+  "too big to work out here: undo the last step": "burada hesaplamak için çok büyük: son adımı geri alın",
+  "Too big to work out. This is the last picture that worked.": "Hesaplamak için çok büyük. Bu, çalışan son görüntü.",
+  "Too big to work out. Some of it is not shown.": "Hesaplamak için çok büyük. Bir kısmı gösterilmiyor.",
+  "Take back the last step": "Son adımı geri al",
 };

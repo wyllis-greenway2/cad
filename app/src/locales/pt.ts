@@ -6786,4 +6786,9 @@ export const PT: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "uma face em que esta etapa age não é mais encontrada no corpo (uma etapa anterior a mudou): exclua esta etapa e crie-a de novo, ou volte a etapa anterior ao que era",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "um corte adicionado antes no histórico voltou a dividir esta face: pressione Escolher de novo para escolher a face",
   "a face of the restored part cannot be drawn": "não é possível desenhar uma face da peça restaurada",
+  "the model is too big for the kernel's memory: use fewer or simpler parts": "o modelo é grande demais para a memória do núcleo: use menos peças ou mais simples",
+  "too big to work out here: undo the last step": "grande demais para calcular aqui: desfaça o último passo",
+  "Too big to work out. This is the last picture that worked.": "Grande demais para calcular. Esta é a última imagem que funcionou.",
+  "Too big to work out. Some of it is not shown.": "Grande demais para calcular. Parte não é mostrada.",
+  "Take back the last step": "Desfazer o último passo",
 };

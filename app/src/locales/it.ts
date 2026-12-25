@@ -6786,4 +6786,9 @@ export const IT: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "una faccia su cui lavora questo passo non si trova più sul corpo (un passo precedente lo ha cambiato): elimina questo passo e rifallo, oppure riporta il passo precedente com'era",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "un taglio aggiunto prima nella cronologia ha diviso di nuovo questa faccia: premi Scegli di nuovo per scegliere la faccia",
   "a face of the restored part cannot be drawn": "una faccia della parte ripristinata non può essere disegnata",
+  "the model is too big for the kernel's memory: use fewer or simpler parts": "il modello è troppo grande per la memoria del kernel: usa meno parti o più semplici",
+  "too big to work out here: undo the last step": "troppo grande da calcolare qui: annulla l'ultimo passo",
+  "Too big to work out. This is the last picture that worked.": "Troppo grande da calcolare. Questa è l'ultima immagine riuscita.",
+  "Too big to work out. Some of it is not shown.": "Troppo grande da calcolare. Una parte non è mostrata.",
+  "Take back the last step": "Annulla l'ultimo passo",
 };

@@ -6786,4 +6786,9 @@ export const SV: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "en yta som det här steget verkar på går inte att hitta på kroppen längre (ett tidigare steg ändrade den): ta bort det här steget och gör det igen, eller ändra tillbaka det tidigare steget",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "ett snitt som lagts till tidigare i historiken har delat den här ytan igen: tryck på Välj igen för att välja ytan",
   "a face of the restored part cannot be drawn": "en yta på den återställda delen kan inte ritas",
+  "the model is too big for the kernel's memory: use fewer or simpler parts": "modellen är för stor för kärnans minne: använd färre eller enklare delar",
+  "too big to work out here: undo the last step": "för stort att beräkna här: ångra det senaste steget",
+  "Too big to work out. This is the last picture that worked.": "För stort att beräkna. Detta är den senaste bilden som fungerade.",
+  "Too big to work out. Some of it is not shown.": "För stort att beräkna. En del visas inte.",
+  "Take back the last step": "Ta tillbaka det senaste steget",
 };

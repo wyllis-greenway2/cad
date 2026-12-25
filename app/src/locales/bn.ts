@@ -6786,4 +6786,9 @@ export const BN: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "এই ধাপ যে তলে কাজ করে তা আর বডিতে পাওয়া যাচ্ছে না (আগের একটি ধাপ বদলেছে): এই ধাপটি মুছে আবার বানান, বা আগের ধাপটি আগের মতো করে দিন",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "ইতিহাসের আগের দিকে যোগ করা একটি কাট এই তলটিকে আবার ভাগ করেছে: তলটি বেছে নিতে আবার বাছুন চাপুন",
   "a face of the restored part cannot be drawn": "পুনরুদ্ধার করা অংশের একটি তল আঁকা যাচ্ছে না",
+  "the model is too big for the kernel's memory: use fewer or simpler parts": "মডেলটি কার্নেলের মেমরির জন্য খুব বড়: কম বা সরল অংশ ব্যবহার করুন",
+  "too big to work out here: undo the last step": "এখানে হিসাব করার জন্য খুব বড়: শেষ ধাপ পূর্বাবস্থায় ফেরান",
+  "Too big to work out. This is the last picture that worked.": "হিসাব করার জন্য খুব বড়। এটি শেষ সফল ছবি।",
+  "Too big to work out. Some of it is not shown.": "হিসাব করার জন্য খুব বড়। কিছু অংশ দেখানো হয়নি।",
+  "Take back the last step": "শেষ ধাপটি ফিরিয়ে নিন",
 };

@@ -6786,4 +6786,9 @@ export const NL: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "een vlak waarop deze stap werkt is niet meer op het lichaam te vinden (een eerdere stap heeft het gewijzigd): verwijder deze stap en maak hem opnieuw, of zet de eerdere stap weer terug zoals hij was",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "een snede die eerder in de geschiedenis is toegevoegd, heeft dit vlak opnieuw verdeeld: druk op Opnieuw kiezen om het vlak te kiezen",
   "a face of the restored part cannot be drawn": "een vlak van het herstelde onderdeel kan niet worden getekend",
+  "the model is too big for the kernel's memory: use fewer or simpler parts": "het model is te groot voor het geheugen van de kernel: gebruik minder of eenvoudigere delen",
+  "too big to work out here: undo the last step": "te groot om hier te berekenen: maak de laatste stap ongedaan",
+  "Too big to work out. This is the last picture that worked.": "Te groot om te berekenen. Dit is het laatste beeld dat lukte.",
+  "Too big to work out. Some of it is not shown.": "Te groot om te berekenen. Een deel wordt niet getoond.",
+  "Take back the last step": "De laatste stap terugnemen",
 };

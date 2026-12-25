@@ -6786,4 +6786,9 @@ export const TH: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "ไม่พบหน้าที่ขั้นนี้ทำงานด้วยบนชิ้นงานอีกแล้ว (ขั้นก่อนหน้าเปลี่ยนมัน): ลบขั้นนี้แล้วสร้างใหม่ หรือเปลี่ยนขั้นก่อนหน้ากลับเป็นอย่างเดิม",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "รอยตัดที่เพิ่มไว้ก่อนหน้าในประวัติได้แบ่งผิวหน้านี้อีกครั้ง: กดเลือกใหม่เพื่อเลือกผิวหน้า",
   "a face of the restored part cannot be drawn": "ไม่สามารถวาดหน้าหนึ่งของชิ้นส่วนที่กู้คืนได้",
+  "the model is too big for the kernel's memory: use fewer or simpler parts": "โมเดลใหญ่เกินหน่วยความจำของเคอร์เนล: ใช้ชิ้นส่วนน้อยลงหรือง่ายขึ้น",
+  "too big to work out here: undo the last step": "ใหญ่เกินกว่าจะคำนวณที่นี่: เลิกทำขั้นตอนล่าสุด",
+  "Too big to work out. This is the last picture that worked.": "ใหญ่เกินกว่าจะคำนวณ นี่คือภาพล่าสุดที่สำเร็จ",
+  "Too big to work out. Some of it is not shown.": "ใหญ่เกินกว่าจะคำนวณ บางส่วนไม่แสดง",
+  "Take back the last step": "ย้อนขั้นตอนล่าสุด",
 };

@@ -6786,4 +6786,9 @@ export const FI: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "pintaa, jolla tämä vaihe työskentelee, ei enää löydy kappaleesta (aiempi vaihe muutti sitä): poista tämä vaihe ja tee se uudelleen tai muuta aiempi vaihe takaisin ennalleen",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "historiaan aiemmaksi lisätty leikkaus jakoi tämän pinnan uudelleen: valitse pinta painamalla Valitse uudelleen",
   "a face of the restored part cannot be drawn": "palautetun osan yhtä pintaa ei voida piirtää",
+  "the model is too big for the kernel's memory: use fewer or simpler parts": "malli on liian suuri ytimen muistille: käytä vähemmän tai yksinkertaisempia osia",
+  "too big to work out here: undo the last step": "liian suuri laskettavaksi täällä: kumoa viimeinen vaihe",
+  "Too big to work out. This is the last picture that worked.": "Liian suuri laskettavaksi. Tämä on viimeinen onnistunut kuva.",
+  "Too big to work out. Some of it is not shown.": "Liian suuri laskettavaksi. Osaa ei näytetä.",
+  "Take back the last step": "Peru viimeinen vaihe",
 };

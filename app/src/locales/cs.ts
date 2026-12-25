@@ -6786,4 +6786,9 @@ export const CS: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "plochu, na které tento krok pracuje, už na tělese nelze najít (dřívější krok ji změnil): smažte tento krok a vytvořte jej znovu, nebo vraťte dřívější krok do původní podoby",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "řez přidaný dříve v historii tuto plochu znovu rozdělil: stiskněte Vybrat znovu a vyberte plochu",
   "a face of the restored part cannot be drawn": "jednu plochu obnoveného dílu nelze vykreslit",
+  "the model is too big for the kernel's memory: use fewer or simpler parts": "model je pro paměť jádra příliš velký: použijte méně nebo jednodušší díly",
+  "too big to work out here: undo the last step": "na výpočet zde příliš velké: vraťte poslední krok",
+  "Too big to work out. This is the last picture that worked.": "Na výpočet příliš velké. Toto je poslední zdařilý obraz.",
+  "Too big to work out. Some of it is not shown.": "Na výpočet příliš velké. Něco není zobrazeno.",
+  "Take back the last step": "Vrátit poslední krok",
 };

@@ -6786,4 +6786,9 @@ export const ZH: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "在实体上已找不到此步骤作用的一个面 (之前的步骤改变了它):请删除此步骤并重新创建,或将之前的步骤改回原样",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "在历史记录前面添加的切割再次分割了这个面：请按“重新选取”来选择该面",
   "a face of the restored part cannot be drawn": "修复后的零件有一个面无法绘制",
+  "the model is too big for the kernel's memory: use fewer or simpler parts": "模型太大，内核内存不够：请减少零件或简化",
+  "too big to work out here: undo the last step": "太大，无法在此计算：请撤销上一步",
+  "Too big to work out. This is the last picture that worked.": "太大无法计算。这是上次成功的画面。",
+  "Too big to work out. Some of it is not shown.": "太大无法计算。部分内容未显示。",
+  "Take back the last step": "撤回上一步",
 };

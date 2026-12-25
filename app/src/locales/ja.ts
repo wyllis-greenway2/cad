@@ -6786,4 +6786,9 @@ export const JA: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "このステップが使う面が、ボディ上に見つかりません (前のステップが変更しました): このステップを削除して作り直すか、前のステップを元に戻してください",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "履歴の前のほうに追加したカットがこの面をさらに分割しました: 「選び直す」を押して面を選んでください",
   "a face of the restored part cannot be drawn": "復元した部品の面の一つを描けません",
+  "the model is too big for the kernel's memory: use fewer or simpler parts": "モデルが大きすぎてカーネルのメモリに収まりません: 部品を減らすか簡単にしてください",
+  "too big to work out here: undo the last step": "大きすぎて計算できません: 直前の操作を元に戻してください",
+  "Too big to work out. This is the last picture that worked.": "大きすぎて計算できません。最後に成功した表示です。",
+  "Too big to work out. Some of it is not shown.": "大きすぎて計算できません。一部は表示されていません。",
+  "Take back the last step": "直前の操作を取り消す",
 };
