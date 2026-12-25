@@ -11056,3 +11056,7 @@ Overnight run, wave 3 (`in_3488`): parameter types, read-only dimensions with th
 ## Handoff 3053 — 2026-12-25
 
 `in_3490`: the through-cut slowdown is **not fixed**. Writing the answers in at once was about three times faster in node but gave different results on some models, also when narrowed to plain ones, so both commits are reverted and `app/` is as on the main line. What stands in the way is that the kernel's results depend on what it worked out before. Roadmap, "## Now": item (c) with what was tried, and two older faults (d), (e) seen on the way; (d) is about correct shapes. **Next:** the owner says whether to look at (d). The record entry was renumbered from `in_3478` (taken by another session).
+
+## Handoff 3054 — 2026-12-25
+
+Overnight run, wave 4 (`in_3488`): the speed check, and a sloped hole widened past a neighbour. Each reviewed by a second agent; the reviewer of the hole change found and mended a U-shaped part drilled through its other arm. Typecheck, layers, check_i18n, check_words, check_docs and 136 tests of the changed files pass. The full unit run was still going, on the code before this wave.

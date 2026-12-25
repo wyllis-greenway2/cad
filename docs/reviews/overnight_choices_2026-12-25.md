@@ -22,6 +22,9 @@ The owner's rule (`in_3484`): where the behaviour is an obvious choice, the AI's
 - A block mated flat spins about the middle of the mated face; a number typed after a slide arrow goes that arrow's way.
 - A step stopped for time or memory is taken back with a message; the last good picture stays.
 
+- The speed check judges drawing only (20 frames a second or fewer), offers once a visit, and changes nothing without Apply.
+- A widened hole cuts past a sloped mouth only where it comes out into open air.
+
 ## Stored for you to answer
 
 - A fillet or chamfer typed at exactly a wall's width stops 0.1% short and leaves a strip (now said). Should it take the whole face instead?
@@ -36,3 +39,6 @@ The owner's rule (`in_3484`): where the behaviour is an obvious choice, the AI's
 - When a typed number is refused, should everything in the clash be red, or only what Delete would remove (now)?
 - A project too big to draw at all shows only the grid with "Some of it is not shown." Is that wording enough?
 - Should the Clearance list hide ordinary lengths too?
+- Should slow model building (not just slow drawing) also offer help? Lower picture quality would not speed it up.
+- Should the speed message stay until answered, instead of folding after about 6 seconds?
+- Should a widened post run down to the plane its sketch was drawn on? Should a hole in a level face widened into a taller block cut through it too?
