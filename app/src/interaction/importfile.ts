@@ -32,7 +32,9 @@ export interface ImportOptions { units: "file" | "mm" | "cm" | "in" | "m"; scale
 export const IMPORT_DEFAULTS: ImportOptions = { units: "file", scale: 1, place: "file", plane: "selected", repair: true, reduce: true };
 const UNIT_MM = { mm: 1, cm: 10, in: 25.4, m: 1000 } as const;
 const unitMmOf = (o: ImportOptions): number | undefined => (o.units === "file" ? undefined : UNIT_MM[o.units]);
-const optionNote = (o: ImportOptions): string[] => [...(o.units !== "file" ? [`read as ${o.units}`] : []), ...(o.scale !== 1 ? [`scaled by ${o.scale}`] : []), ...(o.place === "center" ? ["its middle put at the origin"] : o.place === "floor" ? ["put on the XY plane, centred"] : o.place === "click" ? ["put where you clicked, standing on that point"] : [])];
+/** What the units chosen are said to be: the whole word, never the code (`in` read as the English word, and was not translated). */
+const READ_AS: Record<Exclude<ImportOptions["units"], "file">, string> = { mm: "read as millimetres", cm: "read as centimetres", in: "read as inches", m: "read as metres" };
+const optionNote = (o: ImportOptions): string[] => [...(o.units !== "file" ? [READ_AS[o.units]] : []), ...(o.scale !== 1 ? [`scaled by ${o.scale}`] : []), ...(o.place === "center" ? ["its middle put at the origin"] : o.place === "floor" ? ["put on the XY plane, centred"] : o.place === "click" ? ["put where you clicked, standing on that point"] : [])];
 /**
  * Where an imported body is put, as the import step keeps it (`dec_feature_assembly_aids`): the kernel's own placing ("center", "floor") and a shift after it. A body placed by a click stands on the point
  * clicked, its middle over it: the kernel's "floor" (the bottom of its box at z = 0, centred on the z axis), then moved to the point.

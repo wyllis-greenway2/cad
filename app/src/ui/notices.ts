@@ -1,7 +1,7 @@
 // THE ONE RENDERER OF NOTICES (`in_665`, `dec_ui_unification`): draws the list `interaction/notice.ts` describes. Each kind has its place and look, but they are made here, by one code, and a notice with a button
 // reports it the same way whichever kind it is. Nothing else in the page puts words on the screen for the person (a dialog and the settings page are pages, not notices).
 import { WHITE_PILL, ICON_AT, COARSE, BAR_BTN, choiceRow, pillShape, pulseWarn, warnMark, messageCross } from "./look.ts";
-import { t as tr, language } from "../shared/i18n.ts";
+import { t as tr, language, capitalFirst } from "../shared/i18n.ts";
 import { createLongHint } from "./longhint.ts";
 import type { Notice, NoticeAction } from "../interaction/notice.ts";
 import { createStack, createDismissal } from "../interaction/noticestack.ts";
@@ -112,7 +112,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
           const line = document.createElement("div");
           if (n.lesson) line.dataset.lesson = ""; // (the guide's words: kept sharp while the circle menu is open)
           const words = tr(n.text); // (in the language chosen, `dec_languages`; a refusal is told by its English words)
-          if (words) { const hint = i === 0 ? statusHint : createLongHint(); hint.set(words.charAt(0).toUpperCase() + words.slice(1), (ctx.touch || COARSE) && !n.whole); line.append(hint.el); } // (a capital first letter: `in_2671`)
+          if (words) { const hint = i === 0 ? statusHint : createLongHint(); hint.set(capitalFirst(words), (ctx.touch || COARSE) && !n.whole); line.append(hint.el); } // (a capital first letter: `in_2671`)
           if (words && ERROR_WORDS.test(n.text)) line.prepend(warnMark()); // (a refusal has the red icon before its words, a success is as it is)
           const stay = [n.action, n.also].filter((a): a is NoticeAction => !!a && !a.icon && !a.bar); // (what is not in the bar's row stands after the words)
           if (stay.length) {

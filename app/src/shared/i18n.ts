@@ -14,6 +14,12 @@ export type Say = (text: string, ...args: (string | number)[]) => string;
 export const english: Say = (text, ...args) => (args.length ? text.replace(/\{(\d+)\}/g, (m, i: string) => String(args[Number(i)] ?? m)) : text);
 /** A word whose English means two things ("Back": go back, or the view from behind) has a key of its own for the second, with what it means in brackets; where that key has no translation (and in English) the plain word is said. */
 export const inContext = (word: string, key: string, say: Say): string => { const said = say(key); return said === key ? word : said; };
+/** A message starts with a capital (`in_2671`), but not when it starts with a file's name: "dk-model.stl importiert" keeps the name as the person has it.
+ *  A name with spaces ("my part.stl importiert") is told by `english`, the text it was translated from, which has it further in. */
+export function capitalFirst(text: string, english = ""): string {
+  const name = /^.*?\.(?:stl|3mf|obj|step|stp|iges|igs|brep|brp|fcstd|svg|dxf|json|zip)(?=[\s:,;)]|$)/i.exec(text)?.[0];
+  return name && (!/\s/.test(name) || english.indexOf(name) > 0) ? text : text.charAt(0).toUpperCase() + text.slice(1);
+}
 /** The text in the language chosen. */
 export function t(text: string, ...args: (string | number)[]): string {
   return english(TABLES[language.code]?.[text] ?? text, ...args);
@@ -406,7 +412,7 @@ const lookup = (text: string): string | null => {
   if (made !== null) return made;
   // a sentence said with a capital whose key starts small ("That size cannot be made: …"), before it is taken apart below
   // (only the "…: {0}" sentences: a looser one would take a part for the whole)
-  if (/^[A-Z]/.test(text)) { const low = patterned(table, text[0]!.toLowerCase() + text.slice(1), (p) => p.re.source.includes(": (")); if (low !== null) return low[0]!.toUpperCase() + low.slice(1); }
+  if (/^[A-Z]/.test(text)) { const low = patterned(table, text[0]!.toLowerCase() + text.slice(1), (p) => p.re.source.includes(": (")); if (low !== null) return capitalFirst(low, text); }
   const from = sources.get(text);
   return from === undefined ? numbered(text) ?? composed(text) : lookup(from);
 };
@@ -442,7 +448,7 @@ export function translateText(text: string): string | null {
   const kept = cache.get(key);
   if (kept !== undefined) return kept;
   let out = lookup(text) ?? joined(text);
-  if (out === null && /^[A-Z]/.test(text)) { const low = lookup(text[0]!.toLowerCase() + text.slice(1)); if (low !== null) out = low[0]!.toUpperCase() + low.slice(1); }
+  if (out === null && /^[A-Z]/.test(text)) { const low = lookup(text[0]!.toLowerCase() + text.slice(1)); if (low !== null) out = capitalFirst(low, text); }
   else if (out === null && /^[a-z]/.test(text)) { const up = lookup(text[0]!.toUpperCase() + text.slice(1)); if (up !== null) out = up[0]!.toLowerCase() + up.slice(1); }
   if (cache.size > 4000) cache.clear();
   cache.set(key, out);

@@ -72,25 +72,57 @@ export function createAutosave(store: Store | null, opts: { delayMs?: number; no
 
 /** The kept project without the step that the page stopped on: the command that put the step in is taken out whole, a batch with everything done with it (the sketches a move carries, a mate's record, the faces pushed together: as one
  *  Ctrl+Z takes it back), and so is every later command, or part of a batch, that changes the step; from the file's list and the project's, with the cursor, the `order` and the `failed` places of that list. The text as it was when the step
- *  cannot be found. The mark is the kernel's operation, `x_<step>`, with `.<k>` or `_…` after it for a further body or a copy of the same step. */
+ *  cannot be found. The mark is the kernel's operation, `x_<step>`, with `.<k>` or `_…` after it for a further body or a copy of the same step.
+ *  A gear or planetary command puts its steps in too (`stepIds`): it is taken out with what works on its gears and their drawn parts. A mark that is a gear join (`j_x_…`, kept by a page before it marked the step) names no step: the newest step a gear or planetary command made is the one left out. */
 export function withoutStep(text: string, opId: string): { text: string; step: string | null } {
-  const step = /^x_([A-Za-z]+_\d+[A-Za-z0-9]*)/.exec(opId)?.[1] ?? null;
-  if (!step) return { text, step: null };
+  const marked = /^x_([A-Za-z]+_\d+[A-Za-z0-9]*)/.exec(opId)?.[1] ?? null;
+  if (!marked && !opId.startsWith("j_")) return { text, step: null };
   interface Holder { commands?: unknown[]; cursor?: number; order?: unknown; failed?: unknown }
+  type Made = { type?: string; id?: string; a?: string; b?: string; step?: { id?: string }; commands?: unknown[]; ids?: unknown; before?: unknown; stepIds?: Record<string, string> };
+  const inside = (c: unknown): Made[] => { const o = c as Made; return o.type === "batch" && Array.isArray(o.commands) ? o.commands.flatMap(inside) : [o]; };
+  const byGear = (o: Made): string[] => (o.type === "gear" || o.type === "setGear" || o.type === "planetary" || o.type === "setPlanetary" ? Object.values(o.stepIds ?? {}) : []);
+  const stepsOf = (o: Made): string[] => (o.type === "addStep" ? (o.step?.id ? [o.step.id] : []) : byGear(o));
   try {
     const j = JSON.parse(text) as Holder & { project?: Holder };
+    const holders = [j, ...(j.project ? [j.project] : [])];
+    let step = marked;
+    for (const h of holders) {
+      if (step || !Array.isArray(h.commands)) continue;
+      step = h.commands.slice(0, typeof h.cursor === "number" ? h.cursor : h.commands.length).flatMap(inside).flatMap(byGear).at(-1) ?? null;
+    }
+    if (!step) return { text, step: null };
     let found = false;
-    type Made = { type?: string; id?: string; step?: { id?: string }; commands?: unknown[]; ids?: unknown; before?: unknown };
-    const puts = (c: unknown): boolean => { const o = c as Made; return o.type === "batch" && Array.isArray(o.commands) ? o.commands.some(puts) : o.type === "addStep" && o.step?.id === step; };
+    // what goes: the steps the commands taken out put in, the gears and sets they made, and the links between those gears
+    const deadSteps = new Set<string>([step]), gears: string[] = [], deadLinks = new Set<string>();
+    const puts = (c: unknown): boolean => inside(c).some((o) => stepsOf(o).includes(step!));
+    for (const h of holders) for (const c of h.commands ?? []) {
+      if (!puts(c)) continue;
+      for (const o of inside(c)) {
+        for (const id of stepsOf(o)) deadSteps.add(id);
+        if ((o.type === "gear" || o.type === "planetary") && o.id) gears.push(o.type === "planetary" ? `${o.id}(?:s|r|p\\d+)?` : o.id);
+      }
+    }
+    const gearName = gears.length ? new RegExp(`^(?:${gears.join("|")})$`) : null, gearPart = gears.length ? new RegExp(`"d/(?:${gears.join("|")})\\.`) : null;
+    const dead = (name: string | undefined): boolean => !!name && !!gearName?.test(name);
     /** The command without what changes the step, or null when nothing of it is left. */
     const without = (c: unknown): unknown => {
       const o = c as Made;
-      if (o.id === step) return null;
+      if (o.type === "batch" && Array.isArray(o.commands)) {
+        const left = o.commands.map(without).filter((x) => x !== null);
+        return left.length ? { ...o, commands: left } : null;
+      }
       // (a move of steps in History that names it would be refused: the others are still moved, unless they were put before this one)
-      if (o.type === "moveSteps" && Array.isArray(o.ids) && (o.ids.includes(step) || o.before === step)) { const ids = o.ids.filter((x) => x !== step); return ids.length && o.before !== step ? { ...o, ids } : null; }
-      if (o.type !== "batch" || !Array.isArray(o.commands)) return c;
-      const left = o.commands.map(without).filter((x) => x !== null);
-      return left.length ? { ...o, commands: left } : null;
+      if (o.type === "moveSteps" && Array.isArray(o.ids)) {
+        const ids = (o.ids as string[]).filter((x) => !deadSteps.has(x)), before = typeof o.before === "string" && deadSteps.has(o.before);
+        return ids.length === o.ids.length && !before ? c : ids.length && !before ? { ...o, ids } : null;
+      }
+      if (o.id && deadSteps.has(o.id)) return null;
+      if ((o.type === "setGear" || o.type === "deleteGear" || o.type === "setPlanetary" || o.type === "deletePlanetary") && dead(o.id)) return null;
+      if (o.type === "couple" && (dead(o.a) || dead(o.b))) { if (o.id) deadLinks.add(o.id); return null; }
+      if ((o.type === "setCoupling" || o.type === "deleteCoupling") && o.id && deadLinks.has(o.id)) return null;
+      if (!gearPart?.test(JSON.stringify(c))) return c;
+      if (o.type === "addStep" && o.step?.id) deadSteps.add(o.step.id); // (a step the person made from the gear's outline goes with it: a later change of that step goes too, or the file would not replay)
+      return null;
     };
     const cut = (holder: Holder): void => {
       if (!Array.isArray(holder.commands)) return;
@@ -102,8 +134,7 @@ export function withoutStep(text: string, opId: string): { text: string; step: s
       if (Array.isArray(holder.order)) { const order = holder.order as unknown[]; holder.order = kept.map((i) => order[i]); }
       if (Array.isArray(holder.failed)) { const failed = new Set(holder.failed as unknown[]); holder.failed = kept.flatMap((i, now) => (failed.has(i) ? [now] : [])); }
     };
-    cut(j);
-    if (j.project) cut(j.project);
+    holders.forEach(cut);
     return found ? { text: JSON.stringify(j), step } : { text, step: null };
   } catch { return { text, step: null }; }
 }

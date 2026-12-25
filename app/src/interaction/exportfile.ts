@@ -3,8 +3,8 @@ import type { Scene } from "../operation/scene.ts";
 import { fileWithClearances, hasClearances } from "./fitexport.ts";
 import type { Kernel, StepSchema } from "./engine.ts";
 import { withMark } from "../shared/numbers.ts";
-import { graphOf } from "./engine.ts";
-import { stlBytes, openEdges } from "./enginefiles.ts";
+import { graphOf, ZERO_WALL } from "./engine.ts";
+import { stlBytes, openEdges, pinchedEdges } from "./enginefiles.ts";
 import { objBytes } from "./enginefiles.ts";
 import { threeMfBytes, threeMfObjects } from "./enginefiles.ts";
 import { originalsOf, originalFor } from "./originalmesh.ts";
@@ -72,6 +72,9 @@ async function lostOriginals(s: Session, kernel: Kernel, q: { tolerance: number;
   }
   return lost;
 }
+/** Said of a mesh file that has the wall with no thickness a step was said to leave (a hole touching a line). */
+const wallNote = (s: Session, meshes: readonly { vertices: ArrayLike<number>; triangles: ArrayLike<number> }[]): string =>
+  Object.values(s.outcome.notes ?? {}).some((n) => n.includes(ZERO_WALL)) && meshes.some((m) => pinchedEdges(m.vertices, m.triangles)) ? "; a wall has no thickness where a hole touches a line: the file is not watertight" : "";
 const bodyIds = (s: Session): string[] => Object.values(s.history.scene.parts).flatMap((p) => (p.kind === "body" && p.id ? [p.id] : []));
 
 /** The file name for a format: `name` (or `model`, or `model-<bodies>`) with the format's own ending. */
@@ -112,7 +115,7 @@ export async function exportFile(s: Session, kernel: Kernel, format: ExportForma
   const triangles = m.triangles.length / 3;
   if (!triangles) return { ok: false, error: EXPORT_NOTHING };
   const used = new Set(parts.flatMap((p) => (p.used ? [p.used] : [])));
-  const meshNote = originals.length ? meshNoteOf(used, await lostOriginals(s, kernel, q, originals, used, ids)) : "";
+  const meshNote = (originals.length ? meshNoteOf(used, await lostOriginals(s, kernel, q, originals, used, ids)) : "") + wallNote(s, parts);
   const title = name.replace(/\.[^.]*$/, "");
   const open = parts.reduce((a, p) => a + openEdges(p.vertices, p.triangles), 0);
   const vertices = k === 1 ? m.vertices : m.vertices.map((x) => x * k); // (in inches the numbers are the millimetres over 25.4)
@@ -149,7 +152,7 @@ async function exportObjects3mf(s: Session, kernel: Kernel, ids: string[], q: { 
   }
   if (!objects.length) return { ok: false, error: EXPORT_NOTHING };
   const bytes = threeMfObjects(objects, name.replace(/\.[^.]*$/, ""), units);
-  const meshNote = originals.length ? meshNoteOf(used, await lostOriginals(s, kernel, q, originals, used, ids)) : "";
+  const meshNote = (originals.length ? meshNoteOf(used, await lostOriginals(s, kernel, q, originals, used, ids)) : "") + wallNote(s, objects);
   const dims = [0, 1, 2].map((i) => withMark(String(+((box.max[i]! - box.min[i]!) * k).toFixed(units === "in" ? 3 : 2)))).join(" × ");
   return { ok: true, name, bytes, mime: FORMATS["3mf"].mime, meshNote, message: `exported ${name} (3MF): ${objects.length} objects (${objects.map((o) => o.name).join(", ")}), ${triangles.toLocaleString("en-US")} triangles, ${dims} ${units}, ${kb(bytes.length)}${fittedAny ? clearanceNote(missed) : ""}${meshNote}${open ? (open === 1 ? "; 1 open edge in the meshes: check them in the slicer" : `; ${open} open edges in the meshes: check them in the slicer`) : ""}` }; // words:ok an export message as it was, its two plural forms now written whole for translation
 }
