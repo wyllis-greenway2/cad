@@ -456,7 +456,7 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
   if (s.moverSphere && (i.type === "begin" || (i.type === "runAction" && i.id.startsWith("op:")))) s = storePose(s);
   // the exploded view is for looking (`dec_feature_assembly_aids`): the bodies are not where they are drawn, so nothing is picked or changed until it is closed
   // the Split and key part screen is a mode of its own: what comes in is its own (`splitscreen.ts`)
-  if (i.type === "splitScreen") return doSplitScreen(s, i, env.now);
+  if (i.type === "splitScreen") return doSplitScreen(s, i, env);
   if (s.splitScreen) return whileSplitting(s, i, env, reduceOpen);
   const looking = whileExploded(s, i, env);
   if (looking && "state" in looking) return looking.state;

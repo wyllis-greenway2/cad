@@ -14574,3 +14574,8 @@ Said on the proposal: one list of controls read by the app and the lessons; less
 (with a project file and a picture: a restored filleted block with its two X faces see-through after pulls)
 
 > Okay things are still weird, did you successfully restore and modify all the parts? look at this one, i just tried to pull the face and it vanished and failed pull in one direction, the other direction worked
+
+## in_3477 — 2026-12-25 — approval
+(answering "Shall I build the draggable-planes version and run it in a browser to check it works?")
+
+> Build and run it
