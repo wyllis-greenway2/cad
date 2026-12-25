@@ -85,7 +85,7 @@ test("a sketch on a divided face goes with the piece it was drawn over, not with
 
 test("before the face is picked again, the sketch comes down onto the piece under it", () => {
   const r = ev([...both(14, 18), ...onTop("x_one")]);
-  assert.deepEqual(of(r, "s_on").shift?.map((v) => Math.round(v * 1e6) / 1e6), [0, 0, -4]);
+  assert.deepEqual(of(r, "s_on").shift?.map((v) => Math.round(v * 1e6) / 1e6 + 0), [0, 0, -4]);
   assert.ok(of(r, "s_on").doubt);
 });
 

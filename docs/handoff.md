@@ -11000,3 +11000,7 @@ The comparison of restored parts with their originals, finished (7 shapes, 23 li
 
 ## Handoff 3039
 `in_3480`: pie-slice cuts in the splitter (`dec_split_screen`; `splitSlices` in the interpreter, `splitscreen.ts`). **Run:** typecheck, layers, check_i18n, check_words, check_docs, and a browser script on two cylinders: slices, turn, core, 6 and 8 slices, axis X, back to flat planes, each cut with dowels, no errors. Found and fixed: axis across a tall cylinder gave 48 slices. **Not checked:** a part with a shaft hole or not round, export and Update split with slices, a touch screen. **Next:** the owner tries it.
+
+## Handoff 3040 — 2026-12-25
+
+`in_3481`: targeted check of the three naming mends at `376b38c2`: unit tests and typecheck, then the three cases in a page. The mends pass. One wrong assertion in the new `test/splitpick.test.ts` corrected. `anchorfollow` (1) and `booleanmarks` (2) still fail, older than the mends; another session is on them. Details at the top of the roadmap. No app code changed; commits after `376b38c2` not tested.

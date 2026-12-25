@@ -14592,3 +14592,9 @@ Surface clearance: the original surface keeps its usual pull arrow and number; o
 (answering "Want pie-slice cuts round a shaft axis next?")
 
 > Add pie-slice cuts
+
+## in_3481 — 2026-12-25 — directive
+
+> okay run a targeted test please
+
+(authorizes a targeted check of the three naming fixes: their new tests, the naming tests that bear on them, and the three cases in the app; not the full suite.)
