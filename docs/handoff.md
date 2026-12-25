@@ -11230,3 +11230,7 @@ Naming gaps, stage 3 and end of the run ("close the gaps, start with mates"): Pi
 ## Handoff 3097 — 2026-12-25
 
 `in_3531`: the group's members in the clearance list (`interaction/fits.ts` `membersOf`, `ui/fitlist.ts`), add by click (`pointer.ts`), Escape leaves the waiting. Rows are named by number and kind of surface. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
+
+## Handoff 3098 — 2026-12-25
+
+`in_3532`: wrote the draft `docs/business/marketing_plan.md` (position, first audience, launch steps, later ideas); no decisions. No app code, no tests; `check_docs` run.

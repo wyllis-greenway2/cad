@@ -14865,3 +14865,6 @@ Surface clearance: the tool's pull arrow has a bubble to type the value; the gho
 Surface clearance: the chosen group lists its members, with a delete icon on each and an add button followed by a click on a surface.
 
 > Also I think when a group is selected it should list all the members of the group below it, and let you add or remove members, remove with a delete icon which just deletes the clearance, or add by clicking add followed by clicking a surface.
+
+## in_3532 — 2026-12-25 — directive
+> okay lets just write it up in our marketing plan for now, not actually mock it up\
