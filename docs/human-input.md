@@ -14777,3 +14777,9 @@ Answering "May I run the related tests and a browser check for the skip fix?", b
 Answering "Should I merge the skip fix into the main branch?", by choosing the offered answer.
 
 > Merge the skip fix
+
+## in_3515 — 2026-12-25 — approval
+
+Answering "Should I leave the size alone until you have tested it on a real phone?" (the app's download size), by choosing the offered answer.
+
+> Leave size alone
