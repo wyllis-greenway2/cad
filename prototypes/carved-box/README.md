@@ -1,0 +1,33 @@
+# carved-box (THROWAWAY prototype)
+
+A carved face on an exact box (`q_organic_shapes`). Decides nothing; never import it from production code (CLAUDE.md rule 9).
+
+**Meant to learn:** can the app's kernel (OCCT) and a mesh side (`manifold-3d`) work from one recipe, with the mesh made from the exact
+body and nothing going back: what pulling a neighbour side, pulling the carved side and cutting a hole do to the carving.
+
+## Run
+`npm install` here (the app's `node_modules` must be there too), then `node run.mjs`: prints each case, writes `out/*.stl` and `out/cases.png`
+(`cases.png` here is a kept copy).
+
+## What it learned (2026-12-25; a 60 x 30 x 40 mm box, flutes 3 mm deep with an uneven ripple, one face)
+**Held.**
+- Every case came out closed, in one piece, with no loose slivers. Volume is within 8 mm3 of 67,000 of a separate working-out.
+- **Pull a plain side in:** the carving is cut off at the new edge. **Pull the carved side in:** the carving comes with it (same carved area).
+- **Flutes run off the top and bottom**, and those faces get the scalloped outline, because the carving is a solid taken from the whole body.
+- **A hole** made by the kernel cuts into the carving, keeps its depth from the plain face, and moves with that face.
+- **A rounded edge** made first, then carved: the flutes run over the round.
+- Triangles remember their face through the cuts.
+
+**Needs a rule.**
+- **What a pattern is held to.** Held to the face's edge or fixed in space give different results when the other side is pulled (3a, 3b).
+  Respacing to whole flutes (3c) is a third. Each carving step needs this as a setting.
+- **Flush surfaces.** With the cutting solid lying exactly on the face where nothing is carved, the result is closed, but about 24 mm2 of
+  plain strip was labelled "carving". Standing it off by 0.001 mm mends the labels.
+- **Too small a face** has to be noticed by the step itself (case 8); the mesh cut would not complain.
+
+**Speed** (one 60 x 40 mm face, one run in the cloud container): grid 0.5 mm 20,000 triangles 60 ms; 0.3 mm 55,000, 200 ms; 0.2 mm
+121,000, 600 ms; 0.1 mm 480,000, 2.2 s. The kernel's part is under 40 ms. A larger or finer face will need a coarse preview while dragging.
+
+**Not tried.** The app's own face names (here a side is known by where it lies, which is the hard part left out); a carving on a curved
+face; a picture or brush strokes; a carved face that a later step splits or removes; cutting with the part splitter; the screen and
+picking; STEP (it would hold the plain box only); printing a result.

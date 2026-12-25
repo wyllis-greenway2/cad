@@ -14841,3 +14841,8 @@ Answering "Which should we design first: statues and scans, or carved faces?" (`
 On how the exact kernel and a mesh side would work together (`q_organic_shapes`).
 
 > Okay and how would things interface with the two kernels? for example what if you ectruded a negative extrude into a mesh or pulled a face wall from the kernel through a meshed portion? for example imagine a box with a mesh decoration on one side, then you take its flat neighbor side and pull in, would it trim the mesh side too? what if you pull the mesh side in? how can we keep things synced in the systems and agreeing with each other?
+
+## in_3527 — 2026-12-25 — directive
+Answering "Should I prototype the box with a carved side, testing those pulls and cuts?" (`q_organic_shapes`).
+
+> Prototype the carved box

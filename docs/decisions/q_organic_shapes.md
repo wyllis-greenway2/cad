@@ -3,7 +3,7 @@ id: q_organic_shapes
 kind: question
 status: open
 origin: ai-unreviewed
-human_input: in_3524, in_3525, in_3526
+human_input: in_3524, in_3525, in_3526, in_3527
 date: 2026-12-25
 depends_on:
   - q_mesh_body: every proposal here starts from a body that stays a mesh
@@ -40,6 +40,10 @@ a body: exact STEP, and fillets and offsets on the organic parts.
 kernel computes the exact body, and any mesh is made from it and thrown away when a step changes. Exact tools go into mesh cuts, never
 the other way. Pulling a plain neighbour face trims the carving (or, per step, refits or stretches it); pulling the carved face carries the
 carving with it; a cut removes it. A step that no longer fits says so. An imported statue has no exact body under it: its mesh is the truth.
+
+**Tried (`prototypes/carved-box`, asked by the human):** a fluted, rippled face on an exact box. Pulls and a hole behaved as above, the
+result closed each time. It needs a per-step choice of what the pattern is held to. Not tried: the app's face names, curved faces, the
+splitter.
 
 **Open for the human:** whether to go this way, which use comes first, and whether sculpting is now wanted (the blueprint lists
 mesh sculpting as not the product and deferred).
