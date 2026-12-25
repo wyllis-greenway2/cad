@@ -11003,4 +11003,8 @@ The comparison of restored parts with their originals, finished (7 shapes, 23 li
 
 ## Handoff 3040 — 2026-12-25
 
+The corner step of the last fix broke pulls on the restored tab washer; a corner is now moved only where it lands on all its surfaces. Rerun on the final code (node scripts, not the app): 36 of 37 meshes convert (the shaft coupler does not, as before; M64 not tried). Tab washer 0 differences. Remaining differences from the originals: screws, bearing and the filleted block and post, where mostly the restored part accepts a change the original refuses. Open, asked: an inward push of a fillet face past its radius removes the whole body, on drawn parts too.
+
+## Handoff 3041 — 2026-12-25
+
 `in_3481`: targeted check of the three naming mends at `376b38c2`: unit tests and typecheck, then the three cases in a page. The mends pass. One wrong assertion in the new `test/splitpick.test.ts` corrected. `anchorfollow` (1) and `booleanmarks` (2) still fail, older than the mends; another session is on them. Details at the top of the roadmap. No app code changed; commits after `376b38c2` not tested.
