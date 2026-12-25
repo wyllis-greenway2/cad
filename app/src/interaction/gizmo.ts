@@ -476,7 +476,7 @@ export function dragTo(d: Drag, ray: Ray, pointer?: readonly [number, number]): 
   return p && d.offset ? { pivot: sub(p, d.offset) } : null;
 }
 
-/** The handles of a body that is free to turn and slide on a mate (`in_323`): a ring round the shared axis (turn) and an arrow along it, past the body's end (slide); none for a body with no such mate. */
+/** The handles of a body that is free to turn and slide on a mate (`in_323`): a ring round the shared axis (turn) and an arrow along it, past the body's end (slide), or two across the face of a flat mate; none for a body with no such mate. */
 export function jointHandles(scene: Scene, body: Ref, cam: Camera): Handle[] {
   const j = jointOfBody(scene, body);
   const b = scene.parts[body];
@@ -484,6 +484,11 @@ export function jointHandles(scene: Scene, body: Ref, cam: Camera): Handle[] {
   const L = cam.distance * settings.gizmo.sizeOfView;
   const c = scale(add(b.bbox.min, b.bbox.max), 0.5);
   const at = add(j.point, scale(j.dir, dot(sub(c, j.point), j.dir))); // (the middle of the body, on the axis)
+  if (j.flat) { // a flat mate (`in_3488`): the ring at the body's middle height, and two arrows lying in the plane of the mated face, each past the body's side
+    const size = sub(b.bbox.max, b.bbox.min);
+    const out = (d: Vec3): number => (Math.abs(d[0]) * size[0] + Math.abs(d[1]) * size[1] + Math.abs(d[2]) * size[2]) / 2;
+    return [ring("joint:turn", at, j.dir, L * 0.6, null), ...j.flat.map((d, k) => arrowAlong(k ? "joint:slide2" : "joint:slide", null, add(j.point, scale(d, out(d) + HALF * L * 0.2)), d, HALF * L * 1.2))];
+  }
   const half = Math.abs(dot(sub(b.bbox.max, b.bbox.min), j.dir)) / 2;
   const start = add(at, scale(j.dir, half + HALF * L * 0.2));
   return [ring("joint:turn", at, j.dir, L * 0.6, null), arrowAlong("joint:slide", null, start, j.dir, HALF * L * 1.2)];

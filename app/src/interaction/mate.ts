@@ -178,6 +178,45 @@ export function jointOf(scene: Scene, mateId: string): Record<"turn" | "slide", 
   const of = (k: "turn" | "slide") => ({ now: p[k] ?? 0, ...(p[`${k}Min`] !== undefined ? { min: p[`${k}Min`]! } : {}), ...(p[`${k}Max`] !== undefined ? { max: p[`${k}Max`]! } : {}), ...(p[`${k}Rest`] !== undefined ? { rest: p[`${k}Rest`]! } : {}) });
   return { turn: of("turn"), slide: of("slide") };
 }
+/** What a joint leaves free: a turn, a slide, and for a flat mate a second slide (`in_3488`). */
+export type FreeKind = "turn" | "slide" | "slide2";
+
+/**
+ * The two directions a body mated flat slides in: the two world axes that lie nearest the plane of the face, laid into it (at right angles to each other), and which axes they were.
+ */
+export function flatAxes(n: Vec3): { dirs: [Vec3, Vec3]; names: ["X" | "Y" | "Z", "X" | "Y" | "Z"] } {
+  const d = normalize(n);
+  const [i, j] = [0, 1, 2].sort((a, b) => Math.abs(d[a]!) - Math.abs(d[b]!) || a - b).slice(0, 2).sort() as [0 | 1 | 2, 0 | 1 | 2];
+  const axis = (k: number): Vec3 => [k === 0 ? 1 : 0, k === 1 ? 1 : 0, k === 2 ? 1 : 0];
+  const off = (v: Vec3, from: Vec3): Vec3 => { const k = dot(v, from); return [v[0] - from[0] * k, v[1] - from[1] * k, v[2] - from[2] * k]; };
+  const u = normalize(off(axis(i), d));
+  const v = normalize(off(off(axis(j), d), u));
+  const names = ["X", "Y", "Z"] as const;
+  return { dirs: [u, v], names: [names[i], names[j]] };
+}
+
+/** The flat mate that leaves a body free on its face (`in_3488`): a true flush mate that is the only mate that moves this body (with a second one, not every way is free). */
+export function flatMateOfBody(scene: Scene, body: Ref): MateState | null {
+  const mine = mateStatus(scene).filter((m) => m.mover?.body === body);
+  const [m] = mine;
+  return mine.length === 1 && m!.state === "ok" && m!.mode === "flush" && m!.other ? m! : null;
+}
+
+/** The middle of the mated face (the middle of its area, which a turn keeps where it is, whatever the face's shape), where the body spins on it. */
+function matedMiddle(scene: Scene, m: MateState): Vec3 {
+  const p = scene.parts[m.mover!.ref];
+  const t = (p?.kind === "plane" ? p.mesh : undefined) ?? [];
+  const sum: [number, number, number] = [0, 0, 0];
+  let area = 0;
+  for (let i = 0; i + 8 < t.length; i += 9) {
+    const a: Vec3 = [t[i]!, t[i + 1]!, t[i + 2]!], b: Vec3 = [t[i + 3]!, t[i + 4]!, t[i + 5]!], c: Vec3 = [t[i + 6]!, t[i + 7]!, t[i + 8]!];
+    const w = length(cross(sub(b, a), sub(c, a)));
+    for (const k of [0, 1, 2] as const) sum[k] += (w * (a[k] + b[k] + c[k])) / 3;
+    area += w;
+  }
+  return area > 0 ? [sum[0] / area, sum[1] / area, sum[2] / area] : m.mover!.point;
+}
+
 /** The command that sets one limit of a joint (or takes it away with null); refused when the limits would cross. */
 export function limitCommand(scene: Scene, mateId: string, kind: "turn" | "slide", side: "Min" | "Max", value: number | null): Command | null {
   const j = jointOf(scene, mateId)?.[kind];
@@ -199,28 +238,34 @@ export function unlimitCommand(scene: Scene, mateId: string, kind: "turn" | "sli
 /**
  * A joint driven (`in_321`): a coaxial mate leaves the first body free to turn about the shared axis (a pivot) and to slide along it (a slider); this is that turn (degrees) or slide (mm) as ordinary steps, with the
  * body's sketches carried. The mate stays true, since the axis is what is kept. The amount is added to where the joint stands, and stops at a limit (`in_322`): asked for more, it goes as far as the limit.
- * Null when the mate is not a true coaxial mate, or the joint cannot go that way.
+ * A flat (flush) mate that is the body's only one (`in_3488`): a turn about the face's normal through its middle and a slide either way across the face.
+ * Null when the mate is neither, or the joint cannot go that way.
  */
-export function driveCommand(scene: Scene, mateId: string, kind: "turn" | "slide", amount: number): Command | null {
+export function driveCommand(scene: Scene, mateId: string, kind: FreeKind, amount: number): Command | null {
   const m = mateStatus(scene).find((x) => x.id === mateId);
-  const j = jointOf(scene, mateId)?.[kind];
-  if (!m || !j || m.state !== "ok" || !m.mover || (m.mode !== "coaxial" && m.mode !== "parallelAxes") || !Number.isFinite(amount) || amount === 0) return null;
-  const target = Math.min(j.max ?? Infinity, Math.max(j.min ?? -Infinity, j.now + amount));
-  const delta = target - j.now;
+  if (!m || m.state !== "ok" || !m.mover || !Number.isFinite(amount) || amount === 0) return null;
+  // a flat mate: a spin about the face's normal and a slide either way across it; nothing is kept on the mate (no stops)
+  const flat = m.mode === "flush" && flatMateOfBody(scene, m.mover.body)?.id === mateId;
+  if (!flat && m.mode !== "coaxial" && m.mode !== "parallelAxes") return null;
+  const j = flat || kind === "slide2" ? null : jointOf(scene, mateId)?.[kind];
+  if (!flat && !j) return null;
+  const delta = j ? Math.min(j.max ?? Infinity, Math.max(j.min ?? -Infinity, j.now + amount)) - j.now : amount;
   if (Math.abs(delta) < 1e-9) return null;
   const a = m.mover;
   let id = nextId(scene, "s");
   while (scene.steps.some((st) => st.id.startsWith(id))) id = `${id}_`;
   const body = a.bodyId;
-  const record = withParams(scene, mateId, { [kind]: Math.round(target * 1e6) / 1e6 });
-  if (kind === "slide") {
-    const d = normalize(a.dir);
+  const record = j ? withParams(scene, mateId, { [kind]: Math.round((j.now + delta) * 1e6) / 1e6 }) : [];
+  const axis = flat ? m.other!.dir : a.dir;
+  const about = flat ? matedMiddle(scene, m) : a.point;
+  if (kind !== "turn") {
+    const d = flat ? flatAxes(axis).dirs[kind === "slide" ? 0 : 1] : normalize(a.dir);
     const t: Vec3 = [d[0] * delta, d[1] * delta, d[2] * delta];
-    return { type: "batch", commands: [{ type: "addStep", step: { id: `${id}m`, type: "move", parts: [a.body], params: { axis: 0, value: 0, vx: t[0], vy: t[1], vz: t[2], follow: 1, body } } }, ...carrySketches(scene, [], t, a.point, 1, body), ...record] };
+    return { type: "batch", commands: [{ type: "addStep", step: { id: `${id}m`, type: "move", parts: [a.body], params: { axis: 0, value: 0, vx: t[0], vy: t[1], vz: t[2], follow: 1, body } } }, ...carrySketches(scene, [], t, about, 1, body), ...record] };
   }
-  const turns = eulerXYZ(turnAbout(a.dir, (delta * Math.PI) / 180));
-  const steps = turns.map((t, k): Command => ({ type: "addStep", step: { id: `${id}${"xyz"[t.axis]}${k}`, type: "rotate", parts: [a.body], params: { axis: t.axis, value: t.angle, px: a.point[0], py: a.point[1], pz: a.point[2], follow: 1, body } } }));
-  return { type: "batch", commands: [...steps, ...carrySketches(scene, turns, [0, 0, 0], a.point, 1, body), ...record] };
+  const turns = eulerXYZ(turnAbout(axis, (delta * Math.PI) / 180));
+  const steps = turns.map((t, k): Command => ({ type: "addStep", step: { id: `${id}${"xyz"[t.axis]}${k}`, type: "rotate", parts: [a.body], params: { axis: t.axis, value: t.angle, px: about[0], py: about[1], pz: about[2], follow: 1, body } } }));
+  return { type: "batch", commands: [...steps, ...carrySketches(scene, turns, [0, 0, 0], about, 1, body), ...record] };
 }
 
 /**
@@ -240,7 +285,7 @@ export function pivotTurnCommand(scene: Scene, body: Ref, point: Vec3, dir: Vec3
  * How far driving a joint by `amount` may go before its body meets a hard body (`in_480`): the amount it can make, and the hard bodies it is against at the next step beyond (all of it, and none, when nothing is in the way).
  * Tested along the way, so a thin wall is not stepped over; a pair already overlapping is left out, so a body can be driven out of another.
  */
-export function hardDrive(scene: Scene, mateId: string, kind: "turn" | "slide", amount: number): { amount: number; hit: Ref[] } {
+export function hardDrive(scene: Scene, mateId: string, kind: FreeKind, amount: number): { amount: number; hit: Ref[] } {
   const body = mateStatus(scene).find((x) => x.id === mateId)?.mover?.body;
   if (!body || !scene.hard?.length || !amount) return { amount, hit: [] };
   const into = (a: number): Ref[] => hardCollision(scene, [body], () => jointRigid(scene, mateId, kind, a));
@@ -248,20 +293,26 @@ export function hardDrive(scene: Scene, mateId: string, kind: "turn" | "slide", 
   return t >= 1 ? { amount, hit: [] } : { amount: amount * t, hit: into(amount * Math.min(1, t + 5e-3)) };
 }
 
-/** The joint of a body (`in_323`): the mate that leaves it free to turn and slide (it is the first body of a true coaxial mate), where its axis stands and which way it points; or null. */
-export function jointOfBody(scene: Scene, body: Ref): { mate: string; point: Vec3; dir: Vec3 } | null {
+/**
+ * The joint of a body (`in_323`): the mate that leaves it free to turn and slide (it is the first body of a true coaxial mate, or of a flat mate that is its only one, `in_3488`), where it turns and about which way; or null.
+ * `flat`: the two directions it slides in; absent, it slides along `dir`.
+ */
+export function jointOfBody(scene: Scene, body: Ref): { mate: string; point: Vec3; dir: Vec3; flat?: [Vec3, Vec3] } | null {
   const m = mateStatus(scene).find((x) => x.state === "ok" && x.mode === "coaxial" && x.mover?.body === body);
-  return m?.mover ? { mate: m.id, point: m.mover.point, dir: normalize(m.mover.dir) } : null;
+  if (m?.mover) return { mate: m.id, point: m.mover.point, dir: normalize(m.mover.dir) };
+  const f = flatMateOfBody(scene, body);
+  return f ? { mate: f.id, point: matedMiddle(scene, f), dir: normalize(f.other!.dir), flat: flatAxes(f.other!.dir).dirs } : null;
 }
 /** What driving a joint by `amount` does to its body, for the picture while a handle is dragged (what is made when it is let go is `driveCommand`). */
-export function jointRigid(scene: Scene, mateId: string, kind: "turn" | "slide", amount: number): Rigid | null {
+export function jointRigid(scene: Scene, mateId: string, kind: FreeKind, amount: number): Rigid | null {
   const c = driveCommand(scene, mateId, kind, amount);
   const steps = (c?.type === "batch" ? c.commands : []).flatMap((x) => (x.type === "addStep" ? [x.step] : [])) as Step[];
   return steps.length ? laterMotion(steps, -1, () => true) : null;
 }
 /** How far a joint may still go, each way, from where it stands (the stops; infinite when there is none). */
-export function jointRoom(scene: Scene, mateId: string, kind: "turn" | "slide"): { down: number; up: number } {
-  const j = jointOf(scene, mateId)?.[kind];
+export function jointRoom(scene: Scene, mateId: string, kind: FreeKind): { down: number; up: number } {
+  if (mateStatus(scene).find((x) => x.id === mateId)?.mode === "flush") return { down: -Infinity, up: Infinity };
+  const j = kind === "slide2" ? undefined : jointOf(scene, mateId)?.[kind];
   return j ? { down: j.min !== undefined ? j.min - j.now : -Infinity, up: j.max !== undefined ? j.max - j.now : Infinity } : { down: 0, up: 0 };
 }
 

@@ -58,7 +58,7 @@ import { planeAcrossCurve, planeTouchingFace } from "../curveplane.ts";
 import { sketchOfEdge } from "../../operation/edgesource.ts";
 import { position, sideOf, viewAxes, nearTolMm, basis, homeCamera } from "../camera.ts";
 import { seenIn } from "../picking.ts";
-import { putMatesBack, setMateValue, mateCommand } from "../mate.ts";
+import { putMatesBack, setMateValue, mateCommand, jointOfBody } from "../mate.ts";
 import { mateStatus, canonBody, bodyPart } from "../../operation/mates.ts";
 import { moveOffset } from "../gizmo.ts";
 import { normalOfPlane, roundOf } from "../../operation/part.ts";
@@ -495,8 +495,16 @@ function cancelOrient(s: AppState): AppState {
   return back;
 }
 
-/** The axis of the move arrow that was clicked (its number box shows next to it), else null. */
-const arrowAxis = (s: AppState): 0 | 1 | 2 | null => { const m = /^move:([xyz])$/.exec(s.handleSel ?? ""); return m ? ("xyz".indexOf(m[1]!) as 0 | 1 | 2) : s.lockAxes.length === 1 ? s.lockAxes[0]! : null; }; // (else the one arrow that is held, whose number box is the one on screen: after a drag along Y the number typed next went along X, `in_2689`, `print-move-field-reads-zero`)
+/** The axis of the move arrow that was clicked (its number box shows next to it), else null. A slide arrow of a flat mate that was clicked counts as the move arrow that points its way (`in_3488`): the number typed next went along X, whichever of the two was clicked. */
+const arrowAxis = (s: AppState): 0 | 1 | 2 | null => {
+  const m = /^move:([xyz])$/.exec(s.handleSel ?? "");
+  if (m) return "xyz".indexOf(m[1]!) as 0 | 1 | 2;
+  const slid = s.handleSel === "joint:slide" ? 0 : s.handleSel === "joint:slide2" ? 1 : null;
+  const body = slid === null ? undefined : selectionOf(s.session)[0];
+  const along = body ? jointOfBody(sceneOf(s.session), body)?.flat?.[slid!] : undefined;
+  const k = along ? along.findIndex((v) => v > 1 - 1e-6) : -1; // (a face that is tilted slides along no world axis)
+  return k >= 0 ? (k as 0 | 1 | 2) : s.lockAxes.length === 1 ? s.lockAxes[0]! : null; // (else the one arrow that is held, whose number box is the one on screen: after a drag along Y the number typed next went along X, `in_2689`, `print-move-field-reads-zero`)
+};
 /** The number of a step an open operation changes, which a named parameter or a formula can drive (`history-parameters-cannot-drive-steps`, `dec_named_parameters`): the extrusion's depth, a round's size, a hollow's wall, a move's amount. */
 const stepOf = (op: NonNullable<AppState["op"]>): string | undefined => op.stepOpen ?? op.roundStep; // (a fillet or chamfer opened again has its step in `roundStep`)
 /**
