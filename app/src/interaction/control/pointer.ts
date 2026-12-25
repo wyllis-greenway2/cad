@@ -32,12 +32,12 @@ import { candidatesAt } from "../picking.ts";
 import { actionsFor } from "../actions.ts";
 import type { ToolKind, Tool } from "../tools.ts";
 import { diskFaceRef } from "../../operation/loops.ts";
-import { lineHint, arcEndHint, hintRelations, circleCentredAt, anchorCentreAt, pointHint, arcBulgeHint, circleRadiusHint, tangentCentre, isPlace } from "../hints.ts";
+import { lineHint, arcEndHint, hintRelations, circleCentredAt, anchorCentreAt, pointHint, arcBulgeHint, circleRadiusHint, tangentCentre, isPlace, polygonHint, polygonRelations } from "../hints.ts";
 import type { Hint } from "../hints.ts";
 import { SNAP_OF, madeItself } from "../snapmap.ts";
 import { snapCommand } from "../suggest.ts";
 import { curveHit } from "../curveplane.ts";
-import { snapOnPlane, guidesOf, concentricGuides, mergeGuides, finish, planeForDrawing, armTool, pointOnPlane, canHelix, meshSuggestion, snapToMesh } from "../tools.ts";
+import { snapOnPlane, guidesOf, concentricGuides, mergeGuides, finish, planeForDrawing, armTool, pointOnPlane, canHelix, meshSuggestion, snapToMesh, polygonSides } from "../tools.ts";
 import { splineEdit } from "../splineedit.ts";
 import { startPlain } from "../motion.ts";
 import { gearOfBody } from "../../operation/gearcouple.ts";
@@ -531,7 +531,7 @@ function hintFor(sc: Scene, t: Tool, pl: Plane, pv: ReturnType<ReturnType<typeof
   if (t.kind === "line") return lineHint(sc, pl, t.points[0]!, pv, raw);
   if (t.kind === "spline") return pointHint(sc, pl, pv, raw); // (each point of a spline can be on a corner or a line already drawn)
   if (t.kind === "rect") return pointHint(sc, pl, pv, raw); // (the opposite corner)
-  if (t.kind === "polygon") return lineHint(sc, pl, t.points[0]!, pv, raw); // (a corner of the polygon: level or upright with the middle, parallel to a line, on a line or a circle: it takes the place and says so, `in_1285`)
+  if (t.kind === "polygon") return polygonHint(sc, pl, t.points[0]!, pv, raw, polygonSides(t), t.typed[0] !== ""); // (an edge level, upright, along or square to a line, or in line with a point; else the corner as a line's end is, `in_1285`, `in_3536`)
   if (t.kind === "gear" || t.kind === "cam" || t.kind === "model") return null; // (the size: the pointer's distance from the centre, or the numbers typed)
   if (t.kind === "circle") return t.typed[0] === "" ? circleRadiusHint(sc, pl, t.points[0]!, pv, raw) : null; // (the size: a number, or a point on the edge that touches another circle, `in_296`)
   if (t.points.length < 2) return arcEndHint(sc, pl, t.points[0]!, pv, raw); // (an arc's other end: level or upright with the first, `in_381`)
@@ -729,6 +729,12 @@ function clickWithTool(base: AppState, i: Extract<Intent, { type: "click" }>, en
       const took = hintRelations(sceneOf(done.session), curve, ends, rest);
       snapped.push(...took.filter((r) => !itself(r)).map((r) => ({ kind: SNAP_OF[r.kind], parts: r.parts })));
       if (!(done.tool && done.tool.points.length) && took.some(itself)) makeAll(took.filter(itself)); // (a snap or a hint only places the end: its constraint is made when it is asked for, `in_1329`)
+    }
+    // a polygon's edge taken level, upright, along or square to a line: that constraint, on offer or made by itself as a line's is (`in_3536`)
+    if (t.kind === "polygon" && fin && done !== base && !done.session.message) {
+      const took = polygonRelations(sc, sceneOf(done.session), plane, hint?.hints ?? []);
+      snapped.push(...took.filter((r) => !itself(r)).map((r) => ({ kind: SNAP_OF[r.kind], parts: r.parts })));
+      if (took.some(itself)) makeAll(took.filter(itself));
     }
     // a circle's centre and a rectangle's corners that were put on a line or a circle say so, as a line's ends do (`in_294`)
     if ((t.kind === "rect" || t.kind === "circle") && fin && done !== base && !done.session.message) {

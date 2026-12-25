@@ -19,16 +19,19 @@ subject cut-out is left out until its model's licence has been read (`docs/licen
 under half a second, erasing and undo work, Make sketch takes under half a second, a part scan still works. It found that a sketch of about
 1300 curves crashed the sketch's name label (`interaction/sketchnames.ts`, a whole point list passed to `Math.min`): mended.
 
-**Still slow (not mended):** longest freeze on opening the sketch, and on moving the pointer over it:
+**Editing sped up (`in_3535`, same day).** Two causes, in code older than line art: the keyway check looked through the whole model once for
+every selected part (`operation/roundbody.ts`), and each through point of a selected spline was an object of its own
+(`ui/view/highlight.ts`); large sets of dots also get fewer sides (`ui/view/pen.ts`). Longest freeze, before and after, headless Chromium
+with software drawing:
 
-| Curves | Opening | Pointer |
-|---|---|---|
-| 116 | 0.6 s | 0.5 s |
-| 241 | 1.5 s | 1.2 s |
-| 508 | 2.7 s | 2.0 s |
-| 1291 | 5.5 s | 6.2 s |
+| Curves | Selecting | Opening | Pointer over it |
+|---|---|---|---|
+| 241 | 0.8 → 0.4 s | 0.5 → 0.3 s | 0.7 → 0.5 s |
+| 508 | 1.3 → 0.5 s | 0.8 → 0.4 s | 1.2 → 0.6 s |
+| 1291 | 2.8 → 0.8 s | 2.4 → 0.6 s | 4.0 → 0.9 s |
 
-Also an open sketch shows every curve's end points, which bury the drawing.
+**Dots (`in_3537`):** when more than 300 end and through points are selected, their dots are not drawn (`ui/view/highlight.ts`); a point
+pointed at, and a small selection, show them as before. The limit is the AI's choice. Not looked at on screen. The pointer still stutters.
 
 ## Rationale
 

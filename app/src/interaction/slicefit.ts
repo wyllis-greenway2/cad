@@ -42,8 +42,8 @@ function hull(points: P[]): P[] {
 }
 
 /** The side of the smallest square the shape goes in; stops looking once it is within `enough`. */
-function square(points: P[], enough: number): number {
-  const h = hull(points);
+export function squareSide(points: readonly P[], enough: number): number {
+  const h = hull([...points]);
   if (!h.length) return 0;
   const side = (d: number): number => {
     const c = Math.cos((d * Math.PI) / 180), s = Math.sin((d * Math.PI) / 180);
@@ -78,7 +78,7 @@ export function slicesFit(outline: Outline, n: number, turn: number, core: numbe
       for (const p of part) if (core <= 0 || Math.hypot(p[0], p[1]) >= core - 1e-6) { points.push(p); beyond = true; }
     }
     if (core > 0 && beyond) for (let k = 0; k <= 8; k++) points.push([core * Math.cos(a0 + (theta * k) / 8), core * Math.sin(a0 + (theta * k) / 8)]); // (the round inner side)
-    fit = square(points, max + 0.01) <= max + 0.01;
+    fit = squareSide(points, max + 0.01) <= max + 0.01;
   }
   if (mine.size > 2000) mine.clear();
   mine.set(key, fit);

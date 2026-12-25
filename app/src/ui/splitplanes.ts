@@ -37,12 +37,30 @@ export function createSplitPlanes(host: HTMLElement, say: (i: Extract<Intent, { 
     made.set(key, one);
     return one;
   };
+  const ink = document.createElementNS(NS, "path"), mark = document.createElementNS(NS, "circle");
+  ink.setAttribute("fill", "none"); ink.setAttribute("stroke", LOOK.cutSlice); ink.setAttribute("stroke-width", "2.5"); ink.setAttribute("stroke-linecap", "round");
+  mark.setAttribute("stroke", LOOK.cutSlice); mark.setAttribute("stroke-width", "2");
+  const dots: SVGCircleElement[] = [];
+  svg.append(ink, mark);
+  const pen = (shape: SplitShape | undefined, project: (p: V) => [number, number] | null): void => {
+    const segments = shape?.segments ?? [];
+    let d = "";
+    for (let i = 0; i + 1 < segments.length; i += 2) { const a = project(segments[i] as V), b = project(segments[i + 1] as V); if (a && b) d += `M${a[0]} ${a[1]}L${b[0]} ${b[1]}`; }
+    ink.setAttribute("d", d);
+    const points = (shape?.dots ?? []).map((p) => project(p as V));
+    while (dots.length < points.length) { const c = document.createElementNS(NS, "circle"); c.setAttribute("r", "4"); c.setAttribute("fill", LOOK.cutSlice); c.setAttribute("stroke", LOOK.white); svg.appendChild(c); dots.push(c); }
+    dots.forEach((c, i) => { const p = points[i]; c.style.display = p ? "" : "none"; if (p) { c.setAttribute("cx", String(p[0])); c.setAttribute("cy", String(p[1])); } });
+    const at = shape?.mark ? project(shape.mark.at as V) : null;
+    mark.style.display = at ? "" : "none";
+    if (at) { mark.setAttribute("cx", String(at[0])); mark.setAttribute("cy", String(at[1])); mark.setAttribute("r", shape!.mark!.snapped ? "8" : "4"); mark.setAttribute("fill", shape!.mark!.snapped ? "none" : LOOK.cutSlice); } // (a ring where it has snapped)
+  };
   return {
     update(v: SplitShape[] | null, project: (p: V) => [number, number] | null): void {
       if (!v) { svg.style.display = "none"; return; }
       svg.style.display = "block";
       const seen = new Set<string>();
-      for (const shape of v) {
+      pen(v.find((s) => s.segments), project);
+      for (const shape of v.filter((s) => !s.segments)) {
         const corners = shape.points.map((p) => project(p as V)), g = shape.grip ? project(shape.grip as V) : null;
         const one = made.get(shape.key) ?? make(shape.key, shape.colour);
         seen.add(shape.key);
