@@ -11076,3 +11076,7 @@ Overnight naming run (`in_3487`), stage 5b: mended the faults the Pick again rev
 ## Handoff 3058 — 2026-12-25
 
 Overnight naming run (`in_3487`) finished. Final check after the merge: 330 test files one at a time, 2763 of 2764 pass (`draftmove.test.ts` spline post, already pinned); five page checks pass at desktop and phone size. A History row with "Pick again" and "Keep it" now gives the name its own line (`ui/panel.ts`), seen in the page. Left items are in the roadmap.
+
+## Handoff 3059 — 2026-12-25
+
+End of the overnight run (`in_3484`, `in_3488`). Since the last entries: the test failures of the full run mended or explained (one left, `draftmove`); a zero-thickness wall said and gear steps left out by a restore; a browser walk on desktop and phone size; the missing faces of a ring with a tangent line mended (the reviewer found and mended a regression in the first mend). Merged with the naming run through its final check. On the merged code: typecheck, layers, check_i18n, check_words, check_docs and 131 targeted tests pass. The last full unit run was before the fourth and later rounds. Questions for the owner and choices made: `docs/reviews/overnight_choices_2026-12-25.md`.

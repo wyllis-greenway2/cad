@@ -45,3 +45,19 @@ The owner's rule (`in_3484`): where the behaviour is an obvious choice, the AI's
 - A plate with a spline boss refuses moves and pulls because one of its faces cannot be drawn, even before the move. Should the safety net refuse only when a change breaks a face that was fine before? (The mesh fault is worth its own mend either way.)
 - Reversing one of two square sketches in a loft is now refused as passing through itself. Is that what you want from Reverse?
 - "Split and key part…" breaks the one-or-two-word rule for the … list. Keep your name, or a shorter one?
+
+## Look and feel seen in the browser walk (yours to judge)
+
+- A flat-mate slide drag shows a box reading "X 0" although the block moved. Show the distance, or hide the box?
+- On a phone, Save and Import put the keypad up at once. Wait for a tap?
+- On a phone the usage-statistics message has a wide gap between its lines. Tighten?
+- On a phone the two message buttons touch, and the two clash buttons stack unevenly. Space and centre them?
+- The clash pill has two buttons and no words saying why. Is the red enough?
+- "Only the selected bodies is not offered: there is only one body" is ungrammatical. Reword?
+- A named value typed as "30 deg" is refused. Accept degree units there?
+- In inch mode the keypad's units key still reads "mm /". Label it "in /"?
+- Import always shows the "over 12,000 triangles" tick. Show it only when it applies?
+
+## Still unanswered
+
+- When a step cannot be done, skip only that step (and later add explain-and-repair)? This is your question 3.
