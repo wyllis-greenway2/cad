@@ -11328,18 +11328,24 @@ Prusa files (`in_3545`). Triangles with their three corners in a line made a clo
 
 `in_3555`: merged the mesh bodies and Carve face (`q_organic_shapes`, `dec_mesh_bodies`) into `claude/exciting-ptolemy-rdfums`. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.
 
-## Handoff 3122 — 2026-12-25
+## Handoff 3122
+`in_3558`: the cutter line and dots are hidden where the part hides them (`seenFrom`, `interaction/drawcut.ts`). **Run:** typecheck, check_docs, check_layers. **Not run:** never seen in a browser.
 
-`in_3556`: the owner asks about sculpting brushes and refining surfaces (`q_organic_shapes`; brush sculpting was deferred in `dec_mesh_bodies`). Answered in chat, nothing built. **Run:** check_docs.
-
-## Handoff 3123 — 2026-12-25
-
-`in_3557`: built `prototypes/sculpt-brush` (`q_organic_shapes`): brushes with refining triangles on a ball and a block. **Run:** the prototype own `check.mjs` in Node, check_docs. **Not run:** not opened in a browser; `app/` not touched.
+## Handoff 3123
+`in_3559`: cuts along a line drawn round the part (`pathOn`, `rimOf` in `interaction/drawcut.ts`; loops in `strokeCuts`, `compiler/kernel/joints.mjs`; `fanOf` for mesh bodies). **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** none of it has run, exact or mesh bodies. **Next:** when allowed, test round a box (flat and wavy), a cylinder, a tube, a mesh.
 
 ## Handoff 3124 — 2026-12-25
 
-`in_3558`: the owner likes the brush prototype and the described app design (`q_organic_shapes`). **Next:** their go-ahead to plan and build sculpting in `app/`, whole body first. **Run:** check_docs.
+`in_3562`: the owner asks about sculpting brushes and refining surfaces (`q_organic_shapes`; brush sculpting was deferred in `dec_mesh_bodies`). Answered in chat, nothing built. **Run:** check_docs.
 
 ## Handoff 3125 — 2026-12-25
 
-`in_3559`: built sculpting in `app/` (`dec_sculpt`, `q_organic_shapes`): Shape, Sculpt; `math/sculptmesh.ts`, `interaction/sculpt.ts`, `ui/sculptscreen.ts`, step `sculpt`. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests (`test/sculpt.test.ts` never run), no page check. **Next:** try it; then sculpting one exact face.
+`in_3563`: built `prototypes/sculpt-brush` (`q_organic_shapes`): brushes with refining triangles on a ball and a block. **Run:** the prototype own `check.mjs` in Node, check_docs. **Not run:** not opened in a browser; `app/` not touched.
+
+## Handoff 3126 — 2026-12-25
+
+`in_3564`: the owner likes the brush prototype and the described app design (`q_organic_shapes`). **Next:** their go-ahead to plan and build sculpting in `app/`, whole body first. **Run:** check_docs.
+
+## Handoff 3127 — 2026-12-25
+
+`in_3565`: built sculpting in `app/` (`dec_sculpt`, `q_organic_shapes`): Shape, Sculpt; `math/sculptmesh.ts`, `interaction/sculpt.ts`, `ui/sculptscreen.ts`, step `sculpt`. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests (`test/sculpt.test.ts` never run), no page check. **Next:** try it; then sculpting one exact face.

@@ -160,6 +160,8 @@ export const KO: Record<string, string> = {
   "Push pull": "푸시 풀",
   "Fillet chamfer": "필렛 모따기",
   "Hollow": "속 비우기",
+  "finish on the first dot to close the line": "첫 번째 점에서 끝내 선을 닫으세요",
+  "the line cannot follow the surface there": "선이 그곳에서 표면을 따라갈 수 없습니다",
   "Part cutter": "부품 커터",
   "that line does not cut through the part": "그 선은 부품을 관통해 자르지 않습니다",
   "there is no body to cut": "자를 몸체가 없습니다",

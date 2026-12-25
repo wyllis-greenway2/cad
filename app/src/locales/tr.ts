@@ -160,6 +160,8 @@ export const TR: Record<string, string> = {
   "Push pull": "İt çek",
   "Fillet chamfer": "Yuvarlat pah",
   "Hollow": "Oy",
+  "finish on the first dot to close the line": "çizgiyi kapatmak için ilk noktada bitirin",
+  "the line cannot follow the surface there": "çizgi orada yüzeyi izleyemiyor",
   "Part cutter": "Parça kesici",
   "that line does not cut through the part": "bu çizgi parçayı boydan boya kesmiyor",
   "there is no body to cut": "kesilecek gövde yok",

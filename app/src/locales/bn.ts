@@ -160,6 +160,8 @@ export const BN: Record<string, string> = {
   "Push pull": "পুশ পুল",
   "Fillet chamfer": "ফিলেট চেম্ফার",
   "Hollow": "ফাঁপা করুন",
+  "finish on the first dot to close the line": "রেখা বন্ধ করতে প্রথম বিন্দুতে শেষ করুন",
+  "the line cannot follow the surface there": "রেখাটি সেখানে পৃষ্ঠ অনুসরণ করতে পারে না",
   "Part cutter": "অংশ কাটার",
   "that line does not cut through the part": "ওই রেখা অংশটি পুরো কাটে না",
   "there is no body to cut": "কাটার মতো কোনো বডি নেই",

@@ -160,6 +160,8 @@ export const SV: Record<string, string> = {
   "Push pull": "Tryck/dra",
   "Fillet chamfer": "Avrunda/fasa",
   "Hollow": "Urholka",
+  "finish on the first dot to close the line": "sluta på första punkten för att stänga linjen",
+  "the line cannot follow the surface there": "linjen kan inte följa ytan där",
   "Part cutter": "Delskärare",
   "that line does not cut through the part": "den linjen skär inte igenom delen",
   "there is no body to cut": "det finns ingen kropp att skära",

@@ -679,7 +679,7 @@ function nextSketchLabel(sc: ReturnType<typeof sceneOf>, h: AppState["session"][
 }
 export function frameOf(s: AppState, size: { w: number; h: number }, now = 0, touch = false): Frame {
   if (s.repick) { const picking = repickOf(s); return picking ? repickFrame(s, picking, size, now, touch) : frameOf({ ...s, repick: null }, size, now, touch); }
-  const split = splitView(s);
+  const split = splitView(s, size);
   if (split) { // (a mode of its own, as a drawing is: its own model, the pieces and dowels alone, no ground or origin, and nothing that is offered on the model)
     const sp = s.splitScreen!, f = frameBase({ ...s, session: sp.view, worldHidden: true }, size, now, touch);
     const shown = { ...f, splitPanel: sp.panel ? split.panel : undefined, splitting: { stale: split.stale }, splitPlanes: split.planes, hiddenBodies: hiddenItemsOf(sceneOf(sp.view), sp.view.outcome, split.hidden), suggest: null, bar: null, done: null, isolated: false, annotations: [], similar: null, selectedName: null, fitGhosts: null, panel: null, bodyEyes: [] };
@@ -915,7 +915,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     sketchCut: !!s.sketchOn && !s.sketchOn.off,
     unclipped: withUncut(unclippedOf(s), outcome, cutsNow(s)),
     tool: s.tool ? { kind: s.tool.kind, label: ({ rect: "Rectangle", circle: "Circle", polygon: "Polygon", line: "Line", arc: "Curve", spline: "Spline", cam: "Cam", trim: "Trim", construction: "Construction", gear: "Gear", model: "Model", text: "Text", cutter: "Part cutter" } as const)[s.tool.kind], made: s.tool.made ?? 0, drawing: s.tool.points.length > 0, done: (s.tool.made ?? 0) > 0 && s.tool.points.length === 0, ...(s.tool.model ? { teach: ({ ballbearing: "bearing", keyhub: "keyhole", keyfit: "keyshaft", key: "keyshaft" } as Record<string, string>)[s.tool.model.kind] ?? s.tool.model.kind } : {}), ...(s.tool.gear ? { teach: gearTeach(s.tool.gear) } : {}) } : null,
-    splitPlanes: cutting(s) ? cutterInk(s) : null,
+    splitPlanes: cutting(s) ? cutterInk(s, size.w, size.h) : null,
     cutWire: !!s.op || !!s.repeat,
     fitGhosts: ghosts,
     wireframe: s.wireframe || (s.moverSphere && !!moverOp(s)) || s.op?.kind === "revolve" || s.op?.kind === "mirror" || s.op?.kind === "sweep" || s.op?.kind === "loft" || ((s.picking?.kind === "sweep" || s.picking?.kind === "loft") && !!pickingOp(s)) /* (what a sweep would make is drawn as wireframe, not as a made body, `in_529`, `in_530`) */, // (a hollow no longer fades every body to wireframe while its wall is pulled: the one material is shared by all bodies, so the others flashed; the body stays solid as the stable surface and the ghost is the moving one, `in_2816`)

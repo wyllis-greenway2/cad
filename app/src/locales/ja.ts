@@ -160,6 +160,8 @@ export const JA: Record<string, string> = {
   "Push pull": "プッシュプル",
   "Fillet chamfer": "フィレット・面取り",
   "Hollow": "シェル",
+  "finish on the first dot to close the line": "最初の点で終えて線を閉じてください",
+  "the line cannot follow the surface there": "線はそこで表面をたどれません",
   "Part cutter": "パーツカッター",
   "that line does not cut through the part": "その線では部品を切り抜けません",
   "there is no body to cut": "切るボディがありません",

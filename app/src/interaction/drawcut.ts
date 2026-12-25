@@ -5,7 +5,7 @@ import { add, sub, scale, dot, cross, normalize } from "../math/vec.ts";
 import { squareSide } from "./slicefit.ts";
 
 /** A line drawn: its points (measured from the body's low corner), the way the cut goes, whether it comes back to its start, and how far each open end is run on so that it leaves the part. */
-export interface Stroke { d: Vec3; p: Vec3[]; c?: boolean; e?: [number, number] }
+export interface Stroke { d: Vec3; p: Vec3[]; c?: boolean; e?: [number, number]; /** drawn round the part: the way each side was looked at, the line on the surface the cut is stretched across, and its normal where it lies flat */ ds?: Vec3[]; loop?: Vec3[]; n?: Vec3 }
 export type SnapKind = "point" | "corner" | "edge" | "angle" | "free";
 export interface Snap { at: Vec3; kind: SnapKind; /** the drawn points it is lined up with */ from?: Vec3[] }
 
@@ -228,8 +228,8 @@ export function oversize(mesh: Picture["mesh"], boxes: readonly { min: readonly 
 }
 
 /** A line being drawn: its points, and the way the cut goes once the second is down. */
-export interface Pen { pts: Vec3[]; d: Vec3 | null }
-export interface Line { pts: Vec3[]; d: Vec3; closed: boolean }
+export interface Pen { pts: Vec3[]; d: Vec3 | null; /** the way each side was looked at: the first one's, unless the view was turned right away from it */ ds?: Vec3[] }
+export interface Line { pts: Vec3[]; d: Vec3; closed: boolean; ds?: Vec3[] }
 export interface Penned { pen: Pen | null; /** the line that was ended */ done?: Line; /** why the point was not taken */ refused?: string }
 
 /** The way looked: along an axis where the view is within two degrees of one. */
@@ -239,21 +239,174 @@ export function wayOf(forward: Vec3): Vec3 {
 }
 export const samePoint = (a: Vec3, b: Vec3): boolean => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 0.01;
 
-/** The line ended, where it has a side to it. */
-export const penEnd = (pen: Pen | null, closed = false): Penned => (pen && pen.d && pen.pts.length >= (closed ? 3 : 2) ? { pen: null, done: { pts: pen.pts, d: pen.d, closed } } : { pen: null });
+/**
+ * Whether a point of the part is seen from here, and not hidden behind it. The triangles are sorted once into squares of the screen, so that each point is tried against those in front of it alone.
+ */
+export function seenFrom(pic: Picture, view: Looking): (p: Vec3) => boolean {
+  const t = triangles(pic), cell = 24, grid = new Map<string, number[]>(), wide: number[] = [], near = 0.5 + size(pic) * 0.004;
+  for (let i = 0; i < t.length; i += 3) {
+    const a = view.project(t[i]!), b = view.project(t[i + 1]!), c = view.project(t[i + 2]!);
+    const x0 = Math.floor(Math.min(a[0], b[0], c[0]) / cell), x1 = Math.floor(Math.max(a[0], b[0], c[0]) / cell);
+    const y0 = Math.floor(Math.min(a[1], b[1], c[1]) / cell), y1 = Math.floor(Math.max(a[1], b[1], c[1]) / cell);
+    if (!((x1 - x0 + 1) * (y1 - y0 + 1) <= 200)) { wide.push(i); continue; }
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) { const key = `${x},${y}`, list = grid.get(key); if (list) list.push(i); else grid.set(key, [i]); }
+  }
+  return (p) => {
+    const [px, py] = view.project(p), r = view.ray(px, py), far = dot(sub(p, r.o), r.d) - near;
+    const hides = (i: number): boolean => {
+      const a = t[i]!, e1 = sub(t[i + 1]!, a), e2 = sub(t[i + 2]!, a), q = cross(r.d, e2), det = dot(e1, q);
+      if (Math.abs(det) < 1e-12) return false;
+      const s = sub(r.o, a), u = dot(s, q) / det;
+      if (u < 0 || u > 1) return false;
+      const w = cross(s, e1), v = dot(r.d, w) / det;
+      if (v < 0 || u + v > 1) return false;
+      const at = dot(e2, w) / det;
+      return at > 0 && at < far;
+    };
+    return !wide.some(hides) && !(grid.get(`${Math.floor(px / cell)},${Math.floor(py / cell)}`) ?? []).some(hides);
+  };
+}
+
+const TURNED = Math.cos(Math.PI / 6);
+/** The way a side is looked at: the line's first way while the view is within 30 degrees of it, else the way it is now. */
+export function sideWay(pen: Pen | null, forward: Vec3): Vec3 {
+  const first = pen?.d, now = wayOf(forward);
+  return first && dot(first, now) >= TURNED ? first : now;
+}
+/** Whether the view was turned while the line was drawn: it then goes round the part, and the cut is stretched across it. */
+export const goesRound = (ds: readonly Vec3[] | undefined): boolean => !!ds && ds.some((d) => dot(d, ds[0]!) < TURNED);
+const CLOSE_IT = "finish on the first dot to close the line";
+
+/** The line ended, where it has a side to it; one that goes round is ended only by closing it. */
+export function penEnd(pen: Pen | null, closed = false): Penned {
+  if (!pen || !pen.d || pen.pts.length < (closed ? 3 : 2)) return { pen: null };
+  if (!closed && goesRound(pen.ds)) return { pen, refused: CLOSE_IT };
+  return { pen: null, done: { pts: pen.pts, d: pen.d, closed, ...(pen.ds ? { ds: pen.ds } : {}) } };
+}
 
 /** A click at `snap`: the next dot; on the last dot or a double click the line ends, on the first it closes. */
 export function penClick(pen: Pen | null, snap: Snap | null, forward: Vec3, count: number): Penned {
   if (!snap) return count >= 2 ? penEnd(pen) : { pen };
   const pts = pen?.pts ?? [], last = pts.at(-1);
-  if (!last) return { pen: { pts: [snap.at], d: null } };
+  if (!last) return { pen: { pts: [snap.at], d: null, ds: [] } };
   if (count >= 2 || samePoint(snap.at, last)) return penEnd(pen);
-  if (pts.length >= 3 && samePoint(snap.at, pts[0]!)) return penEnd(pen, true);
-  const d = pen!.d ?? wayOf(forward);
-  if (runsAway(last, snap.at, d)) return { pen, refused: "turn the view: that line runs away from you" };
-  return { pen: { pts: [...pts, snap.at], d } };
+  const way = sideWay(pen, forward), ds = [...(pen!.ds ?? []), way], d = pen!.d ?? way;
+  if (pts.length >= 3 && samePoint(snap.at, pts[0]!)) return penEnd({ pts, d, ds }, true);
+  if (runsAway(last, snap.at, way)) return { pen, refused: "turn the view: that line runs away from you" };
+  return { pen: { pts: [...pts, snap.at], d, ds } };
 }
-export const penBack = (pen: Pen): Pen | null => (pen.pts.length > 1 ? { pts: pen.pts.slice(0, -1), d: pen.pts.length > 2 ? pen.d : null } : null);
+export const penBack = (pen: Pen): Pen | null => (pen.pts.length > 1 ? { pts: pen.pts.slice(0, -1), d: pen.pts.length > 2 ? pen.d : null, ds: (pen.ds ?? []).slice(0, pen.pts.length - 2) } : null);
+
+interface On { at: Vec3; n: Vec3 }
+const paths = new WeakMap<object, Map<string, On[] | null>>();
+/**
+ * The line across the surface from one dot to another, as seen along `d`: the shortest way over the part in the flat of that view (the side facing the person before the far side), each point with the way out of
+ * the surface there. Null where the two are not joined by the surface.
+ */
+export function pathOn(pic: Picture, from: Vec3, to: Vec3, d: Vec3): On[] | null {
+  const s = side(from, to, d);
+  if (!s) return null;
+  let mine = paths.get(pic.mesh);
+  if (!mine) paths.set(pic.mesh, (mine = new Map()));
+  const key = JSON.stringify([from, to, d, pic.box.min]);
+  const known = mine.get(key);
+  if (known !== undefined) return known;
+  const t = triangles(pic), nodes: Vec3[] = [], cells = new Map<string, number>(), links: { to: number; cost: number; n: Vec3 }[][] = [], cuts: { a: number; b: number; n: Vec3 }[] = [];
+  const node = (p: Vec3): number => {
+    const c = p.map((v) => Math.round(v / 0.02));
+    for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) { const n = cells.get(`${c[0]! + x},${c[1]! + y},${c[2]! + z}`); if (n !== undefined && Math.hypot(...sub(nodes[n]!, p)) < 0.03) return n; }
+    cells.set(c.join(), nodes.length); links.push([]);
+    return nodes.push(p) - 1;
+  };
+  const link = (a: number, b: number, n: Vec3): void => {
+    const cost = Math.hypot(...sub(nodes[a]!, nodes[b]!)) * (dot(n, d) > 0.01 ? 4 : 1); // (the far side only where there is no near way)
+    links[a]!.push({ to: b, cost, n }); links[b]!.push({ to: a, cost, n });
+  };
+  for (let i = 0; i < t.length; i += 3) {
+    const h = [0, 1, 2].map((j) => dot(sub(t[i + j]!, from), s.n));
+    const cut: Vec3[] = [];
+    for (let j = 0; j < 3; j++) { const a = h[j]!, b = h[(j + 1) % 3]!; if ((a >= 0 && b < 0) || (a < 0 && b >= 0)) cut.push(add(t[i + j]!, scale(sub(t[i + ((j + 1) % 3)]!, t[i + j]!), a / (a - b)))); }
+    if (cut.length !== 2) continue;
+    const n = normalize(cross(sub(t[i + 1]!, t[i]!), sub(t[i + 2]!, t[i]!))), a = node(cut[0]!), b = node(cut[1]!);
+    if (a === b) continue;
+    link(a, b, n); cuts.push({ a, b, n });
+  }
+  const put = (p: Vec3): number => {
+    let best: { c: (typeof cuts)[number]; far: number } | null = null;
+    for (const c of cuts) {
+      const a = nodes[c.a]!, run = sub(nodes[c.b]!, a), f = Math.max(0, Math.min(1, dot(sub(p, a), run) / dot(run, run))), far = Math.hypot(...sub(add(a, scale(run, f)), p)) + (dot(c.n, d) > 0.01 ? 0.01 : 0);
+      if (!best || far < best.far) best = { c, far };
+    }
+    if (!best || best.far > 1 + size(pic) * 0.01) return -1;
+    nodes.push(p); links.push([]);
+    const me = nodes.length - 1;
+    link(me, best.c.a, best.c.n); link(me, best.c.b, best.c.n);
+    return me;
+  };
+  const start = put(from), end = put(to);
+  let out: On[] | null = null;
+  if (start >= 0 && end >= 0) {
+    const cost = nodes.map(() => Infinity), back: ({ from: number; n: Vec3 } | null)[] = nodes.map(() => null), open = new Set([start]);
+    cost[start] = 0;
+    while (open.size) {
+      let at = -1;
+      for (const k of open) if (at < 0 || cost[k]! < cost[at]!) at = k;
+      if (at === end) break;
+      open.delete(at);
+      for (const l of links[at]!) if (cost[at]! + l.cost < cost[l.to]!) { cost[l.to] = cost[at]! + l.cost; back[l.to] = { from: at, n: l.n }; open.add(l.to); }
+    }
+    if (back[end]) {
+      out = [];
+      for (let k = end; k !== start; k = back[k]!.from) out.push({ at: nodes[k]!, n: back[k]!.n });
+      out.push({ at: nodes[start]!, n: out.at(-1)!.n });
+      out.reverse();
+    }
+  }
+  if (mine.size > 400) mine.clear();
+  mine.set(key, out);
+  return out;
+}
+
+/** Fewer points for the same line, to within `tol`. */
+function thin(pts: Vec3[], tol: number): Vec3[] {
+  if (pts.length < 3) return pts;
+  const a = pts[0]!, run = sub(pts[pts.length - 1]!, a), long = dot(run, run);
+  let far = 0, at = 0;
+  for (let i = 1; i < pts.length - 1; i++) { const f = long ? Math.max(0, Math.min(1, dot(sub(pts[i]!, a), run) / long)) : 0, d = Math.hypot(...sub(pts[i]!, add(a, scale(run, f)))); if (d > far) { far = d; at = i; } }
+  return far <= tol ? [a, pts[pts.length - 1]!] : [...thin(pts.slice(0, at + 1), tol).slice(0, -1), ...thin(pts.slice(at), tol)];
+}
+
+/**
+ * The rim the cut is stretched across, of a line drawn round the part: the line on the surface, moved out of the part by a hair so that the cut goes right through the skin, and laid flat where it is nearly so.
+ */
+function rimOf(pic: Picture, line: Line): { loop: Vec3[]; n?: Vec3 } | null {
+  const all: On[] = [];
+  for (let k = 0; k < line.pts.length; k++) {
+    const way = pathOn(pic, line.pts[k]!, line.pts[(k + 1) % line.pts.length]!, line.ds![k]!);
+    if (!way) return null;
+    all.push(...way);
+  }
+  const out: Vec3[] = [];
+  for (let i = 0; i < all.length; ) {
+    let j = i;
+    const faces: Vec3[] = [];
+    for (; j < all.length && samePoint(all[j]!.at, all[i]!.at); j++) if (!faces.some((f) => dot(f, all[j]!.n) > 0.99)) faces.push(all[j]!.n);
+    for (const f of i === 0 ? [all.at(-1)!.n] : []) if (!faces.some((g) => dot(g, f) > 0.99)) faces.push(f);
+    let push: Vec3 = [0, 0, 0]; // (out of every face that meets there)
+    for (let n = 0; n < 8; n++) for (const f of faces) { const short = 1 - dot(push, f); if (short > 0) push = add(push, scale(f, short)); }
+    const p = add(all[i]!.at, scale(push, 0.6));
+    if (!out.length || Math.hypot(...sub(p, out.at(-1)!)) > 0.05) out.push(p);
+    i = j;
+  }
+  if (out.length > 1 && Math.hypot(...sub(out[0]!, out.at(-1)!)) <= 0.05) out.pop();
+  if (out.length < 3) return null;
+  const mid = scale(out.reduce((a, p) => add(a, p), [0, 0, 0] as Vec3), 1 / out.length);
+  const normal = normalize(out.reduce((a, p, i) => add(a, cross(sub(p, mid), sub(out[(i + 1) % out.length]!, mid))), [0, 0, 0] as Vec3));
+  const on = all.map((q) => q.at), at = scale(on.reduce((a, p) => add(a, p), [0, 0, 0] as Vec3), 1 / on.length); // (the flat is through the line drawn, not the rim moved out of it)
+  const flat = on.every((p) => Math.abs(dot(sub(p, at), normal)) <= Math.max(1, size(pic) * 0.005));
+  const loop = thin([...out, out[0]!], 0.15).slice(0, -1);
+  return flat ? { loop: loop.map((p) => sub(p, scale(normal, dot(sub(p, at), normal)))), n: normal } : { loop };
+}
 
 /** The dot under the pointer, by its place in the list, or -1. */
 export function dotAt(view: Looking, dots: readonly Vec3[], x: number, y: number): number {
@@ -262,28 +415,51 @@ export function dotAt(view: Looking, dots: readonly Vec3[], x: number, y: number
   return best;
 }
 
-export const strokeOf = (pic: Picture, line: Line): Stroke => {
-  const low = pic.box.min;
-  return { d: line.d, p: line.pts.map((p): Vec3 => [p[0] - low[0]!, p[1] - low[1]!, p[2] - low[2]!]), ...(line.closed ? { c: true } : { e: endsOf(pic, line.pts, line.d) }) };
-};
-export const lineOf = (stroke: Stroke, low: readonly number[]): Line => ({ pts: stroke.p.map((p): Vec3 => [p[0] + low[0]!, p[1] + low[1]!, p[2] + low[2]!]), d: stroke.d, closed: !!stroke.c });
+/** The line as it is kept; null where one drawn round the part cannot follow the surface. */
+export function strokeOf(pic: Picture, line: Line): Stroke | null {
+  const low = pic.box.min, near = (p: Vec3): Vec3 => [p[0] - low[0]!, p[1] - low[1]!, p[2] - low[2]!];
+  if (line.closed && goesRound(line.ds)) {
+    const rim = rimOf(pic, line);
+    return rim && { d: line.d, p: line.pts.map(near), c: true, ds: line.ds!, loop: rim.loop.map(near), ...(rim.n ? { n: rim.n } : {}) };
+  }
+  return { d: line.d, p: line.pts.map(near), ...(line.closed ? { c: true } : { e: endsOf(pic, line.pts, line.d) }) };
+}
+export const lineOf = (stroke: Stroke, low: readonly number[]): Line => ({ pts: stroke.p.map((p): Vec3 => [p[0] + low[0]!, p[1] + low[1]!, p[2] + low[2]!]), d: stroke.d, closed: !!stroke.c, ...(stroke.ds ? { ds: stroke.ds } : {}) });
+
+/** A line that goes round, side by side on the surface, as pairs of points. */
+function over(pic: Picture, pts: readonly Vec3[], ds: readonly Vec3[]): Vec3[] {
+  const out: Vec3[] = [];
+  ds.forEach((d, k) => { const way = pathOn(pic, pts[k]!, pts[(k + 1) % pts.length]!, d); if (way) for (let i = 1; i < way.length; i++) out.push(way[i - 1]!.at, way[i]!.at); });
+  return out;
+}
 
 const traces = new WeakMap<object, Map<string, Vec3[]>>();
 /** What is drawn over the part: each line where it meets the surface, its dots, the line being drawn and on to where the next dot would go, and what that is lined up with. */
-export function inkOf(pic: Picture, lines: readonly Line[], pen: Pen | null, snap: Snap | null, forward: Vec3): { segments: Vec3[]; dots: Vec3[]; guides: Vec3[]; mark: { at: Vec3; snapped: boolean } | null } {
+export function inkOf(pic: Picture, lines: readonly Line[], pen: Pen | null, snap: Snap | null, forward: Vec3, view: Looking): { segments: Vec3[]; dots: Vec3[]; guides: Vec3[]; mark: { at: Vec3; snapped: boolean } | null } {
   let mine = traces.get(pic.mesh);
   if (!mine) traces.set(pic.mesh, (mine = new Map()));
   const segments: Vec3[] = [], dots: Vec3[] = [], put = (list: readonly Vec3[]): void => { for (const p of list) segments.push(p); };
   for (const line of lines) {
     const key = JSON.stringify([line, pic.box.min]);
     let t = mine.get(key);
-    if (!t) { if (mine.size > 400) mine.clear(); mine.set(key, (t = traceOf(pic, line.pts, line.d, line.closed))); }
+    if (!t) { if (mine.size > 400) mine.clear(); mine.set(key, (t = goesRound(line.ds) ? over(pic, line.pts, line.ds!) : traceOf(pic, line.pts, line.d, line.closed))); }
     put(t);
     dots.push(...line.pts);
   }
-  const pts = pen?.pts ?? [], last = pts.at(-1), d = pen?.d ?? wayOf(forward);
-  if (pts.length > 1) put(traceOf(pic, pts, d, false));
-  if (last && snap && !samePoint(last, snap.at)) put(traceOf(pic, [last, snap.at], d, false));
+  const pts = pen?.pts ?? [], last = pts.at(-1), way = sideWay(pen, forward);
+  const to = last && snap && !samePoint(last, snap.at) ? snap.at : null;
+  const ds = [...(pen?.ds ?? []), ...(to ? [way] : [])], all = to ? [...pts, to] : pts;
+  if (goesRound(ds)) put(over(pic, all, ds.slice(0, all.length - 1)));
+  else {
+    if (pts.length > 1) put(traceOf(pic, pts, pen!.d!, false));
+    if (to) put(traceOf(pic, [last!, to], way, false));
+  }
   dots.push(...pts);
-  return { segments, dots, guides: (snap?.from ?? []).flatMap((p) => [p, snap!.at]), mark: snap ? { at: snap.at, snapped: snap.kind !== "free" } : null };
+  // only what is seen is drawn: the cut goes on through the part, its line on the far side is shown when the view is turned to it
+  const seen = seenFrom(pic, view), front: Vec3[] = [], step = size(pic) / 60;
+  for (let i = 0; i + 1 < segments.length; i += 2) {
+    const a = segments[i]!, run = sub(segments[i + 1]!, a), n = Math.max(1, Math.min(60, Math.ceil(Math.hypot(...run) / step)));
+    for (let k = 0; k < n; k++) if (seen(add(a, scale(run, (k + 0.5) / n)))) front.push(add(a, scale(run, k / n)), add(a, scale(run, (k + 1) / n)));
+  }
+  return { segments: front, dots: dots.filter(seen), guides: (snap?.from ?? []).flatMap((p) => [p, snap!.at]), mark: snap ? { at: snap.at, snapped: snap.kind !== "free" } : null };
 }

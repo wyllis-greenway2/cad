@@ -160,6 +160,8 @@ export const DA: Record<string, string> = {
   "Push pull": "Skub træk",
   "Fillet chamfer": "Affasning afrunding",
   "Hollow": "Udhul",
+  "finish on the first dot to close the line": "slut på første punkt for at lukke linjen",
+  "the line cannot follow the surface there": "linjen kan ikke følge fladen dér",
   "Part cutter": "Emnesnitter",
   "that line does not cut through the part": "den linje skærer ikke gennem emnet",
   "there is no body to cut": "der er intet legeme at skære",

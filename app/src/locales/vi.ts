@@ -160,6 +160,8 @@ export const VI: Record<string, string> = {
   "Push pull": "Đẩy kéo",
   "Fillet chamfer": "Bo tròn vát cạnh",
   "Hollow": "Khoét rỗng",
+  "finish on the first dot to close the line": "kết thúc ở điểm đầu để khép đường",
+  "the line cannot follow the surface there": "đường không thể đi theo bề mặt ở đó",
   "Part cutter": "Dao cắt chi tiết",
   "that line does not cut through the part": "đường đó không cắt xuyên chi tiết",
   "there is no body to cut": "không có khối để cắt",

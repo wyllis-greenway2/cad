@@ -160,6 +160,8 @@ export const EN: readonly string[] = [
   "Push pull",
   "Fillet chamfer",
   "Hollow",
+  "finish on the first dot to close the line",
+  "the line cannot follow the surface there",
   "Part cutter",
   "that line does not cut through the part",
   "there is no body to cut",

@@ -160,6 +160,8 @@ export const HI: Record<string, string> = {
   "Push pull": "पुश पुल",
   "Fillet chamfer": "फ़िलेट चैम्फर",
   "Hollow": "होलो",
+  "finish on the first dot to close the line": "रेखा बंद करने के लिए पहले बिंदु पर पूरी करें",
+  "the line cannot follow the surface there": "रेखा वहाँ सतह पर नहीं चल सकती",
   "Part cutter": "पार्ट कटर",
   "that line does not cut through the part": "वह रेखा पार्ट को आर-पार नहीं काटती",
   "there is no body to cut": "काटने के लिए कोई बॉडी नहीं है",

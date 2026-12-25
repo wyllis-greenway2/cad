@@ -160,6 +160,8 @@ export const ID: Record<string, string> = {
   "Push pull": "Tarik dorong",
   "Fillet chamfer": "Fillet chamfer",
   "Hollow": "Berongga",
+  "finish on the first dot to close the line": "akhiri di titik pertama untuk menutup garis",
+  "the line cannot follow the surface there": "garis tidak bisa mengikuti permukaan di situ",
   "Part cutter": "Pemotong benda",
   "that line does not cut through the part": "garis itu tidak memotong tembus benda",
   "there is no body to cut": "tidak ada badan untuk dipotong",

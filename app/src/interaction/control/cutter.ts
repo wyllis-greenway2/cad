@@ -9,8 +9,8 @@ import { projector, basis } from "../camera.ts";
 import { scene as sceneOf, run } from "../session.ts";
 import { nextId } from "../../operation/scene.ts";
 import type { Scene } from "../../operation/scene.ts";
-import { snapAt, penClick, penEnd, penBack, dotAt, strokeOf, inkOf, runsAway, wayOf } from "../drawcut.ts";
-import type { Picture, Line, Penned } from "../drawcut.ts";
+import { snapAt, penClick, penEnd, penBack, dotAt, strokeOf, inkOf, runsAway, wayOf, seenFrom } from "../drawcut.ts";
+import type { Picture, Line, Penned, Pen } from "../drawcut.ts";
 import type { SplitShape } from "../splitscreen.ts";
 
 export const cutting = (s: AppState): boolean => s.tool?.kind === "cutter";
@@ -40,16 +40,18 @@ const hold = (s: AppState, points: Vec3[], part: Partial<NonNullable<Tool["cutte
 function cut(s: AppState, line: Line): AppState {
   const t = s.tool!, c = state(t), pic = pictureOf(s, c.body);
   if (!pic || !c.body) return say(hold(s, [], { body: null, d: null }), "there is no body to cut");
-  const params = { xs: "", ys: "", zs: "", shape: "draw", inplace: 1, cuts: JSON.stringify([strokeOf(pic, line)]), fbody: c.body };
+  const stroke = strokeOf(pic, line);
+  if (!stroke) return say(s, "the line cannot follow the surface there");
+  const params = { xs: "", ys: "", zs: "", shape: "draw", inplace: 1, cuts: JSON.stringify([stroke]), fbody: c.body };
   const session = run(s.session, { type: "addStep", step: { id: nextId(sceneOf(s.session), "s"), type: "split", parts: [], params } });
   return { ...s, session, tool: { ...armTool("cutter"), made: (t.made ?? 0) + 1 } };
 }
 function take(s: AppState, got: Penned): AppState {
   if (got.done) return cut(s, got.done);
-  const next = hold(s, got.pen?.pts ?? [], { d: got.pen?.d ?? null, ...(got.pen ? {} : { body: null }) });
+  const next = hold(s, got.pen?.pts ?? [], { d: got.pen?.d ?? null, ds: got.pen?.ds ?? [], ...(got.pen ? {} : { body: null }) });
   return got.refused ? say(next, got.refused) : next;
 }
-const pen = (t: Tool): { pts: Vec3[]; d: Vec3 | null } | null => (t.points.length ? { pts: t.points, d: state(t).d } : null);
+const pen = (t: Tool): Pen | null => (t.points.length ? { pts: t.points, d: state(t).d, ds: state(t).ds ?? [] } : null);
 
 export function cutterHover(s: AppState, x: number, y: number, env: Env): AppState {
   const t = s.tool!, pic = pictureOf(s, state(t).body);
@@ -67,13 +69,13 @@ export function cutterClick(s: AppState, i: Extract<Intent, { type: "click" }>, 
 /** Enter or the check: the line ended and cut; with nothing drawn the cutter is put away. */
 export function cutterEnter(s: AppState): AppState {
   const got = penEnd(pen(s.tool!));
-  return got.done ? cut(s, got.done) : { ...s, tool: null, menu: null };
+  return got.done ? cut(s, got.done) : got.refused ? say(s, got.refused) : { ...s, tool: null, menu: null };
 }
 export function cutterBack(s: AppState): AppState {
   const held = pen(s.tool!);
   if (!held) return s;
   const left = penBack(held);
-  return hold(s, left?.pts ?? [], { d: left?.d ?? null, drag: null, ...(left ? {} : { body: null }) });
+  return hold(s, left?.pts ?? [], { d: left?.d ?? null, ds: left?.ds ?? [], drag: null, ...(left ? {} : { body: null }) });
 }
 /** A drag that began on a dot moves it; null where the drag is not the cutter's (the view turns). */
 export function cutterDrag(s: AppState, i: Extract<Intent, { type: "orbit" }>, env: Env): AppState | null {
@@ -81,21 +83,26 @@ export function cutterDrag(s: AppState, i: Extract<Intent, { type: "orbit" }>, e
   let k = c.drag;
   if (k === null) {
     if (i.cont || i.view) return null;
-    k = dotAt(view, t.points, i.x - i.dx, i.y - i.dy);
-    if (k < 0) return null;
+    const pic0 = pictureOf(s, c.body);
+    if (!pic0) return null;
+    const shown = t.points.filter(seenFrom(pic0, view)); // (a dot round the back is not taken hold of)
+    const hit = dotAt(view, shown, i.x - i.dx, i.y - i.dy);
+    if (hit < 0) return null;
+    k = t.points.indexOf(shown[hit]!);
   }
   const pic = pictureOf(s, c.body);
   if (!pic) return s;
   const others = t.points.filter((_, j) => j !== k), by = t.points[k - 1] ?? t.points[k + 1] ?? null;
   const snap = snapAt(pic, view, i.x, i.y, others, by);
-  const moved = snap && !(c.d && by && runsAway(by, snap.at, c.d)) ? t.points.map((p, j) => (j === k ? snap.at : p)) : t.points;
+  const way = c.ds?.[Math.max(0, k - 1)] ?? c.d;
+  const moved = snap && !(way && by && runsAway(by, snap.at, way)) ? t.points.map((p, j) => (j === k ? snap.at : p)) : t.points;
   return { ...s, menu: null, tool: { ...t, points: moved, cursor: null, cutter: { ...c, drag: k, snap: null } } };
 }
 export const cutterDrop = (s: AppState): AppState => (s.tool && state(s.tool).drag !== null ? { ...s, tool: { ...s.tool, cutter: { ...state(s.tool), drag: null } } } : s);
 
-export function cutterInk(s: AppState): SplitShape[] {
+export function cutterInk(s: AppState, w: number, h: number): SplitShape[] {
   const t = s.tool!, c = state(t), pic = pictureOf(s, c.body);
   if (!pic) return [];
   const held = pen(t);
-  return [{ key: "ink", colour: 3, points: [], grip: null, ...inkOf(pic, [], held, c.snap, held?.d ?? wayOf(basis(s.cam).forward)) }];
+  return [{ key: "ink", colour: 3, points: [], grip: null, ...inkOf(pic, [], held, c.snap, held?.d ?? wayOf(basis(s.cam).forward), projector(s.cam, w, h)) }];
 }

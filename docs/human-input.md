@@ -14988,21 +14988,52 @@ Answering "Should I merge it into `claude/exciting-ptolemy-rdfums`?" (the mesh b
 > Merge into main line
 
 ## in_3556 — 2026-12-25 — directive
+
+> Fix all four
+
+Asked whether the naming stress test and the test files of the changed areas may be run (not the full suite), the owner chose: "Yes, run them (Recommended)".
+
+## in_3557 — 2026-12-25 — approval
+
+Answering "Should I leave the size alone until you have tested it on a real phone?" (the app's download size), by choosing the offered answer.
+
+> Leave size alone
+
+## in_3558 — 2026-12-25 — question
+(about the Part cutter's line)
+
+> why is it still drawing through to the other side of the part?
+
+## in_3559 — 2026-12-25 — approval
+Answering "Should I build cutting along a line drawn all the way round the part?" (asked after "can we just have it cut to whatever profile you draw across the surface?").
+
+> Build the all-round cut
+
+## in_3560 — 2026-12-25 — preference
+Sent with a picture of a carved square panel.
+
+> Okay how do I try the pattern and symmetry tools etc? See I would expect that it could pick up a repeating pattern of square flowers here, and that there is symmetry in the floral pattern etc. Ideally it could get real useful patterns out of here like a perfect square flower pattern I could use to cut replicas, or the real floral shape enclosed as a profile of a perfect floral shape. How can we solve problems like this? maybe it would have a knob similar to the clean knob on parts that tries to imagine what perfect things exist in the noise? for example here it has a pattern repeating many many times across the part, maybe it could sample different pieces of many of them to assemble a more complete whole? What are some realistic ways we could extract information out of an image like this such that a person might be able to actually replicate the part that is shown in the image?
+
+## in_3561 — 2026-12-25 — preference
+
+> okay that looks really good for the flower, the scroll work is less so because it only seems to be a mirror on the central axis and so there would only be one duplicate example and only in mirror, but still maybe that is useful? I think four quarter averaging it just made more noise, so it would be important to recognize when our methods are making it worse not better. How can we know when to apply the right methods? is there some max fitting algorithm to see where the edges or map best align and if not dont infer at all?
+
+## in_3562 — 2026-12-25 — directive
 After trying mesh bodies and Carve face on `claude/exciting-ptolemy-rdfums` (`q_organic_shapes`, `dec_mesh_bodies`).
 
 > wow it looks fantastic! thank you. Okay can we make some sculpting tools, like blender tools like airbrush add and subtract? like would it be possible to add sculpting tools? But before we do, maybe we need the ability to break surfaces into mesh sheets and subdivide into finer or coarser parts?
 
-## in_3557 — 2026-12-25 — directive
+## in_3563 — 2026-12-25 — directive
 Answering "Should I build that brush prototype?" (a throwaway ball with add, subtract, smooth and refine; `q_organic_shapes`).
 
 > Build brush prototype
 
-## in_3558 — 2026-12-25 — approval
+## in_3564 — 2026-12-25 — approval
 After trying `prototypes/sculpt-brush`, answering an explanation of sculpting in the app: a brush touching a face turns it into fine triangles with no separate step; the whole-body version first, the single-face version after (`q_organic_shapes`).
 
 > oh wow yes that is perfect! Amazing
 
-## in_3559 — 2026-12-25 — approval
+## in_3565 — 2026-12-25 — approval
 Answering the AI's four rules for how fine a sculpt brush makes the triangles (edge follows the brush size; a floor of about 0.2 mm; only curves get fine; a cap of 500,000 with a meter) (`q_organic_shapes`, `dec_sculpt`).
 
 > yes, build sculpting into the app with those rules
