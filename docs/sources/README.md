@@ -512,3 +512,9 @@ All `searched`; pages not opened. 245 addresses, one per row of `niche_pain.md`,
 | Wikimedia Commons, `Gasket02.jpg` (https://commons.wikimedia.org/wiki/File:Gasket02.jpg) | read, 2026-12-25 | CC BY-SA 3.0 (author on the page) | a try of the trace; the file is not kept here | `dec_scan_part` |
 | Wikimedia Commons, `2.5 Safrane Head Gasket.jpg` (https://commons.wikimedia.org/wiki/File:2.5_Safrane_Head_Gasket.jpg) | read, 2026-12-25 | CC BY-SA 4.0 (author on the page) | a try of the trace; the file is not kept here | `dec_scan_part` |
 | Wikimedia Commons, `Oil Filter Gaskets (50676141432).jpg` (https://commons.wikimedia.org/wiki/File:Oil_Filter_Gaskets_(50676141432).jpg) | read, 2026-12-25 | Public domain (author on the page) | a try of the trace; the file is not kept here | `dec_scan_part` |
+
+## Tiled printing and hand layout (`in_3494`, 2026-12-25)
+
+| Source | Status | Used for | Recorded in |
+|---|---|---|---|
+| artisttools.org; patterntiler.com; tools.puida.com; textground.com; abctool.info; gridprint.app; printtiler.app; en.wikipedia.org Tiled_printing; apps.apple.com (IntelliSew, Ditto); Pattern Projector; made-by-rae.com; docs.moasure.com; liutaiomottola.com; finehomebuilding.com; finewoodworking.com | searched | existing tiling, projector and layout tools | `idea_list.md` |

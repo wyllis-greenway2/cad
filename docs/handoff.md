@@ -11088,3 +11088,7 @@ Full unit run on the final overnight code (`1db1dbee1`, without `pistonhonda*`):
 ## Handoff 3061 — 2026-12-25
 
 The owner approved keeping the "Keep it" button (`in_3491`); `dec_keep_unsure_choice` is now accepted. Record change only.
+
+## Handoff 3062 — 2026-12-25
+
+`in_3494`: the human's idea of full-size patterns for hand cutting recorded in `idea_list.md`; nothing decided. No app code, no tests; `check_docs` run.
