@@ -14919,3 +14919,8 @@ Answering "Should I start with area select and filled shapes?" (`dec_scan_area_f
 Surface clearance: the panel is two levels: the groups at the root; inside a group, its members and its clearance.
 
 > Can we make the menu navigation slightly more higherarchical, so I think that the root should show only groups, let you select or change or add groups, then once you go into a group, it shows the members of the group and the clearance
+
+## in_3543 — 2026-12-25 — directive
+Surface clearance: with a positive clearance the two arrows and bubbles lie on each other (with a screenshot).
+
+> When it is is a positive clearance the arrows overlap and bubbles overlap and things get weird.

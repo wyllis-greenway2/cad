@@ -11271,3 +11271,7 @@ The business and marketing files are indexed in `docs/business/README.md`, linke
 ## Handoff 3107 — 2026-12-25
 
 `in_3542`: the clearance panel is a list of groups and a page per group (`ui/fitlist.ts`; `fitAct` "back"). The group drop-down and "No group" text are gone. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
+
+## Handoff 3108 — 2026-12-25
+
+`in_3543`: the clearance arrow is moved aside along its surface (`asideOf`, `interaction/fitview.ts`); its bubble keeps off the number's. A surface too narrow to either side keeps the old place, the bubbles still apart. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
