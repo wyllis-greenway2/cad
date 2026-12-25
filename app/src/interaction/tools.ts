@@ -2,7 +2,7 @@
 // sets the plane and the first point, and the figure is finished by a second click or by typing sizes (Enter). A tool draws ONE figure, selects it, and hands back
 // to normal selection. Pure: the controller feeds it points and keys; it returns the new tool state and, when a figure is done, the command and what to select.
 import { withMark, typedNumber, appendTyped } from "../shared/numbers.ts";
-import { typedLength, lengthBoxText, appendLength } from "../shared/units.ts";
+import { typedLength, typedLengthClean, lengthBoxText, appendLength, units, lengthOut } from "../shared/units.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { add, scale, sub, dot, dist, cross } from "../math/vec.ts";
@@ -158,6 +158,12 @@ export interface GearState {
   /** a gear or a rack made to mesh with `src` (`in_672`); `rack`: the partner is a rack */ mesh?: { src: GearRecord; rack: boolean; ring?: boolean };
 }
 export type GearKey = "teeth" | "module" | "pressure" | "shift" | "backlash" | "rim" | "bore" | "ratio" | "angle" | "distance" | "offset" | "hypoid" | "clearance" | "chain" | "pitch" | "roller" | "circle" | "addendum" | "dedendum" | "fit" | "flat" | "key" | "keydepth" | "fillet" | "helix" | "width" | "edge" | "land" | "diameter" | "length" | "starts" | "journal" | "runout" | "mate" | "shaft" | "face" | "sun" | "planet" | "planets" | "pin" | "pingap" | "carrier" | "chamfer" | "inner" | "outer" | "plategap" | "spacing" | "housing" | "cap" | "housingfit" | "spiral";
+/** The numbers of a gear that are lengths: typed and shown in the units setting. The rest are counts, angles, ratios, sizes in modules, and the module itself (a standard, millimetres, `q_gear_units`). */
+const GEAR_LENGTHS: ReadonlySet<GearKey> = new Set(["backlash", "bore", "flat", "key", "keydepth", "width", "edge", "land", "distance", "offset", "hypoid", "diameter", "length", "journal", "runout", "inner", "outer", "pin", "pingap", "carrier", "plategap", "housing", "cap", "housingfit", "pitch", "roller"]);
+/** A pulley's clearance is in millimetres, a gear's in modules. */
+export const isGearLength = (g: { pulley?: unknown }, key: GearKey): boolean => (key === "clearance" ? !!g.pulley : GEAR_LENGTHS.has(key));
+/** A number typed in a gear's box, as the model has it; null while it is not one. */
+const gearNumber = (g: { pulley?: unknown }, key: GearKey, text: string): number | null => (isGearLength(g, key) ? typedLengthClean(text) : typedNumber(text));
 /** The numbers of a gear in the order the number box shows them (a ring has a wall where a gear has a shift; a rack has the bar under its teeth; a partner has its tooth count, ratio and the direction it stands in). */
 export const gearFields = (g: { planetary?: true; internal: boolean; worm?: true; wheel?: true; bevel?: true; crown?: true; spiral?: true; face?: "gear" | "pinion"; rack?: boolean; pulley?: PulleyKind; sprocket?: true; iso?: true; cycloidal?: true; mesh?: { src: GearRecord; rack: boolean; ring?: boolean } }): { key: GearKey; label: string }[] => {
   const f = (key: GearKey, label: string) => ({ key, label });
@@ -374,7 +380,7 @@ function gearSpecOf(t: Tool): GearSpec | null {
 function gearSpecRaw(t: Tool): GearSpec | null {
   const g = gearState(t);
   const fields = gearFields(g);
-  const typed = (k: string) => { const i = fields.findIndex((f) => f.key === k); return i < 0 ? null : typedNumber(g.typed[i] ?? ""); };
+  const typed = (k: string) => { const i = fields.findIndex((f) => f.key === k); return i < 0 ? null : gearNumber(g, fields[i]!.key, g.typed[i] ?? ""); };
   const b = g.base;
   if (g.bevel) { // a straight bevel gear (`in_735`): an approximation of the standard tooth; the module is 2 unless another is typed, its mate has as many teeth again as it unless typed, the shafts are at 90 degrees, the face a third of the cone distance
     const teeth = Math.round(typed("teeth") ?? b?.teeth ?? 20);
@@ -490,7 +496,7 @@ function planetaryMade(scene: Scene, t: Tool): Result<GearTarget> | null {
   const at = t.points[0];
   if (!pl || pl.kind !== "plane" || !at) return null;
   const fields = gearFields(g);
-  const typed = (k: string) => { const i = fields.findIndex((f) => f.key === k); return i < 0 ? null : typedNumber(g.typed[i] ?? ""); };
+  const typed = (k: string) => { const i = fields.findIndex((f) => f.key === k); return i < 0 ? null : gearNumber(g, fields[i]!.key, g.typed[i] ?? ""); };
   const b = g.planetaryBase;
   const planets = Math.round(typed("planets") ?? b?.planets ?? 3);
   const module = typed("module") ?? b?.module ?? 1; // (a planetary set is small: module 1, `in_864`)
@@ -552,7 +558,7 @@ function gearMade(scene: Scene, t: Tool): Result<GearTarget> | null {
   if (!pl || pl.kind !== "plane") return null;
   const { src, rack, ring } = g.mesh;
   const fields = gearFields(g);
-  const typed = (k: string) => { const i = fields.findIndex((f) => f.key === k); return i < 0 ? null : typedNumber(g.typed[i] ?? ""); };
+  const typed = (k: string) => { const i = fields.findIndex((f) => f.key === k); return i < 0 ? null : gearNumber(g, fields[i]!.key, g.typed[i] ?? ""); };
   const srcRack = !!src.spec.rack;
   const ratio = typed("ratio");
   const teeth = Math.round(typed("teeth") ?? (src.spec.worm ? 30 : src.spec.wheel ? src.spec.wheel.starts : ratio !== null && ratio > 0 && !srcRack ? ratio * src.spec.teeth : src.spec.bevel ? src.spec.bevel.mate : srcRack ? 16 : rack ? 10 : ring ? 2 * src.spec.teeth : src.spec.internal ? Math.max(3, Math.floor(src.spec.teeth / 2)) : src.spec.teeth)); // (a partner has as many teeth as the gear it meshes with, but a gear in a ring has half the ring's and a ring round a gear twice the gear's: the same number would be refused, `in_686`)
@@ -621,11 +627,11 @@ export function gearFix(scene: Scene, t: Tool): { tool: Tool; field: number; mes
   const g = gearState(t);
   const fields = gearFields(g);
   const valid = (x: Tool) => { const r = gearMade(scene, x); return !!r && r.ok; };
-  const text = (v: number) => String(Number(v.toFixed(4)));
   const order = fields.map((_, i) => i).filter((i) => (g.typed[i] ?? "") !== "").sort((a, b) => (a === g.field ? -1 : 0) - (b === g.field ? -1 : 0));
   for (const i of order) {
-    const typedV = typedNumber(g.typed[i]!);
+    const typedV = gearNumber(g, fields[i]!.key, g.typed[i]!);
     if (typedV === null) continue;
+    const text = (v: number): string => (units.system === "in" && isGearLength(g, fields[i]!.key) ? String(Number(lengthOut(v).toFixed(5))) : String(Number(v.toFixed(4)))); // (a length is written back in the system in use)
     const cleared = gearTyped(t, i, "");
     if (!valid(cleared)) continue; // (this number is not alone to blame)
     const home = gearLive(scene, cleared)?.[i] ?? 0;
@@ -650,7 +656,7 @@ const guardMemo = new WeakMap<Scene, Map<string, ReturnType<typeof gearFix>>>();
  */
 export function gearGuard(scene: Scene, t: Tool): { field: number; why: string; tool: Tool } | null {
   if (t.kind !== "gear") return null;
-  const key = JSON.stringify([t.gear?.typed, t.cursor, t.points, t.gear?.editing, t.gear?.field]);
+  const key = JSON.stringify([t.gear?.typed, t.cursor, t.points, t.gear?.editing, t.gear?.field, units.system]);
   const memo = guardMemo.get(scene) ?? new Map<string, ReturnType<typeof gearFix>>();
   guardMemo.set(scene, memo);
   if (!memo.has(key)) memo.set(key, gearFix(scene, t));

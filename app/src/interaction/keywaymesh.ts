@@ -9,6 +9,7 @@ import { armModel } from "./tools.ts";
 import { modelFields } from "../operation/modelkinds.ts";
 import type { ModelKind } from "../operation/modelkinds.ts";
 import type { KeywayRecord } from "../operation/modelkeyway.ts";
+import { lengthTypedText } from "../shared/units.ts";
 import { ISO14 } from "../operation/splines.ts";
 import { bodyOfPart } from "../operation/roundbody.ts";
 
@@ -20,11 +21,11 @@ export function keywayOf(scene: Scene, ref: Ref): KeywayRecord | null {
   const all = (scene.keyways ?? []).filter((k) => k.host === id);
   return all[all.length - 1] ?? null;
 }
-const text = (v: number): string => String(Math.round(v * 1000) / 1000);
+const text = (v: number): string => lengthTypedText(Math.round(v * 1000) / 1000); // (every one of these is a length)
 /** the box's texts for the shape of a record (the same key, flat or spline) and the play of a fit */
 function shapeTyped(rec: KeywayRecord, role: "hole" | "shaft"): Record<string, string> {
   const n = rec.nums;
-  return { kind: String(n.kind), ...(n.kind === 0 ? { key: text(n.key), ...(role === "hole" && n.keyDepth > 0 ? { keyDepth: text(n.keyDepth) } : {}) } : {}), ...(n.kind === 1 ? { flat: text(n.flat) } : {}), ...(n.kind === 2 ? { series: String(n.series), size: text(n.size) } : {}), play: "0.1" };
+  return { kind: String(n.kind), ...(n.kind === 0 ? { key: text(n.key), ...(role === "hole" && n.keyDepth > 0 ? { keyDepth: text(n.keyDepth) } : {}) } : {}), ...(n.kind === 1 ? { flat: text(n.flat) } : {}), ...(n.kind === 2 ? { series: String(n.series), size: text(n.size) } : {}), play: text(0.1) };
 }
 /** a box's texts: the Size first, then each of the model's numbers by its key */
 function typedFor(kind: ModelKind, size: string, values: Record<string, string>): string[] {
@@ -40,8 +41,8 @@ export function meshTool(rec: KeywayRecord): Tool {
   const dia = n.kind === 2 ? (ISO14.find((r) => r.d === n.size && r.series === (n.series === 0 ? "light" : "medium"))?.D ?? n.size) : n.bore;
   const values: Record<string, string> = { ...shapeTyped(rec, hole ? "hole" : "shaft"), bore: text(n.bore) };
   let size: string;
-  if (hole) { const len = Math.round(run + 20); Object.assign(values, { len: String(len), off: text(-len / 2) }); size = String(len); } // (the shaft reaches ten mm out of each side of the hub)
-  else { const outer = Math.round(Math.max(1.8 * dia, dia + 12)), thick = Math.max(2, Math.min(15, Math.round(run / 2))); Object.assign(values, { outer: String(outer), thick: String(thick) }); size = String(outer); } // (a hub: a ring of a usual thickness)
+  if (hole) { const len = Math.round(run + 20); Object.assign(values, { len: text(len), off: text(-len / 2) }); size = text(len); } // (the shaft reaches ten mm out of each side of the hub)
+  else { const outer = Math.round(Math.max(1.8 * dia, dia + 12)), thick = Math.max(2, Math.min(15, Math.round(run / 2))); Object.assign(values, { outer: text(outer), thick: text(thick) }); size = text(outer); } // (a hub: a ring of a usual thickness)
   return { ...base, plane: worldRef("XY"), points: [centre], cursor: centre, sized: true, fill: { center: centre, normal: rec.dir, u: rec.ex }, model: { ...base.model!, typed: typedFor(kind, size, values), meshed: rec.id } };
 }
 
@@ -60,6 +61,6 @@ export function keyTool(rec: KeywayRecord): Tool | string {
   const n = rec.nums, base = armModel("key"), run = rec.span[1] - rec.span[0], mid = (rec.span[0] + rec.span[1]) / 2, centre = along(rec, mid);
   const sd = n.shaftDepth ?? Math.max(0.1, Math.round(5.5 * n.key) / 10), hd = n.hubDepth ?? Math.max(0.1, Math.round(4.5 * n.key) / 10);
   const len = Math.max(n.key + 1, Math.min(run - 2, Math.max(10, 1.5 * n.bore))), size = text(Math.round(len));
-  const values = { ends: "0", key: text(n.key), h: text(Math.round((sd + hd - 0.1) * 100) / 100), len: size, play: "0.1", base: text(Math.round((n.bore / 2 - sd) * 100) / 100) };
+  const values = { ends: "0", key: text(n.key), h: text(Math.round((sd + hd - 0.1) * 100) / 100), len: size, play: text(0.1), base: text(Math.round((n.bore / 2 - sd) * 100) / 100) };
   return { ...base, plane: worldRef("XY"), points: [centre], cursor: centre, sized: true, fill: { center: centre, normal: rec.dir, u: rec.ex }, model: { ...base.model!, typed: typedFor("key", size, values), meshed: rec.id } };
 }

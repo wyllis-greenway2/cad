@@ -63,7 +63,7 @@ export function saidText(text: string, env: Env, s: ControlSettings, len: Length
   for (const k of moved) out = out.replace(k.said ?? k.re, keyText(k.id, s)!);
   if (inches) {
     for (const n of len.shows ?? []) out = out.replace(new RegExp(`(?<![0-9.])${escape(String(n))} ?mm\\b`, "g"), lengthWithUnit(n)).replace(numberIn(n), lengthText(n));
-    for (const n of len.mm ?? []) out = out.replace(numberIn(n), `${n}mm`); // (typed with its unit: every length box reads it whatever the system, and the practice part's sizes are exact millimetres)
+    for (const n of len.mm ?? []) out = out.replace(new RegExp(`(?<![0-9./+-])${escape(String(n))} mm\\b`, "g"), `${n}mm`).replace(numberIn(n), `${n}mm`); // (typed with its unit: every length box reads it whatever the system, and the practice part's sizes are exact millimetres)
   }
   return out;
 }
