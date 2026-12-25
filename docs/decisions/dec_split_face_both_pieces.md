@@ -25,6 +25,8 @@ A cut put earlier in the history than one that had already divided the face can 
 - A round or chamfer takes only edges that lie within the stretch the picked edge had.
 - A sketch on a face goes with the piece what is drawn on its plane lies over, one answer for all its figures and holes; a figure drawn exactly to a piece's rim is over that piece. Over pieces at different heights, or over none while not sure, it stays as drawn and says so. Pieces that are level and not in doubt are one plane, as before.
 
+New steps (overnight, `in_3487` answer 4; the design is the AI's and not reviewed) also store the outline of the picked face. When names cannot tell which piece was picked, every piece wholly inside the outline is taken, with the "?"; a piece only partly inside it, or none inside it, makes the step ask. Where the stored point lies on none of the inside pieces, those pieces must reach all sides of the outline's box. A sketch on a face is not ruled off any piece by the outline. Steps without an outline use the point, as above.
+
 ## Rationale
 
 Before this the app gave the name to the piece nearest to where the face was, so a later step could move to the other piece after a small change of size, with no message (audit findings 6, 27, 51).

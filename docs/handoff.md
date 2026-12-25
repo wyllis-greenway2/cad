@@ -11060,3 +11060,7 @@ Overnight run, wave 3 (`in_3488`): parameter types, read-only dimensions with th
 ## Handoff 3054 — 2026-12-25
 
 Overnight run, wave 4 (`in_3488`): the speed check, and a sloped hole widened past a neighbour. Each reviewed by a second agent; the reviewer of the hole change found and mended a U-shaped part drilled through its other arm. Typecheck, layers, check_i18n, check_words, check_docs and 136 tests of the changed files pass. The full unit run was still going, on the code before this wave.
+
+## Handoff 3055 — 2026-12-25
+
+Overnight naming run (`in_3487`), stage 4. Face steps store the picked outline (`compiler/kernel/faceoutline.mjs`) and use it on divided faces; repeat copies and projections follow; two review passes and a mend. `test/faceoutline.test.ts` 27/27 and related test files pass except the three pinned in the roadmap. No page check. Next: Pick again for sketches, hollows and gears.
