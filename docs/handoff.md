@@ -11216,4 +11216,9 @@ Naming gaps, stage 3 and end of the run ("close the gaps, start with mates"): Pi
 
 ## Handoff 3094 — 2026-12-25
 
-`in_3527`: a number bubble on the clearance tool's arrow (`fitNumber`, `typedDone` in `interaction/fits.ts`); teal ghost (`ui/looks.ts`). **Shared wiring changed:** `doEntry`, `doTyped` and Escape in `modal.ts` answer the clearance tool first; `frame.ts` entry. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
+`in_3527`: **Select similar** joins the Group and Ungroup buttons of the bottom bar (`createGroupButtons`, `ui/isolatebutton.ts`), shown while the selection offers it. Group and Ungroup were there since `in_3131`; read in the code, `toolChip.update` laid the row out before these buttons were switched on, so one could stay out of the row until another frame was drawn: the updates now come first (`main.ts`). **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** no page check, so neither the cause nor the fix has been seen in the browser.
+
+
+## Handoff 3095 — 2026-12-25
+
+`in_3528`: a number bubble on the clearance tool's arrow (`fitNumber`, `typedDone` in `interaction/fits.ts`); teal ghost (`ui/looks.ts`). **Shared wiring changed:** `doEntry`, `doTyped` and Escape in `modal.ts` answer the clearance tool first; `frame.ts` entry. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
