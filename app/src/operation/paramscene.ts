@@ -128,6 +128,6 @@ export function linkRelation(s: Scene, id: string, expr: string | null): Result<
   if (typeof v === "string") return err(v);
   const why = sizeWhy(r, v);
   if (why) return err(`${text} is ${Math.round(v * 1e4) / 1e4}: ${why}`);
-  const { lapsed: _l, ...rest } = r;
+  const { lapsed: _l, driven: _d, ...rest } = r;
   return ok({ ...s, relations: s.relations.map((x) => (x.id === id ? { ...rest, value: v, locked: true, link: text } : x)) });
 }

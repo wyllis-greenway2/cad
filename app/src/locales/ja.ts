@@ -6786,4 +6786,8 @@ export const JA: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "このステップが使う面が、ボディ上に見つかりません (前のステップが変更しました): このステップを削除して作り直すか、前のステップを元に戻してください",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "履歴の前のほうに追加したカットがこの面をさらに分割しました: 「選び直す」を押して面を選んでください",
   "a face of the restored part cannot be drawn": "復元した部品の面の一つを描けません",
+  "Add as read-only": "参照寸法として追加",
+  "Add as a number that follows the drawing": "図形に追従する数値として追加",
+  " (read-only: follows the drawing)": " (参照用: 図形に追従)",
+  "read-only": "参照用",
 };

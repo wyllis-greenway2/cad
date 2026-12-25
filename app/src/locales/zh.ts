@@ -6786,4 +6786,8 @@ export const ZH: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "在实体上已找不到此步骤作用的一个面 (之前的步骤改变了它):请删除此步骤并重新创建,或将之前的步骤改回原样",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "在历史记录前面添加的切割再次分割了这个面：请按“重新选取”来选择该面",
   "a face of the restored part cannot be drawn": "修复后的零件有一个面无法绘制",
+  "Add as read-only": "添加为只读",
+  "Add as a number that follows the drawing": "添加为随图形变化的数值",
+  " (read-only: follows the drawing)": " (只读: 随图形变化)",
+  "read-only": "只读",
 };

@@ -6786,4 +6786,8 @@ export const IT: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "una faccia su cui lavora questo passo non si trova più sul corpo (un passo precedente lo ha cambiato): elimina questo passo e rifallo, oppure riporta il passo precedente com'era",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "un taglio aggiunto prima nella cronologia ha diviso di nuovo questa faccia: premi Scegli di nuovo per scegliere la faccia",
   "a face of the restored part cannot be drawn": "una faccia della parte ripristinata non può essere disegnata",
+  "Add as read-only": "Aggiungi in sola lettura",
+  "Add as a number that follows the drawing": "Aggiungi come numero che segue il disegno",
+  " (read-only: follows the drawing)": " (sola lettura: segue il disegno)",
+  "read-only": "sola lettura",
 };

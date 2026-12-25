@@ -406,7 +406,7 @@ function reduceOpen(s: AppState, i: Intent, env: Env): AppState {
   else if (!next.op && next.opBase !== null) next = { ...next, opBase: null };
   // a refusal's offer ("Delete constraint to proceed") and the constraint it flashes go with the next click in the view, and when the sketch is left: they stayed for their whole time through a click on empty space, where one
   // more click would delete a dimension the person had moved on from (`in_2689`, `sw-stale-delete-constraint-offer`). Untouched, the offer stays its time as before (`in_366`); its own button is no click in the view.
-  if ((i.type === "click" || i.type === "exitSketch") && next.flash && next.flash === s.flash && (next.flash.victims.length || next.flash.soften?.length)) next = { ...next, flash: null };
+  if ((i.type === "click" || i.type === "exitSketch") && next.flash && next.flash === s.flash && (next.flash.victims.length || next.flash.soften?.length || next.flash.readOnly)) next = { ...next, flash: null };
   if ((next.keys.shift || next.keys.ctrl) && (next.op || next.tool || next.repeat || next.cut)) next = { ...next, keys: { shift: false, ctrl: false } }; // (an operation or a tool opened: a latched key would turn a tap on its arrow into a Shift click, `in_2815`)
   const c = next.session.conflict;
   const al = next.session.already; // (a constraint that already held: it flashes green, `in_1103`)
@@ -486,6 +486,10 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
     case "buildNext": return doBuildNext(s);
     case "runAction": return doRunAction(i.part && i.id.startsWith("gear:") && !s.session.click.selection.includes(i.part as never) ? { ...s, session: { ...s.session, click: { ...s.session.click, selection: [i.part as never] } } } : s, i.id, env.now); // (the icon of a gear that is only pointed at: its Edit, Helix and Mesh are for that gear, `in_864`)
     case "overrideRefusal": return overrideRefusal(s);
+    case "addReadOnly": { // (the refused dimension is added as a read-only one, `in_3488` question 19)
+      const f = s.flash;
+      return f?.readOnly ? { ...s, session: run(s.session, f.readOnly), flash: null, op: null, drag: null } : s;
+    }
     case "moveMated": { // ("Move the mated bodies with it", `in_2691` question 18 b, `dec_body_mates`: the move the mates refused is made of the body and every body mated to it, the mates kept; `in_2689`, `multi-base-part-cannot-move-with-mates`)
       const f = s.flash;
       if (!f?.together) return s;

@@ -494,12 +494,12 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
     }
     case "setRelationValue": {
       if (!s.relations.some((r) => r.id === c.id)) return err(`relation ${c.id} does not exist`);
-      return ok({ ...s, relations: s.relations.map((r) => { if (r.id !== c.id) return r; const { lapsed: _l, ...rest } = r; return { ...relationUnlinked(c.locked === true ? rest : r), value: c.value, locked: c.locked ?? r.locked }; }) }); // (a number set over a tied one, or its lock changed, lets it go, as for a step's number, `dec_named_parameters` point 6)
+      return ok({ ...s, relations: s.relations.map((r) => { if (r.id !== c.id) return r; const { lapsed: _l, driven: _d, ...rest } = r; return { ...relationUnlinked(c.locked === true ? rest : r) /* (locked, a read-only dimension drives again) */, value: c.value, locked: c.locked ?? r.locked }; }) }); // (a number set over a tied one, or its lock changed, lets it go, as for a step's number, `dec_named_parameters` point 6)
     }
     case "restoreRelations":
-      return ok({ ...s, relations: s.relations.map((r) => { if (!c.ids.includes(r.id) || !r.lapsed) return r; const { lapsed: _l, locked: _k, ...rest } = r; return (r.value !== undefined ? { ...rest, locked: true } : rest) as typeof r; }) });
+      return ok({ ...s, relations: s.relations.map((r) => { if (!c.ids.includes(r.id) || !r.lapsed) return r; const { lapsed: _l, locked: _k, ...rest } = r; return (r.value !== undefined ? { ...rest, locked: !r.driven } : rest) as typeof r; }) });
     case "lapseRelations":
-      return ok({ ...s, relations: s.relations.map((r) => (c.ids.includes(r.id) ? { ...r, locked: false, lapsed: true as const } : r)) });
+      return ok({ ...s, relations: s.relations.map((r) => (c.ids.includes(r.id) && !r.driven /* (a read-only dimension holds nothing to let go of) */ ? { ...r, locked: false, lapsed: true as const } : r)) });
     case "addStep":
       if (s.steps.some((x) => x.id === c.step.id)) return err(`step ${c.step.id} already exists`);
       return ok(bumpCounter(eyesAfter({ ...s, steps: [...s.steps, sparing(s, c.step)] }, c.step), c.step.id));

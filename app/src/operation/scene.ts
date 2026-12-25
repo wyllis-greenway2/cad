@@ -45,6 +45,8 @@ export interface Relation {
   parts: Ref[];
   value?: number;
   locked?: boolean;
+  /** a read-only (driven) dimension (`dec_feature_driven_dimensions`, `in_3488` question 19): `locked` is false, so the solver does not enforce it; its number is what the parts measure now, shown in brackets. A file made before has none */
+  driven?: true;
   /** Small extra numbers a relation keeps (for example which side of a line, so a gap does not flip over). */
   params?: Record<string, number>;
   /** for each part that is a circular edge of the body: how it looked when the relation was made, to find it again when the body changes (`in_309`) */

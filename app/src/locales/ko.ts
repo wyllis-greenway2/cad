@@ -6786,4 +6786,8 @@ export const KO: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "이 단계가 작업하는 면을 더 이상 바디에서 찾을 수 없습니다 (앞 단계가 바꿈): 이 단계를 삭제하고 다시 만들거나, 앞 단계를 원래대로 되돌리세요",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "기록의 앞쪽에 추가한 컷이 이 면을 다시 나눴습니다: 다시 고르기를 눌러 면을 선택하세요",
   "a face of the restored part cannot be drawn": "복원한 부품의 면 하나를 그릴 수 없습니다",
+  "Add as read-only": "읽기 전용으로 추가",
+  "Add as a number that follows the drawing": "도면을 따라가는 숫자로 추가",
+  " (read-only: follows the drawing)": " (읽기 전용: 도면을 따라감)",
+  "read-only": "읽기 전용",
 };

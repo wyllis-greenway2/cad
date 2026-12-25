@@ -6786,4 +6786,8 @@ export const ZHTW: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "在本體上已找不到此步驟作用的面 (先前的步驟改變了它):請刪除此步驟再建立一次,或將先前的步驟改回原樣",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "在歷程記錄前面加入的切割再次分割了這個面：請按「重新選取」來選擇該面",
   "a face of the restored part cannot be drawn": "修復後的零件有一個面無法繪製",
+  "Add as read-only": "新增為唯讀",
+  "Add as a number that follows the drawing": "新增為隨圖形變化的數值",
+  " (read-only: follows the drawing)": " (唯讀: 隨圖形變化)",
+  "read-only": "唯讀",
 };

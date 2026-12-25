@@ -6786,4 +6786,8 @@ export const PL: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "ściany, na której działa ten krok, nie można już znaleźć na bryle (wcześniejszy krok ją zmienił): usuń ten krok i utwórz go ponownie albo przywróć wcześniejszy krok do poprzedniej postaci",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "cięcie dodane wcześniej w historii ponownie podzieliło tę ścianę: naciśnij Wybierz ponownie, aby wybrać ścianę",
   "a face of the restored part cannot be drawn": "nie można narysować jednej ze ścian odtworzonej części",
+  "Add as read-only": "Dodaj tylko do odczytu",
+  "Add as a number that follows the drawing": "Dodaj jako liczbę zgodną z rysunkiem",
+  " (read-only: follows the drawing)": " (tylko do odczytu: podąża za rysunkiem)",
+  "read-only": "tylko do odczytu",
 };

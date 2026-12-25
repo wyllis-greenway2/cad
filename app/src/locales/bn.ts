@@ -6786,4 +6786,8 @@ export const BN: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "এই ধাপ যে তলে কাজ করে তা আর বডিতে পাওয়া যাচ্ছে না (আগের একটি ধাপ বদলেছে): এই ধাপটি মুছে আবার বানান, বা আগের ধাপটি আগের মতো করে দিন",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "ইতিহাসের আগের দিকে যোগ করা একটি কাট এই তলটিকে আবার ভাগ করেছে: তলটি বেছে নিতে আবার বাছুন চাপুন",
   "a face of the restored part cannot be drawn": "পুনরুদ্ধার করা অংশের একটি তল আঁকা যাচ্ছে না",
+  "Add as read-only": "শুধু-পড়ার হিসেবে যোগ করুন",
+  "Add as a number that follows the drawing": "অঙ্কন অনুসরণকারী সংখ্যা হিসেবে যোগ করুন",
+  " (read-only: follows the drawing)": " (শুধু-পড়ার: অঙ্কন অনুসরণ করে)",
+  "read-only": "শুধু-পড়ার",
 };
