@@ -14743,3 +14743,8 @@ Sent with five pictures (two kittens, a pencil drawing of a face, two wood carvi
 Answering "Should I prototype line art on your pictures next?" (`q_photo_to_cad`).
 
 > Prototype line art
+
+## in_3509 — 2026-12-25 — directive
+(answering "Fix the oversize pie slices on non-round parts next?")
+
+> Fix pie slices

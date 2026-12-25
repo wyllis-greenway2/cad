@@ -1,5 +1,7 @@
 // The Split and key part screen (`dec_split_screen`): a mode of its own, as a drawing is (`dec_drawings`). The part is shown whole with flat cut planes that are dragged, none letting a piece grow past the largest size
 // given; Cut shows the pieces. The work is kept beside the model (`Scene.splits`), never as a step of it, and is cut from the model as it was when last updated, shown from a session of its own that nothing saves.
+import { outlineOf, slicesFit, fittingTurn, planSlices } from "./slicefit.ts";
+import type { Outline } from "./slicefit.ts";
 import { plainError } from "./stepwords.ts";
 import type { AppState, Env } from "./control/state.ts";
 import { animateTo } from "./control/state.ts";
@@ -40,13 +42,6 @@ function fitted(cuts: number[], size: number, max: number): number[] {
 }
 /** How far apart the pieces stand: a tenth of the part, and room for a dowel. */
 const spreadOf = (size: Vec3): number => Math.max(20, Math.round(Math.max(...size) / 10));
-/** Whether a slice of `n` is narrow enough for a bed of side `max`: the width of its two ends. */
-const sliceFits = (n: number, radius: number, max: number): boolean => (n <= 2 ? 2 * radius : 2 * radius * Math.sin(Math.PI / n)) <= max + 0.01;
-/** Whether it is short enough too, from the core to the rim: no number of slices changes this, only the core. */
-const sliceTooLong = (n: number, radius: number, core: number, max: number): boolean => (n <= 2 ? radius : radius - core * Math.cos(Math.PI / n)) > max + 0.01;
-const fewestSlices = (radius: number, max: number): number => { let n = 2; while (n < 48 && !sliceFits(n, radius, max)) n++; return n; };
-/** To start with four slices, more where four would not fit. */
-const startSlices = (radius: number, max: number): number => Math.max(4, fewestSlices(radius, max));
 const sliced = (r: SplitRecord): boolean => r.params.shape === "slices";
 const axisOf = (r: SplitRecord): Axis => Number(r.params.axis ?? 2) as Axis;
 
@@ -67,6 +62,23 @@ const DOWEL_LIMITS = {
   len: { least: 1, most: 100, say: "a dowel goes 1 to 100 mm in" },
   clearance: { least: 0, most: 2, say: "a hole clearance is 0 to 2 mm" },
 };
+/** The part's outline seen along an axis, the same one for as long as the picture it is read from is the same. */
+const outlines = new WeakMap<object, Map<string, Outline>>();
+function outline(sp: SplitScreen, b: { min: readonly number[]; max: readonly number[] }, axis: Axis): Outline {
+  const mesh = sp.view.outcome.kernel?.mesh;
+  if (!mesh) return outlineOf(null, b, axis);
+  let mine = outlines.get(mesh);
+  if (!mine) outlines.set(mesh, (mine = new Map()));
+  const key = `${axis}:${b.min.join()}:${b.max.join()}`;
+  let o = mine.get(key);
+  if (!o) mine.set(key, (o = outlineOf(mesh, b, axis)));
+  return o;
+}
+/** To start with four slices or more; where no number fits (the panel says so), four. */
+const startSlices = (o: Outline, core: number, max: number): { n: number; turn: number } => planSlices(o, 4, core, max) ?? { n: 4, turn: 0 };
+/** Whether the slices as they are set stay within the largest piece. */
+const fitsNow = (sp: SplitScreen, r: SplitRecord, b: { min: readonly number[]; max: readonly number[] }): boolean => slicesFit(outline(sp, b, axisOf(r)), Number(r.params.n), Number(r.params.turn), Number(r.params.core) / 2, maxOf(r));
+const TOO_LONG = "slices too long: add a middle core, or use flat planes";
 const maxOf = (r: SplitRecord): number => Number(r.params.max ?? r.params.w ?? USUAL_MAX);
 
 const bodiesNamed = (sc: Scene) => Object.values(sc.parts).flatMap((p) => (p.kind === "body" && typeof p.id === "string" ? [p] : []));
@@ -200,7 +212,10 @@ function dragged(s: AppState, sp: SplitScreen, r: SplitRecord, i: { grip: string
     const turn = held ?? Number(r.params.turn), n = Number(r.params.n), axis = axisOf(r);
     const g = sliceGeometry(sp, r, b), angle = ((turn + (Number(one) * 360) / n) * Math.PI) / 180, step = 0.01;
     const by = gone(g.point(angle, g.rim, b.max[axis]! + g.margin), g.point(angle + step, g.rim, b.max[axis]! + g.margin));
-    return by === null ? s : keep(turn + (by * step * 180) / Math.PI);
+    if (by === null) return s;
+    const next = Math.round((turn + (by * step * 180) / Math.PI) * 100) / 100;
+    const o = outline(sp, b, axis), fits = (t: number): boolean => slicesFit(o, n, t, Number(r.params.core) / 2, maxOf(r));
+    return fits(turn) && !fits(next) ? keep(turn) : keep(next); // (it stops short of making a slice too big, as a plane does)
   }
   const axis = Number(one) as Axis, index = Number(two), cuts = list(r.params[KEYS[axis]]), size = sizeOf(b)[axis], max = maxOf(r);
   const at = held ?? cuts[index];
@@ -269,7 +284,11 @@ export function doSplitScreen(s: AppState, i: Extract<Intent, { type: "splitScre
     cuts[Number(two)] = sp.drag.at;
     return change({ [key]: written(cuts) });
   }
-  if (i.do === "cut") return lookAt(show(s, sp.id, i.on, sp.panel), env.now);
+  if (i.do === "cut") {
+    const whole = boxOf(sp, r);
+    if (i.on && sliced(r) && whole && !fitsNow(sp, r, whole)) return say(TOO_LONG);
+    return lookAt(show(s, sp.id, i.on, sp.panel), env.now);
+  }
   if (i.do === "keys") return change({ keys: i.on ? 1 : 0 });
   if (i.do === "dowel") {
     const v = i.text.trim() === "" ? null : typedLength(i.text), { least, most, say: why } = DOWEL_LIMITS[i.which];
@@ -282,12 +301,13 @@ export function doSplitScreen(s: AppState, i: Extract<Intent, { type: "splitScre
     if (!now) return say("that body is not there any more");
     const size = sizeOf(now);
     const params: Record<string, number | string> = Object.fromEntries(KEYS.map((k, a) => [k, written(fitted(list(r.params[k]), size[a]!, maxOf(r)))]));
-    if (sliced(r)) {
-      const u = (axisOf(r) + 1) % 3, v = (axisOf(r) + 2) % 3;
-      params.n = Math.max(Number(r.params.n), fewestSlices(Math.max(size[u]!, size[v]!) / 2, maxOf(r)));
-    }
     const session = run(run(s.session, { type: "updateSplit", id: r.id, from: snapshotOf(sc), stamp: stampOf(sc) }), { type: "setSplit", id: r.id, params });
-    return lookAt(write(session, false), env.now);
+    const next = write(session, false), again = next.splitScreen && recordOf(next, r.id), box = next.splitScreen && again && boxOf(next.splitScreen, again);
+    if (next.splitScreen && again && box && sliced(again) && !fitsNow(next.splitScreen, again, box)) { // (the part grew: more slices, where more help)
+      const more = planSlices(outline(next.splitScreen, box, axisOf(again)), Number(again.params.n), Number(again.params.core) / 2, maxOf(again));
+      if (more) return lookAt(write(run(next.session, { type: "setSplit", id: r.id, params: more }), false), env.now);
+    }
+    return lookAt(next, env.now);
   }
   if (!b) return s;
   const size = sizeOf(b), max = maxOf(r), core = Number(r.params.core ?? 0) / 2;
@@ -296,33 +316,36 @@ export function doSplitScreen(s: AppState, i: Extract<Intent, { type: "splitScre
   const plan = (params: Record<string, number | string>): AppState => lookAt(change(params, false), env.now);
   if (i.do === "shape") {
     if (!i.slices) return plan({ shape: "grid" });
-    const n = Number(r.params.n ?? 0);
-    return plan({ shape: "slices", axis: axisOf(r), turn: Number(r.params.turn ?? 0), core: core * 2, n: n >= fewestSlices(radius, max) ? n : startSlices(radius, max) });
+    const axis = axisOf(r), o = outline(sp, b, axis), n = Number(r.params.n ?? 0);
+    const kept = n && slicesFit(o, n, Number(r.params.turn), core, max) ? { n, turn: Number(r.params.turn) } : startSlices(o, core, max);
+    return plan({ shape: "slices", axis, core: core * 2, ...kept });
   }
   if (i.do === "axis") {
     const a = i.axis as Axis;
-    return plan({ axis: a, turn: 0, n: startSlices(radiusOf(sp, b, a), max), ...replanned(a, max) });
+    return plan({ axis: a, ...startSlices(outline(sp, b, a), core, max), ...replanned(a, max) });
   }
   if (i.do === "core") {
     const d = i.text.trim() === "" ? 0 : typedLength(i.text);
     if (d === null || !(d >= 0)) return s;
     if (d > max) return say("the core is bigger than the largest piece");
     if (d / 2 >= radius - 1) return say("the core is as wide as the part");
-    return plan({ core: d, n: Math.max(Number(r.params.n), fewestSlices(radius, max)) });
+    const o = outline(sp, b, axisOf(r)), n = Number(r.params.n), turn = Number(r.params.turn);
+    return plan({ core: d, ...(slicesFit(o, n, turn, d / 2, max) ? {} : startSlices(o, d / 2, max)) });
   }
   if (i.do === "max") {
     const limit = typedLength(i.text);
     if (limit === null || !(limit >= 10)) return say("a piece size is at least 10 mm");
     const params: Record<string, number | string> = { max: limit, ...Object.assign({}, ...([0, 1, 2] as const).map((a) => replanned(a, limit))) };
-    if (sliced(r)) { params.core = Math.min(core * 2, limit); params.n = startSlices(radius, limit); }
+    if (sliced(r)) { const c = Math.min(core * 2, limit); Object.assign(params, { core: c }, startSlices(outline(sp, b, axisOf(r)), c / 2, limit)); }
     return plan(params);
   }
   if (i.do !== "count") return s;
   if (i.axis === 3) { // (the number of slices)
     const n = Number(r.params.n) + i.by;
     if (n < 2 || n > 48) return s;
-    if (n < fewestSlices(radius, max)) return say("fewer cuts would make the pieces too big");
-    return plan({ n, turn: 0 });
+    const turn = fittingTurn(outline(sp, b, axisOf(r)), n, core, max);
+    if (turn === null && i.by < 0 && fitsNow(sp, r, b)) return say("fewer cuts would make the pieces too big");
+    return plan({ n, turn: turn ?? 0 });
   }
   const axis = i.axis as Axis, n = list(r.params[KEYS[axis]]).length + i.by;
   if (n < 0 || n > 30) return s;
@@ -343,7 +366,7 @@ export function splitView(s: AppState): { panel: SplitPanel; planes: SplitShape[
   if (sp.drag?.grip.startsWith("c:")) { const [, a, index] = sp.drag.grip.split(":"); cuts[Number(a)]![Number(index)] = sp.drag.at; }
   const made = sp.step ? bodiesNamed(sc).filter((x) => madeBy(x.id!, sp.step!)) : [];
   const b = boxOf(sp, r);
-  const long = sliced(r) && b && sliceTooLong(Number(p.n), radiusOf(sp, b, axisOf(r)), Number(p.core) / 2, maxOf(r)) ? "slices too long: add a middle core, or use flat planes" : null;
+  const long = !sp.step && sliced(r) && b && !fitsNow(sp, r, b) ? TOO_LONG : null;
   const none = sp.step ? /^joints with no dowel: (\d+)$/.exec(sp.view.outcome.notes?.[sp.step] ?? "") : null;
   const unkeyed = none ? `joints with no dowel: ${none[1]}` : null;
   const len = Number(p.len), dia = Number(p.dia);
