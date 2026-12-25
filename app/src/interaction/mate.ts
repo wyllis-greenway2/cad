@@ -202,12 +202,19 @@ export function flatMateOfBody(scene: Scene, body: Ref): MateState | null {
   return mine.length === 1 && m!.state === "ok" && m!.mode === "flush" && m!.other ? m! : null;
 }
 
-/** The middle of the mated face (the middle of the box round its triangles), where the body spins on it. */
+/** The middle of the mated face (the middle of its area, which a turn keeps where it is, whatever the face's shape), where the body spins on it. */
 function matedMiddle(scene: Scene, m: MateState): Vec3 {
   const p = scene.parts[m.mover!.ref];
-  const mesh = p?.kind === "plane" ? p.mesh : undefined;
-  if (!mesh || mesh.length < 9) return m.mover!.point;
-  return [0, 1, 2].map((k) => { let lo = Infinity, hi = -Infinity; for (let i = k; i < mesh.length; i += 3) { lo = Math.min(lo, mesh[i]!); hi = Math.max(hi, mesh[i]!); } return (lo + hi) / 2; }) as unknown as Vec3;
+  const t = (p?.kind === "plane" ? p.mesh : undefined) ?? [];
+  const sum: [number, number, number] = [0, 0, 0];
+  let area = 0;
+  for (let i = 0; i + 8 < t.length; i += 9) {
+    const a: Vec3 = [t[i]!, t[i + 1]!, t[i + 2]!], b: Vec3 = [t[i + 3]!, t[i + 4]!, t[i + 5]!], c: Vec3 = [t[i + 6]!, t[i + 7]!, t[i + 8]!];
+    const w = length(cross(sub(b, a), sub(c, a)));
+    for (const k of [0, 1, 2] as const) sum[k] += (w * (a[k] + b[k] + c[k])) / 3;
+    area += w;
+  }
+  return area > 0 ? [sum[0] / area, sum[1] / area, sum[2] / area] : m.mover!.point;
 }
 
 /** The command that sets one limit of a joint (or takes it away with null); refused when the limits would cross. */

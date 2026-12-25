@@ -8,7 +8,7 @@ import { createSession, scene, run, saveText, openSession } from "../src/interac
 import type { Session } from "../src/interaction/session.ts";
 import { actionsFor } from "../src/interaction/actions.ts";
 import { driveCommand, limitCommand, jointOf, jointRoom, jointRigid, jointOfBody, flatMateOfBody, flatAxes } from "../src/interaction/mate.ts";
-import { drawSquaredRectangle, drawCircle } from "../src/operation/build.ts";
+import { drawSquaredRectangle, drawCircle, drawChain } from "../src/operation/build.ts";
 import { nextId } from "../src/operation/scene.ts";
 import type { Part } from "../src/operation/part.ts";
 import { normalOfPlane } from "../src/operation/part.ts";
@@ -1003,9 +1003,41 @@ test("A block held by two flat mates gets no flat handles (`in_3488`)", () => {
   assert.equal(jointOfBody(scene(s), ref), null);
 });
 
+test("A block with a face that is not symmetrical spins about one point, turn after turn (`in_3488`)", () => {
+  const plate = box(createSession(kernel), 0, 0, 40, 5);
+  const c = drawChain(scene(plate), XY, [[60, 0, 0], [90, 0, 0], [60, 10, 0]], true);
+  const s0 = extrudeLast(run(plate, c.command), c.lines, 8);
+  const [p, wedge] = bodies(s0);
+  let s = run(s0, actionsFor(scene(s0), [faceOf(s0, wedge!, [0, 0, -1]), faceOf(s0, p!, [0, 0, 1])]).find((x) => x.id === "mate:flush")!.run());
+  const ref = () => bodies(s).find((b) => b.id === wedge!.id)!.ref;
+  const centre = () => jointOfBody(scene(s), ref())!.point.map((v) => Math.round(v * 1e3) / 1e3);
+  const first = centre();
+  assert.deepEqual(first, [70, 3.333, 5], "the middle of the area of the triangle");
+  for (let i = 0; i < 3; i++) {
+    s = run(s, actionsFor(scene(s), [ref()]).find((a) => a.id === "joint:turn")!.run(45));
+    assert.deepEqual(centre(), first);
+  }
+});
+
 test("The slide directions of a flat mate lie in its face", () => {
   assert.deepEqual(flatAxes([0, 0, -1]), { dirs: [[1, 0, 0], [0, 1, 0]], names: ["X", "Y"] });
   assert.deepEqual(flatAxes([1, 0, 0]).names, ["Y", "Z"]);
   const n: [number, number, number] = [0.6, 0, 0.8];
   for (const d of flatAxes(n).dirs) assert.ok(Math.abs(d[0] * n[0] + d[2] * n[2]) < 1e-9);
+});
+
+test("A number typed after a slide arrow of a flat mate was clicked goes that arrow's way, not along X (`in_3488`)", () => {
+  const s0 = box(box(createSession(kernel), 0, 0, 40, 5), 60, 0, 10, 10);
+  const [plate, block] = bodies(s0);
+  const s = run(s0, actionsFor(scene(s0), [faceOf(s0, block!, [0, 0, -1]), faceOf(s0, plate!, [0, 0, 1])]).find((x) => x.id === "mate:flush")!.run());
+  const env = { w: 800, h: 600, now: 0 };
+  const at = (x: Session) => minOf(bodies(x).find((b) => b.id === block!.id)!);
+  const from = at(s);
+  for (const [handle, moved] of [["joint:slide", [8, 0, 0]], ["joint:slide2", [0, 8, 0]]] as const) {
+    let st = createState({ ...s, click: { ...s.click, selection: [bodies(s).find((b) => b.id === block!.id)!.ref] } });
+    st = { ...st, handleSel: handle };
+    for (const key of ["8", "Enter"]) st = reduce(st, { type: "typed", key, shift: false }, env);
+    assert.deepEqual(at(st.session), from.map((v, k) => v + moved[k]!), handle);
+    assert.deepEqual(mateStatus(scene(st.session)).map((m) => m.state), ["ok"]);
+  }
 });
