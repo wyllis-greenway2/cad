@@ -14616,3 +14616,8 @@ Surface clearance: the original surface keeps its usual pull arrow and number; o
 
 ## in_3485 — 2026-12-25 — directive
 > Did you find a specific pain point we could solve for all of them? what are the top biggest most undeserved pain points? Can you also rank them by the size of the group that is underserved with this pain point? that is important too
+
+## in_3486 — 2026-12-25 — directive
+(asking for a testing session on the part splitter and a comparison with other tools)
+
+> Okay can you please test our splitter and compare with the other best loved splitter tools to make sure it works well and or solves pain points that people have with splitters?
