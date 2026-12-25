@@ -84,6 +84,13 @@ function paletteOf({ paper, ink }: { paper: string; ink: string }, teal: string,
     markEngrave: "#d9822b", // a line marked engrave
     demoBody: "#b9bcc4", // a body of the guide's pictures
     demoBodyTop: "#d9dbe0", // its top
+    cutX: "#e5484d", // the cut planes of the Split and key part screen, by what they cut across (`ui/splitplanes.ts`, `dec_split_screen`)
+    cutY: "#30a46c",
+    cutZ: "#3b82f6",
+    cutSlice: "#d97706", // a pie slice's
+    doctorPlain: "#b8bcc2", // the file doctor's restored shape (`dec_mesh_restore`): where nothing was done
+    doctorLeft: "#e0a030", // where the shape was not made out and was left
+    doctorEdge: "#30343a", // its edges
   };
 }
 export const palette: Readonly<ReturnType<typeof paletteOf>> = paletteOf(LIGHT, TEAL, TEAL_STRONG);

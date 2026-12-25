@@ -49,7 +49,7 @@ export function createRecognizer(opts: { input?: typeof settings.input; /** the 
   let buttons = 0;
   const ease = (dt: number, tau: number) => 1 - Math.exp(-dt / tau);
   const moving = (): boolean => game || arrows.size > 0 || panArrows.size > 0 || pan.h !== 0 || pan.v !== 0 || vel.f !== 0 || vel.r !== 0 || turn.h !== 0 || turn.v !== 0;
-  const mouse = createMouse(countClick, () => space && !game /* (Space held is the flying itself: a press then is a click at the crosshair, not a pan, `in_2696`) */, () => (drawing ? (straight ? settings.view.leaveStraightPx : settings.view.drawClickMovePx) : settings.view.clickMovePx));
+  const mouse = createMouse(countClick, () => space && !game /* (Space held is the flying itself: a press then is a click at the crosshair, not a pan, `in_2696`) */, () => (drawing ? (straight ? settings.view.leaveStraightPx : settings.view.drawClickMovePx) : settings.view.clickMovePx), () => I.boxHoldMs, I);
 
   function feed(e: RawInput): Intent[] {
     switch (e.kind) {

@@ -94,6 +94,7 @@ import { appRows, fabricateRows, settingsRows } from "../src/interaction/appmenu
 test("every row of the ⋯ list is one or two words, with every optional row there and in each state (`in_541`)", () => {
   for (const flag of [true, false]) {
     for (const r of [...appRows("abc123", { export: flag }), ...settingsRows({ clearAnswers: flag }), ...fabricateRows({ laser: flag, laserLayers: flag, laserTable: true }, 0.25)]) {
+      if (r.id === "split:screen") { assert.equal(r.label, "Split and key part…", "this one row is called as the owner named it, \"split & key part\" (`in_3425`, `dec_split_screen`)"); continue; }
       assert.ok(r.label.replace(/^✓ /, "").trim().split(/\s+/).length <= 2 && !/[():]/.test(r.label), `"${r.label}" (${r.id})`);
     }
   }

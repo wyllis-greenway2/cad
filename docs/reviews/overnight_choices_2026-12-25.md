@@ -42,3 +42,6 @@ The owner's rule (`in_3484`): where the behaviour is an obvious choice, the AI's
 - Should slow model building (not just slow drawing) also offer help? Lower picture quality would not speed it up.
 - Should the speed message stay until answered, instead of folding after about 6 seconds?
 - Should a widened post run down to the plane its sketch was drawn on? Should a hole in a level face widened into a taller block cut through it too?
+- A plate with a spline boss refuses moves and pulls because one of its faces cannot be drawn, even before the move. Should the safety net refuse only when a change breaks a face that was fine before? (The mesh fault is worth its own mend either way.)
+- Reversing one of two square sketches in a loft is now refused as passing through itself. Is that what you want from Reverse?
+- "Split and key part…" breaks the one-or-two-word rule for the … list. Keep your name, or a shorter one?

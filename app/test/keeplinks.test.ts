@@ -16,7 +16,7 @@ import { runOp } from "../src/interaction/runop.ts";
 import { drawRectangle } from "../src/operation/build.ts";
 import { loopFaceRef } from "../src/operation/loops.ts";
 import { worldRef } from "../src/shared/ref.ts";
-import { units } from "../src/shared/units.ts";
+import { typedLength, units } from "../src/shared/units.ts";
 
 await kernel.init();
 const XY = worldRef("XY");
@@ -168,7 +168,8 @@ test("[in_3391] in inches, a round with further sizes opened again and accepted 
     units.system = "in";
     try {
       const st = open(s, "s_014");
-      assert.ok(Math.abs(Number(st.op!.endTyped) - 4 / 25.4) < 1e-8, `the box is in inches: ${st.op!.endTyped}`);
+      assert.equal(st.op!.endTyped, "0.15748", "the box is in inches, to six places");
+      assert.equal(typedLength(st.op!.endTyped!), 4, "and reads back as the step's millimetres");
       const made = accept(st);
       const sizes = (x: Session) => { const p = step(x, "s_014").params; return [p.value, p.d2, p.end, p.sizes]; };
       assert.deepEqual(sizes(made), sizes(s), key);

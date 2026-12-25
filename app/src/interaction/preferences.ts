@@ -35,6 +35,7 @@ export const KEY_ACTIONS: KeyAction[] = [
   { id: "clearCache", label: "Clear cache", group: "File", run: "clearAnswers" }, { id: "fullscreen", label: "Full screen", group: "File", run: "fullscreen" },
   // the rows of the ⋯ list's Fabricate (after review: they had no keyboard action)
   { id: "laserCut", label: "Laser cut", group: "Fabricate", run: "laser" }, { id: "laserLayers", label: "Laser layers", group: "Fabricate", run: "laserLayers" }, { id: "laserTable", label: "Laser table", group: "Fabricate", run: "laserTable" },
+  { id: "splitScreen", label: "Split and key", group: "Fabricate", run: "split:screen" }, // (no key at first, `dec_split_screen`)
   { id: "clearance", label: "Clearance: next value", group: "Fabricate", run: "hard:clearance" }, // (the row steps the model's clearance through its few values, one press each, `in_1097`)
   { id: "toolRect", label: "Rectangle", group: "Sketch" }, { id: "toolCircle", label: "Circle", group: "Sketch" }, { id: "toolLine", label: "Line", group: "Sketch" }, { id: "snapToggle", label: "Snapping on / off", group: "Sketch" }, { id: "dimension", label: "Dimension", group: "Sketch" }, // (Dimension is D, `in_2702`)
   { id: "construction", label: "Construction", group: "Sketch" }, // (no key at first: the switch is on the screen, on the drawing tool's bar and beside the selection, `dec_feature_construction_geometry`, `in_2704`)

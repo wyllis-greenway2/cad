@@ -870,7 +870,7 @@ export function createView(host: HTMLElement) {
     clearGroup(doctorGroup);
     if (!shape) return;
     const n = shape.triangles.length, pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
-    const tints = [new THREE.Color(0xb8bcc2), new THREE.Color(TEAL), new THREE.Color(0xe0a030)];
+    const tints = [new THREE.Color(HEX.doctorPlain), new THREE.Color(TEAL), new THREE.Color(HEX.doctorLeft)];
     for (let i = 0; i < n; i++) {
       const v = shape.triangles[i]!, tag = shape.tags[(i / 3) | 0]!, c = tints[tag >= 0 ? 1 : tag === -2 ? 2 : 0]!;
       for (let k = 0; k < 3; k++) pos[i * 3 + k] = shape.vertices[v * 3 + k]!;
@@ -881,7 +881,7 @@ export function createView(host: HTMLElement) {
     g.setAttribute("color", new THREE.BufferAttribute(col, 3));
     g.computeVertexNormals();
     const faces = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
-    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), new THREE.LineBasicMaterial({ color: 0x30343a }));
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), new THREE.LineBasicMaterial({ color: HEX.doctorEdge }));
     edges.raycast = () => {};
     doctorGroup.add(faces, edges);
   }

@@ -73,13 +73,15 @@ test("sketches with different numbers of parts are refused with the reason, and 
   assert.ok(v > (15 / 3) * (Math.PI * 9) && v < 15 * 100, `a body between a circle and a square: ${v}`);
 });
 
-test("the start point and the direction of a sketch can be changed: a square started a quarter further on is the same frustum turned, and reversed it still loft", () => {
+test("the start point and the direction of a sketch can be changed: a square started a quarter further on is joined corner to the next corner, a frustum twisted a quarter turn, and reversed it is refused as passing through itself", () => {
   const { s, faces } = twoSquares(10, 4, 20);
   const a = runOp(s, begin(s, faces, { loftShift: [0, 1] }))!;
   assert.deepEqual(a.session.outcome.errors, {});
-  assert.ok(Math.abs(volume(a.session) - (20 / 3) * 156) < 0.5, "a square started a quarter on is the same shape, joined to the same sides moved on");
+  // the start chosen is the start the kernel joins (it does not line the outlines up its own way over it): at the fraction t of the height the section is a square of area (10 (1 - t))^2 + (4 t)^2, so h / 3 (a^2 + b^2)
+  assert.ok(Math.abs(volume(a.session) - (20 / 3) * 116) < 0.5, `volume ${volume(a.session)}`);
+  // one square gone round the other way, its start where it was: two corners cross over the middle, the body would pass through itself, and that is said (the direction chosen is not undone)
   const b = runOp(s, begin(s, faces, { loftRev: [false, true] }))!;
-  assert.equal(b.session.message, null);
+  assert.match(b.session.message ?? "", /pass through itself/);
 });
 
 test("one sketch is not enough to loft", () => {
