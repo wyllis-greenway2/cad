@@ -49,14 +49,30 @@ function touch(p: Piece, q: Piece): boolean {
   return t >= 0 && t <= 1 && on(foot, arc);
 }
 
+/** A piece or a whole loop with the box round it (an arc's is its whole circle's): what is apart cannot touch, and is not looked at. Without this, a plate of many many-sided holes took seconds at every compile. */
+type Box = readonly [number, number, number, number];
+const boxOf = (q: Piece): Box => ("c" in q ? [q.c[0] - q.r, q.c[1] - q.r, q.c[0] + q.r, q.c[1] + q.r] : [Math.min(q.a[0], q.b[0]), Math.min(q.a[1], q.b[1]), Math.max(q.a[0], q.b[0]), Math.max(q.a[1], q.b[1])]);
+const near = (a: Box, b: Box): boolean => a[0] <= b[2] + EPS && b[0] <= a[2] + EPS && a[1] <= b[3] + EPS && b[1] <= a[3] + EPS;
+interface Loop { box: Box; pieces: { q: Piece; box: Box }[] }
+function loopOf(pieces: Piece[]): Loop {
+  const boxed = pieces.map((q) => ({ q, box: boxOf(q) }));
+  const box = boxed.reduce<Box>((a, { box: b }) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])], [Infinity, Infinity, -Infinity, -Infinity]);
+  return { box, pieces: boxed };
+}
+function loopsTouch(l: Loop, m: Loop): boolean {
+  if (!near(l.box, m.box)) return false;
+  const theirs = m.pieces.filter((p) => near(p.box, l.box));
+  return l.pieces.some((p) => near(p.box, m.box) && theirs.some((t) => near(p.box, t.box) && touch(p.q, t.q)));
+}
+
 /** The ids of the operations made from a figure that has a hole touching its outline or another of its holes. */
 export function touchingHoles(ops: readonly KernelOp[]): string[] {
   const sketches = new Map(ops.filter((o) => o.type === "sketch").map((o) => [o.id, o]));
-  const shape = (id: string): Piece[] => { const sk = sketches.get(id); return sk ? outline(sk) : []; };
+  const shape = (id: string): Loop => { const sk = sketches.get(id); return loopOf(sk ? outline(sk) : []); };
   const touches = (f: { profile?: string; holes?: string[] }): boolean => {
     if (!f.holes?.length || !f.profile) return false;
     const loops = [f.profile, ...f.holes].map(shape);
-    return loops.some((l, i) => loops.slice(i + 1).some((m) => l.some((p) => m.some((q) => touch(p, q)))));
+    return loops.some((l, i) => loops.slice(i + 1).some((m) => loopsTouch(l, m)));
   };
   return ops.filter((o) => { const f = o as unknown as { profile?: string; holes?: string[]; also?: { profile?: string; holes?: string[] }[] }; return touches(f) || !!f.also?.some(touches); }).map((o) => o.id);
 }

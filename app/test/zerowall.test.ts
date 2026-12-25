@@ -7,7 +7,8 @@ import type { Session } from "../src/interaction/session.ts";
 import { startOp } from "../src/interaction/operations.ts";
 import { runOp } from "../src/interaction/runop.ts";
 import { exportFile } from "../src/interaction/exportfile.ts";
-import { ZERO_WALL } from "../src/compiler/touching.ts";
+import { touchingHoles, ZERO_WALL } from "../src/compiler/touching.ts";
+import type { KernelOp } from "../src/compiler/kernel/adapter.ts";
 
 await kernel.init();
 
@@ -46,4 +47,15 @@ test("a hole clear of the sides: nothing is said", async () => {
   assert.deepEqual(session.outcome.notes ?? {}, {});
   const r = await exportFile(session, kernel, "stl");
   assert.ok(r.ok && !/thickness|open edge/.test(r.message));
+});
+
+test("a plate of many many-sided holes is looked through quickly, and the one that touches the side is found", () => {
+  const poly = (id: string, points: number[][]) => ({ id, type: "sketch", shape: "polygon", points }) as unknown as KernelOp;
+  const round = (id: string, x: number, y: number) => poly(id, Array.from({ length: 64 }, (_, k) => [x + 30 * Math.cos((k / 64) * 2 * Math.PI), y + 30 * Math.sin((k / 64) * 2 * Math.PI)]));
+  const holes = Array.from({ length: 200 }, (_, i) => round(`h${i}`, 50 + (i % 20) * 90, 50 + Math.floor(i / 20) * 90));
+  const made = (list: KernelOp[]) => [poly("o", [[0, 0], [2000, 0], [2000, 2000], [0, 2000]]), ...list, { id: "x_s_001", type: "extrude", profile: "o", holes: list.map((h) => h.id) } as unknown as KernelOp];
+  const from = performance.now();
+  assert.deepEqual(touchingHoles(made(holes)), []);
+  assert.deepEqual(touchingHoles(made([...holes, round("edge", 30, 1500)])), ["x_s_001"]);
+  assert.ok(performance.now() - from < 3000, "was 14 s for the first of the two");
 });

@@ -120,7 +120,9 @@ export function withoutStep(text: string, opId: string): { text: string; step: s
       if ((o.type === "setGear" || o.type === "deleteGear" || o.type === "setPlanetary" || o.type === "deletePlanetary") && dead(o.id)) return null;
       if (o.type === "couple" && (dead(o.a) || dead(o.b))) { if (o.id) deadLinks.add(o.id); return null; }
       if ((o.type === "setCoupling" || o.type === "deleteCoupling") && o.id && deadLinks.has(o.id)) return null;
-      return gearPart?.test(JSON.stringify(c)) ? null : c;
+      if (!gearPart?.test(JSON.stringify(c))) return c;
+      if (o.type === "addStep" && o.step?.id) deadSteps.add(o.step.id); // (a step the person made from the gear's outline goes with it: a later change of that step goes too, or the file would not replay)
+      return null;
     };
     const cut = (holder: Holder): void => {
       if (!Array.isArray(holder.commands)) return;

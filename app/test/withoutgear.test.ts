@@ -49,3 +49,17 @@ test("the step of a planetary command is left out with the whole set", () => {
   assert.deepEqual(o.scene.planetaries ?? [], []);
   assert.equal(o.scene.steps.length, 1);
 });
+
+test("a step the person made from the gear's outline goes with the gear, and so do the later changes of it", () => {
+  const h = two();
+  const step = stepsOfGear(h, "g_002")[0]!;
+  const kept = JSON.parse(toText(h)) as { commands: unknown[]; cursor: number };
+  kept.commands.push({ type: "addStep", step: { id: "s_090", type: "extrude", parts: ["d/g_002.s0"], params: { distance: 3 } } });
+  kept.commands.push({ type: "setStepParams", id: "s_090", params: { distance: 4 } }, { type: "suppressStep", id: "s_090", on: true });
+  kept.cursor = kept.commands.length;
+  const r = withoutStep(JSON.stringify(kept), `x_${step}`);
+  assert.equal(r.step, step);
+  const left = JSON.parse(r.text) as { commands: { type: string }[]; cursor: number };
+  assert.deepEqual(left.commands.map((c) => c.type), ["gear"]);
+  assert.equal(left.cursor, 1);
+});
