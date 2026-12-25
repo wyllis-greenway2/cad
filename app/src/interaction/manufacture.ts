@@ -188,7 +188,7 @@ function fieldOf(p: ParamSpec, value: FieldValue): Field {
   const note = p.help;
   if (p.kind === "boolean") return { id: p.id, label: p.label, type: "check", value: !!value, ...(note ? { note } : { note: p.label }) };
   if (p.kind === "choice") return { id: p.id, label, type: "choice", choices: p.choices!, value, ...(note ? { note } : {}) };
-  return { id: p.id, label, type: p.kind === "number" ? "number" : "text", value, ...(note ? { note } : {}) };
+  return { id: p.id, label, type: p.kind === "number" ? "number" : "text", value, ...(p.kind === "number" && (p.unit === "mm" || p.unit === "mm/min") ? { length: true as const } : {}), ...(note ? { note } : {}) };
 }
 export type LaserValues = Record<string, FieldValue>;
 const num = (v: LaserValues, id: string, d: number): number => (typeof v[id] === "number" && Number.isFinite(v[id]) ? (v[id] as number) : d);
@@ -221,14 +221,14 @@ export function laserDialog(values: LaserValues, rows: readonly SettingsDefiniti
     fields: [
       ...(layers ? [{ id: "layers", label: "Layers", type: "text" as const, readonly: true, value: layers, note: undefined }] : []),
       { id: "machineName", label: "Machine name", type: "text", value: values.machineName ?? MACHINE_DEFAULTS.machineName, note: `Up to ${NAME_MAX} letters. A kept machine is offered next time; changes make a new version.` },
-      { id: "bedWidth", label: "Work area width (mm)", type: "number", value: values.bedWidth ?? MACHINE_DEFAULTS.bedWidth, note: "Your machine's travel in x. The drawing is checked against it." },
-      { id: "bedHeight", label: "Work area height (mm)", type: "number", value: values.bedHeight ?? MACHINE_DEFAULTS.bedHeight },
+      { id: "bedWidth", length: true, label: "Work area width (mm)", type: "number", value: values.bedWidth ?? MACHINE_DEFAULTS.bedWidth, note: "Your machine's travel in x. The drawing is checked against it." },
+      { id: "bedHeight", length: true, label: "Work area height (mm)", type: "number", value: values.bedHeight ?? MACHINE_DEFAULTS.bedHeight },
       { id: "powerMax", label: "Power scale (S)", type: "number", value: values.powerMax ?? MACHINE_DEFAULTS.powerMax, note: "Your controller's full-power number (GRBL: 1000). The file is plain GRBL G-code: check it before cutting." },
-      { id: "rapid", label: "Rapid speed (mm/min)", type: "number", value: values.rapid ?? MACHINE_DEFAULTS.rapid, note: "How fast the head travels with the beam off (used for the time estimate)." },
+      { id: "rapid", length: true, label: "Rapid speed (mm/min)", type: "number", value: values.rapid ?? MACHINE_DEFAULTS.rapid, note: "How fast the head travels with the beam off (used for the time estimate)." },
       ...route.params.map((p) => fieldOf(p, values[p.id] ?? p.default)),
       ...(rows.length ? [{ id: "tableRow", label: "Numbers from your table", type: "choice" as const, choices: [{ value: NO_ROW, label: "The numbers above" }, ...rows.map((d) => ({ value: d.id, label: rowLabel(d) }))], value: values.tableRow ?? NO_ROW, note: "A row of your table replaces the kerf, power, speed and passes above." }] : []),
       { id: "saveMaterial", label: "Save these numbers as material", type: "text", value: values.saveMaterial ?? "", note: "Empty saves nothing. Otherwise the numbers above are kept for this material and thickness: use ones tried on scrap." },
-      { id: "saveThickness", label: "Thickness (mm)", type: "number", value: values.saveThickness ?? 3 },
+      { id: "saveThickness", length: true, label: "Thickness (mm)", type: "number", value: values.saveThickness ?? 3 },
       { id: "saveNote", label: "Note", type: "text", value: values.saveNote ?? "", note: "Optional: what you used, what it did." },
       { id: "saveForMachine", label: "Only for this machine", type: "check", value: values.saveForMachine !== false, note: "Only for this machine" },
       { id: "remember", label: "Keep this machine", type: "check", value: values.remember !== false, note: "Keep this machine" },

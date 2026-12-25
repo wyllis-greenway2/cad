@@ -9,6 +9,11 @@ import { markPulls } from "./holecarry.ts";
 import { plainError, canRepick } from "./stepwords.ts";
 import { suppressSaid } from "./suppress.ts";
 import { ROWS } from "./rows.ts";
+import { actionsFor } from "./actions.ts";
+import { lookup } from "../operation/scene.ts";
+import { planeOfParts } from "../operation/part.ts";
+import { structuralRelations } from "../operation/ownership.ts";
+import type { Relation } from "../operation/scene.ts";
 import { usedBySteps, TOOL_SKETCH } from "../operation/ownership.ts";
 import { mateStatus, isPartMode } from "../operation/mates.ts";
 import { putMatesBack, solveStanding, projectOnMates, mateHolders } from "./mate.ts";
@@ -17,7 +22,7 @@ import { bodyLabel, stepLabel, stepRowName, stepsNamed } from "./panels.ts";
 import { describedCommand } from "../operation/anchors.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { Kernel } from "./engine.ts";
-import { compile, registerOutcome, saidOf } from "./engine.ts";
+import { compile, registerOutcome, saidOf, solveScene } from "./engine.ts";
 import type { CompileOutcome } from "./engine.ts";
 import type { Command } from "../operation/commands.ts";
 import { coneRetry } from "../operation/spiralretry.ts";
@@ -64,7 +69,7 @@ export interface Session {
   /** the last command that was refused because it could not be done without breaking constraints: who tried (`culprits`: relation ids) and what it would have broken (`victims`) */
   /** constraints that already held when the same one was asked for: they flash green (`inv_constraint_uniformity`, `in_1103`) */
   readonly already?: string[];
-  readonly conflict: { culprits: string[]; victims: string[]; /** what to do once the constraints in `victims` are deleted (the button "Delete constraint to proceed", `in_366`): the refused command itself */ retry?: Command; /** a move refused by the mates to bodies that were not selected: the same move of this body and every body mated to it, together (the button "Move the mated bodies with it", `in_2691` question 18 b, `dec_body_mates`; `in_2689`, `multi-base-part-cannot-move-with-mates`) */ together?: Command; /** parts of a refused step that are the problem (the edges that cannot take a fillet or chamfer of that size): they flash red (`in_266`) */ parts?: string[]; /** hard or fixed bodies whose hardness stopped the change: the constraint to delete is their hardness (`inv_constraint_uniformity`, `in_1087`): the body names */ soften?: string[] } | null;
+  readonly conflict: { culprits: string[]; victims: string[]; /** what to do once the constraints in `victims` are deleted (the button "Delete constraint to proceed", `in_366`): the refused command itself */ retry?: Command; /** a move refused by the mates to bodies that were not selected: the same move of this body and every body mated to it, together (the button "Move the mated bodies with it", `in_2691` question 18 b, `dec_body_mates`; `in_2689`, `multi-base-part-cannot-move-with-mates`) */ together?: Command; /** a refused dimension, as a read-only one that follows the drawing (the button "Add as read-only", `in_3488` question 19) */ readOnly?: Command; /** `victims` only make something already true (a read-only dimension's padlock): red, with no button, since deleting them all is more than is needed */ implied?: true; /** parts of a refused step that are the problem (the edges that cannot take a fillet or chamfer of that size): they flash red (`in_266`) */ parts?: string[]; /** hard or fixed bodies whose hardness stopped the change: the constraint to delete is their hardness (`inv_constraint_uniformity`, `in_1087`): the body names */ soften?: string[] } | null;
   /** the sketch plane whose hidden sketch is shown while a tool sketches in it (`in_211`) */
   readonly reveal?: Ref | null;
   /** with `reveal`: the one sketch of that plane that is shown, when it was asked for by its body or its row (`in_1960`) */
@@ -230,6 +235,8 @@ function standingFixes(h: History, stale: (h: History) => boolean): { fixes: Com
  * Do a command. A command that cannot be done is refused and changes nothing: its reason is in `message`; and one that cannot be done without breaking constraints that were
  * holding says which (`conflict`): the ones it tried to change, and the ones it would have broken, so the view can show them.
  */
+/** The kinds of the constraints `ids`, by the names their buttons have: never by their ids. */
+const kindsOf = (scene: Scene, ids: readonly string[]): string => [...new Set(ids.map((id) => { const kind = scene.relations.find((x) => x.id === id)?.kind ?? "constraint"; return kind === "mate" ? "Mate" : ROWS.find((q) => q.id === kind)?.label ?? kind; }))].join(", ");
 /** What the constraints named in a refusal are, in words: their kinds (a mate, Concentric, Tangent...) and how many, so the refusal says what flashes (`inv_constraint_uniformity`: it always makes itself known). */
 function wordsOf(scene: Scene, ids: readonly string[], colour = ""): string {
   const names = [...new Set(ids.map((id) => { const r = scene.relations.find((x) => x.id === id); return !r ? "a constraint" : r.kind === "mate" ? "the mate" : `the ${ROWS.find((q) => q.id === r.kind)?.label ?? r.kind} constraint`; }))];
@@ -246,12 +253,37 @@ function alreadyApplied(scene: Scene, c: Command): string[] {
   const adds = list.flatMap((x) => (x.type === "addRelation" ? [x.relation] : []));
   if (!adds.length) return [];
   const key = (r: { parts: readonly string[] }) => JSON.stringify([...r.parts].sort());
-  const found = adds.map((a) => scene.relations.find((r) => r.kind === a.kind && key(r) === key(a) && JSON.stringify(r.params ?? null) === JSON.stringify(a.params ?? null) && (r.value ?? null) === (a.value ?? null)));
+  const found = adds.map((a) => scene.relations.find((r) => r.kind === a.kind && key(r) === key(a) && JSON.stringify(r.params ?? null) === JSON.stringify(a.params ?? null) && ((r.value ?? null) === (a.value ?? null) || !!r.driven /* (a read-only dimension follows the drawing: the number it was made at says nothing) */)));
   if (found.some((f) => !f)) return [];
   const mates = found.every((f) => f!.kind === "mate");
   if (mates) { const state = mateStatus(scene); if (!found.every((f) => state.find((m) => m.id === f!.id)?.state === "ok")) return []; } // (a mate that is made and true moves nothing: whatever else the command does is nothing)
   else if (list.some((x) => x.type !== "addRelation" && !(x.type === "removeRelation" && found.some((f) => f!.id === x.id)) && !(x.type === "batch" && x.commands.length === 0))) return []; // (a sketch constraint is only "already" when it is all the command does)
   return [...new Set(found.map((f) => f!.id))];
+}
+/** The dimension a command adds (alone, or with the moves that go with an arc's radius), or null: what can be added as read-only when it clashes. */
+function dimensionAdded(c: Command): Relation | null {
+  const list = (x: Command): Command[] => (x.type === "batch" ? x.commands.flatMap(list) : [x]);
+  const all = list(c);
+  if (all.some((x) => x.type === "removeRelation" || x.type === "addPart" || x.type === "addStep" || x.type === "removeStep" || x.type === "setStepParams" /* (Link and Unlink make a lock of their own: not a dimension the person added) */ || x.type === "linkRelation")) return null;
+  const adds = all.flatMap((x) => (x.type === "addRelation" ? [x.relation] : []));
+  return adds.length === 1 && adds[0]!.value !== undefined && adds[0]!.locked !== false && adds[0]!.kind !== "mate" ? adds[0]! : null;
+}
+/** The command that adds a dimension as read-only, at what the parts measure now (`dec_feature_driven_dimensions`, `in_3488` question 19); null when they cannot be measured. */
+function asReadOnly(scene: Scene, rel: Relation): Command | null {
+  const v = actionsFor(scene, rel.parts).find((a) => a.id === rel.kind && a.dimensional)?.measure();
+  return v === null || v === undefined ? null : { type: "addRelation", relation: { ...rel, value: Math.round(v * 1e6) / 1e6, locked: false, driven: true } };
+}
+/** The constraints that make `id` already true: each one without which it would not be (they are shown red, `in_3488` question 19). The joins of an outline are left out, as they are wherever constraints are shown. */
+function impliedBy(scene: Scene, id: string): string[] {
+  const get = lookup(scene);
+  const planeOf = (r: Relation): Ref | undefined => planeOfParts(get, r.parts)?.ref;
+  const mine = scene.relations.find((r) => r.id === id);
+  if (!mine) return [];
+  const plane = planeOf(mine), rels = scene.relations.filter((r) => planeOf(r) === plane);
+  if (rels.length > 80) return []; // (one solve each: a very large sketch says it in words alone)
+  const hidden = structuralRelations(scene);
+  return rels.filter((r) => r.id !== id && r.locked !== false && r.kind !== "arcEnds" && !hidden.has(r.id))
+    .filter((r) => !solveScene({ ...scene, relations: rels.filter((x) => x !== r) }).planes.some((p) => p.redundant.includes(id))).map((r) => r.id);
 }
 /** The ids of the steps a command adds. */
 const stepsOf = (c: Command): string[] => (c.type === "addStep" ? [c.step.id] : c.type === "batch" ? c.commands.flatMap(stepsOf) : []);
@@ -378,7 +410,7 @@ const matesOffSaid = (off: ReturnType<typeof mateStatus>): string => {
   return off.length === 1 ? `a mate is no longer true (${why}): "Put the mates back" in the ⋯ menu makes them again` : `${off.length} mates are no longer true (${why}): "Put the mates back" in the ⋯ menu makes them again`;
 };
 /** What is said of the steps made before that a change leaves unable to be made (`in_1365`). */
-const cannotBeMadeSaid = (scene: Scene, broke: readonly string[], errors: Record<string, string>): string => `${broke.map((id) => stepRowName(scene, id)).join(", ")} cannot be made any more: ${plainError(errors[broke[0]!])}; undo takes the change back`;
+const cannotBeMadeSaid = (scene: Scene, broke: readonly string[], errors: Record<string, string>): string => `${broke.map((id) => stepRowName(scene, id)).join(", ")} cannot be made any more: ${plainError(errors[broke[0]!], scene)}; undo takes the change back`;
 
 /** What stood before a step was suppressed or unsuppressed, to tell what the change newly left unable to be made or hanging (`suppressTold`). */
 export interface Standing { errors: string[]; skipped: Record<string, string>; lost: string[]; adrift: string[]; matesOff: string[] }
@@ -463,7 +495,7 @@ const EDITS = new Set<string>(["setStepParams", "linkParam", "setParameter", "re
 function leftOutSaid(before: Record<string, string> | undefined, now: Record<string, string> | undefined, h: History): string | null {
   const ids = Object.keys(now ?? {}).filter((id) => !(id in (before ?? {})));
   if (!ids.length) return null;
-  const one = ids.length === 1, why = plainError(now![ids[0]!]);
+  const one = ids.length === 1, why = plainError(now![ids[0]!], h.scene);
   if (ids.every((id) => canRepick(h, id))) return one
     ? `a round or chamfer could not be made on the body as it is now and is left out (${why}): press Pick again in the History, or undo`
     : `${ids.length} rounds or chamfers could not be made on the body as it is now and are left out (${why}): press Pick again on each in the History, or undo`;
@@ -539,15 +571,20 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
     const own = relationsOf(c);
     const culprits = s.history.scene.relations.filter((rel) => !own.includes(rel.id) && rel.locked !== false && rel.kind !== "arcEnds" && rel.parts.some((q) => changed.has(q))).map((rel) => rel.id);
     const named = ((st) => (st ? next.history.scene.names?.[st.id] ?? stepLabel(st) : null))(next.history.scene.steps.find((x) => x.id === failed)); // (the step is named, `in_2689`, `change-kernel-words-on-refused-sketch-edit`: the refusal said neither which step nor, in plain words, why)
-    return { ...s, message: opts.watchAll ? (named ? `that would break ${named}, a step made from it (${plainError((next.outcome.errors[failed] ?? next.outcome.skipped?.[failed])) ?? "it could not be made"})` : `that would break a step made from it (${plainError((next.outcome.errors[failed] ?? next.outcome.skipped?.[failed])) ?? "it could not be made"})`) : plainError((next.outcome.errors[failed] ?? next.outcome.skipped?.[failed])) ?? "that could not be made", conflict: culprits.length ? { culprits, victims: culprits, retry: c } : stepProblem(s, next, failed) ?? s.conflict }; // (the constraints that hold what the step could not take flash and can be deleted, to go on with the change: `inv_constraint_uniformity`)
+    return { ...s, message: opts.watchAll ? (named ? `that would break ${named}, a step made from it (${plainError((next.outcome.errors[failed] ?? next.outcome.skipped?.[failed]), next.history.scene) ?? "it could not be made"})` : `that would break a step made from it (${plainError((next.outcome.errors[failed] ?? next.outcome.skipped?.[failed]), next.history.scene) ?? "it could not be made"})`) : plainError((next.outcome.errors[failed] ?? next.outcome.skipped?.[failed]), next.history.scene) ?? "that could not be made", conflict: culprits.length ? { culprits, victims: culprits, retry: c } : stepProblem(s, next, failed) ?? s.conflict }; // (the constraints that hold what the step could not take flash and can be deleted, to go on with the change: `inv_constraint_uniformity`)
   }
   const before = conflictsOf(s.outcome);
   const after = conflictsOf(next.outcome);
+  // a dimension that clashes can be added as read-only instead (`in_3488` question 19); and a read-only one that is locked is a new dimension as far as clashing goes
+  const dim = opts.trial ? null : dimensionAdded(c);
+  const readOnly = dim ? asReadOnly(s.history.scene, dim) : null;
+  const locking = c.type === "setRelationValue" && c.locked === true && s.history.scene.relations.some((r) => r.id === c.id && r.driven) ? c.id : null;
   // a constraint that the others already make true is said, and not kept: kept, it only blocks the next ordinary edit with a refusal that names things the person did not touch (`constraints-09`, `in_2590`)
-  if (c.type === "addRelation" && !opts.trial) {
+  const added = c.type === "addRelation" ? c.relation.id : dim?.id ?? locking;
+  if (added && !opts.trial) {
     const redundantNow = next.outcome.solve.planes.flatMap((p) => p.redundant);
     const redundantBefore = s.outcome.solve.planes.flatMap((p) => p.redundant);
-    if (redundantNow.includes(c.relation.id) && !redundantBefore.includes(c.relation.id) && !after.planes.length) return { ...s, message: `already true of this sketch (other constraints make it so), so it was not added`, already: undefined, conflict: null };
+    if (redundantNow.includes(added) && !redundantBefore.includes(added) && !after.planes.length) return { ...s, message: locking ? `other constraints already set it, so it stays read-only` : `already true of this sketch (other constraints make it so), so it was not added`, already: undefined, conflict: readOnly || locking ? { culprits: locking ? [locking] : [], victims: impliedBy(next.history.scene, added), ...(readOnly ? { readOnly } : { implied: true as const }) } : null };
   }
   const fresh = after.planes.filter((p) => !before.planes.includes(p));
   if (fresh.length) {
@@ -555,11 +592,11 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
     const fresher = after.ids.filter((id) => !culprits.includes(id) && !before.ids.includes(id));
     const all = fresher.length ? fresher : after.ids.filter((id) => !culprits.includes(id)); // (a sketch that was already in conflict moves to a new plane with the body: its conflicting constraints are named all the same, `in_1045`)
     const victims = opts.trial ? all : fewest(s, c, all, opts); // (only what must go to make it, not all that are in the conflict, `constraints-02`, `in_2590`)
-    return { ...s, message: !victims.length ? "that cannot be done without breaking other constraints" : victims.length === 1 ? `that cannot be done without breaking other constraints: ${wordsOf(s.history.scene, victims)} holds what it would move` : `that cannot be done without breaking other constraints: ${wordsOf(s.history.scene, victims)} hold what it would move`, conflict: { culprits, victims, ...(victims.length ? { retry: c } : {}) } };
+    return { ...s, message: !victims.length ? "that cannot be done without breaking other constraints" : victims.length === 1 ? `that cannot be done without breaking other constraints: ${wordsOf(s.history.scene, victims)} holds what it would move` : `that cannot be done without breaking other constraints: ${wordsOf(s.history.scene, victims)} hold what it would move`, conflict: { culprits, victims, ...(victims.length ? { retry: c } : {}), ...(readOnly ? { readOnly } : {}) } };
   }
   // a move the solver quietly undid (a corner or circle held where it was by a constraint to something that stays) is refused the same way (`in_366`)
   const held = opts.ownHold ? [] : [...heldBy(s.history.scene, c, next.history.scene), ...heldRadius(s.history.scene, c, next.history.scene)];
-  if (held.length) return { ...s, message: held.length === 1 ? `that would break a constraint (${held.join(", ")}): delete it to go on` : `that would break constraints (${held.join(", ")}): delete them to go on`, conflict: { culprits: [], victims: held, retry: c } };
+  if (held.length) return { ...s, message: held.length === 1 ? `that would break a constraint (${kindsOf(s.history.scene, held)}): delete it to go on` : `that would break constraints (${kindsOf(s.history.scene, held)}): delete them to go on`, conflict: { culprits: [], victims: held, retry: c, ...(readOnly ? { readOnly } : {}) } };
   // a constraint to an edge of the body that the change took away, with no edge that looks like it: said, and the constraint flashes; the change stays (`in_309`)
   // (not one of a sketch the step used up, to a corner the step itself took away: a corner drawn on the body's corner is tied to it, `in_310`, and the cut made from it then flashed that tie red, `in_2031`; it holds nothing and says nothing)
   const spent = usedBySteps(next.history.scene);
@@ -609,7 +646,7 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
   const said = steps.map((id) => now[id]).find((n) => !!n) ?? (next.outcome.kernel?.stale ? undefined : Object.entries(now).find(([id, n]) => !!n && was[id] !== n)?.[1]); // (a step made in a way that is worth saying: a fillet with the edges at its corner, `in_379`; or one that is unsure)
   if (said && !late) return { ...next, conflict: null, checkSeats: undefined, message: said };
   // (a second change made while the first is still awaited: the part answer already knows what the first left out, so what the whole answer is compared with stays as it was before both, and it is still said)
-  const awaited = late && s.checkSteps ? { outcome: { ...next.outcome, skipped: s.outcome.skipped, notes: s.outcome.notes, doubts: s.outcome.doubts } } : {};
+  const awaited = late && s.checkSteps ? { outcome: { ...next.outcome, skipped: s.outcome.skipped, notes: s.outcome.notes, doubts: s.outcome.doubts, marks: s.outcome.marks } } : {};
   return { ...next, ...awaited, conflict: null, checkSteps: late ? steps : undefined, fallback: late ? opts.fallback : undefined, checkSeats: next.outcome.kernel?.stale && seats.length ? seats : undefined };
 }
 /**
@@ -637,7 +674,7 @@ function refreshed(s: Session): Session {
   snapshots[h.cursor] = scene;
   const derived = withHistory(s, { ...h, scene, snapshots }, s.message);
   // a part answer (the shape before its section cut, or some of the parts) already knows what was left out and made another way: what the whole answer is compared with stays as it was before the change, so it is still said
-  const now = derived.outcome.kernel?.stale && s.checkSteps ? { ...derived, outcome: { ...derived.outcome, skipped: s.outcome.skipped, notes: s.outcome.notes, doubts: s.outcome.doubts } } : derived;
+  const now = derived.outcome.kernel?.stale && s.checkSteps ? { ...derived, outcome: { ...derived.outcome, skipped: s.outcome.skipped, notes: s.outcome.notes, doubts: s.outcome.doubts, marks: s.outcome.marks } } : derived;
   // the answer for the last step has come and it could not be made: it is taken back (it was shown before the answer came), and the reason says why
   const failed = !now.outcome.kernel?.stale ? (s.checkSteps ?? []).find((id) => now.outcome.errors[id] || now.outcome.skipped?.[id]) : undefined;
   // the change the answer is about is the thing last done. At the end of the history that is the last command of the list, or, after a number of an earlier step was changed by its pencil (the model is back at the
@@ -658,7 +695,7 @@ function refreshed(s: Session): Session {
       if (corner ? made.history.scene.steps.length > back.history.scene.steps.length : !made.message) return { ...made, message: corner ? made.message ?? "the kernel could not round that edge alone: it was made together with the edges that meet it at a corner" : "the step that made this face could not take that size: a push / pull was added instead" };
     }
     // (a step that was there before the change, which the change left unable to be made, is named: the answer that comes late, as it does in the page, said only the kernel's reason, `in_2689`, `change-kernel-words-on-refused-sketch-edit`)
-    const was = back.history.scene.steps.find((x) => x.id === failed), why = plainError(now.outcome.errors[failed] ?? now.outcome.skipped?.[failed]) ?? "that could not be made";
+    const was = back.history.scene.steps.find((x) => x.id === failed), why = plainError(now.outcome.errors[failed] ?? now.outcome.skipped?.[failed], back.history.scene) ?? "that could not be made";
     return { ...back, message: was ? `${back.history.scene.names?.[was.id] ?? stepLabel(was)} could not be made with this change: ${why}` : why, conflict: stepProblem(back, now, failed) ?? back.conflict };
   }
   const fresh = !now.outcome.kernel?.stale;
@@ -755,5 +792,5 @@ export function previewRefusal(s: Session, c: Command, shown: { scene: Scene; ou
   const after = conflictsOf(shown.outcome);
   const broken = after.planes.some((p) => !before.planes.includes(p)) ? after.ids.filter((id) => !relationsOf(c).includes(id) && !before.ids.includes(id)) : [];
   const held = broken.length ? broken : heldBy(s.history.scene, c, shown.scene);
-  return held.length ? { why: held.length === 1 ? `that would break a constraint (${held.join(", ")})` : `that would break constraints (${held.join(", ")})`, ids: held } : null;
+  return held.length ? { why: held.length === 1 ? `that would break a constraint (${kindsOf(s.history.scene, held)})` : `that would break constraints (${kindsOf(s.history.scene, held)})`, ids: held } : null;
 }

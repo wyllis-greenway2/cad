@@ -1,8 +1,10 @@
 // What to draw for the current state: one plain description the view, the chip, the badges and the controls draw from. All the decisions about what is shown
 // (the big axes or the compass, which plane's grid, whether badges give way to a tool or operation) are made here, so the UI only draws.
+import { liveLength } from "../shared/units.ts";
 import { faceWithClearance, meshWithClearances, sceneWithClearances } from "./fitview.ts";
 import { fitGhosts, fitPreview, type FitGhost } from "./fits.ts";
 import { plainError, brokenError, canRepick } from "./stepwords.ts";
+import { offerKeep } from "./keep.ts";
 import { repickOf, offerRepick, BARE, type Repick } from "./repick.ts";
 import { canRedoOn } from "../operation/history.ts";
 import { keywayOf } from "./keywaymesh.ts";
@@ -19,7 +21,7 @@ import type { Panel } from "./panels.ts";
 import { stepOfSelection } from "./facestep.ts";
 import { drawnApart, explodeMoves, splitOfBody } from "./explode.ts";
 import { screwAndHole } from "./screwin.ts";
-import { splitView, type SplitPanel, type SplitPlanes } from "./splitscreen.ts";
+import { splitView, type SplitPanel, type SplitShape } from "./splitscreen.ts";
 import { SCREW_ID, explodeHandles, isolatedNow, whyNoIsolate } from "./control/assembly.ts";
 import type { Vec3 } from "../math/vec.ts";
 import type { Scene } from "../operation/scene.ts";
@@ -263,7 +265,7 @@ export interface Frame {
   /** the screen is open (its panel may be put away), and whether the model has changed since its pieces were cut */
   splitting?: { stale: boolean };
   /** the cut planes over the whole part, to be dragged */
-  splitPlanes?: SplitPlanes | null;
+  splitPlanes?: SplitShape[] | null;
   /** whole bodies are selected and Isolate would hide others: the bar has its button (`in_3095`) */
   canIsolate: boolean;
   /** the constraints of the selected parts, each with the spot it is shown at (on the line, at the vertex, between the lines, at the angle) */
@@ -291,7 +293,7 @@ export interface Frame {
   /** nothing of the model is in view: the Reset camera button is offered (`in_303`) */
   resetView: boolean;
   /** a change refused for the constraints it would break, while it flashes: the button that deletes them and goes on (`in_366`) */
-  refusal: { text: string; button: string; /** the constraint it stands beside */ beside: string; /** a second button: "Move the mated bodies with it" (`in_2691` question 18 b) */ second?: string } | null;
+  refusal: { text: string; button: string; /** the constraint it stands beside */ beside: string; /** a second button: "Move the mated bodies with it" (`in_2691` question 18 b), or "Add as read-only" */ second?: string; /** which of the two buttons is "Add as read-only" (`in_3488` question 19) */ readOnly?: "button" | "second" } | null;
   /** every option of the operation bar, in order (`in_664`) */
   options: Option[];
   /** a fillet of one edge: the same size all along, or a size at each end (`in_406`) */
@@ -575,7 +577,7 @@ function operationResult(s: AppState): { scene: Scene; outcome: CompileOutcome }
   const refused = !stillBad && value ? (putBack ? { why: "the constraints on the sketch would put it back", ids: putBack } : previewRefusal(base, cmd, value)) : null; // (a move the solver would undo: what is there stays, and the constraint is named, `in_366`)
   previewHeld = refused?.ids ?? [];
   previewOf = opKey(s.op);
-  if (stillBad) { previewProblem = plainError(stillBad[1])!; value = null; } else if (refused) { previewProblem = refused.why; value = null; } else previewProblem = null;
+  if (stillBad) { previewProblem = plainError(stillBad[1], sceneOf(s.session))!; value = null; } else if (refused) { previewProblem = refused.why; value = null; } else previewProblem = null;
   const saidBefore = saidOf(base.outcome);
   previewNote = value && !stillBad ? (Object.entries(saidOf(value.outcome)).filter(([id, n]) => saidBefore[id] !== n).at(-1)?.[1] ?? cornered) || null : null; // (what the kernel says it did to make the round, as the commit says it: the edges that meet it were rounded with it, `in_379`)
   memo = { history: s.session.history, outcome: s.session.outcome, key, value };
@@ -869,7 +871,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     amber: [...new Set([...s.bodySnap.map((b) => b.target).filter((r) => r in sc.parts), ...(s.op?.kind === "loft" ? loftStarts(sceneOf(s.session), s.op) : []), ...(s.op?.kind === "sweep" ? sweepStart(sceneOf(s.session), s.op) : []), ...(pointed ? (pointedBodies ? pointedBodies.to : (pointed.kind ?? pointed.id).startsWith("align:") ? (pointed.parts ?? []).slice(1) : pointed.parts ?? []).filter((r) => r in sc.parts) : []), /* (an offer pointed at: what it would tie, `in_1908`; an alignment of bodies: only what the body is aligned to, the body that moves is the ghost, `dec_body_alignment` section 4 rule 5) */ ...variableStart(sceneOf(s.op?.made ? undone(s.session) : s.session), s.op), ...[...(s.tool?.hints ?? []), ...(s.dragHint?.hints ?? []), ...(s.tool && s.tool.points.length === 2 ? (s.tool.ends ?? []).flat() : [])].flatMap((h) => h.ref ? [h.ref] : [])])], red: { refs: flash?.parts ?? [], alpha: flash ? 1 - flash.t : 0 }, green: { refs: flash?.greenParts ?? [], alpha: flash ? 1 - flash.t : 0 }, temp: s.repeat && !s.op ? temporaryParts(sceneOf(s.session), sc) : [], spread: s.spread },
     preview: faint ? { ...(previewNow ?? { segments: [], circle: null, cursor: null }), faint } : previewNow, // (the line and its two spots show only while the arrow is taken or its number is being typed, `in_2064`)  (the picture itself moves now: the thin rings that stood in for it are not needed)
     entry: asReference(unheld(s, inUnits(movingOp || (shownOp && !s.tool && hasGizmo(shownOp.kind) && !numberShown && !oneArrow) ? null : entryWhere(entryOf(sc, s.tool, shownOp, sceneOf(s.session)), s, gizmo, shownOp))), !!fitted),
-    fitMarks: fitted ? { reference: fitted.reference, clearance: fitted.clearance, value: inUnits({ fields: [{ label: "Clearance", value: String(Math.round(fitted.size * 100) / 100), active: false, typed: false }], unit: "mm" })!.fields[0]!.value } : null,
+    fitMarks: fitted ? { reference: fitted.reference, clearance: fitted.clearance, value: inUnits({ fields: [{ label: "Clearance", value: liveLength(fitted.size), active: false, typed: false }], unit: "mm" })!.fields[0]!.value } : null,
     entries: (s.moverSphere && moverOp(s) && !s.tool && gizmo ? moverPlaceEntries(gizmo, moverOp(s)!.frame, orbShow(s, now), s.lockAxes, s.orbRef, moverOp(s)!.kind === "scale") : shownOp?.kind === "edge" && !s.tool && numberShown && stationEntries(shownOp, gizmo).length ? stationEntries(shownOp, gizmo) : shownOp?.kind === "revolve" && !s.tool ? withAngle(revolveEntries(shownOp, gizmo, s.drag && "handle" in s.drag ? s.drag.handle.id : s.handleSel, s.orbRef), s.drag && "handle" in s.drag ? s.drag.handle.id : s.handleSel, entryWhere(entryOf(sc, s.tool, shownOp, sceneOf(s.session)), s, gizmo, shownOp)) : shownOp?.kind === "loft" && !s.tool ? loftEntries(sceneOf(s.session), shownOp) : shownOp?.kind === "mirror" ? mirrorEntries(shownOp, gizmo)  : shownOp?.kind === "scale" && shownOp.axes ? scaleEntries(shownOp, gizmo) : s.repeat && !s.op ? repeatEntries(liveRepeat(sceneOf(s.session), s.repeat), gizmo, s.cam, s.repeat.chosen ?? null) : movingOp && (numberShown || s.lockAxes.length > 0) ? moveEntries(s.handleSel?.startsWith("move:") ? { ...movingOp, axis: "xyz".indexOf(s.handleSel[5]!) as 0 | 1 | 2 } : movingOp, gizmo, moveOffset(sceneOf(s.session), movingOp), s.lockAxes) : []).map((e) => unheld(s, inUnits(e))!),
     helper: null, // (the words of the repeat arrow are the bar's, `in_2814`)
     fadeHold: (!!s.drag && "handle" in s.drag) || !!s.op, /* (an operation still open keeps its sketch as it was: it is put away when the operation is closed, not when the step first shows, `in_2196`) */
@@ -885,11 +887,11 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     box: s.box ? { ...s.box, touching: crossing(s.box) } : null,
     avoid: busy || !annotationsPresent ? { segs: [], pts: [] } : avoidOf(sc),
     hint: s.tool?.hints?.length && s.tool.cursor ? { kinds: s.tool.hints.map((h) => h.kind), at: s.tool.cursor } : s.dragHint?.hints.some((h) => settings.sketch.autoConstraints[h.kind]) || s.dragHint?.made?.length ? { kinds: [...s.dragHint.hints.filter((h) => settings.sketch.autoConstraints[h.kind]).map((h) => h.kind), ...(s.dragHint.made ?? [])], at: s.dragHint.at } : null, // (the guides' constraints a move made, Same height and Same position across, are marked with them, `in_2706`) (a drag's snaps are the amber offers on the parts, above; the mark by the pointer is only for a line that is not there yet, and for the kinds set in Settings to make their constraints themselves, `dec_auto_constraint_toggles`)
-    panel: markIsolated(madeStep(litStep(offerRepick(markUnsure(panelOf(s.panel, s.panel === "fits" ? fitPreview(sceneOf(s.session), s.fitting) : sceneOf(s.session), sel, { ...panelErrors(s) /* (in plain words whatever else is marked, `in_2689`, `change-broken-step-gives-no-reason-and-no-repair`: with no round left out the rows had the kernel's own words) */, ...Object.fromEntries(Object.entries(s.session.outcome.skipped ?? {}).map(([k, why]) => [k, canRepick(s.session.history, k) ? `left out, the model goes on without it: ${plainError(why)}. Press Pick again, or delete this row` : `left out, the model goes on without it: ${plainError(why)}. Select its edge and make it again, or delete this row`])) } /* (a round a pull left with no edge to be made on, `in_2050`) */, s.showSketch, s.session.history, s.stepEdit, s.sketchOn ? s.session.sketchNow?.id ?? null : null, s.fitting), sceneOf(s.session), s.session.outcome.doubts), s.session), s.stepSel && cutHead(sceneOf(s.session), s.stepSel), s.rowFlash?.ids.map((id) => cutHead(sceneOf(s.session), id))), s.panel === "history" && !s.stepSel ? ((id) => id && cutHead(sceneOf(s.session), id))(madeNow(s)?.step ?? null) : null), sceneOf(s.session), isolatedNow(s).length > 0),
+    panel: markIsolated(madeStep(litStep(offerKeep(offerRepick(markUnsure(panelOf(s.panel, s.panel === "fits" ? fitPreview(sceneOf(s.session), s.fitting) : sceneOf(s.session), sel, { ...panelErrors(s) /* (in plain words whatever else is marked, `in_2689`, `change-broken-step-gives-no-reason-and-no-repair`: with no round left out the rows had the kernel's own words) */, ...Object.fromEntries(Object.entries(s.session.outcome.skipped ?? {}).map(([k, why]) => [k, canRepick(s.session.history, k) ? `left out, the model goes on without it: ${plainError(why, sceneOf(s.session))}. Press Pick again, or delete this row` : `left out, the model goes on without it: ${plainError(why, sceneOf(s.session))}. Select its edge and make it again, or delete this row`])) } /* (a round a pull left with no edge to be made on, `in_2050`) */, s.showSketch, s.session.history, s.stepEdit, s.sketchOn ? s.session.sketchNow?.id ?? null : null, s.fitting), sceneOf(s.session), s.session.outcome.doubts), s.session), s.session), s.stepSel && cutHead(sceneOf(s.session), s.stepSel), s.rowFlash?.ids.map((id) => cutHead(sceneOf(s.session), id))), s.panel === "history" && !s.stepSel ? ((id) => id && cutHead(sceneOf(s.session), id))(madeNow(s)?.step ?? null) : null), sceneOf(s.session), isolatedNow(s).length > 0),
     isolated: isolatedNow(s).length > 0,
-    annotations: busy ? [...withFlashed([], sc, refusedNow(s.op) || (flash?.t === 0 && (gpu?.blocked?.length || (s.op && previewHeld.length))) ? flash : null), ...(recentOne.length ? offerAnnotations(sc, [], recentOne, null, recentAlpha) : []), ...(locks.length ? offerAnnotations(sc, [], locks, null) : [])] : withDimArrows([...withFlashed(shownConstraints(s, sc, sel), sc, flash), ...(s.tape ? tapeAnnotations(sc, sel) : []), ...(offerSpot && offeredShown.length ? offerAnnotations(sc, sel, offeredShown, offerSpot) : []), ...(locks.length ? offerAnnotations(sc, [], locks, null) : []), ...(recentOne.length ? offerAnnotations(sc, [], recentOne, null, recentAlpha) : []), ...(heldOne.length ? offerAnnotations(sc, [], heldOne, null) : [])], (a) => a.open || a.id === s.hoverMark || !!a.always /* (the detailed display: every locked dimension of the open sketch has its line and its witness lines, `dec_detailed_display`) */ || !!s.bubbleShift[a.id] /* (a bubble taken away from its line keeps its dimension line, `constraints-12`) */ || (touch && a.relationId === null) /* (a finger: the measurement of what is selected shows its arrow as it stands, for it has nothing to tap open; a locked number shows it once tapped) */, nearTolMm(s.cam) / settings.sketch.snapPx, basis(s.cam).forward, (id) => { const by = s.bubbleShift[id]; if (!by) return null; const { right, up } = basis(s.cam), k = nearTolMm(s.cam) / settings.sketch.snapPx; return [(right[0] * by[0] - up[0] * by[1]) * k, (right[1] * by[0] - up[1] * by[1]) * k, (right[2] * by[0] - up[2] * by[1]) * k]; }),
+    annotations: busy ? [...withFlashed([], sc, refusedNow(s.op) || (flash?.t === 0 && (gpu?.blocked?.length || (s.op && previewHeld.length))) ? flash : null), ...(recentOne.length ? offerAnnotations(sc, [], recentOne, null, recentAlpha) : []), ...(locks.length ? offerAnnotations(sc, [], locks, null) : [])] : withDimArrows([...withClash(withFlashed(shownConstraints(s, sc, sel), sc, flash), sc, outcome, !!s.sketchOn), ...(s.tape ? tapeAnnotations(sc, sel) : []), ...(offerSpot && offeredShown.length ? offerAnnotations(sc, sel, offeredShown, offerSpot) : []), ...(locks.length ? offerAnnotations(sc, [], locks, null) : []), ...(recentOne.length ? offerAnnotations(sc, [], recentOne, null, recentAlpha) : []), ...(heldOne.length ? offerAnnotations(sc, [], heldOne, null) : [])], (a) => a.open || a.id === s.hoverMark || !!a.always /* (the detailed display: every locked dimension of the open sketch has its line and its witness lines, `dec_detailed_display`) */ || !!s.bubbleShift[a.id] /* (a bubble taken away from its line keeps its dimension line, `constraints-12`) */ || (touch && a.relationId === null) /* (a finger: the measurement of what is selected shows its arrow as it stands, for it has nothing to tap open; a locked number shows it once tapped) */, nearTolMm(s.cam) / settings.sketch.snapPx, basis(s.cam).forward, (id) => { const by = s.bubbleShift[id]; if (!by) return null; const { right, up } = basis(s.cam), k = nearTolMm(s.cam) / settings.sketch.snapPx; return [(right[0] * by[0] - up[0] * by[1]) * k, (right[1] * by[0] - up[1] * by[1]) * k, (right[2] * by[0] - up[2] * by[1]) * k]; }),
     flash,
-    refusal: flash && (s.flash?.victims.length || s.flash?.soften?.length) ? { text: "", /* (no words: the constraint flashes red, beside it is the button, `in_1199`) */ beside: s.flash.victims[0] ?? s.flash.soften![0]!, button: (s.flash.victims.length + (s.flash.soften?.length ?? 0)) === 1 ? (s.flash.retry ? "Delete constraint to proceed" : "Delete constraint") : s.flash.retry ? "Delete constraints to proceed" : "Delete constraints", ...(s.flash.together ? { second: "Move the mated bodies with it" } : {}) } : null, // (`inv_constraint_uniformity`: a constraint that is violated always flashes and always offers to be deleted: with the change that was refused to go on with, or alone when the change stays)
+    refusal: flash && s.flash ? refusalOf(s.flash) : null, // (`inv_constraint_uniformity`: a constraint that is violated always flashes and always offers to be deleted: with the change that was refused to go on with, or alone when the change stays)
     grid: gp && settings.grid.show ? gridFor(s.cam, gp, size.w, size.h) : null, // on: the world plane that is on always has its grid (`in_190`)
     suggest: barSuggest,
     cut: s.cut ? { parts: cutParts(sceneOf(s.session), s.cut) } : null, // (the bodies as they are, not as the preview of the cut shows them)
@@ -987,6 +989,23 @@ function barFacts(s: AppState, sc: Scene, sel: readonly Ref[], selBodies: Readon
   const cons = constructionOf(sc, sel);
   const textRec = textOfSelection(sc, sel), textAt = textRec ? textAnchor(sc, textRec) : null; // (a text is selected: its pencil is in the row, `dec_feature_text`)
   return { cut: cutOf && cutAt ? { step: cutOf.step, both: cutOf.both, at: cutAt, ...(cutOf.through ? { through: cutOf.through } : {}) } : null, construction: cons ? { on: cons.on, at: cons.at } : null, text: textAt ? { at: textAt } : null, bodies, play: drives ? { body: bodies[0]!.ref, playing: !!s.motion && s.motion.body === drives && s.motion.playing } : null, consFor: s.consFor, consOn: s.bodyConstraints, face: sel.length === 1 && sc.parts[sel[0]!]?.kind === "plane" && sc.parts[sel[0]!]?.origin === "body" ? sel[0]! : null, gear: gear ? { part: gear.part, at: gear.at, items: gear.items } : null };
+}
+/** The buttons beside the constraint that flashes (no words: it is red, `in_1199`). A clashing dimension also offers to be added as read-only (`in_3488` question 19); one that is only implied offers that alone. */
+function refusalOf(f: NonNullable<AppState["flash"]>): Frame["refusal"] {
+  const n = f.victims.length + (f.soften?.length ?? 0);
+  const beside = f.victims[0] ?? f.soften?.[0] ?? "";
+  if (f.readOnly && !f.retry) return { text: "", beside, button: "Add as read-only", readOnly: "button" };
+  if (!n || f.implied) return null;
+  return { text: "", beside, button: n === 1 ? (f.retry ? "Delete constraint to proceed" : "Delete constraint") : f.retry ? "Delete constraints to proceed" : "Delete constraints", ...(f.readOnly ? { second: "Add as read-only", readOnly: "second" as const } : f.together ? { second: "Move the mated bodies with it" } : {}) };
+}
+/** The relations of a sketch that cannot all hold, as the solver says (`in_3488` question 19: they are red). */
+const clashingIds = (o: CompileOutcome): string[] => o.solve.planes.flatMap((p) => (p.status === "conflict" ? p.conflicts : []));
+/** Marks the bubbles of what clashes; with a sketch open they are shown with nothing selected too. */
+function withClash(list: Annotation[], sc: Scene, o: CompileOutcome, open: boolean): Annotation[] {
+  const ids = new Set(clashingIds(o));
+  if (!ids.size) return list;
+  const have = new Set(list.map((a) => a.id));
+  return [...list, ...(open ? annotationsOf(sc, [...ids]).filter((a) => !have.has(a.id)) : [])].map((a) => (a.relationId && ids.has(a.relationId) ? { ...a, clash: true as const } : a));
 }
 const withFlashed = (list: Annotation[], sc: Scene, flash: FlashFrame | null): Annotation[] => {
   if (!flash) return list;
@@ -1381,11 +1400,11 @@ function flatFace(s: AppState): { tris: number[]; rim: [Vec3, Vec3][] } | null {
 /** The way out when a pull of a face is refused and the face was made by an extrusion whose number can still be changed (`in_2689`, `change-boss-height-by-its-face-refused-after-chamfer`: the refusal did not point to the History pencil, which does the same change). */
 const madeByWords = (sc: Scene, op: Op): string => { const st = op.madeBy ? sc.steps.find((x) => x.id === op.madeBy) : undefined; return st ? `. The step that made this face can still be changed: in History, the pencil on "${stepLabel(st)}"` : ""; };
 /** What the bottom bar says of a step that stands broken, in the words of its row (`brokenError`); nothing when none does. */
-const firstBroken = (s: AppState, errors: Record<string, string>): string | undefined => { const bad = Object.entries(errors)[0]; return bad && brokenError(bad[1], canRepick(s.session.history, bad[0])); };
+const firstBroken = (s: AppState, errors: Record<string, string>): string | undefined => { const bad = Object.entries(errors)[0]; return bad && brokenError(bad[1], canRepick(s.session.history, bad[0]), s.session.history.scene); };
 /** The errors the History shows: the steps', and the sketches a face left behind. */
 /** The last thing said of a step while an operation is open (a note under `sk:` is of a sketch no step is made from: said by the change that brought it, not over another operation). */
 const stepNote = (notes: Record<string, string>): string | undefined => Object.entries(notes).filter(([id]) => !id.startsWith("sk:")).at(-1)?.[1];
-const panelErrors = (s: AppState): Record<string, string> => ({ ...Object.fromEntries(Object.entries(s.session.outcome.errors).map(([k, v]) => [k, brokenError(v, canRepick(s.session.history, k)) ?? v])), ...Object.fromEntries(Object.entries(s.session.outcome.adrift ?? {}).map(([k, how]) => [`sk:${k}`, how === "gone" ? "the face it was drawn on is gone: it stays where it was drawn" : how === "split" ? "the face it was drawn on is in pieces that are not level: it stays where it was drawn" : "the face it was drawn on faces another way now: it stays where it was drawn"])) });
+const panelErrors = (s: AppState): Record<string, string> => ({ ...Object.fromEntries(Object.entries(s.session.outcome.errors).map(([k, v]) => [k, brokenError(v, canRepick(s.session.history, k), s.session.history.scene) ?? v])), ...Object.fromEntries(Object.entries(s.session.outcome.adrift ?? {}).map(([k, how]) => [`sk:${k}`, how === "gone" ? "the face it was drawn on is gone: it stays where it was drawn" : how === "split" ? "the face it was drawn on is in pieces that are not level: it stays where it was drawn" : "the face it was drawn on faces another way now: it stays where it was drawn"])) });
 function measureLine(op: Op | null, grab: AppState["grab"]): { line: [Vec3, Vec3]; cyl?: { center: Vec3; dir: Vec3; radius: number } } | null {
   if (!op || op.kind !== "pushpull") return null;
   if (op.measured && op.normal) return { line: [add(op.measured.from, scale(op.normal, valueOf(op) ?? 0)), op.measured.to] };

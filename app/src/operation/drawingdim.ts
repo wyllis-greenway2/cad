@@ -77,24 +77,33 @@ export function pickAt(d: Drawing, lines: Record<string, ViewPieces>, p: readonl
   return best;
 }
 // ---- finding a thing again ----
-function resolveRef(r: DimRef, g: Geo, tol: number): DimRef | null {
-  if (r.k === "point") { let b: P | null = null, bd = tol; for (const p of g.points) { const dd = len(sub(p, r.p)); if (dd <= bd) { b = p; bd = dd; } } return b ? { k: "point", p: b } : null; }
-  if (r.k === "line") { let b: { a: P; b: P } | null = null, bd = tol; for (const l of g.lines) { const dd = Math.min(Math.max(len(sub(l.a, r.a)), len(sub(l.b, r.b))), Math.max(len(sub(l.a, r.b)), len(sub(l.b, r.a)))); if (dd <= bd) { b = l; bd = dd; } } return b ? { k: "line", a: b.a, b: b.b } : null; }
-  let b: Curve | null = null, bd = tol;
-  for (const c of g.curves) { if (c.full !== r.full) continue; const dd = len(sub(c.c, r.c)) + Math.abs(c.r - r.r); if (dd <= bd) { b = c; bd = dd; } }
-  return b ? { k: "curve", c: b.c, r: b.r, full: b.full } : null;
+/** `tie`: another thing fits about as well; `near`: another is comparably close, though the one taken fits better. */
+interface Found { ref: DimRef; tie: boolean; near: boolean }
+function resolveRef(r: DimRef, g: Geo, tol: number): Found | null {
+  const all: { ref: DimRef; d: number }[] = [];
+  if (r.k === "point") for (const p of g.points) all.push({ ref: { k: "point", p }, d: len(sub(p, r.p)) });
+  else if (r.k === "line") for (const l of g.lines) all.push({ ref: { k: "line", a: l.a, b: l.b }, d: Math.min(Math.max(len(sub(l.a, r.a)), len(sub(l.b, r.b))), Math.max(len(sub(l.a, r.b)), len(sub(l.b, r.a)))) });
+  else for (const c of g.curves) if (c.full === r.full) all.push({ ref: { k: "curve", c: c.c, r: c.r, full: c.full }, d: len(sub(c.c, r.c)) + Math.abs(c.r - r.r) });
+  let best: { ref: DimRef; d: number } | null = null;
+  for (const x of all) if (x.d <= tol && (!best || x.d <= best.d)) best = x;
+  if (!best) return null;
+  // (the same thing drawn twice, as the two rims of a hole seen along it, is one thing)
+  const same = (q: DimRef): boolean => q.k === "point" && best.ref.k === "point" ? len(sub(q.p, best.ref.p)) <= 1e-3 : q.k === "line" && best.ref.k === "line" ? Math.min(Math.max(len(sub(q.a, best.ref.a)), len(sub(q.b, best.ref.b))), Math.max(len(sub(q.a, best.ref.b)), len(sub(q.b, best.ref.a)))) <= 1e-3 : q.k === "curve" && best.ref.k === "curve" && len(sub(q.c, best.ref.c)) + Math.abs(q.r - best.ref.r) <= 1e-3;
+  const rival = (k: number): boolean => best.d > 1e-3 && all.some((x) => !same(x.ref) && x.d <= best.d * k);
+  // (how far the one taken has moved says nothing by itself: a size made larger moves it as far, `in_3487`)
+  return { ref: best.ref, tie: rival(1.2), near: rival(1.5) };
 }
-/** A dimension with its things found again in the views as they are now; `lost` when one is not there. */
-function resolveDim(m: Dimension, lines: Record<string, ViewPieces>, d: Drawing): { dim: Dimension; lost: boolean } {
+/** A dimension with its things found again in the views as they are now; `lost` when one is not there or two fit alike, `unsure` when another thing was nearly as close as the one taken. */
+function resolveDim(m: Dimension, lines: Record<string, ViewPieces>, d: Drawing): { dim: Dimension; lost: boolean; unsure: boolean } {
   const view = d.views.find((v) => v.id === m.view);
   const pieces = lines[m.view];
-  if (!view || !pieces || pieces.pending) return { dim: m, lost: false }; // (the views are not made yet: as it was)
+  if (!view || !pieces || pieces.pending) return { dim: m, lost: false, unsure: false }; // (the views are not made yet: as it was)
   const e = extentOf(pieces, view.hidden), tol = Math.max(0.5, e ? 0.1 * Math.hypot(e.max[0] - e.min[0], e.max[1] - e.min[1]) : 1);
   const g = geoOf(pieces, view.hidden);
   const a = resolveRef(m.a, g, tol), b = m.b ? resolveRef(m.b, g, tol) : null;
   // (two ends that were apart and are now found as one thing: one of them is gone and the other stood in for it)
-  if (!a || (m.b && !b) || (b && m.b && JSON.stringify(a) === JSON.stringify(b) && JSON.stringify(m.a) !== JSON.stringify(m.b))) return { dim: m, lost: true };
-  return { dim: { ...m, a, ...(b ? { b } : {}) }, lost: false };
+  if (!a || (m.b && !b) || a.tie || b?.tie || (b && m.b && JSON.stringify(a.ref) === JSON.stringify(b.ref) && JSON.stringify(m.a) !== JSON.stringify(m.b))) return { dim: m, lost: true, unsure: false };
+  return { dim: { ...m, a: a.ref, ...(b ? { b: b.ref } : {}) }, lost: false, unsure: a.near || !!b?.near };
 }
 
 // ---- what a dimension measures ----
@@ -256,22 +265,33 @@ function noteMarks(n: Note, S: (q: readonly [number, number]) => P, o: Look, she
   return { ops, text: n.text, words, elbow, end, home, tips };
 }
 
-export interface DimItem { /** the view it is on (it moves with it) */ view: string; /** the dimension's or the note's id ("draft" for what is being set down) */ id: string; ops: Op[]; text: string; lost: boolean; words?: P; elbow?: P; end?: P; home?: P; tips?: P[]; line?: { a: P; b: P; k: number } }
+export interface DimItem { /** the view it is on (it moves with it) */ view: string; /** the dimension's or the note's id ("draft" for what is being set down) */ id: string; ops: Op[]; text: string; lost: boolean; /** another thing was nearly as close: a "?" stands after its number */ unsure?: boolean; words?: P; elbow?: P; end?: P; home?: P; tips?: P[]; line?: { a: P; b: P; k: number } }
 /**
  * The marks of every dimension and note of the drawing, `selected` in the teal; a dimension or a note being set down (`draft`, `noteDraft`: its place in sheet millimetres) faded. Under the third angle
  * (ANSI) the words of a dimension stay level; under the first (ISO) they lie along the dimension line.
  */
+/** The dimensions of a drawing whose numbers last stood with a "?" (for the ring's "Keep it", which has no views at hand). */
+const unsureDims = new WeakMap<Drawing, Set<string>>();
+export const dimensionUnsure = (d: Drawing, id: string): boolean => unsureDims.get(d)?.has(id) ?? false;
+/** "Keep it" on a dimension with a "?": the things it took are recorded as what it measures, so it is sure until another comes as near. A dimension that is lost or sure is left as it is. */
+export function withKept(d: Drawing, id: string, lines: Record<string, ViewPieces>): Drawing {
+  return { ...d, dims: (d.dims ?? []).map((m) => { if (m.id !== id) return m; const r = resolveDim(m, lines, d); return r.unsure && !r.lost ? r.dim : m; }) };
+}
 export function dimensionItems(d: Drawing, lines: Record<string, ViewPieces>, o: { selected?: string | null; draft?: { view: string; a: DimRef; b?: DimRef; at: P } | null; noteDraft?: { view: string; tip: [number, number]; more?: [number, number][]; at: P; text?: string } | null; /** the note whose words are in the box */ editing?: string | null; drag?: { id: string; at: P; elbow?: boolean } | null } = {}): DimItem[] {
   const placed = new Map(layout(d, lines).map((p) => [p.view.id, p]));
   const items: DimItem[] = [];
   const level = d.angle === "third", ink = inkOf(d), ik = { k: ink.text, w: ink.line, fmt: styleOf(d) }, sheet = sheetMm(d);
+  const doubted = new Set<string>();
+  unsureDims.set(d, doubted);
   for (const m0 of d.dims ?? []) {
     const p = placed.get(m0.view);
     if (!p) continue;
-    const { dim, lost } = resolveDim(m0, lines, d);
+    const { dim, lost, unsure } = resolveDim(m0, lines, d);
+    if (unsure) doubted.add(m0.id);
     const m = o.drag?.id === m0.id && !o.drag.elbow ? { ...dim, at: toView(p, o.drag.at) } : dim;
     const r = marksOf(m, p.view.scale, toSheet(p), { color: lost ? LOST : m0.id === o.selected ? TEAL : NOTE, level, ...ik }, o.drag?.id === m0.id && o.drag.elbow ? o.drag.at : undefined);
-    items.push({ ...r, view: m0.view, id: m0.id, text: lost ? "lost" : r.text, lost });
+    const ops = unsure ? r.ops.map((q): Op => (q.k === "text" ? { ...q, text: `${q.text} ?` } : q)) : r.ops;
+    items.push({ ...r, ops, view: m0.view, id: m0.id, text: lost ? "lost" : unsure ? `${r.text} ?` : r.text, lost, ...(unsure ? { unsure } : {}) });
   }
   for (const n0 of d.notes ?? []) {
     const p = placed.get(n0.view);

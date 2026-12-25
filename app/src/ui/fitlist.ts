@@ -7,6 +7,7 @@ import { plainField } from "./plainfield.ts";
 import { iconSvg } from "./icons.ts";
 import { C, CONTROL, PAD, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, lineOf } from "../shared/style.ts";
 import { t } from "../shared/i18n.ts";
+import { exprTyped } from "../shared/units.ts";
 
 export interface FitData {
   lines: { label: string; value: string }[];
@@ -15,7 +16,7 @@ export interface FitData {
   grouped: boolean;
   cleared: boolean;
   groupRows: { name: string; faces: number; active: boolean }[];
-  clearanceRows: { name: string; label: string; expr: string; own: boolean; active: boolean }[];
+  clearanceRows: { name: string; label: string; expr: string; shown: string; unit: string; own: boolean; active: boolean }[];
 }
 export interface FitListHandlers { fit(op: string, name?: string): void; row(id: string, act: "select" | "remove"): void; rename(id: string, name: string): void; param(name: string, expr: string): void }
 
@@ -55,17 +56,26 @@ function dropdown(key: "groups" | "clearances", face: readonly HTMLElement[], ro
 /** the number of a clearance, typed where it stands; a parameter that is not yet a clearance is only shown */
 function valueBox(c: FitData["clearanceRows"][number], h: FitListHandlers): HTMLInputElement {
   const value = document.createElement("input");
-  value.type = "text"; value.value = c.expr; plainField(value, "text");
+  value.type = "text"; value.value = c.shown; plainField(value, "text");
   value.title = "the number, or a formula of other parameters";
   value.readOnly = !c.own;
   value.style.cssText = fieldCss({}, `width:${COARSE ? 64 : 56}px;flex:none;padding:${PAD.label};border-radius:${RADIUS.small};font:${fontOf("body")}${c.own ? "" : `;color:${C.faded}`}`);
   if (c.own) {
-    const commit = (): void => { const to = value.value.trim(); if (to && to !== c.expr) h.param(c.name, to); };
+    const commit = (): void => { const to = value.value.trim(); if (to && to !== c.shown) h.param(c.name, exprTyped(to)); };
     value.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") { commit(); value.blur(); } });
     value.addEventListener("change", commit);
     for (const kind of ["click", "pointerdown"] as const) value.addEventListener(kind, (e) => e.stopPropagation());
   }
   return value;
+}
+
+/** the unit after a clearance's box, while inches are in use */
+function unitOf(c: FitData["clearanceRows"][number]): HTMLElement[] {
+  if (!c.unit) return [];
+  const u = document.createElement("span");
+  u.textContent = c.unit;
+  u.style.cssText = `flex:none;color:${C.faded};font-size:${TEXT_SIZE.small}`;
+  return [u];
 }
 
 /** how far each list was scrolled, kept over the panel being drawn again */
@@ -155,14 +165,14 @@ export function fitLists(fit: FitData, h: FitListHandlers): HTMLDivElement {
   for (const c of fit.clearanceRows) {
     const id = `fitc:${c.name}`;
     const row = rowOf(c.active, choose(() => h.row(id, "select")));
-    row.append(valueBox(c, h), nameOf(c.label, c.own ? (to) => h.rename(id, to) : null));
+    row.append(valueBox(c, h), ...unitOf(c), nameOf(c.label, c.own ? (to) => h.rename(id, to) : null));
     if (c.own) row.appendChild(trash(() => h.row(id, "remove")));
     clearances.appendChild(row);
   }
   clearances.appendChild(socket("+ New clearance", choose(() => h.fit("newClearance"))));
 
   const group = fit.groupRows.find((g) => g.active), clearance = fit.clearanceRows.find((c) => c.active);
-  const chosen = clearance ? [valueBox(clearance, h), nameOf(clearance.label, null)] : [nameOf("No clearance", null)];
+  const chosen = clearance ? [valueBox(clearance, h), ...unitOf(clearance), nameOf(clearance.label, null)] : [nameOf("No clearance", null)];
   if (clearance?.own && fit.focus === clearance.name) { const value = chosen[0] as HTMLInputElement; queueMicrotask(() => { value.focus(); value.select(); }); } // (a new one: its number is typed at once)
   box.append(sectionTitle("Group"), dropdown("groups", [nameOf(group?.name ?? "No group", null)], groups), sectionTitle("Clearance"), dropdown("clearances", chosen, clearances));
   for (const l of fit.lines) {

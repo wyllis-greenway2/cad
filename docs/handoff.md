@@ -10989,3 +10989,70 @@ The comparison of restored parts with their originals, finished (7 shapes, 23 li
 
 ## Handoff 3036
 `in_3477`: the splitter rebuilt round draggable cut planes (`dec_split_screen`): one largest size, − / + per direction, grips, Cut and Move cuts. **Run, as the owner asked:** typecheck, layers, check_i18n, check_words, check_docs, and browser scripts on `npm run dev` with cylinders: open, drag to the limit, Cut, add and remove planes, model changed then Update split, Export pieces (STL read back: pieces and dowels only), the split kept through the project text. Fixed from them: a saved split could lose its cut if opened before the model was worked out; export included the part. **Not checked:** restoring after a page reload, a touch screen, a mesh or imported part, many pieces. Dowels stay 5 mm and look tiny on a large part. **Next:** the owner tries it.
+
+## Handoff 3037 — 2026-12-25
+
+`in_3478`: checked what trim and box users actually need; both rated too hopefully before (note in `niche_rivals.md`). No app code, no tests; `check_docs` run.
+
+## Handoff 3038 — 2026-12-25
+
+`in_3479`: the Original arrow is gone; the number bubble stands as usual and only Clearance has an arrow (`ui/fitbubbles.ts`, `main.ts`). Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
+
+## Handoff 3039
+`in_3480`: pie-slice cuts in the splitter (`dec_split_screen`; `splitSlices` in the interpreter, `splitscreen.ts`). **Run:** typecheck, layers, check_i18n, check_words, check_docs, and a browser script on two cylinders: slices, turn, core, 6 and 8 slices, axis X, back to flat planes, each cut with dowels, no errors. Found and fixed: axis across a tall cylinder gave 48 slices. **Not checked:** a part with a shaft hole or not round, export and Update split with slices, a touch screen. **Next:** the owner tries it.
+
+## Handoff 3040 — 2026-12-25
+
+The corner step of the last fix broke pulls on the restored tab washer; a corner is now moved only where it lands on all its surfaces. Rerun on the final code (node scripts, not the app): 36 of 37 meshes convert (the shaft coupler does not, as before; M64 not tried). Tab washer 0 differences. Remaining differences from the originals: screws, bearing and the filleted block and post, where mostly the restored part accepts a change the original refuses. Open, asked: an inward push of a fillet face past its radius removes the whole body, on drawn parts too.
+
+## Handoff 3041 — 2026-12-25
+
+`in_3481`: targeted check of the three naming mends at `376b38c2`: unit tests and typecheck, then the three cases in a page. The mends pass. One wrong assertion in the new `test/splitpick.test.ts` corrected. `anchorfollow` (1) and `booleanmarks` (2) still fail, older than the mends; another session is on them. Details at the top of the roadmap. No app code changed; commits after `376b38c2` not tested.
+
+## Handoff 3042 — 2026-12-25
+
+`in_3483`: all 229 niches given a specific job, scores and an angle in `docs/business/niche_pain.md`; the leading 22 challenged and mostly marked down. Search summaries only; nothing decided; no app code, no tests; `check_docs` run.
+
+## Handoff 3043 — 2026-12-25
+
+`in_3485`: the 229 jobs grouped into shared pain points, ordered by the size of the underserved groups (end of `niche_pain.md`). Guesses; nothing decided; no app code, no tests; `check_docs` run.
+
+## Handoff 3044
+`in_3486`: the splitter tested and compared with other tools; no code changed. **Run:** node scripts driving the screen's own intents and the kernel (not kept in the repository) on a box plate, a thin plate, L and U shapes, tubes, a disc with a hole, a cylinder, a mesh sphere: grid and slices, piece sizes, volume against dowel holes, STL edges (4 exports, none open), reopen from project text, Update after a model change. No unit tests exist for the split screen. **Not run:** the other tools themselves (compared from their docs and users' reports), a touch screen, a printed fit. Faults pinned in `docs/roadmap.md`; the owner is asked which to mend.
+
+## Handoff 3045 — 2026-12-25
+
+`in_3487`, overnight naming run, stage 1: mended the two pinned naming faults and the fillet that rounded a kept cutter. Related unit tests pass (one file at a time), typecheck, i18n, words, docs. No page check. Next: warnings for silent guesses.
+
+## Handoff 3046 — 2026-12-25
+
+The owner asked to try Scan part on pictures from online. Allowed `commons.wikimedia.org` and `upload.wikimedia.org` in environment `cad` (approved on the card). Ran it in a browser: it works end to end, no page errors; results and faults in `dec_scan_part` and `docs/roadmap.md`. Nothing mended yet. Wikimedia refused further downloads under its robot policy.
+
+
+## Handoff 3047 — 2026-12-25
+
+Overnight run (`in_3484`), wave 1, and the owner's answers to 30 questions (`in_3488`). Four faults mended, each reviewed by a second agent, merged into `claude/exciting-ptolemy-rdfums`: restore after a stopped step and a file's saved view; inch units in gear, cam, model and clearance boxes; a sketch drifting off a pushed face on reopen; silent wrong shapes beside a tangent line. A missing translation from the file doctor work added. On the merged code: typecheck, layers, check_i18n, check_words, check_docs pass and 103 related unit tests pass; the full suite was not run. Left and choices: `docs/roadmap.md` "Now" and `docs/reviews/overnight_choices_2026-12-25.md`. Next: wave 2 builds the approved answers.
+
+## Handoff 3048 — 2026-12-25
+
+Safety net and refused push (`dec_push_safety_net`). Stress test with node scripts (not the app) on FreeCAD library parts: 290 of 331 single-solid parts restore; 2,235 of 2,416 random changes applied on 282 restored parts, and each project checked reopened the same. Variants of 140 restored parts: far from origin, tiny, huge, very coarse, text STL, finely cut 134 to 140 restore; turned at an angle only 110, now 132 (`surfacesolid.mjs` `frameOf`: built square, turned back), 136 when spun about the upright only. Earlier comparisons unchanged. What was found and not fixed is in the roadmap.
+
+## Handoff 3049 — 2026-12-25
+
+`in_3487`, overnight naming run, stage 2: silent guesses are now flagged, reported lost or left out. 141 related test files run one at a time, 140 pass (`draftmove` 17 failed before too); typecheck, words, docs pass. No page check. Limits in the roadmap. Next: leftovers, then divided faces and repeat copies, then Pick again in more places.
+
+## Handoff 3050 — 2026-12-25
+
+Overnight run, wave 2 (`in_3488`): dismissible messages and Restore waiting on a file read; clearance holes stopping above a thread; kept originals of reduced meshes; units followed everywhere but the leftovers in the roadmap. Each reviewed by a second agent. Merged with the naming work (`b4090bda8`); one conflict in `main.ts`. On the merged code: typecheck, layers, check_i18n, check_words, check_docs and the 10 changed test files (145 tests) pass; the full suite was not run.
+
+## Handoff 3051 — 2026-12-25
+
+`in_3487`, overnight naming run, stage 3: internal ids out of the messages, "Keep it" on "?" rows. Merged with the other session's work (word-level merge of four files); typecheck, layers and the related tests pass after it. Page checked at desktop and phone size before the merge. Next: divided faces, repeat copies, projected lines.
+
+## Handoff 3052 — 2026-12-25
+
+Overnight run, wave 3 (`in_3488`): parameter types, read-only dimensions with the clash in red, flat-mate handles, the too-big message. Each reviewed by a second agent; merged with naming stage 3, conflicts in `panels.ts`, `scene.ts`, `panel.ts` and the locale tables resolved by keeping both sides. On the merged code: typecheck, layers, check_i18n, check_words, check_docs and the changed test files (105 tests) pass. A full unit run follows.
+
+## Handoff 3053 — 2026-12-25
+
+`in_3490`: the through-cut slowdown is **not fixed**. Writing the answers in at once was about three times faster in node but gave different results on some models, also when narrowed to plain ones, so both commits are reverted and `app/` is as on the main line. What stands in the way is that the kernel's results depend on what it worked out before. Roadmap, "## Now": item (c) with what was tried, and two older faults (d), (e) seen on the way; (d) is about correct shapes. **Next:** the owner says whether to look at (d). The record entry was renumbered from `in_3478` (taken by another session).

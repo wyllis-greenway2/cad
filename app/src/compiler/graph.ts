@@ -312,6 +312,9 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
     const steps = loopSteps(get, refs, loop.corners); // (a side that is an arc has its middle point: the kernel draws a true arc through the two corners and it)
     const placed = keepStraight(steps.map((p) => p.at), steps.map((p) => ontoRim(rims!, plane, p.at))); // (the corners on a body's rim: put on it exactly and sent unrounded, `dec_exact_rim_numbers`)
     const all = steps.map((p, i) => to2d(plane, placed[i] ?? p.at, back.k, !!placed[i]));
+    // the middles of the arcs that lie on a body's rim, put on the rim and unrounded. The kernel takes them only when the join of the plain figure leaves a face of no area (rounded, the circle through the three points is
+    // a millionth off the rim): with them from the start, other joins came out broken
+    const onRim = steps.map((p) => (p.mid ? ontoRim(rims!, plane, p.mid) : null));
     // a side that is an exact curve of the sketch (`Line.exact`, `dec_sketch_exact_curve` stage 4) is given to the pen as the curve, not as the arcs that stand for it: the steps that are only its later arcs are left out
     const kept: number[] = [];
     const exacts: (SketchSide | null)[] = [];
@@ -342,7 +345,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
       const put = keepStraight(far.map((p) => p.at), far.map((p) => ontoRim(rims!, plane, p.at)));
       return { alt: { points: far.map((p, i) => to2d(plane, put[i] ?? p.at, back.k, !!put[i])), mids: far.map((p) => (p.mid ? to2d(plane, p.mid, back.k) : null)), sides: far.map((p) => (p.line ? (p.piece ? `${p.line}~${p.piece}` : p.line) : "")) } };
     })();
-    return { id, type: "sketch", shape: "polygon", ...alt, points: kept.map((i) => all[i]!), sides: kept.map((i) => { const p = steps[i]!; return p.line ? (p.piece ? `${p.line}~${p.piece}` : p.line) : ""; }), ...(kept.some((i) => steps[i]!.mid && !exacts[kept.indexOf(i)]) ? { mids: kept.map((i, k) => (steps[i]!.mid && !exacts[k] ? to2d(plane, steps[i]!.mid!, back.k) : null)) } : {}), ...(exacts.some((x) => x) ? { exacts } : {}), plane: "XY", origin: 0, frame: frameOf(plane, back), ...on };
+    return { id, type: "sketch", shape: "polygon", ...alt, points: kept.map((i) => all[i]!), sides: kept.map((i) => { const p = steps[i]!; return p.line ? (p.piece ? `${p.line}~${p.piece}` : p.line) : ""; }), ...(kept.some((i) => steps[i]!.mid && !exacts[kept.indexOf(i)]) ? { mids: kept.map((i, k) => (steps[i]!.mid && !exacts[k] ? to2d(plane, steps[i]!.mid!, back.k) : null)) } : {}), ...(exacts.some((x) => x) ? { exacts } : {}), ...(!exacts.some((x) => x) && onRim.some((q) => q) ? { midsOnRim: steps.map((p, i) => (p.mid ? to2d(plane, onRim[i] ?? p.mid, back.k, !!onRim[i]) : null)) } : {}), plane: "XY", origin: 0, frame: frameOf(plane, back), ...on };
   };
 
   // Each gear's steps are a chain of their own, joined where a step that is not a gear's comes and at the end (`dec_gear_islands`): a gear is made of its own numbers and stands beside the other bodies, so what is worked out for it must not
@@ -556,7 +559,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
     first = startOf(mayPass);
     if (mayPass && !cutsPassed(ops.slice(first, n0), pulled.id, pulled.ref!.name!, pulled.ref as { cuts?: string[] }, depth0, own, null)) first = startOf(false); // (a cut the pull cannot be put in front of: as before, the pull stays behind it)
     if (first === n0 || dependsOnRound(st)) return;
-    type Tail = { id: string; type: string; target: string | null; mode?: string; value?: number; body?: string; together?: { base: string | null }; lenient?: true; past?: string[] };
+    type Tail = { id: string; type: string; target: string | null; mode?: string; value?: number; body?: string; together?: { base: string | null }; lenient?: true; shifts?: number[][]; past?: string[] };
     const tail = ops.slice(first, n0) as unknown as Tail[];
     const rounds = tail.filter((o) => o.type === "edgeMod"), placings = tail.filter((o) => o.type === "transform");
     // (a round found by where its edge was cannot be made on the body a move has put elsewhere: the step then stays where it stands, after the rounds, as the list has it)
@@ -612,8 +615,18 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
     // (what was put in front of each round, for the kernel to say when the round then cuts into what one of those steps made, `roundRanInto`, and `compile` to keep the round in front of that step, `held`.
     // Not a pull: a round kept in front of a pull is the pull made on the rounded body, which is what the rounds are put last to avoid.)
     const made = st.type === "pushPull" ? [] : fresh.filter((o) => o.type !== "sketch").map((o) => o.id);
+    // (how far the pull moves what it pulls, as the rounds stand: the kernel takes an edge moved by just that for the round's own and says nothing, `movedOver`)
+    const shift = ((): number[] | null => {
+      if (!named) return null;
+      const move = fresh.find((o) => o.type === "cylMove") as unknown as { delta: number[] } | undefined;
+      if (move) return move.delta;
+      const flat = fresh.find((o) => o.type === "faceExtend" || o.type === "faceExtrude") as unknown as { ref: { n: number[] } } | undefined;
+      if (!flat) return null;
+      return carriedBack(flat.ref.n.map((v) => v * depth0), placings.filter((o) => placing(o as unknown as KernelOp, own, pulled.ref?.name) === "own") as unknown as PlacingOp[]);
+    })();
     for (const r of rounds) {
       r.lenient = true;
+      if (shift) r.shifts = [...(r.shifts ?? []), shift];
       if (made.length) r.past = [...(r.past ?? []), ...made];
       if (r.together) { const now = startsNow(r.together.base); if (now !== undefined) r.together = { ...r.together, base: now }; }
     }
@@ -893,11 +906,11 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         { const gone = bodyOff(st); if (gone) { errors[st.id] = gone; break; } }
         if (p.xs !== undefined) { // (a grid of cuts with dowels, `dec_split_screen`)
           const list = (v: number | string | undefined): number[] => String(v ?? "").split(";").filter(Boolean).map(Number).filter(Number.isFinite);
-          ops.push({ id: xid, type: "split", target: prev, grid: { x: list(p.xs), y: list(p.ys), z: list(p.zs) }, spread: Number(p.spread ?? 0), ...(Number(p.keys) === 1 ? { dowel: { dia: Number(p.dia), depth: Number(p.len), clearance: Number(p.clearance), wall: 1.5 } } : {}), ...(p.fbody ? { body: String(p.fbody), ...ofBody(st) } : {}) });
+          ops.push({ id: xid, type: "split", target: prev, grid: { x: list(p.xs), y: list(p.ys), z: list(p.zs) }, ...(p.shape === "slices" ? { slices: { axis: Number(p.axis), n: Number(p.n), turn: Number(p.turn), core: Number(p.core) / 2 } } : {}), spread: Number(p.spread ?? 0), ...(Number(p.keys) === 1 ? { dowel: { dia: Number(p.dia), depth: Number(p.len), clearance: Number(p.clearance), wall: 1.5 } } : {}), ...(p.fbody ? { body: String(p.fbody), ...ofBody(st) } : {}) });
           prev = xid;
           break;
         }
-        ops.push({ id: xid, type: "split", target: prev, ref: { n: [Number(p.nx), Number(p.ny), Number(p.nz)], d: Number(p.fd), point: [Number(p.px), Number(p.py), Number(p.pz)], ...(p.fname ? { name: String(p.fname) } : {}) }, depth: Number(p.depth ?? 0), gap: Number(p.gap ?? 0), ...(p.fbody ? { body: String(p.fbody) } : {}), ...ofBody(st) });
+        ops.push({ id: xid, type: "split", target: prev, ref: { n: [Number(p.nx), Number(p.ny), Number(p.nz)], d: Number(p.fd), point: [Number(p.px), Number(p.py), Number(p.pz)], ...(p.fname ? { name: String(p.fname), ...cutsOfParam(p.fcuts) } : {}) }, depth: Number(p.depth ?? 0), gap: Number(p.gap ?? 0), ...(p.fbody ? { body: String(p.fbody) } : {}), ...ofBody(st) });
         prev = xid;
         break;
       }

@@ -117,7 +117,8 @@ test("a constraint to an edge of the body follows the edge when the body changes
   assert.ok(rel0.anchors?.[edge.ref], "the edge is described when the relation is made");
   // a deeper body: the top edge is somewhere else now, and the relation still holds the circle's centre on its centre
   const deeper = run(done, { type: "setStepParams", id: "s_028", params: { depth: 16 } } as never);
-  assert.ok(!deeper.message, `${deeper.message}`);
+  // (the chamfer of this old file has no edge name, so after the change its edges are found by likeness, and that is said, `in_3487`)
+  assert.ok(!deeper.message || /check the edges are the ones you meant/.test(deeper.message), `${deeper.message}`);
   const rel1 = scene(deeper).relations.find((r) => r.kind === "concentric")!;
   assert.notEqual(rel1.parts[1], edge.ref, "named by the edge it is now");
   const top = roundOf(lookup(scene(deeper)), rel1.parts[1] as Ref)!;
@@ -126,7 +127,7 @@ test("a constraint to an edge of the body follows the edge when the body changes
   assert.ok(Math.hypot(c[0]! - round.center[0], c[1]! - round.center[1]) < 1e-3, `still concentric: ${c} and ${round.center}`);
   // a bigger chamfer: the rim is smaller or elsewhere; the relation follows
   const chamfered = run(done, { type: "setStepParams", id: "s_029", params: { value: 3.4 } } as never);
-  assert.ok(!chamfered.message, `${chamfered.message}`);
+  assert.ok(!chamfered.message || /check the edges are the ones you meant/.test(chamfered.message), `${chamfered.message}`);
   const rel2 = scene(chamfered).relations.find((r) => r.kind === "concentric")!;
   assert.ok(roundOf(lookup(scene(chamfered)), rel2.parts[1] as Ref), "it still names an edge that is there");
   assert.ok(!chamfered.outcome.lost?.length, "nothing lost");

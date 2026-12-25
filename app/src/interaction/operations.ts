@@ -1101,7 +1101,7 @@ export function wallRelation(scene: Scene, op: Op | null, anyLock = false): Rela
 export function wallRelationLock(scene: Scene, op: Op | null): Command | null {
   if (op?.kind !== "pushpull" || !op.curved || op.edit?.kind === "radius" || !op.parts[0]) return null;
   const rel = wallRelation(scene, op, true);
-  if (rel) return { type: "setRelationValue", id: rel.id, value: rel.value ?? 2 * op.curved.radius, locked: rel.locked === false };
+  if (rel) return { type: "setRelationValue", id: rel.id, value: (rel.driven ? undefined : rel.value) /* (a read-only one locks at the size now) */ ?? 2 * op.curved.radius, locked: rel.locked === false };
   return { type: "addRelation", relation: { id: nextId(scene, "r"), kind: "diameter", parts: [op.parts[0]], value: Math.round(2 * op.curved.radius * 1e6) / 1e6, locked: true } };
 }
 /** The locked diameter of the circle a linked wall belongs to, if there is one: the same relation the sketch shows (`dec_sketch_body_link`). */
@@ -1112,7 +1112,7 @@ export function wallLockCommand(scene: Scene, op: Op | null): Command | null {
   const e = op?.edit;
   if (e?.kind !== "radius" || e.arc) return null;
   const rel = scene.relations.find((r) => r.id === e.diameter) ?? scene.relations.find((r) => r.kind === "diameter" && r.parts.length === 1 && r.parts[0] === e.circle);
-  if (rel) return { type: "setRelationValue", id: rel.id, value: rel.value ?? 2 * e.radius, locked: rel.locked === false };
+  if (rel) return { type: "setRelationValue", id: rel.id, value: (rel.driven ? undefined : rel.value) ?? 2 * e.radius, locked: rel.locked === false };
   return { type: "addRelation", relation: { id: nextId(scene, "r"), kind: "diameter", parts: [e.circle], value: 2 * e.radius, locked: true } };
 }
 /** The pull that last changed this round wall's radius (a `pushPull` step of a round face about the same axis that left it at this radius), as the edit of its distance: pulling the wall again changes that step, so the list does not grow with every pull (`in_2036`). */

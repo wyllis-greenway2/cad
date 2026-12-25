@@ -342,12 +342,14 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies, copies, 
   const held = [];
   // A face that is the very face a name was on, turned over (the floor of a pocket is the floor of the tool that cut it: the same face to the kernel, facing the other way), is that name's before any matching by place,
   // which asks for the same direction. `over` marks the name: files saved before the direction of such a face was read rightly hold, after a move of the body, the rank name the move then gave it.
+  const turned = []; // (a face that took the name of another body's face, turned over: see the end)
   if (prev?.byHash?.size) {
     const byName = new Map(old.map((m) => [m.name, m]));
     faces.forEach((f, i) => {
       if (f.kind !== "plane" || f.face === undefined) return;
       const m = byName.get(prev.byHash.get(f.face.hashCode));
       if (!m || m.kind || dot(f.n, m.n) > -1 + 1e-6 || Math.abs(dot(f.n, [m.c[0] - f.c[0], m.c[1] - f.c[1], m.c[2] - f.c[2]])) > tol) return;
+      if (m.body !== undefined && f.body !== undefined && f.body !== m.body) turned.push({ i, m });
       given[i] = m.name; taken.add(i); byName.delete(m.name); f.over = true;
     });
   }
@@ -501,7 +503,17 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies, copies, 
   if (tf?.faces && prev?.byHash?.size) {
     const byName = new Map(old.map((m) => [m.name, m]));
     const wasOf = new Map(tf.faces.map(([a, b]) => [b, a]));
-    const kept = faces.map((f) => { const h = f.face?.hashCode, name = prev.byHash.get(wasOf.get(h) ?? h); return byName.has(name) ? name : null; });
+    // (a pocket's floor or wall and the kept cutter's face are one face to the kernel, so `byHash` holds one name for both: a face the name is not of, by its body or the way it faces, takes the one that is)
+    const flat = (f) => f.kind !== "cyl" && f.kind !== "surf";
+    const isOf = (m, f) => (m.body === undefined || f.body === undefined || m.body === f.body) && (m.kind ?? "plane") === f.kind && (!flat(f) || dot(f.n, m.n) >= 1 - 1e-6);
+    const there = (m, f) => Math.hypot(m.c[0] - f.c[0], m.c[1] - f.c[1], m.c[2] - f.c[2]) <= tol;
+    const kept = faces.map((f) => {
+      const h = f.face?.hashCode, m = byName.get(prev.byHash.get(wasOf.get(h) ?? h));
+      if (!m) return null;
+      if (isOf(m, f)) return m.name;
+      const own = old.filter((x) => isOf(x, f) && there(x, f));
+      return own.length === 1 ? own[0].name : null;
+    });
     const primary = new Set(kept.map((name, i) => name ?? given[i]));
     const rank = new RegExp(`^${opId}:\\d+$`);
     const aliases = kept.map((name, i) => (name === null ? null : [...new Set([...(alsoOf.get(name) ?? []), ...(given[i] !== name && rank.test(given[i]) ? [given[i]] : [])])].filter((x) => !primary.has(x))));
@@ -619,6 +631,19 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies, copies, 
     const left = (alsoOf.get(given[i]) ?? []).filter((x) => !gone.has(x));
     if (left.length) alsoOf.set(given[i], left); else alsoOf.delete(given[i]);
   });
+  // A face of one body that took the name of another body's face, turned over (the floor of a pocket, above). Where that body is still there (a kept cutter), its own face has the name and the names it was just
+  // given, and the floor is `<step>:back:<name>`, as the walls of the pocket are: a lasting name stays on its own body (`in_3229`). Where it is gone, the floor keeps the name and answers to `<step>:back:<name>`
+  // too, so a step made while the cutter was kept still finds it. Done last, so that every other face has the name and the rank it had before (files saved then hold them).
+  for (const { i, m } of turned) {
+    const back = `${opId}:back:${m.name.replaceAll("|", "+")}`, also = alsoOf.get(m.name) ?? [];
+    if (!alive.has(m.body)) { alsoOf.set(m.name, [...new Set([...also, back])]); continue; }
+    const j = faces.findIndex((f) => f.kind === "plane" && f.body === m.body && dot(f.n, m.n) >= 1 - 1e-6 && Math.hypot(f.c[0] - m.c[0], f.c[1] - m.c[1], f.c[2] - m.c[2]) <= tol);
+    if (j < 0 || given[j] === m.name) continue;
+    const was = given[j];
+    alsoOf.set(m.name, [...new Set([...also, was, ...(alsoOf.get(was) ?? [])])].filter((x) => x !== m.name && x !== back));
+    alsoOf.delete(was);
+    given[j] = m.name; given[i] = back;
+  }
   const split = splitRecord(old, faces, given, splitFrom ?? prev?.byHash, carries, opId, tol, copies);
   const names = faces.map((f, i) => ({ ...bodySaid(f), ...(split.has(given[i]) ? { split: split.get(given[i]) } : {}), ...(cutFrom.has(given[i]) ? { cutFrom: cutFrom.get(given[i]) } : {}), ...(spotsOf.has(given[i]) ? { spots: spotsOf.get(given[i]) } : {}), ...(f.kind === "cyl" ? { name: given[i], kind: "cyl", n: f.n, c: f.c, o: f.o, r: f.r, lo: f.lo, hi: f.hi } : f.kind === "surf" ? { name: given[i], kind: "surf", type: f.type, n: f.n, c: f.c, lo: f.lo, hi: f.hi, ...(f.quick ? { quick: true } : {}) } : { name: given[i], n: f.n, c: f.c, ...(f.lo && f.hi ? { lo: f.lo, hi: f.hi } : {}), ...(f.over ? { over: true } : {}) }), ...(alsoOf.has(given[i]) ? { also: alsoOf.get(given[i]) } : {}) }));
   // the edge names are worked out when somebody asks (the next step that names an edge, or the answer): most steps are followed by one that does not, and each takes a look at every face's edges
@@ -911,11 +936,27 @@ const standingBeside = (names, r) => {
   return stood.length === 1 ? stood[0] : null;
 };
 /**
+ * A line saved while the floor of a pocket went by its kept cutter's face name (`turnedBack`, `splitfaces.mjs`): no edge has the reference's name, and exactly one edge that stands where the reference saw its line
+ * lies between the same faces with that one (or both) turned over, `<step>:back:<face>`. Its name, or null. To be said as not sure.
+ */
+export function turnedBackEdge(names, r) {
+  if (!names || !r?.name || !r.mid || names.some((x) => x.name === r.name || x.also?.includes(r.name) || x.pairs?.includes(r.name))) return null;
+  const want = r.name.replace(/#\d+$/, "").split("|");
+  const matches = (pair) => {
+    const sides = pair.split("|");
+    let turned = false;
+    return want.every((w) => sides.includes(w) || (sides.some((s) => s.endsWith(`:back:${w}`)) && (turned = true))) && turned;
+  };
+  const found = names.filter((x) => standsAt(x, r) && x.pairs?.some(matches));
+  return found.length === 1 ? found[0].name : null;
+}
+
+/**
  * The edge that has the name of a reference: null when no edge has it. Ranks `#k` go by place, so they pass to other pieces when a line is cut again: an edge of the same two faces that stands exactly where the
  * reference saw its line is that line, whatever its rank now, unless the edge with the name is that same line moved (`carriedLine`). Two edges can carry one written name (a rank and a face's own `#1` are written the
  * same): the one where the line stood, else the one clearly nearer to it; with neither, an error. A name only answered to (`also`) gives way to the edge standing at the very place (`standingBeside`).
  */
-export function edgeByName(names, r) {
+export function edgeByName(names, r, said) {
   let found = names.filter((x) => x.name === r.name);
   const own = found.length > 0;
   if (!found.length) found = names.filter((x) => x.also?.includes(r.name));
@@ -925,11 +966,11 @@ export function edgeByName(names, r) {
   if (!(found.length === 1 && carriedLine(found[0], r))) {
     const pairs = new Set(found.flatMap((x) => x.pairs ?? []));
     const moved = names.find((x) => x.pairs?.some((p) => pairs.has(p)) && standsAt(x, r)) ?? (own ? null : standingBeside(names, r));
-    if (moved) return moved;
+    if (moved) { if (own && said && moved.name !== r.name) said.guess = true; return moved; } // (another edge stands where this one's name has left)
   }
   if (found.length === 1 || !r.mid) return found[0];
   const [first, second] = found.map((x) => ({ x, d: apart(x.mid, r.mid) })).sort((p, q) => p.d - q.d);
-  if (first.d < second.d / 2) return first.x;
+  if (first.d < second.d / 2) { if (said) said.guess = true; return first.x; }
   throw new Error(`line not found (${r.name} names two edges of the body)`);
 }
 
@@ -945,7 +986,7 @@ export function namedEdgeRefs(names, refs, faces, order, said) {
     const { rank: _rank, sig: _sig, cuts, ...rest } = r;
     const split = cuts && faces ? edgesOfPieces(names, r, cuts, faces, order, said) : null;
     if (split) return split.map((x) => ({ ...rest, name: x.name, a: x.a, b: x.b, mid: x.mid }));
-    const m = edgeByName(names, r);
+    const m = edgeByName(names, r, said);
     if (m) return [{ ...rest, a: m.a, b: m.b, mid: m.mid }];
     const of = (pair) => names.filter((x) => x.pairs?.includes(pair));
     let same = of(r.name);
@@ -953,8 +994,9 @@ export function namedEdgeRefs(names, refs, faces, order, said) {
     if (!same.length && ranked) {
       const pieces = of(ranked[1]);
       same = pieces.length === 1 && abreast(pieces[0], r) ? pieces : pieces.filter((x) => standsAt(x, r)).slice(0, 1);
+      if (same.length && said) said.guess = true; // (one piece of a line stands in for the ranked piece that was picked)
     }
-    if (!same.length) { const stood = standingBeside(names, r); if (stood) same = [stood]; } // (a file saved when one of the two faces went by another face's name)
+    if (!same.length) { const stood = standingBeside(names, r); if (stood) { same = [stood]; if (said) said.guess = true; } } // (a file saved when one of the two faces went by another face's name)
     if (!same.length) throw new Error(`line not found (${r.name} is not an edge of the body any more)`);
     return same.map((x) => ({ ...rest, name: x.name, a: x.a, b: x.b, mid: x.mid }));
   });

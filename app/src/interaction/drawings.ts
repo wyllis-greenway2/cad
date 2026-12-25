@@ -18,7 +18,7 @@ import { pdfCanWrite, pdfOf } from "../operation/sheetpdf.ts";
 import { english, language, t, type Say } from "../shared/i18n.ts";
 import { prepareShaper, type FontBytes, type Shaper } from "../operation/pdfscripts.ts";
 import { dxfOf } from "../operation/sheetdxf.ts";
-import { dimensionItems, dimensionOverlay, dimensionOps, withDimension, withDimensionAt, withNote, withNoteText, withBend, withNoteTip, withoutDimension, withTolerance } from "../operation/drawingdim.ts";
+import { dimensionItems, dimensionOverlay, dimensionOps, withDimension, withDimensionAt, withNote, withNoteText, withBend, withNoteTip, withoutDimension, withTolerance, withKept } from "../operation/drawingdim.ts";
 import type { Kernel } from "./engine.ts";
 import { graphOf } from "./engine.ts";
 import type { CompileOutcome } from "./engine.ts";
@@ -346,6 +346,7 @@ export type DrawingAction =
   | { kind: "moveBend"; id: string; bend: [number, number] | null }
   | { kind: "addTip"; id: string; tip: [number, number] }
   | { kind: "deleteDim"; id: string }
+  | { kind: "keepDim"; id: string }
   | { kind: "tolerance"; id: string; tol: { plus: number; minus: number } | null }
   | { kind: "addNote"; view: string; tip: [number, number]; at: [number, number]; text: string; more?: [number, number][] }
   | { kind: "setNote"; id: string; text: string }
@@ -371,6 +372,7 @@ export function applyAction(scene: Scene, d: Drawing, a: DrawingAction, lines: R
     case "addNote": return ok({ drawing: withNote(d, a.view, a.tip, a.at, a.text, a.more), select: null });
     case "setNote": return ok({ drawing: a.text.trim() ? withNoteText(d, a.id, a.text) : withoutDimension(d, a.id), select: null });
     case "tolerance": return ok({ drawing: withTolerance(d, a.id, a.tol), select: null });
+    case "keepDim": return ok({ drawing: withKept(d, a.id, lines), select: null });
     case "deleteDim": return ok({ drawing: withoutDimension(d, a.id), select: null });
     case "refit": return ok({ drawing: refit(d, lines), select: null });
   }

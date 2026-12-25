@@ -161,7 +161,7 @@ test("Cancel replaces a thread that never became ready, and a thread that dies d
   const fourth = fake();
   let fail: (e: { message: string }) => void = () => {};
   let msg: (e: unknown) => void = () => {};
-  const third: WorkerLike = { postMessage: () => {}, addEventListener: (type, f) => { if (type === "error") fail = f as typeof fail; else msg = f as typeof msg; } };
+  const third: WorkerLike = { postMessage: () => {}, addEventListener: (type, f) => { if (type === "error") fail = f as typeof fail; else if (type === "message") msg = f as typeof msg; } };
   const k2 = createAsyncKernel(() => {}, third, { respawn: () => fourth.w });
   msg({ data: { ready: true } });
   await k2.init();

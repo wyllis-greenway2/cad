@@ -109,3 +109,55 @@ test("[in_3229] a plain Subtract that keeps its cutter keeps the names of the cu
   assert.deepEqual(volumes(after), { x_a: 3936, x_c: 160 });
   keepsItsNames(before, after, "x_c");
 });
+
+// A file saved while the pocket's floor went by the kept cutter's end name (`x_c:2`): its step is done on the floor, by what the floor is called now, and says it is not sure.
+test("[in_3487] a step saved with the pocket floor's old name acts on the floor and says so; never on the kept cutter", () => {
+  const base = [rect("a", 10, 20, 20), body("a", 10), rect("c", 4, 4, 4, 6), body("c", 10, "x_a")];
+  const cut = [...base, { id: "c", type: "combine", target: "x_c", mode: "subtract", bodies: ["x_a", "x_c"], kept: ["x_c"] }];
+  const before = ev(cut) as R & { edgeNames: { name: string; a: number[]; b: number[]; mid: number[] }[] };
+  assert.equal(faceAt(before, [0, 0, 1], [4, 10, 6]).name, "c:back:x_c:2");
+  const ref = { n: [0, 0, 1], d: 6, point: [4, 10, 6], name: "x_c:2" };
+  const said = (op: Record<string, unknown>) => {
+    const r = ev([...cut, op]) as unknown as { ops: { id: string; error: string | null; skipped?: string; doubt?: string }[]; bodies: { id: string; volume: number }[] };
+    const o = r.ops.at(-1)!;
+    assert.equal(o.error, null);
+    assert.equal(o.skipped, undefined);
+    assert.match(o.doubt ?? "", /older name/);
+    return Object.fromEntries(r.bodies.map((b) => [b.id, b.volume]));
+  };
+  for (const more of [{}, { ofBody: "x_a" }]) assert.deepEqual(Object.values(said({ id: "p", type: "faceExtrude", target: "c", ref, distance: 1, ...more })).map(Math.round), [3952, 160]);
+  // a round on each of the four edges of the floor, by the name the edge had and by the name it has: the pocket is rounded and the kept cutter, which has an edge in the same place, is left alone
+  const edges = before.edgeNames.filter((e) => e.name.split("|").includes("c:back:x_c:2"));
+  assert.equal(edges.length, 4);
+  for (const edge of edges) for (const more of [{}, { ofBody: "x_a" }]) {
+    const fillet = (name: string) => ({ id: "f", type: "edgeMod", target: "c", ref: [{ a: edge.a, b: edge.b, mid: edge.mid, name }], mode: "fillet", value: 0.5, ...more });
+    const old = said(fillet(edge.name.split("|").map((n) => (n === "c:back:x_c:2" ? "x_c:2" : n)).join("|")));
+    const now = ev([...cut, fillet(edge.name)]);
+    for (const v of [old, volumes(now)]) assert.ok(v.x_a! >= 3936 && Math.round(v.x_c!) === 160, `${edge.name}: ${JSON.stringify(v)}`);
+  }
+  // a sketch on the floor
+  const q = ev([...cut, { id: "s_p", type: "sketch", shape: "rect", w: 1, d: 1, at: [4, 10], frame: { origin: [0, 0, 6], xDir: [1, 0, 0], normal: [0, 0, 1] }, on: { body: "c", name: "x_c:2", plane: "pl", step: "p" } }]) as unknown as { ops: { adrift?: string; doubt?: string }[] };
+  assert.equal(q.ops.at(-1)!.adrift, undefined);
+  assert.match(q.ops.at(-1)!.doubt ?? "", /older name/);
+});
+
+// The names saved while the cutter was kept, and by files from before `in_3487`, are still found: on the cutter's own face, and on the floor once the cutter is deleted or no longer kept.
+test("[in_3487] names saved earlier are still found: the kept cutter's face by the name it had, and the floor when the cutter is no longer kept", () => {
+  const base = [rect("a", 10, 20, 20), body("a", 10), rect("c", 4, 4, 4, 6), body("c", 10, "x_a")];
+  const cut = (kept: boolean) => [...base, { id: "c", type: "combine", target: "x_c", mode: "subtract", bodies: ["x_a", "x_c"], kept: kept ? ["x_c"] : [] }];
+  const push = (kept: boolean, n: number[], d: number, name: string) => {
+    const r = ev([...cut(kept), { id: "p", type: "faceExtrude", target: "c", ref: { n, d, point: [4, 10, 6], name }, distance: 1 }]);
+    assert.equal(r.ops.at(-1)!.error, null, name);
+    return volumes(r);
+  };
+  assert.deepEqual(push(true, [0, 0, -1], -6, "c:of:x_c:2"), { x_a: 3936, x_c: 176 });
+  assert.deepEqual(push(true, [0, 0, -1], -6, "x_c:2"), { x_a: 3936, x_c: 176 });
+  assert.deepEqual(push(false, [0, 0, 1], 6, "c:back:x_c:2"), { x_a: 3952 });
+  assert.deepEqual(push(false, [0, 0, 1], 6, "x_c:2"), { x_a: 3952 });
+  // a turn keeps the floor's name off the cutter's face, though the kernel has one face for both
+  const turned = ev([...cut(true), { id: "r", type: "transform", target: "c", mode: "rotate", axis: 2, value: 90, pivot: [0, 0, 0] }]);
+  const names = turned.faceNames!.map((f) => f.name);
+  assert.equal(new Set(names).size, names.length, `no name is on two faces: ${names.join(" ")}`);
+  assert.deepEqual(answering(turned, "x_c:2").map((f) => f.body), ["x_c"]);
+  assert.deepEqual(answering(turned, "c:back:x_c:2").map((f) => f.body), ["x_a"]);
+});

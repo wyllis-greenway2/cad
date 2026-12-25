@@ -1,5 +1,6 @@
 // The Split and key part screen (`dec_split_screen`): a mode of its own, as a drawing is (`dec_drawings`). The part is shown whole with flat cut planes that are dragged, none letting a piece grow past the largest size
 // given; Cut shows the pieces. The work is kept beside the model (`Scene.splits`), never as a step of it, and is cut from the model as it was when last updated, shown from a session of its own that nothing saves.
+import { plainError } from "./stepwords.ts";
 import type { AppState, Env } from "./control/state.ts";
 import { animateTo } from "./control/state.ts";
 import { frame, projector } from "./camera.ts";
@@ -18,7 +19,7 @@ export interface SplitScreen {
   id: string; panel: boolean;
   /** the model the pieces are cut from, with the split made on it while the pieces are shown */ view: Session;
   /** the id of that step in the view; null while the planes are shown on the whole part */ step: string | null;
-  /** a plane being dragged: where it stands now */ drag?: { axis: number; index: number; at: number };
+  /** what is being dragged (`c:axis:index` a flat plane, `t:index` the slices turned), and where it stands now */ drag?: { grip: string; at: number };
 }
 
 const USUAL_MAX = 220, DOWEL = { dia: 5, len: 6, clearance: 0.2 };
@@ -39,6 +40,27 @@ function fitted(cuts: number[], size: number, max: number): number[] {
 }
 /** How far apart the pieces stand: a tenth of the part, and room for a dowel. */
 const spreadOf = (size: Vec3): number => Math.max(20, Math.round(Math.max(...size) / 10));
+/** Whether a slice of `n` is narrow enough for a bed of side `max`: the width of its two ends. */
+const sliceFits = (n: number, radius: number, max: number): boolean => (n <= 2 ? 2 * radius : 2 * radius * Math.sin(Math.PI / n)) <= max + 0.01;
+/** Whether it is short enough too, from the core to the rim: no number of slices changes this, only the core. */
+const sliceTooLong = (n: number, radius: number, core: number, max: number): boolean => (n <= 2 ? radius : radius - core * Math.cos(Math.PI / n)) > max + 0.01;
+const fewestSlices = (radius: number, max: number): number => { let n = 2; while (n < 48 && !sliceFits(n, radius, max)) n++; return n; };
+/** To start with four slices, more where four would not fit. */
+const startSlices = (radius: number, max: number): number => Math.max(4, fewestSlices(radius, max));
+const sliced = (r: SplitRecord): boolean => r.params.shape === "slices";
+const axisOf = (r: SplitRecord): Axis => Number(r.params.axis ?? 2) as Axis;
+
+/** How far the body reaches from the axis through its middle: from the corners of its triangles, else from its box. */
+function radiusOf(sp: SplitScreen, b: { min: readonly number[]; max: readonly number[] }, axis: Axis): number {
+  const u = (axis + 1) % 3, v = (axis + 2) % 3, cu = (b.min[u]! + b.max[u]!) / 2, cv = (b.min[v]! + b.max[v]!) / 2;
+  const points = sp.view.outcome.kernel?.mesh?.vertices ?? [];
+  let far = 0;
+  for (let i = 0; i + 2 < points.length; i += 3) {
+    if ([0, 1, 2].some((k) => points[i + k]! < b.min[k]! - 0.01 || points[i + k]! > b.max[k]! + 0.01)) continue; // (of another body)
+    far = Math.max(far, Math.hypot(points[i + u]! - cu, points[i + v]! - cv));
+  }
+  return far || Math.hypot(b.max[u]! - b.min[u]!, b.max[v]! - b.min[v]!) / 2;
+}
 const maxOf = (r: SplitRecord): number => Number(r.params.max ?? r.params.w ?? USUAL_MAX);
 
 const bodiesNamed = (sc: Scene) => Object.values(sc.parts).flatMap((p) => (p.kind === "body" && typeof p.id === "string" ? [p] : []));
@@ -79,6 +101,10 @@ function lookAt(s: AppState, now: number): AppState {
   const r = sp && recordOf(s, sp.id), b = sp && r && boxOf(sp, r);
   if (!sp || !r || !b) return s;
   const size = sizeOf(b);
+  if (sp.step && sliced(r)) {
+    const out = spreadOf(size) / (2 * Math.sin(Math.PI / Number(r.params.n)));
+    return animateTo(s, frame(s.cam, [(b.min[0]! + b.max[0]!) / 2 + size[0] + 20 + out, (b.min[1]! + b.max[1]!) / 2, (b.min[2]! + b.max[2]!) / 2], Math.hypot(...size) / 2 + out), now);
+  }
   const grown = size.map((v, i) => (sp.step ? v + list(r.params[KEYS[i]!]).length * spreadOf(size) : v));
   const centre: Vec3 = [b.min[0]! + (sp.step ? size[0] + 20 + grown[0]! / 2 : size[0] / 2), (b.min[1]! + b.max[1]!) / 2, (b.min[2]! + b.max[2]!) / 2];
   return animateTo(s, frame(s.cam, centre, Math.hypot(...grown) / 2), now);
@@ -149,26 +175,72 @@ export function whileSplitting(s: AppState, i: Intent, env: Env, reduce: (s: App
 /** What Export writes while the screen is open: the pieces and dowels, once they are cut. */
 export const splitExport = (sp: SplitScreen): Session => ({ ...sp.view, click: { ...sp.view.click, selection: bodiesNamed(sceneOf(sp.view)).filter((p) => sp.step && madeBy(p.id!, sp.step)).map((p) => p.ref) } });
 
-/** A plane dragged by `dx`, `dy` pixels: along its axis as the view shows it, and no further than lets a piece on either side stay within the largest size. */
-function dragged(s: AppState, sp: SplitScreen, r: SplitRecord, i: { axis: number; index: number; dx: number; dy: number }, env: Env): AppState {
+/** A grip dragged by `dx`, `dy` pixels: a flat plane along its axis, no further than lets a piece on either side stay within the largest size; a slice's face round the axis, which turns all the slices. */
+function dragged(s: AppState, sp: SplitScreen, r: SplitRecord, i: { grip: string; dx: number; dy: number }, env: Env): AppState {
   const b = boxOf(sp, r);
   if (!b || sp.step) return s;
-  const axis = i.axis as Axis, cuts = list(r.params[KEYS[axis]]), size = sizeOf(b)[axis], max = maxOf(r);
-  const at = sp.drag?.axis === axis && sp.drag.index === i.index ? sp.drag.at : cuts[i.index];
-  if (at === undefined) return s;
   const view = projector(s.cam, env.w, env.h);
+  const [kind, one, two] = i.grip.split(":");
+  const held = sp.drag?.grip === i.grip ? sp.drag.at : null;
+  /** how far the pointer went, in steps of what moves the grip from `from` to `to` */
+  const gone = (from: Vec3, to: Vec3): number | null => {
+    const p = view.project(from), q = view.project(to);
+    if (!p || !q) return null;
+    const [ux, uy] = [q[0] - p[0], q[1] - p[1]], long = ux * ux + uy * uy;
+    return long < 1e-4 ? null : (i.dx * ux + i.dy * uy) / long; // (looked at along the way it goes: a drag says nothing about it)
+  };
+  const keep = (at: number): AppState => ({ ...s, splitScreen: { ...sp, drag: { grip: i.grip, at } } });
+  if (kind === "t") {
+    const turn = held ?? Number(r.params.turn), n = Number(r.params.n), axis = axisOf(r);
+    const g = sliceGeometry(sp, r, b), angle = ((turn + (Number(one) * 360) / n) * Math.PI) / 180, step = 0.01;
+    const by = gone(g.point(angle, g.rim, b.max[axis]! + g.margin), g.point(angle + step, g.rim, b.max[axis]! + g.margin));
+    return by === null ? s : keep(turn + (by * step * 180) / Math.PI);
+  }
+  const axis = Number(one) as Axis, index = Number(two), cuts = list(r.params[KEYS[axis]]), size = sizeOf(b)[axis], max = maxOf(r);
+  const at = held ?? cuts[index];
+  if (at === undefined) return s;
   const centre = [0, 1, 2].map((k) => (b.min[k]! + b.max[k]!) / 2) as [number, number, number];
   centre[axis] = b.min[axis]! + at;
   const on = [...centre] as [number, number, number];
   on[axis] += 1;
-  const p = view.project(centre), q = view.project(on);
-  if (!p || !q) return s;
-  const [ux, uy] = [q[0] - p[0], q[1] - p[1]], long = ux * ux + uy * uy;
-  if (long < 1e-4) return s; // (looked at along the axis: a drag says nothing about it)
-  const before = i.index ? cuts[i.index - 1]! : 0, after = cuts[i.index + 1] ?? size;
-  const lo = Math.max(before + 1, after - max), hi = Math.min(after - 1, before + max);
-  const to = Math.min(hi, Math.max(lo, at + (i.dx * ux + i.dy * uy) / long));
-  return { ...s, splitScreen: { ...sp, drag: { axis, index: i.index, at: to } } };
+  const by = gone(centre, on);
+  if (by === null) return s;
+  const before = index ? cuts[index - 1]! : 0, after = cuts[index + 1] ?? size;
+  return keep(Math.min(Math.min(after - 1, before + max), Math.max(Math.max(before + 1, after - max), at + by)));
+}
+
+/** Where the slices' faces stand on the whole part: the rim they are drawn to, and a point round the axis. */
+function sliceGeometry(sp: SplitScreen, r: SplitRecord, b: { min: readonly number[]; max: readonly number[] }) {
+  const axis = axisOf(r), u = (axis + 1) % 3, v = (axis + 2) % 3, radius = radiusOf(sp, b, axis), margin = 0.08 * Math.max(...sizeOf(b));
+  const point = (angle: number, out: number, h: number): Vec3 => {
+    const p: [number, number, number] = [0, 0, 0];
+    p[axis] = h; p[u] = (b.min[u]! + b.max[u]!) / 2 + out * Math.cos(angle); p[v] = (b.min[v]! + b.max[v]!) / 2 + out * Math.sin(angle);
+    return p;
+  };
+  return { axis, radius, rim: radius + margin, margin, point };
+}
+
+/** The faces that are drawn over the whole part, each with the grip it is dragged by, if it has one. */
+function shapesOf(sp: SplitScreen, r: SplitRecord, b: { min: readonly number[]; max: readonly number[] }, cuts: number[][]): SplitShape[] {
+  const margin = 0.08 * Math.max(...sizeOf(b)), out: SplitShape[] = [];
+  for (const a of (sliced(r) ? [axisOf(r)] : [0, 1, 2]) as Axis[]) cuts[a]!.forEach((c, index) => {
+    const u = (a + 1) % 3, w = (a + 2) % 3;
+    const at = (fu: number, fw: number): Vec3 => { const p: [number, number, number] = [0, 0, 0]; p[a] = b.min[a]! + c; p[u] = fu ? b.max[u]! + margin : b.min[u]! - margin; p[w] = fw ? b.max[w]! + margin : b.min[w]! - margin; return p; };
+    // (the grip stands on an edge from the box's low corner, a different one for each way of cutting)
+    const grip: [number, number, number] = [b.min[0]! - margin, b.min[1]! - margin, b.min[2]! - margin];
+    grip[a] = b.min[a]! + c;
+    out.push({ key: `c:${a}:${index}`, colour: a, points: [at(0, 0), at(1, 0), at(1, 1), at(0, 1)], grip });
+  });
+  if (!sliced(r)) return out;
+  const g = sliceGeometry(sp, r, b), n = Number(r.params.n), core = Number(r.params.core) / 2;
+  const turn = sp.drag?.grip.startsWith("t:") ? sp.drag.at : Number(r.params.turn);
+  const [lo, hi] = [b.min[g.axis]! - g.margin, b.max[g.axis]! + g.margin];
+  for (let i = 0; i < n; i++) {
+    const angle = ((turn + (i * 360) / n) * Math.PI) / 180;
+    out.push({ key: `t:${i}`, colour: 3, points: [g.point(angle, core, lo), g.point(angle, g.rim, lo), g.point(angle, g.rim, hi), g.point(angle, core, hi)], grip: g.point(angle, g.rim, hi) });
+  }
+  if (core > 0) for (const [k, h] of [lo, hi].entries()) out.push({ key: `core:${k}`, colour: 3, points: Array.from({ length: 48 }, (_, i) => g.point((i * Math.PI) / 24, core, h)), grip: null });
+  return out;
 }
 
 /** What is typed, pressed or dragged in the screen. */
@@ -185,9 +257,11 @@ export function doSplitScreen(s: AppState, i: Extract<Intent, { type: "splitScre
   const change = (params: Record<string, number | string>, cut = !!sp.step): AppState => write(run(s.session, { type: "setSplit", id: r.id, params }), cut);
   if (i.do === "drop") {
     if (!sp.drag) return s;
-    const cuts = list(r.params[KEYS[sp.drag.axis as Axis]]);
-    cuts[sp.drag.index] = sp.drag.at;
-    return change({ [KEYS[sp.drag.axis as Axis]]: written(cuts) });
+    const [kind, one, two] = sp.drag.grip.split(":");
+    if (kind === "t") { const slice = 360 / Number(r.params.n); return change({ turn: Math.round((((sp.drag.at % slice) + slice) % slice) * 100) / 100 }); }
+    const key = KEYS[Number(one) as Axis], cuts = list(r.params[key]);
+    cuts[Number(two)] = sp.drag.at;
+    return change({ [key]: written(cuts) });
   }
   if (i.do === "cut") return lookAt(show(s, sp.id, i.on, sp.panel), env.now);
   if (i.do === "keys") return change({ keys: i.on ? 1 : 0 });
@@ -196,47 +270,81 @@ export function doSplitScreen(s: AppState, i: Extract<Intent, { type: "splitScre
     const sc = sceneOf(s.session), now = bodiesNamed(sc).find((p) => p.id === r.body)?.bbox;
     if (!now) return say("that body is not there any more");
     const size = sizeOf(now);
-    const session = run(run(s.session, { type: "updateSplit", id: r.id, from: snapshotOf(sc), stamp: stampOf(sc) }), { type: "setSplit", id: r.id, params: Object.fromEntries(KEYS.map((k, a) => [k, written(fitted(list(r.params[k]), size[a]!, maxOf(r)))])) });
+    const params: Record<string, number | string> = Object.fromEntries(KEYS.map((k, a) => [k, written(fitted(list(r.params[k]), size[a]!, maxOf(r)))]));
+    if (sliced(r)) {
+      const u = (axisOf(r) + 1) % 3, v = (axisOf(r) + 2) % 3;
+      params.n = Math.max(Number(r.params.n), fewestSlices(Math.max(size[u]!, size[v]!) / 2, maxOf(r)));
+    }
+    const session = run(run(s.session, { type: "updateSplit", id: r.id, from: snapshotOf(sc), stamp: stampOf(sc) }), { type: "setSplit", id: r.id, params });
     return lookAt(write(session, false), env.now);
   }
   if (!b) return s;
-  const size = sizeOf(b);
+  const size = sizeOf(b), max = maxOf(r), core = Number(r.params.core ?? 0) / 2;
+  const radius = radiusOf(sp, b, axisOf(r));
+  const replanned = (a: Axis, limit: number): Record<string, string> => ({ [KEYS[a]]: written(planned(size[a], limit)) });
+  const plan = (params: Record<string, number | string>): AppState => lookAt(change(params, false), env.now);
+  if (i.do === "shape") {
+    if (!i.slices) return plan({ shape: "grid" });
+    const n = Number(r.params.n ?? 0);
+    return plan({ shape: "slices", axis: axisOf(r), turn: Number(r.params.turn ?? 0), core: core * 2, n: n >= fewestSlices(radius, max) ? n : startSlices(radius, max) });
+  }
+  if (i.do === "axis") {
+    const a = i.axis as Axis;
+    return plan({ axis: a, turn: 0, n: startSlices(radiusOf(sp, b, a), max), ...replanned(a, max) });
+  }
+  if (i.do === "core") {
+    const d = i.text.trim() === "" ? 0 : typedLength(i.text);
+    if (d === null || !(d >= 0)) return s;
+    if (d > max) return say("the core is bigger than the largest piece");
+    if (d / 2 >= radius - 1) return say("the core is as wide as the part");
+    return plan({ core: d, n: Math.max(Number(r.params.n), fewestSlices(radius, max)) });
+  }
   if (i.do === "max") {
-    const max = typedLength(i.text);
-    if (max === null || !(max >= 10)) return say("a piece size is at least 10 mm");
-    return lookAt(change({ max, ...Object.fromEntries(KEYS.map((k, a) => [k, written(planned(size[a]!, max))])) }, false), env.now);
+    const limit = typedLength(i.text);
+    if (limit === null || !(limit >= 10)) return say("a piece size is at least 10 mm");
+    const params: Record<string, number | string> = { max: limit, ...Object.assign({}, ...([0, 1, 2] as const).map((a) => replanned(a, limit))) };
+    if (sliced(r)) { params.core = Math.min(core * 2, limit); params.n = startSlices(radius, limit); }
+    return plan(params);
   }
   if (i.do !== "count") return s;
+  if (i.axis === 3) { // (the number of slices)
+    const n = Number(r.params.n) + i.by;
+    if (n < 2 || n > 48) return s;
+    if (n < fewestSlices(radius, max)) return say("fewer cuts would make the pieces too big");
+    return plan({ n, turn: 0 });
+  }
   const axis = i.axis as Axis, n = list(r.params[KEYS[axis]]).length + i.by;
   if (n < 0 || n > 30) return s;
-  if (n < fewest(size[axis], maxOf(r))) return say("fewer cuts would make the pieces too big");
-  return lookAt(change({ [KEYS[axis]]: written(even(size[axis], n)) }, false), env.now);
+  if (n < fewest(size[axis], max)) return say("fewer cuts would make the pieces too big");
+  return plan({ [KEYS[axis]]: written(even(size[axis], n)) });
 }
 
-export interface SplitPanel { max: string; counts: [number, number, number]; keys: boolean; cut: boolean; pieces: number; dowels: number; error: string | null }
-/** The planes over the whole part: its box, and where each cut is from the box's low side. */
-export interface SplitPlanes { min: Vec3; max: Vec3; cuts: [number[], number[], number[]] }
-/** What the screen shows: the panel, the planes (while the part is whole), the bodies out of view, and whether the model has changed since. */
-export function splitView(s: AppState): { panel: SplitPanel; planes: SplitPlanes | null; hidden: Ref[]; stale: boolean } | null {
+export interface SplitPanel { max: string; slices: boolean; axis: number; n: number; core: string; counts: [number, number, number]; keys: boolean; cut: boolean; pieces: number; dowels: number; error: string | null }
+export interface SplitShape { key: string; colour: number; points: Vec3[]; grip: Vec3 | null }
+/** What the screen shows: the panel, the faces over the part (while it is whole), the bodies out of view, and whether the model has changed since. */
+export function splitView(s: AppState): { panel: SplitPanel; planes: SplitShape[] | null; hidden: Ref[]; stale: boolean } | null {
   const sp = s.splitScreen;
   if (!sp) return null;
   const r = recordOf(s, sp.id);
   if (!r) return null;
   const sc = sceneOf(sp.view), p = r.params;
-  const cuts = KEYS.map((k) => list(p[k])) as SplitPlanes["cuts"];
-  if (sp.drag) cuts[sp.drag.axis as Axis][sp.drag.index] = sp.drag.at;
+  const cuts = KEYS.map((k) => list(p[k]));
+  if (sp.drag?.grip.startsWith("c:")) { const [, a, index] = sp.drag.grip.split(":"); cuts[Number(a)]![Number(index)] = sp.drag.at; }
   const made = sp.step ? bodiesNamed(sc).filter((x) => madeBy(x.id!, sp.step!)) : [];
-  const len = Number(p.len), dia = Number(p.dia);
-  // (a dowel is told by its size: two sides the width of one of the two dowels, the third its length)
-  const isDowel = (size: Vec3): boolean => [[dia, 2 * len], [dia * 0.6, 2 * len * 0.67]].some(([d, l]) => { const got = [...size].sort((a, c) => a - c), want = [d!, d!, l!].sort((a, c) => a - c); return got.every((v, k) => Math.abs(v - want[k]!) < 0.1); });
-  const pieces = made.filter((x) => x.bbox && !isDowel(sizeOf(x.bbox))).length;
   const b = boxOf(sp, r);
+  const long = sliced(r) && b && sliceTooLong(Number(p.n), radiusOf(sp, b, axisOf(r)), Number(p.core) / 2, maxOf(r)) ? "slices too long: add a middle core, or use flat planes" : null;
+  const len = Number(p.len), dia = Number(p.dia);
+  // (a dowel is told by the room it takes: one of the two sizes)
+  const dowelled = [Math.PI * (dia / 2) ** 2 * 2 * len, Math.PI * (dia * 0.3) ** 2 * 2 * len * 0.67];
+  const pieces = made.filter((x) => !dowelled.some((v) => Math.abs((x.volume ?? 0) - v) < v * 0.01)).length;
+  const levels = cuts[axisOf(r)]!.length + 1, core = Number(p.core ?? 0);
+  const whole = sliced(r) ? (Number(p.n) + (core > 0 ? 1 : 0)) * levels : cuts.reduce((n, c) => n * (c.length + 1), 1);
   return {
     panel: {
-      max: lengthSetText(maxOf(r)), counts: cuts.map((c) => c.length) as SplitPanel["counts"], keys: Number(p.keys) === 1, cut: !!sp.step,
-      pieces: sp.step ? pieces : cuts.reduce((n, c) => n * (c.length + 1), 1), dowels: made.length - pieces, error: sp.step ? sp.view.outcome.errors[sp.step] ?? null : null,
+      max: lengthSetText(maxOf(r)), slices: sliced(r), axis: axisOf(r), n: Number(p.n ?? 4), core: lengthSetText(core), counts: cuts.map((c) => c.length) as SplitPanel["counts"], keys: Number(p.keys) === 1, cut: !!sp.step,
+      pieces: sp.step ? pieces : whole, dowels: made.length - pieces, error: (sp.step ? plainError(sp.view.outcome.errors[sp.step], sp.view.history.scene) : null) ?? long,
     },
-    planes: !sp.step && b ? { min: [b.min[0]!, b.min[1]!, b.min[2]!], max: [b.max[0]!, b.max[1]!, b.max[2]!], cuts } : null,
+    planes: !sp.step && b ? shapesOf(sp, r, b, cuts) : null,
     hidden: bodiesNamed(sc).filter((x) => (sp.step ? !madeBy(x.id!, sp.step) : x.id !== r.body)).map((x) => x.ref),
     stale: stampOf(sceneOf(s.session)) !== r.stamp,
   };

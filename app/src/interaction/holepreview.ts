@@ -11,16 +11,20 @@ const unit = (a: Vec3): Vec3 => { const l = Math.hypot(a[0], a[1], a[2]) || 1; r
 const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const at = (c: Vec3, e1: Vec3, e2: Vec3, n: Vec3, x: number, y: number, h: number): Vec3 => [c[0] + e1[0] * x + e2[0] * y + n[0] * h, c[1] + e1[1] * x + e2[1] * y + n[1] * h, c[2] + e1[2] * x + e2[2] * y + n[2] * h];
 
+/** The side view of the hole at a place as the cut makes it, from the face down: the half a millimetre the cut starts above the face is not drawn. A hole right through is drawn to the far side of the body; one that stops over a thread, to its own depth. */
+function profileOf(plan: ReceiverPlan, index: number): (readonly [number, number])[] {
+  const depth = Math.max(0.1, Math.min(plan.stops?.[index]?.depth ?? plan.depth, plan.stack));
+  return receiverProfile(plan.kind, plan.size, plan.fit, depth, plan.engagement, plan.drill, plan.washer, plan.own).map(([x, y]) => [x, Math.min(y, 0)] as const);
+}
+
 /** The lines of the holes of a plan: pairs of points as flat numbers (ax, ay, az, bx, by, bz, ...). */
 export function holeLines(plan: ReceiverPlan): number[] {
-  const { kind, size, fit } = plan;
-  const depth = Math.max(0.1, Math.min(plan.depth, plan.stack)); // (a hole right through is drawn to the far side of the body)
-  // the profile as the cut makes it, from the face down: the half a millimetre the cut starts above the face is not drawn
-  const prof = receiverProfile(kind, size, fit, depth, plan.engagement, plan.drill, plan.washer, plan.own).map(([x, y]) => [x, Math.min(y, 0)] as const);
+  const { kind, size } = plan;
   const out: number[] = [];
   const seg = (a: Vec3, b: Vec3): void => { out.push(a[0], a[1], a[2], b[0], b[1], b[2]); };
   const rings = new Set<string>();
-  for (const spot of plan.spots) {
+  for (const [index, spot] of plan.spots.entries()) {
+    const prof = profileOf(plan, index);
     const c = spot.centre;
     const e1 = unit(spot.u);
     const n = unit(cross(spot.u, spot.v)); // (out of the body: on a curved surface each place has its own)
@@ -63,12 +67,11 @@ export function holeLines(plan: ReceiverPlan): number[] {
 }
 /** The surfaces of what would be cut, as triangles (flat xyz): each hole's side view turned round its axis, and a nut pocket's walls; drawn nearly clear and dark, as a part in wireframe (`in_965`). */
 function holeSurfaces(plan: ReceiverPlan): number[] {
-  const { kind, size, fit } = plan;
-  const depth = Math.max(0.1, Math.min(plan.depth, plan.stack));
-  const prof = receiverProfile(kind, size, fit, depth, plan.engagement, plan.drill, plan.washer, plan.own).map(([x, y]) => [x, Math.min(y, 0)] as const);
+  const { kind, size } = plan;
   const out: number[] = [];
   const tri = (a: Vec3, b: Vec3, c: Vec3): void => { out.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); };
-  for (const spot of plan.spots) {
+  for (const [index, spot] of plan.spots.entries()) {
+    const prof = profileOf(plan, index);
     const c = spot.centre;
     const e1 = unit(spot.u);
     const n = unit(cross(spot.u, spot.v));
@@ -115,7 +118,7 @@ export function guideLines(guide: readonly Vec3[], dash = 4, gap = 3): number[] 
 /** The holes as the view's overlay (the same form as a toolpath's lines: the holes in the cut colour, the path they follow dashed and pale), or null for a plan with no place. */
 export function holesView(plan: ReceiverPlan, picked = -1): ToolpathView | null {
   if (!plan.places.length) return null;
-  const one = picked >= 0 && plan.spots[picked] ? holeLines({ ...plan, spots: [plan.spots[picked]!] }) : []; // (the hole picked up, to be moved or taken out, drawn in the cut colour)
+  const one = picked >= 0 && plan.spots[picked] ? holeLines({ ...plan, spots: [plan.spots[picked]!], ...(plan.stops ? { stops: [plan.stops[picked] ?? null] } : {}) }) : []; // (the hole picked up, to be moved or taken out, drawn in the cut colour)
   const origin = picked >= 0 && plan.spots[picked] && plan.base[picked] ? originMark(plan, picked) : []; // (where the rules put it, to be snapped back to, `in_1075`)
   return { surfaces: holeSurfaces(plan), done: { wire: holeLines(plan), ...(one.length ? { cut: one } : {}), ...(origin.length ? { score: origin } : {}), ...(plan.guide.length ? { travel: plan.guide.flatMap((g) => guideLines(g)) } : {}) }, rest: {}, head: null, stock: [] };
 }

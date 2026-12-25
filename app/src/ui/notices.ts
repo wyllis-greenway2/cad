@@ -1,11 +1,10 @@
 // THE ONE RENDERER OF NOTICES (`in_665`, `dec_ui_unification`): draws the list `interaction/notice.ts` describes. Each kind has its place and look, but they are made here, by one code, and a notice with a button
 // reports it the same way whichever kind it is. Nothing else in the page puts words on the screen for the person (a dialog and the settings page are pages, not notices).
-import { WHITE_PILL, ICON_AT, COARSE, TOUCH_MIN, BAR_BTN, choiceRow, pillShape, pulseWarn, warnMark } from "./look.ts";
-import { iconSvg } from "./icons.ts";
+import { WHITE_PILL, ICON_AT, COARSE, BAR_BTN, choiceRow, pillShape, pulseWarn, warnMark, messageCross } from "./look.ts";
 import { t as tr, language } from "../shared/i18n.ts";
 import { createLongHint } from "./longhint.ts";
 import type { Notice, NoticeAction } from "../interaction/notice.ts";
-import { createStack } from "../interaction/noticestack.ts";
+import { createStack, createDismissal } from "../interaction/noticestack.ts";
 import type { Intent } from "../shared/input.ts";
 import { C, CONTROL, LAYER, PULSE_ROOM, SPACE } from "../shared/style.ts";
 import { forDevice } from "../shared/words.ts";
@@ -33,7 +32,8 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
   const rText = rHint.el;
   const rButtons = document.createElement("span");
   refusal.dataset.guidePart = "refusal"; // (the guide points at its button)
-  refusal.append(rText, rButtons);
+  const refusalAway = createDismissal(), doneAway = createDismissal(); // (the cross of each, `in_3488`)
+  refusal.append(rText, rButtons, messageCross(() => { refusalAway.dismiss(); onChange(); }));
   refusal.addEventListener("pointerenter", () => hold?.());
   refusal.addEventListener("pointermove", () => hold?.());
   refusal.addEventListener("pointerdown", (e) => e.stopPropagation());
@@ -51,7 +51,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
   dText.style.cssText = `padding:${SPACE.tight} ${SPACE.loose} ${SPACE.tight} 0`;
   const dButtons = document.createElement("span");
   dButtons.style.cssText = "position:relative"; // (placed, and after the arrow, so it is drawn over it: the arrow's base runs in under the pill, and a button at that edge keeps its border whole)
-  done.append(dArrow, dText, dButtons);
+  done.append(dArrow, dText, dButtons, messageCross(() => { doneAway.dismiss(); onChange(); }));
   let doneHold: (() => void) | null = null;
   let doneShown = "";
   done.addEventListener("pointerenter", () => doneHold?.());
@@ -64,16 +64,10 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
   host.appendChild(help);
   // (the old "Working…" bubble is gone, `in_2817`: every wait is the ring and its words in the bottom line, `ui/spinner.ts`; `main.ts` decides when one is on)
   const statusHint = createLongHint(); // (the bottom line wraps and, on a finger, a long one shows its first sentence with a control for the rest, `in_2809` item 3)
-  // The messages fold away by themselves (`in_3190`, `interaction/noticestack.ts`): the newest stands open, then the message button of the bar holds it with every other that holds now; the ✕ folds at once.
+  // The messages fold away by themselves (`in_3190`, `interaction/noticestack.ts`): the newest stands open, then the message button of the bar holds it with every other that holds now; the ✕ dismisses (`in_3488`).
   const stack = createStack();
   let stackButton = false, stackDot = false, stackWarn = false, stackList: readonly Notice[] = [], onChange: () => void = () => {};
   let wake: ReturnType<typeof setTimeout> | null = null, wakeAt = 0;
-  const fold = document.createElement("span");
-  fold.title = "Fold this message away"; fold.setAttribute("role", "button"); fold.setAttribute("aria-label", "Fold this message away");
-  fold.innerHTML = iconSvg("cross");
-  fold.style.cssText = `display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:${COARSE ? TOUCH_MIN : 30}px;height:${COARSE ? 36 : 26}px;margin:-6px -6px -6px ${SPACE.tight};cursor:pointer;color:${C.faded};opacity:.8`;
-  fold.addEventListener("pointerdown", (e) => e.preventDefault());
-  fold.addEventListener("click", (e) => { e.stopPropagation(); stack.shut(stackList); statusShown = ""; onChange(); });
   status.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") stack.hold(true); });
   status.addEventListener("pointerleave", () => { stack.hold(false); onChange(); });
   let refusalShown = "";
@@ -90,8 +84,10 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
     inline(): { icon?: string; label?: string; title: string; pulse?: "warn"; run: () => void }[] { return inlineNow.map((a) => ({ ...(a.icon ? { icon: a.icon } : { label: a.label }), title: a.title, ...(a.pulse ? { pulse: a.pulse } : {}), run: () => fire(a) })); },
     /** The message button was pressed: every message is opened, or shut again. */
     unfold(): void { stack.toggle(stackList); statusShown = ""; onChange(); },
-    /** The same words were said again: they are open again. */
+    /** The same words were said again: they are open again. (The pills have their own: anything said would bring a dismissed one back.) */
     again(text: string): void { stack.again(text); },
+    /** A change was refused anew: its pill is shown again, though its cross was pressed for the one before. */
+    refusedAgain(): void { refusalAway.again(); },
     say(text: string): void { const line = document.createElement("div"); line.textContent = forDevice(text); status.replaceChildren(line); }, // (a box, as every message is)
     /** The box the help fills while shown (what the constraint bubbles give way to, `in_261`). */
     helpRect(): DOMRect | null { return help.style.display === "none" ? null : help.getBoundingClientRect(); },
@@ -107,7 +103,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
       const rowOf = (n: Notice): NoticeAction[] => [n.action, n.also].filter((a): a is NoticeAction => !!a && !!(a.icon || a.bar)); // (icon buttons, and the words ones marked `bar`)
       // (the bar's buttons (Link, the pencil, the eye) stay in its row whether their words are open or folded, `in_3185`, `in_3187`)
       inlineNow = list.flatMap((n) => (n.kind === "status" ? rowOf(n) : [])).filter((a, i, l) => l.findIndex((b) => b.label === a.label && b.icon === a.icon) === i);
-      const stSig = JSON.stringify([f.shown.map((n) => [n.text, !!n.whole, [n.action, n.also].map((a) => (a && !a.icon && !a.bar ? [a.label, a.pulse ?? ""] : null))]), ctx.touch || COARSE, language.code]);
+      const stSig = JSON.stringify([f.shown.map((n) => [n.text, !!n.lesson, !!n.whole, [n.action, n.also].map((a) => (a && !a.icon && !a.bar ? [a.label, a.pulse ?? ""] : null))]), ctx.touch || COARSE, language.code]);
       if (stSig !== statusShown) {
         statusShown = stSig;
         status.textContent = "";
@@ -118,7 +114,6 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
           const words = tr(n.text); // (in the language chosen, `dec_languages`; a refusal is told by its English words)
           if (words) { const hint = i === 0 ? statusHint : createLongHint(); hint.set(words.charAt(0).toUpperCase() + words.slice(1), (ctx.touch || COARSE) && !n.whole); line.append(hint.el); } // (a capital first letter: `in_2671`)
           if (words && ERROR_WORDS.test(n.text)) line.prepend(warnMark()); // (a refusal has the red icon before its words, a success is as it is)
-          if (i === 0 && !n.lesson && !n.keep) line.append(fold);
           const stay = [n.action, n.also].filter((a): a is NoticeAction => !!a && !a.icon && !a.bar); // (what is not in the bar's row stands after the words)
           if (stay.length) {
             const row = document.createElement("span");
@@ -127,6 +122,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
             stay.forEach((a, k) => { if (a.pulse === "warn") pulseWarn(row.children[k] as HTMLElement); });
             line.append(row);
           }
+          line.append(messageCross(() => { stack.dismiss(n, stackList); statusShown = ""; onChange(); })); // (every message has one, `in_3488`)
           status.append(line);
         });
         if (!f.shown.length) statusHint.set("", false);
@@ -135,13 +131,17 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
       document.documentElement.style.setProperty("--status-h", `${strip}px`); // (the X Y Z buttons stand above it: the bar is always there, empty or not, so nothing jumps, `in_2164`)
       // refusal
       const r = of("refusal");
-      if (!r) { refusal.style.display = "none"; refusalShown = ""; hold = null; }
+      const rAway = refusalAway.hidden(r ? JSON.stringify([r.text, r.action?.label, r.beside]) : null);
+      if (!r || rAway) { refusal.style.display = "none"; refusalShown = ""; hold = null; }
       else {
         const bubble = r.beside ? ctx.bubble(r.beside) : null;
         if (bubble) { // beside the constraint that stopped it: to its right (to its left at the edge of the page)
           const w = refusal.offsetWidth || 260;
-          const left = bubble.right + 8 + w > window.innerWidth ? Math.max(4, bubble.left - 8 - w) : bubble.right + 8;
-          Object.assign(refusal.style, { top: `${Math.max(4, Math.round(bubble.top + bubble.height / 2 - 18))}px`, left: `${Math.round(left)}px`, transform: "none" });
+          const right = bubble.right + 8 + w <= window.innerWidth, fits = right || bubble.left - 8 - w >= 4;
+          const left = right ? bubble.right + 8 : Math.max(4, bubble.left - 8 - w);
+          // (neither side has room, a phone: over it, else under it, so the two never cover each other's buttons)
+          const h = refusal.offsetHeight || BAR_BTN, top = fits ? bubble.top + bubble.height / 2 - 18 : bubble.top - 8 - h >= 4 ? bubble.top - 8 - h : bubble.bottom + 8;
+          Object.assign(refusal.style, { top: `${Math.max(4, Math.round(top))}px`, left: `${Math.round(left)}px`, transform: "none" });
         } else Object.assign(refusal.style, { top: "64px", left: "50%", transform: "translateX(-50%)" });
         const act: NoticeAction | undefined = r.action;
         hold = act?.hold ? () => send(act.hold!) : null;
@@ -157,7 +157,8 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
       }
       // done
       const d = of("done");
-      if (!d) { done.style.display = "none"; doneShown = ""; doneHold = null; }
+      const dAway = doneAway.hidden(d ? JSON.stringify([d.text, d.side, d.at, d.fromPage]) : null);
+      if (!d || dAway) { done.style.display = "none"; doneShown = ""; doneHold = null; }
       else {
         const act: NoticeAction | undefined = d.action;
         doneHold = act?.hold ? () => send(act.hold!) : null;

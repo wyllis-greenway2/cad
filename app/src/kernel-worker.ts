@@ -80,7 +80,7 @@ self.onmessage = (e: MessageEvent<{ id: number; graph: KernelGraph; draft?: bool
         if (r === "stopped") { post({ id, cancelled: true, heapMB: Math.round(heapBytes() / 1048576) }); return; }
         if (r === null) { void shapeThenCut().catch((err: unknown) => post({ id, failed: String(err) })); return; }
         post({ id, result: r, heapMB: Math.round(heapBytes() / 1048576), at: { started, sent: performance.timeOrigin + performance.now() } }, buffers(r));
-      }, (err: unknown) => post({ id, failed: String(err) }));
+      }).catch((err: unknown) => post({ id, failed: String(err) })); // (a `catch`, not a second handler: an answer too big to send also says so, or the page would wait for it)
       return;
     }
     whole();

@@ -26,6 +26,7 @@ import { scene } from "./interaction/session.ts";
 import { normalOfPlane } from "./operation/part.ts";
 import type { Plane, Curved, Circle } from "./operation/part.ts";
 import { FINALE_MS, createGuide, phoneWide, type Shape } from "./ui/guide.ts";
+type GuideCalls = Parameters<typeof createGuide>[2];
 import type { PresetId } from "./interaction/presets.ts";
 import { setKeyTicks } from "./ui/guidedemo.ts";
 import { drawWorld, type WorldFrame } from "./ui/guideworld.ts";
@@ -49,6 +50,8 @@ export interface LearnParts {
   ringItems(level: string): RingItem[];
   viewSize(): { w: number; h: number };
   notify(text: string): void;
+  /** while a file is being read, a promise of the read's end, else null: what would change the project waits for it (`in_3488`) */
+  reading?(): Promise<void> | null;
   /** an intent made by the guide itself (an undo to get back to a step) */
   dispatch(i: Intent): void;
   /** the project being worked on is the guide's own practice project */
@@ -318,10 +321,24 @@ export function createLearn(p: LearnParts) {
     draw.finale(null);
     if (!flight.on) flight = GROUNDED; // (a flight that ended keeps what it did, `flight.ts`: the bar dragged over game mode starts it clean)
   }
+  /** `f` now, or, while a file is being read, when it has been: a lesson set up during the read would be put over by it (`in_3488`) */
+  function whenRead(f: () => void): void {
+    const wait = p.reading?.();
+    if (wait) void wait.then(f);
+    else f();
+  }
+  function gated(calls: GuideCalls, names: readonly (keyof GuideCalls)[]): GuideCalls {
+    const out = { ...calls };
+    for (const k of names) {
+      const f = calls[k] as (...a: unknown[]) => void;
+      Object.assign(out, { [k]: (...a: unknown[]) => whenRead(() => f(...a)) });
+    }
+    return out;
+  }
   const draw = createGuide(
     p.host,
     { ring: ringOf },
-    {
+    gated({
       skip() {
         if (!current) { if (over()) shut(); return; } // (the x of "Complete!": the tutorial is closed)
         if (!isNotice(current)) progress = skip(progress, currentSeq?.id ?? current.id); // (a notice is no lesson: the x puts it away for a while only)
@@ -374,7 +391,7 @@ export function createLearn(p: LearnParts) {
         asking = false;
         if (progress.env === null) void pauseNow(); // (paused as the bar's pause does it: the person's own model is put back, and was left hidden with no line saying so, `in_3130`)
       },
-    },
+    }, ["skip", "pause", "close", "lesson", "mark", "restart", "chooseEnv", "later"]),
   );
   /** every sequence of the lesson picked is done or put away */
   const over = (): boolean => list().every((q) => progress.learned.includes(q.id) || progress.skipped.includes(q.id));
@@ -891,11 +908,11 @@ export function createLearn(p: LearnParts) {
     on: (): boolean => progress.on,
     /** some lesson teaches the operation with this icon, and it is not the one running: its Teach me button shows */
     teaches: (kind: string): boolean => { const t = teaches(kind); return !!t && !(progress.on && !progress.paused && p.inPractice() && progress.course === t.course); },
-    teach: (kind: string): void => { const t = teaches(kind); if (t) choose(t.course, true, t.at); },
+    teach: (kind: string): void => { const t = teaches(kind); if (t) whenRead(() => choose(t.course, true, t.at)); },
     /** the bottom line is saying that a part was done the wrong way: it stands over the lesson's line and the hidden-model note, or the block was made again with nothing to say why */
     correcting: (text: string): boolean => progress.on && saysWrong(text),
     /** while the person's own model is put away: the words of the bottom bar, with the way back (`in_3149`) */
-    hiddenNote: (): Notice | null => progress.on && !progress.paused && p.inPractice() && p.hidden() && !saysWrong(p.state().session.message) ? { kind: "status", text: "Your model is hidden while in tutorial. Close tutorial to", keep: true, whole: true, action: { label: "Return to model", title: "Close the tutorial and show your model", run: () => shut() } } : null,
+    hiddenNote: (): Notice | null => progress.on && !progress.paused && p.inPractice() && p.hidden() && !saysWrong(p.state().session.message) ? { kind: "status", text: "Your model is hidden while in tutorial. Close tutorial to", keep: true, whole: true, action: { label: "Return to model", title: "Close the tutorial and show your model", run: () => whenRead(() => shut()) } } : null,
     /** a phone: the words of the step, said in the page's bottom line (null: none) */
     line: (): { text: string; thanks: boolean } | null => draw.line(),
     /** the page is in a context the lessons do not cover (a drawing's sheet, `dec_drawings`): the guide is held, shows nothing and counts nothing, and goes on where it was when this is lifted */
@@ -914,7 +931,7 @@ export function createLearn(p: LearnParts) {
     },
     /** one of the first visit\'s questions (or the way of working, asked again) is on the page */
     questionUp: (): boolean => questionUp,
-    notice: (): Notice | null => extras && !(offerShown && offer) ? { kind: "done", side: "menu", text: "Extra bodies may hide the practice part", action: { label: "Reset step", title: "Reset step", run: () => { const q = currentSeq ?? list().find((x) => !progress.learned.includes(x.id) && !progress.skipped.includes(x.id)); if (q) doSetup(q, true); } }, also: { label: "Keep as my project", title: "Keep as my project", run: () => { nudge = true; extras = false; progress = { ...progress, paused: true }; current = null; p.keep(); } } } : offerShown && offer ? { kind: "done", side: "env", text: `Switch to ${(ENVS.find((e) => e.id === offer)?.label ?? offer).toLowerCase()}?`, action: { label: "Switch", title: "Teach the tips for this way of working", run: () => { if (offer) chooseEnv(offer); }, hold: { type: "learnHold" } } } : stickerShown ? { kind: "done", side: "menu", text: closedText, ...(stickerFrom ? { fromPage: stickerFrom } : {}), action: { label: "Open tutorial", title: "Show the bar and the tips again", intent: { type: "learnRestart" }, hold: { type: "learnHold" } } } : null,
+    notice: (): Notice | null => extras && !(offerShown && offer) ? { kind: "done", side: "menu", text: "Extra bodies may hide the practice part", action: { label: "Reset step", title: "Reset step", run: () => whenRead(() => { const q = currentSeq ?? list().find((x) => !progress.learned.includes(x.id) && !progress.skipped.includes(x.id)); if (q) doSetup(q, true); }) }, also: { label: "Keep as my project", title: "Keep as my project", run: () => whenRead(() => { nudge = true; extras = false; progress = { ...progress, paused: true }; current = null; p.keep(); }) } } : offerShown && offer ? { kind: "done", side: "env", text: `Switch to ${(ENVS.find((e) => e.id === offer)?.label ?? offer).toLowerCase()}?`, action: { label: "Switch", title: "Teach the tips for this way of working", run: () => { if (offer) chooseEnv(offer); }, hold: { type: "learnHold" } } } : stickerShown ? { kind: "done", side: "menu", text: closedText, ...(stickerFrom ? { fromPage: stickerFrom } : {}), action: { label: "Open tutorial", title: "Show the bar and the tips again", intent: { type: "learnRestart" }, hold: { type: "learnHold" } } } : null,
     live: (): boolean => { const f = stickerFlip || offerFlip || extrasFlip, l = draw.line()?.text ?? ""; stickerFlip = offerFlip = extrasFlip = false; const lineMoved = l !== lineWas; lineWas = l; return finaleSince !== null || stickerShown || offerShown || f || lineMoved; },
     restart: (): void => restartLearning(),
     hold: (now: number): void => { if (stickerSince !== null) stickerHeld = now; if (offerSince !== null) offerHeld = now; },

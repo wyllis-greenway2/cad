@@ -65,3 +65,12 @@ test("[in_3229] a distance from a named edge that now runs the other way keeps t
   assert.equal(partOf(got.scene), E("back"));
   assert.equal(got.scene.relations[0]!.params!.side, -1);
 });
+
+test("[in_3487] a new piece number alone is kept on the relation and is not a move: nothing is solved again for it", () => {
+  const scene = sceneOf([line("middle", "A|B#1", 5, 10), line("right", "A|B#2", 12, 30)], [held("right", along("A|B#1", 12, 30))]);
+  const got = rebindAnchors(scene);
+  assert.equal(got.scene.relations[0]!.anchors![E("right")]!.name, "A|B#2");
+  assert.deepEqual([...got.moved], []);
+  assert.equal(got.scene.relations[0]!.parts, scene.relations[0]!.parts);
+  assert.equal(rebindAnchors(got.scene).scene, got.scene, "the next compile leaves it as it is");
+});

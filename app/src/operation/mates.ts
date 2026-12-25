@@ -124,7 +124,7 @@ function predicted<W extends { point: Vec3; dir: Vec3; radius: number }>(scene: 
 const angle = (a: Vec3, b: Vec3) => Math.acos(Math.max(-1, Math.min(1, dot(normalize(a), normalize(b)))));
 /** The face of a body that looks most like the one the mate remembers (the same way round, nearest to it), or null if none is near enough. */
 function findFace(scene: Scene, body: Ref, mode: MateMode, want: { point: Vec3; dir: Vec3; radius: number; shape?: Shape; semi?: number }): MateFeature | null {
-  let best: { f: MateFeature; score: number } | null = null;
+  const found: { f: MateFeature; score: number }[] = [];
   let candidates = 0; // (the faces of the body that face the way the mate remembers)
   let ofKind = 0; // (the faces of the body of the kind the mate joins: round for a coaxial mate, flat for a flush one)
   let only: MateFeature | null = null;
@@ -144,12 +144,24 @@ function findFace(scene: Scene, body: Ref, mode: MateMode, want: { point: Vec3; 
     const d = sub(f.point, want.point);
     const along = dot(d, want.dir);
     const score = ball ? Math.hypot(d[0], d[1], d[2]) : (isFlatMode(mode) || ((mode === "axisToFace" || mode === "tangent") && want.radius === 0) ? Math.abs(along) : Math.hypot(d[0] - want.dir[0] * along, d[1] - want.dir[1] * along, d[2] - want.dir[2] * along) + Math.abs(f.radius - want.radius)) + (loose ? 5 : 30) * turn;
-    if (!best || score < best.score) best = { f, score };
+    found.push({ f, score });
   }
+  found.sort((x, y) => x.score - y.score); // (a stable order: of equals the first in the scene stays first)
+  const best = found[0] ?? null;
   // the face is the one that faces that way, however far the body has been pulled from it: only when several face that way is the nearest taken, and only if it is near (a body pulled off its mate was 'lost' and nothing held it, `in_338`)
   // a body with one face of the kind the mate joins (the one round face of a pin, of a hole) has it, however it has been turned or pulled (`in_339`, `in_342`: a cylinder turned 50 degrees was 'lost' and nothing held it)
   if (!isFlatMode(mode) && mode !== "axisToFace" && mode !== "tangent" && ofKind === 1) return only;
-  return best && (best.score <= 10 || candidates === 1) ? best.f : null;
+  if (!best || (best.score > 10 && candidates > 1)) return null;
+  // (faces in one plane, or walls of one radius on one axis, read the same to the mate and are no rival; any other not half as far again as the best cannot be told from it: `lost`, not guessed, as `findFeature`, `in_3487`)
+  const flat = isFlatMode(mode) || ((mode === "axisToFace" || mode === "tangent") && want.radius === 0);
+  const alike = (g: MateFeature): boolean => {
+    const d = sub(g.point, best.f.point), along = dot(d, best.f.dir);
+    if (mode === "tangent" && want.shape === "sphere") return Math.hypot(...d) <= CLEAR && Math.abs(g.radius - best.f.radius) <= CLEAR;
+    if (Math.min(angle(g.dir, best.f.dir), mode === "flush" ? Infinity : Math.PI - angle(g.dir, best.f.dir)) > 1e-4) return false;
+    return flat ? Math.abs(along) <= CLEAR : Math.hypot(d[0] - best.f.dir[0] * along, d[1] - best.f.dir[1] * along, d[2] - best.f.dir[2] * along) <= CLEAR && Math.abs(g.radius - best.f.radius) <= CLEAR;
+  };
+  const rival = found.slice(1).find((x) => !alike(x.f));
+  return rival && rival.score <= Math.max(best.score * 1.5, CLEAR) ? null : best.f;
 }
 
 const REACH = 10, CLEAR = 1e-3; // (how unlike what the mate remembers a part may be and still be the one, as `findFace`; and how near two parts must score to be one place)

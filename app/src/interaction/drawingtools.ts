@@ -13,7 +13,7 @@ import type { DrawingAction } from "./drawings.ts";
 import { applyProperties, refit, withBlock, withHidden } from "./drawings.ts";
 import type { DimRef } from "../operation/drawing.ts";
 import type { Picked } from "../operation/drawingdim.ts";
-import { dimensionItems, dimensionOverlay, kindOf, pickAt, pickOps, sheetPoint, viewPoint } from "../operation/drawingdim.ts";
+import { dimensionItems, dimensionOverlay, dimensionUnsure, kindOf, pickAt, pickOps, sheetPoint, viewPoint } from "../operation/drawingdim.ts";
 import { DENOMINATORS, styleNow, type NumberStyle } from "../shared/units.ts";
 
 // ---- the panel ----
@@ -149,6 +149,7 @@ export function drawingRing(d: Drawing | null, selected: string | null, tool: Me
       { id: "drawing:delete", label: "Delete this view", icon: "trash", enabled: true, why: null },
     ] : []),
     ...(dim ? [{ id: "drawing:tol", label: "Tolerance", icon: "dimension", enabled: true, why: null, children: tolChoices(styleOf(d).system) }] : []),
+    ...(dim && dimensionUnsure(d, dim) ? [{ id: "drawing:keep", label: "Keep it: this dimension is right", icon: "dimension", enabled: true, why: null }] : []),
     ...(dim ? [{ id: "drawing:delete", label: "Delete this dimension", icon: "trash", enabled: true, why: null }] : []),
     { id: "drawing:pages", label: "All sheets", icon: "insertfile", enabled: true, why: null },
     { id: "drawing:sheet", label: "Sheet: its text, lines, paper and projection", icon: "paint", enabled: true, why: null },
@@ -171,6 +172,7 @@ export function ringChoice(id: string, d: Drawing | null, selected: string | nul
   if (kind === "note") return { kind: "tool", tool: "note" };
   if (kind === "hidden" && d) return { kind: "action", action: { kind: "hidden", on: !(d.views.length > 0 && d.views.every((v) => v.hidden)) } };
   if (kind === "tol" && dim) { const [, , p, q] = id.split(":"); return { kind: "action", action: { kind: "tolerance", id: dim, tol: p === "none" ? null : { plus: Number(p), minus: Number(q) } } }; }
+  if (kind === "keep" && dim) return { kind: "action", action: { kind: "keepDim", id: dim } };
   if (kind === "delete" && dim) return { kind: "action", action: { kind: "deleteDim", id: dim } };
   if (kind === "delete" && selected) return { kind: "action", action: { kind: "deleteView", view: selected } };
   if (kind === "zoom" || kind === "close" || kind === "panel" || kind === "update" || kind === "new" || kind === "views" || kind === "pages" || kind === "sheet") return { kind: "ui", what: kind };

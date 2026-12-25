@@ -20,8 +20,10 @@ export type StandardView = "front" | "back" | "left" | "right" | "top" | "bottom
 export type Intent =
   /** the Split and key part screen (`dec_split_screen`): opening it, what is typed in it and how it is left */
   | { type: "splitScreen"; do: "max"; text: string } | { type: "splitScreen"; do: "count"; axis: number; by: number } | { type: "splitScreen"; do: "keys"; on: boolean } | { type: "splitScreen"; do: "cut"; on: boolean }
+  /** flat planes or pie slices, the axis the slices go round, and the round core left in their middle */
+  | { type: "splitScreen"; do: "shape"; slices: boolean } | { type: "splitScreen"; do: "axis"; axis: number } | { type: "splitScreen"; do: "core"; text: string }
   /** a cut plane dragged on the screen, by pixels since the last one, and let go */
-  | { type: "splitScreen"; do: "move"; axis: number; index: number; dx: number; dy: number }
+  | { type: "splitScreen"; do: "move"; grip: string; dx: number; dy: number }
   | { type: "splitScreen"; do: "drop" | "update" | "back" | "panel" | "hide" }
   | { type: "hover"; x: number; y: number }
   | { type: "hoverEnd" }
@@ -73,6 +75,8 @@ export type Intent =
   | { type: "runAction"; id: string; /** from a key (`in_2705`): the page runs it as the ring's or the ⋯ list's item of this id is run when it is chosen there, and says what it needs when it cannot be used now */ key?: true; /** the part an item of a gear's icon was clicked for: it is selected first when what is selected is not that gear (`in_864`) */ part?: string }
   /** the button on a refused change: delete the constraints that stopped it and do it (`in_366`) */
   | { type: "overrideRefusal" }
+  /** "Add as read-only" beside a clashing dimension (`dec_feature_driven_dimensions`) */
+  | { type: "addReadOnly" }
   /** "Move the mated bodies with it" on a move the mates refused (`in_2691` question 18 b, `dec_body_mates`) */
   | { type: "moveMated" }
   | { type: "cancelWork" } // (the Cancel of the working notice: what Esc does, and the page stops the kernel's job, `dec_work_limits_hold`)
@@ -123,7 +127,7 @@ export type Intent =
   /** open or close a list from the ⋯ menu (the bodies, the history) */
   | { type: "panel"; name: "bodies" | "history" | "sketches" | "groups" | "parameters" | "constraints" | "measure" | "fits" }
   /** a row of the open list: select it (a body) or take it out (a step) */
-  | { type: "panelRow"; id: string; /** A sketch chosen from its name in the view: the view is left as it is. */ still?: true; act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick" | "suppress" | "link" | "unisolate" | "doctor" | "repick"; /** Shift, Ctrl or Cmd was held on a body's row: the body is added to what is selected, or taken out (`in_2689`, `multi-bodies-list-no-multi-select`) */ add?: boolean }
+  | { type: "panelRow"; id: string; /** A sketch chosen from its name in the view: the view is left as it is. */ still?: true; act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick" | "suppress" | "link" | "unisolate" | "doctor" | "repick" | "keep"; /** Shift, Ctrl or Cmd was held on a body's row: the body is added to what is selected, or taken out (`in_2689`, `multi-bodies-list-no-multi-select`) */ add?: boolean }
   | { type: "panelAction"; id: string }
   /** the History (`dec_history_navigation`): go to a step, open or close the numbers of a step, set one of them */
   | { type: "stepGo"; id: string; /** to just before the step is made: the bar taken up to the sketch it is made from (`in_1999`) */ before?: boolean; /** to the very beginning, before anything was drawn (`in_2001`) */ start?: boolean }
@@ -139,7 +143,7 @@ export type Intent =
   | { type: "stepMove"; id: string; before: string | null }
   | { type: "stepSet"; id: string; key: string; value: number; /** given with Enter, not by leaving the box: when it is made the step's numbers are closed, and a model shown at that step goes back to the end (`in_3017`) */ entered?: true }
   | { type: "stepLink"; id: string; key: string; expr: string; entered?: true }
-  | { type: "paramSet"; name: string; expr: string }
+  | { type: "paramSet"; name: string; expr: string; as?: "in" | "length" }
   /** a press in the surface clearance tool's window (`dec_clearance_tool`) */
   | { type: "fit"; op: string; name?: string }
   | { type: "rename"; id: string; name: string }

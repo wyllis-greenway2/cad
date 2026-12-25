@@ -251,6 +251,7 @@ function faceOf(shape, present, q) {
   const named = q.name ? (present.faceNames ?? []).find((m) => m.name === q.name) ?? (present.faceNames ?? []).find((m) => m.also?.includes(q.name)) : null;
   if (q.name && present.faceNames?.length && !named) return null; // (a name the body has lost is lost: the face standing where it was last seen is another face, `in_3037`, item 22)
   const target = named ? named.c : q.point;
+  const on = []; // (every flat face in the named face's plane)
   const flat = named ? (!named.kind ? unit(named.n) : null) : q.n ? unit(q.n) : null;
   let best = null, bestD = Infinity;
   const probe = makeVertex(target);
@@ -263,15 +264,31 @@ function faceOf(shape, present, q) {
     }
     let d;
     try { d = measureDistanceBetween(probe, f); } catch { continue; }
+    if (flat && named) on.push({ f, d });
     if (d < bestD) { bestD = d; best = f; }
   }
+  if (flat && named && on.length > 1) return theNamed(present.faceNames, named, on);
   return best && (flat && named ? true : bestD < 0.05) ? best : null; // (a point of a curved face is a point of its mesh: near the surface, not on it)
+}
+/**
+ * Of several faces in one plane, the one that has the name: by the name's own record of the face, else by its box; else the one the name's middle is plainly nearest. A ring's middle lies in its hole, where an
+ * island stands, so the middle alone is not believed where the name has a box (`in_3487`). Null when it cannot be told: the face is then said to be lost.
+ */
+function theNamed(names, named, on) {
+  const own = on.filter((x) => names.byHash?.get(x.f.hashCode) === named.name);
+  if (own.length === 1) return own[0].f;
+  const boxed = named.lo && named.hi && [...named.lo, ...named.hi].every(Number.isFinite);
+  const off = (x) => { if (!boxed) return x.d; const [lo, hi] = x.f.boundingBox.bounds; return Math.max(...[0, 1, 2].flatMap((k) => [Math.abs(lo[k] - named.lo[k]), Math.abs(hi[k] - named.hi[k])])); };
+  const [first, second] = on.map((x) => ({ f: x.f, v: off(x) })).sort((a, b) => a.v - b.v);
+  return second.v - first.v > 1e-3 ? first.f : null;
 }
 /** The edge of the shape that a request names, likewise. */
 function edgeOf(shape, present, q) {
   let named = null;
-  if (q.name) { try { named = edgeByName(present.edgeNames ?? [], q); } catch { return null; } } // (two edges carry the name and neither is where this one stood)
+  const said = {};
+  if (q.name) { try { named = edgeByName(present.edgeNames ?? [], q, said); } catch { return null; } } // (two edges carry the name and neither is where this one stood)
   if (q.name && present.edgeNames?.length && !named) return null; // (a name the body has lost is lost: the edge standing where it was last seen is another edge, `in_3037`, item 22)
+  if (said.guess) return null; // (which edge it is would be a guess, and a projection has nowhere to say so but "lost", `in_3487`)
   const want = named ?? q;
   const all = edgesOf(shape).map((e) => { const ad = e._geomAdaptor(), f = ad.FirstParameter(), l = ad.LastParameter(); return { e, s: xyz(ad.Value(f)), t: xyz(ad.Value(l)), m: xyz(ad.Value((f + l) / 2)) }; });
   const same = all.find((x) => dist(x.m, want.mid) < NEAR && ((dist(x.s, want.a) < NEAR && dist(x.t, want.b) < NEAR) || (dist(x.s, want.b) < NEAR && dist(x.t, want.a) < NEAR)));
@@ -287,20 +304,27 @@ function edgeOf(shape, present, q) {
   return near;
 }
 
-/** The request with every piece of a face (and the edges between the pieces of an edge's faces) that has been divided since it was picked (`dec_split_face_both_pieces`); a face or an edge that does not say what had divided it is as it was. */
+/** The request with every piece of a face (and the edges between the pieces of an edge's faces) that has been divided since it was picked (`dec_split_face_both_pieces`); a face or an edge that does not say what had divided it is as it was. Where which piece is meant cannot be told it is left out and counted as lost (`gone`). */
 function onPieces(present, q, order) {
   if (!q.faces?.some((f) => f.cuts) && !q.edges?.some((e) => e.cuts)) return q;
+  const gone = [];
   const faces = q.faces?.flatMap((f) => {
     if (!f.cuts || !f.name) return [f];
-    const got = piecesOf(present.faceNames, f.name, f.cuts, order).faces;
+    const { faces: got, unsure } = piecesOf(present.faceNames, f.name, f.cuts, order);
+    if (unsure) { gone.push("face"); return []; }
     const own = (present.faceNames ?? []).some((m) => m.name === f.name || m.also?.includes(f.name));
     return got.length === 0 || (got.length === 1 && own) ? [f] : got.map((m) => ({ name: m.name, point: m.c, ...(f.n ? { n: m.n } : {}) }));
   });
   const edges = q.edges?.flatMap((e) => {
     if (!e.cuts || !e.name) return [e];
-    try { return namedEdgeRefs(present.edgeNames, [e], present.faceNames, order); } catch { return [e]; }
+    const said = {};
+    try {
+      const got = namedEdgeRefs(present.edgeNames, [e], present.faceNames, order, said);
+      if (said.unsure || said.guess) { gone.push("edge"); return []; }
+      return got;
+    } catch { return [e]; }
   });
-  return { ...q, ...(faces ? { faces } : {}), ...(edges ? { edges } : {}) };
+  return { ...q, ...(faces ? { faces } : {}), ...(edges ? { edges } : {}), ...(gone.length ? { gone } : {}) };
 }
 
 const kept = new Map(); // (the last answers, by the solids and the request: the same question of the same body is not worked out again)
@@ -315,7 +339,7 @@ export function projectionsOf(present, requests, order) {
   return requests.map((asked) => {
     const q = onPieces(present, asked, order);
     // (an outline is of one body: it is kept by that body alone, so a change to another body of the model does not have it worked out again; faces and edges are found in the whole model, and kept by all of it)
-    const outline = q.body !== undefined || (!q.faces?.length && !q.edges?.length);
+    const outline = q.body !== undefined || (!asked.faces?.length && !asked.edges?.length);
     let solid = null;
     if (outline) { try { solid = q.body && present.markers ? lumpsByName(present.shape, present.markers, [q.body])?.picked[0] ?? null : lumps.length === 1 ? lumps[0] : null; } catch { solid = null; } }
     const shapeKey = solid ? solidKey(solid) : (allKey ??= lumps.map(solidKey).join("/"));
@@ -328,7 +352,7 @@ export function projectionsOf(present, requests, order) {
     let answer;
     try {
       const curves = [];
-      const lost = [];
+      const lost = [...(q.gone ?? [])];
       if (outline) {
         if (!solid) throw new Error("the body it was projected from is not there any more");
         curves.push(...outlineOf(solid, frame, counts));

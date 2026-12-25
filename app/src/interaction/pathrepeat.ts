@@ -4,7 +4,7 @@ import type { Ref } from "../shared/ref.ts";
 import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
 import { typedNumber } from "../shared/numbers.ts";
-import { typedLength, lengthWithUnit } from "../shared/units.ts";
+import { typedLength, lengthWithUnit, lengthTypedText } from "../shared/units.ts";
 import type { Command } from "../operation/commands.ts";
 import type { Scene } from "../operation/scene.ts";
 import { nextId } from "../operation/scene.ts";
@@ -25,9 +25,11 @@ import { featureOf, FEATURE_CAN, FEATURE_WORDS } from "../operation/featurerepea
 import { featureAsked, featureName } from "./featurerepeat.ts";
 
 export interface PathRepeatValues { by: string; value: string; ends: string; startInset: string; endInset: string; corners: string; offset: string; turn: string; reverse: string; /** the whole row walked along the path (`in_909`), mm */ shift?: string; /** a repeat begun on a feature (`dec_feature_feature_repeat`): "feature" repeats it, "body" the whole body */ what?: string }
-export const pathRepeatStart = (): PathRepeatValues => ({ by: "distance", value: "20", ends: "fit", startInset: "0", endInset: "0", corners: "ignore", offset: "0", turn: "keep", reverse: "start", shift: "0" });
+export const pathRepeatStart = (): PathRepeatValues => ({ by: "distance", value: lengthTypedText(20), ends: "fit", startInset: "0", endInset: "0", corners: "ignore", offset: "0", turn: "keep", reverse: "start", shift: "0" });
 /** A number of the rule as the text of its box in the dialog: it is read back when the dialog is answered, so it keeps the three places the rule is kept with and does not follow the Decimals choice. */
 const fmt = (n: number): string => String(Math.round(n * 1000) / 1000);
+/** A length of the rule in its box: in the system in use, as the box is read. */
+const len = (n: number): string => lengthTypedText(Math.round(n * 1000) / 1000);
 
 /** What the selection says: the figure to repeat (the parts of the faces selected), the lines and arcs of the path (selected lines that are not the figure's own), the plane, and, when a repeat that is there is selected, that one to change. */
 export interface PathRepeatTarget {
@@ -91,7 +93,7 @@ export function pathRepeatValuesOf(rec: { params: readonly number[] }): PathRepe
   const n = rulesFrom(rec.params);
   if (!n.ok) return pathRepeatStart();
   const r = n.value.rules;
-  return { by: r.spacing.by, value: fmt(r.spacing.by === "count" ? r.spacing.count : r.spacing.distance), ends: r.ends ?? "fit", startInset: fmt(r.startInset ?? 0), endInset: fmt(r.endInset ?? 0), corners: r.corners ?? "ignore", offset: fmt(r.offset ?? 0), shift: fmt(r.shift ?? 0), turn: n.value.turn ? "turn" : "keep", reverse: n.value.reverse ? "other" : "start" };
+  return { by: r.spacing.by, value: r.spacing.by === "count" ? fmt(r.spacing.count) : len(r.spacing.distance), ends: r.ends ?? "fit", startInset: len(r.startInset ?? 0), endInset: len(r.endInset ?? 0), corners: r.corners ?? "ignore", offset: len(r.offset ?? 0), shift: len(r.shift ?? 0), turn: n.value.turn ? "turn" : "keep", reverse: n.value.reverse ? "other" : "start" };
 }
 
 /** The rules typed, or why they are not any. */

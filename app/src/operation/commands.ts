@@ -1,6 +1,7 @@
 // Every change to the scene is a command: plain data that can be saved, replayed and undone (`dec_clean_engine_design` section 6).
 // `apply` is pure: it returns a new scene or says why the command cannot apply. Deleting a part removes the relations that used it in the same command,
 // so undo restores both.
+import { keepChoice } from "./keep.ts";
 import type { SplitRecord } from "./scene.ts";
 import { fromData as fitsFrom, isUnused, type Fits } from "./fits.ts";
 import { sketchesOfStep } from "./ownership.ts";
@@ -21,7 +22,8 @@ import { gridOf } from "./drawing.ts";
 import { fieldKey, gridProblem } from "./titlegrid.ts";
 import { isSheetSize, isViewDir } from "./drawing.ts";
 import { bumpCounter, figureRefs, usesFigures, isSuppressed } from "./scene.ts";
-import { renameParameter, setParameter, removeParameter, linkParam, unlinked, linkRelation, relationUnlinked } from "./paramscene.ts";
+import { renameParameter, setParameter, removeParameter, linkParam, unlinked, linkRelation, relationUnlinked, refreshParameters } from "./paramscene.ts";
+import { learn } from "./paramtypes.ts";
 import { addGroup, removeGroup, withoutParts } from "./groups.ts";
 import { stretchScene } from "./stretch.ts";
 import { regionsOf } from "./regions.ts";
@@ -94,9 +96,11 @@ export type Command =
   | { type: "colorBodies"; refs: Ref[]; color: string | null }
   | { type: "glassBodies"; refs: Ref[]; glass: "tint" | "clear" | null }
   /** the eyes of sketches turned on or off (`in_2079`): by sketch id; how the model is looked at, not a step */
+  /** "Keep it" on a row with a "?": the marks of what was answered (`compiler/keptchoice.ts`), and the flags of a guess by likeness taken off, each only while the curve or the anchor is still the one answered about */
+  | { type: "keepChoice"; marks: Record<string, string>; curves?: { id: string; name: number; was: string }[]; anchors?: { id: string; ref: Ref; was: string }[] }
   | { type: "sketchEyes"; set: Record<string, boolean | null> } // (null: the person's eye is forgotten, the usual rule again)
   /** a named parameter is given a formula, or made (`dec_named_parameters`); the numbers tied to it are made again */
-  | { type: "setParameter"; name: string; expr: string }
+  | { type: "setParameter"; name: string; expr: string; as?: "in" | "length" }
   /** a parameter is taken away (refused while a formula or a step uses it) */
   | { type: "removeParameter"; name: string }
   /** a number of a step is tied to a formula (`expr`), or let go (`null`: it keeps the value it has) */
@@ -494,12 +498,12 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
     }
     case "setRelationValue": {
       if (!s.relations.some((r) => r.id === c.id)) return err(`relation ${c.id} does not exist`);
-      return ok({ ...s, relations: s.relations.map((r) => { if (r.id !== c.id) return r; const { lapsed: _l, ...rest } = r; return { ...relationUnlinked(c.locked === true ? rest : r), value: c.value, locked: c.locked ?? r.locked }; }) }); // (a number set over a tied one, or its lock changed, lets it go, as for a step's number, `dec_named_parameters` point 6)
+      return ok({ ...s, relations: s.relations.map((r) => { if (r.id !== c.id) return r; const { lapsed: _l, driven: _d, ...rest } = r; return { ...relationUnlinked(c.locked === true ? rest : r) /* (locked, a read-only dimension drives again) */, value: c.value, locked: c.locked ?? r.locked }; }) }); // (a number set over a tied one, or its lock changed, lets it go, as for a step's number, `dec_named_parameters` point 6)
     }
     case "restoreRelations":
-      return ok({ ...s, relations: s.relations.map((r) => { if (!c.ids.includes(r.id) || !r.lapsed) return r; const { lapsed: _l, locked: _k, ...rest } = r; return (r.value !== undefined ? { ...rest, locked: true } : rest) as typeof r; }) });
+      return ok({ ...s, relations: s.relations.map((r) => { if (!c.ids.includes(r.id) || !r.lapsed) return r; const { lapsed: _l, locked: _k, ...rest } = r; return (r.value !== undefined ? { ...rest, locked: !r.driven } : rest) as typeof r; }) });
     case "lapseRelations":
-      return ok({ ...s, relations: s.relations.map((r) => (c.ids.includes(r.id) ? { ...r, locked: false, lapsed: true as const } : r)) });
+      return ok({ ...s, relations: s.relations.map((r) => (c.ids.includes(r.id) && !r.driven /* (a read-only dimension holds nothing to let go of) */ ? { ...r, locked: false, lapsed: true as const } : r)) });
     case "addStep":
       if (s.steps.some((x) => x.id === c.step.id)) return err(`step ${c.step.id} already exists`);
       return ok(bumpCounter(eyesAfter({ ...s, steps: [...s.steps, sparing(s, c.step)] }, c.step), c.step.id));
@@ -533,7 +537,7 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
       return r.ok ? ok(bumpCounter(r.value, c.id)) : r;
     }
     case "ungroup": return removeGroup(s, c.id);
-    case "setParameter": return setParameter(s, c.name, c.expr);
+    case "setParameter": return setParameter(s, c.name, c.expr, c.as);
     case "removeParameter": return removeParameter(s, c.name);
     case "linkParam": return linkParam(s, c.id, c.key, c.expr);
     case "linkRelation": return linkRelation(s, c.id, c.expr);
@@ -607,6 +611,7 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
       const { bodyGlass: _old, ...rest } = s;
       return ok(Object.keys(now).length ? { ...rest, bodyGlass: now } : rest);
     }
+    case "keepChoice": return ok(keepChoice(s, c));
     case "sketchEyes": {
       const eyes = { ...(s.sketchEyes ?? {}) };
       for (const [k, on] of Object.entries(c.set)) if (on === null) delete eyes[k]; else eyes[k] = on;
@@ -663,7 +668,10 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
     case "renameParameter": return renameParameter(s, c.from, c.to);
     case "setFits": { // (the surface clearances, whole: `dec_clearance_tool`)
       if (!fitsFrom(c.fits)) return ok(s); // (a project from the first trial of the tool has another shape: it opens, without those clearances)
-      return ok({ ...s, fits: isUnused(c.fits) ? undefined : c.fits });
+      // (a parameter taken as a clearance is a length from here on, `paramtypes.ts`)
+      const learned = c.fits.clearances.reduce((x, n) => learn(x, n, "length"), s);
+      const set = { ...learned, fits: isUnused(c.fits) ? undefined : c.fits };
+      return ok(learned.parameters === s.parameters ? set : refreshParameters(set));
     }
     case "setClearance": return Number.isFinite(c.value) && c.value >= 0 ? ok({ ...s, clearance: c.value || undefined }) : err("the clearance is a distance of nothing or more");
     case "pattern": { const r = addPattern(s, { id: c.id, kind: c.kind, parts: c.parts, plane: c.plane, params: c.params, ...(c.path ? { path: c.path } : {}) }); return r.ok ? ok(bumpCounter(r.value, c.id)) : r; }

@@ -3,7 +3,7 @@ id: dec_progressive_open
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_1001, in_1002, in_1058, in_3096, in_3097, in_3101, in_3104, in_3106
+human_input: in_1001, in_1002, in_1058, in_3096, in_3097, in_3101, in_3104, in_3106, in_3488
 date: 2026-11-18
 depends_on:
   - dec_per_body_checks: bodies are kept and described one at a time by their own solid; a model made in pieces uses that, and the history and answers it leaves are the ones that decision bounds
@@ -52,6 +52,8 @@ The owner's rule: the world view does not freeze while a large model loads; the 
 
 
 **Where the wait sign is (`in_3101`):** every wait's ring and words stand in the upper middle of the page, not in the bottom line (where `in_2817` had put them), which was easy to miss. There is still one sign for every wait.
+
+**What would change the project waits for the read (`in_3488`; the AI's choice).** Restore of the copy kept from last time, and the tutorial's bar and buttons, pressed while a file is being read or imported, are done when the read has ended, so the read does not put itself over what was asked for (`createReadGate`, `interaction/loading.ts`).
 
 ## Shapes pulled by hand are pieces too (`in_3104`)
 

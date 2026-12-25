@@ -16,6 +16,11 @@ The AI's choices while building, **not asked** (to be said to the owner): the wi
 at Tidy; the sketch goes on the selected plane or face, else XY; the photo is not kept in the project; the camera is taken to look straight
 down (no tilt correction); the trace runs on the page, not in a worker. Never tried on real parts with caliper sizes (`q_photo_to_cad`).
 
+**Tried 2026-12-25** (page run, the owner's gasket and crops of four Commons photos): flange and cork gasket good; a tab gasket and a
+square gasket fair; a thin glossy ring poor (glare); a pale-middled ring wrong (its grey taken for background). Also: the Cleanup step
+takes up to 20 s on a part with many pieces and holds the page (the trace itself 2 to 5 s); a photo of several gaskets or a large head
+gasket can hold it past 30 s; only the largest object of a photo is taken; the view does not move to the new sketch.
+
 ## Rationale
 
 The human asked for the real process in the app. The dial alone, with corrections by sketching, is what was talked through before (the

@@ -102,7 +102,7 @@ test("a step the kernel cannot make leaves the picture of the model as it was, w
   const listeners: ((e: { data: unknown }) => void)[] = [];
   const posted: { id: number }[] = [];
   const w: WorkerLike = { postMessage: (m) => { posted.push(m as { id: number }); }, addEventListener: (t, f) => { if (t === "message") listeners.push(f); } };
-  const k = createAsyncKernel(() => {}, w);
+  const k = createAsyncKernel(() => {}, w, { respawn: () => w });
   for (const f of listeners) f({ data: { ready: true } });
   const mesh = { vertices: new Float32Array([0, 0, 0]), normals: new Float32Array([0, 0, 1]), triangles: new Uint32Array([0, 0, 0]) };
   k.evaluate(graph(1));
@@ -110,11 +110,11 @@ test("a step the kernel cannot make leaves the picture of the model as it was, w
   const good = k.evaluate(graph(1));
   assert.ok(good.mesh && !good.stale);
   k.evaluate(graph(2));
-  for (const f of listeners) f({ data: { id: posted.shift()!.id, failed: "out of memory" } });
+  for (const f of listeners) f({ data: { id: posted.shift()!.id, failed: "the step threw" } });
   const failed = k.evaluate(graph(2));
   assert.equal(failed.mesh, mesh, "the picture is the one before");
   assert.equal(failed.bodies?.length, 1);
-  assert.equal(failed.ops.at(-1)?.error, "out of memory", "the error is on the step");
+  assert.equal(failed.ops.at(-1)?.error, "the step threw", "the error is on the step");
 });
 
 test("the kernel's steps stop when its memory is full, and say so, instead of going on until the page dies (`in_997`)", async () => {

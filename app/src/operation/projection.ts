@@ -36,7 +36,7 @@ export interface ProjectionAnswer { id: string; curves: ProjectedCurve[]; approx
  * the body adds or takes away others; left out while the names are the curves' places (0, 1, 2 ...), as in a record written before there were names. `gone`: the names of the curves the body does not show any more
  * that are kept all the same, where they last were, because something is made from them; nothing made from a line of a projection is taken away without being asked for.
  */
-export interface ProjectionRecord extends ProjectionSource { id: string; plane: Ref; sketch?: string; curves: ProjectedCurve[]; names?: number[]; gone?: number[]; approx?: number; lost?: string }
+export interface ProjectionRecord extends ProjectionSource { id: string; plane: Ref; sketch?: string; curves: ProjectedCurve[]; names?: number[]; gone?: number[]; approx?: number; lost?: string; /** the names of curves in use that were told only by likeness, with no clear winner or far from where they were (`in_3487`) */ unsure?: number[] }
 
 export const projectionsOf = (s: Scene): readonly ProjectionRecord[] => s.projections ?? [];
 /** Whether this part is made by the projection `id`. */
@@ -200,7 +200,8 @@ const MOST_PAIRS = 1_000_000; // (two answers of more curves than this many pair
  * pair of one kind that is least unlike is taken first, then the next, each curve once (as a relation to an edge of the body that a change took away goes to the edge that looks most like it, `in_309`).
  * `to[i]`: the place in `fresh` of old curve `i`, or -1; `curves`: the new curves, each turned the way round its old one was read, so an end keeps its name too.
  */
-export function carried(old: readonly ProjectedCurve[], fresh: readonly ProjectedCurve[]): { to: number[]; curves: ProjectedCurve[] } {
+export function carried(old: readonly ProjectedCurve[], fresh: readonly ProjectedCurve[]): { to: number[]; curves: ProjectedCurve[]; /** places in `old` whose new curve is a guess */ unsure: Set<number> } {
+  const unsure = new Set<number>();
   const to = old.map(() => -1);
   const taken = fresh.map(() => false);
   const curves = [...fresh];
@@ -208,18 +209,54 @@ export function carried(old: readonly ProjectedCurve[], fresh: readonly Projecte
   fresh.forEach((c, j) => { const k = JSON.stringify(c); exact.set(k, [...(exact.get(k) ?? []), j]); });
   old.forEach((c, i) => { const j = exact.get(JSON.stringify(c))?.shift(); if (j !== undefined) { to[i] = j; taken[j] = true; } });
   const [restOld, restNew] = [old.map((_, i) => i).filter((i) => to[i] === -1), fresh.map((_, j) => j).filter((j) => !taken[j])];
-  if (!restOld.length || !restNew.length || restOld.length * restNew.length > MOST_PAIRS) return { to, curves };
+  if (!restOld.length || !restNew.length || restOld.length * restNew.length > MOST_PAIRS) return { to, curves, unsure };
   const pairs: { i: number; j: number; cost: number; flip: boolean }[] = [];
   for (const i of restOld) for (const j of restNew) { const u = unlike(old[i]!, fresh[j]!); if (u) pairs.push({ i, j, ...u }); }
   pairs.sort((p, q) => p.cost - q.cost || p.i - q.i || p.j - q.j);
-  for (const p of [...movedTogether(old, fresh, restOld, restNew), ...pairs]) {
+  const together = movedTogether(old, fresh, restOld, restNew);
+  const stayed = to.map((j) => j !== -1); // (the curves that are exactly as they were)
+  for (const p of [...together, ...pairs]) {
     if (to[p.i] !== -1 || taken[p.j]) continue;
+    if (!together.includes(p as (typeof together)[number])) {
+      const o = old[p.i]!, n = fresh[p.j]!, near = o.kind === "circle" ? 1.5 : 1.2; // (holes are alike more often than lines are)
+      const rival = pairs.some((q) => (q.i === p.i) !== (q.j === p.j) && q.cost <= (p as (typeof pairs)[number]).cost * near + 1e-6);
+      // (far off, of another size and sharing no end: nothing but its kind says it is the one. A curve only moved, or only made longer from one end, is not said)
+      if (rival || (apart(middleOf(o), middleOf(n)) > 0.5 * sizeOf(o) && Math.abs(sizeOf(o) - sizeOf(n)) > 1e-3 && !sharesEnd(o, n))) unsure.add(p.i);
+    }
     to[p.i] = p.j;
     taken[p.j] = true;
     if (p.flip) curves[p.j] = turnedRound(fresh[p.j]!);
   }
-  return { to, curves };
+  for (const i of alikeShifted(old, fresh, stayed)) if (to[i] !== -1) unsure.add(i);
+  return { to, curves, unsure };
 }
+const endsOf = (c: ProjectedCurve): Vec3[] => (c.kind === "circle" ? [] : c.kind === "points" ? [c.pts[0]!, c.pts[c.pts.length - 1]!] : [c.a, c.b]);
+const sharesEnd = (o: ProjectedCurve, n: ProjectedCurve): boolean => endsOf(o).some((p) => endsOf(n).some((q) => apart(p, q) <= 1e-3));
+const MOST_ALIKE = 50;
+/**
+ * Curves of one kind and size, some where they were and some not, that one move would all have taken onto new ones: equal holes shifted by their spacing read the same as one hole moved past the others, so none
+ * of them is sure (`in_3487`).
+ */
+function alikeShifted(old: readonly ProjectedCurve[], fresh: readonly ProjectedCurve[], stayed: readonly boolean[]): Set<number> {
+  const out = new Set<number>();
+  const alike = (a: ProjectedCurve, b: ProjectedCurve): boolean => a.kind === b.kind && Math.abs(sizeOf(a) - sizeOf(b)) <= 1e-3;
+  old.forEach((c, i) => {
+    if (stayed[i] || out.has(i)) return;
+    const group = old.flatMap((q, k) => (alike(c, q) ? [k] : []));
+    if (group.length < 2 || group.length > MOST_ALIKE || !group.some((k) => stayed[k])) return;
+    for (const x of fresh) {
+      if (!alike(c, x)) continue;
+      const a = middleOf(c), b = middleOf(x), d: Vec3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+      if (Math.hypot(...d) <= 1e-3) continue;
+      const taken = new Set<number>();
+      const all = group.every((k) => { const moved = shifted(old[k]!, d), n = fresh.findIndex((q, j) => !taken.has(j) && (unlike(moved, q)?.cost ?? 1) < 1e-3); if (n >= 0) taken.add(n); return n >= 0; });
+      if (all) { for (const k of group) out.add(k); return; }
+    }
+  });
+  return out;
+}
+/** About how large a curve is: a circle's width, else how far its ends stand apart. */
+const sizeOf = (c: ProjectedCurve): number => (c.kind === "circle" ? 2 * c.radius : c.kind === "points" ? Math.max(...c.pts.map((p) => apart(p, c.pts[0]!))) : Math.max(apart(c.a, c.b), c.kind === "arc" ? apart(c.a, c.m) : 0));
 const goneWords = (n: number): string => (n === 1
   ? "1 of its lines is not in what the body shows now: it stays where it was, because a constraint, a dimension or a drawn line is made from it"
   : `${n} of its lines are not in what the body shows now: they stay where they were, because constraints, dimensions or drawn lines are made from them`);
@@ -246,9 +283,14 @@ export function withProjected(s: Scene, answers: readonly ProjectionAnswer[] | u
     const match = carried(r.curves, a.curves);
     const curves: ProjectedCurve[] = [], names: number[] = [], gone: number[] = [];
     let used: Set<number> | null = null;
+    const unsure = new Set((r.unsure ?? []).filter((n) => was.includes(n))); // (kept once said: nothing later says the curve is the right one)
     r.curves.forEach((c, i) => {
       const j = match.to[i]!;
-      if (j >= 0) { curves.push(match.curves[j]!); names.push(was[i]!); return; }
+      if (j >= 0) {
+        curves.push(match.curves[j]!); names.push(was[i]!);
+        if (match.unsure.has(i) && (used ??= curvesInUse(s, r.id)).has(was[i]!)) unsure.add(was[i]!);
+        return;
+      }
       used ??= curvesInUse(s, r.id);
       if (used.has(was[i]!)) { curves.push(c); names.push(was[i]!); gone.push(was[i]!); }
     });
@@ -257,10 +299,10 @@ export function withProjected(s: Scene, answers: readonly ProjectionAnswer[] | u
     match.curves.forEach((c, j) => { if (!kept.has(j)) { curves.push(c); names.push(fresh++); } });
     const said = [a.lost ? (a.lost === 1 ? "1 of the faces and edges it was projected from is not there any more" : `${a.lost} of the faces and edges it was projected from are not there any more`) : null, gone.length ? goneWords(gone.length) : null].filter((x): x is string => !!x);
     const lost = said.length ? said.join("; ") : undefined;
-    if (sameCurves(r.curves, curves) && sameNumbers(was, names) && sameNumbers(r.gone ?? [], gone) && r.lost === lost && (r.approx ?? 0) === a.approx) return r;
+    if (sameCurves(r.curves, curves) && sameNumbers(was, names) && sameNumbers(r.gone ?? [], gone) && sameNumbers(r.unsure ?? [], [...unsure]) && r.lost === lost && (r.approx ?? 0) === a.approx) return r;
     changed = true;
-    const { lost: _was, approx: _n, names: _names, gone: _gone, ...rest } = r;
-    return { ...rest, curves, ...(names.every((n, i) => n === i) ? {} : { names }), ...(gone.length ? { gone } : {}), ...(a.approx ? { approx: a.approx } : {}), ...(lost ? { lost } : {}) };
+    const { lost: _was, approx: _n, names: _names, gone: _gone, unsure: _unsure, ...rest } = r;
+    return { ...rest, curves, ...(names.every((n, i) => n === i) ? {} : { names }), ...(gone.length ? { gone } : {}), ...(unsure.size ? { unsure: [...unsure] } : {}), ...(a.approx ? { approx: a.approx } : {}), ...(lost ? { lost } : {}) };
   });
   return changed ? { ...s, projections: next } : s;
 }

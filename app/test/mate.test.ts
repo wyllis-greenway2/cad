@@ -7,8 +7,8 @@ import { kernel } from "../src/compiler/kernel/index.ts";
 import { createSession, scene, run, saveText, openSession } from "../src/interaction/session.ts";
 import type { Session } from "../src/interaction/session.ts";
 import { actionsFor } from "../src/interaction/actions.ts";
-import { driveCommand, limitCommand, jointOf, jointRoom, jointRigid } from "../src/interaction/mate.ts";
-import { drawSquaredRectangle, drawCircle } from "../src/operation/build.ts";
+import { driveCommand, limitCommand, jointOf, jointRoom, jointRigid, jointOfBody, flatMateOfBody, flatAxes } from "../src/interaction/mate.ts";
+import { drawSquaredRectangle, drawCircle, drawChain } from "../src/operation/build.ts";
 import { nextId } from "../src/operation/scene.ts";
 import type { Part } from "../src/operation/part.ts";
 import { normalOfPlane } from "../src/operation/part.ts";
@@ -968,4 +968,76 @@ test("mates put back together after a change that would leave a body in a hard o
   assert.match(refused.message ?? "", /hard bodies do not go into each other/, `${refused.message}`);
   assert.equal(scene(refused).steps.length, scene(h).steps.length, "nothing was made");
   assert.ok(solveStanding(scene(h)).commands.length === 0, "nothing was off yet");
+});
+
+test("A block mated flat onto a plate spins on the face and slides either way across it, and stays mated (`in_3488`)", () => {
+  const s0 = box(box(createSession(kernel), 0, 0, 40, 5), 60, 0, 10, 10);
+  const [plate, block] = bodies(s0);
+  const s = run(s0, actionsFor(scene(s0), [faceOf(s0, block!, [0, 0, -1]), faceOf(s0, plate!, [0, 0, 1])]).find((x) => x.id === "mate:flush")!.run());
+  const at = (x: Session) => bodies(x).find((b) => b.id === block!.id)!;
+  const rows = (x: Session) => actionsFor(scene(x), [at(x).ref]).filter((a) => a.id.startsWith("joint:"));
+  assert.deepEqual(rows(s).map((a) => [a.id, a.label]), [["joint:turn", "Turn about the mate's axis"], ["joint:slide", "Slide on the mated face along X"], ["joint:slide2", "Slide on the mated face along Y"]]);
+  assert.equal(actionsFor(scene(s), [bodies(s)[0]!.ref]).filter((a) => a.id.startsWith("joint:")).length, 0, "the plate has none");
+  const from = minOf(at(s));
+  let t = run(s, rows(s)[1]!.run(5));
+  t = run(t, rows(t)[2]!.run(-3));
+  assert.deepEqual(minOf(at(t)), [from[0]! + 5, from[1]! - 3, from[2]!]);
+  const middle = (b: Body) => [0, 1].map((k) => Math.round((b.bbox!.min[k]! + b.bbox!.max[k]!) * 500) / 1000);
+  const spun = run(t, rows(t)[0]!.run(45));
+  assert.deepEqual(middle(at(spun)), middle(at(t)), "it spins where it stands");
+  assert.ok(Math.abs(at(spun).bbox!.max[0] - at(spun).bbox!.min[0] - 10 * Math.SQRT2) < 1e-3, "and it has turned");
+  assert.deepEqual(mateStatus(scene(spun)).map((m) => m.state), ["ok"]);
+  const drawn = jointRigid(scene(s), mateStatus(scene(s))[0]!.id, "slide2", 4)!;
+  assert.deepEqual(drawn.shift.map((v) => Math.round(v * 1e6) / 1e6), [0, 4, 0], "the picture of a drag");
+  assert.equal(openSession(kernel, saveText(spun)) !== null, true);
+});
+
+test("A block held by two flat mates gets no flat handles (`in_3488`)", () => {
+  const s0 = box(box(createSession(kernel), 0, 0, 40, 5), 60, 0, 10, 10);
+  const [plate, block] = bodies(s0);
+  const flush = (x: Session, n: [number, number, number], m: [number, number, number]) => run(x, actionsFor(scene(x), [faceOf(x, bodies(x).find((b) => b.id === block!.id)!, n), faceOf(x, bodies(x).find((b) => b.id === plate!.id)!, m)]).find((a) => a.id === "mate:flush")!.run());
+  const s = flush(flush(s0, [0, 0, -1], [0, 0, 1]), [-1, 0, 0], [1, 0, 0]);
+  assert.equal(mateStatus(scene(s)).length, 2);
+  const ref = bodies(s).find((b) => b.id === block!.id)!.ref;
+  assert.equal(flatMateOfBody(scene(s), ref), null);
+  assert.equal(jointOfBody(scene(s), ref), null);
+});
+
+test("A block with a face that is not symmetrical spins about one point, turn after turn (`in_3488`)", () => {
+  const plate = box(createSession(kernel), 0, 0, 40, 5);
+  const c = drawChain(scene(plate), XY, [[60, 0, 0], [90, 0, 0], [60, 10, 0]], true);
+  const s0 = extrudeLast(run(plate, c.command), c.lines, 8);
+  const [p, wedge] = bodies(s0);
+  let s = run(s0, actionsFor(scene(s0), [faceOf(s0, wedge!, [0, 0, -1]), faceOf(s0, p!, [0, 0, 1])]).find((x) => x.id === "mate:flush")!.run());
+  const ref = () => bodies(s).find((b) => b.id === wedge!.id)!.ref;
+  const centre = () => jointOfBody(scene(s), ref())!.point.map((v) => Math.round(v * 1e3) / 1e3);
+  const first = centre();
+  assert.deepEqual(first, [70, 3.333, 5], "the middle of the area of the triangle");
+  for (let i = 0; i < 3; i++) {
+    s = run(s, actionsFor(scene(s), [ref()]).find((a) => a.id === "joint:turn")!.run(45));
+    assert.deepEqual(centre(), first);
+  }
+});
+
+test("The slide directions of a flat mate lie in its face", () => {
+  assert.deepEqual(flatAxes([0, 0, -1]), { dirs: [[1, 0, 0], [0, 1, 0]], names: ["X", "Y"] });
+  assert.deepEqual(flatAxes([1, 0, 0]).names, ["Y", "Z"]);
+  const n: [number, number, number] = [0.6, 0, 0.8];
+  for (const d of flatAxes(n).dirs) assert.ok(Math.abs(d[0] * n[0] + d[2] * n[2]) < 1e-9);
+});
+
+test("A number typed after a slide arrow of a flat mate was clicked goes that arrow's way, not along X (`in_3488`)", () => {
+  const s0 = box(box(createSession(kernel), 0, 0, 40, 5), 60, 0, 10, 10);
+  const [plate, block] = bodies(s0);
+  const s = run(s0, actionsFor(scene(s0), [faceOf(s0, block!, [0, 0, -1]), faceOf(s0, plate!, [0, 0, 1])]).find((x) => x.id === "mate:flush")!.run());
+  const env = { w: 800, h: 600, now: 0 };
+  const at = (x: Session) => minOf(bodies(x).find((b) => b.id === block!.id)!);
+  const from = at(s);
+  for (const [handle, moved] of [["joint:slide", [8, 0, 0]], ["joint:slide2", [0, 8, 0]]] as const) {
+    let st = createState({ ...s, click: { ...s.click, selection: [bodies(s).find((b) => b.id === block!.id)!.ref] } });
+    st = { ...st, handleSel: handle };
+    for (const key of ["8", "Enter"]) st = reduce(st, { type: "typed", key, shift: false }, env);
+    assert.deepEqual(at(st.session), from.map((v, k) => v + moved[k]!), handle);
+    assert.deepEqual(mateStatus(scene(st.session)).map((m) => m.state), ["ok"]);
+  }
 });

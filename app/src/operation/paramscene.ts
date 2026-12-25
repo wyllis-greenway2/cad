@@ -4,6 +4,7 @@ import { ok, err } from "../shared/result.ts";
 import type { Scene, Step, Relation } from "./scene.ts";
 import { removeClearance, renameClearance } from "./fits.ts";
 import { evaluate, evaluateAll, nameOk, usesOf } from "./parameters.ts";
+import { kindsOf, learn, withMarks, stepKind, relationKind } from "./paramtypes.ts";
 
 /** The values of the scene's parameters. */
 export const valuesOf = (s: Scene): Record<string, number> => evaluateAll(s.parameters ?? {}).values;
@@ -37,7 +38,7 @@ function refreshRelations(s: Scene, values: Readonly<Record<string, number>>): S
   return changed ? { ...s, relations } : s;
 }
 /** Every tied number of every step, and of every dimension of a sketch, made again from the parameters. A formula that cannot be made leaves the number as it was. */
-function refresh(s0: Scene): Scene {
+export function refreshParameters(s0: Scene): Scene {
   const values = valuesOf(s0);
   const s = refreshRelations(s0, values);
   let changed = false;
@@ -55,9 +56,23 @@ const withParameters = (s: Scene, parameters: Record<string, string>): Scene => 
   return Object.keys(parameters).length ? { ...rest, parameters } : rest;
 };
 
-export function setParameter(s: Scene, name: string, expr: string): Result<Scene> {
+/** `as`: how the text was entered. "in": a plain number typed while inches are in use, kept as typed until it is used (`paramtypes.ts`); "length": typed with a unit. */
+export function setParameter(s0: Scene, name: string, expr: string, as?: "in" | "length"): Result<Scene> {
   if (!nameOk(name)) return err(`"${name}" cannot be a parameter's name: use a word of letters, digits and _ that does not start with a digit, and is not a function or pi`);
-  const next = { ...(s.parameters ?? {}), [name]: expr.trim().replace(/^=/, "") };
+  const text = expr.trim().replace(/^=/, "");
+  // (the record of what it is, before its new formula is read)
+  const types = { ...(s0.paramTypes ?? {}) };
+  let pending = (s0.paramInches ?? []).filter((n) => n !== name);
+  if (as === "length") types[name] = "length";
+  if (as === "in" && Number.isFinite(Number(text))) {
+    const known = kindsOf(s0)[name];
+    if (known === undefined && !s0.fits?.clearances.includes(name)) pending = [...pending, name];
+  }
+  let s = withMarks(s0, types, pending);
+  // (a formula given to a parameter that is known to be something: what it names is that too)
+  const kind = kindsOf(s0)[name] ?? types[name];
+  if (kind) s = learn({ ...s, parameters: { ...(s.parameters ?? {}), [name]: text } }, text, kind);
+  const next = { ...(s.parameters ?? {}), [name]: text };
   const { errors } = evaluateAll(next);
   const bad = Object.entries(errors)[0];
   if (bad) return err(`${bad[0]}: ${bad[1]}`);
@@ -68,7 +83,7 @@ export function setParameter(s: Scene, name: string, expr: string): Result<Scene
     const why = typeof v === "number" ? sizeWhy(r, v) : null;
     if (why) return err(`a dimension of a sketch follows ${r.link}, which would be ${Math.round((v as number) * 1e4) / 1e4}: ${why}`);
   }
-  return ok(refresh(withParameters(s, next)));
+  return ok(refreshParameters(withParameters(s, next)));
 }
 
 export function removeParameter(s: Scene, name: string): Result<Scene> {
@@ -82,7 +97,9 @@ export function removeParameter(s: Scene, name: string): Result<Scene> {
   const fit = s.fits?.groups.find((g) => g.clearance === name);
   if (fit) return err(`the clearance group ${fit.name} uses ${name}`);
   const { [name]: _gone, ...rest } = s.parameters!;
-  return ok(withParameters(s.fits ? { ...s, fits: removeClearance(s.fits, name) } : s, rest));
+  const { [name]: _type, ...types } = s.paramTypes ?? {};
+  const out = withMarks(s, types, (s.paramInches ?? []).filter((n) => n !== name));
+  return ok(withParameters(out.fits ? { ...out, fits: removeClearance(out.fits, name) } : out, rest));
 }
 
 /** The name changes wherever it stands: its own entry, the formulas of parameters, steps and dimensions, and the clearances. */
@@ -94,8 +111,9 @@ export function renameParameter(s: Scene, from: string, to0: string): Result<Sce
   if (to in defs) return err(`parameter ${to} already exists`);
   const word = new RegExp(`(?<![A-Za-z0-9_])${from}(?![A-Za-z0-9_(])`, "g"); // (a parameter's name is letters, digits and _ only)
   const re = (f: string): string => f.replace(word, to);
+  const types = Object.fromEntries(Object.entries(s.paramTypes ?? {}).map(([n, k]) => [n === from ? to : n, k]));
   return ok({
-    ...s,
+    ...withMarks(s, types, (s.paramInches ?? []).map((n) => (n === from ? to : n))),
     parameters: Object.fromEntries(Object.entries(defs).map(([n, f]) => [n === from ? to : n, re(f)])),
     steps: s.steps.map((st) => (st.links ? { ...st, links: Object.fromEntries(Object.entries(st.links).map(([k, f]) => [k, re(f)])) } : st)),
     relations: s.relations.map((r) => (r.link === undefined ? r : { ...r, link: re(r.link) })),
@@ -109,9 +127,11 @@ export function linkParam(s: Scene, id: string, key: string, expr: string | null
   if (expr === null) return ok({ ...s, steps: s.steps.map((x) => (x.id === id ? unlinked(x, [key]) : x)) });
   if (typeof st.params[key] !== "number") return err(`step ${id} has no number ${key}`);
   const text = expr.trim().replace(/^=/, "");
-  const v = evaluate(text, valuesOf(s));
+  const learned = learn(s, text, stepKind(st.type, key));
+  const v = evaluate(text, valuesOf(learned));
   if (typeof v === "string") return err(v);
-  return ok({ ...s, steps: s.steps.map((x) => (x.id === id ? { ...x, params: { ...x.params, [key]: v }, links: { ...(x.links ?? {}), [key]: text } } : x)) });
+  const tied = { ...learned, steps: learned.steps.map((x) => (x.id === id ? { ...x, params: { ...x.params, [key]: v }, links: { ...(x.links ?? {}), [key]: text } } : x)) };
+  return ok(learned.parameters === s.parameters ? tied : refreshParameters(tied));
 }
 
 /**
@@ -124,10 +144,12 @@ export function linkRelation(s: Scene, id: string, expr: string | null): Result<
   if (expr === null) return ok({ ...s, relations: s.relations.map((x) => (x.id === id ? relationUnlinked(x) : x)) });
   if (r.value === undefined || r.kind === "mate") return err("only a dimension of a sketch (a length, a distance, a diameter, a radius, an angle) can follow a parameter");
   const text = expr.trim().replace(/^=/, "");
-  const v = evaluate(text, valuesOf(s));
+  const learned = learn(s, text, relationKind(r.kind));
+  const v = evaluate(text, valuesOf(learned));
   if (typeof v === "string") return err(v);
   const why = sizeWhy(r, v);
   if (why) return err(`${text} is ${Math.round(v * 1e4) / 1e4}: ${why}`);
-  const { lapsed: _l, ...rest } = r;
-  return ok({ ...s, relations: s.relations.map((x) => (x.id === id ? { ...rest, value: v, locked: true, link: text } : x)) });
+  const { lapsed: _l, driven: _d, ...rest } = r;
+  const tied = { ...learned, relations: learned.relations.map((x) => (x.id === id ? { ...rest, value: v, locked: true, link: text } : x)) };
+  return ok(learned.parameters === s.parameters ? tied : refreshParameters(tied));
 }

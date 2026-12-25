@@ -11,7 +11,7 @@ import { parseFcstd } from "./enginefiles.ts";
 import { parseStl, parseObj, parse3mf, weld, shellsOf, MAX_MESH_TRIANGLES } from "./enginefiles.ts";
 import { fillHoles, decimate, meshVolume } from "./enginefiles.ts";
 import type { Mesh } from "./enginefiles.ts";
-import { encodeMesh } from "./enginefiles.ts";
+import { encodeMesh, packShells } from "./enginefiles.ts";
 import { pack } from "./enginefiles.ts";
 import type { Piece, V2 } from "./enginefiles.ts";
 import { scaledPieces, movedPieces, boundsOf } from "./enginefiles.ts";
@@ -179,6 +179,7 @@ async function importMeshFile(s: Session, name: string, bytes: Uint8Array, o: Im
   }
   notes.push(...optionNote({ ...o, units: ext === "stl" || ext === "obj" ? o.units : "file" }));
   let triangles = shells.reduce((a, m) => a + m.triangles.length / 3, 0);
+  let orig = ""; // (a reduced mesh keeps its original in the step, for the export: `in_3488`)
   if (triangles > MAX_MESH_TRIANGLES) {
     if (!o.reduce) return { ok: false, error: `this mesh has ${triangles.toLocaleString("en-US")} triangles: the app builds up to ${MAX_MESH_TRIANGLES.toLocaleString("en-US")} as they are. Turn on "Reduce big meshes" in the import options (the shape changes a little), or reduce it first in a mesh program (Decimate in Blender, Simplify in MeshLab or PrusaSlicer)` };
     // reduced to a number whose faces the app handles (a curved body has a face for each triangle: `MAX_MESH_FACES`), each shell in its share; the flat areas of a boxy part cost nothing to reduce and are joined into single faces
@@ -187,12 +188,13 @@ async function importMeshFile(s: Session, name: string, bytes: Uint8Array, o: Im
     const cut = shells.map((m) => decimate(m, Math.max(4, Math.floor((goal * m.triangles.length) / 3 / before))));
     const verdict = cut.map((m) => shellsOf(m));
     if (verdict.some((v) => !v.ok)) return { ok: false, error: "this mesh could not be reduced without breaking its surface: reduce it first in a mesh program (Decimate in Blender, Simplify in MeshLab or PrusaSlicer)" };
+    orig = packShells(shells);
     shells.splice(0, shells.length, ...cut);
     triangles = shells.reduce((a, m) => a + m.triangles.length / 3, 0);
     const volAfter = shells.reduce((a, m) => a + Math.abs(meshVolume(m)), 0);
-    notes.push(`reduced from ${before.toLocaleString("en-US")} to ${triangles.toLocaleString("en-US")} triangles to fit (its volume changed by ${fx((Math.abs(volAfter - volBefore) / Math.max(volBefore, 1e-9) * 100), 2)} %: the shape is close, not the same: for a part to be printed as it was, keep the original file)`);
+    notes.push(`reduced from ${before.toLocaleString("en-US")} to ${triangles.toLocaleString("en-US")} triangles to fit (its volume changed by ${fx((Math.abs(volAfter - volBefore) / Math.max(volBefore, 1e-9) * 100), 2)} %). The original is kept in the project: STL, 3MF and OBJ write it while the body is only moved, turned or evenly scaled`);
   }
-  const done = run(s, { type: "addStep", step: { id: nextId(scene, "s"), type: "importMesh", parts: [], params: { data: shells.map(encodeMesh).join("|"), name } } });
+  const done = run(s, { type: "addStep", step: { id: nextId(scene, "s"), type: "importMesh", parts: [], params: { data: shells.map(encodeMesh).join("|"), name, ...(orig ? { orig } : {}) } } });
   if (sceneOf(done).steps.length === scene.steps.length) return { ok: false, error: done.message ?? "the mesh could not be imported" };
   const made = Object.values(sceneOf(done).parts).filter((p) => p.kind === "body").length - Object.values(scene.parts).filter((p) => p.kind === "body").length;
   const faces = Object.values(sceneOf(done).parts).filter((p) => p.kind === "plane" && p.origin === "body").length - Object.values(scene.parts).filter((p) => p.kind === "plane" && p.origin === "body").length;
