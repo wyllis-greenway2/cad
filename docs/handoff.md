@@ -11117,3 +11117,60 @@ The owner approved keeping the "Keep it" button (`in_3491`); `dec_keep_unsure_ch
 ## Handoff 3068 — 2026-12-25
 
 Naming gaps, stage 1: mates (`operation/mates.ts`, `test/materef.test.ts`, `dec_body_mates`). Two review passes and a mend; 58 related test files pass; page check at desktop and phone size. Left items and two owner questions are in the roadmap. Next: the other silent guesses, then the missing Pick again cases.
+
+## Handoff 3069 — 2026-12-25
+
+`in_3501`: the 3D-model niches rated very underserved were challenged; none held and was within reach (`niche_pain.md`). No app code, no tests; `check_docs` run.
+
+## Handoff 3070
+`in_3502`: targeted test of the new keys. Found and fixed: the trial limit was used up by places a neighbouring dowel had taken, so joints went without one (12 mm plate 1, sliced tube 4); only material checks count now. **Run:** node scripts on 14 cases (tubes, 3 and 12 mm plates, cylinders, sliced parts, 80 pieces, mesh sphere): material removed equals the dowel holes; STL of 4 exports has no open edges; a browser script on the three new fields, their limits and keys off. 3 mm wall and plate take no 5 mm dowel and say so; 1 mm dowels fit the wall. Times as before (80 pieces 12 s, mesh sphere 10 s). **Not run:** a printed fit, touch screen. **Open:** pie slices on non-round parts, mesh speed (roadmap).
+
+## Handoff 3071 — 2026-12-25
+
+`in_3503`: asked how to launch; the AI proposed print sellers first (`q_first_customer_and_route`, still open). No app code, no tests; `check_docs` run.
+
+## Handoff 3072 — 2026-12-25
+
+`in_3504`: edges and corners move with the clearances (`interaction/fitview.ts`); clearance lists rename on double click or hold. **Shared wiring changed:** the History rows' rename box is now `renameBox` in `ui/panelkit.ts`, used by `panel.ts` and `fitlist.ts`. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
+
+## Handoff 3073 — 2026-12-25
+
+`in_3505`: the freeze fix checked: old and new tracer give identical pieces (9 pictures, 3 dial settings; head gasket full photo and the line drawing not compared, the old code too slow); page run: no stall over 53 ms while tracing, cancel and photo change work, no page errors. Numbers in `dec_scan_part`.
+
+## Handoff 3074 — 2026-12-25
+
+`in_3508`: line art prototype, `prototypes/line-art` (Detail dial, erase and keep brush, SVG out), tried on the owner's five pictures; what it showed is in its README. `app/` not touched.
+
+## Handoff 3075
+`in_3509`: pie slices sized from the part's outline (`interaction/slicefit.ts`): count and turn are chosen so every slice fits, turning stops at the limit, Cut is refused when none fits. **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** the new code; no tests or page checks (not asked for). **Next:** when allowed, the plate, disc, L and U cases of the last testing session.
+
+## Handoff 3076 — 2026-12-25
+
+`in_3510`: the human's shop and customization idea recorded in `idea_list.md`; nothing decided. No app code, no tests; `check_docs` run.
+
+## Handoff 3077 — 2026-12-25
+
+Stage 1 of the skip fix (`in_3512`, `dec_skip_broken_step`, provisional): a move, turn or scale whose body is gone is skipped and marked, the rest builds, exports say so. Reviewed by reading; **no test was run**. Typecheck, check_docs, check_i18n and check_words pass. On the working branch only: not merged into the main line until the owner allows the targeted tests. Stage 2 (choose the object again) is not built.
+
+## Handoff 3078 — 2026-12-25
+
+The skip fix was tested on the owner's word (`in_3513`): 411 of 412 related tests (the one failure is the pinned `draftmove`), and a headless page check on desktop and phone size that found one fault (the export warning folded away on a phone), mended. On the working branch; not yet merged into the main line.
+
+## Handoff 3079 — 2026-12-25
+
+The skip fix merged into the main line on the owner's word (`in_3514`).
+
+## Handoff 3080 — 2026-12-25
+
+`in_3515`: the human's network, costing and live quote idea recorded in `idea_list.md`; nothing decided. No app code, no tests; `check_docs` run.
+
+## Handoff 3081 — 2026-12-25
+
+`in_3516`: subject cut-out in `prototypes/line-art` (U2-Netp with onnxruntime-web, `build.py`); good on the four photos, wrong on the drawing. Licences recorded; the training pictures' terms are not looked at. `app/` not touched.
+
+## Handoff 3082
+`in_3517`: targeted test of pie slices. **Run:** node scripts on plate, disc with a hole, L, U, cylinder, tube, mesh sphere (no piece over 220 mm in any cut; refused where none fits), turning, − and +, a part grown under a split; one browser run on a solid disc (turn, cut, no errors). Found and fixed: the fit search's 1 degree steps asked for one slice more than needed. **Open:** mesh cutting speed; the refusal does not say what core would do.
+
+## Handoff 3083 — 2026-12-25
+
+`in_3518`: line art in the Scan screen (`dec_scan_line_art`). Typecheck, check_docs, check_i18n, check_words and check_layers only; **never run in the app**. No subject cut-out.

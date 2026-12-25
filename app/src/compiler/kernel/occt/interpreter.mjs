@@ -3212,7 +3212,7 @@ const OPS = {
     const markers = renamed ?? target.markers ?? [];
     // one body of several: only that solid is moved, turned or scaled (`op.body`: the body's name); a step with no body does the whole shape, as before (`in_270`)
     const one = op.body && markers.length > 1 ? lumpOf(target.shape, markers, op.body) : null;
-    if (op.body && markers.length > 1 && !one) throw new Error("that body is not there any more");
+    if (op.body && markers.length > 1 && !one) throw new Error(BODY_NOT_THERE);
     bodyGone(op, markers);
     const part = one ? null : withoutLater(target, op); // (a step of the whole model leaves the bodies made later than itself as they are, `in_3017`)
     const t = one ? one.lump : part ? part.lump : target.shape;
@@ -5215,10 +5215,24 @@ function withoutLater(target, op) {
   const skip = markers.filter(later);
   if (!skip.length) return null;
   const keep = markers.filter((m) => !later(m));
-  if (!keep.length) throw new Error("that body is not there any more");
+  if (!keep.length) throw new Error(BODY_NOT_THERE);
   const found = lumpsByName(target.shape, markers, skip.map((m) => m.id));
   if (!found || !found.rest.length) return null;
   return { lump: found.rest.length === 1 ? found.rest[0] : makeCompound(found.rest), rest: found.picked, ids: keep.map((m) => m.id), boxes: found.rest.map((l) => quickBox(l)) };
+}
+/** What is said of a step whose body is not in the model: a move, a turn or a scale that says it is left out and the model is built on without it (`dec_skip_broken_step`, `nothingToMove`). */
+const BODY_NOT_THERE = "that body is not there any more";
+/**
+ * Whether a failed op is one the model is built on without (`dec_skip_broken_step`): a move, a turn or a scale whose body is not there, so that there was nothing it could have done. Not one made beside the model,
+ * and not one a later step counts on (`op.holds`, set by the graph: a drawing or a push / pull on that body, a repeat of a feature carried by it). Every other failure takes the steps after it with it, as before.
+ */
+function nothingToMove(op, e, from) {
+  if (op.type !== "transform" || op.holds || !op.target || op.id.includes(ASIDE) || e?.message !== BODY_NOT_THERE) return false;
+  if (from?.kind !== "solid") return false;
+  const markers = from.markers ?? [];
+  // (the same words are thrown for the body a turn's point is kept from: a body that is there now is not skipped for that)
+  // (with several bodies, one that is listed but whose solid was not found is not gone: it could have been moved)
+  return !op.body || (markers.length > 1 ? !markers.some((m) => m.id === op.body) : namesAnother(op.body, markers));
 }
 /** OCCT in WASM can throw opaque WebAssembly.Exception objects with no message; say so plainly. */
 function describeError(e, op) {
@@ -5446,12 +5460,14 @@ function splitGrid(op, ctx) {
     for (const [dia, depth] of [[dowel.dia, dowel.depth], [dowel.dia * 0.6, dowel.depth * 0.67]]) {
       const wall = Math.min(dowel.wall, Math.max(0.6, dia * 0.3)), room = dia / 2 + wall;
       const spots = [];
+      let trials = 0; // (of material checks alone: a place another hole has taken costs next to nothing to pass over)
       // the hole for a dowel at `p`, when it has material all round it on both sides and no other hole is there
       const fits = (p) => {
         const d = joint.way(p);
         const half = d.map((x) => Math.abs(x) * depth + room * Math.sqrt(Math.max(0, 1 - x * x)));
         const box = [p.map((x, k) => x - half[k]), p.map((x, k) => x + half[k])];
         if ([...from.boxes, ...to.boxes].some((q) => overlaps(box, q))) return false;
+        trials++;
         if (measureVolume(t.clone().intersect(makeCylinder(room, 2 * depth, p.map((x, k) => x - d[k] * depth), d))) < 0.98 * 2 * Math.PI * room * room * depth) return false;
         spots.push({ p, d });
         from.boxes.push(box); to.boxes.push(box);
@@ -5462,9 +5478,9 @@ function splitGrid(op, ctx) {
         // the first well out from the middle of the joint, the second as far from the first as there is room for
         const centre = [0, 1].map((k) => open.reduce((s, q) => s + q.at[k], 0) / open.length);
         const farthest = (from2) => open.map((q) => ({ q, far: Math.hypot(q.at[0] - from2[0], q.at[1] - from2[1]) })).sort((x, y) => y.far - x.far).map((x) => x.q);
-        let first = null, trials = 0;
-        for (const q of farthest(centre)) { if (trials++ >= 10) break; if (fits(joint.from2d(q.at))) { first = q; break; } }
-        if (first) for (const q of farthest(first.at)) { if (trials++ >= 20) break; if (fits(joint.from2d(q.at))) break; }
+        let first = null;
+        for (const q of farthest(centre)) { if (trials >= 10) break; if (fits(joint.from2d(q.at))) { first = q; break; } }
+        if (first) for (const q of farthest(first.at)) { if (trials >= 20) break; if (fits(joint.from2d(q.at))) break; }
       }
       for (const { p, d } of spots) {
         const reach = depth + dowel.clearance;
@@ -5619,7 +5635,7 @@ function splitSlices({ axis: a, n, turn, core }, { t, b, size, edges, spread, ce
 /** Whether the model has one body left and it is another than the one named (the one body left carries the first body's name; where it is plainly another of them it says which, `is`, `oneLeft` in `bodies.mjs`: a step that names that one names the body that is there). */
 const namesAnother = (body, markers) => !!body && markers?.length === 1 && markers[0].id !== body && markers[0].is !== body;
 function bodyGone(op, markers) {
-  if (namesAnother(op.body, markers)) throw new Error("that body is not there any more");
+  if (namesAnother(op.body, markers)) throw new Error(BODY_NOT_THERE);
 }
 
 /** The steps of `LOCAL` that name a flat face ({ n, d, point } or a name): their body is told by that face when the point is in the boxes of several (`faceOfStep`). */
@@ -6223,7 +6239,7 @@ function unmarked(op, ops) {
 const outlines = new WeakMap(); // kept shape -> where its faces ended on their surfaces when it was made
 /** Each face's ends on its surface, read from the edges' curves on it: what the merge rewrites, and a fifteenth of the time of measuring the area. */
 const outlineOf = (shape) => { try { return facesOf(shape).flatMap((f) => { const b = f.UVBounds; return [b.uMin, b.uMax, b.vMin, b.vMax]; }); } catch { return null; } };
-const solidOfResult = (r) => (r && !r.error && r.value.kind === "solid" ? r.value.shape : null);
+const solidOfResult = (r) => (r && (!r.error || r.passed) && r.value.kind === "solid" ? r.value.shape : null);
 function measureInputs(ids, results) {
   return ids.map((id) => solidOfResult(results.get(id))).filter(Boolean);
 }
@@ -6261,7 +6277,7 @@ export function compile(graph, quick = false, enough = null) {
     get(id, kind) {
       const r = results.get(id);
       if (!r) throw new Error(`${id} not found (ops must be ordered after their dependencies)`);
-      if (r.error) throw new Error(`upstream ${id} failed`);
+      if (r.error && !r.passed) throw new Error(`upstream ${id} failed`);
       if (kind === "solid" && r.value.kind === "empty") throw new Error("an earlier step cut the whole body away"); // (`in_2073`; `compile.ts` reads these words, `BODY_CUT_AWAY`, and the `upstream` ones above, `upstreamOf`: change them there too)
       if (kind && r.value.kind !== kind) throw new Error(`${id} is a ${r.value.kind}, expected ${kind}`);
       return r.value.kind === "solid" ? { ...r.value, shape: r.value.shape.clone() } : r.value; // a copy: what an op does to it must not touch the kept one
@@ -6270,7 +6286,7 @@ export function compile(graph, quick = false, enough = null) {
     peek(id, kind) {
       const r = results.get(id);
       if (!r) throw new Error(`${id} not found (ops must be ordered after their dependencies)`);
-      if (r.error) throw new Error(`upstream ${id} failed`);
+      if (r.error && !r.passed) throw new Error(`upstream ${id} failed`);
       if (kind && r.value.kind !== kind) throw new Error(`${id} is a ${r.value.kind}, expected ${kind}`);
       return r.value;
     },
@@ -6361,7 +6377,7 @@ export function compile(graph, quick = false, enough = null) {
         const from = op.target ? results.get(op.target)?.value : null;
         const had = value.renamed ?? from?.markers ?? [];
         let prev = value.tf ? moveMarkers(had, value.tf) : had;
-        const extras = (op.others ?? []).map((id) => results.get(id)).filter((r) => r && !r.error && r.value.kind === "solid").map((r) => r.value); // (a join: the bodies of the other chains keep their names and their faces' names)
+        const extras = (op.others ?? []).map((id) => results.get(id)).filter((r) => r && (!r.error || r.passed) && r.value.kind === "solid").map((r) => r.value); // (a join: the bodies of the other chains keep their names and their faces' names)
         if (extras.length) prev = [...prev, ...extras.flatMap((v) => v.markers ?? [])];
         const before = prev.map((m) => m.id); // (the bodies there were before this step, for the names of their faces: `nameFaces`)
         if (value.alone !== undefined) prev = prev.filter((m) => m.id === value.alone); // (a pull's region, handed back without the other bodies: it is of this body)
@@ -6395,6 +6411,16 @@ export function compile(graph, quick = false, enough = null) {
       // pulled it is left out, and the body it was to be made on goes on to the steps after it. Losing a round is said and can be made again; losing the pull, or the model after it, was the worse failure (`in_2050`).
       const onto = op.type === "edgeMod" && op.target ? results.get(op.target) : null; // (every round and chamfer is left out when it cannot be made, not only the ones a pull moved: the steps after it that do not need it still build, `in_2617`)
       if (onto?.value?.kind === "solid") { const { note: _note, doubt: _doubt, ...body } = onto.value; results.set(op.id, { value: body, skipped: describeError(e, op), ms: performance.now() - t0, faces: onto.faces, ...(onto.rough ? { rough: true } : {}) }); continue; }
+      // A step with nothing to work on is in error and hands on the body it was given, so the steps after it are still made (`dec_skip_broken_step`). Only the body: nothing the step before said is said again of this one.
+      const before = op.target ? results.get(op.target) : null;
+      if (nothingToMove(op, e, before?.value)) {
+        const from = before.value;
+        const body = { kind: "solid", shape: from.shape, markers: from.markers, ...(from.faceNames ? { faceNames: from.faceNames } : {}) };
+        if (from.faceNames) Object.defineProperty(body, "edgeNames", { get: () => from.edgeNames, enumerable: true, configurable: true });
+        keys.set(op.id, keys.get(op.target)); // (the body is the one before: what comes after is kept by what it was worked out from)
+        results.set(op.id, { value: body, error: describeError(e, op), passed: true, ms: performance.now() - t0, key: before.key, faces: before.faces, ...(before.rough ? { rough: true } : {}) });
+        continue;
+      }
       results.set(op.id, { error: describeError(e, op), ms: performance.now() - t0, ...(e?.detail?.culprits?.length ? { culprits: e.detail.culprits } : {}) });
     } finally {
       mendSpoiled(given, graph, results, quick);
@@ -6403,12 +6429,12 @@ export function compile(graph, quick = false, enough = null) {
   return results;
 }
 
-/** Last op that produced a solid without error. */
+/** Last op that produced a solid without error, or that was left out and handed one on (`dec_skip_broken_step`). */
 export function finalSolid(graph, results) {
   for (let i = graph.ops.length - 1; i >= 0; i--) {
     const r = results.get(graph.ops[i].id);
     if (r && !r.error && r.value.kind === "empty") return null; // the body was deleted
-    if (r && !r.error && r.value.kind === "solid") return { id: graph.ops[i].id, shape: r.value.shape, key: r.key, markers: r.value.markers ?? [], ...(r.value.faceNames ? { faceNames: r.value.faceNames, edgeNames: r.value.edgeNames } : {}) };
+    if (r && (!r.error || r.passed) && r.value.kind === "solid") return { id: graph.ops[i].id, shape: r.value.shape, key: r.key, markers: r.value.markers ?? [], ...(r.value.faceNames ? { faceNames: r.value.faceNames, edgeNames: r.value.edgeNames } : {}) };
   }
   return null;
 }

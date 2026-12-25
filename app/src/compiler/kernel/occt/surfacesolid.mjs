@@ -73,7 +73,7 @@ function solidOfSurfaces(vertices, triangles, faces) {
       const j = owner.get(`${corner(t, (k + 1) % 3)},${corner(t, k)}`), w = j === undefined ? null : faces[j].surface;
       if (w?.type !== "plane" || Math.abs(dot(w.a, c.a)) > 1e-6) continue;
       const apart = round(Math.abs(dot(sub(c.o, w.o), w.a)));
-      if (apart !== c.r && Math.abs(apart - c.r) < Math.max(0.002, 5e-4 * c.r)) c.r = apart;
+      if (apart !== c.r && Math.abs(apart - c.r) < Math.max(0.0002, 5e-4 * c.r)) c.r = apart; // (rounding noise only: a small round made with a slight kink, 0.001 mm off, was forced smooth, and a chamfer beside it then never finished)
     }
   });
   // every corner is put on the surfaces that meet there, to the last figure: the edges are drawn through the corners, and from corners rounded off a circle came out 0.00001 mm from its round (radius 3.99999 for 4),
