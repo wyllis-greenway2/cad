@@ -14671,6 +14671,16 @@ An idea and a question about which jobs need CAD.
 > Check the recipe idea
 
 ## in_3496 — 2026-12-25 — approval
+(answering "Shall I mend the keys and add dowel size and clearance settings?")
+
+> Mend the keys
+
+## in_3497 — 2026-12-25 — approval
+Answering "Should I fix the Cleanup freeze first?" (`dec_scan_part`).
+
+> Fix the Cleanup freeze
+
+## in_3498 — 2026-12-25 — approval
 
 (to: fix the import of a hollow part with a sealed cavity, and extend the safety net to fillets and chamfers)
 

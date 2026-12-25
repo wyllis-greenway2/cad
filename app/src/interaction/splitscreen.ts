@@ -61,6 +61,12 @@ function radiusOf(sp: SplitScreen, b: { min: readonly number[]; max: readonly nu
   }
   return far || Math.hypot(b.max[u]! - b.min[u]!, b.max[v]! - b.min[v]!) / 2;
 }
+/** What each number of a dowel may be, in mm, and what is said of one outside it. */
+const DOWEL_LIMITS = {
+  dia: { least: 1, most: 50, say: "a dowel is 1 to 50 mm wide" },
+  len: { least: 1, most: 100, say: "a dowel goes 1 to 100 mm in" },
+  clearance: { least: 0, most: 2, say: "a hole clearance is 0 to 2 mm" },
+};
 const maxOf = (r: SplitRecord): number => Number(r.params.max ?? r.params.w ?? USUAL_MAX);
 
 const bodiesNamed = (sc: Scene) => Object.values(sc.parts).flatMap((p) => (p.kind === "body" && typeof p.id === "string" ? [p] : []));
@@ -265,6 +271,11 @@ export function doSplitScreen(s: AppState, i: Extract<Intent, { type: "splitScre
   }
   if (i.do === "cut") return lookAt(show(s, sp.id, i.on, sp.panel), env.now);
   if (i.do === "keys") return change({ keys: i.on ? 1 : 0 });
+  if (i.do === "dowel") {
+    const v = i.text.trim() === "" ? null : typedLength(i.text), { least, most, say: why } = DOWEL_LIMITS[i.which];
+    if (v === null || !(v >= least && v <= most)) return say(why);
+    return change({ [i.which]: v });
+  }
   const b = boxOf(sp, r);
   if (i.do === "update") {
     const sc = sceneOf(s.session), now = bodiesNamed(sc).find((p) => p.id === r.body)?.bbox;
@@ -319,7 +330,7 @@ export function doSplitScreen(s: AppState, i: Extract<Intent, { type: "splitScre
   return plan({ [KEYS[axis]]: written(even(size[axis], n)) });
 }
 
-export interface SplitPanel { max: string; slices: boolean; axis: number; n: number; core: string; counts: [number, number, number]; keys: boolean; cut: boolean; pieces: number; dowels: number; error: string | null }
+export interface SplitPanel { max: string; slices: boolean; axis: number; n: number; core: string; counts: [number, number, number]; keys: boolean; dia: string; depth: string; clearance: string; cut: boolean; pieces: number; dowels: number; error: string | null }
 export interface SplitShape { key: string; colour: number; points: Vec3[]; grip: Vec3 | null }
 /** What the screen shows: the panel, the faces over the part (while it is whole), the bodies out of view, and whether the model has changed since. */
 export function splitView(s: AppState): { panel: SplitPanel; planes: SplitShape[] | null; hidden: Ref[]; stale: boolean } | null {
@@ -333,6 +344,8 @@ export function splitView(s: AppState): { panel: SplitPanel; planes: SplitShape[
   const made = sp.step ? bodiesNamed(sc).filter((x) => madeBy(x.id!, sp.step!)) : [];
   const b = boxOf(sp, r);
   const long = sliced(r) && b && sliceTooLong(Number(p.n), radiusOf(sp, b, axisOf(r)), Number(p.core) / 2, maxOf(r)) ? "slices too long: add a middle core, or use flat planes" : null;
+  const none = sp.step ? /^joints with no dowel: (\d+)$/.exec(sp.view.outcome.notes?.[sp.step] ?? "") : null;
+  const unkeyed = none ? `joints with no dowel: ${none[1]}` : null;
   const len = Number(p.len), dia = Number(p.dia);
   // (a dowel is told by the room it takes: one of the two sizes)
   const dowelled = [Math.PI * (dia / 2) ** 2 * 2 * len, Math.PI * (dia * 0.3) ** 2 * 2 * len * 0.67];
@@ -341,8 +354,8 @@ export function splitView(s: AppState): { panel: SplitPanel; planes: SplitShape[
   const whole = sliced(r) ? (Number(p.n) + (core > 0 ? 1 : 0)) * levels : cuts.reduce((n, c) => n * (c.length + 1), 1);
   return {
     panel: {
-      max: lengthSetText(maxOf(r)), slices: sliced(r), axis: axisOf(r), n: Number(p.n ?? 4), core: lengthSetText(core), counts: cuts.map((c) => c.length) as SplitPanel["counts"], keys: Number(p.keys) === 1, cut: !!sp.step,
-      pieces: sp.step ? pieces : whole, dowels: made.length - pieces, error: (sp.step ? plainError(sp.view.outcome.errors[sp.step], sp.view.history.scene) : null) ?? long,
+      max: lengthSetText(maxOf(r)), slices: sliced(r), axis: axisOf(r), n: Number(p.n ?? 4), core: lengthSetText(core), counts: cuts.map((c) => c.length) as SplitPanel["counts"], keys: Number(p.keys) === 1, dia: lengthSetText(dia), depth: lengthSetText(len), clearance: lengthSetText(Number(p.clearance)), cut: !!sp.step,
+      pieces: sp.step ? pieces : whole, dowels: made.length - pieces, error: (sp.step ? plainError(sp.view.outcome.errors[sp.step], sp.view.history.scene) : null) ?? unkeyed ?? long,
     },
     planes: !sp.step && b ? shapesOf(sp, r, b, cuts) : null,
     hidden: bodiesNamed(sc).filter((x) => (sp.step ? !madeBy(x.id!, sp.step) : x.id !== r.body)).map((x) => x.ref),

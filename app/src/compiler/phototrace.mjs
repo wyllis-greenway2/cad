@@ -382,20 +382,43 @@ function sample(e, count = 64) {
   return Array.from({ length: count + 1 }, (_, i) => [e.c[0] + e.r * Math.cos(a + sweep * i / count), e.c[1] + e.r * Math.sin(a + sweep * i / count)]);
 }
 
-const toPolyline = (pt, line) => {
-  let best = Infinity;
-  for (let i = 1; i < line.length; i++) {
-    const a = line[i - 1], dx = line[i][0] - a[0], dy = line[i][1] - a[1];
-    const t = Math.max(0, Math.min(1, ((pt[0] - a[0]) * dx + (pt[1] - a[1]) * dy) / (dx * dx + dy * dy || 1)));
-    best = Math.min(best, hyp(pt[0] - a[0] - t * dx, pt[1] - a[1] - t * dy));
+// Distances to many polylines, without looking at what cannot matter. Each polyline is cut into short runs with a box round each: a run
+// whose box is no nearer than the best so far is skipped.
+const RUN = 16;
+function runs(lines) {
+  const out = [];
+  for (const line of lines) for (let from = 1; from < line.length; from += RUN) {
+    const to = Math.min(from + RUN, line.length), box = { line, from, to, x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+    for (let i = from - 1; i < to; i++) { const [x, y] = line[i]; box.x0 = Math.min(box.x0, x); box.y0 = Math.min(box.y0, y); box.x1 = Math.max(box.x1, x); box.y1 = Math.max(box.y1, y); }
+    out.push(box);
+  }
+  return out;
+}
+/** How far `pt` is from the nearest of the runs. Once it is known to be no more than `enough` the look stops: the caller keeps a largest. */
+function nearest(pt, boxes, enough) {
+  let best = Infinity, square = Infinity;
+  for (const box of boxes) {
+    const ox = Math.max(box.x0 - pt[0], 0, pt[0] - box.x1), oy = Math.max(box.y0 - pt[1], 0, pt[1] - box.y1);
+    if (ox * ox + oy * oy >= square) continue;
+    for (let i = box.from; i < box.to; i++) {
+      const a = box.line[i - 1], dx = box.line[i][0] - a[0], dy = box.line[i][1] - a[1];
+      const t = Math.max(0, Math.min(1, ((pt[0] - a[0]) * dx + (pt[1] - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+      const x = pt[0] - a[0] - t * dx, y = pt[1] - a[1] - t * dy, d = x * x + y * y;
+      if (d < square) { square = d; best = Math.sqrt(d); }
+    }
+    if (best <= enough) break;
   }
   return best;
-};
+}
 
 /** The furthest either drawing strays from the other. */
 function deviation(a, b) {
-  const one = (from, to) => { const lines = to.map((e) => sample(e)); return Math.max(0, ...from.flatMap((e) => sample(e, 32)).map((pt) => Math.min(...lines.map((l) => toPolyline(pt, l))))); };
-  return Math.max(one(a, b), one(b, a));
+  let worst = 0;
+  for (const [from, to] of [[a, b], [b, a]]) {
+    const boxes = runs(to.map((e) => sample(e)));
+    for (const e of from) for (const pt of sample(e, 32)) worst = Math.max(worst, nearest(pt, boxes, worst));
+  }
+  return worst;
 }
 
 /** Neighbouring ids in the same loop, both among `ids`. */
@@ -404,13 +427,29 @@ function joints(shapes, ids) {
   return shapes.flatMap((f, l) => f.circle ? [] : f.prims.map((_, k) => [`${l}:${k}`, `${l}:${(k + 1) % f.prims.length}`])).filter(([a, b]) => want.has(a) && want.has(b));
 }
 
-/** How far a drawing strays from the traced edge, both ways. */
-function offTrace(shapes, pieces) {
-  const loops = shapes.map((f) => { const pts = f.circle ? f.circle.pts : f.prims.flatMap((pr) => pr.pts); return [...pts, pts[0]]; });
-  const lines = pieces.map((e) => sample(e));
+/** The traced loops of a photo, ready to be measured against: made once, they never change. */
+const traced = new WeakMap();
+function tracedLoops(shapes) {
+  let known = traced.get(shapes);
+  if (!known) {
+    const loops = shapes.map((f) => { const pts = f.circle ? f.circle.pts : f.prims.flatMap((pr) => pr.pts); return [...pts, pts[0]]; });
+    traced.set(shapes, (known = { loops, boxes: runs(loops) }));
+  }
+  return known;
+}
+
+/** How far a drawing strays from the traced edge, both ways. Past `limit` the answer is only that it is past. */
+function offTrace(shapes, pieces, limit = Infinity) {
+  const { loops, boxes } = tracedLoops(shapes), lines = pieces.map((e) => sample(e)), drawn = runs(lines);
   let worst = 0;
-  for (const l of loops) for (let i = 0; i < l.length; i += 2) worst = Math.max(worst, Math.min(...lines.map((d) => toPolyline(l[i], d))));
-  for (const d of lines) for (let i = 0; i < d.length; i += 3) worst = Math.max(worst, Math.min(...loops.map((l) => toPolyline(d[i], l))));
+  for (const l of loops) for (let i = 0; i < l.length; i += 2) {
+    worst = Math.max(worst, nearest(l[i], drawn, worst));
+    if (worst > limit) return worst;
+  }
+  for (const d of lines) for (let i = 0; i < d.length; i += 3) {
+    worst = Math.max(worst, nearest(d[i], boxes, worst));
+    if (worst > limit) return worst;
+  }
   return worst;
 }
 
@@ -425,8 +464,9 @@ function snap(shapes, tol, allow, released = new Set()) {
   const free = (id) => !released.has(id);
   const tryIt = (op, layer) => {
     if (!(allow[layer] > 0)) return false;
-    const next = build(shapes, [...kept, op], tol), moves = deviation(drawn, next);
-    if (offTrace(shapes, next) > base + allow[layer]) return false;
+    const next = build(shapes, [...kept, op], tol);
+    if (offTrace(shapes, next, base + allow[layer]) > base + allow[layer]) return false;
+    const moves = deviation(drawn, next);
     if (moves > 1e-6) { kept.push({ ...op, layer, moves }); drawn = next; }
     return true;
   };
@@ -484,7 +524,7 @@ function snap(shapes, tol, allow, released = new Set()) {
     let group = [lead[0]], best = null;
     for (const [id] of others) {
       const ids = [...group, id], next = build(shapes, [...kept, cornerOp(ids)], tol);
-      if (offTrace(shapes, next) <= base + allow.size) { group = ids; best = cornerOp(ids); }
+      if (offTrace(shapes, next, base + allow.size) <= base + allow.size) { group = ids; best = cornerOp(ids); }
     }
     if (best) tryIt(best, "size");
   }
@@ -495,7 +535,7 @@ function snap(shapes, tol, allow, released = new Set()) {
     const close = () => { if (new Set(group.map(([id]) => circled.get(id) || id)).size > 1) tryIt({ type: "equal", ids: group.map(([id]) => id), label: `${group.length} radii equal (${group[0][1].toFixed(2)} to ${group[group.length - 1][1].toFixed(2)} mm)` }, "size"); }; // i18n:ok a change's own note, not shown in the app
     for (const item of side) {
       const ids = [...group, item].map(([id]) => id);
-      const fits = !group.length || (item[1] - group[0][1] <= 0.15 * item[1] && offTrace(shapes, build(shapes, [...kept, { type: "equal", ids }], tol)) <= base + allow.size);
+      const fits = !group.length || (item[1] - group[0][1] <= 0.15 * item[1] && offTrace(shapes, build(shapes, [...kept, { type: "equal", ids }], tol), base + allow.size) <= base + allow.size);
       if (!fits) { close(); group = []; }
       group.push(item);
     }
