@@ -1,6 +1,6 @@
 // Tools and operations that take typing: starting them, typed keys, finishing, cancelling; and the edits that do not depend on the pointer (delete, undo, relations).
 import { openSplitScreen } from "../splitscreen.ts";
-import { fitAct, pullDone, type FitChange } from "../fits.ts";
+import { fitAct, pullDone, typedDone, type FitChange } from "../fits.ts";
 import { initialClick } from "../selection.ts";
 import { t } from "../../shared/i18n.ts";
 import { sketchesOfStep, sketchOfSelection, planeOfSketch, sketchShown, toolSketchIds } from "../../operation/ownership.ts";
@@ -661,6 +661,7 @@ const opBoxOpen = (s: AppState): boolean => !!s.op && !s.op.auto && !arrowOnly(s
 export const numberTyping = (s: AppState): boolean =>
   (s.keying !== undefined && s.keying === typedTexts(s) && typedParts(s).flat().some((x) => typeof x === "string" && x !== "")) || (!!s.repeat && s.repeat.typing !== undefined) || opBoxOpen(s);
 export function doTyped(s: AppState, key: string): AppState {
+  if (key === "Enter" && s.fitting?.typed !== undefined) return fitDone(s, typedDone(sceneOf(s.session), s.fitting));
   const out = typedOrRefused(s, key);
   const texts = typedTexts(out);
   return texts !== typedTexts(s) && out.keying !== texts ? { ...out, keying: texts } : out; // (a key that changed a number: the keys are typing it)
@@ -833,6 +834,7 @@ function typedKey(s: AppState, key: string): AppState {
 
 /** The text of a field of the value box changed: the operation's number, or a size of the figure being drawn. */
 export function doEntry(s: AppState, field: number, text: string): AppState {
+  if (s.fitting) return { ...s, fitting: { ...s.fitting, typed: text } }; // (the clearance arrow's number)
   // a name or a formula typed straight into the box of an operation whose number a parameter can drive (`dec_named_parameters`, `in_2691` question 12 a): kept as text, and Enter reads it (`typedFormula`); a move's box is its arrow's
   if (s.op && !s.moverSphere && formulaKey(s.op) && /^\s*[A-Za-z_=]/.test(text) && !isLocked(sceneOf(s.session), s.op) && (s.op.kind === "move" ? field >= 0 && field < 3 : field === 0 || !(s.op.kind === "edge" && (s.op.variable || s.op.twoDist) && s.op.round?.vary)))
     return { ...s, op: { ...s.op, ...(s.op.kind === "move" ? { axis: field as 0 | 1 | 2, typedBase: undefined } : {}), ...(s.op.kind === "edge" && s.op.varField !== undefined ? { varField: 0 } : {}), typed: text, value: null } };
@@ -949,6 +951,7 @@ export function doEntry(s: AppState, field: number, text: string): AppState {
 export function doEscape(s: AppState): AppState {
   if (s.building) return { ...s, building: null, tool: madeTo(s.tool, s.session), session: { ...s.session, message: "stopped: the parts made so far stay (Undo takes them back, one at a time)" } }; // (a model made a part at a time)
   if (s.menu) return { ...s, menu: null };
+  if (s.fitting?.typed !== undefined) return { ...s, fitting: { ...s.fitting, typed: undefined } };
   if (s.fitting?.pull) return { ...s, fitting: { ...s.fitting, pull: null } }; // (the arrow being pulled is let go of, nothing changes)
   if (s.fitting?.ask) return { ...s, fitting: { ...s.fitting, ask: null } };
   if (s.fitting) return s.fitting.click.selection.length ? { ...s, fitting: { ...s.fitting, click: initialClick() } } : { ...s, fitting: null, panel: null }; // (first the picked faces are let go, then the tool)

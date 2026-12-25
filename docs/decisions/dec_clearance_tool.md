@@ -70,6 +70,8 @@ Then (`in_3479`): the original surface has its usual pull arrow and number (stil
 
 Then (`in_3504`): the body's edges and corners move with its faces, so what is pointed at is what is seen. In the lists a click on a name chooses the row; a double click, or a finger held, renames it.
 
+Then (`in_3527`): the clearance tool's arrow has a number bubble, up with the arrow and taking a typed value (Enter). The ghost is teal, to try (it was amber).
+
 ## Rationale
 
 The human's words: the model stays in its "perfect size true form", and the modified surface is shown without getting in the way of working on the true one.

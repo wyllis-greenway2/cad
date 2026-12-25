@@ -1,5 +1,6 @@
 // The surface clearance tool (`dec_clearance_tool`): it is the "Clearances" list of the History panel. What the list says, what a press in it changes, the pull of its arrow and the ghosts that are drawn.
 // Pure; the data is `operation/fits.ts`, the list is drawn by `ui/panel.ts`. The faces the tool has picked are its own, not the selection: no handle, offer or drag of the model is on while clearances are given out.
+import { exprTyped } from "../shared/units.ts";
 import type { Drag, Handle } from "./gizmo.ts";
 import { t } from "../shared/i18n.ts";
 import { exprShown, unitAfter, units } from "../shared/units.ts";
@@ -9,7 +10,7 @@ import type { Plane } from "../operation/part.ts";
 import type { Command } from "../operation/commands.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { apply } from "../operation/commands.ts";
-import { evaluateAll } from "../operation/parameters.ts";
+import { evaluate, evaluateAll } from "../operation/parameters.ts";
 import { kindsOf } from "../operation/paramtypes.ts";
 import { addClearance, addGroup, assign, freeName, groupOf, labelled, noFits, removeClearance, removeGroup, renameGroup, setClearanceOf, type Fits } from "../operation/fits.ts";
 import { adjusted, ghostOf, surfaceOf, type Surface } from "./fitmesh.ts";
@@ -20,7 +21,7 @@ import { initialClick, type ClickState } from "./selection.ts";
 /** The arrow being pulled: the drag, as of any face's arrow, and the clearance it started at and has reached. */
 export interface FitPull { drag: Drag; from: number; value: number }
 /** The tool while it is open. `group`: the one the two drop downs are about. `ask`: a pull let go of on a group that has other faces too, waiting for its answer. */
-export interface FitState { click: ClickState; group: string | null; pull: FitPull | null; ask: { value: number; group: string; count: number } | null; /** the clearance just made: its number's box takes the typing */ focus: string | null }
+export interface FitState { click: ClickState; group: string | null; pull: FitPull | null; ask: { value: number; group: string; count: number } | null; /** the clearance just made: its number's box takes the typing */ focus: string | null; /** what is typed in the arrow's number bubble, until Enter */ typed?: string }
 
 const fitsOf = (scene: Scene): Fits => scene.fits ?? noFits();
 const valuesOf = (scene: Scene): Record<string, number> => evaluateAll(scene.parameters ?? {}).values;
@@ -47,7 +48,7 @@ export function openFit(scene: Scene, selection: readonly Ref[]): FitState {
 /** After a click in the view: the drop downs show the picked faces' group. */
 export function picked(scene: Scene, state: FitState, click: ClickState): FitState {
   const faces = bodyFaces(scene, click.selection);
-  return { ...state, click, ask: null, focus: null, group: faces.length ? commonGroup(fitsOf(scene), faces) || null : state.group };
+  return { ...state, click, ask: null, focus: null, typed: undefined, group: faces.length ? commonGroup(fitsOf(scene), faces) || null : state.group };
 }
 
 /** The changes as one step of undo, applied to the scene (the pull's preview, and the check that each is allowed). */
@@ -313,4 +314,16 @@ export function fitList(scene: Scene, state: FitState): FitList {
     groupRows: fits.groups.map((g) => ({ name: g.name, faces: g.faces.length, active: g.name === group?.name })),
     clearanceRows: [...own, ...others].map((c) => ({ name: c, label: own.includes(c) ? fits.labels?.[c] ?? t("Clearance value") : c, expr: params[c]!, shown: asLength(c) ? exprShown(params[c]!) : params[c]!, unit: asLength(c) && units.system === "in" ? unitAfter("mm") : "", value: values[c] ?? null, own: own.includes(c), active: c === group?.clearance })),
   };
+}
+
+/** The arrow's number bubble: the clearance the picked faces have, or are being pulled to; null while the arrow is not up. In mm. */
+export function fitNumber(scene: Scene, state: FitState): { value: number; typed?: string } | null {
+  if (!bodyFaces(scene, state.click.selection).length) return null;
+  return { value: state.pull?.value ?? state.ask?.value ?? pullFrom(scene, state), ...(state.typed !== undefined ? { typed: state.typed } : {}) };
+}
+/** Enter in the number bubble: as if the arrow were let go at what was typed (a number, a unit, or a formula of the parameters). */
+export function typedDone(scene: Scene, state: FitState): FitChange {
+  const value = evaluate(exprTyped(state.typed ?? ""), valuesOf(scene));
+  const rest: FitState = { ...state, typed: undefined, ask: null };
+  return typeof value === "number" && Number.isFinite(value) ? pullDone(scene, rest, value) : { command: null, state: rest };
 }

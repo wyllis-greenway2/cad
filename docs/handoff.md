@@ -11213,3 +11213,7 @@ Naming gaps, stage 3 and end of the run ("close the gaps, start with mates"): Pi
 
 ## Handoff 3093
 `in_3526`: the owner asks for cuts drawn on the part's surface, with snapping. Answered in chat (feasible; the line says only where the seam shows, so the inside of the cut needs a rule); nothing built, waiting for the owner on that rule.
+
+## Handoff 3094 — 2026-12-25
+
+`in_3527`: a number bubble on the clearance tool's arrow (`fitNumber`, `typedDone` in `interaction/fits.ts`); teal ghost (`ui/looks.ts`). **Shared wiring changed:** `doEntry`, `doTyped` and Escape in `modal.ts` answer the clearance tool first; `frame.ts` entry. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
