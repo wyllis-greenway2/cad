@@ -6773,4 +6773,5 @@ export const HI: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "इस चरण का एक फ़ेस अब बॉडी पर नहीं मिलता (पहले के चरण ने उसे बदला): फिर चुनें दबाएँ, या पहले के चरण को वापस पहले जैसा कर दें",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "इस चरण का एक फ़ेस अब बॉडी पर नहीं मिलता (पहले के चरण ने उसे बदला): इस चरण को हटाकर फिर बनाएँ, या पहले के चरण को वापस पहले जैसा कर दें",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "इतिहास में पहले जोड़े गए एक कट ने इस फलक को फिर से बाँट दिया है: फलक चुनने के लिए फिर चुनें दबाएँ",
+  "a face of the restored part cannot be drawn": "बहाल किए गए पुर्ज़े का एक फलक खींचा नहीं जा सकता",
 };

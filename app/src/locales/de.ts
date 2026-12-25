@@ -6773,4 +6773,5 @@ export const DE: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "eine Fläche, an der dieser Schritt arbeitet, ist am Körper nicht mehr zu finden (ein früherer Schritt hat sie geändert): drücke „Neu wählen“, oder ändere den früheren Schritt wieder zurück",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "eine Fläche, an der dieser Schritt arbeitet, ist am Körper nicht mehr zu finden (ein früherer Schritt hat sie geändert): lösche diesen Schritt und erstelle ihn neu, oder ändere den früheren Schritt wieder zurück",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "ein früher im Verlauf eingefügter Schnitt hat diese Fläche erneut geteilt: drücke „Neu wählen“, um die Fläche zu wählen",
+  "a face of the restored part cannot be drawn": "eine Fläche des wiederhergestellten Teils kann nicht gezeichnet werden",
 };

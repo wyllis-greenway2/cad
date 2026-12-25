@@ -6773,4 +6773,5 @@ export const TR: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "bu adımın çalıştığı bir yüz artık gövdede bulunamıyor (önceki bir adım onu değiştirdi): Yeniden seç'e basın ya da önceki adımı eski haline getirin",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "bu adımın çalıştığı bir yüz artık gövdede bulunamıyor (önceki bir adım onu değiştirdi): bu adımı silip yeniden yapın ya da önceki adımı eski haline getirin",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "geçmişte daha öncesine eklenen bir kesim bu yüzü yeniden böldü: yüzü seçmek için Yeniden seç'e basın",
+  "a face of the restored part cannot be drawn": "geri yüklenen parçanın bir yüzü çizilemiyor",
 };

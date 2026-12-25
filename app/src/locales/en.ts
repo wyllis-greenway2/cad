@@ -6773,4 +6773,5 @@ export const EN: readonly string[] = [
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face",
+  "a face of the restored part cannot be drawn",
 ];

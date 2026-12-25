@@ -6773,4 +6773,5 @@ export const CS: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "plochu, na které tento krok pracuje, už na tělese nelze najít (dřívější krok ji změnil): stiskněte Vybrat znovu, nebo vraťte dřívější krok do původní podoby",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "plochu, na které tento krok pracuje, už na tělese nelze najít (dřívější krok ji změnil): smažte tento krok a vytvořte jej znovu, nebo vraťte dřívější krok do původní podoby",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "řez přidaný dříve v historii tuto plochu znovu rozdělil: stiskněte Vybrat znovu a vyberte plochu",
+  "a face of the restored part cannot be drawn": "jednu plochu obnoveného dílu nelze vykreslit",
 };

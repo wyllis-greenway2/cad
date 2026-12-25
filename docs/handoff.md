@@ -11028,3 +11028,7 @@ The corner step of the last fix broke pulls on the restored tab washer; a corner
 
 The owner asked to try Scan part on pictures from online. Allowed `commons.wikimedia.org` and `upload.wikimedia.org` in environment `cad` (approved on the card). Ran it in a browser: it works end to end, no page errors; results and faults in `dec_scan_part` and `docs/roadmap.md`. Nothing mended yet. Wikimedia refused further downloads under its robot policy.
 
+
+## Handoff 3047 — 2026-12-25
+
+Overnight run (`in_3484`), wave 1, and the owner's answers to 30 questions (`in_3488`). Four faults mended, each reviewed by a second agent, merged into `claude/exciting-ptolemy-rdfums`: restore after a stopped step and a file's saved view; inch units in gear, cam, model and clearance boxes; a sketch drifting off a pushed face on reopen; silent wrong shapes beside a tangent line. A missing translation from the file doctor work added. On the merged code: typecheck, layers, check_i18n, check_words, check_docs pass and 103 related unit tests pass; the full suite was not run. Left and choices: `docs/roadmap.md` "Now" and `docs/reviews/overnight_choices_2026-12-25.md`. Next: wave 2 builds the approved answers.

@@ -6773,4 +6773,5 @@ export const VI: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "không còn tìm thấy trên khối một mặt mà bước này tác động (một bước trước đã đổi nó): hãy nhấn Chọn lại, hoặc đổi bước trước trở lại như cũ",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "không còn tìm thấy trên khối một mặt mà bước này tác động (một bước trước đã đổi nó): hãy xóa bước này và tạo lại, hoặc đổi bước trước trở lại như cũ",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "một đường cắt thêm vào phần trước của lịch sử đã chia mặt này lần nữa: hãy nhấn Chọn lại để chọn mặt",
+  "a face of the restored part cannot be drawn": "không thể vẽ một mặt của chi tiết đã khôi phục",
 };

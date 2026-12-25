@@ -6773,4 +6773,5 @@ export const FI: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "pintaa, jolla tämä vaihe työskentelee, ei enää löydy kappaleesta (aiempi vaihe muutti sitä): paina Valitse uudelleen tai muuta aiempi vaihe takaisin ennalleen",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "pintaa, jolla tämä vaihe työskentelee, ei enää löydy kappaleesta (aiempi vaihe muutti sitä): poista tämä vaihe ja tee se uudelleen tai muuta aiempi vaihe takaisin ennalleen",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "historiaan aiemmaksi lisätty leikkaus jakoi tämän pinnan uudelleen: valitse pinta painamalla Valitse uudelleen",
+  "a face of the restored part cannot be drawn": "palautetun osan yhtä pintaa ei voida piirtää",
 };

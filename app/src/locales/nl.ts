@@ -6773,4 +6773,5 @@ export const NL: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "een vlak waarop deze stap werkt is niet meer op het lichaam te vinden (een eerdere stap heeft het gewijzigd): druk op Opnieuw kiezen, of zet de eerdere stap weer terug zoals hij was",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "een vlak waarop deze stap werkt is niet meer op het lichaam te vinden (een eerdere stap heeft het gewijzigd): verwijder deze stap en maak hem opnieuw, of zet de eerdere stap weer terug zoals hij was",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "een snede die eerder in de geschiedenis is toegevoegd, heeft dit vlak opnieuw verdeeld: druk op Opnieuw kiezen om het vlak te kiezen",
+  "a face of the restored part cannot be drawn": "een vlak van het herstelde onderdeel kan niet worden getekend",
 };

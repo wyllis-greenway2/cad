@@ -6773,4 +6773,5 @@ export const TH: Record<string, string> = {
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "ไม่พบหน้าที่ขั้นนี้ทำงานด้วยบนชิ้นงานอีกแล้ว (ขั้นก่อนหน้าเปลี่ยนมัน): กดเลือกใหม่ หรือเปลี่ยนขั้นก่อนหน้ากลับเป็นอย่างเดิม",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): delete this step and make it again, or change the earlier step back": "ไม่พบหน้าที่ขั้นนี้ทำงานด้วยบนชิ้นงานอีกแล้ว (ขั้นก่อนหน้าเปลี่ยนมัน): ลบขั้นนี้แล้วสร้างใหม่ หรือเปลี่ยนขั้นก่อนหน้ากลับเป็นอย่างเดิม",
   "a cut added earlier in the history divided this face again: press Pick again to choose the face": "รอยตัดที่เพิ่มไว้ก่อนหน้าในประวัติได้แบ่งผิวหน้านี้อีกครั้ง: กดเลือกใหม่เพื่อเลือกผิวหน้า",
+  "a face of the restored part cannot be drawn": "ไม่สามารถวาดหน้าหนึ่งของชิ้นส่วนที่กู้คืนได้",
 };
