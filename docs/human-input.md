@@ -14643,3 +14643,9 @@ Surface clearance: the original surface keeps its usual pull arrow and number; o
 The answer to "Should I check and fix the through-cut slowdown next?". The user pasted with it another AI session's write-up of the problem (cause, measurements and a likely fix: write every through-cut answer in first, then recalculate once); the pasted text is that session's, not the user's, and is not quoted here.
 
 > Fix through-cut slowdown, but first can you take a look at this? another claude found this problem and gave this prompt...
+
+## in_3491 — 2026-12-25 — approval
+
+After the AI went over the overnight choices it thought the owner should see (`docs/reviews/overnight_choices_2026-12-25.md`). The open questions there, question 3 among them, are not answered by this.
+
+> okay thank you for your work! All the choices look good I think, what next?
