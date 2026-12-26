@@ -15510,6 +15510,10 @@ The video trial goes into the app, tried on the owner's own dev server (`q_photo
 > it makes me signin, can we just prototype directly in the app so I can try it with my localhost setup?
 
 ## in_3660 — 2026-12-26 — directive
+
+> Can we have the link to sketch and unlink to sketch button show up after a body is extruded as a timed message that goes away, and then selecting bodies in the future no longer shows these buttons? They can just be found under the history
+
+## in_3661 — 2026-12-26 — directive
 (The Part cutter.)
 
 > After I first complete a loop sketch the plane seems to either go away or stop at the surface instead of extending in space a bit

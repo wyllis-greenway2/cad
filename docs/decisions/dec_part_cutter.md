@@ -3,7 +3,7 @@ id: dec_part_cutter
 kind: decision
 status: accepted
 origin: human
-human_input: in_3543, in_3558, in_3559, in_3570, in_3599, in_3600, in_3626, in_3637, in_3638, in_3642, in_3645, in_3648, in_3654, in_3657, in_3660
+human_input: in_3543, in_3558, in_3559, in_3570, in_3599, in_3600, in_3626, in_3637, in_3638, in_3642, in_3645, in_3648, in_3654, in_3657, in_3661
 date: 2026-12-25
 depends_on:
   - dec_split_screen: the splitter is the cutter with its lines made by the app
@@ -47,7 +47,7 @@ The human's: coming back from the preview keeps the cutting tool; a Preview cuts
 
 As built, never run. The AI's own, not reviewed: a plane is a run of joined lines; in the preview a click on its edge leaves it out or puts it back (the last one stays in); a plane left out keeps its lines and is remembered with the cut (`cutoff`); while cutting, a picked plane is taken away by Delete, and a click over the part with the pen up is for drawing, not picking.
 
-A closed loop's cut plane is shown standing out past the part's faces, as an open line's is (`in_3660`).
+A closed loop's cut plane is shown standing out past the part's faces, as an open line's is (`in_3661`).
 
 ## Rationale
 

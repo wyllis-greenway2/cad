@@ -11696,4 +11696,8 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 
 ## Handoff 3213 — 2026-12-26
 
-`in_3660`: a closed loop round several faces showed only the surface inside the part; `planCut` now adds a rim out past the faces. **Run:** typecheck, check_docs. **Not run:** not seen in a browser.
+`in_3660` (`dec_sketch_body_link`): the Link / Unlink message goes after 6 s and a selected body no longer brings it back; the note for a held side face of a linked body stays (with Unlink). **Run:** typecheck, check_docs. **Not run:** no tests or browser; a test that expects the words on a selected body is out of date.
+
+## Handoff 3214 — 2026-12-26
+
+`in_3661`: a closed loop round several faces showed only the surface inside the part; `planCut` now adds a rim out past the faces. **Run:** typecheck, check_docs. **Not run:** not seen in a browser.
