@@ -579,3 +579,11 @@ All `searched`; pages not opened. 245 addresses, one per row of `niche_pain.md`,
 | Depth Anything V2 README (https://raw.githubusercontent.com/DepthAnything/Depth-Anything-V2/main/README.md), 2026-12-26 | read | Small Apache 2.0; larger CC BY-NC 4.0 | whether the scanner may use it in a sold product | `docs/scan_pipeline_plan.md` |
 | MASt3R LICENSE (https://raw.githubusercontent.com/naver/mast3r/main/LICENSE), 2026-12-26 | read | CC BY-NC-SA 4.0 | whether the scanner may use it in a sold product | `docs/scan_pipeline_plan.md` |
 | OpenMVS LICENSE (https://raw.githubusercontent.com/cdcseacave/openMVS/master/LICENSE), 2026-12-26 | read | AGPL 3.0 | whether the scanner may use it in a sold product | `docs/scan_pipeline_plan.md` |
+
+## File doctor test files (`dec_mesh_restore`, `in_3646`)
+
+| Source | Status | Rights | Used for | Recorded in |
+|---|---|---|---|---|
+| NIST MBE PMI test case CAD models and STEP files (https://www.nist.gov/ctl/smart-connected-systems-division/smart-connected-manufacturing-systems-group/mbe-pmi-0), 2026-12-26 | downloaded, used in tests; files not kept in the repository | US government work; published for testing | real engineering parts to mesh and restore | `dec_mesh_restore` |
+| Thingi10K (https://huggingface.co/datasets/Thingi10K/Thingi10K), 2026-12-26 | file list read; files not obtained (rate limit, a download host not allowed) | licence set per model | nothing yet | `dec_mesh_restore` |
+| ABC dataset, NYU archive (https://archive.nyu.edu/handle/2451/44309), 2026-12-26 | searched; the site answered 503 | models belong to their creators | nothing | `dec_mesh_restore` |
