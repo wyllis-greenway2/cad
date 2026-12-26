@@ -88,3 +88,35 @@ export function rounded(vertices: ArrayLike<number>, triangles: ArrayLike<number
   }
   return { vertices: v, triangles: t, normals };
 }
+
+const SHARP = Math.cos((40 * Math.PI) / 180);
+
+/** For drawing: a corner on a sharp edge is given once for each side, each with that side's own normal, so the light does not run on over the edge (the rim of a round wall, the edge of a block). */
+export function sharpEdged(vertices: ArrayLike<number>, triangles: ArrayLike<number>): Rounded {
+  const face: number[][] = [], round: number[][] = Array.from({ length: vertices.length / 3 }, () => []);
+  for (let t = 0; t < triangles.length; t += 3) {
+    const [a, b, c] = [3 * triangles[t]!, 3 * triangles[t + 1]!, 3 * triangles[t + 2]!];
+    const x = [vertices[b]! - vertices[a]!, vertices[b + 1]! - vertices[a + 1]!, vertices[b + 2]! - vertices[a + 2]!], y = [vertices[c]! - vertices[a]!, vertices[c + 1]! - vertices[a + 1]!, vertices[c + 2]! - vertices[a + 2]!];
+    face.push([x[1]! * y[2]! - x[2]! * y[1]!, x[2]! * y[0]! - x[0]! * y[2]!, x[0]! * y[1]! - x[1]! * y[0]!]); // (as long as twice the area: a sliver weighs little)
+    for (let k = 0; k < 3; k++) round[triangles[t + k]!]!.push(t / 3);
+  }
+  const V: number[] = [], N: number[] = [], T = new Uint32Array(triangles.length);
+  for (let v = 0; v < round.length; v++) {
+    // (the sides at this corner, the largest triangle first)
+    const sides: { way: number[]; sum: number[]; tris: number[] }[] = [];
+    for (const t of round[v]!.sort((a, b) => Math.hypot(...face[b]!) - Math.hypot(...face[a]!))) {
+      const n = face[t]!, l = Math.hypot(...n) || 1, way = n.map((x) => x / l);
+      let side = sides.find((s) => s.way[0]! * way[0]! + s.way[1]! * way[1]! + s.way[2]! * way[2]! > SHARP);
+      if (!side) sides.push((side = { way, sum: [0, 0, 0], tris: [] }));
+      for (let k = 0; k < 3; k++) side.sum[k]! += n[k]!;
+      side.tris.push(t);
+    }
+    for (const side of sides) {
+      const at = V.length / 3;
+      V.push(vertices[3 * v]!, vertices[3 * v + 1]!, vertices[3 * v + 2]!);
+      N.push(side.sum[0]!, side.sum[1]!, side.sum[2]!);
+      for (const t of side.tris) for (let k = 0; k < 3; k++) if (triangles[3 * t + k] === v) T[3 * t + k] = at;
+    }
+  }
+  return { vertices: new Float32Array(V), triangles: T, normals: new Float32Array(N) };
+}

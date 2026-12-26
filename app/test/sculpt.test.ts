@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { beginStroke, buffers, dab, endStroke, evenOut, sculptMesh, undoStroke, type SculptMesh } from "../src/math/sculptmesh.ts";
 import { offCarving } from "../src/compiler/kernel/mesh/carve.ts";
-import { rounded } from "../src/math/rounded.ts";
+import { rounded, sharpEdged } from "../src/math/rounded.ts";
 import type { KernelOp, KernelResult } from "../src/compiler/kernel/adapter.ts";
 
 /** a box 40 mm on a side, two triangles a face */
@@ -110,4 +110,9 @@ test("long thin triangles are cut before sculpting, and the shape stays", () => 
     assert.ok(Math.hypot(b.vertices[a]! - b.vertices[c]!, b.vertices[a + 2]! - b.vertices[c + 2]!) <= 4 + 1e-6);
   }
   for (let i = 1; i < b.vertices.length; i += 3) assert.equal(b.vertices[i], 0);
+});
+
+test("a sharp edge is drawn with each side's own light", () => {
+  const b = sharpEdged([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, -1], [0, 1, 2, 0, 3, 1]);
+  assert.equal(b.vertices.length / 3, 6);
 });

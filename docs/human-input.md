@@ -15240,3 +15240,8 @@ Surface clearance: the menu has a Done (or Apply) button.
 With a screenshot of shards on a sculpted cylinder and its project file (`dec_sculpt`, `q_organic_shapes`).
 
 > Super crazy stuff can happen with cylinders resize and sculpting, look at this model
+
+## in_3607 — 2026-12-26 — directive
+With a screenshot of streaked shading on a cylinder with Sculpt open and nothing brushed (`dec_sculpt`, `q_organic_shapes`).
+
+> It renders cylinders kind of odd now even before I touch them with the sculpt tool
