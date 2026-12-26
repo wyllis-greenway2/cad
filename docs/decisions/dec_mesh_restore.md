@@ -3,7 +3,7 @@ id: dec_mesh_restore
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_1802, in_1805, in_1809, in_3614, in_3694, in_3709
+human_input: in_1802, in_1805, in_1809, in_3614, in_3694, in_3709, in_3712
 date: 2026-12-03
 depends_on:
   - dec_import_doctor: it is the "make it better" choice of the import flow
@@ -26,6 +26,8 @@ The human asked whether a coarse STL (such as Shapr3D's free export) can be upsc
 A curve is not recognised where one step of it spans far more of the way round than the others, or a sphere where many corners lie flat on one face of it: a flat end read as round made a solid larger than the part with nothing to show it.
 
 **Held to the mesh that came in (`in_3709`):** a restored solid, or a smoothed mesh, is refused when it stands more than 3 % of the part's size from the mesh (1.2 % when the bulge is also steep for its facet), or loses a mesh corner by more than 2 % (`meshrestore/stray.ts`). The other checks compare it with the doctor's own recognised surfaces, so a surface read wrongly passed them. Over about 500 good conversions of exact parts none came near; it catches gross misreadings only, not a small one such as a 1 % dome.
+
+**Repair mesh in the ring (`in_3712`).** Besides the offer after an import and the History row's button, the doctor is opened by Repair mesh in the Shape ring (bandaid icon; the row's button has the same icon and words). When it cannot be used the item is dimmed and says why: not a mesh import, already repaired, cleaned or smoothed, or too many triangles. A preview of a part with surfaces not made out says that making it a solid may not work, not that the mesh is fine.
 
 ## Rationale
 

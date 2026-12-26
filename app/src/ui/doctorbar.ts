@@ -3,7 +3,7 @@ import { floatingBarCss, smallPill, barSign } from "./previewbar.ts";
 import { settings } from "../shared/settings.ts";
 import { t } from "../shared/i18n.ts";
 
-export interface DoctorBarView { curves: number; moved: number; after: boolean; /** nothing to smooth: the mesh is only to be made a solid part */ fine: boolean }
+export interface DoctorBarView { curves: number; moved: number; after: boolean; /** nothing to smooth: the mesh is only to be made a solid part */ fine: boolean; /** some of the surfaces were not made out */ unsure?: boolean }
 export interface DoctorBarHandlers { show(after: boolean): void; apply(): void; close(): void }
 
 /** The words for what was found: one surface is said as one. */
@@ -39,7 +39,7 @@ export function createDoctorBar(host: HTMLElement, h: DoctorBarHandlers) {
     update(v: DoctorBarView | null) {
       if (!v) { bar.style.display = "none"; return; }
       bar.style.display = "flex";
-      said.textContent = v.fine ? t("This mesh is already fine: it can be made a solid part you can edit") : restoredSaid(v.curves, v.moved);
+      said.textContent = v.fine ? (v.unsure ? t("Some surfaces could not be made out: making this a solid part may not work") : t("This mesh is already fine: it can be made a solid part you can edit")) : restoredSaid(v.curves, v.moved);
       for (const e of [how, before, after]) e.style.display = v.fine ? "none" : "";
       apply.textContent = v.fine ? "Make solid" : "Apply";
       apply.title = v.fine ? "Make this part a solid" : "Make this part the restored solid";

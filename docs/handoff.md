@@ -11810,3 +11810,8 @@ Built the first Connect slice, a lip on two rim faces (`dec_connect_tool`): `int
 ## Handoff 3260 — 2026-12-26
 
 `in_3710`, not fixed: the right-click ring stops opening after load, Drawings, back to 3D. Not found by reading. The right clicks do reach the reducer (the report file logs them, so the sheet was closed). One lead, unproven: `learn.questionUp()` refuses the ring (`main.ts`), and `learn.ts` `frame` does not update it while suspended on a sheet. Next: reproduce in a browser, once the human says so.
+
+## Handoff 3261 — 2026-12-26
+
+**Repair mesh in the body operations (`in_3712`).** Shape ring, bandaid icon (`mesh:repair`, `repairTarget` in `interaction/doctormesh.ts`); a keyboard action of the same name; the History row's button takes the same icon and words. Dimmed with the reason when the doctor cannot be used. The preview bar no longer says "already fine" when some surfaces were not made out. Checked by typecheck, check_i18n, check_words, check_layers and check_docs. No tests run and not tried in the browser.
+

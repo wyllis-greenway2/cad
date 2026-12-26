@@ -13,6 +13,8 @@ const ICONS: Record<string, string> = {
   fastener: svg('<path d="M3 2.5h10l-3.2 2.2h-3.6z" fill="currentColor" fill-opacity=".18"/><path d="M6.2 4.7v8.8L8 15l1.8-1.5V4.7"/><path d="M6.2 7.2h3.6M6.2 9.6h3.6M6.2 12h3.6" stroke-width="1"/>'),
   // change the numbers of a step in the History (`dec_history_navigation`)
   history: svg('<path d="M2 8a6 6 0 1 0 6-6 6.5 6.5 0 0 0-4.5 1.83L2 5.33"/><path d="M2 2v3.33h3.33"/><path d="M8 4.7V8l2.6 1.3"/>'), // (an arrow going back round a clock, `in_1999`)
+  // a sticking plaster, set slantwise with its pad and two holes each side: Repair mesh
+  bandaid: svg('<g transform="rotate(-45 8 8)"><rect x=".8" y="5" width="14.4" height="6" rx="3"/><path d="M5.4 5v6M10.6 5v6"/><path d="M3.2 7.2v.1M3.2 8.8v.1M12.8 7.2v.1M12.8 8.8v.1" stroke-width="1.3"/></g>'),
   restore: svg('<path d="M2.5 11.5L5 5l6-1.5 2.5 7"/><path d="M2.5 11.5C4 5.5 9.500 2 13.5 10.5"/>'),
   pencil: svg('<path d="M2.5 13.5l.8-3.2 7.6-7.6 2.4 2.4-7.6 7.6z"/><path d="M9.2 4.4l2.4 2.4"/>'),
   // a hard body (`in_473`): two blocks that stop against each other

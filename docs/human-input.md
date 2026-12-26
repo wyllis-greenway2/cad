@@ -15750,3 +15750,9 @@ Answering "Should I fix the wrong-piece push next?" (after a slot moves, a push 
 > Fix the wrong-piece push
 
 Asked whether the related test files, the naming stress test and browser checks may be run for it (not the full suite), the owner chose: "Yes, run them (Recommended)".
+
+## in_3712 — 2026-12-26 — directive
+
+(to the proposal to add "Repair mesh" to the part's own menu, saying why when the doctor cannot be used and fixing the "already fine" wording)
+
+> okay lets add repair mesh in body operations with a bandaid icon
