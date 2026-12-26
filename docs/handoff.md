@@ -11688,3 +11688,8 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 ## Handoff 3211 — 2026-12-26
 
 `in_3658`: the app did not start since d546c7bd: that commit imported a second `piecesOf` into `occt/interpreter.mjs`, so the kernel could not load, neither on its thread nor in the page. Renamed `heldPieces`. `npm run typecheck` does not read the `.mjs` files: run `node --check` on one that is changed. **Run:** node --check on every `.mjs` under `app/src`, typecheck, check_docs. **Not run:** the app was not started.
+
+## Handoff 3212 — 2026-12-26
+
+`in_3659`: video capture inside the app for the dev server: `app/scan-video.html`, the `/__scan` save route in `app/vite.config.ts`, a "Video (trial)" button in Scan part (dev only), `scans/` ignored by git. Run: `typecheck`, `check_i18n`, `check_words`, `check_docs`, page syntax. **Not run or opened.** Next: the owner tries it with `LAN=1`; frames are on their computer, so camera positions must run there, or they send the folder.
+

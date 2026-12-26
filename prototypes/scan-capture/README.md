@@ -10,3 +10,4 @@ video, the frame picking and the upload from the page are untried. **Learned:** 
 **On a phone (the owner):** inside the Claude app the video cannot be chosen, with a styled button or the plain one; a computer works. A
 phone browser is not yet reported.
 **Not done:** frames are spread by time, not by how far the camera moved.
+**Since:** the owner moved the trial into the app (`app/scan-video.html`, dev server only), because this page asks for sign-in on a phone.

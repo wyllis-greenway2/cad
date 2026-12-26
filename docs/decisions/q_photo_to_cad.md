@@ -111,3 +111,5 @@ hundred or two sharp, well-spread frames and sends those; the server builds the 
 phone keeps the video, so the server can ask for more. Ambient light turned a few times is weak for fine relief.
 
 The whole pipeline, written up (`in_3633`; the AI's plan, unreviewed): `docs/scan_pipeline_plan.md`.
+
+**Video trial in the app (`in_3659`).** Under the dev server only: Scan part has "Video (trial)", which opens `app/scan-video.html`; it picks up to 100 frames from a video and saves them to `scans/` (not in git) through `app/vite.config.ts`. A built copy has neither. Camera positions from those frames are not built yet.
