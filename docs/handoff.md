@@ -11563,3 +11563,7 @@ The file doctor's button and offer on mesh bodies up to 12,000 triangles (`in_36
 ## Handoff 3180 — 2026-12-26
 
 `in_3625`: a sketch name is not shown while a body stands before any of three places along it (it is a page element, so it is hidden whole, not clipped); one being typed over stays. **Run:** typecheck, check_docs. **Not run:** no tests or browser.
+
+## Handoff 3181 — 2026-12-26
+
+`in_3627` (`dec_sculpt`, `q_organic_shapes`): much stronger Smooth brush (3 to 15 passes a touch by Strength). No key bindings, by their choice. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.

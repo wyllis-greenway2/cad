@@ -15335,3 +15335,13 @@ The whole idea of the scanner tool, asking for help to build it (`q_photo_to_cad
 ## in_3625 — 2026-12-26 — directive
 
 > can we have the sketch name drawn in the real world not show through bodies?
+
+## in_3626 — 2026-12-26 — directive
+After the question about what more would smooth sculpting (`dec_sculpt`, `q_organic_shapes`).
+
+> The glossy finish is really nice to help see the part in the world. What does blender do? I know they have really good smoothing
+
+## in_3627 — 2026-12-26 — directive
+Answering "Should I build the Shift smoothing and the stronger Smooth brush?" (`dec_sculpt`, `q_organic_shapes`).
+
+> well lets not do key bindings yet, we will consider that later, for now lets just make a much stronger smooth brush
