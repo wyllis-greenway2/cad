@@ -33,6 +33,9 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
   dial.addEventListener("input", () => { dialRow.hint.textContent = t(steps[Number(dial.value)]!); });
   dial.addEventListener("change", () => say.cleanup(Number(dial.value)));
   const kind = choiceSelect(() => say.as(kind.value as ScanAs));
+  // a trial, only under the dev server (`q_photo_to_cad`): frames of a video, on a page of its own
+  const video = textButton("Video (trial)", { click: () => window.open("scan-video.html", "_blank") }); // i18n:ok a trial that is not in a built copy
+  if (!import.meta.env.DEV) video.style.display = "none";
   const kindRow = panelRow(t("Scan as"), kind);
   const detail = document.createElement("input");
   detail.type = "range"; detail.min = "0"; detail.max = "100"; detail.step = "5";
@@ -101,7 +104,7 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
   const widthRow = panelRow(t("Width"), width, unitName("mm"));
   const setUnit = (): void => { widthRow.unit.textContent = unitName("mm"); }; // (the setting may have changed since the panel was built)
   const buttons = panelButtons({ label: "Cancel", click: () => say.close() }, { label: "Make sketch", click: () => say.make(width.value) });
-  card.append(panelTitle(t("Scan part")), note, choose, kindRow.el, areaPick, areaAll, dialRow.el, detailRow.el, darkRow.el, pair, unerase, widthRow.el, buttons);
+  card.append(panelTitle(t("Scan part")), note, choose, video, kindRow.el, areaPick, areaAll, dialRow.el, detailRow.el, darkRow.el, pair, unerase, widthRow.el, buttons);
 
   // while the screen is open its keys and pointers are its own: nothing reaches the model
   const onKey = (e: KeyboardEvent): void => {

@@ -15503,3 +15503,8 @@ The scan capture page on a phone (`q_photo_to_cad`).
 (A fault in the app.)
 
 > Okay there seems to be a problem now where if I load the app, it says loading geometry kernel forever and the world view never loads, it used to load the world view and let you move around while loading in the geometry kernel
+
+## in_3659 — 2026-12-26 — directive
+The video trial goes into the app, tried on the owner's own dev server (`q_photo_to_cad`).
+
+> it makes me signin, can we just prototype directly in the app so I can try it with my localhost setup?
