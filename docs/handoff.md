@@ -11584,3 +11584,7 @@ The file doctor's button and offer on mesh bodies up to 12,000 triangles (`in_36
 
 `in_3632`: capture routine and phone or server brainstormed, noted in `q_photo_to_cad` (unreviewed). No code changed. Run: `check_docs` only.
 
+## Handoff 3186 — 2026-12-26
+
+`in_3633`: wrote `docs/scan_pipeline_plan.md` (unreviewed). No code changed. Next: the owner's answers to its three questions, then step A or B. Run: `check_docs` only.
+
