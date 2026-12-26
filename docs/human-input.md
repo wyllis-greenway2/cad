@@ -15428,3 +15428,8 @@ With a screenshot of the message «Maximum call stack size exceeded» and a proj
 (With a screenshot of a sculpted face with its triangles drawn, and the saved model.)
 
 > Dear Mr Claude, Can you help me work on claude/exciting-ptolemy-rdfums, I want to work on the sculpt tool. First there seems to be a small problem where the sculpt operations keep on coming out lumpier then I want. I am looking for smooth creamy scoops and spreads, but it keeps making it look kind of like orange peel. I think it has something to do with the surface getting split into lumps of finer and rough triangle patches maybe? Maybe a slight issue with our tool auto splitting and merging again non smoothly. Also there seems to be an issue where the mesh where it meets the body it can have holes and rough spots where it attaches to the body, the preview doesn't have this but the final product does.
+
+## in_3644 — 2026-12-26 — directive
+Answering "Should I try that snapping rule next?" (`q_photo_to_cad`).
+
+> Maybe try the better snapping rule but also maybe we should have a flow that is automated but the user can insert themselves as well in order to guide it when the automation is not doing what the user wants

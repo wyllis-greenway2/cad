@@ -105,3 +105,19 @@ whole chain of dependencies is read, or write our own.
 ## Progress
 
 **Step A built** (`in_3639`): `prototypes/scan-testset`, with today's tracer's figures in its README. Real photos with caliper sizes are still missing.
+
+## Automatic first, guided when wanted (`in_3644`)
+
+The owner's direction: the flow runs by itself, and the person can step in where it does not do what they want. How (the AI's proposal):
+
+- **It runs to a result with no questions.** The dial moves it as a whole.
+- **Every inference is visible on the drawing** ("these 4 holes are one size") and one tap takes it off.
+- **Doubtful ones are offered, not applied:** shown dashed with a question, yes or no.
+- **The person can tell it things:** these are equal, or are not; this is a circle, a straight line, symmetric; this size is 25 mm; this is
+  the object; this edge continues here; this is one copy of a pattern.
+- **A correction is evidence, not an after-edit:** what the person said is held, and the rest is worked out again around it. It survives
+  the dial and a re-scan.
+- The same at every stage: the object's cut-out, the camera, the outline, the features.
+
+The snapping rule of `prototypes/scan-judge` gives the three bands this needs: sure, doubtful, no.
+
