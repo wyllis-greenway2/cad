@@ -6942,7 +6942,6 @@ export const PL: Record<string, string> = {
   "choosing regions is not made for mesh bodies: use Add, Subtract or Intersect": "wyboru obszarów nie ma dla brył siatkowych: użyj Dodaj, Odejmij lub Część wspólna",
   "copies of a mesh body are not made yet": "kopie bryły siatkowej nie są jeszcze robione",
   "crumbs removed: {0} ({1} mm³)": "usunięte okruchy: {0} ({1} mm³)",
-  "drawings are made of exact bodies: this model has mesh bodies, which cannot be drawn yet": "rysunki powstają z dokładnych brył: ten model ma bryły siatkowe, których nie da się jeszcze narysować",
   "from one to the next": "od jednego do następnego",
   "imported {0} as a mesh body of {1} triangles: no faces to push or fillet{2}": "zaimportowano {0} jako bryłę siatkową z {1} trójkątów: brak ścian do przesuwania i zaokrąglania{2}",
   "large holes in the surface filled flat: look at those places": "duże dziury w powierzchni zaślepione płasko: sprawdź te miejsca",

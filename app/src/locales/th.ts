@@ -6942,7 +6942,6 @@ export const TH: Record<string, string> = {
   "choosing regions is not made for mesh bodies: use Add, Subtract or Intersect": "ชิ้นงานเมชเลือกบริเวณไม่ได้: ใช้รวม ลบ หรือส่วนร่วม",
   "copies of a mesh body are not made yet": "ยังทำสำเนาชิ้นงานเมชไม่ได้",
   "crumbs removed: {0} ({1} mm³)": "ลบเศษแล้ว: {0} ({1} มม.³)",
-  "drawings are made of exact bodies: this model has mesh bodies, which cannot be drawn yet": "แบบเขียนทำจากชิ้นงานแม่นตรง: โมเดลนี้มีชิ้นงานเมชซึ่งยังเขียนแบบไม่ได้",
   "from one to the next": "จากอันหนึ่งถึงอันถัดไป",
   "imported {0} as a mesh body of {1} triangles: no faces to push or fillet{2}": "นำเข้า {0} เป็นชิ้นงานเมช {1} สามเหลี่ยม: ไม่มีผิวให้ดันหรือลบมุม{2}",
   "large holes in the surface filled flat: look at those places": "รูใหญ่บนผิวถูกอุดเรียบแล้ว: ตรวจดูตำแหน่งเหล่านั้น",

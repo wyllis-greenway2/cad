@@ -6942,7 +6942,6 @@ export const ES: Record<string, string> = {
   "choosing regions is not made for mesh bodies: use Add, Subtract or Intersect": "elegir regiones no existe para cuerpos de malla: usa Unir, Restar o Intersecar",
   "copies of a mesh body are not made yet": "aún no se hacen copias de un cuerpo de malla",
   "crumbs removed: {0} ({1} mm³)": "migas quitadas: {0} ({1} mm³)",
-  "drawings are made of exact bodies: this model has mesh bodies, which cannot be drawn yet": "los planos se hacen de cuerpos exactos: este modelo tiene cuerpos de malla, que aún no se pueden dibujar",
   "from one to the next": "de uno al siguiente",
   "imported {0} as a mesh body of {1} triangles: no faces to push or fillet{2}": "{0} importado como cuerpo de malla de {1} triángulos: sin caras para empujar o redondear{2}",
   "large holes in the surface filled flat: look at those places": "agujeros grandes de la superficie tapados en plano: revisa esos sitios",

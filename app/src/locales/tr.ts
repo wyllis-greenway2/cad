@@ -6942,7 +6942,6 @@ export const TR: Record<string, string> = {
   "choosing regions is not made for mesh bodies: use Add, Subtract or Intersect": "ağ gövdelerinde bölge seçimi yok: Birleştir, Çıkar veya Kesişim kullanın",
   "copies of a mesh body are not made yet": "ağ gövdesinin kopyaları henüz yapılmıyor",
   "crumbs removed: {0} ({1} mm³)": "silinen kırıntı: {0} ({1} mm³)",
-  "drawings are made of exact bodies: this model has mesh bodies, which cannot be drawn yet": "çizimler kesin gövdelerden yapılır: bu modelde henüz çizilemeyen ağ gövdeleri var",
   "from one to the next": "birinden diğerine",
   "imported {0} as a mesh body of {1} triangles: no faces to push or fillet{2}": "{0}, {1} üçgenlik ağ gövdesi olarak alındı: itilecek veya yuvarlanacak yüzey yok{2}",
   "large holes in the surface filled flat: look at those places": "yüzeydeki büyük delikler düz kapatıldı: oralara bakın",

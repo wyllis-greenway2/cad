@@ -15312,3 +15312,7 @@ With a screenshot of a sculpted cylinder and its project file (`dec_sculpt`, `q_
 (A check of the Part cutter on flat faces, after it was built.)
 
 > Run a targeted check
+
+## in_3621 — 2026-12-26 — directive
+
+> Build mesh drawings

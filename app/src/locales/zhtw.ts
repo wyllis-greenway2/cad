@@ -6942,7 +6942,6 @@ export const ZHTW: Record<string, string> = {
   "choosing regions is not made for mesh bodies: use Add, Subtract or Intersect": "網格實體不支援依區域選擇：請用合併、相減或交集",
   "copies of a mesh body are not made yet": "暫時不能複製網格實體",
   "crumbs removed: {0} ({1} mm³)": "已去除碎塊：{0} 個（{1} mm³）",
-  "drawings are made of exact bodies: this model has mesh bodies, which cannot be drawn yet": "工程圖由精確實體產生：本模型含有暫時無法出圖的網格實體",
   "from one to the next": "相鄰兩個之間",
   "imported {0} as a mesh body of {1} triangles: no faces to push or fillet{2}": "已將 {0} 匯入為 {1} 個三角形的網格實體：沒有可推拉或導圓角的面{2}",
   "large holes in the surface filled flat: look at those places": "表面的大孔已按平面補上：請檢查這些位置",

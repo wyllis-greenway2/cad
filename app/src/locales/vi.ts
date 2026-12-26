@@ -6942,7 +6942,6 @@ export const VI: Record<string, string> = {
   "choosing regions is not made for mesh bodies: use Add, Subtract or Intersect": "vật thể lưới không chọn vùng được: dùng Hợp, Trừ hoặc Giao",
   "copies of a mesh body are not made yet": "chưa tạo được bản sao của vật thể lưới",
   "crumbs removed: {0} ({1} mm³)": "đã bỏ vụn: {0} ({1} mm³)",
-  "drawings are made of exact bodies: this model has mesh bodies, which cannot be drawn yet": "bản vẽ được tạo từ vật thể chính xác: mô hình có vật thể lưới, chưa vẽ được",
   "from one to the next": "từ cái này sang cái kế",
   "imported {0} as a mesh body of {1} triangles: no faces to push or fillet{2}": "đã nhập {0} thành vật thể lưới {1} tam giác: không có mặt để đẩy hay bo{2}",
   "large holes in the surface filled flat: look at those places": "đã bịt phẳng các lỗ lớn trên bề mặt: hãy xem lại các chỗ đó",

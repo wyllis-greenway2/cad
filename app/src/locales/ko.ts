@@ -6942,7 +6942,6 @@ export const KO: Record<string, string> = {
   "choosing regions is not made for mesh bodies: use Add, Subtract or Intersect": "메시 바디에는 영역 선택이 없습니다: 합치기, 빼기, 교차를 쓰세요",
   "copies of a mesh body are not made yet": "메시 바디의 복사는 아직 안 됩니다",
   "crumbs removed: {0} ({1} mm³)": "제거한 부스러기: {0}개 ({1} mm³)",
-  "drawings are made of exact bodies: this model has mesh bodies, which cannot be drawn yet": "도면은 정밀 바디로 만듭니다: 이 모델에는 아직 그릴 수 없는 메시 바디가 있습니다",
   "from one to the next": "하나에서 다음까지",
   "imported {0} as a mesh body of {1} triangles: no faces to push or fillet{2}": "{0}을(를) 삼각형 {1}개의 메시 바디로 가져옴: 밀거나 필렛할 면이 없습니다{2}",
   "large holes in the surface filled flat: look at those places": "표면의 큰 구멍을 평평하게 막았습니다: 그 부분을 확인하세요",

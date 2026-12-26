@@ -6942,7 +6942,6 @@ export const CS: Record<string, string> = {
   "choosing regions is not made for mesh bodies: use Add, Subtract or Intersect": "výběr oblastí pro síťová tělesa není: použijte Sjednotit, Odečíst nebo Průnik",
   "copies of a mesh body are not made yet": "kopie síťového tělesa se zatím nedělají",
   "crumbs removed: {0} ({1} mm³)": "odstraněné drobky: {0} ({1} mm³)",
-  "drawings are made of exact bodies: this model has mesh bodies, which cannot be drawn yet": "výkresy vznikají z přesných těles: model má síťová tělesa, která zatím nelze nakreslit",
   "from one to the next": "od jednoho k dalšímu",
   "imported {0} as a mesh body of {1} triangles: no faces to push or fillet{2}": "{0} importováno jako síťové těleso s {1} trojúhelníky: žádné plochy k posunu či zaoblení{2}",
   "large holes in the surface filled flat: look at those places": "velké díry v povrchu zaslepeny rovně: zkontrolujte ta místa",

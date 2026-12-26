@@ -11538,3 +11538,7 @@ The file doctor's button and offer on mesh bodies up to 12,000 triangles (`in_36
 ## Handoff 3174 — 2026-12-26
 
 `in_3620`: targeted page check of the Part cutter on the demo box, in a browser. **Passed:** one line across the top cuts in two; a loop round four faces cuts in two; a typed length; a dot dragged (the typed length holds); next segment from the end; Escape twice. **Found and fixed:** a click exactly on an edge was refused; the face's own edge pieces were counted as drawn lines; a typed length was refused; the lines stayed selected after the cut. **Not checked:** curved parts, the splitter, touch, Undo beyond one line; no unit tests.
+
+## Handoff 3175 — 2026-12-26
+
+`in_3621` (`dec_drawings`): drawing views with mesh, carved or sculpted bodies are now made from triangles (new `compiler/kernel/mesh/drawingview.ts`, `viewsWithMesh`); exact-only views stay exact even when the model has meshes. **Run:** typecheck, check_i18n, check_docs. **Not run:** no tests or browser: the line finding, hidden lines, circle fitting and speed on dense meshes are all unverified; a test that expects the old refusal is out of date.

@@ -6942,7 +6942,6 @@ export const ZH: Record<string, string> = {
   "choosing regions is not made for mesh bodies: use Add, Subtract or Intersect": "网格实体不支持按区域选择：请用合并、减去或求交",
   "copies of a mesh body are not made yet": "暂时不能复制网格实体",
   "crumbs removed: {0} ({1} mm³)": "已去除碎块：{0} 个（{1} mm³）",
-  "drawings are made of exact bodies: this model has mesh bodies, which cannot be drawn yet": "工程图由精确实体生成：本模型含有暂时无法出图的网格实体",
   "from one to the next": "相邻两个之间",
   "imported {0} as a mesh body of {1} triangles: no faces to push or fillet{2}": "已将 {0} 导入为 {1} 个三角形的网格实体：没有可推拉或倒圆的面{2}",
   "large holes in the surface filled flat: look at those places": "表面的大孔已按平面补上：请检查这些位置",

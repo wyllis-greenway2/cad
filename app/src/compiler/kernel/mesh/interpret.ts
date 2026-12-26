@@ -11,6 +11,10 @@ import { clayed } from "./clay.ts";
 import { carved, carvedBody, offCarving, type SculptedFace } from "./carve.ts";
 import { answerOf, boxOf, decrumbed, sealedAir, smoothed, solidFrom, stoodOff, welded, type Plain, type Surfaces } from "./solid.ts";
 import { meshLibrary } from "./lib.ts";
+import { viewOfMeshes } from "./drawingview.ts";
+import type { ViewMesh } from "./drawingview.ts";
+import type { ViewPieces, ViewRequest } from "../../../operation/drawing.ts";
+import type { ViewsResult } from "../adapter.ts";
 
 export interface ExactKernel {
   evaluate(graph: KernelGraph, tess?: { tolerance: number; angular: number; draft?: boolean; lite?: boolean }): KernelResult;
@@ -463,6 +467,49 @@ export function exportWithMesh(exact: ExactKernel, exportExact: (graph: KernelGr
   for (let i = 0; i < vertices.length; i++) { const k = i % 3; if (vertices[i]! < lo[k]!) lo[k] = vertices[i]!; if (vertices[i]! > hi[k]!) hi[k] = vertices[i]!; }
   return { ok: true, vertices: new Float32Array(vertices), triangles: new Uint32Array(triangles), faces, volume, bbox: { min: lo as Vec, max: hi as Vec } };
 }
+
+/**
+ * The views of a drawing of a model with mesh bodies. A view of exact bodies alone is made by the exact kernel, as ever. A view with a mesh body or a carved body in it is made from triangles
+ * (`drawingview.ts`), its exact bodies too. A request with no bodies named is of all of them.
+ */
+export function viewsWithMesh(exact: ExactKernel, exactViews: (graph: KernelGraph, requests: ViewRequest[]) => ViewsResult, exportExact: (graph: KernelGraph, quality: ExportQuality) => ExportResult, graph: KernelGraph, requests: ViewRequest[]): ViewsResult {
+  const state = walk(exact, graph).last;
+  const whole = state.prev ? exactAt(exact, graph, state.exact) : null;
+  const carved = whole ? state.carves.map((c) => carvedBody(whole, c)) : [];
+  const onTriangles = new Set([...state.bodies.map((b) => b.id), ...carved]);
+  const all = [...new Set([...(whole?.bodies ?? []).map((b) => b.id).filter((id) => !state.consumed.includes(id)), ...state.bodies.map((b) => b.id)])];
+  const meshes = new Map<string, ViewMesh>();
+  const views: ViewPieces[] = [];
+  for (const r of requests) {
+    const wanted = r.bodies.length ? r.bodies : all;
+    if (!wanted.some((id) => onTriangles.has(id))) {
+      const made = exactViews({ ...graph, ops: state.exact }, [{ ...r, bodies: r.bodies.length ? r.bodies : all }]);
+      if (!made.ok) return made;
+      views.push(...made.views);
+      continue;
+    }
+    const seen: ViewMesh[] = [];
+    for (const id of wanted) {
+      let m = meshes.get(id);
+      if (!m) {
+        const got = exportWithMesh(exact, exportExact, graph, { ...VIEW_QUALITY, bodies: [id] });
+        if (!got.ok) return { ok: false, error: got.error };
+        m = { vertices: got.vertices, triangles: got.triangles, ...(onTriangles.has(id) ? {} : { faces: got.faces ?? [] }) };
+        meshes.set(id, m);
+      }
+      const by = r.apart?.[id];
+      seen.push(by ? { ...m, vertices: Array.from(m.vertices, (v, i) => v + by[i % 3]!) } : m);
+    }
+    try {
+      views.push({ id: r.id, ...viewOfMeshes(seen, r.n, r.x) });
+    } catch (e) {
+      return { ok: false, error: `the kernel could not make a view: ${e instanceof Error ? e.message : String(e)}` };
+    }
+  }
+  return { ok: true, views };
+}
+/** How finely an exact body is meshed for a view made on triangles. */
+const VIEW_QUALITY = { tolerance: 0.02, angular: 0.1 };
 
 const NO_STEP = "a mesh body has no exact surfaces to write as STEP, IGES or BREP: export it as STL, 3MF or OBJ";
 

@@ -1,6 +1,6 @@
 // The one place the app gets a kernel from. To switch kernels, change this file (and the worker entry), nothing else.
 import type { Kernel } from "./adapter.ts";
-import { evaluateWithMesh, exportWithMesh, stepGraph, hasMeshBodies } from "./mesh/interpret.ts";
+import { evaluateWithMesh, exportWithMesh, stepGraph, viewsWithMesh, hasMeshBodies } from "./mesh/interpret.ts";
 import { loadMeshLibrary } from "./mesh/lib.ts";
 import type { KernelGraph } from "./adapter.ts";
 import { KERNEL_NAME, init, evaluate, exportMesh, exportStep, exportViews } from "./occt/evaluate.mjs";
@@ -27,5 +27,5 @@ export const kernel: Kernel = {
     const only = stepGraph(exact, graph, bodies);
     return "ok" in only ? only : exportStep(only.graph, only.bodies, unit, schema, names);
   },
-  exportViews: (graph, requests) => Promise.resolve(hasMeshBodies(graph) ? { ok: false, error: "drawings are made of exact bodies: this model has mesh bodies, which cannot be drawn yet" } : exportViews(graph, requests)),
+  exportViews: (graph, requests) => Promise.resolve(hasMeshBodies(graph) ? viewsWithMesh(exact, exportViews, exportMesh, graph, requests) : exportViews(graph, requests)),
 };

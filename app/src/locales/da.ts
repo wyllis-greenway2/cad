@@ -6942,7 +6942,6 @@ export const DA: Record<string, string> = {
   "choosing regions is not made for mesh bodies: use Add, Subtract or Intersect": "valg af områder findes ikke for mesh-legemer: brug Saml, Træk fra eller Fællesmængde",
   "copies of a mesh body are not made yet": "kopier af et mesh-legeme laves ikke endnu",
   "crumbs removed: {0} ({1} mm³)": "fjernede krummer: {0} ({1} mm³)",
-  "drawings are made of exact bodies: this model has mesh bodies, which cannot be drawn yet": "tegninger laves af eksakte legemer: modellen har mesh-legemer, som ikke kan tegnes endnu",
   "from one to the next": "fra den ene til den næste",
   "imported {0} as a mesh body of {1} triangles: no faces to push or fillet{2}": "importerede {0} som mesh-legeme med {1} trekanter: ingen flader til skub eller runding{2}",
   "large holes in the surface filled flat: look at those places": "store huller i overfladen lukket fladt: se efter de steder",

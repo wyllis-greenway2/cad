@@ -6942,7 +6942,6 @@ export const FR: Record<string, string> = {
   "choosing regions is not made for mesh bodies: use Add, Subtract or Intersect": "le choix des régions n'existe pas pour les corps maillés : utilisez Ajouter, Soustraire ou Intersecter",
   "copies of a mesh body are not made yet": "les copies d'un corps maillé ne sont pas encore possibles",
   "crumbs removed: {0} ({1} mm³)": "miettes retirées : {0} ({1} mm³)",
-  "drawings are made of exact bodies: this model has mesh bodies, which cannot be drawn yet": "les plans se font avec des corps exacts : ce modèle a des corps maillés, qui ne peuvent pas encore être dessinés",
   "from one to the next": "de l'un au suivant",
   "imported {0} as a mesh body of {1} triangles: no faces to push or fillet{2}": "{0} importé en corps maillé de {1} triangles : pas de faces à tirer ni de congés{2}",
   "large holes in the surface filled flat: look at those places": "grands trous de la surface bouchés à plat : vérifiez ces endroits",

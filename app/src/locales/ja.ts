@@ -6942,7 +6942,6 @@ export const JA: Record<string, string> = {
   "choosing regions is not made for mesh bodies: use Add, Subtract or Intersect": "メッシュボディでは領域の選択はできません。結合、差、交差を使ってください",
   "copies of a mesh body are not made yet": "メッシュボディのコピーはまだできません",
   "crumbs removed: {0} ({1} mm³)": "除去したかけら: {0}（{1} mm³）",
-  "drawings are made of exact bodies: this model has mesh bodies, which cannot be drawn yet": "図面は厳密ボディから作ります。このモデルにはまだ図にできないメッシュボディがあります",
   "from one to the next": "隣との間隔",
   "imported {0} as a mesh body of {1} triangles: no faces to push or fillet{2}": "{0} を三角形 {1} 個のメッシュボディとして取り込みました。押し引きやフィレットできる面はありません{2}",
   "large holes in the surface filled flat: look at those places": "表面の大きな穴を平らにふさぎました。その箇所を確認してください",

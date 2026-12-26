@@ -6942,7 +6942,6 @@ export const BN: Record<string, string> = {
   "choosing regions is not made for mesh bodies: use Add, Subtract or Intersect": "মেশ বডিতে অঞ্চল বাছাই নেই: যোগ, বিয়োগ বা ছেদ ব্যবহার করুন",
   "copies of a mesh body are not made yet": "মেশ বডির কপি এখনও হয় না",
   "crumbs removed: {0} ({1} mm³)": "সরানো টুকরো: {0} ({1} mm³)",
-  "drawings are made of exact bodies: this model has mesh bodies, which cannot be drawn yet": "ড্রয়িং হয় নিখুঁত বডি থেকে: এই মডেলে মেশ বডি আছে, যা এখনও আঁকা যায় না",
   "from one to the next": "একটি থেকে পরেরটি",
   "imported {0} as a mesh body of {1} triangles: no faces to push or fillet{2}": "{0} আনা হল {1} ত্রিভুজের মেশ বডি হিসেবে: ঠেলা বা গোল করার পৃষ্ঠ নেই{2}",
   "large holes in the surface filled flat: look at those places": "পৃষ্ঠের বড় ছিদ্র সমতলভাবে ভরা হয়েছে: জায়গাগুলো দেখে নিন",

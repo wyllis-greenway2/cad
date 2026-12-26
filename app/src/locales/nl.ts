@@ -6942,7 +6942,6 @@ export const NL: Record<string, string> = {
   "choosing regions is not made for mesh bodies: use Add, Subtract or Intersect": "gebieden kiezen kan niet bij meshlichamen: gebruik Samenvoegen, Aftrekken of Doorsnede",
   "copies of a mesh body are not made yet": "kopieën van een meshlichaam worden nog niet gemaakt",
   "crumbs removed: {0} ({1} mm³)": "kruimels verwijderd: {0} ({1} mm³)",
-  "drawings are made of exact bodies: this model has mesh bodies, which cannot be drawn yet": "tekeningen komen van exacte lichamen: dit model heeft meshlichamen, die nog niet getekend kunnen worden",
   "from one to the next": "van de een naar de volgende",
   "imported {0} as a mesh body of {1} triangles: no faces to push or fillet{2}": "{0} geïmporteerd als meshlichaam van {1} driehoeken: geen vlakken om te duwen of af te ronden{2}",
   "large holes in the surface filled flat: look at those places": "grote gaten in het oppervlak vlak gedicht: controleer die plekken",

@@ -6942,7 +6942,6 @@ export const ID: Record<string, string> = {
   "choosing regions is not made for mesh bodies: use Add, Subtract or Intersect": "memilih wilayah tidak ada untuk benda mesh: pakai Gabung, Kurangi, atau Irisan",
   "copies of a mesh body are not made yet": "salinan benda mesh belum bisa dibuat",
   "crumbs removed: {0} ({1} mm³)": "remah dibuang: {0} ({1} mm³)",
-  "drawings are made of exact bodies: this model has mesh bodies, which cannot be drawn yet": "gambar teknik dibuat dari benda eksak: model ini punya benda mesh, yang belum bisa digambar",
   "from one to the next": "dari satu ke berikutnya",
   "imported {0} as a mesh body of {1} triangles: no faces to push or fillet{2}": "{0} diimpor sebagai benda mesh {1} segitiga: tidak ada muka untuk didorong atau dibulatkan{2}",
   "large holes in the surface filled flat: look at those places": "lubang besar di permukaan ditutup rata: periksa tempat itu",

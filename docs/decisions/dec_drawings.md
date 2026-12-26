@@ -3,7 +3,7 @@ id: dec_drawings
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2708, in_2709, in_2710, in_2711, in_2712, in_2713, in_2714, in_2715, in_2716, in_2717, in_2718, in_2719, in_2720, in_2721, in_2722, in_2723, in_2724, in_2725, in_2726, in_2727, in_2733, in_2734, in_2735, in_2739, in_2741, in_2745, in_2747, in_2748, in_3122, in_3123, in_3126, in_3134, in_3135, in_3136, in_3137, in_3138, in_3139, in_3140, in_3141
+human_input: in_2708, in_2709, in_2710, in_2711, in_2712, in_2713, in_2714, in_2715, in_2716, in_2717, in_2718, in_2719, in_2720, in_2721, in_2722, in_2723, in_2724, in_2725, in_2726, in_2727, in_2733, in_3621, in_2734, in_2735, in_2739, in_2741, in_2745, in_2747, in_2748, in_3122, in_3123, in_3126, in_3134, in_3135, in_3136, in_3137, in_3138, in_3139, in_3140, in_3141
 date: 2026-12-13
 depends_on:
   - dec_scope_real_cad: 2D drawings are one of the things real CAD expects; this is the first of them
@@ -83,6 +83,7 @@ This takes the place of the default three-view drawing of `in_2713`, of the Add 
 - **A sheet with no views opens on the choice of them.** The first drawing is an empty sheet from the defaults; a new page takes the paper, turn, projection, scale, ink and title block of the one open. The window is open with seven blocks (a box drawing and the name). A press adds the view or takes it away: there is no Apply. **+ Add view** under the open drawing's views opens and closes them; the ring's Add views does the same.
 - **Laid out by the app until placed by hand** (the AI's reading): views are lined up and fitted as they are switched on and off; once a view is moved, slid or scaled on the sheet the others stay put. Taking a view away keeps the ones projected from it.
 - **Out of date is said the app's way** (`in_3126`): the status line says the model or the exploded view has changed, and a breathing yellow **Update drawing** stands in the bar's row under it (in place of the drawing's own blue bar, `in_2740`).
+- **Mesh bodies are drawn too** (`in_3621`, approving the AI's proposal): a view with a mesh, carved or sculpted body in it is made from triangles (`compiler/kernel/mesh/drawingview.ts`): creases sharper than 30 degrees, outlines and, for exact bodies beside them, the edges between faces, with hidden lines; runs of short pieces are read back as lines, arcs and circles. Views of exact bodies alone are made exactly, as before. (The thresholds are the AI's, not reviewed.)
 - **The blocks show the model** (`in_3126`): its outline from each direction, made from the mesh on screen (no kernel work, hidden lines not shown); a box drawing only with no model. The explode button on a view's row says **Exploded view**.
 - **Corners show only when they matter** (`in_3128`): a dot under the pointer and on a picked corner, not on every corner while a tool is in hand, and the same size on screen at every zoom.
 - **Menu and clicks** (`in_3134`): with the scale fitted the list reads the scale and "Fit to sheet"; Hidden lines is a checkbox in the menu as well as the ring; a click measures, a double click on a line, a curve or a corner writes one note there.

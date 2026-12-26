@@ -6942,7 +6942,6 @@ export const SV: Record<string, string> = {
   "choosing regions is not made for mesh bodies: use Add, Subtract or Intersect": "val av områden finns inte för nätkroppar: använd Lägg ihop, Subtrahera eller Snitt",
   "copies of a mesh body are not made yet": "kopior av en nätkropp görs inte än",
   "crumbs removed: {0} ({1} mm³)": "borttagna smulor: {0} ({1} mm³)",
-  "drawings are made of exact bodies: this model has mesh bodies, which cannot be drawn yet": "ritningar görs av exakta kroppar: modellen har nätkroppar, som inte kan ritas än",
   "from one to the next": "från en till nästa",
   "imported {0} as a mesh body of {1} triangles: no faces to push or fillet{2}": "importerade {0} som nätkropp med {1} trianglar: inga ytor att trycka eller runda{2}",
   "large holes in the surface filled flat: look at those places": "stora hål i ytan fyllda plant: titta på de ställena",

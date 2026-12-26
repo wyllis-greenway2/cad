@@ -6942,7 +6942,6 @@ export const IT: Record<string, string> = {
   "choosing regions is not made for mesh bodies: use Add, Subtract or Intersect": "la scelta delle regioni non c'è per i corpi mesh: usa Unisci, Sottrai o Interseca",
   "copies of a mesh body are not made yet": "le copie di un corpo mesh non si fanno ancora",
   "crumbs removed: {0} ({1} mm³)": "briciole tolte: {0} ({1} mm³)",
-  "drawings are made of exact bodies: this model has mesh bodies, which cannot be drawn yet": "i disegni si fanno da corpi esatti: questo modello ha corpi mesh, che non si possono ancora disegnare",
   "from one to the next": "da uno al successivo",
   "imported {0} as a mesh body of {1} triangles: no faces to push or fillet{2}": "{0} importato come corpo mesh di {1} triangoli: nessuna faccia da spingere o raccordare{2}",
   "large holes in the surface filled flat: look at those places": "grandi fori della superficie chiusi in piano: controlla quei punti",

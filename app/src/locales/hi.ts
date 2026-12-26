@@ -6942,7 +6942,6 @@ export const HI: Record<string, string> = {
   "choosing regions is not made for mesh bodies: use Add, Subtract or Intersect": "मेश बॉडी के लिए क्षेत्र चुनना नहीं है: जोड़ें, घटाएँ या साझा भाग लें",
   "copies of a mesh body are not made yet": "मेश बॉडी की प्रतियाँ अभी नहीं बनतीं",
   "crumbs removed: {0} ({1} mm³)": "हटाए गए टुकड़े: {0} ({1} mm³)",
-  "drawings are made of exact bodies: this model has mesh bodies, which cannot be drawn yet": "ड्रॉइंग सटीक बॉडी से बनती हैं: इस मॉडल में मेश बॉडी हैं, जो अभी नहीं बन सकतीं",
   "from one to the next": "एक से अगले तक",
   "imported {0} as a mesh body of {1} triangles: no faces to push or fillet{2}": "{0} को {1} त्रिभुजों की मेश बॉडी के रूप में लाया गया: धकेलने या गोल करने को कोई सतह नहीं{2}",
   "large holes in the surface filled flat: look at those places": "सतह के बड़े छेद सपाट भर दिए गए: उन जगहों को देखें",

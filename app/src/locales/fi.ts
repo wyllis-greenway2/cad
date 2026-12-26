@@ -6942,7 +6942,6 @@ export const FI: Record<string, string> = {
   "choosing regions is not made for mesh bodies: use Add, Subtract or Intersect": "alueiden valintaa ei ole verkkokappaleille: käytä Yhdistä, Vähennä tai Leikkaus",
   "copies of a mesh body are not made yet": "verkkokappaleen kopioita ei vielä tehdä",
   "crumbs removed: {0} ({1} mm³)": "poistettuja muruja: {0} ({1} mm³)",
-  "drawings are made of exact bodies: this model has mesh bodies, which cannot be drawn yet": "piirustukset tehdään tarkoista kappaleista: mallissa on verkkokappaleita, joita ei vielä voi piirtää",
   "from one to the next": "yhdestä seuraavaan",
   "imported {0} as a mesh body of {1} triangles: no faces to push or fillet{2}": "{0} tuotiin verkkokappaleena, {1} kolmiota: ei pintoja työnnettäväksi tai pyöristettäväksi{2}",
   "large holes in the surface filled flat: look at those places": "pinnan isot reiät täytetty tasaisiksi: tarkista ne kohdat",
