@@ -11857,4 +11857,8 @@ Connect was missing from the Fabricate ring: a merge in the session that built i
 
 ## Handoff 3272 — 2026-12-26
 
+The owner's video scan gave a lump (`prototypes/scan-3d/README.md`, last note): videos now match neighbouring frames only, the carving excuses what a picture cuts off, a mesh that thinning tears is made coarser. Ran: the solid step on parts of the owner's two scans. **The neighbour matching has not been run on the video** (it needs all 100 frames). `check_docs` only.
+
+## Handoff 3273 — 2026-12-26
+
 `in_3711` ("Fix the wrong-piece push"): a push or pull stores what bounds the picked piece (`fside`) and stays on it when the cut moves; details in `dec_split_face_both_pieces` and the roadmap (what is still open). AI's, not reviewed. **Run (the owner allowed it):** 33 related test files after the merge, 270 of 272, the two failures also without the fix; naming stress seeds 1-500 and 20001-20500 before the merge and 1-200 after (no silent wrong); typecheck, layers, check_i18n, check_words, check_docs; one case in the app. **Not run:** full `npm test`/`check`.

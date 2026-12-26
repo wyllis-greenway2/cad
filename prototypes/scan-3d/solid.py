@@ -101,7 +101,12 @@ def make_solid(scan, out, model, images, up, floor, focus, weights):
             at[front] = np.asarray(camera.img_from_cam(there[front]))
             high_, wide = mask.shape
             inside = (at[:, 0] >= 0) & (at[:, 1] >= 0) & (at[:, 0] < wide) & (at[:, 1] < high_)
-            outside = np.ones(len(left), bool)  # what a picture does not show counts against it
+            # what a picture does not show counts against it, except past an edge that cuts the object off
+            outside = ~front
+            for cut, past in ((mask[:, 0].any(), at[:, 0] < 0), (mask[:, -1].any(), at[:, 0] >= wide),
+                              (mask[0].any(), at[:, 1] < 0), (mask[-1].any(), at[:, 1] >= high_)):
+                if not cut:
+                    outside |= front & past
             outside[inside] = ~mask[at[inside, 1].astype(int), at[inside, 0].astype(int)]
             missed[left[outside]] += 1
             left = left[missed[left] <= allow]
@@ -126,6 +131,9 @@ def make_solid(scan, out, model, images, up, floor, focus, weights):
         fewer, less = simplify(verts.astype(np.float32), faces.astype(np.int32), 1 - TRIANGLES / len(faces))
         if closed(less):
             verts, faces = fewer, less
+        else:  # (thinning tore it: take it coarser from the start instead)
+            verts, faces = measure.marching_cubes(smooth, 0.5, step_size=4, allow_degenerate=False)[:2]
+            faces = np.asarray(faces, np.int64)
     verts = np.asarray(verts, float)
     verts *= 100 / np.ptp(verts, axis=0).max()
     verts -= [*(verts[:, :2].min(0) + verts[:, :2].max(0)) / 2, verts[:, 2].min()]
