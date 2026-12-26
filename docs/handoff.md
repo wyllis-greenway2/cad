@@ -11722,3 +11722,7 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 
 `in_3666` (`dec_sculpt`): Smooth pinched between an added and a removed stroke. The cause was `fair()` in `sculptmesh.ts` (one-way quadratic, full weight to the rim); now cubic, with a softer falloff. Seen only in scratch replays. A very small Smooth brush over a steep step can still tighten it a little. **Run:** typecheck, check_layers, check_i18n, check_words, check_docs. **Not run:** no tests, no page check.
 
+## Handoff 3220 — 2026-12-26
+
+`in_3668` (`dec_sculpt`): Sculpt's controls moved into the operation bar (`ui/sculptbar.ts` rewritten: three icon buttons with two small panels); the brush is the pointer's teal disc on the surface (`view.setBrush`), sized in screen px; redo added (`undoStroke` returns its own reverse). Finest-edge floor now 0.05 mm, `Detail` is a number (tests edited to match, not run). The interface has not been seen in a browser. **Run:** typecheck, check_layers, check_i18n, check_words, check_docs. **Not run:** no tests, no page check.
+

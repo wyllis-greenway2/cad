@@ -68,6 +68,12 @@ Object.assign(ICONS, {
   clearance: svg('<path d="M2.5 4.5h11v7h-11z"/><path d="M2.5 2h11M2.5 14h11" stroke-dasharray="1.6 1.4"/>'), // (a face and its clearance, `dec_clearance_tool`)
   triangles: svg('<path d="M2.5 13.5h11L8 2.5zM5.3 8h5.4L8 13.5z"/>'), // (a triangle cut into smaller ones)
   wireframe: svg('<path d="M2.5 5.5l5.5-3 5.5 3v6l-5.5 3-5.5-3z"/><path d="M2.5 5.5L8 8.5l5.5-3M8 8.5v6" stroke-dasharray="1.6 1.4"/>'), // (a block seen through, `in_386`)
+  // the brushes of Sculpt (`dec_sculpt`): a mound put on, a hollow taken out, a bumpy line made smooth, a surface made flat
+  brushAdd: svg('<path d="M1.5 12.5h3c1.5 0 1.5-4 3.5-4s2 4 3.5 4h3"/><path d="M8 1.8v4.4M5.8 4h4.4"/>'),
+  brushSub: svg('<path d="M1.5 8h3c1.500 0 1.5 4 3.5 4s2-4 3.5-4h3"/><path d="M5.8 3.5h4.4"/>'),
+  brushSmooth: svg('<path d="M1.5 5.5l2-2 2 2 2-2 2 2 2-2 2 2" opacity=".55"/><path d="M1.5 11.5c3.5-2.5 9.5-2.5 13 0"/>'),
+  brushFlat: svg('<path d="M2 9.5h12"/><path d="M2 13h12" opacity=".45"/><path d="M8 1.8v4.7M6 4.6l2 2 2-2"/>'),
+  paintbrush: svg('<path d="M14 2c-2.5.8-6 3.8-7.4 6.2l1.200 1.2C10.200 8 13.2 4.500 14 2z"/><path d="M6.2 9.2c-1.8 0-2.6 1.2-2.8 2.4-.1.9-.7 1.500-1.400 1.800 1 .8 4.6.9 5.2-1.400.3-1.200-.1-2.2-1-2.800z" fill="currentColor" fill-opacity=".25"/>'),
   sculpt: svg('<path d="M2.5 13c2-6 4-8 6-6s3 1 5-2"/><circle cx="6" cy="5" r="2.5"/>'), // (a brush circle over a shaped surface)
   carve: svg('<path d="M2.5 2.5h11v11h-11z"/><path d="M5 4.5v7M8 4.5v7M11 4.5v7"/>'), // (a face with flutes cut into it)
   hollow: svg('<path d="M2.5 5.5l5.5-3 5.5 3v6l-5.5 3-5.5-3z"/><path d="M2.5 5.5L8 8.5l5.5-3M8 8.5v6"/><path d="M5.3 5.4L8 4l2.7 1.4L8 6.9z" fill="currentColor" fill-opacity=".55" stroke-width="1"/>'), // (a block with a cavity inside, `in_391`)

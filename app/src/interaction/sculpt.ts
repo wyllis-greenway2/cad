@@ -61,6 +61,10 @@ export interface Sculpting {
   abort(): void;
   undo(): boolean;
   canUndo(): boolean;
+  redo(): boolean;
+  canRedo(): boolean;
+  /** where the mirrored touch of one at `p` goes, or null when it is on the middle */
+  mirrored(p: Point, radius: number): Point | null;
   changed(): boolean;
   count(): { triangles: number; most: number; full: boolean };
   /** the step to make or change, or null when nothing was sculpted */
@@ -82,9 +86,10 @@ export function sculpting(s: Scene, answer: Answer | null | undefined, target: T
   const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
   for (let i = 0; i < start.vertices.length; i++) { const k = i % 3; lo[k] = Math.min(lo[k]!, start.vertices[i]!); hi[k] = Math.max(hi[k]!, start.vertices[i]!); }
   const centre = [0, 1, 2].map((k) => (lo[k]! + hi[k]!) / 2) as Point;
-  const strokes: Stroke[] = [];
+  const strokes: Stroke[] = [], undone: Stroke[] = [];
   let changed = 0;
-  const end = (): boolean => { polish(mesh); const j = endStroke(mesh); if (!j || !j.P.size) return false; strokes.push(j); if (strokes.length > 50) strokes.shift(); changed++; return true; };
+  const end = (): boolean => { polish(mesh); const j = endStroke(mesh); if (!j || !j.P.size) return false; strokes.push(j); if (strokes.length > 50) strokes.shift(); undone.length = 0; changed++; return true; };
+  const mirrored = (p: Point, radius: number): Point | null => { const off = p[0] - centre[0]; return Math.abs(off) > radius * 0.3 ? [p[0] - 2 * off, p[1], p[2]] : null; }; // (mirrored left to right, along x)
   const others = isMesh && answer.bodies!.length === 1 ? null : trianglesOf(all, (answer.faces ?? []).filter((f) => !mine.includes(f)));
   return {
     still: others ? { vertices: Float32Array.from(all.vertices), normals: Float32Array.from(all.normals), triangles: Uint32Array.from(others) } : null,
@@ -95,20 +100,29 @@ export function sculpting(s: Scene, answer: Answer | null | undefined, target: T
     stroke: () => { end(); beginStroke(mesh); },
     dab(brush, p, radius, strength, detail, mirror) {
       dab(mesh, brush, p, radius, strength, detail);
-      const off = p[0] - centre[0]; // (mirrored left to right, along x)
-      if (mirror && Math.abs(off) > radius * 0.3) dab(mesh, brush, [p[0] - 2 * off, p[1], p[2]], radius, strength, detail);
+      const other = mirror ? mirrored(p, radius) : null;
+      if (other) dab(mesh, brush, other, radius, strength, detail);
     },
+    mirrored,
     end: () => end(),
-    abort() { if (end()) { undoStroke(mesh, strokes.pop()!); changed--; } },
+    abort() { const again = undone.slice(); if (end()) { undoStroke(mesh, strokes.pop()!); changed--; } undone.splice(0, undone.length, ...again); }, // (a touch given up, as for a zoom with two fingers, leaves Redo as it was)
     undo() {
       end();
       const j = strokes.pop();
       if (!j) return false;
-      undoStroke(mesh, j);
+      undone.push(undoStroke(mesh, j));
       changed--;
       return true;
     },
     canUndo: () => strokes.length > 0,
+    redo() {
+      const j = undone.pop();
+      if (!j) return false;
+      strokes.push(undoStroke(mesh, j));
+      changed++;
+      return true;
+    },
+    canRedo: () => undone.length > 0,
     changed: () => changed > 0,
     count: () => ({ triangles: mesh.live, most: MAX_SCULPT_TRIANGLES, full: mesh.capped || mesh.live >= MAX_SCULPT_TRIANGLES }),
     command(now) {
@@ -137,7 +151,7 @@ export function sculptAnywhere(s: Scene, answer: Answer | null | undefined): Scu
   const whole = answer.bodies.map((b, i) => ({ id: b.id, triangles: trianglesOf(mesh, facesOf(answer, i)) }));
   const open = new Map<string, Sculpting>();
   let current: Sculpting | null = null;
-  const strokes: Sculpting[][] = [];
+  const strokes: Sculpting[][] = [], undone: Sculpting[][] = [];
   let stroke: Set<Sculpting> | null = null;
   let still: Shape | null = null;
   const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
@@ -165,7 +179,7 @@ export function sculptAnywhere(s: Scene, answer: Answer | null | undefined): Scu
   };
   const end = (): boolean => {
     const did = stroke ? [...stroke].filter((j) => j.end()) : [];
-    if (did.length) strokes.push(did);
+    if (did.length) { strokes.push(did); undone.length = 0; }
     stroke = null;
     return did.length > 0;
   };
@@ -223,9 +237,19 @@ export function sculptAnywhere(s: Scene, answer: Answer | null | undefined): Scu
       const last = strokes.pop();
       if (!last) return false;
       for (const j of last) j.undo();
+      undone.push(last);
       return true;
     },
     canUndo: () => strokes.length > 0,
+    redo() {
+      const next = undone.pop();
+      if (!next) return false;
+      for (const j of next) j.redo();
+      strokes.push(next);
+      return true;
+    },
+    canRedo: () => undone.length > 0,
+    mirrored: (p, radius) => current?.mirrored(p, radius) ?? null,
     changed: () => [...open.values()].some((j) => j.changed()),
     count: () => current?.count() ?? { triangles: 0, most: MAX_SCULPT_TRIANGLES, full: false },
     command(now) {

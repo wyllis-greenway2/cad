@@ -22,7 +22,7 @@ const closed = (m: SculptMesh): boolean => {
   return [...edges].every(([key, n]) => n === 1 && edges.get(key.split(">").reverse().join(">")) === 1);
 };
 const top = (m: SculptMesh): number => Math.max(...buffers(m).vertices.filter((_, i) => i % 3 === 2));
-const stroke = (m: SculptMesh, brush: "add" | "sub" | "smooth" | "flat") => { for (let i = 0; i < 10; i++) dab(m, brush, [15 + i, 20, 40], 8, 0.5, "medium"); };
+const stroke = (m: SculptMesh, brush: "add" | "sub" | "smooth" | "flat") => { for (let i = 0; i < 10; i++) dab(m, brush, [15 + i, 20, 40], 8, 0.5, 10); };
 
 test("a brush on a flat face of two triangles refines it and raises it", () => {
   const m = box();
@@ -50,7 +50,7 @@ test("a stroke taken back leaves the mesh as it was", () => {
 
 test("the triangle cap holds", () => {
   const m = box();
-  dab(m, "add", [20, 20, 40], 8, 0.5, "fine", 40);
+  dab(m, "add", [20, 20, 40], 8, 0.5, 15, 40);
   assert.ok(m.live <= 44);
   assert.ok(m.capped);
 });
@@ -58,7 +58,7 @@ test("the triangle cap holds", () => {
 test("a face's sheet keeps its rim, and its corners move only off the face", () => {
   const m = sculptMesh([0, 0, 0, 40, 0, 0, 40, 40, 0, 0, 40, 0], [0, 1, 2, 0, 2, 3]);
   m.up = [0, 0, 1];
-  for (let i = 0; i < 10; i++) dab(m, "add", [5 + i, 20, 0], 8, 0.5, "medium");
+  for (let i = 0; i < 10; i++) dab(m, "add", [5 + i, 20, 0], 8, 0.5, 10);
   const v = buffers(m).vertices;
   let area = 0;
   for (let i = 0; i < v.length; i += 3) if (v[i]! < 1e-6 || v[i]! > 40 - 1e-6 || v[i + 1]! < 1e-6 || v[i + 1]! > 40 - 1e-6) assert.equal(v[i + 2], 0);
@@ -95,7 +95,7 @@ test("on a whole body each corner is pushed its own way out, round an edge too",
   const v = [0, 0, 0, 10, 0, 0, 10, 10, 0, 0, 10, 0, 0, 0, 10, 10, 0, 10, 10, 10, 10, 0, 10, 10];
   const t = [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7];
   const m = sculptMesh(v, t);
-  for (let i = 0; i < 4; i++) dab(m, "add", [10, 5, 10], 4, 1, "medium");
+  for (let i = 0; i < 4; i++) dab(m, "add", [10, 5, 10], 4, 1, 10);
   const out = buffers(m).vertices;
   let x = 0, z = 0;
   for (let i = 0; i < out.length; i += 3) { x = Math.max(x, out[i]!); z = Math.max(z, out[i + 2]!); }
@@ -130,7 +130,7 @@ test("a stroke builds to one height however often it passes; the next stroke add
   const m = sculptMesh([0, 0, 0, 20, 0, 0, 20, 20, 0, 0, 20, 0], [0, 1, 2, 0, 2, 3]);
   m.up = [0, 0, 1];
   const top = (): number => buffers(m).vertices.reduce((a, x, i) => (i % 3 === 2 ? Math.max(a, x) : a), 0);
-  const stroke = (times: number): void => { beginStroke(m); for (let i = 0; i < times; i++) dab(m, "add", [10, 10, top()], 5, 0.5, "medium"); endStroke(m); };
+  const stroke = (times: number): void => { beginStroke(m); for (let i = 0; i < times; i++) dab(m, "add", [10, 10, top()], 5, 0.5, 10); endStroke(m); };
   stroke(1);
   const one = top();
   stroke(12);
@@ -152,7 +152,7 @@ test("one touch of the smooth brush takes most of a ripple out", () => {
   const m = sculptMesh(v, t);
   m.up = [0, 0, 1];
   beginStroke(m);
-  dab(m, "smooth", [10, 10, 0], 6, 0.5, "medium");
+  dab(m, "smooth", [10, 10, 0], 6, 0.5, 10);
   endStroke(m);
   const out = buffers(m).vertices;
   let worst = 0;
@@ -168,7 +168,7 @@ test("the smooth brush takes out a bump as wide as half the brush and makes no f
   const m = sculptMesh(v, t);
   m.up = [0, 0, 1];
   beginStroke(m);
-  for (let i = 0; i < 3; i++) dab(m, "smooth", [20, 20, 0], 10, 0.7, "medium");
+  for (let i = 0; i < 3; i++) dab(m, "smooth", [20, 20, 0], 10, 0.7, 10);
   endStroke(m);
   const out = buffers(m).vertices;
   for (let i = 0; i < out.length; i += 3) if (Math.hypot(out[i]! - 20, out[i + 1]! - 20) < 3) assert.ok(Math.abs(out[i + 2]! - bend(out[i]!)) < 0.3);

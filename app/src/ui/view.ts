@@ -16,7 +16,7 @@ import { createPen, clearGroup, ringOf, sphereAt } from "./view/pen.ts";
 import { buildContent, bodyMaterial, HATCH_LINE, HATCH_SCALE, viewHeight, setSketchSeen, setSketchInk, setFadedDash, type Plane3 } from "./view/content.ts";
 import type { BodyMesh } from "./view/content.ts";
 import { buildHighlight, highlightKey, TEAL } from "./view/highlight.ts";
-import { sectionClip } from "./orb.ts";
+import { sectionClip, makeOrb, orbMaterial } from "./orb.ts";
 import { buildGizmo } from "./view/gizmo.ts";
 import type { ToolpathView } from "../interaction/api.ts";
 import type { GizmoView } from "./view/gizmo.ts";
@@ -649,6 +649,15 @@ export function createView(host: HTMLElement) {
   let sculpting = false;
   const sculptGroup = new THREE.Group();
   scene3.add(sculptGroup);
+  const brushOrbs = [makeOrb(), makeOrb()]; // (the brush's disc on the surface, and its mirror image)
+  /** The brush's disc: the pointer's own teal disc, lying on what is brushed; `at` null takes one away. */
+  function setBrush(discs: readonly ({ at: readonly [number, number, number]; radius: number } | null)[]): void {
+    brushOrbs.forEach((orb, i) => {
+      const d = discs[i] ?? null;
+      orb.uOrbDisc.value = d ? settings.orb.hoverOpacity : 0;
+      if (d) { orb.uOrbC.value.set(...d.at); orb.uOrbR.value = d.radius; }
+    });
+  }
   /** While a face or a body is sculpted (`dec_sculpt`): the model is drawn as the faces that are not brushed and the mesh that is; null puts the model back. */
   function setSculpt(p: { still: { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array } | null; live: { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array }; wire: boolean } | null): void {
     sculpting = !!p;
@@ -667,6 +676,7 @@ export function createView(host: HTMLElement) {
       face.frustumCulled = false;
       const lines = brushed && p.wire ? new THREE.WireframeGeometry(g) : brushed ? null : new THREE.EdgesGeometry(g, 25);
       sculptGroup.add(face);
+      if (brushed) for (const orb of brushOrbs) { const disc = new THREE.Mesh(g, orbMaterial(settings.orb.color, settings.orb.color, orb, { offset: -2 })); disc.frustumCulled = false; sculptGroup.add(disc); }
       if (lines) { const edges = new THREE.LineSegments(lines, seeThroughLine()); edges.frustumCulled = false; sculptGroup.add(edges); }
     }
   }
@@ -949,5 +959,5 @@ export function createView(host: HTMLElement) {
     return ray.intersectObject(faces)[0]?.faceIndex ?? null;
   }
 
-  return { setDoctor, doctorPick, graphicsName, applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setBodyColors, setThin, setClash, setCutGhosts, setFitGhosts, setStandIns, setOpening, setSculpt, setTriangles, setSketchThrough, setSketchInk, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
+  return { setDoctor, doctorPick, graphicsName, applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setBodyColors, setThin, setClash, setCutGhosts, setFitGhosts, setStandIns, setOpening, setSculpt, setBrush, setTriangles, setSketchThrough, setSketchInk, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
 }

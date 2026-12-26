@@ -974,7 +974,7 @@ const sketchNames = createSketchNames(host, {
   hover: (id) => { if (id !== state.nameHover) { state = { ...state, nameHover: id }; dirty = true; } }, // (only how the view is looked at, as the hover of a list's row: past `dispatch`)
 });
 let barSketchId: string | null = null; // (the sketch the bar's name box renames, set each frame, `in_2816`)
-const toolChip = createToolChip(document.getElementById("bottombar")!, () => { if (dctx.open) drawingDropTool(); else dispatch({ type: "escape" }); }, (mode) => { /* (the bar's pulsing button does what a right click in space does: an operation is applied, a tool is put away, and a spline with points is made first, `in_2958`) */ if (dctx.open) { if (mode === "done") drawingDropTool(); else dispatch({ type: "typed", key: "Enter", shift: false }); return; } if (mode === "apply") { dispatch({ type: "typed", key: "Enter", shift: false }); return; } const rc = (): void => dispatch({ type: "menu", x: Math.round(innerWidth / 2), y: Math.round(innerHeight / 2), touch: true }); if (mode === "drawing") dispatch({ type: "typed", key: "Enter", shift: false }); /* (a figure half drawn is made first, as the button did before) */ if (state.tool) rc(); if (state.tool) rc(); }, (o) => dispatch(o.intent), () => stepHistory("undo"), () => stepHistory("redo"), () => dispatch({ type: "exitSketch" }), () => dispatch({ type: "sketchCut" }), () => dispatch({ type: "begin", name: "offsetplane" }), () => dispatch({ type: "runAction", id: "normalTo" }), (id) => dispatch({ type: "runAction", id }), (name) => dispatch(barSketchId ? { type: "rename", id: barSketchId, name } : { type: "sketchNamePending", name }), (id, name) => dispatch({ type: "rename", id, name })); // (the cross of Isolate or of a waiting file runs its own action, `in_2755`; the sketch's name typed in the bar: a rename, or kept until a new sketch has its first figure, `in_2756`)
+const toolChip = createToolChip(document.getElementById("bottombar")!, () => { if (sculptJob) return sculptCancel(); if (dctx.open) drawingDropTool(); else dispatch({ type: "escape" }); }, (mode) => { /* (the bar's pulsing button does what a right click in space does: an operation is applied, a tool is put away, and a spline with points is made first, `in_2958`) */ if (sculptJob) return sculptDone(); if (dctx.open) { if (mode === "done") drawingDropTool(); else dispatch({ type: "typed", key: "Enter", shift: false }); return; } if (mode === "apply") { dispatch({ type: "typed", key: "Enter", shift: false }); return; } const rc = (): void => dispatch({ type: "menu", x: Math.round(innerWidth / 2), y: Math.round(innerHeight / 2), touch: true }); if (mode === "drawing") dispatch({ type: "typed", key: "Enter", shift: false }); /* (a figure half drawn is made first, as the button did before) */ if (state.tool) rc(); if (state.tool) rc(); }, (o) => dispatch(o.intent), () => stepHistory("undo"), () => stepHistory("redo"), () => dispatch({ type: "exitSketch" }), () => dispatch({ type: "sketchCut" }), () => dispatch({ type: "begin", name: "offsetplane" }), () => dispatch({ type: "runAction", id: "normalTo" }), (id) => dispatch({ type: "runAction", id }), (name) => dispatch(barSketchId ? { type: "rename", id: barSketchId, name } : { type: "sketchNamePending", name }), (id, name) => dispatch({ type: "rename", id, name })); // (the cross of Isolate or of a waiting file runs its own action, `in_2755`; the sketch's name typed in the bar: a rename, or kept until a new sketch has its first figure, `in_2756`)
 for (const el of [backButton, groupButtons, isolateButtons, exitExploded].flatMap((x) => x.els)) toolChip.add(el); // (all in the bar's one row, `dec_bar_overflow`)
 toolChip.teach({ has: (kind) => learn.teaches(kind), run: (kind) => { for (let n = 0; n < 4 && (state.repick || state.op || state.tool || state.repeat || state.picking || state.awaiting); n++) dispatch({ type: "escape" }); learn.teach(kind); dirty = true; } }); // (what is open on the person's model is given up first, `dec_mini_lessons`)
 const controls = createControls(document.body, {
@@ -2196,18 +2196,16 @@ async function carveFlow() {
 }
 // Sculpting (`dec_sculpt`): the view itself is brushed, with a bar for the brushes; Done makes one History step. While it is on, the model is only looked at.
 let sculptJob: Sculpting | null = null;
-let sculptStroke: { id: number; x: number; y: number; brush: Brush; moved: number; aim: [number, number] } | null = null;
+let sculptStroke: { id: number; x: number; y: number; brush: Brush; moved: number; aim: [number, number]; radius?: number } | null = null;
 let sculptPress: Extract<RawInput, { id: number }> | null = null; // (a press beside the mesh, or under the other finger: the view's)
 /** What Sculpt, in hand, lets by: looking, and the page's own small things. */
 const SCULPT_PASSES: ReadonlySet<Intent["type"]> = new Set<Intent["type"]>(["orbit", "pan", "zoom", "swivel", "turn", "walk", "look", "fit", "fitAll", "home", "resetView", "standardView", "dragEnd", "hoverEnd", "menuTurn", "fieldFocus", "cancelWork", "learnRestart"]);
 /** What would pick or light the model, which is not drawn while the brush has it. */
-const SCULPT_HELD: ReadonlySet<Intent["type"]> = new Set<Intent["type"]>(["hover", "click", "tapAim", "latch", "hold", "holdFlash", "holdHidden", "learnHold", "typed", "redo"]);
-const sculptBar = createSculptBar(document.body, {
-  changed: () => sculptDraw(),
-  undo: () => { if (sculptJob?.undo()) sculptDraw(); },
-  cancel: () => sculptCancel(),
-  done: () => sculptDone(),
-});
+const SCULPT_HELD: ReadonlySet<Intent["type"]> = new Set<Intent["type"]>(["hover", "click", "tapAim", "latch", "hold", "holdFlash", "holdHidden", "learnHold", "typed"]);
+const sculptBar = createSculptBar(document.body, { changed: () => sculptDraw() });
+/** Where the pointer last was over the view (for the brush's disc, which follows a zoom too), and the radius on the model of the stroke being made. */
+let sculptPointer: [number, number] | null = null, sculptSeen: unknown = null;
+for (const el of sculptBar.els) toolChip.add(el); // (in the bar's one row, beside its cross and its apply button)
 let sculptDrawing = false;
 /** The mesh put on the screen, once a frame however many times the pointer has moved since the last one. */
 function sculptDraw(): void {
@@ -2218,9 +2216,11 @@ function sculptDraw(): void {
 function sculptShow(): void {
   if (!sculptJob) return;
   view.setSculpt({ still: sculptJob.still, live: sculptJob.buffers(), wire: sculptBar.choice.wire });
-  sculptBar.counted(sculptJob.count(), sculptJob.canUndo());
+  if (sculptBar.counted(sculptJob.count())) say("triangle limit reached: the brush shapes but adds no detail");
   dirty = true;
 }
+/** The app's Undo and Redo, while sculpting, step the brush strokes. */
+function sculptStep(which: "undo" | "redo"): void { if (sculptStroke || !sculptJob) return; if (which === "undo" ? sculptJob.undo() : sculptJob.redo()) sculptDraw(); }
 /** Done: the strokes are kept and the tool is put down. */
 function sculptDone(): void {
   const command = sculptJob?.command(scene(state.session));
@@ -2230,7 +2230,7 @@ function sculptDone(): void {
   saidAgain();
   dirty = true;
 }
-function sculptEnd(): void { sculptJob = null; sculptStroke = null; sculptPress = null; view.setSculpt(null); sculptBar.hide(); dirty = true; }
+function sculptEnd(): void { sculptJob = null; sculptStroke = null; sculptPress = null; sculptPointer = null; view.setSculpt(null); view.setBrush([]); sculptBar.hide(); dirty = true; }
 function sculptCancel(): void {
   if (sculptJob?.changed() && !window.confirm(t("Leave sculpting and lose the strokes?"))) return;
   sculptEnd();
@@ -2247,28 +2247,36 @@ function sculptOpen() {
   sculptJob = chosen.ok ? sculpting(scene(state.session), answer, chosen) : sculptAnywhere(scene(state.session), answer);
   if (!sculptJob) return say("Sculpt: wait for the model to be worked out, then try again");
   state = { ...state, session: { ...state.session, click: { ...state.session.click, selection: [] } } };
-  sculptBar.show(sculptJob.half);
+  view.setBrush([]);
+  sculptBar.show();
   sculptDraw();
 }
 const sculptAt = (x: number, y: number): Vec3 | null => {
   const { o, d } = projector(state.cam, view.size().w, view.size().h).ray(x, y);
   return sculptJob!.pick(o as [number, number, number], d as [number, number, number]);
 };
-/** The brush's radius on the screen, at a point of the model. */
-function brushPx(at: Vec3): number {
-  const pj = projector(state.cam, view.size().w, view.size().h), side = basis(state.cam).right, r = sculptBar.choice.radius;
-  const a = pj.project(at), b = pj.project([at[0] + side[0] * r, at[1] + side[1] * r, at[2] + side[2] * r]);
-  return Math.hypot(b[0] - a[0], b[1] - a[1]);
+/** The brush's radius on the model at a point of it: its size is so many pixels on the screen, so zoomed in it is finer. */
+function brushRadius(at: Vec3): number {
+  const pj = projector(state.cam, view.size().w, view.size().h), side = basis(state.cam).right;
+  const a = pj.project(at), b = pj.project([at[0] + side[0], at[1] + side[1], at[2] + side[2]]);
+  return sculptBar.choice.size / Math.max(1e-6, Math.hypot(b[0] - a[0], b[1] - a[1]));
 }
+/** The brush's disc where the pointer is (and across the middle, when mirrored). */
 function sculptRing(x: number, y: number): void {
+  sculptPointer = [x, y];
   const at = sculptAt(x, y);
-  if (!at) return sculptBar.ringAt(null);
-  const box = host.getBoundingClientRect();
-  sculptBar.ringAt({ x: x + box.left, y: y + box.top, px: 2 * brushPx(at) });
+  if (!at) return sculptRingOff();
+  const radius = sculptStroke?.radius ?? brushRadius(at);
+  const other = sculptBar.choice.mirror ? sculptJob!.mirrored(at as [number, number, number], radius) : null;
+  view.setBrush([{ at, radius }, other ? { at: other, radius } : null]);
+  dirty = true;
 }
+function sculptRingOff(): void { view.setBrush([]); dirty = true; }
 function sculptDab(x: number, y: number, brush: Brush): void {
   const at = sculptAt(x, y), c = sculptBar.choice;
-  if (at) sculptJob!.dab(brush, at as [number, number, number], c.radius, c.strength, c.detail, c.mirror);
+  if (!at || !sculptStroke) return;
+  sculptStroke.radius ??= brushRadius(at); // (one size for the whole of a stroke, however the depth changes along it)
+  sculptJob!.dab(brush, at as [number, number, number], sculptStroke.radius, c.strength, c.over, c.mirror);
 }
 /** The pointer and the keys while sculpting; true when the event was taken and the view is not to have it. */
 function sculptInput(raw: RawInput): boolean {
@@ -2276,21 +2284,22 @@ function sculptInput(raw: RawInput): boolean {
   const listOpen = menu.open || ring.open;
   if (raw.kind === "key") {
     if (!raw.down || listOpen) return false; // (an open list takes its own keys)
-    if (raw.key === "Escape") sculptCancel();
+    if (raw.key === "Escape") { if (!sculptBar.close()) sculptCancel(); }
     else if (raw.key === "Enter") sculptDone();
-    else if (raw.mods.ctrl && raw.key.toLowerCase() === "z") { if (sculptJob.undo()) sculptDraw(); }
+    else if (raw.mods.ctrl && (raw.key.toLowerCase() === "z" || raw.key.toLowerCase() === "y")) sculptStep(raw.key.toLowerCase() === "y" || raw.mods.shift ? "redo" : "undo");
     else return raw.key === "Delete" || raw.key === "Backspace";
     return true;
   }
   if (raw.kind !== "down" && raw.kind !== "move" && raw.kind !== "up" && raw.kind !== "cancel") return false;
   if (sculptStroke && raw.id !== sculptStroke.id) { // (a second finger: it was not a stroke, and the two are the view's)
     if (sculptStroke.moved < 25) sculptJob.abort(); else sculptJob.end();
-    sculptStroke = null; sculptDraw(); sculptBar.ringAt(null);
+    sculptStroke = null; sculptDraw(); sculptRingOff();
     if (sculptPress) for (const i of recognizer.feed(sculptPress)) dispatch(i);
     sculptPress = null;
     return false;
   }
   if (raw.kind === "down") {
+    sculptBar.close(); // (a press on the view puts an open list away, and brushes)
     if (sculptPress || listOpen || raw.button !== 0 || !sculptAt(raw.x, raw.y)) return false; // (with a list open, a press beside it closes it)
     const chosen = sculptBar.choice.brush;
     const brush: Brush = raw.mods.shift ? "smooth" : raw.mods.ctrl ? (chosen === "add" ? "sub" : "add") : chosen;
@@ -2308,15 +2317,15 @@ function sculptInput(raw: RawInput): boolean {
     // (the brush follows the pointer a little behind, so the hand's wobble does not show as lumps)
     const s = sculptStroke;
     s.aim = [s.aim[0] + 0.5 * (raw.x - s.aim[0]), s.aim[1] + 0.5 * (raw.y - s.aim[1])];
-    const dx = s.aim[0] - s.x, dy = s.aim[1] - s.y, far = Math.hypot(dx, dy), under = sculptAt(s.aim[0], s.aim[1]);
-    const gap = Math.max(3, under ? brushPx(under) * DAB_SPACING : 8), steps = Math.floor(far / gap);
+    const dx = s.aim[0] - s.x, dy = s.aim[1] - s.y, far = Math.hypot(dx, dy);
+    const gap = Math.max(3, sculptBar.choice.size * DAB_SPACING), steps = Math.floor(far / gap);
     for (let i = Math.max(1, steps - 11); i <= steps; i++) sculptDab(s.x + (dx * i * gap) / far, s.y + (dy * i * gap) / far, s.brush);
     if (steps) { s.x += (dx * steps * gap) / far; s.y += (dy * steps * gap) / far; s.moved += steps * gap; sculptDraw(); }
     sculptRing(raw.x, raw.y);
     return true;
   }
   sculptJob.end(); sculptStroke = null; sculptPress = null; sculptDraw();
-  if (raw.device === "touch") sculptBar.ringAt(null);
+  if (raw.device === "touch") { sculptPointer = null; sculptRingOff(); }
   return true;
 }
 async function textFlow() {
@@ -2742,14 +2751,14 @@ function dispatch(i: Intent, again = false) {
   else if (moves && checking) checking.moved = true;
   if (sculptJob) { // (`dec_sculpt`: a tool in hand like the others; Undo and Esc are the brushes')
     const listOpen = menu.open || ring.open;
-    if (i.type === "undo") { if (sculptJob.undo()) sculptDraw(); return; }
-    if (i.type === "escape" && !listOpen) return sculptCancel();
+    if (i.type === "undo" || i.type === "redo") return sculptStep(i.type);
+    if (i.type === "escape" && !listOpen) { if (!sculptBar.close()) sculptCancel(); return; }
     if (i.type === "menu" && !i.button && !listOpen) return sculptDone(); // (a right click, or a long press beside the model: the tool is put down and what was made is kept)
     if (SCULPT_HELD.has(i.type)) return;
     // (the ⋯ list opens with the tool still in hand, and looking goes on; anything else chosen puts the tool down, keeping what was made, and is then done)
     const looking = SCULPT_PASSES.has(i.type) || i.type === "escape" || i.type === "menu" || (i.type === "runAction" && /^(view:|world:|say:)/.test(i.id));
     if (!looking) sculptDone();
-    else if (i.type !== "dragEnd") sculptBar.ringAt(null);
+    else if (i.type === "menu" || i.type === "runAction") sculptBar.close();
   }
   if (dctx.open && !SHEET_PASSES.has(i.type)) return;
   if (i.type === "runAction" && i.id.startsWith("fastener:")) return fastenerAction(i.id, (i as { part?: Ref }).part);
@@ -3245,6 +3254,7 @@ function drawFrame(now: number) {
     cutMark.update(dctx.open ? null : f.cutMark ?? null);
     splitSize.update(dctx.open ? null : f.splitMax ?? null);
     view.setSection(m.sections);
+    if (sculptJob && state.cam !== sculptSeen) { sculptSeen = state.cam; if (sculptPointer) sculptRing(...sculptPointer); } // (zoomed or turned: the disc keeps its size on the screen)
     view.setUnclipped(m.unclipped);
     view.setWorldHidden(m.worldHidden);
     { const pg = host.getBoundingClientRect(); const pr = projector(state.cam, size.w, size.h); hardMarks.update(f.hardMarks, (q) => { const c = pr.project(q); return c && c[0] > -10 && c[1] > -10 && c[0] < size.w + 10 && c[1] < size.h + 10 ? [c[0] + pg.left, c[1] + pg.top] : null; }); }
@@ -3258,7 +3268,7 @@ function drawFrame(now: number) {
     isolateButtons.update(!dctx.open && f.isolated, !dctx.open && f.canIsolate); // (a sheet of drawings has no bodies to hide or show)
     toolChip.name(dctx.open ? null : f.selectedName);
       barSketchId = f.openCut?.id ?? f.sketchId;
-      toolChip.update(dctx.open ? drawingToolFrame() : f.tool, dctx.open ? null : pendingInsert && !f.confirm && !f.tool && !f.sketching ? { kind: "insertfile", label: "Insert file", cancelOnly: true, leaveAction: INSERT_LEAVE_ID } /* (a file that waits for its click has the cross in the bar: nothing to apply, the click places it, `in_2755`) */ : f.confirm, lastDevice === "touch", dctx.open ? [] : f.options, dctx.open ? sheetCanStep() : f.undoRedo, !dctx.open && f.sketching, !dctx.open && f.sketchCut, dctx.open ? "" : f.sketchName, dctx.open ? null : f.sketchState /* (the detailed display: the sketch's state beside its name, all the time it is open, `dec_detailed_display`; apart from the name, which is typed in, `in_2756`) */, dctx.open ? null : f.openCut?.name ?? null); if (!dctx.open) toolChip.offerTeach(); toolChip.publish(); // (a sheet is a world of its own: none of the model's sketch, options or steps show in the bar, `in_2747`)
+      toolChip.update(dctx.open ? drawingToolFrame() : sculptJob ? null : f.tool, dctx.open ? null : sculptJob ? { kind: "sculpt", label: "Sculpt" } /* (Sculpt has the bar's cross and apply button, as an operation has) */ : pendingInsert && !f.confirm && !f.tool && !f.sketching ? { kind: "insertfile", label: "Insert file", cancelOnly: true, leaveAction: INSERT_LEAVE_ID } /* (a file that waits for its click has the cross in the bar: nothing to apply, the click places it, `in_2755`) */ : f.confirm, lastDevice === "touch", dctx.open || sculptJob ? [] : f.options, dctx.open ? sheetCanStep() : f.undoRedo, !dctx.open && f.sketching, !dctx.open && f.sketchCut, dctx.open ? "" : f.sketchName, dctx.open ? null : f.sketchState /* (the detailed display: the sketch's state beside its name, all the time it is open, `dec_detailed_display`; apart from the name, which is typed in, `in_2756`) */, dctx.open ? null : f.openCut?.name ?? null); if (!dctx.open) toolChip.offerTeach(); toolChip.publish(); // (a sheet is a world of its own: none of the model's sketch, options or steps show in the bar, `in_2747`)
     { const pg = host.getBoundingClientRect(); const pj = projector(state.cam, size.w, size.h).project; cutParts.update(f.cut ? f.cut.parts.map((p) => { const q = pj(p.at); return { ...p, at: [q[0] + pg.left, q[1] + pg.top] as [number, number] }; }) : null); }
     { const h = hardware ? holesOptions() : null; holeBar.update(h ? h.bar : null); view.setToolpath(h && h.view ? h.view : f.toolpath, state.cam); } // (the holes the panel would cut are drawn over the model, `dec_parts_tool`)
     previewBar.update(f.previewBar);
@@ -3425,7 +3435,7 @@ function drawFrame(now: number) {
     controls.behind(stepsBehind(state.session.history)); // (the steps the list fades, not the commands, `in_2689`, `f360-rollback-mark-late-and-miscounted`)
     controls.broken(rowsBroken(state.session.history, state.session.outcome)); // (a step that is not made is marked on the icon too, so it is seen with the list closed, `in_2689`)
     controls.unsure(rowsUnsure(state.session.history, state.session.outcome.doubts));
-    { const can = dctx.open ? sheetCanStep() : { undo: state.session.history.cursor > 0, redo: state.session.history.cursor < state.session.history.commands.length || !!state.session.history.undone?.length }; controls.canStep(can.undo, can.redo); } // (on a sheet only the sheets' own steps can be undone, `in_2745`)
+    { const can = dctx.open ? sheetCanStep() : sculptJob ? { undo: sculptJob.canUndo(), redo: sculptJob.canRedo() } : { undo: state.session.history.cursor > 0, redo: state.session.history.cursor < state.session.history.commands.length || !!state.session.history.undone?.length }; controls.canStep(can.undo, can.redo); } // (on a sheet only the sheets' own steps can be undone, `in_2745`)
     hintIcons.update(f.hint?.kinds ?? [], onPage(f.hint?.at), [toolCursor.rect(), bottomBarRect(), keypad.rect(), ...bubbles.rects()].flatMap((r) => (r ? [r] : [])));
     // a finger has no hover and cannot drag small arrows: each point of a figure being drawn (the ones set, and the next one, held) has a drag icon, joined to it by a dotted line, and so has an arrow or ring that was tapped; a tap anywhere else sets the point held, or applies (`in_283`..`in_288`)
     const th = lastDevice === "touch" ? f.touchHelper : null;

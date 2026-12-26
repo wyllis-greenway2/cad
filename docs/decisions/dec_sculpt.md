@@ -3,7 +3,7 @@ id: dec_sculpt
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3565, in_3568, in_3577, in_3578, in_3583, in_3584, in_3590, in_3591, in_3595, in_3603, in_3606, in_3608, in_3609, in_3611, in_3612, in_3615, in_3616, in_3619, in_3621, in_3627, in_3628, in_3634, in_3641, in_3643, in_3649, in_3652, in_3666
+human_input: in_3565, in_3568, in_3577, in_3578, in_3583, in_3584, in_3590, in_3591, in_3595, in_3603, in_3606, in_3608, in_3609, in_3611, in_3612, in_3615, in_3616, in_3619, in_3621, in_3627, in_3628, in_3634, in_3641, in_3643, in_3649, in_3652, in_3666, in_3668
 date: 2026-12-25
 depends_on:
   - dec_mesh_bodies: a sculpted body is a mesh body; a change to what mesh bodies are changes this
@@ -13,15 +13,15 @@ alternative_to:
 # Sculpting brushes
 
 Brushes (add, remove, smooth, flatten) that split, join and turn triangles under them, with mirror and undo by stroke. They work in the
-app's own view, with a bar like the other tools'; there is no separate screen (`in_3568`).
+app's own view; there is no separate screen (`in_3568`).
 
 A selected flat face is sculpted alone: the body under it stays exact, as with carving. The brushes move the face's triangles only out of
 or into the face, and its edges stay put. The History step keeps the sheet, which is put on the exact body after all the exact steps. A
 selected body (or a mesh body) is sculpted whole and becomes a mesh body.
 
 The rules for how fine it gets, approved by the owner:
-1. The finest edge follows the brush size (radius over 6, 10 or 15 for Coarse, Medium, Fine).
-2. It has a floor (0.5, 0.25, 0.2 mm).
+1. The finest edge follows the brush size: the Triangle size slider sets the radius over it, 5 to 20 (`in_3668`; it was three buttons).
+2. It has a floor, 0.05 mm, low enough for a brush made small by zooming in (the number is the AI's; it was 0.5, 0.25, 0.2).
 3. Only bent places get that fine; flat places keep edges up to a third of the brush.
 4. A body keeps at most 500,000 triangles; a meter shows the count, and at the limit the brush shapes without adding.
 
@@ -36,8 +36,12 @@ brushed (`in_3583`). A selected face or body limits it to that one; a selected e
 Add and remove push a rounded dome, evened out as they go, with touches spaced by the brush's size and not by the pointer's speed.
 A right click puts the tool down and keeps what was made, as with other tools (`in_3584`).
 
+**The tool's controls (`in_3668`):** the operation bar at the bottom, with its cross (cancel) and its apply button (done), and three icon buttons: the brushes (Add material, Remove material, Smooth, Flatten; more may come), the paint brush with
+sliders for brush size, strength and triangle size (with Mirror and the triangle count; a brush may add its own settings there), and the triangle for showing triangles. Undo and Redo are the app's own and step the strokes. The brush's
+reach is the pointer's teal disc lying on the surface. Its size is fixed on the screen, so zooming in makes it finer on the model; a stroke keeps the size it started with.
+
 It is a tool in hand like the others (`in_3590`): the ⋯ list opens with it, choosing anything else puts it down and keeps what was
-made, and Enter or a right click does the same. Undo and Esc are the brushes' own.
+made, and Enter or a right click does the same. Undo, Redo and Esc go to the brushes.
 
 A face's brushed triangles are a control net: what is drawn and what goes on the body is that net rounded onto gradual curves
 (Loop's rules, two levels where it bends, `math/rounded.ts`; `in_3591`). A whole sculpted body is not rounded, so an imported one keeps

@@ -4,12 +4,13 @@
 
 export type Point = [number, number, number];
 export type Brush = "add" | "sub" | "smooth" | "flat";
-export type Detail = "coarse" | "medium" | "fine";
+/** The brush's radius over the finest edge of the triangles it makes: more is finer. */
+export type Detail = number;
 
 /** The most triangles a sculpted body keeps. */
 export const MAX_SCULPT_TRIANGLES = 500_000;
-/** Per detail setting: the brush radius over this is the finest edge, never under `floor` mm. */
-export const DETAIL: Record<Detail, { over: number; floor: number }> = { coarse: { over: 6, floor: 0.5 }, medium: { over: 10, floor: 0.25 }, fine: { over: 15, floor: 0.2 } };
+/** No edge is made finer than this, mm, however small the brush. */
+const FINEST = 0.05;
 
 /** What a stroke changed, as it was before. */
 interface Journal { P: Map<number, Point>; V: Map<number, number[]>; T: Map<number, Point>; nV: number; nT: number; freeV: number[]; freeT: number[]; live: number }
@@ -95,13 +96,22 @@ export function beginStroke(m: SculptMesh): void {
 }
 export function endStroke(m: SculptMesh): Journal | null { const j = m.journal; m.journal = null; m.laying = undefined; m.smoothed = undefined; return j; }
 export type Stroke = Journal;
-export function undoStroke(m: SculptMesh, j: Stroke): void {
+/** Takes a stroke back; the answer takes that back again (Redo). */
+export function undoStroke(m: SculptMesh, j: Stroke): Stroke {
   m.journal = null;
+  const back: Stroke = { P: new Map(), V: new Map(), T: new Map(), nV: m.vt.length, nT: m.T.length / 3, freeV: m.freeV.slice(), freeT: m.freeT.slice(), live: m.live };
+  const corner = (v: number): void => { if (v < back.nV) { back.V.set(v, m.vt[v]!.slice()); back.P.set(v, [m.P[3 * v]!, m.P[3 * v + 1]!, m.P[3 * v + 2]!]); } };
+  const tri = (t: number): void => { if (t < back.nT) back.T.set(t, [m.T[3 * t]!, m.T[3 * t + 1]!, m.T[3 * t + 2]!]); };
+  for (const v of j.V.keys()) corner(v);
+  for (let v = j.nV; v < back.nV; v++) corner(v);
+  for (const t of j.T.keys()) tri(t);
+  for (let t = j.nT; t < back.nT; t++) tri(t);
   m.vt.length = j.nV; m.P.length = 3 * j.nV; m.T.length = 3 * j.nT;
-  for (const [v, list] of j.V) m.vt[v] = list;
+  for (const [v, list] of j.V) m.vt[v] = list.slice();
   for (const [v, p] of j.P) { m.P[3 * v] = p[0]; m.P[3 * v + 1] = p[1]; m.P[3 * v + 2] = p[2]; }
   for (const [t, c] of j.T) { m.T[3 * t] = c[0]; m.T[3 * t + 1] = c[1]; m.T[3 * t + 2] = c[2]; }
-  m.freeV = j.freeV; m.freeT = j.freeT; m.live = j.live; m.capped = false;
+  m.freeV = j.freeV.slice(); m.freeT = j.freeT.slice(); m.live = j.live; m.capped = false;
+  return back;
 }
 
 // ---------- reading ----------
@@ -491,8 +501,7 @@ export const DAB_SPACING = 0.2;
 
 /** One touch of a brush at `c`: `radius` in mm, `strength` 0 to 1. */
 export function dab(m: SculptMesh, brush: Brush, c: Point, radius: number, strength: number, detail: Detail, cap = MAX_SCULPT_TRIANGLES): void {
-  const { over, floor } = DETAIL[detail];
-  const fine = Math.max(floor, radius / over);
+  const fine = Math.max(FINEST, radius / detail);
   const near = fit(m, c, radius, fine, cap, brush === "add" || brush === "sub");
   const set = new Set<number>();
   const pushing = brush === "add" || brush === "sub", sign = brush === "sub" ? -1 : 1;
