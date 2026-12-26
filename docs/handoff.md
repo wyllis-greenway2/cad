@@ -11411,4 +11411,8 @@ Prusa files (`in_3545`). Triangles with their three corners in a line made a clo
 
 ## Handoff 3143 — 2026-12-26
 
-`in_3581` (`dec_sculpt`, `q_organic_shapes`): Sculpt needs no selection (`sculptAnywhere`); Sculpt and Carve chosen before a selection are no longer taken for drawing tools. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.
+`in_3581`: `prototypes/enhance-repeats/` built and run on the carved panel; what it learned is in its README. Nothing in app/ changed.
+
+## Handoff 3144 — 2026-12-26
+
+`in_3582` (`dec_sculpt`, `q_organic_shapes`): Sculpt needs no selection (`sculptAnywhere`); Sculpt and Carve chosen before a selection are no longer taken for drawing tools. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.

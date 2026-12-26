@@ -15112,7 +15112,12 @@ Answering "Should I extend the stress test to revolves, sweeps, lofts and patter
 
 > Why dont you try testing less quantity and more variety? different shapes, different operations, try doing some of it in the actual app, try modifying the part after, messing with history, try doing things users would do.
 
-## in_3581 — 2026-12-26 — directive
+## in_3581 — 2026-12-26 — approval
+Answering "Should I prototype Enhance repeats on your panel first?" (`dec_scan_repeat`).
+
+> Prototype it
+
+## in_3582 — 2026-12-26 — directive
 After using Sculpt (`dec_sculpt`, `q_organic_shapes`).
 
 > Entering the tool is a bit weird, if you don't have a face selected before you select the tool, it says to select a face, but then once you do it goes into the tool mode but doesn't actually have the tool options or work properly. Also why do we need to select anything at all? Why can't we just grab the tool and have it modify the surface of whatever is underneath it?
