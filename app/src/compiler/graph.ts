@@ -415,7 +415,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
   const dependsOnRound = (st: Step): boolean => {
     if (!roundIds.length) return false;
     const faces = st.parts.flatMap((r) => { const pl = getScene(r)?.plane; const f = pl ? (getScene(pl) as { face?: string } | undefined)?.face : undefined; return f ? [f] : []; });
-    const text = JSON.stringify([st.parts, st.params, faces]);
+    const text = JSON.stringify([st.parts, { ...st.params, fside: undefined }, faces]); // (what bounded the picked piece tells which it was: the step does not need it)
     return roundIds.some((id) => text.includes(`x_${id}:`) || text.includes(`x_${id}.`) || text.includes(`x_${id}_`));
   };
   const retarget = (v: unknown, from: string, to: string | null): void => {
@@ -913,7 +913,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         }
         if (p.nx !== undefined && p.px !== undefined) {
           // the face as it was when the step was made (later steps move the body's named faces, this one still means its own)
-          ops.push({ id: xid, type: p.extend ? "faceExtend" : "faceExtrude", target: prev, ref: { n: [Number(p.nx), Number(p.ny), Number(p.nz)], d: Number(p.fd), point: [Number(p.px), Number(p.py), Number(p.pz)], ...(p.fname ? { name: String(p.fname), ...othersOf(p.fothers), ...(p.extend ? cutsOfParam(p.fcuts) : {}), ...(p.extend && p.fjoins !== undefined ? { joins: String(p.fjoins).split(" ").filter((x) => x !== "-") } : {}), ...(p.extend && p.foutline ? { outline: String(p.foutline) } : {}) } : {}) }, distance: Number(p.depth ?? 0), ...clayAsk(p), ...(p.region && p.extend ? { region: true } : {}), ...(throughAsk(st)?.fwd ? { through: throughAsk(st)!.fwd } : {}), ...(throughWalls(st)?.fwd ? { walls: { fwd: throughWalls(st)!.fwd } } : {}), ...ofBody(st) }); // (a face pushed through the body stays through, `dec_feature_through_cut`: 1 kept, 2 to be judged)
+          ops.push({ id: xid, type: p.extend ? "faceExtend" : "faceExtrude", target: prev, ref: { n: [Number(p.nx), Number(p.ny), Number(p.nz)], d: Number(p.fd), point: [Number(p.px), Number(p.py), Number(p.pz)], ...(p.fname ? { name: String(p.fname), ...othersOf(p.fothers), ...(p.extend ? cutsOfParam(p.fcuts) : {}), ...(p.extend && p.fjoins !== undefined ? { joins: String(p.fjoins).split(" ").filter((x) => x !== "-") } : {}), ...(p.extend && p.foutline ? { outline: String(p.foutline) } : {}), ...(p.extend && p.fside ? { side: String(p.fside) } : {}) } : {}) }, distance: Number(p.depth ?? 0), ...clayAsk(p), ...(p.region && p.extend ? { region: true } : {}), ...(throughAsk(st)?.fwd ? { through: throughAsk(st)!.fwd } : {}), ...(throughWalls(st)?.fwd ? { walls: { fwd: throughWalls(st)!.fwd } } : {}), ...ofBody(st) }); // (a face pushed through the body stays through, `dec_feature_through_cut`: 1 kept, 2 to be judged)
           early();
           break;
         }

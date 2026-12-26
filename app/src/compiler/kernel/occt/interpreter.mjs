@@ -51,8 +51,8 @@ import { reshape } from "./reshape.mjs";
 import { findCrossing } from "./selfcross.mjs";
 import { stage, beginStages, endStages } from "./stages.mjs";
 import { fuseMany, deepCopy, watchRounds, recordLineage, clearLineage, lineageOf } from "./booleans.mjs"; // (the library's fuse, cut and intersect, made once instead of twice)
-import { piecesOf, stepOfCut, wallPlace, pieceUnder, turnedBack, TURNED_BACK, UNSURE_SKETCH } from "../splitfaces.mjs";
-import { piecesWithin } from "../faceoutline.mjs";
+import { piecesOf, pieceBeside, withHalves, stepOfCut, wallPlace, pieceUnder, turnedBack, TURNED_BACK, UNSURE_SKETCH } from "../splitfaces.mjs";
+import { piecesWithin, sidesOf } from "../faceoutline.mjs";
 import { pieceSides } from "./piecesides.mjs";
 import { clearNameCaches, turnedAbout, nameFaces, surfacesOf, refOfName, namedEdgeRefs, turnedBackEdge, figureRoles, edgeEnds, edgeRoles, shellRoles, combineRoles, revolveRoles, loftRoles, sweepRoles, sweptRoles, endTangent, creaseOf } from "./facenames.mjs";
 import { flatJoint, roundJoint, placeDowels, strokeCuts, inStages, heldPieces } from "../joints.mjs";
@@ -6077,6 +6077,9 @@ const UNSURE_EACH = "a cut added earlier in the history divided this face again:
 const UNLEVEL_PIECES = "the pieces of this face were not level with each other: each was moved by the same distance from where it was";
 const TWO_BODY_WALL = "this round wall is now in pieces on two bodies: only one piece of it was changed, so check which one";
 const HIDDEN_PIECE = "a piece of this face is on a hidden body and was left as it is";
+const PIECE_UNSURE = "the cut has changed: check which piece this step is on";
+const PIECES_JOINED = "the cut no longer divides this face, so all of it was moved: check the shape";
+const PIECE_GONE = "the piece of the face this step was on is gone: choose the face again";
 /** A face in pieces that cannot be told from the others (`dec_split_face_both_pieces`): the step is not made, and Pick again is offered, rather than made on a piece that may never have been picked. */
 const DIVIDED_AGAIN = "a cut added earlier in the history divided this face again: choose the face again";
 
@@ -6207,12 +6210,25 @@ function splitStep(op, ctx, from) {
     if (found.length > 1) return { value: overPieces(op, ctx, from, found, UNSURE_EACH) };
     return { op: { ...op, ref: { ...op.ref, name: found[0].name }, ...(op.type === "faceExtend" ? { alone: true } : {}) }, doubt: UNSURE_PIECES };
   }
+  // The piece picked, told by what bounds it: a cut moved past the name's point hands the name to another piece (`ref.side`; a step saved without it is only checked, `otherPiece`)
+  let moved = null, picked = false;
+  if (op.type === "faceExtend") {
+    const own = from.faceNames.find((m) => m.name === op.ref.name) ?? from.faceNames.find((m) => m.also?.includes(op.ref.name));
+    const told = op.ref.side ? pieceBeside(from.faceNames, from.edgeNames ?? [], op.ref.side, op.ref.cuts, own, op.ref.n) : otherPiece(op.ref, from, own, got);
+    if (told?.gone) throw new Error(PIECE_GONE);
+    if (told) {
+      if (told.unsure) moved = told.whole ? PIECES_JOINED : PIECE_UNSURE;
+      // (and every part a later cut has made of it since, which may have nothing beside it that tells)
+      const pieces = op.ref.side ? withHalves(from.faceNames, told.pieces, op.ref.cuts, ctx.order) : told.pieces;
+      if (pieces.length !== got.faces.length || pieces.some((m) => !got.faces.includes(m))) { got = { ...got, faces: pieces }; picked = true; }
+    }
+  }
   const own0 = from.faceNames.find((m) => m.name === op.ref.name) ?? from.faceNames.find((m) => m.also?.includes(op.ref.name));
   // a round wall that a cut before this step no longer divides (the groove slid off an end): the one wall left has the name, whichever part was picked
   const before = (cut) => (ctx.order.get(stepOfCut(cut)) ?? Infinity) < (ctx.order.get(op.id) ?? -1);
   // (so too a piece of a half of a split body that is the only one of its face now)
-  const whole = joined || got.faces.length === 1 && !sameCount && op.ref.cuts.some((c) => (op.type !== "faceExtend" || (c.includes("/") && op.ref.name.startsWith(`${stepOfCut(c)}:`))) && before(c) && !(own0?.split ?? []).some(([, by]) => stepOfCut(by) === stepOfCut(c)));
-  const doubt = op.type === "faceExtend" && op.ref.joins && own0?.joins?.some((n) => !op.ref.joins.includes(n)) ? JOINED_SINCE : whole ? (op.type === "faceExtend" ? ONE_PIECE_LEFT : WHOLE_AGAIN) : null;
+  const whole = !picked && (joined || got.faces.length === 1 && !sameCount && op.ref.cuts.some((c) => (op.type !== "faceExtend" || (c.includes("/") && op.ref.name.startsWith(`${stepOfCut(c)}:`))) && before(c) && !(own0?.split ?? []).some(([, by]) => stepOfCut(by) === stepOfCut(c))));
+  const doubt = op.type === "faceExtend" && op.ref.joins && own0?.joins?.some((n) => !op.ref.joins.includes(n)) ? JOINED_SINCE : whole ? (op.type === "faceExtend" ? ONE_PIECE_LEFT : WHOLE_AGAIN) : moved;
   let pieces = got.faces;
   if (op.type !== "faceExtend") { // (two arcs of one wall between the same two heights are one ring: made once)
     const along = (m) => [m.lo, m.hi].map((p) => Math.round((p[0] * m.n[0] + p[1] * m.n[1] + p[2] * m.n[2]) * 1e4)).sort((a, b) => a - b).join();
@@ -6227,7 +6243,7 @@ function splitStep(op, ctx, from) {
   const undivided = op.type === "faceExtend" && pieces.length <= 1 ? op.ref.cuts.filter((c) => before(c) && !(own0?.split ?? []).some(([, by]) => stepOfCut(by) === stepOfCut(c))).map(stepOfCut) : [];
   if (pieces.length > 1) return { value: overPieces(op, ctx, from, pieces, doubt) };
   const named = from.faceNames.some((m) => m.name === op.ref.name || m.also?.includes(op.ref.name));
-  const one = !named && pieces.length === 1 ? { ...op, ref: { ...op.ref, name: pieces[0].name } } : op;
+  const one = (!named || picked) && pieces.length === 1 ? { ...op, ref: { ...op.ref, name: pieces[0].name } } : op;
   return { op: op.type === "faceExtend" && pieces.length === 1 ? { ...one, alone: true } : one, doubt, ...(undivided.length ? { undivided } : {}) };
 }
 
@@ -6301,6 +6317,31 @@ function wallInTwo(shape, ref) {
   let end = -Infinity, parts = 0;
   for (const [lo, hi] of spans) { if (lo > end + tol) parts++; end = Math.max(end, hi); }
   return parts > 1;
+}
+
+/**
+ * A pull saved without what bounds its piece (`fside`): what can still be seen of the name having gone elsewhere, to be said. The name of a cut's face may now be on a face that looks another way: the one that
+ * looks the step's way, holds its point and was divided is taken. A name may be on another piece: one that holds the picked point, or that reaches a side of the outline the step kept that the named one does not.
+ * The piece is not changed for that, only said.
+ */
+function otherPiece(ref, from, own, got) {
+  if (!own || ref.moved) return null;
+  const said = { pieces: got.faces, unsure: true };
+  if (/:\d+$/.test(ref.name) && ref.cuts.some((c) => ref.name.startsWith(`${stepOfCut(c)}:`)) && ref.n && own.n[0] * ref.n[0] + own.n[1] * ref.n[1] + own.n[2] * ref.n[2] < 1 - 1e-6) {
+    const there = pickedPiece(ref, from.shape, from.faceNames.filter((m) => !m.kind && m.split?.length && m.n[0] * ref.n[0] + m.n[1] * ref.n[1] + m.n[2] * ref.n[2] > 1 - 1e-6));
+    return there ? { ...said, pieces: [there] } : said;
+  }
+  if (got.faces.length !== 1 || got.kin.length < 2) return null;
+  const holder = got.faces[0];
+  const on = pickedPiece(ref, from.shape, got.kin);
+  if (on) return on !== holder ? said : null;
+  const outline = sidesOf(ref.outline);
+  if (!outline) return pickedPiece(ref, from.shape, [holder]) ? null : said;
+  const box = (sides) => [0, 1].flatMap((k) => [Math.min(...sides.map((s) => s[0][k])), Math.max(...sides.map((s) => s[0][k]))]);
+  const was = box(outline);
+  const reaches = (m) => { const sides = pieceSides(from.shape, m, ref.n); return sides ? box(sides).map((v, i) => Math.abs(v - was[i]) <= 0.03) : null; };
+  const mine = reaches(holder);
+  return mine && got.kin.some((m) => m !== holder && reaches(m)?.some((r, i) => r && !mine[i])) ? said : null;
 }
 
 /** A pull, or a change of a round wall, made on each of `pieces` in turn, each on the body it is on alone. */

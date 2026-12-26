@@ -7,7 +7,7 @@ export { ZERO_WALL } from "../compiler/touching.ts";
 export type { CompileOutcome } from "../compiler/compile.ts";
 export type { ExportQuality, Kernel, KernelGraph, KernelResult, StepSchema } from "../compiler/kernel/adapter.ts";
 export { ghostsOf } from "../compiler/kernel/pieces.ts";
-export { TURNED_BACK } from "../compiler/kernel/splitfaces.mjs";
+export { TURNED_BACK, sameSide } from "../compiler/kernel/splitfaces.mjs";
 export { outlineText } from "../compiler/kernel/faceoutline.mjs";
 export type { Ghost } from "../compiler/kernel/pieces.ts";
 export { solveScene, sketchFreedom } from "../compiler/solve.ts";

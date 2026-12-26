@@ -9,7 +9,7 @@ import type { Scene, Figure, Step } from "../operation/scene.ts";
 import { figureRefs, figuresOf, figureDepths, isLinked, isSuppressed } from "../operation/scene.ts";
 import type { Command } from "../operation/commands.ts";
 import { apply } from "../operation/commands.ts";
-import { solveScene } from "./engine.ts";
+import { solveScene, sameSide } from "./engine.ts";
 import { nextId } from "../operation/scene.ts";
 import { NONE, applyPoint, applyDir, inverse, laterMotion } from "../operation/frames.ts";
 import type { Rigid } from "../operation/frames.ts";
@@ -245,7 +245,10 @@ function endOfPrism(scene: Scene, face: Plane): FaceEdit | null {
     if (kept !== undefined && face.cuts?.some((op) => !String(kept).split(" ").includes(op))) continue;
     // (the pull says whose face it pulled: another face level with where it ended is not its end. Only where another face of this body still answers to that name: a pull on one of two bodies that stood in the same
     // place may hold the other body's name, `fbody`, and a name no face has says nothing)
-    if (st.params.fname !== undefined && face.stable) {
+    // (a moved cut may have given the step's name to another piece: what bounds the piece says which the step is on)
+    const side = st.params.fside === undefined ? null : sameSide(String(st.params.fside), face.beside, String(st.params.fcuts ?? "").split(" ").filter(Boolean));
+    if (side === "other") continue;
+    if (side === null && st.params.fname !== undefined && face.stable) {
       const pulled = [String(st.params.fname), ...String(st.params.fothers ?? "").split(" ")];
       const answers = (p: Plane) => [p.stable, ...(p.stableOthers ?? []), ...(p.stableAlso ?? [])].some((x) => x !== undefined && pulled.includes(x));
       if (!answers(face) && Object.values(scene.parts).some((p) => p.kind === "plane" && p.origin === "body" && answers(p) && bodyOfPart(scene, p.ref) === owner)) continue;
