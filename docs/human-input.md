@@ -15403,3 +15403,8 @@ Asked whether the naming stress test, the related test files and browser checks 
 (After trying the Part cutter's seam.)
 
 > okay a few problems, the part cutting sketches seem to reuse the sketch naming conventions but I think it needs to have one of its own, so the idea would be that we reuse the machinery to make these body cut sketches but every time you change a plane it shouldn't behave as a normal sketch with lots of different sketch things. Instead can we bundle a cutting session as a single cutting thing that would be inserted into history, it would have its own ability to edit to go back to the same state as when you exited the operation. Also it should have its own name and tag similar to a sketch that has the edit hide and exit buttons etc but a singular one, not one attached to every plane surface sketch piece, also I think the cut surfaces described by enclosed loops are really hard to select, why don't we give them a little cut icon (probably reuse the cross section plane icon actually) on hover to click on which does the explode and shows how that part will be cut and then allows you to actually cut it.
+
+## in_3639 — 2026-12-26 — approval
+Answering "Should I start building the test set now?" (`docs/scan_pipeline_plan.md`, step A).
+
+> Build the test set

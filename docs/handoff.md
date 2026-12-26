@@ -11607,3 +11607,8 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 ## Handoff 3191 — 2026-12-26
 
 `in_3638`: a cutting session is one item (`kc_` sketch id, `params.cutsketch` on the split step, `reopenCut`), and an icon stands on the seam under the pointer (`ui/cutmark.ts`). Cuts drawn before this stay as separate sketches. **Run:** typecheck, layers, check_i18n, check_words, check_docs. **Not run:** not seen in a browser. **Next:** the splitter on this tool.
+
+## Handoff 3192 — 2026-12-26
+
+`in_3639`: built `prototypes/scan-testset` (step A). Ran it and a self-check of its scorer; held-back set not run; no app tests, no app code changed. Next: step B (video trial, needs the owner's video) or step C (a better judge, scored on the set). Run: `check_docs`.
+

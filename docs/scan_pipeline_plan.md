@@ -101,3 +101,7 @@ Anything V2 Base and larger, MASt3R (non-commercial), OpenMVS (AGPL). SuperPoint
 
 The AI's proposal: try COLMAP or OpenSfM in step B to learn whether casual video works at all; then decide whether to ship it, after its
 whole chain of dependencies is read, or write our own.
+
+## Progress
+
+**Step A built** (`in_3639`): `prototypes/scan-testset`, with today's tracer's figures in its README. Real photos with caliper sizes are still missing.
