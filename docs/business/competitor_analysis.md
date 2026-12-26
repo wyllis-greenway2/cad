@@ -88,3 +88,18 @@ Single users' complaints, not a measure of how common they are. Capterra pages: 
 | Alibre Design | fillets hard to get accepted; default settings do not persist; drawings a headache; crude surfacing | 2025 to 2026 | Capterra |
 
 **Not read:** SolidWorks forum and G2 (Tinkercad) refused the fetch; the Onshape forum redirects to a sign-in host that is not allowed. SolidWorks and Tinkercad complaints above stay searched only.
+
+### Complaints against this app (`in_3634`; code read, nothing run; the changes are the AI's proposals, none approved)
+
+| Complaint elsewhere | In `app/` now | Possible change |
+|---|---|---|
+| Import loses faces without saying (large STEP files, earlier research) | `readStep` keeps only solids: loose surfaces are dropped silently when the file also has a solid | Say what was left out |
+| Cannot work offline (Fusion, Onshape) | edits are kept in the browser; no service worker found, so the page may not load offline | Make the app load offline |
+| Browser-kept work | no `navigator.storage.persist()` call found: a browser may clear it | Ask the browser to keep it |
+| Exported names wrong (Shapr3D) | STEP and 3MF carry body names; the file name is the body's only when one selected body is exported | Probably none |
+| Export format not remembered (Shapr3D) | resets to Project, on purpose (`in_1083`) | Only if the human reverses that |
+| Too many clicks to colour (Shapr3D) | about 5 actions | A shorter way |
+| No section view in drawings (Onshape) | missing; planned (`dec_drawings`) | Build it |
+| No print check (Tinkercad) | thin walls and open edges are reported; no gap check, no single check | One check before export |
+| Chamfer breaks on delete (FreeCAD) | the failing step is left out and reported | Test it by hand |
+| Freezes on large files | STEP is read in a worker with Cancel; no percentage | Test with a large file |

@@ -15377,3 +15377,8 @@ Asking for more on competitors (`docs/business/competitor_analysis.md`), two mes
 After the list of complaints with its source links.
 
 > can u view all of these and give me in a deatiled chartt
+
+## in_3634 — 2026-12-26 — directive
+After the chart of complaints.
+
+> ok so like i need specific complains cus i wanna use that to change my app

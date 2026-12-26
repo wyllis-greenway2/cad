@@ -11583,3 +11583,7 @@ The file doctor's button and offer on mesh bodies up to 12,000 triangles (`in_36
 ## Handoff 3185 — 2026-12-26
 
 `in_3633`: the complaint source pages read and a table added to `competitor_analysis.md`. Eight more review and forum hosts allowed on the `cad` environment with the human's approval (28 added today; removal offered). Run: `check_docs` only.
+
+## Handoff 3186 — 2026-12-26
+
+`in_3634`: complaints compared with `app/` by reading (table in `competitor_analysis.md`). No app code changed; the human picks. Run: `check_docs` only.
