@@ -11785,4 +11785,8 @@ The owner's first video (a mug) failed in the video flow. Reproduced here and tu
 
 ## Handoff 3254 — 2026-12-26
 
+`q_photo_to_cad`: the owner's first live capture (22 pictures of a mug on a wooden floor). Camera positions are good with usual and loose settings alike (21 placed, one flat floor, angles match the pictures); the owner saw two "copies" that are the floor each side of the mug, and white glaze gives almost no points. Tried in the scratchpad only, not in the repository: the mug cut out of each picture (U²-Netp, `docs/licenses.md`) and the space carved by those outlines gives a recognizable mug with its handle, hollow not seen, extra stuff on the side never photographed. Next, if the owner asks: build that into the scan step and bring the mesh into the app as a body. No code changed.
+
+## Handoff 3255 — 2026-12-26
+
 `in_3685` ("Fix items 9 to 12"): mended or said; per item under "Items 9 to 12" in `docs/naming_field_test.md`. New: `interaction/relinkline.ts` (`dec_relink_redrawn_line`), "lost" and Pick again on a drawing dimension, rim seam names in `anchors.ts`, `hollowFace`. All AI's, not reviewed. **Run (the owner allowed it):** related test files after the merge, 992 of 996, the 4 failures the same on the main line without the mends (roadmap); naming stress seeds 1-200 against the main line (no silent wrong; one judgement went from right to told); typecheck, layers, check_i18n, check_words, check_docs; items 9 to 11 clicked through before the merge. A list of 344 test files was started by mistake and stopped before it finished. **Not run:** full `npm test`/`check`.
