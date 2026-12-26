@@ -15377,4 +15377,7 @@ After the brainstorm, answering "Should I write up a plan for the whole pipeline
 
 > Write the pipeline plan
 
+## in_3634 — 2026-12-26 — directive
+With two screenshots (bumps the Smooth brush only pushes down; holes and hard edges where sculpted material meets the body) and a project file (`dec_sculpt`, `q_organic_shapes`).
 
+> Okay this is much better, but there is still a small problem with smoothing where there are no some sorta smooth bumps that seem to be collections of triangles that still dont fully smooth, the smooth tool seems to just push them in at a certain point. It seems like the flatten tool gets them but them it also makes a flat spot. Also there is a separate problem where the mesh joins to the body, it can have an abrupt edge and sometimes little swiss cheese hole things

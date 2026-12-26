@@ -354,6 +354,39 @@ function soften(m: SculptMesh, verts: readonly number[], weight: readonly number
   verts.forEach((v, i) => put(m, v, ...next[i]!));
 }
 
+/**
+ * Each corner drawn toward one gentle curve laid through all of them: bumps wider than the neighbours' averaging reaches go, and the surface keeps its overall bend, so no flat place is made. Where the surface under the
+ * brush turns too far to be one curve (round a sharp edge) nothing is done.
+ */
+function fair(m: SculptMesh, verts: readonly number[], weight: readonly number[]): void {
+  if (verts.length < 12) return;
+  const normals = verts.map((v) => vertNormal(m, v)), mid: Point = [0, 0, 0], sum: Point = [0, 0, 0];
+  let total = 0;
+  verts.forEach((v, i) => { const p = pos(m, v), w = weight[i]!; for (let k = 0; k < 3; k++) { mid[k]! += p[k]! * w; sum[k]! += normals[i]![k]! * w; } total += w; });
+  if (!total) return;
+  const n = m.up ?? unit(sum), at = mid.map((x) => x / total) as Point;
+  const u = unit(cross(Math.abs(n[2]) < 0.9 ? [0, 0, 1] : [0, 1, 0], n)), v = cross(n, u);
+  const use = normals.map((x, i) => weight[i]! > 0 && dot(x, n) > 0.55);
+  if (use.filter(Boolean).length < 0.8 * verts.length) return;
+  const rows = verts.map((c) => { const d = sub(pos(m, c), at), a = dot(d, u), b = dot(d, v); return { term: [1, a, b, a * a, a * b, b * b], h: dot(d, n) }; });
+  // (the best curve h = c0 + c1 a + c2 b + c3 a² + c4 ab + c5 b², by least squares)
+  const A = Array.from({ length: 6 }, () => new Array<number>(7).fill(0));
+  rows.forEach((r, i) => { if (!use[i]) return; for (let x = 0; x < 6; x++) { for (let y = 0; y < 6; y++) A[x]![y]! += weight[i]! * r.term[x]! * r.term[y]!; A[x]![6]! += weight[i]! * r.term[x]! * r.h; } });
+  for (let x = 0; x < 6; x++) {
+    let best = x;
+    for (let y = x + 1; y < 6; y++) if (Math.abs(A[y]![x]!) > Math.abs(A[best]![x]!)) best = y;
+    [A[x], A[best]] = [A[best]!, A[x]!];
+    if (Math.abs(A[x]![x]!) < 1e-12) return;
+    for (let y = 0; y < 6; y++) if (y !== x) { const f = A[y]![x]! / A[x]![x]!; for (let k = x; k < 7; k++) A[y]![k]! -= f * A[x]![k]!; }
+  }
+  const curve = A.map((row, x) => row[6]! / row[x]!);
+  verts.forEach((c, i) => {
+    if (!use[i]) return;
+    const by = weight[i]! * (rows[i]!.term.reduce((a, t, k) => a + t * curve[k]!, 0) - rows[i]!.h), p = pos(m, c);
+    put(m, c, p[0] + n[0] * by, p[1] + n[1] * by, p[2] + n[2] * by);
+  });
+}
+
 /** The way out at each corner, averaged with its neighbours' a few times over: round an edge it turns gradually, and a small bump does not point its own way and grow. */
 function ways(m: SculptMesh, verts: readonly number[]): Point[] {
   let at = new Map(verts.map((v) => [v, vertNormal(m, v)]));
@@ -398,6 +431,7 @@ export function dab(m: SculptMesh, brush: Brush, c: Point, radius: number, stren
         put(m, v, p[0] + up[0] * by, p[1] + up[1] * by, p[2] + up[2] * by);
       });
     }
+    fair(m, verts, fall.map((f) => Math.sqrt(f) * Math.min(1, 1.4 * strength)));
     return;
   }
   const n: Point = [0, 0, 0], mid: Point = [0, 0, 0];

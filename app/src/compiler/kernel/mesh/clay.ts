@@ -3,7 +3,7 @@
 import type { Manifold } from "../../../../vendor/manifold/manifold.js";
 import type { Vec } from "../adapter.ts";
 import { moveClay, type ClayMove } from "../../../math/claymove.ts";
-import { sheath, type Sheet } from "../../../math/claysheath.ts";
+import { sheath, unchanged, type Sheet } from "../../../math/claysheath.ts";
 import { rounded } from "../../../math/rounded.ts";
 import { unpackShells } from "../../meshkeep.ts";
 import { solidFrom, type Surfaces } from "./solid.ts";
@@ -23,6 +23,82 @@ function withoutDust(solid: Manifold): Manifold {
 }
 
 /**
+ * The sculpted surface itself as the body, where the body is still the one that was sculpted: nothing is added to or scraped from anything, so no shred, hole or step can come of putting them together. Each triangle that
+ * was never brushed is still a part of its exact face, and is picked and pushed as before; the rest are the sculpted surface. Null when the body has been changed since (a hole drilled, a corner cut).
+ */
+function itself(body: Manifold, before: Sheet, after: Sheet, op: string, surfaces: Surfaces): Manifold | null {
+  const { Manifold, Mesh } = meshLibrary();
+  const had = body.getMesh(), np = had.numProp, tris = had.triVerts;
+  const corners = new Float32Array((had.vertProperties.length / np) * 3);
+  for (let i = 0; i < corners.length / 3; i++) for (let k = 0; k < 3; k++) corners[3 * i + k] = had.vertProperties[np * i + k]!;
+  // (every corner of the body lies on the surface that was sculpted, and they hold as much)
+  if (unchanged(before, { vertices: Float32Array.from(corners), triangles: [] }, 0.15).includes(0)) return null;
+  const was = solidFrom(before, { kind: "mesh", op }, surfaces), volume = was.volume();
+  was.delete();
+  if (Math.abs(volume - body.volume()) > 1 + 0.003 * Math.abs(volume)) return null;
+
+  const ids: number[] = [], faceIds: number[] = [];
+  for (let r = 0; r < had.runOriginalID.length; r++) for (let t = had.runIndex[r]! / 3; t < had.runIndex[r + 1]! / 3; t++) { ids[t] = had.runOriginalID[r]!; faceIds[t] = had.faceID[t]!; }
+  const mine = Manifold.reserveIDs(1);
+  surfaces.set(mine, { kind: "mesh", op, own: true, soft: true });
+
+  // (which of the body's triangles a triangle of the sculpted surface lies on, found by the cube of space its middle is in)
+  const own: Sheet = { vertices: Float32Array.from(after.vertices), triangles: after.triangles };
+  const on = unchanged(before, own);
+  const side = 4, cubes = new Map<string, number[]>();
+  const point = (V: Float32Array, i: number): number[] => [V[3 * i]!, V[3 * i + 1]!, V[3 * i + 2]!];
+  const facing = (a: number[], b: number[], c: number[]): number[] => {
+    const x = [0, 1, 2].map((k) => b[k]! - a[k]!), y = [0, 1, 2].map((k) => c[k]! - a[k]!);
+    const n = [x[1]! * y[2]! - x[2]! * y[1]!, x[2]! * y[0]! - x[0]! * y[2]!, x[0]! * y[1]! - x[1]! * y[0]!], l = Math.hypot(...n) || 1;
+    return n.map((v) => v / l);
+  };
+  const faces: { p: number[][]; n: number[] }[] = [];
+  for (let t = 0; t < tris.length / 3; t++) {
+    const p = [0, 1, 2].map((k) => point(corners, tris[3 * t + k]!)), n = facing(p[0]!, p[1]!, p[2]!);
+    faces.push({ p, n });
+    const lo = [0, 1, 2].map((k) => Math.floor((Math.min(...p.map((q) => q[k]!)) - 0.2) / side)), hi = [0, 1, 2].map((k) => Math.floor((Math.max(...p.map((q) => q[k]!)) + 0.2) / side));
+    for (let i = lo[0]!; i <= hi[0]!; i++) for (let j = lo[1]!; j <= hi[1]!; j++) for (let k = lo[2]!; k <= hi[2]!; k++) {
+      const key = `${i},${j},${k}`;
+      let list = cubes.get(key);
+      if (!list) cubes.set(key, (list = []));
+      list.push(t);
+    }
+  }
+  const under = (m: number[], n: number[]): number => {
+    let best = -1, nearest = 0.2;
+    for (const t of cubes.get(m.map((x) => Math.floor(x / side)).join(",")) ?? []) {
+      const f = faces[t]!;
+      if (f.n[0]! * n[0]! + f.n[1]! * n[1]! + f.n[2]! * n[2]! < 0.9) continue;
+      const off = Math.abs(f.n.reduce((a, x, k) => a + x * (m[k]! - f.p[0]![k]!), 0));
+      const inside = f.p.every((a, k) => { const b = f.p[(k + 1) % 3]!, e = facing(a, b, m); return e[0]! * f.n[0]! + e[1]! * f.n[1]! + e[2]! * f.n[2]! > -0.3; });
+      if (inside && off < nearest) { nearest = off; best = t; }
+    }
+    return best;
+  };
+  const runs = new Map<number, { tris: number[]; faces: number[] }>();
+  for (let t = 0; t < own.triangles.length; t += 3) {
+    const c = [own.triangles[t]!, own.triangles[t + 1]!, own.triangles[t + 2]!] as const;
+    let id = mine, face = 0;
+    if (on[c[0]] && on[c[1]] && on[c[2]]) {
+      const p = c.map((v) => point(own.vertices, v));
+      const at = under([0, 1, 2].map((k) => (p[0]![k]! + p[1]![k]! + p[2]![k]!) / 3), facing(p[0]!, p[1]!, p[2]!));
+      if (at >= 0) { id = ids[at]!; face = faceIds[at]!; }
+    }
+    let run = runs.get(id);
+    if (!run) runs.set(id, (run = { tris: [], faces: [] }));
+    run.tris.push(...c); run.faces.push(face);
+  }
+  const order = [...runs.keys()].sort((a, b) => a - b), index = [0], all: number[] = [], faceID: number[] = [];
+  for (const id of order) { const run = runs.get(id)!; all.push(...run.tris); faceID.push(...run.faces); index.push(all.length); }
+  try {
+    const made = Manifold.ofMesh(new Mesh({ numProp: 3, vertProperties: own.vertices, triVerts: new Uint32Array(all), runIndex: new Uint32Array(index), runOriginalID: new Uint32Array(order), faceID: new Uint32Array(faceID) }));
+    if (made.status() === "NoError" && !made.isEmpty()) return made;
+    made.delete();
+  } catch { /* (does not close up: put together the other way) */ }
+  return null;
+}
+
+/**
  * `body` with the clay of one step. `was` is the exact body's box when it was sculpted and `now` its box at the end of the history: where it has been cut back since, the added clay beyond it goes with the cut.
  */
 export function clayed(body: Manifold, data: string, op: string, surfaces: Surfaces, was?: Box, now?: Box, moves: readonly ClayMove[] = []): Manifold {
@@ -31,6 +107,9 @@ export function clayed(body: Manifold, data: string, op: string, surfaces: Surfa
   const [first, is] = shells as [(typeof shells)[number], (typeof shells)[number]];
   // (what was never brushed is not rounded, so it lies exactly on the body and nothing is added or scraped there. A face pushed or pulled since takes the clay on it along)
   const round = rounded(is.vertices, is.triangles, 500_000, first.vertices);
+  const moved = (m: Sheet): Sheet => ({ vertices: moveClay(m.vertices, moves), triangles: m.triangles });
+  const whole = itself(body, moved(first), moved(round), op, surfaces);
+  if (whole) { body.delete(); return whole; }
   const tools = sheath(first, round);
   const solid = (m: Sheet, own: boolean): Manifold => solidFrom({ vertices: moveClay(m.vertices, moves), triangles: m.triangles }, { kind: "mesh", op, soft: true, ...(own ? { own } : {}) }, surfaces);
   const difference = (of: Manifold, less: Manifold): Manifold => { const d = of.subtract(less); of.delete(); less.delete(); return withoutDust(d); };

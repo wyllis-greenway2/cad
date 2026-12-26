@@ -159,3 +159,17 @@ test("one touch of the smooth brush takes most of a ripple out", () => {
   for (let i = 0; i < out.length; i += 3) if (Math.hypot(out[i]! - 10, out[i + 1]! - 10) < 2) worst = Math.max(worst, Math.abs(out[i + 2]!));
   assert.ok(worst < 0.1);
 });
+
+test("the smooth brush takes out a bump as wide as half the brush and makes no flat place of a gentle bend", () => {
+  const n = 40, v: number[] = [], t: number[] = [];
+  const bend = (i: number): number => -0.004 * (i - 20) * (i - 20);
+  for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) v.push(i, j, bend(i) + Math.max(0, 1 - Math.hypot(i - 20, j - 20) / 4));
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i; t.push(a, a + 1, a + n + 2, a, a + n + 2, a + n + 1); }
+  const m = sculptMesh(v, t);
+  m.up = [0, 0, 1];
+  beginStroke(m);
+  for (let i = 0; i < 3; i++) dab(m, "smooth", [20, 20, 0], 10, 0.7, "medium");
+  endStroke(m);
+  const out = buffers(m).vertices;
+  for (let i = 0; i < out.length; i += 3) if (Math.hypot(out[i]! - 20, out[i + 1]! - 20) < 3) assert.ok(Math.abs(out[i + 2]! - bend(out[i]!)) < 0.3);
+});

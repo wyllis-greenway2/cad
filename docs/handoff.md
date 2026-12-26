@@ -11591,3 +11591,7 @@ The file doctor's button and offer on mesh bodies up to 12,000 triangles (`in_36
 ## Handoff 3187 — 2026-12-26
 
 Tried the doctor's button in the browser (works; conversions, refusal and the history row). Targeted tests run when asked: 3 stale large-mesh tests brought up to date. Import now separates touching bodies (`shellsOf` in `app/src/compiler/meshfile.ts`); 82 mesh and import tests pass. No full test run.
+
+## Handoff 3188 — 2026-12-26
+
+`in_3634` (`dec_sculpt`, `q_organic_shapes`): holes and hard edges: `itself()` in `clay.ts` uses the sculpted surface directly when the body is unchanged (the holes' exact cause was not reproduced; the sheath path still runs after later edits and could show them). `fair()` in `sculptmesh.ts` for wide bumps. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.

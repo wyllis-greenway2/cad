@@ -50,17 +50,17 @@ function nearest(p: number[], V: Float32Array, a: number, b: number, c: number):
   return [V[a]! + ab[0]! * s + ac[0]! * t, V[a + 1]! + ab[1]! * s + ac[1]! * t, V[a + 2]! + ab[2]! * s + ac[2]! * t];
 }
 
-/** Which corners of `after` still lie on `before` (they are put exactly on it). */
-function unchanged(before: Sheet, after: Sheet): Uint8Array {
+/** Which corners of `after` lie within `near` of the surface `before` (they are put exactly on it). */
+export function unchanged(before: Sheet, after: Sheet, near = SAME): Uint8Array {
   const V = before.vertices, T = before.triangles;
   const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
   for (let i = 0; i < V.length; i++) { const k = i % 3; lo[k] = Math.min(lo[k]!, V[i]!); hi[k] = Math.max(hi[k]!, V[i]!); }
   // (the triangles of `before` by the cubes of space they reach into)
-  const side = Math.max(1, ...[0, 1, 2].map((k) => hi[k]! - lo[k]!)) / 32;
+  const side = Math.max(4 * near, Math.max(1, ...[0, 1, 2].map((k) => hi[k]! - lo[k]!)) / 32);
   const cell = (x: number, k: number): number => Math.floor((x - lo[k]!) / side);
   const cubes = new Map<number, number[]>(), key = (i: number, j: number, k: number): number => ((i + 2) * 64 + (j + 2)) * 64 + (k + 2);
   for (let t = 0; t < T.length; t += 3) {
-    const at = [0, 1, 2].map((k) => { const v = [V[3 * T[t]! + k]!, V[3 * T[t + 1]! + k]!, V[3 * T[t + 2]! + k]!]; return [cell(Math.min(...v) - SAME, k), cell(Math.max(...v) + SAME, k)] as const; });
+    const at = [0, 1, 2].map((k) => { const v = [V[3 * T[t]! + k]!, V[3 * T[t + 1]! + k]!, V[3 * T[t + 2]! + k]!]; return [cell(Math.min(...v) - near, k), cell(Math.max(...v) + near, k)] as const; });
     for (let i = at[0]![0]; i <= at[0]![1]; i++) for (let j = at[1]![0]; j <= at[1]![1]; j++) for (let k = at[2]![0]; k <= at[2]![1]; k++) {
       const id = key(i, j, k);
       let list = cubes.get(id);
@@ -71,10 +71,10 @@ function unchanged(before: Sheet, after: Sheet): Uint8Array {
   const out = new Uint8Array(after.vertices.length / 3);
   for (let v = 0; v < out.length; v++) {
     const p = [after.vertices[3 * v]!, after.vertices[3 * v + 1]!, after.vertices[3 * v + 2]!];
-    if (p.some((x, k) => x < lo[k]! - SAME || x > hi[k]! + SAME)) continue;
+    if (p.some((x, k) => x < lo[k]! - near || x > hi[k]! + near)) continue;
     for (const t of cubes.get(key(cell(p[0]!, 0), cell(p[1]!, 1), cell(p[2]!, 2))) ?? []) {
       const q = nearest(p, V, 3 * T[t]!, 3 * T[t + 1]!, 3 * T[t + 2]!);
-      if (Math.hypot(q[0]! - p[0]!, q[1]! - p[1]!, q[2]! - p[2]!) >= SAME) continue;
+      if (Math.hypot(q[0]! - p[0]!, q[1]! - p[1]!, q[2]! - p[2]!) >= near) continue;
       after.vertices.set(q, 3 * v);
       out[v] = 1;
       break;
