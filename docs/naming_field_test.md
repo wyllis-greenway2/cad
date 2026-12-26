@@ -1,6 +1,6 @@
 # Naming field test (`in_3580`), 2026-12-26
 
-Varied parts and operations, History edits and some journeys in the running app. Found by AI agents and each re-run by a second one; nothing is mended and none of it is reviewed by the owner. None was caused by the mends of `in_3556` (the same on the app before them, except where said).
+Varied parts and operations, History edits and some journeys in the running app. Found by AI agents and each re-run by a second one; not reviewed by the owner. Items 1 to 8 were worked on under `in_3636` (see "After the mends"); the list below is as found. None was caused by the mends of `in_3556` (the same on the app before them, except where said).
 
 ## Something else is changed, nothing said
 1. **Bent square tube (sweep).** Push the end face, or put a boss or hole on it, then drag the path's end point: the push pulls a side wall, or the boss leaves the end. Seen in the app. Cause: the sweep's `end` role takes any flat face parallel to the end direction (`facenames.mjs`, role loop).
@@ -27,3 +27,16 @@ A downward drag then a typed 8 adds instead of cutting; the number on a side pus
 
 ## Not exercised
 Loft, path repeats, planetary, bevel and worm gears, drawing dimensions beyond one, phone and touch, STEP files from other programs; Pick again and Keep it by clicks only in part.
+
+## After the mends (`in_3636`, the AI's, not reviewed)
+Checked by replaying the reproductions; only items 1, 6 and 8 in the running app.
+1. Mended: the push, boss and hole stay on the tube's end. If the path edit tilts the end, the sketch is marked "turned".
+2. Said, not mended: the pull still moves the whole joined face, now with "?".
+3. Mended for halves of a plain split. Grid, drawn and slice splits are not changed and probably share the fault.
+4. Mended: each copy is named by its row and column. Older files with several rows renumber.
+5. Mended for a push of one wall. If the groove slides off an end, the push shows "?".
+6. Said, not mended: where only the round separates the two halves, the pull of one is refused with a message. It cannot be pulled.
+7. Mended for move distance and repeat spacing in History (the sketches go along). A changed repeat count, revolve angle, path repeat or later Boolean is only told. A cut that takes nothing now shows "?". Still quiet: a cut that misses only partly, one figure of several missing, a sketch that slides onto a notch inside its face.
+8. Mended: the chamfer stays. A "?" still shows after the drag.
+
+Items 9 to 12 are not worked on. Also seen and not changed: in the U-shaped half case, making the base taller gives "face not found" for a push that used to work.

@@ -17,6 +17,7 @@ The human, `in_233`: "I feel like sketches on faces should belong to the faces a
 3. A free drawing that merely lies where a face is (for example on the XY plane under a body whose bottom face is there) has no link and stays where it is.
 4. Since then (`dec_normal_cad_sketches` stage 6) a sketch drawn on a face also follows the face when it is pushed or pulled or the depth behind it changes, along the face's normal; a face that is gone or turned leaves the sketch where it was drawn, and that is said. Fastener holes follow by their own record (`dec_fastener_holes_follow_face`). Files made before the link have none on their planes: a sketch drawn on a face then stays where it is.
 5. Constraints tied to something outside the body keep holding the sketch (`in_205`), as for the extruded ones.
+6. Added with `in_3636` (the AI's, not reviewed): a number changed in History (or a linked value or parameter) that moves a body by a move, turn, scale or a repeat of the same count carries the sketches on the moved faces too, by the same motion, in the same command (`interaction/editcarry.ts`). A carry that would break a constraint is not made, and that is said. Where an edit takes a face out from under its sketch and nothing can carry it, it is said once.
 
 ## Rationale
 

@@ -14,6 +14,10 @@ alternative_to:
 A row or drawing dimension marked "?" has a "Keep it" button: the person says the choice shown is right. It is one
 undoable step, saved with the project. It never clears a step that was left out. The mark comes back if what the
 choice was made from changes and the app is unsure again.
+Added with `in_3636` (the AI's, not reviewed): more steps are marked "?" rather than left to pass quietly: a cut that
+takes nothing away from the body, a round or chamfer that finds only a seam line or changes nothing, a pull of a face
+that another face has since joined, and a wall or half whose pieces can no longer be told apart. A cut made to take
+nothing on purpose (a doubled cut) is marked too, and "Keep it" clears it.
 
 ## Rationale
 
