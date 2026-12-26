@@ -1814,7 +1814,6 @@ Full check: 442 tests pass, typecheck, layers and unused clean. Browser (headles
 ## Handoff 263 — 2026-11-11 (in_278: the cases not looked at, looked at; a bug found)
 `in_278` (a question: should the two cases left over in Handoff 262 be tried; yes, and I did). **A single body moved whole with a sketch on its face:** the sketch went with it (+20 in y; the old path is unchanged). **Scale of one of two bodies with a sketch on its face:** body and sketch grew together about the body's middle (1.5), the other body untouched. **Turn of one of two bodies with a sketch on its face: a real bug.** Typing the angle in the bubble (the typed-angles way, `opCommand` with `op.rot`) turned the **other body as well**: that way of making the step called `carrySketches` without saying whose sketches go, so it carried every sketch with the body (the other body's sketch was turned, its extrusion was then built at the turned place, and that body ended up at (20..40, -60..-40) instead of staying at x -30..-10). The turn by dragging the ring did not have it (it takes the other path). **Fixed** (`operations.ts`: that call now says `op.carryOnly`); `test/independent.test.ts` has one test for the typed turn (fails without the fix) and one for the whole-body move, the turn and the scale with sketches on faces. Browser after the fix: the turn leaves the other body at x -30..-10 and its own box (a square), its sketch turned about its middle; the single-body move and the scale are as above.
 
-
 ## Handoff 264 — 2026-11-12 (in_279: roadmap refreshed; the random user now starts with several bodies)
 `in_279` (approval of suggestions 1 and 2, and a request for the phone command, given in chat: check out the branch, then `LAN=1 bash tools/preview.sh` on the computer on the same Wi-Fi; the cloud container cannot be reached from a phone). **1. `docs/roadmap.md`:** the "more than one body" item now says it is built (with the two known gaps) and lists what to do next. **2. The fuzzer (`test/helpers/fuzz.ts`):** two new starts (two boxes apart; two boxes with a rectangle drawn on one's top face, through `planeForDrawing` as the app does), a check that the kernel's bodies are sound (unique names, finite sizes, positive volume, inside the whole box), and a deep check that save then open gives the same bodies in the same places. 40 seeds of 80 steps passed in both modes (the first try failed only because my start drew on a body face without `planeForDrawing`, a fault of the test, not the app). A longer run (200 seeds of 120 steps) was started; see the next entry for its result. **Copy of one body with a sketch on its face** is now tested and documented as built: the copies are the solid, the sketch stays with the original, the other body is untouched; whether the sketch should be copied too is not decided (a question for the human if wanted).
 
@@ -3159,8 +3158,6 @@ No input. The full test suite was run on the code as of the engagement setting (
 ## Handoff 708 — 2026-11-17 (in_773 to in_775: the second round of the merge)
 `in_775`. While the first round was being checked, the other sessions pushed more, including straight to `claude/inspiring-pascal-l342k7`, so a second round was made before the push. **Merged:** `claude/inspiring-pascal-l342k7` (the bevel work, the source index; its `in_763` to `in_766` became **`in_776` to `in_779`**, Handoffs 688 to 692 became **699 to 703**: this branch's own entries had already taken `in_763` and up, and nothing of mine had been published yet); `claude/cool-einstein-odsxco-work` (`in_708` became `in_780`); `claude/adoring-dijkstra-next-pascal` (the Geneva drive, the ratchet numbers left as they are: `in_700`, `in_701` became `in_781`, `in_782`, Handoffs 630, 631 became 704, 705; its Helical gear item stays gone); `claude/intelligent-hawking-8j1lyr` (the helical rack and the worm wheel land: `in_758` became `in_783`, Handoff 683 became 706); `claude/hopeful-cannon-7` (the smaller per-edit and per-frame costs: its `in_767` became `in_784`, Handoff 694 became 707; its `in_766` is this branch's `in_764`). **Found:** two sessions give out `in_NNN` and handoff numbers at the same time (one working on the testing branch itself, the others on their own), so the same number was used for different things; the merge renumbers the incoming ones and the testing branch is the numbering that stands. **Check:** `npm run check` 1467 tests pass; the unused check failed on `bevelPolar` (exported, unused, from the bevel work on the testing branch) and the export was removed.
 
-
-
 ## Handoff 709 — 2026-11-17 (in_779: the spiral bevel prototype measured)
 `in_779`. **Measured (`prototypes/bevel-spiral/README.md`):** a pair of twisted straight bevel teeth (20 / 30, 35 degrees) overlaps by 13 to 15 mm3 for every hand combination where the straight pair has none, half a pitch off 40: the simple model is not a conjugate pair and the test cannot tell the hands apart (causes not separated: ruled chords, the sign of the wheel's turn, a generated pair not being two sweeps). The earlier failure was a bug in the test (the last section given as the first). **Recorded:** `q_spiral_hypoid_gears` (open): what is known, what was tried, the NASA open papers and "chapter2.pdf" to read, the choice for the human (a marked approximation or wait for the surfaces); rows in `docs/sources/README.md`. Hypoid: nothing built. Nothing in `app/` changed.
 
@@ -3326,7 +3323,6 @@ No steering input. The new `docs/sources/README.md` (CLAUDE.md, source index rul
 
 ## Handoff 764 — 2026-11-19 (in_839: merge claude/adoring-dijkstra-motion-next into the testing branch)
 `in_839`. Merged `claude/adoring-dijkstra-motion-next` (the motion bar fix, the hand-made link) into the testing branch by hand, as asked. **Renumbering:** my `in_832`, `in_833` became `in_837`, `in_838` and my Handoffs 758, 759 became 762, 763 (the testing branch already had 832 to 836 and 758 to 761), in the docs, `dec_mechanism_motion`, `coupling.ts`, `modal.ts` and `coupling.test.ts`. **Conflicts:** the two docs (theirs first, then ours) and the ring test in `tools.test.ts` (their list, with `motion:link` after `motion:play`). Quick checks and the full suite below.
-
 
 ## Handoff 732 — 2026-11-17 (in_807: pascal merged into this branch)
 `in_807`. `origin/claude/inspiring-pascal-l342k7` (16 commits: the crown gear tool and prototype, spiral bevel sections, `in_798` to `in_802`, Handoffs 726 to 729) was merged into `claude/cool-einstein-odsxco-work`. **Numbers:** both branches had numbered from `in_798` and Handoff 726, so this branch's `in_798` to `in_802` became **`in_803` to `in_807`** and its Handoffs 726, 727 became **730, 731**, in a commit of their own before the merge (the renumbering was applied to the lines this branch added, in the entries, the handoffs and the code comments). **Conflicts:** `human-input.md` and `handoff.md` only (both appended): pascal's first, then this branch's. **Checked after the merge:** types, layers, manufacturing boundary, unused, the docs check, the fastener and menu tests (63 pass); the full suite is run separately. Nothing was written to pascal's branch.
@@ -3639,7 +3635,6 @@ Merged `claude/intelligent-hawking-8j1lyr` (its in_819-827 are in_916-924, Hando
 ## Handoff 865 — 2026-11-18 (in_960: the ragged ring defect in other hypoid pairs)
 `in_960` (look if the defect is elsewhere). Measured the gap between the ring flank's lowest point and the root cone for eleven pairs (the prototype's grid, scratch script) and rendered the rings of six of the worst after the fix (exported mesh, software renderer, Playwright screenshot): all regular. Details in `dec_hypoid_gears` ("Checked in other pairs"). Not checked: pinions, extremes of the limits, the browser.
 
-
 ## Handoff 866 — 2026-11-19 (in_961: the bar's number was shaky)
 `in_961`. A screencast of the motion bar showed the number changing width from frame to frame: `Math.round(x * 10) / 10` drops the decimal of a whole number ("-78" between "-83.2" and "-72"), and "-100.5" is a character wider than "-93.7", so the words round it moved. **Fixed:** the bar's number is always one decimal, padded on the left with figure spaces to the width of "-100.5" (`steadyNumber` in `frame.ts`), and the label is left aligned with `white-space: pre` (`ui/motionbar.ts`). **Checked:** a test (`gearmotion.test.ts`: all labels one width); Chromium over 40 samples across 100 degrees: the label, the Keep pose button and the bar did not move. **Not done:** the amounts of a slider joint in mm with three digits before the point are the same width up to 999.9. **Next:** as the human decides.
 
@@ -3700,7 +3695,6 @@ Merged `claude/intelligent-hawking-8j1lyr` (its in_819-827 are in_916-924, Hando
 
 ## Handoff 885 — 2026-11-19 (in_985: merge claude/adoring-dijkstra-follow-select into the testing branch)
 `in_985`. Merged `claude/adoring-dijkstra-follow-select` (a selection goes with its animated body by that body's own matrix; no pause icons on the bodies). **Renumbering:** my `in_979` became `in_984` and my Handoff 878 became 884 (the testing branch had gone on to `in_983`, Handoff 883), in `frame.ts`, `view.ts`, the Geneva motion test and `dec_mechanism_motion`. **Conflicts:** the two docs only (theirs first, then ours). **The full suite was not run, as asked:** quick checks only (types, unused, docs, the Geneva, gear and pivot motion, gear icon and ring tests). On the branch the full suite passed (1735 of 1735).
-
 
 ## Handoff 886 — 2026-11-18 (in_986: the cam tools sized like the gear tool, and a Geneva drive for every slot count)
 `in_986` (two projects and snapshots: a 24-slot Geneva with a 4 mm crank, a 3-slot one with a 118 mm crank): two things. (1) **The cam tools work as the gear tool does**: the click after the centre sets the scale and the box stays to change the numbers, the next click, Enter or Create makes it and the tool is over; Edit cam has Done / Update (`pointer.ts`, `modal.ts` `stays`, `tools.ts` `gearChanged` for a cam, `entry.ts` `gearButtons`). Before, the second click made it at once, and Enter made it at whatever size the pointer was then at (the 118 mm crank of the second project was the pointer's distance when 3 was typed and Enter pressed; the 4 mm crank with 24 slots likewise). (2) **The Geneva for every slot count**: I drew the drive for 3 to 24 slots (scratch scripts, not kept). Four slots was right; for more the pin (a quarter of the crank, always) left the rim less and less room from the crank's shaft, past about 8 slots at 20 mm of crank the locking disc was cut to a dot or to nothing, and the shaft's hole of the wheel and the crank went with it. `genevaDefaultPin` works the pin out from the slot count; a pin or clearance that leaves no room is refused with the reason; the wheel's and the crank's hole no longer wait on the disc's notch (`geneva.ts`, `dec_geneva`). The pin for few slots (3) is also smaller, so the default 3-slot drive no longer says "a slot would reach the middle". One old test asked for 8 slots with a 5 mm pin on a 20 mm crank (a disc of 0.1 mm^2): now a 3 mm pin. **Not seen**: how the drives look in the browser at their sizes (I checked the outlines, the bodies and the numbers, not the pictures; the full suite: 1738 tests, 0 failures), and the user's wording "messed up" may include something I did not find; a crank smaller than about 20 mm (12 slots) or 40 mm (24 slots) is refused, because the 0.3 mm clearance and the 0.6 mm rim allowance are fixed.
@@ -3778,7 +3772,6 @@ Merged `claude/intelligent-hawking-8j1lyr` (its in_819-827 are in_916-924, Hando
 ## Handoff 909 — 2026-11-19 (in_1015: the face gear's tooth tops)
 `in_1015` (are the odd tooth tops just the involute shape?): no, the AI had been wrong. Measured the face gear's sections: the tooth was wider at the tip than below it (a waist), from the involute carried on below the pinion's base circle. Fixed in `faceBodyMade` (no section wider than the one below it); decision text corrected (`dec_crown_gear_set` "The tooth top", `dec_bevel_chamfer` "Rendering sweep"). **Lesson:** the sweep's pictures were looked at, not measured; the numbers (the tooth width at each height and radius) were what showed it. The full suite is running from before this change; rerun after it. Next numbers: `in_1016`, Handoff 910.
 
-
 ## Handoff 910 — 2026-11-19 (in_1017: `dec_contact_push` accepted)
 `in_1017`. The human took the AI's recommendations for the three open questions of `dec_contact_push`; the entry is now **accepted** (origin `ai-proposed-human-approved`, `human_input` cites `in_1017`) with the answers written in: spreading depth 3, ghost not built until a case needs it (a setting of the body), the rest value a number on the joint, the mesh test for interaction and the exact boolean for the final answer in steps behind `hardCollision` (with the finding that `meshOf` leaves out a gear's teeth walls). **Not built (the next changes to `contact.ts`):** the depth rule, a settable rest value on a joint, Keep pose for a pose found by contact, switching the hard bodies' drag to the mesh test. Docs only; no code changed.
 
@@ -3833,7 +3826,6 @@ Same branch `claude/adoring-dijkstra-soft-drag`. **in_1046** (circle on the wron
 
 ## Handoff 926 — 2026-11-19 (in_1047, in_1048, in_1049: free push for hard bodies with no joint)
 Same branch. The lever jam (in_1047: the big gear with the pin turns and stops against a lever that has no joint) is by design of the first model: only bodies with a joint yielded. The user asked (in_1048) whether a body could just move as long as no constraint is broken, and took the AI's recommendations (in_1049). Built: free push (`contact.ts` `yieldFree`, `Candidate.free`, `Pushable.free`; `motion.ts` makes every hard body with no joint, mate or pivot and not fixed a candidate), `Scene.fixed` + `setFixed` + ring leaf Fixed body / Free body (`isFixed` in `hard.ts`). Tried on the user's file (fixture `lever-pin-jam.cad.json`, test `freepush.test.ts`): the pin pushes the lever 3 mm in 36 degrees and then the lever is against the other bar (`x_s_083`, soft, so a wall): "x_s_002 pushes x_s_084 against x_s_083"; marking that bar hard makes it yield in turn and the gear goes further. Found on the way: the mesh test sees surfaces, not containment, so a body pushed far in one step could end up with the pin inside its solid and be called clear: a step is capped at 2.5 mm. The 16-way search of the first try was too coarse (the clear way out of a hole's wall is narrow: 64 ways, the last way first). Not built: sliding only (no turning from the contact), the setting "stays where it ends up", a cap setting, keeping a pose found by free push. Not run in the browser.
-
 
 ## Handoff 927 — 2026-11-19 (in_1050: merge claude/adoring-dijkstra-soft-drag into the testing branch)
 Merged `claude/adoring-dijkstra-soft-drag`: the circle between two tangent lines slides when dragged (`drag_soft` pin), refusals name the constraints in the way (`solve.ts`, `session.ts`), two round edges offered the coaxial mate, edges behind the sketch plane drawn faintly, free push for hard bodies with no joint and Fixed body (`dec_contact_push`). The testing branch had taken in_1022 to in_1041 and handoffs up to 923 from other sessions, so mine are in_1042 to in_1049 and handoffs 924 to 926 (renumbered in the docs and in the comments and tests that cite them). Full tests were not run (asked not to); the focused tests of the changes passed on the branch, and the full check of the branch before the free push had only the known OBJ export-format failure of `transfer.test.ts` (another session's).
@@ -3899,7 +3891,6 @@ Same branch `claude/adoring-dijkstra-jam-clash`. The human's point was right and
 ## Handoff 946 — 2026-11-19 (in_1071: merge claude/adoring-dijkstra-jam-clash into the testing branch)
 Merged `claude/adoring-dijkstra-jam-clash`: a jam shows the places where the bodies are in each other in red and play after a jam restarts the motion; a project file with a Pivot opens in the browser (`setPivot` knows a body by its step); the free push has the turn as well as the slides. The testing branch had taken in_1058 to in_1068 and handoffs to 943, so mine are in_1069 and in_1070 and handoffs 944 and 945 (renumbered in the docs and in the comments and tests that cite them). Full tests were not run (asked not to); the focused tests of the changes passed on the branch.
 
-
 ## Handoff 947 — 2026-11-19 (in_1072: the face gear on the human's own current build)
 `in_1072`: the human's project (build `589c0e2e`, 40 / 14, module 2) took 29 s in the browser and the teeth looked odd. **Reproduced exactly** from their file: node 16 s (so the browser is about 1.8 times node), and the render matches their screenshot, so it is the current profile and not an old build. The cap above the pinion's base circle was a taper to 0.6 of the width (slope about 0.85 degree per mm against 1.75 below it): a visible kink that reads as a vertical cap on a flared foot. **Done:** the tip is now 0.45 of the width at 0.4 module (`face.ts`), a steadier taper; nothing touches the tooth there (above the pinion's base circle), so a pair fits as before. `face.test.ts`, `facechamfer`, `facekinds`, `toothshape` pass. **Not done:** the foot (the envelope's own widening, then the walls straight from 0.7 module down) is unchanged, because the pinion's tip reaches that part; the 29 s is the open item (the 7-section loft with 40 teeth); no pinion collision was measured on this pair (overlap numbers earlier 0.14 to 1.29 mm3).
 
@@ -3929,7 +3920,6 @@ Merged `claude/adoring-dijkstra-smooth-faster`: a step that moves a body with no
 
 ## Handoff 957 — 2026-11-19 (in_1082: the face gear's tip collided with the pinion; the tooth is shorter)
 `in_1082`: **the render was right.** Measured on the human's file (and on 36 / 16 at module 3): the vertices of each body inside the other (ray parity), and the depth of each to the other's surface (point to triangle), from the exported STLs (a script in the scratchpad, not kept). **Found:** the flank and foot contact is within 0.02 mm; the tooth *tips* went into the pinion by up to 0.18 mm (36 / 16: 0.07), at the outer end, on the tooth a pitch or two beside the one in mesh (it leans away from the pinion's direction, and the tip a whole module above the pitch plane, 12 mm from the pinion's axis, is in the pinion's tooth zone). **Done:** the face gear's tooth stands 0.75 module above the pitch plane (`hK`, `faceBodyMade` heights; it was 1), above the pinion's base circle at 0.42 module and 0.5 for 16 teeth, which nothing touches. After: worst depth 0.021 mm (40 / 14, the human's file), 0.015 (60 / 20), 0.029 (36 / 16 module 3): all at the foot, none at a tip. `face.test.ts` (the tip height 1.5), `facechamfer`, `facekinds`, `toothshape`, `gearbox`, `crown` pass; not the full suite. **Browser time:** 18.7 s in a production build here (node 16 s), against the human's 29 and 50 s: not reproduced; open.
-
 
 ## Handoff 958 — 2026-11-19 (in_1083: the ⋯ menu cleaned up, one file for a project and the state, Fabricate)
 `in_1083`. **Removed from the ⋯ list:** Save, Open, Restore session (`restoreLast`), Share state (`shareState`), Material and the laser rows (moved). **Export:** `ExportKind` has `project` (`interaction/transfer.ts`), first in the dialog, the default (the dialog starts on it each time: `exportDialogFlow` in `main.ts`), asking only a file name; the file is `saveText(session, about, { state: snapshotOf(...) })` (`interaction/session.ts` takes an `extra` written beside the model: the state of the page); `fitExport` falls back to a project last. **Import:** `.json` (or text with `cad-project`) opens a project in `importDialogFlow`; the other kinds as before. **Keys:** Ctrl+S and Ctrl+O now open Export and Import (labels in `preferences.ts`). **Fabricate:** a ⋯ row that shows its own list (`fabricateRows` in `interaction/appmenu.ts`, shown by `main.ts` in the same place); the ring has Shape, **Fabricate** (new icon `hammer`) with **Material** (`fab:material`, dimmed until a body is selected) and the **Fastener tool**. **Tests:** the ⋯ list rows (`world.test.ts`), Fabricate and Material in the ring (`material.test.ts`, `tools.test.ts`, `fasteners.test.ts`), the laser rows through `fabricateRows` (`laserapp`, `laserlayers`, `lasertable`), the export dialog (`transfer.test.ts`: the project first and always there, the old tests ask for STL), a project saved with the state opens the same (`world.test.ts`). Chromium: the ⋯ list as asked, Fabricate's list, Import of a project `.json`, Export defaulting to the project and downloading `model.json` with `format: cad-project` and a `state` (8.5 KB here), the ring's Shape, Fabricate (hammer) with the fastener tool and the dimmed material; no page errors. Types, unused and the targeted tests pass; no full suite. **Answers given to the human:** Clear cache, Reapply mates and Clearance (in `dec_import_export_menu`). **Not done:** the auto-save (a copy of the last session is still kept in the browser, with no row).
@@ -4265,7 +4255,6 @@ Branch `claude/adoring-dijkstra-carry`. **Message:** "Collision occurred" (the d
 `in_1205`. Merged `claude/adoring-dijkstra-carry` (`in_1204`). Nothing conflicted and no numbers clashed (the testing branch was at `in_1203`, Handoff 1063). Checked: docs, layers, types and the fix, free-push, jam, worker, motion and pivot tests; no full suite, as asked.
 ## Handoff 1071 — 2026-11-19 (in_1206: stage 1 of the engine builder, a one cylinder piston engine model)
 `in_1206`. **Built** `Models > Piston engine` (`model:engine`, icon `engine`): `operation/modelengine.ts` (spec, `engineGeometry`, `pistonX`, `rodAngle`, `engineProblem`, `engineSteps`), entered in `modelkinds.ts` and `modelplay.ts` (the rod turns by a table of `rodAngle` with the orbit as `slip`; the piston slides by a table of `pistonX`; `PlayFollower` gained `kind` and `table`, and `gearcouple.modelPlay` passes them on). Decision `dec_engine_model` (accepted on `in_1206`). **Tests** `test/engine.test.ts` (4: the formulas, the refusals, six bodies and the followers put the eyes on the pins at seven angles, no shared volume at rest) and the model lists in `test/modeltool.test.ts` (parts, Play, refusals). **Not done:** the full suite, a look in the browser, a sweep through the cycle for clashes (only the formulas and the rest pose), the Size box on the engine in the tool. **Honest limits:** the proportions are from memory, not read in a source; the standards for rings and pins were not readable; no valves, rings, gasket or oil.
-
 
 ## Handoff 1067 — 2026-11-19 (in_1207: the mover without panes; two arrows chosen move in their plane)
 `in_1207`. **Gone:** the three little panes of the mover (`gizmo.ts` `moverHandles`); the cross section plane keeps its own. **Changed** (`control/handles.ts`, `frame.ts`): with two arrows chosen with Shift, taking either of them starts a drag in the plane of the two (the old pane drag), and dragging the body itself moves it where the pointer's ray meets that plane (`moveBody`: the third axis never moves; before it was the picture plane's x, y, z read off), as one step; the numbers of the held axes show beside their arrows while the body is dragged (`numberShown`), and the axes stay chosen after it. **Kept:** the panes of the repeats and the scale (not the mover's). **Checked:** `test/panes.test.ts` (7: no panes on the mover; two arrows move the body in x and z with y fixed and both numbers shown; the body dragged on x and y keeps z), the gizmo, independent, sheet and section tests (144), types. **Not seen** in the browser; a mover that has been turned (its own axes) uses the plane of its turned axes but is not tested; the full suite not run.
@@ -5288,7 +5277,6 @@ The human tried the helpers: a second line starting on the end of another and go
 ## Handoff 1382 — 2026-11-26
 `in_1588`: one selection for the page. New `next/src/selection.ts` (`createSelection`): one value, `Picked` = parts of a sketch (plane key and ids) or a body pick (body, faces, edges, where) or nothing; `sketch(key)`, `setSketch`, `body()`, `setBody`, `clear()`. `sketchcontrol.ts` (host `selection`) and `bodyselect.ts` (host `selection`) read and write it, so selecting on a body puts a sketch selection away and the other way round with no code to clear the other; `main.ts` has the one `selection` and its `bodies.clear()` and `sk.clearSelection()` calls are `selection.clear()` (Esc: stop the tool, else clear the selection). The old two stores could both hold a selection at once (a sketch part and a body face). Found by the page check `pick-browser` on the first try: a click that hit no sketch part cleared the whole selection (the body pick too) before the bodies saw Shift, so Shift-adding a second edge failed; the sketch now clears only a sketch selection. New `dev/selection-check.ts` (8 cases without a page); 60 unit tests, `npm run checks` and the page checks (all 13) pass. Not done: a page check of the cross case (a sketch part selected, then a face picked: one selection); the unit check covers the value, the page check covers only that Shift still adds.
 
-
 ## Handoff 1383 — 2026-11-26
 `in_1589`: the human liked the old app's dimensions (typed as you go, smooth) and asked how to capture them cleanly. Read the old app (`entry.ts`, `tools.ts` FIELDS and typing, `control/modal.ts` `doTyped`, `ui/bubbles.ts`, `dec_typing_standard`, the pictures: a chip by the pointer with live numbers and open padlocks; a selected part's measured bubble with a padlock). Wrote `docs/decisions/dec_dimensions_measure_then_lock.md` (provisional, `ai-unreviewed`): a dimension is one thing, a relation of the table that is live (no constraint) or locked (the constraint exists); the same numbers appear as bubbles on a selected part (open padlock, click to lock, digits typed go to it) and as a chip by the pointer while drawing (each tool names its measures once over the free parts `~S ~P ~L ~C`); a typed number places the figure through the solver with the pointer as a soft pin (so a typed width keeps the side the pointer is on, with no rule per tool); Enter makes the figure with the typed numbers locked. Three slices: (a) measured bubbles with a padlock and typing into them, (b) the chip while drawing, (c) diameter, angle, units. `q_sketch_grid_and_dimensions` now points to it. Nothing built; waiting for the human to approve, change or reject.
 
@@ -5300,7 +5288,6 @@ The human tried the helpers: a second line starting on the end of another and go
 
 ## Handoff 1386 — 2026-11-26
 `in_1592`: slice (c) of `dec_dimensions_measure_then_lock`: the old app's look of two numbers. **Diameter:** a selected circle's bubble is its diameter (Ø, twice the solver's radius), typed over as a diameter; an arc stays a radius (R). `CircleSpec.arc` (set in `engine/definition.ts` where an arc becomes a circle for the solver) tells them apart. **Angle:** two sides show the angle inside the corner (the rays toward the longer part of each side), a thin grey arc at the corner (`angleMark` in `interaction/bubbles.ts`, new `note` stroke in `interaction/style.ts`, drawn by `sketchcontrol.ts` `angleMarkAt`) and the number stands on the arc; the solver reads a directed angle, so a bubble carries `input {mul, add}` and `bubbledraw.ts` `valueOf` turns what is typed into the solver's value (found by a check: a corner where one side ends and the next begins differs by 180 degrees from the direction the solver reads). `Bubble.scale` was replaced by `input`. **Speed:** `offersFor` is remembered per system and selection (the bar, the bubbles and the drawing asked it three times a frame, each a few solves) and `sysOf` gives a definition one system. Checks: `dev/measure-check.ts` (circle diameter, arc radius, the arc inside a rectangle corner, a 123.69 degree corner typed to 70 gives 70), `dev/dimension-look-browser.ts` (page: circle Ø12, typed 14 makes diameter 14 locked, two sides show 90 and one arc), `looks-bubbles-check` updated; `npm run checks` (39), the 14 page checks and 60 unit tests pass. **Not built and still undecided:** an inch display (`CN-40`): it touches every number on the page (bubbles, the chip, the operation number, the step list); say if it is wanted and I will propose how. Also not built: an arc's angle with dashed radial lines (`CN-9`), a distance's dimension line, an arc's numbers in the chip.
-
 
 ## Handoff 1387 — 2026-11-26
 `in_1593`: the human wants millimetres or inches page-wide and asked for the cleanest, leanest way. Read the old app (`app/src/shared/units.ts`: the model always mm, only what is read and typed converted, 15 users). Wrote `docs/decisions/dec_number_system.md` (provisional, `ai-unreviewed`): one module `next/src/units.ts` (`lengthOut`, `lengthIn`, `lengthText`, `unitName`, `units.system`), called only at the edges (text of a length, a typed length) by the bubbles, the chip, the operation number and the step list; the engine, document and constraints stay in mm; the "..." menu offers the other system; kept in the browser, not in a document; no unit text on a number. Not built; waiting for the human to approve, change or reject (open: whether fractions of an inch or typing "2in" are wanted).
@@ -5317,7 +5304,6 @@ The human tried the helpers: a second line starting on the end of another and go
 ## Handoff 1391 — 2026-11-26
 `in_1597`: one rule for what is offered, and the trash can gone. `engine/relations.ts` `offerable(standing)` (free or holds): used by `helpers.ts` (applicable), `offers.ts` (through the helpers) and `interaction/helperbar.ts` `barFor`, which now returns a flat list of the relations the solver would add as new or true as drawn; refused ones are no longer buttons (they used to be red and only said why when pressed), and there is no Delete button (the Delete key and a click on nothing do it). `Bar` is a list; `helperbardraw.ts` draws one dashed outline of buttons (no left part, no divider, no refused edge or note); `bodybar.ts` returns a list. `dev/helperbar-check.ts` (a side of the rectangle has nothing to add: no bar; a free slanted line is offered level and upright), `sketch-browser` (Delete with the key), pass with the 37 fast checks and the page checks. **Answers recorded (not changed):** the page has one line of words at the bottom (`note`: the engine's problem, else the page's `say`, else the sketch's message), red flashes on parts and bubbles for a refusal, tooltips (`title`) on buttons and bubbles, the step list's marks with the engine's words, the pill's title ("Extrude: click a closed shape"), the menu's reasons for greyed items, and "making..." in the step list. **Sketch mode** is only `sketchMode` in `main.ts`: true when a tool is chosen or a sketch is put on a face, false on "Exit sketch" or Extrude; its only use is whether the pill shows; "Exit sketch" does work (tools put away, pill gone, selection cleared) but nothing else changes, so it feels like nothing happened. Proposal waiting for the human: remove `sketchMode` and "Exit sketch" (the pill shows only while a tool is on; its cross and Esc put the tool away).
 
-
 ## Handoff 1392 — 2026-11-26
 `in_1598`: **done now:** the sketch-mode flag and "Exit sketch" are removed (`main.ts` has no `sketchMode` or `exitSketch`; the pill shows while a tool is armed or an operation is open; Esc ends in releasing the orb as before); `opbar.ts` lost its exit button; the 14 page checks pass. **Proposed, not built:** `docs/decisions/dec_three_surfaces.md` (provisional, `ai-unreviewed`): the human's vision of three surfaces for everything (the circle menu, notifications, the info bar) and the rules that make a feature slot in: the menu is one list always shown, a click arms a tool (a badge follows the pointer, a right click disarms); every tool is a list of needs met first from the selection then by picks, each unmet need asked in a persistent notice, a constraint being a tool whose needs come from the relation table; the info bar shows what could be added on the right (`offerable`, near suggestions, alternatives, Apply) and what is so on the left (constraints, numbers with padlocks, typed over), a click moves an item across; one notification stack (temporary and persistent) for every message; right click and Esc back out one level. Four build steps (notifications, the info bar, tools and the menu, then each tool onto the registry), each deleting what it replaces (the pill, the chip, the bubbles and the offers). Three open questions for the human (how an operation is applied, the step list panel, an empty info bar).
 
@@ -5332,7 +5318,6 @@ The human tried the helpers: a second line starting on the end of another and go
 
 ## Handoff 1396
 `in_1602`: step 3 of `dec_three_surfaces`, tools and the menu. **The registry:** `interaction/toolspec.ts` (data: line, rectangle, circle, arc, trim; extrude, push/pull, round, chamfer, sketch on a face, sketch plane; and one tool for every relation that is not a number, made from `RELATIONS` and `kindTuples`; `constraintStatus` met/partial/bad, `constraintAsk` for the sentence, `faceStatus`). **The controller:** `toolcontrol.ts`: `arm(id)` (a drawing tool turns the view and is on; Extrude is armed; a face tool or a constraint with what it needs already selected runs at once, else the need is asked in a persistent notice and each pick is checked), `update(now)` each frame (the prompt follows the step of a drawing tool; the pull's words while one is open), `finish()` on a right click (the pull is made if its size is above nothing, thrown away if not; the figure under way is thrown away; the tool is put away; with nothing armed the ring opens), `cancel()` on Esc (the draft, then the tool), `additive()` (picks add to the selection for a constraint or edges). **The page:** the ring is made from the registry (every item always shown and chosen), `badgedraw.ts` (the armed tool's icon follows the pointer), the body suggestions on the info bar arm the same tools, an operation's other kinds are suggestions with icons (`moveFace`, `extend`, `offset` in `icons.ts`), `sketchcontrol.ts` has `drawStep()` and `selectedKinds()`, `operationcontrol.ts` has `valid()`, `words()` and no pill; `iconOf` now gives the on-line and on-circle icons. **Deleted:** `opbar.ts` (the pill at the top), `createOrientBar` (the orient bar: a notice, and a right click keeps what Esc puts back), `startExtrude`. Found by the page check: a press on a part is what picks it (`grab`/`grabEnd`), so the additive flag has to go to `sk.grab` too. Checks: `dev/toolspec-check.ts` (the registry and the matching, 11 cases), `dev/tools-browser.ts` (the ring holds Sketch, Model and Constraints with every constraint unfaded; Line armed from the ring with a badge and the step by step sentences; a second line only begun is thrown away by the right click; Esc twice; Level with a line already selected is applied at once; Parallel asks for a line and a line, then the second pick makes it; a refused constraint says why as a warning and stays armed; Extrude from the ring with a typed size made by the right click), `dev/tools-face-browser.ts` (push and pull asks for the face; a face picked or already selected runs it; a right click with no size throws it away, with a size makes it; Esc); `pullkinds-browser` updated (kinds are suggestions on the info bar); `npm run checks` (38), 16 page checks and 60 unit tests pass. Not covered by a page check: the mover's orient (notice, right click keeps, Esc puts back), trim from the ring, round and chamfer from the ring. **Next:** step 4, move each remaining tool onto the registry (trim's own steps, round and chamfer's draft through the registry, the sketch plane), then new features are registry entries.
-
 
 ## Handoff 1397
 `in_1603`: step 4 of `dec_three_surfaces`, every tool the one way. `next/src/tasks.ts` is a small interface (`Task`: `say`, `update`, `commit`, `cancel`, `additive`) with one factory for each kind of tool (draw, extrude, face/body, constraint) and the mover's orient as an ambient task; `toolcontrol.ts` is rewritten as a controller that knows nothing of any tool (arm, update each frame, `finish` on the right click, `cancel` on Esc, a persistent prompt notice). A new kind of tool is one factory in `FACTORY` and a tool of a kind that exists is only a registry entry. Found by the page check: the face task's wait for its operation started its clock at 0 and gave up at once when it ran at arm time with a face already picked (now it starts at the first frame). `dev/toolcontrol-check.ts` (fake page: draw, constraint, face and orient lifecycles, 14 cases). Not covered by a page check yet: the mover's orient, trim, round and chamfer from the ring. Trim's own steps, round/chamfer drafts and the sketch plane stay on their present controllers behind the same hooks. **Next:** new features (revolve, loft, gears) as registry entries.
@@ -5791,7 +5776,6 @@ The human asked (`in_1632`) for the arrow to be generic for anything that moves 
 ## Handoff 1549
 `in_1810` to `in_1820`. **The business layer, continued** (no code, no tests run). Licences were looked at (the lock files: nothing GPL, AGPL or unknown; OpenCASCADE is the one LGPL package, with an added exception; no Licenses screen exists; the kernel rebuild's recipe delta; AI-written code and copyright; the LLC is in Washington State) and the findings are in the roadmap's list **"Before any of the business layer is built, read and review these"**. Decided with the human: the server is the home of a person's work, a save is confirmed by the server and kept safe in the browser until then, a short offline grace, the local-only mode dropped, IGES on a server as a direction (`dec_server_is_home`); AI features use the same handles as a person and training is by opt-in only with our own recipe data the main source (`prin_ai_same_interface`, `dec_ai_training_opt_in`); the order of priorities with a one-band tolerance and a worksheet (`prin_tradeoff_order`, `docs/business/decision_worksheet.md`). **Not yet done:** the table of what runs where (`dec_work_placement`, a first pass is in the conversation, to be run through the worksheet), the terms of use, the licence entries, `q_cost_per_user`. **Note for the next session:** the other session and this one both append to `docs/human-input.md` and `docs/handoff.md`; fetch and merge before pushing, and number inputs after the last one. Do not lock the $5 price before the cost is known.
 
-
 ## Handoff 1550
 `in_1818`, `in_1821`: **the step's own stand-in** written (`dec_render_ladder`, "Built in step 5, the step's own stand-in", row R20) and built: `engine/steps/proxy.ts` (`proxiesOf`, `standInOf`; a table of lines for sketchPolygon, sketchCircle, extrude, combine, move, turn; the default keeps the first input's box), `engine/steps/plane.ts` (`planeOf` moved out of `steps.ts` so the page does not take the kernel in; `steps.ts` re-exports it), `studio.state().standIn`, `BodiesDrawing.standIn` drawn by `bodydraw.ts` (a pale box, no outline), `main.ts`. Four unit tests in `test/proxy.test.ts`, written, not run (I started to run one by reflex and the rule stopped it: only a testing session runs tests). Typecheck only. Shared code touched: the studio, `steps.ts` (planeOf moved) and the body drawing: a testing session is advised. Step 5 is now built except what its record lists as not built.
 
@@ -5813,7 +5797,6 @@ The human asked (`in_1632`) for the arrow to be generic for anything that moves 
 ## Handoff 1555
 `in_1833`: **user numbers checked against the market** (new last section of `docs/business/growth_and_cashflow.md`, a source row in `docs/sources/README.md`). The first numbers were assumptions, said so. Searches found only claims: Fusion about 4.6 million users, Onshape over 2 million (about 2021), entry-level printers over a million units a quarter in 2025, Bambu Lab 10 million monthly users (headline); FreeCAD, Shapr3D and the model sites gave nothing. Top-down: the pessimistic, middle and optimistic cases are about 0.1 %, 1 % and 5 to 6 % reach of an assumed 2 million designers; the pool could be several times larger. The AI's view: the range was too narrow at the top (month 36: 50 to 300 payers if little is done, 500 to 2,000 for a steady channel, 5,000 to 20,000 on a breakout); a recommendation, nothing decided.
 
-
 ## Handoff 1556
 `in_1830`, `in_1831`: **the old prototype's features grouped by shared mechanism**, written as `docs/rebuild/feature_families.md` (a proposal; no code, no tests run). All 265 rows of `prototype_behaviours.md` (261 plus the four of 3l) are given one of 15 groups; the file lists each row, its group and its status, then what the whole view changed (number fields are a base of drawing, dimensions and operations; slots are one mechanism for eight rows; Place covers sketches too; inference and the ring are large blocks the first sample missed), eight shared bases and a build order (Fields, Selection set, pull family, Slots, Place, Inference, ring and cancel stack, the rest). Waiting for the human to approve the groups, the bases (Fields, Selection set and Slots change the shared base; vertices are a new pick type) and the order before any building. The Group B line in the roadmap now waits on this.
 
@@ -5828,7 +5811,6 @@ The human asked (`in_1632`) for the arrow to be generic for anything that moves 
 
 ## Handoff 1560
 `in_1840`: **market anchors searched** (snippets only): Shapr3D 20,000 PRO users and about $10.55M 2023 revenue (aggregator), Plasticity prices without sales, CAD YouTube channels at 24K to 400K subscribers, no search volume for "STL to STEP". Written into `docs/business/growth_and_cashflow.md` and `docs/sources/README.md`. The anchors do not contradict the ranges: 10,000 payers is about half of a funded rival's payer count, so the breakout case is a top case. Nothing decided.
-
 
 ## Handoff 1561
 `in_1836` to `in_1839`: **the lean cut of the old prototype's features**, step 1 of the plan (no code, no tests run). `docs/rebuild/feature_families.md` is redone: the 265 rows are regrouped into mechanisms (SELECT, OPERATION, INFER, MARK, DRAG, DATA, with DRAW held as a trial and FEATURES, OUT apart) and each row has a kind (code, data, derived, look). Result: 180 code, 63 data, 8 derived, 8 look; leanest in OPERATION and INFER, not lean in MARK, SELECT and FEATURES. Also in the answers: the old operation files total about 1 500 lines for seven operations, the lean estimate is 400 to 600 plus a base of 500 to 800, so the saving shows only at about 15 operations; the first slice (hollow and two-distance chamfer, lines counted against the old) is the measurement. Waiting for the human to approve the cut before the provisional `dec_operation_families` (step 2) and any building.
@@ -6549,7 +6531,6 @@ A changes the names every model with a pull gets: a testing session right after 
 ## Handoff 1728
 **The human tried the wall pulled in on model_35 in the page and said it works (`in_2058`)**: the first of the work since `in_2020` that has been seen. Nothing else of it is known to have been looked at. The unit test `test/wallround.test.ts` is still not run.
 
-
 ## Handoff 1729
 **model_36 (`in_2063`): "there is no body yet" when rounding the top edges.** Cause: the extrude step was made from a region (`rim:"1"`) before there was a body. Once the body exists its edges are in the drawing, and `oldPieces` (`operation/regions.ts`) stopped keeping the step's piece names; the pieces were then named by the body's vertices, the step found no figure, the extrude failed, and every later step said "there is no body yet". Fix: a `rim` step keeps its old names unless it names a body edge itself. Test `test/fillet-no-body.test.ts` (fixture model_36; each top edge alone and all four round with no errors; run once, passes). Also: the profile-ring rewrite of `cylRadius` (testing session of `in_2059`: 15 known failures, the one new failure fixed) and `dec_face_edit_by_step` text brought up to date. Touches region naming, which everything with a region shares: worth a testing session.
 **Not built yet:** the amber circle at the end of the dashed measure line (`in_2063`); opposites by geometry (Horizontal vs Vertical, Parallel vs Perpendicular).
@@ -6665,7 +6646,6 @@ A changes the names every model with a pull gets: a testing session right after 
 ## Handoff 1763
 **`in_2102` ("yes go ahead": the two paths still made again on the page's thread), typecheck and node scripts; no test run, the page not seen:** `History.unsettled` (set by `insertExec` and `takeBack` when the steps after the change name the body, `readBody`, and by the rewrite in `refresh` when the file does); `settled(h, snapshots)` in `operation/history.ts` (the scenes of the thread, lean, the scene at the cursor made whole, commands, `inserting`, `undone`, `failed` kept); `settleSession` in `session.ts` (only if `toText` is still what was sent); `settleHistory` in `main.ts`, called at the start of each frame (one at a time; a change meanwhile is left, a history the thread cannot make again is left as made here and the flag cleared). **A latent defect found on the way and fixed:** `sceneAt` derived a lean scene and then copied it to take the `lean` flag off, so the copy had no outcome; `goToCursor` to a step older than the last thirty, in a session whose kernel lags (the page), threw `Cannot read properties of undefined (reading 'kernel')` in `refresh` (shown in node with my changes stashed: real kernel `outcome` false, cold kernel throws). `sceneAt` now derives the scene made whole (no copy), as `fromSettled` does. Node script `i62.mts`: an insert at step 8 on a cold session sets `unsettled`, the thread's scenes settle it, cursor, `inserting` and outcome kept, and the 44 scenes equal a warm kernel's. **Not shown:** the fault itself on an insert (an edit that leaves the body's named edges alone while a later step reads them is hard to make: moving a corner by 1e-4 already changes the rounded names, so the warm kernel too leaves the relation unsolved); the page. Two tests written, **not run**, in `test/replaykernel.test.ts` (going to step 8 has its outcome; an insert is unsettled and settles). Ask for a testing session to run them and see the page.
 
-
 ## Handoff 1764
 **`in_2104` to `in_2113` (the circle menu), typecheck and `check_docs` clean, no test run, the page not seen:** no bubble is drawn faded (`ui/ring.ts`: a press that cannot start still says what it needs, `in_2106`; committed). Talked through, not built: the cap (15 is the code's, from `in_1922`; no 10 was ever recorded), Fixed body into Fix, Hard body as "No overlap", Concentric kept, On into Coincident, Dimension with a direct/horizontal/vertical toggle, Pivot kept, one icon size, a sheet of replacement icons (`scratchpad/proposal.png`, sent, not yet approved). New rule from the human (`in_2113`): `inv_suggested_is_in_ring` (accepted). `tools/check_snaps.py` now checks it and **fails today on one thing: `mate:level`** (a body snap's mate no ring entry makes); pinned in the roadmap, not fixed. Not built: the ring regrouping, the merged entries, the icons, removing the outer-row stagger.
 
@@ -6692,7 +6672,6 @@ A changes the names every model with a pull gets: a testing session right after 
 
 ## Handoff 1772
 **`in_2124`, `in_2125`: typecheck, `check_docs` clean; no test run, the page not seen.** Bearing B and gearbox A icons in. The operation bar (`ui/toolchip.ts`) is now a white full-width strip at the bottom (light buttons and light option pills: `choiceRow(..., light)`), no Undo/Redo in it, `publish()` sets `--bar-h` (called from `main.ts`), the status line and the X Y Z row stand above it, the motion and preview bars lift by it. Rule: over 6 options or 60 letters, the operation becomes a slot window (`TOO_BIG`). Touches `main.ts`, `notices.ts`, `slot` use: a testing session should include a page look at: a fillet (options), the sketch toggles, a gear box with many options, a touch window, and the status line above the strip.
-
 
 ## Handoff 1773
 **`in_2126` (Fillet chamfer), typecheck clean, a node script (not kept) showed the fault and the fix; no test run, the page not seen.** *Two distances went away* when the pull let go: the faces its first distance is measured along were looked for in the scene after the round was made, where the edges are gone. `startOp` for an edge now keeps them (`Op.chamfer`, `chamferFaces` returns them), so the option stays through the pull, the release and the typing. *Variable's A B M Q R* were the size at the Start, the End, the Middle, a quarter (Q) and three quarters (R) of the edge: the chips now say **Start, End, Mid, ¼, ¾** (and the two-distance pair **Lit face, Other face**), the word is the tooltip's label too (`entry.ts`, `ui/chip.ts`).
@@ -6744,7 +6723,6 @@ A changes the names every model with a pull gets: a testing session right after 
 
 ## Handoff 1789
 **A targeted unit run (the human's: the quick checks and, in place of the page checks, the unit files near the changes; the four page checks named earlier belong to `next/` and do not test `app/`, which has no page checks).** Docs and spec checks and the typecheck pass (`check_spec`: row K98 needs a test and has none, as before). *Run, pass:* `variablefillet`, `chamfer2`, `bubbleplace` (44 tests with the three below: 41 pass). *Failed before this stretch too (same on `6440d10~1`):* `anchors` (concentric circle, `in_921`), `awaiting` (Esc and the redo item), `centredots` (2 dots for 1): pinned in the roadmap, not touched. *Failed because of what was changed on purpose, now brought up to date (`in_1384`):* five in `revolve.test.ts` (the spiral arrow only on the line turned about, `in_2137`; the angle's bubble stays beside the spiral's and the orb's; "Advance a turn" is now "Spiral: how far it advances in a turn"): 29 of 29 pass. *Not run:* `spiral.test.ts` (over 190 s on the old code too), the full `npm test` (stalls near 274 tests), anything for the reopening of rounds, extrusions and revolves (no test exists for it; the permission rule refused my scratch run): it is still unseen. Not looked at: the page.
-
 
 ## Handoff 1790
 **`in_2140`, typecheck, `check_docs`; no test run, the page not seen (nothing of the reopening has been run).** *Docs:* `dec_step_reopen` says what `dec_normal_cad_sketches` says: only a sketch drawn on a face of the body is carried by a move, turn or scale (the earlier wording said more). *Built, the mover change:* a move, turn or scale of a whole body opened by its pencil (`reopenMotion`, `roundedit.ts`; `doStepPencil`) comes back as that operation with the step's total and is live (`motionOpen`, `takesOld`, `withStepId` in `operations.ts`; `Op.wasCmd`): the first change (a drag of an arrow or ring, a typed number, Enter) takes the old command out (the step and the face-sketches carried with it; `takeBackLast` while inserting) and makes one with the total; the step keeps its id; Esc after a change puts the old command back (`cancelOp`); typed numbers are totals (`typedBase` 0). A move, turn or scale made new is as before. *Not covered:* dragging the body free or by the orb while it is open adds steps on top; a stretch along axes, several turns typed together, a part of a body and a figure are not reopened this way (the numbers panel as before); a step changed again later is not either. *Still not built:* hollow, loft, sweep, mirror (its pencil opens a linear repeat). **Page checks to ask for:** move a body with a sketch drawn on its face, open the move from its row, pull the arrow further, see one step and the sketch with the body; the same for a turn about a pivot and a scale; Esc after a change; a typed number; the later steps (a round on the moved body) after the change.
@@ -7106,7 +7084,6 @@ Targeted testing session (`in_2257`) for the kernel adjacency change (`in_2256`)
 
 ## Handoff 1907
 `in_2258`: `meetsSmoothly` (`roundcaps.ts`) returns false for a curved edge (a circle or an arc), so the round / chamfer arrow stays on the seam circles of `wall-round-in_2055` and `wheel-notch-in_922`, as before the kernel version. `smooth` is still recorded for every edge. Typecheck of `src` clean; not run in a page or as a test (not asked).
-
 
 ## Handoff 1908
 Targeted testing session (`in_2259`) for `in_2258` (curved edges keep the arrow). `check_docs` ok; `check_spec` ok (K98 still has no test); typecheck: no error in `src`. Unit: `roundcaps`, `chamfer2`, `variablefillet` pass (14 of 14). Page: `model_61` all 15 edges have an arrow; `wall-round-in_2055` and `wheel-notch-in_922` all 6 edges have an arrow again (the three seam circles are back); only the straight fillet seams in `block-fillet-in_405` and `two-blocks-in_350` are refused, as before; the 16-selection recorder on arc, semicircle, cylinder and cube bodies is identical to before. Not run: the whole `npm test`, `test:browser`, `checks`.
@@ -7478,7 +7455,6 @@ Correction to the last handoff: the human did not report that going 3D drops the
 `in_2445`: built, in the app, the render-side preview that replaces the stretch (`dec_tool_preview`, provisional; `dec_arrow_ghost` rule 7 now points at it). Written, typechecked (`npm run typecheck`, nothing else was run, no page check): `interaction/toolpreview.ts` (the tool as a closed mesh: `prismTool` for a flat face with the lean of the walls, `tubeTool` for a round wall, both `eps` bigger when they take), `interaction/lean.ts` (the old `flatStretch` cut down to the direction of the walls at the face's outline), `ui/view/toolpass.ts` (the four stencil passes of the prototype, the tool's colour passes, its lines, the blue with `GreaterDepth`), `frame.ts` (`toolOf`, `Frame.pending`, `Frame.mesh` is the body as it was while a tool is on), `view.ts` (`setTool`, `prepare`/`finish` round the one render), `main.ts`. Deleted: `stretch.ts`, `occlusion.ts`, their tests, `content.ts`'s `stretch`, the hidden-share and ghost branches of `frame.ts`. New unit test `test/toolpreview.test.ts` (volumes, winding, lean), not run.
 Things the human should look at first, since none of it has been seen in a page: (1) a push through a block and a pocket (the stencil in the real app: the body's material is armed with the stencil test and `FrontSide` only for that frame); (2) a pull of a face with a chamfer on its edge (the old edge ring stays at the junction: `dropEdges` is not built); (3) a pull with `op.edit` (a depth, a radius) shows the kernel's answer and only the blue tool; (4) the frame after release, while the kernel's answer is awaited. This touches what everything shares (`view.ts` render, `frame.ts`): a testing session is worth asking for.
 
-
 ## Handoff 2025
 `in_2446`: first trial of `dec_tool_preview`. Cause, read from the code and not run: a pull's tool stands on the old body, whose outline ring at the old face (or at the old radius, at both ends of a post) stayed drawn, because the body's edge lines are the old picture's. Fix: `ToolFrame.drop` (`prismDrop` for a face, `tubeDrop` for a wall) names the old outline; `content.ts` `dropEdges` leaves out the lines that have both ends on it while a pull's tool is drawn, and puts them back when it is not. Only for pulls (`kind: "add"`); a push or a smaller post is cut by the stencil, which also tests the body's lines, so that part is as it was and is the first thing to look at if an artifact is still left when a diameter shrinks. Typecheck only, no page check.
 
@@ -7658,7 +7634,6 @@ model_92 (a hollow elbow, an inner round of 1.3 and then an outer round of 1.712
 
 ## Handoff 2080
 `in_2531`: three things. **(1) `snapArcMid` taken out** (`compiler/graph.ts`; the human's yes): it rested on a misreading of `bulge` (Handoff 2079) and changed nothing in the ring sweep. **(2) The vertical line across a ring is fixed.** Cause, found by replays in node: the kernel's join cuts a closed edge (a whole rim) in two at its middle, the point opposite the rim's own corner; an arc of the new piece that runs over that point gets numbers on the ring's wall that do not close, and the wall comes out broken though every edge and the volume are right (the checker rejects the wall's face only). No option of the join cures it (no merge, tolerance, glue, the piece first, the piece cut in two), a corner on the arc at that point does. **Built:** `cornerAtFarPoint` (`graph.ts`) makes a second drawing of the figure with that corner (the second arc is the line's piece 1) and sends it with the sketch as `alt`; the kernel's `sketch` keeps it as `drawingAlt`, and `extrude` (`orWithCorner`, `interpreter.mjs`) joins the piece made of it **only when the join of the plain piece is not a valid solid**, so nothing changes where the join worked; cuts are not touched (the corner broke 12 cuts when it was always there). Scratch replays only (`prototypes/bug-hunt`): the ring sweep 11 faults to 4 (left: the line tangent to the hole, 2, and two thin faces that are real geometry); the +x side at five distances has the exact volume, one body, its round walls one face each, the same after save and open, and its flat wall can be pulled after; the piston sweep unchanged (94 ok); `model_95` unchanged (9 faces, still the buried face: not this fault). `typecheck` clean in `src`; `check_docs`. **Not run:** any test file (the sketch and extrude tests, `exactrim`, the names of faces are the ones this bears on: a testing session on them is worth asking for), the page. **Touches what is shared:** `graph.ts` `profile` and the kernel's `sketch` and `extrude`. **(3) The spike, answered, nothing built:** `dec_tool_region` rule 3 keeps the sampled tool for "the moment between the press and the kernel's answer"; the region is asked through the kernel thread's export queue, which waits behind the drag's own answers (about 150 ms each on the human's machine with the round made again), so the moment is several frames on a first press. Proposed, waiting for the human: no sampled tool for a face the region covers (the moved face alone until the answer), and the region asked when the arrow is shown, not when it is pressed.
-
 
 ## Handoff 2081
 `in_2532` ("yes please"): the two changes to a pull's preview, built. **(1) The region is asked when the arrow is shown**, not when it is pressed: `askRegionEarly` in `interaction/frame.ts`, called from the frame with the op whose arrow is shown (an open one or the one a selected flat face brings up); same key as the drag's, so the drag finds it in the memo. A region that failed at that moment is not asked again while the face only stays selected (`regionFor`'s new `again` argument, `regions.ts`); the drag asks again as before. **(2) No sampled tool while the region is awaited:** `regionShape` became `regionState` (null: not covered; pending; failed; ready). Pending draws the body as it was and the face alone moved to the value (a tool with no volume: `moving` and `movingLines` only); failed and not covered draw the sampled tool as before. `dec_tool_region` rules 1 and 3 say so (still provisional). **Checked:** typecheck and check_docs only. **Not checked in a page:** I tried to run a page check on `model_97` and it was refused (no go-ahead for it), so whether the moved face draws well with an empty tool mesh in `toolpass.ts` (read: it should, `sel` and `selLines` draw `moving`) and whether the early answer is there before the press are unseen. `prototypes/bug-hunt/page-early-region.mjs` (written, not run) and `page-slow-region.mjs` are the two checks; ask the human. **Touches what every frame runs** (`frame.ts`): one memo lookup a frame while a flat face's arrow shows, and one more kernel export per face selected. Still pinned from the hunt: the tangent line's wrong body, `model_95`'s buried face, the oversize round's silent clamp and its sliver.
@@ -8024,7 +7999,6 @@ Touch minors (`in_2643`). Compiled only (`typecheck` clean in `src/`); NO page c
 ## Handoff 2190
 `in_2648`. Compiled (`typecheck`, `check_docs`); targeted page checks run (authorised: "run the checks"), Vite stopped after, scratch scripts in the scratch folder. **Pan key (the look into Shift):** the browser itself swaps or locks the axes under Shift (a sideways pan only), and Shift is the app's multi-select and snap modifier, so Shift cannot be the live-xy key. **Space** (already Space + drag pans) now also pans with **two fingers in every direction** (the wheel's dx and dy as they come) and with **one finger gliding, no press** (the pointer's movement: live x and y); a Space used so does not turn game mode on (past 12 px of glide or any scroll; a tap with a little wander still does). Shift + scroll is as it was, except that where a browser gives both axes it now pans both. Page check: Space + wheel diagonal, vertical, sideways and one-finger glide all moved the view in that direction; no key: the wheel zoomed; no pointer lock after Space was let go. Not checkable headless: Space tap turning game mode on (needs the pointer lock). **Trackpad lesson:** says to hold Space and what Settings → A scroll does otherwise; the picture has fingers (rounded fingers, a lit contact spot) and, for the pan, the Space key lit under the pad (screenshot read). **Bar to the very beginning left the model built** (found by the check): the lessons before the circle had no entry in `NEEDS`; `needOf` now gives a lesson without one the need of the next that has one (empty model, before the circle); passed (bar to 0: 0 steps; bar to 0.02: 0 steps), also the new **Reset step** button on the bar (builds the practice part again for the stage; passed). **Real bug behind "I can't select the sketch edges" (found by the check):** the ring's pencil, chosen while a sketch opened again was open, began a new sketch on the plane, which put the opened one away (`edit`, `showSketch`) so the extruded circle was hidden and unpickable; now the pencil goes on in the open sketch (`modal.ts`, `sketch:open`). The guide's pointer for a circle's edge went to the rim's seam, where the corner is picked instead of the edge: `edge()` now keeps off the seam. **Recommendations built:** (1) a target is a screen target or a model target (`lessons.ts`), the resolver is exhaustive over them, and a model target without an exact place to go to is given one and said (`aimed`); (3) the progress record is kept consistent (`tidy`); (2) the join steps read the model only (`joinChoose`; `stay` keeps a step from falling back when its target is not on the page); (4) Reset step. **Passed in the page:** off-centre second circle, tool away, pick both (Shift), view turned, chip opened, Concentric made; the rim step's pointer on the rim (screenshot). **Not done:** the offer steps `applyOffer`/`dropTool2`/`reoffer` still read the offer's bubble (held through a turn of the view); the rim step in a view from below.
 
-
 ## Handoff 2191
 
 Solids minors (`in_2649`). Compiled only; NO page check run, none authorised. See `dec_solids_minors_2026_12_12`. Files: `control/modal.ts` (`commitOp` message for a number that makes nothing; `op:` from the ring takes `menu.over`), `ui/worldorb.ts` and `main.ts` (`passive`). Weak spot: the origin dot's `pointer-events` while a tool is on, and that a right click on a body part followed by an operation does not select it when the operation cannot start from it.
@@ -8214,7 +8188,6 @@ Branch `claude/exciting-ptolemy-rdfums-2`. `in_2710`: `dec_drawings` approved (a
 
 `in_2720`: one window for a drawing (`drawingPanel`/`ui/drawingbox.ts`: the list of drawings with the open one's views as rows with bins, the dashed New slot, then Sheet settings only), the History list for drawings (`sheetList`) removed and the History icon now brings this window back; the ring cut to Measure, Add a view and, for a selected view, Scale / Hidden lines / Delete (`drawingRing`); the bar "Update drawing" at the bottom of the stage (`drawingstage.stale`) shown when `modelStamp` differs from what the views were made from (set in `drawingSceneChanged` after an undo or redo). Typecheck and `check_docs` only; not opened in a browser. Fit scale (kept in the ring's Scale) lays all the views out again at the largest standard scale that fits the sheet.
 
-
 ## Handoff 2242
 
 `in_2721`: (1) a corner within tolerance now wins over a line in `pickAt`, so vertices can be hovered and picked; (2) witness lines are back for line-to-line and point-to-line distances (`Shape.aligned.wa/wb`); (3) a label pulled past the arrow ends continues the dashed line and stands inline at its end; (4) text follows the sheet's projection angle: aligned with the line for first angle (ISO 129), level for third angle (ASME Y14.5); (5) a **Note** tool in the ring (`Note` in `operation/drawing.ts`, `Drawing.notes`, `noteMarks`, `noteTarget`, actions `addNote`/`setNote`; click a target, click where the text goes, type; double click edits; drag and Delete like a dimension); (6) `projection.mjs` fits a round spline to a `circle`/`arc`. **"Cannot click a curve" was not reproduced** (arcs picked fine in a probe); (6) and (1) are the likely cures but need a page check. Typecheck and `check_docs` only, plus a throwaway PDF probe whose render looked right; not opened in a browser.
@@ -8306,7 +8279,6 @@ Checked: `tsc` clean, `check_docs`, targeted `style.test.ts` (11/11). **Not run 
 - **A model key carrying Ctrl on a sheet** spoke in the bar and the browser still acted (Ctrl+D the bookmark window, Ctrl+A the page's words, Ctrl+G find): the "say" branch of `drawingKeys` (`main.ts`) now prevents the default as the other branches do. The AI's choice, for the owner: it holds for every model key, so Ctrl+C on a sheet outside a text box no longer copies words selected on the page.
 - **The ⋯ list or the ring open over a sheet:** the list's keys (arrows, Enter, Esc, Tab) were passed on to the model's keys, which use only some of them; the rest acted on the model behind the sheet (the view turned by a held Left or Right, Esc putting away the model's selection or sketch). `drawingKeys` now works the list itself (`listKeyPlan`, `interaction/sheetkeys.ts`, pure) and passes none on. The AI's choice: Left, Right, Tab and Enter with no row lit leave the ⋯ list open on a sheet (in the model they close it).
 - `dec_drawings` (the update of `in_2739`) says both. Test written, not run: one more in `app/test/sheetkeys.test.ts`. Still worth a page check when a testing session is asked for: every key press on a sheet goes through `drawingKeys`.
-
 
 ## Handoff 2261
 
@@ -8744,7 +8716,6 @@ Testing session of 2026-12-14 (`docs/testing_brief_2026-12-13.md`). The checkout
 
 Second pass of the testing session (the owner said "yes, go ahead with the re-check page cases"; recorded in `docs/human-input.md`). Six of the re-check page cases of parts 1a to 1c were driven and passed (undo order after earlier changes, save / open / undo, a reopened move changed and undone, Esc on a reopened move, two bodies in the same place then Move of the named one, an old sketch edited without the bodies fading); the list of what was driven and what was not is in the roadmap bullet at the top of "Now". **Not driven:** the through-cut tube, both ways, the repeat's count, the same-face pulls and rounds, the planetary cases. Nothing mended, no code changed. Server stopped.
 
-
 ## Handoff 2267
 
 The phone sweep (`in_2808`, `in_2809`, `dec_phone_sweep_2026_12_14`). **The checkout had been 97 commits behind the branch and shallow; the branch was recreated on `origin/claude/exciting-ptolemy-rdfums` (73fb3ae7) and the work is on `claude/exciting-ptolemy-phone-fixes`** (the name `claude/exciting-ptolemy-work` already exists on the remote with another session's 39 commits: not touched). The first phone sweep (every ring operation by emulated touch, five agents) ran on the old build `faa6890`; its findings were re-read against the current code before each fix. Built in three commits, each read by a second agent: game mode out of the ring, tips above the ring's blur, pills clear of arrows and of the History and ⋯ buttons, one press for a bubble over X Y Z, scroll cue on chip rows, check and x on every operation (spline, Add mode, tape, drag select, Align), polygon sides by a tap, Learn bar and dialog title on a 320 px screen; then pull pads, scale refused at zero or below, long hints that wrap and open, `shared/words.ts` (touch words), Settings split by device. **Page check, targeted, on an emulated phone against the committed code (the owner asked):** passed: no Game mode in the View ring; tip at layer 1012 over the blur (dark, not washed out); a ring bubble over +Z or X took the press alone (axis row unchanged), and a later tap on Z still works; the fillet chip row fades at its right edge; Variable and Two distances pills stay apart, on screen and (after one fix) clear of the ⋯ button; the Learn bar fits 412 and 320 px and the device card sits below the top buttons; spline mid-figure shows "Finish this figure" and "Cancel this figure" and the check ends it; Add mode and tape measure have the check; the polygon Edges tap opens a numeric field (no ±); pads of 48 px on the edge, extrude and scale arrows, and a press on the extrude pad starts the pull; scale: the ball's number follows the finger (0.05, 1, 2.87, 5.24, 8.34) and a typed 0 with the check says "A scale of 0 or below makes no body…" and stays open; no Esc, Enter or "click" words on the Offset, Add mode and Copy screens on touch; Settings on a phone shows Numbers and Sketching and one 44 px control that opens the Mouse and Keyboard sections (2439 px closed, 10358 open). **Not run (CLAUDE.md): no test.** Brought up to date by reading: `tools.test.ts` (ring list), `touchhelper.test.ts` (3 pads), new `words.test.ts`; `groups.test.ts` still says "the pill" for Add mode (its assertions hold). **Not seen:** the Save dialog title on 320 px, the polygon's refusal below 3, the six-pad crowd (body with move arrows and rings), ring pads, the Subtract two-step prompts after the de-duplication, a device switch with the same text up. **Needs a testing session:** `words.test.ts`, `touchhelper.test.ts`, `tools.test.ts`, `groups.test.ts`, `options.test.ts`, and the new `check_spec` rows (none written).
@@ -8825,7 +8796,6 @@ Third pass of the testing session (`in_2825`, the owner: "test the tube through-
 ## Handoff 2320
 
 `in_2828`: the solver's redundancy test no longer drops a tangent at exact tangency (`arcsnap` 2 and 5, diagnosed in `in_2827`'s pin): `analyse` in `solver.mjs` re-reads a tangent that looks redundant a little off that place and keeps it when it adds something there. Related test files run alone, all passing (list in the roadmap bullet); not the whole `npm test`; not seen in a page. **Touches what everything shares:** the solver, so a testing session or a page check of drawing an arc or circle tangent to another and then changing the circle is the next thing to ask for. Also this session: `cutmeshes` test 3's setup mended (a repeated closing corner), and its test 4 pinned as a real kernel order dependence.
-
 
 ## Handoff 2321
 
@@ -9156,13 +9126,11 @@ Tests that name the old wording or build `Facts` are out of date until a testing
 
 `in_2924`: two more items of the sketch-body link. The bar says, after a linked wall pull, that the same circle also makes N other linked bodies which change with it (`sharedCircleNote`); typecheck only, not seen. The wall reading radius locks needs no code: a full circle has only the diameter dimension, the radius dimension is for arcs. Left: the let-go body lock flashing red with a delete button, the two bubbles as one component, a test file for the grid. No test or page check run.
 
-
 ## Handoff 2401
 
 `in_2925`, `in_2926`: the tutorial followed in a headless page (authorised by the owner, once). On the latest code a fillet pull does move the lesson on to "Chamfer the edge". The owner's recording then showed the fault: the pointer shown over the model in the chamfer step pulled the arrow out along itself, so the fillet grew (a person copying it never chamfers). Mended: `WorldAnim` has `way: "in"` (`lessons.ts`), used by `rimIn`; `guideworld.ts` goes back along the arrow for it. `typecheck` clean for `src` (a type error in `test/guidegame.test.ts` is not from this), `check_words` and `check_docs` run; not seen in a page. Other problems the page run found are listed in the owner's chat, not mended: undo does not reset the edge lesson's memory; the lesson moves on while a pull is still unapplied; the "Round or chamfer" card shows only a chamfer.
 
 Targeted test of the round-order change (the owner asked for "a targeted test on just this fillet edge feature"): 24 unit files that touch rounds, pulls and hollows, each alone, compared with the old `graph.ts` where one failed. One real failure found and mended (`rotate`, `scale` no longer float); one left open and pinned in the roadmap (`hollowlimits` 2, a region round now after later cuts defeats the hollow's offset). Four fail the same without the change. No page check of a hollow, a sketch on a round's face or a cut across a round; `typecheck` clean.
-
 
 ## Handoff 2402
 
@@ -9171,7 +9139,6 @@ Targeted test of the round-order change (the owner asked for "a targeted test on
 ## Handoff 2403
 
 `in_2925`: Link refused through the standard refusal when a lock of the body on its wall differs from the circle: the pill names it and the sketch's size, the button deletes it and links (one undo step). Typecheck only, not seen. No red on the canvas: a body wall lock has no bubble when no pull is open (a standing bubble is the way to get one). The bar's Linked note is not set after the button. Touches `controller.ts` (`overrideRefusal`), `frame.ts`, `modal.ts`, `linkstate.ts`. No test or page check run.
-
 
 ## Handoff 2404
 
@@ -9206,7 +9173,6 @@ Targeted test of the round-order change (the owner asked for "a targeted test on
 ## Handoff 2410
 
 `in_2938`: the second try for the floated round built. `compile` (`compiler/compile.ts`) asks the kernel for the floated graph; if its answer has a failed or left-out step it asks for the plain graph (`buildGraph(.., plain)`, rounds where they stood; only a move and an `early` pull go before them) and keeps the answer with fewer such steps; `graphOf` uses the same choice for files and meshes (`plainRounds`). The hollow-follows workaround in `graph.ts` is removed. Run alone, passing: `hollowlimits`, `wallround`, `hollow`, `hollowchamfer`, `hollowpockets`, `regionround`, `roundcontinuity`, `facestep`, `variablefillet`; a scratch run of the owner's `model.cad_78.json` gives 68191 mm3, radius 25, no errors (the round still floats). **Touches what everything shares** (`compile`): a testing session is advised. Not checked: a page, `model_65` in a page, the async kernel's stale-answer path, the cost of the second ask on a model with a lasting failure. `typecheck` clean.
-
 
 ## Handoff 2411
 
@@ -9763,21 +9729,17 @@ Eight languages added (`in_3056`): Indonesian (`id`), Vietnamese (`vi`), Thai (`
 
 `in_3057`, `in_3058`, `in_3059`: **the eleven questions of `in_3017` asked and answered**, by button; recorded, nothing built. Roadmap bullet "The eleven questions of `in_3017`, answered by the owner". To build: the vanish word and the History box refusal (1), the pull behind a cut as its own order work (6), a cheaper way for a pull in front of many cuts (7), old files linked only by the Link button (10), the open pull's box moving the lock (11). The decisions that carry these questions (`dec_face_edit_by_step`, `dec_step_reopen`, `dec_history_navigation`, `dec_sketch_body_link`) are not yet edited to say the owner chose.
 
-
 ## Handoff 2521
 
 Answer 10 built: `operation/file.ts` writes `linkMark: 1`; a file without it reads unmarked extrusions as `linked: 0`. `dec_sketch_body_link` line updated. Targeted unit files pass (see the roadmap bullet); nothing seen in a page. Next: answer 11 (open pull's number box on a locked number), then 1, 6, 7.
-
 
 ## Handoff 2522
 
 Answer 11 built (box of an open pull on a locked number is taken; test `lockedbox`). The 140 test fixtures were marked `linkMark: 1` so answer 10 does not change what they test. `reorder` 14 pinned (a message wording). Next: 1 (a push right through a body), 6, 7.
 
-
 ## Handoff 2523
 
 Answer 1 built (`WHOLE_BODY_CUT`, `bodyGoneBy`, `pushedThrough` for typed numbers; message translated; test `pushwhole`). Next: 6 (the pull behind a cut), 7 (speed).
-
 
 ## Handoff 2524
 
@@ -9786,11 +9748,9 @@ Answer 1 built (`WHOLE_BODY_CUT`, `bodyGoneBy`, `pushedThrough` for typed number
 ## Handoff 2525
 Decimal mark (`in_3063`, `dec_number_marks`): a Settings row (Same as the language / Point / Comma), part of profiles (`ProfileRest.mark`, `rowsOf`, `patchOf`), kept as `cad.decimalMark`. `toPlaces` in `shared/numbers.ts` writes the mark, so every length, angle and area shown follows it; `withMark` covers hand-built texts (drawing degrees, scale, sheet size list, gear key message, export sizes). Typing reads both marks as before; files and exports keep the point. Not covered: about 80 `toFixed` numbers in the part builders' messages in `operation/` (gear, bearing, piston, planetary...). Four new texts in all 21 languages (written by the AI, to be read by speakers). `test/numbermark.test.ts` written, not run. `check_i18n` OK (1337 texts); typecheck only the known guidegame error (the two test value objects gained `mark`). Nothing run in a page: a thing to look at is a box that shows `12,5` and is read back, and the title block, which shows the mark of the moment.
 
-
 ## Handoff 2526
 
 Piece 6 built: `graph.ts` `cutsPassed` drops a cut with nothing left; `compile.ts` keeps a crossed pull in front when the rounds are made last, and says so on the pull. `pullpastcut` 5 and 6 updated on purpose. Next: piece 7 (speed of a pull in front of many cuts).
-
 
 ## Handoff 2527
 
@@ -9799,11 +9759,9 @@ Piece 6 built: `graph.ts` `cutsPassed` drops a cut with nothing left; `compile.t
 ## Handoff 2528
 The decimal mark reaches the part builders' messages (`in_3066`): every `toFixed` inside a `${}` of a text in `operation/` (gear, bearing, piston, planetary, crown, face, rod, worm, pulley, spiral and the models' notes: about 90 numbers in 18 files) is now `fx(x, n)` or `fxn(x, n)` (`shared/numbers.ts`), as are the file-size notes of `importfile.ts` and the pivot note of `control/motion.ts`. Left with a point on purpose: keys and signatures (`regions.ts` arc key, `gearscene.ts` and `wormscene.ts` outline signature, `gearcouple.ts` chain key). `tools/words_baseline.json` re-keyed (the same long messages, written differently). `check_i18n` OK, `check_words` OK, typecheck only the known guidegame error. Nothing run in a page or in a test.
 
-
 ## Handoff 2529
 
 Piece 7: the cost was two whole-body meshings per cut; both made cheaper in `interpreter.mjs` (3.4 s to 2.5 s for 30 cuts after a pull). Next: record the decisions of the eleven answers (`dec_history_navigation`, `dec_step_reopen`, `dec_sketch_body_link`), then the position lookups.
-
 
 ## Handoff 2530
 
@@ -9828,11 +9786,9 @@ The value bubble of a pull (the owner's ask, no new `in_` row): (1) `interaction
 ## Handoff 2552
 `in_3073`: the Settings row of the ⋯ list has a gear (`cog`); each Settings section has a picture at its head (`SECTION_ICONS`; nine new icons: cog, translate, speak, person, keyboard, database, mouse, gauge, bars); the Language section is a grid of buttons in each language's own name (`languageRow`), not a drop-down. The keyboard question answered in `dec_languages` (nothing to ask). Not run in a page or a test.
 
-
 ## Handoff 2553
 
 Items 16 and 7 of the position lookups built (`dface`; names beside the hollow's face numbers); 6b not reproduced. `chamferlag` pinned (needs a worker). Next: the rest of the lookups, one piece at a time.
-
 
 ## Handoff 2560
 
@@ -9841,7 +9797,6 @@ Pull arrow on the round edge of a turned cylinder (the owner's case): in `grabMo
 ## Handoff 2561
 
 Wrote the item 4 proposal as `q_kernel_history_names` (open question) for the owner to approve; nothing built.
-
 
 ## Handoff 2562
 
@@ -9858,7 +9813,6 @@ Default body colour in the dark theme (the owner's ask): `applyTheme` (`main.ts`
 ## Handoff 2590
 
 Dark theme, sketch lines not fully defined (the owner's ask): the blue was `underDefined` (`#3a6fb0`, the detailed display's colour for an open sketch that is not fully defined). `applyTheme` (`main.ts`) now sets `settings.theme.sketch.underDefined` to the teal in the dark theme; the light theme keeps its blue. Read, not run; `npm run typecheck` shows only the missing `node` types. I took "unselected lines of sketches" to be this one; if the blue seen is another line, which it is is for the owner to say.
-
 
 ## Handoff 2591
 
@@ -9884,7 +9838,6 @@ Item 4 steps 3 and 5 (`in_3077`): `heirsByRecord` in `bodies.mjs` (bodies from t
 
 Item 3's rest (`in_3079`): `nameCopies`, `nameCorners`, `nameCarried` and the file-order names in `facenames.mjs`; the repeat's `copies`, the reshape's `carries` and the new arguments of `nameFaces` in `interpreter.mjs`; `reshape.mjs` reports what each piece came from. Test `copynames` (5); the targeted files in the roadmap bullet pass. Names only change for faces that had rank names, which stay as names they answer to (`also`) for imports and round corners; the repeat copies and reshape pieces too (each answers to the rank name it had). Not seen in a page. Next: the owner chooses (items 17, 19, 26 need a place in the tool for a name; the 7 name disagreements; a full testing session).
 
-
 ## Handoff 2631
 
 The third adversarial pass is done and recorded: `docs/reviews/tutorial_adversarial_2026-12-18_pass3.md`. Nothing mended from it. The worst: the side lesson (face.pulled at release while the pull is still open; on an unlinked body a wall pull never makes `setRadius`), touch cannot pick the whole body by a double tap, the practice circle of the solid lesson is not found by the "hidden" check, the step counter (total moves, not reset by the bar), the phone keypad hiding the typing line, the circle tool with no plane getting BACKOUT, the delete notice without Undo. The dev server on 5191 is stopped. The owner has not yet said whether to fix these.
@@ -9905,7 +9858,6 @@ The lines in the cut area while a face is pulled on a cut model (user screenshot
 
 `in_3081`: the "Sketch hidden after extrude" notice (`ui/notices.ts`, the `done` notice) stood at the History icon's fixed corner, so it was wrong when the guide pushes the icon down and it sat under the guide's card. It now reads the icon's own place (`[data-guide-part="history"]`) for its top and left (the fixed corner stays as the fallback), and `LAYER.doneNotice` is 17, over the guide's card (16). Typecheck only; not seen in a page.
 
-
 ## Handoff 2644
 
 `in_3082`: the serious findings of the third tutorial pass mended. (1) The side lesson: `face.pulled` is no longer read from `sizes` at the release; `learn.ts` keeps the history cursor when a round wall's pull opens (new facts `wallPull`, `cursor`) and raises `face.pulled` when the pull ends with the history further on, so the "Apply it" step is shown first and a body the course built (unlinked: a push step, not `setRadius`) completes too. (2) Touch: the Move and Turn lessons say to tap the side three times (a double tap is taken for an apply by the helper); translated in the 20 languages. (3) The solid lesson's practice circle is framed (a drawn circle counts its radius in `lastseen.ts`). (4) After a Turn the top face is found: the rim fallback in `learn.ts` `column()` reads the two end circles of a turned body. (5) Step counter: the number only ("Step 3"), restarting when a lesson is come back to. (6) The phone keypad no longer hides the guide's line (`toolchip.ts`: the bar stays while it holds words); the typing notice names the keypad's Enter (en and 20 languages). (7) A circle tool with no plane gets the "No plane" notice, not BACKOUT. (8) The delete notice offers Undo by the history cursor. Seen in a page: side lesson on the practice body and on a course-built body, the turn, the solid jump, the keypad bar; four-environment fuzz (24 actions, seed 41) no silence. Not seen: touch triple tap, the circle-with-no-plane notice. Not mended: the smaller findings of pass 3 (Dimension armed during the ring step, Normal-to without the offset applied, "Look straight at the plane" twice, an off-screen arrow, region click in an open sketch). No suite run; typecheck: the old error only; `guidegame` unit tests still fail 14 as before.
@@ -9916,8 +9868,6 @@ The lines in the cut area while a face is pulled on a cut model (user screenshot
 ## Handoff 2646
 
 `in_3084`: after merging 260 commits from other sessions, the four files that failed with the floated round (`scaling`, `extrudecut`, `apartfuse`, `pieces`) run again alone: all four pass. The roadmap line says so (and that what mended them is not known). No code changed. The 19 other failing files of the testing session were not rerun.
-
-
 
 ## Handoff 2647
 
@@ -9942,7 +9892,6 @@ Testing session (`in_3089`): full unit suite, each file alone, compared with the
 
 The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed by `38f3ab40`, designs changed on purpose), 9 code faults or gaps (the worst: a saved model, `two-bodies`, no longer opens since `6ae4b30b`, `in_2942`), 1 unclear (`gizmo` fillet/chamfer by double arrow), 7 the kernel's memory in a node process. The list is in the roadmap bullet. No code or test changed in this entry. Next: the owner chooses: bring the 45 tests up to date; mend the 9; look at the unclear one in a page.
 
-
 ## Handoff 2653
 
 `in_3091`: Open's questions now stand on the right, where the ⋯ list is, not in the History list's place on the left. `main.ts`: the right-hand dialog is `fileBox` (was `exportBox`) and `importDialogFlow` asks in it (Import and Open project), so also for Ctrl+O, a dropped file and Insert file. `asking()` covers both dialogs where only the left one was looked at. `ui/dialog.ts` has `cancel()`: the import gives up a left question still open, so two do not both take Enter. Not moved: Delete project? (from Recents) and the laser, help and material questions. Typecheck only; not seen in a page.
@@ -9956,7 +9905,6 @@ The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed
 **Done:** 30 of the 45 tests brought up to date (list in the roadmap), each file run alone and passing. One code move: `doneNotice` in `shared/style.ts` placed after `guideCard` so the layers stand in order. `chamfer2` turned out to be a fault (silent no-op), not a stale test. `guidegame` 14 left for the Claude on the tutorial.
 
 **Next:** the owner's walkthrough of the faults (steps to reproduce in the app).
-
 
 ## Handoff 2654
 
@@ -10518,7 +10466,6 @@ Second round of speed work (`in_3245`, `dec_speed_audit_fixes`): the ops made be
 
 `in_3251`: the mini lessons now show all their operation can do, the things selected first: the sketch tools, fillet and chamfer, hollow, revolve, loft and sweep (`interaction/guide/mini/`; `hollow.ts`, `revolve.ts`, `loftsweep.ts` are new), translated into the 21 languages (machine-made, no native reader). All 194 mini course chapters were played to the end in a headless browser (mouse, 1280x800, straight path only) after a merge with the owner's branch; a second merge after that play (the one scrolling bottom row, the diameter speed work) was compiled and checked by reading only. Not played: the Beginner lesson past its pull step, wrong-action branches, touch, pen and trackpad. No unit tests run. **Still to do:** the same treatment for constraints, push-pull, scale, booleans, fasteners, gears, models and move. App faults found are pinned in `docs/roadmap.md`.
 
-
 ## Handoff 2910 — 2026-12-23
 `in_3315` "Start building": `dec_control_styles` built in `app/` (colours, the round pill and the squarer type, every area), merged with the scrolling bottom row. Typecheck and the text checks pass. **Not tested and not seen in a page.** Open points are listed under "Built" in `docs/reviews/css_audit_2026-12-23.md`. Next: the owner tries it; a testing session would run `test/style.test.ts`, updated here.
 
@@ -10592,7 +10539,6 @@ Second round of speed work (`in_3245`, `dec_speed_audit_fixes`): the ops made be
 - **Checked:** all 355 mini lesson chapters played in a headless browser (mouse, 1280x800), all ended learned; typecheck, check_i18n, check_words, check_docs. **Not** played: the beginner course, touch, wrong-way paths. No tests run; `app/test/guideaccept.test.ts` was edited for the new chapters and not run.
 - **Open:** what was seen and not mended is in `docs/roadmap.md`, "## Now".
 
-
 ## Handoff 2933 — 2026-12-24
 
 `in_3343`: the move orb and arrows are hidden while boolean controls are up; Subtract opens with nothing chosen for the person, a click takes a body in or out (first is cut), nothing is shown cut until Enter, and on touch a tap no longer counts as apply there. Lesson and tests brought along; tests not run; not seen in a page (the 3+ bodies cause is read from the code, not reproduced). `in_3344`: one + / − boolean tool was proposed by the person and discussed, not built; open: whether a − cutter stays after the operation.
@@ -10659,7 +10605,6 @@ The merge of the narrower mend was approved after this (`in_3357`).
 
 `in_3358`: a push / pull dragged until the kernel says nothing is left deletes the body (`runop.ts` `takesWholeBody`; the preview shows it). Reproduced with the owner's file and checked by a script against the engine (not a test, not in a page): both curved walls and both flat ends delete. Typed numbers and a step's own number are still refused: asked of the owner. A test is written (`pushwhole.test.ts`), not run.
 
-
 ## Handoff 2948 — 2026-12-24
 
 `in_3360`, in `app/`: the Settings page's background is white in the light theme (`shared/style.ts`; `style.test.ts` brought to it, not run); dark unchanged. No tests run, not seen in a page. Checked: typecheck, check_docs.
@@ -10695,7 +10640,6 @@ The Boolean fault mended (`in_3364`, `in_3365`): merging faces in a boolean rewr
 - **Tutorial (`in_3368`):** a step that opens the circle menu shows it, in the card and on the view; the ghost cursor moves off things it does not mean; the card stays sharp with the menu open; the lesson drop-down arrow sits inside its button; new Boolean chapters; in the beginner course "Hide the body" advances again.
 - **Checked:** typecheck, check_i18n, check_words, check_docs; Boolean, push-pull, scale and fillet chapters played with a mouse. **The app mends were not tried in a page**, and no test was run. Translations are machine-made. Saved lofts with a start point or reverse now build as chosen, so they can differ or fail.
 - **Open:** in `docs/roadmap.md`, "## Now".
-
 
 ## Handoff 2957 — 2026-12-24
 
@@ -10767,7 +10711,6 @@ Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date un
 
 `in_3408`: `prototypes/photo-outline` tried on the owner's gasket picture in node; transparent background mended (not run in a page), results and what is still wrong in its README. Checked: the scripts parse, `run.ts`, docs.
 
-
 ## Handoff 2977 — 2026-12-24
 
 `in_3410`: surface clearance, second version (`dec_clearance_tool`): a list under the History "…", clearances are parameters (new command `renameParameter`), its own groups, a pull arrow. `ui/fitpanel.ts` is gone. Projects from the first trial open without its clearances. **Shared wiring changed:** `controller.ts` (orbit, dragEnd, rename, the panel kept with the tool), `frame.ts` (gizmo, panel), `ui/panel.ts`, `paramscene.ts`. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
@@ -10836,17 +10779,13 @@ Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date un
 
 `in_3431`, `in_3432`: **the file doctor's offer and preview had been dead for every mesh** since Apply was built: its thread sent back the recognised faces, whose surfaces carry functions, and `postMessage` failed with no message on the page. The worker now leaves `faces` out (`doctor-mesh.ts` `DoctorResult`). **One page check, authorized:** the coarse sphere imports, offers Restore, previews and applies. Nothing else tried in a page. Typecheck and docs pass.
 
-
-
 ## Handoff 2995 — 2026-12-24
 
 `in_3433`: at rest the model is drawn (and picked) with clearances in it (`interaction/fitview.ts`); Reference and Clearance bubbles (`ui/fitbubbles.ts`, `tag` on a chip field); ring item under Fabricate. **Shared wiring changed:** `frame.ts` (scene and mesh at rest), `pointer.ts` (doClick, doHover ask the picked scene). Display only: export and measure are of the true model. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
 
-
 ## Handoff 2996 — 2026-12-24
 
 `in_3434`: Equal radius works on arcs in `app/` (`dec_equal_radius_arcs`: solver, offers, the mark; of two arcs, Equal length is no longer offered). New `app/test/equalradiusarcs.test.ts`, **not run**; not tried in a page. Checked: typecheck, docs, i18n, words, snaps, layers.
-
 
 ## Handoff 2997
 `in_3435`: **market position asked** (no code, no tests run). Searched; added an update to `docs/business/market_research.md` and source rows. News: Fusion moves to four plans on 2027-01-28 (Starter stays free, non-commercial). The AI's view, not decided: aim first at people who sell a little (over the free tiers' terms, far under professional prices); Alibre Atom3D was missing from the competitor list; test with about ten such people. All figures are search results, not read on vendor pages. `q_first_customer_and_route` stays open.
@@ -11028,7 +10967,6 @@ The corner step of the last fix broke pulls on the restored tab washer; a corner
 
 The owner asked to try Scan part on pictures from online. Allowed `commons.wikimedia.org` and `upload.wikimedia.org` in environment `cad` (approved on the card). Ran it in a browser: it works end to end, no page errors; results and faults in `dec_scan_part` and `docs/roadmap.md`. Nothing mended yet. Wikimedia refused further downloads under its robot policy.
 
-
 ## Handoff 3047 — 2026-12-25
 
 Overnight run (`in_3484`), wave 1, and the owner's answers to 30 questions (`in_3488`). Four faults mended, each reviewed by a second agent, merged into `claude/exciting-ptolemy-rdfums`: restore after a stopped step and a file's saved view; inch units in gear, cam, model and clearance boxes; a sketch drifting off a pushed face on reopen; silent wrong shapes beside a tangent line. A missing translation from the file doctor work added. On the merged code: typecheck, layers, check_i18n, check_words, check_docs pass and 103 related unit tests pass; the full suite was not run. Left and choices: `docs/roadmap.md` "Now" and `docs/reviews/overnight_choices_2026-12-25.md`. Next: wave 2 builds the approved answers.
@@ -11103,8 +11041,6 @@ The owner approved keeping the "Keep it" button (`in_3491`); `dec_keep_unsure_ch
 ## Handoff 3065 — 2026-12-25
 
 `in_3497`: the Scan part freeze: trace and cleanup in `scan-worker.ts` (`scan-async.ts`, `compiler/scantrace.ts`); `offTrace` and `deviation` skip runs that cannot matter and stop early. Meant to give the same drawing as before; **not run**, speed not measured. Checked: typecheck, i18n, words, layers, snaps, docs.
-
-
 
 ## Handoff 3066 — 2026-12-25
 
@@ -11218,14 +11154,12 @@ Naming gaps, stage 3 and end of the run ("close the gaps, start with mates"): Pi
 
 `in_3527`: **Select similar** joins the Group and Ungroup buttons of the bottom bar (`createGroupButtons`, `ui/isolatebutton.ts`), shown while the selection offers it. Group and Ungroup were there since `in_3131`; read in the code, `toolChip.update` laid the row out before these buttons were switched on, so one could stay out of the row until another frame was drawn: the updates now come first (`main.ts`). **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** no page check, so neither the cause nor the fix has been seen in the browser.
 
-
 ## Handoff 3095 — 2026-12-25
 
 `in_3528`: a number bubble on the clearance tool's arrow (`fitNumber`, `typedDone` in `interaction/fits.ts`); teal ghost (`ui/looks.ts`). **Shared wiring changed:** `doEntry`, `doTyped` and Escape in `modal.ts` answer the clearance tool first; `frame.ts` entry. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
 
 ## Handoff 3096
 `in_3529`: drawn cuts go straight through (`dec_split_screen`). Nothing built; the owner is asked for the go-ahead.
-
 
 ## Handoff 3097 — 2026-12-25
 
@@ -11254,8 +11188,6 @@ The business and marketing files are indexed in `docs/business/README.md`, linke
 
 `in_3537`: dots of a large selection hidden. Typecheck and check_docs only; not run in the app.
 
-
-
 ## Handoff 3104 — 2026-12-25
 
 `in_3538`: choosing a group no longer moves the picked faces into it (`fitAct`, `interaction/fits.ts`); it picks and ghosts that group's faces only. Tests of the old behaviour of `fitAct` "group" and "noGroup", if any, are out of date. Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
@@ -11274,7 +11206,6 @@ The business and marketing files are indexed in `docs/business/README.md`, linke
 
 ## Handoff 3108
 `in_3543`: the Part cutter (`dec_part_cutter`): `interaction/control/cutter.ts`, the engine in `interaction/drawcut.ts` (used by the splitter too), an in-place mode of the kernel's drawn split. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** none of it has run. **Next:** when allowed, a browser test: one straight line across a box, a wedge, a closed shape, dragging dots, undo, then the splitter's Draw cuts.
-
 
 ## Handoff 3109 — 2026-12-25
 
@@ -11388,7 +11319,6 @@ Prusa files (`in_3545`). Triangles with their three corners in a line made a clo
 
 `in_3556`: mended the four silent naming faults the stress test found (`facenames.mjs` face boxes and `^k` piece names, `splitfaces.mjs` piece counts, `faceExtend` in `interpreter.mjs`; three new refusal messages, translations not reviewed). Numbers and what is left are in `docs/roadmap.md`. Run: the stress test, the related test files (303 pass after the merge, 448 before it), typecheck, `check_i18n`, `check_words`, `check_docs`; no `npm test`, no page checks.
 
-
 ## Handoff 3138 — 2026-12-26
 
 `in_3575`: curved faces get `fitNames` from the kernel's names (`compiler/body.ts`), for clearance groups only. `ui/fitbubbles.ts` removed. **Shared wiring changed:** a number bubble field may have words before and after it, or no number (`ui/chip.ts`, `interaction/entry.ts`, `ChipHandlers.more`). Not tried in a page (nor on a chamfer), no tests. Checked: typecheck, i18n, words, layers, docs.
@@ -11436,7 +11366,6 @@ File doctor rework (`in_3586`, `dec_doctor_agree`): surfaces and corners solved 
 ## Handoff 3149 — 2026-12-26
 
 `in_3587` (`dec_fastener_holes_special`): a fastener hole's face has a fastener icon (edit the cut, put screws or nuts in), a note offers them after a cut, and each Cut's walls join a clearance group. New: `app/src/interaction/fastenercut.ts`; the answers are kept on the hole's step (`fset`). Clearance hole sizes were already ISO 273. **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** no tests or browser. To verify in a test session: that the face names the group holds (`x_<step>:side:<line>`) match what the kernel answers, the face found again when editing, and curved faces. Fastener tests that compare the cut's commands may be out of date.
-
 
 ## Handoff 3150 — 2026-12-26
 
@@ -11526,7 +11455,6 @@ The file doctor's button and offer on mesh bodies up to 12,000 triangles (`in_36
 
 `in_3617`: `prototypes/enhance-repeats/` is now a three-step guided flow (its README). Nothing in app/ changed.
 
-
 ## Handoff 3172 — 2026-12-26
 
 `in_3618`: `rest()` in `ui/fitlist.ts` emptied the column's `display`, so Done moved under the press. Not tried in a page, no tests. Checked: typecheck, words, layers, docs.
@@ -11558,7 +11486,6 @@ The file doctor's button and offer on mesh bodies up to 12,000 triangles (`in_36
 ## Handoff 3179 — 2026-12-26
 
 `in_3624`: the scanner idea recorded; the AI's proposed design is in `q_photo_to_cad` (unreviewed, nothing built). No code changed. Next: the human says whether to start with the scored test set. Run: `check_docs` only.
-
 
 ## Handoff 3180 — 2026-12-26
 
@@ -11664,7 +11591,6 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 
 `in_3652` (`dec_sculpt`): lumps at bunched small triangles. `remesh` in `sculptmesh.ts` makes what an add, remove or smooth stroke touched one size and shape; clay is no longer passed through `rounded` (`clay.ts`, `interaction/sculpt.ts`). The finest edge still follows each stroke's brush size. Seen only in scratch replays. **Run:** typecheck, check_layers, check_i18n, check_words, check_docs. **Not run:** no tests, no page check.
 
-
 ## Handoff 3206 — 2026-12-26
 
 `in_3653`: opening the exploded view moves the bodies out from where they are over 1.5 s (`settings.view.explodeMs`); leaving it and moving the slider stay at once. **Run:** typecheck, check_docs. **Not run:** no tests or browser; a test that reads the drawn shifts right after opening would now see them at the start.
@@ -11692,7 +11618,6 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 ## Handoff 3212 — 2026-12-26
 
 `in_3659`: video capture inside the app for the dev server: `app/scan-video.html`, the `/__scan` save route in `app/vite.config.ts`, a "Video (trial)" button in Scan part (dev only), `scans/` ignored by git. Run: `typecheck`, `check_i18n`, `check_words`, `check_docs`, page syntax. **Not run or opened.** Next: the owner tries it with `LAN=1`; frames are on their computer, so camera positions must run there, or they send the folder.
-
 
 ## Handoff 3213 — 2026-12-26
 
@@ -11730,7 +11655,6 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 
 `in_3669` (`dec_sculpt`): push/pull after sculpting cuts by default (flat) or stretches (round), with a toggle in the bottom bar (`clay` on the pushPull step; `rides` in `claymove.ts`). Triangle size slider 2 to 20, default 6. Models saved with a push after a sculpt now open cut. The button has not been seen in a browser; the geometry was checked by a scratch replay on a box (flat only, not a cylinder). **Run:** typecheck, check_layers, check_i18n, check_words, check_docs. **Not run:** no tests, no page check.
 
-
 ## Handoff 3222 — 2026-12-26
 
 `in_3670`: the Part cutter draws over curved and mesh surfaces (`cutmesh.ts`, `onSurface` and `surfaceSeam` in `cutter.ts`). **Run:** typecheck, check_docs, check_i18n, check_words. **Not run:** no tests; nothing tried in a browser, on a cylinder or a mesh.
@@ -11738,7 +11662,6 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 ## Handoff 3223 — 2026-12-26
 
 `in_3671`: Scan 2 and the frame saving also work in the `BUILD=1` preview (`SCAN_TRIAL`, set by `tools/preview.sh`; other builds are as before). Languages are loaded one at a time (`shared/i18n.ts`); the dev server is slow for its many unpacked files. Run: `typecheck`, a compile of `vite.config.ts`, `check_docs`. Not run or opened.
-
 
 ## Handoff 3224 — 2026-12-26
 
@@ -11764,7 +11687,6 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 
 `in_3677` (`dec_sculpt`): Grab, Inflate, Crease, Pinch and F to resize (`grabStart`, `grabTo`, `inflate`, `pinch`, `crest` in `sculptmesh.ts`). Checked by reading only. **Run:** typecheck, check_docs, check_i18n, check_words, check_layers. **Not run:** no tests, no replay, nothing seen in a browser; how each brush feels and its strength are guesses.
 
-
 ## Handoff 3230 — 2026-12-26
 
 `in_3678`: brainstorm of a key tool the splitter applies; the AI's proposal is in `q_key_tool` (open). The splitter's earlier dowels left with its old screen (`dec_split_screen`); their code is in history (`fb0305fe`). No code changed. **Run:** check_docs. **Not run:** no tests.
@@ -11772,7 +11694,6 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 ## Handoff 3231 — 2026-12-26
 
 `in_3680`: brush check (scripted strokes on a ball; the app in a browser: menu, Grab, F, Crease, Inflate, Pinch, Undo, Redo, Done). Fixed the Crease brush: the triangles are cut along its line (`lineUp`), all it reaches moves one way (`oneWay`), its height is measured along the surface, and the Sculpt view shades edges sharp from 25 degrees (`rounded.ts`), not 40. Left: a few small teeth where a crease runs across an older groove's wall; a Grab drawn sideways further than the brush's radius makes a steep lip. **Run:** the check above, typecheck, check_docs, check_i18n, check_words, check_layers. **Not run:** no tests.
-
 
 ## Handoff 3232 — 2026-12-26
 
@@ -11782,7 +11703,10 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 
 `in_3682` (`dec_sculpt`): splinters on flat places after a push. `itself()` failed once the body had changed, so the slow path rebuilt the faces in long slivers; now the sculpted sheets are sliced at the new face first (`sliced`, `clay.ts`). Seen on the owner's file in the app: fixed. Pushes outward, holes and other later changes still take the old path and may splinter. **Run:** that reproduction, typecheck, check_docs, check_i18n, check_words, check_layers. **Not run:** no tests.
 
-
 ## Handoff 3234 — 2026-12-26
 
-`in_3683`: one Connect tool beside the Fastener tool (`dec_connect_tool`); how it works stays open (`q_key_tool`). Nothing built. **Run:** check_docs. **Not run:** no tests.
+`in_3683`: video flow inside Scan part (flat parts): `platform/scan-video.ts`, `scanpanel.ts`, `main.ts`, the `/__scan` routes, and `top.jpg` from `prototypes/scan-3d`. "Scan 2" and `scan-video.html` are gone. Run: `typecheck`, `check_i18n`, `check_words`, `check_docs`, `check_layers`, Python syntax. **Not run or opened, so video to sketch is untried.** Next: the owner films a flat part on a plain sheet over newspaper.
+
+## Handoff 3235 — 2026-12-26
+
+`in_3684`: one Connect tool beside the Fastener tool (`dec_connect_tool`); how it works stays open (`q_key_tool`). Nothing built. **Run:** check_docs. **Not run:** no tests.

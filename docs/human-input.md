@@ -14132,7 +14132,6 @@ Approves the AI's three steps (remove its `next/` code, rebuild step 1 in `app/`
 
 > okay lets get the tests green, also before we run them all maybe we should just check if they are even applicable anymore? some unit tests were written a long time ago and a lot changed, and also maybe we should review if we need more unit tests to lock in new behavior that we have now? So maybe review the unit test system overall, then run the tests?
 
-
 ## in_3391 — 2026-12-24 — directive
 
 (after the first testing run, to the list of real faults found: a saved project that can fail to reopen, a formula silently lost on a reopened step)
@@ -14233,7 +14232,6 @@ First try of the photo-to-sketch prototype (`in_3406`): a picture of a cork gask
 On how much a photo trace may assume (`q_photo_to_cad`): capture what is there, and let the user say what to perfect.
 
 > Maybe what we should do is put this into the hands of the user somehow. So the goal of the app is to accurately capture the data in reality as it sees with no guessing, then there is some way for the user to specify how much guessing to apply and where. So for example, if the user knows that the gasket really has the same holes and corners, they could click and say perfect this part perfect that part etc. How does that sound? or maybe instead of portion specific it should perfect the whole file together? or maybe both systems?
-
 
 ## in_3410 — 2026-12-24 — directive
 The design of the clearance tool's second version.
@@ -14352,8 +14350,6 @@ The Split and key part panel showed as a one line strip; it should be the app's 
 
 > Run the sphere check
 
-
-
 ## in_3433 — 2026-12-24 — directive
 Surface clearance: in the circle menu under Fabricate; the model is drawn with its clearances and the true surface shows when selected, with a Reference and a Clearance bubble.
 
@@ -14363,7 +14359,6 @@ Surface clearance: in the circle menu under Fabricate; the model is drawn with i
 Answering "Should I add equal radius for arcs to the app now?" (`dec_equal_radius_arcs`).
 
 > Add equal radius
-
 
 ## in_3435 — 2026-12-24 — directive
 Asking for the market position for selling the app.
@@ -14843,7 +14838,6 @@ Answering "Should I run a targeted page check on line art?" (`dec_scan_line_art`
 
 > Can we have little buttons at the bottom of the screen for when you can Select Similar, or Group and Ungroup?
 
-
 ## in_3528 — 2026-12-25 — directive
 Surface clearance: the tool's pull arrow has a bubble to type the value; the ghost in teal, not amber.
 
@@ -14859,7 +14853,6 @@ Surface clearance: the tool's pull arrow has a bubble to type the value; the gho
 (answering "Is Cancel enough, or do you still want a shorter automatic limit?": no new time limit; the Cancel and the 15 minute backstop of `dec_work_limits_hold` stay)
 
 > Cancel is enough
-
 
 ## in_3531 — 2026-12-25 — directive
 Surface clearance: the chosen group lists its members, with a delete icon on each and an add button followed by a click on a surface.
@@ -14894,8 +14887,6 @@ Answering "Should I hide the end-point dots on large sketches?" (`dec_scan_line_
 
 > Hide the dots
 
-
-
 ## in_3538 — 2026-12-25 — directive
 Surface clearance: the clearance belongs to the group; choosing a group shows its own members and clearance and changes nothing.
 
@@ -14924,7 +14915,6 @@ Surface clearance: the panel is two levels: the groups at the root; inside a gro
 (after drawn cuts in the splitter)
 
 > Okay that is close but not quite what I was talking about, I think it just needs to be a single line you are sketching on the surface, I think it needs to be like a regular tool, in fact we could make it a fully regular tool and just reuse it for our splitter tool, so lets introduce a part cutter and it could live under body operations with a scisscor symbol, it should be let go able like any tool and s electable like any tool it needs to have good sketch snapping to help you align it with edges, horizontal, vertical, and align with itself so it is easy to draw a flat plane if that is what you want. It should be on segment at a time from dot to dot. You should be able to drag dots to new locations.
-
 
 ## in_3544 — 2026-12-25 — directive
 Surface clearance: with a positive clearance the two arrows and bubbles lie on each other (with a screenshot).
@@ -15082,7 +15072,6 @@ Sent with a screenshot of Repeated shape on the carved panel (`dec_scan_repeat`)
 
 > Can we have it so that if you click the surface of a body that is not on your sketch plane during an active sketch, then it closes the active sketch?
 
-
 ## in_3575 — 2026-12-26 — directive
 Surface clearance: chamfer and fillet surfaces take it; no separate clearance bubble or arrow; the dimension bubble says the dimension, the clearance and the total, and the last two open the clearances.
 
@@ -15145,7 +15134,6 @@ Answering "Should I merge these into `claude/exciting-ptolemy-rdfums`?" (Sculpt 
 ## in_3587 — 2026-12-26 — directive
 
 > Can we make it so that fastener holes are kind of special like gears where they have their own little fastener icon that brings you back to the original tool that cut the fastener holes so you can modify that cut step? Can we also have a thing to offer to put a fastener in the hole? Also I believe that the fastener holes have clearance values calculated into the specs for what size to make the hole, can we use real clearances for that now? If they don't have clearance values baked in then we should look those up and figure that out or still at least add a clearance even if it is tiny. (a clearance is a new tool we made which uses a parameter to attache a variable clearance to surfaces so the user can go back later and modify them all as a family, this should belong to fastener holes so that the user can set different clearances depending on the material they are cutting etc)
-
 
 ## in_3588 — 2026-12-26 — directive
 Surface clearance: the open group drop-down hides the rest of the menu; its head is the chosen group's row, not repeated in the list.
@@ -15296,7 +15284,6 @@ Answering "Build both fixes?" (strokes that build to one even height, and light 
 Answering "Should I build the guided flow into the prototype?" (`dec_scan_repeat`).
 
 > Build the guided flow
-
 
 ## in_3618 — 2026-12-26 — directive
 Surface clearance: the Done button changes width on the first press and needs a second one.
@@ -15597,7 +15584,6 @@ Approving the AI's proposed four tools (Grab, Inflate, Crease, Pinch), proposed 
 
 > Build the first four
 
-
 ## in_3678 — 2026-12-26 — directive
 Asks to brainstorm a key tool of its own, which the splitter applies (`q_key_tool`).
 
@@ -15613,7 +15599,6 @@ Answering "Want me to try the new brushes before you do?"
 
 > Run a brush check
 
-
 ## in_3681 — 2026-12-26 — directive
 
 (asked where other test parts could come from; choosing to make them here with other mesh tools)
@@ -15625,8 +15610,12 @@ Answering "Want me to try the new brushes before you do?"
 
 > Can you see what happened here? you can ctrl z ctrl y in the file to see, after dragging the top surface down, it seemed to create a bunch of splintered surfaces on the flat areas of this mesh?
 
-
 ## in_3683 — 2026-12-26 — approval
+Answering "Should I build the in-app flow now, starting with flat parts?" (`q_photo_to_cad`), after asking: "Wouldn't it make sense to just prototype this as it would actually function in the app? a user adds a video and then there is an interface flow to creating a real sketch or model from it in the app?"
+
+> Build the app flow
+
+## in_3684 — 2026-12-26 — approval
 Answering "Should it be one tool called Connect, beside the Fastener tool?" (`dec_connect_tool`).
 
 > One Connect tool

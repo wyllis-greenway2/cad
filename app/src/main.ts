@@ -119,6 +119,7 @@ import { createSplitSize } from "./ui/splitsize.ts";
 import { createCutMark } from "./ui/cutmark.ts";
 import { createScanPanel, type ScanShown, type ScanAs, type ScanBox } from "./ui/scanpanel.ts";
 import { cropPhoto, readPhoto, type Photo } from "./platform/photo.ts";
+import { pickVideo, videoFrames, sendScan, scanJob, scanTopView, openScanPoints } from "./platform/scan-video.ts";
 import { CLEANUPS, makeScanSketch, makeLineSketch, type ScanResult, type LineResult, type RepeatResult } from "./interaction/scan.ts";
 import { createScanTracer } from "./scan-async.ts";
 import { createDoctor } from "./doctor-page.ts";
@@ -582,7 +583,6 @@ function menuPick(id: string): void {
   else if (id === "constraints") dispatch({ type: "runAction", id: "constraints" });
   else if (id === "export") void exportDialogFlow();
   else if (id === "scan:part") scanOpen(); // (`dec_scan_part`)
-  else if (id === "scan:video") location.assign("scan-video.html"); // (a trial on a page of its own; the same tab, so a phone does not block it)
   else if (id === "import" || id === "projects") menu.again([], openRows()); // (Open: New project, Browse files and Recents, `in_2751`)
   else if (id === "recents") void projectsList(); // (the projects kept here, to open one)
   else if (id === "browse") void importDialogFlow();
@@ -886,7 +886,58 @@ const scanErased = () => scan.erased.map((d) => ({ x: d.x - (scan.area?.[0] ?? 0
 const scanSettings = () => (scan.as === "repeat" ? { as: scan.as, box: scan.area!, removed: scan.removed, dark: scan.dark } : scan.as === "part" ? { as: scan.as, level: scan.level } : scan.as === "filled" ? { as: scan.as, dark: scan.dark, erased: scanErased() } : { as: scan.as, detail: scan.detail, erased: scanErased() });
 /** What was traced, set back where its area lies on the picture. */
 const scanLines = (): [number, number][][] => { const [x, y] = scan.area ?? [0, 0]; return (scan.result?.lines ?? []).map((l) => l.map(([px, py]): [number, number] => [px + x, py + y])); };
-const scanShown = (): ScanShown => ({ picture: scan.photo?.picture ?? null, lines: scanLines(), area: scan.area, note: scan.note ? t(scan.note) : null, as: scan.as, erased: scan.erased.length > 0, repeat: scanRepeat() });
+const scanShown = (): ScanShown => ({ picture: scan.photo?.picture ?? null, lines: scanLines(), area: scan.area, note: scan.note ? t(scan.note) : null, as: scan.as, erased: scan.erased.length > 0, repeat: scanRepeat(), trial: SCAN_VIDEO ? { last: !!webStore.get(SCAN_LAST_KEY), points: !!scanPointsOf } : null });
+// The video trial (`q_photo_to_cad`): the computer serving the app turns a video of a flat part into a straight-down picture, which is then traced as a photo is.
+const SCAN_VIDEO = import.meta.env.DEV || __SCAN_TRIAL__;
+const SCAN_LAST_KEY = "cad.scan.last";
+/** the video being worked on: a later choice makes the number stale */
+let scanRun = 0, scanVideoBusy = false, scanPointsOf: string | null = null;
+function scanTell(note: string): void { scan.note = note; scanPanel.show(scanShown()); }
+/** A new choice: whatever video was being worked on is left. */
+function scanDrop(): number { scanVideoBusy = false; scanPointsOf = null; return ++scanRun; }
+async function scanVideoChoose(): Promise<void> {
+  const file = await pickVideo();
+  if (!file) return;
+  const run = scanDrop(), wanted = (): boolean => run === scanRun;
+  scanVideoBusy = true;
+  Object.assign(scan, { photo: null, result: null, erased: [], removed: [], area: null, busy: false, as: "part" });
+  scanTell("Opening the video…"); // i18n:ok a trial
+  try {
+    const got = await videoFrames(file, (i, n) => { if (wanted()) scanTell(`Picking frames: ${i} of ${n}`); }, wanted); // i18n:ok a trial
+    const name = got && (await sendScan(got, (i, n) => { if (wanted()) scanTell(`Sending frames: ${i} of ${n}`); }, wanted)); // i18n:ok a trial
+    if (!name) return;
+    webStore.set(SCAN_LAST_KEY, name);
+    if (wanted()) await scanFollow(name, run);
+  } catch (e) {
+    console.error(e);
+    if (wanted()) { scanVideoBusy = false; scanTell("The video could not be read or sent. Try 1080p, and keep the app running on the computer."); } // i18n:ok a trial
+  }
+}
+/** Waits for the computer's work on a scan, then puts its picture in the panel. */
+async function scanFollow(name: string, run: number): Promise<void> {
+  scanVideoBusy = true;
+  for (;;) {
+    const job = await scanJob(name);
+    if (run !== scanRun) return;
+    if (job?.state === "done") break;
+    if (job?.state === "failed" || job?.state === "none") {
+      scanVideoBusy = false;
+      console.warn(job.log);
+      return scanTell(job.log.trim().split("\n").slice(-4).join(" ") || "This video was not worked on."); // i18n:ok a trial: the computer's own words
+    }
+    const step = job?.log.split("\n").filter((l) => l.startsWith("=== ")).pop()?.slice(4).replace(/ *\(.*$/, "");
+    scanTell(job ? `The computer is working: ${step ?? "starting"}` : "The computer is not answering. Trying again…"); // i18n:ok a trial
+    await new Promise((done) => setTimeout(done, 3000));
+  }
+  const bytes = await scanTopView(name);
+  const photo = bytes && (await readPhoto(bytes));
+  if (run !== scanRun) return;
+  scanVideoBusy = false;
+  scanPointsOf = name;
+  if (!photo) return scanTell("No straight-down picture was made. Choose the video again."); // i18n:ok a trial
+  Object.assign(scan, { photo, result: null, erased: [], removed: [], area: null, busy: false, as: "part" });
+  scanTell("Choose area round the part, inside the plain sheet."); // i18n:ok a trial
+}
 function scanRepeat(): ScanShown["repeat"] {
   const r = repeatOf();
   return r && scan.area ? { copies: r.copies, combined: r.combined, count: r.count, one: r.one, unit: r.unit, lines: r.lines, size: [scan.area[2], scan.area[3]] } : null;
@@ -900,6 +951,9 @@ function scanTrace(): void {
 }
 const scanPanel = createScanPanel(document.body, CLEANUPS, {
   choose: () => void scanChoose(),
+  video: () => void scanVideoChoose(),
+  lastVideo: () => { const name = webStore.get(SCAN_LAST_KEY); if (name) void scanFollow(name, scanDrop()); },
+  points: () => { if (scanPointsOf) openScanPoints(scanPointsOf); },
   as: (what) => { scan.as = what; scanTrace(); },
   cleanup: (level) => { scan.level = level; scanAgain(); },
   detail: (value) => { scan.detail = value; scanAgain(); },
@@ -919,7 +973,7 @@ const scanPanel = createScanPanel(document.body, CLEANUPS, {
 function scanOpen(): void {
   closeMenus();
   if (state.exploded !== null) return say(EXPLODED_SAYS);
-  scan.note = scan.busy ? "Tracing the photo…" : scanHelp();
+  if (!scanVideoBusy && !(scanPointsOf && !scan.result)) scan.note = scan.busy ? "Tracing the photo…" : scanHelp(); // (a video's own words stay)
   scanPanel.open(scan.level, scan.detail, scan.dark, scan.width || lengthTypedText(100));
   scanPanel.show(scanShown());
 }
@@ -928,6 +982,7 @@ async function scanChoose(): Promise<void> {
   if (!file) return;
   const photo = await readPhoto(file.bytes);
   if (!photo) { scan.note = "This picture cannot be read."; return scanPanel.show(scanShown()); }
+  scanDrop();
   Object.assign(scan, { photo, result: null, erased: [], removed: [], area: null });
   scanTrace();
 }
@@ -2905,7 +2960,7 @@ function dispatch(i: Intent, again = false) {
   if (i.type === "menu") {
     // the ⋯ button opens the settings and options; a right click or a long press opens the ring of operations round the pointer (`in_133`)
     // (the ⋯ list holds only what the ring does not: the app's own things; the operations are the ring's, a right click or a long press, `in_291`)
-    if (i.button) { ring.hide(); menu.show("icon", 0, [], appRows(typeof __BUILD__ === "string" ? __BUILD__ : "", { learn: learn.running(), drawing: dctx.open, save: saveRow(), scan2: import.meta.env.DEV || __SCAN_TRIAL__, helpNew: unreadAll(parseCases(webStore.get(CASES_KEY))) })); }
+    if (i.button) { ring.hide(); menu.show("icon", 0, [], appRows(typeof __BUILD__ === "string" ? __BUILD__ : "", { learn: learn.running(), drawing: dctx.open, save: saveRow(), helpNew: unreadAll(parseCases(webStore.get(CASES_KEY))) })); }
     else {
       menu.hide();
       if (state.menu && inGame()) { // game mode: the ring stands in the world, ahead of the eye, where it was opened (`in_463`, `in_471`)

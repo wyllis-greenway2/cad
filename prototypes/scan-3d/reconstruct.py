@@ -2,7 +2,8 @@
 
   python reconstruct.py <folder of scans>/<scan>      (run.sh picks the newest)
 
-Writes into <scan>/3d/: COLMAP's database and model, points.ply, and view.html (turnable, needs no server).
+Writes into <scan>/3d/: COLMAP's database and model, points.ply, view.html (turnable, needs no server) and top.jpg, the table
+seen straight from above, which Scan part traces.
 """
 import json
 import shutil
@@ -20,6 +21,70 @@ POINTS_SHOWN = 30000
 
 def step(text):
     print(f"\n=== {text}  ({time.strftime('%H:%M:%S')})", flush=True)
+
+
+def table_normal(xyz, towards, thick):
+    """The direction straight up from the flat surface that holds the most points (the table and its newspaper)."""
+    random = np.random.default_rng(1)
+    best = None
+    for _ in range(800):
+        a, b, c = xyz[random.choice(len(xyz), 3, replace=False)]
+        n = np.cross(b - a, c - a)
+        length = np.linalg.norm(n)
+        if length == 0:
+            continue
+        on = np.abs((xyz - a) @ (n / length)) < thick
+        if best is None or on.sum() > best.sum():
+            best = on
+    flat = xyz[best]
+    n = np.linalg.svd(flat - flat.mean(axis=0), full_matrices=False)[2][2]
+    return n if np.dot(n, towards - flat.mean(axis=0)) >= 0 else -n
+
+
+def top_view(scan, out, model, images, up):
+    """The most downward frame, turned so that it looks straight down. Only the camera's turning is changed, so any
+    face that lies flat (the table's, or a part's top) comes out in its true shape, at a scale that is set later."""
+    listed = json.loads((scan / "scan.json").read_text())["frames"] if (scan / "scan.json").exists() else []
+    sharp = {f"f{f['n']:03d}.jpg": f["sharp"] for f in listed}
+    down = np.array([-np.dot(im.viewing_direction(), up) for im in images])
+    image = max((im for im, d in zip(images, down) if d >= down.max() - 0.05), key=lambda im: sharp.get(im.name, 0))
+    camera = model.cameras[image.camera_id]
+    turn = np.asarray(image.cam_from_world().rotation.matrix())  # world to camera
+    z = -up
+    x = turn[0] - np.dot(turn[0], z) * z
+    x /= np.linalg.norm(x)
+    virtual = np.array([x, np.cross(z, x), z])  # world to the straight-down camera
+
+    picture = pycolmap.Bitmap.read(scan / image.name, as_rgb=True).to_array()
+    high, wide = picture.shape[:2]
+    across, along = np.linspace(0, wide, 50), np.linspace(0, high, 50)
+    edge = np.concatenate([np.c_[across, np.zeros(50)], np.c_[across, np.full(50, high)],
+                           np.c_[np.zeros(50), along], np.c_[np.full(50, wide), along]])
+    rays = np.asarray(camera.cam_from_img(edge))
+    rays = np.c_[rays, np.ones(len(rays))] @ turn @ virtual.T  # camera to world to straight-down
+    rays = rays[rays[:, 2] > 0.2]
+    if len(rays) < 3:
+        sys.exit("\nNo frame looks down at the table. End the video looking straight down at the part.")
+    flat = np.clip(rays[:, :2] / rays[:, 2:], -2, 2)
+    low, size = flat.min(axis=0), np.ptp(flat, axis=0)
+    scale = 1600 / size.max()
+    w, h = (int(v) for v in np.maximum(8, np.round(size * scale)))
+    u, v = np.meshgrid((np.arange(w) + 0.5) / scale + low[0], (np.arange(h) + 0.5) / scale + low[1])
+    seen = np.c_[u.ravel(), v.ravel(), np.ones(w * h)] @ virtual @ turn.T
+    front = seen[:, 2] > 1e-6
+    at = np.full((w * h, 2), -1.0)
+    at[front] = np.asarray(camera.img_from_cam(seen[front])) - 0.5
+    ax, ay = at[:, 0], at[:, 1]
+    inside = (ax >= 0) & (ay >= 0) & (ax < wide - 1) & (ay < high - 1)
+    ax, ay = ax[inside], ay[inside]
+    ix, iy = ax.astype(int), ay.astype(int)
+    fx, fy = (ax - ix)[:, None], (ay - iy)[:, None]
+    result = np.full((w * h, 3), 255, dtype=np.uint8)
+    result[inside] = ((picture[iy, ix] * (1 - fx) + picture[iy, ix + 1] * fx) * (1 - fy)
+                      + (picture[iy + 1, ix] * (1 - fx) + picture[iy + 1, ix + 1] * fx) * fy + 0.5).astype(np.uint8)
+    pycolmap.Bitmap.from_array(result.reshape(h, w, 3)).write(out / "top.jpg")
+    lean = np.degrees(np.arccos(min(1.0, -np.dot(image.viewing_direction(), up))))
+    print(f"Straight-down picture from {image.name}, which looked {lean:.0f} degrees off straight down")
 
 
 def main(scan):
@@ -63,17 +128,18 @@ def main(scan):
         b += across @ centre
     focus = np.linalg.lstsq(a, b, rcond=None)[0]
 
-    # up: across the plane the camera moved in, towards the cameras
-    _, _, axes = np.linalg.svd(cameras - cameras.mean(axis=0))
-    up = axes[2] if np.dot(axes[2], cameras.mean(axis=0) - focus) >= 0 else -axes[2]
-    right = axes[0]
-    turn = np.array([right, np.cross(up, right), up])  # rows: x, y, z of the view
     reach = float(np.median(np.linalg.norm(cameras - focus, axis=1))) or 1.0
 
     points = [p for p in model.points3D.values() if p.track.length() >= 3 and p.error < 2.0]
     if not points:
         sys.exit("\nThe camera was placed, but no points could be trusted. Film more slowly, with more detail under the object.")
-    xyz = (np.array([p.xyz for p in points]) - focus) @ turn.T / reach
+    world = np.array([p.xyz for p in points])
+    up = table_normal(world, cameras.mean(axis=0), 0.01 * reach)
+    right = np.linalg.svd(cameras - cameras.mean(axis=0))[2][0]
+    right = right - np.dot(right, up) * up
+    right /= np.linalg.norm(right)
+    turn = np.array([right, np.cross(up, right), up])  # rows: x, y, z of the view
+    xyz = (world - focus) @ turn.T / reach
     colour = np.array([p.color for p in points], dtype=int)
     near = np.linalg.norm(xyz, axis=1) < 2.5  # (stray points far behind would shrink the picture)
     xyz, colour = xyz[near], colour[near]
@@ -94,6 +160,9 @@ def main(scan):
     }
     page = (HERE / "view.html").read_text().replace("/*DATA*/null", json.dumps(data))
     (out / "view.html").write_text(page)
+
+    step("Making the straight-down picture")
+    top_view(scan, out, model, images, up)
 
     step("Done")
     print(summary)

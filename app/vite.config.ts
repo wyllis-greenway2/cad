@@ -88,7 +88,7 @@ const compressedKernel = (): Plugin => ({
   },
 });
 /**
- * A trial (`q_photo_to_cad`): `scan-video.html` picks frames from a video on a phone and sends them here, and they are saved in `scans/` beside
+ * A trial (`q_photo_to_cad`): Scan part picks frames from a video (`src/platform/scan-video.ts`) and sends them here, and they are saved in `scans/` beside
  * `app/` (not kept in git). The dev server has this, and the built copy that `BUILD=1` of `tools/preview.sh` serves (`SCAN_TRIAL`); no other build. It is open to whoever can reach the server (with `LAN=1`, the same network), so it
  * writes only these names, under that folder, up to a size. The content type it asks for keeps other sites' pages from sending without leave.
  * A scan that has been saved whole (`scan.json` comes last) starts the 3D step (`prototypes/scan-3d/run.sh`), one at a time; the page asks how it
@@ -98,7 +98,7 @@ const SCAN_TRIAL = !!process.env.SCAN_TRIAL;
 const scanFrames = (): Plugin => {
   const jobs = new Map<string, { state: "running" | "done" | "failed"; log: string }>();
   const start = (root: string, name: string): void => {
-    if ([...jobs.values()].some((j) => j.state === "running")) { jobs.set(name, { state: "failed", log: "Another scan is still being worked on. Press Work it out again when it is done." }); return; }
+    if ([...jobs.values()].some((j) => j.state === "running")) { jobs.set(name, { state: "failed", log: "Another scan is still being worked on. Choose the video again when it is done." }); return; }
     const job = { state: "running" as "running" | "done" | "failed", log: "" };
     jobs.set(name, job);
     const run = spawn("bash", [resolve(root, "..", "prototypes", "scan-3d", "run.sh"), resolve(root, "..", "scans", name)], { env: { ...process.env, PYTHONUNBUFFERED: "1" } });
@@ -109,7 +109,7 @@ const scanFrames = (): Plugin => {
     run.on("close", (code) => { job.state = code === 0 ? "done" : "failed"; });
   };
   const save = (root: string) => (req: IncomingMessage, res: ServerResponse): void => {
-      const asked = /^\/(\d{8}-\d{6})\/(status|view\.html|scan\.json)$/.exec(req.url ?? "");
+      const asked = /^\/(\d{8}-\d{6})\/(status|view\.html|top\.jpg)$/.exec(req.url ?? "");
       if (req.method === "GET" && asked) {
         const view = resolve(root, "..", "scans", asked[1]!, "3d", "view.html");
         if (asked[2] === "view.html") {
@@ -118,11 +118,11 @@ const scanFrames = (): Plugin => {
           res.end(readFileSync(view));
           return;
         }
-        if (asked[2] === "scan.json") {
-          const list = resolve(root, "..", "scans", asked[1]!, "scan.json");
-          if (!existsSync(list)) { res.writeHead(404); res.end(); return; }
-          res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-          res.end(readFileSync(list));
+        if (asked[2] === "top.jpg") {
+          const top = resolve(root, "..", "scans", asked[1]!, "3d", "top.jpg");
+          if (!existsSync(top)) { res.writeHead(404); res.end(); return; }
+          res.writeHead(200, { "Content-Type": "image/jpeg", "Cache-Control": "no-store" });
+          res.end(readFileSync(top));
           return;
         }
         res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
@@ -153,11 +153,6 @@ const scanFrames = (): Plugin => {
     configurePreviewServer(server) {
       if (!SCAN_TRIAL) return;
       server.middlewares.use("/__scan", save(server.config.root));
-      // (the page is whole in itself, so it is served as it is written: it is not a part of the build)
-      server.middlewares.use("/scan-video.html", (_req, res) => {
-        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
-        res.end(readFileSync(resolve(server.config.root, "scan-video.html")));
-      });
     },
   };
 };

@@ -112,4 +112,4 @@ phone keeps the video, so the server can ask for more. Ambient light turned a fe
 
 The whole pipeline, written up (`in_3633`; the AI's plan, unreviewed): `docs/scan_pipeline_plan.md`.
 
-**Video trial in the app (`in_3659`).** Under the dev server, and in the copy `BUILD=1` of `tools/preview.sh` serves: the ⋯ list has "Scan 2…", which opens `app/scan-video.html`; it picks up to 100 frames from a video and saves them to `scans/` (not in git) through `app/vite.config.ts`. No other build has them. Camera positions from those frames are not built yet.
+**Video trial in the app (`in_3683`).** Under the dev server, and in the copy `BUILD=1` of `tools/preview.sh` serves (no other build): Scan part has "Choose video…". Frames are picked in the browser, the serving computer works out the camera and makes a straight-down picture (`prototypes/scan-3d`), and Scan part traces the chosen area of it into a sketch as it does a photo. For flat parts only; solid objects are not built. It is a trial: whether to keep it in the app is open.

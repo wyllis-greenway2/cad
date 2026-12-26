@@ -3,7 +3,7 @@ id: q_key_tool
 kind: question
 status: open
 origin: ai-unreviewed
-human_input: in_3678, in_3679, in_3683
+human_input: in_3678, in_3679, in_3684
 date: 2026-12-26
 depends_on:
   - dec_split_screen: the splitter would apply this tool to the faces its cuts make
