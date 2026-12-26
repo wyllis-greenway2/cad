@@ -213,7 +213,7 @@ function reduceOpen(s: AppState, i: Intent, env: Env): AppState {
   // a loft or a sweep waiting for what to click (`picking`) has begun too: the sketch is left then and not when the options open (`in_2664`), and what is clicked is picked from outside it
   const waiting = !!next.picking && !s.picking && !next.op && ENDS_SKETCH.has(next.picking.kind);
   const begun = waiting || (!!next.op && (!s.op || s.op.kind !== next.op.kind) && leaves(next.op));
-  if (next.sketchOn && !next.op && next.tool && (next.tool.kind === "gear" || next.tool.kind === "model")) next = { ...next, sketchOn: null, sketchBack: null };
+  if (next.sketchOn && !next.op && next.tool && (next.tool.kind === "gear" || next.tool.kind === "model" || next.tool.kind === "solid")) next = { ...next, sketchOn: null, sketchBack: null };
   // the view held when a sketch is entered is kept with it, for Exit sketch to go back to (`in_2691` question 27): it is the view before the press that began the sketch, and it stays through a change of the sketch's plane or cut
   if (next.sketchOn && !next.sketchOn.view) { const c = s.anim?.to ?? s.cam; next = { ...next, sketchOn: { ...next.sketchOn, view: s.sketchOn?.view ?? s.sketchBack?.view ?? { azimuth: c.azimuth, elevation: c.elevation, straight: c.straight, target: c.target, distance: c.distance } } }; }
   if (begun && next.sketchOn) {

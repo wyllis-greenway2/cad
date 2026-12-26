@@ -136,11 +136,11 @@ export function needsOf(scene: Scene): Map<string, Map<string, Need>> {
 }
 
 /** A step that makes a body where there is none: an extrusion, a revolve, a loft or a sweep that is not a cut, and a file brought in. A suppressed one makes nothing. */
-const makesBody = (st: Step): boolean => !isSuppressed(st) && (st.type === "import" || st.type === "importMesh" || (usesFigures(st) && st.params.mode !== "cut"));
+const makesBody = (st: Step): boolean => !isSuppressed(st) && (st.type === "solid" || st.type === "import" || st.type === "importMesh" || (usesFigures(st) && st.params.mode !== "cut"));
 /** A step that only works on what is there: it needs a body before it. */
-const worksOnBody = (st: Step): boolean => !isSuppressed(st) && st.type !== "import" && st.type !== "importMesh" && !(usesFigures(st) && st.params.mode !== "cut");
+const worksOnBody = (st: Step): boolean => !isSuppressed(st) && st.type !== "solid" && st.type !== "import" && st.type !== "importMesh" && !(usesFigures(st) && st.params.mode !== "cut");
 /** A step that adds material: an extrusion, a revolve, a loft or a sweep that is not a cut, and a file brought in. */
-const addsMaterial = (st: Step): boolean => st.type === "import" || st.type === "importMesh" || (usesFigures(st) && st.params.mode !== "cut");
+const addsMaterial = (st: Step): boolean => st.type === "solid" || st.type === "import" || st.type === "importMesh" || (usesFigures(st) && st.params.mode !== "cut");
 /** The step that makes the first body of an order: the kernel makes it as it is, whatever it says (`compiler/graph.ts`). */
 const firstMaker = (order: readonly Step[]): Step | null => order.find((st) => makesBody(st)) ?? null;
 /**

@@ -79,14 +79,22 @@ import { pickMate } from "./matepick.ts";
 import { patternValues } from "../pattern.ts";
 import { constructionCommand } from "../construction.ts";
 import { hasGizmo, hitHandle, moveOffset, handleMiddle } from "../gizmo.ts";
-import { heightAt, SOLID_SAYS } from "./solids.ts";
+import { heightAt, solidClick } from "./solids.ts";
 
 /** The operations a right click offers (`in_133`), in categories (`in_143`): sketching, constraints, shape, moving and repeating, and delete. The ones that cannot start from the selection are there too, dimmed, with the reason. */
 const LEAVES: { id: string; label: string; icon: string; op?: OpKind; tool?: ToolKind; /** a way of selecting more (`in_257`) */ select?: "fixed" | "similar" | "surface" | "group" | "ungroup" | "combine" | "faces" | "edges" | "vertices" | "paste" | "hard" | "bodies" | "add" | "drag" }[] = [
-  { id: "solid:box", label: "Box", icon: "cube", tool: "rect" },
-  { id: "solid:cylinder", label: "Cylinder", icon: "cylinder", tool: "circle" },
-  { id: "solid:prism", label: "Polygon prism", icon: "prism", tool: "polygon" },
-  { id: "solid:sphere", label: "Sphere", icon: "sphere", tool: "circle" },
+  { id: "solid:box", label: "Box", icon: "cube", tool: "solid" },
+  { id: "solid:cylinder", label: "Cylinder", icon: "cylinder", tool: "solid" },
+  { id: "solid:cone", label: "Cone", icon: "cone", tool: "solid" },
+  { id: "solid:prism", label: "Polygon prism", icon: "prism", tool: "solid" },
+  { id: "solid:pyramid", label: "Pyramid", icon: "pyramid", tool: "solid" },
+  { id: "solid:sphere", label: "Sphere", icon: "sphere", tool: "solid" },
+  { id: "solid:geodesic", label: "Polygon sphere", icon: "geodesic", tool: "solid" },
+  { id: "solid:torus", label: "Torus", icon: "torus", tool: "solid" },
+  { id: "solid:tetrahedron", label: "Tetrahedron", icon: "pyramid", tool: "solid" },
+  { id: "solid:octahedron", label: "Octahedron", icon: "geodesic", tool: "solid" },
+  { id: "solid:dodecahedron", label: "Dodecahedron", icon: "geodesic", tool: "solid" },
+  { id: "solid:icosahedron", label: "Icosahedron", icon: "geodesic", tool: "solid" },
   { id: "tool:rect", label: "Rectangle", icon: "rect", tool: "rect" },
   { id: "tool:circle", label: "Circle", icon: "circle", tool: "circle" },
   { id: "tool:polygon", label: "Polygon", icon: "polygon", tool: "polygon" },
@@ -224,7 +232,7 @@ const DRIVES: Group = { id: "drives", label: "Drives", icon: "gearbox", items: [
 const WHEELS: Group = { id: "wheels", label: "Wheels, shafts", icon: "wheel", items: ["model:wheel", "model:wheelcut", "model:keyhole", "model:keyshaft"] };
 const CATEGORIES: { id: string; label: string; icon: string; items: (string | Group)[] }[] = [
   { id: "sketch", label: "Sketch", icon: "sketch", items: ["tool:rect", "tool:circle", "tool:polygon", "tool:line", "tool:arc", "tool:spline", "tool:trim", "tool:construction", "op:offset", "tool:project", TEXT_ID, "op:offsetplane"] },
-  { id: "shape", label: "Shape", icon: "body", items: [{ id: "solids", label: "Solids", icon: "cube", items: ["solid:box", "solid:cylinder", "solid:prism", "solid:sphere"] }, "op:pushpull", "op:edge", "op:hollow", "tool:sculpt", "tool:slash", "tool:carve", "op:revolve", "op:loft", "op:sweep", "op:scale", { id: "boolean", label: "Boolean", icon: "union", items: ["combine:add", "combine:subtract", "combine:intersect", "combine:parts"] }, "tool:cutter", { id: "fabricate", label: "Fabricate", icon: "hammer", items: ["tool:fasteners", "op:split", "fit:tool"] }] },
+  { id: "shape", label: "Shape", icon: "body", items: [{ id: "solids", label: "Solids", icon: "cube", items: ["solid:box", "solid:cylinder", "solid:cone", "solid:prism", "solid:pyramid", "solid:sphere", "solid:geodesic", "solid:torus", { id: "platonic", label: "Regular solids", icon: "geodesic", items: ["solid:tetrahedron", "solid:octahedron", "solid:dodecahedron", "solid:icosahedron"] }] }, "op:pushpull", "op:edge", "op:hollow", "tool:sculpt", "tool:slash", "tool:carve", "op:revolve", "op:loft", "op:sweep", "op:scale", { id: "boolean", label: "Boolean", icon: "union", items: ["combine:add", "combine:subtract", "combine:intersect", "combine:parts"] }, "tool:cutter", { id: "fabricate", label: "Fabricate", icon: "hammer", items: ["tool:fasteners", "op:split", "fit:tool"] }] },
   { id: "mechanisms", label: "Models", icon: "statue", items: [GEARS, BEARINGS_MENU, DRIVES, WHEELS] }, // (grouped by what they are for, `in_2120`: gears, bearings, drives (an engine is one kind), wheels with their hubs, spokes, bores and shafts; a keyed bore or shaft is meshed from the icon on the part, not from here) // (the gears, and the devices made of them, `in_1145`; the gears were in Sketch and the devices in Shape, Fabricate, Models)
   { id: "place", label: "Move", icon: "move", items: ["op:move", "op:rotate", "motion:align", "motion:play", "motion:link", "motion:pivot", "motion:unpivot", "motion:glue", "motion:unglue", MATES_ID, INSERT_ID, SCREW_ID] },
   { id: "repeat", label: "Repeat", icon: "copy", items: ["op:copy", "clipboard:paste", "op:mirror", "op:linear", "op:circular", "repeat:path", "repeat:independent"] },
@@ -460,7 +468,7 @@ const PANE_BUTTON: Record<WorldName, "X" | "Y" | "Z"> = { YZ: "X", XZ: "Y", XY: 
 const isWorldPlane = (sc: Scene, r: Ref): boolean => { const p = sc.parts[r]; return !!p && p.origin === "world" && p.kind === "plane"; };
 
 export function doHover(s: AppState, i: Extract<Intent, { type: "hover" }>, env: Env): AppState {
-  if (s.op?.solid && !s.drag && !s.op.made && s.op.typed === "") { const h = heightAt(s, i.x, i.y, env); return h === null ? s : { ...s, op: { ...s.op, value: h } }; } // (the height of a solid follows the pointer, `dec_solids`)
+  if (s.tool?.kind === "solid" && s.tool.points.length > 1) { const h = heightAt(s, i.x, i.y, env); return h === null ? s : { ...s, tool: { ...s.tool, solid: { ...s.tool.solid!, h } } }; } // (the height of a solid follows the pointer, `dec_solids`)
   const sc = pickedScene(s); // (what is seen: with nothing in hand, the model with its clearances)
   const pv = projector(s.cam, env.w, env.h).view(i.x, i.y);
   // a little pane of another world plane under the pointer lights up and takes the pointer: nothing else is hovered through it (`in_190`)
@@ -668,6 +676,7 @@ function clickWithTool(base: AppState, i: Extract<Intent, { type: "click" }>, en
     const from = first ? first.at : at;
     return { ...base, session: { ...session, message: null }, tool: { ...t, plane, points: [from], cursor: from, ...(t.kind === "polygon" ? { field: 0 as const } : {}), ...(first ? { ends: [first.hints] } : {}), ...(about ? { concentric: about } : {}) } }; // (a polygon: the size is next; the number of edges asked for is kept, Tab goes back to it)
   }
+  if (t.kind === "solid" && t.points.length > 1) return solidClick(base, null); // (the height is set off the plane)
   const plane = sc.parts[t.plane!] as Plane;
   const flat = snapOnPlane(sc, pv, plane);
   const hint = flat ? hintFor(sc, t, plane, pv, flat) : null;
@@ -678,6 +687,7 @@ function clickWithTool(base: AppState, i: Extract<Intent, { type: "click" }>, en
     if (raw && dist(raw, t.points[0]!) > 1e-6) at = raw;
   }
   if (!at) return base;
+  if (t.kind === "solid") return solidClick(base, at);
   if (t.kind === "model" && t.model?.meshed && !t.model.made) { // (a tool made by Mesh: a click on a round body that is there cuts the matching keyway into it, `dec_keyway_maker`)
     const rec = (sc.keyways ?? []).find((k) => k.id === t.model!.meshed);
     if (rec) for (const r of refs) { const got = cutFillOf(sc, r); if (typeof got === "string" || got.cut.host === rec.host) continue; const conv = meshConvert(t, rec, got); if (conv) return { ...base, session: { ...sess, message: null }, tool: conv }; }
@@ -837,11 +847,6 @@ function offSketchFace(s: AppState, ref: Ref | undefined, ray: { o: Vec3; d: Vec
 }
 
 export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env: Env): AppState {
-  if (s.op?.solid) { // (the click that sets the height of a solid and makes it)
-    const h = s.op.typed === "" && !s.op.made ? heightAt(s, i.x, i.y, env) ?? s.op.value : null;
-    if (s.op.typed === "" && !s.op.made && !h) return { ...s, session: { ...s.session, message: SOLID_SAYS } };
-    return doApply(h === null ? s : { ...s, op: { ...s.op, value: h } });
-  }
   // the clearance tool: a click picks a face, again on the same place the one behind it, Shift adds or takes out; the model is not touched (`dec_clearance_tool`)
   if (s.fitting) {
     const arrow = gizmoOf(s);

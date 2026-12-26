@@ -325,7 +325,7 @@ export const isBodyHidden = (s: Scene, ref: Ref): boolean => !!s.hiddenBodies?.l
  */
 function sparing(s: Scene, step: Step): Step {
   const names = (s.hiddenBodies ?? []).flatMap((r) => /^b\/(.+)\/o$/.exec(r)?.[1] ?? []);
-  return !names.length || step.type === "import" || step.type === "importMesh" ? step : { ...step, params: { ...step.params, spare: names.join(" ") } };
+  return !names.length || step.type === "solid" || step.type === "import" || step.type === "importMesh" ? step : { ...step, params: { ...step.params, spare: names.join(" ") } };
 }
 /** What is said of a command that draws straight on a face of the body (its name, `b/...`). */
 export const ON_RAW_FACE = "A sketch straight on a body face is not supported: draw on the face with a drawing tool";

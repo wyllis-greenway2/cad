@@ -143,7 +143,8 @@ import type { Handle } from "./gizmo.ts";
 import { standIns } from "./standin.ts";
 import { partIndex } from "../operation/partindex.ts";
 import type { StandIn } from "./standin.ts";
-import { SOLID_LABEL } from "./control/solids.ts";
+import { solidPicture } from "./control/solids.ts";
+import { SOLIDS } from "../operation/solidshapes.ts";
 
 /** A refused change, while it flashes: how far through it is (0 to 1), the constraints it would have broken (red, fading), the ones that tried (they shake), and the parts of the broken ones. */
 export interface FlashFrame { t: number; victims: string[]; culprits: string[]; parts: Ref[]; /** constraints that already held when asked for again: green, fading (`in_1103`) */ green?: string[]; greenParts?: Ref[]; /** constraints that went with a deleted part: their bubbles pop (`in_1168`) */ popped?: string[]; ghosts?: Annotation[] }
@@ -333,7 +334,7 @@ export interface Frame {
   /** while sketching: the view is kept square to the plane (the bar's button, `in_1385`) */
   /** the triangles of the faces made since the sketch's cut began (`in_1385`): drawn whole, not cut; null with none */
   unclipped: Float32Array | null;
-  tool: { kind: "rect" | "circle" | "polygon" | "line" | "arc" | "spline" | "cam" | "trim" | "construction" | "gear" | "model" | "text" | "cutter"; label: string; /** figures made while it has been on (the chip flashes at each) */ made: number; /** a figure is half drawn (the chip's cross then cancels it) */ drawing: boolean; /** something is made and nothing is half drawn: the chip shows a check that puts the tool away, in place of the cross (`in_283`) */ done: boolean; /** a model tool: its ring item's icon, which is what the guide and Teach me know it by (the chip still draws `kind`'s) */ teach?: string } | null;
+  tool: { kind: "rect" | "circle" | "polygon" | "line" | "arc" | "spline" | "cam" | "trim" | "construction" | "gear" | "model" | "text" | "cutter" | "solid"; label: string; /** figures made while it has been on (the chip flashes at each) */ made: number; /** a figure is half drawn (the chip's cross then cancels it) */ drawing: boolean; /** something is made and nothing is half drawn: the chip shows a check that puts the tool away, in place of the cross (`in_283`) */ done: boolean; /** a model tool: its ring item's icon, which is what the guide and Teach me know it by (the chip still draws `kind`'s) */ teach?: string } | null;
   /** a repeat or an operation that is open: the tick (Enter, a right click) and the cross (Esc) are shown for it (`in_244`) */
   confirm: { kind: string; label: string; /** words shown in the bubble beside the buttons */ text?: string; /** a mode that has only its check (Tape measure, Drag select, Align: nothing to give up, what is selected stays) */ done?: true; /** a mode that has nothing to apply: only the cross, no check (Isolate, a cross section plane that is chosen, a file that waits for its click; `in_2815`) */ cancelOnly?: true; /** the action the cross runs in place of Esc (Isolate has no Esc; `in_2815`) */ leaveAction?: string; /** what Teach me teaches, when not `kind` */ teach?: string } | null;
   /** a cut of bodies being set up: the parts they make, with where the control of each stands and whether it is kept; and whether what is kept is joined (`in_294`) */
@@ -829,7 +830,8 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
   const listOpen = s.panel === "history" || s.panel === "sketches" || s.panel === "bodies"; // (the list the notice points at is open: the sketch's row is there to see, `in_2003`)
   askRegionEarly(s, shownOp);
   const drawnNow = carried(s, outcome.kernel?.mesh ?? null); // (with the kernel's answers alone: the last answer, its pulled face carried to the arrow)
-  const toolNow = shown ? toolOf(s, outcome.kernel?.mesh ?? null, outcome.kernel && !outcome.kernel.stale && outcome.kernel.mesh && outcome.kernel.mesh.triangles.length ? outcome.kernel.mesh : null) : null;
+  const solidNow = shown && !s.op ? solidShown(s, outcome.kernel?.mesh ?? null) : null;
+  const toolNow = solidNow ?? (shown ? toolOf(s, outcome.kernel?.mesh ?? null, outcome.kernel && !outcome.kernel.stale && outcome.kernel.mesh && outcome.kernel.mesh.triangles.length ? outcome.kernel.mesh : null) : null);
   // a body that is dragged and holds a snap: a dashed line in the model from what it lines up with to the part of it that does (`dec_body_alignment` section 3; the sketch's guide and its colour, `in_1889`)
   const snapGuides = s.drag ? s.bodySnap.flatMap((b): [Vec3, Vec3][] => (b.guide && Math.hypot(b.guide[1][0] - b.guide[0][0], b.guide[1][1] - b.guide[0][1], b.guide[1][2] - b.guide[0][2]) > 1e-6 ? [b.guide] : [])) : [];
   const previewNow = mergedGuides(withMeasure(withGhost(previewFor(sc, s.tool), s, shown && !outcome.kernel?.stale ? outcome.kernel?.mesh ?? null : null) ?? (s.dragHint?.guides?.length ? { segments: [], guides: s.dragHint.guides, circle: null, cursor: null } : snapGuides.length ? { segments: [], guides: snapGuides, circle: null, cursor: null } : moveArrows.length ? { segments: [], guides: moveArrows, circle: null, cursor: null } : alignGhost ? { segments: [], circle: null, cursor: null, ghost: alignGhost } : null), s.fieldFocus || (shownOp?.kind === "pushpull" && shownOp.typed !== "") /* (the amber line is the clue to what the number measures, so it also shows when the number is typed straight after selecting the face, with no click into the box, `in_2692`, question 8 of the walkthrough; a push that takes the whole body has nothing left to measure and its line ran off below the ground, `solid-6`) */ && !(shownOp?.kind === "pushpull" && !shownOp.stepNumber && pushedThrough(sceneOf(shownOp.made ? undone(s.session) : s.session), shownOp)) ? measureLine(shownOp, s.grab) : null)); // (drawn above the notices: a ghost on the screen is the answer to the pointer, so the working sign keeps away while one is shown, `dec_arrow_ghost`)
@@ -908,7 +910,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     sketchInk: detailedState && detailedState.status === "ok" ? (detailedState.dof === 0 ? settings.theme.sketch.fullyDefined : settings.theme.sketch.underDefined) : null,
     sketchCut: !!s.sketchOn && !s.sketchOn.off,
     unclipped: withUncut(unclippedOf(s), outcome, cutsNow(s)),
-    tool: s.tool ? { kind: s.tool.kind, label: s.partCut ? "Part cutter" : s.tool.solid ? SOLID_LABEL[s.tool.solid] : ({ rect: "Rectangle", circle: "Circle", polygon: "Polygon", line: "Line", arc: "Curve", spline: "Spline", cam: "Cam", trim: "Trim", construction: "Construction", gear: "Gear", model: "Model", text: "Text", cutter: "Part cutter" } as const)[s.tool.kind], made: s.tool.made ?? 0, drawing: s.tool.points.length > 0, done: (s.tool.made ?? 0) > 0 && s.tool.points.length === 0, ...(s.tool.model ? { teach: ({ ballbearing: "bearing", keyhub: "keyhole", keyfit: "keyshaft", key: "keyshaft" } as Record<string, string>)[s.tool.model.kind] ?? s.tool.model.kind } : {}), ...(s.tool.gear ? { teach: gearTeach(s.tool.gear) } : {}) } : null,
+    tool: s.tool ? { kind: s.tool.kind, label: s.partCut ? "Part cutter" : s.tool.solid ? SOLIDS[s.tool.solid.shape].label : ({ rect: "Rectangle", circle: "Circle", polygon: "Polygon", line: "Line", arc: "Curve", spline: "Spline", cam: "Cam", trim: "Trim", construction: "Construction", gear: "Gear", model: "Model", text: "Text", cutter: "Part cutter", solid: "Solid" } as const)[s.tool.kind], made: s.tool.made ?? 0, drawing: s.tool.points.length > 0, done: (s.tool.made ?? 0) > 0 && s.tool.points.length === 0, ...(s.tool.model ? { teach: ({ ballbearing: "bearing", keyhub: "keyhole", keyfit: "keyshaft", key: "keyshaft" } as Record<string, string>)[s.tool.model.kind] ?? s.tool.model.kind } : {}), ...(s.tool.gear ? { teach: gearTeach(s.tool.gear) } : {}) } : null,
     cutWire: !!s.op || !!s.repeat,
     fitGhosts: ghosts,
     triangles: s.triangles,
@@ -1505,6 +1507,13 @@ export function regionGraph(scene: Scene, op: Op, baseMesh: NonNullable<KernelRe
   let end = at;
   while (end + 1 < g.ops.length && g.ops[end + 1]!.type === "transform" && (g.ops[end + 1] as { target?: string | null }).target === g.ops[end]!.id) end++; // (the moves, turns and scales the pull was put in front of, made on the region)
   return { ...g, ops: g.ops.slice(0, end + 1) };
+}
+/** The solid being placed, drawn as it will be, beside the bodies as they are (`dec_solids`). */
+function solidShown(s: AppState, mesh: KernelResult["mesh"] | null): { tool: ToolFrame; mesh: KernelResult["mesh"] | null } | null {
+  const made = solidPicture(s);
+  if (!made) return null;
+  const base = mesh && mesh.triangles.length ? mesh : null, none = new Float32Array(0);
+  return { tool: { kind: "add", positions: made.positions, lines: made.lines, moving: none, movingLines: none, mode: "boolean", base, drop: null, dropKey: "" }, mesh: base };
 }
 let prismMemo: { tris: object; mesh: object | null; base: PrismBase | null; drop: ToolFrame["drop"]; lean: (Vec3 | null)[] | null; surfaces: Surface[][] | null } | null = null;
 let revolveMemo: { mesh: object; key: string; found: ReturnType<typeof revolveOf> } | null = null;

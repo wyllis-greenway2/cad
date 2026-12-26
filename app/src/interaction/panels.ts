@@ -31,6 +31,7 @@ import type { Group } from "../operation/groups.ts";
 import { groupsOf, membersOf, parentOf } from "../operation/groups.ts";
 import { hardOverlaps, overlapBlame, hardNames } from "./hard.ts";
 import { doctorData } from "./doctormesh.ts";
+import { SOLIDS, type SolidShape } from "../operation/solidshapes.ts";
 
 export type PanelKind = "bodies" | "history" | "sketches" | "groups" | "parameters" | "constraints" | "measure" | "fits";
 /** The lists that are the parts of the one Model panel, in the order of its tabs (`dec_model_panel`). */
@@ -79,6 +80,7 @@ export function stepLabel(st: Step): string {
     case "hollow": return `Hollow${numberOf(p.thickness, "mm")}`;
     case "split": return Number(p.inplace) === 1 ? "Part cutter" : p.xs !== undefined ? "Split" : `Split${numberOf(p.depth, "mm")}`;
     case "sculpt": return "Sculpt";
+    case "solid": return SOLIDS[String(p.shape) as SolidShape]?.label ?? "Solid";
     case "carve": return `Carve face${numberOf(p.depth, "mm")}`;
     case "pattern": if (featureOf(st)) return p.mode === "mirror" ? "Mirror copy of a feature" : p.mode === "circular" ? "Circular repeat of a feature" : p.mode === "path" ? "Path repeat of a feature" : "Linear repeat of a feature"; // (one feature repeated on its body, `dec_feature_feature_repeat`)
       return p.mode === "mirror" ? "Mirror copy (linked)" : p.mode === "circular" ? "Circular repeat (linked)" : p.mode === "path" ? "Path repeat (linked)" : "Linear repeat (linked)"; // (the copies follow the body; copies that stand alone are an import step, `in_2686`)

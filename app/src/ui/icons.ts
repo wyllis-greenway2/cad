@@ -121,6 +121,10 @@ Object.assign(ICONS, {
   cylinder: svg('<ellipse cx="8" cy="3.8" rx="4.8" ry="1.9"/><path d="M3.2 3.8v8.4c0 1 2.1 1.9 4.8 1.9s4.8-.9 4.8-1.9V3.8"/>'),
   prism: svg('<path d="M5 2h6l2.5 2.3L11 6.6H5L2.5 4.3z"/><path d="M2.5 4.3v7.4L5 14h6l2.5-2.3V4.3M5 6.6V14M11 6.6V14"/>'),
   sphere: svg('<circle cx="8" cy="8" r="6"/><path d="M2 8c0 1.4 2.7 2.4 6 2.4s6-1 6-2.4"/>'),
+  cone: svg('<path d="M8 1.8L3.2 12.2M8 1.8l4.8 10.4"/><ellipse cx="8" cy="12.2" rx="4.8" ry="1.9"/>'),
+  pyramid: svg('<path d="M8 1.8L2.2 11.2 9 14.2l4.8-4.4z"/><path d="M8 1.8l1 12.4"/>'),
+  geodesic: svg('<path d="M8 1.8l5.4 3.1v6.2L8 14.2l-5.4-3.1V4.9z"/><path d="M8 4.6l3.2 5.6H4.8zM8 1.8v2.8M11.2 10.2l2.2.9M4.8 10.2l-2.2.9"/>'),
+  torus: svg('<ellipse cx="8" cy="8" rx="6.2" ry="4.4"/><ellipse cx="8" cy="7.6" rx="2.6" ry="1.4"/>'),
   polygon: svg('<path d="M8 2.2l5.2 3.8-2 6.2H4.8l-2-6.2z"/>'), // (a regular polygon, `dec_polygon_tool`)
   rack: svg('<path d="M1.5 12.5h13M1.5 12.5V8.5M14.5 12.5V8.5M1.5 8.5h1.6l.8-3.5h1.8l.8 3.5h1.2l.8-3.5h1.8l.8 3.5h1.2l.8-3.5h1.8l.8 3.5h.4"/>'), // (a bar with straight-sided teeth: the rack, `in_579`)
   txtGT2: `<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><text x="8" y="11.3" font-size="7" font-weight="800" text-anchor="middle" fill="currentColor" font-family="${FONT}">GT2</text></svg>`, // (the pulley's type written in its icon, `in_709`)

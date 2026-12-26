@@ -15654,3 +15654,7 @@ What connector types and standards the Connect tool needs (`q_key_tool`).
 The first set and the scope of the Connect tool (`dec_connect_tool`).
 
 > 3d printing and plastic please, also keep in mind that threaded inserts and screws and other fasteners are already taken care of in fasteners, this is more about joint mating surfaces
+
+## in_3692 — 2026-12-26 — directive
+
+> No this is mostly making solids that would be easy to make from sketches, I was thinking it would make all kinds of solids, that would not be so easy to make like spheres made of polygons, or other types of polygon solids, and, I was also thinking the preview would directly show a solid not a sketch and allow you to type in its attributes. We may need pyramids and cones too

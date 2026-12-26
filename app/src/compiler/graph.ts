@@ -8,6 +8,7 @@ import type { Vec3 } from "../math/vec.ts";
 import { normalize, sub, cross } from "../math/vec.ts";
 import type { Scene, Step } from "../operation/scene.ts";
 import { slashFigure, type SlashData } from "../math/slash.ts";
+import { solidOfParams, solidFaces, solidProblem, placed, isRound } from "../operation/solidshapes.ts";
 import { lookup, figuresOf, figureDepths, isSuppressed, frozenOf, hollowGoesFirst } from "../operation/scene.ts";
 import type { Plane, Part } from "../operation/part.ts";
 import { normalOfPlane, pointOf, loopSteps } from "../operation/part.ts";
@@ -1094,6 +1095,17 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         const data = String(st.params.data ?? "");
         if (!data) { errors[st.id] = "the file this step imported is gone"; break; }
         ops.push({ id: xid, type: "import", data, ...(st.params.brep ? { brep: String(st.params.brep) } : {}), ...(st.params.format ? { format: String(st.params.format) } : {}), name: String(st.params.name ?? ""), ...(st.params.scale !== undefined ? { scale: Number(st.params.scale) } : {}), ...(st.params.place ? { place: String(st.params.place) } : {}), ...(st.params.sx !== undefined || st.params.sy !== undefined || st.params.sz !== undefined ? { shift: [Number(st.params.sx ?? 0), Number(st.params.sy ?? 0), Number(st.params.sz ?? 0)] } : {}), ...(typeof st.params.places === "string" && st.params.places ? { places: (JSON.parse(st.params.places) as { move: number[]; turn?: { angle: number; pivot: number[]; dir: number[] } }[]).map((q) => ({ move: q.move.map(r9), ...(q.turn ? { turn: { angle: r9(q.turn.angle), pivot: q.turn.pivot.map(r9), dir: q.turn.dir.map(r9) } } : {}) })) } : {}), ...(prev ? { target: prev, mode: "new" } : {}) });
+        prev = xid;
+        break;
+      }
+      case "solid": {
+        // a solid of Shape (`dec_solids`): a body of its own beside the ones there. Flat faced ones go to the kernel as their faces, round ones as their sizes
+        const got = solidOfParams(st.params);
+        const why = got ? solidProblem(got.shape, got.sizes) : "this solid cannot be read";
+        if (!got || why) { errors[st.id] = why!; break; }
+        const { shape, sizes, frame } = got;
+        const round = isRound(shape), made = round ? null : solidFaces(shape, sizes), at = made ? placed(made, frame) : [];
+        ops.push({ id: xid, type: "solid", ...(made ? { faces: made.faces.map((face) => face.map((i) => [...at[i]!])) } : { shape, o: [...frame.o], u: [...frame.u], n: [...frame.n], base: sizes.base, height: sizes.height, top: sizes.top, tube: sizes.tube }), ...(prev ? { target: prev } : {}) });
         prev = xid;
         break;
       }

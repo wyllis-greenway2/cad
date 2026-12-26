@@ -562,7 +562,7 @@ function isCopyBody(scene: Scene, ref: Ref): boolean {
   const id = (b ? (scene.parts[b] as { id?: string } | undefined)?.id : undefined) ?? "";
   const step = id.replace(/^x_/, "").replace(/\.\d+$/, "");
   const st = id.startsWith("x_") ? scene.steps.find((x) => x.id === step) : undefined;
-  return st?.type === "import" || st?.type === "importMesh";
+  return st?.type === "solid" || st?.type === "import" || st?.type === "importMesh";
 }
 
 /** The command that moves the face by `v` along its outward normal (a negative `v` pushes it in), or null when that is no size at all. */
