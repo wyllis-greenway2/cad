@@ -4,6 +4,7 @@ import type { CrossSection, Manifold } from "../../../../vendor/manifold/manifol
 import type { KernelFace, KernelOp, KernelResult, Vec } from "../adapter.ts";
 import { meshLibrary } from "./lib.ts";
 import { solidFrom, type Surfaces } from "./solid.ts";
+import { rounded } from "../../../math/rounded.ts";
 import { faceFrame } from "../../../math/sculptface.ts";
 import { unpackShells } from "../../meshkeep.ts";
 
@@ -175,8 +176,9 @@ export function carved(r: KernelResult, index: number, ops: readonly KernelOp[],
         }
         if (!outline.length) throw new Error("the face this sculpting is on is gone");
         const at = { u0: Math.min(...outline.flatMap((q) => q.map((p) => p[0]))), v0: Math.min(...outline.flatMap((q) => q.map((p) => p[1]))) };
-        const sheet = unpackShells(String(op.data))?.[0];
-        if (!sheet) throw new Error("the sculpted face in this step is damaged");
+        const kept = unpackShells(String(op.data))?.[0];
+        if (!kept) throw new Error("the sculpted face in this step is damaged");
+        const sheet = rounded(kept.vertices, kept.triangles); // (what was brushed is kept; its curves are what goes on the body)
         let low = 0, high = 0;
         for (let i = 2; i < sheet.vertices.length; i += 3) { low = Math.min(low, sheet.vertices[i]!); high = Math.max(high, sheet.vertices[i]!); }
         const { CrossSection } = meshLibrary();

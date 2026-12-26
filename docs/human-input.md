@@ -15160,3 +15160,8 @@ Surface clearance: the open group drop-down hides the rest of the menu; its head
 After using Sculpt (`dec_sculpt`, `q_organic_shapes`).
 
 > The modeling tool still doesn't seem like it is following standard tool conventions, can you check it? for example when it is in hand I cannot click the ... menu
+
+## in_3591 — 2026-12-26 — directive
+With a close screenshot of a sculpted face with its triangles shown (`dec_sculpt`, `q_organic_shapes`).
+
+> The surfaces still seem quite rough, can we make the triangles all describe gradual smooth curves?

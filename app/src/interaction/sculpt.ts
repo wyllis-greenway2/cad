@@ -5,6 +5,7 @@ import type { Scene } from "../operation/scene.ts";
 import { bumpCounter, nextId } from "../operation/scene.ts";
 import type { Ref } from "../shared/ref.ts";
 import { DAB_SPACING, beginStroke, buffers, dab, endStroke, pick, sculptMesh, undoStroke, MAX_SCULPT_TRIANGLES, type Brush, type Detail, type Point, type SculptMesh, type Stroke } from "../math/sculptmesh.ts";
+import { rounded } from "../math/rounded.ts";
 import { faceFrame, fromFace, toFace, type FaceFrame } from "../math/sculptface.ts";
 import { packShells, unpackShells } from "./enginefiles.ts";
 
@@ -142,7 +143,8 @@ export function sculpting(s: Scene, answer: Answer | null | undefined, target: T
   return {
     still: frame ? { vertices: Float32Array.from(all.vertices), normals: Float32Array.from(all.normals), triangles: Uint32Array.from(kept) } : null,
     half: Math.max(1, ...[0, 1, 2].map((k) => (hi[k]! - lo[k]!) / 2)),
-    buffers: () => buffers(mesh),
+    // (a face's sheet is drawn with the curves it will have on the body; a whole body as it is, so an imported one loses nothing)
+    buffers: () => { const b = buffers(mesh); return frame ? rounded(b.vertices, b.triangles) : b; },
     pick: (eye, dir) => pick(mesh, eye, dir),
     stroke: () => { end(); beginStroke(mesh); },
     dab(brush, p, radius, strength, detail, mirror) {

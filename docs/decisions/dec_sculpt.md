@@ -3,7 +3,7 @@ id: dec_sculpt
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3565, in_3568, in_3577, in_3578, in_3583, in_3584, in_3590
+human_input: in_3565, in_3568, in_3577, in_3578, in_3583, in_3584, in_3590, in_3591
 date: 2026-12-25
 depends_on:
   - dec_mesh_bodies: a sculpted body is a mesh body; a change to what mesh bodies are changes this
@@ -38,6 +38,10 @@ A right click puts the tool down and keeps what was made, as with other tools (`
 
 It is a tool in hand like the others (`in_3590`): the ⋯ list opens with it, choosing anything else puts it down and keeps what was
 made, and Enter or a right click does the same. Undo and Esc are the brushes' own.
+
+A face's brushed triangles are a control net: what is drawn and what goes on the body is that net rounded onto gradual curves
+(Loop's rules, two levels where it bends, `math/rounded.ts`; `in_3591`). A whole sculpted body is not rounded, so an imported one keeps
+its detail.
 
 Not built: curved faces, brushing over an edge onto the next face, and both a sculpting and a carving on one face.
 
