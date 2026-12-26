@@ -11496,4 +11496,8 @@ Tried the file doctor on real exports (`in_3593`); results in the roadmap. No co
 
 ## Handoff 3164 — 2026-12-26
 
-`in_3607` (`dec_sculpt`, `q_organic_shapes`): the sculpt view lit across sharp edges; it now splits the corners there (`sharpEdged`). Their screenshot's 316 triangles show a build without `evenOut` yet. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.
+Looked into the file doctor on mesh bodies (`in_3607`); findings and a proposal in the roadmap. No code changed; no tests run.
+
+## Handoff 3165 — 2026-12-26
+
+`in_3608` (`dec_sculpt`, `q_organic_shapes`): the sculpt view lit across sharp edges; it now splits the corners there (`sharpEdged`). Their screenshot's 316 triangles show a build without `evenOut` yet. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.

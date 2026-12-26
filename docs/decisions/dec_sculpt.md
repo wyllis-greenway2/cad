@@ -3,7 +3,7 @@ id: dec_sculpt
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3565, in_3568, in_3577, in_3578, in_3583, in_3584, in_3590, in_3591, in_3595, in_3603, in_3606, in_3607
+human_input: in_3565, in_3568, in_3577, in_3578, in_3583, in_3584, in_3590, in_3591, in_3595, in_3603, in_3606, in_3608
 date: 2026-12-25
 depends_on:
   - dec_mesh_bodies: a sculpted body is a mesh body; a change to what mesh bodies are changes this
