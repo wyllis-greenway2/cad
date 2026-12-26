@@ -7026,4 +7026,12 @@ export const VI: Record<string, string> = {
   "at least one cut plane stays in": "phải giữ ít nhất một mặt phẳng cắt",
   "draw on the part, then press Enter to cut": "vẽ lên chi tiết, rồi nhấn Enter để cắt",
   "click on the part": "nhấp vào chi tiết",
+  "Box": "Hộp",
+  "Cylinder": "Hình trụ",
+  "Polygon prism": "Lăng trụ đa giác",
+  "Solids": "Khối",
+  "Sphere": "Hình cầu",
+  "a sphere could not be made there": "không tạo được hình cầu ở đó",
+  "move to set the height and click, or type it": "di chuyển để đặt chiều cao rồi nhấp, hoặc gõ",
+  "nothing is made: the size must be above 0": "không tạo gì: kích thước phải lớn hơn 0",
 };

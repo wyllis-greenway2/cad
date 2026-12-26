@@ -7026,4 +7026,12 @@ export const JA: Record<string, string> = {
   "at least one cut plane stays in": "切断面は1つ以上残します",
   "draw on the part, then press Enter to cut": "部品に線を描き、Enterでカット",
   "click on the part": "部品をクリックしてください",
+  "Box": "直方体",
+  "Cylinder": "円柱",
+  "Polygon prism": "多角柱",
+  "Solids": "立体",
+  "Sphere": "球",
+  "a sphere could not be made there": "そこには球を作れませんでした",
+  "move to set the height and click, or type it": "動かして高さを決めてクリック、または入力",
+  "nothing is made: the size must be above 0": "何も作られません：サイズは 0 より大きくしてください",
 };

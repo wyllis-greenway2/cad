@@ -7026,4 +7026,12 @@ export const ZHTW: Record<string, string> = {
   "at least one cut plane stays in": "至少保留一個切割面",
   "draw on the part, then press Enter to cut": "在零件上畫線，然後按 Enter 切割",
   "click on the part": "請點擊零件",
+  "Box": "長方體",
+  "Cylinder": "圓柱體",
+  "Polygon prism": "多邊形稜柱",
+  "Solids": "實體",
+  "Sphere": "球體",
+  "a sphere could not be made there": "無法在此處建立球體",
+  "move to set the height and click, or type it": "移動設定高度後按一下，或直接輸入",
+  "nothing is made: the size must be above 0": "未建立任何內容：尺寸必須大於 0",
 };

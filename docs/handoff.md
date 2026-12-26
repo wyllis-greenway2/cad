@@ -11714,3 +11714,7 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 ## Handoff 3236 — 2026-12-26
 
 `in_3687` (`dec_slash`): Slash tool built (Shape group and menu): `math/slash.ts` (fit and figure), `interaction/slash.ts`, `ui/slash.ts`, `main.ts`; a `prism` clay move cuts sculpted surfaces. **Run:** typecheck, check_docs, check_i18n, check_words, check_layers. **Not run or opened:** no tests, no page check, so no slash has been made in the app yet.
+
+## Handoff 3237 — 2026-12-26
+
+`in_3689` (`dec_solids`): Shape, Solids (box, cylinder, polygon prism, sphere): `interaction/control/solids.ts`, `Tool.solid`, `Op.solid`. Escape during the height step leaves the drawn outline. **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** no tests or browser: the whole flow is unverified (height following the pointer, cutting inward on a face, the sphere turning, touch); a test that lists the items of Shape is out of date.

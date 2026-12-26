@@ -62,6 +62,8 @@ export interface Op {
   kind: OpKind;
   /** the parts it works on: the lines or circle of a figure, a face of the body, the lines of the body, the body, or the corners of a drawn figure */
   parts: Ref[];
+  /** the extrusion of a solid of Shape (`dec_solids`): its height follows the pointer until a click */
+  solid?: true;
   /** the value typed so far (a string, so "1." and "-" can be typed); empty = use `value` */
   typed: string;
   /** an extrusion that goes its depth each way from the sketch's plane: both halves of its arrow are chosen (`in_3240`) */

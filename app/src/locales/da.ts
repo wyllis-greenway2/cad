@@ -7026,4 +7026,12 @@ export const DA: Record<string, string> = {
   "at least one cut plane stays in": "mindst ét snitplan bliver",
   "draw on the part, then press Enter to cut": "tegn på emnet, og tryk derefter Enter for at skære",
   "click on the part": "klik på emnet",
+  "Box": "Kasse",
+  "Cylinder": "Cylinder",
+  "Polygon prism": "Polygonprisme",
+  "Solids": "Rumlegemer",
+  "Sphere": "Kugle",
+  "a sphere could not be made there": "en kugle kunne ikke laves der",
+  "move to set the height and click, or type it": "flyt for at vælge højden og klik, eller skriv den",
+  "nothing is made: the size must be above 0": "intet er lavet: størrelsen skal være over 0",
 };

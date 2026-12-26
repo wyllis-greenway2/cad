@@ -7026,4 +7026,12 @@ export const SV: Record<string, string> = {
   "at least one cut plane stays in": "minst ett snittplan är kvar",
   "draw on the part, then press Enter to cut": "rita på delen och tryck sedan Enter för att snitta",
   "click on the part": "klicka på delen",
+  "Box": "Rätblock",
+  "Cylinder": "Cylinder",
+  "Polygon prism": "Polygonprisma",
+  "Solids": "Kroppar",
+  "Sphere": "Klot",
+  "a sphere could not be made there": "ett klot kunde inte göras där",
+  "move to set the height and click, or type it": "flytta för att ange höjden och klicka, eller skriv den",
+  "nothing is made: the size must be above 0": "inget görs: storleken måste vara över 0",
 };

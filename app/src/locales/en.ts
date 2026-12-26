@@ -7026,4 +7026,12 @@ export const EN: readonly string[] = [
   "at least one cut plane stays in",
   "draw on the part, then press Enter to cut",
   "click on the part",
+  "Box",
+  "Cylinder",
+  "Polygon prism",
+  "Solids",
+  "Sphere",
+  "a sphere could not be made there",
+  "move to set the height and click, or type it",
+  "nothing is made: the size must be above 0",
 ];

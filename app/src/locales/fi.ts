@@ -7026,4 +7026,12 @@ export const FI: Record<string, string> = {
   "at least one cut plane stays in": "vähintään yksi leikkaustaso jää",
   "draw on the part, then press Enter to cut": "piirrä kappaleeseen ja leikkaa painamalla Enter",
   "click on the part": "napsauta kappaletta",
+  "Box": "Särmiö",
+  "Cylinder": "Lieriö",
+  "Polygon prism": "Monikulmioprisma",
+  "Solids": "Kappaleet",
+  "Sphere": "Pallo",
+  "a sphere could not be made there": "palloa ei voitu tehdä tähän",
+  "move to set the height and click, or type it": "liikuta korkeuden asettamiseksi ja napsauta, tai kirjoita se",
+  "nothing is made: the size must be above 0": "mitään ei tehty: koon on oltava yli 0",
 };

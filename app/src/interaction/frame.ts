@@ -143,6 +143,7 @@ import type { Handle } from "./gizmo.ts";
 import { standIns } from "./standin.ts";
 import { partIndex } from "../operation/partindex.ts";
 import type { StandIn } from "./standin.ts";
+import { SOLID_LABEL } from "./control/solids.ts";
 
 /** A refused change, while it flashes: how far through it is (0 to 1), the constraints it would have broken (red, fading), the ones that tried (they shake), and the parts of the broken ones. */
 export interface FlashFrame { t: number; victims: string[]; culprits: string[]; parts: Ref[]; /** constraints that already held when asked for again: green, fading (`in_1103`) */ green?: string[]; greenParts?: Ref[]; /** constraints that went with a deleted part: their bubbles pop (`in_1168`) */ popped?: string[]; ghosts?: Annotation[] }
@@ -907,7 +908,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     sketchInk: detailedState && detailedState.status === "ok" ? (detailedState.dof === 0 ? settings.theme.sketch.fullyDefined : settings.theme.sketch.underDefined) : null,
     sketchCut: !!s.sketchOn && !s.sketchOn.off,
     unclipped: withUncut(unclippedOf(s), outcome, cutsNow(s)),
-    tool: s.tool ? { kind: s.tool.kind, label: s.partCut ? "Part cutter" : ({ rect: "Rectangle", circle: "Circle", polygon: "Polygon", line: "Line", arc: "Curve", spline: "Spline", cam: "Cam", trim: "Trim", construction: "Construction", gear: "Gear", model: "Model", text: "Text", cutter: "Part cutter" } as const)[s.tool.kind], made: s.tool.made ?? 0, drawing: s.tool.points.length > 0, done: (s.tool.made ?? 0) > 0 && s.tool.points.length === 0, ...(s.tool.model ? { teach: ({ ballbearing: "bearing", keyhub: "keyhole", keyfit: "keyshaft", key: "keyshaft" } as Record<string, string>)[s.tool.model.kind] ?? s.tool.model.kind } : {}), ...(s.tool.gear ? { teach: gearTeach(s.tool.gear) } : {}) } : null,
+    tool: s.tool ? { kind: s.tool.kind, label: s.partCut ? "Part cutter" : s.tool.solid ? SOLID_LABEL[s.tool.solid] : ({ rect: "Rectangle", circle: "Circle", polygon: "Polygon", line: "Line", arc: "Curve", spline: "Spline", cam: "Cam", trim: "Trim", construction: "Construction", gear: "Gear", model: "Model", text: "Text", cutter: "Part cutter" } as const)[s.tool.kind], made: s.tool.made ?? 0, drawing: s.tool.points.length > 0, done: (s.tool.made ?? 0) > 0 && s.tool.points.length === 0, ...(s.tool.model ? { teach: ({ ballbearing: "bearing", keyhub: "keyhole", keyfit: "keyshaft", key: "keyshaft" } as Record<string, string>)[s.tool.model.kind] ?? s.tool.model.kind } : {}), ...(s.tool.gear ? { teach: gearTeach(s.tool.gear) } : {}) } : null,
     cutWire: !!s.op || !!s.repeat,
     fitGhosts: ghosts,
     triangles: s.triangles,

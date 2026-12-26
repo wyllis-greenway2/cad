@@ -7026,4 +7026,12 @@ export const ZH: Record<string, string> = {
   "at least one cut plane stays in": "至少保留一个切割面",
   "draw on the part, then press Enter to cut": "在零件上画线，然后按回车切割",
   "click on the part": "请点击零件",
+  "Box": "长方体",
+  "Cylinder": "圆柱体",
+  "Polygon prism": "多边形棱柱",
+  "Solids": "实体",
+  "Sphere": "球体",
+  "a sphere could not be made there": "无法在此处创建球体",
+  "move to set the height and click, or type it": "移动设定高度后单击，或直接输入",
+  "nothing is made: the size must be above 0": "未创建任何内容：尺寸必须大于 0",
 };

@@ -7026,4 +7026,12 @@ export const HI: Record<string, string> = {
   "at least one cut plane stays in": "कम से कम एक कट तल रहता है",
   "draw on the part, then press Enter to cut": "पुर्ज़े पर रेखा खींचें, फिर काटने के लिए Enter दबाएँ",
   "click on the part": "पुर्ज़े पर क्लिक करें",
+  "Box": "बॉक्स",
+  "Cylinder": "बेलन",
+  "Polygon prism": "बहुभुज प्रिज़्म",
+  "Solids": "ठोस",
+  "Sphere": "गोला",
+  "a sphere could not be made there": "वहाँ गोला नहीं बन सका",
+  "move to set the height and click, or type it": "ऊँचाई तय करने के लिए हिलाएँ और क्लिक करें, या लिखें",
+  "nothing is made: the size must be above 0": "कुछ नहीं बना: आकार 0 से बड़ा होना चाहिए",
 };

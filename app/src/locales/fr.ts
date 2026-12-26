@@ -7026,4 +7026,12 @@ export const FR: Record<string, string> = {
   "at least one cut plane stays in": "au moins un plan de coupe reste",
   "draw on the part, then press Enter to cut": "dessinez sur la pièce, puis Entrée pour couper",
   "click on the part": "cliquez sur la pièce",
+  "Box": "Boîte",
+  "Cylinder": "Cylindre",
+  "Polygon prism": "Prisme polygonal",
+  "Solids": "Solides",
+  "Sphere": "Sphère",
+  "a sphere could not be made there": "impossible de créer une sphère ici",
+  "move to set the height and click, or type it": "déplacez pour régler la hauteur et cliquez, ou saisissez-la",
+  "nothing is made: the size must be above 0": "rien n'est créé : la taille doit dépasser 0",
 };

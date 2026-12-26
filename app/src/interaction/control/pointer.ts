@@ -79,9 +79,14 @@ import { pickMate } from "./matepick.ts";
 import { patternValues } from "../pattern.ts";
 import { constructionCommand } from "../construction.ts";
 import { hasGizmo, hitHandle, moveOffset, handleMiddle } from "../gizmo.ts";
+import { heightAt, SOLID_SAYS } from "./solids.ts";
 
 /** The operations a right click offers (`in_133`), in categories (`in_143`): sketching, constraints, shape, moving and repeating, and delete. The ones that cannot start from the selection are there too, dimmed, with the reason. */
 const LEAVES: { id: string; label: string; icon: string; op?: OpKind; tool?: ToolKind; /** a way of selecting more (`in_257`) */ select?: "fixed" | "similar" | "surface" | "group" | "ungroup" | "combine" | "faces" | "edges" | "vertices" | "paste" | "hard" | "bodies" | "add" | "drag" }[] = [
+  { id: "solid:box", label: "Box", icon: "cube", tool: "rect" },
+  { id: "solid:cylinder", label: "Cylinder", icon: "cylinder", tool: "circle" },
+  { id: "solid:prism", label: "Polygon prism", icon: "prism", tool: "polygon" },
+  { id: "solid:sphere", label: "Sphere", icon: "sphere", tool: "circle" },
   { id: "tool:rect", label: "Rectangle", icon: "rect", tool: "rect" },
   { id: "tool:circle", label: "Circle", icon: "circle", tool: "circle" },
   { id: "tool:polygon", label: "Polygon", icon: "polygon", tool: "polygon" },
@@ -219,7 +224,7 @@ const DRIVES: Group = { id: "drives", label: "Drives", icon: "gearbox", items: [
 const WHEELS: Group = { id: "wheels", label: "Wheels, shafts", icon: "wheel", items: ["model:wheel", "model:wheelcut", "model:keyhole", "model:keyshaft"] };
 const CATEGORIES: { id: string; label: string; icon: string; items: (string | Group)[] }[] = [
   { id: "sketch", label: "Sketch", icon: "sketch", items: ["tool:rect", "tool:circle", "tool:polygon", "tool:line", "tool:arc", "tool:spline", "tool:trim", "tool:construction", "op:offset", "tool:project", TEXT_ID, "op:offsetplane"] },
-  { id: "shape", label: "Shape", icon: "body", items: ["op:pushpull", "op:edge", "op:hollow", "tool:sculpt", "tool:slash", "tool:carve", "op:revolve", "op:loft", "op:sweep", "op:scale", { id: "boolean", label: "Boolean", icon: "union", items: ["combine:add", "combine:subtract", "combine:intersect", "combine:parts"] }, "tool:cutter", { id: "fabricate", label: "Fabricate", icon: "hammer", items: ["tool:fasteners", "op:split", "fit:tool"] }] },
+  { id: "shape", label: "Shape", icon: "body", items: [{ id: "solids", label: "Solids", icon: "cube", items: ["solid:box", "solid:cylinder", "solid:prism", "solid:sphere"] }, "op:pushpull", "op:edge", "op:hollow", "tool:sculpt", "tool:slash", "tool:carve", "op:revolve", "op:loft", "op:sweep", "op:scale", { id: "boolean", label: "Boolean", icon: "union", items: ["combine:add", "combine:subtract", "combine:intersect", "combine:parts"] }, "tool:cutter", { id: "fabricate", label: "Fabricate", icon: "hammer", items: ["tool:fasteners", "op:split", "fit:tool"] }] },
   { id: "mechanisms", label: "Models", icon: "statue", items: [GEARS, BEARINGS_MENU, DRIVES, WHEELS] }, // (grouped by what they are for, `in_2120`: gears, bearings, drives (an engine is one kind), wheels with their hubs, spokes, bores and shafts; a keyed bore or shaft is meshed from the icon on the part, not from here) // (the gears, and the devices made of them, `in_1145`; the gears were in Sketch and the devices in Shape, Fabricate, Models)
   { id: "place", label: "Move", icon: "move", items: ["op:move", "op:rotate", "motion:align", "motion:play", "motion:link", "motion:pivot", "motion:unpivot", "motion:glue", "motion:unglue", MATES_ID, INSERT_ID, SCREW_ID] },
   { id: "repeat", label: "Repeat", icon: "copy", items: ["op:copy", "clipboard:paste", "op:mirror", "op:linear", "op:circular", "repeat:path", "repeat:independent"] },
@@ -455,6 +460,7 @@ const PANE_BUTTON: Record<WorldName, "X" | "Y" | "Z"> = { YZ: "X", XZ: "Y", XY: 
 const isWorldPlane = (sc: Scene, r: Ref): boolean => { const p = sc.parts[r]; return !!p && p.origin === "world" && p.kind === "plane"; };
 
 export function doHover(s: AppState, i: Extract<Intent, { type: "hover" }>, env: Env): AppState {
+  if (s.op?.solid && !s.drag && !s.op.made && s.op.typed === "") { const h = heightAt(s, i.x, i.y, env); return h === null ? s : { ...s, op: { ...s.op, value: h } }; } // (the height of a solid follows the pointer, `dec_solids`)
   const sc = pickedScene(s); // (what is seen: with nothing in hand, the model with its clearances)
   const pv = projector(s.cam, env.w, env.h).view(i.x, i.y);
   // a little pane of another world plane under the pointer lights up and takes the pointer: nothing else is hovered through it (`in_190`)
@@ -831,6 +837,11 @@ function offSketchFace(s: AppState, ref: Ref | undefined, ray: { o: Vec3; d: Vec
 }
 
 export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env: Env): AppState {
+  if (s.op?.solid) { // (the click that sets the height of a solid and makes it)
+    const h = s.op.typed === "" && !s.op.made ? heightAt(s, i.x, i.y, env) ?? s.op.value : null;
+    if (s.op.typed === "" && !s.op.made && !h) return { ...s, session: { ...s.session, message: SOLID_SAYS } };
+    return doApply(h === null ? s : { ...s, op: { ...s.op, value: h } });
+  }
   // the clearance tool: a click picks a face, again on the same place the one behind it, Shift adds or takes out; the model is not touched (`dec_clearance_tool`)
   if (s.fitting) {
     const arrow = gizmoOf(s);

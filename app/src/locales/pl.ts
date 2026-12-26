@@ -7026,4 +7026,12 @@ export const PL: Record<string, string> = {
   "at least one cut plane stays in": "co najmniej jedna płaszczyzna cięcia zostaje",
   "draw on the part, then press Enter to cut": "rysuj na części, potem naciśnij Enter, aby przeciąć",
   "click on the part": "kliknij na część",
+  "Box": "Prostopadłościan",
+  "Cylinder": "Walec",
+  "Polygon prism": "Graniastosłup wielokątny",
+  "Solids": "Bryły",
+  "Sphere": "Kula",
+  "a sphere could not be made there": "nie udało się tu utworzyć kuli",
+  "move to set the height and click, or type it": "porusz, by ustawić wysokość, i kliknij lub wpisz",
+  "nothing is made: the size must be above 0": "nic nie powstało: rozmiar musi być większy od 0",
 };

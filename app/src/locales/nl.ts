@@ -7026,4 +7026,12 @@ export const NL: Record<string, string> = {
   "at least one cut plane stays in": "minstens één snijvlak blijft",
   "draw on the part, then press Enter to cut": "teken op het onderdeel en druk op Enter om te snijden",
   "click on the part": "klik op het onderdeel",
+  "Box": "Blok",
+  "Cylinder": "Cilinder",
+  "Polygon prism": "Veelhoekprisma",
+  "Solids": "Lichamen",
+  "Sphere": "Bol",
+  "a sphere could not be made there": "daar kon geen bol worden gemaakt",
+  "move to set the height and click, or type it": "beweeg om de hoogte te kiezen en klik, of typ die",
+  "nothing is made: the size must be above 0": "niets gemaakt: de maat moet boven 0 zijn",
 };

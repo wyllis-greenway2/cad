@@ -61,6 +61,8 @@ export interface Tool {
   /** the number of edges was carried over from the polygon just made: the next digit typed writes over it, not after it */
   fresh?: true;
   kind: ToolKind;
+  /** a solid of Shape being made with this drawing tool (`dec_solids`): the outline is extruded (a sphere: turned) as soon as it is drawn, and the tool is put away */
+  solid?: "box" | "cylinder" | "prism" | "sphere";
   /** null while armed (waiting for the first click on a surface) */
   plane: Ref | null;
   /** begun on the edge of a body: the hidden sketch behind it is shown and snapped to while this tool is on (`in_211`) */

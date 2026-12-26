@@ -7026,4 +7026,12 @@ export const TR: Record<string, string> = {
   "at least one cut plane stays in": "en az bir kesim düzlemi kalır",
   "draw on the part, then press Enter to cut": "parçanın üzerine çizin, kesmek için Enter'a basın",
   "click on the part": "parçaya tıklayın",
+  "Box": "Kutu",
+  "Cylinder": "Silindir",
+  "Polygon prism": "Çokgen prizma",
+  "Solids": "Katılar",
+  "Sphere": "Küre",
+  "a sphere could not be made there": "orada küre yapılamadı",
+  "move to set the height and click, or type it": "yüksekliği ayarlamak için hareket ettirip tıklayın ya da yazın",
+  "nothing is made: the size must be above 0": "hiçbir şey yapılmadı: boyut 0'dan büyük olmalı",
 };

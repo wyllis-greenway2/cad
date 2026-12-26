@@ -7026,4 +7026,12 @@ export const CS: Record<string, string> = {
   "at least one cut plane stays in": "aspoň jedna rovina řezu zůstává",
   "draw on the part, then press Enter to cut": "kreslete na díl a stiskem Enter řežte",
   "click on the part": "klepněte na díl",
+  "Box": "Kvádr",
+  "Cylinder": "Válec",
+  "Polygon prism": "Mnohoboký hranol",
+  "Solids": "Tělesa",
+  "Sphere": "Koule",
+  "a sphere could not be made there": "kouli tam nešlo vytvořit",
+  "move to set the height and click, or type it": "pohybem nastavte výšku a klikněte, nebo ji napište",
+  "nothing is made: the size must be above 0": "nic nevzniklo: velikost musí být větší než 0",
 };

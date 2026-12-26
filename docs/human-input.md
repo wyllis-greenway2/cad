@@ -15636,3 +15636,11 @@ Proposes a slashing tool (`dec_slash`).
 Answering the proposal in `dec_slash`.
 
 > Build the slash tool
+
+## in_3688 — 2026-12-26 — directive
+
+> Would it be possible to build a section under shape to just directly build a bunch of 3d shapes? kind of like the sketch tool except it instantly goes into 3d? maybe like a cube where it inputs all three dimensions and enter and can be added in the same was as sketching where you click to start one then click to end another (or type and enter) and then click to add last (or type and enter) ? Maybe it could have a few simple tools such as a polygon one where you just enter the surface side count and it makes perfect polygon solids that are available, and maybe cylinders annd spheres etc? what do you think?
+
+## in_3689 — 2026-12-26 — directive
+
+> Build the four solids

@@ -102,6 +102,7 @@ import { TEXT_ID, TEXT_EDIT_ID, TEXT_WORDS } from "../texttool.ts";
 import type { TextState } from "../tools.ts";
 import { groupsOf, membersOf } from "../../operation/groups.ts";
 import { isTouch } from "../../shared/words.ts";
+import { makeSphere, SOLID_SAYS, type Solid } from "./solids.ts";
 
 /** The sketch group (`in_229`): the tools that draw on a plane, and the operations that work in one. Every member follows the group's rules below, so a new tool is added here (the records name every kind, so the compiler asks which group it is in) and gets them all. */
 const IS_SKETCH_TOOL: Record<ToolKind, true> = { rect: true, circle: true, polygon: true, line: true, arc: true, spline: true, cam: true, trim: true, construction: true, gear: true, cutter: true, model: true, text: true };
@@ -344,6 +345,15 @@ const notYet = (text: string): string => {
  */
 const ARC_SHORT = "nothing is made: the radius must be {0} or more";
 export function commitFigure(s: AppState, fin: ReturnType<typeof finish>, clicked = false, guides: readonly Command[] = []): AppState {
+  const solid = s.tool?.solid;
+  if (solid === "sphere") return makeSphere(s);
+  if (solid && fin) { // (the outline is made as any figure, then pulled up at once, `dec_solids`)
+    const drawn = commitFigure({ ...s, tool: { ...s.tool!, solid: undefined } }, fin, clicked, guides);
+    if (!selectionOf(drawn.session).length) return drawn;
+    const pulled = beginOp({ ...drawn, tool: null, snapped: [] }, "extrude", performance.now());
+    if (!pulled.op?.normal) return pulled;
+    return viewOffsetPlane({ ...pulled, op: { ...pulled.op, solid: true }, session: { ...pulled.session, message: SOLID_SAYS } }, pulled.op.normal, performance.now()); // (a view straight at the outline cannot show a height)
+  }
   if (!fin) {
     if (s.tool?.kind === "gear") for (const [fi, txt] of (s.tool.gear?.typed ?? []).entries()) { if (!txt) continue; const c = capGearNumber(s, s.tool, fi, txt, false); if (c) return c; } // (a typed 0 is capped too when Enter is pressed)
     const fix = s.tool?.kind === "gear" ? gearFix(sceneOf(s.session), s.tool) : null; // (the number that spoils it is taken back to the nearest that makes a gear, and flashes, `in_690`)
@@ -1371,6 +1381,11 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     if (set) return { ...closed, tool: editPlanetaryTool(set), op: null };
     const rec = selectionOf(s.session).map((r) => gearOfSelection(sc, r)).find((g) => !!g);
     return rec ? { ...closed, tool: rec.spec.cam ? editCamTool(rec) : editGearTool(rec), op: null } : { ...closed, session: { ...s.session, message: "select a gear first" } };
+  }
+  if (id.startsWith("solid:")) {
+    const solid = id.slice(6) as Solid;
+    const armed = beginTool({ ...closed, tool: null }, solid === "box" ? "rect" : solid === "prism" ? "polygon" : "circle", now, s.menu?.plane ?? null);
+    return armed.tool ? { ...armed, tool: { ...armed.tool, solid } } : armed;
   }
   if (id.startsWith("tool:")) return beginTool(closed, id.slice(5) as ToolKind, now, s.menu?.plane ?? null);
   if (s.repeat && (id === "op:linear" || id === "op:circular") && !s.repeat.op.editStep && !s.repeat.op.editPattern) return doRepeatSwitch(closed, id === "op:linear" ? "linear" : "circular"); // (a repeat that is open changes kind, `in_382`)

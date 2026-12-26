@@ -7026,4 +7026,12 @@ export const KO: Record<string, string> = {
   "at least one cut plane stays in": "절단면은 하나 이상 남습니다",
   "draw on the part, then press Enter to cut": "부품에 선을 그린 다음 Enter로 자릅니다",
   "click on the part": "부품을 클릭하세요",
+  "Box": "직육면체",
+  "Cylinder": "원기둥",
+  "Polygon prism": "각기둥",
+  "Solids": "입체",
+  "Sphere": "구",
+  "a sphere could not be made there": "그곳에는 구를 만들 수 없습니다",
+  "move to set the height and click, or type it": "움직여 높이를 정하고 클릭하거나 입력하세요",
+  "nothing is made: the size must be above 0": "아무것도 만들지 않음: 크기는 0보다 커야 합니다",
 };

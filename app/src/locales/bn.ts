@@ -7026,4 +7026,12 @@ export const BN: Record<string, string> = {
   "at least one cut plane stays in": "অন্তত একটি কাট তল থাকে",
   "draw on the part, then press Enter to cut": "অংশে রেখা আঁকুন, তারপর কাটতে Enter চাপুন",
   "click on the part": "অংশে ক্লিক করুন",
+  "Box": "বাক্স",
+  "Cylinder": "সিলিন্ডার",
+  "Polygon prism": "বহুভুজ প্রিজম",
+  "Solids": "ঘনবস্তু",
+  "Sphere": "গোলক",
+  "a sphere could not be made there": "ওখানে গোলক বানানো গেল না",
+  "move to set the height and click, or type it": "উচ্চতা ঠিক করতে সরিয়ে ক্লিক করুন, বা লিখুন",
+  "nothing is made: the size must be above 0": "কিছু তৈরি হয়নি: মাপ ০-এর বেশি হতে হবে",
 };

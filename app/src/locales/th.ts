@@ -7026,4 +7026,12 @@ export const TH: Record<string, string> = {
   "at least one cut plane stays in": "ต้องเหลือระนาบตัดอย่างน้อยหนึ่ง",
   "draw on the part, then press Enter to cut": "วาดบนชิ้นงาน แล้วกด Enter เพื่อตัด",
   "click on the part": "คลิกบนชิ้นงาน",
+  "Box": "กล่อง",
+  "Cylinder": "ทรงกระบอก",
+  "Polygon prism": "ปริซึมหลายเหลี่ยม",
+  "Solids": "ทรงตัน",
+  "Sphere": "ทรงกลม",
+  "a sphere could not be made there": "สร้างทรงกลมตรงนั้นไม่ได้",
+  "move to set the height and click, or type it": "เลื่อนเพื่อกำหนดความสูงแล้วคลิก หรือพิมพ์",
+  "nothing is made: the size must be above 0": "ไม่มีอะไรถูกสร้าง: ขนาดต้องมากกว่า 0",
 };

@@ -7026,4 +7026,12 @@ export const ID: Record<string, string> = {
   "at least one cut plane stays in": "setidaknya satu bidang potong tetap ada",
   "draw on the part, then press Enter to cut": "gambar pada benda, lalu tekan Enter untuk memotong",
   "click on the part": "klik pada benda",
+  "Box": "Balok",
+  "Cylinder": "Silinder",
+  "Polygon prism": "Prisma poligon",
+  "Solids": "Benda pejal",
+  "Sphere": "Bola",
+  "a sphere could not be made there": "bola tidak dapat dibuat di situ",
+  "move to set the height and click, or type it": "gerakkan untuk mengatur tinggi lalu klik, atau ketik",
+  "nothing is made: the size must be above 0": "tidak ada yang dibuat: ukuran harus di atas 0",
 };
