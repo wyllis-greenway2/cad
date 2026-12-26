@@ -15350,3 +15350,8 @@ After the question about what more would smooth sculpting (`dec_sculpt`, `q_orga
 Answering "Should I build the Shift smoothing and the stronger Smooth brush?" (`dec_sculpt`, `q_organic_shapes`).
 
 > well lets not do key bindings yet, we will consider that later, for now lets just make a much stronger smooth brush
+
+## in_3629 — 2026-12-26 — directive
+Brainstorming the scanner's foundations and how data is captured (`q_photo_to_cad`).
+
+> Should we brainstorm what the foundational pieces of this system are and how they will fit together? For example it seems like in general having something that works outward in is important, because the definitions of the overall shape help inform the placement of all the dependent features. Also what about fundamental data collection methods? Like scanning video under what conditions? how much video and at what angles? Like for example, what if you had a carved panel resting on a table, and all a user did was point the video directly facing it, then took a flashlight and rotated that around at a steep angle to expose every possible shadow glare  mapping? That is an example of great shadow depth variation to expose the shape, but terrible examples of profile mapping because you only have one angle of the camera to the object? So it seems like there are at least two fundamental variables which is camera to object angle map exposure, and light to object angle map exposure? What else might there be? What are some really solid foundational bones you think we should establish before we get lost in the weeds fine tuning details and thresholds?

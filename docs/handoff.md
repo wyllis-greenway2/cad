@@ -11571,3 +11571,8 @@ The file doctor's button and offer on mesh bodies up to 12,000 triangles (`in_36
 ## Handoff 3182 — 2026-12-26
 
 `in_3628` (`dec_sculpt`, `q_organic_shapes`): much stronger Smooth brush (3 to 15 passes a touch by Strength). No key bindings, by their choice. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.
+
+## Handoff 3183 — 2026-12-26
+
+`in_3629`: scanner foundations and capture brainstormed, noted in `q_photo_to_cad` (unreviewed). No code changed. Next: the human's photos of a panel under a moving light, or the scored test set. Run: `check_docs` only.
+
