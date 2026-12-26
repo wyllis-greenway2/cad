@@ -15240,3 +15240,9 @@ Surface clearance: the menu has a Done (or Apply) button.
 With a screenshot of shards on a sculpted cylinder and its project file (`dec_sculpt`, `q_organic_shapes`).
 
 > Super crazy stuff can happen with cylinders resize and sculpting, look at this model
+
+## in_3607 — 2026-12-26 — directive
+
+(to: offering the file doctor on mesh bodies, asked after the AI reported that 15 real exports came in as mesh bodies with no doctor offered)
+
+> Look into mesh bodies

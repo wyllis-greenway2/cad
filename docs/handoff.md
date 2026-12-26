@@ -11493,3 +11493,7 @@ Tried the file doctor on real exports (`in_3593`); results in the roadmap. No co
 ## Handoff 3163 — 2026-12-26
 
 `in_3606` (`dec_sculpt`, `q_organic_shapes`): their file is from build 124b6caa (before clay) with a face-sculpt step; the shards were not reproduced. Fixed what would tear a round wall (long strips, `evenOut`) and clay left floating after a resize. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.
+
+## Handoff 3164 — 2026-12-26
+
+Looked into the file doctor on mesh bodies (`in_3607`); findings and a proposal in the roadmap. No code changed; no tests run.
