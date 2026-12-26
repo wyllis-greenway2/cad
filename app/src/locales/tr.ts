@@ -3516,7 +3516,7 @@ export const TR: Record<string, string> = {
   "More lists": "Diğer listeler",
   "Saved presets": "Kayıtlı ön ayarlar",
   "New preset": "Yeni ön ayar",
-  "A preset keeps every setting on this page under a name. Choosing one shows what would change first. A CAD program's preset sets only what that program has habits for.": "Ön ayar, bu sayfadaki tüm ayarları bir adla saklar. Seçince önce ne değişeceği gösterilir. Bir CAD programının ön ayarı yalnızca onun alışkanlıklarını ayarlar.",
+  "A preset keeps every setting on this page under a name. Choosing one shows what would change first. Default puts every one back as the app comes. A CAD program's preset sets only what that program has habits for.": "Ön ayar, bu sayfadaki tüm ayarları bir adla saklar. Seçince önce ne değişeceği gösterilir. Bir CAD programının ön ayarı yalnızca onun alışkanlıklarını ayarlar. Default her ayarı uygulamanın ilk haline döndürür.",
   "Delete the preset \"{0}\"?": "\"{0}\" ön ayarı silinsin mi?",
   "Every setting on this page is saved under this name.": "Bu sayfadaki tüm ayarlar bu adla kaydedilir.",
   "Rename the preset": "Ön ayarı yeniden adlandır",

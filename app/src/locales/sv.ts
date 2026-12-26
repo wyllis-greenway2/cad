@@ -3516,7 +3516,7 @@ export const SV: Record<string, string> = {
   "More lists": "Fler listor",
   "Saved presets": "Sparade förval",
   "New preset": "Nytt förval",
-  "A preset keeps every setting on this page under a name. Choosing one shows what would change first. A CAD program's preset sets only what that program has habits for.": "Ett förval sparar alla inställningar på sidan under ett namn. När du väljer visas först vad som ändras. Ett CAD-programs förval ställer bara in dess vanor.",
+  "A preset keeps every setting on this page under a name. Choosing one shows what would change first. Default puts every one back as the app comes. A CAD program's preset sets only what that program has habits for.": "Ett förval sparar alla inställningar på sidan under ett namn. När du väljer visas först vad som ändras. Ett CAD-programs förval ställer bara in dess vanor. Default återställer allt så som appen levereras.",
   "Delete the preset \"{0}\"?": "Ta bort förvalet \"{0}\"?",
   "Every setting on this page is saved under this name.": "Alla inställningar på sidan sparas under detta namn.",
   "Rename the preset": "Byt namn på förvalet",

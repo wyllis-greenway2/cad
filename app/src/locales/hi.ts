@@ -3516,7 +3516,7 @@ export const HI: Record<string, string> = {
   "More lists": "और सूचियाँ",
   "Saved presets": "सहेजे गए प्रीसेट",
   "New preset": "नया प्रीसेट",
-  "A preset keeps every setting on this page under a name. Choosing one shows what would change first. A CAD program's preset sets only what that program has habits for.": "प्रीसेट इस पेज की सभी सेटिंग एक नाम से रखता है। चुनने पर पहले बदलाव दिखते हैं। किसी CAD प्रोग्राम का प्रीसेट केवल उसकी आदतें सेट करता है।",
+  "A preset keeps every setting on this page under a name. Choosing one shows what would change first. Default puts every one back as the app comes. A CAD program's preset sets only what that program has habits for.": "प्रीसेट इस पेज की सभी सेटिंग एक नाम से रखता है। चुनने पर पहले बदलाव दिखते हैं। किसी CAD प्रोग्राम का प्रीसेट केवल उसकी आदतें सेट करता है। Default हर सेटिंग को ऐप की मूल स्थिति में लौटाता है।",
   "Delete the preset \"{0}\"?": "प्रीसेट \"{0}\" हटाएँ?",
   "Every setting on this page is saved under this name.": "इस पेज की सभी सेटिंग इस नाम से सहेजी जाती हैं।",
   "Rename the preset": "प्रीसेट का नाम बदलें",

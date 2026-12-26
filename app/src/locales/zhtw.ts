@@ -3516,7 +3516,7 @@ export const ZHTW: Record<string, string> = {
   "More lists": "更多清單",
   "Saved presets": "已儲存的預設組",
   "New preset": "新增預設組",
-  "A preset keeps every setting on this page under a name. Choosing one shows what would change first. A CAD program's preset sets only what that program has habits for.": "預設組以一個名稱儲存本頁的全部設定。選取時會先顯示將變更的內容。CAD 軟體的預設組只設定該軟體的習慣。",
+  "A preset keeps every setting on this page under a name. Choosing one shows what would change first. Default puts every one back as the app comes. A CAD program's preset sets only what that program has habits for.": "預設組以一個名稱儲存本頁的全部設定。選取時會先顯示將變更的內容。CAD 軟體的預設組只設定該軟體的習慣。Default 會把所有設定恢復為應用程式的初始狀態。",
   "Delete the preset \"{0}\"?": "刪除預設組「{0}」？",
   "Every setting on this page is saved under this name.": "本頁的全部設定以此名稱儲存。",
   "Rename the preset": "重新命名預設組",

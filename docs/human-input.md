@@ -15116,3 +15116,7 @@ Answering "Should I extend the stress test to revolves, sweeps, lofts and patter
 Answering "Should I prototype Enhance repeats on your panel first?" (`dec_scan_repeat`).
 
 > Prototype it
+
+## in_3582 — 2026-12-26 — directive
+
+> Putting the settings back to default with the default button at the top doesn't actually seem to default everything? The graphic settings don't seem to go back.

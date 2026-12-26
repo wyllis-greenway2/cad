@@ -3516,7 +3516,7 @@ export const ID: Record<string, string> = {
   "More lists": "Daftar lainnya",
   "Saved presets": "Prasetel tersimpan",
   "New preset": "Prasetel baru",
-  "A preset keeps every setting on this page under a name. Choosing one shows what would change first. A CAD program's preset sets only what that program has habits for.": "Prasetel menyimpan semua pengaturan halaman ini dengan sebuah nama. Saat dipilih, perubahan ditampilkan dulu. Prasetel program CAD hanya mengatur kebiasaannya.",
+  "A preset keeps every setting on this page under a name. Choosing one shows what would change first. Default puts every one back as the app comes. A CAD program's preset sets only what that program has habits for.": "Prasetel menyimpan semua pengaturan halaman ini dengan sebuah nama. Saat dipilih, perubahan ditampilkan dulu. Prasetel program CAD hanya mengatur kebiasaannya. Default mengembalikan semuanya seperti bawaan aplikasi.",
   "Delete the preset \"{0}\"?": "Hapus prasetel \"{0}\"?",
   "Every setting on this page is saved under this name.": "Semua pengaturan halaman ini disimpan dengan nama ini.",
   "Rename the preset": "Ganti nama prasetel",

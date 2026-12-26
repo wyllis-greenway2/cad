@@ -3516,7 +3516,7 @@ export const NL: Record<string, string> = {
   "More lists": "Meer lijsten",
   "Saved presets": "Opgeslagen voorinstellingen",
   "New preset": "Nieuwe voorinstelling",
-  "A preset keeps every setting on this page under a name. Choosing one shows what would change first. A CAD program's preset sets only what that program has habits for.": "Een voorinstelling bewaart alle instellingen van deze pagina onder een naam. Bij kiezen zie je eerst wat er verandert. Die van een CAD-programma zet alleen diens gewoontes.",
+  "A preset keeps every setting on this page under a name. Choosing one shows what would change first. Default puts every one back as the app comes. A CAD program's preset sets only what that program has habits for.": "Een voorinstelling bewaart alle instellingen van deze pagina onder een naam. Bij kiezen zie je eerst wat er verandert. Die van een CAD-programma zet alleen diens gewoontes. Default zet alles terug zoals de app wordt geleverd.",
   "Delete the preset \"{0}\"?": "Voorinstelling \"{0}\" verwijderen?",
   "Every setting on this page is saved under this name.": "Alle instellingen van deze pagina worden onder deze naam opgeslagen.",
   "Rename the preset": "Voorinstelling hernoemen",

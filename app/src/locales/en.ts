@@ -3516,7 +3516,7 @@ export const EN: readonly string[] = [
   "More lists",
   "Saved presets",
   "New preset",
-  "A preset keeps every setting on this page under a name. Choosing one shows what would change first. A CAD program's preset sets only what that program has habits for.",
+  "A preset keeps every setting on this page under a name. Choosing one shows what would change first. Default puts every one back as the app comes. A CAD program's preset sets only what that program has habits for.",
   "Delete the preset \"{0}\"?",
   "Every setting on this page is saved under this name.",
   "Rename the preset",

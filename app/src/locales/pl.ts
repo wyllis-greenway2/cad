@@ -3516,7 +3516,7 @@ export const PL: Record<string, string> = {
   "More lists": "Więcej list",
   "Saved presets": "Zapisane zestawy",
   "New preset": "Nowy zestaw",
-  "A preset keeps every setting on this page under a name. Choosing one shows what would change first. A CAD program's preset sets only what that program has habits for.": "Zestaw przechowuje pod nazwą wszystkie ustawienia z tej strony. Po wybraniu najpierw widać, co się zmieni. Zestaw programu CAD ustawia tylko jego nawyki.",
+  "A preset keeps every setting on this page under a name. Choosing one shows what would change first. Default puts every one back as the app comes. A CAD program's preset sets only what that program has habits for.": "Zestaw przechowuje pod nazwą wszystkie ustawienia z tej strony. Po wybraniu najpierw widać, co się zmieni. Zestaw programu CAD ustawia tylko jego nawyki. Default przywraca wszystko do stanu, w jakim aplikacja jest dostarczana.",
   "Delete the preset \"{0}\"?": "Usunąć zestaw „{0}”?",
   "Every setting on this page is saved under this name.": "Wszystkie ustawienia z tej strony zostaną zapisane pod tą nazwą.",
   "Rename the preset": "Zmień nazwę zestawu",

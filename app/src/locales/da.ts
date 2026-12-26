@@ -3516,7 +3516,7 @@ export const DA: Record<string, string> = {
   "More lists": "Flere lister",
   "Saved presets": "Gemte forvalg",
   "New preset": "Nyt forvalg",
-  "A preset keeps every setting on this page under a name. Choosing one shows what would change first. A CAD program's preset sets only what that program has habits for.": "Et forvalg gemmer alle sidens indstillinger under et navn. Når du vælger, vises først ændringerne. Et CAD-programs forvalg sætter kun dets vaner.",
+  "A preset keeps every setting on this page under a name. Choosing one shows what would change first. Default puts every one back as the app comes. A CAD program's preset sets only what that program has habits for.": "Et forvalg gemmer alle sidens indstillinger under et navn. Når du vælger, vises først ændringerne. Et CAD-programs forvalg sætter kun dets vaner. Default sætter alt tilbage, som appen kommer.",
   "Delete the preset \"{0}\"?": "Slet forvalget \"{0}\"?",
   "Every setting on this page is saved under this name.": "Alle sidens indstillinger gemmes under dette navn.",
   "Rename the preset": "Omdøb forvalget",

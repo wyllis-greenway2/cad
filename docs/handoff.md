@@ -11412,3 +11412,7 @@ Prusa files (`in_3545`). Triangles with their three corners in a line made a clo
 ## Handoff 3143 — 2026-12-26
 
 `in_3581`: `prototypes/enhance-repeats/` built and run on the carved panel; what it learned is in its README. Nothing in app/ changed.
+
+## Handoff 3144 — 2026-12-26
+
+`in_3582`: the Default preset now holds every setting of the page a preset can (`APP_DEFAULTS`, with Show cuts, Axes and planes and Speed check added to `ProfileRest`), so it puts theme, edge lines and the graphics back too; its preview lists each change. Before, it held only what a CAD program has habits for (`dec_settings_profiles`, updated). Language, usage statistics and the saved-file log are left alone. **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** no tests or page checks; profile tests that expect Default to leave the look alone are likely out of date (two test fixtures got the new fields so that they compile).

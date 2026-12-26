@@ -3,7 +3,7 @@
 // never the number system, the decimals, the length format or the look of the model. A profile the person saved holds every setting of the page. TAKING A PROFILE IS NEVER BLIND: `rowsOf` lists each setting that would
 // change, one row each (the keys one row for each group of the Keyboard list), and the person takes the profile with any of the rows left out (`patchOf`). Pure: no DOM, no storage; `main.ts` keeps and sets the values.
 import { AUTO_KINDS, KEY_ACTIONS, KEY_GROUPS, norm, rebind, specText, type Auto, type Keys } from "./preferences.ts";
-import { BUILT_IN_FAMILIES, familyKeys, familySettings, sameKeys, type ProfileRest, type SavedFamily } from "./families.ts";
+import { APP_DEFAULTS, BUILT_IN_FAMILIES, DEFAULT_FAMILY, familyKeys, familySettings, sameKeys, type ProfileRest, type SavedFamily } from "./families.ts";
 import type { NumberKind } from "../shared/units.ts";
 import type { DrawingDefaults } from "../operation/drawing.ts";
 
@@ -28,6 +28,7 @@ const onOff = (b: boolean): string => (b ? "On" : "Off");
 export function targetOf(id: string, usual: Keys, saved: readonly SavedFamily[]): Target | null {
   const keys = familyKeys(id, usual, saved);
   if (!keys) return null;
+  if (id === DEFAULT_FAMILY) return { keys, rest: { ...APP_DEFAULTS, autoConstraints: { ...APP_DEFAULTS.autoConstraints }, drawing: { ...APP_DEFAULTS.drawing } } }; // (Default is every setting back as the app comes, `in_3582`)
   if (BUILT_IN_FAMILIES.some((f) => f.id === id)) { const s = familySettings(id); return { keys, rest: s ? { autoConstraints: s.autoConstraints, detailed: s.detailed, middleButton: s.middleButton, wheelReversed: s.wheelReversed } : {} }; }
   return { keys, rest: saved.find((f) => f.id === id)?.rest ?? {} };
 }
@@ -52,6 +53,9 @@ export function rowsOf(t: Target, now: SettingsValues, keysOnly = false): Row[] 
     if (kind !== now.kind || (kind !== "decimal" && denom !== now.denom)) add("format", "Numbers", "Length format", formatText(now.kind, now.denom), formatText(kind, denom));
     if (r.decimals !== undefined && r.decimals !== now.decimals) add("decimals", "Numbers", "Decimals", now.decimals === null ? "Standard" : String(now.decimals), r.decimals === null ? "Standard" : String(r.decimals));
     if (r.outlines !== undefined && r.outlines !== now.outlines) add("outlines", "View", "Edge lines", now.outlines ? "Show" : "Hide", r.outlines ? "Show" : "Hide");
+    if (r.cuts !== undefined && r.cuts !== now.cuts) add("cuts", "View", "Show cuts", onOff(now.cuts), onOff(r.cuts));
+    if (r.axes !== undefined && r.axes !== now.axes) add("axes", "View", "Axes and planes", now.axes ? "Show" : "Hide", r.axes ? "Show" : "Hide");
+    if (r.speedCheck !== undefined && r.speedCheck !== now.speedCheck) add("speedCheck", "View", "Speed check", onOff(now.speedCheck), onOff(r.speedCheck));
     if (r.detailed !== undefined && r.detailed !== now.detailed) add("detailed", "View", "Detailed display", onOff(now.detailed), onOff(r.detailed));
     if (r.snapSketch !== undefined && r.snapSketch !== now.snapSketch) add("snapSketch", "Sketching", "Snapping", onOff(now.snapSketch), onOff(r.snapSketch));
     if (r.autoConstraints) for (const k of AUTO_KINDS) if (r.autoConstraints[k.id] !== now.autoConstraints[k.id]) add(`auto:${k.id}`, "Constraints made automatically", k.label, onOff(now.autoConstraints[k.id]), onOff(r.autoConstraints[k.id]));
@@ -97,7 +101,7 @@ export function patchOf(t: Target, now: SettingsValues, skip: ReadonlySet<string
   if (has("units")) out.units = r.units!;
   if (has("format")) { out.kind = r.kind ?? now.kind; out.denom = r.denom ?? now.denom; }
   if (has("decimals")) out.decimals = r.decimals!;
-  for (const k of ["outlines", "detailed", "snapSketch", "scrollMode", "panScale", "middleButton", "wheelReversed", "spaceFly", "angle", "mark", "theme", "light", "plain", "zoomToCursor", "gridStep", "step", "drawing"] as const) if (has(k)) (out as Record<string, unknown>)[k] = r[k];
+  for (const k of ["outlines", "detailed", "snapSketch", "scrollMode", "panScale", "middleButton", "wheelReversed", "spaceFly", "angle", "mark", "theme", "light", "plain", "zoomToCursor", "gridStep", "step", "drawing", "cuts", "axes", "speedCheck"] as const) if (has(k)) (out as Record<string, unknown>)[k] = r[k];
   const auto = AUTO_KINDS.filter((k) => has(`auto:${k.id}`));
   if (auto.length) { const a: Auto = { ...now.autoConstraints }; for (const k of auto) a[k.id] = r.autoConstraints![k.id]; out.autoConstraints = a; }
   const groups = rows.filter((x) => x.id.startsWith("keys:")).map((x) => x.id.slice(5));

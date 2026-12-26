@@ -3516,7 +3516,7 @@ export const KO: Record<string, string> = {
   "More lists": "목록 더 보기",
   "Saved presets": "저장한 프리셋",
   "New preset": "새 프리셋",
-  "A preset keeps every setting on this page under a name. Choosing one shows what would change first. A CAD program's preset sets only what that program has habits for.": "프리셋은 이 페이지의 모든 설정을 이름으로 저장합니다. 고르면 바뀔 내용을 먼저 보여 줍니다. CAD 프로그램의 프리셋은 그 프로그램의 습관만 설정합니다.",
+  "A preset keeps every setting on this page under a name. Choosing one shows what would change first. Default puts every one back as the app comes. A CAD program's preset sets only what that program has habits for.": "프리셋은 이 페이지의 모든 설정을 이름으로 저장합니다. 고르면 바뀔 내용을 먼저 보여 줍니다. CAD 프로그램의 프리셋은 그 프로그램의 습관만 설정합니다. Default는 모든 설정을 앱의 처음 상태로 되돌립니다.",
   "Delete the preset \"{0}\"?": "프리셋 \"{0}\"을(를) 삭제할까요?",
   "Every setting on this page is saved under this name.": "이 페이지의 모든 설정을 이 이름으로 저장합니다.",
   "Rename the preset": "프리셋 이름 바꾸기",

@@ -474,7 +474,7 @@ const setLengthFormat = (kind: typeof lengthFormat.kind, denom: typeof lengthFor
   refreshTranslation();
 };
 /** Every setting of the page that a profile can hold, as it is now (`dec_settings_profiles`). */
-const valuesNow = (): SettingsValues => ({ units: units.system, decimals: decimals.places, kind: lengthFormat.kind, denom: lengthFormat.denom, outlines: settings.theme.outlines, detailed: settings.display.detailed, snapSketch: settings.sketch.snapOn, autoConstraints: { ...settings.sketch.autoConstraints }, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, angle: angleFormat.kind, mark: decimalMark.choice, theme: themeChoice, light: settings.view.lightGraphics, plain: settings.view.plainSurfaces, zoomToCursor: settings.input.zoomToCursor, gridStep: settings.grid.stepMm, step: settings.op.stepMm, drawing: { ...drawingDefaults }, keys: settings.input.keys });
+const valuesNow = (): SettingsValues => ({ cuts: settings.display.cuts, axes: settings.display.axes, speedCheck, units: units.system, decimals: decimals.places, kind: lengthFormat.kind, denom: lengthFormat.denom, outlines: settings.theme.outlines, detailed: settings.display.detailed, snapSketch: settings.sketch.snapOn, autoConstraints: { ...settings.sketch.autoConstraints }, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, angle: angleFormat.kind, mark: decimalMark.choice, theme: themeChoice, light: settings.view.lightGraphics, plain: settings.view.plainSurfaces, zoomToCursor: settings.input.zoomToCursor, gridStep: settings.grid.stepMm, step: settings.op.stepMm, drawing: { ...drawingDefaults }, keys: settings.input.keys });
 /**
  * A profile taken (`dec_settings_profiles`, `in_3028`) with the rows in `skip` left as they are: each value it holds that would change, and is not skipped, is set and kept as its own row of the Settings page
  * would set it. `keysOnly`: the keys of the profile and nothing else (the chooser in Keyboard). The profile is marked as the last taken either way; whether the settings are still its is read off them.
@@ -488,6 +488,9 @@ const takeProfile = (id: string, skip: ReadonlySet<string>, keysOnly: boolean): 
   if (p.decimals !== undefined) { decimals.places = p.decimals; webStore.set(DECIMALS_KEY, decimalsToText(p.decimals)); }
   if (p.outlines !== undefined) { settings.theme.outlines = p.outlines; webStore.set(OUTLINE_KEY, p.outlines ? "1" : "0"); view.rebuild(); }
   if (p.detailed !== undefined) setDetailed(p.detailed);
+  if (p.cuts !== undefined) setCuts(p.cuts);
+  if (p.axes !== undefined) setAxes(p.axes);
+  if (p.speedCheck !== undefined) setSpeedCheck(p.speedCheck);
   if (p.snapSketch !== undefined) { settings.sketch.snapOn = p.snapSketch; webStore.set(SNAP_KEY, p.snapSketch ? "1" : "0"); }
   if (p.autoConstraints) { for (const k of AUTO_KINDS) settings.sketch.autoConstraints[k.id] = p.autoConstraints[k.id]; webStore.set(AUTO_KEY, autoToText(settings.sketch.autoConstraints)); }
   if (p.scrollMode !== undefined) { recognizer.setScrollMode(p.scrollMode); webStore.set(SCROLL_KEY, p.scrollMode); }
