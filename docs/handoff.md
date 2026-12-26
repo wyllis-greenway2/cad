@@ -11700,4 +11700,8 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 
 ## Handoff 3214 — 2026-12-26
 
-`in_3661`: closing the exploded view moves the bodies back (`explodeOut`, the picture only). The part cutter preview does use the exploded view (`AppState.exploded`, `explodedOf`); it set it directly and so had no animation: it now opens with it, and Enter (keep) animates back; Escape back to the lines removes the cut, so has nothing to bring together. Both animations wait for the kernel. **Run:** typecheck, check_docs. **Not run:** no tests or browser.
+`in_3661`: a closed loop round several faces showed only the surface inside the part; `planCut` now adds a rim out past the faces. **Run:** typecheck, check_docs. **Not run:** not seen in a browser.
+
+## Handoff 3215 — 2026-12-26
+
+`in_3662`: closing the exploded view moves the bodies back (`explodeOut`, the picture only). The part cutter preview does use the exploded view (`AppState.exploded`, `explodedOf`); it set it directly and so had no animation: it now opens with it, and Enter (keep) animates back; Escape back to the lines removes the cut, so has nothing to bring together. Both animations wait for the kernel. **Run:** typecheck, check_docs. **Not run:** no tests or browser.
