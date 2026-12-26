@@ -29,6 +29,8 @@ New steps (overnight, `in_3487` answer 4; the design is the AI's and not reviewe
 
 A face that a step makes already in pieces (a cut put earlier in the history runs across it) is treated the same: a step made while it was whole takes every piece, a step made on one piece keeps to it, and another number of pieces raises the "?" (`in_3556`; how it is done is the AI's and not reviewed). Not told: the picked piece of such a face removed by a later edit, which can leave a push, projection or sketch on another piece.
 
+With `in_3711` (the AI's, not reviewed): a push or pull on one piece also stores what bounds that piece (`fside`), so it stays on it when the cut is moved or resized; where that no longer says which piece, the step says so or is left out. Steps saved before this, and other references (edges, hollow openings, sketch constraints, mates, round walls), can still land on the other piece.
+
 ## Rationale
 
 Before this the app gave the name to the piece nearest to where the face was, so a later step could move to the other piece after a small change of size, with no message (audit findings 6, 27, 51).
