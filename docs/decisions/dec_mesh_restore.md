@@ -23,6 +23,8 @@ The human asked whether a coarse STL (such as Shapr3D's free export) can be upsc
 
 **On mesh bodies too (`in_3614`):** the doctor is offered on a mesh body of up to 12,000 triangles (not one with crumbs or smoothing set). It is taken only when it comes out a solid; otherwise the part stays the mesh body it is.
 
+A curve is not recognised where one step of it spans far more of the way round than the others, or a sphere where many corners lie flat on one face of it: a flat end read as round made a solid larger than the part with nothing to show it.
+
 ## Rationale
 
 It rescues people from coarse exports and from downloaded models with no source file (a common complaint: "no STEP, not remixable"), it makes imports first-class parts that can be edited, and it is one engine for two features. It runs locally, so it costs the company nothing to give.

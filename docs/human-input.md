@@ -15438,3 +15438,9 @@ Answering "Should I try that snapping rule next?" (`q_photo_to_cad`).
 (The Part cutter.)
 
 > Dear mr Claude, can you please help me work on claude/exciting-ptolemy-rdfums, I am working on the part splitter tool, it is not quite working as intended. It is supposed to help you cut a part into pieces by sketching lines across the surface. It reuses the sketching machinery but it is supposed to have some special stuff to bundle it into the UI correctly. So it uses sketch planes across whatever plane you are sketching on, which normally makes individual sketches, the cut tool is supposed to present this in the UI as one cut, all the sketch lines drawn in a cut operation just belong to that cut, the cut is supposed to have its own name with the edit and hide and exit things like a sketch. The edit is supposed to bring you into the edit mode like you were when you were originally cutting with the tool operation in hand and open, also it is not supposed to auto hide after the loop is complete, and also it should not refer to it a sketch, the bundle is supposed to be reffered to as a cut.
+
+## in_3646 — 2026-12-26 — directive
+
+(asked after the file doctor was tried in the app and touching bodies were fixed)
+
+> can you see if you can go get part files from different programs and test real files?
