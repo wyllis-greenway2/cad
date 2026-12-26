@@ -95,6 +95,8 @@ const compressedKernel = (): Plugin => ({
  * goes and opens its view, so nothing has to be typed on the computer.
  */
 const SCAN_TRIAL = !!process.env.SCAN_TRIAL;
+/** https for the live camera (`CAMERA=1` of `tools/preview.sh` makes the certificate): a browser gives no camera over plain http */
+const https = process.env.SCAN_CERT && process.env.SCAN_KEY ? { cert: readFileSync(process.env.SCAN_CERT), key: readFileSync(process.env.SCAN_KEY) } : undefined;
 const scanFrames = (): Plugin => {
   const jobs = new Map<string, { state: "running" | "done" | "failed"; log: string }>();
   const start = (root: string, name: string): void => {
@@ -157,6 +159,7 @@ const scanFrames = (): Plugin => {
   };
 };
 export default defineConfig({
+  ...(https ? { server: { https }, preview: { https } } : {}),
   optimizeDeps: { exclude: ["harfbuzzjs"] }, // (it finds its WebAssembly beside its own file, which the bundler's packing of a dependency would move)
   plugins: [earlyKernel(), styleVariables(), compressedKernel(), scanFrames()],
   define: { __SCAN_TRIAL__: JSON.stringify(SCAN_TRIAL), __KERNEL__: JSON.stringify(kernelStamp()), __ENGINE__: JSON.stringify(engineStamp()), __BUILD__: JSON.stringify(`${git("git rev-parse --short HEAD")} ${git("git log -1 --format=%cd --date=format:%m-%d_%H:%M")}`) },

@@ -11,7 +11,7 @@ type Grey = { data: Uint8Array; w: number; h: number };
 /** What came of a repeated shape: the copies found, one of them and the combined one, with its outlines (in the box's own pixels, `size` wide and high). */
 export interface ScanRepeat { copies: { box: ScanBox; used: boolean }[]; combined: boolean; count: number; one: Grey; unit: Grey; lines: [number, number][][]; size: [number, number] }
 export type ScanBox = [number, number, number, number];
-export interface ScanSays { choose(): void; /** a trial (`q_photo_to_cad`): a video instead of a photo, the last one again, its points */ video(): void; lastVideo(): void; points(): void; as(what: ScanAs): void; cleanup(level: number): void; detail(value: number): void; dark(value: number): void; /** only this box of the picture is traced (left, top, width, height, its pixels); null: all of it */ area(box: ScanBox | null): void; /** a dab of the eraser, in the picture's pixels */ erase(x: number, y: number, r: number): void; unerase(): void; /** a press on the picture, to leave a copy out or put it back */ press(x: number, y: number): void; make(width: string): void; close(): void }
+export interface ScanSays { choose(): void; /** a trial (`q_photo_to_cad`): a video instead of a photo, the last one again, its points */ video(): void; camera(): void; lastVideo(): void; points(): void; as(what: ScanAs): void; cleanup(level: number): void; detail(value: number): void; dark(value: number): void; /** only this box of the picture is traced (left, top, width, height, its pixels); null: all of it */ area(box: ScanBox | null): void; /** a dab of the eraser, in the picture's pixels */ erase(x: number, y: number, r: number): void; unerase(): void; /** a press on the picture, to leave a copy out or put it back */ press(x: number, y: number): void; make(width: string): void; close(): void }
 export interface ScanShown { picture: HTMLCanvasElement | null; lines: [number, number][][]; note: string | null; as: ScanAs; erased: boolean; area: ScanBox | null; repeat: ScanRepeat | null; /** the video trial, where it is offered */ trial: { last: boolean; points: boolean } | null }
 
 export function createScanPanel(host: HTMLElement, steps: readonly string[], say: ScanSays) {
@@ -28,7 +28,8 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
   const note = noteBox("info");
   const choose = textButton("Choose photo…", { click: () => say.choose() });
   const video = textButton("Choose video…", { click: () => say.video() }); // i18n:ok a trial, not in a release
-  const lastVideo = textButton("Last video", { click: () => say.lastVideo() }); // i18n:ok a trial, not in a release
+  const live = textButton("Scan with camera", { click: () => say.camera() }); // i18n:ok a trial, not in a release
+  const lastVideo = textButton("Last scan", { click: () => say.lastVideo() }); // i18n:ok a trial, not in a release
   const points = textButton("See 3D points", { click: () => say.points() }); // i18n:ok a trial, not in a release
   const dial = document.createElement("input");
   dial.type = "range"; dial.min = "0"; dial.max = String(steps.length - 1); dial.step = "1";
@@ -104,7 +105,7 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
   const widthRow = panelRow(t("Width"), width, unitName("mm"));
   const setUnit = (): void => { widthRow.unit.textContent = unitName("mm"); }; // (the setting may have changed since the panel was built)
   const buttons = panelButtons({ label: "Cancel", click: () => say.close() }, { label: "Make sketch", click: () => say.make(width.value) });
-  card.append(panelTitle(t("Scan part")), note, choose, video, lastVideo, points, kindRow.el, areaPick, areaAll, dialRow.el, detailRow.el, darkRow.el, pair, unerase, widthRow.el, buttons);
+  card.append(panelTitle(t("Scan part")), note, choose, live, video, lastVideo, points, kindRow.el, areaPick, areaAll, dialRow.el, detailRow.el, darkRow.el, pair, unerase, widthRow.el, buttons);
 
   // while the screen is open its keys and pointers are its own: nothing reaches the model
   const onKey = (e: KeyboardEvent): void => {
@@ -120,6 +121,7 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
     setNote(note, v.note);
     view.style.display = v.picture ? "block" : "none";
     video.style.display = v.trial ? "block" : "none";
+    live.style.display = v.trial ? "block" : "none";
     lastVideo.style.display = v.trial?.last ? "block" : "none";
     points.style.display = v.trial?.points ? "block" : "none";
     const art = v.as !== "part", filled = v.as === "filled", ready = !!v.picture && v.lines.length > 0;

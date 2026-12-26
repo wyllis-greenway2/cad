@@ -119,6 +119,8 @@ import { createSplitSize } from "./ui/splitsize.ts";
 import { createCutMark } from "./ui/cutmark.ts";
 import { createScanPanel, type ScanShown, type ScanAs, type ScanBox } from "./ui/scanpanel.ts";
 import { cropPhoto, readPhoto, type Photo } from "./platform/photo.ts";
+import { openCamera } from "./platform/camera.ts";
+import { runScanCamera } from "./ui/scancamera.ts";
 import { pickVideo, videoFrames, sendScan, scanJob, scanTopView, openScanPoints } from "./platform/scan-video.ts";
 import { CLEANUPS, makeScanSketch, makeLineSketch, type ScanResult, type LineResult, type RepeatResult } from "./interaction/scan.ts";
 import { createScanTracer } from "./scan-async.ts";
@@ -908,13 +910,33 @@ async function scanVideoChoose(): Promise<void> {
   scanTell("Opening the video…"); // i18n:ok a trial
   try {
     const got = await videoFrames(file, (i, n) => { if (wanted()) scanTell(`Picking frames: ${i} of ${n}`); }, wanted); // i18n:ok a trial
-    const name = got && (await sendScan(got, (i, n) => { if (wanted()) scanTell(`Sending frames: ${i} of ${n}`); }, wanted)); // i18n:ok a trial
-    if (!name) return;
-    webStore.set(SCAN_LAST_KEY, name);
-    if (wanted()) await scanFollow(name, run);
+    if (got) await scanSend(got, run);
   } catch (e) {
     console.error(e);
     if (wanted()) { scanVideoBusy = false; scanTell("The video could not be read or sent. Try 1080p, and keep the app running on the computer."); } // i18n:ok a trial
+  }
+}
+async function scanSend(got: Parameters<typeof sendScan>[0], run: number): Promise<void> {
+  const wanted = (): boolean => run === scanRun;
+  const name = await sendScan(got, (i, n) => { if (wanted()) scanTell(`Sending pictures: ${i} of ${n}`); }, wanted); // i18n:ok a trial
+  if (!name) return;
+  webStore.set(SCAN_LAST_KEY, name);
+  if (wanted()) await scanFollow(name, run);
+}
+/** The live camera takes the pictures (`ui/scancamera.ts`); they then go the way a video's frames do. */
+async function scanCameraOpen(): Promise<void> {
+  const camera = await openCamera();
+  if (camera === "insecure") return scanTell("The camera needs https. Start the preview with CAMERA=1 and open the https address."); // i18n:ok a trial
+  if (camera === "refused") return scanTell("The camera was not allowed. Allow it for this site in the browser, then press again."); // i18n:ok a trial
+  const size = { duration: 0, width: camera.video.videoWidth, height: camera.video.videoHeight };
+  const shots = await runScanCamera(document.body, camera);
+  if (!shots) return;
+  const run = scanDrop();
+  scanVideoBusy = true;
+  Object.assign(scan, { photo: null, result: null, erased: [], removed: [], area: null, busy: false, as: "part" });
+  try { await scanSend({ frames: shots, meta: size }, run); } catch (e) {
+    console.error(e);
+    if (run === scanRun) { scanVideoBusy = false; scanTell("The pictures could not be sent. Keep the app running on the computer."); } // i18n:ok a trial
   }
 }
 /** Waits for the computer's work on a scan, then puts its picture in the panel. */
@@ -956,6 +978,7 @@ function scanTrace(): void {
 const scanPanel = createScanPanel(document.body, CLEANUPS, {
   choose: () => void scanChoose(),
   video: () => void scanVideoChoose(),
+  camera: () => void scanCameraOpen(),
   lastVideo: () => { const name = webStore.get(SCAN_LAST_KEY); if (name) void scanFollow(name, scanDrop()); },
   points: () => { if (scanPointsOf) openScanPoints(scanPointsOf); },
   as: (what) => { scan.as = what; scanTrace(); },
