@@ -3,7 +3,7 @@ id: dec_sculpt
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3565, in_3568, in_3577, in_3578, in_3583, in_3584, in_3590, in_3591, in_3595, in_3603, in_3606, in_3608, in_3609, in_3611, in_3612, in_3615, in_3616, in_3619, in_3621, in_3627, in_3628, in_3634, in_3641, in_3643, in_3649, in_3652, in_3666, in_3668, in_3669, in_3672
+human_input: in_3565, in_3568, in_3577, in_3578, in_3583, in_3584, in_3590, in_3591, in_3595, in_3603, in_3606, in_3608, in_3609, in_3611, in_3612, in_3615, in_3616, in_3619, in_3621, in_3627, in_3628, in_3634, in_3641, in_3643, in_3649, in_3652, in_3666, in_3668, in_3669, in_3674
 date: 2026-12-25
 depends_on:
   - dec_mesh_bodies: a sculpted body is a mesh body; a change to what mesh bodies are changes this
@@ -97,7 +97,7 @@ A tool for sharp features, which would want triangles bunched, is not built.
 
 No pinching (`in_3666`): the gentle surface the Smooth brush draws toward may bend both ways, and the brush fades out softly to its rim, so a raised stroke beside a sunk one smooths into an S and not a corner.
 
-**No needles, no folds (`in_3672`):** as Sculpt opens, long edges are cut and turned so that no needle triangle is left, and each new corner goes on the exact surface's curve, so a round wall stays round. At the end of a stroke a place folded
+**No needles, no folds (`in_3674`):** as Sculpt opens, long edges are cut and turned so that no needle triangle is left, and each new corner goes on the exact surface's curve, so a round wall stays round. At the end of a stroke a place folded
 back on itself is drawn open (faces more than about 127 degrees apart).
 
 Not built (before clay, kept for the record): curved faces, brushing over an edge onto the next face, and both a sculpting and a carving on one face.

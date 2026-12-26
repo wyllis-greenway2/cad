@@ -15568,6 +15568,16 @@ The video trial has to work in the built copy the owner uses on the phone (`q_ph
 > Do we need BUILD=1 in order to load quickly on phones? I think otherwise it loads in the entire language pacakges every time etc?
 
 ## in_3672 — 2026-12-26 — directive
+(A fault in the exploded view, sent with a screenshot and a model: a block cut into many pieces.)
+
+> If the cut is hidden affter application, then what are all these grey lines I see when I explode the blocks again later with the view settings?
+
+## in_3673 — 2026-12-26 — approval
+Answering "Should I build the 3D step to run on your computer?" (`q_photo_to_cad`).
+
+> Build the 3D step
+
+## in_3674 — 2026-12-26 — directive
 (With screenshots of a folded-in triangle and of a cylinder's surface broken up in Sculpt, and the saved model.)
 
 > Also it is pretty good, but occasionally I get a weird pulled in inverted triangle hole or something like that, see this one. Also when you go into sculpt mode on a cylinder it seems to breakup the cylinder surface really oddly.
