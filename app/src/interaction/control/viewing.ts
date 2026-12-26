@@ -199,9 +199,13 @@ export function advance(s: AppState, now: number): AppState {
   if (s.linkNote) s = s.linkNote.said === undefined ? { ...s, linkNote: { ...s.linkNote, said: now } } : now - s.linkNote.said >= settings.sketch.hiddenStayMs ? { ...s, linkNote: null } : s;
   if (s.sketchEnded && now - s.sketchEnded.said >= settings.sketch.hiddenStayMs) s = { ...s, sketchEnded: null };
   if (s.sketchHid && s.sketchHid.said !== null && now - s.sketchHid.said >= settings.sketch.hiddenStayMs) s = { ...s, sketchHid: null }; // (the notice of a sketch put away has been read, `in_1997`)
-  if (s.explodeIn) { // the bodies coming apart
+  if (s.explodeIn) { // the bodies coming apart (not begun while the kernel is still making them, as for the pieces of a cut)
     const t0 = s.explodeIn.t0 < 0 ? now : s.explodeIn.t0, k = Math.min(1, (now - t0) / settings.view.explodeMs);
-    s = { ...s, explodeIn: k >= 1 ? null : { t0, k: easeInOut(k) } };
+    if (!s.session.outcome.kernel?.stale) s = { ...s, explodeIn: k >= 1 ? null : { t0, k: easeInOut(k) } };
+  }
+  if (s.explodeOut && !s.session.outcome.kernel?.stale) { // and coming back together
+    const t0 = s.explodeOut.t0 < 0 ? now : s.explodeOut.t0, k = Math.min(1, (now - t0) / settings.view.explodeMs);
+    s = { ...s, explodeOut: k >= 1 ? null : { ...s.explodeOut, t0, k: easeInOut(k) } };
   }
   if (s.mixT0 !== null) {
     // the perspective coming in after a straight view was left

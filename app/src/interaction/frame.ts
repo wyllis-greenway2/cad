@@ -1845,11 +1845,12 @@ function bodyTrisOf(sc: Scene, outcome: CompileOutcome, refs: readonly (Ref | un
  * the view is not exploded, when nothing moves at this amount, and while a tool, an operation, a repeat, a sketch or a motion is open (those draw the model where it is).
  */
 function explodedOf(s: AppState, sc: Scene, outcome: CompileOutcome): { matrix: number[]; split: NonNullable<Frame["bodySplit"]>; followers: Frame["followers"]; picked: Ref[] | null; shifts: Record<Ref, Vec3> } | null {
-  if (s.exploded === null || s.op || s.tool || s.repeat || s.sketchOn || s.motion) return null;
-  const bodies = drawnApart(sc, outcome, s.exploded, explodeMoves(s.explodeKept));
+  const out = s.exploded === null ? s.explodeOut : null, amount = s.exploded ?? out?.amount;
+  if (amount === undefined || s.op || s.tool || s.repeat || s.sketchOn || s.motion) return null;
+  const bodies = drawnApart(sc, outcome, amount, out ? out.moves : explodeMoves(s.explodeKept));
   const matrix = (shift: Vec3) => matrixOf({ ...NONE, shift });
   const lit = bodies.filter((b) => s.explodePicks.includes(b.body));
-  const along = s.explodeIn?.k ?? 1; // (on the way out from where they are, just after the view is opened)
+  const along = out ? out.from * (1 - out.k) : s.explodeIn?.k ?? 1; // (on the way out just after the view is opened, on the way back just after it is closed)
   const moved: Frame["followers"] = bodies.filter((b) => Math.hypot(...b.shift) > 1e-9 || lit.includes(b)) /* (a picked one is kept even where it stands, to be lit) */.map((b) => ({ matrix: matrix([b.shift[0] * along, b.shift[1] * along, b.shift[2] * along]), split: b.split }));
   const first = moved[0];
   return first ? { matrix: first.matrix, split: first.split, followers: moved.slice(1), picked: lit.length ? lit.map((b) => b.body) : null, shifts: Object.fromEntries(lit.map((b) => [b.body, b.shift])) } : null;

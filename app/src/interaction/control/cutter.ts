@@ -12,7 +12,7 @@ import { typedLength } from "../../shared/units.ts";
 import type { Session } from "../session.ts";
 import { projector } from "../camera.ts";
 import { settings } from "../../shared/settings.ts";
-import { EXPLODE_ID } from "./assembly.ts";
+import { EXPLODE_ID, goingBack } from "./assembly.ts";
 import { candidatesAt } from "../picking.ts";
 import { planeOf } from "../objects.ts";
 import { spanLoop, hullCut, merged, onSheet, runsTo, toSide, trimmed, across as acrossBox, planeThrough, folded } from "../cutsurface.ts";
@@ -247,7 +247,7 @@ function toggled(s: AppState, seam: Seam & { off: boolean }): AppState {
   const off = seam.off ? was.filter((l) => !seam.lines.includes(l)) : [...was, ...seam.lines];
   if (!seam.off && cutPlanes(s).filter((x) => !x.off).length < 2) return say(s, SAY.last);
   const again = cutterEnter({ ...s, session: held.session, exploded: null, explodeKept: held.kept, explodePicks: [], partCut: { ...s.partCut!, off, preview: null } });
-  return again.partCut?.preview ? again : say(s, again.session.message!);
+  return again.partCut?.preview ? { ...again, explodeIn: null /* (they are apart already) */ } : say(s, again.session.message!);
 }
 
 const boxes = (sc: Scene) => Object.values(sc.parts).flatMap((p) => (p.kind === "body" && p.bbox ? [{ ref: p.ref, box: p.bbox }] : []));
@@ -269,14 +269,14 @@ export function cutterEnter(s: AppState): AppState {
   const amount = settings.assembly.explodeMax / 2, sorted = [...made].sort((a, b) => vol(a) - vol(b)), small = sorted[0], big = sorted[sorted.length - 1];
   const across = big ? dist(big.box.min as Vec3, big.box.max as Vec3) : 0;
   const moves = small && big && small !== big && dist(mid(small), mid(big)) < across * 0.1 ? { [small.ref]: scale(plan.into, -(across * 0.8) / amount) } : {};
-  return ({ ...s, session: { ...clearSelection(session), message: null }, tool: null, menu: null, exploded: amount, explodeKept: { amount, moves }, partCut: { ...s.partCut!, preview: { session: s.session, applied, kept: s.explodeKept } } });
+  return ({ ...s, session: { ...clearSelection(session), message: null }, tool: null, menu: null, exploded: amount, explodeIn: { t0: -1, k: 0 } /* (the pieces come apart as in the exploded view, `doExplode`) */, explodeOut: null, explodeKept: { amount, moves }, partCut: { ...s.partCut!, preview: { session: s.session, applied, kept: s.explodeKept } } });
 }
 
 /** While the cut is shown: Enter keeps it, Escape takes it back to the lines, the view is free, and anything else takes it back first. */
 function previewing(s: AppState, i: Intent, env: Env, inner: (s: AppState, i: Intent, env: Env) => AppState): AppState {
   const held = s.partCut!.preview!;
-  if ((i.type === "typed" && i.key === "Enter") || (i.type === "runAction" && (i.id === "tool:cutter" || i.id === "cutter:apply"))) return { ...s, partCut: null, exploded: null, explodeKept: held.kept, explodePicks: [], menu: null, session: { ...clearSelection(held.applied), message: null } };
-  const back: AppState = { ...s, session: held.session, tool: armTool("line"), exploded: null, explodeKept: held.kept, explodePicks: [], partCut: { ...s.partCut!, preview: null, over: null } }; // (the pen is in hand again, as before the look)
+  if ((i.type === "typed" && i.key === "Enter") || (i.type === "runAction" && (i.id === "tool:cutter" || i.id === "cutter:apply"))) return { ...s, partCut: null, exploded: null, explodeIn: null, explodeOut: goingBack(s), explodeKept: held.kept, explodePicks: [], menu: null, session: { ...clearSelection(held.applied), message: null } };
+  const back: AppState = { ...s, session: held.session, tool: armTool("line"), exploded: null, explodeIn: null, explodeKept: held.kept, explodePicks: [], partCut: { ...s.partCut!, preview: null, over: null } }; // (the pen is in hand again, as before the look)
   if (i.type === "runAction" && (i.id === EXPLODE_ID || i.id === "cutter:back")) return { ...back, session: { ...back.session, message: null } }; // (the bar's way out of an exploded view: back to the lines)
   if (i.type === "escape") return { ...back, session: { ...back.session, message: null } };
   if (i.type === "hover") { const next = inner(s, i, env); return next.partCut ? { ...next, partCut: { ...next.partCut, over: planeAt(s, i.x, i.y, env)?.key ?? null } } : next; }
@@ -472,7 +472,7 @@ export function exitCut(s: AppState): AppState {
     return { ...out, session: { ...back, message: null } };
   }
   const shown = cutterEnter(s);
-  return shown.partCut?.preview ? { ...shown, partCut: null, exploded: null, explodeKept: s.explodeKept, session: { ...clearSelection(shown.partCut.preview.applied), message: null } } : shown;
+  return shown.partCut?.preview ? { ...shown, partCut: null, exploded: null, explodeIn: null, explodeKept: s.explodeKept, session: { ...clearSelection(shown.partCut.preview.applied), message: null } } : shown;
 }
 
 /** The largest piece to start with, mm: a common printer's room. */

@@ -11697,3 +11697,7 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 ## Handoff 3213 — 2026-12-26
 
 `in_3660` (`dec_sketch_body_link`): the Link / Unlink message goes after 6 s and a selected body no longer brings it back; the note for a held side face of a linked body stays (with Unlink). **Run:** typecheck, check_docs. **Not run:** no tests or browser; a test that expects the words on a selected body is out of date.
+
+## Handoff 3214 — 2026-12-26
+
+`in_3661`: closing the exploded view moves the bodies back (`explodeOut`, the picture only). The part cutter preview does use the exploded view (`AppState.exploded`, `explodedOf`); it set it directly and so had no animation: it now opens with it, and Enter (keep) animates back; Escape back to the lines removes the cut, so has nothing to bring together. Both animations wait for the kernel. **Run:** typecheck, check_docs. **Not run:** no tests or browser.

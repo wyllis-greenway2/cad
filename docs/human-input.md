@@ -15512,3 +15512,7 @@ The video trial goes into the app, tried on the owner's own dev server (`q_photo
 ## in_3660 — 2026-12-26 — directive
 
 > Can we have the link to sketch and unlink to sketch button show up after a body is extruded as a timed message that goes away, and then selecting bodies in the future no longer shows these buttons? They can just be found under the history
+
+## in_3661 — 2026-12-26 — directive
+
+> Can we animate closing the explode too? Also the body cut tool is supposed to use the explode tool to preview body cuts but it doesn't animate, is it actually using the explode tool or did it duplicate stuff?
