@@ -15271,3 +15271,7 @@ With a screenshot of a sculpted cylinder whose wall had been pulled in, and its 
 Answering "Should I build it so the sculpture moves with the resized face?" (`dec_sculpt`, `q_organic_shapes`; the other choice was "Trim it instead").
 
 > Move sculpt with face
+
+## in_3613 — 2026-12-26 — directive
+
+> Make seats follow

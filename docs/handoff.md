@@ -11509,3 +11509,7 @@ Looked into the file doctor on mesh bodies (`in_3607`); findings and a proposal 
 ## Handoff 3167 — 2026-12-26
 
 `in_3612` (`dec_sculpt`, `q_organic_shapes`): clay moves with a later `faceExtend`/`faceExtrude`/`cylRadius` (`math/claymove.ts`, applied in `clayed`). Applies to clay steps only, not old face sculpts. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.
+
+## Handoff 3168 — 2026-12-26
+
+`in_3613`: counterbore floors and countersink cones take the clearance of the surface their hole was cut into (`seatOf` in `interaction/fits.ts`; a cone by the sine of its half angle). Nut pocket floors and inserted screw bodies do not move. **Run:** typecheck, check_i18n, check_docs. **Not run:** no tests or browser; to verify that the mesh stays closed at the hole rims.
