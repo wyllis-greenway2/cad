@@ -113,7 +113,7 @@ export function inStages(draw) {
 }
 
 /** The pieces that a seam's points are on: a point where two pieces meet says nothing. `has(piece, p)`: the piece has material at `p`. */
-export function piecesOf(seam, min, pieces, has) {
+export function heldPieces(seam, min, pieces, has) {
   const held = new Set();
   for (const p of seam[0].on) {
     const at = pieces.filter((piece) => has(piece, p.map((x, i) => min[i] + x)));

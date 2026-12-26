@@ -1,7 +1,7 @@
 // The part splitter on a mesh body (`dec_mesh_bodies`, stage 3): the same cuts, joints and dowels as on an exact body (`joints.mjs`; `splitGrid`, `splitDrawn` and `split` in `occt/interpreter.mjs`), made on the triangles.
 import type { Manifold } from "../../../../vendor/manifold/manifold.js";
 import type { KernelOp, Vec } from "../adapter.ts";
-import { flatJoint, roundJoint, placeDowels, strokeCuts, fanOf, inStages, piecesOf, type Cylinder, type Join, type Piece } from "../joints.mjs";
+import { flatJoint, roundJoint, placeDowels, strokeCuts, fanOf, inStages, heldPieces, type Cylinder, type Join, type Piece } from "../joints.mjs";
 import { meshLibrary } from "./lib.ts";
 import { solidFrom, type Surfaces } from "./solid.ts";
 
@@ -94,7 +94,7 @@ export function splitMesh(body: Manifold, op: KernelOp, surfaces: Surfaces): Mes
     first.forEach((x) => x.delete());
     let solids = lumps(whole === body ? body.translate([0, 0, 0]) : whole);
     for (const seam of stopping) {
-      const held = piecesOf(seam, min, solids, has), blades = bladesOf(seam);
+      const held = heldPieces(seam, min, solids, has), blades = bladesOf(seam);
       solids = solids.flatMap((s) => { if (!held.has(s)) return [s]; const next = cutBy(s, blades); if (next === s) return [s]; s.delete(); return lumps(next); });
       blades.forEach((x) => x.delete());
     }

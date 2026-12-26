@@ -15498,3 +15498,8 @@ The scan capture page on a phone (`q_photo_to_cad`).
 (The Part cutter: the preview and its cut planes.)
 
 > There seems to be a problem where it keeps dropping the cutting sketch tool if I go to preview the explode and back, also can we have a button on the bottom that says Preview Cuts, that previews all cuts so you dont have to select the cut icon from the plane if you don't want then in preview it should have the ability to select or deselect the planes that are participating inthe cut, and it should have button to close preview or apply cuts. Also can we make the cut planes selectable like cross section planes where you can click their edges to select the plane?
+
+## in_3658 — 2026-12-26 — directive
+(A fault in the app.)
+
+> Okay there seems to be a problem now where if I load the app, it says loading geometry kernel forever and the world view never loads, it used to load the world view and let you move around while loading in the geometry kernel

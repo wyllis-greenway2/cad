@@ -54,7 +54,7 @@ import { piecesOf, pieceUnder, turnedBack, TURNED_BACK, UNSURE_SKETCH } from "..
 import { piecesWithin } from "../faceoutline.mjs";
 import { pieceSides } from "./piecesides.mjs";
 import { clearNameCaches, turnedAbout, nameFaces, surfacesOf, refOfName, namedEdgeRefs, turnedBackEdge, figureRoles, edgeEnds, edgeRoles, shellRoles, combineRoles, revolveRoles, loftRoles, sweepRoles, sweptRoles, endTangent, creaseOf } from "./facenames.mjs";
-import { flatJoint, roundJoint, placeDowels, strokeCuts, inStages, piecesOf } from "../joints.mjs";
+import { flatJoint, roundJoint, placeDowels, strokeCuts, inStages, heldPieces } from "../joints.mjs";
 import { lumpsOf, lumpAt, lumpOf, lumpsByName, pickedBody, trackBodies, moveMarkers, cameFrom, box as boxOf, quickBox, solidKey, BOX_SLACK, bodyTie } from "./bodies.mjs";
 
 /** The imported solids scaled about the origin by `op.scale` and then placed: `op.place` "center" brings the middle of their box to the origin, "floor" brings the middle of the box to the z axis and the bottom to z = 0 (a part that sits on the build plate). */
@@ -5547,7 +5547,7 @@ function splitDrawn(op, { target, t, b, size, spread }) {
   const [through, stopping] = inStages(op.draw);
   let solids = splitByFaces(t, strokeCuts(through, b.min, long).quads);
   for (const seam of stopping) {
-    const held = piecesOf(seam, b.min, solids, (s, p) => measureVolume(s.clone().intersect(makeBox(p.map((x) => x - 0.02), p.map((x) => x + 0.02)))) > 1e-8);
+    const held = heldPieces(seam, b.min, solids, (s, p) => measureVolume(s.clone().intersect(makeBox(p.map((x) => x - 0.02), p.map((x) => x + 0.02)))) > 1e-8);
     const { quads } = strokeCuts(seam, b.min, long);
     solids = solids.flatMap((s) => (held.has(s) ? splitByFaces(s, quads) : [s]));
   }

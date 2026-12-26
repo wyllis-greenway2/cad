@@ -11684,3 +11684,7 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 ## Handoff 3210 — 2026-12-26
 
 `in_3657`: Part cutter: the pen is kept on the way back from the preview; Preview cuts, Close preview and Apply cuts on the bar; cut planes picked by their edges (`cutPlanes`, `planeAt` in `cutter.ts`), left out in the preview, Delete takes a picked one. **Run:** typecheck, check_docs, check_i18n, check_words. **Not run:** no tests; nothing tried in a browser.
+
+## Handoff 3211 — 2026-12-26
+
+`in_3658`: the app did not start since d546c7bd: that commit imported a second `piecesOf` into `occt/interpreter.mjs`, so the kernel could not load, neither on its thread nor in the page. Renamed `heldPieces`. `npm run typecheck` does not read the `.mjs` files: run `node --check` on one that is changed. **Run:** node --check on every `.mjs` under `app/src`, typecheck, check_docs. **Not run:** the app was not started.
