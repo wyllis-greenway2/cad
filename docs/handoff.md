@@ -11672,3 +11672,8 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 ## Handoff 3207 — 2026-12-26
 
 `in_3654`: a cut ending on a leaning cut stopped short (it was trimmed by one triangle's plane). Now the kernels cut only the pieces its lines are on (`inStages`, `piecesOf` in `joints.mjs`; OCCT and mesh); the preview is trimmed by each face (`trimmed`). **Run:** typecheck, check_docs, check_i18n. **Not run:** no tests; neither kernel path run, on the sent models or otherwise.
+
+## Handoff 3208 — 2026-12-26
+
+`in_3655`: built `prototypes/scan-capture` (private artifact with uploads). **Not opened in a browser.** Next: the owner uploads a scan; fetch it with `list_assets`/`read_asset`, cut the sheets into frames, run camera positions (`pycolmap` installs from pip; record its licence and dependencies in `docs/licenses.md` first). No app code changed. Run: syntax, one asset round trip, `check_docs`.
+

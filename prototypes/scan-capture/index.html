@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scan capture trial</title>
+<meta name="claude:search" content="Choose a video filmed around an object. The page keeps the sharpest frames, spread over the whole video, and uploads them for a 3D scanning trial.">
+<style>
+  :root { --bg: #f4f3ef; --panel: #fff; --ink: #1d1d1b; --soft: #6a6a64; --line: #d8d6ce; --accent: #0a6cff; --warn: #a04800; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #161614; --panel: #222220; --ink: #ecebe5; --soft: #a3a29b; --line: #3a3a36; --accent: #4d97ff; --warn: #ffb347; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; font: 16px/1.45 system-ui, sans-serif; background: var(--bg); color: var(--ink); max-width: 640px; margin-inline: auto; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  ol { padding-left: 20px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+  button, .file { display: block; width: 100%; font: inherit; padding: 12px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel); color: inherit; text-align: center; margin-top: 8px; }
+  .primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .file input { display: none; }
+  button:disabled, .file.off { opacity: .45; }
+  progress { width: 100%; }
+  #status { min-height: 1.45em; }
+  #warn { color: var(--warn); }
+  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 4px; }
+  #grid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 5px; }
+  small { color: var(--soft); }
+  video { position: fixed; left: 0; bottom: 0; width: 2px; height: 2px; opacity: 0.01; pointer-events: none; }
+</style>
+</head>
+<body>
+<h1>Scan capture trial</h1>
+<div class="card">
+  <ol>
+    <li>Put a matt object with some surface detail on a table, with a magazine or newspaper under it.</li>
+    <li>Film slowly all the way round it, low. Then again from higher up. About a minute in all.</li>
+    <li>Keep the whole object in view. Do not move it.</li>
+    <li>Choose the video below, then upload.</li>
+  </ol>
+  <small>Only the chosen frames are uploaded, not the video. They show whatever was behind the object.</small>
+</div>
+<div class="card">
+  <label class="file primary" id="pick">Choose video<input id="file" type="file" accept="video/*"></label>
+  <progress id="bar" value="0" max="1" hidden></progress>
+  <div id="status"></div>
+  <div id="warn"></div>
+  <button id="send" class="primary" hidden>Upload frames</button>
+  <button id="stop" hidden>Stop</button>
+</div>
+<div id="grid"></div>
+<div class="card" id="stored" hidden>
+  <div id="usage"></div>
+  <button id="clear">Delete all uploads</button>
+</div>
+<video id="video" muted playsinline preload="auto"></video>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const FRAMES = 100, TRIES = 3, LONG_SIDE = 1280;
+// Frames go up 16 to a picture (4 by 4), so a whole scan is a few files. Each sheet stays small enough to be fetched in one piece.
+const ACROSS = 4, PER_SHEET = 16, SHEET_BYTES = 4e6;
+const video = $("video");
+let frames = [], sheets = [], meta = null, assets = null, busy = false, stopped = false;
+
+const note = (text) => ($("status").textContent = text);
+const warn = (text) => ($("warn").textContent = text);
+const progress = (v) => { $("bar").hidden = v === null; if (v !== null) $("bar").value = v; };
+function working(on) {
+  busy = on; stopped = false;
+  $("stop").hidden = !on;
+  $("pick").classList.toggle("off", on);
+  $("file").disabled = on;
+  $("send").disabled = $("clear").disabled = on;
+}
+
+const once = (target, event, ms) => new Promise((done, fail) => {
+  const timer = setTimeout(() => finish(fail, new Error("timeout " + event)), ms);
+  const good = () => finish(done), bad = () => finish(fail, new Error("the video could not be read"));
+  function finish(f, v) { clearTimeout(timer); target.removeEventListener(event, good); target.removeEventListener("error", bad); f(v); }
+  target.addEventListener(event, good);
+  target.addEventListener("error", bad);
+});
+
+async function seek(t) {
+  if (Math.abs(video.currentTime - t) < 0.001) return;
+  const done = once(video, "seeked", 8000);
+  video.currentTime = t;
+  await done;
+}
+
+/** How much fine detail a picture has: a blurred frame has little. */
+const small = document.createElement("canvas");
+function sharpness() {
+  const k = 480 / Math.max(video.videoWidth, video.videoHeight);
+  const w = (small.width = Math.round(video.videoWidth * k)), h = (small.height = Math.round(video.videoHeight * k));
+  const g = small.getContext("2d", { willReadFrequently: true });
+  g.drawImage(video, 0, 0, w, h);
+  const d = g.getImageData(0, 0, w, h).data, v = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) v[i] = d[i * 4] * 0.3 + d[i * 4 + 1] * 0.6 + d[i * 4 + 2] * 0.1;
+  let sum = 0, square = 0, n = 0;
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const i = y * w + x, l = 4 * v[i] - v[i - 1] - v[i + 1] - v[i - w] - v[i + w];
+    sum += l; square += l * l; n++;
+  }
+  return square / n - (sum / n) ** 2;
+}
+
+const full = document.createElement("canvas");
+const jpeg = (canvas, quality) => new Promise((done, fail) => canvas.toBlob((b) => (b ? done(b) : fail(new Error("a picture could not be saved"))), "image/jpeg", quality));
+function picture() {
+  const k = Math.min(1, LONG_SIDE / Math.max(video.videoWidth, video.videoHeight));
+  full.width = Math.round(video.videoWidth * k); full.height = Math.round(video.videoHeight * k);
+  full.getContext("2d").drawImage(video, 0, 0, full.width, full.height);
+  return jpeg(full, 0.95);
+}
+
+function clearFrames() {
+  for (const f of frames) URL.revokeObjectURL(f.url);
+  frames = []; sheets = []; meta = null;
+  $("grid").textContent = "";
+  $("send").hidden = true;
+}
+
+$("file").onchange = async (e) => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file || busy) return;
+  clearFrames(); warn(""); working(true); note("Opening the video…"); progress(0);
+  const src = URL.createObjectURL(file);
+  try {
+    const ready = once(video, "loadeddata", 20000);
+    video.src = src;
+    video.load();
+    // some phones only decode once a video has been played
+    video.play().then(() => video.pause(), () => {});
+    await ready;
+    video.pause();
+    if (!Number.isFinite(video.duration)) { const d = once(video, "durationchange", 8000); video.currentTime = 1e9; await d; }
+    const long = video.duration;
+    if (!(long > 0) || !video.videoWidth) throw new Error("the video could not be read");
+    if (long < 15) warn("That is a short video. Two slow loops take about a minute.");
+    const count = Math.min(FRAMES, Math.max(10, Math.floor(long * 4)));
+    meta = { duration: long, width: video.videoWidth, height: video.videoHeight };
+    // the sharpest of a few moments in each slice of the video
+    for (let i = 0; i < count && !stopped; i++) {
+      let best = null;
+      for (let j = 0; j < TRIES; j++) {
+        const t = Math.min(long - 0.05, ((i + (j + 0.5) / TRIES) / count) * long);
+        await seek(Math.max(0, t));
+        const s = sharpness();
+        if (!best || s > best.sharp) best = { t, sharp: s, blob: await picture() };
+      }
+      best.url = URL.createObjectURL(best.blob);
+      frames.push(best);
+      const img = document.createElement("img"); img.src = best.url; img.alt = "";
+      $("grid").append(img);
+      progress((i + 1) / count);
+      note(`Picking frames: ${i + 1} of ${count}`);
+    }
+    if (stopped) { clearFrames(); note("Stopped."); }
+    else {
+      const mb = frames.reduce((s, f) => s + f.blob.size, 0) / 1e6;
+      note(`${frames.length} frames picked, ${mb.toFixed(0)} MB.`);
+      $("send").hidden = !assets;
+      if (!assets) warn("Uploading is not available in this view. Open the page signed in as its owner.");
+    }
+  } catch (err) {
+    console.error(err);
+    note("That video could not be read here. Try another, or filming at 1080p.");
+  }
+  URL.revokeObjectURL(src);
+  video.removeAttribute("src"); video.load();
+  progress(null); working(false);
+};
+
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+async function upload(blob) {
+  for (let tries = 1; ; tries++) {
+    try { return await assets.upload(blob); }
+    catch (err) {
+      if (tries >= 4 || !["rate_limited", "store_unavailable", "upstream_error"].includes(err.code)) throw err;
+      await pause(tries * 4000);
+    }
+  }
+}
+
+/** Up to 16 frames as one picture, left to right and top to bottom. */
+async function sheet(group) {
+  const pictures = await Promise.all(group.map((f) => createImageBitmap(f.blob)));
+  const w = pictures[0].width, h = pictures[0].height;
+  const canvas = document.createElement("canvas");
+  canvas.width = w * ACROSS; canvas.height = h * Math.ceil(group.length / ACROSS);
+  const g = canvas.getContext("2d");
+  pictures.forEach((p, i) => { g.drawImage(p, (i % ACROSS) * w, Math.floor(i / ACROSS) * h, w, h); p.close(); });
+  let blob = null;
+  for (let q = 0.9; q > 0.45; q -= 0.1) { blob = await jpeg(canvas, q); if (blob.size <= SHEET_BYTES) break; }
+  canvas.width = canvas.height = 1; // (a phone has little room for big canvases)
+  return { blob, w, h };
+}
+
+$("send").onclick = async () => {
+  if (busy || !assets) return;
+  warn(""); working(true); progress(0);
+  try {
+    const total = Math.ceil(frames.length / PER_SHEET);
+    for (let i = 0; i < total && !stopped; i++) {
+      // a sheet already sent is not sent again after a stop or a failure
+      if (!sheets[i]) {
+        note(`Uploading: part ${i + 1} of ${total}`);
+        const group = frames.slice(i * PER_SHEET, (i + 1) * PER_SHEET);
+        const { blob, w, h } = await sheet(group);
+        sheets[i] = { id: (await upload(blob)).id, w, h, frames: group.map((f) => ({ t: +f.t.toFixed(3), sharp: Math.round(f.sharp) })) };
+      }
+      progress((i + 1) / total);
+    }
+    if (stopped) note("Stopped. Press Upload to carry on.");
+    else {
+      const list = { kind: "scan", at: new Date().toISOString(), video: meta, across: ACROSS, sheets };
+      await upload(new Blob([JSON.stringify(list)], { type: "application/json" }));
+      note("Uploaded. Tell Claude in the chat that the scan is there.");
+      $("send").hidden = true;
+    }
+  } catch (err) {
+    console.error(err);
+    note("Uploading stopped. Press Upload to try again.");
+    warn(String(err.message || err.code || err));
+  }
+  progress(null); working(false);
+  stored();
+};
+$("stop").onclick = () => { stopped = true; note("Stopping…"); };
+
+async function stored() {
+  if (!assets) return;
+  try {
+    const { usage } = await assets.list();
+    $("stored").hidden = !usage.files;
+    $("usage").textContent = `Uploaded so far: ${usage.files} files, ${(usage.bytes / 1e6).toFixed(0)} of ${(usage.maxBytes / 1e6).toFixed(0)} MB.`;
+  } catch (err) { console.error(err); }
+}
+
+let sure = false;
+$("clear").onclick = async () => {
+  if (busy) return;
+  if (!sure) { sure = true; $("clear").textContent = "Press again to delete them all"; setTimeout(() => { sure = false; $("clear").textContent = "Delete all uploads"; }, 5000); return; }
+  sure = false; $("clear").textContent = "Delete all uploads";
+  working(true); note("Deleting…");
+  try {
+    const { assets: all } = await assets.list();
+    for (let i = 0; i < all.length && !stopped; i++) { await assets.delete(all[i].id); note(`Deleting: ${i + 1} of ${all.length}`); }
+    sheets = [];
+    if (frames.length) $("send").hidden = false;
+    note("Deleted.");
+  } catch (err) { console.error(err); note("Not all could be deleted. Press again."); }
+  working(false);
+  stored();
+};
+
+(async () => {
+  assets = window.claude ? await window.claude.use("assets") : null;
+  if (assets) { if (frames.length && !busy) $("send").hidden = false; warn(""); stored(); }
+})();
+</script>
+</body>
+</html>

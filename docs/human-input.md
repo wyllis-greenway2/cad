@@ -15483,3 +15483,8 @@ Scale setting can wait; what comes next, 3D from video, and trying it from a pho
 (The Part cutter; sent with a screenshot and two models: a cut on one half, ending on a first cut that leans.)
 
 > There seems to be a slight problem where if I join a sketch to another plane sketch, it doesn't actually always join if the joined one is at an angle? However if I cut the not fully joined cut, then cut again, it seems to figure it out and go all the way on the second try?
+
+## in_3655 — 2026-12-26 — approval
+Answering "Should I build the phone capture page for the video trial?" (`q_photo_to_cad`).
+
+> Build the capture page
