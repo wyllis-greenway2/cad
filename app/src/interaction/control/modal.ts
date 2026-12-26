@@ -983,8 +983,7 @@ export function doEscape(s: AppState): AppState {
   }
   if (s.sketchOn && selectionOf(s.session).length) return withSession(s, clearSelection(s.session)); // (a selection in a sketch is let go first; the next Esc leaves the sketch, `constraints-13`)
   if (s.sketchOn) { // (nothing else is open: sketch mode is left, as Exit sketch does, `in_1376`; and it is said, since Esc pressed by habit left the sketch without a word, `in_2691`, question 5 a; `in_2689`, `sw-esc-leaves-the-sketch`)
-    const kid = s.sketchOn.edit?.id ?? s.session.sketchNow?.id ?? null;
-    return { ...s, sketchOn: null, session: { ...s.session, message: `${kid ? sketchLabel(kid, sceneOf(s.session)) : "The sketch"} closed (Esc)` } };
+    return { ...s, sketchOn: null, session: { ...s.session, message: null } }; // (the "Sketch ended" note says it, with the way back, `in_3576`)
   }
   return withSession(s, clearSelection(s.session));
 }

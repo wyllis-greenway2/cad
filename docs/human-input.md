@@ -15087,3 +15087,7 @@ Sent with a screenshot of Repeated shape on the carved panel (`dec_scan_repeat`)
 Surface clearance: chamfer and fillet surfaces take it; no separate clearance bubble or arrow; the dimension bubble says the dimension, the clearance and the total, and the last two open the clearances.
 
 > It seems like you can't add clearance to chamfer or fillet surfaces? this needs clearance too, especially because chamfers are used for screw holes all the time. Also lets try getting rid of the clearance bubble and arrow. Instead lets just use the original dimension bubble, it should show the regular orignal dimension, then clearance value then total, clicking the clearance value or total should bring up the clearance menu.
+
+## in_3576 — 2026-12-26 — directive
+
+> Can we have a little sketch ended, tag note kind of like the sketch is hidden note, and it has a button that says edit sketch, which allows you to go back to editing the sketch?

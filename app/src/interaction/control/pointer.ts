@@ -1113,8 +1113,7 @@ export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env:
   const from = left.op ? { ...left, op: null } : left;
   // a click on a face of a body off the sketch's plane, with no tool or operation in hand, closes the sketch and selects the face as it would outside one (`in_3574`); Shift adds to the selection and stays
   if (!i.shift && offSketchFace(from, cands[0]?.ref, projector(from.cam, env.w, env.h).ray(i.x, i.y))) {
-    const done = doClickSelect({ ...from, sketchOn: null, resume: null }, i, env, cands, refs, pv);
-    return { ...done, session: { ...done.session, message: "Sketch closed: that surface is off its plane" } };
+    return doClickSelect({ ...from, sketchOn: null, resume: null }, i, env, cands, refs, pv);
   }
   return doClickSelect(from, i, env, cands, refs, pv);
 }

@@ -11392,3 +11392,7 @@ Prusa files (`in_3545`). Triangles with their three corners in a line made a clo
 ## Handoff 3138 — 2026-12-26
 
 `in_3575`: curved faces get `fitNames` from the kernel's names (`compiler/body.ts`), for clearance groups only. `ui/fitbubbles.ts` removed. **Shared wiring changed:** a number bubble field may have words before and after it, or no number (`ui/chip.ts`, `interaction/entry.ts`, `ChipHandlers.more`). Not tried in a page (nor on a chamfer), no tests. Checked: typecheck, i18n, words, layers, docs.
+
+## Handoff 3139 — 2026-12-26
+
+`in_3576`: a "Sketch ended" note with an **Edit sketch** button when sketch mode ends by Exit sketch, Esc or a click off its plane (not for an operation or undo; `sketchEnded`). It replaces the Esc message and the click message. Gone after `hiddenStayMs`, or when a tool, operation or list opens. **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** no tests or page checks; a test expecting "closed (Esc)" is out of date.
