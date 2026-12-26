@@ -6936,6 +6936,7 @@ export const HI: Record<string, string> = {
   "Sculpt: stretched": "स्कल्प्ट: खिंचा",
   "What this push does to the sculpting": "यह धकेलना या खींचना स्कल्प्टिंग के साथ क्या करता है",
   "Flatten": "समतल करें",
+  "That is further than the arc can go": "चाप इससे आगे नहीं जा सकता",
   "Slash": "चीरा",
   "Cut: flat": "कट: सपाट",
   "Cut: arc": "कट: चाप",

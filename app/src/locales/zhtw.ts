@@ -6936,6 +6936,7 @@ export const ZHTW: Record<string, string> = {
   "Sculpt: stretched": "雕刻：拉伸",
   "What this push does to the sculpting": "這次推拉對雕刻的影響",
   "Flatten": "壓平",
+  "That is further than the arc can go": "圓弧無法再移動更遠",
   "Slash": "劈切",
   "Cut: flat": "切割：平面",
   "Cut: arc": "切割：圓弧",

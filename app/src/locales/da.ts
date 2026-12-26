@@ -6936,6 +6936,7 @@ export const DA: Record<string, string> = {
   "Sculpt: stretched": "Formning: strakt",
   "What this push does to the sculpting": "Hvad dette skub eller træk gør ved formningen",
   "Flatten": "Udjævn fladt",
+  "That is further than the arc can go": "Længere kan buen ikke gå",
   "Slash": "Hug",
   "Cut: flat": "Snit: fladt",
   "Cut: arc": "Snit: bue",

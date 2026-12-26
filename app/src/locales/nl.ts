@@ -6936,6 +6936,7 @@ export const NL: Record<string, string> = {
   "Sculpt: stretched": "Boetseren: uitgerekt",
   "What this push does to the sculpting": "Wat dit duwen of trekken met het boetseerwerk doet",
   "Flatten": "Afvlakken",
+  "That is further than the arc can go": "Verder kan de boog niet",
   "Slash": "Houw",
   "Cut: flat": "Snede: vlak",
   "Cut: arc": "Snede: boog",

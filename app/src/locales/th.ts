@@ -6936,6 +6936,7 @@ export const TH: Record<string, string> = {
   "Sculpt: stretched": "งานปั้น: ยืด",
   "What this push does to the sculpting": "การดันหรือดึงนี้ทำอะไรกับงานปั้น",
   "Flatten": "ปรับให้แบน",
+  "That is further than the arc can go": "ส่วนโค้งไปไกลกว่านี้ไม่ได้",
   "Slash": "ฟัน",
   "Cut: flat": "ตัด: ระนาบ",
   "Cut: arc": "ตัด: ส่วนโค้ง",

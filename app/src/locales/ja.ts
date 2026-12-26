@@ -6936,6 +6936,7 @@ export const JA: Record<string, string> = {
   "Sculpt: stretched": "スカルプト：伸縮",
   "What this push does to the sculpting": "この押し引きがスカルプトに与える影響",
   "Flatten": "平らにする",
+  "That is further than the arc can go": "円弧はそれ以上動かせません",
   "Slash": "スラッシュ",
   "Cut: flat": "カット: 平面",
   "Cut: arc": "カット: 円弧",

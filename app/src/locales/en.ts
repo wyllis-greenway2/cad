@@ -6936,6 +6936,7 @@ export const EN: readonly string[] = [
   "Sculpt: stretched",
   "What this push does to the sculpting",
   "Flatten",
+  "That is further than the arc can go",
   "Slash",
   "Cut: flat",
   "Cut: arc",

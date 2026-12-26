@@ -37,7 +37,7 @@ const isBoth = (p: Step["params"]): boolean => Number(p.both ?? 0) === 1;
  */
 export function canStayThrough(st: Pick<Step, "type" | "params">): boolean {
   const p = st.params;
-  if (st.type === "extrude") return p.mode === "cut" && p.gear === undefined && p.slantx === undefined && p.slanty === undefined && !p.preview;
+  if (st.type === "extrude") return p.mode === "cut" && p.slash === undefined /* (a slash is as long as it needs to be: nothing to judge, `dec_slash`) */ && p.gear === undefined && p.slantx === undefined && p.slanty === undefined && !p.preview;
   if (st.type === "pushPull") return p.cax === undefined && !p.extend && Number(p.depth ?? 0) < 0;
   return false;
 }

@@ -11754,3 +11754,7 @@ The owner's first video (a mug) failed in the video flow. Reproduced here and tu
 ## Handoff 3246 — 2026-12-26
 
 `in_3697`: Preview cuts button in Split part's window (`ui/splitsize.ts`). **Run:** typecheck, check_docs, check_i18n, check_words. **Not run:** not seen in a browser.
+
+## Handoff 3237 — 2026-12-26
+
+`in_3688` (`dec_slash`): pushing or pulling a slashed face now moves the slash (it made a whole tube before); a slash is no longer asked whether it goes through, so it is worked out once. **Run:** a slash check in the app (flat and arc pulls, a sculpted block slashed twice, a slash on the owner's model), typecheck, check_docs, check_i18n, check_words, check_layers. **Not run:** no tests; a pulled spline face was not tried; old push / pull steps in a saved model stay as they were.

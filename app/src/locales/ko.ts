@@ -6936,6 +6936,7 @@ export const KO: Record<string, string> = {
   "Sculpt: stretched": "조각: 늘림",
   "What this push does to the sculpting": "이 밀기나 당기기가 조각에 하는 일",
   "Flatten": "평평하게",
+  "That is further than the arc can go": "호는 더 멀리 갈 수 없습니다",
   "Slash": "베기",
   "Cut: flat": "절단: 평면",
   "Cut: arc": "절단: 호",

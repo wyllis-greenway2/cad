@@ -6936,6 +6936,7 @@ export const IT: Record<string, string> = {
   "Sculpt: stretched": "Scultura: stirata",
   "What this push does to the sculpting": "Cosa fa questa spinta o trazione alla scultura",
   "Flatten": "Appiattisci",
+  "That is further than the arc can go": "L’arco non può andare oltre",
   "Slash": "Fendente",
   "Cut: flat": "Taglio: piano",
   "Cut: arc": "Taglio: arco",

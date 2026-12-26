@@ -6936,6 +6936,7 @@ export const ZH: Record<string, string> = {
   "Sculpt: stretched": "雕刻：拉伸",
   "What this push does to the sculpting": "此次推拉对雕刻的影响",
   "Flatten": "压平",
+  "That is further than the arc can go": "圆弧无法再移动更远",
   "Slash": "劈切",
   "Cut: flat": "切割：平面",
   "Cut: arc": "切割：圆弧",

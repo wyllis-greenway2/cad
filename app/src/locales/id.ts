@@ -6936,6 +6936,7 @@ export const ID: Record<string, string> = {
   "Sculpt: stretched": "Pahatan: diregangkan",
   "What this push does to the sculpting": "Apa yang dilakukan dorongan atau tarikan ini pada pahatan",
   "Flatten": "Ratakan",
+  "That is further than the arc can go": "Busur tidak bisa sejauh itu",
   "Slash": "Tebas",
   "Cut: flat": "Potong: datar",
   "Cut: arc": "Potong: busur",

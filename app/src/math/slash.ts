@@ -5,7 +5,7 @@ export type P3 = [number, number, number];
 export type SlashKind = "flat" | "arc" | "spline";
 
 /** What a slash is made of, kept in its step so that it can be fitted again: the plane it was drawn on (`o`, `x` to the right, `y` up), the drag on it, the circle `c`, `r` that holds the part, and the choices. */
-export interface SlashData { o: P3; x: P3; y: P3; drag: P2[]; c: P2; r: number; kind: SlashKind; other: boolean }
+export interface SlashData { o: P3; x: P3; y: P3; drag: P2[]; c: P2; r: number; kind: SlashKind; other: boolean; /** how far the cut has been pushed or pulled since: more than 0 leaves more of the part */ offset?: number }
 
 /** The figure that is cut away: its corners, the middle of a side that is an arc, and the Bezier pieces of a side that is a smooth curve (from that side's first corner). */
 export interface SlashFigure { points: P2[]; mids: (P2 | null)[]; curve: { side: number; pieces: P2[][] } | null; /** the same as short straight sides */ ring: P2[] }
@@ -114,6 +114,30 @@ export function bestKind(pts: readonly P2[]): SlashKind {
   return round && Math.abs(round.sweep) < 1.9 * Math.PI && off(pts, round) <= near ? "arc" : "spline";
 }
 
+/** The fit moved `by` to the side `toward` of its middle: a line moved over, a circle made bigger or smaller about its own centre, a curve moved along its normals. Null when a circle would be gone. */
+function moved(f: Fit, by: number, toward: 1 | -1): Fit | null {
+  const left = (w: P2): P2 => mul(unit([-w[1], w[0]]), toward * by);
+  if (f.kind === "flat") { const s = left(sub(f.to, f.from)); return { kind: "flat", from: add(f.from, s), to: add(f.to, s) }; }
+  if (f.kind === "arc") {
+    const radius = f.radius - toward * by * (Math.sign(f.sweep) || 1), at = (t: number): P2 => [f.centre[0] + radius * Math.cos(t), f.centre[1] + radius * Math.sin(t)];
+    return radius > 0.05 ? { ...f, radius, from: at(f.a0), to: at(f.a0 + f.sweep) } : null;
+  }
+  const pieces = f.pieces.map((p): [P2, P2, P2, P2] => {
+    const start = left(sub(p[1], p[0])), end = left(sub(p[3], p[2]));
+    return [add(p[0], start), add(p[1], start), add(p[2], end), add(p[3], end)];
+  });
+  return { kind: "spline", pieces, from: pieces[0]![0], to: pieces[pieces.length - 1]![3] };
+}
+
+/** Which side of the fit's middle the figure lies on: 1 to the left of the way it goes. */
+function sideOf(f: Fit, ring: readonly P2[], r: number): 1 | -1 {
+  let at: P2, way: P2;
+  if (f.kind === "flat") { at = mul(add(f.from, f.to), 0.5); way = sub(f.to, f.from); }
+  else if (f.kind === "arc") { const t = f.a0 + f.sweep / 2, s = Math.sign(f.sweep) || 1; at = [f.centre[0] + f.radius * Math.cos(t), f.centre[1] + f.radius * Math.sin(t)]; way = [-s * Math.sin(t), s * Math.cos(t)]; }
+  else { const p = f.pieces[Math.floor(f.pieces.length / 2)]!; at = p[0]; way = sub(p[1], p[0]); }
+  return within(add(at, mul(unit([-way[1], way[0]]), r * 1e-4)), ring) ? 1 : -1;
+}
+
 function fit(pts: readonly P2[], kind: SlashKind): Fit {
   if (kind === "flat") return line(pts);
   if (kind === "spline") return curve(pts);
@@ -149,9 +173,16 @@ function crosses(ring: readonly P2[]): boolean {
 
 /** The figure cut away by a slash: the side of the fitted line that the part's middle is not on (`other`: the side it is on). Null for a drag too short to say anything, or one that crosses itself. */
 export function slashFigure(d: SlashData): SlashFigure | null {
+  const made = figure(d, null);
+  return made && d.offset ? figure(d, made) : made;
+}
+
+/** The figure of the drag as fitted; `first`, the figure with no offset, says which side is cut away, so that a cut pulled past the part's middle stays on its side. */
+function figure(d: SlashData, first: { side: 1 | -1 } | null): (SlashFigure & { side: 1 | -1 }) | null {
   const pts = inside(d.drag, d.c, d.r);
   if (pts.length < 2 || len(sub(pts[pts.length - 1]!, pts[0]!)) < d.r * 0.01) return null;
-  const f = fit(pts, d.kind);
+  const fitted = fit(pts, d.kind), f = first ? moved(fitted, d.offset!, first.side) : fitted;
+  if (!f) return null;
   // (run on past the part along the way the curve is going at each end)
   let before: P2, after: P2;
   if (f.kind === "arc") {
@@ -171,14 +202,14 @@ export function slashFigure(d: SlashData): SlashFigure | null {
     return Array.from({ length: 49 }, (_, i) => { const t = a + (sweep * i) / 48, m = len(sub(B, d.c)); return [d.c[0] + m * Math.cos(t), d.c[1] + m * Math.sin(t)] as P2; });
   };
   const ringOf = (closing: P2[]): P2[] => [A, ...along, B, ...closing.slice(1, -1)];
-  const ccw = ringOf(round(true)), takeCcw = within(d.c, ccw) === d.other;
+  const ccw = ringOf(round(true)), takeCcw = first ? sideOf(f, ccw, d.r) === first.side : within(d.c, ccw) === d.other;
   const closing = round(takeCcw), ring = takeCcw ? ccw : ringOf(closing);
   if (crosses(ring)) return null;
-  const mid = closing[24]!;
-  if (f.kind === "flat") return { points: [A, B], mids: [null, mid], curve: null, ring };
+  const mid = closing[24]!, side = first ? first.side : sideOf(f, ring, d.r);
+  if (f.kind === "flat") return { points: [A, B], mids: [null, mid], curve: null, ring, side };
   if (f.kind === "arc") {
     const t = f.a0 + f.sweep / 2, m: P2 = [f.centre[0] + f.radius * Math.cos(t), f.centre[1] + f.radius * Math.sin(t)];
-    return { points: [A, f.from, f.to, B], mids: [null, m, null, mid], curve: null, ring };
+    return { points: [A, f.from, f.to, B], mids: [null, m, null, mid], curve: null, ring, side };
   }
-  return { points: [A, f.from, f.to, B], mids: [null, null, null, mid], curve: { side: 1, pieces: f.pieces.map((p) => [sub(p[1], f.from), sub(p[2], f.from), sub(p[3], f.from)]) }, ring };
+  return { points: [A, f.from, f.to, B], mids: [null, null, null, mid], curve: { side: 1, pieces: f.pieces.map((p) => [sub(p[1], f.from), sub(p[2], f.from), sub(p[3], f.from)]) }, ring, side };
 }

@@ -65,6 +65,15 @@ export function slashChoice(s: Scene): { step: string; kind: SlashKind } | null 
   return { step: last.id, kind: (JSON.parse(last.params.slash) as SlashData).kind };
 }
 
+/** A face a slash left, pushed or pulled by `by` (more than 0 out of the part): the slash itself is moved, so a round face stays the arc it was. Null when the face was left by no slash. */
+export function slashPull(s: Scene, face: string | undefined, by: number): Command | null {
+  const step = s.steps.find((x) => face?.startsWith(`x_${x.id}:`) && x.type === "extrude" && typeof x.params.slash === "string");
+  if (!step) return null;
+  const d = JSON.parse(String(step.params.slash)) as SlashData;
+  const made = params({ ...d, offset: (d.offset ?? 0) + by });
+  return made ? { type: "setStepParams", id: step.id, params: { ...made, ...named(made, step.id) } } : { type: "refuse", why: "That is further than the arc can go" };
+}
+
 const NEXT: Record<SlashKind, SlashKind> = { flat: "arc", arc: "spline", spline: "flat" };
 
 /** The newest slash fitted as the next kind, or taking the other side. */

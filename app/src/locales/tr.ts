@@ -6936,6 +6936,7 @@ export const TR: Record<string, string> = {
   "Sculpt: stretched": "Yontma: esnetildi",
   "What this push does to the sculpting": "Bu itme veya çekmenin yontmaya etkisi",
   "Flatten": "Düzleştir",
+  "That is further than the arc can go": "Yay daha ileri gidemez",
   "Slash": "Biçme",
   "Cut: flat": "Kesim: düz",
   "Cut: arc": "Kesim: yay",

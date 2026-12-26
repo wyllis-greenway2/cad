@@ -6936,6 +6936,7 @@ export const CS: Record<string, string> = {
   "Sculpt: stretched": "Tvarování: nataženo",
   "What this push does to the sculpting": "Co toto zatlačení nebo vytažení udělá s tvarováním",
   "Flatten": "Zarovnat",
+  "That is further than the arc can go": "Dál už oblouk jít nemůže",
   "Slash": "Seknutí",
   "Cut: flat": "Řez: rovný",
   "Cut: arc": "Řez: oblouk",

@@ -3,7 +3,7 @@ id: dec_slash
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3686, in_3687
+human_input: in_3686, in_3687, in_3688
 date: 2026-12-26
 depends_on:
 alternative_to:
@@ -16,6 +16,8 @@ One tool, **Slash**. A drag across the view cuts straight through along the line
 - A drag that stops inside the part is carried on until it is out.
 - The piece removed is the one away from the middle of the part (judged from the part, not the screen). **Other side** takes the other one.
 - Each slash is its own History step on the real solid: a flat slash leaves a flat face, an arc a round one. Sculpted surfaces are cut by the same shape.
+- Pushing or pulling a face a slash left moves the slash itself (a round face stays the arc it was); it does not add a push / pull step, and it cannot give back more than the part had before the slash.
+- A slash is never asked whether it goes all the way through; it is always long enough.
 
 In the code the step is an extrude that cuts, both ways, of a figure it keeps (`math/slash.ts`, `interaction/slash.ts`), with the drag kept in the step so it can be fitted again. The swap of sides was proposed as tapping the other piece and built as a button.
 
