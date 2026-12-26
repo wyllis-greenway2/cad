@@ -15211,3 +15211,8 @@ With three screenshots and a project file of a sculpted block (`dec_sculpt`, `q_
 (Answering "Should I build the flat-face version first, using the real sketch tools?")
 
 > Build flat faces first
+
+## in_3601 — 2026-12-26 — preference
+On the Enhance repeats prototype (`dec_scan_repeat`).
+
+> How can we make it faster and simpler? maybe all we need is a few examples of a pattern, maybe between 3 to 10 (or number you think?) and anymore is a waste of time, we establish a perfected pattern of whatever that is and then apply it to anything that matches that patter? similar to how we do with holes for circles?
