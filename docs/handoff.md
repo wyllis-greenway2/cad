@@ -11815,3 +11815,6 @@ Built the first Connect slice, a lip on two rim faces (`dec_connect_tool`): `int
 
 **Repair mesh in the body operations (`in_3712`).** Shape ring, bandaid icon (`mesh:repair`, `repairTarget` in `interaction/doctormesh.ts`); a keyboard action of the same name; the History row's button takes the same icon and words. Dimmed with the reason when the doctor cannot be used. The preview bar no longer says "already fine" when some surfaces were not made out. Checked by typecheck, check_i18n, check_words, check_layers and check_docs. No tests run and not tried in the browser.
 
+## Handoff 3262 — 2026-12-26
+
+`in_3713` (`dec_smooth_cage`): the owner wants the cage in the app; answered how it would fit and asked about the first version. Nothing built in `app/`. **Run:** check_docs. **Not run:** no tests.
