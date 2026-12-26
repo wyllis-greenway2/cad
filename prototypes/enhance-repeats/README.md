@@ -1,6 +1,6 @@
 # Enhance repeats (throwaway, `dec_scan_repeat`)
 
-Open `index.html`, choose a picture. It takes minutes; the slider and the presses are instant afterwards.
+Open `index.html`, choose a picture. It takes under a minute on 4 cores; the slider and the presses are instant afterwards.
 
 **Meant to learn:** can a whole-picture filter find repeated shapes by itself, rebuild each from its copies and put it in place of them?
 
@@ -11,5 +11,6 @@ Open `index.html`, choose a picture. It takes minutes; the slider and the presse
 - Needed, each found by a failure: detail all over the box (straight edges "repeat" everywhere); close matches only; the shared shape must
   keep over 0.75 of its copies' detail; every starting point tried (stopping early never reached the flowers). The bad groups score 0.75 and
   the good flower about 0.79, so that limit does not separate them safely.
-- About 5 minutes for 860 x 1290 in headless Chromium: far too slow for the app.
+- Speed, same picture, headless Chromium, 4 cores: 320 s at first; 95 s after writing the contrast step as plain loops (it was a third of
+  the time) and searching a smaller picture first; 42 s with one thread per core. 31 places instead of 32, the same three shapes.
 - Only two box sizes; no rotation or mirrored copies; the result is a picture, not yet outlines.

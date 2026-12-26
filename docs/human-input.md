@@ -15165,3 +15165,8 @@ After using Sculpt (`dec_sculpt`, `q_organic_shapes`).
 With a close screenshot of a sculpted face with its triangles shown (`dec_sculpt`, `q_organic_shapes`).
 
 > The surfaces still seem quite rough, can we make the triangles all describe gradual smooth curves?
+
+## in_3592 — 2026-12-26 — approval
+Answering "Should I measure and speed up the prototype first?" (`dec_scan_repeat`).
+
+> Speed it up first

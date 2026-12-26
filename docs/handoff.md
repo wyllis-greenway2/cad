@@ -11453,3 +11453,7 @@ File doctor rework (`in_3586`, `dec_doctor_agree`): surfaces and corners solved 
 ## Handoff 3153 — 2026-12-26
 
 `in_3591` (`dec_sculpt`, `q_organic_shapes`): sculpted faces are rounded onto smooth curves, in the preview and on the body (`math/rounded.ts`); older sculpts get it too. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.
+
+## Handoff 3154 — 2026-12-26
+
+`in_3592`: `prototypes/enhance-repeats/` from 320 s to 42 s on the carved panel (numbers in its README). Nothing in app/ changed.
