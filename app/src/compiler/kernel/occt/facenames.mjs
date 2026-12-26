@@ -416,6 +416,7 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies, copies, 
   const ranks = () => new Map(faces.map((f, i) => ({ f, i })).filter((x) => given[x.i] === null || remade.has(x.i)).sort((a, b) => { const ka = key(a.f), kb = key(b.f); for (let k = 0; k < ka.length; k++) if (ka[k] !== kb[k]) return ka[k] - kb[k]; return 0; }).map((x, r) => [x.i, r]));
   let preRank = null;
   const used = new Map(); // role index -> how many faces it has named
+  const born = new Map(); // flat role index -> the faces named after it, when the step makes its face in pieces
   const namedBy = new Map(); // role -> how many faces have its name (a round face the kernel made of two halves is two faces of one role: the second is `#1`; two roles can have one name, two arcs of one side)
   const give = (i, role) => { const n = namedBy.get(role) ?? 0; namedBy.set(role, n + 1); given[i] = `${opId}:${role}${n ? `#${n}` : ""}`; return n; };
   // (the roles of the second round, `alsoRank`, came after files were made that name their faces by rank: the ranks are those there were before them, worked out between the two rounds)
@@ -466,7 +467,8 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies, copies, 
         }
         if ((r.kind === "cyl") !== (f.kind === "cyl")) return;
         if (f.kind === "cyl") { if (!sameCyl(f, r)) return; }
-        else if (used.has(k) || Math.abs(Math.abs(dot(f.n, r.n)) - 1) > 1e-6 || Math.abs(dot(r.n, [r.c[0] - f.c[0], r.c[1] - f.c[1], r.c[2] - f.c[2]])) > tol) return;
+        // (a role with a box names every piece of its face, and only what reaches into that box; one without names one face)
+        else if ((r.span ? !reaches(r.span, f) : used.has(k)) || Math.abs(Math.abs(dot(f.n, r.n)) - 1) > 1e-6 || Math.abs(dot(r.n, [r.c[0] - f.c[0], r.c[1] - f.c[1], r.c[2] - f.c[2]])) > tol) return;
         else if (r.way && dot(f.n, r.n) < 0) return; // (the face looks the way the role says, `combineRoles`)
         else if (r.lo && ![0, 1, 2].every((q) => f.lo[q] <= r.hi[q] + tol && f.hi[q] >= r.lo[q] - tol)) return;
         const g = Math.hypot(r.c[0] - f.c[0], r.c[1] - f.c[1], r.c[2] - f.c[2]);
@@ -477,7 +479,11 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies, copies, 
         if (g < gap) { gap = g; best = k; twins.length = 0; }
       });
       if (best !== null) {
-        const n = used.get(best) ?? 0; used.set(best, n + 1); give(i, roles[best].role);
+        const n = used.get(best) ?? 0; used.set(best, n + 1);
+        const pieces = born.get(best);
+        // (`^k`, not `#k`: an edge's name ends in `#k` for its place among the edges of the same two faces)
+        if (pieces) given[i] = `${opId}:${roles[best].role}^${pieces.length}`; else give(i, roles[best].role);
+        if (roles[best].span) born.set(best, [...(pieces ?? []), i]);
         if (twins.length && !roles[best].kind && !n) { for (const k of twins) used.set(k, (used.get(k) ?? 0) + 1); alsoOf.set(given[i], twins.map((k) => `${opId}:${roles[k].role}`)); }
       }
     }
@@ -645,6 +651,9 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies, copies, 
     given[j] = m.name; given[i] = back;
   }
   const split = splitRecord(old, faces, given, splitFrom ?? prev?.byHash, carries, opId, tol, copies);
+  // a face the step made in pieces (a cut put earlier in the history runs across it): each piece is told so, as of a face divided later (`dec_split_face_both_pieces`), so a step made while it was whole takes
+  // every piece. The count is in the mark: another count is another cutting of the face (`piecesOf`).
+  for (const list of born.values()) if (list.length > 1) for (const i of list) split.set(given[i], [...(split.get(given[i]) ?? []), [given[list[0]], `${opId.split("~was~")[0]}/${list.length}`]]);
   const names = faces.map((f, i) => ({ ...bodySaid(f), ...(split.has(given[i]) ? { split: split.get(given[i]) } : {}), ...(cutFrom.has(given[i]) ? { cutFrom: cutFrom.get(given[i]) } : {}), ...(spotsOf.has(given[i]) ? { spots: spotsOf.get(given[i]) } : {}), ...(f.kind === "cyl" ? { name: given[i], kind: "cyl", n: f.n, c: f.c, o: f.o, r: f.r, lo: f.lo, hi: f.hi } : f.kind === "surf" ? { name: given[i], kind: "surf", type: f.type, n: f.n, c: f.c, lo: f.lo, hi: f.hi, ...(f.quick ? { quick: true } : {}) } : { name: given[i], n: f.n, c: f.c, ...(f.lo && f.hi ? { lo: f.lo, hi: f.hi } : {}), ...(f.over ? { over: true } : {}) }), ...(alsoOf.has(given[i]) ? { also: alsoOf.get(given[i]) } : {}) }));
   // the edge names are worked out when somebody asks (the next step that names an edge, or the answer): most steps are followed by one that does not, and each takes a look at every face's edges
   let edges = null;
@@ -1143,8 +1152,12 @@ function circleOf(a, b, c) {
  * cap and one side for each straight edge of the sketch. A side is `side:<the id of the sketch edge>` (the sketch op's `sides`, one for each corner: the line that runs from it to the next), so it is the same face when
  * the sketch's other sides change or sides are added; it lies on the plane through the edge along the extrusion. Only the main figure's caps are named (`start`, `end`). Plain planes (`n`, `c`, `role`) for `nameFaces` to
  * find among the new faces. Nothing is returned when the sketch does not say its sides or has not as many edges as sides.
+ *
+ * Each flat role says the box its face lies in (`span`: the side's rectangle, or the profile at that end), so a face left on the same plane beside it (of an earlier cut flush with this figure) is not named as
+ * the figure's (`nameFaces`). `past`: how far the tool may go past the figure along the extrusion, either way (a cut kept through, `dec_feature_through_cut`). `ways`: every depth the
+ * same figure is extruded by in this step (a cut going both ways, `dec_cut_tools`: its walls are one wall each, named by the roles of the first way, so their boxes reach over both).
  */
-export function figureRoles(ends, distance, sides, caps) {
+export function figureRoles(ends, distance, sides, caps, past = 0, ways = []) {
   ends = ends ?? null;
   const roles = [];
   if (!ends || !sides || !sides.length || !Number.isFinite(distance)) return roles;
@@ -1155,10 +1168,16 @@ export function figureRoles(ends, distance, sides, caps) {
   const dl = Math.hypot(...dir) || 1;
   const u = dir.map((v) => v / dl);
   const half = u.map((v) => (v * distance) / 2);
+  const boxOf = (ps) => ({ lo: [0, 1, 2].map((k) => Math.min(...ps.map((p) => p[k]))), hi: [0, 1, 2].map((k) => Math.max(...ps.map((p) => p[k]))) });
+  const moved = (ps, d) => ps.map((p) => p.map((v, k) => v + u[k] * d));
   if (caps) {
     const pts = ends.edges.map((e) => e.a);
     const c0 = [0, 1, 2].map((k) => pts.reduce((s, p) => s + p[k], 0) / pts.length);
-    roles.push({ role: "start", n: u, c: c0 }, { role: "end", n: u, c: c0.map((v, k) => v + u[k] * distance) });
+    const all = ends.edges.flatMap((e) => (e.line ? [e.a, e.b] : [e.a, e.b, e.mid, e.p1, e.p2]));
+    // (a round edge reaches past its points: the whole circle's box)
+    const round = ends.edges.flatMap((e) => { const k = e.line ? null : circleOf(e.a, e.p1, e.p2); return k ? [k.o.map((v) => v - k.r), k.o.map((v) => v + k.r)] : []; });
+    const flat = [...all, ...round];
+    roles.push({ role: "start", n: u, c: c0, span: boxOf(flat) }, { role: "end", n: u, c: c0.map((v, k) => v + u[k] * distance), span: boxOf(moved(flat, distance)) });
   }
   ends.edges.forEach((e, i) => {
     if (!sides[i]) return;
@@ -1171,7 +1190,8 @@ export function figureRoles(ends, distance, sides, caps) {
     const n = [tan[1] * u[2] - tan[2] * u[1], tan[2] * u[0] - tan[0] * u[2], tan[0] * u[1] - tan[1] * u[0]];
     const l = Math.hypot(...n);
     if (l < 1e-9) return; // (an edge along the extrusion: no side)
-    roles.push({ role: `side:${sides[i]}`, n: n.map((v) => v / l), c: [0, 1, 2].map((k) => (e.a[k] + e.b[k]) / 2 + half[k]) });
+    const from = Math.min(0, distance, ...ways) - past, to = Math.max(0, distance, ...ways) + past;
+    roles.push({ role: `side:${sides[i]}`, n: n.map((v) => v / l), c: [0, 1, 2].map((k) => (e.a[k] + e.b[k]) / 2 + half[k]), span: boxOf([...moved([e.a, e.b], from), ...moved([e.a, e.b], to)]) });
   });
   return roles;
 }

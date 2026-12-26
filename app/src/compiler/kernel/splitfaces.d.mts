@@ -3,4 +3,6 @@ export interface SplitName { name: string; kind?: string; n: number[]; c: number
 export function piecesOf<T extends SplitName>(names: readonly T[] | undefined, name: string, cuts: readonly string[], order: ReadonlyMap<string, number> | undefined): { faces: T[]; unsure: boolean; kin: T[] };
 export function pieceUnder<T extends SplitName>(got: { faces: T[]; unsure: boolean; kin: T[] }, n: readonly number[], points: readonly (readonly number[])[], level: number, sidesIn?: (m: T) => [number[], number[]][] | null): { follow?: T; apart?: true; stay?: true } | null;
 export const TURNED_BACK: string;
+export function stepOfCut(cut: string): string;
+export function isRecount(cut: string, cuts: readonly string[]): boolean;
 export function turnedBack<T extends SplitName>(names: readonly T[] | undefined, name: string, n: readonly number[] | undefined, at?: readonly number[], of?: string): string | null;

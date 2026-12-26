@@ -15082,6 +15082,7 @@ Sent with a screenshot of Repeated shape on the carved panel (`dec_scan_repeat`)
 
 > Can we have it so that if you click the surface of a body that is not on your sketch plane during an active sketch, then it closes the active sketch?
 
+
 ## in_3575 — 2026-12-26 — directive
 Surface clearance: chamfer and fillet surfaces take it; no separate clearance bubble or arrow; the dimension bubble says the dimension, the clearance and the total, and the last two open the clearances.
 

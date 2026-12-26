@@ -27,6 +27,8 @@ A cut put earlier in the history than one that had already divided the face can 
 
 New steps (overnight, `in_3487` answer 4; the design is the AI's and not reviewed) also store the outline of the picked face. When names cannot tell which piece was picked, every piece wholly inside the outline is taken, with the "?"; a piece only partly inside it, or none inside it, makes the step ask. Where the stored point lies on none of the inside pieces, those pieces must reach all sides of the outline's box. A sketch on a face is not ruled off any piece by the outline. Steps without an outline use the point, as above.
 
+A face that a step makes already in pieces (a cut put earlier in the history runs across it) is treated the same: a step made while it was whole takes every piece, a step made on one piece keeps to it, and another number of pieces raises the "?" (`in_3556`; how it is done is the AI's and not reviewed). Not told: the picked piece of such a face removed by a later edit, which can leave a push, projection or sketch on another piece.
+
 ## Rationale
 
 Before this the app gave the name to the piece nearest to where the face was, so a later step could move to the other piece after a small change of size, with no message (audit findings 6, 27, 51).

@@ -2058,6 +2058,12 @@ const OPS = {
     // a cut that starts on a face of the body (a figure drawn on the face and pushed in) has its tool begin a little behind that face, in the air: begun exactly on it, the kernel leaves the face as a skin over the pocket,
     // and the top of a hole stays shut (`in_426`)
     const BACK = 1e-3;
+    const THROUGH_PAST = 1e6; // (further than any body goes)
+    // (the boxes of the roles, `figureRoles`: a cut kept through goes as far as the body does; a slanted figure's faces are not over the figure, so its roles have none)
+    const past = op.through ? THROUGH_PAST : BACK;
+    const boxed = (roles) => (op.slant && (op.slant[0] || op.slant[1]) ? roles.map(({ span: _span, ...r }) => r) : roles);
+    // (every depth the step extrudes a figure by, as itself or as a hole in another: a cut going both ways has its walls on both sides of the sketch)
+    const waysOf = (profile) => [{ profile: op.profile, holes: op.holes }, ...(op.also ?? [])].filter((f) => f.profile === profile || (f.holes ?? []).includes(profile)).map((f) => (f.distance === undefined ? dist : resolve(f.distance, ctx.params)));
     const prism = (profile, holes, d = dist, back = 0, alt = false) => { // (`alt`: of the figure's other drawing, with a corner at a rim's far point, `in_2531`)
       const dir = d < 0 ? -1 : 1;
       // the sketch's plane moved `back` against the way it is extruded (a named plane takes an offset along its normal; a plane of its own is moved along its normal)
@@ -2074,15 +2080,15 @@ const OPS = {
       const lean = op.slant && (op.slant[0] || op.slant[1]) ? { extrusionDirection: [op.slant[0], op.slant[1], 1] } : undefined;
       const reach = lean ? Math.hypot(op.slant[0], op.slant[1], 1) : 1;
       let solid = lean ? sk0.extrude((d + dir * back) * reach, lean) : sk0.extrude(d + dir * back);
-      if (ctx.roleFigs && (alt || !ctx.roleFigs.has(profile))) ctx.roleFigs.set(profile, safeRoles(ends0, d, alt === true ? ctx.get(profile, "sketch").sidesAlt : ctx.get(profile, "sketch").sides, profile === op.profile)); // (the roles of its faces by the sketch's own edges, worked out from the prism made here: `dec_stable_reference_mechanism`)
-      for (const h of holes ?? []) { const skh = sketch(h); const endsH = ctx.roleFigs && !ctx.roleFigs.has(h) ? edgeEnds(skh) : null; const sh = lean ? skh.extrude((d + dir * back) * reach, lean) : skh.extrude(d + dir * back); if (endsH) ctx.roleFigs.set(h, safeRoles(endsH, d, ctx.get(h, "sketch").sides, false)); solid = solid.cut(sh); } // figures drawn inside this one are holes in it
+      if (ctx.roleFigs && (alt || !ctx.roleFigs.has(profile))) ctx.roleFigs.set(profile, boxed(safeRoles(ends0, d, alt === true ? ctx.get(profile, "sketch").sidesAlt : ctx.get(profile, "sketch").sides, profile === op.profile, past, waysOf(profile)))); // (the roles of its faces by the sketch's own edges, worked out from the prism made here: `dec_stable_reference_mechanism`)
+      for (const h of holes ?? []) { const skh = sketch(h); const endsH = ctx.roleFigs && !ctx.roleFigs.has(h) ? edgeEnds(skh) : null; const sh = lean ? skh.extrude((d + dir * back) * reach, lean) : skh.extrude(d + dir * back); if (endsH) ctx.roleFigs.set(h, boxed(safeRoles(endsH, d, ctx.get(h, "sketch").sides, false, past, waysOf(h)))); solid = solid.cut(sh); } // figures drawn inside this one are holes in it
       return solid;
     };
     const toolOf = (back) => {
       // the body's own solid, kept under a key that is its sketches' and its depth, not the steps before it: a change to an earlier step (another gear) leaves this body the very same solid, so everything that is kept for a solid
       // (its validity, its mesh, the details of its faces) is found again, and it is not built again (`dec_per_body_checks`). The roles of its faces by its sketches' own edges are kept with it.
       const ids = [op.profile, ...(op.holes ?? []), ...(op.also ?? []).flatMap((f) => [f.profile, ...(f.holes ?? [])])];
-      const ownKey = ids.every((i) => ctx.keyOf?.(i)) ? fingerprint(JSON.stringify(["prism", back, dist, op.slant ?? null, ctx.params, op.profile, op.holes ?? [], op.also ?? [], ids.map((i) => ctx.keyOf(i))])) : null;
+      const ownKey = ids.every((i) => ctx.keyOf?.(i)) ? fingerprint(JSON.stringify(["prism", back, dist, !!op.through, op.slant ?? null, ctx.params, op.profile, op.holes ?? [], op.also ?? [], ids.map((i) => ctx.keyOf(i))])) : null;
       const kept = ownKey ? prisms.get(ownKey) : null;
       if (kept && (!ctx.roleFigs || kept.roles)) {
         prisms.delete(ownKey); prisms.set(ownKey, kept);
@@ -2403,6 +2409,18 @@ const OPS = {
     // a neighbour lying in this very plane (a flat face left in two pieces) bounds nothing: taken as a bound it left the new material unbounded, a sheet far wider than the part, or nothing at all
     const coplanar = next.some((f) => { if (f.geomType !== "PLANE") return false; const m = f.normalAt(), at = f.center; return Math.abs(m.x * n[0] + m.y * n[1] + m.z * n[2]) / Math.hypot(m.x, m.y, m.z) > 1 - 1e-9 && Math.abs((at.x - c.x) * n[0] + (at.y - c.y) * n[1] + (at.z - c.z) * n[2]) < 1e-6; });
     const earlyPrism = coplanar || next.some((f) => /^CYLINDR/.test(f.geomType)) ? basicFaceExtrusion(best, new Vector(n.map((v) => v * dist))) : null; // (made first: what follows hands the face back to the kernel)
+    // straight walls: flat ones, and the round walls of holes and posts in the face whose axes run along the push. Where the flat ones are square to the face too (they hold the normal), the face's own prism is what
+    // they bound, whatever the shape of its outline or of the holes in it (`skin`: the first thousandth of a millimetre of the push over the whole face, which the bounds below must give, no less and no more).
+    // (A face with a neighbour in its own plane has been handed to the kernel above and is moved by its prism below. These solids are made from copies of the face: made from the face itself they share its surface
+    // with the body, which every push then writes on, so that each push of a run took longer and more of the kernel's memory than the one before.)
+    const lean = (f) => { const m = f.normalAt(); return Math.abs(m.x * n[0] + m.y * n[1] + m.z * n[2]) / Math.hypot(m.x, m.y, m.z); };
+    const upright = (f) => { const D = f._geomAdaptor().Cylinder().Axis().Direction(); return Math.abs(D.X() * n[0] + D.Y() * n[1] + D.Z() * n[2]) > 1 - 1e-6; };
+    const inHoles = new Set(best.clone().innerWires().flatMap((w) => edgesOf(w).map((e) => e.hashCode)));
+    const straight = !coplanar && next.every((f) => f.geomType === "PLANE" || (/^CYLINDR/.test(f.geomType) && upright(f) && edgesOf(f).some((e) => inHoles.has(e.hashCode))));
+    const square = straight && next.every((f) => f.geomType !== "PLANE" || lean(f) < 1e-9);
+    const thin = Math.sign(dist) * Math.min(Math.abs(dist), 1e-3);
+    const skin = straight && !square ? basicFaceExtrusion(deepCopy(best), new Vector(n.map((v) => v * thin))) : null;
+    const prism = square ? basicFaceExtrusion(deepCopy(best), new Vector(n.map((v) => v * dist))) : null;
     const b = bounds(t);
     const big = Math.hypot(b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]) * 2 + Math.abs(dist) + 50;
     const slab = (p, m, from, to) => {
@@ -2522,6 +2540,16 @@ const OPS = {
       }
       if (!(measureVolume(region) > 1e-6)) break;
     }
+    if (prism) {
+      // (the same amount about the same middle: told with no boolean, the kernel's memory being given back only between runs)
+      const [want, got] = [measureShapeVolumeProperties(prism), measureShapeVolumeProperties(region)];
+      const all = want.volume;
+      if (Math.abs(got.volume - all) > all * 1e-6 || Math.hypot(...got.centerOfMass.map((v, i) => v - want.centerOfMass[i])) > 1e-5) region = prism;
+    } else if (skin) {
+      const all = measureVolume(skin);
+      const layer = region.intersect(slab([c.x, c.y, c.z], n, Math.min(0, thin), Math.max(0, thin)));
+      if (Math.abs(measureVolume(layer) - all) > all * 0.02 || measureVolume(region.intersect(skin)) < all * 0.98) throw new Error("this face cannot be moved by itself: the faces beside it do not bound the whole of it");
+    }
     if (sweepOnly) {
       // The body is what its surfaces enclose (`dec_surfaces_by_geometry`): the new material is bounded by every surface of the body that bounds all of it (the top of a block whose scoop is on its edge, though the
       // moved face does not touch it), and the scoop (a round wall with air inside) cuts it, so a face pulled back out reverses the push and the scoop carries on through it, not as new material
@@ -2539,7 +2567,7 @@ const OPS = {
     if (op.region) { let r = region; for (const tool of scoops) r = r.cut(tool); return { kind: "solid", shape: r }; } // (the region alone, before it is joined to the body or taken from it: what the preview of a pull is clipped from, `dec_tool_region`; the scoops are cut out of it as they are cut out of the joined body below: without them it is a slab that nothing bounds, `in_2522`)
     const left = measureVolume(region);
     if (!(left > 1e-6)) {
-      if (dist > 0) return { kind: "solid", shape: t }; // the neighbours have met: nothing more to add, and nothing is wrong
+      if (dist > 0) throw new Error("the face could not be moved: the faces beside it leave nothing to add");
       return cutAwayWhole(t, region); // (the body cut away, `in_2073`: only where the region does cover it; a region that came out empty cuts nothing, and the part vanished)
     }
     let made = dist > 0 ? t.fuse(region) : t.cut(region);
@@ -2550,6 +2578,7 @@ const OPS = {
       if (lost(made)) { try { made = t.fuse(region, { fuzzy: 1e-4 }); for (const tool of scoops) made = made.cut(tool); } catch { /* refused below */ } }
       if (lost(made)) throw new Error("kernel returned an invalid solid");
     } else if (!(measureVolume(made) > 1e-6)) return cutAwayWhole(t, region); // (the body cut away, `in_2073`)
+    if (straight && Math.abs(measureVolume(made) - measureVolume(t)) < 1e-6) throw new Error("the face could not be moved: the push would change nothing");
     return { kind: "solid", shape: made, pulled };
   },
 

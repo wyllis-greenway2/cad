@@ -11386,4 +11386,9 @@ Prusa files (`in_3545`). Triangles with their three corners in a line made a clo
 
 ## Handoff 3137 — 2026-12-26
 
+`in_3556`: mended the four silent naming faults the stress test found (`facenames.mjs` face boxes and `^k` piece names, `splitfaces.mjs` piece counts, `faceExtend` in `interpreter.mjs`; three new refusal messages, translations not reviewed). Numbers and what is left are in `docs/roadmap.md`. Run: the stress test, the related test files (303 pass after the merge, 448 before it), typecheck, `check_i18n`, `check_words`, `check_docs`; no `npm test`, no page checks.
+
+
+## Handoff 3138 — 2026-12-26
+
 `in_3575`: curved faces get `fitNames` from the kernel's names (`compiler/body.ts`), for clearance groups only. `ui/fitbubbles.ts` removed. **Shared wiring changed:** a number bubble field may have words before and after it, or no number (`ui/chip.ts`, `interaction/entry.ts`, `ChipHandlers.more`). Not tried in a page (nor on a chamfer), no tests. Checked: typecheck, i18n, words, layers, docs.
