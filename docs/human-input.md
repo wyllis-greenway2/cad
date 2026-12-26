@@ -15682,3 +15682,7 @@ Answering "Should Connect size connectors from the wall thickness automatically?
 (Split part's window.)
 
 > Okay on the auto splitter, can we have a button to preview cuts there too?
+
+## in_3698 — 2026-12-26 — directive
+
+> Fix the solid preview

@@ -11754,3 +11754,7 @@ The owner's first video (a mug) failed in the video flow. Reproduced here and tu
 ## Handoff 3246 — 2026-12-26
 
 `in_3697`: Preview cuts button in Split part's window (`ui/splitsize.ts`). **Run:** typecheck, check_docs, check_i18n, check_words. **Not run:** not seen in a browser.
+
+## Handoff 3247 — 2026-12-26
+
+`in_3698` (`dec_solids`): a placed solid starts at 20 mm in every size not yet given, so its preview shows at once (`control/solids.ts` `sizesOf`). **Run:** typecheck, check_docs. **Not run:** no tests or page check of this change.
