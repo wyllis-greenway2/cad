@@ -11730,3 +11730,7 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 
 `in_3669` (`dec_sculpt`): push/pull after sculpting cuts by default (flat) or stretches (round), with a toggle in the bottom bar (`clay` on the pushPull step; `rides` in `claymove.ts`). Triangle size slider 2 to 20, default 6. Models saved with a push after a sculpt now open cut. The button has not been seen in a browser; the geometry was checked by a scratch replay on a box (flat only, not a cylinder). **Run:** typecheck, check_layers, check_i18n, check_words, check_docs. **Not run:** no tests, no page check.
 
+
+## Handoff 3222 — 2026-12-26
+
+`in_3670`: the Part cutter draws over curved and mesh surfaces (`cutmesh.ts`, `onSurface` and `surfaceSeam` in `cutter.ts`). **Run:** typecheck, check_docs, check_i18n, check_words. **Not run:** no tests; nothing tried in a browser, on a cylinder or a mesh.

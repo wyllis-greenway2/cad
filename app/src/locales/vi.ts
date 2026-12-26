@@ -164,8 +164,6 @@ export const VI: Record<string, string> = {
   "Split part": "Chia chi tiết",
   "drag the lines to move the cuts, then press Enter to see the pieces": "kéo các đường để dời vết cắt, rồi nhấn Enter để xem các mảnh",
   "Cut {0}": "Cắt {0}",
-  "draw on the flat faces of the part, then press Enter to cut": "vẽ trên các mặt phẳng của chi tiết, rồi nhấn Enter để cắt",
-  "draw on a flat face of the part": "vẽ trên một mặt phẳng của chi tiết",
   "click the shared edge first, then go on round the next face": "bấm vào cạnh chung trước, rồi vẽ tiếp sang mặt kế",
   "drag or constrain the lines; Enter cuts, Escape gives up": "kéo hoặc ràng buộc các đường; Enter để cắt, Escape để bỏ",
   "the loop is closed: press Enter to cut": "vòng đã khép kín: nhấn Enter để cắt",
@@ -7004,4 +7002,6 @@ export const VI: Record<string, string> = {
   "See the pieces drawn apart before cutting": "Xem các mảnh tách rời trước khi cắt",
   "This is how it comes apart: click a cut plane's edge to leave it out or put it back": "Nó tách ra như thế này: nhấp vào cạnh mặt phẳng cắt để bỏ ra hoặc đưa lại",
   "at least one cut plane stays in": "phải giữ ít nhất một mặt phẳng cắt",
+  "draw on the part, then press Enter to cut": "vẽ lên chi tiết, rồi nhấn Enter để cắt",
+  "click on the part": "nhấp vào chi tiết",
 };

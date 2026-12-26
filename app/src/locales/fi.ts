@@ -164,8 +164,6 @@ export const FI: Record<string, string> = {
   "Split part": "Jaa osa",
   "drag the lines to move the cuts, then press Enter to see the pieces": "siirrä leikkauksia vetämällä viivoja ja katso palat Enterillä",
   "Cut {0}": "Leikkaa {0}",
-  "draw on the flat faces of the part, then press Enter to cut": "piirrä osan tasaisille pinnoille ja leikkaa Enterillä",
-  "draw on a flat face of the part": "piirrä osan tasaiselle pinnalle",
   "click the shared edge first, then go on round the next face": "napsauta ensin yhteistä reunaa ja jatka seuraavalle pinnalle",
   "drag or constrain the lines; Enter cuts, Escape gives up": "vedä tai rajoita viivoja; Enter leikkaa, Escape hylkää",
   "the loop is closed: press Enter to cut": "silmukka on suljettu: leikkaa Enterillä",
@@ -7004,4 +7002,6 @@ export const FI: Record<string, string> = {
   "See the pieces drawn apart before cutting": "Näe osat erillään ennen leikkaamista",
   "This is how it comes apart: click a cut plane's edge to leave it out or put it back": "Näin se jakautuu: napsauta leikkaustason reunaa jättääksesi sen pois tai palauttaaksesi sen",
   "at least one cut plane stays in": "vähintään yksi leikkaustaso jää",
+  "draw on the part, then press Enter to cut": "piirrä kappaleeseen ja leikkaa painamalla Enter",
+  "click on the part": "napsauta kappaletta",
 };

@@ -164,8 +164,6 @@ export const SV: Record<string, string> = {
   "Split part": "Dela upp delen",
   "drag the lines to move the cuts, then press Enter to see the pieces": "dra linjerna för att flytta snitten och tryck Enter för att se bitarna",
   "Cut {0}": "Skär {0}",
-  "draw on the flat faces of the part, then press Enter to cut": "rita på delens plana ytor och skär med Enter",
-  "draw on a flat face of the part": "rita på en plan yta på delen",
   "click the shared edge first, then go on round the next face": "klicka först på den gemensamma kanten och fortsätt på nästa yta",
   "drag or constrain the lines; Enter cuts, Escape gives up": "dra eller lås linjerna; Enter skär, Escape avbryter",
   "the loop is closed: press Enter to cut": "slingan är sluten: skär med Enter",
@@ -7004,4 +7002,6 @@ export const SV: Record<string, string> = {
   "See the pieces drawn apart before cutting": "Se bitarna isärdragna före snittet",
   "This is how it comes apart: click a cut plane's edge to leave it out or put it back": "Så här delas den: klicka på kanten av ett snittplan för att ta bort det eller lägga tillbaka det",
   "at least one cut plane stays in": "minst ett snittplan är kvar",
+  "draw on the part, then press Enter to cut": "rita på delen och tryck sedan Enter för att snitta",
+  "click on the part": "klicka på delen",
 };

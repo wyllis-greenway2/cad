@@ -164,8 +164,6 @@ export const CS: Record<string, string> = {
   "Split part": "Rozdělit díl",
   "drag the lines to move the cuts, then press Enter to see the pieces": "tažením čar posuňte řezy a klávesou Enter zobrazte kusy",
   "Cut {0}": "Řez {0}",
-  "draw on the flat faces of the part, then press Enter to cut": "kreslete na rovné plochy dílu a řežte klávesou Enter",
-  "draw on a flat face of the part": "kreslete na rovnou plochu dílu",
   "click the shared edge first, then go on round the next face": "nejdřív klikněte na společnou hranu a pokračujte na další ploše",
   "drag or constrain the lines; Enter cuts, Escape gives up": "čáry táhněte nebo vazběte; Enter řeže, Escape ruší",
   "the loop is closed: press Enter to cut": "smyčka je uzavřená: řežte klávesou Enter",
@@ -7004,4 +7002,6 @@ export const CS: Record<string, string> = {
   "See the pieces drawn apart before cutting": "Zobrazit rozsunuté kusy před řezáním",
   "This is how it comes apart: click a cut plane's edge to leave it out or put it back": "Takto se rozpadne: klepnutím na hranu roviny řezu ji vynecháte nebo vrátíte",
   "at least one cut plane stays in": "aspoň jedna rovina řezu zůstává",
+  "draw on the part, then press Enter to cut": "kreslete na díl a stiskem Enter řežte",
+  "click on the part": "klepněte na díl",
 };

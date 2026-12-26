@@ -15554,3 +15554,10 @@ Where the video trial is opened from (`q_photo_to_cad`); sent with a phone scree
 (With two screenshots of a sculpted face squeezed after the face beside it was pushed in, and the saved model.)
 
 > Also pulling or pushing the face no longer cuts the sculpt, instead it seems to stretch and push it, I think it should default to cut, but also ask the customer with a little button at the bottom that can toggle from cut to stretch. I think however for reducing the radius of a cylinder it needs to default to stretch because I am not sure what else it can do there. Also how does mesh coarseness work? is it relative? What if the part is in mm or inches? what if it is a huge part or small part? Also I think it should have a few coarser settings then it has now, and it should default to what is now called coarse.
+
+## in_3670 — 2026-12-26 — directive
+(Drawing over surfaces with no flat plane. The second quote answers whether to start with the Part cutter, curved sketching left for later.)
+
+> Okay can we make it so that we can draw on curved surfaces like cylinders? and what about drawing across mesh surfaces like an STL or a part made with the sculpt tool?
+
+> Start the Part cutter

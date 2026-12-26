@@ -164,8 +164,6 @@ export const FR: Record<string, string> = {
   "Split part": "Découper la pièce",
   "drag the lines to move the cuts, then press Enter to see the pieces": "tirez les lignes pour déplacer les coupes, puis Entrée pour voir les morceaux",
   "Cut {0}": "Couper {0}",
-  "draw on the flat faces of the part, then press Enter to cut": "dessinez sur les faces planes de la pièce, puis Entrée pour couper",
-  "draw on a flat face of the part": "dessinez sur une face plane de la pièce",
   "click the shared edge first, then go on round the next face": "cliquez d'abord sur l'arête commune, puis passez à la face suivante",
   "drag or constrain the lines; Enter cuts, Escape gives up": "tirez ou contraignez les lignes ; Entrée coupe, Échap abandonne",
   "the loop is closed: press Enter to cut": "la boucle est fermée : Entrée pour couper",
@@ -7004,4 +7002,6 @@ export const FR: Record<string, string> = {
   "See the pieces drawn apart before cutting": "Voir les morceaux écartés avant de couper",
   "This is how it comes apart: click a cut plane's edge to leave it out or put it back": "Voici comment elle se sépare : cliquez le bord d’un plan de coupe pour l’écarter ou le remettre",
   "at least one cut plane stays in": "au moins un plan de coupe reste",
+  "draw on the part, then press Enter to cut": "dessinez sur la pièce, puis Entrée pour couper",
+  "click on the part": "cliquez sur la pièce",
 };

@@ -164,8 +164,6 @@ export const ID: Record<string, string> = {
   "Split part": "Belah komponen",
   "drag the lines to move the cuts, then press Enter to see the pieces": "seret garis untuk memindahkan potongan, lalu tekan Enter untuk melihat bagiannya",
   "Cut {0}": "Potong {0}",
-  "draw on the flat faces of the part, then press Enter to cut": "gambar pada muka datar komponen, lalu tekan Enter untuk memotong",
-  "draw on a flat face of the part": "gambar pada muka datar komponen",
   "click the shared edge first, then go on round the next face": "klik dulu tepi bersama, lalu lanjut ke muka berikutnya",
   "drag or constrain the lines; Enter cuts, Escape gives up": "seret atau kendalai garis; Enter memotong, Escape membatalkan",
   "the loop is closed: press Enter to cut": "lingkar sudah tertutup: tekan Enter untuk memotong",
@@ -7004,4 +7002,6 @@ export const ID: Record<string, string> = {
   "See the pieces drawn apart before cutting": "Lihat potongan direnggangkan sebelum memotong",
   "This is how it comes apart: click a cut plane's edge to leave it out or put it back": "Beginilah terpisahnya: klik tepi bidang potong untuk mengeluarkan atau memasukkannya",
   "at least one cut plane stays in": "setidaknya satu bidang potong tetap ada",
+  "draw on the part, then press Enter to cut": "gambar pada benda, lalu tekan Enter untuk memotong",
+  "click on the part": "klik pada benda",
 };

@@ -164,8 +164,6 @@ export const TR: Record<string, string> = {
   "Split part": "Parçayı böl",
   "drag the lines to move the cuts, then press Enter to see the pieces": "kesimleri taşımak için çizgileri sürükleyin, parçaları görmek için Enter'a basın",
   "Cut {0}": "Kes {0}",
-  "draw on the flat faces of the part, then press Enter to cut": "parçanın düz yüzlerine çizin, sonra kesmek için Enter'a basın",
-  "draw on a flat face of the part": "parçanın düz bir yüzüne çizin",
   "click the shared edge first, then go on round the next face": "önce ortak kenara tıklayın, sonra diğer yüzde sürdürün",
   "drag or constrain the lines; Enter cuts, Escape gives up": "çizgileri sürükleyin veya kısıtlayın; Enter keser, Escape vazgeçer",
   "the loop is closed: press Enter to cut": "döngü kapandı: kesmek için Enter'a basın",
@@ -7004,4 +7002,6 @@ export const TR: Record<string, string> = {
   "See the pieces drawn apart before cutting": "Kesmeden önce parçaları ayrık gör",
   "This is how it comes apart: click a cut plane's edge to leave it out or put it back": "Böyle ayrılıyor: bir kesim düzlemini çıkarmak ya da geri koymak için kenarına tıklayın",
   "at least one cut plane stays in": "en az bir kesim düzlemi kalır",
+  "draw on the part, then press Enter to cut": "parçanın üzerine çizin, kesmek için Enter'a basın",
+  "click on the part": "parçaya tıklayın",
 };

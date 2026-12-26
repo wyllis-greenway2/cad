@@ -164,8 +164,6 @@ export const DA: Record<string, string> = {
   "Split part": "Del emnet",
   "drag the lines to move the cuts, then press Enter to see the pieces": "træk linjerne for at flytte snittene, og tryk Enter for at se delene",
   "Cut {0}": "Skær {0}",
-  "draw on the flat faces of the part, then press Enter to cut": "tegn på emnets plane flader, og tryk på Enter for at skære",
-  "draw on a flat face of the part": "tegn på en plan flade på emnet",
   "click the shared edge first, then go on round the next face": "klik først på den fælles kant, og fortsæt på næste flade",
   "drag or constrain the lines; Enter cuts, Escape gives up": "træk eller bind linjerne; Enter skærer, Escape opgiver",
   "the loop is closed: press Enter to cut": "løkken er lukket: tryk på Enter for at skære",
@@ -7004,4 +7002,6 @@ export const DA: Record<string, string> = {
   "See the pieces drawn apart before cutting": "Se stykkerne trukket fra hinanden før snittet",
   "This is how it comes apart: click a cut plane's edge to leave it out or put it back": "Sådan skilles det ad: klik på kanten af et snitplan for at udelade det eller tage det med igen",
   "at least one cut plane stays in": "mindst ét snitplan bliver",
+  "draw on the part, then press Enter to cut": "tegn på emnet, og tryk derefter Enter for at skære",
+  "click on the part": "klik på emnet",
 };

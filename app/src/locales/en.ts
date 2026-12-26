@@ -164,8 +164,6 @@ export const EN: readonly string[] = [
   "Split part",
   "drag the lines to move the cuts, then press Enter to see the pieces",
   "Cut {0}",
-  "draw on the flat faces of the part, then press Enter to cut",
-  "draw on a flat face of the part",
   "click the shared edge first, then go on round the next face",
   "drag or constrain the lines; Enter cuts, Escape gives up",
   "the loop is closed: press Enter to cut",
@@ -7004,4 +7002,6 @@ export const EN: readonly string[] = [
   "See the pieces drawn apart before cutting",
   "This is how it comes apart: click a cut plane's edge to leave it out or put it back",
   "at least one cut plane stays in",
+  "draw on the part, then press Enter to cut",
+  "click on the part",
 ];

@@ -164,8 +164,6 @@ export const ZH: Record<string, string> = {
   "Split part": "拆分零件",
   "drag the lines to move the cuts, then press Enter to see the pieces": "拖动线条移动切口，然后按 Enter 查看各块",
   "Cut {0}": "切割 {0}",
-  "draw on the flat faces of the part, then press Enter to cut": "在零件的平面上画线，然后按 Enter 切割",
-  "draw on a flat face of the part": "请在零件的平面上画线",
   "click the shared edge first, then go on round the next face": "先点击公共边，再到下一个面继续",
   "drag or constrain the lines; Enter cuts, Escape gives up": "可拖动或约束线条；Enter 切割，Escape 放弃",
   "the loop is closed: press Enter to cut": "环已闭合：按 Enter 切割",
@@ -7004,4 +7002,6 @@ export const ZH: Record<string, string> = {
   "See the pieces drawn apart before cutting": "切割前查看分开后的各块",
   "This is how it comes apart: click a cut plane's edge to leave it out or put it back": "分开后如图：点击切割面的边缘可将其排除或放回",
   "at least one cut plane stays in": "至少保留一个切割面",
+  "draw on the part, then press Enter to cut": "在零件上画线，然后按回车切割",
+  "click on the part": "请点击零件",
 };

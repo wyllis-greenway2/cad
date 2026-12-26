@@ -2,7 +2,7 @@
 // (the big axes or the compass, which plane's grid, whether badges give way to a tool or operation) are made here, so the UI only draws.
 import { isCutSketch } from "../operation/sketchnames.ts";
 import { lengthSetText } from "../shared/units.ts";
-import { cutPlanes, planCut, cutMarkAt } from "./control/cutter.ts";
+import { cutPlanes, surfaceRun, planCut, cutMarkAt } from "./control/cutter.ts";
 import { liveLength } from "../shared/units.ts";
 import { faceSizes, meshWithClearances, sceneWithClearances, type FaceSizes } from "./fitview.ts";
 import { fitGhosts, fitPreview, type FitGhost, fitNumber } from "./fits.ts";
@@ -283,7 +283,7 @@ export interface Frame {
   cutMark?: [number, number] | null;
   /** the largest piece Split part made its lines for, to be typed again */
   splitMax?: string | null;
-  sectionPlanes: { ref: Ref; /** a guide drawn for a tool (the mirror's plane), not a sheet: no icons */ guide?: true; /** a cut plane picked, and one left out of its cut */ picked?: boolean; off?: boolean; selected: boolean; /** the pointer is on its edge */ hover?: boolean; cutting: boolean; corners: Vec3[] }[];
+  sectionPlanes: { ref: Ref; /** a guide drawn for a tool (the mirror's plane), not a sheet: no icons */ guide?: true; /** a cut plane picked, and one left out of its cut */ picked?: boolean; off?: boolean; /** an open run of points, drawn over everything */ path?: boolean; selected: boolean; /** the pointer is on its edge */ hover?: boolean; cutting: boolean; corners: Vec3[] }[];
   /** the sheets that are cutting the view (`in_416`, any number: `in_459`); the normal points to the half cut away */
   sections: { at: Vec3; n: Vec3; corners: Vec3[]; /** the bodies it does not cut (`in_2816`): their triangles, as ranges of the mesh's index list; absent: it cuts every body */ skip?: [number, number][] }[];
   /** the constraints that could be put on the selected parts, as buttons by them (`in_195`) */
@@ -1018,6 +1018,14 @@ const withFlashed = (list: Annotation[], sc: Scene, flash: FlashFrame | null): A
 /** The Part cutter's seam once a line is drawn: see-through sheets run out into free space. */
 const cutWhole = (s: AppState): boolean => { const p = planCut(s); return typeof p !== "string"; };
 function seamSheets(s: AppState): Frame["sectionPlanes"] {
+  if (!s.partCut || s.partCut.preview) return cutPlaneSheets(s);
+  // the lines over a surface, drawn where they go (their own straight line runs inside the part), with the one the pen is about to make
+  const sc = sceneOf(s.session), lines = s.partCut.lines.flatMap((r) => { const p = sc.parts[r]; const run1 = p?.kind === "line" ? surfaceRun(sc, p) : null; return run1 ? [run1.pts] : []; });
+  const dot = s.partCut.surf?.at, cross1 = dot ? [0, 1, 2].map((a): Vec3[] => [dot.map((x, i) => x - (i === a ? 0.6 : 0)) as unknown as Vec3, dot.map((x, i) => x + (i === a ? 0.6 : 0)) as unknown as Vec3]) : [];
+  const paths = [...lines, ...(s.partCut.way ? [s.partCut.way] : []), ...cross1].map((pts, k) => ({ ref: `way:${k}` as Ref, guide: true as const, path: true as const, selected: true, cutting: false, corners: pts }));
+  return [...cutPlaneSheets(s), ...paths];
+}
+function cutPlaneSheets(s: AppState): Frame["sectionPlanes"] {
   return cutPlanes(s).flatMap((seam) => seam.sheets.map((corners, k) => ({ ref: `seam:${seam.key}:${k}` as Ref, guide: true as const, selected: !seam.off, picked: s.partCut!.picked === seam.key, off: seam.off, hover: s.partCut!.over === seam.key, cutting: false, corners })));
 }
 function mirrorGuide(s: AppState): Frame["sectionPlanes"] {
