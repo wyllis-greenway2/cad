@@ -5,16 +5,15 @@ CAD operations (revolve the body, cut the hollow, add the handle) that matches t
 and calipers measurements?
 
 **Learned (first cup, filmed off a screen):**
-- A revolve plus a swept handle matches the outlines well: median overlap 95% over 48 views.
-- Camera positions solve to about 1.5 px. OpenCV's default marker reading rejected most frames with the cup;
-  `validBitIdThreshold` 0.95 fixed that.
-- The pretrained cutout (U-2-Net) sometimes took the tablet too; a GrabCut pass guided by the first fit helped a lot.
+- Take corner positions from where four squares meet, not from marker corners: screen glare shifts the latter.
+  Each video needs its own lens fit. Together: cup frames with a camera position went from about 48 to 143.
+- A revolve plus a swept handle: 95% median outline overlap over 143 views.
+- The pretrained cutout (U-2-Net) is good but leaves out parts of the thin handle in 15-40% of frames.
+- Comparing against the empty screen made cutouts worse: the cup's pattern looks like the checkerboard.
+- Mesh by silhouette carving stays rough: handle mostly lost, inside filled, body too wide when forgiving
+  enough to keep any handle, and a false cap above the rim (cameras only look down) unless `HEIGHT=` trims it.
 - Outlines say nothing about the inside: wall and floor in `export.py` are guesses.
 - Not yet known: real accuracy. It needs the measured 100 mm line and caliper measurements.
-
-**Mesh by silhouette carving (`carve.py`):** rough on the cup. Cameras that only look down leave a false cap
-above the rim (trimmed with `HEIGHT=`), the inside is filled, and the thin handle is mostly lost.
-Run it as `HEIGHT=mm python3 carve.py D/poses.npz D/masks.npz D $V`.
 
 ## Running
 `V="empty.mp4 cup1.mp4 cup2.mp4"`, with `u2net.onnx` from the rembg releases and a work folder `D`:
@@ -22,8 +21,7 @@ Run it as `HEIGHT=mm python3 carve.py D/poses.npz D/masks.npz D $V`.
     python3 poses.py D/poses.npz $V
     python3 cutouts.py u2net.onnx D/poses.npz D/masks.npz $V
     python3 fit.py D/poses.npz D/masks.npz D
-    python3 refine.py D/poses.npz D/masks.npz D D/masks2.npz $V
-    python3 fit.py D/poses.npz D/masks2.npz D
+    HEIGHT=mm python3 carve.py D/poses.npz D/masks.npz D
     python3 export.py D MEASURED_LINE_MM
 
 `overlay.py` draws the fit over the frames. `cup_operations.json` is the first cup's result (not yet to scale).

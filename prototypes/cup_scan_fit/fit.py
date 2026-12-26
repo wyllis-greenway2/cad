@@ -18,19 +18,19 @@ HANDLE_POINTS = 6
 
 def load(poses, masks):
     p, m = np.load(poses), np.load(masks)
-    K = p["K"].copy()
-    K[:2] *= SIZE / 1440
+    Ks = p["K"].copy()  # one per frame
+    Ks[:, :2] *= SIZE / 1440
     views = []
     for mask, n in zip(m["masks"], m["index"]):
         R = cv2.Rodrigues(p["rvec"][n])[0]
         t = p["tvec"][n] * 1000
         small = cv2.resize(mask, (SIZE, SIZE), interpolation=cv2.INTER_NEAREST) > 0
-        views.append((R, t, small))
-    return views, K, p["dist"]
+        views.append((R, t, small, Ks[n]))
+    return views, Ks[0], p["dist"]
 
 
 def project(pts, view, K, dist):
-    R, t, _ = view
+    R, t, K = view[0], view[1], view[3]  # this frame's lens, not the shared one passed in
     return cv2.projectPoints(pts, cv2.Rodrigues(R)[0], t, K, dist)[0].reshape(-1, 2)
 
 
@@ -112,7 +112,7 @@ def descend(f, x, steps, rounds=60):
 
 def centre_of(views, K, dist):
     A, rhs = np.zeros((3, 3)), np.zeros(3)
-    for R, t, mask in views:
+    for R, t, mask, K in views:
         y, x = np.nonzero(mask)
         ray = cv2.undistortPoints(np.float32([[[x.mean(), y.mean()]]]), K, dist).ravel()
         d = R.T @ np.array([ray[0], ray[1], 1])

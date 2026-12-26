@@ -1,8 +1,8 @@
 """Mesh from silhouettes, assuming nothing about the object's shape.
-usage: [HEIGHT=mm] carve.py POSES.npz MASKS.npz OUTDIR VIDEO...
-HEIGHT is an optional hint: cameras that all look down leave a false cap above the top, and this trims it.
+usage: [HEIGHT=mm] [QUANTILE=share] carve.py POSES.npz MASKS.npz OUTDIR
 
-Carve once from the model's cutouts, redo the cutouts guided by that shape, carve again.
+HEIGHT is an optional hint: cameras that all look down leave a false cap above the top, and this trims it.
+QUANTILE is the share of views a point may fall outside the cutout (allows for bad cutouts).
 Height on the mat is -z (see fit.py). Silhouettes cannot show hollows that no outline passes through.
 """
 import os
@@ -16,8 +16,6 @@ import fit
 
 VOXEL = 1.5  # mm on the mat as drawn
 MARGIN, TALLEST = 0.0, 200.0
-# Share of views a point may fall outside the cutout (bad cutouts). Tightening it lost accuracy on the cup.
-ROUGH, TIGHT = 0.12, 0.12
 
 
 def grid():
@@ -31,7 +29,7 @@ def carve(pts, views, K, dist, quantile):
     """Signed distance-like value per point, in mm; positive is inside."""
     values = np.full((len(views), len(pts)), np.nan, np.float16)
     for k, view in enumerate(views):
-        R, t, mask = view
+        R, t, mask = view[:3]
         m = mask.astype(np.uint8)
         signed = cv2.distanceTransform(m, cv2.DIST_L2, 3) - cv2.distanceTransform(1 - m, cv2.DIST_L2, 3)
         xy = fit.project(pts, view, K, dist)
@@ -138,41 +136,19 @@ def silhouette(verts, tris, view, K, dist):
     return canvas
 
 
-def redo_cutouts(verts, tris, views, frames, K, dist):
-    cv2.setRNGSeed(1)
-    out = []
-    for view, im in zip(views, frames):
-        model = silhouette(verts, tris, view, K, dist)
-        label = np.full(model.shape, cv2.GC_BGD, np.uint8)
-        label[cv2.dilate(model, np.ones((25, 25))) > 0] = cv2.GC_PR_BGD
-        label[model > 0] = cv2.GC_PR_FGD
-        label[cv2.erode(model, np.ones((15, 15))) > 0] = cv2.GC_FGD
-        cv2.grabCut(im, label, None, np.zeros((1, 65)), np.zeros((1, 65)), 4, cv2.GC_INIT_WITH_MASK)
-        out.append((view[0], view[1], (label == cv2.GC_FGD) | (label == cv2.GC_PR_FGD)))
-    return out
-
-
-def main(poses, masks, outdir, videos):
+def main(poses, masks, outdir):
     views, K, dist = fit.load(poses, masks)
-    p, m = np.load(poses), np.load(masks)
-    frames = []
-    for n in m["index"]:
-        cap = cv2.VideoCapture(videos[p["video"][n]])
-        cap.set(cv2.CAP_PROP_POS_FRAMES, int(p["frame"][n]))
-        frames.append(cv2.resize(cap.read()[1], (fit.SIZE, fit.SIZE)))
     global TALLEST
     TALLEST = float(os.environ.get("HEIGHT", TALLEST))
     axes, pts = grid()
 
     held = list(range(2, len(views), 5))  # never carved from; only scored
     used = [i for i in range(len(views)) if i not in held]
-    verts, tris = build(pts, axes, [views[i] for i in used], K, dist, ROUGH)
-    better = redo_cutouts(verts, tris, views, frames, K, dist)
-    verts, tris = build(pts, axes, [better[i] for i in used], K, dist, TIGHT)
+    verts, tris = build(pts, axes, [views[i] for i in used], K, dist, float(os.environ.get("QUANTILE", 0.25)))
 
     score = []
     for i in held:
-        a, b = silhouette(verts, tris, views[i], K, dist) > 0, better[i][2]
+        a, b = silhouette(verts, tris, views[i], K, dist) > 0, views[i][2]
         score.append((a & b).sum() / (a | b).sum())
     print("held-out views", len(held), "median overlap", round(float(np.median(score)), 3))
 
@@ -191,4 +167,4 @@ def main(poses, masks, outdir, videos):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4:])
+    main(*sys.argv[1:4])

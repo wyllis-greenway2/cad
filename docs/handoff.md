@@ -10746,3 +10746,5 @@ The Boolean fault mended (`in_3364`, `in_3365`): merging faces in a boolean rewr
 - Added `prototypes/cup_scan_fit/carve.py` (mesh from silhouettes, `in_3382`). Result on the cup is rough:
   inside filled, handle mostly lost, and a false cap above the rim unless a height hint is given
   (91% held-out overlap with the hint). No tests run.
+- Better camera positions (square corners, a lens per video): 143 cup frames instead of about 48. CAD fit
+  95% on unrefined cutouts; mesh still rough (cutouts miss the handle). `refine.py` removed. No tests run.
