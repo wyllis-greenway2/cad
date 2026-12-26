@@ -11408,3 +11408,7 @@ Prusa files (`in_3545`). Triangles with their three corners in a line made a clo
 ## Handoff 3142 — 2026-12-26
 
 `in_3579`: merged the sculpting fixes and View, Mesh triangles (`dec_sculpt`, `q_organic_shapes`) into `claude/exciting-ptolemy-rdfums`; main's newer work was merged in first (both sides of the locale and `state.ts` conflicts kept). **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.
+
+## Handoff 3143 — 2026-12-26
+
+`in_3581`: `prototypes/enhance-repeats/` built and run on the carved panel; what it learned is in its README. Nothing in app/ changed.

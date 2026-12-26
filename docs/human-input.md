@@ -15111,3 +15111,8 @@ Answering "Should I merge all of these into `claude/exciting-ptolemy-rdfums`?" (
 Answering "Should I extend the stress test to revolves, sweeps, lofts and patterns next?"
 
 > Why dont you try testing less quantity and more variety? different shapes, different operations, try doing some of it in the actual app, try modifying the part after, messing with history, try doing things users would do.
+
+## in_3581 — 2026-12-26 — approval
+Answering "Should I prototype Enhance repeats on your panel first?" (`dec_scan_repeat`).
+
+> Prototype it

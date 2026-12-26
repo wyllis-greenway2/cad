@@ -1,0 +1,192 @@
+<!doctype html>
+<meta charset="utf-8"><title>Enhance repeats (prototype)</title>
+<style>
+ body{font:15px system-ui,sans-serif;margin:16px;background:#fff;color:#222}
+ .row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start}
+ figure{margin:0} figcaption{margin:4px 0 12px;max-width:430px}
+ canvas{max-width:100%} #big canvas{width:430px;height:auto;cursor:pointer}
+ #units canvas{width:110px;height:auto} #units figure{width:230px}
+</style>
+<h3>Enhance repeats</h3>
+<p><input type="file" id="file" accept="image/*">
+ Strength <input type="range" id="strength" min="0" max="100" step="5" value="50"> <span id="says"></span></p>
+<div class="row" id="big">
+ <figure><canvas id="before"></canvas><figcaption>As photographed, with what was found. Press a box to leave it as it was.</figcaption></figure>
+ <figure><canvas id="after"></canvas><figcaption>Repeats replaced by the shared shape</figcaption></figure>
+</div>
+<div class="row" id="units"></div>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+function grey(img, k) {
+  const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  const g = c.getContext("2d"); g.drawImage(img, 0, 0, c.width, c.height);
+  const d = g.getImageData(0, 0, c.width, c.height).data, a = new Float32Array(c.width * c.height);
+  for (let i = 0; i < a.length; i++) a[i] = .299 * d[4 * i] + .587 * d[4 * i + 1] + .114 * d[4 * i + 2];
+  return { a, w: c.width, h: c.height };
+}
+const at = (m, x, y) => { x = Math.max(0, Math.min(m.w - 1.001, x)); y = Math.max(0, Math.min(m.h - 1.001, y)); const x0 = x | 0, y0 = y | 0, fx = x - x0, fy = y - y0, i = y0 * m.w + x0, a = m.a; return (a[i] * (1 - fx) + a[i + 1] * fx) * (1 - fy) + (a[i + m.w] * (1 - fx) + a[i + m.w + 1] * fx) * fy; };
+const patch = (m, x, y, n, step = 1) => { const S = Math.ceil(n / step), a = new Float32Array(S * S); for (let v = 0; v < S; v++) for (let u = 0; u < S; u++) a[v * S + u] = at(m, x + u * step, y + v * step); return a; };
+function stats(a) { let m = 0, q = 0; for (const v of a) m += v; m /= a.length; for (const v of a) q += (v - m) ** 2; return [m, Math.sqrt(q / a.length)]; }
+function unit(a) { const [m, s] = stats(a), k = 1 / (s * Math.sqrt(a.length) || 1); return a.map((v) => (v - m) * k); }
+const dot = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
+function middle(list) { const n = list.length, v = new Float64Array(n); return list[0].map((_, i) => { for (let j = 0; j < n; j++) v[j] = list[j][i]; v.sort(); return (v[(n - 1) >> 1] + v[n >> 1]) / 2; }); }
+const mean = (list) => { const out = Float32Array.from(list[0]); for (let j = 1; j < list.length; j++) for (let i = 0; i < out.length; i++) out[i] += list[j][i]; return out.map((v) => v / list.length); };
+/** detail in each ninth of a square patch */
+function ninths(a) { const S = Math.round(Math.sqrt(a.length)), out = []; for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) { const part = []; for (let y = (j * S / 3) | 0; y < ((j + 1) * S / 3 | 0); y++) for (let x = (i * S / 3) | 0; x < ((i + 1) * S / 3 | 0); x++) part.push(a[y * S + x]); out.push(stats(part)[1]); } return out; }
+
+/** Detail all over, not one straight edge or corner: those repeat everywhere and are no shape. */
+const textured = (a) => ninths(a).filter((d) => d > 14).length >= 8;
+
+/** How much fine detail a patch has, its contrast taken out. */
+function sharp(a) { const S = Math.round(Math.sqrt(a.length)), u = unit(a); let t = 0; for (let y = 1; y < S - 1; y++) for (let x = 1; x < S - 1; x++) t += Math.hypot(u[y * S + x + 1] - u[y * S + x - 1], u[(y + 1) * S + x] - u[(y - 1) * S + x]); return t; }
+/** What the copies share must keep their detail: if rails agree and the carving between them does not, combining wipes the carving. */
+function kept(members) { const some = members.slice(0, 24); const own = some.map((p) => sharp(p.a)).sort((a, b) => a - b)[some.length >> 1]; return sharp(middle(some.map((p) => p.a))) / own; }
+
+/** Where else in the picture does this patch occur? (half size, every pixel) */
+function search(small, want, n, step, floor) {
+  const S = Math.ceil(n / step), offs = new Int32Array(S * S);
+  for (let v = 0; v < S; v++) for (let u = 0; u < S; u++) offs[v * S + u] = v * step * small.w + u * step;
+  const hits = [], a = small.a, got = new Float32Array(S * S);
+  for (let y = 0; y + n < small.h; y++) for (let x = 0; x + n < small.w; x++) {
+    const i = y * small.w + x; let m = 0, q = 0, s = 0;
+    for (let k = 0; k < offs.length; k++) { const v = a[i + offs[k]]; got[k] = v; m += v; q += v * v; s += v * want[k]; }
+    const dev = q - m * m / offs.length;
+    if (dev <= offs.length * 100) continue; // (nearly blank)
+    const score = s / Math.sqrt(dev);
+    if (score > floor) hits.push({ x, y, s: score });
+  }
+  hits.sort((p, q) => q.s - p.s);
+  const kept = [];
+  for (const p of hits) if (!kept.some((k) => Math.abs(k.x - p.x) < .75 * n && Math.abs(k.y - p.y) < .75 * n)) { kept.push(p); if (kept.length >= 80) break; }
+  return kept;
+}
+/** How alike a shape is to its own mirror images: used only to put the box round a whole motif, never to change it. */
+function mirrored(a) { const S = Math.round(Math.sqrt(a.length)), u = unit(a); let lr = 0, tb = 0; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { lr += u[y * S + x] * u[y * S + S - 1 - x]; tb += u[y * S + x] * u[(S - 1 - y) * S + x]; } return lr + tb; }
+
+async function findGroups(img, tell) {
+  const full = grey(img, 1), small = grey(img, .5);
+  const groups = [], found = [], covered = new Uint8Array(small.w * small.h), seen = new Uint8Array(small.w * small.h);
+  for (const n of [29, 40]) { // box sizes, half-size pixels
+    const seeds = [];
+    for (let y = 2; y + n < small.h; y += n >> 1) for (let x = 2; x + n < small.w; x += n >> 1) { const [, d] = stats(patch(small, x, y, n, 2)); if (d > 22 && textured(patch(small, x, y, n, 2))) seeds.push({ x, y, d }); }
+    seeds.sort((a, b) => b.d - a.d);
+    seen.fill(0);
+    let done = 0;
+    for (const seed of seeds) {
+      done++;
+      if (seen[(seed.y + (n >> 1)) * small.w + seed.x + (n >> 1)]) continue; // (already inside a good group)
+      if (done % 10 === 0) { tell(`Looking for repeats, size ${n * 2}: ${done} of ${seeds.length}…`); await new Promise((r) => setTimeout(r)); }
+      let hits = search(small, unit(patch(small, seed.x, seed.y, n, 2)), n, 2, .5);
+      if (hits.length < 5) continue;
+      // put the box round a whole motif: shift it to where the middle of the best copies mirrors best
+      const best = hits.slice(0, 14);
+      let pick = null;
+      for (let dy = -(n >> 1); dy <= n >> 1; dy += 2) for (let dx = -(n >> 1); dx <= n >> 1; dx += 2) {
+        const m = mirrored(mean(best.map((h) => patch(small, h.x + dx, h.y + dy, n, 2))));
+        if (!pick || m > pick.m) pick = { m, dx, dy };
+      }
+      const sx = Math.max(0, Math.min(small.w - n - 1, seed.x + pick.dx)), sy = Math.max(0, Math.min(small.h - n - 1, seed.y + pick.dy));
+      let want = middle(best.map((h) => patch(small, h.x + pick.dx, h.y + pick.dy, n, 2)));
+      hits = search(small, unit(want), n, 2, .45);
+      hits = hits.filter((h) => textured(patch(small, h.x, h.y, n, 2)));
+      if (hits.length < 4) continue;
+      // full size, lined up to half a pixel on the middle of the best
+      const N = n * 2, places = hits.map((h) => ({ x: h.x * 2, y: h.y * 2 }));
+      let ref = unit(middle(places.slice(0, 14).map((p) => patch(full, p.x, p.y, N))));
+      for (const p of places) {
+        let top = -2, bx = p.x, by = p.y;
+        for (let dy = -4; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const s = dot(ref, unit(patch(full, p.x + dx, p.y + dy, N))); if (s > top) { top = s; bx = p.x + dx; by = p.y + dy; } }
+        p.x = bx; p.y = by; p.s = top;
+      }
+      // a copy must have detail where the shape has it
+      const patches = places.map((p) => unit(patch(full, p.x, p.y, N)));
+      const shape = middle(places.map((p, i) => [p.s, patches[i]]).sort((a, b) => b[0] - a[0]).slice(0, 14).map((q) => q[1]));
+      const busy = ninths(shape), most = Math.max(...busy);
+      const members = places.map((p, i) => ({ ...p, a: patches[i], s: dot(unit(shape), patches[i]), ok: ninths(patches[i]).every((d, k) => busy[k] < .4 * most || d > .4 * busy[k]) })).filter((p) => p.ok && p.s > .4);
+      if (members.length < 4) continue;
+      members.sort((a, b) => b.s - a.s);
+      // the test: the others together must predict a left-out copy better than one other does
+      const some = members.slice(0, 16); let one = 0, all = 0;
+      some.slice(0, 10).forEach((h, i) => { const others = some.filter((_, j) => j !== i); one += others.reduce((s, o) => s + dot(h.a, o.a), 0) / others.length; all += dot(h.a, unit(middle(others.map((o) => o.a)))); });
+      const k = Math.min(10, some.length); one /= k; all /= k;
+      if (!(one > .45 && all > one + .04 )) continue; // (averaging raises the score of noise too: single copies must agree well on their own)
+      const close = members.filter((p) => p.s >= .6);
+      if (close.length < 4) continue;
+      const keeps = kept(close);
+      if (keeps <= .75) continue;
+      found.push({ n: N, members, one, all, keeps });
+      for (const p of close) for (let y = (p.y >> 1) + 4; y < (p.y >> 1) + n - 4; y++) seen.fill(1, y * small.w + (p.x >> 1) + 4, y * small.w + (p.x >> 1) + n - 4);
+    }
+  }
+  // the cleanest and best attended first; a place belongs to one group only
+  found.sort((a, b) => b.keeps * Math.sqrt(b.members.filter((p) => p.s >= .6).length) - a.keeps * Math.sqrt(a.members.filter((p) => p.s >= .6).length));
+  for (const g of found) {
+    const n = g.n >> 1, fresh = g.members.filter((p) => p.s >= .6 && !covered[(((p.y >> 1) + (n >> 1)) * small.w + ((p.x >> 1) + (n >> 1)))]);
+    if (fresh.length < 4 || kept(fresh) <= .75) continue;
+    groups.push({ ...g, members: fresh });
+    for (const p of fresh) for (let y = p.y >> 1; y < (p.y >> 1) + n; y++) covered.fill(1, y * small.w + (p.x >> 1), y * small.w + (p.x >> 1) + n);
+  }
+  return groups;
+}
+
+let img = null, groups = [], off = new Set(), offShapes = new Set();
+const floorOf = () => { const s = +$("strength").value; return s === 0 ? 2 : .85 - .0045 * s; };
+function draw() {
+  const floor = floorOf(), B = $("before"), A = $("after");
+  for (const c of [A, B]) { c.width = img.width; c.height = img.height; c.getContext("2d").drawImage(img, 0, 0); }
+  const gb = B.getContext("2d"), ga = A.getContext("2d");
+  const colours = ["#00b3a4", "#e8702a", "#4866d6", "#c33d8e", "#8a9a10", "#7a4fd0"];
+  const data = ga.getImageData(0, 0, A.width, A.height), d = data.data;
+  let replaced = 0, kinds = 0;
+  $("units").textContent = "";
+  groups.forEach((g, gi) => {
+    const use = g.members.filter((p, i) => p.s >= floor && !off.has(gi + ":" + i));
+    const skipped = offShapes.has(gi);
+    g.members.forEach((p, i) => { gb.strokeStyle = colours[gi % 6]; gb.lineWidth = 2; gb.setLineDash(p.s >= floor && !off.has(gi + ":" + i) ? [] : [4, 4]); gb.strokeRect(p.x, p.y, g.n, g.n); });
+    if (use.length < 4 || kept(use) <= .75) return;
+    const shape = middle(use.slice(0, 24).map((p) => p.a)), N = g.n, [sm, sd] = stats(shape), edge = N * .12;
+    for (const p of skipped ? [] : use) {
+      // the shared shape in this place's own light and contrast, its rim faded into the surroundings
+      const lum = new Float32Array(N * N);
+      for (let v = 0; v < N; v++) for (let u = 0; u < N; u++) { const x = Math.round(p.x) + u, y = Math.round(p.y) + v, i = 4 * (y * A.width + x); lum[v * N + u] = .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2]; }
+      const [m, s] = stats(lum);
+      for (let v = 0; v < N; v++) for (let u = 0; u < N; u++) {
+        const x = Math.round(p.x) + u, y = Math.round(p.y) + v; if (x < 0 || y < 0 || x >= A.width || y >= A.height) continue;
+        const i = 4 * (y * A.width + x), w = Math.min(1, Math.min(u, v, N - 1 - u, N - 1 - v) / edge);
+        const to = Math.max(0, Math.min(255, m + (shape[v * N + u] - sm) / (sd || 1) * s)), k = (to - lum[v * N + u]) * w;
+        d[i] += k; d[i + 1] += k; d[i + 2] += k;
+      }
+      replaced++;
+    }
+    kinds++;
+    // the shape on its own, beside one copy of it
+    const fig = document.createElement("figure"), cap = document.createElement("figcaption");
+    for (const a of [use[0].a, shape]) {
+      const c = document.createElement("canvas"); c.width = c.height = N; const cg = c.getContext("2d"), im = cg.createImageData(N, N), sorted = Float32Array.from(a).sort(), lo = sorted[a.length / 100 | 0], hi = sorted[a.length * 99 / 100 | 0];
+      a.forEach((q, i) => { const t = Math.max(0, Math.min(255, (q - lo) / (hi - lo || 1) * 255)); im.data.set([t, t, t, 255], 4 * i); });
+      cg.putImageData(im, 0, 0); fig.append(c, " ");
+    }
+    cap.style.color = colours[gi % 6]; cap.textContent = `One copy, and the shape shared by ${use.length}` + (skipped ? " (left as photographed; press to use)" : " (press to leave as photographed)");
+    fig.style.cursor = "pointer"; fig.style.opacity = skipped ? .45 : 1; fig.onclick = () => { offShapes.has(gi) ? offShapes.delete(gi) : offShapes.add(gi); draw(); }; fig.append(cap); $("units").append(fig);
+  });
+  ga.putImageData(data, 0, 0);
+  $("says").textContent = `${kinds} repeating shapes, ${replaced} places replaced`;
+}
+async function load(src) {
+  img = new Image(); img.src = src; await img.decode();
+  if (Math.max(img.width, img.height) > 1400) { const k = 1400 / Math.max(img.width, img.height), c = document.createElement("canvas"); c.width = img.width * k; c.height = img.height * k; c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); img = new Image(); img.src = c.toDataURL(); await img.decode(); }
+  off = new Set(); offShapes = new Set(); groups = [];
+  const t = performance.now();
+  groups = await findGroups(img, (s) => { $("says").textContent = s; });
+  draw();
+  window.done = { seconds: ((performance.now() - t) / 1000).toFixed(1), groups: groups.map((g) => ({ n: g.n, found: g.members.length, one: +g.one.toFixed(2), all: +g.all.toFixed(2), keeps: +g.keeps.toFixed(2) })) };
+}
+$("file").onchange = () => { const f = $("file").files[0]; if (f) load(URL.createObjectURL(f)); };
+$("strength").oninput = () => img && draw();
+$("before").onclick = (e) => {
+  const r = $("before").getBoundingClientRect(), x = (e.clientX - r.left) * $("before").width / r.width, y = (e.clientY - r.top) * $("before").height / r.height;
+  groups.forEach((g, gi) => g.members.forEach((p, i) => { if (x >= p.x && x < p.x + g.n && y >= p.y && y < p.y + g.n) { const k = gi + ":" + i; off.has(k) ? off.delete(k) : off.add(k); } }));
+  draw();
+};
+</script>
