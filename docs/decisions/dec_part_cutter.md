@@ -3,7 +3,7 @@ id: dec_part_cutter
 kind: decision
 status: accepted
 origin: human
-human_input: in_3543, in_3558, in_3559, in_3570, in_3599, in_3600, in_3626, in_3637, in_3638, in_3642, in_3645, in_3648, in_3654
+human_input: in_3543, in_3558, in_3559, in_3570, in_3599, in_3600, in_3626, in_3637, in_3638, in_3642, in_3645, in_3648, in_3654, in_3656
 date: 2026-12-25
 depends_on:
   - dec_split_screen: the splitter is the cutter with its lines made by the app
@@ -40,6 +40,12 @@ As built, never run: the pencil opens the cut with the Line tool in hand; an Exi
 The human's: the lines of an applied cut stay visible; the cut icon shows the pieces drawn apart and an Apply cut button makes the cut; the icon looks like the others; a cut stops at another cut; however little is drawn it describes a complete cut, more lines giving a more detailed joint.
 
 As built, never run: a seam whose end stands on another cut, or points at an earlier one, cuts only the pieces its lines are on, so it meets that cut however it leans or bends (`in_3654`; before, it was trimmed by one flat face of it and could stop short); the preview shows it trimmed to that cut. Lines from face to face that do not close cut the whole plane they lie in, or two half planes folded on a line. The AI's own, not reviewed: the order rule; three or more bends are closed straight across and spanned as a loop, which may not separate the part.
+
+## Preview and cut planes (`in_3656`)
+
+The human's: coming back from the preview keeps the cutting tool; a Preview cuts button on the bar; in the preview each cut plane can be taken in or left out, with buttons to close the preview or apply; a cut plane is selected by clicking its edge, as a cross section plane is.
+
+As built, never run. The AI's own, not reviewed: a plane is a run of joined lines; in the preview a click on its edge leaves it out or puts it back (the last one stays in); a plane left out keeps its lines and is remembered with the cut (`cutoff`); while cutting, a picked plane is taken away by Delete, and a click over the part with the pen up is for drawing, not picking.
 
 ## Rationale
 

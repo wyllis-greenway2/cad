@@ -34,6 +34,7 @@ const SAY = {
   open: "the cut is open: draw, or drag the dots; Enter cuts",
   closed: "the loop is closed: press Enter to cut",
   none: "draw a line on the part first",
+  last: "at least one cut plane stays in",
   join: "the lines must join into one line",
 };
 
@@ -71,14 +72,16 @@ function penAt(sc: Scene, cut: NonNullable<AppState["partCut"]>): Vec3 | null {
 }
 
 /** The cut the lines make, and its seam: the sheets it would be made along, run out past the part. It is always a whole cut, however little is drawn. */
-interface Plan { strokes: Record<string, unknown>[]; body: string; sheets: Vec3[][]; into: Vec3 }
+interface Plan { strokes: Record<string, unknown>[]; body: string; sheets: Vec3[][]; into: Vec3; /** each run of joined lines, with its own sheets */ seams: Seam[] }
+/** A cut plane: the lines that make it (the first names it), and where it is shown. */
+export interface Seam { key: Ref; lines: Ref[]; sheets: Vec3[][] }
 
 /** How far past the point where lines of one seam meet each of them is run on. */
 const MEET = 0.01;
 
 /** The plan of the cut, or why there is none. Lines that join end to end are one seam; a seam that ends on an earlier one cuts only the pieces its lines are on. */
 export function planCut(s: AppState): Plan | string {
-  const sc = sceneOf(s.session), all = drawn(sc, s.partCut?.lines ?? []);
+  const off = new Set(s.partCut?.off ?? []), sc = sceneOf(s.session), all = drawn(sc, s.partCut?.lines ?? []).filter((l) => !off.has(l.ref)); // (a plane left out takes no part)
   if (!all.length) return SAY.none;
   const every = all.map((l) => pointsOf(sc, l));
   if (every.some((r) => !r)) return SAY.join;
@@ -91,7 +94,7 @@ export function planCut(s: AppState): Plan | string {
   if (!body?.id) return SAY.face;
   const low = body.bbox!.min, high = body.bbox!.max, near = (p: Vec3): Vec3 => [p[0] - low[0]!, p[1] - low[1]!, p[2] - low[2]!];
   const across = Math.hypot(...[0, 1, 2].map((a) => high[a]! - low[a]!)), margin = Math.max(2, across * 0.08);
-  const plan: Plan = { strokes: [], body: body.id, sheets: [], into: scale(normalOfPlane(planes[0]!), -1) };
+  const plan: Plan = { strokes: [], body: body.id, sheets: [], seams: [], into: scale(normalOfPlane(planes[0]!), -1) };
   const ends = (k: number): Vec3[] => [every[k]![0]!, every[k]![every[k]!.length - 1]!];
   const touch = (a: number, b: number): boolean => ends(a).some((p) => ends(b).some((q) => same(p, q)));
   const box = { low: low as unknown as Vec3, high: high as unknown as Vec3 };
@@ -138,6 +141,8 @@ export function planCut(s: AppState): Plan | string {
         plan.sheets.push(...shown);
       }
       made.push({ seam: at, sheets: plan.sheets.slice(from) });
+      const mine = used.map((k) => all[k]!.ref);
+      plan.seams.push({ key: mine[0]!, lines: mine, sheets: plan.sheets.slice(from) });
     };
     const on = used.map((k) => planes[k]!), out = normalOfPlane(on[0]!), into = scale(out, -1);
     const flats = on.map((p) => ({ at: p.at, n: normalOfPlane(p) }));
@@ -214,6 +219,37 @@ export function planCut(s: AppState): Plan | string {
   return plan;
 }
 
+/** The cut planes to show: those that cut, and those left out (`off`), each where it would stand by itself. */
+export function cutPlanes(s: AppState): (Seam & { off: boolean })[] {
+  if (!s.partCut) return [];
+  const base: AppState = s.partCut.preview ? { ...s, session: s.partCut.preview.session } : s, off = new Set(s.partCut.off ?? []);
+  const on = planCut(base), every = off.size ? planCut({ ...base, partCut: { ...base.partCut!, off: [] } }) : on;
+  return [...(typeof on === "string" ? [] : on.seams.map((x) => ({ ...x, off: false }))), ...(typeof every === "string" || !off.size ? [] : every.seams.filter((x) => x.lines.every((l) => off.has(l))).map((x) => ({ ...x, off: true })))];
+}
+/** How near the pointer is to a cut plane's edge to be on it, in pixels. */
+const EDGE = 8;
+function planeAt(s: AppState, x: number, y: number, env: Env): (Seam & { off: boolean }) | null {
+  const view = projector(s.cam, env.w, env.h);
+  let best: (Seam & { off: boolean }) | null = null, near = EDGE;
+  for (const seam of cutPlanes(s)) for (const sheet of seam.sheets) {
+    const q = sheet.map((p) => view.project(p));
+    for (let i = 0, j = q.length - 1; i < q.length; j = i++) {
+      const [ax, ay] = q[j]!, [bx, by] = q[i]!, t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2 || 1)));
+      const d = Math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay));
+      if (d < near) { near = d; best = seam; }
+    }
+  }
+  return best;
+}
+/** A plane of the preview clicked: left out of the cut, or put back, and the pieces shown again. */
+function toggled(s: AppState, seam: Seam & { off: boolean }): AppState {
+  const held = s.partCut!.preview!, was = s.partCut!.off ?? [];
+  const off = seam.off ? was.filter((l) => !seam.lines.includes(l)) : [...was, ...seam.lines];
+  if (!seam.off && cutPlanes(s).filter((x) => !x.off).length < 2) return say(s, SAY.last);
+  const again = cutterEnter({ ...s, session: held.session, exploded: null, explodeKept: held.kept, explodePicks: [], partCut: { ...s.partCut!, off, preview: null } });
+  return again.partCut?.preview ? again : say(s, again.session.message!);
+}
+
 const boxes = (sc: Scene) => Object.values(sc.parts).flatMap((p) => (p.kind === "body" && p.bbox ? [{ ref: p.ref, box: p.bbox }] : []));
 
 /** The cut shown before it is kept: made, the sketches it was drawn in hidden, and the pieces drawn apart. */
@@ -221,7 +257,7 @@ export function cutterEnter(s: AppState): AppState {
   const plan = planCut(s);
   if (typeof plan === "string") return plan === SAY.none ? { ...s, partCut: null, tool: null, menu: null, session: { ...(s.partCut?.editing ?? s.session), message: plan } } : say(s, plan);
   const sc = sceneOf(s.session);
-  const params = { xs: "", ys: "", zs: "", shape: "draw", inplace: 1, cuts: JSON.stringify(plan.strokes), fbody: plan.body, cutsketch: s.partCut!.id };
+  const params = { xs: "", ys: "", zs: "", shape: "draw", inplace: 1, cuts: JSON.stringify(plan.strokes), fbody: plan.body, cutsketch: s.partCut!.id, ...(s.partCut!.off?.length ? { cutoff: s.partCut!.off.join(",") } : {}) };
   let session = run(s.session, { type: "addStep", step: { id: nextId(sc, "s"), type: "split", parts: [], params } });
   if (session.message) return say(s, session.message);
   const applied = session; // (kept with its lines in view; only the look before cutting hides them, so that none float over the pieces drawn apart)
@@ -240,11 +276,13 @@ export function cutterEnter(s: AppState): AppState {
 function previewing(s: AppState, i: Intent, env: Env, inner: (s: AppState, i: Intent, env: Env) => AppState): AppState {
   const held = s.partCut!.preview!;
   if ((i.type === "typed" && i.key === "Enter") || (i.type === "runAction" && (i.id === "tool:cutter" || i.id === "cutter:apply"))) return { ...s, partCut: null, exploded: null, explodeKept: held.kept, explodePicks: [], menu: null, session: { ...clearSelection(held.applied), message: null } };
-  const back: AppState = { ...s, session: held.session, exploded: null, explodeKept: held.kept, explodePicks: [], partCut: { ...s.partCut!, preview: null } };
-  if (i.type === "runAction" && i.id === EXPLODE_ID) return back; // (the bar's way out of an exploded view: back to the lines)
+  const back: AppState = { ...s, session: held.session, tool: armTool("line"), exploded: null, explodeKept: held.kept, explodePicks: [], partCut: { ...s.partCut!, preview: null, over: null } }; // (the pen is in hand again, as before the look)
+  if (i.type === "runAction" && (i.id === EXPLODE_ID || i.id === "cutter:back")) return { ...back, session: { ...back.session, message: null } }; // (the bar's way out of an exploded view: back to the lines)
   if (i.type === "escape") return { ...back, session: { ...back.session, message: null } };
+  if (i.type === "hover") { const next = inner(s, i, env); return next.partCut ? { ...next, partCut: { ...next.partCut, over: planeAt(s, i.x, i.y, env)?.key ?? null } } : next; }
+  if (i.type === "click") { const seam = planeAt(s, i.x, i.y, env); return seam ? toggled(s, seam) : s; }
   if (VIEWING.has(i.type) && !(i.type === "orbit" && s.explodeDrag)) return inner(s, i, env);
-  return i.type === "click" ? s : step(back, i, env, inner);
+  return step(back, i, env, inner);
 }
 const VIEWING = new Set<string>(["orbit", "pan", "zoom", "turn", "look", "standardView", "home", "fitAll", "hover", "hoverEnd", "dragEnd", "explodeAt", "explodeReset", "fieldFocus"]);
 
@@ -319,7 +357,17 @@ function step(s: AppState, i: Intent, env: Env, inner: (s: AppState, i: Intent, 
   if (i.type === "runAction" && i.id === "cutter:drop") return { ...s, partCut: null, tool: null, session: { ...(s.partCut.editing ?? s.session), message: null } };
   if (i.type === "runAction" && i.id.startsWith("cutter:max:")) return remade(s, i.id.slice(11));
   if (i.type === "click" && !s.menu && s.partCut.mark) { const [x, y] = projector(s.cam, env.w, env.h).project(s.partCut.mark); if (Math.hypot(x - i.x, y - i.y) < MARK) return cutterEnter(s); }
-  if (i.type === "hover") s = { ...s, partCut: { ...s.partCut!, mark: markAt(s, i.x, i.y, env) } };
+  if (i.type === "hover") s = { ...s, partCut: { ...s.partCut!, mark: markAt(s, i.x, i.y, env), over: !s.tool || (!s.tool.points.length && !faceUnder(s, i.x, i.y, env, null)) ? planeAt(s, i.x, i.y, env)?.key ?? null : null } };
+  const picked = s.partCut!.picked ? cutPlanes(s).find((x) => x.key === s.partCut!.picked) : undefined;
+  if (i.type === "delete" && picked) return { ...s, session: run(clearSelection(s.session), { type: "deleteParts", refs: picked.lines }), partCut: { ...s.partCut!, lines: s.partCut!.lines.filter((l) => !picked.lines.includes(l)), off: (s.partCut!.off ?? []).filter((l) => !picked.lines.includes(l)), picked: null, over: null, mark: null, from: 0, preset: false }, tool: armTool("line") };
+  if (i.type === "escape" && !s.menu && picked) return { ...s, partCut: { ...s.partCut!, picked: null } };
+  if (i.type === "click" && !s.menu) {
+    // (with a line half drawn, or the pen over the part, a click is for drawing)
+    const free = !s.tool || (!s.tool.points.length && !faceUnder(s, i.x, i.y, env, null));
+    const seam = free ? planeAt(s, i.x, i.y, env) : null;
+    if (seam) return { ...s, partCut: { ...s.partCut!, picked: s.partCut!.picked === seam.key ? null : seam.key } };
+    if (s.partCut!.picked) s = { ...s, partCut: { ...s.partCut!, picked: null } };
+  }
   let at = s;
   const tool = s.tool?.kind === "line" ? s.tool : null;
   if (tool && s.partCut!.preset && (i.type === "undo" || i.type === "redo" || i.type === "escape")) at = { ...s, partCut: { ...s.partCut!, preset: false }, tool: { ...tool, points: [], plane: null, cursor: null, typed: ["", ""] } };
@@ -406,7 +454,7 @@ export function reopenCut(s: AppState, id: string): AppState {
   const eye = run(session, { type: "sketchEyes", set: { [id]: true } });
   if (!eye.message) session = eye;
   const lines = Object.values(sceneOf(session).parts).filter((p) => p.kind === "line" && p.origin === "drawn" && !p.derived && p.sketch === id).map((p) => p.ref);
-  return say({ ...s, menu: null, op: null, sketchOn: null, sketchBack: null, partCut: { id, lines, from: lines.length, preset: false, editing: made ? s.session : null }, tool: armTool("line"), session: clearSelection(session) }, SAY.open);
+  return say({ ...s, menu: null, op: null, sketchOn: null, sketchBack: null, partCut: { id, lines, from: lines.length, preset: false, editing: made ? s.session : null, off: String(made?.params.cutoff ?? "").split(",").filter(Boolean) as Ref[] }, tool: armTool("line"), session: clearSelection(session) }, SAY.open);
 }
 /** Exit: the cutter is put away and what was drawn is kept. A cut that was opened again is cut as its lines now stand. */
 export function exitCut(s: AppState): AppState {

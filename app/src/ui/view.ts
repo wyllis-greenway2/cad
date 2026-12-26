@@ -411,7 +411,7 @@ export function createView(host: HTMLElement) {
   const planesGroup = new THREE.Group(); // (the cross section planes in the part: faint when not selected, fainter still when they are cutting, `in_396`)
   scene3.add(planesGroup);
   let planesKey = "";
-  const setSectionPlanes = (list: { guide?: true; selected: boolean; hover?: boolean; cutting: boolean; corners: Vec3[] }[]) => {
+  const setSectionPlanes = (list: { guide?: true; picked?: boolean; off?: boolean; selected: boolean; hover?: boolean; cutting: boolean; corners: Vec3[] }[]) => {
     const key = JSON.stringify(list);
     if (key === planesKey) return;
     planesKey = key;
@@ -421,13 +421,13 @@ export function createView(host: HTMLElement) {
       const g = new THREE.BufferGeometry();
       g.setAttribute("position", new THREE.Float32BufferAttribute(c.slice(2).flatMap((q, k) => [...c[0]!, ...c[k + 1]!, ...q]), 3)); // (a fan: four corners, or as many as a cut's seam has)
       // a cross section plane is only a frame (`in_2179`): no fill, nothing inside it to point at; a guide a tool draws (the mirror's plane) keeps its faint teal fill
-      const colour = p.guide ? new THREE.Color(settings.theme.sketch.guide) : p.selected ? new THREE.Color().setRGB(settings.orb.color[0], settings.orb.color[1], settings.orb.color[2], THREE.SRGBColorSpace) /* (the one selected colour, as a selected world plane has, `in_206`) */ : new THREE.Color().setRGB(settings.theme.pane[0], settings.theme.pane[1], settings.theme.pane[2], THREE.SRGBColorSpace);
-      if (p.guide) {
-        const quad = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.07, side: THREE.DoubleSide, depthWrite: false, depthTest: true, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 }));
+      const colour = p.guide && !p.picked ? new THREE.Color(settings.theme.sketch.guide) : p.selected || p.picked ? new THREE.Color().setRGB(settings.orb.color[0], settings.orb.color[1], settings.orb.color[2], THREE.SRGBColorSpace) /* (the one selected colour, as a selected world plane has, `in_206`) */ : new THREE.Color().setRGB(settings.theme.pane[0], settings.theme.pane[1], settings.theme.pane[2], THREE.SRGBColorSpace);
+      if (p.guide && !p.off) { // (a cut plane left out is its edge alone, faint)
+        const quad = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: p.picked ? 0.2 : 0.07, side: THREE.DoubleSide, depthWrite: false, depthTest: true, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 }));
         quad.renderOrder = 3;
         planesGroup.add(quad);
       }
-      const edge = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(c.map((q) => new THREE.Vector3(...q))), new THREE.LineBasicMaterial({ color: colour, transparent: true, opacity: p.guide ? 0.55 : p.selected || p.hover ? 1 : 0.7, depthTest: true }));
+      const edge = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(c.map((q) => new THREE.Vector3(...q))), new THREE.LineBasicMaterial({ color: colour, transparent: true, opacity: p.picked || p.hover ? 1 : p.off ? 0.2 : p.guide ? 0.55 : p.selected ? 1 : 0.7, depthTest: true }));
       edge.renderOrder = 3;
       planesGroup.add(edge);
     }

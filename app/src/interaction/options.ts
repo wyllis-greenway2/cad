@@ -92,7 +92,10 @@ export function autoRoundOp(s: AppState): Op | null {
   return a && (a.kind === "edge" || (a.kind === "pushpull" && a.edit?.kind === "edgeSize")) ? a : null;
 }
 export function optionsOf(s: AppState): Option[] {
-  if (s.partCut?.preview) return [{ group: "Cutter", id: "apply", label: "Apply cut", title: "Make the cut: the part stays in pieces", on: true, radio: false, action: true, focus: false, intent: { type: "runAction", id: "cutter:apply" } }];
+  if (s.partCut?.preview) return [
+    { group: "Cutter", id: "back", label: "Close preview", title: "Back to the lines of the cut", on: false, radio: false, action: true, focus: false, intent: { type: "runAction", id: "cutter:back" } },
+    { group: "Cutter", id: "apply", label: "Apply cuts", title: "Make the cuts: the part stays in pieces", on: true, radio: false, action: true, focus: false, intent: { type: "runAction", id: "cutter:apply" } },
+  ];
   const op = s.op ?? autoRoundOp(s);
   let list: Omit<Option, "focus">[] = [];
   if (op) {
@@ -143,6 +146,7 @@ export function optionsOf(s: AppState): Option[] {
     list = [...list, { group: "Orb", id: "orb:ref", label: s.orbRef ? "Relative" : "Absolute", title: s.orbRef ? "The orb's numbers are from the point set as 0: press for numbers from the origin" : "The orb's numbers are from the origin (0, 0, 0): press for numbers from a point of your own, where the orb stands now", on: !!s.orbRef, radio: false, action: true, intent: { type: "orbRef", act: "swap" } },
       ...(s.orbRef ? [{ group: "Orb", id: "orb:zero", label: "0 here", title: "Set the orb here as 0, 0, 0", on: false, radio: false, action: true as const, intent: { type: "orbRef", act: "zero" } as Intent }] : [])];
   }
+  if (s.partCut && !s.op && s.partCut.lines.length) list = [...list, { group: "Cutter", id: "preview", label: "Preview cuts", title: "See the pieces drawn apart before cutting", on: false, radio: false, action: true, intent: { type: "runAction", id: "cutter:show" } }];
   const sig = list.map((o) => o.id).join(",");
   const at = s.optionAt && s.optionAt.sig === sig ? s.optionAt.index : -1; // (a place kept for another set of options is not this one's)
   return list.map((o, i) => ({ ...o, focus: i === at }));
