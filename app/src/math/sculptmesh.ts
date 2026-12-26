@@ -22,6 +22,8 @@ export interface SculptMesh {
   journal: Journal | null;
   /** the last dab wanted more triangles than the cap allows */
   capped: boolean;
+  /** how high this stroke has already raised (or sunk) each corner: a stroke builds to one height however often it passes, and the next stroke lays another layer */
+  laid?: Map<number, number>;
   /** the corners this stroke pushed, to be polished when it ends */
   touched?: Set<number>;
   /** for the sheet of a face: the way out of the face */
@@ -80,6 +82,7 @@ function addVert(m: SculptMesh, p: Point): number {
 
 export function beginStroke(m: SculptMesh): void {
   m.touched = new Set();
+  m.laid = new Map();
   m.journal = { P: new Map(), V: new Map(), T: new Map(), nV: m.vt.length, nT: m.T.length / 3, freeV: m.freeV.slice(), freeT: m.freeT.slice(), live: m.live };
 }
 export function endStroke(m: SculptMesh): Journal | null { const j = m.journal; m.journal = null; return j; }
@@ -175,6 +178,7 @@ function splitEdge(m: SculptMesh, a: number, b: number): { v: number; made: numb
   if (both.length !== 2 && !(m.up && both.length === 1)) return null;
   const p = pos(m, a), q = pos(m, b);
   const v = addVert(m, [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2]);
+  m.laid?.set(v, ((m.laid.get(a) ?? 0) + (m.laid.get(b) ?? 0)) / 2);
   const made: number[] = [];
   for (const t of both) {
     const c = corners(m, t);
@@ -241,6 +245,7 @@ function join(m: SculptMesh, a: number, b: number, longest: number): boolean {
     if (dot(triNormal(m, t), after) < 0.3 || (m.up && dot(after, m.up) <= 1e-3)) return false;
   }
   for (const t of both) dropTri(m, t);
+  m.laid?.set(a, ((m.laid.get(a) ?? 0) + (m.laid.get(b) ?? 0)) / 2);
   for (const t of m.vt[b]!.slice()) {
     const c = corners(m, t).map((u) => (u === b ? a : u)) as Point;
     dropTri(m, t);
@@ -399,13 +404,18 @@ export function dab(m: SculptMesh, brush: Brush, c: Point, radius: number, stren
   const out = m.up || brush === "flat" ? null : ways(m, verts);
   verts.forEach((v, i) => {
     const p = pos(m, v), toward = out ? out[i]! : way;
-    const by = brush === "flat" ? -strength * fall[i]! * dot(sub(p, centre), way) : (brush === "add" ? 1 : -1) * strength * radius * 0.11 * fall[i]!;
+    let by = 0;
+    if (brush === "flat") by = -strength * fall[i]! * dot(sub(p, centre), way);
+    else { // (only what this touch reaches above what the stroke has laid here already)
+      const to = strength * radius * 0.4 * fall[i]!, had = m.laid?.get(v) ?? 0;
+      if (to > had) { by = (brush === "add" ? 1 : -1) * (to - had); m.laid?.set(v, to); }
+    }
     put(m, v, p[0] + toward[0] * by, p[1] + toward[1] * by, p[2] + toward[2] * by);
   });
   relax(m, verts, 0.5);
   if (brush === "flat") return;
-  soften(m, verts, fall, 0.45);
-  even(m, verts, fall, 3);
+  soften(m, verts, fall, 0.15); // (lightly: it is passed over many times; the stroke is polished when it ends)
+  even(m, verts, fall, 2);
   verts.forEach((v, i) => { if (fall[i]! > 0.2) m.touched?.add(v); });
 }
 

@@ -159,6 +159,7 @@ export function describe(solid: Manifold, surfaces: Surfaces): Described {
   const faces: KernelFace[] = [];
   const edgeGroup = new Map<number, { gi: number; unit: number[]; thin: boolean; soft: boolean }>(), sharp: number[] = [];
   const span = pos.length / 3;
+  const blend = new Map<number, { soft: boolean; at: { n: number[]; out: number }[] }>(); // (by corner: where clay meets, the light runs across it as across one surface)
   let at = 0;
   [...groups.values()].forEach((g, gi) => {
     const start = at;
@@ -175,9 +176,13 @@ export function describe(solid: Manifold, surfaces: Surfaces): Described {
       for (const v of c) {
         let list = clusters.get(v);
         if (!list) clusters.set(v, (list = []));
+        let shared = blend.get(v);
+        if (!shared) blend.set(v, (shared = { soft: false, at: [] }));
+        shared.soft ||= !!g.surface.soft;
         let into = list.find((q) => (q.n[0]! * unit[0]! + q.n[1]! * unit[1]! + q.n[2]! * unit[2]!) / (Math.hypot(q.n[0]!, q.n[1]!, q.n[2]!) || 1) > CREASE);
         if (!into) {
           list.push((into = { n: [0, 0, 0], out: outPos.length / 3 }));
+          shared.at.push(into);
           outPos.push(pos[3 * v]!, pos[3 * v + 1]!, pos[3 * v + 2]!);
           outNormal.push(0, 0, 0);
           for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k]!, pos[3 * v + k]!); hi[k] = Math.max(hi[k]!, pos[3 * v + k]!); }
@@ -199,6 +204,16 @@ export function describe(solid: Manifold, surfaces: Surfaces): Described {
     else if (g.surface.kind === "tool" && isFlat && flat) faces.push({ start, count: at - start, n: flat as unknown as Vec, d });
     else faces.push({ start, count: at - start, type: "surf", surface: g.surface.kind === "mesh" ? "mesh" : "cut", lo, hi, ...(g.surface.own ? { op: g.surface.op } : {}) });
   });
+  for (const { soft, at: here } of blend.values()) {
+    if (!soft || here.length < 2) continue;
+    const size = (q: { n: number[] }): number => Math.hypot(q.n[0]!, q.n[1]!, q.n[2]!), largest = here.reduce((a, b) => (size(b) > size(a) ? b : a));
+    for (const q of here) {
+      const like = size(q) < 0.02 * size(largest) ? largest : q; // (slivers alone say nothing about which way the surface faces)
+      const sum = [0, 0, 0];
+      for (const o of here) if ((like.n[0]! * o.n[0]! + like.n[1]! * o.n[1]! + like.n[2]! * o.n[2]!) / (size(like) * size(o) || 1) > CREASE) for (let k = 0; k < 3; k++) sum[k]! += o.n[k]!;
+      for (let k = 0; k < 3; k++) outNormal[3 * q.out + k] = sum[k]!;
+    }
+  }
   const normals = new Float32Array(outNormal.length);
   for (let i = 0; i < normals.length; i += 3) {
     const l = Math.hypot(outNormal[i]!, outNormal[i + 1]!, outNormal[i + 2]!) || 1;

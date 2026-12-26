@@ -15281,3 +15281,13 @@ Answering "Should I build it so the sculpture moves with the resized face?" (`de
 (to: "Should I add the doctor button to mesh bodies of up to 12,000 triangles?")
 
 > Add the button
+
+## in_3615 — 2026-12-26 — directive
+After the clay came with a resized face (`dec_sculpt`, `q_organic_shapes`).
+
+> excellent thank you. It still looks a bit rough, what can we do to make it smoother?
+
+## in_3616 — 2026-12-26 — approval
+Answering "Build both fixes?" (strokes that build to one even height, and light blended where added and scraped material meet; a smoothing slider was a further choice, not taken; `dec_sculpt`, `q_organic_shapes`).
+
+> Build both fixes

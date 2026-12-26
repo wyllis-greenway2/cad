@@ -3,7 +3,7 @@ id: dec_sculpt
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3565, in_3568, in_3577, in_3578, in_3583, in_3584, in_3590, in_3591, in_3595, in_3603, in_3606, in_3608, in_3609, in_3611, in_3612
+human_input: in_3565, in_3568, in_3577, in_3578, in_3583, in_3584, in_3590, in_3591, in_3595, in_3603, in_3606, in_3608, in_3609, in_3611, in_3612, in_3615, in_3616
 date: 2026-12-25
 depends_on:
   - dec_mesh_bodies: a sculpted body is a mesh body; a change to what mesh bodies are changes this
@@ -63,6 +63,10 @@ Where clay meets the body's own faces a line is drawn only where the surface tur
 **Resizing carries the sculpture, cutting removes it (`in_3611`, `in_3612`):** a flat face pushed or pulled, or a round wall given a new
 radius, takes the clay on it along, the movement fading out inside the body (`math/claymove.ts`). Holes and cuts made later go
 through it. A change to an earlier step (the extrude's depth, the sketch) does not move it yet.
+
+**Smoother still (`in_3615`, `in_3616`):** one stroke of add or remove builds to a single height however often it passes, and the next
+stroke lays another layer. After Done the light is blended where clay meets the body or other clay, unless the surface turns a
+sharp edge.
 
 Not built (before clay, kept for the record): curved faces, brushing over an edge onto the next face, and both a sculpting and a carving on one face.
 

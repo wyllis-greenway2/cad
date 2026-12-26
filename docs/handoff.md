@@ -11517,3 +11517,7 @@ Looked into the file doctor on mesh bodies (`in_3607`); findings and a proposal 
 ## Handoff 3169 — 2026-12-26
 
 The file doctor's button and offer on mesh bodies up to 12,000 triangles (`in_3614`, `app/src/interaction/doctormesh.ts`). Typecheck, check_layers, check_i18n, check_docs passed; dev script run; no test suite, not tried in the browser.
+
+## Handoff 3170 — 2026-12-26
+
+`in_3616` (`dec_sculpt`, `q_organic_shapes`): layered strokes (`laid` in `sculptmesh.ts`) and blended normals on clay seams (`describe`). Heights per strength are picked by eye. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.

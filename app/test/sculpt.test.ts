@@ -124,3 +124,14 @@ test("sculpted material goes with a face that moves, and fades out inside the bo
   const round = moveClay([22, 0, 5, 1, 0, 5], [{ round: { axis: 2, center: [0, 0, 0], radius: 20, to: 15, lo: 0, hi: 10, out: true } }]);
   assert.deepEqual([...round], [17, 0, 5, 1, 0, 5]);
 });
+
+test("a stroke builds to one height however often it passes; the next stroke adds a layer", () => {
+  const m = sculptMesh([0, 0, 0, 20, 0, 0, 20, 20, 0, 0, 20, 0], [0, 1, 2, 0, 2, 3]);
+  m.up = [0, 0, 1];
+  const top = (): number => buffers(m).vertices.reduce((a, x, i) => (i % 3 === 2 ? Math.max(a, x) : a), 0);
+  const stroke = (times: number): void => { beginStroke(m); for (let i = 0; i < times; i++) dab(m, "add", [10, 10, top()], 5, 0.5, "medium"); endStroke(m); };
+  stroke(1);
+  const one = top();
+  stroke(12);
+  assert.ok(top() < 2.6 * one);
+});
