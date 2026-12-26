@@ -142,13 +142,14 @@ export function createSculptBar(host: HTMLElement, say: { changed(): void }) {
     choice,
     /** the buttons that go in the operation bar */
     els: buttons as readonly HTMLElement[],
-    show(cage = false, noMirror: readonly boolean[] = []): void {
+    show(cage = false, noMirror: readonly boolean[] = [], noLines = false): void {
       axes.forEach((b, k) => { b.disabled = !!noMirror[k]; b.style.opacity = b.disabled ? "0.35" : "1"; });
       if (cage !== caged) {
         const kept = { brush: choice.brush, wire: choice.wire };
         choice.brush = other.brush; choice.wire = other.wire; other = kept; caged = cage;
       }
-      for (const p of picks) p.b.style.display = (cage ? CAGE_TOOLS.has(p.id) : p.id !== "line") ? "flex" : "none";
+      for (const p of picks) p.b.style.display = (cage ? CAGE_TOOLS.has(p.id) && !(noLines && p.id === "line") : p.id !== "line") ? "flex" : "none";
+      if (noLines && choice.brush === "line") choice.brush = "grab";
       detail.parentElement!.style.display = cage ? "none" : "flex";
       count.style.display = cage ? "none" : "block";
       wireButton.title = t(cage ? "Show the net" : "Show triangles");

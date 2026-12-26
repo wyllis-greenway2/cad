@@ -6949,6 +6949,7 @@ export const CS: Record<string, string> = {
   "Sculpt: stretched": "Tvarování: nataženo",
   "What this push does to the sculpting": "Co toto zatlačení nebo vytažení udělá s tvarováním",
   "Flatten": "Zarovnat",
+  "Select faces of one body": "Vyberte plochy jednoho tělesa",
   "Smooth cage": "Hladká klec",
   "Detail mesh": "Detailní síť",
   "Add line": "Přidat linku",

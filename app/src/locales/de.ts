@@ -6949,6 +6949,7 @@ export const DE: Record<string, string> = {
   "Sculpt: stretched": "Modellierung: gestreckt",
   "What this push does to the sculpting": "Was dieses Drücken oder Ziehen mit der Modellierung macht",
   "Flatten": "Abflachen",
+  "Select faces of one body": "Flächen eines Körpers wählen",
   "Smooth cage": "Glatter Käfig",
   "Detail mesh": "Detailnetz",
   "Add line": "Linie hinzufügen",

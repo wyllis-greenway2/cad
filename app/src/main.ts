@@ -2419,7 +2419,7 @@ function takeUpCanceled(): boolean {
   if (!held?.page || held.scene !== state.session.history.scene || busyNow(state) || sculptJob || slashing) return false;
   state = { ...state, canceled: null };
   dirty = true;
-  if (held.page === "sculpt" && sculptKept) { sculptJob = sculptKept; sculptKept = null; view.setBrush([]); sculptBar.show(!!sculptJob.cage, sculptJob.noMirror); sculptDraw(); return true; }
+  if (held.page === "sculpt" && sculptKept) { sculptJob = sculptKept; sculptKept = null; view.setBrush([]); sculptBar.show(!!sculptJob.cage, sculptJob.noMirror, sculptJob.noLines); sculptDraw(); return true; }
   if (held.page === "slash" && slashKept) { const { from, count } = slashKept; slashKept = null; for (let n = 0; n < count; n++) dispatch({ type: "redo" }); slashing = { from }; return true; }
   return false;
 }
@@ -2451,7 +2451,7 @@ function cageOpen(): void {
   sculptJob = made.job;
   state = { ...state, session: { ...state.session, click: { ...state.session.click, selection: [] } } };
   view.setBrush([]);
-  sculptBar.show(true, sculptJob.noMirror);
+  sculptBar.show(true, sculptJob.noMirror, sculptJob.noLines);
   sculptDraw();
 }
 const sculptAt = (x: number, y: number): Vec3 | null => {

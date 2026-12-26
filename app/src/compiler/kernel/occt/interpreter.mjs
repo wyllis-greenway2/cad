@@ -1836,11 +1836,10 @@ function figurePoints(op, ctx) {
   return flat.map(([u, v]) => origin.map((o, k) => o + x[k] * (u + at[0]) + y[k] * (v + at[1])));
 }
 
-/** The bodies with `face` of the one at `at` made the surface of the cage `data` (`math/cage.ts`): the corners the face has now carry the net, however it has moved. */
-function caged(parts, at, face, data) {
-  const oc = getOC(), lump = parts[at];
+/** The spline face of one cage (`math/cage.ts`): the corners the face has now carry the net, however it has moved. */
+function cageFace(lump, face, data) {
+  const oc = getOC();
   // (the library's `outerWire`, `innerWires` destroy the face they are asked of: each is asked of a copy)
-  const hash = face.hashCode;
   if (face.clone().innerWires().length) throw new Error("a face with a hole in it cannot be a smooth cage");
   const wire = face.clone().outerWire();
   const ends = [];
@@ -1875,9 +1874,16 @@ function caged(parts, at, face, data) {
   };
   const [uk, um] = knots(net.U), [vk, vm] = knots(net.V);
   const surface = new oc.Geom_BSplineSurface(poles, uk, vk, um, vm, 3, 3, false, false);
+  return new oc.BRepBuilderAPI_MakeFace(surface, 0, 1, 0, 1, 1e-6).Face();
+}
+
+/** The bodies with the faces `found` of the one at `at` taken out and each cage's surface sewn in its place. */
+function caged(parts, at, found) {
+  const oc = getOC(), lump = parts[at], gone = new Set(found.map((f) => f.face.hashCode));
+  const surfaces = found.map((f) => cageFace(lump, f.face, f.data));
   const sew = new oc.BRepBuilderAPI_Sewing(1e-5, true, true, true, false);
-  for (const f of facesOf(lump)) if (f.hashCode !== hash) sew.Add(f.wrapped);
-  sew.Add(new oc.BRepBuilderAPI_MakeFace(surface, 0, 1, 0, 1, 1e-6).Face());
+  for (const f of facesOf(lump)) if (!gone.has(f.hashCode)) sew.Add(f.wrapped);
+  for (const f of surfaces) sew.Add(f);
   sew.Perform();
   const made = cast(new oc.ShapeFix_Solid().SolidFromShell(oc.TopoDS.Shell(sew.SewedShape())));
   if (!isValidSolid(made)) throw new Error("the kernel could not make a solid with this surface");
@@ -2454,10 +2460,15 @@ const OPS = {
   cage(op, ctx) {
     // (`dec_smooth_cage`: a flat four-cornered face taken out and a spline surface with the same rim sewn in its place)
     const t = ctx.get(op.target, "solid").shape;
-    const face = findFace(t, namedRef(op, ctx), ctx.note);
-    const parts = lumpsOf(t), at = parts.findIndex((l) => facesOf(l).some((f) => f.hashCode === face.hashCode));
+    // (one face, or several joined: each with the reference it is found by)
+    const each = op.cage.faces ?? [{ ...op.cage, ref: op.ref }];
+    const found = each.map((data) => ({ data, face: findFace(t, namedRef({ ...op, ref: data.ref }, ctx), ctx.note) }));
+    const parts = lumpsOf(t), hashes = found.map((f) => f.face.hashCode);
+    const at = parts.findIndex((l) => facesOf(l).some((f) => f.hashCode === hashes[0]));
     if (at < 0) throw new Error("the face the cage was made on is gone");
-    return { kind: "solid", shape: caged(parts, at, face, op.cage) };
+    const inLump = new Set(facesOf(parts[at]).map((f) => f.hashCode));
+    if (new Set(hashes).size !== hashes.length || !hashes.every((h) => inLump.has(h))) throw new Error("the face the cage was made on is gone");
+    return { kind: "solid", shape: caged(parts, at, found) };
   },
 
   faceExtrude(op, ctx) {

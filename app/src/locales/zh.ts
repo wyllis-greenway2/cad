@@ -6949,6 +6949,7 @@ export const ZH: Record<string, string> = {
   "Sculpt: stretched": "雕刻：拉伸",
   "What this push does to the sculpting": "此次推拉对雕刻的影响",
   "Flatten": "压平",
+  "Select faces of one body": "请选择同一实体上的面",
   "Smooth cage": "平滑控制笼",
   "Detail mesh": "细节网格",
   "Add line": "添加线",

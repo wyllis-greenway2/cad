@@ -6949,6 +6949,7 @@ export const NL: Record<string, string> = {
   "Sculpt: stretched": "Boetseren: uitgerekt",
   "What this push does to the sculpting": "Wat dit duwen of trekken met het boetseerwerk doet",
   "Flatten": "Afvlakken",
+  "Select faces of one body": "Selecteer vlakken van één body",
   "Smooth cage": "Gladde kooi",
   "Detail mesh": "Detailmesh",
   "Add line": "Lijn toevoegen",

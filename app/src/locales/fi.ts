@@ -6949,6 +6949,7 @@ export const FI: Record<string, string> = {
   "Sculpt: stretched": "Muotoilu: venytetty",
   "What this push does to the sculpting": "Mitä tämä työntö tai veto tekee muotoilulle",
   "Flatten": "Litistä",
+  "Select faces of one body": "Valitse saman kappaleen pintoja",
   "Smooth cage": "Sileä häkki",
   "Detail mesh": "Yksityiskohtaverkko",
   "Add line": "Lisää viiva",

@@ -11850,3 +11850,7 @@ Connect was missing from the Fabricate ring: a merge in the session that built i
 ## Handoff 3270 — 2026-12-26
 
 `in_3720`: Part cutter on a cylinder: the started point kept over an edge (`onSurface`, `backToFace`), flat face judged from what is under the pointer, snapping (`snapped` in `cutmesh.ts`), ring cut (`round`). **Run:** typecheck, check_docs. **Not run:** no tests; none of the four tried in a browser or on the model sent.
+
+## Handoff 3271 — 2026-12-26
+
+`in_3721`: smooth cage over several faces (`math/multicage.ts`; `interaction/cage.ts` now works on a model, one face or several; the kernel `cage` op takes a list). **Run:** typecheck and the record, text and layer checks. **Not run:** nothing of it in the app. How sharp the near-corner tangent error looks is unmeasured.

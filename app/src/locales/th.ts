@@ -6949,6 +6949,7 @@ export const TH: Record<string, string> = {
   "Sculpt: stretched": "งานปั้น: ยืด",
   "What this push does to the sculpting": "การดันหรือดึงนี้ทำอะไรกับงานปั้น",
   "Flatten": "ปรับให้แบน",
+  "Select faces of one body": "เลือกผิวจากชิ้นเดียวกัน",
   "Smooth cage": "กรงผิวเรียบ",
   "Detail mesh": "เมชรายละเอียด",
   "Add line": "เพิ่มเส้น",
