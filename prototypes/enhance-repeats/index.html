@@ -32,8 +32,51 @@ const textured = (a) => ninths(a).filter((d) => d > 14).length >= 8;
 
 /** How much fine detail a patch has, its contrast taken out. */
 function sharp(a) { const S = Math.round(Math.sqrt(a.length)), u = unit(a); let t = 0; for (let y = 1; y < S - 1; y++) for (let x = 1; x < S - 1; x++) t += Math.hypot(u[y * S + x + 1] - u[y * S + x - 1], u[(y + 1) * S + x] - u[(y - 1) * S + x]); return t; }
+const side = (a) => Math.round(Math.sqrt(a.length));
+/** One copy bent gently onto another: hand-made copies differ in proportion, and stacked as they are their detail blurs. */
+function warp(a, ref) {
+  const N = side(a), G = 5, R = Math.round(N / 7), from = { a, w: N, h: N }, field = [];
+  for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) {
+    const cx = Math.round(i * (N - 1) / (G - 1)), cy = Math.round(j * (N - 1) / (G - 1));
+    let best = -9, bx = 0, by = 0;
+    for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+      let m = 0, q = 0, r = 0, rr = 0, ar = 0, c = 0;
+      for (let y = Math.max(0, cy - R); y <= Math.min(N - 1, cy + R); y += 2) for (let x = Math.max(0, cx - R); x <= Math.min(N - 1, cx + R); x += 2) {
+        const v = a[Math.max(0, Math.min(N - 1, y + dy)) * N + Math.max(0, Math.min(N - 1, x + dx))], w = ref[y * N + x];
+        m += v; q += v * v; r += w; rr += w * w; ar += v * w; c++;
+      }
+      const got = (ar - m * r / c) / (Math.sqrt((q - m * m / c) * (rr - r * r / c)) || 1) - .012 * Math.hypot(dx, dy); // (no bending without a reason)
+      if (got > best) { best = got; bx = dx; by = dy; }
+    }
+    field.push([bx, by]);
+  }
+  const soft = field.map((_, k) => { const i = k % G, j = (k / G) | 0; let x = 0, y = 0, n = 0; for (let v = Math.max(0, j - 1); v <= Math.min(G - 1, j + 1); v++) for (let u = Math.max(0, i - 1); u <= Math.min(G - 1, i + 1); u++) { const w = u === i && v === j ? 4 : 1; x += w * field[v * G + u][0]; y += w * field[v * G + u][1]; n += w; } return [x / n, y / n]; });
+  const out = new Float32Array(N * N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const gx = x / (N - 1) * (G - 1), gy = y / (N - 1) * (G - 1), i = Math.min(G - 2, gx | 0), j = Math.min(G - 2, gy | 0), fx = gx - i, fy = gy - j;
+    const mix = (k) => (soft[j * G + i][k] * (1 - fx) + soft[j * G + i + 1][k] * fx) * (1 - fy) + (soft[(j + 1) * G + i][k] * (1 - fx) + soft[(j + 1) * G + i + 1][k] * fx) * fy;
+    out[y * N + x] = at(from, x + mix(0), y + mix(1));
+  }
+  return unit(out);
+}
+/** Bend every copy onto the most typical of the close ones. */
+function bend(members) {
+  const some = members.filter((p) => p.s >= .6).slice(0, 24);
+  let ref = some[0], most = -1e9;
+  for (const p of some) { const t = some.reduce((n, q) => n + dot(p.a, q.a), 0); if (t > most) { most = t; ref = p; } }
+  for (const p of members) p.w = warp(p.a, ref.a);
+}
+/** Ninth by ninth, how well the copies agree with the shared shape: the worst of the ninths where the copies have detail. */
+function evenness(members) {
+  const some = members.slice(0, 24), shape = middle(some.map((p) => p.w)), N = side(shape), own = some.map((p) => ninths(p.w)), busy = own[0].map((_, k) => own.map((o) => o[k]).sort((a, b) => a - b)[own.length >> 1]), most = Math.max(...busy);
+  const part = (a, k) => { const i = k % 3, j = (k / 3) | 0, out = []; for (let y = (j * N / 3) | 0; y < ((j + 1) * N / 3 | 0); y++) for (let x = (i * N / 3) | 0; x < ((i + 1) * N / 3 | 0); x++) out.push(a[y * N + x]); return unit(Float32Array.from(out)); };
+  let worst = 1;
+  for (let k = 0; k < 9; k++) if (busy[k] > .3 * most) { const t = part(shape, k), all = some.map((p) => dot(part(p.w, k), t)).sort((a, b) => a - b); worst = Math.min(worst, all[all.length >> 1]); }
+  return worst;
+}
+
 /** What the copies share must keep their detail: if rails agree and the carving between them does not, combining wipes the carving. */
-function kept(members) { const some = members.slice(0, 24); const own = some.map((p) => sharp(p.a)).sort((a, b) => a - b)[some.length >> 1]; return sharp(middle(some.map((p) => p.a))) / own; }
+function kept(members) { const some = members.slice(0, 24); const own = some.map((p) => sharp(p.w)).sort((a, b) => a - b)[some.length >> 1]; return sharp(middle(some.map((p) => p.w))) / own; }
 
 /** How like `want` the picture is with the square's corner at this pixel. */
 function score(a, i, offs, want) {
@@ -105,7 +148,8 @@ function tryGroup(full, small, rough, seed, n) {
       if (!(one > .45 && all > one + .04 )) return null; // (averaging raises the score of noise too: single copies must agree well on their own)
       const close = members.filter((p) => p.s >= .6);
       if (close.length < 4) return null;
-      const keeps = kept(close);
+      bend(members);
+  const keeps = kept(close);
       if (keeps <= .75) return null;
   return { n: N, members, one, all, keeps };
 }
@@ -157,7 +201,7 @@ async function findGroups(img, tell) {
   found.sort((a, b) => b.keeps * Math.sqrt(b.members.filter((p) => p.s >= .6).length) - a.keeps * Math.sqrt(a.members.filter((p) => p.s >= .6).length));
   for (const g of found) {
     const n = g.n >> 1, fresh = g.members.filter((p) => p.s >= .6 && !covered[(((p.y >> 1) + (n >> 1)) * small.w + ((p.x >> 1) + (n >> 1)))]);
-    if (fresh.length < 4 || kept(fresh) <= .75) continue;
+    if (fresh.length < 4 || kept(fresh) <= .75 || evenness(fresh) < .55) continue; // (every part of the shape must be agreed on, not only its outline)
     groups.push({ ...g, members: fresh });
     for (const p of fresh) for (let y = p.y >> 1; y < (p.y >> 1) + n; y++) covered.fill(1, y * small.w + (p.x >> 1), y * small.w + (p.x >> 1) + n);
   }
@@ -179,7 +223,7 @@ function draw() {
     const skipped = offShapes.has(gi);
     g.members.forEach((p, i) => { gb.strokeStyle = colours[gi % 6]; gb.lineWidth = 2; gb.setLineDash(p.s >= floor && !off.has(gi + ":" + i) ? [] : [4, 4]); gb.strokeRect(p.x, p.y, g.n, g.n); });
     if (use.length < 4 || kept(use) <= .75) return;
-    const shape = middle(use.slice(0, 24).map((p) => p.a)), N = g.n, [sm, sd] = stats(shape), edge = N * .12;
+    const shape = middle(use.slice(0, 24).map((p) => p.w)), N = g.n, [sm, sd] = stats(shape), edge = N * .12;
     for (const p of skipped ? [] : use) {
       // the shared shape in this place's own light and contrast, its rim faded into the surroundings
       const lum = new Float32Array(N * N);
@@ -214,7 +258,7 @@ async function load(src) {
   const t = performance.now();
   groups = await findGroups(img, (s) => { $("says").textContent = s; });
   draw();
-  window.done = { seconds: ((performance.now() - t) / 1000).toFixed(1), groups: groups.map((g) => ({ n: g.n, found: g.members.length, one: +g.one.toFixed(2), all: +g.all.toFixed(2), keeps: +g.keeps.toFixed(2) })) };
+  window.done = { seconds: ((performance.now() - t) / 1000).toFixed(1), groups: groups.map((g) => ({ even: +evenness(g.members).toFixed(2), kept: +kept(g.members).toFixed(2), at: [g.members[0].x | 0, g.members[0].y | 0], n: g.n, found: g.members.length, one: +g.one.toFixed(2), all: +g.all.toFixed(2), keeps: +g.keeps.toFixed(2) })) };
 }
 $("file").onchange = () => { const f = $("file").files[0]; if (f) load(URL.createObjectURL(f)); };
 $("strength").oninput = () => img && draw();

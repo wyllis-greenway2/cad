@@ -11460,4 +11460,12 @@ File doctor rework (`in_3586`, `dec_doctor_agree`): surfaces and corners solved 
 
 ## Handoff 3155 — 2026-12-26
 
-`in_3593` (`dec_sculpt`, `q_organic_shapes`): sculpting is clay on the whole body (see `dec_sculpt`); per-face sheets are no longer made. Untried: Manifold's handling of the coincident surfaces in `clayed` (look for skins or slivers), and speed on heavy bodies (the step keeps two meshes). The human's file has an old step that already errors (`s_017`, cause not found): delete it. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.
+Tried the file doctor on real exports (`in_3593`); results in the roadmap. No code changed; no tests run.
+
+## Handoff 3156 — 2026-12-26
+
+`in_3594`: `prototypes/enhance-repeats/` bends copies onto each other and scores each part (its README). Nothing in app/ changed.
+
+## Handoff 3157 — 2026-12-26
+
+`in_3595` (`dec_sculpt`, `q_organic_shapes`): sculpting is clay on the whole body (see `dec_sculpt`); per-face sheets are no longer made. Untried: Manifold's handling of the coincident surfaces in `clayed` (look for skins or slivers), and speed on heavy bodies (the step keeps two meshes). The human's file has an old step that already errors (`s_017`, cause not found): delete it. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.

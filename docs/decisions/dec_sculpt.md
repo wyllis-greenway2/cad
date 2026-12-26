@@ -3,7 +3,7 @@ id: dec_sculpt
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3565, in_3568, in_3577, in_3578, in_3583, in_3584, in_3590, in_3591, in_3593
+human_input: in_3565, in_3568, in_3577, in_3578, in_3583, in_3584, in_3590, in_3591, in_3595
 date: 2026-12-25
 depends_on:
   - dec_mesh_bodies: a sculpted body is a mesh body; a change to what mesh bodies are changes this
@@ -43,7 +43,7 @@ A face's brushed triangles are a control net: what is drawn and what goes on the
 (Loop's rules, two levels where it bends, `math/rounded.ts`; `in_3591`). A whole sculpted body is not rounded, so an imported one keeps
 its detail.
 
-**Clay (`in_3593`), in place of one sheet per face:** the brushes work the whole body, across its edges, each corner pushed its own
+**Clay (`in_3595`), in place of one sheet per face:** the brushes work the whole body, across its edges, each corner pushed its own
 way out. For an exact body the step keeps its surface before and after; the difference is added to and scraped from the exact body
 (`compiler/kernel/mesh/clay.ts`), so untouched faces are still picked, pushed and pulled. Where the body is cut back later, added
 clay beyond the cut goes with it. A selected face only picks its body. Exact edges under the clay are not offered. Steps sculpted
