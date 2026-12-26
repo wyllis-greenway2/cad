@@ -6983,4 +6983,5 @@ export const FI: Record<string, string> = {
   "the sculpted face in this step is damaged": "tämän vaiheen muovattu pinta on vaurioitunut",
   "a face is sculpted on an exact body": "pinta muovataan tarkkaan kappaleeseen",
   "Choose a group": "Valitse ryhmä",
+  "Total": "Yhteensä",
 };

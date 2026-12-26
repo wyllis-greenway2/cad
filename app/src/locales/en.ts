@@ -6983,4 +6983,5 @@ export const EN: readonly string[] = [
   "the sculpted face in this step is damaged",
   "a face is sculpted on an exact body",
   "Choose a group",
+  "Total",
 ];

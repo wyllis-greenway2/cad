@@ -1,9 +1,7 @@
 // The composition root: wires the layers together and nothing else. Device events (platform) become intents (interaction), the controller changes the state,
 // and the view and the menu (ui) draw it. No behaviour decisions live here (`inv_no_logic_in_ui`).
-import { asideOf } from "./interaction/fitview.ts";
 import { hasClearances } from "./interaction/fitexport.ts";
 import { splitAnswered, splitCanStep, splitExport } from "./interaction/splitscreen.ts";
-import { createFitBubbles, fitArrow } from "./ui/fitbubbles.ts";
 import { allBounds } from "./interaction/lastseen.ts";
 import { useRegions } from "./interaction/regions.ts";
 import { typedLength } from "./shared/units.ts";
@@ -197,6 +195,7 @@ const statusEl = document.getElementById("status")!;
 const view = createView(host);
 const chipHandlers = {
   entry: (field: number, text: string) => dispatch({ type: "entry", field, text }),
+  more: () => { if (state.panel !== "fits") dispatch({ type: "runAction", id: "fit:tool" }); }, // (a surface's clearance in its bubble: to the clearances, `dec_clearance_tool`)
   focus: (on: boolean) => dispatch({ type: "fieldFocus", on }),
   opLock: () => dispatch({ type: "runAction", id: "op:lock" }),
   swap: (to: "fillet" | "chamfer") => dispatch({ type: "sizeKind", kind: to }), // (the button on a fillet or chamfer's bubble, `in_2131`)
@@ -209,7 +208,6 @@ const chipHandlers = {
 const gearBox = createGearBox(document.body, chipHandlers); // (the gear tool's numbers: a labelled panel that stands still, `in_685`)
 const chips: ReturnType<typeof createChip>[] = []; // one value bubble, or several (a linear repeat has one on each axis)
 const chipAt = (i: number) => (chips[i] ??= createChip(document.body, chipHandlers));
-const fitBubbles = createFitBubbles(document.body, () => { if (state.panel !== "fits") dispatch({ type: "runAction", id: "fit:tool" }); });
 const bubbles = createBubbles(document.body, {
   longPress: (x, y) => dispatch({ type: "menu", x, y, touch: true }),
   focus: (id) => dispatch({ type: "relation", act: "focus", id }),
@@ -3321,15 +3319,6 @@ function drawFrame(now: number) {
     const barBoxes = [bottomBarRect(), controls.rect()].flatMap((r) => (r ? [[r.left, r.top, r.right, r.bottom] as [number, number, number, number]] : [])); // (a size bubble keeps off the bar, its words and the row above it, `in_2819`: the one with nothing to stand by too)
     valueBubbles.forEach((e, i) => chipAt(i).update(e.fields, e.unit || "mm", onPage(e.at), onPage(e.from), !!state.tool && lastDevice !== "touch", lastDevice === "touch", !!e.constraint, (e.opacity ?? 1) * (ring.open ? 0.22 : 1), e.swap ?? null, [...barBoxes, ...(!e.at ? [] : [...tipBoxes, ...cornerBoxes, ...(keypad.rect() ? [[keypad.rect()!.left, keypad.rect()!.top, keypad.rect()!.right, keypad.rect()!.bottom] as [number, number, number, number]] : []), ...touchRects.map((r) => [r.left, r.top, r.right, r.bottom] as [number, number, number, number]), ...chips.slice(0, i).flatMap((c) => { const r = c.rect(); return r ? [[r.left, r.top, r.right, r.bottom] as [number, number, number, number]] : []; })])])); // (a mouse draws through the bubble: a finger can tap into it to type a size, `in_289`)
     for (let i = valueBubbles.length; i < chips.length; i++) chips[i]!.update(null, "mm", null);
-    { // a face with a clearance: the clearance surface has its own arrow and bubble
-      const mk = dctx.open || ring.open ? null : f.fitMarks;
-      const out = mk ? [0, 1, 2].map((i) => mk.reference[i]! - mk.clearance[i]!) : [], l = Math.hypot(...out) || 1;
-      // to the side of the pull arrow, on the same surfaces
-      const spot = mk ? asideOf(mk.clearance, out as unknown as Vec3, mk.face, onPage) : null;
-      const moved = mk && spot ? spot.map((x, i) => x - mk.clearance[i]!) : [];
-      const a = mk && onPage(mk.reference.map((x, i) => x + moved[i]!) as unknown as Vec3), b = spot && onPage(spot), c = mk && onPage(mk.reference.map((x, i) => x + moved[i]! + out[i]! / l) as unknown as Vec3);
-      fitBubbles.update(a && b && c ? { ...fitArrow(a, b, c), value: mk!.value, ...(mk!.original ? { original: mk!.original } : {}) } : null, chips[0]?.rect() ?? null);
-    }
     modeSwitch.update(f.modeSwitch, corner && Number.isFinite(corner[0]) ? corner : null, chips.flatMap((c) => c.rect() ?? [])); // (after the bubbles: it keeps off them, `in_231`)
     const learnNote = learn.notice(), hiddenNote = learn.hiddenNote();
     const working = kernelSign(f.notices.find((n) => n.kind === "busy"), !!(engine as { pending?: boolean }).pending, now); // (the kernel's wait is the one ring in the bottom line, `in_2817`)

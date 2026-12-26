@@ -6983,4 +6983,5 @@ export const HI: Record<string, string> = {
   "the sculpted face in this step is damaged": "इस चरण का गढ़ा फलक खराब है",
   "a face is sculpted on an exact body": "फलक सटीक बॉडी पर गढ़ा जाता है",
   "Choose a group": "एक समूह चुनें",
+  "Total": "कुल",
 };

@@ -11383,3 +11383,7 @@ Prusa files (`in_3545`). Triangles with their three corners in a line made a clo
 ## Handoff 3136 — 2026-12-26
 
 `in_3574`: in an open sketch, a click (no Shift) on a face of a body off the sketch plane closes the sketch, selects the face and says so (`offSketchFace`, `interaction/control/pointer.ts`). Not while a drawing tool, operation or waiting action is in hand (the AI's choice). A face seen from inside, through the cross section's cut, does not count. **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** no tests or page checks.
+
+## Handoff 3137 — 2026-12-26
+
+`in_3575`: curved faces get `fitNames` from the kernel's names (`compiler/body.ts`), for clearance groups only. `ui/fitbubbles.ts` removed. **Shared wiring changed:** a number bubble field may have words before and after it, or no number (`ui/chip.ts`, `interaction/entry.ts`, `ChipHandlers.more`). Not tried in a page (nor on a chamfer), no tests. Checked: typecheck, i18n, words, layers, docs.

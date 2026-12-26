@@ -6983,4 +6983,5 @@ export const TR: Record<string, string> = {
   "the sculpted face in this step is damaged": "bu adımdaki şekillendirilmiş yüz bozuk",
   "a face is sculpted on an exact body": "yüz, kesin bir gövdede şekillendirilir",
   "Choose a group": "Bir grup seçin",
+  "Total": "Toplam",
 };

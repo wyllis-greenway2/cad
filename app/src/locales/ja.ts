@@ -6983,4 +6983,5 @@ export const JA: Record<string, string> = {
   "the sculpted face in this step is damaged": "この手順のスカルプト面が壊れています",
   "a face is sculpted on an exact body": "面のスカルプトは正確なボディで行います",
   "Choose a group": "グループを選択",
+  "Total": "合計",
 };

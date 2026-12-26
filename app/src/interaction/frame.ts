@@ -2,7 +2,7 @@
 // (the big axes or the compass, which plane's grid, whether badges give way to a tool or operation) are made here, so the UI only draws.
 import { cutting, cutterPreview } from "./control/cutter.ts";
 import { liveLength } from "../shared/units.ts";
-import { faceWithClearance, meshWithClearances, sceneWithClearances, toolSizes } from "./fitview.ts";
+import { faceSizes, meshWithClearances, sceneWithClearances, type FaceSizes } from "./fitview.ts";
 import { fitGhosts, fitPreview, type FitGhost, fitNumber } from "./fits.ts";
 import { plainError, brokenError, canRepick, skippedNamed, skippedRow } from "./stepwords.ts";
 import { offerKeep } from "./keep.ts";
@@ -280,8 +280,6 @@ export interface Frame {
   wireframe: boolean;
   /** the ghosts of the surface clearances (`dec_clearance_tool`) */
   fitGhosts: FitGhost[] | null;
-  /** the marks on a selected face that has a clearance */
-  fitMarks: { reference: Vec3; clearance: Vec3; value: string; /** in the clearance tool the original size is said with it */ original?: string; face: readonly number[] } | null;
   /** an operation is open: the cut-away space shows the bodies as thin pale edges, not nothing (`in_2250`) */
   cutWire: boolean;
   /** the cross section plane (`in_392`) and, while it is being chosen, the three planes offered */
@@ -710,7 +708,7 @@ export function frameOf(s: AppState, size: { w: number; h: number }, now = 0, to
 function repickFrame(s: AppState, r: Repick, size: { w: number; h: number }, now: number, touch: boolean): Frame {
   const [kind, words] = r.kind === "edges" ? ["edge", "Click the edges, then press Enter or the pulsing button"] : r.kind === "faces" ? ["hollow", "Click the faces, then press Enter or the pulsing button"] : ["pushpull", "Click the face, then press Enter or the pulsing button"];
   const f = frameBase({ ...s, ...BARE, session: r.view }, size, now, touch);
-  const shown = { ...f, suggest: null, bar: null, done: null, isolated: false, annotations: [], similar: null, selectedName: null, operating: true, fitMarks: null, fitGhosts: null /* (the ghosts of the clearances would stand over what is to be picked) */, confirm: { kind, label: "Pick again", text: needText(words, r.view.message) } };
+  const shown = { ...f, suggest: null, bar: null, done: null, isolated: false, annotations: [], similar: null, selectedName: null, operating: true, fitGhosts: null /* (the ghosts of the clearances would stand over what is to be picked) */, confirm: { kind, label: "Pick again", text: needText(words, r.view.message) } };
   return { ...shown, canIsolate: false, notices: noticesOf(shown, null) };
 }
 function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch = false): Omit<Frame, "notices" | "canIsolate"> {
@@ -751,8 +749,10 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
   const typing = !!shownOp && (shownOp.typed !== "" || shownOp.rot.some((t) => t !== "") || (scalesBody(shownOp) && (!!shownOp.sizeField || sizeTypedNow(shownOp)))); // (a scale's size box being typed in is typing too, `in_2705` point 8)
   // (the one arrow of a pull, an extrude or a round has its number on it as soon as it is there, `in_2016`: nothing else is on the body to keep clean)
   const oneArrow = false; // (`in_2138`: back to `in_238`: an arrow carries its number only when it is clicked, taken or typed for; `in_2016` showed it at once)
-  const fitted = !s.fitting && !s.tool ? faceWithClearance(sc, sel, shownOp, gizmo) : null; // (a face with a clearance: its number is up at once, as the reference, `dec_clearance_tool`)
-  const numberShown = !!fitted || armed || typing || shownOp?.kind === "revolve" || !!(s.drag && "handle" in s.drag) || !!(s.drag && "body" in s.drag && s.lockAxes.length > 0); // (a body dragged free along the axes chosen shows their numbers as it goes, `in_1207`) // (a body dragged free shows no position bubbles while it is dragged: it is the picture that is moved, `in_489`)
+  // a selected face with a clearance: its number is up at once, with the clearance and the total beside it (`dec_clearance_tool`); in the tool the number is the clearance's own
+  const sizes = s.fitting ? faceSizes(fitPreview(sc, s.fitting), s.fitting.click.selection) : !s.tool && sel.length === 1 ? faceSizes(sc, sel) : null;
+  const fitted = !s.fitting && shownOp?.kind === "pushpull" && sizes?.original !== undefined;
+  const numberShown = fitted || armed || typing || shownOp?.kind === "revolve" || !!(s.drag && "handle" in s.drag) || !!(s.drag && "body" in s.drag && s.lockAxes.length > 0); // (a body dragged free along the axes chosen shows their numbers as it goes, `in_1207`) // (a body dragged free shows no position bubbles while it is dragged: it is the picture that is moved, `in_489`)
   // a body dragged against its mates: they are red while it is held back, as a refused change shows what it would have broken (`in_338`)
   const noteOp = s.op ?? (s.repeat ? liveRepeat(sceneOf(s.session), s.repeat) : null);
   const hardWhy = noteOp && !gpu && sceneOf(s.session).hard?.length ? hardNote(sceneOf(s.session), noteOp) : null; // (what a repeat, a mirror or a pull that is open runs into, `in_475`)
@@ -874,8 +874,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     held: [...new Set([...focusParts(sc, s.focus), ...focusParts(sc, s.hoverMark)])], // (what a made constraint ties, its bubble open or pointed at: green, the colour of what is applied; amber is for what is on offer, `in_1916`)
     amber: [...new Set([...s.bodySnap.map((b) => b.target).filter((r) => r in sc.parts), ...(s.op?.kind === "loft" ? loftStarts(sceneOf(s.session), s.op) : []), ...(s.op?.kind === "sweep" ? sweepStart(sceneOf(s.session), s.op) : []), ...(pointed ? (pointedBodies ? pointedBodies.to : (pointed.kind ?? pointed.id).startsWith("align:") ? (pointed.parts ?? []).slice(1) : pointed.parts ?? []).filter((r) => r in sc.parts) : []), /* (an offer pointed at: what it would tie, `in_1908`; an alignment of bodies: only what the body is aligned to, the body that moves is the ghost, `dec_body_alignment` section 4 rule 5) */ ...variableStart(sceneOf(s.op?.made ? undone(s.session) : s.session), s.op), ...[...(s.tool?.hints ?? []), ...(s.dragHint?.hints ?? []), ...(s.tool && s.tool.points.length === 2 ? (s.tool.ends ?? []).flat() : [])].flatMap((h) => h.ref ? [h.ref] : [])])], red: { refs: flash?.parts ?? [], alpha: flash ? 1 - flash.t : 0 }, green: { refs: flash?.greenParts ?? [], alpha: flash ? 1 - flash.t : 0 }, temp: s.repeat && !s.op ? temporaryParts(sceneOf(s.session), sc) : [], spread: s.spread },
     preview: cutting(s) ? cutterPreview(s, size.w, size.h) : faint ? { ...(previewNow ?? { segments: [], circle: null, cursor: null }), faint } : previewNow, // (the line and its two spots show only while the arrow is taken or its number is being typed, `in_2064`)  (the picture itself moves now: the thin rings that stood in for it are not needed)
-    entry: clearanceEntry(s, gizmo) ?? asReference(unheld(s, inUnits(movingOp || (shownOp && !s.tool && hasGizmo(shownOp.kind) && !numberShown && !oneArrow) ? null : entryWhere(entryOf(sc, s.tool, shownOp, sceneOf(s.session)), s, gizmo, shownOp))), !!fitted),
-    fitMarks: marksOf(fitted ?? (s.fitting ? toolSizes(fitPreview(sc, s.fitting), s.fitting.click.selection, gizmo) : null)),
+    entry: withSizes(clearanceEntry(s, gizmo) ?? asReference(unheld(s, inUnits(movingOp || (shownOp && !s.tool && hasGizmo(shownOp.kind) && !numberShown && !oneArrow) ? null : entryWhere(entryOf(sc, s.tool, shownOp, sceneOf(s.session)), s, gizmo, shownOp))), !!fitted), sizes, !!s.fitting),
     // (in the orient mode the operation's own numbers stay up, where its arrows stood, and the orb's are beside them, `in_3499`)
     entries: [...((own: Gizmo | null) => shownOp?.kind === "edge" && !s.tool && numberShown && stationEntries(shownOp, own).length ? stationEntries(shownOp, own) : shownOp?.kind === "revolve" && !s.tool ? withAngle(revolveEntries(shownOp, own, s.drag && "handle" in s.drag ? s.drag.handle.id : s.handleSel, s.orbRef), s.drag && "handle" in s.drag ? s.drag.handle.id : s.handleSel, entryWhere(entryOf(sc, s.tool, shownOp, sceneOf(s.session)), s, own, shownOp)) : shownOp?.kind === "loft" && !s.tool ? loftEntries(sceneOf(s.session), shownOp) : shownOp?.kind === "mirror" ? mirrorEntries(shownOp, own)  : shownOp?.kind === "scale" && shownOp.axes ? scaleEntries(shownOp, own) : s.repeat && !s.op ? repeatEntries(liveRepeat(sceneOf(s.session), s.repeat), own, s.cam, s.repeat.chosen ?? null) : movingOp && (numberShown || s.lockAxes.length > 0) ? moveEntries(s.handleSel?.startsWith("move:") ? { ...movingOp, axis: "xyz".indexOf(s.handleSel[5]!) as 0 | 1 | 2 } : movingOp, own, moveOffset(sceneOf(s.session), movingOp), s.lockAxes) : [])(s.moverSphere ? gizmoOf({ ...s, moverSphere: false }) : gizmo), ...(s.moverSphere && moverOp(s) && !s.tool && gizmo ? moverPlaceEntries(gizmo, moverOp(s)!.frame, orbShow(s, now), s.lockAxes, s.orbRef, moverOp(s)!.kind === "scale") : [])].map((e) => unheld(s, inUnits(e))!),
     helper: null, // (the words of the repeat arrow are the bar's, `in_2814`)
@@ -1178,10 +1177,19 @@ function pullFace(s: AppState): { n: Vec3; fm: readonly number[]; d0: number; va
   const d0 = n[0] * fm[0]! + n[1] * fm[1]! + n[2] * fm[2]!; // (the face's plane as the scene before the step has it)
   return { n, fm, d0, value, key: `${op.kind}|${op.parts.join(",")}|${n.join(",")}|${d0}`, edit: !!(op.made && op.edit) };
 }
-/** The marks of a face with a clearance, its sizes as they are said. */
-function marksOf(m: { reference: Vec3; clearance: Vec3; size: number; original?: number; face: readonly number[] } | null): Frame["fitMarks"] {
+/** The number bubble with a face's clearance on it: in the tool "Original, the clearance being typed, Total"; else "the face's number, Clearance, Total". A face with no number of its own says them alone. */
+function withSizes(e: Entry | null, m: FaceSizes | null, tool: boolean): Entry | null {
+  if (!m) return e;
   const said = (v: number): string => inUnits({ fields: [{ label: "Clearance", value: liveLength(v), active: false, typed: false }], unit: "mm" })!.fields[0]!.value;
-  return m ? { face: m.face, reference: m.reference, clearance: m.clearance, value: said(m.size), ...(m.original !== undefined ? { original: said(m.original) } : {}) } : null;
+  const total = m.total === undefined ? [] : [{ name: "Total", value: said(m.total) }];
+  if (tool) {
+    if (!e) return null;
+    const before = m.original === undefined ? [] : [{ name: "Original", value: said(m.original) }];
+    return { ...e, fields: e.fields.map((f, i) => (i ? f : { ...f, tag: "Clearance", before, more: total })) };
+  }
+  const more = [{ name: "Clearance", value: said(m.clearance) }, ...total];
+  if (!e) return { fields: [{ label: "Clearance", value: "", active: false, typed: false, plain: true, more }], unit: "mm", at: m.at, from: null };
+  return { ...e, fields: e.fields.map((f, i) => (i ? f : { ...f, more })) };
 }
 
 /** The number bubble of the clearance arrow: by its tip, taking a typed clearance. */

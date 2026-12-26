@@ -8,11 +8,14 @@ import { dragByHand } from "./bubbledrag.ts";
 // The value bubble (`in_124`, `in_127`): while an operation or a tool runs, a small bubble like a constraint's number sits by what it sets (the tip of the push / pull arrow, the edge, the
 // middle of the handles) and takes a typed number: the amount to push or pull, the fillet or chamfer size, the angle, the distance. It shows the live value while an arrow is dragged; Enter
 // applies a typed one, Esc cancels. The words are in its tooltip. It displays what the interaction layer says. It can be dragged off its place (`in_3471`).
-export interface ChipField { /** a word before the number that says what it is the number of */ tag?: string; /** a count: a whole number, with no sign button and the number pad of a phone without a point (`in_2808`) */ whole?: true; /** the lock by the number can be pressed (`in_2066`) */ pullLock?: true; refused?: true; label: string; value: string; active: boolean; typed: boolean; short?: string; /** which numbered field of its operation it is, when the operation has several bubbles (a repeat has one per axis) */ index?: number; /** this field's own unit, when it differs from the bubble's */ unit?: string }
+export interface ChipWord { name: string; value: string }
+export interface ChipField { /** said before the number, and after it: a surface clearance's sizes (`dec_clearance_tool`), a press on one opens the clearances */ before?: ChipWord[]; more?: ChipWord[]; /** there is no number to type: only the words */ plain?: true; /** a word before the number that says what it is the number of */ tag?: string; /** a count: a whole number, with no sign button and the number pad of a phone without a point (`in_2808`) */ whole?: true; /** the lock by the number can be pressed (`in_2066`) */ pullLock?: true; refused?: true; label: string; value: string; active: boolean; typed: boolean; short?: string; /** which numbered field of its operation it is, when the operation has several bubbles (a repeat has one per axis) */ index?: number; /** this field's own unit, when it differs from the bubble's */ unit?: string }
 const isDegrees = (u: string): boolean => u === "deg" || u === "°";
 export interface ChipHandlers {
   /** a field's text changed by typing in the bubble */
   entry(field: number, text: string): void;
+  /** one of the words beside the number was pressed */
+  more?(): void;
   /** the focus is in (or has left) a number box of the bubble (`in_2402`): what the number measures is drawn only while it is in */
   focus?(on: boolean): void;
   /** the lock by the number of a pull, a push or a round was pressed (`in_2066`) */
@@ -73,7 +76,7 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
       hideWin();
       const of = JSON.stringify(fields.map((f) => [f.label, f.index]));
       if (of !== heldFor) { heldFor = of; held = null; }
-      const now = JSON.stringify([fields.map((f) => [f.label, f.index, f.unit, !!f.whole, f.tag]), unit, touch, constraint, fields.map((f) => !!f.pullLock), swap]);
+      const now = JSON.stringify([fields.map((f) => [f.label, f.index, f.unit, !!f.whole, f.tag, !!f.plain, f.before?.map((w) => w.name), f.more?.map((w) => w.name)]), unit, touch, constraint, fields.map((f) => !!f.pullLock), swap]);
       if (now !== sig) {
         sig = now;
         el.replaceChildren();
@@ -90,7 +93,18 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
           b.addEventListener("click", (ev) => { ev.stopPropagation(); h.swap!(to); });
           el.appendChild(b);
         }
+        const word = (w: ChipWord): void => { // (its value is written each time, below)
+          const b = document.createElement("span"), name = document.createElement("span"), value = document.createElement("span");
+          name.textContent = w.name; name.style.cssText = "opacity:.6";
+          value.dataset.word = w.name; value.style.cssText = `font-weight:${WEIGHT.strong}`;
+          b.style.cssText = `display:inline-flex;gap:${SPACE.tight};cursor:pointer;user-select:none;-webkit-user-select:none`;
+          b.append(name, value);
+          b.addEventListener("pointerdown", (ev) => { ev.preventDefault(); ev.stopPropagation(); });
+          b.addEventListener("click", (ev) => { ev.stopPropagation(); h.more?.(); });
+          el.appendChild(b);
+        };
         inputs = fields.map((f, i) => {
+          f.before?.forEach(word);
           const input = document.createElement("input");
           input.type = "text";
           input.dataset.chipLabel = f.label; // (the guide finds a number by its English name: the title is translated)
@@ -120,9 +134,12 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
             lock.style.cssText = `display:inline-flex;padding:${SPACE.hair};pointer-events:none`;
             el.appendChild(lock);
           }
+          if (f.plain) input.remove();
+          f.more?.forEach(word);
           return input;
         });
       }
+      for (const w of fields.flatMap((f) => [...(f.before ?? []), ...(f.more ?? [])])) { const v = el.querySelector(`[data-word="${w.name}"]`); if (v) v.textContent = w.value; }
       fields.forEach((f, i) => {
         const input = inputs[i]!;
         const lock = el.querySelector(`[data-lock="${i}"]`) as HTMLElement | null;

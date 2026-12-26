@@ -6983,4 +6983,5 @@ export const FR: Record<string, string> = {
   "the sculpted face in this step is damaged": "la face sculptée de cette étape est abîmée",
   "a face is sculpted on an exact body": "une face se sculpte sur un corps exact",
   "Choose a group": "Choisir un groupe",
+  "Total": "Total",
 };

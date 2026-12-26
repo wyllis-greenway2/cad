@@ -6983,4 +6983,5 @@ export const DA: Record<string, string> = {
   "the sculpted face in this step is damaged": "den formede flade i dette trin er beskadiget",
   "a face is sculpted on an exact body": "en flade formes på et eksakt legeme",
   "Choose a group": "Vælg en gruppe",
+  "Total": "I alt",
 };

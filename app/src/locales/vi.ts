@@ -6983,4 +6983,5 @@ export const VI: Record<string, string> = {
   "the sculpted face in this step is damaged": "mặt điêu khắc ở bước này bị hỏng",
   "a face is sculpted on an exact body": "mặt được điêu khắc trên vật thể chính xác",
   "Choose a group": "Chọn một nhóm",
+  "Total": "Tổng",
 };
