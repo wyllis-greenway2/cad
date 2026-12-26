@@ -11722,3 +11722,7 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 ## Handoff 3238 — 2026-12-26
 
 `in_3690`: connector catalogue and standards, a proposal in `q_key_tool`; standards only searched, none read (`docs/sources/README.md`). No code changed. **Run:** check_docs. **Not run:** no tests.
+
+## Handoff 3239 — 2026-12-26
+
+`in_3691`: Connect is for mating surfaces, first for 3D printing and plastic; fasteners stay in the Fastener tool (`dec_connect_tool`). Proposed first set in `q_key_tool`. No code changed. **Run:** check_docs. **Not run:** no tests.

@@ -15649,3 +15649,8 @@ Answering the proposal in `dec_slash`.
 What connector types and standards the Connect tool needs (`q_key_tool`).
 
 > lets keep designing, what are all the key parts and connector types we want? for 3d printing, masonry, wood working, casting etc, plastic parts etc, what are some standards we will need?
+
+## in_3691 — 2026-12-26 — directive
+The first set and the scope of the Connect tool (`dec_connect_tool`).
+
+> 3d printing and plastic please, also keep in mind that threaded inserts and screws and other fasteners are already taken care of in fasteners, this is more about joint mating surfaces
