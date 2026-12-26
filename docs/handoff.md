@@ -11709,3 +11709,8 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 ## Handoff 3216 — 2026-12-26
 
 `in_3663`: an open chain not in one plane is completed round the part's box (`roundBox` in `cutsurface.ts`) and cut as a loop; Close preview removed. **Run:** typecheck, check_docs, check_i18n. **Not run:** no tests; not seen in a browser.
+
+## Handoff 3217 — 2026-12-26
+
+`in_3664`: "Scan 2…" in the ⋯ list (dev server only) opens the video page; the button in Scan part is gone. The owner saw the app at `/scan-video.html`, most likely a copy without the file (the server then answers with the app): not confirmed. Run: `typecheck`, `check_i18n`, `check_words`, `check_docs`. Not run or opened.
+
