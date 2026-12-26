@@ -39,4 +39,9 @@ Checked by replaying the reproductions; only items 1, 6 and 8 in the running app
 7. Mended for move distance and repeat spacing in History (the sketches go along). A changed repeat count, revolve angle, path repeat or later Boolean is only told. A cut that takes nothing now shows "?". Still quiet: a cut that misses only partly, one figure of several missing, a sketch that slides onto a notch inside its face.
 8. Mended: the chamfer stays. A "?" still shows after the drag.
 
-Items 9 to 12 are not worked on. Also seen and not changed: in the U-shaped half case, making the base taller gives "face not found" for a push that used to work.
+## Items 9 to 12 (`in_3685`, the AI's, not reviewed)
+Items 9, 10 and 11 clicked through in the running app; 12 not.
+9. Mended for a line drawn again exactly where it was (`dec_relink_redrawn_line`), and Unlink works on the broken body. A line redrawn differently (also after a trim or split) stays broken: there is no Pick again for an outline. Dimensions and marks on the deleted line are not restored. Revolve, loft and sweep are not tested.
+10. Mended: "lost" in place of the number, and Pick again. As before, a near enough other line can be taken for the measured one.
+11. The swapped halves case works, and the U-shaped half pushes the face and says it was in several pieces. A hollow finds its body by the named face in the plain case. Not mended: a hollow where the old body has a face level with the named one; "lower top / taller" (the floor really moves to the other half). Seen, older than these mends and not touched: after a slot moves, a push or pull on a body cut in two can land on the other piece with nothing said.
+12. Mended: the needless "?" is gone for new constraints. Files saved earlier still show it.

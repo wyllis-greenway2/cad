@@ -11782,3 +11782,7 @@ The owner's first video (a mug) failed in the video flow. Reproduced here and tu
 ## Handoff 3253 — 2026-12-26
 
 `in_3704` (`q_organic_shapes`): built `prototypes/smooth-cage`. **Run:** a syntax check, check_docs. **Not run:** the page was never opened.
+
+## Handoff 3254 — 2026-12-26
+
+`in_3685` ("Fix items 9 to 12"): mended or said; per item under "Items 9 to 12" in `docs/naming_field_test.md`. New: `interaction/relinkline.ts` (`dec_relink_redrawn_line`), "lost" and Pick again on a drawing dimension, rim seam names in `anchors.ts`, `hollowFace`. All AI's, not reviewed. **Run (the owner allowed it):** related test files after the merge, 992 of 996, the 4 failures the same on the main line without the mends (roadmap); naming stress seeds 1-200 against the main line (no silent wrong; one judgement went from right to told); typecheck, layers, check_i18n, check_words, check_docs; items 9 to 11 clicked through before the merge. A list of 344 test files was started by mistake and stopped before it finished. **Not run:** full `npm test`/`check`.
