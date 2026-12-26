@@ -84,7 +84,7 @@ Then (`in_3571`): the group is chosen from a drop-down, with its surfaces and cl
 
 Then (`in_3575`): cone, round and other curved faces (chamfers, fillets) can be in a group. The clearance's own bubble and arrow are gone: the face's number bubble says Original (the number), Clearance and Total; a press on either of the last two opens the clearances. A face with no number of its own says its clearance alone.
 
-Then (`in_3587`): while the group drop-down is open nothing else of the menu shows. Its head is the chosen group's own row (rename, delete); the list has only the others.
+Then (`in_3588`): while the group drop-down is open nothing else of the menu shows. Its head is the chosen group's own row (rename, delete); the list has only the others.
 
 ## Rationale
 

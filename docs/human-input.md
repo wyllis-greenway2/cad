@@ -15143,6 +15143,11 @@ Answering "Should I merge these into `claude/exciting-ptolemy-rdfums`?" (Sculpt 
 > Start the rework
 
 ## in_3587 — 2026-12-26 — directive
+
+> Can we make it so that fastener holes are kind of special like gears where they have their own little fastener icon that brings you back to the original tool that cut the fastener holes so you can modify that cut step? Can we also have a thing to offer to put a fastener in the hole? Also I believe that the fastener holes have clearance values calculated into the specs for what size to make the hole, can we use real clearances for that now? If they don't have clearance values baked in then we should look those up and figure that out or still at least add a clearance even if it is tiny. (a clearance is a new tool we made which uses a parameter to attache a variable clearance to surfaces so the user can go back later and modify them all as a family, this should belong to fastener holes so that the user can set different clearances depending on the material they are cutting etc)
+
+
+## in_3588 — 2026-12-26 — directive
 Surface clearance: the open group drop-down hides the rest of the menu; its head is the chosen group's row, not repeated in the list.
 
 > When you open up the clearance group drop down it should hide all other things on the menu untill a group is selected, also I dont think it should have itself in the menu, the very top display itself should just be considered the first row.

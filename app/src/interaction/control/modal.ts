@@ -1735,7 +1735,7 @@ export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "
   return withSession({ ...s, op: null, deleteAsk: null }, run(s.session, { type: "removeStep", id }));
 }
 /** A Cut of the Fastener tool taken out whole: its steps, and what the tool drew for them, which is nothing of the person's to be left behind as sketches. */
-function cutGone(sc: ReturnType<typeof sceneOf>, mates: string[]): Command {
+export function cutGone(sc: ReturnType<typeof sceneOf>, mates: string[]): Command {
   const sketches = toolSketches(sc, mates, [...new Set(sc.steps.filter((x) => mates.includes(x.id)).flatMap((x) => sketchesOfStep(sc, x)))]);
   const steps: Command = { type: "batch", commands: mates.map((id): Command => ({ type: "removeStep", id })) };
   const after = apply(sc, steps);

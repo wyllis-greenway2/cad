@@ -25,6 +25,8 @@ import { rowsFromEdges, rowsAlongLine, autoRows } from "./holerows.ts";
 import type { RowSurface, RowsMade } from "./holerows.ts";
 import { readFaceOutline, readLinesPath, planeBasis } from "../operation/pathmaps.ts";
 import { holeOfFace } from "./screwin.ts";
+import { clearanceCommand, outOfSpot } from "./fastenercut.ts";
+import type { CutRecord } from "./fastenercut.ts";
 import { bodyOfPart } from "../operation/roundbody.ts";
 import { pathRepeatNumbers, pathRepeatStart } from "./pathrepeat.ts";
 import type { PathRepeatValues } from "./pathrepeat.ts";
@@ -919,13 +921,18 @@ function farHost(sc: Scene, at: FaceSpot, reach: number): HostRecord | null {
   }
   return null;
 }
+/** Each step that cuts a hole keeps what the Cut was made from (`interaction/fastenercut.ts`). */
+const recorded = (r: CutRecord, steps: PartSteps): PartSteps => steps.map((make) => (s) => { const c = make(s); return c.type === "addStep" && c.step.params.hole !== undefined ? { ...c, step: { ...c.step, params: { ...c.step.params, fset: JSON.stringify(r) } } } : c; });
 /** The steps of one Cut carry one mark, so that they are one row of the History (`in_3176`, question 9: "just put a fastener operation in history maybe?"). `key` is one no other Cut has. */
 const oneCut = (key: string, steps: PartSteps): PartSteps => steps.map((make) => (s) => { const c = make(s); return c.type === "addStep" ? { ...c, step: { ...c.step, params: { ...c.step.params, fcut: key } } } : c; });
-export function cutReceiver(session: Session, v: ReceiverValues): Result<Session> {
+/** `replaces`: a Cut made before that this one takes the place of: the command that takes it out, and its steps. */
+export function cutReceiver(session: Session, v: ReceiverValues, replaces?: { before: Command; mates: readonly string[] }): Result<Session> {
   const plan = receiverPlan(session, v);
   if (!plan.ok) return plan;
   const p = plan.value;
-  const label = receiverLabel(p.kind, p.size, p.own), cutAlready = (at: { centre: readonly number[] }): boolean => scene(session).steps.some((st) => st.type === "revolve" && st.params.label === label && [0, 1, 2].every((k) => Math.abs(Number(st.params[["ax", "ay", "az"][k]!]) - at.centre[k]!) < 1e-6));
+  let base = scene(session);
+  if (replaces) { const without = apply(base, replaces.before); if (!without.ok) return without; base = without.value; }
+  const label = receiverLabel(p.kind, p.size, p.own), cutAlready = (at: { centre: readonly number[] }): boolean => base.steps.some((st) => st.type === "revolve" && st.params.label === label && [0, 1, 2].every((k) => Math.abs(Number(st.params[["ax", "ay", "az"][k]!]) - at.centre[k]!) < 1e-6));
   if (p.spots.length && p.spots.every(cutAlready)) return err(`${label} is cut at ${p.spots.length === 1 ? "this place" : "these places"} already: move the hole, change the size, or take the first one out of the History list`);
   // the face the holes are cut into, kept by every step of the Cut so that what it draws stays on it (`dec_fastener_holes_follow_face`); and, for what is on the other side, the face there
   const round = p.curved ? selectedRound(session) : null;
@@ -957,8 +964,15 @@ export function cutReceiver(session: Session, v: ReceiverValues): Result<Session
       if (ins.nut === "far") steps.push(...hosted(fars[i] ?? null, farNutInPlace(p.size, at, p.stack)));
     });
   }
-  const c = oneCommand(scene(session), oneCut(nextId(scene(session), "s"), steps));
+  const key = nextId(base, "s");
+  const { snapLine: _line, ...answers } = v;
+  const record: CutRecord = { v: answers, sel: [...selection(session)], face: (scene(session).parts[faceRef] as { stable?: string } | undefined)?.stable ?? "", at: spots[0]!.centre, out: outOfSpot(spots[0]!.u, spots[0]!.v) };
+  const c = oneCommand(base, recorded(record, oneCut(key, steps)));
   if (!c.ok) return c;
-  const s = run(session, c.value, { tool: true });
+  const made = apply(base, c.value);
+  if (!made.ok) return made;
+  const room = clearanceCommand(made.value, key, replaces?.mates);
+  const commands = [...(replaces ? [replaces.before] : []), c.value, ...(room ? [room] : [])];
+  const s = run(session, commands.length === 1 ? commands[0]! : { type: "batch", commands }, { tool: true });
   return s.message ? err(s.message) : ok(s);
 }
