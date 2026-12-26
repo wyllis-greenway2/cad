@@ -11782,3 +11782,8 @@ The owner's first video (a mug) failed in the video flow. Reproduced here and tu
 ## Handoff 3253 — 2026-12-26
 
 `in_3704` (`q_organic_shapes`): built `prototypes/smooth-cage`. **Run:** a syntax check, check_docs. **Not run:** the page was never opened.
+
+## Handoff 3254 — 2026-12-26
+
+`q_photo_to_cad`: the owner's first live capture (22 pictures of a mug on a wooden floor). Camera positions are good with usual and loose settings alike (21 placed, one flat floor, angles match the pictures); the owner saw two "copies" that are the floor each side of the mug, and white glaze gives almost no points. Tried in the scratchpad only, not in the repository: the mug cut out of each picture (U²-Netp, `docs/licenses.md`) and the space carved by those outlines gives a recognizable mug with its handle, hollow not seen, extra stuff on the side never photographed. Next, if the owner asks: build that into the scan step and bring the mesh into the app as a body. No code changed.
+
