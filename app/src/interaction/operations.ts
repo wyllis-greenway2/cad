@@ -1036,7 +1036,7 @@ const bodyOfParts = (scene: Scene, refs: readonly (Ref | undefined)[]): Record<s
  * Only of a flat face: a round wall has a lasting name too (along a world axis `curved`, about a tilted axis `rounded`, `in_2977`), which is a round face's and is given by the round wall's own builders; as a
  * flat face's name it would give the wall's axis for the way the face looks (after review).
  */
-const stableName = (scene: Scene, ref: Ref | undefined): Record<string, string> => { const p = ref ? scene.parts[ref] : undefined; return p?.kind === "plane" && p.stable && !p.curved && !p.rounded ? { fname: p.stable, ...(p.stableOthers?.length ? { fothers: p.stableOthers.join(" ") } : {}), fcuts: cutsSaid(p), ...outlineParam(p) } : {}; };
+const stableName = (scene: Scene, ref: Ref | undefined): Record<string, string> => { const p = ref ? scene.parts[ref] : undefined; return p?.kind === "plane" && p.stable && !p.curved && !p.rounded ? { fname: p.stable, ...(p.stableOthers?.length ? { fothers: p.stableOthers.join(" ") } : {}), fcuts: cutsSaid(p), fjoins: p.joins?.join(" ") || "-", ...outlineParam(p) } : {}; };
 /** The outline of the flat face a step picks, kept in it (`foutline`, `ooutline`; `dec_split_face_both_pieces`, `in_3487`): by it the pieces are told when a cut put earlier divides the face again. */
 function outlineParam(p: Part | undefined): { foutline?: string } {
   const foutline = p?.kind === "plane" && !p.curved && !p.rounded ? outlineText(p.mesh, normalOfPlane(p)) : undefined;
@@ -1046,6 +1046,7 @@ function outlineParam(p: Part | undefined): { foutline?: string } {
  * What had divided a face (the faces beside an edge) when it was picked, as a step keeps it (`fcuts`, `ecuts`, `ocuts`; `dec_split_face_both_pieces`, `in_3347`): the ops joined by a space, `-` for none. A step
  * that says it acts on every piece a later-made or earlier-put cut divides the face into; a step saved before says nothing and keeps to one face, as it did.
  */
+const nthSaid = (p: Part | undefined): { fnth?: string } => (p?.kind === "plane" && p.nth ? { fnth: p.nth } : {});
 const cutsSaid = (p: Part | undefined): string => (p && (p.kind === "plane" || p.kind === "line") && p.cuts?.length ? p.cuts.join(" ") : "-");
 /** The edit of a step's depth, or none when a step made after it has built on it (`builtOn`): then the pull is a step of its own at the end. Any other edit is given back as it is. */
 function inOrder(scene: Scene, edit: Op["edit"]): Op["edit"] {
@@ -1196,7 +1197,7 @@ export function wallSaid(scene: Scene, ref: Ref): Record<string, string | number
   const c = p ? wholeWall(p, scene) : null;
   if (!c) return null;
   const name = p?.kind === "plane" ? p.stable : undefined;
-  return { cax: c.axis, ...(c.dir ? { cdx: c.dir[0], cdy: c.dir[1], cdz: c.dir[2] } : {}), ccx: c.center[0], ccy: c.center[1], ccz: c.center[2], cr: c.radius, clo: c.lo, chi: c.hi, cconvex: c.convex ? 1 : 0, ...(name ? { fname: name, fcuts: cutsSaid(p) } : {}), ...bodyOfParts(scene, [ref]) };
+  return { cax: c.axis, ...(c.dir ? { cdx: c.dir[0], cdy: c.dir[1], cdz: c.dir[2] } : {}), ccx: c.center[0], ccy: c.center[1], ccz: c.center[2], cr: c.radius, clo: c.lo, chi: c.hi, cconvex: c.convex ? 1 : 0, ...(name ? { fname: name, fcuts: cutsSaid(p), ...nthSaid(p) } : {}), ...bodyOfParts(scene, [ref]) };
 }
 /** The steps that end the list: rounds and chamfers, the pulls and hollows made before them (`early`) and, between them, a whole-body move, turn or scale, which is no change to the body's shape (`dec_rounds_belong_to_edges` stage 1: "and moves"; `compiler/graph.ts`, `floatRounds`, makes the pull before the rounds: a pull of a round wall that has a lasting name also before the moves and turns that stand after the rounds, which stay where they are, `in_2977`; so is a pull of a flat face that has one, `in_2992`). */
 export function roundsTail(steps: readonly Step[]): Step[] {
@@ -1216,7 +1217,7 @@ function wallMoveCommand(scene: Scene, c: Curved, v: number, dir: Vec3, name?: s
   if (Math.hypot(...d) < 1e-9) return null;
   const tail = roundsTail(scene.steps);
   const early = tail.some((x) => x.type === "edgeMod");
-  return { type: "addStep", step: { id: nextId(scene, "s"), type: "pushPull", parts: [], params: { depth: 0, cmove: 1, mx: d[0], my: d[1], mz: d[2], cax: c.axis, ...(c.dir ? { cdx: c.dir[0], cdy: c.dir[1], cdz: c.dir[2] } : {}), ccx: c.center[0], ccy: c.center[1], ccz: c.center[2], cr: c.radius, clo: c.lo, chi: c.hi, cconvex: c.convex ? 1 : 0, extend: 1, ...(name ? { fname: name, fcuts: cutsSaid(wall ? scene.parts[wall] : undefined) } : {}), ...(early ? { early: 1 } : {}) } } };
+  return { type: "addStep", step: { id: nextId(scene, "s"), type: "pushPull", parts: [], params: { depth: 0, cmove: 1, mx: d[0], my: d[1], mz: d[2], cax: c.axis, ...(c.dir ? { cdx: c.dir[0], cdy: c.dir[1], cdz: c.dir[2] } : {}), ccx: c.center[0], ccy: c.center[1], ccz: c.center[2], cr: c.radius, clo: c.lo, chi: c.hi, cconvex: c.convex ? 1 : 0, extend: 1, ...(name ? { fname: name, fcuts: cutsSaid(wall ? scene.parts[wall] : undefined), ...nthSaid(wall ? scene.parts[wall] : undefined) } : {}), ...(early ? { early: 1 } : {}) } } };
 }
 const faceParams = (op: Op): Record<string, number> => {
   const n = op.normal;
@@ -1481,7 +1482,7 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
   if (op.kind === "pushpull" && op.edit && !op.noEdit) return v === 0 && !(op.edit.kind === "edgeSize" && op.roundMode && op.roundMode !== (op.edit.mode ?? "fillet")) ? null : editCommand(scene, op.edit, v ?? 0, op.roundMode, op.typed !== "");
   if (op.kind === "pushpull") {
     if (v === 0) return null;
-    const params: Record<string, string | number> = { depth: v, ...faceParams(op), ...(op.stable ? { fname: op.stable, fcuts: cutsSaid(scene.parts[op.parts[0]!]) } : {}), ...stableName(scene, op.parts[0]), ...bodyOfParts(scene, op.parts), extend: 1 };
+    const params: Record<string, string | number> = { depth: v, ...faceParams(op), ...(op.stable ? { fname: op.stable, fcuts: cutsSaid(scene.parts[op.parts[0]!]), ...nthSaid(scene.parts[op.parts[0]!]) } : {}), ...stableName(scene, op.parts[0]), ...bodyOfParts(scene, op.parts), extend: 1 };
     // A round or a chamfer belongs to its edge and follows it (`dec_rounds_belong_to_edges`, stage 1, `in_2041`, `in_2049`): a face pulled when the steps just before are rounds and chamfers is made before them
     // (`early`, read by `compiler/graph.ts`), and they are made again on the body as pulled, each finding its edge by its lasting name. The face must be one the body before the rounds has by name (a flat face
     // with a lasting name) or by its axis (a round wall). A step of a file made before has no mark and is made where it stands.

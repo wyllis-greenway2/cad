@@ -182,6 +182,8 @@ export function partedRounds(r: Pick<KernelResult, "ops">): Record<string, strin
   });
   return Object.keys(out).length ? out : null;
 }
+/** What the kernel says of a cut that took nothing, and what is said instead of one copy of a repeated cut (the other copies may well have cut). */
+const CUT_IDLE = "this cut takes nothing away from the body", COPY_IDLE = "a copy of this cut takes nothing away from the body";
 export function compile(scene: Scene, kernel: Kernel, second = false, /** how often the holes have been put back on what the kernel said (`hostfacts.ts`) */ rounds = 0): CompileOutcome {
   const T0 = performance.now();
   const known = settled.get(scene);
@@ -274,6 +276,11 @@ export function compile(scene: Scene, kernel: Kernel, second = false, /** how of
   // The graph with these rounds kept in front of later steps. A round is not kept in front of a cut when that leaves a pull behind: a pull the list has after the cut, which the graph without the hold
   // (`base`) makes before the round, and which with the hold would be made after it, on the rounded body (a pull that cannot be put in front of the cut; `heldRounds`). Such a hold is dropped and the
   // graph built again, until none is.
+  // A pull of one piece of a face a cut divided (`fcuts`) does not stand in the way of holding a round in front of that cut, when only the hold divides the face: the cut reaches across the face only once the
+  // round has taken its rim (a slot that stops at the outline of a rounded top; `undivided` of the kernel's first answer). Where the cut divides the face with the rounds made last too, the model stays as it
+  // is: a piece pulled on the rounded body there left steps and slivers (`namefield.test.ts`).
+  let unheld: KernelResult | null = null;
+  const pickedAfter = (s: { id: string; type: string }, cut: string): boolean => s.type === "pushPull" && !!unheld?.ops.find((o) => o.id === `x_${s.id}`)?.undivided?.includes(cut);
   const withHeld = (ran: Record<string, string[]>, base: GraphResult): { built: GraphResult; held: Record<string, string[]> | undefined } => {
     const steps = solved.scene.steps;
     const was = new Map(base.graph.ops.map((o, i) => [o.id, i]));
@@ -284,7 +291,7 @@ export function compile(scene: Scene, kernel: Kernel, second = false, /** how of
       const before = (m: Map<string, number>, a: string, b: string): boolean => m.has(a) && m.has(b) && m.get(a)! < m.get(b)!;
       const leftBehind = (round: string, id: string): boolean => {
         const i = steps.findIndex((s) => id === `x_${s.id}` || id.startsWith(`x_${s.id}_`));
-        return i >= 0 && steps.slice(i + 1).some((s) => s.type === "pushPull" && before(was, `x_${s.id}`, round) && !before(at, `x_${s.id}`, round));
+        return i >= 0 && steps.slice(i + 1).some((s) => s.type === "pushPull" && !pickedAfter(s, id) && before(was, `x_${s.id}`, round) && !before(at, `x_${s.id}`, round));
       };
       const next: Record<string, string[]> = {};
       let dropped = false;
@@ -299,14 +306,17 @@ export function compile(scene: Scene, kernel: Kernel, second = false, /** how of
     }
   };
   if (built.floated && !result.stale) {
+    unheld = result;
     const cut = heldRounds(result, solved.scene.steps), parted = partedRounds(result);
     const ran = cut || parted ? { ...cut, ...parted } : null;
     cutHeld = cut;
     const fit = ran ? withHeld(ran, built) : null;
     if (fit?.held) {
       const graph2 = asking(fit.built.graph);
-      const result2 = onlyIfFewer(graph2, troubles(result) + 1); // (used when it has no more troubles)
-      if (result2.stale || troubles(result2) <= troubles(result)) { built = fit.built; graph = graph2; result = result2; errors = fit.built.errors; held = fit.held; }
+      // (used when it has no more troubles; or when a pull picked a piece the held cut made: only with the round kept there is that piece there to pull, and a pull that cannot be made on it is said)
+      const picked = Object.values(fit.held).flat().some((id) => solved.scene.steps.some((s) => pickedAfter(s, id)));
+      const result2 = picked ? kernel.evaluate(graph2) : onlyIfFewer(graph2, troubles(result) + 1);
+      if (result2.stale || picked || troubles(result2) <= troubles(result)) { built = fit.built; graph = graph2; result = result2; errors = fit.built.errors; held = fit.held; }
     }
   }
   // A pull that was put in front of a cut the kernel then said it crosses (`crossedPulls`; `in_3017`): the cut made after such a pull is not the cut the person made, so the model is asked again with
@@ -359,7 +369,7 @@ export function compile(scene: Scene, kernel: Kernel, second = false, /** how of
     if (op.used) { const made = solved.scene.steps.find((s) => `x_${s.id}` === op.id); if (made) modes[made.id] = op.used; }
     if (op.skipped) { const made = solved.scene.steps.find((s) => `x_${s.id}` === op.id); if (made) skipped[made.id] = op.skipped; }
     if (op.note) { const made = solved.scene.steps.find((s) => `x_${s.id}` === op.id || `s_${s.id}` === op.id || op.id.startsWith(`s_${s.id}_f`)); if (made) notes[made.id] = op.note; }
-    if (op.doubt && !isAside(op.id)) { const made = solved.scene.steps.find((s) => `x_${s.id}` === op.id || `s_${s.id}` === op.id || op.id.startsWith(`s_${s.id}_f`) || op.id.startsWith(`x_${s.id}_r`) || op.id.startsWith(`s_${s.id}_r`)); if (made) doubts[made.id] = also(doubts[made.id], op.doubt); } // (`_r<n>`: a repeat's copy, as below)
+    if (op.doubt && !isAside(op.id)) { const made = solved.scene.steps.find((s) => `x_${s.id}` === op.id || `s_${s.id}` === op.id || op.id.startsWith(`s_${s.id}_f`) || op.id.startsWith(`x_${s.id}_r`) || op.id.startsWith(`s_${s.id}_r`)); if (made) doubts[made.id] = also(doubts[made.id], made.type === "pattern" ? op.doubt.replace(CUT_IDLE, COPY_IDLE) : op.doubt); } // (`_r<n>`: a repeat's copy, as below)
     if (!op.error) continue;
     const step = solved.scene.steps.find((s) => `x_${s.id}` === op.id || `s_${s.id}` === op.id || op.id.startsWith(`x_${s.id}_r`) || op.id.startsWith(`s_${s.id}_r`)); // (`_r<n>`: a copy a repeat of a feature made, `dec_feature_feature_repeat`: its failure is the repeat's)
     if (step && op.passed) passed.push(step.id);

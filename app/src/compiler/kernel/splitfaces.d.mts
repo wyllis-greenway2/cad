@@ -6,3 +6,4 @@ export const TURNED_BACK: string;
 export function stepOfCut(cut: string): string;
 export function isRecount(cut: string, cuts: readonly string[]): boolean;
 export function turnedBack<T extends SplitName>(names: readonly T[] | undefined, name: string, n: readonly number[] | undefined, at?: readonly number[], of?: string): string | null;
+export function wallPlace<T extends { name: string; also?: readonly string[] }>(names: readonly T[] | undefined, name: string): { list: T[]; at: number } | null;

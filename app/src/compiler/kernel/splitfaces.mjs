@@ -66,6 +66,21 @@ export function piecesOf(names, name, cuts, order) {
   return { faces, unsure, kin };
 }
 
+/**
+ * Where the round wall `name` stands among the pieces cuts have made of its surface (the same axis and radius, on the same body), counted along the axis: `{ list, at }`. The longer piece takes the wall's
+ * own name (`nameFaces`), so a groove moved to make the other piece longer moves the name; the place along the axis stays. Null when it cannot be counted: not a round wall, or two pieces at one height.
+ */
+export function wallPlace(names, name) {
+  const all = names ?? [];
+  const own = all.find((m) => m.name === name) ?? all.find((m) => m.also?.includes(name));
+  if (own?.kind !== "cyl" || !own.o || !own.split?.length) return null;
+  const sign = (own.n.find((v) => Math.abs(v) > 1e-6) ?? 1) < 0 ? -1 : 1, a = own.n.map((v) => (sign * v) / Math.hypot(...own.n));
+  const off = (p) => { const d = [p[0] - own.o[0], p[1] - own.o[1], p[2] - own.o[2]], t = along(d, a); return Math.hypot(d[0] - a[0] * t, d[1] - a[1] * t, d[2] - a[2] * t); };
+  const list = all.filter((m) => m.kind === "cyl" && m.split?.length && m.body === own.body && Math.abs(m.r - own.r) < 1e-6 && Math.abs(Math.abs(along(m.n, a)) - 1) < 1e-6 && off(m.o) < 1e-6).sort((x, y) => along(a, x.c) - along(a, y.c));
+  if (list.some((m, i) => i && along(a, m.c) - along(a, list[i - 1].c) < 1e-3)) return null;
+  return { list, at: list.indexOf(own) };
+}
+
 const along = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 /** mm a point must lie inside a face's box to be over it, and a box side shorter than twice this is the flat side of the box. */
 const OVER = 1e-3;

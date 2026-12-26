@@ -1,6 +1,7 @@
 // The scene as an operation graph for the kernel (`dec_clean_engine_design` section 7): steps in order, closed loops of lines (or a circle) as the profiles.
 // Pure: no kernel, no browser. A step that cannot be built is reported with the reason, and the steps after it that need it are skipped by the kernel.
 import { madeOrder } from "../operation/holehost.ts";
+import { stepOfCut } from "./kernel/splitfaces.mjs";
 import { planesContaining } from "../operation/edgeplane.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
@@ -553,7 +554,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         const o = ops[at - 1]!;
         if (o.id !== want || stays(o)) break;
         if (o.type === "edgeMod" || (named ? over(o) : wholeMove(o))) { at--; want = (o as { target?: string | null }).target; continue; }
-        if (!cuts || !plainCut(o) || pulled.ref!.name!.startsWith(`${o.id}:`)) break; // (a face the cut itself made, a pocket's floor, is not there before the cut)
+        if (!cuts || !plainCut(o) || pulled.ref!.name!.startsWith(`${o.id}:`) || (pulled.ref as { cuts?: string[] }).cuts?.some((c) => stepOfCut(c) === o.id)) break; // (a face the cut itself made, a pocket's floor, is not there before the cut; nor is a piece of a face the cut divided)
         const figs = figuresIn(o);
         let from = at - 1;
         while (from > 0 && ops[from - 1]!.type === "sketch" && figs.has(ops[from - 1]!.id)) from--;
@@ -877,19 +878,19 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         const early = (): void => { prev = xid; };
         if (p.cax !== undefined && Number(p.cmove) === 1) {
           // a round wall moved sideways (the Mover on a wall with no figure to move, `dec_surfaces_by_geometry`)
-          ops.push({ id: xid, type: "cylMove", target: prev, ref: { axis: Number(p.cax), center: [Number(p.ccx), Number(p.ccy), Number(p.ccz)], radius: Number(p.cr), lo: Number(p.clo), hi: Number(p.chi), ...(p.cdx !== undefined ? { dir: [Number(p.cdx), Number(p.cdy), Number(p.cdz)] } : {}), ...(p.cconvex !== undefined ? { convex: Number(p.cconvex) === 1 } : {}), ...(p.fname ? { name: String(p.fname), ...cutsOfParam(p.fcuts) } : {}) }, delta: [Number(p.mx ?? 0), Number(p.my ?? 0), Number(p.mz ?? 0)], ...ofBody(st) });
+          ops.push({ id: xid, type: "cylMove", target: prev, ref: { axis: Number(p.cax), center: [Number(p.ccx), Number(p.ccy), Number(p.ccz)], radius: Number(p.cr), lo: Number(p.clo), hi: Number(p.chi), ...(p.cdx !== undefined ? { dir: [Number(p.cdx), Number(p.cdy), Number(p.cdz)] } : {}), ...(p.cconvex !== undefined ? { convex: Number(p.cconvex) === 1 } : {}), ...(p.fname ? { name: String(p.fname), ...cutsOfParam(p.fcuts), ...(p.fnth ? { nth: String(p.fnth) } : {}) } : {}) }, delta: [Number(p.mx ?? 0), Number(p.my ?? 0), Number(p.mz ?? 0)], ...ofBody(st) });
           early();
           break;
         }
         if (p.cax !== undefined) {
           // a round face: its radius changes by the distance (the kernel knows whether it is a post or a hole)
-          ops.push({ id: xid, type: "cylRadius", ...(Number(p.past) === 1 ? { past: true } : {}), target: prev, ref: { axis: Number(p.cax), center: [Number(p.ccx), Number(p.ccy), Number(p.ccz)], radius: Number(p.cr), lo: Number(p.clo), hi: Number(p.chi), ...(p.cdx !== undefined ? { dir: [Number(p.cdx), Number(p.cdy), Number(p.cdz)] } : {}), ...(p.cconvex !== undefined ? { convex: Number(p.cconvex) === 1 } : {}), ...(p.fname ? { name: String(p.fname), ...cutsOfParam(p.fcuts) } : {}) }, delta: Number(p.depth ?? 0), ...ofBody(st) });
+          ops.push({ id: xid, type: "cylRadius", ...(Number(p.past) === 1 ? { past: true } : {}), target: prev, ref: { axis: Number(p.cax), center: [Number(p.ccx), Number(p.ccy), Number(p.ccz)], radius: Number(p.cr), lo: Number(p.clo), hi: Number(p.chi), ...(p.cdx !== undefined ? { dir: [Number(p.cdx), Number(p.cdy), Number(p.cdz)] } : {}), ...(p.cconvex !== undefined ? { convex: Number(p.cconvex) === 1 } : {}), ...(p.fname ? { name: String(p.fname), ...cutsOfParam(p.fcuts), ...(p.fnth ? { nth: String(p.fnth) } : {}) } : {}) }, delta: Number(p.depth ?? 0), ...ofBody(st) });
           early();
           break;
         }
         if (p.nx !== undefined && p.px !== undefined) {
           // the face as it was when the step was made (later steps move the body's named faces, this one still means its own)
-          ops.push({ id: xid, type: p.extend ? "faceExtend" : "faceExtrude", target: prev, ref: { n: [Number(p.nx), Number(p.ny), Number(p.nz)], d: Number(p.fd), point: [Number(p.px), Number(p.py), Number(p.pz)], ...(p.fname ? { name: String(p.fname), ...othersOf(p.fothers), ...(p.extend ? cutsOfParam(p.fcuts) : {}), ...(p.extend && p.foutline ? { outline: String(p.foutline) } : {}) } : {}) }, distance: Number(p.depth ?? 0), ...(p.region && p.extend ? { region: true } : {}), ...(throughAsk(st)?.fwd ? { through: throughAsk(st)!.fwd } : {}), ...(throughWalls(st)?.fwd ? { walls: { fwd: throughWalls(st)!.fwd } } : {}), ...ofBody(st) }); // (a face pushed through the body stays through, `dec_feature_through_cut`: 1 kept, 2 to be judged)
+          ops.push({ id: xid, type: p.extend ? "faceExtend" : "faceExtrude", target: prev, ref: { n: [Number(p.nx), Number(p.ny), Number(p.nz)], d: Number(p.fd), point: [Number(p.px), Number(p.py), Number(p.pz)], ...(p.fname ? { name: String(p.fname), ...othersOf(p.fothers), ...(p.extend ? cutsOfParam(p.fcuts) : {}), ...(p.extend && p.fjoins !== undefined ? { joins: String(p.fjoins).split(" ").filter((x) => x !== "-") } : {}), ...(p.extend && p.foutline ? { outline: String(p.foutline) } : {}) } : {}) }, distance: Number(p.depth ?? 0), ...(p.region && p.extend ? { region: true } : {}), ...(throughAsk(st)?.fwd ? { through: throughAsk(st)!.fwd } : {}), ...(throughWalls(st)?.fwd ? { walls: { fwd: throughWalls(st)!.fwd } } : {}), ...ofBody(st) }); // (a face pushed through the body stays through, `dec_feature_through_cut`: 1 kept, 2 to be judged)
           early();
           break;
         }

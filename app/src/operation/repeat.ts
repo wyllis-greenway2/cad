@@ -21,7 +21,7 @@ export interface PatternRecord { id: string; kind: "linear" | "circular" | "mirr
 export const patternsOf = (s: Scene): readonly PatternRecord[] => s.patterns ?? [];
 export const MOST = 200;
 
-export interface Placement { move: Vec3; turn: { axis: 0 | 1 | 2; angle: number; pivot: Vec3; /** the axis as a direction, when the mover is turned (`in_440`) */ dir?: Vec3 } | null }
+export interface Placement { /** the number a drawn copy is named by: of its cell in the grid, not of its place in the list, so another count of rows or layers renames none */ key: number; move: Vec3; turn: { axis: 0 | 1 | 2; angle: number; pivot: Vec3; /** the axis as a direction, when the mover is turned (`in_440`) */ dir?: Vec3 } | null }
 /** The copies of a repeat as the places they go to: how far each is moved, or turned about the axis through the point (the original, the first, is not in the list). Too many copies make none. */
 export function placements(kind: "linear" | "circular", v: readonly number[]): Placement[] {
   if (v.length < 6) return [];
@@ -30,7 +30,7 @@ export function placements(kind: "linear" | "circular", v: readonly number[]): P
   if (kind === "linear") {
     const [nx, ny, nz] = [Math.max(1, Math.round(v[0]!)), Math.max(1, Math.round(v[2]!)), Math.max(1, Math.round(v[4]!))];
     if (nx * ny * nz > MOST) return [];
-    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) for (let k = 0; k < nz; k++) if (i || j || k) out.push({ move: F ? add(add(scale(F[0], i * v[1]!), scale(F[1], j * v[3]!)), scale(F[2], k * v[5]!)) : [i * v[1]!, j * v[3]!, k * v[5]!], turn: null });
+    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) for (let k = 0; k < nz; k++) if (i || j || k) out.push({ key: j || k ? MOST * (MOST * k + j) + i : i - 1, move: F ? add(add(scale(F[0], i * v[1]!), scale(F[1], j * v[3]!)), scale(F[2], k * v[5]!)) : [i * v[1]!, j * v[3]!, k * v[5]!], turn: null });
     return out;
   }
   const count = Math.max(1, Math.round(v[0]!));
@@ -38,7 +38,7 @@ export function placements(kind: "linear" | "circular", v: readonly number[]): P
   const angle = v[1]!;
   const step = Math.abs(angle) >= 360 ? angle / count : count > 1 ? angle / (count - 1) : 0;
   const axis = Math.min(2, Math.max(0, Math.round(v[2]!))) as 0 | 1 | 2;
-  for (let i = 1; i < count; i++) out.push({ move: [0, 0, 0], turn: { axis, angle: step * i, pivot: [v[3]!, v[4]!, v[5]!], ...(F ? { dir: F[axis] } : {}) } });
+  for (let i = 1; i < count; i++) out.push({ key: i - 1, move: [0, 0, 0], turn: { axis, angle: step * i, pivot: [v[3]!, v[4]!, v[5]!], ...(F ? { dir: F[axis] } : {}) } });
   return out;
 }
 const turnVec = (v: Vec3, axis: 0 | 1 | 2, angle: number, dir?: Vec3): Vec3 => { const m = dir ? aboutDir(dir, angle) : about(axis, angle); return [m[0] * v[0] + m[1] * v[1] + m[2] * v[2], m[3] * v[0] + m[4] * v[1] + m[5] * v[2], m[6] * v[0] + m[7] * v[1] + m[8] * v[2]]; };
@@ -68,11 +68,13 @@ function copiesOf(s: Scene, rec: PatternRecord): Part[] {
   const n0 = normalOfPlane(plane);
   const out: Part[] = [];
   // each copy is a map of points and of directions: a move, a turn about a point, or (a mirror) a reflection in a plane (`in_433`)
-  const maps: { place: (p: Vec3) => Vec3; vec: (v: Vec3) => Vec3; mirror?: boolean }[] = rec.kind === "mirror" ? mirrorMaps(rec.params) : rec.kind === "path" ? pathMaps(s, rec).maps : placements(rec.kind, rec.params).map((c) => ({
+  const maps: { key?: number; place: (p: Vec3) => Vec3; vec: (v: Vec3) => Vec3; mirror?: boolean }[] = rec.kind === "mirror" ? mirrorMaps(rec.params) : rec.kind === "path" ? pathMaps(s, rec).maps : placements(rec.kind, rec.params).map((c) => ({
+    key: c.key,
     place: (p: Vec3): Vec3 => (c.turn ? add(c.turn.pivot, turnVec(sub(p, c.turn.pivot), c.turn.axis, c.turn.angle, c.turn.dir)) : add(p, c.move)),
     vec: (v: Vec3): Vec3 => (c.turn ? turnVec(v, c.turn.axis, c.turn.angle, c.turn.dir) : v),
   }));
-  maps.forEach((c, k) => {
+  maps.forEach((c, at) => {
+    const k = c.key ?? at;
     const place = c.place;
     const at2 = place(plane.at);
     const u2 = c.vec(plane.u);

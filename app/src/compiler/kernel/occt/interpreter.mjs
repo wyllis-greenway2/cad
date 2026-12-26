@@ -50,7 +50,7 @@ import { reshape } from "./reshape.mjs";
 import { findCrossing } from "./selfcross.mjs";
 import { stage, beginStages, endStages } from "./stages.mjs";
 import { fuseMany, deepCopy, watchRounds, recordLineage, clearLineage, lineageOf } from "./booleans.mjs"; // (the library's fuse, cut and intersect, made once instead of twice)
-import { piecesOf, pieceUnder, turnedBack, TURNED_BACK, UNSURE_SKETCH } from "../splitfaces.mjs";
+import { piecesOf, stepOfCut, wallPlace, pieceUnder, turnedBack, TURNED_BACK, UNSURE_SKETCH } from "../splitfaces.mjs";
 import { piecesWithin } from "../faceoutline.mjs";
 import { pieceSides } from "./piecesides.mjs";
 import { clearNameCaches, turnedAbout, nameFaces, surfacesOf, refOfName, namedEdgeRefs, turnedBackEdge, figureRoles, edgeEnds, edgeRoles, shellRoles, combineRoles, revolveRoles, loftRoles, sweepRoles, sweptRoles, endTangent, creaseOf } from "./facenames.mjs";
@@ -646,6 +646,7 @@ function squareToAxes(shape, ref) {
  * and the answer must add up in volume and in where that volume is to what the booleans on the way to it say (`addsUp`), with the old wall gone. A right answer is made as it always was.
  */
 const MOVE_FAILED = "this wall cannot be moved by itself: a face next to it would not follow";
+const MOVES_BOTH = "this piece of the face cannot be moved by itself: the other piece would move with it";
 const COVER = 64; // (how many steps a floor's opening is read at, to tell whether the new place covers it)
 const WALL_DONE = { near: 1e-3, volume: 1e-5, least: 1e-7, part: 1e-2, change: 0.2, clear: 2e-2 };
 /** The heights along the axis of the points where a neighbour meets the wall, and whether it is a flat face square to the axis. */
@@ -1261,8 +1262,16 @@ function resolveEdges(t, refs, note, shifts) {
     by.set(e.hashCode, { r, exact });
     out.add(e.hashCode);
   };
+  let creases = null;
   for (const r of refs) {
-    const exact = edges.filter((e) => edgeMatches(e, r));
+    let exact = edges.filter((e) => edgeMatches(e, r));
+    // An edge where the body has no crease (two pieces of one surface, a seam left in a wall) takes no round: with pulls put in front of this round, the edge the pull moved is the one meant.
+    if (exact.length) {
+      creases ??= creaseTest(t);
+      let real = exact.filter(creases);
+      if (!real.length) real = edges.filter((e) => movedOver(e, r, shifts) && creases(e));
+      if (real.length) exact = real;
+    }
     if (exact.length) { exact.forEach((e) => add(e, r, true)); continue; }
     const d = (p, q) => Math.hypot(p.x - q[0], p.y - q[1], p.z - q[2]);
     let off = false; // (the rim taken is not where the step had it)
@@ -1291,6 +1300,22 @@ function resolveEdges(t, refs, note, shifts) {
     add(best.e, r, false);
   }
   return out;
+}
+
+/** Says of an edge of the body whether its two faces make a crease there: false for the line between two pieces of one flat face or of one round wall. */
+function creaseTest(t) {
+  const beside = new Map();
+  for (const f of facesOf(t)) if (f.geomType === "PLANE" || f.geomType === "CYLINDRE") for (const e of edgesOf(f)) beside.set(e.hashCode, [...(beside.get(e.hashCode) ?? []), f]);
+  return (e) => {
+    const fs = beside.get(e.hashCode);
+    if (!fs || fs.length !== 2 || fs[0].hashCode === fs[1].hashCode || fs[0].geomType !== fs[1].geomType) return true;
+    const at = e.pointAt(0.5);
+    const [p, q] = fs.map((f) => { const n = f.normalAt(at), l = Math.hypot(n.x, n.y, n.z) || 1; return [n.x / l, n.y / l, n.z / l]; });
+    if (!(p[0] * q[0] + p[1] * q[1] + p[2] * q[2] > 1 - 1e-7)) return true;
+    if (fs[0].geomType !== "CYLINDRE") return false;
+    const [a, b] = fs.map((f) => f._geomAdaptor().Cylinder().Radius());
+    return Math.abs(a - b) > 1e-6;
+  };
 }
 
 /** Whether the edge is the stored one moved over by one of `shifts`, or several of them: the same way from end to end and from end to middle, either end first, and moved by that much. */
@@ -1987,7 +2012,9 @@ const OPS = {
       return { kind: "solid", shape: cutOrAdd(target, solid).shape };
     }
     if (op.mode === "new") return { kind: "solid", shape: makeCompound([...target.solids, ...(solid.solids ?? [solid])]) };
-    return { kind: "solid", shape: op.mode === "cut" ? cutChecked(target, solid, 0) : fuseInto(target, solid) };
+    if (op.mode !== "cut") return { kind: "solid", shape: fuseInto(target, solid) };
+    const left = cutChecked(target, solid, 0);
+    return { kind: "solid", shape: left, ...idleCut(target, left) };
   },
 
   /** Sketches joined side to side (`dec_loft_sketches`): smooth through all of them, or ruled (straight between each two); holes are lofted the same way and cut out. */
@@ -2024,7 +2051,9 @@ const OPS = {
       return { kind: "solid", shape: cutOrAdd(target, solid).shape };
     }
     if (op.mode === "new") { if (!isValidSolid(solid)) throw new Error("kernel returned an invalid solid"); return { kind: "solid", shape: makeCompound([...target.solids, ...(solid.solids ?? [solid])]), checked: true, ...trusted }; } // (the bodies it stands beside were checked when they were made: only the new piece is)
-    return { kind: "solid", shape: op.mode === "cut" ? cutChecked(target, solid, 0) : fuseInto(target, solid) };
+    if (op.mode !== "cut") return { kind: "solid", shape: fuseInto(target, solid) };
+    const left = cutChecked(target, solid, 0);
+    return { kind: "solid", shape: left, ...idleCut(target, left) };
   },
 
   /** The solids of a STEP file, as bodies of their own beside the ones already there (`dec_import`): read here, on this thread, from the text kept in the step. A file with no solid in it (only surfaces or curves) is refused with that. */
@@ -2171,7 +2200,12 @@ const OPS = {
     if (op.mode === "cut") {
       const tool = toolOf(back); const t = keptThrough(tool);
       const crossed = op.over?.length ? pullsMet(target, targetValue.faceNames, t?.tool ?? tool, op.over, ctx.order) : null; // (read before the cut: the tool is given to the kernel by it)
-      return { kind: "solid", shape: t?.shape ?? cutChecked(target, tool, op.fuzzy ?? 0), cutInto: cutInto(targetValue, t?.tool ?? tool), noCross: true /* (a prism cut out of a body that was looked at: the boolean cannot make the body pass through itself, and meshing the whole body at each of many cuts was a third of their time, `in_3065`) */, ...saidThrough(t), ...(crossed ? { crossed } : {}) };
+      const left = t?.shape ?? cutChecked(target, tool, op.fuzzy ?? 0);
+      let hair = 0;
+      if (back) { try { hair = Math.abs(measureVolume(tool) - measureVolume(toolOf(0))); } catch { hair = 0; } }
+      const idle = idleCut(target, left, hair), say = saidThrough(t);
+      const doubt = allDoubts([say.doubt, idle.doubt]);
+      return { kind: "solid", shape: left, cutInto: cutInto(targetValue, t?.tool ?? tool), noCross: true /* (a prism cut out of a body that was looked at: the boolean cannot make the body pass through itself, and meshing the whole body at each of many cuts was a third of their time, `in_3065`) */, ...say, ...(doubt ? { doubt } : {}), ...(crossed ? { crossed } : {}) };
     }
     return orWithCorner((piece) => ({ kind: "solid", shape: fuseInto(target, piece) }));
   },
@@ -2316,7 +2350,7 @@ const OPS = {
       return r.cut ? { kind: "solid", shape: r.shape, used: "cut", cutInto: cutInto(targetValue, solid) } : { kind: "solid", shape: r.shape, used: r.used };
     }
     if (op.mode === "new") { if (!isValidSolid(solid)) throw new Error("kernel returned an invalid solid"); return { kind: "solid", shape: makeCompound([...target.solids, ...(solid.solids ?? [solid])]), checked: true }; } // (the bodies it stands beside were checked when they were made: only the new piece is)
-    if (op.mode === "cut") { const left = cutChecked(target, solid, 0); return measureVolume(left) > 1e-6 ? { kind: "solid", shape: left, cutInto: cutInto(targetValue, solid) } : cutAwayWhole(target, solid); } // (all of the body cut away, `in_2073`)
+    if (op.mode === "cut") { const left = cutChecked(target, solid, 0); return measureVolume(left) > 1e-6 ? { kind: "solid", shape: left, cutInto: cutInto(targetValue, solid), ...idleCut(target, left) } : cutAwayWhole(target, solid); } // (all of the body cut away, `in_2073`)
     return { kind: "solid", shape: fuseInto(target, solid) };
   },
 
@@ -2403,6 +2437,8 @@ const OPS = {
     const c = best.center;
     const bestHash = best.hashCode; // (the face is given back to the kernel by what follows: its number is kept)
     const pulled = { n, c: [c.x, c.y, c.z], dist }; // (read now: the face is given back to the kernel by what follows)
+    const own = op.alone ? under(best, n) : null; // (read now, as `pulled`)
+    const kept = (made) => { if (own && (movedToo(t, made, bestHash, n, pulled.c, dist) || stayed(made, own, n, pulled.c))) throw new Error(MOVES_BOTH); return made; }; // (every way out of this op gives its body through this)
     const mine = new Set(edgesOf(best).map((e) => e.hashCode));
     const next = facesOf(t).filter((f) => f.hashCode !== best.hashCode && edgesOf(f).some((e) => mine.has(e.hashCode)));
     if (!next.length) throw new Error("this face has no neighbours to extend");
@@ -2485,7 +2521,7 @@ const OPS = {
       // walls beside the face whose axes are not level with each other cannot move with it (`in_2363`): the face's prism is added or taken, as a face no step made always was (`in_2417`)
       // (`parted`: the round walls that ran smoothly into the face now end at a step beside it, so an edge of the face no longer runs on into theirs: a round made after this on such an edge stops at the step.
       // `compile` keeps the rounds in front of this pull then, `partedRounds`)
-      return { kind: "solid", shape: dist >= 0 ? t.fuse(earlyPrism, { optimisation: "commonFace" }) : meshedCut(t, earlyPrism), pulled, ...(unlevel ? { parted: true } : {}) };
+      return { kind: "solid", shape: kept(dist >= 0 ? t.fuse(earlyPrism, { optimisation: "commonFace" }) : meshedCut(t, earlyPrism)), pulled, ...(unlevel ? { parted: true } : {}) };
     }
     if (tangentWalls.length) {
       const levels = tangentWalls.map((a) => a.along);
@@ -2514,7 +2550,7 @@ const OPS = {
       if (!(measureVolume(made) > 1e-6)) throw new Error("the face could not be moved with the round walls beside it");
       pulled.dist = d;
       pulled.walls = tangentWalls.map((a) => ({ cyl: true, o: a.o, o1: a.o.map((v, i) => v + n[i] * d), n: a.axis, r0: a.R, r1: a.R })); // (each went with the face, and keeps its name where it went)
-      return { kind: "solid", shape: mineAt >= 0 ? makeCompound([...lumps.filter((_, i) => i !== mineAt), ...made.solids]) : made, pulled };
+      return { kind: "solid", shape: kept(mineAt >= 0 ? makeCompound([...lumps.filter((_, i) => i !== mineAt), ...made.solids]) : made), pulled };
     }
     const groups = new Map();
     let sweepOnly = false;
@@ -2579,7 +2615,7 @@ const OPS = {
       if (lost(made)) throw new Error("kernel returned an invalid solid");
     } else if (!(measureVolume(made) > 1e-6)) return cutAwayWhole(t, region); // (the body cut away, `in_2073`)
     if (straight && Math.abs(measureVolume(made) - measureVolume(t)) < 1e-6) throw new Error("the face could not be moved: the push would change nothing");
-    return { kind: "solid", shape: made, pulled };
+    return { kind: "solid", shape: kept(made), pulled };
   },
 
   /**
@@ -2666,7 +2702,7 @@ const OPS = {
     const along = Math.abs(n[0]) <= Math.abs(n[1]) ? 0 : 1;
     const moves = [1, -1].map((dir) => [0, 1, 2].map((i) => (i === along ? size[i] + gap : 0) + (dir * gap * n[i]) / 2));
     const pieces = halves.flatMap((h, k) => lumpsOf(h).map((lump) => lump.translate(moves[k])));
-    const copies = moves.map((v, k) => ({ k: k + 1, point: (p) => [p[0] + v[0], p[1] + v[1], p[2] + v[2]], dir: (q) => q }));
+    const copies = moves.map((v, k) => ({ k: k + 1, section: { n, at }, way: k ? -1 : 1, point: (p) => [p[0] + v[0], p[1] + v[1], p[2] + v[2]], dir: (q) => q }));
     return { kind: "solid", shape: makeCompound([...lumpsOf(target.shape), ...pieces]), copies };
   },
 
@@ -2729,7 +2765,7 @@ const OPS = {
     /** The body with this step's edges (`list`, refs) rounded or bevelled by `size`: on their own, else together with the steps just before it (`in_176`), else it throws. */
     let note = null;
     const make = (size, list, neighbours = true) => {
-      const set = stage("finding the edges", () => resolveEdges(t, list));
+      const set = stage("finding the edges", () => resolveEdges(t, list, undefined, op.shifts));
       const pick = (ef) => ef.when(({ element }) => set.has(element.hashCode));
       try {
         if (!set) throw new Error("line not found (the model changed since this step was made)");
@@ -2816,7 +2852,11 @@ const OPS = {
       }
       const ranInto = !op.inner && found && Array.isArray(op.past) && op.past.length ? roundRanInto(t, shape, edgesOf(t).filter((x) => found.has(x.hashCode)), ctx.peek(op.target, "solid").faceNames, op.past) : null;
       if (plain && plain[0] === shape) draftMade.left = { check: notCrossing(shape, plain[1]) }; // (a round made another way, as a region and the like, is built again)
-      return { kind: "solid", shape, ...(note || twinNote ? { note: note ?? twinNote } : {}), ...(said.unsure ? { doubt: UNSURE_PIECES } : {}), ...(ranInto ? { ranInto } : {}) };
+      // (nothing changed, all of it or one of its edges: said, never a round that is quietly not there)
+      let idle = false;
+      if (!op.inner && found) { const real = creaseTest(t); idle = edgesOf(t).some((x) => found.has(x.hashCode) && !real(x)) || (facesOf(shape).length <= facesOf(t).length && Math.abs(measureVolume(shape) - measureVolume(t)) <= tiny(measureVolume(t))); } // (a round that is made has a face of its own, so one that adds and takes as much is not taken for none)
+      const unsure = allDoubts([said.unsure ? UNSURE_PIECES : null, idle ? ROUND_IDLE : null]);
+      return { kind: "solid", shape, ...(note || twinNote ? { note: note ?? twinNote } : {}), ...(unsure ? { doubt: unsure } : {}), ...(ranInto ? { ranInto } : {}) };
     } catch (e) {
       // on failing for good: which of the edges cannot take the size on their own, and the most they can take, so the step can say (and the page can flash the ones that are the problem, `in_266`)
       if (!e.final && !op.inner && found && found.size) e.detail = diagnose((size, list) => make(size, list, false), refs, found.size, v);
@@ -3844,11 +3884,18 @@ function cutChecked(target, tool, fuzzy) {
   if (!isValidSolid(again) || !allFacesMesh(again, target)) return first;
   return allFacesMesh(first, target) && tookNothing(target, tool, again) ? first : again;
 }
+/** A body's volume, measured once: the checks after a cut ask for the same two, and the body after one cut is the body before the next (a shape is never changed, only made anew). */
+const volumes = new WeakMap();
+function volumeOf(shape) {
+  let v = volumes.get(shape);
+  if (v === undefined) volumes.set(shape, v = measureVolume(shape));
+  return v;
+}
 /** The cut left the body as it was though its tool overlaps it: the volume is the body's, and the tool is not out of its box. */
 function tookNothing(target, tool, left) {
   try {
-    const before = measureVolume(target);
-    if (!(measureVolume(left) >= before - 1e-9 * Math.max(1, before))) return false;
+    const before = volumeOf(target);
+    if (!(volumeOf(left) >= before - 1e-9 * Math.max(1, before))) return false;
     const [a, b] = [bounds(target), bounds(tool)];
     for (let i = 0; i < 3; i++) if (b.min[i] > a.max[i] - 1e-6 || b.max[i] < a.min[i] + 1e-6) return false;
     return true;
@@ -5850,12 +5897,17 @@ function run(op, ctx, results) {
   return { ...value, ...(tf ? { tf } : {}), pins: [...(value.pins ?? []), ...said], shape: makeCompound([...spared, ...lumpsOf(value.shape)]) };
 }
 function runOn(op0, ctx, results) {
+  const told = {};
+  try { return runSplit(op0, ctx, results, told); } catch (e) { if (told.undivided && e && typeof e === "object") e.undivided = told.undivided; throw e; }
+}
+function runSplit(op0, ctx, results, told) {
   const from = op0.target ? results.get(op0.target)?.value : null;
   let op = op0;
   const split = splitStep(op, ctx, from);
   if (split?.value) return split.value;
   if (split) op = split.op;
-  const doubted = (value) => (split?.doubt && value.kind === "solid" ? { ...value, doubt: allDoubts([split.doubt, value.doubt]) } : value);
+  if (split?.undivided) told.undivided = split.undivided;
+  const doubted = (value) => (value.kind !== "solid" || !(split?.doubt || split?.undivided) ? value : { ...value, ...(split.doubt ? { doubt: allDoubts([split.doubt, value.doubt]) } : {}), ...(split.undivided ? { undivided: split.undivided } : {}) });
   const many = !!LOCAL[op.type] && from?.kind === "solid" && (from.markers?.length ?? 0) > 1;
   // (the body the step says its face is on, `op.ofBody`, `in_2803`: of two bodies in the same place, which have the same face in the same place, the first in the list was taken whichever was picked. It is
   // taken only where it answers no worse than the solid found without it, `lumpAt`; a step that does not say, and a body that is not there, are as before)
@@ -5924,6 +5976,22 @@ function runOn(op0, ctx, results) {
 
 /** Every different thing not sure of one step, each said once, joined as `compile.ts` joins them (`{0}. Also: {1}` in the tables). */
 const allDoubts = (list) => [...new Set(list.filter(Boolean))].join(". Also: ");
+/** mm3 under which a body of this volume is not told to have changed: what the measure itself can differ by, nothing a person could have made. */
+const tiny = (volume) => Math.max(1e-6, 1e-11 * Math.abs(volume));
+const ROUND_IDLE = "an edge of this round or chamfer is only a line across a face now, so nothing was done there: check the edges";
+const CUT_IDLE = "this cut takes nothing away from the body";
+/**
+ * What is said of a cut that took nothing (`left` is `target` after it): `doubt`, or nothing. `hair`: the volume of the sliver a tool begun behind its face has there, which is not a cut the person made.
+ */
+function idleCut(target, left, hair = 0) {
+  try {
+    const before = volumeOf(target);
+    return before - volumeOf(left) <= Math.max(1.01 * hair, tiny(before)) ? { doubt: CUT_IDLE } : {};
+  } catch { return {}; }
+}
+const JOINED_SINCE = "an earlier change has joined this face with another since it was picked, so all of it was moved: check the shape";
+const WHOLE_AGAIN = "the cut that divided this round wall does not divide it any more, so the change may be on another part of it: check which part changed";
+const ONE_PIECE_LEFT = "this face of a half was in several pieces when it was picked and only one is left: check that it is the one you picked";
 const UNSURE_PIECES = "a cut added earlier in the history divided this face again, so only one piece was changed: check which one";
 const UNSURE_EACH = "a cut added earlier in the history divided this face again: check which pieces were changed";
 const UNLEVEL_PIECES = "the pieces of this face were not level with each other: each was moved by the same distance from where it was";
@@ -6033,7 +6101,21 @@ function splitStep(op, ctx, from) {
   if (op.type === "split") return op.ref?.cuts && op.ref.name && piecesOf(from.faceNames, op.ref.name, op.ref.cuts, ctx.order).unsure ? { op, doubt: UNSURE_PIECES } : null;
   if (!op.ref?.cuts) return lonePiece(op, from, ctx);
   if ((op.type !== "faceExtend" && op.type !== "cylRadius" && op.type !== "cylMove") || !op.ref.name) return null;
-  const got = piecesOf(from.faceNames, op.ref.name, op.ref.cuts, ctx.order);
+  // A round wall picked as one of several pieces is taken by its place along the axis, while there are as many as there were (`wallPlace`): the name goes to the longer piece, and moves with a groove.
+  const [nth, of] = String(op.ref.nth ?? "").split("/").map(Number);
+  const place = op.type !== "faceExtend" && of > 1 ? wallPlace(from.faceNames, op.ref.name) : null;
+  const sameCount = !!place && place.list.length === of;
+  if (sameCount && place.at !== nth) op = { ...op, ref: { ...op.ref, name: place.list[nth].name } };
+  let got = piecesOf(from.faceNames, op.ref.name, op.ref.cuts, ctx.order);
+  // a piece of a half of a split body (`#<n>`) whose pieces are one face now: that face, said below
+  let joined = false;
+  if (op.type === "faceExtend" && !got.faces.length && /#\d+$/.test(op.ref.name)) {
+    const whole = op.ref.name.replace(/#\d+$/, "");
+    if (!from.faceNames.some((m) => m.name.startsWith(`${whole}#`))) {
+      const one = piecesOf(from.faceNames, whole, op.ref.cuts, ctx.order);
+      if (one.faces.length === 1 && !one.unsure) { got = one; joined = true; op = { ...op, ref: { ...op.ref, name: whole } }; }
+    }
+  }
   if (got.unsure) { // (the name may be on a piece that was never picked: the pieces are found by where the face was, or the step is not made)
     let found;
     if (op.type === "faceExtend") found = pickedPieces(op.ref, from.shape, got.kin);
@@ -6043,9 +6125,14 @@ function splitStep(op, ctx, from) {
       found = [m];
     }
     if (found.length > 1) return { value: overPieces(op, ctx, from, found, UNSURE_EACH) };
-    return { op: { ...op, ref: { ...op.ref, name: found[0].name } }, doubt: UNSURE_PIECES };
+    return { op: { ...op, ref: { ...op.ref, name: found[0].name }, ...(op.type === "faceExtend" ? { alone: true } : {}) }, doubt: UNSURE_PIECES };
   }
-  const doubt = null;
+  const own0 = from.faceNames.find((m) => m.name === op.ref.name) ?? from.faceNames.find((m) => m.also?.includes(op.ref.name));
+  // a round wall that a cut before this step no longer divides (the groove slid off an end): the one wall left has the name, whichever part was picked
+  const before = (cut) => (ctx.order.get(stepOfCut(cut)) ?? Infinity) < (ctx.order.get(op.id) ?? -1);
+  // (so too a piece of a half of a split body that is the only one of its face now)
+  const whole = joined || got.faces.length === 1 && !sameCount && op.ref.cuts.some((c) => (op.type !== "faceExtend" || (c.includes("/") && op.ref.name.startsWith(`${stepOfCut(c)}:`))) && before(c) && !(own0?.split ?? []).some(([, by]) => stepOfCut(by) === stepOfCut(c)));
+  const doubt = op.type === "faceExtend" && op.ref.joins && own0?.joins?.some((n) => !op.ref.joins.includes(n)) ? JOINED_SINCE : whole ? (op.type === "faceExtend" ? ONE_PIECE_LEFT : WHOLE_AGAIN) : null;
   let pieces = got.faces;
   if (op.type !== "faceExtend") { // (two arcs of one wall between the same two heights are one ring: made once)
     const along = (m) => [m.lo, m.hi].map((p) => Math.round((p[0] * m.n[0] + p[1] * m.n[1] + p[2] * m.n[2]) * 1e4)).sort((a, b) => a - b).join();
@@ -6056,9 +6143,40 @@ function splitStep(op, ctx, from) {
     if (lumps.length > 1 && pieces.some((m) => m.lo && lumpHas(m) !== lumpHas(once.find((q) => along(q) === along(m))))) return { op, doubt: TWO_BODY_WALL };
     pieces = once;
   }
+  // cuts that had divided the face when it was picked and, as the body is here, do not (only a round made before them would take them across it): said back, for `compile` (`pickedAfter`)
+  const undivided = op.type === "faceExtend" && pieces.length <= 1 ? op.ref.cuts.filter((c) => before(c) && !(own0?.split ?? []).some(([, by]) => stepOfCut(by) === stepOfCut(c))).map(stepOfCut) : [];
   if (pieces.length > 1) return { value: overPieces(op, ctx, from, pieces, doubt) };
   const named = from.faceNames.some((m) => m.name === op.ref.name || m.also?.includes(op.ref.name));
-  return { op: !named && pieces.length === 1 ? { ...op, ref: { ...op.ref, name: pieces[0].name } } : op, doubt };
+  const one = !named && pieces.length === 1 ? { ...op, ref: { ...op.ref, name: pieces[0].name } } : op;
+  return { op: op.type === "faceExtend" && pieces.length === 1 ? { ...one, alone: true } : one, doubt, ...(undivided.length ? { undivided } : {}) };
+}
+
+/** A thin slab right under the flat face, to tell whether another face lies over the same place. */
+const under = (face, n) => basicFaceExtrusion(face, new Vector(n.map((v) => -v * 0.001)));
+
+/** Whether some of the picked face (`own`, `under`) is still where it was: the pull left a step or a sliver there, or did not move it at all. */
+function stayed(made, own, n, c) {
+  return facesOf(made).some((g) => {
+    if (g.geomType !== "PLANE") return false;
+    const m = g.normalAt(), at = g.center;
+    if ((m.x * n[0] + m.y * n[1] + m.z * n[2]) / Math.hypot(m.x, m.y, m.z) < 1 - 1e-9 || Math.abs((at.x - c[0]) * n[0] + (at.y - c[1]) * n[1] + (at.z - c[2]) * n[2]) > 1e-6) return false;
+    return measureVolume(own.intersect(under(g, n))) > 1e-6;
+  });
+}
+
+/**
+ * Whether the pull of the face `picked` moved another face of its plane too: `made` has more or less than `t` right over or right under it. A step on one piece of a face says so (`alone` of `splitStep`): the
+ * other pieces stay, or the step is not made (`dec_split_face_both_pieces`). Every other face of the plane is looked at, not the pieces by name: the other piece may be named as a face of the cut.
+ */
+function movedToo(t, made, picked, n, c, dist) {
+  const by = Math.sign(dist) * Math.min(Math.abs(dist), 0.01);
+  return facesOf(t).some((g) => {
+    if (g.hashCode === picked || g.geomType !== "PLANE") return false;
+    const m = g.normalAt(), at = g.center;
+    if ((m.x * n[0] + m.y * n[1] + m.z * n[2]) / Math.hypot(m.x, m.y, m.z) < 1 - 1e-9 || Math.abs((at.x - c[0]) * n[0] + (at.y - c[1]) * n[1] + (at.z - c[2]) * n[2]) > 1e-6) return false;
+    const probe = basicFaceExtrusion(g, new Vector(n.map((v) => v * by)));
+    return Math.abs(measureVolume(made.intersect(probe)) - measureVolume(t.intersect(probe))) > 1e-6;
+  });
 }
 
 /**
@@ -6407,7 +6525,7 @@ export function compile(graph, quick = false, enough = null) {
         results.set(op.id, { value: body, error: describeError(e, op), passed: true, ms: performance.now() - t0, key: before.key, faces: before.faces, ...(before.rough ? { rough: true } : {}) });
         continue;
       }
-      results.set(op.id, { error: describeError(e, op), ms: performance.now() - t0, ...(e?.detail?.culprits?.length ? { culprits: e.detail.culprits } : {}) });
+      results.set(op.id, { error: describeError(e, op), ms: performance.now() - t0, ...(e?.undivided ? { undivided: e.undivided } : {}), ...(e?.detail?.culprits?.length ? { culprits: e.detail.culprits } : {}) });
     } finally {
       mendSpoiled(given, graph, results, quick);
     }

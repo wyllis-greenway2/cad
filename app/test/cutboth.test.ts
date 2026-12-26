@@ -27,7 +27,8 @@ test("a cut from a plane goes one way; with both ways it goes the same depth the
   const area = Math.PI * 9;
   const out = step({ depth: 20 }); // (the way the plane faces: away from the block, so nothing is cut)
   const into = step({ depth: -20 });
-  assert.ok(!out.message && !into.message, `${out.message} ${into.message}`);
+  assert.match(out.message ?? "", /takes nothing away/);
+  assert.ok(!into.message, into.message ?? "");
   const cutOut = v0 - volume(out), cutInto = v0 - volume(into);
   assert.ok(Math.abs(cutOut) < 1e-6, `one way cuts nothing: ${cutOut}`);
   assert.ok(Math.abs(cutInto - area * 20) < 0.01 * area * 20, `the other way cuts 20 mm: ${cutInto}`);
