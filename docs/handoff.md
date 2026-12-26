@@ -11730,3 +11730,8 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 ## Handoff 3240 — 2026-12-26
 
 `in_3692` (`dec_solids` rewritten): the sketch-based solids are replaced by a `solid` step: 12 shapes under Shape, Solids (`operation/solidshapes.ts`, `kernel/occt/primitives.mjs`, `interaction/control/solids.ts`), with a solid preview and a box of typed numbers. A solid is a separate body (Boolean joins it); its numbers cannot be edited afterwards yet. **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** no tests or browser: nothing of it is verified, the kernel building each shape above all; a test that lists the items of Shape or every step kind is out of date.
+
+## Handoff 3241 — 2026-12-26
+
+The owner's first video (a mug) failed in the video flow. Reproduced here and tuned `prototypes/scan-3d` and the frame picking (1920 px, up to 100 frames): 8 of 49 frames placed before, 78 of 100 after (results in its README). Ran: the script on that video, `typecheck`, `check_docs`. The app flow itself was not run. Next: a flat part on a plain sheet over newspaper; solid objects need the silhouette step.
+

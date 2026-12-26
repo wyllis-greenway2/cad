@@ -88,6 +88,7 @@ def top_view(scan, out, model, images, up):
 
 
 def main(scan):
+    pycolmap.logging.minloglevel = 2  # (errors only: the last lines of this are shown on the phone)
     names = sorted(p.name for p in scan.glob("f*.jpg"))
     if len(names) < 8:
         sys.exit(f"{scan} has {len(names)} frames: too few. Save the video again.")
@@ -99,8 +100,10 @@ def main(scan):
 
     step(f"Finding details in {len(names)} frames")
     extraction = pycolmap.FeatureExtractionOptions()
-    extraction.max_image_size = 1600
-    extraction.sift.max_num_features = 4096
+    extraction.max_image_size = 1920
+    extraction.sift.max_num_features = 16384
+    # faint detail counts: at COLMAP's usual 0.0067 a mug on a dark table gave 8 of 49 frames; far more at this
+    extraction.sift.peak_threshold = 0.002
     # one phone, one video: all frames share one camera, whose lens is worked out with the positions
     pycolmap.extract_features(database, scan, image_names=names, camera_mode=pycolmap.CameraMode.SINGLE,
                               extraction_options=extraction, device=pycolmap.Device.cpu)
@@ -110,7 +113,29 @@ def main(scan):
 
     step("Working out where the camera was")
     (out / "model").mkdir()
-    models = pycolmap.incremental_mapping(database, scan, out / "model")
+    options = pycolmap.IncrementalPipelineOptions()
+    options.min_num_matches = 10  # (looser than usual, for objects with little surface detail)
+    options.mapper.init_min_tri_angle = 8
+    options.mapper.init_min_num_inliers = 50
+    # a frame is placed on weaker evidence than usual: with the usual limits a phone video of a mug broke into pieces
+    options.mapper.abs_pose_min_num_inliers = 12
+    options.mapper.abs_pose_min_inlier_ratio = 0.1
+    options.mapper.abs_pose_max_error = 18.0
+    options.mapper.filter_max_reproj_error = 8.0
+    options.triangulation.ignore_two_view_tracks = False
+    # the answer differs from try to try and a try is quick next to the matching: the fullest of a few is kept
+    models, most = None, 0
+    for seed in range(4):
+        options.random_seed = seed
+        folder = out / "model" / str(seed)
+        folder.mkdir()
+        tried = pycolmap.incremental_mapping(database, scan, folder, options=options)
+        placed = max((m.num_reg_images() for m in tried.values()), default=0)
+        print(f"Try {seed + 1}: {placed} of {len(names)} frames placed", flush=True)
+        if placed > most:
+            models, most = tried, placed
+        if most >= 0.9 * len(names):
+            break
     if not models:
         sys.exit("\nNo camera positions could be worked out. Usually the object or table has too little surface detail,\n"
                  "or the video is blurred: put newspaper under the object and film slowly.")

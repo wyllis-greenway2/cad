@@ -6,7 +6,7 @@ export interface VideoFrame { blob: Blob; t: number; sharp: number }
 export interface VideoFrames { frames: VideoFrame[]; meta: { duration: number; width: number; height: number } }
 export interface ScanJob { state: "running" | "done" | "failed" | "none"; log: string }
 
-const FRAMES = 100, TRIES = 3, LONG_SIDE = 1600;
+const FRAMES = 100, TRIES = 3, LONG_SIDE = 1920;
 
 /** Call from a press: the browser opens its picker only then. */
 export function pickVideo(): Promise<File | null> {
@@ -59,7 +59,7 @@ export async function videoFrames(file: File, step: (done: number, of: number) =
     if (!Number.isFinite(video.duration)) { const d = once(video, "durationchange", 8000); video.currentTime = 1e9; await d; }
     const long = video.duration;
     if (!(long > 0) || !video.videoWidth) throw new Error("video");
-    const count = Math.min(FRAMES, Math.max(10, Math.floor(long * 4)));
+    const count = Math.min(FRAMES, Math.max(10, Math.floor(long * 10)));
     const k = Math.min(1, LONG_SIDE / Math.max(video.videoWidth, video.videoHeight));
     full.width = Math.round(video.videoWidth * k); full.height = Math.round(video.videoHeight * k);
     const frames: VideoFrame[] = [];
@@ -72,7 +72,7 @@ export async function videoFrames(file: File, step: (done: number, of: number) =
         const sharp = sharpness(video, small);
         if (best && sharp <= best.sharp) continue;
         full.getContext("2d")!.drawImage(video, 0, 0, full.width, full.height);
-        const blob = await new Promise<Blob | null>((done) => full.toBlob(done, "image/jpeg", 0.88));
+        const blob = await new Promise<Blob | null>((done) => full.toBlob(done, "image/jpeg", 0.95));
         if (!blob) throw new Error("frame");
         best = { blob, t, sharp };
       }
