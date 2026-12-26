@@ -15307,3 +15307,8 @@ Surface clearance: the Done button changes width on the first press and needs a 
 With a screenshot of a sculpted cylinder and its project file (`dec_sculpt`, `q_organic_shapes`).
 
 > before Last version you sent still has some grey lines all surrounding where the mesh meets the cylinder, and some cylinder facets
+
+## in_3620 — 2026-12-26 — approval
+(A check of the Part cutter on flat faces, after it was built.)
+
+> Run a targeted check

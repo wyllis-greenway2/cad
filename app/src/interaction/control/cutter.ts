@@ -102,30 +102,32 @@ export function cutterEnter(s: AppState): AppState {
   if (session.message) return say(s, session.message);
   const sketches = [...new Set(lines.flatMap((l) => (l.sketch ? [l.sketch] : [])))];
   if (sketches.length) { const hid = run(session, { type: "sketchEyes", set: Object.fromEntries(sketches.map((id) => [id, false])) }); if (!hid.message) session = hid; }
-  return done({ ...s, session });
+  return done({ ...s, session: clearSelection(session) });
 }
 
-/** The flat face of a body under the pointer that `on` lies on (any, with no `on`). */
+/** The flat face of a body under the pointer that `on` lies on (any, with no `on`). On an edge or a dot the faces beside it are looked for a few pixels round. */
 function faceUnder(s: AppState, x: number, y: number, env: Env, on: Vec3 | null): Plane | null {
-  const sc = sceneOf(s.session), pv = projector(s.cam, env.w, env.h).view(x, y), get = lookup(sc);
-  for (const c of candidatesAt(sc, pv, pickOpts(s))) {
-    const pl = planeOf(get, c.ref);
-    if (pl && (pl.origin === "body" || pl.body !== undefined) && (!on || Math.abs(dot(sub(on, pl.at), normalOfPlane(pl))) < 1e-4)) return pl;
+  const sc = sceneOf(s.session), view = projector(s.cam, env.w, env.h), get = lookup(sc), only = { ...pickOpts(s), pointTol: 0, lineTol: 0 };
+  for (const [dx, dy] of [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5], [4, 4], [-4, -4], [4, -4], [-4, 4]] as const) {
+    for (const c of candidatesAt(sc, view.view(x + dx, y + dy), only)) {
+      const pl = planeOf(get, c.ref);
+      if (pl && (pl.origin === "body" || pl.body !== undefined) && (!on || Math.abs(dot(sub(on, pl.at), normalOfPlane(pl))) < 1e-4)) return pl;
+    }
   }
   return null;
 }
 
-/** Puts the Line tool on the face the pointer is over, its first point the end of the last line. */
+/** Puts the Line tool on the face the pointer is over that the segment's first point lies on: the end of the last line, or the point just put. */
 function onFace(s: AppState, x: number, y: number, env: Env, click: boolean): AppState {
-  const sc = sceneOf(s.session), last = penAt(sc, s.partCut!.lines);
-  if (s.tool!.points.length && !s.partCut!.preset) return s; // (a first point the person put: the tool goes on as ever)
-  const bare: AppState = { ...s, sketchOn: null, sketchBack: null, partCut: { ...s.partCut!, preset: false }, tool: { ...s.tool!, points: [], plane: null, cursor: null }, session: clearSelection(s.session) };
+  const sc = sceneOf(s.session), own = s.partCut!.preset ? undefined : s.tool!.points[0];
+  const last = own ?? penAt(sc, s.partCut!.lines);
+  const bare: AppState = own ? s : { ...s, sketchOn: null, sketchBack: null, partCut: { ...s.partCut!, preset: false }, tool: { ...s.tool!, points: [], plane: null, cursor: null }, session: clearSelection(s.session) };
   const face = faceUnder(bare, x, y, env, last);
   if (!face) return bare;
   if (!click && !last) return { ...bare, tool: { ...bare.tool!, plane: face.ref } };
   const made = click ? planeForDrawing(sc, face.ref) : { plane: face.ref, command: null };
   const session = made.command ? run(bare.session, made.command) : bare.session;
-  return { ...bare, session, partCut: { ...bare.partCut!, preset: !!last }, tool: { ...bare.tool!, plane: made.plane, points: last ? [last] : [], cursor: last } };
+  return { ...bare, session, partCut: { ...bare.partCut!, preset: !own && !!last }, tool: { ...bare.tool!, plane: made.plane, ...(own ? {} : { points: last ? [last] : [], cursor: last }) } };
 }
 
 /** Each thing done while the Part cutter is up: the sketcher does it, with the Line tool put on the right face and kept in hand. */
@@ -146,6 +148,11 @@ export function cutting(s: AppState, i: Intent, env: Env, inner: (s: AppState, i
     if (i.type === "click" && !at.tool!.points.length && !faceUnder(at, i.x, i.y, env, null)) return say(at, SAY.face);
     if (i.type === "click" && !at.tool!.points.length && penAt(sceneOf(at.session), at.partCut!.lines)) return say(at, SAY.edge);
   }
+  // a typed size makes the line with no click: the face's own drawing plane is made for it first (the hover only looks at the face)
+  if (tool && i.type !== "hover" && i.type !== "click" && at.tool?.plane && at.tool.points.length) {
+    const made = planeForDrawing(sceneOf(at.session), at.tool.plane);
+    at = { ...at, session: made.command ? run(at.session, made.command) : at.session, tool: { ...at.tool, plane: made.plane } };
+  }
   // a drag that begins on a dot of the lines moves it, as with no tool in hand
   let held: AppState["tool"] = null;
   if (tool && i.type === "orbit" && !i.cont && !i.view) {
@@ -159,7 +166,7 @@ export function cutting(s: AppState, i: Intent, env: Env, inner: (s: AppState, i
   const sc = sceneOf(next.session);
   let lines = next.partCut.lines;
   if (sc !== before) {
-    const made = Object.values(sc.parts).filter((p) => p.kind === "line" && p.origin === "drawn" && !(p.ref in before.parts) && !lines.includes(p.ref)).map((p) => p.ref);
+    const made = Object.values(sc.parts).filter((p) => p.kind === "line" && p.origin === "drawn" && !p.derived && !(p.ref in before.parts) && !lines.includes(p.ref)).map((p) => p.ref);
     if (made.length && i.type !== "redo") lines = [...lines, ...made];
   }
   // another tool or an operation taken up puts the cutter away

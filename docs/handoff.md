@@ -11534,3 +11534,7 @@ The file doctor's button and offer on mesh bodies up to 12,000 triangles (`in_36
 ## Handoff 3173 — 2026-12-26
 
 `in_3619` (`dec_sculpt`, `q_organic_shapes`): the grey lines were shreds from booleans on coincident surfaces; the tools now stand a margin apart (`claysheath.ts`). Round walls get radial normals. Reasoned, not seen: check the seam of a stroke, and speed with a heavy sculpt. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.
+
+## Handoff 3174 — 2026-12-26
+
+`in_3620`: targeted page check of the Part cutter on the demo box, in a browser. **Passed:** one line across the top cuts in two; a loop round four faces cuts in two; a typed length; a dot dragged (the typed length holds); next segment from the end; Escape twice. **Found and fixed:** a click exactly on an edge was refused; the face's own edge pieces were counted as drawn lines; a typed length was refused; the lines stayed selected after the cut. **Not checked:** curved parts, the splitter, touch, Undo beyond one line; no unit tests.
