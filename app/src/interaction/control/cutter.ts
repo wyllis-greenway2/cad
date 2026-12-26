@@ -272,7 +272,10 @@ export function cutterEnter(s: AppState): AppState {
   const params = { xs: "", ys: "", zs: "", shape: "draw", inplace: 1, cuts: JSON.stringify(plan.strokes), fbody: plan.body, cutsketch: s.partCut!.id, ...(s.partCut!.off?.length ? { cutoff: s.partCut!.off.join(",") } : {}) };
   let session = run(s.session, { type: "addStep", step: { id: nextId(sc, "s"), type: "split", parts: [], params } });
   if (session.message) return say(s, session.message);
-  const applied = session; // (kept with its lines in view; only the look before cutting hides them, so that none float over the pieces drawn apart)
+  // (kept with no eye of its own, so the step puts its lines away; the look before cutting hides them by name, the step or not)
+  const shownByHand = sceneOf(session).sketchEyes?.[s.partCut!.id] !== undefined;
+  const cleared = shownByHand ? run(session, { type: "sketchEyes", set: { [s.partCut!.id]: null } }) : session;
+  const applied = cleared.message ? session : cleared;
   const hid = run(session, { type: "sketchEyes", set: { [s.partCut!.id]: false } });
   if (!hid.message) session = hid;
   // a piece cut out of the middle stands where the rest does, and drawing apart would not show it: the smallest piece is drawn out the way the cut was drawn
@@ -287,7 +290,7 @@ export function cutterEnter(s: AppState): AppState {
 /** While the cut is shown: Enter keeps it, Escape takes it back to the lines, the view is free, and anything else takes it back first. */
 function previewing(s: AppState, i: Intent, env: Env, inner: (s: AppState, i: Intent, env: Env) => AppState): AppState {
   const held = s.partCut!.preview!;
-  if ((i.type === "typed" && i.key === "Enter") || (i.type === "runAction" && (i.id === "tool:cutter" || i.id === "cutter:apply"))) return { ...s, partCut: null, exploded: null, explodeIn: null, explodeOut: goingBack(s), explodeKept: held.kept, explodePicks: [], menu: null, session: { ...clearSelection(held.applied), message: null } };
+  if ((i.type === "typed" && i.key === "Enter") || (i.type === "runAction" && (i.id === "tool:cutter" || i.id === "cutter:apply"))) return { ...s, partCut: null, exploded: null, explodeIn: null, explodeOut: goingBack(s), explodeKept: held.kept, explodePicks: [], menu: null, sketchHid: { step: null, sketch: s.partCut!.id, after: null, said: null, centre: null }, session: { ...clearSelection(held.applied), message: null } };
   const back: AppState = { ...s, session: held.session, tool: armTool("line"), exploded: null, explodeIn: null, explodeKept: held.kept, explodePicks: [], partCut: { ...s.partCut!, preview: null, over: null } }; // (the pen is in hand again, as before the look)
   if (i.type === "runAction" && i.id === EXPLODE_ID) return { ...back, session: { ...back.session, message: null } }; // (the bar's way out of an exploded view: back to the lines)
   if (i.type === "escape") return { ...back, session: { ...back.session, message: null } };

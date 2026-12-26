@@ -321,7 +321,7 @@ function step(exact: ExactKernel, graph: KernelGraph, state: State, op: KernelOp
   } else if (op.type === "split" && (meshNamed(op.body) || (!op.body && bodies.length === 1 && (!prev || consumed.length > 0)))) {
     const target = meshNamed(op.body) ?? bodies[0]!;
     const made = splitMesh(target.solid, op, surfaces);
-    bodies = [...(op.inplace ? bodies.filter((b) => b !== target) : bodies), ...made.pieces.map((solid, i) => ({ id: i ? `${op.id}.${i}` : op.id, solid }))];
+    bodies = [...(op.inplace ? bodies.filter((b) => b !== target) : bodies), ...made.pieces.map((solid, i) => ({ id: i ? `${op.id}.${i}` : op.id, solid })).filter((p) => { const gone = (op.gone as string[] | undefined)?.includes(p.id); if (gone) p.solid.delete(); return !gone; })]; // (`gone`: pieces deleted since; the others keep their names)
     if (made.note) report.note = made.note;
   } else {
     // every other step works on exact faces and edges: on a mesh body it says so, never something else in its place

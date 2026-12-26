@@ -11709,3 +11709,7 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 ## Handoff 3216 — 2026-12-26
 
 `in_3663`: an open chain not in one plane is completed round the part's box (`roundBox` in `cutsurface.ts`) and cut as a loop; Close preview removed. **Run:** typecheck, check_docs, check_i18n. **Not run:** no tests; not seen in a browser.
+
+## Handoff 3217 — 2026-12-26
+
+`in_3664`: an applied cut hides its lines (`sketchShown`, eye cleared on apply); a single piece can be deleted (`piecesToDrop` in `actions.ts`, `gone` on the split step, both kernels). **Run:** typecheck, node --check on the interpreter, check_docs, check_i18n. **Not run:** no tests; nothing tried in a browser.

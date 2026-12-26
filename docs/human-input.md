@@ -15526,3 +15526,8 @@ The video trial goes into the app, tried on the owner's own dev server (`q_photo
 (The Part cutter.)
 
 > Okay the thing now says exit exploded view and close preview, so lets get rid of our close preview since exit exploded view already does that. There is a slight problem where when you draw the third line around a block, it becomes two planes and doesn't join into a kinked plane untill you complete the loop, can we have it basically so that it always considers completing the loop but basically you are specifying control points long that path it has to go through, otherwise it completes what would be the straightest path along the surface?
+
+## in_3664 — 2026-12-26 — directive
+(The Part cutter.)
+
+> Also can we have it so that after apply cut, then the cut auto hides itself kind of like how sketches do after extrude? Also after you cut a part into pieces, you cannot delete individual pieces.
