@@ -11,7 +11,7 @@
 <p><input type="file" id="file" accept="image/*">
  Strength <input type="range" id="strength" min="0" max="100" step="5" value="50"> <span id="says"></span></p>
 <div class="row" id="big">
- <figure><canvas id="before"></canvas><figcaption>As photographed, with what was found. Press a box to leave it as it was.</figcaption></figure>
+ <figure><canvas id="before"></canvas><figcaption>As photographed, with what was found. Press a box to leave it as it was, or press a pattern that was missed to learn it.</figcaption></figure>
  <figure><canvas id="after"></canvas><figcaption>Repeats replaced by the shared shape</figcaption></figure>
 </div>
 <div class="row" id="units"></div>
@@ -110,7 +110,8 @@ function search(small, rough, want, n, step, floor) {
 /** How alike a shape is to its own mirror images: used only to put the box round a whole motif, never to change it. */
 function mirrored(a) { const S = Math.round(Math.sqrt(a.length)), u = unit(a); let lr = 0, tb = 0; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { lr += u[y * S + x] * u[y * S + S - 1 - x]; tb += u[y * S + x] * u[(S - 1 - y) * S + x]; } return lr + tb; }
 
-/** The group of copies that starts from this square, if it is a good one. */
+const LEARN = 8; // copies a shape is learned from: the score of a left-out copy rose little by little up to 8, and more was not measured
+/** The shape that repeats from this square, learned and then applied to the whole picture, if it is a good one. */
 function tryGroup(full, small, rough, seed, n) {
       let hits = search(small, rough, unit(patch(small, seed.x, seed.y, n, 2)), n, 2, .5);
       if (hits.length < 5) return null;
@@ -126,46 +127,38 @@ function tryGroup(full, small, rough, seed, n) {
       hits = search(small, rough, unit(want), n, 2, .45);
       hits = hits.filter((h) => textured(patch(small, h.x, h.y, n, 2)));
       if (hits.length < 4) return null;
-      // full size, lined up to half a pixel on the middle of the best
-      const N = n * 2, places = hits.map((h) => ({ x: h.x * 2, y: h.y * 2 }));
-      let ref = unit(middle(places.slice(0, 14).map((p) => patch(full, p.x, p.y, N))));
-      for (const p of places) {
-        let top = -2, bx = p.x, by = p.y;
-        for (let dy = -4; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const s = dot(ref, unit(patch(full, p.x + dx, p.y + dy, N))); if (s > top) { top = s; bx = p.x + dx; by = p.y + dy; } }
-        p.x = bx; p.y = by; p.s = top;
+      // learn the shape from the best few copies only
+      const N = n * 2;
+      /** The copy at this place: lined up on the reference to the pixel. */
+      const settle = (h, ref) => { let top = -2, x = h.x * 2, y = h.y * 2; for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const s = dot(ref, unit(patch(full, h.x * 2 + dx, h.y * 2 + dy, N))); if (s > top) { top = s; x = h.x * 2 + dx; y = h.y * 2 + dy; } } return { x, y, s: top }; };
+      const rougher = unit(middle(hits.slice(0, 12).map((h) => patch(full, h.x * 2, h.y * 2, N))));
+      const first = hits.slice(0, 12).map((h) => { const p = settle(h, rougher); p.a = unit(patch(full, p.x, p.y, N)); return p; }).sort((a, b) => b.s - a.s);
+      const busy = ninths(middle(first.slice(0, LEARN).map((p) => p.a))), most = Math.max(...busy);
+      const detailed = (a) => ninths(a).every((d, k) => busy[k] < .4 * most || d > .4 * busy[k]); // (a copy must have detail where the shape has it)
+      const some = first.filter((p) => detailed(p.a)).slice(0, LEARN);
+      if (some.length < 4) return null;
+      // the tests: together they must predict a left-out copy better than one other does, keep their detail, and agree in every part
+      let one = 0, all = 0;
+      some.forEach((h, i) => { const others = some.filter((_, j) => j !== i); one += others.reduce((s, o) => s + dot(h.a, o.a), 0) / others.length; all += dot(h.a, unit(middle(others.map((o) => o.a)))); });
+      one /= some.length; all /= some.length;
+      if (!(one > .45 && all > one + .04)) return null; // (averaging raises the score of noise too: single copies must agree well on their own)
+      for (const p of some) p.s = 1; // (all close: bend takes the close ones)
+      bend(some);
+      const keeps = kept(some), even = evenness(some);
+      if (keeps <= .75 || even < .55) return null;
+      const shape = middle(some.map((p) => p.w)), whole = unit(shape), from = { a: shape, w: N, h: N };
+      // apply it: one look over the whole picture for anything that matches the learned shape
+      const members = [];
+      for (const h of search(small, rough, unit(patch(from, 0, 0, N, 4)), n, 2, .4)) {
+        if (!textured(patch(small, h.x, h.y, n, 2))) continue;
+        const p = settle(h, whole), a = unit(patch(full, p.x, p.y, N));
+        if (!detailed(a)) continue;
+        p.s = dot(warp(a, whole), whole);
+        if (p.s > .4) members.push(p);
       }
-      // a copy must have detail where the shape has it
-      const patches = places.map((p) => unit(patch(full, p.x, p.y, N)));
-      const shape = middle(places.map((p, i) => [p.s, patches[i]]).sort((a, b) => b[0] - a[0]).slice(0, 14).map((q) => q[1]));
-      const busy = ninths(shape), most = Math.max(...busy);
-      const members = places.map((p, i) => ({ ...p, a: patches[i], s: dot(unit(shape), patches[i]), ok: ninths(patches[i]).every((d, k) => busy[k] < .4 * most || d > .4 * busy[k]) })).filter((p) => p.ok && p.s > .4);
-      if (members.length < 4) return null;
       members.sort((a, b) => b.s - a.s);
-      // the test: the others together must predict a left-out copy better than one other does
-      const some = members.slice(0, 16); let one = 0, all = 0;
-      some.slice(0, 10).forEach((h, i) => { const others = some.filter((_, j) => j !== i); one += others.reduce((s, o) => s + dot(h.a, o.a), 0) / others.length; all += dot(h.a, unit(middle(others.map((o) => o.a)))); });
-      const k = Math.min(10, some.length); one /= k; all /= k;
-      if (!(one > .45 && all > one + .04 )) return null; // (averaging raises the score of noise too: single copies must agree well on their own)
-      const close = members.filter((p) => p.s >= .6);
-      if (close.length < 4) return null;
-      bend(members);
-  const keeps = kept(close);
-      if (keeps <= .75) return null;
-  return { n: N, members, one, all, keeps };
-}
-/** Every `of`th starting point from the `from`th: one thread's share. */
-function share(full, small, seeds, n, from, of, tell) {
-  const rough = halve(small), found = [], seen = new Uint8Array(small.w * small.h);
-  for (let i = from; i < seeds.length; i += of) {
-    const seed = seeds[i];
-    if (seen[(seed.y + (n >> 1)) * small.w + seed.x + (n >> 1)]) continue; // (already inside a good group)
-    tell(of);
-    const g = tryGroup(full, small, rough, seed, n);
-    if (!g) continue;
-    found.push(g);
-    for (const p of g.members) if (p.s >= .6) for (let y = (p.y >> 1) + 4; y < (p.y >> 1) + n - 4; y++) seen.fill(1, y * small.w + (p.x >> 1) + 4, y * small.w + (p.x >> 1) + n - 4);
-  }
-  return found;
+      if (members.filter((p) => p.s >= .6).length < 4) return null;
+  return { n: N, shape, sample: some[0].a, members, one, all, keeps, even };
 }
 </script>
 <script>
@@ -178,34 +171,84 @@ function grey(img, k) {
   for (let i = 0; i < a.length; i++) a[i] = .299 * d[4 * i] + .587 * d[4 * i + 1] + .114 * d[4 * i + 2];
   return { a, w: c.width, h: c.height };
 }
-async function findGroups(img, tell) {
-  const full = grey(img, 1), small = grey(img, .5);
-  const groups = [], found = [], covered = new Uint8Array(small.w * small.h);
+function helper(full, small) {
   const code = URL.createObjectURL(new Blob([$("core").textContent, `
-    onmessage = (e) => { const d = e.data; postMessage({ found: share(d.full, d.small, d.seeds, d.n, d.from, d.of, (step) => postMessage({ step })) }); };`], { type: "text/javascript" }));
-  const threads = Array.from({ length: Math.max(1, Math.min(8, navigator.hardwareConcurrency || 4)) }, () => new Worker(code));
+    let full, small, rough;
+    onmessage = (e) => { const d = e.data; if (d.full) { full = d.full; small = d.small; rough = halve(small); } else postMessage({ g: tryGroup(full, small, rough, d.seed, d.n) }); };`], { type: "text/javascript" }));
+  const t = new Worker(code);
+  t.postMessage({ full, small });
+  t.ask = (seed, n) => new Promise((ok, no) => { t.onerror = no; t.onmessage = (e) => ok(e.data.g); t.postMessage({ seed, n }); });
+  return t;
+}
+/** Which half-size pixels already belong to a learned shape. */
+function claim(covered, w, members, n, inset) { for (const p of members) if (p.s >= .6) for (let y = (p.y >> 1) + inset; y < (p.y >> 1) + n - inset; y++) covered.fill(1, y * w + (p.x >> 1) + inset, y * w + (p.x >> 1) + n - inset); }
+/** Not more than a quarter of it already taken: a half-shifted copy of a learned shape is no new shape. */
+const unclaimed = (covered, w, p, n) => { let t = 0; for (let y = p.y >> 1; y < (p.y >> 1) + n; y++) for (let x = p.x >> 1; x < (p.x >> 1) + n; x++) t += covered[y * w + x]; return t <= n * n / 4; };
+let threads = [], pictures = null, taken = null;
+async function findGroups(img, tell) {
+  const full = grey(img, 1), small = grey(img, .5), found = [], seen = new Uint8Array(small.w * small.h);
+  threads.forEach((t) => t.terminate());
+  pictures = { full, small };
+  threads = Array.from({ length: Math.max(1, Math.min(8, navigator.hardwareConcurrency || 4)) }, () => helper(full, small));
+  let tried = 0;
   for (const n of [29, 40]) { // box sizes, half-size pixels
     const seeds = [];
     for (let y = 2; y + n < small.h; y += n >> 1) for (let x = 2; x + n < small.w; x += n >> 1) { const [, d] = stats(patch(small, x, y, n, 2)); if (d > 22 && textured(patch(small, x, y, n, 2))) seeds.push({ x, y, d }); }
     seeds.sort((a, b) => b.d - a.d);
-    let done = 0;
-    const answers = await Promise.all(threads.map((t, from) => new Promise((ok, no) => {
-      t.onerror = no;
-      t.onmessage = (e) => { if (e.data.found) return ok(e.data.found); done += 1; tell(`Looking for repeats, size ${n * 2}: about ${Math.min(99, Math.round(100 * done / seeds.length))}%…`); };
-      t.postMessage({ full, small, seeds, n, from, of: threads.length });
-    })));
-    found.push(...answers.flat());
+    let next = 0;
+    await Promise.all(threads.map(async (t) => {
+      while (next < seeds.length) {
+        const i = next++, seed = seeds[i];
+        if (seen[(seed.y + (n >> 1)) * small.w + seed.x + (n >> 1)]) continue; // (already part of a learned shape)
+        tried++;
+        tell(`Looking for repeats, size ${n * 2}: ${Math.round(100 * i / seeds.length)}%, ${found.length} learned…`);
+        const g = await t.ask(seed, n);
+        if (!g) continue;
+        found.push(g);
+        claim(seen, small.w, g.members, n, 4);
+      }
+    }));
   }
-  threads.forEach((t) => t.terminate()); URL.revokeObjectURL(code);
-  // the cleanest and best attended first; a place belongs to one group only
-  found.sort((a, b) => b.keeps * Math.sqrt(b.members.filter((p) => p.s >= .6).length) - a.keeps * Math.sqrt(a.members.filter((p) => p.s >= .6).length));
+  // the cleanest and best attended first; a place belongs to one shape only
+  const worth = (g) => g.keeps * Math.sqrt(g.members.filter((p) => p.s >= .6).length);
+  found.sort((a, b) => worth(b) - worth(a));
+  const groups = [];
+  taken = new Uint8Array(small.w * small.h);
   for (const g of found) {
-    const n = g.n >> 1, fresh = g.members.filter((p) => p.s >= .6 && !covered[(((p.y >> 1) + (n >> 1)) * small.w + ((p.x >> 1) + (n >> 1)))]);
-    if (fresh.length < 4 || kept(fresh) <= .75 || evenness(fresh) < .55) continue; // (every part of the shape must be agreed on, not only its outline)
-    groups.push({ ...g, members: fresh });
-    for (const p of fresh) for (let y = p.y >> 1; y < (p.y >> 1) + n; y++) covered.fill(1, y * small.w + (p.x >> 1), y * small.w + (p.x >> 1) + n);
+    const n = g.n >> 1, fresh = g.members.filter((p) => p.s >= .625 && unclaimed(taken, small.w, p, n));
+    if (fresh.length < 4 || 2 * fresh.length <= g.members.filter((p) => p.s >= .625).length) continue; // (mostly on ground already taken: a shifted copy of a shape we have)
+    groups.push({ ...g, members: g.members.filter((p) => unclaimed(taken, small.w, p, n)) });
+    claim(taken, small.w, fresh, n, 0);
   }
+  findGroups.tried = tried;
   return groups;
+}
+/** Learn from the place pressed, then apply: no searching for where to start. */
+async function learnAt(x, y) {
+  if (!pictures) return;
+  const { small } = pictures, t = performance.now();
+  $("says").textContent = "Learning from that place…";
+  for (const n of [29, 40]) {
+    // a few starting squares round the press, shared among the threads; the best shape that takes in the pressed place wins
+    const at = (d, e) => ({ x: Math.max(0, Math.min(small.w - n - 1, Math.round(x / 2 - n / 2 + d * n / 4))), y: Math.max(0, Math.min(small.h - n - 1, Math.round(y / 2 - n / 2 + e * n / 4))) });
+    const spots = [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]].map(([d, e]) => at(d, e));
+    let next = 0, best = null;
+    await Promise.all(threads.map(async (t) => {
+      while (next < spots.length) {
+        const g = await t.ask(spots[next++], n);
+        if (!g || !g.members.some((p) => p.s >= .625 && Math.abs(p.x + n - x) < n && Math.abs(p.y + n - y) < n)) continue;
+        const fresh = g.members.filter((p) => unclaimed(taken, small.w, p, n)), close = fresh.filter((p) => p.s >= .625).length;
+        if (close >= 4 && (!best || g.keeps * Math.sqrt(close) > best.worth)) best = { g: { ...g, members: fresh }, worth: g.keeps * Math.sqrt(close) };
+      }
+    }));
+    if (!best) continue;
+    groups.push(best.g);
+    claim(taken, small.w, best.g.members, n, 0);
+    draw();
+    $("says").textContent += ` (learned in ${((performance.now() - t) / 1000).toFixed(1)} s)`;
+    return;
+  }
+  $("says").textContent = "Nothing repeating found there.";
 }
 
 let img = null, groups = [], off = new Set(), offShapes = new Set();
@@ -221,9 +264,9 @@ function draw() {
   groups.forEach((g, gi) => {
     const use = g.members.filter((p, i) => p.s >= floor && !off.has(gi + ":" + i));
     const skipped = offShapes.has(gi);
-    g.members.forEach((p, i) => { gb.strokeStyle = colours[gi % 6]; gb.lineWidth = 2; gb.setLineDash(p.s >= floor && !off.has(gi + ":" + i) ? [] : [4, 4]); gb.strokeRect(p.x, p.y, g.n, g.n); });
-    if (use.length < 4 || kept(use) <= .75) return;
-    const shape = middle(use.slice(0, 24).map((p) => p.w)), N = g.n, [sm, sd] = stats(shape), edge = N * .12;
+    g.members.forEach((p, i) => { if (p.s < .55) return; gb.strokeStyle = colours[gi % 6]; gb.lineWidth = 2; gb.setLineDash(p.s >= floor && !off.has(gi + ":" + i) ? [] : [4, 4]); gb.strokeRect(p.x, p.y, g.n, g.n); });
+    if (!use.length) return;
+    const shape = g.shape, N = g.n, [sm, sd] = stats(shape), edge = N * .12;
     for (const p of skipped ? [] : use) {
       // the shared shape in this place's own light and contrast, its rim faded into the surroundings
       const lum = new Float32Array(N * N);
@@ -240,12 +283,12 @@ function draw() {
     kinds++;
     // the shape on its own, beside one copy of it
     const fig = document.createElement("figure"), cap = document.createElement("figcaption");
-    for (const a of [use[0].a, shape]) {
+    for (const a of [g.sample, shape]) {
       const c = document.createElement("canvas"); c.width = c.height = N; const cg = c.getContext("2d"), im = cg.createImageData(N, N), sorted = Float32Array.from(a).sort(), lo = sorted[a.length / 100 | 0], hi = sorted[a.length * 99 / 100 | 0];
       a.forEach((q, i) => { const t = Math.max(0, Math.min(255, (q - lo) / (hi - lo || 1) * 255)); im.data.set([t, t, t, 255], 4 * i); });
       cg.putImageData(im, 0, 0); fig.append(c, " ");
     }
-    cap.style.color = colours[gi % 6]; cap.textContent = `One copy, and the shape shared by ${use.length}` + (skipped ? " (left as photographed; press to use)" : " (press to leave as photographed)");
+    cap.style.color = colours[gi % 6]; cap.textContent = `One copy, and the learned shape, put in ${use.length} places` + (skipped ? " (left as photographed; press to use)" : " (press to leave as photographed)");
     fig.style.cursor = "pointer"; fig.style.opacity = skipped ? .45 : 1; fig.onclick = () => { offShapes.has(gi) ? offShapes.delete(gi) : offShapes.add(gi); draw(); }; fig.append(cap); $("units").append(fig);
   });
   ga.putImageData(data, 0, 0);
@@ -258,13 +301,14 @@ async function load(src) {
   const t = performance.now();
   groups = await findGroups(img, (s) => { $("says").textContent = s; });
   draw();
-  window.done = { seconds: ((performance.now() - t) / 1000).toFixed(1), groups: groups.map((g) => ({ even: +evenness(g.members).toFixed(2), kept: +kept(g.members).toFixed(2), at: [g.members[0].x | 0, g.members[0].y | 0], n: g.n, found: g.members.length, one: +g.one.toFixed(2), all: +g.all.toFixed(2), keeps: +g.keeps.toFixed(2) })) };
+  window.done = { seconds: ((performance.now() - t) / 1000).toFixed(1), tried: findGroups.tried, groups: groups.map((g) => ({ even: +g.even.toFixed(2), at: [g.members[0].x | 0, g.members[0].y | 0], n: g.n, found: g.members.length, one: +g.one.toFixed(2), all: +g.all.toFixed(2), keeps: +g.keeps.toFixed(2) })) };
 }
 $("file").onchange = () => { const f = $("file").files[0]; if (f) load(URL.createObjectURL(f)); };
 $("strength").oninput = () => img && draw();
 $("before").onclick = (e) => {
   const r = $("before").getBoundingClientRect(), x = (e.clientX - r.left) * $("before").width / r.width, y = (e.clientY - r.top) * $("before").height / r.height;
   groups.forEach((g, gi) => g.members.forEach((p, i) => { if (x >= p.x && x < p.x + g.n && y >= p.y && y < p.y + g.n) { const k = gi + ":" + i; off.has(k) ? off.delete(k) : off.add(k); } }));
+  if (!groups.some((g) => g.members.some((p) => x >= p.x && x < p.x + g.n && y >= p.y && y < p.y + g.n))) return learnAt(x, y);
   draw();
 };
 </script>

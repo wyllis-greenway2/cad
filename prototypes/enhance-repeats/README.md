@@ -21,3 +21,10 @@ Open `index.html`, choose a picture. It takes under a minute on 4 cores; the sli
   flower groups 0.71 and 0.61, a refused frame group 0.48. A thin margin, from one picture.
 - Now 2 shapes, 25 places, 35 s. The shared flowers are still softer than the sharpest single copy.
 
+**Rebuilt as learn, then apply** (the owner's idea, circles for any shape): a shape is learned from the best 8 copies and then looked for
+once over the whole picture; what it covers is not searched again. Same picture:
+- 21 s (was 35), 36 places, the two flowers in 15 and 16 places, the frame carving left alone.
+- A third "shape" of 5 places is half flower, half frame edge: wrong, and only a press on it switches it off.
+- The shared flowers, mostly the top row, look hazier than the best single copy.
+- Press a flower instead of searching: learned and applied to 11 places in 0.4 s (tried on one spot).
+
