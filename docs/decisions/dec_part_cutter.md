@@ -3,7 +3,7 @@ id: dec_part_cutter
 kind: decision
 status: accepted
 origin: human
-human_input: in_3543, in_3558, in_3559, in_3570, in_3599, in_3600, in_3626, in_3637, in_3638, in_3642, in_3645, in_3648, in_3654, in_3656
+human_input: in_3543, in_3558, in_3559, in_3570, in_3599, in_3600, in_3626, in_3637, in_3638, in_3642, in_3645, in_3648, in_3654, in_3657
 date: 2026-12-25
 depends_on:
   - dec_split_screen: the splitter is the cutter with its lines made by the app
@@ -41,7 +41,7 @@ The human's: the lines of an applied cut stay visible; the cut icon shows the pi
 
 As built, never run: a seam whose end stands on another cut, or points at an earlier one, cuts only the pieces its lines are on, so it meets that cut however it leans or bends (`in_3654`; before, it was trimmed by one flat face of it and could stop short); the preview shows it trimmed to that cut. Lines from face to face that do not close cut the whole plane they lie in, or two half planes folded on a line. The AI's own, not reviewed: the order rule; three or more bends are closed straight across and spanned as a loop, which may not separate the part.
 
-## Preview and cut planes (`in_3656`)
+## Preview and cut planes (`in_3657`)
 
 The human's: coming back from the preview keeps the cutting tool; a Preview cuts button on the bar; in the preview each cut plane can be taken in or left out, with buttons to close the preview or apply; a cut plane is selected by clicking its edge, as a cross section plane is.
 

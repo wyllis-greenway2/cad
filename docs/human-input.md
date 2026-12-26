@@ -15490,6 +15490,11 @@ Answering "Should I build the phone capture page for the video trial?" (`q_photo
 > Build the capture page
 
 ## in_3656 — 2026-12-26 — directive
+The scan capture page on a phone (`q_photo_to_cad`).
+
+> when I open on my phone it doesn't actually let me choose video, it does on computer though
+
+## in_3657 — 2026-12-26 — directive
 (The Part cutter: the preview and its cut planes.)
 
 > There seems to be a problem where it keeps dropping the cutting sketch tool if I go to preview the explode and back, also can we have a button on the bottom that says Preview Cuts, that previews all cuts so you dont have to select the cut icon from the plane if you don't want then in preview it should have the ability to select or deselect the planes that are participating inthe cut, and it should have button to close preview or apply cuts. Also can we make the cut planes selectable like cross section planes where you can click their edges to select the plane?

@@ -11677,7 +11677,10 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 
 `in_3655`: built `prototypes/scan-capture` (private artifact with uploads). **Not opened in a browser.** Next: the owner uploads a scan; fetch it with `list_assets`/`read_asset`, cut the sheets into frames, run camera positions (`pycolmap` installs from pip; record its licence and dependencies in `docs/licenses.md` first). No app code changed. Run: syntax, one asset round trip, `check_docs`.
 
-
 ## Handoff 3209 — 2026-12-26
 
-`in_3656`: Part cutter: the pen is kept on the way back from the preview; Preview cuts, Close preview and Apply cuts on the bar; cut planes picked by their edges (`cutPlanes`, `planeAt` in `cutter.ts`), left out in the preview, Delete takes a picked one. **Run:** typecheck, check_docs, check_i18n, check_words. **Not run:** no tests; nothing tried in a browser.
+`in_3656`: the capture page now shows the phone's own file control instead of a hidden one. **Not tried on a phone.** If it still fails, the app the page is opened in may block file choosing. Run: syntax, `check_docs`.
+
+## Handoff 3210 — 2026-12-26
+
+`in_3657`: Part cutter: the pen is kept on the way back from the preview; Preview cuts, Close preview and Apply cuts on the bar; cut planes picked by their edges (`cutPlanes`, `planeAt` in `cutter.ts`), left out in the preview, Delete takes a picked one. **Run:** typecheck, check_docs, check_i18n, check_words. **Not run:** no tests; nothing tried in a browser.
