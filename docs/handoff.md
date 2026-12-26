@@ -11768,3 +11768,8 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 ## Handoff 3230 — 2026-12-26
 
 `in_3678`: brainstorm of a key tool the splitter applies; the AI's proposal is in `q_key_tool` (open). The splitter's earlier dowels left with its old screen (`dec_split_screen`); their code is in history (`fb0305fe`). No code changed. **Run:** check_docs. **Not run:** no tests.
+
+## Handoff 3231 — 2026-12-26
+
+`in_3680`: brush check (scripted strokes on a ball; the app in a browser: menu, Grab, F, Crease, Inflate, Pinch, Undo, Redo, Done). Fixed the Crease brush: the triangles are cut along its line (`lineUp`), all it reaches moves one way (`oneWay`), its height is measured along the surface, and the Sculpt view shades edges sharp from 25 degrees (`rounded.ts`), not 40. Left: a few small teeth where a crease runs across an older groove's wall; a Grab drawn sideways further than the brush's radius makes a steep lip. **Run:** the check above, typecheck, check_docs, check_i18n, check_words, check_layers. **Not run:** no tests.
+

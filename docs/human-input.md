@@ -15607,3 +15607,9 @@ Asks to brainstorm a key tool of its own, which the splitter applies (`q_key_too
 How the key tool should be organized and positioned (`q_key_tool`).
 
 > Okay my mind goes in several directions. In one way it seems almost like it belongs inside of or next to the fastener tool, because it is similar to fasteners and fasteners might even be one type, then another part of me believes its closer to some kind of joint, which might want to be reused to join things in general, and then another part of me thinks its similar to a lip, for example a tongue and groove layout is not that different from the lip a plastic shell casing might have to clip on, and then another part of me thinks its similar to clips, plastic clips that latch into place, so how would it make sense to organize and position this tool?
+
+## in_3680 — 2026-12-26 — directive
+Answering "Want me to try the new brushes before you do?"
+
+> Run a brush check
+

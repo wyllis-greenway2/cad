@@ -492,6 +492,14 @@ function ways(m: SculptMesh, verts: readonly number[]): Point[] {
   return verts.map((v) => at.get(v)!);
 }
 
+/** The way out of the surface under one touch, for each of the corners it reaches; one that faces the other way (the far side of a thin wall) keeps its own. */
+function oneWay(m: SculptMesh, verts: readonly number[]): Point[] {
+  const own = verts.map((v) => vertNormal(m, v)), sum: Point = [0, 0, 0];
+  for (const n of own) for (let k = 0; k < 3; k++) sum[k]! += n[k]!;
+  const area = unit(sum);
+  return own.map((n) => (dot(n, area) > -0.3 ? area : n));
+}
+
 /** How much of a push reaches a point: all of it on the brush's path, none a radius away. */
 function dome(p: Point, a: Point, b: Point, radius: number): number {
   const d = sub(b, a), s = Math.max(0, Math.min(1, dot(sub(p, a), d) / (dot(d, d) || 1)));
@@ -511,13 +519,13 @@ function steadied(route: Point[]): Point[] {
  * slides to the middle of its neighbours. A brush that lays soft forms is to leave no bunches of small triangles: they show as lumps. All of it is done to where the corners stood before the stroke, and every height is
  * then taken from the brush's way again, so none of it can mark the shape.
  */
-function remesh(m: SculptMesh, lay: Laying, height: (at: Point) => number): void {
+function remesh(m: SculptMesh, lay: Laying, height: (at: Point, way: Point) => number): void {
   const found = (v: number): Point => lay.of.get(v)?.at ?? pos(m, v);
   const set = (v: number): void => {
     const c = lay.of.get(v);
     if (!c) return;
     if (lay.grabs) return put(m, v, ...drawn(lay, c.at));
-    c.h = height(c.at);
+    c.h = height(c.at, c.way);
     const by = lay.sign * c.h;
     put(m, v, c.at[0] + c.way[0] * by, c.at[1] + c.way[1] * by, c.at[2] + c.way[2] * by);
   };
@@ -530,6 +538,7 @@ function remesh(m: SculptMesh, lay: Laying, height: (at: Point) => number): void
   const joined = (a: number, b: number): boolean => !!m.vt[a]!.length && !!m.vt[b]!.length && m.vt[a]!.some((t) => m.vt[b]!.includes(t));
   const off = (v: number, more: number): number => (m.vt[v]!.length + more - 6) ** 2;
   for (const v of inside()) set(v);
+  if (lay.sharp) return lineUp(m, lay, edges, inside, set); // (a crease keeps its triangles as they were cut: cutting, joining and sliding them again roughened what was creased before)
   for (let pass = 0; pass < 10; pass++) {
     if (pass < 7) {
       // (the longest first, so that no long thin triangle is made on the way)
@@ -553,7 +562,39 @@ function remesh(m: SculptMesh, lay: Laying, height: (at: Point) => number): void
       const rise = far ? (0.25 * dot(t, t) * high) / far : 0;
       return { v, at: [c.at[0] + 0.5 * t[0] + rise * c.way[0], c.at[1] + 0.5 * t[1] + rise * c.way[1], c.at[2] + 0.5 * t[2] + rise * c.way[2]] as Point };
     });
-    for (const x of next) if (x) { lay.of.get(x.v)!.at = lay.sharp ? onLine(lay, x.at, lay.of.get(x.v)!.way) : x.at; set(x.v); }
+    for (const x of next) if (x) { lay.of.get(x.v)!.at = x.at; set(x.v); }
+  }
+}
+
+/**
+ * The triangles are cut along a crease's line, so that edges run along it and it does not come out saw-toothed: corners that nearly lie on the line are slid onto it, and every edge that crosses it is cut there.
+ */
+function lineUp(m: SculptMesh, lay: Laying, edges: () => [number, number][], inside: () => number[], set: (v: number) => void): void {
+  const on = new Set<number>();
+  const move = (v: number, to: Point): void => { lay.of.get(v)!.at = to; on.add(v); set(v); };
+  for (const v of inside()) {
+    const c = lay.of.get(v)!, to = onLine(lay, c.at, c.way, lay.size * 0.3);
+    if (to) move(v, to);
+  }
+  /** which side of the line a corner near it is on (0: on it, or past its ends) */
+  const side = (v: number): number => {
+    const c = lay.of.get(v)!;
+    let best = lay.size * 1.5, out = 0;
+    for (const route of lay.routes) for (let i = 1; i < route.length; i++) {
+      const a = route[i - 1]!, d = sub(route[i]!, a), s = dot(sub(c.at, a), d) / (dot(d, d) || 1), k = Math.max(0, Math.min(1, s));
+      const off = sub(c.at, [a[0] + d[0] * k, a[1] + d[1] * k, a[2] + d[2] * k]), far = length(off);
+      if (far >= best) continue;
+      best = far;
+      out = (i === 1 && s < 0) || (i === route.length - 1 && s > 1) ? 0 : Math.sign(dot(cross(d, off), c.way));
+    }
+    return out;
+  };
+  for (const [a, b] of edges()) {
+    if (on.has(a) || on.has(b) || m.live >= MAX_SCULPT_TRIANGLES || side(a) * side(b) >= 0) continue;
+    const cut = splitEdge(m, a, b);
+    if (!cut || !lay.of.has(cut.v)) continue;
+    const c = lay.of.get(cut.v)!;
+    move(cut.v, onLine(lay, c.at, c.way, lay.size) ?? c.at);
   }
 }
 
@@ -566,7 +607,7 @@ export function polish(m: SculptMesh): void {
   lay ??= { of: new Map(), routes: [], radius: 1, top: 0, sign: 1, size: over!.size };
   if (over) for (const v of over.of) if (m.vt[v]?.length && !lay.of.has(v)) lay.of.set(v, { at: pos(m, v), way: vertNormal(m, v), h: 0 });
   // (the ways out are taken again for all of the stroke at once: taken touch by touch, each had only the neighbours the brush had reached by then)
-  if (!m.up && lay.routes.length && !lay.grabs) {
+  if (!m.up && lay.routes.length && !lay.grabs && !lay.sharp) {
     const all = [...lay.of.keys()].filter((v) => m.vt[v]?.length);
     m.laying = lay;
     const out = ways(m, all);
@@ -575,10 +616,10 @@ export function polish(m: SculptMesh): void {
   const routes = lay.routes.map(steadied), { top, radius } = lay;
   lay.routes = routes;
   m.laying = lay; // (so that a corner made or merged here is given its place as one made by a touch is)
-  remesh(m, lay, (at) => {
+  remesh(m, lay, (at, way) => {
     let h = 0;
     const shape = lay.sharp ? crest : dome;
-    for (const route of routes) for (let i = 1; i < route.length; i++) h = Math.max(h, top * shape(at, route[i - 1]!, route[i]!, radius));
+    for (const route of routes) for (let i = 1; i < route.length; i++) h = Math.max(h, top * shape(at, route[i - 1]!, route[i]!, radius, way));
     return h;
   });
   m.laying = undefined;
@@ -634,26 +675,37 @@ export function dab(m: SculptMesh, brush: Brush, c: Point, radius: number, stren
 
 /** One touch of add or remove: the corners under it are raised (or sunk) along the brush's way from the touch before. */
 function lay(m: SculptMesh, verts: readonly number[], c: Point, radius: number, strength: number, sign: number, size: number, sharp = false): void {
-  const l = (m.laying ??= { of: new Map<number, Laid>(), routes: [], radius, top: strength * radius * (sharp ? 0.35 : 0.4), sign, size, sharp });
+  const l = (m.laying ??= { of: new Map<number, Laid>(), routes: [], radius, top: strength * radius * (sharp ? 0.5 : 0.4), sign, size, sharp });
   // (the touch is on the surface as it has been raised: the way the brush goes is kept on the surface as the stroke found it)
   const lift: Point = [0, 0, 0];
   let total = 0;
   for (const v of verts) {
-    const p = pos(m, v), was = l.of.get(v)?.at ?? p, w = Math.max(0, 1 - (length(sub(p, c)) / (radius / (l.sharp ? 5 : 2))) ** 2);
+    const p = pos(m, v), was = l.of.get(v)?.at ?? p, w = Math.max(0, 1 - (length(sub(p, c)) / (radius / 2)) ** 2);
     for (let k = 0; k < 3; k++) lift[k]! += (p[k]! - was[k]!) * w;
     total += w;
   }
-  const from: Point = total ? [c[0] - lift[0] / total, c[1] - lift[1] / total, c[2] - lift[2] / total] : c;
+  let from: Point = total ? [c[0] - lift[0] / total, c[1] - lift[1] / total, c[2] - lift[2] / total] : c;
+  if (l.sharp) { // (a sharp line is deep and narrow: how far the touch has been moved is read at the nearest corner, not on average, or the line goes up and down)
+    let near = Infinity;
+    for (const v of verts) {
+      const p = pos(m, v), far = length(sub(p, c));
+      if (far >= near) continue;
+      near = far;
+      const was = l.of.get(v)?.at ?? p;
+      from = [c[0] - p[0] + was[0], c[1] - p[1] + was[1], c[2] - p[2] + was[2]];
+    }
+  }
   // (a mirrored stroke has two routes: a touch goes on the one that ends near it)
   let route = l.routes.find((r) => length(sub(r[r.length - 1]!, from)) < radius * 0.6);
   if (!route) l.routes.push((route = [from]));
   const prev = route[route.length - 1]!;
   route.push(from);
   // (on a whole body each corner is pushed its own way out, so a layer goes on, or comes off, evenly round an edge; a face's sheet moves only off its face)
-  const out = m.up ? null : ways(m, verts);
+  // (a crease moves all it reaches one way, the way out of the surface there: each wall of a groove pushed its own way, the two cross under it and the surface tears)
+  const out = m.up ? null : l.sharp ? oneWay(m, verts) : ways(m, verts);
   verts.forEach((v, i) => {
     let was = l.of.get(v);
-    const fall = (l.sharp ? crest : dome)(was?.at ?? pos(m, v), prev, from, radius);
+    const fall = (l.sharp ? crest : dome)(was?.at ?? pos(m, v), prev, from, radius, was?.way ?? (out ? out[i]! : m.up!));
     if (!was) {
       if (!fall) return;
       l.of.set(v, (was = { at: pos(m, v), way: out ? out[i]! : m.up!, h: 0 }));
@@ -664,23 +716,27 @@ function lay(m: SculptMesh, verts: readonly number[], c: Point, radius: number, 
   });
 }
 
-/** A crease's height: highest on the line, falling straight off it, and dying away softly at the rim. */
-function crest(p: Point, a: Point, b: Point, radius: number): number {
+/**
+ * A crease's height: highest on the line, falling straight off it, and dying away softly at the rim. How far a point is from the line is measured along the surface (`way` is out of it): the brush's way is only nearly on the
+ * surface, and measured straight across the height would come and go along the line, in beads.
+ */
+function crest(p: Point, a: Point, b: Point, radius: number, way: Point): number {
   const d = sub(b, a), s = Math.max(0, Math.min(1, dot(sub(p, a), d) / (dot(d, d) || 1)));
-  const t = length(sub(p, [a[0] + d[0] * s, a[1] + d[1] * s, a[2] + d[2] * s])) / radius;
-  return Math.max(0, 1 - t) ** 2;
+  const off = sub(p, [a[0] + d[0] * s, a[1] + d[1] * s, a[2] + d[2] * s]), out = dot(off, way);
+  const far = Math.abs(out) > radius ? length(off) : length([off[0] - out * way[0], off[1] - out * way[1], off[2] - out * way[2]]); // (the far side of a thin wall is not near)
+  return Math.max(0, 1 - far / radius) ** 2;
 }
 
-/** A corner close to a crease's line is slid onto it, so that edges run along the line and it does not come out saw-toothed. */
-function onLine(lay: Laying, at: Point, way: Point): Point {
-  let best = lay.size * 0.45, to: Point | null = null;
+/** Where on a crease's line a corner goes, when it is within `within` of it along the surface. */
+function onLine(lay: Laying, at: Point, way: Point, within: number): Point | null {
+  let best = within, to: Point | null = null;
   for (const route of lay.routes) for (let i = 1; i < route.length; i++) {
     const a = route[i - 1]!, d = sub(route[i]!, a), s = Math.max(0, Math.min(1, dot(sub(at, a), d) / (dot(d, d) || 1)));
     const off = sub([a[0] + d[0] * s, a[1] + d[1] * s, a[2] + d[2] * s], at), up = dot(off, way), along: Point = [off[0] - up * way[0], off[1] - up * way[1], off[2] - up * way[2]];
     const far = length(along);
     if (far < best) { best = far; to = [at[0] + along[0], at[1] + along[1], at[2] + along[2]]; }
   }
-  return to ?? at;
+  return to;
 }
 
 /** One touch of inflate (or deflate): each corner goes out its own way, and going over a place again puffs it further. */

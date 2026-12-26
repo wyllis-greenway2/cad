@@ -83,7 +83,7 @@ export function rounded(vertices: ArrayLike<number>, triangles: ArrayLike<number
   return { vertices: v, triangles: t, normals };
 }
 
-const SHARP = Math.cos((40 * Math.PI) / 180);
+const SHARP = Math.cos((25 * Math.PI) / 180); // (a crease is some 44 degrees from side to side: at a wider angle it is shaded sharp in some places and soft in others, and looks saw-toothed)
 
 /** For drawing: a corner on a sharp edge is given once for each side, each with that side's own normal, so the light does not run on over the edge (the rim of a round wall, the edge of a block). */
 export function sharpEdged(vertices: ArrayLike<number>, triangles: ArrayLike<number>): Rounded {
