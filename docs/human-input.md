@@ -15261,3 +15261,13 @@ With a screenshot of lines down a sculpted cylinder's wall with Mesh triangles o
 On the Enhance repeats prototype (`dec_scan_repeat`).
 
 > Maybe it should just ask for some more feedback? so the user says they want pattern cleanup, it sources a few patterns, lets you choose the best ones, then it uses that to make a pattern overlay of all and make a pure pattern, then it applies where it can and lets you apply more or override?
+
+## in_3611 — 2026-12-26 — directive
+With a screenshot of a sculpted cylinder whose wall had been pulled in, and its project file (`dec_sculpt`, `q_organic_shapes`).
+
+> If you pull the wall of the cylinder in it gets pretty weird, but this is a super hard problem because it is bringing in and shrinking the mesh. how do you think we should solve this? Shrink the cylinder, then reattach the mesh? or scale the mesh down and reattach since the radius is shrinking? Draw all verticies of the mesh inward toward the center point? just cut lean up the cylinder so that its like it was just trimmed to a clean cylinder surface everywhere cutting through the sculpture all the way up and down?
+
+## in_3612 — 2026-12-26 — approval
+Answering "Should I build it so the sculpture moves with the resized face?" (`dec_sculpt`, `q_organic_shapes`; the other choice was "Trim it instead").
+
+> Move sculpt with face

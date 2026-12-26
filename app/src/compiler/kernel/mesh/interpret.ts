@@ -6,6 +6,7 @@ import type { ExportQuality, ExportResult, KernelGraph, KernelOp, KernelResult, 
 import { mergeAnswers } from "../merge.ts";
 import { unpackShells } from "../../meshkeep.ts";
 import { splitMesh } from "./split.ts";
+import { moveBox, type ClayBox, type ClayMove } from "../../../math/claymove.ts";
 import { clayed } from "./clay.ts";
 import { carved, carvedBody, offCarving, type SculptedFace } from "./carve.ts";
 import { answerOf, boxOf, decrumbed, sealedAir, smoothed, solidFrom, stoodOff, welded, type Plain, type Surfaces } from "./solid.ts";
@@ -149,6 +150,17 @@ function placed(solid: Manifold, mode: string, v: number, axis: number, pivot: V
 }
 
 const MAKES = new Set(["extrude", "revolve", "loft", "sweep"]);
+
+/** How a step moves a face, for the clay on it: a flat face pushed or pulled, a round wall resized. */
+function moveOf(op: KernelOp): ClayMove | null {
+  const ref = op.ref as { n?: number[]; d?: number; axis?: number; center?: number[]; radius?: number; lo?: number; hi?: number; convex?: boolean } | undefined;
+  if ((op.type === "faceExtend" || op.type === "faceExtrude") && !op.region && ref?.n && ref.d !== undefined) return { flat: { n: ref.n, d: ref.d, by: Number(op.distance) } };
+  if (op.type === "cylRadius" && ref?.center && ref.radius && typeof op.delta === "number") {
+    const out = ref.convex !== false;
+    return { round: { axis: ref.axis!, center: ref.center, radius: ref.radius, to: ref.radius + (out ? op.delta : -op.delta), lo: ref.lo!, hi: ref.hi!, out } };
+  }
+  return null;
+}
 
 /** One op made: what the mesh side does, and what goes on to the exact kernel. */
 function step(exact: ExactKernel, graph: KernelGraph, state: State, op: KernelOp, atOp: (id: string) => State | undefined): State {
@@ -311,6 +323,9 @@ function step(exact: ExactKernel, graph: KernelGraph, state: State, op: KernelOp
     // every other step works on exact faces and edges: on a mesh body it says so, never something else in its place
     if (meshNamed(op.body) || meshNamed(op.ofBody) || !prev) throw new Error(op.type === "pattern" ? "copies of a mesh body are not made yet" : NOT_ON_MESH);
     pass();
+    // (a face pushed or pulled takes the clay sculpted on it along; anything else that cuts, cuts through the clay)
+    const move = moveOf(op);
+    if (move) carves = carves.map((c) => (c.was && (!op.ofBody || c.body === op.ofBody) ? { ...c, was: moveBox(c.was as ClayBox, move), moves: [...((c.moves as ClayMove[] | undefined) ?? []), move] } as KernelOp : c));
     if (op.type === "pattern" && !op.body && bodies.length) report.note = "the mesh bodies were not repeated: copies are made of exact bodies only";
   }
   // what the step left behind on the bodies it changed: crumbs taken off (only where the import asks for it), and air sealed inside is said

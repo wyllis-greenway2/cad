@@ -11505,3 +11505,7 @@ Looked into the file doctor on mesh bodies (`in_3607`); findings and a proposal 
 ## Handoff 3166 — 2026-12-26
 
 `in_3609` (`dec_sculpt`, `q_organic_shapes`): lines at the seams of clay obey the edge angle. The slivers themselves remain (`add = after - before` leaves thin wings along coincident walls), so parts of a wall may pick as the sculpted face: not tried. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.
+
+## Handoff 3167 — 2026-12-26
+
+`in_3612` (`dec_sculpt`, `q_organic_shapes`): clay moves with a later `faceExtend`/`faceExtrude`/`cylRadius` (`math/claymove.ts`, applied in `clayed`). Applies to clay steps only, not old face sculpts. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.

@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { beginStroke, buffers, dab, endStroke, evenOut, sculptMesh, undoStroke, type SculptMesh } from "../src/math/sculptmesh.ts";
 import { offCarving } from "../src/compiler/kernel/mesh/carve.ts";
+import { moveClay } from "../src/math/claymove.ts";
 import { rounded, sharpEdged } from "../src/math/rounded.ts";
 import type { KernelOp, KernelResult } from "../src/compiler/kernel/adapter.ts";
 
@@ -115,4 +116,11 @@ test("long thin triangles are cut before sculpting, and the shape stays", () => 
 test("a sharp edge is drawn with each side's own light", () => {
   const b = sharpEdged([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, -1], [0, 1, 2, 0, 3, 1]);
   assert.equal(b.vertices.length / 3, 6);
+});
+
+test("sculpted material goes with a face that moves, and fades out inside the body", () => {
+  const flat = moveClay([0, 0, 12, 0, 0, -20], [{ flat: { n: [0, 0, 1], d: 10, by: -4 } }]);
+  assert.deepEqual([...flat], [0, 0, 8, 0, 0, -20]);
+  const round = moveClay([22, 0, 5, 1, 0, 5], [{ round: { axis: 2, center: [0, 0, 0], radius: 20, to: 15, lo: 0, hi: 10, out: true } }]);
+  assert.deepEqual([...round], [17, 0, 5, 1, 0, 5]);
 });

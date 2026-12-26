@@ -5,6 +5,7 @@ import type { KernelFace, KernelOp, KernelResult, Vec } from "../adapter.ts";
 import { meshLibrary } from "./lib.ts";
 import { solidFrom, type Surfaces } from "./solid.ts";
 import { clayed, onSurface, type Box } from "./clay.ts";
+import type { ClayMove } from "../../../math/claymove.ts";
 import { rounded } from "../../../math/rounded.ts";
 import { faceFrame } from "../../../math/sculptface.ts";
 import { unpackShells } from "../../meshkeep.ts";
@@ -164,7 +165,7 @@ export function carved(r: KernelResult, index: number, ops: readonly KernelOp[],
     try {
       if (op.type === "sculpt" && !op.ref) {
         const b = r.bodies![index]!;
-        body = clayed(body, String(op.data), op.id, surfaces, op.was as Box | undefined, { min: b.min, max: b.max } as Box);
+        body = clayed(body, String(op.data), op.id, surfaces, op.was as Box | undefined, { min: b.min, max: b.max } as Box, op.moves as ClayMove[] | undefined);
         continue;
       }
       const face = planeNow(r, op.ref as FaceRef, id);

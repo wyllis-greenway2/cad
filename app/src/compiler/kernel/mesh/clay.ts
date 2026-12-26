@@ -2,6 +2,7 @@
 // done to the exact body as all the exact steps leave it, so its untouched faces are still picked, pushed and pulled.
 import type { Manifold } from "../../../../vendor/manifold/manifold.js";
 import type { Vec } from "../adapter.ts";
+import { moveClay, type ClayMove } from "../../../math/claymove.ts";
 import { rounded } from "../../../math/rounded.ts";
 import { unpackShells } from "../../meshkeep.ts";
 import { solidFrom, type Surfaces } from "./solid.ts";
@@ -23,12 +24,13 @@ function withoutDust(solid: Manifold): Manifold {
 /**
  * `body` with the clay of one step. `was` is the exact body's box when it was sculpted and `now` its box at the end of the history: where it has been cut back since, the added clay beyond it goes with the cut.
  */
-export function clayed(body: Manifold, data: string, op: string, surfaces: Surfaces, was?: Box, now?: Box): Manifold {
+export function clayed(body: Manifold, data: string, op: string, surfaces: Surfaces, was?: Box, now?: Box, moves: readonly ClayMove[] = []): Manifold {
   const shells = unpackShells(data);
   if (shells?.length !== 2) throw new Error("the sculpted mesh in this step is damaged");
   const [first, is] = shells as [(typeof shells)[number], (typeof shells)[number]];
-  // (what was never brushed is not rounded, so it lies exactly on the body and nothing is added or scraped there)
-  const before = solidFrom(first, { kind: "mesh", op, soft: true }, surfaces), after = solidFrom(rounded(is.vertices, is.triangles, 500_000, first.vertices), { kind: "mesh", op, own: true, soft: true }, surfaces);
+  // (what was never brushed is not rounded, so it lies exactly on the body and nothing is added or scraped there. A face pushed or pulled since takes the clay on it along)
+  const round = rounded(is.vertices, is.triangles, 500_000, first.vertices);
+  const before = solidFrom({ vertices: moveClay(first.vertices, moves), triangles: first.triangles }, { kind: "mesh", op, soft: true }, surfaces), after = solidFrom({ vertices: moveClay(round.vertices, moves), triangles: round.triangles }, { kind: "mesh", op, own: true, soft: true }, surfaces);
   let add = after.subtract(before);
   const cut = withoutDust(before.subtract(after));
   if (was && now) for (let k = 0; k < 3; k++) for (const side of [1, -1]) {
