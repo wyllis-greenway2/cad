@@ -6,6 +6,8 @@ Camera positions and a cloud of coloured points from the frames that Scan 2 save
 
 Writes `scans/<name>/3d/`: COLMAP's model, `points.ply` and `view.html` (turnable; the camera's path).
 
+Saving a scan from Scan 2 starts it by itself; the phone shows its progress and the view.
+
 **Meant to learn:** does casual phone video give camera positions, and are there enough points on the object to go on to a shape?
 **Not for the product as it is:** the ready-made package has GPL parts built in (see `docs/licenses.md`).
 **Not run** by the AI (the calls were checked against the package's own signatures). **Learned:** nothing yet.

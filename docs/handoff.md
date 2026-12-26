@@ -11755,3 +11755,8 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 ## Handoff 3227 — 2026-12-26
 
 `in_3636` ("Fix all silent ones"): items 1 to 8 of `docs/naming_field_test.md` mended or now said; the list per item and what is left are under "After the mends" there. New: a cut that takes nothing, a seam-only round, a later join of a pulled face show "?"; History number edits carry sketches on moved faces (`interaction/editcarry.ts`); a body's volume is measured once for the checks after a cut (60 holes: speed as before). Behaviour added by AI, not reviewed (`dec_keep_unsure_choice`, `dec_sketch_on_face_follows_body`). **Run (the owner allowed it):** naming stress seeds 1-500 on the merged tree against the main line (no silent wrong either; same counts but 5 more hollow judgements); related test files, 1112 of 1137 pass, the same 25 fail on the main line without the mends (pinned in the roadmap); typecheck, check_i18n, check_words, check_docs; browser replays of items 1, 6, 8 before the merge. **Not run:** full `npm test`/`check`; delete or reorder of carried sketches is not tested. the merge. Items 9 to 12 not worked on.
+
+## Handoff 3228 — 2026-12-26
+
+`in_3675`: saving a scan now starts `prototypes/scan-3d/run.sh` from the preview server; the phone page shows its lines and opens the view. One run at a time. **Not run.** Run: `typecheck`, a compile of `vite.config.ts`, page syntax, `check_docs`.
+

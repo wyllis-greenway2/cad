@@ -23,6 +23,9 @@
   #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 4px; }
   #grid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 5px; }
   small { color: var(--soft); }
+  #result { display: block; text-align: center; text-decoration: none; padding: 12px; border-radius: 9px; margin-top: 8px; }
+  #result[hidden] { display: none; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; color: var(--soft); max-height: 220px; overflow: auto; }
   video { position: fixed; left: 0; bottom: 0; width: 2px; height: 2px; opacity: 0.01; pointer-events: none; }
 </style>
 </head>
@@ -46,6 +49,9 @@
   <div id="warn"></div>
   <button id="send" class="primary" hidden>Save to computer</button>
   <button id="stop" hidden>Stop</button>
+  <a id="result" class="primary" hidden>See the 3D result</a>
+  <button id="again" hidden>Work it out again</button>
+  <pre id="log" hidden></pre>
 </div>
 <div id="grid"></div>
 <video id="video" muted playsinline preload="auto"></video>
@@ -118,7 +124,7 @@ $("file").onchange = async (e) => {
   const file = e.target.files[0];
   e.target.value = "";
   if (!file || busy) return;
-  clearFrames(); warn(""); working(true); note("Opening the video…"); progress(0);
+  clearFrames(); hideResult(); warn(""); working(true); note("Opening the video…"); progress(0);
   const src = URL.createObjectURL(file);
   try {
     const ready = once(video, "loadeddata", 20000);
@@ -184,7 +190,9 @@ $("send").onclick = async () => {
     if (stopped) note("Stopped. Press Save to carry on.");
     else {
       await put("scan.json", JSON.stringify({ video: meta, frames: frames.map((f, i) => ({ n: i, t: +f.t.toFixed(3), sharp: Math.round(f.sharp) })) }), "application/json");
-      note(`Saved on the computer, in the project's folder scans/${scan}.`);
+      note("Saved. The computer is working out the 3D points…");
+      remember(scan);
+      watch(scan);
       $("send").hidden = true;
     }
   } catch (err) {
@@ -195,6 +203,39 @@ $("send").onclick = async () => {
   progress(null); working(false);
 };
 $("stop").onclick = () => { stopped = true; note("Stopping…"); };
+
+// The computer works on a saved scan by itself; the page only asks how it goes. The last scan is remembered, so a reload finds it again.
+let watching = "", timer = 0;
+const remember = (name) => { try { localStorage.setItem("scan.last", name); } catch { /* (a private window) */ } };
+function hideResult() { clearTimeout(timer); watching = ""; $("result").hidden = $("again").hidden = $("log").hidden = true; }
+async function watch(name) {
+  clearTimeout(timer);
+  watching = name;
+  $("result").hidden = $("again").hidden = true;
+  let job = null;
+  try { job = await (await fetch(`/__scan/${name}/status`, { cache: "no-store" })).json(); } catch (err) { console.error(err); }
+  if (watching !== name) return;
+  if (!job) { note("Cannot reach the computer. Trying again…"); timer = setTimeout(() => watch(name), 5000); return; }
+  if (job.state === "none") return;
+  $("log").textContent = job.log;
+  $("log").hidden = !job.log;
+  $("log").scrollTop = $("log").scrollHeight;
+  if (job.state === "running") { note("The computer is working out the 3D points…"); timer = setTimeout(() => watch(name), 3000); return; }
+  if (job.state === "done") { note("Done."); $("result").href = `/__scan/${name}/view.html`; $("result").hidden = false; }
+  else { note("The 3D step did not finish. The lines below say why."); $("again").hidden = false; }
+}
+$("again").onclick = async () => {
+  // (sending the list again starts the step again: the frames are already there)
+  const name = watching;
+  try {
+    const list = await fetch(`/__scan/${name}/scan.json`, { cache: "no-store" });
+    if (!list.ok) throw new Error(`the computer answered ${list.status}`);
+    const answer = await fetch(`/__scan/${name}/scan.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: await list.text() });
+    if (!answer.ok) throw new Error(`the computer answered ${answer.status}`);
+    watch(name);
+  } catch (err) { console.error(err); warn(String(err.message || err)); }
+};
+try { const last = localStorage.getItem("scan.last"); if (last) watch(last); } catch { /* (a private window) */ }
 </script>
 </body>
 </html>

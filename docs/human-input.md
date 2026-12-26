@@ -15581,3 +15581,8 @@ Answering "Should I build the 3D step to run on your computer?" (`q_photo_to_cad
 (With screenshots of a folded-in triangle and of a cylinder's surface broken up in Sculpt, and the saved model.)
 
 > Also it is pretty good, but occasionally I get a weird pulled in inverted triangle hole or something like that, see this one. Also when you go into sculpt mode on a cylinder it seems to breakup the cylinder surface really oddly.
+
+## in_3675 — 2026-12-26 — directive
+The video trial from the phone should not need commands typed (`q_photo_to_cad`).
+
+> I cant really run a terminal on my phone easily, also why do I need to?

@@ -2,7 +2,7 @@
 import { defineConfig } from "vite";
 import type { Plugin } from "vite";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { execSync } from "node:child_process";
+import { execSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
@@ -91,10 +91,44 @@ const compressedKernel = (): Plugin => ({
  * A trial (`q_photo_to_cad`): `scan-video.html` picks frames from a video on a phone and sends them here, and they are saved in `scans/` beside
  * `app/` (not kept in git). The dev server has this, and the built copy that `BUILD=1` of `tools/preview.sh` serves (`SCAN_TRIAL`); no other build. It is open to whoever can reach the server (with `LAN=1`, the same network), so it
  * writes only these names, under that folder, up to a size. The content type it asks for keeps other sites' pages from sending without leave.
+ * A scan that has been saved whole (`scan.json` comes last) starts the 3D step (`prototypes/scan-3d/run.sh`), one at a time; the page asks how it
+ * goes and opens its view, so nothing has to be typed on the computer.
  */
 const SCAN_TRIAL = !!process.env.SCAN_TRIAL;
 const scanFrames = (): Plugin => {
+  const jobs = new Map<string, { state: "running" | "done" | "failed"; log: string }>();
+  const start = (root: string, name: string): void => {
+    if ([...jobs.values()].some((j) => j.state === "running")) { jobs.set(name, { state: "failed", log: "Another scan is still being worked on. Press Work it out again when it is done." }); return; }
+    const job = { state: "running" as "running" | "done" | "failed", log: "" };
+    jobs.set(name, job);
+    const run = spawn("bash", [resolve(root, "..", "prototypes", "scan-3d", "run.sh"), resolve(root, "..", "scans", name)], { env: { ...process.env, PYTHONUNBUFFERED: "1" } });
+    const hear = (part: Buffer): void => { process.stdout.write(part); job.log = (job.log + part.toString()).slice(-3000); };
+    run.stdout.on("data", hear);
+    run.stderr.on("data", hear);
+    run.on("error", (e) => { job.state = "failed"; job.log += `\n${e.message}`; });
+    run.on("close", (code) => { job.state = code === 0 ? "done" : "failed"; });
+  };
   const save = (root: string) => (req: IncomingMessage, res: ServerResponse): void => {
+      const asked = /^\/(\d{8}-\d{6})\/(status|view\.html|scan\.json)$/.exec(req.url ?? "");
+      if (req.method === "GET" && asked) {
+        const view = resolve(root, "..", "scans", asked[1]!, "3d", "view.html");
+        if (asked[2] === "view.html") {
+          if (!existsSync(view)) { res.writeHead(404); res.end(); return; }
+          res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
+          res.end(readFileSync(view));
+          return;
+        }
+        if (asked[2] === "scan.json") {
+          const list = resolve(root, "..", "scans", asked[1]!, "scan.json");
+          if (!existsSync(list)) { res.writeHead(404); res.end(); return; }
+          res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+          res.end(readFileSync(list));
+          return;
+        }
+        res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+        res.end(JSON.stringify(jobs.get(asked[1]!) ?? { state: existsSync(view) ? "done" : "none", log: "" }));
+        return;
+      }
       const answer = (status: number): void => { res.writeHead(status); res.end(); };
       const named = /^\/(\d{8}-\d{6})\/(f\d{3}\.jpg|scan\.json)$/.exec(req.url ?? "");
       const type = named?.[2] === "scan.json" ? "application/json" : "image/jpeg";
@@ -108,6 +142,7 @@ const scanFrames = (): Plugin => {
           const folder = resolve(root, "..", "scans", named[1]!);
           mkdirSync(folder, { recursive: true });
           writeFileSync(resolve(folder, named[2]!), Buffer.concat(parts));
+          if (named[2] === "scan.json") start(root, named[1]!);
           answer(204);
         } catch (e) { console.error(e); answer(500); }
       });
