@@ -3,7 +3,7 @@ id: dec_mesh_restore
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_1802, in_1805, in_1809, in_3613
+human_input: in_1802, in_1805, in_1809, in_3614
 date: 2026-12-03
 depends_on:
   - dec_import_doctor: it is the "make it better" choice of the import flow
@@ -21,7 +21,7 @@ The human asked whether a coarse STL (such as Shapr3D's free export) can be upsc
 
 **Not yet researched:** the commercial mesh-to-CAD tools (Fusion, FreeCAD, Geomagic Design X and others), to know how high the bar is. Today's import joins coplanar triangles into flat faces and leaves curved parts faceted (`dec_import_mesh`, "not built: fitting cylinders and spheres").
 
-**On mesh bodies too (`in_3613`):** the doctor is offered on a mesh body of up to 12,000 triangles (not one with crumbs or smoothing set). It is taken only when it comes out a solid; otherwise the part stays the mesh body it is.
+**On mesh bodies too (`in_3614`):** the doctor is offered on a mesh body of up to 12,000 triangles (not one with crumbs or smoothing set). It is taken only when it comes out a solid; otherwise the part stays the mesh body it is.
 
 ## Rationale
 
