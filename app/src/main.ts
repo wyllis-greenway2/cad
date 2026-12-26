@@ -118,7 +118,7 @@ import { createMotionBar } from "./ui/motionbar.ts";
 import { createExplodeBar } from "./ui/explodebar.ts";
 import { createSplitSize } from "./ui/splitsize.ts";
 import { createConnectPanel } from "./ui/connectpanel.ts";
-import { CONNECT_ID, connectFaces, seatFaces, lipCommand, lipValues, type ConnectFaces, type LipValues } from "./interaction/connect.ts";
+import { CONNECT_ID, connectFaces, kindsFor, seatFaces, lipCommand, lipValues, type ConnectFaces, type LipValues } from "./interaction/connect.ts";
 import { createCutMark } from "./ui/cutmark.ts";
 import { createScanPanel, type ScanShown, type ScanAs, type ScanBox } from "./ui/scanpanel.ts";
 import { cropPhoto, readPhoto, type Photo } from "./platform/photo.ts";
@@ -2307,7 +2307,7 @@ let lastText: Partial<TextAnswers> | null = null;
  * question is about that text: it is changed where it stands, or its next click says where it starts now.
  */
 /** Connect (`dec_connect_tool`): the lip is made at once, sized from the wall; the window then makes it again for each number, or takes it away. */
-let connectJob: { base: Session; faces: ConnectFaces; step: string; /** the mate made first, of faces that stood apart */ seat: Command | null } | null = null;
+let connectJob: { base: Session; faces: ConnectFaces; step: string; kind: LipValues["kind"]; /** the mate made first, of faces that stood apart */ seat: Command | null } | null = null;
 function connectStart() {
   const q = connectFaces(scene(state.session), selection(state.session));
   if (!q.ok) return say(`Connect: ${q.why}`);
@@ -2319,19 +2319,26 @@ function connectStart() {
     if (!mated.ok) return say(`Connect: ${mated.error}`);
     faces = seated.faces; seat = seated.command; after = mated.value;
   }
-  connectJob = { base: state.session, faces, step: nextId(after, "s"), seat };
-  const values = lipValues(q.faces.wall);
-  connectPanel.open(values);
+  const values = lipValues(faces);
+  connectJob = { base: state.session, faces, step: nextId(after, "s"), seat, kind: values.kind };
+  connectPanel.typed.clear();
+  connectPanel.open(values, kindsFor(faces));
   connectMake(values);
 }
 /** Whether the lip is still the last thing done: after anything else the window lets go and the lip stays as it is (undo takes it). */
 const connectHeld = (): boolean => scene(state.session).steps.at(-1)?.id === connectJob?.step;
 function connectMake(v: LipValues) {
   if (!connectJob) return;
+  if (v.kind !== connectJob.kind) { // (another type: its own sizes, but for the numbers typed)
+    const own = lipValues(connectJob.faces, v.kind);
+    v = { ...own, flip: v.flip, ...Object.fromEntries([...connectPanel.typed].map((k) => [k, v[k]])) };
+    connectJob.kind = v.kind;
+    connectPanel.open(v, kindsFor(connectJob.faces));
+  }
   const lip = lipCommand(connectJob.step, connectJob.faces, v);
   const next = run(connectJob.base, connectJob.seat ? { type: "batch", commands: [connectJob.seat, lip] } : lip, { watchAll: true });
   state = { ...state, session: next };
-  connectPanel.say(next.outcome.errors[connectJob.step] ?? (v.width + v.gap >= connectJob.faces.wall ? "the lip is as wide as the wall or wider" : null));
+  connectPanel.say(next.outcome.errors[connectJob.step] ?? (connectJob.faces.wall !== null && v.width + v.gap >= connectJob.faces.wall ? "the connector is as wide as the wall or wider" : null));
   saidAgain();
   dirty = true;
 }

@@ -11849,4 +11849,12 @@ Connect was missing from the Fabricate ring: a merge in the session that built i
 
 ## Handoff 3270 — 2026-12-26
 
+`in_3720`: Part cutter on a cylinder: the started point kept over an edge (`onSurface`, `backToFace`), flat face judged from what is under the pointer, snapping (`snapped` in `cutmesh.ts`), ring cut (`round`). **Run:** typecheck, check_docs. **Not run:** no tests; none of the four tried in a browser or on the model sent.
+
+## Handoff 3271 — 2026-12-26
+
+`in_3721`: Connect has a Type: lip, tongue and groove, pegs and sockets, loose pins (the kernel op `lip` takes `kind` and `count`). **Run:** typecheck, check_i18n, check_words, check_docs, check_layers. **Not run:** no tests, none of the types tried in the app.
+
+## Handoff 3272 — 2026-12-26
+
 `in_3711` ("Fix the wrong-piece push"): a push or pull stores what bounds the picked piece (`fside`) and stays on it when the cut moves; details in `dec_split_face_both_pieces` and the roadmap (what is still open). AI's, not reviewed. **Run (the owner allowed it):** 33 related test files after the merge, 270 of 272, the two failures also without the fix; naming stress seeds 1-500 and 20001-20500 before the merge and 1-200 after (no silent wrong); typecheck, layers, check_i18n, check_words, check_docs; one case in the app. **Not run:** full `npm test`/`check`.

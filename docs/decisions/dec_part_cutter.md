@@ -3,7 +3,7 @@ id: dec_part_cutter
 kind: decision
 status: accepted
 origin: human
-human_input: in_3543, in_3558, in_3559, in_3570, in_3599, in_3600, in_3626, in_3637, in_3638, in_3642, in_3645, in_3648, in_3654, in_3657, in_3661, in_3663, in_3665, in_3670, in_3697
+human_input: in_3543, in_3558, in_3559, in_3570, in_3599, in_3600, in_3626, in_3637, in_3638, in_3642, in_3645, in_3648, in_3654, in_3657, in_3661, in_3663, in_3665, in_3670, in_3697, in_3720
 date: 2026-12-25
 depends_on:
   - dec_split_screen: the splitter is the cutter with its lines made by the app
@@ -68,6 +68,10 @@ The human's: draw on curved surfaces and across meshes, in the Part cutter first
 As built, never run (the AI's own, not reviewed). Points are put on the mesh that is shown (`cutmesh.ts`); a line is a straight sketch line between them, on a plane that holds both, which keeps the way over the surface (`surface` on the plane). Lines in one plane cut that plane; other loops are spanned by triangles, completed over the surface and stood out past it, so those cut faces are faceted. Not done: dragging a surface dot (the line goes straight), branching lines, typed lengths on a surface.
 
 Split part's window has a Preview cuts button too (`in_3697`).
+
+The human's (`in_3720`): a line started on a flat face goes on over the edge onto a round one; flat faces stay sketched as usual after a cut down a side; a ring round a cylinder cuts; some snapping on round surfaces.
+
+As built (the AI's own, not reviewed): points snap to dots, sharp edges, and level or in line with the earlier point along the world's axes (within 10 pixels, no mark shown). Lines that go round the part, their clicked points in one plane, cut that plane.
 
 ## Rationale
 

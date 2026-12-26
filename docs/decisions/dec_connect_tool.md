@@ -3,7 +3,7 @@ id: dec_connect_tool
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3678, in_3679, in_3684, in_3691, in_3693, in_3700, in_3708, in_3718
+human_input: in_3678, in_3679, in_3684, in_3691, in_3693, in_3700, in_3708, in_3718, in_3721
 date: 2026-12-26
 depends_on:
   - dec_feature_fastener_tool: the tool sits beside that one
@@ -26,6 +26,8 @@ Picking two faces previews a connector at once, a lip, without asking for the ty
 **Faces apart** (`in_3718`): two selected rim faces need not touch. The first face's body is mated flush onto the second, then turned and slid in the plane until the openings lie over one another; Cancel puts it back. Compiled and read, **not run**.
 
 The AI's own, not reviewed: width half and height three quarters of the thinnest wall, gap 0.2 mm, between 0.6 and 5 mm (`settings.connect`); the lip stands from the cavity's edge outward; both faces need an opening; the model itself changes live instead of a see-through preview; the window lets go when anything else is done.
+
+**More types** (`in_3721`, read by the AI as connector types): tongue and groove (middle of the wall, a third of it wide), pegs and sockets, and loose pins as bodies. Pegs and pins also go on solid faces, in a row along the longer side; on a rim they are spread round the middle of the wall. A lip and a tongue still need openings. The counts (4 on a rim, 2 on a solid face) and sizes are the AI's. Compiled and read, **not run**.
 
 ## Rationale
 
