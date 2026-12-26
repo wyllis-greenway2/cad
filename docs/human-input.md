@@ -14111,3 +14111,9 @@ Asks to merge the splitter's branch into `claude/exciting-ptolemy-rdfums` to tes
 (with a screenshot: an imported coarse bearing, the import's message, no Restore button)
 
 > Okay I imported this part, should I see a button to fix it? how do I doctor it?
+
+## in_3381 — 2026-12-26 — directive
+Said after discussing ways to scan an object into 3D with a phone camera (a fresh start, past attempts
+not consulted), where the AI had suggested fitting CAD operations to the video.
+
+> Can we try the cad fitting one? I have a coffee cup I can video

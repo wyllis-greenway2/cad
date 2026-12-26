@@ -10733,3 +10733,10 @@ The Boolean fault mended (`in_3364`, `in_3365`): merging faces in a boolean rewr
 ## Handoff 2967 — 2026-12-24
 
 `in_3380`: the file doctor's Restore offer never showed: it was dropped when the kernel's answer made the scene anew. `doctor-page.ts` now keys on what the steps say. Found by reading; not tried in a page. Checked: typecheck, i18n, layers, docs.
+
+## 2026-12-26 — Cup scan by CAD fitting: marker mat
+- Fresh start on phone-video scanning; at the human's request earlier attempts (and this file and the
+  roadmap) were not read.
+- Added `prototypes/cup_scan_fit/` (mat generator, mat PDF, filming steps) and recorded `in_3381`.
+- Next: the human films the cup; then camera positions, cutouts, and fitting a revolve, a cut and a handle.
+- No tests run.
