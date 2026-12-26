@@ -6982,7 +6982,6 @@ export const DA: Record<string, string> = {
   "Too few copies to combine: this is one copy alone.": "For få kopier at samle: dette er kun én.",
   "The copies do not agree well enough to combine: this is one copy alone.": "Kopierne ligner ikke hinanden nok: dette er kun én.",
   "Press a box on the picture to leave that copy out or put it back.": "Tryk på en ramme for at udelade eller gendanne kopien.",
-  "select a flat face, or the whole body": "vælg en plan flade, eller hele legemet",
   "the face this sculpting is on is gone": "den formede flade er væk",
   "this face is sculpted: a face takes one sculpting and no carving after it": "fladen er formet: en flade får én formning og ingen udskæring bagefter",
   "the sculpted face in this step is damaged": "den formede flade i dette trin er beskadiget",

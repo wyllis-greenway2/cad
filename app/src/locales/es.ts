@@ -6982,7 +6982,6 @@ export const ES: Record<string, string> = {
   "Too few copies to combine: this is one copy alone.": "Muy pocas copias para combinar: esta es solo una.",
   "The copies do not agree well enough to combine: this is one copy alone.": "Las copias no coinciden lo suficiente: esta es solo una.",
   "Press a box on the picture to leave that copy out or put it back.": "Pulsa un recuadro para quitar o recuperar esa copia.",
-  "select a flat face, or the whole body": "selecciona una cara plana, o el cuerpo entero",
   "the face this sculpting is on is gone": "la cara esculpida ya no está",
   "this face is sculpted: a face takes one sculpting and no carving after it": "esta cara está esculpida: una cara admite un esculpido y ningún tallado después",
   "the sculpted face in this step is damaged": "la cara esculpida de este paso está dañada",

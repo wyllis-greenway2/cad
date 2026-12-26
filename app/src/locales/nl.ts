@@ -6982,7 +6982,6 @@ export const NL: Record<string, string> = {
   "Too few copies to combine: this is one copy alone.": "Te weinig kopieën om samen te voegen: dit is er maar één.",
   "The copies do not agree well enough to combine: this is one copy alone.": "De kopieën komen niet genoeg overeen: dit is er maar één.",
   "Press a box on the picture to leave that copy out or put it back.": "Druk op een kader om die kopie weg te laten of terug te zetten.",
-  "select a flat face, or the whole body": "selecteer een vlak vlak, of het hele lichaam",
   "the face this sculpting is on is gone": "het geboetseerde vlak is weg",
   "this face is sculpted: a face takes one sculpting and no carving after it": "dit vlak is geboetseerd: een vlak krijgt één boetseerbewerking en daarna geen kerfpatroon",
   "the sculpted face in this step is damaged": "het geboetseerde vlak in deze stap is beschadigd",

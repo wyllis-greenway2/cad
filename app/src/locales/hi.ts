@@ -6982,7 +6982,6 @@ export const HI: Record<string, string> = {
   "Too few copies to combine: this is one copy alone.": "मिलाने के लिए प्रतियाँ कम हैं: यह अकेली एक प्रति है।",
   "The copies do not agree well enough to combine: this is one copy alone.": "प्रतियाँ ठीक से मेल नहीं खातीं: यह अकेली एक प्रति है।",
   "Press a box on the picture to leave that copy out or put it back.": "प्रति हटाने या वापस लाने के लिए उसके बॉक्स को दबाएँ।",
-  "select a flat face, or the whole body": "कोई समतल फलक, या पूरी बॉडी चुनें",
   "the face this sculpting is on is gone": "गढ़ा गया फलक नहीं रहा",
   "this face is sculpted: a face takes one sculpting and no carving after it": "यह फलक गढ़ा जा चुका है: एक फलक पर एक ही गढ़ाई, और उसके बाद नक्काशी नहीं",
   "the sculpted face in this step is damaged": "इस चरण का गढ़ा फलक खराब है",

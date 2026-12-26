@@ -6982,7 +6982,6 @@ export const BN: Record<string, string> = {
   "Too few copies to combine: this is one copy alone.": "মেলানোর মতো যথেষ্ট অনুলিপি নেই: এটি একটি অনুলিপি মাত্র।",
   "The copies do not agree well enough to combine: this is one copy alone.": "অনুলিপিগুলো মেলানোর মতো যথেষ্ট মেলে না: এটি একটি অনুলিপি মাত্র।",
   "Press a box on the picture to leave that copy out or put it back.": "অনুলিপি বাদ দিতে বা ফেরাতে ছবির বাক্সে চাপুন।",
-  "select a flat face, or the whole body": "একটি সমতল তল বা পুরো বডি বাছুন",
   "the face this sculpting is on is gone": "গড়া তলটি আর নেই",
   "this face is sculpted: a face takes one sculpting and no carving after it": "এই তলটি গড়া হয়েছে: একটি তলে একবারই গড়া যায়, পরে খোদাই নয়",
   "the sculpted face in this step is damaged": "এই ধাপের গড়া তলটি নষ্ট",

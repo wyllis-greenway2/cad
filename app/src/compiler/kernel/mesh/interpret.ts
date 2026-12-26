@@ -6,6 +6,7 @@ import type { ExportQuality, ExportResult, KernelGraph, KernelOp, KernelResult, 
 import { mergeAnswers } from "../merge.ts";
 import { unpackShells } from "../../meshkeep.ts";
 import { splitMesh } from "./split.ts";
+import { clayed } from "./clay.ts";
 import { carved, carvedBody, offCarving, type SculptedFace } from "./carve.ts";
 import { answerOf, boxOf, decrumbed, sealedAir, smoothed, solidFrom, stoodOff, welded, type Plain, type Surfaces } from "./solid.ts";
 import { meshLibrary } from "./lib.ts";
@@ -166,7 +167,8 @@ function step(exact: ExactKernel, graph: KernelGraph, state: State, op: KernelOp
   const replace = (from: Body[], made: Body[]): void => { bodies = [...bodies.filter((b) => !from.includes(b)), ...made]; };
 
   // a step that works on the triangles of a carved body (a split, a Boolean) turns it into a mesh body first: the carving is made now, on the body as it is
-  if (carves.length && prev && (op.type === "split" || op.type === "combine" || op.type === "sculpt")) {
+  const clay = op.type === "sculpt" && !op.ref && unpackShells(String(op.data))?.length === 2; // (material added and scraped away, on a body that stays exact underneath)
+  if (carves.length && prev && (op.type === "split" || op.type === "combine" || (op.type === "sculpt" && !op.ref && !clay))) {
     const r = exactAt(exact, graph, given);
     for (const [index, b] of (r.bodies ?? []).entries()) {
       const mine = carves.filter((c) => carvedBody(r, c) === b.id);
@@ -181,6 +183,19 @@ function step(exact: ExactKernel, graph: KernelGraph, state: State, op: KernelOp
   if (op.type === "sculpt" && op.ref) { // (one face: the body under it stays exact, like a carving)
     if (!prev) throw new Error("a face is sculpted on an exact body");
     carves = [...carves, op];
+  } else if (clay) {
+    const id = String(op.body);
+    const old = meshNamed(id);
+    if (old) {
+      const copy = old.solid.translate([0, 0, 0]);
+      const made = { ...old, solid: clayed(copy, String(op.data), op.id, surfaces) };
+      bodies = bodies.map((b) => (b === old ? made : b));
+    } else {
+      const now = prev && !consumed.includes(id) ? (exactAt(exact, graph, given).bodies ?? []) : [];
+      const b = now.find((x) => x.id === id) ?? (now.length === 1 ? now[0] : undefined);
+      if (!b) throw new Error("the body this sculpting was made on is gone");
+      carves = [...carves, { ...op, was: { min: b.min, max: b.max } } as KernelOp];
+    }
   } else if (op.type === "sculpt") {
     const shell = unpackShells(String(op.data))?.[0];
     if (!shell) throw new Error("the sculpted mesh in this step is damaged");
@@ -351,7 +366,9 @@ function carveAll(r: KernelResult, carves: readonly KernelOp[], consumed: readon
     if (consumed.includes(b.id)) return [];
     const mine = carves.filter((c) => carvedBody(r, c) === b.id);
     mine.forEach((c) => placed.add(c.id));
-    return mine.length ? [{ id: b.id, solid: carved(r, index, mine, surfaces, failed, sculpted), kept: offCarving(r, index, mine) }] : [];
+    if (!mine.length) return [];
+    const solid = carved(r, index, mine, surfaces, failed, sculpted);
+    return [{ id: b.id, solid, kept: offCarving(r, index, mine, solid) }];
   });
   for (const c of carves) if (!placed.has(c.id)) failed(c.id, "the face this carving is on is gone");
   return out;

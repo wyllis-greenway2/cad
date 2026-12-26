@@ -11457,3 +11457,7 @@ File doctor rework (`in_3586`, `dec_doctor_agree`): surfaces and corners solved 
 ## Handoff 3154 — 2026-12-26
 
 `in_3592`: `prototypes/enhance-repeats/` from 320 s to 42 s on the carved panel (numbers in its README). Nothing in app/ changed.
+
+## Handoff 3155 — 2026-12-26
+
+`in_3593` (`dec_sculpt`, `q_organic_shapes`): sculpting is clay on the whole body (see `dec_sculpt`); per-face sheets are no longer made. Untried: Manifold's handling of the coincident surfaces in `clayed` (look for skins or slivers), and speed on heavy bodies (the step keeps two meshes). The human's file has an old step that already errors (`s_017`, cause not found): delete it. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.

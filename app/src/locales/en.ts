@@ -6982,7 +6982,6 @@ export const EN: readonly string[] = [
   "Too few copies to combine: this is one copy alone.",
   "The copies do not agree well enough to combine: this is one copy alone.",
   "Press a box on the picture to leave that copy out or put it back.",
-  "select a flat face, or the whole body",
   "the face this sculpting is on is gone",
   "this face is sculpted: a face takes one sculpting and no carving after it",
   "the sculpted face in this step is damaged",

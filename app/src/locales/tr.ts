@@ -6982,7 +6982,6 @@ export const TR: Record<string, string> = {
   "Too few copies to combine: this is one copy alone.": "Birleştirmek için kopya az: bu yalnız bir kopya.",
   "The copies do not agree well enough to combine: this is one copy alone.": "Kopyalar yeterince uyuşmuyor: bu yalnız bir kopya.",
   "Press a box on the picture to leave that copy out or put it back.": "Kopyayı çıkarmak veya geri almak için kutusuna basın.",
-  "select a flat face, or the whole body": "düz bir yüz ya da tüm gövdeyi seçin",
   "the face this sculpting is on is gone": "şekillendirilen yüz artık yok",
   "this face is sculpted: a face takes one sculpting and no carving after it": "bu yüz şekillendirilmiş: bir yüze tek şekillendirme yapılır, ardından oyma yapılmaz",
   "the sculpted face in this step is damaged": "bu adımdaki şekillendirilmiş yüz bozuk",

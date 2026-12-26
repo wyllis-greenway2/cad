@@ -2237,9 +2237,9 @@ function sculptOpen() {
   if (busyNow(state)) return say("Sculpt: finish what is open first");
   const answer = state.session.outcome.kernel;
   if (!answer || answer.stale) { sculptWanted = true; return say("Sculpt opens when the model is worked out"); }
-  // (a body selected, or a face: that one alone. With nothing selected, whatever flat face the brush is put to)
-  const chosen = selection(state.session).length ? sculptTarget(scene(state.session), selection(state.session), answer) : null;
-  sculptJob = chosen?.ok ? sculpting(scene(state.session), answer, chosen) : sculptAnywhere(scene(state.session), answer);
+  // (the body the selection is on, else the only one; with several and none chosen, the one the brush is put to)
+  const chosen = sculptTarget(scene(state.session), selection(state.session));
+  sculptJob = chosen.ok ? sculpting(scene(state.session), answer, chosen) : sculptAnywhere(scene(state.session), answer);
   if (!sculptJob) return say("Sculpt: wait for the model to be worked out, then try again");
   state = { ...state, session: { ...state.session, click: { ...state.session.click, selection: [] } } };
   sculptBar.show(sculptJob.half);

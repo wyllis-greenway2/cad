@@ -6982,7 +6982,6 @@ export const KO: Record<string, string> = {
   "Too few copies to combine: this is one copy alone.": "합치기에는 너무 적습니다. 한 개만 나타냅니다.",
   "The copies do not agree well enough to combine: this is one copy alone.": "서로 충분히 일치하지 않습니다. 한 개만 나타냅니다.",
   "Press a box on the picture to leave that copy out or put it back.": "상자를 누르면 그 사본을 빼거나 다시 넣습니다.",
-  "select a flat face, or the whole body": "평평한 면이나 바디 전체를 선택하세요",
   "the face this sculpting is on is gone": "스컬프트한 면이 없어졌습니다",
   "this face is sculpted: a face takes one sculpting and no carving after it": "이 면은 스컬프트되었습니다. 면 하나에는 스컬프트 한 번만 되고 그 뒤에 조각은 안 됩니다",
   "the sculpted face in this step is damaged": "이 단계의 스컬프트 면이 손상되었습니다",

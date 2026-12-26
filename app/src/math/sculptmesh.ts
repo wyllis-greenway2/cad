@@ -343,10 +343,12 @@ export function dab(m: SculptMesh, brush: Brush, c: Point, radius: number, stren
   let weight = 0;
   verts.forEach((v, i) => { const q = vertNormal(m, v), p = pos(m, v), w = fall[i]!; for (let k = 0; k < 3; k++) { n[k]! += q[k]! * w; mid[k]! += p[k]! * w; } weight += w; });
   const way = m.up ?? unit(n), centre = mid.map((x) => x / (weight || 1)) as Point;
+  // (on a whole body each corner is pushed its own way out, so a layer goes on, or comes off, evenly round an edge; a face's sheet moves only off its face)
+  const out = m.up || brush === "flat" ? null : verts.map((v) => vertNormal(m, v));
   verts.forEach((v, i) => {
-    const p = pos(m, v);
+    const p = pos(m, v), toward = out ? out[i]! : way;
     const by = brush === "flat" ? -strength * fall[i]! * dot(sub(p, centre), way) : (brush === "add" ? 1 : -1) * strength * radius * 0.15 * fall[i]!;
-    put(m, v, p[0] + way[0] * by, p[1] + way[1] * by, p[2] + way[2] * by);
+    put(m, v, p[0] + toward[0] * by, p[1] + toward[1] * by, p[2] + toward[2] * by);
   });
   relax(m, verts, 0.5);
   if (brush !== "flat") even(m, verts, fall, 2);

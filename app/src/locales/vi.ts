@@ -6982,7 +6982,6 @@ export const VI: Record<string, string> = {
   "Too few copies to combine: this is one copy alone.": "Quá ít bản để gộp: đây chỉ là một bản.",
   "The copies do not agree well enough to combine: this is one copy alone.": "Các bản chưa đủ giống nhau: đây chỉ là một bản.",
   "Press a box on the picture to leave that copy out or put it back.": "Nhấn vào khung để bỏ hoặc lấy lại bản đó.",
-  "select a flat face, or the whole body": "chọn một mặt phẳng, hoặc cả vật thể",
   "the face this sculpting is on is gone": "mặt được điêu khắc không còn",
   "this face is sculpted: a face takes one sculpting and no carving after it": "mặt này đã điêu khắc: mỗi mặt nhận một lần điêu khắc và không chạm khắc sau đó",
   "the sculpted face in this step is damaged": "mặt điêu khắc ở bước này bị hỏng",

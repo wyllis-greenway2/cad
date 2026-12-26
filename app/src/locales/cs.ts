@@ -6982,7 +6982,6 @@ export const CS: Record<string, string> = {
   "Too few copies to combine: this is one copy alone.": "Málo kopií ke spojení: toto je jen jedna.",
   "The copies do not agree well enough to combine: this is one copy alone.": "Kopie se dost neshodují ke spojení: toto je jen jedna.",
   "Press a box on the picture to leave that copy out or put it back.": "Stisknutím rámečku kopii vynecháte nebo vrátíte.",
-  "select a flat face, or the whole body": "vyberte rovnou plochu nebo celé těleso",
   "the face this sculpting is on is gone": "tvarovaná plocha zmizela",
   "this face is sculpted: a face takes one sculpting and no carving after it": "tato plocha je tvarovaná: plocha snese jedno tvarování a po něm žádné vyřezávání",
   "the sculpted face in this step is damaged": "tvarovaná plocha v tomto kroku je poškozená",

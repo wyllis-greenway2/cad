@@ -6982,7 +6982,6 @@ export const JA: Record<string, string> = {
   "Too few copies to combine: this is one copy alone.": "合成するには数が足りません。これは1個分だけです。",
   "The copies do not agree well enough to combine: this is one copy alone.": "コピーの一致が不十分です。これは1個分だけです。",
   "Press a box on the picture to leave that copy out or put it back.": "枠を押すと、そのコピーを外したり戻したりできます。",
-  "select a flat face, or the whole body": "平らな面か、ボディ全体を選んでください",
   "the face this sculpting is on is gone": "スカルプトした面がなくなりました",
   "this face is sculpted: a face takes one sculpting and no carving after it": "この面はスカルプト済みです。1 つの面にはスカルプト 1 回まで、その後の彫刻はできません",
   "the sculpted face in this step is damaged": "この手順のスカルプト面が壊れています",

@@ -9,8 +9,3 @@ export function faceFrame(n: readonly number[], d: number): FaceFrame {
   const u: Point = [raw[0] / r, raw[1] / r, raw[2] / r];
   return { n: x, u, v: c(x, u), origin: [x[0] * d, x[1] * d, x[2] * d] };
 }
-export const toFace = (f: FaceFrame, p: readonly number[]): Point => {
-  const q = [p[0]! - f.origin[0], p[1]! - f.origin[1], p[2]! - f.origin[2]];
-  return [f.u, f.v, f.n].map((a) => a[0] * q[0]! + a[1] * q[1]! + a[2] * q[2]!) as Point;
-};
-export const fromFace = (f: FaceFrame, u: number, v: number, h: number): Point => [0, 1, 2].map((i) => f.origin[i]! + f.u[i]! * u + f.v[i]! * v + f.n[i]! * h) as Point;

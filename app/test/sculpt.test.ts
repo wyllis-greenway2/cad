@@ -88,3 +88,14 @@ test("rounding a bent sheet adds triangles on a curve and leaves its rim", () =>
   assert.ok(r.vertices[14]! < 3 && r.vertices[14]! > 1);
   assert.equal(rounded([0, 0, 0, 10, 0, 0, 10, 10, 0], [0, 1, 2]).triangles.length, 3);
 });
+
+test("on a whole body each corner is pushed its own way out, round an edge too", () => {
+  const v = [0, 0, 0, 10, 0, 0, 10, 10, 0, 0, 10, 0, 0, 0, 10, 10, 0, 10, 10, 10, 10, 0, 10, 10];
+  const t = [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7];
+  const m = sculptMesh(v, t);
+  for (let i = 0; i < 4; i++) dab(m, "add", [10, 5, 10], 4, 1, "medium");
+  const out = buffers(m).vertices;
+  let x = 0, z = 0;
+  for (let i = 0; i < out.length; i += 3) { x = Math.max(x, out[i]!); z = Math.max(z, out[i + 2]!); }
+  assert.ok(x > 10.3 && z > 10.3);
+});

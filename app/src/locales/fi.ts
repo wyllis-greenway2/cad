@@ -6982,7 +6982,6 @@ export const FI: Record<string, string> = {
   "Too few copies to combine: this is one copy alone.": "Liian vähän kopioita yhdistettäväksi: tämä on vain yksi.",
   "The copies do not agree well enough to combine: this is one copy alone.": "Kopiot eivät vastaa toisiaan riittävästi: tämä on vain yksi.",
   "Press a box on the picture to leave that copy out or put it back.": "Paina kehystä jättääksesi kopion pois tai palauttaaksesi sen.",
-  "select a flat face, or the whole body": "valitse tasainen pinta tai koko kappale",
   "the face this sculpting is on is gone": "muovattu pinta on poissa",
   "this face is sculpted: a face takes one sculpting and no carving after it": "tämä pinta on muovattu: pintaan tulee yksi muovailu eikä kaiverrusta sen jälkeen",
   "the sculpted face in this step is damaged": "tämän vaiheen muovattu pinta on vaurioitunut",

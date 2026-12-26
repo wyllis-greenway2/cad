@@ -6982,7 +6982,6 @@ export const ZH: Record<string, string> = {
   "Too few copies to combine: this is one copy alone.": "副本太少，无法合并：这只是单个。",
   "The copies do not agree well enough to combine: this is one copy alone.": "副本之间不够一致：这只是单个。",
   "Press a box on the picture to leave that copy out or put it back.": "按图片上的框可剔除或恢复该副本。",
-  "select a flat face, or the whole body": "请选择一个平面，或整个实体",
   "the face this sculpting is on is gone": "被雕塑的面已不存在",
   "this face is sculpted: a face takes one sculpting and no carving after it": "此面已雕塑：一个面只接受一次雕塑，之后不能再雕刻图案",
   "the sculpted face in this step is damaged": "此步骤中的雕塑面已损坏",

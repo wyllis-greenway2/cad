@@ -15170,3 +15170,8 @@ With a close screenshot of a sculpted face with its triangles shown (`dec_sculpt
 Answering "Should I measure and speed up the prototype first?" (`dec_scan_repeat`).
 
 > Speed it up first
+
+## in_3593 — 2026-12-26 — directive
+With three screenshots and a project file of a sculpted block (`dec_sculpt`, `q_organic_shapes`).
+
+> Okay lots of little problems. Can we make it so that when you cut the block down and it now has an edge decribed by the mesh, that you can actually select that edge and chamfer it? it only lets you select a straight edge. let me know if I am asking for too much or it is crazy or impractical. Also there are lots of little problems. If I cut the block down, then when I go to sculpt again the cut mesh reappears sticking up in space, when I am done sketching it fill back in removed material, also it can't model around edges, it leaves a 90 degree cutout at the edge because the two surfaces only come out normal. Also after done all the edits to the second face get lost and only the first keep their edits. Can we make it more like clay? so if I blend a round the corner it just adds material evenly across or if I remove it removes evenly across too, kind of like if you scraped through clay?

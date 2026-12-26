@@ -6982,7 +6982,6 @@ export const SV: Record<string, string> = {
   "Too few copies to combine: this is one copy alone.": "För få kopior att slå ihop: detta är bara en.",
   "The copies do not agree well enough to combine: this is one copy alone.": "Kopiorna stämmer inte nog överens: detta är bara en.",
   "Press a box on the picture to leave that copy out or put it back.": "Tryck på en ruta för att ta bort eller återta kopian.",
-  "select a flat face, or the whole body": "markera en plan yta, eller hela kroppen",
   "the face this sculpting is on is gone": "den skulpterade ytan är borta",
   "this face is sculpted: a face takes one sculpting and no carving after it": "ytan är skulpterad: en yta får en skulptering och ingen ristning efteråt",
   "the sculpted face in this step is damaged": "den skulpterade ytan i detta steg är skadad",

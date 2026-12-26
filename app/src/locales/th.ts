@@ -6982,7 +6982,6 @@ export const TH: Record<string, string> = {
   "Too few copies to combine: this is one copy alone.": "มีชุดน้อยเกินไปที่จะรวม นี่คือชุดเดียว",
   "The copies do not agree well enough to combine: this is one copy alone.": "แต่ละชุดไม่ตรงกันพอ นี่คือชุดเดียว",
   "Press a box on the picture to leave that copy out or put it back.": "กดกรอบบนภาพเพื่อตัดออกหรือนำกลับ",
-  "select a flat face, or the whole body": "เลือกหน้าเรียบ หรือชิ้นงานทั้งชิ้น",
   "the face this sculpting is on is gone": "หน้าที่ปั้นหายไปแล้ว",
   "this face is sculpted: a face takes one sculpting and no carving after it": "หน้านี้ปั้นแล้ว: หน้าหนึ่งปั้นได้ครั้งเดียว และแกะลายต่อไม่ได้",
   "the sculpted face in this step is damaged": "หน้าที่ปั้นในขั้นนี้เสียหาย",

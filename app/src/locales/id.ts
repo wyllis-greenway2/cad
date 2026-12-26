@@ -6982,7 +6982,6 @@ export const ID: Record<string, string> = {
   "Too few copies to combine: this is one copy alone.": "Salinan terlalu sedikit: ini hanya satu salinan.",
   "The copies do not agree well enough to combine: this is one copy alone.": "Salinan kurang cocok untuk digabung: ini hanya satu salinan.",
   "Press a box on the picture to leave that copy out or put it back.": "Tekan kotak pada gambar untuk membuang atau mengembalikan salinan.",
-  "select a flat face, or the whole body": "pilih muka datar, atau seluruh benda",
   "the face this sculpting is on is gone": "muka yang dipahat sudah tidak ada",
   "this face is sculpted: a face takes one sculpting and no carving after it": "muka ini sudah dipahat: satu muka menerima satu pahatan dan tanpa ukiran sesudahnya",
   "the sculpted face in this step is damaged": "muka pahatan di langkah ini rusak",
