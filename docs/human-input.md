@@ -15291,3 +15291,8 @@ After the clay came with a resized face (`dec_sculpt`, `q_organic_shapes`).
 Answering "Build both fixes?" (strokes that build to one even height, and light blended where added and scraped material meet; a smoothing slider was a further choice, not taken; `dec_sculpt`, `q_organic_shapes`).
 
 > Build both fixes
+
+## in_3617 — 2026-12-26 — directive
+Surface clearance: the Done button changes width on the first press and needs a second one.
+
+> Done seems full width, then clicked drops to small width, then clicks again and the menu goes away?
