@@ -11615,3 +11615,7 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 ## Handoff 3193 — 2026-12-26
 
 `in_3640`: the Split and key screen is removed (screen, panel, planes, `drawcut.ts`, `slicefit.ts`, their words); **Split part** makes Part cutter lines (`splitPart`, `linesFor` in `control/cutter.ts`; `ui/splitsize.ts`). **Left, unreached now:** the kernel's grid and slice cuts and their dowels (`interpreter.mjs`, `mesh/split.ts`), and `addSplit`/`setSplit`/`Scene.splits` kept so that older project files open. **Run:** typecheck, layers, check_i18n, check_words, check_docs. **Not run:** nothing in a browser; no tests (any of the old screen would now fail).
+
+## Handoff 3194 — 2026-12-26
+
+`in_3641` (`dec_sculpt`, `q_organic_shapes`): the stack overflow was `push(...)` of a whole mesh in `itself()` (clay.ts), mine from the last change; fixed. Smoother strokes (rest-surface falloff, pointer lag, longer polish). Asked to run their file, not answered, so nothing run. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.

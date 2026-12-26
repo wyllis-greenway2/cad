@@ -400,7 +400,7 @@ export function polish(m: SculptMesh): void {
   const verts = [...(m.touched ?? [])].filter((v) => m.vt[v]?.length && !rim(m, v));
   m.touched = new Set();
   if (!verts.length) return;
-  even(m, verts, verts.map(() => 0.4), 4);
+  even(m, verts, verts.map(() => 0.4), 16); // (many gentle passes: the grain and the small lumps go, the shape stays)
 }
 
 /** How far apart the touches of a stroke are, as a share of the brush's radius: by the way gone and not by the speed, so a slow drag piles up no higher than a quick one. */
@@ -412,10 +412,20 @@ export function dab(m: SculptMesh, brush: Brush, c: Point, radius: number, stren
   const fine = Math.max(floor, radius / over);
   const near = fit(m, c, radius, fine, cap, brush === "add" || brush === "sub");
   const set = new Set<number>();
-  for (const t of near) for (const v of corners(m, t)) if (length(sub(pos(m, v), c)) < radius) set.add(v);
+  const pushing = brush === "add" || brush === "sub", sign = brush === "sub" ? -1 : 1;
+  for (const t of near) for (const v of corners(m, t)) if (length(sub(pos(m, v), c)) < radius * (pushing ? 1.3 : 1)) set.add(v);
   const verts = [...set].filter((v) => !rim(m, v));
   if (!verts.length) return;
-  const fall = verts.map((v) => { const t = length(sub(pos(m, v), c)) / radius; return Math.max(0, 1 - t * t) ** (brush === "add" || brush === "sub" ? 1.5 : 2); }); // (pushing: a rounder dome)
+  // (a pushing brush measures from the surface as the stroke found it: measured from the rising surface, each touch reached a little differently and left lumps along the stroke)
+  const rest = verts.map((v) => { const h = pushing ? (m.laid?.get(v) ?? 0) : 0, p = pos(m, v), n = h ? m.up ?? vertNormal(m, v) : p; return (h ? [p[0] - sign * h * n[0], p[1] - sign * h * n[1], p[2] - sign * h * n[2]] : p) as Point; });
+  let from = c;
+  if (pushing) {
+    const lift: Point = [0, 0, 0];
+    let total = 0;
+    verts.forEach((v, i) => { const w = Math.max(0, 1 - (length(sub(pos(m, v), c)) / (radius / 2)) ** 2), p = pos(m, v); for (let k = 0; k < 3; k++) lift[k]! += (p[k]! - rest[i]![k]!) * w; total += w; });
+    if (total) from = [c[0] - lift[0] / total, c[1] - lift[1] / total, c[2] - lift[2] / total];
+  }
+  const fall = rest.map((p) => { const t = length(sub(p, from)) / radius; return Math.max(0, 1 - t * t) ** (pushing ? 1.5 : 2); }); // (pushing: a rounder dome)
   if (brush === "smooth") {
     // (each touch goes over its place many times, the more the stronger the brush, at full weight well out from the middle: a ripple goes in a stroke or two)
     const around = verts.map((v) => neighbours(m, v)), share = fall.map((f) => Math.sqrt(f) * Math.min(0.7, 0.25 + strength));

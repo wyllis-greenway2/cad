@@ -15413,3 +15413,8 @@ Answering "Should I start building the test set now?" (`docs/scan_pipeline_plan.
 (After trying the Part cutter's one-item cuts.)
 
 > Excellent thank you! Also I dont really see your new splitter that just auto makes these split sketch planes? When I go to fabricate split, it seems to bring up all the old stuff? lets get rid of all the old stuff and rebuild it around this cutter only
+
+## in_3641 — 2026-12-26 — directive
+With a screenshot of the message «Maximum call stack size exceeded» and a project file (`dec_sculpt`, `q_organic_shapes`).
+
+> After what I think was a pretty small mesh operation it says maximum call stack exceeded and didn't apply the mesh. Also can we try making the sculpting even smooth still? It is still slightly lump.

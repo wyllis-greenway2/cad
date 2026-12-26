@@ -3,7 +3,7 @@ id: dec_sculpt
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3565, in_3568, in_3577, in_3578, in_3583, in_3584, in_3590, in_3591, in_3595, in_3603, in_3606, in_3608, in_3609, in_3611, in_3612, in_3615, in_3616, in_3619, in_3621, in_3627, in_3628, in_3634
+human_input: in_3565, in_3568, in_3577, in_3578, in_3583, in_3584, in_3590, in_3591, in_3595, in_3603, in_3606, in_3608, in_3609, in_3611, in_3612, in_3615, in_3616, in_3619, in_3621, in_3627, in_3628, in_3634, in_3641
 date: 2026-12-25
 depends_on:
   - dec_mesh_bodies: a sculpted body is a mesh body; a change to what mesh bodies are changes this
@@ -77,6 +77,9 @@ The finish stays glossy, so the part reads in the world (`in_3627`). The Smooth 
 Where the body is still the one that was sculpted, the sculpted surface is used as it is, its unbrushed triangles still the exact
 faces; added and scraped volumes are worked out only when the body was changed since (`in_3634`). The Smooth brush also draws
 toward one gentle curve through everything under it, so wide bumps go and no flat place is made.
+
+Against lumps (`in_3641`): a pushing stroke measures from the surface as it found it, the brush follows the pointer a little behind, and
+the end of a stroke is polished longer.
 
 Not built (before clay, kept for the record): curved faces, brushing over an edge onto the next face, and both a sculpting and a carving on one face.
 
