@@ -10740,3 +10740,6 @@ The Boolean fault mended (`in_3364`, `in_3365`): merging faces in a boolean rewr
 - Added `prototypes/cup_scan_fit/` (mat generator, mat PDF, filming steps) and recorded `in_3381`.
 - Next: the human films the cup; then camera positions, cutouts, and fitting a revolve, a cut and a handle.
 - No tests run.
+- Later the same day: the human filmed the cup off a screen. Built camera positions, cutouts and a fit of
+  revolve + handle sweep (95% median outline overlap, 48 views). Waiting for the measured line length and
+  cup measurements; the inside of the cup is still guessed. No tests run.

@@ -4,7 +4,25 @@
 CAD operations (revolve the body, cut the hollow, add the handle) that matches the outlines in the video
 and calipers measurements?
 
-**Learned:** nothing yet; waiting for the first video.
+**Learned (first cup, filmed off a screen):**
+- A revolve plus a swept handle matches the outlines well: median overlap 95% over 48 views.
+- Camera positions solve to about 1.5 px. OpenCV's default marker reading rejected most frames with the cup;
+  `validBitIdThreshold` 0.95 fixed that.
+- The pretrained cutout (U-2-Net) sometimes took the tablet too; a GrabCut pass guided by the first fit helped a lot.
+- Outlines say nothing about the inside: wall and floor in `export.py` are guesses.
+- Not yet known: real accuracy. It needs the measured 100 mm line and caliper measurements.
+
+## Running
+`V="empty.mp4 cup1.mp4 cup2.mp4"`, with `u2net.onnx` from the rembg releases and a work folder `D`:
+
+    python3 poses.py D/poses.npz $V
+    python3 cutouts.py u2net.onnx D/poses.npz D/masks.npz $V
+    python3 fit.py D/poses.npz D/masks.npz D
+    python3 refine.py D/poses.npz D/masks.npz D D/masks2.npz $V
+    python3 fit.py D/poses.npz D/masks2.npz D
+    python3 export.py D MEASURED_LINE_MM
+
+`overlay.py` draws the fit over the frames. `cup_operations.json` is the first cup's result (not yet to scale).
 
 ## Filming
 1. `python3 make_mat.py`, print `marker_mat.pdf` at 100%, check the 100 mm line with a ruler. Tape it flat.
