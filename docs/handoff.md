@@ -11766,3 +11766,7 @@ The owner's first video (a mug) failed in the video flow. Reproduced here and tu
 ## Handoff 3249 — 2026-12-26
 
 `in_3700`: Connect previews a lip at once (`dec_connect_tool`). No code changed. **Run:** check_docs. **Not run:** no tests.
+
+## Handoff 3250 — 2026-12-26
+
+`in_3701` (`q_organic_shapes`): asked about sculpting a smooth surface under tension; answered with the control cage, not decided. Nothing built. **Run:** check_docs. **Not run:** no tests.

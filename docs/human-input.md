@@ -15696,3 +15696,8 @@ Answering "Should Connect size connectors from the wall thickness automatically?
 Answering "Should picking two faces show a suggested connector straight away, or ask for the type first?" (`dec_connect_tool`).
 
 > Preview a lip at once
+
+## in_3701 — 2026-12-26 — question
+A smooth surface sculpted under tension (`q_organic_shapes`).
+
+> Okay I am thinking of another type of surface or sketch tool, but I am not really sure how to describe it. So imagine a surface, maybe like a body panel of a sports car, or the arm rest of a car door, or perhaps a boat hull. You want to describe a fluid organic shape, but it follows rules, like any cross section area of it would be described by smooth spline lines for example. Or almost like the surface has tension, so if you deform one part it bends and bows another. Can we have it so that we could sculpt almost in this fashion? maybe similar tools to say remove or add, but what it is really doing is removing or adding in a fashion that smooth fabric sheet of spline curves crossing each other are being informed to always describe a surface with continuous tanget or other properties? I am not really sure what I am describing, do you know what I am describing?
