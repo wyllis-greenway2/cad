@@ -107,13 +107,16 @@ export async function scanJob(name: string): Promise<ScanJob | null> {
   try { return (await (await fetch(`/__scan/${name}/status`, { cache: "no-store" })).json()) as ScanJob; } catch { return null; }
 }
 
-/** The straight-down picture the work ends with. */
-export async function scanTopView(name: string): Promise<Uint8Array | null> {
+const made = async (name: string, file: string): Promise<Uint8Array | null> => {
   try {
-    const answer = await fetch(`/__scan/${name}/top.jpg`, { cache: "no-store" });
+    const answer = await fetch(`/__scan/${name}/${file}`, { cache: "no-store" });
     return answer.ok ? new Uint8Array(await answer.arrayBuffer()) : null;
   } catch { return null; }
-}
+};
+/** The straight-down picture the work ends with. */
+export const scanTopView = (name: string): Promise<Uint8Array | null> => made(name, "top.jpg");
+/** The rough solid it made (an STL whose longest side is 100), where it could. */
+export const scanSolid = (name: string): Promise<Uint8Array | null> => made(name, "solid.stl");
 
 /** The camera's path and the points, on a page of their own. */
 export const openScanPoints = (name: string): void => { window.open(`/__scan/${name}/view.html`, "_blank"); };

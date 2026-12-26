@@ -11,8 +11,8 @@ type Grey = { data: Uint8Array; w: number; h: number };
 /** What came of a repeated shape: the copies found, one of them and the combined one, with its outlines (in the box's own pixels, `size` wide and high). */
 export interface ScanRepeat { copies: { box: ScanBox; used: boolean }[]; combined: boolean; count: number; one: Grey; unit: Grey; lines: [number, number][][]; size: [number, number] }
 export type ScanBox = [number, number, number, number];
-export interface ScanSays { choose(): void; /** a trial (`q_photo_to_cad`): a video instead of a photo, the last one again, its points */ video(): void; camera(): void; lastVideo(): void; points(): void; as(what: ScanAs): void; cleanup(level: number): void; detail(value: number): void; dark(value: number): void; /** only this box of the picture is traced (left, top, width, height, its pixels); null: all of it */ area(box: ScanBox | null): void; /** a dab of the eraser, in the picture's pixels */ erase(x: number, y: number, r: number): void; unerase(): void; /** a press on the picture, to leave a copy out or put it back */ press(x: number, y: number): void; make(width: string): void; close(): void }
-export interface ScanShown { picture: HTMLCanvasElement | null; lines: [number, number][][]; note: string | null; as: ScanAs; erased: boolean; area: ScanBox | null; repeat: ScanRepeat | null; /** the video trial, where it is offered */ trial: { last: boolean; points: boolean } | null }
+export interface ScanSays { choose(): void; /** a trial (`q_photo_to_cad`): a video instead of a photo, the last one again, its points */ video(): void; camera(): void; /** the scan's solid, added to the model at this longest length */ body(length: string): void; lastVideo(): void; points(): void; as(what: ScanAs): void; cleanup(level: number): void; detail(value: number): void; dark(value: number): void; /** only this box of the picture is traced (left, top, width, height, its pixels); null: all of it */ area(box: ScanBox | null): void; /** a dab of the eraser, in the picture's pixels */ erase(x: number, y: number, r: number): void; unerase(): void; /** a press on the picture, to leave a copy out or put it back */ press(x: number, y: number): void; make(width: string): void; close(): void }
+export interface ScanShown { picture: HTMLCanvasElement | null; lines: [number, number][][]; note: string | null; as: ScanAs; erased: boolean; area: ScanBox | null; repeat: ScanRepeat | null; /** the video trial, where it is offered */ trial: { last: boolean; points: boolean; solid: boolean } | null }
 
 export function createScanPanel(host: HTMLElement, steps: readonly string[], say: ScanSays) {
   const veil = document.createElement("div");
@@ -104,8 +104,9 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
   const width = numberInput({ onInput: () => {}, onEnter: () => say.make(width.value), onEscape: () => say.close() });
   const widthRow = panelRow(t("Width"), width, unitName("mm"));
   const setUnit = (): void => { widthRow.unit.textContent = unitName("mm"); }; // (the setting may have changed since the panel was built)
+  const body = textButton("Add 3D body", { click: () => say.body(width.value) }); // i18n:ok a trial, not in a release
   const buttons = panelButtons({ label: "Cancel", click: () => say.close() }, { label: "Make sketch", click: () => say.make(width.value) });
-  card.append(panelTitle(t("Scan part")), note, choose, live, video, lastVideo, points, kindRow.el, areaPick, areaAll, dialRow.el, detailRow.el, darkRow.el, pair, unerase, widthRow.el, buttons);
+  card.append(panelTitle(t("Scan part")), note, choose, live, video, lastVideo, points, kindRow.el, areaPick, areaAll, dialRow.el, detailRow.el, darkRow.el, pair, unerase, widthRow.el, body, buttons);
 
   // while the screen is open its keys and pointers are its own: nothing reaches the model
   const onKey = (e: KeyboardEvent): void => {
@@ -143,8 +144,9 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
       merged.el.style.display = v.repeat.combined ? "block" : "none";
     }
     unerase.style.display = art && !repeat && v.erased ? "block" : "none";
-    widthRow.el.style.display = ready ? "block" : "none";
-    widthRow.label.textContent = art ? t("Width") : t("Longest length"); // (a part's trace is turned, line art is not)
+    widthRow.el.style.display = ready || v.trial?.solid ? "block" : "none";
+    body.style.display = v.trial?.solid ? "block" : "none";
+    widthRow.label.textContent = art && ready ? t("Width") : t("Longest length"); // (a part's trace is turned, line art is not)
     erasing = art && !repeat && ready;
     view.style.cursor = erasing || boxing ? "crosshair" : v.repeat ? "pointer" : "default";
     view.style.touchAction = erasing || boxing ? "none" : "auto";

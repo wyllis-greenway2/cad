@@ -115,3 +115,5 @@ The whole pipeline, written up (`in_3633`; the AI's plan, unreviewed): `docs/sca
 **Video trial in the app (`in_3683`).** Under the dev server, and in the copy `BUILD=1` of `tools/preview.sh` serves (no other build): Scan part has "Choose video…". Frames are picked in the browser, the serving computer works out the camera and makes a straight-down picture (`prototypes/scan-3d`), and Scan part traces the chosen area of it into a sketch as it does a photo. For flat parts only; solid objects are not built. It is a trial: whether to keep it in the app is open.
 
 **Live capture (`in_3703`).** In the same trial, Scan part has "Scan with camera": the phone takes the pictures itself when the view is steady, lit and detailed and looks from a new side, and shows which sides are taken. It needs https (`CAMERA=1 bash tools/preview.sh`). Untried on a phone; its thresholds are guesses.
+
+**Solid from a scan (`in_3707`).** In the same trial, a scan also makes a rough solid from the object's outlines, and Scan part's "Add 3D body" brings it in as a mesh body. It is a mesh, not a recipe of true shapes; hollows are not seen.

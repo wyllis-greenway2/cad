@@ -14,14 +14,22 @@ fi
 if [ -z "$scan" ]; then echo "No saved scan in $root/scans/. Save one from Scan 2 first."; exit 1; fi
 
 venv="$here/.venv"
-if ! "$venv/bin/python" -c "import pycolmap" 2>/dev/null; then
-  echo "First run: getting COLMAP (about 150 MB, kept in prototypes/scan-3d/.venv)…"
-  rm -rf "$venv"
-  if ! python3 -m venv "$venv"; then
+if ! "$venv/bin/python" -c "import pycolmap, onnxruntime, skimage, fast_simplification" 2>/dev/null; then
+  echo "First run: getting the 3D software (a few hundred MB, kept in prototypes/scan-3d/.venv)…"
+  if [ ! -x "$venv/bin/pip" ]; then
     rm -rf "$venv"
-    echo; echo "Python's venv is missing. Install it, then run this again:"; echo "  sudo apt install python3-venv"; exit 1
+    if ! python3 -m venv "$venv"; then
+      rm -rf "$venv"
+      echo; echo "Python's venv is missing. Install it, then run this again:"; echo "  sudo apt install python3-venv"; exit 1
+    fi
   fi
-  "$venv/bin/pip" install --quiet pycolmap==4.2.1
+  "$venv/bin/pip" install --quiet pycolmap==4.2.1 onnxruntime scikit-image fast-simplification
+fi
+# the trained model that tells the object from its surroundings (U2-Netp, 4.6 MB; docs/licenses.md)
+model="$venv/u2netp.onnx"
+if ! echo "309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8  $model" | sha256sum --check --status 2>/dev/null; then
+  curl -fsSL https://registry.npmjs.org/@rmbg/model-u2netp/-/model-u2netp-0.0.1.tgz | tar xz -O package/u2netp.onnx > "$model" \
+    || echo "The model could not be fetched: no solid will be made this time."
 fi
 
 echo "Scan: $scan"

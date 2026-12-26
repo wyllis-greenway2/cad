@@ -15723,3 +15723,9 @@ Answering "Should I build that prototype?" (`q_organic_shapes`, `prototypes/smoo
 ## in_3706 — 2026-12-26 — directive
 
 > Make all three moves
+
+## in_3707 — 2026-12-26 — approval
+Answering "Should I build the solid step into the app?" (`q_photo_to_cad`).
+
+> Build the solid step
+
