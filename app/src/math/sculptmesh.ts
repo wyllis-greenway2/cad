@@ -1,4 +1,4 @@
-// A closed triangle mesh that can be sculpted (`dec_sculpt`): its triangles are split, joined and turned under the brush, and every change can be taken back stroke by stroke. Pure numbers: no kernel, no page.
+// A triangle mesh that can be sculpted (`dec_sculpt`): a closed body, or the sheet of one flat face, whose rim stays where it is and whose corners move only off the face (`up`). Its triangles are split, joined and turned under the brush, and every change can be taken back stroke by stroke. Pure numbers: no kernel, no page.
 //
 // How fine it gets (`dec_sculpt`): the finest edge follows the brush size and has a floor; flat areas stay much coarser than bent ones; the count is capped.
 
@@ -22,6 +22,8 @@ export interface SculptMesh {
   journal: Journal | null;
   /** the last dab wanted more triangles than the cap allows */
   capped: boolean;
+  /** for the sheet of a face: the way out of the face */
+  up?: Point;
 }
 
 export function sculptMesh(vertices: ArrayLike<number>, triangles: ArrayLike<number>): SculptMesh {
@@ -124,6 +126,9 @@ const CREASE = Math.cos((40 * Math.PI) / 180), BENT = Math.cos((6 * Math.PI) / 1
 /** A sharp corner or edge: it is neither evened out nor joined away. */
 const creased = (m: SculptMesh, v: number): boolean => spreadAt(m, v) < CREASE;
 
+/** Whether a corner is on the open rim of a sheet (a closed mesh has none). */
+const rim = (m: SculptMesh, v: number): boolean => !!m.up && neighbours(m, v).some((u) => m.vt[v]!.filter((t) => m.vt[u]!.includes(t)).length < 2);
+
 /** The distance from a point to a triangle. */
 function toTriangle(p: Point, a: Point, b: Point, c: Point): number {
   const ab = sub(b, a), ac = sub(c, a), ap = sub(p, a);
@@ -164,7 +169,7 @@ function reached(m: SculptMesh, c: Point, r: number): Set<number> {
 // ---------- splitting, turning, joining ----------
 function splitEdge(m: SculptMesh, a: number, b: number): { v: number; made: number[] } | null {
   const both = m.vt[a]!.filter((t) => m.vt[b]!.includes(t));
-  if (both.length !== 2) return null;
+  if (both.length !== 2 && !(m.up && both.length === 1)) return null;
   const p = pos(m, a), q = pos(m, b);
   const v = addVert(m, [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2]);
   const made: number[] = [];
@@ -197,7 +202,7 @@ function flip(m: SculptMesh, a: number, b: number): number[] {
 /** Draw the two ends of an edge together, where the surface stays closed, nothing folds over and no edge gets longer than `longest`. */
 function join(m: SculptMesh, a: number, b: number, longest: number): boolean {
   const both = m.vt[a]!.filter((t) => m.vt[b]!.includes(t));
-  if (both.length !== 2 || creased(m, a) || creased(m, b)) return false;
+  if (both.length !== 2 || creased(m, a) || creased(m, b) || rim(m, a) || rim(m, b)) return false;
   const na = neighbours(m, a), nb = neighbours(m, b);
   const shared = na.filter((u) => nb.includes(u));
   if (shared.length !== 2 || shared.some((u) => m.vt[u]!.length <= 3) || na.length + nb.length - 4 < 3) return false;
@@ -207,7 +212,7 @@ function join(m: SculptMesh, a: number, b: number, longest: number): boolean {
     if (m.vt[other]!.includes(t)) continue;
     const c = corners(m, t).map((u) => (u === end ? at : pos(m, u)));
     const after = unit(cross(sub(c[1]!, c[0]!), sub(c[2]!, c[0]!)));
-    if (dot(triNormal(m, t), after) < 0.3) return false;
+    if (dot(triNormal(m, t), after) < 0.3 || (m.up && dot(after, m.up) <= 1e-3)) return false;
   }
   for (const t of both) dropTri(m, t);
   for (const t of m.vt[b]!.slice()) {
@@ -284,8 +289,8 @@ function fit(m: SculptMesh, c: Point, r: number, fine: number, cap: number): Set
 /** Slide corners along the surface toward the middle of their neighbours, so the triangles stay even. */
 function relax(m: SculptMesh, verts: readonly number[], share: number): void {
   for (const v of verts) {
-    if (creased(m, v)) continue;
-    const around = neighbours(m, v), n = vertNormal(m, v), p = pos(m, v), d: Point = [-p[0], -p[1], -p[2]];
+    if (creased(m, v) || rim(m, v)) continue;
+    const around = neighbours(m, v), n = m.up ?? vertNormal(m, v), p = pos(m, v), d: Point = [-p[0], -p[1], -p[2]];
     for (const u of around) { const q = pos(m, u); d[0] += q[0] / around.length; d[1] += q[1] / around.length; d[2] += q[2] / around.length; }
     const out = dot(d, n);
     put(m, v, p[0] + share * (d[0] - out * n[0]), p[1] + share * (d[1] - out * n[1]), p[2] + share * (d[2] - out * n[2]));
@@ -299,7 +304,7 @@ export function dab(m: SculptMesh, brush: Brush, c: Point, radius: number, stren
   const near = fit(m, c, radius, fine, cap);
   const set = new Set<number>();
   for (const t of near) for (const v of corners(m, t)) if (length(sub(pos(m, v), c)) < radius) set.add(v);
-  const verts = [...set];
+  const verts = [...set].filter((v) => !rim(m, v));
   if (!verts.length) return;
   const fall = verts.map((v) => { const t = length(sub(pos(m, v), c)) / radius; return (1 - t * t) ** 2; });
   if (brush === "smooth") {
@@ -307,13 +312,18 @@ export function dab(m: SculptMesh, brush: Brush, c: Point, radius: number, stren
       const around = neighbours(m, v), s = fall[i]! * Math.min(1, strength * 1.5), p = pos(m, v);
       return p.map((x, k) => x + s * (around.reduce((a, u) => a + m.P[3 * u + k]!, 0) / around.length - x)) as Point;
     });
-    verts.forEach((v, i) => put(m, v, ...next[i]!));
+    const up = m.up;
+    verts.forEach((v, i) => {
+      if (!up) return put(m, v, ...next[i]!);
+      const p = pos(m, v), by = dot(sub(next[i]!, p), up);
+      put(m, v, p[0] + up[0] * by, p[1] + up[1] * by, p[2] + up[2] * by);
+    });
     return;
   }
   const n: Point = [0, 0, 0], mid: Point = [0, 0, 0];
   let weight = 0;
   verts.forEach((v, i) => { const q = vertNormal(m, v), p = pos(m, v), w = fall[i]!; for (let k = 0; k < 3; k++) { n[k]! += q[k]! * w; mid[k]! += p[k]! * w; } weight += w; });
-  const way = unit(n), centre = mid.map((x) => x / (weight || 1)) as Point;
+  const way = m.up ?? unit(n), centre = mid.map((x) => x / (weight || 1)) as Point;
   verts.forEach((v, i) => {
     const p = pos(m, v);
     const by = brush === "flat" ? -strength * fall[i]! * dot(sub(p, centre), way) : (brush === "add" ? 1 : -1) * strength * radius * 0.12 * fall[i]!;

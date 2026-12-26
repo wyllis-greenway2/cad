@@ -11357,3 +11357,7 @@ Prusa files (`in_3545`). Triangles with their three corners in a line made a clo
 ## Handoff 3129 — 2026-12-25
 
 `in_3567`: Repeated shape on the Scan screen (`dec_scan_repeat`). Typecheck, check_docs, check_i18n, check_words, check_layers only; never run.
+
+## Handoff 3130 — 2026-12-26
+
+`in_3568`: Sculpt now works in the app's own view (bar `ui/sculptbar.ts`; `ui/sculptscreen.ts` removed), and a selected flat face is sculpted alone on the exact body (`compiler/kernel/mesh/carve.ts`, `math/sculptface.ts`) (`dec_sculpt`, `q_organic_shapes`). **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check; never tried in a browser.

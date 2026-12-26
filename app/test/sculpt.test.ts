@@ -49,3 +49,21 @@ test("the triangle cap holds", () => {
   assert.ok(m.live <= 44);
   assert.ok(m.capped);
 });
+
+test("a face's sheet keeps its rim, and its corners move only off the face", () => {
+  const m = sculptMesh([0, 0, 0, 40, 0, 0, 40, 40, 0, 0, 40, 0], [0, 1, 2, 0, 2, 3]);
+  m.up = [0, 0, 1];
+  for (let i = 0; i < 10; i++) dab(m, "add", [5 + i, 20, 0], 8, 0.5, "medium");
+  const v = buffers(m).vertices;
+  let area = 0;
+  for (let i = 0; i < v.length; i += 3) if (v[i]! < 1e-6 || v[i]! > 40 - 1e-6 || v[i + 1]! < 1e-6 || v[i + 1]! > 40 - 1e-6) assert.equal(v[i + 2], 0);
+  const t = buffers(m).triangles;
+  for (let i = 0; i < t.length; i += 3) {
+    const [a, b, c] = [3 * t[i]!, 3 * t[i + 1]!, 3 * t[i + 2]!];
+    const flat = ((v[b]! - v[a]!) * (v[c + 1]! - v[a + 1]!) - (v[b + 1]! - v[a + 1]!) * (v[c]! - v[a]!)) / 2;
+    assert.ok(flat > 0, "no triangle folds over");
+    area += flat;
+  }
+  assert.ok(Math.abs(area - 1600) < 0.1);
+  assert.ok(Math.max(...v.filter((_, i) => i % 3 === 2)) > 0.5);
+});

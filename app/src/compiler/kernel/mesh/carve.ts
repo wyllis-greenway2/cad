@@ -4,6 +4,8 @@ import type { CrossSection, Manifold } from "../../../../vendor/manifold/manifol
 import type { KernelFace, KernelOp, KernelResult, Vec } from "../adapter.ts";
 import { meshLibrary } from "./lib.ts";
 import { solidFrom, type Surfaces } from "./solid.ts";
+import { faceFrame } from "../../../math/sculptface.ts";
+import { unpackShells } from "../../meshkeep.ts";
 
 interface FaceRef { n: number[]; d: number; name?: string }
 export type Pattern = "flutes" | "ribs" | "dimples" | "diamonds" | "picture";
@@ -124,8 +126,28 @@ function reach(body: Manifold, onFace: (a: number[], b: number[], c: number[]) =
   return grown.add(face);
 }
 
-/** One body of an exact answer with its carvings taken out of it. Each exact face keeps its record, so it is still picked, pushed and pulled; the carved surface is a face of its own. Throws, saying why, for a carving that no longer fits. */
-export function carved(r: KernelResult, index: number, ops: readonly KernelOp[], surfaces: Surfaces, failed: (op: string, why: string) => void): Manifold {
+/** Where the sheet of a sculpted face stands: its plane and the lowest u and v of the face's outline, which the kept sheet is measured from. */
+export interface SculptedFace { n: number[]; d: number; u0: number; v0: number }
+
+/** A slab over a sculpted sheet: `top` and `bottom` give each corner's height over the face. */
+function slab(sheet: { vertices: ArrayLike<number>; triangles: ArrayLike<number> }, at: { u0: number; v0: number }, top: (h: number) => number, bottom: (h: number) => number, op: string, surfaces: Surfaces): Manifold {
+  const n = sheet.vertices.length / 3, verts: number[] = [], tris: number[] = [];
+  for (const height of [top, bottom]) for (let i = 0; i < n; i++) verts.push(sheet.vertices[3 * i]! + at.u0, sheet.vertices[3 * i + 1]! + at.v0, height(sheet.vertices[3 * i + 2]!));
+  const edges = new Set<string>();
+  for (let t = 0; t < sheet.triangles.length; t += 3) {
+    const [a, b, c] = [sheet.triangles[t]!, sheet.triangles[t + 1]!, sheet.triangles[t + 2]!];
+    tris.push(a, b, c, a + n, c + n, b + n);
+    edges.add(`${a},${b}`).add(`${b},${c}`).add(`${c},${a}`);
+  }
+  for (const e of edges) {
+    const [a, b] = e.split(",").map(Number) as [number, number];
+    if (!edges.has(`${b},${a}`)) tris.push(a, a + n, b + n, a, b + n, b);
+  }
+  return solidFrom({ vertices: verts, triangles: tris }, { kind: "mesh", op, own: true }, surfaces);
+}
+
+/** One body of an exact answer with its carvings taken out of it, and its sculpted faces put on. Each exact face keeps its record, so it is still picked, pushed and pulled; the carved surface is a face of its own. Throws, saying why, for a carving that no longer fits. */
+export function carved(r: KernelResult, index: number, ops: readonly KernelOp[], surfaces: Surfaces, failed: (op: string, why: string) => void, sculpted?: Record<string, SculptedFace>): Manifold {
   const id = r.bodies![index]!.id;
   const tris: number[] = [], ids: number[] = [], records: KernelFace[] = [];
   for (const f of r.faces ?? []) {
@@ -134,10 +156,49 @@ export function carved(r: KernelResult, index: number, ops: readonly KernelOp[],
     records.push(f);
   }
   let body = solidFrom({ vertices: r.mesh!.vertices, triangles: tris }, { kind: "tool", op: id, records }, surfaces, ids);
+  const done: number[][] = []; // (planes already sculpted)
   for (const op of ops) {
     try {
       const face = planeNow(r, op.ref as FaceRef, id);
-      if (!face) throw new Error("the face this carving is on is gone");
+      if (!face) throw new Error(op.type === "sculpt" ? "the face this sculpting is on is gone" : "the face this carving is on is gone");
+      if (done.some((p) => dot(p, face.n) > 1 - 1e-6 && Math.abs(p[3]! - face.d) < 1e-3)) throw new Error("this face is sculpted: a face takes one sculpting and no carving after it");
+      if (op.type === "sculpt") {
+        const f = faceFrame(face.n, face.d);
+        const onFace = (p: number[]): boolean => Math.abs(dot(p, f.n) - face.d) < 1e-3;
+        const m = body.getMesh();
+        const P = (i: number): number[] => [0, 1, 2].map((j) => m.vertProperties[i * m.numProp + j]!);
+        const outline: [number, number][][] = [];
+        for (let t = 0; t < m.triVerts.length; t += 3) {
+          const [a, b, c] = [0, 1, 2].map((k) => P(m.triVerts[t + k]!)) as [number[], number[], number[]];
+          if (!(onFace(a) && onFace(b) && onFace(c) && dot(unit(cross(sub(b, a), sub(c, a))), f.n) > 0.999)) continue;
+          outline.push([a, b, c].map((p) => [dot(sub(p, f.origin), f.u), dot(sub(p, f.origin), f.v)] as [number, number]));
+        }
+        if (!outline.length) throw new Error("the face this sculpting is on is gone");
+        const at = { u0: Math.min(...outline.flatMap((q) => q.map((p) => p[0]))), v0: Math.min(...outline.flatMap((q) => q.map((p) => p[1]))) };
+        const sheet = unpackShells(String(op.data))?.[0];
+        if (!sheet) throw new Error("the sculpted face in this step is damaged");
+        let low = 0, high = 0;
+        for (let i = 2; i < sheet.vertices.length; i += 3) { low = Math.min(low, sheet.vertices[i]!); high = Math.max(high, sheet.vertices[i]!); }
+        const { CrossSection } = meshLibrary();
+        const shape = CrossSection.ofPolygons(outline, "NonZero"), deep = Math.max(high, -low) + 1;
+        const prism = shape.extrude(2 * deep).translate([0, 0, -deep]);
+        const stand = (tool: Manifold): Manifold => tool.transform([f.u[0], f.u[1], f.u[2], 0, f.v[0], f.v[1], f.v[2], 0, f.n[0], f.n[1], f.n[2], 0, f.origin[0], f.origin[1], f.origin[2], 1]);
+        // (where nothing was brushed, the tools stay a hair off the face, so the exact face is what is seen)
+        for (const [used, way, top, bottom] of [
+          [low < -1e-6, "cut", () => 0.002, (h: number) => (h < -1e-6 ? h : 0.001)],
+          [high > 1e-6, "add", (h: number) => (h > 1e-6 ? h : -0.0005), () => -0.001],
+        ] as const) {
+          if (!used) continue;
+          const whole = slab(sheet, at, top, bottom, op.id, surfaces), clipped = whole.intersect(prism), tool = stand(clipped);
+          const next = way === "cut" ? body.subtract(tool) : body.add(tool);
+          for (const s of [whole, clipped, tool, body]) s.delete();
+          body = next;
+        }
+        shape.delete(); prism.delete();
+        done.push([...face.n, face.d]);
+        if (sculpted) sculpted[op.id] = { n: [...f.n], d: face.d, ...at };
+        continue;
+      }
       const from = planeNow(r, op.from as FaceRef, id);
       if (!from) throw new Error("the face the pattern is counted from is gone");
       const n = unit(face.n);

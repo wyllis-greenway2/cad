@@ -131,8 +131,8 @@ import { registerOutcome, type CompileOutcome } from "./interaction/engine.ts";
 import { keyOf, readOutcome, sayToConsole, sealOutcome, differenceFrom, sessionToDraw, settledOutcome, gaveUp } from "./interaction/kept.ts";
 import { openOpenedStore, type OpenedStore } from "./platform/opened-store.ts";
 import { CARVE_DEFAULTS, CARVE_ID, carveCommand, carveDialog, carveFaces, greyPicture, type CarveOptions } from "./interaction/carving.ts";
-import { SCULPT_ID, sculpting, sculptTarget, type Sculpting } from "./interaction/sculpt.ts";
-import { createSculptScreen } from "./ui/sculptscreen.ts";
+import { SCULPT_ID, sculpting, sculptTarget, type Sculpting, type Brush } from "./interaction/sculpt.ts";
+import { createSculptBar } from "./ui/sculptbar.ts";
 import { pictureOf, savedPicture } from "./interaction/picture.ts";
 setZip({ deflate: (bytes, level) => deflateSync(bytes, { level: level as 4 }), inflate: (bytes) => inflateSync(bytes) });
 import type { Picture } from "./interaction/picture.ts";
@@ -2153,30 +2153,106 @@ async function carveFlow() {
   saidAgain();
   dirty = true;
 }
-// Sculpting (`dec_sculpt`): a screen of its own; Done makes one History step.
+// Sculpting (`dec_sculpt`): the view itself is brushed, with a bar for the brushes; Done makes one History step. While it is on, the model is only looked at.
 let sculptJob: Sculpting | null = null;
-const sculptScreen = createSculptScreen(document.body, {
+let sculptStroke: { id: number; x: number; y: number; brush: Brush; moved: number } | null = null;
+let sculptPress: Extract<RawInput, { id: number }> | null = null; // (a press beside the mesh, or under the other finger: the view's)
+/** What may still be done while sculpting: looking. */
+const SCULPT_PASSES: ReadonlySet<Intent["type"]> = new Set<Intent["type"]>(["orbit", "pan", "zoom", "swivel", "turn", "walk", "look", "fit", "fitAll", "home", "resetView", "standardView", "dragEnd", "hoverEnd"]);
+const sculptBar = createSculptBar(document.body, {
+  changed: () => sculptDraw(),
+  undo: () => { if (sculptJob?.undo()) sculptDraw(); },
+  cancel: () => sculptCancel(),
   done: () => {
     const command = sculptJob?.command(scene(state.session));
-    sculptScreen.close(); sculptJob = null;
+    sculptEnd();
     if (!command) return;
     state = { ...state, session: run(state.session, command, { watchAll: true }) };
     saidAgain();
     dirty = true;
   },
-  cancel: () => {
-    if (sculptJob?.changed() && !window.confirm(t("Leave sculpting and lose the strokes?"))) return;
-    sculptScreen.close(); sculptJob = null;
-    dirty = true;
-  },
 });
+function sculptDraw(): void {
+  if (!sculptJob) return;
+  view.setSculpt({ still: sculptJob.still, live: sculptJob.buffers(), wire: sculptBar.choice.wire });
+  sculptBar.counted(sculptJob.count(), sculptJob.canUndo());
+  dirty = true;
+}
+function sculptEnd(): void { sculptJob = null; sculptStroke = null; sculptPress = null; view.setSculpt(null); sculptBar.hide(); dirty = true; }
+function sculptCancel(): void {
+  if (sculptJob?.changed() && !window.confirm(t("Leave sculpting and lose the strokes?"))) return;
+  sculptEnd();
+}
 function sculptOpen() {
-  const target = sculptTarget(scene(state.session), selection(state.session));
-  if (!target.ok) return say(`Sculpt: ${target.why}`);
   if (busyNow(state)) return say("Sculpt: finish what is open first");
-  sculptJob = sculpting(state.session.outcome.kernel, target.body);
+  const answer = state.session.outcome.kernel;
+  if (!answer || answer.stale) return say("Sculpt: wait for the model to be worked out, then try again");
+  const target = sculptTarget(scene(state.session), selection(state.session), answer);
+  if (!target.ok) return say(`Sculpt: ${target.why}`);
+  sculptJob = sculpting(scene(state.session), answer, target);
   if (!sculptJob) return say("Sculpt: wait for the model to be worked out, then try again");
-  if (!sculptScreen.open(sculptJob)) { sculptJob = null; say("This browser cannot draw 3D (WebGL2 is off)."); }
+  state = { ...state, session: { ...state.session, click: { ...state.session.click, selection: [] } } };
+  sculptBar.show(sculptJob.half);
+  sculptDraw();
+}
+const sculptAt = (x: number, y: number): Vec3 | null => {
+  const { o, d } = projector(state.cam, view.size().w, view.size().h).ray(x, y);
+  return sculptJob!.pick(o as [number, number, number], d as [number, number, number]);
+};
+function sculptRing(x: number, y: number): void {
+  const at = sculptAt(x, y);
+  if (!at) return sculptBar.ringAt(null);
+  const pj = projector(state.cam, view.size().w, view.size().h), side = basis(state.cam).right, r = sculptBar.choice.radius;
+  const a = pj.project(at), b = pj.project([at[0] + side[0] * r, at[1] + side[1] * r, at[2] + side[2] * r]);
+  const box = host.getBoundingClientRect();
+  sculptBar.ringAt({ x: x + box.left, y: y + box.top, px: 2 * Math.hypot(b[0] - a[0], b[1] - a[1]) });
+}
+function sculptDab(x: number, y: number, brush: Brush): void {
+  const at = sculptAt(x, y), c = sculptBar.choice;
+  if (at) sculptJob!.dab(brush, at as [number, number, number], c.radius, c.strength, c.detail, c.mirror);
+}
+/** The pointer and the keys while sculpting; true when the event was taken and the view is not to have it. */
+function sculptInput(raw: RawInput): boolean {
+  if (!sculptJob) return false;
+  if (raw.kind === "key") {
+    if (!raw.down) return false;
+    if (raw.key === "Escape") sculptCancel();
+    else if (raw.mods.ctrl && raw.key.toLowerCase() === "z") { if (sculptJob.undo()) sculptDraw(); }
+    else return raw.key === "Delete" || raw.key === "Backspace" || raw.key === "Enter";
+    return true;
+  }
+  if (raw.kind !== "down" && raw.kind !== "move" && raw.kind !== "up" && raw.kind !== "cancel") return false;
+  if (sculptStroke && raw.id !== sculptStroke.id) { // (a second finger: it was not a stroke, and the two are the view's)
+    if (sculptStroke.moved < 25) sculptJob.abort(); else sculptJob.end();
+    sculptStroke = null; sculptDraw(); sculptBar.ringAt(null);
+    if (sculptPress) for (const i of recognizer.feed(sculptPress)) dispatch(i);
+    sculptPress = null;
+    return false;
+  }
+  if (raw.kind === "down") {
+    if (sculptPress || raw.button !== 0 || !sculptAt(raw.x, raw.y)) return false;
+    const chosen = sculptBar.choice.brush;
+    const brush: Brush = raw.mods.shift ? "smooth" : raw.mods.ctrl ? (chosen === "add" ? "sub" : "add") : chosen;
+    sculptPress = raw;
+    sculptStroke = { id: raw.id, x: raw.x, y: raw.y, brush, moved: 0 };
+    sculptJob.stroke();
+    sculptDab(raw.x, raw.y, brush);
+    sculptRing(raw.x, raw.y);
+    sculptDraw();
+    return true;
+  }
+  if (!sculptStroke) { if (raw.kind === "move") sculptRing(raw.x, raw.y); else sculptPress = null; return false; }
+  if (raw.kind === "move") {
+    // (a touch every 6 pixels of the way, however fast the pointer moves; no more than a dozen at once)
+    const s = sculptStroke, dx = raw.x - s.x, dy = raw.y - s.y, far = Math.hypot(dx, dy), steps = Math.floor(far / 6);
+    for (let i = Math.max(1, steps - 11); i <= steps; i++) sculptDab(s.x + (dx * i * 6) / far, s.y + (dy * i * 6) / far, s.brush);
+    if (steps) { s.x += (dx * steps * 6) / far; s.y += (dy * steps * 6) / far; s.moved += steps * 6; sculptDraw(); }
+    sculptRing(raw.x, raw.y);
+    return true;
+  }
+  sculptJob.end(); sculptStroke = null; sculptPress = null; sculptDraw();
+  if (raw.device === "touch") sculptBar.ringAt(null);
+  return true;
 }
 async function textFlow() {
   const editing = textOfSelection(scene(state.session), selection(state.session));
@@ -2599,6 +2675,12 @@ function dispatch(i: Intent, again = false) {
   if (reading) { if (!WHILE_READING.has(i.type)) { if (i.type === "escape") putKeptAway(opening); return; } if (moves) looked = true; }
   else if (!WHILE_READING.has(i.type)) putKeptAway(checking); // (anything but looking: the kept picture goes, and the thing is done as if there had been none)
   else if (moves && checking) checking.moved = true;
+  if (sculptJob) { // (`dec_sculpt`: the model is only looked at; Undo and Esc are the brushes')
+    if (i.type === "undo") { if (sculptJob.undo()) sculptDraw(); return; }
+    if (i.type === "escape") return sculptCancel();
+    if (!SCULPT_PASSES.has(i.type)) return;
+    if (i.type !== "dragEnd") sculptBar.ringAt(null);
+  }
   if (dctx.open && !SHEET_PASSES.has(i.type)) return;
   if (state?.repick && repickOf(state) && (i.type === "runAction" || i.type === "open" || (i.type === "menu" && i.button))) return; // (what the page does itself, a paste, a text, another file, the ⋯ list, waits until Pick again is left)
   if (dctx.open && i.type === "menu" && !i.button) return; // (a right click on a sheet is the sheet's ring, not the model's)
@@ -2798,6 +2880,7 @@ let gameOn = false;
 const gestureWatch = createGestureWatch(); // (a tap of two or three fingers, a double click of the middle button, that did nothing, `dec_feedback_and_friction` point 3)
 bus.on("input", (raw) => {
   if ("device" in raw && raw.device !== lastDevice) { lastDevice = raw.device; setDevice(raw.device); setReach(raw.device === "touch"); dirty = true; } // (the words follow the hand in use: tap and the check where a mouse says click and Enter, `shared/words.ts`, `in_2809` item 4)
+  if (sculptInput(raw)) return; // (a stroke of a brush, `dec_sculpt`)
   if ((raw.kind === "down" || raw.kind === "move" || raw.kind === "up" || raw.kind === "cancel") && holesPointer(raw)) return; // (a previewed hole moved by hand is not a click or a drag of the view)
   if ((raw.kind === "down" || raw.kind === "move" || raw.kind === "up" || raw.kind === "cancel") && insertPointer(raw)) return; // (the click that places a file that waits for it, `dec_feature_assembly_aids`)
   if (raw.kind === "key" && raw.key === "Escape" && raw.down && pendingInsert) { dropInsert(); return; } // (Esc gives up the file that waited for its click)

@@ -615,8 +615,31 @@ export function createView(host: HTMLElement) {
   const openingGroup = new THREE.Group();
   scene3.add(openingGroup);
   /** The saved picture of a model being opened, in place of what is on the page until the model is made; null takes it away. */
-  function setOpening(p: { vertices: Float32Array; triangles: Uint32Array; lines: Float32Array } | null): void {
+  let sculpting = false;
+  const sculptGroup = new THREE.Group();
+  scene3.add(sculptGroup);
+  /** While a face or a body is sculpted (`dec_sculpt`): the model is drawn as the faces that are not brushed and the mesh that is; null puts the model back. */
+  function setSculpt(p: { still: { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array } | null; live: { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array }; wire: boolean } | null): void {
+    sculpting = !!p;
     content.visible = overlay.visible = marks.visible = !p;
+    for (const o of sculptGroup.children) ((o as THREE.Mesh).material as THREE.Material).dispose(); // (made anew at every touch of a brush)
+    clearGroup(sculptGroup);
+    if (!p) return;
+    for (const [shape, brushed] of [[p.still, false], [p.live, true]] as const) {
+      if (!shape || !shape.triangles.length) continue;
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.BufferAttribute(shape.vertices, 3));
+      g.setAttribute("normal", new THREE.BufferAttribute(shape.normals, 3));
+      g.setIndex(new THREE.BufferAttribute(shape.triangles, 1));
+      const face = new THREE.Mesh(g, bodyMaterial(envMap));
+      face.frustumCulled = false;
+      const lines = brushed && p.wire ? new THREE.WireframeGeometry(g) : brushed ? null : new THREE.EdgesGeometry(g, 25);
+      sculptGroup.add(face);
+      if (lines) { const edges = new THREE.LineSegments(lines, seeThroughLine()); edges.frustumCulled = false; sculptGroup.add(edges); }
+    }
+  }
+  function setOpening(p: { vertices: Float32Array; triangles: Uint32Array; lines: Float32Array } | null): void {
+    content.visible = overlay.visible = marks.visible = !p && !sculpting;
     if (p === opening) return;
     opening = p;
     clearGroup(openingGroup);
@@ -894,5 +917,5 @@ export function createView(host: HTMLElement) {
     return ray.intersectObject(faces)[0]?.faceIndex ?? null;
   }
 
-  return { setDoctor, doctorPick, graphicsName, applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setBodyColors, setThin, setClash, setCutGhosts, setFitGhosts, setStandIns, setOpening, setSketchThrough, setSketchInk, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
+  return { setDoctor, doctorPick, graphicsName, applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setBodyColors, setThin, setClash, setCutGhosts, setFitGhosts, setStandIns, setOpening, setSculpt, setSketchThrough, setSketchInk, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
 }

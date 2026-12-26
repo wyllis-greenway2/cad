@@ -15047,3 +15047,8 @@ Answering "Should I merge it into `claude/exciting-ptolemy-rdfums`?" (sculpting,
 Answering "Should I build repeat combining with this check built in?" (`dec_scan_repeat`).
 
 > Build it
+
+## in_3568 — 2026-12-26 — directive
+After trying Sculpt (`dec_sculpt`, `q_organic_shapes`).
+
+> okay why does it look like it is in an entire different context or worldview? that seem like a lot of double code. Cant we just reuse the app interface we already have? Also it seems like when I sculpt one face of a block, it turns the whole body into a mesh, cant we have it so that only the face I sketch is a mesh similar to how the carve face tool works? or does the carve face tool not work like that?
