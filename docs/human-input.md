@@ -15141,3 +15141,8 @@ Answering "Should I merge these into `claude/exciting-ptolemy-rdfums`?" (Sculpt 
 (to: rework the second half of the file doctor, so that neighbouring surfaces are solved together and their edges and corners agree, asked after the AI said it is substantial and that how many more parts it recovers is not known)
 
 > Start the rework
+
+## in_3587 — 2026-12-26 — directive
+Surface clearance: the open group drop-down hides the rest of the menu; its head is the chosen group's row, not repeated in the list.
+
+> When you open up the clearance group drop down it should hide all other things on the menu untill a group is selected, also I dont think it should have itself in the menu, the very top display itself should just be considered the first row.

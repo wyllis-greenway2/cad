@@ -33,6 +33,11 @@ function watch(): void {
 function shut(): void {
   opened = null;
   document.querySelectorAll<HTMLElement>("[data-fitlist]").forEach((el) => (el.style.display = "none"));
+  rest(true);
+}
+/** what stands under the groups' drop down: out of the way while it is open */
+function rest(shown: boolean): void {
+  document.querySelectorAll<HTMLElement>("[data-fitrest]").forEach((el) => (el.style.display = shown ? "" : "none"));
 }
 /** A drop down: the box that says what is chosen, and the list it opens under it. */
 function dropdown(key: "groups" | "clearances", face: readonly HTMLElement[], rows: HTMLDivElement): HTMLDivElement {
@@ -50,7 +55,7 @@ function dropdown(key: "groups" | "clearances", face: readonly HTMLElement[], ro
   head.addEventListener("click", () => {
     const open = opened !== key;
     shut();
-    if (open) { opened = key; rows.style.display = "flex"; rows.scrollTop = scrolled[key] ?? 0; }
+    if (open) { opened = key; rows.style.display = "flex"; rows.scrollTop = scrolled[key] ?? 0; if (key === "groups") rest(false); }
   });
   wrap.append(head, rows);
   return wrap;
@@ -161,10 +166,10 @@ type Choose = (press: () => void) => () => void;
 /** every group, and the socket that makes another */
 function groupList(fit: FitData, h: FitListHandlers, choose: Choose): HTMLDivElement {
   const groups = list("groups");
-  for (const g of fit.groupRows) {
+  for (const g of fit.groupRows.filter((q) => !q.active)) { // (the chosen one is the head over the list)
     const id = `fitg:${g.name}`;
     const press = choose(() => h.row(id, "select"));
-    const row = rowOf(g.active, press);
+    const row = rowOf(false, press);
     row.title = t("Faces: {0}", g.faces);
     row.append(nameOf(g.name, (to) => h.rename(id, to), press), trash(() => h.row(id, "remove")));
     groups.appendChild(row);
@@ -205,16 +210,27 @@ export function fitLists(fit: FitData, h: FitListHandlers): HTMLDivElement {
   // a press on a row chooses it and shuts the list
   const choose = (press: () => void) => (): void => { shut(); press(); };
   const group = fit.groupRows.find((g) => g.active);
-  // the group is chosen from its drop down; under it, that group's surfaces and clearance
-  box.append(dropdown("groups", [nameOf(group?.name ?? "Choose a group", null)], groupList(fit, h, choose)));
-  if (group) box.append(...memberRows(fit, h), sectionTitle("Clearance"), clearanceDrop(fit, h, choose));
+  // the group is chosen from its drop down, whose head is the chosen group's own row; under it, that group's surfaces and clearance
+  const face: HTMLElement[] = [];
+  if (group) {
+    const id = `fitg:${group.name}`;
+    const name = nameOf(group.name, (to) => h.rename(id, to), () => (name.parentElement as HTMLElement).click());
+    face.push(name, trash(() => h.row(id, "remove")));
+  } else face.push(nameOf("Choose a group", null));
+  const drop = dropdown("groups", face, groupList(fit, h, choose));
+  const under = document.createElement("div"); // (all the rest, hidden while the groups are open)
+  under.dataset.fitrest = "1";
+  under.style.cssText = `display:flex;flex-direction:column;gap:${SPACE.close}`;
+  if (opened === "groups") under.style.display = "none";
+  box.append(drop, under);
+  if (group) under.append(...memberRows(fit, h), sectionTitle("Clearance"), clearanceDrop(fit, h, choose));
   for (const l of fit.lines) {
     const line = document.createElement("div");
     line.style.cssText = `display:flex;gap:${SPACE.row};font-size:${TEXT_SIZE.note}`;
     const a = document.createElement("span"); a.textContent = l.label; a.style.cssText = `flex:0 0 40%;color:${C.faded}`;
     const b = document.createElement("span"); b.textContent = l.value;
     line.append(a, b);
-    box.appendChild(line);
+    under.appendChild(line);
   }
   return box;
 }
