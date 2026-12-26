@@ -11383,3 +11383,7 @@ Prusa files (`in_3545`). Triangles with their three corners in a line made a clo
 ## Handoff 3136 — 2026-12-26
 
 `in_3574`: in an open sketch, a click (no Shift) on a face of a body off the sketch plane closes the sketch, selects the face and says so (`offSketchFace`, `interaction/control/pointer.ts`). Not while a drawing tool, operation or waiting action is in hand (the AI's choice). A face seen from inside, through the cross section's cut, does not count. **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** no tests or page checks.
+
+## Handoff 3137 — 2026-12-26
+
+`in_3556`: mended the four silent naming faults the stress test found (`facenames.mjs` face boxes and `^k` piece names, `splitfaces.mjs` piece counts, `faceExtend` in `interpreter.mjs`; three new refusal messages, translations not reviewed). Numbers and what is left are in `docs/roadmap.md`. Run: the stress test, the related test files (303 pass after the merge, 448 before it), typecheck, `check_i18n`, `check_words`, `check_docs`; no `npm test`, no page checks.
