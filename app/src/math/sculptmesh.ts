@@ -346,11 +346,12 @@ function relax(m: SculptMesh, verts: readonly number[], share: number): void {
 }
 
 /**
- * Each corner drawn toward one gentle curve laid through all of them: bumps wider than the neighbours' averaging reaches go, and the surface keeps its overall bend, so no flat place is made. Where the surface under the
- * brush turns too far to be one curve (round a sharp edge) nothing is done.
+ * Each corner drawn toward one gentle surface laid through all of them: bumps wider than the neighbours' averaging reaches go, and the surface keeps its overall bend, so no flat place is made. The surface may bend
+ * both ways (cubic): where a raised stroke runs beside a sunk one, a surface with one bend only pressed a corner into them. Where the surface under the brush turns too far to be one surface (round a sharp edge) nothing
+ * is done.
  */
 function fair(m: SculptMesh, verts: readonly number[], weight: readonly number[]): void {
-  if (verts.length < 12) return;
+  if (verts.length < 20) return;
   const normals = verts.map((v) => vertNormal(m, v)), mid: Point = [0, 0, 0], sum: Point = [0, 0, 0];
   let total = 0;
   verts.forEach((v, i) => { const p = pos(m, v), w = weight[i]!; for (let k = 0; k < 3; k++) { mid[k]! += p[k]! * w; sum[k]! += normals[i]![k]! * w; } total += w; });
@@ -359,18 +360,18 @@ function fair(m: SculptMesh, verts: readonly number[], weight: readonly number[]
   const u = unit(cross(Math.abs(n[2]) < 0.9 ? [0, 0, 1] : [0, 1, 0], n)), v = cross(n, u);
   const use = normals.map((x, i) => weight[i]! > 0 && dot(x, n) > 0.55);
   if (use.filter(Boolean).length < 0.8 * verts.length) return;
-  const rows = verts.map((c) => { const d = sub(pos(m, c), at), a = dot(d, u), b = dot(d, v); return { term: [1, a, b, a * a, a * b, b * b], h: dot(d, n) }; });
-  // (the best curve h = c0 + c1 a + c2 b + c3 a² + c4 ab + c5 b², by least squares)
-  const A = Array.from({ length: 6 }, () => new Array<number>(7).fill(0));
-  rows.forEach((r, i) => { if (!use[i]) return; for (let x = 0; x < 6; x++) { for (let y = 0; y < 6; y++) A[x]![y]! += weight[i]! * r.term[x]! * r.term[y]!; A[x]![6]! += weight[i]! * r.term[x]! * r.h; } });
-  for (let x = 0; x < 6; x++) {
+  const rows = verts.map((c) => { const d = sub(pos(m, c), at), a = dot(d, u), b = dot(d, v); return { term: [1, a, b, a * a, a * b, b * b, a * a * a, a * a * b, a * b * b, b * b * b], h: dot(d, n) }; });
+  // (the best h = a sum of the ten terms of a and b up to the third power, by least squares)
+  const A = Array.from({ length: 10 }, () => new Array<number>(11).fill(0));
+  rows.forEach((r, i) => { if (!use[i]) return; for (let x = 0; x < 10; x++) { for (let y = 0; y < 10; y++) A[x]![y]! += weight[i]! * r.term[x]! * r.term[y]!; A[x]![10]! += weight[i]! * r.term[x]! * r.h; } });
+  for (let x = 0; x < 10; x++) {
     let best = x;
-    for (let y = x + 1; y < 6; y++) if (Math.abs(A[y]![x]!) > Math.abs(A[best]![x]!)) best = y;
+    for (let y = x + 1; y < 10; y++) if (Math.abs(A[y]![x]!) > Math.abs(A[best]![x]!)) best = y;
     [A[x], A[best]] = [A[best]!, A[x]!];
     if (Math.abs(A[x]![x]!) < 1e-12) return;
-    for (let y = 0; y < 6; y++) if (y !== x) { const f = A[y]![x]! / A[x]![x]!; for (let k = x; k < 7; k++) A[y]![k]! -= f * A[x]![k]!; }
+    for (let y = 0; y < 10; y++) if (y !== x) { const f = A[y]![x]! / A[x]![x]!; for (let k = x; k < 11; k++) A[y]![k]! -= f * A[x]![k]!; }
   }
-  const curve = A.map((row, x) => row[6]! / row[x]!);
+  const curve = A.map((row, x) => row[10]! / row[x]!);
   verts.forEach((c, i) => {
     if (!use[i]) return;
     const by = weight[i]! * (rows[i]!.term.reduce((a, t, k) => a + t * curve[k]!, 0) - rows[i]!.h), p = pos(m, c);
@@ -501,8 +502,8 @@ export function dab(m: SculptMesh, brush: Brush, c: Point, radius: number, stren
   if (brush === "add" || brush === "sub") return lay(m, verts, c, radius, strength, sign, fine);
   const fall = verts.map((v) => { const t = length(sub(pos(m, v), c)) / radius; return Math.max(0, 1 - t * t) ** 2; });
   if (brush === "smooth") {
-    // (each touch goes over its place many times, the more the stronger the brush, at full weight well out from the middle: a ripple goes in a stroke or two)
-    const around = verts.map((v) => neighbours(m, v)), share = fall.map((f) => Math.sqrt(f) * Math.min(0.7, 0.25 + strength));
+    // (each touch goes over its place many times, the more the stronger the brush: a ripple goes in a stroke or two. It fades out softly to the rim: full weight far out left a corner there)
+    const around = verts.map((v) => neighbours(m, v)), share = fall.map((f) => f * Math.min(0.7, 0.25 + strength));
     for (let pass = Math.round(3 + 12 * strength); pass > 0; pass--) {
       const next = verts.map((v, i) => {
         const p = pos(m, v), near = around[i]!;
@@ -515,7 +516,7 @@ export function dab(m: SculptMesh, brush: Brush, c: Point, radius: number, stren
         put(m, v, p[0] + up[0] * by, p[1] + up[1] * by, p[2] + up[2] * by);
       });
     }
-    fair(m, verts, fall.map((f) => Math.sqrt(f) * Math.min(1, 1.4 * strength)));
+    fair(m, verts, fall.map((f) => f * Math.min(1, 1.4 * strength)));
     if (!m.up) { const over = (m.smoothed ??= { of: new Set<number>(), size: fine }); for (const v of verts) over.of.add(v); }
     return;
   }

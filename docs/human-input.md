@@ -15536,3 +15536,12 @@ Where the video trial is opened from (`q_photo_to_cad`); sent with a phone scree
 (The Part cutter.)
 
 > Also can we have it so that after apply cut, then the cut auto hides itself kind of like how sketches do after extrude? Also after you cut a part into pieces, you cannot delete individual pieces.
+
+## in_3666 — 2026-12-26 — directive
+
+> Okay that is pretty good, thank you! Now the smooth tool seems to pinch sometimes? it seems to create a corner when I smoothed between a added and subtracted brush stroke region
+
+## in_3667 — 2026-12-26 — directive
+(Sent while the above was being worked on: a screenshot of a sharp crease across a sculpted body, and the saved model, with no words.)
+
+> (screenshot and saved model)

@@ -11717,3 +11717,8 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 ## Handoff 3218 — 2026-12-26
 
 `in_3665`: an applied cut hides its lines (`sketchShown`, eye cleared on apply); a single piece can be deleted (`piecesToDrop` in `actions.ts`, `gone` on the split step, both kernels). **Run:** typecheck, node --check on the interpreter, check_docs, check_i18n. **Not run:** no tests; nothing tried in a browser.
+
+## Handoff 3219 — 2026-12-26
+
+`in_3666` (`dec_sculpt`): Smooth pinched between an added and a removed stroke. The cause was `fair()` in `sculptmesh.ts` (one-way quadratic, full weight to the rim); now cubic, with a softer falloff. Seen only in scratch replays. A very small Smooth brush over a steep step can still tighten it a little. **Run:** typecheck, check_layers, check_i18n, check_words, check_docs. **Not run:** no tests, no page check.
+
