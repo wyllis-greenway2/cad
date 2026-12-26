@@ -18,7 +18,10 @@ export const armedSolid = (shape: SolidShape): SolidState => ({ shape, typed: SO
 const planeOf = (s: AppState, t: Tool): Plane | null => { const p = sceneOf(s.session).parts[t.plane ?? worldRef("XY")]; return p?.kind === "plane" ? p : null; };
 export const hasHeight = (shape: SolidShape): boolean => SOLIDS[shape].fields.some((f) => f.role === "height");
 
-/** The sizes as they stand: typed, else from where the pointer is, else the shape's own default. */
+/** The size a solid has as soon as it is placed, until the pointer goes off from there or a number is typed (mm). */
+const START = 20;
+const reached = (x: number): number => (x > 0.5 ? x : START);
+/** The sizes as they stand: typed, else from where the pointer is, else the size it starts with. */
 export function sizesOf(pl: Plane, t: Tool): SolidSizes {
   const st = t.solid!, a = t.points[0], b = t.points[1] ?? t.cursor ?? a;
   const [ax, ay] = a ? localOf(pl, a) : [0, 0], [bx, by] = b ? localOf(pl, b) : [ax, ay];
@@ -28,11 +31,11 @@ export function sizesOf(pl: Plane, t: Tool): SolidSizes {
     const n = role === "sides" || role === "detail" ? Math.round(Number(text)) : typedLength(text);
     return n === null || !Number.isFinite(n) ? null : Math.abs(n);
   };
-  const reach = st.shape === "box" ? 0 : 2 * Math.hypot(bx - ax, by - ay);
+  const reach = st.shape === "box" ? 0 : reached(2 * Math.hypot(bx - ax, by - ay));
   const base = typed("base") ?? reach;
   return {
-    width: typed("width") ?? Math.abs(bx - ax), depth: typed("depth") ?? Math.abs(by - ay),
-    base, height: typed("height") ?? st.h ?? 0, top: typed("top") ?? 0, tube: typed("tube") ?? base / 4,
+    width: typed("width") ?? reached(Math.abs(bx - ax)), depth: typed("depth") ?? reached(Math.abs(by - ay)),
+    base, height: typed("height") ?? st.h ?? START, top: typed("top") ?? 0, tube: typed("tube") ?? base / 4,
     sides: typed("sides") ?? (st.shape === "pyramid" ? 4 : 6), detail: typed("detail") ?? 2,
   };
 }

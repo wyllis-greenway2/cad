@@ -3,7 +3,7 @@ id: dec_slash
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3686, in_3687, in_3688
+human_input: in_3686, in_3687, in_3699
 date: 2026-12-26
 depends_on:
 alternative_to:

@@ -15682,3 +15682,12 @@ Answering "Should Connect size connectors from the wall thickness automatically?
 (Split part's window.)
 
 > Okay on the auto splitter, can we have a button to preview cuts there too?
+
+## in_3698 — 2026-12-26 — directive
+
+> Fix the solid preview
+
+## in_3699 — 2026-12-26 — directive
+(With two screenshots and the saved model.) Speed, and pushing a round slashed face (`dec_slash`).
+
+> Run a slash check please. I already did and found a few things. It is a really cool tool thank you! But it is a bit slow, can we make it faster? Also if you pull the surfaces that are cylindrical, it sometimes makes full cylinders? is this normal? Maybe we just have it adjust the original slash plane position? see the file with undo ctrl z you'll see some made full cylinders and some didn't.
