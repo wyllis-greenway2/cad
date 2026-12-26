@@ -15334,6 +15334,35 @@ The whole idea of the scanner tool, asking for help to build it (`q_photo_to_cad
 
 ## in_3625 — 2026-12-26 — directive
 
+> can we have the sketch name drawn in the real world not show through bodies?
+
+## in_3626 — 2026-12-26 — directive
+(After trying the Part cutter.)
+
+> Okay it is pretty good, but there are a few bugs, so first off, lets polish the body cut tool itself before we use it in the auto splitter, because it should be built off that foundation. So when I first select the tool, it works properly and sketchesn auto on the sides of the faces of a cube, but then when I put the tool away and select again, it no longer auto planes on surfaces and sketches on them. Can we fix that?
+
+## in_3627 — 2026-12-26 — directive
+After the question about what more would smooth sculpting (`dec_sculpt`, `q_organic_shapes`).
+
+> The glossy finish is really nice to help see the part in the world. What does blender do? I know they have really good smoothing
+
+## in_3628 — 2026-12-26 — directive
+Answering "Should I build the Shift smoothing and the stronger Smooth brush?" (`dec_sculpt`, `q_organic_shapes`).
+
+> well lets not do key bindings yet, we will consider that later, for now lets just make a much stronger smooth brush
+
+## in_3629 — 2026-12-26 — directive
+Brainstorming the scanner's foundations and how data is captured (`q_photo_to_cad`).
+
+> Should we brainstorm what the foundational pieces of this system are and how they will fit together? For example it seems like in general having something that works outward in is important, because the definitions of the overall shape help inform the placement of all the dependent features. Also what about fundamental data collection methods? Like scanning video under what conditions? how much video and at what angles? Like for example, what if you had a carved panel resting on a table, and all a user did was point the video directly facing it, then took a flashlight and rotated that around at a steep angle to expose every possible shadow glare  mapping? That is an example of great shadow depth variation to expose the shape, but terrible examples of profile mapping because you only have one angle of the camera to the object? So it seems like there are at least two fundamental variables which is camera to object angle map exposure, and light to object angle map exposure? What else might there be? What are some really solid foundational bones you think we should establish before we get lost in the weeds fine tuning details and thresholds?
+
+## in_3630 — 2026-12-26 — directive
+Ease of use of scanning: no special equipment, finding the object, hands in the way, lighting (`q_photo_to_cad`).
+
+> Okay but we should also think about user ease of use. Most users don't have any special equipment, probably not even a flashlight. No turn table, no special background etc. So one problem that immediately stands out to me, is how can we even understand what the target object is? Should we at least require it to be on a flat hard surface like a table top? or maybe the opposite, maybe it needs to have a constantly changing background like for example they could walk around the house while holding an object in video so that the only constant is the object and the rest is clipped because of motion? Or maybe both those are stupid ideas and we should go based off focus and nearness to the camera? What about artifacts concessionally occluded the part like a hand holding a coffee mug? And without special equipment it seems like it would be pretty hard to isolate the light movement and the camera movement? What if we had a requirement that the scan was done in a really dark space? then it could use the front facing camera that is on the same side as the phone screen, maybe the phone screen itself could light the object? That seems like a kinda bad idea, but what about the idea in general that there is a light source following the camera? is that better or worse for mapping?
+
+## in_3631 — 2026-12-26 — directive
+
 (to: try the doctor in the app, run a testing session for the mesh and import tests, then look at the high-quality exports refused at import)
 
 > yes, try it in the app and run the tests, but only run targeted tests, our full unit test takes forever, then do 3

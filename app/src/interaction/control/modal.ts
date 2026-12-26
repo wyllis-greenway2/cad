@@ -1,5 +1,5 @@
 // Tools and operations that take typing: starting them, typed keys, finishing, cancelling; and the edits that do not depend on the pointer (delete, undo, relations).
-import { cutterEnter, startCutting } from "./cutter.ts";
+import { cutterEnter, takeCutter } from "./cutter.ts";
 import { openSplitScreen } from "../splitscreen.ts";
 import { fitAct, pullDone, typedDone, type FitChange } from "../fits.ts";
 import { initialClick } from "../selection.ts";
@@ -174,7 +174,7 @@ function beginTool(s0: AppState, kind: ToolKind, now: number, over: Ref | null =
   const fill = model === "wheel" ? fillOf(s) : null;
   if (fill) return { ...s, tool: { ...make(), plane: worldRef("XY"), points: [fill.center], cursor: fill.center, sized: true, fill, model: { ...armModel("wheel").model!, typed: [lengthTypedText(Math.round(2 * fill.radius * 100) / 100), ...armModel("wheel").model!.typed.slice(1)], focus: true } }, op: null, menu: null }; // (a round object is selected: the wheel fills it, `dec_hub_spoke`)
   // a drawing tool begun with something of one sketch selected enters that sketch and goes on in it (`in_2021`, `in_2022`): the sketch is opened as its pencil opens it, and the tool is on its plane
-  if (String(kind) === "cutter") return s.partCut?.lines.length ? cutterEnter(s) : startCutting(s); // (the Part cutter: the Line tool from face to face; taken up again, it cuts)
+  if (String(kind) === "cutter") return takeCutter(s); // (the Part cutter: the Line tool from face to face)
   const into = !model && !cam && kind !== "gear" && !s.op && !s.repeat ? otherSketch(s) : null;
   if (into) { const opened = doSketchEdit({ ...s, tool: null }, into.id, now); if (opened.sketchOn?.edit) return { ...opened, tool: { ...make(), plane: opened.sketchOn.ref }, op: null, menu: null }; }
   // a sketch opened again stays open when a drawing tool is armed: the tool is on its plane, and what is drawn belongs to it (`in_2616`)

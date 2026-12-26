@@ -98,7 +98,7 @@ import { fillBooleanBoxes } from "./interaction/control/select.ts";
 import { pasteBodiesPlan, armTextTool, doApply, cutGone } from "./interaction/control/modal.ts";
 import { frozenCopy, frozenRepeat, independentOfLast, whyNoIndependent } from "./interaction/frozencopy.ts";
 import { projector, position, basis, frame as frameCamera, standardView } from "./interaction/camera.ts";
-import { candidatesAt } from "./interaction/picking.ts";
+import { candidatesAt, visibleFrom } from "./interaction/picking.ts";
 import { createAsyncKernel } from "./kernel-async.ts";
 import { isMemoryError } from "./shared/toobig.mjs";
 import { createWarmer } from "./sections-warm.ts";
@@ -3369,7 +3369,7 @@ function drawFrame(now: number) {
     if (bubbles.update([...f.annotations, ...holeNotes(), ...(actRow ? acts : [])], (p, a) => { if (a?.act && actRow) return [actRow[0] + 13 + a.act.row * 30, actRow[1] + 13]; const q = project(p); return [q[0] + page.left, q[1] + page.top]; }, f.flash, f.avoid, inFront)) sliding = true; // (a bubble still sliding to its place: another frame)
     { const sc = scene(state.session); if (namedOf !== sc) { namedOf = sc; named = namedSketches(sc); }
       const pj = projector(state.cam, size.w, size.h).project;
-      sketchNames.update(dctx.open || f.operating ? [] : placeSketchNames(named, basis(state.cam), (p) => pj(p) as [number, number] | null, f.sketchFocus).map((n) => ({ ...n, open: n.id === f.sketchId, picked: n.id === f.sketchFocus })), [...bubbles.shownRects(), ...chips.flatMap((c) => c.rect() ?? [])].map((r) => [r.left, r.top, r.right, r.bottom] as const)); } // (after the numbers: a name does not lie on one)
+      sketchNames.update(dctx.open || f.operating ? [] : placeSketchNames(named, basis(state.cam), (p) => pj(p) as [number, number] | null, f.sketchFocus).filter((n) => sketchNames.typing(n.id) || n.spots.every((p) => visibleFrom(sc, projector(state.cam, size.w, size.h).view(0, 0), p))) /* (a name behind a body is not drawn through it) */.map((n) => ({ ...n, open: n.id === f.sketchId, picked: n.id === f.sketchFocus })), [...bubbles.shownRects(), ...chips.flatMap((c) => c.rect() ?? [])].map((r) => [r.left, r.top, r.right, r.bottom] as const)); } // (after the numbers: a name does not lie on one)
     view.setNotes(f.annotations.flatMap((a) => a.lines), f.annotations.flatMap((a) => a.dashed ?? []), state.cam.distance * 0.012);
     { // the Measure tab with two overlapping bodies selected asks the kernel for the volume they share, once; the answer is drawn when it comes (`dec_measure_report`, `in_622`)
       const sc = scene(state.session);

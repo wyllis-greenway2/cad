@@ -11559,3 +11559,25 @@ The file doctor's button and offer on mesh bodies up to 12,000 triangles (`in_36
 
 `in_3624`: the scanner idea recorded; the AI's proposed design is in `q_photo_to_cad` (unreviewed, nothing built). No code changed. Next: the human says whether to start with the scored test set. Run: `check_docs` only.
 
+
+## Handoff 3180 — 2026-12-26
+
+`in_3625`: a sketch name is not shown while a body stands before any of three places along it (it is a page element, so it is hidden whole, not clipped); one being typed over stays. **Run:** typecheck, check_docs. **Not run:** no tests or browser.
+
+## Handoff 3181 — 2026-12-26
+
+`in_3626`: the Part cutter taken up again after being put away tried to cut, or tied the next line to the last one's end, so it no longer drew on whichever face was clicked. Now it takes the pen up free; only lines joined to the last one are cut; the body is chosen by where the lines are. Found by reading, **not run**. **Run:** typecheck, layers, check_i18n, check_docs.
+
+## Handoff 3182 — 2026-12-26
+
+`in_3628` (`dec_sculpt`, `q_organic_shapes`): much stronger Smooth brush (3 to 15 passes a touch by Strength). No key bindings, by their choice. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.
+
+## Handoff 3183 — 2026-12-26
+
+`in_3629`: scanner foundations and capture brainstormed, noted in `q_photo_to_cad` (unreviewed). No code changed. Next: the human's photos of a panel under a moving light, or the scored test set. Run: `check_docs` only.
+
+## Handoff 3184 — 2026-12-26
+
+`in_3630`: capture without equipment brainstormed, noted in `q_photo_to_cad` (unreviewed). No code changed. Run: `check_docs` only.
+
+

@@ -384,16 +384,20 @@ export function dab(m: SculptMesh, brush: Brush, c: Point, radius: number, stren
   if (!verts.length) return;
   const fall = verts.map((v) => { const t = length(sub(pos(m, v), c)) / radius; return Math.max(0, 1 - t * t) ** (brush === "add" || brush === "sub" ? 1.5 : 2); }); // (pushing: a rounder dome)
   if (brush === "smooth") {
-    const next = verts.map((v, i) => {
-      const around = neighbours(m, v), s = fall[i]! * Math.min(1, strength * 1.5), p = pos(m, v);
-      return p.map((x, k) => x + s * (around.reduce((a, u) => a + m.P[3 * u + k]!, 0) / around.length - x)) as Point;
-    });
-    const up = m.up;
-    verts.forEach((v, i) => {
-      if (!up) return put(m, v, ...next[i]!);
-      const p = pos(m, v), by = dot(sub(next[i]!, p), up);
-      put(m, v, p[0] + up[0] * by, p[1] + up[1] * by, p[2] + up[2] * by);
-    });
+    // (each touch goes over its place many times, the more the stronger the brush, at full weight well out from the middle: a ripple goes in a stroke or two)
+    const around = verts.map((v) => neighbours(m, v)), share = fall.map((f) => Math.sqrt(f) * Math.min(0.7, 0.25 + strength));
+    for (let pass = Math.round(3 + 12 * strength); pass > 0; pass--) {
+      const next = verts.map((v, i) => {
+        const p = pos(m, v), near = around[i]!;
+        return p.map((x, k) => x + share[i]! * (near.reduce((a, u) => a + m.P[3 * u + k]!, 0) / near.length - x)) as Point;
+      });
+      const up = m.up;
+      verts.forEach((v, i) => {
+        if (!up) return put(m, v, ...next[i]!);
+        const p = pos(m, v), by = dot(sub(next[i]!, p), up);
+        put(m, v, p[0] + up[0] * by, p[1] + up[1] * by, p[2] + up[2] * by);
+      });
+    }
     return;
   }
   const n: Point = [0, 0, 0], mid: Point = [0, 0, 0];

@@ -144,3 +144,18 @@ test("an unchanged place is taken twice the margin, so nothing of it is left in 
   assert.ok(Math.abs(t.scrape.to.vertices[11]! - 2 * MARGIN) < 1e-5);
   assert.equal(t.scrape.to.vertices[14], 2);
 });
+
+test("one touch of the smooth brush takes most of a ripple out", () => {
+  const n = 20, v: number[] = [], t: number[] = [];
+  for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) v.push(i, j, i > 0 && i < n && j > 0 && j < n ? ((i + j) % 4 < 2 ? 0.3 : -0.3) : 0);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i; t.push(a, a + 1, a + n + 2, a, a + n + 2, a + n + 1); }
+  const m = sculptMesh(v, t);
+  m.up = [0, 0, 1];
+  beginStroke(m);
+  dab(m, "smooth", [10, 10, 0], 6, 0.5, "medium");
+  endStroke(m);
+  const out = buffers(m).vertices;
+  let worst = 0;
+  for (let i = 0; i < out.length; i += 3) if (Math.hypot(out[i]! - 10, out[i + 1]! - 10) < 2) worst = Math.max(worst, Math.abs(out[i + 2]!));
+  assert.ok(worst < 0.1);
+});

@@ -3,7 +3,7 @@ id: dec_part_cutter
 kind: decision
 status: accepted
 origin: human
-human_input: in_3543, in_3558, in_3559, in_3570, in_3599, in_3600
+human_input: in_3543, in_3558, in_3559, in_3570, in_3599, in_3600, in_3626
 date: 2026-12-25
 depends_on:
   - dec_split_screen: the splitter draws its cuts with the same tool, and the cut's going straight through was chosen there
@@ -15,7 +15,7 @@ The human's: a tool of its own with a scissors icon, with the body operations, p
 
 **The sketcher's own tools on flat faces** (`in_3599`, `in_3600`): the sketching engine is not made non-planar; where the cutter draws on a flat face it uses the sketcher whole, one face's plane after another. Curved faces come later.
 
-As built, never run: **Shape, Part cutter** puts the Line tool in hand on the part's faces. Each segment is a line of an ordinary sketch on that face (snapping, typed length, constraints, dragging as in any sketch); the next starts at the end of the last; to go round to another face, click the shared edge first. Escape puts the line down (to drag or constrain; picking Line takes it up again), Escape again gives the cutter up and the lines stay. Enter, or picking the Part cutter again, cuts and hides those sketches: lines in one plane cut straight through from that face (open ends run on past the part); lines on several faces must close into a loop, and the cut is stretched across it. The splitter's **Draw cuts** still has its own dot-to-dot drawing (`drawcut.ts`), which draws on curved surfaces too.
+As built, never run: **Shape, Part cutter** puts the Line tool in hand on the part's faces. Each segment is a line of an ordinary sketch on that face (snapping, typed length, constraints, dragging as in any sketch); the next starts at the end of the last; to go round to another face, click the shared edge first. Escape puts the line down (to drag or constrain), Escape again gives the cutter up and the lines stay. Picking the Part cutter (or Line) after putting it down takes the pen up again, free to begin on any face (`in_3626`). Enter, or picking the Part cutter while its pen is in hand, cuts along the last line drawn and all that join it, and hides those sketches: lines in one plane cut straight through from that face (open ends run on past the part); lines on several faces must close into a loop, and the cut is stretched across it. The splitter's **Draw cuts** still has its own dot-to-dot drawing (`drawcut.ts`), which draws on curved surfaces too.
 
 The AI's own, not reviewed: the above beyond the first paragraph; the cut keeps numbers, so editing a sketch afterwards does not move a cut already made; on curved faces the Part cutter cannot draw for now, which it could before.
 

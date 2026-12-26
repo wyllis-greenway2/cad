@@ -8,7 +8,7 @@ import type { Vec3 } from "../math/vec.ts";
 
 export interface SketchNamed { id: string; name: string; u: Vec3; v: Vec3; pts: Vec3[] }
 /** A name on the page: the CSS matrix of its plane at the middle of its top edge, one unit a pixel where the plane faces the eye. */
-export interface SketchNamePlaced { id: string; name: string; matrix: [number, number, number, number, number, number]; grey: boolean }
+export interface SketchNamePlaced { id: string; name: string; matrix: [number, number, number, number, number, number]; grey: boolean; /** places of the model along the word, for what stands before it */ spots: Vec3[] }
 
 /** The sketches in view, each with the points of its lines and the two ways of its plane. */
 export function namedSketches(s: Scene): SketchNamed[] {
@@ -80,7 +80,9 @@ export function placeSketchNames(list: readonly SketchNamed[], view: { forward: 
     if (!o || !x || !y) continue;
     const m: SketchNamePlaced["matrix"] = [(x[0] - o[0]) / 20, (x[1] - o[1]) / 20, (y[0] - o[0]) / 20, (y[1] - o[1]) / 20, o[0], o[1]];
     if (Math.abs(m[0] * m[3] - m[1] * m[2]) < 0.2) continue;
-    out.push({ id: k.id, name: k.name, matrix: m, grey: focus !== k.id });
+    // three places along the word, at its own height, to ask whether a body stands before it (the width of a letter is about 8 pixels)
+    const half = k.name.length * 4 * px, row = sub(at, scale(up, 11 * px));
+    out.push({ id: k.id, name: k.name, matrix: m, grey: focus !== k.id, spots: [add(row, scale(right, -half)), row, add(row, scale(right, half))] });
   }
   return out;
 }

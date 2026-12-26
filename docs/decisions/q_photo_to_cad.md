@@ -82,3 +82,24 @@ That rule measures how far things move, not whether they are likely true: it mad
 **Order proposed:** the scored test set; the rule of 5 on flat parts; learned units for panels, with clean outlines; depth from one
 picture (marked as guessed); video of turned and pulled parts (a mug); free organic shapes last (a cat stays line art).
 
+## Foundations and capture, brainstormed (`in_3629`; the AI's answer, not decided)
+
+**Bones:** (1) captures kept as they were, each with where the camera and light were; (2) one scale and one frame of reference for the
+object; (3) one model, large to small, each value marked measured (with its error), inferred, guessed or set by the person; (4) one judge:
+draw the model as each capture would see it and compare; (5) a map of what was seen well, so the app can ask for more; (6) methods
+(outline, inner edges, changing light, moving camera) add evidence to the same model. Outline first, then inner features, then a second
+pass in which the details may correct the frame.
+
+**Capture variables:** camera direction, light direction, scale, distance and sharpness, the surface (matt, shiny, clear, painted),
+background contrast, lens, exposure and focus held fixed, and whether the camera or the object moves. Change one thing at a time.
+
+**Recipes to try (numbers are starting guesses):** flat part, one photo straight on, lit from behind if possible; relief, camera still,
+low light from 8 to 12 directions, plus one or two angled photos to fix the depth; solid, circle it at 2 or 3 heights in still light.
+
+## Capture with a bare phone (`in_3630`; the AI's answer, not decided)
+
+Require no equipment; anything extra only improves. The person taps the object; what moves as one with the tap belongs to it. A table is
+asked for, not required (it gives a ground plane and up). Each pixel is object, not object or **hidden** (a hand): hidden says nothing.
+A sheet of paper or a typed size gives scale. A light that follows the camera is consistent but nearly shadowless: poor for relief, so
+the torch is off by default; window light from the side helps. The screen as a light in the dark is dropped.
+
