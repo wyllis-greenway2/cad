@@ -15106,3 +15106,8 @@ With two screenshots of the Fastener tool on a box with one sculpted face (`dec_
 Answering "Should I merge all of these into `claude/exciting-ptolemy-rdfums`?" (Sculpt reopened after moving faces, View Mesh triangles, edges kept on a sculpted face, `dec_sculpt`, `q_organic_shapes`; none had been run).
 
 > Merge into main line
+
+## in_3580 — 2026-12-26 — directive
+Answering "Should I extend the stress test to revolves, sweeps, lofts and patterns next?"
+
+> Why dont you try testing less quantity and more variety? different shapes, different operations, try doing some of it in the actual app, try modifying the part after, messing with history, try doing things users would do.
