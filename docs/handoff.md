@@ -11524,4 +11524,9 @@ The file doctor's button and offer on mesh bodies up to 12,000 triangles (`in_36
 
 ## Handoff 3171 — 2026-12-26
 
-`in_3617`: `rest()` in `ui/fitlist.ts` emptied the column's `display`, so Done moved under the press. Not tried in a page, no tests. Checked: typecheck, words, layers, docs.
+`in_3617`: `prototypes/enhance-repeats/` is now a three-step guided flow (its README). Nothing in app/ changed.
+
+
+## Handoff 3172 — 2026-12-26
+
+`in_3618`: `rest()` in `ui/fitlist.ts` emptied the column's `display`, so Done moved under the press. Not tried in a page, no tests. Checked: typecheck, words, layers, docs.

@@ -15292,7 +15292,13 @@ Answering "Build both fixes?" (strokes that build to one even height, and light 
 
 > Build both fixes
 
-## in_3617 — 2026-12-26 — directive
+## in_3617 — 2026-12-26 — approval
+Answering "Should I build the guided flow into the prototype?" (`dec_scan_repeat`).
+
+> Build the guided flow
+
+
+## in_3618 — 2026-12-26 — directive
 Surface clearance: the Done button changes width on the first press and needs a second one.
 
 > Done seems full width, then clicked drops to small width, then clicks again and the menu goes away?
