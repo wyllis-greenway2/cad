@@ -128,7 +128,7 @@ export function planCut(s: AppState): Plan | string {
     const used = seams[at]!, from = plan.sheets.length, first = plan.strokes.length;
     // the earlier cuts it ends on, or points at: it goes only as far as them
     const stops = made.filter((m) => freeEnds(used).some(([end, next]) => drawnSheets[m.seam]!.some((q) => onSheet(end, q)) || runsTo(end, normalize(sub(end, next)), m.sheets, box)));
-    const close = (): void => {
+    const close = (rim: Vec3[][] = []): void => { // (`rim`: shown round the cut and nothing else)
       if (stops.length) {
         // points along the lines drawn: the kernel cuts the pieces these are on, and no other, however the earlier cut lies
         const along = used.flatMap((k) => every[k]!.slice(1).flatMap((q, i) => [0.125, 0.375, 0.625, 0.875].map((f) => add(every[k]![i]!, scale(sub(q, every[k]![i]!), f)))));
@@ -141,6 +141,7 @@ export function planCut(s: AppState): Plan | string {
         plan.sheets.push(...shown);
       }
       made.push({ seam: at, sheets: plan.sheets.slice(from) });
+      plan.sheets.push(...rim);
       const mine = used.map((k) => all[k]!.ref);
       plan.seams.push({ key: mine[0]!, lines: mine, sheets: plan.sheets.slice(from) });
     };
@@ -204,17 +205,23 @@ export function planCut(s: AppState): Plan | string {
     });
     const n = normalize(loop.reduce((a, p, i) => add(a, cross(sub(p, middle), sub(loop[(i + 1) % loop.length]!, middle))), [0, 0, 0] as Vec3));
     const plain = pts.every((p) => Math.abs(dot(sub(p, middle), n)) < 0.05);
+    // a loop's surface is inside the part, where it is not seen: it is shown standing out of the faces all the way round
+    const rim = pts.flatMap((p, k): Vec3[][] => {
+      const m = (k + 1) % pts.length, q = pts[m]!, out = (j: number): Vec3 => add(pts[j]!, scale(sub(loop[j]!, pts[j]!), margin / 0.6));
+      const a = out(k), b = out(m), up = normalize(cross(sub(q, p), sub(a, p)));
+      return Math.abs(dot(sub(b, p), up)) < 0.05 ? [[p, q, b, a]] : [[p, q, b], [p, b, a]];
+    });
     if (plain) {
-      sheet(pts.length > 2 ? pts.map((p) => add(p, scale(normalize(sub(p, middle)), margin))) : pts);
+      sheet(pts);
       plan.strokes.push({ d: into, p: pts.map(near), c: true, loop: loop.map(near), n });
-      close();
+      close(rim);
       continue;
     }
     const spanned = spanLoop(pts, flats);
     merged(spanned).forEach(sheet);
     const hem = pts.flatMap((p, k) => { const m = (k + 1) % pts.length; return [[p, pts[m]!, loop[m]!], [p, loop[m]!, loop[k]!]]; }).filter((t) => Math.hypot(...cross(sub(t[1]!, t[0]!), sub(t[2]!, t[0]!))) > 1e-3);
     plan.strokes.push({ d: into, p: pts.map(near), c: true, faces: [...spanned, ...hem].map((f) => f.map(near)) });
-    close();
+    close(rim);
   }
   return plan;
 }

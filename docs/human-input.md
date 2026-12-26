@@ -15508,3 +15508,8 @@ The scan capture page on a phone (`q_photo_to_cad`).
 The video trial goes into the app, tried on the owner's own dev server (`q_photo_to_cad`).
 
 > it makes me signin, can we just prototype directly in the app so I can try it with my localhost setup?
+
+## in_3660 — 2026-12-26 — directive
+(The Part cutter.)
+
+> After I first complete a loop sketch the plane seems to either go away or stop at the surface instead of extending in space a bit
