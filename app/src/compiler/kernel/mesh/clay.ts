@@ -21,6 +21,30 @@ function withoutDust(solid: Manifold): Manifold {
   return made;
 }
 
+/** Each side of the body's box that has been drawn in since it was sculpted: the way into what is kept, and how far along that way the new side is. */
+function cutBack(was?: Box, now?: Box): { normal: Vec; at: number }[] {
+  const out: { normal: Vec; at: number }[] = [];
+  if (was && now) for (let k = 0; k < 3; k++) for (const side of [1, -1]) {
+    const at = side > 0 ? now.max[k]! : now.min[k]!, old = side > 0 ? was.max[k]! : was.min[k]!;
+    if (side * (old - at) <= 1e-3) continue;
+    const normal: Vec = [0, 0, 0];
+    normal[k] = -side;
+    out.push({ normal, at: -side * at });
+  }
+  return out;
+}
+
+/** A sculpted surface sliced where the body has been cut back: what is left of it keeps its triangles. */
+function sliced(sheet: Sheet, cuts: readonly { normal: Vec; at: number }[], op: string, surfaces: Surfaces): Sheet {
+  let solid = solidFrom(sheet, { kind: "mesh", op }, surfaces);
+  for (const c of cuts) { const kept = solid.trimByPlane(c.normal, c.at); solid.delete(); solid = kept; }
+  const m = solid.getMesh(), np = m.numProp, vertices = new Float32Array((m.vertProperties.length / np) * 3);
+  for (let i = 0; i < vertices.length / 3; i++) for (let k = 0; k < 3; k++) vertices[3 * i + k] = m.vertProperties[np * i + k]!;
+  const triangles = Uint32Array.from(m.triVerts);
+  solid.delete();
+  return { vertices, triangles };
+}
+
 /**
  * The sculpted surface itself as the body, where the body is still the one that was sculpted: nothing is added to or scraped from anything, so no shred, hole or step can come of putting them together. Each triangle that
  * was never brushed is still a part of its exact face, and is picked and pushed as before; the rest are the sculpted surface. Null when the body has been changed since (a hole drilled, a corner cut).
@@ -115,21 +139,17 @@ export function clayed(body: Manifold, data: string, op: string, surfaces: Surfa
     two = { vertices: moveClay(two.vertices, [m]), triangles: two.triangles };
     if (box) box = moveBox(box, m) as Box;
   }
-  const whole = itself(body, one, two, op, surfaces);
+  let whole = itself(body, one, two, op, surfaces);
+  // (a face pushed in since: the sculpted surface is sliced there and is still the body. Put together from the exact body and the clay, its flat places came out in long slivers with ragged rims)
+  const cuts = cutBack(box, now);
+  if (!whole && cuts.length) whole = itself(body, sliced(one, cuts, op, surfaces), sliced(two, cuts, op, surfaces), op, surfaces);
   if (whole) { body.delete(); return whole; }
   const tools = sheath(first, is);
   const solid = (m: Sheet, own: boolean): Manifold => solidFrom({ vertices: moveClay(m.vertices, going), triangles: m.triangles }, { kind: "mesh", op, soft: true, ...(own ? { own } : {}) }, surfaces);
   const difference = (of: Manifold, less: Manifold): Manifold => { const d = of.subtract(less); of.delete(); less.delete(); return withoutDust(d); };
   const cut = difference(solid(tools.scrape.from, false), solid(tools.scrape.to, true));
   let add = difference(solid(tools.add.to, true), solid(tools.add.from, false));
-  if (box && now) for (let k = 0; k < 3; k++) for (const side of [1, -1]) {
-    const at = side > 0 ? now.max[k]! : now.min[k]!, old = side > 0 ? box.max[k]! : box.min[k]!;
-    if (side * (old - at) <= 1e-3) continue;
-    const normal: Vec = [0, 0, 0];
-    normal[k] = -side;
-    const kept = add.trimByPlane(normal, -side * at);
-    add.delete(); add = kept;
-  }
+  for (const c of cuts) { const kept = add.trimByPlane(c.normal, c.at); add.delete(); add = kept; }
   add = withoutDust(add);
   const less = body.subtract(cut);
   let made = less.add(add);

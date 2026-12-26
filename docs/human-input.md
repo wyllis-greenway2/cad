@@ -15619,3 +15619,9 @@ Answering "Want me to try the new brushes before you do?"
 (asked where other test parts could come from; choosing to make them here with other mesh tools)
 
 > Make files here
+
+## in_3682 — 2026-12-26 — directive
+(With screenshots before and after a push of the top face on a sculpted block, and the saved model.)
+
+> Can you see what happened here? you can ctrl z ctrl y in the file to see, after dragging the top surface down, it seemed to create a bunch of splintered surfaces on the flat areas of this mesh?
+
