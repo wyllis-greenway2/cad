@@ -22,6 +22,8 @@ export interface SculptMesh {
   journal: Journal | null;
   /** the last dab wanted more triangles than the cap allows */
   capped: boolean;
+  /** the corners this stroke pushed, to be polished when it ends */
+  touched?: Set<number>;
   /** for the sheet of a face: the way out of the face */
   up?: Point;
 }
@@ -77,6 +79,7 @@ function addVert(m: SculptMesh, p: Point): number {
 }
 
 export function beginStroke(m: SculptMesh): void {
+  m.touched = new Set();
   m.journal = { P: new Map(), V: new Map(), T: new Map(), nV: m.vt.length, nT: m.T.length / 3, freeV: m.freeV.slice(), freeT: m.freeT.slice(), live: m.live };
 }
 export function endStroke(m: SculptMesh): Journal | null { const j = m.journal; m.journal = null; return j; }
@@ -226,7 +229,7 @@ function join(m: SculptMesh, a: number, b: number, longest: number): boolean {
 }
 
 /** Fit the triangles under the brush to it: `fine` is the finest edge (bent places), a flat place keeps edges up to a third of the brush. Returns the triangles reached. */
-function fit(m: SculptMesh, c: Point, r: number, fine: number, cap: number): Set<number> {
+function fit(m: SculptMesh, c: Point, r: number, fine: number, cap: number, all = false): Set<number> {
   const near = reached(m, c, r), wide = Math.max(fine * 4 / 3, r / 3);
   m.capped = false;
   for (let round = 0; round < 24; round++) {
@@ -240,7 +243,7 @@ function fit(m: SculptMesh, c: Point, r: number, fine: number, cap: number): Set
         seen.add(key);
         const l = dist(m, a, b);
         if (l <= fine * 4 / 3) continue;
-        if (l <= wide) { // (only a bent place goes finer; a sharp corner is not a bend)
+        if (!all && l <= wide) { // (only a bent place goes finer; a sharp corner is not a bend. A pushing brush makes the triangles even first: what it pushes is about to be bent)
           const both = m.vt[a]!.filter((x) => m.vt[b]!.includes(x));
           const bend = both.length === 2 ? dot(triNormal(m, both[0]!), triNormal(m, both[1]!)) : 1;
           if (bend > BENT || bend < CREASE) continue;
@@ -275,7 +278,7 @@ function fit(m: SculptMesh, c: Point, r: number, fine: number, cap: number): Set
       const flat = spreadAt(m, v) > FLAT;
       for (const u of neighbours(m, v)) {
         const l = dist(m, v, u);
-        if (l < fine * 0.4 && join(m, v, u, wide)) break;
+        if (l < fine * (all ? 0.6 : 0.4) && join(m, v, u, wide)) break;
         if (flat && l < wide * 0.3 && spreadAt(m, u) > FLAT && join(m, v, u, wide)) break;
       }
     }
@@ -303,7 +306,6 @@ function even(m: SculptMesh, verts: readonly number[], weight: readonly number[]
     const k = pass % 2 ? -0.63 : 0.6;
     const next = verts.map((v, i) => {
       const p = pos(m, v);
-      if (creased(m, v)) return p;
       const around = neighbours(m, v), d: Point = [-p[0], -p[1], -p[2]];
       for (const u of around) { d[0] += m.P[3 * u]! / around.length; d[1] += m.P[3 * u + 1]! / around.length; d[2] += m.P[3 * u + 2]! / around.length; }
       const s = k * Math.min(1, 2.5 * weight[i]!), up = m.up, along = up ? dot(d, up) : 0;
@@ -313,6 +315,33 @@ function even(m: SculptMesh, verts: readonly number[], weight: readonly number[]
   }
 }
 
+/** Each corner drawn toward the middle of its neighbours by `share` of its weight: what takes out the grain. */
+function soften(m: SculptMesh, verts: readonly number[], weight: readonly number[], share: number): void {
+  const next = verts.map((v, i) => {
+    const p = pos(m, v), around = neighbours(m, v), d: Point = [-p[0], -p[1], -p[2]];
+    for (const u of around) { d[0] += m.P[3 * u]! / around.length; d[1] += m.P[3 * u + 1]! / around.length; d[2] += m.P[3 * u + 2]! / around.length; }
+    const s = share * weight[i]!, up = m.up, along = up ? dot(d, up) : 0;
+    return (up ? [p[0] + up[0] * along * s, p[1] + up[1] * along * s, p[2] + up[2] * along * s] : [p[0] + d[0] * s, p[1] + d[1] * s, p[2] + d[2] * s]) as Point;
+  });
+  verts.forEach((v, i) => put(m, v, ...next[i]!));
+}
+
+/** The way out at each corner, averaged with its neighbours' a few times over: round an edge it turns gradually, and a small bump does not point its own way and grow. */
+function ways(m: SculptMesh, verts: readonly number[]): Point[] {
+  let at = new Map(verts.map((v) => [v, vertNormal(m, v)]));
+  const around = new Map(verts.map((v) => [v, neighbours(m, v).filter((u) => at.has(u))]));
+  for (let pass = 0; pass < 6; pass++) at = new Map(verts.map((v) => { const n = at.get(v)!; return [v, unit(around.get(v)!.reduce((a, u) => { const q = at.get(u)!; return [a[0] + q[0], a[1] + q[1], a[2] + q[2]] as Point; }, n))]; }));
+  return verts.map((v) => at.get(v)!);
+}
+
+/** The end of a stroke: what it pushed is evened once more, all together, so the marks of the single touches do not show. */
+export function polish(m: SculptMesh): void {
+  const verts = [...(m.touched ?? [])].filter((v) => m.vt[v]?.length && !rim(m, v));
+  m.touched = new Set();
+  if (!verts.length) return;
+  even(m, verts, verts.map(() => 0.4), 4);
+}
+
 /** How far apart the touches of a stroke are, as a share of the brush's radius: by the way gone and not by the speed, so a slow drag piles up no higher than a quick one. */
 export const DAB_SPACING = 0.2;
 
@@ -320,7 +349,7 @@ export const DAB_SPACING = 0.2;
 export function dab(m: SculptMesh, brush: Brush, c: Point, radius: number, strength: number, detail: Detail, cap = MAX_SCULPT_TRIANGLES): void {
   const { over, floor } = DETAIL[detail];
   const fine = Math.max(floor, radius / over);
-  const near = fit(m, c, radius, fine, cap);
+  const near = fit(m, c, radius, fine, cap, brush === "add" || brush === "sub");
   const set = new Set<number>();
   for (const t of near) for (const v of corners(m, t)) if (length(sub(pos(m, v), c)) < radius) set.add(v);
   const verts = [...set].filter((v) => !rim(m, v));
@@ -344,14 +373,17 @@ export function dab(m: SculptMesh, brush: Brush, c: Point, radius: number, stren
   verts.forEach((v, i) => { const q = vertNormal(m, v), p = pos(m, v), w = fall[i]!; for (let k = 0; k < 3; k++) { n[k]! += q[k]! * w; mid[k]! += p[k]! * w; } weight += w; });
   const way = m.up ?? unit(n), centre = mid.map((x) => x / (weight || 1)) as Point;
   // (on a whole body each corner is pushed its own way out, so a layer goes on, or comes off, evenly round an edge; a face's sheet moves only off its face)
-  const out = m.up || brush === "flat" ? null : verts.map((v) => vertNormal(m, v));
+  const out = m.up || brush === "flat" ? null : ways(m, verts);
   verts.forEach((v, i) => {
     const p = pos(m, v), toward = out ? out[i]! : way;
-    const by = brush === "flat" ? -strength * fall[i]! * dot(sub(p, centre), way) : (brush === "add" ? 1 : -1) * strength * radius * 0.15 * fall[i]!;
+    const by = brush === "flat" ? -strength * fall[i]! * dot(sub(p, centre), way) : (brush === "add" ? 1 : -1) * strength * radius * 0.11 * fall[i]!;
     put(m, v, p[0] + toward[0] * by, p[1] + toward[1] * by, p[2] + toward[2] * by);
   });
   relax(m, verts, 0.5);
-  if (brush !== "flat") even(m, verts, fall, 2);
+  if (brush === "flat") return;
+  soften(m, verts, fall, 0.45);
+  even(m, verts, fall, 3);
+  verts.forEach((v, i) => { if (fall[i]! > 0.2) m.touched?.add(v); });
 }
 
 /** Where a line of sight (from `eye` along the unit `dir`) first meets the surface from outside. */

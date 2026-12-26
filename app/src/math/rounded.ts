@@ -8,7 +8,7 @@ const LEVELS = 2;
 
 interface Edge { a: number; b: number; tris: number[]; far: number[]; mid: number }
 
-function once(P: number[], T: number[]): { P: number[]; T: number[] } {
+function once(P: number[], T: number[], still: Set<number>): { P: number[]; T: number[]; still: Set<number> } {
   const n = P.length / 3, edges = new Map<number, Edge>();
   const key = (a: number, b: number): number => (a < b ? a * n + b : b * n + a);
   const normal: number[] = [];
@@ -39,14 +39,15 @@ function once(P: number[], T: number[]): { P: number[]; T: number[] } {
   const out = P.slice();
   for (let v = 0; v < n; v++) {
     const near = around[v]!, k = near.length;
-    if (!bent[v] || held[v] || k < 3) continue;
+    if (!bent[v] || held[v] || still.has(v) || k < 3) continue;
     const share = k === 3 ? 3 / 16 : 3 / (8 * k);
     for (let i = 0; i < 3; i++) out[3 * v + i] = (1 - k * share) * P[3 * v + i]! + share * near.reduce((sum, u) => sum + P[3 * u + i]!, 0);
   }
   for (const e of edges.values()) {
     if (!bent[e.a] && !bent[e.b]) continue;
     e.mid = out.length / 3;
-    const straight = crease(e);
+    const straight = crease(e) || (still.has(e.a) && still.has(e.b));
+    if (still.has(e.a) && still.has(e.b)) still.add(e.mid);
     for (let i = 0; i < 3; i++) out.push(straight ? (P[3 * e.a + i]! + P[3 * e.b + i]!) / 2 : 0.375 * (P[3 * e.a + i]! + P[3 * e.b + i]!) + 0.125 * (P[3 * e.far[0]! + i]! + P[3 * e.far[1]! + i]!));
   }
   const tris: number[] = [];
@@ -66,13 +67,18 @@ function once(P: number[], T: number[]): { P: number[]; T: number[] } {
       else tris.push(ab, b, bd, a, ab, d, ab, bd, d);
     }
   }
-  return { P: out, T: tris };
+  return { P: out, T: tris, still };
 }
 
-/** The mesh rounded, with a normal for each corner. A mesh too large to be cut finer within `most` triangles is left as it is. */
-export function rounded(vertices: ArrayLike<number>, triangles: ArrayLike<number>, most = 500_000): Rounded {
-  let m = { P: Array.from(vertices), T: Array.from(triangles) };
-  for (let i = 0; i < LEVELS && (m.T.length / 3) * 4 <= most; i++) m = once(m.P, m.T);
+const spot = (v: ArrayLike<number>, i: number): string => `${Math.round(v[i]! * 1e4)},${Math.round(v[i + 1]! * 1e4)},${Math.round(v[i + 2]! * 1e4)}`;
+
+/** The mesh rounded, with a normal for each corner. Corners that stand where `keep` has one (what was never brushed) are not moved. A mesh too large to be cut finer within `most` triangles is left as it is. */
+export function rounded(vertices: ArrayLike<number>, triangles: ArrayLike<number>, most = 500_000, keep?: ArrayLike<number>): Rounded {
+  const at = new Set<string>(), still = new Set<number>();
+  for (let i = 0; keep && i < keep.length; i += 3) at.add(spot(keep, i));
+  for (let i = 0; keep && i < vertices.length; i += 3) if (at.has(spot(vertices, i))) still.add(i / 3);
+  let m = { P: Array.from(vertices), T: Array.from(triangles), still };
+  for (let i = 0; i < LEVELS && (m.T.length / 3) * 4 <= most; i++) m = once(m.P, m.T, m.still);
   const v = new Float32Array(m.P), t = new Uint32Array(m.T), normals = new Float32Array(v.length);
   for (let i = 0; i < t.length; i += 3) {
     const [a, b, c] = [3 * t[i]!, 3 * t[i + 1]!, 3 * t[i + 2]!];

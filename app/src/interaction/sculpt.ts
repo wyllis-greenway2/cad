@@ -4,7 +4,7 @@ import type { Command } from "../operation/commands.ts";
 import type { Scene } from "../operation/scene.ts";
 import { bumpCounter, nextId } from "../operation/scene.ts";
 import type { Ref } from "../shared/ref.ts";
-import { DAB_SPACING, beginStroke, buffers, dab, endStroke, pick, sculptMesh, undoStroke, MAX_SCULPT_TRIANGLES, type Brush, type Detail, type Point, type SculptMesh, type Stroke } from "../math/sculptmesh.ts";
+import { DAB_SPACING, beginStroke, buffers, dab, endStroke, pick, polish, sculptMesh, undoStroke, MAX_SCULPT_TRIANGLES, type Brush, type Detail, type Point, type SculptMesh, type Stroke } from "../math/sculptmesh.ts";
 import { rounded } from "../math/rounded.ts";
 import { packShells, unpackShells } from "./enginefiles.ts";
 
@@ -72,7 +72,7 @@ export function sculpting(s: Scene, answer: Answer | null | undefined, target: T
   if (!answer?.mesh || index < 0) return null;
   const all = answer.mesh, mine = facesOf(answer, index);
   // (a mesh body keeps its new mesh; an exact one keeps what it was and what it became)
-  const isMesh = mine.length > 0 && mine.every((f) => f.surface !== undefined);
+  const isMesh = mine.length > 0 && mine.every((f) => f.surface === "mesh" || f.surface === "cut"); // (a round exact face has a `surface` too: the kind of it)
   const mesh: SculptMesh = sculptMesh(all.vertices, trianglesOf(all, mine));
   if (!mesh.live) return null;
   const start = buffers(mesh);
@@ -82,13 +82,13 @@ export function sculpting(s: Scene, answer: Answer | null | undefined, target: T
   const centre = [0, 1, 2].map((k) => (lo[k]! + hi[k]!) / 2) as Point;
   const strokes: Stroke[] = [];
   let changed = 0;
-  const end = (): boolean => { const j = endStroke(mesh); if (!j || !j.P.size) return false; strokes.push(j); if (strokes.length > 50) strokes.shift(); changed++; return true; };
+  const end = (): boolean => { polish(mesh); const j = endStroke(mesh); if (!j || !j.P.size) return false; strokes.push(j); if (strokes.length > 50) strokes.shift(); changed++; return true; };
   const others = isMesh && answer.bodies!.length === 1 ? null : trianglesOf(all, (answer.faces ?? []).filter((f) => !mine.includes(f)));
   return {
     still: others ? { vertices: Float32Array.from(all.vertices), normals: Float32Array.from(all.normals), triangles: Uint32Array.from(others) } : null,
     half: Math.max(1, ...[0, 1, 2].map((k) => (hi[k]! - lo[k]!) / 2)),
     // (an exact body is drawn with the curves the clay will have; a mesh body as it is, so an imported one loses nothing)
-    buffers: () => { const b = buffers(mesh); return isMesh ? b : rounded(b.vertices, b.triangles); },
+    buffers: () => { const b = buffers(mesh); return isMesh ? b : rounded(b.vertices, b.triangles, 500_000, start.vertices); },
     pick: (eye, dir) => pick(mesh, eye, dir),
     stroke: () => { end(); beginStroke(mesh); },
     dab(brush, p, radius, strength, detail, mirror) {
