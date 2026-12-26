@@ -7047,4 +7047,6 @@ export const EN: readonly string[] = [
   "the sides are a whole number from 3 to 64",
   "the tube must be thinner than half the diameter",
   "this solid cannot be read",
+  "Operation canceled",
+  "Go back to it (Ctrl+Z)",
 ];

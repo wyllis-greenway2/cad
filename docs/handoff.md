@@ -11742,3 +11742,7 @@ The owner's first video (a mug) failed in the video flow. Reproduced here and tu
 ## Handoff 3243 — 2026-12-26
 
 `in_3694`: the file doctor is faster (cone fit on 300 corners, `Math.sqrt` for `len`, second recognition only when there is a solid, one retry only above 600 faces) and offered on mesh bodies up to 40,000 triangles. Run: 78 doctor and import tests pass; 400-part library 326 of 331 solids (was 324), none lost. Not tried in the browser since. No full test run.
+
+## Handoff 3244 — 2026-12-26
+
+`in_3695` (`dec_cancel_undo`): Undo after a cancel takes it up again (`interaction/control/canceled.ts`; Sculpt and Slash in `main.ts`). Carve and the Text box are not covered. **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** no tests or browser; a test that presses Undo right after Escape now gets the operation back.

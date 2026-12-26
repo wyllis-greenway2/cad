@@ -7047,4 +7047,6 @@ export const SV: Record<string, string> = {
   "the sides are a whole number from 3 to 64": "antalet sidor är ett heltal från 3 till 64",
   "the tube must be thinner than half the diameter": "röret måste vara tunnare än halva diametern",
   "this solid cannot be read": "den här kroppen kan inte läsas",
+  "Operation canceled": "Åtgärden avbröts",
+  "Go back to it (Ctrl+Z)": "Gå tillbaka till den (Ctrl+Z)",
 };

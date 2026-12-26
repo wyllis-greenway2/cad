@@ -7047,4 +7047,6 @@ export const DA: Record<string, string> = {
   "the sides are a whole number from 3 to 64": "antal sider er et helt tal fra 3 til 64",
   "the tube must be thinner than half the diameter": "røret skal være tyndere end den halve diameter",
   "this solid cannot be read": "dette legeme kan ikke læses",
+  "Operation canceled": "Handlingen er annulleret",
+  "Go back to it (Ctrl+Z)": "Gå tilbage til den (Ctrl+Z)",
 };

@@ -7047,4 +7047,6 @@ export const HI: Record<string, string> = {
   "the sides are a whole number from 3 to 64": "भुजाएँ 3 से 64 तक की पूर्ण संख्या हैं",
   "the tube must be thinner than half the diameter": "नली व्यास के आधे से पतली होनी चाहिए",
   "this solid cannot be read": "यह ठोस पढ़ा नहीं जा सकता",
+  "Operation canceled": "कार्य रद्द किया गया",
+  "Go back to it (Ctrl+Z)": "उस पर वापस जाएँ (Ctrl+Z)",
 };

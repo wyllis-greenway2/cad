@@ -7047,4 +7047,6 @@ export const CS: Record<string, string> = {
   "the sides are a whole number from 3 to 64": "počet stran je celé číslo od 3 do 64",
   "the tube must be thinner than half the diameter": "trubice musí být tenčí než polovina průměru",
   "this solid cannot be read": "toto těleso nelze přečíst",
+  "Operation canceled": "Operace zrušena",
+  "Go back to it (Ctrl+Z)": "Vrátit se k ní (Ctrl+Z)",
 };

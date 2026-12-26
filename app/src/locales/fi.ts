@@ -7047,4 +7047,6 @@ export const FI: Record<string, string> = {
   "the sides are a whole number from 3 to 64": "sivujen määrä on kokonaisluku 3–64",
   "the tube must be thinner than half the diameter": "putken on oltava ohuempi kuin puolet halkaisijasta",
   "this solid cannot be read": "tätä kappaletta ei voi lukea",
+  "Operation canceled": "Toiminto peruttu",
+  "Go back to it (Ctrl+Z)": "Palaa siihen (Ctrl+Z)",
 };

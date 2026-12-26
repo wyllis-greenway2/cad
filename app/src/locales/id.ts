@@ -7047,4 +7047,6 @@ export const ID: Record<string, string> = {
   "the sides are a whole number from 3 to 64": "jumlah sisi adalah bilangan bulat 3 sampai 64",
   "the tube must be thinner than half the diameter": "tabung harus lebih tipis dari setengah diameter",
   "this solid cannot be read": "benda ini tidak dapat dibaca",
+  "Operation canceled": "Operasi dibatalkan",
+  "Go back to it (Ctrl+Z)": "Kembali ke sana (Ctrl+Z)",
 };

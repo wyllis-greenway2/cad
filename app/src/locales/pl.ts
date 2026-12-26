@@ -7047,4 +7047,6 @@ export const PL: Record<string, string> = {
   "the sides are a whole number from 3 to 64": "liczba boków to liczba całkowita od 3 do 64",
   "the tube must be thinner than half the diameter": "rura musi być cieńsza niż połowa średnicy",
   "this solid cannot be read": "nie można odczytać tej bryły",
+  "Operation canceled": "Operacja anulowana",
+  "Go back to it (Ctrl+Z)": "Wróć do niej (Ctrl+Z)",
 };

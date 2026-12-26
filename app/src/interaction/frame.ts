@@ -688,7 +688,8 @@ export function frameOf(s: AppState, size: { w: number; h: number }, now = 0, to
   const one = picked.length === 1 ? sc0.parts[picked[0]!] : undefined;
   const heldSide = !s.op && !s.tool && one?.kind === "plane" && one.origin === "body" ? linkedSideHeld(sc0, one.ref) : null;
   const shared = !s.op && !s.tool && one?.kind === "plane" && one.origin === "body" ? sharedSideOf(sc0, faceEdit(sc0, one.ref), one.stable) : null; // (a side whose sketch line other linked bodies share: they change with it, `in_3035`)
-  const linkWords: Notice | null = s.op && !(s.op.kind === "extrude" && s.linkNote) ? null // (an extrude pulled by its arrow stays open after the step is made: the words stand while the arrow is up, `in_2908`)
+  const linkWords: Notice | null = s.canceled?.note ? { kind: "status", text: "Operation canceled", action: { bar: true, label: "Undo", title: "Go back to it (Ctrl+Z)", intent: { type: "undo" } } }
+    : s.op && !(s.op.kind === "extrude" && s.linkNote) ? null // (an extrude pulled by its arrow stays open after the step is made: the words stand while the arrow is up, `in_2908`)
     : s.linkNote ? { kind: "status", text: s.linkNote.text, action: linkAction(s.linkNote.to, s.linkNote.step) }
     : heldSide ? { kind: "status", text: LINKED_SIDE, action: linkAction("unlink", heldSide) } : shared ? { kind: "status", text: sharedSideNote(shared.others), action: linkAction("unlink", shared.step) } : null; // (a side of a linked body with no arrow: why, and the way on, `in_3017`)
   // whole bodies, or a sketch, are selected: the bottom line has a Hide button after what else it offers (`in_2879`)

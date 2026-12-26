@@ -195,6 +195,7 @@ import { cutOfStep, faceOfRecord, withFasteners } from "./interaction/fastenercu
 import { isLanguage, language, loadLanguage, t, translateText, type LanguageCode } from "./shared/i18n.ts";
 import { refreshTranslation } from "./ui/translate.ts";
 import { installStyle } from "./ui/look.ts";
+import { canceledNow } from "./interaction/control/canceled.ts";
 
 const host = document.getElementById("view")!;
 const statusEl = document.getElementById("status")!;
@@ -2300,7 +2301,21 @@ function sculptDone(): void {
 function sculptEnd(): void { sculptJob = null; sculptStroke = null; sculptPress = null; sculptPointer = null; sculptSizing = null; view.setSculpt(null); view.setBrush([]); sculptBar.hide(); dirty = true; }
 function sculptCancel(): void {
   if (sculptJob?.changed() && !window.confirm(t("Leave sculpting and lose the strokes?"))) return;
+  const job = sculptJob;
   sculptEnd();
+  if (job?.changed()) { sculptKept = job; state = { ...state, canceled: canceledNow(state, null, "sculpt") }; }
+}
+let sculptKept: Sculpting | null = null; // (the strokes of a sculpting that was canceled, for Undo)
+let slashKept: { from: number; count: number } | null = null;
+/** Undo after Sculpt or Slash was canceled: back into it, with what was done (`dec_cancel_undo`). False when there is nothing of the page's to give back. */
+function takeUpCanceled(): boolean {
+  const held = state.canceled;
+  if (!held?.page || held.scene !== state.session.history.scene || busyNow(state) || sculptJob || slashing) return false;
+  state = { ...state, canceled: null };
+  dirty = true;
+  if (held.page === "sculpt" && sculptKept) { sculptJob = sculptKept; sculptKept = null; view.setBrush([]); sculptBar.show(); sculptDraw(); return true; }
+  if (held.page === "slash" && slashKept) { const { from, count } = slashKept; slashKept = null; for (let n = 0; n < count; n++) dispatch({ type: "redo" }); slashing = { from }; return true; }
+  return false;
 }
 let sculptWanted = false; // (chosen while the model was still being worked out: it opens when that is done)
 function sculptOpen() {
@@ -2457,7 +2472,9 @@ function slashEnd(): void { slashing = null; slashStroke = null; slashPress = nu
 function slashCancel(): void {
   const from = slashing?.from ?? Infinity;
   slashEnd();
-  for (let n = state.session.history.cursor - from; n > 0; n--) dispatch({ type: "undo" });
+  const count = state.session.history.cursor - from;
+  for (let n = count; n > 0; n--) dispatch({ type: "undo" });
+  if (count > 0) { slashKept = { from, count }; state = { ...state, canceled: canceledNow(state, null, "slash") }; dirty = true; }
 }
 function slashCut(points: readonly [number, number][]): void {
   const answer = state.session.outcome.kernel;
@@ -2940,6 +2957,7 @@ function dispatch(i: Intent, again = false) {
     if (i.type === "menu" && !i.button && !listOpen) return slashEnd();
     if (i.type !== "undo" && i.type !== "redo" && !SCULPT_HELD.has(i.type) && !(SCULPT_PASSES.has(i.type) || i.type === "escape" || i.type === "menu" || (i.type === "runAction" && /^(view:|world:|say:)/.test(i.id)))) slashEnd();
   }
+  if ((i.type === "undo" || (i.type === "runAction" && i.id === "undo")) && takeUpCanceled()) return;
   if (dctx.open && !SHEET_PASSES.has(i.type)) return;
   if (i.type === "runAction" && i.id.startsWith("fastener:")) return fastenerAction(i.id, (i as { part?: Ref }).part);
   if (state?.repick && repickOf(state) && (i.type === "runAction" || i.type === "open" || (i.type === "menu" && i.button))) return; // (what the page does itself, a paste, a text, another file, the ⋯ list, waits until Pick again is left)
@@ -3359,7 +3377,7 @@ function drawFrame(now: number) {
   settleOpening();
   if (state.moverSphere && !state.drag && !state.fieldFocus && !state.menu && state.orbUsedAt !== null && performance.now() - state.orbUsedAt > settings.orb.idleMs) dispatch({ type: "runAction", id: "mover:idle" }); // (the pulsing orb left unused, `in_3499`)
   if (drawnAt !== null) { timing.add("browser: from a drawn frame to the next one (commit, the graphics card, the screen's refresh)", tStart - drawnAt); drawnAt = null; }
-  if (state.anim || state.explodeIn || state.explodeOut || state.flash || state.mixT0 !== null || state.recent || state.sketchHid || state.sketchEnded || state.linkNote || state.rowFlash || state.through !== null || state.tookBack) { state = advance(state, now); dirty = true; }
+  if (state.anim || state.explodeIn || state.explodeOut || state.flash || state.mixT0 !== null || state.recent || state.sketchHid || state.sketchEnded || state.linkNote || state.canceled?.note || state.rowFlash || state.through !== null || state.tookBack) { state = advance(state, now); dirty = true; }
   if (state.motion && !state.motion.playing && state.motion.contact?.target != null) { state = { ...state, motion: solveContact(scene(state.session), { ...state.motion, amount: state.motion.contact.target }, state.session.outcome) }; dirty = true; } // (a scrub the time ran out on goes on to where it was asked, a part each frame)
   if (state.motion?.playing) { // (a joint that is being played: the clock moves it on, and the picture is made again every frame, `dec_mechanism_motion`)
     // the push is worked out ahead in a thread of its own; the play never goes past the places it has sent back (it goes slower, evenly, when it comes to them), and works its own steps out when there is no thread (`contactahead.ts`)
@@ -3618,7 +3636,7 @@ function drawFrame(now: number) {
     controls.behind(stepsBehind(state.session.history)); // (the steps the list fades, not the commands, `in_2689`, `f360-rollback-mark-late-and-miscounted`)
     controls.broken(rowsBroken(state.session.history, state.session.outcome)); // (a step that is not made is marked on the icon too, so it is seen with the list closed, `in_2689`)
     controls.unsure(rowsUnsure(state.session.history, state.session.outcome.doubts));
-    { const can = dctx.open ? sheetCanStep() : sculptJob ? { undo: sculptJob.canUndo(), redo: sculptJob.canRedo() } : { undo: state.session.history.cursor > 0, redo: state.session.history.cursor < state.session.history.commands.length || !!state.session.history.undone?.length }; controls.canStep(can.undo, can.redo); } // (on a sheet only the sheets' own steps can be undone, `in_2745`)
+    { const can = dctx.open ? sheetCanStep() : sculptJob ? { undo: sculptJob.canUndo(), redo: sculptJob.canRedo() } : { undo: state.session.history.cursor > 0 || !!state.canceled, redo: state.session.history.cursor < state.session.history.commands.length || !!state.session.history.undone?.length }; controls.canStep(can.undo, can.redo); } // (on a sheet only the sheets' own steps can be undone, `in_2745`)
     hintIcons.update(f.hint?.kinds ?? [], onPage(f.hint?.at), [toolCursor.rect(), bottomBarRect(), keypad.rect(), ...bubbles.rects()].flatMap((r) => (r ? [r] : [])));
     // a finger has no hover and cannot drag small arrows: each point of a figure being drawn (the ones set, and the next one, held) has a drag icon, joined to it by a dotted line, and so has an arrow or ring that was tapped; a tap anywhere else sets the point held, or applies (`in_283`..`in_288`)
     const th = lastDevice === "touch" ? f.touchHelper : null;

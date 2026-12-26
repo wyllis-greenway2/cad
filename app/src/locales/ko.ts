@@ -7047,4 +7047,6 @@ export const KO: Record<string, string> = {
   "the sides are a whole number from 3 to 64": "변의 수는 3부터 64까지의 정수입니다",
   "the tube must be thinner than half the diameter": "관은 지름의 절반보다 가늘어야 합니다",
   "this solid cannot be read": "이 입체는 읽을 수 없습니다",
+  "Operation canceled": "작업이 취소됨",
+  "Go back to it (Ctrl+Z)": "작업으로 돌아가기 (Ctrl+Z)",
 };

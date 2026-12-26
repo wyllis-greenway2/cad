@@ -7047,4 +7047,6 @@ export const VI: Record<string, string> = {
   "the sides are a whole number from 3 to 64": "số cạnh là số nguyên từ 3 đến 64",
   "the tube must be thinner than half the diameter": "ống phải mỏng hơn nửa đường kính",
   "this solid cannot be read": "không đọc được khối này",
+  "Operation canceled": "Đã hủy thao tác",
+  "Go back to it (Ctrl+Z)": "Quay lại thao tác (Ctrl+Z)",
 };

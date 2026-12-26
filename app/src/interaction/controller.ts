@@ -53,6 +53,7 @@ import { PROJECT_WORDS } from "./project.ts";
 import { normalOfPlane } from "../operation/part.ts";
 import { add, sub, scale, dot } from "../math/vec.ts";
 import { bodyLabel, plainBodyName } from "../operation/bodynames.ts";
+import { withCanceled } from "./control/canceled.ts";
 
 /** Whether another body than `id` (a body's) goes by this name, given or its own number. */
 const bodyNameTaken = (sc: ReturnType<typeof sceneOf>, id: string, name: string): boolean => {
@@ -163,6 +164,9 @@ function middleOfSketch(sc: ReturnType<typeof sceneOf>, k: string): Vec3 | null 
 }
 
 export function reduce(s: AppState, i: Intent, env: Env): AppState {
+  return withCanceled(s, i, (a, b) => reduceAll(a, b, env));
+}
+function reduceAll(s: AppState, i: Intent, env: Env): AppState {
   if (!s.repick) return cutting(s, i, env, reduceOpen);
   const picking = repickOf(s); // (Pick again takes every intent, `repick.ts`; one left over from another project is let go)
   return picking ? repickReduce(s, picking, i, env, reduceOpen) : reduceOpen({ ...s, repick: null }, i, env);

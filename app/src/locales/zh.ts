@@ -7047,4 +7047,6 @@ export const ZH: Record<string, string> = {
   "the sides are a whole number from 3 to 64": "边数为 3 到 64 的整数",
   "the tube must be thinner than half the diameter": "管径必须小于直径的一半",
   "this solid cannot be read": "无法读取此实体",
+  "Operation canceled": "操作已取消",
+  "Go back to it (Ctrl+Z)": "返回该操作（Ctrl+Z）",
 };

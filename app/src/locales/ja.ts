@@ -7047,4 +7047,6 @@ export const JA: Record<string, string> = {
   "the sides are a whole number from 3 to 64": "辺の数は 3～64 の整数です",
   "the tube must be thinner than half the diameter": "管は直径の半分より細くしてください",
   "this solid cannot be read": "この立体は読み込めません",
+  "Operation canceled": "操作をキャンセルしました",
+  "Go back to it (Ctrl+Z)": "元の操作に戻る（Ctrl+Z）",
 };

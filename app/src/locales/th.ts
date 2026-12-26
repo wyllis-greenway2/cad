@@ -7047,4 +7047,6 @@ export const TH: Record<string, string> = {
   "the sides are a whole number from 3 to 64": "จำนวนด้านเป็นจำนวนเต็มตั้งแต่ 3 ถึง 64",
   "the tube must be thinner than half the diameter": "ท่อต้องบางกว่าครึ่งหนึ่งของเส้นผ่านศูนย์กลาง",
   "this solid cannot be read": "อ่านทรงตันนี้ไม่ได้",
+  "Operation canceled": "ยกเลิกการทำงานแล้ว",
+  "Go back to it (Ctrl+Z)": "กลับไปทำต่อ (Ctrl+Z)",
 };

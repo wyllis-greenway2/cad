@@ -7047,4 +7047,6 @@ export const TR: Record<string, string> = {
   "the sides are a whole number from 3 to 64": "kenar sayısı 3 ile 64 arasında tam sayıdır",
   "the tube must be thinner than half the diameter": "boru, çapın yarısından ince olmalı",
   "this solid cannot be read": "bu katı okunamıyor",
+  "Operation canceled": "İşlem iptal edildi",
+  "Go back to it (Ctrl+Z)": "İşleme geri dön (Ctrl+Z)",
 };

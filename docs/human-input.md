@@ -15669,3 +15669,7 @@ Answering "Should Connect size connectors from the wall thickness automatically?
 (asked whether to work on the file doctor's speed and its triangle limit next)
 
 > Fix speed and limit
+
+## in_3695 — 2026-12-26 — directive
+
+> It can be really annoying if you accidentially cancel an operation after putting a lot of work into it, can we make control z undo the cancel operation and go back into the operation state with nothing lost? and can we also have an Operation Canceled message with an Undo button on it?

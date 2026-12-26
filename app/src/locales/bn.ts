@@ -7047,4 +7047,6 @@ export const BN: Record<string, string> = {
   "the sides are a whole number from 3 to 64": "বাহুর সংখ্যা ৩ থেকে ৬৪ পর্যন্ত পূর্ণ সংখ্যা",
   "the tube must be thinner than half the diameter": "নলটি ব্যাসের অর্ধেকের চেয়ে সরু হতে হবে",
   "this solid cannot be read": "এই ঘনবস্তু পড়া যাচ্ছে না",
+  "Operation canceled": "কাজ বাতিল হয়েছে",
+  "Go back to it (Ctrl+Z)": "এতে ফিরে যান (Ctrl+Z)",
 };

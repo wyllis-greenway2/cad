@@ -7047,4 +7047,6 @@ export const NL: Record<string, string> = {
   "the sides are a whole number from 3 to 64": "het aantal zijden is een geheel getal van 3 tot 64",
   "the tube must be thinner than half the diameter": "de buis moet dunner zijn dan de halve diameter",
   "this solid cannot be read": "dit lichaam kan niet worden gelezen",
+  "Operation canceled": "Bewerking geannuleerd",
+  "Go back to it (Ctrl+Z)": "Ernaar terug (Ctrl+Z)",
 };

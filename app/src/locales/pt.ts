@@ -7047,4 +7047,6 @@ export const PT: Record<string, string> = {
   "the sides are a whole number from 3 to 64": "os lados são um número inteiro de 3 a 64",
   "the tube must be thinner than half the diameter": "o tubo deve ser mais fino que metade do diâmetro",
   "this solid cannot be read": "este sólido não pode ser lido",
+  "Operation canceled": "Operação cancelada",
+  "Go back to it (Ctrl+Z)": "Voltar a ela (Ctrl+Z)",
 };

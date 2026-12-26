@@ -196,6 +196,7 @@ export function advance(s: AppState, now: number): AppState {
   if (s.rowFlash && now - s.rowFlash.at >= settings.sketch.rowFlashMs) s = { ...s, rowFlash: null };
   if (s.through !== null && now - s.through >= settings.view.throughMs) s = { ...s, through: null };
   if (s.tookBack && now - s.tookBack.at >= settings.view.tookBackMs) s = { ...s, tookBack: null };
+  if (s.canceled?.note) s = s.canceled.said === undefined ? { ...s, canceled: { ...s.canceled, said: now } } : now - s.canceled.said >= settings.sketch.hiddenStayMs ? { ...s, canceled: { ...s.canceled, note: false } } : s; // (the words go; Ctrl+Z still brings it back)
   if (s.linkNote) s = s.linkNote.said === undefined ? { ...s, linkNote: { ...s.linkNote, said: now } } : now - s.linkNote.said >= settings.sketch.hiddenStayMs ? { ...s, linkNote: null } : s;
   if (s.sketchEnded && now - s.sketchEnded.said >= settings.sketch.hiddenStayMs) s = { ...s, sketchEnded: null };
   if (s.sketchHid && s.sketchHid.said !== null && now - s.sketchHid.said >= settings.sketch.hiddenStayMs) s = { ...s, sketchHid: null }; // (the notice of a sketch put away has been read, `in_1997`)
