@@ -15733,3 +15733,9 @@ Answering "Should I build the solid step into the app?" (`q_photo_to_cad`).
 Answering "Should I build the lip first, or keep designing the splitter link?" (`dec_connect_tool`).
 
 > Build the lip
+
+## in_3709 — 2026-12-26 — directive
+
+(asked whether to add a check holding a restored part against the mesh that came in)
+
+> Add the mesh check

@@ -2,6 +2,7 @@
 // Throws when a boundary is neither a line nor a circle, or the result is not a valid solid near the mesh's volume: the caller says so, and the mesh stays as it was.
 import { getOC, cast, measureVolume, measureArea, makeBSplineApproximation } from "replicad";
 import { restore, volume } from "../../meshrestore/restore.ts";
+import { stray, strays } from "../../meshrestore/stray.ts";
 import { agree, meeting } from "../../meshrestore/agree.ts";
 import { mergedShells } from "../../meshrestore/merge.ts";
 import { withCavity } from "./topo.mjs";
@@ -353,6 +354,19 @@ function drawnVolume(solid) {
   return Math.abs(six / 6);
 }
 
+/** The triangles the solids are drawn with, all together. */
+function drawn(solids) {
+  const vertices = [], triangles = [];
+  for (const solid of solids) {
+    const [lo, hi] = solid.boundingBox.bounds, at = vertices.length / 3;
+    const m = solid.mesh({ tolerance: len(sub(hi, lo)) * 0.001, angularTolerance: 0.2 });
+    for (const v of m.vertices) vertices.push(v);
+    for (const t of m.triangles) triangles.push(t + at);
+    try { getOC().BRepTools.Clean(solid.wrapped, true); } catch { /* nothing to free */ }
+  }
+  return { vertices, triangles };
+}
+
 /** The solids of an import step the file doctor was applied to: one for each shell. `off`: the curved surfaces the person kept flat, by their numbers. */
 export function restoredSolids(data, off) {
   const m = mergedShells(data);
@@ -402,6 +416,9 @@ function squareSolids(m, off, solve) {
     const shown = solids.reduce((sum, x) => sum + drawnVolume(x), 0);
     if (!(Math.abs(shown - meant) < (together ? 0.01 : 0.03) * meant)) // (solved together it is held closer: a hinge with one face drawn short was 2 % off and otherwise passed)
        throw new Error(`the solid draws as ${shown}, the mesh holds ${meant}`); // i18n:ok not shown
+    // (and last, to the mesh that came in: everything above holds the solid to the surfaces the doctor recognised, and where it recognised wrongly they are wrong together)
+    const apart = stray(m, drawn(solids));
+    if (strays(apart)) throw new Error(`the solid stands ${(100 * apart.out).toFixed(1)} % of its size from the mesh, and ${(100 * apart.lost).toFixed(1)} % of it is lost`); // i18n:ok not shown
     if (!solids.every(savesWell)) throw new Error("the solid does not come through a save unchanged"); // i18n:ok not shown
     return Object.assign(solids, { keptFlat: gaveUp });
   } catch (x) {
@@ -414,6 +431,7 @@ function squareSolids(m, off, solve) {
 export function smoothedShells(data, off) {
   const r = restore(mergedShells(data), new Set(off));
   if (r.triangles.length / 3 > MOST_FACES) return null;
+  if (strays(stray(mergedShells(data), r))) return null; // (a surface read wrongly would be in the smoothed mesh too)
   const up = new Map(), top = (v) => { while (up.has(v)) v = up.get(v); return v; };
   for (let i = 0; i < r.triangles.length; i += 3) for (const k of [1, 2]) { const a = top(r.triangles[i]), b = top(r.triangles[i + k]); if (a !== b) up.set(a, b); }
   const pieces = new Map();

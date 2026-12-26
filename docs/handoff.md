@@ -11802,3 +11802,7 @@ The owner's first video (a mug) failed in the video flow. Reproduced here and tu
 ## Handoff 3258 — 2026-12-26
 
 Built the first Connect slice, a lip on two rim faces (`dec_connect_tool`): `interaction/connect.ts`, `ui/connectpanel.ts`, kernel op `lip`, texts in all languages. **Run:** typecheck, check_i18n, check_words, check_docs, check_layers (nothing on the new files). **Not run:** no tests, never run on a model or in a browser; the kernel op is the part most likely to fail.
+
+## Handoff 3259 — 2026-12-26
+
+`in_3709`: added `app/src/compiler/meshrestore/stray.ts`, the check against the input mesh. Run: 78 doctor and import tests pass; about 750 test meshes, no good conversion refused; with the earlier curve fix switched off it refuses the chamfered-end parts. Not tried in the browser. No full test run.
