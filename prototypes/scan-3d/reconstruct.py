@@ -3,7 +3,7 @@
   python reconstruct.py <folder of scans>/<scan>      (run.sh picks the newest)
 
 Writes into <scan>/3d/: COLMAP's database and model, points.ply, view.html (turnable, needs no server) and top.jpg, the table
-seen straight from above, which Scan part traces.
+seen straight from above, which Scan part traces; and solid.stl (`solid.py`), a rough solid of what stands on the table.
 """
 import json
 import shutil
@@ -38,7 +38,8 @@ def table_normal(xyz, towards, thick):
             best = on
     flat = xyz[best]
     n = np.linalg.svd(flat - flat.mean(axis=0), full_matrices=False)[2][2]
-    return n if np.dot(n, towards - flat.mean(axis=0)) >= 0 else -n
+    middle = flat.mean(axis=0)
+    return (n if np.dot(n, towards - middle) >= 0 else -n), middle
 
 
 def top_view(scan, out, model, images, up):
@@ -159,7 +160,7 @@ def main(scan):
     if not points:
         sys.exit("\nThe camera was placed, but no points could be trusted. Film more slowly, with more detail under the object.")
     world = np.array([p.xyz for p in points])
-    up = table_normal(world, cameras.mean(axis=0), 0.01 * reach)
+    up, floor = table_normal(world, cameras.mean(axis=0), 0.008 * reach)
     right = np.linalg.svd(cameras - cameras.mean(axis=0))[2][0]
     right = right - np.dot(right, up) * up
     right /= np.linalg.norm(right)
@@ -188,6 +189,13 @@ def main(scan):
 
     step("Making the straight-down picture")
     top_view(scan, out, model, images, up)
+
+    step("Making the solid")
+    try:
+        from solid import make_solid
+        make_solid(scan, out, model, images, up, floor, focus, HERE / ".venv" / "u2netp.onnx")
+    except Exception as problem:  # (the picture and the points are still of use)
+        print(f"No solid was made: {problem}")
 
     step("Done")
     print(summary)

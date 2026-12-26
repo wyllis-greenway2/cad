@@ -11793,4 +11793,12 @@ The owner's first video (a mug) failed in the video flow. Reproduced here and tu
 
 ## Handoff 3256 — 2026-12-26
 
+`in_3705`, `in_3706`: ring moves. Solids is under Models; Sculpt, Slash and Carve face are a Sculpt group in Shape (`control/pointer.ts`). **Run:** typecheck, check_i18n, check_docs. **Not run:** no tests or browser; a test listing the items of Shape or Models is out of date.
+
+## Handoff 3257 — 2026-12-26
+
+`in_3707`: the solid step (`prototypes/scan-3d/solid.py`, `run.sh` installs more and fetches the model), `/__scan/<id>/solid.stl`, and "Add 3D body" in Scan part. Ran: `run.sh` on the owner's pictures (closed mesh, 7998 triangles), `typecheck`, a compile of `vite.config.ts`, `check_i18n`, `check_words`, `check_layers`, `check_docs`. **The button was not run in the app.**
+
+## Handoff 3258 — 2026-12-26
+
 Built the first Connect slice, a lip on two rim faces (`dec_connect_tool`): `interaction/connect.ts`, `ui/connectpanel.ts`, kernel op `lip`, texts in all languages. **Run:** typecheck, check_i18n, check_words, check_docs, check_layers (nothing on the new files). **Not run:** no tests, never run on a model or in a browser; the kernel op is the part most likely to fail.

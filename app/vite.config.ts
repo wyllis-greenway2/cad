@@ -111,13 +111,20 @@ const scanFrames = (): Plugin => {
     run.on("close", (code) => { job.state = code === 0 ? "done" : "failed"; });
   };
   const save = (root: string) => (req: IncomingMessage, res: ServerResponse): void => {
-      const asked = /^\/(\d{8}-\d{6})\/(status|view\.html|top\.jpg)$/.exec(req.url ?? "");
+      const asked = /^\/(\d{8}-\d{6})\/(status|view\.html|top\.jpg|solid\.stl)$/.exec(req.url ?? "");
       if (req.method === "GET" && asked) {
         const view = resolve(root, "..", "scans", asked[1]!, "3d", "view.html");
         if (asked[2] === "view.html") {
           if (!existsSync(view)) { res.writeHead(404); res.end(); return; }
           res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
           res.end(readFileSync(view));
+          return;
+        }
+        if (asked[2] === "solid.stl") {
+          const solid = resolve(root, "..", "scans", asked[1]!, "3d", "solid.stl");
+          if (!existsSync(solid)) { res.writeHead(404); res.end(); return; }
+          res.writeHead(200, { "Content-Type": "model/stl", "Cache-Control": "no-store" });
+          res.end(readFileSync(solid));
           return;
         }
         if (asked[2] === "top.jpg") {
