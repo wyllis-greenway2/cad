@@ -11739,3 +11739,7 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 
 `in_3671`: Scan 2 and the frame saving also work in the `BUILD=1` preview (`SCAN_TRIAL`, set by `tools/preview.sh`; other builds are as before). Languages are loaded one at a time (`shared/i18n.ts`); the dev server is slow for its many unpacked files. Run: `typecheck`, a compile of `vite.config.ts`, `check_docs`. Not run or opened.
 
+## Handoff 3224 — 2026-12-26
+
+`in_3672`: `prototypes/scan-3d` (`run.sh`): camera positions and points from the newest scan with `pycolmap`, and a turnable view. The ready-made package has GPL parts: recorded in `docs/licenses.md` as trial only. **Not run.** Next: the owner runs it and reports the summary line; then a shape from the object's outlines. Run: syntax checks, `check_docs`.
+

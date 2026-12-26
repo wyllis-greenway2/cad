@@ -42,6 +42,7 @@ Transitive dependencies (scan on 2026-11-04: 22 packages in the two OCCT prototy
 BSD-3-Clause 1, LGPL-2.1-only 1 (the OCCT build above), MPL-2.0 2. The two MPL-2.0 packages are
 `lightningcss` (a CSS minifier used by Vite at build time; not shipped to users). No GPL, AGPL or
 unknown licenses.
+| pycolmap (COLMAP's ready-made Python package) | 4.2.1 | COLMAP itself BSD-3-Clause; **the ready-made package also has GPL code built in** (from its symbols: SuiteSparse CHOLMOD and SuiteSparseQR, and CGAL) and SiftGPU (its own restrictive licence) | `prototypes/scan-3d` (installed by its `run.sh` into a folder of its own, not in git) | **Trial only, on the owner's computer; never shipped, never in `app/` or on a server that serves others.** For the product: build COLMAP without those parts, or write the step, and read every licence then. It also pulls numpy (BSD-3-Clause). Recorded 2026-12-26, before the script was written. |
 
 ## OCCT (LGPL-2.1) obligations
 OCCT can be used in closed-source commercial products if we:

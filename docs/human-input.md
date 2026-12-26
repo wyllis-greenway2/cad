@@ -15566,3 +15566,8 @@ Where the video trial is opened from (`q_photo_to_cad`); sent with a phone scree
 The video trial has to work in the built copy the owner uses on the phone (`q_photo_to_cad`).
 
 > Do we need BUILD=1 in order to load quickly on phones? I think otherwise it loads in the entire language pacakges every time etc?
+
+## in_3672 — 2026-12-26 — approval
+Answering "Should I build the 3D step to run on your computer?" (`q_photo_to_cad`).
+
+> Build the 3D step
