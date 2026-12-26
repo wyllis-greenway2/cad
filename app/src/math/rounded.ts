@@ -4,7 +4,7 @@
 export interface Rounded { vertices: Float32Array; triangles: Uint32Array; normals: Float32Array }
 
 const BEND = Math.cos((2 * Math.PI) / 180), CREASE = Math.cos((50 * Math.PI) / 180);
-const LEVELS = 2;
+const LEVELS = 1; // (two made four times the triangles for little more to see, and the model slow)
 
 interface Edge { a: number; b: number; tris: number[]; far: number[]; mid: number }
 

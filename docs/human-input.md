@@ -15312,3 +15312,8 @@ With a screenshot of a sculpted cylinder and its project file (`dec_sculpt`, `q_
 (A check of the Part cutter on flat faces, after it was built.)
 
 > Run a targeted check
+
+## in_3621 — 2026-12-26 — directive
+After the last changes to Sculpt (`dec_sculpt`, `q_organic_shapes`).
+
+> Sculpting is extremely slow now. Also it still seems a little bit rough, what else can we do to make it smoother or appear smoother?

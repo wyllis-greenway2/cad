@@ -85,7 +85,7 @@ test("a sculpted face keeps its exact edges and corners; a carved one loses them
 test("rounding a bent sheet adds triangles on a curve and leaves its rim", () => {
   const v = [0, 0, 0, 10, 0, 0, 10, 10, 0, 0, 10, 0, 5, 5, 3], t = [0, 1, 4, 1, 2, 4, 2, 3, 4, 3, 0, 4];
   const r = rounded(v, t);
-  assert.ok(r.triangles.length > t.length * 4);
+  assert.ok(r.triangles.length >= t.length * 4);
   for (let i = 0; i < 4; i++) assert.deepEqual([...r.vertices.slice(3 * i, 3 * i + 3)], v.slice(3 * i, 3 * i + 3));
   assert.ok(r.vertices[14]! < 3 && r.vertices[14]! > 1);
   assert.equal(rounded([0, 0, 0, 10, 0, 0, 10, 10, 0], [0, 1, 2]).triangles.length, 3);
