@@ -241,7 +241,9 @@ export function shellsOf(mesh: Mesh): Parsed<{ shells: Mesh[]; turned: number; i
   for (let i = 0; i < nt; i++) for (let k = 0; k < 3; k++) { const [a, b] = [t[3 * i + k]!, t[3 * i + (k + 1) % 3]!]; const key = Math.min(a, b) * nv + Math.max(a, b); (edge.get(key) ?? edge.set(key, []).get(key)!).push(i); }
   let open = 0, many = 0;
   for (const list of edge.values()) { if (list.length === 1) open++; else if (list.length > 2) many++; }
-  if (open || many) {
+  // bodies that touch along an edge put four triangles (or six) on it once their corners are joined: each is told apart there, so that every body comes out closed by itself
+  const partner = many && !open ? touching(mesh, edge) : null;
+  if (open || (many && !partner)) {
     // (one whole sentence a problem, each with what to do: translated as they stand, `dec_languages`)
     const fix = "Repair it in a mesh program first (the Make Manifold and Fill Holes tools in Blender, MeshLab or Netfabb)";
     const holes = open === 1 ? "this mesh is not a closed solid: 1 edge is open (holes in the surface)" : `this mesh is not a closed solid: ${open} edges are open (holes in the surface)`;
@@ -262,7 +264,8 @@ export function shellsOf(mesh: Mesh): Parsed<{ shells: Mesh[]; turned: number; i
       const c = corners(i);
       for (let k = 0; k < 3; k++) {
         const [a, b] = [c[k]!, c[(k + 1) % 3]!];
-        for (const j of edge.get(Math.min(a, b) * nv + Math.max(a, b))!) {
+        const key = Math.min(a, b) * nv + Math.max(a, b), list = edge.get(key)!;
+        for (const j of list.length > 2 ? [partner!.get(key)!.get(i)!] : list) {
           if (j === i) continue;
           // the neighbour must run the edge the other way: b to a
           const o = [t[3 * j]!, t[3 * j + 1]!, t[3 * j + 2]!];
@@ -296,6 +299,60 @@ export function shellsOf(mesh: Mesh): Parsed<{ shells: Mesh[]; turned: number; i
   }
   const shells = holders.map((h) => joined([h.mesh, ...(cavities.get(h.mesh) ?? [])]));
   return shells.length ? { ok: true, value: { shells, turned, insideOut }, notes: [] } : { ok: false, error: "this mesh has no closed body in it" };
+}
+
+/**
+ * For each edge that more than two triangles share, which of them goes with which: each is paired with the next one met going round the edge into its own solid, among those that run the edge the other way (the triangles
+ * face out, so that tells which side is solid). Null when that does not sort the mesh into closed bodies: an odd count, triangles that do not face out, or a body that touches itself.
+ */
+function touching({ vertices: v, triangles: t }: Mesh, edge: ReadonlyMap<number, readonly number[]>): Map<number, Map<number, number>> | null {
+  const nv = v.length / 3;
+  const at = (n: number): number[] => [v[3 * n]!, v[3 * n + 1]!, v[3 * n + 2]!];
+  const minus = (a: number[], b: number[]) => [a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!];
+  const dot = (a: number[], b: number[]) => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
+  const unit = (a: number[]) => { const l = Math.hypot(a[0]!, a[1]!, a[2]!) || 1; return [a[0]! / l, a[1]! / l, a[2]! / l]; };
+  /** whether triangle `i` runs from a to b (else b to a), and the way from that edge to its third corner */
+  const side = (i: number, a: number, b: number) => {
+    const c = [t[3 * i]!, t[3 * i + 1]!, t[3 * i + 2]!], along = unit(minus(at(b), at(a))), to = minus(at(c.find((n) => n !== a && n !== b)!), at(a)), k = dot(to, along);
+    return { forward: c[(c.indexOf(a) + 1) % 3] === b, along, out: unit([to[0]! - k * along[0]!, to[1]! - k * along[1]!, to[2]! - k * along[2]!]) };
+  };
+  const pairs = new Map<number, Map<number, number>>();
+  for (const [key, list] of edge) {
+    if (list.length <= 2) continue;
+    const a = Math.floor(key / nv), b = key % nv;
+    const sides = new Map(list.map((i) => [i, side(i, a, b)] as const));
+    if (list.filter((i) => sides.get(i)!.forward).length * 2 !== list.length) return null;
+    const next = new Map<number, number>();
+    for (const i of list) {
+      const me = sides.get(i)!, e = me.forward ? me.along : me.along.map((x) => -x), u = me.out;
+      const into = [-(e[1]! * u[2]! - e[2]! * u[1]!), -(e[2]! * u[0]! - e[0]! * u[2]!), -(e[0]! * u[1]! - e[1]! * u[0]!)];
+      let best = -1, least = Infinity;
+      for (const j of list) {
+        const other = sides.get(j)!;
+        if (other.forward === me.forward) continue;
+        let turn = Math.atan2(dot(other.out, into), dot(other.out, u));
+        if (turn <= 1e-6) turn += 2 * Math.PI; // (one lying on this one is another body's face against it: last of all)
+        if (turn < least) { least = turn; best = j; }
+      }
+      next.set(i, best);
+    }
+    if (list.some((i) => next.get(next.get(i)!) !== i)) return null;
+    pairs.set(key, next);
+  }
+  // every body closed by itself: two pairs of one edge in the same body is a body touching itself, which no solid is made of
+  const of = new Int32Array(t.length / 3).fill(-1);
+  for (let seed = 0, body = 0; seed < of.length; seed++) {
+    if (of[seed] !== -1) continue;
+    const comp = [seed];
+    of[seed] = body;
+    for (let q = 0; q < comp.length; q++) for (let k = 0; k < 3; k++) {
+      const i = comp[q]!, a = t[3 * i + k]!, b = t[3 * i + ((k + 1) % 3)]!, key = Math.min(a, b) * nv + Math.max(a, b), list = edge.get(key)!;
+      for (const j of list.length > 2 ? [pairs.get(key)!.get(i)!] : list) if (of[j] === -1) { of[j] = body; comp.push(j); }
+    }
+    body++;
+  }
+  for (const [key, next] of pairs) if (new Set([...next.keys()].map((i) => of[i])).size * 2 !== edge.get(key)!.length) return null;
+  return pairs;
 }
 
 /** The same surface facing the other way. */

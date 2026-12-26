@@ -11584,3 +11584,7 @@ The file doctor's button and offer on mesh bodies up to 12,000 triangles (`in_36
 
 `in_3632`: capture routine and phone or server brainstormed, noted in `q_photo_to_cad` (unreviewed). No code changed. Run: `check_docs` only.
 
+
+## Handoff 3186 — 2026-12-26
+
+Tried the doctor's button in the browser (works; conversions, refusal and the history row). Targeted tests run when asked: 3 stale large-mesh tests brought up to date. Import now separates touching bodies (`shellsOf` in `app/src/compiler/meshfile.ts`); 82 mesh and import tests pass. No full test run.
