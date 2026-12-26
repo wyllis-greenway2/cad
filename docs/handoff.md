@@ -11712,4 +11712,8 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 
 ## Handoff 3217 — 2026-12-26
 
-`in_3664`: an applied cut hides its lines (`sketchShown`, eye cleared on apply); a single piece can be deleted (`piecesToDrop` in `actions.ts`, `gone` on the split step, both kernels). **Run:** typecheck, node --check on the interpreter, check_docs, check_i18n. **Not run:** no tests; nothing tried in a browser.
+`in_3664`: "Scan 2…" in the ⋯ list (dev server only) opens the video page; the button in Scan part is gone. The owner saw the app at `/scan-video.html`, most likely a copy without the file (the server then answers with the app): not confirmed. Run: `typecheck`, `check_i18n`, `check_words`, `check_docs`. Not run or opened.
+
+## Handoff 3218 — 2026-12-26
+
+`in_3665`: an applied cut hides its lines (`sketchShown`, eye cleared on apply); a single piece can be deleted (`piecesToDrop` in `actions.ts`, `gone` on the split step, both kernels). **Run:** typecheck, node --check on the interpreter, check_docs, check_i18n. **Not run:** no tests; nothing tried in a browser.

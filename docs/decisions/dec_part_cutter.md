@@ -3,7 +3,7 @@ id: dec_part_cutter
 kind: decision
 status: accepted
 origin: human
-human_input: in_3543, in_3558, in_3559, in_3570, in_3599, in_3600, in_3626, in_3637, in_3638, in_3642, in_3645, in_3648, in_3654, in_3657, in_3661, in_3663, in_3664
+human_input: in_3543, in_3558, in_3559, in_3570, in_3599, in_3600, in_3626, in_3637, in_3638, in_3642, in_3645, in_3648, in_3654, in_3657, in_3661, in_3663, in_3665
 date: 2026-12-25
 depends_on:
   - dec_split_screen: the splitter is the cutter with its lines made by the app
@@ -55,7 +55,7 @@ The human's: the points drawn are control points the cut's path goes through; it
 
 The AI's own, not reviewed: the way is found over the sides of the part's box, not its real surface, so on a part that is not a block it may not follow the surface; it prefers sides not drawn on. Lines all in one plane still cut that plane; lines ending on an earlier cut are left as they were.
 
-## Put away after it is applied; pieces can be deleted (`in_3664`)
+## Put away after it is applied; pieces can be deleted (`in_3665`)
 
 The human's: an applied cut hides itself, as a sketch does after its extrusion (this changes the earlier word that its lines stay visible, which now holds while cutting); a single piece can be deleted.
 
