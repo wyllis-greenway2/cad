@@ -15170,3 +15170,9 @@ With a close screenshot of a sculpted face with its triangles shown (`dec_sculpt
 Answering "Should I measure and speed up the prototype first?" (`dec_scan_repeat`).
 
 > Speed it up first
+
+## in_3593 — 2026-12-26 — directive
+
+(to: the file doctor, after the AI said it had not tested real coarse exports from other CAD programs)
+
+> try it on some real coarse exports from other CAD programs

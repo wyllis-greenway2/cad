@@ -11457,3 +11457,7 @@ File doctor rework (`in_3586`, `dec_doctor_agree`): surfaces and corners solved 
 ## Handoff 3154 — 2026-12-26
 
 `in_3592`: `prototypes/enhance-repeats/` from 320 s to 42 s on the carved panel (numbers in its README). Nothing in app/ changed.
+
+## Handoff 3155 — 2026-12-26
+
+Tried the file doctor on real exports (`in_3593`); results in the roadmap. No code changed; no tests run.
