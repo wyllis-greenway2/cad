@@ -3,7 +3,7 @@ id: dec_part_cutter
 kind: decision
 status: accepted
 origin: human
-human_input: in_3543, in_3558, in_3559, in_3570, in_3599, in_3600, in_3626, in_3637, in_3638, in_3641
+human_input: in_3543, in_3558, in_3559, in_3570, in_3599, in_3600, in_3626, in_3637, in_3638, in_3642
 date: 2026-12-25
 depends_on:
   - dec_split_screen: the splitter is the cutter with its lines made by the app
@@ -25,7 +25,7 @@ The splitter is built on this tool (`dec_split_screen`).
 
 **One cut, one thing** (`in_3638`): all that is drawn in a session of the cutter, whichever faces it is on, is one item with its own name ("Cut 1"), in History in place of the step, with one eye, one pencil and one cross. The pencil opens it as it was before it was applied: the part whole, the lines shown, the pen in hand; giving up puts the cut back. The cross takes the cut and its lines.
 
-## Round more than one face, and editing (`in_3641`)
+## Round more than one face, and editing (`in_3642`)
 
 The human's: the lines of one cut are one group, active together when the cut is edited; a cut drawn round a wedge is made with straight sides; the exploded preview's slider is usable; Split part uses the app's own window. As built, never run: a loop round more than one face is spanned by flat triangles of the least area between the points drawn, none laid along a face drawn on where that can be avoided (`cutsurface.ts`); dots of different faces at one place move together.
 

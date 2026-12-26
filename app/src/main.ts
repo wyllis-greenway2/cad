@@ -2194,7 +2194,7 @@ async function carveFlow() {
 }
 // Sculpting (`dec_sculpt`): the view itself is brushed, with a bar for the brushes; Done makes one History step. While it is on, the model is only looked at.
 let sculptJob: Sculpting | null = null;
-let sculptStroke: { id: number; x: number; y: number; brush: Brush; moved: number } | null = null;
+let sculptStroke: { id: number; x: number; y: number; brush: Brush; moved: number; aim: [number, number] } | null = null;
 let sculptPress: Extract<RawInput, { id: number }> | null = null; // (a press beside the mesh, or under the other finger: the view's)
 /** What Sculpt, in hand, lets by: looking, and the page's own small things. */
 const SCULPT_PASSES: ReadonlySet<Intent["type"]> = new Set<Intent["type"]>(["orbit", "pan", "zoom", "swivel", "turn", "walk", "look", "fit", "fitAll", "home", "resetView", "standardView", "dragEnd", "hoverEnd", "menuTurn", "fieldFocus", "cancelWork", "learnRestart"]);
@@ -2293,7 +2293,7 @@ function sculptInput(raw: RawInput): boolean {
     const chosen = sculptBar.choice.brush;
     const brush: Brush = raw.mods.shift ? "smooth" : raw.mods.ctrl ? (chosen === "add" ? "sub" : "add") : chosen;
     sculptPress = raw;
-    sculptStroke = { id: raw.id, x: raw.x, y: raw.y, brush, moved: 0 };
+    sculptStroke = { id: raw.id, x: raw.x, y: raw.y, brush, moved: 0, aim: [raw.x, raw.y] };
     sculptJob.stroke();
     sculptDab(raw.x, raw.y, brush);
     sculptRing(raw.x, raw.y);
@@ -2303,7 +2303,10 @@ function sculptInput(raw: RawInput): boolean {
   if (!sculptStroke) { if (raw.kind === "move") sculptRing(raw.x, raw.y); else sculptPress = null; return false; }
   if (raw.kind === "move") {
     // (a touch every fifth of the brush's radius of the way, however fast the pointer moves; no more than a dozen at once)
-    const s = sculptStroke, dx = raw.x - s.x, dy = raw.y - s.y, far = Math.hypot(dx, dy), under = sculptAt(raw.x, raw.y);
+    // (the brush follows the pointer a little behind, so the hand's wobble does not show as lumps)
+    const s = sculptStroke;
+    s.aim = [s.aim[0] + 0.5 * (raw.x - s.aim[0]), s.aim[1] + 0.5 * (raw.y - s.aim[1])];
+    const dx = s.aim[0] - s.x, dy = s.aim[1] - s.y, far = Math.hypot(dx, dy), under = sculptAt(s.aim[0], s.aim[1]);
     const gap = Math.max(3, under ? brushPx(under) * DAB_SPACING : 8), steps = Math.floor(far / gap);
     for (let i = Math.max(1, steps - 11); i <= steps; i++) sculptDab(s.x + (dx * i * gap) / far, s.y + (dy * i * gap) / far, s.brush);
     if (steps) { s.x += (dx * steps * gap) / far; s.y += (dy * steps * gap) / far; s.moved += steps * gap; sculptDraw(); }

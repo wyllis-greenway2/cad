@@ -11618,4 +11618,8 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 
 ## Handoff 3194 — 2026-12-26
 
-`in_3641`: (1) Split part's window is made of `panelkit.ts`; (2) the preview lets `explodeAt`/`explodeReset` through; (3) `sketchFocus` is the cut's id while the cutter is up, so its lines are no longer faded and dashed, and it reopens with the pen down; (4) loops across faces use `cutsurface.ts` (`spanLoop`, `hullCut` for branched lines) instead of a cone from the middle; strokes may carry `faces` (`joints.mjs`). A cut applied before this keeps its old shape until edited and applied again. **Run:** typecheck, layers, check_i18n, check_words, check_docs. **Not run:** nothing in a browser.
+`in_3641` (`dec_sculpt`, `q_organic_shapes`): the stack overflow was `push(...)` of a whole mesh in `itself()` (clay.ts), mine from the last change; fixed. Smoother strokes (rest-surface falloff, pointer lag, longer polish). Asked to run their file, not answered, so nothing run. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.
+
+## Handoff 3195 — 2026-12-26
+
+`in_3642`: (1) Split part's window is made of `panelkit.ts`; (2) the preview lets `explodeAt`/`explodeReset` through; (3) `sketchFocus` is the cut's id while the cutter is up, so its lines are no longer faded and dashed, and it reopens with the pen down; (4) loops across faces use `cutsurface.ts` (`spanLoop`, `hullCut` for branched lines) instead of a cone from the middle; strokes may carry `faces` (`joints.mjs`). A cut applied before this keeps its old shape until edited and applied again. **Run:** typecheck, layers, check_i18n, check_words, check_docs. **Not run:** nothing in a browser.

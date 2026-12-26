@@ -89,7 +89,7 @@ function itself(body: Manifold, before: Sheet, after: Sheet, op: string, surface
     run.tris.push(...c); run.faces.push(face);
   }
   const order = [...runs.keys()].sort((a, b) => a - b), index = [0], all: number[] = [], faceID: number[] = [];
-  for (const id of order) { const run = runs.get(id)!; all.push(...run.tris); faceID.push(...run.faces); index.push(all.length); }
+  for (const id of order) { const run = runs.get(id)!; for (const v of run.tris) all.push(v); for (const f of run.faces) faceID.push(f); index.push(all.length); } // (one at a time: a whole sculpted mesh spread into one call overflows it)
   try {
     const made = Manifold.ofMesh(new Mesh({ numProp: 3, vertProperties: own.vertices, triVerts: new Uint32Array(all), runIndex: new Uint32Array(index), runOriginalID: new Uint32Array(order), faceID: new Uint32Array(faceID) }));
     if (made.status() === "NoError" && !made.isEmpty()) return made;

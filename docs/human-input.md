@@ -15415,6 +15415,11 @@ Answering "Should I start building the test set now?" (`docs/scan_pipeline_plan.
 > Excellent thank you! Also I dont really see your new splitter that just auto makes these split sketch planes? When I go to fabricate split, it seems to bring up all the old stuff? lets get rid of all the old stuff and rebuild it around this cutter only
 
 ## in_3641 — 2026-12-26 — directive
+With a screenshot of the message «Maximum call stack size exceeded» and a project file (`dec_sculpt`, `q_organic_shapes`).
+
+> After what I think was a pretty small mesh operation it says maximum call stack exceeded and didn't apply the mesh. Also can we try making the sculpting even smooth still? It is still slightly lump.
+
+## in_3642 — 2026-12-26 — directive
 (With a screenshot of the exploded preview of a cut drawn round three faces, and the saved model.)
 
 > Okay a few things, it looks like you invented a new menu for the auto splitter tool, we should just reuse our menu, also in the exploded view you cannot actually adjust the explosion range or else it shuts the whole thing down. Also when you go to click the edit cut thing it doesn't seem to actually go back into the cut, it shows all the cut lines as dashed non interactive lines. I think again this is because it is fully reusing the old sketching system but we need a special rule to group sketches together as one cut, so that they all activate and work together. Also based off how I drew this part, why did it cut the interior surface like this with an inward angle? it seems like it could have connected all the lines with straight sided wedge?
