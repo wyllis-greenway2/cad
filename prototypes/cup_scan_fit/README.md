@@ -12,6 +12,10 @@ and calipers measurements?
 - Outlines say nothing about the inside: wall and floor in `export.py` are guesses.
 - Not yet known: real accuracy. It needs the measured 100 mm line and caliper measurements.
 
+**Mesh by silhouette carving (`carve.py`):** rough on the cup. Cameras that only look down leave a false cap
+above the rim (trimmed with `HEIGHT=`), the inside is filled, and the thin handle is mostly lost.
+Run it as `HEIGHT=mm python3 carve.py D/poses.npz D/masks.npz D $V`.
+
 ## Running
 `V="empty.mp4 cup1.mp4 cup2.mp4"`, with `u2net.onnx` from the rembg releases and a work folder `D`:
 

@@ -14117,3 +14117,12 @@ Said after discussing ways to scan an object into 3D with a phone camera (a fres
 not consulted), where the AI had suggested fitting CAD operations to the video.
 
 > Can we try the cad fitting one? I have a coffee cup I can video
+
+## in_3382 — 2026-12-26 — preference
+Said about the phone-scanner prototype, after the AI suggested building a mesh first and falling back from CAD fitting.
+
+> Okay so you are saying we should actually just mesh everything and then maybe have a convert mesh to cad tool later? Would'nt that make more sense then auto converting because maybe the user doesn't even want a cad model?
+
+After the AI agreed and proposed carving a mesh from the videos:
+
+> Okay lets build the mesh from video thing
