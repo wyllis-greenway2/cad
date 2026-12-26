@@ -3,7 +3,7 @@ id: dec_sculpt
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3565, in_3568, in_3577, in_3578, in_3583, in_3584, in_3590, in_3591, in_3595, in_3603, in_3606, in_3608
+human_input: in_3565, in_3568, in_3577, in_3578, in_3583, in_3584, in_3590, in_3591, in_3595, in_3603, in_3606, in_3608, in_3609
 date: 2026-12-25
 depends_on:
   - dec_mesh_bodies: a sculpted body is a mesh body; a change to what mesh bodies are changes this
@@ -56,6 +56,9 @@ walls are brushed like any other surface.
 
 **Round walls and resizing (`in_3606`):** long triangles are cut before the first stroke, and added clay that no longer reaches the
 body after it is resized is dropped.
+
+Where clay meets the body's own faces a line is drawn only where the surface turns by more than the 40 degrees of any edge
+(`in_3609`).
 
 Not built (before clay, kept for the record): curved faces, brushing over an edge onto the next face, and both a sculpting and a carving on one face.
 

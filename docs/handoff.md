@@ -11501,3 +11501,7 @@ Looked into the file doctor on mesh bodies (`in_3607`); findings and a proposal 
 ## Handoff 3165 — 2026-12-26
 
 `in_3608` (`dec_sculpt`, `q_organic_shapes`): the sculpt view lit across sharp edges; it now splits the corners there (`sharpEdged`). Their screenshot's 316 triangles show a build without `evenOut` yet. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.
+
+## Handoff 3166 — 2026-12-26
+
+`in_3609` (`dec_sculpt`, `q_organic_shapes`): lines at the seams of clay obey the edge angle. The slivers themselves remain (`add = after - before` leaves thin wings along coincident walls), so parts of a wall may pick as the sculpted face: not tried. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.

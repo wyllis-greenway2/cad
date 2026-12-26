@@ -4,7 +4,7 @@ import type { KernelFace, KernelResult, Vec } from "../adapter.ts";
 import { meshLibrary } from "./lib.ts";
 
 /** Which surface a triangle belongs to, kept through every boolean by Manifold's original ids: an imported skin, or a face of a tool (`op`: the step that made it). */
-export interface Surface { kind: "mesh" | "tool"; op: string; /** a face of its own, marked with its step (a sculpted surface) */ own?: boolean; /** the exact kernel's own record of each face (by the number its triangles carry), where the triangles are an exact body's */ records?: readonly KernelFace[] }
+export interface Surface { kind: "mesh" | "tool"; op: string; /** a face of its own, marked with its step (a sculpted surface) */ own?: boolean; /** clay: it lies flush on the faces round it, so where it meets them a line is drawn only where the surface really turns */ soft?: boolean; /** the exact kernel's own record of each face (by the number its triangles carry), where the triangles are an exact body's */ records?: readonly KernelFace[] }
 export type Surfaces = Map<number, Surface>;
 
 export interface Plain { vertices: ArrayLike<number>; triangles: ArrayLike<number> }
@@ -157,7 +157,7 @@ export function describe(solid: Manifold, surfaces: Surfaces): Described {
   const outPos: number[] = [], outNormal: number[] = [];
   const triangles = new Uint32Array(count * 3);
   const faces: KernelFace[] = [];
-  const edgeGroup = new Map<number, number>(), sharp: number[] = [];
+  const edgeGroup = new Map<number, { gi: number; unit: number[]; thin: boolean; soft: boolean }>(), sharp: number[] = [];
   const span = pos.length / 3;
   let at = 0;
   [...groups.values()].forEach((g, gi) => {
@@ -185,11 +185,14 @@ export function describe(solid: Manifold, surfaces: Surfaces): Described {
         for (let k = 0; k < 3; k++) { into.n[k]! += n[k]!; outNormal[3 * into.out + k]! += n[k]!; }
         triangles[at++] = into.out;
       }
+      // (a sliver: less than a hundredth of a millimetre high, so which way it faces says nothing)
+      const long = Math.max(...[0, 1, 2].map((k) => Math.hypot(...[0, 1, 2].map((i) => pos[3 * c[k]! + i]! - pos[3 * c[(k + 1) % 3]! + i]!))));
+      const mine = { gi, unit, thin: l < long * 0.01, soft: !!g.surface.soft };
       for (let k = 0; k < 3; k++) {
         const a = c[k]!, b = c[(k + 1) % 3]!, key = a < b ? a * span + b : b * span + a;
         const other = edgeGroup.get(key);
-        if (other === undefined) edgeGroup.set(key, gi);
-        else if (other !== gi) sharp.push(pos[3 * a]!, pos[3 * a + 1]!, pos[3 * a + 2]!, pos[3 * b]!, pos[3 * b + 1]!, pos[3 * b + 2]!);
+        if (other === undefined) edgeGroup.set(key, mine);
+        else if (other.gi !== gi && (!(mine.soft || other.soft) || (!mine.thin && !other.thin && unit[0]! * other.unit[0]! + unit[1]! * other.unit[1]! + unit[2]! * other.unit[2]! < CREASE))) sharp.push(pos[3 * a]!, pos[3 * a + 1]!, pos[3 * a + 2]!, pos[3 * b]!, pos[3 * b + 1]!, pos[3 * b + 2]!);
       }
     }
     if (g.record) faces.push({ ...g.record, start, count: at - start, ranges: undefined });

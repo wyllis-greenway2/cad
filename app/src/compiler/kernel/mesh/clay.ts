@@ -28,7 +28,7 @@ export function clayed(body: Manifold, data: string, op: string, surfaces: Surfa
   if (shells?.length !== 2) throw new Error("the sculpted mesh in this step is damaged");
   const [first, is] = shells as [(typeof shells)[number], (typeof shells)[number]];
   // (what was never brushed is not rounded, so it lies exactly on the body and nothing is added or scraped there)
-  const before = solidFrom(first, { kind: "mesh", op }, surfaces), after = solidFrom(rounded(is.vertices, is.triangles, 500_000, first.vertices), { kind: "mesh", op, own: true }, surfaces);
+  const before = solidFrom(first, { kind: "mesh", op, soft: true }, surfaces), after = solidFrom(rounded(is.vertices, is.triangles, 500_000, first.vertices), { kind: "mesh", op, own: true, soft: true }, surfaces);
   let add = after.subtract(before);
   const cut = withoutDust(before.subtract(after));
   if (was && now) for (let k = 0; k < 3; k++) for (const side of [1, -1]) {

@@ -15251,3 +15251,8 @@ With a screenshot of shards on a sculpted cylinder and its project file (`dec_sc
 With a screenshot of streaked shading on a cylinder with Sculpt open and nothing brushed (`dec_sculpt`, `q_organic_shapes`).
 
 > It renders cylinders kind of odd now even before I touch them with the sculpt tool
+
+## in_3609 — 2026-12-26 — directive
+With a screenshot of lines down a sculpted cylinder's wall with Mesh triangles off, and its project file (`dec_sculpt`, `q_organic_shapes`).
+
+> Its pretty good now! Thank you. However there is a bunch of lines showing up after an edit even though the view triangles is off, I think they are considered regular body lines? But they shouldn't show. I think we already have a rule that body lines that are not acute enough dont show so I am not sure why these are showing?
