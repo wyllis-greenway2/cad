@@ -16,10 +16,10 @@ and calipers measurements?
 - Not yet known: real accuracy. It needs the measured 100 mm line and caliper measurements.
 
 ## Running
-`V="empty.mp4 cup1.mp4 cup2.mp4"`, with `u2net.onnx` from the rembg releases and a work folder `D`:
+`V="empty.mp4 cup1.mp4 cup2.mp4"`, with the BiRefNet-general swin-v1-tiny ONNX from the rembg releases (as `birefnet.onnx`) and a work folder `D`:
 
     python3 poses.py D/poses.npz $V
-    python3 cutouts.py u2net.onnx D/poses.npz D/masks.npz $V
+    python3 cutouts.py birefnet.onnx D/poses.npz D/masks.npz $V
     python3 fit.py D/poses.npz D/masks.npz D
     HEIGHT=mm python3 carve.py D/poses.npz D/masks.npz D
     python3 export.py D MEASURED_LINE_MM
