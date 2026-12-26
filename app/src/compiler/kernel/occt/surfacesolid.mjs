@@ -2,6 +2,7 @@
 // Throws when a boundary is neither a line nor a circle, or the result is not a valid solid near the mesh's volume: the caller says so, and the mesh stays as it was.
 import { getOC, cast, measureVolume, measureArea, makeBSplineApproximation } from "replicad";
 import { restore, volume } from "../../meshrestore/restore.ts";
+import { agree, meeting } from "../../meshrestore/agree.ts";
 import { mergedShells } from "../../meshrestore/merge.ts";
 import { withCavity } from "./topo.mjs";
 
@@ -10,6 +11,7 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = (a) => Math
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
 const MOST_FACES = 6000; // (as an import allows, `importfile.ts`)
+const MOST_SOLVED = 80; // curved surfaces solved together at most: with more it took minutes and none of the parts tried came out a solid
 
 /** The point of the surface nearest `p`. */
 function onto(s, p) {
@@ -51,11 +53,18 @@ const tidy = (s) => ({ ...s, o: s.o.map(round), ...(s.a ? { a: squared(s.a) } : 
 const seamOf = (a) => { const k = a.reduce((m, v, i) => (Math.abs(v) > Math.abs(a[m]) + 1e-9 ? i : m), 0), c = a[k] < 0 ? mul(a, -1) : a; return unit(cross(c, Math.abs(c[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0])); };
 
 /** `vertices` x y z, `triangles` three numbers each, `faces`: { surface, triangles: numbers of the triangles } as `restore` gives them. */
-function solidOfSurfaces(vertices, triangles, faces) {
+function solidOfSurfaces(vertices, triangles, faces, together = false) {
   const oc = getOC();
-  const P = [];
-  for (let i = 0; i < vertices.length; i += 3) P.push([round(vertices[i]), round(vertices[i + 1]), round(vertices[i + 2])]);
-  faces = faces.map((f) => ({ ...f, surface: tidy(f.surface) }));
+  let P = [];
+  for (let i = 0; i < vertices.length; i += 3) P.push([vertices[i], vertices[i + 1], vertices[i + 2]].map(together ? (x) => x : round));
+  faces = faces.map((f) => ({ ...f, surface: together ? f.surface : tidy(f.surface) }));
+  // (solved together, two corners a few ten-thousandths of a millimetre apart are one: the edge between them is too short to make a face with)
+  if (together) {
+    const rep = P.map((_, v) => v), find = (v) => (rep[v] === v ? v : (rep[v] = find(rep[v])));
+    for (let t = 0; t < triangles.length; t += 3) for (let k = 0; k < 3; k++) { const a = triangles[t + k], b = triangles[t + ((k + 1) % 3)]; if (len(sub(P[a], P[b])) < 0.002) rep[find(a)] = find(b); }
+    triangles = Array.from(triangles, find);
+    faces = faces.map((f) => ({ ...f, triangles: f.triangles.filter((t) => new Set(triangles.slice(3 * t, 3 * t + 3)).size === 3) })).filter((f) => f.triangles.length);
+  }
   const size = Math.hypot(...[0, 1, 2].map((k) => P.reduce((m, p) => Math.max(m, p[k]), -Infinity) - P.reduce((m, p) => Math.min(m, p[k]), Infinity)));
   const tol = Math.max(0.005, size * 2e-4);
   const faceOf = [];
@@ -66,7 +75,13 @@ function solidOfSurfaces(vertices, triangles, faces) {
   const owner = new Map(); // a directed edge -> its face
   faceOf.forEach((f, t) => { for (let k = 0; k < 3; k++) owner.set(`${corner(t, k)},${corner(t, (k + 1) % 3)}`, f); });
   // a round that runs smoothly into a flat wall is made to do so exactly: fitted a few ten-thousandths of a millimetre wide, the two only nearly met, and a push / pull of the wall did nothing and said nothing
-  faceOf.forEach((i, t) => {
+  if (together) {
+    const meeting = P.map(() => new Set());
+    faceOf.forEach((f, t) => { for (let k = 0; k < 3; k++) meeting[triangles[3 * t + k]].add(f); });
+    const agreed = agree(P, faces.map((f) => f.surface), meeting, tol);
+    P = agreed.vertices;
+    faces = faces.map((f, i) => ({ ...f, surface: agreed.surfaces[i] }));
+  } else faceOf.forEach((i, t) => {
     const c = faces[i].surface;
     if (c.type !== "cylinder") return;
     for (let k = 0; k < 3; k++) {
@@ -80,7 +95,7 @@ function solidOfSurfaces(vertices, triangles, faces) {
   // so a part pulled once had two rounds where there was one, and the next pull left faces that could not be drawn
   const on = P.map(() => new Set());
   faceOf.forEach((f, t) => { for (let k = 0; k < 3; k++) on[corner(t, k)].add(faces[f].surface); });
-  on.forEach((surfaces, v) => {
+  if (!together) on.forEach((surfaces, v) => {
     let q = P[v];
     for (let n = 0; n < (surfaces.size > 1 ? 40 : 1); n++) for (const c of surfaces) q = onto(c, q);
     // (and only where they do meet in one point: surfaces that miss each other by a little would drag the corner off, and faces of a tab washer came out wrong)
@@ -96,10 +111,15 @@ function solidOfSurfaces(vertices, triangles, faces) {
     let e = made.get(key);
     if (e) return e;
     const pts = chain.map((v) => P[v]);
-    const circle = circleOf(pts, faces[i].surface, faces[j].surface, tol);
+    const circle = circleOf(pts, faces[i].surface, faces[j].surface, together ? 1e-7 : tol);
     const along = unit(sub(pts.at(-1), pts[0]));
-    if (!circle && (closed || !pts.every((p) => len(cross(sub(p, pts[0]), along)) <= tol))) {
-      e = curveEdge(pts, faces[i].surface, faces[j].surface);
+    if (!circle && (closed || !pts.every((p) => len(cross(sub(p, pts[0]), along)) <= (together ? 1e-7 : tol)))) {
+      try { e = curveEdge(pts, faces[i].surface, faces[j].surface); } catch (x) {
+        // (solved together, the faces whose edge cannot be followed are noted with those that cannot be made, and a straight edge stands in until the next round)
+        if (!together || closed) throw x;
+        culprits.push([i, j]);
+        e = new oc.BRepBuilderAPI_MakeEdge(pnt(pts[0]), pnt(pts.at(-1))).Edge();
+      }
     } else if (closed) {
       e = new oc.BRepBuilderAPI_MakeEdge(new oc.gp_Circ(new oc.gp_Ax2(pnt(circle.c), dir(circle.a), dir(seamOf(circle.a))), circle.r)).Edge();
     } else {
@@ -121,7 +141,10 @@ function solidOfSurfaces(vertices, triangles, faces) {
   /** A boundary that is neither straight nor round (a flat cutting a cone or a cylinder at a slant, as the flats of a nut cut its bevel): a smooth curve through many points that lie on both surfaces. */
   function curveEdge(pts, one, two) {
     // (two surfaces fitted a hair apart, or only touching, have no curve in common: the line midway between them is taken while they are within the tolerance of each other)
-    const both = (p) => { let q = p; for (let n = 0; n < 60; n++) q = onto(two, onto(one, q)); const other = onto(one, q); if (len(sub(other, q)) > tol || len(sub(q, p)) > 8 * tol + 0.3 * len(sub(pts[1], pts[0]))) throw new Error("a boundary between two faces could not be followed"); return mul(add(q, other), 0.5); }; // i18n:ok not shown
+    const near = (q, p) => len(sub(onto(one, q), q)) <= tol && len(sub(onto(two, q), q)) <= tol && len(sub(q, p)) <= 8 * tol + 0.3 * len(sub(pts[1], pts[0]));
+    const both = (p) => {
+      if (together) { const q = meeting([one, two], p); if (near(q, p)) return q; } // (at once, where the two cross at a slant: taking one after the other crawls there)
+      let q = p; for (let n = 0; n < 60; n++) q = onto(two, onto(one, q)); const other = onto(one, q); if (len(sub(other, q)) > tol || len(sub(q, p)) > 8 * tol + 0.3 * len(sub(pts[1], pts[0]))) throw new Error("a boundary between two faces could not be followed"); return mul(add(q, other), 0.5); }; // i18n:ok not shown
     const through = [pts[0]];
     for (let k = 1; k < pts.length; k++) {
       for (let n = 1; n < 6; n++) through.push(both(add(pts[k - 1], mul(sub(pts[k], pts[k - 1]), n / 6))));
@@ -156,7 +179,7 @@ function solidOfSurfaces(vertices, triangles, faces) {
       ring.forEach((s, n) => {
         chain.push(s.b);
         const then = ring[(n + 1) % ring.length];
-        if (junction(s.b) || then.other !== s.other || n === ring.length - 1) { edges.push({ edge: edgeOf(chain, i, s.other), length: chain.reduce((sum, p, k) => (k ? sum + len(sub(P[p], P[chain[k - 1]])) : 0), 0) }); chain = [s.b]; }
+        if (junction(s.b) || then.other !== s.other || n === ring.length - 1) { edges.push({ beside: s.other, edge: edgeOf(chain, i, s.other), length: chain.reduce((sum, p, k) => (k ? sum + len(sub(P[p], P[chain[k - 1]])) : 0), 0) }); chain = [s.b]; }
       });
       loops.push(edges);
     }
@@ -200,7 +223,7 @@ function solidOfSurfaces(vertices, triangles, faces) {
   // a cylinder or cone all the way round, between two circles square to its axis, is made from its two turns as a ring is, its seam a straight line
   const bandFace = (f) => {
     const s = f.surface, loops = loopsOf(faces.indexOf(f));
-    if ((s.type !== "cylinder" && s.type !== "cone") || loops.length !== 2 || loops.some((l) => l.length !== 1)) return null;
+    if ((s.type !== "cylinder" && s.type !== "cone") || loops.length !== 2 || loops.some((l) => l.length !== 1 && !(Math.abs(l.reduce((n, e) => n + e.length, 0) - 2 * Math.PI * (s.r ?? l.reduce((m, e) => m + e.length, 0) / (2 * Math.PI))) < 0.01 * l.reduce((n, e) => n + e.length, 0)))) return null;
     const corners = [...new Set(f.triangles.flatMap((t) => [0, 1, 2].map((k) => corner(t, k))))].map((v) => dot(sub(P[v], s.o), s.a));
     const along = [Math.min(...corners), Math.max(...corners)];
     if (corners.some((h) => h - along[0] > tol && along[1] - h > tol)) return null; // (corners between the two ends: the ends may not be level)
@@ -208,12 +231,20 @@ function solidOfSurfaces(vertices, triangles, faces) {
     return new oc.BRepBuilderAPI_MakeFace(surfaceOf(s, f), 0, 2 * Math.PI, v0, v1, 1e-6).Face();
   };
 
+  const culprits = [];
+  // whose curve is to be given up for a face that cannot be made: its own; of a flat face, those beside it, or if all of those are flat, those that reach one of its corners
+  function blame(f, i, beside) {
+    if (f.surface.type !== "plane") return culprits.push([i]);
+    if (beside.some((k) => faces[k] && faces[k].surface.type !== "plane")) return culprits.push(beside);
+    const corners = new Set(f.triangles.flatMap((t) => [0, 1, 2].map((k) => corner(t, k))));
+    culprits.push(faces.flatMap((g, k) => (g.surface.type !== "plane" && g.triangles.some((t) => [0, 1, 2].some((c) => corners.has(corner(t, c)))) ? [k] : [])));
+  }
   const sew = new oc.BRepBuilderAPI_Sewing(tol, true, true, true, false);
-  faces.forEach((f, i) => {
+  const one = (f, i) => {
     const loops = loopsOf(i), s = f.surface;
     if (!loops.length && s.type === "sphere") { solids.push(cast(new oc.BRepPrimAPI_MakeSphere(pnt(s.o), s.r).Shape())); return; }
     // (the kernel's repair of a face crashes on some outlines: the face then stands as made, and the solid is checked as every one is)
-    const mended = (face) => { try { const fix = new oc.ShapeFix_Face(face); fix.Perform(); fix.FixOrientation(); return fix.Face(); } catch { return face; } };
+    const mended = (face) => { if (together && new oc.BRepCheck_Analyzer(face, true).IsValid()) return face; try { const fix = new oc.ShapeFix_Face(face); fix.Perform(); fix.FixOrientation(); return fix.Face(); } catch { return face; } };
     // the face with its outlines walked as the mesh has them, or the other way: the wrong one is the rest of the surface (or has no area the right way), and the mesh's area says which
     const made = (turned) => {
       if (s.type === "torus") return mended(ringFace(f));
@@ -229,8 +260,13 @@ function solidOfSurfaces(vertices, triangles, faces) {
     const off = (face) => { const area = measureArea(cast(face)); return area > 0 ? Math.abs(Math.log(area / flat)) : Infinity; };
     let face = made(false);
     if (s.type !== "torus" && !bandFace(f) && off(face) > 0.2) { const other = made(true); if (off(other) < off(face)) face = other; }
+    // (solved together, each face is also drawn and held to the mesh: an outline that touches itself has the right area and is drawn short, and the solid's volume alone is too coarse to tell)
+    const misdrawn = () => Math.abs(drawnArea(cast(face)) - flat) > 0.05 * flat + 0.01;
+    if (together && (!new oc.BRepCheck_Analyzer(face, true).IsValid() || misdrawn())) blame(f, i, loops.flat().map((e) => e.beside));
     sew.Add(face);
-  });
+  };
+  faces.forEach((f, i) => { try { one(f, i); } catch (x) { if (!together) throw x; blame(f, i, []); } });
+  if (culprits.length) throw Object.assign(new Error("some faces could not be made"), { culprits: [...new Set(culprits.flat())].map((k) => faces[k]).filter((f) => f && f.surface.type !== "plane") }); // i18n:ok not shown
   if (solids.length && faces.length > 1) throw new Error("a ball beside other faces is not put together"); // i18n:ok not shown
   let solid = solids[0];
   if (!solid) { sew.Perform(); solid = cast(new oc.ShapeFix_Solid().SolidFromShell(oc.TopoDS.Shell(sew.SewedShape()))); }
@@ -273,6 +309,34 @@ function turnedBack(solid, [x, y, z]) {
   return cast(new oc.BRepBuilderAPI_Transform(solid.wrapped, t, true).Shape());
 }
 
+/** Whether a solid keeps its volume and faces through a save to STEP and back. One whose outline touches itself (a hole grazing the edge of its face) passes the kernel's check and does not. */
+function savesWell(solid) {
+  const oc = getOC(), file = `doctor-${Math.random().toString(36).slice(2)}.step`;
+  const writer = new oc.STEPControl_Writer(), reader = new oc.STEPControl_Reader(), progress = new oc.Message_ProgressRange();
+  try {
+    writer.Transfer(solid.wrapped, oc.STEPControl_StepModelType.STEPControl_AsIs, true, progress);
+    writer.Write(file);
+    reader.ReadFile(file);
+    reader.TransferRoots(progress);
+    const back = cast(reader.OneShape()), meant = measureVolume(solid);
+    return Math.abs(measureVolume(back) - meant) <= 0.002 * meant && back.faces.every((f) => measureArea(f) > -1e-6);
+  } catch { return false; } finally {
+    try { oc.FS.unlink(`/${file}`); } catch { /* it was not written */ }
+    writer.delete(); reader.delete(); progress.delete();
+  }
+}
+
+/** The area of the triangles a face is drawn with. */
+function drawnArea(face) {
+  const [lo, hi] = face.boundingBox.bounds;
+  const m = face.mesh({ tolerance: len(sub(hi, lo)) * 0.002, angularTolerance: 0.2 });
+  const at = (k) => { const v = 3 * m.triangles[k]; return [m.vertices[v], m.vertices[v + 1], m.vertices[v + 2]]; };
+  let twice = 0;
+  for (let k = 0; k + 2 < m.triangles.length; k += 3) twice += len(cross(sub(at(k + 1), at(k)), sub(at(k + 2), at(k))));
+  try { getOC().BRepTools.Clean(face.wrapped, true); } catch { /* nothing to free */ }
+  return twice / 2;
+}
+
 /** What the drawn surface of a solid holds: the volume of its triangles. */
 function drawnVolume(solid) {
   const [lo, hi] = solid.boundingBox.bounds, size = len(sub(hi, lo));
@@ -289,20 +353,36 @@ export function restoredSolids(data, off) {
   const m = mergedShells(data);
   // a part that lies at an angle is built squared up and then turned back: the fit and the faces come out exact only square to the world (1 part in 5 failed at an angle that restored when square)
   const frame = frameOf(m);
+  let squared = null;
   if (frame) {
     const vertices = new Float64Array(m.vertices.length);
     for (let i = 0; i < vertices.length; i += 3) frame.forEach((d, k) => { vertices[i + k] = d[0] * m.vertices[i] + d[1] * m.vertices[i + 1] + d[2] * m.vertices[i + 2]; });
     // (the surfaces kept flat are numbered as the mesh was looked at where it lies, so with any of those the part is left where it is)
-    if (!off.length) { try { return squareSolids({ ...m, vertices }, off).map((s) => turnedBack(s, frame)); } catch { /* as it lies */ } }
+    if (!off.length) squared = (together) => squareSolids({ ...m, vertices }, off, together).map((s) => turnedBack(s, frame));
   }
-  return squareSolids(m, off);
+  // every surface on its own first, both ways round; only a part that fails both has its surfaces solved together, and then once (`dec_doctor_agree`)
+  if (squared) { try { return squared(false); } catch { /* as it lies */ } }
+  try { return squareSolids(m, off, false); } catch { return squared ? squared(true) : squareSolids(m, off, true); }
 }
 
-function squareSolids(m, off) {
+/** A step's solids. `together`: where the faces make no solid from surfaces fitted one by one, the surfaces are solved together. */
+function squareSolids(m, off, solve) {
   const r = restore(m, new Set(off), Infinity); // (nothing is cut finer: the faces are the true surfaces)
   try {
     const fine = restore(m, new Set(off), 0.003); // (what the volume must come to: the same surfaces, cut fine enough for a part a few mm across too)
-    const built = m.body.map((_, n) => solidOfSurfaces(m.vertices, m.triangles, r.faces.filter((f) => m.shell[f.triangles[0]] === n)));
+    // (a surface whose face cannot be made even then is kept as its facets, and the rest solved again)
+    let together = false, gaveUp = false; // (solved together; and some curve the doctor showed was given up for it, which the step says)
+    const solved = (n) => {
+      let of = r, flat = off;
+      for (let round = 0; ; round++) {
+        try { const solid = solidOfSurfaces(m.vertices, m.triangles, of.faces.filter((f) => m.shell[f.triangles[0]] === n), true); together = true; gaveUp ||= round > 0; return solid; } catch (x) {
+          const more = [...new Set((x.culprits ?? []).map((f) => of.tags[f.triangles[0]]).filter((t) => t >= 0))];
+          if (!more.length || round >= 3) throw x;
+          flat = [...flat, ...more]; of = restore(m, new Set(flat), Infinity);
+        }
+      }
+    };
+    const built = m.body.map((_, n) => { try { return solidOfSurfaces(m.vertices, m.triangles, r.faces.filter((f) => m.shell[f.triangles[0]] === n)); } catch (first) { if (!solve || r.faces.filter((f) => m.shell[f.triangles[0]] === n && f.surface.type !== "plane").length > MOST_SOLVED) throw first; try { return solved(n); } catch (second) { console.warn("the file doctor, the surfaces solved together:", second); throw first; } } });
     const solids = built.flatMap((solid, n) => {
       if (m.cavity[n]) return [];
       const holes = built.filter((_, k) => m.cavity[k] && m.body[k] === m.body[n]);
@@ -313,8 +393,10 @@ function squareSolids(m, off) {
     if (!(Math.abs(got - meant) < 0.01 * meant)) throw new Error(`the solid's volume is ${got}, the mesh's ${meant}`); // i18n:ok not shown
     // (the volume above is the kernel's own reckoning: a face that stands for more of its surface than it should has the right one and is drawn wrong, so what is drawn is held to it too)
     const shown = solids.reduce((sum, x) => sum + drawnVolume(x), 0);
-    if (!(Math.abs(shown - meant) < 0.03 * meant)) throw new Error(`the solid draws as ${shown}, the mesh holds ${meant}`); // i18n:ok not shown
-    return solids;
+    if (!(Math.abs(shown - meant) < (together ? 0.01 : 0.03) * meant)) // (solved together it is held closer: a hinge with one face drawn short was 2 % off and otherwise passed)
+       throw new Error(`the solid draws as ${shown}, the mesh holds ${meant}`); // i18n:ok not shown
+    if (!solids.every(savesWell)) throw new Error("the solid does not come through a save unchanged"); // i18n:ok not shown
+    return Object.assign(solids, { keptFlat: gaveUp });
   } catch (x) {
     console.warn("the file doctor:", x);
     throw new Error("this mesh cannot be made into a solid yet");

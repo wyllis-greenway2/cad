@@ -6818,6 +6818,7 @@ export const ZHTW: Record<string, string> = {
   "It is now a solid part": "現在是實體零件",
   "Make this mesh smoother or a solid part": "將此網格變得更平滑或轉成實體零件",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "此網格無法轉成實體零件，因此仍是網格，已盡可能變得更平滑",
+  "some curved surfaces were left as flat facets so that the rest could be a solid part": "部分曲面保留為平面小面,以便其餘部分能成為實體零件",
   "Original": "原始",
   "a face this step works on cannot be found on the body any more": "在本體上已找不到此步驟作用的面",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "在本體上已找不到此步驟作用的面 (先前的步驟改變了它):請按「重新選取」,或將先前的步驟改回原樣",

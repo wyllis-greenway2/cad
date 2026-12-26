@@ -6818,6 +6818,7 @@ export const DE: Record<string, string> = {
   "It is now a solid part": "Jetzt ist es ein Volumenkörper",
   "Make this mesh smoother or a solid part": "Dieses Netz glätten oder zum Volumenkörper machen",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "dieses Netz ließ sich nicht zu einem Volumenkörper machen, daher bleibt es ein Netz, geglättet, wo es ging",
+  "some curved surfaces were left as flat facets so that the rest could be a solid part": "einige gekrümmte Flächen blieben ebene Facetten, damit der Rest ein Volumenkörper werden konnte",
   "Original": "Original",
   "a face this step works on cannot be found on the body any more": "eine Fläche, an der dieser Schritt arbeitet, ist am Körper nicht mehr zu finden",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "eine Fläche, an der dieser Schritt arbeitet, ist am Körper nicht mehr zu finden (ein früherer Schritt hat sie geändert): drücke „Neu wählen“, oder ändere den früheren Schritt wieder zurück",

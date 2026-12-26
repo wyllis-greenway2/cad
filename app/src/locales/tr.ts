@@ -6818,6 +6818,7 @@ export const TR: Record<string, string> = {
   "It is now a solid part": "Artık katı bir parça",
   "Make this mesh smoother or a solid part": "Bu ağı pürüzsüzleştir veya katı parça yap",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "bu ağ katı parçaya dönüştürülemedi, bu yüzden ağ olarak kalıyor, mümkün olan yerlerde pürüzsüzleştirildi",
+  "some curved surfaces were left as flat facets so that the rest could be a solid part": "gerisi katı parça olabilsin diye bazı eğri yüzeyler düz fasetler olarak bırakıldı",
   "Original": "Orijinal",
   "a face this step works on cannot be found on the body any more": "bu adımın çalıştığı bir yüz artık gövdede bulunamıyor",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "bu adımın çalıştığı bir yüz artık gövdede bulunamıyor (önceki bir adım onu değiştirdi): Yeniden seç'e basın ya da önceki adımı eski haline getirin",

@@ -15135,3 +15135,9 @@ After using Sculpt, with a screenshot (`dec_sculpt`, `q_organic_shapes`).
 Answering "Should I merge these into `claude/exciting-ptolemy-rdfums`?" (Sculpt with no selection, dents, right click, smoother brush, `dec_sculpt`, `q_organic_shapes`; none had been run), and saying which branch this session works on from now.
 
 > Merge into main line, actually can you just start working on claude/exciting-ptolemy-rdfums ?
+
+## in_3586 — 2026-12-25 — approval
+
+(to: rework the second half of the file doctor, so that neighbouring surfaces are solved together and their edges and corners agree, asked after the AI said it is substantial and that how many more parts it recovers is not known)
+
+> Start the rework

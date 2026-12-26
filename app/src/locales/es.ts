@@ -6818,6 +6818,7 @@ export const ES: Record<string, string> = {
   "It is now a solid part": "Ahora es una pieza sólida",
   "Make this mesh smoother or a solid part": "Suavizar esta malla o convertirla en una pieza sólida",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "no se pudo convertir esta malla en una pieza sólida, así que sigue siendo una malla, suavizada donde fue posible",
+  "some curved surfaces were left as flat facets so that the rest could be a solid part": "algunas superficies curvas se dejaron como facetas planas para que el resto pudiera ser una pieza sólida",
   "Original": "Original",
   "a face this step works on cannot be found on the body any more": "una cara en la que trabaja este paso ya no se encuentra en el cuerpo",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "una cara en la que trabaja este paso ya no se encuentra en el cuerpo (un paso anterior la cambió): pulsa Elegir de nuevo, o devuelve el paso anterior a como estaba",

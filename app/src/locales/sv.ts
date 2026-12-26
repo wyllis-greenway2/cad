@@ -6818,6 +6818,7 @@ export const SV: Record<string, string> = {
   "It is now a solid part": "Det är nu en solid del",
   "Make this mesh smoother or a solid part": "Gör nätet slätare eller till en solid del",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "det här nätet kunde inte göras till en solid del, så det förblir ett nät, slätare där det gick",
+  "some curved surfaces were left as flat facets so that the rest could be a solid part": "några krökta ytor lämnades som plana facetter så att resten kunde bli en solid del",
   "Original": "Original",
   "a face this step works on cannot be found on the body any more": "en yta som det här steget verkar på går inte att hitta på kroppen längre",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "en yta som det här steget verkar på går inte att hitta på kroppen längre (ett tidigare steg ändrade den): tryck på Välj igen, eller ändra tillbaka det tidigare steget",

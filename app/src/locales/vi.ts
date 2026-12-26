@@ -6818,6 +6818,7 @@ export const VI: Record<string, string> = {
   "It is now a solid part": "Giờ đây là chi tiết khối đặc",
   "Make this mesh smoother or a solid part": "Làm mịn lưới này hoặc chuyển thành chi tiết khối đặc",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "không thể chuyển lưới này thành khối đặc nên nó vẫn là lưới, đã làm mịn ở những chỗ có thể",
+  "some curved surfaces were left as flat facets so that the rest could be a solid part": "một số mặt cong được giữ là các mặt phẳng nhỏ để phần còn lại có thể thành khối đặc",
   "Original": "Gốc",
   "a face this step works on cannot be found on the body any more": "không còn tìm thấy trên khối một mặt mà bước này tác động",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "không còn tìm thấy trên khối một mặt mà bước này tác động (một bước trước đã đổi nó): hãy nhấn Chọn lại, hoặc đổi bước trước trở lại như cũ",

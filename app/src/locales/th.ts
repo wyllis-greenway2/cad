@@ -6818,6 +6818,7 @@ export const TH: Record<string, string> = {
   "It is now a solid part": "ตอนนี้เป็นชิ้นส่วนตันแล้ว",
   "Make this mesh smoother or a solid part": "ทำเมชนี้ให้เรียบขึ้นหรือเป็นชิ้นส่วนตัน",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "ทำเมชนี้เป็นชิ้นส่วนตันไม่ได้ จึงยังเป็นเมช โดยทำให้เรียบขึ้นในส่วนที่ทำได้",
+  "some curved surfaces were left as flat facets so that the rest could be a solid part": "พื้นผิวโค้งบางส่วนถูกคงไว้เป็นหน้าเรียบเล็ก ๆ เพื่อให้ส่วนที่เหลือเป็นชิ้นส่วนตันได้",
   "Original": "ต้นฉบับ",
   "a face this step works on cannot be found on the body any more": "ไม่พบหน้าที่ขั้นนี้ทำงานด้วยบนชิ้นงานอีกแล้ว",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "ไม่พบหน้าที่ขั้นนี้ทำงานด้วยบนชิ้นงานอีกแล้ว (ขั้นก่อนหน้าเปลี่ยนมัน): กดเลือกใหม่ หรือเปลี่ยนขั้นก่อนหน้ากลับเป็นอย่างเดิม",

@@ -6818,6 +6818,7 @@ export const DA: Record<string, string> = {
   "It is now a solid part": "Det er nu en massiv del",
   "Make this mesh smoother or a solid part": "Gør dette net glattere eller til en massiv del",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "dette net kunne ikke gøres til en massiv del, så det forbliver et net, gjort glattere hvor det var muligt",
+  "some curved surfaces were left as flat facets so that the rest could be a solid part": "nogle krumme flader blev ladet som plane facetter, så resten kunne blive en massiv del",
   "Original": "Original",
   "a face this step works on cannot be found on the body any more": "en flade, dette trin arbejder på, kan ikke findes på legemet mere",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "en flade, dette trin arbejder på, kan ikke findes på legemet mere (et tidligere trin ændrede den): tryk på Vælg igen, eller lav det tidligere trin om til, som det var",

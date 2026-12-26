@@ -6818,6 +6818,7 @@ export const NL: Record<string, string> = {
   "It is now a solid part": "Het is nu een massief onderdeel",
   "Make this mesh smoother or a solid part": "Dit mesh gladder maken of er een massief onderdeel van maken",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "van dit mesh kon geen massief onderdeel worden gemaakt, dus het blijft een mesh, gladder gemaakt waar dat kon",
+  "some curved surfaces were left as flat facets so that the rest could be a solid part": "sommige gebogen vlakken zijn als platte facetten gelaten zodat de rest een massief onderdeel kon worden",
   "Original": "Origineel",
   "a face this step works on cannot be found on the body any more": "een vlak waarop deze stap werkt is niet meer op het lichaam te vinden",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "een vlak waarop deze stap werkt is niet meer op het lichaam te vinden (een eerdere stap heeft het gewijzigd): druk op Opnieuw kiezen, of zet de eerdere stap weer terug zoals hij was",

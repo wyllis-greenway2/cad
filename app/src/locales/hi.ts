@@ -6818,6 +6818,7 @@ export const HI: Record<string, string> = {
   "It is now a solid part": "अब यह एक ठोस पार्ट है",
   "Make this mesh smoother or a solid part": "इस मेश को और चिकना करें या ठोस पार्ट बनाएँ",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "इस मेश को ठोस पार्ट नहीं बनाया जा सका, इसलिए यह मेश ही रहेगा, जहाँ हो सका वहाँ चिकना किया गया",
+  "some curved surfaces were left as flat facets so that the rest could be a solid part": "कुछ घुमावदार सतहें चपटे फलक ही रहने दी गईं ताकि बाकी हिस्सा ठोस पार्ट बन सके",
   "Original": "मूल",
   "a face this step works on cannot be found on the body any more": "इस चरण का एक फ़ेस अब बॉडी पर नहीं मिलता",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "इस चरण का एक फ़ेस अब बॉडी पर नहीं मिलता (पहले के चरण ने उसे बदला): फिर चुनें दबाएँ, या पहले के चरण को वापस पहले जैसा कर दें",

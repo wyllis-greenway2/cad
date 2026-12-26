@@ -6818,6 +6818,7 @@ export const BN: Record<string, string> = {
   "It is now a solid part": "এটি এখন একটি সলিড পার্ট",
   "Make this mesh smoother or a solid part": "এই মেশকে আরও মসৃণ করুন বা সলিড পার্ট বানান",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "এই মেশকে সলিড পার্ট বানানো যায়নি, তাই এটি মেশই থাকছে, যেখানে সম্ভব আরও মসৃণ করা হয়েছে",
+  "some curved surfaces were left as flat facets so that the rest could be a solid part": "কিছু বাঁকা পৃষ্ঠ সমতল ফ্যাসেট হিসেবেই রাখা হয়েছে, যাতে বাকিটা সলিড পার্ট হতে পারে",
   "Original": "মূল",
   "a face this step works on cannot be found on the body any more": "এই ধাপ যে তলে কাজ করে তা আর বডিতে পাওয়া যাচ্ছে না",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "এই ধাপ যে তলে কাজ করে তা আর বডিতে পাওয়া যাচ্ছে না (আগের একটি ধাপ বদলেছে): আবার বাছুন চাপুন, বা আগের ধাপটি আগের মতো করে দিন",

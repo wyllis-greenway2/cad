@@ -6818,6 +6818,7 @@ export const ZH: Record<string, string> = {
   "It is now a solid part": "现在是实体零件",
   "Make this mesh smoother or a solid part": "将此网格变得更光滑或转成实体零件",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "此网格无法转成实体零件，因此仍是网格，已尽可能变得更光滑",
+  "some curved surfaces were left as flat facets so that the rest could be a solid part": "部分曲面保留为平面小面,以便其余部分能成为实体零件",
   "Original": "原始",
   "a face this step works on cannot be found on the body any more": "在实体上已找不到此步骤作用的一个面",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "在实体上已找不到此步骤作用的一个面 (之前的步骤改变了它):请按“重新选取”,或将之前的步骤改回原样",

@@ -6818,6 +6818,7 @@ export const ID: Record<string, string> = {
   "It is now a solid part": "Sekarang menjadi part padat",
   "Make this mesh smoother or a solid part": "Haluskan mesh ini atau jadikan part padat",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "mesh ini tidak dapat dijadikan part padat, jadi tetap berupa mesh, dihaluskan di tempat yang bisa",
+  "some curved surfaces were left as flat facets so that the rest could be a solid part": "beberapa permukaan lengkung dibiarkan sebagai faset datar agar sisanya bisa menjadi part padat",
   "Original": "Asli",
   "a face this step works on cannot be found on the body any more": "permukaan yang dikerjakan langkah ini tidak lagi ditemukan di bodi",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "permukaan yang dikerjakan langkah ini tidak lagi ditemukan di bodi (langkah sebelumnya mengubahnya): tekan Pilih ulang, atau kembalikan langkah sebelumnya seperti semula",

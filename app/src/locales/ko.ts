@@ -6818,6 +6818,7 @@ export const KO: Record<string, string> = {
   "It is now a solid part": "이제 솔리드 부품입니다",
   "Make this mesh smoother or a solid part": "이 메시를 더 매끄럽게 하거나 솔리드 부품으로 만들기",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "이 메시는 솔리드 부품으로 만들 수 없어 메시로 남으며, 가능한 곳은 더 매끄럽게 했습니다",
+  "some curved surfaces were left as flat facets so that the rest could be a solid part": "나머지를 솔리드 부품으로 만들 수 있도록 일부 곡면은 평평한 패싯으로 남겼습니다",
   "Original": "원본",
   "a face this step works on cannot be found on the body any more": "이 단계가 작업하는 면을 더 이상 바디에서 찾을 수 없습니다",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "이 단계가 작업하는 면을 더 이상 바디에서 찾을 수 없습니다 (앞 단계가 바꿈): 다시 고르기를 누르거나, 앞 단계를 원래대로 되돌리세요",

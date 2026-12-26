@@ -6818,6 +6818,7 @@ export const PL: Record<string, string> = {
   "It is now a solid part": "To teraz część bryłowa",
   "Make this mesh smoother or a solid part": "Wygładź tę siatkę lub zrób z niej część bryłową",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "nie udało się zrobić z tej siatki części bryłowej, więc pozostaje siatką, wygładzoną tam, gdzie się dało",
+  "some curved surfaces were left as flat facets so that the rest could be a solid part": "niektóre powierzchnie zakrzywione pozostały płaskimi fasetami, aby reszta mogła być częścią bryłową",
   "Original": "Oryginał",
   "a face this step works on cannot be found on the body any more": "ściany, na której działa ten krok, nie można już znaleźć na bryle",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "ściany, na której działa ten krok, nie można już znaleźć na bryle (wcześniejszy krok ją zmienił): naciśnij Wybierz ponownie albo przywróć wcześniejszy krok do poprzedniej postaci",

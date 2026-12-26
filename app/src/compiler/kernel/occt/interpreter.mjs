@@ -2049,7 +2049,7 @@ const OPS = {
         if (!meshes) throw e;
         return { ...importedSolids(op, ctx, meshes.map((m) => solidOfMesh(m))), note: "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be" };
       }
-      return importedSolids(op, ctx, solids);
+      return solids.keptFlat ? { ...importedSolids(op, ctx, solids), note: "some curved surfaces were left as flat facets so that the rest could be a solid part" } : importedSolids(op, ctx, solids);
     }
     return importedSolids(op, ctx, String(op.data).split("|").filter(Boolean).map((m) => solidOfMesh(decodeMesh(m))));
   },

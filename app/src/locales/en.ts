@@ -6818,6 +6818,7 @@ export const EN: readonly string[] = [
   "It is now a solid part",
   "Make this mesh smoother or a solid part",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be",
+  "some curved surfaces were left as flat facets so that the rest could be a solid part",
   "Original",
   "a face this step works on cannot be found on the body any more",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back",

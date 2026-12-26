@@ -6818,6 +6818,7 @@ export const FI: Record<string, string> = {
   "It is now a solid part": "Se on nyt umpikappale",
   "Make this mesh smoother or a solid part": "Tee verkosta sileämpi tai umpikappale",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "tästä verkosta ei voitu tehdä umpikappaletta, joten se pysyy verkkona, siloitettuna siltä osin kuin voitiin",
+  "some curved surfaces were left as flat facets so that the rest could be a solid part": "joitakin kaarevia pintoja jätettiin tasaisiksi tahkoiksi, jotta muusta saatiin umpikappale",
   "Original": "Alkuperäinen",
   "a face this step works on cannot be found on the body any more": "pintaa, jolla tämä vaihe työskentelee, ei enää löydy kappaleesta",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "pintaa, jolla tämä vaihe työskentelee, ei enää löydy kappaleesta (aiempi vaihe muutti sitä): paina Valitse uudelleen tai muuta aiempi vaihe takaisin ennalleen",

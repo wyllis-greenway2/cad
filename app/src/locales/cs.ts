@@ -6818,6 +6818,7 @@ export const CS: Record<string, string> = {
   "It is now a solid part": "Teď je to plný díl",
   "Make this mesh smoother or a solid part": "Vyhladit tuto síť nebo z ní udělat plný díl",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "z této sítě nešlo udělat plný díl, takže zůstává sítí, vyhlazenou tam, kde to šlo",
+  "some curved surfaces were left as flat facets so that the rest could be a solid part": "některé zakřivené plochy zůstaly jako rovné fasety, aby zbytek mohl být plným dílem",
   "Original": "Původní",
   "a face this step works on cannot be found on the body any more": "plochu, na které tento krok pracuje, už na tělese nelze najít",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "plochu, na které tento krok pracuje, už na tělese nelze najít (dřívější krok ji změnil): stiskněte Vybrat znovu, nebo vraťte dřívější krok do původní podoby",

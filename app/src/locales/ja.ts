@@ -6818,6 +6818,7 @@ export const JA: Record<string, string> = {
   "It is now a solid part": "ソリッド部品になりました",
   "Make this mesh smoother or a solid part": "このメッシュを滑らかにするかソリッド部品にする",
   "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be": "このメッシュはソリッド部品にできなかったため、メッシュのままです（可能な部分は滑らかにしました）",
+  "some curved surfaces were left as flat facets so that the rest could be a solid part": "残りをソリッド部品にできるよう、一部の曲面は平らなファセットのままにしました",
   "Original": "元の形",
   "a face this step works on cannot be found on the body any more": "このステップが使う面が、ボディ上に見つかりません",
   "a face this step works on cannot be found on the body any more (an earlier step changed it): press Pick again, or change the earlier step back": "このステップが使う面が、ボディ上に見つかりません (前のステップが変更しました): 「選び直す」を押すか、前のステップを元に戻してください",
