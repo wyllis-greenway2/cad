@@ -3,7 +3,7 @@ id: dec_sculpt
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3565, in_3568, in_3573
+human_input: in_3565, in_3568, in_3573, in_3574
 date: 2026-12-25
 depends_on:
   - dec_mesh_bodies: a sculpted body is a mesh body; a change to what mesh bodies are changes this
@@ -26,6 +26,9 @@ The rules for how fine it gets, approved by the owner:
 4. A body keeps at most 500,000 triangles; a meter shows the count, and at the limit the brush shapes without adding.
 
 View, Mesh triangles draws the edges of the bodies' triangles (`in_3573`).
+
+A sculpted face's own edges stay exact edges: selected, chamfered, filleted and used by tools as before (`in_3574`); a chamfer or
+fillet is made on the exact body and the sculpted sheet is clipped to the smaller face.
 
 Not built: curved faces, brushing over an edge onto the next face, and both a sculpting and a carving on one face.
 

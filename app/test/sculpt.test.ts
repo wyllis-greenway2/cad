@@ -2,6 +2,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { beginStroke, buffers, dab, endStroke, sculptMesh, undoStroke, type SculptMesh } from "../src/math/sculptmesh.ts";
+import { offCarving } from "../src/compiler/kernel/mesh/carve.ts";
+import type { KernelOp, KernelResult } from "../src/compiler/kernel/adapter.ts";
 
 /** a box 40 mm on a side, two triangles a face */
 const box = (): SculptMesh => {
@@ -66,4 +68,13 @@ test("a face's sheet keeps its rim, and its corners move only off the face", () 
   }
   assert.ok(Math.abs(area - 1600) < 0.1);
   assert.ok(Math.max(...v.filter((_, i) => i % 3 === 2)) > 0.5);
+});
+
+test("a sculpted face keeps its exact edges and corners; a carved one loses them", () => {
+  const ref = { n: [0, 0, 1], d: 10 };
+  const r = { bodies: [{ id: "a" }], faces: [{ start: 0, count: 0, n: [0, 0, 1], d: 10 }], edges: [{ a: [0, 0, 10], b: [10, 0, 10], mid: [5, 0, 10] }], vertices: [[0, 0, 10]] } as unknown as KernelResult;
+  const kept = (type: string) => offCarving(r, 0, [{ id: "x", type, ref } as unknown as KernelOp]);
+  assert.equal(kept("sculpt").edges.length, 1);
+  assert.equal(kept("sculpt").vertices.length, 1);
+  assert.equal(kept("carve").edges.length, 0);
 });

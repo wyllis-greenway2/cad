@@ -245,9 +245,9 @@ export function carved(r: KernelResult, index: number, ops: readonly KernelOp[],
   return body;
 }
 
-/** The exact edges and corners of a carved body that are still there: those not on a carved face. */
+/** The exact edges and corners of a carved body that are still there: those not on a carved face. A sculpted face keeps all of its own: the brushes never move its rim, so they are picked, chamfered and filleted as before. */
 export function offCarving(r: KernelResult, index: number, ops: readonly KernelOp[]): { edges: NonNullable<KernelResult["edges"]>; vertices: Vec[] } {
-  const planes = ops.flatMap((op) => { const f = planeNow(r, op.ref as FaceRef, r.bodies![index]!.id); return f ? [f] : []; });
+  const planes = ops.filter((op) => op.type === "carve").flatMap((op) => { const f = planeNow(r, op.ref as FaceRef, r.bodies![index]!.id); return f ? [f] : []; });
   const clear = (p: ArrayLike<number>): boolean => planes.every((f) => Math.abs(p[0]! * f.n[0]! + p[1]! * f.n[1]! + p[2]! * f.n[2]! - f.d) > 1e-3);
   const one = r.bodies!.length === 1;
   return {
