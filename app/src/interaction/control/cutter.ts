@@ -9,9 +9,9 @@ import { projector, basis } from "../camera.ts";
 import { scene as sceneOf, run } from "../session.ts";
 import { nextId } from "../../operation/scene.ts";
 import type { Scene } from "../../operation/scene.ts";
-import { snapAt, penClick, penEnd, penBack, dotAt, strokeOf, inkOf, runsAway, wayOf, seenFrom } from "../drawcut.ts";
+import { snapAt, penClick, penEnd, penBack, dotAt, strokeOf, previewLines, runsAway, wayOf, seenFrom } from "../drawcut.ts";
 import type { Picture, Line, Penned, Pen } from "../drawcut.ts";
-import type { SplitShape } from "../splitscreen.ts";
+import type { Preview } from "../tools.ts";
 
 export const cutting = (s: AppState): boolean => s.tool?.kind === "cutter";
 
@@ -100,9 +100,9 @@ export function cutterDrag(s: AppState, i: Extract<Intent, { type: "orbit" }>, e
 }
 export const cutterDrop = (s: AppState): AppState => (s.tool && state(s.tool).drag !== null ? { ...s, tool: { ...s.tool, cutter: { ...state(s.tool), drag: null } } } : s);
 
-export function cutterInk(s: AppState, w: number, h: number): SplitShape[] {
+export function cutterPreview(s: AppState, w: number, h: number): Preview | null {
   const t = s.tool!, c = state(t), pic = pictureOf(s, c.body);
-  if (!pic) return [];
+  if (!pic) return null;
   const held = pen(t);
-  return [{ key: "ink", colour: 3, points: [], grip: null, ...inkOf(pic, [], held, c.snap, held?.d ?? wayOf(basis(s.cam).forward), projector(s.cam, w, h)) }];
+  return previewLines(pic, [], held, c.snap, held?.d ?? wayOf(basis(s.cam).forward), projector(s.cam, w, h));
 }

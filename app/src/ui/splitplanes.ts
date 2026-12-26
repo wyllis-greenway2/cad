@@ -37,43 +37,12 @@ export function createSplitPlanes(host: HTMLElement, say: (i: Extract<Intent, { 
     made.set(key, one);
     return one;
   };
-  const ink = document.createElementNS(NS, "path"), mark = document.createElementNS(NS, "path"), tag = document.createElementNS(NS, "text");
-  tag.setAttribute("fill", LOOK.cutSlice); tag.setAttribute("font-size", "14"); tag.setAttribute("font-weight", "700"); tag.setAttribute("paint-order", "stroke"); tag.setAttribute("stroke", LOOK.white); tag.setAttribute("stroke-width", "3");
-  ink.setAttribute("fill", "none"); ink.setAttribute("stroke", LOOK.cutSlice); ink.setAttribute("stroke-width", "2.5"); ink.setAttribute("stroke-linecap", "round");
-  mark.setAttribute("stroke", LOOK.cutSlice); mark.setAttribute("stroke-width", "2");
-  const dots: SVGCircleElement[] = [];
-  const lined = document.createElementNS(NS, "path"); // (what a dot is lined up with, dashed)
-  lined.setAttribute("fill", "none"); lined.setAttribute("stroke", LOOK.cutSlice); lined.setAttribute("stroke-width", "1"); lined.setAttribute("stroke-dasharray", "5 4");
-  svg.append(lined, ink, mark, tag);
-  const pen = (shape: SplitShape | undefined, project: (p: V) => [number, number] | null): void => {
-    const path = (list: readonly unknown[]): string => {
-      let d = "";
-      for (let i = 0; i + 1 < list.length; i += 2) { const a = project(list[i] as V), b = project(list[i + 1] as V); if (a && b) d += `M${a[0]} ${a[1]}L${b[0]} ${b[1]}`; }
-      return d;
-    };
-    ink.setAttribute("d", path(shape?.segments ?? []));
-    lined.setAttribute("d", path(shape?.guides ?? []));
-    const points = (shape?.dots ?? []).map((p) => project(p as V));
-    while (dots.length < points.length) { const c = document.createElementNS(NS, "circle"); c.setAttribute("r", "6"); c.setAttribute("fill", LOOK.cutSlice); c.setAttribute("stroke", LOOK.white); svg.appendChild(c); dots.push(c); }
-    dots.forEach((c, i) => { const p = points[i]; c.style.display = p ? "" : "none"; if (p) { c.setAttribute("cx", String(p[0])); c.setAttribute("cy", String(p[1])); } });
-    const at = shape?.mark ? project(shape.mark.at as V) : null;
-    mark.style.display = tag.style.display = at ? "" : "none";
-    if (!at) return;
-    // what it has snapped to is shown by the shape: a square on a point or a corner, a triangle on a middle, a cross on an edge, a ring on a direction
-    const [px, py] = at, kind = shape!.mark!.kind;
-    mark.setAttribute("d", kind === "point" || kind === "corner" ? `M${px - 8} ${py - 8}h16v16h-16Z` : kind === "mid" ? `M${px} ${py - 10}l9 16h-18Z` : kind === "edge" ? `M${px - 7} ${py - 7}l14 14M${px + 7} ${py - 7}l-14 14`
-      : kind === "angle" ? `M${px - 8} ${py}a8 8 0 1 0 16 0a8 8 0 1 0-16 0` : `M${px - 3} ${py}a3 3 0 1 0 6 0a3 3 0 1 0-6 0`);
-    mark.setAttribute("fill", kind === "free" ? LOOK.cutSlice : "none");
-    tag.textContent = shape!.mark!.tag ?? "";
-    tag.setAttribute("x", String(px + 12)); tag.setAttribute("y", String(py - 10));
-  };
   return {
     update(v: SplitShape[] | null, project: (p: V) => [number, number] | null): void {
       if (!v) { svg.style.display = "none"; return; }
       svg.style.display = "block";
       const seen = new Set<string>();
-      pen(v.find((s) => s.segments), project);
-      for (const shape of v.filter((s) => !s.segments)) {
+      for (const shape of v) {
         const corners = shape.points.map((p) => project(p as V)), g = shape.grip ? project(shape.grip as V) : null;
         const one = made.get(shape.key) ?? make(shape.key, shape.colour);
         seen.add(shape.key);

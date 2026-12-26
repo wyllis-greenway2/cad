@@ -1,12 +1,13 @@
 // The Split and key part screen (`dec_split_screen`): a mode of its own, as a drawing is (`dec_drawings`). The part is shown whole with flat cut planes that are dragged, none letting a piece grow past the largest size
 // given; Cut shows the pieces. The work is kept beside the model (`Scene.splits`), never as a step of it, and is cut from the model as it was when last updated, shown from a session of its own that nothing saves.
-import { strokesOf, snapAt, runsAway, oversize, penClick, penEnd, penBack, dotAt, seenFrom, strokeOf, lineOf, inkOf } from "./drawcut.ts";
+import { strokesOf, snapAt, runsAway, oversize, penClick, penEnd, penBack, dotAt, seenFrom, strokeOf, lineOf, previewLines } from "./drawcut.ts";
 import type { Picture, Snap, Stroke, Pen, Penned } from "./drawcut.ts";
 import { outlineOf, slicesFit, fittingTurn, planSlices } from "./slicefit.ts";
 import type { Outline } from "./slicefit.ts";
 import { plainError } from "./stepwords.ts";
 import type { AppState, Env } from "./control/state.ts";
 import { animateTo } from "./control/state.ts";
+import type { Preview } from "./tools.ts";
 import { basis, frame, projector } from "./camera.ts";
 import { run, scene as sceneOf, type Session } from "./session.ts";
 import { initialClick } from "./selection.ts";
@@ -104,12 +105,12 @@ function drawing(s: AppState, sp: SplitScreen, r: SplitRecord, i: Intent, env: E
 }
 
 /** What is drawn over the whole part while lines are drawn. */
-function drawnOn(s: AppState, sp: SplitScreen, r: SplitRecord, size: { w: number; h: number }): SplitShape[] {
+function drawnOn(s: AppState, sp: SplitScreen, r: SplitRecord, size: { w: number; h: number }): Preview | null {
   const pic = pictureOf(sp, r);
-  if (!pic) return [];
+  if (!pic) return null;
   const lines = strokesOf(r.params.cuts).map((k) => lineOf(k, pic.box.min));
   if (sp.dot && sp.dot.line >= 0 && lines[sp.dot.line]) lines[sp.dot.line] = { ...lines[sp.dot.line]!, pts: sp.dot.pts };
-  return [{ key: "ink", colour: 3, points: [], grip: null, ...inkOf(pic, lines, sp.pen ?? null, sp.hover ?? null, basis(s.cam).forward, projector(s.cam, size.w, size.h)) }];
+  return previewLines(pic, lines, sp.pen ?? null, sp.hover ?? null, basis(s.cam).forward, projector(s.cam, size.w, size.h));
 }
 
 const sliced = (r: SplitRecord): boolean => r.params.shape === "slices";
@@ -442,7 +443,7 @@ export function doSplitScreen(s: AppState, i: Extract<Intent, { type: "splitScre
 }
 
 export interface SplitPanel { max: string; slices: boolean; draw: boolean; lines: number; pen: number; axis: number; n: number; core: string; counts: [number, number, number]; keys: boolean; dia: string; depth: string; clearance: string; cut: boolean; pieces: number; dowels: number; error: string | null }
-export interface SplitShape { key: string; colour: number; points: Vec3[]; grip: Vec3 | null; /** drawn cuts: lines on the surface (pairs of points), the points put down, and where the next would go */ segments?: Vec3[]; dots?: Vec3[]; mark?: { at: Vec3; kind: string; tag?: string } | null; guides?: Vec3[] }
+export interface SplitShape { key: string; colour: number; points: Vec3[]; grip: Vec3 | null; }
 const overs = new WeakMap<object, number>();
 /** Said of drawn pieces too big to go in the largest size; the planes and slices are never let get there. */
 function tooBig(sp: SplitScreen, r: SplitRecord, pieces: readonly { bbox?: { min: readonly number[]; max: readonly number[] } }[]): string | null {
@@ -454,7 +455,7 @@ function tooBig(sp: SplitScreen, r: SplitRecord, pieces: readonly { bbox?: { min
 }
 
 /** What the screen shows: the panel, the faces over the part (while it is whole), the bodies out of view, and whether the model has changed since. */
-export function splitView(s: AppState, size: { w: number; h: number }): { panel: SplitPanel; planes: SplitShape[] | null; hidden: Ref[]; stale: boolean } | null {
+export function splitView(s: AppState, size: { w: number; h: number }): { preview: Preview | null; panel: SplitPanel; planes: SplitShape[] | null; hidden: Ref[]; stale: boolean } | null {
   const sp = s.splitScreen;
   if (!sp) return null;
   const r = recordOf(s, sp.id);
@@ -479,7 +480,8 @@ export function splitView(s: AppState, size: { w: number; h: number }): { panel:
       max: lengthSetText(maxOf(r)), slices: sliced(r), draw: drawn(r), lines: strokesOf(p.cuts).length, pen: sp.pen?.pts.length ?? 0, axis: axisOf(r), n: Number(p.n ?? 4), core: lengthSetText(core), counts: cuts.map((c) => c.length) as SplitPanel["counts"], keys: Number(p.keys) === 1, dia: lengthSetText(dia), depth: lengthSetText(len), clearance: lengthSetText(Number(p.clearance)), cut: !!sp.step,
       pieces: sp.step ? pieces : drawn(r) ? 0 : whole, dowels: made.length - pieces, error: (sp.step ? plainError(sp.view.outcome.errors[sp.step], sp.view.history.scene) : null) ?? unkeyed ?? tooBig(sp, r, made.filter((x) => !dowelled.some((v) => Math.abs((x.volume ?? 0) - v) < v * 0.01))) ?? long,
     },
-    planes: !sp.step && b ? (drawn(r) ? drawnOn(s, sp, r, size) : shapesOf(sp, r, b, cuts)) : null,
+    preview: !sp.step && b && drawn(r) ? drawnOn(s, sp, r, size) : null,
+    planes: !sp.step && b ? (drawn(r) ? [] : shapesOf(sp, r, b, cuts)) : null,
     hidden: bodiesNamed(sc).filter((x) => (sp.step ? !madeBy(x.id!, sp.step) : x.id !== r.body)).map((x) => x.ref),
     stale: stampOf(sceneOf(s.session)) !== r.stamp,
   };

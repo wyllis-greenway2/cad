@@ -11376,3 +11376,6 @@ Prusa files (`in_3545`). Triangles with their three corners in a line made a clo
 ## Handoff 3134 — 2026-12-26
 
 `in_3572`: the owner tried Repeated shape; blank paper matched (fix made, not run) and the design meant is a whole-picture filter (noted in `dec_scan_repeat`). Typecheck and check_docs only.
+
+## Handoff 3135
+`in_3573`: the cutter is drawn by the sketch's preview (teal lines, yellow dashes, pointer ball); its own SVG drawing is deleted; the splitter shows the world axes and orb. `q_cutter_sketch` asks about the engine. **Run:** typecheck, check_i18n, check_layers, check_docs. **Not run:** not seen in a browser.
