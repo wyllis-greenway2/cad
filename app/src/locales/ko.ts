@@ -5680,6 +5680,7 @@ export const KO: Record<string, string> = {
   "Fix points": "점 고정",
   "Add another": "하나 더 추가",
   "Delete a constraint": "구속조건 삭제",
+  "Sketch closed: that surface is off its plane": "스케치를 닫았습니다: 그 면은 스케치 평면 밖에 있습니다",
   "Delete it": "삭제하기",
   "Show the constraints": "구속 조건 표시",
   "Hide the constraints": "구속 조건 숨기기",

@@ -15074,11 +15074,20 @@ Sent with a screenshot of Repeated shape on the carved panel (`dec_scan_repeat`)
 > It doesn't really work like I was expecting, I was thinking more that these would be knobs you could adjust to Cleanup but for organic shapes, or actually it could be generic, maybe we offer a few different types of filters one being enhance repeating patterns, and enhance symmetric patterns. That tool is just designed to take all things in the image and if it finds matching patterns it uses that information to infer which shapes are probably repeating shapes and then it unifies them with a pure reconstruction informed by many. Kind of like how full circles replace almost circles in the other model, you would learn from the repeating patterns to use the filled parts from one to fill in the broken or missing parts from another to get a good idea of what the actual repeating shape is, then all the shapes that could match that are replaced with the pure shape. Does that make sense? Also it seems to have mis detected a bunch of white space here as patterns?
 
 ## in_3573 — 2026-12-26 — directive
+(after trying the Part cutter's snapping)
+
+> Okay that is pretty good, it smells like a lot of duplicate code though. Can't we just reuse a lot of the things we already have? Reuse the css for sketching, blue lines, dashed yellow alignment lines, same snapping visuals etc. Basically why dont we just fully reuse the sketching engine except it is not strictly planar and lines can fall on curved surfaces. But it still can have all the same stuff, you can type in dimensions to set specific line lengths, you can set constraints, everything. Also why dont we just fully reuse the world view? it seems that the split model goes into a special mode with no xyz thing and slightly different styling or something? lets reuse
+
+## in_3574 — 2026-12-26 — directive
+
+> Can we have it so that if you click the surface of a body that is not on your sketch plane during an active sketch, then it closes the active sketch?
+
+## in_3575 — 2026-12-26 — directive
 After trying face sculpting (`dec_sculpt`, `q_organic_shapes`), with a screenshot and a project file.
 
 > okay pretty good thank you! Also there seems to be a thing in this file that after a sculpt, then moving some faces, it cant go back to sculpt? it says it has to finish something but there appears to be no operation pending? Also can we make a view type under circle menu view next to wireframe to see mesh triangles. Also the sculpting seems pretty rough, do you think we should handle this with smoother rendering or with working with more triangles or just managing their movement in a smoother way?
 
-## in_3574 — 2026-12-26 — directive
+## in_3576 — 2026-12-26 — directive
 With two screenshots of the Fastener tool on a box with one sculpted face (`dec_sculpt`, `q_organic_shapes`).
 
 > Okay I noticed another problem is that some tools don't recognize the edge where the mesh starts as a regular body edge. Is there anything we can do about this? can we make it so that the edge is still selectable and chamferable and filletable and interacts like normal? If this is too big of an ask you can tell me, but I want to see what we can do

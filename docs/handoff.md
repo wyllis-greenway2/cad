@@ -11377,10 +11377,17 @@ Prusa files (`in_3545`). Triangles with their three corners in a line made a clo
 
 `in_3572`: the owner tried Repeated shape; blank paper matched (fix made, not run) and the design meant is a whole-picture filter (noted in `dec_scan_repeat`). Typecheck and check_docs only.
 
-## Handoff 3135 — 2026-12-26
-
-`in_3573` (`dec_sculpt`, `q_organic_shapes`): a sculpted face could not be reopened (the kernel names a step's op `x_<step>`); Sculpt now finishes an open push first and waits for the model; a dragged face with a sculpting or carving no longer fails its rough preview (no lite mesh for mesh work); View, Mesh triangles added. Roughness: question answered, nothing changed. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.
+## Handoff 3135
+`in_3573`: the cutter is drawn by the sketch's preview (teal lines, yellow dashes, pointer ball); its own SVG drawing is deleted; the splitter shows the world axes and orb. `q_cutter_sketch` asks about the engine. **Run:** typecheck, check_i18n, check_layers, check_docs. **Not run:** not seen in a browser.
 
 ## Handoff 3136 — 2026-12-26
 
-`in_3574` (`dec_sculpt`, `q_organic_shapes`): edges and corners on a sculpted face were dropped from the answer (`offCarving`); kept now, carved faces unchanged. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.
+`in_3574`: in an open sketch, a click (no Shift) on a face of a body off the sketch plane closes the sketch, selects the face and says so (`offSketchFace`, `interaction/control/pointer.ts`). Not while a drawing tool, operation or waiting action is in hand (the AI's choice). A face seen from inside, through the cross section's cut, does not count. **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** no tests or page checks.
+
+## Handoff 3137 — 2026-12-26
+
+`in_3575` (`dec_sculpt`, `q_organic_shapes`): a sculpted face could not be reopened (the kernel names a step's op `x_<step>`); Sculpt now finishes an open push first and waits for the model; a dragged face with a sculpting or carving no longer fails its rough preview (no lite mesh for mesh work); View, Mesh triangles added. Roughness: question answered, nothing changed. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.
+
+## Handoff 3138 — 2026-12-26
+
+`in_3576` (`dec_sculpt`, `q_organic_shapes`): edges and corners on a sculpted face were dropped from the answer (`offCarving`); kept now, carved faces unchanged. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.

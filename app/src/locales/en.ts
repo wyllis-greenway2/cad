@@ -5690,6 +5690,7 @@ export const EN: readonly string[] = [
   "Fix points",
   "Add another",
   "Delete a constraint",
+  "Sketch closed: that surface is off its plane",
   "Delete it",
   "Show the constraints",
   "Hide the constraints",

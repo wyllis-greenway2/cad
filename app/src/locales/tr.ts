@@ -5680,6 +5680,7 @@ export const TR: Record<string, string> = {
   "Fix points": "Noktaları sabitle",
   "Add another": "Bir tane daha ekle",
   "Delete a constraint": "Kısıt sil",
+  "Sketch closed: that surface is off its plane": "Eskiz kapatıldı: o yüzey eskiz düzleminin dışında",
   "Delete it": "Sil onu",
   "Show the constraints": "Kısıtlamaları göster",
   "Hide the constraints": "Kısıtlamaları gizle",

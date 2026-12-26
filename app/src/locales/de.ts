@@ -5680,6 +5680,7 @@ export const DE: Record<string, string> = {
   "Fix points": "Punkte fixieren",
   "Add another": "Noch einen hinzufügen",
   "Delete a constraint": "Eine Bedingung löschen",
+  "Sketch closed: that surface is off its plane": "Skizze geschlossen: Die Fläche liegt nicht in ihrer Ebene",
   "Delete it": "Löschen",
   "Show the constraints": "Abhängigkeiten anzeigen",
   "Hide the constraints": "Abhängigkeiten ausblenden",

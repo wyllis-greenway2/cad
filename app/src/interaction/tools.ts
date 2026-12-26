@@ -743,6 +743,8 @@ export interface Preview {
   faint?: number[];
   /** the figure being drawn will be construction geometry (the tool's Construction switch is on): it is drawn dashed, as it will be (`dec_feature_construction_geometry`, `in_2704`) */
   construction?: true;
+  /** points of the figure, each marked as the pointer is (the Part cutter's dots) */
+  points?: Vec3[];
   /** dashed lines from the cursor to what it lines up with (not part of the figure, `in_381`) */
   guides?: [Vec3, Vec3][];
   /** the ends of the line a pull measures along (`in_2063`): amber circles lying on the surfaces they measure from, square to `dotNormal` (`in_2123`) */

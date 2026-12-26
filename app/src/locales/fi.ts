@@ -5679,6 +5679,7 @@ export const FI: Record<string, string> = {
   "Fix points": "Lukitse pisteet",
   "Add another": "Lisää vielä yksi",
   "Delete a constraint": "Poista rajoite",
+  "Sketch closed: that surface is off its plane": "Luonnos suljettu: tuo pinta ei ole sen tasossa",
   "Delete it": "Poista se",
   "Show the constraints": "Näytä rajoitteet",
   "Hide the constraints": "Piilota rajoitteet",

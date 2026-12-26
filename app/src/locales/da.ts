@@ -5680,6 +5680,7 @@ export const DA: Record<string, string> = {
   "Fix points": "Fastgør punkter",
   "Add another": "Tilføj en til",
   "Delete a constraint": "Slet en begrænsning",
+  "Sketch closed: that surface is off its plane": "Skitsen lukket: den flade ligger uden for dens plan",
   "Delete it": "Slet den",
   "Show the constraints": "Vis begrænsningerne",
   "Hide the constraints": "Skjul begrænsningerne",

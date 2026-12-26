@@ -5680,6 +5680,7 @@ export const ID: Record<string, string> = {
   "Fix points": "Tetapkan titik",
   "Add another": "Tambahkan lagi",
   "Delete a constraint": "Hapus batasan",
+  "Sketch closed: that surface is off its plane": "Sketsa ditutup: permukaan itu di luar bidangnya",
   "Delete it": "Hapus",
   "Show the constraints": "Tampilkan batasan",
   "Hide the constraints": "Sembunyikan batasan",

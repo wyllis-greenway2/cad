@@ -3,6 +3,7 @@
 import type { Vec3 } from "../math/vec.ts";
 import { add, sub, scale, dot, cross, normalize } from "../math/vec.ts";
 import { squareSide } from "./slicefit.ts";
+import type { Preview } from "./tools.ts";
 import { settings } from "../shared/settings.ts";
 
 /** A line drawn: its points (measured from the body's low corner), the way the cut goes, whether it comes back to its start, and how far each open end is run on so that it leaves the part. */
@@ -456,8 +457,8 @@ function over(pic: Picture, pts: readonly Vec3[], ds: readonly Vec3[]): Vec3[] {
 }
 
 const traces = new WeakMap<object, Map<string, Vec3[]>>();
-/** What is drawn over the part: each line where it meets the surface, its dots, the line being drawn and on to where the next dot would go, and what that is lined up with. */
-export function inkOf(pic: Picture, lines: readonly Line[], pen: Pen | null, snap: Snap | null, forward: Vec3, view: Looking): { segments: Vec3[]; dots: Vec3[]; guides: Vec3[]; mark: { at: Vec3; kind: SnapKind; tag?: SnapTag } | null } {
+/** The lines as a sketch's are drawn (`Preview`): each where it meets the surface, its dots, the line being drawn and on to the pointer, and the dashed lines to what that lines up with. */
+export function previewLines(pic: Picture, lines: readonly Line[], pen: Pen | null, snap: Snap | null, forward: Vec3, view: Looking): Preview {
   let mine = traces.get(pic.mesh);
   if (!mine) traces.set(pic.mesh, (mine = new Map()));
   const segments: Vec3[] = [], dots: Vec3[] = [], put = (list: readonly Vec3[]): void => { for (const p of list) segments.push(p); };
@@ -483,5 +484,6 @@ export function inkOf(pic: Picture, lines: readonly Line[], pen: Pen | null, sna
     const a = segments[i]!, run = sub(segments[i + 1]!, a), n = Math.max(1, Math.min(60, Math.ceil(Math.hypot(...run) / step)));
     for (let k = 0; k < n; k++) if (seen(add(a, scale(run, (k + 0.5) / n)))) front.push(add(a, scale(run, k / n)), add(a, scale(run, (k + 1) / n)));
   }
-  return { segments: front, dots: dots.filter(seen), guides: [...(snap?.from ?? []).flatMap((p) => [p, snap!.at]), ...(snap?.ref ?? [])], mark: snap ? { at: snap.at, kind: snap.kind, ...(snap.tag ? { tag: snap.tag } : {}) } : null };
+  const pairs = (list: readonly Vec3[]): [Vec3, Vec3][] => Array.from({ length: list.length / 2 }, (_, i): [Vec3, Vec3] => [list[2 * i]!, list[2 * i + 1]!]);
+  return { segments: pairs(front), points: dots.filter(seen), guides: pairs([...(snap?.from ?? []).flatMap((p) => [p, snap!.at]), ...(snap?.ref ?? [])]), circle: null, cursor: snap?.at ?? null };
 }

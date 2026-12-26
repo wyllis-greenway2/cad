@@ -810,6 +810,28 @@ export function doFitDrag(s: AppState, i: Extract<Intent, { type: "orbit" }>, en
   return { ...s, menu: null, fitting: { ...state, ask: null, typed: undefined, pull: { drag, from, value } } };
 }
 
+/** Whether the click is on the outer side of a face of a body that does not lie in the open sketch's plane. The side matters: through the cut of the cross section the far face is seen from inside, and a click there is a click in the sketch. */
+function offSketchFace(s: AppState, ref: Ref | undefined, ray: { o: Vec3; d: Vec3 }): boolean {
+  const on = s.sketchOn;
+  if (!on || s.tool || s.op || s.repeat || s.cut || s.picking || s.awaiting || s.moverSphere || !ref) return false;
+  const p = sceneOf(s.session).parts[ref];
+  if (p?.kind !== "plane" || p.origin !== "body" || !p.mesh) return false;
+  if (!p.curved && !p.rounded && !p.round && Math.abs(dot(normalOfPlane(p), on.n)) > 1 - 1e-6 && Math.abs(dot(sub(p.at, on.centre), on.n)) < 1e-4) return false;
+  // the nearest of the face's triangles on the ray, and whether it faces the eye (the kernel's triangles face outward)
+  let near = Infinity, outer = false;
+  const m = p.mesh;
+  for (let k = 0; k + 8 < m.length; k += 9) {
+    const a: Vec3 = [m[k]!, m[k + 1]!, m[k + 2]!], e1 = sub([m[k + 3]!, m[k + 4]!, m[k + 5]!], a), e2 = sub([m[k + 6]!, m[k + 7]!, m[k + 8]!], a);
+    const h = cross(ray.d, e2), det = dot(e1, h);
+    if (Math.abs(det) < 1e-12) continue;
+    const from = sub(ray.o, a), u = dot(from, h) / det, q = cross(from, e1), v = dot(ray.d, q) / det, t = dot(e2, q) / det;
+    if (u < -1e-9 || v < -1e-9 || u + v > 1 + 1e-9 || t >= near) continue;
+    near = t;
+    outer = dot(cross(e1, e2), ray.d) < 0;
+  }
+  return outer;
+}
+
 export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env: Env): AppState {
   if (cutting(s) && !s.op && !s.menu) return cutterClick(s, i, env);
   // the clearance tool: a click picks a face, again on the same place the one behind it, Shift adds or takes out; the model is not touched (`dec_clearance_tool`)
@@ -1089,7 +1111,13 @@ export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env:
   // a click anywhere else, blank space too, leaves an operation you started, and then acts as a normal click
   // (an operation that is open is applied by it, as the check and Enter do, not dropped: a sweep, a loft or a mirror that was not given its check was lost, `in_463`)
   const left = s.op ? { ...doApply(base), drag: null, gizmoHover: null } : base;
-  return doClickSelect(left.op ? { ...left, op: null } : left, i, env, cands, refs, pv);
+  const from = left.op ? { ...left, op: null } : left;
+  // a click on a face of a body off the sketch's plane, with no tool or operation in hand, closes the sketch and selects the face as it would outside one (`in_3574`); Shift adds to the selection and stays
+  if (!i.shift && offSketchFace(from, cands[0]?.ref, projector(from.cam, env.w, env.h).ray(i.x, i.y))) {
+    const done = doClickSelect({ ...from, sketchOn: null, resume: null }, i, env, cands, refs, pv);
+    return { ...done, session: { ...done.session, message: "Sketch closed: that surface is off its plane" } };
+  }
+  return doClickSelect(from, i, env, cands, refs, pv);
 }
 
 /** The point of a straight or round edge of the body nearest the line of sight (where it was clicked), or null for any other part. */
