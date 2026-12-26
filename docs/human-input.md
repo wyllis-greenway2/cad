@@ -15638,7 +15638,6 @@ Answering the proposal in `dec_slash`.
 > Build the slash tool
 
 ## in_3688 — 2026-12-26 — directive
-<<<<<<< Updated upstream
 
 > Would it be possible to build a section under shape to just directly build a bunch of 3d shapes? kind of like the sketch tool except it instantly goes into 3d? maybe like a cube where it inputs all three dimensions and enter and can be added in the same was as sketching where you click to start one then click to end another (or type and enter) and then click to add last (or type and enter) ? Maybe it could have a few simple tools such as a polygon one where you just enter the surface side count and it makes perfect polygon solids that are available, and maybe cylinders annd spheres etc? what do you think?
 
@@ -15683,8 +15682,3 @@ Answering "Should Connect size connectors from the wall thickness automatically?
 (Split part's window.)
 
 > Okay on the auto splitter, can we have a button to preview cuts there too?
-=======
-(With two screenshots and the saved model.) Speed, and pushing a round slashed face (`dec_slash`).
-
-> Run a slash check please. I already did and found a few things. It is a really cool tool thank you! But it is a bit slow, can we make it faster? Also if you pull the surfaces that are cylindrical, it sometimes makes full cylinders? is this normal? Maybe we just have it adjust the original slash plane position? see the file with undo ctrl z you'll see some made full cylinders and some didn't.
->>>>>>> Stashed changes
