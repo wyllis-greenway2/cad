@@ -11739,3 +11739,7 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 
 `in_3671`: Scan 2 and the frame saving also work in the `BUILD=1` preview (`SCAN_TRIAL`, set by `tools/preview.sh`; other builds are as before). Languages are loaded one at a time (`shared/i18n.ts`); the dev server is slow for its many unpacked files. Run: `typecheck`, a compile of `vite.config.ts`, `check_docs`. Not run or opened.
 
+## Handoff 3224 — 2026-12-26
+
+`in_3672` (`dec_sculpt`): folded triangles and a broken-up cylinder. `evenOut` flips as it cuts and curves new points with the kernel's normals; `unfold` runs at the end of add, remove and smooth strokes. A sculpture already saved keeps its mesh until brushed. Seen only in scratch replays (the cylinder is a made-up one). **Run:** typecheck, check_layers, check_i18n, check_words, check_docs. **Not run:** no tests, no page check.
+

@@ -215,9 +215,34 @@ function splitEdge(m: SculptMesh, a: number, b: number): { v: number; made: numb
   }
   return { v, made };
 }
-/** Cut every edge longer than `longest`, the longest first, so that no long thin triangle is left for a brush to tear: a round wall comes as strips as tall as the body. The shape does not change (each new corner is in the middle of an edge). */
-export function evenOut(m: SculptMesh, longest: number, cap = 200_000): void {
-  for (let round = 0; round < 32 && m.live < cap; round++) {
+/**
+ * Cut every edge longer than `longest`, the longest first, and turn edges so that no long thin triangle is left for a brush to tear: an exact round wall comes as strips as tall as the body. With the surface's own normals
+ * (`normals`, three to a triangle in the order the mesh was made from) a new corner is put on the curve the two ends lie on, so a round wall stays round; without them it is in the middle of its edge and the shape does
+ * not change.
+ */
+export function evenOut(m: SculptMesh, longest: number, cap = 200_000, normals?: ArrayLike<number>): void {
+  const of = new Map<number, Point[]>(); // (the normals at each triangle's corners, in the order of its corners)
+  if (normals) for (let t = 0; t < m.T.length / 3; t++) of.set(t, [0, 1, 2].map((k) => unit([normals[9 * t + 3 * k]!, normals[9 * t + 3 * k + 1]!, normals[9 * t + 3 * k + 2]!])));
+  const at = (t: number, v: number): Point => of.get(t)![corners(m, t).indexOf(v)]!;
+  const same = (x: Point, y: Point): boolean => dot(x, y) > FLAT;
+  /** how far from the middle of its edge the curve through the two ends runs, as one side's normals say */
+  const bulge = (t: number, a: number, b: number): Point => {
+    const na = at(t, a), nb = at(t, b), d = sub(pos(m, b), pos(m, a));
+    if (dot(na, nb) < CREASE) return [0, 0, 0];
+    const x = dot(d, na), y = -dot(d, nb);
+    return [-(x * na[0] + y * nb[0]) / 8, -(x * na[1] + y * nb[1]) / 8, -(x * na[2] + y * nb[2]) / 8];
+  };
+  const turn = (a: number, b: number): void => {
+    const both = m.vt[a]!.filter((t) => m.vt[b]!.includes(t));
+    if (both.length !== 2) return;
+    if (!normals) return void flip(m, a, b);
+    const [one, two] = [both[0]!, both[1]!];
+    if (!same(at(one, a), at(two, a)) || !same(at(one, b), at(two, b))) return; // (two faces meet here: the edge is theirs)
+    const had = new Map<number, Point>();
+    for (const t of both) for (const v of corners(m, t)) had.set(v, at(t, v));
+    for (const t of flip(m, a, b)) of.set(t, corners(m, t).map((v) => had.get(v)!));
+  };
+  for (let round = 0; round < 40 && m.live < cap; round++) {
     const long: [number, number, number][] = [], seen = new Set<string>();
     for (let t = 0; t < m.T.length / 3; t++) {
       if (m.T[3 * t]! < 0) continue;
@@ -234,7 +259,62 @@ export function evenOut(m: SculptMesh, longest: number, cap = 200_000): void {
     // (only the longest of this round: a shorter edge of a triangle just cut may not need cutting, and cutting it first would make a thinner one)
     long.sort((x, y) => y[2] - x[2]);
     const least = long[0]![2] / Math.SQRT2;
-    for (const [a, b, l] of long) { if (l < least || m.live >= cap) break; splitEdge(m, a, b); }
+    for (const [a, b, l] of long) {
+      if (l < least || m.live >= cap) break;
+      const both = m.vt[a]!.filter((t) => m.vt[b]!.includes(t));
+      if (!both.length) continue; // (turned away by a cut before it)
+      const was = both.map((t) => ({ c: corners(m, t), n: of.get(t) }));
+      let off: Point = [0, 0, 0];
+      if (normals && both.length === 2) {
+        const x = bulge(both[0]!, a, b), y = bulge(both[1]!, a, b);
+        // (one surface: both sides say the same curve. Two faces: each bends the edge its own way, and a flat one not at all)
+        const one = same(at(both[0]!, a), at(both[1]!, a)) && same(at(both[0]!, b), at(both[1]!, b));
+        off = [0, 1, 2].map((k) => (x[k]! + y[k]!) / (one ? 2 : 1)) as Point;
+      }
+      const cut = splitEdge(m, a, b);
+      if (!cut) continue;
+      const p = pos(m, cut.v);
+      put(m, cut.v, p[0] + off[0], p[1] + off[1], p[2] + off[2]);
+      if (normals) was.forEach(({ c, n }, i) => {
+        const na = n![c.indexOf(a)]!, nb = n![c.indexOf(b)]!, mid = unit([na[0] + nb[0], na[1] + nb[1], na[2] + nb[2]]);
+        of.set(cut.made[2 * i]!, n!.map((x, k) => (c[k] === b ? mid : x)));
+        of.set(cut.made[2 * i + 1]!, n!.map((x, k) => (c[k] === a ? mid : x)));
+      });
+      for (const t of cut.made) {
+        if (m.T[3 * t]! < 0) continue;
+        const rest = corners(m, t).filter((u) => u !== cut.v);
+        if (rest.length === 2) turn(rest[0]!, rest[1]!);
+      }
+    }
+  }
+}
+
+/** Two triangles whose faces are turned further apart than this are a fold; a true edge of a part is seldom so sharp. */
+const FOLDED = -0.6;
+/** Where a stroke has folded the surface back on itself (a dark notch, a hole to look at), the corners there are drawn to the middle of their neighbours until it opens. */
+function unfold(m: SculptMesh, verts: Iterable<number>): void {
+  const round = new Set<number>();
+  for (const v of verts) if (m.vt[v]?.length) { round.add(v); for (const u of neighbours(m, v)) round.add(u); }
+  let near = [...round];
+  for (let pass = 0; pass < 30; pass++) {
+    const bad = new Set<number>();
+    for (const v of near) {
+      if (!m.vt[v]?.length) continue;
+      const list = m.vt[v]!, n = list.map((t) => triNormal(m, t));
+      for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+        const shared = corners(m, list[i]!).filter((u) => corners(m, list[j]!).includes(u)).length;
+        if (shared === 2 && dot(n[i]!, n[j]!) < FOLDED) for (const t of [list[i]!, list[j]!]) for (const u of corners(m, t)) bad.add(u);
+      }
+    }
+    if (!bad.size) return;
+    if (pass >= 3) for (const v of [...bad]) for (const u of neighbours(m, v)) bad.add(u); // (a fold that will not open: more of what is round it is drawn in)
+    for (const v of bad) {
+      if (rim(m, v)) continue;
+      const around = neighbours(m, v), mid: Point = [0, 0, 0];
+      for (const u of around) { const q = pos(m, u); for (let k = 0; k < 3; k++) mid[k]! += q[k]! / around.length; }
+      put(m, v, mid[0], mid[1], mid[2]);
+    }
+    near = [...bad];
   }
 }
 
@@ -494,6 +574,7 @@ export function polish(m: SculptMesh): void {
     return h;
   });
   m.laying = undefined;
+  unfold(m, lay.of.keys());
 }
 
 /** How far apart the touches of a stroke are, as a share of the brush's radius: by the way gone and not by the speed, so a slow drag piles up no higher than a quick one. */

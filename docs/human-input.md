@@ -15566,3 +15566,8 @@ Where the video trial is opened from (`q_photo_to_cad`); sent with a phone scree
 The video trial has to work in the built copy the owner uses on the phone (`q_photo_to_cad`).
 
 > Do we need BUILD=1 in order to load quickly on phones? I think otherwise it loads in the entire language pacakges every time etc?
+
+## in_3672 — 2026-12-26 — directive
+(With screenshots of a folded-in triangle and of a cylinder's surface broken up in Sculpt, and the saved model.)
+
+> Also it is pretty good, but occasionally I get a weird pulled in inverted triangle hole or something like that, see this one. Also when you go into sculpt mode on a cylinder it seems to breakup the cylinder surface really oddly.
