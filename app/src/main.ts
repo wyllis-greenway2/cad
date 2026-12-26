@@ -2196,7 +2196,8 @@ async function carveFlow() {
 }
 // Sculpting (`dec_sculpt`): the view itself is brushed, with a bar for the brushes; Done makes one History step. While it is on, the model is only looked at.
 let sculptJob: Sculpting | null = null;
-let sculptStroke: { id: number; x: number; y: number; brush: Brush; moved: number; aim: [number, number]; radius?: number } | null = null;
+let sculptStroke: { id: number; x: number; y: number; brush: Brush; moved: number; aim: [number, number]; radius?: number; /** a grab: the point taken hold of and the way the eye looked */ hold?: { at: Vec3; n: Vec3 } } | null = null;
+let sculptSizing: { x: number; from: number } | null = null; // (F pressed: the pointer's way across sets the brush's size until a press or F again)
 let sculptPress: Extract<RawInput, { id: number }> | null = null; // (a press beside the mesh, or under the other finger: the view's)
 /** What Sculpt, in hand, lets by: looking, and the page's own small things. */
 const SCULPT_PASSES: ReadonlySet<Intent["type"]> = new Set<Intent["type"]>(["orbit", "pan", "zoom", "swivel", "turn", "walk", "look", "fit", "fitAll", "home", "resetView", "standardView", "dragEnd", "hoverEnd", "menuTurn", "fieldFocus", "cancelWork", "learnRestart"]);
@@ -2238,7 +2239,7 @@ function sculptDone(): void {
   saidAgain();
   dirty = true;
 }
-function sculptEnd(): void { sculptJob = null; sculptStroke = null; sculptPress = null; sculptPointer = null; view.setSculpt(null); view.setBrush([]); sculptBar.hide(); dirty = true; }
+function sculptEnd(): void { sculptJob = null; sculptStroke = null; sculptPress = null; sculptPointer = null; sculptSizing = null; view.setSculpt(null); view.setBrush([]); sculptBar.hide(); dirty = true; }
 function sculptCancel(): void {
   if (sculptJob?.changed() && !window.confirm(t("Leave sculpting and lose the strokes?"))) return;
   sculptEnd();
@@ -2286,13 +2287,29 @@ function sculptDab(x: number, y: number, brush: Brush): void {
   sculptStroke.radius ??= brushRadius(at); // (one size for the whole of a stroke, however the depth changes along it)
   sculptJob!.dab(brush, at as [number, number, number], sculptStroke.radius, c.strength, c.over, c.mirror);
 }
+const OPPOSITE: Record<string, Brush> = { add: "sub", sub: "add", inflate: "deflate", crease: "ridge", pinch: "spread" };
+/** Grab: what was taken hold of follows the pointer across the plane that faces the eye there. */
+function sculptDrag(x: number, y: number): void {
+  const h = sculptStroke?.hold;
+  if (!h) return;
+  const { o, d } = projector(state.cam, view.size().w, view.size().h).ray(x, y);
+  const down = d[0] * h.n[0] + d[1] * h.n[1] + d[2] * h.n[2];
+  if (Math.abs(down) < 1e-6) return;
+  const far = ((h.at[0] - o[0]) * h.n[0] + (h.at[1] - o[1]) * h.n[1] + (h.at[2] - o[2]) * h.n[2]) / down;
+  const by: [number, number, number] = [o[0] + d[0] * far - h.at[0], o[1] + d[1] * far - h.at[1], o[2] + d[2] * far - h.at[2]];
+  sculptJob!.drag(by);
+  view.setBrush([{ at: [h.at[0] + by[0], h.at[1] + by[1], h.at[2] + by[2]], radius: sculptStroke!.radius! }]);
+  sculptDraw();
+  dirty = true;
+}
 /** The pointer and the keys while sculpting; true when the event was taken and the view is not to have it. */
 function sculptInput(raw: RawInput): boolean {
   if (!sculptJob) return false;
   const listOpen = menu.open || ring.open;
   if (raw.kind === "key") {
     if (!raw.down || listOpen) return false; // (an open list takes its own keys)
-    if (raw.key === "Escape") { if (!sculptBar.close()) sculptCancel(); }
+    if (raw.key === "Escape") { if (sculptSizing) { sculptBar.resize(sculptSizing.from); sculptSizing = null; if (sculptPointer) sculptRing(...sculptPointer); } else if (!sculptBar.close()) sculptCancel(); }
+    else if (raw.key.toLowerCase() === "f" && !raw.mods.ctrl && !raw.mods.alt) { if (sculptSizing) sculptSizing = null; else if (sculptPointer && !sculptStroke) sculptSizing = { x: sculptPointer[0], from: sculptBar.choice.size }; }
     else if (raw.key === "Enter") sculptDone();
     else if (raw.mods.ctrl && (raw.key.toLowerCase() === "z" || raw.key.toLowerCase() === "y")) sculptStep(raw.key.toLowerCase() === "y" || raw.mods.shift ? "redo" : "undo");
     else return raw.key === "Delete" || raw.key === "Backspace";
@@ -2306,16 +2323,33 @@ function sculptInput(raw: RawInput): boolean {
     sculptPress = null;
     return false;
   }
+  if (sculptSizing && !sculptStroke) {
+    if (raw.kind === "down") { sculptSizing = null; return true; } // (the press that keeps the size does not brush)
+    if (raw.kind === "move") {
+      sculptBar.resize(sculptSizing.from + raw.x - sculptSizing.x);
+      if (sculptPointer) sculptRing(...sculptPointer); // (the disc stays where it was, and grows)
+      return true;
+    }
+  }
   if (raw.kind === "down") {
     sculptBar.close(); // (a press on the view puts an open list away, and brushes)
     if (sculptPress || listOpen || raw.button !== 0 || !sculptAt(raw.x, raw.y)) return false; // (with a list open, a press beside it closes it)
     const chosen = sculptBar.choice.brush;
-    const brush: Brush = raw.mods.shift ? "smooth" : raw.mods.ctrl ? (chosen === "add" ? "sub" : "add") : chosen;
+    const grabbing = chosen === "grab" && !raw.mods.shift;
+    const brush: Brush = raw.mods.shift || chosen === "grab" ? "smooth" : raw.mods.ctrl ? OPPOSITE[chosen] ?? chosen : chosen;
     sculptPress = raw;
     sculptStroke = { id: raw.id, x: raw.x, y: raw.y, brush, moved: 0, aim: [raw.x, raw.y] };
     sculptJob.stroke();
-    sculptDab(raw.x, raw.y, brush);
-    sculptRing(raw.x, raw.y);
+    if (grabbing) {
+      const at = sculptAt(raw.x, raw.y)!, c = sculptBar.choice;
+      sculptStroke.radius = brushRadius(at);
+      sculptStroke.hold = { at, n: projector(state.cam, view.size().w, view.size().h).ray(raw.x, raw.y).d as Vec3 };
+      sculptJob.grab(at as [number, number, number], sculptStroke.radius, c.over, c.mirror);
+      view.setBrush([{ at, radius: sculptStroke.radius }]);
+    } else {
+      sculptDab(raw.x, raw.y, brush);
+      sculptRing(raw.x, raw.y);
+    }
     sculptDraw();
     return true;
   }
@@ -2324,6 +2358,7 @@ function sculptInput(raw: RawInput): boolean {
     // (a touch every fifth of the brush's radius of the way, however fast the pointer moves; no more than a dozen at once)
     // (the brush follows the pointer a little behind, so the hand's wobble does not show as lumps)
     const s = sculptStroke;
+    if (s.hold) { s.moved = Math.max(s.moved, Math.hypot(raw.x - s.x, raw.y - s.y)); sculptDrag(raw.x, raw.y); return true; }
     s.aim = [s.aim[0] + 0.5 * (raw.x - s.aim[0]), s.aim[1] + 0.5 * (raw.y - s.aim[1])];
     const dx = s.aim[0] - s.x, dy = s.aim[1] - s.y, far = Math.hypot(dx, dy);
     const gap = Math.max(3, sculptBar.choice.size * DAB_SPACING), steps = Math.floor(far / gap);
@@ -2332,7 +2367,8 @@ function sculptInput(raw: RawInput): boolean {
     sculptRing(raw.x, raw.y);
     return true;
   }
-  sculptJob.end(); sculptStroke = null; sculptPress = null; sculptDraw();
+  if (sculptStroke.hold && sculptStroke.moved < 3) sculptJob.abort(); else sculptJob.end(); // (a grab not drawn anywhere is nothing done)
+  sculptStroke = null; sculptPress = null; sculptDraw();
   if (raw.device === "touch") { sculptPointer = null; sculptRingOff(); }
   return true;
 }

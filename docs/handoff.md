@@ -11760,3 +11760,7 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 
 `in_3675`: saving a scan now starts `prototypes/scan-3d/run.sh` from the preview server; the phone page shows its lines and opens the view. One run at a time. **Not run.** Run: `typecheck`, a compile of `vite.config.ts`, page syntax, `check_docs`.
 
+## Handoff 3229 — 2026-12-26
+
+`in_3677` (`dec_sculpt`): Grab, Inflate, Crease, Pinch and F to resize (`grabStart`, `grabTo`, `inflate`, `pinch`, `crest` in `sculptmesh.ts`). Checked by reading only. **Run:** typecheck, check_docs, check_i18n, check_words, check_layers. **Not run:** no tests, no replay, nothing seen in a browser; how each brush feels and its strength are guesses.
+

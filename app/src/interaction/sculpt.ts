@@ -4,7 +4,7 @@ import type { Command } from "../operation/commands.ts";
 import type { Scene } from "../operation/scene.ts";
 import { bumpCounter, nextId } from "../operation/scene.ts";
 import type { Ref } from "../shared/ref.ts";
-import { DAB_SPACING, beginStroke, buffers, dab, endStroke, evenOut, pick, polish, sculptMesh, undoStroke, MAX_SCULPT_TRIANGLES, type Brush, type Detail, type Point, type SculptMesh, type Stroke } from "../math/sculptmesh.ts";
+import { DAB_SPACING, beginStroke, buffers, dab, endStroke, evenOut, grabStart, grabTo, pick, polish, sculptMesh, undoStroke, MAX_SCULPT_TRIANGLES, type Brush, type Detail, type Point, type SculptMesh, type Stroke } from "../math/sculptmesh.ts";
 import { sharpEdged } from "../math/rounded.ts";
 import { packShells, unpackShells } from "./enginefiles.ts";
 
@@ -65,6 +65,10 @@ export interface Sculpting {
   pick(eye: Point, dir: Point): Point | null;
   stroke(): void;
   dab(brush: Brush, at: Point, radius: number, strength: number, detail: Detail, mirror: boolean): void;
+  /** takes hold of the surface at `at`, to be drawn by `drag` */
+  grab(at: Point, radius: number, detail: Detail, mirror: boolean): void;
+  /** draws what is held this far from where it was taken */
+  drag(by: Point): void;
   /** the stroke is over; whether it changed anything */
   end(): boolean;
   /** the stroke being made is given up */
@@ -101,6 +105,8 @@ export function sculpting(s: Scene, answer: Answer | null | undefined, target: T
   const centre = [0, 1, 2].map((k) => (lo[k]! + hi[k]!) / 2) as Point;
   const strokes: Stroke[] = [], undone: Stroke[] = [];
   let changed = 0;
+  /** what the grab being made does with a drag: one move, or two when mirrored */
+  let held: (by: Point) => Point[] = (by) => [by];
   const end = (): boolean => { polish(mesh); const j = endStroke(mesh); if (!j || !j.P.size) return false; strokes.push(j); if (strokes.length > 50) strokes.shift(); undone.length = 0; changed++; return true; };
   const mirrored = (p: Point, radius: number): Point | null => { const off = p[0] - centre[0]; return Math.abs(off) > radius * 0.3 ? [p[0] - 2 * off, p[1], p[2]] : null; }; // (mirrored left to right, along x)
   const others = isMesh && answer.bodies!.length === 1 ? null : trianglesOf(all, (answer.faces ?? []).filter((f) => !mine.includes(f)));
@@ -117,6 +123,13 @@ export function sculpting(s: Scene, answer: Answer | null | undefined, target: T
       if (other) dab(mesh, brush, other, radius, strength, detail);
     },
     mirrored,
+    grab(p, radius, detail, mirror) {
+      const other = mirror ? mirrored(p, radius) : null;
+      // (mirrored and taken on the middle, it moves only along the middle)
+      held = other ? (by) => [by, [-by[0], by[1], by[2]]] : mirror ? (by) => [[0, by[1], by[2]]] : (by) => [by];
+      grabStart(mesh, other ? [p, other] : [p], radius, detail);
+    },
+    drag(by) { grabTo(mesh, held(by)); },
     end: () => end(),
     abort() { const again = undone.slice(); if (end()) { undoStroke(mesh, strokes.pop()!); changed--; } undone.splice(0, undone.length, ...again); }, // (a touch given up, as for a zoom with two fingers, leaves Redo as it was)
     undo() {
@@ -243,6 +256,12 @@ export function sculptAnywhere(s: Scene, answer: Answer | null | undefined): Scu
       if (stroke && !stroke.has(current)) { current.stroke(); stroke.add(current); }
       current.dab(brush, at, radius, strength, detail, mirror);
     },
+    grab(at, radius, detail, mirror) {
+      if (!current) return;
+      if (stroke && !stroke.has(current)) { current.stroke(); stroke.add(current); }
+      current.grab(at, radius, detail, mirror);
+    },
+    drag(by) { current?.drag(by); },
     end,
     abort() { if (stroke) for (const j of stroke) j.abort(); stroke = null; },
     undo() {

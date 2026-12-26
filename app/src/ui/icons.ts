@@ -73,6 +73,10 @@ Object.assign(ICONS, {
   brushSub: svg('<path d="M1.5 8h3c1.500 0 1.5 4 3.5 4s2-4 3.5-4h3"/><path d="M5.8 3.5h4.4"/>'),
   brushSmooth: svg('<path d="M1.5 5.5l2-2 2 2 2-2 2 2 2-2 2 2" opacity=".55"/><path d="M1.5 11.5c3.5-2.5 9.5-2.5 13 0"/>'),
   brushFlat: svg('<path d="M2 9.5h12"/><path d="M2 13h12" opacity=".45"/><path d="M8 1.8v4.7M6 4.6l2 2 2-2"/>'),
+  brushGrab: svg('<path d="M1.5 13c2.5 0 3-6.5 6.5-6.5s4 6.5 6.5 6.5"/><path d="M8 6.5V1.8M6 3.6l2-2 2 2"/>'),
+  brushInflate: svg('<circle cx="8" cy="8" r="3.2"/><path d="M8 3.2V1.2M8 12.8v2M3.2 8H1.2M12.8 8h2M4.6 4.6L3.2 3.2M11.4 4.6l1.4-1.4M4.6 11.4l-1.4 1.4M11.4 11.4l1.4 1.4"/>'),
+  brushCrease: svg('<path d="M1.5 5.5c3 0 5 .8 6.5 7 1.5-6.2 3.5-7 6.5-7"/>'),
+  brushPinch: svg('<path d="M1.5 12.5c3.5 0 5.5-2 6.5-8 1 6 3 8 6.5 8"/><path d="M1.5 4.5h3.5M3.4 2.9L5 4.5 3.4 6.1M14.5 4.5H11M12.6 2.9L11 4.5l1.6 1.6"/>'),
   paintbrush: svg('<path d="M14 2c-2.5.8-6 3.8-7.4 6.2l1.200 1.2C10.200 8 13.2 4.500 14 2z"/><path d="M6.2 9.2c-1.8 0-2.6 1.2-2.8 2.4-.1.9-.7 1.500-1.400 1.800 1 .8 4.6.9 5.2-1.400.3-1.200-.1-2.2-1-2.800z" fill="currentColor" fill-opacity=".25"/>'),
   sculpt: svg('<path d="M2.5 13c2-6 4-8 6-6s3 1 5-2"/><circle cx="6" cy="5" r="2.5"/>'), // (a brush circle over a shaped surface)
   carve: svg('<path d="M2.5 2.5h11v11h-11z"/><path d="M5 4.5v7M8 4.5v7M11 4.5v7"/>'), // (a face with flutes cut into it)

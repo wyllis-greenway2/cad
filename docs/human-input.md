@@ -15586,3 +15586,14 @@ Answering "Should I build the 3D step to run on your computer?" (`q_photo_to_cad
 The video trial from the phone should not need commands typed (`q_photo_to_cad`).
 
 > I cant really run a terminal on my phone easily, also why do I need to?
+
+## in_3676 — 2026-12-26 — question
+(Sculpt.)
+
+> Okay now what other sculpt tools should we make? Can we make it a little like blender?
+
+## in_3677 — 2026-12-26 — approval
+Approving the AI's proposed four tools (Grab, Inflate, Crease, Pinch), proposed together with Blender's shortcuts (Shift smooths, Ctrl reverses, F resizes).
+
+> Build the first four
+

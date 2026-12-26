@@ -6,13 +6,15 @@ import { C, LAYER, SHADOW, SPACE, fontOf } from "../shared/style.ts";
 import { settings } from "../shared/settings.ts";
 import { t } from "../shared/i18n.ts";
 
-type Tool = "add" | "sub" | "smooth" | "flat";
+type Tool = "add" | "sub" | "smooth" | "flat" | "grab" | "inflate" | "crease" | "pinch";
 /** `size`: the brush's radius on the screen, px; `over`: the brush's radius over the finest edge of its triangles (more is finer). */
 export interface BrushChoice { brush: Tool; size: number; strength: number; over: number; mirror: boolean; wire: boolean }
 
 const TOOLS: readonly { id: Tool; icon: string; label: string }[] = [
   { id: "add", icon: "brushAdd", label: "Add material" }, { id: "sub", icon: "brushSub", label: "Remove material" },
   { id: "smooth", icon: "brushSmooth", label: "Smooth" }, { id: "flat", icon: "brushFlat", label: "Flatten" },
+  { id: "grab", icon: "brushGrab", label: "Grab" }, { id: "inflate", icon: "brushInflate", label: "Inflate" },
+  { id: "crease", icon: "brushCrease", label: "Crease" }, { id: "pinch", icon: "brushPinch", label: "Pinch" },
 ];
 const { size: SIZE, over: OVER } = settings.sculpt;
 // (the slider goes from fine at the left to coarse at the right, evenly by ratio)
@@ -113,6 +115,7 @@ export function createSculptBar(host: HTMLElement, say: { changed(): void }) {
     for (const p of picks) lit(p.b, p.id === choice.brush);
     if (drawnTool === choice.brush) return;
     drawnTool = choice.brush;
+    strength.parentElement!.style.display = choice.brush === "grab" ? "none" : "flex"; // (a grab follows the pointer all the way)
     const tool = TOOLS.find((x) => x.id === choice.brush)!;
     toolButton.innerHTML = iconSvg(tool.icon);
     toolButton.title = tool.label;
@@ -132,6 +135,12 @@ export function createSculptBar(host: HTMLElement, say: { changed(): void }) {
       open(null);
     },
     hide(): void { for (const b of buttons) b.style.display = "none"; open(null); },
+    /** the brush's size set from elsewhere (the F key); the answer is what it came to */
+    resize(px: number): number {
+      choice.size = Math.round(Math.max(SIZE.least, Math.min(SIZE.most, px)));
+      size.value = String(choice.size);
+      return choice.size;
+    },
     /** puts an open list away; whether one was open */
     close(): boolean { const was = opened(tools) || opened(set); if (was) open(null); return was; },
     /** the triangles there are; `true` the first time the limit is met */
