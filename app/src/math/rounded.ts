@@ -3,12 +3,12 @@
 
 export interface Rounded { vertices: Float32Array; triangles: Uint32Array; normals: Float32Array }
 
-const BEND = Math.cos((2 * Math.PI) / 180), CREASE = Math.cos((50 * Math.PI) / 180);
+const BEND = Math.cos((2 * Math.PI) / 180), BEND_CLAY = Math.cos((12 * Math.PI) / 180), CREASE = Math.cos((50 * Math.PI) / 180);
 const LEVELS = 1; // (two made four times the triangles for little more to see, and the model slow)
 
 interface Edge { a: number; b: number; tris: number[]; far: number[]; mid: number }
 
-function once(P: number[], T: number[], still: Set<number>): { P: number[]; T: number[]; still: Set<number> } {
+function once(P: number[], T: number[], still: Set<number>, gentle: number): { P: number[]; T: number[]; still: Set<number> } {
   const n = P.length / 3, edges = new Map<number, Edge>();
   const key = (a: number, b: number): number => (a < b ? a * n + b : b * n + a);
   const normal: number[] = [];
@@ -34,7 +34,7 @@ function once(P: number[], T: number[], still: Set<number>): { P: number[]; T: n
     around[e.a]!.push(e.b); around[e.b]!.push(e.a);
     if (crease(e)) { held[e.a] = 1; held[e.b] = 1; continue; }
     const [s, t] = [e.tris[0]!, e.tris[1]!];
-    if (normal[s]! * normal[t]! + normal[s + 1]! * normal[t + 1]! + normal[s + 2]! * normal[t + 2]! < BEND) { bent[e.a] = 1; bent[e.b] = 1; }
+    if (normal[s]! * normal[t]! + normal[s + 1]! * normal[t + 1]! + normal[s + 2]! * normal[t + 2]! < gentle) { bent[e.a] = 1; bent[e.b] = 1; }
   }
   const out = P.slice();
   for (let v = 0; v < n; v++) {
@@ -72,13 +72,13 @@ function once(P: number[], T: number[], still: Set<number>): { P: number[]; T: n
 
 const spot = (v: ArrayLike<number>, i: number): string => `${Math.round(v[i]! * 1e4)},${Math.round(v[i + 1]! * 1e4)},${Math.round(v[i + 2]! * 1e4)}`;
 
-/** The mesh rounded, with a normal for each corner. Corners that stand where `keep` has one (what was never brushed) are not moved. A mesh too large to be cut finer within `most` triangles is left as it is. */
+/** The mesh rounded, with a normal for each corner. Corners that stand where `keep` has one (what was never brushed) are not moved, and then only bends sharp enough to show as facets are rounded: clay is brushed fine already, and rounding its gentle bends put a grain on them. A mesh too large to be cut finer within `most` triangles is left as it is. */
 export function rounded(vertices: ArrayLike<number>, triangles: ArrayLike<number>, most = 500_000, keep?: ArrayLike<number>): Rounded {
   const at = new Set<string>(), still = new Set<number>();
   for (let i = 0; keep && i < keep.length; i += 3) at.add(spot(keep, i));
   for (let i = 0; keep && i < vertices.length; i += 3) if (at.has(spot(vertices, i))) still.add(i / 3);
   let m = { P: Array.from(vertices), T: Array.from(triangles), still };
-  for (let i = 0; i < LEVELS && (m.T.length / 3) * 4 <= most; i++) m = once(m.P, m.T, m.still);
+  for (let i = 0; i < LEVELS && (m.T.length / 3) * 4 <= most; i++) m = once(m.P, m.T, m.still, keep ? BEND_CLAY : BEND);
   const v = new Float32Array(m.P), t = new Uint32Array(m.T), normals = new Float32Array(v.length);
   for (let i = 0; i < t.length; i += 3) {
     const [a, b, c] = [3 * t[i]!, 3 * t[i + 1]!, 3 * t[i + 2]!];

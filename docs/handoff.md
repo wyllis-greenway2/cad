@@ -11647,3 +11647,8 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 ## Handoff 3201 — 2026-12-26
 
 `in_3648`: Part cutter: cuts stop at each other and are always completed (`planCut`, `cutsurface.ts`), Apply cut in the preview, lines stay, the icon is the round button. **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** no tests; the new geometry has not been run, on the sent model or otherwise.
+
+## Handoff 3202 — 2026-12-26
+
+`in_3649` (`dec_sculpt`): still lumpy at clusters of triangles. `tidy` in `sculptmesh.ts` evens the triangles a stroke reached; `rounded` leaves clay's gentle bends (under 12 degrees) alone. Seen only in scratch replays. A few sharp edges remain where strokes cross tightly. **Run:** typecheck, check_layers, check_i18n, check_words, check_docs. **Not run:** no tests, no page check.
+

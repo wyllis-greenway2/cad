@@ -225,8 +225,8 @@ export function evenOut(m: SculptMesh, longest: number, cap = 200_000): void {
   }
 }
 
-/** Turn an edge between two triangles that lie nearly flat, where the other diagonal makes better shaped ones. */
-function flip(m: SculptMesh, a: number, b: number): number[] {
+/** Turn an edge between two triangles that lie nearly flat, where the other diagonal makes better shaped ones, or where `wanted` (given the two far corners) says so. */
+function flip(m: SculptMesh, a: number, b: number, wanted?: (c: number, d: number) => boolean): number[] {
   const both = m.vt[a]!.filter((t) => m.vt[b]!.includes(t));
   if (both.length !== 2 || m.vt[a]!.length <= 3 || m.vt[b]!.length <= 3) return [];
   // (`first` is the one that goes a -> b)
@@ -237,7 +237,7 @@ function flip(m: SculptMesh, a: number, b: number): number[] {
   const n1 = triNormal(m, first), n2 = triNormal(m, second);
   if (dot(n1, n2) < NEARLY_FLAT) return [];
   const angle = (at: number): number => { const u = unit(sub(pos(m, a), pos(m, at))), w = unit(sub(pos(m, b), pos(m, at))); return Math.acos(Math.max(-1, Math.min(1, dot(u, w)))); };
-  if (angle(c) + angle(d) <= Math.PI + 0.02) return [];
+  if (!wanted?.(c, d) && angle(c) + angle(d) <= Math.PI + 0.02) return [];
   const faces = (x: number, y: number, z: number): boolean => dot(unit(cross(sub(pos(m, y), pos(m, x)), sub(pos(m, z), pos(m, x)))), n1) > NEARLY_FLAT;
   if (!faces(a, d, c) || !faces(d, b, c)) return [];
   dropTri(m, first); dropTri(m, second);
@@ -407,10 +407,51 @@ function steadied(route: Point[]): Point[] {
   return at;
 }
 
+/**
+ * Make the triangles a stroke reached even, on the surface as the stroke found it: edges are turned until about six triangles meet at each corner, and each corner slides to the middle of its neighbours. Where many or
+ * few triangles met at one corner, or they bunched up, the surface showed lumps. The heights are laid after this, so none of it can mark them.
+ */
+function tidy(m: SculptMesh, lay: Laying): void {
+  const found = (v: number): Point => lay.of.get(v)?.at ?? pos(m, v);
+  const apart = (a: number, b: number): number => length(sub(found(a), found(b)));
+  const verts = [...lay.of.keys()].filter((v) => m.vt[v]?.length && !rim(m, v));
+  const off = (v: number, more: number): number => (m.vt[v]!.length + more - 6) ** 2;
+  for (let pass = 0; pass < 8; pass++) {
+    for (const a of verts) for (const b of neighbours(m, a)) {
+      if (!lay.of.has(b)) continue;
+      flip(m, a, b, (c, d) => off(a, -1) + off(b, -1) + off(c, 1) + off(d, 1) < off(a, 0) + off(b, 0) + off(c, 0) + off(d, 0) && apart(c, d) < 1.4 * apart(a, b));
+    }
+    const next = verts.map((v) => {
+      if (creased(m, v)) return null;
+      const p = found(v), n = lay.of.get(v)!.way, around = neighbours(m, v).map((u) => sub(found(u), p));
+      const mid = around.reduce((a, e) => [a[0] + e[0] / around.length, a[1] + e[1] / around.length, a[2] + e[2] / around.length] as Point, [0, 0, 0] as Point);
+      const out = dot(mid, n), t: Point = [mid[0] - out * n[0], mid[1] - out * n[1], mid[2] - out * n[2]];
+      // (a slide along a curved surface also rises or falls with it: the bend is read from how high the neighbours stand for how far off they are)
+      let high = 0, far = 0;
+      for (const e of around) { const h = dot(e, n); high += h; far += dot(e, e) - h * h; }
+      const rise = far ? (0.25 * dot(t, t) * high) / far : 0;
+      return [p[0] + 0.5 * t[0] + rise * n[0], p[1] + 0.5 * t[1] + rise * n[1], p[2] + 0.5 * t[2] + rise * n[2]] as Point;
+    });
+    verts.forEach((v, i) => {
+      const at = next[i];
+      if (!at) return;
+      const c = lay.of.get(v)!, by = lay.sign * c.h;
+      c.at = at;
+      put(m, v, at[0] + c.way[0] * by, at[1] + c.way[1] * by, at[2] + c.way[2] * by);
+    });
+  }
+}
+
 /** The end of a stroke: each corner it reached is laid again by the whole way the brush went. Nothing is averaged with its neighbours: on uneven triangles that itself makes lumps. */
 export function polish(m: SculptMesh): void {
   const lay = m.laying;
   if (!lay) return;
+  tidy(m, lay);
+  // (the ways out are taken again for all of the stroke at once: taken touch by touch, each had only the neighbours the brush had reached by then)
+  if (!m.up) {
+    const all = [...lay.of.keys()].filter((v) => m.vt[v]?.length), out = ways(m, all);
+    all.forEach((v, i) => { lay.of.get(v)!.way = out[i]!; });
+  }
   m.laying = undefined;
   const routes = lay.routes.map(steadied);
   for (const [v, c] of lay.of) {

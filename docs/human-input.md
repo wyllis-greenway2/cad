@@ -15454,3 +15454,8 @@ Answering "Should I build that clickable trial?" (the guided scan flow, `docs/sc
 (The Part cutter; sent with the model and a screenshot: one cut in half, then a line across one half.)
 
 > Keep cut lines visible. Also when you click the cut icon, it is supposed to go into exploded view to preview, and then it should have an apply cut button that actually makes the cut. Also I think our icon is not normal? we should just reuse our normal icon css? Also can we have it so that the cut planes can use each other? for example look at this part, I am trying to cut in half, then cut one half in half, but I need it to cut to the intersection with the other plane which is in the center of the part in order for this to work. Also maybe we should have it so that it always describes a complete plane even if the sketch is incomplete? for example on 1 line it does, and on 2 lines it could, and on 3 lines it probably could with 2 or more plane angles and so on etc. So basically it is always arriving at a valid cut but the more you sketch the more detailed the joint could become.
+
+## in_3649 — 2026-12-26 — directive
+(With a screenshot of a sculpted body with its triangles drawn, and the saved model.)
+
+> Thank you that is a lot better, but it is still kind of lumpy, it seems to be around where the triangles concentrate in circle star or square points. Is there anything we can do to keep it more smooth and uniform?
