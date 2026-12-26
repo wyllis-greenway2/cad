@@ -1,6 +1,7 @@
 # Enhance repeats (throwaway, `dec_scan_repeat`)
 
-Open `index.html`, choose a picture. It takes under a minute on 4 cores; the slider and the presses are instant afterwards.
+Open `index.html` and choose a picture (about 20 s on 4 cores). Three steps: keep the real patterns, tick the best copies, then correct
+where it is applied.
 
 **Meant to learn:** can a whole-picture filter find repeated shapes by itself, rebuild each from its copies and put it in place of them?
 
@@ -27,4 +28,9 @@ once over the whole picture; what it covers is not searched again. Same picture:
 - A third "shape" of 5 places is half flower, half frame edge: wrong, and only a press on it switches it off.
 - The shared flowers, mostly the top row, look hazier than the best single copy.
 - Press a flower instead of searching: learned and applied to 11 places in 0.4 s (tried on one spot).
+
+**Guided flow** (the owner's idea): choose patterns (press the picture for a missed one), then copies (the best 8 ticked already; or use the
+clearest copy alone), then places (press to leave one, or to add a missed one). Walked through once by script on the same panel: the
+half-flower shape was dropped in step 1, 31 places, one missed place added by a press. No person has tried it; whether choosing copies
+lessens the haze has not been judged.
 
