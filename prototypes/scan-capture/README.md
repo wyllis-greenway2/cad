@@ -7,4 +7,6 @@ https://claude.ai/artifact/4EfgaQirhQ1tmVWmNRDjmA. Claude reads them with `list_
 **Meant to learn:** can casual phone video give camera positions? This page is only the first half.
 **Checked:** syntax; one picture uploaded to the artifact and read back byte for byte. **Not opened in a browser** by the AI: reading a
 video, the frame picking and the upload from the page are untried. **Learned:** nothing yet.
+**On a phone (the owner):** inside the Claude app the video cannot be chosen, with a styled button or the plain one; a computer works. A
+phone browser is not yet reported.
 **Not done:** frames are spread by time, not by how far the camera moved.
