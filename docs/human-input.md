@@ -15783,3 +15783,8 @@ Detail mesh and Smooth cage in the ring (`dec_smooth_cage`).
 After trying the lip: Connect should take two faces that are apart and mate them (`dec_connect_tool`).
 
 > Okay this is pretty good, but it is kind of annoying that the faces have to be touching each other, can we make it so you can just select two faces that could mate each other and apply mates?
+
+## in_3719 — 2026-12-26 — directive
+Mirror by axis, cage lines off at first, Done failing, and a question on caging several faces (`dec_smooth_cage`, `dec_sculpt`).
+
+> That is really good thank you! now a few things, the mirror tool doesn't actually let you select the axis it mirrors on or mirror on multi axis. I think the cage should default to not show the cage lines. Also every time I try to apply after editing a cage it fails and says object has been deleted. Also If I want to work on two faces together it looks like I cannot. What if for example I want two or three faces of a cube to cage all together? is that possible?

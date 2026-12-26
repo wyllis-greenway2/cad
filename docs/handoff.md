@@ -11842,3 +11842,7 @@ Connect was missing from the Fabricate ring: a merge in the session that built i
 ## Handoff 3268 — 2026-12-26
 
 `in_3718`: Connect takes two rim faces that stand apart: a flush mate, then the openings are lined up (`seatFaces`, `twistOnto` in `interaction/connect.ts`; `mateCommand` takes a `seat`). Also mended: the wall thickness read the outline as points in space. **Run:** typecheck, check_i18n, check_words, check_docs, check_layers. **Not run:** no tests, not tried in the app.
+
+## Handoff 3269 — 2026-12-26
+
+`in_3719`: Done on a smooth cage failed (the kernel op used a face the library had destroyed: `outerWire`/`innerWires` now asked of copies); Mirror by axis (`math/mirror.ts`); net off at first. Several faces in one cage: answered, not decided. **Run:** typecheck and the record, text and layer checks. **Not run:** the cage's Done and the mirror in the app.

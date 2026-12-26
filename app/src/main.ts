@@ -2419,7 +2419,7 @@ function takeUpCanceled(): boolean {
   if (!held?.page || held.scene !== state.session.history.scene || busyNow(state) || sculptJob || slashing) return false;
   state = { ...state, canceled: null };
   dirty = true;
-  if (held.page === "sculpt" && sculptKept) { sculptJob = sculptKept; sculptKept = null; view.setBrush([]); sculptBar.show(!!sculptJob.cage); sculptDraw(); return true; }
+  if (held.page === "sculpt" && sculptKept) { sculptJob = sculptKept; sculptKept = null; view.setBrush([]); sculptBar.show(!!sculptJob.cage, sculptJob.noMirror); sculptDraw(); return true; }
   if (held.page === "slash" && slashKept) { const { from, count } = slashKept; slashKept = null; for (let n = 0; n < count; n++) dispatch({ type: "redo" }); slashing = { from }; return true; }
   return false;
 }
@@ -2451,7 +2451,7 @@ function cageOpen(): void {
   sculptJob = made.job;
   state = { ...state, session: { ...state.session, click: { ...state.session.click, selection: [] } } };
   view.setBrush([]);
-  sculptBar.show(true);
+  sculptBar.show(true, sculptJob.noMirror);
   sculptDraw();
 }
 const sculptAt = (x: number, y: number): Vec3 | null => {
@@ -2470,8 +2470,8 @@ function sculptRing(x: number, y: number): void {
   const at = sculptAt(x, y);
   if (!at) return sculptRingOff();
   const radius = sculptStroke?.radius ?? brushRadius(at);
-  const other = sculptBar.choice.mirror ? sculptJob!.mirrored(at as [number, number, number], radius) : null;
-  view.setBrush([{ at, radius }, other ? { at: other, radius } : null]);
+  const others = sculptJob!.mirrored(at as [number, number, number], radius, sculptBar.choice.mirror);
+  view.setBrush([{ at, radius }, ...others.map((o) => ({ at: o, radius }))]);
   dirty = true;
 }
 function sculptRingOff(): void { view.setBrush([]); dirty = true; }

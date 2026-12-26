@@ -1,5 +1,6 @@
 // The Smooth cage tool (`dec_smooth_cage`): a flat four-cornered face of a part becomes a surface shaped through a net (`math/cage.ts`). In hand it is brushed as a sculpting is, so it answers as one (`Sculpting`),
 // and Done keeps a History step `cage`, from which the kernel makes the face an exact spline surface.
+import { images, moved, type MirrorAxes } from "../math/mirror.ts";
 import type { Command } from "../operation/commands.ts";
 import type { Scene } from "../operation/scene.ts";
 import { nextId } from "../operation/scene.ts";
@@ -78,13 +79,16 @@ export function caging(s: Scene, answer: KernelAnswer | null | undefined, select
 function job(net: Net, corners: readonly V3[], still: Shape, lines: () => boolean, keep: (data: string, now: Scene) => Command): Sculpting {
   let s = net, mesh = netMesh(s);
   const remade = (): void => { mesh = netMesh(s); };
-  const { x } = frameOf(corners);
+  const { x, y, n } = frameOf(corners);
+  // (the face's own way out cannot be mirrored across: its image would be under the face)
+  const noMirror: MirrorAxes = [Math.abs(n[0]) > 0.9, Math.abs(n[1]) > 0.9, Math.abs(n[2]) > 0.9];
+  const usable = (a: MirrorAxes): MirrorAxes => [a[0] && !noMirror[0], a[1] && !noMirror[1], a[2] && !noMirror[2]];
+  // (the world's axis the net's lines run along: across it, one line is added as two)
+  const along = (v: V3): number => [0, 1, 2].sort((a, b) => Math.abs(v[b]!) - Math.abs(v[a]!))[0]!;
   const centre = [0, 1, 2].map((k) => corners.reduce((t, c) => t + c[k]!, 0) / 4) as V3;
   const size = Math.min(Math.hypot(...corners[1]!.map((v, k) => v - corners[0]![k]!)), Math.hypot(...corners[3]!.map((v, k) => v - corners[0]![k]!)));
   const half = Math.max(1, size / 2);
-  const reflect = (v: V3): V3 => { const along = v[0] * x[0] + v[1] * x[1] + v[2] * x[2]; return [v[0] - 2 * along * x[0], v[1] - 2 * along * x[1], v[2] - 2 * along * x[2]]; };
-  const mirrorPoint = (p: V3): V3 => { const r = reflect([p[0] - centre[0], p[1] - centre[1], p[2] - centre[2]]); return [centre[0] + r[0], centre[1] + r[1], centre[2] + r[2]]; };
-  const mirrored = (p: V3, radius: number): V3 | null => (Math.abs((p[0] - centre[0]) * x[0] + (p[1] - centre[1]) * x[1] + (p[2] - centre[2]) * x[2]) > radius * 0.3 ? mirrorPoint(p) : null);
+  const mirrored = (p: V3, radius: number, mirror: MirrorAxes): V3[] => images(p, centre, radius, usable(mirror)).map((i) => i.at);
 
   /** The nearest point of the surface along the line of sight, and where on the surface that is. */
   const hit = (eye: V3, dir: V3): { p: V3; n: V3; u: number; v: number } | null => {
@@ -116,15 +120,15 @@ function job(net: Net, corners: readonly V3[], still: Shape, lines: () => boolea
 
   const past: Net[] = [], future: Net[] = [];
   let before: Net | null = null, dirty = false, done = 0;
-  let drawn: { u: number; v: number }[] = [], drawing: { crease: boolean; mirror: boolean } | null = null;
-  let hold: { hold: Hold; mirrored: boolean; mirror: boolean } | null = null;
+  let drawn: { u: number; v: number }[] = [], drawing: { crease: boolean; mirror: MirrorAxes } | null = null;
+  let hold: { hold: Hold; moves: (by: V3) => V3[] } | null = null;
   const end = (): boolean => {
     if (drawing && drawn.length > 1) {
       const spread = (k: "u" | "v"): number => Math.max(...drawn.map((h) => h[k])) - Math.min(...drawn.map((h) => h[k]));
       if (Math.max(spread("u"), spread("v")) > 0.08) {
         const across = spread("v") > spread("u"), at = drawn.reduce((t, h) => t + (across ? h.u : h.v), 0) / drawn.length;
         let made = makeLine(s, across, at, drawing.crease, size * 0.04);
-        if (drawing.mirror && across && Math.abs(at - 0.5) > 0.04) made = makeLine(s, across, 1 - at, drawing.crease, size * 0.04) || made;
+        if (drawing.mirror[along(across ? x : y)] && Math.abs(at - 0.5) > 0.04) made = makeLine(s, across, 1 - at, drawing.crease, size * 0.04) || made;
         if (made) { dirty = true; remade(); }
       }
     }
@@ -145,6 +149,7 @@ function job(net: Net, corners: readonly V3[], still: Shape, lines: () => boolea
     still,
     half,
     cage: true,
+    noMirror,
     net: () => (lines() ? netLines(s) : null),
     buffers: () => ({ vertices: mesh.vertices, normals: mesh.normals, triangles: mesh.triangles }),
     pick: (eye, dir) => hit(eye, dir)?.p ?? null,
@@ -152,21 +157,19 @@ function job(net: Net, corners: readonly V3[], still: Shape, lines: () => boolea
     dab(brush: Brush, p, radius, strength, _detail, mirror) {
       const here = nearest(p);
       if (brush === "line" || brush === "crease" || brush === "ridge") { drawing = { crease: brush !== "line", mirror }; drawn.push({ u: here.u, v: here.v }); return; }
-      const other = mirror ? mirrored(p, radius) : null;
-      brushNet(s, brush === "add" || brush === "sub" || brush === "flat" ? brush : "smooth", [{ at: p, n: here.n }, ...(other ? [{ at: other, n: reflect(here.n) }] : [])], radius, strength);
+      const others = images(p, centre, radius, usable(mirror)).map((i) => ({ at: i.at, n: here.n.map((v, k) => v * i.sign[k]!) as V3 }));
+      brushNet(s, brush === "add" || brush === "sub" || brush === "flat" ? brush : "smooth", [{ at: p, n: here.n }, ...others], radius, strength);
       dirty = true; remade();
     },
     grab(p, radius, _detail, mirror) {
-      const other = mirror ? mirrored(p, radius) : null;
-      hold = { hold: holdNet(s, other ? [other, p] : [p], radius), mirrored: !!other, mirror }; // (the place taken comes last: a point both hold follows it)
+      const axes = usable(mirror), to = images(p, centre, radius, axes);
+      // (the place taken comes last: a point that several hold follows it)
+      hold = { hold: holdNet(s, [...to.map((i) => i.at), p], radius), moves: (by) => { const [own, ...rest] = moved(by, p, centre, radius, axes, to); return [...rest, own!]; } };
     },
     drag(by) {
       if (!hold) return;
-      // (mirrored and taken on the middle, it moves only along the middle)
-      const along = by[0] * x[0] + by[1] * x[1] + by[2] * x[2];
-      const moves: V3[] = hold.mirrored ? [reflect(by), by] : [hold.mirror ? [by[0] - along * x[0], by[1] - along * x[1], by[2] - along * x[2]] : by];
       s = copyNet(hold.hold.net);
-      dragNet(s, hold.hold, moves);
+      dragNet(s, hold.hold, hold.moves(by));
       dirty = true; remade();
     },
     end,

@@ -8,7 +8,7 @@ import { t } from "../shared/i18n.ts";
 
 type Tool = "add" | "sub" | "smooth" | "flat" | "grab" | "inflate" | "crease" | "pinch" | "line";
 /** `size`: the brush's radius on the screen, px; `over`: the brush's radius over the finest edge of its triangles (more is finer). */
-export interface BrushChoice { brush: Tool; size: number; strength: number; over: number; mirror: boolean; wire: boolean }
+export interface BrushChoice { brush: Tool; size: number; strength: number; over: number; mirror: [boolean, boolean, boolean]; wire: boolean }
 
 const TOOLS: readonly { id: Tool; icon: string; label: string }[] = [
   { id: "add", icon: "brushAdd", label: "Add material" }, { id: "sub", icon: "brushSub", label: "Remove material" },
@@ -43,7 +43,7 @@ export function createClayButton(press: () => void) {
 }
 
 export function createSculptBar(host: HTMLElement, say: { changed(): void }) {
-  const choice: BrushChoice = { brush: "add", size: SIZE.start, strength: 0.4, over: OVER.start, mirror: false, wire: false };
+  const choice: BrushChoice = { brush: "add", size: SIZE.start, strength: 0.4, over: OVER.start, mirror: [false, false, false], wire: false };
 
   const panel = (): HTMLDivElement => {
     const el = document.createElement("div");
@@ -106,17 +106,28 @@ export function createSculptBar(host: HTMLElement, say: { changed(): void }) {
   const size = slider("Brush size", SIZE.least, SIZE.most, (v) => { choice.size = v; });
   const strength = slider("Strength", 5, 100, (v) => { choice.strength = v / 100; });
   const detail = slider("Triangle size", 0, 100, (v) => { choice.over = overAt(v); });
-  const mirror = textButton("Mirror", {});
-  mirror.addEventListener("click", () => { choice.mirror = !choice.mirror; refresh(); });
+  const mirror = document.createElement("div");
+  mirror.style.cssText = `display:flex;align-items:center;gap:${SPACE.row};min-height:${BAR_BTN}px`;
+  const mirrorName = document.createElement("span");
+  mirrorName.textContent = "Mirror";
+  mirrorName.style.flex = "1";
+  // (any of the three, or all: each mirrors across the plane square to that axis)
+  const axes = (["X", "Y", "Z"] as const).map((letter, k) => {
+    const b = textButton(letter, {});
+    b.addEventListener("click", () => { choice.mirror[k] = !choice.mirror[k]; refresh(); say.changed(); });
+    return b;
+  });
+  mirror.append(mirrorName, ...axes);
   const count = document.createElement("div");
   count.style.cssText = `color:${C.faded};margin-top:${SPACE.close}`;
   set.append(mirror, count);
 
   let drawnTool = "";
   // (each of the two tools keeps its own brush and its own "show" choice)
-  let caged = false, other: { brush: Tool; wire: boolean } = { brush: "grab", wire: true };
+  let caged = false, other: { brush: Tool; wire: boolean } = { brush: "grab", wire: false };
   function refresh(): void {
-    lit(toolButton, opened(tools)); lit(setButton, opened(set)); lit(wireButton, choice.wire); lit(mirror, choice.mirror);
+    lit(toolButton, opened(tools)); lit(setButton, opened(set)); lit(wireButton, choice.wire);
+    axes.forEach((b, k) => lit(b, choice.mirror[k]! && !b.disabled));
     for (const p of picks) lit(p.b, p.id === choice.brush);
     if (drawnTool === choice.brush) return;
     drawnTool = choice.brush;
@@ -131,7 +142,8 @@ export function createSculptBar(host: HTMLElement, say: { changed(): void }) {
     choice,
     /** the buttons that go in the operation bar */
     els: buttons as readonly HTMLElement[],
-    show(cage = false): void {
+    show(cage = false, noMirror: readonly boolean[] = []): void {
+      axes.forEach((b, k) => { b.disabled = !!noMirror[k]; b.style.opacity = b.disabled ? "0.35" : "1"; });
       if (cage !== caged) {
         const kept = { brush: choice.brush, wire: choice.wire };
         choice.brush = other.brush; choice.wire = other.wire; other = kept; caged = cage;

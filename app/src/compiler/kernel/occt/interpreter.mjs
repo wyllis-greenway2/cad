@@ -1839,8 +1839,10 @@ function figurePoints(op, ctx) {
 /** The bodies with `face` of the one at `at` made the surface of the cage `data` (`math/cage.ts`): the corners the face has now carry the net, however it has moved. */
 function caged(parts, at, face, data) {
   const oc = getOC(), lump = parts[at];
-  if (face.innerWires().length) throw new Error("a face with a hole in it cannot be a smooth cage");
-  const wire = face.outerWire();
+  // (the library's `outerWire`, `innerWires` destroy the face they are asked of: each is asked of a copy)
+  const hash = face.hashCode;
+  if (face.clone().innerWires().length) throw new Error("a face with a hole in it cannot be a smooth cage");
+  const wire = face.clone().outerWire();
   const ends = [];
   for (const e of wire.edges) {
     if (e.geomType !== "LINE") throw new Error("a smooth cage needs a face with four straight sides");
@@ -1874,8 +1876,8 @@ function caged(parts, at, face, data) {
   const [uk, um] = knots(net.U), [vk, vm] = knots(net.V);
   const surface = new oc.Geom_BSplineSurface(poles, uk, vk, um, vm, 3, 3, false, false);
   const sew = new oc.BRepBuilderAPI_Sewing(1e-5, true, true, true, false);
-  for (const f of facesOf(lump)) if (f.hashCode !== face.hashCode) sew.Add(f.wrapped);
-  sew.Add(new oc.BRepBuilderAPI_MakeFace(surface, 1e-6).Face());
+  for (const f of facesOf(lump)) if (f.hashCode !== hash) sew.Add(f.wrapped);
+  sew.Add(new oc.BRepBuilderAPI_MakeFace(surface, 0, 1, 0, 1, 1e-6).Face());
   sew.Perform();
   const made = cast(new oc.ShapeFix_Solid().SolidFromShell(oc.TopoDS.Shell(sew.SewedShape())));
   if (!isValidSolid(made)) throw new Error("the kernel could not make a solid with this surface");
