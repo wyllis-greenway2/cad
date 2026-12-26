@@ -11746,3 +11746,7 @@ The owner's first video (a mug) failed in the video flow. Reproduced here and tu
 ## Handoff 3244 — 2026-12-26
 
 `in_3695` (`dec_cancel_undo`): Undo after a cancel takes it up again (`interaction/control/canceled.ts`; Sculpt and Slash in `main.ts`). Carve and the Text box are not covered. **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** no tests or browser; a test that presses Undo right after Escape now gets the operation back.
+
+## Handoff 3245 — 2026-12-26
+
+`in_3696`: page check of `dec_cancel_undo` in headless Chromium (one throwaway script): a half drawn rectangle (Ctrl+Z and the Undo button), an extrude with a typed 25, and a box solid with a typed width all came back after Escape; no page errors. **Not checked:** Sculpt, Slash, repeat, boolean, part cutter. **Seen, not fixed:** a solid with only some sizes set shows no preview; the "Sketch hidden" note lies over the solid box title.
