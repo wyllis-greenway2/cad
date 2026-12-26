@@ -51,13 +51,36 @@ function constraintsOf(pieces: ScanPiece[], refs: Ref[], centres: (Ref | undefin
   return out;
 }
 
-/** The traced drawing as a sketch, `widthMm` wide with its middle at the plane's origin, on the plane or face selected (else XY). */
-export function makeScanSketch(s: Session, result: ScanResult, widthMm: number): { session: Session; made: boolean } {
-  const all = result.pieces.flatMap((p) => (p.k === "circle" ? [[p.c[0] - p.r, p.c[1] - p.r], [p.c[0] + p.r, p.c[1] + p.r]] : photoTrace.sample(p, 16))) as V[];
+/** The longest straight distance between any two of the points, which a turn does not change. */
+function longest(points: V[]): number {
+  // only the points of the outer hull can be furthest apart
+  const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const side = (from: V[]): V[] => {
+    const out: V[] = [];
+    for (const p of from) {
+      while (out.length > 1) {
+        const a = out[out.length - 2]!, b = out[out.length - 1]!;
+        if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0) break;
+        out.pop();
+      }
+      out.push(p);
+    }
+    return out;
+  };
+  const hull = [...side(sorted), ...side([...sorted].reverse())];
+  let far = 0;
+  for (const a of hull) for (const b of hull) far = Math.max(far, dist(a, b));
+  return far;
+}
+
+/** The traced drawing as a sketch, its longest length `lengthMm`, with its middle at the plane's origin, on the plane or face selected (else XY).
+ *  (Not its width: the trace is turned so that long sides lie level, so "across" is not what the person measured on a slanted part.) */
+export function makeScanSketch(s: Session, result: ScanResult, lengthMm: number): { session: Session; made: boolean } {
+  const all = result.pieces.flatMap((p) => photoTrace.sample(p, 64)) as V[];
   if (!all.length) return { session: s, made: false };
   const low: V = [Math.min(...all.map((p) => p[0])), Math.min(...all.map((p) => p[1]))];
   const high: V = [Math.max(...all.map((p) => p[0])), Math.max(...all.map((p) => p[1]))];
-  const k = widthMm / (high[0] - low[0]);
+  const k = lengthMm / longest(all);
   const at = (p: V): V => [(p[0] - (low[0] + high[0]) / 2) * k, (p[1] - (low[1] + high[1]) / 2) * k];
   const pieces = result.pieces.map((p): ScanPiece => (p.k === "seg" ? { ...p, p: at(p.p), q: at(p.q) } : p.k === "circle" ? { ...p, c: at(p.c), r: p.r * k } : { ...p, c: at(p.c), r: p.r * k, p: at(p.p), q: at(p.q) }));
   const scene = sceneOf(s);

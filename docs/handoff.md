@@ -11652,3 +11652,7 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 
 `in_3649` (`dec_sculpt`): still lumpy at clusters of triangles. `tidy` in `sculptmesh.ts` evens the triangles a stroke reached; `rounded` leaves clay's gentle bends (under 12 degrees) alone. Seen only in scratch replays. A few sharp edges remain where strokes cross tightly. **Run:** typecheck, check_layers, check_i18n, check_words, check_docs. **Not run:** no tests, no page check.
 
+## Handoff 3203 — 2026-12-26
+
+`in_3650`: Scan part (and the scan-guided trial) now takes the part's longest length, not its width. Run: typecheck, check_i18n, check_words, check_docs, and the trial's logic on one gasket in Node. **Not run:** no tests, no page check. The translations are the AI's.
+

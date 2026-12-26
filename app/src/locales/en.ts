@@ -6771,6 +6771,7 @@ export const EN: readonly string[] = [
   "Designed",
   "Idealized",
   "Make sketch",
+  "Longest length",
   "A flat part on a plain background, shot from above.",
   "Tracing the photo…",
   "No part was found. Try a plainer background.",

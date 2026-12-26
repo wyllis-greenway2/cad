@@ -6771,6 +6771,7 @@ export const DA: Record<string, string> = {
   "Designed": "Konstrueret",
   "Idealized": "Idealiseret",
   "Make sketch": "Lav skitse",
+  "Longest length": "Største længde",
   "A flat part on a plain background, shot from above.": "Et fladt emne på ensfarvet baggrund, fotograferet oppefra.",
   "Tracing the photo…": "Sporer fotoet…",
   "No part was found. Try a plainer background.": "Intet emne fundet. Prøv en roligere baggrund.",

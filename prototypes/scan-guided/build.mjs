@@ -20,7 +20,12 @@ const code = [
   wrap("Shapes", read("../scan-testset/shapes.mjs")),
   wrap("Render", renderer, "const { random } = Shapes;"),
   wrap("Guide", read("engine.mjs"), "const T = Tracer; const { judge } = Judge;"),
-  `const Engine = { ...Guide, sample: (family, seed, condition) => Render.render(Shapes.FAMILIES[family](Shapes.random(seed)), condition, seed) };`,
+  `const Engine = { ...Guide, sample: (family, seed, condition) => {
+    const shape = Shapes.FAMILIES[family](Shapes.random(seed)), edge = Render.points(shape.outline, 2);
+    let lengthMm = 0;
+    for (const a of edge) for (const b of edge) lengthMm = Math.max(lengthMm, Math.hypot(a[0] - b[0], a[1] - b[1]));
+    return { ...Render.render(shape, condition, seed), lengthMm };
+  } };`,
 ].join("\n");
 
 writeFileSync(here("index.html"), read("page.html").replace("/*ENGINE*/", () => code));

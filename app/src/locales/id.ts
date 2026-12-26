@@ -6771,6 +6771,7 @@ export const ID: Record<string, string> = {
   "Designed": "Terancang",
   "Idealized": "Ideal",
   "Make sketch": "Buat sketsa",
+  "Longest length": "Panjang terbesar",
   "A flat part on a plain background, shot from above.": "Komponen pipih di latar polos, difoto dari atas.",
   "Tracing the photo…": "Menjiplak foto…",
   "No part was found. Try a plainer background.": "Komponen tidak ditemukan. Coba latar yang lebih polos.",

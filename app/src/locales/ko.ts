@@ -6771,6 +6771,7 @@ export const KO: Record<string, string> = {
   "Designed": "설계된 형태",
   "Idealized": "이상화",
   "Make sketch": "스케치 만들기",
+  "Longest length": "가장 긴 길이",
   "A flat part on a plain background, shot from above.": "단색 배경에 놓은 평평한 부품을 위에서 촬영.",
   "Tracing the photo…": "사진을 따라 그리는 중…",
   "No part was found. Try a plainer background.": "부품을 찾지 못했습니다. 더 단순한 배경을 사용해 보세요.",

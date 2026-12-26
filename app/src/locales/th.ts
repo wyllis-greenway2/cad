@@ -6771,6 +6771,7 @@ export const TH: Record<string, string> = {
   "Designed": "ตามแบบ",
   "Idealized": "อุดมคติ",
   "Make sketch": "สร้างภาพร่าง",
+  "Longest length": "ความยาวสูงสุด",
   "A flat part on a plain background, shot from above.": "ชิ้นส่วนแบนบนพื้นหลังเรียบ ถ่ายจากด้านบน",
   "Tracing the photo…": "กำลังลอกเส้นจากรูป…",
   "No part was found. Try a plainer background.": "ไม่พบชิ้นส่วน ลองใช้พื้นหลังที่เรียบกว่านี้",

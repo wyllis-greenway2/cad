@@ -6771,6 +6771,7 @@ export const JA: Record<string, string> = {
   "Designed": "設計どおり",
   "Idealized": "理想化",
   "Make sketch": "スケッチを作成",
+  "Longest length": "最大の長さ",
   "A flat part on a plain background, shot from above.": "無地の背景に置いた平らな部品を真上から撮影。",
   "Tracing the photo…": "写真をトレース中…",
   "No part was found. Try a plainer background.": "部品が見つかりません。無地に近い背景でお試しください。",

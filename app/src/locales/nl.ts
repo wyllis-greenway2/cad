@@ -6771,6 +6771,7 @@ export const NL: Record<string, string> = {
   "Designed": "Ontworpen",
   "Idealized": "Geïdealiseerd",
   "Make sketch": "Schets maken",
+  "Longest length": "Grootste lengte",
   "A flat part on a plain background, shot from above.": "Een plat onderdeel op een egale achtergrond, van boven gefotografeerd.",
   "Tracing the photo…": "Foto wordt overgetrokken…",
   "No part was found. Try a plainer background.": "Geen onderdeel gevonden. Probeer een egalere achtergrond.",

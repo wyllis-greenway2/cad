@@ -15459,3 +15459,8 @@ Answering "Should I build that clickable trial?" (the guided scan flow, `docs/sc
 (With a screenshot of a sculpted body with its triangles drawn, and the saved model.)
 
 > Thank you that is a lot better, but it is still kind of lumpy, it seems to be around where the triangles concentrate in circle star or square points. Is there anything we can do to keep it more smooth and uniform?
+
+## in_3650 — 2026-12-26 — directive
+Answering "Should I fix that?" (Scan part's typed width on a part with slanted sides, `dec_scan_part`).
+
+> Fix the width fault

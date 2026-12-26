@@ -6771,6 +6771,7 @@ export const HI: Record<string, string> = {
   "Designed": "डिज़ाइन किया हुआ",
   "Idealized": "आदर्श",
   "Make sketch": "स्केच बनाएँ",
+  "Longest length": "सबसे लंबा माप",
   "A flat part on a plain background, shot from above.": "सादे बैकग्राउंड पर रखा चपटा पार्ट, ऊपर से लिया गया।",
   "Tracing the photo…": "फ़ोटो ट्रेस हो रही है…",
   "No part was found. Try a plainer background.": "कोई पार्ट नहीं मिला। और सादा बैकग्राउंड आज़माएँ।",

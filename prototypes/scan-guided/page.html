@@ -39,7 +39,7 @@
     <option value="bracket:2:shadow">Bracket with shadow</option>
   </select>
   <label>Snapping <select id="level"><option value="0">Off</option><option value="2.5" selected>Careful</option><option value="4">Bold</option></select></label>
-  <label>Width <input id="width" type="number" value="100" min="1"> mm</label>
+  <label>Longest length <input id="width" type="number" value="100" min="1"> mm</label>
   <button id="undo" disabled>Undo</button>
 </header>
 <div id="status">Choose a photo of a flat part on a plain background, or try a sample.</div>
@@ -82,7 +82,7 @@ const picture = document.createElement("canvas");
 let photo = null, traced = null, result = null, said = [], undos = [], selected = new Set(), shown = new Set(), click = null, mode = "select", stroke = null;
 
 const note = (text) => ($("status").textContent = text);
-const factor = () => (Number($("width").value) > 0 ? Number($("width").value) : 100) / 100; // the trace is worked 100 mm wide
+const factor = () => (Number($("width").value) > 0 ? Number($("width").value) : 100) / (result?.span || 100); // from the trace's own units to mm
 
 function remember() {
   undos.push({ said: said.slice(), data: photo.data.slice(), click });
@@ -305,7 +305,7 @@ $("sample").onchange = () => {
   note("Drawing the sample…");
   setTimeout(() => {
     const p = Engine.sample(family, Number(seed), condition);
-    $("width").value = p.widthMm.toFixed(1);
+    $("width").value = p.lengthMm.toFixed(1);
     setPhoto({ data: p.data, w: p.w, h: p.h });
   }, 30);
 };

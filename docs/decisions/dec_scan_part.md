@@ -12,7 +12,7 @@ The ⋯ list has **Scan part…**. It opens a screen of its own where a photo is
 shown over the photo, one **Cleanup** dial sets how much is put right, and **Make sketch** adds an ordinary sketch with its constraints
 (`interaction/scan.ts`, `compiler/phototrace.mjs`). Everything after that is sketching.
 
-The AI's choices while building, **not asked** (to be said to the owner): the width of the part is typed (default 100 mm); the dial starts
+The AI's choices while building, **not asked** (to be said to the owner): the longest length of the part is typed (default 100 mm; its width until 2026-12-26, which was wrong on a part with slanted sides, since the trace is turned level); the dial starts
 at Tidy; the sketch goes on the selected plane or face, else XY; the photo is not kept in the project; the camera is taken to look straight
 down (no tilt correction). Never tried on real parts with caliper sizes (`q_photo_to_cad`).
 

@@ -6771,6 +6771,7 @@ export const ZH: Record<string, string> = {
   "Designed": "按设计",
   "Idealized": "理想化",
   "Make sketch": "生成草图",
+  "Longest length": "最长尺寸",
   "A flat part on a plain background, shot from above.": "平放在纯色背景上的扁平零件，从正上方拍摄。",
   "Tracing the photo…": "正在描摹照片…",
   "No part was found. Try a plainer background.": "未找到零件。请换更纯净的背景。",

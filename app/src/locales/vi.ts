@@ -6771,6 +6771,7 @@ export const VI: Record<string, string> = {
   "Designed": "Đã thiết kế",
   "Idealized": "Lý tưởng hóa",
   "Make sketch": "Tạo bản phác",
+  "Longest length": "Chiều dài lớn nhất",
   "A flat part on a plain background, shot from above.": "Chi tiết phẳng trên nền trơn, chụp từ trên xuống.",
   "Tracing the photo…": "Đang vẽ theo ảnh…",
   "No part was found. Try a plainer background.": "Không tìm thấy chi tiết. Hãy thử nền trơn hơn.",

@@ -6771,6 +6771,7 @@ export const FR: Record<string, string> = {
   "Designed": "Conçu",
   "Idealized": "Idéalisé",
   "Make sketch": "Créer l’esquisse",
+  "Longest length": "Plus grande longueur",
   "A flat part on a plain background, shot from above.": "Une pièce plate sur fond uni, photographiée de dessus.",
   "Tracing the photo…": "Traçage de la photo…",
   "No part was found. Try a plainer background.": "Aucune pièce trouvée. Essayez un fond plus uni.",

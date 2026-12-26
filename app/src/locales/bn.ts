@@ -6771,6 +6771,7 @@ export const BN: Record<string, string> = {
   "Designed": "ডিজাইন করা",
   "Idealized": "আদর্শ",
   "Make sketch": "স্কেচ বানান",
+  "Longest length": "দীর্ঘতম মাপ",
   "A flat part on a plain background, shot from above.": "সাদামাটা পটভূমিতে রাখা চ্যাপ্টা পার্ট, ওপর থেকে তোলা।",
   "Tracing the photo…": "ছবি ট্রেস করা হচ্ছে…",
   "No part was found. Try a plainer background.": "কোনো পার্ট পাওয়া যায়নি। আরও সাদামাটা পটভূমি দিন।",

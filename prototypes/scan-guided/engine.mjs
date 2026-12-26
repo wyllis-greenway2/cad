@@ -126,5 +126,9 @@ export function solve(traced, level, said) {
     seen.add(key);
     return true;
   });
-  return { pieces, groups, questions, sample: T.sample };
+  // the longest distance across the drawing: what the typed length is matched to (the trace is turned, so "width" would not do)
+  const around = pieces.filter((p) => p.k !== "seg").flatMap((p) => T.sample(p, 64)).concat(pieces.flatMap((p) => (p.k === "circle" ? [] : [p.p, p.q])));
+  let span = 0;
+  for (const a of around) for (const b of around) span = Math.max(span, hyp(a[0] - b[0], a[1] - b[1]));
+  return { pieces, groups, questions, span, sample: T.sample };
 }

@@ -6771,6 +6771,7 @@ export const SV: Record<string, string> = {
   "Designed": "Konstruerad",
   "Idealized": "Idealiserad",
   "Make sketch": "Skapa skiss",
+  "Longest length": "Största längd",
   "A flat part on a plain background, shot from above.": "En platt del på enfärgad bakgrund, fotad uppifrån.",
   "Tracing the photo…": "Spårar fotot…",
   "No part was found. Try a plainer background.": "Ingen del hittades. Prova en lugnare bakgrund.",

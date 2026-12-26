@@ -454,7 +454,6 @@ Seven tests fail the same way **before** the round limit of `in_2513`/`in_2520` 
 
 - **Pinned 2026-12-23 (not looked into):** after extruding the ring from the inner sketch to the body edge on the cad_90 model, two overlapping areas made of body-edge pieces are listed on that plane (the piece walking in `operation/regions.ts`).
 
-- **Pinned 2026-12-26, Scan part's typed width (not mended):** the trace is first turned so long sides lie level, and the width typed is taken across the turned shape. On a part with slanted sides it is not the width the person measured (a two-bolt flange gasket: sizes 1.3 times too large). Also in `prototypes/scan-guided`.
 - **Pinned 2026-12-25, Scan part on real photos (`dec_scan_part`, not mended):** the Cleanup freeze is mended and checked (very busy pictures still take 20 to 60 s, in the background); no way to pick which object in a photo; the view does not move to the new sketch; glare and pale areas are taken for background.
 
 - **Line art in Scan** (`dec_scan_line_art`): editing is much faster but still stutters on large sketches (0.5 to 0.9 s with software drawing); the dots of a large selection are now hidden (not yet seen on screen). No subject cut-out yet (model licence unread).

@@ -18,4 +18,6 @@ node prototypes/scan-guided/build.mjs
 **Checked:** syntax; the logic run in Node on four samples (corrections apply; a correction is found again after a re-trace).
 **Not opened in a browser** by the AI: taps, painting and layout are untried. **Learned:** nothing yet; waiting on the owner's use.
 
+The typed size is the part's longest length (the trace is turned level, so its width would not be the person's).
+
 **Missing:** adding an edge that was not traced (only painting), symmetry and repeats, tilt, saving or export.

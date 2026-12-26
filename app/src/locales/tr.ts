@@ -6771,6 +6771,7 @@ export const TR: Record<string, string> = {
   "Designed": "Tasarlanmış",
   "Idealized": "İdealleştirilmiş",
   "Make sketch": "Eskiz oluştur",
+  "Longest length": "En uzun boy",
   "A flat part on a plain background, shot from above.": "Düz bir zeminde, yukarıdan çekilmiş yassı bir parça.",
   "Tracing the photo…": "Fotoğraf izleniyor…",
   "No part was found. Try a plainer background.": "Parça bulunamadı. Daha sade bir zemin deneyin.",
