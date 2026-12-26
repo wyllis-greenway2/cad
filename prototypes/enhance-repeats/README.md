@@ -34,3 +34,9 @@ clearest copy alone), then places (press to leave one, or to add a missed one). 
 half-flower shape was dropped in step 1, 31 places, one missed place added by a press. No person has tried it; whether choosing copies
 lessens the haze has not been judged.
 
+**Any way up, and a sketch** (the owner's ask): each place is matched in all four turns and their mirrors, and the pattern is put in as it
+lies there (a turned match has to score 0.02 better; eight tries give more false matches, some on the scrollwork and frame). Step 4 draws
+closed outlines of one pattern (darkness, detail, smoothing, width in mm, optional forced symmetry) and saves SVG or DXF. **The outlines
+are not a finished cutting drawing:** as carved they are ragged and follow light and shade more than petal edges; forced four-way symmetry
+gives clean loops but runs the petals together. Neither file has been opened in a CAM or laser program.
+

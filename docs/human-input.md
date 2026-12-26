@@ -15321,3 +15321,8 @@ After the last changes to Sculpt (`dec_sculpt`, `q_organic_shapes`).
 ## in_3622 — 2026-12-26 — directive
 
 > Build mesh drawings
+
+## in_3623 — 2026-12-26 — directive
+On the Enhance repeats prototype (`dec_scan_repeat`).
+
+> Okay this is pretty good, but I noticed it seems to not get pattern orientation always right, see on the left the original left edge of the carving when left to right zig zag of the pattern but the fixed on on the right pasted the pattern repeated always facing right, in general I think that it needs to function such that it overlays the pattern to the closest position underneath it in any orientation. Also the key part here is actually to extract sketches. So how can we finially take this to create a perfect sketch of this pattern such that a person could use that to CNC machine another one or laser cut it?

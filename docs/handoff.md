@@ -11546,3 +11546,7 @@ The file doctor's button and offer on mesh bodies up to 12,000 triangles (`in_36
 ## Handoff 3176 — 2026-12-26
 
 `in_3622` (`dec_drawings`): drawing views with mesh, carved or sculpted bodies are now made from triangles (new `compiler/kernel/mesh/drawingview.ts`, `viewsWithMesh`); exact-only views stay exact even when the model has meshes. **Run:** typecheck, check_i18n, check_docs. **Not run:** no tests or browser: the line finding, hidden lines, circle fitting and speed on dense meshes are all unverified; a test that expects the old refusal is out of date.
+
+## Handoff 3177 — 2026-12-26
+
+`in_3623`: `prototypes/enhance-repeats/` matches any way up and has a sketch step (SVG, DXF); the outlines are rough (its README). Nothing in app/ changed.

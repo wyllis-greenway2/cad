@@ -5,7 +5,7 @@
  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start}
  figure{margin:0} figcaption{margin:4px 0 12px;max-width:430px}
  canvas{max-width:100%} #big canvas{width:430px;height:auto;cursor:pointer}
- #cards figure{border:3px solid transparent;border-radius:6px;padding:4px;cursor:pointer} #cards canvas{width:96px;height:auto}
+ #sketch{width:460px;max-width:100%;border:1px solid #ccc} #cards figure{border:3px solid transparent;border-radius:6px;padding:4px;cursor:pointer} #cards canvas{width:96px;height:auto}
  #cards figure.on{border-color:#00b3a4} #cards figure.off{opacity:.6} #cards figcaption{margin:2px 0;font-size:13px;max-width:200px}
 </style>
 <h3>Enhance repeats</h3>
@@ -13,8 +13,15 @@
 <h4 id="title"></h4>
 <p id="help"></p>
 <p id="bar"><button id="back">Back</button> <button id="next">Next</button>
+ <span id="draft">Darkness <input type="range" id="level" min="0" max="100" step="2" value="50">
+ Detail <input type="range" id="fine" min="0" max="100" step="5" value="40">
+ Smoothing <input type="range" id="smooth" min="0" max="10" value="4">
+ <select id="sym"><option value="none">As carved</option><option value="mirror">Force mirror symmetry</option><option value="turn">Force four-way symmetry</option></select>
+ Width <input type="number" id="width" value="30" min="1" style="width:5em"> mm
+ <button id="svg">Download SVG</button> <button id="dxf">Download DXF</button></span>
  <span id="apply">Strength <input type="range" id="strength" min="0" max="100" step="5" value="50"></span></p>
 <div class="row" id="cards"></div>
+<canvas id="sketch"></canvas>
 <div class="row" id="big">
  <figure><canvas id="before"></canvas></figure>
  <figure id="result"><canvas id="after"></canvas><figcaption>With the pure pattern put in</figcaption></figure>
@@ -37,6 +44,14 @@ const textured = (a) => ninths(a).filter((d) => d > 14).length >= 8;
 /** How much fine detail a patch has, its contrast taken out. */
 function sharp(a) { const S = Math.round(Math.sqrt(a.length)), u = unit(a); let t = 0; for (let y = 1; y < S - 1; y++) for (let x = 1; x < S - 1; x++) t += Math.hypot(u[y * S + x + 1] - u[y * S + x - 1], u[(y + 1) * S + x] - u[(y - 1) * S + x]); return t; }
 const side = (a) => Math.round(Math.sqrt(a.length));
+/** A square picture turned (o & 3 quarter turns) and, for o of 4 and more, mirrored as well. */
+function orient(a, o) {
+  if (!o) return a;
+  const S = side(a), out = new Float32Array(S * S);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { let u = x, v = y; for (let k = 0; k < (o & 3); k++) [u, v] = [v, S - 1 - u]; if (o & 4) u = S - 1 - u; out[y * S + x] = a[v * S + u]; }
+  return out;
+}
+const upright = (o) => (o & 4 ? o : (4 - o) % 4); // the turn that undoes o
 /** One copy bent gently onto another: hand-made copies differ in proportion, and stacked as they are their detail blurs. */
 function warp(a, ref) {
   const N = side(a), G = 5, R = Math.round(N / 7), from = { a, w: N, h: N }, field = [];
@@ -150,17 +165,23 @@ function tryGroup(full, small, rough, seed, n) {
       bend(some);
       const keeps = kept(some), even = evenness(some);
       if (keeps <= .75 || even < .55) return null;
-      const shape = middle(some.map((p) => p.w)), whole = unit(shape), from = { a: shape, w: N, h: N };
-      // apply it: one look over the whole picture for anything that matches the learned shape
-      const members = [];
-      for (const h of search(small, rough, unit(patch(from, 0, 0, N, 4)), n, 2, .4)) {
-        if (!textured(patch(small, h.x, h.y, n, 2))) continue;
-        const p = settle(h, whole), a = unit(patch(full, p.x, p.y, N));
-        if (!detailed(a)) continue;
-        p.s = dot(warp(a, whole), whole);
-        p.a = a;
-        if (p.s > .4) members.push(p);
+      const shape = middle(some.map((p) => p.w));
+      // apply it: look over the whole picture for anything that matches the learned shape, any way up
+      const matches = [];
+      for (let o = 0; o < 8; o++) {
+        const turned = orient(shape, o), want = unit(turned), from = { a: turned, w: N, h: N };
+        for (const h of search(small, rough, unit(patch(from, 0, 0, N, 4)), n, 2, .4)) {
+          if (!textured(patch(small, h.x, h.y, n, 2))) continue;
+          const p = settle(h, want), a = unit(patch(full, p.x, p.y, N)), back = orient(a, upright(o));
+          if (!detailed(back)) continue;
+          p.s = dot(warp(a, want), want);
+          p.o = o; p.a = back; // (kept upright, so copies overlay one another whichever way each lies)
+          if (p.s > .4) matches.push(p);
+        }
       }
+      // one match to a place; turning or mirroring has to be clearly better than leaving it
+      const rank = (p) => p.s - (p.o ? .02 : 0), members = [];
+      for (const p of matches.sort((a, b) => rank(b) - rank(a))) if (!members.some((q) => Math.abs(q.x - p.x) < .75 * N && Math.abs(q.y - p.y) < .75 * N)) members.push(p);
       members.sort((a, b) => b.s - a.s);
       if (members.filter((p) => p.s >= .6).length < 4) return null;
   return { n: N, shape, sample: some[0].a, members, one, all, keeps, even };
@@ -279,7 +300,7 @@ function purify(g) {
   bend(marks);
   g.pure = middle(marks.map((p) => p.w));
 }
-const places = (g) => [...g.members.filter((p) => p.s >= floorOf() && !g.off.has(p)), ...g.added];
+const places = (g) => [...g.members.filter((p) => p.s >= floorOf() + (p.o ? .02 : 0) && !g.off.has(p)), ...g.added]; // (eight ways to lie are eight chances of a false match: a turned one has to be a little better)
 function thumb(a, N) {
   const c = document.createElement("canvas"); c.width = c.height = N; const g = c.getContext("2d"), im = g.createImageData(N, N), sorted = Float32Array.from(a).sort(), lo = sorted[a.length / 100 | 0], hi = sorted[a.length * 99 / 100 | 0];
   a.forEach((q, i) => { const t = Math.max(0, Math.min(255, (q - lo) / (hi - lo || 1) * 255)); im.data.set([t, t, t, 255], 4 * i); });
@@ -302,8 +323,9 @@ function replaced() {
   let count = 0;
   for (const g of chosen()) {
     if (!g.pure) continue;
-    const shape = g.pure, N = g.n, [sm, sd] = stats(shape), edge = N * .12;
+    const N = g.n, [sm, sd] = stats(g.pure), edge = N * .12;
     for (const p of places(g)) {
+      const shape = orient(g.pure, p.o ?? 0); // (turned or mirrored as this place lies)
       // the pure pattern in this place's own light and contrast, its rim faded into the surroundings
       const lum = new Float32Array(N * N);
       for (let v = 0; v < N; v++) for (let u = 0; u < N; u++) { const x = Math.round(p.x) + u, y = Math.round(p.y) + v, i = 4 * (y * A.width + x); lum[v * N + u] = .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2]; }
@@ -326,10 +348,18 @@ function render() {
   B.width = img.width; B.height = img.height; gb.drawImage(img, 0, 0);
   $("cards").textContent = "";
   $("back").style.display = step === "patterns" ? "none" : "";
-  $("next").style.display = step === "apply" ? "none" : "";
+  $("next").style.display = step === "sketch" ? "none" : "";
+  $("draft").style.display = step === "sketch" ? "" : "none";
+  $("sketch").style.display = step === "sketch" ? "" : "none";
+  $("big").style.display = step === "sketch" ? "none" : "";
   $("apply").style.display = step === "apply" ? "" : "none";
   $("result").style.display = step === "apply" ? "" : "none";
-  if (step === "patterns") {
+  if (step === "sketch") {
+    $("title").textContent = "4. The sketch";
+    $("help").textContent = "Closed outlines of one pattern. Set the darkness until they follow the carving, give its real width, and download. Forcing symmetry is your design choice, not something seen in the photo.";
+    list.forEach((q, i) => card([thumb(q.pure, q.n)], `Pattern ${i + 1}`, i === current ? true : null, () => { current = i; render(); }));
+    drawSketch();
+  } else if (step === "patterns") {
     $("title").textContent = "1. Which of these are real patterns?";
     $("help").textContent = "Press a card to drop or keep it. Missed one? Press one copy of it on the picture.";
     $("next").textContent = "Next: choose copies"; $("next").disabled = !list.length;
@@ -361,15 +391,80 @@ function render() {
       for (const p of q.off) box(gb, p, q.n, colour, true);
     });
     $("says").textContent = `${replaced()} places replaced`;
+    $("next").textContent = "Next: make the sketch"; $("next").disabled = !g?.pure;
   }
 }
+// ---- the sketch: closed outlines of the raised parts of one pure pattern ----
+const SIZE = 460;
+function blur(a, S, r) {
+  const t = new Float32Array(a.length), out = new Float32Array(a.length);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { let m = 0; for (let k = -r; k <= r; k++) m += a[y * S + Math.max(0, Math.min(S - 1, x + k))]; t[y * S + x] = m / (2 * r + 1); }
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { let m = 0; for (let k = -r; k <= r; k++) m += t[Math.max(0, Math.min(S - 1, y + k)) * S + x]; out[y * S + x] = m / (2 * r + 1); }
+  return out;
+}
+/** The loops where `f` crosses nothing (marching squares); outside the square counts as below, so every loop closes. */
+function loops(f, S) {
+  const v = (x, y) => (x < 0 || y < 0 || x >= S || y >= S ? -1 : f[y * S + x]);
+  const next = new Map(), points = new Map();
+  for (let y = -1; y < S; y++) for (let x = -1; x < S; x++) {
+    const c = [v(x, y), v(x + 1, y), v(x + 1, y + 1), v(x, y + 1)], at4 = [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]], cross = [];
+    for (let e = 0; e < 4; e++) { const a = c[e], b = c[(e + 1) % 4]; if ((a > 0) !== (b > 0)) { const t = a / (a - b), p = at4[e], q = at4[(e + 1) % 4]; cross.push({ p: [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t], in: b > 0, edge: Math.min(p[0], q[0]) + "," + Math.min(p[1], q[1]) + (e % 2 ? "v" : "h") }); } }
+    // each segment runs from where the walk round the cell leaves the inside to where it next comes in
+    cross.forEach((from, i) => { if (from.in) return; const to = cross[(i + 1) % cross.length]; points.set(from.edge, from.p); points.set(to.edge, to.p); next.set(from.edge, to.edge); });
+  }
+  const out = [], done = new Set();
+  for (const start of next.keys()) { const loop = []; for (let k = start; k && !done.has(k); k = next.get(k)) { done.add(k); loop.push(points.get(k)); } if (loop.length > 2) out.push(loop); }
+  return out;
+}
+const area = (l) => l.reduce((n, p, i) => { const q = l[(i + 1) % l.length]; return n + p[0] * q[1] - q[0] * p[1]; }, 0) / 2;
+function outline(g) {
+  const N = g.n, small = document.createElement("canvas"); small.width = small.height = N;
+  small.getContext("2d").drawImage(thumb(g.pure, N), 0, 0);
+  const big = document.createElement("canvas"); big.width = big.height = SIZE; const c = big.getContext("2d"); c.imageSmoothingQuality = "high"; c.drawImage(small, 0, 0, SIZE, SIZE);
+  const d = c.getImageData(0, 0, SIZE, SIZE).data;
+  let a = Float32Array.from({ length: SIZE * SIZE }, (_, i) => d[4 * i]);
+  const sym = $("sym").value;
+  if (sym !== "none") { const all = (sym === "mirror" ? [0, 4] : [0, 1, 2, 3, 4, 5, 6, 7]).map((o) => orient(a, o)); a = a.map((_, i) => all.reduce((n, x) => n + x[i], 0) / all.length); }
+  const reach = Math.round(60 - .5 * +$("fine").value);
+  const soft = blur(blur(a, SIZE, 1 + +$("smooth").value), SIZE, 2), around = blur(blur(a, SIZE, reach), SIZE, reach);
+  // against the tone round about, so that light falling from one side does not decide what is raised
+  const f = soft.map((v, i) => v - around[i] - (+$("level").value - 50) * 1.2);
+  const found = loops(f, SIZE).filter((l) => Math.abs(area(l)) > SIZE * SIZE * .0015);
+  // thinned to the points that carry the shape, then rounded
+  const thin = (l) => { let pts = l.filter((_, i) => i % 6 === 0); if (pts.length < 6) pts = l; for (let r = 0; r < 2; r++) pts = pts.flatMap((p, i) => { const q = pts[(i + 1) % pts.length]; return [[.75 * p[0] + .25 * q[0], .75 * p[1] + .25 * q[1]], [.25 * p[0] + .75 * q[0], .25 * p[1] + .75 * q[1]]]; }); return pts; };
+  return { grey: a, loops: found.map(thin) };
+}
+let drawn = null;
+function drawSketch() {
+  const g = chosen()[current], c = $("sketch"), ctx = c.getContext("2d");
+  c.width = c.height = SIZE;
+  drawn = outline(g);
+  ctx.globalAlpha = .35; ctx.drawImage(thumb(drawn.grey, SIZE), 0, 0); ctx.globalAlpha = 1;
+  ctx.strokeStyle = "#0a6b62"; ctx.lineWidth = 2;
+  for (const l of drawn.loops) { ctx.beginPath(); l.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.stroke(); }
+  $("says").textContent = `${drawn.loops.length} closed outlines`;
+}
+const inMm = () => { const k = (+$("width").value || 30) / SIZE; return drawn.loops.map((l) => l.map(([x, y]) => [x * k, y * k])); };
+function svgText() {
+  const w = +$("width").value || 30;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${w}mm" viewBox="0 0 ${w} ${w}" fill="none" stroke="black" stroke-width="0.1">\n` + inMm().map((l) => `<path d="M${l.map((p) => p.map((v) => v.toFixed(3)).join(" ")).join(" L")} Z"/>`).join("\n") + "\n</svg>\n";
+}
+function dxfText() {
+  const w = +$("width").value || 30, out = ["0", "SECTION", "2", "ENTITIES"];
+  for (const l of inMm()) { out.push("0", "POLYLINE", "8", "0", "66", "1", "70", "1"); for (const [x, y] of l) out.push("0", "VERTEX", "8", "0", "10", x.toFixed(3), "20", (w - y).toFixed(3)); out.push("0", "SEQEND"); }
+  return out.concat("0", "ENDSEC", "0", "EOF").join("\n") + "\n";
+}
+function save(name, text) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text])); a.download = name; a.click(); }
+for (const id of ["level", "fine", "smooth", "sym"]) $(id).onchange = () => render();
+$("svg").onclick = () => save("pattern.svg", svgText());
+$("dxf").onclick = () => save("pattern.dxf", dxfText());
 /** A missed copy pressed: lined up to the pixel near there, and added to the pattern. */
 function addAt(g, x, y) {
-  const N = g.n, want = unit(g.pure), full = pictures.full;
+  const N = g.n, full = pictures.full, wants = [...Array(8).keys()].map((o) => unit(orient(g.pure, o)));
   let best = null;
   for (let v = y - N / 2 - 12; v <= y - N / 2 + 12; v++) for (let u = x - N / 2 - 12; u <= x - N / 2 + 12; u++) {
-    const px = Math.max(0, Math.min(full.w - N, Math.round(u))), py = Math.max(0, Math.min(full.h - N, Math.round(v))), got = dot(want, unit(patch(full, px, py, N)));
-    if (!best || got > best.s) best = { x: px, y: py, s: got };
+    const px = Math.max(0, Math.min(full.w - N, Math.round(u))), py = Math.max(0, Math.min(full.h - N, Math.round(v))), here = unit(patch(full, px, py, N));
+    wants.forEach((want, o) => { const got = dot(want, here) - (o ? .02 : 0); if (!best || got > best.s) best = { x: px, y: py, s: got, o }; });
   }
   g.added.push(best);
 }
@@ -387,11 +482,11 @@ async function load(src) {
 $("file").onchange = () => { const f = $("file").files[0]; if (f) load(URL.createObjectURL(f)); };
 $("strength").oninput = () => img && render();
 $("next").onclick = () => {
-  if (step === "patterns") { step = "copies"; current = 0; } else if (current + 1 < chosen().length) current++; else { step = "apply"; current = 0; }
+  if (step === "patterns") { step = "copies"; current = 0; } else if (step === "apply") step = "sketch"; else if (current + 1 < chosen().length) current++; else { step = "apply"; current = 0; }
   render(); scrollTo(0, 0);
 };
 $("back").onclick = () => {
-  if (step === "apply") { step = "copies"; current = chosen().length - 1; } else if (current > 0) current--; else step = "patterns";
+  if (step === "sketch") step = "apply"; else if (step === "apply") { step = "copies"; current = chosen().length - 1; } else if (current > 0) current--; else step = "patterns";
   render(); scrollTo(0, 0);
 };
 $("before").onclick = (e) => {
