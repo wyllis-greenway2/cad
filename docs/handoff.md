@@ -11656,3 +11656,7 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 
 `in_3650`: Scan part (and the scan-guided trial) now takes the part's longest length, not its width. Run: typecheck, check_i18n, check_words, check_docs, and the trial's logic on one gasket in Node. **Not run:** no tests, no page check. The translations are the AI's.
 
+## Handoff 3204 — 2026-12-26
+
+`in_3651`: scale setting is later. The AI proposed (not decided) the video trial now, as a private phone page that picks frames and uploads them, not in `app/`. Nothing built. Run: `check_docs`.
+

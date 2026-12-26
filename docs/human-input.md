@@ -15464,3 +15464,8 @@ Answering "Should I build that clickable trial?" (the guided scan flow, `docs/sc
 Answering "Should I fix that?" (Scan part's typed width on a part with slanted sides, `dec_scan_part`).
 
 > Fix the width fault
+
+## in_3651 — 2026-12-26 — preference
+Scale setting can wait; what comes next, 3D from video, and trying it from a phone (`q_photo_to_cad`).
+
+> I am not too worried about scale setting yet, we can do that later, okay so what should we do next? When should we try to do 3d from video? and should we just prototype directly in the app so that I can try from my phone?
