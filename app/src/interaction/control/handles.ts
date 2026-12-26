@@ -1,6 +1,5 @@
 // Dragging the helper handles (`in_117`): the arrows of Move, the double arrow of Fillet / chamfer, the curved arrows and the centre of Rotate. A drag that starts on a handle
 // works the handle and does not turn the camera; letting go does it (one step, one undo) and leaves the operation open for another drag. Esc or Enter ends it.
-import { cutting, cutterDrag, cutterDrop } from "./cutter.ts";
 import { fitArrow } from "../fits.ts";
 import { pullSnap, moveSnap } from "../bodysnap.ts";
 import { heldRoom, heldBroken } from "../align.ts";
@@ -279,7 +278,6 @@ export function doDragMove(s: AppState, i: Extract<Intent, { type: "orbit" }>, e
   if (s.dragSelect && !s.drag && !s.tool && !s.op && !s.repeat && !i.view) return { ...s, dragSelect: false, menu: null, session: { ...s.session, message: null }, box: { x0: i.x - i.dx, y0: i.y - i.dy, x: i.x, y: i.y, shift: s.keys.shift, ...(s.keys.ctrl && !s.keys.shift ? { remove: true } : {}) /* (a latched Ctrl takes out what the rectangle covers, as Ctrl does with the mouse, `in_2815`) */ } };
   // one press, one drag (`in_1932`): what a press took hold of is decided by its first move. A drag that was ended while the button is still down (a step taken back, anything else) is not begun again on
   // whatever is under the pointer now: a line being dragged turned into a drag of the circle it passed over, and then of the view. The rest of the press does nothing; the next press begins anew.
-  if (cutting(s) && !s.drag && !s.op) { const moved = cutterDrag(s, i, env); if (moved) return moved; }
   if (!s.drag && i.cont) return s;
   const pr = projector(s.cam, env.w, env.h);
   if (i.view && !s.drag) return doOrbit({ ...s, drag: { camera: true } }, i); // the right button only turns the view
@@ -864,7 +862,7 @@ function orbPlace(s: AppState, free: Vec3, from: Vec3, x: number, y: number, env
 
 /** The pointer went up after a drag: a handle drag that made a value is done as one step and the operation stays open; moving the rotator's centre is not a step. */
 export function doDragEnd(s0: AppState, env?: Env): AppState {
-  const s = cutting(s0) ? cutterDrop(s0) : s0;
+  const s = s0;
   if (s.box) return env ? finishBox(s, env) : { ...s, box: null };
   const d = s.drag;
   const cleared: AppState = { ...s, drag: null, dragHint: null, orthoDebt: 0, gizmoHover: null, ...(d && "handle" in d && d.paneLock ? { lockAxes: d.paneLock } : {}) };

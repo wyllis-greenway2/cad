@@ -11469,3 +11469,7 @@ Tried the file doctor on real exports (`in_3593`); results in the roadmap. No co
 ## Handoff 3157 — 2026-12-26
 
 `in_3595` (`dec_sculpt`, `q_organic_shapes`): sculpting is clay on the whole body (see `dec_sculpt`); per-face sheets are no longer made. Untried: Manifold's handling of the coincident surfaces in `clayed` (look for skins or slivers), and speed on heavy bodies (the step keeps two meshes). The human's file has an old step that already errors (`s_017`, cause not found): delete it. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.
+
+## Handoff 3158 — 2026-12-26
+
+`in_3600`: the Part cutter on flat faces is now the sketcher's Line tool going from face to face (`control/cutter.ts`, `dec_part_cutter`); `q_cutter_sketch` is answered and removed. Its arcs and splines are not offered yet (only Line); curved faces refuse (the old dot-to-dot cutter drew on them). The splitter's Draw cuts is unchanged. **Run:** typecheck, layers, check_i18n, check_words, check_docs. **Not run:** nothing seen in a browser; no tests.

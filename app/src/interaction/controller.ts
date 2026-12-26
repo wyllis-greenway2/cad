@@ -1,6 +1,7 @@
 // The controller: applies one intent to the app state. All behaviour of the pointer, the click grammar, the camera and the menu is decided here, in plain
 // functions (`inv_no_logic_in_ui`): the UI only draws the state and the platform only reports devices. The work is in `control/`, one file per concern:
 // `viewing` (camera), `pointer` (hover, click, menu), `modal` (tools, operations, typing, edits).
+import { cutting } from "./control/cutter.ts";
 import { openFit } from "./fits.ts";
 import type { BodySnap } from "./bodysnap.ts";
 import { settleSnaps } from "./bodysnap.ts";
@@ -163,7 +164,7 @@ function middleOfSketch(sc: ReturnType<typeof sceneOf>, k: string): Vec3 | null 
 }
 
 export function reduce(s: AppState, i: Intent, env: Env): AppState {
-  if (!s.repick) return reduceOpen(s, i, env);
+  if (!s.repick) return cutting(s, i, env, reduceOpen);
   const picking = repickOf(s); // (Pick again takes every intent, `repick.ts`; one left over from another project is let go)
   return picking ? repickReduce(s, picking, i, env, reduceOpen) : reduceOpen({ ...s, repick: null }, i, env);
 }

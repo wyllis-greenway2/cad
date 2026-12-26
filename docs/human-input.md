@@ -15186,3 +15186,28 @@ Answering "Should I fix the side flowers and the washed-out frame next?" (`dec_s
 With three screenshots and a project file of a sculpted block (`dec_sculpt`, `q_organic_shapes`).
 
 > Okay lots of little problems. Can we make it so that when you cut the block down and it now has an edge decribed by the mesh, that you can actually select that edge and chamfer it? it only lets you select a straight edge. let me know if I am asking for too much or it is crazy or impractical. Also there are lots of little problems. If I cut the block down, then when I go to sculpt again the cut mesh reappears sticking up in space, when I am done sketching it fill back in removed material, also it can't model around edges, it leaves a 90 degree cutout at the edge because the two surfaces only come out normal. Also after done all the edits to the second face get lost and only the first keep their edits. Can we make it more like clay? so if I blend a round the corner it just adds material evenly across or if I remove it removes evenly across too, kind of like if you scraped through clay?
+
+## in_3596 — 2026-12-26 — directive
+(On cutting joints that are not flat.)
+
+> Okay I am just thinking what if you want to cut a joint that is not a flat plane joint? would that even be possible and useful?
+
+## in_3597 — 2026-12-26 — preference
+(On a surface stretched across a drawn loop.)
+
+> No I was thinking if you could free hand draw directly on the part surface, then that loop when it closes could basically loft to itself. Is that a crazy idea? that would allow pringles shaped joints and all kinds of weird stuff
+
+## in_3598 — 2026-12-26 — preference
+(One tool, the sketch engine in three dimensions.)
+
+> I am thinking of just one tool, what would it take to reuse the sketch engine but make it work in 3d? would that be a big surgery to the sketch engine? Basically I am thinking just let people sketch in 3d why not? Help me think if this is a good idea or not
+
+## in_3599 — 2026-12-26 — directive
+(Surface sketching that leaves the sketching engine as it is.)
+
+> okay so if we want surface sketching without touching our sketching engine because its a bad idea to make it non planar, then what can we borrow and reuse from the sketching engine and what should we just make ourselves to not break our sketching engine? Also can't it basically use the sketching engine wholesale for any surface it is sketching on that is on a plane? most surfaces you sketch on would be on a plane, so it would just be a sketch that is in context of moving planes it is switching to? Curves would of course be the exception here, I dont know what we would do about them
+
+## in_3600 — 2026-12-26 — approval
+(Answering "Should I build the flat-face version first, using the real sketch tools?")
+
+> Build flat faces first
