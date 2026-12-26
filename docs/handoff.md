@@ -11770,3 +11770,7 @@ The owner's first video (a mug) failed in the video flow. Reproduced here and tu
 ## Handoff 3250 — 2026-12-26
 
 `in_3701` (`q_organic_shapes`): asked about sculpting a smooth surface under tension; answered with the control cage, not decided. Nothing built. **Run:** check_docs. **Not run:** no tests.
+
+## Handoff 3251 — 2026-12-26
+
+`in_3702` (`dec_sketch_on_surface`): sketch on curved and mesh faces (`interaction/curveplane.ts` `planeTouchingFace`, a click with a tool or the ring); a sphere solid has a diameter pull arrow (`faceedit.ts` kind `solidSize`). Polygon spheres have flat faces only and pull as flat faces. **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** no tests or browser.

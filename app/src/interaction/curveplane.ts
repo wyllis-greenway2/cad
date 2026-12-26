@@ -68,9 +68,31 @@ function across(n: Vec3, hint: Vec3): { u: Vec3; v: Vec3 } {
   return { u, v };
 }
 
+/** The point of the triangles nearest `q`, and the way that triangle looks out. */
+function triangleAt(m: ArrayLike<number>, q: Vec3): { at: Vec3; n: Vec3 } | null {
+  let best: { at: Vec3; n: Vec3 } | null = null, gap = Infinity;
+  for (let i = 0; i + 8 < m.length; i += 9) {
+    const v = [0, 3, 6].map((k): Vec3 => [m[i + k]!, m[i + k + 1]!, m[i + k + 2]!]);
+    const c = cross(sub(v[1]!, v[0]!), sub(v[2]!, v[0]!));
+    if (Math.hypot(...c) < 1e-12) continue;
+    const n = normalize(c), foot = sub(q, scale(n, dot(sub(q, v[0]!), n)));
+    let at = foot;
+    if (![0, 1, 2].every((k) => dot(cross(sub(v[(k + 1) % 3]!, v[k]!), sub(foot, v[k]!)), n) >= -1e-9)) { // (off the triangle: the nearest point of its sides)
+      let near = Infinity;
+      for (let k = 0; k < 3; k++) {
+        const a = v[k]!, e = sub(v[(k + 1) % 3]!, a), t = Math.max(0, Math.min(1, dot(sub(foot, a), e) / dot(e, e))), on = add(a, scale(e, t)), d = Math.hypot(...sub(on, foot));
+        if (d < near) { near = d; at = on; }
+      }
+    }
+    const d = Math.hypot(...sub(at, q));
+    if (d < gap) { gap = d; best = { at, n }; }
+  }
+  return best;
+}
+
 /**
  * A round face of a body (the side of a cylinder, a ball) and a point on it: the flat plane that touches it there, its normal the way the face looks out at that point (`in_2400`); a drawn plane of its own.
- * Null for a face that is not round, or has no radius known.
+ * Any other curved face, and a face of a mesh body, takes the plane of the triangle of it under the point: a mesh is flat there, so that is its surface exactly (`dec_sketch_on_surface`).
  */
 export function planeTouchingFace(scene: Scene, face: Ref, point: Vec3): { plane: Ref; command: Command } | null {
   const p = scene.parts[face];
@@ -87,7 +109,11 @@ export function planeTouchingFace(scene: Scene, face: Ref, point: Vec3): { plane
     const d = sub(point, ball);
     if (Math.hypot(...d) < 1e-9) return null;
     n = normalize(d); at = add(ball, scale(n, (p as { radius: number }).radius)); hint = [0, 0, 1];
-  } else return null;
+  } else {
+    const tri = triangleAt((p as { mesh?: number[] }).mesh ?? [], point);
+    if (!tri) return null;
+    ({ n, at } = tri); hint = [0, 0, 1];
+  }
   const { u, v } = across(n, hint);
   const ref = drawnRef(nextId(scene, "p"));
   return { plane: ref, command: { type: "addPart", part: { ref, kind: "plane", origin: "drawn", plane: null, movable: false, at, u, v } } };

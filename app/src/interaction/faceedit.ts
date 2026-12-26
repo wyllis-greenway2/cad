@@ -6,7 +6,7 @@ import type { Ref } from "../shared/ref.ts";
 import { dot, sub, add, scale, cross, normalize, length } from "../math/vec.ts";
 import type { Vec3 } from "../math/vec.ts";
 import type { Scene, Figure, Step } from "../operation/scene.ts";
-import { figureRefs, figuresOf, figureDepths, isLinked } from "../operation/scene.ts";
+import { figureRefs, figuresOf, figureDepths, isLinked, isSuppressed } from "../operation/scene.ts";
 import type { Command } from "../operation/commands.ts";
 import { apply } from "../operation/commands.ts";
 import { solveScene } from "./engine.ts";
@@ -26,6 +26,8 @@ export type FaceEdit =
   | { kind: "depth"; step: string; depth: number; /** +1 when pulling the face out lengthens the extrusion */ along: 1 | -1; /** which figure of the step it is the end of, when the step made several together (0 the first, then each of `also`): only its depth changes (`in_351`) */ figure?: number }
   /** the end of an earlier push / pull (a prism step): its depth */
   | { kind: "stepDepth"; step: string; depth: number }
+  /** the ball of a sphere solid (`dec_solids`): its step's diameter, the middle staying where it is */
+  | { kind: "solidSize"; step: string; diameter: number; at: Vec3; n: Vec3 }
   /** the side of an extruded sketch: the sketch's corners on that side move along the face's outward normal */
   | { kind: "side"; corners: Ref[]; normal: Vec3 }
   /** a fillet or chamfer face: the size of the step that rounded or bevelled the edge (pulling the face out towards the sharp corner makes it smaller) */
@@ -424,6 +426,16 @@ function cornerRounds(scene: Scene, face: Plane, own: FaceEdit | null): FaceEdit
 }
 
 /** What editing this face of the body would change, or null when the step that made it cannot be told (then a prism is added, as before). */
+/** The sphere solid whose ball this is: the one step with this middle and size. */
+function ballOfSolid(scene: Scene, centre: Vec3, radius: number): FaceEdit | null {
+  const found: FaceEdit[] = [];
+  for (const st of scene.steps) {
+    if (st.type !== "solid" || st.params.shape !== "sphere" || isSuppressed(st)) continue;
+    const p = st.params, d = Number(p.base), n: Vec3 = [Number(p.nx), Number(p.ny), Number(p.nz)], at: Vec3 = [Number(p.ox), Number(p.oy), Number(p.oz)];
+    if (Math.abs(d / 2 - radius) < 1e-3 && Math.hypot(at[0] + n[0] * radius - centre[0], at[1] + n[1] * radius - centre[1], at[2] + n[2] * radius - centre[2]) < 1e-3) found.push({ kind: "solidSize", step: st.id, diameter: d, at, n });
+  }
+  return found.length === 1 ? found[0]! : null;
+}
 export function faceEdit(scene: Scene, ref: Ref): FaceEdit | null {
   const f = faceOf(scene, ref);
   if (!f || f.origin !== "body") return null;
@@ -432,6 +444,7 @@ export function faceEdit(scene: Scene, ref: Ref): FaceEdit | null {
   // original's step was found by the geometry alone and a size typed on the copy changed the original (`in_2689`, `multi-copy-face-edit-changes-original`): the pull is a step of its own on the copy instead. A fillet
   // or chamfer made on the copy afterwards is its own step and is still found.
   const copy = isCopyBody(scene, ref);
+  if (f.rounded === "SPHERE" && f.sphere && f.radius) { const ball = ballOfSolid(scene, f.sphere, f.radius); if (ball) return ball; }
   if (f.curved) return copy ? null : wallOfCircle(scene, f.curved, f.mesh ? pts() : undefined);
   // (a round face that a fillet or chamfer made, by its lasting name, is that step's whatever its radius and axis are: a post of the same size on the same line is not it, `in_3047`, item 12)
   const roundOf = f.rounded && f.stable ? /^x_(s_\d+):/.exec(f.stable) : null;
@@ -571,6 +584,11 @@ export function editCommand(scene: Scene, edit: FaceEdit, v: number, mode?: "fil
     const depth = edit.depth + v;
     // pulled all the way back to nothing: it is a sketch again, the step that extruded it goes and the drawing stays (`in_387`)
     return Math.abs(depth) < 1e-6 ? { type: "removeStep", id: edit.step } : { type: "setStepParams", id: edit.step, params: { depth: Math.round(depth * 1e6) / 1e6 } };
+  }
+  if (edit.kind === "solidSize") {
+    const d = Math.round((edit.diameter + 2 * v) * 1e6) / 1e6, back = (edit.diameter - d) / 2, r = (x: number): number => Math.round(x * 1e9) / 1e9 + 0;
+    if (!(d > 1e-6)) return null;
+    return { type: "setStepParams", id: edit.step, params: { base: d, ox: r(edit.at[0] + edit.n[0] * back), oy: r(edit.at[1] + edit.n[1] * back), oz: r(edit.at[2] + edit.n[2] * back) } };
   }
   if (edit.kind === "edgeSize") {
     const value = Math.round((edit.value - v) * 1e6) / 1e6;

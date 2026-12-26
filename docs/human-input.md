@@ -15701,3 +15701,7 @@ Answering "Should picking two faces show a suggested connector straight away, or
 A smooth surface sculpted under tension (`q_organic_shapes`).
 
 > Okay I am thinking of another type of surface or sketch tool, but I am not really sure how to describe it. So imagine a surface, maybe like a body panel of a sports car, or the arm rest of a car door, or perhaps a boat hull. You want to describe a fluid organic shape, but it follows rules, like any cross section area of it would be described by smooth spline lines for example. Or almost like the surface has tension, so if you deform one part it bends and bows another. Can we have it so that we could sculpt almost in this fashion? maybe similar tools to say remove or add, but what it is really doing is removing or adding in a fashion that smooth fabric sheet of spline curves crossing each other are being informed to always describe a surface with continuous tanget or other properties? I am not really sure what I am describing, do you know what I am describing?
+
+## in_3702 — 2026-12-26 — directive
+
+> Can we have it so that spheres when selected can have a pull arrow and their diameter increased just like cylinders? You can't sketch on a mesh surface, but why? cant we ahve it normal to whatever clicked point just like we do with curves? in fact wouldn't it be easier for mesh because it has flat triangles that are under the cursor?

@@ -1071,17 +1071,17 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   if (id === "tool:sculpt" || id === "tool:slash" || id === "tool:carve") return { ...s, menu: null, pageRun: id }; // (the page's own tools, not figures to draw: one chosen before its selection waited, and was then taken for a drawing tool)
   if (id === "repeat:path") return { ...s, menu: null, pageRun: id }; // (their windows are the page's: waited for a selection, nothing ran, `in_3176`)
   // a sketch begun on the round side of a body (selected): the flat plane that touches it where the pointer was last on it, else the part of it nearest the eye (`in_2400`)
-  if (!s.menu?.curve && (id === "sketch:open" || /^tool:(rect|circle|polygon|line|arc|spline)$/.test(id)) && selectionOf(s.session).length === 1 && !s.tool && !s.op) {
-    const sc = sceneOf(s.session), face = selectionOf(s.session)[0]!, fp = sc.parts[face];
+  if (!s.menu?.curve && (id === "sketch:open" || /^tool:(rect|circle|polygon|line|arc|spline)$/.test(id)) && (selectionOf(s.session).length === 1 || (!selectionOf(s.session).length && !s.sketchOn && s.menu?.touch)) && !s.tool && !s.op) {
+    const sc = sceneOf(s.session), face = selectionOf(s.session)[0] ?? s.menu!.touch!.face, fp = sc.parts[face];
     if (fp?.kind === "plane" && fp.origin === "body" && (fp.curved || fp.rounded)) {
       const eye = position(s.cam), mesh = (fp as { mesh?: number[] }).mesh ?? [];
       let near: Vec3 | null = null, best = Infinity;
       for (let k = 0; k + 2 < mesh.length; k += 3) { const q: Vec3 = [mesh[k]!, mesh[k + 1]!, mesh[k + 2]!]; const d = Math.hypot(q[0] - eye[0], q[1] - eye[1], q[2] - eye[2]); if (d < best) { best = d; near = q; } }
-      const point = s.hoverPoint && s.session.hover === face ? s.hoverPoint : near;
+      const point = s.menu?.touch?.face === face ? s.menu.touch.at : s.hoverPoint && s.session.hover === face ? s.hoverPoint : near;
       const made = point ? planeTouchingFace(sc, face, point) : null;
       if (!made) return { ...s, menu: null, session: { ...s.session, message: "this round surface cannot be sketched on: click a flat face, or an edge" } };
       const next = run({ ...s.session, click: { ...s.session.click, selection: [] } }, made.command);
-      return doRunAction({ ...s, session: { ...next, click: { ...next.click, selection: [made.plane] } }, menu: s.menu ? { ...s.menu, plane: made.plane } : s.menu }, id, now);
+      return doRunAction({ ...s, session: { ...next, click: { ...next.click, selection: [made.plane] } }, menu: s.menu ? { ...s.menu, touch: null, plane: made.plane } : s.menu }, id, now);
     }
   }
   // a sketch begun from the ring on a curve: the plane square to the curve at the point clicked is made, and the sketch is on it (`in_2400`)

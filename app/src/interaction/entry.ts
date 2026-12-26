@@ -47,7 +47,7 @@ const liveText = (v: number, unit: string): string => (unit === "mm" ? mmText(v)
  * The number of a pull is a diameter: the round wall of a post or a hole, whichever way its axis points. A wall about a tilted axis that still has its circle to change (a linked cylinder that was turned)
  * carries its axis as `roundAxis` and no `curved`, so its bubble said "Size" for a number that is the diameter (`in_2991` row 24, `in_3000`, `in_3017`: the value shows on the pull arrow of a curve, and it is the diameter).
  */
-export const acrossRound = (op: Op): boolean => !!op.dim && (!!op.curved || !!op.roundAxis);
+export const acrossRound = (op: Op): boolean => !!op.dim && (!!op.curved || !!op.roundAxis || op.edit?.kind === "solidSize");
 const polygonEdges = (tool: Tool, active: boolean): EntryField => ({ label: "Edges", short: "Edges", whole: true, value: tool.typed[1] !== "" ? (active ? tool.typed[1] : String(Math.max(3, Math.min(64, Math.round(Number(tool.typed[1])) || 3)))) : "6", active, typed: tool.typed[1] !== "", index: 1, unit: "" });
 
 /** The number chip: for a tool, its fields (what is typed, else the live size); for an operation, its one number. Null when there is nothing to show yet. */
