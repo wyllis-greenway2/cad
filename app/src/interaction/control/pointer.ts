@@ -1,4 +1,5 @@
 // The pointer intents: hover, click (selecting, or drawing when a tool is armed, or finishing an operation) and the menu.
+import { isCutSketch } from "../../operation/sketchnames.ts";
 import { carveFaces } from "../carving.ts";
 import { gearBodyName } from "../panels.ts";
 import { pickedScene } from "../fitview.ts";
@@ -633,7 +634,7 @@ function clickWithTool(base: AppState, i: Extract<Intent, { type: "click" }>, en
     if (!plan) {
       const other = candidatesAt(sc, pv, { pointTol: 0, lineTol: i.finger ? settings.pick.fingerLinePx : settings.pick.linePx }).find((c) => (c.kind === "line" || c.kind === "circle") && foreignPart(base, sc, c.ref));
       const id = other ? sketchIdOf(sc, other.ref) : null;
-      return { ...base, session: { ...sess, message: id ? `that is part of ${sketchLabel(id, sc)}: edit that sketch to trim it` : "click a line or circle where another crosses it" } };
+      return { ...base, session: { ...sess, message: id ? (isCutSketch(id) ? `that is part of ${sketchLabel(id, sc)}: edit that cut to trim it` : `that is part of ${sketchLabel(id, sc)}: edit that sketch to trim it`) : "click a line or circle where another crosses it" } };
     }
     const next = run(sess, plan.command);
     return { ...base, session: next.message ? next : { ...next, message: null, click: { ...next.click, selection: [] } }, tool: { ...t, trimming: undefined } };

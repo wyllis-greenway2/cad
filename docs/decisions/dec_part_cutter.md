@@ -3,7 +3,7 @@ id: dec_part_cutter
 kind: decision
 status: accepted
 origin: human
-human_input: in_3543, in_3558, in_3559, in_3570, in_3599, in_3600, in_3626, in_3637, in_3638, in_3642
+human_input: in_3543, in_3558, in_3559, in_3570, in_3599, in_3600, in_3626, in_3637, in_3638, in_3642, in_3643
 date: 2026-12-25
 depends_on:
   - dec_split_screen: the splitter is the cutter with its lines made by the app
@@ -28,6 +28,12 @@ The splitter is built on this tool (`dec_split_screen`).
 ## Round more than one face, and editing (`in_3642`)
 
 The human's: the lines of one cut are one group, active together when the cut is edited; a cut drawn round a wedge is made with straight sides; the exploded preview's slider is usable; Split part uses the app's own window. As built, never run: a loop round more than one face is spanned by flat triangles of the least area between the points drawn, none laid along a face drawn on where that can be avoided (`cutsurface.ts`); dots of different faces at one place move together.
+
+## A cut is a cut, not a sketch (`in_3643`)
+
+The human's: everything drawn in one cutting operation belongs to one cut, with its own name and with edit, hide and exit; edit brings back the cutting mode with the tool in hand; nothing auto hides after the loop is complete; it is called a cut, never a sketch.
+
+As built, never run: the pencil opens the cut with the Line tool in hand; an Exit button (the bar's, or the cross by the cut's name in the view, or the lit pencil) stays while the cutter is up, also once the loop is closed; the words on its row, name and bar say cut. The AI's own, not reviewed: Exit on a cut opened again cuts it as its lines now stand (unchanged: put back where it was in History); on a cut never applied it keeps the lines uncut. Reading "auto hide" as the Exit button and tool giving way is the AI's guess: the applied cut's lines are still hidden.
 
 ## Rationale
 

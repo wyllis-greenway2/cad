@@ -11623,3 +11623,7 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 ## Handoff 3195 — 2026-12-26
 
 `in_3642`: (1) Split part's window is made of `panelkit.ts`; (2) the preview lets `explodeAt`/`explodeReset` through; (3) `sketchFocus` is the cut's id while the cutter is up, so its lines are no longer faded and dashed, and it reopens with the pen down; (4) loops across faces use `cutsurface.ts` (`spanLoop`, `hullCut` for branched lines) instead of a cone from the middle; strokes may carry `faces` (`joints.mjs`). A cut applied before this keeps its old shape until edited and applied again. **Run:** typecheck, layers, check_i18n, check_words, check_docs. **Not run:** nothing in a browser.
+
+## Handoff 3196 — 2026-12-26
+
+`in_3643`: a cut reopens with the pen in hand, has Exit (`exitCut` in `control/cutter.ts`), and is called a cut in the UI. **Open:** what "auto hide after the loop is complete" means (asked). Note: cutting a reopened cut again puts its step at the end of History. **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** no tests, not seen in a browser.

@@ -1,6 +1,6 @@
 // Tools and operations that take typing: starting them, typed keys, finishing, cancelling; and the edits that do not depend on the pointer (delete, undo, relations).
 import { isCutSketch } from "../../operation/sketchnames.ts";
-import { cutterEnter, takeCutter, reopenCut, splitPart } from "./cutter.ts";
+import { cutterEnter, takeCutter, reopenCut, exitCut, splitPart } from "./cutter.ts";
 import { fitAct, pullDone, typedDone, type FitChange } from "../fits.ts";
 import { initialClick } from "../selection.ts";
 import { t } from "../../shared/i18n.ts";
@@ -1224,6 +1224,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   if (id.startsWith("body:eye:")) return doBodyEye(closed, id.slice(9) as Ref); // (the eye on a body, `dec_hidden_bodies`)
   if (id === "view:showhidden") return doBodiesAction(closed, "bodies:show");
   if (id.startsWith("view:hideSketch:")) { // the Hide eye of the bottom line, for a sketch that is selected: hidden at once, and let go of, or its selection would show it still (`in_2963`)
+    if (s.partCut?.id === id.slice(16)) return { ...s, menu: null, session: { ...s.session, message: "That cut is open, so it stays shown. Exit it, then hide it" } };
     const hid = withSession({ ...closed, showSketch: null, peekSketch: null }, { ...run(s.session, { type: "sketchEyes", set: { [id.slice(16)]: false } }), message: null });
     return { ...withSession(hid, clearSelection(hid.session)), justHid: { sketch: id.slice(16) } };
   }
@@ -1621,10 +1622,10 @@ function doSketchEdit(s: AppState, kid: string, now: number): AppState {
   const sc = sceneOf(s.session);
   const say = (message: string): AppState => ({ ...s, menu: null, session: { ...s.session, message } });
   if (s.op || s.repeat) return say("finish or cancel what is open first");
+  if (isCutSketch(kid)) return reopenCut(s, kid); // (a cut of the Part cutter is opened in the cutter, not as a sketch)
   const ref = planeOfSketch(sc, kid), pl = ref ? sc.parts[ref] : undefined;
   if (!ref || pl?.kind !== "plane") return say("nothing is drawn in this sketch any more");
   const st = stepOfSketch(sc, kid);
-  if (isCutSketch(kid)) return reopenCut(s, kid); // (a cut of the Part cutter is opened in the cutter, not as a sketch)
   const turned = turnToPlane({ ...s, menu: null, tool: null }, pl, false, now);
   if (!turned.sketchOn) return say("the plane of this sketch cannot be looked at");
   return { ...turned, sketchOn: { ...turned.sketchOn, edit: { id: kid, shown: st && s.showSketch !== st ? st : null } }, showSketch: st ?? s.showSketch,
@@ -1685,7 +1686,14 @@ export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "
       return withSession(s, { ...s.session, click: { ...s.session.click, selection: made.every((r) => had.includes(r)) ? had.filter((r) => !made.includes(r)) : [...had, ...made.filter((r) => !had.includes(r))] }, message: null });
     }
   }
+  if (act === "edit" && id.startsWith("sk:") && s.partCut?.id === id.slice(3)) return exitCut(s); // (the pencil of the open cut closes it, as a sketch's does)
+  if (act === "sketch" && s.partCut && id === `sk:${s.partCut.id}`) return { ...s, session: { ...s.session, message: "That cut is open, so it stays shown. Exit it, then hide it" } };
   if (act === "remove" && id.startsWith("sk:") && isCutSketch(id.slice(3))) { // (a cut's cross: the cut itself goes, and then what it was drawn with)
+    if (s.partCut) { // (the cutter is put away first: the open cut as it was before, another one kept as it stands)
+      const left: AppState = s.partCut.id === id.slice(3) ? { ...s, partCut: null, tool: null, session: s.partCut.editing ?? s.session } : exitCut(s);
+      if (left.partCut) return left;
+      s = left;
+    }
     const step = sceneOf(s.session).steps.find((x) => x.params.cutsketch === id.slice(3));
     if (step) { const session = run(s.session, { type: "removeStep", id: step.id }); if (session.message) return { ...s, session }; s = { ...s, session }; }
   }

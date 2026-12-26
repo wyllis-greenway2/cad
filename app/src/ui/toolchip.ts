@@ -173,6 +173,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
   // ONE SCROLLING ROW (`in_3243`, `in_3247`, `in_3318`, `dec_bar_overflow`), the same in every window: everything is in the row, full screen at its left and XYZ at its right end (`ui/controls.ts` owns them). It only
   // scrolls where it does not fit; then it starts at its right end when the tool or the selection changes, and the message button and the apply button (or Exit) stick to its edges rather than leave it.
   let ends: { full: HTMLElement; xyz: HTMLElement } | null = null;
+  let exitStays = false; // (a cut's Exit stays beside its apply button: it is not put away when the loop closes)
   let sketchingNow = false, context = "", contextWas = "", touchedAt = -1e9, scrolled: () => void = () => {};
   const touched = (): void => { touchedAt = performance.now(); };
   row.addEventListener("pointerdown", touched); row.addEventListener("wheel", touched, { passive: true });
@@ -188,7 +189,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
     const live = items.filter((it) => !it.away?.());
     const spoken = (host.querySelector("#status")?.textContent ?? "").trim() !== ""; // (a line of the guide or a message stands above the keypad too: only the tools give way, `in_3082`)
     // (Exit gives its place to the apply button while an operation or a half drawn figure waits to be applied)
-    if (sketchingNow) leave.style.display = shownNow(tick) && (tick.dataset.mode === "apply" || tick.dataset.mode === "drawing") ? "none" : "inline-flex";
+    if (sketchingNow) leave.style.display = !exitStays && shownNow(tick) && (tick.dataset.mode === "apply" || tick.dataset.mode === "drawing") ? "none" : "inline-flex";
     const sig = `${smallWindow()}|${awayNow}|${spoken}|${wantChip}|${!!ghostEl}|${inWin}|${shownNow(x) ? 1 : 0}${shownNow(tick) ? 1 : 0}${shownNow(leave) ? 1 : 0}|${live.map((it) => (shownNow(it.el) ? 1 : 0)).join("")}|${nameBox.textContent}|${optionsShown}|${shown}|${noteWanted}|${context}`;
     if (sig !== fitSig) {
       fitSig = sig;
@@ -288,16 +289,18 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
     /** Tell the page how tall the strip stands, so the status line and the X Y Z row keep above it. */
     publish(): void { document.documentElement.style.setProperty("--bar-h", `${(chip.parentElement ?? chip).offsetHeight}px`); },
     /** The tool that is on (its icon key and the words for the tooltip; `made` figures so far, `drawing` one half drawn), or an operation open that is applied with the check; or null. */
-    update(tool: { kind: string; label: string; made?: number; drawing?: boolean; done?: boolean; /** the tool of rest (a sheet's Measure): shown, with nothing to put away */ rest?: boolean; /** what the guide and Teach me call it, when not `kind` */ teach?: string } | null, confirm: { kind: string; label: string; text?: string; done?: true; cancelOnly?: true; leaveAction?: string; teach?: string } | null = null, touch = false, opts: readonly Option[] = [], can: { undo: boolean; redo: boolean } = { undo: false, redo: false }, sketching = false, cutOn = true, sketchName: string | null = null, sketchStateText: string | null = null): boolean {
+    update(tool: { kind: string; label: string; made?: number; drawing?: boolean; done?: boolean; /** the tool of rest (a sheet's Measure): shown, with nothing to put away */ rest?: boolean; /** what the guide and Teach me call it, when not `kind` */ teach?: string } | null, confirm: { kind: string; label: string; text?: string; done?: true; cancelOnly?: true; leaveAction?: string; teach?: string } | null = null, touch = false, opts: readonly Option[] = [], can: { undo: boolean; redo: boolean } = { undo: false, redo: false }, sketching = false, cutOn = true, sketchName: string | null = null, sketchStateText: string | null = null, cutName: string | null = null): boolean {
       const on = confirm ?? tool;
       onKind = confirm?.kind ?? tool?.teach ?? tool?.kind ?? null;
       teachKind = confirm?.teach ?? onKind;
       // an open sketch with no tool in hand has its symbol and its cross in the bar, like every other mode (`in_2815`); with a tool on, the tool's entry is there and the word button leaves the sketch
       const bare = sketching && !on;
       // the word button Exit sketch (it breathes teal) is there the whole time a sketch is open, with a tool in hand or not: it went when the tool was put away, and left the person in a sketch with a bare cross to find (`in_2852`)
-      leave.style.display = sketching ? "inline-flex" : "none";
-      sketchNow = sketchName;
-      { leave.title = `Exit ${sketchName ?? "sketch"}: the pencil renames it`; }
+      leave.style.display = sketching || cutName ? "inline-flex" : "none";
+      sketchNow = cutName ?? sketchName;
+      { leave.title = `Exit ${cutName ?? sketchName ?? "sketch"}: the pencil renames it`; }
+      leavePen.title = cutName ? "Rename this cut" : "Rename this sketch";
+      exitStays = !!cutName;
       if (sketching) leave.dataset.guidePart = "exitSketch"; else delete leave.dataset.guidePart; // (the guide points at it, `dec_learn_guide`)
       delete x.dataset.guidePart;
       x.dataset.mode = bare ? "exitSketch" : "";
@@ -310,7 +313,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       cutB.style.color = cutOn ? ON_ICON : "";
       cutB.title = cutOn ? "Cross section along the sketch plane: on (click to see the whole part)" : "Cross section along the sketch plane: off (click to cut the view along it)";
       wantChip = !!(on || sketching || named || noteWanted); chip.style.display = wantChip ? "flex" : "none";
-      sketchingNow = sketching;
+      sketchingNow = sketching || !!cutName;
       context = `${on?.kind ?? ""}|${confirm?.kind ?? ""}|${sketching ? sketchName ?? "" : ""}|${selected?.id ?? ""}`;
       if (!on) {
         said = "";

@@ -31,6 +31,7 @@ const SAY = {
   pick: "select the body to split",
   made: "drag the lines to move the cuts, then press Enter to see the pieces",
   held: "drag or constrain the lines; Enter cuts, Escape gives up",
+  open: "the cut is open: draw, or drag the dots; Enter cuts",
   closed: "the loop is closed: press Enter to cut",
   none: "draw a line on the part first",
   join: "the lines must join into one line",
@@ -267,6 +268,7 @@ function step(s: AppState, i: Intent, env: Env, inner: (s: AppState, i: Intent, 
   }
   if (s.partCut.preview) return previewing(s, i, env, inner);
   // the cut's icon: it stands while the pointer is on the cut's surface or line, and a click on it shows the cut
+  if (i.type === "exitSketch") return exitCut(s); // (the bar's Exit and the cross by the cut's name)
   if (i.type === "runAction" && i.id === "cutter:show") return cutterEnter(s);
   if (i.type === "runAction" && i.id === "cutter:drop") return { ...s, partCut: null, tool: null, session: { ...(s.partCut.editing ?? s.session), message: null } };
   if (i.type === "runAction" && i.id.startsWith("cutter:max:")) return remade(s, i.id.slice(11));
@@ -347,15 +349,36 @@ function newCut(s: AppState): string {
 }
 export const startCutting = (s: AppState): AppState => say({ ...s, partCut: { id: newCut(s), lines: [], from: 0, preset: false }, tool: armTool("line"), op: null, menu: null, sketchOn: null, sketchBack: null, session: clearSelection(s.session) }, SAY.start);
 
-/** A cut opened again by its pencil: the model whole again, its lines shown and the pen in hand, as it was before it was applied. */
+/** A cut opened again by its pencil: the model whole again, its lines shown and the pen in hand, as it was while it was being cut. */
 export function reopenCut(s: AppState, id: string): AppState {
+  if (s.partCut?.id === id) return { ...s, menu: null, tool: s.tool ?? armTool("line") };
+  // another cut that is open is left first, with what was done to it kept
+  if (s.partCut) { const left = exitCut(s); if (left.partCut) return left; s = left; }
   let session = s.session;
   const made = sceneOf(session).steps.find((x) => x.params.cutsketch === id);
   if (made) { session = run(session, { type: "removeStep", id: made.id }); if (session.message) return { ...s, menu: null, session }; }
   const eye = run(session, { type: "sketchEyes", set: { [id]: true } });
   if (!eye.message) session = eye;
   const lines = Object.values(sceneOf(session).parts).filter((p) => p.kind === "line" && p.origin === "drawn" && !p.derived && p.sketch === id).map((p) => p.ref);
-  return say({ ...s, menu: null, op: null, sketchOn: null, sketchBack: null, partCut: { id, lines, from: lines.length, preset: false, editing: made ? s.session : null }, tool: null, session: clearSelection(session) }, SAY.held);
+  return say({ ...s, menu: null, op: null, sketchOn: null, sketchBack: null, partCut: { id, lines, from: lines.length, preset: false, editing: made ? s.session : null }, tool: armTool("line"), session: clearSelection(session) }, SAY.open);
+}
+/** Exit: the cutter is put away and what was drawn is kept. A cut that was opened again is cut as its lines now stand. */
+export function exitCut(s: AppState): AppState {
+  const held = s.partCut!, out: AppState = { ...s, partCut: null, tool: null, menu: null };
+  const was = held.editing ? sceneOf(held.editing).steps.find((x) => x.params.cutsketch === held.id) : undefined;
+  if (!was) return { ...out, session: { ...s.session, message: null } };
+  const plan = planCut(s);
+  if (plan === SAY.none) return { ...out, session: { ...held.editing!, message: plan } };
+  if (typeof plan === "string") return say(s, plan);
+  if (was.params.cuts === JSON.stringify(plan.strokes) && was.params.fbody === plan.body) {
+    // nothing that changes the cut: put back where it stood, with its name as it is now
+    let back = held.editing!;
+    const name = sceneOf(s.session).names?.[held.id];
+    if (name && name !== sceneOf(back).names?.[held.id]) back = run(back, { type: "rename", id: held.id, name });
+    return { ...out, session: { ...back, message: null } };
+  }
+  const shown = cutterEnter(s);
+  return shown.partCut?.preview ? { ...shown, partCut: null, exploded: null, explodeKept: s.explodeKept } : shown;
 }
 
 /** The largest piece to start with, mm: a common printer's room. */
