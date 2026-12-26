@@ -114,6 +114,14 @@ export function strokeCuts(draw, min, long) {
   draw.forEach((stroke, line) => {
     const d = unit(stroke.d), pts = stroke.p.map((p) => p.map((x, i) => min[i] + x));
     if (pts.length < 2) return;
+    if (stroke.faces) { // (flat pieces worked out already, `interaction/cutsurface.ts`)
+      for (const face of stroke.faces) {
+        const f = face.map((p) => p.map((x, i) => min[i] + x)), a = less(f[1], f[0]), b = less(f[2], f[0]);
+        quads.push(f);
+        runsOf.push(unit([a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]));
+      }
+      return;
+    }
     if (stroke.loop) { // (drawn round the part: the cut is stretched across the line, flat where it lies flat, else from its middle to each side)
       const rim = stroke.loop.map((p) => p.map((x, i) => min[i] + x)), mid = [0, 1, 2].map((i) => rim.reduce((s, p) => s + p[i], 0) / rim.length);
       const cross = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];

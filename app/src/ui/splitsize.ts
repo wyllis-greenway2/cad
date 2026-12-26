@@ -1,24 +1,22 @@
-// The largest piece of Split part (`dec_split_screen`): a box that stands while the lines it made are not yet cut; typed again and
-// Update pressed (or Enter), the lines are made afresh.
-export function createSplitSize(host: HTMLElement, update: (text: string) => void): { update: (max: string | null) => void } {
-  const el = document.createElement("form");
-  el.style.cssText = "position:fixed;display:none;left:50%;top:12px;transform:translateX(-50%);z-index:6;gap:8px;align-items:center;padding:8px 12px;background:#fff;border-radius:20px;box-shadow:0 1px 4px rgba(0,0,0,.25)";
-  const label = document.createElement("label"), box = document.createElement("input"), go = document.createElement("button");
-  label.textContent = "Largest piece";
-  box.inputMode = "decimal"; box.style.width = "80px";
-  go.type = "submit"; go.textContent = "Update";
-  label.appendChild(box);
-  box.style.marginLeft = "8px";
-  el.append(label, go);
-  el.addEventListener("submit", (e) => { e.preventDefault(); box.blur(); update(box.value); });
-  host.appendChild(el);
+// The window of Split part (`dec_split_screen`), made of the same pieces as the other tools' (`panelkit.ts`): the largest piece, and
+// Update to make the lines afresh for it. It stands while those lines are not yet cut.
+import { panelShell, panelTitle, panelRow, numberInput, panelButtons } from "./panelkit.ts";
+import { unitName } from "../shared/units.ts";
+
+export function createSplitSize(host: HTMLElement, update: (text: string) => void, cancel: () => void): { update: (max: string | null) => void } {
+  const el = panelShell(host, "split", () => { el.style.display = "none"; }); // (closing the window leaves the lines)
+  const box = numberInput({ onInput: () => {}, onEnter: () => update(box.value), onEscape: () => {} });
+  const row = panelRow("Largest piece", box, unitName("mm"));
+  el.append(panelTitle("Split part"), row.el, panelButtons({ label: "Cancel", click: cancel }, { label: "Update", click: () => update(box.value) }));
   let shown: string | null = null;
   return {
     update: (max) => {
       if (max === shown) return;
       shown = max;
-      el.style.display = max === null ? "none" : "flex";
-      if (max !== null) box.value = max;
+      el.style.display = max === null ? "none" : "block";
+      if (max === null) return;
+      box.value = max;
+      if (row.unit.textContent !== unitName("mm")) row.unit.textContent = unitName("mm");
     },
   };
 }

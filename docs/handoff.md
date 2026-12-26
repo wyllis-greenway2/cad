@@ -11615,3 +11615,7 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 ## Handoff 3193 — 2026-12-26
 
 `in_3640`: the Split and key screen is removed (screen, panel, planes, `drawcut.ts`, `slicefit.ts`, their words); **Split part** makes Part cutter lines (`splitPart`, `linesFor` in `control/cutter.ts`; `ui/splitsize.ts`). **Left, unreached now:** the kernel's grid and slice cuts and their dowels (`interpreter.mjs`, `mesh/split.ts`), and `addSplit`/`setSplit`/`Scene.splits` kept so that older project files open. **Run:** typecheck, layers, check_i18n, check_words, check_docs. **Not run:** nothing in a browser; no tests (any of the old screen would now fail).
+
+## Handoff 3194 — 2026-12-26
+
+`in_3641`: (1) Split part's window is made of `panelkit.ts`; (2) the preview lets `explodeAt`/`explodeReset` through; (3) `sketchFocus` is the cut's id while the cutter is up, so its lines are no longer faded and dashed, and it reopens with the pen down; (4) loops across faces use `cutsurface.ts` (`spanLoop`, `hullCut` for branched lines) instead of a cone from the middle; strokes may carry `faces` (`joints.mjs`). A cut applied before this keeps its old shape until edited and applied again. **Run:** typecheck, layers, check_i18n, check_words, check_docs. **Not run:** nothing in a browser.

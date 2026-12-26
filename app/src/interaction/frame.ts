@@ -850,7 +850,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     pending: toolNow ? toolNow.tool : unlined((ghosted.size ? null : litFace(s, drawnNow)) ?? noSheet(s), !!s.drag && "handle" in s.drag),
     bodyMatrix: apart ? apart.matrix : bodyMatrix,
     sketchPlane: s.sketchOn || drawingNow ? sketchPlaneNow(s) : null,
-    ...(s.sketchOn || drawingNow ? { sketchFocus: s.sketchOn?.edit?.id ?? s.session.sketchNow?.id ?? null } : (() => { const f = pickedSketch(sc, selectionOf(s.session)); return f ? { sketchFocus: f } : {}; })()), // (`in_2854`: with no sketch open, the one sketch picked stays dark and the others fade)
+    ...(s.sketchOn || drawingNow || s.partCut ? { sketchFocus: s.partCut?.id ?? s.sketchOn?.edit?.id ?? s.session.sketchNow?.id ?? null } : (() => { const f = pickedSketch(sc, selectionOf(s.session)); return f ? { sketchFocus: f } : {}; })()), // (`in_2854`: with no sketch open, the one sketch picked stays dark and the others fade)
     bodySplit: apart ? apart.split : bodySplit,
     bodyColors: colouredItemsOf(sc, outcome),
     hiddenBodies: hiddenItemsOf(sc, outcome), // (a sketch opened again changes nothing of how the bodies are drawn: the open sketch shows through them and is picked through them, and the cut along the plane is there for a body in the way, `in_2804`; for a day the bodies were drawn faint, `in_2677`)

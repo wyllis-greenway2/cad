@@ -419,7 +419,7 @@ export function createView(host: HTMLElement) {
     for (const p of list) {
       const c = p.corners;
       const g = new THREE.BufferGeometry();
-      g.setAttribute("position", new THREE.Float32BufferAttribute([...c[0]!, ...c[1]!, ...c[2]!, ...c[0]!, ...c[2]!, ...c[3]!], 3));
+      g.setAttribute("position", new THREE.Float32BufferAttribute(c.slice(2).flatMap((q, k) => [...c[0]!, ...c[k + 1]!, ...q]), 3)); // (a fan: four corners, or as many as a cut's seam has)
       // a cross section plane is only a frame (`in_2179`): no fill, nothing inside it to point at; a guide a tool draws (the mirror's plane) keeps its faint teal fill
       const colour = p.guide ? new THREE.Color(settings.theme.sketch.guide) : p.selected ? new THREE.Color().setRGB(settings.orb.color[0], settings.orb.color[1], settings.orb.color[2], THREE.SRGBColorSpace) /* (the one selected colour, as a selected world plane has, `in_206`) */ : new THREE.Color().setRGB(settings.theme.pane[0], settings.theme.pane[1], settings.theme.pane[2], THREE.SRGBColorSpace);
       if (p.guide) {
