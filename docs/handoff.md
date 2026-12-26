@@ -11445,3 +11445,7 @@ File doctor rework (`in_3586`, `dec_doctor_agree`): surfaces and corners solved 
 ## Handoff 3151 — 2026-12-26
 
 `in_3589`: fastener holes are now drawn at the screw's size and the ISO 273 amount is their walls' clearance (`hole_<size>_<fit>` = ISO + `hole_clearance`); STEP, measures and drawings therefore show the screw's size. Also fixed: a screw's socket cut would have joined the nut pockets' group. Holes cut earlier stay as they were. **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** no tests or browser; fastener tests that expect ISO diameters in the drawn outline are likely out of date.
+
+## Handoff 3152 — 2026-12-26
+
+`in_3590` (`dec_sculpt`, `q_organic_shapes`): Sculpt no longer blocks the ⋯ list or other commands; they put it down and keep the strokes. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.

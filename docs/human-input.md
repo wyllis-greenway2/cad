@@ -15155,3 +15155,8 @@ Surface clearance: the open group drop-down hides the rest of the menu; its head
 ## in_3589 — 2026-12-26 — directive
 
 > for the clearance, can you just use the clearance tool to be at the ISO standard clearance values? that is what it is there for to represent real clearance
+
+## in_3590 — 2026-12-26 — directive
+After using Sculpt (`dec_sculpt`, `q_organic_shapes`).
+
+> The modeling tool still doesn't seem like it is following standard tool conventions, can you check it? for example when it is in hand I cannot click the ... menu

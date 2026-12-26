@@ -570,6 +570,7 @@ function closeMenus(): void {
 }
 /** A row of the ⋯ list chosen (and a key that is such a row's, `in_2705`). */
 function menuPick(id: string): void {
+  if (sculptJob && !["fullscreen", "import", "projects", "fabricate"].includes(id)) sculptDone(); // (Export, Settings, a project: Sculpt is put down first; the rows that only open another list leave it)
   menu.hide();
   if (state.menu) { state = { ...state, menu: null }; dirty = true; } // (a row that opens a dialog or sets something does not close the ⋯ menu's state on its own: the first Esc afterwards would only have closed that)
   if (id === "fullscreen") { toggleFullscreen(); return; }
@@ -2199,8 +2200,10 @@ async function carveFlow() {
 let sculptJob: Sculpting | null = null;
 let sculptStroke: { id: number; x: number; y: number; brush: Brush; moved: number } | null = null;
 let sculptPress: Extract<RawInput, { id: number }> | null = null; // (a press beside the mesh, or under the other finger: the view's)
-/** What may still be done while sculpting: looking. */
-const SCULPT_PASSES: ReadonlySet<Intent["type"]> = new Set<Intent["type"]>(["orbit", "pan", "zoom", "swivel", "turn", "walk", "look", "fit", "fitAll", "home", "resetView", "standardView", "dragEnd", "hoverEnd"]);
+/** What Sculpt, in hand, lets by: looking, and the page's own small things. */
+const SCULPT_PASSES: ReadonlySet<Intent["type"]> = new Set<Intent["type"]>(["orbit", "pan", "zoom", "swivel", "turn", "walk", "look", "fit", "fitAll", "home", "resetView", "standardView", "dragEnd", "hoverEnd", "menuTurn", "fieldFocus", "cancelWork", "learnRestart"]);
+/** What would pick or light the model, which is not drawn while the brush has it. */
+const SCULPT_HELD: ReadonlySet<Intent["type"]> = new Set<Intent["type"]>(["hover", "click", "tapAim", "latch", "hold", "holdFlash", "holdHidden", "learnHold", "typed", "redo"]);
 const sculptBar = createSculptBar(document.body, {
   changed: () => sculptDraw(),
   undo: () => { if (sculptJob?.undo()) sculptDraw(); },
@@ -2265,11 +2268,13 @@ function sculptDab(x: number, y: number, brush: Brush): void {
 /** The pointer and the keys while sculpting; true when the event was taken and the view is not to have it. */
 function sculptInput(raw: RawInput): boolean {
   if (!sculptJob) return false;
+  const listOpen = menu.open || ring.open;
   if (raw.kind === "key") {
-    if (!raw.down) return false;
+    if (!raw.down || listOpen) return false; // (an open list takes its own keys)
     if (raw.key === "Escape") sculptCancel();
+    else if (raw.key === "Enter") sculptDone();
     else if (raw.mods.ctrl && raw.key.toLowerCase() === "z") { if (sculptJob.undo()) sculptDraw(); }
-    else return raw.key === "Delete" || raw.key === "Backspace" || raw.key === "Enter";
+    else return raw.key === "Delete" || raw.key === "Backspace";
     return true;
   }
   if (raw.kind !== "down" && raw.kind !== "move" && raw.kind !== "up" && raw.kind !== "cancel") return false;
@@ -2281,7 +2286,7 @@ function sculptInput(raw: RawInput): boolean {
     return false;
   }
   if (raw.kind === "down") {
-    if (sculptPress || raw.button !== 0 || !sculptAt(raw.x, raw.y)) return false;
+    if (sculptPress || listOpen || raw.button !== 0 || !sculptAt(raw.x, raw.y)) return false; // (with a list open, a press beside it closes it)
     const chosen = sculptBar.choice.brush;
     const brush: Brush = raw.mods.shift ? "smooth" : raw.mods.ctrl ? (chosen === "add" ? "sub" : "add") : chosen;
     sculptPress = raw;
@@ -2727,12 +2732,16 @@ function dispatch(i: Intent, again = false) {
   if (reading) { if (!WHILE_READING.has(i.type)) { if (i.type === "escape") putKeptAway(opening); return; } if (moves) looked = true; }
   else if (!WHILE_READING.has(i.type)) putKeptAway(checking); // (anything but looking: the kept picture goes, and the thing is done as if there had been none)
   else if (moves && checking) checking.moved = true;
-  if (sculptJob) { // (`dec_sculpt`: the model is only looked at; Undo and Esc are the brushes')
+  if (sculptJob) { // (`dec_sculpt`: a tool in hand like the others; Undo and Esc are the brushes')
+    const listOpen = menu.open || ring.open;
     if (i.type === "undo") { if (sculptJob.undo()) sculptDraw(); return; }
-    if (i.type === "escape") return sculptCancel();
-    if (i.type === "menu" && !i.button) return sculptDone(); // (a right click, or a long press beside the model: the tool is put down and what was made is kept, as with the other tools)
-    if (!SCULPT_PASSES.has(i.type)) return;
-    if (i.type !== "dragEnd") sculptBar.ringAt(null);
+    if (i.type === "escape" && !listOpen) return sculptCancel();
+    if (i.type === "menu" && !i.button && !listOpen) return sculptDone(); // (a right click, or a long press beside the model: the tool is put down and what was made is kept)
+    if (SCULPT_HELD.has(i.type)) return;
+    // (the ⋯ list opens with the tool still in hand, and looking goes on; anything else chosen puts the tool down, keeping what was made, and is then done)
+    const looking = SCULPT_PASSES.has(i.type) || i.type === "escape" || i.type === "menu" || (i.type === "runAction" && /^(view:|world:|say:)/.test(i.id));
+    if (!looking) sculptDone();
+    else if (i.type !== "dragEnd") sculptBar.ringAt(null);
   }
   if (dctx.open && !SHEET_PASSES.has(i.type)) return;
   if (i.type === "runAction" && i.id.startsWith("fastener:")) return fastenerAction(i.id, (i as { part?: Ref }).part);
