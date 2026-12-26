@@ -15381,3 +15381,8 @@ After the brainstorm, answering "Should I write up a plan for the whole pipeline
 With two screenshots (bumps the Smooth brush only pushes down; holes and hard edges where sculpted material meets the body) and a project file (`dec_sculpt`, `q_organic_shapes`).
 
 > Okay this is much better, but there is still a small problem with smoothing where there are no some sorta smooth bumps that seem to be collections of triangles that still dont fully smooth, the smooth tool seems to just push them in at a certain point. It seems like the flatten tool gets them but them it also makes a flat spot. Also there is a separate problem where the mesh joins to the body, it can have an abrupt edge and sometimes little swiss cheese hole things
+
+## in_3635 — 2026-12-26 — directive
+Answering the pipeline plan's three questions (`docs/scan_pipeline_plan.md`, `q_photo_to_cad`): outside code and models; flat or solids first; three test objects.
+
+> 1 our license requirement requires that whatever we use we can include in our tool to sell as a product, what code do you need for camera positions and how hard is it just to write from scratch? 2 sure I will take your recommendation, 3 yes for now but we shuold probably test early with lots of different things so we dont specialize a tool tuned to only work on our example content.

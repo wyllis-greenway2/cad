@@ -11595,3 +11595,8 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 ## Handoff 3188 — 2026-12-26
 
 `in_3634` (`dec_sculpt`, `q_organic_shapes`): holes and hard edges: `itself()` in `clay.ts` uses the sculpted surface directly when the body is unchanged (the holes' exact cause was not reproduced; the sheath path still runs after later edits and could show them). `fair()` in `sculptmesh.ts` for wide bumps. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.
+
+## Handoff 3189 — 2026-12-26
+
+`in_3635`: the plan's questions answered; licences read and noted in `docs/scan_pipeline_plan.md`. No code changed. Dependencies of those libraries not read. Next: step A (test set) or B (video trial). Run: `check_docs` only.
+

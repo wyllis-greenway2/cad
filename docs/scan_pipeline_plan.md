@@ -80,8 +80,24 @@ A and B can go side by side. The test set is run when the owner asks, like other
 - **Outside code and models.** Candidates from the AI's memory, **licences not yet read** (rule 10): COLMAP for camera positions (some of
   its parts have stricter terms), Segment Anything for masks, a small depth model. OpenMVS is AGPL, so it is out.
 
-## For the owner to decide
+## The owner's answers (`in_3635`)
 
-1. May the scanner use pretrained models, and third-party code for camera positions? (The AI suggests yes, licences permitting.)
-2. After A and B, flat things first (C, D) or solids first (E)? (The AI suggests flat.)
-3. Which three real objects should stand for the goal? (The AI suggests a gasket, the carved panel and a mug.)
+1. Outside code and models only if they **can be included in a product that is sold** (rule 10). Camera positions: see below.
+2. Flat things first (the AI's suggestion, taken): C and D before E.
+3. The gasket, the carved panel and a mug for now, **and test early on many different things**, so the tool is not tuned to the examples.
+
+For answer 3 (the AI's way of doing it): the test set has many made-up shapes and a share of real things that are never looked at while
+building; no rule is kept that helps one example and does not help the set.
+
+## Camera positions: take or write
+
+Parts: find points in each frame, follow them between frames, work out two views, add views one at a time, then adjust all cameras and
+points together. Writing a first version is well-trodden; making it hold on casual video is the hard part (a flat table is a known
+trap for some of the methods, as are weak focal length guesses, drift, and joining loops).
+
+Licences read 2026-12-26 (the project's own file only, **not what each depends on**): COLMAP and Ceres BSD 3-clause; OpenSfM BSD
+2-clause; OpenCV Apache 2.0; openMVG MPL 2.0. Usable models: SAM 2, Depth Anything V2 **Small**, LightGlue with DISK. Not usable: Depth
+Anything V2 Base and larger, MASt3R (non-commercial), OpenMVS (AGPL). SuperPoint has a restrictive licence of its own.
+
+The AI's proposal: try COLMAP or OpenSfM in step B to learn whether casual video works at all; then decide whether to ship it, after its
+whole chain of dependencies is read, or write our own.
