@@ -983,6 +983,7 @@ export function createLearn(p: LearnParts) {
         draw.pulse([], 0);
         draw.world(null);
         draw.ask(false, guess(), progress.env);
+        questionUp = false; // (no question is on the page: the ring is not held back by one, `main.ts`)
         offerOff();
         current = null;
         prev = null;
@@ -1036,6 +1037,7 @@ export function createLearn(p: LearnParts) {
         draw.pulse([], 0);
         draw.world(null);
         draw.ask(false, guess(), progress.env);
+        questionUp = false;
         offerOff();
         if (closed) stickerOn(now);
         else stickerOff();

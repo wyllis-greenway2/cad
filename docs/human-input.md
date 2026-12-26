@@ -15761,3 +15761,7 @@ Asked whether the related test files, the naming stress test and browser checks 
 After trying `prototypes/smooth-cage` (`dec_smooth_cage`).
 
 > Yes that is perfect! can we put that into the real app? Also would this be a real cad surface instead of a mesh? and How should we switch between the two? should we just use cages for everything or have both?
+
+## in_3714 — 2026-12-26 — directive
+
+> Reproduce and fix it
