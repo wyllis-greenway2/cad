@@ -5,7 +5,7 @@ export const sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 export const mul = (a: V, k: number): V => [a[0] * k, a[1] * k, a[2] * k];
 export const dot = (a: V, b: V): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 export const cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-export const len = (a: V): number => Math.hypot(a[0], a[1], a[2]);
+export const len = (a: V): number => Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]); // (Math.hypot is many times slower, and a fit asks this millions of times)
 export const unit = (a: V): V => mul(a, 1 / (len(a) || 1));
 
 export interface Surface { type: "plane" | "cylinder" | "cone" | "sphere" | "torus"; text: string; dist(p: V): number; project(p: V): V; normal(p: V): V; /** a point of the plane, or of the axis (the apex of a cone, the centre of a sphere or of a ring) */ o: V; /** the normal of the plane, or the axis */ a?: V; /** the radius; of a ring, of its circle round the axis, `small` the radius of its cross-section */ r?: number; small?: number; /** a cone: the half angle, radians */ half?: number }
@@ -38,6 +38,8 @@ function eigen(m: number[][]): { val: number; vec: number[] }[] {
 }
 const eigen3 = (m: number[][]): { val: number; vec: V }[] => eigen(m) as { val: number; vec: V }[];
 
+const MOST_FITTED = 300;
+
 /** The numbers that make every value of `miss` nothing, from a first guess `k` (Gauss and Newton, slopes by small differences, the step shortened until it helps); null when the slopes do not fix them. */
 function settle(miss: (k: number[]) => number[], k: number[]): number[] | null {
   const size = (e: number[]) => e.reduce((s, v) => s + v * v, 0);
@@ -49,7 +51,9 @@ function settle(miss: (k: number[]) => number[], k: number[]): number[] | null {
     let f = 1, next = k, got = e;
     for (; f > 1e-3; f /= 2) { next = k.map((v, i) => v + f * step[i]!); got = miss(next); if (size(got) < size(e)) break; }
     if (f <= 1e-3) break;
+    const gained = size(e) - size(got);
     k = next; e = got;
+    if (gained < 1e-6 * size(e)) break; // (corners off any such surface: it stops getting nearer, and the rounds left would only be waited for)
   }
   return k;
 }
@@ -94,7 +98,11 @@ function cylinder(pts: V[], facets: Facet[]): Surface | null {
   return { type: "cylinder", o: c, a, r, text: `cylinder radius ${round(r)}`, dist: (p) => Math.abs(len(radial(p)) - r), project: (p) => add(p, mul(unit(radial(p)), r - len(radial(p)))), normal: (p) => unit(radial(p)) }; // i18n:ok not shown to people
 }
 
-function cone(pts: V[], facets: Facet[]): Surface | null {
+/** At most `n` of the list, evenly through it. */
+const spread = <T>(list: T[], n: number): T[] => (list.length <= n ? list : Array.from({ length: n }, (_, i) => list[Math.floor((i * list.length) / n)]!));
+
+function cone(all: V[], facets: Facet[]): Surface | null {
+  const pts = spread(all, MOST_FITTED); // (the settling below goes over every corner hundreds of times: a few hundred fix a cone as well as tens of thousands, and whatever is found is held to all of them after)
   // a first guess from the facets' normals (they lean alike from the axis), then settled on the corners: the facets of a strip of triangles do not pass through the apex, the corners are on the surface
   const mean = centre(facets.map((f) => f.n));
   let a = eigen3(scatter(facets.map((f) => sub(f.n, mean))))[0]!.vec;

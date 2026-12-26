@@ -11738,3 +11738,7 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 ## Handoff 3242 — 2026-12-26
 
 The owner's first video (a mug) failed in the video flow. Reproduced here and tuned `prototypes/scan-3d` and the frame picking (1920 px, up to 100 frames): 8 of 49 frames placed before, 78 of 100 after (results in its README). Ran: the script on that video, `typecheck`, `check_docs`. The app flow itself was not run. Next: a flat part on a plain sheet over newspaper; solid objects need the silhouette step.
+
+## Handoff 3243 — 2026-12-26
+
+`in_3694`: the file doctor is faster (cone fit on 300 corners, `Math.sqrt` for `len`, second recognition only when there is a solid, one retry only above 600 faces) and offered on mesh bodies up to 40,000 triangles. Run: 78 doctor and import tests pass; 400-part library 326 of 331 solids (was 324), none lost. Not tried in the browser since. No full test run.

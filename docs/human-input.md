@@ -15663,3 +15663,9 @@ The first set and the scope of the Connect tool (`dec_connect_tool`).
 Answering "Should Connect size connectors from the wall thickness automatically?" (`dec_connect_tool`).
 
 > Size from the wall
+
+## in_3694 — 2026-12-26 — directive
+
+(asked whether to work on the file doctor's speed and its triangle limit next)
+
+> Fix speed and limit
