@@ -11782,3 +11782,7 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 
 `in_3682` (`dec_sculpt`): splinters on flat places after a push. `itself()` failed once the body had changed, so the slow path rebuilt the faces in long slivers; now the sculpted sheets are sliced at the new face first (`sliced`, `clay.ts`). Seen on the owner's file in the app: fixed. Pushes outward, holes and other later changes still take the old path and may splinter. **Run:** that reproduction, typecheck, check_docs, check_i18n, check_words, check_layers. **Not run:** no tests.
 
+## Handoff 3234 — 2026-12-26
+
+`in_3683`: video flow inside Scan part (flat parts): `platform/scan-video.ts`, `scanpanel.ts`, `main.ts`, the `/__scan` routes, and `top.jpg` from `prototypes/scan-3d`. "Scan 2" and `scan-video.html` are gone. Run: `typecheck`, `check_i18n`, `check_words`, `check_docs`, `check_layers`, Python syntax. **Not run or opened, so video to sketch is untried.** Next: the owner films a flat part on a plain sheet over newspaper.
+

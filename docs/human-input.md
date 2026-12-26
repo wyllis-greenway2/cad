@@ -15625,3 +15625,7 @@ Answering "Want me to try the new brushes before you do?"
 
 > Can you see what happened here? you can ctrl z ctrl y in the file to see, after dragging the top surface down, it seemed to create a bunch of splintered surfaces on the flat areas of this mesh?
 
+## in_3683 — 2026-12-26 — approval
+Answering "Should I build the in-app flow now, starting with flat parts?" (`q_photo_to_cad`), after asking: "Wouldn't it make sense to just prototype this as it would actually function in the app? a user adds a video and then there is an interface flow to creating a real sketch or model from it in the app?"
+
+> Build the app flow
