@@ -6982,4 +6982,7 @@ export const ZH: Record<string, string> = {
   "the sculpted face in this step is damaged": "此步骤中的雕塑面已损坏",
   "a face is sculpted on an exact body": "面雕塑需在精确实体上进行",
   "Choose a group": "选择分组",
+  "Hide triangles": "隐藏三角形",
+  "Mesh triangles": "网格三角形",
+  "Sculpt opens when the model is worked out": "模型计算完成后打开雕塑",
 };

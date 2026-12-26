@@ -6982,4 +6982,7 @@ export const NL: Record<string, string> = {
   "the sculpted face in this step is damaged": "het geboetseerde vlak in deze stap is beschadigd",
   "a face is sculpted on an exact body": "een vlak wordt op een exact lichaam geboetseerd",
   "Choose a group": "Kies een groep",
+  "Hide triangles": "Driehoeken verbergen",
+  "Mesh triangles": "Meshdriehoeken",
+  "Sculpt opens when the model is worked out": "Boetseren opent zodra het model is berekend",
 };

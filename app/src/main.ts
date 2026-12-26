@@ -97,7 +97,7 @@ import { createTiming } from "./interaction/timing.ts";
 import { buildStats } from "./ui/view/content.ts";
 import type { AppState } from "./interaction/controller.ts";
 import { fillBooleanBoxes } from "./interaction/control/select.ts";
-import { pasteBodiesPlan, armTextTool } from "./interaction/control/modal.ts";
+import { pasteBodiesPlan, armTextTool, doApply } from "./interaction/control/modal.ts";
 import { frozenCopy, frozenRepeat, independentOfLast, whyNoIndependent } from "./interaction/frozencopy.ts";
 import { projector, position, basis, frame as frameCamera, standardView } from "./interaction/camera.ts";
 import { candidatesAt } from "./interaction/picking.ts";
@@ -2183,10 +2183,13 @@ function sculptCancel(): void {
   if (sculptJob?.changed() && !window.confirm(t("Leave sculpting and lose the strokes?"))) return;
   sculptEnd();
 }
+let sculptWanted = false; // (chosen while the model was still being worked out: it opens when that is done)
 function sculptOpen() {
+  sculptWanted = false;
+  if (state.op) { state = doApply(state); dirty = true; } // (a push or a move still open with its arrow is finished, as a click elsewhere would)
   if (busyNow(state)) return say("Sculpt: finish what is open first");
   const answer = state.session.outcome.kernel;
-  if (!answer || answer.stale) return say("Sculpt: wait for the model to be worked out, then try again");
+  if (!answer || answer.stale) { sculptWanted = true; return say("Sculpt opens when the model is worked out"); }
   const target = sculptTarget(scene(state.session), selection(state.session), answer);
   if (!target.ok) return say(`Sculpt: ${target.why}`);
   sculptJob = sculpting(scene(state.session), answer, target);
@@ -3114,6 +3117,7 @@ function drawFrame(now: number) {
   // (what could not be kept is said once nothing covers the line, the Settings page or a question, and what was said there has had its time)
   if (notKept === "due" && !settingsPage.isOpen && !asking() && (!state.session.message || now - saidAt > openFor(state.session.message))) { notKept = "told"; say(NOT_KEPT); }
   const spreading = state.spread && now - state.spread.startMs < settings.orb.fillMs + 50;
+  if (sculptWanted && state.session.outcome.kernel && !state.session.outcome.kernel.stale) sculptOpen();
   if (dirty || spreading || state.flash) {
     const size = view.size();
     const tFrame = performance.now();
@@ -3168,6 +3172,7 @@ function drawFrame(now: number) {
     panesFading = view.setPanes(m.panes);
     view.setBodyFade(m.fadeBody);
     view.setWireframe(m.wireframe);
+    view.setTriangles(m.triangles ? m.mesh : null, m.hiddenBodies);
     view.setCutWire(m.cutWire);
     view.setSectionPlanes(m.sectionPlanes);
     view.setSection(m.sections);

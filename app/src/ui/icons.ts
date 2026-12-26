@@ -66,6 +66,7 @@ const ICONS: Record<string, string> = {
 Object.assign(ICONS, {
   revolve: svg('<path d="M9.5 1.5v13" stroke-dasharray="1.5 1.3" stroke-width="1.1"/><path d="M9.5 14H5M7.2 14v-3.4C3.8 9.8 2.8 6.4 3.2 2.8h6.3" fill="currentColor" fill-opacity=".22"/><path d="M11.4 3.2a5 5 0 0 1 2.6 5"/><path d="M12.2 7.4l1.8 1 .9-1.9" stroke-width="1.3"/>'), // (a profile beside its axis turned round it: the arc under it with its head is the turn, `in_427`, `in_1194`)
   clearance: svg('<path d="M2.5 4.5h11v7h-11z"/><path d="M2.5 2h11M2.5 14h11" stroke-dasharray="1.6 1.4"/>'), // (a face and its clearance, `dec_clearance_tool`)
+  triangles: svg('<path d="M2.5 13.5h11L8 2.5zM5.3 8h5.4L8 13.5z"/>'), // (a triangle cut into smaller ones)
   wireframe: svg('<path d="M2.5 5.5l5.5-3 5.5 3v6l-5.5 3-5.5-3z"/><path d="M2.5 5.5L8 8.5l5.5-3M8 8.5v6" stroke-dasharray="1.6 1.4"/>'), // (a block seen through, `in_386`)
   sculpt: svg('<path d="M2.5 13c2-6 4-8 6-6s3 1 5-2"/><circle cx="6" cy="5" r="2.5"/>'), // (a brush circle over a shaped surface)
   carve: svg('<path d="M2.5 2.5h11v11h-11z"/><path d="M5 4.5v7M8 4.5v7M11 4.5v7"/>'), // (a face with flutes cut into it)

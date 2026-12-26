@@ -28,6 +28,9 @@ const same = (a: Plane, b: Plane): boolean => a.n[0]! * b.n[0]! + a.n[1]! * b.n[
 const faceText = (f: Plane): string => [...f.n, f.d, f.name ?? ""].join(",");
 const faceOf = (t: unknown): Plane => { const [x, y, z, d, name] = String(t ?? "").split(","); return { n: [Number(x), Number(y), Number(z)], d: Number(d), ...(name ? { name } : {}) }; };
 
+/** The name the kernel has for a step's operation (`compiler/graph.ts`). */
+const opOf = (step: string): string => `x_${step}`;
+
 /** What is sculpted: the selected flat face; a selected body as a whole; a selected sculpted surface again. */
 export function sculptTarget(s: Scene, selection: readonly Ref[], answer: Answer | null | undefined): Target {
   const bodies = Object.values(s.parts).flatMap((p) => (p.kind === "body" && p.id ? [{ ref: p.ref, id: p.id }] : []));
@@ -48,7 +51,8 @@ export function sculptTarget(s: Scene, selection: readonly Ref[], answer: Answer
     if (!b) continue;
     if (p.kind === "plane" && p.origin === "body" && p.kernelPlane) {
       const face: Plane = { n: [...p.kernelPlane.n], d: p.kernelPlane.d, ...(p.stable ? { name: p.stable } : {}) };
-      const had = sculptedSteps(b.id).find((t) => { const was = faceOf(t.params.face); return (!!face.name && was.name === face.name) || same(was, face); });
+      // (by where the sculpted face stands now, else by its name or where it stood: the face may have been pushed since)
+      const had = sculptedSteps(b.id).find((t) => { const was = faceOf(t.params.face), now = answer?.sculpted?.[opOf(t.id)]; return (!!now && same(now, face)) || (!!face.name && was.name === face.name) || same(was, face); });
       return { ok: true, body: b.id, face, ...(had ? { step: had.id } : {}) };
     }
     const again = sculptedSteps(b.id).at(-1);
@@ -97,13 +101,13 @@ export function sculpting(s: Scene, answer: Answer | null | undefined, target: T
     mesh = sculptMesh(all.vertices, mine.flatMap(trisOf));
   } else {
     // the plane as it is now (the face may have been pushed since it was sculpted)
-    const was = target.step ? answer.sculpted?.[target.step] : undefined;
+    const was = target.step ? answer.sculpted?.[opOf(target.step)] : undefined;
     if (target.step && !was) return null;
     const plane = was ?? target.face;
     frame = faceFrame(plane.n, plane.d);
     const flat: number[] = [];
     for (const f of mine) {
-      if (target.step && f.op === target.step) continue;
+      if (target.step && f.op === opOf(target.step)) continue;
       if (f.n && f.d !== undefined && same({ n: [f.n[0]!, f.n[1]!, f.n[2]!], d: f.d }, plane)) flat.push(...trisOf(f));
       else kept.push(...trisOf(f));
     }

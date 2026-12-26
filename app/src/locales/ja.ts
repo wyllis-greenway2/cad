@@ -6982,4 +6982,7 @@ export const JA: Record<string, string> = {
   "the sculpted face in this step is damaged": "この手順のスカルプト面が壊れています",
   "a face is sculpted on an exact body": "面のスカルプトは正確なボディで行います",
   "Choose a group": "グループを選択",
+  "Hide triangles": "三角形を隠す",
+  "Mesh triangles": "メッシュの三角形",
+  "Sculpt opens when the model is worked out": "モデルの計算が終わるとスカルプトが開きます",
 };

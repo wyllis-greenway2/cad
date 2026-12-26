@@ -3,7 +3,7 @@ id: dec_sculpt
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3565, in_3568
+human_input: in_3565, in_3568, in_3573
 date: 2026-12-25
 depends_on:
   - dec_mesh_bodies: a sculpted body is a mesh body; a change to what mesh bodies are changes this
@@ -24,6 +24,8 @@ The rules for how fine it gets, approved by the owner:
 2. It has a floor (0.5, 0.25, 0.2 mm).
 3. Only bent places get that fine; flat places keep edges up to a third of the brush.
 4. A body keeps at most 500,000 triangles; a meter shows the count, and at the limit the brush shapes without adding.
+
+View, Mesh triangles draws the edges of the bodies' triangles (`in_3573`).
 
 Not built: curved faces, brushing over an edge onto the next face, and both a sculpting and a carving on one face.
 

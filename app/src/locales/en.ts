@@ -6982,4 +6982,7 @@ export const EN: readonly string[] = [
   "the sculpted face in this step is damaged",
   "a face is sculpted on an exact body",
   "Choose a group",
+  "Hide triangles",
+  "Mesh triangles",
+  "Sculpt opens when the model is worked out",
 ];

@@ -14,7 +14,13 @@ export const kernel: Kernel = {
   init: async (options) => { const [done] = await Promise.all([init(options), loadMeshLibrary()]); return done; },
   draft: false,
   lite: false,
-  evaluate: (graph, tess) => (hasMeshBodies(graph) ? evaluateWithMesh(exact, graph, tess) : exact.evaluate(graph, tess)),
+  evaluate: (graph, tess) => {
+    if (!hasMeshBodies(graph)) return exact.evaluate(graph, tess);
+    // (what is made on triangles needs the exact faces: a rough mesh with none, as while a size is dragged, cannot be carved or sculpted and failed)
+    const lite = kernel.lite;
+    kernel.lite = false;
+    try { return evaluateWithMesh(exact, graph, tess); } finally { kernel.lite = lite; }
+  },
   exportMesh: (graph, quality) => Promise.resolve(hasMeshBodies(graph) ? exportWithMesh(exact, exportMesh, graph, quality) : exportMesh(graph, quality)),
   exportStep: async (graph, bodies, unit, schema, names) => {
     if (!hasMeshBodies(graph)) return exportStep(graph, bodies, unit, schema, names);

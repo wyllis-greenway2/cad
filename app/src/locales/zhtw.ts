@@ -6982,4 +6982,7 @@ export const ZHTW: Record<string, string> = {
   "the sculpted face in this step is damaged": "此步驟中的雕塑面已損毀",
   "a face is sculpted on an exact body": "面雕塑需在精確實體上進行",
   "Choose a group": "選擇群組",
+  "Hide triangles": "隱藏三角形",
+  "Mesh triangles": "網格三角形",
+  "Sculpt opens when the model is worked out": "模型計算完成後開啟雕塑",
 };

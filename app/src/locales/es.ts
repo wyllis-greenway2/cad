@@ -6982,4 +6982,7 @@ export const ES: Record<string, string> = {
   "the sculpted face in this step is damaged": "la cara esculpida de este paso está dañada",
   "a face is sculpted on an exact body": "una cara se esculpe en un cuerpo exacto",
   "Choose a group": "Elija un grupo",
+  "Hide triangles": "Ocultar triángulos",
+  "Mesh triangles": "Triángulos de malla",
+  "Sculpt opens when the model is worked out": "Esculpir se abre cuando el modelo esté calculado",
 };

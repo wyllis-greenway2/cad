@@ -11376,3 +11376,7 @@ Prusa files (`in_3545`). Triangles with their three corners in a line made a clo
 ## Handoff 3134 — 2026-12-26
 
 `in_3572`: the owner tried Repeated shape; blank paper matched (fix made, not run) and the design meant is a whole-picture filter (noted in `dec_scan_repeat`). Typecheck and check_docs only.
+
+## Handoff 3135 — 2026-12-26
+
+`in_3573` (`dec_sculpt`, `q_organic_shapes`): a sculpted face could not be reopened (the kernel names a step's op `x_<step>`); Sculpt now finishes an open push first and waits for the model; a dragged face with a sculpting or carving no longer fails its rough preview (no lite mesh for mesh work); View, Mesh triangles added. Roughness: question answered, nothing changed. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.

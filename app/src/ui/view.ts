@@ -615,12 +615,43 @@ export function createView(host: HTMLElement) {
   const openingGroup = new THREE.Group();
   scene3.add(openingGroup);
   /** The saved picture of a model being opened, in place of what is on the page until the model is made; null takes it away. */
+  const triangleGroup = new THREE.Group();
+  scene3.add(triangleGroup);
+  const triangleLine = new THREE.LineBasicMaterial({ color: 0x1c2630, transparent: true, opacity: 0.45 });
+  // (a hair nearer the eye than the faces they lie on, or half of each line is lost in them)
+  triangleLine.onBeforeCompile = (shader) => { shader.vertexShader = shader.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\ngl_Position.z -= 0.0002 * gl_Position.w;"); };
+  triangleLine.customProgramCacheKey = () => "mesh-triangles";
+  let trianglesOf = "";
+  let trianglesMesh: BodyMesh | null = null;
+  /** View, Mesh triangles: the edges of the triangles the bodies are drawn with. */
+  function setTriangles(mesh: BodyMesh | null, hidden: { tris: [number, number][] }[] | null): void {
+    const off = hidden?.flatMap((h) => h.tris) ?? [], key = JSON.stringify(off);
+    if (mesh === trianglesMesh && key === trianglesOf) return;
+    trianglesMesh = mesh; trianglesOf = key;
+    clearGroup(triangleGroup);
+    if (!mesh) return;
+    const pairs = new Set<string>(), index: number[] = [];
+    for (let i = 0; i + 2 < mesh.triangles.length; i += 3) {
+      if (off.some(([start, count]) => i >= start && i < start + count)) continue;
+      for (let k = 0; k < 3; k++) {
+        const a = mesh.triangles[i + k]!, b = mesh.triangles[i + ((k + 1) % 3)]!, pair = a < b ? `${a},${b}` : `${b},${a}`;
+        if (!pairs.has(pair)) { pairs.add(pair); index.push(a, b); }
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(mesh.vertices), 3));
+    g.setIndex(index);
+    const lines = new THREE.LineSegments(g, triangleLine);
+    lines.frustumCulled = false; lines.raycast = () => {};
+    triangleGroup.add(lines);
+  }
   let sculpting = false;
   const sculptGroup = new THREE.Group();
   scene3.add(sculptGroup);
   /** While a face or a body is sculpted (`dec_sculpt`): the model is drawn as the faces that are not brushed and the mesh that is; null puts the model back. */
   function setSculpt(p: { still: { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array } | null; live: { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array }; wire: boolean } | null): void {
     sculpting = !!p;
+    triangleGroup.visible = !p;
     content.visible = overlay.visible = marks.visible = !p;
     for (const o of sculptGroup.children) ((o as THREE.Mesh).material as THREE.Material).dispose(); // (made anew at every touch of a brush)
     clearGroup(sculptGroup);
@@ -917,5 +948,5 @@ export function createView(host: HTMLElement) {
     return ray.intersectObject(faces)[0]?.faceIndex ?? null;
   }
 
-  return { setDoctor, doctorPick, graphicsName, applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setBodyColors, setThin, setClash, setCutGhosts, setFitGhosts, setStandIns, setOpening, setSculpt, setSketchThrough, setSketchInk, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
+  return { setDoctor, doctorPick, graphicsName, applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setBodyColors, setThin, setClash, setCutGhosts, setFitGhosts, setStandIns, setOpening, setSculpt, setTriangles, setSketchThrough, setSketchInk, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
 }

@@ -6982,4 +6982,7 @@ export const CS: Record<string, string> = {
   "the sculpted face in this step is damaged": "tvarovaná plocha v tomto kroku je poškozená",
   "a face is sculpted on an exact body": "plocha se tvaruje na přesném tělese",
   "Choose a group": "Vyberte skupinu",
+  "Hide triangles": "Skrýt trojúhelníky",
+  "Mesh triangles": "Trojúhelníky sítě",
+  "Sculpt opens when the model is worked out": "Tvarování se otevře po výpočtu modelu",
 };

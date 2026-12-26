@@ -6982,4 +6982,7 @@ export const FI: Record<string, string> = {
   "the sculpted face in this step is damaged": "tämän vaiheen muovattu pinta on vaurioitunut",
   "a face is sculpted on an exact body": "pinta muovataan tarkkaan kappaleeseen",
   "Choose a group": "Valitse ryhmä",
+  "Hide triangles": "Piilota kolmiot",
+  "Mesh triangles": "Verkon kolmiot",
+  "Sculpt opens when the model is worked out": "Muovaus avautuu, kun malli on laskettu",
 };

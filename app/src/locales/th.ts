@@ -6982,4 +6982,7 @@ export const TH: Record<string, string> = {
   "the sculpted face in this step is damaged": "หน้าที่ปั้นในขั้นนี้เสียหาย",
   "a face is sculpted on an exact body": "การปั้นหน้าทำบนชิ้นงานแบบแม่นตรง",
   "Choose a group": "เลือกกลุ่ม",
+  "Hide triangles": "ซ่อนสามเหลี่ยม",
+  "Mesh triangles": "สามเหลี่ยมของเมช",
+  "Sculpt opens when the model is worked out": "การปั้นจะเปิดเมื่อคำนวณโมเดลเสร็จ",
 };

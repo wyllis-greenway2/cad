@@ -6982,4 +6982,7 @@ export const SV: Record<string, string> = {
   "the sculpted face in this step is damaged": "den skulpterade ytan i detta steg är skadad",
   "a face is sculpted on an exact body": "en yta skulpteras på en exakt kropp",
   "Choose a group": "Välj en grupp",
+  "Hide triangles": "Dölj trianglar",
+  "Mesh triangles": "Nätets trianglar",
+  "Sculpt opens when the model is worked out": "Skulptering öppnas när modellen är beräknad",
 };

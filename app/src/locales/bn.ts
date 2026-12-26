@@ -6982,4 +6982,7 @@ export const BN: Record<string, string> = {
   "the sculpted face in this step is damaged": "এই ধাপের গড়া তলটি নষ্ট",
   "a face is sculpted on an exact body": "তল গড়া হয় নিখুঁত বডিতে",
   "Choose a group": "একটি গ্রুপ বেছে নিন",
+  "Hide triangles": "ত্রিভুজ লুকান",
+  "Mesh triangles": "মেশের ত্রিভুজ",
+  "Sculpt opens when the model is worked out": "মডেল হিসাব হলে গড়া খুলবে",
 };

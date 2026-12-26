@@ -265,7 +265,7 @@ export function settleAwaiting(s: AppState, now = 0): AppState {
   if (a.id === "delete" && selectionOf(s.session).length && selectionOf(s.session).every((r) => { const p = sceneOf(s.session).parts[r]; return p?.origin === "body" && p.kind !== "body"; })) return { ...s, awaiting: { ...a, why: it.why ?? a.why }, session: { ...s.session, message: "an edge or face cannot be deleted: select the body, or change its steps in History" } }; // (said, not left silent, `in_3181`) // words:ok the same words Delete says from the key
   return { ...s, awaiting: { ...a, why: it.why ?? a.why }, session: { ...s.session, message: a.id.startsWith("c:") && /^select/i.test(it.why ?? a.why) ? addsSaid(sceneOf(s.session), a.label, selectionOf(s.session)) : null } };
 }
-function menuFor(session: Session, x: number, y: number, repeating = false, over: Ref | null | undefined = null, view: { wireframe: boolean; tape: boolean; section: boolean; clip?: boolean; dragSelect?: boolean; touch?: boolean; constraints?: boolean; cuts?: boolean; worldHidden?: boolean; /** Isolate has hidden bodies: its button is the way back (`dec_feature_assembly_aids`) */ isolated?: boolean; /** the exploded view is on: its button is the way back */ exploded?: boolean } = { wireframe: false, tape: false, section: false }): AppState["menu"] {
+function menuFor(session: Session, x: number, y: number, repeating = false, over: Ref | null | undefined = null, view: { wireframe: boolean; triangles?: boolean; tape: boolean; section: boolean; clip?: boolean; dragSelect?: boolean; touch?: boolean; constraints?: boolean; cuts?: boolean; worldHidden?: boolean; /** Isolate has hidden bodies: its button is the way back (`dec_feature_assembly_aids`) */ isolated?: boolean; /** the exploded view is on: its button is the way back */ exploded?: boolean } = { wireframe: false, tape: false, section: false }): AppState["menu"] {
   const sc = sceneOf(session);
   const sel = selectionOf(session);
   const leaf = new Map<string, MenuItem>(LEAVES.map((r) => {
@@ -352,6 +352,7 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
       { id: "view:eye", label: "Cross section", icon: "section", enabled: true, why: null },
       { id: "normalTo", label: "Normal to", icon: "normalTo", enabled: true, why: null },
       { id: "view:wireframe", label: view.wireframe ? "Solid" : "Wireframe", icon: "wireframe", enabled: true, why: null },
+      { id: "view:triangles", label: view.triangles ? "Hide triangles" : "Mesh triangles", icon: "triangles", enabled: true, why: null },
       category("colour", "Colour", "palette", [
         ...BODY_COLOURS.map((c) => ({ id: `colour:${c.id}`, label: c.label, icon: `c:${c.hex ?? "#" + HEX_USUAL}`, enabled: true, why: null })),
         // an own colour: with none made yet the chooser opens at once; with some, a ring of the latest and the button for a new one (`in_3040`)
@@ -1213,7 +1214,7 @@ export function doMenu(s: AppState, i: Extract<Intent, { type: "menu" }>, env: E
   const behind = !top || (topPart?.kind === "plane" && topPart.origin === "world");
   const under = !i.button && behind ? cutSurfaceRef(s) ?? top : top;
   const hit = !i.button && top && sceneOf(s.session).parts[top]?.origin !== "drawn" ? curveHit(sceneOf(s.session), top, projector(s.cam, env.w, env.h).ray(i.x, i.y)) : null; // (a right click on a curve: the ring's sketch goes on the plane square to it there, `in_2400`)
-  const menu = menuFor(s.session, i.x, i.y, !!s.repeat, under ?? undefined, { wireframe: s.wireframe, tape: s.tape, section: !!sectionNow(s), clip: !!s.clipboard?.length, dragSelect: s.dragSelect, touch: i.touch, constraints: s.showAllConstraints, cuts: s.showCuts, worldHidden: s.worldHidden, isolated: isolatedNow(s).length > 0, exploded: s.exploded !== null });
+  const menu = menuFor(s.session, i.x, i.y, !!s.repeat, under ?? undefined, { wireframe: s.wireframe, triangles: s.triangles, tape: s.tape, section: !!sectionNow(s), clip: !!s.clipboard?.length, dragSelect: s.dragSelect, touch: i.touch, constraints: s.showAllConstraints, cuts: s.showCuts, worldHidden: s.worldHidden, isolated: isolatedNow(s).length > 0, exploded: s.exploded !== null });
   return { ...s, menu: menu && hit ? { ...menu, curve: hit } : menu };
 }
 

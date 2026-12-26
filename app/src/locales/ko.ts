@@ -6982,4 +6982,7 @@ export const KO: Record<string, string> = {
   "the sculpted face in this step is damaged": "이 단계의 스컬프트 면이 손상되었습니다",
   "a face is sculpted on an exact body": "면 스컬프트는 정확한 바디에서 합니다",
   "Choose a group": "그룹 선택",
+  "Hide triangles": "삼각형 숨기기",
+  "Mesh triangles": "메시 삼각형",
+  "Sculpt opens when the model is worked out": "모델 계산이 끝나면 스컬프트가 열립니다",
 };

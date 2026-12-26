@@ -6982,4 +6982,7 @@ export const PL: Record<string, string> = {
   "the sculpted face in this step is damaged": "modelowana ściana w tym kroku jest uszkodzona",
   "a face is sculpted on an exact body": "ścianę modeluje się na dokładnej bryle",
   "Choose a group": "Wybierz grupę",
+  "Hide triangles": "Ukryj trójkąty",
+  "Mesh triangles": "Trójkąty siatki",
+  "Sculpt opens when the model is worked out": "Modelowanie otworzy się po przeliczeniu modelu",
 };

@@ -6982,4 +6982,7 @@ export const ID: Record<string, string> = {
   "the sculpted face in this step is damaged": "muka pahatan di langkah ini rusak",
   "a face is sculpted on an exact body": "muka dipahat pada benda eksak",
   "Choose a group": "Pilih grup",
+  "Hide triangles": "Sembunyikan segitiga",
+  "Mesh triangles": "Segitiga mesh",
+  "Sculpt opens when the model is worked out": "Pahat terbuka setelah model selesai dihitung",
 };

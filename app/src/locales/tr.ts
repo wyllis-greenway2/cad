@@ -6982,4 +6982,7 @@ export const TR: Record<string, string> = {
   "the sculpted face in this step is damaged": "bu adımdaki şekillendirilmiş yüz bozuk",
   "a face is sculpted on an exact body": "yüz, kesin bir gövdede şekillendirilir",
   "Choose a group": "Bir grup seçin",
+  "Hide triangles": "Üçgenleri gizle",
+  "Mesh triangles": "Ağ üçgenleri",
+  "Sculpt opens when the model is worked out": "Şekillendirme, model hesaplanınca açılır",
 };
