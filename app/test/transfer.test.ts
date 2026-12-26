@@ -186,8 +186,8 @@ test("what the import asks depends on the kind of file: units only where they ar
   assert.deepEqual(ids("a.step"), ["file", "units", "scale", "place"], "a STEP asks its units too, defaulting to what the file says");
   assert.equal(importDialog("a.step", IMPORT_DEFAULTS).fields.find((f) => f.id === "units")!.choices![0]!.value, "file");
   assert.deepEqual(ids("a.igs"), ["file", "units", "scale", "place"]);
-  assert.deepEqual(ids("a.stl"), ["file", "units", "scale", "place", "repair", "reduce"]);
-  assert.deepEqual(ids("a.3mf"), ["file", "units", "scale", "place", "repair", "reduce"]);
+  assert.deepEqual(ids("a.stl"), ["file", "units", "scale", "place", "as", "repair", "reduce"]);
+  assert.deepEqual(ids("a.3mf"), ["file", "units", "scale", "place", "as", "repair", "reduce"]);
   assert.deepEqual(ids("a.svg"), ["file", "units", "scale", "place", "plane"]);
   assert.deepEqual(ids("a.dxf"), ["file", "units", "scale", "place", "plane"]);
   const stl = importDialog("a.stl", IMPORT_DEFAULTS).fields.find((f) => f.id === "units")!;

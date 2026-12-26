@@ -57,12 +57,12 @@ test("holes: with Repair off the same file is refused as open, and a hole bigger
 });
 
 test("reduce: a sphere of 20,480 triangles (trimesh) comes in reduced to fit, within 1 % of its volume, with the reduction said; with Reduce off it is refused and told how", async () => {
-  const r = await importAny(createSession(kernel), "ico.stl", fixture("trimesh-ico-20480.stl"));
+  const r = await importAny(createSession(kernel), "ico.stl", fixture("trimesh-ico-20480.stl"), { ...IMPORT_DEFAULTS, as: "solid" }); // (on Auto a mesh this large is a mesh body, `dec_mesh_bodies`)
   assert.ok(r.ok, r.ok ? "" : r.error);
   assert.match(r.message, /reduced from 20,480 to \d[\d,]* triangles/);
   assert.ok(faces(r.session) <= 6000, `${faces(r.session)} faces`);
   assert.ok(Math.abs(volume(r.session) - 113036.17) / 113036.17 < 0.01, `${volume(r.session)} against trimesh's 113036`);
-  const off = await importAny(createSession(kernel), "ico.stl", fixture("trimesh-ico-20480.stl"), { ...IMPORT_DEFAULTS, reduce: false });
+  const off = await importAny(createSession(kernel), "ico.stl", fixture("trimesh-ico-20480.stl"), { ...IMPORT_DEFAULTS, as: "solid", reduce: false });
   assert.ok(!off.ok);
   assert.match(off.error, /Reduce big meshes/);
 });
@@ -95,7 +95,7 @@ test("the import dialog offers Repair and Reduce for a mesh, and not for a drawi
 // (`in_3488`: the original of a reduced mesh is kept and written by a mesh export while the body is still the reduced copy)
 test("reduce: the export has the original triangles until a step changes the body, and says when it does not", async () => {
   const src = fixture("trimesh-ico-20480.stl");
-  const r = await importAny(createSession(kernel), "ball.stl", src);
+  const r = await importAny(createSession(kernel), "ball.stl", src, { ...IMPORT_DEFAULTS, as: "solid" });
   assert.ok(r.ok, r.ok ? "" : r.error);
   if (!r.ok) return;
   assert.match(r.message, /The original is kept/);
