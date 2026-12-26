@@ -15691,3 +15691,8 @@ Answering "Should Connect size connectors from the wall thickness automatically?
 (With two screenshots and the saved model.) Speed, and pushing a round slashed face (`dec_slash`).
 
 > Run a slash check please. I already did and found a few things. It is a really cool tool thank you! But it is a bit slow, can we make it faster? Also if you pull the surfaces that are cylindrical, it sometimes makes full cylinders? is this normal? Maybe we just have it adjust the original slash plane position? see the file with undo ctrl z you'll see some made full cylinders and some didn't.
+
+## in_3700 — 2026-12-26 — approval
+Answering "Should picking two faces show a suggested connector straight away, or ask for the type first?" (`dec_connect_tool`).
+
+> Preview a lip at once
