@@ -78,3 +78,7 @@ In the AI's order: (1) printer-calibrated fits, applied at export with the model
 ## How close `app/` is to "rules that stay true" (`in_3442`; read, not run; not decided)
 
 Largely there for motion clearance: hard bodies with one model-wide clearance are re-checked after every replay, a warning only (`dec_hard_bodies`); motion and contact step through poses; wall thickness and clearance can be measured. The human's idea: a ghost shape of a part's whole motion as the constraint. Not found: a swept-motion shape, a saved list of rules, a clearance per pair, checking across parameter values.
+
+## Newer (`in_3631`, 2026-12-26)
+
+`competitor_analysis.md` has vendor pages read directly. The Shapr3D price and "no hobbyist tier" above are out of date.

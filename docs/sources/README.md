@@ -564,3 +564,10 @@ All `searched`; pages not opened. 245 addresses, one per row of `niche_pain.md`,
 |---|---|---|---|---|
 | Smithsonian 3D API (https://3d-api.si.edu), "Rutherford B. Hayes" plaster bust, `...-150k-4096-obj.zip` and `...-full_resolution-obj.zip`, 2026-12-25 | downloaded, not kept | CC0 (as Wikimedia Commons labels its copy of the same Smithsonian bust) | the mesh-body test on a real scan | `prototypes/carved-box/README.md` |
 | Wikimedia Commons file search for bust scans (commons.wikimedia.org API), 2026-12-25 | searched | each file its own | finding scans; the downloads were refused (too many requests) | `prototypes/carved-box/README.md` |
+
+## Competitor analysis (`in_3631`, 2026-12-26)
+
+| Source | Status | Used for | Recorded in |
+|---|---|---|---|
+| onshape.com (pricing, terms of use); shapr3d.com (pricing, terms); 3ds.com/store/faq/makers; plasticity.xyz/buy; wiki.freecad.org/License; openscad.org/about.html; shapediver.com/pricing; apps.shopify.com/shapediver-3d-configurators; configurator.tech (pricing, 3D printing page); gokickflip.com/pricing; printago.io (parametric parts, pricing); pressprintlab.com (page description); help.etsy.com/hc/en-us/articles/360024112614 | read | prices, selling terms, configurator rivals | `competitor_analysis.md` |
+| autodesk.com, tinkercad.com/terms, alibre.com, makerworld.com, etsy.com/legal/creativity (all refused the fetch); zakeke.com comparison page; thingiverse.com; community.etsy.com, forum.bambulab.com threads | searched | the same, not verified | `competitor_analysis.md` |

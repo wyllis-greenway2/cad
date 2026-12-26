@@ -11571,3 +11571,7 @@ The file doctor's button and offer on mesh bodies up to 12,000 triangles (`in_36
 ## Handoff 3182 — 2026-12-26
 
 `in_3628` (`dec_sculpt`, `q_organic_shapes`): much stronger Smooth brush (3 to 15 passes a touch by Strength). No key bindings, by their choice. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.
+
+## Handoff 3183 — 2026-12-26
+
+`in_3629` to `in_3631`: competitor analysis in `docs/business/competitor_analysis.md`. Twenty vendor and Etsy hosts were added to the `cad` environment's allowed list, with the human's approval (removal offered, not asked for). Next: interview sellers, or the human checks the pages that refused fetches. Run: `check_docs` only.

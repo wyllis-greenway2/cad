@@ -1,0 +1,60 @@
+# Competitor analysis (`in_3631`, 2026-12-26)
+
+**Research, not decisions.** Builds on `market_research.md`. **"Read"** means the vendor's page was fetched and read on 2026-12-26; **"searched"** means only a search summary was seen (not a source for a number until read). Prices exclude tax and change often.
+
+## The short answer
+
+- **Selling on a free tier is ruled out** at Onshape and Shapr3D (read) and, searched only, at Fusion.
+- **It is not ruled out elsewhere.** FreeCAD is free for commercial use. SolidWorks Makers is $48 a year and allows selling up to $2,000 a year. Plasticity is $175 once with commercial use. So "commercial use allowed" at $49 a year does not stand out alone.
+- **The customer page already exists** at the higher end (ShapeDiver, Configurator.Tech). No cheap self-serve tool was found that does all of it for a small seller. Not found is not proof of a gap.
+- **Name-text personalising is already cheap** (PressPrint Lab, Printago, free customizers). A customer page has to do more than put a name on a part.
+
+## CAD programs
+
+| Program | Price | May you sell what you make? | Limits that matter | Seen |
+|---|---|---|---|---|
+| Fusion, personal | Free; paid about $680 a year | No: non-commercial, under $1,000 revenue a year | 10 editable documents; becomes "Fusion Starter" on 2027-01-28 | searched |
+| Onshape | $0; $1,500; $2,500 per user a year | Free: no | Free documents are public, and others get a licence to copy and **sell** them (documents from 2018-08-07) | read |
+| Shapr3D | $0; Solo $199.99; Studio $449.99 per editor, a year | Free: no | Free: 2 projects, basic 3MF and STL only | read |
+| SolidWorks Makers | $48 a year or $15 a month | Yes, up to $2,000 a year | Watermarked files open only in Makers; Windows | read |
+| Plasticity | Indie $175, Studio $299, once | Yes on both; not in the 30-day trial | The page disagrees with itself on Indie STEP export | read |
+| FreeCAD | Free | Yes | None on licence; hard to learn (earlier research) | read |
+| OpenSCAD | Free (GPL) | Not stated on the page read | Models are written as code | read (partly) |
+| Tinkercad | Free | Unclear | Beginner tool | searched |
+| Alibre Atom3D | About $199 once | Unclear | Windows | searched |
+
+**Printer fit:** no built-in printer-calibrated fit was seen in the pages read. They were pricing and licence pages, so this says little.
+
+Sources: https://www.onshape.com/en/pricing, https://www.onshape.com/en/legal/terms-of-use, https://www.shapr3d.com/pricing, https://www.shapr3d.com/terms-and-conditions, https://www.3ds.com/store/faq/makers, https://www.plasticity.xyz/buy, https://wiki.freecad.org/License, https://openscad.org/about.html
+
+## The customer page: who already does it
+
+| Tool | What it does | Price | Gap against the draft plan | Seen |
+|---|---|---|---|---|
+| ShapeDiver | Buyer configurator from Grasshopper models; price and production files per order | from €199 a month billed yearly; Shopify plug-in €199 more; WooCommerce free | Price; needs Grasshopper | read |
+| Configurator.Tech | Buyer configurator with live price; STL and STEP | $800 or $8,800 setup, $99 a month minimum, 0.9 to 1.9% of orders | Price; a setup project | read |
+| Kickflip | Shop product customiser with live price | $59 a month plus up to 1.95% | No 3D mesh output mentioned | read |
+| Zakeke | 2D and 3D personaliser | about $70 to $300 a month plus a share | 3D print file not shown | searched |
+| Printago | Order text fills an OpenSCAD, CadQuery or build123d model, then prints | first slot free, then from about $3.67 a slot a month | No buyer page of its own; models are code | read |
+| PressPrint Lab | Seller types a name, gets an STL from its model library | from $8 a month | No buyer page; its models | read (page description only) |
+| MakerWorld and Thingiverse customizers | Free customizer on a model site | free | Not in the seller's shop; no price | searched |
+
+Sources: https://shapediver.com/pricing, https://apps.shopify.com/shapediver-3d-configurators, https://configurator.tech/pricing-page/, https://gokickflip.com/pricing, https://printago.io/features/parametric-parts, https://printago.io/pricing, https://pressprintlab.com/, https://www.zakeke.com/comparisons/kickflip-vs-zakeke/
+
+## What sellers say (searched only)
+
+- **For:** Etsy's rules push sellers toward their own designs; licence terms (non-commercial files, lapsing memberships) are the most common complaint found.
+- **Against:** no seller was found complaining that fit differs between printers, or that CAD blocks custom orders. Free name-keychain generators are plentiful.
+- **Etsy's rule:** the help page read says 3D printed items must be produced with such tools and that reselling is listing an item you were not involved in designing or making (https://help.etsy.com/hc/en-us/articles/360024112614). The stricter "seller's original design" wording is on https://www.etsy.com/legal/creativity/, which refused the fetch: **open it in a browser before quoting it.**
+- **Where to find sellers to interview** (check each one's rules first): https://community.etsy.com/, https://forum.bambulab.com/, https://forum.prusa3d.com/, print-farm Discords.
+
+## What this means (the AI's reading, not decided)
+
+1. **Against CAD programs**, the case is the combination: easy to learn, commercial use with no revenue cap, private files, full export, a low price. Each alone is offered by someone.
+2. **Against configurators**, the possible opening is self-serve and flat-priced: your own model in, a buyer page, a live price and a print file on the order, without Grasshopper, code or a setup fee. The draft plan's guess of $15 to $30 a month sits well under the full tools.
+3. **The biggest unknown is demand**, which more searching will not settle. Ask sellers.
+
+## To correct or re-check
+
+- `market_research.md` and `dec_positioning_and_market` say Shapr3D has no hobbyist tier and give about $299 a year for Pro. The page read now shows Solo at $199.99 and no Pro plan. The accepted entry was not edited.
+- Autodesk, Tinkercad and Alibre refused automated reads (access denied or a bot check), as did MakerWorld. Check them in a browser.

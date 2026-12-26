@@ -15350,3 +15350,18 @@ After the question about what more would smooth sculpting (`dec_sculpt`, `q_orga
 Answering "Should I build the Shift smoothing and the stronger Smooth brush?" (`dec_sculpt`, `q_organic_shapes`).
 
 > well lets not do key bindings yet, we will consider that later, for now lets just make a much stronger smooth brush
+
+## in_3629 — 2026-12-26 — directive
+Market research.
+
+> Can you help me with market research for my product? The latest work is in claude/exciting-ptolemy-rdfums, can we work on that branch? There is already some market research completed there and I want to build off that
+
+## in_3630 — 2026-12-26 — directive
+Which branch to work on.
+
+> Actually sorry, lets work on our own branch, but we just get the latest from this branch
+
+## in_3631 — 2026-12-26 — directive
+After the offer to check the seller pitch or study competitors (`docs/business/competitor_analysis.md`).
+
+> HELP me analyse the competitors by those

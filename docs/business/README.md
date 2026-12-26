@@ -7,6 +7,7 @@
 | `marketing_plan.md` | Draft position, first audience, launch steps, later ideas. The newest summary |
 | `customize_and_quote.md` | Sketch of the customer customization page with live price |
 | `idea_list.md` | Ideas, the human's and the AI's |
+| `competitor_analysis.md` | Competing CAD programs and customizer tools, with what was read on the vendor's page (newest) |
 | `market_research.md` | CAD programs, prices, pain points |
 | `niches.md`, `niches_global.md` | The niche groups searched (with `idea_list.md`, 229 rows) |
 | `niche_scores.md`, `niche_value.py` | Niches by reusable tool and guessed yearly value |
