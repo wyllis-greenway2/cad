@@ -3,7 +3,7 @@ import { defineConfig } from "vite";
 import type { Plugin } from "vite";
 import { execSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { basename, resolve } from "node:path";
 import { cssVariables } from "./src/shared/style.ts";
@@ -86,8 +86,37 @@ const compressedKernel = (): Plugin => ({
     });
   },
 });
+/**
+ * A trial (`q_photo_to_cad`): `scan-video.html` picks frames from a video on a phone and sends them here, and they are saved in `scans/` beside
+ * `app/` (not kept in git). Only the dev server has this. It is open to whoever can reach the server (with `LAN=1`, the same network), so it
+ * writes only these names, under that folder, up to a size. The content type it asks for keeps other sites' pages from sending without leave.
+ */
+const scanFrames = (): Plugin => ({
+  name: "scan-frames",
+  apply: "serve",
+  configureServer(server) {
+    server.middlewares.use("/__scan", (req, res) => {
+      const answer = (status: number): void => { res.writeHead(status); res.end(); };
+      const named = /^\/(\d{8}-\d{6})\/(f\d{3}\.jpg|scan\.json)$/.exec(req.url ?? "");
+      const type = named?.[2] === "scan.json" ? "application/json" : "image/jpeg";
+      if (req.method !== "PUT" || !named || req.headers["content-type"] !== type) return answer(400);
+      const parts: Buffer[] = [];
+      let size = 0;
+      req.on("data", (part: Buffer) => { size += part.length; if (size <= 8e6) parts.push(part); });
+      req.on("end", () => {
+        if (size > 8e6) return answer(413);
+        try {
+          const folder = resolve(server.config.root, "..", "scans", named[1]!);
+          mkdirSync(folder, { recursive: true });
+          writeFileSync(resolve(folder, named[2]!), Buffer.concat(parts));
+          answer(204);
+        } catch (e) { console.error(e); answer(500); }
+      });
+    });
+  },
+});
 export default defineConfig({
   optimizeDeps: { exclude: ["harfbuzzjs"] }, // (it finds its WebAssembly beside its own file, which the bundler's packing of a dependency would move)
-  plugins: [earlyKernel(), styleVariables(), compressedKernel()],
+  plugins: [earlyKernel(), styleVariables(), compressedKernel(), scanFrames()],
   define: { __KERNEL__: JSON.stringify(kernelStamp()), __ENGINE__: JSON.stringify(engineStamp()), __BUILD__: JSON.stringify(`${git("git rev-parse --short HEAD")} ${git("git log -1 --format=%cd --date=format:%m-%d_%H:%M")}`) },
 });

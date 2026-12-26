@@ -4,12 +4,13 @@
 
 export type Point = [number, number, number];
 export type Brush = "add" | "sub" | "smooth" | "flat";
-export type Detail = "coarse" | "medium" | "fine";
+/** The brush's radius over the finest edge of the triangles it makes: more is finer. */
+export type Detail = number;
 
 /** The most triangles a sculpted body keeps. */
 export const MAX_SCULPT_TRIANGLES = 500_000;
-/** Per detail setting: the brush radius over this is the finest edge, never under `floor` mm. */
-export const DETAIL: Record<Detail, { over: number; floor: number }> = { coarse: { over: 6, floor: 0.5 }, medium: { over: 10, floor: 0.25 }, fine: { over: 15, floor: 0.2 } };
+/** No edge is made finer than this, mm, however small the brush. */
+const FINEST = 0.05;
 
 /** What a stroke changed, as it was before. */
 interface Journal { P: Map<number, Point>; V: Map<number, number[]>; T: Map<number, Point>; nV: number; nT: number; freeV: number[]; freeT: number[]; live: number }
@@ -22,13 +23,21 @@ export interface SculptMesh {
   journal: Journal | null;
   /** the last dab wanted more triangles than the cap allows */
   capped: boolean;
-  /** how high this stroke has already raised (or sunk) each corner: a stroke builds to one height however often it passes, and the next stroke lays another layer */
-  laid?: Map<number, number>;
-  /** the corners this stroke pushed, to be polished when it ends */
-  touched?: Set<number>;
+  /** what the add or remove stroke being made lays down (nothing for the other brushes) */
+  laying?: Laying;
+  /** the corners the smooth stroke being made has been over, and the edge length it is to leave them with */
+  smoothed?: { of: Set<number>; size: number };
   /** for the sheet of a face: the way out of the face */
   up?: Point;
 }
+
+/** Where a corner stood when the stroke first reached it, its way out from there, and how high the stroke has raised (or sunk) it. */
+interface Laid { at: Point; way: Point; h: number }
+/**
+ * An add or remove stroke. A corner's place is worked out from where the stroke found it and how near the brush has gone by, never from where the last touch left it, so the single touches leave no marks. A stroke builds
+ * to one height however often it passes, and the next stroke lays another layer.
+ */
+interface Laying { of: Map<number, Laid>; routes: Point[][]; radius: number; top: number; sign: number; size: number }
 
 export function sculptMesh(vertices: ArrayLike<number>, triangles: ArrayLike<number>): SculptMesh {
   const m: SculptMesh = { P: [], T: [], vt: [], freeV: [], freeT: [], live: 0, journal: null, capped: false };
@@ -81,19 +90,28 @@ function addVert(m: SculptMesh, p: Point): number {
 }
 
 export function beginStroke(m: SculptMesh): void {
-  m.touched = new Set();
-  m.laid = new Map();
+  m.laying = undefined;
+  m.smoothed = undefined;
   m.journal = { P: new Map(), V: new Map(), T: new Map(), nV: m.vt.length, nT: m.T.length / 3, freeV: m.freeV.slice(), freeT: m.freeT.slice(), live: m.live };
 }
-export function endStroke(m: SculptMesh): Journal | null { const j = m.journal; m.journal = null; return j; }
+export function endStroke(m: SculptMesh): Journal | null { const j = m.journal; m.journal = null; m.laying = undefined; m.smoothed = undefined; return j; }
 export type Stroke = Journal;
-export function undoStroke(m: SculptMesh, j: Stroke): void {
+/** Takes a stroke back; the answer takes that back again (Redo). */
+export function undoStroke(m: SculptMesh, j: Stroke): Stroke {
   m.journal = null;
+  const back: Stroke = { P: new Map(), V: new Map(), T: new Map(), nV: m.vt.length, nT: m.T.length / 3, freeV: m.freeV.slice(), freeT: m.freeT.slice(), live: m.live };
+  const corner = (v: number): void => { if (v < back.nV) { back.V.set(v, m.vt[v]!.slice()); back.P.set(v, [m.P[3 * v]!, m.P[3 * v + 1]!, m.P[3 * v + 2]!]); } };
+  const tri = (t: number): void => { if (t < back.nT) back.T.set(t, [m.T[3 * t]!, m.T[3 * t + 1]!, m.T[3 * t + 2]!]); };
+  for (const v of j.V.keys()) corner(v);
+  for (let v = j.nV; v < back.nV; v++) corner(v);
+  for (const t of j.T.keys()) tri(t);
+  for (let t = j.nT; t < back.nT; t++) tri(t);
   m.vt.length = j.nV; m.P.length = 3 * j.nV; m.T.length = 3 * j.nT;
-  for (const [v, list] of j.V) m.vt[v] = list;
+  for (const [v, list] of j.V) m.vt[v] = list.slice();
   for (const [v, p] of j.P) { m.P[3 * v] = p[0]; m.P[3 * v + 1] = p[1]; m.P[3 * v + 2] = p[2]; }
   for (const [t, c] of j.T) { m.T[3 * t] = c[0]; m.T[3 * t + 1] = c[1]; m.T[3 * t + 2] = c[2]; }
-  m.freeV = j.freeV; m.freeT = j.freeT; m.live = j.live; m.capped = false;
+  m.freeV = j.freeV.slice(); m.freeT = j.freeT.slice(); m.live = j.live; m.capped = false;
+  return back;
 }
 
 // ---------- reading ----------
@@ -173,12 +191,21 @@ function reached(m: SculptMesh, c: Point, r: number): Set<number> {
 }
 
 // ---------- splitting, turning, joining ----------
+/** A corner made halfway between two (`p` and `q` are where they are now) started halfway between where they started. */
+function blend(m: SculptMesh, v: number, a: number, b: number, p: Point, q: Point): void {
+  const of = m.laying?.of;
+  if (!of) return;
+  const x = of.get(a), y = of.get(b);
+  if (!x && !y) return void of.delete(v);
+  const from = x?.at ?? p, to = y?.at ?? q, one = x?.way ?? y!.way, two = y?.way ?? x!.way;
+  of.set(v, { at: [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2, (from[2] + to[2]) / 2], way: unit([one[0] + two[0], one[1] + two[1], one[2] + two[2]]), h: ((x?.h ?? 0) + (y?.h ?? 0)) / 2 });
+}
 function splitEdge(m: SculptMesh, a: number, b: number): { v: number; made: number[] } | null {
   const both = m.vt[a]!.filter((t) => m.vt[b]!.includes(t));
   if (both.length !== 2 && !(m.up && both.length === 1)) return null;
   const p = pos(m, a), q = pos(m, b);
   const v = addVert(m, [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2]);
-  m.laid?.set(v, ((m.laid.get(a) ?? 0) + (m.laid.get(b) ?? 0)) / 2);
+  blend(m, v, a, b, p, q);
   const made: number[] = [];
   for (const t of both) {
     const c = corners(m, t);
@@ -211,8 +238,8 @@ export function evenOut(m: SculptMesh, longest: number, cap = 200_000): void {
   }
 }
 
-/** Turn an edge between two triangles that lie nearly flat, where the other diagonal makes better shaped ones. */
-function flip(m: SculptMesh, a: number, b: number): number[] {
+/** Turn an edge between two triangles that lie nearly flat, where the other diagonal makes better shaped ones, or where `wanted` (given the two far corners) says so. */
+function flip(m: SculptMesh, a: number, b: number, wanted?: (c: number, d: number) => boolean): number[] {
   const both = m.vt[a]!.filter((t) => m.vt[b]!.includes(t));
   if (both.length !== 2 || m.vt[a]!.length <= 3 || m.vt[b]!.length <= 3) return [];
   // (`first` is the one that goes a -> b)
@@ -223,7 +250,7 @@ function flip(m: SculptMesh, a: number, b: number): number[] {
   const n1 = triNormal(m, first), n2 = triNormal(m, second);
   if (dot(n1, n2) < NEARLY_FLAT) return [];
   const angle = (at: number): number => { const u = unit(sub(pos(m, a), pos(m, at))), w = unit(sub(pos(m, b), pos(m, at))); return Math.acos(Math.max(-1, Math.min(1, dot(u, w)))); };
-  if (angle(c) + angle(d) <= Math.PI + 0.02) return [];
+  if (!wanted?.(c, d) && angle(c) + angle(d) <= Math.PI + 0.02) return [];
   const faces = (x: number, y: number, z: number): boolean => dot(unit(cross(sub(pos(m, y), pos(m, x)), sub(pos(m, z), pos(m, x)))), n1) > NEARLY_FLAT;
   if (!faces(a, d, c) || !faces(d, b, c)) return [];
   dropTri(m, first); dropTri(m, second);
@@ -245,7 +272,7 @@ function join(m: SculptMesh, a: number, b: number, longest: number): boolean {
     if (dot(triNormal(m, t), after) < 0.3 || (m.up && dot(after, m.up) <= 1e-3)) return false;
   }
   for (const t of both) dropTri(m, t);
-  m.laid?.set(a, ((m.laid.get(a) ?? 0) + (m.laid.get(b) ?? 0)) / 2);
+  blend(m, a, a, b, p, q);
   for (const t of m.vt[b]!.slice()) {
     const c = corners(m, t).map((u) => (u === b ? a : u)) as Point;
     dropTri(m, t);
@@ -328,38 +355,13 @@ function relax(m: SculptMesh, verts: readonly number[], share: number): void {
   }
 }
 
-/** Take the small bumps out of what was just pushed, without flattening its shape: a step toward the neighbours and a slightly longer one back (Taubin). On a face's sheet only the height moves. */
-function even(m: SculptMesh, verts: readonly number[], weight: readonly number[], times: number): void {
-  for (let pass = 0; pass < 2 * times; pass++) {
-    const k = pass % 2 ? -0.63 : 0.6;
-    const next = verts.map((v, i) => {
-      const p = pos(m, v);
-      const around = neighbours(m, v), d: Point = [-p[0], -p[1], -p[2]];
-      for (const u of around) { d[0] += m.P[3 * u]! / around.length; d[1] += m.P[3 * u + 1]! / around.length; d[2] += m.P[3 * u + 2]! / around.length; }
-      const s = k * Math.min(1, 2.5 * weight[i]!), up = m.up, along = up ? dot(d, up) : 0;
-      return (up ? [p[0] + up[0] * along * s, p[1] + up[1] * along * s, p[2] + up[2] * along * s] : [p[0] + d[0] * s, p[1] + d[1] * s, p[2] + d[2] * s]) as Point;
-    });
-    verts.forEach((v, i) => put(m, v, ...next[i]!));
-  }
-}
-
-/** Each corner drawn toward the middle of its neighbours by `share` of its weight: what takes out the grain. */
-function soften(m: SculptMesh, verts: readonly number[], weight: readonly number[], share: number): void {
-  const next = verts.map((v, i) => {
-    const p = pos(m, v), around = neighbours(m, v), d: Point = [-p[0], -p[1], -p[2]];
-    for (const u of around) { d[0] += m.P[3 * u]! / around.length; d[1] += m.P[3 * u + 1]! / around.length; d[2] += m.P[3 * u + 2]! / around.length; }
-    const s = share * weight[i]!, up = m.up, along = up ? dot(d, up) : 0;
-    return (up ? [p[0] + up[0] * along * s, p[1] + up[1] * along * s, p[2] + up[2] * along * s] : [p[0] + d[0] * s, p[1] + d[1] * s, p[2] + d[2] * s]) as Point;
-  });
-  verts.forEach((v, i) => put(m, v, ...next[i]!));
-}
-
 /**
- * Each corner drawn toward one gentle curve laid through all of them: bumps wider than the neighbours' averaging reaches go, and the surface keeps its overall bend, so no flat place is made. Where the surface under the
- * brush turns too far to be one curve (round a sharp edge) nothing is done.
+ * Each corner drawn toward one gentle surface laid through all of them: bumps wider than the neighbours' averaging reaches go, and the surface keeps its overall bend, so no flat place is made. The surface may bend
+ * both ways (cubic): where a raised stroke runs beside a sunk one, a surface with one bend only pressed a corner into them. Where the surface under the brush turns too far to be one surface (round a sharp edge) nothing
+ * is done.
  */
 function fair(m: SculptMesh, verts: readonly number[], weight: readonly number[]): void {
-  if (verts.length < 12) return;
+  if (verts.length < 20) return;
   const normals = verts.map((v) => vertNormal(m, v)), mid: Point = [0, 0, 0], sum: Point = [0, 0, 0];
   let total = 0;
   verts.forEach((v, i) => { const p = pos(m, v), w = weight[i]!; for (let k = 0; k < 3; k++) { mid[k]! += p[k]! * w; sum[k]! += normals[i]![k]! * w; } total += w; });
@@ -368,18 +370,18 @@ function fair(m: SculptMesh, verts: readonly number[], weight: readonly number[]
   const u = unit(cross(Math.abs(n[2]) < 0.9 ? [0, 0, 1] : [0, 1, 0], n)), v = cross(n, u);
   const use = normals.map((x, i) => weight[i]! > 0 && dot(x, n) > 0.55);
   if (use.filter(Boolean).length < 0.8 * verts.length) return;
-  const rows = verts.map((c) => { const d = sub(pos(m, c), at), a = dot(d, u), b = dot(d, v); return { term: [1, a, b, a * a, a * b, b * b], h: dot(d, n) }; });
-  // (the best curve h = c0 + c1 a + c2 b + c3 a² + c4 ab + c5 b², by least squares)
-  const A = Array.from({ length: 6 }, () => new Array<number>(7).fill(0));
-  rows.forEach((r, i) => { if (!use[i]) return; for (let x = 0; x < 6; x++) { for (let y = 0; y < 6; y++) A[x]![y]! += weight[i]! * r.term[x]! * r.term[y]!; A[x]![6]! += weight[i]! * r.term[x]! * r.h; } });
-  for (let x = 0; x < 6; x++) {
+  const rows = verts.map((c) => { const d = sub(pos(m, c), at), a = dot(d, u), b = dot(d, v); return { term: [1, a, b, a * a, a * b, b * b, a * a * a, a * a * b, a * b * b, b * b * b], h: dot(d, n) }; });
+  // (the best h = a sum of the ten terms of a and b up to the third power, by least squares)
+  const A = Array.from({ length: 10 }, () => new Array<number>(11).fill(0));
+  rows.forEach((r, i) => { if (!use[i]) return; for (let x = 0; x < 10; x++) { for (let y = 0; y < 10; y++) A[x]![y]! += weight[i]! * r.term[x]! * r.term[y]!; A[x]![10]! += weight[i]! * r.term[x]! * r.h; } });
+  for (let x = 0; x < 10; x++) {
     let best = x;
-    for (let y = x + 1; y < 6; y++) if (Math.abs(A[y]![x]!) > Math.abs(A[best]![x]!)) best = y;
+    for (let y = x + 1; y < 10; y++) if (Math.abs(A[y]![x]!) > Math.abs(A[best]![x]!)) best = y;
     [A[x], A[best]] = [A[best]!, A[x]!];
     if (Math.abs(A[x]![x]!) < 1e-12) return;
-    for (let y = 0; y < 6; y++) if (y !== x) { const f = A[y]![x]! / A[x]![x]!; for (let k = x; k < 7; k++) A[y]![k]! -= f * A[x]![k]!; }
+    for (let y = 0; y < 10; y++) if (y !== x) { const f = A[y]![x]! / A[x]![x]!; for (let k = x; k < 11; k++) A[y]![k]! -= f * A[x]![k]!; }
   }
-  const curve = A.map((row, x) => row[6]! / row[x]!);
+  const curve = A.map((row, x) => row[10]! / row[x]!);
   verts.forEach((c, i) => {
     if (!use[i]) return;
     const by = weight[i]! * (rows[i]!.term.reduce((a, t, k) => a + t * curve[k]!, 0) - rows[i]!.h), p = pos(m, c);
@@ -387,20 +389,111 @@ function fair(m: SculptMesh, verts: readonly number[], weight: readonly number[]
   });
 }
 
-/** The way out at each corner, averaged with its neighbours' a few times over: round an edge it turns gradually, and a small bump does not point its own way and grow. */
+/** The way out at each corner, on the surface as the stroke found it, averaged with its neighbours' a few times over: round an edge it turns gradually, and a small bump does not point its own way and grow. */
 function ways(m: SculptMesh, verts: readonly number[]): Point[] {
-  let at = new Map(verts.map((v) => [v, vertNormal(m, v)]));
+  const found = (v: number): Point => m.laying?.of.get(v)?.at ?? pos(m, v);
+  const normal = (v: number): Point => {
+    const n: Point = [0, 0, 0];
+    for (const t of m.vt[v]!) {
+      const [a, b, c] = corners(m, t).map(found) as [Point, Point, Point];
+      const x = cross(sub(b, a), sub(c, a));
+      n[0] += x[0]; n[1] += x[1]; n[2] += x[2];
+    }
+    return unit(n);
+  };
+  let at = new Map(verts.map((v) => [v, normal(v)]));
   const around = new Map(verts.map((v) => [v, neighbours(m, v).filter((u) => at.has(u))]));
   for (let pass = 0; pass < 6; pass++) at = new Map(verts.map((v) => { const n = at.get(v)!; return [v, unit(around.get(v)!.reduce((a, u) => { const q = at.get(u)!; return [a[0] + q[0], a[1] + q[1], a[2] + q[2]] as Point; }, n))]; }));
   return verts.map((v) => at.get(v)!);
 }
 
-/** The end of a stroke: what it pushed is evened once more, all together, so the marks of the single touches do not show. */
+/** How much of a push reaches a point: all of it on the brush's path, none a radius away. */
+function dome(p: Point, a: Point, b: Point, radius: number): number {
+  const d = sub(b, a), s = Math.max(0, Math.min(1, dot(sub(p, a), d) / (dot(d, d) || 1)));
+  const t = length(sub(p, [a[0] + d[0] * s, a[1] + d[1] * s, a[2] + d[2] * s])) / radius;
+  return Math.max(0, 1 - t * t) ** 2; // (both slope and bend die away at the rim: a harder rim shows as a line)
+}
+
+/** The way the brush went with the hand's wobble taken out of it: the ends stay. */
+function steadied(route: Point[]): Point[] {
+  let at = route;
+  for (let pass = 0; pass < 6; pass++) at = at.map((p, i) => (i === 0 || i === at.length - 1 ? p : (p.map((x, k) => 0.5 * x + 0.25 * (at[i - 1]![k]! + at[i + 1]![k]!)) as Point)));
+  return at;
+}
+
+/**
+ * Make the triangles a stroke reached one size and one shape, as near as they can be: long edges are cut, short ones are drawn together, edges are turned until about six triangles meet at each corner, and each corner
+ * slides to the middle of its neighbours. A brush that lays soft forms is to leave no bunches of small triangles: they show as lumps. All of it is done to where the corners stood before the stroke, and every height is
+ * then taken from the brush's way again, so none of it can mark the shape.
+ */
+function remesh(m: SculptMesh, lay: Laying, height: (at: Point) => number): void {
+  const found = (v: number): Point => lay.of.get(v)?.at ?? pos(m, v);
+  const set = (v: number): void => {
+    const c = lay.of.get(v);
+    if (!c) return;
+    c.h = height(c.at);
+    const by = lay.sign * c.h;
+    put(m, v, c.at[0] + c.way[0] * by, c.at[1] + c.way[1] * by, c.at[2] + c.way[2] * by);
+  };
+  const inside = (): number[] => [...lay.of.keys()].filter((v) => m.vt[v]?.length && !rim(m, v));
+  const edges = (): [number, number][] => {
+    const out: [number, number][] = [];
+    for (const a of inside()) for (const b of neighbours(m, a)) if (lay.of.has(b) && a < b) out.push([a, b]);
+    return out;
+  };
+  const joined = (a: number, b: number): boolean => !!m.vt[a]!.length && !!m.vt[b]!.length && m.vt[a]!.some((t) => m.vt[b]!.includes(t));
+  const off = (v: number, more: number): number => (m.vt[v]!.length + more - 6) ** 2;
+  for (const v of inside()) set(v);
+  for (let pass = 0; pass < 10; pass++) {
+    if (pass < 7) {
+      // (the longest first, so that no long thin triangle is made on the way)
+      for (const [a, b] of edges().map(([a, b]) => [a, b, dist(m, a, b)] as const).filter((e) => e[2] > (lay.size * 4) / 3).sort((x, y) => y[2] - x[2])) {
+        if (m.live >= MAX_SCULPT_TRIANGLES || !joined(a, b)) continue;
+        const cut = splitEdge(m, a, b);
+        if (cut) set(cut.v);
+      }
+      for (const [a, b] of edges()) if (joined(a, b) && dist(m, a, b) < (lay.size * 4) / 5 && join(m, a, b, (lay.size * 4) / 3)) { lay.of.delete(b); set(a); }
+    }
+    for (const [a, b] of edges()) if (joined(a, b)) flip(m, a, b, (c, d) => off(a, -1) + off(b, -1) + off(c, 1) + off(d, 1) < off(a, 0) + off(b, 0) + off(c, 0) + off(d, 0) && dist(m, c, d) < 1.5 * dist(m, a, b));
+    const next = inside().map((v) => {
+      if (creased(m, v)) return null;
+      const around = neighbours(m, v), p = pos(m, v), n = vertNormal(m, v), mid: Point = [-p[0], -p[1], -p[2]];
+      for (const u of around) { const q = pos(m, u); mid[0] += q[0] / around.length; mid[1] += q[1] / around.length; mid[2] += q[2] / around.length; }
+      // (the slide is along the surface as it is, and is made where the corner stood: there it rises or falls with the bend, read from how high the neighbours stand for how far off they are)
+      const c = lay.of.get(v)!, out = dot(mid, n), along: Point = [mid[0] - out * n[0], mid[1] - out * n[1], mid[2] - out * n[2]];
+      const lift = dot(along, c.way), t: Point = [along[0] - lift * c.way[0], along[1] - lift * c.way[1], along[2] - lift * c.way[2]];
+      let high = 0, far = 0;
+      for (const u of around) { const e = sub(found(u), c.at), h = dot(e, c.way); high += h; far += dot(e, e) - h * h; }
+      const rise = far ? (0.25 * dot(t, t) * high) / far : 0;
+      return { v, at: [c.at[0] + 0.5 * t[0] + rise * c.way[0], c.at[1] + 0.5 * t[1] + rise * c.way[1], c.at[2] + 0.5 * t[2] + rise * c.way[2]] as Point };
+    });
+    for (const x of next) if (x) { lay.of.get(x.v)!.at = x.at; set(x.v); }
+  }
+}
+
+/** The end of a stroke: each corner it reached is laid again by the whole way the brush went, and the triangles there are made even. Nothing is averaged with its neighbours' heights: on uneven triangles that itself makes lumps. */
 export function polish(m: SculptMesh): void {
-  const verts = [...(m.touched ?? [])].filter((v) => m.vt[v]?.length && !rim(m, v));
-  m.touched = new Set();
-  if (!verts.length) return;
-  even(m, verts, verts.map(() => 0.4), 4);
+  let lay = m.laying;
+  const over = m.smoothed;
+  m.laying = m.smoothed = undefined;
+  if (!lay && !over) return;
+  lay ??= { of: new Map(), routes: [], radius: 1, top: 0, sign: 1, size: over!.size };
+  if (over) for (const v of over.of) if (m.vt[v]?.length && !lay.of.has(v)) lay.of.set(v, { at: pos(m, v), way: vertNormal(m, v), h: 0 });
+  // (the ways out are taken again for all of the stroke at once: taken touch by touch, each had only the neighbours the brush had reached by then)
+  if (!m.up && lay.routes.length) {
+    const all = [...lay.of.keys()].filter((v) => m.vt[v]?.length);
+    m.laying = lay;
+    const out = ways(m, all);
+    all.forEach((v, i) => { lay.of.get(v)!.way = out[i]!; });
+  }
+  const routes = lay.routes.map(steadied), { top, radius } = lay;
+  m.laying = lay; // (so that a corner made or merged here is given its place as one made by a touch is)
+  remesh(m, lay, (at) => {
+    let h = 0;
+    for (const route of routes) for (let i = 1; i < route.length; i++) h = Math.max(h, top * dome(at, route[i - 1]!, route[i]!, radius));
+    return h;
+  });
+  m.laying = undefined;
 }
 
 /** How far apart the touches of a stroke are, as a share of the brush's radius: by the way gone and not by the speed, so a slow drag piles up no higher than a quick one. */
@@ -408,17 +501,18 @@ export const DAB_SPACING = 0.2;
 
 /** One touch of a brush at `c`: `radius` in mm, `strength` 0 to 1. */
 export function dab(m: SculptMesh, brush: Brush, c: Point, radius: number, strength: number, detail: Detail, cap = MAX_SCULPT_TRIANGLES): void {
-  const { over, floor } = DETAIL[detail];
-  const fine = Math.max(floor, radius / over);
+  const fine = Math.max(FINEST, radius / detail);
   const near = fit(m, c, radius, fine, cap, brush === "add" || brush === "sub");
   const set = new Set<number>();
-  for (const t of near) for (const v of corners(m, t)) if (length(sub(pos(m, v), c)) < radius) set.add(v);
+  const pushing = brush === "add" || brush === "sub", sign = brush === "sub" ? -1 : 1;
+  for (const t of near) for (const v of corners(m, t)) if (length(sub(pos(m, v), c)) < radius * (pushing ? 1.3 : 1)) set.add(v);
   const verts = [...set].filter((v) => !rim(m, v));
   if (!verts.length) return;
-  const fall = verts.map((v) => { const t = length(sub(pos(m, v), c)) / radius; return Math.max(0, 1 - t * t) ** (brush === "add" || brush === "sub" ? 1.5 : 2); }); // (pushing: a rounder dome)
+  if (brush === "add" || brush === "sub") return lay(m, verts, c, radius, strength, sign, fine);
+  const fall = verts.map((v) => { const t = length(sub(pos(m, v), c)) / radius; return Math.max(0, 1 - t * t) ** 2; });
   if (brush === "smooth") {
-    // (each touch goes over its place many times, the more the stronger the brush, at full weight well out from the middle: a ripple goes in a stroke or two)
-    const around = verts.map((v) => neighbours(m, v)), share = fall.map((f) => Math.sqrt(f) * Math.min(0.7, 0.25 + strength));
+    // (each touch goes over its place many times, the more the stronger the brush: a ripple goes in a stroke or two. It fades out softly to the rim: full weight far out left a corner there)
+    const around = verts.map((v) => neighbours(m, v)), share = fall.map((f) => f * Math.min(0.7, 0.25 + strength));
     for (let pass = Math.round(3 + 12 * strength); pass > 0; pass--) {
       const next = verts.map((v, i) => {
         const p = pos(m, v), near = around[i]!;
@@ -431,30 +525,51 @@ export function dab(m: SculptMesh, brush: Brush, c: Point, radius: number, stren
         put(m, v, p[0] + up[0] * by, p[1] + up[1] * by, p[2] + up[2] * by);
       });
     }
-    fair(m, verts, fall.map((f) => Math.sqrt(f) * Math.min(1, 1.4 * strength)));
+    fair(m, verts, fall.map((f) => f * Math.min(1, 1.4 * strength)));
+    if (!m.up) { const over = (m.smoothed ??= { of: new Set<number>(), size: fine }); for (const v of verts) over.of.add(v); }
     return;
   }
   const n: Point = [0, 0, 0], mid: Point = [0, 0, 0];
   let weight = 0;
   verts.forEach((v, i) => { const q = vertNormal(m, v), p = pos(m, v), w = fall[i]!; for (let k = 0; k < 3; k++) { n[k]! += q[k]! * w; mid[k]! += p[k]! * w; } weight += w; });
   const way = m.up ?? unit(n), centre = mid.map((x) => x / (weight || 1)) as Point;
-  // (on a whole body each corner is pushed its own way out, so a layer goes on, or comes off, evenly round an edge; a face's sheet moves only off its face)
-  const out = m.up || brush === "flat" ? null : ways(m, verts);
   verts.forEach((v, i) => {
-    const p = pos(m, v), toward = out ? out[i]! : way;
-    let by = 0;
-    if (brush === "flat") by = -strength * fall[i]! * dot(sub(p, centre), way);
-    else { // (only what this touch reaches above what the stroke has laid here already)
-      const to = strength * radius * 0.4 * fall[i]!, had = m.laid?.get(v) ?? 0;
-      if (to > had) { by = (brush === "add" ? 1 : -1) * (to - had); m.laid?.set(v, to); }
-    }
-    put(m, v, p[0] + toward[0] * by, p[1] + toward[1] * by, p[2] + toward[2] * by);
+    const p = pos(m, v), by = -strength * fall[i]! * dot(sub(p, centre), way);
+    put(m, v, p[0] + way[0] * by, p[1] + way[1] * by, p[2] + way[2] * by);
   });
   relax(m, verts, 0.5);
-  if (brush === "flat") return;
-  soften(m, verts, fall, 0.15); // (lightly: it is passed over many times; the stroke is polished when it ends)
-  even(m, verts, fall, 2);
-  verts.forEach((v, i) => { if (fall[i]! > 0.2) m.touched?.add(v); });
+}
+
+/** One touch of add or remove: the corners under it are raised (or sunk) along the brush's way from the touch before. */
+function lay(m: SculptMesh, verts: readonly number[], c: Point, radius: number, strength: number, sign: number, size: number): void {
+  const l = (m.laying ??= { of: new Map<number, Laid>(), routes: [], radius, top: strength * radius * 0.4, sign, size });
+  // (the touch is on the surface as it has been raised: the way the brush goes is kept on the surface as the stroke found it)
+  const lift: Point = [0, 0, 0];
+  let total = 0;
+  for (const v of verts) {
+    const p = pos(m, v), was = l.of.get(v)?.at ?? p, w = Math.max(0, 1 - (length(sub(p, c)) / (radius / 2)) ** 2);
+    for (let k = 0; k < 3; k++) lift[k]! += (p[k]! - was[k]!) * w;
+    total += w;
+  }
+  const from: Point = total ? [c[0] - lift[0] / total, c[1] - lift[1] / total, c[2] - lift[2] / total] : c;
+  // (a mirrored stroke has two routes: a touch goes on the one that ends near it)
+  let route = l.routes.find((r) => length(sub(r[r.length - 1]!, from)) < radius * 0.6);
+  if (!route) l.routes.push((route = [from]));
+  const prev = route[route.length - 1]!;
+  route.push(from);
+  // (on a whole body each corner is pushed its own way out, so a layer goes on, or comes off, evenly round an edge; a face's sheet moves only off its face)
+  const out = m.up ? null : ways(m, verts);
+  verts.forEach((v, i) => {
+    let was = l.of.get(v);
+    const fall = dome(was?.at ?? pos(m, v), prev, from, radius);
+    if (!was) {
+      if (!fall) return;
+      l.of.set(v, (was = { at: pos(m, v), way: out ? out[i]! : m.up!, h: 0 }));
+    }
+    was.h = Math.max(was.h, l.top * fall);
+    const by = sign * was.h;
+    put(m, v, was.at[0] + was.way[0] * by, was.at[1] + was.way[1] * by, was.at[2] + was.way[2] * by);
+  });
 }
 
 /** Where a line of sight (from `eye` along the unit `dir`) first meets the surface from outside. */

@@ -54,7 +54,7 @@ import { piecesOf, stepOfCut, wallPlace, pieceUnder, turnedBack, TURNED_BACK, UN
 import { piecesWithin } from "../faceoutline.mjs";
 import { pieceSides } from "./piecesides.mjs";
 import { clearNameCaches, turnedAbout, nameFaces, surfacesOf, refOfName, namedEdgeRefs, turnedBackEdge, figureRoles, edgeEnds, edgeRoles, shellRoles, combineRoles, revolveRoles, loftRoles, sweepRoles, sweptRoles, endTangent, creaseOf } from "./facenames.mjs";
-import { flatJoint, roundJoint, placeDowels, strokeCuts } from "../joints.mjs";
+import { flatJoint, roundJoint, placeDowels, strokeCuts, inStages, heldPieces } from "../joints.mjs";
 import { lumpsOf, lumpAt, lumpOf, lumpsByName, pickedBody, trackBodies, moveMarkers, cameFrom, box as boxOf, quickBox, solidKey, BOX_SLACK, bodyTie } from "./bodies.mjs";
 
 /** The imported solids scaled about the origin by `op.scale` and then placed: `op.place` "center" brings the middle of their box to the origin, "floor" brings the middle of the box to the z axis and the bottom to z = 0 (a part that sits on the build plate). */
@@ -5563,13 +5563,8 @@ function withoutInner(shape) {
   } finally { make.delete(); }
 }
 
-/**
- * Cuts drawn on the part (`dec_split_screen`): each line's points, and the way the person was looking; each side of a line is a flat face run that way right through the body, and the body is split by all of them
- * together, so lines that only separate a piece between them do. The pieces stand beside the body, moved out from its middle.
- */
-function splitDrawn(op, { target, t, b, size, spread }) {
-  const { quads, planes, unit } = strokeCuts(op.draw, b.min, 2 * Math.hypot(...size) + 10);
-  const dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2], less = (p, q) => p.map((x, i) => x - q[i]);
+/** A solid split by flat faces: the solids it comes to. */
+function splitByFaces(shape, quads) {
   let faces;
   try { faces = quads.map((q) => makePolygon(q)); } catch { throw new Error("the part could not be cut along those lines"); }
   if (!faces.length) throw new Error("draw a line on the part first");
@@ -5577,7 +5572,7 @@ function splitDrawn(op, { target, t, b, size, spread }) {
   const splitter = new oc.BRepAlgoAPI_Splitter(), args = new oc.NCollection_List_TopoDS_Shape(), tools = new oc.NCollection_List_TopoDS_Shape();
   let made;
   try {
-    args.Append(t.wrapped);
+    args.Append(shape.wrapped);
     for (const f of faces) tools.Append(f.wrapped);
     splitter.SetArguments(args);
     splitter.SetTools(tools);
@@ -5585,7 +5580,24 @@ function splitDrawn(op, { target, t, b, size, spread }) {
     if (!splitter.IsDone() || splitter.HasErrors()) throw new Error("the part could not be cut along those lines");
     made = cast(splitter.Shape());
   } finally { args.delete(); tools.delete(); splitter.delete(); }
-  const solids = solidsOf(made).filter((s) => measureVolume(s) > 1e-6).map(withoutInner);
+  return solidsOf(made).filter((s) => measureVolume(s) > 1e-6).map(withoutInner);
+}
+
+/**
+ * Cuts drawn on the part (`dec_split_screen`): each line's points, and the way the person was looking; each side of a line is a flat face run that way right through the body, and the body is split by all of them
+ * together, so lines that only separate a piece between them do. The pieces stand beside the body, moved out from its middle.
+ */
+function splitDrawn(op, { target, t, b, size, spread }) {
+  const long = 2 * Math.hypot(...size) + 10;
+  const { planes, unit } = strokeCuts(op.draw, b.min, long);
+  const dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2], less = (p, q) => p.map((x, i) => x - q[i]);
+  const [through, stopping] = inStages(op.draw);
+  let solids = splitByFaces(t, strokeCuts(through, b.min, long).quads);
+  for (const seam of stopping) {
+    const held = heldPieces(seam, b.min, solids, (s, p) => measureVolume(s.clone().intersect(makeBox(p.map((x) => x - 0.02), p.map((x) => x + 0.02)))) > 1e-8);
+    const { quads } = strokeCuts(seam, b.min, long);
+    solids = solids.flatMap((s) => (held.has(s) ? splitByFaces(s, quads) : [s]));
+  }
   if (solids.length > 512) throw new Error("that is more than 512 pieces: use a bigger piece size");
   if (op.inplace) { // (the Part cutter, `dec_part_cutter`: the pieces stay where they are, in the place of the body)
     if (solids.length < 2) throw new Error("that line does not cut through the part");
@@ -6490,6 +6502,10 @@ export function compile(graph, quick = false, enough = null) {
         const tM = performance.now();
         if (value.used) prev = prev.filter((m) => !value.used.includes(m.id)); // (the bodies an intersection used up while others were kept: their names go with them, `in_2705`)
         value.markers = trackBodies(prev, value.shape, op.id, value.pins, extras.length ? null : from?.shape ?? null);
+        if (op.gone) { // (pieces of a cut deleted since, `dec_part_cutter`: named with the rest, then left out, so that the others keep their names)
+          const lumps = lumpsOf(value.shape), keep = value.markers.filter((m) => !op.gone.includes(m.id));
+          if (keep.length && keep.length < value.markers.length) { value.shape = makeCompound(keep.map((m) => lumps[m.lump])); value.markers = keep.map((m, i) => ({ ...m, lump: i })); }
+        }
         markMs = performance.now() - tM;
         if (graph.names) { const named = nameFaces(extras.length ? [...(from?.faceNames ?? []), ...extras.flatMap((v) => v.faceNames ?? [])] : from?.faceNames, value.tf, value.shape, op.id, (op.type === "extrude" || op.type === "revolve" || op.type === "loft" || op.type === "sweep") && ctx.roleFigs ? [...ctx.roleFigs.values()].flat() : op.type === "edgeMod" ? edgeRoles([].concat(said.ref ?? []).some((r) => r?.cuts) ? { ...said, ref: namedEdgeRefs(from?.edgeNames, [].concat(said.ref), from?.faceNames, ctx.order) } : said, from?.edgeNames) : op.type === "shell" ? shellRoles(from?.faceNames, resolve(op.thickness, ctx.params)) : op.type === "combine" ? combineRoles([...(from?.faceNames ?? []), ...extras.flatMap((v) => v.faceNames ?? [])]) : null, value.pulled, { markers: value.markers, before, worked: value.worked }, value.copies, op.type === "import" || op.type === "importMesh", op.type === "edgeMod" || op.type === "fillet" || op.type === "chamfer", value.carries, extras.length ? new Map([from, ...extras].flatMap((v) => [...(v?.faceNames?.byHash ?? [])])) : undefined); value.faceNames = named.faces; Object.defineProperty(value, "edgeNames", { get: () => named.edges, enumerable: true, configurable: true }); } // (the names of the flat faces, carried from the body it was made from)
       }

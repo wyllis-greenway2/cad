@@ -198,6 +198,7 @@ export function sketchShown(s: Scene, k: string): boolean {
   if (toolSketchIds(s).has(k)) return false;
   const eye = s.sketchEyes?.[k];
   if (typeof eye === "boolean") return eye;
+  if (s.steps.some((st) => st.params.cutsketch === k)) return false; // (a cut that is made is put away, as a sketch is by its extrusion, `dec_part_cutter`)
   const taken = [...s.steps].reverse().find((st) => sketchesOfStep(s, st).includes(k)); // (the newest step made from it)
   return !taken || (eye === "untilCut" && !s.cutOf?.[taken.id]?.length); // (shown by hand and extruded again: it stays shown, but not after a cut, whose cavity it would lie over)
 }
@@ -296,6 +297,7 @@ function consumedFresh(s: Scene, eyes: boolean): Set<Ref> {
     for (const r of [...out]) { const k = sketchIdOf(s, r); if (k && turned[k] !== undefined && sketchShown(s, k)) out.delete(r); }
     for (const k of Object.keys(turned)) if (!sketchShown(s, k)) for (const r of bySketch(s).get(k) ?? []) out.add(r);
   }
+  if (eyes) for (const st of s.steps) { const k = String(st.params.cutsketch ?? ""); if (k && !sketchShown(s, k)) for (const r of bySketch(s).get(k) ?? []) out.add(r); }
   // what a tool drew for itself is never in view, also while its step is suppressed or cannot be made (`in_3323`)
   if (eyes) for (const k of toolSketchIds(s)) for (const r of bySketch(s).get(k) ?? []) out.add(r);
   if (!out.size) return out;

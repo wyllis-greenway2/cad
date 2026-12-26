@@ -42,6 +42,7 @@ export const settings = {
     minSurfaceMm: 0.3, // zooming in toward a surface under the cursor stops when it is this close to the camera (it must not go through it: `in_151`)
     maxDistance: 5000,
     transitionMs: 450, // camera move to a plane's normal view
+    explodeMs: 1500, // how long the bodies take to come apart when the exploded view is opened: slow enough to follow each one
     leaveStraightPx: 60, // how far you have to drag to leave a straight (orthographic) view: a little hard, so it is not left by accident (`in_193`)
     perspectiveMs: 350, // and how long the perspective takes to come in then
     normalToleranceRad: 0.02,
@@ -116,6 +117,10 @@ export const settings = {
   ghost: { faceOpacity: 0.28, rimPx: 1.5 }, // the face a pull is moving, shown at once where it is now: how see-through its tint is and how thick its outline (`in_1943`)
   gizmo: { steadyPxPerMmFactor: 0.5, sizeOfView: 0.11, hitPx: 12, angleStep: 0.5, opacity: 0.6, widthPx: 2.2, headScale: 0.7 }, // the helper handles: their length as a fraction of the view distance, how see-through they are, their line width, the size of their heads and balls (1 = the old size), how near the pointer must be, rotation snaps to this many degrees
   pick: { cornerBonusPx: 7, pointPx: 10, linePx: 8, fingerLinePx: 18 /* (the scissors by a tap, `in_2812`) */, edgeWidthPx: 2.4, edgeHoverWidthPx: 1.8, vertexScale: 0.0042, vertexSelectScale: 1.25, liftOfDistance: 0.004 }, // a picked line is this wide; a picked corner is a ball this big (in view distances), as in the prototype // pointing within this many pixels of a corner / a line picks it (the prototype used 10 and 6 to 8)
+  sculpt: { // (`dec_sculpt`)
+    size: { least: 5, most: 200, start: 40 }, // the brush's radius on the screen, px: zoomed in it is finer on the model
+    over: { least: 2, most: 20, start: 6 }, // the brush's radius over its finest triangle edge: coarsest, finest and what it starts at
+  },
   orb: {
     radius: 0.025, // the hover ring's radius, in view-distances (`in_075`)
     ringPx: 1.6,

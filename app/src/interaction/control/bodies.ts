@@ -1,4 +1,5 @@
 // Hiding and showing bodies, and the Bodies list's own actions (`dec_hidden_bodies`, `in_489`, `in_497`): the eye on a body or on a row, select all and none, hide all and show all, delete a body.
+import { isCutSketch } from "../../operation/sketchnames.ts";
 import { isBodyHidden, apply } from "../../operation/commands.ts";
 import type { Ref } from "../../shared/ref.ts";
 import { scene as sceneOf, selection as selectionOf, run } from "../session.ts";
@@ -76,7 +77,7 @@ export function doDeleteSketch(s: AppState, key: string): AppState {
   }
   const session = run({ ...s.session, click: { ...s.session.click, selection: parts } }, a.run());
   const open = s.sketchOn?.edit?.id === key || s.session.sketchNow?.id === key; // (the sketch that is open is the one deleted: sketch mode ends with it, `sketch-delete-open-sketch`)
-  const done = withSession({ ...s, menu: null, deleteAsk: null }, { ...session, click: { ...session.click, selection: [] }, ...(session.message ? {} : { message: "the sketch is deleted: Ctrl+Z brings it back" }) });
+  const done = withSession({ ...s, menu: null, deleteAsk: null }, { ...session, click: { ...session.click, selection: [] }, ...(session.message ? {} : { message: isCutSketch(key) ? "the cut is deleted: Ctrl+Z brings it back" : "the sketch is deleted: Ctrl+Z brings it back" }) });
   return open ? { ...done, sketchOn: null, tool: null, resume: null } : done;
 }
 

@@ -1,4 +1,5 @@
 // What a change is called when a message has to say which one it was (`in_335`): "that push / pull", "that move of a body", "that mate". Pure: the scene before the change and the command.
+import { isCutSketch } from "../operation/sketchnames.ts";
 import type { Scene } from "../operation/scene.ts";
 import type { Command } from "../operation/commands.ts";
 import type { Ref } from "../shared/ref.ts";
@@ -39,7 +40,7 @@ export function changeWords(scene: Scene, c: Command): string {
     case "deleteDrawing": return "that delete of a drawing";
     case "moveDrawing": return "that change of the order of the sheets";
     case "keepChoice": return "that keeping of a choice";
-    case "sketchEyes": return "that showing or hiding of a sketch";
+    case "sketchEyes": return Object.keys(c.set).every(isCutSketch) ? "that showing or hiding of a cut" : "that showing or hiding of a sketch";
     case "movePart": return "that move of a point of a drawing";
     case "setFits": return "that change of the surface clearances";
     case "renameParameter": return "that renaming of a parameter";

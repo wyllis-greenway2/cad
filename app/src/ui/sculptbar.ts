@@ -1,77 +1,145 @@
-// The bar of the Sculpt tool (`dec_sculpt`): the brushes, their size and strength, how fine they make the triangles, and Undo, Cancel and Done. It stands over the view, where the other tool bars stand; the view itself is
-// brushed (`main.ts`). The ring under the pointer shows how far the brush reaches.
-import { floatingBarCss, smallPill } from "./previewbar.ts";
-import { C, SPACE } from "../shared/style.ts";
+// The controls of the Sculpt tool (`dec_sculpt`): three round buttons in the operation bar at the bottom, beside its cross and its apply button. The tool button opens the brushes to choose from, the paint brush opens the brush's
+// settings (sliders), and the triangle shows the triangles. The view itself is brushed (`main.ts`); how far the brush reaches is the teal disc on the surface (`view.ts`). Undo and Redo are the app's own.
+import { BAR_BTN, cardCss, onPress, roundButton, textButton } from "./look.ts";
+import { iconSvg } from "./icons.ts";
+import { C, LAYER, SHADOW, SPACE, fontOf } from "../shared/style.ts";
 import { settings } from "../shared/settings.ts";
 import { t } from "../shared/i18n.ts";
 
-export interface BrushChoice { brush: "add" | "sub" | "smooth" | "flat"; detail: "coarse" | "medium" | "fine"; radius: number; strength: number; mirror: boolean; wire: boolean }
+type Tool = "add" | "sub" | "smooth" | "flat";
+/** `size`: the brush's radius on the screen, px; `over`: the brush's radius over the finest edge of its triangles (more is finer). */
+export interface BrushChoice { brush: Tool; size: number; strength: number; over: number; mirror: boolean; wire: boolean }
 
-export function createSculptBar(host: HTMLElement, say: { changed(): void; undo(): void; cancel(): void; done(): void }) {
-  const choice: BrushChoice = { brush: "add", detail: "medium", radius: 5, strength: 0.4, mirror: false, wire: false };
-  const bar = document.createElement("div");
-  bar.style.cssText = floatingBarCss(settings.assembly.barLiftPx);
-  bar.style.display = "none";
-  bar.setAttribute("data-sculpt-bar", "");
-  const ring = document.createElement("div");
-  ring.style.cssText = `position:fixed;border:1.5px solid ${C.pale};outline:1px solid #000;border-radius:50%;pointer-events:none;display:none;transform:translate(-50%,-50%)`;
-  const marks: [HTMLButtonElement, () => boolean][] = [];
-  const refresh = (): void => { for (const [b, on] of marks) { const is = on(); b.setAttribute("aria-pressed", String(is)); b.style.outline = is ? `2px solid ${C.teal}` : "none"; } };
-  const button = (label: string, press: () => void, on?: () => boolean): HTMLButtonElement => {
-    const b = document.createElement("button");
-    b.type = "button"; b.textContent = label; b.style.cssText = smallPill({}, "flex:none");
-    b.addEventListener("click", () => { press(); refresh(); say.changed(); b.blur(); });
-    if (on) marks.push([b, on]);
-    bar.append(b);
+const TOOLS: readonly { id: Tool; icon: string; label: string }[] = [
+  { id: "add", icon: "brushAdd", label: "Add material" }, { id: "sub", icon: "brushSub", label: "Remove material" },
+  { id: "smooth", icon: "brushSmooth", label: "Smooth" }, { id: "flat", icon: "brushFlat", label: "Flatten" },
+];
+const { size: SIZE, over: OVER } = settings.sculpt;
+// (the slider goes from fine at the left to coarse at the right, evenly by ratio)
+const overAt = (v: number): number => OVER.most * (OVER.least / OVER.most) ** (v / 100);
+const valueOf = (over: number): number => (100 * Math.log(over / OVER.most)) / Math.log(OVER.least / OVER.most);
+
+/** The button in the operation bar after a push or a pull on a sculpted body: it says what that did to the sculpting, and a press changes it. */
+export function createClayButton(press: () => void) {
+  const b = textButton("", {});
+  b.style.display = "none"; b.style.flex = "none"; b.style.whiteSpace = "nowrap";
+  b.title = "What this push does to the sculpting";
+  onPress(b, press);
+  let shown = "";
+  return {
+    el: b,
+    update(cut: boolean | null): void {
+      b.style.display = cut === null ? "none" : "inline-flex";
+      if (cut === null) return;
+      const words = cut ? "Sculpt: cut" : "Sculpt: stretched";
+      if (words !== shown) { shown = words; b.textContent = words; }
+    },
+  };
+}
+
+export function createSculptBar(host: HTMLElement, say: { changed(): void }) {
+  const choice: BrushChoice = { brush: "add", size: SIZE.start, strength: 0.4, over: OVER.start, mirror: false, wire: false };
+
+  const panel = (): HTMLDivElement => {
+    const el = document.createElement("div");
+    el.style.cssText = cardCss(`position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--bar-h, 56px) + ${SPACE.loose});display:none;z-index:${LAYER.window};box-shadow:${SHADOW.frame};font:${fontOf("body")};max-width:calc(100vw - 16px);user-select:none;-webkit-user-select:none`);
+    for (const ev of ["pointerdown", "pointerup", "pointermove", "wheel", "click", "contextmenu"]) el.addEventListener(ev, (e) => e.stopPropagation()); // (the view behind does not take them)
+    host.append(el);
+    return el;
+  };
+  const tools = panel(), set = panel();
+  tools.setAttribute("data-sculpt-tools", "");
+  set.setAttribute("data-sculpt-settings", "");
+
+  const button = (icon: string, title: string, press: () => void): HTMLDivElement => {
+    const b = roundButton({ icon, size: BAR_BTN, tone: "light", title });
+    b.setAttribute("aria-label", title);
+    b.style.display = "none"; b.style.flex = "none";
+    onPress(b, press);
     return b;
   };
-  const slider = (label: string, value: (v: number) => void): HTMLInputElement => {
+  const open = (which: HTMLDivElement | null): void => {
+    for (const p of [tools, set]) p.style.display = p === which ? "block" : "none";
+    refresh();
+  };
+  const opened = (p: HTMLDivElement): boolean => p.style.display !== "none";
+  const toolButton = button("brushAdd", "Tools", () => open(opened(tools) ? null : tools));
+  const setButton = button("paintbrush", "Brush settings", () => open(opened(set) ? null : set));
+  const wireButton = button("triangles", "Show triangles", () => { choice.wire = !choice.wire; refresh(); say.changed(); });
+
+  const lit = (el: HTMLElement, on: boolean): void => { el.setAttribute("aria-pressed", String(on)); el.style.outline = on ? `2px solid ${C.teal}` : "none"; };
+
+  const grid = document.createElement("div");
+  grid.style.cssText = `display:grid;grid-template-columns:1fr 1fr;gap:${SPACE.close}`;
+  const picks = TOOLS.map((tool) => {
+    const b = textButton("", {});
+    b.innerHTML = iconSvg(tool.icon); // i18n:ok markup
+    const name = document.createElement("span");
+    name.textContent = tool.label;
+    b.append(name);
+    b.style.cssText += `;display:flex;align-items:center;gap:${SPACE.row};justify-content:flex-start`;
+    b.addEventListener("click", () => { choice.brush = tool.id; open(null); say.changed(); });
+    grid.append(b);
+    return { id: tool.id, b };
+  });
+  tools.append(grid);
+
+  const slider = (label: string, min: number, max: number, value: (v: number) => void): HTMLInputElement => {
     const wrap = document.createElement("label");
-    wrap.style.cssText = `display:flex;align-items:center;gap:${SPACE.tight}`;
+    wrap.style.cssText = `display:flex;align-items:center;justify-content:space-between;gap:${SPACE.loose};min-height:${BAR_BTN}px`;
     const name = document.createElement("span");
     name.textContent = label;
     const input = document.createElement("input");
-    input.type = "range"; input.step = "0.5";
-    input.style.width = "90px";
+    input.type = "range"; input.min = String(min); input.max = String(max); input.step = "1";
+    input.style.cssText = `width:170px;accent-color:${C.teal}`;
     input.addEventListener("input", () => { value(Number(input.value)); say.changed(); });
     input.addEventListener("pointerup", () => input.blur());
     wrap.append(name, input);
-    bar.append(wrap);
+    set.append(wrap);
     return input;
   };
-  for (const [id, label] of [["add", "Add material"], ["sub", "Remove material"], ["smooth", "Smooth"], ["flat", "Flatten"]] as const) button(label, () => { choice.brush = id; }, () => choice.brush === id);
-  const size = slider("Brush size", (v) => { choice.radius = v; }), strength = slider("Strength", (v) => { choice.strength = v / 100; });
-  for (const [id, label] of [["coarse", "Coarse"], ["medium", "Medium"], ["fine", "Fine"]] as const) button(label, () => { choice.detail = id; }, () => choice.detail === id);
-  button("Mirror", () => { choice.mirror = !choice.mirror; }, () => choice.mirror);
-  button("Show triangles", () => { choice.wire = !choice.wire; }, () => choice.wire);
-  const count = document.createElement("span");
-  bar.append(count);
-  const undo = button("Undo", () => say.undo());
-  button("Cancel", () => say.cancel());
-  button("Done", () => say.done());
-  host.append(bar, ring);
-  for (const ev of ["pointerdown", "pointerup", "pointermove", "wheel"]) bar.addEventListener(ev, (e) => e.stopPropagation()); // (the view behind does not take them)
+  const size = slider("Brush size", SIZE.least, SIZE.most, (v) => { choice.size = v; });
+  const strength = slider("Strength", 5, 100, (v) => { choice.strength = v / 100; });
+  const detail = slider("Triangle size", 0, 100, (v) => { choice.over = overAt(v); });
+  const mirror = textButton("Mirror", {});
+  mirror.addEventListener("click", () => { choice.mirror = !choice.mirror; refresh(); });
+  const count = document.createElement("div");
+  count.style.cssText = `color:${C.faded};margin-top:${SPACE.close}`;
+  set.append(mirror, count);
 
+  let drawnTool = "";
+  function refresh(): void {
+    lit(toolButton, opened(tools)); lit(setButton, opened(set)); lit(wireButton, choice.wire); lit(mirror, choice.mirror);
+    for (const p of picks) lit(p.b, p.id === choice.brush);
+    if (drawnTool === choice.brush) return;
+    drawnTool = choice.brush;
+    const tool = TOOLS.find((x) => x.id === choice.brush)!;
+    toolButton.innerHTML = iconSvg(tool.icon);
+    toolButton.title = tool.label;
+  }
+  const buttons = [toolButton, setButton, wireButton];
+  let wasFull = false;
   return {
     choice,
-    /** `half`: half the largest length of what is brushed */
-    show(half: number): void {
-      size.min = "1"; size.max = String(Math.max(3, Math.round(half / 2)));
-      choice.radius = Math.max(1, Math.round(half / 5));
-      size.value = String(choice.radius);
-      strength.min = "5"; strength.max = "100"; strength.value = String(choice.strength * 100);
-      bar.style.display = "flex";
-      refresh();
+    /** the buttons that go in the operation bar */
+    els: buttons as readonly HTMLElement[],
+    show(): void {
+      size.value = String(choice.size);
+      strength.value = String(Math.round(choice.strength * 100));
+      detail.value = String(Math.round(valueOf(choice.over)));
+      for (const b of buttons) b.style.display = "flex";
+      wasFull = false;
+      open(null);
     },
-    hide(): void { bar.style.display = "none"; ring.style.display = "none"; },
-    counted(n: { triangles: number; most: number; full: boolean }, canUndo: boolean): void {
+    hide(): void { for (const b of buttons) b.style.display = "none"; open(null); },
+    /** puts an open list away; whether one was open */
+    close(): boolean { const was = opened(tools) || opened(set); if (was) open(null); return was; },
+    /** the triangles there are; `true` the first time the limit is met */
+    counted(n: { triangles: number; most: number; full: boolean }): boolean {
       count.textContent = n.full ? t("triangle limit reached: the brush shapes but adds no detail") : t("{0} of {1} triangles", n.triangles.toLocaleString("en-US"), n.most.toLocaleString("en-US"));
-      undo.disabled = !canUndo;
-    },
-    /** the brush's reach under the pointer (page pixels); null takes it away */
-    ringAt(p: { x: number; y: number; px: number } | null): void {
-      if (!p) { ring.style.display = "none"; return; }
-      Object.assign(ring.style, { display: "block", left: `${p.x}px`, top: `${p.y}px`, width: `${p.px}px`, height: `${p.px}px` });
+      const first = n.full && !wasFull;
+      wasFull = n.full;
+      return first;
     },
   };
 }

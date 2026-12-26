@@ -1,6 +1,5 @@
 import type { ExplodeKept, Moves } from "../explode.ts";
 // The state the controller works on, and the small helpers every handler uses.
-import type { SplitScreen } from "../splitscreen.ts";
 import type { Repick } from "../repick.ts";
 import type { FitState } from "../fits.ts";
 import type { Placement } from "../../operation/repeat.ts";
@@ -171,7 +170,7 @@ export interface AppState {
   /** a step was just made from a sketch, which put the sketch away (`in_1997`, `in_1998`): said every time, with a Show button, and the sketch's lines (`pairs`, as they stood) fade out from `at`.
    *  The notice stays until `said` + a few seconds; `said` is null while the operation that made the step is still open. */
   /** the bar's note about a body and its sketch: made after an extrusion and after Link or Unlink, with the button that does the other (`dec_sketch_body_link`, `in_2862`) */
-  linkNote: { step: string; text: string; to: "link" | "unlink" } | null;
+  linkNote: { step: string; text: string; to: "link" | "unlink"; /** when it was first shown: it goes a while after */ said?: number } | null;
   /** what the Hide button of the bottom line just hid (bodies, or a sketch): its place stays in the line as a Show button until something else is selected or an operation begins (`in_2967`) */
   justHid: { bodies?: readonly Ref[]; sketch?: string } | null;
   /** sketch mode has just ended: the note with "Edit sketch" (`in_3576`) */
@@ -210,10 +209,12 @@ export interface AppState {
   /** the axes and the little panes put away with the orb at their junction (`in_463`) */
   /** the exploded view (`dec_feature_assembly_aids`, `in_2704`): how far apart the bodies are drawn (0: as they are, up to `settings.assembly.explodeMax`), or null when it is off. A state of the view: the model is not changed */
   exploded: number | null;
-  /** the Split and key part screen (`dec_split_screen`), or null */
-  splitScreen: SplitScreen | null;
+  /** the exploded view just opened, its bodies still on their way out: when it began (-1: at the next frame) and how much of the way they are (0 to 1) */
+  explodeIn: { t0: number; k: number } | null;
+  /** the exploded view just closed, its bodies still on their way back: how they stood (`from`: the part of the way out they had got) and how far the way back is (0 to 1). Only the picture: the view is already closed */
+  explodeOut: { amount: number; moves: ExplodeKept["moves"]; from: number; t0: number; k: number } | null;
   /** the Part cutter (`dec_part_cutter`): the lines drawn with it, and whether the Line tool's first point is the one it put there */
-  partCut?: { lines: Ref[]; /** the pen was last taken up when this many were drawn */ from: number; preset: boolean; /** the tool is put down for a drag of a dot, and taken back after */ rearm?: boolean } | null;
+  partCut?: { /** the one sketch everything of this cut is drawn in */ id: string; /** the cut was opened again: the model as it was, for giving up */ editing?: Session | null; /** where the cut's icon stands while the pointer is on its surface */ mark?: Vec3 | null; /** Split part made the lines: the body, and the largest piece they were made for */ auto?: { body: string; max: number } | null; lines: Ref[]; /** the pen was last taken up when this many were drawn */ from: number; preset: boolean; /** the tool is put down for a drag of a dot, and taken back after */ rearm?: boolean; /** the cut is shown drawn apart and not yet kept: what to go back to */ /** the lines of the cut planes left out */ off?: Ref[]; /** the cut plane picked, and the one the pointer is on (each named by its first line) */ picked?: Ref | null; over?: Ref | null; preview?: { session: Session; /** the cut as it is kept when applied */ applied: Session; kept: ExplodeKept | null } | null } | null;
   /** how the exploded view was left: the slider and what was dragged, written in the project file; null while nothing has been changed in one */
   explodeKept: ExplodeKept | null;
   /** the bodies picked in the exploded view (Shift picks several): lit where they are drawn, and nothing is offered for them (they are not the selection) */
@@ -248,7 +249,7 @@ export interface AppState {
 }
 export interface Env { w: number; h: number; now: number }
 
-export const createState = (session: Session): AppState => ({ repick: null, justHid: null, splitScreen: null, exploded: null, explodeKept: null, explodePicks: [], explodeSteps: { back: [], forth: [] }, explodeDrag: null, isolated: [], fieldFocus: false, through: null, bodySnap: [], snapsDue: null, aligned: [], alignBodies: false, sketchHid: null, sketchEnded: null, screwOffer: null, linkNote: null, rowFlash: null, peekSketch: null, stepSel: null, panelHover: null, nameHover: null, stepBack: false, deleteAsk: null, hoverMark: null, grab: null, recent: null, snapped: [], offersAll: false, sketchBack: null, bubbleShift: {}, sketchOn: null, awaiting: null, building: null, motion: null, stepEdit: null, similar: null, optionAt: null, opBase: null, session, cam: homeCamera(), anim: null, spread: null, hoverPoint: null, menu: null, box: null, showAllConstraints: false, showCuts: settings.display.cuts, bodyConstraints: [], consFor: null, keys: { shift: false, ctrl: false }, preview: null, handleSel: null, tape: false, wireframe: false, triangles: false, moverSphere: false, orbPinned: false, orbRef: null, moverWas: null, moverPose: null, orbMovedAt: null, orbUsedAt: null, hideApplied: false, clipboard: null, worldHidden: !settings.display.axes, picking: null, lastSeen: null, lockAxes: [], cut: null, dragHint: null, panel: null, fitting: null, repeat: null, freezeRepeat: null, resume: null, tool: null, op: null, focus: null, showSketch: null, drag: null, world: "XY", orthoDebt: 0, mixT0: null, mixBase: 0.03, paneHover: null, gizmoHover: null, flash: null });
+export const createState = (session: Session): AppState => ({ repick: null, justHid: null, exploded: null, explodeIn: null, explodeOut: null, explodeKept: null, explodePicks: [], explodeSteps: { back: [], forth: [] }, explodeDrag: null, isolated: [], fieldFocus: false, through: null, bodySnap: [], snapsDue: null, aligned: [], alignBodies: false, sketchHid: null, sketchEnded: null, screwOffer: null, linkNote: null, rowFlash: null, peekSketch: null, stepSel: null, panelHover: null, nameHover: null, stepBack: false, deleteAsk: null, hoverMark: null, grab: null, recent: null, snapped: [], offersAll: false, sketchBack: null, bubbleShift: {}, sketchOn: null, awaiting: null, building: null, motion: null, stepEdit: null, similar: null, optionAt: null, opBase: null, session, cam: homeCamera(), anim: null, spread: null, hoverPoint: null, menu: null, box: null, showAllConstraints: false, showCuts: settings.display.cuts, bodyConstraints: [], consFor: null, keys: { shift: false, ctrl: false }, preview: null, handleSel: null, tape: false, wireframe: false, triangles: false, moverSphere: false, orbPinned: false, orbRef: null, moverWas: null, moverPose: null, orbMovedAt: null, orbUsedAt: null, hideApplied: false, clipboard: null, worldHidden: !settings.display.axes, picking: null, lastSeen: null, lockAxes: [], cut: null, dragHint: null, panel: null, fitting: null, repeat: null, freezeRepeat: null, resume: null, tool: null, op: null, focus: null, showSketch: null, drag: null, world: "XY", orthoDebt: 0, mixT0: null, mixBase: 0.03, paneHover: null, gizmoHover: null, flash: null });
 
 /**
  * The plane a figure is being drawn on while the view is straight at it (`in_194`): the tool's plane, else (a tool armed, nothing placed yet) the one plane selected that faces the camera.

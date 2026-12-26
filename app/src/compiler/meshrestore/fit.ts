@@ -194,6 +194,37 @@ function torus(pts: V[], facets: Facet[]): Surface | null {
   return null;
 }
 
+/** A curve is cut into steps of about one width. One facet spanning far more of the way round than the others is a flat whose ends happen to lie on a circle with its neighbours' (the four corners of an end with both
+ * corners cut off always do: read as an arc it bulged far past the part). */
+function evenly(s: Surface, facets: Facet[]): boolean {
+  if (s.type === "torus" || s.type === "plane") return true;
+  // (on a sphere, corners in one plane lie on one circle: many of them on facets facing one way are a flat round end, not part of the ball, and taken for it the end came out domed)
+  if (s.type === "sphere") {
+    const flats = new Map<string, Set<string>>();
+    for (const f of facets) {
+      const way = f.n.map((x) => Math.round(x * 1e4)).join();
+      const corners = flats.get(way) ?? flats.set(way, new Set()).get(way)!;
+      for (const p of f.at) corners.add(p.join());
+      if (corners.size > 8) return false;
+    }
+  }
+  const spans: number[] = [];
+  const a = s.a, side = a && unit(cross(a, Math.abs(a[0]!) < 0.9 ? [1, 0, 0] : [0, 1, 0])), up = a && cross(a, side!);
+  for (const f of facets) {
+    const from = f.at.map((p) => sub(p, s.o));
+    let span = 0;
+    if (s.type === "sphere") { // (as seen from the centre)
+      for (let i = 0; i < from.length; i++) for (let j = i + 1; j < from.length; j++) span = Math.max(span, Math.acos(Math.min(1, Math.max(-1, dot(unit(from[i]!), unit(from[j]!))))));
+    } else { // (the way round the axis: all of the circle but the widest gap between the corners)
+      const at = from.filter((d) => len(sub(d, mul(a!, dot(d, a!)))) > 1e-6).map((d) => Math.atan2(dot(d, up!), dot(d, side!))).sort((x, y) => x - y);
+      if (at.length > 1) span = 2 * Math.PI - Math.max(...at.map((x, i) => (i ? x - at[i - 1]! : x + 2 * Math.PI - at[at.length - 1]!)));
+    }
+    if (span > 1e-3) spans.push(span);
+  }
+  spans.sort((x, y) => x - y);
+  return !spans.length || spans.at(-1)! < 0.5 || spans.at(-1)! <= 3 * spans[spans.length >> 1]!;
+}
+
 /** The first curved surface, simplest first, that every corner lies on and every facet faces along; null when none does. */
 export function curved(pts: V[], facets: Facet[], tol: number, makers = [cylinder, cone, sphere, torus]): Surface | null {
   for (const make of makers) {
@@ -201,7 +232,7 @@ export function curved(pts: V[], facets: Facet[], tol: number, makers = [cylinde
     // a round many times the size of the piece it was found on is a flat or a straight thing read as round
     const wide = Math.hypot(...[0, 1, 2].map((k) => Math.max(...pts.map((p) => p[k]!)) - Math.min(...pts.map((p) => p[k]!))));
     if (s && s.type !== "cone" && Math.max(s.r ?? 0, s.small ?? 0) > 20 * wide) continue;
-    if (s && pts.every((p) => s.dist(p) <= tol) && facets.every((f) => facing(s, f))) return s;
+    if (s && pts.every((p) => s.dist(p) <= tol) && facets.every((f) => facing(s, f)) && evenly(s, facets)) return s;
   }
   return null;
 }

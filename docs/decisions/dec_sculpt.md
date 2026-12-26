@@ -3,7 +3,7 @@ id: dec_sculpt
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3565, in_3568, in_3577, in_3578, in_3583, in_3584, in_3590, in_3591, in_3595, in_3603, in_3606, in_3608, in_3609, in_3611, in_3612, in_3615, in_3616, in_3619, in_3621, in_3627, in_3628, in_3634
+human_input: in_3565, in_3568, in_3577, in_3578, in_3583, in_3584, in_3590, in_3591, in_3595, in_3603, in_3606, in_3608, in_3609, in_3611, in_3612, in_3615, in_3616, in_3619, in_3621, in_3627, in_3628, in_3634, in_3641, in_3643, in_3649, in_3652, in_3666, in_3668, in_3669
 date: 2026-12-25
 depends_on:
   - dec_mesh_bodies: a sculpted body is a mesh body; a change to what mesh bodies are changes this
@@ -13,15 +13,15 @@ alternative_to:
 # Sculpting brushes
 
 Brushes (add, remove, smooth, flatten) that split, join and turn triangles under them, with mirror and undo by stroke. They work in the
-app's own view, with a bar like the other tools'; there is no separate screen (`in_3568`).
+app's own view; there is no separate screen (`in_3568`).
 
 A selected flat face is sculpted alone: the body under it stays exact, as with carving. The brushes move the face's triangles only out of
 or into the face, and its edges stay put. The History step keeps the sheet, which is put on the exact body after all the exact steps. A
 selected body (or a mesh body) is sculpted whole and becomes a mesh body.
 
 The rules for how fine it gets, approved by the owner:
-1. The finest edge follows the brush size (radius over 6, 10 or 15 for Coarse, Medium, Fine).
-2. It has a floor (0.5, 0.25, 0.2 mm).
+1. The finest edge follows the brush size: the Triangle size slider sets the radius over it, 2 to 20, starting at 6, the old Coarse (`in_3668`, `in_3669`; it was three buttons).
+2. It has a floor, 0.05 mm, low enough for a brush made small by zooming in (the number is the AI's; it was 0.5, 0.25, 0.2).
 3. Only bent places get that fine; flat places keep edges up to a third of the brush.
 4. A body keeps at most 500,000 triangles; a meter shows the count, and at the limit the brush shapes without adding.
 
@@ -36,8 +36,12 @@ brushed (`in_3583`). A selected face or body limits it to that one; a selected e
 Add and remove push a rounded dome, evened out as they go, with touches spaced by the brush's size and not by the pointer's speed.
 A right click puts the tool down and keeps what was made, as with other tools (`in_3584`).
 
+**The tool's controls (`in_3668`):** the operation bar at the bottom, with its cross (cancel) and its apply button (done), and three icon buttons: the brushes (Add material, Remove material, Smooth, Flatten; more may come), the paint brush with
+sliders for brush size, strength and triangle size (with Mirror and the triangle count; a brush may add its own settings there), and the triangle for showing triangles. Undo and Redo are the app's own and step the strokes. The brush's
+reach is the pointer's teal disc lying on the surface. Its size is fixed on the screen, so zooming in makes it finer on the model; a stroke keeps the size it started with.
+
 It is a tool in hand like the others (`in_3590`): the ⋯ list opens with it, choosing anything else puts it down and keeps what was
-made, and Enter or a right click does the same. Undo and Esc are the brushes' own.
+made, and Enter or a right click does the same. Undo, Redo and Esc go to the brushes.
 
 A face's brushed triangles are a control net: what is drawn and what goes on the body is that net rounded onto gradual curves
 (Loop's rules, two levels where it bends, `math/rounded.ts`; `in_3591`). A whole sculpted body is not rounded, so an imported one keeps
@@ -60,9 +64,10 @@ body after it is resized is dropped.
 Where clay meets the body's own faces a line is drawn only where the surface turns by more than the 40 degrees of any edge
 (`in_3609`).
 
-**Resizing carries the sculpture, cutting removes it (`in_3611`, `in_3612`):** a flat face pushed or pulled, or a round wall given a new
-radius, takes the clay on it along, the movement fading out inside the body (`math/claymove.ts`). Holes and cuts made later go
-through it. A change to an earlier step (the extrude's depth, the sketch) does not move it yet.
+**A push cuts the sculpture, or stretches it (`in_3669`, in place of always carrying it, `in_3611`, `in_3612`):** a flat face pushed or pulled cuts: the clay stays where it is and what is beyond the body goes. A round wall given a new radius
+stretches it: the clay goes with the wall, fading out inside the body (`math/claymove.ts`). After such a step on a sculpted body a button in the bottom bar says which was done, and a press changes it (the step keeps the choice).
+The AI's own: a sculpted face that is pulled out takes its sculpture with it also when cutting, since left behind it would be buried with sealed holes. Holes and cuts made later go through the clay. A change to an earlier step (the
+extrude's depth, the sketch) makes no such choice: the clay stays.
 
 **Smoother still (`in_3615`, `in_3616`):** one stroke of add or remove builds to a single height however often it passes, and the next
 stroke lays another layer. After Done the light is blended where clay meets the body or other clay, unless the surface turns a
@@ -77,6 +82,20 @@ The finish stays glossy, so the part reads in the world (`in_3627`). The Smooth 
 Where the body is still the one that was sculpted, the sculpted surface is used as it is, its unbrushed triangles still the exact
 faces; added and scraped volumes are worked out only when the body was changed since (`in_3634`). The Smooth brush also draws
 toward one gentle curve through everything under it, so wide bumps go and no flat place is made.
+
+Against lumps (`in_3641`): a pushing stroke measures from the surface as it found it, the brush follows the pointer a little behind, and
+the end of a stroke is polished longer.
+
+Creamy strokes (`in_3643`): an add or remove stroke remembers where each corner stood and its way out, and lays its height by the nearest point of the whole route the brush went, with the hand's wobble taken out of the route when
+it ends. Nothing on the surface is averaged during or after a pushing stroke: averaging on uneven triangles was what made the orange peel. The dome's rim is rounder, which also makes the stroke a little narrower.
+
+Where the body was changed since and the clay is added and scraped, an unchanged corner beside a changed one stays at the surface, so thin clay has no pits showing the face through (`in_3643`).
+
+Even triangles (`in_3652`): the soft brushes leave no bunches of small triangles. When an add, remove or smooth stroke ends, what it touched is made again in one size for the stroke's brush: long edges cut, short ones joined, edges turned
+until about six triangles meet at each corner, corners spread along the surface, and the heights taken again from the brush's route. Clay is no longer rounded by cutting its bent triangles finer: it goes on the body as brushed.
+A tool for sharp features, which would want triangles bunched, is not built.
+
+No pinching (`in_3666`): the gentle surface the Smooth brush draws toward may bend both ways, and the brush fades out softly to its rim, so a raised stroke beside a sunk one smooths into an S and not a corner.
 
 Not built (before clay, kept for the record): curved faces, brushing over an edge onto the next face, and both a sculpting and a carving on one face.
 

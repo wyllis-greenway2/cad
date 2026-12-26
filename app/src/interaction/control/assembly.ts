@@ -45,19 +45,22 @@ export function doIsolate(s: AppState): AppState {
 const keptOf = (s: AppState): ExplodeKept => s.explodeKept ?? { amount: settings.assembly.explodeStart, moves: {} };
 
 /** The exploded view switched on (as it was left) or off. It is a state of the view: the model is not changed, and nothing is selected while it is on. */
+/** The bodies on their way back from how `s` draws them apart (null when it does not). */
+export const goingBack = (s: AppState): AppState["explodeOut"] => (s.exploded === null ? null : { amount: s.exploded, moves: explodeMoves(s.explodeKept), from: s.explodeIn?.k ?? 1, t0: -1, k: 0 });
+
 export function doExplode(s: AppState): AppState {
-  const off = { menu: null, explodePicks: [], explodeSteps: { back: [], forth: [] }, explodeDrag: null, gizmoHover: null };
-  if (s.exploded !== null) return { ...s, ...off, exploded: null, session: { ...s.session, message: null } };
+  const off = { menu: null, explodePicks: [], explodeSteps: { back: [], forth: [] }, explodeDrag: null, explodeIn: null, gizmoHover: null };
+  if (s.exploded !== null) return { ...s, ...off, exploded: null, explodeOut: goingBack(s), session: { ...s.session, message: null } };
   const why = s.op || s.tool || s.repeat || s.sketchOn || s.motion ? "finish what is open first: the exploded view is for looking at the model as it is" : whyNoExplode(sceneOf(s.session));
   if (why) return { ...s, menu: null, session: { ...s.session, message: why } };
-  return { ...s, ...off, exploded: keptOf(s).amount, awaiting: null, session: { ...hoverOn(s.session, undefined), click: { ...s.session.click, selection: [] }, message: "exploded view (the model is unchanged): click a body to move it, Esc closes it" } };
+  return { ...s, ...off, exploded: keptOf(s).amount, explodeIn: { t0: -1, k: 0 }, explodeOut: null, awaiting: null, session: { ...hoverOn(s.session, undefined), click: { ...s.session.click, selection: [] }, message: "exploded view (the model is unchanged): click a body to move it, Esc closes it" } };
 }
 
 /** The slider of the exploded view. */
 export function doExplodeAt(s: AppState, amount: number): AppState {
   if (s.exploded === null) return s;
   const at = Math.min(settings.assembly.explodeMax, Math.max(0, Number.isFinite(amount) ? amount : 0));
-  return { ...s, exploded: at, explodeKept: { ...keptOf(s), amount: at } };
+  return { ...s, exploded: at, explodeIn: null /* (the slider is followed at once) */, explodeKept: { ...keptOf(s), amount: at } };
 }
 
 /** Reset on the bar: what was dragged goes back to where the exploded view itself puts it. */

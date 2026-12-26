@@ -1,5 +1,8 @@
 // What to draw for the current state: one plain description the view, the chip, the badges and the controls draw from. All the decisions about what is shown
 // (the big axes or the compass, which plane's grid, whether badges give way to a tool or operation) are made here, so the UI only draws.
+import { isCutSketch } from "../operation/sketchnames.ts";
+import { lengthSetText } from "../shared/units.ts";
+import { cutPlanes, planCut, cutMarkAt } from "./control/cutter.ts";
 import { liveLength } from "../shared/units.ts";
 import { faceSizes, meshWithClearances, sceneWithClearances, type FaceSizes } from "./fitview.ts";
 import { fitGhosts, fitPreview, type FitGhost, fitNumber } from "./fits.ts";
@@ -22,7 +25,6 @@ import { stepOfSelection } from "./facestep.ts";
 import { drawnApart, explodeMoves, splitOfBody } from "./explode.ts";
 import { screwAndHole } from "./screwin.ts";
 import { holeChipOf } from "./fastenercut.ts";
-import { splitView, type SplitPanel, type SplitShape } from "./splitscreen.ts";
 import { SCREW_ID, explodeHandles, isolatedNow, whyNoIsolate } from "./control/assembly.ts";
 import type { Vec3 } from "../math/vec.ts";
 import type { Scene } from "../operation/scene.ts";
@@ -76,10 +78,8 @@ import { loftChips, loftStarts } from "./loft.ts";
 import { sweepChips } from "./sweep.ts";
 import { sizeKinds, optionsOf, similarOf, autoRoundOp } from "./options.ts";
 import { noticesOf, SLOW_ANSWER_MS } from "./notice.ts";
-import { LINK_WORDS } from "./linkstate.ts";
 import { linkedSideHeld, sharedSideOf, faceEdit } from "./faceedit.ts";
 import { sharedSideNote } from "./linkstate.ts";
-import { isLinked } from "../operation/scene.ts";
 import { prismBase, prismTool, tubeTool, revolveTool, regionTool, prismDrop, tubeDrop, keysDrop, type ToolFrame, type PrismBase, type ToolShape } from "./toolpreview.ts";
 import { sweepOf, revolveOf } from "./lean.ts";
 import { regionFor } from "./regions.ts";
@@ -263,12 +263,6 @@ export interface Frame {
   panel: Panel | null;
   /** Isolate has bodies hidden: the bar has its Exit Isolation button, whatever else is open (`in_3093`) */
   isolated: boolean;
-  /** the panel of the Split and key part screen (`dec_split_screen`), while it is open */
-  splitPanel?: SplitPanel;
-  /** the screen is open (its panel may be put away), and whether the model has changed since its pieces were cut */
-  splitting?: { stale: boolean };
-  /** the cut planes over the whole part, to be dragged */
-  splitPlanes?: SplitShape[] | null;
   /** whole bodies are selected and Isolate would hide others: the bar has its button (`in_3095`) */
   canIsolate: boolean;
   /** the constraints of the selected parts, each with the spot it is shown at (on the line, at the vertex, between the lines, at the angle) */
@@ -285,7 +279,11 @@ export interface Frame {
   cutWire: boolean;
   /** the cross section plane (`in_392`) and, while it is being chosen, the three planes offered */
   /** every cross section plane in the part, faint when it is not selected (`in_396`) */
-  sectionPlanes: { ref: Ref; /** a guide drawn for a tool (the mirror's plane), not a sheet: no icons */ guide?: true; selected: boolean; /** the pointer is on its edge */ hover?: boolean; cutting: boolean; corners: Vec3[] }[];
+  /** where the Part cutter's icon stands on the screen while the pointer is on its cut */
+  cutMark?: [number, number] | null;
+  /** the largest piece Split part made its lines for, to be typed again */
+  splitMax?: string | null;
+  sectionPlanes: { ref: Ref; /** a guide drawn for a tool (the mirror's plane), not a sheet: no icons */ guide?: true; /** a cut plane picked, and one left out of its cut */ picked?: boolean; off?: boolean; selected: boolean; /** the pointer is on its edge */ hover?: boolean; cutting: boolean; corners: Vec3[] }[];
   /** the sheets that are cutting the view (`in_416`, any number: `in_459`); the normal points to the half cut away */
   sections: { at: Vec3; n: Vec3; corners: Vec3[]; /** the bodies it does not cut (`in_2816`): their triangles, as ranges of the mesh's index list; absent: it cuts every body */ skip?: [number, number][] }[];
   /** the constraints that could be put on the selected parts, as buttons by them (`in_195`) */
@@ -325,6 +323,8 @@ export interface Frame {
   sketchState: string | null;
   /** the id of the sketch whose name the bar edits; null for a new sketch with no figure yet (its typed name waits in `sketchOn.pending`, `in_2816`) */
   sketchId: string | null;
+  /** the Part cutter's cut that is open: the bar has its Exit, with its name (`dec_part_cutter`); null with none */
+  openCut: { id: string; name: string } | null;
   /** the detailed display only: the colour the open sketch's lines are drawn in, by its state (`theme.sketch.underDefined`, `fullyDefined`); null: the ink every line has */
   sketchInk: number | null;
   /** while sketching: whether the view is cut along the plane (the bar's cut icon switches it) */
@@ -616,7 +616,7 @@ function continueNote(s: AppState, touch = false): Notice | null {
   // a new sketch is about to be begun on a plane that already holds one (`in_2151`): say so, and offer to draw in the sketch there instead (a tool armed with nothing drawn yet)
   if (s.sketchOn && !s.sketchOn.edit && s.tool && !s.op && !s.session.sketchNow?.id && !s.tool.points.length) {
     const sc0 = sceneOf(s.session);
-    const here = [...new Set(Object.values(sc0.parts).flatMap((p) => (p.origin === "drawn" && p.sketch && p.plane === s.sketchOn!.ref && !toolSketchIds(sc0).has(p.sketch) ? [p.sketch] : [])))].sort((a, b) => Number(a.replace(/^\D+/, "")) - Number(b.replace(/^\D+/, "")));
+    const here = [...new Set(Object.values(sc0.parts).flatMap((p) => (p.origin === "drawn" && p.sketch && p.plane === s.sketchOn!.ref && !toolSketchIds(sc0).has(p.sketch) && !isCutSketch(p.sketch) ? [p.sketch] : [])))].sort((a, b) => Number(a.replace(/^\D+/, "")) - Number(b.replace(/^\D+/, "")));
     const last = here.at(-1);
     if (last) return { kind: "status", text: `A new sketch begins here. ${sketchLabel(last, sc0)} is already on this plane`, action: { bar: true, label: `Edit "${clipName(sketchLabel(last, sc0))}"`, title: `Draw in this plane's existing sketch (${sketchLabel(last, sc0)})`, intent: { type: "panelRow", id: `sk:${last}`, act: "edit" } } };
   }
@@ -643,7 +643,7 @@ function continueNote(s: AppState, touch = false): Notice | null {
         ? (touch ? `. 1 of its ${inSketch} figures is selected: pull the arrow, or tap the arrow to type a number, to make a solid of it, or tap inside the one you want first` : `. 1 of its ${inSketch} figures is selected: pull the arrow or type a number to make a solid of it, or click inside the one you want first`)
         : (touch ? `. ${sel.length} of its ${inSketch} figures are selected: pull the arrow, or tap the arrow to type a number, to make a solid of them, or tap inside the one you want first` : `. ${sel.length} of its ${inSketch} figures are selected: pull the arrow or type a number to make a solid of them, or click inside the one you want first`))
       : touch ? ". Pull its arrow, or tap the arrow to type a number, to make a solid" : ". Pull its arrow or type a number to make a solid";
-    return { kind: "status", text: figures ? `${sketchLabel(chosen.id, sc)}${solid}` : "", action: { label: `Edit "${clipName(sketchLabel(chosen.id, sc))}"`, icon: "pencil", title: s.sketchOn ? `Open this sketch: the one open now is closed (this sketch is not edited otherwise while another is open) (${sketchLabel(chosen.id, sc)})` : `Draw in this sketch: the view turns square to its plane, and what is drawn belongs to it (${sketchLabel(chosen.id, sc)})`, intent: { type: "panelRow", id: `sk:${chosen.id}`, act: "edit" } } };
+    return { kind: "status", text: figures ? `${sketchLabel(chosen.id, sc)}${solid}` : "", action: { label: `Edit "${clipName(sketchLabel(chosen.id, sc))}"`, icon: "pencil", title: isCutSketch(chosen.id) ? "Open this cut again to change its lines" : s.sketchOn ? `Open this sketch: the one open now is closed (this sketch is not edited otherwise while another is open) (${sketchLabel(chosen.id, sc)})` : `Draw in this sketch: the view turns square to its plane, and what is drawn belongs to it (${sketchLabel(chosen.id, sc)})`, intent: { type: "panelRow", id: `sk:${chosen.id}`, act: "edit" } } };
   }
   // one face or edge of a body is selected and the History list is not open (`dec_feature_face_to_step`, `in_2703`): the bottom line names the step that made it and offers to edit that step. An offer: nothing
   // is opened until the button is pressed. With the list open the step's row is marked there and has its own pencil, so the line is left empty.
@@ -657,7 +657,7 @@ function continueNote(s: AppState, touch = false): Notice | null {
   // (no offer of the step that made a selected face or edge: it was said at every click; the History list has each step with its pencil, `in_2772`)
   // the pointer over a sketch of the drawing with nothing chosen: its name, and that a click chooses it (`in_2151`)
   const over = s.session.hover ? sc.parts[s.session.hover] : undefined;
-  if (!sel.length && over?.origin === "drawn" && over.sketch && over.sketch !== openId) return { kind: "status", text: `${sketchLabel(over.sketch, sc)}: click it to choose it, then Edit sketch` };
+  if (!sel.length && over?.origin === "drawn" && over.sketch && over.sketch !== openId) return { kind: "status", text: isCutSketch(over.sketch) ? `${sketchLabel(over.sketch, sc)}: click it to choose it, then Edit cut` : `${sketchLabel(over.sketch, sc)}: click it to choose it, then Edit sketch` };
   // (nothing is chosen and a plane cuts: the bar says nothing, the plane has only its sketch icon when chosen, `in_2816`)
   return null;
 }
@@ -668,7 +668,7 @@ function hideOffer(s: AppState, sc: ReturnType<typeof sceneOf>, sel: readonly Re
   if (s.sketchOn || !sel.every((r) => sc.parts[r]?.origin === "drawn")) return null;
   const k = sketchOfSelection(sc, sel);
   if (!k) return null;
-  return { label: "Hide", icon: "eye", title: `Hide this sketch (${sketchLabel(k.id, sc)}); History's eye shows it`, intent: { type: "runAction", id: `view:hideSketch:${k.id}` } };
+  return { label: "Hide", icon: "eye", title: isCutSketch(k.id) ? `Hide this cut (${sketchLabel(k.id, sc)}); History's eye shows it` : `Hide this sketch (${sketchLabel(k.id, sc)}); History's eye shows it`, intent: { type: "runAction", id: `view:hideSketch:${k.id}` } };
 }
 /** The name a sketch just begun will have once something is drawn in it: the next number, as `inSketch` (`interaction/session.ts`) counts it, so the bar says "Sketch 3" from the first moment and not "New sketch" (`in_2964`). */
 function nextSketchLabel(sc: ReturnType<typeof sceneOf>, h: AppState["session"]["history"]): string {
@@ -678,24 +678,16 @@ function nextSketchLabel(sc: ReturnType<typeof sceneOf>, h: AppState["session"][
 }
 export function frameOf(s: AppState, size: { w: number; h: number }, now = 0, touch = false): Frame {
   if (s.repick) { const picking = repickOf(s); return picking ? repickFrame(s, picking, size, now, touch) : frameOf({ ...s, repick: null }, size, now, touch); }
-  const split = splitView(s, size);
-  if (split) { // (a mode of its own, as a drawing is: its own model, the pieces and dowels alone, no ground or origin, and nothing that is offered on the model)
-    const sp = s.splitScreen!, f = frameBase({ ...s, session: sp.view }, size, now, touch); // (the world is shown as in the model; its little planes are left out, a click on one would do nothing here)
-    const shown = { ...f, splitPanel: sp.panel ? split.panel : undefined, splitting: { stale: split.stale }, splitPlanes: split.planes, preview: split.preview ?? f.preview, panes: [], hiddenBodies: hiddenItemsOf(sceneOf(sp.view), sp.view.outcome, split.hidden), suggest: null, bar: null, done: null, isolated: false, annotations: [], similar: null, selectedName: null, fitGhosts: null, panel: null, bodyEyes: [] };
-    return { ...shown, canIsolate: false, notices: noticesOf(shown, null) };
-  }
   const f = frameBase(s, size, now, touch);
   // the words of a body made, linked or let go of its sketch, with their one button, are the full width bottom line's (`in_2862`), not the little tag under the History icon (that is for a sketch put away)
   const linkAction = (to: "link" | "unlink", step: string) => ({ bar: true as const, label: to === "link" ? "Link to sketch" : "Unlink from sketch", title: to === "link" ? "Make the body follow its sketch: edits of the sketch change the body and pulls of the body's own numbers change the sketch" : "Keep the body as it is now and let the sketch go free: edits of one no longer change the other", intent: { type: "panelRow" as const, id: step, act: "link" as const } });
-  // said right after a body is made, linked or let go (`linkNote`), and while the body that an extrusion made is the one thing selected; not otherwise
+  // said for a few seconds right after a body is made, linked or let go (`linkNote`); selecting the body later does not say it again (History has the buttons)
   const sc0 = sceneOf(s.session), picked = selectionOf(s.session);
   const one = picked.length === 1 ? sc0.parts[picked[0]!] : undefined;
-  const ofStep = one?.kind === "body" && typeof one.id === "string" && one.id.startsWith("x_") ? sc0.steps.find((x) => x.id === one.id!.slice(2) && x.type === "extrude") : undefined;
   const heldSide = !s.op && !s.tool && one?.kind === "plane" && one.origin === "body" ? linkedSideHeld(sc0, one.ref) : null;
   const shared = !s.op && !s.tool && one?.kind === "plane" && one.origin === "body" ? sharedSideOf(sc0, faceEdit(sc0, one.ref), one.stable) : null; // (a side whose sketch line other linked bodies share: they change with it, `in_3035`)
   const linkWords: Notice | null = s.op && !(s.op.kind === "extrude" && s.linkNote) ? null // (an extrude pulled by its arrow stays open after the step is made: the words stand while the arrow is up, `in_2908`)
     : s.linkNote ? { kind: "status", text: s.linkNote.text, action: linkAction(s.linkNote.to, s.linkNote.step) }
-    : ofStep ? { kind: "status", text: isLinked(ofStep) ? LINK_WORDS.linked : LINK_WORDS.fresh, action: linkAction(isLinked(ofStep) ? "unlink" : "link", ofStep.id) }
     : heldSide ? { kind: "status", text: LINKED_SIDE, action: linkAction("unlink", heldSide) } : shared ? { kind: "status", text: sharedSideNote(shared.others), action: linkAction("unlink", shared.step) } : null; // (a side of a linked body with no arrow: why, and the way on, `in_3017`)
   // whole bodies, or a sketch, are selected: the bottom line has a Hide button after what else it offers (`in_2879`)
   const base = linkWords ?? continueNote(s, touch);
@@ -857,7 +849,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     pending: toolNow ? toolNow.tool : unlined((ghosted.size ? null : litFace(s, drawnNow)) ?? noSheet(s), !!s.drag && "handle" in s.drag),
     bodyMatrix: apart ? apart.matrix : bodyMatrix,
     sketchPlane: s.sketchOn || drawingNow ? sketchPlaneNow(s) : null,
-    ...(s.sketchOn || drawingNow ? { sketchFocus: s.sketchOn?.edit?.id ?? s.session.sketchNow?.id ?? null } : (() => { const f = pickedSketch(sc, selectionOf(s.session)); return f ? { sketchFocus: f } : {}; })()), // (`in_2854`: with no sketch open, the one sketch picked stays dark and the others fade)
+    ...(s.sketchOn || drawingNow || s.partCut ? { sketchFocus: s.partCut?.id ?? s.sketchOn?.edit?.id ?? s.session.sketchNow?.id ?? null } : (() => { const f = pickedSketch(sc, selectionOf(s.session)); return f ? { sketchFocus: f } : {}; })()), // (`in_2854`: with no sketch open, the one sketch picked stays dark and the others fade)
     bodySplit: apart ? apart.split : bodySplit,
     bodyColors: colouredItemsOf(sc, outcome),
     hiddenBodies: hiddenItemsOf(sc, outcome), // (a sketch opened again changes nothing of how the bodies are drawn: the open sketch shows through them and is picked through them, and the cut along the plane is there for a body in the way, `in_2804`; for a day the bodies were drawn faint, `in_2677`)
@@ -880,7 +872,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     entries: [...((own: Gizmo | null) => shownOp?.kind === "edge" && !s.tool && numberShown && stationEntries(shownOp, own).length ? stationEntries(shownOp, own) : shownOp?.kind === "revolve" && !s.tool ? withAngle(revolveEntries(shownOp, own, s.drag && "handle" in s.drag ? s.drag.handle.id : s.handleSel, s.orbRef), s.drag && "handle" in s.drag ? s.drag.handle.id : s.handleSel, entryWhere(entryOf(sc, s.tool, shownOp, sceneOf(s.session)), s, own, shownOp)) : shownOp?.kind === "loft" && !s.tool ? loftEntries(sceneOf(s.session), shownOp) : shownOp?.kind === "mirror" ? mirrorEntries(shownOp, own)  : shownOp?.kind === "scale" && shownOp.axes ? scaleEntries(shownOp, own) : s.repeat && !s.op ? repeatEntries(liveRepeat(sceneOf(s.session), s.repeat), own, s.cam, s.repeat.chosen ?? null) : movingOp && (numberShown || s.lockAxes.length > 0) ? moveEntries(s.handleSel?.startsWith("move:") ? { ...movingOp, axis: "xyz".indexOf(s.handleSel[5]!) as 0 | 1 | 2 } : movingOp, own, moveOffset(sceneOf(s.session), movingOp), s.lockAxes) : [])(s.moverSphere ? gizmoOf({ ...s, moverSphere: false }) : gizmo), ...(s.moverSphere && moverOp(s) && !s.tool && gizmo ? moverPlaceEntries(gizmo, moverOp(s)!.frame, orbShow(s, now), s.lockAxes, s.orbRef, moverOp(s)!.kind === "scale") : [])].map((e) => unheld(s, inUnits(e))!),
     helper: null, // (the words of the repeat arrow are the bar's, `in_2814`)
     fadeHold: (!!s.drag && "handle" in s.drag) || !!s.op, /* (an operation still open keeps its sketch as it was: it is put away when the operation is closed, not when the step first shows, `in_2196`) */
-    done: s.sketchHid && !listOpen && !s.op && !sketchShown(sceneOf(s.session), s.sketchHid.sketch) && !(s.session.revealSketch ?? "").split("|").includes(s.sketchHid.sketch) ? /* (said only of a sketch that is in fact hidden) */ { kind: "done", ...(s.sketchHid.centre ? { at: s.sketchHid.centre } : {}), text: s.sketchHid.after ? `Sketch hidden after ${s.sketchHid.after}` : "Sketch hidden", action: { label: "Show", title: "Show this sketch again in History", intent: { type: "showHidden" }, hold: { type: "holdHidden" } } } : s.sketchEnded && !listOpen && !s.op && !s.sketchOn ? /* (`in_3576`; a sketch hidden has its own note, above) */ { kind: "done", ...(s.sketchEnded.centre ? { at: s.sketchEnded.centre } : {}), text: "Sketch ended", action: { label: "Edit sketch", title: "Go back to editing this sketch", intent: { type: "panelRow", id: `sk:${s.sketchEnded.sketch}`, act: "edit" }, hold: { type: "holdHidden" } } } : s.screwOffer && s.screwOffer.at === s.session.history.cursor && !listOpen && !s.op && !s.tool && !s.sketchOn ? { kind: "done", text: "Holes cut", action: { label: s.screwOffer.label, title: "Put a fastener in each of these holes", intent: { type: "runAction", id: `fastener:put:${s.screwOffer.step}` } } } : null,
+    done: s.sketchHid && !listOpen && !s.op && !sketchShown(sceneOf(s.session), s.sketchHid.sketch) && !(s.session.revealSketch ?? "").split("|").includes(s.sketchHid.sketch) ? /* (said only of a sketch that is in fact hidden) */ { kind: "done", ...(s.sketchHid.centre ? { at: s.sketchHid.centre } : {}), text: s.sketchHid.after ? `Sketch hidden after ${s.sketchHid.after}` : isCutSketch(s.sketchHid.sketch) ? "Cut hidden" : "Sketch hidden", action: { label: "Show", title: isCutSketch(s.sketchHid.sketch) ? "Show this cut again in History" : "Show this sketch again in History", intent: { type: "showHidden" }, hold: { type: "holdHidden" } } } : s.sketchEnded && !listOpen && !s.op && !s.sketchOn ? /* (`in_3576`; a sketch hidden has its own note, above) */ { kind: "done", ...(s.sketchEnded.centre ? { at: s.sketchEnded.centre } : {}), text: "Sketch ended", action: { label: "Edit sketch", title: "Go back to editing this sketch", intent: { type: "panelRow", id: `sk:${s.sketchEnded.sketch}`, act: "edit" }, hold: { type: "holdHidden" } } } : s.screwOffer && s.screwOffer.at === s.session.history.cursor && !listOpen && !s.op && !s.tool && !s.sketchOn ? { kind: "done", text: "Holes cut", action: { label: s.screwOffer.label, title: "Put a fastener in each of these holes", intent: { type: "runAction", id: `fastener:put:${s.screwOffer.step}` } } } : null,
     busy: (!!s.session.outcome.kernel?.stale && !(shown && s.op && previewNow?.ghost)) || !!s.building,
     ...(shown && s.op && outcome.kernel?.stale && !previewNow?.ghost ? { refining: true, ...(outcome.kernel.totalMs > SLOW_ANSWER_MS ? { slow: true } : {}) } : {}),
     ...(s.building ? { busyText: buildingText(s.building) } : s.session.outcome.kernel?.partial ? { busyText: `Building ${s.session.outcome.kernel.partial.done} of ${s.session.outcome.kernel.partial.total} parts…` } : {}),
@@ -892,7 +884,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     box: s.box ? { ...s.box, touching: crossing(s.box) } : null,
     avoid: busy || !annotationsPresent ? { segs: [], pts: [] } : avoidOf(sc),
     hint: s.tool?.hints?.length && s.tool.cursor ? { kinds: s.tool.hints.map((h) => h.kind), at: s.tool.cursor } : s.dragHint?.hints.some((h) => settings.sketch.autoConstraints[h.kind]) || s.dragHint?.made?.length ? { kinds: [...s.dragHint.hints.filter((h) => settings.sketch.autoConstraints[h.kind]).map((h) => h.kind), ...(s.dragHint.made ?? [])], at: s.dragHint.at } : null, // (the guides' constraints a move made, Same height and Same position across, are marked with them, `in_2706`) (a drag's snaps are the amber offers on the parts, above; the mark by the pointer is only for a line that is not there yet, and for the kinds set in Settings to make their constraints themselves, `dec_auto_constraint_toggles`)
-    panel: markIsolated(madeStep(litStep(offerKeep(offerRepick(markUnsure(panelOf(s.panel, s.panel === "fits" ? fitPreview(sceneOf(s.session), s.fitting) : sceneOf(s.session), sel, { ...panelErrors(s) /* (in plain words whatever else is marked, `in_2689`, `change-broken-step-gives-no-reason-and-no-repair`: with no round left out the rows had the kernel's own words) */, ...Object.fromEntries(Object.entries(s.session.outcome.skipped ?? {}).map(([k, why]) => [k, canRepick(s.session.history, k) ? `left out, the model goes on without it: ${plainError(why, sceneOf(s.session))}. Press Pick again, or delete this row` : `left out, the model goes on without it: ${plainError(why, sceneOf(s.session))}. Select its edge and make it again, or delete this row`])) } /* (a round a pull left with no edge to be made on, `in_2050`) */, s.showSketch, s.session.history, s.stepEdit, s.sketchOn ? s.session.sketchNow?.id ?? null : null, s.fitting), sceneOf(s.session), s.session.outcome.doubts), s.session), s.session), s.stepSel && cutHead(sceneOf(s.session), s.stepSel), s.rowFlash?.ids.map((id) => cutHead(sceneOf(s.session), id))), s.panel === "history" && !s.stepSel ? ((id) => id && cutHead(sceneOf(s.session), id))(madeNow(s)?.step ?? null) : null), sceneOf(s.session), isolatedNow(s).length > 0),
+    panel: markIsolated(madeStep(litStep(offerKeep(offerRepick(markUnsure(panelOf(s.panel, s.panel === "fits" ? fitPreview(sceneOf(s.session), s.fitting) : sceneOf(s.session), sel, { ...panelErrors(s) /* (in plain words whatever else is marked, `in_2689`, `change-broken-step-gives-no-reason-and-no-repair`: with no round left out the rows had the kernel's own words) */, ...Object.fromEntries(Object.entries(s.session.outcome.skipped ?? {}).map(([k, why]) => [k, canRepick(s.session.history, k) ? `left out, the model goes on without it: ${plainError(why, sceneOf(s.session))}. Press Pick again, or delete this row` : `left out, the model goes on without it: ${plainError(why, sceneOf(s.session))}. Select its edge and make it again, or delete this row`])) } /* (a round a pull left with no edge to be made on, `in_2050`) */, s.showSketch, s.session.history, s.stepEdit, s.partCut && !s.partCut.preview ? s.partCut.id : s.sketchOn ? s.session.sketchNow?.id ?? null : null, s.fitting), sceneOf(s.session), s.session.outcome.doubts), s.session), s.session), s.stepSel && cutHead(sceneOf(s.session), s.stepSel), s.rowFlash?.ids.map((id) => cutHead(sceneOf(s.session), id))), s.panel === "history" && !s.stepSel ? ((id) => id && cutHead(sceneOf(s.session), id))(madeNow(s)?.step ?? null) : null), sceneOf(s.session), isolatedNow(s).length > 0),
     isolated: isolatedNow(s).length > 0,
     annotations: busy ? [...withFlashed([], sc, refusedNow(s.op) || (flash?.t === 0 && (gpu?.blocked?.length || (s.op && previewHeld.length))) ? flash : null), ...(recentOne.length ? offerAnnotations(sc, [], recentOne, null, recentAlpha) : []), ...(locks.length ? offerAnnotations(sc, [], locks, null) : [])] : withDimArrows([...withClash(withFlashed(withAppliedToggle(shownConstraints(s, sc, sel), s.hideApplied), sc, flash), sc, outcome, !!s.sketchOn), ...(s.tape ? tapeAnnotations(sc, sel) : []), ...(offerSpot && offeredShown.length ? offerAnnotations(sc, sel, offeredShown, offerSpot) : []), ...(locks.length ? offerAnnotations(sc, [], locks, null) : []), ...(recentOne.length ? offerAnnotations(sc, [], recentOne, null, recentAlpha) : []), ...(heldOne.length ? offerAnnotations(sc, [], heldOne, null) : [])], (a) => a.open || a.id === s.hoverMark || !!a.always /* (the detailed display: every locked dimension of the open sketch has its line and its witness lines, `dec_detailed_display`) */ || !!s.bubbleShift[a.id] /* (a bubble taken away from its line keeps its dimension line, `constraints-12`) */ || (touch && a.relationId === null) /* (a finger: the measurement of what is selected shows its arrow as it stands, for it has nothing to tap open; a locked number shows it once tapped) */, nearTolMm(s.cam) / settings.sketch.snapPx, basis(s.cam).forward, (id) => { const by = s.bubbleShift[id]; if (!by) return null; const { right, up } = basis(s.cam), k = nearTolMm(s.cam) / settings.sketch.snapPx; return [(right[0] * by[0] - up[0] * by[1]) * k, (right[1] * by[0] - up[1] * by[1]) * k, (right[2] * by[0] - up[2] * by[1]) * k]; }),
     flash,
@@ -900,7 +892,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     grid: gp && settings.grid.show ? gridFor(s.cam, gp, size.w, size.h) : null, // on: the world plane that is on always has its grid (`in_190`)
     suggest: barSuggest,
     cut: s.cut ? { parts: cutParts(sceneOf(s.session), s.cut) } : null, // (the bodies as they are, not as the preview of the cut shows them)
-    confirm: s.awaiting && !s.op && !s.tool && !s.repeat ? { kind: s.awaiting.icon, label: s.awaiting.label, text: needText(s.awaiting.why.charAt(0).toUpperCase() + s.awaiting.why.slice(1), s.session.message) } : s.picking && !s.op && !s.tool && !s.repeat ? { kind: s.picking.kind, label: OPEN_LABELS[s.picking.kind] ?? s.picking.kind, text: needText(pickingHint(sc, selectionOf(s.session), s.picking.kind) ?? (s.picking.why ? s.picking.why.charAt(0).toUpperCase() + s.picking.why.slice(1) : "Click what it needs"), s.session.message) } : s.moverSphere && moverOp(s)?.kind === "scale" && !s.tool ? { kind: "scale", label: SCALE_POINT_WORDS.pickingLabel, text: SCALE_POINT_WORDS.pickingText } /* (a scale has no mover and its orb is never turned: the bar says what is being picked, in the scale's own words, `in_2705` point 8; the other operations keep their own bar in the orient mode, `in_3499`) */ : s.cut ? { kind: s.cut.preset === "parts" ? "subtract" : s.cut.preset === "add" ? "union" : s.cut.preset, label: BOOLEAN_LABEL[s.cut.preset], ...(s.cut.preset === "parts" ? { teach: "parts" } /* (Parts shares the icon; Teach me opens its own chapter) */ : {}) } : s.tool ? null : s.repeat && !s.op ? { kind: s.repeat.op.kind, label: OPEN_LABELS[s.repeat.op.kind] ?? s.repeat.op.kind, ...(helperOf(s.repeat) ? { text: helperOf(s.repeat)!.text.charAt(0).toUpperCase() + helperOf(s.repeat)!.text.slice(1) } : {}) /* ("Pull to copy": the words of the arrow are in the bar, not in a bubble of their own, `in_2814`) */ } : s.op && s.op.kind !== "dimension" ? { kind: s.op.kind, label: OPEN_LABELS[s.op.kind] ?? s.op.kind } : autoRoundOp(s) ? { kind: "edge", label: OPEN_LABELS.edge ?? "edge" } : !s.op && !s.picking && !s.repeat && !s.cut && similarOf(s) ? { kind: "similar", label: "Select similar", text: similarWords(similarOf(s)!.count, similarOf(s)!.noun) } : s.tape && !s.op && !s.tool && !s.repeat && !s.cut && !s.picking ? { kind: "tape", label: "Tape measure", text: "Select faces to read how they stand", done: true } : s.dragSelect && !s.op && !s.tool && !s.repeat && !s.cut && !s.picking ? { kind: "seladd", label: "Drag select", text: "Drag across the model to select what is in the rectangle", done: true } : s.alignBodies && !s.op && !s.tool && !s.repeat && !s.cut && !s.picking ? { kind: "align", label: "Align", text: "Choose from the bubbles how the bodies line up", done: true } : null,
+    confirm: s.partCut && !s.op && (s.partCut.preview || cutWhole(s) || !s.tool) ? { kind: "scissors", label: "Part cutter", ...(!s.partCut.preview && !cutWhole(s) ? { cancelOnly: true as const } : {}), ...(s.partCut.preview ? { text: needText("This is how it comes apart: click a cut plane's edge to leave it out or put it back", s.session.message) } : {}) } : s.awaiting && !s.op && !s.tool && !s.repeat ? { kind: s.awaiting.icon, label: s.awaiting.label, text: needText(s.awaiting.why.charAt(0).toUpperCase() + s.awaiting.why.slice(1), s.session.message) } : s.picking && !s.op && !s.tool && !s.repeat ? { kind: s.picking.kind, label: OPEN_LABELS[s.picking.kind] ?? s.picking.kind, text: needText(pickingHint(sc, selectionOf(s.session), s.picking.kind) ?? (s.picking.why ? s.picking.why.charAt(0).toUpperCase() + s.picking.why.slice(1) : "Click what it needs"), s.session.message) } : s.moverSphere && moverOp(s)?.kind === "scale" && !s.tool ? { kind: "scale", label: SCALE_POINT_WORDS.pickingLabel, text: SCALE_POINT_WORDS.pickingText } /* (a scale has no mover and its orb is never turned: the bar says what is being picked, in the scale's own words, `in_2705` point 8; the other operations keep their own bar in the orient mode, `in_3499`) */ : s.cut ? { kind: s.cut.preset === "parts" ? "subtract" : s.cut.preset === "add" ? "union" : s.cut.preset, label: BOOLEAN_LABEL[s.cut.preset], ...(s.cut.preset === "parts" ? { teach: "parts" } /* (Parts shares the icon; Teach me opens its own chapter) */ : {}) } : s.tool ? null : s.repeat && !s.op ? { kind: s.repeat.op.kind, label: OPEN_LABELS[s.repeat.op.kind] ?? s.repeat.op.kind, ...(helperOf(s.repeat) ? { text: helperOf(s.repeat)!.text.charAt(0).toUpperCase() + helperOf(s.repeat)!.text.slice(1) } : {}) /* ("Pull to copy": the words of the arrow are in the bar, not in a bubble of their own, `in_2814`) */ } : s.op && s.op.kind !== "dimension" ? { kind: s.op.kind, label: OPEN_LABELS[s.op.kind] ?? s.op.kind } : autoRoundOp(s) ? { kind: "edge", label: OPEN_LABELS.edge ?? "edge" } : !s.op && !s.picking && !s.repeat && !s.cut && similarOf(s) ? { kind: "similar", label: "Select similar", text: similarWords(similarOf(s)!.count, similarOf(s)!.noun) } : s.tape && !s.op && !s.tool && !s.repeat && !s.cut && !s.picking ? { kind: "tape", label: "Tape measure", text: "Select faces to read how they stand", done: true } : s.dragSelect && !s.op && !s.tool && !s.repeat && !s.cut && !s.picking ? { kind: "seladd", label: "Drag select", text: "Drag across the model to select what is in the rectangle", done: true } : s.alignBodies && !s.op && !s.tool && !s.repeat && !s.cut && !s.picking ? { kind: "align", label: "Align", text: "Choose from the bubbles how the bodies line up", done: true } : null,
     sketching: !!s.sketchOn,
     operating,
     selectedName: s.sketchOn || s.op || s.tool || !sel.length ? null : ((): { id: string; name: string } | null => {
@@ -910,6 +902,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     })(),
     sketchName: s.sketchOn ? ((id) => (id ? sketchLabel(id, sc) : s.sketchOn!.pending || nextSketchLabel(sc, s.session.history)))(s.sketchOn.edit?.id ?? s.session.sketchNow?.id ?? null) : null,
     sketchId: s.sketchOn ? s.sketchOn.edit?.id ?? s.session.sketchNow?.id ?? null : null, // (the bar's name box renames this one, `in_2816`)
+    openCut: s.partCut && !s.partCut.preview && !s.op ? { id: s.partCut.id, name: sketchLabel(s.partCut.id, sc) } : null,
     sketchState: detailedState ? (detailedState.status === "conflict" ? "Over-constrained" : detailedState.dof === 0 ? "Fully defined" : dofWords(detailedState.dof!)) : null,
     sketchInk: detailedState && detailedState.status === "ok" ? (detailedState.dof === 0 ? settings.theme.sketch.fullyDefined : settings.theme.sketch.underDefined) : null,
     sketchCut: !!s.sketchOn && !s.sketchOn.off,
@@ -920,7 +913,9 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     triangles: s.triangles,
     wireframe: s.wireframe || (s.moverSphere && !!moverOp(s)) || s.op?.kind === "revolve" || s.op?.kind === "mirror" || s.op?.kind === "sweep" || s.op?.kind === "loft" || ((s.picking?.kind === "sweep" || s.picking?.kind === "loft") && !!pickingOp(s)) /* (what a sweep would make is drawn as wireframe, not as a made body, `in_529`, `in_530`) */, // (a hollow no longer fades every body to wireframe while its wall is pulled: the one material is shared by all bodies, so the others flashed; the body stays solid as the stable surface and the ghost is the moving one, `in_2816`)
     sections: cutsNow(s).map((c) => ({ at: c.centre, n: c.n, corners: squareOf(c.centre, c.u, c.v, c.extent), ...((skip) => (skip ? { skip } : {}))(uncutRanges(outcome, c.bodies)) })),
-    sectionPlanes: [...index.sections.filter((p) => p.extent !== undefined).map((p) => { const pl = p; return { ref: pl.ref, selected: sectionNow(s)?.ref === pl.ref, hover: s.session.hover === pl.ref, cutting: !!pl.cut, corners: (() => { const live = sectionNow(s); return live && live.ref === pl.ref ? squareOf(live.centre, live.u, live.v, pl.extent!) /* (its stored square, shifted and turned live: the one a click finds and the sketch on it lies square to; made afresh from the normal it jumped when the plane was selected, after review of `in_2704`) */ : squareOf(add(pl.at, scale(add(pl.u, pl.v), pl.extent! / 2)) as Vec3, pl.u, pl.v, pl.extent!); })() }; }), ...mirrorGuide(s)],
+    cutMark: cutMarkAt(s, size.w, size.h),
+    splitMax: s.partCut?.auto && !s.partCut.preview ? lengthSetText(s.partCut.auto.max) : null,
+    sectionPlanes: [...seamSheets(s), ...index.sections.filter((p) => p.extent !== undefined).map((p) => { const pl = p; return { ref: pl.ref, selected: sectionNow(s)?.ref === pl.ref, hover: s.session.hover === pl.ref, cutting: !!pl.cut, corners: (() => { const live = sectionNow(s); return live && live.ref === pl.ref ? squareOf(live.centre, live.u, live.v, pl.extent!) /* (its stored square, shifted and turned live: the one a click finds and the sketch on it lies square to; made afresh from the normal it jumped when the plane was selected, after review of `in_2704`) */ : squareOf(add(pl.at, scale(add(pl.u, pl.v), pl.extent! / 2)) as Vec3, pl.u, pl.v, pl.extent!); })() }; }), ...mirrorGuide(s)],
     fadeBody: fadeBodyOf(s, outcome.kernel?.mesh ?? null),
     worldHidden: s.worldHidden,
     hardMarks: sc.hard?.length ? Object.values(sc.parts).flatMap((p) => {
@@ -1020,6 +1015,11 @@ const withFlashed = (list: Annotation[], sc: Scene, flash: FlashFrame | null): A
   return [...list, ...annotationsOf(sc, [...new Set([...flash.victims, ...flash.culprits, ...(flash.green ?? [])])]).filter((a) => !have.has(a.id)), ...(flash.ghosts ?? []).filter((a) => !have.has(a.id))]; // (a bubble that pops is of a constraint that is gone: shown as it was)
 };
 /** The small plane drawn for the mirror's chosen arrow (`in_437`): a square across that axis where the plane stands, a little bigger than what is mirrored. */
+/** The Part cutter's seam once a line is drawn: see-through sheets run out into free space. */
+const cutWhole = (s: AppState): boolean => { const p = planCut(s); return typeof p !== "string"; };
+function seamSheets(s: AppState): Frame["sectionPlanes"] {
+  return cutPlanes(s).flatMap((seam) => seam.sheets.map((corners, k) => ({ ref: `seam:${seam.key}:${k}` as Ref, guide: true as const, selected: !seam.off, picked: s.partCut!.picked === seam.key, off: seam.off, hover: s.partCut!.over === seam.key, cutting: false, corners })));
+}
 function mirrorGuide(s: AppState): Frame["sectionPlanes"] {
   const op = s.op;
   const pl = op && op.kind === "mirror" ? mirrorPlane(op) : null;
@@ -1845,11 +1845,13 @@ function bodyTrisOf(sc: Scene, outcome: CompileOutcome, refs: readonly (Ref | un
  * the view is not exploded, when nothing moves at this amount, and while a tool, an operation, a repeat, a sketch or a motion is open (those draw the model where it is).
  */
 function explodedOf(s: AppState, sc: Scene, outcome: CompileOutcome): { matrix: number[]; split: NonNullable<Frame["bodySplit"]>; followers: Frame["followers"]; picked: Ref[] | null; shifts: Record<Ref, Vec3> } | null {
-  if (s.exploded === null || s.op || s.tool || s.repeat || s.sketchOn || s.motion) return null;
-  const bodies = drawnApart(sc, outcome, s.exploded, explodeMoves(s.explodeKept));
+  const out = s.exploded === null ? s.explodeOut : null, amount = s.exploded ?? out?.amount;
+  if (amount === undefined || s.op || s.tool || s.repeat || s.sketchOn || s.motion) return null;
+  const bodies = drawnApart(sc, outcome, amount, out ? out.moves : explodeMoves(s.explodeKept));
   const matrix = (shift: Vec3) => matrixOf({ ...NONE, shift });
   const lit = bodies.filter((b) => s.explodePicks.includes(b.body));
-  const moved: Frame["followers"] = bodies.filter((b) => Math.hypot(...b.shift) > 1e-9 || lit.includes(b)) /* (a picked one is kept even where it stands, to be lit) */.map((b) => ({ matrix: matrix(b.shift), split: b.split }));
+  const along = out ? out.from * (1 - out.k) : s.explodeIn?.k ?? 1; // (on the way out just after the view is opened, on the way back just after it is closed)
+  const moved: Frame["followers"] = bodies.filter((b) => Math.hypot(...b.shift) > 1e-9 || lit.includes(b)) /* (a picked one is kept even where it stands, to be lit) */.map((b) => ({ matrix: matrix([b.shift[0] * along, b.shift[1] * along, b.shift[2] * along]), split: b.split }));
   const first = moved[0];
   return first ? { matrix: first.matrix, split: first.split, followers: moved.slice(1), picked: lit.length ? lit.map((b) => b.body) : null, shifts: Object.fromEntries(lit.map((b) => [b.body, b.shift])) } : null;
 }

@@ -136,6 +136,7 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
     }
     unerase.style.display = art && !repeat && v.erased ? "block" : "none";
     widthRow.el.style.display = ready ? "block" : "none";
+    widthRow.label.textContent = art ? t("Width") : t("Longest length"); // (a part's trace is turned, line art is not)
     erasing = art && !repeat && ready;
     view.style.cursor = erasing || boxing ? "crosshair" : v.repeat ? "pointer" : "default";
     view.style.touchAction = erasing || boxing ? "none" : "auto";

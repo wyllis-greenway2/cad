@@ -11600,3 +11600,133 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 
 `in_3635`: the plan's questions answered; licences read and noted in `docs/scan_pipeline_plan.md`. No code changed. Dependencies of those libraries not read. Next: step A (test set) or B (video trial). Run: `check_docs` only.
 
+## Handoff 3190 — 2026-12-26
+
+`in_3637`: the Part cutter shows its seam, and the cut drawn apart before it is applied (`planCut`, `previewing` in `control/cutter.ts`). **Next:** the splitter rebuilt on this tool, auto-made sketches (`dec_part_cutter`). **Run:** typecheck, layers, check_i18n, check_words, check_docs. **Not run:** not seen in a browser.
+
+## Handoff 3191 — 2026-12-26
+
+`in_3638`: a cutting session is one item (`kc_` sketch id, `params.cutsketch` on the split step, `reopenCut`), and an icon stands on the seam under the pointer (`ui/cutmark.ts`). Cuts drawn before this stay as separate sketches. **Run:** typecheck, layers, check_i18n, check_words, check_docs. **Not run:** not seen in a browser. **Next:** the splitter on this tool.
+
+## Handoff 3192 — 2026-12-26
+
+`in_3639`: built `prototypes/scan-testset` (step A). Ran it and a self-check of its scorer; held-back set not run; no app tests, no app code changed. Next: step B (video trial, needs the owner's video) or step C (a better judge, scored on the set). Run: `check_docs`.
+
+## Handoff 3193 — 2026-12-26
+
+`in_3640`: the Split and key screen is removed (screen, panel, planes, `drawcut.ts`, `slicefit.ts`, their words); **Split part** makes Part cutter lines (`splitPart`, `linesFor` in `control/cutter.ts`; `ui/splitsize.ts`). **Left, unreached now:** the kernel's grid and slice cuts and their dowels (`interpreter.mjs`, `mesh/split.ts`), and `addSplit`/`setSplit`/`Scene.splits` kept so that older project files open. **Run:** typecheck, layers, check_i18n, check_words, check_docs. **Not run:** nothing in a browser; no tests (any of the old screen would now fail).
+
+## Handoff 3194 — 2026-12-26
+
+`in_3641` (`dec_sculpt`, `q_organic_shapes`): the stack overflow was `push(...)` of a whole mesh in `itself()` (clay.ts), mine from the last change; fixed. Smoother strokes (rest-surface falloff, pointer lag, longer polish). Asked to run their file, not answered, so nothing run. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.
+
+## Handoff 3195 — 2026-12-26
+
+`in_3642`: (1) Split part's window is made of `panelkit.ts`; (2) the preview lets `explodeAt`/`explodeReset` through; (3) `sketchFocus` is the cut's id while the cutter is up, so its lines are no longer faded and dashed, and it reopens with the pen down; (4) loops across faces use `cutsurface.ts` (`spanLoop`, `hullCut` for branched lines) instead of a cone from the middle; strokes may carry `faces` (`joints.mjs`). A cut applied before this keeps its old shape until edited and applied again. **Run:** typecheck, layers, check_i18n, check_words, check_docs. **Not run:** nothing in a browser.
+
+## Handoff 3196 — 2026-12-26
+
+`in_3643` (`dec_sculpt`): (1) lumps: add and remove now lay height from the corner's start and the brush's route (`lay`, `polish` in `sculptmesh.ts`); the per-touch smoothing is gone. (2) holes: `claysheath.ts` no longer drops a corner beside a changed one. Both seen in scratch replays of the human's file (not in the app). A sculpt already saved keeps its lumps. **Run:** typecheck, check_layers, check_i18n, check_words, check_docs. **Not run:** no tests, no page check.
+
+## Handoff 3197 — 2026-12-26
+
+`in_3644`: `prototypes/scan-judge` (snapping by evidence) scored on the test set, working and held-back; the guided flow written into `docs/scan_pipeline_plan.md` (unreviewed). No app code changed, no app tests. Next: a clickable trial of the guided flow, if the owner says so. Run: the scan test set, `check_docs`.
+
+## Handoff 3198 — 2026-12-26
+
+`in_3645`: a cut reopens with the pen in hand, has Exit (`exitCut` in `control/cutter.ts`), and is called a cut in the UI. **Open:** what "auto hide after the loop is complete" means (asked). Note: cutting a reopened cut again puts its step at the end of History. **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** no tests, not seen in a browser.
+
+## Handoff 3199 — 2026-12-26
+
+`in_3646`: tested NIST parts; fixed two false recognitions in `app/src/compiler/meshrestore/fit.ts` (flats read as arcs or spheres). Run: 78 doctor and import tests pass, the 400-part library unchanged but one part now exact. No full test run.
+
+## Handoff 3200 — 2026-12-26
+
+`in_3647`: built `prototypes/scan-guided` (one page) and put it up as a private artifact (https://claude.ai/artifact/7cibi3kQXZdckPzvboiLNm). Logic run in Node; **not opened in a browser**. No app code changed. Next: the owner tries it. Run: the scripts named, `check_docs`.
+
+## Handoff 3201 — 2026-12-26
+
+`in_3648`: Part cutter: cuts stop at each other and are always completed (`planCut`, `cutsurface.ts`), Apply cut in the preview, lines stay, the icon is the round button. **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** no tests; the new geometry has not been run, on the sent model or otherwise.
+
+## Handoff 3202 — 2026-12-26
+
+`in_3649` (`dec_sculpt`): still lumpy at clusters of triangles. `tidy` in `sculptmesh.ts` evens the triangles a stroke reached; `rounded` leaves clay's gentle bends (under 12 degrees) alone. Seen only in scratch replays. A few sharp edges remain where strokes cross tightly. **Run:** typecheck, check_layers, check_i18n, check_words, check_docs. **Not run:** no tests, no page check.
+
+## Handoff 3203 — 2026-12-26
+
+`in_3650`: Scan part (and the scan-guided trial) now takes the part's longest length, not its width. Run: typecheck, check_i18n, check_words, check_docs, and the trial's logic on one gasket in Node. **Not run:** no tests, no page check. The translations are the AI's.
+
+## Handoff 3204 — 2026-12-26
+
+`in_3651`: scale setting is later. The AI proposed (not decided) the video trial now, as a private phone page that picks frames and uploads them, not in `app/`. Nothing built. Run: `check_docs`.
+
+## Handoff 3205 — 2026-12-26
+
+`in_3652` (`dec_sculpt`): lumps at bunched small triangles. `remesh` in `sculptmesh.ts` makes what an add, remove or smooth stroke touched one size and shape; clay is no longer passed through `rounded` (`clay.ts`, `interaction/sculpt.ts`). The finest edge still follows each stroke's brush size. Seen only in scratch replays. **Run:** typecheck, check_layers, check_i18n, check_words, check_docs. **Not run:** no tests, no page check.
+
+
+## Handoff 3206 — 2026-12-26
+
+`in_3653`: opening the exploded view moves the bodies out from where they are over 1.5 s (`settings.view.explodeMs`); leaving it and moving the slider stay at once. **Run:** typecheck, check_docs. **Not run:** no tests or browser; a test that reads the drawn shifts right after opening would now see them at the start.
+
+## Handoff 3207 — 2026-12-26
+
+`in_3654`: a cut ending on a leaning cut stopped short (it was trimmed by one triangle's plane). Now the kernels cut only the pieces its lines are on (`inStages`, `piecesOf` in `joints.mjs`; OCCT and mesh); the preview is trimmed by each face (`trimmed`). **Run:** typecheck, check_docs, check_i18n. **Not run:** no tests; neither kernel path run, on the sent models or otherwise.
+
+## Handoff 3208 — 2026-12-26
+
+`in_3655`: built `prototypes/scan-capture` (private artifact with uploads). **Not opened in a browser.** Next: the owner uploads a scan; fetch it with `list_assets`/`read_asset`, cut the sheets into frames, run camera positions (`pycolmap` installs from pip; record its licence and dependencies in `docs/licenses.md` first). No app code changed. Run: syntax, one asset round trip, `check_docs`.
+
+## Handoff 3209 — 2026-12-26
+
+`in_3656`: the capture page now shows the phone's own file control instead of a hidden one. **Not tried on a phone.** If it still fails, the app the page is opened in may block file choosing. Run: syntax, `check_docs`.
+
+## Handoff 3210 — 2026-12-26
+
+`in_3657`: Part cutter: the pen is kept on the way back from the preview; Preview cuts, Close preview and Apply cuts on the bar; cut planes picked by their edges (`cutPlanes`, `planeAt` in `cutter.ts`), left out in the preview, Delete takes a picked one. **Run:** typecheck, check_docs, check_i18n, check_words. **Not run:** no tests; nothing tried in a browser.
+
+## Handoff 3211 — 2026-12-26
+
+`in_3658`: the app did not start since d546c7bd: that commit imported a second `piecesOf` into `occt/interpreter.mjs`, so the kernel could not load, neither on its thread nor in the page. Renamed `heldPieces`. `npm run typecheck` does not read the `.mjs` files: run `node --check` on one that is changed. **Run:** node --check on every `.mjs` under `app/src`, typecheck, check_docs. **Not run:** the app was not started.
+
+## Handoff 3212 — 2026-12-26
+
+`in_3659`: video capture inside the app for the dev server: `app/scan-video.html`, the `/__scan` save route in `app/vite.config.ts`, a "Video (trial)" button in Scan part (dev only), `scans/` ignored by git. Run: `typecheck`, `check_i18n`, `check_words`, `check_docs`, page syntax. **Not run or opened.** Next: the owner tries it with `LAN=1`; frames are on their computer, so camera positions must run there, or they send the folder.
+
+
+## Handoff 3213 — 2026-12-26
+
+`in_3660` (`dec_sketch_body_link`): the Link / Unlink message goes after 6 s and a selected body no longer brings it back; the note for a held side face of a linked body stays (with Unlink). **Run:** typecheck, check_docs. **Not run:** no tests or browser; a test that expects the words on a selected body is out of date.
+
+## Handoff 3214 — 2026-12-26
+
+`in_3661`: a closed loop round several faces showed only the surface inside the part; `planCut` now adds a rim out past the faces. **Run:** typecheck, check_docs. **Not run:** not seen in a browser.
+
+## Handoff 3215 — 2026-12-26
+
+`in_3662`: closing the exploded view moves the bodies back (`explodeOut`, the picture only). The part cutter preview does use the exploded view (`AppState.exploded`, `explodedOf`); it set it directly and so had no animation: it now opens with it, and Enter (keep) animates back; Escape back to the lines removes the cut, so has nothing to bring together. Both animations wait for the kernel. **Run:** typecheck, check_docs. **Not run:** no tests or browser.
+
+## Handoff 3216 — 2026-12-26
+
+`in_3663`: an open chain not in one plane is completed round the part's box (`roundBox` in `cutsurface.ts`) and cut as a loop; Close preview removed. **Run:** typecheck, check_docs, check_i18n. **Not run:** no tests; not seen in a browser.
+
+## Handoff 3217 — 2026-12-26
+
+`in_3664`: "Scan 2…" in the ⋯ list (dev server only) opens the video page; the button in Scan part is gone. The owner saw the app at `/scan-video.html`, most likely a copy without the file (the server then answers with the app): not confirmed. Run: `typecheck`, `check_i18n`, `check_words`, `check_docs`. Not run or opened.
+
+## Handoff 3218 — 2026-12-26
+
+`in_3665`: an applied cut hides its lines (`sketchShown`, eye cleared on apply); a single piece can be deleted (`piecesToDrop` in `actions.ts`, `gone` on the split step, both kernels). **Run:** typecheck, node --check on the interpreter, check_docs, check_i18n. **Not run:** no tests; nothing tried in a browser.
+
+## Handoff 3219 — 2026-12-26
+
+`in_3666` (`dec_sculpt`): Smooth pinched between an added and a removed stroke. The cause was `fair()` in `sculptmesh.ts` (one-way quadratic, full weight to the rim); now cubic, with a softer falloff. Seen only in scratch replays. A very small Smooth brush over a steep step can still tighten it a little. **Run:** typecheck, check_layers, check_i18n, check_words, check_docs. **Not run:** no tests, no page check.
+
+## Handoff 3220 — 2026-12-26
+
+`in_3668` (`dec_sculpt`): Sculpt's controls moved into the operation bar (`ui/sculptbar.ts` rewritten: three icon buttons with two small panels); the brush is the pointer's teal disc on the surface (`view.setBrush`), sized in screen px; redo added (`undoStroke` returns its own reverse). Finest-edge floor now 0.05 mm, `Detail` is a number (tests edited to match, not run). The interface has not been seen in a browser. **Run:** typecheck, check_layers, check_i18n, check_words, check_docs. **Not run:** no tests, no page check.
+
+## Handoff 3221 — 2026-12-26
+
+`in_3669` (`dec_sculpt`): push/pull after sculpting cuts by default (flat) or stretches (round), with a toggle in the bottom bar (`clay` on the pushPull step; `rides` in `claymove.ts`). Triangle size slider 2 to 20, default 6. Models saved with a push after a sculpt now open cut. The button has not been seen in a browser; the geometry was checked by a scratch replay on a box (flat only, not a cylinder). **Run:** typecheck, check_layers, check_i18n, check_words, check_docs. **Not run:** no tests, no page check.
+

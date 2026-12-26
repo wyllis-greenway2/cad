@@ -102,6 +102,31 @@ export function refusal(scene: Scene, r: { why: string; into?: Ref[] }, again: (
   return { type: "refuse", why: r.why, ...(soften.length ? { soften, into: [...(r.into ?? [])] as string[] } : {}), ...(retry && "command" in retry ? { retry: retry.command } : {}) };
 }
 
+interface Pieces { /** cut step id: the pieces of it to leave out */ gone: Map<string, string[]>; /** cuts with no piece left */ undone: Set<string>; /** the bodies that go: their own steps go */ lost: Set<string> }
+const NO_PIECES: Pieces = { gone: new Map(), undone: new Set(), lost: new Set() };
+/**
+ * Deleting pieces of the Part cutter's cuts (`dec_part_cutter`): a piece is left out of the last cut that made it (its `gone`). A cut with none left is taken out, and the body it cut is deleted in its turn.
+ */
+function piecesToDrop(steps: Scene["steps"], bodies: readonly string[], picked: ReadonlySet<string>): Pieces {
+  const cuts = steps.filter((st) => st.type === "split" && Number(st.params.inplace) === 1), out: Pieces = { gone: new Map(), undone: new Set(), lost: new Set() };
+  const of = (st: (typeof cuts)[number], id: string): boolean => id === `x_${st.id}` || id.startsWith(`x_${st.id}.`) || id === st.params.fbody;
+  const left = new Set(bodies), todo = [...picked];
+  while (todo.length) {
+    const id = todo.shift()!;
+    left.delete(id);
+    out.lost.add(id);
+    const st = [...cuts].reverse().find((c) => !out.undone.has(c.id) && of(c, id));
+    if (!st) continue;
+    if ([...left].some((b) => of(st, b))) out.gone.set(st.id, [...(out.gone.get(st.id) ?? String(st.params.gone ?? "").split(",").filter(Boolean)), id]);
+    else { // (none of its pieces is left)
+      out.undone.add(st.id);
+      out.gone.delete(st.id);
+      todo.push(String(st.params.fbody));
+    }
+  }
+  return out;
+}
+
 /** Every relation and operation that applies to the selection, relations first, in the order of the table. */
 export function actionsFor(scene: Scene, selection0: readonly Ref[]): Action[] {
   // an edge of the body that lies where a sketch part was is that sketch part: the sketch belongs to the body but is still a regular sketch (`in_210`); a change it cannot take is refused and flashes
@@ -314,8 +339,11 @@ export function actionsFor(scene: Scene, selection0: readonly Ref[]): Action[] {
         // the body is gone, and so are the steps that made it (they would make a body that is deleted again at once). The sketches they used are the person's drawing: they stay, and are shown again (`dec_sketch_follows_body`)
         // with several bodies only the selected ones go: the step that made each (named in its id, `x_<step>`) and the steps that were made on it alone (`in_291`: deleting one cylinder took the other too)
         const all = Object.values(scene.parts).filter((q) => q.kind === "body");
-        const ids = new Set(whole.map((r) => (get(r) as { id?: string }).id).filter((x): x is string => !!x));
-        const some = all.length > 1 && ids.size > 0 && ids.size < all.length;
+        const named = new Set(whole.map((r) => (get(r) as { id?: string }).id).filter((x): x is string => !!x));
+        const some = all.length > 1 && named.size > 0 && named.size < all.length;
+        const cuts = some ? piecesToDrop(scene.steps, all.map((q) => (q as { id?: string }).id ?? ""), named) : NO_PIECES;
+        // the bodies whose own steps go with them: a piece of a cut that stays is only left out of the cut, though it may carry the name of the body cut
+        const ids = some ? new Set([...cuts.lost].filter((id) => !scene.steps.some((st) => st.type === "split" && Number(st.params.inplace) === 1 && !cuts.undone.has(st.id) && st.params.fbody === id))) : named;
         const mine = (st: Scene["steps"][number]): boolean => !some || [...ids].some((id) => st.id === id.replace(/^x_/, "") || st.params.body === id || manyOf(id) === st); // (the one step of the copies of an Independent repeat, all of them selected)
         // the cuts that were made only in the bodies that go are taken out with them: they have nothing left to cut (`in_436`); a cut that also took material from another body stays
         const onlyHere = (st: Scene["steps"][number]): boolean => { const into = scene.cutOf?.[st.id]; return !!into && into.length > 0 && into.every((b) => ids.has(b)); };
@@ -342,6 +370,8 @@ export function actionsFor(scene: Scene, selection0: readonly Ref[]): Action[] {
         const keptTools = new Set([...dropped.values()].flat()); // (their steps stay: the cut they made is made by them)
         const steps = scene.steps.filter((st) => {
           if (skips.has(st.id)) return false;
+          if (cuts.undone.has(st.id)) return true; // (every piece of this cut goes: the cut with them)
+          if (st.type === "split" && Number(st.params.inplace) === 1 && some) return false; // (a piece named after the cut is not the whole cut)
           if (lostCombines.has(st.id)) return true;
           if ([...keptTools].some((id) => st.id === id.replace(/^x_/, "") || st.params.body === id)) return false;
           return mine(st) || (st.params.mode === "cut" && onlyHere(st));
@@ -353,7 +383,8 @@ export function actionsFor(scene: Scene, selection0: readonly Ref[]): Action[] {
         const mates = scene.relations.filter((r) => r.kind === "mate" && r.parts.some((q) => whole.includes(q))).map((r): Command => ({ type: "removeRelation", id: r.id })); // (a mate of a body that is deleted goes with it, `in_315`)
         const drops = [...dropped].map(([id, tools]): Command => ({ type: "setStepParams", id, params: { drop: [...String(scene.steps.find((x) => x.id === id)?.params.drop ?? "").split(",").filter(Boolean), ...tools].join(",") } }));
         const skipCmds = [...skips].map(([id, n]): Command => ({ type: "setStepParams", id, params: { skip: [...new Set([...String(scene.steps.find((x) => x.id === id)?.params.skip ?? "").split(",").filter(Boolean).map(Number), ...n])].sort((a, b) => a - b).join(",") } }));
-        return { type: "batch", commands: [...mates, ...drops, ...skipCmds, ...[...steps].reverse().map((st): Command => ({ type: "removeStep", id: st.id })), ...(freedSketches.length ? [{ type: "sketchEyes", set: Object.fromEntries(freedSketches.map((k) => [k, null])) } as Command] : []), ...(freed.length ? [{ type: "freePlanes", refs: freed } as Command] : [])] };
+        const gones = [...cuts.gone].filter(([id]) => !steps.some((st) => st.id === id)).map(([id, names]): Command => ({ type: "setStepParams", id, params: { gone: names.join(",") } }));
+        return { type: "batch", commands: [...mates, ...drops, ...skipCmds, ...gones, ...[...steps].reverse().map((st): Command => ({ type: "removeStep", id: st.id })), ...(freedSketches.length ? [{ type: "sketchEyes", set: Object.fromEntries(freedSketches.map((k) => [k, null])) } as Command] : []), ...(freed.length ? [{ type: "freePlanes", refs: freed } as Command] : [])] };
       },
     });
     pushDelete(whole, "delete", "Delete", !blocked, blocked);

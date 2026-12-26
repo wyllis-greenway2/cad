@@ -16,7 +16,6 @@ export { ringPoints } from "../math/ring.ts";
 export { faceEdges } from "./offsetbody.ts";
 export { edgeCentre, sketchOfEdge } from "../operation/edgesource.ts";
 
-export type { SplitPanel, SplitShape } from "./splitscreen.ts";
 export type { StandIn } from "./standin.ts";
 export { STANDIN_MS, standInWords } from "./standin.ts";
 

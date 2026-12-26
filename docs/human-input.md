@@ -15393,3 +15393,164 @@ Answering "Should I fix all the silent problems, or just the ones you are most l
 > Fix all silent ones
 
 Asked whether the naming stress test, the related test files and browser checks may be run (not the full suite), the owner chose: "Yes, run them (Recommended)".
+
+## in_3637 — 2026-12-26 — directive
+(After the Part cutter's reselect fix.)
+
+> Okay that is pretty good, now can we rebuild the part splitter to only use this tool? and have method to auto generate the sketches on the part to cut it? Also it is not super clear if the sketch closes to itself or not, also the whole point of the cutter tool was to be able to cut pieces of a part away, even if it is not used in the auto part splitter. So what if we did this, when a sketch is enclosed, it makes a ghost wirefram surface describing the enclosed area and penetrating through the part with margin out into free space kind of like a cross section plane does, then it allows you to cut out that part almost as a boolean operation? Like a boolean intersect part that keeps both parts? maybe clicking on this seam plane should offer a cut symbol and clicking on it should do a temporary explode view showing you what it would look like if cut then you can apply and it goes back to the regular model but now as separate pieces.
+
+## in_3638 — 2026-12-26 — directive
+(After trying the Part cutter's seam.)
+
+> okay a few problems, the part cutting sketches seem to reuse the sketch naming conventions but I think it needs to have one of its own, so the idea would be that we reuse the machinery to make these body cut sketches but every time you change a plane it shouldn't behave as a normal sketch with lots of different sketch things. Instead can we bundle a cutting session as a single cutting thing that would be inserted into history, it would have its own ability to edit to go back to the same state as when you exited the operation. Also it should have its own name and tag similar to a sketch that has the edit hide and exit buttons etc but a singular one, not one attached to every plane surface sketch piece, also I think the cut surfaces described by enclosed loops are really hard to select, why don't we give them a little cut icon (probably reuse the cross section plane icon actually) on hover to click on which does the explode and shows how that part will be cut and then allows you to actually cut it.
+
+## in_3639 — 2026-12-26 — approval
+Answering "Should I start building the test set now?" (`docs/scan_pipeline_plan.md`, step A).
+
+> Build the test set
+
+## in_3640 — 2026-12-26 — directive
+(After trying the Part cutter's one-item cuts.)
+
+> Excellent thank you! Also I dont really see your new splitter that just auto makes these split sketch planes? When I go to fabricate split, it seems to bring up all the old stuff? lets get rid of all the old stuff and rebuild it around this cutter only
+
+## in_3641 — 2026-12-26 — directive
+With a screenshot of the message «Maximum call stack size exceeded» and a project file (`dec_sculpt`, `q_organic_shapes`).
+
+> After what I think was a pretty small mesh operation it says maximum call stack exceeded and didn't apply the mesh. Also can we try making the sculpting even smooth still? It is still slightly lump.
+
+## in_3642 — 2026-12-26 — directive
+(With a screenshot of the exploded preview of a cut drawn round three faces, and the saved model.)
+
+> Okay a few things, it looks like you invented a new menu for the auto splitter tool, we should just reuse our menu, also in the exploded view you cannot actually adjust the explosion range or else it shuts the whole thing down. Also when you go to click the edit cut thing it doesn't seem to actually go back into the cut, it shows all the cut lines as dashed non interactive lines. I think again this is because it is fully reusing the old sketching system but we need a special rule to group sketches together as one cut, so that they all activate and work together. Also based off how I drew this part, why did it cut the interior surface like this with an inward angle? it seems like it could have connected all the lines with straight sided wedge?
+
+## in_3643 — 2026-12-26 — directive
+(With a screenshot of a sculpted face with its triangles drawn, and the saved model.)
+
+> Dear Mr Claude, Can you help me work on claude/exciting-ptolemy-rdfums, I want to work on the sculpt tool. First there seems to be a small problem where the sculpt operations keep on coming out lumpier then I want. I am looking for smooth creamy scoops and spreads, but it keeps making it look kind of like orange peel. I think it has something to do with the surface getting split into lumps of finer and rough triangle patches maybe? Maybe a slight issue with our tool auto splitting and merging again non smoothly. Also there seems to be an issue where the mesh where it meets the body it can have holes and rough spots where it attaches to the body, the preview doesn't have this but the final product does.
+
+## in_3644 — 2026-12-26 — directive
+Answering "Should I try that snapping rule next?" (`q_photo_to_cad`).
+
+> Maybe try the better snapping rule but also maybe we should have a flow that is automated but the user can insert themselves as well in order to guide it when the automation is not doing what the user wants
+
+## in_3645 — 2026-12-26 — directive
+(The Part cutter.)
+
+> Dear mr Claude, can you please help me work on claude/exciting-ptolemy-rdfums, I am working on the part splitter tool, it is not quite working as intended. It is supposed to help you cut a part into pieces by sketching lines across the surface. It reuses the sketching machinery but it is supposed to have some special stuff to bundle it into the UI correctly. So it uses sketch planes across whatever plane you are sketching on, which normally makes individual sketches, the cut tool is supposed to present this in the UI as one cut, all the sketch lines drawn in a cut operation just belong to that cut, the cut is supposed to have its own name with the edit and hide and exit things like a sketch. The edit is supposed to bring you into the edit mode like you were when you were originally cutting with the tool operation in hand and open, also it is not supposed to auto hide after the loop is complete, and also it should not refer to it a sketch, the bundle is supposed to be reffered to as a cut.
+
+## in_3646 — 2026-12-26 — directive
+
+(asked after the file doctor was tried in the app and touching bodies were fixed)
+
+> can you see if you can go get part files from different programs and test real files?
+
+## in_3647 — 2026-12-26 — approval
+Answering "Should I build that clickable trial?" (the guided scan flow, `docs/scan_pipeline_plan.md`).
+
+> Build the flow trial
+
+## in_3648 — 2026-12-26 — directive
+(The Part cutter; sent with the model and a screenshot: one cut in half, then a line across one half.)
+
+> Keep cut lines visible. Also when you click the cut icon, it is supposed to go into exploded view to preview, and then it should have an apply cut button that actually makes the cut. Also I think our icon is not normal? we should just reuse our normal icon css? Also can we have it so that the cut planes can use each other? for example look at this part, I am trying to cut in half, then cut one half in half, but I need it to cut to the intersection with the other plane which is in the center of the part in order for this to work. Also maybe we should have it so that it always describes a complete plane even if the sketch is incomplete? for example on 1 line it does, and on 2 lines it could, and on 3 lines it probably could with 2 or more plane angles and so on etc. So basically it is always arriving at a valid cut but the more you sketch the more detailed the joint could become.
+
+## in_3649 — 2026-12-26 — directive
+(With a screenshot of a sculpted body with its triangles drawn, and the saved model.)
+
+> Thank you that is a lot better, but it is still kind of lumpy, it seems to be around where the triangles concentrate in circle star or square points. Is there anything we can do to keep it more smooth and uniform?
+
+## in_3650 — 2026-12-26 — directive
+Answering "Should I fix that?" (Scan part's typed width on a part with slanted sides, `dec_scan_part`).
+
+> Fix the width fault
+
+## in_3651 — 2026-12-26 — preference
+Scale setting can wait; what comes next, 3D from video, and trying it from a phone (`q_photo_to_cad`).
+
+> I am not too worried about scale setting yet, we can do that later, okay so what should we do next? When should we try to do 3d from video? and should we just prototype directly in the app so that I can try from my phone?
+
+## in_3652 — 2026-12-26 — directive
+(With a screenshot of sculpted triangles bunching into small clusters.)
+
+> its better, but it still seems to have a similar problem where it gets lumpy and it seems to be around clusters of triangles getting really small real fast and surrounding triangles accommodating them, we might want this ability for a specific tool that wants to make sharp features, but for the airbrush it is supposed to be real smooth, can we see what we can do to keep triangles consistent and uniform and their angles relative to each other describing really smooth forms at least with these tools?
+
+## in_3653 — 2026-12-26 — directive
+
+> Can we have it so that when it goes into exploded view, it animates slowly from its original position to the exploded position?
+
+## in_3654 — 2026-12-26 — directive
+(The Part cutter; sent with a screenshot and two models: a cut on one half, ending on a first cut that leans.)
+
+> There seems to be a slight problem where if I join a sketch to another plane sketch, it doesn't actually always join if the joined one is at an angle? However if I cut the not fully joined cut, then cut again, it seems to figure it out and go all the way on the second try?
+
+## in_3655 — 2026-12-26 — approval
+Answering "Should I build the phone capture page for the video trial?" (`q_photo_to_cad`).
+
+> Build the capture page
+
+## in_3656 — 2026-12-26 — directive
+The scan capture page on a phone (`q_photo_to_cad`).
+
+> when I open on my phone it doesn't actually let me choose video, it does on computer though
+
+## in_3657 — 2026-12-26 — directive
+(The Part cutter: the preview and its cut planes.)
+
+> There seems to be a problem where it keeps dropping the cutting sketch tool if I go to preview the explode and back, also can we have a button on the bottom that says Preview Cuts, that previews all cuts so you dont have to select the cut icon from the plane if you don't want then in preview it should have the ability to select or deselect the planes that are participating inthe cut, and it should have button to close preview or apply cuts. Also can we make the cut planes selectable like cross section planes where you can click their edges to select the plane?
+
+## in_3658 — 2026-12-26 — directive
+(A fault in the app.)
+
+> Okay there seems to be a problem now where if I load the app, it says loading geometry kernel forever and the world view never loads, it used to load the world view and let you move around while loading in the geometry kernel
+
+## in_3659 — 2026-12-26 — directive
+The video trial goes into the app, tried on the owner's own dev server (`q_photo_to_cad`).
+
+> it makes me signin, can we just prototype directly in the app so I can try it with my localhost setup?
+
+## in_3660 — 2026-12-26 — directive
+
+> Can we have the link to sketch and unlink to sketch button show up after a body is extruded as a timed message that goes away, and then selecting bodies in the future no longer shows these buttons? They can just be found under the history
+
+## in_3661 — 2026-12-26 — directive
+(The Part cutter.)
+
+> After I first complete a loop sketch the plane seems to either go away or stop at the surface instead of extending in space a bit
+
+## in_3662 — 2026-12-26 — directive
+
+> Can we animate closing the explode too? Also the body cut tool is supposed to use the explode tool to preview body cuts but it doesn't animate, is it actually using the explode tool or did it duplicate stuff?
+
+## in_3663 — 2026-12-26 — directive
+(The Part cutter.)
+
+> Okay the thing now says exit exploded view and close preview, so lets get rid of our close preview since exit exploded view already does that. There is a slight problem where when you draw the third line around a block, it becomes two planes and doesn't join into a kinked plane untill you complete the loop, can we have it basically so that it always considers completing the loop but basically you are specifying control points long that path it has to go through, otherwise it completes what would be the straightest path along the surface?
+
+## in_3664 — 2026-12-26 — directive
+Where the video trial is opened from (`q_photo_to_cad`); sent with a phone screenshot of the app shown at `/scan-video.html`.
+
+> I went to the url and nothing, why not just hook it up under ... menu scan 2
+
+## in_3665 — 2026-12-26 — directive
+(The Part cutter.)
+
+> Also can we have it so that after apply cut, then the cut auto hides itself kind of like how sketches do after extrude? Also after you cut a part into pieces, you cannot delete individual pieces.
+
+## in_3666 — 2026-12-26 — directive
+
+> Okay that is pretty good, thank you! Now the smooth tool seems to pinch sometimes? it seems to create a corner when I smoothed between a added and subtracted brush stroke region
+
+## in_3667 — 2026-12-26 — directive
+(Sent while the above was being worked on: a screenshot of a sharp crease across a sculpted body, and the saved model, with no words.)
+
+> (screenshot and saved model)
+
+## in_3668 — 2026-12-26 — directive
+
+> Can we have it so that the tools use the same or similar teal circle that falls on the object surface as in regular world view instead of this special black circle? can we make the tool size fixed to screen? so when you zoom in the relative size to object is smaller? that makes it fast and easy to zoom in to do fine details and zoom out to to big. it should actually fall on the surface rather than be a fixed ring to the viewport though visually. Also can we try to incorporate this into more of a normal operation tool interface? Like with regular operation buttons living at the bottom? Lets have a single icon with no text for turning viewing triangles on and off, lets have a single brush settings icon which is just as paint brush icon and when clicked on it opens brush stroke size strength and triangle size, the triangle size should be a slider not a bunch of buttons, they should all be sliders. Different tools may have different settings but these are probably base settings for most and some tools may have additional settings in this area. The cancel and done can be normal operation cancel and done bottons that we already use in all other operations. We dont need undo and redo because we already have those built in to the system. The add material, remove material, flat and smooth should all be just four different brush or tool types. I think there should be a little tool icon which if clicked opens a menu to select from an array of tools, there will be these four in there for now.
+
+## in_3669 — 2026-12-26 — directive
+(With two screenshots of a sculpted face squeezed after the face beside it was pushed in, and the saved model.)
+
+> Also pulling or pushing the face no longer cuts the sculpt, instead it seems to stretch and push it, I think it should default to cut, but also ask the customer with a little button at the bottom that can toggle from cut to stretch. I think however for reducing the radius of a cylinder it needs to default to stretch because I am not sure what else it can do there. Also how does mesh coarseness work? is it relative? What if the part is in mm or inches? what if it is a huge part or small part? Also I think it should have a few coarser settings then it has now, and it should default to what is now called coarse.

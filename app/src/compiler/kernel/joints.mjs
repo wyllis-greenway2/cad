@@ -103,6 +103,26 @@ export function fanOf(rim, n) {
 }
 
 /**
+ * The strokes of a drawn cut in the order they are made: first those that cut right through, all together; then, a seam at a time, those that end on an earlier cut (`on`: points along its lines; `g`: its turn),
+ * each of which cuts only the pieces its lines are on.
+ */
+export function inStages(draw) {
+  const later = new Map();
+  for (const s of draw) if (s.on) { if (!later.has(s.g)) later.set(s.g, []); later.get(s.g).push(s); }
+  return [draw.filter((s) => !s.on), [...later.values()]];
+}
+
+/** The pieces that a seam's points are on: a point where two pieces meet says nothing. `has(piece, p)`: the piece has material at `p`. */
+export function heldPieces(seam, min, pieces, has) {
+  const held = new Set();
+  for (const p of seam[0].on) {
+    const at = pieces.filter((piece) => has(piece, p.map((x, i) => min[i] + x)));
+    if (at.length === 1) held.add(at[0]);
+  }
+  return held;
+}
+
+/**
  * The planes the lines drawn on the part cut along (`op.draw`; points are from the box's low corner `min`): `quads`, a long flat strip for each straight piece of a line (`long` each way along the way it was looked),
  * and `planes`, one joint for each plane, only as far along it as its lines go, with the numbers of those lines.
  */
@@ -114,6 +134,14 @@ export function strokeCuts(draw, min, long) {
   draw.forEach((stroke, line) => {
     const d = unit(stroke.d), pts = stroke.p.map((p) => p.map((x, i) => min[i] + x));
     if (pts.length < 2) return;
+    if (stroke.faces) { // (flat pieces worked out already, `interaction/cutsurface.ts`)
+      for (const face of stroke.faces) {
+        const f = face.map((p) => p.map((x, i) => min[i] + x)), a = less(f[1], f[0]), b = less(f[2], f[0]);
+        quads.push(f);
+        runsOf.push(unit([a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]));
+      }
+      return;
+    }
     if (stroke.loop) { // (drawn round the part: the cut is stretched across the line, flat where it lies flat, else from its middle to each side)
       const rim = stroke.loop.map((p) => p.map((x, i) => min[i] + x)), mid = [0, 1, 2].map((i) => rim.reduce((s, p) => s + p[i], 0) / rim.length);
       const cross = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];

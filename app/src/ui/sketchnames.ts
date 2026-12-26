@@ -106,7 +106,7 @@ export function createSketchNames(host: HTMLElement, acts: SketchNameActs) {
     /** whether this name is being typed over (it then stays, whatever stands before it) */
     typing: (id: string): boolean => !!made.get(id)?.input,
     /** `avoid`: the boxes on the page of the numbers that are shown; a name that would lie on one moves off it. */
-    update(list: readonly (SketchNamePlaced & { open: boolean; picked: boolean })[], avoid: readonly Box[] = []): void {
+    update(list: readonly (SketchNamePlaced & { open: boolean; picked: boolean; cut: boolean })[], avoid: readonly Box[] = []): void {
       const seen = new Set(list.map((n) => n.id));
       for (const [id, m] of made) if (!seen.has(id)) { made.delete(id); m.el.remove(); if (m.over) acts.hover(null); } // (a name that goes from under the pointer, hidden by its eye, hears no leave)
       for (const n of list) {
@@ -114,7 +114,8 @@ export function createSketchNames(host: HTMLElement, acts: SketchNameActs) {
         if (m.name !== n.name) { m.name = n.name; m.words.textContent = n.name; } // (written only when it changes: the page's translator words the app's own names)
         if (m.open !== n.open || !m.icon.title) {
           m.open = n.open;
-          words(m.icon, n.open ? "cross" : "pencil", n.open ? "Close this sketch" : "Edit this sketch");
+          words(m.icon, n.open ? "cross" : "pencil", n.cut ? (n.open ? "Exit this cut" : "Edit this cut") : n.open ? "Close this sketch" : "Edit this sketch");
+          if (n.cut) { m.words.title = "Rename this cut"; words(m.eye, "eye", "Hide this cut"); }
           m.eye.style.display = n.open ? "none" : "flex";
         }
         m.picked = n.picked;

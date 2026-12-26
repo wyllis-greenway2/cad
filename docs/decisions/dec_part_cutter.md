@@ -3,10 +3,10 @@ id: dec_part_cutter
 kind: decision
 status: accepted
 origin: human
-human_input: in_3543, in_3558, in_3559, in_3570, in_3599, in_3600, in_3626
+human_input: in_3543, in_3558, in_3559, in_3570, in_3599, in_3600, in_3626, in_3637, in_3638, in_3642, in_3645, in_3648, in_3654, in_3657, in_3661, in_3663, in_3665
 date: 2026-12-25
 depends_on:
-  - dec_split_screen: the splitter draws its cuts with the same tool, and the cut's going straight through was chosen there
+  - dec_split_screen: the splitter is the cutter with its lines made by the app
 alternative_to:
 ---
 # The Part cutter
@@ -15,9 +15,51 @@ The human's: a tool of its own with a scissors icon, with the body operations, p
 
 **The sketcher's own tools on flat faces** (`in_3599`, `in_3600`): the sketching engine is not made non-planar; where the cutter draws on a flat face it uses the sketcher whole, one face's plane after another. Curved faces come later.
 
-As built, never run: **Shape, Part cutter** puts the Line tool in hand on the part's faces. Each segment is a line of an ordinary sketch on that face (snapping, typed length, constraints, dragging as in any sketch); the next starts at the end of the last; to go round to another face, click the shared edge first. Escape puts the line down (to drag or constrain), Escape again gives the cutter up and the lines stay. Picking the Part cutter (or Line) after putting it down takes the pen up again, free to begin on any face (`in_3626`). Enter, or picking the Part cutter while its pen is in hand, cuts along the last line drawn and all that join it, and hides those sketches: lines in one plane cut straight through from that face (open ends run on past the part); lines on several faces must close into a loop, and the cut is stretched across it. The splitter's **Draw cuts** still has its own dot-to-dot drawing (`drawcut.ts`), which draws on curved surfaces too.
+As built, never run: **Shape, Part cutter** puts the Line tool in hand on the part's faces. Each segment is a line of an ordinary sketch on that face (snapping, typed length, constraints, dragging as in any sketch); the next starts at the end of the last; to go round to another face, click the shared edge first. Escape puts the line down (to drag or constrain), Escape again gives the cutter up and the lines stay. Picking the Part cutter (or Line) after putting it down takes the pen up again, free to begin on any face (`in_3626`). Enter, or picking the Part cutter while its pen is in hand, cuts along the last line drawn and all that join it, and hides those sketches: lines in one plane cut straight through from that face (open ends run on past the part); lines on several faces must close into a loop, and the cut is stretched across it.
 
 The AI's own, not reviewed: the above beyond the first paragraph; the cut keeps numbers, so editing a sketch afterwards does not move a cut already made; on curved faces the Part cutter cannot draw for now, which it could before.
+
+**The seam and the look before cutting** (`in_3637`): when the lines close, or cross the part from edge to edge, the surface the cut would follow is shown, see-through, run out past the part into free space, with a scissors button. The button (or Enter, or the cross section's icon, which stands on the surface while the pointer is on it) draws the pieces apart to look at; applying keeps them as separate pieces, in place; giving up goes back to the lines. Both pieces are always kept.
+
+The splitter is built on this tool (`dec_split_screen`).
+
+**One cut, one thing** (`in_3638`): all that is drawn in a session of the cutter, whichever faces it is on, is one item with its own name ("Cut 1"), in History in place of the step, with one eye, one pencil and one cross. The pencil opens it as it was before it was applied: the part whole, the lines shown, the pen in hand; giving up puts the cut back. The cross takes the cut and its lines.
+
+## Round more than one face, and editing (`in_3642`)
+
+The human's: the lines of one cut are one group, active together when the cut is edited; a cut drawn round a wedge is made with straight sides; the exploded preview's slider is usable; Split part uses the app's own window. As built, never run: a loop round more than one face is spanned by flat triangles of the least area between the points drawn, none laid along a face drawn on where that can be avoided (`cutsurface.ts`); dots of different faces at one place move together.
+
+## A cut is a cut, not a sketch (`in_3645`)
+
+The human's: everything drawn in one cutting operation belongs to one cut, with its own name and with edit, hide and exit; edit brings back the cutting mode with the tool in hand; nothing auto hides after the loop is complete; it is called a cut, never a sketch.
+
+As built, never run: the pencil opens the cut with the Line tool in hand; an Exit button (the bar's, or the cross by the cut's name in the view, or the lit pencil) stays while the cutter is up, also once the loop is closed; the words on its row, name and bar say cut. The AI's own, not reviewed: Exit on a cut opened again cuts it as its lines now stand (unchanged: put back where it was in History); on a cut never applied it keeps the lines uncut. The lines of an applied cut stay in view (`in_3648`).
+
+## Always a whole cut; cuts use each other (`in_3648`)
+
+The human's: the lines of an applied cut stay visible; the cut icon shows the pieces drawn apart and an Apply cut button makes the cut; the icon looks like the others; a cut stops at another cut; however little is drawn it describes a complete cut, more lines giving a more detailed joint.
+
+As built, never run: a seam whose end stands on another cut, or points at an earlier one, cuts only the pieces its lines are on, so it meets that cut however it leans or bends (`in_3654`; before, it was trimmed by one flat face of it and could stop short); the preview shows it trimmed to that cut. Lines from face to face that do not close cut the whole plane they lie in, or two half planes folded on a line. The AI's own, not reviewed: the order rule; three or more bends are closed straight across and spanned as a loop, which may not separate the part.
+
+## Preview and cut planes (`in_3657`)
+
+The human's: coming back from the preview keeps the cutting tool; a Preview cuts button on the bar; in the preview each cut plane can be taken in or left out, with buttons to close the preview or apply; a cut plane is selected by clicking its edge, as a cross section plane is.
+
+As built, never run. The AI's own, not reviewed: a plane is a run of joined lines; in the preview a click on its edge leaves it out or puts it back (the last one stays in); a plane left out keeps its lines and is remembered with the cut (`cutoff`); while cutting, a picked plane is taken away by Delete, and a click over the part with the pen up is for drawing, not picking.
+
+A closed loop's cut plane is shown standing out past the part's faces, as an open line's is (`in_3661`).
+
+## The loop is always completed (`in_3663`, changes `in_3657` and the folded half planes)
+
+The human's: the points drawn are control points the cut's path goes through; it is always taken as completing the loop, the rest by the straightest way along the surface. The Close preview button is gone: Exit exploded view does it.
+
+The AI's own, not reviewed: the way is found over the sides of the part's box, not its real surface, so on a part that is not a block it may not follow the surface; it prefers sides not drawn on. Lines all in one plane still cut that plane; lines ending on an earlier cut are left as they were.
+
+## Put away after it is applied; pieces can be deleted (`in_3665`)
+
+The human's: an applied cut hides itself, as a sketch does after its extrusion (this changes the earlier word that its lines stay visible, which now holds while cutting); a single piece can be deleted.
+
+As built, never run. A deleted piece is named in the cut step (`gone`) and left out after the pieces are named, so the others keep their names; with none left the cut goes and the body with it. The AI's own, not reviewed: a cut opened again and changed is cut afresh, so pieces deleted from it come back.
 
 ## Rationale
 

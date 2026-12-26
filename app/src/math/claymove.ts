@@ -1,10 +1,42 @@
-// Sculpted material goes with a face that is pushed or pulled after it was made (`dec_sculpt`): the stored surfaces are bent the way the face went. Points on the face and beyond it move as far as the face does; further
-// inside the body the movement fades to nothing, so nothing tears. Pure numbers.
+// What a push or a pull made after a sculpting does to it (`dec_sculpt`). A flat face cuts it unless the person chooses to stretch it: the clay stays where it is and what is beyond the body goes. A round wall given a new
+// radius stretches it unless the person chooses to cut. Stretched, the stored surfaces are bent the way the face went: points on the face and beyond it move as far as the face does; further inside the body the movement
+// fades to nothing, so nothing tears. Pure numbers.
+import { unchanged, type Sheet } from "./claysheath.ts";
 
 /** A flat face moved `by` along its normal, or a round wall given a new radius (`out`: a post, not a hole). */
 export type ClayMove =
-  | { flat: { n: number[]; d: number; by: number } }
-  | { round: { axis: number; center: number[]; radius: number; to: number; lo: number; hi: number; out: boolean } };
+  | { cut?: boolean; flat: { n: number[]; d: number; by: number } }
+  | { cut?: boolean; round: { axis: number; center: number[]; radius: number; to: number; lo: number; hi: number; out: boolean } };
+
+/**
+ * Whether the clay goes along with a move. A move that stretches always takes it. One that cuts leaves it, but for a flat face that carries the sculpting and is pulled out: left behind it would be buried, and its
+ * hollows would be sealed holes in the body.
+ */
+export function rides(before: Sheet, after: Sheet, move: ClayMove): boolean {
+  if (!move.cut) return true;
+  if (!("flat" in move) || move.flat.by <= 0) return false;
+  const { n, d } = move.flat, V = after.vertices, T = after.triangles;
+  // (where the brushes changed the surface: is it on this face, facing its way?)
+  const same = unchanged(before, after, 0.02);
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  let count = 0, off = 0;
+  for (let i = 0; i < same.length; i++) {
+    if (same[i]) continue;
+    for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k]!, V[3 * i + k]!); hi[k] = Math.max(hi[k]!, V[3 * i + k]!); }
+    off += n[0]! * V[3 * i]! + n[1]! * V[3 * i + 1]! + n[2]! * V[3 * i + 2]! - d;
+    count++;
+  }
+  if (!count) return false;
+  const facing = [0, 0, 0];
+  for (let t = 0; t < T.length; t += 3) {
+    const a = T[t]!, b = T[t + 1]!, c = T[t + 2]!;
+    if (same[a] && same[b] && same[c]) continue;
+    const x = [0, 1, 2].map((k) => V[3 * b + k]! - V[3 * a + k]!), y = [0, 1, 2].map((k) => V[3 * c + k]! - V[3 * a + k]!);
+    facing[0]! += x[1]! * y[2]! - x[2]! * y[1]!; facing[1]! += x[2]! * y[0]! - x[0]! * y[2]!; facing[2]! += x[0]! * y[1]! - x[1]! * y[0]!;
+  }
+  const along = (facing[0]! * n[0]! + facing[1]! * n[1]! + facing[2]! * n[2]!) / (Math.hypot(...facing) || 1);
+  return along > 0.7 && Math.abs(off / count) < 1 + 0.25 * Math.max(...[0, 1, 2].map((k) => hi[k]! - lo[k]!));
+}
 
 export interface ClayBox { min: number[]; max: number[] }
 

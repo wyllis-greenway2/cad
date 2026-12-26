@@ -210,6 +210,8 @@ export const isAside = (id: string): boolean => id.includes(ASIDE);
 type PlacingOp = { type: string; mode: string; axis: number; value: number; dir?: number[] };
 /** The smallest factor a scale can have and be stepped over (the kernel refuses a scale that is not above it). */
 const MIN_SCALE = 1e-6;
+/** What a push or a pull was told to do to the sculpting on the body, when it was told (`dec_sculpt`, `math/claymove.ts`). */
+const clayAsk = (p: Record<string, unknown>): { clay?: "cut" | "stretch" } => (p.clay === "cut" || p.clay === "stretch" ? { clay: p.clay } : {});
 /** The smallest depth an extrusion is asked for (mm; the kernel makes nothing of a pull shorter than this, `faceExtend`): a cut whose depth a pull put in front of it leaves no more of is not asked for. */
 const MIN_DEPTH = 1e-6;
 /**
@@ -884,13 +886,13 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         }
         if (p.cax !== undefined) {
           // a round face: its radius changes by the distance (the kernel knows whether it is a post or a hole)
-          ops.push({ id: xid, type: "cylRadius", ...(Number(p.past) === 1 ? { past: true } : {}), target: prev, ref: { axis: Number(p.cax), center: [Number(p.ccx), Number(p.ccy), Number(p.ccz)], radius: Number(p.cr), lo: Number(p.clo), hi: Number(p.chi), ...(p.cdx !== undefined ? { dir: [Number(p.cdx), Number(p.cdy), Number(p.cdz)] } : {}), ...(p.cconvex !== undefined ? { convex: Number(p.cconvex) === 1 } : {}), ...(p.fname ? { name: String(p.fname), ...cutsOfParam(p.fcuts), ...(p.fnth ? { nth: String(p.fnth) } : {}) } : {}) }, delta: Number(p.depth ?? 0), ...ofBody(st) });
+          ops.push({ id: xid, type: "cylRadius", ...(Number(p.past) === 1 ? { past: true } : {}), target: prev, ref: { axis: Number(p.cax), center: [Number(p.ccx), Number(p.ccy), Number(p.ccz)], radius: Number(p.cr), lo: Number(p.clo), hi: Number(p.chi), ...(p.cdx !== undefined ? { dir: [Number(p.cdx), Number(p.cdy), Number(p.cdz)] } : {}), ...(p.cconvex !== undefined ? { convex: Number(p.cconvex) === 1 } : {}), ...(p.fname ? { name: String(p.fname), ...cutsOfParam(p.fcuts), ...(p.fnth ? { nth: String(p.fnth) } : {}) } : {}) }, delta: Number(p.depth ?? 0), ...clayAsk(p), ...ofBody(st) });
           early();
           break;
         }
         if (p.nx !== undefined && p.px !== undefined) {
           // the face as it was when the step was made (later steps move the body's named faces, this one still means its own)
-          ops.push({ id: xid, type: p.extend ? "faceExtend" : "faceExtrude", target: prev, ref: { n: [Number(p.nx), Number(p.ny), Number(p.nz)], d: Number(p.fd), point: [Number(p.px), Number(p.py), Number(p.pz)], ...(p.fname ? { name: String(p.fname), ...othersOf(p.fothers), ...(p.extend ? cutsOfParam(p.fcuts) : {}), ...(p.extend && p.fjoins !== undefined ? { joins: String(p.fjoins).split(" ").filter((x) => x !== "-") } : {}), ...(p.extend && p.foutline ? { outline: String(p.foutline) } : {}) } : {}) }, distance: Number(p.depth ?? 0), ...(p.region && p.extend ? { region: true } : {}), ...(throughAsk(st)?.fwd ? { through: throughAsk(st)!.fwd } : {}), ...(throughWalls(st)?.fwd ? { walls: { fwd: throughWalls(st)!.fwd } } : {}), ...ofBody(st) }); // (a face pushed through the body stays through, `dec_feature_through_cut`: 1 kept, 2 to be judged)
+          ops.push({ id: xid, type: p.extend ? "faceExtend" : "faceExtrude", target: prev, ref: { n: [Number(p.nx), Number(p.ny), Number(p.nz)], d: Number(p.fd), point: [Number(p.px), Number(p.py), Number(p.pz)], ...(p.fname ? { name: String(p.fname), ...othersOf(p.fothers), ...(p.extend ? cutsOfParam(p.fcuts) : {}), ...(p.extend && p.fjoins !== undefined ? { joins: String(p.fjoins).split(" ").filter((x) => x !== "-") } : {}), ...(p.extend && p.foutline ? { outline: String(p.foutline) } : {}) } : {}) }, distance: Number(p.depth ?? 0), ...clayAsk(p), ...(p.region && p.extend ? { region: true } : {}), ...(throughAsk(st)?.fwd ? { through: throughAsk(st)!.fwd } : {}), ...(throughWalls(st)?.fwd ? { walls: { fwd: throughWalls(st)!.fwd } } : {}), ...ofBody(st) }); // (a face pushed through the body stays through, `dec_feature_through_cut`: 1 kept, 2 to be judged)
           early();
           break;
         }
@@ -899,7 +901,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         if (!face || face.kind !== "plane" || !ref || !face.mesh || face.mesh.length < 9) { errors[st.id] = "the face is gone"; break; }
         const m = face.mesh;
         const point: Vec3 = [(m[0]! + m[3]! + m[6]!) / 3, (m[1]! + m[4]! + m[7]!) / 3, (m[2]! + m[5]! + m[8]!) / 3]; // a point on the face itself: the kernel finds it by plane and by this point
-        ops.push({ id: xid, type: p.extend ? "faceExtend" : "faceExtrude", target: prev, ref: { n: ref.n, d: ref.d, point }, distance: Number(p.depth ?? 0), ...(throughAsk(st)?.fwd ? { through: throughAsk(st)!.fwd } : {}), ...(throughWalls(st)?.fwd ? { walls: { fwd: throughWalls(st)!.fwd } } : {}) });
+        ops.push({ id: xid, type: p.extend ? "faceExtend" : "faceExtrude", target: prev, ref: { n: ref.n, d: ref.d, point }, distance: Number(p.depth ?? 0), ...clayAsk(p), ...(throughAsk(st)?.fwd ? { through: throughAsk(st)!.fwd } : {}), ...(throughWalls(st)?.fwd ? { walls: { fwd: throughWalls(st)!.fwd } } : {}) });
         prev = xid;
         break;
       }
@@ -940,7 +942,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         { const gone = bodyOff(st); if (gone) { errors[st.id] = gone; break; } }
         if (p.xs !== undefined) { // (a grid of cuts with dowels, `dec_split_screen`)
           const list = (v: number | string | undefined): number[] => String(v ?? "").split(";").filter(Boolean).map(Number).filter(Number.isFinite);
-          ops.push({ id: xid, type: "split", target: prev, grid: { x: list(p.xs), y: list(p.ys), z: list(p.zs) }, ...(p.shape === "draw" ? { draw: JSON.parse(String(p.cuts || "[]")), ...(Number(p.inplace) === 1 ? { inplace: true } : {}) } : {}), ...(p.shape === "slices" ? { slices: { axis: Number(p.axis), n: Number(p.n), turn: Number(p.turn), core: Number(p.core) / 2 } } : {}), spread: Number(p.spread ?? 0), ...(Number(p.keys) === 1 ? { dowel: { dia: Number(p.dia), depth: Number(p.len), clearance: Number(p.clearance), wall: 1.5 } } : {}), ...(p.fbody ? { body: String(p.fbody), ...ofBody(st) } : {}) });
+          ops.push({ id: xid, type: "split", target: prev, grid: { x: list(p.xs), y: list(p.ys), z: list(p.zs) }, ...(p.shape === "draw" ? { draw: JSON.parse(String(p.cuts || "[]")), ...(Number(p.inplace) === 1 ? { inplace: true } : {}), ...(p.gone ? { gone: String(p.gone).split(",") } : {}) } : {}), ...(p.shape === "slices" ? { slices: { axis: Number(p.axis), n: Number(p.n), turn: Number(p.turn), core: Number(p.core) / 2 } } : {}), spread: Number(p.spread ?? 0), ...(Number(p.keys) === 1 ? { dowel: { dia: Number(p.dia), depth: Number(p.len), clearance: Number(p.clearance), wall: 1.5 } } : {}), ...(p.fbody ? { body: String(p.fbody), ...ofBody(st) } : {}) });
           prev = xid;
           break;
         }
