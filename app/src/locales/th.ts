@@ -1143,7 +1143,7 @@ export const TH: Record<string, string> = {
   "edges stepped in": "ขอบที่ถอยเข้า",
   "empty goes right through": "ว่างคือทะลุตลอด",
   "empty: longest standard that fits": "ว่าง: มาตรฐานที่ยาวที่สุดที่พอดี",
-  "empty: the clearance hole of the fit": "ว่าง: รูเผื่อของการสวม",
+  "empty: screw size, with the fit as clearance": "ว่าง: ขนาดสกรู ความพอดีเป็นระยะเผื่อ",
   "empty: the coarse thread's": "ว่าง: ค่าของเกลียวหยาบ",
   "empty: the head's height": "ว่าง: ความสูงของหัว",
   "empty: the head's width and a little": "ว่าง: ความกว้างของหัวบวกเล็กน้อย",

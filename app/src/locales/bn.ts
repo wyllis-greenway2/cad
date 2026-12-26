@@ -1143,7 +1143,7 @@ export const BN: Record<string, string> = {
   "edges stepped in": "এজগুলি ভেতরে সরানো",
   "empty goes right through": "ফাঁকা হলে এফোঁড়-ওফোঁড়",
   "empty: longest standard that fits": "ফাঁকা: খাপ খায় এমন সবচেয়ে লম্বা স্ট্যান্ডার্ড",
-  "empty: the clearance hole of the fit": "ফাঁকা: ফিটের ক্লিয়ারেন্স গর্ত",
+  "empty: screw size, with the fit as clearance": "খালি: স্ক্রুর মাপ, ফিট থাকবে ক্লিয়ারেন্স হিসেবে",
   "empty: the coarse thread's": "ফাঁকা: মোটা থ্রেডের",
   "empty: the head's height": "ফাঁকা: মাথার উচ্চতা",
   "empty: the head's width and a little": "ফাঁকা: মাথার প্রস্থ ও একটু বেশি",

@@ -33,7 +33,7 @@ export function createHolePanel(host: HTMLElement, h: HolePanelHandlers) {
   const fitRow = panelRow("Fit", fit), oneRow = panelRow("Holes", one);
   fitRow.hint.textContent = "the clearance round the screw (ISO 273: fine, medium, coarse)";
   oneRow.hint.textContent = "rows made from the face's edges, or one fastener where you click the face";
-  ownRows.holeDia.hint.textContent = "empty: the clearance hole of the fit";
+  ownRows.holeDia.hint.textContent = "empty: screw size, with the fit as clearance";
   ownRows.tapDia.hint.textContent = "the hole a thread is cut into. Empty: the thread diameter less the pitch";
   ownRows.threadDia.hint.textContent = "empty: the size's own";
   ownRows.pitch.hint.textContent = "empty: the coarse thread's";

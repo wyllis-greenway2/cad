@@ -1143,7 +1143,7 @@ export const IT: Record<string, string> = {
   "edges stepped in": "spigoli rientrati",
   "empty goes right through": "vuoto passa da parte a parte",
   "empty: longest standard that fits": "vuoto: lo standard più lungo che sta",
-  "empty: the clearance hole of the fit": "vuoto: il foro di sgombro dell'accoppiamento",
+  "empty: screw size, with the fit as clearance": "vuoto: misura della vite, l'accoppiamento come gioco",
   "empty: the coarse thread's": "vuoto: quello del filetto grosso",
   "empty: the head's height": "vuoto: l'altezza della testa",
   "empty: the head's width and a little": "vuoto: la larghezza della testa e un po' di più",

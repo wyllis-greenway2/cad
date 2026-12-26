@@ -11441,3 +11441,7 @@ File doctor rework (`in_3586`, `dec_doctor_agree`): surfaces and corners solved 
 ## Handoff 3150 — 2026-12-26
 
 `in_3588`: group drop-down of the clearance list (`ui/fitlist.ts`). Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
+
+## Handoff 3151 — 2026-12-26
+
+`in_3589`: fastener holes are now drawn at the screw's size and the ISO 273 amount is their walls' clearance (`hole_<size>_<fit>` = ISO + `hole_clearance`); STEP, measures and drawings therefore show the screw's size. Also fixed: a screw's socket cut would have joined the nut pockets' group. Holes cut earlier stay as they were. **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** no tests or browser; fastener tests that expect ISO diameters in the drawn outline are likely out of date.

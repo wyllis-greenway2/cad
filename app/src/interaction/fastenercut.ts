@@ -9,7 +9,8 @@ import { dot, cross } from "../math/vec.ts";
 import { normalOfPlane } from "../operation/part.ts";
 import type { Plane } from "../operation/part.ts";
 import { noFits, addGroup, addClearance, assign } from "../operation/fits.ts";
-import { holeOfStep, screwFor } from "../operation/fasteners.ts";
+import { holeOfStep, screwFor, isoClearance, isoHole, CLEARANCE_FIT_LIST } from "../operation/fasteners.ts";
+import type { ClearanceFit, FastenerSize } from "../operation/fasteners.ts";
 import { holeOfFace } from "./screwin.ts";
 import { cutMates } from "./panels.ts";
 import { t } from "../shared/i18n.ts";
@@ -71,35 +72,45 @@ export function holeChipOf(sc: Scene, sel: readonly Ref[]): { part: Ref; at: Vec
   return null;
 }
 
-/** The extra room of the holes and of the nut pockets: a parameter each, in mm, positive adds material (so below zero is looser). The holes start at none, their sizes being ISO 273 already; a nut pocket is drawn at the nut's own size, so it starts a little loose. */
-export const HOLE_CLEARANCE = { name: "hole_clearance", start: "0" }, NUT_CLEARANCE = { name: "nut_clearance", start: "-0.1" };
+/**
+ * The clearance parameters. A screw's hole is drawn at the screw's size, so the room round it is its wall's clearance: one parameter for each size and fit, the ISO 273 amount plus `hole_clearance`, the one number
+ * that loosens or tightens them all for a material (mm on the face, positive adds material, so below zero is looser). A nut pocket is drawn at the nut's size and no standard says its room: `nut_clearance`.
+ */
+export const HOLE_EXTRA = "hole_clearance", NUT_CLEARANCE = { name: "nut_clearance", start: "-0.1" };
 
 /**
  * The command that puts the walls of the Cut marked `key` into the clearance groups, given the scene the Cut leaves; null when there is nothing to put. A face is named after the step that made it and the side of the
- * outline that turned into it (`x_<step>:side:<line>`). A countersink's cone and wall and a counterbore's wall go in; a floor, a tapped hole and the tapped end of a hole do not. `gone`: the steps of a Cut this one
- * replaces, whose names leave the groups.
+ * outline that turned into it (`x_<step>:side:<line>`). Only the wall of the screw's hole goes in: a countersink's cone and a counterbore are made to their sizes, and a floor, a tapped hole and a hole whose diameter
+ * was typed take no room. `gone`: the steps of a Cut this one replaces, whose names leave the groups.
  */
 export function clearanceCommand(after: Scene, key: string, gone: readonly string[] = []): Command | null {
-  const walls: string[] = [], pockets: string[] = [];
+  const holes = new Map<string, { size: FastenerSize; fit: ClearanceFit; faces: string[] }>(), pockets: string[] = [];
   for (const st of after.steps) {
     if (st.params.fcut !== key || st.params.mode !== "cut") continue;
     const side = (i: number): string[] => (st.parts[i] ? [`x_${st.id}:side:${st.parts[i]}`] : []);
     const hole = holeOfStep(st);
-    if (hole) walls.push(...(hole.kind === "tapped" ? [] : hole.kind === "countersunk" ? [...side(2), ...side(3)] : hole.kind === "counterbore" ? [...side(1), ...side(3)] : side(1)));
-    else if (st.type === "extrude") pockets.push(...st.parts.flatMap((_, i) => side(i))); // (the hexagon of a nut pocket)
+    if (hole && st.params.hnom === 1) {
+      const fit = st.params.hfit as ClearanceFit, k = `${hole.size}_${fit}`;
+      if (!CLEARANCE_FIT_LIST.includes(fit)) continue;
+      if (!holes.has(k)) holes.set(k, { size: hole.size, fit, faces: [] });
+      holes.get(k)!.faces.push(...side(hole.kind === "countersunk" || hole.kind === "counterbore" ? 3 : 1));
+    } else if (st.params.hpocket === 1) pockets.push(...st.parts.flatMap((_, i) => side(i)));
   }
   const stale = (n: string): boolean => gone.some((id) => n.startsWith(`x_${id}:`));
   const before = after.fits ?? noFits();
   let fits = gone.length ? { ...before, groups: before.groups.map((g) => ({ ...g, faces: g.faces.filter((f) => !stale(f)) })) } : before;
   const commands: Command[] = [];
-  for (const [faces, c, group] of [[walls, HOLE_CLEARANCE, t("Fastener holes")], [pockets, NUT_CLEARANCE, t("Nut pockets")]] as const) {
-    if (!faces.length) continue;
-    if (!(c.name in (after.parameters ?? {}))) commands.push({ type: "setParameter", name: c.name, expr: c.start });
-    fits = addClearance(fits, c.name);
-    let g = fits.groups.find((x) => x.clearance === c.name);
-    if (!g) { let name = group; for (let n = 2; fits.groups.some((x) => x.name === name); n++) name = `${group} ${n}`; fits = addGroup(fits, name, c.name); g = fits.groups.find((x) => x.name === name)!; }
+  const has = (name: string): boolean => name in (after.parameters ?? {}) || commands.some((c) => c.type === "setParameter" && c.name === name);
+  const put = (faces: readonly string[], name: string, start: string, group: string): void => {
+    if (!has(name)) commands.push({ type: "setParameter", name, expr: start });
+    fits = addClearance(fits, name);
+    let g = fits.groups.find((x) => x.clearance === name);
+    if (!g) { let as = group; for (let n = 2; fits.groups.some((x) => x.name === as); n++) as = `${group} ${n}`; fits = addGroup(fits, as, name); g = fits.groups.find((x) => x.name === as)!; }
     fits = assign(fits, faces, g.name);
-  }
+  };
+  if (holes.size) { if (!has(HOLE_EXTRA)) commands.push({ type: "setParameter", name: HOLE_EXTRA, expr: "0" }); fits = addClearance(fits, HOLE_EXTRA); }
+  for (const [k, h] of holes) put(h.faces, `hole_${k}`, `${isoClearance(h.size, h.fit)} + ${HOLE_EXTRA}`, `${t("Fastener holes")} ${h.size} (${isoHole(h.size, h.fit)})`);
+  if (pockets.length) put(pockets, NUT_CLEARANCE.name, NUT_CLEARANCE.start, t("Nut pockets"));
   if (fits === before) return null;
   const all: Command = { type: "batch", commands: [...commands, { type: "setFits", fits }] };
   return apply(after, all).ok ? all : null;

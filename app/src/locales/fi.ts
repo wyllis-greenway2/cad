@@ -1143,7 +1143,7 @@ export const FI: Record<string, string> = {
   "edges stepped in": "sisään porrastetut reunat",
   "empty goes right through": "tyhjä menee läpi",
   "empty: longest standard that fits": "tyhjä: pisin sopiva standardi",
-  "empty: the clearance hole of the fit": "tyhjä: sovitteen läpireikä",
+  "empty: screw size, with the fit as clearance": "tyhjä: ruuvin koko, sovite välyksenä",
   "empty: the coarse thread's": "tyhjä: karkean kierteen",
   "empty: the head's height": "tyhjä: kannan korkeus",
   "empty: the head's width and a little": "tyhjä: kannan leveys ja vähän lisää",

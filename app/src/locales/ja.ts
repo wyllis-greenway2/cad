@@ -1143,7 +1143,7 @@ export const JA: Record<string, string> = {
   "edges stepped in": "内側にずらしたエッジ",
   "empty goes right through": "空欄で貫通",
   "empty: longest standard that fits": "空欄: 収まる最長の規格",
-  "empty: the clearance hole of the fit": "空欄: はめあいの通し穴",
+  "empty: screw size, with the fit as clearance": "空欄：ねじの寸法、はめあいはすきまとして",
   "empty: the coarse thread's": "空欄: 並目ねじの値",
   "empty: the head's height": "空欄: ヘッドの高さ",
   "empty: the head's width and a little": "空欄: ヘッドの幅より少し大きく",

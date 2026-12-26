@@ -1143,7 +1143,7 @@ export const FR: Record<string, string> = {
   "edges stepped in": "arêtes décalées vers l’intérieur",
   "empty goes right through": "vide : traverse de part en part",
   "empty: longest standard that fits": "vide : la plus longue norme qui convient",
-  "empty: the clearance hole of the fit": "vide : le trou de passage de l’ajustement",
+  "empty: screw size, with the fit as clearance": "vide : taille de la vis, l'ajustement en jeu",
   "empty: the coarse thread's": "vide : celui du pas gros",
   "empty: the head's height": "vide : la hauteur de la tête",
   "empty: the head's width and a little": "vide : la largeur de la tête et un peu plus",

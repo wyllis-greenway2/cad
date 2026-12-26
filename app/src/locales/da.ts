@@ -1143,7 +1143,7 @@ export const DA: Record<string, string> = {
   "edges stepped in": "kanter trappet indad",
   "empty goes right through": "tomt går helt igennem",
   "empty: longest standard that fits": "tomt: den længste standard, der passer",
-  "empty: the clearance hole of the fit": "tomt: frihullet for pasningen",
+  "empty: screw size, with the fit as clearance": "tom: skruens mål, pasningen som spillerum",
   "empty: the coarse thread's": "tomt: det grove gevinds",
   "empty: the head's height": "tomt: hovedets højde",
   "empty: the head's width and a little": "tomt: hovedets bredde og lidt til",

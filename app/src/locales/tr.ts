@@ -1143,7 +1143,7 @@ export const TR: Record<string, string> = {
   "edges stepped in": "içeri kademeli kenarlar",
   "empty goes right through": "boşsa tamamen geçer",
   "empty: longest standard that fits": "boşsa: sığan en uzun standart",
-  "empty: the clearance hole of the fit": "boşsa: geçmenin boşluk deliği",
+  "empty: screw size, with the fit as clearance": "boş: vida ölçüsü, geçme boşluk olarak",
   "empty: the coarse thread's": "boşsa: kaba dişinki",
   "empty: the head's height": "boşsa: başın yüksekliği",
   "empty: the head's width and a little": "boşsa: başın genişliği ve biraz fazlası",

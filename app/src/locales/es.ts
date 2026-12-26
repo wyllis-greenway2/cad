@@ -1143,7 +1143,7 @@ export const ES: Record<string, string> = {
   "edges stepped in": "aristas escalonadas hacia dentro",
   "empty goes right through": "vacío: de lado a lado",
   "empty: longest standard that fits": "vacío: el estándar más largo que cabe",
-  "empty: the clearance hole of the fit": "vacío: el agujero de holgura del ajuste",
+  "empty: screw size, with the fit as clearance": "vacío: medida del tornillo, el ajuste como holgura",
   "empty: the coarse thread's": "vacío: el de la rosca gruesa",
   "empty: the head's height": "vacío: la altura de la cabeza",
   "empty: the head's width and a little": "vacío: el ancho de la cabeza y un poco más",

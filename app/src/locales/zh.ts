@@ -1143,7 +1143,7 @@ export const ZH: Record<string, string> = {
   "edges stepped in": "边已内缩",
   "empty goes right through": "留空则贯通",
   "empty: longest standard that fits": "留空：符合的最长标准",
-  "empty: the clearance hole of the fit": "留空：该配合的间隙孔",
+  "empty: screw size, with the fit as clearance": "留空：螺钉尺寸，配合作为间隙",
   "empty: the coarse thread's": "留空：粗牙螺纹的",
   "empty: the head's height": "留空：头部的高度",
   "empty: the head's width and a little": "留空：头部的宽度再加一点",

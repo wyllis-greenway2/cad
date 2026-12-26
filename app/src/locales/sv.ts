@@ -1143,7 +1143,7 @@ export const SV: Record<string, string> = {
   "edges stepped in": "kanter indragna",
   "empty goes right through": "tomt går rakt igenom",
   "empty: longest standard that fits": "tomt: längsta standard som passar",
-  "empty: the clearance hole of the fit": "tomt: passets frigångshål",
+  "empty: screw size, with the fit as clearance": "tomt: skruvens mått, passningen som spel",
   "empty: the coarse thread's": "tomt: grovgängans",
   "empty: the head's height": "tomt: skallens höjd",
   "empty: the head's width and a little": "tomt: skallens bredd och lite till",

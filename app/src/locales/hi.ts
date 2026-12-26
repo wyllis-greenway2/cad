@@ -1143,7 +1143,7 @@ export const HI: Record<string, string> = {
   "edges stepped in": "एज अंदर की ओर",
   "empty goes right through": "खाली हो तो आर-पार जाता है",
   "empty: longest standard that fits": "खाली: सबसे लंबा मानक जो फ़िट हो",
-  "empty: the clearance hole of the fit": "खाली: फ़िट का क्लियरेंस होल",
+  "empty: screw size, with the fit as clearance": "खाली: पेंच का माप, फ़िट क्लीयरेंस के रूप में",
   "empty: the coarse thread's": "खाली: मोटे थ्रेड वाला",
   "empty: the head's height": "खाली: सिर की ऊँचाई",
   "empty: the head's width and a little": "खाली: सिर की चौड़ाई और थोड़ा और",

@@ -15151,3 +15151,7 @@ Answering "Should I merge these into `claude/exciting-ptolemy-rdfums`?" (Sculpt 
 Surface clearance: the open group drop-down hides the rest of the menu; its head is the chosen group's row, not repeated in the list.
 
 > When you open up the clearance group drop down it should hide all other things on the menu untill a group is selected, also I dont think it should have itself in the menu, the very top display itself should just be considered the first row.
+
+## in_3589 — 2026-12-26 — directive
+
+> for the clearance, can you just use the clearance tool to be at the ISO standard clearance values? that is what it is there for to represent real clearance

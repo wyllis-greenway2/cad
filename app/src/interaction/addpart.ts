@@ -34,7 +34,7 @@ import { faceEdges } from "./offsetbody.ts";
 import { hostOfFace, namedHost } from "./faceedit.ts";
 import type { HostRecord } from "../operation/holehost.ts";
 import { partDrawing } from "./partdrawing.ts";
-import { holeOfStep, receiverLabel, countersink, FASTENER_FAMILIES, FASTENER_SIZES, FASTENER_SOURCES, CLEARANCE_FIT_LIST as CLEARANCE_FITS, RECEIVER_KINDS, isFastenerSize, receiversText, makeNut, makeCountersunk, makeWasher, farNutSteps, makeSocketHead, lengthAdvice, STANDARD_LENGTHS, countersunkDims, socketHeadDims, clearanceHole, nutTrap, receiverProblem, receiverSteps, screwFor, seatDepth, washerable, washerTop, washerInPlace, washerDims, longestStandard, shortestStandard, screwInPlace, nutInPlace, farNutInPlace, holeNumbers, holeStandard, ownOfKind, OWN_FOR, sinkDepth } from "../operation/fasteners.ts";
+import { holeOfStep, receiverLabel, countersink, FASTENER_FAMILIES, FASTENER_SIZES, FASTENER_SOURCES, CLEARANCE_FIT_LIST as CLEARANCE_FITS, RECEIVER_KINDS, isFastenerSize, receiversText, makeNut, makeCountersunk, makeWasher, farNutSteps, makeSocketHead, lengthAdvice, STANDARD_LENGTHS, countersunkDims, socketHeadDims, clearanceHole, nutTrap, receiverProblem, receiverSteps, screwFor, seatDepth, washerable, washerTop, washerInPlace, washerDims, longestStandard, shortestStandard, screwInPlace, nutInPlace, farNutInPlace, drawnHole, holeNumbers, holeStandard, ownOfKind, OWN_FOR, sinkDepth } from "../operation/fasteners.ts";
 import type { FastenerFamily, FastenerSize, PartSteps, ReceiverKind, ClearanceFit, FaceSpot, HoleOwn, HoleOwnKey, HoleNumbers } from "../operation/fasteners.ts";
 import { planeForDrawing } from "./tools.ts";
 
@@ -434,7 +434,7 @@ function hardwareOf(v: ReceiverValues, through: number, reach: number, stack: nu
   const washer = v.insert === "screw" && v.washer === "yes" && washerable(kind); // (a washer under the head of the screw: only where there is a head on the surface or in a counterbore)
   const eng0 = engagementOf(v.engagement ?? "");
   const nums = holeNumbers(v.size, fitOf(v.fit), eng0 ?? undefined, washer, own);
-  const recess = kind === "countersunk" ? Math.max(countersink(v.size).depth, sinkDepth(nums, nums.hole / 2)) : kind === "counterbore" ? nums.boreDepth : kind === "nutPocket" ? nutTrap(v.size).depth : 0;
+  const recess = kind === "countersunk" ? Math.max(countersink(v.size).depth, sinkDepth(nums, drawnHole(v.size, own) / 2)) : kind === "counterbore" ? nums.boreDepth : kind === "nutPocket" ? nutTrap(v.size).depth : 0;
   let depthNote: string | undefined;
   let autoDepth = through;
   if (v.depth.trim() === "") {

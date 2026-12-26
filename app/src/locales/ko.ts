@@ -1143,7 +1143,7 @@ export const KO: Record<string, string> = {
   "edges stepped in": "모서리 단계적 안쪽",
   "empty goes right through": "비우면 관통",
   "empty: longest standard that fits": "비우면: 맞는 가장 긴 표준",
-  "empty: the clearance hole of the fit": "비우면: 끼워 맞춤의 틈새 구멍",
+  "empty: screw size, with the fit as clearance": "비움: 나사 크기, 끼워맞춤은 틈새로",
   "empty: the coarse thread's": "비우면: 보통 나사산의 값",
   "empty: the head's height": "비우면: 머리의 높이",
   "empty: the head's width and a little": "비우면: 머리의 너비에 약간 더함",

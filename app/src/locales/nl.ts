@@ -1143,7 +1143,7 @@ export const NL: Record<string, string> = {
   "edges stepped in": "randen naar binnen verschoven",
   "empty goes right through": "leeg gaat er helemaal doorheen",
   "empty: longest standard that fits": "leeg: langste standaardmaat die past",
-  "empty: the clearance hole of the fit": "leeg: het doorgangsgat van de pasvorm",
+  "empty: screw size, with the fit as clearance": "leeg: schroefmaat, de passing als speling",
   "empty: the coarse thread's": "leeg: die van de grove draad",
   "empty: the head's height": "leeg: de hoogte van de kop",
   "empty: the head's width and a little": "leeg: de breedte van de kop plus een beetje",

@@ -1143,7 +1143,7 @@ export const CS: Record<string, string> = {
   "edges stepped in": "hrany odsazené dovnitř",
   "empty goes right through": "prázdné jde skrz celé",
   "empty: longest standard that fits": "prázdné: nejdelší vyhovující norma",
-  "empty: the clearance hole of the fit": "prázdné: průchozí otvor příslušného lícování",
+  "empty: screw size, with the fit as clearance": "prázdné: rozměr šroubu, uložení jako vůle",
   "empty: the coarse thread's": "prázdné: podle hrubého závitu",
   "empty: the head's height": "prázdné: výška hlavy",
   "empty: the head's width and a little": "prázdné: šířka hlavy a trochu navíc",

@@ -1143,7 +1143,7 @@ export const VI: Record<string, string> = {
   "edges stepped in": "các cạnh thụt vào",
   "empty goes right through": "để trống là xuyên suốt",
   "empty: longest standard that fits": "để trống: tiêu chuẩn dài nhất vừa được",
-  "empty: the clearance hole of the fit": "để trống: lỗ thoát của kiểu lắp",
+  "empty: screw size, with the fit as clearance": "để trống: cỡ vít, kiểu lắp là khe hở",
   "empty: the coarse thread's": "để trống: của ren thô",
   "empty: the head's height": "để trống: chiều cao của đầu vít",
   "empty: the head's width and a little": "để trống: chiều rộng của đầu vít cộng thêm một chút",

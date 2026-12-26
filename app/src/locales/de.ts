@@ -1143,7 +1143,7 @@ export const DE: Record<string, string> = {
   "edges stepped in": "nach innen versetzte Kanten",
   "empty goes right through": "leer: ganz durch",
   "empty: longest standard that fits": "leer: der längste passende Standard",
-  "empty: the clearance hole of the fit": "leer: das Durchgangsloch der Passung",
+  "empty: screw size, with the fit as clearance": "leer: Schraubenmaß, die Passung als Spiel",
   "empty: the coarse thread's": "leer: der des Regelgewindes",
   "empty: the head's height": "leer: die Höhe des Kopfes",
   "empty: the head's width and a little": "leer: die Breite des Kopfes und etwas mehr",

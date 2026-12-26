@@ -1143,7 +1143,7 @@ export const EN: readonly string[] = [
   "edges stepped in",
   "empty goes right through",
   "empty: longest standard that fits",
-  "empty: the clearance hole of the fit",
+  "empty: screw size, with the fit as clearance",
   "empty: the coarse thread's",
   "empty: the head's height",
   "empty: the head's width and a little",

@@ -298,11 +298,16 @@ export interface FaceSpot { plane: Ref; centre: Vec3; u: Vec3; v: Vec3 }
 const cross3 = (a: readonly number[], b: readonly number[]): [number, number, number] => [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!];
 const along = (p: readonly number[], d: readonly number[], t: number): [number, number, number] => [p[0]! + d[0]! * t, p[1]! + d[1]! * t, p[2]! + d[2]! * t];
 const BIT = 0.5; // (a cut starts this far outside the face, so it never ends exactly on it)
+/** How wide a screw's hole is DRAWN: the screw's own size. The room round it is not in the true geometry: it is the clearance of the hole's wall (`dec_clearance_tool`, `in_3589`). A typed diameter is drawn as typed. */
+export const drawnHole = (size: FastenerSize, own: HoleOwn = {}): number => own.hole ?? Number(size.slice(1));
+/** The clearance of the wall of a drawn hole that makes it the ISO 273 hole of the fit: mm on the face, below zero (a face that moves out of the material). */
+export const isoClearance = (size: FastenerSize, fit: ClearanceFit): number => round3((Number(size.slice(1)) - CLEARANCE[size][fit]) / 2);
+export const isoHole = (size: FastenerSize, fit: ClearanceFit): number => CLEARANCE[size][fit];
 /** The side view of a round receiver as a closed outline about its axis (x out from it, y along the outward normal, the face at 0): a plain hole, or one with the 90 degree countersink at its mouth. Null for a countersink wider than the hole it opens (never for the sizes here). */
 export function receiverProfile(kind: ReceiverKind, size: FastenerSize, fit: ClearanceFit, depth: number, engagement?: number, drill?: number, washer = false, own: HoleOwn = {}): [number, number][] {
   const n = holeNumbers(size, fit, engagement, washer, ownOfKind(kind, own)); // (the standard's numbers, each replaced by the one typed, `in_2704`)
-  if (kind === "drillTap") { const rc = n.hole / 2, rt = n.tap / 2, d = drill ?? depth / 2; return [[0, BIT], [rc, BIT], [rc, -d], [rt, -d], [rt, -depth], [0, -depth]]; }
-  const r = (kind === "tapped" ? n.tap : n.hole) / 2;
+  if (kind === "drillTap") { const rc = drawnHole(size, own) / 2, rt = n.tap / 2, d = drill ?? depth / 2; return [[0, BIT], [rc, BIT], [rc, -d], [rt, -d], [rt, -depth], [0, -depth]]; }
+  const r = (kind === "tapped" ? n.tap : drawnHole(size, own)) / 2;
   if (kind === "countersunk") {
     const big = n.sinkDiameter / 2;
     return [[0, BIT], [big, BIT], [big, 0], [r, -sinkDepth(n, r)], [r, -depth], [0, -depth]];
@@ -322,8 +327,8 @@ export function receiverProblem(kind: ReceiverKind, size: FastenerSize, fit: Cle
   const threaded = kind === "tapped" || kind === "drillTap";
   if (threaded && !(n.pitch < n.thread)) return `the pitch (${round3(n.pitch)} mm) must be less than the thread diameter (${round3(n.thread)} mm)`;
   if (threaded && !(n.tap < n.thread)) return `the tap drill (${round3(n.tap)} mm) must be smaller than the thread (${round3(n.thread)} mm): there would be no thread to cut`;
-  if (kind === "drillTap" && !(n.hole > n.tap)) return `the clearance part (${round3(n.hole)} mm) must be wider than the tap drill (${round3(n.tap)} mm)`;
-  const hole = kind === "tapped" ? n.tap : n.hole;
+  if (kind === "drillTap" && !(drawnHole(size, typed) > n.tap)) return `the clearance part (${round3(drawnHole(size, typed))} mm) must be wider than the tap drill (${round3(n.tap)} mm)`;
+  const hole = kind === "tapped" ? n.tap : drawnHole(size, typed);
   if (kind === "countersunk" && !(n.sinkDiameter > hole)) return `the countersink (${round3(n.sinkDiameter)} mm) must be wider than the hole (${round3(hole)} mm)`;
   if (kind === "counterbore" && !(n.boreDiameter > hole)) return `the counterbore (${round3(n.boreDiameter)} mm) must be wider than the hole (${round3(hole)} mm)`;
   if (kind === "nutPocket" && !(hole < nutTrap(size).acrossFlats)) return `the hole (${round3(hole)} mm) must be narrower than the nut pocket (${nutTrap(size).acrossFlats} mm across flats)`;
@@ -351,14 +356,14 @@ export function receiverSteps(kind: ReceiverKind, size: FastenerSize, fit: Clear
     return { type: "addPart", part: { ref, kind: "plane", origin: "drawn", plane: null, movable: false, at: spot.centre, u: t, v: out } }; // (not an infinite plane: that is a world plane, hit anywhere and drawn across the whole view; this one only holds the hole's side view)
   });
   steps.push((s) => { const r = drawChain(s, axisPlane!, receiverProfile(kind, size, fit, depth, engagement, drill, washer, own).map(([x, y]) => along(along(spot.centre, t, x), out, y)), true); outline = r.lines; return r.command; });
-  steps.push((s) => ({ type: "addStep", step: { id: nextId(s, "s"), type: "revolve", parts: outline, params: { ...figureParams([{ outer: outline, holes: [] }]), label: receiverLabel(kind, size, own), mode: "cut", angle: 360, advance: 0, ax: spot.centre[0], ay: spot.centre[1], az: spot.centre[2], dx: out[0], dy: out[1], dz: out[2], ...holeRecord(kind, size, kind === "counterbore" ? holeNumbers(size, fit, engagement, washer, ownOfKind(kind, own)).boreDepth : 0) } } }));
+  steps.push((s) => ({ type: "addStep", step: { id: nextId(s, "s"), type: "revolve", parts: outline, params: { ...figureParams([{ outer: outline, holes: [] }]), label: receiverLabel(kind, size, own), mode: "cut", angle: 360, advance: 0, ax: spot.centre[0], ay: spot.centre[1], az: spot.centre[2], dx: out[0], dy: out[1], dz: out[2], ...(kind !== "tapped" && ownOfKind(kind, own).hole === undefined ? { hnom: 1, hfit: fit } : {}), ...holeRecord(kind, size, kind === "counterbore" ? holeNumbers(size, fit, engagement, washer, ownOfKind(kind, own)).boreDepth : 0) } } }));
   if (kind === "nutPocket") {
     const trap = nutTrap(size);
     let hex: Ref[] = [];
     let hexPlane: Ref | null = null;
     steps.push((s) => { const ref: Ref = `d/${nextId(s, "e")}.pl` as Ref; hexPlane = ref; return { type: "addPart", part: { ref, kind: "plane", origin: "drawn", plane: null, movable: false, at: spot.centre, u: spot.u, v: spot.v } }; });
     steps.push((s) => { const r = drawChain(s, hexPlane!, hexagon(trap.acrossFlats).map(([x, y]) => along(along(spot.centre, spot.u, x), spot.v, y)), true); hex = r.lines; return r.command; });
-    steps.push((s) => ({ type: "addStep", step: { id: nextId(s, "s"), type: "extrude", parts: hex, params: { depth: -trap.depth, mode: "cut", ...figureParams([{ outer: hex, holes: [] }]) } } }));
+    steps.push((s) => ({ type: "addStep", step: { id: nextId(s, "s"), type: "extrude", parts: hex, params: { depth: -trap.depth, mode: "cut", hpocket: 1, ...figureParams([{ outer: hex, holes: [] }]) } } }));
   }
   return steps;
 }
@@ -424,7 +429,7 @@ export function farNutSteps(size: FastenerSize, spot: FaceSpot, reach: number): 
   return [
     (s) => { const ref: Ref = `d/${nextId(s, "e")}.pl` as Ref; plane = ref; return { type: "addPart", part: { ref, kind: "plane", origin: "drawn", plane: null, movable: false, at: far, u: e1, v } }; },
     (s) => { const r = drawChain(s, plane!, hexagon(trap.acrossFlats).map(([x, y]) => along(along(far, e1, x), v, y)), true); hex = r.lines; return r.command; },
-    (s) => ({ type: "addStep", step: { id: nextId(s, "s"), type: "extrude", parts: hex, params: { depth: -trap.depth, mode: "cut", ...figureParams([{ outer: hex, holes: [] }]) } } }),
+    (s) => ({ type: "addStep", step: { id: nextId(s, "s"), type: "extrude", parts: hex, params: { depth: -trap.depth, mode: "cut", hpocket: 1, ...figureParams([{ outer: hex, holes: [] }]) } } }),
   ];
 }
 

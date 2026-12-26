@@ -1143,7 +1143,7 @@ export const PL: Record<string, string> = {
   "edges stepped in": "krawędzie cofnięte",
   "empty goes right through": "puste przechodzi na wylot",
   "empty: longest standard that fits": "puste: najdłuższa pasująca norma",
-  "empty: the clearance hole of the fit": "puste: otwór przelotowy dla pasowania",
+  "empty: screw size, with the fit as clearance": "puste: wymiar śruby, pasowanie jako luz",
   "empty: the coarse thread's": "puste: z gwintu zwykłego",
   "empty: the head's height": "puste: wysokość łba",
   "empty: the head's width and a little": "puste: szerokość łba i trochę więcej",

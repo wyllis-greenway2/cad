@@ -1143,7 +1143,7 @@ export const ID: Record<string, string> = {
   "edges stepped in": "tepi masuk bertahap",
   "empty goes right through": "kosong menembus seluruhnya",
   "empty: longest standard that fits": "kosong: standar terpanjang yang muat",
-  "empty: the clearance hole of the fit": "kosong: lubang bebas dari ukuran pas",
+  "empty: screw size, with the fit as clearance": "kosong: ukuran sekrup, suaian sebagai kelonggaran",
   "empty: the coarse thread's": "kosong: milik ulir kasar",
   "empty: the head's height": "kosong: tinggi kepala",
   "empty: the head's width and a little": "kosong: lebar kepala ditambah sedikit",
