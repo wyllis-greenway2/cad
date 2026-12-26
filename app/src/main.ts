@@ -129,7 +129,7 @@ import { registerOutcome, type CompileOutcome } from "./interaction/engine.ts";
 import { keyOf, readOutcome, sayToConsole, sealOutcome, differenceFrom, sessionToDraw, settledOutcome, gaveUp } from "./interaction/kept.ts";
 import { openOpenedStore, type OpenedStore } from "./platform/opened-store.ts";
 import { CARVE_DEFAULTS, CARVE_ID, carveCommand, carveDialog, carveFaces, greyPicture, type CarveOptions } from "./interaction/carving.ts";
-import { SCULPT_ID, sculpting, sculptTarget, type Sculpting, type Brush } from "./interaction/sculpt.ts";
+import { SCULPT_ID, sculpting, sculptAnywhere, sculptTarget, type Sculpting, type Brush } from "./interaction/sculpt.ts";
 import { createSculptBar } from "./ui/sculptbar.ts";
 import { pictureOf, savedPicture } from "./interaction/picture.ts";
 setZip({ deflate: (bytes, level) => deflateSync(bytes, { level: level as 4 }), inflate: (bytes) => inflateSync(bytes) });
@@ -2188,9 +2188,9 @@ function sculptOpen() {
   if (busyNow(state)) return say("Sculpt: finish what is open first");
   const answer = state.session.outcome.kernel;
   if (!answer || answer.stale) { sculptWanted = true; return say("Sculpt opens when the model is worked out"); }
-  const target = sculptTarget(scene(state.session), selection(state.session), answer);
-  if (!target.ok) return say(`Sculpt: ${target.why}`);
-  sculptJob = sculpting(scene(state.session), answer, target);
+  // (a body selected, or a face: that one alone. With nothing selected, whatever flat face the brush is put to)
+  const chosen = selection(state.session).length ? sculptTarget(scene(state.session), selection(state.session), answer) : null;
+  sculptJob = chosen?.ok ? sculpting(scene(state.session), answer, chosen) : sculptAnywhere(scene(state.session), answer);
   if (!sculptJob) return say("Sculpt: wait for the model to be worked out, then try again");
   state = { ...state, session: { ...state.session, click: { ...state.session.click, selection: [] } } };
   sculptBar.show(sculptJob.half);
