@@ -11846,3 +11846,7 @@ Connect was missing from the Fabricate ring: a merge in the session that built i
 ## Handoff 3269 — 2026-12-26
 
 `in_3719`: Done on a smooth cage failed (the kernel op used a face the library had destroyed: `outerWire`/`innerWires` now asked of copies); Mirror by axis (`math/mirror.ts`); net off at first. Several faces in one cage: answered, not decided. **Run:** typecheck and the record, text and layer checks. **Not run:** the cage's Done and the mirror in the app.
+
+## Handoff 3270 — 2026-12-26
+
+`in_3720`: Part cutter on a cylinder: the started point kept over an edge (`onSurface`, `backToFace`), flat face judged from what is under the pointer, snapping (`snapped` in `cutmesh.ts`), ring cut (`round`). **Run:** typecheck, check_docs. **Not run:** no tests; none of the four tried in a browser or on the model sent.

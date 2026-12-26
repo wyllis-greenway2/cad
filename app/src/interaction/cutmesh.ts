@@ -2,8 +2,9 @@
 // the mesh that is shown: the point under the pointer, and the straightest way over the surface from one point to another.
 import type { Vec3 } from "../math/vec.ts";
 import { add, sub, scale, dot, cross, normalize, dist } from "../math/vec.ts";
+import { cornerEdges } from "../shared/sharp.mjs";
 
-export interface Mesh { vertices: ArrayLike<number>; normals: ArrayLike<number>; triangles: ArrayLike<number> }
+export interface Mesh { vertices: ArrayLike<number>; normals: ArrayLike<number>; triangles: ArrayLike<number>; sharp?: ArrayLike<number> }
 export interface Spot { at: Vec3; n: Vec3 }
 
 const corner = (a: ArrayLike<number>, i: number): Vec3 => [a[3 * i]!, a[3 * i + 1]!, a[3 * i + 2]!];
@@ -102,4 +103,64 @@ export function thinned(run: readonly Vec3[], off: number): Vec3[] {
     if (d > far) { far = d; at = k; }
   }
   return far <= off ? [a, run[run.length - 1]!] : [...thinned(run.slice(0, at + 1), off).slice(0, -1), ...thinned(run.slice(at), off)];
+}
+
+/** The view a point is snapped in: where a point of the model is on the screen, and the ray through a place on it. */
+export interface Look { project(p: Vec3): readonly [number, number, ...number[]]; ray(x: number, y: number): { o: Vec3; d: Vec3 } }
+
+const edgesFound = new WeakMap<object, ArrayLike<number>>();
+/** The sharp edges of the mesh (a cylinder's rims), six numbers to each piece. */
+function edgesOf(m: Mesh): ArrayLike<number> {
+  if (m.sharp) return m.sharp;
+  let found = edgesFound.get(m);
+  if (!found) edgesFound.set(m, found = cornerEdges(m.vertices as Float32Array, m.normals as Float32Array, m.triangles as Uint32Array, 30) as number[]);
+  return found;
+}
+
+/**
+ * The point under the pointer on a surface, taken to what is near it on the screen: a sharp edge, and level or in line with an earlier point along a world axis. `level` is the point the line comes from
+ * (all three axes); `heights` are other points of the cut, for the height only.
+ */
+export function snapped(m: Mesh, look: Look, hit: Spot, x: number, y: number, level: Vec3 | null, heights: readonly Vec3[], near: number): Spot {
+  const off = (p: Vec3): number => { const [px, py] = look.project(p); return Math.hypot(px - x, py - y); };
+  const seen = (p: Vec3): boolean => { const [px, py] = look.project(p), ray = look.ray(px, py), first = surfaceHit(m, ray.o, ray.d); return !first || dist(first.at, p) < 0.5 || dist(ray.o, first.at) >= dist(ray.o, p) - 0.5; };
+  const wanted: [number, number][] = [...(level ? [[2, level[2]], [0, level[0]], [1, level[1]]] as [number, number][] : []), ...heights.map((h): [number, number] => [2, h[2]])];
+  // a sharp edge: where it is level or in line with an earlier point if that is near, else the nearest of it
+  const e = edgesOf(m);
+  let along: Vec3 | null = null, alongOff = near, any: Vec3 | null = null, anyOff = near;
+  for (let i = 0; i + 5 < e.length; i += 6) {
+    const a: Vec3 = [e[i]!, e[i + 1]!, e[i + 2]!], b: Vec3 = [e[i + 3]!, e[i + 4]!, e[i + 5]!];
+    const [ax, ay] = look.project(a), [bx, by] = look.project(b), len = (bx - ax) ** 2 + (by - ay) ** 2 || 1;
+    const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / len));
+    if (Math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay)) >= near) continue;
+    const q = add(a, scale(sub(b, a), t)), n = off(q);
+    if (n < anyOff && seen(q)) { any = q; anyOff = n; }
+    for (const [k, v] of wanted) {
+      if (Math.abs(b[k]! - a[k]!) < 1e-6) continue;
+      const u = (v - a[k]!) / (b[k]! - a[k]!);
+      if (u < 0 || u > 1) continue;
+      const c = add(a, scale(sub(b, a), u)), d = off(c);
+      if (d < alongOff && seen(c)) { along = c; alongOff = d; }
+    }
+  }
+  if (along || any) { const at = (along ?? any)!; return { at, n: normalAt(m, at) ?? hit.n }; }
+  // on the surface: one axis at a time, each kept if it stays near the pointer
+  let got = hit;
+  const held = new Set<number>();
+  for (const [k, v] of wanted) {
+    if (held.has(k)) continue;
+    const axis: Vec3 = [k === 0 ? 1 : 0, k === 1 ? 1 : 0, k === 2 ? 1 : 0], t = sub(axis, scale(got.n, got.n[k]!));
+    if (t[k]! < 0.05) continue; // (the surface faces along this axis: every point of it is level already)
+    const moved = add(got.at, scale(t, (v - got.at[k]!) / t[k]!));
+    if (off(moved) >= near) continue;
+    const back = surfaceHit(m, add(moved, scale(got.n, 1)), scale(got.n, -1));
+    if (!back || dist(back.at, moved) > 1) continue;
+    const at: [number, number, number] = [back.at[0], back.at[1], back.at[2]];
+    at[k] = v;
+    for (const j of held) at[j] = got.at[j]!;
+    if (off(at) >= near) continue;
+    got = { at, n: back.n };
+    held.add(k);
+  }
+  return got;
 }
