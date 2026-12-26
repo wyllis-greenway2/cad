@@ -1,6 +1,7 @@
 // The page shows which build it is (in the menu), so you can tell at a glance whether the browser has the latest.
 import { defineConfig } from "vite";
 import type { Plugin } from "vite";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import { execSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -88,14 +89,12 @@ const compressedKernel = (): Plugin => ({
 });
 /**
  * A trial (`q_photo_to_cad`): `scan-video.html` picks frames from a video on a phone and sends them here, and they are saved in `scans/` beside
- * `app/` (not kept in git). Only the dev server has this. It is open to whoever can reach the server (with `LAN=1`, the same network), so it
+ * `app/` (not kept in git). The dev server has this, and the built copy that `BUILD=1` of `tools/preview.sh` serves (`SCAN_TRIAL`); no other build. It is open to whoever can reach the server (with `LAN=1`, the same network), so it
  * writes only these names, under that folder, up to a size. The content type it asks for keeps other sites' pages from sending without leave.
  */
-const scanFrames = (): Plugin => ({
-  name: "scan-frames",
-  apply: "serve",
-  configureServer(server) {
-    server.middlewares.use("/__scan", (req, res) => {
+const SCAN_TRIAL = !!process.env.SCAN_TRIAL;
+const scanFrames = (): Plugin => {
+  const save = (root: string) => (req: IncomingMessage, res: ServerResponse): void => {
       const answer = (status: number): void => { res.writeHead(status); res.end(); };
       const named = /^\/(\d{8}-\d{6})\/(f\d{3}\.jpg|scan\.json)$/.exec(req.url ?? "");
       const type = named?.[2] === "scan.json" ? "application/json" : "image/jpeg";
@@ -106,17 +105,29 @@ const scanFrames = (): Plugin => ({
       req.on("end", () => {
         if (size > 8e6) return answer(413);
         try {
-          const folder = resolve(server.config.root, "..", "scans", named[1]!);
+          const folder = resolve(root, "..", "scans", named[1]!);
           mkdirSync(folder, { recursive: true });
           writeFileSync(resolve(folder, named[2]!), Buffer.concat(parts));
           answer(204);
         } catch (e) { console.error(e); answer(500); }
       });
-    });
-  },
-});
+  };
+  return {
+    name: "scan-frames",
+    configureServer(server) { server.middlewares.use("/__scan", save(server.config.root)); },
+    configurePreviewServer(server) {
+      if (!SCAN_TRIAL) return;
+      server.middlewares.use("/__scan", save(server.config.root));
+      // (the page is whole in itself, so it is served as it is written: it is not a part of the build)
+      server.middlewares.use("/scan-video.html", (_req, res) => {
+        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
+        res.end(readFileSync(resolve(server.config.root, "scan-video.html")));
+      });
+    },
+  };
+};
 export default defineConfig({
   optimizeDeps: { exclude: ["harfbuzzjs"] }, // (it finds its WebAssembly beside its own file, which the bundler's packing of a dependency would move)
   plugins: [earlyKernel(), styleVariables(), compressedKernel(), scanFrames()],
-  define: { __KERNEL__: JSON.stringify(kernelStamp()), __ENGINE__: JSON.stringify(engineStamp()), __BUILD__: JSON.stringify(`${git("git rev-parse --short HEAD")} ${git("git log -1 --format=%cd --date=format:%m-%d_%H:%M")}`) },
+  define: { __SCAN_TRIAL__: JSON.stringify(SCAN_TRIAL), __KERNEL__: JSON.stringify(kernelStamp()), __ENGINE__: JSON.stringify(engineStamp()), __BUILD__: JSON.stringify(`${git("git rev-parse --short HEAD")} ${git("git log -1 --format=%cd --date=format:%m-%d_%H:%M")}`) },
 });

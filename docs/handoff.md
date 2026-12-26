@@ -11734,3 +11734,8 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 ## Handoff 3222 — 2026-12-26
 
 `in_3670`: the Part cutter draws over curved and mesh surfaces (`cutmesh.ts`, `onSurface` and `surfaceSeam` in `cutter.ts`). **Run:** typecheck, check_docs, check_i18n, check_words. **Not run:** no tests; nothing tried in a browser, on a cylinder or a mesh.
+
+## Handoff 3223 — 2026-12-26
+
+`in_3671`: Scan 2 and the frame saving also work in the `BUILD=1` preview (`SCAN_TRIAL`, set by `tools/preview.sh`; other builds are as before). Languages are loaded one at a time (`shared/i18n.ts`); the dev server is slow for its many unpacked files. Run: `typecheck`, a compile of `vite.config.ts`, `check_docs`. Not run or opened.
+

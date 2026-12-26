@@ -15561,3 +15561,8 @@ Where the video trial is opened from (`q_photo_to_cad`); sent with a phone scree
 > Okay can we make it so that we can draw on curved surfaces like cylinders? and what about drawing across mesh surfaces like an STL or a part made with the sculpt tool?
 
 > Start the Part cutter
+
+## in_3671 — 2026-12-26 — directive
+The video trial has to work in the built copy the owner uses on the phone (`q_photo_to_cad`).
+
+> Do we need BUILD=1 in order to load quickly on phones? I think otherwise it loads in the entire language pacakges every time etc?
