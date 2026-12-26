@@ -15101,3 +15101,8 @@ After trying face sculpting (`dec_sculpt`, `q_organic_shapes`), with a screensho
 With two screenshots of the Fastener tool on a box with one sculpted face (`dec_sculpt`, `q_organic_shapes`).
 
 > Okay I noticed another problem is that some tools don't recognize the edge where the mesh starts as a regular body edge. Is there anything we can do about this? can we make it so that the edge is still selectable and chamferable and filletable and interacts like normal? If this is too big of an ask you can tell me, but I want to see what we can do
+
+## in_3579 — 2026-12-26 — approval
+Answering "Should I merge all of these into `claude/exciting-ptolemy-rdfums`?" (Sculpt reopened after moving faces, View Mesh triangles, edges kept on a sculpted face, `dec_sculpt`, `q_organic_shapes`; none had been run).
+
+> Merge into main line

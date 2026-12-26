@@ -11404,3 +11404,7 @@ Prusa files (`in_3545`). Triangles with their three corners in a line made a clo
 ## Handoff 3141 — 2026-12-26
 
 `in_3578` (`dec_sculpt`, `q_organic_shapes`): edges and corners on a sculpted face were dropped from the answer (`offCarving`); kept now, carved faces unchanged. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.
+
+## Handoff 3142 — 2026-12-26
+
+`in_3579`: merged the sculpting fixes and View, Mesh triangles (`dec_sculpt`, `q_organic_shapes`) into `claude/exciting-ptolemy-rdfums`; main's newer work was merged in first (both sides of the locale and `state.ts` conflicts kept). **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.
