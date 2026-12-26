@@ -11639,3 +11639,8 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 ## Handoff 3199 — 2026-12-26
 
 `in_3646`: tested NIST parts; fixed two false recognitions in `app/src/compiler/meshrestore/fit.ts` (flats read as arcs or spheres). Run: 78 doctor and import tests pass, the 400-part library unchanged but one part now exact. No full test run.
+
+## Handoff 3200 — 2026-12-26
+
+`in_3647`: built `prototypes/scan-guided` (one page) and put it up as a private artifact (https://claude.ai/artifact/7cibi3kQXZdckPzvboiLNm). Logic run in Node; **not opened in a browser**. No app code changed. Next: the owner tries it. Run: the scripts named, `check_docs`.
+

@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guided scan trial</title>
+<meta name="claude:search" content="Choose a photo of a flat part and see it traced into lines, arcs and circles. Matching sizes are applied or asked about, and can be accepted, refused or corrected by tapping the drawing.">
+<style>
+  :root { --bg: #f4f3ef; --panel: #fff; --ink: #1d1d1b; --soft: #6a6a64; --line: #d8d6ce; --accent: #0a6cff; --ask: #b26a00; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #161614; --panel: #222220; --ink: #ecebe5; --soft: #a3a29b; --line: #3a3a36; --accent: #4d97ff; --ask: #ffb347; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.4 system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+  header, .bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 10px; }
+  button, select, input, .file { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 6px 10px; }
+  button:disabled { opacity: .4; }
+  button.on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  input[type=number] { width: 84px; }
+  .file input { display: none; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 10px; padding: 0 10px 10px; }
+  @media (max-width: 800px) { main { grid-template-columns: minmax(0, 1fr); } }
+  canvas { width: 100%; height: auto; display: block; background: #888; border-radius: 8px; touch-action: none; }
+  aside { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+  h2 { font-size: 13px; margin: 8px 0 6px; color: var(--soft); text-transform: uppercase; letter-spacing: .04em; }
+  .item { display: flex; gap: 6px; align-items: center; border-top: 1px solid var(--line); padding: 6px 0; }
+  .item span { flex: 1; cursor: pointer; }
+  .item.ask span { color: var(--ask); }
+  #status { color: var(--soft); min-height: 1.4em; padding: 0 10px 6px; }
+  .empty { color: var(--soft); }
+</style>
+</head>
+<body>
+<header>
+  <label class="file">Choose photo<input id="file" type="file" accept="image/*"></label>
+  <select id="sample">
+    <option value="">Try a sample…</option>
+    <option value="trap:1:clean">Plate with near-equal sizes</option>
+    <option value="plate:2:glare">Plate with glare</option>
+    <option value="flange:1:noisy">Flange, noisy</option>
+    <option value="bracket:2:shadow">Bracket with shadow</option>
+  </select>
+  <label>Snapping <select id="level"><option value="0">Off</option><option value="2.5" selected>Careful</option><option value="4">Bold</option></select></label>
+  <label>Width <input id="width" type="number" value="100" min="1"> mm</label>
+  <button id="undo" disabled>Undo</button>
+</header>
+<div id="status">Choose a photo of a flat part on a plain background, or try a sample.</div>
+<main>
+  <div>
+    <canvas id="view" width="1100" height="825"></canvas>
+    <div class="bar" id="modes">
+      <button data-mode="select" class="on">Select</button>
+      <button data-mode="paint">Paint over</button>
+      <button data-mode="object">Pick object</button>
+      <label id="brushLabel" hidden>Brush <input id="brush" type="range" min="5" max="60" value="20"></label>
+    </div>
+    <div class="bar" id="tell">
+      <button data-say="radius">Same size</button>
+      <button data-say="column">Same column</button>
+      <button data-say="row">Same row</button>
+      <button data-say="square">Square</button>
+      <button data-say="straight">Straight</button>
+      <button data-say="circle">One circle</button>
+      <button data-say="keep">Keep as seen</button>
+      <label>Diameter <input id="size" type="number" step="0.1" min="0.1"> mm</label>
+      <button data-say="size">Set</button>
+      <button id="clear">Clear selection</button>
+    </div>
+  </div>
+  <aside>
+    <h2>Questions</h2><div id="questions"></div>
+    <h2>Done for you</h2><div id="done"></div>
+    <h2>You said</h2><div id="said"></div>
+  </aside>
+</main>
+<script>
+/*ENGINE*/
+</script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const view = $("view"), g = view.getContext("2d");
+const picture = document.createElement("canvas");
+let photo = null, traced = null, result = null, said = [], undos = [], selected = new Set(), shown = new Set(), click = null, mode = "select", stroke = null;
+
+const note = (text) => ($("status").textContent = text);
+const factor = () => (Number($("width").value) > 0 ? Number($("width").value) : 100) / 100; // the trace is worked 100 mm wide
+
+function remember() {
+  undos.push({ said: said.slice(), data: photo.data.slice(), click });
+  if (undos.length > 15) undos.shift();
+  $("undo").disabled = false;
+}
+
+function setPhoto(p) {
+  photo = p;
+  said = []; undos = []; selected = new Set(); shown = new Set(); click = null;
+  $("undo").disabled = true;
+  view.width = picture.width = p.w; view.height = picture.height = p.h;
+  retrace();
+}
+
+function retrace() {
+  picture.getContext("2d").putImageData(new ImageData(photo.data, photo.w, photo.h), 0, 0);
+  traced = result = null; selected = new Set(); shown = new Set();
+  draw(); note("Tracing…");
+  setTimeout(() => {
+    try { traced = Engine.trace(photo, click); } catch (e) { console.error(e); traced = null; }
+    if (!traced) { note("No part found. It needs a plain background of another colour. Try Pick object."); lists(); return; }
+    again();
+  }, 30);
+}
+
+function again() {
+  if (!traced) return;
+  try { result = Engine.solve(traced, Number($("level").value), said); }
+  catch (e) { console.error(e); note("That could not be drawn. Press Undo."); return; }
+  const n = result.questions.length;
+  note(n ? `${n} question${n > 1 ? "s" : ""} for you. Tap a line to read it on the picture.` : "Tap pieces of the drawing to tell it something.");
+  lists(); draw();
+}
+
+// ---- drawing
+function path(piece) {
+  const pts = result.sample(piece, 48).map(traced.onPhoto);
+  g.beginPath();
+  pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])));
+}
+function draw() {
+  if (!photo) { g.clearRect(0, 0, view.width, view.height); return; }
+  g.drawImage(picture, 0, 0);
+  if (!result) return;
+  const px = view.width / (view.clientWidth || view.width);
+  for (const piece of result.pieces) {
+    const is = (set) => piece.ids.some((id) => set.has(id));
+    path(piece);
+    g.strokeStyle = "rgba(0,0,0,.65)"; g.lineWidth = 4.5 * px; g.stroke();
+    g.strokeStyle = is(selected) ? "#ff2d95" : is(shown) ? "#ffc400" : "#2de06a";
+    g.lineWidth = (is(selected) || is(shown) ? 4 : 2) * px; g.stroke();
+  }
+}
+
+// ---- the lists
+const mm = (v) => (v * factor()).toFixed(1);
+function words(f, ask) {
+  const n = f.ids.length, all = f.ids.map((id) => traced.features.get(id));
+  const what = all.every((a) => a.whole) ? "holes" : all.every((a) => a.kind === "round" && !a.whole) ? "corners" : "rounds";
+  if (f.kind === "radius") return ask ? `Are these ${n} ${what} one size?` : `${n} ${what} are one size (⌀ ${mm(2 * f.r)} mm)`;
+  if (f.kind === "column") return ask ? `Are these ${n} centres in one column?` : `${n} centres are in one column`;
+  if (f.kind === "row") return ask ? `Are these ${n} centres in one row?` : `${n} centres are in one row`;
+  if (f.kind === "inset") return ask ? `Are these set in ${mm(f.value)} mm from the sides?` : `${n} hole${n > 1 ? "s are" : " is"} set in ${mm(f.value)} mm from the sides`;
+  return ask ? "Is this side square?" : `${n} side${n > 1 ? "s are" : " is"} square`;
+}
+function row(box, text, ids, buttons, cls) {
+  const div = document.createElement("div"), span = document.createElement("span");
+  div.className = "item " + (cls || ""); span.textContent = text;
+  span.onclick = () => { shown = new Set(ids); draw(); };
+  div.onpointerenter = () => { shown = new Set(ids); draw(); };
+  div.append(span);
+  for (const [label, act] of buttons) { const b = document.createElement("button"); b.textContent = label; b.onclick = act; div.append(b); }
+  box.append(div);
+}
+const none = (box, text) => { if (!box.childElementCount) { const d = document.createElement("div"); d.className = "empty"; d.textContent = text; box.append(d); } };
+const spots = (ids) => ids.map((id) => Engine.spotOf(traced, id));
+
+function tell(entry) { remember(); said.push(entry); shown = new Set(); again(); }
+
+function yes(q) {
+  if (q.kind === "inset") tell({ type: "yes-inset", spots: spots(q.ids), value: q.value, parts: q.parts.map((p) => ({ axis: p.axis, near: p.near, sign: p.sign, spot: Engine.spotOf(traced, p.id) })) });
+  else if (q.kind === "square") tell({ type: "square", spots: spots(q.ids) });
+  else tell({ type: "same", what: q.kind, spots: spots(q.ids) });
+}
+
+const SAID = { same: "Same", square: "Square", straight: "Straight", circle: "One circle", keep: "Keep as seen", size: "Diameter", drop: "Not so", no: "Answered no", "yes-inset": "Set in alike" };
+const KIND = { radius: "size", column: "column", row: "row", inset: "inset", square: "square" };
+
+function lists() {
+  const q = $("questions"), d = $("done"), s = $("said");
+  q.textContent = d.textContent = s.textContent = "";
+  if (result) {
+    for (const item of result.questions) row(q, words(item, true), item.ids, [["Yes", () => yes(item)], ["No", () => tell({ type: "no", what: item.kind, spots: spots(item.ids) })]], "ask");
+    for (const item of result.groups) {
+      // "Not so" takes back what was done and what was said to the same effect
+      const off = () => {
+        remember();
+        const same = (e) => (e.type === "same" && e.what === item.kind) || (item.kind === "square" && e.type === "square") || (item.kind === "inset" && e.type === "yes-inset");
+        said = said.filter((e) => !(same(e) && e.spots.some((spot) => item.ids.includes(Engine.featureAt(traced, spot)))));
+        said.push({ type: "drop", what: item.kind, spots: spots(item.ids) });
+        shown = new Set(); again();
+      };
+      row(d, words(item, false), item.ids, [["Not so", off]]);
+    }
+    said.forEach((e, n) => {
+      const ids = e.spots.map((spot) => Engine.featureAt(traced, spot)).filter(Boolean);
+      const extra = e.type === "size" ? ` ${mm(e.value)} mm` : e.what ? ` ${KIND[e.what]}` : "";
+      row(s, `${SAID[e.type]}${extra} (${e.spots.length})`, ids, [["×", () => { remember(); said.splice(n, 1); again(); }]]);
+    });
+  }
+  none(q, "None."); none(d, "Nothing yet."); none(s, "Nothing yet.");
+}
+
+// ---- pointing
+const at = (e) => { const r = view.getBoundingClientRect(); return [((e.clientX - r.left) * view.width) / r.width, ((e.clientY - r.top) * view.height) / r.height]; };
+function pieceAt(p) {
+  let best = null, far = (18 * view.width) / view.clientWidth;
+  for (const piece of result.pieces) for (const q of result.sample(piece, 96).map(traced.onPhoto)) {
+    const d = Math.hypot(p[0] - q[0], p[1] - q[1]);
+    if (d < far) { far = d; best = piece; }
+  }
+  return best;
+}
+function dab(from, to) {
+  const c = picture.getContext("2d");
+  c.strokeStyle = stroke.colour; c.lineCap = "round"; c.lineWidth = Number($("brush").value);
+  c.beginPath(); c.moveTo(from[0], from[1]); c.lineTo(to[0] + 0.01, to[1]); c.stroke();
+  g.strokeStyle = stroke.colour; g.lineCap = "round"; g.lineWidth = c.lineWidth;
+  g.beginPath(); g.moveTo(from[0], from[1]); g.lineTo(to[0] + 0.01, to[1]); g.stroke();
+}
+view.onpointerdown = (e) => {
+  if (!photo) return;
+  const p = at(e);
+  if (mode === "object") { remember(); click = p; setMode("select"); retrace(); return; }
+  if (mode === "paint") {
+    remember();
+    const x = Math.max(0, Math.min(photo.w - 1, p[0] | 0)), y = Math.max(0, Math.min(photo.h - 1, p[1] | 0)), i = (y * photo.w + x) * 4;
+    stroke = { last: p, colour: `rgb(${photo.data[i]},${photo.data[i + 1]},${photo.data[i + 2]})` };
+    view.setPointerCapture(e.pointerId);
+    dab(p, p);
+    return;
+  }
+  if (!result) return;
+  const piece = pieceAt(p);
+  if (piece) { const on = piece.ids.every((id) => selected.has(id)); for (const id of piece.ids) on ? selected.delete(id) : selected.add(id); }
+  shown = new Set();
+  const one = [...selected].map((id) => traced.features.get(id));
+  if (one.length && one[0].kind === "round") {
+    const found = result.pieces.find((q) => q.ids.includes(one[0].id));
+    if (found && found.r) $("size").value = mm(2 * found.r);
+  }
+  draw();
+};
+view.onpointermove = (e) => { if (stroke) { const p = at(e); dab(stroke.last, p); stroke.last = p; } };
+view.onpointerup = view.onpointercancel = () => {
+  if (!stroke) return;
+  stroke = null;
+  photo.data = picture.getContext("2d").getImageData(0, 0, photo.w, photo.h).data;
+  retrace();
+};
+
+function setMode(m) {
+  mode = m;
+  for (const b of $("modes").querySelectorAll("button")) b.classList.toggle("on", b.dataset.mode === m);
+  $("brushLabel").hidden = m !== "paint";
+  if (m === "paint") note("Press on the colour you want, then drag over what hides it.");
+  if (m === "object") note("Tap the part.");
+}
+for (const b of $("modes").querySelectorAll("button")) b.onclick = () => setMode(b.dataset.mode);
+
+for (const b of $("tell").querySelectorAll("[data-say]")) b.onclick = () => {
+  const say = b.dataset.say, ids = [...selected];
+  if (!result || !ids.length) return note("Select pieces of the drawing first.");
+  const rounds = ids.filter((id) => traced.features.get(id).kind === "round"), lines = ids.filter((id) => traced.features.get(id).kind === "line");
+  selected = new Set();
+  if (say === "radius" || say === "column" || say === "row") {
+    if (rounds.length < 2) { draw(); return note("Select two or more rounds."); }
+    tell({ type: "same", what: say, spots: spots(rounds) });
+  } else if (say === "size") {
+    const v = Number($("size").value);
+    if (!rounds.length || !(v > 0)) { draw(); return note("Select a round and type its diameter."); }
+    tell({ type: "size", value: v / factor(), spots: spots(rounds) });
+  } else if (say === "square") {
+    if (!lines.length) { draw(); return note("Select a straight side."); }
+    tell({ type: "square", spots: spots(lines) });
+  } else tell({ type: say, spots: spots(ids) });
+};
+$("clear").onclick = () => { selected = new Set(); shown = new Set(); draw(); };
+$("level").onchange = again;
+$("width").onchange = () => { lists(); };
+$("undo").onclick = () => {
+  const was = undos.pop();
+  if (!was) return;
+  $("undo").disabled = !undos.length;
+  const repaint = was.click !== click || was.data.some((v, i) => v !== photo.data[i]);
+  said = was.said; click = was.click; photo.data = was.data; selected = new Set(); shown = new Set();
+  if (repaint) retrace(); else again();
+};
+
+// ---- pictures
+$("file").onchange = async (e) => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  let bitmap;
+  try { bitmap = await createImageBitmap(file); } catch { return note("That picture could not be read."); }
+  const k = Math.min(1, 1100 / Math.max(bitmap.width, bitmap.height)); // as the app reads it
+  const c = document.createElement("canvas");
+  c.width = Math.max(8, Math.round(bitmap.width * k)); c.height = Math.max(8, Math.round(bitmap.height * k));
+  const x = c.getContext("2d");
+  x.fillStyle = "white"; x.fillRect(0, 0, c.width, c.height);
+  x.drawImage(bitmap, 0, 0, c.width, c.height);
+  $("sample").value = "";
+  setPhoto({ data: x.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height });
+};
+$("sample").onchange = () => {
+  if (!$("sample").value) return;
+  const [family, seed, condition] = $("sample").value.split(":");
+  note("Drawing the sample…");
+  setTimeout(() => {
+    const p = Engine.sample(family, Number(seed), condition);
+    $("width").value = p.widthMm.toFixed(1);
+    setPhoto({ data: p.data, w: p.w, h: p.h });
+  }, 30);
+};
+lists();
+</script>
+</body>
+</html>

@@ -15444,3 +15444,8 @@ Answering "Should I try that snapping rule next?" (`q_photo_to_cad`).
 (asked after the file doctor was tried in the app and touching bodies were fixed)
 
 > can you see if you can go get part files from different programs and test real files?
+
+## in_3647 — 2026-12-26 — approval
+Answering "Should I build that clickable trial?" (the guided scan flow, `docs/scan_pipeline_plan.md`).
+
+> Build the flow trial

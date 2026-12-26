@@ -53,7 +53,8 @@ function groups(items, value, error, k) {
   return out;
 }
 
-export function judge(shapes, tol, k) {
+// `found`, if given, is filled with what was made one, for a page to list (`prototypes/scan-guided`).
+export function judge(shapes, tol, k, found = []) {
   if (!k) return [];
   const px = tol / 2, ops = [];
   const fine = (e) => k * e <= FINE_PX * px * 1.5;
@@ -82,7 +83,7 @@ export function judge(shapes, tol, k) {
   const square = new Set();
   for (const s of lines) {
     const off = Math.round(s.turn / RIGHT) * RIGHT - s.turn;
-    if (Math.abs(off) <= k * s.eturn && k * s.eturn < 0.05) { square.add(s.id); ops.push({ type: "square", ids: [s.id] }); }
+    if (Math.abs(off) <= k * s.eturn && k * s.eturn < 0.05) { square.add(s.id); ops.push({ type: "square", ids: [s.id] }); found.push({ kind: "square", ids: [s.id] }); }
   }
   // one radius
   for (const g of groups(rounds.filter((r) => fine(r.er)), (r) => r.r, (r) => r.er, k)) {
@@ -94,14 +95,17 @@ export function judge(shapes, tol, k) {
       if (away < 0.35) pairs.push(at ? [r.id, `${r.l}:${other}`] : [`${r.l}:${other}`, r.id]);
     }
     ops.push({ type: "equal", ids });
+    found.push({ kind: "radius", ids });
     if (pairs.length) ops.push({ type: "tangent", ids, pairs });
   }
   // rows, columns (so shared centres too), for whole and half rounds
   const centred = rounds.filter((r) => r.whole || r.sweep > 3);
   const to = {};
   for (const [axis, i, e] of [["x", 0, "ex"], ["y", 1, "ey"]]) {
-    for (const g of groups(centred.filter((r) => fine(r[e])), (r) => r.c[i], (r) => r[e], k))
+    for (const g of groups(centred.filter((r) => fine(r[e])), (r) => r.c[i], (r) => r[e], k)) {
+      found.push({ kind: axis === "x" ? "column" : "row", ids: g.items.map((r) => r.id) });
       for (const r of g.items) (to[r.id] ||= {})[axis] = g.value;
+    }
   }
   // equal insets from the outer straight sides
   const insets = [];
@@ -117,8 +121,10 @@ export function judge(shapes, tol, k) {
       if (gap < 0.3 * (hi - lo) && fine(error)) insets.push({ r, axis, near, gap, error, sign: Math.sign(r.c[i] - near) });
     }
   }
-  for (const g of groups(insets, (q) => q.gap, (q) => q.error, k))
+  for (const g of groups(insets, (q) => q.gap, (q) => q.error, k)) {
+    found.push({ kind: "inset", ids: [...new Set(g.items.map((q) => q.r.id))], value: g.value, parts: g.items.map((q) => ({ id: q.r.id, axis: q.axis, near: q.near, sign: q.sign })) });
     for (const q of g.items) (to[q.r.id] ||= {})[q.axis] = q.near + q.sign * g.value;
+  }
   if (Object.keys(to).length) ops.push({ type: "place", ids: Object.keys(to), to });
   return ops;
 }
