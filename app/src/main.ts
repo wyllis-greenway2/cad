@@ -3168,7 +3168,7 @@ function drawFrame(now: number) {
   settleOpening();
   if (state.moverSphere && !state.drag && !state.fieldFocus && !state.menu && state.orbUsedAt !== null && performance.now() - state.orbUsedAt > settings.orb.idleMs) dispatch({ type: "runAction", id: "mover:idle" }); // (the pulsing orb left unused, `in_3499`)
   if (drawnAt !== null) { timing.add("browser: from a drawn frame to the next one (commit, the graphics card, the screen's refresh)", tStart - drawnAt); drawnAt = null; }
-  if (state.anim || state.flash || state.mixT0 !== null || state.recent || state.sketchHid || state.sketchEnded || state.rowFlash || state.through !== null || state.tookBack) { state = advance(state, now); dirty = true; }
+  if (state.anim || state.explodeIn || state.flash || state.mixT0 !== null || state.recent || state.sketchHid || state.sketchEnded || state.rowFlash || state.through !== null || state.tookBack) { state = advance(state, now); dirty = true; }
   if (state.motion && !state.motion.playing && state.motion.contact?.target != null) { state = { ...state, motion: solveContact(scene(state.session), { ...state.motion, amount: state.motion.contact.target }, state.session.outcome) }; dirty = true; } // (a scrub the time ran out on goes on to where it was asked, a part each frame)
   if (state.motion?.playing) { // (a joint that is being played: the clock moves it on, and the picture is made again every frame, `dec_mechanism_motion`)
     // the push is worked out ahead in a thread of its own; the play never goes past the places it has sent back (it goes slower, evenly, when it comes to them), and works its own steps out when there is no thread (`contactahead.ts`)

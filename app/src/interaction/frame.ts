@@ -1855,7 +1855,8 @@ function explodedOf(s: AppState, sc: Scene, outcome: CompileOutcome): { matrix: 
   const bodies = drawnApart(sc, outcome, s.exploded, explodeMoves(s.explodeKept));
   const matrix = (shift: Vec3) => matrixOf({ ...NONE, shift });
   const lit = bodies.filter((b) => s.explodePicks.includes(b.body));
-  const moved: Frame["followers"] = bodies.filter((b) => Math.hypot(...b.shift) > 1e-9 || lit.includes(b)) /* (a picked one is kept even where it stands, to be lit) */.map((b) => ({ matrix: matrix(b.shift), split: b.split }));
+  const along = s.explodeIn?.k ?? 1; // (on the way out from where they are, just after the view is opened)
+  const moved: Frame["followers"] = bodies.filter((b) => Math.hypot(...b.shift) > 1e-9 || lit.includes(b)) /* (a picked one is kept even where it stands, to be lit) */.map((b) => ({ matrix: matrix([b.shift[0] * along, b.shift[1] * along, b.shift[2] * along]), split: b.split }));
   const first = moved[0];
   return first ? { matrix: first.matrix, split: first.split, followers: moved.slice(1), picked: lit.length ? lit.map((b) => b.body) : null, shifts: Object.fromEntries(lit.map((b) => [b.body, b.shift])) } : null;
 }

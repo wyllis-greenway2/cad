@@ -15474,3 +15474,7 @@ Scale setting can wait; what comes next, 3D from video, and trying it from a pho
 (With a screenshot of sculpted triangles bunching into small clusters.)
 
 > its better, but it still seems to have a similar problem where it gets lumpy and it seems to be around clusters of triangles getting really small real fast and surrounding triangles accommodating them, we might want this ability for a specific tool that wants to make sharp features, but for the airbrush it is supposed to be real smooth, can we see what we can do to keep triangles consistent and uniform and their angles relative to each other describing really smooth forms at least with these tools?
+
+## in_3653 — 2026-12-26 — directive
+
+> Can we have it so that when it goes into exploded view, it animates slowly from its original position to the exploded position?

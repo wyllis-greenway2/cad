@@ -11664,3 +11664,7 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 
 `in_3652` (`dec_sculpt`): lumps at bunched small triangles. `remesh` in `sculptmesh.ts` makes what an add, remove or smooth stroke touched one size and shape; clay is no longer passed through `rounded` (`clay.ts`, `interaction/sculpt.ts`). The finest edge still follows each stroke's brush size. Seen only in scratch replays. **Run:** typecheck, check_layers, check_i18n, check_words, check_docs. **Not run:** no tests, no page check.
 
+
+## Handoff 3206 — 2026-12-26
+
+`in_3653`: opening the exploded view moves the bodies out from where they are over 1.5 s (`settings.view.explodeMs`); leaving it and moving the slider stay at once. **Run:** typecheck, check_docs. **Not run:** no tests or browser; a test that reads the drawn shifts right after opening would now see them at the start.

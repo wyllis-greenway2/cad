@@ -42,6 +42,7 @@ export const settings = {
     minSurfaceMm: 0.3, // zooming in toward a surface under the cursor stops when it is this close to the camera (it must not go through it: `in_151`)
     maxDistance: 5000,
     transitionMs: 450, // camera move to a plane's normal view
+    explodeMs: 1500, // how long the bodies take to come apart when the exploded view is opened: slow enough to follow each one
     leaveStraightPx: 60, // how far you have to drag to leave a straight (orthographic) view: a little hard, so it is not left by accident (`in_193`)
     perspectiveMs: 350, // and how long the perspective takes to come in then
     normalToleranceRad: 0.02,

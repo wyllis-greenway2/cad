@@ -198,6 +198,10 @@ export function advance(s: AppState, now: number): AppState {
   if (s.tookBack && now - s.tookBack.at >= settings.view.tookBackMs) s = { ...s, tookBack: null };
   if (s.sketchEnded && now - s.sketchEnded.said >= settings.sketch.hiddenStayMs) s = { ...s, sketchEnded: null };
   if (s.sketchHid && s.sketchHid.said !== null && now - s.sketchHid.said >= settings.sketch.hiddenStayMs) s = { ...s, sketchHid: null }; // (the notice of a sketch put away has been read, `in_1997`)
+  if (s.explodeIn) { // the bodies coming apart
+    const t0 = s.explodeIn.t0 < 0 ? now : s.explodeIn.t0, k = Math.min(1, (now - t0) / settings.view.explodeMs);
+    s = { ...s, explodeIn: k >= 1 ? null : { t0, k: easeInOut(k) } };
+  }
   if (s.mixT0 !== null) {
     // the perspective coming in after a straight view was left
     const t0 = s.mixT0 < 0 ? now : s.mixT0;
