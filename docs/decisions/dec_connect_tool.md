@@ -3,7 +3,7 @@ id: dec_connect_tool
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3678, in_3679, in_3684, in_3691, in_3693, in_3700
+human_input: in_3678, in_3679, in_3684, in_3691, in_3693, in_3700, in_3708
 date: 2026-12-26
 depends_on:
   - dec_feature_fastener_tool: the tool sits beside that one
