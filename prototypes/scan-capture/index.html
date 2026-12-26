@@ -13,10 +13,10 @@
   h1 { font-size: 20px; margin: 0 0 8px; }
   ol { padding-left: 20px; }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 12px; }
-  button, .file { display: block; width: 100%; font: inherit; padding: 12px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel); color: inherit; text-align: center; margin-top: 8px; }
+  button { display: block; width: 100%; font: inherit; padding: 12px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel); color: inherit; text-align: center; margin-top: 8px; }
   .primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
-  .file input { display: none; }
-  button:disabled, .file.off { opacity: .45; }
+  input[type=file] { display: block; width: 100%; font: inherit; padding: 14px 8px; margin-top: 6px; border: 2px dashed var(--accent); border-radius: 9px; }
+  button:disabled, input:disabled { opacity: .45; }
   progress { width: 100%; }
   #status { min-height: 1.45em; }
   #warn { color: var(--warn); }
@@ -38,7 +38,8 @@
   <small>Only the chosen frames are uploaded, not the video. They show whatever was behind the object.</small>
 </div>
 <div class="card">
-  <label class="file primary" id="pick">Choose video<input id="file" type="file" accept="video/*"></label>
+  <label for="file">Choose your video:</label>
+  <input id="file" type="file" accept="video/*">
   <progress id="bar" value="0" max="1" hidden></progress>
   <div id="status"></div>
   <div id="warn"></div>
@@ -66,7 +67,6 @@ const progress = (v) => { $("bar").hidden = v === null; if (v !== null) $("bar")
 function working(on) {
   busy = on; stopped = false;
   $("stop").hidden = !on;
-  $("pick").classList.toggle("off", on);
   $("file").disabled = on;
   $("send").disabled = $("clear").disabled = on;
 }

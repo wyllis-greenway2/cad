@@ -15488,3 +15488,8 @@ Scale setting can wait; what comes next, 3D from video, and trying it from a pho
 Answering "Should I build the phone capture page for the video trial?" (`q_photo_to_cad`).
 
 > Build the capture page
+
+## in_3656 — 2026-12-26 — directive
+The scan capture page on a phone (`q_photo_to_cad`).
+
+> when I open on my phone it doesn't actually let me choose video, it does on computer though
