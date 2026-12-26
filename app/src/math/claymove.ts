@@ -6,13 +6,17 @@ import { unchanged, type Sheet } from "./claysheath.ts";
 /** A flat face moved `by` along its normal, or a round wall given a new radius (`out`: a post, not a hole). */
 export type ClayMove =
   | { cut?: boolean; flat: { n: number[]; d: number; by: number } }
-  | { cut?: boolean; round: { axis: number; center: number[]; radius: number; to: number; lo: number; hi: number; out: boolean } };
+  | { cut?: boolean; round: { axis: number; center: number[]; radius: number; to: number; lo: number; hi: number; out: boolean } }
+  | { cut: true; prism: Prism };
+/** A figure taken straight through (a slash): its corners on the plane `o`, `x`, `y`, and how far it goes each way along the plane's normal. */
+export interface Prism { o: number[]; x: number[]; y: number[]; ring: number[][]; half: number }
 
 /**
  * Whether the clay goes along with a move. A move that stretches always takes it. One that cuts leaves it, but for a flat face that carries the sculpting and is pulled out: left behind it would be buried, and its
  * hollows would be sealed holes in the body.
  */
 export function rides(before: Sheet, after: Sheet, move: ClayMove): boolean {
+  if ("prism" in move) return false; // (taken out of the clay where it stands, `clay.ts`)
   if (!move.cut) return true;
   if (!("flat" in move) || move.flat.by <= 0) return false;
   const { n, d } = move.flat, V = after.vertices, T = after.triangles;
@@ -49,6 +53,7 @@ function movePoint(p: number[], move: ClayMove): void {
     for (let k = 0; k < 3; k++) p[k]! += n[k]! * by * w;
     return;
   }
+  if (!("round" in move)) return;
   const { axis, center, radius, to, lo, hi, out } = move.round;
   const margin = radius / 2 + Math.abs(to - radius);
   if (p[axis]! < lo - margin || p[axis]! > hi + margin) return;
@@ -81,7 +86,7 @@ export function moveBox(box: ClayBox, move: ClayMove): ClayBox {
       if (n[k]! > 0.999 && Math.abs(d - max[k]!) < 0.05) max[k]! += by;
       if (n[k]! < -0.999 && Math.abs(-d - min[k]!) < 0.05) min[k]! -= by;
     }
-  } else if (move.round.out) {
+  } else if ("round" in move && move.round.out) {
     const { axis, center, radius, to } = move.round;
     for (const k of [(axis + 1) % 3, (axis + 2) % 3]) {
       if (Math.abs(center[k]! + radius - max[k]!) < 0.1) max[k]! += to - radius;

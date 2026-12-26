@@ -15626,3 +15626,13 @@ Answering "Should I fix the remaining field test problems (items 9 to 12)?" (`do
 > Fix items 9 to 12
 
 Asked whether the related test files, the naming stress test and browser checks may be run for it (not the full suite), the owner chose: "Yes, run them (Recommended)".
+
+## in_3686 — 2026-12-26 — question
+Proposes a slashing tool (`dec_slash`).
+
+> Can we try a new kind of tool? I am thinking like a slashing tool, so the way it would work I think is you click the tool and then drag and then it cuts normal to the camera with a sheet described by that motion and auto deletes the portion on the outer edges of the sheet, (not toward the center of the screen) I think it could have three types, flat sheet cut, that basically interprets a line from a kinda noisy drag, and then it could have a curve cut, that interprets the best radial section curve that fits the freehand drag, and then maybe a spline that fits a curve to the drag shape. Let me know if this is totally crazy and maybe I can simply the requirements
+
+## in_3687 — 2026-12-26 — approval
+Answering the proposal in `dec_slash`.
+
+> Build the slash tool

@@ -69,6 +69,7 @@ export function stepLabel(st: Step): string {
   const cut = detailed && p.mode === "cut"; // (a revolve, a sweep and a loft carry the mode an extrude does, `session.ts`: each that cuts is named a cut, not the extrude alone)
   switch (st.type) {
     case "extrude": {
+      if (p.slash !== undefined) return "Slash";
       // a cut that is kept through the body (`dec_feature_through_cut`, `in_2704`) is named so in the detailed display: its depth is not how far it goes any more, so the row says "through" in place of the number
       // (a cut that goes both ways and is through one way only keeps its number and says which it is)
       const kept = cut ? keptThrough(st) : { fwd: false, back: false };

@@ -2,7 +2,7 @@
 // done to the exact body as all the exact steps leave it, so its untouched faces are still picked, pushed and pulled.
 import type { Manifold } from "../../../../vendor/manifold/manifold.js";
 import type { Vec } from "../adapter.ts";
-import { moveBox, moveClay, rides, type ClayMove } from "../../../math/claymove.ts";
+import { moveBox, moveClay, rides, type ClayMove, type Prism } from "../../../math/claymove.ts";
 import { sheath, unchanged, type Sheet } from "../../../math/claysheath.ts";
 import { unpackShells } from "../../meshkeep.ts";
 import { solidFrom, type Surfaces } from "./solid.ts";
@@ -34,10 +34,27 @@ function cutBack(was?: Box, now?: Box): { normal: Vec; at: number }[] {
   return out;
 }
 
+/** The solid a slash takes away. */
+function prismSolid(p: Prism): Manifold {
+  const { Manifold } = meshLibrary();
+  const [x, y] = [p.x, p.y], n = [x[1]! * y[2]! - x[2]! * y[1]!, x[2]! * y[0]! - x[0]! * y[2]!, x[0]! * y[1]! - x[1]! * y[0]!];
+  let area = 0;
+  for (let i = 0; i < p.ring.length; i++) { const a = p.ring[i]!, b = p.ring[(i + 1) % p.ring.length]!; area += a[0]! * b[1]! - b[0]! * a[1]!; }
+  const ring = (area < 0 ? [...p.ring].reverse() : p.ring).map((q) => [q[0]!, q[1]!] as [number, number]);
+  const flat = Manifold.extrude([ring], 2 * p.half);
+  const made = flat.warp((v) => {
+    const [u, w, h] = [v[0], v[1], v[2] - p.half];
+    for (let k = 0; k < 3; k++) v[k] = p.o[k]! + p.x[k]! * u + p.y[k]! * w + n[k]! * h;
+  });
+  flat.delete();
+  return made;
+}
+
 /** A sculpted surface sliced where the body has been cut back: what is left of it keeps its triangles. */
-function sliced(sheet: Sheet, cuts: readonly { normal: Vec; at: number }[], op: string, surfaces: Surfaces): Sheet {
+function sliced(sheet: Sheet, cuts: readonly { normal: Vec; at: number }[], prisms: readonly Prism[], op: string, surfaces: Surfaces): Sheet {
   let solid = solidFrom(sheet, { kind: "mesh", op }, surfaces);
   for (const c of cuts) { const kept = solid.trimByPlane(c.normal, c.at); solid.delete(); solid = kept; }
+  for (const p of prisms) { const tool = prismSolid(p), kept = solid.subtract(tool); tool.delete(); solid.delete(); solid = kept; }
   const m = solid.getMesh(), np = m.numProp, vertices = new Float32Array((m.vertProperties.length / np) * 3);
   for (let i = 0; i < vertices.length / 3; i++) for (let k = 0; k < 3; k++) vertices[3 * i + k] = m.vertProperties[np * i + k]!;
   const triangles = Uint32Array.from(m.triVerts);
@@ -142,14 +159,20 @@ export function clayed(body: Manifold, data: string, op: string, surfaces: Surfa
   let whole = itself(body, one, two, op, surfaces);
   // (a face pushed in since: the sculpted surface is sliced there and is still the body. Put together from the exact body and the clay, its flat places came out in long slivers with ragged rims)
   const cuts = cutBack(box, now);
-  if (!whole && cuts.length) whole = itself(body, sliced(one, cuts, op, surfaces), sliced(two, cuts, op, surfaces), op, surfaces);
+  const prisms = moves.flatMap((m) => ("prism" in m ? [m.prism] : []));
+  // (a slash takes its own shape out; the box it leaves behind says nothing of where it went)
+  if (!whole && (cuts.length || prisms.length)) {
+    const planes = prisms.length ? [] : cuts;
+    whole = itself(body, sliced(one, planes, prisms, op, surfaces), sliced(two, planes, prisms, op, surfaces), op, surfaces);
+  }
   if (whole) { body.delete(); return whole; }
   const tools = sheath(first, is);
   const solid = (m: Sheet, own: boolean): Manifold => solidFrom({ vertices: moveClay(m.vertices, going), triangles: m.triangles }, { kind: "mesh", op, soft: true, ...(own ? { own } : {}) }, surfaces);
   const difference = (of: Manifold, less: Manifold): Manifold => { const d = of.subtract(less); of.delete(); less.delete(); return withoutDust(d); };
   const cut = difference(solid(tools.scrape.from, false), solid(tools.scrape.to, true));
   let add = difference(solid(tools.add.to, true), solid(tools.add.from, false));
-  for (const c of cuts) { const kept = add.trimByPlane(c.normal, c.at); add.delete(); add = kept; }
+  for (const c of prisms.length ? [] : cuts) { const kept = add.trimByPlane(c.normal, c.at); add.delete(); add = kept; }
+  for (const p of prisms) { const tool = prismSolid(p), kept = add.subtract(tool); tool.delete(); add.delete(); add = kept; }
   add = withoutDust(add);
   const less = body.subtract(cut);
   let made = less.add(add);

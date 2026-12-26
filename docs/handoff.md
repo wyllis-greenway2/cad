@@ -11710,3 +11710,7 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 ## Handoff 3235 — 2026-12-26
 
 `in_3684`: one Connect tool beside the Fastener tool (`dec_connect_tool`); how it works stays open (`q_key_tool`). Nothing built. **Run:** check_docs. **Not run:** no tests.
+
+## Handoff 3236 — 2026-12-26
+
+`in_3687` (`dec_slash`): Slash tool built (Shape group and menu): `math/slash.ts` (fit and figure), `interaction/slash.ts`, `ui/slash.ts`, `main.ts`; a `prism` clay move cuts sculpted surfaces. **Run:** typecheck, check_docs, check_i18n, check_words, check_layers. **Not run or opened:** no tests, no page check, so no slash has been made in the app yet.

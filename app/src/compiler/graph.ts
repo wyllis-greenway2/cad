@@ -7,6 +7,7 @@ import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { normalize, sub, cross } from "../math/vec.ts";
 import type { Scene, Step } from "../operation/scene.ts";
+import { slashFigure, type SlashData } from "../math/slash.ts";
 import { lookup, figuresOf, figureDepths, isSuppressed, frozenOf, hollowGoesFirst } from "../operation/scene.ts";
 import type { Plane, Part } from "../operation/part.ts";
 import { normalOfPlane, pointOf, loopSteps } from "../operation/part.ts";
@@ -178,6 +179,12 @@ function keepStraight(at: readonly Vec3[], placed: (Vec3 | null)[]): (Vec3 | nul
 
 /** One figure of an extrusion as the kernel is given it: its sketch and the sketches of the figures drawn inside it. */
 type MadeFigure = { profile: string; holes: string[] };
+/** What a slash takes away, for the sculpting on the body to be cut by as well (`dec_slash`): the figure on its plane, and how far it goes each way. */
+function slashPrism(data: string, half: number): { o: number[]; x: number[]; y: number[]; ring: number[][]; half: number } | undefined {
+  const d = JSON.parse(data) as SlashData, fig = slashFigure(d);
+  return fig ? { o: d.o, x: d.x, y: d.y, ring: fig.ring, half } : undefined;
+}
+
 /**
  * The extrusion the kernel is asked for: the figures, each to its depth, the other way too when it goes both ways, with what it is told about staying through (`dec_feature_through_cut`). One place for it,
  * because a repeat of a feature asks for the same extrusion again at each place (`dec_feature_feature_repeat`).
@@ -701,7 +708,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         // Only a step that has the mark says anything here: every other extrusion is sent as it always was.
         const thr = throughAsk(st);
         const mode = !prev ? "add" : st.params.mode === "add" || st.params.mode === "cut" || st.params.mode === "new" ? String(st.params.mode) : "cutOrAdd";
-        ops.push(extrudeOp(xid, made, depths, both, thr, prev, mode, { ...(st.params.slantx !== undefined || st.params.slanty !== undefined ? { slant: [Number(st.params.slantx ?? 0), Number(st.params.slanty ?? 0)] } : {}), ...(st.params.preview ? { preview: true } : {}) }, throughWalls(st))); // (onto a body: a new piece while it only touches the body or stands apart, a cut as soon as it goes into it: `in_193`; the step says which when it was made, so that a body that grows later does not turn a piece into a cut: `in_295`)
+        ops.push(extrudeOp(xid, made, depths, both, thr, prev, mode, { ...(typeof st.params.slash === "string" ? { prism: slashPrism(st.params.slash, Math.abs(depths[0]!)) } : {}), ...(st.params.slantx !== undefined || st.params.slanty !== undefined ? { slant: [Number(st.params.slantx ?? 0), Number(st.params.slanty ?? 0)] } : {}), ...(st.params.preview ? { preview: true } : {}) }, throughWalls(st))); // (onto a body: a new piece while it only touches the body or stands apart, a cut as soon as it goes into it: `in_193`; the step says which when it was made, so that a body that grows later does not turn a piece into a cut: `in_295`)
         { const mine = new Set(made.flatMap((m) => [m.profile, ...m.holes])); extruded.set(st.id, { sketches: ops.filter((o) => o.type === "sketch" && mine.has(o.id)), made, depths, both, mode }); }
         prev = xid;
         break;
