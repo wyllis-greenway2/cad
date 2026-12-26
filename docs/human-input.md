@@ -15052,3 +15052,8 @@ Answering "Should I build repeat combining with this check built in?" (`dec_scan
 After trying Sculpt (`dec_sculpt`, `q_organic_shapes`).
 
 > okay why does it look like it is in an entire different context or worldview? that seem like a lot of double code. Cant we just reuse the app interface we already have? Also it seems like when I sculpt one face of a block, it turns the whole body into a mesh, cant we have it so that only the face I sketch is a mesh similar to how the carve face tool works? or does the carve face tool not work like that?
+
+## in_3569 — 2026-12-26 — approval
+Answering "Should I merge this into `claude/exciting-ptolemy-rdfums`?" (Sculpt in the app's own view, one face at a time, `dec_sculpt`, `q_organic_shapes`; it had not been run).
+
+> Merge into main line
