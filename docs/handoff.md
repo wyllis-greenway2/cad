@@ -11554,3 +11554,8 @@ The file doctor's button and offer on mesh bodies up to 12,000 triangles (`in_36
 ## Handoff 3178 — 2026-12-26
 
 `in_3580`: varied naming testing (scripts and the running app), findings in `docs/naming_field_test.md`; no app code changed. On 1,000 parts the stress test had not used, silently wrong judgements went from 51 before the `in_3556` mends to 0. Run: scratch scripts, the app by hand-written Playwright, the stress test, `check_docs`; no `npm test`.
+
+## Handoff 3179 — 2026-12-26
+
+`in_3624`: the scanner idea recorded; the AI's proposed design is in `q_photo_to_cad` (unreviewed, nothing built). No code changed. Next: the human says whether to start with the scored test set. Run: `check_docs` only.
+

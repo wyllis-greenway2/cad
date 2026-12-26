@@ -55,3 +55,30 @@ at the best position and tilt, against chance. Scrolls: mirror left-right 0.16, 
 weak to use. Flowers: a left-out copy is predicted by 1 other 0.37, 2 0.44, 4 0.50, 8 0.55: combining helps. Forcing symmetry on the
 combined flower never helped, even with the centre searched (both mirrors 0.44, eight-fold 0.35, against 0.55). Proposed: apply a repeat or
 symmetry by itself only if it predicts data it did not use better than without it; otherwise offer it, at most, as a design choice.
+
+## The whole idea, restated (`in_3624`) and the AI's proposed design (not decided)
+
+The human's direction: capture accurately, then infer as much as the person asks, largest shapes first; general patterns (known ones and
+ones learned from the picture), symmetry and closing of broken outlines, only where probably true; one system from gasket to carving to
+cat; single picture and video; exact CAD bodies where possible; existing pieces reused only if they help.
+
+**What the current tracer does (read, not run; `compiler/phototrace.mjs`).** Edges come from colour distance to one plain background. The
+line and arc fit is general. The cleanup is not: fixed cases (sides square to one axis, corners between two straight sides, rows, columns,
+insets from upright or level sides), no symmetry or patterns, and a change is kept if the drawing stays within a set distance of the edge.
+That rule measures how far things move, not whether they are likely true: it made insets of 14 and 15 mm one (`prototypes/photo-outline`).
+
+**Proposed (the AI's):**
+1. **Evidence, never altered:** edges with a sharpness and a confidence, for each picture or frame.
+2. **As measured:** curves from the evidence. A gap is closed only as a marked suggestion.
+3. **Explanation, a layer that comes off:** large to small, each inside item measured from its parent.
+4. **One thing for all repeats:** a unit and where it is placed (moved, turned, mirrored). A circle is a unit the app knows; a flower is
+   one learned from the picture. Symmetry is the same thing with a mirrored or turned placement.
+5. **One acceptance rule:** a simpler account is taken only if it explains the evidence about as well, judged against the measured noise,
+   and where there are copies, predicts a left-out one. The dial sets how much worse is accepted.
+6. **Outputs:** sketch and extrude; revolve, sweep, loft; a height field or mesh for relief and statues; a control cage later.
+7. **Generality is measured:** made-up parts with known true shapes, rendered with blur, shadow, glare and tilt, plus real photos kept
+   back from tuning. Scored on size error, **false snaps**, missed snaps and open outlines.
+
+**Order proposed:** the scored test set; the rule of 5 on flat parts; learned units for panels, with clean outlines; depth from one
+picture (marked as guessed); video of turned and pulled parts (a mug); free organic shapes last (a cat stays line art).
+
