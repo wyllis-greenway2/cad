@@ -15619,3 +15619,10 @@ Answering "Should I build the in-app flow now, starting with flat parts?" (`q_ph
 Answering "Should it be one tool called Connect, beside the Fastener tool?" (`dec_connect_tool`).
 
 > One Connect tool
+
+## in_3685 — 2026-12-26 — directive
+Answering "Should I fix the remaining field test problems (items 9 to 12)?" (`docs/naming_field_test.md`).
+
+> Fix items 9 to 12
+
+Asked whether the related test files, the naming stress test and browser checks may be run for it (not the full suite), the owner chose: "Yes, run them (Recommended)".
