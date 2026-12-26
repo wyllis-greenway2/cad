@@ -15256,3 +15256,9 @@ With a screenshot of streaked shading on a cylinder with Sculpt open and nothing
 With a screenshot of lines down a sculpted cylinder's wall with Mesh triangles off, and its project file (`dec_sculpt`, `q_organic_shapes`).
 
 > Its pretty good now! Thank you. However there is a bunch of lines showing up after an edit even though the view triangles is off, I think they are considered regular body lines? But they shouldn't show. I think we already have a rule that body lines that are not acute enough dont show so I am not sure why these are showing?
+
+## in_3610 — 2026-12-26 — approval
+
+(to: "Should I add the doctor button to mesh bodies of up to 12,000 triangles?")
+
+> Add the button

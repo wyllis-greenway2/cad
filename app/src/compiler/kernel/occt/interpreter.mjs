@@ -2045,7 +2045,7 @@ const OPS = {
         if (!solids.every((sd) => drawable(sd))) throw new Error("a face of the restored part cannot be drawn"); // (the safety net: it stays a mesh, `dec_push_safety_net`)
       }
       catch (e) {
-        const meshes = smoothedShells(String(op.data), off);
+        const meshes = op.strict ? null : smoothedShells(String(op.data), off); // (`strict`: a mesh body, which is better left as it is than made a face for each triangle)
         if (!meshes) throw e;
         return { ...importedSolids(op, ctx, meshes.map((m) => solidOfMesh(m))), note: "this mesh could not be made into a solid part, so it stays a mesh, made smoother where it could be" };
       }

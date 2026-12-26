@@ -3,6 +3,7 @@
 import type { DoctorAsk, DoctorAnswer, DoctorResult } from "./doctor-mesh.ts";
 import type { Notice } from "./interaction/notice.ts";
 import type { Scene } from "./operation/scene.ts";
+import { doctorData } from "./interaction/doctormesh.ts";
 import { createDoctorBar } from "./ui/doctorbar.ts";
 
 export interface DoctorHost {
@@ -35,7 +36,7 @@ export function createDoctor(host: DoctorHost) {
   // what the steps say, not the scene's object: the scene is made again whenever the kernel answers (as `frame.ts` keys its own), and the offer was gone the moment the imported body was built
   const said = new WeakMap<Scene, string>();
   const model = (): string => { const s = host.scene(); let k = said.get(s); if (k === undefined) said.set(s, (k = JSON.stringify(s.steps))); return k; };
-  const stepOf = (stepId: string) => host.scene().steps.find((s) => s.id === stepId && s.type === "importMesh" && !s.params.mesh) ?? null;
+  const stepOf = (stepId: string) => host.scene().steps.find((s) => s.id === stepId && s.type === "importMesh") ?? null;
 
   let offered: { stepId: string; model: string; fine: boolean } | null = null;
   let open: { stepId: string; model: string; data: string; name: string; off: Set<number>; after: boolean; result: DoctorResult; fine: boolean; drawn: string } | null = null;
@@ -56,8 +57,8 @@ export function createDoctor(host: DoctorHost) {
     const step = stepOf(stepId);
     if (!step) return;
     offered = null;
-    if (step.params.restore) return;
-    const data = String(step.params.data ?? ""), was = model();
+    const data = doctorData(step), was = model();
+    if (data === null) return;
     host.say("Looking for curves");
     const a = await ask(data, []);
     if (model() !== was) return;
@@ -73,8 +74,9 @@ export function createDoctor(host: DoctorHost) {
     /** A mesh was just imported: offered only when there is something to restore. */
     async offer(stepId: string): Promise<void> {
       const step = stepOf(stepId);
-      if (!step || step.params.restore) return;
-      const was = model(), a = await ask(String(step.params.data ?? ""), []);
+      const data = step && doctorData(step);
+      if (data === null) return;
+      const was = model(), a = await ask(data, []);
       if (model() !== was || "error" in a || !(worth(a.result) || solidable(a.result))) return;
       offered = { stepId, model: was, fine: !worth(a.result) };
       host.redraw();

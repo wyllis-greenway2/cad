@@ -1091,7 +1091,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         // closed triangle meshes (STL, 3MF), each a body made of faces that are its triangles (`dec_import_mesh`); the cleaned mesh is kept in the step as text
         const data = String(st.params.data ?? "");
         if (!data) { errors[st.id] = "the file this step imported is gone"; break; }
-        ops.push({ id: xid, type: "importMesh", data, name: String(st.params.name ?? ""), ...(st.params.mesh ? { asMesh: true, crumbs: Number(st.params.crumbs ?? 0), smooth: Number(st.params.smooth ?? 0) } : {}), ...(st.params.restore ? { restore: true, off: String(st.params.off ?? "") } : {}), ...(prev ? { target: prev, mode: "new" } : {}) });
+        ops.push({ id: xid, type: "importMesh", data, name: String(st.params.name ?? ""), ...(st.params.mesh ? { asMesh: true, crumbs: Number(st.params.crumbs ?? 0), smooth: Number(st.params.smooth ?? 0) } : {}), ...(st.params.restore ? { restore: true, off: String(st.params.off ?? ""), ...(st.params.strict ? { strict: true } : {}) } : {}), ...(prev ? { target: prev, mode: "new" } : {}) });
         prev = xid;
         break;
       }

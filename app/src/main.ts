@@ -123,6 +123,7 @@ import { cropPhoto, readPhoto, type Photo } from "./platform/photo.ts";
 import { CLEANUPS, makeScanSketch, makeLineSketch, type ScanResult, type LineResult, type RepeatResult } from "./interaction/scan.ts";
 import { createScanTracer } from "./scan-async.ts";
 import { createDoctor } from "./doctor-page.ts";
+import { doctorData } from "./interaction/doctormesh.ts";
 import { deflateSync, inflateSync } from "fflate";
 import { setZip } from "./shared/zip.ts";
 import { registerOutcome, type CompileOutcome } from "./interaction/engine.ts";
@@ -996,7 +997,10 @@ const doctor = createDoctor({
   say: (text) => say(text),
   redraw: () => { dirty = true; },
   apply: (id, off) => {
-    const next = run(state.session, { type: "setStepParams", id, params: { restore: 1, off } }, { watchAll: true }); // (a later step it would break, or a mesh that makes no solid: refused, and the mesh stays)
+    const step = scene(state.session).steps.find((s) => s.id === id);
+    // (a mesh body is handed over in the form the restore reads, and is restored only to a solid: with none it stays the mesh body it is)
+    const body: Record<string, string | number> = step?.params.mesh ? { mesh: 0, data: doctorData(step) ?? "", strict: 1 } : {};
+    const next = run(state.session, { type: "setStepParams", id, params: { restore: 1, off, ...body } }, { watchAll: true }); // (a later step it would break, or a mesh that makes no solid: refused, and the mesh stays)
     const refused = next.history.cursor === state.session.history.cursor;
     state = { ...state, session: next }; dirty = true;
     return refused ? next.message : next.outcome.kernel?.stale ? "" : next.message; // (still being made: what the kernel has to say of it, a refusal among it, comes late and says itself)
@@ -2675,7 +2679,7 @@ async function importDialogFlow(given?: { name: string; bytes: Uint8Array }, /**
   if (r.ok) offerDoctor();
 }
 /** The mesh just imported is looked at for curves to restore (`dec_mesh_restore`). */
-function offerDoctor(): void { const last = scene(state.session).steps.at(-1); if (last?.type === "importMesh" && !last.params.mesh) void doctor.offer(last.id); }
+function offerDoctor(): void { const last = scene(state.session).steps.at(-1); if (last?.type === "importMesh") void doctor.offer(last.id); }
 /** The strip at the bottom with its words and buttons (Exit sketch among them): the bubbles of constraints and numbers stand clear of it (`in_2682`). */
 const bottomBarRect = (): DOMRect | null => { const r = document.getElementById("bottombar")?.getBoundingClientRect(); return r && r.height > 0 ? r : null; };
 let pointerAt: [number, number] = [innerWidth / 2, innerHeight / 2]; // (where the pointer last was: the ring opened by a key stands there)
