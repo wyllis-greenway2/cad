@@ -73,3 +73,18 @@ Search summaries of forums and review sites; no page opened, many undated. Older
 | Tinkercad | outgrown on complex work; shapes only; no check for print problems; import size limits | https://www.g2.com/products/Tinkercad/reviews |
 | Plasticity | no parametric history (users disagree whether it should have one) | https://plasticity.canny.io/feature-requests/p/parametric-history |
 | Alibre | features held for dearer tiers; rising costs; unclear error messages; weak complex surfaces (mostly Alibre Design, not Atom3D) | https://www.capterra.com/p/172312/Alibre-Design/reviews/ |
+
+### The source pages, read (`in_3633`, 2026-12-26)
+
+Single users' complaints, not a measure of how common they are. Capterra pages: only the reviews shown on the first load.
+
+| Program | Read on the page | Date of complaint | Source read |
+|---|---|---|---|
+| Fusion | slow after some commands and on complex designs; freezes; cannot save offline; interface takes learning; weak for organic shapes; paid Flex tokens expired unused | 2025 to Dec 2026 | Capterra |
+| Shapr3D | one long thread: STEP export names wrong, leftover measure handles, too many clicks, body-list bugs, slow support (a reply could not reproduce some); another user: import and export dialogs closing after an update (iPad) | Aug, Oct 2026 | two forum threads |
+| Onshape | slow with very large imports; no offline work; slow to open sometimes; snapping in context; assembly placement; no 3D section view in drawings; 3D mouse trouble | 2025 to Aug 2026 | Capterra |
+| FreeCAD | a chamfer breaks when an earlier one is deleted; hard to learn without tutorials (others say 1.0 is much better) | Nov 2024 comments | Hackaday |
+| Plasticity | users ask for editable history; others argue against it | 2023 to 2025 | plasticity.canny.io |
+| Alibre Design | fillets hard to get accepted; default settings do not persist; drawings a headache; crude surfacing | 2025 to 2026 | Capterra |
+
+**Not read:** SolidWorks forum and G2 (Tinkercad) refused the fetch; the Onshape forum redirects to a sign-in host that is not allowed. SolidWorks and Tinkercad complaints above stay searched only.

@@ -15372,3 +15372,8 @@ Asking for more on competitors (`docs/business/competitor_analysis.md`), two mes
 > no like what r some complainds people have complained about those cad softwarres
 
 > detailed
+
+## in_3633 — 2026-12-26 — directive
+After the list of complaints with its source links.
+
+> can u view all of these and give me in a deatiled chartt
