@@ -3326,7 +3326,6 @@ export const SV: Record<string, string> = {
   "two views are called {0}": "två vyer heter {0}",
   "type how many copies, a whole number": "skriv hur många kopior, ett heltal",
   "type the depth and the distances as numbers": "skriv djupet och avstånden som tal",
-  "type the depth: how far the hole goes is not known on a curved surface, so the screw cannot be fitted to it": "skriv djupet: hur långt hålet går är inte känt på en böjd yta, så skruven kan inte passas till det",
   "type the distance between copies as a number": "skriv avståndet mellan kopiorna som ett tal",
   "type the distance between the rows as a number above zero": "skriv avståndet mellan raderna som ett tal över noll",
   "type the drilled depth as a number": "skriv det borrade djupet som ett tal",

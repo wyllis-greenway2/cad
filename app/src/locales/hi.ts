@@ -3326,7 +3326,6 @@ export const HI: Record<string, string> = {
   "two views are called {0}": "दो व्यू {0} कहलाते हैं",
   "type how many copies, a whole number": "कितनी प्रतियाँ टाइप करें, पूर्ण संख्या",
   "type the depth and the distances as numbers": "गहराई और दूरियाँ संख्याओं में टाइप करें",
-  "type the depth: how far the hole goes is not known on a curved surface, so the screw cannot be fitted to it": "गहराई टाइप करें: घुमावदार सतह पर छेद कितनी दूर जाता है यह पता नहीं, इसलिए स्क्रू उस पर फ़िट नहीं हो सकता",
   "type the distance between copies as a number": "प्रतियों के बीच की दूरी संख्या के रूप में टाइप करें",
   "type the distance between the rows as a number above zero": "पंक्तियों के बीच की दूरी शून्य से अधिक संख्या के रूप में टाइप करें",
   "type the drilled depth as a number": "ड्रिल की गई गहराई संख्या के रूप में टाइप करें",

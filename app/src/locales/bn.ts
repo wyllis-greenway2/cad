@@ -3326,7 +3326,6 @@ export const BN: Record<string, string> = {
   "two views are called {0}": "দুটি ভিউয়ের নাম {0}",
   "type how many copies, a whole number": "কতটি কপি লিখুন, একটি পূর্ণসংখ্যা",
   "type the depth and the distances as numbers": "গভীরতা ও দূরত্ব সংখ্যা হিসেবে লিখুন",
-  "type the depth: how far the hole goes is not known on a curved surface, so the screw cannot be fitted to it": "গভীরতা লিখুন: বাঁকা তলে হোল কতদূর যায় জানা নেই, তাই স্ক্রু তাতে বসানো যায় না",
   "type the distance between copies as a number": "কপির মধ্যে দূরত্ব সংখ্যা হিসেবে লিখুন",
   "type the distance between the rows as a number above zero": "সারির মধ্যে দূরত্ব শূন্যের বেশি সংখ্যা হিসেবে লিখুন",
   "type the drilled depth as a number": "ড্রিল করা গভীরতা সংখ্যা হিসেবে লিখুন",

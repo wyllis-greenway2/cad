@@ -3326,7 +3326,6 @@ export const ID: Record<string, string> = {
   "two views are called {0}": "dua tampilan bernama {0}",
   "type how many copies, a whole number": "ketik jumlah salinan, bilangan bulat",
   "type the depth and the distances as numbers": "ketik kedalaman dan jarak sebagai angka",
-  "type the depth: how far the hole goes is not known on a curved surface, so the screw cannot be fitted to it": "ketik kedalaman: sedalam apa lubang pada permukaan lengkung tidak diketahui, jadi sekrup tidak bisa dipasang",
   "type the distance between copies as a number": "ketik jarak antar salinan sebagai angka",
   "type the distance between the rows as a number above zero": "ketik jarak antar baris sebagai angka di atas nol",
   "type the drilled depth as a number": "ketik kedalaman pengeboran sebagai angka",

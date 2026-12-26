@@ -3326,7 +3326,6 @@ export const VI: Record<string, string> = {
   "two views are called {0}": "hai khung nhìn đều tên {0}",
   "type how many copies, a whole number": "nhập số bản sao, một số nguyên",
   "type the depth and the distances as numbers": "nhập độ sâu và các khoảng cách bằng số",
-  "type the depth: how far the hole goes is not known on a curved surface, so the screw cannot be fitted to it": "nhập độ sâu: không biết lỗ đi sâu đến đâu trên mặt cong, nên không thể lắp vít vào",
   "type the distance between copies as a number": "nhập khoảng cách giữa các bản sao bằng số",
   "type the distance between the rows as a number above zero": "nhập khoảng cách giữa các hàng bằng số lớn hơn 0",
   "type the drilled depth as a number": "nhập độ sâu khoan bằng số",

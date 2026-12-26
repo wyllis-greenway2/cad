@@ -3326,7 +3326,6 @@ export const ZHTW: Record<string, string> = {
   "two views are called {0}": "有兩個視圖都叫 {0}",
   "type how many copies, a whole number": "輸入複本數量，須為整數",
   "type the depth and the distances as numbers": "將深度和距離輸入為數字",
-  "type the depth: how far the hole goes is not known on a curved surface, so the screw cannot be fitted to it": "輸入深度：在曲面上無法得知孔的深度，因此螺絲無法配合",
   "type the distance between copies as a number": "將複本之間的距離輸入為數字",
   "type the distance between the rows as a number above zero": "將列間距離輸入為大於零的數字",
   "type the drilled depth as a number": "將鑽孔深度輸入為數字",

@@ -3326,7 +3326,6 @@ export const NL: Record<string, string> = {
   "two views are called {0}": "twee weergaven heten {0}",
   "type how many copies, a whole number": "typ hoeveel kopieën, een geheel getal",
   "type the depth and the distances as numbers": "typ de diepte en de afstanden als getallen",
-  "type the depth: how far the hole goes is not known on a curved surface, so the screw cannot be fitted to it": "typ de diepte: hoe ver het gat gaat is op een gebogen oppervlak niet bekend, dus de schroef kan er niet op passen",
   "type the distance between copies as a number": "typ de afstand tussen kopieën als getal",
   "type the distance between the rows as a number above zero": "typ de afstand tussen de rijen als getal boven nul",
   "type the drilled depth as a number": "typ de geboorde diepte als getal",

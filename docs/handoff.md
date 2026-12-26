@@ -11485,3 +11485,7 @@ Tried the file doctor on real exports (`in_3593`); results in the roadmap. No co
 ## Handoff 3161 — 2026-12-26
 
 `in_3604`: Done button in the clearance list (`ui/fitlist.ts`, `doFit` "done"). Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
+
+## Handoff 3162 — 2026-12-26
+
+`in_3605`: on a round face the Fastener tool refused to insert screws unless a depth was typed, though it had chosen the depth itself; the refusal is removed and the screw is fitted to that depth, as on a flat face. **Run:** typecheck, check_i18n, check_docs. **Not run:** no tests or browser.

@@ -3326,7 +3326,6 @@ export const EN: readonly string[] = [
   "two views are called {0}",
   "type how many copies, a whole number",
   "type the depth and the distances as numbers",
-  "type the depth: how far the hole goes is not known on a curved surface, so the screw cannot be fitted to it",
   "type the distance between copies as a number",
   "type the distance between the rows as a number above zero",
   "type the drilled depth as a number",

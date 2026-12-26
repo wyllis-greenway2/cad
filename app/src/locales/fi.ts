@@ -3326,7 +3326,6 @@ export const FI: Record<string, string> = {
   "two views are called {0}": "kahta näkymää kutsutaan nimellä {0}",
   "type how many copies, a whole number": "kirjoita kopioiden lukumäärä, kokonaisluku",
   "type the depth and the distances as numbers": "kirjoita syvyys ja etäisyydet lukuina",
-  "type the depth: how far the hole goes is not known on a curved surface, so the screw cannot be fitted to it": "kirjoita syvyys: reiän ulottuvuutta ei tiedetä kaarevalla pinnalla, joten ruuvia ei voi sovittaa siihen",
   "type the distance between copies as a number": "kirjoita kopioiden välinen etäisyys lukuna",
   "type the distance between the rows as a number above zero": "kirjoita rivien välinen etäisyys nollaa suurempana lukuna",
   "type the drilled depth as a number": "kirjoita porattu syvyys lukuna",

@@ -3326,7 +3326,6 @@ export const ZH: Record<string, string> = {
   "two views are called {0}": "有两个视图都叫 {0}",
   "type how many copies, a whole number": "键入副本数量，一个整数",
   "type the depth and the distances as numbers": "将深度和距离键入为数值",
-  "type the depth: how far the hole goes is not known on a curved surface, so the screw cannot be fitted to it": "键入深度：在曲面上无法得知孔的深度，因此无法适配螺钉",
   "type the distance between copies as a number": "将副本之间的距离键入为数值",
   "type the distance between the rows as a number above zero": "将行间距键入为大于零的数值",
   "type the drilled depth as a number": "将钻孔深度键入为数值",

@@ -3326,7 +3326,6 @@ export const TR: Record<string, string> = {
   "two views are called {0}": "iki görünüme {0} deniyor",
   "type how many copies, a whole number": "kaç kopya olduğunu yazın, bir tam sayı",
   "type the depth and the distances as numbers": "derinliği ve uzaklıkları sayı olarak yazın",
-  "type the depth: how far the hole goes is not known on a curved surface, so the screw cannot be fitted to it": "derinliği yazın: eğri bir yüzeyde deliğin ne kadar gittiği bilinmiyor, bu yüzden vida ona uydurulamaz",
   "type the distance between copies as a number": "kopyalar arasındaki uzaklığı sayı olarak yazın",
   "type the distance between the rows as a number above zero": "satırlar arasındaki uzaklığı sıfırdan büyük bir sayı olarak yazın",
   "type the drilled depth as a number": "delinen derinliği sayı olarak yazın",

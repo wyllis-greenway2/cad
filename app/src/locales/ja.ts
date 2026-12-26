@@ -3326,7 +3326,6 @@ export const JA: Record<string, string> = {
   "two views are called {0}": "2 つのビューが {0} という名前です",
   "type how many copies, a whole number": "コピーの数を整数で入力してください",
   "type the depth and the distances as numbers": "深さと距離を数値で入力してください",
-  "type the depth: how far the hole goes is not known on a curved surface, so the screw cannot be fitted to it": "深さを入力してください: 曲面では穴の深さが分からないため、ねじを合わせられません",
   "type the distance between copies as a number": "コピー間の距離を数値で入力してください",
   "type the distance between the rows as a number above zero": "行間の距離を 0 より大きい数値で入力してください",
   "type the drilled depth as a number": "ドリル深さを数値で入力してください",

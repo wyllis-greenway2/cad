@@ -3326,7 +3326,6 @@ export const TH: Record<string, string> = {
   "two views are called {0}": "มุมมองสองมุมชื่อ {0}",
   "type how many copies, a whole number": "พิมพ์จำนวนสำเนา เป็นจำนวนเต็ม",
   "type the depth and the distances as numbers": "พิมพ์ความลึกและระยะเป็นตัวเลข",
-  "type the depth: how far the hole goes is not known on a curved surface, so the screw cannot be fitted to it": "พิมพ์ความลึก: บนผิวโค้งไม่ทราบว่ารูไปลึกเท่าไร สกรูจึงใส่ไม่ได้",
   "type the distance between copies as a number": "พิมพ์ระยะระหว่างสำเนาเป็นตัวเลข",
   "type the distance between the rows as a number above zero": "พิมพ์ระยะระหว่างแถวเป็นตัวเลขที่มากกว่าศูนย์",
   "type the drilled depth as a number": "พิมพ์ความลึกที่เจาะเป็นตัวเลข",

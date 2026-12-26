@@ -3326,7 +3326,6 @@ export const KO: Record<string, string> = {
   "two views are called {0}": "두 뷰의 이름이 {0}입니다",
   "type how many copies, a whole number": "복사 개수를 입력하세요. 정수",
   "type the depth and the distances as numbers": "깊이와 거리를 숫자로 입력하세요",
-  "type the depth: how far the hole goes is not known on a curved surface, so the screw cannot be fitted to it": "깊이를 입력하세요: 곡면에서는 구멍이 얼마나 가는지 알 수 없어 나사를 맞출 수 없습니다",
   "type the distance between copies as a number": "복사 사이 거리를 숫자로 입력하세요",
   "type the distance between the rows as a number above zero": "행 사이 거리를 0보다 큰 숫자로 입력하세요",
   "type the drilled depth as a number": "드릴 깊이를 숫자로 입력하세요",

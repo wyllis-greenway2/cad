@@ -15231,3 +15231,7 @@ With a screenshot of ridged brush strokes (`dec_sculpt`, `q_organic_shapes`).
 Surface clearance: the menu has a Done (or Apply) button.
 
 > Can we give the clearance menu a done button? or apply button?
+
+## in_3605 — 2026-12-26 — directive
+
+> There seems to be an issue with the fastener tool on cylinders where it will cut fasteners, but it wont allow me to insert fasteners as well in the fastener cut step.

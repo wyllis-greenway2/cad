@@ -466,7 +466,6 @@ function hardwareOf(v: ReceiverValues, through: number, reach: number, stack: nu
     const family = screwFor(kind);
     let screw: ScrewFit | null = null;
     if (family) {
-      if (curved && v.depth.trim() === "") return err("type the depth: how far the hole goes is not known on a curved surface, so the screw cannot be fitted to it");
       const seat = seatDepth(kind, v.size, washer, own.boreDepth);
       // a hole open at its far end (right through everything): a screw a little too long is better than one too short; a blind hole has no room beyond its end (`in_982`)
       const fit = screwFit(v.size, v.length, family, seat, Math.min(depth, stack) - seat, depth < stack - 1e-6 || kind === "drillTap");

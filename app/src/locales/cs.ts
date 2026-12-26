@@ -3326,7 +3326,6 @@ export const CS: Record<string, string> = {
   "two views are called {0}": "dva pohledy se jmenují {0}",
   "type how many copies, a whole number": "zadejte, kolik kopií, celé číslo",
   "type the depth and the distances as numbers": "zadejte hloubku a vzdálenosti jako čísla",
-  "type the depth: how far the hole goes is not known on a curved surface, so the screw cannot be fitted to it": "zadejte hloubku: jak daleko otvor jde, není na zakřiveném povrchu známo, takže šroub nelze přizpůsobit",
   "type the distance between copies as a number": "zadejte vzdálenost mezi kopiemi jako číslo",
   "type the distance between the rows as a number above zero": "zadejte vzdálenost mezi řadami jako číslo větší než nula",
   "type the drilled depth as a number": "zadejte vrtanou hloubku jako číslo",

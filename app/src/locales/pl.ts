@@ -3326,7 +3326,6 @@ export const PL: Record<string, string> = {
   "two views are called {0}": "dwa widoki nazywają się {0}",
   "type how many copies, a whole number": "wpisz, ile kopii, liczba całkowita",
   "type the depth and the distances as numbers": "wpisz głębokość i odległości jako liczby",
-  "type the depth: how far the hole goes is not known on a curved surface, so the screw cannot be fitted to it": "wpisz głębokość: jak daleko sięga otwór, nie wiadomo na zakrzywionej powierzchni, więc nie można dopasować do niej śruby",
   "type the distance between copies as a number": "wpisz odległość między kopiami jako liczbę",
   "type the distance between the rows as a number above zero": "wpisz odległość między rzędami jako liczbę większą od zera",
   "type the drilled depth as a number": "wpisz głębokość wiercenia jako liczbę",

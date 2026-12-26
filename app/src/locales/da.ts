@@ -3326,7 +3326,6 @@ export const DA: Record<string, string> = {
   "two views are called {0}": "to visninger hedder {0}",
   "type how many copies, a whole number": "skriv hvor mange kopier, et helt tal",
   "type the depth and the distances as numbers": "skriv dybden og afstandene som tal",
-  "type the depth: how far the hole goes is not known on a curved surface, so the screw cannot be fitted to it": "skriv dybden: hvor langt hullet går, er ikke kendt på en buet overflade, så skruen kan ikke tilpasses den",
   "type the distance between copies as a number": "skriv afstanden mellem kopier som et tal",
   "type the distance between the rows as a number above zero": "skriv afstanden mellem rækkerne som et tal over nul",
   "type the drilled depth as a number": "skriv den borede dybde som et tal",
