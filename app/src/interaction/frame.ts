@@ -1,5 +1,6 @@
 // What to draw for the current state: one plain description the view, the chip, the badges and the controls draw from. All the decisions about what is shown
 // (the big axes or the compass, which plane's grid, whether badges give way to a tool or operation) are made here, so the UI only draws.
+import { lengthSetText } from "../shared/units.ts";
 import { planCut, cutMarkAt } from "./control/cutter.ts";
 import { liveLength } from "../shared/units.ts";
 import { faceSizes, meshWithClearances, sceneWithClearances, type FaceSizes } from "./fitview.ts";
@@ -23,7 +24,6 @@ import { stepOfSelection } from "./facestep.ts";
 import { drawnApart, explodeMoves, splitOfBody } from "./explode.ts";
 import { screwAndHole } from "./screwin.ts";
 import { holeChipOf } from "./fastenercut.ts";
-import { splitView, type SplitPanel, type SplitShape } from "./splitscreen.ts";
 import { SCREW_ID, explodeHandles, isolatedNow, whyNoIsolate } from "./control/assembly.ts";
 import type { Vec3 } from "../math/vec.ts";
 import type { Scene } from "../operation/scene.ts";
@@ -264,12 +264,6 @@ export interface Frame {
   panel: Panel | null;
   /** Isolate has bodies hidden: the bar has its Exit Isolation button, whatever else is open (`in_3093`) */
   isolated: boolean;
-  /** the panel of the Split and key part screen (`dec_split_screen`), while it is open */
-  splitPanel?: SplitPanel;
-  /** the screen is open (its panel may be put away), and whether the model has changed since its pieces were cut */
-  splitting?: { stale: boolean };
-  /** the cut planes over the whole part, to be dragged */
-  splitPlanes?: SplitShape[] | null;
   /** whole bodies are selected and Isolate would hide others: the bar has its button (`in_3095`) */
   canIsolate: boolean;
   /** the constraints of the selected parts, each with the spot it is shown at (on the line, at the vertex, between the lines, at the angle) */
@@ -288,6 +282,8 @@ export interface Frame {
   /** every cross section plane in the part, faint when it is not selected (`in_396`) */
   /** where the Part cutter's icon stands on the screen while the pointer is on its cut */
   cutMark?: [number, number] | null;
+  /** the largest piece Split part made its lines for, to be typed again */
+  splitMax?: string | null;
   sectionPlanes: { ref: Ref; /** a guide drawn for a tool (the mirror's plane), not a sheet: no icons */ guide?: true; selected: boolean; /** the pointer is on its edge */ hover?: boolean; cutting: boolean; corners: Vec3[] }[];
   /** the sheets that are cutting the view (`in_416`, any number: `in_459`); the normal points to the half cut away */
   sections: { at: Vec3; n: Vec3; corners: Vec3[]; /** the bodies it does not cut (`in_2816`): their triangles, as ranges of the mesh's index list; absent: it cuts every body */ skip?: [number, number][] }[];
@@ -681,12 +677,6 @@ function nextSketchLabel(sc: ReturnType<typeof sceneOf>, h: AppState["session"][
 }
 export function frameOf(s: AppState, size: { w: number; h: number }, now = 0, touch = false): Frame {
   if (s.repick) { const picking = repickOf(s); return picking ? repickFrame(s, picking, size, now, touch) : frameOf({ ...s, repick: null }, size, now, touch); }
-  const split = splitView(s, size);
-  if (split) { // (a mode of its own, as a drawing is: its own model, the pieces and dowels alone, no ground or origin, and nothing that is offered on the model)
-    const sp = s.splitScreen!, f = frameBase({ ...s, session: sp.view }, size, now, touch); // (the world is shown as in the model; its little planes are left out, a click on one would do nothing here)
-    const shown = { ...f, splitPanel: sp.panel ? split.panel : undefined, splitting: { stale: split.stale }, splitPlanes: split.planes, preview: split.preview ?? f.preview, panes: [], hiddenBodies: hiddenItemsOf(sceneOf(sp.view), sp.view.outcome, split.hidden), suggest: null, bar: null, done: null, isolated: false, annotations: [], similar: null, selectedName: null, fitGhosts: null, panel: null, bodyEyes: [] };
-    return { ...shown, canIsolate: false, notices: noticesOf(shown, null) };
-  }
   const f = frameBase(s, size, now, touch);
   // the words of a body made, linked or let go of its sketch, with their one button, are the full width bottom line's (`in_2862`), not the little tag under the History icon (that is for a sketch put away)
   const linkAction = (to: "link" | "unlink", step: string) => ({ bar: true as const, label: to === "link" ? "Link to sketch" : "Unlink from sketch", title: to === "link" ? "Make the body follow its sketch: edits of the sketch change the body and pulls of the body's own numbers change the sketch" : "Keep the body as it is now and let the sketch go free: edits of one no longer change the other", intent: { type: "panelRow" as const, id: step, act: "link" as const } });
@@ -924,6 +914,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     wireframe: s.wireframe || (s.moverSphere && !!moverOp(s)) || s.op?.kind === "revolve" || s.op?.kind === "mirror" || s.op?.kind === "sweep" || s.op?.kind === "loft" || ((s.picking?.kind === "sweep" || s.picking?.kind === "loft") && !!pickingOp(s)) /* (what a sweep would make is drawn as wireframe, not as a made body, `in_529`, `in_530`) */, // (a hollow no longer fades every body to wireframe while its wall is pulled: the one material is shared by all bodies, so the others flashed; the body stays solid as the stable surface and the ghost is the moving one, `in_2816`)
     sections: cutsNow(s).map((c) => ({ at: c.centre, n: c.n, corners: squareOf(c.centre, c.u, c.v, c.extent), ...((skip) => (skip ? { skip } : {}))(uncutRanges(outcome, c.bodies)) })),
     cutMark: cutMarkAt(s, size.w, size.h),
+    splitMax: s.partCut?.auto && !s.partCut.preview ? lengthSetText(s.partCut.auto.max) : null,
     sectionPlanes: [...seamSheets(s), ...index.sections.filter((p) => p.extent !== undefined).map((p) => { const pl = p; return { ref: pl.ref, selected: sectionNow(s)?.ref === pl.ref, hover: s.session.hover === pl.ref, cutting: !!pl.cut, corners: (() => { const live = sectionNow(s); return live && live.ref === pl.ref ? squareOf(live.centre, live.u, live.v, pl.extent!) /* (its stored square, shifted and turned live: the one a click finds and the sketch on it lies square to; made afresh from the normal it jumped when the plane was selected, after review of `in_2704`) */ : squareOf(add(pl.at, scale(add(pl.u, pl.v), pl.extent! / 2)) as Vec3, pl.u, pl.v, pl.extent!); })() }; }), ...mirrorGuide(s)],
     fadeBody: fadeBodyOf(s, outcome.kernel?.mesh ?? null),
     worldHidden: s.worldHidden,
@@ -1029,7 +1020,7 @@ const cutWhole = (s: AppState): boolean => { const p = planCut(s); return typeof
 function seamSheets(s: AppState): Frame["sectionPlanes"] {
   if (!s.partCut || s.partCut.preview) return [];
   const plan = planCut(s);
-  return typeof plan === "string" || !plan.whole ? [] : plan.sheets.map((corners, k) => ({ ref: `seam${k}` as Ref, guide: true as const, selected: true, cutting: false, corners }));
+  return typeof plan === "string" || !plan.whole ? [] : plan.sheets.map(({ q: corners }, k) => ({ ref: `seam${k}` as Ref, guide: true as const, selected: true, cutting: false, corners }));
 }
 function mirrorGuide(s: AppState): Frame["sectionPlanes"] {
   const op = s.op;

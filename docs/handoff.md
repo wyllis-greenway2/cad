@@ -11612,3 +11612,6 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 
 `in_3639`: built `prototypes/scan-testset` (step A). Ran it and a self-check of its scorer; held-back set not run; no app tests, no app code changed. Next: step B (video trial, needs the owner's video) or step C (a better judge, scored on the set). Run: `check_docs`.
 
+## Handoff 3193 — 2026-12-26
+
+`in_3640`: the Split and key screen is removed (screen, panel, planes, `drawcut.ts`, `slicefit.ts`, their words); **Split part** makes Part cutter lines (`splitPart`, `linesFor` in `control/cutter.ts`; `ui/splitsize.ts`). **Left, unreached now:** the kernel's grid and slice cuts and their dowels (`interpreter.mjs`, `mesh/split.ts`), and `addSplit`/`setSplit`/`Scene.splits` kept so that older project files open. **Run:** typecheck, layers, check_i18n, check_words, check_docs. **Not run:** nothing in a browser; no tests (any of the old screen would now fail).

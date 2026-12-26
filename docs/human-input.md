@@ -15408,3 +15408,8 @@ Asked whether the naming stress test, the related test files and browser checks 
 Answering "Should I start building the test set now?" (`docs/scan_pipeline_plan.md`, step A).
 
 > Build the test set
+
+## in_3640 — 2026-12-26 — directive
+(After trying the Part cutter's one-item cuts.)
+
+> Excellent thank you! Also I dont really see your new splitter that just auto makes these split sketch planes? When I go to fabricate split, it seems to bring up all the old stuff? lets get rid of all the old stuff and rebuild it around this cutter only

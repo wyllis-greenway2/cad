@@ -22,7 +22,7 @@ export const appRows = (build = "", can: { export?: boolean; /** how the work st
 ], can.drawing ? "drawing" : "model");
 /** The list under Fabricate in the ⋯ list: what is made from a drawing with a laser, and the clearance of the whole model (`in_1083`, `in_1097`; the material and the fastener tool are in the ring, Shape, Fabricate). */
 export const fabricateRows = (can: { laser?: boolean; laserLayers?: boolean; laserTable?: boolean } = {}, clearance = 0): AppRow[] => [
-  { id: "split:screen", label: "Split and key part…", enabled: true, why: null }, // (`dec_split_screen`)
+  { id: "split:screen", label: "Split part…", enabled: true, why: null }, // (`dec_split_screen`)
   { id: "laser", label: "Laser cut…", enabled: can.laser ?? true, why: "draw something, or select a sketch first" },
   { id: "laserLayers", label: "Laser layers…", enabled: can.laserLayers ?? true, why: "select lines or a figure of the drawing first" },
   ...(can.laserTable ? [{ id: "laserTable", label: "Laser table…", enabled: true, why: null }] : []),
