@@ -37,7 +37,7 @@ function shut(): void {
 }
 /** what stands under the groups' drop down: out of the way while it is open */
 function rest(shown: boolean): void {
-  document.querySelectorAll<HTMLElement>("[data-fitrest]").forEach((el) => (el.style.display = shown ? "" : "none"));
+  document.querySelectorAll<HTMLElement>("[data-fitrest]").forEach((el) => (el.style.display = shown ? "flex" : "none")); // ("flex", not "": emptied, the column was lost, and a button under it moved away under the press)
 }
 /** A drop down: the box that says what is chosen, and the list it opens under it. */
 function dropdown(key: "groups" | "clearances", face: readonly HTMLElement[], rows: HTMLDivElement): HTMLDivElement {

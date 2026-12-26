@@ -11526,6 +11526,11 @@ The file doctor's button and offer on mesh bodies up to 12,000 triangles (`in_36
 
 `in_3617`: `prototypes/enhance-repeats/` is now a three-step guided flow (its README). Nothing in app/ changed.
 
+
 ## Handoff 3172 — 2026-12-26
 
-`in_3618` (`dec_sculpt`, `q_organic_shapes`): the grey lines were shreds from booleans on coincident surfaces; the tools now stand a margin apart (`claysheath.ts`). Round walls get radial normals. Reasoned, not seen: check the seam of a stroke, and speed with a heavy sculpt. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.
+`in_3618`: `rest()` in `ui/fitlist.ts` emptied the column's `display`, so Done moved under the press. Not tried in a page, no tests. Checked: typecheck, words, layers, docs.
+
+## Handoff 3173 — 2026-12-26
+
+`in_3619` (`dec_sculpt`, `q_organic_shapes`): the grey lines were shreds from booleans on coincident surfaces; the tools now stand a margin apart (`claysheath.ts`). Round walls get radial normals. Reasoned, not seen: check the seam of a stroke, and speed with a heavy sculpt. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.
