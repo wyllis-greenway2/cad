@@ -15365,3 +15365,10 @@ Which branch to work on.
 After the offer to check the seller pitch or study competitors (`docs/business/competitor_analysis.md`).
 
 > HELP me analyse the competitors by those
+
+## in_3632 — 2026-12-26 — directive
+Asking for more on competitors (`docs/business/competitor_analysis.md`), two messages.
+
+> no like what r some complainds people have complained about those cad softwarres
+
+> detailed

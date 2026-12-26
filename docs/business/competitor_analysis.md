@@ -58,3 +58,18 @@ Sources: https://shapediver.com/pricing, https://apps.shopify.com/shapediver-3d-
 
 - `market_research.md` and `dec_positioning_and_market` say Shapr3D has no hobbyist tier and give about $299 a year for Pro. The page read now shows Solo at $199.99 and no Pro plan. The accepted entry was not edited.
 - Autodesk, Tinkercad and Alibre refused automated reads (access denied or a bot check), as did MakerWorld. Check them in a browser.
+
+## Complaints by program (`in_3632`; searched only, anecdotal)
+
+Search summaries of forums and review sites; no page opened, many undated. Older findings are in `market_research.md`.
+
+| Program | Complaints | A source |
+|---|---|---|
+| Fusion | freezes and stutter; needs the internet to save; weak assembly joints and motion; awkward CAM post-processors | https://capterra.com/p/178416/Fusion-360/reviews/ |
+| Shapr3D | import and export broken after updates; bugs; price too high for private people; subscription lapse and renewal trouble | https://discourse.shapr3d.com/t/shapr3d-is-riddled-with-bugs-and-only-getting-worse/42333 |
+| Onshape | slow on very large imports; needs a good connection; free-plan changes and public documents; no middle tier | https://www.capterra.com/p/164681/Onshape/reviews/ |
+| SolidWorks | freezing (one Makers post, March 2025); crashes, hard install, cost, Windows (general SolidWorks reviews) | https://forum.solidworks.com/forum-solidworks/tkWN9eQ1SLe1iXr6YXwglg/solid-works-for-makers-freezing-up |
+| FreeCAD | confusing interface; bugs block work; sketcher; fragile references after changes | https://hackaday.com/2024/11/20/freecad-version-1-0-released |
+| Tinkercad | outgrown on complex work; shapes only; no check for print problems; import size limits | https://www.g2.com/products/Tinkercad/reviews |
+| Plasticity | no parametric history (users disagree whether it should have one) | https://plasticity.canny.io/feature-requests/p/parametric-history |
+| Alibre | features held for dearer tiers; rising costs; unclear error messages; weak complex surfaces (mostly Alibre Design, not Atom3D) | https://www.capterra.com/p/172312/Alibre-Design/reviews/ |

@@ -11575,3 +11575,7 @@ The file doctor's button and offer on mesh bodies up to 12,000 triangles (`in_36
 ## Handoff 3183 — 2026-12-26
 
 `in_3629` to `in_3631`: competitor analysis in `docs/business/competitor_analysis.md`. Twenty vendor and Etsy hosts were added to the `cad` environment's allowed list, with the human's approval (removal offered, not asked for). Next: interview sellers, or the human checks the pages that refused fetches. Run: `check_docs` only.
+
+## Handoff 3184 — 2026-12-26
+
+`in_3632`: complaints per competing program added to `docs/business/competitor_analysis.md`, from search summaries only. Run: `check_docs` only.
