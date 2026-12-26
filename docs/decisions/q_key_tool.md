@@ -3,7 +3,7 @@ id: q_key_tool
 kind: question
 status: open
 origin: ai-unreviewed
-human_input: in_3678, in_3679, in_3684
+human_input: in_3678, in_3679, in_3684, in_3690
 date: 2026-12-26
 depends_on:
   - dec_split_screen: the splitter would apply this tool to the faces its cuts make
@@ -26,6 +26,14 @@ One tool called Connect, beside the Fastener tool, is decided (`dec_connect_tool
 **Where it sits (proposed for `in_3679`):** one tool, beside the Fastener tool, for how two parts are held together. A seam holds several connectors of mixed kinds: at points (pin, screw, clip) or along a line (lip, tongue and groove, dovetail). It is not a motion joint and not a mate.
 
 **To settle with the human:** any two touching bodies or only cut pieces; whether Connect uses the Fastener tool's holes for screws; which type is first.
+
+## Connector catalogue (proposed for `in_3690`)
+
+- **At points:** dowel pin, printed peg and socket, spring pin, wood dowel, biscuit, loose tenon, mortise and tenon, screw or bolt (with nut, insert or tapped hole), rivet, snap hook, ball snap, magnet, mould registration key.
+- **Along a line:** lip, tongue and groove, spline strip, rebate, dovetail, snap bead, glue channel, gasket groove, masonry keyway, weather-stripping style seal groove.
+- **The cut's own shape:** finger (box) joint, puzzle tabs, scarf, half-lap, stepped joint.
+- **Data, two kinds:** bought parts from sourced size tables; shaped features from rules with numbers the person can type.
+- **Standards seen only in search results, none read** (`docs/sources/README.md`): ISO 2338, ISO 8734, ISO 8752, ISO 13337, DIN 68150-1. A number enters a table only as `dec_parts_fastener_pilot` requires.
 
 ## Rationale
 

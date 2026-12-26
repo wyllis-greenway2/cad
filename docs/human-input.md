@@ -15644,3 +15644,8 @@ Answering the proposal in `dec_slash`.
 ## in_3689 — 2026-12-26 — directive
 
 > Build the four solids
+
+## in_3690 — 2026-12-26 — question
+What connector types and standards the Connect tool needs (`q_key_tool`).
+
+> lets keep designing, what are all the key parts and connector types we want? for 3d printing, masonry, wood working, casting etc, plastic parts etc, what are some standards we will need?

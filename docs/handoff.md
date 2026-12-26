@@ -11718,3 +11718,7 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 ## Handoff 3237 — 2026-12-26
 
 `in_3689` (`dec_solids`): Shape, Solids (box, cylinder, polygon prism, sphere): `interaction/control/solids.ts`, `Tool.solid`, `Op.solid`. Escape during the height step leaves the drawn outline. **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** no tests or browser: the whole flow is unverified (height following the pointer, cutting inward on a face, the sphere turning, touch); a test that lists the items of Shape is out of date.
+
+## Handoff 3238 — 2026-12-26
+
+`in_3690`: connector catalogue and standards, a proposal in `q_key_tool`; standards only searched, none read (`docs/sources/README.md`). No code changed. **Run:** check_docs. **Not run:** no tests.
