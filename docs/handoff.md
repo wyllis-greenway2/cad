@@ -11830,3 +11830,7 @@ Built the first Connect slice, a lip on two rim faces (`dec_connect_tool`): `int
 ## Handoff 3265 — 2026-12-26
 
 Connect was missing from the Fabricate ring: a merge in the session that built it kept the other side of that line. Put back (`control/pointer.ts`). **Run:** typecheck, check_docs. **Not run:** no tests.
+
+## Handoff 3266 — 2026-12-26
+
+`in_3716`, not fixed: Part cutter on a closed hollow box; hiding seems to take both pieces. The report file (build e1a323fb3) lists two bodies (`body/body: 2`) and hides only `b/x_s_013/o`, on and off twice. So the split step does give two bodies; suspect what is drawn or picked for each (`frame.ts` `hiddenItemsOf`, face `body` numbers in `evaluate.mjs`): not found by reading. Next: reproduce with the file, once the human says so.
