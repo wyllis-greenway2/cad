@@ -3,7 +3,7 @@ id: dec_sculpt
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3565, in_3568, in_3577, in_3578, in_3583, in_3584, in_3590, in_3591, in_3595, in_3603, in_3606, in_3608, in_3609, in_3611, in_3612, in_3615, in_3616, in_3619, in_3621, in_3627, in_3628, in_3634, in_3641, in_3643, in_3649
+human_input: in_3565, in_3568, in_3577, in_3578, in_3583, in_3584, in_3590, in_3591, in_3595, in_3603, in_3606, in_3608, in_3609, in_3611, in_3612, in_3615, in_3616, in_3619, in_3621, in_3627, in_3628, in_3634, in_3641, in_3643, in_3649, in_3652
 date: 2026-12-25
 depends_on:
   - dec_mesh_bodies: a sculpted body is a mesh body; a change to what mesh bodies are changes this
@@ -86,8 +86,9 @@ it ends. Nothing on the surface is averaged during or after a pushing stroke: av
 
 Where the body was changed since and the clay is added and scraped, an unchanged corner beside a changed one stays at the surface, so thin clay has no pits showing the face through (`in_3643`).
 
-Even triangles (`in_3649`): when an add or remove stroke ends, the edges it reached are turned until about six triangles meet at each corner and the corners are spread along the surface, before the heights are laid. Clay
-is rounded onto curves only where it bends more than 12 degrees: rounding gentle bends put a grain on them.
+Even triangles (`in_3652`): the soft brushes leave no bunches of small triangles. When an add, remove or smooth stroke ends, what it touched is made again in one size for the stroke's brush: long edges cut, short ones joined, edges turned
+until about six triangles meet at each corner, corners spread along the surface, and the heights taken again from the brush's route. Clay is no longer rounded by cutting its bent triangles finer: it goes on the body as brushed.
+A tool for sharp features, which would want triangles bunched, is not built.
 
 Not built (before clay, kept for the record): curved faces, brushing over an edge onto the next face, and both a sculpting and a carving on one face.
 

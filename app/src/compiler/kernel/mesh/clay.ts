@@ -4,7 +4,6 @@ import type { Manifold } from "../../../../vendor/manifold/manifold.js";
 import type { Vec } from "../adapter.ts";
 import { moveClay, type ClayMove } from "../../../math/claymove.ts";
 import { sheath, unchanged, type Sheet } from "../../../math/claysheath.ts";
-import { rounded } from "../../../math/rounded.ts";
 import { unpackShells } from "../../meshkeep.ts";
 import { solidFrom, type Surfaces } from "./solid.ts";
 import { meshLibrary } from "./lib.ts";
@@ -105,12 +104,11 @@ export function clayed(body: Manifold, data: string, op: string, surfaces: Surfa
   const shells = unpackShells(data);
   if (shells?.length !== 2) throw new Error("the sculpted mesh in this step is damaged");
   const [first, is] = shells as [(typeof shells)[number], (typeof shells)[number]];
-  // (what was never brushed is not rounded, so it lies exactly on the body and nothing is added or scraped there. A face pushed or pulled since takes the clay on it along)
-  const round = rounded(is.vertices, is.triangles, 500_000, first.vertices);
+  // (the surface goes on the body as it was brushed; what was never brushed lies exactly on the body, so nothing is added or scraped there. A face pushed or pulled since takes the clay on it along)
   const moved = (m: Sheet): Sheet => ({ vertices: moveClay(m.vertices, moves), triangles: m.triangles });
-  const whole = itself(body, moved(first), moved(round), op, surfaces);
+  const whole = itself(body, moved(first), moved(is), op, surfaces);
   if (whole) { body.delete(); return whole; }
-  const tools = sheath(first, round);
+  const tools = sheath(first, is);
   const solid = (m: Sheet, own: boolean): Manifold => solidFrom({ vertices: moveClay(m.vertices, moves), triangles: m.triangles }, { kind: "mesh", op, soft: true, ...(own ? { own } : {}) }, surfaces);
   const difference = (of: Manifold, less: Manifold): Manifold => { const d = of.subtract(less); of.delete(); less.delete(); return withoutDust(d); };
   const cut = difference(solid(tools.scrape.from, false), solid(tools.scrape.to, true));

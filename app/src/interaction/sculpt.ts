@@ -5,7 +5,7 @@ import type { Scene } from "../operation/scene.ts";
 import { bumpCounter, nextId } from "../operation/scene.ts";
 import type { Ref } from "../shared/ref.ts";
 import { DAB_SPACING, beginStroke, buffers, dab, endStroke, evenOut, pick, polish, sculptMesh, undoStroke, MAX_SCULPT_TRIANGLES, type Brush, type Detail, type Point, type SculptMesh, type Stroke } from "../math/sculptmesh.ts";
-import { rounded, sharpEdged } from "../math/rounded.ts";
+import { sharpEdged } from "../math/rounded.ts";
 import { packShells, unpackShells } from "./enginefiles.ts";
 
 export const SCULPT_ID = "tool:sculpt";
@@ -89,9 +89,8 @@ export function sculpting(s: Scene, answer: Answer | null | undefined, target: T
   return {
     still: others ? { vertices: Float32Array.from(all.vertices), normals: Float32Array.from(all.normals), triangles: Uint32Array.from(others) } : null,
     half: Math.max(1, ...[0, 1, 2].map((k) => (hi[k]! - lo[k]!) / 2)),
-    // (an exact body is drawn with the curves the clay will have; a mesh body as it is, so an imported one loses nothing)
-    // (while a stroke is being made the mesh is drawn as it is, so the brush keeps up with the pointer; the curves are drawn when it ends)
-    buffers: () => { const b = buffers(mesh); const r = isMesh || mesh.journal ? b : rounded(b.vertices, b.triangles, 500_000, start.vertices); return sharpEdged(r.vertices, r.triangles); },
+    // (drawn as it is, which is what goes on the body: cutting only the bent triangles finer bunched small ones among large ones)
+    buffers: () => { const b = buffers(mesh); return sharpEdged(b.vertices, b.triangles); },
     pick: (eye, dir) => pick(mesh, eye, dir),
     stroke: () => { end(); beginStroke(mesh); },
     dab(brush, p, radius, strength, detail, mirror) {

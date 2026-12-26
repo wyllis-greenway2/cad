@@ -11660,3 +11660,7 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 
 `in_3651`: scale setting is later. The AI proposed (not decided) the video trial now, as a private phone page that picks frames and uploads them, not in `app/`. Nothing built. Run: `check_docs`.
 
+## Handoff 3205 — 2026-12-26
+
+`in_3652` (`dec_sculpt`): lumps at bunched small triangles. `remesh` in `sculptmesh.ts` makes what an add, remove or smooth stroke touched one size and shape; clay is no longer passed through `rounded` (`clay.ts`, `interaction/sculpt.ts`). The finest edge still follows each stroke's brush size. Seen only in scratch replays. **Run:** typecheck, check_layers, check_i18n, check_words, check_docs. **Not run:** no tests, no page check.
+

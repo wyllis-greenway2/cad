@@ -15469,3 +15469,8 @@ Answering "Should I fix that?" (Scan part's typed width on a part with slanted s
 Scale setting can wait; what comes next, 3D from video, and trying it from a phone (`q_photo_to_cad`).
 
 > I am not too worried about scale setting yet, we can do that later, okay so what should we do next? When should we try to do 3d from video? and should we just prototype directly in the app so that I can try from my phone?
+
+## in_3652 — 2026-12-26 — directive
+(With a screenshot of sculpted triangles bunching into small clusters.)
+
+> its better, but it still seems to have a similar problem where it gets lumpy and it seems to be around clusters of triangles getting really small real fast and surrounding triangles accommodating them, we might want this ability for a specific tool that wants to make sharp features, but for the airbrush it is supposed to be real smooth, can we see what we can do to keep triangles consistent and uniform and their angles relative to each other describing really smooth forms at least with these tools?
