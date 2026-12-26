@@ -15386,3 +15386,10 @@ With two screenshots (bumps the Smooth brush only pushes down; holes and hard ed
 Answering the pipeline plan's three questions (`docs/scan_pipeline_plan.md`, `q_photo_to_cad`): outside code and models; flat or solids first; three test objects.
 
 > 1 our license requirement requires that whatever we use we can include in our tool to sell as a product, what code do you need for camera positions and how hard is it just to write from scratch? 2 sure I will take your recommendation, 3 yes for now but we shuold probably test early with lots of different things so we dont specialize a tool tuned to only work on our example content.
+
+## in_3636 — 2026-12-26 — directive
+Answering "Should I fix all the silent problems, or just the ones you are most likely to hit?" (`docs/naming_field_test.md`).
+
+> Fix all silent ones
+
+Asked whether the naming stress test, the related test files and browser checks may be run (not the full suite), the owner chose: "Yes, run them (Recommended)".
