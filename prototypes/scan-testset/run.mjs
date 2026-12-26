@@ -1,4 +1,4 @@
-// node prototypes/scan-testset/run.mjs [--held] [--only family] [--condition name] [--levels 0,1,2] [--save dir] [--json file]
+// node prototypes/scan-testset/run.mjs [--held] [--only family] [--condition name] [--judge] [--levels 0,1,2] [--save dir] [--json file]
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
@@ -7,26 +7,28 @@ import { FAMILIES, HELD_ONLY, random } from "./shapes.mjs";
 import { CONDITIONS, render, png } from "./render.mjs";
 import { score } from "./score.mjs";
 import * as tracer from "../../app/src/compiler/phototrace.mjs";
+import { judge } from "../scan-judge/judge.mjs";
 
-/** The tracer under test: today's, run as the app runs it (`compiler/scantrace.ts`). Swap this to score another. */
-function trace(photo, levels) {
+/** The tracers under test: today's, run as the app runs it (`compiler/scantrace.ts`), and the same trace with `scan-judge`'s snapping. */
+function trace(photo, levels, byEvidence) {
   const traced = tracer.run({ planes: tracer.blur(photo.data, photo.w, photo.h), w: photo.w, h: photo.h, widthMm: photo.widthMm });
   if (!traced) return levels.map(() => null);
   return levels.map((level) => {
     const reach = tracer.reach(level, traced.tol);
-    const ops = level ? tracer.snap(traced.shapes, traced.tol, { shape: reach, size: reach, position: reach }) : [];
+    const ops = byEvidence ? judge(traced.shapes, traced.tol, level)
+      : level ? tracer.snap(traced.shapes, traced.tol, { shape: reach, size: reach, position: reach }) : [];
     return tracer.build(traced.shapes, ops, traced.tol);
   });
 }
 
-function one({ family, seed, condition, levels, save }) {
+function one({ family, seed, condition, levels, byEvidence, save }) {
   const make = FAMILIES[family] ?? HELD_ONLY[family];
   const shape = make(random(seed));
   const photo = render(shape, condition, seed);
   if (save) writeFileSync(join(save, `${family}-${seed}-${condition}.png`), png(photo));
   let drawings, error;
   const began = performance.now();
-  try { drawings = trace(photo, levels); } catch (e) { error = String(e); drawings = levels.map(() => null); }
+  try { drawings = trace(photo, levels, byEvidence); } catch (e) { error = String(e); drawings = levels.map(() => null); }
   const seconds = (performance.now() - began) / 1000;
   return drawings.map((pieces, i) => {
     const s = pieces?.length ? score(shape, pieces) : null;
@@ -56,12 +58,13 @@ if (!isMainThread) {
 } else {
   const arg = (name, fallback) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? fallback : process.argv[i + 1]; };
   const held = process.argv.includes("--held");
-  const levels = arg("levels", "0,1,2").split(",").map(Number), save = arg("save");
+  const byEvidence = process.argv.includes("--judge"); // then the levels are the judge's k
+  const levels = arg("levels", byEvidence ? "1.5,2.5,4" : "0,1,2").split(",").map(Number), save = arg("save");
   if (save) mkdirSync(save, { recursive: true });
   const families = Object.keys(held ? { ...FAMILIES, ...HELD_ONLY } : FAMILIES).filter((f) => !arg("only") || f === arg("only"));
   const conditions = Object.keys(CONDITIONS).filter((c) => !arg("condition") || c === arg("condition"));
   const seeds = held ? [9001, 9002, 9003] : [1, 2, 3];
-  const jobs = families.flatMap((family) => seeds.flatMap((seed) => conditions.map((condition) => ({ family, seed, condition, levels, save }))));
+  const jobs = families.flatMap((family) => seeds.flatMap((seed) => conditions.map((condition) => ({ family, seed, condition, levels, byEvidence, save }))));
   const results = new Array(jobs.length);
   let next = 0;
   await Promise.all(Array.from({ length: Math.min(jobs.length, availableParallelism()) }, async () => {
@@ -79,7 +82,7 @@ if (!isMainThread) {
   console.log(`${held ? "HELD-BACK" : "working"} set: ${jobs.length} pictures`);
   for (const level of levels) {
     const at = rows.filter((r) => r.level === level);
-    console.log(`\n=== Cleanup ${level} ===`);
+    console.log(`\n=== ${byEvidence ? "judge, k" : "Cleanup"} ${level} ===`);
     table("condition", at, "condition");
     table("family", at, "family");
   }

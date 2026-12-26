@@ -11626,4 +11626,12 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 
 ## Handoff 3196 — 2026-12-26
 
-`in_3643`: a cut reopens with the pen in hand, has Exit (`exitCut` in `control/cutter.ts`), and is called a cut in the UI. **Open:** what "auto hide after the loop is complete" means (asked). Note: cutting a reopened cut again puts its step at the end of History. **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** no tests, not seen in a browser.
+`in_3643` (`dec_sculpt`): (1) lumps: add and remove now lay height from the corner's start and the brush's route (`lay`, `polish` in `sculptmesh.ts`); the per-touch smoothing is gone. (2) holes: `claysheath.ts` no longer drops a corner beside a changed one. Both seen in scratch replays of the human's file (not in the app). A sculpt already saved keeps its lumps. **Run:** typecheck, check_layers, check_i18n, check_words, check_docs. **Not run:** no tests, no page check.
+
+## Handoff 3197 — 2026-12-26
+
+`in_3644`: `prototypes/scan-judge` (snapping by evidence) scored on the test set, working and held-back; the guided flow written into `docs/scan_pipeline_plan.md` (unreviewed). No app code changed, no app tests. Next: a clickable trial of the guided flow, if the owner says so. Run: the scan test set, `check_docs`.
+
+## Handoff 3198 — 2026-12-26
+
+`in_3645`: a cut reopens with the pen in hand, has Exit (`exitCut` in `control/cutter.ts`), and is called a cut in the UI. **Open:** what "auto hide after the loop is complete" means (asked). Note: cutting a reopened cut again puts its step at the end of History. **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** no tests, not seen in a browser.

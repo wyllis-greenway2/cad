@@ -1,11 +1,13 @@
 // The four surfaces the clay of a step is made from (`dec_sculpt`). What was added and what was scraped are differences of the surface before and after; two surfaces lying exactly on each other leave paper-thin shreds in
-// such a difference. So they are never left lying on each other: `before` is taken a margin out (for scraping) or in (for adding), and the places of `after` that were never changed twice that margin, so that nothing at
-// all is left of an unchanged place, and every scrape and lump crosses the body's surface instead of lying along it. Pure numbers.
+// such a difference. So they are never left lying on each other: `before` is taken a margin out (for scraping) or in (for adding), and the places of `after` that were never changed twice that margin (a hair where they
+// border a changed place), so that nothing is seen of an unchanged place, and every scrape and lump crosses the body's surface instead of lying along it. Pure numbers.
 
 export interface Sheet { vertices: Float32Array; triangles: ArrayLike<number> }
 
 /** How far a tool reaches past the body's surface (mm): beyond it for a scrape, into the body for an addition. Neither is seen. */
 export const MARGIN = 0.1;
+/** How far an unchanged corner beside a changed one stands off the body's surface (mm), so that the two do not lie on each other there. Not seen. */
+const HAIR = 0.002;
 /** A corner this near the surface as it was has not been changed. */
 const SAME = 0.01;
 
@@ -89,9 +91,16 @@ export interface Sheath { scrape: { from: Sheet; to: Sheet }; add: { from: Sheet
 export function sheath(before: Sheet, after: Sheet): Sheath {
   const own: Sheet = { vertices: Float32Array.from(after.vertices), triangles: after.triangles };
   const on = unchanged(before, own), nb = ways(before), na = ways(own);
+  // (only well inside an unchanged place is a corner taken the whole way: beside a changed corner it stays at the surface, or the tool would slope down from the clay to it and the face would show through as a pit)
+  const beside = new Uint8Array(on.length);
+  for (let t = 0; t < own.triangles.length; t += 3) {
+    const c = [own.triangles[t]!, own.triangles[t + 1]!, own.triangles[t + 2]!];
+    if (c.some((v) => !on[v])) for (const v of c) beside[v] = 1;
+  }
+  const off = (v: number): number => (!on[v] ? 0 : beside[v] ? HAIR : 2 * MARGIN);
   const moved = (m: Sheet, n: Float32Array, by: (v: number) => number): Sheet => ({ vertices: m.vertices.map((x, i) => x + n[i]! * by(Math.floor(i / 3))), triangles: m.triangles });
   return {
-    scrape: { from: moved(before, nb, () => MARGIN), to: moved(own, na, (v) => (on[v] ? 2 * MARGIN : 0)) },
-    add: { from: moved(before, nb, () => -MARGIN), to: moved(own, na, (v) => (on[v] ? -2 * MARGIN : 0)) },
+    scrape: { from: moved(before, nb, () => MARGIN), to: moved(own, na, off) },
+    add: { from: moved(before, nb, () => -MARGIN), to: moved(own, na, (v) => -off(v)) },
   };
 }

@@ -3,7 +3,7 @@ id: dec_sculpt
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3565, in_3568, in_3577, in_3578, in_3583, in_3584, in_3590, in_3591, in_3595, in_3603, in_3606, in_3608, in_3609, in_3611, in_3612, in_3615, in_3616, in_3619, in_3621, in_3627, in_3628, in_3634, in_3641
+human_input: in_3565, in_3568, in_3577, in_3578, in_3583, in_3584, in_3590, in_3591, in_3595, in_3603, in_3606, in_3608, in_3609, in_3611, in_3612, in_3615, in_3616, in_3619, in_3621, in_3627, in_3628, in_3634, in_3641, in_3643
 date: 2026-12-25
 depends_on:
   - dec_mesh_bodies: a sculpted body is a mesh body; a change to what mesh bodies are changes this
@@ -80,6 +80,11 @@ toward one gentle curve through everything under it, so wide bumps go and no fla
 
 Against lumps (`in_3641`): a pushing stroke measures from the surface as it found it, the brush follows the pointer a little behind, and
 the end of a stroke is polished longer.
+
+Creamy strokes (`in_3643`): an add or remove stroke remembers where each corner stood and its way out, and lays its height by the nearest point of the whole route the brush went, with the hand's wobble taken out of the route when
+it ends. Nothing on the surface is averaged during or after a pushing stroke: averaging on uneven triangles was what made the orange peel. The dome's rim is rounder, which also makes the stroke a little narrower.
+
+Where the body was changed since and the clay is added and scraped, an unchanged corner beside a changed one stays at the surface, so thin clay has no pits showing the face through (`in_3643`).
 
 Not built (before clay, kept for the record): curved faces, brushing over an edge onto the next face, and both a sculpting and a carving on one face.
 
