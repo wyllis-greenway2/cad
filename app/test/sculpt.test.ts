@@ -1,7 +1,7 @@
 // Sculpting (`dec_sculpt`): the brushes keep the surface closed, refine only where they work, and a stroke can be taken back.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { beginStroke, buffers, dab, endStroke, sculptMesh, undoStroke, type SculptMesh } from "../src/math/sculptmesh.ts";
+import { beginStroke, buffers, dab, endStroke, evenOut, sculptMesh, undoStroke, type SculptMesh } from "../src/math/sculptmesh.ts";
 import { offCarving } from "../src/compiler/kernel/mesh/carve.ts";
 import { rounded } from "../src/math/rounded.ts";
 import type { KernelOp, KernelResult } from "../src/compiler/kernel/adapter.ts";
@@ -98,4 +98,16 @@ test("on a whole body each corner is pushed its own way out, round an edge too",
   let x = 0, z = 0;
   for (let i = 0; i < out.length; i += 3) { x = Math.max(x, out[i]!); z = Math.max(z, out[i + 2]!); }
   assert.ok(x > 10.3 && z > 10.3);
+});
+
+test("long thin triangles are cut before sculpting, and the shape stays", () => {
+  const m = sculptMesh([0, 0, 0, 2, 0, 0, 2, 0, 50, 0, 0, 50], [0, 1, 2, 0, 2, 3]);
+  m.up = [0, -1, 0];
+  evenOut(m, 4);
+  const b = buffers(m);
+  for (let t = 0; t < b.triangles.length; t += 3) for (let k = 0; k < 3; k++) {
+    const a = 3 * b.triangles[t + k]!, c = 3 * b.triangles[t + ((k + 1) % 3)]!;
+    assert.ok(Math.hypot(b.vertices[a]! - b.vertices[c]!, b.vertices[a + 2]! - b.vertices[c + 2]!) <= 4 + 1e-6);
+  }
+  for (let i = 1; i < b.vertices.length; i += 3) assert.equal(b.vertices[i], 0);
 });

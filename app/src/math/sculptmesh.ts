@@ -184,6 +184,29 @@ function splitEdge(m: SculptMesh, a: number, b: number): { v: number; made: numb
   }
   return { v, made };
 }
+/** Cut every edge longer than `longest`, the longest first, so that no long thin triangle is left for a brush to tear: a round wall comes as strips as tall as the body. The shape does not change (each new corner is in the middle of an edge). */
+export function evenOut(m: SculptMesh, longest: number, cap = 200_000): void {
+  for (let round = 0; round < 32 && m.live < cap; round++) {
+    const long: [number, number, number][] = [], seen = new Set<string>();
+    for (let t = 0; t < m.T.length / 3; t++) {
+      if (m.T[3 * t]! < 0) continue;
+      const v = corners(m, t);
+      for (let k = 0; k < 3; k++) {
+        const a = v[k]!, b = v[(k + 1) % 3]!, key = a < b ? `${a},${b}` : `${b},${a}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const l = dist(m, a, b);
+        if (l > longest) long.push([a, b, l]);
+      }
+    }
+    if (!long.length) return;
+    // (only the longest of this round: a shorter edge of a triangle just cut may not need cutting, and cutting it first would make a thinner one)
+    long.sort((x, y) => y[2] - x[2]);
+    const least = long[0]![2] / Math.SQRT2;
+    for (const [a, b, l] of long) { if (l < least || m.live >= cap) break; splitEdge(m, a, b); }
+  }
+}
+
 /** Turn an edge between two triangles that lie nearly flat, where the other diagonal makes better shaped ones. */
 function flip(m: SculptMesh, a: number, b: number): number[] {
   const both = m.vt[a]!.filter((t) => m.vt[b]!.includes(t));

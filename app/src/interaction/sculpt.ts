@@ -4,7 +4,7 @@ import type { Command } from "../operation/commands.ts";
 import type { Scene } from "../operation/scene.ts";
 import { bumpCounter, nextId } from "../operation/scene.ts";
 import type { Ref } from "../shared/ref.ts";
-import { DAB_SPACING, beginStroke, buffers, dab, endStroke, pick, polish, sculptMesh, undoStroke, MAX_SCULPT_TRIANGLES, type Brush, type Detail, type Point, type SculptMesh, type Stroke } from "../math/sculptmesh.ts";
+import { DAB_SPACING, beginStroke, buffers, dab, endStroke, evenOut, pick, polish, sculptMesh, undoStroke, MAX_SCULPT_TRIANGLES, type Brush, type Detail, type Point, type SculptMesh, type Stroke } from "../math/sculptmesh.ts";
 import { rounded } from "../math/rounded.ts";
 import { packShells, unpackShells } from "./enginefiles.ts";
 
@@ -75,6 +75,8 @@ export function sculpting(s: Scene, answer: Answer | null | undefined, target: T
   const isMesh = mine.length > 0 && mine.every((f) => f.surface === "mesh" || f.surface === "cut"); // (a round exact face has a `surface` too: the kind of it)
   const mesh: SculptMesh = sculptMesh(all.vertices, trianglesOf(all, mine));
   if (!mesh.live) return null;
+  const box = [0, 1, 2].map((k) => { let lo = Infinity, hi = -Infinity; for (let i = k; i < mesh.P.length; i += 3) { lo = Math.min(lo, mesh.P[i]!); hi = Math.max(hi, mesh.P[i]!); } return hi - lo; });
+  evenOut(mesh, Math.max(0.5, Math.max(...box) / 24));
   const start = buffers(mesh);
 
   const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];

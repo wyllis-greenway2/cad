@@ -15235,3 +15235,8 @@ Surface clearance: the menu has a Done (or Apply) button.
 ## in_3605 — 2026-12-26 — directive
 
 > There seems to be an issue with the fastener tool on cylinders where it will cut fasteners, but it wont allow me to insert fasteners as well in the fastener cut step.
+
+## in_3606 — 2026-12-26 — directive
+With a screenshot of shards on a sculpted cylinder and its project file (`dec_sculpt`, `q_organic_shapes`).
+
+> Super crazy stuff can happen with cylinders resize and sculpting, look at this model

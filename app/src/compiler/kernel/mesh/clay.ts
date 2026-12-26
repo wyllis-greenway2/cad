@@ -40,7 +40,15 @@ export function clayed(body: Manifold, data: string, op: string, surfaces: Surfa
     add.delete(); add = kept;
   }
   add = withoutDust(add);
-  const less = body.subtract(cut), made = less.add(add);
+  const less = body.subtract(cut);
+  let made = less.add(add);
+  // (added clay that no longer reaches the body, a wall it stood on having been moved in, goes: nothing is left floating)
+  const parts = made.decompose();
+  if (parts.length > 1) {
+    const held = parts.filter((p) => { const both = p.intersect(less), v = both.volume(); both.delete(); return v > DUST; });
+    if (held.length && held.length < parts.length) { made.delete(); made = meshLibrary().Manifold.compose(held); }
+  }
+  parts.forEach((p) => p.delete());
   for (const s of [before, after, add, cut, less, body]) s.delete();
   return made;
 }
