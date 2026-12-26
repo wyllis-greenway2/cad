@@ -7,7 +7,7 @@ judged on many things, not on the example photos.
 node prototypes/scan-testset/run.mjs
 ```
 
-About 2 minutes on 4 cores. Run it when the owner asks. Options: `--only plate`, `--condition tilt`, `--levels 1`, `--save dir` (the
+A few minutes on 4 cores. Run it when the owner asks. Options: `--only plate`, `--condition tilt`, `--levels 1`, `--save dir` (the
 pictures as PNG), `--json file` (every row), `--held` (below). To score another tracer, change `trace` in `run.mjs`.
 
 - **Parts** (`shapes.mjs`): plate, **trap** (a plate whose sizes are near each other but not equal), flange, quad (sides a few degrees off
