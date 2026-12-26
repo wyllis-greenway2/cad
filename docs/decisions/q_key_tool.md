@@ -3,7 +3,7 @@ id: q_key_tool
 kind: question
 status: open
 origin: ai-unreviewed
-human_input: in_3678, in_3679
+human_input: in_3678, in_3679, in_3683
 date: 2026-12-26
 depends_on:
   - dec_split_screen: the splitter would apply this tool to the faces its cuts make
@@ -14,7 +14,7 @@ alternative_to:
 
 The human's idea: two surfaces get a mating key that matches them together (pins, dovetails, fastener holes and so on), as a tool of its own that the splitter applies (`in_3678`).
 
-The AI's proposal, none of it approved and nothing built:
+One tool called Connect, beside the Fastener tool, is decided (`dec_connect_tool`). The rest is the AI's proposal, not approved, nothing built:
 
 1. **It works on a seam:** the area where two bodies' faces touch. A split makes seams; bodies modelled touching have them too.
 2. **One key step per seam** holds a list of keys (type, place, size), each marked automatic or the person's (`dec_splitter_auto_and_manual`), kept by lasting face names.
@@ -25,7 +25,7 @@ The AI's proposal, none of it approved and nothing built:
 
 **Where it sits (proposed for `in_3679`):** one tool, beside the Fastener tool, for how two parts are held together. A seam holds several connectors of mixed kinds: at points (pin, screw, clip) or along a line (lip, tongue and groove, dovetail). It is not a motion joint and not a mate.
 
-**To settle with the human:** the name (mate, joint and keyway are taken); any two touching bodies or only cut pieces; whether the Fastener tool stays and is called from here; which type is first.
+**To settle with the human:** any two touching bodies or only cut pieces; whether Connect uses the Fastener tool's holes for screws; which type is first.
 
 ## Rationale
 

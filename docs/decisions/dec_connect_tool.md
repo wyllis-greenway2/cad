@@ -1,0 +1,18 @@
+---
+id: dec_connect_tool
+kind: decision
+status: accepted
+origin: ai-proposed-human-approved
+human_input: in_3678, in_3679, in_3683
+date: 2026-12-26
+depends_on:
+  - dec_feature_fastener_tool: the tool sits beside that one
+alternative_to:
+---
+# One Connect tool for how two parts are held together
+
+There is one tool, **Connect**, beside the Fastener tool, for how two parts are held together (`in_3683`). The splitter applies it rather than having keys of its own (`in_3678`). Nothing is built. How it works is still open (`q_key_tool`).
+
+## Rationale
+
+The human's idea touched fasteners, joints, lips and clips (`in_3679`); one tool covers how parts hold without a tool for each.

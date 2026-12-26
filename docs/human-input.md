@@ -15625,3 +15625,8 @@ Answering "Want me to try the new brushes before you do?"
 
 > Can you see what happened here? you can ctrl z ctrl y in the file to see, after dragging the top surface down, it seemed to create a bunch of splintered surfaces on the flat areas of this mesh?
 
+
+## in_3683 — 2026-12-26 — approval
+Answering "Should it be one tool called Connect, beside the Fastener tool?" (`dec_connect_tool`).
+
+> One Connect tool

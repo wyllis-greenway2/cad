@@ -11782,3 +11782,7 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 
 `in_3682` (`dec_sculpt`): splinters on flat places after a push. `itself()` failed once the body had changed, so the slow path rebuilt the faces in long slivers; now the sculpted sheets are sliced at the new face first (`sliced`, `clay.ts`). Seen on the owner's file in the app: fixed. Pushes outward, holes and other later changes still take the old path and may splinter. **Run:** that reproduction, typecheck, check_docs, check_i18n, check_words, check_layers. **Not run:** no tests.
 
+
+## Handoff 3234 — 2026-12-26
+
+`in_3683`: one Connect tool beside the Fastener tool (`dec_connect_tool`); how it works stays open (`q_key_tool`). Nothing built. **Run:** check_docs. **Not run:** no tests.
