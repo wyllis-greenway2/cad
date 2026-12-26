@@ -15335,3 +15335,8 @@ The whole idea of the scanner tool, asking for help to build it (`q_photo_to_cad
 ## in_3625 — 2026-12-26 — directive
 
 > can we have the sketch name drawn in the real world not show through bodies?
+
+## in_3626 — 2026-12-26 — directive
+(After trying the Part cutter.)
+
+> Okay it is pretty good, but there are a few bugs, so first off, lets polish the body cut tool itself before we use it in the auto splitter, because it should be built off that foundation. So when I first select the tool, it works properly and sketchesn auto on the sides of the faces of a cube, but then when I put the tool away and select again, it no longer auto planes on surfaces and sketches on them. Can we fix that?

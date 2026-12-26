@@ -11563,3 +11563,7 @@ The file doctor's button and offer on mesh bodies up to 12,000 triangles (`in_36
 ## Handoff 3180 — 2026-12-26
 
 `in_3625`: a sketch name is not shown while a body stands before any of three places along it (it is a page element, so it is hidden whole, not clipped); one being typed over stays. **Run:** typecheck, check_docs. **Not run:** no tests or browser.
+
+## Handoff 3181 — 2026-12-26
+
+`in_3626`: the Part cutter taken up again after being put away tried to cut, or tied the next line to the last one's end, so it no longer drew on whichever face was clicked. Now it takes the pen up free; only lines joined to the last one are cut; the body is chosen by where the lines are. Found by reading, **not run**. **Run:** typecheck, layers, check_i18n, check_docs.

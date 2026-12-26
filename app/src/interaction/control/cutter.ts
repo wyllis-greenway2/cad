@@ -38,46 +38,49 @@ function pointsOf(sc: Scene, l: Line): Vec3[] | null {
   return curvePoints(get, l) ?? segmentOf(get, l.ref);
 }
 
-/** The lines joined end to end, or null where they are not one line. */
-function chain(runs: Vec3[][]): Vec3[] | null {
-  const left = [...runs];
-  let got = left.shift();
-  while (got && left.length) {
+/** The last line and all that join on to it end to end: their points in order, and which of the runs they are. Lines drawn and left apart from them are not of the cut. */
+function chain(runs: Vec3[][]): { pts: Vec3[]; used: number[] } {
+  const left = runs.map((_, k) => k).slice(0, -1), used = [runs.length - 1];
+  let got = runs[runs.length - 1]!;
+  for (;;) {
     const head = got[0]!, tail = got[got.length - 1]!;
-    const k = left.findIndex((r) => [r[0]!, r[r.length - 1]!].some((e) => same(e, head) || same(e, tail)));
-    if (k < 0) return null;
-    const r = left.splice(k, 1)[0]!, a = r[0]!, b = r[r.length - 1]!;
+    const n = left.findIndex((k) => [runs[k]![0]!, runs[k]![runs[k]!.length - 1]!].some((e) => same(e, head) || same(e, tail)));
+    if (n < 0) return { pts: got, used };
+    const k = left.splice(n, 1)[0]!, r = runs[k]!, a = r[0]!, b = r[r.length - 1]!;
+    used.push(k);
     got = same(a, tail) ? [...got, ...r.slice(1)] : same(b, tail) ? [...got, ...r.slice(0, -1).reverse()] : same(b, head) ? [...r.slice(0, -1), ...got] : [...r.slice(1).reverse(), ...got];
   }
-  return got ?? null;
 }
 const isClosed = (pts: readonly Vec3[]): boolean => pts.length > 3 && same(pts[0]!, pts[pts.length - 1]!);
 
-/** Where the next segment starts: the end of the last line drawn, unless the lines have come round to their start. */
-function penAt(sc: Scene, refs: readonly Ref[]): Vec3 | null {
-  const lines = drawn(sc, refs), last = lines[lines.length - 1];
+/** Where the next segment starts: the end of the last line drawn since the pen was taken up, unless the lines have come round to their start. */
+function penAt(sc: Scene, cut: NonNullable<AppState["partCut"]>): Vec3 | null {
+  const lines = drawn(sc, cut.lines.slice(cut.from)), last = lines[lines.length - 1];
   if (!last) return null;
-  const all = chain(lines.flatMap((l) => { const p = pointsOf(sc, l); return p ? [p] : []; }));
-  if (all && isClosed(all)) return null;
-  return pointsOf(sc, last)?.at(-1) ?? null;
+  const runs = drawn(sc, cut.lines).flatMap((l) => { const p = pointsOf(sc, l); return p ? [p] : []; });
+  return isClosed(chain(runs).pts) ? null : pointsOf(sc, last)?.at(-1) ?? null;
 }
 
 /** The cut made of the lines: one step, and the sketches it was drawn in are hidden. */
 export function cutterEnter(s: AppState): AppState {
-  const sc = sceneOf(s.session), lines = drawn(sc, s.partCut?.lines ?? []);
+  const sc = sceneOf(s.session), all = drawn(sc, s.partCut?.lines ?? []);
   const done = (next: AppState): AppState => ({ ...next, partCut: null, tool: null, menu: null });
-  if (!lines.length) return done(say(s, SAY.none));
-  const runs = lines.map((l) => pointsOf(sc, l)), planes = lines.map((l) => (l.plane ? (sc.parts[l.plane] as Plane | undefined) : undefined));
-  if (runs.some((r) => !r) || planes.some((p) => !p)) return say(s, SAY.join);
-  let pts = chain(runs as Vec3[][]);
-  if (!pts) return say(s, SAY.join);
+  if (!all.length) return done(say(s, SAY.none));
+  const every = all.map((l) => pointsOf(sc, l));
+  if (every.some((r) => !r)) return say(s, SAY.join);
+  const got = chain(every as Vec3[][]);
+  const lines = got.used.map((k) => all[k]!), runs = got.used.map((k) => every[k]!), planes = lines.map((l) => (l.plane ? (sc.parts[l.plane] as Plane | undefined) : undefined));
+  if (planes.some((p) => !p)) return say(s, SAY.join);
+  let pts = got.pts;
   const closed = isClosed(pts);
   if (closed) pts = pts.slice(0, -1);
   const out = normalOfPlane(planes[0]!), into = scale(out, -1);
   const flat = planes.every((p) => Math.abs(dot(normalOfPlane(p!), out)) > 1 - 1e-6 && Math.abs(dot(sub(p!.at, planes[0]!.at), out)) < 1e-4);
   if (!flat && !closed) return say(s, SAY.round);
-  const owner = planes[0]!.body, bodies = Object.values(sc.parts).flatMap((p) => (p.kind === "body" && p.bbox ? [p] : []));
-  const body = bodies.find((b) => b.id === owner) ?? bodies[0];
+  // the body the lines are on: the smallest whose box holds them all (a plane drawn on before an earlier cut still names the body it was on then)
+  const size = (b: { bbox?: { min: readonly number[]; max: readonly number[] } }): number => [0, 1, 2].reduce((v, i) => v * (b.bbox!.max[i]! - b.bbox!.min[i]! + 0.01), 1);
+  const bodies = Object.values(sc.parts).flatMap((p) => (p.kind === "body" && p.bbox ? [p] : []));
+  const body = bodies.filter((b) => pts.every((p) => [0, 1, 2].every((i) => p[i]! >= b.bbox!.min[i]! - 0.05 && p[i]! <= b.bbox!.max[i]! + 0.05))).sort((a, b) => size(a) - size(b))[0];
   if (!body?.id) return say(s, SAY.face);
   const low = body.bbox!.min, near = (p: Vec3): Vec3 => [p[0] - low[0]!, p[1] - low[1]!, p[2] - low[2]!];
   let stroke: Record<string, unknown>;
@@ -90,7 +93,7 @@ export function cutterEnter(s: AppState): AppState {
     const mid = scale(pts.reduce((a, p) => add(a, p), [0, 0, 0] as Vec3), 1 / pts.length);
     const loop = pts.map((p) => {
       const faces: Vec3[] = [];
-      runs.forEach((r, k) => { const f = normalOfPlane(planes[k]!); if (r!.some((q) => same(p, q)) && !faces.some((g) => dot(g, f) > 0.99)) faces.push(f); });
+      runs.forEach((r, k) => { const f = normalOfPlane(planes[k]!); if (r.some((q) => same(p, q)) && !faces.some((g) => dot(g, f) > 0.99)) faces.push(f); });
       return faces.reduce((q, f) => add(q, scale(f, 0.6)), p); // (out of every face that meets there)
     });
     const n = normalize(loop.reduce((a, p, i) => add(a, cross(sub(p, mid), sub(loop[(i + 1) % loop.length]!, mid))), [0, 0, 0] as Vec3));
@@ -120,7 +123,7 @@ function faceUnder(s: AppState, x: number, y: number, env: Env, on: Vec3 | null)
 /** Puts the Line tool on the face the pointer is over that the segment's first point lies on: the end of the last line, or the point just put. */
 function onFace(s: AppState, x: number, y: number, env: Env, click: boolean): AppState {
   const sc = sceneOf(s.session), own = s.partCut!.preset ? undefined : s.tool!.points[0];
-  const last = own ?? penAt(sc, s.partCut!.lines);
+  const last = own ?? penAt(sc, s.partCut!);
   const bare: AppState = own ? s : { ...s, sketchOn: null, sketchBack: null, partCut: { ...s.partCut!, preset: false }, tool: { ...s.tool!, points: [], plane: null, cursor: null }, session: clearSelection(s.session) };
   const face = faceUnder(bare, x, y, env, last);
   if (!face) return bare;
@@ -141,12 +144,12 @@ export function cutting(s: AppState, i: Intent, env: Env, inner: (s: AppState, i
   if (tool && s.partCut.preset && (i.type === "undo" || i.type === "redo" || i.type === "escape")) at = { ...s, partCut: { ...s.partCut, preset: false }, tool: { ...tool, points: [], plane: null, cursor: null, typed: ["", ""] } };
   if (i.type === "escape" && !s.menu && !selectionOfState(s).length) {
     // once: the pen is put down, and the lines can be taken hold of; again: the cutter is given up (the lines stay, a sketch)
-    return tool ? say({ ...at, tool: null }, SAY.held) : { ...at, partCut: null, session: { ...at.session, message: null } };
+    return tool && drawn(sceneOf(at.session), at.partCut!.lines).length ? say({ ...at, tool: null }, SAY.held) : { ...at, partCut: null, tool: null, session: { ...at.session, message: null } };
   }
   if (tool && (i.type === "hover" || i.type === "click") && !at.menu) {
     at = onFace(at, i.x, i.y, env, i.type === "click");
     if (i.type === "click" && !at.tool!.points.length && !faceUnder(at, i.x, i.y, env, null)) return say(at, SAY.face);
-    if (i.type === "click" && !at.tool!.points.length && penAt(sceneOf(at.session), at.partCut!.lines)) return say(at, SAY.edge);
+    if (i.type === "click" && !at.tool!.points.length && penAt(sceneOf(at.session), at.partCut!)) return say(at, SAY.edge);
   }
   // a typed size makes the line with no click: the face's own drawing plane is made for it first (the hover only looks at the face)
   if (tool && i.type !== "hover" && i.type !== "click" && at.tool?.plane && at.tool.points.length) {
@@ -172,15 +175,23 @@ export function cutting(s: AppState, i: Intent, env: Env, inner: (s: AppState, i
   // another tool or an operation taken up puts the cutter away
   if (next.op || (next.tool && next.tool.kind !== "line")) return { ...next, partCut: null };
   const drew = lines.length > next.partCut.lines.length;
-  next = { ...next, partCut: { ...next.partCut, lines, ...(drew ? { preset: false } : {}) }, sketchOn: null, sketchBack: null };
+  // the Line tool picked again after it was put away: the pen is free, to begin anywhere
+  if (!at.tool && !held && !next.partCut.rearm && next.tool) next = { ...next, partCut: { ...next.partCut, from: lines.length, preset: false } };
+  next = { ...next, partCut: { ...next.partCut!, lines, ...(drew ? { preset: false } : {}) }, sketchOn: null, sketchBack: null };
   // the Line tool is taken back when the drag is over
   if (held || next.partCut!.rearm) next = next.drag ? { ...next, partCut: { ...next.partCut!, rearm: true } } : { ...next, partCut: { ...next.partCut!, rearm: false }, tool: next.tool ?? held ?? armTool("line") };
   // a segment just made: the pen stays in hand for the next, wherever on the part that is
   if (drew && tool) {
     next = { ...next, tool: armTool("line") };
-    if (!penAt(sc, lines)) next = say(next, SAY.closed);
+    if (!penAt(sc, next.partCut!)) next = say(next, SAY.closed);
   }
   return next;
 }
 const selectionOfState = (s: AppState): readonly Ref[] => s.session.click.selection;
-export const startCutting = (s: AppState): AppState => say({ ...s, partCut: { lines: [], preset: false }, tool: armTool("line"), op: null, menu: null, sketchOn: null, sketchBack: null, session: clearSelection(s.session) }, SAY.start);
+export const startCutting = (s: AppState): AppState => say({ ...s, partCut: { lines: [], from: 0, preset: false }, tool: armTool("line"), op: null, menu: null, sketchOn: null, sketchBack: null, session: clearSelection(s.session) }, SAY.start);
+/** The Part cutter picked: with its pen in hand and lines drawn it cuts; put away before, the pen is taken up again, free to begin anywhere. */
+export function takeCutter(s: AppState): AppState {
+  const held = s.partCut;
+  if (!held || !drawn(sceneOf(s.session), held.lines).length) return startCutting(s);
+  return s.tool ? cutterEnter(s) : { ...startCutting(s), partCut: { lines: held.lines, from: held.lines.length, preset: false } };
+}
