@@ -129,8 +129,8 @@ import { registerOutcome, type CompileOutcome } from "./interaction/engine.ts";
 import { keyOf, readOutcome, sayToConsole, sealOutcome, differenceFrom, sessionToDraw, settledOutcome, gaveUp } from "./interaction/kept.ts";
 import { openOpenedStore, type OpenedStore } from "./platform/opened-store.ts";
 import { CARVE_DEFAULTS, CARVE_ID, carveCommand, carveDialog, carveFaces, greyPicture, type CarveOptions } from "./interaction/carving.ts";
-import { DAB_SPACING, SCULPT_ID, sculpting, sculptAnywhere, sculptTarget, type Sculpting, type Brush } from "./interaction/sculpt.ts";
-import { createSculptBar } from "./ui/sculptbar.ts";
+import { DAB_SPACING, SCULPT_ID, clayChoice, sculpting, sculptAnywhere, sculptTarget, type Sculpting, type Brush } from "./interaction/sculpt.ts";
+import { createClayButton, createSculptBar } from "./ui/sculptbar.ts";
 import { pictureOf, savedPicture } from "./interaction/picture.ts";
 setZip({ deflate: (bytes, level) => deflateSync(bytes, { level: level as 4 }), inflate: (bytes) => inflateSync(bytes) });
 import type { Picture } from "./interaction/picture.ts";
@@ -2206,6 +2206,14 @@ const sculptBar = createSculptBar(document.body, { changed: () => sculptDraw() }
 /** Where the pointer last was over the view (for the brush's disc, which follows a zoom too), and the radius on the model of the stroke being made. */
 let sculptPointer: [number, number] | null = null, sculptSeen: unknown = null;
 for (const el of sculptBar.els) toolChip.add(el); // (in the bar's one row, beside its cross and its apply button)
+const clayButton = createClayButton(() => {
+  const c = clayChoice(scene(state.session));
+  if (!c) return;
+  state = { ...state, session: run(state.session, { type: "setStepParams", id: c.step, params: { clay: c.cut ? "stretch" : "cut" } }, { watchAll: true }) };
+  saidAgain();
+  dirty = true;
+});
+toolChip.add(clayButton.el);
 let sculptDrawing = false;
 /** The mesh put on the screen, once a frame however many times the pointer has moved since the last one. */
 function sculptDraw(): void {
@@ -3265,6 +3273,7 @@ function drawFrame(now: number) {
     exitExploded.update(!dctx.open && !!f.explodeBar);
     groupButtons.update(dctx.open ? [] : f.suggest?.items.map((o) => o.id) ?? []); // (the same offers as the bubbles beside the parts: Select similar, Group, Ungroup)
     backButton.update(dctx.open);
+    clayButton.update(dctx.open || sculptJob || state.tool ? null : clayChoice(scene(state.session))?.cut ?? null);
     isolateButtons.update(!dctx.open && f.isolated, !dctx.open && f.canIsolate); // (a sheet of drawings has no bodies to hide or show)
     toolChip.name(dctx.open ? null : f.selectedName);
       barSketchId = f.openCut?.id ?? f.sketchId;

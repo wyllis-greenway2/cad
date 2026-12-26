@@ -12,6 +12,16 @@ export const SCULPT_ID = "tool:sculpt";
 export type { Brush, Detail, Point };
 export { DAB_SPACING };
 
+/**
+ * The newest step, when it is a push, a pull or a resize made on a body sculpted whole: what it does to the sculpting can be chosen (`dec_sculpt`). `cut` is what it does now.
+ */
+export function clayChoice(s: Scene): { step: string; cut: boolean } | null {
+  const last = s.steps[s.steps.length - 1];
+  if (last?.type !== "pushPull" || Number(last.params.cmove) === 1 || !s.steps.some((x) => x.type === "sculpt" && !x.params.face)) return null;
+  const said = last.params.clay;
+  return { step: last.id, cut: said === "cut" || (said !== "stretch" && last.params.cax === undefined) };
+}
+
 /** What of a kernel's answer is read here. */
 interface Answer {
   mesh?: { vertices: ArrayLike<number>; normals: ArrayLike<number>; triangles: ArrayLike<number> } | null;

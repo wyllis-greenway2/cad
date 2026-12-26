@@ -19,6 +19,24 @@ const { size: SIZE, over: OVER } = settings.sculpt;
 const overAt = (v: number): number => OVER.most * (OVER.least / OVER.most) ** (v / 100);
 const valueOf = (over: number): number => (100 * Math.log(over / OVER.most)) / Math.log(OVER.least / OVER.most);
 
+/** The button in the operation bar after a push or a pull on a sculpted body: it says what that did to the sculpting, and a press changes it. */
+export function createClayButton(press: () => void) {
+  const b = textButton("", {});
+  b.style.display = "none"; b.style.flex = "none"; b.style.whiteSpace = "nowrap";
+  b.title = "What this push does to the sculpting";
+  onPress(b, press);
+  let shown = "";
+  return {
+    el: b,
+    update(cut: boolean | null): void {
+      b.style.display = cut === null ? "none" : "inline-flex";
+      if (cut === null) return;
+      const words = cut ? "Sculpt: cut" : "Sculpt: stretched";
+      if (words !== shown) { shown = words; b.textContent = words; }
+    },
+  };
+}
+
 export function createSculptBar(host: HTMLElement, say: { changed(): void }) {
   const choice: BrushChoice = { brush: "add", size: SIZE.start, strength: 0.4, over: OVER.start, mirror: false, wire: false };
 

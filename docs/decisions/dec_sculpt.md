@@ -3,7 +3,7 @@ id: dec_sculpt
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3565, in_3568, in_3577, in_3578, in_3583, in_3584, in_3590, in_3591, in_3595, in_3603, in_3606, in_3608, in_3609, in_3611, in_3612, in_3615, in_3616, in_3619, in_3621, in_3627, in_3628, in_3634, in_3641, in_3643, in_3649, in_3652, in_3666, in_3668
+human_input: in_3565, in_3568, in_3577, in_3578, in_3583, in_3584, in_3590, in_3591, in_3595, in_3603, in_3606, in_3608, in_3609, in_3611, in_3612, in_3615, in_3616, in_3619, in_3621, in_3627, in_3628, in_3634, in_3641, in_3643, in_3649, in_3652, in_3666, in_3668, in_3669
 date: 2026-12-25
 depends_on:
   - dec_mesh_bodies: a sculpted body is a mesh body; a change to what mesh bodies are changes this
@@ -20,7 +20,7 @@ or into the face, and its edges stay put. The History step keeps the sheet, whic
 selected body (or a mesh body) is sculpted whole and becomes a mesh body.
 
 The rules for how fine it gets, approved by the owner:
-1. The finest edge follows the brush size: the Triangle size slider sets the radius over it, 5 to 20 (`in_3668`; it was three buttons).
+1. The finest edge follows the brush size: the Triangle size slider sets the radius over it, 2 to 20, starting at 6, the old Coarse (`in_3668`, `in_3669`; it was three buttons).
 2. It has a floor, 0.05 mm, low enough for a brush made small by zooming in (the number is the AI's; it was 0.5, 0.25, 0.2).
 3. Only bent places get that fine; flat places keep edges up to a third of the brush.
 4. A body keeps at most 500,000 triangles; a meter shows the count, and at the limit the brush shapes without adding.
@@ -64,9 +64,10 @@ body after it is resized is dropped.
 Where clay meets the body's own faces a line is drawn only where the surface turns by more than the 40 degrees of any edge
 (`in_3609`).
 
-**Resizing carries the sculpture, cutting removes it (`in_3611`, `in_3612`):** a flat face pushed or pulled, or a round wall given a new
-radius, takes the clay on it along, the movement fading out inside the body (`math/claymove.ts`). Holes and cuts made later go
-through it. A change to an earlier step (the extrude's depth, the sketch) does not move it yet.
+**A push cuts the sculpture, or stretches it (`in_3669`, in place of always carrying it, `in_3611`, `in_3612`):** a flat face pushed or pulled cuts: the clay stays where it is and what is beyond the body goes. A round wall given a new radius
+stretches it: the clay goes with the wall, fading out inside the body (`math/claymove.ts`). After such a step on a sculpted body a button in the bottom bar says which was done, and a press changes it (the step keeps the choice).
+The AI's own: a sculpted face that is pulled out takes its sculpture with it also when cutting, since left behind it would be buried with sealed holes. Holes and cuts made later go through the clay. A change to an earlier step (the
+extrude's depth, the sketch) makes no such choice: the clay stays.
 
 **Smoother still (`in_3615`, `in_3616`):** one stroke of add or remove builds to a single height however often it passes, and the next
 stroke lays another layer. After Done the light is blended where clay meets the body or other clay, unless the surface turns a

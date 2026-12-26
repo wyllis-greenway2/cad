@@ -2,7 +2,7 @@
 // done to the exact body as all the exact steps leave it, so its untouched faces are still picked, pushed and pulled.
 import type { Manifold } from "../../../../vendor/manifold/manifold.js";
 import type { Vec } from "../adapter.ts";
-import { moveClay, type ClayMove } from "../../../math/claymove.ts";
+import { moveBox, moveClay, rides, type ClayMove } from "../../../math/claymove.ts";
 import { sheath, unchanged, type Sheet } from "../../../math/claysheath.ts";
 import { unpackShells } from "../../meshkeep.ts";
 import { solidFrom, type Surfaces } from "./solid.ts";
@@ -99,22 +99,31 @@ function itself(body: Manifold, before: Sheet, after: Sheet, op: string, surface
 
 /**
  * `body` with the clay of one step. `was` is the exact body's box when it was sculpted and `now` its box at the end of the history: where it has been cut back since, the added clay beyond it goes with the cut.
+ * `moves` are the faces pushed, pulled or resized since, in order: the clay goes with those that stretch it (`rides`).
  */
 export function clayed(body: Manifold, data: string, op: string, surfaces: Surfaces, was?: Box, now?: Box, moves: readonly ClayMove[] = []): Manifold {
   const shells = unpackShells(data);
   if (shells?.length !== 2) throw new Error("the sculpted mesh in this step is damaged");
   const [first, is] = shells as [(typeof shells)[number], (typeof shells)[number]];
-  // (the surface goes on the body as it was brushed; what was never brushed lies exactly on the body, so nothing is added or scraped there. A face pushed or pulled since takes the clay on it along)
-  const moved = (m: Sheet): Sheet => ({ vertices: moveClay(m.vertices, moves), triangles: m.triangles });
-  const whole = itself(body, moved(first), moved(is), op, surfaces);
+  // (the surface goes on the body as it was brushed; what was never brushed lies exactly on the body, so nothing is added or scraped there)
+  const going: ClayMove[] = [];
+  let box = was, one = first as Sheet, two = is as Sheet;
+  for (const m of moves) {
+    if (!rides(one, two, m)) continue;
+    going.push(m);
+    one = { vertices: moveClay(one.vertices, [m]), triangles: one.triangles };
+    two = { vertices: moveClay(two.vertices, [m]), triangles: two.triangles };
+    if (box) box = moveBox(box, m) as Box;
+  }
+  const whole = itself(body, one, two, op, surfaces);
   if (whole) { body.delete(); return whole; }
   const tools = sheath(first, is);
-  const solid = (m: Sheet, own: boolean): Manifold => solidFrom({ vertices: moveClay(m.vertices, moves), triangles: m.triangles }, { kind: "mesh", op, soft: true, ...(own ? { own } : {}) }, surfaces);
+  const solid = (m: Sheet, own: boolean): Manifold => solidFrom({ vertices: moveClay(m.vertices, going), triangles: m.triangles }, { kind: "mesh", op, soft: true, ...(own ? { own } : {}) }, surfaces);
   const difference = (of: Manifold, less: Manifold): Manifold => { const d = of.subtract(less); of.delete(); less.delete(); return withoutDust(d); };
   const cut = difference(solid(tools.scrape.from, false), solid(tools.scrape.to, true));
   let add = difference(solid(tools.add.to, true), solid(tools.add.from, false));
-  if (was && now) for (let k = 0; k < 3; k++) for (const side of [1, -1]) {
-    const at = side > 0 ? now.max[k]! : now.min[k]!, old = side > 0 ? was.max[k]! : was.min[k]!;
+  if (box && now) for (let k = 0; k < 3; k++) for (const side of [1, -1]) {
+    const at = side > 0 ? now.max[k]! : now.min[k]!, old = side > 0 ? box.max[k]! : box.min[k]!;
     if (side * (old - at) <= 1e-3) continue;
     const normal: Vec = [0, 0, 0];
     normal[k] = -side;

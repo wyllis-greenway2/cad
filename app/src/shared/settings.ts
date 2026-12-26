@@ -119,7 +119,7 @@ export const settings = {
   pick: { cornerBonusPx: 7, pointPx: 10, linePx: 8, fingerLinePx: 18 /* (the scissors by a tap, `in_2812`) */, edgeWidthPx: 2.4, edgeHoverWidthPx: 1.8, vertexScale: 0.0042, vertexSelectScale: 1.25, liftOfDistance: 0.004 }, // a picked line is this wide; a picked corner is a ball this big (in view distances), as in the prototype // pointing within this many pixels of a corner / a line picks it (the prototype used 10 and 6 to 8)
   sculpt: { // (`dec_sculpt`)
     size: { least: 5, most: 200, start: 40 }, // the brush's radius on the screen, px: zoomed in it is finer on the model
-    over: { least: 5, most: 20, start: 10 }, // the brush's radius over its finest triangle edge: coarse, fine and what it starts at
+    over: { least: 2, most: 20, start: 6 }, // the brush's radius over its finest triangle edge: coarsest, finest and what it starts at
   },
   orb: {
     radius: 0.025, // the hover ring's radius, in view-distances (`in_075`)
