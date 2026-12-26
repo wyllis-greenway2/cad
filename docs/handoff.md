@@ -11850,3 +11850,7 @@ Connect was missing from the Fabricate ring: a merge in the session that built i
 ## Handoff 3270 — 2026-12-26
 
 `in_3720`: Part cutter on a cylinder: the started point kept over an edge (`onSurface`, `backToFace`), flat face judged from what is under the pointer, snapping (`snapped` in `cutmesh.ts`), ring cut (`round`). **Run:** typecheck, check_docs. **Not run:** no tests; none of the four tried in a browser or on the model sent.
+
+## Handoff 3271 — 2026-12-26
+
+`in_3721`: Connect has a Type: lip, tongue and groove, pegs and sockets, loose pins (the kernel op `lip` takes `kind` and `count`). **Run:** typecheck, check_i18n, check_words, check_docs, check_layers. **Not run:** no tests, none of the types tried in the app.
