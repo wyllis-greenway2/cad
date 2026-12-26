@@ -11541,4 +11541,8 @@ The file doctor's button and offer on mesh bodies up to 12,000 triangles (`in_36
 
 ## Handoff 3175 — 2026-12-26
 
-`in_3621` (`dec_drawings`): drawing views with mesh, carved or sculpted bodies are now made from triangles (new `compiler/kernel/mesh/drawingview.ts`, `viewsWithMesh`); exact-only views stay exact even when the model has meshes. **Run:** typecheck, check_i18n, check_docs. **Not run:** no tests or browser: the line finding, hidden lines, circle fitting and speed on dense meshes are all unverified; a test that expects the old refusal is out of date.
+`in_3621` (`dec_sculpt`, `q_organic_shapes`): sculpting was slow from rounding the whole body (two levels) on every pointer move: now raw mesh during a stroke, one draw a frame, one level everywhere. Not timed. Smoother-looking options put to the human, not built. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.
+
+## Handoff 3176 — 2026-12-26
+
+`in_3622` (`dec_drawings`): drawing views with mesh, carved or sculpted bodies are now made from triangles (new `compiler/kernel/mesh/drawingview.ts`, `viewsWithMesh`); exact-only views stay exact even when the model has meshes. **Run:** typecheck, check_i18n, check_docs. **Not run:** no tests or browser: the line finding, hidden lines, circle fitting and speed on dense meshes are all unverified; a test that expects the old refusal is out of date.

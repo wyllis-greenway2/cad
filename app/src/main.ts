@@ -2214,7 +2214,14 @@ const sculptBar = createSculptBar(document.body, {
   cancel: () => sculptCancel(),
   done: () => sculptDone(),
 });
+let sculptDrawing = false;
+/** The mesh put on the screen, once a frame however many times the pointer has moved since the last one. */
 function sculptDraw(): void {
+  if (sculptDrawing) return;
+  sculptDrawing = true;
+  requestAnimationFrame(() => { sculptDrawing = false; sculptShow(); });
+}
+function sculptShow(): void {
   if (!sculptJob) return;
   view.setSculpt({ still: sculptJob.still, live: sculptJob.buffers(), wire: sculptBar.choice.wire });
   sculptBar.counted(sculptJob.count(), sculptJob.canUndo());

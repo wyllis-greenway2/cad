@@ -90,7 +90,8 @@ export function sculpting(s: Scene, answer: Answer | null | undefined, target: T
     still: others ? { vertices: Float32Array.from(all.vertices), normals: Float32Array.from(all.normals), triangles: Uint32Array.from(others) } : null,
     half: Math.max(1, ...[0, 1, 2].map((k) => (hi[k]! - lo[k]!) / 2)),
     // (an exact body is drawn with the curves the clay will have; a mesh body as it is, so an imported one loses nothing)
-    buffers: () => { const b = buffers(mesh); const r = isMesh ? b : rounded(b.vertices, b.triangles, 500_000, start.vertices); return sharpEdged(r.vertices, r.triangles); },
+    // (while a stroke is being made the mesh is drawn as it is, so the brush keeps up with the pointer; the curves are drawn when it ends)
+    buffers: () => { const b = buffers(mesh); const r = isMesh || mesh.journal ? b : rounded(b.vertices, b.triangles, 500_000, start.vertices); return sharpEdged(r.vertices, r.triangles); },
     pick: (eye, dir) => pick(mesh, eye, dir),
     stroke: () => { end(); beginStroke(mesh); },
     dab(brush, p, radius, strength, detail, mirror) {
