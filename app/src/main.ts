@@ -908,7 +908,8 @@ async function scanAddBody(length: string): Promise<void> {
   const r = await loading("Adding the scan", () => importWith(state.session, "scan.stl", bytes, { ...IMPORT_DEFAULTS, scale: mm / 100, place: "floor", as: "mesh" })); // i18n:ok a trial (100: the solid's own longest side)
   if (movedOn(from, gen)) return scanTell("The model changed meanwhile: try again."); // i18n:ok a trial
   if (!r.ok) return scanTell(r.error);
-  state = { ...state, session: { ...r.session, message: "Body made from the scan" } }; // i18n:ok a trial
+  const made = "Body made from the scan"; // i18n:ok a trial, not in a release
+  state = { ...state, session: { ...r.session, message: made } };
   dirty = true;
   scanPanel.close();
 }
