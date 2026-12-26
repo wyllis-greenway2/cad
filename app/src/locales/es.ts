@@ -5680,6 +5680,7 @@ export const ES: Record<string, string> = {
   "Fix points": "Fijar puntos",
   "Add another": "Añade otro",
   "Delete a constraint": "Eliminar una restricción",
+  "Sketch closed: that surface is off its plane": "Croquis cerrado: esa superficie está fuera de su plano",
   "Delete it": "Elimínala",
   "Show the constraints": "Mostrar las restricciones",
   "Hide the constraints": "Ocultar las restricciones",

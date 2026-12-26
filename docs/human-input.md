@@ -15077,3 +15077,7 @@ Sent with a screenshot of Repeated shape on the carved panel (`dec_scan_repeat`)
 (after trying the Part cutter's snapping)
 
 > Okay that is pretty good, it smells like a lot of duplicate code though. Can't we just reuse a lot of the things we already have? Reuse the css for sketching, blue lines, dashed yellow alignment lines, same snapping visuals etc. Basically why dont we just fully reuse the sketching engine except it is not strictly planar and lines can fall on curved surfaces. But it still can have all the same stuff, you can type in dimensions to set specific line lengths, you can set constraints, everything. Also why dont we just fully reuse the world view? it seems that the split model goes into a special mode with no xyz thing and slightly different styling or something? lets reuse
+
+## in_3574 — 2026-12-26 — directive
+
+> Can we have it so that if you click the surface of a body that is not on your sketch plane during an active sketch, then it closes the active sketch?

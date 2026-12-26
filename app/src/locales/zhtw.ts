@@ -5679,6 +5679,7 @@ export const ZHTW: Record<string, string> = {
   "Fix points": "固定點",
   "Add another": "再加一個",
   "Delete a constraint": "刪除限制條件",
+  "Sketch closed: that surface is off its plane": "草圖已關閉：該面不在草圖平面上",
   "Delete it": "刪除它",
   "Show the constraints": "顯示約束",
   "Hide the constraints": "隱藏約束",

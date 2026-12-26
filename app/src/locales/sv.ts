@@ -5680,6 +5680,7 @@ export const SV: Record<string, string> = {
   "Fix points": "Fixera punkter",
   "Add another": "Lägg till en till",
   "Delete a constraint": "Ta bort en begränsning",
+  "Sketch closed: that surface is off its plane": "Skissen stängd: den ytan ligger utanför dess plan",
   "Delete it": "Ta bort den",
   "Show the constraints": "Visa villkoren",
   "Hide the constraints": "Dölj villkoren",

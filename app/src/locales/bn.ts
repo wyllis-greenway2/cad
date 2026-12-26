@@ -5680,6 +5680,7 @@ export const BN: Record<string, string> = {
   "Fix points": "বিন্দু স্থির করুন",
   "Add another": "আরেকটি যোগ করুন",
   "Delete a constraint": "একটি কনস্ট্রেইন্ট মুছুন",
+  "Sketch closed: that surface is off its plane": "স্কেচ বন্ধ হলো: ওই তলটি এর প্লেনের বাইরে",
   "Delete it": "এটি মুছুন",
   "Show the constraints": "কনস্ট্রেইন্টগুলো দেখান",
   "Hide the constraints": "কনস্ট্রেইন্টগুলো লুকান",

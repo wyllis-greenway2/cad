@@ -11379,3 +11379,7 @@ Prusa files (`in_3545`). Triangles with their three corners in a line made a clo
 
 ## Handoff 3135
 `in_3573`: the cutter is drawn by the sketch's preview (teal lines, yellow dashes, pointer ball); its own SVG drawing is deleted; the splitter shows the world axes and orb. `q_cutter_sketch` asks about the engine. **Run:** typecheck, check_i18n, check_layers, check_docs. **Not run:** not seen in a browser.
+
+## Handoff 3136 — 2026-12-26
+
+`in_3574`: in an open sketch, a click (no Shift) on a face of a body off the sketch plane closes the sketch, selects the face and says so (`offSketchFace`, `interaction/control/pointer.ts`). Not while a drawing tool, operation or waiting action is in hand (the AI's choice). A face seen from inside, through the cross section's cut, does not count. **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** no tests or page checks.

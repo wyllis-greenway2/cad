@@ -5680,6 +5680,7 @@ export const NL: Record<string, string> = {
   "Fix points": "Punten vastzetten",
   "Add another": "Voeg er nog een toe",
   "Delete a constraint": "Een randvoorwaarde verwijderen",
+  "Sketch closed: that surface is off its plane": "Schets gesloten: dat vlak ligt buiten het schetsvlak",
   "Delete it": "Verwijder hem",
   "Show the constraints": "Beperkingen tonen",
   "Hide the constraints": "Beperkingen verbergen",

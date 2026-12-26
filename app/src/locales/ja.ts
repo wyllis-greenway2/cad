@@ -5679,6 +5679,7 @@ export const JA: Record<string, string> = {
   "Fix points": "点を固定",
   "Add another": "もう1つ追加",
   "Delete a constraint": "拘束を削除",
+  "Sketch closed: that surface is off its plane": "スケッチを閉じました: その面はスケッチ平面の外です",
   "Delete it": "削除する",
   "Show the constraints": "拘束を表示",
   "Hide the constraints": "拘束を隠す",

@@ -5680,6 +5680,7 @@ export const TH: Record<string, string> = {
   "Fix points": "ตรึงจุด",
   "Add another": "เพิ่มอีกอัน",
   "Delete a constraint": "ลบเงื่อนไขบังคับ",
+  "Sketch closed: that surface is off its plane": "ปิดสเก็ตช์แล้ว: พื้นผิวนั้นอยู่นอกระนาบของสเก็ตช์",
   "Delete it": "ลบออก",
   "Show the constraints": "แสดงข้อจำกัด",
   "Hide the constraints": "ซ่อนข้อจำกัด",

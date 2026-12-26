@@ -5679,6 +5679,7 @@ export const HI: Record<string, string> = {
   "Fix points": "पॉइंट स्थिर करें",
   "Add another": "एक और जोड़ें",
   "Delete a constraint": "कंस्ट्रेंट हटाएँ",
+  "Sketch closed: that surface is off its plane": "स्केच बंद हुआ: वह सतह इसके प्लेन से बाहर है",
   "Delete it": "इसे हटाएँ",
   "Show the constraints": "कन्स्ट्रेंट दिखाएँ",
   "Hide the constraints": "कन्स्ट्रेंट छिपाएँ",

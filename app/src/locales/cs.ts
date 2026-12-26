@@ -5679,6 +5679,7 @@ export const CS: Record<string, string> = {
   "Fix points": "Zafixujte body",
   "Add another": "Přidejte další",
   "Delete a constraint": "Smažte vazbu",
+  "Sketch closed: that surface is off its plane": "Skica zavřena: ta plocha neleží v její rovině",
   "Delete it": "Smažte ji",
   "Show the constraints": "Zobrazit vazby",
   "Hide the constraints": "Skrýt vazby",

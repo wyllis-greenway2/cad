@@ -5679,6 +5679,7 @@ export const ZH: Record<string, string> = {
   "Fix points": "固定点",
   "Add another": "再加一个",
   "Delete a constraint": "删除约束",
+  "Sketch closed: that surface is off its plane": "草图已关闭：该面不在草图平面上",
   "Delete it": "删除它",
   "Show the constraints": "显示约束",
   "Hide the constraints": "隐藏约束",

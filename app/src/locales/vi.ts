@@ -5679,6 +5679,7 @@ export const VI: Record<string, string> = {
   "Fix points": "Cố định điểm",
   "Add another": "Thêm một cái nữa",
   "Delete a constraint": "Xóa một ràng buộc",
+  "Sketch closed: that surface is off its plane": "Đã đóng phác thảo: bề mặt đó nằm ngoài mặt phẳng của nó",
   "Delete it": "Xóa nó",
   "Show the constraints": "Hiện các ràng buộc",
   "Hide the constraints": "Ẩn các ràng buộc",
