@@ -15597,3 +15597,8 @@ Approving the AI's proposed four tools (Grab, Inflate, Crease, Pinch), proposed 
 
 > Build the first four
 
+
+## in_3678 — 2026-12-26 — directive
+Asks to brainstorm a key tool of its own, which the splitter applies (`q_key_tool`).
+
+> Dear mr Claude, can you help me work on claude/exciting-ptolemy-rdfums branch? I am thinking of a key tool. The idea is that two surfaces could have a mating key designed to match them together, pins, dove tails, fastener holes etc. Right now there is something similar already built in the splitter tool, but I think it might make sense to instead create it as its own kind of tool, and have the splitter just apply it. Can you help me brainstorm how it might work?

@@ -11764,3 +11764,7 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 
 `in_3677` (`dec_sculpt`): Grab, Inflate, Crease, Pinch and F to resize (`grabStart`, `grabTo`, `inflate`, `pinch`, `crest` in `sculptmesh.ts`). Checked by reading only. **Run:** typecheck, check_docs, check_i18n, check_words, check_layers. **Not run:** no tests, no replay, nothing seen in a browser; how each brush feels and its strength are guesses.
 
+
+## Handoff 3230 — 2026-12-26
+
+`in_3678`: brainstorm of a key tool the splitter applies; the AI's proposal is in `q_key_tool` (open). The splitter's earlier dowels left with its old screen (`dec_split_screen`); their code is in history (`fb0305fe`). No code changed. **Run:** check_docs. **Not run:** no tests.
