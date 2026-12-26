@@ -11838,3 +11838,7 @@ Connect was missing from the Fabricate ring: a merge in the session that built i
 ## Handoff 3267 — 2026-12-26
 
 `in_3717`, the Part cutter report. The cut makes two bodies and each hides. What looked like one: a list row under the pointer lights what it is about (`in_3179`), a hidden body too, in solid teal, so right after the eye nothing seemed to go. `frame.ts` now leaves hidden bodies out of the lit parts. Checked in a headless browser with the report file (hide Body 1, hide Body 2, show Body 1) and `typecheck`. That this is what the human saw is inferred from the file (eye on Body 1 pressed twice, off and on), not confirmed.
+
+## Handoff 3268 — 2026-12-26
+
+`in_3718`: Connect takes two rim faces that stand apart: a flush mate, then the openings are lined up (`seatFaces`, `twistOnto` in `interaction/connect.ts`; `mateCommand` takes a `seat`). Also mended: the wall thickness read the outline as points in space. **Run:** typecheck, check_i18n, check_words, check_docs, check_layers. **Not run:** no tests, not tried in the app.

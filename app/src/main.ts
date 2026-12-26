@@ -106,6 +106,7 @@ import { clearWays } from "./platform/way-store.ts";
 import type { Kernel, KernelResult } from "./compiler/kernel/adapter.ts";
 import { drawRectangle, nextId, STANDIN_MS } from "./interaction/api.ts";
 import type { Ref, Command, Vec3 } from "./interaction/api.ts";
+import { apply } from "./operation/commands.ts";
 import { createView } from "./ui/view.ts";
 import { createMenu } from "./ui/menu.ts";
 import { createRing } from "./ui/ring.ts";
@@ -117,7 +118,7 @@ import { createMotionBar } from "./ui/motionbar.ts";
 import { createExplodeBar } from "./ui/explodebar.ts";
 import { createSplitSize } from "./ui/splitsize.ts";
 import { createConnectPanel } from "./ui/connectpanel.ts";
-import { CONNECT_ID, connectFaces, lipCommand, lipValues, type ConnectFaces, type LipValues } from "./interaction/connect.ts";
+import { CONNECT_ID, connectFaces, seatFaces, lipCommand, lipValues, type ConnectFaces, type LipValues } from "./interaction/connect.ts";
 import { createCutMark } from "./ui/cutmark.ts";
 import { createScanPanel, type ScanShown, type ScanAs, type ScanBox } from "./ui/scanpanel.ts";
 import { cropPhoto, readPhoto, type Photo } from "./platform/photo.ts";
@@ -2306,11 +2307,19 @@ let lastText: Partial<TextAnswers> | null = null;
  * question is about that text: it is changed where it stands, or its next click says where it starts now.
  */
 /** Connect (`dec_connect_tool`): the lip is made at once, sized from the wall; the window then makes it again for each number, or takes it away. */
-let connectJob: { base: Session; faces: ConnectFaces; step: string } | null = null;
+let connectJob: { base: Session; faces: ConnectFaces; step: string; /** the mate made first, of faces that stood apart */ seat: Command | null } | null = null;
 function connectStart() {
   const q = connectFaces(scene(state.session), selection(state.session));
   if (!q.ok) return say(`Connect: ${q.why}`);
-  connectJob = { base: state.session, faces: q.faces, step: nextId(scene(state.session), "s") };
+  let faces = q.faces, seat: Command | null = null, after = scene(state.session);
+  if (faces.apart) { // (apart: the first face's body is mated onto the second's, `dec_connect_tool`)
+    const seated = seatFaces(after, faces);
+    if (!seated.ok) return say(`Connect: ${seated.why}`);
+    const mated = apply(after, seated.command);
+    if (!mated.ok) return say(`Connect: ${mated.error}`);
+    faces = seated.faces; seat = seated.command; after = mated.value;
+  }
+  connectJob = { base: state.session, faces, step: nextId(after, "s"), seat };
   const values = lipValues(q.faces.wall);
   connectPanel.open(values);
   connectMake(values);
@@ -2319,7 +2328,8 @@ function connectStart() {
 const connectHeld = (): boolean => scene(state.session).steps.at(-1)?.id === connectJob?.step;
 function connectMake(v: LipValues) {
   if (!connectJob) return;
-  const next = run(connectJob.base, lipCommand(connectJob.step, connectJob.faces, v), { watchAll: true });
+  const lip = lipCommand(connectJob.step, connectJob.faces, v);
+  const next = run(connectJob.base, connectJob.seat ? { type: "batch", commands: [connectJob.seat, lip] } : lip, { watchAll: true });
   state = { ...state, session: next };
   connectPanel.say(next.outcome.errors[connectJob.step] ?? (v.width + v.gap >= connectJob.faces.wall ? "the lip is as wide as the wall or wider" : null));
   saidAgain();

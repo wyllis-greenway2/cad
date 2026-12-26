@@ -53,7 +53,9 @@ export function whyNotMate(scene: Scene, mode: MateMode, mover: Ref, other: Ref,
  * The command that puts the first face's body against the second's: turns and a move, with the body's sketches carried, and the mate recorded as a relation (`in_315`); or why not. `gap`: how far apart the flat faces are left (mm).
  * `again`: the id of a mate that is made again after a change: the old record goes and the new one takes its id. `of`: see `PartBodies` (read only by a mate of points, lines and planes).
  */
-export function mateCommand(scene: Scene, mode: MateMode, mover: Ref, other: Ref, gap = 0, again?: string, counts = true, standing = false, ignoreHard = false, of?: PartBodies): { command: Command } | { why: string; into?: Ref[] } {
+export function mateCommand(scene: Scene, mode: MateMode, mover: Ref, other: Ref, gap = 0, again?: string, counts = true, standing = false, ignoreHard = false, of?: PartBodies,
+  /** of a flush mate: where the mover goes within the plane (a turn about the other face's normal, then `at` to `to`), told where the flush alone would put a point of it (`dec_connect_tool`) */
+  seat?: (place: (p: Vec3) => Vec3) => { turn: number; at: Vec3; to: Vec3 }): { command: Command } | { why: string; into?: Ref[] } {
   const why = whyNotMate(scene, mode, mover, other, of);
   if (why) return { why };
   if (isPartMode(mode)) return partMateCommand(scene, mode, mover, other, again, standing, ignoreHard, of);
@@ -61,7 +63,7 @@ export function mateCommand(scene: Scene, mode: MateMode, mover: Ref, other: Ref
   // the turn: a flat face to face the other (its normal opposite), a round face's axis parallel to the other's (the nearer of the two ways)
   const want: Vec3 = mode === "flush" ? [-b.dir[0], -b.dir[1], -b.dir[2]] : dot(a.dir, b.dir) >= 0 ? b.dir : [-b.dir[0], -b.dir[1], -b.dir[2]]; // (a flush face faces the other; for the rest the nearer way is taken)
   const tmo = mode === "tangent" ? tangentMotion(a, b) : null; // (a tangent mate: the turn and the move that bring the faces to touch, `in_976`, `in_977`)
-  const R = tmo ? (tmo.turnTo ? turnBetween(a.dir, tmo.turnTo) : turnBetween(a.dir, a.dir)) : turnOnly(mode) ? turnToAngle(a.dir, b.dir, angleOfMode(mode, gap)) : turnBetween(a.dir, want);
+  let R = tmo ? (tmo.turnTo ? turnBetween(a.dir, tmo.turnTo) : turnBetween(a.dir, a.dir)) : turnOnly(mode) ? turnToAngle(a.dir, b.dir, angleOfMode(mode, gap)) : turnBetween(a.dir, want);
   const pivot = a.point; // (a point on the face or on the axis stays where it is under the turn)
   // the move: a flat face onto the other's plane (plus the gap, along the other's normal); an axis onto the other's axis, keeping its place along it
   let move: Vec3;
@@ -92,6 +94,14 @@ export function mateCommand(scene: Scene, mode: MateMode, mover: Ref, other: Ref
   } else { // only turned: where it is stays (a point of the face or the axis does not move under the turn)
     move = [0, 0, 0];
     moverWhenTrue = a.point;
+  }
+  if (seat && mode === "flush") {
+    const flush = R, slide = move;
+    const place = (p: Vec3): Vec3 => { const q = rotate(flush, sub(p, pivot)); return [q[0] + pivot[0] + slide[0], q[1] + pivot[1] + slide[1], q[2] + pivot[2] + slide[2]]; };
+    const s = seat(place), twist = turnAbout(b.dir, s.turn), from = place(pivot), swung = rotate(twist, sub(from, s.at));
+    R = twist.map((row) => [0, 1, 2].map((j) => row[0] * flush[0][j]! + row[1] * flush[1][j]! + row[2] * flush[2][j]!) as unknown as Vec3) as typeof R;
+    move = [swung[0] + s.to[0] - pivot[0], swung[1] + s.to[1] - pivot[1], swung[2] + s.to[2] - pivot[2]];
+    moverWhenTrue = [pivot[0] + move[0], pivot[1] + move[1], pivot[2] + move[2]];
   }
   const r6 = (v: Vec3): Vec3 => v.map((x) => Math.round(x * 1e6) / 1e6) as unknown as Vec3;
   const turns = eulerXYZ(R);

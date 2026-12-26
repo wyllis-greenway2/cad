@@ -15778,3 +15778,8 @@ Detail mesh and Smooth cage in the ring (`dec_smooth_cage`).
 ## in_3717 — 2026-12-26 — directive
 
 > Reproduce and fix it
+
+## in_3718 — 2026-12-26 — directive
+After trying the lip: Connect should take two faces that are apart and mate them (`dec_connect_tool`).
+
+> Okay this is pretty good, but it is kind of annoying that the faces have to be touching each other, can we make it so you can just select two faces that could mate each other and apply mates?
