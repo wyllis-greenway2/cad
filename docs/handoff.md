@@ -11623,3 +11623,8 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 ## Handoff 3195 — 2026-12-26
 
 `in_3642`: (1) Split part's window is made of `panelkit.ts`; (2) the preview lets `explodeAt`/`explodeReset` through; (3) `sketchFocus` is the cut's id while the cutter is up, so its lines are no longer faded and dashed, and it reopens with the pen down; (4) loops across faces use `cutsurface.ts` (`spanLoop`, `hullCut` for branched lines) instead of a cone from the middle; strokes may carry `faces` (`joints.mjs`). A cut applied before this keeps its old shape until edited and applied again. **Run:** typecheck, layers, check_i18n, check_words, check_docs. **Not run:** nothing in a browser.
+
+## Handoff 3196 — 2026-12-26
+
+`in_3643` (`dec_sculpt`): (1) lumps: add and remove now lay height from the corner's start and the brush's route (`lay`, `polish` in `sculptmesh.ts`); the per-touch smoothing is gone. (2) holes: `claysheath.ts` no longer drops a corner beside a changed one. Both seen in scratch replays of the human's file (not in the app). A sculpt already saved keeps its lumps. **Run:** typecheck, check_layers, check_i18n, check_words, check_docs. **Not run:** no tests, no page check.
+
