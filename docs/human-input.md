@@ -15739,3 +15739,7 @@ Answering "Should I build the lip first, or keep designing the splitter link?" (
 (asked whether to add a check holding a restored part against the mesh that came in)
 
 > Add the mesh check
+
+## in_3710 — 2026-12-26 — directive
+
+> There seems to be a bug if you load the app right away, then go to to drawings then go back to 3d, then the right click circle menu no longer works.

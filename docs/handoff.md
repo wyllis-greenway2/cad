@@ -11806,3 +11806,7 @@ Built the first Connect slice, a lip on two rim faces (`dec_connect_tool`): `int
 ## Handoff 3259 — 2026-12-26
 
 `in_3709`: added `app/src/compiler/meshrestore/stray.ts`, the check against the input mesh. Run: 78 doctor and import tests pass; about 750 test meshes, no good conversion refused; with the earlier curve fix switched off it refuses the chamfered-end parts. Not tried in the browser. No full test run.
+
+## Handoff 3260 — 2026-12-26
+
+`in_3710`, not fixed: the right-click ring stops opening after load, Drawings, back to 3D. Not found by reading. The right clicks do reach the reducer (the report file logs them, so the sheet was closed). One lead, unproven: `learn.questionUp()` refuses the ring (`main.ts`), and `learn.ts` `frame` does not update it while suspended on a sheet. Next: reproduce in a browser, once the human says so.
