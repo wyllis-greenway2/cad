@@ -78,10 +78,8 @@ import { loftChips, loftStarts } from "./loft.ts";
 import { sweepChips } from "./sweep.ts";
 import { sizeKinds, optionsOf, similarOf, autoRoundOp } from "./options.ts";
 import { noticesOf, SLOW_ANSWER_MS } from "./notice.ts";
-import { LINK_WORDS } from "./linkstate.ts";
 import { linkedSideHeld, sharedSideOf, faceEdit } from "./faceedit.ts";
 import { sharedSideNote } from "./linkstate.ts";
-import { isLinked } from "../operation/scene.ts";
 import { prismBase, prismTool, tubeTool, revolveTool, regionTool, prismDrop, tubeDrop, keysDrop, type ToolFrame, type PrismBase, type ToolShape } from "./toolpreview.ts";
 import { sweepOf, revolveOf } from "./lean.ts";
 import { regionFor } from "./regions.ts";
@@ -683,15 +681,13 @@ export function frameOf(s: AppState, size: { w: number; h: number }, now = 0, to
   const f = frameBase(s, size, now, touch);
   // the words of a body made, linked or let go of its sketch, with their one button, are the full width bottom line's (`in_2862`), not the little tag under the History icon (that is for a sketch put away)
   const linkAction = (to: "link" | "unlink", step: string) => ({ bar: true as const, label: to === "link" ? "Link to sketch" : "Unlink from sketch", title: to === "link" ? "Make the body follow its sketch: edits of the sketch change the body and pulls of the body's own numbers change the sketch" : "Keep the body as it is now and let the sketch go free: edits of one no longer change the other", intent: { type: "panelRow" as const, id: step, act: "link" as const } });
-  // said right after a body is made, linked or let go (`linkNote`), and while the body that an extrusion made is the one thing selected; not otherwise
+  // said for a few seconds right after a body is made, linked or let go (`linkNote`); selecting the body later does not say it again (History has the buttons)
   const sc0 = sceneOf(s.session), picked = selectionOf(s.session);
   const one = picked.length === 1 ? sc0.parts[picked[0]!] : undefined;
-  const ofStep = one?.kind === "body" && typeof one.id === "string" && one.id.startsWith("x_") ? sc0.steps.find((x) => x.id === one.id!.slice(2) && x.type === "extrude") : undefined;
   const heldSide = !s.op && !s.tool && one?.kind === "plane" && one.origin === "body" ? linkedSideHeld(sc0, one.ref) : null;
   const shared = !s.op && !s.tool && one?.kind === "plane" && one.origin === "body" ? sharedSideOf(sc0, faceEdit(sc0, one.ref), one.stable) : null; // (a side whose sketch line other linked bodies share: they change with it, `in_3035`)
   const linkWords: Notice | null = s.op && !(s.op.kind === "extrude" && s.linkNote) ? null // (an extrude pulled by its arrow stays open after the step is made: the words stand while the arrow is up, `in_2908`)
     : s.linkNote ? { kind: "status", text: s.linkNote.text, action: linkAction(s.linkNote.to, s.linkNote.step) }
-    : ofStep ? { kind: "status", text: isLinked(ofStep) ? LINK_WORDS.linked : LINK_WORDS.fresh, action: linkAction(isLinked(ofStep) ? "unlink" : "link", ofStep.id) }
     : heldSide ? { kind: "status", text: LINKED_SIDE, action: linkAction("unlink", heldSide) } : shared ? { kind: "status", text: sharedSideNote(shared.others), action: linkAction("unlink", shared.step) } : null; // (a side of a linked body with no arrow: why, and the way on, `in_3017`)
   // whole bodies, or a sketch, are selected: the bottom line has a Hide button after what else it offers (`in_2879`)
   const base = linkWords ?? continueNote(s, touch);

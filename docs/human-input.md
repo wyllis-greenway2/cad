@@ -15508,3 +15508,7 @@ The scan capture page on a phone (`q_photo_to_cad`).
 The video trial goes into the app, tried on the owner's own dev server (`q_photo_to_cad`).
 
 > it makes me signin, can we just prototype directly in the app so I can try it with my localhost setup?
+
+## in_3660 — 2026-12-26 — directive
+
+> Can we have the link to sketch and unlink to sketch button show up after a body is extruded as a timed message that goes away, and then selecting bodies in the future no longer shows these buttons? They can just be found under the history

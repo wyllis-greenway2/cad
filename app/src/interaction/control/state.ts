@@ -170,7 +170,7 @@ export interface AppState {
   /** a step was just made from a sketch, which put the sketch away (`in_1997`, `in_1998`): said every time, with a Show button, and the sketch's lines (`pairs`, as they stood) fade out from `at`.
    *  The notice stays until `said` + a few seconds; `said` is null while the operation that made the step is still open. */
   /** the bar's note about a body and its sketch: made after an extrusion and after Link or Unlink, with the button that does the other (`dec_sketch_body_link`, `in_2862`) */
-  linkNote: { step: string; text: string; to: "link" | "unlink" } | null;
+  linkNote: { step: string; text: string; to: "link" | "unlink"; /** when it was first shown: it goes a while after */ said?: number } | null;
   /** what the Hide button of the bottom line just hid (bodies, or a sketch): its place stays in the line as a Show button until something else is selected or an operation begins (`in_2967`) */
   justHid: { bodies?: readonly Ref[]; sketch?: string } | null;
   /** sketch mode has just ended: the note with "Edit sketch" (`in_3576`) */

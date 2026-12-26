@@ -3,7 +3,7 @@ id: dec_sketch_body_link
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2862, in_2861, in_2856, in_2857, in_2858, in_2859, in_2860, in_2910, in_2911, in_2912, in_2913, in_2918, in_2923, in_2924, in_2925, in_2929, in_2930, in_2931, in_2932, in_2933, in_2935, in_2936
+human_input: in_3660, in_2862, in_2861, in_2856, in_2857, in_2858, in_2859, in_2860, in_2910, in_2911, in_2912, in_2913, in_2918, in_2923, in_2924, in_2925, in_2929, in_2930, in_2931, in_2932, in_2933, in_2935, in_2936
 date: 2026-12-15
 depends_on:
   - dec_face_edit_by_step: a pull of a face changes the step or adds one; this entry says when a pull of a body's own number goes back to the sketch
@@ -21,6 +21,8 @@ alternative_to:
 3. **Linked:** the body is the recipe of the live sketch with the later steps on top. A sketch edit rebuilds it, and the later steps are kept (a move or turn is replayed relative to the rebuilt body). A pull of a body's own number (the wall of an unmodified extruded circle, the end of an extrusion) is written to the sketch's dimension or the step's depth; a locked number refuses the pull, as a locked sketch length does (`in_208`). A body is never moved by an edit of its sketch beyond what the sketch's own change says; a constraint on the body wins and a conflict is refused and shown.
 4. **Unlink** takes a copy of the sketch as it is now; the body does not change. **Link** rebuilds the body from the live sketch as it is now; the later steps are kept; one undoable step, and the bar says what will change. The copy taken at an earlier unlink is not kept: Undo is the way back to it.
 5. The placement of a body (move, turn) is never written to the sketch in either state.
+
+**The message is timed (`in_3660`):** it goes after 6 s, and selecting a body later does not show it or its button again; History keeps them. (A selected side face of a linked body that cannot be pulled still says why, with Unlink.)
 
 ## Built (`in_2862`, typecheck only, not seen in a page)
 

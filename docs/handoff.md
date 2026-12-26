@@ -11693,3 +11693,7 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 
 `in_3659`: video capture inside the app for the dev server: `app/scan-video.html`, the `/__scan` save route in `app/vite.config.ts`, a "Video (trial)" button in Scan part (dev only), `scans/` ignored by git. Run: `typecheck`, `check_i18n`, `check_words`, `check_docs`, page syntax. **Not run or opened.** Next: the owner tries it with `LAN=1`; frames are on their computer, so camera positions must run there, or they send the folder.
 
+
+## Handoff 3213 — 2026-12-26
+
+`in_3660` (`dec_sketch_body_link`): the Link / Unlink message goes after 6 s and a selected body no longer brings it back; the note for a held side face of a linked body stays (with Unlink). **Run:** typecheck, check_docs. **Not run:** no tests or browser; a test that expects the words on a selected body is out of date.
