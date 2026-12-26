@@ -15715,3 +15715,11 @@ Answering "Should I build the live capture screen?" (`q_photo_to_cad`), after as
 Answering "Should I build that prototype?" (`q_organic_shapes`, `prototypes/smooth-cage`).
 
 > Build the prototype
+
+## in_3705 — 2026-12-26 — directive
+
+> Okay maybe we should move the solids under models section. Also we should probably move the slash tool as one of the tools within sculpting. Also I think we should put the carve face under sculpting too probably? What do you think?
+
+## in_3706 — 2026-12-26 — directive
+
+> Make all three moves
