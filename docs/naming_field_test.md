@@ -1,0 +1,29 @@
+# Naming field test (`in_3580`), 2026-12-26
+
+Varied parts and operations, History edits and some journeys in the running app. Found by AI agents and each re-run by a second one; nothing is mended and none of it is reviewed by the owner. None was caused by the mends of `in_3556` (the same on the app before them, except where said).
+
+## Something else is changed, nothing said
+1. **Bent square tube (sweep).** Push the end face, or put a boss or hole on it, then drag the path's end point: the push pulls a side wall, or the boss leaves the end. Seen in the app. Cause: the sweep's `end` role takes any flat face parallel to the end direction (`facenames.mjs`, role loop).
+2. **Two faces made flush.** Pull a ledge +3, then the tower beside it +6, then change the ledge pull to 12: the whole top rises 6, not only the tower. The merged face keeps both old names.
+3. **Halves of a split body.** Push a face of a half, then put a notch or pocket into History before the split: another face moves. The half faces are named by rank.
+4. **Drawn repeat, rows and columns.** Extrude one copy, then change the row count: the body jumps to another copy (copies are numbered by running position, `repeat.ts`).
+5. **Grooved shaft or bore.** Push one of the two round walls, then move the groove so the other is longer: the other wall is pushed.
+6. **Split round top.** Cylinder with a rounded top rim, a slot cut across the flat that stops at its outline; pull one half: both rise. Seen in the app. Against `dec_split_face_both_pieces`.
+
+## A step quietly does nothing
+7. **A face moved sideways leaves its sketch behind.** A move distance or repeat spacing changed in History: a pocket or hole on the moved copy or body is gone, or cuts air, with no mark (also a revolve angle turned the other way). Editing the number in History does not carry the sketches, a new Move does (`dec_sketch_on_face_follows_body`). No check says that a cut removed nothing.
+8. **Drag History rows** (a circular repeat below a fillet): a chamfer lands on a seam edge and vanishes. A "?" is shown on its row; after Keep it the "?" goes and the chamfer is still missing. Seen in the app.
+
+## Said, but no good way to recover
+9. A linked extrusion whose sketch line is deleted and drawn again stays broken; no Pick again, Unlink and Link refused; only Undo.
+10. A lost drawing dimension turns red and keeps showing its old number, with no words; it can only be deleted and placed again (not checked on the older app).
+11. A split body whose halves swap which is bigger: "face not found" though the face is there.
+
+## A "?" that is not needed
+12. Hollow with a boss, a chamfered boss rim and a constraint to it: changing the wall thickness flags the constraint.
+
+## Usability, not naming (seen in the app, not re-checked)
+A downward drag then a typed 8 adds instead of cutting; the number on a side push is the whole width and unlabelled; undo of a suppress says "Undid: a move"; unsuppressing a pocket under a boss leaves the boss a floating body and says only "unsuppressed"; a mate shows in History as two rotates and a move; after a reload the screen is empty with no message; thin stripes on a top face after sketching on it.
+
+## Not exercised
+Loft, path repeats, planetary, bevel and worm gears, drawing dimensions beyond one, phone and touch, STEP files from other programs; Pick again and Keep it by clicks only in part.

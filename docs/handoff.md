@@ -11550,3 +11550,7 @@ The file doctor's button and offer on mesh bodies up to 12,000 triangles (`in_36
 ## Handoff 3177 — 2026-12-26
 
 `in_3623`: `prototypes/enhance-repeats/` matches any way up and has a sketch step (SVG, DXF); the outlines are rough (its README). Nothing in app/ changed.
+
+## Handoff 3178 — 2026-12-26
+
+`in_3580`: varied naming testing (scripts and the running app), findings in `docs/naming_field_test.md`; no app code changed. On 1,000 parts the stress test had not used, silently wrong judgements went from 51 before the `in_3556` mends to 0. Run: scratch scripts, the app by hand-written Playwright, the stress test, `check_docs`; no `npm test`.
