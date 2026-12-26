@@ -3,11 +3,14 @@
 import type { Vec3 } from "../math/vec.ts";
 import { add, sub, scale, dot, cross, normalize } from "../math/vec.ts";
 import { squareSide } from "./slicefit.ts";
+import { settings } from "../shared/settings.ts";
 
 /** A line drawn: its points (measured from the body's low corner), the way the cut goes, whether it comes back to its start, and how far each open end is run on so that it leaves the part. */
 export interface Stroke { d: Vec3; p: Vec3[]; c?: boolean; e?: [number, number]; /** drawn round the part: the way each side was looked at, the line on the surface the cut is stretched across, and its normal where it lies flat */ ds?: Vec3[]; loop?: Vec3[]; n?: Vec3 }
-export type SnapKind = "point" | "corner" | "edge" | "angle" | "free";
-export interface Snap { at: Vec3; kind: SnapKind; /** the drawn points it is lined up with */ from?: Vec3[] }
+export type SnapKind = "point" | "corner" | "mid" | "edge" | "angle" | "free";
+/** Why a direction is taken: along a world axis, parallel or square to an edge. */
+export type SnapTag = "X" | "Y" | "Z" | "\u2225" | "\u22a5";
+export interface Snap { at: Vec3; kind: SnapKind; tag?: SnapTag; /** the points it is lined up with */ from?: Vec3[]; /** the edge it is parallel or square to */ ref?: [Vec3, Vec3] }
 
 export interface Picture {
   mesh: { vertices: ArrayLike<number>; triangles: ArrayLike<number> };
@@ -77,96 +80,115 @@ export function snapAt(pic: Picture, view: Looking, x: number, y: number, drawn:
   const nearest = (list: readonly Vec3[], reach: number): Vec3 | null =>
     list.map((p) => ({ p, far: off(p) })).filter((q) => q.far <= reach).sort((a, b) => a.far - b.far).find((q) => seen(q.p))?.p ?? null;
 
-  const point = nearest(drawn, 10);
+  // (the sketch's rules and reach: its points first, then a direction and what it lines up with, then an edge; with snapping off the point is where the pointer is)
+  const free = (): Snap | null => { const at = onPart(x, y); return at ? { at, kind: "free" } : null; };
+  if (!settings.sketch.snapOn) return free();
+  const reach = settings.sketch.snapPx, align = settings.sketch.alignPx, turn = Math.tan((settings.sketch.hintDeg * Math.PI) / 180);
+  const point = nearest(drawn, reach);
   if (point) return { at: point, kind: "point" };
 
-  const sides: [Vec3, Vec3][] = [], marks: Vec3[] = [];
+  const sides: [Vec3, Vec3][] = [], straight: [Vec3, Vec3][] = [], corners: Vec3[] = [], mids: Vec3[] = [];
   for (const e of pic.edges) {
     const pts: Vec3[] = [];
     for (let i = 0; i + 2 < e.length; i += 3) pts.push([e[i]!, e[i + 1]!, e[i + 2]!]);
     if (pts.length < 2 || ![0, 1, 2].every((k) => pts[0]![k]! >= pic.box.min[k]! - 0.01 && pts[0]![k]! <= pic.box.max[k]! + 0.01)) continue;
     let whole = 0;
     for (let i = 1; i < pts.length; i++) { sides.push([pts[i - 1]!, pts[i]!]); whole += Math.hypot(...sub(pts[i]!, pts[i - 1]!)); }
-    marks.push(pts[0]!, pts[pts.length - 1]!);
+    const first = pts[0]!, end = pts[pts.length - 1]!, chord = Math.hypot(...sub(end, first));
+    if (chord > 0.5 && whole - chord < 0.01) straight.push([first, end]);
+    if (chord > 0.01) corners.push(first, end);
     for (let i = 1, run = 0; i < pts.length; i++) {
       const long = Math.hypot(...sub(pts[i]!, pts[i - 1]!));
-      if (run + long >= whole / 2) { marks.push(add(pts[i - 1]!, scale(sub(pts[i]!, pts[i - 1]!), long ? (whole / 2 - run) / long : 0))); break; }
+      if (run + long >= whole / 2) { mids.push(add(pts[i - 1]!, scale(sub(pts[i]!, pts[i - 1]!), long ? (whole / 2 - run) / long : 0))); break; }
       run += long;
     }
   }
-  const corner = nearest(marks, 10);
+  const corner = nearest(corners, reach);
   if (corner) return { at: corner, kind: "corner" };
   const middle: Vec3 = [(pic.box.min[0]! + pic.box.max[0]!) / 2, (pic.box.min[1]! + pic.box.max[1]!) / 2, (pic.box.min[2]! + pic.box.max[2]!) / 2];
+  const mid = nearest(mids, reach);
+  if (mid) return { at: mid, kind: "mid" };
   const [mx, my] = view.project(middle);
-  if (Math.hypot(mx - x, my - y) <= 10) { const at = onPart(mx, my); if (at) return { at, kind: "corner" }; }
+  if (Math.hypot(mx - x, my - y) <= reach) { const at = onPart(mx, my); if (at) return { at, kind: "mid" }; }
 
-  // lined up: with the last point (level, upright, every 15 degrees, along a world axis, on from the line before or square to it, along or square to the edge it is on) and with every other point drawn (level,
-  // upright, along an axis), so that a line can be put flat against itself. Two at once meet where they cross.
-  interface Guide { from: Vec3; o: readonly [number, number]; u: readonly [number, number]; own: boolean }
-  const guides: Guide[] = [];
-  const lead = (from: Vec3, ux: number, uy: number, own: boolean): void => { const n = Math.hypot(ux, uy); if (n > 1e-6) guides.push({ from, o: view.project(from), u: [ux / n, uy / n], own }); };
-  const axes = (from: Vec3, own: boolean): void => {
-    const [fx, fy] = view.project(from);
-    for (let a = 0; a < 3; a++) {
-      const to: [number, number, number] = [from[0], from[1], from[2]];
-      to[a] = to[a]! + size(pic) * 0.1;
-      const [tx, ty] = view.project(to);
-      if (Math.hypot(tx - fx, ty - fy) > 4) lead(from, tx - fx, ty - fy, own);
-    }
+  // a line on the screen through `from`, running `u`
+  interface Guide { from: Vec3; o: readonly [number, number]; u: readonly [number, number]; off: number; tag?: SnapTag; ref?: [Vec3, Vec3] }
+  const guide = (from: Vec3, ux: number, uy: number, tag?: SnapTag, ref?: [Vec3, Vec3]): Guide | null => {
+    const n = Math.hypot(ux, uy), o = view.project(from);
+    if (n < 1e-6 || Math.hypot(x - o[0], y - o[1]) <= 14) return null;
+    const u: [number, number] = [ux / n, uy / n];
+    return { from, o, u, off: Math.abs((x - o[0]) * u[1] - (y - o[1]) * u[0]), ...(tag ? { tag } : {}), ...(ref ? { ref } : {}) };
   };
+  const towards = (from: Vec3, d: Vec3, tag?: SnapTag, ref?: [Vec3, Vec3]): Guide | null => {
+    const [fx, fy] = view.project(from), [tx, ty] = view.project(add(from, scale(normalize(d), size(pic) * 0.1)));
+    return Math.hypot(tx - fx, ty - fy) > 4 ? guide(from, tx - fx, ty - fy, tag, ref) : null; // (a direction seen end on says nothing)
+  };
+  const AXES: [Vec3, SnapTag][] = [[[1, 0, 0], "X"], [[0, 1, 0], "Y"], [[0, 0, 1], "Z"]];
+  // the way the line from the last point runs: along an axis, on from the line before, parallel to a straight edge, square to the edge it starts on
+  const ways: (Guide | null)[] = [], lined: (Guide | null)[] = [];
   if (last) {
-    axes(last, true); // (first: an axis wins over a round angle as near)
+    for (const [d, tag] of AXES) ways.push(towards(last, d, tag));
+    if (before) ways.push(towards(last, sub(last, before)));
     const [lx, ly] = view.project(last);
-    for (const p of drawn) if (Math.hypot(...sub(p, before ?? last)) < 1e-6 && before) { const [bx, by] = view.project(before); lead(last, lx - bx, ly - by, true); lead(last, by - ly, lx - bx, true); break; }
+    for (const [a, b] of straight) {
+      const d = normalize(sub(b, a));
+      if (!d.some((v) => Math.abs(v) > 0.999)) ways.push(towards(last, d, "\u2225", [a, b]));
+      const [ax, ay] = view.project(a), [bx, by] = view.project(b), ex = bx - ax, ey = by - ay, f = Math.max(0, Math.min(1, ((lx - ax) * ex + (ly - ay) * ey) / (ex * ex + ey * ey || 1)));
+      if (Math.hypot(ax + ex * f - lx, ay + ey * f - ly) <= 4) ways.push(guide(last, -ey, ex, "\u22a5", [a, b]));
+    }
+  }
+  // level and upright (along an axis) with the other points drawn and the part's corners
+  for (const q of [...drawn, ...corners]) if (!last || Math.hypot(...sub(q, last)) > 1e-6) for (const [d, tag] of AXES) lined.push(towards(q, d, tag));
+  const way = ways.filter((g): g is Guide => !!g && (x - g.o[0]) * (g.u[0]) + (y - g.o[1]) * g.u[1] !== 0 && g.off <= Math.max(align, Math.hypot(x - g.o[0], y - g.o[1]) * turn))
+    .sort((a, b) => a.off / Math.hypot(x - a.o[0], y - a.o[1]) - b.off / Math.hypot(x - b.o[0], y - b.o[1]))[0];
+  const level = lined.filter((g): g is Guide => !!g && g.off <= align).sort((a, b) => a.off - b.off).filter((g) => seen(g.from));
+
+  const meet = (a: Guide, b: Guide): [number, number] | null => {
+    const det = a.u[0] * b.u[1] - a.u[1] * b.u[0];
+    if (Math.abs(det) < 0.2) return null;
+    const k = ((b.o[0] - a.o[0]) * b.u[1] - (b.o[1] - a.o[1]) * b.u[0]) / det, to: [number, number] = [a.o[0] + a.u[0] * k, a.o[1] + a.u[1] * k];
+    return Math.hypot(to[0] - x, to[1] - y) <= reach ? to : null;
+  };
+  const onEdge = (main: Guide | undefined): { at: Vec3; far: number } | null => {
+    let met: { at: Vec3; far: number } | null = null;
     for (const [a, b] of sides) {
-      const [ax, ay] = view.project(a), [bx, by] = view.project(b), ex = bx - ax, ey = by - ay, n = Math.hypot(ex, ey);
-      if (n < 8) continue;
-      const f = Math.max(0, Math.min(1, ((lx - ax) * ex + (ly - ay) * ey) / (n * n)));
-      if (Math.hypot(ax + ex * f - lx, ay + ey * f - ly) <= 4) { lead(last, ex, ey, true); lead(last, -ey, ex, true); }
-    }
-    for (let k = 0; k < 12; k++) lead(last, Math.cos((k * Math.PI) / 12), Math.sin((k * Math.PI) / 12), true);
-  }
-  for (const p of drawn) if (!last || Math.hypot(...sub(p, last)) > 1e-6) { axes(p, false); lead(p, 1, 0, false); lead(p, 0, 1, false); }
-
-  const off2 = (g: Guide): number => Math.abs((x - g.o[0]) * g.u[1] - (y - g.o[1]) * g.u[0]);
-  const near = guides.filter((g) => off2(g) <= 7 && Math.hypot(x - g.o[0], y - g.o[1]) > 14).sort((a, b) => Number(b.own) - Number(a.own) || (off2(a) - off2(b) > 0.5 ? 1 : off2(b) - off2(a) > 0.5 ? -1 : 0));
-  const main = near[0];
-  if (main) {
-    const run = (x - main.o[0]) * main.u[0] + (y - main.o[1]) * main.u[1];
-    let to: [number, number] = [main.o[0] + main.u[0] * run, main.o[1] + main.u[1] * run];
-    const from = [main.from];
-    for (const g of near.slice(1)) { // (and lined up with another point too, where the two cross near the pointer)
-      const det = main.u[0] * g.u[1] - main.u[1] * g.u[0];
-      if (Math.abs(det) < 0.2 || Math.hypot(...sub(g.from, main.from)) < 1e-6) continue;
-      const k = ((g.o[0] - main.o[0]) * g.u[1] - (g.o[1] - main.o[1]) * g.u[0]) / det, meet: [number, number] = [main.o[0] + main.u[0] * k, main.o[1] + main.u[1] * k];
-      if (Math.hypot(meet[0] - x, meet[1] - y) <= 10) { to = meet; from.push(g.from); break; }
-    }
-    if (from.length === 1) { // where that direction runs into an edge near the pointer, the point is on the edge
-      let met: { at: Vec3; far: number } | null = null;
-      for (const [a, b] of sides) {
-        const [ax, ay] = view.project(a), [bx, by] = view.project(b), ex = bx - ax, ey = by - ay, det = main.u[0] * -ey + main.u[1] * ex;
+      const [ax, ay] = view.project(a), [bx, by] = view.project(b), ex = bx - ax, ey = by - ay;
+      let f: number, far: number;
+      if (main) { // (where the direction runs into the edge)
+        const det = main.u[0] * -ey + main.u[1] * ex;
         if (Math.abs(det) < 1e-9) continue;
-        const k = ((ax - main.o[0]) * -ey + (ay - main.o[1]) * ex) / det, f = (main.u[0] * (ay - main.o[1]) - main.u[1] * (ax - main.o[0])) / det;
+        const k = ((ax - main.o[0]) * -ey + (ay - main.o[1]) * ex) / det;
+        f = (main.u[0] * (ay - main.o[1]) - main.u[1] * (ax - main.o[0])) / det;
         if (f < 0 || f > 1) continue;
-        const far = Math.hypot(main.o[0] + main.u[0] * k - x, main.o[1] + main.u[1] * k - y), at = add(a, scale(sub(b, a), f));
-        if (far <= 12 && (!met || far < met.far) && seen(at)) met = { at, far };
+        far = Math.hypot(main.o[0] + main.u[0] * k - x, main.o[1] + main.u[1] * k - y);
+      } else {
+        f = Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey || 1)));
+        far = Math.hypot(ax + ex * f - x, ay + ey * f - y);
       }
-      if (met) return { at: met.at, kind: "edge", from };
+      const at = add(a, scale(sub(b, a), f));
+      if (far <= reach && (!met || far < met.far) && seen(at)) met = { at, far };
     }
+    return met;
+  };
+  const taken = (main: Guide, to: [number, number], others: Guide[], kind: SnapKind): Snap | null => {
     const at = onPart(to[0], to[1]);
-    if (at) return { at, kind: "angle", from };
+    return at ? { at, kind, ...(main.tag ? { tag: main.tag } : {}), ...(main.ref ? { ref: main.ref } : {}), from: [main.from, ...others.map((g) => g.from)] } : null;
+  };
+  const along = (g: Guide): [number, number] => { const k = (x - g.o[0]) * g.u[0] + (y - g.o[1]) * g.u[1]; return [g.o[0] + g.u[0] * k, g.o[1] + g.u[1] * k]; };
+  const main = way ?? level[0];
+  if (main) {
+    for (const g of level) { if (g === main) continue; const to = meet(main, g); if (to) { const got = taken(main, to, [g], "angle"); if (got) return got; } }
   }
-
-  let edge: { at: Vec3; far: number } | null = null;
-  for (const [a, b] of sides) {
-    const [ax, ay] = view.project(a), [bx, by] = view.project(b), ex = bx - ax, ey = by - ay;
-    const f = Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey || 1)));
-    const far = Math.hypot(ax + ex * f - x, ay + ey * f - y), at = add(a, scale(sub(b, a), f));
-    if (far <= 8 && (!edge || far < edge.far) && seen(at)) edge = { at, far };
+  if (way) {
+    const met = onEdge(way);
+    if (met) return { at: met.at, kind: "edge", ...(way.tag ? { tag: way.tag } : {}), ...(way.ref ? { ref: way.ref } : {}), from: [way.from] };
+    const got = taken(way, along(way), [], "angle");
+    if (got) return got;
   }
+  const edge = onEdge(undefined);
   if (edge) return { at: edge.at, kind: "edge" };
-  const at = onPart(x, y);
-  return at ? { at, kind: "free" } : null;
+  if (level[0]) { const got = taken(level[0], along(level[0]), [], "angle"); if (got) return got; }
+  return free();
 }
 
 /** Along a side of a stroke: from `from` to `to`, seen along `d`: the direction run, how far, and the way square to the cut there. */
@@ -435,7 +457,7 @@ function over(pic: Picture, pts: readonly Vec3[], ds: readonly Vec3[]): Vec3[] {
 
 const traces = new WeakMap<object, Map<string, Vec3[]>>();
 /** What is drawn over the part: each line where it meets the surface, its dots, the line being drawn and on to where the next dot would go, and what that is lined up with. */
-export function inkOf(pic: Picture, lines: readonly Line[], pen: Pen | null, snap: Snap | null, forward: Vec3, view: Looking): { segments: Vec3[]; dots: Vec3[]; guides: Vec3[]; mark: { at: Vec3; snapped: boolean } | null } {
+export function inkOf(pic: Picture, lines: readonly Line[], pen: Pen | null, snap: Snap | null, forward: Vec3, view: Looking): { segments: Vec3[]; dots: Vec3[]; guides: Vec3[]; mark: { at: Vec3; kind: SnapKind; tag?: SnapTag } | null } {
   let mine = traces.get(pic.mesh);
   if (!mine) traces.set(pic.mesh, (mine = new Map()));
   const segments: Vec3[] = [], dots: Vec3[] = [], put = (list: readonly Vec3[]): void => { for (const p of list) segments.push(p); };
@@ -461,5 +483,5 @@ export function inkOf(pic: Picture, lines: readonly Line[], pen: Pen | null, sna
     const a = segments[i]!, run = sub(segments[i + 1]!, a), n = Math.max(1, Math.min(60, Math.ceil(Math.hypot(...run) / step)));
     for (let k = 0; k < n; k++) if (seen(add(a, scale(run, (k + 0.5) / n)))) front.push(add(a, scale(run, k / n)), add(a, scale(run, (k + 1) / n)));
   }
-  return { segments: front, dots: dots.filter(seen), guides: (snap?.from ?? []).flatMap((p) => [p, snap!.at]), mark: snap ? { at: snap.at, snapped: snap.kind !== "free" } : null };
+  return { segments: front, dots: dots.filter(seen), guides: [...(snap?.from ?? []).flatMap((p) => [p, snap!.at]), ...(snap?.ref ?? [])], mark: snap ? { at: snap.at, kind: snap.kind, ...(snap.tag ? { tag: snap.tag } : {}) } : null };
 }

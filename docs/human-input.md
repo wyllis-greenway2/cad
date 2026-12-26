@@ -15057,3 +15057,8 @@ After trying Sculpt (`dec_sculpt`, `q_organic_shapes`).
 Answering "Should I merge this into `claude/exciting-ptolemy-rdfums`?" (Sculpt in the app's own view, one face at a time, `dec_sculpt`, `q_organic_shapes`; it had not been run).
 
 > Merge into main line
+
+## in_3570 — 2026-12-26 — rejection
+(of the Part cutter as built)
+
+> you can't drag the dots of what you draw, and your draw lines do not snap, see sketching for insight into how snapping should work

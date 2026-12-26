@@ -250,11 +250,12 @@ const CAMERA = new Set<Intent["type"]>(["orbit", "dragEnd", "pan", "walk", "swiv
 /** Everything that comes in while the screen is open: nothing of the model is picked or changed from here. */
 export function whileSplitting(s: AppState, i: Intent, env: Env, reduce: (s: AppState, i: Intent, env: Env) => AppState): AppState {
   const sp = s.splitScreen!;
+  const r = recordOf(s, sp.id);
+  // (the drawing is asked first: a drag that began on a dot moves it, where the camera took every drag)
+  if (r && drawn(r) && !sp.step) { const next = drawing(s, sp, r, i, env); if (next) return next; }
   if (CAMERA.has(i.type)) { const next = reduce({ ...s, splitScreen: null, session: sp.view }, i, env); return { ...next, session: s.session, splitScreen: { ...sp, view: next.session } }; }
   if (i.type === "fitAll" || i.type === "home" || i.type === "resetView") return lookAt(s, env.now);
-  const r = recordOf(s, sp.id);
   if (sp.pen && (i.type === "undo" || (i.type === "runAction" && i.id === "undo"))) return r ? doSplitScreen(s, { type: "splitScreen", do: "removeLast" }, env) : s;
-  if (r && drawn(r) && !sp.step) { const next = drawing(s, sp, r, i, env); if (next) return next; }
   if (i.type === "undo" || i.type === "redo" || (i.type === "runAction" && (i.id === "undo" || i.id === "redo"))) {
     const which = i.type === "runAction" ? (i.id as "undo" | "redo") : i.type;
     if (!splitCanStep(s)[which]) return s;
@@ -441,7 +442,7 @@ export function doSplitScreen(s: AppState, i: Extract<Intent, { type: "splitScre
 }
 
 export interface SplitPanel { max: string; slices: boolean; draw: boolean; lines: number; pen: number; axis: number; n: number; core: string; counts: [number, number, number]; keys: boolean; dia: string; depth: string; clearance: string; cut: boolean; pieces: number; dowels: number; error: string | null }
-export interface SplitShape { key: string; colour: number; points: Vec3[]; grip: Vec3 | null; /** drawn cuts: lines on the surface (pairs of points), the points put down, and where the next would go */ segments?: Vec3[]; dots?: Vec3[]; mark?: { at: Vec3; snapped: boolean } | null; guides?: Vec3[] }
+export interface SplitShape { key: string; colour: number; points: Vec3[]; grip: Vec3 | null; /** drawn cuts: lines on the surface (pairs of points), the points put down, and where the next would go */ segments?: Vec3[]; dots?: Vec3[]; mark?: { at: Vec3; kind: string; tag?: string } | null; guides?: Vec3[] }
 const overs = new WeakMap<object, number>();
 /** Said of drawn pieces too big to go in the largest size; the planes and slices are never let get there. */
 function tooBig(sp: SplitScreen, r: SplitRecord, pieces: readonly { bbox?: { min: readonly number[]; max: readonly number[] } }[]): string | null {
