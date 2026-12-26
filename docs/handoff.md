@@ -11826,3 +11826,7 @@ Built the first Connect slice, a lip on two rim faces (`dec_connect_tool`): `int
 ## Handoff 3264 — 2026-12-26
 
 `in_3715` (`dec_smooth_cage`): Smooth cage built (`math/cage.ts`, `interaction/cage.ts`, `cage` op in `interpreter.mjs`), Sculpt renamed Detail mesh. **Run:** typecheck, check_docs, check_i18n, check_words, check_layers. **Not run or opened:** no cage has been made in the app; the kernel's surface and sewing are untried.
+
+## Handoff 3265 — 2026-12-26
+
+Connect was missing from the Fabricate ring: a merge in the session that built it kept the other side of that line. Put back (`control/pointer.ts`). **Run:** typecheck, check_docs. **Not run:** no tests.
