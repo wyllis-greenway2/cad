@@ -96,3 +96,10 @@ background contrast, lens, exposure and focus held fixed, and whether the camera
 **Recipes to try (numbers are starting guesses):** flat part, one photo straight on, lit from behind if possible; relief, camera still,
 low light from 8 to 12 directions, plus one or two angled photos to fix the depth; solid, circle it at 2 or 3 heights in still light.
 
+## Capture with a bare phone (`in_3630`; the AI's answer, not decided)
+
+Require no equipment; anything extra only improves. The person taps the object; what moves as one with the tap belongs to it. A table is
+asked for, not required (it gives a ground plane and up). Each pixel is object, not object or **hidden** (a hand): hidden says nothing.
+A sheet of paper or a typed size gives scale. A light that follows the camera is consistent but nearly shadowless: poor for relief, so
+the torch is off by default; window light from the side helps. The screen as a light in the dark is dropped.
+

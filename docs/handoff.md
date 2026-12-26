@@ -11576,3 +11576,7 @@ The file doctor's button and offer on mesh bodies up to 12,000 triangles (`in_36
 
 `in_3629`: scanner foundations and capture brainstormed, noted in `q_photo_to_cad` (unreviewed). No code changed. Next: the human's photos of a panel under a moving light, or the scored test set. Run: `check_docs` only.
 
+## Handoff 3184 — 2026-12-26
+
+`in_3630`: capture without equipment brainstormed, noted in `q_photo_to_cad` (unreviewed). No code changed. Run: `check_docs` only.
+
