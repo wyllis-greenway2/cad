@@ -16,6 +16,7 @@ import numpy as np
 import pycolmap
 
 HERE = Path(__file__).resolve().parent
+VIDEO = 40  # more frames than this come from a video, in the order they were taken
 POINTS_SHOWN = 30000
 
 
@@ -109,8 +110,16 @@ def main(scan):
     pycolmap.extract_features(database, scan, image_names=names, camera_mode=pycolmap.CameraMode.SINGLE,
                               extraction_options=extraction, device=pycolmap.Device.cpu)
 
-    step("Matching every frame with every other (the slow part)")
-    pycolmap.match_exhaustive(database, device=pycolmap.Device.cpu)
+    if len(names) > VIDEO:
+        # A video: each frame is compared only with the ones near it in time. Comparing all with all lets one side of a thing
+        # be taken for another where its pattern repeats round it, and takes far longer.
+        step("Matching each frame with its neighbours (the slow part)")
+        near = pycolmap.SequentialPairingOptions()
+        near.overlap, near.quadratic_overlap = 10, False
+        pycolmap.match_sequential(database, pairing_options=near, device=pycolmap.Device.cpu)
+    else:
+        step("Matching every frame with every other (the slow part)")
+        pycolmap.match_exhaustive(database, device=pycolmap.Device.cpu)
 
     step("Working out where the camera was")
     (out / "model").mkdir()

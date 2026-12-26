@@ -22,3 +22,7 @@ outlines; `solid.stl` comes out closed, about 8000 triangles, and Scan part adds
 perfect and give a recognizable mug with its handle (21 placed, about 2 minutes on 4 cores). Hollows stay filled, sides never photographed
 stay too big. **Untried:** the button in the app, other objects, an object with a busy background beside it.
 
+**Learned (a 12 s video going right round the mug, 100 frames).** Matching every frame with every other placed only 54: the pattern that
+repeats round the mug let the far side be taken for the near side, and the mapper split into pieces. A video now compares each frame with its
+ten neighbours only (**not yet run on that video**). The carving also took away whatever a picture cut off at its edge; it no longer does.
+
