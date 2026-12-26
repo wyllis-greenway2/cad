@@ -15366,3 +15366,8 @@ Ease of use of scanning: no special equipment, finding the object, hands in the 
 (to: try the doctor in the app, run a testing session for the mesh and import tests, then look at the high-quality exports refused at import)
 
 > yes, try it in the app and run the tests, but only run targeted tests, our full unit test takes forever, then do 3
+
+## in_3632 — 2026-12-26 — directive
+The scan capture routine, large videos, and where the processing runs (`q_photo_to_cad`).
+
+> So maybe we should do the best we can in any situation, but we prompt that to get the best scan, they need a hard flat surface, they need to video all around the object fully, rotate the object a little, then video around fully again a couple times so that they get stable rounds at different lighting angles from ambient light? Also I imagine some of these videos could get very very large, what do we do about speed ? should we process it directly on the phone and only extract what is useful in order to avoid a massive upload? Or maybe if this is a special tool we dont want people to be able to pirate then we have the server do the processing and just upload a giant video, or maybe both, have a tool that strips out only what it things is useful to send to the server, then they can only steal the stripping tool not the actual modeling tool?

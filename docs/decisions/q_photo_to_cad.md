@@ -103,3 +103,10 @@ asked for, not required (it gives a ground plane and up). Each pixel is object, 
 A sheet of paper or a typed size gives scale. A light that follows the camera is consistent but nearly shadowless: poor for relief, so
 the torch is off by default; window light from the side helps. The screen as a light in the dark is dropped.
 
+## Capture routine and where it runs (`in_3632`; the AI's answer, not decided)
+
+Best effort on anything; ask for the best: a hard flat table, full loops at two or three heights, the object turned between loops
+**together with the paper under it** (the camera track stays tied to the object while the light on it changes). The phone picks a
+hundred or two sharp, well-spread frames and sends those; the server builds the model, as `dec_routes_server_side` does for routes. The
+phone keeps the video, so the server can ask for more. Ambient light turned a few times is weak for fine relief.
+
