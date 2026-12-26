@@ -6904,7 +6904,6 @@ export const ID: Record<string, string> = {
   "Whole picture": "Seluruh gambar",
   "Drag a box on the picture.": "Seret kotak pada gambar.",
   "No shapes were found. Try another darkness.": "Tidak ada bentuk ditemukan. Coba kegelapan lain.",
-  "‹ Groups": "‹ Grup",
   "Bands": "Pita",
   "Bring in as": "Masukkan sebagai",
   "Carve face": "Ukir muka",
@@ -6982,4 +6981,5 @@ export const ID: Record<string, string> = {
   "this face is sculpted: a face takes one sculpting and no carving after it": "muka ini sudah dipahat: satu muka menerima satu pahatan dan tanpa ukiran sesudahnya",
   "the sculpted face in this step is damaged": "muka pahatan di langkah ini rusak",
   "a face is sculpted on an exact body": "muka dipahat pada benda eksak",
+  "Choose a group": "Pilih grup",
 };

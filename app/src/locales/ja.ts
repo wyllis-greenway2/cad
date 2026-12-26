@@ -6904,7 +6904,6 @@ export const JA: Record<string, string> = {
   "Whole picture": "画像全体",
   "Drag a box on the picture.": "画像上をドラッグして枠を描いてください。",
   "No shapes were found. Try another darkness.": "図形が見つかりません。濃さを変えてお試しください。",
-  "‹ Groups": "‹ グループ",
   "Bands": "帯",
   "Bring in as": "取り込み形式",
   "Carve face": "面を彫る",
@@ -6982,4 +6981,5 @@ export const JA: Record<string, string> = {
   "this face is sculpted: a face takes one sculpting and no carving after it": "この面はスカルプト済みです。1 つの面にはスカルプト 1 回まで、その後の彫刻はできません",
   "the sculpted face in this step is damaged": "この手順のスカルプト面が壊れています",
   "a face is sculpted on an exact body": "面のスカルプトは正確なボディで行います",
+  "Choose a group": "グループを選択",
 };

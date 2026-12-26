@@ -6904,7 +6904,6 @@ export const NL: Record<string, string> = {
   "Whole picture": "Hele afbeelding",
   "Drag a box on the picture.": "Sleep een kader op de afbeelding.",
   "No shapes were found. Try another darkness.": "Geen vormen gevonden. Probeer een andere donkerte.",
-  "‹ Groups": "‹ Groepen",
   "Bands": "Banden",
   "Bring in as": "Binnenhalen als",
   "Carve face": "Vlak bewerken",
@@ -6982,4 +6981,5 @@ export const NL: Record<string, string> = {
   "this face is sculpted: a face takes one sculpting and no carving after it": "dit vlak is geboetseerd: een vlak krijgt één boetseerbewerking en daarna geen kerfpatroon",
   "the sculpted face in this step is damaged": "het geboetseerde vlak in deze stap is beschadigd",
   "a face is sculpted on an exact body": "een vlak wordt op een exact lichaam geboetseerd",
+  "Choose a group": "Kies een groep",
 };

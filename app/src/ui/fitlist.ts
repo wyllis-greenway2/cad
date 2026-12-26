@@ -1,4 +1,4 @@
-// The list of the surface clearances (`dec_clearance_tool`): the groups; inside one, its surfaces and a drop down of clearances. Rows as the History list's, the last one a dashed socket that makes a new one.
+// The list of the surface clearances (`dec_clearance_tool`): a drop down of groups; under it the chosen group's surfaces and a drop down of clearances. Rows as the History list's, the last one a dashed socket that makes a new one.
 // It only draws and says what was pressed; what a press does is `interaction/fits.ts`.
 import { COARSE, WINDOW_ROW, ROW_HOVER, ROW_LIT, ROW_ICONS, squareButton, pillShape, squareHover, fieldCss } from "./look.ts";
 import { textButton } from "./look.ts";
@@ -23,7 +23,7 @@ export interface FitData {
 export interface FitListHandlers { fit(op: string, name?: string): void; row(id: string, act: "select" | "remove"): void; rename(id: string, name: string): void; param(name: string, expr: string): void }
 
 /** the drop down that is open, kept over the panel being drawn again; a press anywhere else shuts it */
-let opened: "clearances" | null = null;
+let opened: "groups" | "clearances" | null = null;
 let watching = false;
 function watch(): void {
   if (watching) return;
@@ -35,7 +35,7 @@ function shut(): void {
   document.querySelectorAll<HTMLElement>("[data-fitlist]").forEach((el) => (el.style.display = "none"));
 }
 /** A drop down: the box that says what is chosen, and the list it opens under it. */
-function dropdown(key: "clearances", face: readonly HTMLElement[], rows: HTMLDivElement): HTMLDivElement {
+function dropdown(key: "groups" | "clearances", face: readonly HTMLElement[], rows: HTMLDivElement): HTMLDivElement {
   const wrap = document.createElement("div");
   wrap.dataset.fitdrop = key;
   wrap.style.cssText = `display:flex;flex-direction:column;gap:${SPACE.tight}`;
@@ -149,35 +149,28 @@ function memberRows(fit: FitData, h: FitListHandlers): HTMLElement[] {
     row.append(nameOf(m.label, null), trash(() => h.fit("removeMember", m.key)));
     el.appendChild(row);
   }
-  const add = socket(fit.adding ? "Click a surface to add" : "+ Add surface", () => h.fit("addMember"));
+  const add = squareButton(document.createElement("div"), { state: fit.adding ? "chosen" : "plain", height: CONTROL.small }, `display:flex;flex:none;margin:${SPACE.hair} 0 0;cursor:pointer`);
+  add.textContent = fit.adding ? "Click a surface to add" : "+ Add surface";
+  add.addEventListener("click", () => h.fit("addMember"));
   el.appendChild(add);
   return [el];
 }
 
 type Choose = (press: () => void) => () => void;
 
-/** the root: every group, and the socket that makes another */
+/** every group, and the socket that makes another */
 function groupList(fit: FitData, h: FitListHandlers, choose: Choose): HTMLDivElement {
   const groups = list("groups");
   for (const g of fit.groupRows) {
     const id = `fitg:${g.name}`;
     const press = choose(() => h.row(id, "select"));
-    const row = rowOf(false, press);
+    const row = rowOf(g.active, press);
     row.title = t("Faces: {0}", g.faces);
     row.append(nameOf(g.name, (to) => h.rename(id, to), press), trash(() => h.row(id, "remove")));
     groups.appendChild(row);
   }
   groups.appendChild(socket("+ New group", choose(() => h.fit("newGroup"))));
   return groups;
-}
-/** the top of a group: the way back to the list, and the group's name (renamed like a row's) */
-function groupHead(name: string, h: FitListHandlers): HTMLDivElement {
-  const head = document.createElement("div");
-  head.style.cssText = `display:flex;align-items:center;gap:${SPACE.close}`;
-  const title = nameOf(name, (to) => h.rename(`fitg:${name}`, to), () => {});
-  title.style.fontWeight = String(WEIGHT.strong);
-  head.append(textButton("‹ Groups", { click: () => h.fit("back") }), title);
-  return head;
 }
 /** the clearance of the group, as a drop down of those there are */
 function clearanceDrop(fit: FitData, h: FitListHandlers, choose: Choose): HTMLDivElement {
@@ -212,9 +205,9 @@ export function fitLists(fit: FitData, h: FitListHandlers): HTMLDivElement {
   // a press on a row chooses it and shuts the list
   const choose = (press: () => void) => (): void => { shut(); press(); };
   const group = fit.groupRows.find((g) => g.active);
-  // two levels: the groups, and in one of them its surfaces and its clearance
-  if (!group) box.append(groupList(fit, h, choose));
-  else box.append(groupHead(group.name, h), ...memberRows(fit, h), sectionTitle("Clearance"), clearanceDrop(fit, h, choose));
+  // the group is chosen from its drop down; under it, that group's surfaces and clearance
+  box.append(dropdown("groups", [nameOf(group?.name ?? "Choose a group", null)], groupList(fit, h, choose)));
+  if (group) box.append(...memberRows(fit, h), sectionTitle("Clearance"), clearanceDrop(fit, h, choose));
   for (const l of fit.lines) {
     const line = document.createElement("div");
     line.style.cssText = `display:flex;gap:${SPACE.row};font-size:${TEXT_SIZE.note}`;

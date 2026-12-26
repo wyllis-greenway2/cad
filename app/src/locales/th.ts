@@ -6904,7 +6904,6 @@ export const TH: Record<string, string> = {
   "Whole picture": "ทั้งภาพ",
   "Drag a box on the picture.": "ลากกรอบบนภาพ",
   "No shapes were found. Try another darkness.": "ไม่พบรูปทรง ลองความเข้มอื่น",
-  "‹ Groups": "‹ กลุ่ม",
   "Bands": "แถบ",
   "Bring in as": "นำเข้าเป็น",
   "Carve face": "แกะสลักผิวหน้า",
@@ -6982,4 +6981,5 @@ export const TH: Record<string, string> = {
   "this face is sculpted: a face takes one sculpting and no carving after it": "หน้านี้ปั้นแล้ว: หน้าหนึ่งปั้นได้ครั้งเดียว และแกะลายต่อไม่ได้",
   "the sculpted face in this step is damaged": "หน้าที่ปั้นในขั้นนี้เสียหาย",
   "a face is sculpted on an exact body": "การปั้นหน้าทำบนชิ้นงานแบบแม่นตรง",
+  "Choose a group": "เลือกกลุ่ม",
 };

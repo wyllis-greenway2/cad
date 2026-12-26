@@ -6904,7 +6904,6 @@ export const KO: Record<string, string> = {
   "Whole picture": "전체 그림",
   "Drag a box on the picture.": "그림 위를 끌어 상자를 그리세요.",
   "No shapes were found. Try another darkness.": "도형을 찾지 못했습니다. 어둡기를 바꿔 보세요.",
-  "‹ Groups": "‹ 그룹",
   "Bands": "띠",
   "Bring in as": "가져오기 형식",
   "Carve face": "면 조각하기",
@@ -6982,4 +6981,5 @@ export const KO: Record<string, string> = {
   "this face is sculpted: a face takes one sculpting and no carving after it": "이 면은 스컬프트되었습니다. 면 하나에는 스컬프트 한 번만 되고 그 뒤에 조각은 안 됩니다",
   "the sculpted face in this step is damaged": "이 단계의 스컬프트 면이 손상되었습니다",
   "a face is sculpted on an exact body": "면 스컬프트는 정확한 바디에서 합니다",
+  "Choose a group": "그룹 선택",
 };

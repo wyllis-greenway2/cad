@@ -6904,7 +6904,6 @@ export const TR: Record<string, string> = {
   "Whole picture": "Tüm resim",
   "Drag a box on the picture.": "Resmin üzerinde bir kutu sürükleyin.",
   "No shapes were found. Try another darkness.": "Şekil bulunamadı. Başka bir koyuluk deneyin.",
-  "‹ Groups": "‹ Gruplar",
   "Bands": "Şeritler",
   "Bring in as": "Şu olarak al",
   "Carve face": "Yüzeyi oy",
@@ -6982,4 +6981,5 @@ export const TR: Record<string, string> = {
   "this face is sculpted: a face takes one sculpting and no carving after it": "bu yüz şekillendirilmiş: bir yüze tek şekillendirme yapılır, ardından oyma yapılmaz",
   "the sculpted face in this step is damaged": "bu adımdaki şekillendirilmiş yüz bozuk",
   "a face is sculpted on an exact body": "yüz, kesin bir gövdede şekillendirilir",
+  "Choose a group": "Bir grup seçin",
 };

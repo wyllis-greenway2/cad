@@ -6904,7 +6904,6 @@ export const VI: Record<string, string> = {
   "Whole picture": "Cả ảnh",
   "Drag a box on the picture.": "Kéo một khung trên ảnh.",
   "No shapes were found. Try another darkness.": "Không tìm thấy hình nào. Hãy thử độ tối khác.",
-  "‹ Groups": "‹ Nhóm",
   "Bands": "Dải",
   "Bring in as": "Nhập dưới dạng",
   "Carve face": "Khắc mặt",
@@ -6982,4 +6981,5 @@ export const VI: Record<string, string> = {
   "this face is sculpted: a face takes one sculpting and no carving after it": "mặt này đã điêu khắc: mỗi mặt nhận một lần điêu khắc và không chạm khắc sau đó",
   "the sculpted face in this step is damaged": "mặt điêu khắc ở bước này bị hỏng",
   "a face is sculpted on an exact body": "mặt được điêu khắc trên vật thể chính xác",
+  "Choose a group": "Chọn một nhóm",
 };

@@ -6904,7 +6904,6 @@ export const FR: Record<string, string> = {
   "Whole picture": "Image entière",
   "Drag a box on the picture.": "Tracez un cadre sur l'image.",
   "No shapes were found. Try another darkness.": "Aucune forme trouvée. Essayez une autre noirceur.",
-  "‹ Groups": "‹ Groupes",
   "Bands": "Bandes",
   "Bring in as": "Importer comme",
   "Carve face": "Sculpter la face",
@@ -6982,4 +6981,5 @@ export const FR: Record<string, string> = {
   "this face is sculpted: a face takes one sculpting and no carving after it": "cette face est sculptée : une face reçoit une seule sculpture et aucune gravure après",
   "the sculpted face in this step is damaged": "la face sculptée de cette étape est abîmée",
   "a face is sculpted on an exact body": "une face se sculpte sur un corps exact",
+  "Choose a group": "Choisir un groupe",
 };

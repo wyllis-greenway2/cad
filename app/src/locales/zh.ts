@@ -6904,7 +6904,6 @@ export const ZH: Record<string, string> = {
   "Whole picture": "整张图片",
   "Drag a box on the picture.": "在图片上拖出一个方框。",
   "No shapes were found. Try another darkness.": "未找到形状。请换一个深浅值。",
-  "‹ Groups": "‹ 分组",
   "Bands": "横带",
   "Bring in as": "导入为",
   "Carve face": "雕刻面",
@@ -6982,4 +6981,5 @@ export const ZH: Record<string, string> = {
   "this face is sculpted: a face takes one sculpting and no carving after it": "此面已雕塑：一个面只接受一次雕塑，之后不能再雕刻图案",
   "the sculpted face in this step is damaged": "此步骤中的雕塑面已损坏",
   "a face is sculpted on an exact body": "面雕塑需在精确实体上进行",
+  "Choose a group": "选择分组",
 };

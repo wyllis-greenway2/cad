@@ -6904,7 +6904,6 @@ export const HI: Record<string, string> = {
   "Whole picture": "पूरा चित्र",
   "Drag a box on the picture.": "चित्र पर खींचकर एक बॉक्स बनाएँ।",
   "No shapes were found. Try another darkness.": "कोई आकृति नहीं मिली। दूसरा गहरापन आज़माएँ।",
-  "‹ Groups": "‹ समूह",
   "Bands": "पट्टियाँ",
   "Bring in as": "इस रूप में लाएँ",
   "Carve face": "सतह पर नक्काशी",
@@ -6982,4 +6981,5 @@ export const HI: Record<string, string> = {
   "this face is sculpted: a face takes one sculpting and no carving after it": "यह फलक गढ़ा जा चुका है: एक फलक पर एक ही गढ़ाई, और उसके बाद नक्काशी नहीं",
   "the sculpted face in this step is damaged": "इस चरण का गढ़ा फलक खराब है",
   "a face is sculpted on an exact body": "फलक सटीक बॉडी पर गढ़ा जाता है",
+  "Choose a group": "एक समूह चुनें",
 };

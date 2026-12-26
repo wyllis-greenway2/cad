@@ -6904,7 +6904,6 @@ export const BN: Record<string, string> = {
   "Whole picture": "পুরো ছবি",
   "Drag a box on the picture.": "ছবির ওপর টেনে একটি বাক্স আঁকুন।",
   "No shapes were found. Try another darkness.": "কোনো আকৃতি পাওয়া যায়নি। অন্য গাঢ়তা দিয়ে চেষ্টা করুন।",
-  "‹ Groups": "‹ গ্রুপ",
   "Bands": "পট্টি",
   "Bring in as": "যেভাবে আনা হবে",
   "Carve face": "পৃষ্ঠে খোদাই",
@@ -6982,4 +6981,5 @@ export const BN: Record<string, string> = {
   "this face is sculpted: a face takes one sculpting and no carving after it": "এই তলটি গড়া হয়েছে: একটি তলে একবারই গড়া যায়, পরে খোদাই নয়",
   "the sculpted face in this step is damaged": "এই ধাপের গড়া তলটি নষ্ট",
   "a face is sculpted on an exact body": "তল গড়া হয় নিখুঁত বডিতে",
+  "Choose a group": "একটি গ্রুপ বেছে নিন",
 };

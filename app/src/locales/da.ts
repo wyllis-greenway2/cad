@@ -6904,7 +6904,6 @@ export const DA: Record<string, string> = {
   "Whole picture": "Hele billedet",
   "Drag a box on the picture.": "Træk en ramme på billedet.",
   "No shapes were found. Try another darkness.": "Ingen former fundet. Prøv en anden mørkhed.",
-  "‹ Groups": "‹ Grupper",
   "Bands": "Bånd",
   "Bring in as": "Hent ind som",
   "Carve face": "Udskær flade",
@@ -6982,4 +6981,5 @@ export const DA: Record<string, string> = {
   "this face is sculpted: a face takes one sculpting and no carving after it": "fladen er formet: en flade får én formning og ingen udskæring bagefter",
   "the sculpted face in this step is damaged": "den formede flade i dette trin er beskadiget",
   "a face is sculpted on an exact body": "en flade formes på et eksakt legeme",
+  "Choose a group": "Vælg en gruppe",
 };

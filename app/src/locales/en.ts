@@ -6904,7 +6904,6 @@ export const EN: readonly string[] = [
   "Whole picture",
   "Drag a box on the picture.",
   "No shapes were found. Try another darkness.",
-  "‹ Groups",
   "Bands",
   "Bring in as",
   "Carve face",
@@ -6982,4 +6981,5 @@ export const EN: readonly string[] = [
   "this face is sculpted: a face takes one sculpting and no carving after it",
   "the sculpted face in this step is damaged",
   "a face is sculpted on an exact body",
+  "Choose a group",
 ];

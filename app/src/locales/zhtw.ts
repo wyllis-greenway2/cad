@@ -6904,7 +6904,6 @@ export const ZHTW: Record<string, string> = {
   "Whole picture": "整張圖片",
   "Drag a box on the picture.": "在圖片上拖出一個方框。",
   "No shapes were found. Try another darkness.": "找不到形狀。請換一個深淺值。",
-  "‹ Groups": "‹ 群組",
   "Bands": "橫帶",
   "Bring in as": "匯入為",
   "Carve face": "雕刻面",
@@ -6982,4 +6981,5 @@ export const ZHTW: Record<string, string> = {
   "this face is sculpted: a face takes one sculpting and no carving after it": "此面已雕塑：一個面只接受一次雕塑，之後不能再雕刻圖案",
   "the sculpted face in this step is damaged": "此步驟中的雕塑面已損毀",
   "a face is sculpted on an exact body": "面雕塑需在精確實體上進行",
+  "Choose a group": "選擇群組",
 };

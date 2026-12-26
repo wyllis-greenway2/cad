@@ -6904,7 +6904,6 @@ export const DE: Record<string, string> = {
   "Whole picture": "Ganzes Bild",
   "Drag a box on the picture.": "Einen Rahmen auf dem Bild ziehen.",
   "No shapes were found. Try another darkness.": "Keine Formen gefunden. Andere Dunkelheit versuchen.",
-  "‹ Groups": "‹ Gruppen",
   "Bands": "Bänder",
   "Bring in as": "Einfügen als",
   "Carve face": "Fläche schnitzen",
@@ -6982,4 +6981,5 @@ export const DE: Record<string, string> = {
   "this face is sculpted: a face takes one sculpting and no carving after it": "diese Fläche ist modelliert: eine Fläche trägt eine Modellierung und danach kein Schnitzmuster",
   "the sculpted face in this step is damaged": "die modellierte Fläche in diesem Schritt ist beschädigt",
   "a face is sculpted on an exact body": "eine Fläche wird an einem exakten Körper modelliert",
+  "Choose a group": "Gruppe wählen",
 };

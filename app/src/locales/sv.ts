@@ -6904,7 +6904,6 @@ export const SV: Record<string, string> = {
   "Whole picture": "Hela bilden",
   "Drag a box on the picture.": "Dra en ruta på bilden.",
   "No shapes were found. Try another darkness.": "Inga former hittades. Prova en annan mörkhet.",
-  "‹ Groups": "‹ Grupper",
   "Bands": "Band",
   "Bring in as": "Ta in som",
   "Carve face": "Snida yta",
@@ -6982,4 +6981,5 @@ export const SV: Record<string, string> = {
   "this face is sculpted: a face takes one sculpting and no carving after it": "ytan är skulpterad: en yta får en skulptering och ingen ristning efteråt",
   "the sculpted face in this step is damaged": "den skulpterade ytan i detta steg är skadad",
   "a face is sculpted on an exact body": "en yta skulpteras på en exakt kropp",
+  "Choose a group": "Välj en grupp",
 };

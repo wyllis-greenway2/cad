@@ -8,7 +8,7 @@ import type { AppState } from "./control/state.ts";
 import type { Gizmo } from "./gizmo.ts";
 import { adjusted } from "./fitmesh.ts";
 import { builtBodies, clearanceOf } from "./fits.ts";
-import { sizeShown, valueOf, type Op } from "./operations.ts";
+import { autoOp, sizeShown, valueOf, type Op } from "./operations.ts";
 import { scene as sceneOf } from "./session.ts";
 
 interface Mesh { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array }
@@ -209,4 +209,24 @@ export function asideOf(at: Vec3, n: Vec3, face: readonly number[], page: (p: Ve
     if (gone > far) { far = gone; best = on!; }
   }
   return best;
+}
+
+/**
+ * In the clearance tool: the picked face the arrow is on, with its size as it is and with its clearance (in mm), and where the two are. `scene`: with the pull under way; `gizmo`: the tool's arrow, which
+ * stands on the clearance surface. Null with no clearance on it, or a face with no size.
+ */
+export function toolSizes(scene: Scene, selection: readonly Ref[], gizmo: Gizmo | null): { reference: Vec3; clearance: Vec3; original: number; size: number; face: readonly number[] } | null {
+  const ref = selection.find((r) => { const p = scene.parts[r]; return p?.kind === "plane" && p.origin === "body"; });
+  const face = ref && scene.parts[ref];
+  const amount = face && face.kind === "plane" ? clearanceOf(scene, face) : 0;
+  const [from, to] = gizmo?.handles[0]?.points ?? [];
+  if (!ref || !amount || !from || !to) return null;
+  const op = autoOp(scene, [ref]);
+  if (op?.kind !== "pushpull") return null;
+  const original = sizeShown({ ...op, typed: "" }), size = sizeShown({ ...op, value: (valueOf(op) ?? 0) + amount, typed: "" });
+  if (original === null || size === null) return null;
+  const length = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]) || 1;
+  const reference = [0, 1, 2].map((i) => from[i]! - ((to[i]! - from[i]!) / length) * amount) as unknown as Vec3;
+  const drawn = sceneWithClearances(scene).parts[ref];
+  return { reference, clearance: from, original, size, face: drawn?.kind === "plane" ? drawn.mesh ?? [] : [] };
 }

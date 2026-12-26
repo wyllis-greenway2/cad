@@ -6904,7 +6904,6 @@ export const CS: Record<string, string> = {
   "Whole picture": "Celý obrázek",
   "Drag a box on the picture.": "Tažením vyznačte na obrázku rámeček.",
   "No shapes were found. Try another darkness.": "Nebyly nalezeny žádné tvary. Zkuste jinou tmavost.",
-  "‹ Groups": "‹ Skupiny",
   "Bands": "Pásy",
   "Bring in as": "Načíst jako",
   "Carve face": "Vyřezat plochu",
@@ -6982,4 +6981,5 @@ export const CS: Record<string, string> = {
   "this face is sculpted: a face takes one sculpting and no carving after it": "tato plocha je tvarovaná: plocha snese jedno tvarování a po něm žádné vyřezávání",
   "the sculpted face in this step is damaged": "tvarovaná plocha v tomto kroku je poškozená",
   "a face is sculpted on an exact body": "plocha se tvaruje na přesném tělese",
+  "Choose a group": "Vyberte skupinu",
 };

@@ -209,7 +209,7 @@ const chipHandlers = {
 const gearBox = createGearBox(document.body, chipHandlers); // (the gear tool's numbers: a labelled panel that stands still, `in_685`)
 const chips: ReturnType<typeof createChip>[] = []; // one value bubble, or several (a linear repeat has one on each axis)
 const chipAt = (i: number) => (chips[i] ??= createChip(document.body, chipHandlers));
-const fitBubbles = createFitBubbles(document.body, () => dispatch({ type: "runAction", id: "fit:tool" }));
+const fitBubbles = createFitBubbles(document.body, () => { if (state.panel !== "fits") dispatch({ type: "runAction", id: "fit:tool" }); });
 const bubbles = createBubbles(document.body, {
   longPress: (x, y) => dispatch({ type: "menu", x, y, touch: true }),
   focus: (id) => dispatch({ type: "relation", act: "focus", id }),
@@ -3328,7 +3328,7 @@ function drawFrame(now: number) {
       const spot = mk ? asideOf(mk.clearance, out as unknown as Vec3, mk.face, onPage) : null;
       const moved = mk && spot ? spot.map((x, i) => x - mk.clearance[i]!) : [];
       const a = mk && onPage(mk.reference.map((x, i) => x + moved[i]!) as unknown as Vec3), b = spot && onPage(spot), c = mk && onPage(mk.reference.map((x, i) => x + moved[i]! + out[i]! / l) as unknown as Vec3);
-      fitBubbles.update(a && b && c ? { ...fitArrow(a, b, c), value: mk!.value } : null, chips[0]?.rect() ?? null);
+      fitBubbles.update(a && b && c ? { ...fitArrow(a, b, c), value: mk!.value, ...(mk!.original ? { original: mk!.original } : {}) } : null, chips[0]?.rect() ?? null);
     }
     modeSwitch.update(f.modeSwitch, corner && Number.isFinite(corner[0]) ? corner : null, chips.flatMap((c) => c.rect() ?? [])); // (after the bubbles: it keeps off them, `in_231`)
     const learnNote = learn.notice(), hiddenNote = learn.hiddenNote();

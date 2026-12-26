@@ -15062,3 +15062,8 @@ Answering "Should I merge this into `claude/exciting-ptolemy-rdfums`?" (Sculpt i
 (of the Part cutter as built)
 
 > you can't drag the dots of what you draw, and your draw lines do not snap, see sketching for insight into how snapping should work
+
+## in_3571 — 2026-12-26 — directive
+Surface clearance: a drop-down for the group; only its surfaces shown; both sizes on a selected face also with the tool open; a squarer Add surface button.
+
+> The group selector should still be a drop down, also when you select a group it should only show surfaces for that group. If I make two holes, and assign one to each group, then put one of them in another group, then the group that has no surfaces left still shows all the surfaces highlighted. Also it should show the original and clearance size whenever selected even if the clearance tool is open, right now it stops showing the clearance value when the tool is open. Can we have the add surface button use the squarish style we have.

@@ -6904,7 +6904,6 @@ export const FI: Record<string, string> = {
   "Whole picture": "Koko kuva",
   "Drag a box on the picture.": "Vedä kehys kuvan päälle.",
   "No shapes were found. Try another darkness.": "Muotoja ei löytynyt. Kokeile toista tummuutta.",
-  "‹ Groups": "‹ Ryhmät",
   "Bands": "Vyöt",
   "Bring in as": "Tuo muodossa",
   "Carve face": "Kaiverra pinta",
@@ -6982,4 +6981,5 @@ export const FI: Record<string, string> = {
   "this face is sculpted: a face takes one sculpting and no carving after it": "tämä pinta on muovattu: pintaan tulee yksi muovailu eikä kaiverrusta sen jälkeen",
   "the sculpted face in this step is damaged": "tämän vaiheen muovattu pinta on vaurioitunut",
   "a face is sculpted on an exact body": "pinta muovataan tarkkaan kappaleeseen",
+  "Choose a group": "Valitse ryhmä",
 };

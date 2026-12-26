@@ -100,7 +100,6 @@ export function fitAct(scene: Scene, state0: FitState, op: string, name = ""): F
     const lit = Object.values(scene.parts).filter(isFace).filter((p) => namesOf(p).some((n) => g.faces.includes(n))).map((p) => p.ref);
     return { command: null, state: { ...rest, typed: undefined, group: name, click: { ...initialClick(), selection: lit } } };
   }
-  if (op === "back") { const { adding: _, ...rest } = state; return { command: null, state: { ...rest, typed: undefined, group: null, click: initialClick() } }; } // (to the list of groups)
   if (op === "newGroup") { // the picked surfaces that are in no group begin it; those of another group stay there
     const g = newGroup(fits);
     const free = faces.filter((p) => !groupOf(fits, ...namesOf(p)));
@@ -214,7 +213,7 @@ export function fitGhosts(scene: Scene, selection: readonly Ref[], state: FitSta
   const fits = scene.fits;
   if (!fits) return null;
   const chosen = state ? state.click.selection : selection;
-  const key = `${chosen.join("|")}#${state ? "open" : "closed"}`;
+  const key = `${chosen.join("|")}#${state ? `open:${state.group}` : "closed"}`; // (the group too: an empty group has nothing picked, and showed what was kept for the one before)
   if (ghostsKept && ghostsKept.scene === scene && ghostsKept.key === key) return ghostsKept.ghosts;
   const shown = new Set(state ? (state.group ? [state.group] : fits.groups.map((g) => g.name)) /* (in the tool: the group at hand, or all of them with none chosen) */ : [...bodyFaces(scene, chosen), ...bodyFaces(from, chosen)].flatMap((f) => groupOf(fits, ...namesOf(f))?.name ?? []));
   const lit = new Set(chosen);

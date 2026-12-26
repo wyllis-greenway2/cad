@@ -2,7 +2,7 @@
 // (the big axes or the compass, which plane's grid, whether badges give way to a tool or operation) are made here, so the UI only draws.
 import { cutting, cutterInk } from "./control/cutter.ts";
 import { liveLength } from "../shared/units.ts";
-import { faceWithClearance, meshWithClearances, sceneWithClearances } from "./fitview.ts";
+import { faceWithClearance, meshWithClearances, sceneWithClearances, toolSizes } from "./fitview.ts";
 import { fitGhosts, fitPreview, type FitGhost, fitNumber } from "./fits.ts";
 import { plainError, brokenError, canRepick, skippedNamed, skippedRow } from "./stepwords.ts";
 import { offerKeep } from "./keep.ts";
@@ -281,7 +281,7 @@ export interface Frame {
   /** the ghosts of the surface clearances (`dec_clearance_tool`) */
   fitGhosts: FitGhost[] | null;
   /** the marks on a selected face that has a clearance */
-  fitMarks: { reference: Vec3; clearance: Vec3; value: string; face: readonly number[] } | null;
+  fitMarks: { reference: Vec3; clearance: Vec3; value: string; /** in the clearance tool the original size is said with it */ original?: string; face: readonly number[] } | null;
   /** an operation is open: the cut-away space shows the bodies as thin pale edges, not nothing (`in_2250`) */
   cutWire: boolean;
   /** the cross section plane (`in_392`) and, while it is being chosen, the three planes offered */
@@ -875,7 +875,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     amber: [...new Set([...s.bodySnap.map((b) => b.target).filter((r) => r in sc.parts), ...(s.op?.kind === "loft" ? loftStarts(sceneOf(s.session), s.op) : []), ...(s.op?.kind === "sweep" ? sweepStart(sceneOf(s.session), s.op) : []), ...(pointed ? (pointedBodies ? pointedBodies.to : (pointed.kind ?? pointed.id).startsWith("align:") ? (pointed.parts ?? []).slice(1) : pointed.parts ?? []).filter((r) => r in sc.parts) : []), /* (an offer pointed at: what it would tie, `in_1908`; an alignment of bodies: only what the body is aligned to, the body that moves is the ghost, `dec_body_alignment` section 4 rule 5) */ ...variableStart(sceneOf(s.op?.made ? undone(s.session) : s.session), s.op), ...[...(s.tool?.hints ?? []), ...(s.dragHint?.hints ?? []), ...(s.tool && s.tool.points.length === 2 ? (s.tool.ends ?? []).flat() : [])].flatMap((h) => h.ref ? [h.ref] : [])])], red: { refs: flash?.parts ?? [], alpha: flash ? 1 - flash.t : 0 }, green: { refs: flash?.greenParts ?? [], alpha: flash ? 1 - flash.t : 0 }, temp: s.repeat && !s.op ? temporaryParts(sceneOf(s.session), sc) : [], spread: s.spread },
     preview: faint ? { ...(previewNow ?? { segments: [], circle: null, cursor: null }), faint } : previewNow, // (the line and its two spots show only while the arrow is taken or its number is being typed, `in_2064`)  (the picture itself moves now: the thin rings that stood in for it are not needed)
     entry: clearanceEntry(s, gizmo) ?? asReference(unheld(s, inUnits(movingOp || (shownOp && !s.tool && hasGizmo(shownOp.kind) && !numberShown && !oneArrow) ? null : entryWhere(entryOf(sc, s.tool, shownOp, sceneOf(s.session)), s, gizmo, shownOp))), !!fitted),
-    fitMarks: fitted ? { face: fitted.face, reference: fitted.reference, clearance: fitted.clearance, value: inUnits({ fields: [{ label: "Clearance", value: liveLength(fitted.size), active: false, typed: false }], unit: "mm" })!.fields[0]!.value } : null,
+    fitMarks: marksOf(fitted ?? (s.fitting ? toolSizes(fitPreview(sc, s.fitting), s.fitting.click.selection, gizmo) : null)),
     // (in the orient mode the operation's own numbers stay up, where its arrows stood, and the orb's are beside them, `in_3499`)
     entries: [...((own: Gizmo | null) => shownOp?.kind === "edge" && !s.tool && numberShown && stationEntries(shownOp, own).length ? stationEntries(shownOp, own) : shownOp?.kind === "revolve" && !s.tool ? withAngle(revolveEntries(shownOp, own, s.drag && "handle" in s.drag ? s.drag.handle.id : s.handleSel, s.orbRef), s.drag && "handle" in s.drag ? s.drag.handle.id : s.handleSel, entryWhere(entryOf(sc, s.tool, shownOp, sceneOf(s.session)), s, own, shownOp)) : shownOp?.kind === "loft" && !s.tool ? loftEntries(sceneOf(s.session), shownOp) : shownOp?.kind === "mirror" ? mirrorEntries(shownOp, own)  : shownOp?.kind === "scale" && shownOp.axes ? scaleEntries(shownOp, own) : s.repeat && !s.op ? repeatEntries(liveRepeat(sceneOf(s.session), s.repeat), own, s.cam, s.repeat.chosen ?? null) : movingOp && (numberShown || s.lockAxes.length > 0) ? moveEntries(s.handleSel?.startsWith("move:") ? { ...movingOp, axis: "xyz".indexOf(s.handleSel[5]!) as 0 | 1 | 2 } : movingOp, own, moveOffset(sceneOf(s.session), movingOp), s.lockAxes) : [])(s.moverSphere ? gizmoOf({ ...s, moverSphere: false }) : gizmo), ...(s.moverSphere && moverOp(s) && !s.tool && gizmo ? moverPlaceEntries(gizmo, moverOp(s)!.frame, orbShow(s, now), s.lockAxes, s.orbRef, moverOp(s)!.kind === "scale") : [])].map((e) => unheld(s, inUnits(e))!),
     helper: null, // (the words of the repeat arrow are the bar's, `in_2814`)
@@ -1179,6 +1179,12 @@ function pullFace(s: AppState): { n: Vec3; fm: readonly number[]; d0: number; va
   const d0 = n[0] * fm[0]! + n[1] * fm[1]! + n[2] * fm[2]!; // (the face's plane as the scene before the step has it)
   return { n, fm, d0, value, key: `${op.kind}|${op.parts.join(",")}|${n.join(",")}|${d0}`, edit: !!(op.made && op.edit) };
 }
+/** The marks of a face with a clearance, its sizes as they are said. */
+function marksOf(m: { reference: Vec3; clearance: Vec3; size: number; original?: number; face: readonly number[] } | null): Frame["fitMarks"] {
+  const said = (v: number): string => inUnits({ fields: [{ label: "Clearance", value: liveLength(v), active: false, typed: false }], unit: "mm" })!.fields[0]!.value;
+  return m ? { face: m.face, reference: m.reference, clearance: m.clearance, value: said(m.size), ...(m.original !== undefined ? { original: said(m.original) } : {}) } : null;
+}
+
 /** The number bubble of the clearance arrow: by its tip, taking a typed clearance. */
 function clearanceEntry(s: AppState, gizmo: Gizmo | null): Entry | null {
   const n = s.fitting ? fitNumber(sceneOf(s.session), s.fitting) : null;

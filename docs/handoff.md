@@ -11368,3 +11368,7 @@ Prusa files (`in_3545`). Triangles with their three corners in a line made a clo
 
 ## Handoff 3132
 `in_3570`: cutter snapping rewritten after the sketch rules (`snapAt`); dot drags in the splitter went to the camera and now reach the drawing (`whileSplitting`). **Run:** typecheck, check_i18n, check_layers, check_docs. **Not run:** nothing seen in a browser. **Open:** no cause found by reading for dragging failing in the model tool, if it does.
+
+## Handoff 3133 — 2026-12-26
+
+`in_3571`: the ghost cache was keyed without the chosen group (the emptied group showed stale ghosts), `interaction/fits.ts`; group drop-down back (`ui/fitlist.ts`); Original and Clearance sizes in one bubble while the tool is open (`toolSizes`, `ui/fitbubbles.ts`). Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
