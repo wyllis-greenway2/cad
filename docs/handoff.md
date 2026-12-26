@@ -11834,3 +11834,7 @@ Connect was missing from the Fabricate ring: a merge in the session that built i
 ## Handoff 3266 — 2026-12-26
 
 `in_3716`, not fixed: Part cutter on a closed hollow box; hiding seems to take both pieces. The report file (build e1a323fb3) lists two bodies (`body/body: 2`) and hides only `b/x_s_013/o`, on and off twice. So the split step does give two bodies; suspect what is drawn or picked for each (`frame.ts` `hiddenItemsOf`, face `body` numbers in `evaluate.mjs`): not found by reading. Next: reproduce with the file, once the human says so.
+
+## Handoff 3267 — 2026-12-26
+
+`in_3717`, the Part cutter report. The cut makes two bodies and each hides. What looked like one: a list row under the pointer lights what it is about (`in_3179`), a hidden body too, in solid teal, so right after the eye nothing seemed to go. `frame.ts` now leaves hidden bodies out of the lit parts. Checked in a headless browser with the report file (hide Body 1, hide Body 2, show Body 1) and `typecheck`. That this is what the human saw is inferred from the file (eye on Body 1 pressed twice, off and on), not confirmed.

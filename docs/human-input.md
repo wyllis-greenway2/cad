@@ -15774,3 +15774,7 @@ Detail mesh and Smooth cage in the ring (`dec_smooth_cage`).
 ## in_3716 — 2026-12-26 — directive
 
 > If you cut a part, with the part cutter, it doesn't actually seem to make separate bodies? See here I can't hide both bodies becuase they are one?
+
+## in_3717 — 2026-12-26 — directive
+
+> Reproduce and fix it
