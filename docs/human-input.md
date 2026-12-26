@@ -15141,3 +15141,7 @@ Answering "Should I merge these into `claude/exciting-ptolemy-rdfums`?" (Sculpt 
 (to: rework the second half of the file doctor, so that neighbouring surfaces are solved together and their edges and corners agree, asked after the AI said it is substantial and that how many more parts it recovers is not known)
 
 > Start the rework
+
+## in_3587 — 2026-12-26 — directive
+
+> Can we make it so that fastener holes are kind of special like gears where they have their own little fastener icon that brings you back to the original tool that cut the fastener holes so you can modify that cut step? Can we also have a thing to offer to put a fastener in the hole? Also I believe that the fastener holes have clearance values calculated into the specs for what size to make the hole, can we use real clearances for that now? If they don't have clearance values baked in then we should look those up and figure that out or still at least add a clearance even if it is tiny. (a clearance is a new tool we made which uses a parameter to attache a variable clearance to surfaces so the user can go back later and modify them all as a family, this should belong to fastener holes so that the user can set different clearances depending on the material they are cutting etc)

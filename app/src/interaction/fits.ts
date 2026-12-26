@@ -100,7 +100,7 @@ export function fitAct(scene: Scene, state0: FitState, op: string, name = ""): F
     const g = fits.groups.find((x) => x.name === name);
     if (!g) return { command: null, state };
     const { adding: _, ...rest } = state;
-    const lit = Object.values(scene.parts).filter(isFace).filter((p) => namesOf(p).some((n) => g.faces.includes(n))).map((p) => p.ref);
+    const lit = Object.values(scene.parts).filter(isFace).filter((p) => groupOf(fits, ...namesOf(p))?.name === g.name).map((p) => p.ref);
     return { command: null, state: { ...rest, typed: undefined, group: name, click: { ...initialClick(), selection: lit } } };
   }
   if (op === "newGroup") { // the picked surfaces that are in no group begin it; those of another group stay there

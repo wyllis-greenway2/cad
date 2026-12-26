@@ -8,7 +8,7 @@ import { TEXT_EDIT_ID, TEXT_WORDS } from "./texttool.ts";
 /** A round button of the bar: what pressing it runs (`runAction`), its icon and its tooltip; `on` when what it switches is on. */
 export interface BarIcon { id: string; icon: string; title: string; on?: true }
 /** The gear's own icon and the short list it opens (`gearChip` of the frame). */
-export interface BarGear { part: Ref; items: { id: string; label: string; icon: string; enabled: boolean; why: string | null }[] }
+export interface BarGear { part: Ref; icon?: string; title?: string; items: { id: string; label: string; icon: string; enabled: boolean; why: string | null }[] }
 export interface Bar { at: Vec3 | null; icons: BarIcon[]; gear: BarGear | null }
 
 /** The facts the bar is made from. */
@@ -22,7 +22,7 @@ export interface BarFacts {
   consOn: readonly Ref[];
   /** the one face of a body that is selected: it has the lock for its constraints too (`in_1177`) */
   face: Ref | null;
-  gear: { part: Ref; at: Vec3; items: BarGear["items"] } | null;
+  gear: { part: Ref; at: Vec3; items: BarGear["items"]; icon?: string; title?: string } | null;
   /** the figure of a cut is selected (its ghost was clicked): the step, whether it goes both ways, and where its row stands (`dec_cut_tools`, `in_1348`) */
   cut?: { step: string; both: boolean; at: Vec3; /** the cut is kept through the body (`dec_feature_through_cut`): said in the button's words */ through?: { fwd: boolean; back: boolean } } | null;
   /** lines, arcs or circles of a sketch are selected: whether all of them are construction geometry now, and where the row stands (`dec_feature_construction_geometry`, `in_2704`) */
@@ -49,7 +49,7 @@ export function barOf(f: BarFacts, suggestAt: Vec3 | null): Bar | null {
   if (f.face) icons.push({ id: "fit:tool", icon: "clearance", title: "Clearances" });
   if (f.cut) icons.push({ id: `cut:both:${f.cut.step}`, icon: "cutBoth", title: `${f.cut.both ? "This cut goes through both ways from its plane: tap to cut one way again" : "This cut goes one way from its plane: tap to cut through both ways"}${throughWords(f.cut.through, f.cut.both)}`, ...(f.cut.both ? { on: true as const } : {}) });
   if (f.text) icons.push({ id: TEXT_EDIT_ID, icon: "text", title: TEXT_WORDS.edit });
-  const gear = f.gear ? { part: f.gear.part, items: f.gear.items } : null;
+  const gear = f.gear ? { part: f.gear.part, items: f.gear.items, ...(f.gear.icon ? { icon: f.gear.icon, title: f.gear.title! } : {}) } : null;
   if (!icons.length && !gear) return null;
   const at = suggestAt ?? (f.gear ? f.gear.at : f.bodies[0]?.top ?? f.cut?.at ?? f.construction?.at ?? f.text?.at ?? null);
   return { at, icons, gear };

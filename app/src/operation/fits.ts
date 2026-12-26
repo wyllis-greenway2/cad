@@ -17,7 +17,7 @@ export const noFits = (): Fits => ({ clearances: [], groups: [] });
 export const isUnused = (c: Fits): boolean => !c.groups.length && !c.clearances.length;
 
 /** the group a face is in, by any of the names it answers to */
-export const groupOf = (c: Fits, ...names: readonly string[]): FitGroup | undefined => c.groups.find((g) => g.faces.some((f) => names.includes(f)));
+export const groupOf = (c: Fits, ...names: readonly string[]): FitGroup | undefined => c.groups.find((g) => g.faces.some((f) => names.some((n) => n === f || n.replace(/#\d+$/, "") === f))); // (the halves a kernel makes of one round wall, `…#1`, are the wall)
 
 /** `stem 1`, `stem 2`, ...: the first that is not taken */
 export function freeName(stem: string, taken: readonly string[]): string {

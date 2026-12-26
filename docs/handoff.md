@@ -11432,3 +11432,7 @@ Prusa files (`in_3545`). Triangles with their three corners in a line made a clo
 ## Handoff 3148 — 2026-12-26
 
 File doctor rework (`in_3586`, `dec_doctor_agree`): surfaces and corners solved together where fitting one by one makes no solid. Dev scripts: library 320 of 331 (was 305), Prusa 24 of 45 (was 17), none found wrong. Typecheck, check_docs, check_i18n, check_words, check_layers passed; no test suite or page check run. The work was not tried in the browser. Open items in the roadmap bullet.
+
+## Handoff 3149 — 2026-12-26
+
+`in_3587` (`dec_fastener_holes_special`): a fastener hole's face has a fastener icon (edit the cut, put screws or nuts in), a note offers them after a cut, and each Cut's walls join a clearance group. New: `app/src/interaction/fastenercut.ts`; the answers are kept on the hole's step (`fset`). Clearance hole sizes were already ISO 273. **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** no tests or browser. To verify in a test session: that the face names the group holds (`x_<step>:side:<line>`) match what the kernel answers, the face found again when editing, and curved faces. Fastener tests that compare the cut's commands may be out of date.

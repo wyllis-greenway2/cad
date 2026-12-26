@@ -95,7 +95,7 @@ import { createTiming } from "./interaction/timing.ts";
 import { buildStats } from "./ui/view/content.ts";
 import type { AppState } from "./interaction/controller.ts";
 import { fillBooleanBoxes } from "./interaction/control/select.ts";
-import { pasteBodiesPlan, armTextTool, doApply } from "./interaction/control/modal.ts";
+import { pasteBodiesPlan, armTextTool, doApply, cutGone } from "./interaction/control/modal.ts";
 import { frozenCopy, frozenRepeat, independentOfLast, whyNoIndependent } from "./interaction/frozencopy.ts";
 import { projector, position, basis, frame as frameCamera, standardView } from "./interaction/camera.ts";
 import { candidatesAt } from "./interaction/picking.ts";
@@ -185,7 +185,9 @@ import { goneLines, goneBodies, changeWords } from "./interaction/undoghost.ts";
 import { stepLabel as stepLabelOf, stepsBehind, rowsBroken, rowsUnsure, bodiesOfStep } from "./interaction/panels.ts";
 import { BODY_SWATCH, C, CONTROL, DARK_VIEW, HEX, LAYER, RADIUS, UNIT, V, darkPalette, fontOf, hexOf, lineOf, showTable, SPACE } from "./shared/style.ts";
 import type { ColorName } from "./shared/style.ts";
-import { receiverLabel, type FastenerSize, type ReceiverKind } from "./operation/fasteners.ts";
+import { receiverLabel, screwFor, type FastenerSize, type ReceiverKind } from "./operation/fasteners.ts";
+import { holeOfFace } from "./interaction/screwin.ts";
+import { cutOfStep, faceOfRecord, withFasteners } from "./interaction/fastenercut.ts";
 import { isLanguage, language, loadLanguage, t, translateText, type LanguageCode } from "./shared/i18n.ts";
 import { refreshTranslation } from "./ui/translate.ts";
 import { installStyle } from "./ui/look.ts";
@@ -1956,6 +1958,41 @@ function holesLetGo(v: ReceiverValues, at?: Vec3): ReceiverValues {
   return at ? { ...next, at } : next;
 }
 let lastHolesScene: ReturnType<typeof scene> | null = null;
+/** the steps of the Cut the Fastener tool was opened on again (its hole's icon): Cut takes them out and makes it anew, as one step of undo */
+let holesReplacing: string[] | null = null;
+/** A fastener hole's icon, or the offer after a cut (`dec_fastener_holes_special`): the tool again on that cut, or the cut made again with its fasteners in. */
+function fastenerAction(id: string, part?: Ref): void {
+  const sc = scene(state.session);
+  const [, what, asked] = id.split(":");
+  const step = asked ?? (part ? holeOfFace(sc, part)?.step : undefined);
+  if (!step) return say("select the inside of a fastener hole");
+  const { mates, record } = cutOfStep(sc, step);
+  if (!record) return say("this cut was made before its settings were kept: delete it in History and cut it again");
+  const face = faceOfRecord(sc, record);
+  if (!face) return say("the face these holes were cut into cannot be found");
+  const selected = [face, ...record.sel.filter((r) => r !== face && sc.parts[r] !== undefined && sc.parts[r]!.kind !== "plane")];
+  const session = { ...state.session, click: { ...state.session.click, selection: selected, spot: "" as const } };
+  if (what === "edit") {
+    holesClose();
+    state = { ...state, session, screwOffer: null };
+    holesOpen();
+    if (!hardware) return;
+    hardware = { values: { ...record.v } };
+    holesReplacing = mates;
+    holesMovesFor = selection(session).join(",");
+    holesSurface = receiverSurface(session);
+    holesPicked = null;
+    dirty = true;
+    return say("change what you like and press Cut: the old holes are taken out then");
+  }
+  const put = withFasteners(sc, mates, record);
+  if (!put.ok) return say(put.why);
+  const r = cutReceiver(session, put.v, { before: cutGone(sc, mates), mates });
+  if (!r.ok) return say(r.error);
+  state = { ...state, session: r.value, screwOffer: null };
+  dirty = true;
+  say("fasteners put in the holes");
+}
 const holeBar = createHolePanel(document.body, {
   change(v) {
     if (!hardware) return;
@@ -2006,7 +2043,7 @@ function holesOpen(): void {
   holesPlan = null; holesDrag = null;
   dirty = true;
 }
-function holesClose(): void { hardware = null; holesPlan = null; holesDrag = null; holesTap = null; holesSnapWhat = ""; holesKey = ""; holesNow = null; holeBar.update(null); dirty = true; }
+function holesClose(): void { holesReplacing = null; hardware = null; holesPlan = null; holesDrag = null; holesTap = null; holesSnapWhat = ""; holesKey = ""; holesNow = null; holeBar.update(null); dirty = true; }
 /** What the selection says for the holes: a line (or lines) selected: along them; a face: along its outline moved in by the inset; corners or circles picked: at them; nothing usable yet: say what to select. */
 function holesValues(): { values: ReceiverValues; mode: HolePanelView["mode"] } {
   const ctx = receiverContext(state.session);
@@ -2070,9 +2107,13 @@ function holesCut(): void {
   if (!hardware) return;
   const { values } = holesValues();
   const places = placesPicked(state.session);
-  const r = cutReceiver(state.session, values);
+  const replacing = holesReplacing ? { before: cutGone(scene(state.session), holesReplacing), mates: holesReplacing } : undefined;
+  const r = cutReceiver(state.session, values, replacing);
   if (!r.ok) return say(r.error);
-  state = { ...state, session: r.value };
+  const last = [...scene(r.value).steps].reverse().find((x) => x.params.hole !== undefined);
+  const nuts = !screwFor(values.kind as ReceiverKind);
+  state = { ...state, session: r.value, screwOffer: values.insert !== "screw" && last ? { step: last.id, at: r.value.history.cursor, label: nuts ? "Put nuts in" : "Put screws in" } : null };
+  holesReplacing = null;
   holesKey = "";
   dirty = true;
   const hole = receiverLabel(values.kind as ReceiverKind, values.size as FastenerSize);
@@ -2694,6 +2735,7 @@ function dispatch(i: Intent, again = false) {
     if (i.type !== "dragEnd") sculptBar.ringAt(null);
   }
   if (dctx.open && !SHEET_PASSES.has(i.type)) return;
+  if (i.type === "runAction" && i.id.startsWith("fastener:")) return fastenerAction(i.id, (i as { part?: Ref }).part);
   if (state?.repick && repickOf(state) && (i.type === "runAction" || i.type === "open" || (i.type === "menu" && i.button))) return; // (what the page does itself, a paste, a text, another file, the ⋯ list, waits until Pick again is left)
   if (dctx.open && i.type === "menu" && !i.button) return; // (a right click on a sheet is the sheet's ring, not the model's)
   if (i.type === "turn" && !i.eye && (!state || ring.open || menu.open || !arrowsTurnView(state))) return; // (the arrow keys held outside game mode, `in_2697`: with a list, the ring, an operation or a tool that has the arrows for itself the view is not turned, and nothing else happens: a held arrow must not close the list it steps)
@@ -3286,7 +3328,7 @@ function drawFrame(now: number) {
     // on the screen, by where it was clicked; a part that fills the screen leaves no such place, and the row then stands at the edge of the screen nearest under it. Each can be dragged off, as any bubble can.
     const acts = actAnnotations([
       ...(f.bar?.icons ?? []),
-      ...(f.bar?.gear ? [{ id: "gear", icon: "gear", title: "Gear: edit it or add a meshing one", menu: f.bar.gear }] : []),
+      ...(f.bar?.gear ? [{ id: "gear", icon: f.bar.gear.icon ?? "gear", title: f.bar.gear.title ?? "Gear: edit it or add a meshing one", menu: f.bar.gear }] : []),
       ...(f.suggest ? f.suggest.items.map((o) => ({ id: o.id, icon: o.id === "fixed" ? "unlock" : iconKey(o.id), title: o.id === "mate:horizontal" || o.id === "mate:vertical" ? `Keep this ${o.label.toLowerCase()}: click to lock it so (an offer for what is selected; nothing holds it yet)` : o.id.startsWith("mate:") ? `${o.label}: click to make this constraint (an offer for what is selected; nothing holds it yet)` : o.label, amber: true as const })) : []),
     ], f.suggest?.at ?? f.bar?.at ?? [0, 0, 0]);
     const actRow = ((): [number, number] | null => { // (the left and the top of the row, on the page)
