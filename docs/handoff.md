@@ -11790,3 +11790,7 @@ The owner's first video (a mug) failed in the video flow. Reproduced here and tu
 ## Handoff 3255 — 2026-12-26
 
 `in_3685` ("Fix items 9 to 12"): mended or said; per item under "Items 9 to 12" in `docs/naming_field_test.md`. New: `interaction/relinkline.ts` (`dec_relink_redrawn_line`), "lost" and Pick again on a drawing dimension, rim seam names in `anchors.ts`, `hollowFace`. All AI's, not reviewed. **Run (the owner allowed it):** related test files after the merge, 992 of 996, the 4 failures the same on the main line without the mends (roadmap); naming stress seeds 1-200 against the main line (no silent wrong; one judgement went from right to told); typecheck, layers, check_i18n, check_words, check_docs; items 9 to 11 clicked through before the merge. A list of 344 test files was started by mistake and stopped before it finished. **Not run:** full `npm test`/`check`.
+
+## Handoff 3256 — 2026-12-26
+
+Built the first Connect slice, a lip on two rim faces (`dec_connect_tool`): `interaction/connect.ts`, `ui/connectpanel.ts`, kernel op `lip`, texts in all languages. **Run:** typecheck, check_i18n, check_words, check_docs, check_layers (nothing on the new files). **Not run:** no tests, never run on a model or in a browser; the kernel op is the part most likely to fail.

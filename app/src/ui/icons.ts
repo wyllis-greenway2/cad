@@ -80,6 +80,7 @@ Object.assign(ICONS, {
   paintbrush: svg('<path d="M14 2c-2.5.8-6 3.8-7.4 6.2l1.200 1.2C10.200 8 13.2 4.500 14 2z"/><path d="M6.2 9.2c-1.8 0-2.6 1.2-2.8 2.4-.1.9-.7 1.500-1.400 1.800 1 .8 4.6.9 5.2-1.400.3-1.200-.1-2.2-1-2.800z" fill="currentColor" fill-opacity=".25"/>'),
   slash: svg('<path d="M3 4h7l-6 9H3z" opacity=".45"/><path d="M14 1.8L2.5 14.5"/><path d="M11.5 7.5L13 6.5V13H6.5l1-1.2"/>'), // (a part, and the line that takes a side off it)
   sculpt: svg('<path d="M2.5 13c2-6 4-8 6-6s3 1 5-2"/><circle cx="6" cy="5" r="2.5"/>'), // (a brush circle over a shaped surface)
+  connect: svg('<path d="M2.5 2.5h11v4h-4v2h-3v-2h-4z"/><path d="M2.5 9h2.5v2h6v-2h2.5v4.5h-11z"/>'), // (two halves, a tongue of one in the other)
   carve: svg('<path d="M2.5 2.5h11v11h-11z"/><path d="M5 4.5v7M8 4.5v7M11 4.5v7"/>'), // (a face with flutes cut into it)
   hollow: svg('<path d="M2.5 5.5l5.5-3 5.5 3v6l-5.5 3-5.5-3z"/><path d="M2.5 5.5L8 8.5l5.5-3M8 8.5v6"/><path d="M5.3 5.4L8 4l2.7 1.4L8 6.9z" fill="currentColor" fill-opacity=".55" stroke-width="1"/>'), // (a block with a cavity inside, `in_391`)
   split: svg('<path d="M6.5 3.5h-4v9h4z" fill="currentColor" fill-opacity=".22"/><path d="M9.5 3.5h4v9h-4z" fill="currentColor" fill-opacity=".22"/><path d="M8 1.5v13" stroke-dasharray="1.6 1.4"/>'), // (a block cut in two)

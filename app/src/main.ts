@@ -116,6 +116,8 @@ import { createPreviewBar } from "./ui/previewbar.ts";
 import { createMotionBar } from "./ui/motionbar.ts";
 import { createExplodeBar } from "./ui/explodebar.ts";
 import { createSplitSize } from "./ui/splitsize.ts";
+import { createConnectPanel } from "./ui/connectpanel.ts";
+import { CONNECT_ID, connectFaces, lipCommand, lipValues, type ConnectFaces, type LipValues } from "./interaction/connect.ts";
 import { createCutMark } from "./ui/cutmark.ts";
 import { createScanPanel, type ScanShown, type ScanAs, type ScanBox } from "./ui/scanpanel.ts";
 import { cropPhoto, readPhoto, type Photo } from "./platform/photo.ts";
@@ -624,6 +626,7 @@ function ringPick(id: string): void {
   }
   if (id === SCULPT_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); sculptOpen(); return; }
   if (id === SLASH_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); slashOpen(); return; }
+  if (id === CONNECT_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); connectStart(); return; }
   if (id === CARVE_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); void carveFlow(); return; }
   if (state.exploded !== null && (id === "repeat:independent" || id === "repeat:path" || id === "tool:fasteners" || id === INSERT_ID)) return say(EXPLODED_SAYS); // (the tools the page itself opens: not while the bodies are drawn where they are not, `dec_feature_assembly_aids`)
   if (id === "repeat:independent" || id === "repeat:path" || id === "tool:fasteners") dropInsert("another tool was opened"); // (a file that waited for its click does not wait through another tool)
@@ -1039,6 +1042,7 @@ function scanMake(width: string): void {
   scanPanel.close();
 }
 const cutMark = createCutMark(document.body);
+const connectPanel = createConnectPanel(document.body, (v) => { if (connectHeld()) connectMake(v); else connectEnd(true); }, () => connectEnd(true), () => connectEnd(false));
 const splitSize = createSplitSize(document.body, (text) => dispatch({ type: "runAction", id: `cutter:max:${text}` }), () => dispatch({ type: "runAction", id: "cutter:drop" }), () => dispatch({ type: "runAction", id: "cutter:show" }));
 const explodeBar = createExplodeBar(document.body, (amount) => dispatch({ type: "explodeAt", amount }), () => dispatch({ type: "runAction", id: EXPLODE_ID }), () => dispatch({ type: "explodeReset" })); // (the exploded view: Reset, one slider and the way back, `dec_feature_assembly_aids`)
 const exitExploded = createExitExplodedButton(document.getElementById("bottombar")!, () => dispatch({ type: "runAction", id: EXPLODE_ID }));
@@ -2274,6 +2278,31 @@ let lastText: Partial<TextAnswers> | null = null;
  * The Text tool (`dec_feature_text`, `in_2703`, `in_2704`): a question for the words, the font, the height and the angle; then a new text waits for the click that says where it starts. With a text selected the
  * question is about that text: it is changed where it stands, or its next click says where it starts now.
  */
+/** Connect (`dec_connect_tool`): the lip is made at once, sized from the wall; the window then makes it again for each number, or takes it away. */
+let connectJob: { base: Session; faces: ConnectFaces; step: string } | null = null;
+function connectStart() {
+  const q = connectFaces(scene(state.session), selection(state.session));
+  if (!q.ok) return say(`Connect: ${q.why}`);
+  connectJob = { base: state.session, faces: q.faces, step: nextId(scene(state.session), "s") };
+  const values = lipValues(q.faces.wall);
+  connectPanel.open(values);
+  connectMake(values);
+}
+/** Whether the lip is still the last thing done: after anything else the window lets go and the lip stays as it is (undo takes it). */
+const connectHeld = (): boolean => scene(state.session).steps.at(-1)?.id === connectJob?.step;
+function connectMake(v: LipValues) {
+  if (!connectJob) return;
+  const next = run(connectJob.base, lipCommand(connectJob.step, connectJob.faces, v), { watchAll: true });
+  state = { ...state, session: next };
+  connectPanel.say(next.outcome.errors[connectJob.step] ?? (v.width + v.gap >= connectJob.faces.wall ? "the lip is as wide as the wall or wider" : null));
+  saidAgain();
+  dirty = true;
+}
+function connectEnd(keep: boolean) {
+  if (connectJob && !keep && connectHeld()) { state = { ...state, session: connectJob.base }; saidAgain(); dirty = true; }
+  connectJob = null;
+  connectPanel.close();
+}
 /** Carve face (`dec_mesh_bodies`): the two faces are taken from what is selected, the pattern is asked, and the step is made. */
 async function carveFlow() {
   const faces = carveFaces(scene(state.session), selection(state.session));
@@ -3491,6 +3520,7 @@ function drawFrame(now: number) {
     view.setCutWire(m.cutWire);
     view.setSectionPlanes(m.sectionPlanes);
     cutMark.update(dctx.open ? null : f.cutMark ?? null);
+    if (connectJob && !connectHeld()) connectEnd(true);
     splitSize.update(dctx.open ? null : f.splitMax ?? null);
     view.setSection(m.sections);
     if (sculptJob && state.cam !== sculptSeen) { sculptSeen = state.cam; if (sculptPointer) sculptRing(...sculptPointer); } // (zoomed or turned: the disc keeps its size on the screen)

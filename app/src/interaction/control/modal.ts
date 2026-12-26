@@ -1070,7 +1070,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   if (id === TEXT_ID || id === TEXT_EDIT_ID) return { ...s0, menu: null }; // (the page asks for the words first and then arms the tool, `armTextTool`, `dec_feature_text`)
   const s = s0.awaiting && !id.startsWith("why:") && !(s0.awaiting.align && id === OFFER_ALL) ? { ...s0, awaiting: null } : s0; // (another choice gives up the one that waited, `in_951`; the "⋯" of the offers is no other choice for Align, whose bubbles it opens) // i18n:ok code, not a text: check_i18n reads the quoted why-prefix above as a field
   if (id === "repeat:independent") return { ...s, menu: null, makeIndependent: true }; // (the page makes the copies: chosen with nothing selected it waited for a click, and the click that came ran nothing, `in_2689`, `multi-make-independent-flow`)
-  if (id === "tool:sculpt" || id === "tool:slash" || id === "tool:carve") return { ...s, menu: null, pageRun: id }; // (the page's own tools, not figures to draw: one chosen before its selection waited, and was then taken for a drawing tool)
+  if (id === "tool:sculpt" || id === "tool:slash" || id === "tool:carve" || id === "tool:connect") return { ...s, menu: null, pageRun: id }; // (the page's own tools, not figures to draw: one chosen before its selection waited, and was then taken for a drawing tool)
   if (id === "repeat:path") return { ...s, menu: null, pageRun: id }; // (their windows are the page's: waited for a selection, nothing ran, `in_3176`)
   // a sketch begun on the round side of a body (selected): the flat plane that touches it where the pointer was last on it, else the part of it nearest the eye (`in_2400`)
   if (!s.menu?.curve && (id === "sketch:open" || /^tool:(rect|circle|polygon|line|arc|spline)$/.test(id)) && (selectionOf(s.session).length === 1 || (!selectionOf(s.session).length && !s.sketchOn && s.menu?.touch)) && !s.tool && !s.op) {
@@ -1863,7 +1863,7 @@ const STEP_EDITOR: Record<ReturnType<typeof sceneOf>["steps"][number]["type"], "
   extrude: "arrow", pushPull: "arrow", edgeMod: "arrow",
   pattern: "repeat",
   move: "numbers", rotate: "numbers", scale: "numbers", revolve: "numbers", loft: "numbers", sweep: "numbers", hollow: "numbers", split: "numbers", combine: "numbers", reshape: "numbers",
-  toothChamfer: "numbers", chamferBody: "numbers", chamferEnds: "numbers", sewBodies: "numbers", delete: "numbers", import: "numbers", importMesh: "numbers", carve: "numbers", sculpt: "numbers", solid: "numbers",
+  toothChamfer: "numbers", chamferBody: "numbers", chamferEnds: "numbers", sewBodies: "numbers", delete: "numbers", import: "numbers", importMesh: "numbers", carve: "numbers", lip: "numbers", sculpt: "numbers", solid: "numbers",
 };
 /** What a step is about, to be lit when its row is chosen (`in_2007`): the faces it made when it has faces of its own (a round's, a chamfer's), else the bodies it made, else what it worked on. */
 /** What a row of the History, Bodies or Sketches list is about (`in_3179`), by the row's key: a sketch (`sk:`), one figure of a step (`fig:`), a body or a figure, or a step (with the other steps of its Cut). */

@@ -831,6 +831,19 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         ops.push({ id: xid, type: "carve", ref: face(p.face), from: face(p.from), pattern: String(p.pattern ?? "flutes"), pitch: Number(p.pitch), width: Number(p.width), depth: Number(p.depth), follow: String(p.follow ?? "edge"), ...(p.picture ? { picture: String(p.picture) } : {}) } as unknown as (typeof ops)[number]);
         break;
       }
+      case "lip": {
+        // a lip on the seam of two bodies (`dec_connect_tool`): one side of the two faces gets the raised ring, the other the groove (`flip` swaps them)
+        if (!prev) { errors[st.id] = "there is no body yet"; break; }
+        const p = st.params;
+        const gone = [p.abody, p.bbody].map((b) => bodyOff({ params: { body: String(b ?? "") } })).find(Boolean);
+        if (gone) { errors[st.id] = gone; break; }
+        const face = (t: string | number | undefined) => { const [nx, ny, nz, d, px, py, pz, name] = String(t ?? "").split(","); return { n: [Number(nx), Number(ny), Number(nz)], d: Number(d), point: [Number(px), Number(py), Number(pz)], ...(name ? { name } : {}) }; };
+        const sides = [{ ref: face(p.a), body: String(p.abody ?? "") }, { ref: face(p.b), body: String(p.bbody ?? "") }];
+        const [on, into] = Number(p.flip) === 1 ? [sides[1]!, sides[0]!] : [sides[0]!, sides[1]!];
+        ops.push({ id: xid, type: "lip", target: prev, ref: on.ref, ref2: into.ref, body: on.body, other: into.body, bodies: [on.body, into.body], width: Number(p.width), height: Number(p.height), gap: Number(p.gap) } as unknown as (typeof ops)[number]);
+        prev = xid;
+        break;
+      }
       case "hollow": {
         // the body made hollow (`in_391`, `in_393`): `faces` named by where they were; `mode` "open" leaves those open, "keep" keeps them as walls and opens every other, "closed" leaves no face open; the wall is `thickness`, inward when positive, outward when negative
         if (!prev) { errors[st.id] = "there is no body yet"; break; }

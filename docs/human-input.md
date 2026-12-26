@@ -15715,3 +15715,8 @@ Answering "Should I build the live capture screen?" (`q_photo_to_cad`), after as
 Answering "Should I build that prototype?" (`q_organic_shapes`, `prototypes/smooth-cage`).
 
 > Build the prototype
+
+## in_3705 — 2026-12-26 — approval
+Answering "Should I build the lip first, or keep designing the splitter link?" (`dec_connect_tool`).
+
+> Build the lip

@@ -2363,6 +2363,45 @@ const OPS = {
    * Push or pull a flat face of the target. ref = { axis, sign, offset, point } finds the face (flat, facing sign*axis, at that offset,
    * its box containing the point). Pulling out adds the prism the face sweeps; pushing in cuts it.
    */
+  /**
+   * A lip on the seam of two bodies (`dec_connect_tool`): the face `ref` of the body `body` and the face `ref2` of the body `other` lie on each other, each a rim round a cavity. A ring `width` wide, from the cavity's edge
+   * of the first outward, is added to the first body, `height` high into the second; the same ring, wider and deeper by `gap`, is cut from the second.
+   */
+  lip(op, ctx) {
+    const t = ctx.get(op.target, "solid");
+    const found = (t.markers?.length ?? 0) > 1 ? lumpsByName(t.shape, t.markers, [op.body, op.other]) : null;
+    if (!found) throw new Error("a lip joins two bodies, and one of them is not there any more");
+    const ra = namedRef(op, ctx), rb = namedRef({ ...op, ref: op.ref2 }, ctx);
+    const face = findFace(t.shape, ra, ctx.note), met = findFace(t.shape, rb, ctx.note);
+    const a = refPlane(ra), b = refPlane(rb);
+    const len = Math.hypot(...a.n);
+    const n = a.n.map((x) => x / len);
+    if (n.reduce((s, x, i) => s + x * b.n[i] / Math.hypot(...b.n), 0) > -0.999999 || Math.abs(a.d + b.d) > 1e-3 || !met) throw new Error("the two faces no longer lie on each other");
+    const [width, height, gap] = [op.width, op.height, op.gap].map((v) => resolve(v, ctx.params));
+    if (!(width > 0) || !(height > 0) || !(gap >= 0)) throw new Error("a lip needs a width and a height above zero, and a gap of zero or more");
+    const area = (w) => measureArea(makeFace(w.clone()));
+    const rim = face.innerWires().map((w) => ({ w, area: area(w) })).sort((x, y) => y.area - x.area)[0];
+    if (!rim) throw new Error("a lip goes round a rim: this face has no opening in it");
+    const outward = (by) => {
+      let fault = null;
+      for (const kind of ["intersection", "arc"]) {
+        for (const sign of [1, -1]) {
+          try {
+            const w = rim.w.clone().offset2D(sign * by, kind);
+            if (area(w) > rim.area) return w;
+          } catch (e) { fault = e; }
+        }
+      }
+      throw new Error(`the kernel could not follow the rim${fault?.message ? ` (${fault.message})` : ""}`);
+    };
+    const prism = (wire, h) => basicFaceExtrusion(makeFace(wire), new Vector(n.map((x) => x * h)));
+    const ring = (w, h) => prism(outward(w), h).cut(prism(rim.w.clone(), h));
+    const [first, second] = found.picked;
+    const raised = first.fuse(ring(width, height));
+    const grooved = second.cut(ring(width + gap, height + gap));
+    if (![raised, grooved].every((s) => lumpsOf(s).length === 1 && isValidSolid(s))) throw new Error("the kernel could not make the lip at these sizes");
+    return { kind: "solid", shape: makeCompound([...found.rest, ...lumpsOf(raised), ...lumpsOf(grooved)]), first: op.body };
+  },
   faceExtrude(op, ctx) {
     const t = stage("copying the body it works on", () => ctx.get(op.target, "solid").shape);
     let dist = resolve(op.distance, ctx.params);

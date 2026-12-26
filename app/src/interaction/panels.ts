@@ -81,6 +81,7 @@ export function stepLabel(st: Step): string {
     case "split": return Number(p.inplace) === 1 ? "Part cutter" : p.xs !== undefined ? "Split" : `Split${numberOf(p.depth, "mm")}`;
     case "sculpt": return "Sculpt";
     case "solid": return SOLIDS[String(p.shape) as SolidShape]?.label ?? "Solid";
+    case "lip": return `Lip${numberOf(p.height, "mm")}`;
     case "carve": return `Carve face${numberOf(p.depth, "mm")}`;
     case "pattern": if (featureOf(st)) return p.mode === "mirror" ? "Mirror copy of a feature" : p.mode === "circular" ? "Circular repeat of a feature" : p.mode === "path" ? "Path repeat of a feature" : "Linear repeat of a feature"; // (one feature repeated on its body, `dec_feature_feature_repeat`)
       return p.mode === "mirror" ? "Mirror copy (linked)" : p.mode === "circular" ? "Circular repeat (linked)" : p.mode === "path" ? "Path repeat (linked)" : "Linear repeat (linked)"; // (the copies follow the body; copies that stand alone are an import step, `in_2686`)
@@ -324,6 +325,7 @@ function stepFields(st: Step): { key: string; label: string; value: number; expr
     case "pushPull": return one("depth", keptThrough(st).fwd ? "Distance (mm), kept through the body" : "Distance (mm)");
     case "edgeMod": return one("value", "Size (mm)");
     case "hollow": return one("thickness", "Wall (mm)");
+    case "lip": return [...one("width", "Width (mm)"), ...one("height", "Height (mm)"), ...one("gap", "Gap (mm)")];
     case "carve": return [...one("depth", "Depth (mm)"), ...(p.pattern === "picture" ? [] : [...one("pitch", "Pitch (mm)"), ...one("width", "Width (mm)")])];
     case "split": return [...one("depth", "Depth (mm)"), ...one("gap", "Gap (mm)")];
     case "move": return p.vx !== undefined ? [...one("vx", "X (mm)"), ...one("vy", "Y (mm)"), ...one("vz", "Z (mm)")] : one("value", "Distance (mm)");

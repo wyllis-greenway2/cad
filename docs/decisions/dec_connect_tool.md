@@ -13,11 +13,17 @@ alternative_to:
 
 There is one tool, **Connect**, beside the Fastener tool, for how two parts are held together (`in_3684`). The splitter applies it rather than having keys of its own (`in_3678`).
 
-It is about **mating surfaces**. Screws, threaded inserts and other fasteners stay with the Fastener tool. Its first set is for 3D printing and plastic parts (`in_3691`). Nothing is built. How it works is still open (`q_key_tool`).
+It is about **mating surfaces**. Screws, threaded inserts and other fasteners stay with the Fastener tool. Its first set is for 3D printing and plastic parts (`in_3691`). How the rest works is still open (`q_key_tool`).
 
 A new connector is sized from the wall thickness at the seam; a number the person types over stays as typed (`in_3693`).
 
 Picking two faces previews a connector at once, a lip, without asking for the type first (`in_3700`). The AI's, not reviewed: pegs instead on a solid face, where a lip makes little sense.
+
+## Built: the lip (asked in the last `human_input`), never run
+
+**Connect** (ring, Fabricate) takes two rim faces of two bodies that lie on each other, or one, finding the other. The lip is made at once on the first face's body and a matching groove in the second, as one History step `lip` (`interaction/connect.ts`, the `lip` op in `interpreter.mjs`). A window has Lip on (which side), Width, Height, Gap, Cancel and Done; the numbers can also be changed from the History row. Compiled and read, **not run**.
+
+The AI's own, not reviewed: width half and height three quarters of the thinnest wall, gap 0.2 mm, between 0.6 and 5 mm (`settings.connect`); the lip stands from the cavity's edge outward; both faces need an opening; the model itself changes live instead of a see-through preview; the window lets go when anything else is done.
 
 ## Rationale
 
