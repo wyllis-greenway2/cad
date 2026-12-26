@@ -11461,3 +11461,7 @@ File doctor rework (`in_3586`, `dec_doctor_agree`): surfaces and corners solved 
 ## Handoff 3155 — 2026-12-26
 
 Tried the file doctor on real exports (`in_3593`); results in the roadmap. No code changed; no tests run.
+
+## Handoff 3156 — 2026-12-26
+
+`in_3594`: `prototypes/enhance-repeats/` bends copies onto each other and scores each part (its README). Nothing in app/ changed.

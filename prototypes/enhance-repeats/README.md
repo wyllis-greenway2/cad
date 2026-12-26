@@ -14,3 +14,10 @@ Open `index.html`, choose a picture. It takes under a minute on 4 cores; the sli
 - Speed, same picture, headless Chromium, 4 cores: 320 s at first; 95 s after writing the contrast step as plain loops (it was a third of
   the time) and searching a smaller picture first; 42 s with one thread per core. 31 places instead of 32, the same three shapes.
 - Only two box sizes; no rotation or mirrored copies; the result is a picture, not yet outlines.
+
+**Refined** (same picture):
+- Each copy is bent gently onto the most typical one before combining: the side flowers keep their centre knob.
+- Every ninth of the shape where the copies have detail must agree (0.55 or better): the washed-out frame carving is refused. Scores: the two
+  flower groups 0.71 and 0.61, a refused frame group 0.48. A thin margin, from one picture.
+- Now 2 shapes, 25 places, 35 s. The shared flowers are still softer than the sharpest single copy.
+

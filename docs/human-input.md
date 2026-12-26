@@ -15176,3 +15176,8 @@ Answering "Should I measure and speed up the prototype first?" (`dec_scan_repeat
 (to: the file doctor, after the AI said it had not tested real coarse exports from other CAD programs)
 
 > try it on some real coarse exports from other CAD programs
+
+## in_3594 — 2026-12-26 — approval
+Answering "Should I fix the side flowers and the washed-out frame next?" (`dec_scan_repeat`).
+
+> Refine the results
