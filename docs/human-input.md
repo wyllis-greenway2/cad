@@ -15272,7 +15272,11 @@ Answering "Should I build it so the sculpture moves with the resized face?" (`de
 
 > Move sculpt with face
 
-## in_3613 — 2026-12-26 — approval
+## in_3613 — 2026-12-26 — directive
+
+> Make seats follow
+
+## in_3614 — 2026-12-26 — approval
 
 (to: "Should I add the doctor button to mesh bodies of up to 12,000 triangles?")
 

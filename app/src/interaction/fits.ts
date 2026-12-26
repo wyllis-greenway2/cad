@@ -17,6 +17,8 @@ import { adjusted, ghostOf, surfaceOf, type Surface } from "./fitmesh.ts";
 import { readout, shapeOf, type Line } from "./fitmeasure.ts";
 import { inHiddenBody } from "./objects.ts";
 import { initialClick, type ClickState } from "./selection.ts";
+import { recordOfStep, faceOfRecord } from "./fastenercut.ts";
+import type { FitGroup } from "../operation/fits.ts";
 
 /** The arrow being pulled: the drag, as of any face's arrow, and the clearance it started at and has reached. */
 export interface FitPull { drag: Drag; from: number; value: number }
@@ -28,8 +30,38 @@ const valuesOf = (scene: Scene): Record<string, number> => evaluateAll(scene.par
 
 /** The clearance of a face in mm (0: none). */
 export function clearanceOf(scene: Scene, face: Plane): number {
-  const name = groupOf(fitsOf(scene), ...namesOf(face))?.clearance;
-  return name ? valuesOf(scene)[name] ?? 0 : 0;
+  return fitOfFace(scene, face, valuesOf(scene)).amount;
+}
+/** The group whose clearance moves a face, and how far: its own group; else, for the seat of a fastener hole, the group of the surface the hole was cut into. */
+function fitOfFace(scene: Scene, face: Plane, values: Record<string, number>): { group: FitGroup | undefined; amount: number } {
+  const fits = fitsOf(scene), own = groupOf(fits, ...namesOf(face));
+  const amountOf = (g: FitGroup | undefined): number => (g?.clearance ? values[g.clearance] ?? 0 : 0);
+  if (own) return { group: own, amount: amountOf(own) };
+  const seat = seatOf(scene, face);
+  if (!seat) return { group: undefined, amount: 0 };
+  const group = groupOf(fits, ...namesOf(seat.host));
+  return { group, amount: amountOf(group) * seat.factor };
+}
+const seats = new WeakMap<Plane, { scene: Scene; seat: { host: Plane; factor: number } | null }>();
+/**
+ * A counterbore's floor or a countersink's cone, with the surface its hole was cut into (`dec_fastener_holes_special`, `in_3613`): the seat goes where the surface goes, so a screw's head stays flush. `factor`: what of
+ * the surface's clearance is put along the seat's own normal (a cone's normal leans: moved so far, it shifts along the hole by the whole of it). Null for any other face, and for a cut that kept no record.
+ */
+function seatOf(scene: Scene, face: Plane): { host: Plane; factor: number } | null {
+  const kept = seats.get(face);
+  if (kept?.scene === scene) return kept.seat;
+  let seat: { host: Plane; factor: number } | null = null;
+  for (const name of namesOf(face)) {
+    const id = /^x_([^:]+):side:/.exec(name)?.[1], st = id ? scene.steps.find((s) => s.id === id) : undefined;
+    const kind = st?.params.hole;
+    if (!st || (kind !== "counterbore" && kind !== "countersunk") || name.replace(/#\d+$/, "") !== `x_${st.id}:side:${st.parts[2]}`) continue;
+    const record = recordOfStep(st), ref = record ? faceOfRecord(scene, record) : null, host = ref ? scene.parts[ref] : undefined;
+    if (!record || !isFace(host)) continue;
+    seat = { host, factor: kind === "counterbore" ? 1 : Math.sin(((Number(record.v.sinkAngle) || 90) * Math.PI) / 360) };
+    break;
+  }
+  seats.set(face, { scene, seat });
+  return seat;
 }
 /** The name a group keeps a face by. */
 const nameOf = (p: Plane): string | undefined => p.stable ?? p.fitNames?.[0];
@@ -224,8 +256,8 @@ export function fitGhosts(scene: Scene, selection: readonly Ref[], state: FitSta
   if (shown.size) {
     const values = valuesOf(scene);
     for (const { surface, faces } of builtBodies(scene)) {
-      const groups = faces.map((f) => groupOf(fits, ...namesOf(f)));
-      const amounts = groups.map((g) => (g?.clearance ? values[g.clearance] ?? 0 : 0));
+      const of = faces.map((f) => fitOfFace(scene, f, values));
+      const groups = of.map((x) => x.group), amounts = of.map((x) => x.amount);
       if (!groups.some((g, i) => g && shown.has(g.name) && amounts[i] !== 0)) continue;
       const moved = adjusted(surface, amounts);
       faces.forEach((f, i) => {
@@ -243,12 +275,11 @@ export function fitGhosts(scene: Scene, selection: readonly Ref[], state: FitSta
 export function fitLines(scene: Scene, refs: readonly Ref[]): Line[] {
   const faces = bodyFaces(scene, refs);
   if (!faces.length) return [];
-  const fits = fitsOf(scene), values = valuesOf(scene), all = builtBodies(scene);
+  const values = valuesOf(scene), all = builtBodies(scene);
   return readout(faces.flatMap((p) => {
     for (const { surface, faces: of } of all) {
       const i = of.indexOf(p);
-      const c = groupOf(fits, ...namesOf(p))?.clearance;
-      if (i >= 0) return [{ shape: shapeOf(surface, surface.faces[i]!), amount: c ? values[c] ?? 0 : 0 }];
+      if (i >= 0) return [{ shape: shapeOf(surface, surface.faces[i]!), amount: fitOfFace(scene, p, values).amount }];
     }
     return [];
   }));
