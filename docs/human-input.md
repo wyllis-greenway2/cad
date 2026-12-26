@@ -15566,3 +15566,8 @@ Where the video trial is opened from (`q_photo_to_cad`); sent with a phone scree
 The video trial has to work in the built copy the owner uses on the phone (`q_photo_to_cad`).
 
 > Do we need BUILD=1 in order to load quickly on phones? I think otherwise it loads in the entire language pacakges every time etc?
+
+## in_3672 — 2026-12-26 — directive
+(A fault in the exploded view, sent with a screenshot and a model: a block cut into many pieces.)
+
+> If the cut is hidden affter application, then what are all these grey lines I see when I explode the blocks again later with the view settings?

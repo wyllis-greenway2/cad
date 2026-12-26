@@ -35,6 +35,21 @@ export function splitSegments(segments: ArrayLike<number>, vertices: ArrayLike<n
   });
   const each: number[][] = moving.map(() => []);
   const stay: number[] = [];
+  // the sides of the triangles whose corners are shared, and whose triangles they are sides of: bodies that touch (the pieces of a cut) have corners, and edges, in the same places
+  let sides: Map<string, Set<number>> | null = null;
+  const sidesOf = (): Map<string, Set<number>> => {
+    if (sides) return sides;
+    sides = new Map();
+    [rest, ...moving].forEach((index, g) => {
+      for (let i = 0; i + 2 < index.length; i += 3) for (let e = 0; e < 3; e++) {
+        const a = key(vertices, 3 * index[i + e]!), b = key(vertices, 3 * index[i + (e + 1) % 3]!);
+        if (whose.get(a) !== SHARED || whose.get(b) !== SHARED) continue;
+        const k = a < b ? `${a}|${b}` : `${b}|${a}`, had = sides!.get(k);
+        if (had) had.add(g - 1); else sides!.set(k, new Set([g - 1]));
+      }
+    });
+    return sides;
+  };
   for (let i = 0; i + 1 < segments.length / 3; i += 2) {
     const ka = key(segments, 3 * i), kb = key(segments, 3 * (i + 1));
     const a = whose.get(ka), b = whose.get(kb);
@@ -44,8 +59,10 @@ export function splitSegments(segments: ArrayLike<number>, vertices: ArrayLike<n
       if (a !== SHARED && (b === a || (b === SHARED && owners.get(kb)!.has(a)))) own = a;
       else if (b !== SHARED && a === SHARED && owners.get(ka)!.has(b)) own = b;
     }
-    const target = own >= 0 ? each[own]! : stay;
-    for (let k = 0; k < 6; k++) target.push(segments[3 * i + k]!);
+    // (an edge that several bodies have, each in its own triangles: each of them takes it along, and it stays only where a body that stands has it too)
+    const had = a === SHARED && b === SHARED ? sidesOf().get(ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`) : undefined;
+    const targets = had ? [...had].map((g) => (g >= 0 ? each[g]! : stay)) : [own >= 0 ? each[own]! : stay];
+    for (const target of targets) for (let k = 0; k < 6; k++) target.push(segments[3 * i + k]!);
   }
   return { each, stay };
 }
