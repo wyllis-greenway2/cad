@@ -1,4 +1,5 @@
 // The pointer intents: hover, click (selecting, or drawing when a tool is armed, or finishing an operation) and the menu.
+import { relinkFigure } from "../relinkline.ts";
 import { isCutSketch } from "../../operation/sketchnames.ts";
 import { carveFaces } from "../carving.ts";
 import { gearBodyName } from "../panels.ts";
@@ -77,7 +78,7 @@ import { SCALE_POINT_WORDS } from "../scalepoint.ts";
 import { faceMiddle } from "../../operation/mates.ts";
 import { pickMate } from "./matepick.ts";
 import { patternValues } from "../pattern.ts";
-import { constructionCommand } from "../construction.ts";
+import { constructionCommand, drawsConstruction } from "../construction.ts";
 import { hasGizmo, hitHandle, moveOffset, handleMiddle } from "../gizmo.ts";
 
 /** The operations a right click offers (`in_133`), in categories (`in_143`): sketching, constraints, shape, moving and repeating, and delete. The ones that cannot start from the selection are there too, dimmed, with the reason. */
@@ -712,7 +713,8 @@ function clickWithTool(base: AppState, i: Extract<Intent, { type: "click" }>, en
     if (Math.hypot(fx - i.x, fy - i.y) < settings.pick.pointPx / 2) return { ...base, session: { ...sess, message: "second point is on the first: move away and click, or type the size" } };
   }
   // a rectangle, a circle, a line: the second click finishes it and the tool is put away (a line is one segment: leave it open, or draw the next to close a shape)
-  const fin = t.kind === "line" ? (dist(at, t.points[0]!) < 1e-6 ? null : finish(sc, { ...t, points: [t.points[0]!, at], cursor: at })) : finish(sc, { ...t, cursor: at });
+  const figure = t.kind === "line" ? (dist(at, t.points[0]!) < 1e-6 ? null : finish(sc, { ...t, points: [t.points[0]!, at], cursor: at })) : finish(sc, { ...t, cursor: at });
+  const fin = figure && !(t.construction && drawsConstruction(t.kind)) ? relinkFigure(base.session, figure) : figure; // (a lost line drawn again keeps its ref, so the constraints below go to it, `relinkline.ts`)
   if (!fin && (t.kind === "rect" || t.kind === "circle")) return { ...base, session: { ...sess, message: `that makes nothing: the points coincide or are in line. Put the second point elsewhere` } }; // (a figure that could not be made said nothing, `in_1351`)
   // everything the click makes: the figure and the constraints of the kinds that are switched on. `guides`: the constraints of the level and upright guides (`in_2706`), put into the figure's own command.
   const settle = (guides: readonly Command[]): AppState => {

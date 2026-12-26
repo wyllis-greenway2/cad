@@ -3,12 +3,14 @@
 // the sheet as SVG (`opsToSvg`) and the PDF and DXF writers take the same operations.
 //
 // A dimension is stored as what it measures and where it was set down, in the view's own frame (`DimRef`, `Dimension`). The kernel gives the lines of a view no lasting names, so when the views are made again
-// each thing is looked for again: the nearest of the same kind within a tenth of the view's size (a dimension whose thing is not there any more is drawn red and says so).
+// each thing is looked for again: the nearest of the same kind within a tenth of the view's size (a dimension whose thing is not there any more is drawn red and says "lost" in place of its number: the
+// old number is not true any more; Pick again takes what it measures anew).
 import type { DimRef, Dimension, Drawing, Note, Placed, ViewPiece, ViewPieces } from "./drawing.ts";
 import { extentOf, inkOf, layout, sheetMm, styleOf } from "./drawing.ts";
 import { SHEET } from "../shared/style.ts";
 import type { Op, P, Pen } from "./sheetops.ts";
 import { circleThrough, opsToSvg } from "./sheetops.ts";
+import { t, type Say } from "../shared/i18n.ts";
 import { formatLength, formatLengthWithUnit, styleNow, type NumberStyle } from "../shared/units.ts";
 import { fxn, decimals, angleFormat, dmsText } from "../shared/numbers.ts";
 
@@ -122,11 +124,11 @@ function resolveRef(r: DimRef, g: Geo, tol: number): Found | null {
   // (how far the one taken has moved says nothing by itself: a size made larger moves it as far, `in_3487`)
   return { ref: best.ref, tie: rival(1.2), near: rival(1.5) };
 }
-/** A dimension with its things found again in the views as they are now; `lost` when one is not there or two fit alike, `unsure` when another thing was nearly as close as the one taken. */
-function resolveDim(m: Dimension, lines: Record<string, ViewPieces>, d: Drawing): { dim: Dimension; lost: boolean; unsure: boolean } {
+/** A dimension with its things found again in the views as they are now; `lost` when one is not there or two fit alike, `unsure` when another thing was nearly as close as the one taken, `waiting` while the view is not made yet (nothing is known, so no number is said). */
+function resolveDim(m: Dimension, lines: Record<string, ViewPieces>, d: Drawing): { dim: Dimension; lost: boolean; unsure: boolean; waiting?: true } {
   const view = d.views.find((v) => v.id === m.view);
   const pieces = lines[m.view];
-  if (!view || !pieces || pieces.pending) return { dim: m, lost: false, unsure: false }; // (the views are not made yet: as it was)
+  if (!view || !pieces || pieces.pending) return { dim: m, lost: false, unsure: false, waiting: true }; // (the views are not made yet: it stands where it was)
   const tol = reachIn(pieces, view.hidden);
   const g = geoOf(pieces, view.hidden);
   const a = resolveRef(m.a, g, tol), b = m.b ? resolveRef(m.b, g, tol) : null;
@@ -305,25 +307,40 @@ export interface DimItem { /** the view it is on (it moves with it) */ view: str
 /** The dimensions of a drawing whose numbers last stood with a "?" (for the ring's "Keep it", which has no views at hand). */
 const unsureDims = new WeakMap<Drawing, Set<string>>();
 export const dimensionUnsure = (d: Drawing, id: string): boolean => unsureDims.get(d)?.has(id) ?? false;
+/** The dimensions of a drawing that last stood as lost (for the ring's "Pick again" and what is said when one is selected). */
+const lostDims = new WeakMap<Drawing, Set<string>>();
+export const dimensionLost = (d: Drawing, id: string): boolean => lostDims.get(d)?.has(id) ?? false;
+/**
+ * A lost dimension taken again (Pick again): the same dimension, measuring what was picked now. The bend of its leader and what stood near before go; its tolerance stays only when it measures the same kind of thing.
+ */
+export function withRepicked(d: Drawing, id: string, view: string, a: DimRef, b: DimRef | undefined, at: P, lines?: Record<string, ViewPieces>): Drawing {
+  const hidden = !!d.views.find((v) => v.id === view)?.hidden;
+  return { ...d, dims: (d.dims ?? []).map((m) => (m.id !== id ? m : withOthers({ id, view, a, ...(b ? { b } : {}), at, ...(m.tol && kindOf(m.a, m.b) === kindOf(a, b) ? { tol: m.tol } : {}) }, lines?.[view], hidden))) };
+}
 /** "Keep it" on a dimension with a "?": the things it took are recorded as what it measures, so it is sure until another comes as near. A dimension that is lost or sure is left as it is. */
 export function withKept(d: Drawing, id: string, lines: Record<string, ViewPieces>): Drawing {
   return { ...d, dims: (d.dims ?? []).map((m) => { if (m.id !== id) return m; const r = resolveDim(m, lines, d); return r.unsure && !r.lost ? withOthers(r.dim, lines[m.view], !!d.views.find((v) => v.id === m.view)?.hidden) : m; }) };
 }
-export function dimensionItems(d: Drawing, lines: Record<string, ViewPieces>, o: { selected?: string | null; draft?: { view: string; a: DimRef; b?: DimRef; at: P } | null; noteDraft?: { view: string; tip: [number, number]; more?: [number, number][]; at: P; text?: string } | null; /** the note whose words are in the box */ editing?: string | null; drag?: { id: string; at: P; elbow?: boolean } | null } = {}): DimItem[] {
+export function dimensionItems(d: Drawing, lines: Record<string, ViewPieces>, o: { selected?: string | null; draft?: { view: string; a: DimRef; b?: DimRef; at: P } | null; noteDraft?: { view: string; tip: [number, number]; more?: [number, number][]; at: P; text?: string } | null; /** the note whose words are in the box */ editing?: string | null; drag?: { id: string; at: P; elbow?: boolean } | null; /** how the word for a lost one is said (a PDF may have to be in English) */ say?: Say } = {}): DimItem[] {
   const placed = new Map(layout(d, lines).map((p) => [p.view.id, p]));
   const items: DimItem[] = [];
   const level = d.angle === "third", ink = inkOf(d), ik = { k: ink.text, w: ink.line, fmt: styleOf(d) }, sheet = sheetMm(d);
   const doubted = new Set<string>();
   unsureDims.set(d, doubted);
+  const gone = new Set<string>(), say = o.say ?? t;
+  lostDims.set(d, gone);
   for (const m0 of d.dims ?? []) {
     const p = placed.get(m0.view);
     if (!p) continue;
-    const { dim, lost, unsure } = resolveDim(m0, lines, d);
+    const { dim, lost, unsure, waiting } = resolveDim(m0, lines, d);
     if (unsure) doubted.add(m0.id);
+    if (lost) gone.add(m0.id);
     const m = o.drag?.id === m0.id && !o.drag.elbow ? { ...dim, at: toView(p, o.drag.at) } : dim;
     const r = marksOf(m, p.view.scale, toSheet(p), { color: lost ? LOST : m0.id === o.selected ? TEAL : NOTE, level, ...ik }, o.drag?.id === m0.id && o.drag.elbow ? o.drag.at : undefined);
-    const ops = unsure ? r.ops.map((q): Op => (q.k === "text" ? { ...q, text: `${q.text} ?` } : q)) : r.ops;
-    items.push({ ...r, ops, view: m0.view, id: m0.id, text: lost ? "lost" : unsure ? `${r.text} ?` : r.text, lost, ...(unsure ? { unsure } : {}) });
+    // (a lost one says the word and no number, one of a view still being made says neither: the old number is not known to be true, and a file has no red to warn with)
+    const word = lost ? say("lost") : waiting ? "…" : null;
+    const ops = word !== null ? r.ops.map((q): Op => (q.k === "text" ? { ...q, text: word } : q)) : unsure ? r.ops.map((q): Op => (q.k === "text" ? { ...q, text: `${q.text} ?` } : q)) : r.ops;
+    items.push({ ...r, ops, view: m0.view, id: m0.id, text: lost ? "lost" : waiting ? "…" : unsure ? `${r.text} ?` : r.text, lost, ...(unsure ? { unsure } : {}) });
   }
   for (const n0 of d.notes ?? []) {
     const p = placed.get(n0.view);
@@ -342,7 +359,7 @@ export function dimensionItems(d: Drawing, lines: Record<string, ViewPieces>, o:
   return items;
 }
 /** The dimensions as operations, for the files. */
-export const dimensionOps = (d: Drawing, lines: Record<string, ViewPieces>): Op[] => dimensionItems(d, lines).flatMap((i) => i.ops);
+export const dimensionOps = (d: Drawing, lines: Record<string, ViewPieces>, say: Say = t): Op[] => dimensionItems(d, lines, { say }).flatMap((i) => i.ops);
 
 /** The lit things (the one the pointer is over, the ones picked), as operations in sheet millimetres. A corner is a dot only while it is one of them. */
 export function pickOps(d: Drawing, lines: Record<string, ViewPieces>, picks: readonly Picked[], hover: Picked | null): Op[] {

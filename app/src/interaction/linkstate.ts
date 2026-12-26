@@ -13,6 +13,8 @@ export const LINK_WORDS = {
   fresh: "Sketch and body fully independent, edits do not inform each other",
   linked: "Linked. Edits to body or sketch inform each other",
   unlinked: "Un-linked. Sketch and body fully independent, edits do not inform each other",
+  kept: "Un-linked. The body is kept as it was last made",
+  rejoined: "The redrawn line is part of the extrusion again",
 } as const;
 
 /** Whether a command can leave an unlinked extrusion without the figures it is made of: one that adds it, or a stretch of the body (its sketch is stretched and the kept figures no longer fit). */
@@ -51,13 +53,13 @@ function wallDiameters(scene: Scene, st: Step): { rel: Scene["relations"][number
 }
 
 /** Unlink: the figures the body is made of now are kept, and the body does not change; the body gets the sketch's locked diameters as its own, on its round walls. Link: the body is made from the sketch as it is now (the steps after it are kept); a diameter lock of the body that the sketch's circle does not have is a violation (`offer`). Null when it cannot be done, with why. */
-export function linkCommand(scene: Scene, id: string, on: boolean, force = false): { cmd: Command; dropped?: number } | { why: string; offer?: { victims: string[]; retry: Command } } {
+export function linkCommand(scene: Scene, id: string, on: boolean, force = false, /** for Unlink of a step that cannot be made now: the figures it was last made of (`relinkline.ts`) */ lastMade?: () => string | undefined): { cmd: Command; dropped?: number; kept?: true } | { why: string; offer?: { victims: string[]; retry: Command } } {
   const st: Step | undefined = scene.steps.find((x) => x.id === id);
   if (!st || st.type !== "extrude") return { why: "that is not an extrusion" };
   if (on === isLinked(st)) return { why: on ? "it is linked already" : "it is not linked already" };
   if (on) {
-    const missing = st.parts.some((r) => !scene.parts[r]);
-    if (missing) return { why: "its sketch is gone, so there is nothing to link" };
+    const missing = st.parts.filter((r) => !scene.parts[r]);
+    if (missing.length) return { why: missing.every((r) => r.startsWith("d/") && !r.includes("@")) ? "a line of its sketch is gone: draw it again in the same place, then link" : "its sketch is gone, so there is nothing to link" };
     // the sketch wins (`in_2913`): a linked body is exactly what its sketch says, so the pulls of its round wall that were stacked on the extrusion while it was not linked are taken out; the wall is then the circle's, and its number has one home
     const stacked = stackedWallPulls(scene, id);
     // the body's diameter locks on its walls (`in_2936`) go back to the sketch: one that still says the circle's size is merged into the circle's own lock (made if the circle has none); one that says another size would be broken by the rebuild, which is a violation like any other: refused, the constraint flashing, a button deleting it and going on
@@ -76,7 +78,8 @@ export function linkCommand(scene: Scene, id: string, on: boolean, force = false
     const rest: Command[] = [...stacked.map((x): Command => ({ type: "removeStep", id: x.id })), ...merged, ...made];
     return rest.length ? { cmd: { type: "batch", commands: [link, ...rest] }, ...(stacked.length ? { dropped: stacked.length } : {}) } : { cmd: link };
   }
-  const kept = frozenFigures(scene, [id])[id];
+  const made = frozenFigures(scene, [id])[id];
+  const kept = made ?? lastMade?.();
   if (!kept) return { why: "the step cannot be made now, so its figures cannot be kept" };
   // the body takes the sketch's locked diameters as its own (`in_2913`, `in_2936`): a diameter relation on the round wall the circle made, at the size it holds now, found again by the wall's lasting name
   const added: Command[] = [];
@@ -89,7 +92,7 @@ export function linkCommand(scene: Scene, id: string, on: boolean, force = false
     if (wall && !scene.relations.some((r) => r.kind === "diameter" && r.parts[0] === wall.ref)) added.push({ type: "addRelation", relation: { id: formatId("r", scene.counter + 1 + added.length), kind: "diameter", parts: [wall.ref], value: Math.round(2 * circle.radius * 1e6) / 1e6, locked: true } });
   }
   const unlink: Command = { type: "setStepParams", id, params: { linked: 0, frozen: kept } };
-  return { cmd: added.length ? { type: "batch", commands: [unlink, ...added] } : unlink };
+  return { cmd: added.length ? { type: "batch", commands: [unlink, ...added] } : unlink, ...(made ? {} : { kept: true as const }) };
 }
 
 /** The pulls of a round wall of this extrusion that stand as steps of their own on top of it (a `pushPull` of the wall the extrusion's circle made, found by the wall's lasting name): what a body that is not linked to its sketch has instead of the sketch's number. */

@@ -5693,6 +5693,29 @@ function faceOfStep(op, ctx) {
   if (!FACE_LOCAL[op.type] || !op.ref) return null;
   try { const ref = namedRef(op, ctx); return ref?.point && (ref.n || ref.axis !== undefined) ? ref : null; } catch { return null; }
 }
+/**
+ * For a hollow of one of several bodies, the first face it names, where the model has it now by its lasting name, when that and not the point it was picked at has to say the body (item 11 of
+ * `docs/naming_field_test.md`: the two had moved or swapped size, the point was in the other one, and the face, still there, was "not found"). Only when the body at that point has no face at all on the named
+ * face's plane, facing its way: where it has one, either could be meant (the names of a cut body's faces pass between its pieces), and the step is made as before, with what that says of itself. Null then, and
+ * for a round face and a face with no name.
+ */
+function hollowFace(op, ctx, from) {
+  const r = op.type === "shell" ? op.refs?.[0] ?? op.keep?.[0] : null;
+  // (only the wall a drawn line made: its name stays that wall's. A rank name, and an end of a body, pass between the pieces of a split, and the wrong face of the wrong body would be opened with no word)
+  if (!r?.name || r.curved || !/:side:d\/[^#^|]+$/.test(r.name)) return null;
+  try {
+    const names = ctx.peek(op.target, "solid").faceNames ?? [], mine = names.find((m) => m.name === r.name);
+    if (!mine || names.some((m) => m.name.startsWith(`${r.name}#`) || m.name.startsWith(`${r.name}^`))) return null; // (in pieces)
+    const ref = refOfName(names, r.name);
+    const at = LOCAL.shell(op)[0], here = ref?.point && at ? lumpAt(from.shape, at) : null;
+    if (!here) return null;
+    const { n, d } = refPlane(ref);
+    if (r.n && r.n.some((v, k) => Math.abs(v - n[k]) > 1e-3)) return null; // (turned since it was picked)
+    // (another face of the model on the same plane, facing the same way: the other half's, and either could be meant)
+    if (names.some((m) => m !== mine && !m.kind && m.n[0] * n[0] + m.n[1] * n[1] + m.n[2] * n[2] > 1 - 1e-6 && Math.abs(n[0] * m.c[0] + n[1] * m.c[1] + n[2] * m.c[2] - d) <= 1e-3)) return null;
+    return flatFacing(here.lump, n).some((f) => { const c = f.center; return Math.abs(n[0] * c.x + n[1] * c.y + n[2] * c.z - d) <= 1e-3; }) ? null : ref;
+  } catch { return null; }
+}
 /** How well a solid has the flat face of `ref` (for `lumpAt`): a face facing that way, on that plane, its box holding the point (as `findFace` first looks for it); the number is how far that face's middle is from the point. Null: it has no such face. */
 const faceFit = (ref) => (solid) => {
   const { n, d } = refPlane(ref), tol = 1e-3;
@@ -5931,12 +5954,13 @@ function runSplit(op0, ctx, results, told) {
   // (`in_2992`: the same for a flat face's pull made before the turns it was recorded after, whether or not it says its body: the named face's own point, not the point the step carries)
   const wall = many ? wallOfStep(op, ctx) : null;
   const flatMoved = many && FACE_LOCAL[op.type] && op.ref?.moved ? faceOfStep(op, ctx) : null;
-  const now = wall ? [[...wall.c]] : flatMoved ? [[...flatMoved.point]] : many ? placesNow(op, ctx) : null; // (a step that names its face or lines looks for its body where they are now, whether or not it says its body: with the old point a second body whose box covered the old spot was taken, `in_3037`, item 18)
+  const opened = many ? hollowFace(op, ctx, from) : null;
+  const now = wall ? [[...wall.c]] : flatMoved ? [[...flatMoved.point]] : opened ? [[...opened.point]] : many ? placesNow(op, ctx) : null; // (a step that names its face or lines looks for its body where they are now, whether or not it says its body: with the old point a second body whose box covered the old spot was taken, `in_3037`, item 18)
   const probes = (now?.length ? now : LOCAL[op.type]?.(op) ?? []).filter(Boolean);
   if (probes.length && many) {
     // (a step that names a face works on the body that has that face: the point alone chose the body whose box middle was nearest, and with the point in the boxes of two bodies the pull of a plate's top moved the floor
     // of a hole in the cube standing on it, without a word, `in_2689`, `print-pushpull-hits-other-body`)
-    const face = faceOfStep(op, ctx);
+    const face = faceOfStep(op, ctx) ?? opened;
     const same = own >= 0 && !face ? sameOfStep(op, ctx) : null;
     const alike = same ? alikeOfStep(op, ctx) : null;
     const fit = face ? faceFit(face) : wall ? wallFit(wall) : undefined;

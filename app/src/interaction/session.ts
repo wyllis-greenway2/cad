@@ -12,7 +12,7 @@ import { plainError, canRepick, skippedNamed } from "./stepwords.ts";
 import { suppressSaid } from "./suppress.ts";
 import { ROWS } from "./rows.ts";
 import { actionsFor } from "./actions.ts";
-import { lookup } from "../operation/scene.ts";
+import { lookup, isLinked, figureRefs } from "../operation/scene.ts";
 import { planeOfParts } from "../operation/part.ts";
 import { structuralRelations } from "../operation/ownership.ts";
 import type { Relation } from "../operation/scene.ts";
@@ -31,6 +31,7 @@ import type { Command } from "../operation/commands.ts";
 import { coneRetry } from "../operation/spiralretry.ts";
 import { apply } from "../operation/commands.ts";
 import { freezeNew } from "./linkstate.ts";
+import { relinkRedrawn, lostRefs } from "./relinkline.ts";
 import type { Vec3 } from "../math/vec.ts";
 import type { History } from "../operation/history.ts";
 import { newHistory, exec, undo, redo, goTo, toggleInsert, sceneAt, takeBack, putBack, undoOff, redoOn, lastDoneAt, drain, dropAhead } from "../operation/history.ts";
@@ -435,7 +436,9 @@ const matesOffSaid = (off: ReturnType<typeof mateStatus>): string => {
   return off.length === 1 ? `a mate is no longer true (${why}): "Put the mates back" in the ⋯ menu makes them again` : `${off.length} mates are no longer true (${why}): "Put the mates back" in the ⋯ menu makes them again`;
 };
 /** What is said of the steps made before that a change leaves unable to be made (`in_1365`). */
-const cannotBeMadeSaid = (scene: Scene, broke: readonly string[], outcome: Session["outcome"]): string => broke.length && broke.every((id) => outcome.passed?.includes(id)) ? skippedNamed(scene, broke, outcome.errors[broke[0]!]!, true) : `${broke.map((id) => stepRowName(scene, id)).join(", ")} cannot be made any more: ${plainError(outcome.errors[broke[0]!], scene)}; undo takes the change back`;
+const cannotBeMadeSaid = (scene: Scene, broke: readonly string[], outcome: Session["outcome"]): string => broke.length && broke.every((id) => outcome.passed?.includes(id)) ? skippedNamed(scene, broke, outcome.errors[broke[0]!]!, true) : lostALine(scene, broke) ? `${stepRowName(scene, broke[0]!)} has lost a line of its sketch: open the sketch and draw it again there, Unlink the body, or undo` : `${broke.map((id) => stepRowName(scene, id)).join(", ")} cannot be made any more: ${plainError(outcome.errors[broke[0]!], scene)}; undo takes the change back`;
+/** Whether the first of these is a linked extrusion with a line of its sketch gone (`relinkline.ts`). */
+const lostALine = (scene: Scene, broke: readonly string[]): boolean => { const st = scene.steps.find((x) => x.id === broke[0]); if (st?.type !== "extrude" || !isLinked(st)) return false; const lost = lostRefs(scene); return figureRefs(st).some((r) => lost.has(r)); };
 /** A step that was there before the command and is now only left out, the rest built (`dec_skip_broken_step`): such a change is not refused or taken back, it is made and the step is said. A step the command makes (`own`) is not: it is refused as any that cannot be made. */
 const onlySkipped = (o: Session["outcome"], id: string, own: readonly string[]): boolean => !!o.passed?.includes(id) && !own.includes(id);
 
@@ -561,6 +564,7 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
 function runOnce(s: Session, c: Command, opts: { watchAll?: boolean; fallback?: Command; /** the caller checks for moves that were held back itself (a body moved whole) */ ownHold?: boolean; /** what the command draws is a tool's own, not the person's (`in_3323`) */ tool?: boolean; /** the command is being tried with some constraints taken away, to find the fewest that must go: no more trying inside (`constraints-02`) */ trial?: boolean; /** the numbers of a step that the person gave: theirs even where they are the ones it had (`keepingLinks`) */ typed?: readonly string[]; /** do not carry the sketches on faces with a changed number (`editcarry.ts`) */ uncarried?: boolean; /** set here when some were carried */ carried?: boolean }): Session {
   c = keepingLinks(s.history.scene, c, opts.typed ?? []);
   c = freezeNew(s.history.scene, c); // (a new extrusion starts unlinked: the figures it is made of are kept in the same step of the history, `dec_sketch_body_link`)
+  if (!opts.tool) c = relinkRedrawn(s, c).command; // (a lost line of a linked step drawn again is that line, `relinkline.ts`)
   // `watchAll`: the command changes a step already in the history, so any step after it may stop working: those that worked before are watched too
   let steps = opts.watchAll ? s.history.scene.steps.map((x) => x.id).filter((id) => !s.outcome.errors[id]) : [...stepsOf(c), ...resized(s, c)];
   // a command that is only a refusal (an action that could not make its command): said, shown, and never kept as a step (`in_1109`)

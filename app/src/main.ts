@@ -61,7 +61,7 @@ import type { DimDraft, MeasureTool, NoteDraft } from "./interaction/drawingtool
 import type { Picked } from "./operation/drawingdim.ts";
 import type { Op } from "./operation/sheetops.ts";
 import { snapMark, type Snapped } from "./operation/drawingsnap.ts";
-import { dimensionItems, pickAt, sheetPoint, viewPoint } from "./operation/drawingdim.ts";
+import { dimensionItems, dimensionLost, pickAt, sheetPoint, viewPoint } from "./operation/drawingdim.ts";
 import type { Result } from "./shared/result.ts";
 import type { Values } from "./ui/dialog.ts";
 import { exportFile } from "./interaction/exportfile.ts";
@@ -1247,7 +1247,7 @@ function leaveProject(): void {
   projectGen++;
   dialog.cancel(); fileBox.cancel();
   dctx.token++; dctx.fitAfter = false; dctx.id = null; dctx.all = {}; dctx.lines = {}; dctx.asking = false; drawingWait(false); fieldNote.hide(); viewKept.clear(); viewStamp.graph = "";
-  dctx.draft = null; dctx.note = null; dctx.hover = null; dctx.dim = null; dctx.selected = null; dctx.drag = null; dctx.editing = null; dctx.guides = []; dctx.gridDraft = null; dctx.gridStart = null; dctx.flash = ""; dctx.error = null; // (a measure or a note half set on a sheet is not set on the next project's)
+  dctx.draft = null; dctx.note = null; dctx.hover = null; dctx.dim = null; dctx.repick = null; dctx.selected = null; dctx.drag = null; dctx.editing = null; dctx.guides = []; dctx.gridDraft = null; dctx.gridStart = null; dctx.flash = ""; dctx.error = null; // (a measure or a note half set on a sheet is not set on the next project's)
 }
 // the last things done, kept so that a snapshot can show them (`in_200`): hovering is only kept as its last position
 const intentLog: unknown[] = [];
@@ -1422,7 +1422,7 @@ async function exportDialogFlow(first?: "backup") {
  */
 const viewKept = new Map<string, ViewPieces>();
 const viewStamp = { graph: "" };
-const dctx = { guides: [] as readonly Op[], /** a sheet is selected (else they are all scrolled through) */ onSheet: true, /** the lines of every sheet's views, for the sheets that are not the current one */ all: {} as Record<string, Record<string, ViewPieces>>, editing: null as string | null, noteOnce: false, open: false, fitAfter: false, /** the blocks of the views are open in the panel */ adding: false, /** the 3D view was exploded when the drawings were opened: a view made is drawn apart */ fromApart: false, /** why the bar offers to make the views again */ apartStale: false, wait: null as (() => void) | null, id: null as string | null, selected: null as string | null, lines: {} as Record<string, ViewPieces>, asking: false, error: null as string | null, token: 0, tool: null as MeasureTool | null, draft: null as DimDraft | null, note: null as NoteDraft | null, hover: null as Picked | null, cursor: null as [number, number] | null, shift: false, dim: null as string | null, drag: null as { id: string; at: [number, number]; elbow?: boolean } | null, why: new Map<string, string>(), sceneSeen: null as unknown, panel: true, stale: false, /** the window of a drawing has two layers: the open drawing, and the list of drawings one step back (`in_2727`) */ /** the title block's grid as it is while an edge or the block is dragged (`dec_title_block_grid`) */ gridDraft: null as BlockGrid | null, gridStart: null as BlockGrid | null, /** the field whose link icon flashes after a linked field was typed */ flash: "" };
+const dctx = { guides: [] as readonly Op[], /** a sheet is selected (else they are all scrolled through) */ onSheet: true, /** the lines of every sheet's views, for the sheets that are not the current one */ all: {} as Record<string, Record<string, ViewPieces>>, editing: null as string | null, noteOnce: false, open: false, fitAfter: false, /** the blocks of the views are open in the panel */ adding: false, /** the 3D view was exploded when the drawings were opened: a view made is drawn apart */ fromApart: false, /** why the bar offers to make the views again */ apartStale: false, wait: null as (() => void) | null, id: null as string | null, selected: null as string | null, lines: {} as Record<string, ViewPieces>, asking: false, error: null as string | null, token: 0, tool: null as MeasureTool | null, draft: null as DimDraft | null, note: null as NoteDraft | null, hover: null as Picked | null, cursor: null as [number, number] | null, shift: false, dim: null as string | null, drag: null as { id: string; at: [number, number]; elbow?: boolean } | null, /** the lost dimension being picked again (only while it is the one selected) */ repick: null as string | null, why: new Map<string, string>(), sceneSeen: null as unknown, panel: true, stale: false, /** the window of a drawing has two layers: the open drawing, and the list of drawings one step back (`in_2727`) */ /** the title block's grid as it is while an edge or the block is dragged (`dec_title_block_grid`) */ gridDraft: null as BlockGrid | null, gridStart: null as BlockGrid | null, /** the field whose link icon flashes after a linked field was typed */ flash: "" };
 const dscene = () => scene(state.session);
 const dnow = (): Drawing | null => drawingNamed(dscene(), dctx.id);
 const dnote = (t: string | null) => { dctx.error = t; };
@@ -1463,7 +1463,7 @@ async function drawingOthers(mine: number): Promise<void> {
 /** A sheet selected (null: none, the sheets are scrolled through again). */
 function drawingOpenSheet(id: string | null): void {
   drawingStage.noteEnd(true);
-  dctx.tool = "dimension"; dctx.noteOnce = false; dctx.draft = null; dctx.note = null; dctx.hover = null; dctx.dim = null; dctx.selected = null; dctx.adding = false; dnote(null);
+  dctx.tool = "dimension"; dctx.noteOnce = false; dctx.draft = null; dctx.note = null; dctx.hover = null; dctx.dim = null; dctx.repick = null; dctx.selected = null; dctx.adding = false; dnote(null);
   dctx.onSheet = id !== null;
   if (!id) { drawingRender(); return; } // (let go: the pictures are the ones there are)
   dctx.id = id;
@@ -1492,6 +1492,7 @@ function drawingRender(): void {
   const d = dnow();
   if (dctx.selected && !d?.views.some((v) => v.id === dctx.selected)) dctx.selected = null;
   if (dctx.dim && !d?.dims?.some((x) => x.id === dctx.dim) && !d?.notes?.some((x) => x.id === dctx.dim)) dctx.dim = null;
+  if (dctx.repick && dctx.repick !== dctx.dim) { dctx.repick = null; say("cancelled"); } // (Esc, a click elsewhere, another tool or the dimension gone give it up)
   const shown = d && dctx.gridDraft ? { ...d, grid: dctx.gridDraft } : d; // (an edge of the title block being dragged shows as it will be)
   const overlay = d ? dimOverlay(d, dctx.lines, { selected: dctx.dim, draft: dctx.draft, hover: dctx.hover, cursor: dctx.cursor, shift: dctx.shift, drag: dctx.drag, tool: dctx.tool, note: dctx.note, editing: dctx.editing, guides: dctx.guides }) : "";
   const sheets = all.map((x, i) => {
@@ -1602,7 +1603,7 @@ function drawingEnter(id?: string | null): void {
     ring.hide();
     dctx.open = true;
     dctx.panel = false; // (a sheet opens with the window put away and the sheet centred; the corner icon or the ring brings the window, `in_2759`)
-    dctx.selected = null; dctx.dim = null; dctx.tool = "dimension"; dctx.draft = null; dctx.hover = null; dnote(null); // (a click on a line dimensions it: the tool is on from the start, `in_2718`)
+    dctx.selected = null; dctx.dim = null; dctx.repick = null; dctx.tool = "dimension"; dctx.draft = null; dctx.hover = null; dnote(null); // (a click on a line dimensions it: the tool is on from the start, `in_2718`)
     learn.suspend(true); // (the lessons are about the model: not about a sheet)
   }
   if (id) dctx.id = id;
@@ -1644,6 +1645,7 @@ function drawingLeave(): void {
 function drawingRingOpen(x: number, y: number, id: string | null = null): void {
   if (dctx.note) { drawingStage.noteEnd(true); return; }
   if (dctx.draft) { dctx.draft = null; say("cancelled"); drawingRender(); return; } // (a right click in the middle of a dimension or a note puts it away; the ring opens on a plain right click, `in_2733`)
+  if (dctx.repick) { dctx.repick = null; say("cancelled"); } // (a right click gives Pick again up)
   if (dctx.tool !== "dimension") { drawingDropTool(); return; } // (a tool in hand is put away by a right click, as in the model; the next right click opens the ring, `in_2741`)
   if (id && dctx.selected !== id) { dctx.selected = id; drawingRender(); }
   const items = drawingRing(dctx.onSheet ? dnow() : null, dctx.selected, dctx.tool, dctx.dim, whyNoExplode(dscene()) === null);
@@ -1671,7 +1673,11 @@ function drawingRingChoice(id: string): void {
   const d = dnow();
   const c = ringChoice(id, d, dctx.selected, dctx.dim);
   if (!c) return;
-  if (c.kind === "action") drawingAct(c.action);
+  if (c.kind === "repick") { // (Pick again on a lost dimension: the next picks are its new ones; not on views older than the model, whose lines would be kept)
+    if (dctx.stale) { say("The model has changed"); return; }
+    dctx.tool = "dimension"; dctx.repick = c.id; dctx.draft = null; dctx.note = null; dctx.hover = null; say("click a line, a curve or a corner of a view"); drawingRender();
+  }
+  else if (c.kind === "action") drawingAct(c.action);
   else if (c.kind === "tool") { dctx.noteOnce = false; dctx.tool = c.tool === "note" && dctx.tool !== "note" ? "note" : c.tool === "scale" ? "scale" : "dimension"; dctx.draft = null; dctx.note = null; dctx.hover = null; dctx.dim = null; say(dctx.tool === "dimension" ? "measuring: click a line, a curve or (Shift) a corner" : dctx.tool === "scale" ? "scale: drag a view bigger or smaller, or type the number in its bubble (a right click puts it away)" : "note: click what it points at (a right click puts it away)"); drawingRender(); }
   else if (c.what === "pages") drawingOpenSheet(null); // (all the sheets, scrolled through)
   else if (c.what === "sheet") { if (!d) { say("there is no sheet yet: New drawing makes one"); return; } dctx.panel = true; drawingRender(); } // (the same window, at the open sheet's own settings)
@@ -1714,8 +1720,9 @@ const drawingStage = createDrawingStage(document.body, {
   tool: (p, shift, dim, double) => {
     const d = dnow();
     if (!d || !dctx.tool || dctx.tool === "scale") return false; // (the Scale tool works on the views, in the stage)
-    if (dim && !dctx.draft && !dctx.note) return false; // (a dimension or a note that is already on the sheet is taken hold of, not measured again)
-    const toNote = double && dctx.tool === "dimension" && !dim && !!pickAt(d, dctx.lines, p, true, sheetReach()); // (a double click on a line, a curve or a corner writes a note there instead)
+    const repick = dctx.repick !== null && dctx.repick === dctx.dim && dctx.tool === "dimension" ? dctx.repick : null;
+    if (dim && !dctx.draft && !dctx.note && !repick) return false; // (a dimension or a note that is already on the sheet is taken hold of, not measured again; while one is picked again, its red marks are in nobody's way)
+    const toNote = !repick && double && dctx.tool === "dimension" && !dim && !!pickAt(d, dctx.lines, p, true, sheetReach()); // (a double click on a line, a curve or a corner writes a note there instead)
     if (toNote) { dctx.draft = null; dctx.tool = "note"; dctx.noteOnce = true; }
     if (dctx.tool === "note") { // (a note: the click on what it points at places it, and its words are typed where they stand, `in_2721`)
       const t = noteTarget(d, dctx.lines, p, sheetReach()); if (!t) return false;
@@ -1731,7 +1738,11 @@ const drawingStage = createDrawingStage(document.body, {
     const r = dimClick(d, dctx.lines, dctx.draft, p, shift, sheetReach());
     dctx.draft = r.draft; dctx.cursor = p; dctx.hover = null;
     if (r.say) say(r.say);
-    if (r.place) { dctx.draft = null; drawingAct({ kind: "addDim", ...r.place }); return true; }
+    if (r.place) {
+      dctx.draft = null; dctx.repick = null;
+      if (!repick) drawingAct({ kind: "addDim", ...r.place }); else if (dctx.stale) { say("The model has changed"); drawingRender(); } else drawingAct({ kind: "repickDim", id: repick, ...r.place });
+      return true;
+    }
     drawingRender();
     return true;
   },
@@ -1762,7 +1773,12 @@ const drawingStage = createDrawingStage(document.body, {
     if (JSON.stringify(moved) === JSON.stringify(start)) { drawingRender(); return; }
     drawingKeep(ok({ drawing: { ...d, grid: moved }, select: dctx.selected }));
   },
-  pickDim: (id) => { if (dctx.dim === id) return; dctx.dim = id; if (id) dctx.selected = null; drawingRender(); },
+  pickDim: (id) => {
+    if (dctx.dim === id) return;
+    dctx.dim = id; if (id) dctx.selected = null;
+    const d = dnow(); if (d && id && dimensionLost(d, id)) say("This dimension lost what it measured. Pick again, or delete it");
+    drawingRender();
+  },
   dragDim: (id, p, elbow, free) => {
     const s = drawingSnap(id, p, elbow, free);
     dctx.drag = { id, at: s.at, elbow }; dctx.guides = s.guides; drawingRender();
@@ -1821,6 +1837,7 @@ function sheetCanStep(): { undo: boolean; redo: boolean } {
 }
 function stepHistory(which: "undo" | "redo"): void {
   if (dctx.open && !sheetCanStep()[which]) { say(which === "undo" ? "nothing more to undo on the sheets: the steps before are the model's (go back to 3D modeling to undo those)" : "nothing more to redo on the sheets"); return; }
+  dctx.repick = null;
   dispatch({ type: which });
   if (dctx.open) drawingSceneChanged();
 }

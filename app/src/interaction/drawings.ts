@@ -18,7 +18,7 @@ import { pdfCanWrite, pdfOf } from "../operation/sheetpdf.ts";
 import { english, language, t, type Say } from "../shared/i18n.ts";
 import { prepareShaper, type FontBytes, type Shaper } from "../operation/pdfscripts.ts";
 import { dxfOf } from "../operation/sheetdxf.ts";
-import { dimensionItems, dimensionOverlay, dimensionOps, withDimension, withDimensionAt, withNote, withNoteText, withBend, withNoteTip, withoutDimension, withTolerance, withKept } from "../operation/drawingdim.ts";
+import { dimensionItems, dimensionOverlay, dimensionOps, withDimension, withDimensionAt, withNote, withNoteText, withBend, withNoteTip, withoutDimension, withTolerance, withKept, withRepicked } from "../operation/drawingdim.ts";
 import type { Kernel } from "./engine.ts";
 import { graphOf } from "./engine.ts";
 import type { CompileOutcome } from "./engine.ts";
@@ -289,7 +289,7 @@ export function drawingExportDialog(scene: Scene, d: Drawing | null, v: Record<s
 }
 const fileBase = (name: string): string => name.replace(/[^A-Za-z0-9._ -]+/g, "_").trim() || "drawing";
 /** The operations of one sheet with everything on it: its lines, its title block and its dimensions. */
-const sheetOpsOf = (d: Drawing, lines: Record<string, ViewPieces>, no: [number, number], say: Say = t): Op[] => opsOfSheet(d, lines, no, dimensionOps(d, lines), say);
+const sheetOpsOf = (d: Drawing, lines: Record<string, ViewPieces>, no: [number, number], say: Say = t): Op[] => opsOfSheet(d, lines, no, dimensionOps(d, lines, say), say);
 /** A sheet for a PDF: in the app's language, or wholly in English when the PDF cannot write one of the app's words in it (`in_3324`), as when its font could not be fetched. */
 function pdfOpsOf(d: Drawing, lines: Record<string, ViewPieces>, no: [number, number], shaper?: Shaper): { ops: Op[]; short: boolean } {
   let short = false;
@@ -313,14 +313,17 @@ export async function exportDrawings(kernel: Kernel, scene: Scene, open: Drawing
     pages.push({ d, lines: lines.value, no: [Math.max(1, drawingsOf(scene).findIndex((x) => x.id === d.id) + 1), Math.max(1, drawingsOf(scene).length)] });
   }
   const enc = new TextEncoder();
+  // (a sheet with lost dimensions does not go out unnoticed)
+  const lost = pages.reduce((n, p) => n + dimensionItems(p.d, p.lines).filter((i) => i.lost).length, 0);
+  const told = (message: string): string => (lost ? `${message}. Also: ${english("lost dimensions in it: {0}", lost)}` : message); // (last: its pattern would swallow what follows it, and leave that in English)
   if (format === "pdf") {
     const pdf = await drawingPdf(pages, open.name, fonts);
     const message = pdf.short ? "saved the PDF, but its font was not fetched: some words are English or ?" : list.length > 1 ? `saved the ${list.length} drawings as a PDF` : "saved the drawing as a PDF";
-    return ok({ name: `${fileBase(list.length > 1 ? "drawings" : open.name)}.pdf`, bytes: pdf.bytes, mime: "application/pdf", message });
+    return ok({ name: `${fileBase(list.length > 1 ? "drawings" : open.name)}.pdf`, bytes: pdf.bytes, mime: "application/pdf", message: told(message) });
   }
   const q = pages[0]!;
-  if (format === "dxf") return ok({ name: `${fileBase(open.name)}.dxf`, bytes: enc.encode(dxfOf(sheetOpsOf(q.d, q.lines, q.no))), mime: "application/dxf", message: "saved the sheet as a DXF, in millimetres" });
-  return ok({ name: `${fileBase(open.name)}.svg`, bytes: enc.encode(drawingFile(q.d, q.lines, q.no).text), mime: "image/svg+xml", message: "saved the sheet as an SVG, in millimetres" });
+  if (format === "dxf") return ok({ name: `${fileBase(open.name)}.dxf`, bytes: enc.encode(dxfOf(sheetOpsOf(q.d, q.lines, q.no))), mime: "application/dxf", message: told("saved the sheet as a DXF, in millimetres") });
+  return ok({ name: `${fileBase(open.name)}.svg`, bytes: enc.encode(drawingFile(q.d, q.lines, q.no).text), mime: "image/svg+xml", message: told("saved the sheet as an SVG, in millimetres") });
 }
 /** The drawing the answers of the sheet's rows make of `d` (the name, the size, portrait, the angle and the title block); the views are laid out again when the sheet's size changed. */
 export function applyProperties(d: Drawing, a: Record<string, string | number | boolean>, lines: Record<string, ViewPieces>): Drawing {
@@ -347,6 +350,7 @@ export type DrawingAction =
   | { kind: "addTip"; id: string; tip: [number, number] }
   | { kind: "deleteDim"; id: string }
   | { kind: "keepDim"; id: string }
+  | { kind: "repickDim"; id: string; view: string; a: DimRef; b?: DimRef; at: [number, number] }
   | { kind: "tolerance"; id: string; tol: { plus: number; minus: number } | null }
   | { kind: "addNote"; view: string; tip: [number, number]; at: [number, number]; text: string; more?: [number, number][] }
   | { kind: "setNote"; id: string; text: string }
@@ -373,6 +377,7 @@ export function applyAction(scene: Scene, d: Drawing, a: DrawingAction, lines: R
     case "setNote": return ok({ drawing: a.text.trim() ? withNoteText(d, a.id, a.text) : withoutDimension(d, a.id), select: null });
     case "tolerance": return ok({ drawing: withTolerance(d, a.id, a.tol), select: null });
     case "keepDim": return ok({ drawing: withKept(d, a.id, lines), select: null });
+    case "repickDim": return ok({ drawing: withRepicked(d, a.id, a.view, a.a, a.b, a.at, lines), select: null });
     case "deleteDim": return ok({ drawing: withoutDimension(d, a.id), select: null });
     case "refit": return ok({ drawing: refit(d, lines), select: null });
   }

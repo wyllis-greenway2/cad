@@ -3,7 +3,7 @@ import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
 import type { Scene, Relation, EdgeAnchor } from "./scene.ts";
 import { lookup } from "./scene.ts";
-import type { Plane } from "./part.ts";
+import type { Plane, Part } from "./part.ts";
 import { normalOfPlane, roundOf, traceOfFace } from "./part.ts";
 import { NONE, applyPoint, applyDir, compose, motionOf, leftAlone } from "./frames.ts";
 import type { Rigid } from "./frames.ts";
@@ -202,10 +202,15 @@ function heightIn(scene: Scene, at: Vec3, normal: Vec3): number {
   return hi - lo < 1e-9 ? 0.5 : (dot3(at, normal) - lo) / (hi - lo);
 }
 
+/** How the name of a circle's seam point starts (`cornerNames`). */
+const SEAM = "@seam:";
 const CORNERS = new WeakMap<Scene, Map<Ref, string>>();
 /**
  * What a corner goes by: the faces of the edges that meet there, taken from their names. None where an edge there has no name, fewer than three faces are named, or a name has a rank (`#k` goes by place and passes to
  * another corner), and none for a corner whose faces another corner of its body has too (they do not tell it apart).
+ *
+ * The seam point of a whole circle (a rim, one edge that ends where it starts) has two faces only. It goes by that edge's name, one with no rank and no other edge of the body's, and by the way it stands from the
+ * circle's middle (item 12 of `docs/naming_field_test.md`: a changed wall moved it, and the constraint to it was marked "?" although it had gone with its circle).
  */
 function cornerNames(scene: Scene): Map<Ref, string> {
   let out = CORNERS.get(scene);
@@ -225,6 +230,18 @@ function cornerNames(scene: Scene): Map<Ref, string> {
   const often = new Map<string, number>();
   for (const e of named) often.set(told(e), (often.get(told(e)) ?? 0) + 1);
   out = new Map(named.filter((e) => often.get(told(e)) === 1));
+  const lines = Object.values(scene.parts).filter((p): p is Extract<Part, { kind: "line" }> => p.origin === "body" && p.kind === "line" && !p.cut && !p.piece);
+  const edgesAt = new Map<Ref, number>(), borne = new Map<string, number>();
+  for (const p of lines) {
+    for (const c of new Set([p.a, p.b])) edgesAt.set(c, (edgesAt.get(c) ?? 0) + 1);
+    if (p.stable) borne.set(`${p.of} ${p.stable}`, (borne.get(`${p.of} ${p.stable}`) ?? 0) + 1);
+  }
+  for (const p of lines) {
+    const c = scene.parts[p.a], round = p.circle;
+    if (!round || p.a !== p.b || !p.stable || p.stable.includes("#") || edgesAt.get(p.a) !== 1 || borne.get(`${p.of} ${p.stable}`) !== 1 || c?.kind !== "corner") continue;
+    const d = [0, 1, 2].map((k) => c.at[k]! - round.center[k]!), length = Math.hypot(...d);
+    out.set(p.a, `${SEAM}${p.stable}:${d.map((v) => Math.round((v / length) * 1e4) / 1e4 || 0).join(",")}`);
+  }
   CORNERS.set(scene, out);
   return out;
 }
@@ -462,7 +479,8 @@ export function rebindAnchors(scene: Scene): { scene: Scene; lost: string[]; /**
       const { [ref]: _old, ...rest } = anchors;
       anchors = { ...rest, [best.ref]: follow(best.ref, kept) }; // (the description stays the one it was made with, but for its direction: the next change is judged against it)
       // (not where the body's moves took it, so told by likeness. Said when the name it had is gone, or with no name, when another was nearly as like: a corner moved by a change of size is the one there is, `in_3487`)
-      mark(best.ref, best.score >= 1e-3 && (!!kept.name || (!!next && next.score <= best.score * 2)));
+      // (a seam point whose name is found nowhere, its circle turned or gone, is judged as one with no name, as it was before it had one)
+      mark(best.ref, best.score >= 1e-3 && ((!!kept.name && !kept.name.startsWith(SEAM)) || (!!next && next.score <= best.score * 2)));
     }
     return parts === rel.parts && anchors === rel.anchors ? rel : { ...rel, parts, anchors, ...(params ? { params } : {}) }; // (a new piece number alone is kept too: the next change of the body is followed by it)
   });

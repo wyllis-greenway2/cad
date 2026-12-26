@@ -12,6 +12,7 @@ import { repickOf, repickReduce } from "./repick.ts";
 import type { Intent } from "../shared/input.ts";
 import { figureRefs, isLinked } from "../operation/scene.ts";
 import { LINK_WORDS } from "./linkstate.ts";
+import { rejoined } from "./relinkline.ts";
 import { sketchIdOf, sketchOfSelection, planeOfSketch, sketchesOfStep, toolSketchIds, sketchShown } from "../operation/ownership.ts";
 import { linePairs } from "./linepairs.ts";
 import { endsOperation } from "./opfamily.ts";
@@ -329,6 +330,11 @@ function reduceOpen(s: AppState, i: Intent, env: Env): AppState {
       if (looked && sketchesOfStep(now, looked).includes(k)) next = { ...next, showSketch: null, session: { ...next.session, reveal: null, revealSketch: null, sketchNow: null } };
       next = { ...next, sketchHid: { step: st.id, sketch: k, after: st.type === "pushPull" ? "extrude" : st.type, said: null, centre: middleOfSketch(sceneOf(s.session), k) } };
     }
+  }
+  // a lost line of a linked extrusion drawn again (`relinkline.ts`): it is said, with the way to keep the body as it is
+  if (next.session.history !== s.session.history && next.session.history.derive === s.session.history.derive && i.type !== "undo" && i.type !== "redo" && i.type !== "stepGo") {
+    const back = rejoined(s.session.history.scene, next.session)[0];
+    if (back) next = { ...next, linkNote: { step: back.id, text: LINK_WORDS.rejoined, to: "unlink" } };
   }
   // a sketch the person hides by hand is said the same way (the bar's eye and the one by its name); not from the History list, where it is seen to go
   if (i.type === "runAction" && i.id.startsWith("view:hideSketch:")) {

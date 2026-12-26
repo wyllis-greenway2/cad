@@ -20,6 +20,7 @@ import { asConstruction } from "../../operation/build.ts";
 import { drawsConstruction, constructionCommand, CONSTRUCTION_WORDS } from "../construction.ts";
 import { suppressCommand, SUPPRESS_WORDS } from "../suppress.ts";
 import { linkCommand, LINK_WORDS, linkedWords, sharedCircleNote, sharedSideNote } from "../linkstate.ts";
+import { lastMadeFigures, relinkFigure } from "../relinkline.ts";
 import { moveCommand, moveSaid, REORDER_WORDS } from "../reorder.ts";
 import type { ToolKind, Tool } from "../tools.ts";
 import { arcRadiusShort, gearFields, armTool, armText, armModel, typeKey, lengthField, MIN_FIGURE, finish, lineNext, gearTyped, editGearTool, editPlanetaryTool, meshGearTool, gearProblem, gearFix, variantOf, canHelix, armCam, camTyped, camProblemOf, editCamTool , gearChanged, isGearLength } from "../tools.ts";
@@ -359,6 +360,7 @@ export function commitFigure(s: AppState, fin: ReturnType<typeof finish>, clicke
   }
   if (s.tool?.kind === "model") return startBuilding(s);
   const construction = !!s.tool?.construction && drawsConstruction(s.tool.kind); // (the tool's Construction switch is on: the figure is made of construction lines, `dec_feature_construction_geometry`)
+  if (!construction) fin = relinkFigure(s.session, fin); // (a construction line is never a lost line drawn again)
   const drawn = construction ? asConstruction(fin.command) : fin.command;
   const figure: Command = guides.length ? { type: "batch", commands: [...(drawn.type === "batch" ? drawn.commands : [drawn]), ...guides] } : drawn;
   let next = run(s.session, figure);
@@ -1775,12 +1777,12 @@ function doLinkStep(s: AppState, id: string): AppState {
   if (!st) return s;
   if (s.op || s.tool || s.repeat || s.stepEdit) return { ...s, session: { ...s.session, message: "finish or close what is open first, then link or unlink the body" } };
   const was = isLinked(st);
-  const made = linkCommand(sc, id, !was);
+  const made = linkCommand(sc, id, !was, false, () => lastMadeFigures(s.session.history, id));
   if ("why" in made) return { ...s, session: { ...s.session, message: made.why, ...(made.offer ? { conflict: { culprits: [], victims: made.offer.victims, retry: made.offer.retry } } : {}) } };
   const next = run(s.session, made.cmd);
   const now = sceneOf(next).steps.find((x) => x.id === id);
   if (!now || isLinked(now) === was) return withSession(s, next); // (refused: what `run` said is said)
-  return withSession({ ...s, linkNote: { step: id, text: was ? LINK_WORDS.unlinked : linkedWords(made.dropped ?? 0), to: was ? "link" : "unlink" } }, next);
+  return withSession({ ...s, linkNote: { step: id, text: was ? (made.kept ? LINK_WORDS.kept : LINK_WORDS.unlinked) : linkedWords(made.dropped ?? 0), to: was ? "link" : "unlink" } }, next);
 }
 export function doSuppress(s: AppState, id: string): AppState {
   const sc = sceneOf(s.session);
