@@ -21,7 +21,7 @@ export function faceCapabilities(scene: Scene, refs: readonly Ref[]): FaceResult
   if (!f || f.kind !== "plane" || f.origin !== "body" || !f.mesh || f.mesh.length < 9) return { ok: false, why: "select a flat face of the body first" };
   const edit = faceEdit(scene, f.ref);
   if (f.rounded && f.round && f.radius && edit?.kind === "radius") return { ok: true, caps: { kind: f.round.dir ? "turned" : "wall" } };
-  if (f.rounded === "SPHERE" && f.sphere && f.radius && edit?.kind === "radius") return { ok: true, caps: { kind: "ball" } };
+  if (f.rounded === "SPHERE" && f.sphere && f.radius && (edit?.kind === "radius" || edit?.kind === "solidSize")) return { ok: true, caps: { kind: "ball" } };
   // a round wall whose source cannot be found (its radius was changed by a push, it came from a cut): moved by its own surface, along a world axis (`dec_surfaces_by_geometry`, `in_2395`)
   if (f.rounded && f.round && f.radius && !edit) return { ok: true, caps: { kind: f.round.dir ? "turned" : "wall" } };
   if (f.rounded) {

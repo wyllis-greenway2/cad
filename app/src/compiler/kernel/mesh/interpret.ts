@@ -6,7 +6,7 @@ import type { ExportQuality, ExportResult, KernelGraph, KernelOp, KernelResult, 
 import { mergeAnswers } from "../merge.ts";
 import { unpackShells } from "../../meshkeep.ts";
 import { splitMesh } from "./split.ts";
-import type { ClayMove } from "../../../math/claymove.ts";
+import type { ClayMove, Prism } from "../../../math/claymove.ts";
 import { clayed } from "./clay.ts";
 import { carved, carvedBody, offCarving, type SculptedFace } from "./carve.ts";
 import { answerOf, boxOf, decrumbed, sealedAir, smoothed, solidFrom, stoodOff, welded, type Plain, type Surfaces } from "./solid.ts";
@@ -158,6 +158,7 @@ const MAKES = new Set(["extrude", "revolve", "loft", "sweep"]);
 /** How a step moves a face, for the clay on it: a flat face pushed or pulled, a round wall resized; and whether that cuts the clay or stretches it (unsaid: a flat face cuts, a round wall stretches). */
 function moveOf(op: KernelOp): ClayMove | null {
   const ref = op.ref as { n?: number[]; d?: number; axis?: number; center?: number[]; radius?: number; lo?: number; hi?: number; convex?: boolean } | undefined;
+  if (op.type === "extrude" && op.prism) return { cut: true, prism: op.prism as Prism };
   if ((op.type === "faceExtend" || op.type === "faceExtrude") && !op.region && ref?.n && ref.d !== undefined) return { cut: op.clay !== "stretch", flat: { n: ref.n, d: ref.d, by: Number(op.distance) } };
   if (op.type === "cylRadius" && ref?.center && ref.radius && typeof op.delta === "number") {
     const out = ref.convex !== false;
@@ -273,6 +274,9 @@ function step(exact: ExactKernel, graph: KernelGraph, state: State, op: KernelOp
       }
       if (!bodies.some((b) => b.solid === tool)) tool.delete();
     }
+    // (a slash takes its shape out of the sculpting on an exact body as well, `dec_slash`)
+    const slashed = moveOf(op);
+    if (slashed) carves = carves.map((c) => (c.was ? { ...c, moves: [...((c.moves as ClayMove[] | undefined) ?? []), slashed] } as KernelOp : c));
   } else if (op.type === "transform") {
     const one = meshNamed(op.body);
     if (op.body && !one) { if (!prev) throw new Error("that body is not there any more"); pass(); }

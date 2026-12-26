@@ -34,6 +34,7 @@ import { sketchIdOf } from "../../operation/ownership.ts";
 import { planeOf } from "../objects.ts";
 import { scene as sceneOf, selection as selectionOf } from "../session.ts";
 import { sketchOfEdge } from "../../operation/edgesource.ts";
+import type { Canceled } from "./canceled.ts";
 
 export interface MenuItem { id: string; label: string; /** shown dimmed though it opens (a category with nothing that applies, `in_538`) */ dim?: true; /** chosen, it waits for what it needs to be clicked (`in_464`): `why` is what it needs */ picks?: true; /** the name of its icon */ icon: string; enabled: boolean; why: string | null; /** a category: choosing it opens these as the next ring */ children?: MenuItem[] }
 export interface AppState {
@@ -48,7 +49,7 @@ export interface AppState {
   grab: { ref: Ref; point: Vec3 } | null;
   /** the point under the pointer on the hovered surface (for the ring) */
   hoverPoint: Vec3 | null;
-  menu: { x: number; y: number; items: MenuItem[]; /** the part the right click was on: Delete takes it when nothing is selected (`in_1281`) */ over?: Ref | null; /** the world plane the pointer was over when it opened: a sketch tool chosen from it turns to that plane */ plane?: Ref | null; /** a curve the right click was on, the point of it and its direction there: a sketch begun from the ring is on the plane square to it (`in_2400`) */ curve?: { ref: Ref; at: Vec3; tangent: Vec3 } | null } | null;
+  menu: { x: number; y: number; items: MenuItem[]; /** the point of a curved or mesh face the right click was on: a sketch from the ring goes on the plane that touches it there */ touch?: { face: Ref; at: Vec3 } | null; /** the part the right click was on: Delete takes it when nothing is selected (`in_1281`) */ over?: Ref | null; /** the world plane the pointer was over when it opened: a sketch tool chosen from it turns to that plane */ plane?: Ref | null; /** a curve the right click was on, the point of it and its direction there: a sketch begun from the ring is on the plane square to it (`in_2400`) */ curve?: { ref: Ref; at: Vec3; tangent: Vec3 } | null } | null;
   /** every constraint is shown, also the ones that only join the outline of a body's sketch (`in_239`) */
   showAllConstraints: boolean;
   /** the tools of the cuts are shown as ghost bodies (`dec_cut_tools`, `in_1348`) */
@@ -170,6 +171,8 @@ export interface AppState {
   /** a step was just made from a sketch, which put the sketch away (`in_1997`, `in_1998`): said every time, with a Show button, and the sketch's lines (`pairs`, as they stood) fade out from `at`.
    *  The notice stays until `said` + a few seconds; `said` is null while the operation that made the step is still open. */
   /** the bar's note about a body and its sketch: made after an extrusion and after Link or Unlink, with the button that does the other (`dec_sketch_body_link`, `in_2862`) */
+  /** what was canceled last and can be had back with Undo (`dec_cancel_undo`) */
+  canceled: Canceled | null;
   linkNote: { step: string; text: string; to: "link" | "unlink"; /** when it was first shown: it goes a while after */ said?: number } | null;
   /** what the Hide button of the bottom line just hid (bodies, or a sketch): its place stays in the line as a Show button until something else is selected or an operation begins (`in_2967`) */
   justHid: { bodies?: readonly Ref[]; sketch?: string } | null;
@@ -249,7 +252,7 @@ export interface AppState {
 }
 export interface Env { w: number; h: number; now: number }
 
-export const createState = (session: Session): AppState => ({ repick: null, justHid: null, exploded: null, explodeIn: null, explodeOut: null, explodeKept: null, explodePicks: [], explodeSteps: { back: [], forth: [] }, explodeDrag: null, isolated: [], fieldFocus: false, through: null, bodySnap: [], snapsDue: null, aligned: [], alignBodies: false, sketchHid: null, sketchEnded: null, screwOffer: null, linkNote: null, rowFlash: null, peekSketch: null, stepSel: null, panelHover: null, nameHover: null, stepBack: false, deleteAsk: null, hoverMark: null, grab: null, recent: null, snapped: [], offersAll: false, sketchBack: null, bubbleShift: {}, sketchOn: null, awaiting: null, building: null, motion: null, stepEdit: null, similar: null, optionAt: null, opBase: null, session, cam: homeCamera(), anim: null, spread: null, hoverPoint: null, menu: null, box: null, showAllConstraints: false, showCuts: settings.display.cuts, bodyConstraints: [], consFor: null, keys: { shift: false, ctrl: false }, preview: null, handleSel: null, tape: false, wireframe: false, triangles: false, moverSphere: false, orbPinned: false, orbRef: null, moverWas: null, moverPose: null, orbMovedAt: null, orbUsedAt: null, hideApplied: false, clipboard: null, worldHidden: !settings.display.axes, picking: null, lastSeen: null, lockAxes: [], cut: null, dragHint: null, panel: null, fitting: null, repeat: null, freezeRepeat: null, resume: null, tool: null, op: null, focus: null, showSketch: null, drag: null, world: "XY", orthoDebt: 0, mixT0: null, mixBase: 0.03, paneHover: null, gizmoHover: null, flash: null });
+export const createState = (session: Session): AppState => ({ canceled: null, repick: null, justHid: null, exploded: null, explodeIn: null, explodeOut: null, explodeKept: null, explodePicks: [], explodeSteps: { back: [], forth: [] }, explodeDrag: null, isolated: [], fieldFocus: false, through: null, bodySnap: [], snapsDue: null, aligned: [], alignBodies: false, sketchHid: null, sketchEnded: null, screwOffer: null, linkNote: null, rowFlash: null, peekSketch: null, stepSel: null, panelHover: null, nameHover: null, stepBack: false, deleteAsk: null, hoverMark: null, grab: null, recent: null, snapped: [], offersAll: false, sketchBack: null, bubbleShift: {}, sketchOn: null, awaiting: null, building: null, motion: null, stepEdit: null, similar: null, optionAt: null, opBase: null, session, cam: homeCamera(), anim: null, spread: null, hoverPoint: null, menu: null, box: null, showAllConstraints: false, showCuts: settings.display.cuts, bodyConstraints: [], consFor: null, keys: { shift: false, ctrl: false }, preview: null, handleSel: null, tape: false, wireframe: false, triangles: false, moverSphere: false, orbPinned: false, orbRef: null, moverWas: null, moverPose: null, orbMovedAt: null, orbUsedAt: null, hideApplied: false, clipboard: null, worldHidden: !settings.display.axes, picking: null, lastSeen: null, lockAxes: [], cut: null, dragHint: null, panel: null, fitting: null, repeat: null, freezeRepeat: null, resume: null, tool: null, op: null, focus: null, showSketch: null, drag: null, world: "XY", orthoDebt: 0, mixT0: null, mixBase: 0.03, paneHover: null, gizmoHover: null, flash: null });
 
 /**
  * The plane a figure is being drawn on while the view is straight at it (`in_194`): the tool's plane, else (a tool armed, nothing placed yet) the one plane selected that faces the camera.

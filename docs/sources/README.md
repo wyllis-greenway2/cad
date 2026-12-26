@@ -587,3 +587,11 @@ All `searched`; pages not opened. 245 addresses, one per row of `niche_pain.md`,
 | NIST MBE PMI test case CAD models and STEP files (https://www.nist.gov/ctl/smart-connected-systems-division/smart-connected-manufacturing-systems-group/mbe-pmi-0), 2026-12-26 | downloaded, used in tests; files not kept in the repository | US government work; published for testing | real engineering parts to mesh and restore | `dec_mesh_restore` |
 | Thingi10K (https://huggingface.co/datasets/Thingi10K/Thingi10K), 2026-12-26 | file list read; files not obtained (rate limit, a download host not allowed) | licence set per model | nothing yet | `dec_mesh_restore` |
 | ABC dataset, NYU archive (https://archive.nyu.edu/handle/2451/44309), 2026-12-26 | searched; the site answered 503 | models belong to their creators | nothing | `dec_mesh_restore` |
+
+## Connectors (`q_key_tool`)
+
+| Source | Status | Rights | Used for | Recorded in |
+|---|---|---|---|---|
+| Listings of ISO 2338, 8734, 8752, 13337 (https://committee.iso.org/en/ics/21.060.50.html, https://www.document-center.com/standards/ics/21.060.50), 2026-12-26 | searched | copyright, standards | standard numbers only | `q_key_tool` |
+| DIN 68150-1:2016-09, publisher's listing (https://dinmedia.de/en/standard/din-68150-1/255360046), 2026-12-26 | searched | copyright, standard | that a wood dowel standard exists | `q_key_tool` |
+| Snap-fit design summaries of the Bayer and BASF guides (https://ulprospector.ul.com/1248/snapfit-3/, https://fab.cba.mit.edu/classes/S62.12/people/vernelle.noel/Plastic_Snap_fit_design.pdf), 2026-12-26 | searched | copyright | that hook strain has published formulas | `q_key_tool` |

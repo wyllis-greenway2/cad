@@ -11710,3 +11710,75 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 ## Handoff 3235 — 2026-12-26
 
 `in_3684`: one Connect tool beside the Fastener tool (`dec_connect_tool`); how it works stays open (`q_key_tool`). Nothing built. **Run:** check_docs. **Not run:** no tests.
+
+## Handoff 3236 — 2026-12-26
+
+`in_3687` (`dec_slash`): Slash tool built (Shape group and menu): `math/slash.ts` (fit and figure), `interaction/slash.ts`, `ui/slash.ts`, `main.ts`; a `prism` clay move cuts sculpted surfaces. **Run:** typecheck, check_docs, check_i18n, check_words, check_layers. **Not run or opened:** no tests, no page check, so no slash has been made in the app yet.
+
+## Handoff 3237 — 2026-12-26
+
+`in_3689` (`dec_solids`): Shape, Solids (box, cylinder, polygon prism, sphere): `interaction/control/solids.ts`, `Tool.solid`, `Op.solid`. Escape during the height step leaves the drawn outline. **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** no tests or browser: the whole flow is unverified (height following the pointer, cutting inward on a face, the sphere turning, touch); a test that lists the items of Shape is out of date.
+
+## Handoff 3238 — 2026-12-26
+
+`in_3690`: connector catalogue and standards, a proposal in `q_key_tool`; standards only searched, none read (`docs/sources/README.md`). No code changed. **Run:** check_docs. **Not run:** no tests.
+
+## Handoff 3239 — 2026-12-26
+
+`in_3691`: Connect is for mating surfaces, first for 3D printing and plastic; fasteners stay in the Fastener tool (`dec_connect_tool`). Proposed first set in `q_key_tool`. No code changed. **Run:** check_docs. **Not run:** no tests.
+
+## Handoff 3240 — 2026-12-26
+
+`in_3692` (`dec_solids` rewritten): the sketch-based solids are replaced by a `solid` step: 12 shapes under Shape, Solids (`operation/solidshapes.ts`, `kernel/occt/primitives.mjs`, `interaction/control/solids.ts`), with a solid preview and a box of typed numbers. A solid is a separate body (Boolean joins it); its numbers cannot be edited afterwards yet. **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** no tests or browser: nothing of it is verified, the kernel building each shape above all; a test that lists the items of Shape or every step kind is out of date.
+
+## Handoff 3241 — 2026-12-26
+
+`in_3693`: connectors are sized from the wall (`dec_connect_tool`). No code changed. **Run:** check_docs. **Not run:** no tests.
+
+## Handoff 3242 — 2026-12-26
+
+The owner's first video (a mug) failed in the video flow. Reproduced here and tuned `prototypes/scan-3d` and the frame picking (1920 px, up to 100 frames): 8 of 49 frames placed before, 78 of 100 after (results in its README). Ran: the script on that video, `typecheck`, `check_docs`. The app flow itself was not run. Next: a flat part on a plain sheet over newspaper; solid objects need the silhouette step.
+
+## Handoff 3243 — 2026-12-26
+
+`in_3694`: the file doctor is faster (cone fit on 300 corners, `Math.sqrt` for `len`, second recognition only when there is a solid, one retry only above 600 faces) and offered on mesh bodies up to 40,000 triangles. Run: 78 doctor and import tests pass; 400-part library 326 of 331 solids (was 324), none lost. Not tried in the browser since. No full test run.
+
+## Handoff 3244 — 2026-12-26
+
+`in_3695` (`dec_cancel_undo`): Undo after a cancel takes it up again (`interaction/control/canceled.ts`; Sculpt and Slash in `main.ts`). Carve and the Text box are not covered. **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** no tests or browser; a test that presses Undo right after Escape now gets the operation back.
+
+## Handoff 3245 — 2026-12-26
+
+`in_3696`: page check of `dec_cancel_undo` in headless Chromium (one throwaway script): a half drawn rectangle (Ctrl+Z and the Undo button), an extrude with a typed 25, and a box solid with a typed width all came back after Escape; no page errors. **Not checked:** Sculpt, Slash, repeat, boolean, part cutter. **Seen, not fixed:** a solid with only some sizes set shows no preview; the "Sketch hidden" note lies over the solid box title.
+
+## Handoff 3246 — 2026-12-26
+
+`in_3697`: Preview cuts button in Split part's window (`ui/splitsize.ts`). **Run:** typecheck, check_docs, check_i18n, check_words. **Not run:** not seen in a browser.
+
+## Handoff 3247 — 2026-12-26
+
+`in_3698` (`dec_solids`): a placed solid starts at 20 mm in every size not yet given, so its preview shows at once (`control/solids.ts` `sizesOf`). **Run:** typecheck, check_docs. **Not run:** no tests or page check of this change.
+
+## Handoff 3248 — 2026-12-26
+
+`in_3699` (`dec_slash`): pushing or pulling a slashed face now moves the slash (it made a whole tube before); a slash is no longer asked whether it goes through, so it is worked out once. **Run:** a slash check in the app (flat and arc pulls, a sculpted block slashed twice, a slash on the owner's model), typecheck, check_docs, check_i18n, check_words, check_layers. **Not run:** no tests; a pulled spline face was not tried; old push / pull steps in a saved model stay as they were.
+
+## Handoff 3249 — 2026-12-26
+
+`in_3700`: Connect previews a lip at once (`dec_connect_tool`). No code changed. **Run:** check_docs. **Not run:** no tests.
+
+## Handoff 3250 — 2026-12-26
+
+`in_3701` (`q_organic_shapes`): asked about sculpting a smooth surface under tension; answered with the control cage, not decided. Nothing built. **Run:** check_docs. **Not run:** no tests.
+
+## Handoff 3251 — 2026-12-26
+
+`in_3702` (`dec_sketch_on_surface`): sketch on curved and mesh faces (`interaction/curveplane.ts` `planeTouchingFace`, a click with a tool or the ring); a sphere solid has a diameter pull arrow (`faceedit.ts` kind `solidSize`). Polygon spheres have flat faces only and pull as flat faces. **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** no tests or browser.
+
+## Handoff 3252 — 2026-12-26
+
+`in_3703`: live capture in the trial (`platform/camera.ts`, `ui/scancamera.ts`), https with `CAMERA=1` in `tools/preview.sh`. Run: `typecheck`, a compile of `vite.config.ts`, `check_i18n`, `check_words`, `check_layers`, `check_docs`, `bash -n`. **Not run or opened:** thresholds for movement, detail, light and the angle reading are unproven.
+
+## Handoff 3253 — 2026-12-26
+
+`in_3704` (`q_organic_shapes`): built `prototypes/smooth-cage`. **Run:** a syntax check, check_docs. **Not run:** the page was never opened.

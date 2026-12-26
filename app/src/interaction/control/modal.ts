@@ -103,9 +103,11 @@ import { TEXT_ID, TEXT_EDIT_ID, TEXT_WORDS } from "../texttool.ts";
 import type { TextState } from "../tools.ts";
 import { groupsOf, membersOf } from "../../operation/groups.ts";
 import { isTouch } from "../../shared/words.ts";
+import { armedSolid, makeSolid, solidTyped } from "./solids.ts";
+import type { SolidShape } from "../../operation/solidshapes.ts";
 
 /** The sketch group (`in_229`): the tools that draw on a plane, and the operations that work in one. Every member follows the group's rules below, so a new tool is added here (the records name every kind, so the compiler asks which group it is in) and gets them all. */
-const IS_SKETCH_TOOL: Record<ToolKind, true> = { rect: true, circle: true, polygon: true, line: true, arc: true, spline: true, cam: true, trim: true, construction: true, gear: true, cutter: true, model: true, text: true };
+const IS_SKETCH_TOOL: Record<ToolKind, true> = { rect: true, circle: true, polygon: true, line: true, arc: true, spline: true, cam: true, trim: true, construction: true, gear: true, cutter: true, model: true, text: true, solid: true };
 const IS_SKETCH_OP: Record<OpKind, boolean> = { offset: true, extrude: false, pushpull: false, edge: false, move: false, rotate: false, scale: false, dimension: false, linear: false, circular: false, copy: false, hollow: false, split: false, revolve: false, loft: false, sweep: false, mirror: false, offsetplane: false };
 const isSketchTool = (name: string): name is ToolKind => name in IS_SKETCH_TOOL;
 
@@ -176,11 +178,11 @@ function beginTool(s0: AppState, kind: ToolKind, now: number, over: Ref | null =
   if (fill) return { ...s, tool: { ...make(), plane: worldRef("XY"), points: [fill.center], cursor: fill.center, sized: true, fill, model: { ...armModel("wheel").model!, typed: [lengthTypedText(Math.round(2 * fill.radius * 100) / 100), ...armModel("wheel").model!.typed.slice(1)], focus: true } }, op: null, menu: null }; // (a round object is selected: the wheel fills it, `dec_hub_spoke`)
   // a drawing tool begun with something of one sketch selected enters that sketch and goes on in it (`in_2021`, `in_2022`): the sketch is opened as its pencil opens it, and the tool is on its plane
   if (String(kind) === "cutter") return takeCutter(s); // (the Part cutter: the Line tool from face to face)
-  const into = !model && !cam && kind !== "gear" && !s.op && !s.repeat ? otherSketch(s) : null;
+  const into = !model && !cam && kind !== "gear" && kind !== "solid" && !s.op && !s.repeat ? otherSketch(s) : null;
   if (into) { const opened = doSketchEdit({ ...s, tool: null }, into.id, now); if (opened.sketchOn?.edit) return { ...opened, tool: { ...make(), plane: opened.sketchOn.ref }, op: null, menu: null }; }
   // a sketch opened again stays open when a drawing tool is armed: the tool is on its plane, and what is drawn belongs to it (`in_2616`)
   // (and so does any open sketch while nothing is selected: the tool is on the sketch's plane, not on the surface the right click happened to be over, `in_2691`, question 4 a; `in_2689`, `sw-ring-sketch-closes-open-sketch`)
-  if ((s.sketchOn?.edit || (s.sketchOn && !selectionOf(s.session).length)) && !model && !cam && kind !== "gear") return { ...s, tool: { ...make(), plane: s.sketchOn.ref }, op: null, menu: null };
+  if ((s.sketchOn?.edit || (s.sketchOn && !selectionOf(s.session).length)) && !model && !cam && kind !== "gear" && kind !== "solid") return { ...s, tool: { ...make(), plane: s.sketchOn.ref }, op: null, menu: null };
   const armed: AppState = { ...s, tool: make(), op: null, menu: null };
   const { plane, onSketch } = sketchPlane(s, over);
   if (plane && onSketch) return animateTo({ ...armed, tool: { ...make(), plane: plane.ref, reveal: true } }, planeView(s.cam, plane, false), now);
@@ -673,7 +675,7 @@ export function doTyped(s: AppState, key: string): AppState {
   return texts !== typedTexts(s) && out.keying !== texts ? { ...out, keying: texts } : out; // (a key that changed a number: the keys are typing it)
 }
 function typedOrRefused(s: AppState, key: string): AppState {
-  const boxOpen = !!s.op || !!s.repeat || !!s.tool?.points.length || numberTyping(s);
+  const boxOpen = !!s.op || s.tool?.kind === "solid" || !!s.repeat || !!s.tool?.points.length || numberTyping(s);
   if (!/^[A-Za-z"]$/.test(key) && !(boxOpen && /^[.,+*/()]$/.test(key))) return typedKey(s, key);
   // a second point, a sign out of place: said as a letter is, and what is in the box is what Enter applies (`in_3176`)
   // a letter: the unit after a length (mm, cm, m, in, "), or a parameter's name in the pencil of a step; any other is refused in words, the number stays as it is (`dec_typed_numbers_are_read`: read, or refused in view)
@@ -686,6 +688,7 @@ function typedEdges(s: AppState, t: Tool, key: string): AppState {
   return tool === t && t.field === 1 && /^[0-9]$/.test(key) ? { ...s, session: { ...s.session, message: "the edges are a whole number from 3 to 64" } } : { ...s, tool };
 }
 function typedKey(s: AppState, key: string): AppState {
+  if (s.tool?.kind === "solid" && !s.op) return key === "Enter" ? makeSolid(s) : { ...s, tool: typeKey(s.tool, key) };
   { const f = typedFormula(s, key); if (f) return f; }
   { const g = typedGap(s, key); if (g) return g; if (s.alignGap !== undefined) return doTyped({ ...s, alignGap: undefined }, key); } // (what was typed for a gap is not kept once the alignment or its selection is gone)
   if (s.awaiting?.manual && !s.op && !s.tool && key === "Enter") return advanceSubtract(s);
@@ -840,6 +843,7 @@ function typedKey(s: AppState, key: string): AppState {
 
 /** The text of a field of the value box changed: the operation's number, or a size of the figure being drawn. */
 export function doEntry(s: AppState, field: number, text: string): AppState {
+  if (s.tool?.kind === "solid" && !s.op) return { ...s, tool: solidTyped(s.tool, field, text) };
   if (s.fitting) return { ...s, fitting: { ...s.fitting, typed: text } }; // (the clearance arrow's number)
   // a name or a formula typed straight into the box of an operation whose number a parameter can drive (`dec_named_parameters`, `in_2691` question 12 a): kept as text, and Enter reads it (`typedFormula`); a move's box is its arrow's
   if (s.op && !s.moverSphere && formulaKey(s.op) && /^\s*[A-Za-z_=]/.test(text) && !isLocked(sceneOf(s.session), s.op) && (s.op.kind === "move" ? field >= 0 && field < 3 : field === 0 || !(s.op.kind === "edge" && (s.op.variable || s.op.twoDist) && s.op.round?.vary)))
@@ -1054,7 +1058,7 @@ export function doApply(s: AppState): AppState {
     return { ...s, op: null, drag: null, gizmoHover: null, handleSel: null };
   }
   if (s.partCut && !s.op) return cutterEnter(s);
-  if (s.tool) return s.tool.plane && s.tool.points.length ? doTyped(s, "Enter") : { ...s, tool: null, resume: null, menu: null };
+  if (s.tool) return s.tool.kind === "solid" && s.tool.solid!.typed.some((x) => x !== "") ? doTyped(s, "Enter") : s.tool.plane && s.tool.points.length ? doTyped(s, "Enter") : { ...s, tool: null, resume: null, menu: null };
   return s;
 }
 
@@ -1066,20 +1070,20 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   if (id === TEXT_ID || id === TEXT_EDIT_ID) return { ...s0, menu: null }; // (the page asks for the words first and then arms the tool, `armTextTool`, `dec_feature_text`)
   const s = s0.awaiting && !id.startsWith("why:") && !(s0.awaiting.align && id === OFFER_ALL) ? { ...s0, awaiting: null } : s0; // (another choice gives up the one that waited, `in_951`; the "⋯" of the offers is no other choice for Align, whose bubbles it opens) // i18n:ok code, not a text: check_i18n reads the quoted why-prefix above as a field
   if (id === "repeat:independent") return { ...s, menu: null, makeIndependent: true }; // (the page makes the copies: chosen with nothing selected it waited for a click, and the click that came ran nothing, `in_2689`, `multi-make-independent-flow`)
-  if (id === "tool:sculpt" || id === "tool:carve") return { ...s, menu: null, pageRun: id }; // (the page's own tools, not figures to draw: one chosen before its selection waited, and was then taken for a drawing tool)
+  if (id === "tool:sculpt" || id === "tool:slash" || id === "tool:carve") return { ...s, menu: null, pageRun: id }; // (the page's own tools, not figures to draw: one chosen before its selection waited, and was then taken for a drawing tool)
   if (id === "repeat:path") return { ...s, menu: null, pageRun: id }; // (their windows are the page's: waited for a selection, nothing ran, `in_3176`)
   // a sketch begun on the round side of a body (selected): the flat plane that touches it where the pointer was last on it, else the part of it nearest the eye (`in_2400`)
-  if (!s.menu?.curve && (id === "sketch:open" || /^tool:(rect|circle|polygon|line|arc|spline)$/.test(id)) && selectionOf(s.session).length === 1 && !s.tool && !s.op) {
-    const sc = sceneOf(s.session), face = selectionOf(s.session)[0]!, fp = sc.parts[face];
+  if (!s.menu?.curve && (id === "sketch:open" || /^tool:(rect|circle|polygon|line|arc|spline)$/.test(id)) && (selectionOf(s.session).length === 1 || (!selectionOf(s.session).length && !s.sketchOn && s.menu?.touch)) && !s.tool && !s.op) {
+    const sc = sceneOf(s.session), face = selectionOf(s.session)[0] ?? s.menu!.touch!.face, fp = sc.parts[face];
     if (fp?.kind === "plane" && fp.origin === "body" && (fp.curved || fp.rounded)) {
       const eye = position(s.cam), mesh = (fp as { mesh?: number[] }).mesh ?? [];
       let near: Vec3 | null = null, best = Infinity;
       for (let k = 0; k + 2 < mesh.length; k += 3) { const q: Vec3 = [mesh[k]!, mesh[k + 1]!, mesh[k + 2]!]; const d = Math.hypot(q[0] - eye[0], q[1] - eye[1], q[2] - eye[2]); if (d < best) { best = d; near = q; } }
-      const point = s.hoverPoint && s.session.hover === face ? s.hoverPoint : near;
+      const point = s.menu?.touch?.face === face ? s.menu.touch.at : s.hoverPoint && s.session.hover === face ? s.hoverPoint : near;
       const made = point ? planeTouchingFace(sc, face, point) : null;
       if (!made) return { ...s, menu: null, session: { ...s.session, message: "this round surface cannot be sketched on: click a flat face, or an edge" } };
       const next = run({ ...s.session, click: { ...s.session.click, selection: [] } }, made.command);
-      return doRunAction({ ...s, session: { ...next, click: { ...next.click, selection: [made.plane] } }, menu: s.menu ? { ...s.menu, plane: made.plane } : s.menu }, id, now);
+      return doRunAction({ ...s, session: { ...next, click: { ...next.click, selection: [made.plane] } }, menu: s.menu ? { ...s.menu, touch: null, plane: made.plane } : s.menu }, id, now);
     }
   }
   // a sketch begun from the ring on a curve: the plane square to the curve at the point clicked is made, and the sketch is on it (`in_2400`)
@@ -1373,6 +1377,10 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     if (set) return { ...closed, tool: editPlanetaryTool(set), op: null };
     const rec = selectionOf(s.session).map((r) => gearOfSelection(sc, r)).find((g) => !!g);
     return rec ? { ...closed, tool: rec.spec.cam ? editCamTool(rec) : editGearTool(rec), op: null } : { ...closed, session: { ...s.session, message: "select a gear first" } };
+  }
+  if (id.startsWith("solid:")) {
+    const armed = beginTool({ ...closed, tool: null }, "solid", now, s.menu?.plane ?? null);
+    return armed.tool ? { ...armed, tool: { ...armed.tool, solid: armedSolid(id.slice(6) as SolidShape) } } : armed;
   }
   if (id.startsWith("tool:")) return beginTool(closed, id.slice(5) as ToolKind, now, s.menu?.plane ?? null);
   if (s.repeat && (id === "op:linear" || id === "op:circular") && !s.repeat.op.editStep && !s.repeat.op.editPattern) return doRepeatSwitch(closed, id === "op:linear" ? "linear" : "circular"); // (a repeat that is open changes kind, `in_382`)
@@ -1855,7 +1863,7 @@ const STEP_EDITOR: Record<ReturnType<typeof sceneOf>["steps"][number]["type"], "
   extrude: "arrow", pushPull: "arrow", edgeMod: "arrow",
   pattern: "repeat",
   move: "numbers", rotate: "numbers", scale: "numbers", revolve: "numbers", loft: "numbers", sweep: "numbers", hollow: "numbers", split: "numbers", combine: "numbers", reshape: "numbers",
-  toothChamfer: "numbers", chamferBody: "numbers", chamferEnds: "numbers", sewBodies: "numbers", delete: "numbers", import: "numbers", importMesh: "numbers", carve: "numbers", sculpt: "numbers",
+  toothChamfer: "numbers", chamferBody: "numbers", chamferEnds: "numbers", sewBodies: "numbers", delete: "numbers", import: "numbers", importMesh: "numbers", carve: "numbers", sculpt: "numbers", solid: "numbers",
 };
 /** What a step is about, to be lit when its row is chosen (`in_2007`): the faces it made when it has faces of its own (a round's, a chamfer's), else the bodies it made, else what it worked on. */
 /** What a row of the History, Bodies or Sketches list is about (`in_3179`), by the row's key: a sketch (`sk:`), one figure of a step (`fig:`), a body or a figure, or a step (with the other steps of its Cut). */

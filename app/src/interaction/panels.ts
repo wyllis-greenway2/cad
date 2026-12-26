@@ -31,6 +31,7 @@ import type { Group } from "../operation/groups.ts";
 import { groupsOf, membersOf, parentOf } from "../operation/groups.ts";
 import { hardOverlaps, overlapBlame, hardNames } from "./hard.ts";
 import { doctorData } from "./doctormesh.ts";
+import { SOLIDS, type SolidShape } from "../operation/solidshapes.ts";
 
 export type PanelKind = "bodies" | "history" | "sketches" | "groups" | "parameters" | "constraints" | "measure" | "fits";
 /** The lists that are the parts of the one Model panel, in the order of its tabs (`dec_model_panel`). */
@@ -69,6 +70,7 @@ export function stepLabel(st: Step): string {
   const cut = detailed && p.mode === "cut"; // (a revolve, a sweep and a loft carry the mode an extrude does, `session.ts`: each that cuts is named a cut, not the extrude alone)
   switch (st.type) {
     case "extrude": {
+      if (p.slash !== undefined) return "Slash";
       // a cut that is kept through the body (`dec_feature_through_cut`, `in_2704`) is named so in the detailed display: its depth is not how far it goes any more, so the row says "through" in place of the number
       // (a cut that goes both ways and is through one way only keeps its number and says which it is)
       const kept = cut ? keptThrough(st) : { fwd: false, back: false };
@@ -78,6 +80,7 @@ export function stepLabel(st: Step): string {
     case "hollow": return `Hollow${numberOf(p.thickness, "mm")}`;
     case "split": return Number(p.inplace) === 1 ? "Part cutter" : p.xs !== undefined ? "Split" : `Split${numberOf(p.depth, "mm")}`;
     case "sculpt": return "Sculpt";
+    case "solid": return SOLIDS[String(p.shape) as SolidShape]?.label ?? "Solid";
     case "carve": return `Carve face${numberOf(p.depth, "mm")}`;
     case "pattern": if (featureOf(st)) return p.mode === "mirror" ? "Mirror copy of a feature" : p.mode === "circular" ? "Circular repeat of a feature" : p.mode === "path" ? "Path repeat of a feature" : "Linear repeat of a feature"; // (one feature repeated on its body, `dec_feature_feature_repeat`)
       return p.mode === "mirror" ? "Mirror copy (linked)" : p.mode === "circular" ? "Circular repeat (linked)" : p.mode === "path" ? "Path repeat (linked)" : "Linear repeat (linked)"; // (the copies follow the body; copies that stand alone are an import step, `in_2686`)

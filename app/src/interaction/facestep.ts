@@ -37,6 +37,7 @@ function faceStep(scene: Scene, ref: Ref): string | null {
     return extrusions.find((st) => figureRefs(st).some((r) => { const l = scene.parts[r]; return l?.kind === "line" && corners.has(l.a) && corners.has(l.b); }))?.id ?? null;
   }
   // the wall of a circle, or of an arc a circle was cut into: the extrusion whose figure has that circle (or an arc about its centre)
+  if (e.kind === "solidSize") return e.step;
   const circle = scene.parts[e.circle];
   const centre = circle?.kind === "circle" ? circle.center : circle?.kind === "line" ? circle.center : undefined;
   return extrusions.find((st) => figureRefs(st).some((r) => { if (r === e.circle) return true; const a = scene.parts[r]; return !!centre && a?.kind === "line" && !!a.derived && a.center === centre; }))?.id ?? null;

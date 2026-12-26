@@ -15626,3 +15626,92 @@ Answering "Should I fix the remaining field test problems (items 9 to 12)?" (`do
 > Fix items 9 to 12
 
 Asked whether the related test files, the naming stress test and browser checks may be run for it (not the full suite), the owner chose: "Yes, run them (Recommended)".
+
+## in_3686 — 2026-12-26 — question
+Proposes a slashing tool (`dec_slash`).
+
+> Can we try a new kind of tool? I am thinking like a slashing tool, so the way it would work I think is you click the tool and then drag and then it cuts normal to the camera with a sheet described by that motion and auto deletes the portion on the outer edges of the sheet, (not toward the center of the screen) I think it could have three types, flat sheet cut, that basically interprets a line from a kinda noisy drag, and then it could have a curve cut, that interprets the best radial section curve that fits the freehand drag, and then maybe a spline that fits a curve to the drag shape. Let me know if this is totally crazy and maybe I can simply the requirements
+
+## in_3687 — 2026-12-26 — approval
+Answering the proposal in `dec_slash`.
+
+> Build the slash tool
+
+## in_3688 — 2026-12-26 — directive
+
+> Would it be possible to build a section under shape to just directly build a bunch of 3d shapes? kind of like the sketch tool except it instantly goes into 3d? maybe like a cube where it inputs all three dimensions and enter and can be added in the same was as sketching where you click to start one then click to end another (or type and enter) and then click to add last (or type and enter) ? Maybe it could have a few simple tools such as a polygon one where you just enter the surface side count and it makes perfect polygon solids that are available, and maybe cylinders annd spheres etc? what do you think?
+
+## in_3689 — 2026-12-26 — directive
+
+> Build the four solids
+
+## in_3690 — 2026-12-26 — question
+What connector types and standards the Connect tool needs (`q_key_tool`).
+
+> lets keep designing, what are all the key parts and connector types we want? for 3d printing, masonry, wood working, casting etc, plastic parts etc, what are some standards we will need?
+
+## in_3691 — 2026-12-26 — directive
+The first set and the scope of the Connect tool (`dec_connect_tool`).
+
+> 3d printing and plastic please, also keep in mind that threaded inserts and screws and other fasteners are already taken care of in fasteners, this is more about joint mating surfaces
+
+## in_3692 — 2026-12-26 — directive
+
+> No this is mostly making solids that would be easy to make from sketches, I was thinking it would make all kinds of solids, that would not be so easy to make like spheres made of polygons, or other types of polygon solids, and, I was also thinking the preview would directly show a solid not a sketch and allow you to type in its attributes. We may need pyramids and cones too
+
+## in_3693 — 2026-12-26 — approval
+Answering "Should Connect size connectors from the wall thickness automatically?" (`dec_connect_tool`).
+
+> Size from the wall
+
+## in_3694 — 2026-12-26 — directive
+
+(asked whether to work on the file doctor's speed and its triangle limit next)
+
+> Fix speed and limit
+
+## in_3695 — 2026-12-26 — directive
+
+> It can be really annoying if you accidentially cancel an operation after putting a lot of work into it, can we make control z undo the cancel operation and go back into the operation state with nothing lost? and can we also have an Operation Canceled message with an Undo button on it?
+
+## in_3696 — 2026-12-26 — directive
+
+> Check undo of cancel
+
+## in_3697 — 2026-12-26 — directive
+(Split part's window.)
+
+> Okay on the auto splitter, can we have a button to preview cuts there too?
+
+## in_3698 — 2026-12-26 — directive
+
+> Fix the solid preview
+
+## in_3699 — 2026-12-26 — directive
+(With two screenshots and the saved model.) Speed, and pushing a round slashed face (`dec_slash`).
+
+> Run a slash check please. I already did and found a few things. It is a really cool tool thank you! But it is a bit slow, can we make it faster? Also if you pull the surfaces that are cylindrical, it sometimes makes full cylinders? is this normal? Maybe we just have it adjust the original slash plane position? see the file with undo ctrl z you'll see some made full cylinders and some didn't.
+
+## in_3700 — 2026-12-26 — approval
+Answering "Should picking two faces show a suggested connector straight away, or ask for the type first?" (`dec_connect_tool`).
+
+> Preview a lip at once
+
+## in_3701 — 2026-12-26 — question
+A smooth surface sculpted under tension (`q_organic_shapes`).
+
+> Okay I am thinking of another type of surface or sketch tool, but I am not really sure how to describe it. So imagine a surface, maybe like a body panel of a sports car, or the arm rest of a car door, or perhaps a boat hull. You want to describe a fluid organic shape, but it follows rules, like any cross section area of it would be described by smooth spline lines for example. Or almost like the surface has tension, so if you deform one part it bends and bows another. Can we have it so that we could sculpt almost in this fashion? maybe similar tools to say remove or add, but what it is really doing is removing or adding in a fashion that smooth fabric sheet of spline curves crossing each other are being informed to always describe a surface with continuous tanget or other properties? I am not really sure what I am describing, do you know what I am describing?
+
+## in_3702 — 2026-12-26 — directive
+
+> Can we have it so that spheres when selected can have a pull arrow and their diameter increased just like cylinders? You can't sketch on a mesh surface, but why? cant we ahve it normal to whatever clicked point just like we do with curves? in fact wouldn't it be easier for mesh because it has flat triangles that are under the cursor?
+
+## in_3703 — 2026-12-26 — approval
+Answering "Should I build the live capture screen?" (`q_photo_to_cad`), after asking: "Maybe we need to have a UI that actually helps take the video live? would that be possible? so it detects in the video feed and gives feedback as it snaps profiles from different angles and captures key details?"
+
+> Build live capture
+
+## in_3704 — 2026-12-26 — approval
+Answering "Should I build that prototype?" (`q_organic_shapes`, `prototypes/smooth-cage`).
+
+> Build the prototype

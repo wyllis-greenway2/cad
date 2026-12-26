@@ -53,8 +53,9 @@ import type { ModelKind } from "../operation/modelkinds.ts";
 import type { TextSpec } from "../operation/textfont.ts";
 import { textOutline, contourPoints } from "../operation/textfont.ts";
 import { outlineText } from "./engine.ts";
+import { solidTyped, type SolidState } from "./control/solids.ts";
 
-export type ToolKind = "rect" | "circle" | "polygon" | "line" | "arc" | "spline" | "cam" | "trim" | "construction" | "gear" | "model" | "text" | "cutter";
+export type ToolKind = "rect" | "circle" | "polygon" | "line" | "arc" | "spline" | "cam" | "trim" | "construction" | "gear" | "model" | "text" | "cutter" | "solid";
 /** The Text tool (`dec_feature_text`): what was typed in its question (the words, the font, the height of a capital letter in mm, the angle in degrees); the next click on a plane or a flat face puts the text there. `over`: before the first click, outside a sketch, the surface under the pointer (the picture of the text is shown on it). `editing`: a text that is there already is being put somewhere else on its plane. */
 export interface TextState extends TextSpec { angle: number; over?: Ref; editing?: string }
 export interface Tool {
@@ -96,6 +97,8 @@ export interface Tool {
   gear?: GearState;
   /** a cam (`dec_spline_and_cams`): which, and the numbers typed (diameter, lift or offset, the shaft's hole) and the one being typed in */
   cam?: CamState;
+  /** a solid of Shape being placed (`dec_solids`) */
+  solid?: SolidState;
   /** a gear assembly model being placed (`dec_gear_models`): which, and the numbers typed in its box */
   model?: ModelState;
   /** a text waiting for the click that places it (`dec_feature_text`) */
@@ -221,7 +224,7 @@ export function editCamTool(rec: { id: string; plane: Ref; at: Vec3; spec: GearS
 /** The tool opened on a gear that is already made, to change its numbers (`focus`: the number the box starts at, as the helix item does, `in_693`): its plane and centre, and its numbers as they are. */
 export const editGearTool = (rec: { id: string; plane: Ref; at: Vec3; spec: GearSpec; turn?: number }, focus?: GearKey): Tool => ({ ...armTool("gear", variantOf(rec.spec)), plane: rec.plane, points: [rec.at], cursor: rec.at, gear: { internal: !!rec.spec.internal, ...(rec.spec.bevel ? { bevel: true as const } : {}), ...(isCrown(rec.spec) ? { crown: true as const } : {}), ...(rec.spec.bevel?.spiral !== undefined ? { spiral: true as const } : {}), ...(rec.spec.bevel?.facegear !== undefined ? { face: rec.spec.bevel.facegear } : {}), ...(rec.spec.worm ? { worm: true as const } : {}), ...(rec.spec.wheel ? { wheel: true as const } : {}), ...(rec.spec.rack ? { rack: true } : {}), ...(rec.spec.pulley ? { pulley: rec.spec.pulley } : {}), ...(rec.spec.sprocket ? { sprocket: true as const } : {}), ...(rec.spec.sprocket?.iso ? { iso: true as const } : {}), ...(rec.spec.cycloidal ? { cycloidal: true as const } : {}), typed: ["", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], field: Math.max(0, gearFields({ internal: !!rec.spec.internal, ...(rec.spec.bevel ? { bevel: true as const } : {}), ...(isCrown(rec.spec) ? { crown: true as const } : {}), ...(rec.spec.bevel?.spiral !== undefined ? { spiral: true as const } : {}), ...(rec.spec.bevel?.facegear !== undefined ? { face: rec.spec.bevel.facegear } : {}), ...(rec.spec.worm ? { worm: true as const } : {}), ...(rec.spec.wheel ? { wheel: true as const } : {}), ...(rec.spec.rack ? { rack: true } : {}), ...(rec.spec.pulley ? { pulley: rec.spec.pulley } : {}), ...(rec.spec.sprocket ? { sprocket: true as const } : {}), ...(rec.spec.sprocket?.iso ? { iso: true as const } : {}), ...(rec.spec.cycloidal ? { cycloidal: true as const } : {}) }).findIndex((f) => f.key === focus)), editing: rec.id, base: rec.spec, ...(focus ? { focus: true as const } : {}), ...(rec.turn ? { turn: rec.turn } : {}) } });
 
-export const FIELDS: Record<ToolKind, string[]> = { rect: ["Width", "Height"], circle: ["Diameter"], polygon: ["Diameter", "Edges"], line: ["Length", "Angle"], arc: ["Radius"], spline: [], cam: [], trim: [], construction: [], cutter: [], gear: ["Teeth", "Module"], model: [], text: [] };
+export const FIELDS: Record<ToolKind, string[]> = { rect: ["Width", "Height"], circle: ["Diameter"], polygon: ["Diameter", "Edges"], line: ["Length", "Angle"], arc: ["Radius"], spline: [], cam: [], trim: [], construction: [], cutter: [], gear: ["Teeth", "Module"], model: [], text: [], solid: [] };
 
 // ---- points on a plane ----
 export function pointOnPlane(pv: PointerView, pl: Plane): Vec3 | null {
@@ -278,6 +281,11 @@ export function snapOnPlane(spent: Scene, pv: PointerView, pl: Plane, skip?: Ref
 // ---- typing ----
 /** A key typed into the current field. Returns the new tool state; Tab changes field, Backspace deletes. Keys that are not numbers are ignored. */
 export function typeKey(t: Tool, key: string): Tool {
+  if (t.kind === "solid" && t.solid) {
+    if (key === "Tab") return { ...t, solid: { ...t.solid, field: (t.solid.field + 1) % t.solid.typed.length } };
+    const cur = t.solid.typed[t.solid.field] ?? "", typed = appendLength(cur, key);
+    return typed === null ? t : solidTyped(t, t.solid.field, typed);
+  }
   if (t.kind === "gear") {
     const g = gearState(t);
     if (key === "Tab") return { ...t, gear: { ...g, field: (g.field + 1) % gearFields(g).length } };
@@ -858,6 +866,7 @@ function gearMarks(scene: Scene, t: Tool, pl: Plane): [Vec3, Vec3][] {
   return r > 1e-9 ? circleSegments(pl, target.at, r) : [];
 }
 function previewShape(scene: Scene, t: Tool, pl: Plane): Preview | null {
+  if (t.kind === "solid") return null; // (seen as a solid, `solidPicture`)
   const n = normalOfPlane(pl);
   if (t.kind === "rect") {
     const a = t.points[0]!;
@@ -1147,6 +1156,7 @@ export interface Finished { command: Command; select: Ref[] }
 /** The least a drawn side or radius can be, mm: smaller is a click that moved, not a figure. */
 export const MIN_FIGURE = 0.05;
 export function finish(scene: Scene, t: Tool): Finished | null {
+  if (t.kind === "solid") return null; // (made by its own tool, `control/solids.ts`)
   const pl = t.plane ? (scene.parts[t.plane] as Plane | undefined) : undefined;
   if (!pl || pl.kind !== "plane" || !t.points.length) return null;
   if (t.kind === "rect") {

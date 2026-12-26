@@ -1,5 +1,6 @@
 // The operations that take a number (`dec_interaction_spec`): extrude a closed figure, fillet or chamfer lines of the body (one operation: one way is a fillet, the other a chamfer), move, rotate or scale the body.
 // An operation starts from the selection (the menu or a key), shows its number, and is finished by Enter or a click: that adds ONE step to the scene, so it undoes in one go.
+import { slashPull } from "./slash.ts";
 import { bodyOfPart } from "../operation/roundbody.ts";
 import { typedNumber, appendTyped } from "../shared/numbers.ts";
 import { typedLength, appendLength, units } from "../shared/units.ts";
@@ -595,7 +596,7 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
       const mid = centroid(tris);
       const near0 = tris.reduce((b, q) => (Math.hypot(...sub(q, mid)) < Math.hypot(...sub(b, mid)) ? q : b), tris[0]!);
       const out = normalize(sub(near0, c));
-      return { ok: true, op: { ...base, face: caps, parts: [f.ref], origin: add(c, scale(out, f.radius!)), normal: out, edit: faceEdit(scene, f.ref)!, rounded: true, dim: { base: f.radius!, scale: 1 } } };
+      return { ok: true, op: { ...base, face: caps, parts: [f.ref], origin: add(c, scale(out, f.radius!)), normal: out, edit: faceEdit(scene, f.ref)!, rounded: true, dim: faceEdit(scene, f.ref)!.kind === "solidSize" ? { base: 2 * f.radius!, scale: 2 } : { base: f.radius!, scale: 1 } } }; // (a sphere solid reads its diameter, as a post does)
     }
     if (caps.kind === "bevel" && f.rounded) {
       // a fillet or chamfer face: pulling it (out, towards the sharp corner) makes the rounding smaller, pushing it makes it bigger: the size of the step that made it
@@ -804,7 +805,7 @@ export function autoOp(scene: Scene, selection: readonly Ref[]): Op | null {
   if (!selection.length) return null;
   const parts = selection.map((r) => scene.parts[r]).filter((p): p is Part => !!p);
   if (parts.length !== selection.length) return null;
-  const flatBody = parts.every((p) => p.kind === "plane" && p.origin === "body" && (!p.rounded || faceEdit(scene, p.ref)?.kind === "edgeSize" || faceEdit(scene, p.ref)?.kind === "radius" || (!!p.round && !!p.radius && p.rounded !== "SPHERE" && !faceEdit(scene, p.ref)))); // (a fillet or chamfer face gets its arrow back: its size; a round wall whose source step cannot be found, one that was turned or whose radius a push changed, is moved by its own surface and has its arrow too, `in_2774`)
+  const flatBody = parts.every((p) => p.kind === "plane" && p.origin === "body" && (!p.rounded || faceEdit(scene, p.ref)?.kind === "edgeSize" || faceEdit(scene, p.ref)?.kind === "radius" || faceEdit(scene, p.ref)?.kind === "solidSize" || (!!p.round && !!p.radius && p.rounded !== "SPHERE" && !faceEdit(scene, p.ref)))); // (a fillet or chamfer face gets its arrow back: its size; a round wall whose source step cannot be found, one that was turned or whose radius a push changed, is moved by its own surface and has its arrow too, `in_2774`)
   const kind: OpKind | null =
     parts.length === 1 && parts[0]!.kind === "plane" && !!parts[0]!.section ? "move" // (a cross section plane has the mover, `in_2186`)
     : parts.every((p) => p.kind === "face") && drawnFaces(scene, parts).length ? "extrude" // (the figure itself, not a side or a corner of it: those have numbers of their own, `in_235`)
@@ -1478,6 +1479,11 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
   if (op.kind === "pushpull" && op.faces && op.faces.length > 1) {
     if (v === 0) return null;
     return { type: "batch", commands: op.faces.map((f, k): Command => ({ type: "addStep", step: { id: `${id}f${k}`, type: "pushPull", parts: [op.parts[k]!], params: { depth: v, ...faceParams({ ...op, normal: f.normal, origin: f.origin }), ...stableName(scene, op.parts[k]), ...bodyOfParts(scene, [op.parts[k]]), extend: 1 } } })) };
+  }
+  if (op.kind === "pushpull") { // (`dec_slash`: a face a slash left)
+    const at = scene.parts[op.parts[0]!];
+    const slashed = v !== 0 ? slashPull(scene, op.stable ?? (at?.kind === "plane" ? at.stable : undefined), v) : null;
+    if (slashed) return slashed;
   }
   if (op.kind === "pushpull" && op.edit && !op.noEdit) return v === 0 && !(op.edit.kind === "edgeSize" && op.roundMode && op.roundMode !== (op.edit.mode ?? "fillet")) ? null : editCommand(scene, op.edit, v ?? 0, op.roundMode, op.typed !== "");
   if (op.kind === "pushpull") {

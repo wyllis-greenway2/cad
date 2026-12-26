@@ -5,6 +5,7 @@ import { surfacesOfMesh } from "./meshdata.mjs";
 import { TOO_BIG_SAID, isMemoryError } from "../../../shared/toobig.mjs";
 import { restoredSolids, smoothedShells } from "./surfacesolid.mjs";
 import { unpack } from "./pack.mjs";
+import { primitiveSolid } from "./primitives.mjs";
 import { readIgesSolids } from "./igesio.mjs";
 import {
   drawRectangle,
@@ -2063,6 +2064,10 @@ const OPS = {
     let solids = null;
     if (op.brep) { try { solids = readBrep(unpack(op.brep)); } catch { /* read from the text */ } }
     return importedSolids(op, ctx, placedSolids(solids ?? read(), op));
+  },
+  /** A solid of Shape (`dec_solids`), a body of its own beside the ones already there. */
+  solid(op, ctx) {
+    return importedSolids(op, ctx, [primitiveSolid(op)]);
   },
   /** The closed meshes of a step (`dec_import_mesh`): each is sewn into a solid whose faces are its triangles, the flat ones that lie in one plane joined, as a body of its own beside the ones already there. */
   importMesh(op, ctx) {
@@ -6531,7 +6536,7 @@ export function compile(graph, quick = false, enough = null) {
           if (keep.length && keep.length < value.markers.length) { value.shape = makeCompound(keep.map((m) => lumps[m.lump])); value.markers = keep.map((m, i) => ({ ...m, lump: i })); }
         }
         markMs = performance.now() - tM;
-        if (graph.names) { const named = nameFaces(extras.length ? [...(from?.faceNames ?? []), ...extras.flatMap((v) => v.faceNames ?? [])] : from?.faceNames, value.tf, value.shape, op.id, (op.type === "extrude" || op.type === "revolve" || op.type === "loft" || op.type === "sweep") && ctx.roleFigs ? [...ctx.roleFigs.values()].flat() : op.type === "edgeMod" ? edgeRoles([].concat(said.ref ?? []).some((r) => r?.cuts) ? { ...said, ref: namedEdgeRefs(from?.edgeNames, [].concat(said.ref), from?.faceNames, ctx.order) } : said, from?.edgeNames) : op.type === "shell" ? shellRoles(from?.faceNames, resolve(op.thickness, ctx.params)) : op.type === "combine" ? combineRoles([...(from?.faceNames ?? []), ...extras.flatMap((v) => v.faceNames ?? [])]) : null, value.pulled, { markers: value.markers, before, worked: value.worked }, value.copies, op.type === "import" || op.type === "importMesh", op.type === "edgeMod" || op.type === "fillet" || op.type === "chamfer", value.carries, extras.length ? new Map([from, ...extras].flatMap((v) => [...(v?.faceNames?.byHash ?? [])])) : undefined); value.faceNames = named.faces; Object.defineProperty(value, "edgeNames", { get: () => named.edges, enumerable: true, configurable: true }); } // (the names of the flat faces, carried from the body it was made from)
+        if (graph.names) { const named = nameFaces(extras.length ? [...(from?.faceNames ?? []), ...extras.flatMap((v) => v.faceNames ?? [])] : from?.faceNames, value.tf, value.shape, op.id, (op.type === "extrude" || op.type === "revolve" || op.type === "loft" || op.type === "sweep") && ctx.roleFigs ? [...ctx.roleFigs.values()].flat() : op.type === "edgeMod" ? edgeRoles([].concat(said.ref ?? []).some((r) => r?.cuts) ? { ...said, ref: namedEdgeRefs(from?.edgeNames, [].concat(said.ref), from?.faceNames, ctx.order) } : said, from?.edgeNames) : op.type === "shell" ? shellRoles(from?.faceNames, resolve(op.thickness, ctx.params)) : op.type === "combine" ? combineRoles([...(from?.faceNames ?? []), ...extras.flatMap((v) => v.faceNames ?? [])]) : null, value.pulled, { markers: value.markers, before, worked: value.worked }, value.copies, op.type === "solid" || op.type === "import" || op.type === "importMesh", op.type === "edgeMod" || op.type === "fillet" || op.type === "chamfer", value.carries, extras.length ? new Map([from, ...extras].flatMap((v) => [...(v?.faceNames?.byHash ?? [])])) : undefined); value.faceNames = named.faces; Object.defineProperty(value, "edgeNames", { get: () => named.edges, enumerable: true, configurable: true }); } // (the names of the flat faces, carried from the body it was made from)
       }
       const rigid = op.type === "transform" && (op.mode === "move" || op.mode === "rotate"); // (moving a valid body cannot make it invalid: the check is skipped, it costs as much as the move)
       const tC = performance.now();

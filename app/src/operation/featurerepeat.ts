@@ -29,7 +29,7 @@ export function madeItsBody(scene: Scene, id: string): boolean {
   const st = scene.steps[at];
   if (!st) return false;
   if (st.params.mode === "new") return true;
-  return (st.type === "extrude" || st.type === "revolve" || st.type === "loft" || st.type === "sweep" || st.type === "import" || st.type === "importMesh") && !scene.steps.slice(0, at).some((x) => !isSuppressed(x) && x.type !== "delete");
+  return (st.type === "extrude" || st.type === "revolve" || st.type === "loft" || st.type === "sweep" || st.type === "solid" || st.type === "import" || st.type === "importMesh") && !scene.steps.slice(0, at).some((x) => !isSuppressed(x) && x.type !== "delete");
 }
 
 /**

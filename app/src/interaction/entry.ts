@@ -23,6 +23,8 @@ import { OP_FIELD, OP_UNIT, valueOf, turnAngles, sizeShown, isLocked, sectionsOf
 import { advanceOf } from "./revolve.ts";
 import { loftNumbers, loftGapNumbers } from "./loft.ts";
 import { modelEntry, modelTarget, modelChanged } from "./modeltool.ts";
+import { solidFields } from "./control/solids.ts";
+import { SOLIDS } from "../operation/solidshapes.ts";
 
 export interface EntryField { /** a surface clearance's sizes beside the number (`ui/chip.ts`) */ before?: { name: string; value: string }[]; more?: { name: string; value: string }[]; plain?: true; /** a word before the number that says what it is the number of */ tag?: string; /** a count (edges, copies, teeth): a whole number, so the bubble has no sign button and a phone's number pad has no point (`in_2808`) */ whole?: true; /** the lock by the number can be pressed: it keeps the number of the step (`in_2066`) */ pullLock?: true; /** the number typed is not one that is taken: its lock does not show as closed */ refused?: true; /** the heading the number is listed under (a model with many numbers: the box groups them and lets a group be folded) */ section?: string; /** the number was just taken back to one that makes a gear: it flashes red (`in_690`) */ bad?: boolean; /** a line that says what the number is (the gear box, `in_685`) */ hint?: string; label: string; value: string; active: boolean; typed: boolean; /** a short name shown in front of the number when there are several (X Y Z) */ short?: string; /** which numbered field of its operation it is, when the operation has several bubbles */ index?: number; /** the unit of this field when it is not the entry's (a position and a rotation in one bubble) */ unit?: string; /** a field with a few named values is a toggle button, not a number: the names, and `value` is the place of the one chosen (`in_1175`) */ choices?: string[]; /** a radius's little fillet-or-chamfer toggle (`in_1245`): the field that holds the kind (the number the toggle types), the kind it has now (0 a fillet, 1 a chamfer) and the names of the two */ toggle?: { index: number; value: number; choices: string[] }; /** the number comes from the body the model is cut into: shown dimmed, not set (`in_1251`) */ locked?: boolean }
 /** `at`: where in the scene the bubble sits (null: no place to attach it to) */
@@ -45,11 +47,19 @@ const liveText = (v: number, unit: string): string => (unit === "mm" ? mmText(v)
  * The number of a pull is a diameter: the round wall of a post or a hole, whichever way its axis points. A wall about a tilted axis that still has its circle to change (a linked cylinder that was turned)
  * carries its axis as `roundAxis` and no `curved`, so its bubble said "Size" for a number that is the diameter (`in_2991` row 24, `in_3000`, `in_3017`: the value shows on the pull arrow of a curve, and it is the diameter).
  */
-export const acrossRound = (op: Op): boolean => !!op.dim && (!!op.curved || !!op.roundAxis);
+export const acrossRound = (op: Op): boolean => !!op.dim && (!!op.curved || !!op.roundAxis || op.edit?.kind === "solidSize");
 const polygonEdges = (tool: Tool, active: boolean): EntryField => ({ label: "Edges", short: "Edges", whole: true, value: tool.typed[1] !== "" ? (active ? tool.typed[1] : String(Math.max(3, Math.min(64, Math.round(Number(tool.typed[1])) || 3)))) : "6", active, typed: tool.typed[1] !== "", index: 1, unit: "" });
 
 /** The number chip: for a tool, its fields (what is typed, else the live size); for an operation, its one number. Null when there is nothing to show yet. */
+/** The box of a solid being placed (`dec_solids`): every number named. */
+function solidBox(scene: Scene, tool: Tool): Entry {
+  const plane = tool.plane ? scene.parts[tool.plane] : undefined;
+  const fields = solidFields(plane?.kind === "plane" ? plane : undefined, tool);
+  return { panel: SOLIDS[tool.solid!.shape].label, model: true, gearButtons: { edit: false, changed: false }, followUnits: true, unit: "mm", fields: fields.map((f, i) => ({ label: f.label, short: f.label, value: f.value, typed: f.typed, active: i === tool.solid!.field, index: i, ...(f.count ? { unit: "" } : {}) })) };
+}
+
 export function entryOf(scene: Scene, tool: Tool | null, op: Op | null, /** the model as it is made, where `scene` is a preview of what is typed: what a gear's button calls a change is measured from it (`advanced-4`) */ made: Scene = scene): Entry | null {
+  if (tool?.solid && !op) return solidBox(scene, tool);
   if (op && op.kind === "mirror") return null; // (its numbers are on its arrows, `in_437`)
   if (op && op.kind === "rotate" && op.frame && (op.target === "body" || op.target === "plane")) {
     // the mover has been turned: a single angle about the axis of the chosen ring (`in_417`)

@@ -36,6 +36,19 @@ if [ -n "${PULL_EVERY:-}" ]; then
   trap 'kill "$pull_pid" 2>/dev/null || true' EXIT INT TERM
 fi
 
+# CAMERA=1: serve over https, which a phone's browser needs before it gives a page the camera (the scan trial). The certificate is made
+# here and signs itself, so the phone warns once. https is another address to the browser: projects kept at the http one stay there.
+scheme=http
+if [ -n "${CAMERA:-}" ] && [ "$arg" = "app" ]; then
+  scheme=https
+  mkdir -p scans/.cert
+  ip="$(hostname -I 2>/dev/null | awk '{print $1}')"
+  [ -f scans/.cert/cert.pem ] && openssl x509 -in scans/.cert/cert.pem -noout -checkip "${ip:-127.0.0.1}" 2>/dev/null | grep -q "does match" || \
+  openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj /CN=cad-preview -addext "subjectAltName=DNS:localhost,IP:127.0.0.1${ip:+,IP:$ip}" \
+    -keyout scans/.cert/key.pem -out scans/.cert/cert.pem 2>/dev/null
+  export SCAN_CERT="$PWD/scans/.cert/cert.pem" SCAN_KEY="$PWD/scans/.cert/key.pem"
+fi
+
 proto="$arg"
 open_path="/"
 dir="prototypes/$proto"
@@ -51,7 +64,7 @@ npm install --no-audit --no-fund
 if [ -n "${BUILD:-}" ] && [ "$arg" = "app" ]; then
   export SCAN_TRIAL=1  # the video trial (Scan 2) is in this copy too
   npm run build
-  if [ -n "${LAN:-}" ]; then echo "On your phone (same Wi-Fi) open:  http://$(hostname -I 2>/dev/null | awk '{print $1}'):5173${open_path}"; exec npx vite preview --host --port 5173 --strictPort; fi
+  if [ -n "${LAN:-}" ]; then echo "On your phone (same Wi-Fi) open:  $scheme://$(hostname -I 2>/dev/null | awk '{print $1}'):5173${open_path}"; exec npx vite preview --host --port 5173 --strictPort; fi
   exec npx vite preview --open "$open_path" --port 5173 --strictPort
 fi
 # --strictPort: if an older preview is still running on 5173, stop with a clear error instead of silently
@@ -59,7 +72,7 @@ fi
 # Phone or tablet on the same Wi-Fi:  LAN=1 bash tools/preview.sh   then open the address it prints on the phone.
 if [ -n "${LAN:-}" ]; then
   ip="$(hostname -I 2>/dev/null | awk '{print $1}')"
-  echo "On your phone (same Wi-Fi) open:  http://${ip:-YOUR-LAPTOP-ADDRESS}:5173${open_path}"
+  echo "On your phone (same Wi-Fi) open:  $scheme://${ip:-YOUR-LAPTOP-ADDRESS}:5173${open_path}"
   if [ -n "${PULL_EVERY:-}" ]; then npm run dev -- --host --port 5173 --strictPort; exit $?; fi
   exec npm run dev -- --host --port 5173 --strictPort
 fi

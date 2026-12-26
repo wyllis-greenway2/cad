@@ -78,6 +78,7 @@ Object.assign(ICONS, {
   brushCrease: svg('<path d="M1.5 5.5c3 0 5 .8 6.5 7 1.5-6.2 3.5-7 6.5-7"/>'),
   brushPinch: svg('<path d="M1.5 12.5c3.5 0 5.5-2 6.5-8 1 6 3 8 6.5 8"/><path d="M1.5 4.5h3.5M3.4 2.9L5 4.5 3.4 6.1M14.5 4.5H11M12.6 2.9L11 4.5l1.6 1.6"/>'),
   paintbrush: svg('<path d="M14 2c-2.5.8-6 3.8-7.4 6.2l1.200 1.2C10.200 8 13.2 4.500 14 2z"/><path d="M6.2 9.2c-1.8 0-2.6 1.2-2.8 2.4-.1.9-.7 1.500-1.400 1.800 1 .8 4.6.9 5.2-1.400.3-1.200-.1-2.2-1-2.800z" fill="currentColor" fill-opacity=".25"/>'),
+  slash: svg('<path d="M3 4h7l-6 9H3z" opacity=".45"/><path d="M14 1.8L2.5 14.5"/><path d="M11.5 7.5L13 6.5V13H6.5l1-1.2"/>'), // (a part, and the line that takes a side off it)
   sculpt: svg('<path d="M2.5 13c2-6 4-8 6-6s3 1 5-2"/><circle cx="6" cy="5" r="2.5"/>'), // (a brush circle over a shaped surface)
   carve: svg('<path d="M2.5 2.5h11v11h-11z"/><path d="M5 4.5v7M8 4.5v7M11 4.5v7"/>'), // (a face with flutes cut into it)
   hollow: svg('<path d="M2.5 5.5l5.5-3 5.5 3v6l-5.5 3-5.5-3z"/><path d="M2.5 5.5L8 8.5l5.5-3M8 8.5v6"/><path d="M5.3 5.4L8 4l2.7 1.4L8 6.9z" fill="currentColor" fill-opacity=".55" stroke-width="1"/>'), // (a block with a cavity inside, `in_391`)
@@ -117,6 +118,13 @@ Object.assign(ICONS, {
   tangent: svg('<circle cx="8" cy="10" r="4"/><path d="M1.5 6h13"/>'),
   rect: svg('<rect x="2.5" y="4" width="11" height="8" rx="0.6"/>'),
   circle: svg('<circle cx="8" cy="8" r="5.5"/>'),
+  cylinder: svg('<ellipse cx="8" cy="3.8" rx="4.8" ry="1.9"/><path d="M3.2 3.8v8.4c0 1 2.1 1.9 4.8 1.9s4.8-.9 4.8-1.9V3.8"/>'),
+  prism: svg('<path d="M5 2h6l2.5 2.3L11 6.6H5L2.5 4.3z"/><path d="M2.5 4.3v7.4L5 14h6l2.5-2.3V4.3M5 6.6V14M11 6.6V14"/>'),
+  sphere: svg('<circle cx="8" cy="8" r="6"/><path d="M2 8c0 1.4 2.7 2.4 6 2.4s6-1 6-2.4"/>'),
+  cone: svg('<path d="M8 1.8L3.2 12.2M8 1.8l4.8 10.4"/><ellipse cx="8" cy="12.2" rx="4.8" ry="1.9"/>'),
+  pyramid: svg('<path d="M8 1.8L2.2 11.2 9 14.2l4.8-4.4z"/><path d="M8 1.8l1 12.4"/>'),
+  geodesic: svg('<path d="M8 1.8l5.4 3.1v6.2L8 14.2l-5.4-3.1V4.9z"/><path d="M8 4.6l3.2 5.6H4.8zM8 1.8v2.8M11.2 10.2l2.2.9M4.8 10.2l-2.2.9"/>'),
+  torus: svg('<ellipse cx="8" cy="8" rx="6.2" ry="4.4"/><ellipse cx="8" cy="7.6" rx="2.6" ry="1.4"/>'),
   polygon: svg('<path d="M8 2.2l5.2 3.8-2 6.2H4.8l-2-6.2z"/>'), // (a regular polygon, `dec_polygon_tool`)
   rack: svg('<path d="M1.5 12.5h13M1.5 12.5V8.5M14.5 12.5V8.5M1.5 8.5h1.6l.8-3.5h1.8l.8 3.5h1.2l.8-3.5h1.8l.8 3.5h1.2l.8-3.5h1.8l.8 3.5h.4"/>'), // (a bar with straight-sided teeth: the rack, `in_579`)
   txtGT2: `<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><text x="8" y="11.3" font-size="7" font-weight="800" text-anchor="middle" fill="currentColor" font-family="${FONT}">GT2</text></svg>`, // (the pulley's type written in its icon, `in_709`)

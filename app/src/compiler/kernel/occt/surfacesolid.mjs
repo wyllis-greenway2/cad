@@ -12,6 +12,7 @@ const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a
 
 const MOST_FACES = 6000; // (as an import allows, `importfile.ts`)
 const MOST_SOLVED = 80; // curved surfaces solved together at most: with more it took minutes and none of the parts tried came out a solid
+const MANY_FACES = 600; // (above this many faces, one retry with a curve given up and no more)
 
 /** The point of the surface nearest `p`. */
 function onto(s, p) {
@@ -373,12 +374,13 @@ export function restoredSolids(data, off) {
 function squareSolids(m, off, solve) {
   const r = restore(m, new Set(off), Infinity); // (nothing is cut finer: the faces are the true surfaces)
   try {
-    const fine = restore(m, new Set(off), 0.003); // (what the volume must come to: the same surfaces, cut fine enough for a part a few mm across too)
     // (a surface whose face cannot be made even then is kept as its facets, and the rest solved again)
     let together = false, gaveUp = false; // (solved together; and some curve the doctor showed was given up for it, which the step says)
     const solved = (n) => {
       let of = r, flat = off;
       for (let round = 0; ; round++) {
+        // (a curve given up leaves a flat face for each of its triangles. On a part that large, the parts tried came out at the first retry or not at all, and each further one took most of a minute; counted, not timed, so a step comes out the same on any computer)
+        if (round >= 2 && of.faces.length > MANY_FACES) throw new Error("too many faces to try again"); // i18n:ok not shown
         try { const solid = solidOfSurfaces(m.vertices, m.triangles, of.faces.filter((f) => m.shell[f.triangles[0]] === n), true); together = true; gaveUp ||= round > 0; return solid; } catch (x) {
           const more = [...new Set((x.culprits ?? []).map((f) => of.tags[f.triangles[0]]).filter((t) => t >= 0))];
           if (!more.length || round >= 3) throw x;
@@ -393,6 +395,7 @@ function squareSolids(m, off, solve) {
       const hollow = holes.reduce(withCavity, solid);
       return [hollow];
     });
+    const fine = restore(m, new Set(off), 0.003); // (worked out only once there is a solid: it is a second look at the whole mesh. What the volume must come to: the same surfaces, cut fine enough for a part a few mm across too)
     const meant = Math.abs(volume(fine)), got = solids.reduce((sum, x) => sum + measureVolume(x), 0);
     if (!(Math.abs(got - meant) < 0.01 * meant)) throw new Error(`the solid's volume is ${got}, the mesh's ${meant}`); // i18n:ok not shown
     // (the volume above is the kernel's own reckoning: a face that stands for more of its surface than it should has the right one and is drawn wrong, so what is drawn is held to it too)
