@@ -11603,3 +11603,7 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 ## Handoff 3190 — 2026-12-26
 
 `in_3637`: the Part cutter shows its seam, and the cut drawn apart before it is applied (`planCut`, `previewing` in `control/cutter.ts`). **Next:** the splitter rebuilt on this tool, auto-made sketches (`dec_part_cutter`). **Run:** typecheck, layers, check_i18n, check_words, check_docs. **Not run:** not seen in a browser.
+
+## Handoff 3191 — 2026-12-26
+
+`in_3638`: a cutting session is one item (`kc_` sketch id, `params.cutsketch` on the split step, `reopenCut`), and an icon stands on the seam under the pointer (`ui/cutmark.ts`). Cuts drawn before this stay as separate sketches. **Run:** typecheck, layers, check_i18n, check_words, check_docs. **Not run:** not seen in a browser. **Next:** the splitter on this tool.

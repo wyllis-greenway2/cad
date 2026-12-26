@@ -160,6 +160,7 @@ export const NL: Record<string, string> = {
   "Push pull": "Duw/trek",
   "Fillet chamfer": "Afronding/afschuining",
   "Hollow": "Uithollen",
+  "Cut {0}": "Snijden {0}",
   "This is how it comes apart: Enter applies, Escape goes back": "Zo komt het uit elkaar: Enter past toe, Escape gaat terug",
   "draw on the flat faces of the part, then press Enter to cut": "teken op de vlakke vlakken van het onderdeel en snijd met Enter",
   "draw on a flat face of the part": "teken op een vlak vlak van het onderdeel",

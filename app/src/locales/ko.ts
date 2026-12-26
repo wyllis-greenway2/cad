@@ -160,6 +160,7 @@ export const KO: Record<string, string> = {
   "Push pull": "푸시 풀",
   "Fillet chamfer": "필렛 모따기",
   "Hollow": "속 비우기",
+  "Cut {0}": "잘라내기 {0}",
   "This is how it comes apart: Enter applies, Escape goes back": "이렇게 분리됩니다. Enter로 적용, Escape로 돌아가기",
   "draw on the flat faces of the part, then press Enter to cut": "부품의 평평한 면에 그린 다음 Enter로 자르세요",
   "draw on a flat face of the part": "부품의 평평한 면에 그리세요",

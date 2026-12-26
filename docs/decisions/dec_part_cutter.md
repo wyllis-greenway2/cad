@@ -3,7 +3,7 @@ id: dec_part_cutter
 kind: decision
 status: accepted
 origin: human
-human_input: in_3543, in_3558, in_3559, in_3570, in_3599, in_3600, in_3626, in_3637
+human_input: in_3543, in_3558, in_3559, in_3570, in_3599, in_3600, in_3626, in_3637, in_3638
 date: 2026-12-25
 depends_on:
   - dec_split_screen: the splitter draws its cuts with the same tool, and the cut's going straight through was chosen there
@@ -19,9 +19,11 @@ As built, never run: **Shape, Part cutter** puts the Line tool in hand on the pa
 
 The AI's own, not reviewed: the above beyond the first paragraph; the cut keeps numbers, so editing a sketch afterwards does not move a cut already made; on curved faces the Part cutter cannot draw for now, which it could before.
 
-**The seam and the look before cutting** (`in_3637`): when the lines close, or cross the part from edge to edge, the surface the cut would follow is shown, see-through, run out past the part into free space, with a scissors button. The button (or Enter, or a click on the surface where it stands out past the part) draws the pieces apart to look at; applying keeps them as separate pieces, in place; giving up goes back to the lines. Both pieces are always kept.
+**The seam and the look before cutting** (`in_3637`): when the lines close, or cross the part from edge to edge, the surface the cut would follow is shown, see-through, run out past the part into free space, with a scissors button. The button (or Enter, or the cross section's icon, which stands on the surface while the pointer is on it) draws the pieces apart to look at; applying keeps them as separate pieces, in place; giving up goes back to the lines. Both pieces are always kept.
 
 Asked in the same words and **not built yet**: the Split and key part screen rebuilt to use only this tool, making the sketches on the part by itself.
+
+**One cut, one thing** (`in_3638`): all that is drawn in a session of the cutter, whichever faces it is on, is one item with its own name ("Cut 1"), in History in place of the step, with one eye, one pencil and one cross. The pencil opens it as it was before it was applied: the part whole, the lines shown, the pen in hand; giving up puts the cut back. The cross takes the cut and its lines.
 
 ## Rationale
 

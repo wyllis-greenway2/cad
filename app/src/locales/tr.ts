@@ -160,6 +160,7 @@ export const TR: Record<string, string> = {
   "Push pull": "İt çek",
   "Fillet chamfer": "Yuvarlat pah",
   "Hollow": "Oy",
+  "Cut {0}": "Kes {0}",
   "This is how it comes apart: Enter applies, Escape goes back": "Böyle ayrılacak: Enter uygular, Escape geri döner",
   "draw on the flat faces of the part, then press Enter to cut": "parçanın düz yüzlerine çizin, sonra kesmek için Enter'a basın",
   "draw on a flat face of the part": "parçanın düz bir yüzüne çizin",

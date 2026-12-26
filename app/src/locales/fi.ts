@@ -160,6 +160,7 @@ export const FI: Record<string, string> = {
   "Push pull": "Työnnä/vedä",
   "Fillet chamfer": "Pyöristys ja viiste",
   "Hollow": "Ontoksi",
+  "Cut {0}": "Leikkaa {0}",
   "This is how it comes apart: Enter applies, Escape goes back": "Näin se irtoaa: Enter hyväksyy, Escape palaa",
   "draw on the flat faces of the part, then press Enter to cut": "piirrä osan tasaisille pinnoille ja leikkaa Enterillä",
   "draw on a flat face of the part": "piirrä osan tasaiselle pinnalle",

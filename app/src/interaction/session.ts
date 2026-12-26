@@ -79,6 +79,8 @@ export interface Session {
   readonly revealSketch?: string | null;
   /** the sketch being drawn in and its plane (`dec_normal_cad_sketches` stage 1): what is drawn on that plane next belongs to it. Null when none is open: the next thing drawn begins a new one. */
   readonly sketchNow?: { id: string; plane: Ref } | null;
+  /** the Part cutter is up: everything drawn is of this one cut, whichever face it is on (`dec_part_cutter`) */
+  readonly cutSketch?: string;
 }
 const revealed = new WeakMap<Scene, Map<string, Scene>>();
 /** The scene as it is worked on: with the hidden sketch of the plane being sketched in shown (`in_211`). One object for the same model and plane, so what is kept by scene stays kept. */
@@ -391,7 +393,8 @@ function inSketch(s: Session, c: Command, tool = false): { c: Command; now: Sess
     if (x.type !== "addPart") return x;
     const p = x.part;
     if (p.origin !== "drawn" || !p.plane || p.sketch || (p.kind !== "corner" && p.kind !== "line" && p.kind !== "circle") || ("derived" in p && p.derived)) return x;
-    if (!now || now.plane !== p.plane) now = { id: fresh(), plane: p.plane };
+    if (!tool && s.cutSketch) now = { id: s.cutSketch, plane: p.plane };
+    else if (!now || now.plane !== p.plane) now = { id: fresh(), plane: p.plane };
     return { ...x, part: { ...p, sketch: now.id } };
   };
   return { c: walk(c), now };

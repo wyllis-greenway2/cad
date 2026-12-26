@@ -18,6 +18,7 @@ import type { Scene } from "../../operation/scene.ts";
 import { curvePoints, segmentOf, normalOfPlane } from "../../operation/part.ts";
 import type { Line, Plane } from "../../operation/part.ts";
 import type { Ref } from "../../shared/ref.ts";
+import { isCutSketch, CUT_SKETCH } from "../../operation/sketchnames.ts";
 
 const SAY = {
   start: "draw on the flat faces of the part, then press Enter to cut",
@@ -126,13 +127,13 @@ const boxes = (sc: Scene) => Object.values(sc.parts).flatMap((p) => (p.kind === 
 /** The cut shown before it is kept: made, the sketches it was drawn in hidden, and the pieces drawn apart. */
 export function cutterEnter(s: AppState): AppState {
   const plan = planCut(s);
-  if (typeof plan === "string") return plan === SAY.none ? { ...say(s, plan), partCut: null, tool: null, menu: null } : say(s, plan);
+  if (typeof plan === "string") return plan === SAY.none ? { ...s, partCut: null, tool: null, menu: null, session: { ...(s.partCut?.editing ?? s.session), message: plan } } : say(s, plan);
   const sc = sceneOf(s.session);
-  const params = { xs: "", ys: "", zs: "", shape: "draw", inplace: 1, cuts: JSON.stringify([plan.stroke]), fbody: plan.body };
+  const params = { xs: "", ys: "", zs: "", shape: "draw", inplace: 1, cuts: JSON.stringify([plan.stroke]), fbody: plan.body, cutsketch: s.partCut!.id };
   let session = run(s.session, { type: "addStep", step: { id: nextId(sc, "s"), type: "split", parts: [], params } });
   if (session.message) return say(s, session.message);
-  const sketches = [...new Set(plan.lines.flatMap((l) => (l.sketch ? [l.sketch] : [])))];
-  if (sketches.length) { const hid = run(session, { type: "sketchEyes", set: Object.fromEntries(sketches.map((id) => [id, false])) }); if (!hid.message) session = hid; }
+  const hid = run(session, { type: "sketchEyes", set: { [s.partCut!.id]: false } });
+  if (!hid.message) session = hid;
   // a piece cut out of the middle stands where the rest does, and drawing apart would not show it: the smallest piece is drawn out the way the cut was drawn
   const before = boxes(sc), made = boxes(sceneOf(session)).filter((b) => !before.some((a) => a.ref === b.ref && dist(a.box.min as Vec3, b.box.min as Vec3) < 1e-6 && dist(a.box.max as Vec3, b.box.max as Vec3) < 1e-6));
   const vol = (b: (typeof made)[number]): number => [0, 1, 2].reduce((v, i) => v * (b.box.max[i]! - b.box.min[i]! + 0.01), 1), mid = (b: (typeof made)[number]): Vec3 => [0, 1, 2].map((i) => (b.box.min[i]! + b.box.max[i]!) / 2) as unknown as Vec3;
@@ -150,21 +151,36 @@ function previewing(s: AppState, i: Intent, env: Env, inner: (s: AppState, i: In
   if (i.type === "runAction" && i.id === EXPLODE_ID) return back; // (the bar's way out of an exploded view: back to the lines)
   if (i.type === "escape") return { ...back, session: { ...back.session, message: null } };
   if (VIEWING.has(i.type) && !(i.type === "orbit" && s.explodeDrag)) return inner(s, i, env);
-  return i.type === "click" ? s : cutting(back, i, env, inner);
+  return i.type === "click" ? s : step(back, i, env, inner);
 }
 const VIEWING = new Set<string>(["orbit", "pan", "zoom", "turn", "look", "standardView", "home", "fitAll", "hover", "hoverEnd", "dragEnd"]);
 
-/** Whether the pointer is on the seam where it stands out past the part. */
-function onSeam(s: AppState, x: number, y: number, env: Env): boolean {
+/** How near the pointer is to the cut's icon to be on it, in pixels. */
+const MARK = 18;
+/** Where the cut's icon stands: at the outer edge of the sheet the pointer is on or beside, and it stays while the pointer goes to it. */
+function markAt(s: AppState, x: number, y: number, env: Env): Vec3 | null {
   const plan = planCut(s);
-  if (typeof plan === "string" || !plan.whole || faceUnder(s, x, y, env, null)) return false;
-  const view = projector(s.cam, env.w, env.h);
-  return plan.sheets.some((sheet) => {
+  if (typeof plan === "string" || !plan.whole) return null;
+  const view = projector(s.cam, env.w, env.h), was = s.partCut!.mark;
+  if (was) { const [px, py] = view.project(was); if (Math.hypot(px - x, py - y) < MARK * 2.5) return was; }
+  for (const sheet of plan.sheets) {
     const q = sheet.map((p) => view.project(p));
-    let inside = false;
-    for (let i = 0, j = q.length - 1; i < q.length; j = i++) if ((q[i]![1] > y) !== (q[j]![1] > y) && x < ((q[j]![0] - q[i]![0]) * (y - q[i]![1])) / (q[j]![1] - q[i]![1]) + q[i]![0]) inside = !inside;
-    return inside;
-  });
+    let inside = false, near = false;
+    for (let i = 0, j = q.length - 1; i < q.length; j = i++) {
+      const [ax, ay] = q[j]!, [bx, by] = q[i]!, t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2 || 1)));
+      if (Math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay)) < 10) near = true;
+      if ((by > y) !== (ay > y) && x < ((ax - bx) * (y - by)) / (ay - by) + bx) inside = !inside;
+    }
+    // (the sheet's middle outer edge: a flat face's sheet begins out past it; a sheet stretched across a loop is taken at its rim)
+    if (inside || near) return scale(add(sheet[1]!, sheet[plan.stroke.loop ? 2 : 0]!), 0.5);
+  }
+  return null;
+}
+/** Where the icon is drawn, or null. */
+export function cutMarkAt(s: AppState, w: number, h: number): [number, number] | null {
+  if (!s.partCut?.mark || s.partCut.preview) return null;
+  const [x, y] = projector(s.cam, w, h).project(s.partCut.mark);
+  return [x, y];
 }
 
 /** The flat face of a body under the pointer that `on` lies on (any, with no `on`). On an edge or a dot the faces beside it are looked for a few pixels round. */
@@ -194,18 +210,27 @@ function onFace(s: AppState, x: number, y: number, env: Env, click: boolean): Ap
 
 /** Each thing done while the Part cutter is up: the sketcher does it, with the Line tool put on the right face and kept in hand. */
 export function cutting(s: AppState, i: Intent, env: Env, inner: (s: AppState, i: Intent, env: Env) => AppState): AppState {
+  const out = step(s, i, env, inner), id = out.partCut?.id;
+  if (out.session.cutSketch === id) return out;
+  // what is drawn while the cutter is up is of its cut; once it is put away, the next drawing is a sketch of its own
+  return { ...out, session: { ...out.session, cutSketch: id, ...(id ? {} : { sketchNow: null }) } };
+}
+function step(s: AppState, i: Intent, env: Env, inner: (s: AppState, i: Intent, env: Env) => AppState): AppState {
   if (!s.partCut) {
     const next = inner(s, i, env);
     return next.partCut ? { ...next, sketchOn: null } : next;
   }
   if (s.partCut.preview) return previewing(s, i, env, inner);
-  if (i.type === "click" && !s.menu && onSeam(s, i.x, i.y, env)) return cutterEnter(s);
+  // the cut's icon: it stands while the pointer is on the cut's surface or line, and a click on it shows the cut
+  if (i.type === "runAction" && i.id === "cutter:show") return cutterEnter(s);
+  if (i.type === "click" && !s.menu && s.partCut.mark) { const [x, y] = projector(s.cam, env.w, env.h).project(s.partCut.mark); if (Math.hypot(x - i.x, y - i.y) < MARK) return cutterEnter(s); }
+  if (i.type === "hover") s = { ...s, partCut: { ...s.partCut!, mark: markAt(s, i.x, i.y, env) } };
   let at = s;
   const tool = s.tool?.kind === "line" ? s.tool : null;
-  if (tool && s.partCut.preset && (i.type === "undo" || i.type === "redo" || i.type === "escape")) at = { ...s, partCut: { ...s.partCut, preset: false }, tool: { ...tool, points: [], plane: null, cursor: null, typed: ["", ""] } };
+  if (tool && s.partCut!.preset && (i.type === "undo" || i.type === "redo" || i.type === "escape")) at = { ...s, partCut: { ...s.partCut!, preset: false }, tool: { ...tool, points: [], plane: null, cursor: null, typed: ["", ""] } };
   if (i.type === "escape" && !s.menu && !selectionOfState(s).length) {
     // once: the pen is put down, and the lines can be taken hold of; again: the cutter is given up (the lines stay, a sketch)
-    return tool && drawn(sceneOf(at.session), at.partCut!.lines).length ? say({ ...at, tool: null }, SAY.held) : { ...at, partCut: null, tool: null, session: { ...at.session, message: null } };
+    return tool && drawn(sceneOf(at.session), at.partCut!.lines).length ? say({ ...at, tool: null }, SAY.held) : { ...at, partCut: null, tool: null, session: { ...(at.partCut!.editing ?? at.session), message: null } };
   }
   if (tool && (i.type === "hover" || i.type === "click") && !at.menu) {
     at = onFace(at, i.x, i.y, env, i.type === "click");
@@ -234,7 +259,7 @@ export function cutting(s: AppState, i: Intent, env: Env, inner: (s: AppState, i
     if (made.length && i.type !== "redo") lines = [...lines, ...made];
   }
   // another tool or an operation taken up puts the cutter away
-  if (next.op || (next.tool && next.tool.kind !== "line")) return { ...next, partCut: null };
+  if (next.op || (next.tool && next.tool.kind !== "line")) return { ...next, partCut: null, session: next.partCut.editing ?? next.session };
   const drew = lines.length > next.partCut.lines.length;
   // the Line tool picked again after it was put away: the pen is free, to begin anywhere
   if (!at.tool && !held && !next.partCut.rearm && next.tool) next = { ...next, partCut: { ...next.partCut, from: lines.length, preset: false } };
@@ -249,10 +274,28 @@ export function cutting(s: AppState, i: Intent, env: Env, inner: (s: AppState, i
   return next;
 }
 const selectionOfState = (s: AppState): readonly Ref[] => s.session.click.selection;
-export const startCutting = (s: AppState): AppState => say({ ...s, partCut: { lines: [], from: 0, preset: false }, tool: armTool("line"), op: null, menu: null, sketchOn: null, sketchBack: null, session: clearSelection(s.session) }, SAY.start);
+/** The next cut's id: the highest there is, looked for after the point the model is gone back to as well, and one more. */
+function newCut(s: AppState): string {
+  const h = s.session.history, end = h.cursor < h.commands.length ? h.snapshots[h.commands.length] : undefined;
+  const top = [...Object.values(h.scene.parts), ...Object.values(end?.parts ?? {})].reduce((n, p) => (p.sketch && isCutSketch(p.sketch) ? Math.max(n, Number(p.sketch.slice(CUT_SKETCH.length)) || 0) : n), 0);
+  return `${CUT_SKETCH}${String(top + 1).padStart(3, "0")}`;
+}
+export const startCutting = (s: AppState): AppState => say({ ...s, partCut: { id: newCut(s), lines: [], from: 0, preset: false }, tool: armTool("line"), op: null, menu: null, sketchOn: null, sketchBack: null, session: clearSelection(s.session) }, SAY.start);
+
+/** A cut opened again by its pencil: the model whole again, its lines shown and the pen in hand, as it was before it was applied. */
+export function reopenCut(s: AppState, id: string): AppState {
+  let session = s.session;
+  const made = sceneOf(session).steps.find((x) => x.params.cutsketch === id);
+  if (made) { session = run(session, { type: "removeStep", id: made.id }); if (session.message) return { ...s, menu: null, session }; }
+  const eye = run(session, { type: "sketchEyes", set: { [id]: true } });
+  if (!eye.message) session = eye;
+  const lines = Object.values(sceneOf(session).parts).filter((p) => p.kind === "line" && p.origin === "drawn" && !p.derived && p.sketch === id).map((p) => p.ref);
+  return say({ ...s, menu: null, op: null, sketchOn: null, sketchBack: null, partCut: { id, lines, from: lines.length, preset: false, editing: made ? s.session : null }, tool: armTool("line"), session: clearSelection(session) }, SAY.start);
+}
+
 /** The Part cutter picked: with its pen in hand and lines drawn it cuts; put away before, the pen is taken up again, free to begin anywhere. */
 export function takeCutter(s: AppState): AppState {
   const held = s.partCut;
   if (!held || !drawn(sceneOf(s.session), held.lines).length) return startCutting(s);
-  return s.tool ? cutterEnter(s) : { ...startCutting(s), partCut: { lines: held.lines, from: held.lines.length, preset: false } };
+  return s.tool ? cutterEnter(s) : { ...startCutting(s), partCut: { ...held, from: held.lines.length, preset: false } };
 }

@@ -160,6 +160,7 @@ export const HI: Record<string, string> = {
   "Push pull": "पुश पुल",
   "Fillet chamfer": "फ़िलेट चैम्फर",
   "Hollow": "होलो",
+  "Cut {0}": "कट {0}",
   "This is how it comes apart: Enter applies, Escape goes back": "यह ऐसे अलग होगा: Enter लागू करता है, Escape वापस जाता है",
   "draw on the flat faces of the part, then press Enter to cut": "पार्ट के समतल फलकों पर खींचें, फिर काटने के लिए Enter दबाएँ",
   "draw on a flat face of the part": "पार्ट के किसी समतल फलक पर खींचें",

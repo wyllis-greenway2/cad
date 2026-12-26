@@ -117,6 +117,7 @@ import { createPreviewBar } from "./ui/previewbar.ts";
 import { createMotionBar } from "./ui/motionbar.ts";
 import { createExplodeBar } from "./ui/explodebar.ts";
 import { createSplitPanel } from "./ui/splitpanel.ts";
+import { createCutMark } from "./ui/cutmark.ts";
 import { createSplitPlanes } from "./ui/splitplanes.ts";
 import { createScanPanel, type ScanShown, type ScanAs, type ScanBox } from "./ui/scanpanel.ts";
 import { cropPhoto, readPhoto, type Photo } from "./platform/photo.ts";
@@ -957,6 +958,7 @@ function scanMake(width: string): void {
   dirty = true;
   scanPanel.close();
 }
+const cutMark = createCutMark(document.body);
 const splitPlanes = createSplitPlanes(document.body, (i) => dispatch(i));
 const backToModeling = createBackToModelingButton(document.getElementById("bottombar")!, () => dispatch({ type: "splitScreen", do: "back" }));
 const explodeBar = createExplodeBar(document.body, (amount) => dispatch({ type: "explodeAt", amount }), () => dispatch({ type: "runAction", id: EXPLODE_ID }), () => dispatch({ type: "explodeReset" })); // (the exploded view: Reset, one slider and the way back, `dec_feature_assembly_aids`)
@@ -3246,6 +3248,7 @@ function drawFrame(now: number) {
     view.setTriangles(m.triangles ? m.mesh : null, m.hiddenBodies);
     view.setCutWire(m.cutWire);
     view.setSectionPlanes(m.sectionPlanes);
+    cutMark.update(dctx.open ? null : f.cutMark ?? null);
     view.setSection(m.sections);
     view.setUnclipped(m.unclipped);
     view.setWorldHidden(m.worldHidden);

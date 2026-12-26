@@ -160,6 +160,7 @@ export const ES: Record<string, string> = {
   "Push pull": "Empujar/tirar",
   "Fillet chamfer": "Redondeo y chaflán",
   "Hollow": "Vaciar",
+  "Cut {0}": "Cortar {0}",
   "This is how it comes apart: Enter applies, Escape goes back": "Así se separa: Enter aplica, Escape vuelve",
   "draw on the flat faces of the part, then press Enter to cut": "dibuja en las caras planas de la pieza y pulsa Enter para cortar",
   "draw on a flat face of the part": "dibuja en una cara plana de la pieza",

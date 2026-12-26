@@ -160,6 +160,7 @@ export const JA: Record<string, string> = {
   "Push pull": "プッシュプル",
   "Fillet chamfer": "フィレット・面取り",
   "Hollow": "シェル",
+  "Cut {0}": "カット {0}",
   "This is how it comes apart: Enter applies, Escape goes back": "このように分かれます。Enter で適用、Escape で戻ります",
   "draw on the flat faces of the part, then press Enter to cut": "部品の平らな面に描き、Enter で切断します",
   "draw on a flat face of the part": "部品の平らな面に描いてください",

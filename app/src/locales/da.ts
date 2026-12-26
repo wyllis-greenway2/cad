@@ -160,6 +160,7 @@ export const DA: Record<string, string> = {
   "Push pull": "Skub træk",
   "Fillet chamfer": "Affasning afrunding",
   "Hollow": "Udhul",
+  "Cut {0}": "Skær {0}",
   "This is how it comes apart: Enter applies, Escape goes back": "Sådan skilles det ad: Enter anvender, Escape går tilbage",
   "draw on the flat faces of the part, then press Enter to cut": "tegn på emnets plane flader, og tryk på Enter for at skære",
   "draw on a flat face of the part": "tegn på en plan flade på emnet",

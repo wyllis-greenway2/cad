@@ -5,12 +5,17 @@ import type { Ref } from "../shared/ref.ts";
 import type { Scene } from "./scene.ts";
 
 /** What a sketch is called: the name the person gave it, else "Sketch" and its number. */
-export const sketchLabel = (k: string, scene?: Scene): string => scene?.names?.[k] ?? `Sketch ${Number(k.replace(/^\D+/, "")) || k}`;
+export const sketchLabel = (k: string, scene?: Scene): string => scene?.names?.[k] ?? (isCutSketch(k) ? `Cut ${Number(k.replace(/^\D+/, "")) || k}` : `Sketch ${Number(k.replace(/^\D+/, "")) || k}`);
+/** The start of the id of what the Part cutter draws: one for all the faces of a cut, numbered apart from the sketches (`dec_part_cutter`). */
+export const CUT_SKETCH = "kc_";
+export const isCutSketch = (k: string): boolean => k.startsWith(CUT_SKETCH);
+
+const ofCut = (s: Scene, f: Extract<Scene["parts"][Ref], { kind: "face" }>): boolean => isCutSketch(s.parts[f.disk ?? f.loop[0]!]?.sketch ?? "");
 
 /** The scene with a number for every drawn figure that has none yet (the ones that appear in one command are numbered in the order of their refs). */
 export function withSketchNames(s: Scene): Scene {
   const have = s.sketchNames ?? {};
-  const fresh = Object.values(s.parts).filter((p) => p.kind === "face" && p.origin === "drawn" && !(p.ref in have)).map((p) => p.ref).sort();
+  const fresh = Object.values(s.parts).filter((p) => p.kind === "face" && p.origin === "drawn" && !(p.ref in have) && !ofCut(s, p)).map((p) => p.ref).sort();
   if (!fresh.length) return s;
   const names: Record<string, number> = { ...have };
   let count = s.sketchCount ?? Object.keys(have).length;

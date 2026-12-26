@@ -160,6 +160,7 @@ export const ID: Record<string, string> = {
   "Push pull": "Tarik dorong",
   "Fillet chamfer": "Fillet chamfer",
   "Hollow": "Berongga",
+  "Cut {0}": "Potong {0}",
   "This is how it comes apart: Enter applies, Escape goes back": "Beginilah bagiannya terpisah: Enter menerapkan, Escape kembali",
   "draw on the flat faces of the part, then press Enter to cut": "gambar pada muka datar komponen, lalu tekan Enter untuk memotong",
   "draw on a flat face of the part": "gambar pada muka datar komponen",

@@ -1,5 +1,6 @@
 // Tools and operations that take typing: starting them, typed keys, finishing, cancelling; and the edits that do not depend on the pointer (delete, undo, relations).
-import { cutterEnter, takeCutter } from "./cutter.ts";
+import { isCutSketch } from "../../operation/sketchnames.ts";
+import { cutterEnter, takeCutter, reopenCut } from "./cutter.ts";
 import { openSplitScreen } from "../splitscreen.ts";
 import { fitAct, pullDone, typedDone, type FitChange } from "../fits.ts";
 import { initialClick } from "../selection.ts";
@@ -1624,6 +1625,7 @@ function doSketchEdit(s: AppState, kid: string, now: number): AppState {
   const ref = planeOfSketch(sc, kid), pl = ref ? sc.parts[ref] : undefined;
   if (!ref || pl?.kind !== "plane") return say("nothing is drawn in this sketch any more");
   const st = stepOfSketch(sc, kid);
+  if (isCutSketch(kid)) return reopenCut(s, kid); // (a cut of the Part cutter is opened in the cutter, not as a sketch)
   const turned = turnToPlane({ ...s, menu: null, tool: null }, pl, false, now);
   if (!turned.sketchOn) return say("the plane of this sketch cannot be looked at");
   return { ...turned, sketchOn: { ...turned.sketchOn, edit: { id: kid, shown: st && s.showSketch !== st ? st : null } }, showSketch: st ?? s.showSketch,
@@ -1683,6 +1685,10 @@ export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "
       const had = selectionOf(s.session).filter((r) => sc.parts[r]?.kind === "body");
       return withSession(s, { ...s.session, click: { ...s.session.click, selection: made.every((r) => had.includes(r)) ? had.filter((r) => !made.includes(r)) : [...had, ...made.filter((r) => !had.includes(r))] }, message: null });
     }
+  }
+  if (act === "remove" && id.startsWith("sk:") && isCutSketch(id.slice(3))) { // (a cut's cross: the cut itself goes, and then what it was drawn with)
+    const step = sceneOf(s.session).steps.find((x) => x.params.cutsketch === id.slice(3));
+    if (step) { const session = run(s.session, { type: "removeStep", id: step.id }); if (session.message) return { ...s, session }; s = { ...s, session }; }
   }
   if (act === "edit" && id.startsWith("sk:")) return s.sketchOn?.edit?.id === id.slice(3) ? { ...s, sketchOn: null, tool: null, resume: null } : keepTool(s, doSketchEdit(s, id.slice(3), now)); // (a sketch's pencil: it is opened to be drawn in, or, open already, closed, `in_1978`)
   if (act === "remove" && s.panel === "parameters") return doParamRemove(s, id); // (the cross of a parameter, `dec_named_parameters`)

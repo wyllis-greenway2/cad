@@ -160,6 +160,7 @@ export const ZHTW: Record<string, string> = {
   "Push pull": "推拉",
   "Fillet chamfer": "圓角倒角",
   "Hollow": "殼體",
+  "Cut {0}": "切割 {0}",
   "This is how it comes apart: Enter applies, Escape goes back": "分開後如下：按 Enter 套用，按 Escape 返回",
   "draw on the flat faces of the part, then press Enter to cut": "在零件的平面上畫線，然後按 Enter 切割",
   "draw on a flat face of the part": "請在零件的平面上畫線",
