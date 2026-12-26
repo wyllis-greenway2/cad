@@ -6992,8 +6992,6 @@ export const BN: Record<string, string> = {
   "Exit this cut": "এই কাট থেকে বেরোন",
   "Rename this cut": "এই কাটের নাম বদলান",
   "Hide this cut": "এই কাট লুকান",
-  "Close preview": "প্রিভিউ বন্ধ করুন",
-  "Back to the lines of the cut": "কাটের রেখায় ফিরুন",
   "Apply cuts": "কাটগুলি প্রয়োগ করুন",
   "Make the cuts: the part stays in pieces": "কাট করুন: অংশটি টুকরো হয়ে থাকবে",
   "Preview cuts": "কাটের প্রিভিউ",

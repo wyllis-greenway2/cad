@@ -6992,8 +6992,6 @@ export const ZHTW: Record<string, string> = {
   "Exit this cut": "結束此切割",
   "Rename this cut": "重新命名此切割",
   "Hide this cut": "隱藏此切割",
-  "Close preview": "關閉預覽",
-  "Back to the lines of the cut": "返回切割線",
   "Apply cuts": "套用切割",
   "Make the cuts: the part stays in pieces": "執行切割：零件保持分塊",
   "Preview cuts": "預覽切割",

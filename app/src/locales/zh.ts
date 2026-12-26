@@ -6992,8 +6992,6 @@ export const ZH: Record<string, string> = {
   "Exit this cut": "退出此切割",
   "Rename this cut": "重命名此切割",
   "Hide this cut": "隐藏此切割",
-  "Close preview": "关闭预览",
-  "Back to the lines of the cut": "返回切割线",
   "Apply cuts": "应用切割",
   "Make the cuts: the part stays in pieces": "执行切割：零件保持分块",
   "Preview cuts": "预览切割",

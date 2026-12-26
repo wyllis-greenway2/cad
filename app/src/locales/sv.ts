@@ -6992,8 +6992,6 @@ export const SV: Record<string, string> = {
   "Exit this cut": "Lämna detta snitt",
   "Rename this cut": "Byt namn på detta snitt",
   "Hide this cut": "Dölj detta snitt",
-  "Close preview": "Stäng förhandsvisning",
-  "Back to the lines of the cut": "Tillbaka till snittets linjer",
   "Apply cuts": "Utför snitten",
   "Make the cuts: the part stays in pieces": "Gör snitten: delen blir kvar i bitar",
   "Preview cuts": "Förhandsvisa snitt",

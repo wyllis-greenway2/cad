@@ -184,3 +184,51 @@ export function trimmed(sheet: readonly Vec3[], surface: readonly Vec3[][], from
     return q.length > 2 ? [q] : [];
   });
 }
+
+/** The faces of a box. */
+export function boxFaces(box: Box): (Flat & { axis: number })[] {
+  return [0, 1, 2].flatMap((axis) => [box.low, box.high].map((c, side) => ({ axis, at: c, n: [0, 1, 2].map((i) => (i === axis ? (side ? 1 : -1) : 0)) as unknown as Vec3 })));
+}
+
+/**
+ * The straightest way over a box's sides from one point on them to another: the points where it turns an edge. A way over the faces drawn on is taken only where there is no other, so that lines going round a part
+ * are completed round its far sides. Null where a point is not on a side. Each run of faces is laid out flat beside the first, where the way is one straight line.
+ */
+export function roundBox(from: Vec3, to: Vec3, box: Box, drawn: readonly Flat[]): Vec3[] | null {
+  const faces = boxFaces(box), holds = (p: Vec3, f: Flat): boolean => inBox(p, box) && lies(p, f);
+  let best: { cost: number; via: Vec3[] } | null = null;
+  type Move = (p: Vec3) => Vec3;
+  const walk = (run: number[], move: Move, edges: { flat: [Vec3, Vec3]; real: [Vec3, Vec3] }[]): void => {
+    const f = faces[run[run.length - 1]!]!, n0 = faces[run[0]!]!.n;
+    if (holds(to, f)) {
+      const d = sub(move(to), from), length = Math.hypot(...d), via: Vec3[] = [], ts = [0];
+      for (const { flat, real } of edges) {
+        const g = sub(flat[1], flat[0]), w = sub(flat[0], from), den = dot(cross(d, g), n0);
+        if (Math.abs(den) < 1e-9) return;
+        const t = dot(cross(w, g), n0) / den, u = dot(cross(w, d), n0) / den;
+        if (u < -1e-9 || u > 1 + 1e-9 || t < ts[ts.length - 1]! - 1e-9 || t > 1 + 1e-9) break;
+        ts.push(t);
+        via.push(add(real[0], scale(sub(real[1], real[0]), u)));
+      }
+      if (via.length === edges.length) {
+        ts.push(1);
+        const over = run.reduce((sum, k, i) => sum + (drawn.some((g) => dot(g.n, faces[k]!.n) > 0.99 && lies(g.at, faces[k]!)) ? (ts[i + 1]! - ts[i]!) * length : 0), 0);
+        const cost = length + 1000 * over;
+        if (!best || cost < best.cost - 1e-6) best = { cost, via };
+      }
+    }
+    if (run.length > 4) return;
+    faces.forEach((next, k) => {
+      if (run.includes(k) || next.axis === f.axis) return;
+      // the side they share, and the turn about it that lays the next face flat beside this one
+      const free = 3 - f.axis - next.axis;
+      const end = (side: Vec3): Vec3 => [0, 1, 2].map((i) => (i === free ? side[i]! : i === f.axis ? f.at[i]! : next.at[i]!)) as unknown as Vec3;
+      const real: [Vec3, Vec3] = [end(box.low), end(box.high)], axis = normalize(cross(next.n, f.n));
+      const turn: Move = (p) => { const v = sub(p, real[0]); return add(real[0], add(scale(axis, dot(axis, v)), cross(axis, v))); };
+      walk([...run, k], (p) => move(turn(p)), [...edges, { flat: [move(real[0]), move(real[1])], real }]);
+    });
+  };
+  faces.forEach((f, k) => { if (holds(from, f)) walk([k], (p) => p, []); });
+  const found = best as { via: Vec3[] } | null;
+  return found && found.via.filter((p, i, a) => Math.hypot(...sub(p, from)) > 1e-3 && Math.hypot(...sub(p, to)) > 1e-3 && a.findIndex((q) => Math.hypot(...sub(p, q)) < 1e-3) === i);
+}

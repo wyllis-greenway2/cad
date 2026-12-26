@@ -6992,8 +6992,6 @@ export const FI: Record<string, string> = {
   "Exit this cut": "Poistu tästä leikkauksesta",
   "Rename this cut": "Nimeä leikkaus uudelleen",
   "Hide this cut": "Piilota tämä leikkaus",
-  "Close preview": "Sulje esikatselu",
-  "Back to the lines of the cut": "Takaisin leikkauksen viivoihin",
   "Apply cuts": "Tee leikkaukset",
   "Make the cuts: the part stays in pieces": "Tee leikkaukset: kappale jää osiin",
   "Preview cuts": "Esikatsele leikkaukset",

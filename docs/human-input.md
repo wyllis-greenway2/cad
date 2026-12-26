@@ -15521,3 +15521,8 @@ The video trial goes into the app, tried on the owner's own dev server (`q_photo
 ## in_3662 — 2026-12-26 — directive
 
 > Can we animate closing the explode too? Also the body cut tool is supposed to use the explode tool to preview body cuts but it doesn't animate, is it actually using the explode tool or did it duplicate stuff?
+
+## in_3663 — 2026-12-26 — directive
+(The Part cutter.)
+
+> Okay the thing now says exit exploded view and close preview, so lets get rid of our close preview since exit exploded view already does that. There is a slight problem where when you draw the third line around a block, it becomes two planes and doesn't join into a kinked plane untill you complete the loop, can we have it basically so that it always considers completing the loop but basically you are specifying control points long that path it has to go through, otherwise it completes what would be the straightest path along the surface?

@@ -6992,8 +6992,6 @@ export const ID: Record<string, string> = {
   "Exit this cut": "Keluar dari potongan ini",
   "Rename this cut": "Ganti nama potongan ini",
   "Hide this cut": "Sembunyikan potongan ini",
-  "Close preview": "Tutup pratinjau",
-  "Back to the lines of the cut": "Kembali ke garis potongan",
   "Apply cuts": "Terapkan potongan-potongan",
   "Make the cuts: the part stays in pieces": "Lakukan pemotongan: benda tetap terpotong",
   "Preview cuts": "Pratinjau potongan",

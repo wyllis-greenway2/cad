@@ -6992,8 +6992,6 @@ export const VI: Record<string, string> = {
   "Exit this cut": "Thoát đường cắt này",
   "Rename this cut": "Đổi tên đường cắt này",
   "Hide this cut": "Ẩn đường cắt này",
-  "Close preview": "Đóng xem trước",
-  "Back to the lines of the cut": "Trở lại các đường cắt",
   "Apply cuts": "Áp dụng các nhát cắt",
   "Make the cuts: the part stays in pieces": "Thực hiện cắt: chi tiết nằm thành các mảnh",
   "Preview cuts": "Xem trước nhát cắt",

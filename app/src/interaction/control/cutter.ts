@@ -15,7 +15,7 @@ import { settings } from "../../shared/settings.ts";
 import { EXPLODE_ID, goingBack } from "./assembly.ts";
 import { candidatesAt } from "../picking.ts";
 import { planeOf } from "../objects.ts";
-import { spanLoop, hullCut, merged, onSheet, runsTo, toSide, trimmed, across as acrossBox, planeThrough, folded } from "../cutsurface.ts";
+import { spanLoop, hullCut, merged, onSheet, runsTo, toSide, trimmed, across as acrossBox, planeThrough, folded, roundBox, boxFaces } from "../cutsurface.ts";
 import { scene as sceneOf, run, clearSelection } from "../session.ts";
 import { nextId, lookup } from "../../operation/scene.ts";
 import type { Scene } from "../../operation/scene.ts";
@@ -164,8 +164,11 @@ export function planCut(s: AppState): Plan | string {
     let pts = got.pts;
     const closed = isClosed(pts);
     if (closed) pts = pts.slice(0, -1);
-    if (!flat && !closed) {
-      // lines round from face to face that do not close: the whole plane they lie in, or two half planes folded on a line; more bends than that are closed straight across, below
+    // lines round from face to face that do not close, and not all in one plane: the loop is completed the straightest way over the part from their end back to their start, and cut as a closed one
+    const way = !flat && !closed && !stops.length && !planeThrough(pts) ? roundBox(pts[pts.length - 1]!, pts[0]!, box, flats) : null;
+    if (way) pts = [...pts, ...way];
+    if (!flat && !closed && !way) {
+      // in one plane: the whole of it. Ending on an earlier cut, or off the part's sides: two half planes folded on a line, or closed straight across, below
       const one = planeThrough(pts), faces = one ? [acrossBox(one.at, one.n, wide)] : folded(pts, wide);
       if (faces) {
         faces.forEach(sheet);
@@ -198,9 +201,11 @@ export function planCut(s: AppState): Plan | string {
       continue;
     }
     // round the part: flat triangles between the points drawn, and a hem out past the faces so that the cut goes clean through them
+    const sides = boxFaces(box);
     const loop = pts.map((p) => {
       const faces: Vec3[] = [];
       used.forEach((k) => { const f = normalOfPlane(planes[k]!); if (every[k]!.some((q) => same(p, q)) && !faces.some((g) => dot(g, f) > 0.99)) faces.push(f); });
+      if (way) sides.forEach((s) => { if (Math.abs(dot(sub(p, s.at), s.n)) < 0.05 && !faces.some((g) => dot(g, s.n) > 0.99)) faces.push(s.n); }); // (the completed way has no lines: the part's sides there)
       return faces.reduce((q, f) => add(q, scale(f, 0.6)), p); // (out of every face that meets there)
     });
     const n = normalize(loop.reduce((a, p, i) => add(a, cross(sub(p, middle), sub(loop[(i + 1) % loop.length]!, middle))), [0, 0, 0] as Vec3));
@@ -217,7 +222,7 @@ export function planCut(s: AppState): Plan | string {
       close(rim);
       continue;
     }
-    const spanned = spanLoop(pts, flats);
+    const spanned = spanLoop(pts, way ? [...flats, ...sides] : flats);
     merged(spanned).forEach(sheet);
     const hem = pts.flatMap((p, k) => { const m = (k + 1) % pts.length; return [[p, pts[m]!, loop[m]!], [p, loop[m]!, loop[k]!]]; }).filter((t) => Math.hypot(...cross(sub(t[1]!, t[0]!), sub(t[2]!, t[0]!))) > 1e-3);
     plan.strokes.push({ d: into, p: pts.map(near), c: true, faces: [...spanned, ...hem].map((f) => f.map(near)) });
@@ -284,7 +289,7 @@ function previewing(s: AppState, i: Intent, env: Env, inner: (s: AppState, i: In
   const held = s.partCut!.preview!;
   if ((i.type === "typed" && i.key === "Enter") || (i.type === "runAction" && (i.id === "tool:cutter" || i.id === "cutter:apply"))) return { ...s, partCut: null, exploded: null, explodeIn: null, explodeOut: goingBack(s), explodeKept: held.kept, explodePicks: [], menu: null, session: { ...clearSelection(held.applied), message: null } };
   const back: AppState = { ...s, session: held.session, tool: armTool("line"), exploded: null, explodeIn: null, explodeKept: held.kept, explodePicks: [], partCut: { ...s.partCut!, preview: null, over: null } }; // (the pen is in hand again, as before the look)
-  if (i.type === "runAction" && (i.id === EXPLODE_ID || i.id === "cutter:back")) return { ...back, session: { ...back.session, message: null } }; // (the bar's way out of an exploded view: back to the lines)
+  if (i.type === "runAction" && i.id === EXPLODE_ID) return { ...back, session: { ...back.session, message: null } }; // (the bar's way out of an exploded view: back to the lines)
   if (i.type === "escape") return { ...back, session: { ...back.session, message: null } };
   if (i.type === "hover") { const next = inner(s, i, env); return next.partCut ? { ...next, partCut: { ...next.partCut, over: planeAt(s, i.x, i.y, env)?.key ?? null } } : next; }
   if (i.type === "click") { const seam = planeAt(s, i.x, i.y, env); return seam ? toggled(s, seam) : s; }

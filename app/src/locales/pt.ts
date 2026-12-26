@@ -6992,8 +6992,6 @@ export const PT: Record<string, string> = {
   "Exit this cut": "Sair deste corte",
   "Rename this cut": "Mudar o nome deste corte",
   "Hide this cut": "Ocultar este corte",
-  "Close preview": "Fechar pré-visualização",
-  "Back to the lines of the cut": "Voltar às linhas do corte",
   "Apply cuts": "Aplicar cortes",
   "Make the cuts: the part stays in pieces": "Fazer os cortes: a peça fica em partes",
   "Preview cuts": "Pré-visualizar cortes",

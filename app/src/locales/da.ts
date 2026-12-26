@@ -6992,8 +6992,6 @@ export const DA: Record<string, string> = {
   "Exit this cut": "Afslut dette snit",
   "Rename this cut": "Omdøb dette snit",
   "Hide this cut": "Skjul dette snit",
-  "Close preview": "Luk forhåndsvisning",
-  "Back to the lines of the cut": "Tilbage til snittets linjer",
   "Apply cuts": "Udfør snittene",
   "Make the cuts: the part stays in pieces": "Lav snittene: emnet forbliver i stykker",
   "Preview cuts": "Vis snittene",

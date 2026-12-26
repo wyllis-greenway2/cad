@@ -11705,3 +11705,7 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 ## Handoff 3215 — 2026-12-26
 
 `in_3662`: closing the exploded view moves the bodies back (`explodeOut`, the picture only). The part cutter preview does use the exploded view (`AppState.exploded`, `explodedOf`); it set it directly and so had no animation: it now opens with it, and Enter (keep) animates back; Escape back to the lines removes the cut, so has nothing to bring together. Both animations wait for the kernel. **Run:** typecheck, check_docs. **Not run:** no tests or browser.
+
+## Handoff 3216 — 2026-12-26
+
+`in_3663`: an open chain not in one plane is completed round the part's box (`roundBox` in `cutsurface.ts`) and cut as a loop; Close preview removed. **Run:** typecheck, check_docs, check_i18n. **Not run:** no tests; not seen in a browser.

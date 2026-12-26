@@ -6992,8 +6992,6 @@ export const EN: readonly string[] = [
   "Exit this cut",
   "Rename this cut",
   "Hide this cut",
-  "Close preview",
-  "Back to the lines of the cut",
   "Apply cuts",
   "Make the cuts: the part stays in pieces",
   "Preview cuts",

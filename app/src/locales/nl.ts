@@ -6992,8 +6992,6 @@ export const NL: Record<string, string> = {
   "Exit this cut": "Deze snede verlaten",
   "Rename this cut": "Deze snede hernoemen",
   "Hide this cut": "Deze snede verbergen",
-  "Close preview": "Voorbeeld sluiten",
-  "Back to the lines of the cut": "Terug naar de snijlijnen",
   "Apply cuts": "Sneden toepassen",
   "Make the cuts: the part stays in pieces": "De sneden maken: het onderdeel blijft in stukken",
   "Preview cuts": "Sneden bekijken",

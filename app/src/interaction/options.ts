@@ -93,7 +93,6 @@ export function autoRoundOp(s: AppState): Op | null {
 }
 export function optionsOf(s: AppState): Option[] {
   if (s.partCut?.preview) return [
-    { group: "Cutter", id: "back", label: "Close preview", title: "Back to the lines of the cut", on: false, radio: false, action: true, focus: false, intent: { type: "runAction", id: "cutter:back" } },
     { group: "Cutter", id: "apply", label: "Apply cuts", title: "Make the cuts: the part stays in pieces", on: true, radio: false, action: true, focus: false, intent: { type: "runAction", id: "cutter:apply" } },
   ];
   const op = s.op ?? autoRoundOp(s);

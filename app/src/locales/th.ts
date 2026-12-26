@@ -6992,8 +6992,6 @@ export const TH: Record<string, string> = {
   "Exit this cut": "ออกจากรอยตัดนี้",
   "Rename this cut": "เปลี่ยนชื่อรอยตัดนี้",
   "Hide this cut": "ซ่อนรอยตัดนี้",
-  "Close preview": "ปิดตัวอย่าง",
-  "Back to the lines of the cut": "กลับไปที่เส้นตัด",
   "Apply cuts": "ใช้รอยตัดทั้งหมด",
   "Make the cuts: the part stays in pieces": "ตัดจริง: ชิ้นงานจะแยกเป็นชิ้น",
   "Preview cuts": "ดูตัวอย่างการตัด",

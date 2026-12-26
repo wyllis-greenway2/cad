@@ -6992,8 +6992,6 @@ export const JA: Record<string, string> = {
   "Exit this cut": "このカットを終了",
   "Rename this cut": "このカットの名前を変更",
   "Hide this cut": "このカットを非表示",
-  "Close preview": "プレビューを閉じる",
-  "Back to the lines of the cut": "カットの線に戻る",
   "Apply cuts": "カットを適用",
   "Make the cuts: the part stays in pieces": "切断を実行：部品は分割されたままになります",
   "Preview cuts": "カットをプレビュー",

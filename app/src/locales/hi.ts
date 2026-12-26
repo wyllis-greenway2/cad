@@ -6992,8 +6992,6 @@ export const HI: Record<string, string> = {
   "Exit this cut": "इस कट से बाहर निकलें",
   "Rename this cut": "इस कट का नाम बदलें",
   "Hide this cut": "यह कट छिपाएँ",
-  "Close preview": "पूर्वावलोकन बंद करें",
-  "Back to the lines of the cut": "कट की रेखाओं पर लौटें",
   "Apply cuts": "कट लागू करें",
   "Make the cuts: the part stays in pieces": "कट करें: पुर्ज़ा टुकड़ों में रहता है",
   "Preview cuts": "कट का पूर्वावलोकन",

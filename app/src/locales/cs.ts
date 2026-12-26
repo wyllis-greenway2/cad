@@ -6992,8 +6992,6 @@ export const CS: Record<string, string> = {
   "Exit this cut": "Ukončit tento řez",
   "Rename this cut": "Přejmenovat tento řez",
   "Hide this cut": "Skrýt tento řez",
-  "Close preview": "Zavřít náhled",
-  "Back to the lines of the cut": "Zpět k čarám řezu",
   "Apply cuts": "Provést řezy",
   "Make the cuts: the part stays in pieces": "Provést řezy: díl zůstane v kusech",
   "Preview cuts": "Náhled řezů",

@@ -6992,8 +6992,6 @@ export const KO: Record<string, string> = {
   "Exit this cut": "이 절단 종료",
   "Rename this cut": "이 절단 이름 바꾸기",
   "Hide this cut": "이 절단 숨기기",
-  "Close preview": "미리 보기 닫기",
-  "Back to the lines of the cut": "절단선으로 돌아가기",
   "Apply cuts": "절단 적용",
   "Make the cuts: the part stays in pieces": "절단 실행: 부품이 조각으로 남습니다",
   "Preview cuts": "절단 미리 보기",

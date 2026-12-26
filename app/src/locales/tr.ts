@@ -6992,8 +6992,6 @@ export const TR: Record<string, string> = {
   "Exit this cut": "Bu kesimden çık",
   "Rename this cut": "Bu kesimi yeniden adlandır",
   "Hide this cut": "Bu kesimi gizle",
-  "Close preview": "Önizlemeyi kapat",
-  "Back to the lines of the cut": "Kesim çizgilerine dön",
   "Apply cuts": "Kesimleri uygula",
   "Make the cuts: the part stays in pieces": "Kesimleri yap: parça parçalar halinde kalır",
   "Preview cuts": "Kesimleri önizle",
