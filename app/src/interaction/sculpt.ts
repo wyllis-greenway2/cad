@@ -57,6 +57,10 @@ const trianglesOf = (all: NonNullable<Answer["mesh"]>, faces: readonly Face[]): 
 const facesOf = (answer: Answer, index: number): Face[] => (answer.faces ?? []).filter((f) => answer.bodies!.length === 1 || (f.body ?? 0) === index);
 
 export interface Sculpting {
+  /** a smooth cage in hand, not a mesh (`interaction/cage.ts`) */
+  readonly cage?: true;
+  /** the lines of its net, as pairs of ends, when they are shown */
+  net?(): Float32Array | null;
   /** what is not brushed (the body's other faces): drawn beside the mesh */
   readonly still: Shape | null;
   /** half the largest length of what is brushed: the brush's sizes follow it */

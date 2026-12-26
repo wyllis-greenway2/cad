@@ -3,14 +3,16 @@ id: dec_smooth_cage
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3713
+human_input: in_3713, in_3715
 date: 2026-12-26
 depends_on:
 alternative_to:
 ---
 # The smooth cage goes into the app
 
-The control-net surface tried in `prototypes/smooth-cage` is to be built in `app/`. How it is entered and what it starts from are not decided (proposals in `q_organic_shapes`).
+The control-net surface tried in `prototypes/smooth-cage` is in `app/`. In the ring, under Shape then Sculpt: **Detail mesh** (the brushes on triangles, `dec_sculpt`, renamed; icon a spiked sheet) and **Smooth cage** (icon a saddle-bent square sheet) (`in_3715`).
+
+As built, the AI's choice and not reviewed: a cage starts from a flat four-cornered face with no hole, whose edges are held. It is brushed like Detail mesh (Grab under tension, Add, Remove, Smooth, Flatten, Crease, Add line, Mirror, the net shown in place of triangles). Done keeps a History step `cage`; the kernel sews an exact B-spline face in the flat face's place. Opened again right after, it goes on with the same step. A mesh body cannot have one.
 
 ## Rationale
 

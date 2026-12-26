@@ -81,6 +81,10 @@ Object.assign(ICONS, {
   brushPinch: svg('<path d="M1.5 12.5c3.5 0 5.5-2 6.5-8 1 6 3 8 6.5 8"/><path d="M1.5 4.5h3.5M3.4 2.9L5 4.5 3.4 6.1M14.5 4.5H11M12.6 2.9L11 4.5l1.6 1.6"/>'),
   paintbrush: svg('<path d="M14 2c-2.5.8-6 3.8-7.4 6.2l1.200 1.2C10.200 8 13.2 4.500 14 2z"/><path d="M6.2 9.2c-1.8 0-2.6 1.2-2.8 2.4-.1.9-.7 1.500-1.400 1.800 1 .8 4.6.9 5.2-1.400.3-1.200-.1-2.2-1-2.800z" fill="currentColor" fill-opacity=".25"/>'),
   slash: svg('<path d="M3 4h7l-6 9H3z" opacity=".45"/><path d="M14 1.8L2.5 14.5"/><path d="M11.5 7.5L13 6.5V13H6.5l1-1.2"/>'), // (a part, and the line that takes a side off it)
+  // (the two of the Sculpt group: a mesh is a sheet with spikes, a smooth cage a square sheet bent like a saddle, `dec_smooth_cage`)
+  detailMesh: svg('<path d="M1.5 12.5L4 6l2 4 2-7.5 2 7.5 2-4 2.5 6.5z"/><path d="M1.5 12.5l2 1.8h9l2-1.8"/>'),
+  cage: svg('<path d="M2 4.5Q8 8.5 14 4.5Q11.5 8.5 14 13Q8 9 2 13Q4.5 8.5 2 4.5z"/><path d="M8 6.6v4.6M3.4 8.7Q8 9.8 12.6 8.7"/>'),
+  brushLine: svg('<path d="M2 13.5Q5 3 14 2.5"/><path d="M2 8.5Q4 2.5 8 2M7 14q1-7 7.5-7.5"/>'),
   sculpt: svg('<path d="M2.5 13c2-6 4-8 6-6s3 1 5-2"/><circle cx="6" cy="5" r="2.5"/>'), // (a brush circle over a shaped surface)
   connect: svg('<path d="M2.5 2.5h11v4h-4v2h-3v-2h-4z"/><path d="M2.5 9h2.5v2h6v-2h2.5v4.5h-11z"/>'), // (two halves, a tongue of one in the other)
   carve: svg('<path d="M2.5 2.5h11v11h-11z"/><path d="M5 4.5v7M8 4.5v7M11 4.5v7"/>'), // (a face with flutes cut into it)

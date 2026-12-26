@@ -6,7 +6,7 @@ import { C, LAYER, SHADOW, SPACE, fontOf } from "../shared/style.ts";
 import { settings } from "../shared/settings.ts";
 import { t } from "../shared/i18n.ts";
 
-type Tool = "add" | "sub" | "smooth" | "flat" | "grab" | "inflate" | "crease" | "pinch";
+type Tool = "add" | "sub" | "smooth" | "flat" | "grab" | "inflate" | "crease" | "pinch" | "line";
 /** `size`: the brush's radius on the screen, px; `over`: the brush's radius over the finest edge of its triangles (more is finer). */
 export interface BrushChoice { brush: Tool; size: number; strength: number; over: number; mirror: boolean; wire: boolean }
 
@@ -15,7 +15,10 @@ const TOOLS: readonly { id: Tool; icon: string; label: string }[] = [
   { id: "smooth", icon: "brushSmooth", label: "Smooth" }, { id: "flat", icon: "brushFlat", label: "Flatten" },
   { id: "grab", icon: "brushGrab", label: "Grab" }, { id: "inflate", icon: "brushInflate", label: "Inflate" },
   { id: "crease", icon: "brushCrease", label: "Crease" }, { id: "pinch", icon: "brushPinch", label: "Pinch" },
+  { id: "line", icon: "brushLine", label: "Add line" },
 ];
+/** The brushes of a smooth cage (`dec_smooth_cage`), and of a mesh. */
+const CAGE_TOOLS: ReadonlySet<Tool> = new Set<Tool>(["grab", "add", "sub", "smooth", "flat", "crease", "line"]);
 const { size: SIZE, over: OVER } = settings.sculpt;
 // (the slider goes from fine at the left to coarse at the right, evenly by ratio)
 const overAt = (v: number): number => OVER.most * (OVER.least / OVER.most) ** (v / 100);
@@ -110,6 +113,8 @@ export function createSculptBar(host: HTMLElement, say: { changed(): void }) {
   set.append(mirror, count);
 
   let drawnTool = "";
+  // (each of the two tools keeps its own brush and its own "show" choice)
+  let caged = false, other: { brush: Tool; wire: boolean } = { brush: "grab", wire: true };
   function refresh(): void {
     lit(toolButton, opened(tools)); lit(setButton, opened(set)); lit(wireButton, choice.wire); lit(mirror, choice.mirror);
     for (const p of picks) lit(p.b, p.id === choice.brush);
@@ -126,7 +131,16 @@ export function createSculptBar(host: HTMLElement, say: { changed(): void }) {
     choice,
     /** the buttons that go in the operation bar */
     els: buttons as readonly HTMLElement[],
-    show(): void {
+    show(cage = false): void {
+      if (cage !== caged) {
+        const kept = { brush: choice.brush, wire: choice.wire };
+        choice.brush = other.brush; choice.wire = other.wire; other = kept; caged = cage;
+      }
+      for (const p of picks) p.b.style.display = (cage ? CAGE_TOOLS.has(p.id) : p.id !== "line") ? "flex" : "none";
+      detail.parentElement!.style.display = cage ? "none" : "flex";
+      count.style.display = cage ? "none" : "block";
+      wireButton.title = t(cage ? "Show the net" : "Show triangles");
+      wireButton.setAttribute("aria-label", wireButton.title);
       size.value = String(choice.size);
       strength.value = String(Math.round(choice.strength * 100));
       detail.value = String(Math.round(valueOf(choice.over)));

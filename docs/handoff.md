@@ -11822,3 +11822,7 @@ Built the first Connect slice, a lip on two rim faces (`dec_connect_tool`): `int
 ## Handoff 3263 — 2026-12-26
 
 `in_3714`: page check of the ring after Drawings (throwaway scripts, headless). Drawings and back alone never killed the ring. Closing the tutorial (its X) while the first question was up did: `learn.ts` `frame` returned early without clearing `questionUp`, so `main.ts` refused every right click from then on. Fixed there (both early returns) and seen working. **Not shown** that these were the human's steps.
+
+## Handoff 3264 — 2026-12-26
+
+`in_3715` (`dec_smooth_cage`): Smooth cage built (`math/cage.ts`, `interaction/cage.ts`, `cage` op in `interpreter.mjs`), Sculpt renamed Detail mesh. **Run:** typecheck, check_docs, check_i18n, check_words, check_layers. **Not run or opened:** no cage has been made in the app; the kernel's surface and sewing are untried.

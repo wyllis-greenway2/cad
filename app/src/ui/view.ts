@@ -665,7 +665,7 @@ export function createView(host: HTMLElement) {
     });
   }
   /** While a face or a body is sculpted (`dec_sculpt`): the model is drawn as the faces that are not brushed and the mesh that is; null puts the model back. */
-  function setSculpt(p: { still: { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array } | null; live: { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array }; wire: boolean } | null): void {
+  function setSculpt(p: { still: { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array } | null; live: { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array }; wire: boolean; net?: Float32Array | null } | null): void {
     sculpting = !!p;
     triangleGroup.visible = !p;
     content.visible = overlay.visible = marks.visible = !p;
@@ -684,6 +684,11 @@ export function createView(host: HTMLElement) {
       sculptGroup.add(face);
       if (brushed) for (const orb of brushOrbs) { const disc = new THREE.Mesh(g, orbMaterial(settings.orb.color, settings.orb.color, orb, { offset: -2 })); disc.frustumCulled = false; sculptGroup.add(disc); }
       if (lines) { const edges = new THREE.LineSegments(lines, seeThroughLine()); edges.frustumCulled = false; sculptGroup.add(edges); }
+    }
+    if (p.net) { // (a smooth cage's net, `dec_smooth_cage`)
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.BufferAttribute(p.net, 3));
+      const net = new THREE.LineSegments(g, seeThroughLine()); net.frustumCulled = false; sculptGroup.add(net);
     }
   }
   function setOpening(p: { vertices: Float32Array; triangles: Uint32Array; lines: Float32Array } | null): void {

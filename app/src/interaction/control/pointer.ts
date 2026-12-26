@@ -1,4 +1,5 @@
 // The pointer intents: hover, click (selecting, or drawing when a tool is armed, or finishing an operation) and the menu.
+import { cageReady } from "../cage.ts";
 import { relinkFigure } from "../relinkline.ts";
 import { isCutSketch } from "../../operation/sketchnames.ts";
 import { carveFaces } from "../carving.ts";
@@ -164,7 +165,8 @@ const LEAVES: { id: string; label: string; icon: string; op?: OpKind; tool?: Too
   { id: "op:pushpull", label: "Push pull", icon: "pushpull", op: "pushpull" },
   { id: "op:edge", label: "Fillet chamfer", icon: "edge", op: "edge" },
   { id: "op:hollow", label: "Hollow", icon: "hollow", op: "hollow" },
-  { id: "tool:sculpt", label: "Sculpt", icon: "sculpt" }, // (brushes on a body, `dec_sculpt`)
+  { id: "tool:sculpt", label: "Detail mesh", icon: "detailMesh" }, // (brushes on a body's triangles, `dec_sculpt`)
+  { id: "tool:cage", label: "Smooth cage", icon: "cage" }, // (a flat face made a spline surface, `dec_smooth_cage`)
   { id: "tool:slash", label: "Slash", icon: "slash" }, // (a drag cuts the part, `dec_slash`)
   { id: "tool:carve", label: "Carve face", icon: "carve" }, // (a pattern or a picture cut into a flat face, `dec_mesh_bodies`)
   { id: "op:split", label: "Split body", icon: "split", op: "split" },
@@ -238,7 +240,7 @@ const WHEELS: Group = { id: "wheels", label: "Wheels, shafts", icon: "wheel", it
 const SOLIDS_MENU: Group = { id: "solids", label: "Solids", icon: "cube", items: ["solid:box", "solid:cylinder", "solid:cone", "solid:prism", "solid:pyramid", "solid:sphere", "solid:geodesic", "solid:torus", { id: "platonic", label: "Regular solids", icon: "geodesic", items: ["solid:tetrahedron", "solid:octahedron", "solid:dodecahedron", "solid:icosahedron"] }] }; // (`dec_solids`: under Models)
 const CATEGORIES: { id: string; label: string; icon: string; items: (string | Group)[] }[] = [
   { id: "sketch", label: "Sketch", icon: "sketch", items: ["tool:rect", "tool:circle", "tool:polygon", "tool:line", "tool:arc", "tool:spline", "tool:trim", "tool:construction", "op:offset", "tool:project", TEXT_ID, "op:offsetplane"] },
-  { id: "shape", label: "Shape", icon: "body", items: ["op:pushpull", "op:edge", "op:hollow", { id: "freehand", label: "Sculpt", icon: "sculpt", items: ["tool:sculpt", "tool:slash", "tool:carve"] }, "op:revolve", "op:loft", "op:sweep", "op:scale", REPAIR_ID, { id: "boolean", label: "Boolean", icon: "union", items: ["combine:add", "combine:subtract", "combine:intersect", "combine:parts"] }, "tool:cutter", { id: "fabricate", label: "Fabricate", icon: "hammer", items: ["tool:fasteners", "op:split", "fit:tool"] }] },
+  { id: "shape", label: "Shape", icon: "body", items: ["op:pushpull", "op:edge", "op:hollow", { id: "freehand", label: "Sculpt", icon: "sculpt", items: ["tool:sculpt", "tool:cage", "tool:slash", "tool:carve"] }, "op:revolve", "op:loft", "op:sweep", "op:scale", REPAIR_ID, { id: "boolean", label: "Boolean", icon: "union", items: ["combine:add", "combine:subtract", "combine:intersect", "combine:parts"] }, "tool:cutter", { id: "fabricate", label: "Fabricate", icon: "hammer", items: ["tool:fasteners", "op:split", "fit:tool"] }] },
   { id: "mechanisms", label: "Models", icon: "statue", items: [GEARS, BEARINGS_MENU, DRIVES, WHEELS, SOLIDS_MENU] }, // (grouped by what they are for, `in_2120`: gears, bearings, drives (an engine is one kind), wheels with their hubs, spokes, bores and shafts; a keyed bore or shaft is meshed from the icon on the part, not from here) // (the gears, and the devices made of them, `in_1145`; the gears were in Sketch and the devices in Shape, Fabricate, Models)
   { id: "place", label: "Move", icon: "move", items: ["op:move", "op:rotate", "motion:align", "motion:play", "motion:link", "motion:pivot", "motion:unpivot", "motion:glue", "motion:unglue", MATES_ID, INSERT_ID, SCREW_ID] },
   { id: "repeat", label: "Repeat", icon: "copy", items: ["op:copy", "clipboard:paste", "op:mirror", "op:linear", "op:circular", "repeat:path", "repeat:independent"] },
@@ -314,6 +316,7 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
     if (r.id === "tool:sculpt" || r.id === "tool:slash") { const has = Object.values(sc.parts).some((p) => p.kind === "body"); return [r.id, { ...base, enabled: has, why: has ? null : "make or import a body first" }]; }
     if (r.id === "tool:connect") { const q = connectFaces(sc, sel); return [r.id, { ...base, enabled: q.ok, why: q.ok ? null : q.why }]; }
     if (r.id === REPAIR_ID) { const q = repairTarget(sc, sel); return [r.id, { ...base, enabled: q.ok, why: q.ok ? null : q.why }]; }
+    if (r.id === "tool:cage") { const has = cageReady(sc, sel); return [r.id, { ...base, enabled: has, why: has ? null : "select a flat face with four corners" }]; }
     if (r.id === "tool:carve") { const q = carveFaces(sc, sel); return [r.id, { ...base, enabled: q.ok, why: q.ok ? null : q.why }]; }
     if (r.id === "repeat:path") { const why = whyNoPathRepeat(session); return [r.id, { ...base, enabled: !why, why }]; }
     if (r.id === "keyway:key") { const rec = sel.map((x) => keywayOf(sc, x)).find((k) => !!k), why = !rec ? "select a keyed hole or a keyed shaft" : rec.nums.kind !== 0 ? "only a keyway takes a key" : null; return [r.id, { ...base, enabled: !why, why }]; }

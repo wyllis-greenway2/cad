@@ -15765,3 +15765,8 @@ After trying `prototypes/smooth-cage` (`dec_smooth_cage`).
 ## in_3714 — 2026-12-26 — directive
 
 > Reproduce and fix it
+
+## in_3715 — 2026-12-26 — directive
+Detail mesh and Smooth cage in the ring (`dec_smooth_cage`).
+
+> Okay lets add both, lets put them under the circle menu body operations scult, lets have a thing called a detail mesh with an icon with a spiky sheet, then lets have one called a smooth cage that looks like a pringles chip shape but in a square sheet
