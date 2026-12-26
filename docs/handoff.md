@@ -11386,8 +11386,21 @@ Prusa files (`in_3545`). Triangles with their three corners in a line made a clo
 
 ## Handoff 3137 — 2026-12-26
 
-`in_3575` (`dec_sculpt`, `q_organic_shapes`): a sculpted face could not be reopened (the kernel names a step's op `x_<step>`); Sculpt now finishes an open push first and waits for the model; a dragged face with a sculpting or carving no longer fails its rough preview (no lite mesh for mesh work); View, Mesh triangles added. Roughness: question answered, nothing changed. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.
+`in_3556`: mended the four silent naming faults the stress test found (`facenames.mjs` face boxes and `^k` piece names, `splitfaces.mjs` piece counts, `faceExtend` in `interpreter.mjs`; three new refusal messages, translations not reviewed). Numbers and what is left are in `docs/roadmap.md`. Run: the stress test, the related test files (303 pass after the merge, 448 before it), typecheck, `check_i18n`, `check_words`, `check_docs`; no `npm test`, no page checks.
+
 
 ## Handoff 3138 — 2026-12-26
 
-`in_3576` (`dec_sculpt`, `q_organic_shapes`): edges and corners on a sculpted face were dropped from the answer (`offCarving`); kept now, carved faces unchanged. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.
+`in_3575`: curved faces get `fitNames` from the kernel's names (`compiler/body.ts`), for clearance groups only. `ui/fitbubbles.ts` removed. **Shared wiring changed:** a number bubble field may have words before and after it, or no number (`ui/chip.ts`, `interaction/entry.ts`, `ChipHandlers.more`). Not tried in a page (nor on a chamfer), no tests. Checked: typecheck, i18n, words, layers, docs.
+
+## Handoff 3139 — 2026-12-26
+
+`in_3576`: a "Sketch ended" note with an **Edit sketch** button when sketch mode ends by Exit sketch, Esc or a click off its plane (not for an operation or undo; `sketchEnded`). It replaces the Esc message and the click message. Gone after `hiddenStayMs`, or when a tool, operation or list opens. **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** no tests or page checks; a test expecting "closed (Esc)" is out of date.
+
+## Handoff 3140 — 2026-12-26
+
+`in_3577` (`dec_sculpt`, `q_organic_shapes`): a sculpted face could not be reopened (the kernel names a step's op `x_<step>`); Sculpt now finishes an open push first and waits for the model; a dragged face with a sculpting or carving no longer fails its rough preview (no lite mesh for mesh work); View, Mesh triangles added. Roughness: question answered, nothing changed. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.
+
+## Handoff 3141 — 2026-12-26
+
+`in_3578` (`dec_sculpt`, `q_organic_shapes`): edges and corners on a sculpted face were dropped from the answer (`offCarving`); kept now, carved faces unchanged. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.

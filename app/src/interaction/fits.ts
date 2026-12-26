@@ -31,8 +31,10 @@ export function clearanceOf(scene: Scene, face: Plane): number {
   const name = groupOf(fitsOf(scene), ...namesOf(face))?.clearance;
   return name ? valuesOf(scene)[name] ?? 0 : 0;
 }
+/** The name a group keeps a face by. */
+const nameOf = (p: Plane): string | undefined => p.stable ?? p.fitNames?.[0];
 /** The lasting names a face answers to. */
-const namesOf = (p: Plane): string[] => [p.stable, ...(p.stableOthers ?? []), ...(p.stableAlso ?? [])].filter((n): n is string => !!n);
+const namesOf = (p: Plane): string[] => [p.stable, ...(p.stableOthers ?? []), ...(p.stableAlso ?? []), ...(p.fitNames ?? [])].filter((n): n is string => !!n);
 const isFace = (p: Scene["parts"][string] | undefined): p is Plane => !!p && p.kind === "plane" && p.origin === "body" && !p.cap && !!p.mesh?.length;
 const bodyFaces = (scene: Scene, refs: readonly Ref[]): Plane[] => refs.flatMap((r) => { const p = scene.parts[r]; return isFace(p) ? [p] : []; });
 /** the one group the faces are all in; "" when they are in none, null when they differ */
@@ -74,7 +76,7 @@ export function fitAct(scene: Scene, state0: FitState, op: string, name = ""): F
   const state: FitState = { ...state0, ask: null, focus: null }; // (anything else pressed lets the question go, unanswered: nothing changes)
   const fits = fitsOf(scene);
   const faces = bodyFaces(scene, state.click.selection);
-  const names = faces.filter((p) => !!p.stable).map((p) => p.stable!);
+  const names = faces.flatMap((p) => nameOf(p) ?? []);
   const every = faces.flatMap(namesOf);
   const set = (next: Fits, s: FitState = state, before: Command[] = []): FitChange => ({ command: oneStep([...before, ...(next === scene.fits ? [] : [{ type: "setFits", fits: next } as Command])]), state: s });
   /** the picked faces go into the group `group` of `next` */
@@ -85,8 +87,9 @@ export function fitAct(scene: Scene, state0: FitState, op: string, name = ""): F
     const face = scene.parts[name];
     const { adding, ...rest } = state;
     if (!isFace(face) || !adding || !fits.groups.some((g) => g.name === adding)) return { command: null, state: rest };
-    if (!face.stable) return { command: null, state, note: NAMELESS };
-    return set(assign(assign(fits, namesOf(face), null), [face.stable], adding), { ...rest, group: adding, click: { ...initialClick(), selection: [face.ref] } });
+    const own = nameOf(face);
+    if (!own) return { command: null, state, note: NAMELESS };
+    return set(assign(assign(fits, namesOf(face), null), [own], adding), { ...rest, group: adding, click: { ...initialClick(), selection: [face.ref] } });
   }
   if (op === "member") return { command: null, state: { ...state, adding: undefined, click: { ...initialClick(), selection: isFace(scene.parts[name]) ? [name as Ref] : [] } } };
   if (op === "removeMember") { // the surface leaves the group, and with it its clearance; the group and its clearance stay
@@ -103,8 +106,8 @@ export function fitAct(scene: Scene, state0: FitState, op: string, name = ""): F
   if (op === "newGroup") { // the picked surfaces that are in no group begin it; those of another group stay there
     const g = newGroup(fits);
     const free = faces.filter((p) => !groupOf(fits, ...namesOf(p)));
-    const added = free.filter((p) => !!p.stable);
-    const next = added.length ? assign(addGroup(fits, g), added.map((p) => p.stable!), g) : addGroup(fits, g);
+    const added = free.filter((p) => !!nameOf(p));
+    const next = added.length ? assign(addGroup(fits, g), added.map((p) => nameOf(p)!), g) : addGroup(fits, g);
     return { ...set(next, { ...state, group: g, click: { ...initialClick(), selection: added.map((p) => p.ref) } }), ...(free.length > added.length ? { note: NAMELESS } : {}) };
   }
   if (op === "clearance" || op === "noClearance" || op === "newClearance") { // it goes on the group at hand, or on a new one for the picked faces
@@ -161,7 +164,7 @@ export function pullDone(scene: Scene, state: FitState, value: number): FitChang
 export function pullCommand(scene: Scene, state: FitState, value: number, asNew = false): FitChange {
   const fits = fitsOf(scene);
   const faces = bodyFaces(scene, state.click.selection);
-  const names = faces.filter((p) => !!p.stable).map((p) => p.stable!);
+  const names = faces.flatMap((p) => nameOf(p) ?? []);
   if (!names.length) return { command: null, state, note: NAMELESS };
   const own = asNew ? null : commonGroup(fits, faces);
   const g = fits.groups.find((x) => x.name === own);

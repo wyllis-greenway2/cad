@@ -82,6 +82,8 @@ Then (`in_3544`): the clearance's arrow stands to the side of the pull arrow, to
 
 Then (`in_3571`): the group is chosen from a drop-down, with its surfaces and clearance under it (no separate page or back button). A selected face with a clearance says both sizes with the tool open too.
 
+Then (`in_3575`): cone, round and other curved faces (chamfers, fillets) can be in a group. The clearance's own bubble and arrow are gone: the face's number bubble says Original (the number), Clearance and Total; a press on either of the last two opens the clearances. A face with no number of its own says its clearance alone.
+
 ## Rationale
 
 The human's words: the model stays in its "perfect size true form", and the modified surface is shown without getting in the way of working on the true one.

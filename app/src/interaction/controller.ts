@@ -335,6 +335,14 @@ function reduceOpen(s: AppState, i: Intent, env: Env): AppState {
     const k = i.id.slice("view:hideSketch:".length);
     next = { ...next, sketchHid: { step: null, sketch: k, after: null, said: null, centre: middleOfSketch(sceneOf(s.session), k) } };
   }
+  // sketch mode ended by Exit sketch, Esc or a click off its plane, not for an operation: said, with the way back in (`in_3576`)
+  if (s.sketchOn && !next.sketchOn && !next.op && !next.picking && !next.sketchBack && i.type !== "undo" && i.type !== "redo") {
+    const kid = s.sketchOn.edit?.id ?? s.session.sketchNow?.id;
+    const sc = sceneOf(next.session);
+    if (kid && Object.values(sc.parts).some((p) => sketchIdOf(sc, p.ref) === kid)) next = { ...next, sketchEnded: { sketch: kid, said: env.now, centre: middleOfSketch(sc, kid) } };
+  }
+  if (next.sketchEnded && (next.sketchOn || next.op || next.tool || next.picking || (next.panel !== s.panel && (next.panel === "history" || next.panel === "sketches")))) next = { ...next, sketchEnded: null };
+  if (next.sketchEnded && next.session.history.scene !== s.session.history.scene && !Object.values(sceneOf(next.session).parts).some((p) => sketchIdOf(sceneOf(next.session), p.ref) === next.sketchEnded!.sketch)) next = { ...next, sketchEnded: null }; // (the sketch is gone)
   if (next.linkNote && next.linkNote === s.linkNote && selectionOf(next.session).length > 0 && selectionOf(next.session).join(" ") !== selectionOf(s.session).join(" ")) next = { ...next, linkNote: null }; // (said right after the body is made, and while it is the one thing selected: another pick takes it away)
   if (next.justHid && (selectionOf(next.session).length > 0 || next.op || next.tool || next.sketchOn !== s.sketchOn)) next = { ...next, justHid: null }; // (the Show button stays until something else is chosen, `in_2967`)
   if (next.linkNote && (i.type === "undo" || i.type === "redo" || i.type === "stepGo")) next = { ...next, linkNote: null }; // (what the note says may be what was just undone)
@@ -522,7 +530,7 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
       return { ...s, op: { ...s.op, variable: i.kind === "variable", twoDist: i.kind === "twoDistances", ...(i.kind === "twoDistances" ? { mode: "chamfer" as const } : {}), varField: 0 } };
     }
     case "showHidden": return s.sketchHid ? { ...s, session: run(s.session, { type: "sketchEyes", set: { [s.sketchHid.sketch]: true } }), panel: "sketches", showSketch: null, rowFlash: { ids: [`sk:${s.sketchHid.sketch}`, ...(s.sketchHid.step ? [s.sketchHid.step] : [])], at: env.now }, sketchHid: null } : s; // (the Sketches list, with its row flashing and scrolled to; Show on the notice: the list is opened, and the sketch is shown through its step, its row's eye on, `in_1997`)
-    case "holdHidden": return s.sketchHid && s.sketchHid.said !== null ? { ...s, sketchHid: { ...s.sketchHid, said: env.now } } : s;
+    case "holdHidden": return { ...s, ...(s.sketchHid && s.sketchHid.said !== null ? { sketchHid: { ...s.sketchHid, said: env.now } } : {}), ...(s.sketchEnded ? { sketchEnded: { ...s.sketchEnded, said: env.now } } : {}) }; // (the note under the pointer stays)
     case "learnRestart": case "learnHold": return s; // (the guide's notice by the ⋯ button: `main.ts` answers them before this)
     case "holdFlash": return s.flash ? { ...s, flash: { ...s.flash, at: env.now - settings.flash.holdMs } } : s;
     case "group": return doGroup(s);

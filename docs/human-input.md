@@ -15082,12 +15082,22 @@ Sent with a screenshot of Repeated shape on the carved panel (`dec_scan_repeat`)
 
 > Can we have it so that if you click the surface of a body that is not on your sketch plane during an active sketch, then it closes the active sketch?
 
+
 ## in_3575 — 2026-12-26 — directive
+Surface clearance: chamfer and fillet surfaces take it; no separate clearance bubble or arrow; the dimension bubble says the dimension, the clearance and the total, and the last two open the clearances.
+
+> It seems like you can't add clearance to chamfer or fillet surfaces? this needs clearance too, especially because chamfers are used for screw holes all the time. Also lets try getting rid of the clearance bubble and arrow. Instead lets just use the original dimension bubble, it should show the regular orignal dimension, then clearance value then total, clicking the clearance value or total should bring up the clearance menu.
+
+## in_3576 — 2026-12-26 — directive
+
+> Can we have a little sketch ended, tag note kind of like the sketch is hidden note, and it has a button that says edit sketch, which allows you to go back to editing the sketch?
+
+## in_3577 — 2026-12-26 — directive
 After trying face sculpting (`dec_sculpt`, `q_organic_shapes`), with a screenshot and a project file.
 
 > okay pretty good thank you! Also there seems to be a thing in this file that after a sculpt, then moving some faces, it cant go back to sculpt? it says it has to finish something but there appears to be no operation pending? Also can we make a view type under circle menu view next to wireframe to see mesh triangles. Also the sculpting seems pretty rough, do you think we should handle this with smoother rendering or with working with more triangles or just managing their movement in a smoother way?
 
-## in_3576 — 2026-12-26 — directive
+## in_3578 — 2026-12-26 — directive
 With two screenshots of the Fastener tool on a box with one sculpted face (`dec_sculpt`, `q_organic_shapes`).
 
 > Okay I noticed another problem is that some tools don't recognize the edge where the mesh starts as a regular body edge. Is there anything we can do about this? can we make it so that the edge is still selectable and chamferable and filletable and interacts like normal? If this is too big of an ask you can tell me, but I want to see what we can do
