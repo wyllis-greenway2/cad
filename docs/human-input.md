@@ -15794,7 +15794,13 @@ Mirror by axis, cage lines off at first, Done failing, and a question on caging 
 
 > Okay a few problems, make a cylinder and try to cut a pie shaped wedge out of it. If you drag the first top line over the edge and hover on the cylinder surface the whole top line fails eve if it is already started with a center click. If you cut down the side of the cylinder you can not sketch normally on the bottom flat surface anymore and it doesn't snap anymore even though it is flat. You cannot cut all the way around the round portion of the cylinder with a ring shaped line sketch. Can we offer any kind of snapping on round surfaces at all? even if it is just vertical or horizontal with the world itself etc?
 
-## in_3721 — 2026-12-26 — approval
+## in_3721 — 2026-12-26 — directive
+More types for Connect (`dec_connect_tool`).
+
+> Can we offer a few other mate types?
+
+
+## in_3722 — 2026-12-26 — approval
 One cage over several faces (`dec_smooth_cage`): answering "Build one cage across several faces, corners included?"
 
 > Build multi-face cage

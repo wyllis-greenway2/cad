@@ -3,7 +3,7 @@ id: dec_smooth_cage
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3713, in_3715, in_3719, in_3721
+human_input: in_3713, in_3715, in_3719, in_3722
 date: 2026-12-26
 depends_on:
 alternative_to:
@@ -14,7 +14,7 @@ The control-net surface tried in `prototypes/smooth-cage` is in `app/`. In the r
 
 As built, the AI's choice and not reviewed: a cage starts from a flat four-cornered face with no hole, whose edges are held. It is brushed like Detail mesh (Grab under tension, Add, Remove, Smooth, Flatten, Crease, Add line, Mirror, the net shown in place of triangles). Done keeps a History step `cage`; the kernel sews an exact B-spline face in the flat face's place. Opened again right after, it goes on with the same step. A mesh body cannot have one.
 
-The net is not shown until asked for; Mirror is chosen by axis, any of X, Y and Z together, as in Detail mesh (`in_3719`). One cage may cover several faces of a body, corners included (`in_3721`).
+The net is not shown until asked for; Mirror is chosen by axis, any of X, Y and Z together, as in Detail mesh (`in_3719`). One cage may cover several faces of a body, corners included (`in_3722`).
 
 As built, the AI's choice and not reviewed (`math/multicage.ts`): each face has its own net, joined to its neighbours along shared edges. Edges start sharp, so nothing changes until brushed; Smooth on a shared edge makes it soft, a Crease stroke along it sharp again. The rim of the whole stays. No Add line over several faces. A soft edge has one tangent along its length, except close to a corner where three soft edges meet, where the faces' tangents agree at the corner itself and only nearly just beside it.
 

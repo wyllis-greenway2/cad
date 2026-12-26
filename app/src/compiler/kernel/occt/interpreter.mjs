@@ -2419,13 +2419,14 @@ const OPS = {
    * its box containing the point). Pulling out adds the prism the face sweeps; pushing in cuts it.
    */
   /**
-   * A lip on the seam of two bodies (`dec_connect_tool`): the face `ref` of the body `body` and the face `ref2` of the body `other` lie on each other, each a rim round a cavity. A ring `width` wide, from the cavity's edge
-   * of the first outward, is added to the first body, `height` high into the second; the same ring, wider and deeper by `gap`, is cut from the second.
+   * A connector on the seam of two bodies (`dec_connect_tool`): the face `ref` of the body `body` and the face `ref2` of the body `other` lie on each other. `kind`:
+   * `lip`, a ring `width` wide from the edge of the first face's opening outward, `height` high into the second, and the same cut from the second, wider and deeper by `gap`;
+   * `tongue`, the same in the middle of the wall, the groove wider on both sides; `pegs`, `count` round pegs of diameter `width` and their sockets; `pins`, sockets in both and the pins as bodies.
    */
   lip(op, ctx) {
     const t = ctx.get(op.target, "solid");
     const found = (t.markers?.length ?? 0) > 1 ? lumpsByName(t.shape, t.markers, [op.body, op.other]) : null;
-    if (!found) throw new Error("a lip joins two bodies, and one of them is not there any more");
+    if (!found) throw new Error("a connector joins two bodies, and one of them is not there any more");
     const ra = namedRef(op, ctx), rb = namedRef({ ...op, ref: op.ref2 }, ctx);
     const face = findFace(t.shape, ra, ctx.note), met = findFace(t.shape, rb, ctx.note);
     const a = refPlane(ra), b = refPlane(rb);
@@ -2433,29 +2434,64 @@ const OPS = {
     const n = a.n.map((x) => x / len);
     if (n.reduce((s, x, i) => s + x * b.n[i] / Math.hypot(...b.n), 0) > -0.999999 || Math.abs(a.d + b.d) > 1e-3 || !met) throw new Error("the two faces no longer lie on each other");
     const [width, height, gap] = [op.width, op.height, op.gap].map((v) => resolve(v, ctx.params));
-    if (!(width > 0) || !(height > 0) || !(gap >= 0)) throw new Error("a lip needs a width and a height above zero, and a gap of zero or more");
+    const count = Math.round(resolve(op.count ?? 2, ctx.params));
+    if (!(width > 0) || !(height > 0) || !(gap >= 0) || !(count >= 1 && count <= 100)) throw new Error("a connector needs a width and a height above zero, a gap of zero or more and a count from 1 to 100");
     const area = (w) => measureArea(makeFace(w.clone()));
     const rim = face.innerWires().map((w) => ({ w, area: area(w) })).sort((x, y) => y.area - x.area)[0];
-    if (!rim) throw new Error("a lip goes round a rim: this face has no opening in it");
-    const outward = (by) => {
+    if (!rim && (op.kind === "lip" || op.kind === "tongue")) throw new Error("a lip or a tongue goes round a rim: this face has no opening in it");
+    const outward = (by, round = rim) => {
+      if (by <= 1e-6) return round.w.clone();
       let fault = null;
       for (const kind of ["intersection", "arc"]) {
         for (const sign of [1, -1]) {
           try {
-            const w = rim.w.clone().offset2D(sign * by, kind);
-            if (area(w) > rim.area) return w;
+            const w = round.w.clone().offset2D(sign * by, kind);
+            if (area(w) > round.area) return w;
           } catch (e) { fault = e; }
         }
       }
       throw new Error(`the kernel could not follow the rim${fault?.message ? ` (${fault.message})` : ""}`);
     };
-    const prism = (wire, h) => basicFaceExtrusion(makeFace(wire), new Vector(n.map((x) => x * h)));
-    const ring = (w, h) => prism(outward(w), h).cut(prism(rim.w.clone(), h));
-    const [first, second] = found.picked;
-    const raised = first.fuse(ring(width, height));
-    const grooved = second.cut(ring(width + gap, height + gap));
-    if (![raised, grooved].every((s) => lumpsOf(s).length === 1 && isValidSolid(s))) throw new Error("the kernel could not make the lip at these sizes");
-    return { kind: "solid", shape: makeCompound([...found.rest, ...lumpsOf(raised), ...lumpsOf(grooved)]), first: op.body };
+    const wall = () => measureDistanceBetween(rim.w, face.outerWire());
+    let [first, second] = found.picked;
+    const pins = [];
+    if (op.kind === "lip" || op.kind === "tongue") {
+      const prism = (wire, h) => basicFaceExtrusion(makeFace(wire), new Vector(n.map((x) => x * h)));
+      const ring = (from, to, h) => prism(outward(to), h).cut(prism(outward(from), h));
+      const inset = op.kind === "tongue" ? Math.max(0, (wall() - width) / 2) : 0;
+      first = first.fuse(ring(inset, inset + width, height));
+      second = second.cut(ring(inset - gap, inset + width + gap, height + gap));
+    } else {
+      let places;
+      // (placed by the smaller of the two faces, so that they stand on both whichever side is raised)
+      const small = measureArea(met) < measureArea(face) ? met : face;
+      const hole = small.innerWires().map((w) => ({ w, area: area(w) })).sort((x, y) => y.area - x.area)[0];
+      if (hole) {
+        const half = measureDistanceBetween(hole.w, small.outerWire()) / 2;
+        const middle = outward(half, hole);
+        places = Array.from({ length: count }, (_, i) => { const p = middle.pointAt((i + 0.5) / count); return [p.x, p.y, p.z]; });
+      } else { // (a solid face: in a row along its longer side, through its middle)
+        const [lo, hi] = small.boundingBox.bounds, at = small.center;
+        const long = [0, 1, 2].map((i) => (hi[i] - lo[i]) * Math.sqrt(Math.max(0, 1 - n[i] * n[i])));
+        const axis = long.indexOf(Math.max(...long));
+        const raw = [0, 1, 2].map((i) => (i === axis ? 1 : 0) - n[axis] * n[i]);
+        const way = raw.map((x) => x / Math.hypot(...raw));
+        places = Array.from({ length: count }, (_, i) => { const s = ((i + 0.5) / count - 0.5) * (hi[axis] - lo[axis]); return [at.x + way[0] * s, at.y + way[1] * s, at.z + way[2] * s]; });
+      }
+      const rod = (p, r, from, to) => makeCylinder(r, to - from, p.map((v, i) => v + n[i] * from), n);
+      for (const p of places) {
+        if (op.kind === "pegs") {
+          first = first.fuse(rod(p, width / 2, 0, height));
+          second = second.cut(rod(p, width / 2 + gap, 0, height + gap));
+        } else {
+          first = first.cut(rod(p, width / 2 + gap, -height - gap, 0));
+          second = second.cut(rod(p, width / 2 + gap, 0, height + gap));
+          pins.push(rod(p, width / 2, -height, height));
+        }
+      }
+    }
+    if (![first, second].every((s) => lumpsOf(s).length === 1 && isValidSolid(s))) throw new Error("these sizes do not fit the faces: try smaller ones or fewer");
+    return { kind: "solid", shape: makeCompound([...found.rest, ...lumpsOf(first), ...lumpsOf(second), ...pins]), first: op.body };
   },
   cage(op, ctx) {
     // (`dec_smooth_cage`: a flat four-cornered face taken out and a spline surface with the same rim sewn in its place)

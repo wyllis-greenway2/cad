@@ -11853,4 +11853,9 @@ Connect was missing from the Fabricate ring: a merge in the session that built i
 
 ## Handoff 3271 — 2026-12-26
 
-`in_3721`: smooth cage over several faces (`math/multicage.ts`; `interaction/cage.ts` now works on a model, one face or several; the kernel `cage` op takes a list). **Run:** typecheck and the record, text and layer checks. **Not run:** nothing of it in the app. How sharp the near-corner tangent error looks is unmeasured.
+`in_3721`: Connect has a Type: lip, tongue and groove, pegs and sockets, loose pins (the kernel op `lip` takes `kind` and `count`). **Run:** typecheck, check_i18n, check_words, check_docs, check_layers. **Not run:** no tests, none of the types tried in the app.
+
+
+## Handoff 3272 — 2026-12-26
+
+`in_3722`: smooth cage over several faces (`math/multicage.ts`; `interaction/cage.ts` now works on a model, one face or several; the kernel `cage` op takes a list). **Run:** typecheck and the record, text and layer checks. **Not run:** nothing of it in the app. How sharp the near-corner tangent error looks is unmeasured.
