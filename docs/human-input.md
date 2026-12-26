@@ -15613,3 +15613,9 @@ Answering "Want me to try the new brushes before you do?"
 
 > Run a brush check
 
+
+## in_3681 — 2026-12-26 — directive
+
+(asked where other test parts could come from; choosing to make them here with other mesh tools)
+
+> Make files here

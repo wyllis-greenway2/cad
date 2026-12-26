@@ -319,7 +319,11 @@ function savesWell(solid) {
     reader.ReadFile(file);
     reader.TransferRoots(progress);
     const back = cast(reader.OneShape()), meant = measureVolume(solid);
-    return Math.abs(measureVolume(back) - meant) <= 0.002 * meant && back.faces.every((f) => measureArea(f) > -1e-6);
+    if (!(Math.abs(measureVolume(back) - meant) <= 0.002 * meant)) return false;
+    // (and every face of it can be drawn: one that cannot leaves a hole on the screen and in an export, too small for the volume to tell)
+    const [lo, hi] = back.boundingBox.bounds, size = len(sub(hi, lo));
+    // (drawn coarsely and finely: a damaged one can show at one and vanish at the other)
+    return back.faces.every((f) => { const area = measureArea(f); return area > -1e-6 && (area <= size * size * 1e-7 || [0.002, 0.001, 0.0005].every((t) => drawnArea(f, size * t) > 0)); });
   } catch { return false; } finally {
     try { oc.FS.unlink(`/${file}`); } catch { /* it was not written */ }
     writer.delete(); reader.delete(); progress.delete();
@@ -327,9 +331,9 @@ function savesWell(solid) {
 }
 
 /** The area of the triangles a face is drawn with. */
-function drawnArea(face) {
+function drawnArea(face, tolerance) {
   const [lo, hi] = face.boundingBox.bounds;
-  const m = face.mesh({ tolerance: len(sub(hi, lo)) * 0.002, angularTolerance: 0.2 });
+  const m = face.mesh({ tolerance: tolerance ?? len(sub(hi, lo)) * 0.002, angularTolerance: 0.2 });
   const at = (k) => { const v = 3 * m.triangles[k]; return [m.vertices[v], m.vertices[v + 1], m.vertices[v + 2]]; };
   let twice = 0;
   for (let k = 0; k + 2 < m.triangles.length; k += 3) twice += len(cross(sub(at(k + 1), at(k)), sub(at(k + 2), at(k))));
