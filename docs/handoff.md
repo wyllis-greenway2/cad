@@ -11765,5 +11765,16 @@ The owner's first video (a mug) failed in the video flow. Reproduced here and tu
 
 ## Handoff 3249 — 2026-12-26
 
-`in_3700`: live capture in the trial (`platform/camera.ts`, `ui/scancamera.ts`), https with `CAMERA=1` in `tools/preview.sh`. Run: `typecheck`, a compile of `vite.config.ts`, `check_i18n`, `check_words`, `check_layers`, `check_docs`, `bash -n`. **Not run or opened:** thresholds for movement, detail, light and the angle reading are unproven.
+`in_3700`: Connect previews a lip at once (`dec_connect_tool`). No code changed. **Run:** check_docs. **Not run:** no tests.
 
+## Handoff 3250 — 2026-12-26
+
+`in_3701` (`q_organic_shapes`): asked about sculpting a smooth surface under tension; answered with the control cage, not decided. Nothing built. **Run:** check_docs. **Not run:** no tests.
+
+## Handoff 3251 — 2026-12-26
+
+`in_3702` (`dec_sketch_on_surface`): sketch on curved and mesh faces (`interaction/curveplane.ts` `planeTouchingFace`, a click with a tool or the ring); a sphere solid has a diameter pull arrow (`faceedit.ts` kind `solidSize`). Polygon spheres have flat faces only and pull as flat faces. **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** no tests or browser.
+
+## Handoff 3252 — 2026-12-26
+
+`in_3703`: live capture in the trial (`platform/camera.ts`, `ui/scancamera.ts`), https with `CAMERA=1` in `tools/preview.sh`. Run: `typecheck`, a compile of `vite.config.ts`, `check_i18n`, `check_words`, `check_layers`, `check_docs`, `bash -n`. **Not run or opened:** thresholds for movement, detail, light and the angle reading are unproven.

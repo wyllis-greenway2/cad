@@ -38,7 +38,7 @@ import { lineHint, arcEndHint, hintRelations, circleCentredAt, anchorCentreAt, p
 import type { Hint } from "../hints.ts";
 import { SNAP_OF, madeItself } from "../snapmap.ts";
 import { snapCommand } from "../suggest.ts";
-import { curveHit } from "../curveplane.ts";
+import { curveHit, planeTouchingFace } from "../curveplane.ts";
 import { snapOnPlane, guidesOf, concentricGuides, mergeGuides, finish, planeForDrawing, armTool, pointOnPlane, canHelix, meshSuggestion, snapToMesh, polygonSides } from "../tools.ts";
 import { splineEdit } from "../splineedit.ts";
 import { startPlain } from "../motion.ts";
@@ -629,6 +629,14 @@ export function doMovePoint(s: AppState, i: Extract<Intent, { type: "movePoint" 
 }
 
 /** A click while a tool is armed: the first sets the plane and the first point, later ones place corners or finish the figure. */
+/** The curved or mesh face of a body on top under the pointer, and the point of it there. */
+function curvedUnder(s: AppState, env: Env, x: number, y: number): { face: Ref; at: Vec3 } | null {
+  const sc = sceneOf(s.session), pv = projector(s.cam, env.w, env.h).view(x, y), c = candidatesAt(sc, pv, pickOpts(s))[0];
+  const p = c ? sc.parts[c.ref] : undefined;
+  if (!c || c.rank !== 2 || p?.kind !== "plane" || p.origin !== "body" || !(p.curved || p.rounded)) return null;
+  const at = surfacePoint(pv, c.score);
+  return at ? { face: c.ref, at } : null;
+}
 function clickWithTool(base: AppState, i: Extract<Intent, { type: "click" }>, env: Env, refs: Ref[]): AppState {
   const t = base.tool!;
   const sess = base.session;
@@ -663,6 +671,13 @@ function clickWithTool(base: AppState, i: Extract<Intent, { type: "click" }>, en
   if (t.kind === "text") return t.text ? clickWithText(base, t, t.text, pv, refs) : { ...base, tool: null, resume: null };
   if (!t.points.length) {
     // the plane chosen from the pencil bubble, else the surface under the click takes the drawing, from wherever the camera is; with none under it, the selected plane does
+    // a click on a curved or mesh face, with no plane chosen: the sketch is on the plane that touches it at that point (`dec_sketch_on_surface`)
+    const touch = !t.plane && !sketchPlaneOf(base) && !selectedSurface(sc, selectionOf(sess)) ? curvedUnder(base, env, i.x, i.y) : null;
+    const made = touch ? planeTouchingFace(sc, touch.face, touch.at) : null;
+    if (made) {
+      const session = run(sess, made.command);
+      return clickWithTool({ ...base, session, tool: { ...t, plane: made.plane } }, i, env, refs);
+    }
     const planeRef = t.plane ?? sketchPlaneOf(base)?.ref ?? selectedSurface(sc, selectionOf(sess)) ?? drawingPlane(sc, refs) ?? drawingPlane(sc, selectionOf(sess)) ?? onOrigin(sc, refs, base.world); // (the plane the tool is already on, else the one being looked at straight, else what is under the click: a block in front of the plane does not take the drawing, `in_194`)
     const pl = planeRef ? (lookup(sc)(planeRef) as Plane) : null;
     const at0 = pl ? snapOnPlane(sc, pv, pl) : null;
@@ -1255,7 +1270,8 @@ export function doMenu(s: AppState, i: Extract<Intent, { type: "menu" }>, env: E
   const under = !i.button && behind ? cutSurfaceRef(s) ?? top : top;
   const hit = !i.button && top && sceneOf(s.session).parts[top]?.origin !== "drawn" ? curveHit(sceneOf(s.session), top, projector(s.cam, env.w, env.h).ray(i.x, i.y)) : null; // (a right click on a curve: the ring's sketch goes on the plane square to it there, `in_2400`)
   const menu = menuFor(s.session, i.x, i.y, !!s.repeat, under ?? undefined, { wireframe: s.wireframe, triangles: s.triangles, tape: s.tape, section: !!sectionNow(s), clip: !!s.clipboard?.length, dragSelect: s.dragSelect, touch: i.touch, constraints: s.showAllConstraints, cuts: s.showCuts, worldHidden: s.worldHidden, isolated: isolatedNow(s).length > 0, exploded: s.exploded !== null });
-  return { ...s, menu: menu && hit ? { ...menu, curve: hit } : menu };
+  const touch = !i.button && !hit ? curvedUnder(s, env, i.x, i.y) : null;
+  return { ...s, menu: menu && (hit || touch) ? { ...menu, ...(hit ? { curve: hit } : {}), ...(touch ? { touch } : {}) } : menu };
 }
 
 /**

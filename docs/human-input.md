@@ -15693,7 +15693,20 @@ Answering "Should Connect size connectors from the wall thickness automatically?
 > Run a slash check please. I already did and found a few things. It is a really cool tool thank you! But it is a bit slow, can we make it faster? Also if you pull the surfaces that are cylindrical, it sometimes makes full cylinders? is this normal? Maybe we just have it adjust the original slash plane position? see the file with undo ctrl z you'll see some made full cylinders and some didn't.
 
 ## in_3700 — 2026-12-26 — approval
+Answering "Should picking two faces show a suggested connector straight away, or ask for the type first?" (`dec_connect_tool`).
+
+> Preview a lip at once
+
+## in_3701 — 2026-12-26 — question
+A smooth surface sculpted under tension (`q_organic_shapes`).
+
+> Okay I am thinking of another type of surface or sketch tool, but I am not really sure how to describe it. So imagine a surface, maybe like a body panel of a sports car, or the arm rest of a car door, or perhaps a boat hull. You want to describe a fluid organic shape, but it follows rules, like any cross section area of it would be described by smooth spline lines for example. Or almost like the surface has tension, so if you deform one part it bends and bows another. Can we have it so that we could sculpt almost in this fashion? maybe similar tools to say remove or add, but what it is really doing is removing or adding in a fashion that smooth fabric sheet of spline curves crossing each other are being informed to always describe a surface with continuous tanget or other properties? I am not really sure what I am describing, do you know what I am describing?
+
+## in_3702 — 2026-12-26 — directive
+
+> Can we have it so that spheres when selected can have a pull arrow and their diameter increased just like cylinders? You can't sketch on a mesh surface, but why? cant we ahve it normal to whatever clicked point just like we do with curves? in fact wouldn't it be easier for mesh because it has flat triangles that are under the cursor?
+
+## in_3703 — 2026-12-26 — approval
 Answering "Should I build the live capture screen?" (`q_photo_to_cad`), after asking: "Maybe we need to have a UI that actually helps take the video live? would that be possible? so it detects in the video feed and gives feedback as it snaps profiles from different angles and captures key details?"
 
 > Build live capture
-
