@@ -53,6 +53,16 @@ export function findCopies(photo: Photo, box: CopyBox): CopyBox[] {
   for (let y = step / 2; y < h; y += step) for (let x = step / 2; x < w; x += step) offsets.push([x, y]);
   const patch = new Float32Array(offsets.length);
   const look = (x: number, y: number): Float32Array => { offsets.forEach(([u, v], i) => { patch[i] = at(g, W, H, x + u, y + v); }); return unitVector(patch); };
+  // Matching takes brightness and contrast out, so a faint line on blank paper, or one hard edge beside it, can look like a copy. A copy must
+  // also have detail where the boxed one has it: in each ninth of the box that is busy there.
+  const ninth = offsets.map(([u, v]) => Math.min(2, Math.floor(3 * u / w)) + 3 * Math.min(2, Math.floor(3 * v / h)));
+  const detail = (x: number, y: number): number[] => {
+    const n = Array(9).fill(0) as number[], sum = [...n], sq = [...n];
+    offsets.forEach(([u, v], i) => { const k = ninth[i]!, q = at(g, W, H, x + u, y + v); n[k]!++; sum[k]! += q; sq[k]! += q * q; });
+    return n.map((c, k) => Math.sqrt(Math.max(0, sq[k]! / (c || 1) - (sum[k]! / (c || 1)) ** 2)));
+  };
+  const boxed = detail(bx, by), busy = boxed.filter((d) => d > 8).length;
+  const alike = (x: number, y: number): boolean => detail(x, y).filter((d, k) => boxed[k]! > 8 && d > 0.4 * boxed[k]!).length >= 0.85 * busy;
   /** The places that look like `want`, the boxed one first. */
   const search = (want: Float32Array): { x: number; y: number }[] => {
     const hits: { x: number; y: number; s: number }[] = [];
@@ -64,7 +74,7 @@ export function findCopies(photo: Photo, box: CopyBox): CopyBox[] {
       if (kept.some((k) => Math.abs(k.x - q.x) < 0.7 * w && Math.abs(k.y - q.y) < 0.7 * h)) continue;
       let best = q.s, px = q.x, py = q.y;
       for (let dy = -stride; dy <= stride; dy++) for (let dx = -stride; dx <= stride; dx++) { const s = dot(want, look(q.x + dx, q.y + dy)); if (s > best) { best = s; px = q.x + dx; py = q.y + dy; } }
-      if (best > 0.47) kept.push({ x: px, y: py });
+      if (best > 0.47 && alike(px, py)) kept.push({ x: px, y: py });
     }
     return kept;
   };

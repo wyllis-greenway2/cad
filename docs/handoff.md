@@ -11372,3 +11372,7 @@ Prusa files (`in_3545`). Triangles with their three corners in a line made a clo
 ## Handoff 3133 — 2026-12-26
 
 `in_3571`: the ghost cache was keyed without the chosen group (the emptied group showed stale ghosts), `interaction/fits.ts`; group drop-down back (`ui/fitlist.ts`); Original and Clearance sizes in one bubble while the tool is open (`toolSizes`, `ui/fitbubbles.ts`). Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
+
+## Handoff 3134 — 2026-12-26
+
+`in_3572`: the owner tried Repeated shape; blank paper matched (fix made, not run) and the design meant is a whole-picture filter (noted in `dec_scan_repeat`). Typecheck and check_docs only.

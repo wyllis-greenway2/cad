@@ -21,6 +21,11 @@ taken from one panel; symmetry as a design choice is left out; the combined unit
 
 **Not run.** Only type, translation and layer checks: how many copies it finds, whether the check decides well, and the outlines are untried.
 
+**Tried by the owner (`in_3572`): not what was meant.** Meant: filters like Cleanup, over the whole picture (**enhance repeats**, **enhance
+symmetry**), that find the repeats themselves, rebuild the shape from many copies (one filling another's broken parts) and put it in place
+of every match. Not built. Also blank paper was matched, and the check passed it (55 "copies", a washed-out result): a copy must now have
+detail where the boxed one has it. That fix is not run.
+
 ## Rationale
 
 Averaging that does not fit the data makes noise (`q_photo_to_cad`, the measurement on the carved panel). A test on data left out tells the
