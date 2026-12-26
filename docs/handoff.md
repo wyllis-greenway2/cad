@@ -11521,3 +11521,7 @@ The file doctor's button and offer on mesh bodies up to 12,000 triangles (`in_36
 ## Handoff 3170 — 2026-12-26
 
 `in_3616` (`dec_sculpt`, `q_organic_shapes`): layered strokes (`laid` in `sculptmesh.ts`) and blended normals on clay seams (`describe`). Heights per strength are picked by eye. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.
+
+## Handoff 3171 — 2026-12-26
+
+`in_3617`: `prototypes/enhance-repeats/` is now a three-step guided flow (its README). Nothing in app/ changed.

@@ -5,16 +5,20 @@
  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start}
  figure{margin:0} figcaption{margin:4px 0 12px;max-width:430px}
  canvas{max-width:100%} #big canvas{width:430px;height:auto;cursor:pointer}
- #units canvas{width:110px;height:auto} #units figure{width:230px}
+ #cards figure{border:3px solid transparent;border-radius:6px;padding:4px;cursor:pointer} #cards canvas{width:96px;height:auto}
+ #cards figure.on{border-color:#00b3a4} #cards figure.off{opacity:.6} #cards figcaption{margin:2px 0;font-size:13px;max-width:200px}
 </style>
 <h3>Enhance repeats</h3>
-<p><input type="file" id="file" accept="image/*">
- Strength <input type="range" id="strength" min="0" max="100" step="5" value="50"> <span id="says"></span></p>
+<p><input type="file" id="file" accept="image/*"> <span id="says"></span></p>
+<h4 id="title"></h4>
+<p id="help"></p>
+<p id="bar"><button id="back">Back</button> <button id="next">Next</button>
+ <span id="apply">Strength <input type="range" id="strength" min="0" max="100" step="5" value="50"></span></p>
+<div class="row" id="cards"></div>
 <div class="row" id="big">
- <figure><canvas id="before"></canvas><figcaption>As photographed, with what was found. Press a box to leave it as it was, or press a pattern that was missed to learn it.</figcaption></figure>
- <figure><canvas id="after"></canvas><figcaption>Repeats replaced by the shared shape</figcaption></figure>
+ <figure><canvas id="before"></canvas></figure>
+ <figure id="result"><canvas id="after"></canvas><figcaption>With the pure pattern put in</figcaption></figure>
 </div>
-<div class="row" id="units"></div>
 <script id="core">
 "use strict";
 const at = (m, x, y) => { x = Math.max(0, Math.min(m.w - 1.001, x)); y = Math.max(0, Math.min(m.h - 1.001, y)); const x0 = x | 0, y0 = y | 0, fx = x - x0, fy = y - y0, i = y0 * m.w + x0, a = m.a; return (a[i] * (1 - fx) + a[i + 1] * fx) * (1 - fy) + (a[i + m.w] * (1 - fx) + a[i + m.w + 1] * fx) * fy; };
@@ -154,6 +158,7 @@ function tryGroup(full, small, rough, seed, n) {
         const p = settle(h, whole), a = unit(patch(full, p.x, p.y, N));
         if (!detailed(a)) continue;
         p.s = dot(warp(a, whole), whole);
+        p.a = a;
         if (p.s > .4) members.push(p);
       }
       members.sort((a, b) => b.s - a.s);
@@ -244,31 +249,62 @@ async function learnAt(x, y) {
     if (!best) continue;
     groups.push(best.g);
     claim(taken, small.w, best.g.members, n, 0);
-    draw();
-    $("says").textContent += ` (learned in ${((performance.now() - t) / 1000).toFixed(1)} s)`;
+    render();
+    $("says").textContent = `Learned in ${((performance.now() - t) / 1000).toFixed(1)} s.`;
     return;
   }
   $("says").textContent = "Nothing repeating found there.";
 }
 
-let img = null, groups = [], off = new Set(), offShapes = new Set();
+let img = null, groups = [];
+/** "patterns": which are real. "copies": which copies make each one. "apply": where it goes. */
+let step = "patterns", current = 0;
+const COLOURS = ["#00b3a4", "#e8702a", "#4866d6", "#c33d8e", "#8a9a10", "#7a4fd0"];
 const floorOf = () => { const s = +$("strength").value; return s === 0 ? 2 : .85 - .0045 * s; };
-function draw() {
-  const floor = floorOf(), B = $("before"), A = $("after");
-  for (const c of [A, B]) { c.width = img.width; c.height = img.height; c.getContext("2d").drawImage(img, 0, 0); }
-  const gb = B.getContext("2d"), ga = A.getContext("2d");
-  const colours = ["#00b3a4", "#e8702a", "#4866d6", "#c33d8e", "#8a9a10", "#7a4fd0"];
+const chosen = () => groups.filter((g) => g.keep);
+/** What a newly found pattern starts with: kept, its clearest close copies ticked. */
+function prepare(g) {
+  if (g.picks) return;
+  const close = g.members.filter((p) => p.s >= .625), most = Math.max(...close.map((p) => sharp(p.a)));
+  g.offered = close.map((p) => ({ p, clear: p.s + .5 * sharp(p.a) / most })).sort((a, b) => b.clear - a.clear).slice(0, 24).map((q) => q.p);
+  g.keep = true; g.picks = new Set(g.offered.slice(0, LEARN)); g.single = false; g.off = new Set(); g.added = [];
+  purify(g);
+}
+/** The pure pattern: the ticked copies bent onto the most typical and overlaid, or the clearest one alone. */
+function purify(g) {
+  const list = g.offered.filter((p) => g.picks.has(p));
+  if (!list.length) { g.pure = null; return; }
+  if (g.single || list.length === 1) { g.pure = list[0].a; return; }
+  const marks = list.map((p) => ({ ...p, s: 1 }));
+  bend(marks);
+  g.pure = middle(marks.map((p) => p.w));
+}
+const places = (g) => [...g.members.filter((p) => p.s >= floorOf() && !g.off.has(p)), ...g.added];
+function thumb(a, N) {
+  const c = document.createElement("canvas"); c.width = c.height = N; const g = c.getContext("2d"), im = g.createImageData(N, N), sorted = Float32Array.from(a).sort(), lo = sorted[a.length / 100 | 0], hi = sorted[a.length * 99 / 100 | 0];
+  a.forEach((q, i) => { const t = Math.max(0, Math.min(255, (q - lo) / (hi - lo || 1) * 255)); im.data.set([t, t, t, 255], 4 * i); });
+  g.putImageData(im, 0, 0); return c;
+}
+function card(parts, text, on, press) {
+  const fig = document.createElement("figure"), cap = document.createElement("figcaption");
+  fig.className = on === null ? "" : on ? "on" : "off";
+  for (const part of parts) fig.append(part, " ");
+  cap.textContent = text; fig.append(cap);
+  if (press) fig.onclick = press;
+  $("cards").append(fig);
+  return fig;
+}
+function box(g2, p, n, colour, dashed) { g2.strokeStyle = colour; g2.lineWidth = 2; g2.setLineDash(dashed ? [4, 4] : []); g2.strokeRect(p.x, p.y, n, n); g2.setLineDash([]); }
+function replaced() {
+  const A = $("after"), ga = A.getContext("2d");
+  A.width = img.width; A.height = img.height; ga.drawImage(img, 0, 0);
   const data = ga.getImageData(0, 0, A.width, A.height), d = data.data;
-  let replaced = 0, kinds = 0;
-  $("units").textContent = "";
-  groups.forEach((g, gi) => {
-    const use = g.members.filter((p, i) => p.s >= floor && !off.has(gi + ":" + i));
-    const skipped = offShapes.has(gi);
-    g.members.forEach((p, i) => { if (p.s < .55) return; gb.strokeStyle = colours[gi % 6]; gb.lineWidth = 2; gb.setLineDash(p.s >= floor && !off.has(gi + ":" + i) ? [] : [4, 4]); gb.strokeRect(p.x, p.y, g.n, g.n); });
-    if (!use.length) return;
-    const shape = g.shape, N = g.n, [sm, sd] = stats(shape), edge = N * .12;
-    for (const p of skipped ? [] : use) {
-      // the shared shape in this place's own light and contrast, its rim faded into the surroundings
+  let count = 0;
+  for (const g of chosen()) {
+    if (!g.pure) continue;
+    const shape = g.pure, N = g.n, [sm, sd] = stats(shape), edge = N * .12;
+    for (const p of places(g)) {
+      // the pure pattern in this place's own light and contrast, its rim faded into the surroundings
       const lum = new Float32Array(N * N);
       for (let v = 0; v < N; v++) for (let u = 0; u < N; u++) { const x = Math.round(p.x) + u, y = Math.round(p.y) + v, i = 4 * (y * A.width + x); lum[v * N + u] = .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2]; }
       const [m, s] = stats(lum);
@@ -278,37 +314,97 @@ function draw() {
         const to = Math.max(0, Math.min(255, m + (shape[v * N + u] - sm) / (sd || 1) * s)), k = (to - lum[v * N + u]) * w;
         d[i] += k; d[i + 1] += k; d[i + 2] += k;
       }
-      replaced++;
+      count++;
     }
-    kinds++;
-    // the shape on its own, beside one copy of it
-    const fig = document.createElement("figure"), cap = document.createElement("figcaption");
-    for (const a of [g.sample, shape]) {
-      const c = document.createElement("canvas"); c.width = c.height = N; const cg = c.getContext("2d"), im = cg.createImageData(N, N), sorted = Float32Array.from(a).sort(), lo = sorted[a.length / 100 | 0], hi = sorted[a.length * 99 / 100 | 0];
-      a.forEach((q, i) => { const t = Math.max(0, Math.min(255, (q - lo) / (hi - lo || 1) * 255)); im.data.set([t, t, t, 255], 4 * i); });
-      cg.putImageData(im, 0, 0); fig.append(c, " ");
-    }
-    cap.style.color = colours[gi % 6]; cap.textContent = `One copy, and the learned shape, put in ${use.length} places` + (skipped ? " (left as photographed; press to use)" : " (press to leave as photographed)");
-    fig.style.cursor = "pointer"; fig.style.opacity = skipped ? .45 : 1; fig.onclick = () => { offShapes.has(gi) ? offShapes.delete(gi) : offShapes.add(gi); draw(); }; fig.append(cap); $("units").append(fig);
-  });
+  }
   ga.putImageData(data, 0, 0);
-  $("says").textContent = `${kinds} repeating shapes, ${replaced} places replaced`;
+  return count;
+}
+function render() {
+  groups.forEach(prepare);
+  const list = chosen(), g = list[current], B = $("before"), gb = B.getContext("2d");
+  B.width = img.width; B.height = img.height; gb.drawImage(img, 0, 0);
+  $("cards").textContent = "";
+  $("back").style.display = step === "patterns" ? "none" : "";
+  $("next").style.display = step === "apply" ? "none" : "";
+  $("apply").style.display = step === "apply" ? "" : "none";
+  $("result").style.display = step === "apply" ? "" : "none";
+  if (step === "patterns") {
+    $("title").textContent = "1. Which of these are real patterns?";
+    $("help").textContent = "Press a card to drop or keep it. Missed one? Press one copy of it on the picture.";
+    $("next").textContent = "Next: choose copies"; $("next").disabled = !list.length;
+    groups.forEach((q, i) => {
+      card([thumb(q.sample, q.n), thumb(q.pure ?? q.sample, q.n)], `One copy, and the pattern. Found in ${q.members.filter((p) => p.s >= .625).length} places`, q.keep, () => { q.keep = !q.keep; render(); }).style.background = COLOURS[i % 6] + "22";
+      if (q.keep) for (const p of q.members) if (p.s >= .625) box(gb, p, q.n, COLOURS[i % 6]);
+    });
+  } else if (step === "copies") {
+    const colour = COLOURS[groups.indexOf(g) % 6];
+    $("title").textContent = `2. Choose the best copies (pattern ${current + 1} of ${list.length})`;
+    $("help").textContent = "Press copies to tick or untick them. The first two cards show your best copy and what the ticked ones make.";
+    $("next").textContent = current + 1 < list.length ? "Next pattern" : "Apply"; $("next").disabled = !g.pure;
+    const best = g.offered.find((p) => g.picks.has(p));
+    if (best && g.pure) {
+      card([thumb(best.a, g.n)], "Clearest ticked copy. Press to use it alone", g.single, () => { g.single = true; purify(g); render(); });
+      const made = g.single ? (() => { const was = g.pure; g.single = false; purify(g); const out = g.pure; g.single = true; g.pure = was; return out; })() : g.pure;
+      card([thumb(made, g.n)], `${g.picks.size} ticked copies overlaid. Press to use this`, !g.single, () => { g.single = false; purify(g); render(); });
+      const gap = document.createElement("div"); gap.style.flexBasis = "100%"; $("cards").append(gap);
+    }
+    for (const p of g.offered) card([thumb(p.a, g.n)], "", g.picks.has(p), () => { g.picks.has(p) ? g.picks.delete(p) : g.picks.add(p); purify(g); render(); });
+    for (const p of g.offered) box(gb, p, g.n, g.picks.has(p) ? colour : "#888", !g.picks.has(p));
+  } else {
+    $("title").textContent = "3. Where it goes";
+    $("help").textContent = "Press a box to leave that place as photographed. Press a missed copy to add it, to the pattern highlighted below. Strength takes in looser matches.";
+    list.forEach((q, i) => {
+      const colour = COLOURS[groups.indexOf(q) % 6];
+      card([thumb(q.pure, q.n)], `In ${places(q).length} places`, i === current ? true : null, () => { current = i; render(); }).style.background = colour + "22";
+      for (const p of places(q)) box(gb, p, q.n, colour);
+      for (const p of q.off) box(gb, p, q.n, colour, true);
+    });
+    $("says").textContent = `${replaced()} places replaced`;
+  }
+}
+/** A missed copy pressed: lined up to the pixel near there, and added to the pattern. */
+function addAt(g, x, y) {
+  const N = g.n, want = unit(g.pure), full = pictures.full;
+  let best = null;
+  for (let v = y - N / 2 - 12; v <= y - N / 2 + 12; v++) for (let u = x - N / 2 - 12; u <= x - N / 2 + 12; u++) {
+    const px = Math.max(0, Math.min(full.w - N, Math.round(u))), py = Math.max(0, Math.min(full.h - N, Math.round(v))), got = dot(want, unit(patch(full, px, py, N)));
+    if (!best || got > best.s) best = { x: px, y: py, s: got };
+  }
+  g.added.push(best);
 }
 async function load(src) {
   img = new Image(); img.src = src; await img.decode();
   if (Math.max(img.width, img.height) > 1400) { const k = 1400 / Math.max(img.width, img.height), c = document.createElement("canvas"); c.width = img.width * k; c.height = img.height * k; c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); img = new Image(); img.src = c.toDataURL(); await img.decode(); }
-  off = new Set(); offShapes = new Set(); groups = [];
+  groups = []; step = "patterns"; current = 0; window.done = null;
+  $("cards").textContent = ""; $("title").textContent = ""; $("help").textContent = "";
   const t = performance.now();
   groups = await findGroups(img, (s) => { $("says").textContent = s; });
-  draw();
-  window.done = { seconds: ((performance.now() - t) / 1000).toFixed(1), tried: findGroups.tried, groups: groups.map((g) => ({ even: +g.even.toFixed(2), at: [g.members[0].x | 0, g.members[0].y | 0], n: g.n, found: g.members.length, one: +g.one.toFixed(2), all: +g.all.toFixed(2), keeps: +g.keeps.toFixed(2) })) };
+  $("says").textContent = `Found ${groups.length} possible patterns.`;
+  render();
+  window.done = { seconds: ((performance.now() - t) / 1000).toFixed(1) };
 }
 $("file").onchange = () => { const f = $("file").files[0]; if (f) load(URL.createObjectURL(f)); };
-$("strength").oninput = () => img && draw();
+$("strength").oninput = () => img && render();
+$("next").onclick = () => {
+  if (step === "patterns") { step = "copies"; current = 0; } else if (current + 1 < chosen().length) current++; else { step = "apply"; current = 0; }
+  render(); scrollTo(0, 0);
+};
+$("back").onclick = () => {
+  if (step === "apply") { step = "copies"; current = chosen().length - 1; } else if (current > 0) current--; else step = "patterns";
+  render(); scrollTo(0, 0);
+};
 $("before").onclick = (e) => {
   const r = $("before").getBoundingClientRect(), x = (e.clientX - r.left) * $("before").width / r.width, y = (e.clientY - r.top) * $("before").height / r.height;
-  groups.forEach((g, gi) => g.members.forEach((p, i) => { if (x >= p.x && x < p.x + g.n && y >= p.y && y < p.y + g.n) { const k = gi + ":" + i; off.has(k) ? off.delete(k) : off.add(k); } }));
-  if (!groups.some((g) => g.members.some((p) => x >= p.x && x < p.x + g.n && y >= p.y && y < p.y + g.n))) return learnAt(x, y);
-  draw();
+  const under = (p, n) => x >= p.x && x < p.x + n && y >= p.y && y < p.y + n;
+  if (step === "patterns") { if (!groups.some((g) => g.keep && g.members.some((p) => p.s >= .625 && under(p, g.n)))) learnAt(x, y); return; }
+  if (step !== "apply") return;
+  for (const g of chosen()) {
+    const i = g.added.findIndex((p) => under(p, g.n));
+    if (i >= 0) { g.added.splice(i, 1); return render(); }
+    const p = g.members.find((q) => (q.s >= floorOf() || g.off.has(q)) && under(q, g.n));
+    if (p) { g.off.has(p) ? g.off.delete(p) : g.off.add(p); return render(); }
+  }
+  addAt(chosen()[current], x, y); render();
 };
 </script>

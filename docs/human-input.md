@@ -15291,3 +15291,8 @@ After the clay came with a resized face (`dec_sculpt`, `q_organic_shapes`).
 Answering "Build both fixes?" (strokes that build to one even height, and light blended where added and scraped material meet; a smoothing slider was a further choice, not taken; `dec_sculpt`, `q_organic_shapes`).
 
 > Build both fixes
+
+## in_3617 — 2026-12-26 — approval
+Answering "Should I build the guided flow into the prototype?" (`dec_scan_repeat`).
+
+> Build the guided flow
