@@ -60,6 +60,8 @@ const facesOf = (answer: Answer, index: number): Face[] => (answer.faces ?? []).
 export interface Sculpting {
   /** a smooth cage in hand, not a mesh (`interaction/cage.ts`) */
   readonly cage?: true;
+  /** a cage that takes no added lines (one over several faces) */
+  readonly noLines?: true;
   /** the lines of its net, as pairs of ends, when they are shown */
   net?(): Float32Array | null;
   /** what is not brushed (the body's other faces): drawn beside the mesh */

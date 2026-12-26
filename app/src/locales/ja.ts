@@ -6952,6 +6952,7 @@ export const JA: Record<string, string> = {
   "Sculpt: stretched": "スカルプト：伸縮",
   "What this push does to the sculpting": "この押し引きがスカルプトに与える影響",
   "Flatten": "平らにする",
+  "Select faces of one body": "1つのボディの面を選択してください",
   "Smooth cage": "スムーズケージ",
   "Detail mesh": "ディテールメッシュ",
   "Add line": "線を追加",

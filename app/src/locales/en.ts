@@ -6952,6 +6952,7 @@ export const EN: readonly string[] = [
   "Sculpt: stretched",
   "What this push does to the sculpting",
   "Flatten",
+  "Select faces of one body",
   "Smooth cage",
   "Detail mesh",
   "Add line",

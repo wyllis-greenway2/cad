@@ -827,10 +827,11 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
       case "cage": {
         // a flat face made a spline surface (`dec_smooth_cage`): the face is found by its lasting name, else where it was
         if (!prev) { errors[st.id] = "there is no body yet"; break; }
+        // (over several faces each says where it is found in the data itself)
         const [nx, ny, nz, d, name] = String(st.params.face ?? "").split(",");
-        const cage = JSON.parse(String(st.params.data)) as CageData;
-        const point = [0, 1, 2].map((k) => cage.c.reduce((t, c) => t + c[k]!, 0) / 4);
-        ops.push({ id: xid, type: "cage", target: prev, ref: { n: [Number(nx), Number(ny), Number(nz)], d: Number(d), point, ...(name ? { name } : {}) }, cage } as unknown as (typeof ops)[number]);
+        const cage = JSON.parse(String(st.params.data)) as CageData | { faces: CageData[] };
+        const point = "faces" in cage ? [] : [0, 1, 2].map((k) => cage.c.reduce((t, c) => t + c[k]!, 0) / 4);
+        ops.push({ id: xid, type: "cage", target: prev, ...("faces" in cage ? {} : { ref: { n: [Number(nx), Number(ny), Number(nz)], d: Number(d), point, ...(name ? { name } : {}) } }), cage } as unknown as (typeof ops)[number]);
         prev = xid;
         break;
       }

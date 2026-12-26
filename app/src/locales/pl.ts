@@ -6952,6 +6952,7 @@ export const PL: Record<string, string> = {
   "Sculpt: stretched": "Rzeźba: rozciągnięta",
   "What this push does to the sculpting": "Co to wciśnięcie lub wyciągnięcie robi z rzeźbą",
   "Flatten": "Spłaszcz",
+  "Select faces of one body": "Wybierz ściany jednej bryły",
   "Smooth cage": "Gładka klatka",
   "Detail mesh": "Siatka szczegółów",
   "Add line": "Dodaj linię",

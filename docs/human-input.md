@@ -15798,3 +15798,9 @@ Mirror by axis, cage lines off at first, Done failing, and a question on caging 
 More types for Connect (`dec_connect_tool`).
 
 > Can we offer a few other mate types?
+
+
+## in_3722 — 2026-12-26 — approval
+One cage over several faces (`dec_smooth_cage`): answering "Build one cage across several faces, corners included?"
+
+> Build multi-face cage
