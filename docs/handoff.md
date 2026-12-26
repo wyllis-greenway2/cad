@@ -11559,3 +11559,7 @@ The file doctor's button and offer on mesh bodies up to 12,000 triangles (`in_36
 
 `in_3624`: the scanner idea recorded; the AI's proposed design is in `q_photo_to_cad` (unreviewed, nothing built). No code changed. Next: the human says whether to start with the scored test set. Run: `check_docs` only.
 
+
+## Handoff 3180 — 2026-12-26
+
+`in_3625`: a sketch name is not shown while a body stands before any of three places along it (it is a page element, so it is hidden whole, not clipped); one being typed over stays. **Run:** typecheck, check_docs. **Not run:** no tests or browser.

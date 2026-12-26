@@ -103,6 +103,8 @@ export function createSketchNames(host: HTMLElement, acts: SketchNameActs) {
     return m;
   };
   return {
+    /** whether this name is being typed over (it then stays, whatever stands before it) */
+    typing: (id: string): boolean => !!made.get(id)?.input,
     /** `avoid`: the boxes on the page of the numbers that are shown; a name that would lie on one moves off it. */
     update(list: readonly (SketchNamePlaced & { open: boolean; picked: boolean })[], avoid: readonly Box[] = []): void {
       const seen = new Set(list.map((n) => n.id));
