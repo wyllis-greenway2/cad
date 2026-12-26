@@ -3,7 +3,7 @@ id: dec_part_cutter
 kind: decision
 status: accepted
 origin: human
-human_input: in_3543, in_3558, in_3559, in_3570
+human_input: in_3543, in_3558, in_3559, in_3570, in_3599, in_3600
 date: 2026-12-25
 depends_on:
   - dec_split_screen: the splitter draws its cuts with the same tool, and the cut's going straight through was chosen there
@@ -13,15 +13,11 @@ alternative_to:
 
 The human's: a tool of its own with a scissors icon, with the body operations, picked and let go like any tool. A single line is drawn on the part, one segment at a time from dot to dot, with good snapping (edges, level, upright, lined up with its own dots, so that a flat cut is easy), and the dots can be dragged. The splitter uses the same tool.
 
-As built, never run: **Shape, Part cutter** (and a key a person may give it in Settings). Click dots on a body; a double click, Enter or the check cuts the body along the line, straight through the way the view looked when the second dot was put down, as one step of History; a click on the first dot closes a shape. The pieces stay where they are, in the body's place. Dots are dragged before the cut; Backspace or Undo takes back the last one, Esc lets the tool go. In the splitter (**Cut as, Draw cuts**) finished lines' dots can be dragged too.
+**The sketcher's own tools on flat faces** (`in_3599`, `in_3600`): the sketching engine is not made non-planar; where the cutter draws on a flat face it uses the sketcher whole, one face's plane after another. Curved faces come later.
 
-The AI's own, not reviewed: an open end runs on 1 mm, or just past a near outline; a line that separates nothing is refused; the dots of a cut already made cannot be changed (undo, and draw again).
+As built, never run: **Shape, Part cutter** puts the Line tool in hand on the part's faces. Each segment is a line of an ordinary sketch on that face (snapping, typed length, constraints, dragging as in any sketch); the next starts at the end of the last; to go round to another face, click the shared edge first. Escape puts the line down (to drag or constrain; picking Line takes it up again), Escape again gives the cutter up and the lines stay. Enter, or picking the Part cutter again, cuts and hides those sketches: lines in one plane cut straight through from that face (open ends run on past the part); lines on several faces must close into a loop, and the cut is stretched across it. The splitter's **Draw cuts** still has its own dot-to-dot drawing (`drawcut.ts`), which draws on curved surfaces too.
 
-The line is drawn only where the part is seen (`in_3558`); the far side shows when the view is turned to it. The cut itself still goes straight through.
-
-**Round the part** (`in_3559`): when the view is turned (more than 30 degrees) while the line is drawn, each side follows the surface as seen when its second dot was put down, the line is ended on its first dot, and the cut is stretched across the line: flat where the line lies flat (within 1 mm or 0.5% of the part), else in triangles from its middle. A line drawn from one view cuts straight through as before. The AI's own, not reviewed: the 30 degrees and the flatness; no dowels on a curved cut; a part with a hole through the cut would need a second loop, which is not there.
-
-**Snapping is the sketch's** (`in_3570`), with its reach and its switch: points, corners, middles; a direction within 4 degrees (along an axis, on from the line before, parallel or square to an edge); level and upright with corners and dots; edges. What was taken is shown by the mark's shape, a letter or sign, and dashed lines. The 15 degree steps are gone.
+The AI's own, not reviewed: the above beyond the first paragraph; the cut keeps numbers, so editing a sketch afterwards does not move a cut already made; on curved faces the Part cutter cannot draw for now, which it could before.
 
 ## Rationale
 

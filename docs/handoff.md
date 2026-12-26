@@ -11472,4 +11472,12 @@ Tried the file doctor on real exports (`in_3593`); results in the roadmap. No co
 
 ## Handoff 3158 — 2026-12-26
 
-`in_3596` (`dec_sculpt`, `q_organic_shapes`): smoother strokes; `rounded` keeps unbrushed corners, so clay on a curved wall adds and scrapes only where brushed; round faces no longer mistaken for mesh faces. The brush amounts are picked by eye and untried. A cylinder wall is only read to work, not tried. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.
+`in_3600`: the Part cutter on flat faces is now the sketcher's Line tool going from face to face (`control/cutter.ts`, `dec_part_cutter`); `q_cutter_sketch` is answered and removed. Its arcs and splines are not offered yet (only Line); curved faces refuse (the old dot-to-dot cutter drew on them). The splitter's Draw cuts is unchanged. **Run:** typecheck, layers, check_i18n, check_words, check_docs. **Not run:** nothing seen in a browser; no tests.
+
+## Handoff 3159 — 2026-12-26
+
+`in_3602`: `prototypes/enhance-repeats/` rebuilt as learn, then apply, with press-to-learn (its README). Nothing in app/ changed.
+
+## Handoff 3160 — 2026-12-26
+
+`in_3603` (`dec_sculpt`, `q_organic_shapes`): smoother strokes; `rounded` keeps unbrushed corners, so clay on a curved wall adds and scrapes only where brushed; round faces no longer mistaken for mesh faces. The brush amounts are picked by eye and untried. A cylinder wall is only read to work, not tried. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.

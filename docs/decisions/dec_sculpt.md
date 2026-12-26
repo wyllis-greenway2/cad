@@ -3,7 +3,7 @@ id: dec_sculpt
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3565, in_3568, in_3577, in_3578, in_3583, in_3584, in_3590, in_3591, in_3595, in_3596
+human_input: in_3565, in_3568, in_3577, in_3578, in_3583, in_3584, in_3590, in_3591, in_3595, in_3603
 date: 2026-12-25
 depends_on:
   - dec_mesh_bodies: a sculpted body is a mesh body; a change to what mesh bodies are changes this
@@ -50,7 +50,7 @@ clay beyond the cut goes with it. A selected face only picks its body. Exact edg
 face by face before this still open as they were made. A curved edge the clay makes cannot be chamfered or filleted: the Smooth
 and Flatten brushes round or bevel it instead.
 
-**Smooth strokes (`in_3596`):** adding and removing make the triangles under the brush even first, push along normals averaged with
+**Smooth strokes (`in_3603`):** adding and removing make the triangles under the brush even first, push along normals averaged with
 their neighbours', soften each touch and polish the whole stroke when it ends. Corners never brushed are not rounded. Round
 walls are brushed like any other surface.
 

@@ -1,6 +1,5 @@
 // The pointer intents: hover, click (selecting, or drawing when a tool is armed, or finishing an operation) and the menu.
 import { carveFaces } from "../carving.ts";
-import { cutting, cutterHover, cutterClick } from "./cutter.ts";
 import { gearBodyName } from "../panels.ts";
 import { pickedScene } from "../fitview.ts";
 import { withScreen } from "./handles.ts";
@@ -454,7 +453,6 @@ const PANE_BUTTON: Record<WorldName, "X" | "Y" | "Z"> = { YZ: "X", XZ: "Y", XY: 
 const isWorldPlane = (sc: Scene, r: Ref): boolean => { const p = sc.parts[r]; return !!p && p.origin === "world" && p.kind === "plane"; };
 
 export function doHover(s: AppState, i: Extract<Intent, { type: "hover" }>, env: Env): AppState {
-  if (cutting(s)) return { ...cutterHover(s, i.x, i.y, env), hoverPoint: null, paneHover: null };
   const sc = pickedScene(s); // (what is seen: with nothing in hand, the model with its clearances)
   const pv = projector(s.cam, env.w, env.h).view(i.x, i.y);
   // a little pane of another world plane under the pointer lights up and takes the pointer: nothing else is hovered through it (`in_190`)
@@ -563,7 +561,6 @@ function trimUnder(s: AppState, sc: Scene, pv: ReturnType<ReturnType<typeof proj
  * to be moved with its drag icon (its hints are the hover's) while the first has an icon of its own; a tap anywhere then sets the point held where it is. When that finished the figure it is made and the tool stays in hand for the next (an arc goes on to its bow first; `in_2812`). The trim tool has one step: a tap is a click.
  */
 export function doTapAim(s: AppState, i: Extract<Intent, { type: "tapAim" }>, env: Env): AppState {
-  if (cutting(s)) return cutterClick(s, { type: "click", x: i.x, y: i.y, count: 1, shift: false, finger: true }, env);
   if (!s.tool) return doClick(s, { type: "click", x: i.x, y: i.y, count: 1, shift: false }, env);
   if (s.tool.kind === "construction") return doClick(s, { type: "click", x: i.x, y: i.y, count: 1, shift: false }, env); // (a tap on a curve switches it)
   if (s.tool.kind === "trim") {
@@ -832,7 +829,6 @@ function offSketchFace(s: AppState, ref: Ref | undefined, ray: { o: Vec3; d: Vec
 }
 
 export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env: Env): AppState {
-  if (cutting(s) && !s.op && !s.menu) return cutterClick(s, i, env);
   // the clearance tool: a click picks a face, again on the same place the one behind it, Shift adds or takes out; the model is not touched (`dec_clearance_tool`)
   if (s.fitting) {
     const arrow = gizmoOf(s);
