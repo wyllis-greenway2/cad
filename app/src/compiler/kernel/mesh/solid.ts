@@ -159,6 +159,7 @@ export function describe(solid: Manifold, surfaces: Surfaces): Described {
   const faces: KernelFace[] = [];
   const edgeGroup = new Map<number, { gi: number; unit: number[]; thin: boolean; soft: boolean }>(), sharp: number[] = [];
   const span = pos.length / 3;
+  const walls: { record: KernelFace; outs: Set<number> }[] = []; // (whole round walls: lit from their axis, however the triangles lie)
   const blend = new Map<number, { soft: boolean; at: { n: number[]; out: number }[] }>(); // (by corner: where clay meets, the light runs across it as across one surface)
   let at = 0;
   [...groups.values()].forEach((g, gi) => {
@@ -200,6 +201,7 @@ export function describe(solid: Manifold, surfaces: Surfaces): Described {
         else if (other.gi !== gi && (!(mine.soft || other.soft) || (!mine.thin && !other.thin && unit[0]! * other.unit[0]! + unit[1]! * other.unit[1]! + unit[2]! * other.unit[2]! < CREASE))) sharp.push(pos[3 * a]!, pos[3 * a + 1]!, pos[3 * a + 2]!, pos[3 * b]!, pos[3 * b + 1]!, pos[3 * b + 2]!);
       }
     }
+    if (g.record?.type === "cyl" && !g.record.dir) walls.push({ record: g.record, outs: new Set(triangles.subarray(start, at)) });
     if (g.record) faces.push({ ...g.record, start, count: at - start, ranges: undefined });
     else if (g.surface.kind === "tool" && isFlat && flat) faces.push({ start, count: at - start, n: flat as unknown as Vec, d });
     else faces.push({ start, count: at - start, type: "surf", surface: g.surface.kind === "mesh" ? "mesh" : "cut", lo, hi, ...(g.surface.own ? { op: g.surface.op } : {}) });
@@ -212,6 +214,14 @@ export function describe(solid: Manifold, surfaces: Surfaces): Described {
       const sum = [0, 0, 0];
       for (const o of here) if ((like.n[0]! * o.n[0]! + like.n[1]! * o.n[1]! + like.n[2]! * o.n[2]!) / (size(like) * size(o) || 1) > CREASE) for (let k = 0; k < 3; k++) sum[k]! += o.n[k]!;
       for (let k = 0; k < 3; k++) outNormal[3 * q.out + k] = sum[k]!;
+    }
+  }
+  for (const { record, outs } of walls) {
+    const { axis, center, radius, convex } = record as unknown as { axis: number; center: number[]; radius: number; convex?: boolean };
+    for (const o of outs) {
+      const n = [0, 1, 2].map((k) => (k === axis ? 0 : outPos[3 * o + k]! - center[k]!)), l = Math.hypot(n[0]!, n[1]!, n[2]!);
+      if (Math.abs(l - radius) > 0.1) continue;
+      for (let k = 0; k < 3; k++) outNormal[3 * o + k] = ((convex === false ? -1 : 1) * n[k]!) / l;
     }
   }
   const normals = new Float32Array(outNormal.length);

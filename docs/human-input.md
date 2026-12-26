@@ -15291,3 +15291,8 @@ After the clay came with a resized face (`dec_sculpt`, `q_organic_shapes`).
 Answering "Build both fixes?" (strokes that build to one even height, and light blended where added and scraped material meet; a smoothing slider was a further choice, not taken; `dec_sculpt`, `q_organic_shapes`).
 
 > Build both fixes
+
+## in_3617 — 2026-12-26 — directive
+With a screenshot of a sculpted cylinder and its project file (`dec_sculpt`, `q_organic_shapes`).
+
+> before Last version you sent still has some grey lines all surrounding where the mesh meets the cylinder, and some cylinder facets

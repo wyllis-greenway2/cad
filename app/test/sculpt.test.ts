@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { beginStroke, buffers, dab, endStroke, evenOut, sculptMesh, undoStroke, type SculptMesh } from "../src/math/sculptmesh.ts";
 import { offCarving } from "../src/compiler/kernel/mesh/carve.ts";
 import { moveClay } from "../src/math/claymove.ts";
+import { MARGIN, sheath } from "../src/math/claysheath.ts";
 import { rounded, sharpEdged } from "../src/math/rounded.ts";
 import type { KernelOp, KernelResult } from "../src/compiler/kernel/adapter.ts";
 
@@ -134,4 +135,12 @@ test("a stroke builds to one height however often it passes; the next stroke add
   const one = top();
   stroke(12);
   assert.ok(top() < 2.6 * one);
+});
+
+test("an unchanged place is taken twice the margin, so nothing of it is left in a difference", () => {
+  const before = { vertices: Float32Array.from([0, 0, 0, 10, 0, 0, 0, 10, 0]), triangles: [0, 1, 2] };
+  const after = { vertices: Float32Array.from([0, 0, 0, 10, 0, 0, 0, 10, 0, 3, 3, 0.004, 3, 3, 2]), triangles: [0, 1, 3, 1, 2, 4] };
+  const t = sheath(before, after);
+  assert.ok(Math.abs(t.scrape.to.vertices[11]! - 2 * MARGIN) < 1e-5);
+  assert.equal(t.scrape.to.vertices[14], 2);
 });
