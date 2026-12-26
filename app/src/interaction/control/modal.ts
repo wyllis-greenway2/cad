@@ -1589,6 +1589,11 @@ function fitDone(s: AppState, r: FitChange): AppState {
   return { ...next, session: r.note ? { ...session, message: r.note } : session };
 }
 export function doFit(s: AppState, op: string, name?: string): AppState {
+  if (op === "done") { // (the list's button: what is typed by the arrow is taken, then the tool is put away; a question it raises keeps it up)
+    if (!s.fitting) return s;
+    const typed = s.fitting.typed !== undefined ? fitDone(s, typedDone(sceneOf(s.session), s.fitting)) : s;
+    return typed.fitting?.ask && !s.fitting.ask ? typed : { ...typed, fitting: null, panel: null };
+  }
   return s.fitting ? fitDone(s, fitAct(sceneOf(s.session), s.fitting, op, name)) : s;
 }
 export function doFitPull(s: AppState): AppState {

@@ -15226,3 +15226,8 @@ Answering "Should I rebuild the prototype as learn, then apply?" (`dec_scan_repe
 With a screenshot of ridged brush strokes (`dec_sculpt`, `q_organic_shapes`).
 
 > It is still really rough, can we make it sculpt super smooth? Also can we make it so that it can sculpt round surfaces like the wall of a cylinder?
+
+## in_3604 — 2026-12-26 — directive
+Surface clearance: the menu has a Done (or Apply) button.
+
+> Can we give the clearance menu a done button? or apply button?

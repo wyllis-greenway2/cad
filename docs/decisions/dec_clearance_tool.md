@@ -86,6 +86,8 @@ Then (`in_3575`): cone, round and other curved faces (chamfers, fillets) can be 
 
 Then (`in_3588`): while the group drop-down is open nothing else of the menu shows. Its head is the chosen group's own row (rename, delete); the list has only the others.
 
+Then (`in_3604`): the menu has a Done button that puts it away. Done rather than Apply (the AI's choice), since each change is made as it is chosen.
+
 ## Rationale
 
 The human's words: the model stays in its "perfect size true form", and the modified surface is shown without getting in the way of working on the true one.

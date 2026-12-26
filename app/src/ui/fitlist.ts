@@ -232,5 +232,7 @@ export function fitLists(fit: FitData, h: FitListHandlers): HTMLDivElement {
     line.append(a, b);
     under.appendChild(line);
   }
+  const done = textButton("Done", { tone: "primary", click: () => h.fit("done") }); // (each change is made as it is chosen: this only puts the list away)
+  under.appendChild(done);
   return box;
 }
