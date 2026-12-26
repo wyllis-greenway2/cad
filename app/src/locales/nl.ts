@@ -164,8 +164,6 @@ export const NL: Record<string, string> = {
   "Split part": "Onderdeel splitsen",
   "drag the lines to move the cuts, then press Enter to see the pieces": "sleep de lijnen om de sneden te verplaatsen en bekijk de stukken met Enter",
   "Cut {0}": "Snijden {0}",
-  "draw on the flat faces of the part, then press Enter to cut": "teken op de vlakke vlakken van het onderdeel en snijd met Enter",
-  "draw on a flat face of the part": "teken op een vlak vlak van het onderdeel",
   "click the shared edge first, then go on round the next face": "klik eerst op de gedeelde rand en ga dan op het volgende vlak verder",
   "drag or constrain the lines; Enter cuts, Escape gives up": "sleep of beperk de lijnen; Enter snijdt, Escape stopt",
   "the loop is closed: press Enter to cut": "de lus is gesloten: snijd met Enter",
@@ -7012,4 +7010,6 @@ export const NL: Record<string, string> = {
   "See the pieces drawn apart before cutting": "De stukken uit elkaar zien voor het snijden",
   "This is how it comes apart: click a cut plane's edge to leave it out or put it back": "Zo valt het uiteen: klik op de rand van een snijvlak om het weg te laten of terug te zetten",
   "at least one cut plane stays in": "minstens één snijvlak blijft",
+  "draw on the part, then press Enter to cut": "teken op het onderdeel en druk op Enter om te snijden",
+  "click on the part": "klik op het onderdeel",
 };

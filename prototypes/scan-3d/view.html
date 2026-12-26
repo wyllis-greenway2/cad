@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scan: camera and points</title>
+<style>
+  body { margin: 0; background: #161614; color: #ecebe5; font: 14px system-ui, sans-serif; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; touch-action: none; cursor: grab; }
+  div { position: fixed; left: 12px; top: 10px; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div><span id="info"></span><br>Drag to turn, scroll or pinch to zoom.<br><label><input type="checkbox" id="path" checked> Show where the camera was</label></div>
+<script>
+"use strict";
+const DATA = /*DATA*/null;
+const canvas = document.getElementById("c"), g = canvas.getContext("2d");
+let yaw = 0.6, pitch = 0.5, zoom = 1;
+const held = new Map();
+document.getElementById("info").textContent = DATA.summary;
+document.getElementById("path").onchange = draw;
+
+function draw() {
+  const ratio = window.devicePixelRatio || 1;
+  const w = (canvas.width = innerWidth * ratio), h = (canvas.height = innerHeight * ratio);
+  const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const far = 4, k = Math.min(w, h) * 0.45 * zoom;
+  const put = (p) => {
+    const x = p[0] * cy - p[1] * sy, y = p[0] * sy + p[1] * cy;
+    const depth = y * cp - p[2] * sp, z = y * sp + p[2] * cp;
+    const s = (k * far) / Math.max(0.2, far + depth);
+    return [w / 2 + x * s, h / 2 - z * s, depth];
+  };
+  const size = 2.2 * ratio;
+  for (const [x, y, , q] of DATA.points.map((p) => [...put(p), p]).sort((a, b) => b[2] - a[2])) {
+    g.fillStyle = `rgb(${q[3]},${q[4]},${q[5]})`;
+    g.fillRect(x - size / 2, y - size / 2, size, size);
+  }
+  if (!document.getElementById("path").checked) return;
+  const cameras = DATA.cameras.map(put);
+  g.strokeStyle = "rgba(77,151,255,0.6)"; g.lineWidth = ratio; g.beginPath();
+  cameras.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+  g.stroke();
+  g.fillStyle = "#4d97ff";
+  for (const [x, y] of cameras) g.fillRect(x - 2.5 * ratio, y - 2.5 * ratio, 5 * ratio, 5 * ratio);
+}
+
+const apart = () => { const [a, b] = [...held.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+canvas.onpointerdown = (e) => { canvas.setPointerCapture(e.pointerId); held.set(e.pointerId, { x: e.clientX, y: e.clientY }); };
+canvas.onpointermove = (e) => {
+  const was = held.get(e.pointerId);
+  if (!was) return;
+  const before = held.size === 2 ? apart() : 0;
+  held.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (held.size === 2) zoom *= apart() / (before || 1);
+  else { yaw += (e.clientX - was.x) * 0.008; pitch = Math.max(-1.55, Math.min(1.55, pitch + (e.clientY - was.y) * 0.008)); }
+  draw();
+};
+canvas.onpointerup = canvas.onpointercancel = (e) => held.delete(e.pointerId);
+canvas.onwheel = (e) => { e.preventDefault(); zoom *= Math.exp(-e.deltaY * 0.001); draw(); };
+onresize = draw;
+draw();
+</script>
+</body>
+</html>

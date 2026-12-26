@@ -164,8 +164,6 @@ export const BN: Record<string, string> = {
   "Split part": "পার্ট ভাগ করুন",
   "drag the lines to move the cuts, then press Enter to see the pieces": "কাট সরাতে রেখা টানুন, তারপর টুকরো দেখতে Enter চাপুন",
   "Cut {0}": "কাটুন {0}",
-  "draw on the flat faces of the part, then press Enter to cut": "অংশের সমতল মুখে আঁকুন, তারপর কাটতে Enter চাপুন",
-  "draw on a flat face of the part": "অংশের একটি সমতল মুখে আঁকুন",
   "click the shared edge first, then go on round the next face": "আগে ভাগ করা প্রান্তে ক্লিক করুন, তারপর পরের মুখে যান",
   "drag or constrain the lines; Enter cuts, Escape gives up": "রেখা টানুন বা বেঁধে দিন; Enter কাটে, Escape বাতিল করে",
   "the loop is closed: press Enter to cut": "লুপ বন্ধ হয়েছে: কাটতে Enter চাপুন",
@@ -7012,4 +7010,6 @@ export const BN: Record<string, string> = {
   "See the pieces drawn apart before cutting": "কাটার আগে টুকরোগুলি আলাদা করে দেখুন",
   "This is how it comes apart: click a cut plane's edge to leave it out or put it back": "এভাবে আলাদা হবে: কোনো কাট তল বাদ দিতে বা ফিরিয়ে আনতে তার প্রান্তে ক্লিক করুন",
   "at least one cut plane stays in": "অন্তত একটি কাট তল থাকে",
+  "draw on the part, then press Enter to cut": "অংশে রেখা আঁকুন, তারপর কাটতে Enter চাপুন",
+  "click on the part": "অংশে ক্লিক করুন",
 };

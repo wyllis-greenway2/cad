@@ -164,8 +164,6 @@ export const IT: Record<string, string> = {
   "Split part": "Dividi pezzo",
   "drag the lines to move the cuts, then press Enter to see the pieces": "trascina le linee per spostare i tagli, poi premi Invio per vedere i pezzi",
   "Cut {0}": "Taglio {0}",
-  "draw on the flat faces of the part, then press Enter to cut": "disegna sulle facce piane del pezzo, poi premi Invio per tagliare",
-  "draw on a flat face of the part": "disegna su una faccia piana del pezzo",
   "click the shared edge first, then go on round the next face": "clicca prima sullo spigolo comune, poi prosegui sull'altra faccia",
   "drag or constrain the lines; Enter cuts, Escape gives up": "trascina o vincola le linee; Invio taglia, Esc annulla",
   "the loop is closed: press Enter to cut": "l'anello è chiuso: premi Invio per tagliare",
@@ -7012,4 +7010,6 @@ export const IT: Record<string, string> = {
   "See the pieces drawn apart before cutting": "Vedi le parti separate prima di tagliare",
   "This is how it comes apart: click a cut plane's edge to leave it out or put it back": "Ecco come si separa: clicca il bordo di un piano di taglio per escluderlo o rimetterlo",
   "at least one cut plane stays in": "almeno un piano di taglio resta",
+  "draw on the part, then press Enter to cut": "disegna sul pezzo, poi premi Invio per tagliare",
+  "click on the part": "clicca sul pezzo",
 };

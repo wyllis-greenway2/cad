@@ -164,8 +164,6 @@ export const KO: Record<string, string> = {
   "Split part": "부품 나누기",
   "drag the lines to move the cuts, then press Enter to see the pieces": "선을 끌어 자르는 위치를 옮긴 뒤 Enter로 조각을 확인하세요",
   "Cut {0}": "잘라내기 {0}",
-  "draw on the flat faces of the part, then press Enter to cut": "부품의 평평한 면에 그린 다음 Enter로 자르세요",
-  "draw on a flat face of the part": "부품의 평평한 면에 그리세요",
   "click the shared edge first, then go on round the next face": "먼저 공유 모서리를 클릭한 뒤 다음 면으로 이어 가세요",
   "drag or constrain the lines; Enter cuts, Escape gives up": "선을 끌거나 구속할 수 있습니다. Enter 자르기, Escape 취소",
   "the loop is closed: press Enter to cut": "루프가 닫혔습니다. Enter로 자르세요",
@@ -7012,4 +7010,6 @@ export const KO: Record<string, string> = {
   "See the pieces drawn apart before cutting": "자르기 전에 조각을 벌려서 보기",
   "This is how it comes apart: click a cut plane's edge to leave it out or put it back": "이렇게 나뉩니다: 절단면의 가장자리를 클릭해 빼거나 다시 넣습니다",
   "at least one cut plane stays in": "절단면은 하나 이상 남습니다",
+  "draw on the part, then press Enter to cut": "부품에 선을 그린 다음 Enter로 자릅니다",
+  "click on the part": "부품을 클릭하세요",
 };

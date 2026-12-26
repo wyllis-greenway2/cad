@@ -164,8 +164,6 @@ export const TH: Record<string, string> = {
   "Split part": "แบ่งชิ้นงาน",
   "drag the lines to move the cuts, then press Enter to see the pieces": "ลากเส้นเพื่อย้ายรอยตัด แล้วกด Enter เพื่อดูชิ้นส่วน",
   "Cut {0}": "ตัด {0}",
-  "draw on the flat faces of the part, then press Enter to cut": "วาดบนหน้าเรียบของชิ้นงาน แล้วกด Enter เพื่อตัด",
-  "draw on a flat face of the part": "วาดบนหน้าเรียบของชิ้นงาน",
   "click the shared edge first, then go on round the next face": "คลิกขอบร่วมก่อน แล้ววาดต่อบนหน้าถัดไป",
   "drag or constrain the lines; Enter cuts, Escape gives up": "ลากหรือกำหนดเงื่อนไขเส้นได้ กด Enter เพื่อตัด หรือ Escape เพื่อเลิก",
   "the loop is closed: press Enter to cut": "ลูปปิดแล้ว กด Enter เพื่อตัด",
@@ -7012,4 +7010,6 @@ export const TH: Record<string, string> = {
   "See the pieces drawn apart before cutting": "ดูชิ้นส่วนแยกออกก่อนตัด",
   "This is how it comes apart: click a cut plane's edge to leave it out or put it back": "จะแยกออกแบบนี้: คลิกขอบระนาบตัดเพื่อเอาออกหรือใส่กลับ",
   "at least one cut plane stays in": "ต้องเหลือระนาบตัดอย่างน้อยหนึ่ง",
+  "draw on the part, then press Enter to cut": "วาดบนชิ้นงาน แล้วกด Enter เพื่อตัด",
+  "click on the part": "คลิกบนชิ้นงาน",
 };

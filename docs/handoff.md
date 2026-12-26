@@ -11733,4 +11733,25 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 
 ## Handoff 3222 — 2026-12-26
 
-`in_3636` ("Fix all silent ones"): items 1 to 8 of `docs/naming_field_test.md` mended or now said; the list per item and what is left are under "After the mends" there. New: a cut that takes nothing, a seam-only round, a later join of a pulled face show "?"; History number edits carry sketches on moved faces (`interaction/editcarry.ts`); a body's volume is measured once for the checks after a cut (60 holes: speed as before). Behaviour added by AI, not reviewed (`dec_keep_unsure_choice`, `dec_sketch_on_face_follows_body`). **Run (the owner allowed it):** naming stress seeds 1-500 on the merged tree against the main line (no silent wrong either; same counts but 5 more hollow judgements); related test files, 1112 of 1137 pass, the same 25 fail on the main line without the mends (pinned in the roadmap); typecheck, check_i18n, check_words, check_docs; browser replays of items 1, 6, 8 before the merge. **Not run:** full `npm test`/`check`; delete or reorder of carried sketches is not tested.
+`in_3670`: the Part cutter draws over curved and mesh surfaces (`cutmesh.ts`, `onSurface` and `surfaceSeam` in `cutter.ts`). **Run:** typecheck, check_docs, check_i18n, check_words. **Not run:** no tests; nothing tried in a browser, on a cylinder or a mesh.
+
+## Handoff 3223 — 2026-12-26
+
+`in_3671`: Scan 2 and the frame saving also work in the `BUILD=1` preview (`SCAN_TRIAL`, set by `tools/preview.sh`; other builds are as before). Languages are loaded one at a time (`shared/i18n.ts`); the dev server is slow for its many unpacked files. Run: `typecheck`, a compile of `vite.config.ts`, `check_docs`. Not run or opened.
+
+
+## Handoff 3224 — 2026-12-26
+
+`in_3672`: in the exploded view the outlines of touching pieces stayed behind as grey lines (`splitSegments` gave an edge with both ends shared to no body). Each body with that triangle side now takes it. **Run:** typecheck, check_docs. **Not run:** not seen in a browser.
+
+## Handoff 3225 — 2026-12-26
+
+`in_3673`: `prototypes/scan-3d` (`run.sh`): camera positions and points from the newest scan with `pycolmap`, and a turnable view. The ready-made package has GPL parts: recorded in `docs/licenses.md` as trial only. **Not run.** Next: the owner runs it and reports the summary line; then a shape from the object's outlines. Run: syntax checks, `check_docs`.
+
+## Handoff 3226 — 2026-12-26
+
+`in_3674` (`dec_sculpt`): folded triangles and a broken-up cylinder. `evenOut` flips as it cuts and curves new points with the kernel's normals; `unfold` runs at the end of add, remove and smooth strokes. A sculpture already saved keeps its mesh until brushed. Seen only in scratch replays (the cylinder is a made-up one). **Run:** typecheck, check_layers, check_i18n, check_words, check_docs. **Not run:** no tests, no page check.
+
+## Handoff 3227 — 2026-12-26
+
+`in_3636` ("Fix all silent ones"): items 1 to 8 of `docs/naming_field_test.md` mended or now said; the list per item and what is left are under "After the mends" there. New: a cut that takes nothing, a seam-only round, a later join of a pulled face show "?"; History number edits carry sketches on moved faces (`interaction/editcarry.ts`); a body's volume is measured once for the checks after a cut (60 holes: speed as before). Behaviour added by AI, not reviewed (`dec_keep_unsure_choice`, `dec_sketch_on_face_follows_body`). **Run (the owner allowed it):** naming stress seeds 1-500 on the merged tree against the main line (no silent wrong either; same counts but 5 more hollow judgements); related test files, 1112 of 1137 pass, the same 25 fail on the main line without the mends (pinned in the roadmap); typecheck, check_i18n, check_words, check_docs; browser replays of items 1, 6, 8 before the merge. **Not run:** full `npm test`/`check`; delete or reorder of carried sketches is not tested. the merge. Items 9 to 12 not worked on.

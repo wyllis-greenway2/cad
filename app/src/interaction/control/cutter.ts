@@ -14,6 +14,7 @@ import { projector } from "../camera.ts";
 import { settings } from "../../shared/settings.ts";
 import { EXPLODE_ID, goingBack } from "./assembly.ts";
 import { candidatesAt } from "../picking.ts";
+import { surfaceHit, normalAt, surfacePath, thinned, type Mesh, type Spot } from "../cutmesh.ts";
 import { planeOf } from "../objects.ts";
 import { spanLoop, hullCut, merged, onSheet, runsTo, toSide, trimmed, across as acrossBox, planeThrough, folded, roundBox, boxFaces } from "../cutsurface.ts";
 import { scene as sceneOf, run, clearSelection } from "../session.ts";
@@ -25,8 +26,8 @@ import type { Ref } from "../../shared/ref.ts";
 import { isCutSketch, CUT_SKETCH } from "../../operation/sketchnames.ts";
 
 const SAY = {
-  start: "draw on the flat faces of the part, then press Enter to cut",
-  face: "draw on a flat face of the part",
+  start: "draw on the part, then press Enter to cut",
+  face: "click on the part",
   edge: "click the shared edge first, then go on round the next face",
   pick: "select the body to split",
   made: "drag the lines to move the cuts, then press Enter to see the pieces",
@@ -46,6 +47,17 @@ const drawn = (sc: Scene, refs: readonly Ref[]): Line[] => refs.flatMap((r) => {
 function pointsOf(sc: Scene, l: Line): Vec3[] | null {
   const get = lookup(sc);
   return curvePoints(get, l) ?? segmentOf(get, l.ref);
+}
+
+const meshOf = (s: AppState): Mesh | null => s.session.outcome.kernel?.mesh ?? null;
+/** The way a line goes over a surface, or null for a line on a flat face; one whose dots were moved off its way goes straight. */
+export function surfaceRun(sc: Scene, l: Line): { pts: Vec3[]; normals: Vec3[] } | null {
+  const way = l.plane ? (sc.parts[l.plane] as Plane | undefined)?.surface : undefined, ends = way && pointsOf(sc, l);
+  if (!way || !ends) return null;
+  const a = ends[0]!, b = ends[ends.length - 1]!, path = way.path, first = path[0]!, last = path[path.length - 1]!;
+  if (dist(a, first) < 0.01 && dist(b, last) < 0.01) return { pts: [a, ...path.slice(1, -1), b], normals: way.normals };
+  if (dist(a, last) < 0.01 && dist(b, first) < 0.01) return { pts: [a, ...path.slice(1, -1).reverse(), b], normals: [...way.normals].reverse() };
+  return { pts: [a, b], normals: [way.normals[0]!, way.normals[way.normals.length - 1]!] };
 }
 
 /** The last line and all that join on to it end to end: their points in order, and which of the runs they are. Lines drawn and left apart from them are not of the cut. */
@@ -83,7 +95,8 @@ const MEET = 0.01;
 export function planCut(s: AppState): Plan | string {
   const off = new Set(s.partCut?.off ?? []), sc = sceneOf(s.session), all = drawn(sc, s.partCut?.lines ?? []).filter((l) => !off.has(l.ref)); // (a plane left out takes no part)
   if (!all.length) return SAY.none;
-  const every = all.map((l) => pointsOf(sc, l));
+  const over = all.map((l) => surfaceRun(sc, l));
+  const every = all.map((l, k) => over[k]?.pts ?? pointsOf(sc, l));
   if (every.some((r) => !r)) return SAY.join;
   const planes = all.map((l) => (l.plane ? (sc.parts[l.plane] as Plane | undefined) : undefined));
   if (planes.some((p) => !p)) return SAY.join;
@@ -94,7 +107,7 @@ export function planCut(s: AppState): Plan | string {
   if (!body?.id) return SAY.face;
   const low = body.bbox!.min, high = body.bbox!.max, near = (p: Vec3): Vec3 => [p[0] - low[0]!, p[1] - low[1]!, p[2] - low[2]!];
   const across = Math.hypot(...[0, 1, 2].map((a) => high[a]! - low[a]!)), margin = Math.max(2, across * 0.08);
-  const plan: Plan = { strokes: [], body: body.id, sheets: [], seams: [], into: scale(normalOfPlane(planes[0]!), -1) };
+  const plan: Plan = { strokes: [], body: body.id, sheets: [], seams: [], into: scale(over[0]?.normals[0] ?? normalOfPlane(planes[0]!), -1) };
   const ends = (k: number): Vec3[] => [every[k]![0]!, every[k]![every[k]!.length - 1]!];
   const touch = (a: number, b: number): boolean => ends(a).some((p) => ends(b).some((q) => same(p, q)));
   const box = { low: low as unknown as Vec3, high: high as unknown as Vec3 };
@@ -109,7 +122,12 @@ export function planCut(s: AppState): Plan | string {
     seams.push(used);
   }
   // each line as it is drawn, taken through the part: what another cut's end can stand on
-  const drawnSheets = seams.map((used) => used.flatMap((k) => {
+  const drawnSheets = seams.map((used) => used.flatMap((k): Vec3[][] => {
+    const way = over[k];
+    if (way) return way.pts.slice(1).flatMap((q, i) => { // (over a surface: the strip through it, in triangles)
+      const p = way.pts[i]!, n = way.normals[i]!, m = way.normals[i + 1]!, a = add(p, scale(n, margin)), b = add(q, scale(m, margin)), c = add(q, scale(m, -across)), e = add(p, scale(n, -across));
+      return [[a, b, c], [a, c, e]];
+    });
     const into1 = scale(normalOfPlane(planes[k]!), -1), deep = [0, 1, 2].reduce((v, a) => v + Math.abs(into1[a]!) * (high[a]! - low[a]!), 0), line = every[k]!;
     return line.slice(1).map((q, i): Vec3[] => [add(line[i]!, scale(into1, -margin)), add(q, scale(into1, -margin)), add(q, scale(into1, deep + margin)), add(line[i]!, scale(into1, deep + margin))]);
   }));
@@ -150,6 +168,14 @@ export function planCut(s: AppState): Plan | string {
     const flat = flats.every((f) => Math.abs(dot(f.n, out)) > 1 - 1e-6 && Math.abs(dot(sub(f.at, on[0]!.at), out)) < 1e-4);
     const branched = used.some((k) => ends(k).some((p) => used.filter((j) => ends(j).some((q) => same(p, q))).length > 2));
     const sheet = (pts: readonly Vec3[]): void => { plan.sheets.push([...pts]); };
+    if (used.some((k) => over[k])) {
+      const done = surfaceSeam(s, used, every as Vec3[][], over, on, { box: wide, margin });
+      if (typeof done === "string") return done;
+      done.sheets.forEach(sheet);
+      plan.strokes.push({ d: scale(done.out, -1), p: done.pts.map(near), faces: done.faces.map((f) => f.map(near)) });
+      close(done.rim);
+      continue;
+    }
     if (branched && !flat) {
       // more than one ring: the flat faces that join all the points
       const faces = hullCut(used.flatMap((k) => every[k]!), used.map((k) => every[k]![Math.floor((every[k]!.length - 1) / 2)]!).map((p, n) => (every[used[n]!]!.length === 2 ? scale(add(p, every[used[n]!]![1]!), 0.5) : p)), flats);
@@ -230,6 +256,37 @@ export function planCut(s: AppState): Plan | string {
   }
   return plan;
 }
+
+/**
+ * A seam with a line over a surface: all in one plane, that plane whole; else the loop through its points, completed over the surface from the last to the first, spanned by triangles and stood out past the surface.
+ */
+function surfaceSeam(s: AppState, used: number[], every: Vec3[][], over: ({ pts: Vec3[]; normals: Vec3[] } | null)[], on: Plane[], fit: { box: { low: Vec3; high: Vec3 }; margin: number }): { pts: Vec3[]; faces: Vec3[][]; sheets: Vec3[][]; rim: Vec3[][]; out: Vec3 } | string {
+  if (used.some((k) => ends2(every[k]!).some((p) => used.filter((j) => ends2(every[j]!).some((q) => same(p, q))).length > 2))) return SAY.join;
+  const known: Spot[] = used.flatMap((k) => every[k]!.map((at, i) => ({ at, n: over[k]?.normals[i] ?? normalOfPlane(on[used.indexOf(k)]!) })));
+  const normal = (p: Vec3): Vec3 => known.reduce((best, x) => (dist(x.at, p) < dist(best.at, p) ? x : best)).n;
+  let pts = chain(used.map((k) => every[k]!)).pts;
+  const closed = pts.length > 2 && same(pts[0]!, pts[pts.length - 1]!);
+  if (closed) pts = pts.slice(0, -1);
+  const out = normal(pts[0]!), one = planeThrough(pts) ?? (pts.length === 2 ? { at: pts[0]!, n: normalOfPlane(on[0]!) } : null);
+  if (one) {
+    const face = acrossBox(one.at, one.n, fit.box);
+    return { pts, faces: [face], sheets: [face], rim: [], out };
+  }
+  if (!closed) {
+    const mesh = meshOf(s), a = pts[pts.length - 1]!, b = pts[0]!, way = mesh && surfacePath(mesh, { at: a, n: normal(a) }, { at: b, n: normal(b) });
+    if (way) {
+      for (const at of way.slice(1, -1)) known.push({ at, n: normalAt(mesh!, at) ?? normal(at) });
+      pts = [...pts, ...way.slice(1, -1)];
+    }
+  }
+  // (the triangles over a loop are worked out from every three of its points: kept to a number that is quick)
+  for (let off = 0.1; pts.length > 48; off *= 2) pts = thinned([...pts, pts[0]!], off).slice(0, -1);
+  const lift = pts.map((p) => add(p, scale(normal(p), fit.margin))); // (out past the surface, further than the straight pieces cut under it)
+  const spanned = spanLoop(pts, []);
+  const rim = pts.flatMap((p, k): Vec3[][] => { const m = (k + 1) % pts.length; return [[p, pts[m]!, lift[m]!], [p, lift[m]!, lift[k]!]]; }).filter((t) => Math.hypot(...cross(sub(t[1]!, t[0]!), sub(t[2]!, t[0]!))) > 1e-3);
+  return { pts, faces: [...spanned, ...rim], sheets: merged(spanned), rim, out };
+}
+const ends2 = (r: Vec3[]): Vec3[] => [r[0]!, r[r.length - 1]!];
 
 /** The cut planes to show: those that cut, and those left out (`off`), each where it would stand by itself. */
 export function cutPlanes(s: AppState): (Seam & { off: boolean })[] {
@@ -353,6 +410,48 @@ function onFace(s: AppState, x: number, y: number, env: Env, click: boolean): Ap
   return { ...bare, session, partCut: { ...bare.partCut!, preset: !own && !!last }, tool: { ...bare.tool!, plane: made.plane, ...(own ? {} : { points: last ? [last] : [], cursor: last }) } };
 }
 
+/** How near the pointer is to a dot of the cut to take it, in pixels. */
+const SNAP = 10;
+/**
+ * A click or a move of the pen over a surface with no flat plane: the point is put on the surface, and a second one makes the line between them, which goes over the surface. Null where the flat faces' way takes it.
+ */
+function onSurface(s: AppState, x: number, y: number, env: Env, click: boolean): AppState | null {
+  const mesh = meshOf(s), cut = s.partCut!;
+  if (!mesh) return null;
+  const sc = sceneOf(s.session), view = projector(s.cam, env.w, env.h), ray = view.ray(x, y);
+  let hit = surfaceHit(mesh, ray.o, ray.d);
+  const own = cut.preset ? undefined : s.tool!.points[0], last = cut.surf ? undefined : own ?? penAt(sc, cut) ?? undefined;
+  const lines = drawn(sc, cut.lines);
+  for (const p of lines.flatMap((l) => pointsOf(sc, l) ?? []).concat(cut.surf ? [cut.surf.at] : [])) { // (a dot of the cut under the pointer is that dot)
+    const [px, py] = view.project(p), n = Math.hypot(px - x, py - y) < SNAP ? normalAt(mesh, p) : null;
+    if (n) { hit = { at: p, n }; break; }
+  }
+  const curved = cut.from < cut.lines.length && !!surfaceRun(sc, lines[lines.length - 1]!);
+  const flatHere = !cut.surf && ((!!last && !!faceUnder(s, x, y, env, last)) || (!(last && curved) && !!faceUnder(s, x, y, env, null)));
+  if (!hit || flatHere) return cut.surf ? { ...s, partCut: { ...cut, way: null } } : null;
+  const from: Spot | null = cut.surf ?? (last ? { at: last, n: normalAt(mesh, last) ?? hit.n } : null);
+  const way = from && surfacePath(mesh, from, hit);
+  const bare: AppState = { ...s, sketchOn: null, sketchBack: null, tool: { ...s.tool!, points: [], plane: null, cursor: null }, session: clearSelection(s.session) };
+  if (!click) return { ...bare, partCut: { ...cut, preset: false, way } };
+  if (!from) return { ...bare, partCut: { ...cut, preset: false, surf: hit, way: null } };
+  if (!way) return say(s, SAY.join);
+  // the line: straight between its ends, on a plane that holds both and the way out between them, which keeps the way over the surface
+  const u = normalize(sub(hit.at, from.at)), lean = add(from.n, hit.n), flat = sub(lean, scale(u, dot(lean, u)));
+  const v = normalize(Math.hypot(...flat) > 1e-6 ? flat : cross(u, Math.abs(u[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0]));
+  const body = Object.values(sc.parts).find((p) => p.kind === "body" && p.bbox && [from.at, hit!.at].every((q) => [0, 1, 2].every((i) => q[i]! >= p.bbox!.min[i]! - 0.05 && q[i]! <= p.bbox!.max[i]! + 0.05)));
+  const plane = drawnRef(nextId(sc, "p"));
+  let session = run({ ...s.session, cutSketch: cut.id }, { type: "addPart", part: { ref: plane, kind: "plane", origin: "drawn", plane: null, movable: false, at: from.at, u, v, surface: { path: way, normals: way.map((p) => normalAt(mesh, p) ?? from.n) }, ...(body?.kind === "body" && body.id ? { body: body.id } : {}) } });
+  if (session.message) return say(s, session.message);
+  const before = sceneOf(session), fin = finish(before, { ...armTool("line"), plane, points: [from.at, hit.at], cursor: hit.at });
+  if (!fin) return say(s, SAY.join);
+  session = run(session, fin.command);
+  const made = Object.values(sceneOf(session).parts).filter((p) => p.kind === "line" && p.origin === "drawn" && !p.derived && !(p.ref in before.parts)).map((p) => p.ref);
+  return { ...bare, session: { ...clearSelection(session), message: null }, tool: armTool("line"), partCut: { ...cut, preset: false, surf: null, way: null, lines: [...cut.lines, ...made] } };
+}
+
+/** Whether the pen is over the part. */
+const pointed = (s: AppState, x: number, y: number, env: Env): boolean => { const mesh = meshOf(s), ray = projector(s.cam, env.w, env.h).ray(x, y); return !!faceUnder(s, x, y, env, null) || (!!mesh && !!surfaceHit(mesh, ray.o, ray.d)); };
+
 /** Each thing done while the Part cutter is up: the sketcher does it, with the Line tool put on the right face and kept in hand. */
 export function cutting(s: AppState, i: Intent, env: Env, inner: (s: AppState, i: Intent, env: Env) => AppState): AppState {
   const out = step(s, i, env, inner), id = out.partCut?.id;
@@ -372,13 +471,13 @@ function step(s: AppState, i: Intent, env: Env, inner: (s: AppState, i: Intent, 
   if (i.type === "runAction" && i.id === "cutter:drop") return { ...s, partCut: null, tool: null, session: { ...(s.partCut.editing ?? s.session), message: null } };
   if (i.type === "runAction" && i.id.startsWith("cutter:max:")) return remade(s, i.id.slice(11));
   if (i.type === "click" && !s.menu && s.partCut.mark) { const [x, y] = projector(s.cam, env.w, env.h).project(s.partCut.mark); if (Math.hypot(x - i.x, y - i.y) < MARK) return cutterEnter(s); }
-  if (i.type === "hover") s = { ...s, partCut: { ...s.partCut!, mark: markAt(s, i.x, i.y, env), over: !s.tool || (!s.tool.points.length && !faceUnder(s, i.x, i.y, env, null)) ? planeAt(s, i.x, i.y, env)?.key ?? null : null } };
+  if (i.type === "hover") s = { ...s, partCut: { ...s.partCut!, mark: markAt(s, i.x, i.y, env), over: !s.tool || (!s.tool.points.length && !pointed(s, i.x, i.y, env)) ? planeAt(s, i.x, i.y, env)?.key ?? null : null } };
   const picked = s.partCut!.picked ? cutPlanes(s).find((x) => x.key === s.partCut!.picked) : undefined;
   if (i.type === "delete" && picked) return { ...s, session: run(clearSelection(s.session), { type: "deleteParts", refs: picked.lines }), partCut: { ...s.partCut!, lines: s.partCut!.lines.filter((l) => !picked.lines.includes(l)), off: (s.partCut!.off ?? []).filter((l) => !picked.lines.includes(l)), picked: null, over: null, mark: null, from: 0, preset: false }, tool: armTool("line") };
   if (i.type === "escape" && !s.menu && picked) return { ...s, partCut: { ...s.partCut!, picked: null } };
   if (i.type === "click" && !s.menu) {
     // (with a line half drawn, or the pen over the part, a click is for drawing)
-    const free = !s.tool || (!s.tool.points.length && !faceUnder(s, i.x, i.y, env, null));
+    const free = !s.tool || (!s.tool.points.length && !s.partCut!.surf && !pointed(s, i.x, i.y, env));
     const seam = free ? planeAt(s, i.x, i.y, env) : null;
     if (seam) return { ...s, partCut: { ...s.partCut!, picked: s.partCut!.picked === seam.key ? null : seam.key } };
     if (s.partCut!.picked) s = { ...s, partCut: { ...s.partCut!, picked: null } };
@@ -390,7 +489,12 @@ function step(s: AppState, i: Intent, env: Env, inner: (s: AppState, i: Intent, 
     // once: the pen is put down, and the lines can be taken hold of; again: the cutter is given up (the lines stay, a sketch)
     return tool && drawn(sceneOf(at.session), at.partCut!.lines).length ? say({ ...at, tool: null }, SAY.held) : { ...at, partCut: null, tool: null, session: { ...(at.partCut!.editing ?? at.session), message: null } };
   }
+  // a point waiting on a surface is given up first
+  if (s.partCut!.surf && (i.type === "escape" || i.type === "undo")) return { ...s, partCut: { ...s.partCut!, surf: null, way: null } };
   if (tool && (i.type === "hover" || i.type === "click") && !at.menu) {
+    const over = onSurface(at, i.x, i.y, env, i.type === "click");
+    if (over) return over;
+    if (at.partCut!.way) at = { ...at, partCut: { ...at.partCut!, way: null } };
     at = onFace(at, i.x, i.y, env, i.type === "click");
     if (i.type === "click" && !at.tool!.points.length && !faceUnder(at, i.x, i.y, env, null)) return say(at, SAY.face);
     if (i.type === "click" && !at.tool!.points.length && penAt(sceneOf(at.session), at.partCut!)) return say(at, SAY.edge);

@@ -15554,3 +15554,30 @@ Where the video trial is opened from (`q_photo_to_cad`); sent with a phone scree
 (With two screenshots of a sculpted face squeezed after the face beside it was pushed in, and the saved model.)
 
 > Also pulling or pushing the face no longer cuts the sculpt, instead it seems to stretch and push it, I think it should default to cut, but also ask the customer with a little button at the bottom that can toggle from cut to stretch. I think however for reducing the radius of a cylinder it needs to default to stretch because I am not sure what else it can do there. Also how does mesh coarseness work? is it relative? What if the part is in mm or inches? what if it is a huge part or small part? Also I think it should have a few coarser settings then it has now, and it should default to what is now called coarse.
+
+## in_3670 — 2026-12-26 — directive
+(Drawing over surfaces with no flat plane. The second quote answers whether to start with the Part cutter, curved sketching left for later.)
+
+> Okay can we make it so that we can draw on curved surfaces like cylinders? and what about drawing across mesh surfaces like an STL or a part made with the sculpt tool?
+
+> Start the Part cutter
+
+## in_3671 — 2026-12-26 — directive
+The video trial has to work in the built copy the owner uses on the phone (`q_photo_to_cad`).
+
+> Do we need BUILD=1 in order to load quickly on phones? I think otherwise it loads in the entire language pacakges every time etc?
+
+## in_3672 — 2026-12-26 — directive
+(A fault in the exploded view, sent with a screenshot and a model: a block cut into many pieces.)
+
+> If the cut is hidden affter application, then what are all these grey lines I see when I explode the blocks again later with the view settings?
+
+## in_3673 — 2026-12-26 — approval
+Answering "Should I build the 3D step to run on your computer?" (`q_photo_to_cad`).
+
+> Build the 3D step
+
+## in_3674 — 2026-12-26 — directive
+(With screenshots of a folded-in triangle and of a cylinder's surface broken up in Sculpt, and the saved model.)
+
+> Also it is pretty good, but occasionally I get a weird pulled in inverted triangle hole or something like that, see this one. Also when you go into sculpt mode on a cylinder it seems to breakup the cylinder surface really oddly.

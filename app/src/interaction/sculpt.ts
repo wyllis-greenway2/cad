@@ -87,10 +87,13 @@ export function sculpting(s: Scene, answer: Answer | null | undefined, target: T
   const all = answer.mesh, mine = facesOf(answer, index);
   // (a mesh body keeps its new mesh; an exact one keeps what it was and what it became)
   const isMesh = mine.length > 0 && mine.every((f) => f.surface === "mesh" || f.surface === "cut"); // (a round exact face has a `surface` too: the kind of it)
-  const mesh: SculptMesh = sculptMesh(all.vertices, trianglesOf(all, mine));
+  const list = trianglesOf(all, mine);
+  const mesh: SculptMesh = sculptMesh(all.vertices, list);
   if (!mesh.live) return null;
   const box = [0, 1, 2].map((k) => { let lo = Infinity, hi = -Infinity; for (let i = k; i < mesh.P.length; i += 3) { lo = Math.min(lo, mesh.P[i]!); hi = Math.max(hi, mesh.P[i]!); } return hi - lo; });
-  evenOut(mesh, Math.max(0.5, Math.max(...box) / 24));
+  // (the exact surface's own normals, so that a round wall stays round as it is cut finer; not where a triangle was dropped as it was read, which puts them out of step)
+  const normals = mesh.live * 3 === list.length ? list.flatMap((i) => [all.normals[3 * i]!, all.normals[3 * i + 1]!, all.normals[3 * i + 2]!]) : undefined;
+  evenOut(mesh, Math.max(0.5, Math.max(...box) / 24), undefined, normals);
   const start = buffers(mesh);
 
   const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];

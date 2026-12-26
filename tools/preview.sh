@@ -49,6 +49,7 @@ cd "$dir"
 npm install --no-audit --no-fund
 # BUILD=1: serve a built copy (far fewer, smaller files: much quicker to load on a phone). It does not reload by itself: run again after a pull.
 if [ -n "${BUILD:-}" ] && [ "$arg" = "app" ]; then
+  export SCAN_TRIAL=1  # the video trial (Scan 2) is in this copy too
   npm run build
   if [ -n "${LAN:-}" ]; then echo "On your phone (same Wi-Fi) open:  http://$(hostname -I 2>/dev/null | awk '{print $1}'):5173${open_path}"; exec npx vite preview --host --port 5173 --strictPort; fi
   exec npx vite preview --open "$open_path" --port 5173 --strictPort

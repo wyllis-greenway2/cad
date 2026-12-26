@@ -164,8 +164,6 @@ export const HI: Record<string, string> = {
   "Split part": "पार्ट बाँटें",
   "drag the lines to move the cuts, then press Enter to see the pieces": "कट खिसकाने के लिए रेखाएँ खींचें, फिर टुकड़े देखने के लिए Enter दबाएँ",
   "Cut {0}": "कट {0}",
-  "draw on the flat faces of the part, then press Enter to cut": "पार्ट के समतल फलकों पर खींचें, फिर काटने के लिए Enter दबाएँ",
-  "draw on a flat face of the part": "पार्ट के किसी समतल फलक पर खींचें",
   "click the shared edge first, then go on round the next face": "पहले साझा किनारे पर क्लिक करें, फिर अगले फलक पर जाएँ",
   "drag or constrain the lines; Enter cuts, Escape gives up": "रेखाएँ खींचकर बदलें या बाँधें; Enter काटता है, Escape छोड़ता है",
   "the loop is closed: press Enter to cut": "लूप बंद है: काटने के लिए Enter दबाएँ",
@@ -7012,4 +7010,6 @@ export const HI: Record<string, string> = {
   "See the pieces drawn apart before cutting": "काटने से पहले टुकड़े अलग करके देखें",
   "This is how it comes apart: click a cut plane's edge to leave it out or put it back": "यह ऐसे अलग होगा: किसी कट तल को हटाने या वापस रखने के लिए उसके किनारे पर क्लिक करें",
   "at least one cut plane stays in": "कम से कम एक कट तल रहता है",
+  "draw on the part, then press Enter to cut": "पुर्ज़े पर रेखा खींचें, फिर काटने के लिए Enter दबाएँ",
+  "click on the part": "पुर्ज़े पर क्लिक करें",
 };

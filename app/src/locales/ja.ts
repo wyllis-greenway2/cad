@@ -164,8 +164,6 @@ export const JA: Record<string, string> = {
   "Split part": "部品を分割",
   "drag the lines to move the cuts, then press Enter to see the pieces": "線をドラッグして切断位置を動かし、Enter で分割後を確認します",
   "Cut {0}": "カット {0}",
-  "draw on the flat faces of the part, then press Enter to cut": "部品の平らな面に描き、Enter で切断します",
-  "draw on a flat face of the part": "部品の平らな面に描いてください",
   "click the shared edge first, then go on round the next face": "先に共有の辺をクリックしてから、次の面へ進んでください",
   "drag or constrain the lines; Enter cuts, Escape gives up": "線はドラッグや拘束ができます。Enter で切断、Escape で中止",
   "the loop is closed: press Enter to cut": "ループが閉じました。Enter で切断します",
@@ -7012,4 +7010,6 @@ export const JA: Record<string, string> = {
   "See the pieces drawn apart before cutting": "切断前に分割した状態を見る",
   "This is how it comes apart: click a cut plane's edge to leave it out or put it back": "このように分かれます：切断面の縁をクリックすると外す・戻すができます",
   "at least one cut plane stays in": "切断面は1つ以上残します",
+  "draw on the part, then press Enter to cut": "部品に線を描き、Enterでカット",
+  "click on the part": "部品をクリックしてください",
 };
