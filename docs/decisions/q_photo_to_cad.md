@@ -110,3 +110,4 @@ Best effort on anything; ask for the best: a hard flat table, full loops at two 
 hundred or two sharp, well-spread frames and sends those; the server builds the model, as `dec_routes_server_side` does for routes. The
 phone keeps the video, so the server can ask for more. Ambient light turned a few times is weak for fine relief.
 
+The whole pipeline, written up (`in_3633`; the AI's plan, unreviewed): `docs/scan_pipeline_plan.md`.
