@@ -14992,3 +14992,92 @@ Answering "Should I merge it into `claude/exciting-ptolemy-rdfums`?" (the mesh b
 > Fix all four
 
 Asked whether the naming stress test and the test files of the changed areas may be run (not the full suite), the owner chose: "Yes, run them (Recommended)".
+
+## in_3557 — 2026-12-25 — approval
+
+Answering "Should I leave the size alone until you have tested it on a real phone?" (the app's download size), by choosing the offered answer.
+
+> Leave size alone
+
+## in_3558 — 2026-12-25 — question
+(about the Part cutter's line)
+
+> why is it still drawing through to the other side of the part?
+
+## in_3559 — 2026-12-25 — approval
+Answering "Should I build cutting along a line drawn all the way round the part?" (asked after "can we just have it cut to whatever profile you draw across the surface?").
+
+> Build the all-round cut
+
+## in_3560 — 2026-12-25 — preference
+Sent with a picture of a carved square panel.
+
+> Okay how do I try the pattern and symmetry tools etc? See I would expect that it could pick up a repeating pattern of square flowers here, and that there is symmetry in the floral pattern etc. Ideally it could get real useful patterns out of here like a perfect square flower pattern I could use to cut replicas, or the real floral shape enclosed as a profile of a perfect floral shape. How can we solve problems like this? maybe it would have a knob similar to the clean knob on parts that tries to imagine what perfect things exist in the noise? for example here it has a pattern repeating many many times across the part, maybe it could sample different pieces of many of them to assemble a more complete whole? What are some realistic ways we could extract information out of an image like this such that a person might be able to actually replicate the part that is shown in the image?
+
+## in_3561 — 2026-12-25 — preference
+
+> okay that looks really good for the flower, the scroll work is less so because it only seems to be a mirror on the central axis and so there would only be one duplicate example and only in mirror, but still maybe that is useful? I think four quarter averaging it just made more noise, so it would be important to recognize when our methods are making it worse not better. How can we know when to apply the right methods? is there some max fitting algorithm to see where the edges or map best align and if not dont infer at all?
+
+## in_3562 — 2026-12-25 — directive
+After trying mesh bodies and Carve face on `claude/exciting-ptolemy-rdfums` (`q_organic_shapes`, `dec_mesh_bodies`).
+
+> wow it looks fantastic! thank you. Okay can we make some sculpting tools, like blender tools like airbrush add and subtract? like would it be possible to add sculpting tools? But before we do, maybe we need the ability to break surfaces into mesh sheets and subdivide into finer or coarser parts?
+
+## in_3563 — 2026-12-25 — directive
+Answering "Should I build that brush prototype?" (a throwaway ball with add, subtract, smooth and refine; `q_organic_shapes`).
+
+> Build brush prototype
+
+## in_3564 — 2026-12-25 — approval
+After trying `prototypes/sculpt-brush`, answering an explanation of sculpting in the app: a brush touching a face turns it into fine triangles with no separate step; the whole-body version first, the single-face version after (`q_organic_shapes`).
+
+> oh wow yes that is perfect! Amazing
+
+## in_3565 — 2026-12-25 — approval
+Answering the AI's four rules for how fine a sculpt brush makes the triangles (edge follows the brush size; a floor of about 0.2 mm; only curves get fine; a cap of 500,000 with a meter) (`q_organic_shapes`, `dec_sculpt`).
+
+> yes, build sculpting into the app with those rules
+
+## in_3566 — 2026-12-25 — approval
+Answering "Should I merge it into `claude/exciting-ptolemy-rdfums`?" (sculpting, `dec_sculpt`, `q_organic_shapes`; it had not been run).
+
+> Excellent thank you. Can you please merge into claude/exciting-ptolemy-rdfums
+
+## in_3567 — 2026-12-25 — approval
+Answering "Should I build repeat combining with this check built in?" (`dec_scan_repeat`).
+
+> Build it
+
+## in_3568 — 2026-12-26 — directive
+After trying Sculpt (`dec_sculpt`, `q_organic_shapes`).
+
+> okay why does it look like it is in an entire different context or worldview? that seem like a lot of double code. Cant we just reuse the app interface we already have? Also it seems like when I sculpt one face of a block, it turns the whole body into a mesh, cant we have it so that only the face I sketch is a mesh similar to how the carve face tool works? or does the carve face tool not work like that?
+
+## in_3569 — 2026-12-26 — approval
+Answering "Should I merge this into `claude/exciting-ptolemy-rdfums`?" (Sculpt in the app's own view, one face at a time, `dec_sculpt`, `q_organic_shapes`; it had not been run).
+
+> Merge into main line
+
+## in_3570 — 2026-12-26 — rejection
+(of the Part cutter as built)
+
+> you can't drag the dots of what you draw, and your draw lines do not snap, see sketching for insight into how snapping should work
+
+## in_3571 — 2026-12-26 — directive
+Surface clearance: a drop-down for the group; only its surfaces shown; both sizes on a selected face also with the tool open; a squarer Add surface button.
+
+> The group selector should still be a drop down, also when you select a group it should only show surfaces for that group. If I make two holes, and assign one to each group, then put one of them in another group, then the group that has no surfaces left still shows all the surfaces highlighted. Also it should show the original and clearance size whenever selected even if the clearance tool is open, right now it stops showing the clearance value when the tool is open. Can we have the add surface button use the squarish style we have.
+
+## in_3572 — 2026-12-26 — preference
+Sent with a screenshot of Repeated shape on the carved panel (`dec_scan_repeat`).
+
+> It doesn't really work like I was expecting, I was thinking more that these would be knobs you could adjust to Cleanup but for organic shapes, or actually it could be generic, maybe we offer a few different types of filters one being enhance repeating patterns, and enhance symmetric patterns. That tool is just designed to take all things in the image and if it finds matching patterns it uses that information to infer which shapes are probably repeating shapes and then it unifies them with a pure reconstruction informed by many. Kind of like how full circles replace almost circles in the other model, you would learn from the repeating patterns to use the filled parts from one to fill in the broken or missing parts from another to get a good idea of what the actual repeating shape is, then all the shapes that could match that are replaced with the pure shape. Does that make sense? Also it seems to have mis detected a bunch of white space here as patterns?
+
+## in_3573 — 2026-12-26 — directive
+(after trying the Part cutter's snapping)
+
+> Okay that is pretty good, it smells like a lot of duplicate code though. Can't we just reuse a lot of the things we already have? Reuse the css for sketching, blue lines, dashed yellow alignment lines, same snapping visuals etc. Basically why dont we just fully reuse the sketching engine except it is not strictly planar and lines can fall on curved surfaces. But it still can have all the same stuff, you can type in dimensions to set specific line lengths, you can set constraints, everything. Also why dont we just fully reuse the world view? it seems that the split model goes into a special mode with no xyz thing and slightly different styling or something? lets reuse
+
+## in_3574 — 2026-12-26 — directive
+
+> Can we have it so that if you click the surface of a body that is not on your sketch plane during an active sketch, then it closes the active sketch?

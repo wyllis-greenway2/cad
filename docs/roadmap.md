@@ -4,6 +4,8 @@ Phases come from the human's blueprint (section 17). This file only tracks what 
 Update it at the end of each session.
 
 ## Now
+- **What shrinking would buy (looked into 2026-12-25, nothing changed):** app script, compressed by zlib, 1.29 MB: three.js 156 kB, tutorials with their pictures about 104 kB, the three text fonts 94 kB, drawings and PDF 34 kB. Loading fonts and tutorials on demand would save about 0.2 MB of the 7.4 MB first visit (estimated under 0.3 s at 9 Mbit/s, about 1 s at 1.6 Mbit/s); the fonts are needed before a project with text can be opened. The kernel is 6.0 MB brotli; without IGES (`node_modules` build) 5.7 MB. A repeat visit's 2.5 s in headless Chromium is mostly its software graphics and memory clearing, so it says little of a real device.
+- **Load speed measured (2026-12-25, at `d93a4b827`; built app, local server that limits bandwidth and delay, headless Chromium at phone size, the page's processor slowed 4 times, not the kernel's thread; brotli):** first visit, usable / kernel ready: 50 Mbit/s 30 ms 2.5 / 2.6 s; 9 Mbit/s 100 ms 4.2 / 7.1 s; 1.6 Mbit/s 150 ms 13 / 38 s; 7.4 MB (kernel 6.0, app script 1.0). A repeat visit: about 2.6 s, nothing fetched. With gzip at 9 Mbit/s: 9.4 MB, 4.8 / 8.9 s. The app's script has grown from 498 KB compressed (`dec_startup_speed`) to 1.0 to 1.3 MB. Not measured: a real phone, a real network.
 
 - **Speed, what is still open:** start at `docs/reviews/speed_open_2026-12-25.md`.
 - **Skip fix checked in a headless page (`in_3513`, 2026-12-25):** worked on desktop and phone size. **Seen, not mended:** with a push/pull on the moved body, changing an earlier cut so the body is gone leaves three rows red while the bar says only "That body is not there any more" (no step named, no undo offered; looks older than the skip fix, not compared with the main line).
@@ -451,3 +453,4 @@ Seven tests fail the same way **before** the round limit of `in_2513`/`in_2520` 
 
 - **Line art in Scan** (`dec_scan_line_art`): editing is much faster but still stutters on large sketches (0.5 to 0.9 s with software drawing); the dots of a large selection are now hidden (not yet seen on screen). No subject cut-out yet (model licence unread).
 - **Scan area and Filled shapes** (`dec_scan_area_filled`): never run in the app (regions and extrude of the outlines untried).
+- **Repeated shape in Scan** (`dec_scan_repeat`): never run; its limits come from one picture.

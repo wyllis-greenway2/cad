@@ -26,7 +26,7 @@ import type { ToolFrame } from "../interaction/toolpreview.ts";
 import { HEX } from "../shared/style.ts";
 
 export type { Highlight };
-type Preview = { segments: [Vec3, Vec3][]; faint?: number[]; construction?: true; guides?: [Vec3, Vec3][]; dots?: Vec3[]; dotNormal?: Vec3; dotCyl?: { center: Vec3; dir: Vec3; radius: number }; circle: { center: Vec3; radius: number; normal: Vec3 } | null; cursor: Vec3 | null; red?: true; orange?: true; marks?: [Vec3, Vec3][]; ghost?: { tris: number[]; rim: [Vec3, Vec3][]; look?: "body"; /** the surface that stays while `tris` moves (a hollow, `in_2816`): drawn in the same look, so the stable and the moving surface show together */ stable?: ArrayLike<number> } };
+type Preview = { segments: [Vec3, Vec3][]; faint?: number[]; construction?: true; guides?: [Vec3, Vec3][]; points?: Vec3[]; dots?: Vec3[]; dotNormal?: Vec3; dotCyl?: { center: Vec3; dir: Vec3; radius: number }; circle: { center: Vec3; radius: number; normal: Vec3 } | null; cursor: Vec3 | null; red?: true; orange?: true; marks?: [Vec3, Vec3][]; ghost?: { tris: number[]; rim: [Vec3, Vec3][]; look?: "body"; /** the surface that stays while `tris` moves (a hollow, `in_2816`): drawn in the same look, so the stable and the moving surface show together */ stable?: ArrayLike<number> } };
 
 export function createView(host: HTMLElement) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true });
@@ -538,6 +538,7 @@ export function createView(host: HTMLElement) {
       if (!p) return;
       const colour = p.red ? RED : p.orange ? settings.theme.sketch.corrected : TEAL; // (a gear whose number was just put right flashes red, `in_690`)
       if (p.cursor) preview.add(sphereAt(p.cursor, cam.distance * settings.pick.vertexScale, TEAL));
+      for (const at of p.points ?? []) preview.add(sphereAt(at, cam.distance * settings.pick.vertexScale, TEAL));
       const consDash = cam.distance * 0.012 * settings.theme.sketch.constructionDash; // (the dash of a construction line, as `content.ts` draws the ones that are made)
       for (const [a, b] of p.segments) preview.add(p.construction ? pen.dashed([...a, ...b], colour, 2, consDash) : pen.line([...a, ...b], colour, 2, false));
       if (p.ghost) { // (the face a pull is moving: a tint that shows through the body, so a pull inward is seen, and a thin outline, `in_1943`)
@@ -615,8 +616,31 @@ export function createView(host: HTMLElement) {
   const openingGroup = new THREE.Group();
   scene3.add(openingGroup);
   /** The saved picture of a model being opened, in place of what is on the page until the model is made; null takes it away. */
-  function setOpening(p: { vertices: Float32Array; triangles: Uint32Array; lines: Float32Array } | null): void {
+  let sculpting = false;
+  const sculptGroup = new THREE.Group();
+  scene3.add(sculptGroup);
+  /** While a face or a body is sculpted (`dec_sculpt`): the model is drawn as the faces that are not brushed and the mesh that is; null puts the model back. */
+  function setSculpt(p: { still: { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array } | null; live: { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array }; wire: boolean } | null): void {
+    sculpting = !!p;
     content.visible = overlay.visible = marks.visible = !p;
+    for (const o of sculptGroup.children) ((o as THREE.Mesh).material as THREE.Material).dispose(); // (made anew at every touch of a brush)
+    clearGroup(sculptGroup);
+    if (!p) return;
+    for (const [shape, brushed] of [[p.still, false], [p.live, true]] as const) {
+      if (!shape || !shape.triangles.length) continue;
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.BufferAttribute(shape.vertices, 3));
+      g.setAttribute("normal", new THREE.BufferAttribute(shape.normals, 3));
+      g.setIndex(new THREE.BufferAttribute(shape.triangles, 1));
+      const face = new THREE.Mesh(g, bodyMaterial(envMap));
+      face.frustumCulled = false;
+      const lines = brushed && p.wire ? new THREE.WireframeGeometry(g) : brushed ? null : new THREE.EdgesGeometry(g, 25);
+      sculptGroup.add(face);
+      if (lines) { const edges = new THREE.LineSegments(lines, seeThroughLine()); edges.frustumCulled = false; sculptGroup.add(edges); }
+    }
+  }
+  function setOpening(p: { vertices: Float32Array; triangles: Uint32Array; lines: Float32Array } | null): void {
+    content.visible = overlay.visible = marks.visible = !p && !sculpting;
     if (p === opening) return;
     opening = p;
     clearGroup(openingGroup);
@@ -894,5 +918,5 @@ export function createView(host: HTMLElement) {
     return ray.intersectObject(faces)[0]?.faceIndex ?? null;
   }
 
-  return { setDoctor, doctorPick, graphicsName, applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setBodyColors, setThin, setClash, setCutGhosts, setFitGhosts, setStandIns, setOpening, setSketchThrough, setSketchInk, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
+  return { setDoctor, doctorPick, graphicsName, applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setBodyColors, setThin, setClash, setCutGhosts, setFitGhosts, setStandIns, setOpening, setSculpt, setSketchThrough, setSketchInk, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
 }

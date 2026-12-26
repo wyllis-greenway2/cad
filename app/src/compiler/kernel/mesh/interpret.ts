@@ -6,7 +6,7 @@ import type { ExportQuality, ExportResult, KernelGraph, KernelOp, KernelResult, 
 import { mergeAnswers } from "../merge.ts";
 import { unpackShells } from "../../meshkeep.ts";
 import { splitMesh } from "./split.ts";
-import { carved, carvedBody, offCarving } from "./carve.ts";
+import { carved, carvedBody, offCarving, type SculptedFace } from "./carve.ts";
 import { answerOf, boxOf, decrumbed, sealedAir, smoothed, solidFrom, stoodOff, welded, type Plain, type Surfaces } from "./solid.ts";
 import { meshLibrary } from "./lib.ts";
 
@@ -15,7 +15,7 @@ export interface ExactKernel {
 }
 
 /** Whether a graph has anything made on triangles: a mesh body, or a carving. */
-export const hasMeshBodies = (graph: KernelGraph): boolean => graph.ops.some((o) => (o.type === "importMesh" && !!o.asMesh) || o.type === "carve");
+export const hasMeshBodies = (graph: KernelGraph): boolean => graph.ops.some((o) => (o.type === "importMesh" && !!o.asMesh) || o.type === "carve" || o.type === "sculpt");
 
 interface Body { id: string; solid: Manifold; /** loose pieces smaller than this are taken off after each step (mm3) */ crumbs?: number }
 type Report = KernelResult["ops"][number] & { note?: string };
@@ -166,7 +166,7 @@ function step(exact: ExactKernel, graph: KernelGraph, state: State, op: KernelOp
   const replace = (from: Body[], made: Body[]): void => { bodies = [...bodies.filter((b) => !from.includes(b)), ...made]; };
 
   // a step that works on the triangles of a carved body (a split, a Boolean) turns it into a mesh body first: the carving is made now, on the body as it is
-  if (carves.length && prev && (op.type === "split" || op.type === "combine")) {
+  if (carves.length && prev && (op.type === "split" || op.type === "combine" || op.type === "sculpt")) {
     const r = exactAt(exact, graph, given);
     for (const [index, b] of (r.bodies ?? []).entries()) {
       const mine = carves.filter((c) => carvedBody(r, c) === b.id);
@@ -178,7 +178,21 @@ function step(exact: ExactKernel, graph: KernelGraph, state: State, op: KernelOp
     }
   }
 
-  if (op.type === "carve") {
+  if (op.type === "sculpt" && op.ref) { // (one face: the body under it stays exact, like a carving)
+    if (!prev) throw new Error("a face is sculpted on an exact body");
+    carves = [...carves, op];
+  } else if (op.type === "sculpt") {
+    const shell = unpackShells(String(op.data))?.[0];
+    if (!shell) throw new Error("the sculpted mesh in this step is damaged");
+    const id = String(op.body);
+    const old = meshNamed(id);
+    if (!old) {
+      if (!prev || consumed.includes(id) || !(exactAt(exact, graph, given).bodies ?? []).some((b) => b.id === id)) throw new Error("the body this sculpting was made on is gone");
+      consumed = [...consumed, id];
+    }
+    const made = { id, solid: solidFrom(shell, { kind: "mesh", op: op.id }, surfaces) };
+    bodies = old ? bodies.map((b) => (b === old ? made : b)) : [...bodies, made];
+  } else if (op.type === "carve") {
     if (!prev) throw new Error("a carving goes on a face of an exact body");
     carves = [...carves, op];
   } else if (op.type === "sketch") pass(prev ? op : { ...op, on: undefined }); // (with no exact body a face it was drawn on is a mesh body's: its own plane is used)
@@ -331,13 +345,13 @@ function walk(exact: ExactKernel, graph: KernelGraph): { last: State; reports: M
 }
 
 /** The carvings made on an exact answer: the carved bodies as solids, and the exact edges and corners they keep. */
-function carveAll(r: KernelResult, carves: readonly KernelOp[], consumed: readonly string[], failed: (op: string, why: string) => void): { id: string; solid: Manifold; kept: ReturnType<typeof offCarving> }[] {
+function carveAll(r: KernelResult, carves: readonly KernelOp[], consumed: readonly string[], failed: (op: string, why: string) => void, sculpted?: Record<string, SculptedFace>): { id: string; solid: Manifold; kept: ReturnType<typeof offCarving> }[] {
   const placed = new Set<string>();
   const out = (r.bodies ?? []).flatMap((b, index) => {
     if (consumed.includes(b.id)) return [];
     const mine = carves.filter((c) => carvedBody(r, c) === b.id);
     mine.forEach((c) => placed.add(c.id));
-    return mine.length ? [{ id: b.id, solid: carved(r, index, mine, surfaces, failed), kept: offCarving(r, index, mine) }] : [];
+    return mine.length ? [{ id: b.id, solid: carved(r, index, mine, surfaces, failed, sculpted), kept: offCarving(r, index, mine) }] : [];
   });
   for (const c of carves) if (!placed.has(c.id)) failed(c.id, "the face this carving is on is gone");
   return out;
@@ -367,7 +381,8 @@ export function evaluateWithMesh(exact: ExactKernel, graph: KernelGraph, tess?: 
   const t0 = performance.now();
   const { last, reports } = walk(exact, graph);
   const whole = exact.evaluate({ ...graph, ops: last.exact }, tess);
-  const made = last.carves.length ? carveAll(whole, last.carves, last.consumed, (id, why) => reports.set(id, { ...reports.get(id)!, error: why })) : [];
+  const sculpted: Record<string, SculptedFace> = {};
+  const made = last.carves.length ? carveAll(whole, last.carves, last.consumed, (id, why) => reports.set(id, { ...reports.get(id)!, error: why }), sculpted) : [];
   const answer = without(whole, [...last.consumed, ...made.map((m) => m.id)]);
   const carvedAnswer = answerOf(made, surfaces);
   // (a carved body keeps the exact edges and corners that are not on a carved face)
@@ -385,7 +400,7 @@ export function evaluateWithMesh(exact: ExactKernel, graph: KernelGraph, tess?: 
     const cutInto = [...(theirs?.cutInto ?? []), ...(said.cutInto ?? [])];
     return { id: o.id, type: o.type, error: null, ...theirs, ...said, ...(said.error ? {} : { error: theirs?.error ?? null }), ...(cutInto.length ? { cutInto } : {}), ms: said.ms + (theirs?.ms ?? 0) };
   });
-  return { ...answer, ...both, ...(whole.faceNames ? { faceNames: whole.faceNames, edgeNames: whole.edgeNames } : {}), ops, finalId: graph.ops.at(-1)?.id ?? null, ...(answer.sections ? { sections: answer.sections, sectionSheets: answer.sectionSheets } : {}), totalMs: performance.now() - t0 };
+  return { ...answer, ...both, ...(Object.keys(sculpted).length ? { sculpted } : {}), ...(whole.faceNames ? { faceNames: whole.faceNames, edgeNames: whole.edgeNames } : {}), ops, finalId: graph.ops.at(-1)?.id ?? null, ...(answer.sections ? { sections: answer.sections, sectionSheets: answer.sectionSheets } : {}), totalMs: performance.now() - t0 };
 }
 
 export function exportWithMesh(exact: ExactKernel, exportExact: (graph: KernelGraph, quality: ExportQuality) => ExportResult, graph: KernelGraph, quality: ExportQuality): ExportResult {

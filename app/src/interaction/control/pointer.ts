@@ -1,5 +1,6 @@
 // The pointer intents: hover, click (selecting, or drawing when a tool is armed, or finishing an operation) and the menu.
 import { carveFaces } from "../carving.ts";
+import { sculptTarget } from "../sculpt.ts";
 import { cutting, cutterHover, cutterClick } from "./cutter.ts";
 import { gearBodyName } from "../panels.ts";
 import { pickedScene } from "../fitview.ts";
@@ -148,6 +149,7 @@ const LEAVES: { id: string; label: string; icon: string; op?: OpKind; tool?: Too
   { id: "op:pushpull", label: "Push pull", icon: "pushpull", op: "pushpull" },
   { id: "op:edge", label: "Fillet chamfer", icon: "edge", op: "edge" },
   { id: "op:hollow", label: "Hollow", icon: "hollow", op: "hollow" },
+  { id: "tool:sculpt", label: "Sculpt", icon: "sculpt" }, // (brushes on a body, `dec_sculpt`)
   { id: "tool:carve", label: "Carve face", icon: "carve" }, // (a pattern or a picture cut into a flat face, `dec_mesh_bodies`)
   { id: "op:split", label: "Split body", icon: "split", op: "split" },
   { id: "fit:tool", label: "Clearances", icon: "clearance" }, // (the surface clearances' list, `dec_clearance_tool`)
@@ -217,7 +219,7 @@ const DRIVES: Group = { id: "drives", label: "Drives", icon: "gearbox", items: [
 const WHEELS: Group = { id: "wheels", label: "Wheels, shafts", icon: "wheel", items: ["model:wheel", "model:wheelcut", "model:keyhole", "model:keyshaft"] };
 const CATEGORIES: { id: string; label: string; icon: string; items: (string | Group)[] }[] = [
   { id: "sketch", label: "Sketch", icon: "sketch", items: ["tool:rect", "tool:circle", "tool:polygon", "tool:line", "tool:arc", "tool:spline", "tool:trim", "tool:construction", "op:offset", "tool:project", TEXT_ID, "op:offsetplane"] },
-  { id: "shape", label: "Shape", icon: "body", items: ["op:pushpull", "op:edge", "op:hollow", "tool:carve", "op:revolve", "op:loft", "op:sweep", "op:scale", { id: "boolean", label: "Boolean", icon: "union", items: ["combine:add", "combine:subtract", "combine:intersect", "combine:parts"] }, "tool:cutter", { id: "fabricate", label: "Fabricate", icon: "hammer", items: ["tool:fasteners", "op:split", "fit:tool"] }] },
+  { id: "shape", label: "Shape", icon: "body", items: ["op:pushpull", "op:edge", "op:hollow", "tool:sculpt", "tool:carve", "op:revolve", "op:loft", "op:sweep", "op:scale", { id: "boolean", label: "Boolean", icon: "union", items: ["combine:add", "combine:subtract", "combine:intersect", "combine:parts"] }, "tool:cutter", { id: "fabricate", label: "Fabricate", icon: "hammer", items: ["tool:fasteners", "op:split", "fit:tool"] }] },
   { id: "mechanisms", label: "Models", icon: "statue", items: [GEARS, BEARINGS_MENU, DRIVES, WHEELS] }, // (grouped by what they are for, `in_2120`: gears, bearings, drives (an engine is one kind), wheels with their hubs, spokes, bores and shafts; a keyed bore or shaft is meshed from the icon on the part, not from here) // (the gears, and the devices made of them, `in_1145`; the gears were in Sketch and the devices in Shape, Fabricate, Models)
   { id: "place", label: "Move", icon: "move", items: ["op:move", "op:rotate", "motion:align", "motion:play", "motion:link", "motion:pivot", "motion:unpivot", "motion:glue", "motion:unglue", MATES_ID, INSERT_ID, SCREW_ID] },
   { id: "repeat", label: "Repeat", icon: "copy", items: ["op:copy", "clipboard:paste", "op:mirror", "op:linear", "op:circular", "repeat:path", "repeat:independent"] },
@@ -290,6 +292,7 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
     }
     if (r.id === "gear:edit" || r.id === "gear:mesh" || r.id === "gear:meshrack" || r.id === "gear:meshring") { const has = sel.some((x) => !!gearOfSelection(sc, x) || (r.id === "gear:edit" && !!planetaryOfPart(sc, x))); return [r.id, { ...base, enabled: has, why: has ? null : "select a gear" }]; }
     if (r.id === "repeat:independent") { const why = whyNoIndependent(session, selectionOf(session)); return [r.id, { ...base, enabled: !why, why }]; }
+    if (r.id === "tool:sculpt") { const q = sculptTarget(sc, sel, session.outcome.kernel); return [r.id, { ...base, enabled: q.ok, why: q.ok ? null : q.why }]; }
     if (r.id === "tool:carve") { const q = carveFaces(sc, sel); return [r.id, { ...base, enabled: q.ok, why: q.ok ? null : q.why }]; }
     if (r.id === "repeat:path") { const why = whyNoPathRepeat(session); return [r.id, { ...base, enabled: !why, why }]; }
     if (r.id === "keyway:key") { const rec = sel.map((x) => keywayOf(sc, x)).find((k) => !!k), why = !rec ? "select a keyed hole or a keyed shaft" : rec.nums.kind !== 0 ? "only a keyway takes a key" : null; return [r.id, { ...base, enabled: !why, why }]; }
@@ -806,6 +809,28 @@ export function doFitDrag(s: AppState, i: Extract<Intent, { type: "orbit" }>, en
   return { ...s, menu: null, fitting: { ...state, ask: null, typed: undefined, pull: { drag, from, value } } };
 }
 
+/** Whether the click is on the outer side of a face of a body that does not lie in the open sketch's plane. The side matters: through the cut of the cross section the far face is seen from inside, and a click there is a click in the sketch. */
+function offSketchFace(s: AppState, ref: Ref | undefined, ray: { o: Vec3; d: Vec3 }): boolean {
+  const on = s.sketchOn;
+  if (!on || s.tool || s.op || s.repeat || s.cut || s.picking || s.awaiting || s.moverSphere || !ref) return false;
+  const p = sceneOf(s.session).parts[ref];
+  if (p?.kind !== "plane" || p.origin !== "body" || !p.mesh) return false;
+  if (!p.curved && !p.rounded && !p.round && Math.abs(dot(normalOfPlane(p), on.n)) > 1 - 1e-6 && Math.abs(dot(sub(p.at, on.centre), on.n)) < 1e-4) return false;
+  // the nearest of the face's triangles on the ray, and whether it faces the eye (the kernel's triangles face outward)
+  let near = Infinity, outer = false;
+  const m = p.mesh;
+  for (let k = 0; k + 8 < m.length; k += 9) {
+    const a: Vec3 = [m[k]!, m[k + 1]!, m[k + 2]!], e1 = sub([m[k + 3]!, m[k + 4]!, m[k + 5]!], a), e2 = sub([m[k + 6]!, m[k + 7]!, m[k + 8]!], a);
+    const h = cross(ray.d, e2), det = dot(e1, h);
+    if (Math.abs(det) < 1e-12) continue;
+    const from = sub(ray.o, a), u = dot(from, h) / det, q = cross(from, e1), v = dot(ray.d, q) / det, t = dot(e2, q) / det;
+    if (u < -1e-9 || v < -1e-9 || u + v > 1 + 1e-9 || t >= near) continue;
+    near = t;
+    outer = dot(cross(e1, e2), ray.d) < 0;
+  }
+  return outer;
+}
+
 export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env: Env): AppState {
   if (cutting(s) && !s.op && !s.menu) return cutterClick(s, i, env);
   // the clearance tool: a click picks a face, again on the same place the one behind it, Shift adds or takes out; the model is not touched (`dec_clearance_tool`)
@@ -1085,7 +1110,13 @@ export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env:
   // a click anywhere else, blank space too, leaves an operation you started, and then acts as a normal click
   // (an operation that is open is applied by it, as the check and Enter do, not dropped: a sweep, a loft or a mirror that was not given its check was lost, `in_463`)
   const left = s.op ? { ...doApply(base), drag: null, gizmoHover: null } : base;
-  return doClickSelect(left.op ? { ...left, op: null } : left, i, env, cands, refs, pv);
+  const from = left.op ? { ...left, op: null } : left;
+  // a click on a face of a body off the sketch's plane, with no tool or operation in hand, closes the sketch and selects the face as it would outside one (`in_3574`); Shift adds to the selection and stays
+  if (!i.shift && offSketchFace(from, cands[0]?.ref, projector(from.cam, env.w, env.h).ray(i.x, i.y))) {
+    const done = doClickSelect({ ...from, sketchOn: null, resume: null }, i, env, cands, refs, pv);
+    return { ...done, session: { ...done.session, message: "Sketch closed: that surface is off its plane" } };
+  }
+  return doClickSelect(from, i, env, cands, refs, pv);
 }
 
 /** The point of a straight or round edge of the body nearest the line of sight (where it was clicked), or null for any other part. */

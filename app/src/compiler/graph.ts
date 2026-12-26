@@ -804,6 +804,14 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         prev = xid;
         break;
       }
+      case "sculpt": {
+        // a sculpted face is put on the exact body like a carving; a sculpted whole body replaces it, and is a mesh body from here on (`dec_sculpt`)
+        if (!prev) { errors[st.id] = "there is no body yet"; break; }
+        const [nx, ny, nz, d, name] = String(st.params.face ?? "").split(",");
+        const ref = st.params.face ? { ref: { n: [Number(nx), Number(ny), Number(nz)], d: Number(d), ...(name ? { name } : {}) } } : {};
+        ops.push({ id: xid, type: "sculpt", body: String(st.params.body ?? ""), data: String(st.params.data ?? ""), ...ref } as unknown as (typeof ops)[number]);
+        break;
+      }
       case "carve": {
         // a pattern cut into a flat face (`dec_mesh_bodies`, stage 5): made on triangles from the body as all the exact steps leave it, so it takes no place in the chain of bodies
         if (!prev) { errors[st.id] = "there is no body yet"; break; }

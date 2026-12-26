@@ -55,7 +55,7 @@ memory.
 
 **The build plan:** `docs/mesh_body_plan.md`, approved with its four recommendations (`dec_mesh_bodies`).
 
-**Open still:** the control cage and brush sculpting (not in the plan).
+**Open still:** the control cage (not in the plan). Brush sculpting was approved later (`dec_sculpt`).
 
 ## Rationale
 

@@ -89,7 +89,7 @@ export interface Tool {
   /** before the first click (armed, or no point yet): the dashed lines to what the pointer lines up with, so the first corner can be aligned too (`in_381`) */
   guides?: [Vec3, Vec3][];
   /** the Part cutter (`dec_part_cutter`): its dots are `points`; the body they are on, the way the cut goes, where the next would go, the dot being dragged */
-  cutter?: { body: string | null; d: Vec3 | null; snap: import("./drawcut.ts").Snap | null; drag: number | null };
+  cutter?: { body: string | null; d: Vec3 | null; ds?: Vec3[]; snap: import("./drawcut.ts").Snap | null; drag: number | null };
   /** trim: the part of a line or circle under the pointer that a click would cut off (shown as it is) */
   trimming?: { ref: Ref; span: Vec3[] };
   /** a gear whose size has been set by a click: the pointer no longer changes it, the number box stays open, and the next click in space makes the gear (`in_688`) */
@@ -743,6 +743,8 @@ export interface Preview {
   faint?: number[];
   /** the figure being drawn will be construction geometry (the tool's Construction switch is on): it is drawn dashed, as it will be (`dec_feature_construction_geometry`, `in_2704`) */
   construction?: true;
+  /** points of the figure, each marked as the pointer is (the Part cutter's dots) */
+  points?: Vec3[];
   /** dashed lines from the cursor to what it lines up with (not part of the figure, `in_381`) */
   guides?: [Vec3, Vec3][];
   /** the ends of the line a pull measures along (`in_2063`): amber circles lying on the surfaces they measure from, square to `dotNormal` (`in_2123`) */

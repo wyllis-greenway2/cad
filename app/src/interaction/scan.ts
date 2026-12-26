@@ -1,7 +1,7 @@
 // The Scan screen (`dec_scan_part`, `dec_scan_line_art`): a picture becomes an ordinary sketch. A flat part first: The photo is traced once; the Cleanup dial lays changes
 // over the trace, and what they made true is written as the sketch's own constraints. Nothing here touches the page.
 import { photoTrace } from "./enginefiles.ts";
-import type { ScanPiece, ScanResult, LineResult } from "./enginefiles.ts";
+import type { ScanPiece, ScanResult, LineResult, RepeatResult } from "./enginefiles.ts";
 import { planeForDrawing } from "./tools.ts";
 import { apply } from "../operation/commands.ts";
 import { liftOf, normalOfPlane, splineStored, type Plane } from "../operation/part.ts";
@@ -15,7 +15,7 @@ import { drawnRef, formatId, type Ref } from "../shared/ref.ts";
 type V = [number, number];
 /** The dial's steps: 0 is as measured. */
 export const CLEANUPS = ["As measured", "Tidy", "Designed", "Idealized"] as const;
-export type { ScanResult, LineResult };
+export type { ScanResult, LineResult, RepeatResult };
 
 const near = (a: number, b: number): boolean => Math.abs(a - b) < 1e-6;
 const dist = (a: V, b: V): number => Math.hypot(a[0] - b[0], a[1] - b[1]);

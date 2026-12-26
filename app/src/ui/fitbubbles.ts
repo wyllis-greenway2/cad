@@ -42,21 +42,28 @@ export function createFitBubbles(host: HTMLElement, open: () => void) {
   tag.style.cssText = "opacity:.6";
   const value = document.createElement("span");
   value.style.cssText = `font-weight:${WEIGHT.strong}`;
-  el.append(tag, value);
+  const originalTag = document.createElement("span");
+  originalTag.textContent = "Original";
+  originalTag.style.cssText = "opacity:.6";
+  const original = document.createElement("span");
+  original.style.cssText = `font-weight:${WEIGHT.strong}`;
+  el.append(originalTag, original, tag, value);
   el.addEventListener("click", (e) => { e.stopPropagation(); open(); });
   el.addEventListener("pointerdown", (e) => e.stopPropagation());
   host.append(lines, el);
   let held: At | null = null, spot: At = [0, 0]; // (where the clearance bubble was dragged to, from the tip of its arrow)
-  let last: [(FitArrow & { value: string }) | null, DOMRect | null] = [null, null];
+  let last: [(FitArrow & { value: string; original?: string }) | null, DOMRect | null] = [null, null];
   const middle = (box: DOMRect): At => [box.left + box.width / 2, box.top + box.height / 2];
   /** `number`: where the face pull's own bubble stands, which this one keeps off */
-  const draw = (marks: (FitArrow & { value: string }) | null, number: DOMRect | null): void => {
+  const draw = (marks: (FitArrow & { value: string; original?: string }) | null, number: DOMRect | null): void => {
       lines.style.display = el.style.display = "none";
       last = [marks, number];
       if (!marks) { held = null; return; }
       lines.style.display = "block";
       el.style.display = "flex";
       value.textContent = marks.value;
+      originalTag.style.display = original.style.display = marks.original === undefined ? "none" : "";
+      original.textContent = marks.original ?? "";
       // past its arrow's tail, clear of it
       const { tip, tail } = marks;
       const u: At = [(tail[0] - tip[0]) / LENGTH, (tail[1] - tip[1]) / LENGTH];

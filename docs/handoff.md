@@ -11327,3 +11327,59 @@ Prusa files (`in_3545`). Triangles with their three corners in a line made a clo
 ## Handoff 3121 — 2026-12-25
 
 `in_3555`: merged the mesh bodies and Carve face (`q_organic_shapes`, `dec_mesh_bodies`) into `claude/exciting-ptolemy-rdfums`. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.
+
+## Handoff 3122
+`in_3558`: the cutter line and dots are hidden where the part hides them (`seenFrom`, `interaction/drawcut.ts`). **Run:** typecheck, check_docs, check_layers. **Not run:** never seen in a browser.
+
+## Handoff 3123
+`in_3559`: cuts along a line drawn round the part (`pathOn`, `rimOf` in `interaction/drawcut.ts`; loops in `strokeCuts`, `compiler/kernel/joints.mjs`; `fanOf` for mesh bodies). **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** none of it has run, exact or mesh bodies. **Next:** when allowed, test round a box (flat and wavy), a cylinder, a tube, a mesh.
+
+## Handoff 3124 — 2026-12-25
+
+`in_3562`: the owner asks about sculpting brushes and refining surfaces (`q_organic_shapes`; brush sculpting was deferred in `dec_mesh_bodies`). Answered in chat, nothing built. **Run:** check_docs.
+
+## Handoff 3125 — 2026-12-25
+
+`in_3563`: built `prototypes/sculpt-brush` (`q_organic_shapes`): brushes with refining triangles on a ball and a block. **Run:** the prototype own `check.mjs` in Node, check_docs. **Not run:** not opened in a browser; `app/` not touched.
+
+## Handoff 3126 — 2026-12-25
+
+`in_3564`: the owner likes the brush prototype and the described app design (`q_organic_shapes`). **Next:** their go-ahead to plan and build sculpting in `app/`, whole body first. **Run:** check_docs.
+
+## Handoff 3127 — 2026-12-25
+
+`in_3565`: built sculpting in `app/` (`dec_sculpt`, `q_organic_shapes`): Shape, Sculpt; `math/sculptmesh.ts`, `interaction/sculpt.ts`, `ui/sculptscreen.ts`, step `sculpt`. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests (`test/sculpt.test.ts` never run), no page check. **Next:** try it; then sculpting one exact face.
+
+## Handoff 3128 — 2026-12-25
+
+`in_3566`: merged sculpting (`dec_sculpt`, `q_organic_shapes`) into `claude/exciting-ptolemy-rdfums`. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.
+
+## Handoff 3129 — 2026-12-25
+
+`in_3567`: Repeated shape on the Scan screen (`dec_scan_repeat`). Typecheck, check_docs, check_i18n, check_words, check_layers only; never run.
+
+## Handoff 3130 — 2026-12-26
+
+`in_3568`: Sculpt now works in the app's own view (bar `ui/sculptbar.ts`; `ui/sculptscreen.ts` removed), and a selected flat face is sculpted alone on the exact body (`compiler/kernel/mesh/carve.ts`, `math/sculptface.ts`) (`dec_sculpt`, `q_organic_shapes`). **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check; never tried in a browser.
+
+## Handoff 3131 — 2026-12-26
+
+`in_3569`: merged face sculpting in the app's view (`dec_sculpt`, `q_organic_shapes`) into `claude/exciting-ptolemy-rdfums`. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.
+
+## Handoff 3132
+`in_3570`: cutter snapping rewritten after the sketch rules (`snapAt`); dot drags in the splitter went to the camera and now reach the drawing (`whileSplitting`). **Run:** typecheck, check_i18n, check_layers, check_docs. **Not run:** nothing seen in a browser. **Open:** no cause found by reading for dragging failing in the model tool, if it does.
+
+## Handoff 3133 — 2026-12-26
+
+`in_3571`: the ghost cache was keyed without the chosen group (the emptied group showed stale ghosts), `interaction/fits.ts`; group drop-down back (`ui/fitlist.ts`); Original and Clearance sizes in one bubble while the tool is open (`toolSizes`, `ui/fitbubbles.ts`). Not tried in a page, no tests. Checked: typecheck, i18n, words, layers, docs.
+
+## Handoff 3134 — 2026-12-26
+
+`in_3572`: the owner tried Repeated shape; blank paper matched (fix made, not run) and the design meant is a whole-picture filter (noted in `dec_scan_repeat`). Typecheck and check_docs only.
+
+## Handoff 3135
+`in_3573`: the cutter is drawn by the sketch's preview (teal lines, yellow dashes, pointer ball); its own SVG drawing is deleted; the splitter shows the world axes and orb. `q_cutter_sketch` asks about the engine. **Run:** typecheck, check_i18n, check_layers, check_docs. **Not run:** not seen in a browser.
+
+## Handoff 3136 — 2026-12-26
+
+`in_3574`: in an open sketch, a click (no Shift) on a face of a body off the sketch plane closes the sketch, selects the face and says so (`offSketchFace`, `interaction/control/pointer.ts`). Not while a drawing tool, operation or waiting action is in hand (the AI's choice). A face seen from inside, through the cross section's cut, does not count. **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** no tests or page checks.

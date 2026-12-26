@@ -6,10 +6,13 @@ import { C, LAYER, SPACE, fontOf } from "../shared/style.ts";
 import { t } from "../shared/i18n.ts";
 import { unitName } from "../shared/units.ts";
 
-export type ScanAs = "part" | "photo" | "drawing" | "filled";
+export type ScanAs = "part" | "photo" | "drawing" | "filled" | "repeat";
+type Grey = { data: Uint8Array; w: number; h: number };
+/** What came of a repeated shape: the copies found, one of them and the combined one, with its outlines (in the box's own pixels, `size` wide and high). */
+export interface ScanRepeat { copies: { box: ScanBox; used: boolean }[]; combined: boolean; count: number; one: Grey; unit: Grey; lines: [number, number][][]; size: [number, number] }
 export type ScanBox = [number, number, number, number];
-export interface ScanSays { choose(): void; as(what: ScanAs): void; cleanup(level: number): void; detail(value: number): void; dark(value: number): void; /** only this box of the picture is traced (left, top, width, height, its pixels); null: all of it */ area(box: ScanBox | null): void; /** a dab of the eraser, in the picture's pixels */ erase(x: number, y: number, r: number): void; unerase(): void; make(width: string): void; close(): void }
-export interface ScanShown { picture: HTMLCanvasElement | null; lines: [number, number][][]; note: string | null; as: ScanAs; erased: boolean; area: ScanBox | null }
+export interface ScanSays { choose(): void; as(what: ScanAs): void; cleanup(level: number): void; detail(value: number): void; dark(value: number): void; /** only this box of the picture is traced (left, top, width, height, its pixels); null: all of it */ area(box: ScanBox | null): void; /** a dab of the eraser, in the picture's pixels */ erase(x: number, y: number, r: number): void; unerase(): void; /** a press on the picture, to leave a copy out or put it back */ press(x: number, y: number): void; make(width: string): void; close(): void }
+export interface ScanShown { picture: HTMLCanvasElement | null; lines: [number, number][][]; note: string | null; as: ScanAs; erased: boolean; area: ScanBox | null; repeat: ScanRepeat | null }
 
 export function createScanPanel(host: HTMLElement, steps: readonly string[], say: ScanSays) {
   const veil = document.createElement("div");
@@ -44,6 +47,26 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
   const areaPick = textButton("Choose area", { click: () => { boxing = true; box = null; view.style.cursor = "crosshair"; view.style.touchAction = "none"; setNote(note, t("Drag a box on the picture.")); } });
   const areaAll = textButton("Whole picture", { click: () => say.area(null) });
   const unerase = textButton("Undo erasing", { click: () => say.unerase() });
+  // a repeated shape: one copy beside the combined one, so it is clear what was made
+  const pair = document.createElement("div");
+  pair.style.cssText = `display:flex;gap:${SPACE.loose};justify-content:center;text-align:center`;
+  const shot = (): { el: HTMLElement; canvas: HTMLCanvasElement; says: HTMLElement } => {
+    const el = document.createElement("div"), canvas = document.createElement("canvas"), says = document.createElement("div");
+    canvas.style.cssText = "display:block;width:120px;height:auto";
+    el.append(canvas, says); pair.append(el);
+    return { el, canvas, says };
+  };
+  const single = shot(), merged = shot();
+  const paintShot = (to: HTMLCanvasElement, from: Grey, lines: [number, number][][], size: [number, number]): void => {
+    to.width = from.w; to.height = from.h;
+    const g = to.getContext("2d")!, im = g.createImageData(from.w, from.h);
+    from.data.forEach((v, i) => im.data.set([v, v, v, 255], 4 * i));
+    g.putImageData(im, 0, 0);
+    g.strokeStyle = getComputedStyle(veil).getPropertyValue(C.teal.slice(4, -1)) || C.teal;
+    g.lineWidth = Math.max(1, from.w / 120);
+    const kx = from.w / size[0], ky = from.h / size[1];
+    for (const line of lines) { g.beginPath(); line.forEach(([x, y], i) => (i ? g.lineTo(x * kx, y * ky) : g.moveTo(x * kx, y * ky))); g.stroke(); }
+  };
   // in line art the picture is painted over to erase
   let erasing = false, painting = false, last: [number, number] | null = null;
   const onPicture = (e: PointerEvent): [number, number] => {
@@ -58,7 +81,7 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
     last = [x, y];
   };
   const stop = (): void => { if (painting) { painting = false; last = null; say.detail(Number(detail.value)); } };
-  view.addEventListener("pointerdown", (e) => { if (boxing && e.button === 0) { corner = onPicture(e); view.setPointerCapture(e.pointerId); return; } if (!erasing || e.button !== 0) return; painting = true; view.setPointerCapture(e.pointerId); paint(e); });
+  view.addEventListener("pointerdown", (e) => { if (boxing && e.button === 0) { corner = onPicture(e); view.setPointerCapture(e.pointerId); return; } if (shownNow?.repeat && e.button === 0) { say.press(...onPicture(e)); return; } if (!erasing || e.button !== 0) return; painting = true; view.setPointerCapture(e.pointerId); paint(e); });
   view.addEventListener("pointermove", (e) => {
     if (!corner || !shownNow) return;
     const at = onPicture(e);
@@ -78,7 +101,7 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
   const widthRow = panelRow(t("Width"), width, unitName("mm"));
   const setUnit = (): void => { widthRow.unit.textContent = unitName("mm"); }; // (the setting may have changed since the panel was built)
   const buttons = panelButtons({ label: "Cancel", click: () => say.close() }, { label: "Make sketch", click: () => say.make(width.value) });
-  card.append(panelTitle(t("Scan part")), note, choose, kindRow.el, areaPick, areaAll, dialRow.el, detailRow.el, darkRow.el, unerase, widthRow.el, buttons);
+  card.append(panelTitle(t("Scan part")), note, choose, kindRow.el, areaPick, areaAll, dialRow.el, detailRow.el, darkRow.el, pair, unerase, widthRow.el, buttons);
 
   // while the screen is open its keys and pointers are its own: nothing reaches the model
   const onKey = (e: KeyboardEvent): void => {
@@ -99,13 +122,22 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
     areaPick.style.display = v.picture ? "block" : "none";
     areaAll.style.display = v.picture && v.area ? "block" : "none";
     dialRow.el.style.display = ready && !art ? "block" : "none";
-    detailRow.el.style.display = v.picture && art && !filled ? "block" : "none";
+    const repeat = v.as === "repeat";
+    detailRow.el.style.display = v.picture && art && !filled && !repeat ? "block" : "none";
     detailRow.hint.textContent = ready ? String(v.lines.length) : "";
-    darkRow.el.style.display = v.picture && filled ? "block" : "none";
-    unerase.style.display = art && v.erased ? "block" : "none";
+    darkRow.el.style.display = v.picture && (filled || (repeat && !!v.repeat)) ? "block" : "none";
+    pair.style.display = v.repeat ? "flex" : "none";
+    if (v.repeat) {
+      paintShot(single.canvas, v.repeat.one, v.repeat.combined ? [] : v.repeat.lines, v.repeat.size);
+      paintShot(merged.canvas, v.repeat.unit, v.repeat.lines, v.repeat.size);
+      single.says.textContent = t("One copy");
+      merged.says.textContent = v.repeat.combined ? t("{0} copies combined", v.repeat.count) : "";
+      merged.el.style.display = v.repeat.combined ? "block" : "none";
+    }
+    unerase.style.display = art && !repeat && v.erased ? "block" : "none";
     widthRow.el.style.display = ready ? "block" : "none";
-    erasing = art && ready;
-    view.style.cursor = erasing || boxing ? "crosshair" : "default";
+    erasing = art && !repeat && ready;
+    view.style.cursor = erasing || boxing ? "crosshair" : v.repeat ? "pointer" : "default";
     view.style.touchAction = erasing || boxing ? "none" : "auto";
     draw(v);
   }
@@ -126,6 +158,11 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
       g.lineWidth = wide + (art ? extra / 2 : extra);
       for (const line of v.lines) { g.beginPath(); line.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); }
     }
+    // the copies of a repeated shape: framed in teal, those left out in dashes of grey
+    for (const [i, copy] of (v.repeat?.copies ?? []).entries()) {
+      if (!i) continue;
+      g.strokeStyle = copy.used ? paintColour(C.teal) : "rgba(128,128,128,.9)"; g.lineWidth = wide * 1.5; g.setLineDash(copy.used ? [] : [wide * 3, wide * 3]); g.strokeRect(...copy.box); g.setLineDash([]);
+    }
     const framed = box ?? v.area;
     if (framed) { g.strokeStyle = paintColour(C.teal); g.lineWidth = wide; g.setLineDash([wide * 5, wide * 4]); g.strokeRect(...framed); g.setLineDash([]); }
   }
@@ -134,7 +171,7 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
     show,
     open(level: number, detailValue: number, darkValue: number, widthText: string): void {
       armed();
-      fillSelect(kind, [{ id: "part", label: t("Part outline") }, { id: "photo", label: t("Line art from a photo") }, { id: "drawing", label: t("Line art from a drawing") }, { id: "filled", label: t("Filled shapes") }], kind.value || "part");
+      fillSelect(kind, [{ id: "part", label: t("Part outline") }, { id: "photo", label: t("Line art from a photo") }, { id: "drawing", label: t("Line art from a drawing") }, { id: "filled", label: t("Filled shapes") }, { id: "repeat", label: t("Repeated shape") }], kind.value || "part");
       detail.value = String(detailValue);
       dark.value = String(darkValue);
       boxing = false; corner = null; box = null;

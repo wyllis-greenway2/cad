@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sculpt brush prototype</title>
+<meta name="claude:search" content="A throwaway sculpting test: paint on a 3D ball or block to add, remove, smooth or flatten material, with triangles that refine under the brush. Drag the empty space to turn the view.">
+<style>
+  :root { --bg:#e9ebee; --panel:#fff; --ink:#1d232b; --soft:#66707c; --line:#cdd3da; --accent:#2563c9; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#1b1f24; --panel:#262b32; --ink:#e8ebee; --soft:#9aa4b0; --line:#3b424c; --accent:#6aa0f0; } }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--ink); font:14px/1.35 system-ui, sans-serif; overflow:hidden; }
+  body { display:flex; flex-direction:column; }
+  #stage { position:relative; flex:1; min-height:0; }
+  canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; }
+  #ring { position:absolute; border:1.5px solid var(--accent); border-radius:50%; pointer-events:none; display:none; transform:translate(-50%,-50%); }
+  #info { position:absolute; left:8px; top:8px; color:var(--soft); font-variant-numeric:tabular-nums; pointer-events:none; white-space:pre; font-size:12px; }
+  #panel { background:var(--panel); border-top:1px solid var(--line); padding:8px 10px calc(8px + env(safe-area-inset-bottom)); display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; justify-content:center; }
+  .row { display:flex; gap:5px; flex-wrap:wrap; justify-content:center; }
+  button { font:inherit; color:var(--ink); background:transparent; border:1px solid var(--line); border-radius:7px; padding:6px 10px; min-height:34px; }
+  button[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button:disabled { opacity:.4; }
+  label { display:flex; align-items:center; gap:6px; color:var(--soft); }
+  input[type=range] { width:110px; accent-color:var(--accent); }
+  output { min-width:4.2em; color:var(--ink); font-variant-numeric:tabular-nums; }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c"></canvas><div id="ring"></div><div id="info"></div></div>
+<div id="panel">
+  <div class="row" id="tools">
+    <button data-tool="add" aria-pressed="true">Add</button><button data-tool="sub">Subtract</button><button data-tool="smooth">Smooth</button><button data-tool="flat">Flatten</button><button data-tool="detail">Refine only</button>
+  </div>
+  <label>Size <input type="range" id="size" min="2" max="25" value="8"><output id="sizeOut"></output></label>
+  <label>Strength <input type="range" id="strength" min="5" max="100" value="40"><output id="strengthOut"></output></label>
+  <label>Triangle size <input type="range" id="detail" min="3" max="40" value="14"><output id="detailOut"></output></label>
+  <div class="row">
+    <button id="dynamic" aria-pressed="true">Refine while brushing</button><button id="mirror" aria-pressed="false">Mirror</button><button id="wire" aria-pressed="false">Show triangles</button>
+    <button id="undo" disabled>Undo</button><button id="ball">New ball</button><button id="block">New block</button>
+  </div>
+</div>
+
+<script id="core">
+// The sculpting itself: a closed triangle mesh whose triangles are split and joined under the brush, and the brushes. No page code here (check.mjs runs it in Node).
+"use strict";
+function createMesh(vertices, triangles) {
+  const m = { P: [], T: [], vt: [], freeV: [], freeT: [], live: 0 };
+  for (let i = 0; i < vertices.length; i += 3) { m.P.push(vertices[i], vertices[i + 1], vertices[i + 2]); m.vt.push([]); }
+  for (let i = 0; i < triangles.length; i += 3) addTri(m, triangles[i], triangles[i + 1], triangles[i + 2]);
+  return m;
+}
+function addTri(m, a, b, c) {
+  const t = m.freeT.length ? m.freeT.pop() : m.T.length / 3;
+  m.T[3 * t] = a; m.T[3 * t + 1] = b; m.T[3 * t + 2] = c;
+  m.vt[a].push(t); m.vt[b].push(t); m.vt[c].push(t); m.live++;
+  return t;
+}
+function dropTri(m, t) {
+  for (let k = 0; k < 3; k++) { const l = m.vt[m.T[3 * t + k]]; l.splice(l.indexOf(t), 1); }
+  m.T[3 * t] = -1; m.freeT.push(t); m.live--;
+}
+function addVert(m, x, y, z) {
+  const v = m.freeV.length ? m.freeV.pop() : m.vt.length;
+  m.P[3 * v] = x; m.P[3 * v + 1] = y; m.P[3 * v + 2] = z; m.vt[v] = [];
+  return v;
+}
+const len2 = (m, a, b) => { const P = m.P; const x = P[3 * a] - P[3 * b], y = P[3 * a + 1] - P[3 * b + 1], z = P[3 * a + 2] - P[3 * b + 2]; return x * x + y * y + z * z; };
+function neighbours(m, v) {
+  const out = [];
+  for (const t of m.vt[v]) for (let k = 0; k < 3; k++) { const u = m.T[3 * t + k]; if (u !== v && !out.includes(u)) out.push(u); }
+  return out;
+}
+/** A triangle's normal, its length twice the area, with one corner optionally put somewhere else. */
+function triNormal(m, t, moved, at) {
+  const P = m.P, q = [];
+  for (let k = 0; k < 3; k++) { const v = m.T[3 * t + k]; q.push(v === moved ? at : [P[3 * v], P[3 * v + 1], P[3 * v + 2]]); }
+  const ax = q[1][0] - q[0][0], ay = q[1][1] - q[0][1], az = q[1][2] - q[0][2], bx = q[2][0] - q[0][0], by = q[2][1] - q[0][1], bz = q[2][2] - q[0][2];
+  return [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx];
+}
+function vertNormal(m, v) {
+  let x = 0, y = 0, z = 0;
+  for (const t of m.vt[v]) { const n = triNormal(m, t); x += n[0]; y += n[1]; z += n[2]; }
+  const l = Math.hypot(x, y, z) || 1;
+  return [x / l, y / l, z / l];
+}
+/** A sharp corner or edge: it is neither evened out nor joined away. */
+function creased(m, v) {
+  let first = null;
+  for (const t of m.vt[v]) {
+    const n = triNormal(m, t), l = Math.hypot(...n) || 1;
+    if (!first) first = [n[0] / l, n[1] / l, n[2] / l];
+    else if ((n[0] * first[0] + n[1] * first[1] + n[2] * first[2]) / l < 0.75) return true;
+  }
+  return false;
+}
+function within(m, c, r) {
+  const out = [], P = m.P, r2 = r * r;
+  for (let v = 0; v < m.vt.length; v++) {
+    if (!m.vt[v].length) continue;
+    const x = P[3 * v] - c[0]; if (x > r || x < -r) continue;
+    const y = P[3 * v + 1] - c[1], z = P[3 * v + 2] - c[2];
+    if (x * x + y * y + z * z < r2) out.push(v);
+  }
+  return out;
+}
+/** Cut the edge a-b in two, and both triangles beside it. */
+function splitEdge(m, a, b) {
+  const both = m.vt[a].filter((t) => m.vt[b].includes(t));
+  if (both.length !== 2) return -1;
+  const P = m.P;
+  const v = addVert(m, (P[3 * a] + P[3 * b]) / 2, (P[3 * a + 1] + P[3 * b + 1]) / 2, (P[3 * a + 2] + P[3 * b + 2]) / 2);
+  for (const t of both) {
+    const c = [m.T[3 * t], m.T[3 * t + 1], m.T[3 * t + 2]];
+    dropTri(m, t);
+    addTri(m, ...c.map((u) => (u === b ? v : u)));
+    addTri(m, ...c.map((u) => (u === a ? v : u)));
+  }
+  return v;
+}
+/** Draw the two ends of an edge together, where the surface stays closed and nothing folds over. */
+function collapseEdge(m, a, b, longest2) {
+  const both = m.vt[a].filter((t) => m.vt[b].includes(t));
+  if (both.length !== 2 || creased(m, a) || creased(m, b)) return false;
+  const na = neighbours(m, a), nb = neighbours(m, b);
+  const shared = na.filter((u) => nb.includes(u));
+  if (shared.length !== 2 || shared.some((u) => m.vt[u].length <= 3) || na.length + nb.length - 4 < 3) return false;
+  const P = m.P, at = [(P[3 * a] + P[3 * b]) / 2, (P[3 * a + 1] + P[3 * b + 1]) / 2, (P[3 * a + 2] + P[3 * b + 2]) / 2];
+  for (const u of na.concat(nb)) if (u !== a && u !== b && Math.hypot(P[3 * u] - at[0], P[3 * u + 1] - at[1], P[3 * u + 2] - at[2]) ** 2 > longest2) return false;
+  for (const [end, other] of [[a, b], [b, a]]) for (const t of m.vt[end]) {
+    if (m.vt[other].includes(t)) continue;
+    const before = triNormal(m, t), after = triNormal(m, t, end, at);
+    if (before[0] * after[0] + before[1] * after[1] + before[2] * after[2] <= 0.3 * Math.hypot(...before) * Math.hypot(...after)) return false;
+  }
+  for (const t of both) dropTri(m, t);
+  for (const t of m.vt[b].slice()) {
+    const c = [m.T[3 * t], m.T[3 * t + 1], m.T[3 * t + 2]];
+    dropTri(m, t);
+    addTri(m, ...c.map((u) => (u === b ? a : u)));
+  }
+  P[3 * a] = at[0]; P[3 * a + 1] = at[1]; P[3 * a + 2] = at[2];
+  m.freeV.push(b);
+  return true;
+}
+/** Bring the edges inside the ball to about `size`: long ones cut, short ones drawn together. At most `limit` triangles. */
+function remesh(m, c, r, size, limit = 400000) {
+  const hi2 = (size * 4 / 3) ** 2, lo2 = (size * 0.6) ** 2;
+  for (let round = 0; round < 3; round++) {
+    const edges = [];
+    for (const v of within(m, c, r + size)) for (const u of neighbours(m, v)) { const l = len2(m, v, u); if (l > hi2 && (v < u || !inside(m, u, c, r + size))) edges.push([v, u, l]); }
+    if (!edges.length) break;
+    edges.sort((p, q) => q[2] - p[2]);
+    for (const [a, b] of edges) { if (m.live > limit) break; if (len2(m, a, b) > hi2) splitEdge(m, a, b); }
+  }
+  for (const v of within(m, c, r)) {
+    if (!m.vt[v].length) continue;
+    for (const u of neighbours(m, v)) if (len2(m, v, u) < lo2 && collapseEdge(m, v, u, hi2)) break;
+  }
+}
+const inside = (m, v, c, r) => Math.hypot(m.P[3 * v] - c[0], m.P[3 * v + 1] - c[1], m.P[3 * v + 2] - c[2]) < r;
+/** Slide corners along the surface toward the middle of their neighbours, so the triangles stay even. */
+function relax(m, verts, share) {
+  const P = m.P;
+  for (const v of verts) {
+    if (!m.vt[v].length || creased(m, v)) continue;
+    const near = neighbours(m, v), n = vertNormal(m, v), d = [0, 0, 0];
+    for (const u of near) for (let k = 0; k < 3; k++) d[k] += P[3 * u + k] / near.length;
+    for (let k = 0; k < 3; k++) d[k] -= P[3 * v + k];
+    const out = d[0] * n[0] + d[1] * n[1] + d[2] * n[2];
+    for (let k = 0; k < 3; k++) P[3 * v + k] += share * (d[k] - out * n[k]);
+  }
+}
+/** One touch of a brush at `c`. */
+function dab(m, tool, c, radius, strength, size, refine) {
+  if (refine || tool === "detail") remesh(m, c, radius, size);
+  if (tool === "detail") { relax(m, within(m, c, radius), 0.4); return; }
+  const P = m.P, verts = within(m, c, radius);
+  if (!verts.length) return;
+  const fall = verts.map((v) => { const t = Math.hypot(P[3 * v] - c[0], P[3 * v + 1] - c[1], P[3 * v + 2] - c[2]) / radius; return (1 - t * t) ** 2; });
+  if (tool === "smooth") {
+    const next = verts.map((v, i) => { const near = neighbours(m, v), s = fall[i] * Math.min(1, strength * 1.5); return [0, 1, 2].map((k) => P[3 * v + k] + s * (near.reduce((a, u) => a + P[3 * u + k], 0) / near.length - P[3 * v + k])); });
+    verts.forEach((v, i) => { for (let k = 0; k < 3; k++) P[3 * v + k] = next[i][k]; });
+    return;
+  }
+  const n = [0, 0, 0], mid = [0, 0, 0];
+  let w = 0;
+  verts.forEach((v, i) => { const q = vertNormal(m, v); for (let k = 0; k < 3; k++) { n[k] += q[k] * fall[i]; mid[k] += P[3 * v + k] * fall[i]; } w += fall[i]; });
+  const l = Math.hypot(...n) || 1;
+  for (let k = 0; k < 3; k++) { n[k] /= l; mid[k] /= w || 1; }
+  verts.forEach((v, i) => {
+    let by;
+    if (tool === "flat") by = -strength * fall[i] * ((P[3 * v] - mid[0]) * n[0] + (P[3 * v + 1] - mid[1]) * n[1] + (P[3 * v + 2] - mid[2]) * n[2]);
+    else by = (tool === "add" ? 1 : -1) * strength * radius * 0.12 * fall[i];
+    for (let k = 0; k < 3; k++) P[3 * v + k] += by * n[k];
+  });
+  relax(m, verts, 0.25);
+}
+/** A ball: an icosahedron cut up `levels` times. */
+function ballMesh(radius, levels) {
+  const g = (1 + Math.sqrt(5)) / 2;
+  let v = [[-1, g, 0], [1, g, 0], [-1, -g, 0], [1, -g, 0], [0, -1, g], [0, 1, g], [0, -1, -g], [0, 1, -g], [g, 0, -1], [g, 0, 1], [-g, 0, -1], [-g, 0, 1]];
+  let f = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+  for (let s = 0; s < levels; s++) {
+    const seen = new Map();
+    const mid = (a, b) => { const k = a < b ? a + "," + b : b + "," + a; if (!seen.has(k)) { seen.set(k, v.length); v.push(v[a].map((x, i) => (x + v[b][i]) / 2)); } return seen.get(k); };
+    f = f.flatMap(([a, b, c]) => { const x = mid(a, b), y = mid(b, c), z = mid(c, a); return [[a, x, z], [b, y, x], [c, z, y], [x, y, z]]; });
+  }
+  return createMesh(v.flatMap((p) => { const l = Math.hypot(...p); return p.map((x) => (x * radius) / l); }), f.flat());
+}
+/** A block with each side a grid of `n` by `n`. */
+function blockMesh(half, n) {
+  const at = new Map(), verts = [], tris = [];
+  const vert = (p) => { const k = p.join(); if (!at.has(k)) { at.set(k, verts.length / 3); verts.push(...p.map((i) => -half + (2 * half * i) / n)); } return at.get(k); };
+  for (let axis = 0; axis < 3; axis++) for (const side of [0, n]) for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    const q = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => { const p = [0, 0, 0]; p[axis] = side; p[(axis + 1) % 3] = a; p[(axis + 2) % 3] = b; return vert(p); });
+    if (side) tris.push(q[0], q[1], q[2], q[0], q[2], q[3]); else tris.push(q[0], q[2], q[1], q[0], q[3], q[2]);
+  }
+  return createMesh(verts, tris);
+}
+</script>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const canvas = $("c"), ring = $("ring");
+const gl = canvas.getContext("webgl2", { antialias: true });
+const state = { mesh: ballMesh(30, 5), tool: "add", undo: [], dynamic: true, mirror: false, wire: false, yaw: 0.6, pitch: 0.35, dist: 150, dirty: true, redraw: true, dabMs: 0 };
+const radius = () => +$("size").value, strength = () => +$("strength").value / 100, size = () => +$("detail").value / 10;
+
+function program(vs, fs) {
+  const p = gl.createProgram();
+  for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(type); gl.shaderSource(s, "#version 300 es\nprecision highp float;\n" + src); gl.compileShader(s); gl.attachShader(p, s); }
+  gl.bindAttribLocation(p, 0, "p"); gl.bindAttribLocation(p, 1, "n"); gl.linkProgram(p);
+  return p;
+}
+const solid = gl && program(
+  "in vec3 p, n; uniform mat4 view, proj; out vec3 vn; void main(){ vn = mat3(view)*n; gl_Position = proj*view*vec4(p,1.); }",
+  "in vec3 vn; uniform vec3 color; out vec4 o; void main(){ vec3 n = normalize(vn); float d = max(dot(n, normalize(vec3(-.4,.6,.7))),0.); float s = pow(max(dot(n, normalize(vec3(-.2,.3,1.))),0.),40.); o = vec4(color*(.35+.65*d) + vec3(.18*s), 1.); }");
+const lines = gl && program("in vec3 p; uniform mat4 view, proj; void main(){ gl_Position = proj*view*vec4(p,1.); gl_Position.z -= .0004*gl_Position.w; }", "out vec4 o; void main(){ o = vec4(0.,0.,0.,.45); }");
+const vao = gl && gl.createVertexArray(), pbuf = gl && gl.createBuffer(), nbuf = gl && gl.createBuffer(), ibuf = gl && gl.createBuffer(), lbuf = gl && gl.createBuffer();
+let counts = [0, 0];
+
+function upload() {
+  const m = state.mesh, nv = m.vt.length;
+  const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), idx = new Uint32Array(m.live * 3);
+  pos.set(m.P.length > nv * 3 ? m.P.slice(0, nv * 3) : m.P);
+  let at = 0;
+  for (let t = 0; t < m.T.length / 3; t++) {
+    const a = m.T[3 * t]; if (a < 0) continue;
+    const b = m.T[3 * t + 1], c = m.T[3 * t + 2];
+    idx[at++] = a; idx[at++] = b; idx[at++] = c;
+    const ax = pos[3 * b] - pos[3 * a], ay = pos[3 * b + 1] - pos[3 * a + 1], az = pos[3 * b + 2] - pos[3 * a + 2], bx = pos[3 * c] - pos[3 * a], by = pos[3 * c + 1] - pos[3 * a + 1], bz = pos[3 * c + 2] - pos[3 * a + 2];
+    const x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx;
+    for (const v of [a, b, c]) { nor[3 * v] += x; nor[3 * v + 1] += y; nor[3 * v + 2] += z; }
+  }
+  gl.bindVertexArray(vao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, pbuf); gl.bufferData(gl.ARRAY_BUFFER, pos, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, nbuf); gl.bufferData(gl.ARRAY_BUFFER, nor, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibuf); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.DYNAMIC_DRAW);
+  counts = [idx.length, 0];
+  if (state.wire) {
+    const edges = new Uint32Array(idx.length * 2);
+    for (let i = 0, e = 0; i < idx.length; i += 3) for (let k = 0; k < 3; k++) { const a = idx[i + k], b = idx[i + (k + 1) % 3]; if (a < b) { edges[e++] = a; edges[e++] = b; counts[1] = e; } }
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, lbuf); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, edges, gl.DYNAMIC_DRAW);
+  }
+}
+/** The eye and the three directions of the view. */
+function camera() {
+  const cp = Math.cos(state.pitch), back = [cp * Math.sin(state.yaw), Math.sin(state.pitch), cp * Math.cos(state.yaw)];
+  const right = [Math.cos(state.yaw), 0, -Math.sin(state.yaw)];
+  const up = [back[1] * right[2] - back[2] * right[1], back[2] * right[0] - back[0] * right[2], back[0] * right[1] - back[1] * right[0]];
+  return { back, right, up, eye: back.map((x) => x * state.dist) };
+}
+const FOV = 0.7;
+function draw() {
+  const w = Math.round(canvas.clientWidth * devicePixelRatio), h = Math.round(canvas.clientHeight * devicePixelRatio);
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  if (state.dirty) upload();
+  const { back, right, up, eye } = camera(), d = (a) => -(a[0] * eye[0] + a[1] * eye[1] + a[2] * eye[2]);
+  const view = [right[0], up[0], back[0], 0, right[1], up[1], back[1], 0, right[2], up[2], back[2], 0, d(right), d(up), d(back), 1];
+  const f = 1 / Math.tan(FOV / 2), near = 1, far = 1000;
+  const proj = [f * h / w, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, (2 * far * near) / (near - far), 0];
+  gl.viewport(0, 0, w, h);
+  gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
+  gl.bindVertexArray(vao);
+  for (const [p, count, buf, mode] of [[solid, counts[0], ibuf, gl.TRIANGLES], [lines, state.wire ? counts[1] : 0, lbuf, gl.LINES]]) {
+    if (!count) continue;
+    gl.useProgram(p);
+    gl.uniformMatrix4fv(gl.getUniformLocation(p, "view"), false, view); gl.uniformMatrix4fv(gl.getUniformLocation(p, "proj"), false, proj);
+    if (p === solid) gl.uniform3f(gl.getUniformLocation(p, "color"), 0.72, 0.6, 0.52);
+    if (p === lines) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); } else gl.disable(gl.BLEND);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buf); gl.drawElements(mode, count, gl.UNSIGNED_INT, 0);
+  }
+  $("info").textContent = `${state.mesh.live.toLocaleString("en-US")} triangles\n${state.dabMs ? state.dabMs.toFixed(0) + " ms a dab" : ""}`;
+  state.dirty = false;
+}
+function frame() {
+  if (pending.length) work();
+  if (state.redraw || state.dirty) { state.redraw = false; draw(); }
+  requestAnimationFrame(frame);
+}
+/** Where the line of sight through a point of the canvas first meets the surface. */
+function pick(x, y) {
+  const { back, right, up, eye } = camera(), h = canvas.clientHeight, k = Math.tan(FOV / 2) * 2 / h;
+  const sx = (x - canvas.clientWidth / 2) * k, sy = (h / 2 - y) * k;
+  const dir = [0, 1, 2].map((i) => right[i] * sx + up[i] * sy - back[i]);
+  const l = Math.hypot(...dir); for (let i = 0; i < 3; i++) dir[i] /= l;
+  const m = state.mesh, P = m.P, T = m.T;
+  let best = Infinity;
+  for (let t = 0; t < T.length; t += 3) {
+    if (T[t] < 0) continue;
+    const a = 3 * T[t], b = 3 * T[t + 1], c = 3 * T[t + 2];
+    const e1x = P[b] - P[a], e1y = P[b + 1] - P[a + 1], e1z = P[b + 2] - P[a + 2], e2x = P[c] - P[a], e2y = P[c + 1] - P[a + 1], e2z = P[c + 2] - P[a + 2];
+    const px = dir[1] * e2z - dir[2] * e2y, py = dir[2] * e2x - dir[0] * e2z, pz = dir[0] * e2y - dir[1] * e2x;
+    const det = e1x * px + e1y * py + e1z * pz; if (det < 1e-12) continue;
+    const tx = eye[0] - P[a], ty = eye[1] - P[a + 1], tz = eye[2] - P[a + 2];
+    const u = (tx * px + ty * py + tz * pz) / det; if (u < 0 || u > 1) continue;
+    const qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x;
+    const v = (dir[0] * qx + dir[1] * qy + dir[2] * qz) / det; if (v < 0 || u + v > 1) continue;
+    const s = (e2x * qx + e2y * qy + e2z * qz) / det; if (s > 0 && s < best) best = s;
+  }
+  return best < Infinity ? [0, 1, 2].map((i) => eye[i] + dir[i] * best) : null;
+}
+const snapshot = () => { const m = state.mesh; return { P: Float32Array.from(m.P), T: Int32Array.from(m.T), freeV: m.freeV.slice(), freeT: m.freeT.slice(), live: m.live, n: m.vt.length }; };
+function restore(s) {
+  const vt = Array.from({ length: s.n }, () => []);
+  for (let t = 0; t < s.T.length / 3; t++) if (s.T[3 * t] >= 0) for (let k = 0; k < 3; k++) vt[s.T[3 * t + k]].push(t);
+  state.mesh = { P: Array.from(s.P), T: Array.from(s.T), vt, freeV: s.freeV.slice(), freeT: s.freeT.slice(), live: s.live };
+  state.dirty = true;
+}
+function remember() { state.undo.push(snapshot()); if (state.undo.length > 15) state.undo.shift(); $("undo").disabled = false; }
+
+// ---- the pointer: a finger or the left button on the body paints; on the empty space, or the right button, it turns the view; two fingers turn and zoom
+const pointers = new Map();
+const pending = []; // screen points of the stroke not yet worked
+let stroke = null;
+function work() {
+  const t0 = performance.now();
+  let n = 0;
+  while (pending.length && performance.now() - t0 < 30) {
+    const { x, y, tool } = pending.shift(), c = pick(x, y);
+    if (!c) continue;
+    dab(state.mesh, tool, c, radius(), strength(), size(), state.dynamic);
+    if (state.mirror && Math.abs(c[0]) > radius() * 0.3) dab(state.mesh, tool, [-c[0], c[1], c[2]], radius(), strength(), size(), state.dynamic);
+    n++; state.dirty = true;
+  }
+  if (n) state.dabMs = (performance.now() - t0) / n;
+  if (pending.length > 40) pending.splice(0, pending.length - 40); // (too slow to keep up: the oldest are left out)
+}
+const where = (e) => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+function showRing(p) {
+  const c = p && pick(p.x, p.y);
+  if (!c) { ring.style.display = "none"; return; }
+  const { back, eye } = camera(), depth = -[0, 1, 2].reduce((s, i) => s + (c[i] - eye[i]) * back[i], 0);
+  const px = (radius() / depth) * canvas.clientHeight / Math.tan(FOV / 2);
+  Object.assign(ring.style, { display: "block", left: p.x + "px", top: p.y + "px", width: px + "px", height: px + "px" });
+}
+canvas.addEventListener("pointerdown", (e) => {
+  canvas.setPointerCapture(e.pointerId);
+  const p = where(e);
+  pointers.set(e.pointerId, p);
+  if (pointers.size === 2) { // a second finger: it was not a stroke
+    if (stroke && stroke.moved < 25) { restore(state.undo.pop()); $("undo").disabled = !state.undo.length; }
+    stroke = null; pending.length = 0; return;
+  }
+  if (e.button === 0 && pick(p.x, p.y)) {
+    const tool = e.shiftKey ? "smooth" : e.ctrlKey || e.metaKey ? (state.tool === "add" ? "sub" : "add") : state.tool;
+    remember();
+    stroke = { id: e.pointerId, last: p, tool, moved: 0 };
+    pending.push({ ...p, tool });
+    showRing(p);
+  }
+});
+canvas.addEventListener("pointermove", (e) => {
+  const p = where(e), was = pointers.get(e.pointerId);
+  if (!was) { if (e.pointerType === "mouse") showRing(p); return; }
+  if (pointers.size >= 2) {
+    const other = [...pointers].find(([id]) => id !== e.pointerId)[1];
+    state.dist = Math.min(400, Math.max(50, state.dist * Math.hypot(was.x - other.x, was.y - other.y) / Math.max(1, Math.hypot(p.x - other.x, p.y - other.y))));
+    turn((p.x - was.x) / 2, (p.y - was.y) / 2);
+  } else if (stroke && stroke.id === e.pointerId) {
+    const dx = p.x - stroke.last.x, dy = p.y - stroke.last.y, d = Math.hypot(dx, dy), gap = 6;
+    for (let s = gap; s <= d; s += gap) pending.push({ x: stroke.last.x + (dx * s) / d, y: stroke.last.y + (dy * s) / d, tool: stroke.tool });
+    if (d >= gap) { const used = Math.floor(d / gap) * gap; stroke.last = { x: stroke.last.x + (dx * used) / d, y: stroke.last.y + (dy * used) / d }; stroke.moved += used; }
+    showRing(p);
+  } else turn(p.x - was.x, p.y - was.y);
+  pointers.set(e.pointerId, p);
+});
+function turn(dx, dy) { state.yaw -= dx * 0.008; state.pitch = Math.min(1.5, Math.max(-1.5, state.pitch + dy * 0.008)); state.redraw = true; ring.style.display = "none"; }
+for (const type of ["pointerup", "pointercancel"]) canvas.addEventListener(type, (e) => { pointers.delete(e.pointerId); if (stroke && stroke.id === e.pointerId) stroke = null; if (e.pointerType !== "mouse") ring.style.display = "none"; });
+canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+canvas.addEventListener("wheel", (e) => { e.preventDefault(); state.dist = Math.min(400, Math.max(50, state.dist * Math.exp(e.deltaY * 0.001))); state.redraw = true; }, { passive: false });
+
+for (const b of $("tools").children) b.addEventListener("click", () => { state.tool = b.dataset.tool; for (const o of $("tools").children) o.setAttribute("aria-pressed", o === b); });
+for (const [id, key] of [["dynamic", "dynamic"], ["mirror", "mirror"], ["wire", "wire"]]) $(id).addEventListener("click", () => { state[key] = !state[key]; $(id).setAttribute("aria-pressed", state[key]); state.dirty = true; });
+const labels = () => { $("sizeOut").textContent = radius() + " mm"; $("strengthOut").textContent = $("strength").value + " %"; $("detailOut").textContent = size().toFixed(1) + " mm"; };
+for (const id of ["size", "strength", "detail"]) $(id).addEventListener("input", labels);
+function undo() { if (!state.undo.length) return; pending.length = 0; restore(state.undo.pop()); $("undo").disabled = !state.undo.length; }
+$("undo").addEventListener("click", undo);
+addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "z") { e.preventDefault(); undo(); } });
+for (const [id, make] of [["ball", () => ballMesh(30, 5)], ["block", () => blockMesh(22, 24)]]) $(id).addEventListener("click", () => { remember(); pending.length = 0; state.mesh = make(); state.dirty = true; });
+new ResizeObserver(() => { state.redraw = true; }).observe(canvas);
+labels();
+if (gl) requestAnimationFrame(frame); else $("info").textContent = "This browser cannot draw 3D (WebGL2 is off).";
+</script>
+</body>
+</html>

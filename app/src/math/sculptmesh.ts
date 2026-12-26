@@ -1,0 +1,379 @@
+// A triangle mesh that can be sculpted (`dec_sculpt`): a closed body, or the sheet of one flat face, whose rim stays where it is and whose corners move only off the face (`up`). Its triangles are split, joined and turned under the brush, and every change can be taken back stroke by stroke. Pure numbers: no kernel, no page.
+//
+// How fine it gets (`dec_sculpt`): the finest edge follows the brush size and has a floor; flat areas stay much coarser than bent ones; the count is capped.
+
+export type Point = [number, number, number];
+export type Brush = "add" | "sub" | "smooth" | "flat";
+export type Detail = "coarse" | "medium" | "fine";
+
+/** The most triangles a sculpted body keeps. */
+export const MAX_SCULPT_TRIANGLES = 500_000;
+/** Per detail setting: the brush radius over this is the finest edge, never under `floor` mm. */
+export const DETAIL: Record<Detail, { over: number; floor: number }> = { coarse: { over: 6, floor: 0.5 }, medium: { over: 10, floor: 0.25 }, fine: { over: 15, floor: 0.2 } };
+
+/** What a stroke changed, as it was before. */
+interface Journal { P: Map<number, Point>; V: Map<number, number[]>; T: Map<number, Point>; nV: number; nT: number; freeV: number[]; freeT: number[]; live: number }
+
+export interface SculptMesh {
+  P: number[]; T: number[];
+  /** the triangles round each corner */
+  vt: number[][];
+  freeV: number[]; freeT: number[]; live: number;
+  journal: Journal | null;
+  /** the last dab wanted more triangles than the cap allows */
+  capped: boolean;
+  /** for the sheet of a face: the way out of the face */
+  up?: Point;
+}
+
+export function sculptMesh(vertices: ArrayLike<number>, triangles: ArrayLike<number>): SculptMesh {
+  const m: SculptMesh = { P: [], T: [], vt: [], freeV: [], freeT: [], live: 0, journal: null, capped: false };
+  const at = new Map<string, number>(), map: number[] = [];
+  for (let i = 0; i < vertices.length; i += 3) {
+    const k = `${Math.round(vertices[i]! * 1e5)},${Math.round(vertices[i + 1]! * 1e5)},${Math.round(vertices[i + 2]! * 1e5)}`;
+    let v = at.get(k);
+    if (v === undefined) { at.set(k, (v = m.vt.length)); m.P.push(vertices[i]!, vertices[i + 1]!, vertices[i + 2]!); m.vt.push([]); }
+    map.push(v);
+  }
+  for (let i = 0; i < triangles.length; i += 3) {
+    const a = map[triangles[i]!]!, b = map[triangles[i + 1]!]!, c = map[triangles[i + 2]!]!;
+    if (a !== b && b !== c && a !== c) addTri(m, a, b, c);
+  }
+  return m;
+}
+
+// ---------- the changes, each written in the journal first ----------
+function keepV(m: SculptMesh, v: number): void {
+  const j = m.journal;
+  if (!j || v >= j.nV || j.V.has(v)) return;
+  j.V.set(v, m.vt[v]!.slice());
+  j.P.set(v, [m.P[3 * v]!, m.P[3 * v + 1]!, m.P[3 * v + 2]!]);
+}
+function keepT(m: SculptMesh, t: number): void {
+  const j = m.journal;
+  if (j && t < j.nT && !j.T.has(t)) j.T.set(t, [m.T[3 * t]!, m.T[3 * t + 1]!, m.T[3 * t + 2]!]);
+}
+function addTri(m: SculptMesh, a: number, b: number, c: number): number {
+  const t = m.freeT.length ? m.freeT.pop()! : m.T.length / 3;
+  keepT(m, t); keepV(m, a); keepV(m, b); keepV(m, c);
+  m.T[3 * t] = a; m.T[3 * t + 1] = b; m.T[3 * t + 2] = c;
+  m.vt[a]!.push(t); m.vt[b]!.push(t); m.vt[c]!.push(t); m.live++;
+  return t;
+}
+function dropTri(m: SculptMesh, t: number): void {
+  keepT(m, t);
+  for (let k = 0; k < 3; k++) { const v = m.T[3 * t + k]!; keepV(m, v); const list = m.vt[v]!; list.splice(list.indexOf(t), 1); }
+  m.T[3 * t] = -1; m.freeT.push(t); m.live--;
+}
+function put(m: SculptMesh, v: number, x: number, y: number, z: number): void {
+  keepV(m, v);
+  m.P[3 * v] = x; m.P[3 * v + 1] = y; m.P[3 * v + 2] = z;
+}
+function addVert(m: SculptMesh, p: Point): number {
+  const v = m.freeV.length ? m.freeV.pop()! : m.vt.length;
+  keepV(m, v);
+  m.P[3 * v] = p[0]; m.P[3 * v + 1] = p[1]; m.P[3 * v + 2] = p[2]; m.vt[v] = [];
+  return v;
+}
+
+export function beginStroke(m: SculptMesh): void {
+  m.journal = { P: new Map(), V: new Map(), T: new Map(), nV: m.vt.length, nT: m.T.length / 3, freeV: m.freeV.slice(), freeT: m.freeT.slice(), live: m.live };
+}
+export function endStroke(m: SculptMesh): Journal | null { const j = m.journal; m.journal = null; return j; }
+export type Stroke = Journal;
+export function undoStroke(m: SculptMesh, j: Stroke): void {
+  m.journal = null;
+  m.vt.length = j.nV; m.P.length = 3 * j.nV; m.T.length = 3 * j.nT;
+  for (const [v, list] of j.V) m.vt[v] = list;
+  for (const [v, p] of j.P) { m.P[3 * v] = p[0]; m.P[3 * v + 1] = p[1]; m.P[3 * v + 2] = p[2]; }
+  for (const [t, c] of j.T) { m.T[3 * t] = c[0]; m.T[3 * t + 1] = c[1]; m.T[3 * t + 2] = c[2]; }
+  m.freeV = j.freeV; m.freeT = j.freeT; m.live = j.live; m.capped = false;
+}
+
+// ---------- reading ----------
+const pos = (m: SculptMesh, v: number): Point => [m.P[3 * v]!, m.P[3 * v + 1]!, m.P[3 * v + 2]!];
+const corners = (m: SculptMesh, t: number): Point => [m.T[3 * t]!, m.T[3 * t + 1]!, m.T[3 * t + 2]!];
+const sub = (a: Point, b: Point): Point => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const dot = (a: Point, b: Point): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a: Point, b: Point): Point => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const length = (a: Point): number => Math.hypot(a[0], a[1], a[2]);
+const unit = (a: Point): Point => { const l = length(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const dist = (m: SculptMesh, a: number, b: number): number => length(sub(pos(m, a), pos(m, b)));
+const triNormal = (m: SculptMesh, t: number): Point => { const [a, b, c] = corners(m, t); return unit(cross(sub(pos(m, b), pos(m, a)), sub(pos(m, c), pos(m, a)))); };
+function vertNormal(m: SculptMesh, v: number): Point {
+  const n: Point = [0, 0, 0];
+  for (const t of m.vt[v]!) {
+    const [a, b, c] = corners(m, t);
+    const x = cross(sub(pos(m, b), pos(m, a)), sub(pos(m, c), pos(m, a)));
+    n[0] += x[0]; n[1] += x[1]; n[2] += x[2];
+  }
+  return unit(n);
+}
+function neighbours(m: SculptMesh, v: number): number[] {
+  const out: number[] = [];
+  for (const t of m.vt[v]!) for (const u of corners(m, t)) if (u !== v && !out.includes(u)) out.push(u);
+  return out;
+}
+/** The cosine of the widest angle between the faces round a corner and the first of them. */
+function spreadAt(m: SculptMesh, v: number): number {
+  const list = m.vt[v]!;
+  const first = triNormal(m, list[0]!);
+  let least = 1;
+  for (const t of list) least = Math.min(least, dot(first, triNormal(m, t)));
+  return least;
+}
+const CREASE = Math.cos((40 * Math.PI) / 180), BENT = Math.cos((6 * Math.PI) / 180), FLAT = Math.cos((2 * Math.PI) / 180), NEARLY_FLAT = Math.cos((15 * Math.PI) / 180);
+/** A sharp corner or edge: it is neither evened out nor joined away. */
+const creased = (m: SculptMesh, v: number): boolean => spreadAt(m, v) < CREASE;
+
+/** Whether a corner is on the open rim of a sheet (a closed mesh has none). */
+const rim = (m: SculptMesh, v: number): boolean => !!m.up && neighbours(m, v).some((u) => m.vt[v]!.filter((t) => m.vt[u]!.includes(t)).length < 2);
+
+/** The distance from a point to a triangle. */
+function toTriangle(p: Point, a: Point, b: Point, c: Point): number {
+  const ab = sub(b, a), ac = sub(c, a), ap = sub(p, a);
+  const d1 = dot(ab, ap), d2 = dot(ac, ap);
+  if (d1 <= 0 && d2 <= 0) return length(ap);
+  const bp = sub(p, b), d3 = dot(ab, bp), d4 = dot(ac, bp);
+  if (d3 >= 0 && d4 <= d3) return length(bp);
+  const vc = d1 * d4 - d3 * d2;
+  if (vc <= 0 && d1 >= 0 && d3 <= 0) { const t = d1 / (d1 - d3); return length([ap[0] - ab[0] * t, ap[1] - ab[1] * t, ap[2] - ab[2] * t]); }
+  const cp = sub(p, c), d5 = dot(ab, cp), d6 = dot(ac, cp);
+  if (d6 >= 0 && d5 <= d6) return length(cp);
+  const vb = d5 * d2 - d1 * d6;
+  if (vb <= 0 && d2 >= 0 && d6 <= 0) { const t = d2 / (d2 - d6); return length([ap[0] - ac[0] * t, ap[1] - ac[1] * t, ap[2] - ac[2] * t]); }
+  const va = d3 * d6 - d5 * d4;
+  if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) { const t = (d4 - d3) / (d4 - d3 + (d5 - d6)); return length([bp[0] - (c[0] - b[0]) * t, bp[1] - (c[1] - b[1]) * t, bp[2] - (c[2] - b[2]) * t]); }
+  const n = unit(cross(ab, ac));
+  return Math.abs(dot(ap, n));
+}
+const touches = (m: SculptMesh, t: number, c: Point, r: number): boolean => { const [a, b, d] = corners(m, t); return toTriangle(c, pos(m, a), pos(m, b), pos(m, d)) < r; };
+
+/** The triangles the brush reaches. */
+function reached(m: SculptMesh, c: Point, r: number): Set<number> {
+  const out = new Set<number>(), P = m.P, T = m.T;
+  for (let t = 0; t < T.length / 3; t++) {
+    const a = T[3 * t]!;
+    if (a < 0) continue;
+    const b = T[3 * t + 1]!, d = T[3 * t + 2]!;
+    let off = false;
+    for (let k = 0; k < 3 && !off; k++) {
+      const x = P[3 * a + k]!, y = P[3 * b + k]!, z = P[3 * d + k]!;
+      off = (x < c[k]! - r && y < c[k]! - r && z < c[k]! - r) || (x > c[k]! + r && y > c[k]! + r && z > c[k]! + r);
+    }
+    if (!off && touches(m, t, c, r)) out.add(t);
+  }
+  return out;
+}
+
+// ---------- splitting, turning, joining ----------
+function splitEdge(m: SculptMesh, a: number, b: number): { v: number; made: number[] } | null {
+  const both = m.vt[a]!.filter((t) => m.vt[b]!.includes(t));
+  if (both.length !== 2 && !(m.up && both.length === 1)) return null;
+  const p = pos(m, a), q = pos(m, b);
+  const v = addVert(m, [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2]);
+  const made: number[] = [];
+  for (const t of both) {
+    const c = corners(m, t);
+    dropTri(m, t);
+    const one = c.map((u) => (u === b ? v : u)) as Point, two = c.map((u) => (u === a ? v : u)) as Point;
+    made.push(addTri(m, ...one), addTri(m, ...two));
+  }
+  return { v, made };
+}
+/** Turn an edge between two triangles that lie nearly flat, where the other diagonal makes better shaped ones. */
+function flip(m: SculptMesh, a: number, b: number): number[] {
+  const both = m.vt[a]!.filter((t) => m.vt[b]!.includes(t));
+  if (both.length !== 2 || m.vt[a]!.length <= 3 || m.vt[b]!.length <= 3) return [];
+  // (`first` is the one that goes a -> b)
+  const goes = (t: number): boolean => { const c = corners(m, t); return c[(c.indexOf(a) + 1) % 3] === b; };
+  const [first, second] = goes(both[0]!) ? [both[0]!, both[1]!] : [both[1]!, both[0]!];
+  const c = corners(m, first).find((u) => u !== a && u !== b)!, d = corners(m, second).find((u) => u !== a && u !== b)!;
+  if (c === d || m.vt[c]!.some((t) => corners(m, t).includes(d))) return [];
+  const n1 = triNormal(m, first), n2 = triNormal(m, second);
+  if (dot(n1, n2) < NEARLY_FLAT) return [];
+  const angle = (at: number): number => { const u = unit(sub(pos(m, a), pos(m, at))), w = unit(sub(pos(m, b), pos(m, at))); return Math.acos(Math.max(-1, Math.min(1, dot(u, w)))); };
+  if (angle(c) + angle(d) <= Math.PI + 0.02) return [];
+  const faces = (x: number, y: number, z: number): boolean => dot(unit(cross(sub(pos(m, y), pos(m, x)), sub(pos(m, z), pos(m, x)))), n1) > NEARLY_FLAT;
+  if (!faces(a, d, c) || !faces(d, b, c)) return [];
+  dropTri(m, first); dropTri(m, second);
+  return [addTri(m, a, d, c), addTri(m, d, b, c)];
+}
+/** Draw the two ends of an edge together, where the surface stays closed, nothing folds over and no edge gets longer than `longest`. */
+function join(m: SculptMesh, a: number, b: number, longest: number): boolean {
+  const both = m.vt[a]!.filter((t) => m.vt[b]!.includes(t));
+  if (both.length !== 2 || creased(m, a) || creased(m, b) || rim(m, a) || rim(m, b)) return false;
+  const na = neighbours(m, a), nb = neighbours(m, b);
+  const shared = na.filter((u) => nb.includes(u));
+  if (shared.length !== 2 || shared.some((u) => m.vt[u]!.length <= 3) || na.length + nb.length - 4 < 3) return false;
+  const p = pos(m, a), q = pos(m, b), at: Point = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2];
+  if (na.concat(nb).some((u) => u !== a && u !== b && length(sub(pos(m, u), at)) > longest)) return false;
+  for (const [end, other] of [[a, b], [b, a]] as const) for (const t of m.vt[end]!) {
+    if (m.vt[other]!.includes(t)) continue;
+    const c = corners(m, t).map((u) => (u === end ? at : pos(m, u)));
+    const after = unit(cross(sub(c[1]!, c[0]!), sub(c[2]!, c[0]!)));
+    if (dot(triNormal(m, t), after) < 0.3 || (m.up && dot(after, m.up) <= 1e-3)) return false;
+  }
+  for (const t of both) dropTri(m, t);
+  for (const t of m.vt[b]!.slice()) {
+    const c = corners(m, t).map((u) => (u === b ? a : u)) as Point;
+    dropTri(m, t);
+    addTri(m, ...c);
+  }
+  put(m, a, at[0], at[1], at[2]);
+  m.freeV.push(b);
+  return true;
+}
+
+/** Fit the triangles under the brush to it: `fine` is the finest edge (bent places), a flat place keeps edges up to a third of the brush. Returns the triangles reached. */
+function fit(m: SculptMesh, c: Point, r: number, fine: number, cap: number): Set<number> {
+  const near = reached(m, c, r), wide = Math.max(fine * 4 / 3, r / 3);
+  m.capped = false;
+  for (let round = 0; round < 24; round++) {
+    const seen = new Set<string>(), long: [number, number, number][] = [];
+    for (const t of near) {
+      if (m.T[3 * t]! < 0) continue;
+      const v = corners(m, t);
+      for (let k = 0; k < 3; k++) {
+        const a = v[k]!, b = v[(k + 1) % 3]!, key = a < b ? `${a},${b}` : `${b},${a}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const l = dist(m, a, b);
+        if (l <= fine * 4 / 3) continue;
+        if (l <= wide) { // (only a bent place goes finer; a sharp corner is not a bend)
+          const both = m.vt[a]!.filter((x) => m.vt[b]!.includes(x));
+          const bend = both.length === 2 ? dot(triNormal(m, both[0]!), triNormal(m, both[1]!)) : 1;
+          if (bend > BENT || bend < CREASE) continue;
+        }
+        const p = pos(m, a), q = pos(m, b), d = sub(q, p), s = Math.max(0, Math.min(1, dot(sub(c, p), d) / (dot(d, d) || 1)));
+        if (length(sub(c, [p[0] + d[0] * s, p[1] + d[1] * s, p[2] + d[2] * s])) < r) long.push([a, b, l]);
+      }
+    }
+    if (!long.length) break;
+    long.sort((x, y) => y[2] - x[2]);
+    for (const [a, b] of long) {
+      if (m.live >= cap) { m.capped = true; break; }
+      const cut = splitEdge(m, a, b);
+      if (!cut) continue;
+      for (const t of cut.made) near.add(t);
+      // (the edges across from the new corner are turned where that makes better triangles)
+      for (const t of cut.made) {
+        if (m.T[3 * t]! < 0) continue;
+        const rest = corners(m, t).filter((u) => u !== cut.v);
+        if (rest.length === 2) for (const n of flip(m, rest[0]!, rest[1]!)) near.add(n);
+      }
+    }
+    if (m.capped) break;
+  }
+  // too fine: very short edges, and flat places a brush has smoothed, are joined again
+  const tried = new Set<number>();
+  for (const t of [...near]) {
+    if (m.T[3 * t]! < 0) continue;
+    for (const v of corners(m, t)) {
+      if (tried.has(v) || !m.vt[v]!.length || length(sub(pos(m, v), c)) >= r) continue;
+      tried.add(v);
+      const flat = spreadAt(m, v) > FLAT;
+      for (const u of neighbours(m, v)) {
+        const l = dist(m, v, u);
+        if (l < fine * 0.4 && join(m, v, u, wide)) break;
+        if (flat && l < wide * 0.3 && spreadAt(m, u) > FLAT && join(m, v, u, wide)) break;
+      }
+    }
+  }
+  const out = new Set<number>();
+  for (const t of near) if (m.T[3 * t]! >= 0) out.add(t);
+  // (a turned or joined edge can have taken a slot that was free: any still there is a live triangle)
+  return out;
+}
+
+/** Slide corners along the surface toward the middle of their neighbours, so the triangles stay even. */
+function relax(m: SculptMesh, verts: readonly number[], share: number): void {
+  for (const v of verts) {
+    if (creased(m, v) || rim(m, v)) continue;
+    const around = neighbours(m, v), n = m.up ?? vertNormal(m, v), p = pos(m, v), d: Point = [-p[0], -p[1], -p[2]];
+    for (const u of around) { const q = pos(m, u); d[0] += q[0] / around.length; d[1] += q[1] / around.length; d[2] += q[2] / around.length; }
+    const out = dot(d, n);
+    put(m, v, p[0] + share * (d[0] - out * n[0]), p[1] + share * (d[1] - out * n[1]), p[2] + share * (d[2] - out * n[2]));
+  }
+}
+
+/** One touch of a brush at `c`: `radius` in mm, `strength` 0 to 1. */
+export function dab(m: SculptMesh, brush: Brush, c: Point, radius: number, strength: number, detail: Detail, cap = MAX_SCULPT_TRIANGLES): void {
+  const { over, floor } = DETAIL[detail];
+  const fine = Math.max(floor, radius / over);
+  const near = fit(m, c, radius, fine, cap);
+  const set = new Set<number>();
+  for (const t of near) for (const v of corners(m, t)) if (length(sub(pos(m, v), c)) < radius) set.add(v);
+  const verts = [...set].filter((v) => !rim(m, v));
+  if (!verts.length) return;
+  const fall = verts.map((v) => { const t = length(sub(pos(m, v), c)) / radius; return (1 - t * t) ** 2; });
+  if (brush === "smooth") {
+    const next = verts.map((v, i) => {
+      const around = neighbours(m, v), s = fall[i]! * Math.min(1, strength * 1.5), p = pos(m, v);
+      return p.map((x, k) => x + s * (around.reduce((a, u) => a + m.P[3 * u + k]!, 0) / around.length - x)) as Point;
+    });
+    const up = m.up;
+    verts.forEach((v, i) => {
+      if (!up) return put(m, v, ...next[i]!);
+      const p = pos(m, v), by = dot(sub(next[i]!, p), up);
+      put(m, v, p[0] + up[0] * by, p[1] + up[1] * by, p[2] + up[2] * by);
+    });
+    return;
+  }
+  const n: Point = [0, 0, 0], mid: Point = [0, 0, 0];
+  let weight = 0;
+  verts.forEach((v, i) => { const q = vertNormal(m, v), p = pos(m, v), w = fall[i]!; for (let k = 0; k < 3; k++) { n[k]! += q[k]! * w; mid[k]! += p[k]! * w; } weight += w; });
+  const way = m.up ?? unit(n), centre = mid.map((x) => x / (weight || 1)) as Point;
+  verts.forEach((v, i) => {
+    const p = pos(m, v);
+    const by = brush === "flat" ? -strength * fall[i]! * dot(sub(p, centre), way) : (brush === "add" ? 1 : -1) * strength * radius * 0.12 * fall[i]!;
+    put(m, v, p[0] + way[0] * by, p[1] + way[1] * by, p[2] + way[2] * by);
+  });
+  relax(m, verts, 0.25);
+}
+
+/** Where a line of sight (from `eye` along the unit `dir`) first meets the surface from outside. */
+export function pick(m: SculptMesh, eye: Point, dir: Point): Point | null {
+  const P = m.P, T = m.T;
+  let best = Infinity;
+  for (let t = 0; t < T.length; t += 3) {
+    if (T[t]! < 0) continue;
+    const a = 3 * T[t]!, b = 3 * T[t + 1]!, c = 3 * T[t + 2]!;
+    const e1x = P[b]! - P[a]!, e1y = P[b + 1]! - P[a + 1]!, e1z = P[b + 2]! - P[a + 2]!, e2x = P[c]! - P[a]!, e2y = P[c + 1]! - P[a + 1]!, e2z = P[c + 2]! - P[a + 2]!;
+    const px = dir[1] * e2z - dir[2] * e2y, py = dir[2] * e2x - dir[0] * e2z, pz = dir[0] * e2y - dir[1] * e2x;
+    const det = e1x * px + e1y * py + e1z * pz;
+    if (det < 1e-12) continue;
+    const tx = eye[0] - P[a]!, ty = eye[1] - P[a + 1]!, tz = eye[2] - P[a + 2]!;
+    const u = (tx * px + ty * py + tz * pz) / det;
+    if (u < 0 || u > 1) continue;
+    const qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x;
+    const v = (dir[0] * qx + dir[1] * qy + dir[2] * qz) / det;
+    if (v < 0 || u + v > 1) continue;
+    const s = (e2x * qx + e2y * qy + e2z * qz) / det;
+    if (s > 0 && s < best) best = s;
+  }
+  return best < Infinity ? [eye[0] + dir[0] * best, eye[1] + dir[1] * best, eye[2] + dir[2] * best] : null;
+}
+
+/** The mesh as plain buffers, unused slots left out; with `normals`, one for each corner. */
+export function buffers(m: SculptMesh): { vertices: Float32Array; triangles: Uint32Array; normals: Float32Array } {
+  const map = new Int32Array(m.vt.length).fill(-1), verts: number[] = [], tris = new Uint32Array(3 * m.live);
+  let at = 0;
+  for (let t = 0; t < m.T.length / 3; t++) {
+    if (m.T[3 * t]! < 0) continue;
+    for (let k = 0; k < 3; k++) {
+      const v = m.T[3 * t + k]!;
+      if (map[v]! < 0) { map[v] = verts.length / 3; verts.push(m.P[3 * v]!, m.P[3 * v + 1]!, m.P[3 * v + 2]!); }
+      tris[at++] = map[v]!;
+    }
+  }
+  const vertices = new Float32Array(verts), normals = new Float32Array(vertices.length);
+  for (let t = 0; t < tris.length; t += 3) {
+    const a = 3 * tris[t]!, b = 3 * tris[t + 1]!, c = 3 * tris[t + 2]!;
+    const x = sub([vertices[b]!, vertices[b + 1]!, vertices[b + 2]!], [vertices[a]!, vertices[a + 1]!, vertices[a + 2]!]);
+    const y = sub([vertices[c]!, vertices[c + 1]!, vertices[c + 2]!], [vertices[a]!, vertices[a + 1]!, vertices[a + 2]!]);
+    const n = cross(x, y);
+    for (const v of [a, b, c]) { normals[v]! += n[0]; normals[v + 1]! += n[1]; normals[v + 2]! += n[2]; }
+  }
+  return { vertices, triangles: tris, normals };
+}

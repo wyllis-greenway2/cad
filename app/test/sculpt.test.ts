@@ -1,0 +1,69 @@
+// Sculpting (`dec_sculpt`): the brushes keep the surface closed, refine only where they work, and a stroke can be taken back.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { beginStroke, buffers, dab, endStroke, sculptMesh, undoStroke, type SculptMesh } from "../src/math/sculptmesh.ts";
+
+/** a box 40 mm on a side, two triangles a face */
+const box = (): SculptMesh => {
+  const p = (i: number) => [(i & 1) * 40, ((i >> 1) & 1) * 40, ((i >> 2) & 1) * 40];
+  const quad = (a: number, b: number, c: number, d: number) => [...p(a), ...p(b), ...p(c), ...p(a), ...p(c), ...p(d)];
+  const v = [...quad(0, 2, 3, 1), ...quad(4, 5, 7, 6), ...quad(0, 1, 5, 4), ...quad(2, 6, 7, 3), ...quad(0, 4, 6, 2), ...quad(1, 3, 7, 5)];
+  return sculptMesh(v, v.map((_, i) => i).slice(0, v.length / 3));
+};
+/** every edge has one triangle each way */
+const closed = (m: SculptMesh): boolean => {
+  const b = buffers(m), edges = new Map<string, number>();
+  for (let t = 0; t < b.triangles.length; t += 3) for (let k = 0; k < 3; k++) { const key = `${b.triangles[t + k]}>${b.triangles[t + ((k + 1) % 3)]}`; edges.set(key, (edges.get(key) ?? 0) + 1); }
+  return [...edges].every(([key, n]) => n === 1 && edges.get(key.split(">").reverse().join(">")) === 1);
+};
+const top = (m: SculptMesh): number => Math.max(...buffers(m).vertices.filter((_, i) => i % 3 === 2));
+const stroke = (m: SculptMesh, brush: "add" | "sub" | "smooth" | "flat") => { for (let i = 0; i < 10; i++) dab(m, brush, [15 + i, 20, 40], 8, 0.5, "medium"); };
+
+test("a brush on a flat face of two triangles refines it and raises it", () => {
+  const m = box();
+  assert.equal(m.live, 12);
+  stroke(m, "add");
+  assert.ok(m.live > 100);
+  assert.ok(top(m) > 40.5);
+  assert.ok(closed(m));
+});
+
+test("every brush keeps the surface closed", () => {
+  const m = box();
+  for (const brush of ["add", "sub", "smooth", "flat"] as const) { stroke(m, brush); assert.ok(closed(m), brush); }
+});
+
+test("a stroke taken back leaves the mesh as it was", () => {
+  const m = box();
+  const was = buffers(m);
+  beginStroke(m);
+  stroke(m, "add");
+  undoStroke(m, endStroke(m)!);
+  assert.equal(m.live, 12);
+  assert.deepEqual([...buffers(m).vertices], [...was.vertices]);
+});
+
+test("the triangle cap holds", () => {
+  const m = box();
+  dab(m, "add", [20, 20, 40], 8, 0.5, "fine", 40);
+  assert.ok(m.live <= 44);
+  assert.ok(m.capped);
+});
+
+test("a face's sheet keeps its rim, and its corners move only off the face", () => {
+  const m = sculptMesh([0, 0, 0, 40, 0, 0, 40, 40, 0, 0, 40, 0], [0, 1, 2, 0, 2, 3]);
+  m.up = [0, 0, 1];
+  for (let i = 0; i < 10; i++) dab(m, "add", [5 + i, 20, 0], 8, 0.5, "medium");
+  const v = buffers(m).vertices;
+  let area = 0;
+  for (let i = 0; i < v.length; i += 3) if (v[i]! < 1e-6 || v[i]! > 40 - 1e-6 || v[i + 1]! < 1e-6 || v[i + 1]! > 40 - 1e-6) assert.equal(v[i + 2], 0);
+  const t = buffers(m).triangles;
+  for (let i = 0; i < t.length; i += 3) {
+    const [a, b, c] = [3 * t[i]!, 3 * t[i + 1]!, 3 * t[i + 2]!];
+    const flat = ((v[b]! - v[a]!) * (v[c + 1]! - v[a + 1]!) - (v[b + 1]! - v[a + 1]!) * (v[c]! - v[a]!)) / 2;
+    assert.ok(flat > 0, "no triangle folds over");
+    area += flat;
+  }
+  assert.ok(Math.abs(area - 1600) < 0.1);
+  assert.ok(Math.max(...v.filter((_, i) => i % 3 === 2)) > 0.5);
+});
