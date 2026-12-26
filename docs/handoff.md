@@ -11810,3 +11810,39 @@ Built the first Connect slice, a lip on two rim faces (`dec_connect_tool`): `int
 ## Handoff 3260 — 2026-12-26
 
 `in_3710`, not fixed: the right-click ring stops opening after load, Drawings, back to 3D. Not found by reading. The right clicks do reach the reducer (the report file logs them, so the sheet was closed). One lead, unproven: `learn.questionUp()` refuses the ring (`main.ts`), and `learn.ts` `frame` does not update it while suspended on a sheet. Next: reproduce in a browser, once the human says so.
+
+## Handoff 3261 — 2026-12-26
+
+**Repair mesh in the body operations (`in_3712`).** Shape ring, bandaid icon (`mesh:repair`, `repairTarget` in `interaction/doctormesh.ts`); a keyboard action of the same name; the History row's button takes the same icon and words. Dimmed with the reason when the doctor cannot be used. The preview bar no longer says "already fine" when some surfaces were not made out. Checked by typecheck, check_i18n, check_words, check_layers and check_docs. No tests run and not tried in the browser.
+
+## Handoff 3262 — 2026-12-26
+
+`in_3713` (`dec_smooth_cage`): the owner wants the cage in the app; answered how it would fit and asked about the first version. Nothing built in `app/`. **Run:** check_docs. **Not run:** no tests.
+
+## Handoff 3263 — 2026-12-26
+
+`in_3714`: page check of the ring after Drawings (throwaway scripts, headless). Drawings and back alone never killed the ring. Closing the tutorial (its X) while the first question was up did: `learn.ts` `frame` returned early without clearing `questionUp`, so `main.ts` refused every right click from then on. Fixed there (both early returns) and seen working. **Not shown** that these were the human's steps.
+
+## Handoff 3264 — 2026-12-26
+
+`in_3715` (`dec_smooth_cage`): Smooth cage built (`math/cage.ts`, `interaction/cage.ts`, `cage` op in `interpreter.mjs`), Sculpt renamed Detail mesh. **Run:** typecheck, check_docs, check_i18n, check_words, check_layers. **Not run or opened:** no cage has been made in the app; the kernel's surface and sewing are untried.
+
+## Handoff 3265 — 2026-12-26
+
+Connect was missing from the Fabricate ring: a merge in the session that built it kept the other side of that line. Put back (`control/pointer.ts`). **Run:** typecheck, check_docs. **Not run:** no tests.
+
+## Handoff 3266 — 2026-12-26
+
+`in_3716`, not fixed: Part cutter on a closed hollow box; hiding seems to take both pieces. The report file (build e1a323fb3) lists two bodies (`body/body: 2`) and hides only `b/x_s_013/o`, on and off twice. So the split step does give two bodies; suspect what is drawn or picked for each (`frame.ts` `hiddenItemsOf`, face `body` numbers in `evaluate.mjs`): not found by reading. Next: reproduce with the file, once the human says so.
+
+## Handoff 3267 — 2026-12-26
+
+`in_3717`, the Part cutter report. The cut makes two bodies and each hides. What looked like one: a list row under the pointer lights what it is about (`in_3179`), a hidden body too, in solid teal, so right after the eye nothing seemed to go. `frame.ts` now leaves hidden bodies out of the lit parts. Checked in a headless browser with the report file (hide Body 1, hide Body 2, show Body 1) and `typecheck`. That this is what the human saw is inferred from the file (eye on Body 1 pressed twice, off and on), not confirmed.
+
+## Handoff 3268 — 2026-12-26
+
+`in_3718`: Connect takes two rim faces that stand apart: a flush mate, then the openings are lined up (`seatFaces`, `twistOnto` in `interaction/connect.ts`; `mateCommand` takes a `seat`). Also mended: the wall thickness read the outline as points in space. **Run:** typecheck, check_i18n, check_words, check_docs, check_layers. **Not run:** no tests, not tried in the app.
+
+## Handoff 3269 — 2026-12-26
+
+`in_3719`: Done on a smooth cage failed (the kernel op used a face the library had destroyed: `outerWire`/`innerWires` now asked of copies); Mirror by axis (`math/mirror.ts`); net off at first. Several faces in one cage: answered, not decided. **Run:** typecheck and the record, text and layer checks. **Not run:** the cage's Done and the mirror in the app.

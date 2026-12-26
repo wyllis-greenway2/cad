@@ -655,22 +655,25 @@ export function createView(host: HTMLElement) {
   let sculpting = false;
   const sculptGroup = new THREE.Group();
   scene3.add(sculptGroup);
-  const brushOrbs = [makeOrb(), makeOrb()]; // (the brush's disc on the surface, and its mirror image)
+  const brushOrbs = Array.from({ length: 8 }, () => makeOrb()); // (the brush's disc on the surface, and its mirror images: across one, two or three planes)
+  let brushDiscs: THREE.Mesh[][] = []; // (the meshes each is drawn on: hidden while it has no place, so that they cost nothing)
   /** The brush's disc: the pointer's own teal disc, lying on what is brushed; `at` null takes one away. */
   function setBrush(discs: readonly ({ at: readonly [number, number, number]; radius: number } | null)[]): void {
     brushOrbs.forEach((orb, i) => {
       const d = discs[i] ?? null;
       orb.uOrbDisc.value = d ? settings.orb.hoverOpacity : 0;
       if (d) { orb.uOrbC.value.set(...d.at); orb.uOrbR.value = d.radius; }
+      for (const mesh of brushDiscs[i] ?? []) mesh.visible = !!d;
     });
   }
   /** While a face or a body is sculpted (`dec_sculpt`): the model is drawn as the faces that are not brushed and the mesh that is; null puts the model back. */
-  function setSculpt(p: { still: { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array } | null; live: { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array }; wire: boolean } | null): void {
+  function setSculpt(p: { still: { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array } | null; live: { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array }; wire: boolean; net?: Float32Array | null } | null): void {
     sculpting = !!p;
     triangleGroup.visible = !p;
     content.visible = overlay.visible = marks.visible = !p;
     for (const o of sculptGroup.children) ((o as THREE.Mesh).material as THREE.Material).dispose(); // (made anew at every touch of a brush)
     clearGroup(sculptGroup);
+    brushDiscs = brushOrbs.map(() => []);
     if (!p) return;
     for (const [shape, brushed] of [[p.still, false], [p.live, true]] as const) {
       if (!shape || !shape.triangles.length) continue;
@@ -682,8 +685,13 @@ export function createView(host: HTMLElement) {
       face.frustumCulled = false;
       const lines = brushed && p.wire ? new THREE.WireframeGeometry(g) : brushed ? null : new THREE.EdgesGeometry(g, 25);
       sculptGroup.add(face);
-      if (brushed) for (const orb of brushOrbs) { const disc = new THREE.Mesh(g, orbMaterial(settings.orb.color, settings.orb.color, orb, { offset: -2 })); disc.frustumCulled = false; sculptGroup.add(disc); }
+      if (brushed) brushOrbs.forEach((orb, i) => { const disc = new THREE.Mesh(g, orbMaterial(settings.orb.color, settings.orb.color, orb, { offset: -2 })); disc.frustumCulled = false; disc.visible = Number(orb.uOrbDisc.value) > 0; brushDiscs[i]!.push(disc); sculptGroup.add(disc); });
       if (lines) { const edges = new THREE.LineSegments(lines, seeThroughLine()); edges.frustumCulled = false; sculptGroup.add(edges); }
+    }
+    if (p.net) { // (a smooth cage's net, `dec_smooth_cage`)
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.BufferAttribute(p.net, 3));
+      const net = new THREE.LineSegments(g, seeThroughLine()); net.frustumCulled = false; sculptGroup.add(net);
     }
   }
   function setOpening(p: { vertices: Float32Array; triangles: Uint32Array; lines: Float32Array } | null): void {

@@ -106,6 +106,7 @@ import { clearWays } from "./platform/way-store.ts";
 import type { Kernel, KernelResult } from "./compiler/kernel/adapter.ts";
 import { drawRectangle, nextId, STANDIN_MS } from "./interaction/api.ts";
 import type { Ref, Command, Vec3 } from "./interaction/api.ts";
+import { apply } from "./operation/commands.ts";
 import { createView } from "./ui/view.ts";
 import { createMenu } from "./ui/menu.ts";
 import { createRing } from "./ui/ring.ts";
@@ -117,7 +118,7 @@ import { createMotionBar } from "./ui/motionbar.ts";
 import { createExplodeBar } from "./ui/explodebar.ts";
 import { createSplitSize } from "./ui/splitsize.ts";
 import { createConnectPanel } from "./ui/connectpanel.ts";
-import { CONNECT_ID, connectFaces, lipCommand, lipValues, type ConnectFaces, type LipValues } from "./interaction/connect.ts";
+import { CONNECT_ID, connectFaces, seatFaces, lipCommand, lipValues, type ConnectFaces, type LipValues } from "./interaction/connect.ts";
 import { createCutMark } from "./ui/cutmark.ts";
 import { createScanPanel, type ScanShown, type ScanAs, type ScanBox } from "./ui/scanpanel.ts";
 import { cropPhoto, readPhoto, type Photo } from "./platform/photo.ts";
@@ -127,7 +128,7 @@ import { pickVideo, videoFrames, sendScan, scanJob, scanTopView, scanSolid, open
 import { CLEANUPS, makeScanSketch, makeLineSketch, type ScanResult, type LineResult, type RepeatResult } from "./interaction/scan.ts";
 import { createScanTracer } from "./scan-async.ts";
 import { createDoctor } from "./doctor-page.ts";
-import { doctorData } from "./interaction/doctormesh.ts";
+import { doctorData, REPAIR_ID, repairTarget } from "./interaction/doctormesh.ts";
 import { deflateSync, inflateSync } from "fflate";
 import { setZip } from "./shared/zip.ts";
 import { registerOutcome, type CompileOutcome } from "./interaction/engine.ts";
@@ -136,6 +137,7 @@ import { openOpenedStore, type OpenedStore } from "./platform/opened-store.ts";
 import { CARVE_DEFAULTS, CARVE_ID, carveCommand, carveDialog, carveFaces, greyPicture, type CarveOptions } from "./interaction/carving.ts";
 import { DAB_SPACING, SCULPT_ID, clayChoice, sculpting, sculptAnywhere, sculptTarget, type Sculpting, type Brush } from "./interaction/sculpt.ts";
 import { createClayButton, createSculptBar } from "./ui/sculptbar.ts";
+import { CAGE_ID, caging } from "./interaction/cage.ts";
 import { SLASH_ID, slashChange, slashChoice, slashCommand } from "./interaction/slash.ts";
 import { createSlashUi } from "./ui/slash.ts";
 import { pictureOf, savedPicture } from "./interaction/picture.ts";
@@ -625,8 +627,16 @@ function ringPick(id: string): void {
     return;
   }
   if (id === SCULPT_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); sculptOpen(); return; }
+  if (id === CAGE_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); cageOpen(); return; }
   if (id === SLASH_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); slashOpen(); return; }
   if (id === CONNECT_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); connectStart(); return; }
+  if (id === REPAIR_ID) { // (Shape, Repair mesh: the file doctor on the part selected)
+    if (state.exploded !== null) return say(EXPLODED_SAYS);
+    const q = repairTarget(scene(state.session), selection(state.session));
+    closeMenus();
+    if (!q.ok) return say(q.why);
+    dropInsert("another tool was opened"); void doctor.show(q.stepId); return;
+  }
   if (id === CARVE_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); void carveFlow(); return; }
   if (state.exploded !== null && (id === "repeat:independent" || id === "repeat:path" || id === "tool:fasteners" || id === INSERT_ID)) return say(EXPLODED_SAYS); // (the tools the page itself opens: not while the bodies are drawn where they are not, `dec_feature_assembly_aids`)
   if (id === "repeat:independent" || id === "repeat:path" || id === "tool:fasteners") dropInsert("another tool was opened"); // (a file that waited for its click does not wait through another tool)
@@ -2297,11 +2307,19 @@ let lastText: Partial<TextAnswers> | null = null;
  * question is about that text: it is changed where it stands, or its next click says where it starts now.
  */
 /** Connect (`dec_connect_tool`): the lip is made at once, sized from the wall; the window then makes it again for each number, or takes it away. */
-let connectJob: { base: Session; faces: ConnectFaces; step: string } | null = null;
+let connectJob: { base: Session; faces: ConnectFaces; step: string; /** the mate made first, of faces that stood apart */ seat: Command | null } | null = null;
 function connectStart() {
   const q = connectFaces(scene(state.session), selection(state.session));
   if (!q.ok) return say(`Connect: ${q.why}`);
-  connectJob = { base: state.session, faces: q.faces, step: nextId(scene(state.session), "s") };
+  let faces = q.faces, seat: Command | null = null, after = scene(state.session);
+  if (faces.apart) { // (apart: the first face's body is mated onto the second's, `dec_connect_tool`)
+    const seated = seatFaces(after, faces);
+    if (!seated.ok) return say(`Connect: ${seated.why}`);
+    const mated = apply(after, seated.command);
+    if (!mated.ok) return say(`Connect: ${mated.error}`);
+    faces = seated.faces; seat = seated.command; after = mated.value;
+  }
+  connectJob = { base: state.session, faces, step: nextId(after, "s"), seat };
   const values = lipValues(q.faces.wall);
   connectPanel.open(values);
   connectMake(values);
@@ -2310,7 +2328,8 @@ function connectStart() {
 const connectHeld = (): boolean => scene(state.session).steps.at(-1)?.id === connectJob?.step;
 function connectMake(v: LipValues) {
   if (!connectJob) return;
-  const next = run(connectJob.base, lipCommand(connectJob.step, connectJob.faces, v), { watchAll: true });
+  const lip = lipCommand(connectJob.step, connectJob.faces, v);
+  const next = run(connectJob.base, connectJob.seat ? { type: "batch", commands: [connectJob.seat, lip] } : lip, { watchAll: true });
   state = { ...state, session: next };
   connectPanel.say(next.outcome.errors[connectJob.step] ?? (v.width + v.gap >= connectJob.faces.wall ? "the lip is as wide as the wall or wider" : null));
   saidAgain();
@@ -2370,7 +2389,7 @@ function sculptDraw(): void {
 }
 function sculptShow(): void {
   if (!sculptJob) return;
-  view.setSculpt({ still: sculptJob.still, live: sculptJob.buffers(), wire: sculptBar.choice.wire });
+  view.setSculpt({ still: sculptJob.still, live: sculptJob.buffers(), wire: sculptBar.choice.wire && !sculptJob.cage, net: sculptJob.net?.() ?? null });
   if (sculptBar.counted(sculptJob.count())) say("triangle limit reached: the brush shapes but adds no detail");
   dirty = true;
 }
@@ -2400,7 +2419,7 @@ function takeUpCanceled(): boolean {
   if (!held?.page || held.scene !== state.session.history.scene || busyNow(state) || sculptJob || slashing) return false;
   state = { ...state, canceled: null };
   dirty = true;
-  if (held.page === "sculpt" && sculptKept) { sculptJob = sculptKept; sculptKept = null; view.setBrush([]); sculptBar.show(); sculptDraw(); return true; }
+  if (held.page === "sculpt" && sculptKept) { sculptJob = sculptKept; sculptKept = null; view.setBrush([]); sculptBar.show(!!sculptJob.cage, sculptJob.noMirror); sculptDraw(); return true; }
   if (held.page === "slash" && slashKept) { const { from, count } = slashKept; slashKept = null; for (let n = 0; n < count; n++) dispatch({ type: "redo" }); slashing = { from }; return true; }
   return false;
 }
@@ -2420,6 +2439,21 @@ function sculptOpen() {
   sculptBar.show();
   sculptDraw();
 }
+/** Smooth cage (`dec_smooth_cage`): in hand it is Sculpt with a net in place of triangles. */
+function cageOpen(): void {
+  if (sculptJob) sculptDone();
+  if (state.op) { state = doApply(state); dirty = true; }
+  if (busyNow(state)) return say("Smooth cage: finish what is open first");
+  const answer = state.session.outcome.kernel;
+  if (!answer || answer.stale) return say("Smooth cage: wait for the model to be worked out, then try again");
+  const made = caging(scene(state.session), answer, selection(state.session), () => sculptBar.choice.wire);
+  if (!made.ok) return say(made.why);
+  sculptJob = made.job;
+  state = { ...state, session: { ...state.session, click: { ...state.session.click, selection: [] } } };
+  view.setBrush([]);
+  sculptBar.show(true, sculptJob.noMirror);
+  sculptDraw();
+}
 const sculptAt = (x: number, y: number): Vec3 | null => {
   const { o, d } = projector(state.cam, view.size().w, view.size().h).ray(x, y);
   return sculptJob!.pick(o as [number, number, number], d as [number, number, number]);
@@ -2436,8 +2470,8 @@ function sculptRing(x: number, y: number): void {
   const at = sculptAt(x, y);
   if (!at) return sculptRingOff();
   const radius = sculptStroke?.radius ?? brushRadius(at);
-  const other = sculptBar.choice.mirror ? sculptJob!.mirrored(at as [number, number, number], radius) : null;
-  view.setBrush([{ at, radius }, other ? { at: other, radius } : null]);
+  const others = sculptJob!.mirrored(at as [number, number, number], radius, sculptBar.choice.mirror);
+  view.setBrush([{ at, radius }, ...others.map((o) => ({ at: o, radius }))]);
   dirty = true;
 }
 function sculptRingOff(): void { view.setBrush([]); dirty = true; }
@@ -3557,7 +3591,7 @@ function drawFrame(now: number) {
     isolateButtons.update(!dctx.open && f.isolated, !dctx.open && f.canIsolate); // (a sheet of drawings has no bodies to hide or show)
     toolChip.name(dctx.open ? null : f.selectedName);
       barSketchId = f.openCut?.id ?? f.sketchId;
-      toolChip.update(dctx.open ? drawingToolFrame() : sculptJob || slashing ? null : f.tool, dctx.open ? null : slashing ? { kind: "slash", label: "Slash" } : sculptJob ? { kind: "sculpt", label: "Sculpt" } /* (Sculpt has the bar's cross and apply button, as an operation has) */ : pendingInsert && !f.confirm && !f.tool && !f.sketching ? { kind: "insertfile", label: "Insert file", cancelOnly: true, leaveAction: INSERT_LEAVE_ID } /* (a file that waits for its click has the cross in the bar: nothing to apply, the click places it, `in_2755`) */ : f.confirm, lastDevice === "touch", dctx.open || sculptJob ? [] : f.options, dctx.open ? sheetCanStep() : f.undoRedo, !dctx.open && f.sketching, !dctx.open && f.sketchCut, dctx.open ? "" : f.sketchName, dctx.open ? null : f.sketchState /* (the detailed display: the sketch's state beside its name, all the time it is open, `dec_detailed_display`; apart from the name, which is typed in, `in_2756`) */, dctx.open ? null : f.openCut?.name ?? null); if (!dctx.open) toolChip.offerTeach(); toolChip.publish(); // (a sheet is a world of its own: none of the model's sketch, options or steps show in the bar, `in_2747`)
+      toolChip.update(dctx.open ? drawingToolFrame() : sculptJob || slashing ? null : f.tool, dctx.open ? null : slashing ? { kind: "slash", label: "Slash" } : sculptJob ? (sculptJob.cage ? { kind: "cage", label: "Smooth cage" } : { kind: "sculpt", label: "Detail mesh" }) /* (Sculpt has the bar's cross and apply button, as an operation has) */ : pendingInsert && !f.confirm && !f.tool && !f.sketching ? { kind: "insertfile", label: "Insert file", cancelOnly: true, leaveAction: INSERT_LEAVE_ID } /* (a file that waits for its click has the cross in the bar: nothing to apply, the click places it, `in_2755`) */ : f.confirm, lastDevice === "touch", dctx.open || sculptJob ? [] : f.options, dctx.open ? sheetCanStep() : f.undoRedo, !dctx.open && f.sketching, !dctx.open && f.sketchCut, dctx.open ? "" : f.sketchName, dctx.open ? null : f.sketchState /* (the detailed display: the sketch's state beside its name, all the time it is open, `dec_detailed_display`; apart from the name, which is typed in, `in_2756`) */, dctx.open ? null : f.openCut?.name ?? null); if (!dctx.open) toolChip.offerTeach(); toolChip.publish(); // (a sheet is a world of its own: none of the model's sketch, options or steps show in the bar, `in_2747`)
     { const pg = host.getBoundingClientRect(); const pj = projector(state.cam, size.w, size.h).project; cutParts.update(f.cut ? f.cut.parts.map((p) => { const q = pj(p.at); return { ...p, at: [q[0] + pg.left, q[1] + pg.top] as [number, number] }; }) : null); }
     { const h = hardware ? holesOptions() : null; holeBar.update(h ? h.bar : null); view.setToolpath(h && h.view ? h.view : f.toolpath, state.cam); } // (the holes the panel would cut are drawn over the model, `dec_parts_tool`)
     previewBar.update(f.previewBar);

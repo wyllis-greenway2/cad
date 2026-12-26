@@ -57,6 +57,7 @@ import { pieceSides } from "./piecesides.mjs";
 import { clearNameCaches, turnedAbout, nameFaces, surfacesOf, refOfName, namedEdgeRefs, turnedBackEdge, figureRoles, edgeEnds, edgeRoles, shellRoles, combineRoles, revolveRoles, loftRoles, sweepRoles, sweptRoles, endTangent, creaseOf } from "./facenames.mjs";
 import { flatJoint, roundJoint, placeDowels, strokeCuts, inStages, heldPieces } from "../joints.mjs";
 import { lumpsOf, lumpAt, lumpOf, lumpsByName, pickedBody, trackBodies, moveMarkers, cameFrom, box as boxOf, quickBox, solidKey, BOX_SLACK, bodyTie } from "./bodies.mjs";
+import { netOf } from "../../../math/cage.ts";
 
 /** The imported solids scaled about the origin by `op.scale` and then placed: `op.place` "center" brings the middle of their box to the origin, "floor" brings the middle of the box to the z axis and the bottom to z = 0 (a part that sits on the build plate). */
 function placedSolids(solids, op) {
@@ -1835,6 +1836,54 @@ function figurePoints(op, ctx) {
   return flat.map(([u, v]) => origin.map((o, k) => o + x[k] * (u + at[0]) + y[k] * (v + at[1])));
 }
 
+/** The bodies with `face` of the one at `at` made the surface of the cage `data` (`math/cage.ts`): the corners the face has now carry the net, however it has moved. */
+function caged(parts, at, face, data) {
+  const oc = getOC(), lump = parts[at];
+  // (the library's `outerWire`, `innerWires` destroy the face they are asked of: each is asked of a copy)
+  const hash = face.hashCode;
+  if (face.clone().innerWires().length) throw new Error("a face with a hole in it cannot be a smooth cage");
+  const wire = face.clone().outerWire();
+  const ends = [];
+  for (const e of wire.edges) {
+    if (e.geomType !== "LINE") throw new Error("a smooth cage needs a face with four straight sides");
+    for (const p of [e.startPoint, e.endPoint]) if (!ends.some((q) => Math.hypot(q[0] - p.x, q[1] - p.y, q[2] - p.z) < 1e-6)) ends.push([p.x, p.y, p.z]);
+  }
+  if (ends.length !== 4) throw new Error("a smooth cage needs a face with four corners");
+  const fn = face.normalAt(), l = Math.hypot(fn.x, fn.y, fn.z), n = [fn.x / l, fn.y / l, fn.z / l];
+  const mid = [0, 1, 2].map((k) => ends.reduce((s, p) => s + p[k], 0) / 4);
+  const e1 = ends[0].map((v, k) => v - mid[k]), e2 = [n[1] * e1[2] - n[2] * e1[1], n[2] * e1[0] - n[0] * e1[2], n[0] * e1[1] - n[1] * e1[0]];
+  const angle = (p) => Math.atan2(p.reduce((s, v, k) => s + (v - mid[k]) * e2[k], 0), p.reduce((s, v, k) => s + (v - mid[k]) * e1[k], 0));
+  const round = ends.sort((a, b) => angle(a) - angle(b));
+  // (which corner is which: the turn of them that fits the corners the step keeps, the middles laid on each other)
+  const was = [0, 1, 2].map((k) => data.c.reduce((s, p) => s + p[k], 0) / 4);
+  const fit = (r) => data.c.reduce((s, p, i) => s + Math.hypot(...[0, 1, 2].map((k) => p[k] - was[k] - (round[(i + r) % 4][k] - mid[k]))) ** 2, 0);
+  const turn = [0, 1, 2, 3].sort((a, b) => fit(a) - fit(b))[0];
+  const c = [0, 1, 2, 3].map((i) => round[(i + turn) % 4]);
+  const net = netOf({ ...data, c });
+  // (the surface may not go out through the far side of the part)
+  let depth = 0;
+  const { vertices } = lump.mesh({ tolerance: 0.5, angularTolerance: 0.5 });
+  for (let i = 0; i < vertices.length; i += 3) depth = Math.max(depth, -((vertices[i] - mid[0]) * n[0] + (vertices[i + 1] - mid[1]) * n[1] + (vertices[i + 2] - mid[2]) * n[2]));
+  if (net.P.some((row) => row.some((p) => -((p[0] - mid[0]) * n[0] + (p[1] - mid[1]) * n[1] + (p[2] - mid[2]) * n[2]) > depth - 0.05))) throw new Error("the surface is pushed out through the far side of the part");
+  const nv = net.P.length, nu = net.P[0].length;
+  const poles = new oc.NCollection_Array2_gp_Pnt(1, nu, 1, nv);
+  net.P.forEach((row, j) => row.forEach((p, i) => poles.SetValue(i + 1, j + 1, new oc.gp_Pnt(p[0], p[1], p[2]))));
+  const knots = (K) => {
+    const values = [...new Set(K)], at = new oc.NCollection_Array1_double(1, values.length), many = new oc.NCollection_Array1_int(1, values.length);
+    values.forEach((v, i) => { at.SetValue(i + 1, v); many.SetValue(i + 1, K.filter((k) => k === v).length); });
+    return [at, many];
+  };
+  const [uk, um] = knots(net.U), [vk, vm] = knots(net.V);
+  const surface = new oc.Geom_BSplineSurface(poles, uk, vk, um, vm, 3, 3, false, false);
+  const sew = new oc.BRepBuilderAPI_Sewing(1e-5, true, true, true, false);
+  for (const f of facesOf(lump)) if (f.hashCode !== hash) sew.Add(f.wrapped);
+  sew.Add(new oc.BRepBuilderAPI_MakeFace(surface, 0, 1, 0, 1, 1e-6).Face());
+  sew.Perform();
+  const made = cast(new oc.ShapeFix_Solid().SolidFromShell(oc.TopoDS.Shell(sew.SewedShape())));
+  if (!isValidSolid(made)) throw new Error("the kernel could not make a solid with this surface");
+  return parts.length > 1 ? makeCompound(parts.map((p, i) => (i === at ? made : p))) : made;
+}
+
 const OPS = {
   sketch(op, ctx) {
     const p = (k) => resolve(op[k], ctx.params);
@@ -2402,6 +2451,15 @@ const OPS = {
     if (![raised, grooved].every((s) => lumpsOf(s).length === 1 && isValidSolid(s))) throw new Error("the kernel could not make the lip at these sizes");
     return { kind: "solid", shape: makeCompound([...found.rest, ...lumpsOf(raised), ...lumpsOf(grooved)]), first: op.body };
   },
+  cage(op, ctx) {
+    // (`dec_smooth_cage`: a flat four-cornered face taken out and a spline surface with the same rim sewn in its place)
+    const t = ctx.get(op.target, "solid").shape;
+    const face = findFace(t, namedRef(op, ctx), ctx.note);
+    const parts = lumpsOf(t), at = parts.findIndex((l) => facesOf(l).some((f) => f.hashCode === face.hashCode));
+    if (at < 0) throw new Error("the face the cage was made on is gone");
+    return { kind: "solid", shape: caged(parts, at, face, op.cage) };
+  },
+
   faceExtrude(op, ctx) {
     const t = stage("copying the body it works on", () => ctx.get(op.target, "solid").shape);
     let dist = resolve(op.distance, ctx.params);

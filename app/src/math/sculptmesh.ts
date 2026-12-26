@@ -4,7 +4,7 @@
 
 export type Point = [number, number, number];
 /** What one touch does. The second of each pair is what Ctrl gives (`sub`, `deflate`, `ridge`, `spread`). Grab is not a touch but a drag (`grabStart`, `grabTo`). */
-export type Brush = "add" | "sub" | "smooth" | "flat" | "inflate" | "deflate" | "crease" | "ridge" | "pinch" | "spread";
+export type Brush = "add" | "sub" | "smooth" | "flat" | "inflate" | "deflate" | "crease" | "ridge" | "pinch" | "spread" | "line"; // ("line": a line added to a smooth cage's net, which `interaction/cage.ts` takes)
 /** The brush's radius over the finest edge of the triangles it makes: more is finer. */
 export type Detail = number;
 

@@ -30,7 +30,7 @@ import type { Vec3 } from "../math/vec.ts";
 import type { Scene } from "../operation/scene.ts";
 import { lookup, usesFigures } from "../operation/scene.ts";
 import { normalOfPlane } from "../operation/part.ts";
-import { objectOf, planeOf } from "./objects.ts";
+import { objectOf, planeOf, inHiddenBody } from "./objects.ts";
 import type { Plane, Part } from "../operation/part.ts";
 import type { Camera } from "./camera.ts";
 import { offsetOf, nearTolMm, projector, gizmoScale, basis } from "./camera.ts";
@@ -838,7 +838,8 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
   const previewNow = mergedGuides(withMeasure(withGhost(previewFor(sc, s.tool), s, shown && !outcome.kernel?.stale ? outcome.kernel?.mesh ?? null : null) ?? (s.dragHint?.guides?.length ? { segments: [], guides: s.dragHint.guides, circle: null, cursor: null } : snapGuides.length ? { segments: [], guides: snapGuides, circle: null, cursor: null } : moveArrows.length ? { segments: [], guides: moveArrows, circle: null, cursor: null } : alignGhost ? { segments: [], circle: null, cursor: null, ghost: alignGhost } : null), s.fieldFocus || (shownOp?.kind === "pushpull" && shownOp.typed !== "") /* (the amber line is the clue to what the number measures, so it also shows when the number is typed straight after selecting the face, with no click into the box, `in_2692`, question 8 of the walkthrough; a push that takes the whole body has nothing left to measure and its line ran off below the ground, `solid-6`) */ && !(shownOp?.kind === "pushpull" && !shownOp.stepNumber && pushedThrough(sceneOf(shownOp.made ? undone(s.session) : s.session), shownOp)) ? measureLine(shownOp, s.grab) : null)); // (drawn above the notices: a ghost on the screen is the answer to the pointer, so the working sign keeps away while one is shown, `dec_arrow_ghost`)
   // what the row under the pointer in a list is about is lit in the view (`in_3179`), and all of a sketch while the pointer is on its name or the name's icons (`ui/sketchnames.ts`); not while something is dragged, when nothing of the body is lit
   const inList = s.panel === "history" || s.panel === "bodies" || s.panel === "sketches";
-  const listed = s.drag || s.motion ? [] : [...(s.panelHover && inList ? partsOfRow(sc, s.panelHover) : []), ...(s.nameHover ? partsOfRow(sc, `sk:${s.nameHover}`) : [])];
+  // (a hidden body stays out of sight while the pointer is on its row: lit, it looked as if the eye had done nothing)
+  const listed = (s.drag || s.motion ? [] : [...(s.panelHover && inList ? partsOfRow(sc, s.panelHover) : []), ...(s.nameHover ? partsOfRow(sc, `sk:${s.nameHover}`) : [])]).filter((r) => !(sc.parts[r] && inHiddenBody(sc, sc.parts[r]!)));
   const faint = takenAway(s);
   // the ghosts stay up through a face's pull: they are the difference between the body drawn and the reference being moved
   const pulling = s.op?.kind === "pushpull";

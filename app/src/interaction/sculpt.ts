@@ -1,5 +1,6 @@
 // Sculpting (`dec_sculpt`): the brushes work a body like clay. Its triangles are taken into a mesh, worked stroke by stroke, and Done keeps a History step `sculpt`: for an exact body its surface as it was and as it was
 // left, so that material is added to and scraped from the exact body; for a mesh body the new mesh.
+import { images, moved, type MirrorAxes } from "../math/mirror.ts";
 import type { Command } from "../operation/commands.ts";
 import type { Scene } from "../operation/scene.ts";
 import { bumpCounter, nextId } from "../operation/scene.ts";
@@ -57,6 +58,10 @@ const trianglesOf = (all: NonNullable<Answer["mesh"]>, faces: readonly Face[]): 
 const facesOf = (answer: Answer, index: number): Face[] => (answer.faces ?? []).filter((f) => answer.bodies!.length === 1 || (f.body ?? 0) === index);
 
 export interface Sculpting {
+  /** a smooth cage in hand, not a mesh (`interaction/cage.ts`) */
+  readonly cage?: true;
+  /** the lines of its net, as pairs of ends, when they are shown */
+  net?(): Float32Array | null;
   /** what is not brushed (the body's other faces): drawn beside the mesh */
   readonly still: Shape | null;
   /** half the largest length of what is brushed: the brush's sizes follow it */
@@ -64,9 +69,9 @@ export interface Sculpting {
   buffers(): Shape;
   pick(eye: Point, dir: Point): Point | null;
   stroke(): void;
-  dab(brush: Brush, at: Point, radius: number, strength: number, detail: Detail, mirror: boolean): void;
+  dab(brush: Brush, at: Point, radius: number, strength: number, detail: Detail, mirror: MirrorAxes): void;
   /** takes hold of the surface at `at`, to be drawn by `drag` */
-  grab(at: Point, radius: number, detail: Detail, mirror: boolean): void;
+  grab(at: Point, radius: number, detail: Detail, mirror: MirrorAxes): void;
   /** draws what is held this far from where it was taken */
   drag(by: Point): void;
   /** the stroke is over; whether it changed anything */
@@ -77,8 +82,10 @@ export interface Sculpting {
   canUndo(): boolean;
   redo(): boolean;
   canRedo(): boolean;
-  /** where the mirrored touch of one at `p` goes, or null when it is on the middle */
-  mirrored(p: Point, radius: number): Point | null;
+  /** where the mirrored touches of one at `p` go (none on a mirror plane) */
+  mirrored(p: Point, radius: number, mirror: MirrorAxes): Point[];
+  /** the axes it cannot mirror across */
+  readonly noMirror?: MirrorAxes;
   changed(): boolean;
   count(): { triangles: number; most: number; full: boolean };
   /** the step to make or change, or null when nothing was sculpted */
@@ -108,7 +115,7 @@ export function sculpting(s: Scene, answer: Answer | null | undefined, target: T
   /** what the grab being made does with a drag: one move, or two when mirrored */
   let held: (by: Point) => Point[] = (by) => [by];
   const end = (): boolean => { polish(mesh); const j = endStroke(mesh); if (!j || !j.P.size) return false; strokes.push(j); if (strokes.length > 50) strokes.shift(); undone.length = 0; changed++; return true; };
-  const mirrored = (p: Point, radius: number): Point | null => { const off = p[0] - centre[0]; return Math.abs(off) > radius * 0.3 ? [p[0] - 2 * off, p[1], p[2]] : null; }; // (mirrored left to right, along x)
+  const mirrored = (p: Point, radius: number, mirror: MirrorAxes): Point[] => images(p, centre, radius, mirror).map((i) => i.at);
   const others = isMesh && answer.bodies!.length === 1 ? null : trianglesOf(all, (answer.faces ?? []).filter((f) => !mine.includes(f)));
   return {
     still: others ? { vertices: Float32Array.from(all.vertices), normals: Float32Array.from(all.normals), triangles: Uint32Array.from(others) } : null,
@@ -119,15 +126,13 @@ export function sculpting(s: Scene, answer: Answer | null | undefined, target: T
     stroke: () => { end(); beginStroke(mesh); },
     dab(brush, p, radius, strength, detail, mirror) {
       dab(mesh, brush, p, radius, strength, detail);
-      const other = mirror ? mirrored(p, radius) : null;
-      if (other) dab(mesh, brush, other, radius, strength, detail);
+      for (const other of mirrored(p, radius, mirror)) dab(mesh, brush, other, radius, strength, detail);
     },
     mirrored,
     grab(p, radius, detail, mirror) {
-      const other = mirror ? mirrored(p, radius) : null;
-      // (mirrored and taken on the middle, it moves only along the middle)
-      held = other ? (by) => [by, [-by[0], by[1], by[2]]] : mirror ? (by) => [[0, by[1], by[2]]] : (by) => [by];
-      grabStart(mesh, other ? [p, other] : [p], radius, detail);
+      const to = images(p, centre, radius, mirror);
+      held = (by) => moved(by, p, centre, radius, mirror, to);
+      grabStart(mesh, [p, ...to.map((i) => i.at)], radius, detail);
     },
     drag(by) { grabTo(mesh, held(by)); },
     end: () => end(),
@@ -281,7 +286,7 @@ export function sculptAnywhere(s: Scene, answer: Answer | null | undefined): Scu
       return true;
     },
     canRedo: () => undone.length > 0,
-    mirrored: (p, radius) => current?.mirrored(p, radius) ?? null,
+    mirrored: (p, radius, mirror) => current?.mirrored(p, radius, mirror) ?? [],
     changed: () => [...open.values()].some((j) => j.changed()),
     count: () => current?.count() ?? { triangles: 0, most: MAX_SCULPT_TRIANGLES, full: false },
     command(now) {

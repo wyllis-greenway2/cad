@@ -83,6 +83,7 @@ export function stepLabel(st: Step): string {
     case "solid": return SOLIDS[String(p.shape) as SolidShape]?.label ?? "Solid";
     case "lip": return `Lip${numberOf(p.height, "mm")}`;
     case "carve": return `Carve face${numberOf(p.depth, "mm")}`;
+    case "cage": return "Smooth cage";
     case "pattern": if (featureOf(st)) return p.mode === "mirror" ? "Mirror copy of a feature" : p.mode === "circular" ? "Circular repeat of a feature" : p.mode === "path" ? "Path repeat of a feature" : "Linear repeat of a feature"; // (one feature repeated on its body, `dec_feature_feature_repeat`)
       return p.mode === "mirror" ? "Mirror copy (linked)" : p.mode === "circular" ? "Circular repeat (linked)" : p.mode === "path" ? "Path repeat (linked)" : "Linear repeat (linked)"; // (the copies follow the body; copies that stand alone are an import step, `in_2686`)
     case "sweep": return cut ? "Cut sweep" : "Sweep";

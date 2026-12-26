@@ -8,6 +8,7 @@ import type { Vec3 } from "../math/vec.ts";
 import { normalize, sub, cross } from "../math/vec.ts";
 import type { Scene, Step } from "../operation/scene.ts";
 import { slashFigure, type SlashData } from "../math/slash.ts";
+import type { CageData } from "../math/cage.ts";
 import { solidOfParams, solidFaces, solidProblem, placed, isRound } from "../operation/solidshapes.ts";
 import { lookup, figuresOf, figureDepths, isSuppressed, frozenOf, hollowGoesFirst } from "../operation/scene.ts";
 import type { Plane, Part } from "../operation/part.ts";
@@ -821,6 +822,16 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         const [nx, ny, nz, d, name] = String(st.params.face ?? "").split(",");
         const ref = st.params.face ? { ref: { n: [Number(nx), Number(ny), Number(nz)], d: Number(d), ...(name ? { name } : {}) } } : {};
         ops.push({ id: xid, type: "sculpt", body: String(st.params.body ?? ""), data: String(st.params.data ?? ""), ...ref } as unknown as (typeof ops)[number]);
+        break;
+      }
+      case "cage": {
+        // a flat face made a spline surface (`dec_smooth_cage`): the face is found by its lasting name, else where it was
+        if (!prev) { errors[st.id] = "there is no body yet"; break; }
+        const [nx, ny, nz, d, name] = String(st.params.face ?? "").split(",");
+        const cage = JSON.parse(String(st.params.data)) as CageData;
+        const point = [0, 1, 2].map((k) => cage.c.reduce((t, c) => t + c[k]!, 0) / 4);
+        ops.push({ id: xid, type: "cage", target: prev, ref: { n: [Number(nx), Number(ny), Number(nz)], d: Number(d), point, ...(name ? { name } : {}) }, cage } as unknown as (typeof ops)[number]);
+        prev = xid;
         break;
       }
       case "carve": {

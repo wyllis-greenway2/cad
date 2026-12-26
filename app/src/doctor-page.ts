@@ -66,7 +66,7 @@ export function createDoctor(host: DoctorHost) {
     if ("error" in a) return host.say("No curves to restore in this mesh");
     const fine = !worth(a.result); // (nothing to smooth: what is left to do is to make it a solid part)
     open = { stepId, model: was, data, name: String(step.params.name ?? "mesh"), off: new Set(), after: true, result: a.result, fine, drawn: "" };
-    bar.update({ curves: a.result.curves, moved: a.result.moved, after: true, fine });
+    bar.update({ curves: a.result.curves, moved: a.result.moved, after: true, fine, unsure: a.result.left > 0 });
     host.redraw();
   }
 
@@ -101,7 +101,7 @@ export function createDoctor(host: DoctorHost) {
       const a = await ask(now.data, [...off]);
       if (open !== now || "error" in a) return;
       now.off = off; now.result = a.result; now.drawn = "";
-      bar.update({ curves: a.result.curves, moved: a.result.moved, after: now.after, fine: now.fine });
+      bar.update({ curves: a.result.curves, moved: a.result.moved, after: now.after, fine: now.fine, unsure: a.result.left > 0 });
       host.redraw();
     },
     /** At each frame: the preview drawn, and the step whose bodies are out of view for it. A changed model puts it away. */
@@ -112,7 +112,7 @@ export function createDoctor(host: DoctorHost) {
       if (key !== open.drawn) {
         open.drawn = key;
         host.draw(open.after ? open.result : null);
-        bar.update({ curves: open.result.curves, moved: open.result.moved, after: open.after, fine: open.fine });
+        bar.update({ curves: open.result.curves, moved: open.result.moved, after: open.after, fine: open.fine, unsure: open.result.left > 0 });
       }
       return { hide: open.after ? open.stepId : null };
     },

@@ -2,38 +2,42 @@
 import type { Command } from "../operation/commands.ts";
 import type { Scene } from "../operation/scene.ts";
 import type { Ref } from "../shared/ref.ts";
-import { outlineText } from "./engine.ts";
+import { outlineText, flatten } from "./engine.ts";
+import { mateCommand } from "./mate.ts";
+import type { Vec3 } from "../math/vec.ts";
 import { bodyIdOf } from "./reshape.ts";
 import { settings } from "../shared/settings.ts";
 
 export const CONNECT_ID = "tool:connect";
 
-/** A flat body face that can take a lip: how the step keeps it, whose it is, and how thick its rim is at its thinnest (null: no opening in it). */
-interface Rim { text: string; body: string; n: readonly number[]; d: number; wall: number | null }
-export interface ConnectFaces { a: string; abody: string; b: string; bbody: string; wall: number }
+/** A flat body face that can take a lip: how the step keeps it, whose it is, and the outer edge and largest opening in the face's own two numbers (`flatten`; null: no opening). */
+interface Rim { ref: Ref; name: string; on: Vec3; body: string; n: Vec3; d: number; outer: Pt[] | null; opening: Pt[] | null; wall: number | null }
+export interface ConnectFaces { a: string; abody: string; b: string; bbody: string; wall: number; /** the two faces do not lie on each other: the first one's body is mated onto the second's first */ apart: { mover: Ref; other: Ref } | null }
 export interface LipValues { width: number; height: number; gap: number; flip: boolean }
 
 type Pt = number[];
-const areaOf = (loop: Pt[]): number => {
-  const sum = [0, 0, 0];
+/** The signed area of a loop in a plane, and the middle of the figure it encloses. */
+const figure = (loop: Pt[]): { area: number; middle: Pt } => {
+  let area = 0, x = 0, y = 0;
   for (let i = 0; i < loop.length; i++) {
     const [a, b] = [loop[i]!, loop[(i + 1) % loop.length]!];
-    sum[0]! += a[1]! * b[2]! - a[2]! * b[1]!; sum[1]! += a[2]! * b[0]! - a[0]! * b[2]!; sum[2]! += a[0]! * b[1]! - a[1]! * b[0]!;
+    const c = a[0]! * b[1]! - b[0]! * a[1]!;
+    area += c / 2; x += (a[0]! + b[0]!) * c; y += (a[1]! + b[1]!) * c;
   }
-  return Math.hypot(...sum) / 2;
+  return { area: Math.abs(area), middle: area ? [x / (6 * area), y / (6 * area)] : loop[0]! };
 };
 const toSide = (p: Pt, a: Pt, b: Pt): number => {
   const d = b.map((v, i) => v - a[i]!), len = d.reduce((s, v) => s + v * v, 0);
   const t = len ? Math.max(0, Math.min(1, d.reduce((s, v, i) => s + v * (p[i]! - a[i]!), 0) / len)) : 0;
   return Math.hypot(...p.map((v, i) => v - a[i]! - t * d[i]!));
 };
-const nearest = (from: Pt[], to: Pt[]): number => Math.min(...from.flatMap((p) => to.map((a, i) => toSide(p, a, to[(i + 1) % to.length]!))));
+const distances = (from: Pt[], to: Pt[]): number[] => from.map((p) => Math.min(...to.map((a, i) => toSide(p, a, to[(i + 1) % to.length]!))));
 
-/** The thinnest wall of a face with an opening, from its triangles: the least distance between its outer edge and the edge of its largest opening. */
-export function wallOf(mesh: readonly number[] | undefined, n: readonly number[]): number | null {
-  const loops = (outlineText(mesh, n) ?? "").split("/").filter(Boolean).map((l) => l.split(" ").map((p) => p.split(",").map(Number))).sort((a, b) => areaOf(b) - areaOf(a));
-  const [outer, opening] = loops;
-  return outer && opening ? Math.min(nearest(opening, outer), nearest(outer, opening)) : null;
+/** The outer edge of a face and its largest opening, from its triangles. */
+function loopsOf(mesh: readonly number[] | undefined, n: Vec3): [Pt[] | null, Pt[] | null] {
+  const loops = (outlineText(mesh, n) ?? "").split("/").filter(Boolean).map((l) => l.split(" ").map((p) => p.split(",").map(Number)));
+  loops.sort((a, b) => figure(b).area - figure(a).area); // (the text is already in the plane's own two numbers)
+  return [loops[0] ?? null, loops[1] ?? null];
 }
 
 const rimAt = (s: Scene, ref: Ref): Rim | null => {
@@ -42,21 +46,72 @@ const rimAt = (s: Scene, ref: Ref): Rim | null => {
   const body = bodyIdOf(s, p.of);
   if (!body) return null;
   const { n, d } = p.kernelPlane;
-  const on = [0, 1, 2].map((i) => (p.mesh![i]! + p.mesh![i + 3]! + p.mesh![i + 6]!) / 3); // (a point on the face itself: the middle of one of its triangles)
-  return { text: [...n, d, ...on, p.stable ?? ""].join(","), body, n, d, wall: wallOf(p.mesh, n) };
+  const on = [0, 1, 2].map((i) => (p.mesh![i]! + p.mesh![i + 3]! + p.mesh![i + 6]!) / 3) as unknown as Vec3; // (a point on the face itself: the middle of one of its triangles)
+  const [outer, opening] = loopsOf(p.mesh, n);
+  const wall = outer && opening ? Math.min(...distances(opening, outer), ...distances(outer, opening)) : null;
+  return { ref, name: p.stable ?? "", on, body, n, d, outer, opening, wall };
 };
-/** Whether two faces lie on each other, facing: of two bodies, in one plane, their normals opposite. */
-const meets = (a: Rim, b: Rim): boolean => a.body !== b.body && a.n.reduce((s, v, i) => s + v * b.n[i]!, 0) < -0.99999 && Math.abs(a.d + b.d) < 1e-3;
+/** A point of a face's plane from its two numbers in it (`flatten` backwards). */
+const lift = (r: { n: Vec3; d: number }, p: Pt): Vec3 => {
+  const axes = [0, 1, 2].map((i) => flatten(r.n, [0, 1, 2].map((j) => (i === j ? 1 : 0))));
+  return [0, 1, 2].map((i) => axes[i]![0]! * p[0]! + axes[i]![1]! * p[1]! + r.n[i]! * r.d) as unknown as Vec3;
+};
+const textOf = (n: Vec3, d: number, on: Vec3, name: string): string => [...n, d, ...on, name].join(",");
+/** Whether two faces lie on each other: of two bodies, in one plane, facing, their openings one over the other. */
+const meets = (a: Rim, b: Rim): boolean => {
+  if (a.body === b.body || a.n[0] * b.n[0] + a.n[1] * b.n[1] + a.n[2] * b.n[2] >= -0.99999 || Math.abs(a.d + b.d) >= 1e-3) return false;
+  if (!a.opening || !b.opening) return true;
+  const [p, q] = [lift(a, figure(a.opening).middle), lift(b, figure(b.opening).middle)];
+  return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < Math.min(a.wall!, b.wall!) / 2;
+};
 
-/** The seam to connect: the two faces selected, or the one selected and the rim of another body that lies on it. */
+/** The seam to connect: the two faces selected (apart or not), or the one selected and the rim of another body that lies on it. */
 export function connectFaces(s: Scene, selection: readonly Ref[]): { ok: true; faces: ConnectFaces } | { ok: false; why: string } {
   const [a, second] = selection.map((r) => rimAt(s, r)).filter((f): f is Rim => !!f);
-  if (!a) return { ok: false, why: "select the two rim faces that lie on each other" };
+  if (!a) return { ok: false, why: "select the two rim faces to connect" };
   const b = second ?? Object.keys(s.parts).flatMap((r) => { const f = rimAt(s, r as Ref); return f && meets(a, f) ? [f] : []; })[0];
-  if (!b) return { ok: false, why: "no other body's face lies on this one" };
-  if (!meets(a, b)) return { ok: false, why: "the two faces must be of two bodies and lie on each other" };
+  if (!b) return { ok: false, why: "no other body's face lies on this one: select both faces" };
+  if (a.body === b.body) return { ok: false, why: "the two faces must be of two bodies" };
   if (a.wall === null || b.wall === null) return { ok: false, why: "a lip goes round a rim: both faces need an opening in them" };
-  return { ok: true, faces: { a: a.text, abody: a.body, b: b.text, bbody: b.body, wall: Math.min(a.wall, b.wall) } };
+  return { ok: true, faces: { a: textOf(a.n, a.d, a.on, a.name), abody: a.body, b: textOf(b.n, b.d, b.on, b.name), bbody: b.body, wall: Math.min(a.wall, b.wall), apart: meets(a, b) ? null : { mover: a.ref, other: b.ref } } };
+}
+
+/** The turn about the middle, rad, that lays the opening `from` best over `to` (both about their own middles): the least of the largest distance left, and of equals the smallest turn. */
+export function twistOnto(from: Pt[], to: Pt[]): number {
+  const about = (l: Pt[]): Pt[] => { const m = figure(l).middle; return l.map((p) => [p[0]! - m[0]!, p[1]! - m[1]!]); };
+  const [a, b] = [about(from), about(to)];
+  const ways = (l: Pt[]): number[] => l.map((p, i) => { const q = l[(i + 1) % l.length]!; return Math.atan2(q[1]! - p[1]!, q[0]! - p[0]!); });
+  const longest = ways(b)[b.map((p, i) => Math.hypot(b[(i + 1) % b.length]![0]! - p[0]!, b[(i + 1) % b.length]![1]! - p[1]!)).reduce((best, v, i, all) => (v > all[best]! ? i : best), 0)]!;
+  const wrap = (t: number): number => Math.atan2(Math.sin(t), Math.cos(t));
+  const tries = [...Array.from({ length: 360 }, (_, i) => (i * Math.PI) / 180), ...ways(a).map((w) => longest - w)].map(wrap).sort((x, y) => Math.abs(x) - Math.abs(y));
+  let best = 0, score = Infinity;
+  for (const t of tries) {
+    const [c, s] = [Math.cos(t), Math.sin(t)];
+    const turned = a.map((p) => [c * p[0]! - s * p[1]!, s * p[0]! + c * p[1]!]);
+    const left = Math.max(...distances(turned, b), ...distances(b, turned));
+    if (left < score - 1e-3) { best = t; score = left; }
+  }
+  return best;
+}
+
+/** The mate that brings the first face's body onto the second's, openings over one another, and the faces as they are then. */
+export function seatFaces(s: Scene, f: ConnectFaces): { ok: true; command: Command; faces: ConnectFaces } | { ok: false; why: string } {
+  if (!f.apart) return { ok: false, why: "select the two rim faces to connect" };
+  const [a, b] = [rimAt(s, f.apart.mover), rimAt(s, f.apart.other)];
+  if (!a?.opening || !b?.opening) return { ok: false, why: "select the two rim faces to connect" };
+  let on = a.on;
+  const made = mateCommand(s, "flush", a.ref, b.ref, 0, undefined, true, false, false, undefined, (place) => {
+    const placed = a.opening!.map((p) => flatten(b.n, place(lift(a, p))));
+    const [from, to] = [figure(placed).middle, figure(b.opening!).middle];
+    const turn = twistOnto(placed, b.opening!);
+    const at = lift(b, from), end = lift(b, to);
+    const q = flatten(b.n, place(a.on)), [c, sn] = [Math.cos(turn), Math.sin(turn)], [x, y] = [q[0]! - from[0]!, q[1]! - from[1]!];
+    on = lift(b, [to[0]! + c * x - sn * y, to[1]! + sn * x + c * y]);
+    return { turn, at, to: end };
+  });
+  if ("why" in made) return { ok: false, why: made.why };
+  const n: Vec3 = [-b.n[0], -b.n[1], -b.n[2]];
+  return { ok: true, command: made.command, faces: { ...f, a: textOf(n, -b.d, on, a.name), apart: null } };
 }
 
 /** A new lip's sizes, from the thinnest wall of the two rims. */

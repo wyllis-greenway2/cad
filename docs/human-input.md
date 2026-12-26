@@ -15750,3 +15750,41 @@ Answering "Should I fix the wrong-piece push next?" (after a slot moves, a push 
 > Fix the wrong-piece push
 
 Asked whether the related test files, the naming stress test and browser checks may be run for it (not the full suite), the owner chose: "Yes, run them (Recommended)".
+
+## in_3712 — 2026-12-26 — directive
+
+(to the proposal to add "Repair mesh" to the part's own menu, saying why when the doctor cannot be used and fixing the "already fine" wording)
+
+> okay lets add repair mesh in body operations with a bandaid icon
+
+## in_3713 — 2026-12-26 — approval
+After trying `prototypes/smooth-cage` (`dec_smooth_cage`).
+
+> Yes that is perfect! can we put that into the real app? Also would this be a real cad surface instead of a mesh? and How should we switch between the two? should we just use cages for everything or have both?
+
+## in_3714 — 2026-12-26 — directive
+
+> Reproduce and fix it
+
+## in_3715 — 2026-12-26 — directive
+Detail mesh and Smooth cage in the ring (`dec_smooth_cage`).
+
+> Okay lets add both, lets put them under the circle menu body operations scult, lets have a thing called a detail mesh with an icon with a spiky sheet, then lets have one called a smooth cage that looks like a pringles chip shape but in a square sheet
+
+## in_3716 — 2026-12-26 — directive
+
+> If you cut a part, with the part cutter, it doesn't actually seem to make separate bodies? See here I can't hide both bodies becuase they are one?
+
+## in_3717 — 2026-12-26 — directive
+
+> Reproduce and fix it
+
+## in_3718 — 2026-12-26 — directive
+After trying the lip: Connect should take two faces that are apart and mate them (`dec_connect_tool`).
+
+> Okay this is pretty good, but it is kind of annoying that the faces have to be touching each other, can we make it so you can just select two faces that could mate each other and apply mates?
+
+## in_3719 — 2026-12-26 — directive
+Mirror by axis, cage lines off at first, Done failing, and a question on caging several faces (`dec_smooth_cage`, `dec_sculpt`).
+
+> That is really good thank you! now a few things, the mirror tool doesn't actually let you select the axis it mirrors on or mirror on multi axis. I think the cage should default to not show the cage lines. Also every time I try to apply after editing a cage it fails and says object has been deleted. Also If I want to work on two faces together it looks like I cannot. What if for example I want two or three faces of a cube to cage all together? is that possible?
