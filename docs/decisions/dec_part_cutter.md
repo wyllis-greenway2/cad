@@ -3,7 +3,7 @@ id: dec_part_cutter
 kind: decision
 status: accepted
 origin: human
-human_input: in_3543, in_3558, in_3559, in_3570, in_3599, in_3600, in_3626, in_3637, in_3638, in_3642, in_3645
+human_input: in_3543, in_3558, in_3559, in_3570, in_3599, in_3600, in_3626, in_3637, in_3638, in_3642, in_3645, in_3646
 date: 2026-12-25
 depends_on:
   - dec_split_screen: the splitter is the cutter with its lines made by the app
@@ -33,7 +33,13 @@ The human's: the lines of one cut are one group, active together when the cut is
 
 The human's: everything drawn in one cutting operation belongs to one cut, with its own name and with edit, hide and exit; edit brings back the cutting mode with the tool in hand; nothing auto hides after the loop is complete; it is called a cut, never a sketch.
 
-As built, never run: the pencil opens the cut with the Line tool in hand; an Exit button (the bar's, or the cross by the cut's name in the view, or the lit pencil) stays while the cutter is up, also once the loop is closed; the words on its row, name and bar say cut. The AI's own, not reviewed: Exit on a cut opened again cuts it as its lines now stand (unchanged: put back where it was in History); on a cut never applied it keeps the lines uncut. Reading "auto hide" as the Exit button and tool giving way is the AI's guess: the applied cut's lines are still hidden.
+As built, never run: the pencil opens the cut with the Line tool in hand; an Exit button (the bar's, or the cross by the cut's name in the view, or the lit pencil) stays while the cutter is up, also once the loop is closed; the words on its row, name and bar say cut. The AI's own, not reviewed: Exit on a cut opened again cuts it as its lines now stand (unchanged: put back where it was in History); on a cut never applied it keeps the lines uncut. The lines of an applied cut stay in view (`in_3646`).
+
+## Always a whole cut; cuts use each other (`in_3646`)
+
+The human's: the lines of an applied cut stay visible; the cut icon shows the pieces drawn apart and an Apply cut button makes the cut; the icon looks like the others; a cut stops at another cut; however little is drawn it describes a complete cut, more lines giving a more detailed joint.
+
+As built, never run: a line's end that stands on another cut stops there, and an end that points at a cut drawn before it runs to it; otherwise it runs out of the part. Lines from face to face that do not close cut the whole plane they lie in, or two half planes folded on a line. The AI's own, not reviewed: the order rule; three or more bends are closed straight across and spanned as a loop, which may not separate the part.
 
 ## Rationale
 

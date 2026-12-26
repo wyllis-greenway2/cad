@@ -92,6 +92,7 @@ export function autoRoundOp(s: AppState): Op | null {
   return a && (a.kind === "edge" || (a.kind === "pushpull" && a.edit?.kind === "edgeSize")) ? a : null;
 }
 export function optionsOf(s: AppState): Option[] {
+  if (s.partCut?.preview) return [{ group: "Cutter", id: "apply", label: "Apply cut", title: "Make the cut: the part stays in pieces", on: true, radio: false, action: true, focus: false, intent: { type: "runAction", id: "cutter:apply" } }];
   const op = s.op ?? autoRoundOp(s);
   let list: Omit<Option, "focus">[] = [];
   if (op) {

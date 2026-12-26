@@ -15,7 +15,7 @@ import { settings } from "../../shared/settings.ts";
 import { EXPLODE_ID } from "./assembly.ts";
 import { candidatesAt } from "../picking.ts";
 import { planeOf } from "../objects.ts";
-import { spanLoop, hullCut, merged } from "../cutsurface.ts";
+import { spanLoop, hullCut, merged, onSheet, runsTo, toSide, clipped, across as acrossBox, planeThrough, folded } from "../cutsurface.ts";
 import { scene as sceneOf, run, clearSelection } from "../session.ts";
 import { nextId, lookup } from "../../operation/scene.ts";
 import type { Scene } from "../../operation/scene.ts";
@@ -35,7 +35,6 @@ const SAY = {
   closed: "the loop is closed: press Enter to cut",
   none: "draw a line on the part first",
   join: "the lines must join into one line",
-  round: "lines on more than one face must close into a loop",
 };
 
 const same = (a: Vec3, b: Vec3): boolean => dist(a, b) < 1e-3;
@@ -71,10 +70,13 @@ function penAt(sc: Scene, cut: NonNullable<AppState["partCut"]>): Vec3 | null {
   return isClosed(chain(runs).pts) ? null : pointsOf(sc, last)?.at(-1) ?? null;
 }
 
-/** The cut the lines make, and its seam: the sheets it would be made along, run out past the part. `whole`: each run of lines closes, or goes from edge to edge. */
-interface Plan { strokes: Record<string, unknown>[]; body: string; sheets: { q: Vec3[]; rim: boolean }[]; whole: boolean; into: Vec3 }
+/** The cut the lines make, and its seam: the sheets it would be made along, run out past the part. It is always a whole cut, however little is drawn. */
+interface Plan { strokes: Record<string, unknown>[]; body: string; sheets: Vec3[][]; into: Vec3 }
 
-/** The plan of the cut, or why there is none. Lines that join end to end are one seam; each seam cuts. */
+/** How far a cut goes past one it runs to, so that they surely meet. */
+const MEET = 0.01;
+
+/** The plan of the cut, or why there is none. Lines that join end to end are one seam; each seam cuts, and stops at the seams drawn before it. */
 export function planCut(s: AppState): Plan | string {
   const sc = sceneOf(s.session), all = drawn(sc, s.partCut?.lines ?? []);
   if (!all.length) return SAY.none;
@@ -89,20 +91,39 @@ export function planCut(s: AppState): Plan | string {
   if (!body?.id) return SAY.face;
   const low = body.bbox!.min, high = body.bbox!.max, near = (p: Vec3): Vec3 => [p[0] - low[0]!, p[1] - low[1]!, p[2] - low[2]!];
   const across = Math.hypot(...[0, 1, 2].map((a) => high[a]! - low[a]!)), margin = Math.max(2, across * 0.08);
-  const plan: Plan = { strokes: [], body: body.id, sheets: [], whole: true, into: scale(normalOfPlane(planes[0]!), -1) };
+  const plan: Plan = { strokes: [], body: body.id, sheets: [], into: scale(normalOfPlane(planes[0]!), -1) };
   const ends = (k: number): Vec3[] => [every[k]![0]!, every[k]![every[k]!.length - 1]!];
   const touch = (a: number, b: number): boolean => ends(a).some((p) => ends(b).some((q) => same(p, q)));
+  const box = { low: low as unknown as Vec3, high: high as unknown as Vec3 };
+  const wide = { low: box.low.map((v) => v - margin) as unknown as Vec3, high: box.high.map((v) => v + margin) as unknown as Vec3 };
+  // the lines that join, end to end or where several meet: one seam
+  const seams: number[][] = [];
   let left = all.map((_, k) => k);
   while (left.length) {
-    // the lines that join, end to end or where several meet: one seam
     const used = [left[0]!];
     for (let n = 0; n < used.length; n++) used.push(...left.filter((k) => !used.includes(k) && touch(k, used[n]!)));
     left = left.filter((k) => !used.includes(k));
+    seams.push(used);
+  }
+  // each line as it is drawn, taken through the part: what another cut's end can stand on
+  const drawnSheets = seams.map((used) => used.flatMap((k) => {
+    const into1 = scale(normalOfPlane(planes[k]!), -1), deep = [0, 1, 2].reduce((v, a) => v + Math.abs(into1[a]!) * (high[a]! - low[a]!), 0), line = every[k]!;
+    return line.slice(1).map((q, i): Vec3[] => [add(line[i]!, scale(into1, -margin)), add(q, scale(into1, -margin)), add(q, scale(into1, deep + margin)), add(line[i]!, scale(into1, deep + margin))]);
+  }));
+  const made: Vec3[][] = []; // (the sheets of the seams planned so far)
+  for (const [at, used] of seams.entries()) {
+    const others = drawnSheets.filter((_, n) => n !== at).flat(), from = plan.sheets.length;
+    /** the cut an end stands on, or runs to of those drawn before: how far to it, and it */
+    const stop = (end: Vec3, dir: Vec3): { t: number; sheet: Vec3[] } | null => {
+      const stands = others.find((q) => onSheet(end, q));
+      return stands ? { t: 0, sheet: stands } : runsTo(end, dir, made, box);
+    };
+    const close = (): void => { made.push(...plan.sheets.slice(from)); };
     const on = used.map((k) => planes[k]!), out = normalOfPlane(on[0]!), into = scale(out, -1);
     const flats = on.map((p) => ({ at: p.at, n: normalOfPlane(p) }));
     const flat = flats.every((f) => Math.abs(dot(f.n, out)) > 1 - 1e-6 && Math.abs(dot(sub(f.at, on[0]!.at), out)) < 1e-4);
     const branched = used.some((k) => ends(k).some((p) => used.filter((j) => ends(j).some((q) => same(p, q))).length > 2));
-    const sheet = (pts: readonly Vec3[]): void => { plan.sheets.push({ q: [...pts], rim: true }); };
+    const sheet = (pts: readonly Vec3[]): void => { plan.sheets.push([...pts]); };
     if (branched && !flat) {
       // more than one ring: the flat faces that join all the points
       const faces = hullCut(used.flatMap((k) => every[k]!), used.map((k) => every[k]![Math.floor((every[k]!.length - 1) / 2)]!).map((p, n) => (every[used[n]!]!.length === 2 ? scale(add(p, every[used[n]!]![1]!), 0.5) : p)), flats);
@@ -110,30 +131,54 @@ export function planCut(s: AppState): Plan | string {
       faces.forEach(sheet);
       const all2 = faces.flat();
       plan.strokes.push({ d: into, p: all2.slice(0, 2).map(near), faces: faces.map((f) => f.map(near)) });
+      close();
       continue;
     }
     const got = chain(used.map((k) => every[k]!));
     let pts = got.pts;
     const closed = isClosed(pts);
     if (closed) pts = pts.slice(0, -1);
-    if (!flat && !closed) return SAY.round;
+    if (!flat && !closed) {
+      // lines round from face to face that do not close: the whole plane they lie in, or two half planes folded on a line; more bends than that are closed straight across, below
+      const one = planeThrough(pts), faces = one ? [acrossBox(one.at, one.n, wide)] : folded(pts, wide);
+      if (faces) {
+        let cut = faces;
+        for (const [end, next] of [[pts[0]!, pts[1]!], [pts[pts.length - 1]!, pts[pts.length - 2]!]] as const) {
+          const hit = stop(end, normalize(sub(end, next)));
+          if (!hit) continue;
+          const n = normalize(cross(sub(hit.sheet[1]!, hit.sheet[0]!), sub(hit.sheet[2]!, hit.sheet[0]!))), mean = scale(pts.reduce((a, p) => add(a, p), [0, 0, 0] as Vec3), 1 / pts.length);
+          const m = dot(sub(mean, hit.sheet[0]!), n) < 0 ? scale(n, -1) : n;
+          cut = cut.map((f) => clipped(f, add(hit.sheet[0]!, scale(m, -MEET)), m)).filter((f) => f.length > 2);
+        }
+        if (!cut.length) return SAY.join;
+        cut.forEach(sheet);
+        plan.strokes.push({ d: into, p: pts.map(near), faces: cut.map((f) => f.map(near)) });
+        close();
+        continue;
+      }
+    }
     const middle = scale(pts.reduce((a, p) => add(a, p), [0, 0, 0] as Vec3), 1 / pts.length);
     if (flat) {
-      // straight through from that face; an open line's ends run on past the part
+      // straight through from that face; an open line's ends run on out of the part, or to another cut
       const deep = [0, 1, 2].reduce((v, a) => v + Math.abs(into[a]!) * (high[a]! - low[a]!), 0);
       const runs = branched ? used.map((k) => ({ pts: every[k]!, closed: false })) : [{ pts, closed }];
       for (const run1 of runs) {
-        const line = run1.pts, shut = run1.closed;
-        const run2 = line.map((p, k) => (shut ? p : k === 0 ? add(p, scale(normalize(sub(p, line[1]!)), margin)) : k === line.length - 1 ? add(p, scale(normalize(sub(p, line[k - 1]!)), margin)) : p));
+        const line = run1.pts, shut = run1.closed, last = line.length - 1;
+        /** an end: how far the cut is run on, and how far it is shown run on */
+        const ran = (end: Vec3, next: Vec3): [number, number] => {
+          if (branched && used.filter((k) => ends(k).some((q) => same(q, end))).length > 1) return [MEET, MEET]; // (where the lines meet)
+          const dir = normalize(sub(end, next)), hit = stop(end, dir);
+          return hit ? [hit.t + MEET, hit.t + MEET] : [across, toSide(end, dir, box) + margin];
+        };
+        const [e0, s0] = shut ? [0, 0] : ran(line[0]!, line[1]!), [e1, s1] = shut ? [0, 0] : ran(line[last]!, line[last - 1]!);
+        const run2 = shut ? line : line.map((p, k) => (k === 0 ? add(p, scale(normalize(sub(p, line[1]!)), s0)) : k === last ? add(p, scale(normalize(sub(p, line[k - 1]!)), s1)) : p));
         for (let k = 0; k < run2.length - (shut ? 0 : 1); k++) {
           const p = run2[k]!, q = run2[(k + 1) % run2.length]!;
-          plan.sheets.push({ q: [add(p, scale(into, -margin)), add(q, scale(into, -margin)), add(q, scale(into, deep + margin)), add(p, scale(into, deep + margin))], rim: false });
+          plan.sheets.push([add(p, scale(into, -margin)), add(q, scale(into, -margin)), add(q, scale(into, deep + margin)), add(p, scale(into, deep + margin))]);
         }
-        plan.strokes.push({ d: into, p: line.map(near), ...(shut ? { c: true } : { e: branched ? [0.6, 0.6] : [across, across] }) });
+        plan.strokes.push({ d: into, p: line.map(near), ...(shut ? { c: true } : { e: [e0, e1] }) });
       }
-      // an end is at the edge where it is on an edge of the part, or at the side of its box along the face it is drawn on
-      const atSide = (p: Vec3): boolean => [0, 1, 2].some((a) => Math.abs(out[a]!) < 0.5 && (Math.abs(p[a]! - low[a]!) < 0.05 || Math.abs(p[a]! - high[a]!) < 0.05));
-      if (!branched && !closed && ![pts[0]!, pts[pts.length - 1]!].every((p) => atSide(p) || onEdge(s, p))) plan.whole = false;
+      close();
       continue;
     }
     // round the part: flat triangles between the points drawn, and a hem out past the faces so that the cut goes clean through them
@@ -147,25 +192,16 @@ export function planCut(s: AppState): Plan | string {
     if (plain) {
       sheet(pts.length > 2 ? pts.map((p) => add(p, scale(normalize(sub(p, middle)), margin))) : pts);
       plan.strokes.push({ d: into, p: pts.map(near), c: true, loop: loop.map(near), n });
+      close();
       continue;
     }
     const spanned = spanLoop(pts, flats);
     merged(spanned).forEach(sheet);
     const hem = pts.flatMap((p, k) => { const m = (k + 1) % pts.length; return [[p, pts[m]!, loop[m]!], [p, loop[m]!, loop[k]!]]; }).filter((t) => Math.hypot(...cross(sub(t[1]!, t[0]!), sub(t[2]!, t[0]!))) > 1e-3);
     plan.strokes.push({ d: into, p: pts.map(near), c: true, faces: [...spanned, ...hem].map((f) => f.map(near)) });
+    close();
   }
   return plan;
-}
-
-/** Whether a point is on one of the part's edges. */
-function onEdge(s: AppState, p: Vec3): boolean {
-  return (s.session.outcome.kernel?.edges ?? []).some((e) => {
-    for (let i = 3; i < e.pts.length; i += 3) {
-      const a: Vec3 = [e.pts[i - 3]!, e.pts[i - 2]!, e.pts[i - 1]!], ab = sub([e.pts[i]!, e.pts[i + 1]!, e.pts[i + 2]!], a), t = Math.max(0, Math.min(1, dot(sub(p, a), ab) / (dot(ab, ab) || 1)));
-      if (dist(p, add(a, scale(ab, t))) < 0.05) return true;
-    }
-    return false;
-  });
 }
 
 const boxes = (sc: Scene) => Object.values(sc.parts).flatMap((p) => (p.kind === "body" && p.bbox ? [{ ref: p.ref, box: p.bbox }] : []));
@@ -178,6 +214,7 @@ export function cutterEnter(s: AppState): AppState {
   const params = { xs: "", ys: "", zs: "", shape: "draw", inplace: 1, cuts: JSON.stringify(plan.strokes), fbody: plan.body, cutsketch: s.partCut!.id };
   let session = run(s.session, { type: "addStep", step: { id: nextId(sc, "s"), type: "split", parts: [], params } });
   if (session.message) return say(s, session.message);
+  const applied = session; // (kept with its lines in view; only the look before cutting hides them, so that none float over the pieces drawn apart)
   const hid = run(session, { type: "sketchEyes", set: { [s.partCut!.id]: false } });
   if (!hid.message) session = hid;
   // a piece cut out of the middle stands where the rest does, and drawing apart would not show it: the smallest piece is drawn out the way the cut was drawn
@@ -186,13 +223,13 @@ export function cutterEnter(s: AppState): AppState {
   const amount = settings.assembly.explodeMax / 2, sorted = [...made].sort((a, b) => vol(a) - vol(b)), small = sorted[0], big = sorted[sorted.length - 1];
   const across = big ? dist(big.box.min as Vec3, big.box.max as Vec3) : 0;
   const moves = small && big && small !== big && dist(mid(small), mid(big)) < across * 0.1 ? { [small.ref]: scale(plan.into, -(across * 0.8) / amount) } : {};
-  return ({ ...s, session: { ...clearSelection(session), message: null }, tool: null, menu: null, exploded: amount, explodeKept: { amount, moves }, partCut: { ...s.partCut!, preview: { session: s.session, kept: s.explodeKept } } });
+  return ({ ...s, session: { ...clearSelection(session), message: null }, tool: null, menu: null, exploded: amount, explodeKept: { amount, moves }, partCut: { ...s.partCut!, preview: { session: s.session, applied, kept: s.explodeKept } } });
 }
 
 /** While the cut is shown: Enter keeps it, Escape takes it back to the lines, the view is free, and anything else takes it back first. */
 function previewing(s: AppState, i: Intent, env: Env, inner: (s: AppState, i: Intent, env: Env) => AppState): AppState {
   const held = s.partCut!.preview!;
-  if ((i.type === "typed" && i.key === "Enter") || (i.type === "runAction" && i.id === "tool:cutter")) return { ...s, partCut: null, exploded: null, explodeKept: held.kept, explodePicks: [], menu: null, session: { ...s.session, message: null } };
+  if ((i.type === "typed" && i.key === "Enter") || (i.type === "runAction" && (i.id === "tool:cutter" || i.id === "cutter:apply"))) return { ...s, partCut: null, exploded: null, explodeKept: held.kept, explodePicks: [], menu: null, session: { ...clearSelection(held.applied), message: null } };
   const back: AppState = { ...s, session: held.session, exploded: null, explodeKept: held.kept, explodePicks: [], partCut: { ...s.partCut!, preview: null } };
   if (i.type === "runAction" && i.id === EXPLODE_ID) return back; // (the bar's way out of an exploded view: back to the lines)
   if (i.type === "escape") return { ...back, session: { ...back.session, message: null } };
@@ -203,13 +240,13 @@ const VIEWING = new Set<string>(["orbit", "pan", "zoom", "turn", "look", "standa
 
 /** How near the pointer is to the cut's icon to be on it, in pixels. */
 const MARK = 18;
-/** Where the cut's icon stands: at the outer edge of the sheet the pointer is on or beside, and it stays while the pointer goes to it. */
+/** Where the cut's icon stands: at a far corner of the sheet the pointer is on or beside, out past the part so that it is never where a line would be started, and it stays while the pointer goes to it. */
 function markAt(s: AppState, x: number, y: number, env: Env): Vec3 | null {
   const plan = planCut(s);
-  if (typeof plan === "string" || !plan.whole) return null;
+  if (typeof plan === "string") return null;
   const view = projector(s.cam, env.w, env.h), was = s.partCut!.mark;
   if (was) { const [px, py] = view.project(was); if (Math.hypot(px - x, py - y) < MARK * 2.5) return was; }
-  for (const { q: sheet, rim } of plan.sheets) {
+  for (const sheet of plan.sheets) {
     const q = sheet.map((p) => view.project(p));
     let inside = false, near = false;
     for (let i = 0, j = q.length - 1; i < q.length; j = i++) {
@@ -217,8 +254,7 @@ function markAt(s: AppState, x: number, y: number, env: Env): Vec3 | null {
       if (Math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay)) < 10) near = true;
       if ((by > y) !== (ay > y) && x < ((ax - bx) * (y - by)) / (ay - by) + bx) inside = !inside;
     }
-    // (the sheet's middle outer edge: a flat face's sheet begins out past it; a sheet stretched across a loop is taken at its rim)
-    if (inside || near) return scale(add(sheet[1]!, sheet[rim ? 2 : 0]!), 0.5);
+    if (inside || near) return sheet[1]!;
   }
   return null;
 }
@@ -378,7 +414,7 @@ export function exitCut(s: AppState): AppState {
     return { ...out, session: { ...back, message: null } };
   }
   const shown = cutterEnter(s);
-  return shown.partCut?.preview ? { ...shown, partCut: null, exploded: null, explodeKept: s.explodeKept } : shown;
+  return shown.partCut?.preview ? { ...shown, partCut: null, exploded: null, explodeKept: s.explodeKept, session: { ...clearSelection(shown.partCut.preview.applied), message: null } } : shown;
 }
 
 /** The largest piece to start with, mm: a common printer's room. */

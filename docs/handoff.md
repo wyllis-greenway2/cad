@@ -11635,3 +11635,7 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 ## Handoff 3198 — 2026-12-26
 
 `in_3645`: a cut reopens with the pen in hand, has Exit (`exitCut` in `control/cutter.ts`), and is called a cut in the UI. **Open:** what "auto hide after the loop is complete" means (asked). Note: cutting a reopened cut again puts its step at the end of History. **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** no tests, not seen in a browser.
+
+## Handoff 3199 — 2026-12-26
+
+`in_3646`: Part cutter: cuts stop at each other and are always completed (`planCut`, `cutsurface.ts`), Apply cut in the preview, lines stay, the icon is the round button. **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** no tests; the new geometry has not been run, on the sent model or otherwise.

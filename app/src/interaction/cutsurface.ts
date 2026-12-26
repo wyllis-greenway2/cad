@@ -68,3 +68,98 @@ export function merged(tris: readonly Vec3[][]): Vec3[][] {
   }
   return out;
 }
+
+// ---- A cut is always whole (`dec_part_cutter`): what is drawn short is run on, to the part's sides or to a cut drawn before it ----
+
+export interface Box { low: Vec3; high: Vec3 }
+const inBox = (p: Vec3, b: Box): boolean => [0, 1, 2].every((i) => p[i]! >= b.low[i]! - 0.05 && p[i]! <= b.high[i]! + 0.05);
+const planeNormal = (poly: readonly Vec3[]): Vec3 => normalize(cross(sub(poly[1]!, poly[0]!), sub(poly[2]!, poly[0]!)));
+
+/** Whether a point is on a flat convex or simple outline (its edges count). */
+export function onSheet(p: Vec3, poly: readonly Vec3[]): boolean {
+  const n = planeNormal(poly);
+  if (Math.abs(dot(sub(p, poly[0]!), n)) > 0.05) return false;
+  const u = normalize(sub(poly[1]!, poly[0]!)), v = cross(n, u), at = (q: Vec3): [number, number] => [dot(sub(q, poly[0]!), u), dot(sub(q, poly[0]!), v)];
+  const [x, y] = at(p);
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [ax, ay] = at(poly[j]!), [bx, by] = at(poly[i]!), t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2 || 1)));
+    if (Math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay)) < 0.05) return true;
+    if ((by > y) !== (ay > y) && x < ((ax - bx) * (y - by)) / (ay - by) + bx) inside = !inside;
+  }
+  return inside;
+}
+
+/** How far a line running on from `from` the way `dir` goes to the first of the sheets inside the box, and which; null where it leaves the part first. */
+export function runsTo(from: Vec3, dir: Vec3, sheets: readonly Vec3[][], box: Box): { t: number; sheet: Vec3[] } | null {
+  let best: { t: number; sheet: Vec3[] } | null = null;
+  for (const sheet of sheets) {
+    const n = planeNormal(sheet), along = dot(dir, n);
+    if (Math.abs(along) < 1e-6) continue;
+    const t = dot(sub(sheet[0]!, from), n) / along;
+    if (t < 0.05 || (best && t >= best.t)) continue;
+    const p = add(from, scale(dir, t));
+    if (inBox(p, box) && onSheet(p, sheet)) best = { t, sheet };
+  }
+  return best;
+}
+
+/** How far from a point in the box, the way `dir`, to the box's side. */
+export function toSide(from: Vec3, dir: Vec3, box: Box): number {
+  const t = [0, 1, 2].flatMap((i) => (Math.abs(dir[i]!) < 1e-9 ? [] : [((dir[i]! > 0 ? box.high[i]! : box.low[i]!) - from[i]!) / dir[i]!]));
+  return Math.max(0, Math.min(...t));
+}
+
+/** The part of an outline on the side of a plane that `m` points to. */
+export function clipped(poly: readonly Vec3[], at: Vec3, m: Vec3): Vec3[] {
+  const out: Vec3[] = [];
+  for (let i = 0; i < poly.length; i++) {
+    const p = poly[i]!, q = poly[(i + 1) % poly.length]!, a = dot(sub(p, at), m), b = dot(sub(q, at), m);
+    if (a >= -1e-9) out.push(p);
+    if ((a > 1e-9 && b < -1e-9) || (a < -1e-9 && b > 1e-9)) out.push(add(p, scale(sub(q, p), a / (a - b))));
+  }
+  // (no point twice and none in the middle of a side: the first three say which way the outline faces)
+  const once = out.filter((p, i) => Math.hypot(...sub(p, out[(i + 1) % out.length]!)) > 1e-4);
+  return once.filter((p, i) => Math.hypot(...cross(sub(p, once[(i + once.length - 1) % once.length]!), sub(once[(i + 1) % once.length]!, p))) > 1e-6);
+}
+
+/** The whole plane across a box, as the outline it cuts from the box. */
+export function across(at: Vec3, n: Vec3, box: Box): Vec3[] {
+  const corner = (k: number): Vec3 => [0, 1, 2].map((i) => (k & (1 << i) ? box.high[i]! : box.low[i]!)) as unknown as Vec3;
+  const pts: Vec3[] = [];
+  for (let k = 0; k < 8; k++) for (let i = 0; i < 3; i++) {
+    if (k & (1 << i)) continue;
+    const p = corner(k), q = corner(k | (1 << i)), a = dot(sub(p, at), n), b = dot(sub(q, at), n);
+    if (Math.abs(a - b) > 1e-9 && a * b <= 1e-9) pts.push(add(p, scale(sub(q, p), a / (a - b))));
+    else if (Math.abs(a) < 1e-9 && Math.abs(b) < 1e-9) pts.push(p, q);
+  }
+  const once = pts.filter((p, i) => pts.findIndex((q) => Math.hypot(...sub(p, q)) < 1e-4) === i);
+  if (once.length < 3) return [];
+  const mid = scale(once.reduce((a, q) => add(a, q), [0, 0, 0] as Vec3), 1 / once.length), u = normalize(sub(once[0]!, mid)), v = cross(n, u);
+  const angle = (q: Vec3): number => Math.atan2(dot(sub(q, mid), v), dot(sub(q, mid), u));
+  return clipped([...once].sort((a, b) => angle(a) - angle(b)), at, n);
+}
+
+/** The one plane all the points lie in, or null. */
+export function planeThrough(pts: readonly Vec3[]): { at: Vec3; n: Vec3 } | null {
+  const at = pts[0]!, far = pts.find((p) => Math.hypot(...sub(p, at)) > 1e-3);
+  if (!far) return null;
+  const third = pts.find((p) => Math.hypot(...cross(sub(far, at), sub(p, at))) > 1e-2);
+  if (!third) return null;
+  const n = normalize(cross(sub(far, at), sub(third, at)));
+  return pts.every((p) => Math.abs(dot(sub(p, at), n)) < 0.05) ? { at, n } : null;
+}
+
+/** Lines in two planes that share one of them: the two half planes, hinged on that line. Null where the points take more planes than two. */
+export function folded(pts: readonly Vec3[], box: Box): Vec3[][] | null {
+  let k = 2;
+  while (k + 1 < pts.length && planeThrough(pts.slice(0, k + 2))) k++;
+  if (k + 1 >= pts.length) return null;
+  const h = pts[k - 1]!, along = normalize(sub(pts[k]!, h));
+  const half = (run: readonly Vec3[]): Vec3[] | null => {
+    const plane = planeThrough(run), off = run.map((p) => sub(sub(p, h), scale(along, dot(sub(p, h), along)))).find((v) => Math.hypot(...v) > 1e-2);
+    return plane && off ? clipped(across(plane.at, plane.n, box), h, normalize(off)) : null;
+  };
+  const one = half(pts.slice(0, k + 1)), two = half(pts.slice(k - 1));
+  return one && two && one.length > 2 && two.length > 2 ? [one, two] : null;
+}
