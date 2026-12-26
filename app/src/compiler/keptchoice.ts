@@ -2,7 +2,7 @@
 // is made from, or another doubt, gives another mark and the "?" is back. Nothing here names an id for good: the mark is worked out each time from the model.
 import type { Scene } from "../operation/scene.ts";
 import type { KernelGraph, KernelResult } from "./kernel/adapter.ts";
-import { piecesOf } from "./kernel/splitfaces.mjs";
+import { piecesOf, stepOfCut } from "./kernel/splitfaces.mjs";
 import { normalOfPlane } from "../operation/part.ts";
 import { sketchLabel } from "../operation/sketchnames.ts";
 import { drawnPoints } from "./graph.ts";
@@ -45,10 +45,10 @@ export function sketchMark(sketch: string, reasons: string, scene: Scene, result
   return markOf(written([said(reasons.replaceAll(sketchLabel(sketch, scene), "sketch")), planes.map((ref) => {
     const pl = scene.parts[ref];
     if (pl?.kind !== "plane" || !pl.face) return null;
-    const cuts = pl.faceCuts ?? [], last = Math.max(-1, ...cuts.map((c) => order.get(c) ?? -1));
-    const before = piecesOf(result.faceNames, pl.face, cuts, order).kin.flatMap((m) => (m.split ?? []).map(([, op]) => op)).filter((op) => !cuts.includes(op) && (order.get(op) ?? Infinity) < last);
+    const cuts = pl.faceCuts ?? [], last = Math.max(-1, ...cuts.map((c) => order.get(stepOfCut(c)) ?? -1));
+    const before = piecesOf(result.faceNames, pl.face, cuts, order).kin.flatMap((m) => (m.split ?? []).map(([, op]) => op)).filter((op) => !cuts.includes(op) && (order.get(stepOfCut(op)) ?? Infinity) < last);
     const n = normalOfPlane(pl), along = (a: readonly number[], b: readonly number[]): number => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
     const drawn = drawnPoints(scene, pl).map((p) => written([along(p, pl.u), along(p, pl.v)])).sort();
-    return [pl.face, cuts, madeOf(graph, [...cuts, ...before]), drawn, n, along(n, pl.at)];
+    return [pl.face, cuts, madeOf(graph, [...cuts, ...before].map(stepOfCut)), drawn, n, along(n, pl.at)];
   })]));
 }

@@ -154,8 +154,10 @@ function nameInDoubt(sc: Scene, found: readonly Ref[], listed: string | number |
   const news = found.flatMap((r) => { const q = sc.parts[r]; return (q?.kind === "plane" || q?.kind === "line") ? (q.cuts ?? []).filter((op) => !had.includes(op)) : []; });
   if (!news.length) return false;
   const order = new Map(graphOf(sc).ops.map((o, i) => [o.id, i]));
-  const last = Math.max(-1, ...had.map((op) => order.get(op) ?? -1));
-  return news.some((op) => (order.get(op) ?? Infinity) < last);
+  // (`<op>/<count>`: a face the op made in pieces; with another count than was known, which piece was picked cannot be told)
+  const step = (cut: string): string => cut.split("/")[0]!;
+  const last = Math.max(-1, ...had.map((op) => order.get(step(op)) ?? -1));
+  return news.some((op) => (op.includes("/") && had.some((c) => step(c) === step(op))) || (order.get(step(op)) ?? Infinity) < last);
 }
 
 /** Whether the point is on the triangles of a face (flat xyz, three corners each), to the precision of the picture. */
