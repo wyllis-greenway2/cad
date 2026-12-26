@@ -11416,3 +11416,7 @@ Prusa files (`in_3545`). Triangles with their three corners in a line made a clo
 ## Handoff 3144 — 2026-12-26
 
 `in_3582` (`dec_sculpt`, `q_organic_shapes`): Sculpt needs no selection (`sculptAnywhere`); Sculpt and Carve chosen before a selection are no longer taken for drawing tools. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.
+
+## Handoff 3145 — 2026-12-26
+
+`in_3583` (`dec_sculpt`, `q_organic_shapes`): dents were skinned over when the face also had a raised place (the adding tool's slab); right click applies; smoother brush (spacing by radius, rounder dome, Taubin evening). **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.

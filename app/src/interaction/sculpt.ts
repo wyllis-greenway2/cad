@@ -4,12 +4,13 @@ import type { Command } from "../operation/commands.ts";
 import type { Scene } from "../operation/scene.ts";
 import { bumpCounter, nextId } from "../operation/scene.ts";
 import type { Ref } from "../shared/ref.ts";
-import { beginStroke, buffers, dab, endStroke, pick, sculptMesh, undoStroke, MAX_SCULPT_TRIANGLES, type Brush, type Detail, type Point, type SculptMesh, type Stroke } from "../math/sculptmesh.ts";
+import { DAB_SPACING, beginStroke, buffers, dab, endStroke, pick, sculptMesh, undoStroke, MAX_SCULPT_TRIANGLES, type Brush, type Detail, type Point, type SculptMesh, type Stroke } from "../math/sculptmesh.ts";
 import { faceFrame, fromFace, toFace, type FaceFrame } from "../math/sculptface.ts";
 import { packShells, unpackShells } from "./enginefiles.ts";
 
 export const SCULPT_ID = "tool:sculpt";
 export type { Brush, Detail, Point };
+export { DAB_SPACING };
 
 /** What of a kernel's answer is read here. */
 interface Answer {

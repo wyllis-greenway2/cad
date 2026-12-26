@@ -3,7 +3,7 @@ id: dec_sculpt
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3565, in_3568, in_3577, in_3578, in_3582
+human_input: in_3565, in_3568, in_3577, in_3578, in_3582, in_3583
 date: 2026-12-25
 depends_on:
   - dec_mesh_bodies: a sculpted body is a mesh body; a change to what mesh bodies are changes this
@@ -32,6 +32,9 @@ fillet is made on the exact body and the sculpted sheet is clipped to the smalle
 
 Nothing has to be selected: the brush works on whatever flat face or mesh body is under it, and Done keeps a step for each one
 brushed (`in_3582`). A selected face or body limits it to that one; a selected exact body is sculpted whole.
+
+Add and remove push a rounded dome, evened out as they go, with touches spaced by the brush's size and not by the pointer's speed.
+A right click puts the tool down and keeps what was made, as with other tools (`in_3583`).
 
 Not built: curved faces, brushing over an edge onto the next face, and both a sculpting and a carving on one face.
 

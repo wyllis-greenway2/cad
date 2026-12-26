@@ -129,7 +129,7 @@ import { registerOutcome, type CompileOutcome } from "./interaction/engine.ts";
 import { keyOf, readOutcome, sayToConsole, sealOutcome, differenceFrom, sessionToDraw, settledOutcome, gaveUp } from "./interaction/kept.ts";
 import { openOpenedStore, type OpenedStore } from "./platform/opened-store.ts";
 import { CARVE_DEFAULTS, CARVE_ID, carveCommand, carveDialog, carveFaces, greyPicture, type CarveOptions } from "./interaction/carving.ts";
-import { SCULPT_ID, sculpting, sculptAnywhere, sculptTarget, type Sculpting, type Brush } from "./interaction/sculpt.ts";
+import { DAB_SPACING, SCULPT_ID, sculpting, sculptAnywhere, sculptTarget, type Sculpting, type Brush } from "./interaction/sculpt.ts";
 import { createSculptBar } from "./ui/sculptbar.ts";
 import { pictureOf, savedPicture } from "./interaction/picture.ts";
 setZip({ deflate: (bytes, level) => deflateSync(bytes, { level: level as 4 }), inflate: (bytes) => inflateSync(bytes) });
@@ -2161,19 +2161,21 @@ const sculptBar = createSculptBar(document.body, {
   changed: () => sculptDraw(),
   undo: () => { if (sculptJob?.undo()) sculptDraw(); },
   cancel: () => sculptCancel(),
-  done: () => {
-    const command = sculptJob?.command(scene(state.session));
-    sculptEnd();
-    if (!command) return;
-    state = { ...state, session: run(state.session, command, { watchAll: true }) };
-    saidAgain();
-    dirty = true;
-  },
+  done: () => sculptDone(),
 });
 function sculptDraw(): void {
   if (!sculptJob) return;
   view.setSculpt({ still: sculptJob.still, live: sculptJob.buffers(), wire: sculptBar.choice.wire });
   sculptBar.counted(sculptJob.count(), sculptJob.canUndo());
+  dirty = true;
+}
+/** Done: the strokes are kept and the tool is put down. */
+function sculptDone(): void {
+  const command = sculptJob?.command(scene(state.session));
+  sculptEnd();
+  if (!command) return;
+  state = { ...state, session: run(state.session, command, { watchAll: true }) };
+  saidAgain();
   dirty = true;
 }
 function sculptEnd(): void { sculptJob = null; sculptStroke = null; sculptPress = null; view.setSculpt(null); sculptBar.hide(); dirty = true; }
@@ -2200,13 +2202,17 @@ const sculptAt = (x: number, y: number): Vec3 | null => {
   const { o, d } = projector(state.cam, view.size().w, view.size().h).ray(x, y);
   return sculptJob!.pick(o as [number, number, number], d as [number, number, number]);
 };
+/** The brush's radius on the screen, at a point of the model. */
+function brushPx(at: Vec3): number {
+  const pj = projector(state.cam, view.size().w, view.size().h), side = basis(state.cam).right, r = sculptBar.choice.radius;
+  const a = pj.project(at), b = pj.project([at[0] + side[0] * r, at[1] + side[1] * r, at[2] + side[2] * r]);
+  return Math.hypot(b[0] - a[0], b[1] - a[1]);
+}
 function sculptRing(x: number, y: number): void {
   const at = sculptAt(x, y);
   if (!at) return sculptBar.ringAt(null);
-  const pj = projector(state.cam, view.size().w, view.size().h), side = basis(state.cam).right, r = sculptBar.choice.radius;
-  const a = pj.project(at), b = pj.project([at[0] + side[0] * r, at[1] + side[1] * r, at[2] + side[2] * r]);
   const box = host.getBoundingClientRect();
-  sculptBar.ringAt({ x: x + box.left, y: y + box.top, px: 2 * Math.hypot(b[0] - a[0], b[1] - a[1]) });
+  sculptBar.ringAt({ x: x + box.left, y: y + box.top, px: 2 * brushPx(at) });
 }
 function sculptDab(x: number, y: number, brush: Brush): void {
   const at = sculptAt(x, y), c = sculptBar.choice;
@@ -2244,10 +2250,11 @@ function sculptInput(raw: RawInput): boolean {
   }
   if (!sculptStroke) { if (raw.kind === "move") sculptRing(raw.x, raw.y); else sculptPress = null; return false; }
   if (raw.kind === "move") {
-    // (a touch every 6 pixels of the way, however fast the pointer moves; no more than a dozen at once)
-    const s = sculptStroke, dx = raw.x - s.x, dy = raw.y - s.y, far = Math.hypot(dx, dy), steps = Math.floor(far / 6);
-    for (let i = Math.max(1, steps - 11); i <= steps; i++) sculptDab(s.x + (dx * i * 6) / far, s.y + (dy * i * 6) / far, s.brush);
-    if (steps) { s.x += (dx * steps * 6) / far; s.y += (dy * steps * 6) / far; s.moved += steps * 6; sculptDraw(); }
+    // (a touch every fifth of the brush's radius of the way, however fast the pointer moves; no more than a dozen at once)
+    const s = sculptStroke, dx = raw.x - s.x, dy = raw.y - s.y, far = Math.hypot(dx, dy), under = sculptAt(raw.x, raw.y);
+    const gap = Math.max(3, under ? brushPx(under) * DAB_SPACING : 8), steps = Math.floor(far / gap);
+    for (let i = Math.max(1, steps - 11); i <= steps; i++) sculptDab(s.x + (dx * i * gap) / far, s.y + (dy * i * gap) / far, s.brush);
+    if (steps) { s.x += (dx * steps * gap) / far; s.y += (dy * steps * gap) / far; s.moved += steps * gap; sculptDraw(); }
     sculptRing(raw.x, raw.y);
     return true;
   }
@@ -2679,6 +2686,7 @@ function dispatch(i: Intent, again = false) {
   if (sculptJob) { // (`dec_sculpt`: the model is only looked at; Undo and Esc are the brushes')
     if (i.type === "undo") { if (sculptJob.undo()) sculptDraw(); return; }
     if (i.type === "escape") return sculptCancel();
+    if (i.type === "menu" && !i.button) return sculptDone(); // (a right click, or a long press beside the model: the tool is put down and what was made is kept, as with the other tools)
     if (!SCULPT_PASSES.has(i.type)) return;
     if (i.type !== "dragEnd") sculptBar.ringAt(null);
   }

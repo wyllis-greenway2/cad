@@ -297,6 +297,25 @@ function relax(m: SculptMesh, verts: readonly number[], share: number): void {
   }
 }
 
+/** Take the small bumps out of what was just pushed, without flattening its shape: a step toward the neighbours and a slightly longer one back (Taubin). On a face's sheet only the height moves. */
+function even(m: SculptMesh, verts: readonly number[], weight: readonly number[], times: number): void {
+  for (let pass = 0; pass < 2 * times; pass++) {
+    const k = pass % 2 ? -0.63 : 0.6;
+    const next = verts.map((v, i) => {
+      const p = pos(m, v);
+      if (creased(m, v)) return p;
+      const around = neighbours(m, v), d: Point = [-p[0], -p[1], -p[2]];
+      for (const u of around) { d[0] += m.P[3 * u]! / around.length; d[1] += m.P[3 * u + 1]! / around.length; d[2] += m.P[3 * u + 2]! / around.length; }
+      const s = k * Math.min(1, 2.5 * weight[i]!), up = m.up, along = up ? dot(d, up) : 0;
+      return (up ? [p[0] + up[0] * along * s, p[1] + up[1] * along * s, p[2] + up[2] * along * s] : [p[0] + d[0] * s, p[1] + d[1] * s, p[2] + d[2] * s]) as Point;
+    });
+    verts.forEach((v, i) => put(m, v, ...next[i]!));
+  }
+}
+
+/** How far apart the touches of a stroke are, as a share of the brush's radius: by the way gone and not by the speed, so a slow drag piles up no higher than a quick one. */
+export const DAB_SPACING = 0.2;
+
 /** One touch of a brush at `c`: `radius` in mm, `strength` 0 to 1. */
 export function dab(m: SculptMesh, brush: Brush, c: Point, radius: number, strength: number, detail: Detail, cap = MAX_SCULPT_TRIANGLES): void {
   const { over, floor } = DETAIL[detail];
@@ -306,7 +325,7 @@ export function dab(m: SculptMesh, brush: Brush, c: Point, radius: number, stren
   for (const t of near) for (const v of corners(m, t)) if (length(sub(pos(m, v), c)) < radius) set.add(v);
   const verts = [...set].filter((v) => !rim(m, v));
   if (!verts.length) return;
-  const fall = verts.map((v) => { const t = length(sub(pos(m, v), c)) / radius; return (1 - t * t) ** 2; });
+  const fall = verts.map((v) => { const t = length(sub(pos(m, v), c)) / radius; return Math.max(0, 1 - t * t) ** (brush === "add" || brush === "sub" ? 1.5 : 2); }); // (pushing: a rounder dome)
   if (brush === "smooth") {
     const next = verts.map((v, i) => {
       const around = neighbours(m, v), s = fall[i]! * Math.min(1, strength * 1.5), p = pos(m, v);
@@ -326,10 +345,11 @@ export function dab(m: SculptMesh, brush: Brush, c: Point, radius: number, stren
   const way = m.up ?? unit(n), centre = mid.map((x) => x / (weight || 1)) as Point;
   verts.forEach((v, i) => {
     const p = pos(m, v);
-    const by = brush === "flat" ? -strength * fall[i]! * dot(sub(p, centre), way) : (brush === "add" ? 1 : -1) * strength * radius * 0.12 * fall[i]!;
+    const by = brush === "flat" ? -strength * fall[i]! * dot(sub(p, centre), way) : (brush === "add" ? 1 : -1) * strength * radius * 0.15 * fall[i]!;
     put(m, v, p[0] + way[0] * by, p[1] + way[1] * by, p[2] + way[2] * by);
   });
-  relax(m, verts, 0.25);
+  relax(m, verts, 0.5);
+  if (brush !== "flat") even(m, verts, fall, 2);
 }
 
 /** Where a line of sight (from `eye` along the unit `dir`) first meets the surface from outside. */

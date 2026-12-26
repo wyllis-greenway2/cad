@@ -183,10 +183,11 @@ export function carved(r: KernelResult, index: number, ops: readonly KernelOp[],
         const shape = CrossSection.ofPolygons(outline, "NonZero"), deep = Math.max(high, -low) + 1;
         const prism = shape.extrude(2 * deep).translate([0, 0, -deep]);
         const stand = (tool: Manifold): Manifold => tool.transform([f.u[0], f.u[1], f.u[2], 0, f.v[0], f.v[1], f.v[2], 0, f.n[0], f.n[1], f.n[2], 0, f.origin[0], f.origin[1], f.origin[2], 1]);
-        // (where nothing was brushed, the tools stay a hair off the face, so the exact face is what is seen)
+        // (where nothing was brushed, the tools stay a hair off the face, so the exact face is what is seen. Where the face was dented, the adding tool keeps under the dent: left at the face it
+        // laid a skin over every dent of a face that also had a raised place)
         for (const [used, way, top, bottom] of [
           [low < -1e-6, "cut", () => 0.002, (h: number) => (h < -1e-6 ? h : 0.001)],
-          [high > 1e-6, "add", (h: number) => (h > 1e-6 ? h : -0.0005), () => -0.001],
+          [high > 1e-6, "add", (h: number) => (h > 1e-6 ? h : h - 0.0005), (h: number) => Math.min(h, 0) - 0.001],
         ] as const) {
           if (!used) continue;
           const whole = slab(sheet, at, top, bottom, op.id, surfaces), clipped = whole.intersect(prism), tool = stand(clipped);
