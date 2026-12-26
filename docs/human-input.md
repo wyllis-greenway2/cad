@@ -15743,3 +15743,10 @@ Answering "Should I build the lip first, or keep designing the splitter link?" (
 ## in_3710 — 2026-12-26 — directive
 
 > There seems to be a bug if you load the app right away, then go to to drawings then go back to 3d, then the right click circle menu no longer works.
+
+## in_3711 — 2026-12-26 — directive
+Answering "Should I fix the wrong-piece push next?" (after a slot moves, a push or pull on a body cut in two lands on the other piece with nothing said).
+
+> Fix the wrong-piece push
+
+Asked whether the related test files, the naming stress test and browser checks may be run for it (not the full suite), the owner chose: "Yes, run them (Recommended)".
