@@ -3516,7 +3516,7 @@ export const ZH: Record<string, string> = {
   "More lists": "更多列表",
   "Saved presets": "已保存的预设",
   "New preset": "新建预设",
-  "A preset keeps every setting on this page under a name. Choosing one shows what would change first. A CAD program's preset sets only what that program has habits for.": "预设用一个名称保存本页的全部设置。选择时会先显示将发生的更改。CAD 软件的预设只设置该软件的习惯。",
+  "A preset keeps every setting on this page under a name. Choosing one shows what would change first. Default puts every one back as the app comes. A CAD program's preset sets only what that program has habits for.": "预设用一个名称保存本页的全部设置。选择时会先显示将发生的更改。CAD 软件的预设只设置该软件的习惯。Default 会把所有设置恢复为应用的初始状态。",
   "Delete the preset \"{0}\"?": "删除预设“{0}”？",
   "Every setting on this page is saved under this name.": "本页的全部设置以此名称保存。",
   "Rename the preset": "重命名预设",

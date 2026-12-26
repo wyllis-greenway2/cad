@@ -3516,7 +3516,7 @@ export const CS: Record<string, string> = {
   "More lists": "Další seznamy",
   "Saved presets": "Uložené předvolby",
   "New preset": "Nová předvolba",
-  "A preset keeps every setting on this page under a name. Choosing one shows what would change first. A CAD program's preset sets only what that program has habits for.": "Předvolba uchová pod názvem všechna nastavení této stránky. Po výběru se nejdřív ukáže, co se změní. Předvolba CAD programu nastaví jen jeho zvyklosti.",
+  "A preset keeps every setting on this page under a name. Choosing one shows what would change first. Default puts every one back as the app comes. A CAD program's preset sets only what that program has habits for.": "Předvolba uchová pod názvem všechna nastavení této stránky. Po výběru se nejdřív ukáže, co se změní. Předvolba CAD programu nastaví jen jeho zvyklosti. Default vrátí vše do stavu, v jakém aplikace přichází.",
   "Delete the preset \"{0}\"?": "Smazat předvolbu „{0}“?",
   "Every setting on this page is saved under this name.": "Všechna nastavení této stránky se uloží pod tímto názvem.",
   "Rename the preset": "Přejmenovat předvolbu",

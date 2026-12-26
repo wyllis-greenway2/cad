@@ -15118,11 +15118,20 @@ Answering "Should I prototype Enhance repeats on your panel first?" (`dec_scan_r
 > Prototype it
 
 ## in_3582 — 2026-12-26 — directive
+
+> Putting the settings back to default with the default button at the top doesn't actually seem to default everything? The graphic settings don't seem to go back.
+
+## in_3583 — 2026-12-26 — directive
 After using Sculpt (`dec_sculpt`, `q_organic_shapes`).
 
 > Entering the tool is a bit weird, if you don't have a face selected before you select the tool, it says to select a face, but then once you do it goes into the tool mode but doesn't actually have the tool options or work properly. Also why do we need to select anything at all? Why can't we just grab the tool and have it modify the surface of whatever is underneath it?
 
-## in_3583 — 2026-12-26 — directive
+## in_3584 — 2026-12-26 — directive
 After using Sculpt, with a screenshot (`dec_sculpt`, `q_organic_shapes`).
 
 > Also negative airbrush looks good in preview, but then it just turns into a flat patch of triangles after being applied? also right click is supposed to drop the tool and apply, and it doesn't for the mesh model tool. Also what exactly does this do? Does this turn the whole body into a mesh but still treat surfaces like a regular body? and when you pull and push, does it go through the regular cascade CAD kernel? Also the pulls and pushes are still a bit rough looking, I think we need more smoothing so that the shapes the triangles describe are naturally more smooth spherical based shapes.
+
+## in_3585 — 2026-12-26 — directive
+Answering "Should I merge these into `claude/exciting-ptolemy-rdfums`?" (Sculpt with no selection, dents, right click, smoother brush, `dec_sculpt`, `q_organic_shapes`; none had been run), and saying which branch this session works on from now.
+
+> Merge into main line, actually can you just start working on claude/exciting-ptolemy-rdfums ?

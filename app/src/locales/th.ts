@@ -3516,7 +3516,7 @@ export const TH: Record<string, string> = {
   "More lists": "รายการเพิ่มเติม",
   "Saved presets": "พรีเซ็ตที่บันทึกไว้",
   "New preset": "พรีเซ็ตใหม่",
-  "A preset keeps every setting on this page under a name. Choosing one shows what would change first. A CAD program's preset sets only what that program has habits for.": "พรีเซ็ตเก็บการตั้งค่าทั้งหมดของหน้านี้ไว้ภายใต้ชื่อ เมื่อเลือกจะแสดงสิ่งที่จะเปลี่ยนก่อน พรีเซ็ตของโปรแกรม CAD ตั้งเฉพาะตามความเคยชินของโปรแกรมนั้น",
+  "A preset keeps every setting on this page under a name. Choosing one shows what would change first. Default puts every one back as the app comes. A CAD program's preset sets only what that program has habits for.": "พรีเซ็ตเก็บการตั้งค่าทั้งหมดของหน้านี้ไว้ภายใต้ชื่อ เมื่อเลือกจะแสดงสิ่งที่จะเปลี่ยนก่อน พรีเซ็ตของโปรแกรม CAD ตั้งเฉพาะตามความเคยชินของโปรแกรมนั้น Default คืนทุกการตั้งค่าให้เหมือนตอนเริ่มต้นของแอป",
   "Delete the preset \"{0}\"?": "ลบพรีเซ็ต \"{0}\" หรือไม่",
   "Every setting on this page is saved under this name.": "การตั้งค่าทั้งหมดของหน้านี้จะบันทึกด้วยชื่อนี้",
   "Rename the preset": "เปลี่ยนชื่อพรีเซ็ต",

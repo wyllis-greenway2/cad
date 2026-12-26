@@ -11415,8 +11415,16 @@ Prusa files (`in_3545`). Triangles with their three corners in a line made a clo
 
 ## Handoff 3144 — 2026-12-26
 
-`in_3582` (`dec_sculpt`, `q_organic_shapes`): Sculpt needs no selection (`sculptAnywhere`); Sculpt and Carve chosen before a selection are no longer taken for drawing tools. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.
+`in_3582`: the Default preset now holds every setting of the page a preset can (`APP_DEFAULTS`, with Show cuts, Axes and planes and Speed check added to `ProfileRest`), so it puts theme, edge lines and the graphics back too; its preview lists each change. Before, it held only what a CAD program has habits for (`dec_settings_profiles`, updated). Language, usage statistics and the saved-file log are left alone. **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** no tests or page checks; profile tests that expect Default to leave the look alone are likely out of date (two test fixtures got the new fields so that they compile).
 
 ## Handoff 3145 — 2026-12-26
 
-`in_3583` (`dec_sculpt`, `q_organic_shapes`): dents were skinned over when the face also had a raised place (the adding tool's slab); right click applies; smoother brush (spacing by radius, rounder dome, Taubin evening). **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.
+`in_3583` (`dec_sculpt`, `q_organic_shapes`): Sculpt needs no selection (`sculptAnywhere`); Sculpt and Carve chosen before a selection are no longer taken for drawing tools. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.
+
+## Handoff 3146 — 2026-12-26
+
+`in_3584` (`dec_sculpt`, `q_organic_shapes`): dents were skinned over when the face also had a raised place (the adding tool's slab); right click applies; smoother brush (spacing by radius, rounder dome, Taubin evening). **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.
+
+## Handoff 3147 — 2026-12-26
+
+`in_3585`: merged the sculpting work (`dec_sculpt`, `q_organic_shapes`) into `claude/exciting-ptolemy-rdfums`; this session now works and pushes there. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.

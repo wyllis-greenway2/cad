@@ -3516,7 +3516,7 @@ export const JA: Record<string, string> = {
   "More lists": "その他のリスト",
   "Saved presets": "保存したプリセット",
   "New preset": "新しいプリセット",
-  "A preset keeps every setting on this page under a name. Choosing one shows what would change first. A CAD program's preset sets only what that program has habits for.": "プリセットはこのページの全設定を名前を付けて保存します。選ぶと先に変更内容が表示されます。CAD ソフトのプリセットはそのソフトの習慣だけを設定します。",
+  "A preset keeps every setting on this page under a name. Choosing one shows what would change first. Default puts every one back as the app comes. A CAD program's preset sets only what that program has habits for.": "プリセットはこのページの全設定を名前を付けて保存します。選ぶと先に変更内容が表示されます。CAD ソフトのプリセットはそのソフトの習慣だけを設定します。Default はすべてをアプリの初期状態に戻します。",
   "Delete the preset \"{0}\"?": "プリセット「{0}」を削除しますか？",
   "Every setting on this page is saved under this name.": "このページの全設定をこの名前で保存します。",
   "Rename the preset": "プリセット名を変更",

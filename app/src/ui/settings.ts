@@ -31,7 +31,7 @@ const SAVE_FIRST_TITLE = "Save your current settings first?";
 /** The card that lists what taking a profile would change (`in_3022`: "a preview which shows everything changed and allows you to cancel individual changes"). */
 const PREVIEW_WORDS = "These settings would change. Untick any you want to keep as they are; nothing else is touched.";
 /** What the profile chooser says under its buttons. */
-const PROFILE_HINT = "A preset keeps every setting on this page under a name. Choosing one shows what would change first. A CAD program's preset sets only what that program has habits for.";
+const PROFILE_HINT = "A preset keeps every setting on this page under a name. Choosing one shows what would change first. Default puts every one back as the app comes. A CAD program's preset sets only what that program has habits for.";
 /** What the chooser in Keyboard says: the same sets, keys only. */
 /** The words under the length format choice. */
 const FORMAT_HINT = "Decimal: as the number system says. Fractional inches and Feet and inches show lengths as 1 3/8\" and 5'-3 1/2\", rounded to the smallest fraction chosen; they are in inches. Only what is shown changes: the model keeps every size exactly. You can type 1 3/8, 1+3/8 or 5'-3 1/2\" into any length box.";
@@ -44,7 +44,7 @@ const DECIMALS_HINT = "How many decimal places lengths (in a decimal format) and
 
 const PAN = PAN_CHOICES;
 /** Everything of the page a profile can hold, as it is now. */
-const valuesOf = (p: Prefs): SettingsValues => ({ units: p.units, decimals: p.decimals, kind: p.format.kind, denom: p.format.denom, outlines: p.outlines, detailed: p.detailed, snapSketch: p.snapSketch, autoConstraints: p.autoConstraints, scrollMode: p.scrollMode, panScale: p.panScale, middleButton: p.middleButton, wheelReversed: p.wheelReversed, spaceFly: p.spaceFly, angle: p.angle, mark: p.mark, theme: p.theme, light: p.light, plain: p.plain, zoomToCursor: p.zoomToCursor, gridStep: p.gridStep, step: p.step, drawing: p.drawing, keys: p.keys });
+const valuesOf = (p: Prefs): SettingsValues => ({ units: p.units, decimals: p.decimals, kind: p.format.kind, denom: p.format.denom, outlines: p.outlines, detailed: p.detailed, snapSketch: p.snapSketch, autoConstraints: p.autoConstraints, scrollMode: p.scrollMode, panScale: p.panScale, middleButton: p.middleButton, wheelReversed: p.wheelReversed, spaceFly: p.spaceFly, angle: p.angle, mark: p.mark, theme: p.theme, light: p.light, plain: p.plain, zoomToCursor: p.zoomToCursor, gridStep: p.gridStep, step: p.step, drawing: p.drawing, cuts: p.cuts, axes: p.axes, speedCheck: p.speedCheck, keys: p.keys });
 
 export function createSettings(host: HTMLElement, read: () => Prefs, change: (c: Change) => void, /** whether the finger is the device now (`in_2809` item 5): the default is the screen's own kind; main.ts passes the last device used, so a laptop with a touch screen that was last used with the mouse keeps every section */ touch: () => boolean = () => COARSE) {
   const page = document.createElement("div");

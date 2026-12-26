@@ -11,7 +11,7 @@ import { currentProfile, isProfile, patchOf, restOf, rowsOf, targetOf, withKeysO
 const usual = (): Keys => JSON.parse(JSON.stringify(settings.input.keys)) as Keys;
 /** the page as the app has it at first: millimetres, decimal, Standard decimals, no constraint made by itself, the usual keys */
 const own = (): SettingsValues => ({
-  units: "mm", decimals: null, kind: "decimal", denom: 16, outlines: true, detailed: false, snapSketch: true,
+  cuts: false, axes: true, speedCheck: true, units: "mm", decimals: null, kind: "decimal", denom: 16, outlines: true, detailed: false, snapSketch: true,
   autoConstraints: Object.fromEntries(AUTO_KINDS.map((k) => [k.id, false])) as SettingsValues["autoConstraints"],
   scrollMode: "auto", panScale: 1, middleButton: "pan", wheelReversed: false, spaceFly: "hold",
   angle: "decimal", mark: "auto", theme: "light", light: false, plain: false, zoomToCursor: true, gridStep: null, step: null, drawing: { size: null, angle: null, textPt: null, linePt: null, style: null }, keys: usual(),

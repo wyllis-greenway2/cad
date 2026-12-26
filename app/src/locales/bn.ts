@@ -3516,7 +3516,7 @@ export const BN: Record<string, string> = {
   "More lists": "আরও তালিকা",
   "Saved presets": "সংরক্ষিত প্রিসেট",
   "New preset": "নতুন প্রিসেট",
-  "A preset keeps every setting on this page under a name. Choosing one shows what would change first. A CAD program's preset sets only what that program has habits for.": "প্রিসেট এই পাতার সব সেটিং একটি নামে রাখে। বাছলে আগে পরিবর্তনগুলি দেখায়। কোনো CAD প্রোগ্রামের প্রিসেট শুধু তার অভ্যাসগুলি ঠিক করে।",
+  "A preset keeps every setting on this page under a name. Choosing one shows what would change first. Default puts every one back as the app comes. A CAD program's preset sets only what that program has habits for.": "প্রিসেট এই পাতার সব সেটিং একটি নামে রাখে। বাছলে আগে পরিবর্তনগুলি দেখায়। কোনো CAD প্রোগ্রামের প্রিসেট শুধু তার অভ্যাসগুলি ঠিক করে। Default সবকিছু অ্যাপের আদি অবস্থায় ফিরিয়ে দেয়।",
   "Delete the preset \"{0}\"?": "প্রিসেট \"{0}\" মুছবেন?",
   "Every setting on this page is saved under this name.": "এই পাতার সব সেটিং এই নামে সংরক্ষিত হয়।",
   "Rename the preset": "প্রিসেটের নাম বদলান",

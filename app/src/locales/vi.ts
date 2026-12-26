@@ -3516,7 +3516,7 @@ export const VI: Record<string, string> = {
   "More lists": "Danh sách khác",
   "Saved presets": "Thiết lập sẵn đã lưu",
   "New preset": "Thiết lập sẵn mới",
-  "A preset keeps every setting on this page under a name. Choosing one shows what would change first. A CAD program's preset sets only what that program has habits for.": "Thiết lập sẵn lưu mọi cài đặt của trang này dưới một tên. Khi chọn, thay đổi được hiện trước. Của một phần mềm CAD chỉ đặt theo thói quen của nó.",
+  "A preset keeps every setting on this page under a name. Choosing one shows what would change first. Default puts every one back as the app comes. A CAD program's preset sets only what that program has habits for.": "Thiết lập sẵn lưu mọi cài đặt của trang này dưới một tên. Khi chọn, thay đổi được hiện trước. Của một phần mềm CAD chỉ đặt theo thói quen của nó. Default đưa mọi thứ về như khi ứng dụng mới cài.",
   "Delete the preset \"{0}\"?": "Xóa thiết lập sẵn \"{0}\"?",
   "Every setting on this page is saved under this name.": "Mọi cài đặt của trang này được lưu dưới tên này.",
   "Rename the preset": "Đổi tên thiết lập sẵn",
