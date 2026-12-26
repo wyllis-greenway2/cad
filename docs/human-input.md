@@ -15602,3 +15602,8 @@ Approving the AI's proposed four tools (Grab, Inflate, Crease, Pinch), proposed 
 Asks to brainstorm a key tool of its own, which the splitter applies (`q_key_tool`).
 
 > Dear mr Claude, can you help me work on claude/exciting-ptolemy-rdfums branch? I am thinking of a key tool. The idea is that two surfaces could have a mating key designed to match them together, pins, dove tails, fastener holes etc. Right now there is something similar already built in the splitter tool, but I think it might make sense to instead create it as its own kind of tool, and have the splitter just apply it. Can you help me brainstorm how it might work?
+
+## in_3679 — 2026-12-26 — question
+How the key tool should be organized and positioned (`q_key_tool`).
+
+> Okay my mind goes in several directions. In one way it seems almost like it belongs inside of or next to the fastener tool, because it is similar to fasteners and fasteners might even be one type, then another part of me believes its closer to some kind of joint, which might want to be reused to join things in general, and then another part of me thinks its similar to a lip, for example a tongue and groove layout is not that different from the lip a plastic shell casing might have to clip on, and then another part of me thinks its similar to clips, plastic clips that latch into place, so how would it make sense to organize and position this tool?

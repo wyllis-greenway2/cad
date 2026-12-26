@@ -3,7 +3,7 @@ id: q_key_tool
 kind: question
 status: open
 origin: ai-unreviewed
-human_input: in_3678
+human_input: in_3678, in_3679
 date: 2026-12-26
 depends_on:
   - dec_split_screen: the splitter would apply this tool to the faces its cuts make
@@ -22,6 +22,8 @@ The AI's proposal, none of it approved and nothing built:
 4. **All keys of a seam must come apart the same way.** Pins and screws go straight across it; a dovetail slides along it, so the two do not mix.
 5. **Clearance** is one number per step, as a clearance group; a printer's error stays in the manufacturing version (`dec_parts_tolerance`).
 6. **Order:** dowels and pegs on a flat seam; the splitter applies them; screws; lines (tongue, dovetail); curved and faceted seams.
+
+**Where it sits (proposed for `in_3679`):** one tool, beside the Fastener tool, for how two parts are held together. A seam holds several connectors of mixed kinds: at points (pin, screw, clip) or along a line (lip, tongue and groove, dovetail). It is not a motion joint and not a mate.
 
 **To settle with the human:** the name (mate, joint and keyway are taken); any two touching bodies or only cut pieces; whether the Fastener tool stays and is called from here; which type is first.
 
