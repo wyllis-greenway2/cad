@@ -11778,3 +11778,7 @@ The owner's first video (a mug) failed in the video flow. Reproduced here and tu
 ## Handoff 3252 — 2026-12-26
 
 `in_3703`: live capture in the trial (`platform/camera.ts`, `ui/scancamera.ts`), https with `CAMERA=1` in `tools/preview.sh`. Run: `typecheck`, a compile of `vite.config.ts`, `check_i18n`, `check_words`, `check_layers`, `check_docs`, `bash -n`. **Not run or opened:** thresholds for movement, detail, light and the angle reading are unproven.
+
+## Handoff 3253 — 2026-12-26
+
+`in_3704` (`q_organic_shapes`): built `prototypes/smooth-cage`. **Run:** a syntax check, check_docs. **Not run:** the page was never opened.

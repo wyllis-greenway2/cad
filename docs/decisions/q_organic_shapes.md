@@ -3,7 +3,7 @@ id: q_organic_shapes
 kind: question
 status: open
 origin: ai-unreviewed
-human_input: in_3546, in_3547, in_3548, in_3549, in_3550, in_3551, in_3552, in_3553, in_3701
+human_input: in_3546, in_3547, in_3548, in_3549, in_3550, in_3551, in_3552, in_3553, in_3701, in_3704
 date: 2026-12-25
 depends_on:
   - q_mesh_body: every proposal here starts from a body that stays a mesh
@@ -58,6 +58,8 @@ memory.
 **Open still:** the control cage (not in the plan). Brush sculpting was approved later (`dec_sculpt`).
 
 **Asked again (`in_3701`): a smooth surface sculpted under tension** (car panel, arm rest, hull). The AI's answer, not decided: the control cage, shaped with brushes that move its points, so the surface stays smooth by construction.
+
+**Prototype (`in_3704`):** `prototypes/smooth-cage`, the control net with brushes on one sheet.
 
 ## Rationale
 

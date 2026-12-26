@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Smooth cage prototype</title>
+<meta name="claude:search" content="A sheet held in a smooth net that you shape by brushing and dragging, like a car body panel or a boat hull. Add lines for detail, draw creases, mirror the halves and show reflection stripes. A dark 3D modelling sketch of control-cage surfacing.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+  :root { --ink:#e8e8ea; --pill:#1b1c20; --line:#4a4c54; --teal:#1fa6a0; }
+  html,body { margin:0; height:100%; overflow:hidden; background:#1b1c20; color:var(--ink); font:14px system-ui,sans-serif; }
+  canvas { position:fixed; inset:0; width:100%; height:100%; touch-action:none; display:block; }
+  .bar { position:fixed; display:flex; gap:6px; flex-wrap:wrap; justify-content:center; left:8px; right:8px; pointer-events:none; }
+  .bar > * { pointer-events:auto; }
+  #tools { bottom:calc(10px + env(safe-area-inset-bottom)); }
+  #top { top:calc(8px + env(safe-area-inset-top)); }
+  button, label { background:var(--pill); color:var(--ink); border:1.5px solid var(--line); border-radius:999px; padding:0 14px; height:38px; font:inherit; display:flex; align-items:center; gap:8px; }
+  button { cursor:pointer; }
+  button[aria-pressed="true"] { background:var(--teal); border-color:var(--teal); color:#06201f; }
+  input[type=range] { width:90px; accent-color:var(--teal); }
+  #say { position:fixed; left:12px; right:12px; top:calc(100px + env(safe-area-inset-top)); text-align:center; color:#a9abb3; pointer-events:none; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="bar" id="top">
+  <button id="net" aria-pressed="true">Net</button>
+  <button id="stripes" aria-pressed="false">Stripes</button>
+  <button id="mirror" aria-pressed="true">Mirror</button>
+  <button id="undo">Undo</button>
+  <button id="redo">Redo</button>
+  <button id="reset">Reset</button>
+  <label>Size <input id="size" type="range" min="15" max="160" value="60"></label>
+  <label>Strength <input id="power" type="range" min="1" max="10" value="4"></label>
+</div>
+<div id="say"></div>
+<div class="bar" id="tools">
+  <button data-tool="add">Add</button>
+  <button data-tool="remove">Remove</button>
+  <button data-tool="smooth">Smooth</button>
+  <button data-tool="drag" aria-pressed="true">Drag</button>
+  <button data-tool="line">Add line</button>
+  <button data-tool="crease">Crease</button>
+  <button data-tool="turn">Turn view</button>
+</div>
+<script>
+"use strict";
+// Prototype (prototypes/smooth-cage): a cubic B-spline sheet shaped through its control net. Curvature is continuous everywhere but on a crease.
+const add = (a, b) => [a[0]+b[0], a[1]+b[1], a[2]+b[2]];
+const sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
+const mul = (a, k) => [a[0]*k, a[1]*k, a[2]*k];
+const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+const unit = (a) => mul(a, 1 / (Math.hypot(...a) || 1));
+const $ = (id) => document.getElementById(id);
+
+// ---------- the surface ----------
+// U runs across the sheet (x), V along it (y). P[j][i]: i across, j along.
+const clamped = (n) => { const k = [0,0,0,0]; for (let i = 1; i < n - 3; i++) k.push(i / (n - 3)); k.push(1,1,1,1); return k; };
+function start() {
+  const nu = 7, nv = 8, U = clamped(nu), V = clamped(nv);
+  const greville = (K, i) => (K[i+1] + K[i+2] + K[i+3]) / 3;
+  const P = [];
+  for (let j = 0; j < nv; j++) {
+    P.push([]);
+    for (let i = 0; i < nu; i++) {
+      const x = greville(U, i) * 2 - 1, y = greville(V, j) * 2 - 1;
+      P[j].push([x * 60, y * 80, 26 * (1 - x*x) * (1 - 0.35 * y*y)]);
+    }
+  }
+  return { U, V, P };
+}
+let S = start();
+
+function span(K, n, u) { let k = 3; while (k < n - 1 && u >= K[k+1]) k++; return k; }
+/** The four basis values (and their slopes) that count at u, in the span k. */
+function basis(K, k, u) {
+  const N = [1], left = [], right = [];
+  let lower = null;
+  for (let d = 1; d <= 3; d++) {
+    if (d === 3) lower = N.slice();
+    left[d] = u - K[k+1-d]; right[d] = K[k+d] - u;
+    let saved = 0;
+    for (let r = 0; r < d; r++) {
+      const den = right[r+1] + left[d-r], t = den ? N[r] / den : 0;
+      N[r] = saved + right[r+1] * t; saved = left[d-r] * t;
+    }
+    N[d] = saved;
+  }
+  const D = [0,0,0,0];
+  for (let r = 0; r < 4; r++) {
+    const i = k - 3 + r;
+    const a = r > 0 ? lower[r-1] : 0, b = r < 3 ? lower[r] : 0;
+    const da = K[i+3] - K[i], db = K[i+4] - K[i+1];
+    D[r] = 3 * ((da ? a / da : 0) - (db ? b / db : 0));
+  }
+  return { k, N, D };
+}
+/** Sample places along one way: every knot, with the same number of steps between. Each has the basis seen from the left and from the right, so a crease stays sharp. */
+function samples(K, n, total) {
+  const breaks = [...new Set(K)], out = [];
+  for (let s = 0; s + 1 < breaks.length; s++) {
+    const a = breaks[s], b = breaks[s+1], steps = Math.max(3, Math.round(total * (b - a)));
+    for (let t = out.length ? 1 : 0; t <= steps; t++) out.push(a + (b - a) * t / steps);
+  }
+  return out.map((u) => {
+    const lo = Math.min(1 - 1e-7, Math.max(0, u - 1e-7)), hi = Math.min(1 - 1e-7, u + 1e-7);
+    return { u, left: basis(K, span(K, n, lo), lo), right: basis(K, span(K, n, hi), hi) };
+  });
+}
+function at(bu, bv) {
+  const p = [0,0,0], du = [0,0,0], dv = [0,0,0];
+  for (let b = 0; b < 4; b++) {
+    const row = S.P[bv.k - 3 + b];
+    for (let a = 0; a < 4; a++) {
+      const c = row[bu.k - 3 + a];
+      for (let d = 0; d < 3; d++) {
+        p[d] += c[d] * bu.N[a] * bv.N[b];
+        du[d] += c[d] * bu.D[a] * bv.N[b];
+        dv[d] += c[d] * bu.N[a] * bv.D[b];
+      }
+    }
+  }
+  return { p, n: unit(cross(du, dv)) };
+}
+const point = (u, v) => at(basis(S.U, span(S.U, S.P[0].length, u), u), basis(S.V, span(S.V, S.P.length, v), v)).p;
+
+/** A knot added to one line of control points (Boehm): the curve keeps its shape. */
+function inserted(K, row, u) {
+  const k = span(K, row.length, u), out = [];
+  for (let i = 0; i <= row.length; i++) {
+    if (i <= k - 3) out.push(row[i].slice());
+    else if (i > k) out.push(row[i-1].slice());
+    else { const a = (u - K[i]) / (K[i+3] - K[i]); out.push(add(mul(row[i-1], 1 - a), mul(row[i], a))); }
+  }
+  return out;
+}
+const knotAdded = (K, u) => [...K, u].sort((a, b) => a - b);
+function addLineAcross(u) { // a line of constant u
+  S.P = S.P.map((row) => inserted(S.U, row, u));
+  S.U = knotAdded(S.U, u);
+}
+function addLineAlong(v) { // a line of constant v
+  const cols = S.P[0].map((_, i) => inserted(S.V, S.P.map((row) => row[i]), v));
+  S.P = cols[0].map((_, j) => cols.map((col) => col[j]));
+  S.V = knotAdded(S.V, v);
+}
+/** Where a new line or crease goes: onto a knot already near, else where it was drawn. */
+function near(K, t) {
+  const got = K.find((k) => k > 0 && k < 1 && Math.abs(k - t) < 0.03);
+  return got ?? Math.min(0.97, Math.max(0.03, t));
+}
+const many = (K, u) => K.filter((k) => k === u).length;
+function makeLine(across, t, crease) {
+  const K = () => (across ? S.U : S.V), put = across ? addLineAcross : addLineAlong;
+  const u = near(K(), t), had = many(K(), u);
+  if (!crease) { if (had === 0) put(u); return had === 0; }
+  if (had >= 3) return false;
+  for (let m = had; m < 3; m++) put(u);
+  // the net line that now lies on the surface is raised a little, so the crease shows
+  const i = K().indexOf(u) - 1; // (of three equal knots, the control line before them is the one on the surface)
+  const line = across ? S.P.map((row) => row[i]) : S.P[i];
+  const lift = line.map((_, n) => {
+    const t = n / Math.max(1, line.length - 1), bu = Math.max(0, (across ? u : t) - 1e-4), bv = Math.max(0, (across ? t : u) - 1e-4);
+    return mul(at(basis(S.U, span(S.U, S.P[0].length, bu), bu), basis(S.V, span(S.V, S.P.length, bv), bv)).n, 4);
+  });
+  line.forEach((c, n) => { for (let d = 0; d < 3; d++) c[d] += lift[n][d]; });
+  return true;
+}
+
+// ---------- history ----------
+let past = [], future = [];
+const copy = () => JSON.stringify(S);
+function remember() { past.push(copy()); if (past.length > 80) past.shift(); future = []; }
+function step(from, to) { if (!from.length) return; to.push(copy()); S = JSON.parse(from.pop()); changed(); }
+
+// ---------- drawing ----------
+const canvas = $("c"), gl = canvas.getContext("webgl", { antialias: true });
+if (!gl) { $("say").textContent = "This browser cannot draw 3D (WebGL is off)."; throw new Error("no webgl"); }
+const shader = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+const program = (v, f) => { const p = gl.createProgram(); gl.attachShader(p, shader(gl.VERTEX_SHADER, v)); gl.attachShader(p, shader(gl.FRAGMENT_SHADER, f)); gl.linkProgram(p); return p; };
+const surf = program(
+  `attribute vec3 p, n; uniform mat4 m; varying vec3 vp, vn; void main(){ vp = p; vn = n; gl_Position = m * vec4(p, 1.0); }`,
+  `precision highp float; varying vec3 vp, vn; uniform vec3 eye, hit, hit2; uniform float radius, stripes;
+   float ring(vec3 c){ float d = distance(vp, c); return 1.0 - smoothstep(0.0, radius * 0.06, abs(d - radius)); }
+   void main(){
+     vec3 n = normalize(vn), e = normalize(eye - vp); if (dot(n, e) < 0.0) n = -n;
+     float light = 0.28 + 0.55 * max(dot(n, normalize(e + vec3(-0.3, -0.2, 0.7))), 0.0);
+     vec3 r = reflect(-e, n);
+     vec3 col = vec3(0.72, 0.73, 0.76) * light + vec3(0.25) * pow(max(dot(r, normalize(vec3(0.3, -0.4, 0.85))), 0.0), 24.0);
+     if (stripes > 0.5) col = mix(vec3(0.06), vec3(0.92), smoothstep(-0.12, 0.12, sin(atan(r.z, r.x) * 22.0)));
+     if (radius > 0.0) col = mix(col, vec3(0.12, 0.75, 0.72), max(ring(hit), ring(hit2)));
+     gl_FragColor = vec4(col, 1.0);
+   }`);
+const lines = program(
+  `attribute vec3 p; uniform mat4 m; uniform float dots; void main(){ gl_Position = m * vec4(p, 1.0); gl_Position.z -= 0.004 * gl_Position.w; gl_PointSize = dots; }`,
+  `precision mediump float; uniform vec4 colour; void main(){ gl_FragColor = colour; }`);
+const buffers = { p: gl.createBuffer(), n: gl.createBuffer(), net: gl.createBuffer(), dots: gl.createBuffer(), drawn: gl.createBuffer() };
+let mesh = null, netCount = 0, dotCount = 0;
+
+function changed() {
+  const su = samples(S.U, S.P[0].length, 72), sv = samples(S.V, S.P.length, 90);
+  const P = [], N = [], uv = [];
+  for (let j = 0; j + 1 < sv.length; j++) for (let i = 0; i + 1 < su.length; i++) {
+    const corners = [
+      [at(su[i].right, sv[j].right), su[i].u, sv[j].u], [at(su[i+1].left, sv[j].right), su[i+1].u, sv[j].u],
+      [at(su[i+1].left, sv[j+1].left), su[i+1].u, sv[j+1].u], [at(su[i].right, sv[j+1].left), su[i].u, sv[j+1].u],
+    ];
+    for (const c of [0,1,2,0,2,3]) { const [q, u, v] = corners[c]; P.push(...q.p); N.push(...q.n); uv.push(u, v); }
+  }
+  mesh = { P: new Float32Array(P), N: new Float32Array(N), uv };
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffers.p); gl.bufferData(gl.ARRAY_BUFFER, mesh.P, gl.DYNAMIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffers.n); gl.bufferData(gl.ARRAY_BUFFER, mesh.N, gl.DYNAMIC_DRAW);
+  const net = [], dots = [];
+  S.P.forEach((row, j) => row.forEach((c, i) => {
+    dots.push(...c);
+    if (i + 1 < row.length) net.push(...c, ...row[i+1]);
+    if (j + 1 < S.P.length) net.push(...c, ...S.P[j+1][i]);
+  }));
+  netCount = net.length / 3; dotCount = dots.length / 3;
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffers.net); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(net), gl.DYNAMIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffers.dots); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(dots), gl.DYNAMIC_DRAW);
+  redraw();
+}
+
+const view = { yaw: -0.7, pitch: 0.65, dist: 340, target: [0, 0, 8] };
+function camera() {
+  const c = Math.cos(view.pitch), back = [Math.sin(view.yaw) * c, -Math.cos(view.yaw) * c, Math.sin(view.pitch)];
+  const eye = add(view.target, mul(back, view.dist));
+  const right = [Math.cos(view.yaw), Math.sin(view.yaw), 0], up = cross(back, right);
+  const w = canvas.clientWidth, h = canvas.clientHeight, f = 1 / Math.tan(0.3);
+  return { eye, back, right, up, w, h, f };
+}
+function matrix(cm) {
+  const { eye, back, right, up, w, h, f } = cm, near = 5, far = 3000;
+  const view4 = [right[0], up[0], back[0], 0, right[1], up[1], back[1], 0, right[2], up[2], back[2], 0, -dot(right, eye), -dot(up, eye), -dot(back, eye), 1];
+  const k = Math.min(1, w / h); // (a narrow screen sees the whole sheet too)
+  const proj = [f * h / w * k, 0, 0, 0, 0, f * k, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, 2 * far * near / (near - far), 0];
+  const m = new Float32Array(16);
+  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let q = 0; q < 4; q++) m[c*4 + r] += proj[q*4 + r] * view4[c*4 + q];
+  return m;
+}
+function ray(x, y) {
+  const cm = camera(), k = Math.min(1, cm.w / cm.h);
+  const nx = (2 * x / cm.w - 1) / (cm.f * cm.h / cm.w * k), ny = (1 - 2 * y / cm.h) / (cm.f * k);
+  return { o: cm.eye, d: unit(sub(add(mul(cm.right, nx), mul(cm.up, ny)), cm.back)) };
+}
+/** Millimetres a screen point covers at the distance of p. */
+function perPixel(p) { const cm = camera(), k = Math.min(1, cm.w / cm.h); return 2 * Math.hypot(...sub(p, cm.eye)) / (cm.f * k * cm.h); }
+function pick(x, y) {
+  const { o, d } = ray(x, y), P = mesh.P;
+  let best = Infinity, got = null;
+  for (let t = 0; t < P.length; t += 9) {
+    const a = [P[t], P[t+1], P[t+2]], e1 = [P[t+3]-a[0], P[t+4]-a[1], P[t+5]-a[2]], e2 = [P[t+6]-a[0], P[t+7]-a[1], P[t+8]-a[2]];
+    const h = cross(d, e2), det = dot(e1, h);
+    if (Math.abs(det) < 1e-10) continue;
+    const s = sub(o, a), u = dot(s, h) / det; if (u < 0 || u > 1) continue;
+    const q = cross(s, e1), v = dot(d, q) / det; if (v < 0 || u + v > 1) continue;
+    const far = dot(e2, q) / det; if (far <= 0 || far >= best) continue;
+    best = far;
+    const i = t / 3, n = [mesh.N[t], mesh.N[t+1], mesh.N[t+2]];
+    const uu = [0,1,2].map((c) => mesh.uv[2*(i+c)]), vv = [0,1,2].map((c) => mesh.uv[2*(i+c)+1]);
+    got = { p: add(o, mul(d, far)), n: dot(n, d) > 0 ? mul(n, -1) : n, u: uu[0]*(1-u-v) + uu[1]*u + uu[2]*v, v: vv[0]*(1-u-v) + vv[1]*u + vv[2]*v };
+  }
+  return got;
+}
+
+let hover = null, stroke = null, waiting = false, tool = "drag";
+const flags = { net: true, stripes: false, mirror: true };
+function redraw() { if (!waiting) { waiting = true; requestAnimationFrame(draw); } }
+function draw() {
+  waiting = false;
+  const cm = camera(), dpr = Math.min(2, devicePixelRatio || 1);
+  if (canvas.width !== Math.round(cm.w * dpr) || canvas.height !== Math.round(cm.h * dpr)) { canvas.width = Math.round(cm.w * dpr); canvas.height = Math.round(cm.h * dpr); }
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  gl.clearColor(0.105, 0.11, 0.125, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
+  const m = matrix(cm);
+  gl.useProgram(surf);
+  const u = (p, n) => gl.getUniformLocation(p, n);
+  gl.uniformMatrix4fv(u(surf, "m"), false, m); gl.uniform3fv(u(surf, "eye"), cm.eye);
+  const brushing = hover && ["add", "remove", "smooth", "drag"].includes(tool);
+  const radius = brushing ? Number($("size").value) * perPixel(hover.p) : 0;
+  gl.uniform1f(u(surf, "radius"), radius);
+  gl.uniform3fv(u(surf, "hit"), brushing ? hover.p : [0,0,0]);
+  gl.uniform3fv(u(surf, "hit2"), brushing && flags.mirror ? [-hover.p[0], hover.p[1], hover.p[2]] : brushing ? hover.p : [0,0,0]);
+  gl.uniform1f(u(surf, "stripes"), flags.stripes ? 1 : 0);
+  const aP = gl.getAttribLocation(surf, "p"), aN = gl.getAttribLocation(surf, "n");
+  gl.enableVertexAttribArray(aP); gl.bindBuffer(gl.ARRAY_BUFFER, buffers.p); gl.vertexAttribPointer(aP, 3, gl.FLOAT, false, 0, 0);
+  gl.enableVertexAttribArray(aN); gl.bindBuffer(gl.ARRAY_BUFFER, buffers.n); gl.vertexAttribPointer(aN, 3, gl.FLOAT, false, 0, 0);
+  gl.drawArrays(gl.TRIANGLES, 0, mesh.P.length / 3);
+  gl.disableVertexAttribArray(aN);
+  gl.useProgram(lines);
+  gl.uniformMatrix4fv(u(lines, "m"), false, m);
+  const lp = gl.getAttribLocation(lines, "p");
+  gl.enableVertexAttribArray(lp);
+  const put = (buffer, mode, count, colour, size) => { gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.vertexAttribPointer(lp, 3, gl.FLOAT, false, 0, 0); gl.uniform4fv(u(lines, "colour"), colour); gl.uniform1f(u(lines, "dots"), size); gl.drawArrays(mode, 0, count); };
+  if (flags.net) { put(buffers.net, gl.LINES, netCount, [0.45, 0.47, 0.53, 1], 1); put(buffers.dots, gl.POINTS, dotCount, [0.75, 0.77, 0.82, 1], 4 * dpr); }
+  if (stroke && stroke.path && stroke.path.length > 1) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffers.drawn); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(stroke.path.flatMap((h) => add(h.p, mul(h.n, 0.6)))), gl.DYNAMIC_DRAW);
+    put(buffers.drawn, gl.LINE_STRIP, stroke.path.length, [0.12, 0.75, 0.72, 1], 1);
+  }
+}
+
+// ---------- the brushes ----------
+/** Where each control point sits on the surface, and how far it is from its neighbours. */
+function homes() {
+  const g = (K, i) => (K[i+1] + K[i+2] + K[i+3]) / 3;
+  return S.P.map((row, j) => row.map((_, i) => point(Math.min(1 - 1e-7, g(S.U, i)), Math.min(1 - 1e-7, g(S.V, j)))));
+}
+const spacing = (H, j, i) => Math.max(...[[j-1,i],[j+1,i],[j,i-1],[j,i+1]].map(([b, a]) => (H[b]?.[a] ? Math.hypot(...sub(H[b][a], H[j][i])) : 0)));
+function weight(home, centre, radius, space) {
+  const reach = Math.max(radius, space * 0.8), t = Math.hypot(...sub(home, centre)) / reach;
+  return t >= 1 ? 0 : (1 - t*t) ** 2;
+}
+const mirrored = (p) => [-p[0], p[1], p[2]];
+function dab(hit) {
+  const radius = Number($("size").value) * perPixel(hit.p), power = Number($("power").value);
+  const H = homes(), places = [[hit.p, hit.n]];
+  if (flags.mirror) places.push([mirrored(hit.p), mirrored(hit.n)]);
+  const was = S.P.map((row) => row.map((c) => c.slice()));
+  S.P.forEach((row, j) => row.forEach((c, i) => {
+    let w = 0, n = [0,0,0];
+    for (const [p, normal] of places) { const k = weight(H[j][i], p, radius, spacing(H, j, i)); if (k > w) { w = k; n = normal; } }
+    if (!w) return;
+    if (tool === "smooth") {
+      const near = [[j-1,i],[j+1,i],[j,i-1],[j,i+1]].filter(([b, a]) => was[b]?.[a]);
+      if (near.length < 4) return; // (the rim holds its shape)
+      const mean = mul(near.reduce((s, [b, a]) => add(s, was[b][a]), [0,0,0]), 1 / near.length);
+      for (let d = 0; d < 3; d++) c[d] += (mean[d] - c[d]) * w * power * 0.05;
+    } else {
+      // (both halves push along mirrored directions, and a point on the middle line stays on it)
+      const amount = w * radius * 0.018 * power * (tool === "add" ? 1 : -1);
+      for (let d = 0; d < 3; d++) c[d] += n[d] * amount;
+      if (flags.mirror && Math.abs(H[j][i][0]) < 0.5) c[0] = was[j][i][0];
+    }
+  }));
+}
+/** Dragging under tension: the points under the brush follow the pointer, the rim stays, and the rest settles as smoothly as it can (the least bending). */
+function tension(st, move) {
+  const P0 = st.P0, nv = P0.length, nu = P0[0].length, N = nu * nv;
+  const id = (j, i) => j * nu + i;
+  const rows = [];
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+    if (i > 0 && i < nu - 1) rows.push([[id(j,i-1), 1], [id(j,i), -2], [id(j,i+1), 1]]);
+    if (j > 0 && j < nv - 1) rows.push([[id(j-1,i), 1], [id(j,i), -2], [id(j+1,i), 1]]);
+  }
+  const fixed = new Array(N).fill(false), value = [0,1,2].map(() => new Float64Array(N));
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) if (i === 0 || j === 0 || i === nu - 1 || j === nv - 1) fixed[id(j,i)] = true;
+  for (const [n, sign] of st.held) { fixed[n] = true; const m = (sign < 0 ? mirrored(move) : move).slice();
+    if (st.mirror && Math.abs(P0[Math.floor(n / nu)][n % nu][0]) < 0.5) m[0] = 0; // (the middle line stays in the middle)
+    for (let d = 0; d < 3; d++) value[d][n] = m[d]; }
+  const apply = (x) => { // (bending, then back: the matrix of the least-squares)
+    const out = new Float64Array(N);
+    for (const r of rows) { let s = 0; for (const [n, k] of r) s += k * x[n]; for (const [n, k] of r) out[n] += k * s; }
+    for (let n = 0; n < N; n++) out[n] += 0.02 * x[n]; // (a little pull back to where it was, so a far part keeps still)
+    return out;
+  };
+  for (let d = 0; d < 3; d++) {
+    const x = value[d], r = apply(x).map((v, n) => (fixed[n] ? 0 : -v)), dir = r.slice();
+    let rr = r.reduce((s, v) => s + v*v, 0);
+    for (let it = 0; it < 120 && rr > 1e-8; it++) {
+      const q = apply(dir).map((v, n) => (fixed[n] ? 0 : v));
+      const a = rr / dir.reduce((s, v, n) => s + v * q[n], 0);
+      let next = 0;
+      for (let n = 0; n < N; n++) { x[n] += a * dir[n]; r[n] -= a * q[n]; next += r[n] * r[n]; }
+      for (let n = 0; n < N; n++) dir[n] = r[n] + (next / rr) * dir[n];
+      rr = next;
+    }
+  }
+  S.P = P0.map((row, j) => row.map((c, i) => [0,1,2].map((d) => c[d] + value[d][id(j,i)])));
+}
+function grab(hit) {
+  const H = homes(), nu = S.P[0].length, radius = Number($("size").value) * perPixel(hit.p), held = new Map();
+  for (const [centre, sign] of flags.mirror ? [[mirrored(hit.p), -1], [hit.p, 1]] : [[hit.p, 1]]) {
+    let nearest = null, least = Infinity;
+    H.forEach((row, j) => row.forEach((h, i) => {
+      if (i === 0 || j === 0 || i === nu - 1 || j === H.length - 1) return;
+      const far = Math.hypot(...sub(h, centre));
+      if (far < radius * 0.6) held.set(j * nu + i, sign);
+      if (far < least) { least = far; nearest = j * nu + i; }
+    }));
+    if (nearest !== null) held.set(nearest, sign);
+  }
+  return { held, mirror: flags.mirror, P0: S.P.map((row) => row.map((c) => c.slice())) };
+}
+
+// ---------- the pointer ----------
+const touches = new Map();
+function turn(dx, dy) { view.yaw -= dx * 0.008; view.pitch = Math.max(-1.45, Math.min(1.45, view.pitch + dy * 0.008)); redraw(); }
+canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+canvas.addEventListener("pointerdown", (e) => {
+  canvas.setPointerCapture(e.pointerId);
+  touches.set(e.pointerId, [e.clientX, e.clientY]);
+  if (touches.size > 1) { // (a second finger: it was not a stroke, and the two move the view)
+    if (stroke && stroke.kind !== "turn") { if (stroke.saved) { S = JSON.parse(past.pop()); changed(); } }
+    stroke = { kind: "two" }; return;
+  }
+  const hit = e.button === 0 && tool !== "turn" ? pick(e.clientX, e.clientY) : null;
+  if (!hit) { stroke = { kind: "turn" }; return; }
+  if (tool === "line" || tool === "crease") { stroke = { kind: "draw", path: [hit] }; return; }
+  remember();
+  stroke = { kind: tool, saved: true, last: [e.clientX, e.clientY], hit, from: [e.clientX, e.clientY] };
+  if (tool === "drag") Object.assign(stroke, grab(hit));
+  else { dab(hit); changed(); }
+  hover = hit; redraw();
+});
+canvas.addEventListener("pointermove", (e) => {
+  const was = touches.get(e.pointerId);
+  if (was) touches.set(e.pointerId, [e.clientX, e.clientY]);
+  if (!stroke) { hover = tool === "turn" ? null : pick(e.clientX, e.clientY); redraw(); return; }
+  if (!was) return;
+  const dx = e.clientX - was[0], dy = e.clientY - was[1];
+  if (stroke.kind === "turn") return turn(dx, dy);
+  if (stroke.kind === "two") {
+    const [a, b] = [...touches.values()];
+    if (!b) return;
+    const other = a[0] === e.clientX && a[1] === e.clientY ? b : a;
+    const before = Math.hypot(was[0] - other[0], was[1] - other[1]), now = Math.hypot(e.clientX - other[0], e.clientY - other[1]);
+    if (before && now) view.dist = Math.max(80, Math.min(1200, view.dist * before / now));
+    return turn(dx / 2, dy / 2);
+  }
+  if (stroke.kind === "draw") { const h = pick(e.clientX, e.clientY); if (h) stroke.path.push(h); hover = h; return redraw(); }
+  if (stroke.kind === "drag") {
+    const k = perPixel(stroke.hit.p), cm = camera();
+    const move = add(mul(cm.right, (e.clientX - stroke.from[0]) * k), mul(cm.up, -(e.clientY - stroke.from[1]) * k));
+    tension(stroke, move);
+    hover = { p: add(stroke.hit.p, move), n: stroke.hit.n };
+    return changed();
+  }
+  // a brush: dabs a set way apart along the stroke
+  const gap = Math.max(6, Number($("size").value) / 4);
+  let far = Math.hypot(e.clientX - stroke.last[0], e.clientY - stroke.last[1]), made = false;
+  while (far >= gap) {
+    stroke.last = [stroke.last[0] + (e.clientX - stroke.last[0]) * gap / far, stroke.last[1] + (e.clientY - stroke.last[1]) * gap / far];
+    const h = pick(stroke.last[0], stroke.last[1]);
+    if (h) { dab(h); hover = h; made = true; }
+    far -= gap;
+  }
+  if (made) changed();
+});
+function release(e) {
+  touches.delete(e.pointerId);
+  if (stroke && stroke.kind === "draw" && e.type === "pointerup") {
+    const path = stroke.path, a = path[0], b = path[path.length - 1];
+    const du = Math.max(...path.map((h) => h.u)) - Math.min(...path.map((h) => h.u)), dv = Math.max(...path.map((h) => h.v)) - Math.min(...path.map((h) => h.v));
+    if (path.length > 1 && Math.hypot(...sub(b.p, a.p)) > 8) {
+      const across = dv > du; // (a stroke that runs along the sheet makes a line of one u)
+      const mean = path.reduce((s, h) => s + (across ? h.u : h.v), 0) / path.length;
+      remember();
+      let made = makeLine(across, mean, tool === "crease");
+      if (flags.mirror && across && Math.abs(mean - 0.5) > 0.04) made = makeLine(across, 1 - mean, tool === "crease") || made;
+      if (!made) { past.pop(); $("say").textContent = "There is a line there already."; }
+      changed();
+    } else $("say").textContent = "Draw a stroke along where the line should go.";
+  }
+  if (!touches.size) stroke = null;
+  redraw();
+}
+canvas.addEventListener("pointerup", release);
+canvas.addEventListener("pointercancel", release);
+canvas.addEventListener("pointerleave", () => { if (!stroke) { hover = null; redraw(); } });
+canvas.addEventListener("wheel", (e) => { e.preventDefault(); view.dist = Math.max(80, Math.min(1200, view.dist * Math.exp(e.deltaY * 0.001))); redraw(); }, { passive: false });
+
+// ---------- the buttons ----------
+const HINTS = {
+  add: "Brush over the sheet to raise it.", remove: "Brush over the sheet to sink it.", smooth: "Brush to even out the surface.",
+  drag: "Drag a spot. The rest bends to follow it.", line: "Draw a stroke to add a line for finer control.",
+  crease: "Draw a stroke to make a sharp fold.", turn: "Drag to turn the view. Pinch or scroll to zoom.",
+};
+function choose(t) {
+  tool = t; hover = null;
+  for (const b of document.querySelectorAll("[data-tool]")) b.setAttribute("aria-pressed", b.dataset.tool === t);
+  $("say").textContent = HINTS[t] + (t === "turn" ? "" : " Drag beside the sheet to turn.");
+  redraw();
+}
+for (const b of document.querySelectorAll("[data-tool]")) b.onclick = () => choose(b.dataset.tool);
+for (const k of ["net", "stripes", "mirror"]) $(k).onclick = () => { flags[k] = !flags[k]; $(k).setAttribute("aria-pressed", flags[k]); redraw(); };
+$("undo").onclick = () => step(past, future);
+$("redo").onclick = () => step(future, past);
+$("reset").onclick = () => { remember(); S = start(); changed(); };
+addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? step(future, past) : step(past, future); } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") { e.preventDefault(); step(future, past); } });
+addEventListener("resize", redraw);
+choose("drag");
+changed();
+</script>
+</body>
+</html>

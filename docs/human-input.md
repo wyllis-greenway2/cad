@@ -15710,3 +15710,8 @@ A smooth surface sculpted under tension (`q_organic_shapes`).
 Answering "Should I build the live capture screen?" (`q_photo_to_cad`), after asking: "Maybe we need to have a UI that actually helps take the video live? would that be possible? so it detects in the video feed and gives feedback as it snaps profiles from different angles and captures key details?"
 
 > Build live capture
+
+## in_3704 — 2026-12-26 — approval
+Answering "Should I build that prototype?" (`q_organic_shapes`, `prototypes/smooth-cage`).
+
+> Build the prototype
