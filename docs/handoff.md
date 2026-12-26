@@ -11668,3 +11668,7 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 ## Handoff 3206 — 2026-12-26
 
 `in_3653`: opening the exploded view moves the bodies out from where they are over 1.5 s (`settings.view.explodeMs`); leaving it and moving the slider stay at once. **Run:** typecheck, check_docs. **Not run:** no tests or browser; a test that reads the drawn shifts right after opening would now see them at the start.
+
+## Handoff 3207 — 2026-12-26
+
+`in_3654`: a cut ending on a leaning cut stopped short (it was trimmed by one triangle's plane). Now the kernels cut only the pieces its lines are on (`inStages`, `piecesOf` in `joints.mjs`; OCCT and mesh); the preview is trimmed by each face (`trimmed`). **Run:** typecheck, check_docs, check_i18n. **Not run:** no tests; neither kernel path run, on the sent models or otherwise.

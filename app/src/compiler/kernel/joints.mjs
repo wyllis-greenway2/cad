@@ -103,6 +103,26 @@ export function fanOf(rim, n) {
 }
 
 /**
+ * The strokes of a drawn cut in the order they are made: first those that cut right through, all together; then, a seam at a time, those that end on an earlier cut (`on`: points along its lines; `g`: its turn),
+ * each of which cuts only the pieces its lines are on.
+ */
+export function inStages(draw) {
+  const later = new Map();
+  for (const s of draw) if (s.on) { if (!later.has(s.g)) later.set(s.g, []); later.get(s.g).push(s); }
+  return [draw.filter((s) => !s.on), [...later.values()]];
+}
+
+/** The pieces that a seam's points are on: a point where two pieces meet says nothing. `has(piece, p)`: the piece has material at `p`. */
+export function piecesOf(seam, min, pieces, has) {
+  const held = new Set();
+  for (const p of seam[0].on) {
+    const at = pieces.filter((piece) => has(piece, p.map((x, i) => min[i] + x)));
+    if (at.length === 1) held.add(at[0]);
+  }
+  return held;
+}
+
+/**
  * The planes the lines drawn on the part cut along (`op.draw`; points are from the box's low corner `min`): `quads`, a long flat strip for each straight piece of a line (`long` each way along the way it was looked),
  * and `planes`, one joint for each plane, only as far along it as its lines go, with the numbers of those lines.
  */

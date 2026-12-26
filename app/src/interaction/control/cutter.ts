@@ -15,7 +15,7 @@ import { settings } from "../../shared/settings.ts";
 import { EXPLODE_ID } from "./assembly.ts";
 import { candidatesAt } from "../picking.ts";
 import { planeOf } from "../objects.ts";
-import { spanLoop, hullCut, merged, onSheet, runsTo, toSide, clipped, across as acrossBox, planeThrough, folded } from "../cutsurface.ts";
+import { spanLoop, hullCut, merged, onSheet, runsTo, toSide, trimmed, across as acrossBox, planeThrough, folded } from "../cutsurface.ts";
 import { scene as sceneOf, run, clearSelection } from "../session.ts";
 import { nextId, lookup } from "../../operation/scene.ts";
 import type { Scene } from "../../operation/scene.ts";
@@ -73,10 +73,10 @@ function penAt(sc: Scene, cut: NonNullable<AppState["partCut"]>): Vec3 | null {
 /** The cut the lines make, and its seam: the sheets it would be made along, run out past the part. It is always a whole cut, however little is drawn. */
 interface Plan { strokes: Record<string, unknown>[]; body: string; sheets: Vec3[][]; into: Vec3 }
 
-/** How far a cut goes past one it runs to, so that they surely meet. */
+/** How far past the point where lines of one seam meet each of them is run on. */
 const MEET = 0.01;
 
-/** The plan of the cut, or why there is none. Lines that join end to end are one seam; each seam cuts, and stops at the seams drawn before it. */
+/** The plan of the cut, or why there is none. Lines that join end to end are one seam; a seam that ends on an earlier one cuts only the pieces its lines are on. */
 export function planCut(s: AppState): Plan | string {
   const sc = sceneOf(s.session), all = drawn(sc, s.partCut?.lines ?? []);
   if (!all.length) return SAY.none;
@@ -110,15 +110,35 @@ export function planCut(s: AppState): Plan | string {
     const into1 = scale(normalOfPlane(planes[k]!), -1), deep = [0, 1, 2].reduce((v, a) => v + Math.abs(into1[a]!) * (high[a]! - low[a]!), 0), line = every[k]!;
     return line.slice(1).map((q, i): Vec3[] => [add(line[i]!, scale(into1, -margin)), add(q, scale(into1, -margin)), add(q, scale(into1, deep + margin)), add(line[i]!, scale(into1, deep + margin))]);
   }));
-  const made: Vec3[][] = []; // (the sheets of the seams planned so far)
-  for (const [at, used] of seams.entries()) {
-    const others = drawnSheets.filter((_, n) => n !== at).flat(), from = plan.sheets.length;
-    /** the cut an end stands on, or runs to of those drawn before: how far to it, and it */
-    const stop = (end: Vec3, dir: Vec3): { t: number; sheet: Vec3[] } | null => {
-      const stands = others.find((q) => onSheet(end, q));
-      return stands ? { t: 0, sheet: stands } : runsTo(end, dir, made, box);
+  // the ends of a seam's lines that no other of its lines goes on from, each with the point before it
+  const freeEnds = (used: number[]): [Vec3, Vec3][] => used.flatMap((k): [Vec3, Vec3][] => { const r = every[k]!; return [[r[0]!, r[1]!], [r[r.length - 1]!, r[r.length - 2]!]]; }).filter(([e]) => used.filter((j) => ends(j).some((q) => same(q, e))).length === 1);
+  const stands = (a: number, b: number): boolean => freeEnds(seams[a]!).some(([e]) => drawnSheets[b]!.some((q) => onSheet(e, q)));
+  // a seam that ends on another comes after it, whichever was drawn first
+  const order: number[] = [];
+  for (let rest = seams.map((_, n) => n); rest.length;) {
+    const next = rest.find((a) => !rest.some((b) => b !== a && stands(a, b) && !stands(b, a))) ?? rest[0]!;
+    order.push(next);
+    rest = rest.filter((n) => n !== next);
+  }
+  const made: { seam: number; sheets: Vec3[][] }[] = []; // (the surfaces of the seams planned so far)
+  for (const [turn, at] of order.entries()) {
+    const used = seams[at]!, from = plan.sheets.length, first = plan.strokes.length;
+    // the earlier cuts it ends on, or points at: it goes only as far as them
+    const stops = made.filter((m) => freeEnds(used).some(([end, next]) => drawnSheets[m.seam]!.some((q) => onSheet(end, q)) || runsTo(end, normalize(sub(end, next)), m.sheets, box)));
+    const close = (): void => {
+      if (stops.length) {
+        // points along the lines drawn: the kernel cuts the pieces these are on, and no other, however the earlier cut lies
+        const along = used.flatMap((k) => every[k]!.slice(1).flatMap((q, i) => [0.125, 0.375, 0.625, 0.875].map((f) => add(every[k]![i]!, scale(sub(q, every[k]![i]!), f)))));
+        for (const stroke of plan.strokes.slice(first)) Object.assign(stroke, { g: turn, on: along.map(near) });
+        let shown = plan.sheets.splice(from);
+        for (const m of stops) {
+          const clear = along.filter((p) => !m.sheets.some((q) => onSheet(p, q))), mid = scale(clear.reduce((a, p) => add(a, p), [0, 0, 0] as Vec3), 1 / (clear.length || 1));
+          if (clear.length) shown = shown.flatMap((q) => trimmed(q, m.sheets, mid));
+        }
+        plan.sheets.push(...shown);
+      }
+      made.push({ seam: at, sheets: plan.sheets.slice(from) });
     };
-    const close = (): void => { made.push(...plan.sheets.slice(from)); };
     const on = used.map((k) => planes[k]!), out = normalOfPlane(on[0]!), into = scale(out, -1);
     const flats = on.map((p) => ({ at: p.at, n: normalOfPlane(p) }));
     const flat = flats.every((f) => Math.abs(dot(f.n, out)) > 1 - 1e-6 && Math.abs(dot(sub(f.at, on[0]!.at), out)) < 1e-4);
@@ -142,24 +162,15 @@ export function planCut(s: AppState): Plan | string {
       // lines round from face to face that do not close: the whole plane they lie in, or two half planes folded on a line; more bends than that are closed straight across, below
       const one = planeThrough(pts), faces = one ? [acrossBox(one.at, one.n, wide)] : folded(pts, wide);
       if (faces) {
-        let cut = faces;
-        for (const [end, next] of [[pts[0]!, pts[1]!], [pts[pts.length - 1]!, pts[pts.length - 2]!]] as const) {
-          const hit = stop(end, normalize(sub(end, next)));
-          if (!hit) continue;
-          const n = normalize(cross(sub(hit.sheet[1]!, hit.sheet[0]!), sub(hit.sheet[2]!, hit.sheet[0]!))), mean = scale(pts.reduce((a, p) => add(a, p), [0, 0, 0] as Vec3), 1 / pts.length);
-          const m = dot(sub(mean, hit.sheet[0]!), n) < 0 ? scale(n, -1) : n;
-          cut = cut.map((f) => clipped(f, add(hit.sheet[0]!, scale(m, -MEET)), m)).filter((f) => f.length > 2);
-        }
-        if (!cut.length) return SAY.join;
-        cut.forEach(sheet);
-        plan.strokes.push({ d: into, p: pts.map(near), faces: cut.map((f) => f.map(near)) });
+        faces.forEach(sheet);
+        plan.strokes.push({ d: into, p: pts.map(near), faces: faces.map((f) => f.map(near)) });
         close();
         continue;
       }
     }
     const middle = scale(pts.reduce((a, p) => add(a, p), [0, 0, 0] as Vec3), 1 / pts.length);
     if (flat) {
-      // straight through from that face; an open line's ends run on out of the part, or to another cut
+      // straight through from that face; an open line's ends run on out of the part
       const deep = [0, 1, 2].reduce((v, a) => v + Math.abs(into[a]!) * (high[a]! - low[a]!), 0);
       const runs = branched ? used.map((k) => ({ pts: every[k]!, closed: false })) : [{ pts, closed }];
       for (const run1 of runs) {
@@ -167,8 +178,7 @@ export function planCut(s: AppState): Plan | string {
         /** an end: how far the cut is run on, and how far it is shown run on */
         const ran = (end: Vec3, next: Vec3): [number, number] => {
           if (branched && used.filter((k) => ends(k).some((q) => same(q, end))).length > 1) return [MEET, MEET]; // (where the lines meet)
-          const dir = normalize(sub(end, next)), hit = stop(end, dir);
-          return hit ? [hit.t + MEET, hit.t + MEET] : [across, toSide(end, dir, box) + margin];
+          return [across, toSide(end, normalize(sub(end, next)), box) + margin];
         };
         const [e0, s0] = shut ? [0, 0] : ran(line[0]!, line[1]!), [e1, s1] = shut ? [0, 0] : ran(line[last]!, line[last - 1]!);
         const run2 = shut ? line : line.map((p, k) => (k === 0 ? add(p, scale(normalize(sub(p, line[1]!)), s0)) : k === last ? add(p, scale(normalize(sub(p, line[k - 1]!)), s1)) : p));

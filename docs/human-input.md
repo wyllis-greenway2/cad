@@ -15478,3 +15478,8 @@ Scale setting can wait; what comes next, 3D from video, and trying it from a pho
 ## in_3653 — 2026-12-26 — directive
 
 > Can we have it so that when it goes into exploded view, it animates slowly from its original position to the exploded position?
+
+## in_3654 — 2026-12-26 — directive
+(The Part cutter; sent with a screenshot and two models: a cut on one half, ending on a first cut that leans.)
+
+> There seems to be a slight problem where if I join a sketch to another plane sketch, it doesn't actually always join if the joined one is at an angle? However if I cut the not fully joined cut, then cut again, it seems to figure it out and go all the way on the second try?

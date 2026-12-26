@@ -54,7 +54,7 @@ import { piecesOf, pieceUnder, turnedBack, TURNED_BACK, UNSURE_SKETCH } from "..
 import { piecesWithin } from "../faceoutline.mjs";
 import { pieceSides } from "./piecesides.mjs";
 import { clearNameCaches, turnedAbout, nameFaces, surfacesOf, refOfName, namedEdgeRefs, turnedBackEdge, figureRoles, edgeEnds, edgeRoles, shellRoles, combineRoles, revolveRoles, loftRoles, sweepRoles, sweptRoles, endTangent, creaseOf } from "./facenames.mjs";
-import { flatJoint, roundJoint, placeDowels, strokeCuts } from "../joints.mjs";
+import { flatJoint, roundJoint, placeDowels, strokeCuts, inStages, piecesOf } from "../joints.mjs";
 import { lumpsOf, lumpAt, lumpOf, lumpsByName, pickedBody, trackBodies, moveMarkers, cameFrom, box as boxOf, quickBox, solidKey, BOX_SLACK, bodyTie } from "./bodies.mjs";
 
 /** The imported solids scaled about the origin by `op.scale` and then placed: `op.place` "center" brings the middle of their box to the origin, "floor" brings the middle of the box to the z axis and the bottom to z = 0 (a part that sits on the build plate). */
@@ -5516,13 +5516,8 @@ function withoutInner(shape) {
   } finally { make.delete(); }
 }
 
-/**
- * Cuts drawn on the part (`dec_split_screen`): each line's points, and the way the person was looking; each side of a line is a flat face run that way right through the body, and the body is split by all of them
- * together, so lines that only separate a piece between them do. The pieces stand beside the body, moved out from its middle.
- */
-function splitDrawn(op, { target, t, b, size, spread }) {
-  const { quads, planes, unit } = strokeCuts(op.draw, b.min, 2 * Math.hypot(...size) + 10);
-  const dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2], less = (p, q) => p.map((x, i) => x - q[i]);
+/** A solid split by flat faces: the solids it comes to. */
+function splitByFaces(shape, quads) {
   let faces;
   try { faces = quads.map((q) => makePolygon(q)); } catch { throw new Error("the part could not be cut along those lines"); }
   if (!faces.length) throw new Error("draw a line on the part first");
@@ -5530,7 +5525,7 @@ function splitDrawn(op, { target, t, b, size, spread }) {
   const splitter = new oc.BRepAlgoAPI_Splitter(), args = new oc.NCollection_List_TopoDS_Shape(), tools = new oc.NCollection_List_TopoDS_Shape();
   let made;
   try {
-    args.Append(t.wrapped);
+    args.Append(shape.wrapped);
     for (const f of faces) tools.Append(f.wrapped);
     splitter.SetArguments(args);
     splitter.SetTools(tools);
@@ -5538,7 +5533,24 @@ function splitDrawn(op, { target, t, b, size, spread }) {
     if (!splitter.IsDone() || splitter.HasErrors()) throw new Error("the part could not be cut along those lines");
     made = cast(splitter.Shape());
   } finally { args.delete(); tools.delete(); splitter.delete(); }
-  const solids = solidsOf(made).filter((s) => measureVolume(s) > 1e-6).map(withoutInner);
+  return solidsOf(made).filter((s) => measureVolume(s) > 1e-6).map(withoutInner);
+}
+
+/**
+ * Cuts drawn on the part (`dec_split_screen`): each line's points, and the way the person was looking; each side of a line is a flat face run that way right through the body, and the body is split by all of them
+ * together, so lines that only separate a piece between them do. The pieces stand beside the body, moved out from its middle.
+ */
+function splitDrawn(op, { target, t, b, size, spread }) {
+  const long = 2 * Math.hypot(...size) + 10;
+  const { planes, unit } = strokeCuts(op.draw, b.min, long);
+  const dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2], less = (p, q) => p.map((x, i) => x - q[i]);
+  const [through, stopping] = inStages(op.draw);
+  let solids = splitByFaces(t, strokeCuts(through, b.min, long).quads);
+  for (const seam of stopping) {
+    const held = piecesOf(seam, b.min, solids, (s, p) => measureVolume(s.clone().intersect(makeBox(p.map((x) => x - 0.02), p.map((x) => x + 0.02)))) > 1e-8);
+    const { quads } = strokeCuts(seam, b.min, long);
+    solids = solids.flatMap((s) => (held.has(s) ? splitByFaces(s, quads) : [s]));
+  }
   if (solids.length > 512) throw new Error("that is more than 512 pieces: use a bigger piece size");
   if (op.inplace) { // (the Part cutter, `dec_part_cutter`: the pieces stay where they are, in the place of the body)
     if (solids.length < 2) throw new Error("that line does not cut through the part");

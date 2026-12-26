@@ -1,7 +1,7 @@
 // The part splitter on a mesh body (`dec_mesh_bodies`, stage 3): the same cuts, joints and dowels as on an exact body (`joints.mjs`; `splitGrid`, `splitDrawn` and `split` in `occt/interpreter.mjs`), made on the triangles.
 import type { Manifold } from "../../../../vendor/manifold/manifold.js";
 import type { KernelOp, Vec } from "../adapter.ts";
-import { flatJoint, roundJoint, placeDowels, strokeCuts, fanOf, type Cylinder, type Join, type Piece } from "../joints.mjs";
+import { flatJoint, roundJoint, placeDowels, strokeCuts, fanOf, inStages, piecesOf, type Cylinder, type Join, type Piece } from "../joints.mjs";
 import { meshLibrary } from "./lib.ts";
 import { solidFrom, type Surfaces } from "./solid.ts";
 
@@ -71,13 +71,33 @@ export function splitMesh(body: Manifold, op: KernelOp, surfaces: Surfaces): Mes
   let strokes = 0;
   const draw = op.draw as { d: number[] }[] | undefined;
   if (draw) {
-    const { quads, normals, filled, planes } = strokeCuts(draw, b.min as unknown as number[], 2 * Math.hypot(...size) + 10);
-    if (!quads.length) throw new Error("draw a line on the part first");
+    const min = b.min as unknown as number[], long = 2 * Math.hypot(...size) + 10;
+    const { quads: all, planes } = strokeCuts(draw, min, long);
+    if (!all.length) throw new Error("draw a line on the part first");
     const { Manifold } = meshLibrary();
-    const blades = quads.flatMap((q, i) => (filled.has(i) ? fanOf(q, normals[i]!) : [q]).map((face) => Manifold.hull(face.flatMap((p) => [-KERF / 2, KERF / 2].map((h) => p.map((x, k) => x + normals[i]![k]! * h) as Vec)))));
-    let cut = body;
-    for (const blade of blades) { const next = cut.subtract(blade); if (cut !== body) cut.delete(); cut = next; blade.delete(); }
-    const solids = lumps(cut);
+    const bladesOf = (strokes: unknown[]): Manifold[] => {
+      const { quads, normals, filled } = strokeCuts(strokes, min, long);
+      return quads.flatMap((q, i) => (filled.has(i) ? fanOf(q, normals[i]!) : [q]).map((face) => Manifold.hull(face.flatMap((p) => [-KERF / 2, KERF / 2].map((h) => p.map((x, k) => x + normals[i]![k]! * h) as Vec)))));
+    };
+    const cutBy = (solid: Manifold, blades: Manifold[]): Manifold => {
+      let cut = solid;
+      for (const blade of blades) { const next = cut.subtract(blade); if (cut !== solid) cut.delete(); cut = next; }
+      return cut;
+    };
+    const has = (piece: Manifold, p: number[]): boolean => {
+      const box = Manifold.cube([0.04, 0.04, 0.04], true), there = box.translate(p as Vec), both = piece.intersect(there), is = both.volume() > 1e-8;
+      box.delete(); there.delete(); both.delete();
+      return is;
+    };
+    const [through, stopping] = inStages(draw);
+    const first = bladesOf(through), whole = cutBy(body, first);
+    first.forEach((x) => x.delete());
+    let solids = lumps(whole === body ? body.translate([0, 0, 0]) : whole);
+    for (const seam of stopping) {
+      const held = piecesOf(seam, min, solids, has), blades = bladesOf(seam);
+      solids = solids.flatMap((s) => { if (!held.has(s)) return [s]; const next = cutBy(s, blades); if (next === s) return [s]; s.delete(); return lumps(next); });
+      blades.forEach((x) => x.delete());
+    }
     tooMany(solids.length);
     if (op.inplace) { // (the Part cutter, `dec_part_cutter`: the pieces stay where they are, in the place of the body)
       if (solids.length < 2) throw new Error("that line does not cut through the part");

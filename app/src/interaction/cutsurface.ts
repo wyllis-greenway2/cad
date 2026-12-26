@@ -73,7 +73,7 @@ export function merged(tris: readonly Vec3[][]): Vec3[][] {
 
 export interface Box { low: Vec3; high: Vec3 }
 const inBox = (p: Vec3, b: Box): boolean => [0, 1, 2].every((i) => p[i]! >= b.low[i]! - 0.05 && p[i]! <= b.high[i]! + 0.05);
-const planeNormal = (poly: readonly Vec3[]): Vec3 => normalize(cross(sub(poly[1]!, poly[0]!), sub(poly[2]!, poly[0]!)));
+const planeNormal = (poly: readonly Vec3[]): Vec3 => normalize(poly.reduce((a, p, i) => add(a, cross(sub(p, poly[0]!), sub(poly[(i + 1) % poly.length]!, poly[0]!))), [0, 0, 0] as Vec3));
 
 /** Whether a point is on a flat convex or simple outline (its edges count). */
 export function onSheet(p: Vec3, poly: readonly Vec3[]): boolean {
@@ -162,4 +162,25 @@ export function folded(pts: readonly Vec3[], box: Box): Vec3[][] | null {
   };
   const one = half(pts.slice(0, k + 1)), two = half(pts.slice(k - 1));
   return one && two && one.length > 2 && two.length > 2 ? [one, two] : null;
+}
+
+/**
+ * A sheet of a later cut as far as an earlier cut's surface, on the side `from` is: how it is shown (the kernel cuts only the pieces it was drawn on). The surface may bend: each of its flat faces trims what stands
+ * before it, as far as the sides it shares with its neighbours.
+ */
+export function trimmed(sheet: readonly Vec3[], surface: readonly Vec3[][], from: Vec3): Vec3[][] {
+  const normals = surface.map(planeNormal);
+  const dir = normalize(normals.reduce((a, n) => add(a, dot(n, normals[0]!) < 0 ? scale(n, -1) : n), [0, 0, 0] as Vec3));
+  return surface.flatMap((face, k) => {
+    const n = normals[k]!, mid = scale(face.reduce((a, p) => add(a, p), [0, 0, 0] as Vec3), 1 / face.length);
+    let q = [...sheet];
+    for (let i = 0; i < face.length && q.length > 2; i++) {
+      const a = face[i]!, b = face[(i + 1) % face.length]!, half = scale(add(a, b), 0.5);
+      if (!surface.some((other, j) => j !== k && onSheet(half, other))) continue; // (a side of the whole surface: it is taken to go on)
+      const m = normalize(cross(dir, sub(b, a)));
+      q = clipped(q, a, dot(sub(mid, a), m) < 0 ? scale(m, -1) : m);
+    }
+    if (q.length > 2) q = clipped(q, face[0]!, dot(sub(from, face[0]!), n) < 0 ? scale(n, -1) : n);
+    return q.length > 2 ? [q] : [];
+  });
 }
